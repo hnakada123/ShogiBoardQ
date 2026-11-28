@@ -12,7 +12,7 @@ class ShogiView;
 class BoardViewerWidget;
 class BoardInteractionController;
 class TsumeProgressStore;
-class TsumeSolutionReplay;
+class TsumeLineReplay;
 class PvMoveStripArea;
 class QAction;
 class QVBoxLayout;
@@ -37,7 +37,8 @@ public:
 signals:
     void previousProblemRequested();
     void nextProblemRequested();
-    /// 対局中の攻め方・玉方の指し手を盤に反映した（駒音を鳴らすため。正解手順の再生では出さない）
+    /// 対局中の攻め方・玉方の指し手と、手順の再生中に盤で指した玉方の応手を、盤に反映した
+    /// （駒音を鳴らすため。局面送りでは出さない）
     void movePlayed();
 
 protected:
@@ -57,13 +58,19 @@ private slots:
     void showPendingOutcome();
     void rejectMove();
     void updateTimeLimit();
-    void solutionFirst();
-    void solutionPrevious();
-    void solutionNext();
-    void solutionLast();
-    /// 正解手順の ply 手目を指した局面を出す（0 は開始局面。手順の帯の語を押したときも）
-    void showSolution(int ply);
-    void copySolution();
+    /// 「正解手順」: 正解手順を開始局面から再生する
+    void openSolution();
+    /// 「応手を調べる」: 対局で指した手順を出し、玉方が応手を選んだ局面で別の応手を指せるようにする
+    void examineReplies();
+    void replayFirst();
+    void replayPrevious();
+    void replayNext();
+    void replayLast();
+    /// 表示中の手順の ply 手目を指した局面を出す（0 は開始局面。手順の帯の語を押したときも）
+    void seekReplay(int ply);
+    /// 「元の手順に戻る」: 変化をやめ、分かれた局面へ戻る
+    void leaveVariation();
+    void copyLine();
     void returnToGame();
     void stopSearch();
     void retrySearch();
@@ -76,8 +83,19 @@ private:
     void buildReplayUi();
     void buildBoardControls(QVBoxLayout* layout);
     void applyBoardOrientation();
-    /// 案内の欄（正解手順の表示と状態表示）を、今の動作と探索の状態に合わせる
+    /// 案内の欄（手順の表示と状態表示）を、今の動作と探索の状態に合わせる
     void updateReplayInfo();
+    /// 手順の帯の語を、表示中の手順（入れ替わっていれば作り直す）と今の局面に合わせる
+    void showReplayLine();
+    /// 再生中の手順の見出し（「正解手順: 15 / 31手」など）
+    QString replayHeading() const;
+    /// 再生中の手順の案内（変化の結果・別の応手を指せること）
+    QString replayGuide() const;
+    /// 手順の再生を始める（対局中の状態表示を覚える）
+    void enterReview();
+    /// 手順を再生できる（詰み手数が分かり、応手を探索していない）
+    bool canReview() const;
+    int timeoutMs() const;
     /// 部品の有効・無効と切り替える欄を、controlStates() の表に合わせる
     void applyControlStates();
     void cancelPendingOutcome();
@@ -92,12 +110,12 @@ private:
         QSpinBox* timeout = nullptr;
         QLabel* history = nullptr;
     };
-    /// 盤の上下の案内: 案内文と正解手順を切り替える領域、盤の下の状態表示
+    /// 盤の上下の案内: 案内文と手順（正解手順・対局の手順・変化）を切り替える領域、盤の下の状態表示
     struct InfoPanel {
         QStackedWidget* stack = nullptr;
-        QLabel* solutionStatus = nullptr;
-        PvMoveStripArea* solution = nullptr;   ///< 正解手順の手の帯（今の局面の手を塗り、押した手の局面へ移る）
-        QAction* copySolution = nullptr;       ///< 帯の右クリックのメニューの「正解手順をコピー」
+        QLabel* lineStatus = nullptr;
+        PvMoveStripArea* line = nullptr;   ///< 手順の手の帯（今の局面の手を塗り、押した手の局面へ移る）
+        QAction* copyLine = nullptr;       ///< 帯の右クリックのメニューの「正解手順をコピー」
         QLabel* status = nullptr;
     };
     /// 盤の下の操作: 対局中の操作と、探索の中止・再判定
@@ -106,22 +124,26 @@ private:
         QWidget* game = nullptr;
         QPushButton* restart = nullptr;
         QPushButton* undo = nullptr;
+        QPushButton* examine = nullptr;   ///< 「応手を調べる」
+        QStackedWidget* search = nullptr;   ///< 「探索中止」と「再判定」を切り替える場所（どちらも出さないときは空）
+        QWidget* searchIdle = nullptr;
         QPushButton* stop = nullptr;
         QPushButton* retry = nullptr;
     };
-    /// 正解手順の再生: 局面送りと、対局・再生を切り替えるボタン
+    /// 手順の再生: 局面送り・変化から戻るボタンと、対局・再生を切り替えるボタン
     struct ReplayPanel {
         QWidget* row = nullptr;
         QPushButton* first = nullptr;
         QPushButton* previous = nullptr;
         QPushButton* next = nullptr;
         QPushButton* last = nullptr;
+        QPushButton* leaveVariation = nullptr;   ///< 「元の手順に戻る」
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
     };
 
-    /// 対局（自分で解く）と正解手順の再生
+    /// 対局（自分で解く）と、手順の再生（正解手順か対局で指した手順。玉方の別の応手も調べられる）
     enum class Mode { Playing, Reviewing };
 
     /// 動作状態ごとの部品の有効・無効の表（1か所で決める）
@@ -131,8 +153,10 @@ private:
         bool stop = false;
         bool retry = false;
         bool showSolution = false;
-        bool solutionFirst = false;   ///< 「開始局面へ」「1手戻る」
-        bool solutionForward = false; ///< 「1手進む」「詰み局面へ」
+        bool examine = false;         ///< 「応手を調べる」
+        bool replayBack = false;      ///< 「開始局面へ」「1手戻る」
+        bool replayForward = false;   ///< 「1手進む」「詰み局面へ」
+        bool leaveVariation = false;  ///< 「元の手順に戻る」
         bool returnToGame = false;
     };
     ControlStates controlStates() const;
@@ -141,8 +165,11 @@ private:
     QTimer m_outcomeTimer;
     QString m_pendingOutcome;
     TsumeGameSession* m_session = nullptr;
-    TsumeSolutionReplay* m_solution = nullptr;
+    TsumeLineReplay* m_replay = nullptr;
     Mode m_mode = Mode::Playing;
+    /// 手順の帯に出している手順の番号（TsumeLineReplay::lineRevision()。帯に手順が無ければ -1）と、その語
+    int m_stripRevision = -1;
+    QStringList m_lineLabels;
     bool m_boardRotated = false;
     QString m_savedStatus;
     ShogiBoard* m_board = nullptr;          ///< 解いている局面の盤

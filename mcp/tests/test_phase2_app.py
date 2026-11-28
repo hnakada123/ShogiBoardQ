@@ -319,6 +319,32 @@ async def test_tsume_board_clicks(app_env, tmp_path):
             # Hidden play buttons cannot be invoked while reviewing the solution.
             _, _, error = await _call(session, "click_dialog_button", target="tsumePlayDialog", widget="tsumeRestart")
             assert error
+            if index == 0:
+                # On the defender's turn the board takes another reply: the dialog replaces the line with
+                # the mate that follows it (△３四玉 instead of △４五玉), and tsumeLeaveVariation goes back.
+                await button("tsumeSolutionNext")
+                await asyncio.sleep(0.05)
+                defending = await board()
+                assert defending["board_sfen"] != solution["board_sfen"]
+                await square(4, 4)
+                await square(3, 4)
+                for _ in range(100):
+                    heading = await call("get_widget_text", target="tsumePlayDialog", widget="tsumeSolutionStatus")
+                    if "変化" in heading["widgets"][0]["text"]:
+                        break
+                    await asyncio.sleep(0.05)
+                else:
+                    pytest.fail("The line after the defender's other reply was not shown")
+                varied = await board()
+                assert varied["board_sfen"] != defending["board_sfen"]
+                assert varied["geometry"] == initial["geometry"]
+                await button("tsumeLeaveVariation")
+                await asyncio.sleep(0.05)
+                assert (await board())["board_sfen"] == defending["board_sfen"]
+                # Nothing to leave on the solution itself.
+                _, _, error = await _call(session, "click_dialog_button", target="tsumePlayDialog",
+                                          widget="tsumeLeaveVariation")
+                assert error
             await button("tsumeReturnToGame")
             assert (await board())["board_sfen"] == initial["board_sfen"]
             # Repeat the actual MCP button clicks; common controls and the two mode buttons

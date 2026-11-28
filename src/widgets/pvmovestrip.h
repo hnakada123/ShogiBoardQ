@@ -5,6 +5,7 @@
 /// @brief 手順の手を並べ、表示中の局面の手を示す帯（読み筋盤の上部・詰将棋対局の正解手順）
 
 #include <QRect>
+#include <QRgb>
 #include <QScrollArea>
 #include <QString>
 #include <QStringList>
@@ -32,8 +33,17 @@ public:
      */
     explicit PvMoveStrip(const QStringList& labels, const QString& ending, QWidget* parent = nullptr);
 
+    /// 手順の途中に置く見出し（詰将棋対局の「変化」。局面を伴わないので押せず、塗らない。文字のまま出す）。
+    /// 部品の名前は "pvMoveHeading"
+    struct Heading {
+        int index = -1;   ///< この番号の語の前に置く（語の番号でなければ置かない）
+        QString text;
+    };
+
     /// 手順を入れ替える（今の局面は先頭の語に戻る。labels が空なら語のない帯になる）
     void setLine(const QStringList& labels, const QString& ending);
+    /// 手順を入れ替え、途中に見出しを置く
+    void setLine(const QStringList& labels, const QString& ending, const Heading& heading);
     /// 局面の語の数（手順が無ければ 0）
     int positionCount() const;
     /// 今の局面の語の範囲（帯の座標。語が無ければ空）
@@ -64,6 +74,7 @@ private:
     PvMoveStrip(Frame frame, QWidget* parent);
 
     void clearWords();
+    void addNote(const QString& name, const QString& text, QRgb color);
 
     QButtonGroup* m_buttons = nullptr;
     FlowLayout* m_flow = nullptr;

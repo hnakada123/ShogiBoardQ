@@ -30,6 +30,8 @@ constexpr QRgb kCurrentFill = 0xE8A058;
 constexpr QRgb kCurrentText = 0x1A1A1A;
 constexpr QRgb kPlayedText = 0x232629;
 constexpr QRgb kUpcomingText = 0x666B73;
+/// 手順の途中の見出しの文字。今の局面の語の塗りと同じ系統の濃い色で、手の語と見分けられるようにする
+constexpr QRgb kHeadingText = 0x9A5B13;
 
 /// 帯の背景と枠のスタイルシート（帯が描くときと、帯を入れた領域が描くときで同じ色）。
 /// 部品の名前を変えても効くよう、クラス名で指定する
@@ -119,8 +121,15 @@ PvMoveStrip::PvMoveStrip(Frame frame, QWidget* parent)
 
 void PvMoveStrip::setLine(const QStringList& labels, const QString& ending)
 {
+    setLine(labels, ending, Heading{});
+}
+
+void PvMoveStrip::setLine(const QStringList& labels, const QString& ending, const Heading& heading)
+{
     clearWords();
     for (int index = 0; index < labels.size(); ++index) {
+        if (index == heading.index && !heading.text.isEmpty())
+            addNote(QStringLiteral("pvMoveHeading"), heading.text, kHeadingText);
         auto* word = new PvMoveWord(labels.at(index), this);
         word->setObjectName(QStringLiteral("pvMove%1").arg(index));
         m_buttons->addButton(word, index);
@@ -128,16 +137,19 @@ void PvMoveStrip::setLine(const QStringList& labels, const QString& ending)
     }
     // 手のない語は1語ずつ置く（局面と合わない読み筋では語が続くので、まとめると折り返せない）
     const QStringList endingWords = ending.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    for (const QString& text : endingWords) {
-        auto* word = new QLabel(this);
-        word->setObjectName(QStringLiteral("pvMoveEnding"));
-        word->setTextFormat(Qt::PlainText);   // エンジンの出力を HTML として読まない
-        word->setText(text);
-        word->setContentsMargins(kWordPaddingX, kWordPaddingY, kWordPaddingX, kWordPaddingY);
-        word->setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(QColor(kUpcomingText).name()));
-        m_flow->addWidget(word);
-    }
+    for (const QString& text : endingWords) addNote(QStringLiteral("pvMoveEnding"), text, kUpcomingText);
     setCurrent(0);
+}
+
+void PvMoveStrip::addNote(const QString& name, const QString& text, QRgb color)
+{
+    auto* note = new QLabel(this);
+    note->setObjectName(name);
+    note->setTextFormat(Qt::PlainText);   // エンジンの出力を HTML として読まない
+    note->setText(text);
+    note->setContentsMargins(kWordPaddingX, kWordPaddingY, kWordPaddingX, kWordPaddingY);
+    note->setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(QColor(color).name()));
+    m_flow->addWidget(note);
 }
 
 void PvMoveStrip::clearWords()

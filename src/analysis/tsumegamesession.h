@@ -44,6 +44,8 @@ public:
     int remainingPlies() const { return m_remaining; }
     bool canUndo() const { return !m_history.empty(); }
     QString sfen() const;
+    /// 開始局面から盤に指した手（攻め方と玉方。待ったで戻した手は入らない）
+    const QStringList& moves() const { return m_moves; }
     bool attackerIsBlack() const { return m_attacker == shogi::Color::Black; }
 
 signals:

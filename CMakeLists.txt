@@ -519,8 +519,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumestrictcertifier.h
     src/analysis/tsumeverificationjob.cpp
     src/analysis/tsumeverificationjob.h
-    src/analysis/tsumesolutionreplay.cpp
-    src/analysis/tsumesolutionreplay.h
+    src/analysis/tsumelinereplay.cpp
+    src/analysis/tsumelinereplay.h
     src/analysis/tsumethreadbudget.h
     resources/tsumeshogi.qrc
 )

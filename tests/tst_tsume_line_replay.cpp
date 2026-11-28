@@ -1,0 +1,430 @@
+/// @file tst_tsume_line_replay.cpp
+/// @brief 詰将棋対局の手順の再生（TsumeLineReplay）: 正解手順・対局で指した手順の上で、玉方の別の応手（変化）の
+///        後の詰みまでの手順を確かめる
+
+#include <QtTest>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+
+#include "position.h"
+#include "tsumecollection.h"
+#include "tsumegamesession.h"
+#include "tsumelinereplay.h"
+#include "tsumepositionanalyzer.h"
+#include "tsumeprogressstore.h"
+
+namespace {
+
+using Reply = TsumeLineReplay::Reply;
+using Pending = TsumeLineReplay::Pending;
+using Base = TsumeLineReplay::Base;
+
+/// 探索が終わるはずの局面に使う判定時間（負荷のかかった環境でも足りる長さ。普通は数ミリ秒で終わる）
+constexpr int kAmpleMs = 60000;
+
+/// 手順 moves を開始局面から指した局面
+shogi::Position positionAfter(const QString& sfen, const QStringList& moves)
+{
+    shogi::Position position;
+    position.set_sfen(sfen.toStdString(), true);
+    for (const QString& move : moves) position.apply_usi_move(move.toStdString());
+    return position;
+}
+
+/// 手順の ply 手目の局面で、手順の手と違う合法手（無ければ空）
+QString otherLegalMove(const QString& sfen, const QStringList& line, int ply)
+{
+    const shogi::Position position = positionAfter(sfen, line.mid(0, ply));
+    for (const auto& move : position.generate_legal_moves()) {
+        const QString usi = QString::fromStdString(position.move_to_usi(move));
+        if (ply >= line.size() || usi != line.at(ply)) return usi;
+    }
+    return {};
+}
+
+} // namespace
+
+class TestTsumeLineReplay : public QObject
+{
+    Q_OBJECT
+    QList<TsumeProblem> m_short;                 ///< 5手詰の5問（tests/fixtures）
+    TsumeCollection::Result m_long;              ///< 同梱の31手詰の問題集
+    QByteArray m_longContents;
+    QTemporaryDir m_data;
+    std::unique_ptr<TsumeProgressStore> m_store; ///< 31手詰の問題集を検証済みとして登録した記録
+
+    /// 31手詰の第34問。15手目 ▲１三成桂 に、正解手順は △同玉（あと15手）。△１五玉 は ▲２六成桂 までの1手詰
+    const TsumeProblem& problem34() const { return m_long.problems[33]; }
+
+    /// 正解手順の ply 手目を表示するまで待つ
+    void showSolution(TsumeLineReplay& replay, const QString& sfen, int ply, TsumeProgressStore* store = nullptr)
+    {
+        replay.configure(sfen, {}, store ? store : m_store.get());
+        replay.showSolution(ply, kAmpleMs);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY2(replay.available(), qPrintable(replay.detail()));
+        QCOMPARE(replay.currentPly(), ply);
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QFile fixtures(QFINDTESTDATA("fixtures/tsume_positions_with_moves.sfen"));
+        QVERIFY(fixtures.open(QIODevice::ReadOnly));
+        m_short = TsumeCollection::parse(QString::fromUtf8(fixtures.readAll())).problems;
+        QCOMPARE(m_short.size(), 5);
+        QFile file(QFINDTESTDATA("../data/tsumeshogi/tsume_31ply_1000_20261127.txt"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        m_longContents = file.readAll();
+        m_long = TsumeCollection::parse(QString::fromUtf8(m_longContents));
+        QCOMPARE(m_long.problems.size(), 1000);
+        QVERIFY(m_data.isValid());
+        m_store = std::make_unique<TsumeProgressStore>(m_data.path(), m_data.path());
+        QVERIFY(m_store->open());
+        m_store->setVerifiedCollection(m_longContents, m_long);
+        QCOMPARE(problem34().referenceMoves.at(14), QStringLiteral("1b1c"));
+        QCOMPARE(problem34().referenceMoves.at(15), QStringLiteral("1d1c"));
+    }
+
+    void cleanup()
+    {
+        qunsetenv("SHOGI_TEST_MATE_MODE");
+    }
+
+    /// 正解手順の玉方の手番の局面で別の応手を指すと、表示中の手順が「分かれるまでの手＋応手＋詰みまでの手順」になる
+    void replyOnSolutionLineShowsMate()
+    {
+        const TsumeProblem& problem = problem34();
+        TsumeLineReplay replay;
+        showSolution(replay, problem.sfen, 15);
+        QCOMPARE(replay.base(), Base::Solution);
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QVERIFY(replay.canBranch());
+        QVERIFY(!replay.variation());
+
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+        const int revision = replay.lineRevision();
+        QCOMPARE(replay.playReply(QStringLiteral("1d1e"), kAmpleMs), Reply::Checking);
+        // 確かめている間は、応手を指した局面を出し、手順はまだ変えない
+        QCOMPARE(replay.pending(), Pending::Reply);
+        QVERIFY(!replay.canBranch());
+        QCOMPARE(positions.last().at(1).toString(), QStringLiteral("1d1e"));
+        const QStringList played = problem.referenceMoves.mid(0, 15) + QStringList{QStringLiteral("1d1e")};
+        QCOMPARE(positions.last().at(0).toString(),
+                 QString::fromStdString(positionAfter(problem.sfen, played).to_sfen()));
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
+        QCOMPARE(replay.variation()->firstPly, 15);
+        QCOMPARE(replay.variation()->replyPly, 15);
+        QVERIFY(replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 1);
+        QCOMPARE(replay.moves(), played + QStringList{QStringLiteral("3f2f")});
+        QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
+        QCOMPARE(replay.baseMoves(), problem.referenceMoves);
+        QCOMPARE(replay.currentPly(), 16);
+        QVERIFY(replay.lineRevision() != revision);
+        QVERIFY(replay.detail().isEmpty());
+
+        // 変化の中も局面を送れる。詰みの局面と攻め方の手番の局面では指せない
+        replay.seek(17);
+        QCOMPARE(replay.currentPly(), 17);
+        QVERIFY(!replay.canBranch());
+        QCOMPARE(replay.playReply(QStringLiteral("1e1d"), kAmpleMs), Reply::Rejected);
+        replay.seek(16);
+        QVERIFY(!replay.canBranch());
+        QCOMPARE(replay.playReply(QStringLiteral("3f2f"), kAmpleMs), Reply::Rejected);
+
+        // 元の手順に戻ると、分かれた局面を出す
+        replay.leaveVariation();
+        QVERIFY(!replay.variation());
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QCOMPARE(replay.currentPly(), 15);
+        QCOMPARE(positions.last().at(1).toString(), QStringLiteral("1b1c"));
+
+        // 手順の応手を指すと、探索せずに1手進む。合法でない手・攻め方の駒の手は受け付けない
+        QCOMPARE(replay.playReply(QStringLiteral("1d5e"), kAmpleMs), Reply::Rejected);
+        QCOMPARE(replay.playReply(QStringLiteral("1c1b"), kAmpleMs), Reply::Rejected);
+        QCOMPARE(replay.currentPly(), 15);
+        QCOMPARE(replay.playReply(QStringLiteral("1d1c"), kAmpleMs), Reply::Shown);
+        QVERIFY(!replay.loading());
+        QVERIFY(!replay.variation());
+        QCOMPARE(replay.currentPly(), 16);
+
+        // 手順を見るだけでは挑戦・正答を記録しない
+        const auto id = TsumeCollection::positionId(problem.sfen);
+        QCOMPARE(m_store->progress(id).attempts, 0);
+        QCOMPARE(m_store->progress(id).solves, 0);
+    }
+
+    /// 変化の中の玉方の手番でも別の応手を指せる。分かれた局面で元の手順の応手を指すと、元の手順に戻る
+    void repliesInsideVariation()
+    {
+        const TsumeProblem& problem = problem34();
+        TsumeLineReplay replay;
+        showSolution(replay, problem.sfen, 13);
+        // 14手目 △１四玉 の代わりの △１二玉 は、あと15手で詰む（正解手順は、あと17手）
+        QCOMPARE(replay.playReply(QStringLiteral("1c1b"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(replay.variation() && replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 15);
+        QCOMPARE(replay.totalPlies(), 13 + 1 + 15);
+        QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
+
+        // 変化の中で、玉方が応手を選べる局面を探して別の応手を指す
+        int ply = 15;
+        QString other;
+        for (; ply < replay.totalPlies(); ply += 2) {
+            other = otherLegalMove(problem.sfen, replay.moves(), ply);
+            if (!other.isEmpty()) break;
+        }
+        QVERIFY2(!other.isEmpty(), "the variation has no position with another reply");
+        replay.seek(ply);
+        QVERIFY(replay.canBranch());
+        QCOMPARE(replay.playReply(other, kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
+        // 元の手順と分かれた所は変わらず、最後に指した応手だけが替わる
+        QCOMPARE(replay.variation()->firstPly, 13);
+        QCOMPARE(replay.variation()->replyPly, ply);
+        QVERIFY(replay.variation()->mate);
+        QCOMPARE(replay.moves().at(13), QStringLiteral("1c1b"));
+        QCOMPARE(replay.moves().at(ply), other);
+        QCOMPARE(replay.totalPlies(), ply + 1 + replay.variation()->plies);
+        QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
+        QCOMPARE(replay.currentPly(), ply + 1);
+
+        // 分かれた局面で元の手順の応手を指すと、元の手順に戻って1手進む
+        replay.seek(13);
+        QCOMPARE(replay.playReply(problem.referenceMoves.at(13), kAmpleMs), Reply::Shown);
+        QVERIFY(!replay.variation());
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QCOMPARE(replay.currentPly(), 14);
+
+        // 分かれる前の局面で別の応手を指すと、分かれた所が手前に移る
+        replay.seek(15);
+        QCOMPARE(replay.playReply(QStringLiteral("1d1e"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        replay.seek(13);
+        QCOMPARE(replay.playReply(QStringLiteral("1c1b"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QCOMPARE(replay.variation()->firstPly, 13);
+        replay.leaveVariation();
+        QCOMPARE(replay.currentPly(), 13);
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+    }
+
+    /// 対局で指した手順を出すと、玉方が応手を選んだ最後の局面になり、そこで別の応手を調べられる
+    void repliesOnGameLine()
+    {
+        const TsumeProblem& problem = problem34();
+        TsumeLineReplay replay;
+        replay.configure(problem.sfen, {}, m_store.get());
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+
+        // 16手目（玉方の △同玉）まで指した対局: 15手目の後の局面を出す
+        const QStringList game = problem.referenceMoves.mid(0, 16);
+        replay.showGame(game);
+        QCOMPARE(replay.base(), Base::Game);
+        QVERIFY(replay.available() && !replay.loading());
+        QCOMPARE(replay.moves(), game);
+        QCOMPARE(replay.currentPly(), 15);
+        QCOMPARE(positions.last().at(1).toString(), QStringLiteral("1b1c"));
+        QVERIFY(replay.canBranch());
+        QCOMPARE(replay.playReply(QStringLiteral("1d1e"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(replay.variation() && replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 1);
+        QCOMPARE(replay.totalPlies(), 17);
+        replay.leaveVariation();
+        QCOMPARE(replay.moves(), game);
+        QCOMPARE(replay.currentPly(), 15);
+
+        // 詰ませた対局: 詰みの局面には応手が無いので、その前の玉方の手番の局面を出す
+        replay.showGame(problem.referenceMoves);
+        QCOMPARE(replay.currentPly(), 29);
+        QVERIFY(replay.canBranch());
+        // 1手だけ指した対局（判定を保留した局面）: その局面で応手を調べられる
+        replay.showGame(problem.referenceMoves.mid(0, 1));
+        QCOMPARE(replay.currentPly(), 1);
+        QVERIFY(replay.canBranch());
+        // 対局の手順の末尾で指した応手は、手順に足した変化になる
+        const QString second = problem.referenceMoves.at(1);
+        QCOMPARE(replay.playReply(second, kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(replay.variation() && replay.variation()->mate);
+        QCOMPARE(replay.variation()->firstPly, 1);
+        QCOMPARE(replay.variation()->plies, 29);
+        replay.leaveVariation();
+        QCOMPARE(replay.totalPlies(), 1);
+        QCOMPARE(replay.currentPly(), 1);
+
+        // 手を指していない対局には、出す手順が無い
+        replay.showGame({});
+        QVERIFY(!replay.available());
+        QVERIFY(!replay.canBranch());
+        QVERIFY(!replay.canRetry());
+
+        // 正解手順に替えると、対局の手順は捨てる
+        replay.showSolution(2, kAmpleMs);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QCOMPARE(replay.base(), Base::Solution);
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QCOMPARE(replay.currentPly(), 2);
+    }
+
+    /// 詰まない応手（不正解の手の後の、詰みを防ぐ応手）は、応手までの手順にして「詰まない」と知らせる
+    void replyWithoutMate()
+    {
+        using State = TsumeGameSession::State;
+        // 第3問で １九飛 と打つと詰まない。対局の玉方が指す応手を、その手だけを指した手順の上で調べる
+        const TsumeProblem& problem = m_short[2];
+        TsumeGameSession session;
+        session.setTimeLimit(kAmpleMs);
+        QVERIFY(session.start(problem.sfen));
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), State::Ready, kAmpleMs);
+        QVERIFY(session.moves().isEmpty());
+        QVERIFY(session.play(QStringLiteral("R*1i")));
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), State::Failed, kAmpleMs);
+        const QStringList game = session.moves();
+        QCOMPARE(game.size(), 2);
+        QCOMPARE(game.first(), QStringLiteral("R*1i"));
+
+        TsumeLineReplay replay;
+        replay.configure(problem.sfen, {}, nullptr);
+        replay.showGame(game.mid(0, 1));
+        QCOMPARE(replay.currentPly(), 1);
+        QCOMPARE(replay.playReply(game.at(1), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
+        QVERIFY(!replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 0);
+        QCOMPARE(replay.moves(), game);
+        QCOMPARE(replay.currentPly(), 2);
+        QVERIFY(!replay.canRetry());
+
+        // 対局の手順の応手は、手順のとおりなので探索しない
+        replay.showGame(game);
+        QCOMPARE(replay.currentPly(), 1);
+        QCOMPARE(replay.playReply(game.at(1), kAmpleMs), Reply::Shown);
+        QVERIFY(!replay.variation());
+        QCOMPARE(replay.currentPly(), 2);
+        // 待ったで戻した手は、対局の手順に入らない
+        session.undo();
+        QVERIFY(session.moves().isEmpty());
+    }
+
+    /// 判定時間内に確かめられなかった応手では、手順を変えずに応手の前の局面へ戻す
+    void unresolvedReplyKeepsLine()
+    {
+        // 第348問の2手目 △１四玉（2e1d）の後は、5秒でも詰みを確かめられない
+        const TsumeProblem& problem = m_long.problems[347];
+        TsumeLineReplay replay;
+        showSolution(replay, problem.sfen, 1);
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+        const int revision = replay.lineRevision();
+        QCOMPARE(replay.playReply(QStringLiteral("2e1d"), 100), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(!replay.variation());
+        QVERIFY(replay.canRetry());
+        QVERIFY(replay.detail().contains(QStringLiteral("確認できません")));
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QCOMPARE(replay.lineRevision(), revision);
+        QCOMPARE(replay.currentPly(), 1);
+        QCOMPARE(positions.last().at(1).toString(), problem.referenceMoves.first());
+        QVERIFY(replay.canBranch());
+
+        // やり直しても同じ応手を確かめる。局面を移れば、やり直す応手は無くなる
+        replay.retry(100);
+        QCOMPARE(replay.pending(), Pending::Reply);
+        QCOMPARE(positions.last().at(1).toString(), QStringLiteral("2e1d"));
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(replay.canRetry());
+        replay.seek(2);
+        QVERIFY(!replay.canRetry());
+        QVERIFY(replay.detail().isEmpty());
+
+        // 確かめられる別の応手（△２六玉。あと5手）は、続けて調べられる
+        replay.seek(1);
+        QCOMPARE(replay.playReply(QStringLiteral("2e2f"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QVERIFY(replay.variation() && replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 5);
+    }
+
+    /// 登録した詰将棋エンジンでも同じに調べられる。確認を中止すると手順を変えず、やり直せる
+    void externalEngineCancelAndRetry()
+    {
+        const TsumeProblem& problem = m_short[0];
+        const QString engine = QStringLiteral(MOCK_MATE_EXECUTABLE);
+        QTemporaryDir data;
+        TsumeProgressStore store(data.path(), data.path());
+        QVERIFY(store.open());
+        // 正解手順は判定済みにして、エンジンは別の応手の確認で初めて起動させる（応答を2秒遅らせる）
+        TsumePositionAnalyzer analyzer;
+        analyzer.configure(engine, &store);
+        const QString id = TsumeCollection::positionId(problem.sfen);
+        store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, 5, problem.referenceMoves, {}});
+        qputenv("SHOGI_TEST_MATE_MODE", "slow");
+
+        TsumeLineReplay replay;
+        replay.configure(problem.sfen, engine, &store);
+        replay.showSolution(1, 10000);
+        QTRY_VERIFY(!replay.loading());
+        QVERIFY2(replay.available(), qPrintable(replay.detail()));
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+        // 2手目 △４五玉 の代わりの △３四玉 は、▲４三龍 までの1手詰
+        QCOMPARE(replay.playReply(QStringLiteral("4d3d"), 10000), Reply::Checking);
+        QTest::qWait(100);
+        QVERIFY(replay.loading());
+        replay.cancel();
+        QVERIFY(!replay.loading());
+        QVERIFY(!replay.variation());
+        QVERIFY(replay.canRetry());
+        QVERIFY(replay.detail().contains(QStringLiteral("中断")));
+        QCOMPARE(replay.currentPly(), 1);
+        QCOMPARE(replay.moves(), problem.referenceMoves);
+        QCOMPARE(positions.last().at(1).toString(), problem.referenceMoves.first());
+        // 中止した後で届く答えは使わない
+        const qsizetype shown = positions.size();
+        QTest::qWait(2300);
+        QCOMPARE(positions.size(), shown);
+        QVERIFY(!replay.variation());
+
+        replay.retry(10000);
+        QCOMPARE(replay.pending(), Pending::Reply);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), 15000);
+        QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
+        QVERIFY(replay.variation()->mate);
+        QCOMPARE(replay.variation()->plies, 1);
+        QCOMPARE(replay.moves().mid(0, 2), (QStringList{QStringLiteral("3c5c+"), QStringLiteral("4d3d")}));
+        QCOMPARE(replay.totalPlies(), 3);
+        QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
+        QCOMPARE(store.progress(id).attempts, 0);
+    }
+
+    /// 問題を替えた後に届く答えは、新しい問題の手順に使わない
+    void staleReplyIsIgnoredAfterProblemChange()
+    {
+        const TsumeProblem& heavy = m_long.problems[347];
+        TsumeLineReplay replay;
+        showSolution(replay, heavy.sfen, 1);
+        QCOMPARE(replay.playReply(QStringLiteral("2e1d"), 2000), Reply::Checking);
+        QVERIFY(replay.loading());
+        replay.configure(m_short[0].sfen, {}, nullptr);
+        QVERIFY(!replay.loading());
+        QVERIFY(!replay.available());
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+        QTest::qWait(300);
+        QVERIFY(positions.isEmpty());
+        replay.showSolution(0, kAmpleMs);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        QCOMPARE(replay.totalPlies(), 5);
+        QVERIFY(!replay.variation());
+    }
+};
+
+QTEST_GUILESS_MAIN(TestTsumeLineReplay)
+#include "tst_tsume_line_replay.moc"

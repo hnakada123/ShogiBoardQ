@@ -12,7 +12,7 @@
 #include "tsumepositionanalyzer.h"
 #include "version.h"
 #include "tsumeprogressstore.h"
-#include "tsumesolutionreplay.h"
+#include "tsumelinereplay.h"
 #include <limits>
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
@@ -144,10 +144,10 @@ private slots:
         const auto id = TsumeCollection::positionId(sfen);
         // 旧形式の「手数のみ」のキャッシュでも手順を新たに取得する。
         store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, plies, {}, {}});
-        TsumeSolutionReplay replay;
+        TsumeLineReplay replay;
         replay.configure(sfen, engine, &store);
-        QSignalSpy positions(&replay, &TsumeSolutionReplay::positionChanged);
-        replay.seek(std::numeric_limits<int>::max(), 10000);
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
+        replay.showSolution(std::numeric_limits<int>::max(), 10000);
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), 15000);
         QVERIFY2(replay.available(), qPrintable(replay.detail()));
         QCOMPARE(replay.totalPlies(), plies);
@@ -156,14 +156,14 @@ private slots:
         QVERIFY(terminal.set_sfen(positions.last()[0].toString().toStdString(), true));
         QVERIFY(terminal.is_in_check(terminal.side_to_move()));
         QVERIFY(terminal.generate_legal_moves().empty());
-        replay.seek(0, 1000);
+        replay.showSolution(0, 1000);
         QCOMPARE(positions.last()[0].toString(), sfen);
         QVERIFY(positions.last()[1].toString().isEmpty());
         shogi::Position previous;
         QVERIFY(previous.set_sfen(sfen.toStdString(), true));
         QStringList moves;
         for (int ply = 1; ply <= plies; ++ply) {
-            replay.seek(ply, 1000);
+            replay.showSolution(ply, 1000);
             const auto move = positions.last()[1].toString();
             moves.append(move);
             QVERIFY(previous.apply_usi_move(move.toStdString()));
@@ -171,9 +171,9 @@ private slots:
             QCOMPARE(replay.currentPly(), ply);
         }
         QVERIFY(TsumeCollection::validMateLine(sfen, moves));
-        replay.seek(plies - 1, 1000);
+        replay.showSolution(plies - 1, 1000);
         QCOMPARE(replay.currentPly(), plies - 1);
-        replay.seek(-1, 1000);
+        replay.showSolution(-1, 1000);
         QCOMPARE(replay.currentPly(), 0);
         QCOMPARE(store.progress(id).attempts, 0);
         QCOMPARE(store.progress(id).solves, 0);
@@ -184,23 +184,23 @@ private slots:
     void solutionReplayFailureAndCancellation()
     {
         qputenv("SHOGI_TEST_MATE_MODE", "malformed");
-        TsumeSolutionReplay replay;
+        TsumeLineReplay replay;
         replay.configure(problems[0].sfen, QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
-        replay.seek(1, 1000);
+        replay.showSolution(1, 1000);
         QTRY_VERIFY(!replay.loading());
         QVERIFY(!replay.available());
         QVERIFY(!replay.detail().isEmpty());
         qputenv("SHOGI_TEST_MATE_MODE", "slow");
         replay.configure(problems[0].sfen, QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
-        replay.seek(1, 5000);
+        replay.showSolution(1, 5000);
         QTest::qWait(100);
         QVERIFY(replay.loading());
         replay.cancel();
         QVERIFY(!replay.loading());
         qunsetenv("SHOGI_TEST_MATE_MODE");
         replay.configure(problems[1].sfen, {}, nullptr);
-        replay.seek(0, 5000);
-        QSignalSpy positions(&replay, &TsumeSolutionReplay::positionChanged);
+        replay.showSolution(0, 5000);
+        QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
         QTRY_VERIFY(replay.available());
         QCOMPARE(positions.last()[0].toString(), problems[1].sfen);
         const int count = static_cast<int>(positions.size());
@@ -435,9 +435,9 @@ private slots:
         QVERIFY(results.isEmpty()); // キャッシュも非同期で配信する。
         QTRY_COMPARE(results.size(), 1);
         QCOMPARE(qvariant_cast<TsumeEvaluation>(results.takeFirst()[0]).plies, 13);
-        TsumeSolutionReplay replay;
+        TsumeLineReplay replay;
         replay.configure(problem.sfen, engine, &store);
-        replay.seek(13, 100);
+        replay.showSolution(13, 100);
         QTRY_VERIFY(!replay.loading());
         QVERIFY(replay.available());
         QCOMPARE(replay.currentPly(), 13);

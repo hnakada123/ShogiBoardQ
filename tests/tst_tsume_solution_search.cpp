@@ -17,7 +17,7 @@
 #include "tsumepositionanalyzer.h"
 #include "tsumeprogressstore.h"
 #include "tsumeproofnumbersearch.h"
-#include "tsumesolutionreplay.h"
+#include "tsumelinereplay.h"
 #include "tsumesolutionsearch.h"
 
 Q_DECLARE_METATYPE(TsumeEvaluation::Status)
@@ -339,9 +339,9 @@ private slots:
     void replayShowsSolutionOfLongProblem()
     {
         const QString sfen = problem35().sfen;
-        TsumeSolutionReplay replay;
+        TsumeLineReplay replay;
         replay.configure(sfen, {}, nullptr);
-        replay.seek(31, kLongProblemMs);
+        replay.showSolution(31, kLongProblemMs);
         QVERIFY(replay.loading());
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
         QVERIFY2(replay.available(), qPrintable(replay.detail()));

@@ -160,6 +160,42 @@ private slots:
         QVERIFY(strip.currentWordRect().isEmpty());
     }
 
+    /// 手順の途中の見出しは、指定した語の直前に置く押せない文字で、語の番号と数を変えない
+    void headingIsPlacedBeforeTheWord()
+    {
+        PvMoveStrip strip(moves(), QString());
+        QVERIFY(!strip.findChild<QLabel*>(QStringLiteral("pvMoveHeading")));
+        const int words = strip.positionCount();
+        strip.setLine(moves(), QString(), PvMoveStrip::Heading{2, QStringLiteral("<i>変化</i>")});
+        QCOMPARE(strip.positionCount(), words);
+        const auto* heading = strip.findChild<QLabel*>(QStringLiteral("pvMoveHeading"));
+        QVERIFY(heading);
+        QCOMPARE(heading->text(), QStringLiteral("<i>変化</i>"));
+        QCOMPARE(heading->textFormat(), Qt::PlainText);
+
+        strip.resize(4000, strip.heightForWidth(4000));
+        strip.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&strip));
+        // 押せる語は手順の語だけ（前の手順の語は、イベントループに戻ると消える）
+        QTRY_COMPARE(strip.findChildren<QAbstractButton*>().size(), words);
+        // 1行に並べたとき、見出しは1手目の語と2手目の語の間にある
+        QTRY_VERIFY(word(strip, 2)->x() > heading->x());
+        QVERIFY(heading->x() > word(strip, 1)->x());
+        // 局面を送っても、塗るのは語だけ
+        strip.setCurrent(2);
+        QVERIFY(word(strip, 2)->isChecked());
+        QCOMPARE(checkedWords(strip), 1);
+
+        // 語の番号でない位置・空の文の見出しは置かない。手順を入れ替えると前の見出しは残らない
+        strip.setLine(moves(), QString(), PvMoveStrip::Heading{99, QStringLiteral("変化")});
+        QVERIFY(!strip.findChild<QLabel*>(QStringLiteral("pvMoveHeading")));
+        strip.setLine(moves(), QString(), PvMoveStrip::Heading{1, QString()});
+        QVERIFY(!strip.findChild<QLabel*>(QStringLiteral("pvMoveHeading")));
+        strip.setLine(moves(), QString(), PvMoveStrip::Heading{1, QStringLiteral("変化")});
+        strip.setLine(moves(), QString());
+        QVERIFY(!strip.findChild<QLabel*>(QStringLiteral("pvMoveHeading")));
+    }
+
     /// 今の語が替わったときだけ知らせる（同じ語を指定し直しても、利用者がスクロールした位置を動かさない）
     void currentChangedOnlyWhenTheWordChanges()
     {
