@@ -50,6 +50,7 @@
             <li><a href="#problems">选择题目</a></li>
             <li><a href="#playing">在棋盘上解题</a></li>
             <li><a href="#solution">解答</a></li>
+            <li><a href="#variation">其他应手</a></li>
             <li><a href="#history">历史记录</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -66,6 +67,7 @@
             <span class="badge">防守方为 Hayanagi</span>
             <span class="badge">尝试与解答历史</span>
             <span class="badge">解答回放</span>
+            <span class="badge">防守方的其他应手</span>
         </div>
         <p class="screenshot-note">截图在 Linux 上以简体中文界面拍摄。</p>
     </div>
@@ -151,7 +153,7 @@
                 <p class="guide-step-text">由您担任攻方。依次点击棋子和目标位置，或拖动棋子来走子。也可以打入持驹，并选择升变或不升变。走出正确的王手后，防守方会下应手，然后又轮到您。</p>
                 <p class="guide-step-text">判定的依据不只是是否与参考变化一致，而是能否在显示的剩余手数以内将死。成立的其他解法也会被视为正确。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、解答、返回题集的按钮" width="760" height="954" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、解答、返回题集的按钮" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">练习画面：您是攻方，Hayanagi 是防守方。一边确认剩余手数一边走子</p>
                 </div>
             </div>
@@ -163,7 +165,7 @@
                 <p class="guide-step-text">如果走出无法将死的王手，防守方会在棋盘上下出防止将死的应手。为了让您看清应手，约 1 秒后才显示结果。会区分“完全无法将死”和“剩余手数以内无法将死”两种情况。</p>
                 <p class="guide-step-text">点击“撤销上一手”可回到自己上一步之前，尝试别的着法。不是王手的着法和犯规着法不会被接受。搜索超时时不会判为错误，可以点击“重试搜索”重新验证。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-refutation.png" alt="显示防守方的逃脱应手后，提示剩余手数以内无法将死的画面" width="760" height="864" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-refutation.png" alt="显示防守方的逃脱应手后，提示剩余手数以内无法将死的画面" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">确认逃脱应手和判定结果，撤销一手后再挑战</p>
                 </div>
             </div>
@@ -173,6 +175,7 @@
             <tbody>
                 <tr><td>重新开始此题</td><td>回到初始局面，开始新的尝试。</td></tr>
                 <tr><td>撤销上一手</td><td>回到自己上一步之前的局面。</td></tr>
+                <tr><td>查看其他应手</td><td>显示目前已下的着法，确认防守方的其他应手为什么也会被将死（参见<a href="#variation">查看防守方的其他应手</a>）。防守方至少应过一手后才能点击。</td></tr>
                 <tr><td>停止搜索・重试搜索</td><td>搜索中显示“停止搜索”，可以重新判定时显示“重试搜索”。也可以增加搜索时间后再验证。</td></tr>
                 <tr><td>上一题・下一题</td><td>不返回题集，按筛选后的顺序移动到相邻的题目。在练习画面中修改的搜索时间会沿用。</td></tr>
                 <tr><td>返回题集</td><td>回到题集原来的页面和筛选条件。</td></tr>
@@ -185,7 +188,7 @@
     <div class="section-inner">
         <h2 class="section-title">逐手回放解答</h2>
         <p class="section-desc">确认解法后，可以回到中途的练习</p>
-        <p class="guide-step-text">点击“解答”按钮，棋盘上方的说明文字会变为解答的着法列表和回放手数，棋盘下方的“重新开始此题”“撤销上一手”会切换为回放按钮。点击与“解答”同一位置的“继续解题”即可恢复练习。切换前后棋盘和共通按钮的位置不变。可以从初始局面查看一种经过验证的解法。</p>
+        <p class="guide-step-text">点击“解答”按钮，棋盘上方的说明文字会变为解答的着法列表和回放手数，棋盘下方的“重新开始此题”“撤销上一手”“查看其他应手”会切换为回放按钮。点击与“解答”同一位置的“继续解题”即可恢复练习。切换前后棋盘和共通按钮的位置不变。可以从初始局面查看一种经过验证的解法。</p>
         <p class="guide-step-text">在着法列表中，棋盘上所显示局面的那一手以橙色标出。点击某一手，即可跳到走完该手后的局面（点击开头的“初始局面”可回到初始局面）。超过三行的较长解答会自动滚动，使当前的一手保持可见。要把解答复制为文字，请右键单击着法列表并选择“复制解答”。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
@@ -202,11 +205,37 @@
                 <tr><td>继续解题</td><td>隐藏解答和回放按钮，从回放前的练习局面继续。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">回放期间只能查看棋盘，不能走子推进练习。仅回放不会增加尝试次数和解答次数。获取解答需要时间时，可以用“停止搜索”或“继续解题”中断。</p>
+        <p class="guide-step-text">回放期间，只能在轮到防守方行棋的局面走出防守方的应手（见下一节），练习本身不会推进。仅回放不会增加尝试次数和解答次数。获取解答需要时间时，可以用“停止搜索”或“继续解题”中断。</p>
     </div>
 </section>
 
-<section id="history" class="section">
+<section id="variation" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">查看防守方的其他应手</h2>
+        <p class="section-desc">在棋盘上走出“如果这样逃会怎样？”，查看其后的诘棋变化</p>
+        <p class="guide-step-text">防守方（Hayanagi）会选择能坚持最久的应手。想知道其他应手为什么也会被将死时，请在回放着法的画面中，在轮到防守方行棋的局面，在棋盘上走动防守方的棋子（合驹可以从防守方的驹台打入）。棋盘下方显示“轮到防守方行棋。在棋盘上走出其他应手，即可显示其后的诘棋变化。”的局面都可以这样操作。</p>
+        <p class="guide-step-text">走出其他应手后，程序会搜索其后直到将死的着法，并把着法列表替换为“此前的着法 ＋‘变化’标题 ＋ 所走的应手 ＋ 直到将死的着法”。棋盘下方会显示该应手之后再过几手被将死。在解答上走出其他应手时，还会同时显示解答中的应手还需几手，由此可以明白防守方为什么没有选择那个应手。</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他应手后的画面。着法列表中依次显示“变化”标题、应手和直到将死的着法，棋盘下方显示再过几手被将死" width="760" height="982" loading="lazy">
+                    <p class="screenshot-caption">其他应手之后的诘棋变化：△９五玉 会被 ▲８五馬 一手将死</p>
+                </div>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">操作</th><th scope="col">作用</th></tr></thead>
+            <tbody>
+                <tr><td>解答</td><td>在解答上查看。前进到轮到防守方行棋的局面后，在棋盘上走出其他应手。</td></tr>
+                <tr><td>查看其他应手</td><td>在练习中不看解答直接查看。显示目前已下的着法，并从防守方最后一次选择应手的局面开始。</td></tr>
+                <tr><td>后退一手・前进一手・着法列表</td><td>其他应手之后的着法也可以像解答一样逐手确认。在其中轮到防守方行棋的局面，还可以再走出别的应手。</td></tr>
+                <tr><td>返回原手顺</td><td>离开其他应手的变化，回到分岔前的局面。</td></tr>
+                <tr><td>继续解题</td><td>从查看之前的练习局面继续。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">在棋盘上走出着法列表中已有的应手时，不进行搜索，直接前进一手。轮到攻方行棋的局面不能走子（要尝试攻方的其他着法，请点击“继续解题”回到练习中再走）。查看其他应手不会改变尝试次数、解答次数和练习的局面。搜索耗时较长时可以用“停止搜索”中断；未能在搜索时间内确认时，请增加搜索时间后点击“重试搜索”。</p>
+    </div>
+</section>
+
+<section id="history" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">保留尝试历史，反复练习</h2>
         <p class="section-desc">未尝试的题目和以前解过的题目都能找到</p>
@@ -224,7 +253,7 @@
     </div>
 </section>
 
-<section id="display" class="section section--alt">
+<section id="display" class="section">
     <div class="section-inner">
         <h2 class="section-title">调整为易于查看的大小和方向</h2>
         <p class="section-desc">文字和棋盘的大小可以分别更改</p>

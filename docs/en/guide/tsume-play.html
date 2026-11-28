@@ -50,6 +50,7 @@
             <li><a href="#problems">Choose</a></li>
             <li><a href="#playing">Play</a></li>
             <li><a href="#solution">Solution</a></li>
+            <li><a href="#variation">Other replies</a></li>
             <li><a href="#history">History</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -66,6 +67,7 @@
             <span class="badge">Hayanagi as Defender</span>
             <span class="badge">Progress Tracking</span>
             <span class="badge">Solution Playback</span>
+            <span class="badge">Other Defender Replies</span>
         </div>
         <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
     </div>
@@ -151,7 +153,7 @@
                 <p class="guide-step-text">You play the attacker. Click a piece and its destination, or drag the piece to move it. You can also drop pieces from hand and choose whether to promote. After a correct checking move, the defender replies and it becomes your turn again.</p>
                 <p class="guide-step-text">Moves are judged by whether they lead to mate within the remaining number of plies, rather than just matching a reference line. Valid alternative solutions are accepted.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Solution button" width="760" height="949" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Solution button" width="760" height="974" loading="lazy">
                     <p class="screenshot-caption">You attack and Hayanagi defends; watch the remaining number of plies as you play</p>
                 </div>
             </div>
@@ -163,7 +165,7 @@
                 <p class="guide-step-text">If your checking move loses the required mate, Hayanagi plays a defensive reply on the board. The result appears about one second later so you can see the move first. The message distinguishes between no forced mate and no mate within the remaining number of plies.</p>
                 <p class="guide-step-text">Use Undo your last move to return to the position before your move and try another. Illegal moves and moves that do not give check are rejected. A search timeout does not count as an incorrect move; use Retry search to check again.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-refutation.png" alt="Defensive reply followed by a message that mate is not possible within the remaining plies" width="760" height="856" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-refutation.png" alt="Defensive reply followed by a message that mate is not possible within the remaining plies" width="760" height="974" loading="lazy">
                     <p class="screenshot-caption">Review the defense and result, then undo your move to try again</p>
                 </div>
             </div>
@@ -173,6 +175,7 @@
             <tbody>
                 <tr><td>Restart puzzle</td><td>Return to the starting position and begin a new attempt.</td></tr>
                 <tr><td>Undo your last move</td><td>Return to the position before your most recent move.</td></tr>
+                <tr><td>Try other replies</td><td>Show the moves played so far and check why another defender reply still loses (see <a href="#variation">Check the Defender's Other Replies</a>). Available once the defender has replied at least once.</td></tr>
                 <tr><td>Stop search / Retry search</td><td>Stop search appears during a search; Retry search appears when you can retry. You can increase the search time before retrying.</td></tr>
                 <tr><td>Previous problem / Next problem</td><td>Move to the neighboring problem in the filtered list order without returning to the list. The search time you set in the play window carries over.</td></tr>
                 <tr><td>Back to problems</td><td>Return to the same page and filters in the problem list.</td></tr>
@@ -185,7 +188,7 @@
     <div class="section-inner">
         <h2 class="section-title">Replay a Solution One Move at a Time</h2>
         <p class="section-desc">Review a solution, then return to your game</p>
-        <p class="guide-step-text">Click Solution to replace the instructions above the board with the solution's moves and the playback move count. Restart puzzle and Undo your last move switch to playback controls below the board. Resume play appears in the same place as Solution and returns you to your game. The board and shared controls stay in place when switching modes. You can review one verified solution from the starting position.</p>
+        <p class="guide-step-text">Click Solution to replace the instructions above the board with the solution's moves and the playback move count. Restart puzzle, Undo your last move, and Try other replies switch to playback controls below the board. Resume play appears in the same place as Solution and returns you to your game. The board and shared controls stay in place when switching modes. You can review one verified solution from the starting position.</p>
         <p class="guide-step-text">In the move list, the move that led to the position on the board is highlighted in orange. Click a move to jump to the position after it, or click Initial position at the head of the list to return to the start. A solution longer than three lines scrolls automatically to keep the current move in view. To copy the moves as text, right-click the move list and choose Copy solution.</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
@@ -202,11 +205,37 @@
                 <tr><td>Resume play</td><td>Hide the solution and playback controls, and continue from your position before playback.</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">The board is read-only during playback. Viewing a solution does not increase your attempt or solve counts. If finding a solution takes time, use Stop search or Resume play to cancel.</p>
+        <p class="guide-step-text">During playback the only moves you can make on the board are the defender's replies on the defender's turn (see the next section); your game does not advance. Viewing a solution does not increase your attempt or solve counts. If finding a solution takes time, use Stop search or Resume play to cancel.</p>
     </div>
 </section>
 
-<section id="history" class="section">
+<section id="variation" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Check the Defender's Other Replies</h2>
+        <p class="section-desc">Play “what if the king goes there?” on the board and see the mate that follows</p>
+        <p class="guide-step-text">The defender (Hayanagi) chooses the reply that holds out longest. To see why another reply still loses, replay a line and, at a position where it is the defender's turn, move a defender's piece on the board (interposing drops come from the defender's piece stand). You can do this wherever the message below the board reads: Defender's turn. Play another reply on the board to see the mate that follows.</p>
+        <p class="guide-step-text">After you play another reply, ShogiBoardQ finds the mate that follows and replaces the move list with the moves so far, a Variation heading, your reply, and the moves to mate. The message below the board tells you in how many plies it is mate. When you branch off the solution, it also shows how long the solution's own reply lasts, which explains why the defender did not choose your reply.</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../../images/en/tsume-play/tsume-variation.png" alt="Play window after another defender reply at the third move of the solution: the move list shows the Variation heading, the reply, and the mating move, and the message below the board gives the mate length" width="760" height="974" loading="lazy">
+                    <p class="screenshot-caption">The mate after another reply: △K-9e is mated by ▲+B-8e</p>
+                </div>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">Control</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+                <tr><td>Solution</td><td>Explore from the solution. Step to a position where it is the defender's turn, then play another reply on the board.</td></tr>
+                <tr><td>Try other replies</td><td>Explore during play without revealing the solution. It shows the moves played so far and starts at the position where the defender last chose a reply.</td></tr>
+                <tr><td>Previous move / Next move / move list</td><td>Step through the line after the other reply just as you do with the solution. On a defender's turn inside that line, you can play yet another reply.</td></tr>
+                <tr><td>Back to original line</td><td>Leave the line after the other reply and return to the position where it branched off.</td></tr>
+                <tr><td>Resume play</td><td>Continue your game from the position before you started exploring.</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">Playing the reply that is already in the line simply steps one move forward without a search. You cannot move on the attacker's turn; to try another attacking move, use Resume play and play it in your game. Exploring replies changes neither your attempt and solve counts nor your game position. Use Stop search to cancel a long check; if a reply cannot be verified within the search time, increase the time and use Retry search.</p>
+    </div>
+</section>
+
+<section id="history" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">Track Your Progress and Practice Again</h2>
         <p class="section-desc">Find both new puzzles and ones you have solved before</p>
@@ -224,7 +253,7 @@
     </div>
 </section>
 
-<section id="display" class="section section--alt">
+<section id="display" class="section">
     <div class="section-inner">
         <h2 class="section-title">Adjust the Size and Board Orientation</h2>
         <p class="section-desc">Resize text and the board independently</p>

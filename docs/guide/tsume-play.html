@@ -50,6 +50,7 @@
             <li><a href="#problems">問題を選ぶ</a></li>
             <li><a href="#playing">盤上で解く</a></li>
             <li><a href="#solution">正解手順</a></li>
+            <li><a href="#variation">別の応手</a></li>
             <li><a href="#history">挑戦履歴</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -66,6 +67,7 @@
             <span class="badge">玉方はHayanagi</span>
             <span class="badge">挑戦・正答履歴</span>
             <span class="badge">正解手順の再生</span>
+            <span class="badge">玉方の別の応手</span>
         </div>
     </div>
 </section>
@@ -150,7 +152,7 @@
                 <p class="guide-step-text">ユーザーが攻方を担当します。駒と移動先を順にクリックするか、駒をドラッグして指してください。持駒を打つ操作や、成り・不成の選択もできます。正しい王手を指すと玉方が応手を指し、あなたの次の手番になります。</p>
                 <p class="guide-step-text">参考手順と一致するかだけでなく、表示された残り手数以内に詰ませられるかを判定します。成立する別解も正解として扱います。</p>
                 <div class="screenshot-item">
-                    <img src="../images/tsume-play/tsume-play.png" alt="詰将棋対局画面。5手詰の盤面と残り手数、前後の問題への移動、盤面操作、正解手順、一覧に戻るボタン" width="760" height="954" loading="lazy">
+                    <img src="../images/tsume-play/tsume-play.png" alt="詰将棋対局画面。5手詰の盤面と残り手数、前後の問題への移動、盤面操作、正解手順、一覧に戻るボタン" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">対局画面：攻方はあなた、玉方はHayanagi。残り手数を確認しながら着手</p>
                 </div>
             </div>
@@ -162,7 +164,7 @@
                 <p class="guide-step-text">詰みを逃す王手を指すと、玉方が詰みを防ぐ応手を盤上で指します。応手を確認できるよう、約1秒後に結果を表示します。完全に詰まない場合と、残り手数以内では詰まない場合を区別して知らせます。</p>
                 <p class="guide-step-text">「一手戻す」で自分の直前の着手前に戻り、別の手を試せます。王手にならない手や反則手は受け付けません。探索が時間切れになった場合は不正解と決めず、「再判定」で調べ直せます。</p>
                 <div class="screenshot-item">
-                    <img src="../images/tsume-play/tsume-refutation.png" alt="玉方の逃れの応手を表示したあと、残り手数以内では詰まないことを知らせる画面" width="760" height="864" loading="lazy">
+                    <img src="../images/tsume-play/tsume-refutation.png" alt="玉方の逃れの応手を表示したあと、残り手数以内では詰まないことを知らせる画面" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">逃れの応手と判定結果を確認し、一手戻して再挑戦</p>
                 </div>
             </div>
@@ -172,6 +174,7 @@
             <tbody>
                 <tr><td>最初から解き直す</td><td>初期局面に戻り、新しい挑戦を始めます。</td></tr>
                 <tr><td>一手戻す</td><td>自分の直前の着手前に戻します。</td></tr>
+                <tr><td>応手を調べる</td><td>ここまで指した手順を表示して、玉方が別の応手を指すとなぜ詰むのかを確かめます（<a href="#variation">玉方の別の応手を確かめる</a>）。玉方が1手以上応じた後に押せます。</td></tr>
                 <tr><td>探索中止・再判定</td><td>探索中は「探索中止」、判定をやり直せるときは「再判定」が表示されます。判定時間を増やして調べ直すこともできます。</td></tr>
                 <tr><td>前の問題・次の問題</td><td>一覧に戻らずに、絞り込み後の表示順で隣の問題へ移ります。対局画面で変更した判定時間はそのまま引き継ぎます。</td></tr>
                 <tr><td>一覧に戻る</td><td>問題一覧の元のページと絞り込み条件に戻ります。</td></tr>
@@ -184,7 +187,7 @@
     <div class="section-inner">
         <h2 class="section-title">正解手順を1手ずつ再生する</h2>
         <p class="section-desc">解き方を確認してから、途中の対局に戻れます</p>
-        <p class="guide-step-text">「正解手順」ボタンを押すと、盤の上の案内文が正解手順の手の並びと再生手数に変わり、盤の下の「最初から解き直す」「一手戻す」が再生ボタンに切り替わります。「正解手順」と同じ位置の「対局に戻る」で対局を再開できます。切替前後で盤面や共通ボタンの位置は変わりません。検証した正解手順の一例を初期局面から確認できます。</p>
+        <p class="guide-step-text">「正解手順」ボタンを押すと、盤の上の案内文が正解手順の手の並びと再生手数に変わり、盤の下の「最初から解き直す」「一手戻す」「応手を調べる」が再生ボタンに切り替わります。「正解手順」と同じ位置の「対局に戻る」で対局を再開できます。切替前後で盤面や共通ボタンの位置は変わりません。検証した正解手順の一例を初期局面から確認できます。</p>
         <p class="guide-step-text">手の並びでは、盤に表示している局面の手がオレンジ色になります。手を押すと、その手を指した局面に移ります（先頭の「開始局面」を押すと初期局面に戻ります）。3行に収まらない長い手順は、表示している手が見える位置まで自動でスクロールします。手順を文字としてコピーするには、手の並びを右クリックして「正解手順をコピー」を選びます。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
@@ -201,11 +204,37 @@
                 <tr><td>対局に戻る</td><td>正解手順と再生ボタンを隠し、再生前の対局局面から続けます。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">手順の再生中は盤面を閲覧するだけになり、駒を動かして対局を進めることはできません。再生するだけでは挑戦回数・正答回数は増えません。手順の取得に時間がかかる場合は「探索中止」や「対局に戻る」で中断できます。</p>
+        <p class="guide-step-text">手順の再生中に盤で指せるのは、玉方の手番の局面での玉方の応手だけで（次の「玉方の別の応手を確かめる」）、対局は進みません。再生するだけでは挑戦回数・正答回数は増えません。手順の取得に時間がかかる場合は「探索中止」や「対局に戻る」で中断できます。</p>
     </div>
 </section>
 
-<section id="history" class="section">
+<section id="variation" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">玉方の別の応手を確かめる</h2>
+        <p class="section-desc">「こう逃げたらどうなる？」を盤で指して、その後の詰み手順を見られます</p>
+        <p class="guide-step-text">玉方（Hayanagi）は、いちばん長く粘れる応手を選びます。ほかの応手ではなぜ詰むのかを知りたいときは、手順を再生している画面で、玉方の手番の局面のときに、盤で玉方の駒を動かしてください（合駒は玉方の駒台から打てます）。盤の下に「玉方の手番です。盤で別の応手を指すと、その後の詰み手順を表示します。」と出ている局面で指せます。</p>
+        <p class="guide-step-text">別の応手を指すと、その後の詰みまでの手順を調べて、手の並びを「そこまでの手 ＋『変化』の見出し ＋ 指した応手 ＋ 詰みまでの手」に入れ替えます。盤の下には、その応手のあと何手で詰むかを表示します。正解手順の上で指したときは、正解手順の応手があと何手かも並べて表示するので、玉方がその応手を選ばなかった理由が分かります。</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-play/tsume-variation.png" alt="正解手順の3手目の局面で玉方の別の応手を指した画面。手の並びに「変化」の見出しと応手・詰みまでの手が並び、盤の下に、あと何手で詰むかを表示" width="760" height="982" loading="lazy">
+                    <p class="screenshot-caption">別の応手の後の詰み手順：△９五玉 には ▲８五馬 までの1手詰</p>
+                </div>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">操作</th><th scope="col">できること</th></tr></thead>
+            <tbody>
+                <tr><td>正解手順</td><td>正解手順の上で調べます。玉方の手番の局面まで進めてから、盤で別の応手を指します。</td></tr>
+                <tr><td>応手を調べる</td><td>対局中に、正解手順を見ずに調べます。ここまで指した手順を表示し、玉方が最後に応手を選んだ局面から始めます。</td></tr>
+                <tr><td>1手戻る・1手進む・手の並び</td><td>別の応手の後の手順も、正解手順と同じように1手ずつ確認できます。その途中の玉方の手番でも、さらに別の応手を指せます。</td></tr>
+                <tr><td>元の手順に戻る</td><td>別の応手の手順をやめて、分かれる前の局面に戻ります。</td></tr>
+                <tr><td>対局に戻る</td><td>調べる前の対局の局面から続けます。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">手順のとおりの応手を盤で指したときは、探索せずに1手進みます。攻方の手番の局面では指せません（攻方の別の手は、「対局に戻る」で対局に戻って試してください）。別の応手を調べても、挑戦回数・正答回数と対局の局面は変わりません。調べるのに時間がかかるときは「探索中止」で中断でき、判定時間内に確認できなかったときは、判定時間を増やして「再判定」でやり直せます。</p>
+    </div>
+</section>
+
+<section id="history" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">挑戦履歴を残して繰り返し練習</h2>
         <p class="section-desc">未挑戦の問題も、以前解いた問題も探せます</p>
@@ -223,7 +252,7 @@
     </div>
 </section>
 
-<section id="display" class="section section--alt">
+<section id="display" class="section">
     <div class="section-inner">
         <h2 class="section-title">見やすい大きさと向きに調整</h2>
         <p class="section-desc">文字と将棋盤のサイズを個別に変更できます</p>

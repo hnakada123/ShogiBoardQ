@@ -50,6 +50,7 @@
             <li><a href="#problems">選擇題目</a></li>
             <li><a href="#playing">在棋盤上解題</a></li>
             <li><a href="#solution">解答</a></li>
+            <li><a href="#variation">其他應手</a></li>
             <li><a href="#history">歷史記錄</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -66,6 +67,7 @@
             <span class="badge">防守方為 Hayanagi</span>
             <span class="badge">嘗試與解答歷史</span>
             <span class="badge">解答回放</span>
+            <span class="badge">防守方的其他應手</span>
         </div>
         <p class="screenshot-note">截圖於 Linux 上以繁體中文介面擷取。</p>
     </div>
@@ -151,7 +153,7 @@
                 <p class="guide-step-text">由您擔任攻方。依序按一下棋子和目標位置，或拖曳棋子來走子。也可以打入持駒，並選擇升變或不升變。走出正確的王手後，防守方會下應手，然後又輪到您。</p>
                 <p class="guide-step-text">判定的依據不只是是否與參考變化一致，而是能否在顯示的剩餘手數以內將死。成立的其他解法也會被視為正確。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-play.png" alt="詰棋練習畫面。5 手詰的棋盤與剩餘手數，以及移動到前後題目、棋盤操作、解答、返回題集的按鈕" width="760" height="954" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-play.png" alt="詰棋練習畫面。5 手詰的棋盤與剩餘手數，以及移動到前後題目、棋盤操作、解答、返回題集的按鈕" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">練習畫面：您是攻方，Hayanagi 是防守方。一邊確認剩餘手數一邊走子</p>
                 </div>
             </div>
@@ -163,7 +165,7 @@
                 <p class="guide-step-text">如果走出無法將死的王手，防守方會在棋盤上下出防止將死的應手。為了讓您看清應手，約 1 秒後才顯示結果。會區分「完全無法將死」和「剩餘手數以內無法將死」兩種情況。</p>
                 <p class="guide-step-text">按一下「退回一手」可回到自己上一步之前，嘗試別的著法。不是王手的著法和犯規著法不會被接受。搜尋逾時時不會判為錯誤，可以按一下「重試搜尋」重新驗證。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-tw/tsume-play/tsume-refutation.png" alt="顯示防守方的逃脫應手後，提示剩餘手數以內無法將死的畫面" width="760" height="864" loading="lazy">
+                    <img src="../../images/zh-tw/tsume-play/tsume-refutation.png" alt="顯示防守方的逃脫應手後，提示剩餘手數以內無法將死的畫面" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">確認逃脫應手和判定結果，退回一手後再挑戰</p>
                 </div>
             </div>
@@ -173,6 +175,7 @@
             <tbody>
                 <tr><td>重新開始此題</td><td>回到初始局面，開始新的嘗試。</td></tr>
                 <tr><td>退回一手</td><td>回到自己上一步之前的局面。</td></tr>
+                <tr><td>查看其他應手</td><td>顯示目前已下的著法，確認防守方的其他應手為什麼也會被將死（請參閱<a href="#variation">查看防守方的其他應手</a>）。防守方至少應過一手後才能按。</td></tr>
                 <tr><td>停止搜尋・重試搜尋</td><td>搜尋中顯示「停止搜尋」，可以重新判定時顯示「重試搜尋」。也可以增加搜尋時間後再驗證。</td></tr>
                 <tr><td>上一題・下一題</td><td>不返回題集，依篩選後的順序移動到相鄰的題目。在練習畫面中修改的搜尋時間會沿用。</td></tr>
                 <tr><td>返回題集</td><td>回到題集原來的頁面和篩選條件。</td></tr>
@@ -185,7 +188,7 @@
     <div class="section-inner">
         <h2 class="section-title">逐手回放解答</h2>
         <p class="section-desc">確認解法後，可以回到中途的練習</p>
-        <p class="guide-step-text">按一下「解答」按鈕，棋盤上方的說明文字會變為解答的著法列表和回放手數，棋盤下方的「重新開始此題」「退回一手」會切換為回放按鈕。按一下與「解答」同一位置的「繼續解題」即可恢復練習。切換前後棋盤和共通按鈕的位置不變。可以從初始局面檢視一種經過驗證的解法。</p>
+        <p class="guide-step-text">按一下「解答」按鈕，棋盤上方的說明文字會變為解答的著法列表和回放手數，棋盤下方的「重新開始此題」「退回一手」「查看其他應手」會切換為回放按鈕。按一下與「解答」同一位置的「繼續解題」即可恢復練習。切換前後棋盤和共通按鈕的位置不變。可以從初始局面檢視一種經過驗證的解法。</p>
         <p class="guide-step-text">在著法列表中，棋盤上所顯示局面的那一手以橘色標示。按一下某一手，即可跳到走完該手後的局面（按一下開頭的「初始局面」可回到初始局面）。超過三行的較長解答會自動捲動，讓目前的一手保持可見。要將解答複製為文字，請在著法列表上按右鍵並選擇「複製解答」。</p>
         <div class="screenshot-gallery">
                 <div class="screenshot-item">
@@ -202,11 +205,37 @@
                 <tr><td>繼續解題</td><td>隱藏解答和回放按鈕，從回放前的練習局面繼續。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">回放期間只能檢視棋盤，不能走子推進練習。僅回放不會增加嘗試次數和解答次數。取得解答需要時間時，可以用「停止搜尋」或「繼續解題」中斷。</p>
+        <p class="guide-step-text">回放期間，只能在輪到防守方行棋的局面走出防守方的應手（見下一節），練習本身不會推進。僅回放不會增加嘗試次數和解答次數。取得解答需要時間時，可以用「停止搜尋」或「繼續解題」中斷。</p>
     </div>
 </section>
 
-<section id="history" class="section">
+<section id="variation" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">查看防守方的其他應手</h2>
+        <p class="section-desc">在棋盤上走出「如果這樣逃會怎樣？」，檢視其後的詰棋變化</p>
+        <p class="guide-step-text">防守方（Hayanagi）會選擇能堅持最久的應手。想知道其他應手為什麼也會被將死時，請在回放著法的畫面中，在輪到防守方行棋的局面，在棋盤上走動防守方的棋子（合駒可以從防守方的駒台打入）。棋盤下方顯示「輪到防守方行棋。在棋盤上走出其他應手，即可顯示其後的詰棋變化。」的局面都可以這樣操作。</p>
+        <p class="guide-step-text">走出其他應手後，程式會搜尋其後直到將死的著法，並把著法列表替換為「此前的著法 ＋『變化』標題 ＋ 所走的應手 ＋ 直到將死的著法」。棋盤下方會顯示該應手之後再過幾手被將死。在解答上走出其他應手時，還會同時顯示解答中的應手還需幾手，由此可以明白防守方為什麼沒有選擇那個應手。</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../../images/zh-tw/tsume-play/tsume-variation.png" alt="在解答第 3 手的局面走出防守方其他應手後的畫面。著法列表中依序顯示「變化」標題、應手和直到將死的著法，棋盤下方顯示再過幾手被將死" width="760" height="982" loading="lazy">
+                    <p class="screenshot-caption">其他應手之後的詰棋變化：△９五玉 會被 ▲８五馬 一手將死</p>
+                </div>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">操作</th><th scope="col">作用</th></tr></thead>
+            <tbody>
+                <tr><td>解答</td><td>在解答上檢視。前進到輪到防守方行棋的局面後，在棋盤上走出其他應手。</td></tr>
+                <tr><td>查看其他應手</td><td>在練習中不看解答直接檢視。顯示目前已下的著法，並從防守方最後一次選擇應手的局面開始。</td></tr>
+                <tr><td>後退一手・前進一手・著法列表</td><td>其他應手之後的著法也可以像解答一樣逐手確認。在其中輪到防守方行棋的局面，還可以再走出別的應手。</td></tr>
+                <tr><td>返回原手順</td><td>離開其他應手的變化，回到分岔前的局面。</td></tr>
+                <tr><td>繼續解題</td><td>從檢視之前的練習局面繼續。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">在棋盤上走出著法列表中已有的應手時，不進行搜尋，直接前進一手。輪到攻方行棋的局面不能走子（要嘗試攻方的其他著法，請按一下「繼續解題」回到練習中再走）。查看其他應手不會改變嘗試次數、解答次數和練習的局面。搜尋耗時較長時可以用「停止搜尋」中斷；未能在搜尋時間內確認時，請增加搜尋時間後按一下「重試搜尋」。</p>
+    </div>
+</section>
+
+<section id="history" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">保留嘗試歷史，反覆練習</h2>
         <p class="section-desc">未嘗試的題目和以前解過的題目都能找到</p>
@@ -224,7 +253,7 @@
     </div>
 </section>
 
-<section id="display" class="section section--alt">
+<section id="display" class="section">
     <div class="section-inner">
         <h2 class="section-title">調整為易於檢視的大小和方向</h2>
         <p class="section-desc">文字和棋盤的大小可以分別變更</p>

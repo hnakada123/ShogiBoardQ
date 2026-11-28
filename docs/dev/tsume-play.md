@@ -409,6 +409,11 @@ Hayanagiの `Position` と内蔵探索コアはサブモジュールから静的
 
 ![正解手順の再生](../images/tsume-play/tsume-solution.png)
 
+![玉方の別の応手](../images/tsume-play/tsume-variation.png)
+
+4枚の対局画面の画像は `scripts/docs/shoot_tsume_play.py <言語> <出力フォルダ>` で4言語それぞれ撮り直せる
+（5手詰の第1問。開始局面・逃れの応手・正解手順の3手目・その局面で別の応手を指した変化）。
+
 ## Hayanagiの管理と更新
 
 `Hayanagi/` は [独立したHayanagiリポジトリ](https://github.com/hnakada123/Hayanagi) を
