@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""詰将棋対局のガイド（tsume-play）の、対局画面の画像を1言語ぶん撮る。
+"""詰将棋対局のガイド（tsume-play）とホームの、詰将棋対局の画像を1言語ぶん撮る。
 
-usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号]
+usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
 
-同梱の5手詰の問題集の第1問を開き、次の4枚を <出力フォルダ>/<言語>/ に書き出す:
+play（既定）: 同梱の5手詰の問題集の第1問を開き、次の4枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
   tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
+list: 問題一覧の2枚を書き出す:
+  tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
+  tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
 アプリは launch.sh で起動する（設定・履歴は作業フォルダに隔離する）。撮った画像を
-docs/images/{,en/,zh-cn/,zh-tw/}tsume-play/ に写す。
+docs/images/{,en/,zh-cn/,zh-tw/}tsume-play/（tsume-list.png は …/home/）に写す。
 """
 import os
 import subprocess
@@ -23,7 +26,10 @@ from rpc import rpc  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 COLLECTION = REPO / "data/tsumeshogi/tsume_5ply_1000_20261001.txt"
 PLAY = "tsumePlayDialog"
+LIST = "tsumeCollectionDialog"
 FOLDERS = {"ja_JP": "", "en": "en", "zh_CN": "zh-cn", "zh_TW": "zh-tw"}
+# 成りの確認の「成る」（翻訳ファイルの訳）
+PROMOTE = {"ja_JP": "成る", "en": "Promote", "zh_CN": "成", "zh_TW": "成"}
 
 
 def main():
@@ -31,6 +37,9 @@ def main():
         sys.exit(__doc__)
     language, out = sys.argv[1], Path(sys.argv[2]).resolve() / FOLDERS[sys.argv[1]]
     display = sys.argv[3] if len(sys.argv) > 3 else "93"
+    mode = sys.argv[4] if len(sys.argv) > 4 else "play"
+    if mode not in ("play", "list"):
+        sys.exit(__doc__)
     name = "tsume-" + language
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SBQ_FRESH="1",
@@ -64,19 +73,53 @@ def main():
         call("board.click", target=PLAY, file=from_file, rank=from_rank)
         call("board.click", target=PLAY, file=to_file, rank=to_rank)
 
-    def shoot(image):
+    def shoot(image, target=PLAY):
         time.sleep(0.5)
-        shot = call("screenshot.capture", target=PLAY, output_dir=str(out))
+        shot = call("screenshot.capture", target=target, output_dir=str(out))
         Path(shot["path"]).replace(out / image)
         print(out / image)
 
+    def window(object_name=None, window_class=None):
+        return next((w for w in call("dialog.list")["windows"]
+                     if w["object_name"] == object_name or w["class"] == window_class), None)
+
+    def open_problem(index):
+        call("dialog.clickButton", target=LIST, widget="tsumeProblemCard", index=index)
+        wait(lambda: widget("tsumeShowSolution")["enabled"], f"problem {index + 1}")
+
+    def back_to_list():
+        click("tsumeBackToCollection")
+        wait(lambda: window(PLAY) is None, "going back to the list")
+        time.sleep(0.5)
+
+    def shoot_list():
+        shoot("tsume-list.png", LIST)
+        # 第1問の正解手順 ▲９二馬 △８四玉 ▲７四馬 △９三玉 ▲９二銀成 を指す（玉方の応手は自動）
+        open_problem(0)
+        for squares in ((9, 1, 9, 2), (9, 2, 7, 4)):
+            move(*squares)
+            time.sleep(0.5)
+            wait(lambda: widget("tsumeUndo")["enabled"] and widget("tsumeShowSolution")["enabled"], "the reply")
+        move(8, 1, 9, 2)
+        wait(lambda: window(window_class="PromoteDialog") is not None, "the promotion dialog")
+        call("dialog.clickButton", target=window(window_class="PromoteDialog")["selector"], text=PROMOTE[language])
+        wait(lambda: window(window_class="QMessageBox") is not None, "the notice of the solution")
+        call("dialog.close", target=window(window_class="QMessageBox")["selector"])
+        wait(lambda: window(window_class="QMessageBox") is None, "closing the notice")
+        back_to_list()
+        # 第2問は開いて戻るだけ（挑戦だけが記録される）
+        open_problem(1)
+        back_to_list()
+        shoot("tsume-collection.png", LIST)
+
     try:
         call("action.trigger", name="actionTsumePlay")
-        wait(lambda: any(w["object_name"] == "tsumeCollectionDialog" for w in call("dialog.list")["windows"]),
-             "the problem list")
+        wait(lambda: window(LIST) is not None, "the problem list")
         time.sleep(1.0)
-        call("dialog.clickButton", target="tsumeCollectionDialog", widget="tsumeProblemCard", index=0)
-        wait(lambda: widget("tsumeShowSolution")["enabled"], "the first problem")
+        if mode == "list":
+            shoot_list()
+            return
+        open_problem(0)
         shoot("tsume-play.png")
 
         # ▲８二馬 は残りの手数では詰まない。玉方が応じた1秒後に出る知らせを閉じる

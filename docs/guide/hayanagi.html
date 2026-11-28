@@ -127,7 +127,7 @@
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">3</span><h3 class="guide-step-title">対局・解析で選択する</h3></div>
             <p class="guide-step-text"><a href="game-play.html#game-start">対局の設定</a>でHayanagiを対局者に選ぶと、人間との対局やエンジン同士の対局ができます。<a href="consideration.html">検討モード</a>や<a href="kifu-analysis.html">棋譜解析</a>でも、使用するエンジンとして選択してください。</p>
-            <p class="guide-step-text">詰将棋を盤上で解く場合は「対局」→「詰将棋対局…」を開きます。問題一覧の「判定エンジン」で「Hayanagi（内蔵・31手まで）」を選べば、エンジンを登録しなくても始められます。操作は<a href="tsume-play.html">詰将棋対局のガイド</a>で説明しています。</p>
+            <p class="guide-step-text">詰将棋を盤上で解く場合は「対局」→「詰将棋対局…」を開きます。問題一覧の「判定エンジン」で「Hayanagi（内蔵）」を選べば、エンジンを登録しなくても始められます。操作は<a href="tsume-play.html">詰将棋対局のガイド</a>で説明しています。</p>
         </div>
     </div>
 </section>
@@ -170,8 +170,8 @@
                 <tr><td><a href="tsumeshogi-generator.html">詰将棋局面生成</a></td><td>内蔵Hayanagiでランダム配置の事前選別や、逆算・編集モードでの高速プレスクリーニング・ローカル余詰枝刈りを行います。詰みを確認するUSIエンジンとして、登録したHayanagiを選ぶこともできます。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">標準USIの<code>go mate</code>の探索上限は63手、ShogiBoardQの詰将棋対局で行う<strong>内蔵の初期局面判定は31手まで</strong>です。時間切れや探索上限への到達は、不詰の証明とは区別して扱います。</p>
-        <p class="guide-step-text">Hayanagiの詰み探索は深さ優先なので、長手数の詰将棋（おおむね15手以上）は解くのに時間がかかる場合があります。詰将棋対局の内蔵の判定では、ShogiBoardQが証明数探索（df-pn）も同時に動かすので、31手までの問題は長手数でも判定できます。33手以上の問題や、内蔵の判定では時間のかかる問題には、<a href="tsume-play.html#problems">問題一覧の「判定エンジン」</a>で別途登録したKomoringHeightsを選べます（登録してあれば、初めて開いたときはKomoringHeightsが選ばれます）。その場合も玉方の応手はHayanagiが指し、どの応手を選ぶかはKomoringHeightsの詰み手数で決めます。</p>
+        <p class="guide-step-text">標準USIの<code>go mate</code>の探索上限は63手です。ShogiBoardQの詰将棋対局で行う<strong>内蔵の判定にはこの上限がありません</strong>（判定できる詰みは255手までです）。時間切れや探索上限への到達は、不詰の証明とは区別して扱います。</p>
+        <p class="guide-step-text">Hayanagiの詰み探索は深さ優先なので、長手数の詰将棋（おおむね15手以上）は解くのに時間がかかる場合があります。詰将棋対局の内蔵の判定では、ShogiBoardQが証明数探索（df-pn）も同時に動かすので、長手数の問題も判定できます。内蔵の判定では時間のかかる問題には、<a href="tsume-play.html#problems">問題一覧の「判定エンジン」</a>で別途登録したKomoringHeightsを選べます（登録してあれば、初めて開いたときはKomoringHeightsが選ばれます）。その場合も玉方の応手はHayanagiが指し、どの応手を選ぶかはKomoringHeightsの詰み手数で決めます。</p>
     </div>
 </section>
 
