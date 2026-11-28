@@ -18931,12 +18931,12 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeGameSession</name>
     <message>
-        <location filename="../../src/analysis/tsumegamesession.cpp" line="219"/>
+        <location filename="../../src/analysis/tsumegamesession.cpp" line="202"/>
         <source>すべての応手を時間内に確認できませんでした。時間を増やして再判定できます。</source>
         <translation>Not all defenses could be checked within the time limit. Increase the time and retry.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumegamesession.cpp" line="278"/>
+        <location filename="../../src/analysis/tsumegamesession.cpp" line="257"/>
         <source>内蔵判定の制限時間に達しました。判定時間を増やすか、問題一覧でKomoringHeightsを選択して再判定できます。</source>
         <translation>The built-in solver reached the time limit. Increase the time limit, or select KomoringHeights in the problem list and retry.</translation>
     </message>
@@ -18993,38 +18993,38 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Problem:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="35"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="45"/>
         <source>詰将棋対局</source>
         <translation>Tsume Shogi Play</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="92"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="102"/>
         <source>前の問題</source>
         <translation>Previous problem</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="93"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="103"/>
         <source>次の問題</source>
         <translation>Next problem</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="104"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="114"/>
         <source>判定時間:</source>
         <translation>Search time:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="109"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="119"/>
         <source> 秒</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="117"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="127"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
         <translation>Keep giving check and mate within the displayed number of plies. Alternative solutions are accepted.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="131"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="216"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="142"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="236"/>
         <source>正解手順</source>
         <translation>Solution</translation>
     </message>
@@ -19041,27 +19041,27 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Restart</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="417"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="439"/>
         <source>一手戻す</source>
         <translation>Undo your last move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="430"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="452"/>
         <source>探索中止</source>
         <translation>Stop search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="431"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="453"/>
         <source>再判定</source>
         <translation>Retry search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="152"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="171"/>
         <source>一覧に戻る</source>
         <translation>Back to problems</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="416"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="438"/>
         <source>最初から解き直す</source>
         <translation>Restart puzzle</translation>
     </message>
@@ -19078,17 +19078,17 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Flip board</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="262"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="284"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
         <translation>Problem %1 — Checking the mate length…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="317"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="339"/>
         <source>詰みと玉方の応手を確認しています…</source>
         <translation>Checking for mate and the defending move…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="341"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="363"/>
         <source>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</source>
         <translation>The search is incomplete. Your move has not been marked incorrect. Increase the time and retry.</translation>
     </message>
@@ -19123,8 +19123,8 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">These lines could not be loaded because their format is invalid: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="269"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="270"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="291"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="292"/>
         <source>あなた</source>
         <translation>You</translation>
     </message>
@@ -19153,12 +19153,12 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Do not promote</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="314"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="336"/>
         <source>第%1問 — %2手詰 ／ 玉方: Hayanagi</source>
         <translation>Problem %1 — Mate in %2 plies / Defender: Hayanagi</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="315"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="337"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
         <translation>Your turn. Mate within the remaining %1 plies.</translation>
     </message>
@@ -19167,7 +19167,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Hayanagi is searching…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="318"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="340"/>
         <source>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</source>
         <translation>Search paused. Increase the search time and retry, or undo your last move.</translation>
     </message>
@@ -19180,22 +19180,22 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Unsolved / Attempts: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="322"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="344"/>
         <source>履歴を保存できません: %1</source>
         <translation>Could not save progress: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="335"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="357"/>
         <source>正解です。玉方を詰ませました！</source>
         <translation>Correct! You have checkmated the defending king.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="338"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="360"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
         <translation>This reply prevents mate. No sequence of checks can force mate.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="339"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="361"/>
         <source>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</source>
         <translation>This reply prevents mate within the remaining %1 plies. Undo your last move and try again.</translation>
     </message>
@@ -19204,18 +19204,18 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">The time or depth limit (31 plies) was reached. This does not mean your move is wrong.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="344"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="366"/>
         <source>この局面は王手の連続で詰ませられません。別の問題を選んでください。</source>
         <translation>There is no forced mate by consecutive checks in this position. Choose another problem.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="367"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="389"/>
         <source>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</source>
         <translation>Make a legal checking move. Double pawns, pawn-drop mate, and leaving your own king in check are not allowed.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="126"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="542"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="571"/>
         <source>正解手順:</source>
         <translation>Solution:</translation>
     </message>
@@ -19224,53 +19224,62 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">First</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="387"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="409"/>
         <source>1手戻る</source>
         <translation>Previous move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="388"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="410"/>
         <source>1手進む</source>
         <translation>Next move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="411"/>
         <source>詰み局面へ</source>
         <translation>Final mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="221"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="241"/>
         <source>対局に戻る</source>
         <translation>Resume play</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="386"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="147"/>
+        <source>正解手順をコピー</source>
+        <translation>Copy solution</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="408"/>
         <source>開始局面へ</source>
         <translation>Initial position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="544"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="545"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="573"/>
         <source>正解手順を確認中…</source>
         <translation>Checking solution…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="546"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="574"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>Finding a solution. Use Stop or Resume play to cancel.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="550"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="579"/>
+        <source>開始局面</source>
+        <translation>Initial position</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="585"/>
         <source>正解手順: %1 / %2手</source>
         <translation>Solution: %1 / %2 plies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="551"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="586"/>
         <source>正解手順の一例を再生中です。「対局に戻る」で元の局面から続けられます。</source>
         <translation>Viewing one solution. Select Resume play to continue from your original position.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="554"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="588"/>
         <source>正解手順: 未確認</source>
         <translation>Solution: unverified</translation>
     </message>
@@ -19282,12 +19291,12 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">The built-in solver reached its time or 31-ply limit. You can retry with KomoringHeights.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumepositionanalyzer.cpp" line="129"/>
+        <location filename="../../src/analysis/tsumepositionanalyzer.cpp" line="85"/>
         <source>内蔵判定の時間または%1手の上限に達しました。KomoringHeightsで再判定できます。</source>
         <translation>The built-in solver reached its time or %1-ply limit. You can retry with KomoringHeights.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumepositionanalyzer.cpp" line="137"/>
+        <location filename="../../src/analysis/tsumepositionanalyzer.cpp" line="93"/>
         <source>エンジンが返した手順を合法な詰み手順として確認できませんでした。</source>
         <translation>The engine response could not be verified as a legal mating line.</translation>
     </message>
@@ -19495,17 +19504,17 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeSolutionReplay</name>
     <message>
-        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="41"/>
+        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="42"/>
         <source>正解手順の確認を中断しました。「再判定」でやり直せます。</source>
         <translation>Solution search stopped. Select Retry to search again.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="52"/>
+        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="53"/>
         <source>この局面には詰み手順がありません。</source>
         <translation>There is no mating line from this position.</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="53"/>
+        <location filename="../../src/analysis/tsumesolutionreplay.cpp" line="54"/>
         <source>正解手順を確認できませんでした。判定時間を増やして「再判定」してください。</source>
         <translation>Could not verify a solution. Increase the search time and select Retry.</translation>
     </message>

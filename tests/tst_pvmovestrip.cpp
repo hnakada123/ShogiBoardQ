@@ -41,6 +41,19 @@ private:
                 QStringLiteral("▲２六歩(27)")};
     }
     static PvText pvOf(const QString& usi) { return PvText::play(SfenUtils::hirateSfen(), usi); }
+    /// 同じ幅の語を count 個（先頭は開始局面の代わりの語）
+    static QStringList sameWords(int count)
+    {
+        QStringList labels;
+        for (int i = 0; i < count; ++i) labels.append(QStringLiteral("▲２六歩(27)"));
+        return labels;
+    }
+    /// 領域に入れた帯の語が、領域の見える範囲に全部入っているか
+    static bool shows(const PvMoveStripArea& area, int index)
+    {
+        const QAbstractButton* button = word(area, index);
+        return button && area.viewport()->rect().contains(QRect(button->mapTo(area.viewport(), QPoint(0, 0)), button->size()));
+    }
 
 private slots:
     void init()
@@ -115,6 +128,110 @@ private slots:
             QCOMPARE(button->height(), oneWordHeight);   // 1行で描く
             QVERIFY2(strip.rect().contains(button->geometry()), qPrintable(QString::number(i)));
         }
+    }
+
+    /// 手順を入れ替えると、語は新しい手順のものだけになり、今の局面は先頭に戻る
+    void setLineReplacesTheWords()
+    {
+        PvMoveStrip strip(moves(), QStringLiteral("(注)"));
+        strip.setCurrent(3);
+        QSignalSpy currentChanged(&strip, &PvMoveStrip::currentChanged);
+        strip.setLine({QStringLiteral("開始局面"), QStringLiteral("▲５五角打")}, QString());
+        QCOMPARE(strip.positionCount(), 2);
+        QCOMPARE(word(strip, 1)->text(), QStringLiteral("▲５五角打"));
+        QVERIFY(!word(strip, 2) && !word(strip, 3));   // 前の手順の語は、消えるのを待たずに名前で見つからなくなる
+        QVERIFY(!strip.findChild<QLabel*>(QStringLiteral("pvMoveEnding")));
+        QVERIFY(word(strip, 0)->isChecked());
+        QCOMPARE(checkedWords(strip), 1);
+        QCOMPARE(currentChanged.size(), 1);
+
+        strip.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&strip));
+        QSignalSpy requested(&strip, &PvMoveStrip::positionRequested);
+        QTest::mouseClick(word(strip, 1), Qt::LeftButton);
+        QCOMPARE(requested.size(), 1);
+        QCOMPARE(requested.first().first().toInt(), 1);
+        // 前の手順の語は残らない
+        QTRY_COMPARE(strip.findChildren<QAbstractButton*>().size(), 2);
+
+        strip.setLine({}, {});
+        QCOMPARE(strip.positionCount(), 0);
+        QVERIFY(!word(strip, 0));
+        QVERIFY(strip.currentWordRect().isEmpty());
+    }
+
+    /// 今の語が替わったときだけ知らせる（同じ語を指定し直しても、利用者がスクロールした位置を動かさない）
+    void currentChangedOnlyWhenTheWordChanges()
+    {
+        PvMoveStrip strip(moves(), QString());
+        QSignalSpy currentChanged(&strip, &PvMoveStrip::currentChanged);
+        strip.setCurrent(0);
+        QCOMPARE(currentChanged.size(), 0);
+        strip.setCurrent(2);
+        strip.setCurrent(2);
+        strip.setCurrent(99);
+        QCOMPARE(currentChanged.size(), 1);
+    }
+
+    /// 領域に入れた帯: 頼んだ行数がちょうど収まり、それを超えた行だけスクロールする
+    void areaShowsTheRequestedRows()
+    {
+        PvMoveStripArea area;
+        area.strip()->setLine(sameWords(3), QString());
+        // 1行に1語だけ入る幅（縦のスクロールバーが出ても1語は入る）
+        const int wordWidth = word(area, 0)->sizeHint().width();
+        area.setFixedHeight(area.heightForRows(3));
+        area.resize(wordWidth * 3 / 2, area.height());
+        area.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&area));
+        QTest::qWait(50);
+        QCOMPARE(area.verticalScrollBar()->maximum(), 0);
+        QCOMPARE(area.viewport()->height(), area.strip()->heightForRows(3));
+        for (int i = 0; i < 3; ++i) QVERIFY2(shows(area, i), qPrintable(QString::number(i)));
+        QVERIFY(word(area, 2)->y() > word(area, 1)->y() && word(area, 1)->y() > word(area, 0)->y());
+
+        area.strip()->setLine(sameWords(4), QString());
+        QTRY_VERIFY(area.verticalScrollBar()->maximum() > 0);
+        QVERIFY(!area.horizontalScrollBar()->isVisible());
+    }
+
+    /// 領域に入れた帯: 今の語を見える所へ出す（表示の前に決めた語・局面送り・手順の入れ替え・幅の変更）
+    void areaKeepsCurrentWordVisible()
+    {
+        PvMoveStripArea area;
+        area.strip()->setLine(sameWords(30), QString());
+        area.strip()->setCurrent(29);
+        area.setFixedHeight(area.heightForRows(2));
+        area.resize(320, area.height());
+        area.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&area));
+        QTest::qWait(50);
+        QVERIFY(area.verticalScrollBar()->maximum() > 0);
+        QVERIFY(shows(area, 29));
+        QVERIFY(!shows(area, 0));
+        QCOMPARE(area.verticalScrollBar()->value(), area.verticalScrollBar()->maximum());
+
+        // 1手ずつ戻すと、今の語の行が付いてくる
+        for (int index = 28; index >= 0; --index) {
+            area.strip()->setCurrent(index);
+            QVERIFY2(shows(area, index), qPrintable(QString::number(index)));
+        }
+        QCOMPARE(area.verticalScrollBar()->value(), 0);
+
+        // 手順を入れ替えてすぐ末尾の語にしても、並べ終えた後で見える所に出る
+        area.strip()->setLine(sameWords(60), QString());
+        area.strip()->setCurrent(59);
+        QTest::qWait(50);
+        QVERIFY(shows(area, 59));
+        QVERIFY(area.verticalScrollBar()->value() > 0);
+
+        // 幅を変えて並べ直しても見えている
+        area.resize(240, area.height());
+        QTest::qWait(50);
+        QVERIFY(shows(area, 59));
+        area.resize(480, area.height());
+        QTest::qWait(50);
+        QVERIFY(shows(area, 59));
     }
 
     /// 帯を押すと盤がその局面に移り、局面送りでも帯の今の語が付いてくる

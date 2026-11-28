@@ -16,11 +16,14 @@
 #include <QSpinBox>
 #include <QToolButton>
 #include <QPaintEvent>
-#include <QPlainTextEdit>
+#include <QClipboard>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QScreen>
 #include <QWheelEvent>
 #include <QWindow>
 #include "tsumesolutionreplay.h"
+#include "pvmovestrip.h"
 #include "tsumeprogressstore.h"
 #include "tsumecollection.h"
 #include "tsumeplaydialog.h"
@@ -571,14 +574,19 @@ private slots:
         auto* undo = window.findChild<QPushButton*>(QStringLiteral("tsumeUndo"));
         auto* stop = window.findChild<QPushButton*>(QStringLiteral("tsumeStop"));
         auto* retry = window.findChild<QPushButton*>(QStringLiteral("tsumeRetry"));
-        auto* solutionText = window.findChild<QPlainTextEdit*>(QStringLiteral("tsumeSolutionText"));
+        auto* solutionMoves = window.findChild<PvMoveStripArea*>(QStringLiteral("tsumeSolutionMoves"));
+        QVERIFY(solutionMoves);
+        // 正解手順の帯の語（0 が開始局面、i が i 手目）
+        const auto solutionWord = [solutionMoves](int index) {
+            return solutionMoves->findChild<QAbstractButton*>(QStringLiteral("pvMove%1").arg(index));
+        };
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(restart->isVisible() && undo->isVisible() && showSolution->isVisible());
         QVERIFY(!stop->isVisible() && !retry->isVisible());
         QVERIFY(!previous->isEnabled());
         QVERIFY(!resume->isEnabled());
         QVERIFY(!first->isVisible() && !next->isVisible() && !last->isVisible() && !resume->isVisible());
-        QVERIFY(!solutionText->isVisible() && solutionText->toPlainText().isEmpty());
+        QVERIFY(!solutionMoves->isVisible() && solutionMoves->strip()->positionCount() == 0);
         clickMove(QStringLiteral("3c5c+"));
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         const QString saved = session->sfen();
@@ -607,11 +615,34 @@ private slots:
         QVERIFY(!restart->isEnabled());
         QVERIFY(!stop->isVisible() && !retry->isVisible());
         QVERIFY(first->isVisible() && next->isVisible() && last->isVisible() && resume->isVisible());
-        QVERIFY(solutionText->isVisible() && solutionText->isReadOnly());
-        QVERIFY(solutionText->toPlainText().startsWith(QStringLiteral("▲５三飛成(33)")));
-        QCOMPARE(solutionText->toPlainText().count(QChar(u'▲')) + solutionText->toPlainText().count(QChar(u'△')), 5);
+        // 手順は1手1語の帯で出し、今の局面の語（始めは開始局面）を塗る
+        QVERIFY(solutionMoves->isVisible());
+        QCOMPARE(solutionMoves->strip()->positionCount(), 6);
+        QCOMPARE(solutionWord(1)->text(), QStringLiteral("▲５三飛成(33)"));
+        QVERIFY(solutionWord(0)->isChecked());
+        QTRY_VERIFY(solutionWord(5)->isVisible());
+        // 手順の文字は、帯（語の上でも）の右クリックのメニューでコピーする
+        auto* copySolution = window.findChild<QAction*>(QStringLiteral("tsumeCopySolution"));
+        QVERIFY(copySolution && copySolution->isEnabled());
+        QApplication::clipboard()->clear();
+        bool menuShown = false;
+        QTimer::singleShot(300, &window, [&menuShown, copySolution] {
+            auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+            menuShown = menu && menu->actions().contains(copySolution);
+            if (!menu) return;
+            menu->setActiveAction(copySolution);
+            QTest::keyClick(menu, Qt::Key_Return);
+        });
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, QPoint(5, 5), solutionWord(2)->mapToGlobal(QPoint(5, 5)));
+        QApplication::sendEvent(solutionWord(2), &rightClick);   // メニューを閉じるまで戻らない
+        QVERIFY(menuShown);
+        QCOMPARE(replay->currentPly(), 0);   // 右クリックでは局面を移らない
+        const QString copied = QApplication::clipboard()->text();
+        QVERIFY2(copied.startsWith(QStringLiteral("▲５三飛成(33)")), qPrintable(copied));
+        QCOMPARE(copied.count(QChar(u'▲')) + copied.count(QChar(u'△')), 5);
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 1);
+        QVERIFY(solutionWord(1)->isChecked() && !solutionWord(0)->isChecked());
         QCOMPARE(session->sfen(), saved);
         shogi::Position expected;
         QVERIFY(expected.set_sfen(problem.sfen.toStdString(), true));
@@ -623,14 +654,27 @@ private slots:
         QVERIFY(!window.findChild<QPushButton*>(QStringLiteral("tsumeUndo"))->isEnabled());
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 2); // 玉方の応手も1手として再生
+        // 帯の手を押すと、その手を指した局面へ移る（対局は進めない）
+        QTest::mouseClick(solutionWord(4), Qt::LeftButton);
+        QCOMPARE(replay->currentPly(), 4);
+        QVERIFY(solutionWord(4)->isChecked() && !solutionWord(2)->isChecked());
+        QVERIFY(window.findChild<QLabel*>(QStringLiteral("tsumeSolutionStatus"))->text().contains(QStringLiteral("4 / 5")));
+        for (int ply = 2; ply <= 4; ++ply) QVERIFY(expected.apply_usi_move(replay->moves().at(ply - 1).toStdString()));
+        QCOMPARE(board->position().boardSfen(), QString::fromStdString(expected.to_sfen()).section(QLatin1Char(' '), 0, 0));
+        QCOMPARE(session->sfen(), saved);
+        QTest::mouseClick(solutionWord(2), Qt::LeftButton);
+        QCOMPARE(replay->currentPly(), 2);
+        QVERIFY(solutionWord(2)->isChecked());
         QTest::mouseClick(previous, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 1);
         QTest::mouseClick(first, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 0);
+        QVERIFY(solutionWord(0)->isChecked());
         QVERIFY(!first->isEnabled() && !previous->isEnabled());
         QCOMPARE(board->position().boardSfen(), problem.sfen.section(QLatin1Char(' '), 0, 0));
         QTest::mouseClick(last, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 5);
+        QVERIFY(solutionWord(5)->isChecked());
         QVERIFY(!next->isEnabled() && !last->isEnabled());
         QVERIFY2(lastNotice.isEmpty(), qPrintable(lastNotice));
         QCOMPARE(movesPlayed.count(), 0); // 正解手順の再生は棋譜の再生と同じく駒音を鳴らさない
@@ -638,7 +682,8 @@ private slots:
         QCOMPARE(store.progress(id).solves, 0);
         window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-solution.png"));
         QTest::mouseClick(resume, Qt::LeftButton);
-        QVERIFY(!solutionText->isVisible() && solutionText->toPlainText().isEmpty());
+        QVERIFY(!solutionMoves->isVisible() && solutionMoves->strip()->positionCount() == 0);
+        QVERIFY(!solutionWord(0) && !copySolution->isEnabled());
         QVERIFY(!next->isVisible() && !resume->isVisible());
         QVERIFY(restart->isVisible() && undo->isVisible() && showSolution->isVisible());
         QVERIFY(restart->isEnabled() && showSolution->isEnabled());
@@ -659,7 +704,7 @@ private slots:
         QCOMPARE(store.progress(id).attempts, 2);
         QCOMPARE(store.progress(id).solves, 1);
         QVERIFY(!resume->isEnabled());
-        QVERIFY(!solutionText->isVisible() && !next->isVisible());
+        QVERIFY(!solutionMoves->isVisible() && !next->isVisible());
         QTest::mouseClick(showSolution, Qt::LeftButton);
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(replay->currentPly(), 1);
@@ -736,8 +781,8 @@ private slots:
         QCOMPARE(board->position().boardSfen(), problems[0].sfen.section(QLatin1Char(' '), 0, 0));
         QCOMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(lastNotice.isEmpty());
-        auto* solutionText = window.findChild<QPlainTextEdit*>(QStringLiteral("tsumeSolutionText"));
-        QVERIFY(!solutionText->isVisible() && solutionText->toPlainText().isEmpty());
+        auto* solutionMoves = window.findChild<PvMoveStripArea*>(QStringLiteral("tsumeSolutionMoves"));
+        QVERIFY(!solutionMoves->isVisible() && solutionMoves->strip()->positionCount() == 0);
         trackBoardLayout = false;
         // 局面は問題の初期局面のままなので、盤は描き直さなくてよい（変わった所だけを描き直す）。
         // 盤が動けば必ず描き直されるので、描き直したときの位置と最後の位置を確かめる。

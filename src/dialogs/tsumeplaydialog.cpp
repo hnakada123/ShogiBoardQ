@@ -10,12 +10,15 @@
 #include "tsumeshogisettings.h"
 #include "tsumeprogressstore.h"
 #include "tsumesolutionreplay.h"
+#include "pvmovestrip.h"
 
-#include <QHBoxLayout>
+#include <QAction>
+#include <QApplication>
+#include <QClipboard>
 #include <QFontMetrics>
+#include <QHBoxLayout>
 #include <QLabel>
 #include "promotedialog.h"
-#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -27,6 +30,13 @@
 #include "kifupresentation.h"
 #include "pvtext.h"
 #include <limits>
+
+namespace {
+/// 正解手順の見出しと手の帯の間
+constexpr int kSolutionSpacing = 4;
+/// 正解手順の手の帯に見せる行数（収まらない行はスクロールする）
+constexpr int kSolutionRows = 3;
+} // namespace
 
 TsumePlayDialog::TsumePlayDialog(QWidget* parent)
     : QDialog(parent)
@@ -122,15 +132,24 @@ void TsumePlayDialog::buildUi()
     auto* solutionPage = new QWidget(this);
     auto* solutionLayout = new QVBoxLayout(solutionPage);
     solutionLayout->setContentsMargins(0, 0, 0, 0);
-    solutionLayout->setSpacing(4);
+    solutionLayout->setSpacing(kSolutionSpacing);
     m_infoUi.solutionStatus = new QLabel(tr("正解手順:"), this);
     m_infoUi.solutionStatus->setObjectName(QStringLiteral("tsumeSolutionStatus"));
     solutionLayout->addWidget(m_infoUi.solutionStatus);
-    m_infoUi.solutionText = new QPlainTextEdit(this);
-    m_infoUi.solutionText->setObjectName(QStringLiteral("tsumeSolutionText"));
-    m_infoUi.solutionText->setAccessibleName(tr("正解手順"));
-    m_infoUi.solutionText->setReadOnly(true);
-    solutionLayout->addWidget(m_infoUi.solutionText, 1);
+    // 手順の手の帯（読み筋盤と同じ）。今の局面の手を塗り、押した手の局面へ移る
+    m_infoUi.solution = new PvMoveStripArea(this);
+    m_infoUi.solution->setObjectName(QStringLiteral("tsumeSolutionMoves"));
+    m_infoUi.solution->setAccessibleName(tr("正解手順"));
+    PvMoveStrip* strip = m_infoUi.solution->strip();
+    ApplicationFonts::useJapaneseFont(strip, KifuPresentation::options().notation == KifuPresentation::Notation::Japanese);
+    connect(strip, &PvMoveStrip::positionRequested, this, &TsumePlayDialog::showSolution);
+    // 語は押す部品で、文字を選べない。手順の文字は右クリックのメニューでコピーする
+    m_infoUi.copySolution = new QAction(tr("正解手順をコピー"), this);
+    m_infoUi.copySolution->setObjectName(QStringLiteral("tsumeCopySolution"));
+    connect(m_infoUi.copySolution, &QAction::triggered, this, &TsumePlayDialog::copySolution);
+    strip->addAction(m_infoUi.copySolution);
+    strip->setContextMenuPolicy(Qt::ActionsContextMenu);
+    solutionLayout->addWidget(m_infoUi.solution, 1);
     m_infoUi.stack->addWidget(solutionPage);
     layout->addWidget(m_infoUi.stack);
     buildBoardControls(layout);
@@ -172,6 +191,7 @@ void TsumePlayDialog::setProblem(const TsumeProblem& problem, int number, const 
 {
     m_mode = Mode::Playing;
     m_solution->configure(problem.sfen, enginePath, store);
+    m_infoUi.solution->strip()->setLine({}, {});   // 前の問題の手順
     m_session->cancel();
     m_problem = problem;
     m_number = number;
@@ -246,8 +266,10 @@ void TsumePlayDialog::onFlipToggled(bool flipped)
 void TsumePlayDialog::fitInfoToFont()
 {
     const QFontMetrics metrics(font());
-    // 案内文と棋譜は同じ領域で切り替える。棋譜の行数やモードで盤面を動かさない。
-    m_infoUi.stack->setFixedHeight(std::max(70, metrics.lineSpacing() * 4 + 8));
+    // 案内文と正解手順は同じ領域で切り替える。手順の行数やモードで盤面を動かさない。
+    // 高さは、正解手順の見出しと、手の帯の kSolutionRows 行
+    m_infoUi.stack->setFixedHeight(m_infoUi.solutionStatus->sizeHint().height() + kSolutionSpacing
+                                   + m_infoUi.solution->heightForRows(kSolutionRows));
     // 大きい文字でも案内の折返しで盤下の領域が伸縮しないように余裕を確保する。
     m_infoUi.status->setMinimumHeight(std::max(45, metrics.lineSpacing() * 3));
 }
@@ -459,6 +481,12 @@ void TsumePlayDialog::solutionPrevious() { showSolution(m_solution->currentPly()
 void TsumePlayDialog::solutionNext() { showSolution(reviewing() ? m_solution->currentPly() + 1 : 1); }
 void TsumePlayDialog::solutionLast() { showSolution(std::numeric_limits<int>::max()); }
 
+void TsumePlayDialog::copySolution()
+{
+    if (!reviewing() || !m_solution->available()) return;
+    QApplication::clipboard()->setText(KifuPresentation::pv(PvText::play(m_problem.sfen, m_solution->moves())));
+}
+
 void TsumePlayDialog::returnToGame()
 {
     if (!reviewing()) return;
@@ -534,23 +562,29 @@ void TsumePlayDialog::applyControlStates()
 
 void TsumePlayDialog::updateReplayInfo()
 {
-    const int ply = reviewing() ? m_solution->currentPly() : 0;
-    ApplicationFonts::useJapaneseFont(m_infoUi.solutionText, reviewing() && m_solution->available()
-        && !m_solution->loading() && KifuPresentation::options().notation == KifuPresentation::Notation::Japanese);
+    // 手順の帯は、手順を再生している間だけ手を出す（対局中は、画面にない帯からも手順を読めないようにする）
+    PvMoveStrip* strip = m_infoUi.solution->strip();
+    const bool replaying = reviewing() && m_solution->available();
+    if (!replaying) strip->setLine({}, {});
+    m_infoUi.copySolution->setEnabled(replaying);
     if (!reviewing()) {
-        m_infoUi.solutionText->clear();
         m_infoUi.solutionStatus->setText(tr("正解手順:"));
     } else if (m_solution->loading()) {
-        m_infoUi.solutionText->setPlainText(tr("正解手順を確認中…"));
         m_infoUi.solutionStatus->setText(tr("正解手順を確認中…"));
         m_infoUi.status->setText(tr("正解手順を取得しています。探索中止または対局に戻る操作で中断できます。"));
-    } else if (m_solution->available()) {
-        const QString text = KifuPresentation::pv(PvText::play(m_problem.sfen, m_solution->moves()));
-        if (m_infoUi.solutionText->toPlainText() != text) m_infoUi.solutionText->setPlainText(text);
+    } else if (replaying) {
+        // 帯の手順は、再生をやめるときと問題が変わるときに消すので、語が無いときだけ作る
+        if (strip->positionCount() == 0) {
+            const PvText line = PvText::play(m_problem.sfen, m_solution->moves());
+            QStringList labels{tr("開始局面")};
+            for (int ply = 1; ply <= line.moveCount(); ++ply) labels.append(KifuPresentation::pvMove(line, ply));
+            strip->setLine(labels, {});
+        }
+        const int ply = m_solution->currentPly();
+        strip->setCurrent(ply);
         m_infoUi.solutionStatus->setText(tr("正解手順: %1 / %2手").arg(ply).arg(m_solution->totalPlies()));
         m_infoUi.status->setText(tr("正解手順の一例を再生中です。「対局に戻る」で元の局面から続けられます。"));
     } else {
-        m_infoUi.solutionText->setPlainText(m_solution->detail());
         m_infoUi.solutionStatus->setText(tr("正解手順: 未確認"));
         m_infoUi.status->setText(m_solution->detail());
     }

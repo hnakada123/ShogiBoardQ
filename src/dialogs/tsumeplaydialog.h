@@ -13,12 +13,13 @@ class BoardViewerWidget;
 class BoardInteractionController;
 class TsumeProgressStore;
 class TsumeSolutionReplay;
+class PvMoveStripArea;
+class QAction;
 class QVBoxLayout;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
 class QSpinBox;
-class QPlainTextEdit;
 
 /// 一覧で選んだ1問を、既存の ShogiView で解く画面。盤で指した手の行き先（BoardInputRoute）は解答の受け付け
 class TsumePlayDialog : public QDialog, private BoardInputRoute
@@ -60,6 +61,9 @@ private slots:
     void solutionPrevious();
     void solutionNext();
     void solutionLast();
+    /// 正解手順の ply 手目を指した局面を出す（0 は開始局面。手順の帯の語を押したときも）
+    void showSolution(int ply);
+    void copySolution();
     void returnToGame();
     void stopSearch();
     void retrySearch();
@@ -72,7 +76,6 @@ private:
     void buildReplayUi();
     void buildBoardControls(QVBoxLayout* layout);
     void applyBoardOrientation();
-    void showSolution(int ply);
     /// 案内の欄（正解手順の表示と状態表示）を、今の動作と探索の状態に合わせる
     void updateReplayInfo();
     /// 部品の有効・無効と切り替える欄を、controlStates() の表に合わせる
@@ -93,7 +96,8 @@ private:
     struct InfoPanel {
         QStackedWidget* stack = nullptr;
         QLabel* solutionStatus = nullptr;
-        QPlainTextEdit* solutionText = nullptr;
+        PvMoveStripArea* solution = nullptr;   ///< 正解手順の手の帯（今の局面の手を塗り、押した手の局面へ移る）
+        QAction* copySolution = nullptr;       ///< 帯の右クリックのメニューの「正解手順をコピー」
         QLabel* status = nullptr;
     };
     /// 盤の下の操作: 対局中の操作と、探索の中止・再判定

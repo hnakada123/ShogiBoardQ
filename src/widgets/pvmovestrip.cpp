@@ -1,5 +1,5 @@
 /// @file pvmovestrip.cpp
-/// @brief 読み筋の手を並べ、表示中の局面の手を示す帯の実装
+/// @brief 手順の手を並べ、表示中の局面の手を示す帯の実装
 
 #include "pvmovestrip.h"
 
@@ -8,14 +8,19 @@
 #include <QAbstractButton>
 #include <QButtonGroup>
 #include <QColor>
+#include <QEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QVBoxLayout>
+
+#include <memory>
 
 namespace {
 
 constexpr int kStripMargin = 8;
 constexpr int kStripMinimumHeight = 60;
+/// 領域（PvMoveStripArea）に入れた帯の余白。枠は領域が描くので、その内側の分だけ空ける
+constexpr int kEmbeddedMargin = 4;
 constexpr int kLineSpacing = 2;
 constexpr int kWordPaddingX = 4;
 constexpr int kWordPaddingY = 3;
@@ -25,6 +30,20 @@ constexpr QRgb kCurrentFill = 0xE8A058;
 constexpr QRgb kCurrentText = 0x1A1A1A;
 constexpr QRgb kPlayedText = 0x232629;
 constexpr QRgb kUpcomingText = 0x666B73;
+
+/// 帯の背景と枠のスタイルシート（帯が描くときと、帯を入れた領域が描くときで同じ色）。
+/// 部品の名前を変えても効くよう、クラス名で指定する
+QString boxStyle(const QString& className, bool border)
+{
+    return QStringLiteral("%1 { background-color: #f5f5f5; %2 }")
+        .arg(className, border ? QStringLiteral("border: 1px solid #ccc;") : QString());
+}
+
+/// 語1つの高さ（上下の余白を含む。1行の高さ）
+int wordHeight(const QFontMetrics& metrics)
+{
+    return metrics.height() + 2 * kWordPaddingY;
+}
 
 /// 局面1つの語。今の局面かは checked で持つ。背景の塗りだけで示し、太さを変えないので語の幅は変わらない
 class PvMoveWord final : public QAbstractButton
@@ -51,7 +70,7 @@ public:
     {
         ensurePolished();
         const QFontMetrics metrics = fontMetrics();
-        return {metrics.horizontalAdvance(text()) + 2 * kWordPaddingX, metrics.height() + 2 * kWordPaddingY};
+        return {metrics.horizontalAdvance(text()) + 2 * kWordPaddingX, wordHeight(metrics)};
     }
 
 protected:
@@ -70,28 +89,42 @@ private:
 } // namespace
 
 PvMoveStrip::PvMoveStrip(const QStringList& labels, const QString& ending, QWidget* parent)
+    : PvMoveStrip(Frame::Box, parent)
+{
+    setLine(labels, ending);
+}
+
+PvMoveStrip::PvMoveStrip(Frame frame, QWidget* parent)
     : QWidget(parent)
     , m_buttons(new QButtonGroup(this))
 {
+    const bool box = frame == Frame::Box;
     setObjectName(QStringLiteral("pvMoveStrip"));
     setAttribute(Qt::WA_StyledBackground);
-    setStyleSheet(QStringLiteral("#pvMoveStrip { background-color: #f5f5f5; border: 1px solid #ccc; }"));
-    setMinimumHeight(kStripMinimumHeight);
+    setStyleSheet(boxStyle(QStringLiteral("PvMoveStrip"), box));
+    if (box) setMinimumHeight(kStripMinimumHeight);
 
-    // 1行のときは帯の上下の中央に置く
+    const int margin = box ? kStripMargin : kEmbeddedMargin;
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(kStripMargin, kStripMargin, kStripMargin, kStripMargin);
+    layout->setContentsMargins(margin, margin, margin, margin);
     layout->setSpacing(0);
-    auto* flow = new FlowLayout(0, 0, kLineSpacing);
-    layout->addStretch();
-    layout->addLayout(flow);
+    m_flow = new FlowLayout(0, 0, kLineSpacing);
+    // 枠のある帯は、1行のときに帯の上下の中央に置く
+    if (box) layout->addStretch();
+    layout->addLayout(m_flow);
     layout->addStretch();
 
+    connect(m_buttons, &QButtonGroup::idClicked, this, &PvMoveStrip::positionRequested);
+}
+
+void PvMoveStrip::setLine(const QStringList& labels, const QString& ending)
+{
+    clearWords();
     for (int index = 0; index < labels.size(); ++index) {
         auto* word = new PvMoveWord(labels.at(index), this);
         word->setObjectName(QStringLiteral("pvMove%1").arg(index));
         m_buttons->addButton(word, index);
-        flow->addWidget(word);
+        m_flow->addWidget(word);
     }
     // 手のない語は1語ずつ置く（局面と合わない読み筋では語が続くので、まとめると折り返せない）
     const QStringList endingWords = ending.split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -102,11 +135,41 @@ PvMoveStrip::PvMoveStrip(const QStringList& labels, const QString& ending, QWidg
         word->setText(text);
         word->setContentsMargins(kWordPaddingX, kWordPaddingY, kWordPaddingX, kWordPaddingY);
         word->setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(QColor(kUpcomingText).name()));
-        flow->addWidget(word);
+        m_flow->addWidget(word);
     }
-
-    connect(m_buttons, &QButtonGroup::idClicked, this, &PvMoveStrip::positionRequested);
     setCurrent(0);
+}
+
+void PvMoveStrip::clearWords()
+{
+    // 語が押された処理の中から入れ替えられてもよいよう、前の語は帯から外して後で消す
+    // （名前も消すので、消えるまでの間も名前では見つからない）
+    while (const auto item = std::unique_ptr<QLayoutItem>(m_flow->takeAt(0))) {
+        QWidget* word = item->widget();
+        if (auto* button = qobject_cast<QAbstractButton*>(word)) m_buttons->removeButton(button);
+        word->hide();
+        word->setObjectName(QString());
+        word->deleteLater();
+    }
+    m_flow->invalidate();
+}
+
+int PvMoveStrip::positionCount() const
+{
+    return static_cast<int>(m_buttons->buttons().size());
+}
+
+QRect PvMoveStrip::currentWordRect() const
+{
+    const QAbstractButton* current = m_buttons->checkedButton();
+    return current ? current->geometry() : QRect();
+}
+
+int PvMoveStrip::heightForRows(int rows) const
+{
+    ensurePolished();
+    const QMargins margins = layout()->contentsMargins();
+    return margins.top() + margins.bottom() + rows * wordHeight(fontMetrics()) + (rows - 1) * kLineSpacing;
 }
 
 QSize PvMoveStrip::sizeHint() const
@@ -120,7 +183,50 @@ void PvMoveStrip::setCurrent(int index)
 {
     QAbstractButton* current = m_buttons->button(index);
     if (!current) return;
+    const bool changed = m_buttons->checkedButton() != current;
     current->setChecked(true);
     const auto words = m_buttons->buttons();
     for (QAbstractButton* word : words) static_cast<PvMoveWord*>(word)->setPlayed(m_buttons->id(word) < index);
+    if (changed) emit currentChanged();
+}
+
+// ============================================================
+// スクロールする領域に入れた帯
+// ============================================================
+
+PvMoveStripArea::PvMoveStripArea(QWidget* parent)
+    : QScrollArea(parent)
+    , m_strip(new PvMoveStrip(PvMoveStrip::Frame::None, this))
+{
+    setObjectName(QStringLiteral("pvMoveStripArea"));
+    setStyleSheet(boxStyle(QStringLiteral("PvMoveStripArea"), true));
+    // 帯は領域の幅で折り返し、行が収まらないときだけ縦にスクロールする
+    setWidgetResizable(true);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setWidget(m_strip);
+    connect(m_strip, &PvMoveStrip::currentChanged, this, &PvMoveStripArea::revealCurrentWord);
+}
+
+int PvMoveStripArea::heightForRows(int rows) const
+{
+    ensurePolished();
+    return 2 * frameWidth() + m_strip->heightForRows(rows);
+}
+
+bool PvMoveStripArea::eventFilter(QObject* watched, QEvent* event)
+{
+    const bool handled = QScrollArea::eventFilter(watched, event);
+    // 語を並べ直した後（幅・書体・手順の変更）も、今の語を見える所に保つ。帯の大きさの変更は、
+    // 領域がスクロールの範囲を合わせる前に届くので、合わせ終えた後で行う
+    if (watched == m_strip && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest))
+        QMetaObject::invokeMethod(this, &PvMoveStripArea::revealCurrentWord, Qt::QueuedConnection);
+    return handled;
+}
+
+void PvMoveStripArea::revealCurrentWord()
+{
+    const QRect word = m_strip->currentWordRect();
+    if (word.isEmpty()) return;
+    // 語の行の全体が見える所まで動かす。先頭と末尾の行では帯の余白も出す
+    ensureVisible(0, word.center().y(), 0, word.height() - word.height() / 2 + kEmbeddedMargin);
 }
