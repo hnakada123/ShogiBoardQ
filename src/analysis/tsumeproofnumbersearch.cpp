@@ -106,6 +106,12 @@ TsumeProofNumberSearch::Result TsumeProofNumberSearch::search(const shogi::Posit
         } else if (tooLongProof) {
             // 深さの上限より長い手数の指定: 証明した手順がそれより長ければ、指定の手数で詰むかは分からない
             result = Result{};
+        } else if (result.status == Status::Unknown && !m_aborted) {
+            // 手数を限らない（か、深さの上限より長い手数の）指定で、時間は残っているのに結論が出なかった:
+            // 深さの上限で詰みと仮定した局面に頼った。深さの上限までの手数で調べ直す（仮定は使わない）。
+            // そこまでに詰まないと分かっても、それより長い詰みがあるかは分からない
+            result = run(kMaxDepth, deadline);
+            if (result.status == Status::TooLong) result = Result{};
         }
     }
     if (result.status == Status::Mate) {

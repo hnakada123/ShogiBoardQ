@@ -25,7 +25,9 @@
  *   判定時間に収まらない局面（正解の手・別解・残りの手数より長い詰み・詰まない手）も判定できる
  *
  * 反復深化の探索が結論を出せばそれを使い、証明数探索の結論が先に出たときは、少しだけ待ってからそれを使う
- * （kExactSearchGraceMs）。結果は shogi::TsumeResult で知らせる（詰みは Mate と手数と応手、残りの手数では
+ * （kExactSearchGraceMs）。反復深化の探索が調べるのは TsumeSearchLimits::kIterativeMaxPlies 手までなので、
+ * 残りの手数がそれより長いときの「手数内に詰まない」は結論にしない。
+ * 結果は shogi::TsumeResult で知らせる（詰みは Mate と手数と応手、残りの手数では
  * 詰まないときは Limit と応手、何手かけても詰まないときは NoMate と応手）。
  * 止めた探索は終わるのを待たずに捨てる（ワーカーは値だけを持つ）。
  * 証明数探索は専用のスレッドで動かす（共有のスレッドプールが埋まっていても、反復深化の探索と同時に進む）。
@@ -66,8 +68,10 @@ private:
     QFutureWatcher<TsumeProofNumberSearch::Result>* m_proofWatcher = nullptr;
     /// 動いている2つの探索の中断フラグ（探索していなければ空）
     CancelFlag m_stop;
-    /// 反復深化の探索が結論を出せずに終わったときの結果
+    /// 反復深化の探索が結論を出せずに終わったときの結果（Timeout）
     std::optional<shogi::TsumeResult> m_exactResult;
+    /// 反復深化の探索の「手数内に詰まない」が、残りの手数では詰まないことの結論になるか
+    bool m_exactLimitConcludes = true;
     std::optional<TsumeProofNumberSearch::Result> m_proofResult;
     QElapsedTimer m_elapsed;
     QTimer m_graceTimer;

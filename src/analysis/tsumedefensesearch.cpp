@@ -3,6 +3,7 @@
 
 #include "tsumedefensesearch.h"
 
+#include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
 
 #include <QtConcurrentRun>
@@ -52,6 +53,7 @@ void TsumeDefenseSearch::start(const shogi::Position& position, shogi::Color att
 {
     cancel();
     m_stop = makeCancelFlag();
+    m_exactLimitConcludes = TsumeSearchLimits::iterativeLimitIsConclusive(remainingPlies);
     m_elapsed.start();
     const CancelFlag stop = m_stop;
 
@@ -90,12 +92,15 @@ void TsumeDefenseSearch::exactSearchFinished()
     watcher->deleteLater();
 
     using Status = shogi::TsumeStatus;
-    if (result.status == Status::Mate || result.status == Status::NoMate || result.status == Status::Limit) {
+    const bool limitConcludes = result.status == Status::Limit && m_exactLimitConcludes;
+    if (result.status == Status::Mate || result.status == Status::NoMate || limitConcludes) {
         finish(result);
         return;
     }
-    // 結論が出なかった（時間切れ）。証明数探索の結論で決める
+    // 結論が出なかった（時間切れか、探索の上限の手数まで調べても詰まず、残りの手数で詰むかは分からない）。
+    // 証明数探索の結論で決める
     m_exactResult = result;
+    if (result.status == Status::Limit) m_exactResult->status = Status::Timeout;
     decide();
 }
 

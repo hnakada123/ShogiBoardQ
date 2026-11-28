@@ -28,13 +28,11 @@ void TsumePositionAnalyzer::configure(const QString& enginePath, TsumeProgressSt
     m_enginePath = enginePath;
     m_store = store;
     m_engine->setExecutable(enginePath);
-    // 内蔵判定の結果は Hayanagi の版と手数上限ごとに保存する。サブモジュールを更新すると版が変わり、
-    // 以前の判定結果は使わない。ShogiBoardQ 側の判定方式を変えたときは末尾の版（v3）を上げる
-    // （v3: 反復深化の探索と証明数探索を同時に動かす）。
+    // 内蔵判定の結果は Hayanagi の版ごとに保存する。サブモジュールを更新すると版が変わり、
+    // 以前の判定結果は使わない。ShogiBoardQ 側の判定方式を変えたときは末尾の版（v4）を上げる
+    // （v3: 反復深化の探索と証明数探索を同時に動かす。v4: 手数の上限（31手）を外した）。
     if (enginePath.isEmpty()) {
-        m_engineKey = QStringLiteral("hayanagi-%1-depth%2-v3")
-                          .arg(QLatin1String(HAYANAGI_VERSION))
-                          .arg(kBuiltInMaxPlies);
+        m_engineKey = QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION));
     } else {
         QFile file(enginePath);
         QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -74,7 +72,7 @@ void TsumePositionAnalyzer::evaluate(const QString& sfen, int milliseconds, bool
         m_cacheTimer.start(0);
         return;
     }
-    m_search->start(position, kBuiltInMaxPlies, milliseconds, requireLine);
+    m_search->start(position, milliseconds, requireLine);
 }
 
 void TsumePositionAnalyzer::internalFinished(const TsumeEvaluation& evaluation)
@@ -82,7 +80,7 @@ void TsumePositionAnalyzer::internalFinished(const TsumeEvaluation& evaluation)
     if (!m_active) return;
     TsumeEvaluation result = evaluation;
     if (result.status == TsumeEvaluation::Status::Unknown)
-        result.detail = tr("内蔵判定の時間または%1手の上限に達しました。KomoringHeightsで再判定できます。").arg(kBuiltInMaxPlies);
+        result.detail = tr("内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。");
     complete(result);
 }
 

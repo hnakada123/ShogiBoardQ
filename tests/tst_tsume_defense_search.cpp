@@ -379,6 +379,28 @@ private slots:
         QCOMPARE(qvariant_cast<shogi::TsumeResult>(finished.first()[0]).status, shogi::TsumeStatus::Timeout);
     }
 
+    /// 反復深化の探索が調べるのは63手まで。残りの手数がそれより長いとき、63手までに詰まないことは
+    /// 「残りの手数では詰まない」の結論にならないので、証明数探索の結論を使う
+    void iterativeLimitBeyondItsDepth()
+    {
+        // 飛車1枚では詰まないが、王手は続く。反復深化の探索は、調べた手数までに詰まないことしか分からない
+        shogi::Position position = positionOf(QStringLiteral("4k4/9/9/9/9/9/9/9/R8 b - 1"));
+        const shogi::Color attacker = position.side_to_move();
+        QVERIFY(position.apply_usi_move("9i9a+"));
+        TsumeDefenseSearch search;
+        QSignalSpy finished(&search, &TsumeDefenseSearch::finished);
+        // 残り62手: 反復深化の探索が62手まで調べ終えて「手数内に詰まない」
+        search.start(position, attacker, 62, 5000);
+        QVERIFY(finished.wait(kAmpleMs));
+        QCOMPARE(qvariant_cast<shogi::TsumeResult>(finished.takeFirst()[0]).status, shogi::TsumeStatus::Limit);
+        // 残り100手: 63手までしか調べていない。証明数探索の「何手かけても詰まない」を使う
+        search.start(position, attacker, 100, 5000);
+        QVERIFY(finished.wait(kAmpleMs));
+        const auto result = qvariant_cast<shogi::TsumeResult>(finished.takeFirst()[0]);
+        QCOMPARE(result.status, shogi::TsumeStatus::NoMate);
+        QVERIFY(isLegal(position, result.move));
+    }
+
     void cancelAndRestart()
     {
         shogi::Position position = positionOf(problem35().sfen);

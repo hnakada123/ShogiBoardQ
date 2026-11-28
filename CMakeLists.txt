@@ -481,6 +481,7 @@ set(SRC_ANALYSIS
     src/analysis/tsumeprogressstore.h
     src/analysis/tsumeproofnumbersearch.cpp
     src/analysis/tsumeproofnumbersearch.h
+    src/analysis/tsumesearchlimits.h
     src/analysis/tsumesolutionsearch.cpp
     src/analysis/tsumesolutionsearch.h
     src/analysis/tsumeeditboard.cpp

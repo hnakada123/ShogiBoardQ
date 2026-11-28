@@ -21,6 +21,7 @@
 #include "tsumesolutionsearch.h"
 
 Q_DECLARE_METATYPE(TsumeEvaluation::Status)
+Q_DECLARE_METATYPE(TsumeProblem)
 
 namespace {
 
@@ -69,22 +70,32 @@ class TestTsumeSolutionSearch : public QObject
     QList<TsumeProblem> m_short;      ///< 5手詰の5問（試験用。盤が空いていて、証明数探索には時間がかかる）
     QList<TsumeProblem> m_seven;      ///< 同梱の7手詰の問題集
     QList<TsumeProblem> m_long;       ///< 同梱の31手詰の問題集
+    QList<TsumeProblem> m_over31;     ///< 33・41・51・59手詰（試験用。KomoringHeights で最短の手数を確かめた問題）
 
     /// 31手詰の第35問（初手 ３五と = 2f3e）
     const TsumeProblem& problem35() const { return m_long[34]; }
 
-    TsumeEvaluation search(const QString& sfen, int maxPlies, int timeLimitMs, bool requireLine, qint64* elapsed = nullptr)
+    TsumeEvaluation search(const QString& sfen, int timeLimitMs, bool requireLine, qint64* elapsed = nullptr)
     {
         TsumeSolutionSearch solution;
         QSignalSpy finished(&solution, &TsumeSolutionSearch::finished);
         QElapsedTimer timer;
         timer.start();
-        solution.start(positionOf(sfen), maxPlies, timeLimitMs, requireLine);
+        solution.start(positionOf(sfen), timeLimitMs, requireLine);
         if (!solution.isRunning()) qFatal("the search did not start");
         if (!finished.wait(kAmpleMs)) qFatal("no result");
         if (elapsed) *elapsed = timer.elapsed();
         if (solution.isRunning() || finished.size() != 1) qFatal("the search did not stop");
         return qvariant_cast<TsumeEvaluation>(finished.first()[0]);
+    }
+
+    /// 検証済みの記録の無い長手数の問題（31手詰と、それより長い問題）
+    void addLongProblemRows() const
+    {
+        QTest::addColumn<TsumeProblem>("problem");
+        QTest::newRow("31 plies") << problem35();
+        QTest::newRow("41 plies") << m_over31[1];
+        QTest::newRow("59 plies") << m_over31[3];
     }
 
 private slots:
@@ -98,6 +109,10 @@ private slots:
         m_long = readCollection("../data/tsumeshogi/tsume_31ply_1000_20261127.txt").problems;
         QCOMPARE(m_long.size(), 1000);
         QCOMPARE(problem35().referenceMoves.value(0), QStringLiteral("2f3e"));
+        m_over31 = readCollection("fixtures/tsume_long_positions.sfen").problems;
+        QCOMPARE(m_over31.size(), 4);
+        const QList<qsizetype> lengths{33, 41, 51, 59};
+        for (qsizetype i = 0; i < lengths.size(); ++i) QCOMPARE(m_over31[i].referenceMoves.size(), lengths[i]);
     }
 
     // ---- 証明数探索 ----
@@ -132,6 +147,28 @@ private slots:
                      where.constData());
             // 2手短い手数では詰まない
             QVERIFY2(search.solve(root, attacker, 29, kAmpleMs, stop).status == Proof::Status::TooLong,
+                     where.constData());
+        }
+    }
+
+    /// 31手より長い問題（33・41・51・59手詰）も、手数を限らずに調べて、最短の手数・初手・詰みまでの手順を求める。
+    /// 手数は KomoringHeights が確かめた手数と同じで、2手短い手数では詰まない
+    void provesShortestMateBeyond31Plies()
+    {
+        std::atomic_bool stop{false};
+        for (const auto& problem : std::as_const(m_over31)) {
+            const int plies = static_cast<int>(problem.referenceMoves.size());
+            const shogi::Position root = positionOf(problem.sfen);
+            const shogi::Color attacker = root.side_to_move();
+            const QByteArray where = QStringLiteral("%1 plies").arg(plies).toUtf8();
+            Proof search;
+            const auto result = search.solveLine(root, attacker, Proof::kNoPlyLimit, kAmpleMs, stop);
+            QVERIFY2(result.status == Proof::Status::Mate && result.exact, where.constData());
+            QVERIFY2(result.plies == plies, where.constData());
+            const QStringList line = usiLine(root, result.line);
+            QVERIFY2(line.size() == plies && line.first() == problem.referenceMoves.first(), where.constData());
+            QVERIFY2(TsumeCollection::validMateLine(problem.sfen, line), where.constData());
+            QVERIFY2(search.solve(root, attacker, plies - 2, kAmpleMs, stop).status == Proof::Status::TooLong,
                      where.constData());
         }
     }
@@ -212,31 +249,32 @@ private slots:
     void solutionSearch_data()
     {
         QTest::addColumn<QString>("sfen");
-        QTest::addColumn<int>("maxPlies");
         QTest::addColumn<bool>("requireLine");
         QTest::addColumn<TsumeEvaluation::Status>("status");
         QTest::addColumn<int>("plies");
         // 短い問題は、反復深化の探索がすぐ結論を出す
-        QTest::newRow("short problem") << m_short[0].sfen << 31 << false << Status::Mate << 5;
-        QTest::newRow("short problem with line") << m_short[0].sfen << 31 << true << Status::Mate << 5;
+        QTest::newRow("short problem") << m_short[0].sfen << false << Status::Mate << 5;
+        QTest::newRow("short problem with line") << m_short[0].sfen << true << Status::Mate << 5;
         // 長手数の問題は、証明数探索の結論を使う
-        QTest::newRow("long problem") << problem35().sfen << 31 << false << Status::Mate << 31;
-        QTest::newRow("long problem with line") << problem35().sfen << 31 << true << Status::Mate << 31;
-        QTest::newRow("no mate") << pawnDropSfen() << 31 << false << Status::NoMate << 0;
-        QTest::newRow("no mate with line") << pawnDropSfen() << 31 << true << Status::NoMate << 0;
-        // 手数の上限では詰まないと分かったら、判定時間を待たずに「判定できなかった」と知らせる
-        QTest::newRow("longer than the ply limit") << problem35().sfen << 29 << false << Status::Unknown << 0;
-        QTest::newRow("longer than the ply limit with line") << problem35().sfen << 29 << true << Status::Unknown << 0;
+        QTest::newRow("long problem") << problem35().sfen << false << Status::Mate << 31;
+        QTest::newRow("long problem with line") << problem35().sfen << true << Status::Mate << 31;
+        // 手数の上限は無い（31手より長い問題も判定する）
+        QTest::newRow("33 plies") << m_over31[0].sfen << false << Status::Mate << 33;
+        QTest::newRow("51 plies with line") << m_over31[2].sfen << true << Status::Mate << 51;
+        QTest::newRow("no mate") << pawnDropSfen() << false << Status::NoMate << 0;
+        QTest::newRow("no mate with line") << pawnDropSfen() << true << Status::NoMate << 0;
+        // 飛車1枚では詰まないが、王手は続く。反復深化の探索は、調べた手数（63手）までに詰まないことしか分からない
+        // （結論にしない）。証明数探索が不詰と判定する
+        QTest::newRow("perpetual check") << QStringLiteral("4k4/9/9/9/9/9/9/9/R8 b - 1") << false << Status::NoMate << 0;
     }
     void solutionSearch()
     {
         QFETCH(QString, sfen);
-        QFETCH(int, maxPlies);
         QFETCH(bool, requireLine);
         QFETCH(TsumeEvaluation::Status, status);
         QFETCH(int, plies);
         qint64 elapsed = 0;
-        const TsumeEvaluation result = search(sfen, maxPlies, kLongProblemMs, requireLine, &elapsed);
+        const TsumeEvaluation result = search(sfen, kLongProblemMs, requireLine, &elapsed);
         QCOMPARE(result.status, status);
         QCOMPARE(result.plies, plies);
         if (requireLine && status == Status::Mate) {
@@ -251,8 +289,8 @@ private slots:
     /// どちらの探索も判定時間内に結論を出せなければ、判定できなかったと知らせる
     void hardProblemTimesOut()
     {
-        QCOMPARE(search(m_long[803].sfen, 31, 200, false).status, Status::Unknown);
-        QCOMPARE(search(m_long[803].sfen, 31, 200, true).status, Status::Unknown);
+        QCOMPARE(search(m_long[803].sfen, 200, false).status, Status::Unknown);
+        QCOMPARE(search(m_long[803].sfen, 200, true).status, Status::Unknown);
     }
 
     void cancelAndRestart()
@@ -260,15 +298,15 @@ private slots:
         const shogi::Position position = positionOf(problem35().sfen);
         TsumeSolutionSearch solution;
         QSignalSpy finished(&solution, &TsumeSolutionSearch::finished);
-        solution.start(position, 31, kLongProblemMs, true);
+        solution.start(position, kLongProblemMs, true);
         solution.cancel();
         QVERIFY(!solution.isRunning());
         // 止めた探索は何も知らせない（証明数探索の結論が出た後の待ち時間を過ぎても）
         QTest::qWait(TsumeSolutionSearch::kExactSearchGraceMs + 300);
         QVERIFY(finished.isEmpty());
         // 始め直すと、前の探索を捨てて新しい結果だけを知らせる
-        solution.start(position, 31, kLongProblemMs, true);
-        solution.start(position, 31, kLongProblemMs, false);
+        solution.start(position, kLongProblemMs, true);
+        solution.start(position, kLongProblemMs, false);
         QVERIFY(finished.wait(kAmpleMs));
         QTest::qWait(TsumeSolutionSearch::kExactSearchGraceMs + 300);
         QCOMPARE(finished.size(), 1);
@@ -280,43 +318,48 @@ private slots:
 
     // ---- 判定器・対局・正解手順の再生 ----
 
-    /// 検証済みの記録もキャッシュも無い長手数の問題を、内蔵の判定で判定できる。
-    /// 以前は反復深化の探索だけで、多くの問題が判定時間に収まらなかった
+    /// 検証済みの記録もキャッシュも無い長手数の問題を、内蔵の判定で判定できる（31手より長い問題も）。
+    /// 以前は反復深化の探索だけで、多くの問題が判定時間に収まらず、31手より長い問題は判定しなかった
+    void analyzerEvaluatesLongProblem_data() { addLongProblemRows(); }
     void analyzerEvaluatesLongProblem()
     {
+        QFETCH(TsumeProblem, problem);
+        const int plies = static_cast<int>(problem.referenceMoves.size());
         QTemporaryDir data;
         TsumeProgressStore store(data.path(), data.path());
         QVERIFY(store.open());
         TsumePositionAnalyzer analyzer;
         analyzer.configure({}, &store);
         QSignalSpy finished(&analyzer, &TsumePositionAnalyzer::finished);
-        const QString sfen = problem35().sfen;
+        const QString sfen = problem.sfen;
         QElapsedTimer timer;
         timer.start();
         analyzer.evaluate(sfen, kLongProblemMs);
         QVERIFY(finished.wait(kAmpleMs));
         auto result = qvariant_cast<TsumeEvaluation>(finished.takeFirst()[0]);
         QCOMPARE(result.status, Status::Mate);
-        QCOMPARE(result.plies, 31);
+        QCOMPARE(result.plies, plies);
         QVERIFY(timer.elapsed() < kLongProblemMs - 500);
         // 手数はキャッシュに残る。手順を頼むと、手順つきで判定し直す
         const auto cached = store.validatedCached(TsumeCollection::positionId(sfen), analyzer.engineKey(), false);
-        QVERIFY(cached && cached->status == Status::Mate && cached->plies == 31);
+        QVERIFY(cached && cached->status == Status::Mate && cached->plies == plies);
         analyzer.evaluate(sfen, kLongProblemMs, true);
         QVERIFY(finished.wait(kAmpleMs));
         result = qvariant_cast<TsumeEvaluation>(finished.takeFirst()[0]);
         QCOMPARE(result.status, Status::Mate);
-        QCOMPARE(result.pv.size(), 31);
+        QCOMPARE(result.pv.size(), plies);
         QVERIFY(TsumeCollection::validMateLine(sfen, result.pv));
     }
 
     /// 検証済みの記録の無い長手数の問題で対局を始め、指し進められる
+    void sessionStartsLongProblemWithoutRecord_data() { addLongProblemRows(); }
     void sessionStartsLongProblemWithoutRecord()
     {
+        QFETCH(TsumeProblem, problem);
+        const int plies = static_cast<int>(problem.referenceMoves.size());
         QTemporaryDir data;
         TsumeProgressStore store(data.path(), data.path());
         QVERIFY(store.open());
-        const auto& problem = problem35();
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
@@ -326,27 +369,30 @@ private slots:
         QVERIFY(session.start(problem.sfen));
         QTRY_VERIFY_WITH_TIMEOUT(session.state() != State::Thinking, kAmpleMs);
         QCOMPARE(session.state(), State::Ready);
-        QCOMPARE(session.remainingPlies(), 31);
+        QCOMPARE(session.remainingPlies(), plies);
         // 手順は分かっていないので、応手は1手ごとの判定で決まる
         QVERIFY(session.play(problem.referenceMoves[0]));
         QTRY_VERIFY_WITH_TIMEOUT(session.state() != State::Thinking, kAmpleMs);
         QCOMPARE(session.state(), State::Ready);
         QCOMPARE(positions.last()[1].toString(), problem.referenceMoves[1]);
-        QCOMPARE(session.remainingPlies(), 29);
+        QCOMPARE(session.remainingPlies(), plies - 2);
     }
 
     /// 検証済みの記録の無い長手数の問題の正解手順を、内蔵の判定で再生できる
+    void replayShowsSolutionOfLongProblem_data() { addLongProblemRows(); }
     void replayShowsSolutionOfLongProblem()
     {
-        const QString sfen = problem35().sfen;
+        QFETCH(TsumeProblem, problem);
+        const int plies = static_cast<int>(problem.referenceMoves.size());
+        const QString sfen = problem.sfen;
         TsumeLineReplay replay;
         replay.configure(sfen, {}, nullptr);
-        replay.showSolution(31, kLongProblemMs);
+        replay.showSolution(plies, kLongProblemMs);
         QVERIFY(replay.loading());
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
         QVERIFY2(replay.available(), qPrintable(replay.detail()));
-        QCOMPARE(replay.totalPlies(), 31);
-        QCOMPARE(replay.currentPly(), 31);
+        QCOMPARE(replay.totalPlies(), plies);
+        QCOMPARE(replay.currentPly(), plies);
         QVERIFY(TsumeCollection::validMateLine(sfen, replay.moves()));
     }
 };

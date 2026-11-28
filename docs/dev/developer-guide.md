@@ -223,6 +223,7 @@
 | 2026-11-28 | 長手数の詰将棋対局で、正解手順を外れた誤った手を内蔵の判定が判定時間内に決められなかったのを直したのに合わせて §1.4 を更新（内蔵の判定を `TsumeGameSession` から `TsumeDefenseSearch` に分け、Hayanagi の手数つきの探索と、何手かけても詰まないことを確かめる証明数探索 `TsumeProofNumberSearch`（df-pn）を同時に動かす。設計と実測は `docs/dev/tsume-play.md` の「内蔵の判定: 手数つきの探索と証明数探索」） |
 | 2026-11-28 | 詰将棋対局の証明数探索が、詰みの手数といちばん長く粘る応手も確かめるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::solve` に手数の上限を足し、「手数内に詰む・手数内に詰まない・何手かけても詰まない」を判定する。`TsumeDefenseSearch` は証明数探索の詰みの結論も使うので、手順の分かっていない長手数の問題と、手順を外れた別解・残りの手数より長い詰みも判定できる） |
 | 2026-11-28 | 詰将棋の開始局面の内蔵の判定に証明数探索を使うようにしたのに合わせて §1.4 を更新（内蔵の判定を `TsumePositionAnalyzer` から `TsumeSolutionSearch` に分け、反復深化の探索と証明数探索を同時に動かして先に出た結論を使う。`TsumeProofNumberSearch` は、攻方の手番の局面でも最短の手数を確かめ（2手短い手数では詰まないことを確かめる）、`solveLine` で詰みまでの手順をたどる。検証済みの記録に無い長手数の問題集も、31手までなら判定時間内に手数が決まる） |
+| 2026-11-29 | 詰将棋対局の内蔵の判定から31手の上限を外したのに合わせて §1.4 を更新（`TsumePositionAnalyzer::kBuiltInMaxPlies` を消し、`TsumeSolutionSearch` は手数を限らずに調べる。証明数探索が確かめられる詰みは255手まで。反復深化の探索が調べるのは63手まで（`tsumesearchlimits.h`）で、それより長い手数を頼んだときの「手数内に詰まない」は、開始局面の判定でも `TsumeDefenseSearch` でも結論にしない。判定エンジンの項目は「Hayanagi（内蔵）」） |
 
 <!-- chapter-0-end -->
 
@@ -564,7 +565,8 @@ src/
 │   ├── tsumeprogressstore.cpp/.h   #   詰将棋問題集の解答状況の保存
 │   ├── tsumegamesession.cpp/.h     #   詰将棋対局（応手は Hayanagi。挑戦・正答の記録も付ける）
 │   ├── tsumedefensesearch.cpp/.h   #   詰将棋対局の内蔵の判定（反復深化の探索と証明数探索を同時に動かし、応手と手数を求める）
-│   ├── tsumesolutionsearch.cpp/.h  #   詰将棋の開始局面の内蔵の判定（同じ2つの探索で、最短の詰み手数と詰みまでの手順を求める）
+│   ├── tsumesolutionsearch.cpp/.h  #   詰将棋の開始局面の内蔵の判定（同じ2つの探索で、最短の詰み手数と詰みまでの手順を求める。手数は限らない）
+│   ├── tsumesearchlimits.h         #   内蔵の詰み探索が調べる手数の上限（反復深化の探索は63手まで）
 │   └── tsumeproofnumbersearch.cpp/.h #  証明数探索（df-pn）。指定の手数以内に詰むか・詰まないかと、最短の手数・最初の手・詰みまでの手順を調べる
 │
 ├── network/                        # CSA通信対局
@@ -6480,7 +6482,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | `KifuAnalysisDialog` | `kifuAnalysisSelection()` | ダイアログ自身 |
 | `TsumeShogiSearchDialog` | `tsumeSearchSelection()` | ダイアログ自身 |
 | `TsumeshogiGeneratorSettingsPanel`（詰将棋局面生成ダイアログの上段の欄） | `tsumeshogiGeneratorSelection()` | 欄の部品自身（設定ダイアログの親は `window()`） |
-| `TsumeCollectionDialog` | `tsumeCollectionSelection()`（内蔵の項目「Hayanagi（内蔵・31手まで）」と、名前に KomoringHeights を含む登録エンジンだけ） | 「設定」ボタンなし |
+| `TsumeCollectionDialog` | `tsumeCollectionSelection()`（内蔵の項目「Hayanagi（内蔵）」と、名前に KomoringHeights を含む登録エンジンだけ） | 「設定」ボタンなし |
 | `CsaGameDialog` | `csaGameSelection()` | ダイアログ自身 |
 | `StartGameDialog`（`PlayerSetupWidget` が使う。内蔵の項目を「人間」にする） | `GameSettings::StartGame::player1`・`player2` の `engineName`（以前の版の `engineNumber`・`enginePath` も読む） | `PlayerSetupWidget::engineSettingsRequested(engine)` を出し、ダイアログが開く |
 | `ConsiderationPanel`（検討タブ） | `considerationSelection()` | `engineSettingsRequested(engine)` を出し、`ConsiderationUiController::onEngineSettingsRequested()` が開く |

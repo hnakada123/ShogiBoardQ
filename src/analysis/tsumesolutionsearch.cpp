@@ -5,6 +5,7 @@
 
 #include "tsume.h"
 #include "tsumeproofnumbersearch.h"
+#include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
 
 #include <QtConcurrentRun>
@@ -21,18 +22,18 @@ Outcome concluded(TsumeEvaluation::Status status, int plies = 0)
     return {TsumeEvaluation{status, plies, {}, {}}, true};
 }
 
-/// 反復深化の探索で判定する。深さを延ばしながら調べるので、最初に見つかった詰みが最短の手数
-Outcome searchIteratively(shogi::Position position, int maxPlies, int milliseconds, bool requireLine,
-                          const std::atomic_bool& stop)
+/// 反復深化の探索で判定する。深さを延ばしながら調べるので、最初に見つかった詰みが最短の手数。
+/// 探索の上限の手数までに詰まなくても（Limit）、もっと長い詰みがあるかもしれないので結論にしない
+Outcome searchIteratively(shogi::Position position, int milliseconds, bool requireLine, const std::atomic_bool& stop)
 {
     QElapsedTimer elapsed;
     elapsed.start();
     const TsumeThreadBudget budget;
     shogi::TsumeSearch solver;
     const auto attacker = position.side_to_move();
-    auto search = solver.solve(position, attacker, maxPlies, milliseconds, stop, budget.threads());
+    auto search = solver.solve(position, attacker, TsumeSearchLimits::kIterativeMaxPlies, milliseconds, stop,
+                               budget.threads());
     if (search.status == shogi::TsumeStatus::NoMate) return concluded(TsumeEvaluation::Status::NoMate);
-    if (search.status == shogi::TsumeStatus::Limit) return concluded(TsumeEvaluation::Status::Unknown);
     if (search.status != shogi::TsumeStatus::Mate) return {};
     Outcome result = concluded(TsumeEvaluation::Status::Mate, search.plies);
     if (!requireLine) return result;
@@ -52,17 +53,16 @@ Outcome searchIteratively(shogi::Position position, int maxPlies, int millisecon
     return result;
 }
 
-/// 証明数探索で判定する。最短の手数だと確かめられた詰みだけを結論にする
-Outcome searchByProofNumbers(shogi::Position position, int maxPlies, int milliseconds, bool requireLine,
-                             const std::atomic_bool& stop)
+/// 証明数探索で判定する（手数は限らない）。最短の手数だと確かめられた詰みだけを結論にする
+Outcome searchByProofNumbers(shogi::Position position, int milliseconds, bool requireLine, const std::atomic_bool& stop)
 {
     TsumeProofNumberSearch solver;
     const auto attacker = position.side_to_move();
+    const int maxPlies = TsumeProofNumberSearch::kNoPlyLimit;
     const auto search = requireLine ? solver.solveLine(position, attacker, maxPlies, milliseconds, stop)
                                     : solver.solve(position, attacker, maxPlies, milliseconds, stop);
     using Status = TsumeProofNumberSearch::Status;
     if (search.status == Status::NoMate) return concluded(TsumeEvaluation::Status::NoMate);
-    if (search.status == Status::TooLong) return concluded(TsumeEvaluation::Status::Unknown);
     if (search.status != Status::Mate || !search.exact) return {};
     Outcome result = concluded(TsumeEvaluation::Status::Mate, search.plies);
     if (!requireLine) return result;
@@ -108,7 +108,7 @@ void TsumeSolutionSearch::cancel()
     m_proofResult.reset();
 }
 
-void TsumeSolutionSearch::start(const shogi::Position& position, int maxPlies, int timeLimitMs, bool requireLine)
+void TsumeSolutionSearch::start(const shogi::Position& position, int timeLimitMs, bool requireLine)
 {
     cancel();
     m_stop = makeCancelFlag();
@@ -118,15 +118,15 @@ void TsumeSolutionSearch::start(const shogi::Position& position, int maxPlies, i
 
     m_exactWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_exactWatcher, &QFutureWatcherBase::finished, this, &TsumeSolutionSearch::exactSearchFinished);
-    m_exactWatcher->setFuture(QtConcurrent::run([position, maxPlies, timeLimitMs, requireLine, stop]() {
-        return searchIteratively(position, maxPlies, timeLimitMs, requireLine, *stop);
+    m_exactWatcher->setFuture(QtConcurrent::run([position, timeLimitMs, requireLine, stop]() {
+        return searchIteratively(position, timeLimitMs, requireLine, *stop);
     }));
 
     // 証明数探索の期限は、反復深化の探索と同じ時刻にする（止めた前の探索が戻るのを待って遅く始まっても延ばさない）
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeLimitMs);
     m_proofWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_proofWatcher, &QFutureWatcherBase::finished, this, &TsumeSolutionSearch::proofSearchFinished);
-    m_proofWatcher->setFuture(QtConcurrent::run(&m_proofPool, [position, maxPlies, timeLimitMs, requireLine, deadline, stop]() {
+    m_proofWatcher->setFuture(QtConcurrent::run(&m_proofPool, [position, timeLimitMs, requireLine, deadline, stop]() {
         int limit = 0;      // 0 は時間で打ち切らない
         if (timeLimitMs > 0) {
             const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -134,7 +134,7 @@ void TsumeSolutionSearch::start(const shogi::Position& position, int maxPlies, i
             if (left <= 0) return Outcome{};
             limit = static_cast<int>(std::min<std::chrono::milliseconds::rep>(left, timeLimitMs));
         }
-        return searchByProofNumbers(position, maxPlies, limit, requireLine, *stop);
+        return searchByProofNumbers(position, limit, requireLine, *stop);
     }));
 }
 

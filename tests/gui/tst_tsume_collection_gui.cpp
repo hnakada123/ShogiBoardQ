@@ -546,6 +546,36 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(allJudged(), 60000);
         for (auto* card : cards(window)) QVERIFY(card->isEnabled());
     }
+    /// 内蔵の判定に手数の上限は無い。31手より長い問題（33・41・51・59手詰。局面だけのファイル）にも手数が出て、
+    /// 対局を始められる。以前は内蔵の判定が31手までで、判定エンジンの名前と案内にもそう書いていた
+    void collectionBeyond31PliesIsJudged()
+    {
+        QFile fixture(QStringLiteral(REPO "/tests/fixtures/tsume_long_positions.sfen"));
+        QVERIFY(fixture.open(QIODevice::ReadOnly));
+        const auto longProblems = TsumeCollection::parse(QString::fromUtf8(fixture.readAll())).problems;
+        QCOMPARE(longProblems.size(), 4);
+        QFile file(files.filePath(QStringLiteral("beyond-31-plies.txt")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        for (const auto& problem : longProblems) file.write(problem.sfen.toUtf8() + '\n');
+        file.close();
+
+        TsumeCollectionDialog window;
+        window.show();
+        auto* engine = window.findChild<QComboBox*>(QStringLiteral("tsumeMateEngine"));
+        QVERIFY(engine);
+        QCOMPARE(engine->currentText(), QStringLiteral("Hayanagi（内蔵）"));
+        QVERIFY(window.loadFile(file.fileName()));
+        QCOMPARE(cards(window).size(), 4);
+        const QStringList expected{QStringLiteral("33手詰"), QStringLiteral("41手詰"), QStringLiteral("51手詰"),
+                                   QStringLiteral("59手詰")};
+        const auto lengths = [&]() {
+            QStringList shown;
+            for (auto* card : cards(window)) shown.append(card->findChild<QLabel*>(QStringLiteral("cardLength"))->text());
+            return shown;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(lengths(), expected, 60000);
+        for (auto* card : cards(window)) QVERIFY(card->isEnabled());
+    }
     void emptyFilterAndNonMate()
     {
         TsumeCollectionDialog window;
