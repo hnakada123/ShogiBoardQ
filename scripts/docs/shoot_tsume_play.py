@@ -3,12 +3,13 @@
 
 usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
 
-play（既定）: 同梱の5手詰の問題集の第1問を開き、次の5枚を <出力フォルダ>/<言語>/ に書き出す:
+play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の6枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
   tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
   tsume-mate-line.png   「詰み手順を見る」で開いた読み筋盤（△９五玉 の後の局面から ▲８五馬 までの詰み手順）
+  tsume-reply-list.png  第36問の正解手順の1手目 ▲９一飛打 の後で開いた「応手の一覧」（玉の移動2つと7通りの合駒）
 list: 問題一覧の2枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
   tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
@@ -53,8 +54,8 @@ def main():
             raise RuntimeError(f"{method} {params}: {reply['error']}")
         return reply["result"]
 
-    def widget(object_name):
-        return next(w for w in call("widget.text", target=PLAY)["widgets"] if w.get("object_name") == object_name)
+    def widget(object_name, target=PLAY):
+        return next(w for w in call("widget.text", target=target)["widgets"] if w.get("object_name") == object_name)
 
     def wait(condition, what):
         for _ in range(200):
@@ -149,6 +150,23 @@ def main():
         click("tsumeShowMateLine")
         wait(lambda: window("tsumeMateLineWindow") is not None, "the mate line window")
         shoot("tsume-mate-line.png", "tsumeMateLineWindow")
+
+        # 「応手の一覧」: 第36問の1手目 ▲９一飛打 の後の玉方の応手（正解手順の △８二玉 はあと3手、△８三玉 と
+        # 7通りの合駒はあと1手）。一覧を50問ずつにして第36問を開く
+        back_to_list()
+        call("widget.setValue", target=LIST, widget="tsumePageSize", value="50")
+        time.sleep(0.5)
+        open_problem(35)
+        click("tsumeShowSolution")
+        wait(lambda: widget("tsumeSolutionNext")["enabled"], "the solution of problem 36")
+        click("tsumeSolutionNext")
+        click("tsumeReplyList")
+        replies = "tsumeReplyListWindow"
+        wait(lambda: window(replies) is not None, "the reply list")
+        # 確かめている間は「… 3 / 9」のように数を出す
+        wait(lambda: "/" not in widget("tsumeReplyListStatus", replies)["text"]
+             and widget("tsumeReplyListHeading", replies)["text"], "checking the replies")
+        shoot("tsume-reply-list.png", replies)
     finally:
         try:
             rpc(name, "app.quit")
