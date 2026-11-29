@@ -97,7 +97,8 @@ private:
     static constexpr std::uint16_t kRefutedAlways = 0xFFFF;   ///< 何手かけても詰まない
     static constexpr std::size_t kInitialSlots = std::size_t{1} << 16;
     // 表の上限（どれも1件 16 バイト。合わせて 80MB。ほかに、鍵が表にあるかの印が1件 1 バイトで合わせて 4MB）。
-    // 見積もりは一杯になったら捨て、結論は一杯になったら探索をやめる
+    // 見積もりは一杯になったら捨てる。局面ごとの結論は、一杯になったら調べた局面の数の少ないものから半分ほど捨てる。
+    // 詰みの結論は手順をたどるのに要るので、一杯になったら探索をやめる
     static constexpr std::size_t kMaxEstimateSlots = std::size_t{1} << 21;    ///< 見積もり（約210万件・32MB）
     static constexpr std::size_t kMaxVerdictSlots = std::size_t{1} << 20;     ///< 局面ごとの結論（約105万件・16MB）
     static constexpr std::size_t kMaxProofSlots = std::size_t{1} << 20;       ///< 詰みの結論を引く盤の鍵（16MB）
@@ -160,6 +161,8 @@ private:
         /// 深さの上限で詰みと仮定した局面に頼った詰み（手数は分からない。手数を限らない探索の間だけ使う）
         bool assumedMate = false;
         std::uint16_t refuted = 0;        ///< 0: なし。kRefutedAlways: 何手でも詰まない。それ以外: (値 - 1) 手以内には詰まない
+        /// 結論を得るのに調べた局面の数（上限で止める）。表が一杯になったら、少ないもの（調べ直しやすい）から捨てる
+        std::uint32_t work = 0;
     };
 
     /// 不詰の結論が頼っている、手順の途中の局面（そこへ戻る手を、局面の繰り返しとして不詰に数えた）
@@ -233,6 +236,25 @@ private:
         }
         /// 値を全部捨てる（大きさは変えない）
         void clear() { reset(m_slots.size()); }
+        std::size_t size() const { return m_used; }
+        /// 値ごとに visitor(value) を呼ぶ
+        template <typename Visitor>
+        void forEach(Visitor visitor) const
+        {
+            for (const Slot& slot : m_slots) {
+                if (slot.key != 0) visitor(slot.value);
+            }
+        }
+        /// keep(value) が true の値だけを残す（大きさは変えない）
+        template <typename Keep>
+        void retain(Keep keep)
+        {
+            std::vector<Slot> old = std::move(m_slots);
+            reset(old.size());
+            for (const Slot& slot : old) {
+                if (slot.key != 0 && keep(slot.value)) *place(slot.key) = slot.value;
+            }
+        }
         const Value* find(std::uint64_t key) const
         {
             const std::size_t bit = markOf(key);
@@ -352,7 +374,8 @@ private:
     bool lookUp(Child& child, bool childAttacks, int childDepth) const;
     /// 局面の結論が残りの手数で使えるなら result に入れる
     bool concluded(std::uint64_t key, const Site& site, int remaining, Visit& result) const;
-    Visit conclude(std::uint64_t key, const Site& site, int depth, bool attack, const Tally& tally);
+    /// work: この局面を調べるのに調べた局面の数
+    Visit conclude(std::uint64_t key, const Site& site, int depth, bool attack, const Tally& tally, std::uint64_t work);
     bool recall(std::uint64_t key, int remaining, Disproof& disproof) const;
     void remember(std::uint64_t key, const Dependencies& dependencies, int validUpTo);
     /// 今の局面（盤を全部見て作る。根と、手順をたどるときに使う）
@@ -366,8 +389,10 @@ private:
     /// 今の局面（玉方の手番）の証明駒に、玉方が持っていない種類の駒の分を足す
     Hand withDefenderLimits(Hand proofHand, Hand attackerHand) const;
     void storeProof(const Site& site, Hand proofHand, int length);
-    void storeAssumedMate(std::uint64_t key);
-    void storeRefutation(std::uint64_t key, bool limited, int remaining);
+    void storeAssumedMate(std::uint64_t key, std::uint64_t work);
+    void storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work);
+    /// key の局面ごとの結論（無ければ作る）。表が一杯なら、調べた局面の数の少ない結論を捨ててから作る
+    Verdict* obtainVerdict(std::uint64_t key);
     void storeEstimate(std::uint64_t key, int depth, Numbers numbers);
     void checkLimits();
     int remainingAt(int depth) const { return m_maxPlies - depth; }

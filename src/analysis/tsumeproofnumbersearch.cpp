@@ -4,6 +4,7 @@
 #include "tsumeproofnumbersearch.h"
 
 #include <algorithm>
+#include <cstddef>
 
 namespace {
 
@@ -336,6 +337,7 @@ void TsumeProofNumberSearch::checkLimits()
 
 TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int depth, const Site& site)
 {
+    const std::uint64_t startNodes = m_nodes;
     ++m_nodes;
     if ((m_nodes & 1023) == 0) checkLimits();
     if (m_aborted) return {};
@@ -365,14 +367,14 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
             leaf.proofHand = withDefenderLimits(Hand{}, site.hand);
             storeProof(site, leaf.proofHand, 0);
         } else {
-            storeRefutation(key, false, remaining);
+            storeRefutation(key, false, remaining, 1);
             leaf.numbers = {kInfinite, 0};
         }
         return leaf;
     }
     if (remaining <= 0) {
         // 手数の上限: 玉方に応手があり、攻め方の手数は残っていない
-        storeRefutation(key, true, 0);
+        storeRefutation(key, true, 0, 1);
         return outOfPlies;
     }
     if (depth >= kMaxDepth) {
@@ -450,7 +452,7 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
     }
     m_onPath.pop(key);
     if (m_aborted) return {};
-    return conclude(key, site, depth, attack, current);
+    return conclude(key, site, depth, attack, current, m_nodes - startNodes);
 }
 
 bool TsumeProofNumberSearch::judgeAfterLastCheck(Child& child)
@@ -599,7 +601,7 @@ TsumeProofNumberSearch::Tally TsumeProofNumberSearch::tally(const std::vector<Ch
 }
 
 TsumeProofNumberSearch::Visit TsumeProofNumberSearch::conclude(std::uint64_t key, const Site& site, int depth,
-                                                                bool attack, const Tally& tally)
+                                                                bool attack, const Tally& tally, std::uint64_t work)
 {
     Visit result;
     result.numbers = tally.numbers;
@@ -609,7 +611,7 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::conclude(std::uint64_t key
         if (tally.length >= kAssumedLength) {
             // 深さの上限で詰みと仮定した局面に頼っている。ほかの局面には使い回さない
             result.proofHand = site.hand;
-            storeAssumedMate(key);
+            storeAssumedMate(key, work);
             return result;
         }
         const std::vector<Child>& children = m_children[static_cast<std::size_t>(depth)];
@@ -660,7 +662,7 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::conclude(std::uint64_t key
     result.disproof.limited = limited;
     if (above.none()) {
         // 頼っている局面がこの局面より上に無ければ、どの手順から来ても不詰
-        storeRefutation(key, limited, remaining);
+        storeRefutation(key, limited, remaining, work);
         return result;
     }
     if (!above.incomplete) remember(key, above, limited ? remaining : kUnlimited);
@@ -796,23 +798,36 @@ void TsumeProofNumberSearch::storeProof(const Site& site, Hand proofHand, int le
     *head = static_cast<std::uint32_t>(m_proofs.size());
 }
 
-void TsumeProofNumberSearch::storeAssumedMate(std::uint64_t key)
+TsumeProofNumberSearch::Verdict* TsumeProofNumberSearch::obtainVerdict(std::uint64_t key)
 {
+    if (Verdict* verdict = m_verdicts.obtain(key, kMaxVerdictSlots)) return verdict;
+    // 一杯: 局面ごとの結論は探索を速くするだけ（捨てても、調べ直せば同じ結論になる）。
+    // 調べた局面の数の少ない（調べ直しやすい）結論から、半分ほど捨てる
+    std::vector<std::uint32_t> works;
+    works.reserve(m_verdicts.size());
+    m_verdicts.forEach([&works](const Verdict& verdict) { works.push_back(verdict.work); });
+    const auto middle = works.begin() + static_cast<std::ptrdiff_t>(works.size() / 2);
+    std::nth_element(works.begin(), middle, works.end());
+    const std::uint32_t threshold = works.empty() ? 0 : *middle;
+    m_verdicts.retain([threshold](const Verdict& verdict) { return verdict.work > threshold; });
     Verdict* verdict = m_verdicts.obtain(key, kMaxVerdictSlots);
-    if (!verdict) {
-        m_aborted = true;
-        return;
-    }
-    verdict->assumedMate = true;
+    if (!verdict) m_aborted = true;
+    return verdict;
 }
 
-void TsumeProofNumberSearch::storeRefutation(std::uint64_t key, bool limited, int remaining)
+void TsumeProofNumberSearch::storeAssumedMate(std::uint64_t key, std::uint64_t work)
 {
-    Verdict* verdict = m_verdicts.obtain(key, kMaxVerdictSlots);
-    if (!verdict) {
-        m_aborted = true;
-        return;
-    }
+    Verdict* verdict = obtainVerdict(key);
+    if (!verdict) return;
+    verdict->assumedMate = true;
+    verdict->work = std::max(verdict->work, saturated(work, kInfinite));
+}
+
+void TsumeProofNumberSearch::storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work)
+{
+    Verdict* verdict = obtainVerdict(key);
+    if (!verdict) return;
+    verdict->work = std::max(verdict->work, saturated(work, kInfinite));
     if (!limited) {
         verdict->refuted = kRefutedAlways;
     } else if (verdict->refuted != kRefutedAlways) {
