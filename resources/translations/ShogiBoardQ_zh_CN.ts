@@ -203,7 +203,7 @@
         <location filename="../../src/analysis/analysissession.cpp" line="141"/>
         <location filename="../../src/analysis/analysissession.cpp" line="199"/>
         <source>詰み探索</source>
-        <translation>搜索诘棋</translation>
+        <translation>将死搜索</translation>
     </message>
     <message>
         <location filename="../../src/analysis/analysissession.cpp" line="141"/>
@@ -218,7 +218,7 @@
     <message>
         <location filename="../../src/analysis/analysissession.cpp" line="206"/>
         <source>詰みあり（手順 %1 手）</source>
-        <translation>找到诘棋（%1 手）</translation>
+        <translation>找到将死手顺（%1 手）</translation>
     </message>
     <message>
         <location filename="../../src/analysis/analysissession.cpp" line="209"/>
@@ -233,12 +233,12 @@
     <message>
         <location filename="../../src/analysis/analysissession.cpp" line="216"/>
         <source>時間内に詰みを判定できませんでした</source>
-        <translation>未能在限定时间内判定诘棋</translation>
+        <translation>未能在限定时间内判定是否将死</translation>
     </message>
     <message>
         <location filename="../../src/analysis/analysissession.cpp" line="223"/>
         <source>エンジンが応答しなかったため、詰み探索を打ち切りました</source>
-        <translation>引擎没有响应，已中止搜索诘棋。</translation>
+        <translation>引擎没有响应，已中止将死搜索。</translation>
     </message>
     <message>
         <source>探索が完了しました</source>
@@ -5121,7 +5121,7 @@
     <message>
         <location filename="../../src/dialogs/evaluationchartsettingsdialog.cpp" line="65"/>
         <source>目盛りは文字が重ならないように間引きます。詰みはグラフの端に表示します。</source>
-        <translation>刻度间隔会自动调整以保持标签清晰。诘棋评价显示在图表边缘。</translation>
+        <translation>刻度间隔会自动调整以保持标签清晰。将死评价显示在图表边缘。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/evaluationchartsettingsdialog.cpp" line="68"/>
@@ -10163,12 +10163,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/app/mainwindow.ui" line="556"/>
         <source>詰み探索…</source>
-        <translation>搜索诘棋…</translation>
+        <translation>将死搜索…</translation>
     </message>
     <message>
         <location filename="../../src/app/mainwindow.ui" line="565"/>
         <source>詰み探索中止</source>
-        <translation>取消诘棋搜索</translation>
+        <translation>取消将死搜索</translation>
     </message>
     <message>
         <location filename="../../src/app/mainwindow.ui" line="619"/>
@@ -16671,7 +16671,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="214"/>
         <source>玉方はHayanagi、詰み判定はKomoringHeightsです。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
-        <translation>Hayanagi 负责防守，KomoringHeights 负责验证诘棋。参考变化长度与已验证的诘棋手数会分别显示。</translation>
+        <translation>Hayanagi 负责防守，KomoringHeights 负责验证将死。参考变化长度与已验证的将死手数会分别显示。</translation>
     </message>
     <message>
         <source>内蔵判定は%1手までです。長手数を解く場合はエンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
@@ -16705,7 +16705,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="241"/>
         <source>手数未判定</source>
-        <translation>尚未验证诘棋手数</translation>
+        <translation>尚未验证手数</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="241"/>
@@ -16755,7 +16755,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="215"/>
         <source>玉方も詰み判定も内蔵のHayanagiです。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
-        <translation>防守与诘棋验证均由内置的 Hayanagi 负责。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
+        <translation>防守与将死验证均由内置的 Hayanagi 负责。对于验证耗时较长的长手数题目，请增加搜索时间，或注册 KomoringHeights 引擎并在此选择。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="301"/>
@@ -16862,7 +16862,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumelinereplay.cpp" line="281"/>
         <source>この局面には詰み手順がありません。</source>
-        <translation>此局面没有诘棋变化。</translation>
+        <translation>此局面没有将死手顺。</translation>
     </message>
     <message>
         <location filename="../../src/analysis/tsumelinereplay.cpp" line="282"/>
@@ -16872,7 +16872,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumelinereplay.cpp" line="301"/>
         <source>この応手の後の詰みを確認できませんでした。判定時間を増やして「再判定」してください。</source>
-        <translation>无法验证此应手之后的诘棋。请增加搜索时间并选择“重试”。</translation>
+        <translation>无法确认此应手之后是否将死。请增加搜索时间并选择“重试”。</translation>
     </message>
 </context>
 <context>
@@ -16880,12 +16880,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumemateengine.cpp" line="90"/>
         <source>最短手数を確認できるKomoringHeightsを選択してください。</source>
-        <translation>请选择支持验证最短诘棋手数的 KomoringHeights 版本。</translation>
+        <translation>请选择能够验证最短手数的 KomoringHeights 版本。</translation>
     </message>
     <message>
         <location filename="../../src/analysis/tsumemateengine.cpp" line="102"/>
         <source>詰みを調べる局面を読めません。</source>
-        <translation>无法读取要判定诘棋的局面。</translation>
+        <translation>无法读取要判定将死的局面。</translation>
     </message>
     <message>
         <location filename="../../src/analysis/tsumemateengine.cpp" line="134"/>
@@ -16938,7 +16938,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="138"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
-        <translation>连续王手，在显示的手数以内完成诘棋。允许其他正确解法。</translation>
+        <translation>连续王手，在显示的手数以内将死防守方。允许其他正确解法。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="276"/>
@@ -16993,12 +16993,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="339"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
-        <translation>题目 %1 — 正在验证诘棋手数…</translation>
+        <translation>题目 %1 — 正在验证将死手数…</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="408"/>
         <source>詰みと玉方の応手を確認しています…</source>
-        <translation>正在验证诘棋及防守着法…</translation>
+        <translation>正在验证将死及防守着法…</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="433"/>
@@ -17034,7 +17034,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="406"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
-        <translation>轮到您行棋。请在剩余 %1 手内完成诘棋。</translation>
+        <translation>轮到您行棋。请在剩余 %1 手内将死防守方。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="409"/>
@@ -17062,7 +17062,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="430"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
-        <translation>此应手可避免诘棋，无法通过连续王手强制将死。</translation>
+        <translation>此应手避免了将死，继续王手也无法将死。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="431"/>
@@ -17169,7 +17169,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="521"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
-        <translation>显示已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手，查看其后的诘棋变化。</translation>
+        <translation>显示已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手，查看其后的将死手顺。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="609"/>
@@ -17256,7 +17256,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="863"/>
         <source>この応手の後の詰みを確認しています。探索中止または対局に戻る操作で中断できます。</source>
-        <translation>正在验证此应手之后的诘棋。可选择“停止搜索”或“继续解题”取消。</translation>
+        <translation>正在确认此应手之后是否将死。可选择“停止搜索”或“继续解题”取消。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="869"/>
@@ -17286,7 +17286,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="895"/>
         <source>玉方の手番です。盤で別の応手を指すか「応手の一覧」から選ぶと、その後の詰み手順を表示します。</source>
-        <translation>轮到防守方行棋。在棋盘上走出其他应手，或从“应手一览”中选择，即可显示其后的诘棋变化。</translation>
+        <translation>轮到防守方行棋。在棋盘上走出其他应手，或从“应手一览”中选择，即可显示其后的将死手顺。</translation>
     </message>
     <message>
         <source>玉方の手番です。盤で別の応手を指すと、その後の詰み手順を表示します。</source>
@@ -17326,7 +17326,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumepositionanalyzer.cpp" line="91"/>
         <source>エンジンが返した手順を合法な詰み手順として確認できませんでした。</source>
-        <translation>引擎返回的变化未能通过合法诘棋验证。</translation>
+        <translation>未能确认引擎返回的手顺是合法的将死手顺。</translation>
     </message>
 </context>
 <context>
@@ -17539,7 +17539,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumeretrogradegenerator.cpp" line="388"/>
         <source>選択されたエンジンは詰み探索（go mate）に対応していません。</source>
-        <translation>所选引擎不支持将杀搜索（go mate）。</translation>
+        <translation>所选引擎不支持将死搜索（go mate）。</translation>
     </message>
     <message>
         <location filename="../../src/analysis/tsumeretrogradegenerator.cpp" line="428"/>
@@ -17553,17 +17553,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/ui/controllers/tsumesearchcontroller.cpp" line="32"/>
         <location filename="../../src/ui/controllers/tsumesearchcontroller.cpp" line="43"/>
         <source>詰み探索</source>
-        <translation>搜索诘棋</translation>
+        <translation>将死搜索</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/tsumesearchcontroller.cpp" line="33"/>
         <source>詰み探索用の局面（SFEN）が取得できません。棋譜を読み込むか局面を指定してください。</source>
-        <translation>无法获取用于诘棋搜索的局面（SFEN）。请读取棋谱或指定局面。</translation>
+        <translation>无法获取用于将死搜索的局面（SFEN）。请读取棋谱或指定局面。</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/tsumesearchcontroller.cpp" line="43"/>
         <source>詰み探索エンジンの選択が不正です。</source>
-        <translation>诘棋搜索引擎选择无效。</translation>
+        <translation>将死搜索引擎选择无效。</translation>
     </message>
 </context>
 <context>
@@ -17571,12 +17571,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.ui" line="8"/>
         <source>詰み探索</source>
-        <translation>搜索诘棋</translation>
+        <translation>将死搜索</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.ui" line="17"/>
         <source>現在の局面から、手番側が連続王手で詰ませる手順を探します。</source>
-        <translation>为当前行棋方搜索连续王手的诘棋变化。</translation>
+        <translation>为当前行棋方搜索以连续王手将死的手顺。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.ui" line="23"/>
@@ -17622,7 +17622,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.ui" line="90"/>
         <source>探索中は「対局」→「詰み探索中止」で中止できます。</source>
-        <translation>要停止搜索，请选择“对局 → 取消诘棋搜索”。</translation>
+        <translation>要停止搜索，请选择“对局 → 取消将死搜索”。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.ui" line="115"/>
@@ -17642,7 +17642,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.cpp" line="77"/>
         <source>詰み探索に対応したエンジンを選択してください。</source>
-        <translation>请选择支持诘棋搜索的引擎。</translation>
+        <translation>请选择支持将死搜索的引擎。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogisearchdialog.cpp" line="78"/>
@@ -17777,7 +17777,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/analysis/tsumeshogigenerator.cpp" line="205"/>
         <source>エンジンが詰み探索に対応していません。</source>
-        <translation>该引擎不支持诘棋搜索。</translation>
+        <translation>该引擎不支持将死搜索。</translation>
     </message>
     <message>
         <location filename="../../src/analysis/tsumeshogigenerator.cpp" line="214"/>
@@ -17855,7 +17855,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="661"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
-        <translation>保存或复制时，在 SFEN 后附加 USI 格式的诘棋变化 (moves ...)</translation>
+        <translation>保存或复制时，在 SFEN 后附加 USI 格式的将死手顺 (moves ...)</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="666"/>
@@ -18101,7 +18101,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="95"/>
         <source>※ エンジンは最短手順を返す設定で使用してください（KomoringHeights の場合: PostSearchLevel = MinLength）</source>
-        <translation>注意：请配置引擎以返回最短诘棋变化（KomoringHeights：PostSearchLevel = MinLength）。</translation>
+        <translation>注意：请配置引擎以返回最短手顺（KomoringHeights：PostSearchLevel = MinLength）。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="97"/>
@@ -18403,7 +18403,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="536"/>
         <source>候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。</source>
-        <translation>每次诘棋搜索及完整余诘检查的时限，包括移除棋子后的检查。超出验证时限的局面会被排除。</translation>
+        <translation>每次将死搜索及完整余诘检查的时限，包括移除棋子后的检查。超出验证时限的局面会被排除。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="579"/>
