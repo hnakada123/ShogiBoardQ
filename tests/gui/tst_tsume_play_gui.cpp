@@ -40,6 +40,7 @@
 #include "shogiview.h"
 #include "shogiboard.h"
 #include "boardcoordinates.h"
+#include "shogiviewhighlighting.h"
 #include "applicationfonts.h"
 
 class TestTsumePlayGui : public QObject
@@ -1243,7 +1244,8 @@ private slots:
             TsumePlayDialog window;
             if (!withSlots) {
                 // 表示する前にボタンの幅を0にして、ボタンを置く前の配置で測る（置いた行がどこでも、その行が縮む）
-                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList", "tsumeCopyKifu", "tsumeSaveKifu"})
+                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList", "tsumeCopyKifu", "tsumeSaveKifu",
+                                         "tsumeHint", "tsumeHintClear"})
                     window.findChild<QPushButton*>(QLatin1String(name))->setFixedSize(0, 0);
             }
             window.setProblem(problems[0], 1, {}, nullptr, 5);
@@ -1296,6 +1298,94 @@ private slots:
             QCOMPARE(boardRectInWindow(view), boardRect);
             dialog = nullptr;
         }
+    }
+    /// 「ヒント」: 詰ませるために指す駒を光らせる。「ヒント解除」か、指すと光るのをやめる。手順の再生中は出さない
+    void hintGlowsThePieceToMove()
+    {
+        TsumePlayDialog window;
+        dialog = &window;
+        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* session = window.findChild<TsumeGameSession*>();
+        auto* view = window.findChild<ShogiView*>();
+        auto* status = window.findChild<QLabel*>(QStringLiteral("tsumeStatus"));
+        auto* hint = window.findChild<QPushButton*>(QStringLiteral("tsumeHint"));
+        auto* clear = window.findChild<QPushButton*>(QStringLiteral("tsumeHintClear"));
+        const auto glowing = [view] { return view->highlighting()->highlights(BoardHighlightLayer::Hint); };
+        QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
+        QVERIFY(hint->isVisible() && hint->isEnabled() && !clear->isVisible());
+        QTest::qWait(50);
+        const QRect boardRect = boardRectInWindow(view);
+
+        // 1手目 ▲５三龍（3c5c+）で動かす３三の龍が光る。光っている間は「ヒント解除」
+        QCOMPARE(problems[0].referenceMoves.at(0), QStringLiteral("3c5c+"));
+        QTest::mouseClick(hint, Qt::LeftButton);
+        QTRY_COMPARE(glowing(), (QList<QPoint>{QPoint(3, 3)}));
+        QVERIFY(clear->isVisible() && !hint->isVisible());
+        QVERIFY2(status->text().contains(QStringLiteral("ヒント: 光っている駒を動かします")), qPrintable(status->text()));
+        // 光っている間は明るさを往復させるが、描き直すのは光っているマスだけ
+        view->installEventFilter(this);
+        const QRect hintSquare = view->fieldRect(QPoint(3, 3));
+        largestBoardRepaint = 0;
+        trackBoardRepaint = true;
+        QTest::qWait(400);
+        QVERIFY(largestBoardRepaint > 0);
+        QVERIFY2(largestBoardRepaint <= qint64(hintSquare.width()) * hintSquare.height(),
+                 qPrintable(QString::number(largestBoardRepaint)));
+        QTest::mouseClick(clear, Qt::LeftButton);
+        QVERIFY(glowing().isEmpty());
+        // やめたら描き直しも止まる
+        QTest::qWait(100);
+        largestBoardRepaint = 0;
+        QTest::qWait(300);
+        trackBoardRepaint = false;
+        view->removeEventFilter(this);
+        QCOMPARE(largestBoardRepaint, qint64(0));
+        QVERIFY(hint->isVisible() && !clear->isVisible());
+        QVERIFY(!status->text().contains(QStringLiteral("ヒント")));
+
+        // 指すと、玉方の応手を待たずに光るのをやめる。次の手番でまた使える
+        QTest::mouseClick(hint, Qt::LeftButton);
+        QTRY_VERIFY(!glowing().isEmpty());
+        clickMove(problems[0].referenceMoves.at(0));
+        QVERIFY(glowing().isEmpty());
+        QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
+        QVERIFY(glowing().isEmpty() && hint->isVisible());
+        const std::optional<UsiMove> third = UsiMove::parse(session->moves().size() == 2 ? problems[0].referenceMoves.at(2) : QString());
+        QVERIFY(third);
+        QTest::mouseClick(hint, Qt::LeftButton);
+        QTRY_COMPARE(glowing(), (QList<QPoint>{BoardCoordinates::fromSquare(*third, Turn::Black)}));
+
+        // 手順の再生ではヒントを出さない（対局に戻っても前のヒントは出さない）。切り替えで盤は動かない
+        QTest::mouseClick(window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution")), Qt::LeftButton);
+        QVERIFY(glowing().isEmpty());
+        QVERIFY(!hint->isVisible() && !clear->isVisible());
+        QTest::mouseClick(window.findChild<QPushButton*>(QStringLiteral("tsumeReturnToGame")), Qt::LeftButton);
+        QVERIFY(glowing().isEmpty() && hint->isVisible());
+        QTest::qWait(50);
+        QCOMPARE(boardRectInWindow(view), boardRect);
+        dialog = nullptr;
+
+        // 駒を打つ手は、攻め方の駒台の駒が光る（5手詰の第36問の ▲９一飛打）
+        QFile file(QStringLiteral(REPO "/data/tsumeshogi/tsume_5ply_1000_20261001.txt"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const TsumeProblem drop = TsumeCollection::parse(QString::fromUtf8(file.readAll())).problems[35];
+        TsumePlayDialog dropWindow;
+        dialog = &dropWindow;
+        dropWindow.setProblem(drop, 36, {}, nullptr, 5);
+        dropWindow.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dropWindow));
+        auto* dropSession = dropWindow.findChild<TsumeGameSession*>();
+        auto* dropView = dropWindow.findChild<ShogiView*>();
+        QTRY_COMPARE(dropSession->state(), TsumeGameSession::State::Ready);
+        QTest::mouseClick(dropWindow.findChild<QPushButton*>(QStringLiteral("tsumeHint")), Qt::LeftButton);
+        const std::optional<UsiMove> rook = UsiMove::parse(QStringLiteral("R*9a"));
+        QTRY_COMPARE(dropView->highlighting()->highlights(BoardHighlightLayer::Hint),
+                     (QList<QPoint>{BoardCoordinates::fromSquare(*rook, Turn::Black)}));
+        const QString dropStatus = dropWindow.findChild<QLabel*>(QStringLiteral("tsumeStatus"))->text();
+        QVERIFY2(dropStatus.contains(QStringLiteral("ヒント: 光っている持ち駒を打ちます")), qPrintable(dropStatus));
+        dialog = nullptr;
     }
     /// 玉方の合駒（持ち駒を打つ応手）も、玉方の駒台から盤で指せる
     void replyByDropFromDefenderStand()

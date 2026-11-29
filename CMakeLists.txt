@@ -526,6 +526,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumereplysurvey.h
     src/analysis/tsumekifuexport.cpp
     src/analysis/tsumekifuexport.h
+    src/analysis/tsumehint.cpp
+    src/analysis/tsumehint.h
     src/analysis/tsumethreadbudget.h
     resources/tsumeshogi.qrc
 )
@@ -907,6 +909,8 @@ set(SRC_DIALOGS
     src/dialogs/tsumeplaydialog.h
     src/dialogs/tsumereplylistwindow.cpp
     src/dialogs/tsumereplylistwindow.h
+    src/dialogs/tsumehintcontrol.cpp
+    src/dialogs/tsumehintcontrol.h
     src/dialogs/tsumeshogigeneratordialog.cpp
     src/dialogs/tsumeshogigeneratordialog.h
     src/dialogs/tsumeshogigeneratorsettingspanel.cpp

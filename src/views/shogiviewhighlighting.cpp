@@ -6,6 +6,7 @@
 
 #include <QLineF>
 #include <QPainter>
+#include <QVariantAnimation>
 #include <QtMath>
 
 #include <utility>
@@ -57,6 +58,32 @@ void ShogiViewHighlighting::setHighlights(BoardHighlightLayer layer, const QList
     updateSquares(current);
     current = squares;
     updateSquares(current);
+    if (layer == BoardHighlightLayer::Hint) updateHintPulse();
+}
+
+void ShogiViewHighlighting::updateHintPulse()
+{
+    if (m_layers[static_cast<std::size_t>(BoardHighlightLayer::Hint)].isEmpty()) {
+        if (m_hintPulse) m_hintPulse->stop();
+        m_hintGlow = 1.0;
+        return;
+    }
+    if (!m_hintPulse) {
+        // 1.4秒で明るい→暗い→明るいを繰り返す
+        m_hintPulse = new QVariantAnimation(this);
+        m_hintPulse->setStartValue(0.0);
+        m_hintPulse->setEndValue(1.0);
+        m_hintPulse->setDuration(1400);
+        m_hintPulse->setLoopCount(-1);
+        connect(m_hintPulse, &QVariantAnimation::valueChanged, this, &ShogiViewHighlighting::onHintPulse);
+    }
+    if (m_hintPulse->state() != QAbstractAnimation::Running) m_hintPulse->start();
+}
+
+void ShogiViewHighlighting::onHintPulse(const QVariant& value)
+{
+    m_hintGlow = 0.5 + 0.5 * qCos(2.0 * M_PI * value.toReal());
+    updateSquares(m_layers[static_cast<std::size_t>(BoardHighlightLayer::Hint)]);
 }
 
 const QList<QPoint>& ShogiViewHighlighting::highlights(BoardHighlightLayer layer) const
@@ -161,26 +188,32 @@ void ShogiViewHighlighting::drawHighlights(QPainter& painter, const QRegion& dir
     struct LayerStyle {
         QColor fill;
         QColor border;   ///< 無効なら縁取らない
+        int borderWidth = 2;
     };
     static const std::array<LayerStyle, kLayerCount> kStyles{{
         {QColor(145, 163, 96, 155), QColor()},           // LastMoveFrom
         {QColor(238, 147, 68, 165), QColor()},           // LastMoveTo
         {QColor(238, 147, 68, 165), QColor()},           // Selection
         {QColor(65, 155, 225, 105), QColor(35, 105, 165, 200)},   // LegalDestinations
+        {},                                               // Hint（明るさで決める）
     }};
+    // ヒントは金色で、明るさ（m_hintGlow）に合わせて塗りと縁の濃さを往復させる
+    const LayerStyle hintStyle{QColor(255, 214, 64, static_cast<int>(70 + 120 * m_hintGlow)),
+                               QColor(255, 176, 0, static_cast<int>(150 + 105 * m_hintGlow)), 3};
 
     painter.save();
     for (std::size_t layer = 0; layer < m_layers.size(); ++layer) {
-        const LayerStyle& style = kStyles[layer];
+        const LayerStyle& style = layer == static_cast<std::size_t>(BoardHighlightLayer::Hint) ? hintStyle : kStyles[layer];
         for (const QPoint& square : m_layers[layer]) {
             const QRect rect = m_view->fieldRect(square);
             if (rect.isNull() || !dirty.intersects(rect)) continue;
             const QRect inner = rect.adjusted(1, 1, -1, -1);
             painter.fillRect(inner, style.fill);
             if (style.border.isValid()) {
-                painter.setPen(QPen(style.border, 2));
+                painter.setPen(QPen(style.border, style.borderWidth));
                 painter.setBrush(Qt::NoBrush);
-                painter.drawRect(inner.adjusted(1, 1, -1, -1));
+                const int inset = (style.borderWidth + 1) / 2;
+                painter.drawRect(inner.adjusted(inset, inset, -inset, -inset));
             }
         }
     }

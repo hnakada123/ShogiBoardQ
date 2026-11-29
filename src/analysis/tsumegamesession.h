@@ -46,6 +46,8 @@ public:
     QString sfen() const;
     /// 開始局面から盤に指した手（攻め方と玉方。待ったで戻した手は入らない）
     const QStringList& moves() const { return m_moves; }
+    /// 攻め方の手番で、ここまでに指した手が分かっている手順（正解手順）の上にあれば、その手順の攻め方の次の手（ヒント）
+    std::optional<QString> knownNextMove() const;
     bool attackerIsBlack() const { return m_attacker == shogi::Color::Black; }
 
 signals:

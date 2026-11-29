@@ -16,6 +16,7 @@ class BoardInteractionController;
 class TsumeProgressStore;
 class TsumeLineReplay;
 class TsumeReplySurvey;
+class TsumeHintControl;
 class TsumeReplyListWindow;
 class PvMoveStripArea;
 class PvBoardDialog;
@@ -172,7 +173,7 @@ private:
         QStackedWidget* mateLineSlot = nullptr;  ///< 「詰み手順を見る」を出す場所（出さないときは空）
         QWidget* mateLineIdle = nullptr;
         QPushButton* mateLine = nullptr;         ///< 「詰み手順を見る」
-        QStackedWidget* replyListSlot = nullptr; ///< 「応手の一覧」を出す場所（対局中は空）
+        QStackedWidget* replyListSlot = nullptr; ///< 「応手の一覧」を出す場所（対局中は「ヒント」の m_hintControl）
         QWidget* replyListIdle = nullptr;
         QPushButton* replyList = nullptr;        ///< 「応手の一覧」
         QStackedWidget* copyKifuSlot = nullptr;  ///< 「棋譜をコピー」を出す場所（最下段の「一覧に戻る」の左。対局中は空）
@@ -204,6 +205,7 @@ private:
         bool copyKifu = false;        ///< 「棋譜をコピー」「棋譜を保存…」（手順を再生している）
         bool mateLine = false;        ///< 「詰み手順を見る」（別の応手の後に詰む変化を表示している）
         bool returnToGame = false;
+        bool hint = false;            ///< 「ヒント」（対局中の攻め方の手番）
     };
     ControlStates controlStates() const;
     bool reviewing() const { return m_mode == Mode::Reviewing; }
@@ -213,6 +215,7 @@ private:
     TsumeGameSession* m_session = nullptr;
     TsumeLineReplay* m_replay = nullptr;
     TsumeReplySurvey* m_survey = nullptr;   ///< 「応手の一覧」の応手の結果（問題を替えるまで覚える）
+    TsumeHintControl* m_hintControl = nullptr;  ///< 「ヒント」「ヒント解除」と、ヒントの駒を光らせる表示（局面が変わるとやめる）
     Mode m_mode = Mode::Playing;
     /// 手順の帯に出している手順の番号（TsumeLineReplay::lineRevision()。帯に手順が無ければ -1）と、その語
     int m_stripRevision = -1;

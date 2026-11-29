@@ -16837,14 +16837,60 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeGameSession</name>
     <message>
-        <location filename="../../src/analysis/tsumegamesession.cpp" line="202"/>
+        <location filename="../../src/analysis/tsumegamesession.cpp" line="210"/>
         <source>すべての応手を時間内に確認できませんでした。時間を増やして再判定できます。</source>
         <translation>未能在时限内检查所有防守着法。请增加时间后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumegamesession.cpp" line="257"/>
+        <location filename="../../src/analysis/tsumegamesession.cpp" line="265"/>
         <source>内蔵判定の制限時間に達しました。判定時間を増やすか、問題一覧でKomoringHeightsを選択して再判定できます。</source>
         <translation>内置引擎已达到时间限制。请增加判定时间，或在题目列表中选择 KomoringHeights 后重试。</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeHint</name>
+    <message>
+        <location filename="../../src/analysis/tsumehint.cpp" line="50"/>
+        <source>この局面からは詰みません。</source>
+        <translation>此局面无法将死。</translation>
+    </message>
+</context>
+<context>
+    <name>TsumeHintControl</name>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="16"/>
+        <source>ヒント</source>
+        <translation>提示</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="17"/>
+        <source>ヒント解除</source>
+        <translation>取消提示</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="20"/>
+        <source>今の局面から詰ませるために指す駒を光らせます。指すと光るのをやめます。</source>
+        <translation>让从当前局面将死所需走动的棋子发光。走棋后停止发光。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="69"/>
+        <source>ヒントを探しています…</source>
+        <translation>正在寻找提示…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="72"/>
+        <source>ヒント: 光っている持ち駒を打ちます。</source>
+        <translation>提示：打入发光的持驹。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="73"/>
+        <source>ヒント: 光っている駒を動かします。</source>
+        <translation>提示：走动发光的棋子。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumehintcontrol.cpp" line="76"/>
+        <source>ヒントを見つけられませんでした。判定時間を増やして、もう一度「ヒント」を押してください。</source>
+        <translation>未能找到提示。请增加搜索时间，再次点击“提示”。</translation>
     </message>
 </context>
 <context>
@@ -16911,37 +16957,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumePlayDialog</name>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="56"/>
         <source>詰将棋対局</source>
         <translation>诘棋练习</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="115"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="119"/>
         <source>前の問題</source>
         <translation>上一题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="116"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="120"/>
         <source>次の問題</source>
         <translation>下一题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="127"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="131"/>
         <source>判定時間:</source>
         <translation>搜索时间：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="132"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="136"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="140"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="144"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
         <translation>连续王手，在显示的手数以内将死防守方。允许其他正确解法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="285"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="293"/>
         <source>正解手順</source>
         <translation>解答</translation>
     </message>
@@ -16954,27 +17000,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="525"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="537"/>
         <source>一手戻す</source>
         <translation>撤销上一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="542"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="554"/>
         <source>探索中止</source>
         <translation>停止搜索</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="543"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="555"/>
         <source>再判定</source>
         <translation>重试搜索</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="204"/>
         <source>一覧に戻る</source>
         <translation>返回题集</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="524"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="536"/>
         <source>最初から解き直す</source>
         <translation>重新开始此题</translation>
     </message>
@@ -16991,22 +17037,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="348"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="356"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
         <translation>题目 %1 — 正在验证将死手数…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="417"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="428"/>
         <source>詰みと玉方の応手を確認しています…</source>
         <translation>正在验证将死及防守着法…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="442"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="453"/>
         <source>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</source>
         <translation>搜索尚未完成，您的着法未被判错。请增加时间后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="361"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="369"/>
         <source>あなた</source>
         <translation>您</translation>
     </message>
@@ -17027,17 +17073,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">不成</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="414"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="424"/>
         <source>第%1問 — %2手詰 ／ 玉方: Hayanagi</source>
         <translation>题目 %1 — %2 手诘／防守：Hayanagi</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="415"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="425"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
         <translation>轮到您行棋。请在剩余 %1 手内将死防守方。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="418"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="429"/>
         <source>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</source>
         <translation>搜索已暂停。请增加搜索时间后重试，或撤销上一手。</translation>
     </message>
@@ -17050,266 +17096,266 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">未解答／尝试 %1 次</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="422"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="433"/>
         <source>履歴を保存できません: %1</source>
         <translation>无法保存进度：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="436"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="447"/>
         <source>正解です。玉方を詰ませました！</source>
         <translation>正确！您已将死防守方玉将。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="439"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="450"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
         <translation>此应手避免了将死，继续王手也无法将死。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="440"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="451"/>
         <source>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</source>
         <translation>此应手可避免在剩余 %1 手内被将死。请撤销上一手后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="445"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="456"/>
         <source>この局面は王手の連続で詰ませられません。別の問題を選んでください。</source>
         <translation>此局面无法通过连续王手强制将死。请选择其他题目。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="468"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="479"/>
         <source>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</source>
         <translation>请走合法的王手。禁止二步、打步诘及己方玉将仍被王手的着法。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="150"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="841"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="154"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="857"/>
         <source>正解手順:</source>
         <translation>解答：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="490"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="502"/>
         <source>1手戻る</source>
         <translation>后退一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="491"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="503"/>
         <source>1手進む</source>
         <translation>前进一手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="492"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="504"/>
         <source>詰み局面へ</source>
         <translation>最终将死局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="290"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="298"/>
         <source>対局に戻る</source>
         <translation>继续解题</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="156"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="160"/>
         <source>手順</source>
         <translation>着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="161"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="854"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="165"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="870"/>
         <source>正解手順をコピー</source>
         <translation>复制解答</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="272"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="277"/>
         <source>詰み手順を見る</source>
         <translation>查看将死手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="274"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="279"/>
         <source>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</source>
         <translation>在另一个窗口的棋盘上，逐手查看此应手之后直至将死的手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="489"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="501"/>
         <source>開始局面へ</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="497"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="509"/>
         <source>元の手順に戻る</source>
         <translation>返回原手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="499"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="511"/>
         <source>別の応手の手順をやめて、分かれる前の局面に戻ります。</source>
         <translation>离开其他应手的变化，回到分岔前的局面。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="277"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="282"/>
         <source>応手の一覧</source>
         <translation>应手一览</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="186"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="190"/>
         <source>棋譜をコピー</source>
         <translation>复制棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="193"/>
         <source>表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。</source>
         <translation>将显示的手顺和在本题中查看过的变化，作为带变化的棋谱（KIF 格式）复制。在主窗口的“粘贴棋谱…”中打开后，可以浏览变化或进行研究。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="193"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="197"/>
         <source>棋譜を保存…</source>
         <translation>保存棋谱…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="196"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="200"/>
         <source>同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、ファイルの種類（拡張子）で選べます。</source>
         <translation>不关闭诘棋画面，将同一棋谱保存到文件。与主窗口的“另存为…”相同，可通过文件类型（扩展名）选择格式。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="279"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="284"/>
         <source>玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。</source>
         <translation>在另一个窗口中列出防守方可走的所有应手，以及每个应手之后到将死的手数。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="526"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="538"/>
         <source>応手を調べる</source>
         <translation>查看其他应手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="530"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="542"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
         <translation>显示已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手，查看其后的将死手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="618"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="632"/>
         <source>%1 の後の詰み手順</source>
         <translation>%1 之后的将死手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="702"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="716"/>
         <source>この応手の後、あと%1手で詰み</source>
         <translation>此应手之后，再过 %1 手被将死</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="702"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="716"/>
         <source>この応手の後は詰まない</source>
         <translation>此应手之后无法将死</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="706"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="720"/>
         <source>詰将棋 第%1問（%2手詰）</source>
         <translation>诘棋 题目 %1（%2 手诘）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="707"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="708"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="721"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="722"/>
         <source>攻め方</source>
         <translation>攻方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="707"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="708"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="721"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="722"/>
         <source>玉方</source>
         <translation>防守方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="717"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="731"/>
         <source>棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、本体の「編集」→「棋譜貼り付け…」で開けます。</source>
         <translation>已复制棋谱（查看过的变化：%1）。关闭诘棋画面和题集后，可在主窗口的“编辑”→“粘贴棋谱…”中打开。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="730"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="744"/>
         <source>詰将棋_第%1問_%2手詰</source>
         <translation>诘棋_题目%1_%2手诘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="732"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="746"/>
         <source>棋譜の保存</source>
         <translation>保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="734"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="748"/>
         <source>棋譜を保存しました（調べた変化: %1）: %2</source>
         <translation>已保存棋谱（查看过的变化：%1）：%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="847"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="863"/>
         <source>正解手順を確認中…</source>
         <translation>正在验证解答…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="848"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="864"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>正在寻找解答。可选择“停止搜索”或“继续解题”取消。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="854"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="870"/>
         <source>表示中の手順をコピー</source>
         <translation>复制当前手顺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="865"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="881"/>
         <source>開始局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="871"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="887"/>
         <source>変化</source>
         <translation>变化</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="872"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="888"/>
         <source>詰みません</source>
         <translation>无法将死</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="885"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="901"/>
         <source>変化（%1手目 %2）: %3 / %4手</source>
         <translation>变化（第 %1 手 %2）：%3 / %4 手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="888"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="904"/>
         <source>正解手順: %1 / %2手</source>
         <translation>解答：%1 / %2 手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="889"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="905"/>
         <source>対局の手順: %1 / %2手</source>
         <translation>已下着法：%1 / %2 手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="895"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="911"/>
         <source>この応手の後の詰みを確認しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>正在确认此应手之后是否将死。可选择“停止搜索”或“继续解题”取消。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="901"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="917"/>
         <source>%1 と応じると詰みません。</source>
         <translation>若应以 %1，则无法将死。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="913"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="929"/>
         <source>%1 と応じても、正解手順の %2 と同じく、あと%3手で詰みます。詰んだときに攻め方に残る持ち駒も同じ（%4）です。</source>
         <translation>若应以 %1，与解答中的 %2 一样，再过 %3 手即被将死。将死时攻方剩下的持驹也相同（%4）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="917"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="933"/>
         <source>%1 と応じても、正解手順の %2 と同じく、あと%3手で詰みます。詰んだときに攻め方に残る持ち駒は、この変化が %4、正解手順が %5 です。</source>
         <translation>若应以 %1，与解答中的 %2 一样，再过 %3 手即被将死。将死时攻方剩下的持驹：此变化为 %4，解答为 %5。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="921"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="937"/>
         <source>%1 と応じると、あと%2手で詰みます（正解手順の %3 は、あと%4手）。</source>
         <translation>若应以 %1，再过 %2 手即被将死（解答中的 %3 还需 %4 手）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="924"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="940"/>
         <source>%1 と応じると、あと%2手で詰みます。</source>
         <translation>若应以 %1，再过 %2 手即被将死。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="927"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="943"/>
         <source>玉方の手番です。盤で別の応手を指すか「応手の一覧」から選ぶと、その後の詰み手順を表示します。</source>
         <translation>轮到防守方行棋。在棋盘上走出其他应手，或从“应手一览”中选择，即可显示其后的将死手顺。</translation>
     </message>
@@ -17318,17 +17364,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">轮到防守方行棋。在棋盘上走出其他应手，即可显示其后的诘棋变化。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="928"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="944"/>
         <source>正解手順の一例を再生中です。「対局に戻る」で元の局面から続けられます。</source>
         <translation>正在查看一种解法。选择“继续解题”可回到原局面继续。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="929"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="945"/>
         <source>対局で指した手順を表示しています。玉方の手番の局面では、盤で別の応手を指せます。</source>
         <translation>正在查看已下的着法。在防守方行棋的局面，可在棋盘上走出其他应手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="847"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="863"/>
         <source>正解手順: 未確認</source>
         <translation>解答：未验证</translation>
     </message>

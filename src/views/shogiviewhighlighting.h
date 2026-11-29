@@ -15,6 +15,8 @@
 
 class QPainter;
 class QRegion;
+class QVariant;
+class QVariantAnimation;
 class ShogiView;
 
 /// 盤のハイライトの層。色と描く順は層で決まる（呼び出し側は色を渡さない）
@@ -23,6 +25,7 @@ enum class BoardHighlightLayer {
     LastMoveTo,         ///< 直前の手の移動先
     Selection,          ///< つまんでいる駒
     LegalDestinations,  ///< つまんでいる駒の合法な移動先
+    Hint,               ///< ヒントの駒（詰将棋対局の「ヒント」。明るさを往復させて光らせる）
 };
 
 /// 盤面のハイライト描画・矢印描画を担当するクラス（対局者カードの手番表示は BoardChromeWidget）。
@@ -33,7 +36,7 @@ class ShogiViewHighlighting : public QObject
     Q_OBJECT
 
 public:
-    static constexpr int kLayerCount = 4;
+    static constexpr int kLayerCount = 5;
 
     /// 盤上に描く矢印（検討・対局の読み・定跡手）
     struct Arrow {
@@ -71,7 +74,13 @@ public:
     void drawHighlights(QPainter& painter, const QRegion& dirty);
     void drawArrows(QPainter& painter);
 
+private slots:
+    /// ヒントの光の明るさを進め、ヒントのマスだけを描き直す
+    void onHintPulse(const QVariant& value);
+
 private:
+    /// ヒントのマスがあれば光の往復を動かし、無ければ止める
+    void updateHintPulse();
     /// 矢印（線・矢じり・順位の丸印）が掛かる範囲。描き直す範囲を矢印の分だけに絞るために使う
     QRegion arrowsPaintRegion(const QList<Arrow>& arrows) const;
     /// 前後に共通の矢印の見た目が変わらないか（変わらなければ、消える矢印と新しい矢印の範囲だけを描き直せる）
@@ -84,6 +93,9 @@ private:
     // ハイライト/矢印データ
     std::array<QList<QPoint>, kLayerCount> m_layers;
     QList<Arrow> m_arrows;
+    /// ヒントの光の往復（ヒントを出している間だけ動かす）と、今の明るさ（0〜1）
+    QVariantAnimation* m_hintPulse = nullptr;
+    qreal m_hintGlow = 1.0;
 };
 
 #endif // SHOGIVIEWHIGHLIGHTING_H

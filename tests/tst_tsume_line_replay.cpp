@@ -12,6 +12,7 @@
 #include "shogiposition.h"
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
+#include "tsumehint.h"
 #include "tsumekifuexport.h"
 #include "tsumelinereplay.h"
 #include "tsumepositionanalyzer.h"
@@ -723,6 +724,63 @@ private slots:
         QVERIFY2(partial.success, qPrintable(partial.error));
         QCOMPARE(partial.record.mainline.usiMoves(), base.mid(0, 3));
         QVERIFY(!partial.record.mainline.terminal());
+    }
+
+    /// 「ヒント」: 分かっている手順の次の手は探さずに使い、無ければ今の局面（攻め方の手番）の詰み手順の1手目を求める
+    void hintFindsTheMoveToPlay()
+    {
+        const TsumeProblem& problem = m_five[35];   // 1手目は駒打ち（▲９一飛打）
+        TsumeHint hint;
+        hint.request(problem.sfen, QStringLiteral("R*9a"), kAmpleMs);
+        QCOMPARE(hint.state(), TsumeHint::State::Shown);
+        QCOMPARE(hint.move(), QStringLiteral("R*9a"));
+
+        // 分からなければ判定器（内蔵の判定）で求める。正解手順の攻め方の手は一意なので、正解手順の手になる
+        hint.request(problem.sfen, std::nullopt, kAmpleMs);
+        QCOMPARE(hint.state(), TsumeHint::State::Searching);
+        QTRY_VERIFY_WITH_TIMEOUT(hint.state() != TsumeHint::State::Searching, kAmpleMs);
+        QCOMPARE(hint.state(), TsumeHint::State::Shown);
+        QCOMPARE(hint.move(), problem.referenceMoves.at(0));
+        // 玉方が応じた後の攻め方の手番でも、その局面の詰み手順の1手目
+        const QString middle = QString::fromStdString(positionAfter(problem.sfen, problem.referenceMoves.mid(0, 2)).to_sfen());
+        hint.request(middle, std::nullopt, kAmpleMs);
+        QTRY_VERIFY_WITH_TIMEOUT(hint.state() != TsumeHint::State::Searching, kAmpleMs);
+        QCOMPARE(hint.move(), problem.referenceMoves.at(2));
+
+        // やめた後に届く答えは使わない
+        hint.request(m_long.problems[347].sfen, std::nullopt, kAmpleMs);
+        hint.clear();
+        QCOMPARE(hint.state(), TsumeHint::State::Idle);
+        QSignalSpy changed(&hint, &TsumeHint::changed);
+        QTest::qWait(300);
+        QVERIFY(changed.isEmpty());
+
+        // 詰まない局面では見つけられない
+        hint.request(QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"), std::nullopt, kAmpleMs);
+        QTRY_VERIFY_WITH_TIMEOUT(hint.state() != TsumeHint::State::Searching, kAmpleMs);
+        QCOMPARE(hint.state(), TsumeHint::State::Failed);
+        QVERIFY(!hint.detail().isEmpty());
+    }
+
+    /// 正解手順の上では、対局（TsumeGameSession）が攻め方の次の手を知っている（ヒントは探さずに使う）
+    void sessionKnowsNextMoveOnSolutionLine()
+    {
+        const TsumeProblem& problem = problem34();
+        TsumeGameSession session;
+        session.configureEngine({}, m_store.get());
+        session.setTimeLimit(kAmpleMs);
+        QVERIFY(session.start(problem.sfen));
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, kAmpleMs);
+        QCOMPARE(session.knownNextMove().value_or(QString()), problem.referenceMoves.at(0));
+        QVERIFY(session.play(problem.referenceMoves.at(0)));
+        QVERIFY(!session.knownNextMove());   // 玉方の応手を待っている
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, kAmpleMs);
+        QCOMPARE(session.moves().size(), 2);
+        QCOMPARE(session.knownNextMove().value_or(QString()), problem.referenceMoves.at(2));
+        // 手順を戻しても、手順の上なら同じ
+        session.undo();
+        QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, kAmpleMs);
+        QCOMPARE(session.knownNextMove().value_or(QString()), problem.referenceMoves.at(0));
     }
 
     /// 問題を替えた後に届く答えは、新しい問題の手順に使わない

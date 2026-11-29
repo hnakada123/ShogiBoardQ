@@ -137,6 +137,14 @@ std::optional<shogi::Move> TsumeGameSession::knownReply() const
     return std::nullopt;
 }
 
+std::optional<QString> TsumeGameSession::knownNextMove() const
+{
+    const qsizetype played = m_moves.size();
+    if (m_state != State::Ready || m_position.side_to_move() != m_attacker || played >= m_knownLine.size()
+        || !std::equal(m_moves.cbegin(), m_moves.cend(), m_knownLine.cbegin())) return std::nullopt;
+    return m_knownLine.at(played);
+}
+
 void TsumeGameSession::playKnownReply()
 {
     if (m_state != State::Thinking || m_initializing) return;
