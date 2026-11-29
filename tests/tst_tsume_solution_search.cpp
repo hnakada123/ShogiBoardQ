@@ -367,6 +367,17 @@ private slots:
         QVERIFY2(elapsed < kLongProblemMs - 500, "the verdict should not wait for the time limit");
     }
 
+    /// timeLimitMs == 0（時間無制限）で手順つき検索が失敗しないこと
+    void solutionSearchUnlimitedTimeWithLine()
+    {
+        const QString sfen = m_short[0].sfen;
+        const TsumeEvaluation result = search(sfen, 0, true);
+        QCOMPARE(result.status, Status::Mate);
+        QCOMPARE(result.plies, 5);
+        QCOMPARE(result.pv.size(), 5);
+        QVERIFY(TsumeCollection::validMateLine(sfen, result.pv));
+    }
+
     /// どちらの探索も判定時間内に結論を出せなければ、判定できなかったと知らせる
     void hardProblemTimesOut()
     {

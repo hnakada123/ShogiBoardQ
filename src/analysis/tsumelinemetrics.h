@@ -12,7 +12,7 @@
 /// 局面と詰み手順（PV）を調べる評価。局面は変えない（候補局面を作るのは TsumeRetrogradeOps）。
 namespace TsumeLineMetrics {
 
-/// 局面と合法PVのメトリクス（長手数ヒューリスティック評価用）
+/// 局面と合法 PV のメトリクス（長手数ヒューリスティック評価用）
 struct Metrics {
     int plies = 0;               ///< 手数
     int surplusCount = 0;        ///< 詰み上がり時の攻方持駒枚数（駒余り）
@@ -26,21 +26,35 @@ struct Metrics {
     int defendBoardPieces = 0;   ///< 開始局面の玉以外の玉方盤上駒数
 };
 
-/// 局面とPVを辿り、終端詰み・連続王手・合法性を確認した上でメトリクスを返す。
+/// ビームノードスコア計算の条件（ブール 3 連引数を避ける構造化引数）
+struct ScoreOptions {
+    int targetMoves = 101;
+    int expansionCount = 0;
+    bool firstMoveUnique = false;
+    bool strictNoSurplus = true;
+    bool strictFinalMove = true;
+};
+
+/// 局面と PV を辿り、終端詰み・連続王手・合法性を確認した上でメトリクスを返す。
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv);
 
 /// 長手数向けヒューリスティック（案B）によるビームノード優先スコア。
+double scoreNode(const Metrics& metrics, const ScoreOptions& options);
+/// 互換オーバーロード
 double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
                  bool firstMoveUnique, bool strictNoSurplus,
                  bool strictFinalMove = true);
 
-/// 攻方手番局面における1手詰（即詰）の攻手数を数える（打ち歩詰め除外、成・不成は別手）。
+/// 展開回数ペナルティ量（baseScore からの差分計算用）
+double expansionPenalty(int expansionCount);
+
+/// 攻方手番局面における 1 手詰（即詰）の攻手数を数える（打ち歩詰め除外、成・不成は別手）。
 int countImmediateMates(const QString& sfen);
 
 /// ビームの多様性維持用の系統キー（玉位置・先頭手順の移動先と打ち駒種）。
 QString structuralSignature(const QString& sfen, const QStringList& pv);
 
-/// scripts/tsume_diversity.py と同じ基準の類似作判定キー一覧を返す
+/// scripts/tsume_diversity.py と同じ基準（整数タプル比較）の類似作判定キー一覧を返す
 /// （最終手を除く玉原点・左右反転正規化 prefix、絶対座標、9手以上の中間手順1手違い core）。
 QStringList diversityKeys(const QString& sfen, const QStringList& pv);
 

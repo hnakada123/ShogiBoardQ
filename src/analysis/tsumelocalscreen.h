@@ -11,10 +11,11 @@
 
 #include <position.h>
 
+#include <atomic>
 #include <random>
 
 /// 外部の詰将棋エンジンへ問い合わせる前に、内蔵の詰み探索で数ミリ秒だけ調べる検査。
-/// 明らかに使えない候補と明らかな余詰を落とし、エンジンへの問い合わせを減らす。
+/// 実体は再利用可能な TsumeLocalSolver へ委譲する。
 namespace TsumeLocalScreen {
 
 /// 候補局面のふるい分けの結果
@@ -31,21 +32,21 @@ struct MainLineCook {
     QString cookMove;   ///< 余詰の手（無ければ空）
 };
 
-/// 外部エンジン（KomoringHeights）へ IPC 送信する前に、内蔵 Hayanagi で超高速プレスクリーニングを行う。
-/// - 確定不詰（NoMate）や高層展開からの浅すぎる早詰・泥沼タイムアウトを数ミリ秒で棄却し、IPC の無駄撃ちを防ぐ。
-/// - 19手以下では目標手数までの詰み・PV を直接抽出し、本命候補だけを KomoringHeights の厳密証明へ回す。
+/// 外部エンジンへ IPC 送信する前に、内蔵 Hayanagi で超高速プレスクリーニングを行う
 Outcome screenCandidate(const QString& sfen, int targetMoves, int minDesiredPlies,
                         int maxPliesReached, bool fromRepair, int stepTimeoutMs,
-                        std::mt19937_64& rng, MateAnswer* solvedOut);
+                        std::mt19937_64& rng, MateAnswer* solvedOut,
+                        const std::atomic_bool* stop = nullptr);
 
-/// 63手以下のとき、内蔵 Hayanagi で超短時間に別初手余詰を検出する（検出できたらその初手USIを返す）
-QString quickCookCheck(const QString& sfen, const QString& mainMove, int plies, int perMoveBudgetMs = 4);
+/// 別初手余詰の超短時間検出（検出できたらその初手 USI を返す）
+QString quickCookCheck(const QString& sfen, const QString& mainMove, int plies,
+                       int perMoveBudgetMs = 4, const std::atomic_bool* stop = nullptr);
 
-/// 61手以下のとき、主手順の各攻方手番（1, 3, ..., N-2手目）について内蔵 Hayanagi で
-/// 明白な余詰を数ミリ秒で事前検出し、厳密証明の無駄撃ちを防ぐ。
-MainLineCook quickMainLineCookCheck(const QString& sfen, const QStringList& pv, int perMoveBudgetMs = 2);
+/// 主手順の各攻方手番で明白な余詰を数ミリ秒で事前検出する
+MainLineCook quickMainLineCookCheck(const QString& sfen, const QStringList& pv,
+                                    int perMoveBudgetMs = 2, const std::atomic_bool* stop = nullptr);
 
-/// 攻方の手番の局面に1手詰があるか
+/// 攻方の手番の局面に 1 手詰があるか
 bool hasImmediateMate(const shogi::Position& position);
 
 /// 初手余詰の検査で応手を調べる順（小さいほど先。逃れになりやすい応手から調べる）

@@ -5,19 +5,25 @@
 /// @brief 詰将棋対局の「応手の一覧」: 玉方の手番の局面で指せる応手をすべて並べ、それぞれの後の詰みを確かめる
 
 #include "tsumeevaluation.h"
-#include <QHash>
+#include "tsumereplybatchevaluator.h"
+
 #include <QList>
 #include <QObject>
-#include <optional>
+#include <QString>
+#include <QStringList>
 
-class TsumePositionAnalyzer;
+#include <optional>
+#include <string>
+#include <unordered_map>
+
+class TsumeAnalysisService;
 class TsumeProgressStore;
 
 /**
  * @brief 玉方の手番の局面の、すべての応手と、応手の後の局面（攻め方の手番）の詰みまでの手順
  *
- * 応手の後の局面は、対局と同じ判定器（TsumePositionAnalyzer）で1つずつ順に確かめる。結果は局面ごとに覚え、
- * 別の局面へ移ってから戻っても確かめ直さない（問題を替える configure で忘れる）。
+ * 応手の後の局面は、対局と同じ判定器（TsumeReplyBatchEvaluator / TsumePositionAnalyzer）で1つずつ順に確かめる。
+ * 結果は手数なし正規化局面キーごとに覚え、別の局面へ移ってから戻っても確かめ直さない（問題を替える configure で忘れる）。
  * 結果の分かっている応手（表示中の手順の応手）は、渡された結果を使って確かめない。
  */
 class TsumeReplySurvey : public QObject
@@ -46,6 +52,9 @@ public:
     };
 
     explicit TsumeReplySurvey(QObject* parent = nullptr);
+    TsumeReplySurvey(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
+
+    void setSharedService(TsumeAnalysisService* sharedService);
     /// 判定器を設定し、覚えた結果を忘れる（問題を替えたとき）
     void configure(const QString& enginePath, TsumeProgressStore* store);
     /**
@@ -62,7 +71,7 @@ public:
     /// 並べている局面（survey で頼んだ局面。まだ頼んでいなければ空）
     QString position() const { return m_sfen; }
     /// 確かめている応手がある
-    bool checking() const { return m_checking >= 0; }
+    bool checking() const { return m_evaluator->isRunning(); }
     /// 並べている局面の応手のうち、確かめ終えた数
     int checkedCount() const;
     /// 並べている局面の応手。確かめ終えたら長く粘る順（詰まない応手・詰みまでの手数の長い応手・詰んだときに
@@ -76,18 +85,28 @@ signals:
     void changed();
 
 private slots:
-    void evaluationFinished(const TsumeEvaluation& result);
+    void onItemEvaluated(int batchIndex, const TsumeReplyBatchEvaluator::Item& item,
+                         const TsumeEvaluation& result, int triedMs);
+    void onBatchFinished(bool timedOut);
 
 private:
-    void checkNext();
+    struct CachedSurvey {
+        QList<Entry> entries;        ///< 合法手生成順
+        mutable QList<Entry> sorted; ///< 完了時のソート済みキャッシュ
+        mutable bool sortedDirty = true;
+    };
+
+    void startPendingBatch();
+    static void sortEntries(QList<Entry>& entries);
     static void record(Entry& entry, const TsumeEvaluation& result, int milliseconds);
     static QList<Entry> listReplies(const QString& sfen);
 
-    TsumePositionAnalyzer* m_analyzer = nullptr;
+    TsumeReplyBatchEvaluator* m_evaluator = nullptr;
     QString m_sfen;
+    std::string m_key;
     int m_milliseconds = 0;
-    int m_checking = -1;                    ///< 確かめている応手（m_memory[m_sfen] の添字）
-    QHash<QString, QList<Entry>> m_memory;  ///< 局面ごとの応手（生成した順）
+    QList<int> m_activeIndices;                        ///< 実行中バッチ各要素に対応する m_memory[m_key] の添字
+    std::unordered_map<std::string, CachedSurvey> m_memory; ///< 手数なし正規化局面キーごとの応手
 };
 
 #endif

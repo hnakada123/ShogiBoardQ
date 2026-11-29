@@ -4,6 +4,7 @@
 #include "tsumefirstmovecheck.h"
 
 #include "tsumelocalscreen.h"
+#include "tsumepositionops.h"
 
 #include <position.h>
 
@@ -24,6 +25,7 @@ std::optional<TsumeFirstMoveCheck> TsumeFirstMoveCheck::begin(const QString& sfe
                                                               const TsumeLineMetrics::Metrics& metrics,
                                                               bool fromRepair)
 {
+    if (pv.isEmpty()) return std::nullopt;
     TsumeFirstMoveCheck check(sfen, pv, metrics, fromRepair);
 
     // 63手以下ならまずローカル Hayanagi で瞬時に明白な初手余詰を検出
@@ -73,8 +75,9 @@ bool TsumeFirstMoveCheck::expandDefenses()
         shogi::Position after = pos;
         after.do_move(def);
         // 1手詰の応手は反駁にならないので外部に聞く必要がない
-        if (TsumeLocalScreen::hasImmediateMate(after)) continue;
-        ordered.push_back({TsumeLocalScreen::defensePriority(pos, def), QString::fromStdString(after.to_sfen())});
+        if (TsumePositionOps::hasImmediateMate(after)) continue;
+        ordered.push_back({TsumePositionOps::defenseRefutationPriority(pos, def),
+                           TsumePositionOps::toSfenMoveOne(after)});
     }
     std::stable_sort(ordered.begin(), ordered.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -86,13 +89,15 @@ std::optional<QString> TsumeFirstMoveCheck::nextQuery(const CacheLookup& cached)
 {
     while (!m_verdict) {
         if (m_altMoveIndex >= m_altMoves.size()) {
-            m_verdict = Verdict{!m_altUnresolved, QString()};
+            m_verdict = Verdict{!m_anyMoveUnresolved, QString()};
             break;
         }
 
         // 現在の別攻手の応手リストがまだ無ければ展開する
         if (m_defenses.isEmpty() && m_defenseIndex == 0) {
+            m_currentMoveUnresolved = false;
             if (!expandDefenses()) {
+                m_anyMoveUnresolved = true;
                 ++m_altMoveIndex;
                 continue;
             }
@@ -104,12 +109,14 @@ std::optional<QString> TsumeFirstMoveCheck::nextQuery(const CacheLookup& cached)
         }
 
         if (m_defenseIndex >= m_defenses.size()) {
-            if (!m_altUnresolved) {
+            if (!m_currentMoveUnresolved) {
                 // 全応手が詰むことが確認できた＝初手余詰確定
                 m_verdict = Verdict{false, m_altMoves.at(m_altMoveIndex)};
                 break;
             }
             // 未解決が残ったので次へ
+            m_anyMoveUnresolved = true;
+            m_currentMoveUnresolved = false;
             m_defenses.clear();
             m_defenseIndex = 0;
             ++m_altMoveIndex;
@@ -138,13 +145,14 @@ void TsumeFirstMoveCheck::submit(const MateAnswer& answer)
 {
     if (answer.kind == MateAnswer::Kind::NoMate) {
         // この別攻手には逃れがある（不詰確定）→ 次の別攻手へ
+        m_currentMoveUnresolved = false;
         m_defenses.clear();
         m_defenseIndex = 0;
         ++m_altMoveIndex;
         return;
     }
-    if (answer.kind == MateAnswer::Kind::Unknown) {
-        m_altUnresolved = true;
+    if (answer.kind == MateAnswer::Kind::Unknown || answer.kind == MateAnswer::Kind::Unsupported) {
+        m_currentMoveUnresolved = true;
     }
     ++m_defenseIndex;
 }

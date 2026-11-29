@@ -1,6 +1,8 @@
 #ifndef TSUMESHOGIVERIFIER_H
 #define TSUMESHOGIVERIFIER_H
 
+#include "tsumematecache.h"
+
 #include <QString>
 #include <QStringList>
 #include <map>
@@ -20,11 +22,8 @@ class TsumeshogiVerifier
 {
 public:
     enum class Status { Running, Unique, Multiple, NoMate, WrongLength, Unknown, Invalid, Surplus };
-    enum class Reply { Mate, NoMate, Unknown };
-    struct CacheEntry {
-        Reply reply = Reply::Unknown;
-        int len = 0;
-    };
+    using Reply = TsumeMateCacheEntry::Reply;
+    using CacheEntry = TsumeMateCacheEntry;
     struct Result {
         Status status = Status::Invalid;
         QStringList pv;
@@ -47,6 +46,8 @@ public:
     ~TsumeshogiVerifier();
     void start(const QString& sfen, int targetMoves, const Options& options);
     void start(const QString& sfen, int targetMoves) { start(sfen, targetMoves, Options()); }
+    /// 外部の共有キャッシュを参照注入する（コピー不要。start() 後に呼ぶ）
+    void attachSharedCache(TsumeMateCache* cache);
     /// 確定済みの問い合わせキャッシュ（Mate / NoMate）を注入する（start() 後に呼ぶ）
     void seedCache(const std::map<std::string, CacheEntry>& entries);
     /// 現在の確定済み問い合わせキャッシュ（Mate / NoMate）を取り出す

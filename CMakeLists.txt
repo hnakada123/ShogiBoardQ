@@ -458,13 +458,19 @@ set(SRC_ANALYSIS
     src/analysis/analysisoptions.h
     src/analysis/analysissession.cpp
     src/analysis/analysissession.h
+    src/analysis/dualtsumesearchrunner.cpp
+    src/analysis/dualtsumesearchrunner.h
     src/analysis/engineanalysisrunner.cpp
     src/analysis/engineanalysisrunner.h
     src/analysis/kifuanalysissession.cpp
     src/analysis/kifuanalysissession.h
     src/analysis/matesearchposition.h
+    src/analysis/tsumeanalysisservice.cpp
+    src/analysis/tsumeanalysisservice.h
     src/analysis/tsumecandidatejob.cpp
     src/analysis/tsumecandidatejob.h
+    src/analysis/tsumecertificationpipeline.cpp
+    src/analysis/tsumecertificationpipeline.h
     src/analysis/tsumecollection.cpp
     src/analysis/tsumecollection.h
     src/analysis/tsumecollectionsession.cpp
@@ -477,25 +483,37 @@ set(SRC_ANALYSIS
     src/analysis/tsumegamesession.h
     src/analysis/tsumepositionanalyzer.cpp
     src/analysis/tsumepositionanalyzer.h
+    src/analysis/tsumeevaluationcache.cpp
+    src/analysis/tsumeevaluationcache.h
+    src/analysis/tsumeprogressrepository.cpp
+    src/analysis/tsumeprogressrepository.h
     src/analysis/tsumeprogressstore.cpp
     src/analysis/tsumeprogressstore.h
     src/analysis/tsumeproofnumbersearch.cpp
     src/analysis/tsumeproofnumbersearch.h
+    src/analysis/tsumeprooftable.cpp
+    src/analysis/tsumeprooftable.h
     src/analysis/tsumesearchlimits.h
     src/analysis/tsumesolutionsearch.cpp
     src/analysis/tsumesolutionsearch.h
-    src/analysis/tsumeeditboard.cpp
-    src/analysis/tsumeeditboard.h
     src/analysis/tsumeeditrandom.h
     src/analysis/tsumeedittypes.h
     src/analysis/tsumelinemetrics.cpp
     src/analysis/tsumelinemetrics.h
+    src/analysis/tsumematecache.cpp
+    src/analysis/tsumematecache.h
     src/analysis/tsumepositionedits.cpp
     src/analysis/tsumepositionedits.h
+    src/analysis/tsumepositionops.cpp
+    src/analysis/tsumepositionops.h
     src/analysis/tsumefirstmovecheck.cpp
     src/analysis/tsumefirstmovecheck.h
     src/analysis/tsumelocalscreen.cpp
     src/analysis/tsumelocalscreen.h
+    src/analysis/tsumelocalsolver.cpp
+    src/analysis/tsumelocalsolver.h
+    src/analysis/tsumemateengineclient.cpp
+    src/analysis/tsumemateengineclient.h
     src/analysis/tsumematequerylink.cpp
     src/analysis/tsumematequerylink.h
     src/analysis/tsumeretrogradebeam.cpp
@@ -512,6 +530,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumeshogiexportheaderbuilder.h
     src/analysis/tsumeshogigenerator.cpp
     src/analysis/tsumeshogigenerator.h
+    src/analysis/tsumegeneratorrunner.cpp
+    src/analysis/tsumegeneratorrunner.h
     src/analysis/tsumeshogipositiongenerator.cpp
     src/analysis/tsumeshogipositiongenerator.h
     src/analysis/tsumeshogiverifier.cpp
@@ -522,6 +542,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumeverificationjob.h
     src/analysis/tsumelinereplay.cpp
     src/analysis/tsumelinereplay.h
+    src/analysis/tsumereplybatchevaluator.cpp
+    src/analysis/tsumereplybatchevaluator.h
     src/analysis/tsumereplysurvey.cpp
     src/analysis/tsumereplysurvey.h
     src/analysis/tsumekifuexport.cpp
@@ -723,6 +745,8 @@ set(SRC_VIEWS
     src/views/shogiviewinteraction.h
     src/views/tsumepositionpreview.cpp
     src/views/tsumepositionpreview.h
+    src/views/tsumeproblemcard.cpp
+    src/views/tsumeproblemcard.h
 )
 
 set(SRC_WIDGETS
@@ -767,6 +791,8 @@ set(SRC_WIDGETS
     src/widgets/evaluationchartview.h
     src/widgets/evaluationchartwidget.cpp
     src/widgets/evaluationchartwidget.h
+    src/widgets/filepickerrow.cpp
+    src/widgets/filepickerrow.h
     src/widgets/flowlayout.cpp
     src/widgets/flowlayout.h
     src/widgets/fontsizecontrol.cpp
@@ -805,6 +831,8 @@ set(SRC_WIDGETS
     src/widgets/numericrightaligncommadelegate.h
     src/widgets/opaquebackground.cpp
     src/widgets/opaquebackground.h
+    src/widgets/paginationbar.cpp
+    src/widgets/paginationbar.h
     src/widgets/playersetupwidget.cpp
     src/widgets/playersetupwidget.h
     src/widgets/pvtableview.cpp
@@ -907,6 +935,10 @@ set(SRC_DIALOGS
     src/dialogs/tsumecollectiondialog.h
     src/dialogs/tsumeplaydialog.cpp
     src/dialogs/tsumeplaydialog.h
+    src/dialogs/tsumeplaycoordinator.cpp
+    src/dialogs/tsumeplaycoordinator.h
+    src/dialogs/tsumereplaypresenter.cpp
+    src/dialogs/tsumereplaypresenter.h
     src/dialogs/tsumereplylistwindow.cpp
     src/dialogs/tsumereplylistwindow.h
     src/dialogs/tsumehintcontrol.cpp
@@ -1015,6 +1047,7 @@ set(SRC_COMMON
     src/kifu/kifupresentation.h
     src/common/logcategories.cpp
     src/common/logcategories.h
+    src/common/tsumegeneratorlimits.h
     src/style/movefont.h
     src/style/pieceimageprovider.cpp
     src/style/pieceimageprovider.h

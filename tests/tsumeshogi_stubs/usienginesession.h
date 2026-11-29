@@ -43,11 +43,13 @@ public:
     }
     void stop() { ++m_handler->stops; }
     void cancelSearch() {}
+    void recoverAfterTimeoutAsync(int = 3000, int = 3000, bool = true) { emit recoveryFinished(false); }
     UsiProtocolHandler* handler() const { return m_handler; }
 signals:
     void ready();
     void errorOccurred(const QString&);
     void searchTimedOut();
+    void recoveryFinished(bool ok);
 private:
     UsiProtocolHandler* m_handler;
 };

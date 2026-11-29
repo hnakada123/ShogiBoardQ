@@ -2,54 +2,47 @@
 /// @brief 最短手数を確認できる詰み探索エンジンで詰みを判定するクラスの実装
 
 #include "tsumemateengine.h"
-#include "registeredengines.h"
-#include "mateoracle.h"
-#include "usienginesession.h"
-#include "usiprotocolhandler.h"
+
+#include "tsumemateengineclient.h"
+
 #include <algorithm>
 
 namespace {
 /// 起動から readyok まで。大きなハッシュの確保に時間がかかるエンジンがある
 constexpr int kInitializationTimeoutMs = 15000;
+/// タイムアウト後にプロセスを生かしたまま stop 応答を待つ上限（ms）
+constexpr int kSoftStopTimeoutMs = 3000;
 } // namespace
 
 TsumeMateEngine::TsumeMateEngine(QObject* parent)
     : QObject(parent)
-    , m_oracle(new MateOracle(this))
+    , m_client(new TsumeMateEngineClient(this))
 {
-    m_oracle->session()->setInitializationTimeoutMs(kInitializationTimeoutMs);
-    connect(m_oracle, &MateOracle::ready, this, &TsumeMateEngine::onReady);
-    connect(m_oracle, &MateOracle::errorOccurred, this, &TsumeMateEngine::onSessionError);
-    connect(m_oracle, &MateOracle::timedOut, this, &TsumeMateEngine::timedOut);
-    connect(m_oracle, &MateOracle::answered, this, &TsumeMateEngine::onAnswered);
+    connect(m_client, &TsumeMateEngineClient::ready, this, &TsumeMateEngine::onClientReady);
+    connect(m_client, &TsumeMateEngineClient::answered, this, &TsumeMateEngine::onClientAnswered);
+    connect(m_client, &TsumeMateEngineClient::unsupported, this, &TsumeMateEngine::onClientUnsupported);
+    connect(m_client, &TsumeMateEngineClient::shortestMateUnsupported,
+            this, &TsumeMateEngine::onClientShortestMateUnsupported);
+    connect(m_client, &TsumeMateEngineClient::timedOut, this, &TsumeMateEngine::onClientTimedOut);
+    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &TsumeMateEngine::onClientError);
 }
 
 TsumeMateEngine::~TsumeMateEngine() { cancel(); }
 
 QList<QPair<QString, QString>> TsumeMateEngine::requiredOptions()
 {
-    return {{QStringLiteral("PostSearchLevel"), QStringLiteral("MinLength")},
-            {QStringLiteral("GenerateAllLegalMoves"), QStringLiteral("true")},
-            {QStringLiteral("RootIsAndNodeIfChecked"), QStringLiteral("false")},
-            {QStringLiteral("NodesLimit"), QStringLiteral("0")},
-            {QStringLiteral("MultiPV"), QStringLiteral("1")}};
+    return TsumeMateEngineClient::requiredOptions();
 }
 
 bool TsumeMateEngine::canVerifyShortestMate(
     const std::function<std::optional<EngineOption>(const QString&)>& lookup)
 {
-    const std::optional<EngineOption> postSearchLevel = lookup(QStringLiteral("PostSearchLevel"));
-    return postSearchLevel && postSearchLevel->valueList.contains(QStringLiteral("MinLength"))
-        && lookup(QStringLiteral("GenerateAllLegalMoves")) && lookup(QStringLiteral("RootIsAndNodeIfChecked"));
+    return TsumeMateEngineClient::canVerifyShortestMate(lookup);
 }
 
 bool TsumeMateEngine::canVerifyShortestMate(const QList<EngineOption>& options)
 {
-    return canVerifyShortestMate([&options](const QString& name) -> std::optional<EngineOption> {
-        for (const EngineOption& option : options)
-            if (option.name == name) return option;
-        return std::nullopt;
-    });
+    return TsumeMateEngineClient::canVerifyShortestMate(options);
 }
 
 void TsumeMateEngine::setExecutable(const QString& path)
@@ -61,64 +54,65 @@ void TsumeMateEngine::setExecutable(const QString& path)
 
 void TsumeMateEngine::cancel()
 {
-    m_phase = Phase::Off;
-    m_oracle->quit();
+    m_searching = false;
+    m_client->shutdown();
 }
 
 void TsumeMateEngine::search(const QString& sfen, int milliseconds)
 {
     m_sfen = sfen;
     m_milliseconds = std::clamp(milliseconds, 1, 600000);
-    if (m_phase == Phase::Idle) {
+    m_searching = true;
+
+    const auto state = m_client->state();
+    if (state == TsumeMateEngineClient::State::Ready) {
         beginSearch();
         return;
     }
-    cancel();
-    m_phase = Phase::Starting;
-    // 登録済みなら保存済みの設定を送る（名前で設定を引く）。最短手数の確認に必要な値だけ上書きする
-    m_oracle->session()->handler()->setSessionOptions(requiredOptions());
-    // 起動できなかったときは、戻った後に onSessionError で届く
-    const std::optional<EngineEntry> registered = RegisteredEngines::load().findByPath(m_executable);
-    m_oracle->start(m_executable, registered ? registered->name : QString());
-}
-
-void TsumeMateEngine::onReady()
-{
-    if (m_phase != Phase::Starting) return;
-    const UsiProtocolHandler* handler = m_oracle->session()->handler();
-    if (!canVerifyShortestMate([handler](const QString& name) { return handler->reportedOption(name); })) {
-        fail(tr("最短手数を確認できるKomoringHeightsを選択してください。"));
+    // タイムアウト後のソフト復旧中または起動中なら、ready 到着後にすぐ探索を開始する
+    if (state == TsumeMateEngineClient::State::Recovering
+        || state == TsumeMateEngineClient::State::Starting) {
         return;
     }
-    m_phase = Phase::Idle;
+
+    TsumeMateEngineClient::Config config;
+    config.enginePath = m_executable;
+    config.initTimeoutMs = kInitializationTimeoutMs;
+    config.requireShortestMate = true;
+    config.softStopTimeoutMs = kSoftStopTimeoutMs;
+    m_client->start(config);
+}
+
+void TsumeMateEngine::onClientReady()
+{
+    if (!m_searching) return;
     beginSearch();
 }
 
 void TsumeMateEngine::beginSearch()
 {
-    const std::optional<UsiPosition> position = UsiPosition::parse(m_sfen);
-    if (!position) {
+    if (!UsiPosition::parse(m_sfen)) {
         // 読めない局面はエンジンに送らない
-        finishSearch({TsumeEvaluation::Status::Unknown, 0, {}, tr("詰みを調べる局面を読めません。")});
+        deliverResult({TsumeEvaluation::Status::Unknown, 0, {}, tr("詰みを調べる局面を読めません。")});
         return;
     }
-    m_phase = Phase::Searching;
-    m_oracle->session()->handler()->sendUsiNewGame();
     // Komoring 1.1.0 は時間制限で最短化を打ち切っても既発見の PV を返す場合がある。
     // go mate infinite で探させ、制限時間までに自然に終わった MinLength の結果だけを確定扱いにする
-    // （時間切れは stop を送らずにエンジンを終わらせる）
-    m_oracle->askWithin(*position, m_milliseconds);
+    const auto res = m_client->ask(m_sfen, m_milliseconds, true, true);
+    if (res != TsumeMateEngineClient::AskResult::Sent) {
+        fail(tr("判定エンジンが終了しました。実行ファイルを確認してください。"));
+    }
 }
 
-void TsumeMateEngine::finishSearch(const TsumeEvaluation& result)
+void TsumeMateEngine::deliverResult(const TsumeEvaluation& result)
 {
-    m_phase = Phase::Idle;
+    m_searching = false;
     emit finished(result);
 }
 
-void TsumeMateEngine::onAnswered(const MateAnswer& answer)
+void TsumeMateEngine::onClientAnswered(const MateAnswer& answer, qint64 /*elapsedMs*/)
 {
-    if (m_phase != Phase::Searching) return;
+    if (!m_searching) return;
     TsumeEvaluation result;
     switch (answer.kind) {
     case MateAnswer::Kind::Mate:
@@ -134,7 +128,20 @@ void TsumeMateEngine::onAnswered(const MateAnswer& answer)
         result.detail = tr("エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
         break;
     }
-    finishSearch(result);
+    deliverResult(result);
+}
+
+void TsumeMateEngine::onClientUnsupported()
+{
+    if (!m_searching) return;
+    deliverResult({TsumeEvaluation::Status::Unknown, 0, {},
+                   tr("エンジンが判定を完了できませんでした。時間を増やして再判定できます。")});
+}
+
+void TsumeMateEngine::onClientShortestMateUnsupported()
+{
+    if (!m_searching) return;
+    fail(tr("最短手数を確認できるKomoringHeightsを選択してください。"));
 }
 
 void TsumeMateEngine::fail(const QString& message)
@@ -143,18 +150,22 @@ void TsumeMateEngine::fail(const QString& message)
     emit finished({TsumeEvaluation::Status::Unknown, 0, {}, message});
 }
 
-void TsumeMateEngine::onSessionError(const QString& message)
+void TsumeMateEngine::onClientError(const QString& message, bool duringStartup)
 {
-    if (m_phase == Phase::Off) return;
-    // 初期化が終わる前の失敗は、起動できなかったとして理由を出す
-    if (m_phase == Phase::Starting) {
+    if (!m_searching) return;
+    if (duringStartup) {
         fail(tr("判定エンジンを実行できません: %1").arg(message.isEmpty() ? m_executable : message));
         return;
     }
     fail(tr("判定エンジンが終了しました。実行ファイルを確認してください。"));
 }
 
-void TsumeMateEngine::timedOut()
+void TsumeMateEngine::onClientTimedOut()
 {
-    fail(tr("制限時間内に判定が完了しませんでした。不詰とは判定していません。"));
+    if (!m_searching) return;
+    // タイムアウト時はプロセスを生かしたままソフト復旧をバックグラウンドで進め、次の判定でハッシュを再利用する
+    m_searching = false;
+    m_client->recoverAfterTimeout();
+    emit finished({TsumeEvaluation::Status::Unknown, 0, {},
+                   tr("制限時間内に判定が完了しませんでした。不詰とは判定していません。")});
 }

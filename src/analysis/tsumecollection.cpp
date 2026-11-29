@@ -2,12 +2,14 @@
 #include "enginemovevalidator.h"
 #include "positioncollectionfile.h"
 #include "positionvalidator.h"
-#include <algorithm>
+
 #include <QCryptographicHash>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+
+#include <algorithm>
 
 // Q_INIT_RESOURCE は名前空間の外で宣言し、静的ライブラリからもリソースをリンクする。
 // 公開した版ごとの監査記録（20260926版・20261001版・15〜31手詰の20261127版）を同梱する。
@@ -42,33 +44,52 @@ static int verifiedMateLengthIn(const QJsonObject& report, const QString& hash,
             || file.value(QStringLiteral("legal_mate_lines")).toInt() != count
             || file.value(QStringLiteral("shortest_mate_exact_target")).toInt() != count
             || file.value(QStringLiteral("positions_with_removable_piece")).toInt(-1) != 0
-            || file.value(QStringLiteral("inconclusive_positions")).toInt(-1) != 0) return 0;
-        for (const auto& problem : parsed.problems)
+            || file.value(QStringLiteral("inconclusive_positions")).toInt(-1) != 0) {
+            return 0;
+        }
+        for (const auto& problem : parsed.problems) {
             if (problem.referenceMoves.size() != plies) return 0;
+        }
         return plies;
     }
     return 0;
 }
 
+/// 同梱監査レポートが信頼できるスキーマ（v2 の schema_version/certification_level または既存 v1 形式）を満たすか
+static bool isTrustedReportSchema(const QJsonObject& report)
+{
+    if (report.value(QStringLiteral("method")).toString()
+        != QStringLiteral("all_single_piece_removals_to_defender_hand")) {
+        return false;
+    }
+    if (report.contains(QStringLiteral("schema_version"))) {
+        const int version = report.value(QStringLiteral("schema_version")).toInt();
+        const QString level = report.value(QStringLiteral("certification_level")).toString();
+        return version >= 2 && (level == QStringLiteral("strict_min_length") || level == QStringLiteral("hayanagi_shortest"));
+    }
+    // 既存 3 JSON（schema_version 導入前）の後方互換判定
+    const bool isHayanagiReport =
+        report.value(QStringLiteral("independent_shortest_search")).toString()
+            == QStringLiteral("Hayanagi TsumeSearch with a fresh table per SFEN")
+        && report.value(QStringLiteral("allow_final_move_alternatives")).toBool();
+    const bool isStrictMinLengthReport =
+        report.value(QStringLiteral("engine")).toString()
+            == QStringLiteral("KomoringHeights (MinLength, go mate infinite natural completion)")
+        && !report.value(QStringLiteral("allow_final_move_alternatives")).toBool()
+        && report.value(QStringLiteral("require_no_surplus")).toBool();
+    return isHayanagiReport || isStrictMinLengthReport;
+}
+
 int TsumeCollection::verifiedMateLength(const QByteArray& contents, const Result& parsed)
 {
     if (parsed.problems.isEmpty() || !parsed.invalidLines.isEmpty()
-        || parsed.positionIds.size() != parsed.problems.size()) return 0;
+        || parsed.positionIds.size() != parsed.problems.size()) {
+        return 0;
+    }
     // 隣接するJSONやファイル名を根拠にしない。同梱した監査記録だけを信頼する。
     const QString hash = QString::fromLatin1(QCryptographicHash::hash(contents, QCryptographicHash::Sha256).toHex());
     for (const auto& report : trustedCollectionReports()) {
-        if (report.value(QStringLiteral("method")).toString()
-            != QStringLiteral("all_single_piece_removals_to_defender_hand")) continue;
-        const bool isHayanagiReport =
-            report.value(QStringLiteral("independent_shortest_search")).toString()
-                == QStringLiteral("Hayanagi TsumeSearch with a fresh table per SFEN")
-            && report.value(QStringLiteral("allow_final_move_alternatives")).toBool();
-        const bool isStrictMinLengthReport =
-            report.value(QStringLiteral("engine")).toString()
-                == QStringLiteral("KomoringHeights (MinLength, go mate infinite natural completion)")
-            && !report.value(QStringLiteral("allow_final_move_alternatives")).toBool()
-            && report.value(QStringLiteral("require_no_surplus")).toBool();
-        if (!isHayanagiReport && !isStrictMinLengthReport) continue;
+        if (!isTrustedReportSchema(report)) continue;
         const int plies = verifiedMateLengthIn(report, hash, parsed);
         if (plies > 0) return plies;
     }
@@ -102,25 +123,22 @@ bool TsumeCollection::validMateLine(const QString& sfen, const QStringList& pv)
 TsumeCollection::Result TsumeCollection::parse(const QString& text)
 {
     Result result;
-    const PositionCollectionFile::Contents contents = PositionCollectionFile::parse(text);
+    const PositionCollectionFile::ParsedContents contents = PositionCollectionFile::parseWithPositions(text);
     result.invalidLines = contents.invalidLines;
     result.unreadLines = contents.unreadLines;
-    for (const auto& line : contents.lines) {
-        // position コマンドの行は指した後の局面を問題にし、SFEN に添えた手順は参考手順として持つ
-        const bool played = line.movesPlayed && !line.moves.isEmpty();
-        TsumeProblem problem{played ? line.position() : line.startSfen, line.referenceMoves(), line.lineNumber};
-        // 玉方（手番でない側）の玉があり、王手がかかっていない局面だけを問題にする
-        const std::optional<Position> position = Position::fromSfen(problem.sfen);
-        bool valid = position.has_value();
-        if (valid) {
-            const PositionValidator::Report report = PositionValidator::check(*position);
-            valid = report.isValid() && (position->sideToMove() == Turn::Black ? report.whiteKing : report.blackKing);
-        }
-        if (valid) {
-            result.positionIds.append(position->positionKey());
-            result.problems.append(problem);
+    result.problems.reserve(contents.lines.size());
+    result.positionIds.reserve(contents.lines.size());
+
+    for (const auto& entry : contents.lines) {
+        // 1 パス解析済みの Position をそのまま利用し、玉方（非手番側）の玉がある有効局面のみ採用する
+        const bool hasDefenderKing = entry.position.sideToMove() == Turn::Black ? entry.whiteKing : entry.blackKing;
+        if (entry.positionValid && !entry.resolvedSfen.isEmpty() && hasDefenderKing) {
+            const QString id = entry.position.positionKey();
+            result.positionIds.append(id);
+            result.problems.append(TsumeProblem{entry.resolvedSfen, entry.line.referenceMoves(),
+                                                entry.line.lineNumber, id});
         } else {
-            result.invalidLines.append(line.lineNumber);
+            result.invalidLines.append(entry.line.lineNumber);
         }
     }
     std::sort(result.invalidLines.begin(), result.invalidLines.end());

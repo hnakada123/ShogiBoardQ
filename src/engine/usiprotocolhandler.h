@@ -45,6 +45,7 @@ public:
         Starting,     ///< プロセスの起動を待っている
         Handshaking,  ///< usi〜usiok〜setoption〜isready〜readyok
         Ready,        ///< 探索していない
+        Syncing,      ///< isready を送り、readyok を待っている（初期化後の再同期）
         Searching,    ///< go を送り、結果（bestmove・checkmate）を待っている
         Stopping,     ///< stop を送り、結果を待っている
     };
@@ -61,6 +62,8 @@ public:
     SearchKind searchKind() const { return m_searchKind; }
     /// 起動待ちか初期化中か（探索の要求は初期化が終わるまで待たせる）
     bool isInitializing() const { return m_state == State::Starting || m_state == State::Handshaking; }
+    /// 初期化後の isready〜readyok 同期を待っているか
+    bool isSyncing() const { return m_state == State::Syncing; }
     /// 探索の結果を待っているか（stop を送った後も含む）
     bool isSearching() const { return m_state == State::Searching || m_state == State::Stopping; }
 
@@ -120,6 +123,8 @@ public:
     void sendUsi();
     void sendIsReady();
     void sendUsiNewGame();
+    /// Ready 状態から isready を送って readyok を待つ（完了は readySynced。usinewgame は送らない）
+    bool requestReadySync(int timeoutMs);
     void sendGameOver(GameOverResult result);
     void sendSetOption(const QString& name, const QString& value);
     /// 利用者が入力した任意のコマンド（USIコンソール）をそのまま送る。アプリの処理は型付きの送信メソッドを使う
@@ -135,6 +140,8 @@ signals:
     void positionChanged(const UsiPosition& position);
     /// 初期化（readyok まで）が終わった。失敗したときは先に errorOccurred が届く
     void initializationFinished(bool success);
+    /// requestReadySync() の結果（readyok が届いたら true、タイムアウトなら false）
+    void readySynced(bool ok);
 
     void bestMoveReceived(const UsiBestMove& result);
     void checkmateReceived(const UsiCheckmate& result);
@@ -153,6 +160,7 @@ public slots:
 
 private slots:
     void onInitializationTimeout();
+    void onSyncTimeout();
 
 private:
     void sendCommand(const QString& command);
@@ -177,6 +185,7 @@ private:
     HandshakeStep m_handshakeStep = HandshakeStep::UsiOk;
     bool m_untilUsiOk = false;        ///< usiok で初期化を終える
     QTimer m_initializationTimer;
+    QTimer m_syncTimer;
     int m_initializationTimeoutMs = 5000;
 
     // --- 探索の文脈 ---

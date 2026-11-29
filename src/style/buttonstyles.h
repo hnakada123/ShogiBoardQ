@@ -208,6 +208,13 @@ inline QString menuRemoveButton()
         "}");
 }
 
+/// ダイアログ内の説明・案内バナー（淡い青背景）
+inline QString infoBanner()
+{
+    return QStringLiteral(
+        "background: #e7f0f8; color: #243b53; border-radius: 4px; padding: 10px;");
+}
+
 /// テーブル内「登録」ボタン（青）
 inline QString tableRegisterButton()
 {

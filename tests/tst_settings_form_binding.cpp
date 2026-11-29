@@ -6,6 +6,7 @@
 #include <QDoubleSpinBox>
 #include <QLineEdit>
 #include <QRadioButton>
+#include <QSpinBox>
 #include <QTemporaryDir>
 
 #include "settingsformbinding.h"
@@ -16,6 +17,7 @@ const Setting<int> mode{"FormBindingTest/mode", 1};
 const Setting<bool> preferSecond{"FormBindingTest/preferSecond", false};
 const Setting<int> choice{"FormBindingTest/choice", 0};
 const Setting<QString> folder{"FormBindingTest/folder", QString()};
+const BoundedSetting<int> boundedCount{"FormBindingTest/boundedCount", 10, 1, 50};
 } // namespace
 
 class TestSettingsFormBinding : public QObject
@@ -95,6 +97,27 @@ private slots:
         form.load();
         QVERIFY(first->isChecked());
         QCOMPARE(combo.currentIndex(), 1);
+    }
+
+    /// BoundedSetting<int> はスピンボックスの範囲を同期し、範囲外の保存値・入力値もクランプする
+    void boundedSpinBoxSetsRangeAndClamps()
+    {
+        // 生の Setting 経由で範囲外の値を書き込んだ状態を再現
+        Setting<int>{"FormBindingTest/boundedCount", 10}.set(999);
+        QSpinBox spin;
+        SettingsFormBinding form;
+        form.add(&spin, boundedCount);
+        QCOMPARE(spin.minimum(), 1);
+        QCOMPARE(spin.maximum(), 50);
+        form.load();
+        QCOMPARE(spin.value(), 50);
+
+        spin.setValue(25);
+        form.save();
+        QCOMPARE(boundedCount(), 25);
+
+        form.reset();
+        QCOMPARE(spin.value(), 10);
     }
 };
 

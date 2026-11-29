@@ -10,7 +10,9 @@
 #include <QSaveFile>
 
 namespace {
-constexpr int kCheckpointVersion = 1;
+/// v2: allowTrimOnReject・active_certifier_allow_trim・トップレベル strict_cache・
+/// mt19937_64 内部状態・64bit 文字列整数・add_remaining_to_defender_hand / strict_min_length 照合
+constexpr int kCheckpointVersion = 2;
 } // namespace
 
 QJsonObject TsumeRetrogradeCheckpoint::begin(const TsumeRetrogradeGenerator::Settings& settings)
@@ -87,7 +89,9 @@ std::optional<QJsonObject> TsumeRetrogradeCheckpoint::load(const QString& path,
         return std::nullopt;
     }
     if (cfg.value(QStringLiteral("allow_final_move_alternatives")).toBool() != settings.allowFinalMoveAlternatives
-        || cfg.value(QStringLiteral("require_no_surplus")).toBool() != settings.requireNoSurplus) {
+        || cfg.value(QStringLiteral("require_no_surplus")).toBool() != settings.requireNoSurplus
+        || cfg.value(QStringLiteral("add_remaining_to_defender_hand")).toBool() != settings.addRemainingToDefenderHand
+        || cfg.value(QStringLiteral("strict_min_length")).toBool() != settings.strictMinLength) {
         if (errorMessage) {
             *errorMessage = tr("チェックポイントの厳密検証条件（最終手許容・駒余り禁止）が指定と一致しません。");
         }

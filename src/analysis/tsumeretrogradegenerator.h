@@ -5,12 +5,15 @@
 /// @brief 詰み局面からの逆算・盤面編集・余詰リペア・多層ビームサーチによる長手数詰将棋自動生成器
 
 #include "mateoracle.h"
+#include "threadtypes.h"
 #include "tsumefirstmovecheck.h"
+#include "tsumematecache.h"
 #include "tsumeretrogradebeam.h"
 #include "tsumeshogiverifier.h"
 #include "tsumestrictcertifier.h"
 
 #include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
@@ -18,11 +21,14 @@
 #include <QTimer>
 
 #include <cstdint>
-#include <map>
+#include <list>
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
+#include <utility>
 
+class TsumeLocalSolver;
 class TsumeMateQueryLink;
 
 /**
@@ -142,6 +148,7 @@ private slots:
     void onStepTimer();
     void onProgressTimer();
     void onCheckpointTimer();
+    void onAsyncCheckpointFinished();
 
 private:
     enum class ActiveMode {
@@ -151,7 +158,11 @@ private:
         Certifying,
     };
 
+    using FastCacheList = std::list<std::pair<std::string, MateAnswer>>;
+
     bool loadCheckpointFile(const QString& path, QString* errorMessage);
+    void saveCheckpointAsync();
+    void waitForAsyncCheckpoint();
     void initializeFreshSeeds();
     void restartEngineForRecovery();
     void scheduleStep();
@@ -172,7 +183,7 @@ private:
     void handleQueryUnknownOrTimeout(bool dueToTimeout);
     void finishRun(bool stopped);
     void failRun(const QString& message);
-    void pruneFastCacheIfNeeded();
+    void insertFastCache(const std::string& key, const MateAnswer& answer);
     /// 成長フェーズで分かった答え（無ければ nullptr）
     const MateAnswer* cachedAnswer(const QString& sfen) const;
     /// 再開前を含む経過時間
@@ -184,6 +195,7 @@ private:
     bool m_running = false;
     bool m_stopping = false;
     ActiveMode m_mode = ActiveMode::Idle;
+    std::uint64_t m_generation = 0;
 
     /// エンジンへの問い合わせの窓口（QObject parent 所有）
     TsumeMateQueryLink* m_engine = nullptr;
@@ -191,18 +203,24 @@ private:
     QTimer m_progressTimer;
     QTimer m_checkpointTimer;
     QElapsedTimer m_sessionTimer;
+    QFutureWatcher<bool> m_checkpointWatcher;
+    QString m_asyncCheckpointPath;
+    std::uint64_t m_asyncCheckpointGen = 0;
 
     /// 探索の状態（ビーム・待ち行列・既出の記録・統計・乱数）
     TsumeRetrogradeBeam m_beam;
+    std::unique_ptr<TsumeLocalSolver> m_localSolver;
+    CancelFlag m_cancelFlag;
     // 進行中の処理（どれも無ければ、評価待ちの候補を評価する）
     bool m_activeCertifierAllowTrim = true;
     std::optional<TsumeFirstMoveCheck> m_firstCheck;
     std::unique_ptr<TsumeStrictCertifier> m_activeCertifier;
     TsumeRetrogradeBeam::EvalItem m_activeEval;
 
-    // 成長フェーズ用キャッシュと厳密証明フェーズ用キャッシュは分離する
-    std::map<std::string, MateAnswer> m_fastCache;
-    std::map<std::string, TsumeshogiVerifier::CacheEntry> m_strictCache;
+    // 成長フェーズ用キャッシュ（LRU）と厳密証明フェーズ用キャッシュ（共有・手数なし正規化キー）
+    mutable FastCacheList m_fastCacheOrder;
+    mutable std::unordered_map<std::string, FastCacheList::iterator> m_fastCache;
+    TsumeMateCache m_strictCache;
 };
 
 Q_DECLARE_METATYPE(TsumeRetrogradeGenerator::Progress)

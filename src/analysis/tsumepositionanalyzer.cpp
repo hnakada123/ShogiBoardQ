@@ -1,108 +1,117 @@
 #include "tsumepositionanalyzer.h"
-#include "tsumecollection.h"
-#include "tsumemateengine.h"
-#include "tsumeprogressstore.h"
-#include "tsumesolutionsearch.h"
-#include <QCryptographicHash>
-#include <QFile>
-#include <QFileInfo>
 
-#include "version.h"  // Hayanagi の HAYANAGI_VERSION
+#include <QPointer>
 
-TsumePositionAnalyzer::TsumePositionAnalyzer(QObject* parent) : QObject(parent)
+#include <memory>
+
+TsumePositionAnalyzer::TsumePositionAnalyzer(QObject* parent)
+    : QObject(parent)
+    , m_ownedService(new TsumeAnalysisService(this))
 {
-    m_engine = new TsumeMateEngine(this);
-    connect(m_engine, &TsumeMateEngine::finished, this, &TsumePositionAnalyzer::engineFinished);
-    m_search = new TsumeSolutionSearch(this);
-    connect(m_search, &TsumeSolutionSearch::finished, this, &TsumePositionAnalyzer::internalFinished);
-    m_cacheTimer.setSingleShot(true);
-    connect(&m_cacheTimer, &QTimer::timeout, this, &TsumePositionAnalyzer::deliverCached);
-    configure({}, nullptr);
+    // QCoreApplication::translate("TsumePositionAnalyzer", ...) の翻訳コンテキスト維持（実体は TsumeAnalysisService）
 }
 
-TsumePositionAnalyzer::~TsumePositionAnalyzer() { cancel(); }
+TsumePositionAnalyzer::TsumePositionAnalyzer(TsumeAnalysisService* sharedService, QObject* parent)
+    : QObject(parent)
+    , m_sharedService(sharedService)
+{
+    if (!m_sharedService) m_ownedService = new TsumeAnalysisService(this);
+}
+
+TsumePositionAnalyzer::~TsumePositionAnalyzer()
+{
+    cancel();
+}
+
+void TsumePositionAnalyzer::setSharedService(TsumeAnalysisService* sharedService)
+{
+    if (sharedService == m_sharedService.data() && (sharedService != nullptr || m_ownedService != nullptr)) {
+        return;
+    }
+    cancel();
+    m_sharedService = sharedService;
+    if (m_sharedService) {
+        if (m_ownedService) {
+            m_ownedService->cancelAll();
+            m_ownedService->deleteLater();
+            m_ownedService = nullptr;
+        }
+    } else if (!m_ownedService) {
+        m_ownedService = new TsumeAnalysisService(this);
+    }
+}
+
+TsumeAnalysisService* TsumePositionAnalyzer::activeService() const
+{
+    return m_sharedService ? m_sharedService.data() : m_ownedService;
+}
 
 void TsumePositionAnalyzer::configure(const QString& enginePath, TsumeProgressStore* store)
 {
     cancel();
-    m_enginePath = enginePath;
-    m_store = store;
-    m_engine->setExecutable(enginePath);
-    // 内蔵判定の結果は Hayanagi の版ごとに保存する。サブモジュールを更新すると版が変わり、
-    // 以前の判定結果は使わない。ShogiBoardQ 側の判定方式を変えたときは末尾の版（v4）を上げる
-    // （v3: 反復深化の探索と証明数探索を同時に動かす。v4: 手数の上限（31手）を外した）。
-    if (enginePath.isEmpty()) {
-        m_engineKey = QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION));
-    } else {
-        QFile file(enginePath);
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        if (file.open(QIODevice::ReadOnly)) hash.addData(&file);
-        m_engineKey = QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")
-                    + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + QFileInfo(file).absoluteFilePath();
+    if (TsumeAnalysisService* service = activeService()) {
+        service->configure(enginePath, store);
     }
 }
 
 void TsumePositionAnalyzer::cancel()
 {
-    m_active = false;
-    m_cacheTimer.stop();
-    m_engine->cancel();
-    m_search->cancel();
+    const auto id = m_requestId;
+    m_requestId = 0;
+    if (TsumeAnalysisService* service = activeService()) {
+        if (!m_sharedService) {
+            // 独立モードでは既存の cancel() 契約に従いエンジンプロセスも確実に停止する
+            service->cancelAll();
+        } else if (id != 0) {
+            service->cancel(id);
+        }
+    }
 }
 
 void TsumePositionAnalyzer::evaluate(const QString& sfen, int milliseconds, bool requireLine)
 {
-    // 呼出元は直前の問い合わせ完了後に次を送る。アイドルなエンジンは再利用する。
-    if (m_active) cancel();
-    m_sfen = sfen;
-    m_id = TsumeCollection::positionId(sfen);
-    m_active = true;
-    if (m_store) {
-        const auto result = m_store->validatedCached(m_id, m_engineKey, requireLine || !m_enginePath.isEmpty());
-        if (result) {
-            m_cached = *result;
-            m_cacheTimer.start(0);
-            return;
-        }
-    }
-    if (!m_enginePath.isEmpty()) { m_engine->search(sfen, milliseconds); return; }
-    shogi::Position position;
-    if (!position.set_sfen(sfen.toStdString(), true)) {
-        m_cached = {};
-        m_cacheTimer.start(0);
-        return;
-    }
-    m_search->start(position, milliseconds, requireLine);
+    evaluate(sfen, milliseconds,
+             requireLine ? TsumeEvaluation::DetailLevel::FullLine : TsumeEvaluation::DetailLevel::LengthOnly,
+             TsumeAnalysisService::Priority::Interactive);
 }
 
-void TsumePositionAnalyzer::internalFinished(const TsumeEvaluation& evaluation)
+void TsumePositionAnalyzer::evaluate(const QString& sfen, int milliseconds,
+                                     TsumeEvaluation::DetailLevel detailLevel,
+                                     TsumeAnalysisService::Priority priority)
 {
-    if (!m_active) return;
-    TsumeEvaluation result = evaluation;
-    if (result.status == TsumeEvaluation::Status::Unknown)
-        result.detail = tr("内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。");
-    complete(result);
+    if (m_requestId != 0) cancel();
+    TsumeAnalysisService* service = activeService();
+    if (!service) return;
+
+    const QPointer<TsumePositionAnalyzer> guard(this);
+    // リクエスト ID は submit() の戻り値で確定するが、完了は必ず非同期配信されるため
+    // コールバック実行時には m_requestId に格納済み（万一一致しなければ破棄）
+    const auto idHolder = std::make_shared<TsumeAnalysisService::RequestId>(0);
+    const TsumeAnalysisService::RequestId id = service->submit(
+        sfen, milliseconds, detailLevel, priority,
+        [guard, idHolder](const TsumeEvaluation& result) {
+            if (!guard) return;
+            guard->onRequestCompleted(*idHolder, result);
+        });
+    *idHolder = id;
+    m_requestId = id;
 }
 
-void TsumePositionAnalyzer::engineFinished(const TsumeEvaluation& result)
+void TsumePositionAnalyzer::onRequestCompleted(TsumeAnalysisService::RequestId id, const TsumeEvaluation& result)
 {
-    if (!m_active) return;
-    if (result.status == TsumeEvaluation::Status::Mate && !TsumeCollection::validMateLine(m_sfen, result.pv)) {
-        complete({TsumeEvaluation::Status::Unknown, 0, {}, tr("エンジンが返した手順を合法な詰み手順として確認できませんでした。")});
-    } else complete(result);
-}
-
-void TsumePositionAnalyzer::deliverCached()
-{
-    if (!m_active) return;
-    m_active = false;
-    emit finished(m_cached);
-}
-
-void TsumePositionAnalyzer::complete(const TsumeEvaluation& result)
-{
-    if (!m_active) return;
-    if (m_store) m_store->cache(m_id, m_engineKey, result);
-    m_active = false;
+    if (id == 0 || m_requestId != id) return;
+    m_requestId = 0;
     emit finished(result);
+}
+
+QString TsumePositionAnalyzer::engineKey() const
+{
+    const TsumeAnalysisService* service = activeService();
+    return service ? service->engineKey() : QString();
+}
+
+QString TsumePositionAnalyzer::enginePath() const
+{
+    const TsumeAnalysisService* service = activeService();
+    return service ? service->enginePath() : QString();
 }

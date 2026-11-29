@@ -1,21 +1,29 @@
 #ifndef TSUMECOLLECTIONDIALOG_H
 #define TSUMECOLLECTIONDIALOG_H
 
-#include <QDialog>
-#include <QHash>
-#include <QPointer>
-#include <QTimer>
-#include <memory>
+#include "boardstaticlayer.h"
+#include "tsumecollectionsession.h"
 
-class TsumeCollectionSession;
-class TsumePlayDialog;
+#include <QDialog>
+#include <QFutureWatcher>
+#include <QList>
+#include <QPointer>
+
+#include <cstdint>
+
+class EngineSelector;
+class FlowLayout;
+class PaginationBar;
 class QComboBox;
-class QSpinBox;
 class QLabel;
 class QPushButton;
-class QGridLayout;
 class QScrollArea;
-class EngineSelector;
+class QSpinBox;
+class QStackedWidget;
+class QVBoxLayout;
+class TsumeAnalysisService;
+class TsumePlayDialog;
+class TsumeProblemCard;
 
 class TsumeCollectionDialog : public QDialog
 {
@@ -24,21 +32,20 @@ public:
     explicit TsumeCollectionDialog(QWidget* parent = nullptr);
     ~TsumeCollectionDialog() override;
     bool loadFile(const QString& path);
+
 signals:
     /// 詰将棋対局で指し手を盤に反映した（駒音を鳴らすため）
     void movePlayed();
+
 protected:
     void done(int result) override;
-    void resizeEvent(QResizeEvent* event) override;
+
 private slots:
     void openFile();
     void restoreLastFile();
+    void onAsyncFileLoaded();
     void filterChanged();
     void pageChanged();
-    void firstPage();
-    void previousPage();
-    void nextPage();
-    void lastPage();
     void engineChanged();
     void startProblem();
     void playPreviousProblem();
@@ -48,41 +55,58 @@ private slots:
     void reanalyzePage();
     void resetCollectionProgress();
     void resetAllProgress();
+    void onBoardAppearanceChanged();
+
 private:
     void buildUi();
+    void buildTopBar(QVBoxLayout* layout);
+    void buildFilterBar(QVBoxLayout* layout);
+    void buildContentArea(QVBoxLayout* layout);
+    void buildBottomBar(QVBoxLayout* layout);
+    void loadFileAsync(const QString& path, int restorePage);
+    bool applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read);
     void playProblemAt(int position, int timeoutSec);
     void showStoreError();
     void resetProgress(bool allCollections);
     void rebuildPage();
     void refreshPageAfterPlay();
-    void arrangeCards();
-    void updateCard(QPushButton* card);
+    void updateCard(TsumeProblemCard* card);
     void savePreferences();
     QString lengthText(int index) const;
+
+    /// 対局画面・一覧画面で共有する単一の解析サービス（QObject parent 所有）
+    TsumeAnalysisService* m_analysisService = nullptr;
     /// 局面集・挑戦状況・手数の判定（QObject parent 所有）
     TsumeCollectionSession* m_session = nullptr;
-    QList<int> m_filtered;      // 絞り込んだ問題の添字（表示の並び）
-    QList<QPushButton*> m_cards;
+    /// 全プレビューカードで共有する盤面静的レイヤーキャッシュ（非静的寿命）
+    BoardStaticLayer::SharedCache m_previewLayerCache;
+
+    QFutureWatcher<TsumeCollectionSession::ReadFile> m_loadWatcher;
+    std::uint64_t m_loadGeneration = 0;
+    std::uint64_t m_pendingLoadGen = 0;
+    QString m_pendingLoadPath;
+    int m_pendingRestorePage = 0;
+
+    QList<int> m_filtered;             // 絞り込んだ問題の添字（表示の並び）
+    QList<TsumeProblemCard*> m_cards;
     bool m_playing = false;
     QPointer<TsumePlayDialog> m_play;
-    int m_playPosition = -1;   // 対局中の問題の m_filtered 内での位置
-    QList<int> m_played;       // 対局画面で出題した問題の添字（一覧へ戻ったときに再判定する）
+    int m_playPosition = -1;           // 対局中の問題の m_filtered 内での位置
+    QList<int> m_played;               // 対局画面で出題した問題の添字
+
     QComboBox* m_engine = nullptr;
-    /// 判定エンジンの選択（m_engine に結ぶ。QObject parent 所有）
     EngineSelector* m_engineSelector = nullptr;
     QComboBox* m_pageSize = nullptr;
     QComboBox* m_filter = nullptr;
-    QSpinBox* m_page = nullptr;
     QSpinBox* m_timeout = nullptr;
     QLabel* m_fileLabel = nullptr;
     QLabel* m_summary = nullptr;
     QLabel* m_notice = nullptr;
+    QStackedWidget* m_contentStack = nullptr;
+    QLabel* m_emptyState = nullptr;
     QScrollArea* m_scroll = nullptr;
-    QGridLayout* m_grid = nullptr;
-    QPushButton* m_first = nullptr;
-    QPushButton* m_previous = nullptr;
-    QPushButton* m_next = nullptr;
-    QPushButton* m_last = nullptr;
+    FlowLayout* m_flow = nullptr;
+    PaginationBar* m_pagination = nullptr;
     QPushButton* m_resetCollection = nullptr;
 };
 

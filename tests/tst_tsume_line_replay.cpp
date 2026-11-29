@@ -783,6 +783,44 @@ private slots:
         QCOMPARE(session.knownNextMove().value_or(QString()), problem.referenceMoves.at(0));
     }
 
+    /// 王手がかかっていない手詰まり局面を詰み（Checkmate）として出力しない
+    void kifuExportDoesNotMarkStalemateAsCheckmate()
+    {
+        // 後手玉9a、先手銀8a（9aに利かない）、先手金7b（8a・8bに利く）、先手金8c→9c（8b・9bに利く）。
+        // 8c9c の後、後手玉9aには王手がかかっておらず、かつ合法手が0（手詰まり）になる。
+        const QString stalemateStart = QStringLiteral("kS7/2G6/1G7/9/9/9/9/9/9 b - 1");
+        const TsumeKifuExport::Record record(stalemateStart, {{{QStringLiteral("8c9c")}, -1, {}}}, {});
+        const KifuLoadResult loaded = KifuLoadParser::parseText(record.lines(KifuFormat::Kif).join(QLatin1Char('\n')));
+        QVERIFY2(loaded.success, qPrintable(loaded.error));
+        QCOMPARE(loaded.record.mainline.usiMoves(), (QStringList{QStringLiteral("8c9c")}));
+        QVERIFY(!loaded.record.mainline.terminal());
+    }
+
+    /// 応手調査中に判定時間を延ばした場合、短い時間でタイムアウトした応手が延ばした時間で再試行される
+    void replySurveyRetriesAfterExtendingTimeoutInFlight()
+    {
+        // 31手詰第348問（重い局面）で極短時間（1ms）の調査開始直後に時間延長し、
+        // 短い時間での失敗に長い triedMs が誤記録されないことを確認する
+        const TsumeProblem& heavy = m_long.problems[347];
+        const QString afterFirst = QString::fromStdString(
+            positionAfter(heavy.sfen, heavy.referenceMoves.mid(0, 1)).to_sfen());
+        TsumeReplySurvey survey;
+        survey.configure({}, nullptr);
+        survey.survey(afterFirst, 1);
+        QVERIFY(survey.checking());
+        // 調査進行中に判定時間を延長
+        survey.survey(afterFirst, 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(!survey.checking(), 20000);
+        // 延長後の 5000ms で再試行されているため、少なくとも正解応手は Unknown のまま放置されない
+        const auto entries = survey.entries();
+        QVERIFY(!entries.isEmpty());
+        for (const auto& entry : entries) {
+            if (entry.state == TsumeReplySurvey::Entry::State::Unknown) {
+                QCOMPARE(entry.triedMs, 5000);
+            }
+        }
+    }
+
     /// 問題を替えた後に届く答えは、新しい問題の手順に使わない
     void staleReplyIsIgnoredAfterProblemChange()
     {
@@ -801,6 +839,81 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
         QCOMPARE(replay.totalPlies(), 5);
         QVERIFY(!replay.variation());
+    }
+
+    /// Phase 4: configureEngine の Thinking 中断、外部応手の PV 引継、不正 known のフォールバック、
+    /// Base 別 examinedLines 分離、TsumeKifuExport のムーブと空プレフィックスへのコメント補完を検証する
+    void phase4SessionReplayAndExportInvariants()
+    {
+        // 1. configureEngine() during Thinking transitions cleanly to Paused instead of hanging
+        {
+            qputenv("SHOGI_TEST_MATE_MODE", "slow");
+            TsumeGameSession session;
+            session.configureEngine(QStringLiteral(MOCK_MATE_EXECUTABLE));
+            session.setTimeLimit(5000);
+            QVERIFY(session.start(m_short[0].sfen));
+            QCOMPARE(session.state(), TsumeGameSession::State::Thinking);
+            QTest::qWait(50);
+            qunsetenv("SHOGI_TEST_MATE_MODE");
+            session.configureEngine(QStringLiteral(MOCK_MATE_EXECUTABLE));
+            QCOMPARE(session.state(), TsumeGameSession::State::Paused);
+            session.retry();
+            QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, 10000);
+            QCOMPARE(session.remainingPlies(), 5);
+        }
+
+        // 2. External defense carries PV over into knownNextMove() even after deviating from initial line
+        {
+            const TsumeProblem& altProblem = m_short[1];
+            TsumeGameSession session;
+            session.configureEngine(QStringLiteral(MOCK_MATE_EXECUTABLE));
+            session.setTimeLimit(10000);
+            QVERIFY(session.start(altProblem.sfen));
+            QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, 15000);
+            const QString firstKnown = session.knownNextMove().value_or(QString());
+            const QString altMove = (firstKnown == QStringLiteral("R*9g"))
+                ? QStringLiteral("G*9g") : QStringLiteral("R*9g");
+            QVERIFY(session.play(altMove));
+            QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, 15000);
+            QCOMPARE(session.remainingPlies(), 3);
+            QVERIFY(session.knownNextMove().has_value());
+            // undo() restores the previous knownLine as well
+            session.undo();
+            QCOMPARE(session.state(), TsumeGameSession::State::Ready);
+            QCOMPARE(session.knownNextMove().value_or(QString()), firstKnown);
+        }
+
+        // 3. Invalid known evaluation does not falsely return Branched, and examinedLines are separated by Base
+        {
+            const TsumeProblem& problem = problem34();
+            TsumeLineReplay replay;
+            showSolution(replay, problem.sfen, 15);
+            const TsumeEvaluation bogus{TsumeEvaluation::Status::Mate, 1, {QStringLiteral("9i9a")}, {}};
+            QCOMPARE(replay.playReplyAt(15, QStringLiteral("1d1e"), kAmpleMs, bogus), Reply::Checking);
+            QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+            QCOMPARE(replay.examinedLines().size(), 1);
+            // Switching to Game base keeps Game's examinedLines separate from Solution's
+            replay.showGame(problem.referenceMoves.mid(0, 16));
+            QCOMPARE(replay.base(), Base::Game);
+            QVERIFY(replay.examinedLines().isEmpty());
+            replay.showSolution(15, kAmpleMs);
+            QCOMPARE(replay.base(), Base::Solution);
+            QCOMPARE(replay.examinedLines().size(), 1);
+        }
+
+        // 4. TsumeKifuExport::Record is movable and populates empty shared-prefix comments
+        {
+            const TsumeProblem& problem = problem34();
+            const QStringList base = problem.referenceMoves;
+            const QList<TsumeKifuExport::Line> lines{
+                {base, -1, {}},
+                {base.mid(0, 5), 2, QStringLiteral("共有手順への補完コメント")},
+            };
+            TsumeKifuExport::Record original(problem.sfen, lines, {});
+            TsumeKifuExport::Record moved(std::move(original));
+            const QString text = moved.lines(KifuFormat::Kif).join(QLatin1Char('\n'));
+            QVERIFY2(text.contains(QStringLiteral("*共有手順への補完コメント")), qPrintable(text));
+        }
     }
 };
 

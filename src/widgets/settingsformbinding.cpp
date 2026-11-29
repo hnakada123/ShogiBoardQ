@@ -8,10 +8,22 @@
 #include <QDoubleSpinBox>
 #include <QGroupBox>
 #include <QLineEdit>
+#include <QSignalBlocker>
 #include <QSpinBox>
 
 void SettingsFormBinding::add(QSpinBox* box, const Setting<int>& setting)
 {
+    m_entries.push_back({[box, &setting] { box->setValue(setting()); },
+                         [box, &setting] { setting.set(box->value()); },
+                         [box, &setting] { box->setValue(setting.defaultValue()); }});
+}
+
+void SettingsFormBinding::add(QSpinBox* box, const BoundedSetting<int>& setting)
+{
+    {
+        const QSignalBlocker blocker(box);
+        box->setRange(setting.minimum(), setting.maximum());
+    }
     m_entries.push_back({[box, &setting] { box->setValue(setting()); },
                          [box, &setting] { setting.set(box->value()); },
                          [box, &setting] { box->setValue(setting.defaultValue()); }});
@@ -39,6 +51,16 @@ void SettingsFormBinding::add(QGroupBox* group, const Setting<bool>& setting)
 }
 
 void SettingsFormBinding::add(QComboBox* combo, const Setting<int>& setting)
+{
+    const auto select = [combo](int index) {
+        if (combo->count() > 0) combo->setCurrentIndex(qBound(0, index, combo->count() - 1));
+    };
+    m_entries.push_back({[select, &setting] { select(setting()); },
+                         [combo, &setting] { setting.set(combo->currentIndex()); },
+                         [select, &setting] { select(setting.defaultValue()); }});
+}
+
+void SettingsFormBinding::add(QComboBox* combo, const BoundedSetting<int>& setting)
 {
     const auto select = [combo](int index) {
         if (combo->count() > 0) combo->setCurrentIndex(qBound(0, index, combo->count() - 1));

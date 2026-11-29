@@ -11,10 +11,13 @@ MateQueryLoop::MateQueryLoop(MateOracle* oracle, QObject* parent)
     m_stepTimer.setSingleShot(true);
     connect(&m_stepTimer, &QTimer::timeout, this, &MateQueryLoop::step);
     connect(m_oracle, &MateOracle::answered, this, &MateQueryLoop::onAnswered);
+    connect(m_oracle, &MateOracle::errorOccurred, this, &MateQueryLoop::onOracleError);
+    connect(m_oracle, &MateOracle::timedOut, this, &MateQueryLoop::onOracleTimedOut);
 }
 
 void MateQueryLoop::run(MateQuerySource* source)
 {
+    if (m_source || m_awaiting) cancel();
     m_source = source;
     m_awaiting = false;
     m_stepTimer.start(0);
@@ -46,10 +49,19 @@ void MateQueryLoop::step()
     m_awaiting = true;
     m_queryTimer.start();
     const std::optional<UsiPosition> position = UsiPosition::parse(query->sfen);
-    const bool asked = position && m_oracle->ask(*position, query->limitMs);
-    emit queryStarted(*query);
-    // 読めない局面はエンジンに聞かず、判定できなかったとする
-    if (!asked) onAnswered({MateAnswer::Kind::Unknown, {}});
+    bool asked = false;
+    if (position) {
+        if (query->resetHashBefore) m_oracle->sendUsiNewGame();
+        asked = query->strictInfinite
+            ? m_oracle->askWithin(*position, qMax(1, query->limitMs))
+            : m_oracle->ask(*position, query->limitMs);
+    }
+    if (asked) {
+        emit queryStarted(*query);
+    } else {
+        // 読めない局面・送れなかった問い合わせはエンジンに聞かず、判定できなかったとする
+        onAnswered({MateAnswer::Kind::Unknown, {}});
+    }
 }
 
 void MateQueryLoop::onAnswered(const MateAnswer& answer)
@@ -63,4 +75,20 @@ void MateQueryLoop::onAnswered(const MateAnswer& answer)
     }
     m_source->submit(answer, m_queryTimer.elapsed());
     m_stepTimer.start(0);
+}
+
+void MateQueryLoop::onOracleError(const QString& /*message*/)
+{
+    if (!m_source && !m_awaiting) return;
+    m_source = nullptr;
+    m_awaiting = false;
+    m_stepTimer.stop();
+}
+
+void MateQueryLoop::onOracleTimedOut()
+{
+    if (!m_source && !m_awaiting) return;
+    m_source = nullptr;
+    m_awaiting = false;
+    m_stepTimer.stop();
 }

@@ -40,9 +40,13 @@ QString TsumeVerificationRunner::statusName(TsumeshogiVerifier::Status status)
 bool TsumeVerificationRunner::start(const Request& request)
 {
     m_done = false;
-    m_job = std::make_unique<TsumeVerificationJob>(
-        request.sfen, request.targetMoves, TsumeshogiVerifier::Options{request.allowFinalMoveAlternatives, false},
-        request.timeoutMs);
+    m_aborted = false;
+    TsumeshogiVerifier::Options opts;
+    opts.allowFinalMoveAlternatives = request.allowFinalMoveAlternatives;
+    opts.requireNoSurplus = request.requireNoSurplus;
+    const int queryMaxMs = request.queryMaxMs > 0 ? request.queryMaxMs : TsumeVerificationJob::kQueryMaxMs;
+    m_job = std::make_unique<TsumeVerificationJob>(request.sfen, request.targetMoves, opts,
+                                                   request.timeoutMs, queryMaxMs);
     if (m_job->result().status == TsumeshogiVerifier::Status::Invalid) return false;
     m_elapsed.invalidate();
     // エンジンの起動の失敗は errorOccurred で届く
@@ -53,6 +57,10 @@ bool TsumeVerificationRunner::start(const Request& request)
 void TsumeVerificationRunner::onReady()
 {
     if (m_done || !m_job) return;
+    if (m_aborted) {
+        onFinished();
+        return;
+    }
     m_elapsed.start();
     m_loop->run(m_job.get());
 }
@@ -60,8 +68,9 @@ void TsumeVerificationRunner::onReady()
 void TsumeVerificationRunner::abort()
 {
     if (m_done || !m_job) return;
+    m_aborted = true;
     m_job->abort();
-    // 答えを待っている問い合わせがあれば、その答え（Unknown）が届いてから終える
+    // 答えを待っている問い合わせがあれば stop を送り、応答またはタイムアウトで正常終了へ遷移する
     if (!m_oracle->isAsking()) {
         m_loop->cancel();
         onFinished();
@@ -79,6 +88,7 @@ void TsumeVerificationRunner::onFinished()
 {
     if (m_done || !m_job) return;
     m_done = true;
+    m_loop->cancel();
     m_oracle->quit();
     const TsumeshogiVerifier::Result result = m_job->result();
     emit finished(result.status, result.pv, m_job->queries(), m_elapsed.isValid() ? m_elapsed.elapsed() : 0);
@@ -91,12 +101,21 @@ void TsumeVerificationRunner::onUnsupported()
 
 void TsumeVerificationRunner::onNoResponse()
 {
+    if (m_aborted) {
+        // 中止要求後の stop 無応答はエラーではなく中断完了として終了する
+        onFinished();
+        return;
+    }
     // stop にも応答しない → エンジンが固まっているとみなす
     fail(QStringLiteral("The engine stopped responding during verification"));
 }
 
 void TsumeVerificationRunner::onEngineError(const QString& message)
 {
+    if (m_aborted) {
+        onFinished();
+        return;
+    }
     fail(message);
 }
 

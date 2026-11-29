@@ -6,7 +6,14 @@
 #include "clicommandspecs.h"
 #include "tsumecandidatejob.h"
 #include "tsumecollection.h"
+#include "tsumefirstmovecheck.h"
+#include "tsumelinemetrics.h"
+#include "tsumelocalscreen.h"
+#include "tsumematecache.h"
 #include "tsumepositionedits.h"
+#include "tsumepositionops.h"
+#include "tsumeretrogradebeam.h"
+#include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradegenerator.h"
 #include "tsumeretrogradeops.h"
 #include "tsumeshogisettings.h"
@@ -649,6 +656,321 @@ private slots:
             QVERIFY2(stdoutText.contains(QStringLiteral("\"resume\":true")), qPrintable(stdoutText));
             QVERIFY2(stdoutText.contains(QStringLiteral("\"event\":\"finished\"")), qPrintable(stdoutText));
         }
+    }
+
+    void screenCandidateExtractsPvForLongTarget()
+    {
+        std::mt19937_64 rng(42);
+        MateAnswer solved;
+        // 目標25手設定で3手詰足場（kFinalTwo3）をふるい分けた際、PVが正しく抽出され Solved になること
+        const auto outcome = TsumeLocalScreen::screenCandidate(
+            kFinalTwo3, 25, 3, 1, false, 1000, rng, &solved);
+        QCOMPARE(outcome, TsumeLocalScreen::Outcome::Solved);
+        QCOMPARE(solved.kind, MateAnswer::Kind::Mate);
+        QCOMPARE(solved.pv.size(), 3);
+        QVERIFY(TsumeCollection::validMateLine(kFinalTwo3, solved.pv));
+    }
+
+    void firstMoveCheckResetsUnresolvedPerAlternative()
+    {
+        // 空PVは安全に nullopt
+        TsumeLineMetrics::Metrics emptyMetrics;
+        emptyMetrics.plies = 17;
+        QVERIFY(!TsumeFirstMoveCheck::begin(kVariation5, {}, emptyMetrics, false).has_value());
+
+        // 複数王手があり、各別王手に応手が複数ある局面（玉周囲が広く即詰ではない）
+        const QString sfen = QStringLiteral("4k4/9/4G4/9/9/9/9/9/9 b G 1");
+        const QStringList mainPv{QStringLiteral("G*5b")};
+        TsumeLineMetrics::Metrics metrics;
+        metrics.plies = 17; // 15手超にして外部問い合わせ経路を通す
+        auto check = TsumeFirstMoveCheck::begin(sfen, mainPv, metrics, false);
+        QVERIFY(check.has_value());
+        QVERIFY(!check->verdict().has_value());
+
+        const auto noCache = [](const QString&) -> const MateAnswer* { return nullptr; };
+        // 別初手 #0: 応手0 で Unknown → 応手1 で NoMate（反駁確定）
+        const auto q0 = check->nextQuery(noCache);
+        QVERIFY(q0.has_value());
+        check->submit({MateAnswer::Kind::Unknown, {}});
+        const auto q1 = check->nextQuery(noCache);
+        QVERIFY(q1.has_value());
+        check->submit({MateAnswer::Kind::NoMate, {}});
+
+        // 別初手 #1: すべての応手に Mate を返す → 前の別初手の Unknown に引きずられず余詰を検出すること
+        bool detected = false;
+        for (int i = 0; i < 64; ++i) {
+            const auto q = check->nextQuery(noCache);
+            if (!q) {
+                detected = check->verdict().has_value() && !check->verdict()->cookMove.isEmpty();
+                break;
+            }
+            check->submit({MateAnswer::Kind::Mate, {QStringLiteral("G*5b")}});
+        }
+        QVERIFY(detected);
+    }
+
+    void beamLayerAcceptsDoesNotInsertEmptyLayer()
+    {
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 15;
+        cfg.beamWidth = 8;
+        beam.reset(cfg);
+        QVERIFY(beam.isEmpty());
+
+        TsumeLineMetrics::Metrics metrics;
+        metrics.plies = 9;
+        QVERIFY(beam.layerAccepts(metrics));
+        // layerAccepts 呼び出しで空層が m_frontier に作られないこと
+        QVERIFY(beam.isEmpty());
+        QCOMPARE(beam.frontierNodeCount(), 0);
+    }
+
+    void structuralSignatureUses3x3BlocksAndHandlesMissingKing()
+    {
+        // 先手玉のみで後手玉が不在の局面（set_sfen は受理するが find_king(White) == -1）
+        const QString missingWhiteKing = QStringLiteral("9/9/9/9/9/9/9/9/4K4 b G 1");
+        const QString sigMissing = TsumeLineMetrics::structuralSignature(missingWhiteKing, {QStringLiteral("G*5b")});
+        QVERIFY2(sigMissing.startsWith(QStringLiteral("k-1-1|p1|")), qPrintable(sigMissing));
+
+        // 3段目(row=2)と4段目(row=3)は3x3ブロック境界(2/3=0 vs 3/3=1)で別ブロックになること
+        const QString row2 = QStringLiteral("9/9/4k4/9/9/9/9/9/9 b G 1");
+        const QString row3 = QStringLiteral("9/9/9/4k4/9/9/9/9/9 b G 1");
+        const QString sig2 = TsumeLineMetrics::structuralSignature(row2, {QStringLiteral("G*5b")});
+        const QString sig3 = TsumeLineMetrics::structuralSignature(row3, {QStringLiteral("G*5b")});
+        QVERIFY2(sig2.startsWith(QStringLiteral("k01|")), qPrintable(sig2));
+        QVERIFY2(sig3.startsWith(QStringLiteral("k11|")), qPrintable(sig3));
+    }
+
+    void hayanagiBoardKeyAndMutationApis()
+    {
+        shogi::Position pos;
+        QVERIFY(pos.set_sfen(kVariation5.toStdString(), true));
+        const std::uint64_t origBoardKey = pos.board_key();
+        const std::uint64_t origPosKey = pos.position_key();
+
+        // 持ち駒のみを変更すると position_key は変わるが board_key は不変
+        QVERIFY(pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Gold, 2));
+        QCOMPARE(pos.board_key(), origBoardKey);
+        QVERIFY(pos.position_key() != origPosKey);
+        QVERIFY(pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Gold, 0));
+        QCOMPARE(pos.position_key(), origPosKey);
+
+        // 境界チェック（不正な駒種・負数・19以上は拒否）
+        QVERIFY(!pos.set_hand_count(shogi::Color::Black, shogi::PieceType::King, 1));
+        QVERIFY(!pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Empty, 1));
+        QVERIFY(!pos.set_hand_count(shogi::Color::Black, shogi::PieceType::ProPawn, 1));
+        QVERIFY(!pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Pawn, -1));
+        QVERIFY(!pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Pawn, 19));
+        QVERIFY(pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Pawn, 18));
+        QVERIFY(pos.set_hand_count(shogi::Color::Black, shogi::PieceType::Pawn, 0));
+
+        // make_move / unmake_move で board_key がフレッシュ set_sfen と完全一致
+        std::vector<shogi::Move> checks;
+        pos.generate_checking_moves(checks);
+        QVERIFY(!checks.empty());
+        for (const shogi::Move& mv : checks) {
+            shogi::MoveUndo undo;
+            pos.make_move(mv, undo);
+            const std::string noPly = pos.to_sfen_without_ply();
+            QCOMPARE(pos.to_sfen(), noPly + " 2");
+            shogi::Position fresh;
+            QVERIFY(fresh.set_sfen(pos.to_sfen(), true));
+            QCOMPARE(pos.board_key(), fresh.board_key());
+            QCOMPARE(pos.position_key(), fresh.position_key());
+            pos.unmake_move(mv, undo);
+            QCOMPARE(pos.board_key(), origBoardKey);
+            QCOMPARE(pos.position_key(), origPosKey);
+        }
+
+        // clear_board + set_piece + set_side_to_move でも board_key がフレッシュ set_sfen と一致
+        shogi::Position built;
+        built.clear_board();
+        built.set_piece(shogi::make_square(0, 4), shogi::Color::White, shogi::PieceType::King);
+        built.set_piece(shogi::make_square(2, 4), shogi::Color::Black, shogi::PieceType::Gold);
+        built.set_side_to_move(shogi::Color::White);
+        shogi::Position parsed;
+        QVERIFY(parsed.set_sfen("4k4/9/4G4/9/9/9/9/9/9 w - 1", true));
+        QCOMPARE(built.board_key(), parsed.board_key());
+        QCOMPARE(built.position_key(), parsed.position_key());
+    }
+
+    void tsumeMateCacheSharedAndPlyLess()
+    {
+        TsumeMateCache cache(16);
+        const QString sfenPly1 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
+        const QString sfenPly9 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 9");
+
+        // Unknown は登録拒否
+        QVERIFY(!cache.insert(sfenPly1.toStdString(), {TsumeMateCache::Reply::Unknown, 0}));
+        QCOMPARE(cache.size(), std::size_t{0});
+
+        // ply 違いでも同一キーでヒット
+        QVERIFY(cache.insert(sfenPly1.toStdString(), {TsumeMateCache::Reply::Mate, 1}));
+        const TsumeMateCache::Entry* hit = cache.find(sfenPly9.toStdString());
+        QVERIFY(hit != nullptr);
+        QCOMPARE(hit->reply, TsumeMateCache::Reply::Mate);
+        QCOMPARE(hit->len, 1);
+
+        // 2 つの TsumeshogiVerifier 間で非所有共有キャッシュが機能し、2 回目は問い合わせが大幅削減されること
+        TsumeMateCache shared(1024);
+        int firstQueries = 0;
+        TsumeshogiVerifier::Options opts;
+        opts.allowFinalMoveAlternatives = false;
+        opts.requireNoSurplus = true;
+        {
+            TsumeshogiVerifier v1;
+            v1.start(kVariation5, 5, opts);
+            v1.attachSharedCache(&shared);
+            while (v1.result().status == TsumeshogiVerifier::Status::Running) {
+                const QString q = v1.nextPosition();
+                if (q.isEmpty()) continue;
+                ++firstQueries;
+                const MateAnswer ans = solveWithHayanagi(q, 7);
+                if (ans.kind == MateAnswer::Kind::Mate) v1.submit(TsumeshogiVerifier::Reply::Mate, ans.pv);
+                else if (ans.kind == MateAnswer::Kind::NoMate) v1.submit(TsumeshogiVerifier::Reply::NoMate);
+                else v1.submit(TsumeshogiVerifier::Reply::Unknown);
+            }
+            QVERIFY(v1.result().status != TsumeshogiVerifier::Status::Running);
+            QVERIFY(firstQueries > 0);
+            QVERIFY(shared.size() > 0);
+        }
+        {
+            TsumeshogiVerifier v2;
+            v2.start(kVariation5, 5, opts);
+            v2.attachSharedCache(&shared);
+            int secondQueries = 0;
+            while (v2.result().status == TsumeshogiVerifier::Status::Running) {
+                const QString q = v2.nextPosition();
+                if (q.isEmpty()) continue;
+                ++secondQueries;
+                const MateAnswer ans = solveWithHayanagi(q, 7);
+                if (ans.kind == MateAnswer::Kind::Mate) v2.submit(TsumeshogiVerifier::Reply::Mate, ans.pv);
+                else if (ans.kind == MateAnswer::Kind::NoMate) v2.submit(TsumeshogiVerifier::Reply::NoMate);
+                else v2.submit(TsumeshogiVerifier::Reply::Unknown);
+            }
+            QVERIFY(v2.result().status != TsumeshogiVerifier::Status::Running);
+            QVERIFY2(secondQueries < firstQueries,
+                     qPrintable(QStringLiteral("second=%1 first=%2").arg(secondQueries).arg(firstQueries)));
+        }
+    }
+
+    void tsumePositionOpsSymmetryAndValidateLine()
+    {
+        // 先手攻め 1手詰（駒余り 1 枚あり）
+        const auto blackCheck = TsumePositionOps::validateMateLine(kSurplus1, {QStringLiteral("N*2c")});
+        QVERIFY(blackCheck.valid);
+        QCOMPARE(blackCheck.plies, 1);
+        QCOMPARE(blackCheck.surplusCount, 1);
+        QVERIFY(blackCheck.terminalPosition.is_in_check(shogi::Color::White));
+        QVERIFY(!blackCheck.terminalPosition.has_legal_move());
+
+        // 後手攻め 1手詰（先手玉 5i、後手金 5g、後手持駒 金1枚＋香1枚 → G*5h で詰み・駒余り 1）
+        const QString whiteAttackSfen = QStringLiteral("9/9/9/9/9/9/4g4/9/4K4 w gl 1");
+        const auto whiteCheck = TsumePositionOps::validateMateLine(whiteAttackSfen, {QStringLiteral("G*5h")});
+        QVERIFY(whiteCheck.valid);
+        QCOMPARE(whiteCheck.plies, 1);
+        QCOMPARE(whiteCheck.surplusCount, 1);
+        QVERIFY(whiteCheck.terminalPosition.is_in_check(shogi::Color::Black));
+        QVERIFY(!whiteCheck.terminalPosition.has_legal_move());
+
+        // onePieceRemoved の先後対称性: 後手攻めでは後手の盤上駒・持駒が先手（玉方）持駒へ移る
+        shogi::Position wPos;
+        QVERIFY(wPos.set_sfen(whiteAttackSfen.toStdString(), true));
+        const auto removed = TsumePositionOps::onePieceRemoved(wPos);
+        // 盤上の 5g 金(1) + 持駒の金(1) + 持駒の香(1) = 3 パターン
+        QCOMPARE(static_cast<int>(removed.size()), 3);
+        for (const shogi::Position& p : removed) {
+            QCOMPARE(p.side_to_move(), shogi::Color::White);
+            const int blackHandTotal = p.hand_count(shogi::Color::Black, shogi::PieceType::Gold)
+                + p.hand_count(shogi::Color::Black, shogi::PieceType::Lance);
+            QCOMPARE(blackHandTotal, 1);
+        }
+
+        // checkingPieceTypesFor に ProLance / ProKnight が含まれること（金と同じ動きで王手できるマス）
+        shogi::Position kingOnly;
+        QVERIFY(kingOnly.set_sfen("4k4/9/9/9/9/9/9/9/9 b - 1", true));
+        const int kingSq = kingOnly.find_king(shogi::Color::White);
+        const int frontSq = shogi::make_square(1, 4); // 5b（後手玉 5a の真下）
+        const auto types = TsumePositionOps::checkingPieceTypesFor(frontSq, kingSq, kingOnly);
+        QVERIFY(std::find(types.begin(), types.end(), shogi::PieceType::ProLance) != types.end());
+        QVERIFY(std::find(types.begin(), types.end(), shogi::PieceType::ProKnight) != types.end());
+    }
+
+    void checkpointV2ValidatesFlagsAndRejectsV1()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString v1Path = dir.filePath(QStringLiteral("old_v1.json"));
+        const QString v2Path = dir.filePath(QStringLiteral("new_v2.json"));
+
+        TsumeRetrogradeGenerator::Settings s = shortGrowSettings();
+        s.targetMoves = 5;
+        s.addRemainingToDefenderHand = true;
+        s.strictMinLength = true;
+
+        // 1. version 1 は安全に拒否されること
+        QJsonObject v1 = TsumeRetrogradeCheckpoint::begin(s);
+        v1[QStringLiteral("checkpoint_version")] = 1;
+        QVERIFY(TsumeRetrogradeCheckpoint::save(v1Path, v1));
+        QString err;
+        QVERIFY(!TsumeRetrogradeCheckpoint::load(v1Path, s, &err).has_value());
+        QVERIFY(!err.isEmpty());
+
+        // 2. version 2 で add_remaining_to_defender_hand / strict_min_length 不一致が拒否されること
+        QJsonObject v2 = TsumeRetrogradeCheckpoint::begin(s);
+        QCOMPARE(v2.value(QStringLiteral("checkpoint_version")).toInt(), 2);
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = s.targetMoves;
+        beam.reset(cfg);
+        beam.seedRng(123456);
+        beam.enqueueForCertification(kUnique1, {QStringLiteral("N*2c")}, false);
+        beam.writeJson(v2, 42, std::nullopt);
+        const std::uint64_t expectedNextRand = beam.rng()();
+        QVERIFY(TsumeRetrogradeCheckpoint::save(v2Path, v2));
+
+        TsumeRetrogradeGenerator::Settings mismatchHand = s;
+        mismatchHand.addRemainingToDefenderHand = false;
+        err.clear();
+        QVERIFY(!TsumeRetrogradeCheckpoint::load(v2Path, mismatchHand, &err).has_value());
+        QVERIFY(!err.isEmpty());
+
+        TsumeRetrogradeGenerator::Settings mismatchStrict = s;
+        mismatchStrict.strictMinLength = false;
+        err.clear();
+        QVERIFY(!TsumeRetrogradeCheckpoint::load(v2Path, mismatchStrict, &err).has_value());
+        QVERIFY(!err.isEmpty());
+
+        // 3. 一致する設定ではロードでき、allowTrimOnReject=false と mt19937_64 ストリーム状態が厳密復元されること
+        const auto loaded = TsumeRetrogradeCheckpoint::load(v2Path, s, &err);
+        QVERIFY2(loaded.has_value(), qPrintable(err));
+        TsumeRetrogradeBeam restored;
+        restored.reset(cfg);
+        restored.readJson(*loaded);
+        const auto item = restored.takePendingCertify();
+        QVERIFY(item.has_value());
+        QCOMPARE(item->sfen, kUnique1);
+        QCOMPARE(item->allowTrimOnReject, false);
+        QCOMPARE(restored.rng()(), expectedNextRand);
+    }
+
+    void diversityKeysMatchIntegerTupleOrder()
+    {
+        // 左右反転時に相対筋が -8 と +8（あるいは -2 と +2）になる局面で、
+        // 文字列辞書順（"-2" < "-8"）ではなく整数タプル比較（-8 < -2）で正規化されること。
+        const QString leftSfen = QStringLiteral("8k/9/9/9/9/9/9/9/9 b P 1");   // 玉 1a (file=1)
+        const QString rightSfen = QStringLiteral("k8/9/9/9/9/9/9/9/9 b P 1");  // 玉 9a (file=9)
+        const QStringList leftPv{QStringLiteral("9b8b"), QStringLiteral("1a2a"), QStringLiteral("P*2b")};
+        const QStringList rightPv{QStringLiteral("1b2b"), QStringLiteral("9a8a"), QStringLiteral("P*8b")};
+
+        const QStringList leftKeys = TsumeLineMetrics::diversityKeys(leftSfen, leftPv);
+        const QStringList rightKeys = TsumeLineMetrics::diversityKeys(rightSfen, rightPv);
+        QCOMPARE(leftKeys.size(), 2);
+        QCOMPARE(rightKeys.size(), 2);
+        // 玉原点相対 prefix キーは左右鏡像で完全一致し、先頭移動の fx は負側（-8）が選ばれること
+        QCOMPARE(leftKeys.at(0), rightKeys.at(0));
+        QVERIFY2(leftKeys.at(0).contains(QStringLiteral("M-8,1>-7,10")), qPrintable(leftKeys.at(0)));
     }
 
     void komoringRetrogradeIntegration()

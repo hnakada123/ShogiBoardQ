@@ -14,8 +14,10 @@
 
 /// 詰みの問い合わせ1回
 struct MateQuery {
-    QString sfen;      ///< 攻方手番の局面
-    int limitMs = 0;   ///< go mate の制限時間
+    QString sfen;               ///< 攻方手番の局面
+    int limitMs = 0;            ///< go mate の制限時間
+    bool strictInfinite = false;  ///< true なら go mate infinite + deadlineMs で自然終了のみ確定
+    bool resetHashBefore = false; ///< true なら送信前に usinewgame を送る
 };
 
 /**
@@ -62,6 +64,8 @@ signals:
 private slots:
     void step();
     void onAnswered(const MateAnswer& answer);
+    void onOracleError(const QString& message);
+    void onOracleTimedOut();
 
 private:
     MateOracle* m_oracle = nullptr;

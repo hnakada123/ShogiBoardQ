@@ -21,8 +21,7 @@ TsumeShogiSearchDialog::TsumeShogiSearchDialog(QWidget *parent)
     start->setStyleSheet(ButtonStyles::primaryAction());
     start->setDefault(true);
     ui->engineSetting->setAutoDefault(false);
-    ui->searchDescription->setStyleSheet(QStringLiteral(
-        "background: #e7f0f8; color: #243b53; border-radius: 4px; padding: 10px;"));
+    ui->searchDescription->setStyleSheet(ButtonStyles::infoBanner());
     ui->comboBoxEngine1->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     ui->comboBoxEngine1->setMinimumContentsLength(18);
 

@@ -44,7 +44,7 @@ private slots:
 
 private:
     Deps m_deps;
-    AnalysisOptions m_pending;   ///< ダイアログで選んだ条件（ダイアログを閉じた後に始める）
+    std::optional<AnalysisOptions> m_pending;   ///< ダイアログで選んだ条件（ダイアログを閉じた後に始める・二重起動防止）
 };
 
 #endif // TSUMESEARCHCONTROLLER_H

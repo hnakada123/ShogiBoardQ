@@ -15,7 +15,9 @@ UsiProtocolHandler::UsiProtocolHandler(EngineProcessManager* process, QObject* p
     , m_process(process)
 {
     m_initializationTimer.setSingleShot(true);
+    m_syncTimer.setSingleShot(true);
     connect(&m_initializationTimer, &QTimer::timeout, this, &UsiProtocolHandler::onInitializationTimeout);
+    connect(&m_syncTimer, &QTimer::timeout, this, &UsiProtocolHandler::onSyncTimeout);
     if (m_process) connect(m_process, &EngineProcessManager::dataReceived, this, &UsiProtocolHandler::onDataReceived);
 }
 
@@ -98,11 +100,24 @@ void UsiProtocolHandler::handleUsiOk()
 
 void UsiProtocolHandler::handleReadyOk()
 {
+    if (m_state == State::Syncing) {
+        m_syncTimer.stop();
+        setState(State::Ready);
+        emit readySynced(true);
+        return;
+    }
     if (m_state != State::Handshaking || m_handshakeStep != HandshakeStep::ReadyOk) return;
     m_initializationTimer.stop();
     setState(State::Ready);
     sendUsiNewGame();
     emit initializationFinished(true);
+}
+
+void UsiProtocolHandler::onSyncTimeout()
+{
+    if (m_state != State::Syncing) return;
+    setState(State::Ready);
+    emit readySynced(false);
 }
 
 void UsiProtocolHandler::onInitializationTimeout()
@@ -209,6 +224,15 @@ void UsiProtocolHandler::sendUsiNewGame()
     sendCommand(QStringLiteral("usinewgame"));
 }
 
+bool UsiProtocolHandler::requestReadySync(int timeoutMs)
+{
+    if (m_state != State::Ready) return false;
+    setState(State::Syncing);
+    m_syncTimer.start(qMax(1, timeoutMs));
+    sendIsReady();
+    return true;
+}
+
 void UsiProtocolHandler::sendGameOver(GameOverResult result)
 {
     sendCommand(QStringLiteral("gameover ") + gameOverResultToString(result));
@@ -228,6 +252,8 @@ void UsiProtocolHandler::cancelCurrentOperation()
 {
     // 探索中のエンジンはまだ考えている。状態はそのままにして、遅れて届く結果を捨てる
     ++m_seq;
+    m_syncTimer.stop();
+    if (m_state == State::Syncing) setState(State::Ready);
     if (isInitializing()) {
         m_initializationTimer.stop();
         setState(State::NotStarted);

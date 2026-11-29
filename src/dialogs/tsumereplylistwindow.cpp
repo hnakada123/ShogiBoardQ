@@ -1,4 +1,5 @@
 #include "tsumereplylistwindow.h"
+
 #include "applicationfonts.h"
 #include "dialogfontscale.h"
 #include "kifupresentation.h"
@@ -13,6 +14,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
+#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -24,6 +26,22 @@ BoardSquare destinationOf(const QString& usi)
     const std::optional<UsiMove> move = UsiMove::parse(usi);
     return move ? move->to : BoardSquare{};
 }
+
+/// 盤に出している応手の行だけを、表の書体と文字サイズを保ったまま太字にする
+class ShownRowBoldDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+protected:
+    void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (index.data(TsumeReplyListModel::ShownRole).toBool()) {
+            option->font.setBold(true);
+        }
+    }
+};
 } // namespace
 
 TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const TsumeReplySurvey* survey, QWidget* parent)
@@ -44,6 +62,7 @@ TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const 
 
     m_table->setObjectName(QStringLiteral("tsumeReplyListTable"));
     m_table->setModel(m_model);
+    m_table->setItemDelegate(new ShownRowBoldDelegate(m_table));
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -85,12 +104,15 @@ TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const 
     fontOptions.size = &TsumeshogiSettings::replyListWindowSize;
     DialogFontScale::install(this, TsumeshogiSettings::tsumeReplyListFontSize, fontOptions);
 
-    connect(m_survey, &TsumeReplySurvey::changed, this, &TsumeReplyListWindow::refresh);
+    if (m_survey) {
+        connect(m_survey, &TsumeReplySurvey::changed, this, &TsumeReplyListWindow::refresh);
+    }
     refresh();
 }
 
 void TsumeReplyListWindow::refresh()
 {
+    if (!m_replay || !m_survey) return;
     const int ply = m_replay->choicePly();
     // 解く画面が survey に頼んだ局面と、表示中の手順の局面が合うときだけ並べる
     const bool listed = ply >= 0 && !m_survey->position().isEmpty() && m_survey->position() == m_replay->positionAt(ply);
@@ -111,14 +133,21 @@ void TsumeReplyListWindow::refresh()
 
 QString TsumeReplyListWindow::headingAt(int ply) const
 {
-    if (ply <= 0) return {};
-    const PvText line = PvText::play(m_replay->positionAt(0), m_replay->moves().mid(0, ply));
+    if (!m_replay || ply <= 0) return {};
+    const int rev = m_replay->lineRevision();
+    if (m_cachedHeadingRev != rev || m_cachedHeadingPly != ply) {
+        const PvText line = PvText::play(m_replay->positionAt(0), m_replay->moves().mid(0, ply));
+        m_cachedHeadingMove = KifuPresentation::pvMove(line, ply);
+        m_cachedHeadingRev = rev;
+        m_cachedHeadingPly = ply;
+    }
     return tr("%1手目 %2 の後に玉方が指せる応手（%3通り）")
-        .arg(ply).arg(KifuPresentation::pvMove(line, ply)).arg(m_model->rowCount());
+        .arg(ply).arg(m_cachedHeadingMove).arg(m_model->rowCount());
 }
 
 QString TsumeReplyListWindow::statusAt(int ply, bool listed) const
 {
+    if (!m_replay || !m_survey) return {};
     if (!m_replay->available())
         return m_replay->loading() ? tr("手順を確認しています…") : tr("手順を再生している間、玉方の手番の局面の応手を並べます。");
     if (ply < 0) return tr("攻め方が指した後の局面（玉方の手番）へ進むと、玉方が指せる応手を並べます。");
@@ -134,6 +163,13 @@ QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const
     const QString position = m_replay->positionAt(ply);
     // 応手の表記は手順の帯と同じ（攻め方の手の移動先へ指す応手は「同」）
     const BoardSquare previousTo = ply > 0 ? destinationOf(m_replay->moves().value(ply - 1)) : BoardSquare{};
+    if (m_cachedPosition != position || m_cachedPreviousTo != previousTo) {
+        m_cachedPosition = position;
+        m_cachedPreviousTo = previousTo;
+        m_cachedReplyTexts.clear();
+        m_cachedSurplusTexts.clear();
+    }
+
     const QString shownMove = m_replay->moves().value(ply);
     // 元の手順の上の局面なら、元の手順の応手に印を付ける
     const auto& variation = m_replay->variation();
@@ -145,20 +181,37 @@ QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const
 
     QList<TsumeReplyListModel::Row> rows;
     const QList<TsumeReplySurvey::Entry> entries = m_survey->entries();
+    rows.reserve(entries.size());
     for (const TsumeReplySurvey::Entry& entry : entries) {
         TsumeReplyListModel::Row row;
         row.move = entry.move;
-        row.reply = KifuPresentation::pvMove(PvText::play(position, {entry.move}, previousTo), 1);
+        auto replyIt = m_cachedReplyTexts.constFind(entry.move);
+        if (replyIt == m_cachedReplyTexts.cend()) {
+            const QString formatted = KifuPresentation::pvMove(PvText::play(position, {entry.move}, previousTo), 1);
+            replyIt = m_cachedReplyTexts.insert(entry.move, formatted);
+        }
+        row.reply = *replyIt;
         row.shown = entry.move == shownMove;
         if (entry.move == baseMove) row.note = baseNote;
         else if (row.shown) row.note = tr("表示中");
         switch (entry.state) {
         case State::Mate: {
             row.result = tr("あと%1手で詰み").arg(entry.plies);
-            const std::optional<Position> mate = Position::fromSfen(entry.mateSfen);
-            if (mate) row.surplus = KifuPresentation::hand(*mate, attacker);
-            const PvText line = PvText::play(entry.sfen, entry.line, destinationOf(entry.move));
-            row.toolTip = tr("詰み手順: %1").arg(KifuPresentation::pv(line));
+            auto surplusIt = m_cachedSurplusTexts.constFind(entry.mateSfen);
+            if (surplusIt == m_cachedSurplusTexts.cend()) {
+                const std::optional<Position> mate = Position::fromSfen(entry.mateSfen);
+                const QString handText = mate ? KifuPresentation::hand(*mate, attacker) : QString();
+                surplusIt = m_cachedSurplusTexts.insert(entry.mateSfen, handText);
+            }
+            row.surplus = *surplusIt;
+            row.toolTipKey = entry.mateSfen;
+            const QString afterSfen = entry.sfen;
+            const QStringList mateLine = entry.line;
+            const BoardSquare replyTo = destinationOf(entry.move);
+            row.toolTipProvider = [afterSfen, mateLine, replyTo]() {
+                const PvText line = PvText::play(afterSfen, mateLine, replyTo);
+                return tr("詰み手順: %1").arg(KifuPresentation::pv(line));
+            };
             break;
         }
         case State::NoMate:
@@ -168,12 +221,13 @@ QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const
             row.result = tr("未確認");
             row.toolTip = tr("判定時間内に確かめられませんでした。判定時間を増やすと確かめ直します。");
             if (!entry.detail.isEmpty()) row.toolTip += QLatin1Char('\n') + entry.detail;
+            row.toolTipKey = row.toolTip;
             break;
         case State::Checking:
             row.result = tr("確認中…");
             break;
         }
-        rows.append(row);
+        rows.append(std::move(row));
     }
     return rows;
 }

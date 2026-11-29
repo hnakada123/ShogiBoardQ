@@ -225,30 +225,41 @@ const QList<OperationSpec>& CliCommandSpecs::all()
          QStringLiteral("Grow long tsume problems from mate positions via retrograde search, mutation and strict verification (JSON Lines)"),
          {engine(), stdinControl(),
           integer(QStringLiteral("target_moves"), QStringLiteral("Target mate length in plies (odd, e.g. 101)."),
-                  TsumeshogiSettings::GeneratorLimits::kMinTargetMoves,
-                  TsumeshogiSettings::GeneratorLimits::kMaxTargetMoves)
+                  TsumeGeneratorLimits::kMinTargetMoves,
+                  TsumeGeneratorLimits::kMaxTargetMoves)
               .withDefault(101),
-          integer(QStringLiteral("max_positions"), QStringLiteral("Stop after this many certified positions."), 1, 1000)
+          integer(QStringLiteral("max_positions"), QStringLiteral("Stop after this many certified positions."), 1,
+                  TsumeGeneratorLimits::kMaxRetroCliPositions)
               .withDefault(1),
-          integer(QStringLiteral("beam_width"), QStringLiteral("Maximum beam nodes kept per ply layer."), 1, 2000)
+          integer(QStringLiteral("beam_width"), QStringLiteral("Maximum beam nodes kept per ply layer."),
+                  TsumeGeneratorLimits::kMinBeamWidth, TsumeGeneratorLimits::kMaxBeamWidth)
               .withDefault(12),
-          integer(QStringLiteral("branch_factor"), QStringLiteral("Number of retrograde/mutation candidates per expansion."), 4, 200)
+          integer(QStringLiteral("branch_factor"), QStringLiteral("Number of retrograde/mutation candidates per expansion."),
+                  TsumeGeneratorLimits::kMinBranchFactor, TsumeGeneratorLimits::kMaxBranchFactor)
               .withDefault(24),
-          integer(QStringLiteral("max_attack_pieces"), QStringLiteral("Maximum attacking pieces on board and in hand."), 1, 38)
+          integer(QStringLiteral("max_attack_pieces"), QStringLiteral("Maximum attacking pieces on board and in hand."),
+                  TsumeGeneratorLimits::kMinAttackPieces, TsumeGeneratorLimits::kMaxRetroAttackPieces)
               .withDefault(20).alias(QStringLiteral("max-attack")),
-          integer(QStringLiteral("max_defend_pieces"), QStringLiteral("Maximum defending pieces on board other than the king."), 0, 38)
+          integer(QStringLiteral("max_defend_pieces"), QStringLiteral("Maximum defending pieces on board other than the king."),
+                  0, TsumeGeneratorLimits::kMaxRetroDefendPieces)
               .withDefault(14).alias(QStringLiteral("max-defend")),
-          integer(QStringLiteral("max_total_board_pieces"), QStringLiteral("Maximum total pieces on the board including the king."), 2, 39)
+          integer(QStringLiteral("max_total_board_pieces"), QStringLiteral("Maximum total pieces on the board including the king."),
+                  TsumeGeneratorLimits::kMinTotalBoardPieces, TsumeGeneratorLimits::kMaxTotalBoardPieces)
               .withDefault(30),
-          integer(QStringLiteral("step_timeout_ms"), QStringLiteral("Engine time per growth candidate query in milliseconds."), 100, 600000)
+          integer(QStringLiteral("step_timeout_ms"), QStringLiteral("Engine time per growth candidate query in milliseconds."),
+                  TsumeGeneratorLimits::kMinStepTimeoutMs, TsumeGeneratorLimits::kMaxStepTimeoutMs)
               .withDefault(5000).value(QStringLiteral("ms")),
-          integer(QStringLiteral("verify_query_timeout_ms"), QStringLiteral("Engine time per strict verification/trimming query in milliseconds."), 500, 600000)
+          integer(QStringLiteral("verify_query_timeout_ms"), QStringLiteral("Engine time per strict verification/trimming query in milliseconds."),
+                  TsumeGeneratorLimits::kMinVerifyQueryTimeoutMs, TsumeGeneratorLimits::kMaxVerifyQueryTimeoutMs)
               .withDefault(15000).value(QStringLiteral("ms")),
-          integer(QStringLiteral("verify_budget_seconds"), QStringLiteral("Total strict verification and trimming budget per candidate in seconds."), 5, 86400)
+          integer(QStringLiteral("verify_budget_seconds"), QStringLiteral("Total strict verification and trimming budget per candidate in seconds."),
+                  TsumeGeneratorLimits::kMinVerifyBudgetSec, TsumeGeneratorLimits::kMaxVerifyBudgetSec)
               .withDefault(1800).value(QStringLiteral("seconds")),
-          integer(QStringLiteral("hash_mb"), QStringLiteral("Override engine USI_Hash in MiB (0 keeps the registered value)."), 0, 65536)
+          integer(QStringLiteral("hash_mb"), QStringLiteral("Override engine USI_Hash in MiB (0 keeps the registered value)."),
+                  0, TsumeGeneratorLimits::kMaxEngineHashMb)
               .withDefault(0).value(QStringLiteral("MiB")),
-          integer(QStringLiteral("threads"), QStringLiteral("Override engine Threads (0 keeps the registered value)."), 0, 256)
+          integer(QStringLiteral("threads"), QStringLiteral("Override engine Threads (0 keeps the registered value)."),
+                  0, TsumeGeneratorLimits::kMaxEngineThreads)
               .withDefault(0),
           string(QStringLiteral("seed_sfen"),
                  QStringLiteral("Optional starting SFEN (a 0-ply mate ending or an attacker-to-move position)."))
@@ -263,7 +274,8 @@ const QList<OperationSpec>& CliCommandSpecs::all()
           boolean(QStringLiteral("resume"),
                   QStringLiteral("Resume search and verification from an existing checkpoint_path.")),
           integer(QStringLiteral("checkpoint_interval_seconds"),
-                  QStringLiteral("Interval between automatic checkpoint saves in seconds."), 5, 3600)
+                  QStringLiteral("Interval between automatic checkpoint saves in seconds."),
+                  TsumeGeneratorLimits::kMinCheckpointIntervalSec, TsumeGeneratorLimits::kMaxCheckpointIntervalSec)
               .withDefault(30).value(QStringLiteral("seconds")),
           path(QStringLiteral("output_path"),
                QStringLiteral("Append certified positions as '<SFEN> moves <PV>' to this file (absolute path)."))

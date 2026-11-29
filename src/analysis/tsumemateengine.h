@@ -4,24 +4,25 @@
 /// @file tsumemateengine.h
 /// @brief 最短手数を確認できる詰み探索エンジン（KomoringHeights）で詰みを判定するクラスの定義
 
+#include "engineoption.h"
 #include "tsumeevaluation.h"
+
+#include <QList>
 #include <QObject>
+#include <QPair>
+#include <QString>
+
 #include <functional>
 #include <optional>
 
-#include "engineoption.h"
-
-#include <QStringList>
-
-class MateOracle;
+class TsumeMateEngineClient;
 struct MateAnswer;
 
 /**
  * @brief 攻方手番の go mate のみを実行する。中断時の不完全な最短探索結果は採用しない。
  *
- * エンジンへの問い合わせは MateOracle（ほかの詰み探索と同じ部品）で行い、登録済みエンジンの
- * 保存済みの設定（スレッド数・ハッシュなど）を送る。最短手数の確認に必要なオプションだけは、
- * この接続に限って上書きする（登録済みの設定は変えない）。
+ * 実際のエンジン状態機械・オプション適用・最短手数対応チェック・タイムアウト後のソフト復旧は
+ * TsumeMateEngineClient へ委譲する薄いファサード。
  */
 class TsumeMateEngine : public QObject
 {
@@ -35,9 +36,7 @@ public:
 
     /// 最短手数の確認に必要で、この接続に限って指定するオプション
     static QList<QPair<QString, QString>> requiredOptions();
-    /// 最短手数を確認できるエンジンか（報告したオプションに PostSearchLevel の MinLength・
-    /// GenerateAllLegalMoves・RootIsAndNodeIfChecked がある。KomoringHeights）。
-    /// lookup は名前からエンジンが報告したオプションを引く（登録時に保存したものか、起動して受けたもの）
+    /// 最短手数を確認できるエンジンか
     static bool canVerifyShortestMate(const std::function<std::optional<EngineOption>(const QString&)>& lookup);
     /// 登録エンジンの保存済みのオプションで判定する（問題一覧の判定エンジンの候補を絞る）
     static bool canVerifyShortestMate(const QList<EngineOption>& options);
@@ -46,22 +45,23 @@ signals:
     void finished(const TsumeEvaluation& result);
 
 private slots:
-    void onReady();
-    void onSessionError(const QString& message);
-    void onAnswered(const MateAnswer& answer);
-    void timedOut();
+    void onClientReady();
+    void onClientAnswered(const MateAnswer& answer, qint64 elapsedMs);
+    void onClientUnsupported();
+    void onClientShortestMateUnsupported();
+    void onClientTimedOut();
+    void onClientError(const QString& message, bool duringStartup);
 
 private:
-    enum class Phase { Off, Starting, Idle, Searching };
     void beginSearch();
-    void finishSearch(const TsumeEvaluation& result);
+    void deliverResult(const TsumeEvaluation& result);
     void fail(const QString& message);
 
+    TsumeMateEngineClient* m_client = nullptr;  ///< QObject parent 所有
     QString m_executable;
     QString m_sfen;
-    MateOracle* m_oracle = nullptr;  ///< QObject parent 所有
     int m_milliseconds = 5000;
-    Phase m_phase = Phase::Off;
+    bool m_searching = false;
 };
 
 #endif

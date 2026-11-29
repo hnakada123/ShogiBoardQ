@@ -200,7 +200,7 @@ inline const BoundedSetting<int> considerationFontSize{"ConsiderationTab/fontSiz
 
 /// 探索時間（デフォルト: 時間制限あり・20秒）
 inline const Setting<bool> tsumeSearchUnlimitedTime{"TsumeSearch/unlimitedTime", false};
-inline const Setting<int> tsumeSearchTimeLimitSec{"TsumeSearch/timeLimitSec", 20};
+inline const BoundedSetting<int> tsumeSearchTimeLimitSec{"TsumeSearch/timeLimitSec", 20, 1, 999999};
 
 /// 0 はアプリケーションの文字サイズを使用
 inline const Setting<int> tsumeSearchFontSize{"TsumeSearch/fontSize", 0};

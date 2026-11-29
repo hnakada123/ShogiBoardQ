@@ -1,34 +1,38 @@
 #include "tsumecollectiondialog.h"
-#include "engineprofilestore.h"
-#include "plaintooltip.h"
-#include "tsumemateengine.h"
+
+#include "boardappearance.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
-#include "runoffthread.h"
+#include "engineprofilestore.h"
 #include "engineselector.h"
+#include "flowlayout.h"
+#include "paginationbar.h"
+#include "plaintooltip.h"
 #include "positioncollectionfile.h"
-#include "tsumecollectionsession.h"
+#include "tsumeanalysisservice.h"
+#include "tsumemateengine.h"
+#include "tsumeplaydialog.h"
+#include "tsumeproblemcard.h"
 #include "tsumeshogisettings.h"
+
 #include <QComboBox>
-#include <QAbstractItemView>
+#include <QFileDialog>
 #include <QFileInfo>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPalette>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSpinBox>
+#include <QStackedWidget>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QtConcurrent>
+
 #include <algorithm>
-#include <QLayout>
-#include "tsumeplaydialog.h"
-#include "tsumepositionpreview.h"
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QScrollBar>
-#include <QSignalBlocker>
+#include <memory>
+#include <utility>
 
 namespace {
 /// 長手数の判定に使える登録エンジン（登録時に報告したオプションで最短手数を確認できるもの。KomoringHeights）
@@ -40,14 +44,27 @@ bool isMateEngine(const EngineEntry& engine)
 
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     : QDialog(parent)
+    , m_analysisService(new TsumeAnalysisService(this))
+    , m_session(new TsumeCollectionSession(this))
 {
     setObjectName(QStringLiteral("tsumeCollectionDialog"));
     setWindowTitle(tr("詰将棋問題一覧"));
-    m_session = new TsumeCollectionSession(this);
+    m_session->setSharedService(m_analysisService);
     connect(m_session, &TsumeCollectionSession::evaluationChanged, this, &TsumeCollectionDialog::updateCards);
+    connect(&m_loadWatcher, &QFutureWatcher<TsumeCollectionSession::ReadFile>::finished,
+            this, &TsumeCollectionDialog::onAsyncFileLoaded);
+
+    // 外観変更はダイアログで 1 度だけ購読し、全カードへ一括反映する
+    connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
+            this, &TsumeCollectionDialog::onBoardAppearanceChanged);
+    connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged,
+            this, &TsumeCollectionDialog::onBoardAppearanceChanged);
+    connect(&BoardAppearance::instance(), &BoardAppearance::visualsChanged,
+            this, &TsumeCollectionDialog::onBoardAppearanceChanged);
+
     buildUi();
+
     const auto preferences = TsumeshogiSettings::collectionPreferences();
-    // 判定エンジン: 内蔵の Hayanagi か、登録した KomoringHeights（未保存なら登録したものを優先する）
     EngineSelector::Options engineOptions;
     engineOptions.keys = EngineSelectionSettings::tsumeCollectionSelection();
     engineOptions.builtinLabel = tr("Hayanagi（内蔵）");
@@ -58,23 +75,26 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     m_filter->setCurrentIndex(std::clamp(preferences.filter, 0, m_filter->count() - 1));
     m_timeout->setValue(preferences.timeoutSec);
     m_session->setTimeoutMs(m_timeout->value() * 1000);
+
     connect(m_timeout, &QSpinBox::valueChanged, this, &TsumeCollectionDialog::timeoutChanged);
     connect(m_engineSelector, &EngineSelector::selectionChanged, this, &TsumeCollectionDialog::engineChanged);
     connect(m_pageSize, &QComboBox::currentIndexChanged, this, &TsumeCollectionDialog::filterChanged);
     connect(m_filter, &QComboBox::currentIndexChanged, this, &TsumeCollectionDialog::filterChanged);
-    connect(m_page, &QSpinBox::valueChanged, this, &TsumeCollectionDialog::pageChanged);
+    connect(m_pagination, &PaginationBar::pageChanged, this, &TsumeCollectionDialog::pageChanged);
     engineChanged();
     QTimer::singleShot(0, this, &TsumeCollectionDialog::restoreLastFile);
 }
 
 TsumeCollectionDialog::~TsumeCollectionDialog()
 {
+    ++m_loadGeneration;
     m_session->cancelEvaluation();
+    if (m_loadWatcher.isRunning()) m_loadWatcher.waitForFinished();
 }
 
 void TsumeCollectionDialog::done(int result)
 {
-    // 閉じたら判定を止め、設定を保存する（保存はここの1回だけ）
+    ++m_loadGeneration;
     m_session->cancelEvaluation();
     savePreferences();
     QDialog::done(result);
@@ -83,6 +103,14 @@ void TsumeCollectionDialog::done(int result)
 void TsumeCollectionDialog::buildUi()
 {
     auto* layout = new QVBoxLayout(this);
+    buildTopBar(layout);
+    buildFilterBar(layout);
+    buildContentArea(layout);
+    buildBottomBar(layout);
+}
+
+void TsumeCollectionDialog::buildTopBar(QVBoxLayout* layout)
+{
     auto* fileRow = new QHBoxLayout;
     auto* open = new QPushButton(tr("局面集を開く…"), this);
     open->setObjectName(QStringLiteral("tsumeOpenFile"));
@@ -91,12 +119,14 @@ void TsumeCollectionDialog::buildUi()
     m_fileLabel->setTextFormat(Qt::PlainText);
     fileRow->addWidget(open);
     fileRow->addWidget(m_fileLabel, 1);
+
     m_resetCollection = new QPushButton(tr("この局面集の履歴を初期化…"), this);
     m_resetCollection->setObjectName(QStringLiteral("tsumeResetCollectionProgress"));
     m_resetCollection->setAutoDefault(false);
     m_resetCollection->setEnabled(false);
     connect(m_resetCollection, &QPushButton::clicked, this, &TsumeCollectionDialog::resetCollectionProgress);
     fileRow->addWidget(m_resetCollection);
+
     auto* resetAll = new QPushButton(tr("全局面集の履歴を初期化…"), this);
     resetAll->setObjectName(QStringLiteral("tsumeResetAllProgress"));
     resetAll->setAutoDefault(false);
@@ -121,16 +151,21 @@ void TsumeCollectionDialog::buildUi()
     connect(reanalyze, &QPushButton::clicked, this, &TsumeCollectionDialog::reanalyzePage);
     engineRow->addWidget(reanalyze);
     layout->addLayout(engineRow);
+
     m_notice = new QLabel(this);
     m_notice->setWordWrap(true);
     layout->addWidget(m_notice);
+}
 
+void TsumeCollectionDialog::buildFilterBar(QVBoxLayout* layout)
+{
     auto* filters = new QHBoxLayout;
     filters->addWidget(new QLabel(tr("表示件数:"), this));
     m_pageSize = new QComboBox(this);
     m_pageSize->setObjectName(QStringLiteral("tsumePageSize"));
     for (int count : {10, 20, 50, 100}) m_pageSize->addItem(QString::number(count), count);
     filters->addWidget(m_pageSize);
+
     auto* filterLabel = new QLabel(tr("挑戦状況:"), this);
     filters->addWidget(filterLabel);
     m_filter = new QComboBox(this);
@@ -139,19 +174,36 @@ void TsumeCollectionDialog::buildUi()
     filterLabel->setBuddy(m_filter);
     m_filter->setAccessibleName(filterLabel->text());
     filters->addWidget(m_filter);
+
     m_summary = new QLabel(this);
     m_summary->setObjectName(QStringLiteral("tsumePageSummary"));
     filters->addWidget(m_summary, 1);
     layout->addLayout(filters);
+}
+
+void TsumeCollectionDialog::buildContentArea(QVBoxLayout* layout)
+{
+    m_contentStack = new QStackedWidget(this);
+
+    m_emptyState = new QLabel(this);
+    m_emptyState->setObjectName(QStringLiteral("tsumeEmptyState"));
+    m_emptyState->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    m_emptyState->setWordWrap(true);
+    m_emptyState->setMargin(16);
+    m_contentStack->addWidget(m_emptyState);
 
     m_scroll = new QScrollArea(this);
     m_scroll->setWidgetResizable(true);
     auto* cards = new QWidget(m_scroll);
-    m_grid = new QGridLayout(cards);
-    m_grid->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    m_flow = new FlowLayout(cards, 8, 8, 8);
     m_scroll->setWidget(cards);
-    layout->addWidget(m_scroll, 1);
+    m_contentStack->addWidget(m_scroll);
 
+    layout->addWidget(m_contentStack, 1);
+}
+
+void TsumeCollectionDialog::buildBottomBar(QVBoxLayout* layout)
+{
     auto* navigation = new QHBoxLayout;
     auto* fontDecrease = new QToolButton(this);
     fontDecrease->setObjectName(QStringLiteral("tsumeCollectionFontDecrease"));
@@ -159,30 +211,23 @@ void TsumeCollectionDialog::buildUi()
     fontIncrease->setObjectName(QStringLiteral("tsumeCollectionFontIncrease"));
     navigation->addWidget(fontDecrease);
     navigation->addWidget(fontIncrease);
-    m_first = new QPushButton(tr("最初"), this);
-    m_previous = new QPushButton(tr("前ページ"), this);
-    m_next = new QPushButton(tr("次ページ"), this);
-    m_next->setObjectName(QStringLiteral("tsumeNextPage"));
-    m_last = new QPushButton(tr("最後"), this);
-    m_page = new QSpinBox(this);
-    m_page->setObjectName(QStringLiteral("tsumePageNumber"));
-    m_page->setRange(1, 1);
-    connect(m_first, &QPushButton::clicked, this, &TsumeCollectionDialog::firstPage);
-    connect(m_previous, &QPushButton::clicked, this, &TsumeCollectionDialog::previousPage);
-    connect(m_next, &QPushButton::clicked, this, &TsumeCollectionDialog::nextPage);
-    connect(m_last, &QPushButton::clicked, this, &TsumeCollectionDialog::lastPage);
-    navigation->addWidget(m_first);
-    navigation->addWidget(m_previous);
-    navigation->addWidget(m_page);
-    navigation->addWidget(m_next);
-    navigation->addWidget(m_last);
+
+    PaginationBar::Config pageCfg;
+    pageCfg.firstLabel = tr("最初");
+    pageCfg.previousLabel = tr("前ページ");
+    pageCfg.nextLabel = tr("次ページ");
+    pageCfg.lastLabel = tr("最後");
+    pageCfg.pageSpinObjectName = QStringLiteral("tsumePageNumber");
+    pageCfg.nextButtonObjectName = QStringLiteral("tsumeNextPage");
+    m_pagination = new PaginationBar(pageCfg, this);
+    navigation->addWidget(m_pagination);
+
     navigation->addStretch();
     auto* close = new QPushButton(tr("閉じる"), this);
     connect(close, &QPushButton::clicked, this, &QDialog::reject);
     navigation->addWidget(close);
     layout->addLayout(navigation);
 
-    // 文字の大きさ（ページを替えて作り直す札はダイアログの文字を受け継ぐ）
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = fontDecrease;
     fontOptions.increase = fontIncrease;
@@ -192,10 +237,13 @@ void TsumeCollectionDialog::buildUi()
 
 void TsumeCollectionDialog::savePreferences()
 {
-    TsumeshogiSettings::CollectionPreferences preferences;
-    preferences.lastFile = m_session->filePath();
+    // 未読込のまま閉じた場合は既存の lastFile を空で上書きしない
+    TsumeshogiSettings::CollectionPreferences preferences = TsumeshogiSettings::collectionPreferences();
+    if (!m_session->filePath().isEmpty()) {
+        preferences.lastFile = m_session->filePath();
+    }
     preferences.pageSize = m_pageSize->currentData().toInt();
-    preferences.page = m_page->value();
+    preferences.page = m_pagination->currentPage();
     preferences.filter = m_filter->currentIndex();
     preferences.timeoutSec = m_timeout->value();
     TsumeshogiSettings::collectionPreferences.set(preferences);
@@ -243,31 +291,37 @@ QString TsumeCollectionDialog::lengthText(int index) const
 
 void TsumeCollectionDialog::updateCards()
 {
-    for (auto* card : std::as_const(m_cards)) updateCard(card);
+    for (TsumeProblemCard* card : std::as_const(m_cards)) updateCard(card);
 }
 
-void TsumeCollectionDialog::updateCard(QPushButton* card)
+void TsumeCollectionDialog::updateCard(TsumeProblemCard* card)
 {
-    const int index = card->property("problemIndex").toInt();
+    const int index = card->problemIndex();
     const auto progress = m_session->progress(index);
-    auto* length = card->findChild<QLabel*>(QStringLiteral("cardLength"));
-    auto* history = card->findChild<QLabel*>(QStringLiteral("cardProgress"));
-    length->setText(lengthText(index));
+    const QString lengthStr = lengthText(index);
     const TsumeEvaluation result = m_session->result(index).value_or(TsumeEvaluation{});
-    length->setToolTip(plainToolTip(result.detail));
-    history->setText(progress.text());
-    history->setToolTip(tr("最終挑戦: %1\n最終正答: %2").arg(progress.lastAttempt, progress.lastSolved));
-    // QPushButton の標準 sizeHint は内部レイアウトの高さを含まない。
-    card->setMinimumHeight(card->layout()->minimumSize().height());
-    card->setAccessibleName(tr("第%1問 / %2 / %3").arg(index + 1).arg(length->text(), history->text()));
-    card->setEnabled(result.status != TsumeEvaluation::Status::NoMate);
+    const QString progressStr = progress.text();
+    card->setStatus(
+        lengthStr,
+        plainToolTip(result.detail),
+        progressStr,
+        tr("最終挑戦: %1\n最終正答: %2").arg(progress.lastAttempt, progress.lastSolved),
+        tr("第%1問 / %2 / %3").arg(index + 1).arg(lengthStr, progressStr),
+        result.status != TsumeEvaluation::Status::NoMate);
 }
 
 void TsumeCollectionDialog::reanalyzePage()
 {
     QList<int> indexes;
-    for (auto* card : std::as_const(m_cards)) indexes.append(card->property("problemIndex").toInt());
+    indexes.reserve(m_cards.size());
+    for (const TsumeProblemCard* card : std::as_const(m_cards)) indexes.append(card->problemIndex());
     m_session->reevaluate(indexes);
+}
+
+void TsumeCollectionDialog::onBoardAppearanceChanged()
+{
+    m_previewLayerCache.clear();
+    for (TsumeProblemCard* card : std::as_const(m_cards)) card->refreshPreview();
 }
 
 // ============================================================
@@ -278,25 +332,56 @@ void TsumeCollectionDialog::restoreLastFile()
 {
     if (!m_session->filePath().isEmpty()) return;
     const QString file = TsumeshogiSettings::lastCollectionFile();
-    if (QFileInfo::exists(file) && loadFile(file)) m_page->setValue(TsumeshogiSettings::collectionPreferences().page);
+    if (QFileInfo::exists(file)) {
+        loadFileAsync(file, TsumeshogiSettings::collectionPreferences().page);
+    }
 }
 
 void TsumeCollectionDialog::openFile()
 {
     const auto path = QFileDialog::getOpenFileName(this, tr("詰将棋の局面集を開く"), m_session->filePath(),
-                                                 PositionCollectionFile::fileFilter());
-    if (!path.isEmpty()) loadFile(path);
+                                                   PositionCollectionFile::fileFilter());
+    if (!path.isEmpty()) loadFileAsync(path, 0);
+}
+
+void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
+{
+    // 読込開始時に旧解析を即停止し、世代番号を進めて古い非同期結果を破棄する
+    m_session->cancelEvaluation();
+    const std::uint64_t gen = ++m_loadGeneration;
+    m_pendingLoadGen = gen;
+    m_pendingLoadPath = path;
+    m_pendingRestorePage = restorePage;
+    m_loadWatcher.setFuture(QtConcurrent::run([path]() {
+        return TsumeCollectionSession::readFile(path);
+    }));
+}
+
+void TsumeCollectionDialog::onAsyncFileLoaded()
+{
+    if (m_pendingLoadGen != m_loadGeneration || !m_loadWatcher.future().isValid()) return;
+    const QString path = m_pendingLoadPath;
+    const int restorePage = m_pendingRestorePage;
+    const TsumeCollectionSession::ReadFile read = m_loadWatcher.result();
+    if (applyLoadedFile(path, read) && restorePage > 1) {
+        m_pagination->setPage(restorePage);
+    }
 }
 
 bool TsumeCollectionDialog::loadFile(const QString& path)
 {
+    // 同期読込API（テスト等から直接呼ばれる）: 進行中の非同期読込・解析を無効化してから読み込む
+    ++m_loadGeneration;
+    m_session->cancelEvaluation();
+    const TsumeCollectionSession::ReadFile read = TsumeCollectionSession::readFile(path);
+    return applyLoadedFile(path, read);
+}
+
+bool TsumeCollectionDialog::applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read)
+{
     QString error;
     QList<int> invalidLines;
-    // 大きなファイルで画面を止めないよう別スレッドで読む（セキュリティ監査 V25）
-    const TsumeCollectionSession::ReadFile read =
-        runOffThread([path]() { return TsumeCollectionSession::readFile(path); });
     if (!m_session->apply(read, &error, &invalidLines)) {
-        // 開けなかった理由は局面集ビューアと同じ文（PositionCollectionFile::readFile）
         DialogUtils::warning(this, windowTitle(), error.isEmpty()
             ? tr("有効な詰将棋局面がありません。SFEN形式と玉方の玉を確認してください。")
             : error);
@@ -308,7 +393,6 @@ bool TsumeCollectionDialog::loadFile(const QString& path)
     showStoreError();
     filterChanged();
     if (!invalidLines.isEmpty()) {
-        // 行の一覧は先頭だけを出す（箱が画面より大きくならないようにする）
         constexpr qsizetype kMaxShownLines = 50;
         QStringList lines;
         for (int line : std::as_const(invalidLines)) {
@@ -335,14 +419,9 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
     const QString message = allCollections
         ? tr("過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。\nこの操作は取り消せません。初期化しますか？")
         : tr("「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。\n表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。\n同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。\nこの操作は取り消せません。初期化しますか？").arg(QFileInfo(m_session->filePath()).fileName());
-    QMessageBox confirmation(QMessageBox::Warning, tr("履歴の初期化"), message,
-                             QMessageBox::Yes | QMessageBox::Cancel, this);
-    confirmation.setOption(QMessageBox::Option::DontUseNativeDialog);
-    confirmation.setTextFormat(Qt::PlainText);
-    confirmation.button(QMessageBox::Yes)->setText(tr("初期化する"));
-    confirmation.setDefaultButton(QMessageBox::Cancel);
-    confirmation.setEscapeButton(QMessageBox::Cancel);
-    if (confirmation.exec() != QMessageBox::Yes) return;
+    if (!DialogUtils::confirmAction(this, tr("履歴の初期化"), message, tr("初期化する"), QMessageBox::Warning)) {
+        return;
+    }
     if (!m_session->resetProgress(allCollections)) {
         DialogUtils::warning(this, tr("履歴の初期化"), tr("履歴を初期化できませんでした。\n%1").arg(m_session->store()->error()));
         return;
@@ -352,93 +431,68 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
 
 void TsumeCollectionDialog::filterChanged()
 {
-    { const QSignalBlocker blocker(m_page); m_page->setValue(1); }
+    m_pagination->setPageSilently(1);
     rebuildPage();
 }
 
-void TsumeCollectionDialog::pageChanged() { rebuildPage(); }
-void TsumeCollectionDialog::firstPage() { m_page->setValue(1); }
-void TsumeCollectionDialog::previousPage() { m_page->setValue(m_page->value() - 1); }
-void TsumeCollectionDialog::nextPage() { m_page->setValue(m_page->value() + 1); }
-void TsumeCollectionDialog::lastPage() { m_page->setValue(m_page->maximum()); }
+void TsumeCollectionDialog::pageChanged()
+{
+    rebuildPage();
+}
 
 void TsumeCollectionDialog::rebuildPage()
 {
     m_session->cancelEvaluation();
     m_filtered = m_session->filtered(static_cast<TsumeCollectionSession::Filter>(m_filter->currentIndex()));
     const auto page = TsumeCollectionSession::page(static_cast<int>(m_filtered.size()),
-                                                   m_pageSize->currentData().toInt(), m_page->value());
+                                                   m_pageSize->currentData().toInt(),
+                                                   m_pagination->currentPage());
     const int count = page.count;
     const int pages = page.pages;
-    { const QSignalBlocker blocker(m_page); m_page->setMaximum(pages); }
-    m_page->setEnabled(count > 0);
+    m_pagination->updatePageState(pages, count > 0);
     const int begin = page.begin;
     const int end = page.end;
-    m_summary->setText(tr("%1問中 %2〜%3問 ／ %4/%5ページ").arg(count).arg(count ? begin + 1 : 0).arg(end).arg(m_page->value()).arg(pages));
-    m_first->setEnabled(m_page->value() > 1);
-    m_previous->setEnabled(m_page->value() > 1);
-    m_next->setEnabled(m_page->value() < pages);
-    m_last->setEnabled(m_page->value() < pages);
-    while (m_grid->count() > 0) {
-        const std::unique_ptr<QLayoutItem> item(m_grid->takeAt(0));
+    m_summary->setText(tr("%1問中 %2〜%3問 ／ %4/%5ページ")
+                           .arg(count)
+                           .arg(count ? begin + 1 : 0)
+                           .arg(end)
+                           .arg(m_pagination->currentPage())
+                           .arg(pages));
+
+    while (m_flow->count() > 0) {
+        const std::unique_ptr<QLayoutItem> item(m_flow->takeAt(0));
         const std::unique_ptr<QWidget> widget(item->widget());
     }
     m_cards.clear();
-    m_grid->setAlignment(count == 0 ? Qt::AlignTop : Qt::AlignTop | Qt::AlignLeft);
+
     if (count == 0) {
-        auto* empty = new QLabel(m_session->problemCount() == 0
+        m_emptyState->setText(m_session->problemCount() == 0
             ? tr("問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。")
-            : tr("この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。"), m_scroll->widget());
-        empty->setObjectName(QStringLiteral("tsumeEmptyState"));
-        empty->setWordWrap(true);
-        empty->setMargin(16);
-        m_grid->addWidget(empty, 0, 0);
+            : tr("この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。"));
+        m_contentStack->setCurrentWidget(m_emptyState);
+        return;
     }
+
+    m_contentStack->setCurrentWidget(m_scroll);
     QList<int> shown;
+    shown.reserve(end - begin);
+    m_cards.reserve(end - begin);
     for (int row = begin; row < end; ++row) {
         const int index = m_filtered[row];
         const TsumeProblem& problem = m_session->problem(index);
-        auto* card = new QPushButton(m_scroll->widget());
-        card->setObjectName(QStringLiteral("tsumeProblemCard"));
-        card->setProperty("problemIndex", index);
-        card->setMinimumWidth(350);
-        card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-        card->setToolTip(problem.sfen);
-        card->setAutoDefault(false);
-        // カードの下に見えるのは、カードを並べる入れ物の背景色（角の丸みの外側）。カードに同じ色を塗らせて
-        // 不透明にし、ページを替えるたびに入れ物までカードと同じ範囲を描き直さない。押せないカードも
-        // 入れ物（押せる状態）と同じ色で塗る
-        QPalette cardPalette = card->palette();
-        cardPalette.setBrush(QPalette::Disabled, QPalette::Window, cardPalette.brush(QPalette::Active, QPalette::Window));
-        card->setPalette(cardPalette);
-        card->setBackgroundRole(QPalette::Window);
-        card->setAutoFillBackground(true);
-        auto* contents = new QVBoxLayout(card);
-        auto* title = new QLabel(tr("第%1問（%2行目）").arg(index + 1).arg(problem.lineNumber), card);
-        title->setAttribute(Qt::WA_TransparentForMouseEvents);
-        contents->addWidget(title);
-        contents->addWidget(new TsumePositionPreview(problem.sfen, card));
-        for (const auto& name : {QStringLiteral("cardLength"), QStringLiteral("cardProgress")}) {
-            auto* label = new QLabel(card);
-            label->setObjectName(name);
-            label->setWordWrap(true);
-            label->setAttribute(Qt::WA_TransparentForMouseEvents);
-            contents->addWidget(label);
-        }
+        auto* card = new TsumeProblemCard(&m_previewLayerCache, m_scroll->widget());
+        card->setProblem(index, tr("第%1問（%2行目）").arg(index + 1).arg(problem.lineNumber), problem.sfen);
         DialogUtils::applyFontToAllChildren(card, font());
         connect(card, &QPushButton::clicked, this, &TsumeCollectionDialog::startProblem);
+        m_flow->addWidget(card);
         m_cards.append(card);
         shown.append(index);
     }
-    // 表示した問題の手数を判定する（判定済みのものは結果を使う）
     m_session->evaluate(shown);
     updateCards();
-    arrangeCards();
     m_scroll->verticalScrollBar()->setValue(0);
 }
 
-// 対局画面から戻ったときの一覧の更新。変わるのは解いた問題の挑戦状況と手数の表示だけなので、絞り込みで
-// 並びが変わらなければ、カードは作り直さずに中身だけを更新する（作り直すと、表示中のカードを全部描き直す）
 void TsumeCollectionDialog::refreshPageAfterPlay()
 {
     const QList<int> filtered = m_session->filtered(static_cast<TsumeCollectionSession::Filter>(m_filter->currentIndex()));
@@ -447,54 +501,36 @@ void TsumeCollectionDialog::refreshPageAfterPlay()
         return;
     }
     QList<int> shown;
-    for (const auto* card : std::as_const(m_cards)) shown.append(card->property("problemIndex").toInt());
+    shown.reserve(m_cards.size());
+    for (const TsumeProblemCard* card : std::as_const(m_cards)) shown.append(card->problemIndex());
     m_session->cancelEvaluation();
-    // 対局画面で出題した問題の手数を判定し直す（判定済みのものは結果を使う）
     m_session->evaluate(shown);
     updateCards();
 }
 
-void TsumeCollectionDialog::arrangeCards()
-{
-    const int columns = std::max(1, (m_scroll->viewport()->width() - 20) / 360);
-    for (qsizetype i = 0; i < m_cards.size(); ++i) {
-        m_grid->addWidget(m_cards[i], static_cast<int>(i) / columns, static_cast<int>(i) % columns);
-    }
-}
-
-void TsumeCollectionDialog::resizeEvent(QResizeEvent* event)
-{
-    QDialog::resizeEvent(event);
-    if (m_grid) arrangeCards();
-}
-
 void TsumeCollectionDialog::startProblem()
 {
-    const auto* card = qobject_cast<QPushButton*>(sender());
+    const auto* card = qobject_cast<TsumeProblemCard*>(sender());
     if (!card || m_playing) return;
-    const int position = static_cast<int>(m_filtered.indexOf(card->property("problemIndex").toInt()));
+    const int position = static_cast<int>(m_filtered.indexOf(card->problemIndex()));
     if (position < 0) return;
     m_session->setPaused(true);
     m_playing = true;
     const int scroll = m_scroll->verticalScrollBar()->value();
     savePreferences();
     m_played.clear();
-    // exec() 中の一覧を hide() すると、一覧自身のイベントループも終了する。
-    // 一覧は表示したままにし、対局中の入力は子ダイアログのモーダル制御で止める。
     {
-        TsumePlayDialog play(this);
+        TsumePlayDialog play(m_analysisService, this);
         m_play = &play;
         connect(&play, &TsumePlayDialog::previousProblemRequested, this, &TsumeCollectionDialog::playPreviousProblem);
         connect(&play, &TsumePlayDialog::nextProblemRequested, this, &TsumeCollectionDialog::playNextProblem);
         connect(&play, &TsumePlayDialog::movePlayed, this, &TsumeCollectionDialog::movePlayed);
         playProblemAt(position, m_timeout->value());
         play.exec();
-        // 対局画面で変えた判定時間は一覧の値にする（以後の判定・再判定にも使い、一覧を閉じるときに保存する）
         m_timeout->setValue(play.timeoutSec());
         m_play = nullptr;
     }
     m_playing = false;
-    // 対局開始時の再判定で確定した手数も一覧へ反映する。
     m_session->forgetResults(m_played);
     m_session->refreshProgress();
     m_session->setPaused(false);
@@ -504,21 +540,24 @@ void TsumeCollectionDialog::startProblem()
     activateWindow();
 }
 
-/// 絞り込み後の表示順（m_filtered）で position 番目の問題を対局画面に出題する。
-/// 対局中は一覧を組み直さないので、前後移動の間 m_filtered の並びは変わらない。
 void TsumeCollectionDialog::playProblemAt(int position, int timeoutSec)
 {
     if (!m_play || position < 0 || position >= m_filtered.size()) return;
     const int index = m_filtered[position];
     m_playPosition = position;
     if (!m_played.contains(index)) m_played.append(index);
-    // 判定エンジンは選択の部品から読む（内蔵なら空のパス。engineChanged と同じ）
     const std::optional<EngineEntry> engine = m_engineSelector->selected();
     m_play->setProblem(m_session->problem(index), index + 1, engine ? engine->path : QString(), m_session->store(),
                        timeoutSec);
     m_play->setProblemNavigation(position > 0, position + 1 < m_filtered.size());
 }
 
-// 対局画面で変更した判定時間は、前後の問題へ移っても引き継ぐ。
-void TsumeCollectionDialog::playPreviousProblem() { if (m_play) playProblemAt(m_playPosition - 1, m_play->timeoutSec()); }
-void TsumeCollectionDialog::playNextProblem() { if (m_play) playProblemAt(m_playPosition + 1, m_play->timeoutSec()); }
+void TsumeCollectionDialog::playPreviousProblem()
+{
+    if (m_play) playProblemAt(m_playPosition - 1, m_play->timeoutSec());
+}
+
+void TsumeCollectionDialog::playNextProblem()
+{
+    if (m_play) playProblemAt(m_playPosition + 1, m_play->timeoutSec());
+}

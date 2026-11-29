@@ -1,14 +1,26 @@
 #ifndef TSUMECOLLECTION_H
 #define TSUMECOLLECTION_H
 
-#include <QStringList>
-#include <QList>
 #include <QByteArray>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <utility>
 
 struct TsumeProblem {
     QString sfen;
     QStringList referenceMoves; // 開始局面には適用しない。同梱監査との一致時だけ検証済み手順として扱う。
     int lineNumber = 0;
+    QString positionId;         // 手数・ファイル名に依存しない局面識別子（parse() で 1 パス算出）
+
+    TsumeProblem(QString s = {}, QStringList ref = {}, int line = 0, QString id = {})
+        : sfen(std::move(s))
+        , referenceMoves(std::move(ref))
+        , lineNumber(line)
+        , positionId(std::move(id))
+    {
+    }
 };
 
 namespace TsumeCollection {

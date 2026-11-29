@@ -1,15 +1,19 @@
 #ifndef TSUMEGAMESESSION_H
 #define TSUMEGAMESESSION_H
 
-#include <QObject>
-#include <QStringList>
-#include <memory>
-#include <optional>
 #include "tsume.h"
 #include "tsumeevaluation.h"
-#include <QElapsedTimer>
+#include "tsumereplybatchevaluator.h"
+
+#include <QObject>
+#include <QStringList>
 #include <QTimer>
 
+#include <optional>
+#include <variant>
+#include <vector>
+
+class TsumeAnalysisService;
 class TsumeDefenseSearch;
 class TsumePositionAnalyzer;
 class TsumeProgressStore;
@@ -30,7 +34,10 @@ public:
     Q_ENUM(Outcome)
 
     explicit TsumeGameSession(QObject* parent = nullptr);
+    TsumeGameSession(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
     ~TsumeGameSession() override;
+
+    void setSharedService(TsumeAnalysisService* sharedService);
     bool start(const QString& sfen);
     bool play(const QString& move);
     void undo();
@@ -59,10 +66,39 @@ signals:
 private slots:
     void searchFinished(const shogi::TsumeResult& result);
     void evaluationFinished(const TsumeEvaluation& result);
-    void evaluateNextDefense();
+    void onDefenseEvaluated(int index, const TsumeReplyBatchEvaluator::Item& item,
+                            const TsumeEvaluation& result, int triedMs);
+    void onDefenseBatchFinished(bool timedOut);
     void playKnownReply();
 
 private:
+    struct PhaseIdle {};
+    struct PhaseInitializing {};
+    struct PhaseAwaitingMove {};
+    struct PhaseEvaluatingDefense {
+        std::vector<shogi::Move> defenses;
+        shogi::Move bestDefense;
+        QStringList bestPv;
+        int longest = -1;
+        bool unresolved = false;
+    };
+    struct PhasePaused {
+        bool wasInitializing = false;
+    };
+    struct PhaseFinished {
+        bool solved = false;
+    };
+    using Phase = std::variant<PhaseIdle, PhaseInitializing, PhaseAwaitingMove,
+                               PhaseEvaluatingDefense, PhasePaused, PhaseFinished>;
+
+    struct Snapshot {
+        shogi::Position position;
+        int remaining = 0;
+        qsizetype moves = 0;
+        QStringList knownLine;
+    };
+
+    void attachAnalyzer(TsumePositionAnalyzer* analyzer);
     void search();
     void searchDefense();
     void stopWorker();
@@ -71,27 +107,21 @@ private:
     void beginDefenseEvaluation();
     /// 指した手が分かっている手順の上にあれば、その手順の玉方の次の応手
     std::optional<shogi::Move> knownReply() const;
-    struct Snapshot { shogi::Position position; int remaining; qsizetype moves; };
+
     shogi::Position m_position;
     shogi::Color m_attacker = shogi::Color::Black;
     State m_state = State::Empty;
+    Phase m_phase = PhaseIdle{};
     int m_remaining = 0;
     int m_timeLimit = 5000;
-    bool m_initializing = false;
     TsumePositionAnalyzer* m_analyzer = nullptr;
+    TsumeReplyBatchEvaluator* m_replyEvaluator = nullptr;
     QString m_enginePath;
     TsumeProgressStore* m_store = nullptr;
     QString m_problemId;          ///< 記録に使う開始局面の識別子
     bool m_attemptRecorded = false;
     bool m_solvedRecorded = false;
     QString m_detail;
-    std::vector<shogi::Move> m_defenses;
-    std::size_t m_defenseIndex = 0;
-    shogi::Move m_bestDefense;
-    int m_longest = -1;
-    bool m_unresolved = false;
-    QElapsedTimer m_turnElapsed;
-    QTimer m_defenseTimer;
     /// 開始局面から分かっている最善の手順（攻め方は最短の手、玉方は最長の応手。詰みまで）。分からなければ空
     QStringList m_knownLine;
     /// 開始局面から盤に指した手（攻め方と玉方）

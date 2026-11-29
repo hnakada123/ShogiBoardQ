@@ -28,6 +28,8 @@ class SettingsFormBinding
 {
 public:
     void add(QSpinBox* box, const Setting<int>& setting);
+    /// 範囲つき整数設定の欄（スピンボックスの範囲も自動で設定し、BoundedSetting のクランプを通す）
+    void add(QSpinBox* box, const BoundedSetting<int>& setting);
     /// 小数の欄
     void add(QDoubleSpinBox* box, const Setting<double>& setting);
     /// チェックボックス・ラジオボタン（checked）
@@ -36,6 +38,8 @@ public:
     void add(QGroupBox* group, const Setting<bool>& setting);
     /// コンボの選んだ位置（範囲外の値は端に寄せる）
     void add(QComboBox* combo, const Setting<int>& setting);
+    /// 範囲つき整数設定のコンボ（BoundedSetting のクランプを通す）
+    void add(QComboBox* combo, const BoundedSetting<int>& setting);
     /// ラジオボタンの組の選んだ位置（buttons の順。範囲外の値は先頭）
     void add(const QList<QAbstractButton*>& buttons, const Setting<int>& setting);
     /// 2つのラジオボタンの組（buttons[0] が false、buttons[1] が true）

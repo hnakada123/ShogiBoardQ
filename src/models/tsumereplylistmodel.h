@@ -8,12 +8,16 @@
 #include <QList>
 #include <QStringList>
 
-/// 行の文字は呼び出し側（TsumeReplyListWindow）が表記の設定に合わせて作る。表は文字を出すだけ
+#include <functional>
+
+/// 行の文字は呼び出し側（TsumeReplyListWindow）が表記の設定に合わせて作る。
+/// ツールチップ用の長い手順表記は toolTipProvider によりホバー時にオンデマンド生成してキャッシュする。
 class TsumeReplyListModel : public QAbstractTableModel
 {
     Q_OBJECT
 public:
     enum Column { Reply, Result, Surplus, Note, ColumnCount };
+    enum Role { ShownRole = Qt::UserRole + 1 };
 
     /// 1行（応手1つ）
     struct Row {
@@ -22,12 +26,14 @@ public:
         QString result;    ///< 「あと3手で詰み」「詰まない」「確認中…」など
         QString surplus;   ///< 詰んだときに攻め方に残る持ち駒（詰まなければ空）
         QString note;      ///< 「正解手順」「表示中」など
-        QString toolTip;   ///< 詰みまでの手順・確かめられなかった理由
+        QString toolTipKey; ///< ツールチップ生成元の同一性キー（差分検知用）
+        mutable QString toolTip; ///< 詰みまでの手順・確かめられなかった理由（遅延生成キャッシュ）
+        std::function<QString()> toolTipProvider; ///< ホバー時オンデマンド生成（未設定なら toolTip をそのまま使う）
         bool shown = false;  ///< 盤に出している応手（太字）
         friend bool operator==(const Row& a, const Row& b)
         {
             return a.move == b.move && a.reply == b.reply && a.result == b.result && a.surplus == b.surplus
-                && a.note == b.note && a.toolTip == b.toolTip && a.shown == b.shown;
+                && a.note == b.note && a.toolTipKey == b.toolTipKey && a.shown == b.shown;
         }
     };
 

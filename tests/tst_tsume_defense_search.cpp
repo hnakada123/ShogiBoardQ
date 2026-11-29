@@ -541,6 +541,22 @@ private slots:
         QCOMPARE(session.state(), State::Ready);
         QCOMPARE(session.sfen(), problem.sfen);
     }
+
+    /// 100ms 以下の短い時間予算でも段階2（手数制限探索）が飢餓せず、同一インスタンス再利用で結果が一貫すること
+    void shortTimeLimitSplitsBudgetAndReusesTables()
+    {
+        TsumeProofNumberSearch solver;
+        std::atomic_bool stop{false};
+        for (int trial = 0; trial < 3; ++trial) {
+            const auto& problem = m_short[trial];
+            const shogi::Position pos = positionOf(problem.sfen);
+            const auto res = solver.solveLine(pos, pos.side_to_move(), 5, 50, stop);
+            QCOMPARE(res.status, Proof::Status::Mate);
+            QCOMPARE(res.plies, 5);
+            QVERIFY(res.exact);
+            QCOMPARE(static_cast<int>(res.line.size()), 5);
+        }
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTsumeDefenseSearch)

@@ -5,10 +5,13 @@
 /// @brief 詰将棋対局のヒント（攻め方の手番の局面で、詰ませるために指す手）
 
 #include "tsumeevaluation.h"
+
 #include <QObject>
 #include <QString>
+
 #include <optional>
 
+class TsumeAnalysisService;
 class TsumePositionAnalyzer;
 class TsumeProgressStore;
 
@@ -16,8 +19,7 @@ class TsumeProgressStore;
  * @brief 詰将棋対局の「ヒント」: 攻め方の手番の局面から、詰ませるために指す手（最短の詰みの1手目）を求める
  *
  * 分かっている手順（正解手順）の上なら、探さずにその手順の次の手を使う（request の known）。
- * 手順を外れた局面（別解の途中）では、対局と同じ判定器（TsumePositionAnalyzer）で今の局面の詰み手順を求め、
- * その1手目を使う。求めた手は、局面が変わるか clear() を呼ぶまで覚える（画面はその手の駒を光らせる）。
+ * 手順を外れた局面（別解の途中）では、DetailLevel::FirstMove で初手のみを高速に求める。
  */
 class TsumeHint : public QObject
 {
@@ -31,6 +33,10 @@ public:
     };
 
     explicit TsumeHint(QObject* parent = nullptr);
+    explicit TsumeHint(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
+
+    /// 共有解析サービスを設定する（nullptr なら独立サービス）
+    void setSharedService(TsumeAnalysisService* sharedService);
 
     /// 判定器（登録した詰将棋エンジンか内蔵の判定）と、結果のキャッシュ（省略可）
     void configure(const QString& enginePath, TsumeProgressStore* store);
@@ -57,7 +63,6 @@ private:
 
     TsumePositionAnalyzer* m_analyzer = nullptr;
     State m_state = State::Idle;
-    QString m_sfen;    ///< 求めている・求めた局面
     QString m_move;
     QString m_detail;
 };

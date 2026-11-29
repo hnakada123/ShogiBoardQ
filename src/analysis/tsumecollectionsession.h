@@ -18,6 +18,7 @@
 #include "tsumeevaluation.h"
 #include "tsumeprogressstore.h"
 
+class TsumeAnalysisService;
 class TsumePositionAnalyzer;
 
 /**
@@ -45,6 +46,9 @@ public:
 
     explicit TsumeCollectionSession(QObject* parent = nullptr);
     ~TsumeCollectionSession() override;
+
+    /// 共有解析サービスを注入する（問題一覧と対局画面で外部エンジンを共有する場合に使用）
+    void setSharedService(TsumeAnalysisService* sharedService);
 
     // --- 局面集 ---
 
@@ -103,6 +107,8 @@ signals:
 private slots:
     void evaluateNext();
     void onEvaluated(const TsumeEvaluation& result);
+    void onRepositoryProgressChanged(const QString& id);
+    void onRepositoryProgressReset();
 
 private:
     std::unique_ptr<TsumeProgressStore> m_store;

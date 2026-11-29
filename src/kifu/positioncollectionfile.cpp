@@ -4,6 +4,8 @@
 #include "positioncollectionfile.h"
 
 #include "boundedfile.h"
+#include "enginemovevalidator.h"
+#include "positionvalidator.h"
 #include "sfenvalidator.h"
 #include "usimove.h"
 #include "usiposition.h"
@@ -12,51 +14,131 @@
 #include <QFileInfo>
 
 namespace PositionCollectionFile {
+namespace {
 
-QString Line::position() const
+LineKind parseLineCore(QStringView rawView, int lineNumber, Line* outLine, SfenValidation* outValidation)
 {
-    if (!movesPlayed || moves.isEmpty()) return SfenValidator::validate(startSfen).normalizedSfen;
-    return SfenValidator::applyUsiMoves(startSfen, moves);
-}
+    QStringView trimmedView = rawView.trimmed();
+    if (trimmedView.startsWith(QChar(0xfeff))) trimmedView = trimmedView.sliced(1).trimmed();
+    if (trimmedView.isEmpty() || trimmedView.startsWith(QLatin1Char('#'))) return LineKind::Skipped;
 
-LineKind parseLine(const QString& text, int lineNumber, Line* line)
-{
-    QString trimmed = text.trimmed();
-    if (trimmed.startsWith(QChar(0xfeff))) trimmed = trimmed.mid(1).trimmed();
-    if (trimmed.isEmpty() || trimmed.startsWith(QLatin1Char('#'))) return LineKind::Skipped;
-
+    const QString trimmed = trimmedView.toString();
     // 語の分け方は position コマンドと同じ（UsiPosition::split。"sfen"・"moves"・手数の欄は省ける）
     const std::optional<UsiPosition::Words> words = UsiPosition::split(trimmed);
     if (!words) return LineKind::Invalid;
+
     Line result;
     result.lineNumber = lineNumber;
     result.startSfen = words->completeStart();
     // position コマンドの行と startpos の行の手は指した後の局面、SFEN だけの行の手は参考手順
     result.movesPlayed = words->positionCommand || words->startpos;
     result.moves = words->moves;
-    for (const QString& move : std::as_const(result.moves))
+    for (const QString& move : std::as_const(result.moves)) {
         if (!UsiMove::isExact(move)) return LineKind::Invalid;
-    if (!SfenValidator::validate(result.startSfen).valid) return LineKind::Invalid;
+    }
 
-    if (line) *line = std::move(result);
+    SfenValidation validation = SfenValidator::validate(result.startSfen);
+    if (!validation.valid || !validation.position) return LineKind::Invalid;
+
+    if (outValidation) *outValidation = std::move(validation);
+    if (outLine) *outLine = std::move(result);
     return LineKind::Position;
+}
+
+template <typename Visitor>
+qsizetype forEachLineView(const QString& text, Visitor&& visitor)
+{
+    const QStringView view(text);
+    qsizetype pos = 0;
+    qsizetype lineIndex = 0;
+    while (true) {
+        if (lineIndex >= kMaxLines) {
+            qsizetype remaining = 1;
+            qsizetype scan = pos;
+            while (true) {
+                const qsizetype nl = view.indexOf(QLatin1Char('\n'), scan);
+                if (nl < 0) break;
+                ++remaining;
+                scan = nl + 1;
+            }
+            return remaining;
+        }
+        const qsizetype nl = view.indexOf(QLatin1Char('\n'), pos);
+        const QStringView slice = (nl < 0) ? view.sliced(pos) : view.sliced(pos, nl - pos);
+        visitor(slice, static_cast<int>(lineIndex + 1));
+        ++lineIndex;
+        if (nl < 0) break;
+        pos = nl + 1;
+    }
+    return 0;
+}
+
+} // namespace
+
+LineKind parseLine(const QString& text, int lineNumber, Line* line)
+{
+    return parseLineCore(QStringView(text), lineNumber, line, nullptr);
 }
 
 Contents parse(const QString& text)
 {
     Contents contents;
-    const QStringList lines = text.split(QLatin1Char('\n'));
-    const qsizetype count = qMin(lines.size(), kMaxLines);
-    contents.unreadLines = lines.size() - count;
-    for (qsizetype i = 0; i < count; ++i) {
-        const int lineNumber = static_cast<int>(i + 1);
+    contents.unreadLines = forEachLineView(text, [&contents](QStringView raw, int lineNumber) {
         Line line;
-        switch (parseLine(lines.at(i), lineNumber, &line)) {
+        switch (parseLineCore(raw, lineNumber, &line, nullptr)) {
         case LineKind::Skipped: break;
         case LineKind::Position: contents.lines.append(std::move(line)); break;
         case LineKind::Invalid: contents.invalidLines.append(lineNumber); break;
         }
-    }
+    });
+    return contents;
+}
+
+ParsedContents parseWithPositions(const QString& text)
+{
+    ParsedContents contents;
+    contents.unreadLines = forEachLineView(text, [&contents](QStringView raw, int lineNumber) {
+        Line line;
+        SfenValidation validation;
+        switch (parseLineCore(raw, lineNumber, &line, &validation)) {
+        case LineKind::Skipped:
+            return;
+        case LineKind::Invalid:
+            contents.invalidLines.append(lineNumber);
+            return;
+        case LineKind::Position:
+            break;
+        }
+
+        ParsedLine parsed;
+        parsed.line = std::move(line);
+        if (parsed.line.movesPlayed && !parsed.line.moves.isEmpty()) {
+            Position pos = *validation.position;
+            bool ok = true;
+            for (const QString& moveStr : std::as_const(parsed.line.moves)) {
+                const std::optional<UsiMove> mv = UsiMove::parse(moveStr);
+                if (!mv || !EngineMoveValidator::applyIfLegal(pos, *mv)) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) {
+                const PositionValidator::Report report = PositionValidator::check(pos);
+                parsed.positionValid = report.isValid();
+                parsed.blackKing = report.blackKing;
+                parsed.whiteKing = report.whiteKing;
+                parsed.resolvedSfen = pos.toSfen();
+                parsed.position = std::move(pos);
+            }
+        } else {
+            parsed.positionValid = true;
+            parsed.blackKing = validation.blackKing;
+            parsed.whiteKing = validation.whiteKing;
+            parsed.resolvedSfen = parsed.line.startSfen;
+            parsed.position = std::move(*validation.position);
+        }
+        contents.lines.append(std::move(parsed));
+    });
     return contents;
 }
 
@@ -88,6 +170,12 @@ File readFile(const QString& path)
 QString fileFilter()
 {
     return QCoreApplication::translate("PositionCollectionFile", "局面集 (*.txt *.sfen *.usi);;すべてのファイル (*)");
+}
+
+QString Line::position() const
+{
+    if (!movesPlayed || moves.isEmpty()) return SfenValidator::validate(startSfen).normalizedSfen;
+    return SfenValidator::applyUsiMoves(startSfen, moves);
 }
 
 } // namespace PositionCollectionFile

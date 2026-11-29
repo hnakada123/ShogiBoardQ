@@ -61,7 +61,8 @@ private:
     int m_altMoveIndex = 0;
     QStringList m_defenses;        ///< いまの別の初手に対する応手の後の局面（逃れになりやすい順）
     int m_defenseIndex = 0;
-    bool m_altUnresolved = false;  ///< 詰むとも詰まないとも分からなかった応手がある
+    bool m_currentMoveUnresolved = false; ///< いま調べている別の初手に判定不能な応手がある
+    bool m_anyMoveUnresolved = false;     ///< 全体で不詰を確認できなかった別の初手がある
     int m_queriesUsed = 0;
     int m_maxQueries = 48;
     std::optional<Verdict> m_verdict;

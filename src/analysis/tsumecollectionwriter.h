@@ -2,8 +2,9 @@
 #define TSUMECOLLECTIONWRITER_H
 
 /// @file tsumecollectionwriter.h
-/// @brief 詰将棋局面の一覧（局面集ファイル）の書き出し
+/// @brief 詰将棋局面の一覧（局面集ファイル）の書き出しと追記
 
+#include <QFile>
 #include <QString>
 #include <QStringList>
 
@@ -18,6 +19,33 @@ QString line(const QString& sfen, const QStringList& pv, bool includePv);
 /// 空の行は書かない。失敗したら false を返し、errorMessage に理由（QSaveFile のエラー文）を入れる
 bool save(const QString& filePath, const QStringList& header, const QStringList& lines,
           QString* errorMessage = nullptr);
+
+/**
+ * @brief 局面集ファイルへ 1 局面ずつ安全に追記するアペンダ（CLI の grow-tsume 等で共用）
+ *
+ * ファイルハンドルを開いたまま保持し、既存ファイルが空（または新規）のときのみ初回ヘッダを書き出す。
+ * 書き込みエラー時は false とエラー理由を返し、静かな握り潰しを防ぐ。
+ */
+class Appender
+{
+public:
+    Appender() = default;
+    ~Appender();
+    Appender(const Appender&) = delete;
+    Appender& operator=(const Appender&) = delete;
+
+    /// 追記先を開き、空ファイルなら headerLines を書く。失敗したら false
+    bool open(const QString& filePath, const QStringList& headerLines = {}, QString* errorMessage = nullptr);
+    /// 1 局面を line() 形式で追記してフラッシュする。失敗したら false
+    bool append(const QString& sfen, const QStringList& pv, bool includePv = true, QString* errorMessage = nullptr);
+    void close();
+    bool isOpen() const { return m_file.isOpen(); }
+
+private:
+    QFile m_file;
+    bool m_headerWritten = false;
+    QStringList m_pendingHeader;
+};
 
 } // namespace TsumeCollectionWriter
 

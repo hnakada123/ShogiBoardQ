@@ -1,6 +1,5 @@
 #include "tsumereplylistmodel.h"
 #include "plaintooltip.h"
-#include <QFont>
 
 TsumeReplyListModel::TsumeReplyListModel(QObject* parent)
     : QAbstractTableModel(parent)
@@ -57,16 +56,15 @@ QVariant TsumeReplyListModel::data(const QModelIndex& index, int role) const
         case Note: return row.note;
         default: return {};
         }
-    case Qt::ToolTipRole:
+    case Qt::ToolTipRole: {
+        if (row.toolTip.isEmpty() && row.toolTipProvider) {
+            row.toolTip = row.toolTipProvider();
+        }
         // 手順の表記・判定器の理由は、HTML として読ませずに文字のまま出す
         return row.toolTip.isEmpty() ? QVariant() : QVariant(plainToolTip(row.toolTip));
-    case Qt::FontRole:
-        if (row.shown) {
-            QFont font;
-            font.setBold(true);
-            return font;
-        }
-        return {};
+    }
+    case ShownRole:
+        return row.shown;
     default:
         return {};
     }

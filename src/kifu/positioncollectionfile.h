@@ -4,6 +4,8 @@
 /// @file positioncollectionfile.h
 /// @brief 局面集ファイル（1行1局面）の読み取り。局面集ビューアと詰将棋問題一覧で共有する
 
+#include "shogiposition.h"
+
 #include <QByteArray>
 #include <QList>
 #include <QString>
@@ -23,9 +25,9 @@ namespace PositionCollectionFile {
 
 /// 読めた1行
 struct Line {
-    int lineNumber = 0;      ///< ファイルの行番号（1始まり）
-    QString startSfen;       ///< 書かれた局面（SFEN の4語。手数を省いた行は手数 1。startpos は平手の SFEN）
-    QStringList moves;       ///< moves の後の指し手
+    int lineNumber = 0;       ///< ファイルの行番号（1始まり）
+    QString startSfen;        ///< 書かれた局面（SFEN の4語。手数を省いた行は手数 1。startpos は平手の SFEN）
+    QStringList moves;        ///< moves の後の指し手
     bool movesPlayed = false; ///< position コマンドの指し手（true）か、参考手順（false）か
 
     /// この行が表す局面（position コマンドなら指した後の局面）の正規化した SFEN。指せない手があれば空
@@ -34,22 +36,41 @@ struct Line {
     QStringList referenceMoves() const { return movesPlayed ? QStringList() : moves; }
 };
 
-/// ファイル全体の読み取り結果
+/// 1 パス解析で検証済みの局面を一緒に返す行
+struct ParsedLine {
+    Line line;
+    QString resolvedSfen; ///< position コマンドの手を適用済みの正規化 SFEN（適用失敗なら空）
+    Position position;    ///< 検証済み局面（resolvedSfen が非空のとき有効）
+    bool blackKing = false;
+    bool whiteKing = false;
+    bool positionValid = false;
+};
+
 /// 1つの局面集で読む行数の上限（1行ごとに局面を検査するので、行数がそのまま読み込みの時間になる）
 inline constexpr qsizetype kMaxLines = 200'000;
 
+/// ファイル全体の読み取り結果
 struct Contents {
     QList<Line> lines;       ///< 読めた行（ファイルの順）
     QList<int> invalidLines; ///< 局面として読めなかった行の番号
-    qsizetype unreadLines = 0;   ///< 行数の上限（kMaxLines）を超えて読まなかった行の数
+    qsizetype unreadLines = 0; ///< 行数の上限（kMaxLines）を超えて読まなかった行の数
+};
+
+/// 1 パス解析の結果（検証済み Position を保持して再パースを避ける）
+struct ParsedContents {
+    QList<ParsedLine> lines;
+    QList<int> invalidLines;
+    qsizetype unreadLines = 0;
 };
 
 enum class LineKind { Skipped, Position, Invalid };
 
 /// 1行を読む。読めた行なら Position を返して *line に書く
 LineKind parseLine(const QString& text, int lineNumber, Line* line);
-/// テキスト全体を読む
+/// テキスト全体を読む（QStringView による 1 パス行走査）
 Contents parse(const QString& text);
+/// テキスト全体を 1 パスで読み、検証済み Position を保持した結果を返す
+ParsedContents parseWithPositions(const QString& text);
 
 /// 局面集ファイルの中身
 struct File {

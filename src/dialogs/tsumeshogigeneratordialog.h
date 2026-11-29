@@ -6,12 +6,10 @@
 
 #include "engineselectionsettings.h"
 #include "settingsformbinding.h"
-#include <QDateTime>
+#include "tsumegeneratorrunner.h"
+
 #include <QDialog>
 #include <QList>
-
-#include "tsumeretrogradegenerator.h"
-#include "tsumeshogigenerator.h"
 
 class QCheckBox;
 class QLabel;
@@ -26,8 +24,9 @@ class TsumeshogiGeneratorSettingsPanel;
 /**
  * @brief 詰将棋局面生成ダイアログ
  *
- * 生成の開始と停止、進み具合の表示、結果の表と書き出しを受け持つ。エンジンの選択と生成設定の欄
- * （生成方式ごとの欄・設定の保存・生成器の設定への変換）は TsumeshogiGeneratorSettingsPanel。
+ * 生成の開始と停止、進み具合の表示、結果の表と書き出しを受け持つ。
+ * エンジンの選択と生成設定の欄は TsumeshogiGeneratorSettingsPanel、
+ * 2 つの生成器の実行管理は TsumeGeneratorRunner へ委譲する。
  */
 class TsumeshogiGeneratorDialog : public QDialog
 {
@@ -67,9 +66,12 @@ private slots:
     void fitSettingsArea();
 
 private:
-    enum class GeneratorMode {
-        Random = 0,
-        Retrograde = 1
+    enum ResultColumn {
+        ColIndex = 0,
+        ColSfen,
+        ColBoard,
+        ColMoves,
+        ColCount
     };
 
     /// 生成の進み
@@ -93,13 +95,13 @@ private:
     void connectDialogSignals();
     void loadSettings();
     void saveSettings();
-    /// 表の行の高さ・見た目を今の文字に合わせる
     void fitToFont();
     void applyTableHeaderStyle();
-    /// 結果を空にして、生成中の表示にする（生成器を始める直前に呼ぶ）
-    void beginRun(GeneratorMode mode);
+    void beginRun();
     void startRandom(const EngineEntry& engine);
     void startRetrograde(const EngineEntry& engine);
+    void appendResultRow(const QString& sfen, const QStringList& pv);
+    void appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored);
     void setRunState(RunState state);
     bool isRunning() const { return m_state == RunState::Running || m_state == RunState::Stopping; }
     void setStatusText(const QString& status);
@@ -107,7 +109,6 @@ private:
     QString exportLine(const Result& result) const;
     QString formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const;
 
-    /// 開始・停止と進み具合
     struct ProgressPanel {
         QPushButton* start = nullptr;
         QPushButton* stop = nullptr;
@@ -117,7 +118,6 @@ private:
         QLabel* verification = nullptr;
         QProgressBar* bar = nullptr;
     };
-    /// 結果一覧と書き出し（SFEN に詰み手順を付加するか・保存・コピー）
     struct ResultsPanel {
         QTableWidget* table = nullptr;
         QLabel* emptyText = nullptr;
@@ -126,33 +126,21 @@ private:
         QPushButton* copySelected = nullptr;
         QPushButton* copyAll = nullptr;
     };
-    /// 最下段: 文字サイズと閉じる
     struct FooterPanel {
         QToolButton* fontDecrease = nullptr;
         QToolButton* fontIncrease = nullptr;
         QPushButton* close = nullptr;
     };
 
-    /// エンジンと生成設定の欄（スクロールできる上段。QObject parent 所有）
     QScrollArea* m_settingsScroll = nullptr;
     TsumeshogiGeneratorSettingsPanel* m_settingsPanel = nullptr;
     ProgressPanel m_progressUi;
     ResultsPanel m_resultsUi;
     FooterPanel m_footerUi;
-
-    SettingsFormBinding m_displayForm;     ///< 表示の欄（読み筋を含める）と設定
-
-    // ジェネレータ（parent ownership。ダイアログと同寿命で、開始のたびに再利用する）
-    TsumeshogiGenerator* m_generator = nullptr;
-    TsumeRetrogradeGenerator* m_retroGenerator = nullptr;
-
-    // 直近の生成で使った設定と開始日時（ファイル保存時のコメントヘッダに記録する）
-    GeneratorMode m_activeMode = GeneratorMode::Random;
-    TsumeshogiGenerator::Settings m_lastRunSettings;
-    TsumeRetrogradeGenerator::Settings m_lastRunRetroSettings;
-    QDateTime m_lastRunStartedAt;
+    SettingsFormBinding m_displayForm;
+    TsumeGeneratorRunner* m_runner = nullptr;
     RunState m_state = RunState::NotStarted;
-    QList<Result> m_results;   ///< 採択した局面（表は表示だけ）
+    QList<Result> m_results;
 };
 
 #endif // TSUMESHOGIGENERATORDIALOG_H

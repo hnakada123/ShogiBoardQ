@@ -1,10 +1,10 @@
 #include "tsumeshogiverifier.h"
 
-#include "tsumeshogisettings.h"
+#include "tsumepositionops.h"
+#include "tsumegeneratorlimits.h"
 
 #include <position.h>
 #include <algorithm>
-#include <map>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -24,6 +24,7 @@ struct TsumeshogiVerifier::Impl {
     };
     /// 全応手が詰む攻手
     struct Winner {
+        shogi::Move move{};
         QString usi;
         std::vector<Child> children; ///< 空なら即詰
     };
@@ -48,46 +49,19 @@ struct TsumeshogiVerifier::Impl {
     std::size_t defenseIndex = 0;
     QStringList movePath;
     std::optional<shogi::Position> request;
-    // 完全なSFENをキーにする。ハッシュ衝突や異なる持駒の結果を流用しない。
-    std::map<std::string, CacheEntry> cache;
+    // 手数なし正規化SFENをキーにする共有/所有キャッシュ（Unknown は登録しない）
+    TsumeMateCache ownedCache;
+    TsumeMateCache* sharedCache = nullptr;
 
-    /// 玉方の応手が不詰（反駁）になりやすい順の優先度（小さいほど先に調べる）
-    static int defenseRefutationPriority(const shogi::Position& beforeDefense, const shogi::Move& defense)
-    {
-        if (defense.drop) {
-            // 合駒打ちは最後に調べる（歩・香・桂などの安い駒から）
-            return 400 + static_cast<int>(defense.piece);
-        }
-        const bool isCapture = !shogi::is_empty(beforeDefense.piece_at(defense.to));
-        const bool isKingMove = defense.piece == shogi::PieceType::King;
-        if (isCapture && !isKingMove) return 100; // 玉以外の駒で王手駒を取る手（最有力反駁）
-        if (isCapture && isKingMove) return 150;  // 玉で王手駒を取る手
-        if (isKingMove) return 200;               // 玉の空きマスへの移動
-        return 300;                               // 盤上駒の移動合
-    }
-
-    /// 攻方手番の局面で1手詰が存在するか（打ち歩詰めは generate_checking_moves が除外する）
-    static bool hasImmediateMate(const shogi::Position& position)
-    {
-        shogi::Position probe = position;
-        std::vector<shogi::Move> checks;
-        probe.generate_checking_moves(checks);
-        for (const auto& move : checks) {
-            shogi::MoveUndo undo;
-            probe.make_move(move, undo);
-            const bool mated = !probe.has_legal_move();
-            probe.unmake_move(move, undo);
-            if (mated) return true;
-        }
-        return false;
-    }
+    TsumeMateCache& activeCache() { return sharedCache ? *sharedCache : ownedCache; }
+    const TsumeMateCache& activeCache() const { return sharedCache ? *sharedCache : ownedCache; }
 
     void finishMove(bool mate, bool unresolved)
     {
         frame->unresolved |= unresolved;
         if (mate) {
             // 成・不成の違いも別の攻手として数える
-            frame->winners.push_back({movePath.last(), std::move(defenses)});
+            frame->winners.push_back({frame->moves[frame->moveIndex], movePath.last(), std::move(defenses)});
             if (frame->winners.size() > 1) {
                 result.status = Status::Multiple;
                 result.mainMove = frame->winners.front().usi;
@@ -117,16 +91,7 @@ struct TsumeshogiVerifier::Impl {
 
     bool validPv(const QStringList& pv) const
     {
-        if (!request || pv.isEmpty() || pv.size() % 2 != 1) return false;
-        auto position = *request;
-        for (const QString& text : pv) {
-            const bool attack = position.side_to_move() == attacker;
-            if (!position.apply_usi_move(text.toStdString())) return false;
-            if (attack && !position.is_in_check(position.side_to_move())) return false;
-        }
-        return position.side_to_move() != attacker
-            && position.is_in_check(position.side_to_move())
-            && position.generate_legal_moves().empty();
+        return request && TsumePositionOps::validateMateLine(*request, pv).valid;
     }
 
     /// 即詰の攻手を1つ返す（最終手の複数解を許容した終端の手順表示用）
@@ -146,11 +111,18 @@ struct TsumeshogiVerifier::Impl {
     std::optional<std::string> immediateMate(const shogi::Position& position)
     {
         std::optional<std::string> first;
-        for (const auto& move : position.generate_checking_moves()) {
-            auto next = position;
-            next.do_move(move);
-            if (!next.generate_legal_moves().empty()) continue;
-            if (!checkHand(next)) return std::nullopt;
+        shogi::Position probe = position;
+        std::vector<shogi::Move> checks;
+        probe.generate_checking_moves(checks);
+        for (const auto& move : checks) {
+            shogi::MoveUndo undo;
+            probe.make_move(move, undo);
+            const bool mated = !probe.has_legal_move();
+            bool handOk = true;
+            if (mated) handOk = checkHand(probe);
+            probe.unmake_move(move, undo);
+            if (!mated) continue;
+            if (!handOk) return std::nullopt;
             if (!first) first = position.move_to_usi(move);
             if (!options.requireNoSurplus) break;
         }
@@ -187,8 +159,9 @@ struct TsumeshogiVerifier::Impl {
             return;
         }
         if (winner.children.empty()) {
-            auto terminal = current.node.position;
-            terminal.apply_usi_move(winner.usi.toStdString());
+            shogi::Position terminal = current.node.position;
+            shogi::MoveUndo undo;
+            terminal.make_move(winner.move, undo);
             if (!checkHand(terminal)) return;
             QStringList pv = current.node.path;
             pv.append(winner.usi);
@@ -231,8 +204,10 @@ void TsumeshogiVerifier::start(const QString& sfen, int targetMoves, const Optio
     m_impl = std::make_unique<Impl>();
     auto& state = *m_impl;
     state.options = options;
+    state.ownedCache.setMaxEntries(options.maxCacheEntries > 0
+                                       ? static_cast<std::size_t>(options.maxCacheEntries) : 0);
     shogi::Position position;
-    if (!TsumeshogiSettings::GeneratorLimits::isTargetMoves(targetMoves)
+    if (!TsumeGeneratorLimits::isTargetMoves(targetMoves)
         || !position.set_sfen(sfen.toStdString(), true)) return;
     state.attacker = position.side_to_move();
     const auto defender = shogi::opposite(state.attacker);
@@ -242,25 +217,19 @@ void TsumeshogiVerifier::start(const QString& sfen, int targetMoves, const Optio
     state.result.status = Status::Running;
 }
 
+void TsumeshogiVerifier::attachSharedCache(TsumeMateCache* cache)
+{
+    m_impl->sharedCache = cache;
+}
+
 void TsumeshogiVerifier::seedCache(const std::map<std::string, CacheEntry>& entries)
 {
-    auto& state = *m_impl;
-    const std::size_t limit = state.options.maxCacheEntries > 0
-        ? static_cast<std::size_t>(state.options.maxCacheEntries) : 0;
-    for (const auto& [key, value] : entries) {
-        if (value.reply == Reply::Unknown) continue;
-        if (limit > 0 && state.cache.size() >= limit) break;
-        state.cache.emplace(key, value);
-    }
+    m_impl->activeCache().importFromMap(entries);
 }
 
 std::map<std::string, TsumeshogiVerifier::CacheEntry> TsumeshogiVerifier::exportCache() const
 {
-    std::map<std::string, CacheEntry> exported;
-    for (const auto& [key, value] : m_impl->cache) {
-        if (value.reply != Reply::Unknown) exported.emplace(key, value);
-    }
-    return exported;
+    return m_impl->activeCache().exportToMap();
 }
 
 QString TsumeshogiVerifier::nextPosition()
@@ -307,7 +276,7 @@ QString TsumeshogiVerifier::nextPosition()
                 auto path = state.movePath;
                 path.append(QString::fromStdString(position.move_to_usi(defense)));
                 child.do_move(defense);
-                const int priority = Impl::defenseRefutationPriority(position, defense);
+                const int priority = TsumePositionOps::defenseRefutationPriority(position, defense);
                 state.defenses.push_back({{std::move(child), std::move(path), 0}, 0, order, priority});
             }
             std::stable_sort(state.defenses.begin(), state.defenses.end(),
@@ -323,18 +292,18 @@ QString TsumeshogiVerifier::nextPosition()
             continue;
         }
         const auto& child = state.defenses[state.defenseIndex].node.position;
-        if (state.options.skipImmediateMateQueries && Impl::hasImmediateMate(child)) {
+        if (state.options.skipImmediateMateQueries && TsumePositionOps::hasImmediateMate(child)) {
             // 1手詰が存在する応手は最短手数1が数学的に確定するため、外部問い合わせを省略できる。
             // 最長抵抗が1になった場合は finishUniqueFrame が最終手の唯一性・駒余りを改めて検査する。
             state.consume({Reply::Mate, 1});
             continue;
         }
-        const auto found = state.cache.find(child.to_sfen());
-        if (found != state.cache.end()) {
-            state.consume(found->second);
+        const TsumeMateCache& cache = state.activeCache();
+        const std::string key = TsumePositionOps::cacheKey(child);
+        if (const CacheEntry* found = cache.find(key)) {
+            state.consume(*found);
         } else {
-            if (state.options.maxCacheEntries > 0
-                && state.cache.size() >= static_cast<std::size_t>(state.options.maxCacheEntries)) {
+            if (cache.isFull()) {
                 state.result.status = Status::Unknown;
                 break;
             }
@@ -350,7 +319,9 @@ void TsumeshogiVerifier::submit(Reply reply, const QStringList& pv)
     if (state.result.status != Status::Running || !state.request) return;
     if (reply == Reply::Mate && !state.validPv(pv)) reply = Reply::Unknown;
     const CacheEntry cached{reply, reply == Reply::Mate ? static_cast<int>(pv.size()) : 0};
-    state.cache.emplace(state.request->to_sfen(), cached);
+    if (reply != Reply::Unknown) {
+        state.activeCache().insert(TsumePositionOps::cacheKey(*state.request), cached);
+    }
     state.request.reset();
     state.consume(cached);
 }

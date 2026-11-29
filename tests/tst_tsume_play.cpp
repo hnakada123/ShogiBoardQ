@@ -10,11 +10,14 @@
 #include <QDir>
 #include <QSqlQuery>
 #include "tsumepositionanalyzer.h"
+#include "tsumehint.h"
 #include "version.h"
 #include "tsumeprogressstore.h"
 #include "tsumelinereplay.h"
 #include <limits>
 #include "tsumecollection.h"
+#include "tsumecollectionsession.h"
+#include "tsumecollectionwriter.h"
 #include "tsumegamesession.h"
 
 class TestTsumePlay : public QObject
@@ -978,6 +981,114 @@ private slots:
         QCOMPARE(session.remainingPlies(), 1);
         QVERIFY(session.play(QStringLiteral("4d5c+")));
         QTRY_COMPARE(session.state(), State::Solved);
+    }
+
+    /// 共有 TsumeAnalysisService による優先度調停・個別キャンセル・FirstMove ヒント・エンジンキー計算
+    void sharedAnalysisServicePriorityAndFirstMoveHint()
+    {
+        const QString builtinKey1 = TsumeAnalysisService::computeEngineKey({});
+        const QString builtinKey2 = TsumeAnalysisService::computeEngineKey({});
+        QCOMPARE(builtinKey1, builtinKey2);
+        QVERIFY(builtinKey1.startsWith(QStringLiteral("hayanagi-")));
+
+        const QString mockPath = QStringLiteral(MOCK_MATE_EXECUTABLE);
+        if (QFile::exists(mockPath)) {
+            const QString extKey1 = TsumeAnalysisService::computeEngineKey(mockPath);
+            const QString extKey2 = TsumeAnalysisService::computeEngineKey(mockPath);
+            QCOMPARE(extKey1, extKey2);
+            QVERIFY(extKey1.startsWith(QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")));
+        }
+
+        // 共有サービス上の2つの解析器: 片方をキャンセルしても他方の結果が正しく届くこと
+        TsumeAnalysisService shared;
+        shared.configure({}, nullptr);
+        TsumePositionAnalyzer a1(&shared);
+        TsumePositionAnalyzer a2(&shared);
+        QSignalSpy spy1(&a1, &TsumePositionAnalyzer::finished);
+        QSignalSpy spy2(&a2, &TsumePositionAnalyzer::finished);
+        a1.evaluate(problems[0].sfen, 5000, TsumeEvaluation::DetailLevel::LengthOnly,
+                    TsumeAnalysisService::Priority::Background);
+        a2.evaluate(problems[1].sfen, 5000, TsumeEvaluation::DetailLevel::FullLine,
+                    TsumeAnalysisService::Priority::Interactive);
+        a1.cancel();
+        QTRY_COMPARE_WITH_TIMEOUT(spy2.count(), 1, 10000);
+        QCOMPARE(spy1.count(), 0);
+        const auto res2 = qvariant_cast<TsumeEvaluation>(spy2.first().first());
+        QCOMPARE(res2.status, TsumeEvaluation::Status::Mate);
+        QCOMPARE(res2.plies, 5);
+        QCOMPARE(res2.pv.size(), 5);
+        QCOMPARE(res2.bestMove, res2.pv.first());
+
+        // TsumeHint が共有サービス + FirstMove で最短初手を返すこと
+        TsumeHint hint(&shared);
+        QSignalSpy hintSpy(&hint, &TsumeHint::changed);
+        hint.request(problems[2].sfen, std::nullopt, 5000);
+        QCOMPARE(hint.state(), TsumeHint::State::Searching);
+        QTRY_COMPARE_WITH_TIMEOUT(hint.state(), TsumeHint::State::Shown, 10000);
+        QCOMPARE(hint.move(), problems[2].referenceMoves.first());
+    }
+
+    /// 永続化 2 分割シグナル・CollectionSession の pause/resume キュー維持・pageSize ガード・Appender・1 パス positionId
+    void progressSplitPauseResumeAndAppender()
+    {
+        // 1 パス parse で TsumeProblem::positionId が positionIds と一致すること
+        const QString collectionText = problems[0].sfen + QLatin1Char('\n') + problems[1].sfen + QLatin1Char('\n');
+        const auto parsed = TsumeCollection::parse(collectionText);
+        QCOMPARE(parsed.problems.size(), 2);
+        QCOMPARE(parsed.problems[0].positionId, parsed.positionIds[0]);
+        QCOMPARE(parsed.problems[1].positionId, parsed.positionIds[1]);
+
+        // TsumeCollectionSession::page の pageSize <= 0 ガード
+        const auto safePage = TsumeCollectionSession::page(10, 0, 1);
+        QCOMPARE(safePage.pages, 10);
+        QCOMPARE(safePage.begin, 0);
+        QCOMPARE(safePage.end, 1);
+
+        // TsumeProgressRepository のシグナル発火と WAL / user_version
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        TsumeProgressStore store(dir.path(), dir.path());
+        QVERIFY(store.open());
+        QSignalSpy changedSpy(store.repository(), &TsumeProgressRepository::progressChanged);
+        QSignalSpy resetSpy(store.repository(), &TsumeProgressRepository::progressReset);
+        QVERIFY(store.recordAttempt(parsed.positionIds[0]));
+        QCOMPARE(changedSpy.count(), 1);
+        QCOMPARE(changedSpy.first().first().toString(), parsed.positionIds[0]);
+        QVERIFY(store.resetProgress({parsed.positionIds[0]}));
+        QCOMPARE(resetSpy.count(), 1);
+
+        // TsumeCollectionWriter::Appender の初回ヘッダ・追記・line 統一
+        const QString outPath = dir.filePath(QStringLiteral("out.txt"));
+        {
+            TsumeCollectionWriter::Appender appender;
+            QString err;
+            QVERIFY2(appender.open(outPath, {QStringLiteral("# header")}, &err), qPrintable(err));
+            QVERIFY2(appender.append(problems[0].sfen, problems[0].referenceMoves, true, &err), qPrintable(err));
+        }
+        QFile outFile(outPath);
+        QVERIFY(outFile.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString written = QString::fromUtf8(outFile.readAll());
+        QVERIFY(written.startsWith(QStringLiteral("# header\n")));
+        QVERIFY(written.contains(TsumeCollectionWriter::line(problems[0].sfen, problems[0].referenceMoves, true)));
+
+        // TsumeCollectionSession::setPaused(true) -> false がキューを保持して完了すること
+        const QString colPath = dir.filePath(QStringLiteral("col.txt"));
+        {
+            QFile f(colPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write(collectionText.toUtf8());
+        }
+        TsumeCollectionSession session;
+        QVERIFY(session.load(colPath, nullptr, nullptr));
+        session.setEngine({});
+        session.setTimeoutMs(5000);
+        session.evaluate({0, 1});
+        session.setPaused(true);
+        QTest::qWait(30);
+        session.setPaused(false);
+        QTRY_VERIFY_WITH_TIMEOUT(session.result(0).has_value() && session.result(1).has_value(), 10000);
+        QCOMPARE(session.result(0)->status, TsumeEvaluation::Status::Mate);
+        QCOMPARE(session.result(1)->status, TsumeEvaluation::Status::Mate);
     }
 };
 QTEST_GUILESS_MAIN(TestTsumePlay)

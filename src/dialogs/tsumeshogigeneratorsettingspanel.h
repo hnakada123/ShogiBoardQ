@@ -6,7 +6,7 @@
 
 #include "engineselectionsettings.h"
 #include "settingsformbinding.h"
-#include "tsumeretrogradegenerator.h"
+#include "tsumegeneratorrunner.h"
 #include "tsumeshogigenerator.h"
 
 #include <QWidget>
@@ -14,11 +14,12 @@
 #include <optional>
 
 class EngineSelector;
+class FilePickerRow;
 class QCheckBox;
 class QComboBox;
 class QFormLayout;
+class QGroupBox;
 class QLabel;
-class QLineEdit;
 class QPushButton;
 class QSpinBox;
 class QToolButton;
@@ -28,8 +29,7 @@ class QVBoxLayout;
  * @brief 詰将棋局面生成ダイアログの上段（エンジンの選択と生成設定）
  *
  * 生成方式（ランダム配置／詰み局面から逆算・編集）ごとの欄の出し分け、欄の値と設定の保存・復元、
- * 逆算・編集のファイル（種局面・除外・途中保存）の欄を受け持ち、欄の値を生成器の設定にして返す。
- * 生成の開始・停止と進み具合・結果はダイアログ（TsumeshogiGeneratorDialog）が受け持つ。
+ * FilePickerRow によるファイル指定欄を受け持つ。ディスク I/O は行わず、純粋な入力構造体を返す。
  */
 class TsumeshogiGeneratorSettingsPanel : public QWidget
 {
@@ -44,9 +44,7 @@ public:
 
     explicit TsumeshogiGeneratorSettingsPanel(QWidget* parent = nullptr);
 
-    /// 保存した設定を欄に入れる
     void loadSettings();
-    /// 欄の値と選んだエンジンを保存する
     void saveSettings();
 
     Mode mode() const;
@@ -59,9 +57,8 @@ public:
 
     /// ランダム配置の生成の設定
     TsumeshogiGenerator::Settings randomSettings(const EngineEntry& engine) const;
-    /// 逆算・編集の生成の設定（種局面・除外のファイルも読む）。作れなければ nullopt（理由を errorMessage に入れる）
-    std::optional<TsumeRetrogradeGenerator::Settings> retrogradeSettings(const EngineEntry& engine,
-                                                                         QString* errorMessage) const;
+    /// 逆算・編集の入力設定（ディスク I/O なしの純粋読み取り）
+    TsumeGeneratorRunner::RetrogradeInput retrogradeInput(const EngineEntry& engine) const;
 
     /// 生成中は欄を変えられないようにする
     void setRunning(bool running);
@@ -75,12 +72,7 @@ signals:
 
 private slots:
     void onModeChanged(int index);
-    void onBrowseSeedFile();
-    void onClearSeedFile();
-    void onBrowseExcludeFile();
-    void onClearExcludeFile();
-    void onBrowseCheckpointFile();
-    void onClearCheckpointFile();
+    void onCheckpointCleared();
     void onResumeCheckpointToggled(bool checked);
     void onRestoreDefaults();
     void toggleHelp(bool visible);
@@ -89,18 +81,16 @@ private slots:
 private:
     void buildEngineGroup(QVBoxLayout* mainLayout);
     void buildConditionsGroup(QVBoxLayout* mainLayout);
-    /// 目標手数・駒数の上限など、2列に並べる数値の欄
     void buildConditionRows();
-    /// 逆算・編集だけの条件とファイルの欄
     QWidget* buildRetrogradeExtras();
     void connectSignals();
-    /// 入力欄と設定の対応を作る
     void bindSettings();
     void applyModeUi();
 
     struct Ui {
         QComboBox* engine = nullptr;
         QPushButton* engineSettings = nullptr;
+        QGroupBox* conditionsGroup = nullptr;
         QComboBox* mode = nullptr;
         QFormLayout* leftForm = nullptr;
         QFormLayout* rightForm = nullptr;
@@ -116,19 +106,13 @@ private:
         QLabel* timeoutLabel = nullptr;
         QSpinBox* timeout = nullptr;
         QSpinBox* maxPositions = nullptr;
-        QCheckBox* allowFinalAlternatives = nullptr; ///< 主手順の最終手の複数解を許容するか
-        QCheckBox* requireNoSurplus = nullptr;       ///< 逆算モード：駒余りを禁止するか
-        QCheckBox* excludeSimilar = nullptr;         ///< 逆算モード：類似作を除外するか
-        QWidget* retroFilesWidget = nullptr;         ///< 逆算モード：種局面・途中保存のファイル設定
-        QLineEdit* seedFile = nullptr;
-        QPushButton* browseSeed = nullptr;
-        QPushButton* clearSeed = nullptr;
-        QLineEdit* excludeFile = nullptr;
-        QPushButton* browseExclude = nullptr;
-        QPushButton* clearExclude = nullptr;
-        QLineEdit* checkpointFile = nullptr;
-        QPushButton* browseCheckpoint = nullptr;
-        QPushButton* clearCheckpoint = nullptr;
+        QCheckBox* allowFinalAlternatives = nullptr;
+        QCheckBox* requireNoSurplus = nullptr;
+        QCheckBox* excludeSimilar = nullptr;
+        QWidget* retroFilesWidget = nullptr;
+        FilePickerRow* seedFileRow = nullptr;
+        FilePickerRow* excludeFileRow = nullptr;
+        FilePickerRow* checkpointFileRow = nullptr;
         QCheckBox* resumeCheckpoint = nullptr;
         QToolButton* help = nullptr;
         QLabel* helpText = nullptr;
@@ -136,10 +120,9 @@ private:
     };
 
     Ui m_ui;
-    /// エンジンの選択（コンボ・設定ボタン。QObject parent 所有）
     EngineSelector* m_engineSelector = nullptr;
-    SettingsFormBinding m_conditionsForm;  ///< 生成の条件の欄と設定（「既定値に戻す」の対象）
-    SettingsFormBinding m_displayForm;     ///< 説明を開いているかの設定
+    SettingsFormBinding m_conditionsForm;
+    SettingsFormBinding m_displayForm;
     bool m_running = false;
 };
 

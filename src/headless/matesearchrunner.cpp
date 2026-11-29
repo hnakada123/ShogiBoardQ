@@ -26,11 +26,15 @@ QString MateSearchRunner::kindName(MateAnswer::Kind kind)
 
 void MateSearchRunner::start(const Request& request)
 {
+    if (!m_done) m_oracle->quit();
     m_done = false;
     m_elapsed.invalidate();
     // 起動の失敗は errorOccurred で届く。問い合わせは初期化が終わってから送られる
     m_oracle->start(request.enginePath, request.engineName);
-    m_oracle->ask(request.position, qMax(100, request.timeMs));
+    const int limitMs = request.timeMs > 0 ? qMax(100, request.timeMs) : 0;
+    if (!m_oracle->ask(request.position, limitMs)) {
+        onEngineError(QStringLiteral("Failed to start mate search."));
+    }
 }
 
 void MateSearchRunner::onReady()

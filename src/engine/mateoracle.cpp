@@ -6,6 +6,8 @@
 #include "usienginesession.h"
 #include "usiprotocolhandler.h"
 
+#include <utility>
+
 MateAnswer MateAnswer::fromCheckmate(const UsiCheckmate& result)
 {
     if (result.stopped) return {Kind::Unknown, {}};
@@ -50,13 +52,36 @@ void MateOracle::connectSession()
     connect(m_session, &UsiEngineSession::ready, this, &MateOracle::onReady);
     connect(m_session, &UsiEngineSession::errorOccurred, this, &MateOracle::onError);
     connect(m_session, &UsiEngineSession::searchTimedOut, this, &MateOracle::onTimedOut);
+    connect(m_session, &UsiEngineSession::recoveryFinished, this, &MateOracle::onRecovered);
     connect(m_session->handler(), &UsiProtocolHandler::checkmateReceived, this, &MateOracle::onCheckmate);
     connect(m_session->handler(), &UsiProtocolHandler::bestMoveReceived, this, &MateOracle::onBestMove);
+}
+
+void MateOracle::setInitializationTimeoutMs(int timeoutMs)
+{
+    if (m_session) m_session->setInitializationTimeoutMs(timeoutMs);
+}
+
+void MateOracle::setSessionOptions(const QList<QPair<QString, QString>>& options)
+{
+    if (m_session && m_session->handler()) m_session->handler()->setSessionOptions(options);
+}
+
+std::optional<EngineOption> MateOracle::reportedOption(const QString& name) const
+{
+    if (!m_session || !m_session->handler()) return std::nullopt;
+    return m_session->handler()->reportedOption(name);
+}
+
+void MateOracle::sendUsiNewGame()
+{
+    if (m_session && m_session->handler()) m_session->handler()->sendUsiNewGame();
 }
 
 void MateOracle::start(const QString& enginePath, const QString& engineName)
 {
     m_asking = false;
+    m_cancelDeliveryPending = false;
     if (!m_session) return;
     m_started = true;
     // 起動の失敗は、戻った後に errorOccurred で届く
@@ -67,11 +92,13 @@ void MateOracle::quit()
 {
     m_started = false;
     m_asking = false;
+    m_cancelDeliveryPending = false;
     if (m_session) m_session->quit();
 }
 
 bool MateOracle::ask(const UsiPosition& position, int limitMs)
 {
+    m_cancelDeliveryPending = false;
     if (!m_started || !m_session || !m_session->search(UsiSearchRequest::mate(position, limitMs))) return false;
     m_asking = true;
     return true;
@@ -79,6 +106,7 @@ bool MateOracle::ask(const UsiPosition& position, int limitMs)
 
 bool MateOracle::askWithin(const UsiPosition& position, int deadlineMs)
 {
+    m_cancelDeliveryPending = false;
     if (!m_started || !m_session) return false;
     UsiSearchRequest request;
     request.position = position;
@@ -93,13 +121,31 @@ void MateOracle::stop()
 {
     if (!m_asking || !m_session) return;
     if (m_session->isInitializing()) {
-        // まだ送っていない問い合わせを取りやめる（エンジンからは何も届かない）
+        // まだ送っていない問い合わせを取りやめる（同期再入を避けイベントループ経由で Unknown を届ける）
         m_session->cancelSearch();
         m_asking = false;
-        emit answered({MateAnswer::Kind::Unknown, {}});
+        m_cancelDeliveryPending = true;
+        QMetaObject::invokeMethod(this, &MateOracle::deliverCancelledAnswer, Qt::QueuedConnection);
         return;
     }
     m_session->stop();
+}
+
+void MateOracle::recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
+{
+    m_asking = false;
+    m_cancelDeliveryPending = false;
+    if (!m_started || !m_session) {
+        emit recovered(false);
+        return;
+    }
+    m_session->recoverAfterTimeoutAsync(stopTimeoutMs, readyTimeoutMs, sendUsiNewGame);
+}
+
+void MateOracle::deliverCancelledAnswer()
+{
+    if (!std::exchange(m_cancelDeliveryPending, false)) return;
+    emit answered({MateAnswer::Kind::Unknown, {}});
 }
 
 void MateOracle::onReady()
@@ -131,10 +177,17 @@ void MateOracle::onTimedOut()
     emit timedOut();
 }
 
+void MateOracle::onRecovered(bool ok)
+{
+    if (!m_started) return;
+    emit recovered(ok);
+}
+
 void MateOracle::onError(const QString& message)
 {
     if (!m_started) return;
     m_started = false;
     m_asking = false;
+    m_cancelDeliveryPending = false;
     emit errorOccurred(message);
 }

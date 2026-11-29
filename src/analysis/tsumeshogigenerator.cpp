@@ -9,7 +9,7 @@
 #include "mateoracle.h"
 #include "logcategories.h"
 #include "matequeryloop.h"
-#include "tsumeshogisettings.h"
+#include "tsumegeneratorlimits.h"
 
 namespace {
 /// プログレス更新間隔(ms)
@@ -37,7 +37,7 @@ TsumeshogiGenerator::~TsumeshogiGenerator()
 
 TsumeshogiGenerator::Settings TsumeshogiGenerator::Settings::normalized() const
 {
-    using Limits = TsumeshogiSettings::GeneratorLimits;
+    using Limits = TsumeGeneratorLimits;
     Settings result = *this;
     result.targetMoves = Limits::oddTargetMoves(targetMoves);
     result.timeoutMs = qBound(Limits::kMinTimeoutSec * 1000, timeoutMs, Limits::kMaxTimeoutSec * 1000);
@@ -53,6 +53,7 @@ void TsumeshogiGenerator::start(const Settings& settings)
 {
     if (m_running) return;
 
+    ++m_generation;
     m_settings = settings.normalized();
     m_running = true;
     m_generatedCount = 0;
@@ -238,6 +239,7 @@ void TsumeshogiGenerator::cleanup()
                                      << "inconclusive" << m_verificationInconclusive;
     }
     m_running = false;
+    ++m_generation;
     // 上限到達・エラーでも先行生成を中止する。フラグを手放す前にワーカーへ通知する
     if (m_cancelFlag) m_cancelFlag->store(true);
     if (m_batchWatcher.isRunning()) m_batchWatcher.cancel();
@@ -271,6 +273,7 @@ void TsumeshogiGenerator::startBatchGeneration()
 {
     if (m_batchWatcher.isRunning()) return;
 
+    m_batchGeneration = m_generation;
     const auto settings = m_settings.posGenSettings;
     const int targetMoves = m_settings.targetMoves;
     const auto cancelFlag = m_cancelFlag;
@@ -285,7 +288,7 @@ void TsumeshogiGenerator::startBatchGeneration()
 
 void TsumeshogiGenerator::onBatchReady()
 {
-    if (!m_running) {
+    if (!m_running || m_batchGeneration != m_generation) {
         m_batchWatcher.setFuture({});
         return;
     }

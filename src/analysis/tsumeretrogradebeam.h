@@ -52,6 +52,7 @@ public:
         QStringList pv;
         int plies = 0;
         int surplusCount = 0;
+        double baseScore = 0.0; ///< 展開回数 0 のときの基本スコア（展開時の再パース不要）
         double score = 0.0;
         int expansions = 0;
         bool firstMoveUnique = false;
@@ -139,7 +140,7 @@ public:
                   bool firstMoveUnique, double penalty = 0.0) const;
     void addToFrontier(const Node& node);
     /// 初手が一意だった場合の優先度で、この手数の層に入る見込みがあるか
-    bool layerAccepts(const TsumeLineMetrics::Metrics& metrics);
+    bool layerAccepts(const TsumeLineMetrics::Metrics& metrics) const;
     int frontierNodeCount() const;
     /// 採択作・除外作の直前の親（2手進めた局面）がビームにあれば外す
     void removeParentOf(const QString& sfen, const QStringList& pv);

@@ -4,12 +4,16 @@
 /// @file mateoracle.h
 /// @brief エンジンへの詰みの問い合わせ（go mate）の共通部品
 
+#include <QList>
 #include <QMetaType>
 #include <QObject>
+#include <QPair>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <optional>
 
+#include "engineoption.h"
 #include "usimessages.h"
 #include "usiposition.h"
 
@@ -70,8 +74,16 @@ public:
     bool ask(const UsiPosition& position, int limitMs);
     /// go mate infinite で問い合わせ、deadlineMs までに答えなければ stop を送らずに timedOut を知らせる
     bool askWithin(const UsiPosition& position, int deadlineMs);
-    /// 問い合わせを打ち切る（答えは Unknown で届く）
+    /// 問い合わせを打ち切る（答えは Unknown で届く。初期化中も非同期に届ける）
     void stop();
+    /// タイムアウト後にプロセスを維持したままソフト復旧を試みる（成否は recovered(bool ok)）
+    void recoverAfterTimeout(int stopTimeoutMs = 3000, int readyTimeoutMs = 3000, bool sendUsiNewGame = true);
+
+    /// セッション・ハンドラ設定のファサード（呼び出し側からの深い内部参照を避ける）
+    void setInitializationTimeoutMs(int timeoutMs);
+    void setSessionOptions(const QList<QPair<QString, QString>>& options);
+    std::optional<EngineOption> reportedOption(const QString& name) const;
+    void sendUsiNewGame();
 
     /// エンジンとの接続（オプションの指定・エンジンが報告した値の確認）
     UsiEngineSession* session() const;
@@ -81,6 +93,8 @@ signals:
     void answered(const MateAnswer& answer);
     /// stop にも期限にも答えなかった（エンジンが固まっている）
     void timedOut();
+    /// recoverAfterTimeout() の完了
+    void recovered(bool ok);
     void errorOccurred(const QString& message);
 
 private slots:
@@ -88,7 +102,9 @@ private slots:
     void onCheckmate(const UsiCheckmate& result);
     void onBestMove(const UsiBestMove& result);
     void onTimedOut();
+    void onRecovered(bool ok);
     void onError(const QString& message);
+    void deliverCancelledAnswer();
 
 private:
     void connectSession();
@@ -97,6 +113,7 @@ private:
     bool m_ownsSession = false;
     bool m_started = false;
     bool m_asking = false;
+    bool m_cancelDeliveryPending = false;
 };
 
 #endif // MATEORACLE_H

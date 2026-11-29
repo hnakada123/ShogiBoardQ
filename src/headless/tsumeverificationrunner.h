@@ -19,7 +19,7 @@ class TsumeVerificationJob;
 /**
  * @brief 1局面の唯一解の検査（TsumeVerificationJob）をエンジンの go mate で進める
  *
- * 手順（1回の問い合わせは1秒まで、総時間で打ち切る）は詰将棋生成の検査と同じ部品で決まる。
+ * 手順（1回の問い合わせ上限・総予算）は詰将棋生成の検査と同じ部品（TsumeVerificationJob）で決まる。
  */
 class TsumeVerificationRunner : public QObject
 {
@@ -33,6 +33,8 @@ public:
         int targetMoves = 3;
         int timeoutMs = 15000;
         bool allowFinalMoveAlternatives = true;
+        bool requireNoSurplus = false;
+        int queryMaxMs = 0; ///< 0 は TsumeVerificationJob::kQueryMaxMs を使用
     };
 
     explicit TsumeVerificationRunner(QObject* parent = nullptr);
@@ -66,6 +68,7 @@ private:
     std::unique_ptr<TsumeVerificationJob> m_job;
     QElapsedTimer m_elapsed;
     bool m_done = false;
+    bool m_aborted = false;
 };
 
 #endif // TSUMEVERIFICATIONRUNNER_H

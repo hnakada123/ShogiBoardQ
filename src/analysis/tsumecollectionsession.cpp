@@ -4,6 +4,7 @@
 #include "tsumecollectionsession.h"
 #include "positioncollectionfile.h"
 
+#include "tsumeanalysisservice.h"
 #include "tsumepositionanalyzer.h"
 
 #include <algorithm>
@@ -17,9 +18,20 @@ TsumeCollectionSession::TsumeCollectionSession(QObject* parent)
     m_evaluationTimer.setSingleShot(true);
     connect(&m_evaluationTimer, &QTimer::timeout, this, &TsumeCollectionSession::evaluateNext);
     connect(m_analyzer, &TsumePositionAnalyzer::finished, this, &TsumeCollectionSession::onEvaluated);
+    connect(m_store->repository(), &TsumeProgressRepository::progressChanged,
+            this, &TsumeCollectionSession::onRepositoryProgressChanged);
+    connect(m_store->repository(), &TsumeProgressRepository::progressReset,
+            this, &TsumeCollectionSession::onRepositoryProgressReset);
 }
 
 TsumeCollectionSession::~TsumeCollectionSession() = default;
+
+void TsumeCollectionSession::setSharedService(TsumeAnalysisService* sharedService)
+{
+    cancelEvaluation();
+    m_analyzer->setSharedService(sharedService);
+    m_analyzer->configure(m_enginePath, m_store.get());
+}
 
 // ============================================================
 // 局面集
@@ -99,10 +111,12 @@ QList<int> TsumeCollectionSession::filtered(Filter filter) const
 TsumeCollectionSession::Page TsumeCollectionSession::page(int count, int pageSize, int pageNumber)
 {
     Page page;
-    page.count = count;
-    page.pages = std::max(1, (count + pageSize - 1) / pageSize);
-    page.begin = (std::clamp(pageNumber, 1, page.pages) - 1) * pageSize;
-    page.end = std::min(count, page.begin + pageSize);
+    const int safeCount = std::max(0, count);
+    const int safeSize = std::max(1, pageSize);
+    page.count = safeCount;
+    page.pages = std::max(1, (safeCount + safeSize - 1) / safeSize);
+    page.begin = (std::clamp(pageNumber, 1, page.pages) - 1) * safeSize;
+    page.end = std::min(safeCount, page.begin + safeSize);
     return page;
 }
 
@@ -155,9 +169,20 @@ void TsumeCollectionSession::cancelEvaluation()
 
 void TsumeCollectionSession::setPaused(bool paused)
 {
+    if (m_paused == paused) return;
     m_paused = paused;
-    if (paused) cancelEvaluation();
-    else if (!m_queue.isEmpty()) m_evaluationTimer.start(0);
+    if (paused) {
+        // 待ち行列を破棄せず進行中のみ中断して先頭に戻し、再開時に途中から続けられるようにする
+        m_evaluationTimer.stop();
+        m_analyzer->cancel();
+        if (m_pending >= 0) {
+            if (!m_queue.contains(m_pending)) m_queue.prepend(m_pending);
+            m_pending = -1;
+            emit evaluationChanged();
+        }
+    } else if (!m_queue.isEmpty()) {
+        m_evaluationTimer.start(0);
+    }
 }
 
 std::optional<TsumeEvaluation> TsumeCollectionSession::result(int index) const
@@ -180,7 +205,8 @@ void TsumeCollectionSession::evaluateNext()
         if (m_results.contains(m_ids.at(index))) continue;
         m_pending = index;
         emit evaluationChanged();
-        m_analyzer->evaluate(m_problems.at(index).sfen, m_timeoutMs);
+        m_analyzer->evaluate(m_problems.at(index).sfen, m_timeoutMs, TsumeEvaluation::DetailLevel::LengthOnly,
+                             TsumeAnalysisService::Priority::Background);
         return;
     }
 }
@@ -192,4 +218,15 @@ void TsumeCollectionSession::onEvaluated(const TsumeEvaluation& result)
     m_pending = -1;
     emit evaluationChanged();
     m_evaluationTimer.start(0);
+}
+
+void TsumeCollectionSession::onRepositoryProgressChanged(const QString& id)
+{
+    if (id.isEmpty() || !m_ids.contains(id)) return;
+    m_progress.insert(id, m_store->progress(id));
+}
+
+void TsumeCollectionSession::onRepositoryProgressReset()
+{
+    refreshProgress();
 }

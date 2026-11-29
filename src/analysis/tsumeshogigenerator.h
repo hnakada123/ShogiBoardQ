@@ -14,6 +14,7 @@
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
+#include <cstdint>
 #include <memory>
 
 #include "threadtypes.h"
@@ -112,6 +113,8 @@ private:
     QStringList m_positionQueue;                 ///< 事前選別を通った候補局面のキュー
     CancelFlag m_cancelFlag;                     ///< バッチ生成のキャンセルフラグ
     bool m_waitingForPositions = false;          ///< キュー空で生成待ちフラグ
+    std::uint64_t m_generation = 0;              ///< 実行世代（stop→即start時の旧バッチ混入を防止）
+    std::uint64_t m_batchGeneration = 0;         ///< 稼働中バッチの世代
 };
 
 #endif // TSUMESHOGIGENERATOR_H

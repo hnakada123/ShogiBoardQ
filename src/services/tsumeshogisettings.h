@@ -11,6 +11,7 @@
 #include <QtGlobal>
 #include "boardsquaresize.h"
 #include "setting.h"
+#include "tsumegeneratorlimits.h"
 
 namespace TsumeshogiSettings {
 
@@ -52,6 +53,9 @@ struct CollectionPreferences {
     /// 範囲に収めた値
     static CollectionPreferences normalizedOf(CollectionPreferences preferences)
     {
+        preferences.pageSize = qBound(1, preferences.pageSize, 100);
+        preferences.page = qMax(1, preferences.page);
+        preferences.filter = qBound(0, preferences.filter, 3);
         preferences.timeoutSec = qBound(kMinTimeoutSec, preferences.timeoutSec, kMaxTimeoutSec);
         return preferences;
     }
@@ -69,11 +73,11 @@ inline const StructSetting<CollectionPreferences> collectionPreferences{
 /// 解く画面の設定（TsumePlay/file）に書いたファイル（読むだけ）
 QString lastCollectionFile();
 
-/// 詰将棋対局・問題一覧の文字サイズ（それぞれ独立、デフォルト: 10）
-inline const Setting<int> tsumePlayFontSize{"FontSize/tsumePlay", 10};
-inline const Setting<int> tsumeCollectionFontSize{"FontSize/tsumeCollection", 10};
+/// 詰将棋対局・問題一覧の文字サイズ（それぞれ独立、デフォルト: 10。範囲は DialogFontScale と同じ 8〜24）
+inline const BoundedSetting<int> tsumePlayFontSize{"FontSize/tsumePlay", 10, 8, 24};
+inline const BoundedSetting<int> tsumeCollectionFontSize{"FontSize/tsumeCollection", 10, 8, 24};
 /// 詰将棋を解く画面の「応手の一覧」の文字サイズ（デフォルト: 10）
-inline const Setting<int> tsumeReplyListFontSize{"FontSize/tsumeReplyList", 10};
+inline const BoundedSetting<int> tsumeReplyListFontSize{"FontSize/tsumeReplyList", 10, 8, 24};
 
 /// ファイル保存で最後に使用したディレクトリ
 inline const Setting<QString> tsumeshogiGeneratorLastSaveDirectory{"TsumeshogiGenerator/lastSaveDirectory", QString()};
@@ -82,47 +86,11 @@ inline const Setting<QString> tsumeshogiGeneratorLastSaveDirectory{"TsumeshogiGe
 inline const Setting<QSize> tsumeshogiGeneratorDialogSize{"SizeRelated/tsumeshogiGeneratorDialogSize", QSize(840, 840)};
 
 /// ダイアログのフォントサイズ（デフォルト: 10）
-inline const Setting<int> tsumeshogiGeneratorFontSize{"FontSize/tsumeshogiGenerator", 10};
+inline const BoundedSetting<int> tsumeshogiGeneratorFontSize{"FontSize/tsumeshogiGenerator", 10, 8, 24};
 
 
-/**
- * @brief 詰将棋生成の条件の範囲（ここだけで決める）
- *
- * 生成ダイアログの欄・設定の宣言・CLI の generate-tsume の引数（MCP の generate_tsume）・
- * TsumeshogiGenerator::Settings::normalized が使う。既定値は下の設定の宣言の既定値。
- */
-struct GeneratorLimits {
-    static constexpr int kMinTargetMoves = 1;
-    static constexpr int kMaxTargetMoves = 301;
-    static constexpr int kMinAttackPieces = 1;
-    static constexpr int kMaxAttackPieces = 10;
-    static constexpr int kMaxDefendPieces = 10;   ///< 下限は 0
-    static constexpr int kMinAttackRange = 1;
-    static constexpr int kMaxAttackRange = 8;
-    static constexpr int kMinTimeoutSec = 1;
-    static constexpr int kMaxTimeoutSec = 300;
-    static constexpr int kMaxPositions = 10000;   ///< 下限の 0 は無制限（GUI だけ。CLI は終わるために 1 から）
-    static constexpr int kMaxRetroAttackPieces = 38;
-    static constexpr int kMaxRetroDefendPieces = 38;
-    static constexpr int kMinBeamWidth = 1;
-    static constexpr int kMaxBeamWidth = 2000;
-    static constexpr int kMinBranchFactor = 4;
-    static constexpr int kMaxBranchFactor = 200;
-    static constexpr int kMinVerifyBudgetSec = 5;
-    static constexpr int kMaxVerifyBudgetSec = 86400;
-
-    /// 目標手数として使えるか（範囲内の奇数。詰将棋は攻方の手で終わる）
-    static constexpr bool isTargetMoves(int moves)
-    {
-        return moves >= kMinTargetMoves && moves <= kMaxTargetMoves && moves % 2 != 0;
-    }
-    /// 範囲に収めた奇数の目標手数（偶数は1つ小さい奇数。以前の版が偶数を保存した設定など）
-    static constexpr int oddTargetMoves(int moves)
-    {
-        const int bounded = qBound(kMinTargetMoves, moves, kMaxTargetMoves);
-        return bounded % 2 != 0 ? bounded : qMax(kMinTargetMoves, bounded - 1);
-    }
-};
+/// 詰将棋生成の条件の範囲（正本は src/common/tsumegeneratorlimits.h）
+using GeneratorLimits = TsumeGeneratorLimits;
 
 /// 目標手数（デフォルト: 3。奇数）
 inline const BoundedSetting<int> tsumeshogiGeneratorTargetMoves{

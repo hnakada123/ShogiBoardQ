@@ -3,150 +3,46 @@
 
 #include "tsumedefensesearch.h"
 
+#include "tsumeproofnumbersearch.h"
 #include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
 
-#include <QtConcurrentRun>
-
 #include <algorithm>
-#include <chrono>
+#include <variant>
 
 namespace {
 
-/// 止めた探索の結果を捨てる（終わったら自分で消える）
-template <typename Watcher>
-void discard(Watcher*& watcher, QObject* receiver)
+using Outcome = DualTsumeSearchRunner::Outcome;
+
+Outcome runExactDefense(shogi::Position position, shogi::Color attacker, int remainingPlies,
+                        bool exactLimitConcludes, int timeLimitMs, const std::atomic_bool& stop)
 {
-    if (!watcher) return;
-    QObject::disconnect(watcher, nullptr, receiver, nullptr);
-    QObject::connect(watcher, &QFutureWatcherBase::finished, watcher, &QObject::deleteLater);
-    watcher = nullptr;
-}
-
-} // namespace
-
-TsumeDefenseSearch::TsumeDefenseSearch(QObject* parent) : QObject(parent)
-{
-    m_proofPool.setMaxThreadCount(1);
-    m_graceTimer.setSingleShot(true);
-    connect(&m_graceTimer, &QTimer::timeout, this, &TsumeDefenseSearch::graceExpired);
-}
-
-TsumeDefenseSearch::~TsumeDefenseSearch()
-{
-    cancel();
-}
-
-void TsumeDefenseSearch::cancel()
-{
-    m_graceTimer.stop();
-    if (m_stop) m_stop->store(true);
-    m_stop.reset();
-    discard(m_exactWatcher, this);
-    discard(m_proofWatcher, this);
-    m_exactResult.reset();
-    m_proofResult.reset();
-}
-
-void TsumeDefenseSearch::start(const shogi::Position& position, shogi::Color attacker, int remainingPlies,
-                               int timeLimitMs)
-{
-    cancel();
-    m_stop = makeCancelFlag();
-    m_exactLimitConcludes = TsumeSearchLimits::iterativeLimitIsConclusive(remainingPlies);
-    m_elapsed.start();
-    const CancelFlag stop = m_stop;
-
-    m_exactWatcher = new QFutureWatcher<shogi::TsumeResult>(this);
-    connect(m_exactWatcher, &QFutureWatcherBase::finished, this, &TsumeDefenseSearch::exactSearchFinished);
-    m_exactWatcher->setFuture(QtConcurrent::run([position, attacker, remainingPlies, timeLimitMs, stop]() {
-        const TsumeThreadBudget budget;
-        shogi::TsumeSearch solver;
-        return solver.solve(position, attacker, remainingPlies, timeLimitMs, *stop, budget.threads());
-    }));
-
-    // 証明数探索の期限は、反復深化の探索と同じ時刻にする（止めた前の探索が戻るのを待って遅く始まっても延ばさない）
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeLimitMs);
-    m_proofWatcher = new QFutureWatcher<TsumeProofNumberSearch::Result>(this);
-    connect(m_proofWatcher, &QFutureWatcherBase::finished, this, &TsumeDefenseSearch::proofSearchFinished);
-    const int maxPlies = std::max(remainingPlies, 0);
-    m_proofWatcher->setFuture(QtConcurrent::run(&m_proofPool, [position, attacker, maxPlies, timeLimitMs, deadline, stop]() {
-        int limit = 0;      // 0 は時間で打ち切らない
-        if (timeLimitMs > 0) {
-            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
-                deadline - std::chrono::steady_clock::now()).count();
-            if (left <= 0) return TsumeProofNumberSearch::Result{};
-            limit = static_cast<int>(std::min<std::chrono::milliseconds::rep>(left, timeLimitMs));
-        }
-        TsumeProofNumberSearch search;
-        return search.solve(position, attacker, maxPlies, limit, *stop);
-    }));
-}
-
-void TsumeDefenseSearch::exactSearchFinished()
-{
-    QFutureWatcher<shogi::TsumeResult>* watcher = m_exactWatcher;
-    if (!watcher || sender() != watcher) return;
-    m_exactWatcher = nullptr;
-    const shogi::TsumeResult result = watcher->result();
-    watcher->deleteLater();
+    const TsumeThreadBudget budget;
+    shogi::TsumeSearch solver;
+    shogi::TsumeResult result = solver.solve(position, attacker, remainingPlies, timeLimitMs, stop, budget.threads());
 
     using Status = shogi::TsumeStatus;
-    const bool limitConcludes = result.status == Status::Limit && m_exactLimitConcludes;
+    const bool limitConcludes = result.status == Status::Limit && exactLimitConcludes;
     if (result.status == Status::Mate || result.status == Status::NoMate || limitConcludes) {
-        finish(result);
-        return;
+        return Outcome{result, true, false};
     }
-    // 結論が出なかった（時間切れか、探索の上限の手数まで調べても詰まず、残りの手数で詰むかは分からない）。
-    // 証明数探索の結論で決める
-    m_exactResult = result;
-    if (result.status == Status::Limit) m_exactResult->status = Status::Timeout;
-    decide();
+    if (result.status == Status::Limit) result.status = Status::Timeout;
+    return Outcome{result, false, false};
 }
 
-void TsumeDefenseSearch::proofSearchFinished()
+Outcome runProofDefense(shogi::Position position, shogi::Color attacker, int maxPlies,
+                        int timeLimitMs, const std::atomic_bool& stop)
 {
-    QFutureWatcher<TsumeProofNumberSearch::Result>* watcher = m_proofWatcher;
-    if (!watcher || sender() != watcher) return;
-    m_proofWatcher = nullptr;
-    m_proofResult = watcher->result();
-    watcher->deleteLater();
-    decide();
-}
+    TsumeProofNumberSearch solver;
+    const TsumeProofNumberSearch::Result proof = solver.solve(position, attacker, maxPlies, timeLimitMs, stop);
 
-void TsumeDefenseSearch::graceExpired()
-{
-    decide();
-}
-
-void TsumeDefenseSearch::decide()
-{
-    const std::optional<shogi::TsumeResult> verdict = proofVerdict();
-    if (m_exactResult) {
-        // 反復深化の探索は時間切れ。証明数探索も同じ時刻に止まるので、まだなら終わるのを待つ
-        if (verdict) finish(*verdict);
-        else if (m_proofResult) finish(*m_exactResult);
-        return;
-    }
-    // 反復深化の探索は動いている。証明数探索の結論が出ていなければ、その結論を待つ
-    if (!verdict) return;
-    const qint64 wait = kExactSearchGraceMs - m_elapsed.elapsed();
-    if (wait > 0) {
-        m_graceTimer.start(static_cast<int>(wait));
-        return;
-    }
-    finish(*verdict);
-}
-
-std::optional<shogi::TsumeResult> TsumeDefenseSearch::proofVerdict() const
-{
-    if (!m_proofResult) return std::nullopt;
     using Status = TsumeProofNumberSearch::Status;
     shogi::TsumeResult result;
-    switch (m_proofResult->status) {
+    switch (proof.status) {
     case Status::Mate:
+        if (!proof.exact) return Outcome{shogi::TsumeResult{}, false, false};
         result.status = shogi::TsumeStatus::Mate;
-        result.plies = m_proofResult->plies;
+        result.plies = proof.plies;
         break;
     case Status::TooLong:
         result.status = shogi::TsumeStatus::Limit;
@@ -156,17 +52,52 @@ std::optional<shogi::TsumeResult> TsumeDefenseSearch::proofVerdict() const
         break;
     case Status::Unknown:
     case Status::Cancelled:
-        return std::nullopt;
+        return Outcome{shogi::TsumeResult{}, false, false};
     }
-    result.move = m_proofResult->move;
-    result.nodes = m_proofResult->nodes;
-    return result;
+    result.move = proof.move;
+    result.nodes = proof.nodes;
+    return Outcome{result, true, true};
 }
 
-void TsumeDefenseSearch::finish(shogi::TsumeResult result)
+} // namespace
+
+TsumeDefenseSearch::TsumeDefenseSearch(QObject* parent)
+    : QObject(parent)
+    , m_runner(new DualTsumeSearchRunner(this))
 {
-    // 残っている探索を止めてから知らせる（受け手が次の探索を始められるように）。
-    // cancel() は覚えた結果も消すので、知らせる結果は値で受ける
+    connect(m_runner, &DualTsumeSearchRunner::finished, this, &TsumeDefenseSearch::onRunnerFinished);
+}
+
+TsumeDefenseSearch::~TsumeDefenseSearch()
+{
     cancel();
-    emit finished(result);
+}
+
+void TsumeDefenseSearch::cancel()
+{
+    m_runner->cancel();
+}
+
+void TsumeDefenseSearch::start(const shogi::Position& position, shogi::Color attacker, int remainingPlies,
+                               int timeLimitMs)
+{
+    const bool exactLimitConcludes = TsumeSearchLimits::iterativeLimitIsConclusive(remainingPlies);
+    const int maxPlies = std::max(remainingPlies, 0);
+
+    auto exactTask = [position, attacker, remainingPlies, exactLimitConcludes](int limitMs,
+                                                                               const std::atomic_bool& stop) {
+        return runExactDefense(position, attacker, remainingPlies, exactLimitConcludes, limitMs, stop);
+    };
+    auto proofTask = [position, attacker, maxPlies](int limitMs, const std::atomic_bool& stop) {
+        return runProofDefense(position, attacker, maxPlies, limitMs, stop);
+    };
+
+    shogi::TsumeResult timeoutFallback;
+    timeoutFallback.status = shogi::TsumeStatus::Timeout;
+    m_runner->start(std::move(exactTask), std::move(proofTask), timeLimitMs, kExactSearchGraceMs, timeoutFallback);
+}
+
+void TsumeDefenseSearch::onRunnerFinished(const DualTsumeSearchRunner::Payload& payload)
+{
+    emit finished(std::get<shogi::TsumeResult>(payload));
 }

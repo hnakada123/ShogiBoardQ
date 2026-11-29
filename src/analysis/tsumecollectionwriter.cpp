@@ -1,8 +1,9 @@
 /// @file tsumecollectionwriter.cpp
-/// @brief 詰将棋局面の一覧（局面集ファイル）の書き出しの実装
+/// @brief 詰将棋局面の一覧（局面集ファイル）の書き出しと追記の実装
 
 #include "tsumecollectionwriter.h"
 
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QTextStream>
 
@@ -34,6 +35,59 @@ bool save(const QString& filePath, const QStringList& header, const QStringList&
         return false;
     }
     return true;
+}
+
+Appender::~Appender()
+{
+    close();
+}
+
+bool Appender::open(const QString& filePath, const QStringList& headerLines, QString* errorMessage)
+{
+    close();
+    const bool existingNonEmpty = QFileInfo::exists(filePath) && QFileInfo(filePath).size() > 0;
+    m_file.setFileName(filePath);
+    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+        if (errorMessage) *errorMessage = m_file.errorString();
+        return false;
+    }
+    m_headerWritten = existingNonEmpty;
+    m_pendingHeader = existingNonEmpty ? QStringList{} : headerLines;
+    return true;
+}
+
+bool Appender::append(const QString& sfen, const QStringList& pv, bool includePv, QString* errorMessage)
+{
+    if (!m_file.isOpen()) {
+        if (errorMessage) *errorMessage = QStringLiteral("Output file is not open.");
+        return false;
+    }
+    QTextStream out(&m_file);
+    if (!m_headerWritten) {
+        for (const QString& headerLine : std::as_const(m_pendingHeader)) {
+            out << headerLine << '\n';
+        }
+        m_pendingHeader.clear();
+        m_headerWritten = true;
+    }
+    const QString formatted = line(sfen, pv, includePv);
+    if (!formatted.isEmpty()) out << formatted << '\n';
+    out.flush();
+    if (out.status() != QTextStream::Ok || !m_file.flush()) {
+        if (errorMessage) *errorMessage = m_file.errorString();
+        return false;
+    }
+    return true;
+}
+
+void Appender::close()
+{
+    if (m_file.isOpen()) {
+        m_file.flush();
+        m_file.close();
+    }
+    m_headerWritten = false;
+    m_pendingHeader.clear();
 }
 
 } // namespace TsumeCollectionWriter

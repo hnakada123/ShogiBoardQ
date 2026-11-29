@@ -2,55 +2,48 @@
 /// @brief 詰将棋局面生成ダイアログ（生成の開始と停止・進み具合・結果）
 
 #include "tsumeshogigeneratordialog.h"
-#include "appsettings.h"
-#include "dialogfontscale.h"
-#include "fontsizehelper.h"
-#include "tsumeshogisettings.h"
-#include "dialogutils.h"
-#include "tsumeshogigeneratorsettingspanel.h"
 
-#include <QCheckBox>
-#include <QComboBox>
-#include <QEvent>
-#include <QFile>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QSpinBox>
-#include <QTableWidget>
-#include <QTimer>
-#include <QToolButton>
-#include "changeenginesettingsdialog.h"
+#include "appsettings.h"
+#include "buttonstyles.h"
+#include "dialogfontscale.h"
+#include "dialogutils.h"
+#include "fontsizehelper.h"
 #include "pvboarddialog.h"
 #include "pvtext.h"
+#include "tablebuttondelegate.h"
+#include "tablestyles.h"
 #include "tsumecollectionwriter.h"
 #include "tsumeshogiexportheaderbuilder.h"
-#include "tablestyles.h"
+#include "tsumeshogigeneratorsettingspanel.h"
+#include "tsumeshogisettings.h"
+
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLabel>
 #include <QLayout>
 #include <QProgressBar>
+#include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QWidget>
+#include <QShortcut>
+#include <QTableWidget>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+
 #include <algorithm>
 #include <utility>
-#include "buttonstyles.h"
-#include "countspinbox.h"
-#include "tablebuttondelegate.h"
-#include <QFormLayout>
-#include <QGroupBox>
-#include <QShortcut>
-#include <QVBoxLayout>
 
 TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
     : QDialog(parent)
-    , m_generator(new TsumeshogiGenerator(this))
-    , m_retroGenerator(new TsumeRetrogradeGenerator(this))
+    , m_runner(new TsumeGeneratorRunner(this))
 {
     setWindowTitle(tr("詰将棋局面生成"));
     setupUi();
@@ -64,7 +57,6 @@ TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
     m_displayForm.add(m_resultsUi.includePv, TsumeshogiSettings::tsumeshogiGeneratorIncludePv);
     loadSettings();
 
-    // 初期状態
     setRunState(RunState::NotStarted);
     setStatusText(!m_settingsPanel->hasEngines()
         ? tr("設定メニューで詰将棋エンジンを登録してください。") : tr("待機中"));
@@ -72,14 +64,11 @@ TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
 
 TsumeshogiGeneratorDialog::~TsumeshogiGeneratorDialog()
 {
-    // ウィジェット破棄前に停止する。トリミング未完了の局面は出力しない。Idle なら何もしない
-    m_generator->stop();
-    m_retroGenerator->stop();
+    m_runner->stop();
 }
 
 void TsumeshogiGeneratorDialog::done(int result)
 {
-    // 閉じたら生成を止め、設定を保存する（保存はここの1回だけ）
     onStopClicked();
     saveSettings();
     QDialog::done(result);
@@ -88,7 +77,6 @@ void TsumeshogiGeneratorDialog::done(int result)
 void TsumeshogiGeneratorDialog::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);
-    // 説明や逆算設定を開いたまま閉じた場合も、次に開いたとき設定欄を隠さない（配置が決まってから調整する）
     if (m_settingsPanel->isExpanded()) {
         QTimer::singleShot(0, this, &TsumeshogiGeneratorDialog::fitSettingsArea);
     }
@@ -110,33 +98,23 @@ void TsumeshogiGeneratorDialog::connectDialogSignals()
     connect(m_settingsPanel, &TsumeshogiGeneratorSettingsPanel::contentHeightChanged,
             this, &TsumeshogiGeneratorDialog::onSettingsHeightChanged);
 
-    connect(m_generator, &TsumeshogiGenerator::positionFound,
-            this, &TsumeshogiGeneratorDialog::onPositionFound);
-    connect(m_generator, &TsumeshogiGenerator::progressUpdated,
-            this, &TsumeshogiGeneratorDialog::onProgressUpdated);
-    connect(m_generator, &TsumeshogiGenerator::finished,
-            this, &TsumeshogiGeneratorDialog::onGeneratorFinished);
-    connect(m_generator, &TsumeshogiGenerator::errorOccurred,
-            this, &TsumeshogiGeneratorDialog::onGeneratorError);
-    connect(m_generator, &TsumeshogiGenerator::searchPhaseStarted,
-            this, &TsumeshogiGeneratorDialog::onSearchPhaseStarted);
-    connect(m_generator, &TsumeshogiGenerator::trimmingProgress,
-            this, &TsumeshogiGeneratorDialog::onTrimmingProgress);
-    connect(m_generator, &TsumeshogiGenerator::verificationProgress,
+    connect(m_runner, &TsumeGeneratorRunner::positionFound, this, &TsumeshogiGeneratorDialog::onPositionFound);
+    connect(m_runner, &TsumeGeneratorRunner::randomProgressUpdated, this, &TsumeshogiGeneratorDialog::onProgressUpdated);
+    connect(m_runner, &TsumeGeneratorRunner::randomFinished, this, &TsumeshogiGeneratorDialog::onGeneratorFinished);
+    connect(m_runner, &TsumeGeneratorRunner::searchPhaseStarted, this, &TsumeshogiGeneratorDialog::onSearchPhaseStarted);
+    connect(m_runner, &TsumeGeneratorRunner::trimmingProgress, this, &TsumeshogiGeneratorDialog::onTrimmingProgress);
+    connect(m_runner, &TsumeGeneratorRunner::verificationProgress,
             this, &TsumeshogiGeneratorDialog::onVerificationProgress);
-    connect(m_generator, &TsumeshogiGenerator::verificationStatsUpdated,
+    connect(m_runner, &TsumeGeneratorRunner::verificationStatsUpdated,
             this, &TsumeshogiGeneratorDialog::onVerificationStatsUpdated);
-
-    connect(m_retroGenerator, &TsumeRetrogradeGenerator::positionFound,
+    connect(m_runner, &TsumeGeneratorRunner::retroPositionFound,
             this, &TsumeshogiGeneratorDialog::onRetroPositionFound);
-    connect(m_retroGenerator, &TsumeRetrogradeGenerator::progressUpdated,
+    connect(m_runner, &TsumeGeneratorRunner::retroProgressUpdated,
             this, &TsumeshogiGeneratorDialog::onRetroProgressUpdated);
-    connect(m_retroGenerator, &TsumeRetrogradeGenerator::checkpointSaved,
+    connect(m_runner, &TsumeGeneratorRunner::retroCheckpointSaved,
             this, &TsumeshogiGeneratorDialog::onRetroCheckpointSaved);
-    connect(m_retroGenerator, &TsumeRetrogradeGenerator::finished,
-            this, &TsumeshogiGeneratorDialog::onRetroFinished);
-    connect(m_retroGenerator, &TsumeRetrogradeGenerator::errorOccurred,
-            this, &TsumeshogiGeneratorDialog::onGeneratorError);
+    connect(m_runner, &TsumeGeneratorRunner::retroFinished, this, &TsumeshogiGeneratorDialog::onRetroFinished);
+    connect(m_runner, &TsumeGeneratorRunner::errorOccurred, this, &TsumeshogiGeneratorDialog::onGeneratorError);
 }
 
 void TsumeshogiGeneratorDialog::loadSettings()
@@ -166,16 +144,11 @@ void TsumeshogiGeneratorDialog::onStartClicked()
     }
 }
 
-void TsumeshogiGeneratorDialog::beginRun(GeneratorMode mode)
+void TsumeshogiGeneratorDialog::beginRun()
 {
-    // 結果をクリア
     m_results.clear();
     m_resultsUi.table->setRowCount(0);
-
-    // ファイル保存時のコメントヘッダ用に、この実行の方式と開始日時を控える（設定は呼び出し側が控える）
-    m_activeMode = mode;
-    m_lastRunStartedAt = QDateTime::currentDateTime();
-
+    m_progressUi.status->setToolTip({});
     setRunState(RunState::Running);
     onProgressUpdated(0, 0, 0);
     onVerificationStatsUpdated(0, 0);
@@ -185,77 +158,85 @@ void TsumeshogiGeneratorDialog::beginRun(GeneratorMode mode)
 void TsumeshogiGeneratorDialog::startRandom(const EngineEntry& engine)
 {
     const TsumeshogiGenerator::Settings settings = m_settingsPanel->randomSettings(engine);
-    m_lastRunSettings = settings;
-    beginRun(GeneratorMode::Random);
-    m_generator->start(settings);
+    beginRun();
+    m_runner->startRandom(settings);
+    updateProgressBar();
 }
 
 void TsumeshogiGeneratorDialog::startRetrograde(const EngineEntry& engine)
 {
     QString settingsError;
-    const std::optional<TsumeRetrogradeGenerator::Settings> settings =
-        m_settingsPanel->retrogradeSettings(engine, &settingsError);
+    const auto settings = TsumeGeneratorRunner::prepareRetrograde(
+        m_settingsPanel->retrogradeInput(engine), &settingsError);
     if (!settings) {
         DialogUtils::warning(this, tr("エラー"), settingsError);
         return;
     }
-
-    m_lastRunRetroSettings = *settings;
-    beginRun(GeneratorMode::Retrograde);
-    if (!m_retroGenerator->start(*settings)) {
+    beginRun();
+    if (!m_runner->startRetrograde(*settings)) {
         if (isRunning()) setRunState(RunState::Failed);
         return;
     }
-    // チェックポイントから再開した場合、既に採択済みの局面を結果一覧と進捗表示へ復元する
-    const auto& restored = m_retroGenerator->foundPositions();
+    updateProgressBar();
+    const auto& restored = m_runner->retroFoundPositions();
     if (!restored.isEmpty()) {
-        for (const auto& fp : restored) {
-            onPositionFound(fp.sfen, fp.pv);
-        }
-        onRetroProgressUpdated(m_retroGenerator->progress());
+        appendRestoredResults(restored);
+        onRetroProgressUpdated(m_runner->retroProgress());
         setStatusText(tr("エンジンを起動中"));
     }
 }
 
 void TsumeshogiGeneratorDialog::onStopClicked()
 {
-    if (!isRunning()) return;
-    m_state = RunState::Stopping;
-    if (m_activeMode == GeneratorMode::Retrograde) {
-        m_retroGenerator->stop();
-    } else {
-        m_generator->stop();
-    }
+    if (m_state != RunState::Running) return;
+    setRunState(RunState::Stopping);
+    m_runner->stop();
 }
 
 // ============================================================
-// 詰将棋局面生成ダイアログの結果操作・表示更新処理
+// 結果操作・表示更新処理
 // ============================================================
 
-void TsumeshogiGeneratorDialog::onPositionFound(const QString& sfen, const QStringList& pv)
+void TsumeshogiGeneratorDialog::appendResultRow(const QString& sfen, const QStringList& pv)
 {
     const int row = static_cast<int>(m_results.size());
     m_results.append({sfen, pv});
-    const auto* scroll = m_resultsUi.table->verticalScrollBar();
-    const bool followResults = scroll->value() == scroll->maximum();
     m_resultsUi.table->insertRow(row);
 
     auto* itemNum = new QTableWidgetItem(QString::number(row + 1));
     itemNum->setTextAlignment(Qt::AlignCenter);
-    m_resultsUi.table->setItem(row, 0, itemNum);
+    m_resultsUi.table->setItem(row, ColIndex, itemNum);
 
     auto* itemSfen = new QTableWidgetItem(sfen);
     itemSfen->setToolTip(sfen);
-    m_resultsUi.table->setItem(row, 1, itemSfen);
+    m_resultsUi.table->setItem(row, ColSfen, itemSfen);
 
     auto* boardItem = new QTableWidgetItem(tr("表示"));
     boardItem->setToolTip(tr("盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。"));
-    m_resultsUi.table->setItem(row, 2, boardItem);
+    m_resultsUi.table->setItem(row, ColBoard, boardItem);
 
     auto* itemMoves = new QTableWidgetItem(QString::number(pv.size()));
     itemMoves->setTextAlignment(Qt::AlignCenter);
-    m_resultsUi.table->setItem(row, 3, itemMoves);
+    m_resultsUi.table->setItem(row, ColMoves, itemMoves);
+}
 
+void TsumeshogiGeneratorDialog::appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored)
+{
+    m_resultsUi.table->setUpdatesEnabled(false);
+    for (const auto& fp : restored) {
+        appendResultRow(fp.sfen, fp.pv);
+    }
+    m_resultsUi.table->setUpdatesEnabled(true);
+    m_resultsUi.table->scrollToBottom();
+    updateResultActions();
+    updateProgressBar();
+}
+
+void TsumeshogiGeneratorDialog::onPositionFound(const QString& sfen, const QStringList& pv)
+{
+    const auto* scroll = m_resultsUi.table->verticalScrollBar();
+    const bool followResults = scroll->value() == scroll->maximum();
+    appendResultRow(sfen, pv);
     if (followResults) m_resultsUi.table->scrollToBottom();
     updateResultActions();
     updateProgressBar();
@@ -269,7 +250,6 @@ void TsumeshogiGeneratorDialog::onProgressUpdated(int tried, int found, qint64 e
 
 void TsumeshogiGeneratorDialog::onGeneratorFinished()
 {
-    // エラーのときは onGeneratorError が状態と表示を決めている
     if (m_state == RunState::Failed) return;
     setRunState(m_state == RunState::Stopping ? RunState::Stopped : RunState::Finished);
     setStatusText(m_state == RunState::Stopped ? tr("停止しました（%1 局面を採択）").arg(m_results.size())
@@ -284,10 +264,8 @@ void TsumeshogiGeneratorDialog::onGeneratorError(const QString& message)
 }
 
 void TsumeshogiGeneratorDialog::onRetroPositionFound(const QString& sfen, const QStringList& pv,
-                                                     int removedPieces, int verifyQueries)
+                                                     int /*removedPieces*/, int /*verifyQueries*/)
 {
-    Q_UNUSED(removedPieces)
-    Q_UNUSED(verifyQueries)
     onPositionFound(sfen, pv);
 }
 
@@ -357,11 +335,13 @@ void TsumeshogiGeneratorDialog::onSaveToFile()
 
     TsumeshogiSettings::tsumeshogiGeneratorLastSaveDirectory.set(QFileInfo(filePath).absolutePath());
 
-    // 先頭に ShogiBoardQ のバージョン・生成日時・生成設定をコメント行（'#' 始まり）で記録する
-    const QStringList header = (m_activeMode == GeneratorMode::Retrograde)
-        ? TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_lastRunStartedAt, m_lastRunRetroSettings)
-        : TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_lastRunStartedAt, m_lastRunSettings);
+    const QStringList header = (m_runner->activeMode() == TsumeGeneratorRunner::Mode::Retrograde)
+        ? TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
+                                               m_runner->lastRetroSettings())
+        : TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
+                                               m_runner->lastRandomSettings());
     QStringList lines;
+    lines.reserve(m_results.size());
     for (const Result& result : std::as_const(m_results)) lines.append(exportLine(result));
     QString errorMessage;
     if (!TsumeCollectionWriter::save(filePath, header, lines, &errorMessage)) {
@@ -380,6 +360,7 @@ void TsumeshogiGeneratorDialog::onCopySelected()
     std::sort(rows.begin(), rows.end());
 
     QStringList lines;
+    lines.reserve(rows.size());
     for (const int row : std::as_const(rows)) lines.append(exportLine(m_results.at(row)));
     QApplication::clipboard()->setText(lines.join('\n'));
 }
@@ -389,13 +370,14 @@ void TsumeshogiGeneratorDialog::onCopyAll()
     if (m_results.isEmpty()) return;
 
     QStringList lines;
+    lines.reserve(m_results.size());
     for (const Result& result : std::as_const(m_results)) lines.append(exportLine(result));
     QApplication::clipboard()->setText(lines.join('\n'));
 }
 
 void TsumeshogiGeneratorDialog::onResultTableClicked(const QModelIndex& index)
 {
-    if (!index.isValid() || index.column() != 2) return;
+    if (!index.isValid() || index.column() != ColBoard) return;
     onResultTableActivated(index);
 }
 
@@ -407,7 +389,7 @@ void TsumeshogiGeneratorDialog::onResultTableActivated(const QModelIndex& index)
 
     auto* dlg = new PvBoardDialog(PvText::play(result.sfen, result.pv), this);
     dlg->setPlayerNames(tr("攻方"), tr("玉方"));
-    dlg->setSquareSize(AppSettings::squareSize());   // 本体の盤と同じ大きさ（変わるたびに保存している）
+    dlg->setSquareSize(AppSettings::squareSize());
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     DialogUtils::showWindow(dlg);
 }
@@ -426,10 +408,7 @@ void TsumeshogiGeneratorDialog::updateResultActions()
 
 void TsumeshogiGeneratorDialog::updateProgressBar()
 {
-    const int lastLimit = (m_activeMode == GeneratorMode::Retrograde)
-        ? m_lastRunRetroSettings.maxPositionsToFind
-        : m_lastRunSettings.maxPositionsToFind;
-    const int limit = m_state != RunState::NotStarted ? lastLimit
+    const int limit = m_state != RunState::NotStarted ? m_runner->lastMaxPositions()
                                                       : m_settingsPanel->maxPositions();
     const int found = static_cast<int>(m_results.size());
     m_progressUi.bar->setRange(0, limit > 0 ? limit : (isRunning() ? 0 : qMax(1, found)));
@@ -444,9 +423,6 @@ void TsumeshogiGeneratorDialog::onSettingsHeightChanged()
 
 void TsumeshogiGeneratorDialog::fitSettingsArea()
 {
-    // 説明や逆算設定を開くと設定欄が高くなる。結果一覧の高さを譲ってもらい、それでも足りなければ
-    // 画面に収まる範囲でダイアログを高くして、設定をスクロールせずに見られるようにする。
-    // 閉じたときは設定欄を縮めて結果一覧へ高さを戻す。
     m_settingsPanel->refreshLayout();
     m_settingsScroll->viewport()->updateGeometry();
     m_settingsScroll->updateGeometry();
@@ -463,7 +439,6 @@ void TsumeshogiGeneratorDialog::fitSettingsArea()
 
 void TsumeshogiGeneratorDialog::fitToFont()
 {
-    // 文字の大きさは DialogFontScale が変える。表は見た目をスタイルシートで決めるので文字の大きさを渡し直す
     applyTableHeaderStyle();
     m_resultsUi.table->verticalHeader()->setDefaultSectionSize(QFontMetrics(font()).height() + 10);
     DialogUtils::fitWrappedLabels(this);
@@ -472,7 +447,6 @@ void TsumeshogiGeneratorDialog::fitToFont()
 void TsumeshogiGeneratorDialog::applyTableHeaderStyle()
 {
     if (!m_resultsUi.table) return;
-
     m_resultsUi.table->setStyleSheet(TableStyles::thinking(font().pointSize()));
 }
 
@@ -481,7 +455,7 @@ void TsumeshogiGeneratorDialog::setRunState(RunState state)
     m_state = state;
     const bool running = isRunning();
     m_progressUi.start->setEnabled(!running && m_settingsPanel->hasEngines());
-    m_progressUi.stop->setEnabled(running);
+    m_progressUi.stop->setEnabled(state == RunState::Running);
     m_settingsPanel->setRunning(running);
     updateResultActions();
     updateProgressBar();
@@ -531,14 +505,10 @@ QString TsumeshogiGeneratorDialog::formatElapsedTime(qint64 ms) const
 }
 
 // ============================================================
-// 詰将棋局面生成ダイアログのレイアウト
+// レイアウト
 // ============================================================
 
 namespace {
-/// 内容の高さを希望サイズにする。QScrollArea::sizeHint は内容の大きさを最初に一度だけ記録するため、
-/// 説明の開閉で設定欄の高さが変わらず、スクロールしないと設定が見えなくなる。
-/// 内容の部品の大きさが変わったとき（文字の大きさ・エンジンの一覧）も、ダイアログのレイアウトが
-/// 覚えている希望サイズを捨てさせる
 class FittingScrollArea : public QScrollArea
 {
 public:
@@ -554,7 +524,6 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override
     {
-        // setWidget() が内容の部品にこのフィルタを付ける
         if (watched == widget() && event->type() == QEvent::LayoutRequest) updateGeometry();
         return QScrollArea::eventFilter(watched, event);
     }
@@ -567,7 +536,6 @@ void TsumeshogiGeneratorDialog::setupUi()
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setSpacing(8);
 
-    // 文字を拡大した場合や小さい画面でも、設定をスクロールして操作できる。
     m_settingsScroll = new FittingScrollArea(this);
     m_settingsScroll->setObjectName(QStringLiteral("generatorSettingsScroll"));
     m_settingsScroll->setWidgetResizable(true);
@@ -581,7 +549,6 @@ void TsumeshogiGeneratorDialog::setupUi()
     buildResultsSection(mainLayout);
     connectDialogSignals();
 
-    // 設定入力中の Enter で不用意に生成を開始しない。
     const auto buttons = findChildren<QPushButton*>();
     for (auto* button : buttons) button->setAutoDefault(false);
 }
@@ -629,16 +596,16 @@ void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
     resultLabel->setStyleSheet(QStringLiteral("font-weight: bold;"));
     mainLayout->addWidget(resultLabel);
 
-    m_resultsUi.table = new QTableWidget(0, 4, this);
+    m_resultsUi.table = new QTableWidget(0, ColCount, this);
     m_resultsUi.table->setObjectName(QStringLiteral("generatorResults"));
     m_resultsUi.table->setAccessibleName(tr("生成した詰将棋局面"));
     m_resultsUi.table->setHorizontalHeaderLabels({tr("#"), tr("SFEN"), tr("盤面"), tr("手数")});
     m_resultsUi.table->horizontalHeader()->setStretchLastSection(false);
-    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    m_resultsUi.table->setItemDelegateForColumn(2, new TableButtonDelegate(m_resultsUi.table));
+    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColIndex, QHeaderView::ResizeToContents);
+    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColSfen, QHeaderView::Stretch);
+    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColBoard, QHeaderView::ResizeToContents);
+    m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColMoves, QHeaderView::ResizeToContents);
+    m_resultsUi.table->setItemDelegateForColumn(ColBoard, new TableButtonDelegate(m_resultsUi.table));
     m_resultsUi.table->verticalHeader()->setVisible(false);
     m_resultsUi.table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_resultsUi.table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -646,7 +613,7 @@ void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
     m_resultsUi.table->setWordWrap(false);
     m_resultsUi.table->setShowGrid(false);
     m_resultsUi.table->setMinimumHeight(180);
-    // 空でも表見出しを残し、生成の始め方を結果領域内に案内する。
+
     auto* emptyLayout = new QVBoxLayout(m_resultsUi.table->viewport());
     m_resultsUi.emptyText = new QLabel(tr("生成した局面がここに表示されます。\n設定を確認して「開始」を押してください。"), m_resultsUi.table->viewport());
     m_resultsUi.emptyText->setAlignment(Qt::AlignCenter);

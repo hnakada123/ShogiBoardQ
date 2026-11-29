@@ -111,6 +111,10 @@ public:
     void whenReady(std::function<void()> action);
     /// 探索・初期化の結果を待つのをやめる（遅れて届いた結果は知らせない）
     void cancelCurrentOperation();
+    /// タイムアウト後にプロセスを生かしたままソフト復旧する（stop 結果の回収 → 任意で usinewgame → isready/readyok）。
+    /// 成否は recoveryFinished(bool ok) で通知する（失敗しても errorOccurred は出さず上位へ再起動を委譲する）
+    void recoverAfterTimeoutAsync(int stopTimeoutMs = 3000, int readyTimeoutMs = 3000, bool sendUsiNewGame = true);
+    bool isRecovering() const { return m_recovering; }
 
     UsiProtocolHandler* handler() const { return m_handler; }
     EngineProcessManager* process() const { return m_process; }
@@ -120,6 +124,8 @@ signals:
     void errorOccurred(const QString& message);
     /// 探索の結果が replyTimeoutMs までに届かなかった
     void searchTimedOut();
+    /// recoverAfterTimeoutAsync() の完了（true ならプロセスを維持したまま次探索可能）
+    void recoveryFinished(bool ok);
 
 private slots:
     void onProcessStarted();
@@ -129,12 +135,15 @@ private slots:
     void onProcessError(QProcess::ProcessError error, const QString& message);
     void onHandlerError(const QString& message);
     void onStopTimer();
+    void onReplyTimeout();
     void onSearchFinished();
     /// 探索していない状態に戻った（待っている依頼があれば始める）
     void onSearchEnded();
     /// 捨てる探索が stop に答えない
     void onAbandonTimeout();
+    void onReadySynced(bool ok);
     void reportLaunchFailure();
+    void reportRecoveryFailure();
 
 private:
     void launch(const QString& enginePath);
@@ -143,6 +152,7 @@ private:
     void startQueuedSearch();
     /// 今の探索の結果を捨てる（stop を送り、答えを待つ期限を数える）
     void abandonRunningSearch();
+    void beginRecoverySync();
     void clearSearchTimers();
 
     EngineProcessManager* m_process = nullptr; ///< QObject parent 所有
@@ -163,6 +173,10 @@ private:
     std::optional<UsiSearchRequest> m_queued;  ///< まだ始めていない最後の依頼（初期化・前の探索の停止を待つ）
     bool m_stopQueued = false;     ///< m_queued を始めたらすぐ stop を送る
     QTimer m_abandonTimer;         ///< 捨てる探索の結果を待つ期限
+    bool m_recovering = false;
+    bool m_recoveryFailurePending = false;
+    int m_recoveryReadyTimeoutMs = 3000;
+    bool m_recoverySendUsiNewGame = true;
 };
 
 #endif // USIENGINESESSION_H

@@ -3,6 +3,9 @@
 
 #include "tsumelinemetrics.h"
 
+#include "tsumepositionops.h"
+#include "usimove.h"
+
 #include <position.h>
 #include <types.h>
 
@@ -11,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <tuple>
 #include <vector>
 
 namespace TsumeLineMetrics {
@@ -22,18 +26,85 @@ using shogi::PieceType;
 int countImmediateMatesInPos(const shogi::Position& position)
 {
     if (position.side_to_move() != Color::Black || position.is_in_check(Color::White)) return 0;
-    shogi::Position probe = position;
-    std::vector<shogi::Move> checks;
-    probe.generate_checking_moves(checks);
-    int mates = 0;
-    for (const auto& move : checks) {
-        shogi::MoveUndo undo;
-        probe.make_move(move, undo);
-        const bool mated = !probe.has_legal_move();
-        probe.unmake_move(move, undo);
-        if (mated) ++mates;
+    return static_cast<int>(TsumePositionOps::findImmediateMates(position).size());
+}
+
+/// scripts/tsume_diversity.py の canonical() と厳密に同一順序を持つ整数タプル表現
+/// Python では ("drop", pieceChar, dx, dy) と ("move", fx, fy, tx, ty, promoted) をタプル比較する。
+/// "drop" < "move" なので kind=0(drop) / kind=1(move) として整数タプル比較する。
+struct RelativeMoveTuple {
+    int kind = 0;        ///< 0 = drop, 1 = move
+    int dropChar = 0;    ///< drop のみ: ASCII コード
+    int fx = 0;          ///< move のみ: 開始筋相対値
+    int fy = 0;          ///< move のみ: 開始段相対値
+    int tx = 0;          ///< 移動/打ち先筋相対値
+    int ty = 0;          ///< 移動/打ち先段相対値
+    int promoted = 0;    ///< move のみ: 0 or 1
+
+    auto asTuple() const
+    {
+        return std::tie(kind, dropChar, fx, fy, tx, ty, promoted);
     }
-    return mates;
+
+    bool operator<(const RelativeMoveTuple& other) const { return asTuple() < other.asTuple(); }
+    bool operator==(const RelativeMoveTuple& other) const { return asTuple() == other.asTuple(); }
+
+    QString formatToken() const
+    {
+        if (kind == 0) {
+            return QStringLiteral("D%1:%2,%3").arg(QChar(dropChar)).arg(tx).arg(ty);
+        }
+        return QStringLiteral("M%1,%2>%3,%4%5").arg(fx).arg(fy).arg(tx).arg(ty).arg(promoted);
+    }
+};
+
+bool buildRelativeTuples(const QStringList& moves, int originFile, int originRank, int sign,
+                         std::vector<RelativeMoveTuple>& out)
+{
+    out.clear();
+    out.reserve(static_cast<std::size_t>(moves.size()));
+    for (const QString& m : moves) {
+        const std::optional<UsiMove> parsed = UsiMove::parse(m);
+        if (!parsed) return false;
+        RelativeMoveTuple t;
+        if (parsed->isDrop()) {
+            t.kind = 0;
+            t.dropChar = static_cast<int>(m.at(0).unicode());
+            t.tx = sign * (parsed->to.file - originFile);
+            t.ty = (parsed->to.rank - 1) - originRank;
+        } else {
+            t.kind = 1;
+            t.fx = sign * (parsed->from.file - originFile);
+            t.fy = (parsed->from.rank - 1) - originRank;
+            t.tx = sign * (parsed->to.file - originFile);
+            t.ty = (parsed->to.rank - 1) - originRank;
+            t.promoted = parsed->promote ? 1 : 0;
+        }
+        out.push_back(t);
+    }
+    return true;
+}
+
+QString formatTupleList(const std::vector<RelativeMoveTuple>& tuples, int maskedIndex = -1)
+{
+    QStringList tokens;
+    tokens.reserve(static_cast<qsizetype>(tuples.size()));
+    for (int i = 0; i < static_cast<int>(tuples.size()); ++i) {
+        if (i == maskedIndex) tokens.append(QStringLiteral("*"));
+        else tokens.append(tuples[static_cast<std::size_t>(i)].formatToken());
+    }
+    return tokens.join(QLatin1Char(';'));
+}
+
+bool maskedLess(const std::vector<RelativeMoveTuple>& a, const std::vector<RelativeMoveTuple>& b, int maskedIndex)
+{
+    const std::size_t n = std::min(a.size(), b.size());
+    for (std::size_t i = 0; i < n; ++i) {
+        if (static_cast<int>(i) == maskedIndex) continue;
+        if (a[i] < b[i]) return true;
+        if (b[i] < a[i]) return false;
+    }
+    return a.size() < b.size();
 }
 
 } // namespace
@@ -77,10 +148,10 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
         }
         const QString& moveStr = pv.at(i);
         const bool isAttack = (i % 2 == 0);
-        const bool isDrop = moveStr.size() >= 4 && moveStr[1] == QLatin1Char('*');
-        const auto toSq = moveStr.size() >= 4 ? shogi::square_from_usi(moveStr.mid(2, 2).toStdString())
-                                              : std::nullopt;
-        const bool defenderCapturesAttacker = !isAttack && !isDrop && toSq && pos.piece_at(*toSq) > 0;
+        const std::optional<UsiMove> parsed = UsiMove::parse(moveStr);
+        if (!parsed) return std::nullopt;
+        const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+        const bool defenderCapturesAttacker = !isAttack && !parsed->isDrop() && pos.piece_at(toSq) > 0;
 
         if (!pos.apply_usi_move(moveStr.toStdString())) return std::nullopt;
 
@@ -88,7 +159,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
             if (!pos.is_in_check(Color::White)) return std::nullopt;
         } else {
             if (pos.is_in_check(Color::White)) return std::nullopt;
-            if (isDrop) ++m.interpositions;
+            if (parsed->isDrop()) ++m.interpositions;
             if (defenderCapturesAttacker) ++m.sacrifices;
             const int curKing = pos.find_king(Color::White);
             if (curKing != prevKing && curKing >= 0) {
@@ -112,28 +183,32 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
     return m;
 }
 
-double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
-                 bool firstMoveUnique, bool strictNoSurplus, bool strictFinalMove)
+double expansionPenalty(int expansionCount)
+{
+    return std::log1p(static_cast<double>(std::max(0, expansionCount))) * 12.0;
+}
+
+double scoreNode(const Metrics& metrics, const ScoreOptions& options)
 {
     // 1. 手数の進捗が最優先（目標に近づくほど高評価、超過も接尾辞切り出しで有用）
-    const int cappedPlies = std::min(metrics.plies, targetMoves);
+    const int cappedPlies = std::min(metrics.plies, options.targetMoves);
     double score = static_cast<double>(cappedPlies) * 14.0;
 
     // 2. 駒余りなしを強く優遇（厳密条件を満たす系統を育てる）
     if (metrics.surplusCount == 0) {
-        score += strictNoSurplus ? 35.0 : 12.0;
+        score += options.strictNoSurplus ? 35.0 : 12.0;
     } else {
-        score -= static_cast<double>(metrics.surplusCount) * (strictNoSurplus ? 22.0 : 6.0);
+        score -= static_cast<double>(metrics.surplusCount) * (options.strictNoSurplus ? 22.0 : 6.0);
     }
 
     // 2b. 最終手一意を強く優遇（最終手余詰の系統を育てても厳密証明で棄却されるため）
-    if (strictFinalMove) {
+    if (options.strictFinalMove) {
         if (metrics.finalImmediateMates == 1) score += 25.0;
         else if (metrics.finalImmediateMates > 1) score -= 55.0;
     }
 
     // 3. 初手一意ボーナス
-    if (firstMoveUnique) score += 20.0;
+    if (options.firstMoveUnique) score += 20.0;
 
     // 4. 長手数になりやすい構造特徴（案B：玉の広がり・捨駒・合駒）
     score += std::min(metrics.distinctKingSquares, 25) * 2.2;
@@ -149,8 +224,15 @@ double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
     }
 
     // 6. 展開回数ペナルティ（行き詰まった枝に固執せず自動バックトラック）
-    score -= std::log1p(static_cast<double>(std::max(0, expansionCount))) * 12.0;
+    score -= expansionPenalty(options.expansionCount);
     return score;
+}
+
+double scoreNode(const Metrics& metrics, int targetMoves, int expansionCount,
+                 bool firstMoveUnique, bool strictNoSurplus, bool strictFinalMove)
+{
+    return scoreNode(metrics, ScoreOptions{targetMoves, expansionCount, firstMoveUnique,
+                                           strictNoSurplus, strictFinalMove});
 }
 
 QString structuralSignature(const QString& sfen, const QStringList& pv)
@@ -162,7 +244,9 @@ QString structuralSignature(const QString& sfen, const QStringList& pv)
     const int kc = kingSq >= 0 ? shogi::square_col(kingSq) : -1;
 
     // 玉の領域（3x3ブロック）と先頭最大4手の座標・駒種で系統をまとめる
-    QString sig = QStringLiteral("k%1%2|p%3|").arg(kr / 2).arg(kc / 2).arg(pv.size());
+    const int blockR = kr >= 0 ? kr / 3 : -1;
+    const int blockC = kc >= 0 ? kc / 3 : -1;
+    QString sig = QStringLiteral("k%1%2|p%3|").arg(blockR).arg(blockC).arg(pv.size());
     const int prefix = std::min<int>(static_cast<int>(pv.size()), 4);
     for (int i = 0; i < prefix; ++i) {
         if (i > 0) sig += QLatin1Char(',');
@@ -181,38 +265,24 @@ QStringList diversityKeys(const QString& sfen, const QStringList& pv)
     const int initKing = pos.find_king(Color::White);
     if (initKing < 0) return keys;
 
-    auto moveTokens = [](const QStringList& moves, int originFile, int originRank, int sign) -> QStringList {
-        QStringList out;
-        out.reserve(moves.size());
-        for (const QString& m : moves) {
-            if (m.size() < 4) return {};
-            if (m[1] == QLatin1Char('*')) {
-                const int df = sign * ((m[2].unicode() - '0') - originFile);
-                const int dr = (m[3].unicode() - 'a') - originRank;
-                out.append(QStringLiteral("D%1:%2,%3").arg(m[0]).arg(df).arg(dr));
-            } else {
-                const int ff = sign * ((m[0].unicode() - '0') - originFile);
-                const int fr = (m[1].unicode() - 'a') - originRank;
-                const int tf = sign * ((m[2].unicode() - '0') - originFile);
-                const int tr = (m[3].unicode() - 'a') - originRank;
-                const bool pro = m.endsWith(QLatin1Char('+'));
-                out.append(QStringLiteral("M%1,%2>%3,%4%5").arg(ff).arg(fr).arg(tf).arg(tr).arg(pro ? 1 : 0));
-            }
+    auto canonicalKey = [](const QStringList& moves, int originFile, int originRank) -> std::optional<QString> {
+        std::vector<RelativeMoveTuple> normal;
+        std::vector<RelativeMoveTuple> mirrored;
+        if (!buildRelativeTuples(moves, originFile, originRank, 1, normal)
+            || !buildRelativeTuples(moves, originFile, originRank, -1, mirrored)) {
+            return std::nullopt;
         }
-        return out;
-    };
-
-    auto canonicalJoined = [&](const QStringList& moves, int originFile, int originRank) -> QString {
-        const QString a = moveTokens(moves, originFile, originRank, 1).join(QLatin1Char(';'));
-        const QString b = moveTokens(moves, originFile, originRank, -1).join(QLatin1Char(';'));
-        return a < b ? a : b;
+        return formatTupleList(normal < mirrored ? normal : mirrored);
     };
 
     const int kf = 9 - shogi::square_col(initKing);
     const int kr = shogi::square_row(initKing);
     const QStringList prefixMoves = pv.mid(0, n - 1);
-    keys.append(QStringLiteral("%1|P|").arg(n) + canonicalJoined(prefixMoves, kf, kr));
-    keys.append(QStringLiteral("%1|A|").arg(n) + canonicalJoined(prefixMoves, 5, 0));
+    const auto relPrefix = canonicalKey(prefixMoves, kf, kr);
+    const auto absPrefix = canonicalKey(prefixMoves, 5, 0);
+    if (!relPrefix || !absPrefix) return keys;
+    keys.append(QStringLiteral("%1|P|").arg(n) + *relPrefix);
+    keys.append(QStringLiteral("%1|A|").arg(n) + *absPrefix);
 
     if (n >= 9) {
         shogi::Position after2 = pos;
@@ -222,18 +292,16 @@ QStringList diversityKeys(const QString& sfen, const QStringList& pv)
                 const int k2f = 9 - shogi::square_col(k2);
                 const int k2r = shogi::square_row(k2);
                 const QStringList coreMoves = pv.mid(2, n - 3);
-                const QStringList t1 = moveTokens(coreMoves, k2f, k2r, 1);
-                const QStringList t2 = moveTokens(coreMoves, k2f, k2r, -1);
-                const int cLen = static_cast<int>(t1.size());
-                if (cLen == t2.size()) {
+                std::vector<RelativeMoveTuple> t1;
+                std::vector<RelativeMoveTuple> t2;
+                if (buildRelativeTuples(coreMoves, k2f, k2r, 1, t1)
+                    && buildRelativeTuples(coreMoves, k2f, k2r, -1, t2)
+                    && t1.size() == t2.size()) {
+                    const int cLen = static_cast<int>(t1.size());
                     for (int i = 0; i < cLen; ++i) {
-                        QStringList m1 = t1;
-                        QStringList m2 = t2;
-                        m1[i] = QStringLiteral("*");
-                        m2[i] = QStringLiteral("*");
-                        const QString s1 = m1.join(QLatin1Char(';'));
-                        const QString s2 = m2.join(QLatin1Char(';'));
-                        keys.append(QStringLiteral("%1|C%2|").arg(n).arg(i) + (s1 < s2 ? s1 : s2));
+                        const bool useFirst = maskedLess(t1, t2, i);
+                        keys.append(QStringLiteral("%1|C%2|").arg(n).arg(i)
+                                    + formatTupleList(useFirst ? t1 : t2, i));
                     }
                 }
             }

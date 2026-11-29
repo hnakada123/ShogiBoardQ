@@ -26,6 +26,7 @@ std::optional<UsiPosition> TsumeSearchController::positionForMate() const
 
 void TsumeSearchController::showDialogAndStart()
 {
+    if (m_pending.has_value()) return;
     const std::optional<UsiPosition> position = positionForMate();
     if (!position) {
         NotificationPresenter::warning(
@@ -50,11 +51,18 @@ void TsumeSearchController::showDialogAndStart()
         options.byoyomiMs = dialog.timeLimitMs();   // 0 は無制限
     }
     // ダイアログの終了処理を終えてから、次のイベントループで探索を始める
-    m_pending = options;
+    m_pending = std::move(options);
     QTimer::singleShot(0, this, &TsumeSearchController::startPendingSearch);
 }
 
 void TsumeSearchController::startPendingSearch()
 {
-    m_deps.session->start(m_pending);
+    if (!m_pending.has_value()) return;
+    AnalysisOptions options = std::move(*m_pending);
+    m_pending.reset();
+    // 開始直前に最新局面を再検証し、ダイアログ閉鎖後に局面が変わっていた場合も整合を保つ
+    if (const std::optional<UsiPosition> livePosition = positionForMate()) {
+        options.position = *livePosition;
+    }
+    m_deps.session->start(options);
 }

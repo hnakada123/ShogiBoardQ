@@ -805,6 +805,71 @@ private slots:
         QCOMPARE(checkmate.count(), 0);
         QCOMPARE(errors.count(), 0);
     }
+
+    /// 初期化後の requestReadySync は Syncing 状態へ移り、readyok 受信で usinewgame を送らず Ready へ戻る
+    void readySyncTransitionsAndDoesNotSendUsiNewGame()
+    {
+        EngineProcessManager process;
+        QVERIFY(startProcess(process));
+        UsiProtocolHandler handler(&process);
+        makeReady(handler);
+
+        QSignalSpy commands(&process, &EngineProcessManager::commandSent);
+        QSignalSpy synced(&handler, &UsiProtocolHandler::readySynced);
+        QSignalSpy errors(&handler, &UsiProtocolHandler::errorOccurred);
+
+        QVERIFY(handler.requestReadySync(500));
+        QVERIFY(handler.isSyncing());
+        QCOMPARE(commands.count(), 1);
+        QCOMPARE(commands.first().first().toString(), QStringLiteral("isready"));
+
+        handler.onDataReceived(QStringLiteral("readyok"));
+        QCOMPARE(handler.state(), UsiProtocolHandler::State::Ready);
+        QCOMPARE(synced.count(), 1);
+        QVERIFY(synced.first().first().toBool());
+        // Handshaking と異なり usinewgame は自動送信しない
+        QCOMPARE(commands.count(), 1);
+        QCOMPARE(errors.count(), 0);
+
+        // タイムアウト時は errorOccurred を出さず readySynced(false) で Ready へ戻る
+        UsiProtocolHandler timeoutHandler;
+        makeReady(timeoutHandler);
+        QSignalSpy timeoutSynced(&timeoutHandler, &UsiProtocolHandler::readySynced);
+        QSignalSpy timeoutErrors(&timeoutHandler, &UsiProtocolHandler::errorOccurred);
+        QVERIFY(timeoutHandler.requestReadySync(30));
+        QVERIFY(timeoutHandler.isSyncing());
+        QTRY_COMPARE_WITH_TIMEOUT(timeoutSynced.count(), 1, 1000);
+        QVERIFY(!timeoutSynced.first().first().toBool());
+        QCOMPARE(timeoutHandler.state(), UsiProtocolHandler::State::Ready);
+        QCOMPARE(timeoutErrors.count(), 0);
+    }
+
+    /// 探索タイムアウト後にソフト復旧（abandon + usinewgame + isready/readyok）でプロセスを維持して次の探索へ進める
+    void sessionSoftRecoveryReusesProcessAfterTimeout()
+    {
+        qputenv("SBQ_MATCH_REPLY_DELAY_MS", "5000");
+        UsiEngineSession session;
+        QVERIFY(startSession(session));
+        QSignalSpy errors(&session, &UsiEngineSession::errorOccurred);
+        QSignalSpy recovered(&session, &UsiEngineSession::recoveryFinished);
+        QSignalSpy bestmove(session.handler(), &UsiProtocolHandler::bestMoveReceived);
+
+        QVERIFY(session.search(infiniteSearch("position startpos")));
+        session.recoverAfterTimeoutAsync(2000, 2000, true);
+        QTRY_COMPARE_WITH_TIMEOUT(recovered.count(), 1, 5000);
+        qunsetenv("SBQ_MATCH_REPLY_DELAY_MS");
+
+        QVERIFY(recovered.first().first().toBool());
+        QCOMPARE(errors.count(), 0);
+        QCOMPARE(bestmove.count(), 0); // 破棄した探索の遅延応答は届かない
+        QVERIFY(session.isRunning());
+        QCOMPARE(session.handler()->state(), UsiProtocolHandler::State::Ready);
+
+        // プロセスを維持したまま次の探索を実行できる
+        QVERIFY(session.search(infiniteSearch("position startpos")));
+        QTRY_COMPARE_WITH_TIMEOUT(bestmove.count(), 1, 5000);
+        QCOMPARE(errors.count(), 0);
+    }
 };
 
 QTEST_MAIN(TestUsiProtocolHandler)

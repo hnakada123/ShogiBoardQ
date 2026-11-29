@@ -4,9 +4,13 @@
 /// @file tsumereplylistwindow.h
 /// @brief 詰将棋を解く画面の「応手の一覧」: 玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を出す
 
-#include <QDialog>
-#include <QList>
 #include "tsumereplylistmodel.h"
+#include "usimove.h"
+
+#include <QDialog>
+#include <QHash>
+#include <QList>
+#include <QPointer>
 
 class QLabel;
 class QModelIndex;
@@ -43,13 +47,22 @@ private:
     QString headingAt(int ply) const;
     QString statusAt(int ply, bool listed) const;
 
-    const TsumeLineReplay* m_replay = nullptr;
-    const TsumeReplySurvey* m_survey = nullptr;
+    QPointer<const TsumeLineReplay> m_replay;
+    QPointer<const TsumeReplySurvey> m_survey;
     TsumeReplyListModel* m_model = nullptr;
     QLabel* m_heading = nullptr;
     QTableView* m_table = nullptr;
     QLabel* m_status = nullptr;
     int m_ply = -1;   ///< 並べている局面の手数（並べていなければ -1）
+
+    // 同一局面・同一手順での整形キャッシュ（応手1件ごとの O(N^2) PvText::play を防ぐ）
+    mutable QString m_cachedPosition;
+    mutable BoardSquare m_cachedPreviousTo;
+    mutable QHash<QString, QString> m_cachedReplyTexts;
+    mutable QHash<QString, QString> m_cachedSurplusTexts;
+    mutable int m_cachedHeadingRev = -1;
+    mutable int m_cachedHeadingPly = -1;
+    mutable QString m_cachedHeadingMove;
 };
 
 #endif

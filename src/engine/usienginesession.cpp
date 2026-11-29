@@ -25,11 +25,12 @@ UsiEngineSession::UsiEngineSession(QObject* parent)
     connect(&m_abandonTimer, &QTimer::timeout, this, &UsiEngineSession::onAbandonTimeout);
     connect(&m_startTimer, &QTimer::timeout, this, &UsiEngineSession::onStartTimeout);
     connect(&m_stopTimer, &QTimer::timeout, this, &UsiEngineSession::onStopTimer);
-    connect(&m_replyTimer, &QTimer::timeout, this, &UsiEngineSession::searchTimedOut);
+    connect(&m_replyTimer, &QTimer::timeout, this, &UsiEngineSession::onReplyTimeout);
     connect(m_process, &EngineProcessManager::processStarted, this, &UsiEngineSession::onProcessStarted);
     connect(m_process, &EngineProcessManager::processExited, this, &UsiEngineSession::onProcessExited);
     connect(m_process, &EngineProcessManager::processError, this, &UsiEngineSession::onProcessError);
     connect(m_handler, &UsiProtocolHandler::initializationFinished, this, &UsiEngineSession::onInitialized);
+    connect(m_handler, &UsiProtocolHandler::readySynced, this, &UsiEngineSession::onReadySynced);
     connect(m_handler, &UsiProtocolHandler::errorOccurred, this, &UsiEngineSession::onHandlerError);
     connect(m_handler, &UsiProtocolHandler::bestMoveReceived, this, &UsiEngineSession::onSearchFinished);
     connect(m_handler, &UsiProtocolHandler::checkmateReceived, this, &UsiEngineSession::onSearchFinished);
@@ -130,6 +131,8 @@ void UsiEngineSession::onProcessExited()
 void UsiEngineSession::quit()
 {
     m_launchFailurePending = false;
+    m_recoveryFailurePending = false;
+    m_recovering = false;
     m_startTimer.stop();
     clearSearchTimers();
     m_abandonTimer.stop();
@@ -161,7 +164,12 @@ void UsiEngineSession::onHandlerError(const QString& message)
     qCWarning(lcEngine) << "UsiEngineSession error:" << message;
     m_lastError = message;
     if (m_launching) return;
+    const bool wasRecovering = m_recovering;
     quit();
+    if (wasRecovering) {
+        emit recoveryFinished(false);
+        return;
+    }
     emit errorOccurred(message);
 }
 
@@ -186,8 +194,8 @@ bool UsiEngineSession::search(const UsiSearchRequest& request)
     }
     m_queued = request;
     m_stopQueued = false;
-    // 初期化中なら onInitialized、探索中なら前の結果が届いた後（onSearchEnded）で始める
-    if (isInitializing()) return true;
+    // 初期化中・ソフト復旧中・再同期中なら完了後に、探索中なら前の結果が届いた後（onSearchEnded）で始める
+    if (isInitializing() || m_recovering || m_handler->isSyncing()) return true;
     if (m_handler->isSearching()) {
         abandonRunningSearch();
         return true;
@@ -243,18 +251,84 @@ void UsiEngineSession::cancelSearch()
 void UsiEngineSession::onSearchEnded()
 {
     m_abandonTimer.stop();
-    if (m_queued && !isInitializing() && !m_handler->isSearching()) startQueuedSearch();
+    if (m_recovering) {
+        beginRecoverySync();
+        return;
+    }
+    if (m_queued && !isInitializing() && !m_handler->isSearching() && !m_handler->isSyncing()) startQueuedSearch();
 }
 
 void UsiEngineSession::onAbandonTimeout()
 {
     if (!m_handler->isSearching()) return;
+    if (m_recovering) {
+        m_recovering = false;
+        emit recoveryFinished(false);
+        return;
+    }
     onHandlerError(QCoreApplication::translate("Usi", "Timeout waiting for bestmove."));
 }
 
 void UsiEngineSession::onStopTimer()
 {
     stop();
+}
+
+void UsiEngineSession::onReplyTimeout()
+{
+    emit searchTimedOut();
+}
+
+void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
+{
+    clearSearchTimers();
+    m_queued.reset();
+    m_stopQueued = false;
+    m_abandonTimer.stop();
+    m_recoveryFailurePending = false;
+    if (!isRunning() || m_handler->state() == UsiProtocolHandler::State::NotStarted || m_handler->isInitializing()) {
+        m_recovering = false;
+        m_recoveryFailurePending = true;
+        QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
+        return;
+    }
+    m_recovering = true;
+    m_recoveryReadyTimeoutMs = qMax(1, readyTimeoutMs);
+    m_recoverySendUsiNewGame = sendUsiNewGame;
+    if (m_handler->isSearching()) {
+        m_handler->abandonSearch();
+        m_abandonTimer.start(qMax(1, stopTimeoutMs));
+        return;
+    }
+    beginRecoverySync();
+}
+
+void UsiEngineSession::beginRecoverySync()
+{
+    if (!m_recovering) return;
+    if (m_recoverySendUsiNewGame) m_handler->sendUsiNewGame();
+    if (!m_handler->requestReadySync(m_recoveryReadyTimeoutMs)) {
+        m_recovering = false;
+        m_recoveryFailurePending = true;
+        QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
+    }
+}
+
+void UsiEngineSession::onReadySynced(bool ok)
+{
+    if (!m_recovering) return;
+    m_recovering = false;
+    const QPointer<UsiEngineSession> guard(this);
+    emit recoveryFinished(ok);
+    if (guard && ok && m_queued && !isInitializing() && !m_handler->isSearching() && !m_handler->isSyncing()) {
+        startQueuedSearch();
+    }
+}
+
+void UsiEngineSession::reportRecoveryFailure()
+{
+    if (!std::exchange(m_recoveryFailurePending, false)) return;
+    emit recoveryFinished(false);
 }
 
 void UsiEngineSession::onSearchFinished()
@@ -270,6 +344,8 @@ void UsiEngineSession::clearSearchTimers()
 
 void UsiEngineSession::cancelCurrentOperation()
 {
+    m_recoveryFailurePending = false;
+    m_recovering = false;
     m_startTimer.stop();
     clearSearchTimers();
     m_abandonTimer.stop();

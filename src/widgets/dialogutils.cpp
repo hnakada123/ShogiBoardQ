@@ -151,6 +151,7 @@ namespace {
 /// 確認の問いの箱の形（操作名のボタンとキャンセル。既定と Esc はキャンセル）
 void setUpConfirmBox(QMessageBox& box, const QString& actionText)
 {
+    box.setOption(QMessageBox::Option::DontUseNativeDialog);
     box.setTextFormat(Qt::PlainText);   // 文には棋譜や定跡の文字列が入るので HTML として読まない
     box.button(QMessageBox::Yes)->setText(actionText);
     box.setDefaultButton(QMessageBox::Cancel);

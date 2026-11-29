@@ -6,7 +6,7 @@
 
 #include <QString>
 
-/// 盤そのもの（State）と盤面の規則は tsumeeditboard.h。こちらは Hayanagi の型を使わないので、
+/// 盤の操作と規則は TsumePositionOps（tsumepositionops.h）が担う。こちらは Hayanagi の型を使わないので、
 /// 候補局面を作る操作を使う側のヘッダーからも include できる。
 namespace TsumeEditBoard {
 
