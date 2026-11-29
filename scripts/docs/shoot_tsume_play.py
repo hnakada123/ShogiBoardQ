@@ -3,11 +3,12 @@
 
 usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
 
-play（既定）: 同梱の5手詰の問題集の第1問を開き、次の4枚を <出力フォルダ>/<言語>/ に書き出す:
+play（既定）: 同梱の5手詰の問題集の第1問を開き、次の5枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
   tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
+  tsume-mate-line.png   「詰み手順を見る」で開いた読み筋盤（△９五玉 の後の局面から ▲８五馬 までの詰み手順）
 list: 問題一覧の2枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
   tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
@@ -143,6 +144,11 @@ def main():
         move(8, 4, 9, 5)
         wait(lambda: widget("tsumeLeaveVariation")["enabled"], "the variation")
         shoot("tsume-variation.png")
+
+        # 「詰み手順を見る」で、応手の後の局面からの詰み手順を読み筋盤で開く
+        click("tsumeShowMateLine")
+        wait(lambda: window("tsumeMateLineWindow") is not None, "the mate line window")
+        shoot("tsume-mate-line.png", "tsumeMateLineWindow")
     finally:
         try:
             rpc(name, "app.quit")
