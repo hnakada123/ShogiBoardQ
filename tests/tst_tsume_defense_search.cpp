@@ -227,6 +227,15 @@ private slots:
         QTest::newRow("lance drop mate within 1") << lance << 1 << Proof::Status::Mate << 1 << QStringLiteral("L*1b");
         // 手数が残っていなければ、1手詰でも詰ませられない
         QTest::newRow("lance drop mate within 0") << lance << 0 << Proof::Status::TooLong << 0 << QString();
+        // 攻め方の最後の王手（玉方が応じた後は指せない）は、王手の後に詰んでいるかどうかだけで決まる。
+        // 手数が1手余っていても同じ（偶数の手数の指定）
+        QTest::newRow("lance drop mate within 2") << lance << 2 << Proof::Status::Mate << 1 << QStringLiteral("L*1b");
+        // 3手詰（７三馬、９六玉、９五飛）は、1手・2手では詰まない
+        const QString threePlies = QStringLiteral("+B8/9/2r6/9/k8/2+B6/9/9/9 b r4g4s4n4l18p 1");
+        QTest::newRow("three plies within 1") << threePlies << 1 << Proof::Status::TooLong << 0 << QString();
+        QTest::newRow("three plies within 2") << threePlies << 2 << Proof::Status::TooLong << 0 << QString();
+        QTest::newRow("three plies within 3") << threePlies << 3 << Proof::Status::Mate << 3 << QStringLiteral("9a7c");
+        QTest::newRow("three plies within 4") << threePlies << 4 << Proof::Status::Mate << 3 << QStringLiteral("9a7c");
         // 王手をかけられる駒が無い
         QTest::newRow("no check") << QStringLiteral("4k4/9/9/9/9/9/9/9/G8 b - 1") << unlimited
                                    << Proof::Status::NoMate << 0 << QString();

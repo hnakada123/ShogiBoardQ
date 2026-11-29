@@ -68,7 +68,8 @@ public:
         shogi::Move move{};
         /// solveLine() の Mate で exact のとき: 詰みまでの手順（plies 手）。たどりきれなければ空
         std::vector<shogi::Move> line;
-        std::uint64_t nodes = 0;    ///< 調べた局面の数
+        /// 調べた局面の数（攻め方の最後の王手の後で、詰んでいるかどうかだけを見た局面は数えない）
+        std::uint64_t nodes = 0;
     };
 
     /// 手数を限らない
@@ -95,7 +96,8 @@ private:
     static constexpr std::uint16_t kAssumedLength = 0xFFFE;   ///< 深さの上限で詰みと仮定した（手数は分からない）
     static constexpr std::uint16_t kRefutedAlways = 0xFFFF;   ///< 何手かけても詰まない
     static constexpr std::size_t kInitialSlots = std::size_t{1} << 16;
-    // 表の上限（どれも1件 16 バイト。合わせて 80MB）。見積もりは一杯になったら捨て、結論は一杯になったら探索をやめる
+    // 表の上限（どれも1件 16 バイト。合わせて 80MB。ほかに、鍵が表にあるかの印が1件 1 バイトで合わせて 4MB）。
+    // 見積もりは一杯になったら捨て、結論は一杯になったら探索をやめる
     static constexpr std::size_t kMaxEstimateSlots = std::size_t{1} << 21;    ///< 見積もり（約210万件・32MB）
     static constexpr std::size_t kMaxVerdictSlots = std::size_t{1} << 20;     ///< 局面ごとの結論（約105万件・16MB）
     static constexpr std::size_t kMaxProofSlots = std::size_t{1} << 20;       ///< 詰みの結論を引く盤の鍵（16MB）
@@ -104,6 +106,8 @@ private:
     static constexpr std::size_t kPathDisproofMarkBits = std::size_t{1} << 20;
     /// 玉方の合駒の、見積もり（反証数）の初期値の重み。攻め方に渡して困らない安い駒（歩）から調べる
     static constexpr std::uint32_t kDropWeight = 4;
+    /// 攻め方の最後の王手がこの数以上ある局面は、余裕（反証数のしきい値）が無くても、その場で全部の王手を確かめる
+    static constexpr std::size_t kEagerLastChecks = 8;
     /// 手数を限らない探索に使う時間（判定時間をこの数で割った長さ。ただし kUnlimitedMinMs 以上）
     static constexpr int kUnlimitedShare = 4;
     static constexpr int kUnlimitedMinMs = 100;
@@ -213,7 +217,9 @@ private:
         Disproof disproof;           ///< 不詰のとき: 頼っているもの
     };
 
-    /// 局面の鍵から値を引く表（空き番地法。7割を超えたら2倍にする）
+    /// 局面の鍵から値を引く表（空き番地法。7割を超えたら2倍にする）。
+    /// 引く鍵の大半は表に無い（初めて見る局面）。表は大きくてキャッシュに載らないので、鍵が表にあるかの印
+    /// （表の 1/16 の大きさのビットの列）を先に見て、無い鍵では表を引かない
     template <typename Value>
     class Table
     {
@@ -222,12 +228,15 @@ private:
         {
             // 引数の名前に slots は使えない（Qt のマクロ）
             m_slots.assign(size, Slot{});
+            m_marks.assign(size * kMarkBitsPerSlot / 64, 0);
             m_used = 0;
         }
         /// 値を全部捨てる（大きさは変えない）
         void clear() { reset(m_slots.size()); }
         const Value* find(std::uint64_t key) const
         {
+            const std::size_t bit = markOf(key);
+            if (((m_marks[bit >> 6] >> (bit & 63)) & 1) == 0) return nullptr;
             const std::size_t mask = m_slots.size() - 1;
             for (std::size_t i = static_cast<std::size_t>(key) & mask;; i = (i + 1) & mask) {
                 if (m_slots[i].key == key) return &m_slots[i].value;
@@ -242,6 +251,7 @@ private:
                 if (m_slots.size() >= maxSlots) return nullptr;
                 std::vector<Slot> old = std::move(m_slots);
                 m_slots.assign(old.size() * 2, Slot{});
+                m_marks.assign(m_slots.size() * kMarkBitsPerSlot / 64, 0);
                 m_used = 0;
                 for (const Slot& slot : old) {
                     if (slot.key != 0) *place(slot.key) = slot.value;
@@ -262,11 +272,20 @@ private:
                 if (m_slots[i].key == 0) {
                     m_slots[i].key = key;
                     ++m_used;
+                    const std::size_t bit = markOf(key);
+                    m_marks[bit >> 6] |= std::uint64_t{1} << (bit & 63);
                     return &m_slots[i].value;
                 }
             }
         }
+        /// key の印のビットの番号（表の番地に使う下位のビットとは別のビットから作る）
+        std::size_t markOf(std::uint64_t key) const
+        {
+            return static_cast<std::size_t>((key * 0x9E3779B97F4A7C15ULL) >> 20) & (m_slots.size() * kMarkBitsPerSlot - 1);
+        }
+        static constexpr std::size_t kMarkBitsPerSlot = 8;
         std::vector<Slot> m_slots;
+        std::vector<std::uint64_t> m_marks;
         std::size_t m_used = 0;
     };
 
@@ -325,6 +344,8 @@ private:
     /// 最短の手数を確かめた詰みの手順をたどって result.line に入れる（今の局面を手順の先へ進める）
     void followLine(Result& result, std::chrono::steady_clock::time_point deadline);
     Visit visit(Numbers limit, int depth, const Site& site);
+    /// 攻め方の最後の王手を指した後の今の局面（玉方の手番）の結論を child に入れる。詰んでいれば true
+    bool judgeAfterLastCheck(Child& child);
     Tally tally(const std::vector<Child>& children, bool attack) const;
     /// 表から引いた子の今の値（結論・手順の途中の局面への戻り・手順に頼る不詰の覚え・見積もりの順）。
     /// どれも無ければ（初めて見る局面）false
@@ -369,6 +390,7 @@ private:
     /// 深さごとの作業領域
     std::vector<std::vector<shogi::Move>> m_moves;
     std::vector<std::vector<Child>> m_children;
+    std::vector<shogi::Move> m_replies;     ///< judgeAfterLastCheck() の作業領域
     std::uint64_t m_nodes = 0;
     bool m_aborted = false;
     bool m_cancelled = false;

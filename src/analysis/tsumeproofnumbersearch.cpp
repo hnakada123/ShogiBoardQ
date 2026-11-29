@@ -386,6 +386,19 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
 
     std::vector<Child>& children = m_children[static_cast<std::size_t>(depth)];
     children.assign(moves.size(), Child{});
+    // 攻め方の最後の王手（玉方が応じた後は、もう指せない）: 王手の後の局面は、いま詰んでいるかどうかだけで決まる。
+    // 手数つきの探索はこの局面がいちばん多いので、1つずつ訪ねて表を引く代わりに、ここで確かめる
+    const bool lastCheck = attack && remaining <= 2;
+    if (lastCheck && moves.size() < kEagerLastChecks && moves.size() >= limit.dn) {
+        // 王手が少なく、全部を確かめる余裕が無い: 王手の数を反証数の見積もりにして戻る（上の玉方の局面が、
+        // 王手の少ない応手から調べられる）。王手が多い局面は、見積もりが大きくなって上の局面の間の行き来が
+        // 増えるだけなので、余裕が無くてもここで確かめる
+        const Numbers estimate{1, static_cast<std::uint32_t>(moves.size())};
+        storeEstimate(key, depth, estimate);
+        Visit unresolved;
+        unresolved.numbers = estimate;
+        return unresolved;
+    }
     for (std::size_t i = 0; i < moves.size(); ++i) {
         const shogi::Move& move = moves[i];
         const int moved = move.drop ? 0 : m_position.piece_at(move.from);
@@ -394,7 +407,10 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
         m_position.make_move(move, undo);
         children[i].key = keyOf(m_position);
         children[i].site = siteAfter(site, move, moved, captured, m_position.piece_at(move.to), attack);
+        const bool mated = lastCheck && judgeAfterLastCheck(children[i]);
         m_position.unmake_move(move, undo);
+        if (mated) break;       // 詰む王手が1つあればよい（残りの王手は調べない）
+        if (lastCheck) continue;
         if (!lookUp(children[i], !attack, depth + 1) && !attack && move.drop) {
             // 初めて見る合駒は、攻め方に渡して困らない安い駒から調べる（見積もりの初期値を変えるだけで、結論は変わらない）
             children[i].numbers.dn = 1 + kDropWeight * static_cast<std::uint32_t>(handKind(move.piece));
@@ -435,6 +451,22 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
     m_onPath.pop(key);
     if (m_aborted) return {};
     return conclude(key, site, depth, attack, current);
+}
+
+bool TsumeProofNumberSearch::judgeAfterLastCheck(Child& child)
+{
+    m_position.generate_legal_moves(m_replies);
+    if (m_replies.empty() && m_position.is_in_check(m_position.side_to_move())) {
+        child.numbers = {0, kInfinite};
+        child.length = 0;
+        child.proofHand = withDefenderLimits(Hand{}, child.site.hand);
+        storeProof(child.site, child.proofHand, 0);
+        return true;
+    }
+    // 応手があれば、攻め方の手数が足りない（手数の上限に頼る不詰。局面ごとの結論としては覚えない）
+    child.numbers = {kInfinite, 0};
+    child.disproof.limited = !m_replies.empty();
+    return false;
 }
 
 bool TsumeProofNumberSearch::concluded(std::uint64_t key, const Site& site, int remaining, Visit& result) const

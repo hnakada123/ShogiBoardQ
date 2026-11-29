@@ -190,6 +190,24 @@ private slots:
         QVERIFY2(result.nodes < 1000000, qPrintable(QString::number(result.nodes)));
     }
 
+    /// 実戦の局面（駒が多く、王手も応手も多い）の11手詰。「9手では詰まない」ことの確かめは、攻め方の最後の王手の後の
+    /// 局面（詰んでいるかどうかだけで決まる）がほとんどを占める。その局面を1つずつ訪ねて結論を表に覚えていた間は、
+    /// 結論の表が一杯になり、時間があっても判定できなかった（約147万局面で打ち切り）。その場で確かめれば約45万局面で済む
+    void decidesRealGamePositionWithinTheTables()
+    {
+        std::atomic_bool stop{false};
+        const QString sfen =
+            QStringLiteral("l2K3+R1/6g1p/4G2p1/pN1+B4L/2P2+r1L1/1p2p4/PP2P1+pk1/8L/7S1 b B2G2S3N4Ps4p 175");
+        const shogi::Position root = positionOf(sfen);
+        Proof search;
+        const auto result = search.solveLine(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
+        QCOMPARE(result.status, Proof::Status::Mate);
+        QVERIFY(result.exact);
+        QCOMPARE(result.plies, 11);
+        QVERIFY(TsumeCollection::validMateLine(sfen, usiLine(root, result.line)));
+        QVERIFY2(result.nodes < 1000000, qPrintable(QString::number(result.nodes)));
+    }
+
     /// 反復深化の探索が判定できる問題では、手数が同じになる。同梱の7手詰の第161〜200問
     /// （第163問・第196問は、手数を限らない探索が最初に見つける詰みが17手・19手）
     void agreesWithIterativeSearch()
