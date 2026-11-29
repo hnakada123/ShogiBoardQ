@@ -11378,7 +11378,7 @@ Please restart the application to apply the changes.</translation>
     <message>
         <location filename="../../src/app/mainwindow.ui" line="872"/>
         <source>秒読み音声の設定…</source>
-        <translation>Byoyomi Sound Settings...</translation>
+        <translation>Byoyomi Sound Settings…</translation>
     </message>
     <message>
         <location filename="../../src/app/mainwindow.ui" line="875"/>
