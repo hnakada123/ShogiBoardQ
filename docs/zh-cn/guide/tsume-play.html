@@ -51,6 +51,7 @@
             <li><a href="#playing">在棋盘上解题</a></li>
             <li><a href="#solution">解答</a></li>
             <li><a href="#variation">其他应手</a></li>
+            <li><a href="#copy-kifu">导出棋谱</a></li>
             <li><a href="#history">历史记录</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -248,7 +249,23 @@
     </div>
 </section>
 
-<section id="history" class="section section--alt">
+<section id="copy-kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">将查看过的手顺作为棋谱导出</h2>
+        <p class="section-desc">可以在主窗口的棋盘上浏览或研究解答和查看过的变化</p>
+        <p class="guide-step-text">在回放着法的画面中点击右下方的“复制棋谱”，程序会将显示的原手顺（解答；从“查看其他应手”打开时为已下着法）和在本题中查看过的防守方其他应手（变化），作为带变化的棋谱（KIF 格式）复制到剪贴板。变化的应手会附上“此应手之后，再过 1 手被将死”之类的注释，被将死的手顺最后会记上表示将死的终局行。标题为“诘棋 题目 36（5 手诘）”，对局者为“攻方”和“防守方”。</p>
+        <p class="guide-step-text">关闭诘棋画面和题集后，在主窗口打开“编辑”→“粘贴棋谱…”，依次点击“从剪贴板粘贴”和“导入”。之后可以在棋谱、候选变化和变化树中浏览变化，也可以在<a href="consideration.html">研究模式</a>中让引擎思考，或添加注释后保存（参见<a href="kifu-management.html#clipboard">剪贴板操作</a>）。</p>
+        <p class="guide-step-text">练习中（未回放着法时）不显示“复制棋谱”。从“查看其他应手”打开时，主线为已下着法，未显示过解答时不包含解答。查看过的变化会一直保留到切换题目为止，因此点击“继续解题”后再次回放着法并复制时也会包含在内。</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/tsume-play/tsume-copy-kifu.png" alt="导入了包含在“应手一览”中查看过的 △９二歩打 变化的棋谱后的主窗口。从候选变化切换到 △９二歩打，棋谱中显示应手的注释，变化树中显示解答和变化的分支" width="1328" height="980" loading="lazy">
+                    <p class="screenshot-caption">导入的棋谱：从候选变化切换到 △９二歩打 的变化后，棋谱中显示应手的注释，变化树中显示变化的分支</p>
+                </div>
+        </div>
+    </div>
+</section>
+
+<section id="history" class="section">
     <div class="section-inner">
         <h2 class="section-title">保留尝试历史，反复练习</h2>
         <p class="section-desc">未尝试的题目和以前解过的题目都能找到</p>
@@ -266,7 +283,7 @@
     </div>
 </section>
 
-<section id="display" class="section">
+<section id="display" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">调整为易于查看的大小和方向</h2>
         <p class="section-desc">文字和棋盘的大小可以分别更改</p>

@@ -51,6 +51,7 @@
             <li><a href="#playing">Play</a></li>
             <li><a href="#solution">Solution</a></li>
             <li><a href="#variation">Other replies</a></li>
+            <li><a href="#copy-kifu">Export</a></li>
             <li><a href="#history">History</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -248,7 +249,23 @@
     </div>
 </section>
 
-<section id="history" class="section section--alt">
+<section id="copy-kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Take Your Analysis to the Main Window</h2>
+        <p class="section-desc">Copy the solution and the variations you examined as a game record, then follow or analyze them on the main board</p>
+        <p class="guide-step-text">While you replay a line, click Copy game record at the bottom right. It copies the line shown (the solution, or the moves played when you opened it with Try other replies) and the defender's other replies you examined in this problem to the clipboard as a game record with variations (KIF format). Each examined reply gets a comment such as Mate in 1 after this reply, and lines that end in mate finish with checkmate. The title is Tsume shogi problem 36 (mate in 5 plies), and the players are Attacker and Defender.</p>
+        <p class="guide-step-text">Close the tsume screen and the problem list, open Edit → Paste Game Record… in the main window, and click Paste from Clipboard and then Import. You can follow the variations in the game record, Variations, and Branch Tree, analyze them with an engine in <a href="consideration.html">Consideration Mode</a>, or add comments and save the record (see <a href="kifu-management.html#clipboard">Clipboard Operations</a>).</p>
+        <p class="guide-step-text">Copy game record is hidden during play (when you are not replaying a line). When you opened the line with Try other replies, the main line is the moves you played, and the solution is not included unless you displayed it. The examined replies are kept until you switch problems, so they are included even if you resume play and replay a line again before copying.</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../../images/en/tsume-play/tsume-copy-kifu.png" alt="Main window after importing a game record that includes the △P*9b variation examined in All replies: the Variations list switched to △P*9b, the game record shows the reply comment, and the Branch Tree shows the solution and the variation" width="1397" height="1000" loading="lazy">
+                    <p class="screenshot-caption">The imported record: after switching to the △P*9b variation in Variations, the reply comment appears in the game record and the branch in the Branch Tree</p>
+                </div>
+        </div>
+    </div>
+</section>
+
+<section id="history" class="section">
     <div class="section-inner">
         <h2 class="section-title">Track Your Progress and Practice Again</h2>
         <p class="section-desc">Find both new puzzles and ones you have solved before</p>
@@ -266,7 +283,7 @@
     </div>
 </section>
 
-<section id="display" class="section">
+<section id="display" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">Adjust the Size and Board Orientation</h2>
         <p class="section-desc">Resize text and the board independently</p>

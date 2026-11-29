@@ -51,6 +51,7 @@
             <li><a href="#playing">盤上で解く</a></li>
             <li><a href="#solution">正解手順</a></li>
             <li><a href="#variation">別の応手</a></li>
+            <li><a href="#copy-kifu">棋譜に持ち出す</a></li>
             <li><a href="#history">挑戦履歴</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -247,7 +248,23 @@
     </div>
 </section>
 
-<section id="history" class="section section--alt">
+<section id="copy-kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">調べた手順を棋譜として持ち出す</h2>
+        <p class="section-desc">正解手順と調べた変化を、本体の盤でたどったり検討したりできます</p>
+        <p class="guide-step-text">手順を再生している画面の右下の「棋譜をコピー」を押すと、表示している元の手順（正解手順。「応手を調べる」から開いたときは対局の手順）と、この問題で調べた玉方の別の応手（変化）を、変化付きの棋譜（KIF 形式）としてクリップボードにコピーします。変化の応手には「この応手の後、あと1手で詰み」のようなコメントが付き、詰んだ手順は「詰み」で終わります。表題は「詰将棋 第36問（5手詰）」、対局者は「攻め方」「玉方」です。</p>
+        <p class="guide-step-text">詰将棋の画面と問題一覧を閉じてから、本体の「編集」→「棋譜貼り付け…」を開き、「クリップボードから貼り付け」→「取り込む」と押してください。棋譜欄・分岐候補・分岐ツリーで変化をたどれるほか、<a href="consideration.html">検討モード</a>でエンジンに読ませたり、コメントを足して保存したりできます（<a href="kifu-management.html#clipboard">クリップボード操作</a>）。</p>
+        <p class="guide-step-text">「棋譜をコピー」は、対局中（手順を再生していないとき）は表示しません。「応手を調べる」から開いたときの本譜は対局の手順で、正解手順を表示していなければ正解手順は含まれません。調べた変化は問題を切り替えるまで覚えているので、「対局に戻る」の後にもう一度手順を再生してからコピーしても含まれます。</p>
+        <div class="screenshot-gallery">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-play/tsume-copy-kifu.png" alt="「応手の一覧」で調べた △９二歩打 の変化を含む棋譜を取り込んだメインウィンドウ。分岐候補から △９二歩打 に移り、棋譜欄に応手のコメント、分岐ツリーに正解手順と変化の枝が表示されている" width="1341" height="980" loading="lazy">
+                    <p class="screenshot-caption">取り込んだ棋譜：分岐候補から △９二歩打 の変化に移ると、棋譜欄に応手のコメント、分岐ツリーに変化の枝</p>
+                </div>
+        </div>
+    </div>
+</section>
+
+<section id="history" class="section">
     <div class="section-inner">
         <h2 class="section-title">挑戦履歴を残して繰り返し練習</h2>
         <p class="section-desc">未挑戦の問題も、以前解いた問題も探せます</p>
@@ -265,7 +282,7 @@
     </div>
 </section>
 
-<section id="display" class="section">
+<section id="display" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">見やすい大きさと向きに調整</h2>
         <p class="section-desc">文字と将棋盤のサイズを個別に変更できます</p>

@@ -3,13 +3,15 @@
 
 usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
 
-play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の6枚を <出力フォルダ>/<言語>/ に書き出す:
+play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の7枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
   tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
   tsume-mate-line.png   「詰み手順を見る」で開いた読み筋盤（△９五玉 の後の局面から ▲８五馬 までの詰み手順）
   tsume-reply-list.png  第36問の正解手順の1手目 ▲９一飛打 の後で開いた「応手の一覧」（玉の移動2つと7通りの合駒）
+  tsume-copy-kifu.png   一覧の △９二歩打 の変化を調べて「棋譜をコピー」し、本体の「棋譜貼り付け…」で取り込んだ
+                        メインウィンドウ（分岐候補から △９二歩打 の変化に移り、分岐ツリーを出した）
 list: 問題一覧の2枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
   tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
@@ -46,7 +48,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SBQ_FRESH="1",
                SBQ_EXTRA_INI=f"[TsumeCollection]\nfile={COLLECTION}\nengine=@hayanagi")
-    subprocess.run([str(REPO / "scripts/docs/launch.sh"), name, language, display, "1300", "980"], check=True, env=env)
+    # メインウィンドウはガイドのほかの画像と同じ大きさ（英語は文字が長いので広くする）
+    width, height = ("1400", "1000") if language == "en" else ("1300", "980")
+    subprocess.run([str(REPO / "scripts/docs/launch.sh"), name, language, display, width, height], check=True, env=env)
 
     def call(method, **params):
         reply = rpc(name, method, params)
@@ -77,7 +81,9 @@ def main():
 
     def shoot(image, target=PLAY):
         time.sleep(0.5)
-        shot = call("screenshot.capture", target=target, output_dir=str(out))
+        # target が None ならメインウィンドウ
+        params = {"output_dir": str(out)} if target is None else {"target": target, "output_dir": str(out)}
+        shot = call("screenshot.capture", **params)
         Path(shot["path"]).replace(out / image)
         print(out / image)
 
@@ -167,6 +173,27 @@ def main():
         wait(lambda: "/" not in widget("tsumeReplyListStatus", replies)["text"]
              and widget("tsumeReplyListHeading", replies)["text"], "checking the replies")
         shoot("tsume-reply-list.png", replies)
+
+        # 一覧の3行目の △９二歩打 を押して変化に入り、「棋譜をコピー」で正解手順とこの変化を棋譜にする
+        call("widget.clickCell", target=replies, widget="tsumeReplyListTable", row=2, column=0)
+        wait(lambda: widget("tsumeLeaveVariation")["enabled"], "the interposition variation")
+        click("tsumeCopyKifu")
+        # 詰将棋の画面と問題一覧を閉じ、本体の「棋譜貼り付け…」でクリップボードの棋譜を取り込む
+        back_to_list()
+        call("dialog.close", target=LIST)
+        wait(lambda: window(LIST) is None, "closing the problem list")
+        call("action.trigger", name="actionPasteKifu")
+        wait(lambda: window("kifuPasteDialog") is not None, "the paste dialog")
+        call("dialog.clickButton", target="kifuPasteDialog", widget="pasteFromClipboard")
+        call("dialog.clickButton", target="kifuPasteDialog", widget="importKifu")
+        wait(lambda: window("kifuPasteDialog") is None, "importing the game record")
+        time.sleep(1.0)
+        # 分岐候補の △９二歩打 を押して変化に移る（棋譜欄に変化の手と応手のコメント、分岐ツリーに変化の枝）
+        call("kifu.goto", ply=2)
+        call("widget.showDock", widget="BranchTreeDock")
+        call("widget.clickCell", widget="kifuBranchTable", row=1, column=0)
+        time.sleep(0.5)
+        shoot("tsume-copy-kifu.png", None)
     finally:
         try:
             rpc(name, "app.quit")
