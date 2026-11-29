@@ -173,6 +173,23 @@ private slots:
         }
     }
 
+    /// 玉方の合駒が多い問題。合駒は駒の種類だけ局面が増えるが、合駒を取った後の詰みの結論を、取った駒を使わない証明なら
+    /// ほかの種類の合駒にも使う（証明駒）ので、調べる局面は少ない。31手詰の第804問は、使い回さないと約1300万局面
+    /// （20秒）かかり、使い回すと約20万局面で済む。調べる局面の数は、時間に関係なく決まる
+    void sharesProofsAcrossInterposedPieces()
+    {
+        std::atomic_bool stop{false};
+        const auto& problem = m_long[803];
+        const shogi::Position root = positionOf(problem.sfen);
+        Proof search;
+        const auto result = search.solveLine(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
+        QCOMPARE(result.status, Proof::Status::Mate);
+        QVERIFY(result.exact);
+        QCOMPARE(result.plies, 31);
+        QVERIFY(TsumeCollection::validMateLine(problem.sfen, usiLine(root, result.line)));
+        QVERIFY2(result.nodes < 1000000, qPrintable(QString::number(result.nodes)));
+    }
+
     /// 反復深化の探索が判定できる問題では、手数が同じになる。同梱の7手詰の第161〜200問
     /// （第163問・第196問は、手数を限らない探索が最初に見つける詰みが17手・19手）
     void agreesWithIterativeSearch()
@@ -228,8 +245,8 @@ private slots:
 
     void stopAndTimeLimit()
     {
-        // 31手詰の第804問: 最短の手数を確かめるのに20秒ほどかかる
-        const shogi::Position hard = positionOf(m_long[803].sfen);
+        // 31手詰の第276問: 最短の手数を確かめるのに数秒かかる（正解以外の初手 ３二-２二 が、30手近く王手が続いて詰まない）
+        const shogi::Position hard = positionOf(m_long[275].sfen);
         const shogi::Color attacker = hard.side_to_move();
         std::atomic_bool running{false};
         Proof search;
@@ -289,8 +306,9 @@ private slots:
     /// どちらの探索も判定時間内に結論を出せなければ、判定できなかったと知らせる
     void hardProblemTimesOut()
     {
-        QCOMPARE(search(m_long[803].sfen, 200, false).status, Status::Unknown);
-        QCOMPARE(search(m_long[803].sfen, 200, true).status, Status::Unknown);
+        // 31手詰の第276問は、最短の手数を確かめるのに数秒かかる
+        QCOMPARE(search(m_long[275].sfen, 200, false).status, Status::Unknown);
+        QCOMPARE(search(m_long[275].sfen, 200, true).status, Status::Unknown);
     }
 
     void cancelAndRestart()

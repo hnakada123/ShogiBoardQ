@@ -34,6 +34,11 @@
  *
  * 結論の根拠:
  * - 詰みは、玉方の全部の応手に攻め方の詰む手があること。証明した手順の長さ（手数の上限）を一緒に覚える
+ * - 詰みの結論は、盤（と手番）と「その証明に要る攻め方の持ち駒（証明駒）」で覚え、盤が同じで攻め方の持ち駒が
+ *   それ以上ある局面にも使う（同じ手順で詰む）。玉方の合駒は駒の種類だけ局面が増えるが、合駒を取った後の局面の
+ *   詰みが、取った駒を使わない証明なら、ほかの種類の合駒にもそのまま使える。駒の総数は探索の間変わらないので、
+ *   攻め方の持ち駒が多い局面は玉方の持ち駒が少なく、玉方の指せる手は増えない。玉方が1枚も持っていない種類の駒は、
+ *   攻め方が今の枚数を持ち続けることを証明駒に入れる（玉方がその駒を打てる局面には使わない）
  * - 不詰は「攻め方に王手が無い」「手数の上限に達した」「手順の途中の局面に戻る」だけから組み立てる
  *   （詰みがあるなら、同じ局面を繰り返さない詰みの手順がある）
  * - 局面に戻ることに頼った不詰は、頼った局面が今の手順にある間だけ使う（別の手順から来た同じ局面には使わない）
@@ -90,8 +95,15 @@ private:
     static constexpr std::uint16_t kAssumedLength = 0xFFFE;   ///< 深さの上限で詰みと仮定した（手数は分からない）
     static constexpr std::uint16_t kRefutedAlways = 0xFFFF;   ///< 何手かけても詰まない
     static constexpr std::size_t kInitialSlots = std::size_t{1} << 16;
-    static constexpr std::size_t kMaxSlots = std::size_t{1} << 21;            ///< 表1つの上限（16 バイト × 約210万 = 32MB）
+    // 表の上限（どれも1件 16 バイト。合わせて 80MB）。見積もりは一杯になったら捨て、結論は一杯になったら探索をやめる
+    static constexpr std::size_t kMaxEstimateSlots = std::size_t{1} << 21;    ///< 見積もり（約210万件・32MB）
+    static constexpr std::size_t kMaxVerdictSlots = std::size_t{1} << 20;     ///< 局面ごとの結論（約105万件・16MB）
+    static constexpr std::size_t kMaxProofSlots = std::size_t{1} << 20;       ///< 詰みの結論を引く盤の鍵（16MB）
+    static constexpr std::size_t kMaxProofs = std::size_t{1} << 20;           ///< 詰みの結論（16MB）
     static constexpr std::size_t kMaxPathDisproofs = std::size_t{1} << 18;
+    static constexpr std::size_t kPathDisproofMarkBits = std::size_t{1} << 20;
+    /// 玉方の合駒の、見積もり（反証数）の初期値の重み。攻め方に渡して困らない安い駒（歩）から調べる
+    static constexpr std::uint32_t kDropWeight = 4;
     /// 手数を限らない探索に使う時間（判定時間をこの数で割った長さ。ただし kUnlimitedMinMs 以上）
     static constexpr int kUnlimitedShare = 4;
     static constexpr int kUnlimitedMinMs = 100;
@@ -102,9 +114,47 @@ private:
         std::uint32_t dn = 1;
     };
 
-    /// 局面の結論（どの手順から来ても成り立つ）
+    /// 攻め方の持ち駒（歩・香・桂・銀・金・角・飛の枚数）。詰みの証明に要る持ち駒（証明駒）にも使う
+    struct Hand {
+        static constexpr int kKinds = 7;
+        std::uint64_t counts = 0;         ///< 駒の種類ごとに1バイト（歩が下位）
+
+        int count(int kind) const { return static_cast<int>((counts >> (8 * kind)) & 0x7F); }
+        void set(int kind, int count)
+        {
+            counts = (counts & ~(std::uint64_t{0xFF} << (8 * kind))) | (static_cast<std::uint64_t>(count) << (8 * kind));
+        }
+        void add(int kind) { counts += std::uint64_t{1} << (8 * kind); }
+        /// 1枚減らす（持っていなければそのまま）
+        void remove(int kind) { if (count(kind) > 0) counts -= std::uint64_t{1} << (8 * kind); }
+        /// どの種類も other 以上持っている
+        bool covers(Hand other) const
+        {
+            // 種類ごとに最上位ビットを立ててから引くと、足りない種類のビットだけが落ちる（隣の種類から借りない）
+            constexpr std::uint64_t guard = 0x0080808080808080ULL;
+            return (((counts | guard) - other.counts) & guard) == guard;
+        }
+        /// 種類ごとに、other の枚数に足りなければ増やす
+        void raise(Hand other);
+    };
+
+    /// 詰みの結論を引くための局面の見方: 盤（と手番）の鍵と、攻め方の持ち駒
+    struct Site {
+        std::uint64_t board = 0;
+        Hand hand;
+    };
+
+    /// 詰みの結論。盤が同じ局面のうち、攻め方の持ち駒が hand 以上のものは length 手以内に詰む
+    struct Proof {
+        Hand hand;                        ///< 証明に要る攻め方の持ち駒（証明駒）
+        std::uint16_t length = 0;
+        std::uint32_t next = 0;           ///< 同じ盤の次の結論（m_proofs の番号 + 1。0 は終わり）
+    };
+
+    /// 局面の結論のうち、局面ごとに覚えるもの（どの手順から来ても成り立つ）
     struct Verdict {
-        std::uint16_t mate = kNoLength;   ///< この手数以内に詰む
+        /// 深さの上限で詰みと仮定した局面に頼った詰み（手数は分からない。手数を限らない探索の間だけ使う）
+        bool assumedMate = false;
         std::uint16_t refuted = 0;        ///< 0: なし。kRefutedAlways: 何手でも詰まない。それ以外: (値 - 1) 手以内には詰まない
     };
 
@@ -135,6 +185,7 @@ private:
     struct Visit {
         Numbers numbers;
         int length = 0;              ///< 詰み（pn == 0）: 証明した手順の長さ
+        Hand proofHand;              ///< 詰み（pn == 0）: その証明に要る攻め方の持ち駒
         Disproof disproof;           ///< 不詰（dn == 0）が頼っているもの
     };
 
@@ -142,8 +193,10 @@ private:
     /// （見積もりは深さごとなので、ほかの子の見積もりが親の知らないうちに変わることはない）
     struct Child {
         std::uint64_t key = 0;
+        Site site;
         Numbers numbers;
         int length = 0;              ///< 詰み（pn == 0）: 証明した手順の長さ
+        Hand proofHand;              ///< 詰み（pn == 0）: その証明に要る攻め方の持ち駒
         Disproof disproof;           ///< 不詰（dn == 0）が頼っているもの
     };
 
@@ -154,6 +207,7 @@ private:
         Numbers bestNumbers;
         std::uint32_t second = 0;    ///< 2番目に小さい値
         int length = 0;              ///< 詰みのとき: 証明した手順の長さ
+        std::size_t shortest = 0;    ///< 攻め方の手番で詰みのとき: 手順がいちばん短い手
         std::size_t longest = 0;     ///< 玉方の手番で詰みのとき: 手順がいちばん長い応手
         std::size_t refuter = 0;     ///< 玉方の手番で不詰のとき: 不詰の応手
         Disproof disproof;           ///< 不詰のとき: 頼っているもの
@@ -225,6 +279,42 @@ private:
 
     Result search(const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
                   const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine);
+    /// 今の手順にある局面と深さ。入るのは深さの上限までの数で、消すのは入れた順の逆（探索の戻り）だけ
+    class Path
+    {
+    public:
+        void clear() { m_slots.fill(Slot{}); }
+        void push(std::uint64_t key, int depth)
+        {
+            std::size_t i = static_cast<std::size_t>(key) & kMask;
+            while (m_slots[i].key != 0) i = (i + 1) & kMask;
+            m_slots[i] = {key, depth};
+        }
+        /// 最後に入れた局面を消す（後から入れた局面が無いので、ほかの局面の探し方は変わらない）
+        void pop(std::uint64_t key)
+        {
+            std::size_t i = static_cast<std::size_t>(key) & kMask;
+            while (m_slots[i].key != key) i = (i + 1) & kMask;
+            m_slots[i] = Slot{};
+        }
+        /// key の局面の深さ（手順に無ければ nullptr）
+        const int* find(std::uint64_t key) const
+        {
+            for (std::size_t i = static_cast<std::size_t>(key) & kMask;; i = (i + 1) & kMask) {
+                if (m_slots[i].key == key) return &m_slots[i].depth;
+                if (m_slots[i].key == 0) return nullptr;
+            }
+        }
+
+    private:
+        struct Slot {
+            std::uint64_t key = 0;   ///< 0 は空き
+            int depth = 0;
+        };
+        static constexpr std::size_t kMask = 1023;      ///< 深さの上限（256）の4倍の番地
+        std::array<Slot, kMask + 1> m_slots{};
+    };
+
     Result run(int maxPlies, std::chrono::steady_clock::time_point deadline);
     /// 詰みを証明した今の局面の、最短の手数 plies と最初の手 move を確かめる（確かめられなくても、証明した分に直す）
     Settled settle(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
@@ -234,16 +324,28 @@ private:
     bool findMatingMove(int plies, shogi::Move& move);
     /// 最短の手数を確かめた詰みの手順をたどって result.line に入れる（今の局面を手順の先へ進める）
     void followLine(Result& result, std::chrono::steady_clock::time_point deadline);
-    Visit visit(Numbers limit, int depth);
+    Visit visit(Numbers limit, int depth, const Site& site);
     Tally tally(const std::vector<Child>& children, bool attack) const;
-    /// 表から引いた子の今の値（結論・手順の途中の局面への戻り・手順に頼る不詰の覚え・見積もりの順）
-    void lookUp(Child& child, bool childAttacks, int childDepth) const;
+    /// 表から引いた子の今の値（結論・手順の途中の局面への戻り・手順に頼る不詰の覚え・見積もりの順）。
+    /// どれも無ければ（初めて見る局面）false
+    bool lookUp(Child& child, bool childAttacks, int childDepth) const;
     /// 局面の結論が残りの手数で使えるなら result に入れる
-    bool concluded(std::uint64_t key, int remaining, Visit& result) const;
-    Visit conclude(std::uint64_t key, int depth, bool attack, const Tally& tally);
+    bool concluded(std::uint64_t key, const Site& site, int remaining, Visit& result) const;
+    Visit conclude(std::uint64_t key, const Site& site, int depth, bool attack, const Tally& tally);
     bool recall(std::uint64_t key, int remaining, Disproof& disproof) const;
     void remember(std::uint64_t key, const Dependencies& dependencies, int validUpTo);
-    void storeMate(std::uint64_t key, int length);
+    /// 今の局面（盤を全部見て作る。根と、手順をたどるときに使う）
+    Site siteOf(const shogi::Position& position) const;
+    /// site の局面から move を指した後の局面。moved・captured は指す前の、placed は指した後の盤の駒
+    Site siteAfter(const Site& site, const shogi::Move& move, int moved, int captured, int placed, bool attack) const;
+    /// site の局面に使える詰みの結論のうち、remaining 手以内でいちばん短いもの（無ければ nullptr）
+    const Proof* findProof(const Site& site, int remaining) const;
+    /// position が詰むと証明してある手数（証明していなければ kNoLength）
+    int provenLength(const shogi::Position& position) const;
+    /// 今の局面（玉方の手番）の証明駒に、玉方が持っていない種類の駒の分を足す
+    Hand withDefenderLimits(Hand proofHand, Hand attackerHand) const;
+    void storeProof(const Site& site, Hand proofHand, int length);
+    void storeAssumedMate(std::uint64_t key);
     void storeRefutation(std::uint64_t key, bool limited, int remaining);
     void storeEstimate(std::uint64_t key, int depth, Numbers numbers);
     void checkLimits();
@@ -254,11 +356,16 @@ private:
     int m_maxPlies = kUnlimited;     ///< 今の探索の手数の上限（根からの手数）
     /// 局面の結論。探索の段階（手数を限らない・限る・応手の確かめ）をまたいで引き継ぐ
     Table<Verdict> m_verdicts;
+    /// 詰みの結論（盤の鍵から、m_proofs の最初の結論の番号 + 1）。これも段階をまたいで引き継ぐ
+    Table<std::uint32_t> m_proofHeads;
+    std::vector<Proof> m_proofs;
     /// 結論の出ていない見積もり（深さごと）。一杯になったら捨てる
     Table<Numbers> m_estimates;
     /// 今の手順にある局面と深さ
-    std::unordered_map<std::uint64_t, int> m_onPath;
+    Path m_onPath;
     std::unordered_map<std::uint64_t, PathDisproof> m_pathDisproofs;
+    /// m_pathDisproofs にあるかもしれない局面の印（鍵の下位のビットごとに1ビット。無い局面を引かずに済ませる）
+    std::vector<std::uint64_t> m_pathDisproofMarks;
     /// 深さごとの作業領域
     std::vector<std::vector<shogi::Move>> m_moves;
     std::vector<std::vector<Child>> m_children;
