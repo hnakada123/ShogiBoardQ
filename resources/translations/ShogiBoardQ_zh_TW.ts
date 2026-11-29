@@ -15590,7 +15590,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/models/scoretext.cpp" line="13"/>
         <source>詰み</source>
-        <translation>詰棋</translation>
+        <translation>將死</translation>
     </message>
 </context>
 <context>
@@ -16361,7 +16361,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/core/terminaltype.cpp" line="50"/>
         <source>詰み</source>
-        <translation>詰棋</translation>
+        <translation>將死</translation>
     </message>
     <message>
         <location filename="../../src/core/terminaltype.cpp" line="51"/>
