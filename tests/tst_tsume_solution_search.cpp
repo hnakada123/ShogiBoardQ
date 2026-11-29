@@ -21,6 +21,7 @@
 #include "tsumesolutionsearch.h"
 
 Q_DECLARE_METATYPE(TsumeEvaluation::Status)
+Q_DECLARE_METATYPE(TsumeProofNumberSearch::Status)
 Q_DECLARE_METATYPE(TsumeProblem)
 
 namespace {
@@ -170,6 +171,51 @@ private slots:
             QVERIFY2(TsumeCollection::validMateLine(problem.sfen, line), where.constData());
             QVERIFY2(search.solve(root, attacker, plies - 2, kAmpleMs, stop).status == Proof::Status::TooLong,
                      where.constData());
+        }
+    }
+
+    /// 局面ごとの結論（不詰）の表が一杯になっても打ち切らず、調べた局面の数の少ない結論から捨てて続ける。
+    /// 表を最小（64番地。約44件で一杯）にしても、詰み（最短の手数と手順）・手数内に詰まない・何手かけても詰まないの
+    /// 結論は、既定の大きさの表と同じになる（捨てた分を調べ直すので、調べる局面は増える）
+    void continuesAfterVerdictTableIsFull_data()
+    {
+        QTest::addColumn<QString>("sfen");
+        QTest::addColumn<int>("maxPlies");
+        QTest::addColumn<Proof::Status>("status");
+        QTest::addColumn<int>("plies");
+        QTest::newRow("31 plies") << m_long[803].sfen << Proof::kNoPlyLimit << Proof::Status::Mate << 31;
+        // 31手詰の第35問は、29手以内には詰まない
+        QTest::newRow("not within 29") << problem35().sfen << 29 << Proof::Status::TooLong << 0;
+        // 王手は続けられるが、同じ局面に戻るだけで詰まない
+        QTest::newRow("perpetual check") << QStringLiteral("4k4/9/9/9/9/9/9/9/4R4 b - 1") << Proof::kNoPlyLimit
+                                         << Proof::Status::NoMate << 0;
+    }
+    void continuesAfterVerdictTableIsFull()
+    {
+        QFETCH(QString, sfen);
+        QFETCH(int, maxPlies);
+        QFETCH(Proof::Status, status);
+        QFETCH(int, plies);
+        std::atomic_bool stop{false};
+        const shogi::Position position = positionOf(sfen);
+        const shogi::Color attacker = position.side_to_move();
+
+        Proof ample;
+        const auto expected = ample.solveLine(position, attacker, maxPlies, kAmpleMs, stop);
+        QCOMPARE(expected.status, status);
+        QCOMPARE(expected.discardedVerdicts, std::uint64_t{0});
+
+        Proof::TableLimits limits;
+        limits.verdictSlots = 64;
+        Proof tight(limits);
+        const auto result = tight.solveLine(position, attacker, maxPlies, kAmpleMs, stop);
+        QVERIFY2(result.discardedVerdicts > 0, "the verdict table never became full");
+        QCOMPARE(result.status, status);
+        QCOMPARE(result.plies, plies);
+        QCOMPARE(result.exact, expected.exact);
+        if (status == Proof::Status::Mate) {
+            QVERIFY(result.exact);
+            QVERIFY(TsumeCollection::validMateLine(sfen, usiLine(position, result.line)));
         }
     }
 

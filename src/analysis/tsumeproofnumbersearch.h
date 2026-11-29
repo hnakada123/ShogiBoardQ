@@ -70,7 +70,19 @@ public:
         std::vector<shogi::Move> line;
         /// 調べた局面の数（攻め方の最後の王手の後で、詰んでいるかどうかだけを見た局面は数えない）
         std::uint64_t nodes = 0;
+        /// 局面ごとの結論の表が一杯になって捨てた結論の数（結論には影響しない。調べ直した分だけ時間がかかる）
+        std::uint64_t discardedVerdicts = 0;
     };
+
+    /// 表の大きさの上限。既定は実際の判定に使う大きさ。試験では小さくして、一杯になったときの動きを確かめる
+    struct TableLimits {
+        /// 局面ごとの結論（不詰）の表の番地の数（2のべき乗に切り下げ、64 より小さければ 64。7割まで使い、
+        /// 一杯になったら半分ほど捨てる）
+        std::size_t verdictSlots = std::size_t{1} << 20;
+    };
+
+    TsumeProofNumberSearch() = default;
+    explicit TsumeProofNumberSearch(TableLimits limits);
 
     /// 手数を限らない
     static constexpr int kNoPlyLimit = -1;
@@ -96,17 +108,18 @@ private:
     static constexpr std::uint16_t kAssumedLength = 0xFFFE;   ///< 深さの上限で詰みと仮定した（手数は分からない）
     static constexpr std::uint16_t kRefutedAlways = 0xFFFF;   ///< 何手かけても詰まない
     static constexpr std::size_t kInitialSlots = std::size_t{1} << 16;
-    // 表の上限（どれも1件 16 バイト。合わせて 80MB。ほかに、鍵が表にあるかの印が1件 1 バイトで合わせて 4MB）。
-    // 見積もりは一杯になったら捨てる。局面ごとの結論は、一杯になったら調べた局面の数の少ないものから半分ほど捨てる。
-    // 詰みの結論は手順をたどるのに要るので、一杯になったら探索をやめる
+    // 表の上限（どれも1件 16 バイト。局面ごとの結論の表 TableLimits::verdictSlots（約105万件・16MB）と合わせて 80MB。
+    // ほかに、鍵が表にあるかの印が1件 1 バイトで合わせて 4MB）。見積もりは一杯になったら捨てる。局面ごとの結論は、
+    // 一杯になったら調べた局面の数の少ないものから半分ほど捨てる。詰みの結論は手順をたどるのに要るので、一杯になったら探索をやめる
     static constexpr std::size_t kMaxEstimateSlots = std::size_t{1} << 21;    ///< 見積もり（約210万件・32MB）
-    static constexpr std::size_t kMaxVerdictSlots = std::size_t{1} << 20;     ///< 局面ごとの結論（約105万件・16MB）
     static constexpr std::size_t kMaxProofSlots = std::size_t{1} << 20;       ///< 詰みの結論を引く盤の鍵（16MB）
     static constexpr std::size_t kMaxProofs = std::size_t{1} << 20;           ///< 詰みの結論（16MB）
     static constexpr std::size_t kMaxPathDisproofs = std::size_t{1} << 18;
     static constexpr std::size_t kPathDisproofMarkBits = std::size_t{1} << 20;
     /// 玉方の合駒の、見積もり（反証数）の初期値の重み。攻め方に渡して困らない安い駒（歩）から調べる
     static constexpr std::uint32_t kDropWeight = 4;
+    /// 表の番地の数の下限（印のビットの列が1語以上になるように）
+    static constexpr std::size_t kMinSlots = 64;
     /// 攻め方の最後の王手がこの数以上ある局面は、余裕（反証数のしきい値）が無くても、その場で全部の王手を確かめる
     static constexpr std::size_t kEagerLastChecks = 8;
     /// 手数を限らない探索に使う時間（判定時間をこの数で割った長さ。ただし kUnlimitedMinMs 以上）
@@ -416,6 +429,8 @@ private:
     std::vector<std::vector<shogi::Move>> m_moves;
     std::vector<std::vector<Child>> m_children;
     std::vector<shogi::Move> m_replies;     ///< judgeAfterLastCheck() の作業領域
+    std::size_t m_verdictSlots = TableLimits{}.verdictSlots;   ///< 局面ごとの結論の表の番地の数の上限
+    std::uint64_t m_discardedVerdicts = 0;
     std::uint64_t m_nodes = 0;
     bool m_aborted = false;
     bool m_cancelled = false;

@@ -102,6 +102,14 @@ void TsumeProofNumberSearch::Dependencies::merge(const Dependencies& other)
     shallowest = std::min(shallowest, otherShallowest);
 }
 
+TsumeProofNumberSearch::TsumeProofNumberSearch(TableLimits limits)
+{
+    // 表の番地の数は2のべき乗（番地を下位のビットで決める）
+    std::size_t slots = kMinSlots;
+    while (slots * 2 <= limits.verdictSlots) slots *= 2;
+    m_verdictSlots = slots;
+}
+
 TsumeProofNumberSearch::Result TsumeProofNumberSearch::solve(const shogi::Position& position, shogi::Color attacker,
                                                              int maxPlies, int timeLimitMs, const std::atomic_bool& stop,
                                                              const std::atomic_bool* alsoStop)
@@ -126,7 +134,8 @@ TsumeProofNumberSearch::Result TsumeProofNumberSearch::search(const shogi::Posit
     m_attacker = attacker;
     m_stop = &stop;
     m_alsoStop = alsoStop;
-    m_verdicts.reset(kInitialSlots);
+    m_verdicts.reset(std::min(kInitialSlots, m_verdictSlots));
+    m_discardedVerdicts = 0;
     m_proofHeads.reset(kInitialSlots);
     m_proofs.clear();
     m_estimates.reset(kInitialSlots);
@@ -177,6 +186,7 @@ TsumeProofNumberSearch::Result TsumeProofNumberSearch::search(const shogi::Posit
         if (wantLine && result.exact) followLine(result, deadline);
     }
     result.nodes = m_nodes;
+    result.discardedVerdicts = m_discardedVerdicts;
     return result;
 }
 
@@ -800,7 +810,7 @@ void TsumeProofNumberSearch::storeProof(const Site& site, Hand proofHand, int le
 
 TsumeProofNumberSearch::Verdict* TsumeProofNumberSearch::obtainVerdict(std::uint64_t key)
 {
-    if (Verdict* verdict = m_verdicts.obtain(key, kMaxVerdictSlots)) return verdict;
+    if (Verdict* verdict = m_verdicts.obtain(key, m_verdictSlots)) return verdict;
     // 一杯: 局面ごとの結論は探索を速くするだけ（捨てても、調べ直せば同じ結論になる）。
     // 調べた局面の数の少ない（調べ直しやすい）結論から、半分ほど捨てる
     std::vector<std::uint32_t> works;
@@ -809,8 +819,10 @@ TsumeProofNumberSearch::Verdict* TsumeProofNumberSearch::obtainVerdict(std::uint
     const auto middle = works.begin() + static_cast<std::ptrdiff_t>(works.size() / 2);
     std::nth_element(works.begin(), middle, works.end());
     const std::uint32_t threshold = works.empty() ? 0 : *middle;
+    const std::size_t before = m_verdicts.size();
     m_verdicts.retain([threshold](const Verdict& verdict) { return verdict.work > threshold; });
-    Verdict* verdict = m_verdicts.obtain(key, kMaxVerdictSlots);
+    m_discardedVerdicts += before - m_verdicts.size();
+    Verdict* verdict = m_verdicts.obtain(key, m_verdictSlots);
     if (!verdict) m_aborted = true;
     return verdict;
 }
