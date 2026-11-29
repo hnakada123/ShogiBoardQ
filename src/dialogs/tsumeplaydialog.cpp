@@ -10,6 +10,7 @@
 #include "tsumeshogisettings.h"
 #include "tsumeprogressstore.h"
 #include "tsumelinereplay.h"
+#include "tsumekifuexport.h"
 #include "tsumereplylistwindow.h"
 #include "tsumereplysurvey.h"
 #include "pvboarddialog.h"
@@ -31,6 +32,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include "applicationfonts.h"
+#include "gameinfokeys.h"
 #include "kifupresentation.h"
 #include "pvtext.h"
 #include "sfenvalidator.h"
@@ -178,6 +180,14 @@ void TsumePlayDialog::buildUi()
     buttons->addWidget(fontDecrease);
     buttons->addWidget(fontIncrease);
     buttons->addStretch();
+    // 「棋譜をコピー」は手順を再生している間だけ置く（対局中は手順を見せない）
+    m_replayUi.copyKifu = new QPushButton(tr("棋譜をコピー"), this);
+    m_replayUi.copyKifu->setObjectName(QStringLiteral("tsumeCopyKifu"));
+    m_replayUi.copyKifu->setToolTip(
+        tr("表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。"
+           "本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。"));
+    connect(m_replayUi.copyKifu, &QPushButton::clicked, this, &TsumePlayDialog::copyKifu);
+    m_replayUi.copyKifuSlot = addReviewSlot(m_replayUi.copyKifu, &m_replayUi.copyKifuIdle, buttons);
     auto* close = new QPushButton(tr("一覧に戻る"), this);
     close->setObjectName(QStringLiteral("tsumeBackToCollection"));
     close->setAutoDefault(false);
@@ -254,12 +264,12 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     m_replayUi.mateLine->setObjectName(QStringLiteral("tsumeShowMateLine"));
     m_replayUi.mateLine->setToolTip(tr("この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。"));
     connect(m_replayUi.mateLine, &QPushButton::clicked, this, &TsumePlayDialog::openMateLine);
-    m_replayUi.mateLineSlot = addReviewSlot(m_replayUi.mateLine, &m_replayUi.mateLineIdle);
+    m_replayUi.mateLineSlot = addReviewSlot(m_replayUi.mateLine, &m_replayUi.mateLineIdle, m_viewer->toolbarLayout());
     m_replayUi.replyList = new QPushButton(tr("応手の一覧"), this);
     m_replayUi.replyList->setObjectName(QStringLiteral("tsumeReplyList"));
     m_replayUi.replyList->setToolTip(tr("玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。"));
     connect(m_replayUi.replyList, &QPushButton::clicked, this, &TsumePlayDialog::openReplyList);
-    m_replayUi.replyListSlot = addReviewSlot(m_replayUi.replyList, &m_replayUi.replyListIdle);
+    m_replayUi.replyListSlot = addReviewSlot(m_replayUi.replyList, &m_replayUi.replyListIdle, m_viewer->toolbarLayout());
 
     m_replayUi.modeButton = new QStackedWidget(this);
     m_replayUi.modeButton->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
@@ -277,16 +287,16 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     layout->addWidget(m_viewer, 1);
 }
 
-QStackedWidget* TsumePlayDialog::addReviewSlot(QPushButton* button, QWidget** idle)
+QStackedWidget* TsumePlayDialog::addReviewSlot(QPushButton* button, QWidget** idle, QHBoxLayout* row)
 {
-    // 出さないときも幅を取っておき、切り替えで盤の上の操作列の配置を変えない（「探索中止」「再判定」の場所と同じ）
+    // 出さないときも幅を取っておき、切り替えで操作列の配置を変えない（「探索中止」「再判定」の場所と同じ）
     auto* slot = new QStackedWidget(this);
     slot->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     *idle = new QWidget(this);
     slot->addWidget(*idle);
     button->setAutoDefault(false);
     slot->addWidget(button);
-    m_viewer->toolbarLayout()->addWidget(slot);
+    row->addWidget(slot);
     return slot;
 }
 
@@ -672,6 +682,28 @@ void TsumePlayDialog::copyLine()
     QApplication::clipboard()->setText(KifuPresentation::pv(PvText::play(m_problem.sfen, m_replay->moves())));
 }
 
+void TsumePlayDialog::copyKifu()
+{
+    if (!reviewing() || !m_replay->available()) return;
+    // 本譜は表示している元の手順（正解手順か対局の手順）。調べた変化は、応手に結果のコメントを付ける
+    QList<TsumeKifuExport::Line> lines{{m_replay->baseMoves(), -1, {}}};
+    const QList<TsumeLineReplay::ExaminedLine>& examined = m_replay->examinedLines();
+    for (const TsumeLineReplay::ExaminedLine& line : examined) {
+        const TsumeLineReplay::Variation& variation = line.variation;
+        lines.append({line.moves, variation.replyPly,
+                      variation.mate ? tr("この応手の後、あと%1手で詰み").arg(variation.plies) : tr("この応手の後は詰まない")});
+    }
+    const bool attackerIsBlack = m_session->attackerIsBlack();
+    const QList<KifGameInfoItem> info{
+        {GameInfoKeys::kTitle, tr("詰将棋 第%1問（%2手詰）").arg(m_number).arg(m_totalPlies)},
+        {GameInfoKeys::kBlackPlayer, attackerIsBlack ? tr("攻め方") : tr("玉方")},
+        {GameInfoKeys::kWhitePlayer, attackerIsBlack ? tr("玉方") : tr("攻め方")},
+    };
+    QApplication::clipboard()->setText(TsumeKifuExport::kifLines(m_problem.sfen, lines, info).join(QLatin1Char('\n')));
+    m_infoUi.status->setText(tr("棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、"
+                                "本体の「編集」→「棋譜貼り付け…」で開けます。").arg(examined.size()));
+}
+
 void TsumePlayDialog::returnToGame()
 {
     if (!reviewing()) return;
@@ -725,6 +757,7 @@ TsumePlayDialog::ControlStates TsumePlayDialog::controlStates() const
         controls.leaveVariation = available && m_replay->variation().has_value();
         controls.mateLine = available && m_replay->replyMate().has_value();
         controls.replyList = available;
+        controls.copyKifu = available;
         controls.returnToGame = true;
         break;
     }
@@ -751,6 +784,8 @@ void TsumePlayDialog::applyControlStates()
     m_replayUi.mateLine->setEnabled(controls.mateLine);
     m_replayUi.replyList->setEnabled(controls.replyList);
     m_replayUi.replyListSlot->setCurrentWidget(reviewing() ? m_replayUi.replyList : m_replayUi.replyListIdle);
+    m_replayUi.copyKifu->setEnabled(controls.copyKifu);
+    m_replayUi.copyKifuSlot->setCurrentWidget(reviewing() ? m_replayUi.copyKifu : m_replayUi.copyKifuIdle);
     m_replayUi.mateLineSlot->setCurrentWidget(controls.mateLine ? m_replayUi.mateLine : m_replayUi.mateLineIdle);
     m_replayUi.returnToGame->setEnabled(controls.returnToGame);
 

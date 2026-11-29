@@ -7,9 +7,12 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 
+#include "kifuloadparser.h"
 #include "position.h"
+#include "shogiposition.h"
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
+#include "tsumekifuexport.h"
 #include "tsumelinereplay.h"
 #include "tsumepositionanalyzer.h"
 #include "tsumeprogressstore.h"
@@ -626,6 +629,87 @@ private slots:
         survey.survey(position, 200);
         QVERIFY(survey.checking());
         survey.cancel();
+    }
+
+    /// 表示した変化は、問題を替えるまで覚える（「棋譜をコピー」で変化として書き出す）
+    void examinedLinesAreRecorded()
+    {
+        const TsumeProblem& problem = problem34();
+        TsumeLineReplay replay;
+        showSolution(replay, problem.sfen, 15);
+        QVERIFY(replay.examinedLines().isEmpty());
+        // 手順の応手は変化ではない
+        QCOMPARE(replay.playReply(problem.referenceMoves.at(15), kAmpleMs), Reply::Shown);
+        QVERIFY(replay.examinedLines().isEmpty());
+        replay.seek(15);
+        QCOMPARE(replay.playReply(QStringLiteral("1d1e"), kAmpleMs), Reply::Checking);
+        QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
+        const QStringList variation = problem.referenceMoves.mid(0, 15) + QStringList{QStringLiteral("1d1e"), QStringLiteral("3f2f")};
+        QCOMPARE(replay.examinedLines().size(), 1);
+        QCOMPARE(replay.examinedLines().first().moves, variation);
+        QCOMPARE(replay.examinedLines().first().variation.replyPly, 15);
+        QVERIFY(replay.examinedLines().first().variation.mate);
+        QCOMPARE(replay.examinedLines().first().variation.plies, 1);
+        // 同じ変化をもう一度表示しても1つ（結果を渡して変化に入っても同じ）
+        replay.leaveVariation();
+        const TsumeEvaluation known{TsumeEvaluation::Status::Mate, 1, {QStringLiteral("3f2f")}, {}};
+        QCOMPARE(replay.playReply(QStringLiteral("1d1e"), kAmpleMs, known), Reply::Branched);
+        QCOMPARE(replay.examinedLines().size(), 1);
+        // 元の手順に戻っても、別の手順を出し直しても覚えている
+        replay.leaveVariation();
+        replay.showSolution(0, kAmpleMs);
+        QCOMPARE(replay.examinedLines().size(), 1);
+        // 問題を替えると忘れる
+        replay.configure(problem.sfen, {}, m_store.get());
+        QVERIFY(replay.examinedLines().isEmpty());
+    }
+
+    /// 「棋譜をコピー」の KIF: 本譜と調べた変化を変化付きの棋譜にし、詰んだ手順は「詰み」で終える。
+    /// 本体の「棋譜貼り付け」と同じ読み込み（KifuLoadParser::parseText）で読み戻せる
+    void kifuExportRoundTrip()
+    {
+        const TsumeProblem& problem = problem34();
+        const QStringList base = problem.referenceMoves;
+        const QStringList variation = base.mid(0, 15) + QStringList{QStringLiteral("1d1e"), QStringLiteral("3f2f")};
+        // 同じ手順を2回渡しても1つの変化にまとめ、コメントは最初に足したときのもの
+        const QList<TsumeKifuExport::Line> lines{
+            {base, -1, {}},
+            {variation, 15, QStringLiteral("この応手の後、あと1手で詰み")},
+            {variation, 15, QStringLiteral("2回目のコメント")},
+        };
+        const QList<KifGameInfoItem> info{{QStringLiteral("表題"), QStringLiteral("詰将棋 第34問（31手詰）")},
+                                          {QStringLiteral("先手"), QStringLiteral("攻め方")},
+                                          {QStringLiteral("後手"), QStringLiteral("玉方")}};
+        const QString text = TsumeKifuExport::kifLines(problem.sfen, lines, info).join(QLatin1Char('\n'));
+        QVERIFY2(text.contains(QStringLiteral("表題：詰将棋 第34問（31手詰）")) && text.contains(QStringLiteral("先手：攻め方"))
+                     && text.contains(QStringLiteral("後手：玉方")) && text.contains(QStringLiteral("変化：16手"))
+                     && text.contains(QStringLiteral("*この応手の後、あと1手で詰み")) && !text.contains(QStringLiteral("2回目")),
+                 qPrintable(text));
+
+        const KifuLoadResult loaded = KifuLoadParser::parseText(text);
+        QVERIFY2(loaded.success, qPrintable(loaded.error));
+        QCOMPARE(loaded.format, KifuFormat::Kif);
+        const auto start = Position::fromSfen(loaded.startSfen());
+        const auto expected = Position::fromSfen(problem.sfen);
+        QVERIFY(start && expected);
+        QCOMPARE(start->positionKey(), expected->positionKey());
+        QCOMPARE(loaded.record.mainline.usiMoves(), base);
+        QVERIFY(loaded.record.mainline.terminal());
+        QCOMPARE(loaded.record.mainline.terminal()->terminal, TerminalType::Checkmate);
+        QCOMPARE(loaded.record.variations.size(), 1);
+        const KifVariation& branch = loaded.record.variations.first();
+        QCOMPARE(branch.startPly, 16);
+        QCOMPARE(branch.line.usiMoves(), (QStringList{QStringLiteral("1d1e"), QStringLiteral("3f2f")}));
+        QCOMPARE(branch.line.entries.first().comment.trimmed(), QStringLiteral("この応手の後、あと1手で詰み"));
+        QVERIFY(branch.line.terminal());
+        QCOMPARE(branch.line.terminal()->terminal, TerminalType::Checkmate);
+
+        // 詰んでいない手順は「詰み」で終えない
+        const KifuLoadResult partial = KifuLoadParser::parseText(
+            TsumeKifuExport::kifLines(problem.sfen, {{base.mid(0, 3), -1, {}}}, {}).join(QLatin1Char('\n')));
+        QVERIFY2(partial.success, qPrintable(partial.error));
+        QCOMPARE(partial.record.mainline.usiMoves(), base.mid(0, 3));
+        QVERIFY(!partial.record.mainline.terminal());
     }
 
     /// 問題を替えた後に届く答えは、新しい問題の手順に使わない

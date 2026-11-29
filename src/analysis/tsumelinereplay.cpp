@@ -20,6 +20,7 @@ void TsumeLineReplay::configure(const QString& sfen, const QString& enginePath, 
     m_solution.clear();
     m_baseMoves.clear();
     m_variation.reset();
+    m_examined.clear();
     forgetFailure();
     setLine({});
     m_ply = m_requested = 0;
@@ -312,5 +313,10 @@ void TsumeLineReplay::replyChecked(const TsumeEvaluation& result)
     variation.plies = mate ? result.plies : 0;
     m_variation = variation;
     setLine(moves);
+    // 表示した変化を覚える（同じ手順を何度表示しても1つ）
+    const bool known = std::any_of(m_examined.cbegin(), m_examined.cend(), [this](const ExaminedLine& line) {
+        return line.moves == m_moves;
+    });
+    if (!known) m_examined.append({m_moves, variation});
     display(m_reply.ply + 1);
 }

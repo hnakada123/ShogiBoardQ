@@ -25,6 +25,7 @@
 #include <QTableView>
 #include <QTranslator>
 #include "tsumelinereplay.h"
+#include "kifuloadparser.h"
 #include "tsumereplylistwindow.h"
 #include "tsumereplysurvey.h"
 #include "pvboarddialog.h"
@@ -957,6 +958,17 @@ private slots:
         auto* mateWindow = window.findChild<PvBoardDialog*>(QStringLiteral("tsumeMateLineWindow"));
         QVERIFY(mateWindow && mateWindow->isVisible());
         QCOMPARE(mateWindow->findChild<PvMoveStrip*>()->positionCount(), 2);   // 応手の後の局面＋▲４三龍
+        // 「棋譜をコピー」の本譜は対局の手順で、正解手順は書かない（対局中は正解手順を見せない）
+        auto* copyKifu = window.findChild<QPushButton*>(QStringLiteral("tsumeCopyKifu"));
+        QVERIFY(copyKifu->isVisible() && copyKifu->isEnabled());
+        QTest::mouseClick(copyKifu, Qt::LeftButton);
+        const KifuLoadResult copied = KifuLoadParser::parseText(QApplication::clipboard()->text());
+        QVERIFY2(copied.success, qPrintable(copied.error));
+        QCOMPARE(copied.record.mainline.usiMoves(), session->moves());
+        QCOMPARE(copied.record.variations.size(), 1);
+        QCOMPARE(copied.record.variations.first().startPly, 2);
+        QCOMPARE(copied.record.variations.first().line.usiMoves().first(), QStringLiteral("4d3d"));
+        QVERIFY2(status->text().contains(QStringLiteral("調べた変化: 1")), qPrintable(status->text()));
 
         // 対局に戻ると、調べる前の局面・残り手数・状態表示に戻る
         QTest::mouseClick(resume, Qt::LeftButton);
@@ -1121,10 +1133,37 @@ private slots:
         QTest::qWait(50);
         QCOMPARE(boardRectInWindow(view), boardRect);
 
+        // 「棋譜をコピー」: 正解手順を本譜に、調べた2つの変化（△９二歩打・△８三玉）を2手目の変化にした KIF。
+        // 変化の応手には結果のコメントを付け、詰んだ手順は「詰み」で終える。本体の「棋譜貼り付け」と同じ読み込みで読める
+        auto* copyKifu = window.findChild<QPushButton*>(QStringLiteral("tsumeCopyKifu"));
+        QVERIFY(copyKifu->isVisible() && copyKifu->isEnabled());
+        QTest::mouseClick(copyKifu, Qt::LeftButton);
+        const QString kifu = QApplication::clipboard()->text();
+        QVERIFY2(kifu.contains(QStringLiteral("表題：詰将棋 第36問（5手詰）")) && kifu.contains(QStringLiteral("先手：攻め方"))
+                     && kifu.contains(QStringLiteral("後手：玉方")),
+                 qPrintable(kifu));
+        const KifuLoadResult copied = KifuLoadParser::parseText(kifu);
+        QVERIFY2(copied.success, qPrintable(copied.error));
+        QCOMPARE(copied.record.mainline.usiMoves(), problem.referenceMoves);
+        QCOMPARE(copied.record.mainline.terminal()->terminal, TerminalType::Checkmate);
+        QCOMPARE(copied.record.variations.size(), 2);
+        QStringList replies;
+        for (const KifVariation& branch : copied.record.variations) {
+            QCOMPARE(branch.startPly, 2);
+            replies.append(branch.line.usiMoves().first());
+            QCOMPARE(branch.line.entries.first().comment.trimmed(), QStringLiteral("この応手の後、あと1手で詰み"));
+            QCOMPARE(branch.line.terminal()->terminal, TerminalType::Checkmate);
+        }
+        QCOMPARE(replies, (QStringList{QStringLiteral("P*9b"), QStringLiteral("9c8c")}));
+        QVERIFY2(status->text().contains(QStringLiteral("棋譜をコピーしました")) && status->text().contains(QStringLiteral("調べた変化: 2")),
+                 qPrintable(status->text()));
+        QCOMPARE(boardRectInWindow(view), boardRect);
+
         // 対局に戻ると閉じる（対局中は手順を見せない）。開き直すと、覚えた結果ですぐに並べる
         QTest::mouseClick(resume, Qt::LeftButton);
         QTRY_VERIFY(listWindows().isEmpty());
         QVERIFY(!survey->checking());
+        QVERIFY(!copyKifu->isVisible());   // 対局中は棋譜をコピーできない
         QTest::mouseClick(showSolution, Qt::LeftButton);
         QTRY_VERIFY(replay->available());
         QTest::mouseClick(word(1), Qt::LeftButton);
@@ -1148,7 +1187,7 @@ private slots:
             for (const int fontSize : {10, 24}) QTest::addRow("%s-%d", language, fontSize) << QString::fromLatin1(language) << fontSize;
         }
     }
-    /// 盤の上の「詰み手順を見る」「応手の一覧」の場所を足しても、画面の最小の幅は4言語とも変わらない
+    /// 「詰み手順を見る」「応手の一覧」（盤の上）・「棋譜をコピー」（最下段）の場所を足しても、画面の最小の幅は4言語とも変わらない
     /// （再生の操作欄に「応手の一覧」を置くと、英語の画面の最小の幅が広がった）
     void reviewButtonsKeepMinimumWidth()
     {
@@ -1163,7 +1202,7 @@ private slots:
             TsumePlayDialog window;
             if (!withSlots) {
                 // 表示する前にボタンの幅を0にして、ボタンを置く前の配置で測る（置いた行がどこでも、その行が縮む）
-                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList"})
+                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList", "tsumeCopyKifu"})
                     window.findChild<QPushButton*>(QLatin1String(name))->setFixedSize(0, 0);
             }
             window.setProblem(problems[0], 1, {}, nullptr, 5);

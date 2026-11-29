@@ -524,6 +524,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumelinereplay.h
     src/analysis/tsumereplysurvey.cpp
     src/analysis/tsumereplysurvey.h
+    src/analysis/tsumekifuexport.cpp
+    src/analysis/tsumekifuexport.h
     src/analysis/tsumethreadbudget.h
     resources/tsumeshogi.qrc
 )

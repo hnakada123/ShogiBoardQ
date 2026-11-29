@@ -49,6 +49,11 @@ public:
         bool mate = false;  ///< 応手の後に詰む（false は詰まない。手順は応手で終わる）
         int plies = 0;      ///< mate: 応手の後の、詰みまでの手数
     };
+    /// 表示した変化（「棋譜をコピー」で変化として書き出す）
+    struct ExaminedLine {
+        QStringList moves;     ///< 開始局面からの手順（分かれるまでの手＋応手＋詰みまでの手順。詰まなければ応手まで）
+        Variation variation;   ///< 表示したときの変化（最後の応手の手数と、詰むか・詰みまでの手数）
+    };
     /// 最後に指した別の応手の後の、詰みまでの手順
     struct ReplyMate {
         QString sfen;        ///< 応手の後の局面（攻め方の手番）
@@ -101,6 +106,8 @@ public:
     const std::optional<Variation>& variation() const { return m_variation; }
     /// 表示中の変化の、最後の応手の後の詰みまでの手順（詰まない変化・別の応手を確かめている間は nullopt）
     std::optional<ReplyMate> replyMate() const;
+    /// この問題で表示した変化（表示した順。同じ手順は1つ。問題を替える configure で忘れる）
+    const QList<ExaminedLine>& examinedLines() const { return m_examined; }
     /// 表示中の手順を入れ替えるたびに変わる番号（手順を写して表示する側が、作り直すかを決める）
     int lineRevision() const { return m_lineRevision; }
 
@@ -136,6 +143,7 @@ private:
     QStringList m_moves;        ///< 表示中の手順
     QStringList m_positions;    ///< 表示中の手順の局面（[0] が開始局面）
     std::optional<Variation> m_variation;
+    QList<ExaminedLine> m_examined;
     ReplyCheck m_reply;
     bool m_replyFailed = false; ///< m_reply を確かめられなかった（retry でやり直せる）
     QString m_detail;

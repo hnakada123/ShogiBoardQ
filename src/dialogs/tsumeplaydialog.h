@@ -20,6 +20,7 @@ class TsumeReplyListWindow;
 class PvMoveStripArea;
 class PvBoardDialog;
 class QAction;
+class QHBoxLayout;
 class QVBoxLayout;
 class QStackedWidget;
 class QLabel;
@@ -82,6 +83,8 @@ private slots:
     /// 「応手の一覧」で選んだ応手を、表示中の手順の ply 手目の局面で指す
     void chooseReply(int ply, const QString& move);
     void copyLine();
+    /// 「棋譜をコピー」: 表示している元の手順と、この問題で調べた変化を、変化付きの KIF でクリップボードに入れる
+    void copyKifu();
     void returnToGame();
     void stopSearch();
     void retrySearch();
@@ -93,8 +96,8 @@ private:
     void buildActionControls(QVBoxLayout* layout);
     void buildReplayUi();
     void buildBoardControls(QVBoxLayout* layout);
-    /// 盤の上の操作列に、手順の再生の間だけ button を出す場所を足す（出さないときは空のページ idle）
-    QStackedWidget* addReviewSlot(QPushButton* button, QWidget** idle);
+    /// 操作列 row に、手順の再生の間だけ button を出す場所を足す（出さないときは空のページ idle）
+    QStackedWidget* addReviewSlot(QPushButton* button, QWidget** idle, QHBoxLayout* row);
     void applyBoardOrientation();
     /// 盤に出す対局者名（攻め方は「あなた」、玉方は Hayanagi）
     QString playerName(Turn side) const;
@@ -165,6 +168,9 @@ private:
         QStackedWidget* replyListSlot = nullptr; ///< 「応手の一覧」を出す場所（対局中は空）
         QWidget* replyListIdle = nullptr;
         QPushButton* replyList = nullptr;        ///< 「応手の一覧」
+        QStackedWidget* copyKifuSlot = nullptr;  ///< 「棋譜をコピー」を出す場所（最下段の「一覧に戻る」の左。対局中は空）
+        QWidget* copyKifuIdle = nullptr;
+        QPushButton* copyKifu = nullptr;         ///< 「棋譜をコピー」
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
@@ -185,6 +191,7 @@ private:
         bool replayForward = false;   ///< 「1手進む」「詰み局面へ」
         bool leaveVariation = false;  ///< 「元の手順に戻る」
         bool replyList = false;       ///< 「応手の一覧」（手順を再生している）
+        bool copyKifu = false;        ///< 「棋譜をコピー」（手順を再生している）
         bool mateLine = false;        ///< 「詰み手順を見る」（別の応手の後に詰む変化を表示している）
         bool returnToGame = false;
     };
