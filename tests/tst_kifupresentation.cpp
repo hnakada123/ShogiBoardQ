@@ -5,6 +5,7 @@
 #include "recordentry.h"
 #include "sfenreplay.h"
 #include "sfenutils.h"
+#include "shogiposition.h"
 #include "test_replay.h"
 
 using namespace KifuPresentation;
@@ -30,6 +31,21 @@ private slots:
         QCOMPARE(rankLabel(6), QStringLiteral("f"));
         NotationStyle::configure("en", "japanese", false);
         QCOMPARE(rankLabel(6), QStringLiteral("六"));
+    }
+
+    /// 持ち駒の表記（飛・角・金・銀・桂・香・歩の順。2枚からは枚数を書く）
+    void handPieces()
+    {
+        const auto position = Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G2Pr2s 1"));
+        QVERIFY(position);
+        QCOMPARE(hand(*position, Turn::Black), QStringLiteral("金 歩二"));
+        QCOMPARE(hand(*position, Turn::White), QStringLiteral("飛 銀二"));
+        const auto empty = Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b - 1"));
+        QVERIFY(empty);
+        QCOMPARE(hand(*empty, Turn::Black), QStringLiteral("なし"));
+        NotationStyle::configure("en", "auto", false);
+        QCOMPARE(hand(*position, Turn::Black), QStringLiteral("G, P×2"));
+        QCOMPARE(hand(*position, Turn::White), QStringLiteral("R, S×2"));
     }
 
     void westernMoves()

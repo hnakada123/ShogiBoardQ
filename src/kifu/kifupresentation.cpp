@@ -6,6 +6,7 @@
 #include "handicaps.h"
 #include "ki2movenotation.h"
 #include "kifmovetext.h"
+#include "piecerules.h"
 #include "pvtext.h"
 #include "recordentry.h"
 #include "shoginotation.h"
@@ -199,6 +200,21 @@ QString numberedLabel(int ply, const QString& label, bool branch)
 QString branchMark()
 {
     return options().notation == Notation::Western ? QStringLiteral(" [+]") : QStringLiteral("+");
+}
+
+QString hand(const Position& position, Turn side)
+{
+    const bool western = options().notation == Notation::Western;
+    QStringList pieces;
+    for (const PieceKind kind : PieceRules::kHandOrder) {
+        const int count = position.handCount(makePiece(side, kind));
+        if (count <= 0) continue;
+        const Piece piece = makePiece(Turn::Black, kind);
+        if (western) pieces.append(count > 1 ? QStringLiteral("%1×%2").arg(pieceSfen(piece)).arg(count) : pieceSfen(piece));
+        else pieces.append(ShogiNotation::movePieceName(piece) + (count > 1 ? ShogiNotation::kanjiNumber(count) : QString()));
+    }
+    if (pieces.isEmpty()) return translated(QT_TRANSLATE_NOOP("KifuPresentation", "なし"));
+    return pieces.join(western ? QStringLiteral(", ") : QStringLiteral(" "));
 }
 
 QString bookLabel()

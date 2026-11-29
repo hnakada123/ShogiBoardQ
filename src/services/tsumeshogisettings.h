@@ -16,6 +16,8 @@ namespace TsumeshogiSettings {
 
 /// 詰将棋を解くダイアログの大きさ（閉じたときに DialogFontScale が保存する）
 inline const Setting<QSize> playDialogSize{"TsumePlay/size", QSize(760, 760)};
+/// 詰将棋を解く画面の「応手の一覧」のウィンドウの大きさ（閉じたときに DialogFontScale が保存する）
+inline const Setting<QSize> replyListWindowSize{"TsumePlay/replyListSize", QSize(560, 480)};
 /// 解く画面の判定時間は問題一覧の値（CollectionPreferences::timeoutSec）だけで、ここには持たない
 struct PlayPreferences {
     int squareSize = 42;       // 盤のマスの幅（範囲は BoardSquareSize）
@@ -70,6 +72,8 @@ QString lastCollectionFile();
 /// 詰将棋対局・問題一覧の文字サイズ（それぞれ独立、デフォルト: 10）
 inline const Setting<int> tsumePlayFontSize{"FontSize/tsumePlay", 10};
 inline const Setting<int> tsumeCollectionFontSize{"FontSize/tsumeCollection", 10};
+/// 詰将棋を解く画面の「応手の一覧」の文字サイズ（デフォルト: 10）
+inline const Setting<int> tsumeReplyListFontSize{"FontSize/tsumeReplyList", 10};
 
 /// ファイル保存で最後に使用したディレクトリ
 inline const Setting<QString> tsumeshogiGeneratorLastSaveDirectory{"TsumeshogiGenerator/lastSaveDirectory", QString()};

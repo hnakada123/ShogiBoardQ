@@ -43,6 +43,8 @@ QString pvMove(const PvText& line, int ply);
 /// 読み筋の手の後に続く語（終局の宣言は手番の印と終局語、末尾の注記はそのまま。局面と合う手が1つも無ければ
 /// エンジンが送った語のまま。無ければ空）。局面を伴わないので、読み筋の手数には入らない
 QString pvEnding(const PvText& line);
+/// side の持ち駒（飛・角・金・銀・桂・香・歩の順。日本語表記は「飛 歩二」、英語表記は「R, P×2」。無ければ「なし」）
+QString hand(const Position& position, Turn side);
 /// 1手の表記（手数・分岐の印は付けない）。日本語表記なら棋譜の表記 kifText、英語表記なら指す前の局面
 /// beforeSfen と指し手 usi から作る（usi が無ければ kifText のまま）
 QString moveLabel(const QString& kifText, const QString& beforeSfen, const QString& usi, bool fullOrigin = false);

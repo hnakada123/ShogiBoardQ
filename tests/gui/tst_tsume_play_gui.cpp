@@ -22,7 +22,11 @@
 #include <QScreen>
 #include <QWheelEvent>
 #include <QWindow>
+#include <QTableView>
+#include <QTranslator>
 #include "tsumelinereplay.h"
+#include "tsumereplylistwindow.h"
+#include "tsumereplysurvey.h"
 #include "pvboarddialog.h"
 #include "pvmovestrip.h"
 #include "tsumeprogressstore.h"
@@ -975,6 +979,243 @@ private slots:
         QCOMPARE(session->remainingPlies(), 1);
         QVERIFY2(lastNotice.isEmpty() || lastNotice.contains(QStringLiteral("成りますか")), qPrintable(lastNotice));
         dialog = nullptr;
+    }
+    /// 「応手の一覧」: 玉方が指せる応手をすべて並べ、長く粘る順に詰みまでの手数と残る持ち駒を出す。行を押すと変化に入る。
+    /// 5手詰の第36問の1手目 ▲９一飛打 の後: 正解手順の △８二玉 はあと3手、△８三玉 と7通りの合駒はあと1手
+    void replyListWindow()
+    {
+        QFile file(QStringLiteral(REPO "/data/tsumeshogi/tsume_5ply_1000_20261001.txt"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray contents = file.readAll();
+        const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
+        QTemporaryDir data;
+        TsumeProgressStore store(data.path(), data.path());
+        QVERIFY(store.open());
+        store.setVerifiedCollection(contents, parsed);
+        const auto& problem = parsed.problems[35];
+        QCOMPARE(problem.referenceMoves.mid(0, 2), (QStringList{QStringLiteral("R*9a"), QStringLiteral("9c8b")}));
+
+        TsumePlayDialog window;
+        dialog = &window;
+        window.setProblem(problem, 36, {}, &store, 5);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* session = window.findChild<TsumeGameSession*>();
+        auto* replay = window.findChild<TsumeLineReplay*>();
+        auto* survey = window.findChild<TsumeReplySurvey*>();
+        auto* view = window.findChild<ShogiView*>();
+        auto* showSolution = window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution"));
+        auto* resume = window.findChild<QPushButton*>(QStringLiteral("tsumeReturnToGame"));
+        auto* replyList = window.findChild<QPushButton*>(QStringLiteral("tsumeReplyList"));
+        auto* mateLine = window.findChild<QPushButton*>(QStringLiteral("tsumeShowMateLine"));
+        auto* status = window.findChild<QLabel*>(QStringLiteral("tsumeStatus"));
+        auto* lineMoves = window.findChild<PvMoveStripArea*>(QStringLiteral("tsumeSolutionMoves"));
+        QVERIFY(survey && replyList && lineMoves);
+        const auto word = [lineMoves](int index) {
+            return lineMoves->findChild<QAbstractButton*>(QStringLiteral("pvMove%1").arg(index));
+        };
+        const auto listWindows = [&window] { return window.findChildren<TsumeReplyListWindow*>(QStringLiteral("tsumeReplyListWindow")); };
+        QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
+        QTest::qWait(50);
+        const QRect boardRect = boardRectInWindow(view);
+        QVERIFY(!replyList->isVisible());   // 対局中は出さない（手順を見せない）
+        QSignalSpy movesPlayed(&window, &TsumePlayDialog::movePlayed);
+
+        QTest::mouseClick(showSolution, Qt::LeftButton);
+        QTRY_VERIFY(replay->available());
+        QVERIFY(replyList->isVisible() && replyList->isEnabled());
+        QTest::mouseClick(word(1), Qt::LeftButton);
+        QCOMPARE(replay->currentPly(), 1);
+        QVERIFY2(status->text().contains(QStringLiteral("応手の一覧")), qPrintable(status->text()));
+        QTest::mouseClick(replyList, Qt::LeftButton);
+        QCOMPARE(listWindows().size(), 1);
+        TsumeReplyListWindow* list = listWindows().constFirst();
+        QVERIFY(QTest::qWaitForWindowExposed(list));
+        auto* table = list->findChild<QTableView*>(QStringLiteral("tsumeReplyListTable"));
+        auto* heading = list->findChild<QLabel*>(QStringLiteral("tsumeReplyListHeading"));
+        auto* listStatus = list->findChild<QLabel*>(QStringLiteral("tsumeReplyListStatus"));
+        QVERIFY(table && heading && listStatus);
+        QAbstractItemModel* model = table->model();
+        const auto cell = [model](int row, int column) { return model->index(row, column).data().toString(); };
+        const auto rowOf = [model](const QString& prefix) {
+            for (int row = 0; row < model->rowCount(); ++row) {
+                if (model->index(row, 0).data().toString().startsWith(prefix)) return row;
+            }
+            return -1;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(!survey->checking(), 30000);
+        QTRY_COMPARE(model->rowCount(), 9);
+        QVERIFY2(heading->text().contains(QStringLiteral("1手目")) && heading->text().contains(QStringLiteral("9通り")),
+                 qPrintable(heading->text()));
+        QVERIFY2(listStatus->text().contains(QStringLiteral("長く粘る")), qPrintable(listStatus->text()));
+        // 正解手順の応手がいちばん長く粘る。同じ手数なら、詰んだときに持ち駒の残らない玉の移動を合駒より先に
+        QVERIFY2(cell(0, 0).startsWith(QStringLiteral("△８二玉")), qPrintable(cell(0, 0)));
+        QCOMPARE(cell(0, 1), QStringLiteral("あと3手で詰み"));
+        QCOMPARE(cell(0, 2), QStringLiteral("なし"));
+        QCOMPARE(cell(0, 3), QStringLiteral("正解手順"));
+        QVERIFY2(cell(1, 0).startsWith(QStringLiteral("△８三玉")), qPrintable(cell(1, 0)));
+        QCOMPARE(cell(1, 1), QStringLiteral("あと1手で詰み"));
+        QCOMPARE(cell(1, 2), QStringLiteral("なし"));
+        for (int row = 2; row < 9; ++row) {
+            QVERIFY2(cell(row, 0).startsWith(QStringLiteral("△９二")) && cell(row, 0).endsWith(QStringLiteral("打")), qPrintable(cell(row, 0)));
+            QCOMPARE(cell(row, 1), QStringLiteral("あと1手で詰み"));
+            QVERIFY2(cell(row, 2) != QStringLiteral("なし") && !cell(row, 2).isEmpty(), qPrintable(cell(row, 2)));
+            QVERIFY(cell(row, 3).isEmpty());
+        }
+        const int pawn = rowOf(QStringLiteral("△９二歩打"));
+        QVERIFY(pawn >= 2);
+        QCOMPARE(cell(pawn, 2), QStringLiteral("歩"));
+        // 行のツールチップは詰み手順
+        const QString toolTip = model->index(pawn, 0).data(Qt::ToolTipRole).toString();
+        QVERIFY2(toolTip.contains(QStringLiteral("詰み手順")) && toolTip.contains(QStringLiteral("同飛")), qPrintable(toolTip));
+        // 盤に出している応手（正解手順の △８二玉）の行を選んでおく
+        QCOMPARE(table->currentIndex().row(), 0);
+        QCOMPARE(boardRectInWindow(view), boardRect);
+        list->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-reply-list.png"));
+
+        // 行を押すと、その応手の変化に入る。一覧で確かめた結果を使うので、確かめ直さない（駒音も鳴らさない）
+        const auto clickRow = [table](int row) {
+            const QRect rect = table->visualRect(table->model()->index(row, 0));
+            QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, rect.center());
+        };
+        clickRow(pawn);
+        QVERIFY(!replay->loading());
+        QVERIFY(replay->variation() && replay->variation()->mate);
+        QCOMPARE(replay->variation()->replyPly, 1);
+        QCOMPARE(replay->variation()->plies, 1);
+        QCOMPARE(replay->currentPly(), 2);
+        QCOMPARE(replay->moves().at(1), QStringLiteral("P*9b"));
+        QCOMPARE(movesPlayed.count(), 0);
+        QVERIFY2(status->text().contains(QStringLiteral("あと1手")) && status->text().contains(QStringLiteral("あと3手")),
+                 qPrintable(status->text()));
+        QVERIFY(mateLine->isVisible() && mateLine->isEnabled());
+        // 一覧は分かれた局面の応手のまま。押した応手を「表示中」として選ぶ
+        QCOMPARE(model->rowCount(), 9);
+        const int shownRow = rowOf(QStringLiteral("△９二歩打"));
+        QCOMPARE(table->currentIndex().row(), shownRow);
+        QCOMPARE(cell(shownRow, 3), QStringLiteral("表示中"));
+        QCOMPARE(cell(0, 3), QStringLiteral("正解手順"));
+        // 同じ行をもう一度押しても何も変えない
+        clickRow(shownRow);
+        QCOMPARE(replay->currentPly(), 2);
+        QVERIFY(replay->variation().has_value());
+        // 正解手順の応手の行を押すと、元の手順に戻る
+        clickRow(0);
+        QVERIFY(!replay->variation());
+        QCOMPARE(replay->currentPly(), 2);
+        QCOMPARE(replay->moves(), problem.referenceMoves);
+
+        // 攻め方の手番の開始局面では、並べる応手が無い
+        QTest::mouseClick(word(0), Qt::LeftButton);
+        QCOMPARE(model->rowCount(), 0);
+        QVERIFY2(listStatus->text().contains(QStringLiteral("攻め方が指した後")), qPrintable(listStatus->text()));
+        // 一覧で確かめた応手は、盤で指しても確かめ直さない（盤で指した応手は駒音を鳴らす）
+        QTest::mouseClick(word(1), Qt::LeftButton);
+        QCOMPARE(model->rowCount(), 9);
+        clickMove(QStringLiteral("9c8c"), Turn::White);
+        QVERIFY(!replay->loading());
+        QVERIFY(replay->variation() && replay->variation()->mate);
+        QCOMPARE(replay->variation()->plies, 1);
+        QCOMPARE(movesPlayed.count(), 1);
+        QCOMPARE(table->currentIndex().row(), 1);
+        QTest::qWait(50);
+        QCOMPARE(boardRectInWindow(view), boardRect);
+
+        // 対局に戻ると閉じる（対局中は手順を見せない）。開き直すと、覚えた結果ですぐに並べる
+        QTest::mouseClick(resume, Qt::LeftButton);
+        QTRY_VERIFY(listWindows().isEmpty());
+        QVERIFY(!survey->checking());
+        QTest::mouseClick(showSolution, Qt::LeftButton);
+        QTRY_VERIFY(replay->available());
+        QTest::mouseClick(word(1), Qt::LeftButton);
+        QTest::mouseClick(replyList, Qt::LeftButton);
+        QCOMPARE(listWindows().size(), 1);
+        QVERIFY(!survey->checking());
+        QCOMPARE(listWindows().constFirst()->findChild<QTableView*>()->model()->rowCount(), 9);
+        // 閉じるボタンで閉じると、確かめるのもやめる
+        QTest::mouseClick(listWindows().constFirst()->findChild<QPushButton*>(QStringLiteral("tsumeReplyListClose")), Qt::LeftButton);
+        QTRY_VERIFY(listWindows().isEmpty());
+        // 対局と記録は変えない
+        QCOMPARE(session->sfen(), problem.sfen);
+        QVERIFY2(lastNotice.isEmpty(), qPrintable(lastNotice));
+        dialog = nullptr;
+    }
+    void reviewButtonsKeepMinimumWidth_data()
+    {
+        QTest::addColumn<QString>("language");
+        QTest::addColumn<int>("fontSize");
+        for (const char* language : {"ja_JP", "en", "zh_CN", "zh_TW"}) {
+            for (const int fontSize : {10, 24}) QTest::addRow("%s-%d", language, fontSize) << QString::fromLatin1(language) << fontSize;
+        }
+    }
+    /// 盤の上の「詰み手順を見る」「応手の一覧」の場所を足しても、画面の最小の幅は4言語とも変わらない
+    /// （再生の操作欄に「応手の一覧」を置くと、英語の画面の最小の幅が広がった）
+    void reviewButtonsKeepMinimumWidth()
+    {
+        QFETCH(QString, language);
+        QFETCH(int, fontSize);
+        QTranslator translator;
+        QVERIFY(translator.load(QStringLiteral(APP_BUILD "/ShogiBoardQ_") + language + ".qm"));
+        qApp->installTranslator(&translator);
+        TsumeshogiSettings::tsumePlayFontSize.set(fontSize);
+        QList<int> widths;
+        for (const bool withSlots : {true, false}) {
+            TsumePlayDialog window;
+            if (!withSlots) {
+                // 表示する前にボタンの幅を0にして、ボタンを置く前の配置で測る（置いた行がどこでも、その行が縮む）
+                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList"})
+                    window.findChild<QPushButton*>(QLatin1String(name))->setFixedSize(0, 0);
+            }
+            window.setProblem(problems[0], 1, {}, nullptr, 5);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            widths.append(window.minimumSizeHint().width());
+        }
+        qApp->removeTranslator(&translator);
+        QCOMPARE(widths.at(0), widths.at(1));
+    }
+    /// 正解手順と同じ手数で詰む応手には、詰んだときに攻め方に残る持ち駒を並べて出す
+    void equalLengthReplyShowsPiecesLeft()
+    {
+        QFile file(QStringLiteral(REPO "/data/tsumeshogi/tsume_5ply_1000_20261001.txt"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto parsed = TsumeCollection::parse(QString::fromUtf8(file.readAll()));
+        // 5手詰の第1問の3手目 ▲７四馬 の後: 正解手順の △９三玉 も △９五玉 も、あと1手で詰み、持ち駒は残らない
+        TsumeProblem same = parsed.problems[0];
+        // ▲６三角成 の後: 正解手順の △７一玉 は ▲９一龍 まで（飛・銀が残る）、△８二玉 は ▲８一飛打 まで（銀が残る）
+        TsumeProblem different;
+        different.sfen = QStringLiteral("1k7/4B4/9/+R8/9/9/9/9/9 b RS 1");
+        struct Case { TsumeProblem problem; int ply; QString reply; QString expected; };
+        const QList<Case> cases = {
+            {same, 3, QStringLiteral("8d9e"), QStringLiteral("持ち駒も同じ（なし）")},
+            {different, 1, QStringLiteral("8a8b"), QStringLiteral("この変化が 銀、正解手順が 飛 銀")},
+        };
+        for (const Case& test : cases) {
+            TsumePlayDialog window;
+            dialog = &window;
+            window.setProblem(test.problem, 1, {}, nullptr, 5);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            auto* session = window.findChild<TsumeGameSession*>();
+            auto* replay = window.findChild<TsumeLineReplay*>();
+            auto* view = window.findChild<ShogiView*>();
+            auto* status = window.findChild<QLabel*>(QStringLiteral("tsumeStatus"));
+            QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
+            QTest::qWait(50);
+            const QRect boardRect = boardRectInWindow(view);
+            QTest::mouseClick(window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution")), Qt::LeftButton);
+            QTRY_VERIFY(replay->available());
+            QCOMPARE(replay->totalPlies(), test.ply + 2);
+            replay->seek(test.ply);
+            clickMove(test.reply, Turn::White);
+            QTRY_VERIFY(replay->variation().has_value());
+            QCOMPARE(replay->variation()->plies, 1);
+            QVERIFY2(status->text().contains(QStringLiteral("と応じても")) && status->text().contains(test.expected),
+                     qPrintable(status->text()));
+            QTest::qWait(50);
+            QCOMPARE(boardRectInWindow(view), boardRect);
+            dialog = nullptr;
+        }
     }
     /// 玉方の合駒（持ち駒を打つ応手）も、玉方の駒台から盤で指せる
     void replyByDropFromDefenderStand()

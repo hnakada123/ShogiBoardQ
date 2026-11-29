@@ -522,6 +522,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumeverificationjob.h
     src/analysis/tsumelinereplay.cpp
     src/analysis/tsumelinereplay.h
+    src/analysis/tsumereplysurvey.cpp
+    src/analysis/tsumereplysurvey.h
     src/analysis/tsumethreadbudget.h
     resources/tsumeshogi.qrc
 )
@@ -901,6 +903,8 @@ set(SRC_DIALOGS
     src/dialogs/tsumecollectiondialog.h
     src/dialogs/tsumeplaydialog.cpp
     src/dialogs/tsumeplaydialog.h
+    src/dialogs/tsumereplylistwindow.cpp
+    src/dialogs/tsumereplylistwindow.h
     src/dialogs/tsumeshogigeneratordialog.cpp
     src/dialogs/tsumeshogigeneratordialog.h
     src/dialogs/tsumeshogigeneratorsettingspanel.cpp
@@ -934,6 +938,8 @@ set(SRC_MODELS
     src/models/evaluationseries.h
     src/models/enginestatusmodel.cpp
     src/models/enginestatusmodel.h
+    src/models/tsumereplylistmodel.cpp
+    src/models/tsumereplylistmodel.h
 )
 
 set(SRC_SERVICES

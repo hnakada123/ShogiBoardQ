@@ -15,6 +15,8 @@ class BoardViewerWidget;
 class BoardInteractionController;
 class TsumeProgressStore;
 class TsumeLineReplay;
+class TsumeReplySurvey;
+class TsumeReplyListWindow;
 class PvMoveStripArea;
 class PvBoardDialog;
 class QAction;
@@ -75,6 +77,10 @@ private slots:
     void leaveVariation();
     /// 「詰み手順を見る」: 別の応手の後の詰みまでの手順を、読み筋盤の別のウィンドウで開く
     void openMateLine();
+    /// 「応手の一覧」: 玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出す
+    void openReplyList();
+    /// 「応手の一覧」で選んだ応手を、表示中の手順の ply 手目の局面で指す
+    void chooseReply(int ply, const QString& move);
     void copyLine();
     void returnToGame();
     void stopSearch();
@@ -87,10 +93,17 @@ private:
     void buildActionControls(QVBoxLayout* layout);
     void buildReplayUi();
     void buildBoardControls(QVBoxLayout* layout);
+    /// 盤の上の操作列に、手順の再生の間だけ button を出す場所を足す（出さないときは空のページ idle）
+    QStackedWidget* addReviewSlot(QPushButton* button, QWidget** idle);
     void applyBoardOrientation();
     /// 盤に出す対局者名（攻め方は「あなた」、玉方は Hayanagi）
     QString playerName(Turn side) const;
-    void closeMateLine();
+    /// 手順の再生で開いたウィンドウ（詰み手順の読み筋盤・応手の一覧）を閉じる（対局中は手順を見せない）
+    void closeReviewWindows();
+    /// 「応手の一覧」を開いていれば、表示中の局面の応手を確かめさせる
+    void surveyReplies();
+    /// 詰んだ局面 mateSfen で、攻め方に残る持ち駒の表記
+    QString attackerHand(const QString& mateSfen) const;
     /// 案内の欄（手順の表示と状態表示）を、今の動作と探索の状態に合わせる
     void updateReplayInfo();
     /// 手順の帯の語を、表示中の手順（入れ替わっていれば作り直す）と今の局面に合わせる
@@ -138,7 +151,7 @@ private:
         QPushButton* stop = nullptr;
         QPushButton* retry = nullptr;
     };
-    /// 手順の再生: 局面送り・変化から戻るボタンと、詰み手順を開くボタンと、対局・再生を切り替えるボタン
+    /// 手順の再生: 局面送り・変化から戻るボタン（盤の下）と、詰み手順・応手の一覧を開くボタンと、対局・再生を切り替えるボタン（盤の上）
     struct ReplayPanel {
         QWidget* row = nullptr;
         QPushButton* first = nullptr;
@@ -149,6 +162,9 @@ private:
         QStackedWidget* mateLineSlot = nullptr;  ///< 「詰み手順を見る」を出す場所（出さないときは空）
         QWidget* mateLineIdle = nullptr;
         QPushButton* mateLine = nullptr;         ///< 「詰み手順を見る」
+        QStackedWidget* replyListSlot = nullptr; ///< 「応手の一覧」を出す場所（対局中は空）
+        QWidget* replyListIdle = nullptr;
+        QPushButton* replyList = nullptr;        ///< 「応手の一覧」
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
@@ -168,6 +184,7 @@ private:
         bool replayBack = false;      ///< 「開始局面へ」「1手戻る」
         bool replayForward = false;   ///< 「1手進む」「詰み局面へ」
         bool leaveVariation = false;  ///< 「元の手順に戻る」
+        bool replyList = false;       ///< 「応手の一覧」（手順を再生している）
         bool mateLine = false;        ///< 「詰み手順を見る」（別の応手の後に詰む変化を表示している）
         bool returnToGame = false;
     };
@@ -178,6 +195,7 @@ private:
     QString m_pendingOutcome;
     TsumeGameSession* m_session = nullptr;
     TsumeLineReplay* m_replay = nullptr;
+    TsumeReplySurvey* m_survey = nullptr;   ///< 「応手の一覧」の応手の結果（問題を替えるまで覚える）
     Mode m_mode = Mode::Playing;
     /// 手順の帯に出している手順の番号（TsumeLineReplay::lineRevision()。帯に手順が無ければ -1）と、その語
     int m_stripRevision = -1;
@@ -189,6 +207,7 @@ private:
     ShogiView* m_view = nullptr;            ///< m_viewer の盤
     BoardInteractionController* m_interaction = nullptr;
     QPointer<PvBoardDialog> m_mateLineWindow;  ///< 「詰み手順を見る」で開いた読み筋盤（1つだけ）
+    QPointer<TsumeReplyListWindow> m_replyListWindow;  ///< 「応手の一覧」（1つだけ）
     TsumeProblem m_problem;
     int m_number = 0;
     int m_totalPlies = 0;

@@ -40,6 +40,7 @@ public:
         Rejected,  ///< 指せない（玉方の手番でない・合法手でない・判定器に頼んでいる間）
         Shown,     ///< 手順の応手だったので、探索せずに1手進めた
         Checking,  ///< 別の応手。応手の後の局面を出し、詰みを確かめ始めた
+        Branched,  ///< 別の応手。応手の後の結果が分かっていたので、すぐに変化を出した
     };
     /// 表示中の手順が元の手順と分かれているときの、分かれた所と、最後に指した別の応手
     struct Variation {
@@ -64,8 +65,12 @@ public:
     void showGame(const QStringList& moves);
     /// 表示中の手順の ply 手目を指した局面を出す（正解手順の取得中は、取得した後に出す手数を替える）
     void seek(int ply);
-    /// 表示中の局面で玉方が指す（盤で指した手）
-    Reply playReply(const QString& move, int milliseconds);
+    /// 表示中の局面で玉方が指す（盤で指した手）。known は応手の後の結果が分かっているとき（「応手の一覧」で確かめた
+    /// 結果）で、確かめずにそれを使う
+    Reply playReply(const QString& move, int milliseconds, const std::optional<TsumeEvaluation>& known = std::nullopt);
+    /// 表示中の手順の ply 手目の局面で玉方が指す（「応手の一覧」で選んだ手。表示中の手順の応手なら、その後の局面へ移る）
+    Reply playReplyAt(int ply, const QString& move, int milliseconds,
+                      const std::optional<TsumeEvaluation>& known = std::nullopt);
     /// 変化をやめ、元の手順の分かれた局面へ戻る
     void leaveVariation();
     /// 取得できなかった正解手順・確かめられなかった応手をやり直す
@@ -79,6 +84,14 @@ public:
     bool canRetry() const;
     /// 表示中の局面で、玉方の応手を盤で指せる
     bool canBranch() const { return !loading() && available() && m_canBranch; }
+    /// 表示中の局面までで、玉方が最後に応手を選ぶ（選んだ）局面の手数。表示中の局面が玉方の手番ならその手数、
+    /// 攻め方の手番・詰みの局面なら、その前の玉方の手番の局面（無ければ -1）
+    int choicePly() const;
+    /// 表示中の手順の ply 手目を指した局面（0 は開始局面。手順が無い・範囲外なら空）
+    QString positionAt(int ply) const { return m_positions.value(ply); }
+    /// 表示中の手順の、ply 手目の局面で指した玉方の応手の後の結果（詰みまでの手順）が手順から分かれば返す
+    /// （正解手順の上の応手と、変化の応手とその後の応手。対局の手順の応手は分からない）
+    std::optional<TsumeEvaluation> lineResult(int ply) const;
     int currentPly() const { return m_ply; }
     int totalPlies() const { return static_cast<int>(m_moves.size()); }
     QString detail() const { return m_detail; }

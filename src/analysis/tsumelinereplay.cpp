@@ -64,6 +64,36 @@ std::optional<TsumeLineReplay::ReplyMate> TsumeLineReplay::replyMate() const
     return ReplyMate{m_positions.at(after), m_moves.at(after - 1), m_moves.mid(after)};
 }
 
+int TsumeLineReplay::choicePly() const
+{
+    if (!available()) return -1;
+    for (int ply = m_ply; ply > 0; --ply) {
+        if (defenderCanReplyAt(ply)) return ply;
+    }
+    return -1;
+}
+
+std::optional<TsumeEvaluation> TsumeLineReplay::lineResult(int ply) const
+{
+    if (ply < 0 || ply >= totalPlies()) return std::nullopt;
+    // 手順 line の ply 手目の応手の後の、詰みまでの手順
+    const auto mateAfter = [ply](const QStringList& line) {
+        return TsumeEvaluation{TsumeEvaluation::Status::Mate, static_cast<int>(line.size()) - ply - 1, line.mid(ply + 1), {}};
+    };
+    if (!m_variation) {
+        if (m_base == Base::Solution) return mateAfter(m_moves);
+        return std::nullopt;   // 対局の手順の応手の後は、最短の詰みとは限らない
+    }
+    // 最後の応手とその後の手は、判定器が返した詰みまでの手順（詰まない応手は、その応手で手順が終わる）
+    if (ply >= m_variation->replyPly) {
+        if (m_variation->mate) return mateAfter(m_moves);
+        return TsumeEvaluation{TsumeEvaluation::Status::NoMate, 0, {}, {}};
+    }
+    // 元の手順と分かれる前の手は、元の手順の手
+    if (ply < m_variation->firstPly && m_base == Base::Solution) return mateAfter(m_baseMoves);
+    return std::nullopt;
+}
+
 bool TsumeLineReplay::defenderCanReplyAt(int ply) const
 {
     // 手順は攻め方の手から始まるので、奇数手を指した局面が玉方の手番
@@ -136,7 +166,23 @@ void TsumeLineReplay::seek(int ply)
     display(m_requested);
 }
 
-TsumeLineReplay::Reply TsumeLineReplay::playReply(const QString& move, int milliseconds)
+TsumeLineReplay::Reply TsumeLineReplay::playReplyAt(int ply, const QString& move, int milliseconds,
+                                                     const std::optional<TsumeEvaluation>& known)
+{
+    if (loading() || !defenderCanReplyAt(ply)) return Reply::Rejected;
+    const int shown = m_ply;
+    m_ply = ply;
+    m_canBranch = true;
+    const Reply reply = playReply(move, milliseconds, known);
+    if (reply == Reply::Rejected) {
+        m_ply = shown;
+        m_canBranch = defenderCanReplyAt(shown);
+    }
+    return reply;
+}
+
+TsumeLineReplay::Reply TsumeLineReplay::playReply(const QString& move, int milliseconds,
+                                                  const std::optional<TsumeEvaluation>& known)
 {
     if (!canBranch()) return Reply::Rejected;
     shogi::Position position;
@@ -165,6 +211,10 @@ TsumeLineReplay::Reply TsumeLineReplay::playReply(const QString& move, int milli
         return Reply::Shown;
     }
     m_reply = {m_ply, move, QString::fromStdString(position.to_sfen())};
+    if (known && known->status != TsumeEvaluation::Status::Unknown) {
+        replyChecked(*known);
+        return Reply::Branched;
+    }
     startReplyCheck(milliseconds);
     return Reply::Checking;
 }
