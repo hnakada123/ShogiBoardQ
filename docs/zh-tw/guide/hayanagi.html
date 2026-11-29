@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>將棋引擎 Hayanagi - ShogiBoardQ</title>
-    <meta name="description" content="介紹作為 ShogiBoardQ 子模組開發的 USI 將棋引擎 Hayanagi：對局、研究、詰棋搜尋功能，引擎註冊，棋力與定跡設定，以及從原始碼建置的方法。">
+    <meta name="description" content="介紹作為 ShogiBoardQ 子模組開發的 USI 將棋引擎 Hayanagi：對局、研究、將死搜尋功能，引擎註冊，棋力與定跡設定，以及從原始碼建置的方法。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/hayanagi.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/hayanagi.html">
     <meta property="og:title" content="將棋引擎 Hayanagi - ShogiBoardQ">
-    <meta property="og:description" content="使用支援 USI 的 Hayanagi 進行對局、研究與詰棋搜尋，並了解它在詰棋練習中的內建用法。">
+    <meta property="og:description" content="使用支援 USI 的 Hayanagi 進行對局、研究與將死搜尋，並了解它在詰棋練習中的內建用法。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/hayanagi/hayanagi-02-settings.png">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="將棋引擎 Hayanagi - ShogiBoardQ">
-    <meta name="twitter:description" content="使用支援 USI 的 Hayanagi 進行對局、研究與詰棋搜尋，並了解它在詰棋練習中的內建用法。">
+    <meta name="twitter:description" content="使用支援 USI 的 Hayanagi 進行對局、研究與將死搜尋，並了解它在詰棋練習中的內建用法。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/hayanagi/hayanagi-02-settings.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/hayanagi.html">
@@ -50,7 +50,7 @@
             <li><a href="#overview">概要</a></li>
             <li><a href="#setup">使用方法</a></li>
             <li><a href="#options">設定</a></li>
-            <li><a href="#tsume">詰棋搜尋</a></li>
+            <li><a href="#tsume">將死搜尋</a></li>
             <li><a href="#build">建置</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
@@ -66,7 +66,7 @@
             <span class="badge">支援 USI</span>
             <span class="badge">C++17</span>
             <span class="badge">棋力調整</span>
-            <span class="badge">詰棋搜尋</span>
+            <span class="badge">將死搜尋</span>
             <span class="badge">ShogiBoardQ 子模組</span>
         </div>
         <p class="screenshot-note">截圖於 Linux 上以繁體中文介面擷取。</p>
@@ -81,7 +81,7 @@
         <table class="info-table">
             <thead><tr><th scope="col">用法</th><th scope="col">功能與準備</th></tr></thead>
             <tbody>
-                <tr><td>註冊為 USI 引擎</td><td>可用於對局、棋譜分析、研究與詰棋搜尋。在「引擎註冊」中註冊執行檔。</td></tr>
+                <tr><td>註冊為 USI 引擎</td><td>可用於對局、棋譜分析、研究與將死搜尋。在「引擎註冊」中註冊執行檔。</td></tr>
                 <tr><td>在詰棋練習中內建使用</td><td>用於判定題目與走守方的應著。它內建於 ShogiBoardQ，無需註冊引擎。</td></tr>
             </tbody>
         </table>
@@ -100,7 +100,7 @@
                 <p>支援 YaneuraOu 的 DB2016 格式定跡，並使用由 Floodgate 棋譜產生的獨有定跡。也能判定千日手、連續將軍的千日手、持將棋與入玉規則。</p>
             </div>
             <div class="feature-card">
-                <h3>專用的詰棋搜尋</h3>
+                <h3>專用的將死搜尋</h3>
                 <p>搜尋以連續將軍達成的強制將死。可處理沒有攻方王的局面，作為守方時傳回最長抵抗或解圍的應著。</p>
             </div>
         </div>
@@ -161,18 +161,18 @@
 
 <section id="tsume" class="section">
     <div class="section-inner">
-        <h2 class="section-title">詰棋搜尋與詰棋練習</h2>
+        <h2 class="section-title">將死搜尋與詰棋練習</h2>
         <p class="section-desc">區分將死、不詰與未判定，並調查攻方與守方的著法</p>
         <table class="info-table">
             <thead><tr><th scope="col">用途</th><th scope="col">動作</th></tr></thead>
             <tbody>
-                <tr><td><a href="tsumi-search.html">詰棋搜尋</a></td><td>透過標準 USI 的 <code>go mate</code> 請已註冊的 Hayanagi 搜尋。找到將死時，傳回包括守方最長抵抗在內的全部手順。</td></tr>
+                <tr><td><a href="tsumi-search.html">將死搜尋</a></td><td>透過標準 USI 的 <code>go mate</code> 請已註冊的 Hayanagi 搜尋。找到將死時，傳回包括守方最長抵抗在內的全部手順。</td></tr>
                 <tr><td><a href="tsume-play.html">詰棋練習</a></td><td>由內建 Hayanagi 判定題目，並針對使用者的將軍走守方的應著。錯過將死時會顯示解圍的著法。</td></tr>
                 <tr><td><a href="tsumeshogi-generator.html">詰棋局面生成器</a></td><td>由內建 Hayanagi 對隨機布子的候選局面進行預篩選，並在逆推／編輯模式中進行高速預篩與本地餘詰剪枝。也可以選擇已註冊的 Hayanagi 作為確認將死的 USI 引擎。</td></tr>
             </tbody>
         </table>
         <p class="guide-step-text">標準 USI <code>go mate</code> 的搜尋上限為 63 手。ShogiBoardQ 詰棋練習中進行的<strong>內建判定沒有這項上限</strong>（可判定的詰棋最多 255 手）。逾時與達到搜尋上限會與「證明不詰」區分處理。</p>
-        <p class="guide-step-text">Hayanagi 的詰棋搜尋是深度優先搜尋，長手數的詰棋（大約 15 手以上）可能需要較長時間。在詰棋練習的內建判定中，ShogiBoardQ 會同時執行證明數搜尋（df-pn），因此長手數的題目也能判定。內建判定耗時較長的題目，可以在<a href="tsume-play.html#problems">題目清單的「詰棋引擎」</a>中選擇另行註冊的 KomoringHeights（已註冊時，首次開啟會選擇 KomoringHeights）。此時守方的應著仍由 Hayanagi 走，並依 KomoringHeights 的將死手數選擇應著。</p>
+        <p class="guide-step-text">Hayanagi 的將死搜尋是深度優先搜尋，長手數的詰棋（大約 15 手以上）可能需要較長時間。在詰棋練習的內建判定中，ShogiBoardQ 會同時執行證明數搜尋（df-pn），因此長手數的題目也能判定。內建判定耗時較長的題目，可以在<a href="tsume-play.html#problems">題目清單的「詰棋引擎」</a>中選擇另行註冊的 KomoringHeights（已註冊時，首次開啟會選擇 KomoringHeights）。此時守方的應著仍由 Hayanagi 走，並依 KomoringHeights 的將死手數選擇應著。</p>
     </div>
 </section>
 

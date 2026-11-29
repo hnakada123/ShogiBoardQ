@@ -105,7 +105,7 @@
                         <tr><td><strong>list_engines</strong></td><td>在 ShogiBoardQ 中注册的 USI 引擎</td></tr>
                         <tr><td><strong>analyze_position</strong> / analysis_status / analysis_result</td><td>用已注册的引擎分析局面（支持 MultiPV，任务方式）</td></tr>
                         <tr><td><strong>analyze_kifu</strong> / kifu_analysis_status / kifu_analysis_result</td><td>分析整份棋谱的主线。支持指定范围、进度、分页获取结果和取消</td></tr>
-                        <tr><td><strong>search_mate</strong> / mate_status</td><td>用支持 <code>go mate</code> 的引擎搜索诘棋（任务方式）</td></tr>
+                        <tr><td><strong>search_mate</strong> / mate_status</td><td>用支持 <code>go mate</code> 的引擎进行将死搜索（任务方式）</td></tr>
                         <tr><td><strong>generate_tsume</strong> / tsume_generation_status / stop_tsume_generation</td><td>自动生成诘棋局面（任务方式）</td></tr>
                         <tr><td><strong>verify_tsume</strong></td><td>余诘检查（唯一解 / 有余诘 / 不诘 / 手数不符 / 无法判定）</td></tr>
                         <tr><td><strong>render_board_image</strong></td><td>从 SFEN 生成棋盘的 PNG 图片</td></tr>
@@ -195,7 +195,7 @@ pip install -e mcp</code></pre>
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">注册 USI 引擎</span>
                 </div>
-                <p class="guide-step-text">分析、诘棋搜索、诘棋生成和余诘检查，都按名称指定在 ShogiBoardQ 的“设置”→“引擎设置…”中注册的 USI 引擎，不接受任意的可执行文件路径。诘棋搜索、生成和余诘检查需要注册支持 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
+                <p class="guide-step-text">分析、将死搜索、诘棋生成和余诘检查，都按名称指定在 ShogiBoardQ 的“设置”→“引擎设置…”中注册的 USI 引擎，不接受任意的可执行文件路径。将死搜索、诘棋生成和余诘检查需要注册支持 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
             </div>
 
             <div class="guide-step">
@@ -431,7 +431,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">耗时的处理以任务方式进行</span>
                 </div>
-                <p class="guide-step-text">分析、诘棋搜索和诘棋生成会由开始工具立即返回任务 ID，客户端再用状态工具（analysis_status 等）获取进度和结果。每次调用都很短，因此即使客户端在约 60 秒后中断工具调用，也能处理需要几分钟的分析和生成。生成可以用 stop_tsume_generation 提前结束，任务列表用 list_jobs，取消用 cancel_job。</p>
+                <p class="guide-step-text">分析、将死搜索和诘棋生成会由开始工具立即返回任务 ID，客户端再用状态工具（analysis_status 等）获取进度和结果。每次调用都很短，因此即使客户端在约 60 秒后中断工具调用，也能处理需要几分钟的分析和生成。生成可以用 stop_tsume_generation 提前结束，任务列表用 list_jobs，取消用 cancel_job。</p>
             </div>
 
             <div class="guide-step">

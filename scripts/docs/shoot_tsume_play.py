@@ -12,11 +12,12 @@ play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、�
   tsume-reply-list.png  第36問の正解手順の1手目 ▲９一飛打 の後で開いた「応手の一覧」（玉の移動2つと7通りの合駒）
   tsume-copy-kifu.png   一覧の △９二歩打 の変化を調べて「棋譜をコピー」し、本体の「棋譜貼り付け…」で取り込んだ
                         メインウィンドウ（分岐候補から △９二歩打 の変化に移り、分岐ツリーを出した）
-list: 問題一覧の2枚を書き出す:
+list: 問題一覧とホームの3枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
   tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
+  tsume-play-home.png   第1問を解いた後に開いた第2問（挑戦済み・未正答。ホームの …/home/tsume-play.png に写す）
 アプリは launch.sh で起動する（設定・履歴は作業フォルダに隔離する）。撮った画像を
-docs/images/{,en/,zh-cn/,zh-tw/}tsume-play/（tsume-list.png は …/home/）に写す。
+docs/images/{,en/,zh-cn/,zh-tw/}tsume-play/（tsume-list.png と tsume-play-home.png は …/home/）に写す。
 """
 import os
 import subprocess
@@ -115,8 +116,9 @@ def main():
         call("dialog.close", target=window(window_class="QMessageBox")["selector"])
         wait(lambda: window(window_class="QMessageBox") is None, "closing the notice")
         back_to_list()
-        # 第2問は開いて戻るだけ（挑戦だけが記録される）
+        # 第2問は開いて戻るだけ（挑戦だけが記録される）。ホームの詰将棋の画像は、開いたところ（挑戦済み・未正答）
         open_problem(1)
+        shoot("tsume-play-home.png")
         back_to_list()
         shoot("tsume-collection.png", LIST)
 

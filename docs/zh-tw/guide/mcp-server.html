@@ -105,7 +105,7 @@
                         <tr><td><strong>list_engines</strong></td><td>在 ShogiBoardQ 中註冊的 USI 引擎</td></tr>
                         <tr><td><strong>analyze_position</strong> / analysis_status / analysis_result</td><td>用已註冊的引擎分析局面（支援 MultiPV，工作方式）</td></tr>
                         <tr><td><strong>analyze_kifu</strong> / kifu_analysis_status / kifu_analysis_result</td><td>分析整份棋譜的主線。支援指定範圍、進度、分頁取得結果和取消</td></tr>
-                        <tr><td><strong>search_mate</strong> / mate_status</td><td>用支援 <code>go mate</code> 的引擎搜尋詰棋（工作方式）</td></tr>
+                        <tr><td><strong>search_mate</strong> / mate_status</td><td>用支援 <code>go mate</code> 的引擎進行將死搜尋（工作方式）</td></tr>
                         <tr><td><strong>generate_tsume</strong> / tsume_generation_status / stop_tsume_generation</td><td>自動產生詰棋局面（工作方式）</td></tr>
                         <tr><td><strong>verify_tsume</strong></td><td>餘詰檢查（唯一解 / 有餘詰 / 不詰 / 手數不符 / 無法判定）</td></tr>
                         <tr><td><strong>render_board_image</strong></td><td>從 SFEN 產生棋盤的 PNG 圖片</td></tr>
@@ -195,7 +195,7 @@ pip install -e mcp</code></pre>
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">註冊 USI 引擎</span>
                 </div>
-                <p class="guide-step-text">分析、詰棋搜尋、詰棋產生和餘詰檢查，都依名稱指定在 ShogiBoardQ 的「設定」→「引擎設定…」中註冊的 USI 引擎，不接受任意的執行檔路徑。詰棋搜尋、產生和餘詰檢查需要註冊支援 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
+                <p class="guide-step-text">分析、將死搜尋、詰棋產生和餘詰檢查，都依名稱指定在 ShogiBoardQ 的「設定」→「引擎設定…」中註冊的 USI 引擎，不接受任意的執行檔路徑。將死搜尋、詰棋產生和餘詰檢查需要註冊支援 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
             </div>
 
             <div class="guide-step">
@@ -431,7 +431,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">耗時的處理以工作方式進行</span>
                 </div>
-                <p class="guide-step-text">分析、詰棋搜尋和詰棋產生會由開始工具立即回傳工作 ID，用戶端再用狀態工具（analysis_status 等）取得進度和結果。每次呼叫都很短，因此即使用戶端在約 60 秒後中斷工具呼叫，也能處理需要幾分鐘的分析和產生。產生可以用 stop_tsume_generation 提前結束，工作清單用 list_jobs，取消用 cancel_job。</p>
+                <p class="guide-step-text">分析、將死搜尋和詰棋產生會由開始工具立即回傳工作 ID，用戶端再用狀態工具（analysis_status 等）取得進度和結果。每次呼叫都很短，因此即使用戶端在約 60 秒後中斷工具呼叫，也能處理需要幾分鐘的分析和產生。產生可以用 stop_tsume_generation 提前結束，工作清單用 list_jobs，取消用 cancel_job。</p>
             </div>
 
             <div class="guide-step">

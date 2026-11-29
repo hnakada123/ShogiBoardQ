@@ -76,7 +76,7 @@
 <section id="overview" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">概要</h2>
-        <p class="section-desc">支援面向短手數的隨機布子與面向長手數的逆推／編輯兩種方式，檢查詰殺、餘詰和多餘棋子後輸出</p>
+        <p class="section-desc">支援面向短手數的隨機布子與面向長手數的逆推／編輯兩種方式，檢查將死、餘詰和多餘棋子後輸出</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -87,13 +87,13 @@
                 <div class="guide-step-text">
                     <ul>
                         <li>可在面向短手數的「隨機布子」與面向 15 手以上長手數（最多 301 手）的「從將死局面逆推／編輯（長手數）」之間切換</li>
-                        <li>隨機布子會先以內建詰棋搜尋篩選候選；逆推／編輯會從將死形或種子局面透過逆推、盤面變異和餘詰修復培育局面，再由 USI 引擎（<code>go mate</code>）確認指定手數的詰殺</li>
+                        <li>隨機布子會先以內建將死搜尋篩選候選；逆推／編輯會從將死形或種子局面透過逆推、盤面變異和餘詰修復培育局面，再由 USI 引擎（<code>go mate</code>）確認指定手數的將死</li>
                         <li>檢查主線的餘詰和多餘棋子（全單子移除），在逆推／編輯模式下還可檢查禁止餘子和排除相似作品，只輸出符合條件的局面</li>
                         <li>逆推／編輯模式支援透過 JSON 檢查點儲存搜尋前緣與嚴格驗證快取，隨時中斷並繼續</li>
                         <li>以 SFEN 格式列出結果，可以儲存到檔案或複製到剪貼簿</li>
                     </ul>
                 </div>
-                <p class="guide-step-text">詰棋搜尋可以使用 komori-n 開發並公開的詰棋引擎 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>。請另行準備引擎，在「設定」→「引擎設定…」中註冊（<a href="game-play.html#engine-registration">引擎註冊指南</a>），然後在生成對話方塊的「引擎」中選擇。請使用傳回最短手順的設定（KomoringHeights 為 <code>PostSearchLevel = MinLength</code>，即預設值）。</p>
+                <p class="guide-step-text">將死搜尋可以使用 komori-n 開發並公開的詰棋引擎 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>。請另行準備引擎，在「設定」→「引擎設定…」中註冊（<a href="game-play.html#engine-registration">引擎註冊指南</a>），然後在生成對話方塊的「引擎」中選擇。請使用傳回最短手順的設定（KomoringHeights 為 <code>PostSearchLevel = MinLength</code>，即預設值）。</p>
             </div>
         </div>
     </div>
@@ -117,13 +117,13 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">項目</th><th scope="col">說明</th></tr></thead>
                     <tbody>
-                        <tr><td>引擎</td><td>用於詰棋搜尋的 USI 引擎。按一下「設定...」可以變更所選引擎的選項。</td></tr>
+                        <tr><td>引擎</td><td>用於將死搜尋的 USI 引擎。按一下「設定...」可以變更所選引擎的選項。</td></tr>
                         <tr><td>產生方式</td><td>選擇「隨機布子」（短手數）或「從將死局面逆推／編輯（長手數）」。預設是「隨機布子」。</td></tr>
                         <tr><td>目標手數</td><td>產生的詰棋手數（1～301 的奇數）。預設是 3 手詰。15 手以上的長手數建議使用逆推／編輯方式。</td></tr>
                         <tr><td>進攻棋子上限</td><td>進攻方棋盤上的棋子與持駒合計枚數的上限。隨機布子為 1～10 枚（預設 4 枚），逆推／編輯為 1～38 枚（預設 18 枚）。</td></tr>
                         <tr><td>防守棋子上限</td><td>除玉以外，防守方棋盤上棋子枚數的上限。隨機布子為 0～10 枚（預設 1 枚），逆推／編輯為 0～38 枚（預設 12 枚）。</td></tr>
                         <tr><td>局面數上限</td><td>接受的局面達到這個數量後結束（0～10000 個局面）。預設是 10 個局面；設為 0（不限）時會一直產生，直到停止。</td></tr>
-                        <tr><td>每局面搜尋時間</td><td>隨機布子模式下，候選局面及移除棋子後的詰棋搜尋、以及各自完整餘詰檢查所用的時間（1～300 秒，預設 5 秒）。未能在時間內完成檢查的局面不會被接受。在逆推／編輯模式下會切換為「搜尋時間/步」。</td></tr>
+                        <tr><td>每局面搜尋時間</td><td>隨機布子模式下，候選局面及移除棋子後的將死搜尋、以及各自完整餘詰檢查所用的時間（1～300 秒，預設 5 秒）。未能在時間內完成檢查的局面不會被接受。在逆推／編輯模式下會切換為「搜尋時間/步」。</td></tr>
                         <tr><td>放置範圍</td><td>隨機布子模式下，以玉為中心放置進攻棋子的範圍（1～8 格）。預設是 3 格。</td></tr>
                         <tr><td>允許最後一手有多種將死著法</td><td>開啟時，即使主線最後一手有多種將死著法也會接受（1 手詰的第一手除外）。關閉時，只輸出最後一手也唯一的局面。第一手等主線中途的餘詰一律排除。</td></tr>
                         <tr><td>恢復預設值</td><td>將生成設定恢復為預設值。</td></tr>
@@ -145,7 +145,7 @@
                     <li>省略進攻方的玉，其餘未使用的棋子全部加入防守方（後手）的持駒</li>
                     <li>確認初始局面中玉沒有被將軍</li>
                 </ol>
-                <p class="guide-step-text">製作出的局面先由內建的詰棋搜尋篩選，排除已知在目標手數內無法將死的局面，以及找到多個將死第一手的局面。內建搜尋無法判定的候選也會傳送給 USI 引擎，只有引擎確認了指定手數詰殺的局面才會進入餘詰檢查。「已搜尋」的局面數也包括被內建搜尋排除的局面。</p>
+                <p class="guide-step-text">製作出的局面先由內建的將死搜尋篩選，排除已知在目標手數內無法將死的局面，以及找到多個將死第一手的局面。內建搜尋無法判定的候選也會傳送給 USI 引擎，只有引擎確認了指定手數將死的局面才會進入餘詰檢查。「已搜尋」的局面數也包括被內建搜尋排除的局面。</p>
             </div>
             <div class="guide-step" id="retrograde-generation">
                 <div class="guide-step-header">
@@ -192,7 +192,7 @@
                     <span class="guide-step-number">5</span>
                     <h3 class="guide-step-title">結果清單</h3>
                 </div>
-                <p class="guide-step-text">找到指定手數的詰殺後，完成多餘棋子修剪和餘詰檢查的局面會加入結果清單。進度列顯示已接受的局面數與局面數上限。隨機布子模式下，下方顯示已搜尋和已接受的局面數、已用時間及驗證排除數（其中未確定的數量）；逆推／編輯模式下，顯示候選產生數、最大到達手數、採納數、前緣數量、修復成功數以及目前階段（逆推成長搜尋中 / 檢查首手餘詰中 / 修復餘詰中 / 嚴格證明與多餘棋子檢查中）。</p>
+                <p class="guide-step-text">找到指定手數的將死後，完成多餘棋子修剪和餘詰檢查的局面會加入結果清單。進度列顯示已接受的局面數與局面數上限。隨機布子模式下，下方顯示已搜尋和已接受的局面數、已用時間及驗證排除數（其中未確定的數量）；逆推／編輯模式下，顯示候選產生數、最大到達手數、採納數、前緣數量、修復成功數以及目前階段（逆推成長搜尋中 / 檢查首手餘詰中 / 修復餘詰中 / 嚴格證明與多餘棋子檢查中）。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-tw/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="詰棋局面生成器的結果清單" width="840" height="920" loading="lazy">
                     <p class="screenshot-caption">生成結果：以預設設定接受了 10 個 3 手詰局面</p>
@@ -200,8 +200,8 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">操作</th><th scope="col">說明</th></tr></thead>
                     <tbody>
-                        <tr><td>顯示（「棋盤」欄）</td><td>在主要變化顯示視窗中確認局面和詰殺手順。按兩下該列或按 Enter 鍵也可以開啟。</td></tr>
-                        <tr><td>附加著法</td><td>開啟時，儲存和複製的 SFEN 後面會加上 <code>moves</code> 和 USI 格式的詰殺手順。</td></tr>
+                        <tr><td>顯示（「棋盤」欄）</td><td>在主要變化顯示視窗中確認局面和將死手順。按兩下該列或按 Enter 鍵也可以開啟。</td></tr>
+                        <tr><td>附加著法</td><td>開啟時，儲存和複製的 SFEN 後面會加上 <code>moves</code> 和 USI 格式的將死手順。</td></tr>
                         <tr><td>複製所選</td><td>將選擇的局面複製到剪貼簿（Ctrl+C）。按住 Ctrl 或 Shift 鍵可以多選。</td></tr>
                         <tr><td>複製全部</td><td>將所有局面複製到剪貼簿。</td></tr>
                         <tr><td>儲存到檔案</td><td>儲存為文字檔。檔案開頭會以「#」開頭的註解列記錄 ShogiBoardQ 的版本、產生日期時間、所選方式和生成設定（逆推／編輯模式還會記錄束寬、分支數、驗證預算、餘子條件等）。<a href="kyokumenshu-viewer.html">SFEN 局面集檢視器</a>和<a href="tsume-play.html">詰棋練習</a>讀取時會略過註解列。</td></tr>
@@ -213,11 +213,11 @@
                     <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">修剪多餘棋子</h3>
                 </div>
-                <p class="guide-step-text">修剪多餘棋子會自動移除產生局面中的「裝飾棋子」（移除後不影響詰殺手順的棋子）。</p>
+                <p class="guide-step-text">修剪多餘棋子會自動移除產生局面中的「裝飾棋子」（移除後不影響將死手順的棋子）。</p>
                 <div class="guide-step-text">
                     <ul>
                         <li>逐枚嘗試移除棋盤上進攻方與防守方的棋子，以及進攻方的持駒</li>
-                        <li>如果移除後仍保持目標手數的詰殺和主線的唯一性（在逆推／編輯模式開啟禁止餘子時也要求無餘子），就確定移除</li>
+                        <li>如果移除後仍保持目標手數的將死和主線的唯一性（在逆推／編輯模式開啟禁止餘子時也要求無餘子），就確定移除</li>
                         <li>移除的棋子移到防守方的持駒中，保持棋子總數不變</li>
                         <li>每移除一枚就重新檢查，把新變得多餘的棋子也移除</li>
                         <li>移除後的檢查逾時或無法判定的題目，以及因停止或錯誤而中斷修剪的題目不會輸出</li>
@@ -231,7 +231,7 @@
 
 <section id="replay" class="section">
     <div class="section-inner">
-        <h2 class="section-title">確認詰殺手順</h2>
+        <h2 class="section-title">確認將死手順</h2>
         <p class="section-desc">在棋盤上確認產生的詰棋手順</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
@@ -239,7 +239,7 @@
                     <span class="guide-step-number">7</span>
                     <h3 class="guide-step-title">主要變化顯示視窗</h3>
                 </div>
-                <p class="guide-step-text">在結果清單中按一下「顯示」，即可開啟主要變化顯示視窗。上方顯示詰殺手順，下方顯示局面，對局者為進攻方和防守方。按一下「▶」逐手前進，按一下「▶|」前進到詰殺的局面。操作詳情請參閱<a href="tsumi-search.html#pv-board">詰棋搜尋的主要變化顯示</a>。</p>
+                <p class="guide-step-text">在結果清單中按一下「顯示」，即可開啟主要變化顯示視窗。上方顯示將死手順，下方顯示局面，對局者為進攻方和防守方。按一下「▶」逐手前進，按一下「▶|」前進到將死的局面。操作詳情請參閱<a href="tsumi-search.html#pv-board">將死搜尋的主要變化顯示</a>。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-tw/tsumeshogi-generator/tsumeshogi-generator-replay.png" alt="在主要變化顯示視窗中確認產生的詰棋" width="752" height="825" loading="lazy">
                     <p class="screenshot-caption">主要變化顯示：產生的 3 手詰的初始局面（手數 0 / 3）</p>
@@ -257,9 +257,9 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">1</span>
-                    <h3 class="guide-step-title">準備 CLI 和詰棋搜尋引擎</h3>
+                    <h3 class="guide-step-title">準備 CLI 和將死搜尋引擎</h3>
                 </div>
-                <p class="guide-step-text"><code>shogiboardq-cli</code> 使用與 GUI 相同的生成處理，提供用於短手數隨機布子的 <code>generate-tsume</code>，以及用於長手數逆推／編輯和嚴格驗證的 <code>grow-tsume</code> 兩個子指令。兩者都會以 JSON Lines 輸出已檢查指定手數詰殺、主線餘詰和多餘棋子的局面。可以從 Python 直接以子程序啟動 CLI，不需啟動 MCP 伺服器。</p>
+                <p class="guide-step-text"><code>shogiboardq-cli</code> 使用與 GUI 相同的生成處理，提供用於短手數隨機布子的 <code>generate-tsume</code>，以及用於長手數逆推／編輯和嚴格驗證的 <code>grow-tsume</code> 兩個子指令。兩者都會以 JSON Lines 輸出已檢查指定手數將死、主線餘詰和多餘棋子的局面。可以從 Python 直接以子程序啟動 CLI，不需啟動 MCP 伺服器。</p>
                 <p class="guide-step-text">以下是使用 Linux shell 和 Python 3 的範例，請在儲存庫根目錄執行。從原始碼準備的方法請參閱<a href="linux-build-and-release.html">在 Linux 上建置</a>。在 Windows 等環境中，請依環境變更 CLI 執行檔的名稱和路徑。</p>
                 <div class="format-example">
                     <h4>建置 CLI 並確認已註冊的引擎</h4>
