@@ -17198,27 +17198,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeLineReplay</name>
     <message>
-        <location filename="../../src/analysis/tsumelinereplay.cpp" line="199"/>
+        <location filename="../../src/analysis/tsumelinereplay.cpp" line="208"/>
         <source>正解手順の確認を中断しました。「再判定」でやり直せます。</source>
         <translation>正解手順の確認を中断しました。「再判定」でやり直せます。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumelinereplay.cpp" line="203"/>
+        <location filename="../../src/analysis/tsumelinereplay.cpp" line="212"/>
         <source>応手の確認を中断しました。「再判定」でやり直せます。</source>
         <translation>応手の確認を中断しました。「再判定」でやり直せます。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumelinereplay.cpp" line="221"/>
+        <location filename="../../src/analysis/tsumelinereplay.cpp" line="230"/>
         <source>この局面には詰み手順がありません。</source>
         <translation>この局面には詰み手順がありません。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumelinereplay.cpp" line="222"/>
+        <location filename="../../src/analysis/tsumelinereplay.cpp" line="231"/>
         <source>正解手順を確認できませんでした。判定時間を増やして「再判定」してください。</source>
         <translation>正解手順を確認できませんでした。判定時間を増やして「再判定」してください。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumelinereplay.cpp" line="241"/>
+        <location filename="../../src/analysis/tsumelinereplay.cpp" line="250"/>
         <source>この応手の後の詰みを確認できませんでした。判定時間を増やして「再判定」してください。</source>
         <translation>この応手の後の詰みを確認できませんでした。判定時間を増やして「再判定」してください。</translation>
     </message>
@@ -17275,37 +17275,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">問題:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="45"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="46"/>
         <source>詰将棋対局</source>
         <translation>詰将棋対局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="102"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="104"/>
         <source>前の問題</source>
         <translation>前の問題</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="103"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="105"/>
         <source>次の問題</source>
         <translation>次の問題</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="114"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="116"/>
         <source>判定時間:</source>
         <translation>判定時間:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="119"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="121"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="127"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="129"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
         <translation>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="243"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="259"/>
         <source>正解手順</source>
         <translation>正解手順</translation>
     </message>
@@ -17322,27 +17322,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">最初から</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="457"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="480"/>
         <source>一手戻す</source>
         <translation>一手戻す</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="474"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="497"/>
         <source>探索中止</source>
         <translation>探索中止</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="475"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="498"/>
         <source>再判定</source>
         <translation>再判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="172"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="174"/>
         <source>一覧に戻る</source>
         <translation>一覧に戻る</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="456"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="479"/>
         <source>最初から解き直す</source>
         <translation>最初から解き直す</translation>
     </message>
@@ -17359,17 +17359,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">盤面の回転</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="291"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="309"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
         <translation>第%1問 — 詰み手数を確認しています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="352"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="375"/>
         <source>詰みと玉方の応手を確認しています…</source>
         <translation>詰みと玉方の応手を確認しています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="376"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="399"/>
         <source>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</source>
         <translation>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</translation>
     </message>
@@ -17404,8 +17404,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">次の行は形式が不正なため読み込めませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="298"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="299"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="322"/>
         <source>あなた</source>
         <translation>あなた</translation>
     </message>
@@ -17434,12 +17433,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">成らない</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="349"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="372"/>
         <source>第%1問 — %2手詰 ／ 玉方: Hayanagi</source>
         <translation>第%1問 — %2手詰 ／ 玉方: Hayanagi</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="350"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="373"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
         <translation>あなたの手番です。残り%1手以内で詰ませてください。</translation>
     </message>
@@ -17448,7 +17447,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">Hayanagiが判定しています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="353"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="376"/>
         <source>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</source>
         <translation>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</translation>
     </message>
@@ -17461,22 +17460,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">未正答 ／ 挑戦%1回</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="357"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="380"/>
         <source>履歴を保存できません: %1</source>
         <translation>履歴を保存できません: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="370"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="393"/>
         <source>正解です。玉方を詰ませました！</source>
         <translation>正解です。玉方を詰ませました！</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="373"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="396"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
         <translation>この応手で詰みを防がれました。王手を続けても詰みません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="397"/>
         <source>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</source>
         <translation>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</translation>
     </message>
@@ -17485,18 +17484,18 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">制限時間または探索上限（31手）に達したため判定できませんでした。不正解とは判定していません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="379"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="402"/>
         <source>この局面は王手の連続で詰ませられません。別の問題を選んでください。</source>
         <translation>この局面は王手の連続で詰ませられません。別の問題を選んでください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="402"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="425"/>
         <source>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</source>
         <translation>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="137"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="639"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="696"/>
         <source>正解手順:</source>
         <translation>正解手順:</translation>
     </message>
@@ -17505,143 +17504,158 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">最初に戻る</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="422"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="445"/>
         <source>1手戻る</source>
         <translation>1手戻る</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="423"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="446"/>
         <source>1手進む</source>
         <translation>1手進む</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="424"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="447"/>
         <source>詰み局面へ</source>
         <translation>詰み局面へ</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="248"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="264"/>
         <source>対局に戻る</source>
         <translation>対局に戻る</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="145"/>
         <source>手順</source>
         <translation>手順</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="148"/>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="652"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="150"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="709"/>
         <source>正解手順をコピー</source>
         <translation>正解手順をコピー</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="421"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="249"/>
+        <source>詰み手順を見る</source>
+        <translation>詰み手順を見る</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="251"/>
+        <source>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</source>
+        <translation>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="444"/>
         <source>開始局面へ</source>
         <translation>開始局面へ</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="429"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="452"/>
         <source>元の手順に戻る</source>
         <translation>元の手順に戻る</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="431"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="454"/>
         <source>別の応手の手順をやめて、分かれる前の局面に戻ります。</source>
         <translation>別の応手の手順をやめて、分かれる前の局面に戻ります。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="458"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="481"/>
         <source>応手を調べる</source>
         <translation>応手を調べる</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="462"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="485"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
         <translation>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="645"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="573"/>
+        <source>%1 の後の詰み手順</source>
+        <translation>%1 の後の詰み手順</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="702"/>
         <source>正解手順を確認中…</source>
         <translation>正解手順を確認中…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="646"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="703"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="652"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="709"/>
         <source>表示中の手順をコピー</source>
         <translation>表示中の手順をコピー</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="663"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="720"/>
         <source>開始局面</source>
         <translation>開始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="669"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="726"/>
         <source>変化</source>
         <translation>変化</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="670"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="727"/>
         <source>詰みません</source>
         <translation>詰みません</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="683"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="740"/>
         <source>変化（%1手目 %2）: %3 / %4手</source>
         <translation>変化（%1手目 %2）: %3 / %4手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="686"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="743"/>
         <source>正解手順: %1 / %2手</source>
         <translation>正解手順: %1 / %2手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="687"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="744"/>
         <source>対局の手順: %1 / %2手</source>
         <translation>対局の手順: %1 / %2手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="693"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="750"/>
         <source>この応手の後の詰みを確認しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>この応手の後の詰みを確認しています。探索中止または対局に戻る操作で中断できます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="699"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="756"/>
         <source>%1 と応じると詰みません。</source>
         <translation>%1 と応じると詰みません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="704"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="761"/>
         <source>%1 と応じると、あと%2手で詰みます（正解手順の %3 は、あと%4手）。</source>
         <translation>%1 と応じると、あと%2手で詰みます（正解手順の %3 は、あと%4手）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="709"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="766"/>
         <source>%1 と応じると、あと%2手で詰みます。</source>
         <translation>%1 と応じると、あと%2手で詰みます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="711"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="768"/>
         <source>玉方の手番です。盤で別の応手を指すと、その後の詰み手順を表示します。</source>
         <translation>玉方の手番です。盤で別の応手を指すと、その後の詰み手順を表示します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="712"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="769"/>
         <source>正解手順の一例を再生中です。「対局に戻る」で元の局面から続けられます。</source>
         <translation>正解手順の一例を再生中です。「対局に戻る」で元の局面から続けられます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="713"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="770"/>
         <source>対局で指した手順を表示しています。玉方の手番の局面では、盤で別の応手を指せます。</source>
         <translation>対局で指した手順を表示しています。玉方の手番の局面では、盤で別の応手を指せます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="645"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="702"/>
         <source>正解手順: 未確認</source>
         <translation>正解手順: 未確認</translation>
     </message>

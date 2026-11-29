@@ -23,6 +23,7 @@
 #include <QWheelEvent>
 #include <QWindow>
 #include "tsumelinereplay.h"
+#include "pvboarddialog.h"
 #include "pvmovestrip.h"
 #include "tsumeprogressstore.h"
 #include "tsumecollection.h"
@@ -744,7 +745,9 @@ private slots:
         auto* lineStatus = window.findChild<QLabel*>(QStringLiteral("tsumeSolutionStatus"));
         auto* status = window.findChild<QLabel*>(QStringLiteral("tsumeStatus"));
         auto* lineMoves = window.findChild<PvMoveStripArea*>(QStringLiteral("tsumeSolutionMoves"));
-        QVERIFY(leave && examine && lineMoves);
+        auto* mateLine = window.findChild<QPushButton*>(QStringLiteral("tsumeShowMateLine"));
+        QVERIFY(leave && examine && lineMoves && mateLine);
+        const auto mateWindows = [&window] { return window.findChildren<PvBoardDialog*>(QStringLiteral("tsumeMateLineWindow")); };
         const auto word = [lineMoves](int index) {
             return lineMoves->findChild<QAbstractButton*>(QStringLiteral("pvMove%1").arg(index));
         };
@@ -767,6 +770,7 @@ private slots:
         QTRY_VERIFY(replay->available());
         QVERIFY(leave->isVisible() && !leave->isEnabled());
         QVERIFY(!examine->isVisible());
+        QVERIFY(!mateLine->isVisible());   // 別の応手の変化を出すまでは置かない
         // 開始局面は攻め方の手番なので、盤では指せない
         clickMove(problem.referenceMoves.at(0));
         QCOMPARE(replay->currentPly(), 0);
@@ -798,9 +802,43 @@ private slots:
         QVERIFY2(status->text().contains(QStringLiteral("あと1手")) && status->text().contains(QStringLiteral("あと15手")),
                  qPrintable(status->text()));
         QVERIFY(leave->isEnabled());
+        QVERIFY(mateLine->isVisible() && mateLine->isEnabled());
         QTest::qWait(50);
+        // 「詰み手順を見る」を置いても盤は動かない
         QCOMPARE(boardRectInWindow(view), boardRect);
         window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-variation.png"));
+
+        // 「詰み手順を見る」で、応手の後の局面から詰みまでを読み筋盤で開く（解いている盤と同じ向きと大きさ）
+        QTest::mouseClick(mateLine, Qt::LeftButton);
+        QCOMPARE(mateWindows().size(), 1);
+        PvBoardDialog* mateWindow = mateWindows().constFirst();
+        QVERIFY(QTest::qWaitForWindowExposed(mateWindow));
+        QVERIFY2(mateWindow->windowTitle().startsWith(QStringLiteral("△１五玉")) && mateWindow->windowTitle().contains(QStringLiteral("詰み手順")),
+                 qPrintable(mateWindow->windowTitle()));
+        auto* mateStrip = mateWindow->findChild<PvMoveStrip*>();
+        auto* mateView = mateWindow->findChild<ShogiView*>();
+        QVERIFY(mateStrip && mateView);
+        QCOMPARE(mateStrip->positionCount(), 2);   // 応手の後の局面＋▲２六成桂
+        const auto mateWord = [mateStrip](int index) {
+            return mateStrip->findChild<QAbstractButton*>(QStringLiteral("pvMove%1").arg(index));
+        };
+        QVERIFY2(mateWord(1)->text().startsWith(QStringLiteral("▲２六成桂")), qPrintable(mateWord(1)->text()));
+        QCOMPARE(mateView->board()->position().boardSfen(), boardAfter(variation.mid(0, 16)));
+        QCOMPARE(mateView->flipMode(), view->flipMode());
+        QCOMPARE(mateView->squareSize(), view->squareSize());
+        mateWindow->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-mate-line.png"));
+        QTest::mouseClick(mateWord(1), Qt::LeftButton);
+        QCOMPARE(mateView->board()->position().boardSfen(), boardAfter(variation));
+        // 読み筋盤で局面を送っても、詰将棋の盤と手順は変わらない
+        QCOMPARE(replay->currentPly(), 16);
+        QCOMPARE(board->position().boardSfen(), boardAfter(variation.mid(0, 16)));
+        QCOMPARE(movesPlayed.count(), 1);
+        // 押し直すと、前のウィンドウを閉じて開き直す（開くのは1つだけ）
+        QTest::mouseClick(mateLine, Qt::LeftButton);
+        QTRY_COMPARE(mateWindows().size(), 1);
+        QVERIFY(mateWindows().constFirst() != mateWindow);
+        mateWindow = mateWindows().constFirst();
+        QVERIFY(mateWindow->isVisible());
 
         // 変化の中も局面を送れる（駒音は鳴らさない）
         QTest::mouseClick(next, Qt::LeftButton);
@@ -808,10 +846,13 @@ private slots:
         QVERIFY(!next->isEnabled());
         QCOMPARE(board->position().boardSfen(), boardAfter(variation));
         QCOMPARE(movesPlayed.count(), 1);
+        QVERIFY(mateLine->isEnabled());
 
-        // 「元の手順に戻る」で、分かれた局面（15手目の後）に戻る
+        // 「元の手順に戻る」で、分かれた局面（15手目の後）に戻る。開いた読み筋盤はそのまま見られる
         QTest::mouseClick(leave, Qt::LeftButton);
         QVERIFY(!replay->variation());
+        QVERIFY(!mateLine->isVisible());
+        QVERIFY(mateWindow->isVisible());
         QCOMPARE(replay->currentPly(), 15);
         QTRY_VERIFY(!heading());
         QCOMPARE(lineMoves->strip()->positionCount(), 32);
@@ -836,7 +877,9 @@ private slots:
         QCOMPARE(store.progress(id).attempts, 1);
         QCOMPARE(store.progress(id).solves, 0);
         QVERIFY2(lastNotice.isEmpty(), qPrintable(lastNotice));
+        // 対局に戻ると、読み筋盤も閉じる（対局中は手順を見せない）
         QTest::mouseClick(resume, Qt::LeftButton);
+        QTRY_VERIFY(mateWindows().isEmpty());
         QCOMPARE(board->position().boardSfen(), problem.sfen.section(QLatin1Char(' '), 0, 0));
         QCOMPARE(lineMoves->strip()->positionCount(), 0);
         QTest::qWait(50);
@@ -900,9 +943,16 @@ private slots:
         QVERIFY2(status->text().contains(QStringLiteral("あと1手")) && !status->text().contains(QStringLiteral("正解手順")),
                  qPrintable(status->text()));
         QVERIFY(leave->isEnabled());
+        // 対局の手順から分かれた応手でも、詰み手順を読み筋盤で開ける
+        auto* mateLine = window.findChild<QPushButton*>(QStringLiteral("tsumeShowMateLine"));
+        QVERIFY(mateLine->isVisible() && mateLine->isEnabled());
         QTest::qWait(50);
         QCOMPARE(boardRectInWindow(view), boardRect);
         window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-examine-replies.png"));
+        QTest::mouseClick(mateLine, Qt::LeftButton);
+        auto* mateWindow = window.findChild<PvBoardDialog*>(QStringLiteral("tsumeMateLineWindow"));
+        QVERIFY(mateWindow && mateWindow->isVisible());
+        QCOMPARE(mateWindow->findChild<PvMoveStrip*>()->positionCount(), 2);   // 応手の後の局面＋▲４三龍
 
         // 対局に戻ると、調べる前の局面・残り手数・状態表示に戻る
         QTest::mouseClick(resume, Qt::LeftButton);

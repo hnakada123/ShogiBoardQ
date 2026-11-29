@@ -2,8 +2,10 @@
 #define TSUMEPLAYDIALOG_H
 
 #include <QDialog>
+#include <QPointer>
 #include <QTimer>
 #include "boardinputroute.h"
+#include "shogitypes.h"
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
 
@@ -14,6 +16,7 @@ class BoardInteractionController;
 class TsumeProgressStore;
 class TsumeLineReplay;
 class PvMoveStripArea;
+class PvBoardDialog;
 class QAction;
 class QVBoxLayout;
 class QStackedWidget;
@@ -70,6 +73,8 @@ private slots:
     void seekReplay(int ply);
     /// 「元の手順に戻る」: 変化をやめ、分かれた局面へ戻る
     void leaveVariation();
+    /// 「詰み手順を見る」: 別の応手の後の詰みまでの手順を、読み筋盤の別のウィンドウで開く
+    void openMateLine();
     void copyLine();
     void returnToGame();
     void stopSearch();
@@ -83,6 +88,9 @@ private:
     void buildReplayUi();
     void buildBoardControls(QVBoxLayout* layout);
     void applyBoardOrientation();
+    /// 盤に出す対局者名（攻め方は「あなた」、玉方は Hayanagi）
+    QString playerName(Turn side) const;
+    void closeMateLine();
     /// 案内の欄（手順の表示と状態表示）を、今の動作と探索の状態に合わせる
     void updateReplayInfo();
     /// 手順の帯の語を、表示中の手順（入れ替わっていれば作り直す）と今の局面に合わせる
@@ -130,7 +138,7 @@ private:
         QPushButton* stop = nullptr;
         QPushButton* retry = nullptr;
     };
-    /// 手順の再生: 局面送り・変化から戻るボタンと、対局・再生を切り替えるボタン
+    /// 手順の再生: 局面送り・変化から戻るボタンと、詰み手順を開くボタンと、対局・再生を切り替えるボタン
     struct ReplayPanel {
         QWidget* row = nullptr;
         QPushButton* first = nullptr;
@@ -138,6 +146,9 @@ private:
         QPushButton* next = nullptr;
         QPushButton* last = nullptr;
         QPushButton* leaveVariation = nullptr;   ///< 「元の手順に戻る」
+        QStackedWidget* mateLineSlot = nullptr;  ///< 「詰み手順を見る」を出す場所（出さないときは空）
+        QWidget* mateLineIdle = nullptr;
+        QPushButton* mateLine = nullptr;         ///< 「詰み手順を見る」
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
@@ -157,6 +168,7 @@ private:
         bool replayBack = false;      ///< 「開始局面へ」「1手戻る」
         bool replayForward = false;   ///< 「1手進む」「詰み局面へ」
         bool leaveVariation = false;  ///< 「元の手順に戻る」
+        bool mateLine = false;        ///< 「詰み手順を見る」（別の応手の後に詰む変化を表示している）
         bool returnToGame = false;
     };
     ControlStates controlStates() const;
@@ -176,6 +188,7 @@ private:
     BoardViewerWidget* m_viewer = nullptr;  ///< 盤と縮小・拡大・回転の操作列
     ShogiView* m_view = nullptr;            ///< m_viewer の盤
     BoardInteractionController* m_interaction = nullptr;
+    QPointer<PvBoardDialog> m_mateLineWindow;  ///< 「詰み手順を見る」で開いた読み筋盤（1つだけ）
     TsumeProblem m_problem;
     int m_number = 0;
     int m_totalPlies = 0;

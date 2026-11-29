@@ -10,6 +10,7 @@
 #include "tsumeshogisettings.h"
 #include "tsumeprogressstore.h"
 #include "tsumelinereplay.h"
+#include "pvboarddialog.h"
 #include "pvmovestrip.h"
 
 #include <QAction>
@@ -80,6 +81,7 @@ TsumePlayDialog::~TsumePlayDialog()
 void TsumePlayDialog::done(int result)
 {
     cancelPendingOutcome();
+    closeMateLine();
     m_replay->cancel();
     m_session->cancel();
     QDialog::done(result);
@@ -238,6 +240,20 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     connect(m_view, &ShogiView::rightClicked, m_interaction, &BoardInteractionController::onRightClick);
     m_interaction->setInputRoute(this);
 
+    // 「詰み手順を見る」は、別の応手の後に詰む変化を出している間だけ置く。出さないときも幅を取っておき、
+    // 切り替えで盤の上の操作列の配置を変えない（「探索中止」「再判定」の場所と同じ）
+    m_replayUi.mateLineSlot = new QStackedWidget(this);
+    m_replayUi.mateLineSlot->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    m_replayUi.mateLineIdle = new QWidget(this);
+    m_replayUi.mateLineSlot->addWidget(m_replayUi.mateLineIdle);
+    m_replayUi.mateLine = new QPushButton(tr("詰み手順を見る"), this);
+    m_replayUi.mateLine->setObjectName(QStringLiteral("tsumeShowMateLine"));
+    m_replayUi.mateLine->setToolTip(tr("この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。"));
+    m_replayUi.mateLine->setAutoDefault(false);
+    connect(m_replayUi.mateLine, &QPushButton::clicked, this, &TsumePlayDialog::openMateLine);
+    m_replayUi.mateLineSlot->addWidget(m_replayUi.mateLine);
+    m_viewer->toolbarLayout()->addWidget(m_replayUi.mateLineSlot);
+
     m_replayUi.modeButton = new QStackedWidget(this);
     m_replayUi.modeButton->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     m_replayUi.showSolution = new QPushButton(tr("正解手順"), this);
@@ -287,16 +303,23 @@ void TsumePlayDialog::selectProblem()
     cancelPendingOutcome();
     m_mode = Mode::Playing;
     m_replay->cancel();
+    // 前の問題（解き直す前の対局）の変化の詰み手順は残さない
+    closeMateLine();
     m_totalPlies = 0;
     m_problemUi.header->setText(tr("第%1問 — 詰み手数を確認しています…").arg(m_number));
     m_interaction->cancelPendingClick();
     m_interaction->clearAllHighlights();
     m_view->endDrag();
     m_session->start(m_problem.sfen);
-    const bool black = m_session->attackerIsBlack();
     applyBoardOrientation();
-    m_view->chrome()->card(Turn::Black)->setName(black ? tr("あなた") : QStringLiteral("Hayanagi"));
-    m_view->chrome()->card(Turn::White)->setName(black ? QStringLiteral("Hayanagi") : tr("あなた"));
+    m_view->chrome()->card(Turn::Black)->setName(playerName(Turn::Black));
+    m_view->chrome()->card(Turn::White)->setName(playerName(Turn::White));
+}
+
+QString TsumePlayDialog::playerName(Turn side) const
+{
+    const bool attacker = (side == Turn::Black) == m_session->attackerIsBlack();
+    return attacker ? tr("あなた") : QStringLiteral("Hayanagi");
 }
 
 bool TsumePlayDialog::acceptsInput() const
@@ -539,6 +562,35 @@ void TsumePlayDialog::leaveVariation()
     m_replay->leaveVariation();
 }
 
+void TsumePlayDialog::openMateLine()
+{
+    const std::optional<TsumeLineReplay::ReplyMate> mate = m_replay->replyMate();
+    if (!reviewing() || !mate) return;
+    // 応手の後の局面から詰みまでを出し、応手を直前の手として示す（応手の移動先へ指す手は「同」と書く）
+    const std::optional<UsiMove> reply = UsiMove::parse(mate->reply);
+    auto* window = new PvBoardDialog(PvText::play(mate->sfen, mate->moves, reply ? reply->to : BoardSquare{}), this);
+    window->setObjectName(QStringLiteral("tsumeMateLineWindow"));
+    window->setWindowTitle(tr("%1 の後の詰み手順").arg(m_lineLabels.value(m_replay->variation()->replyPly + 1)));
+    window->setPlayerNames(playerName(Turn::Black), playerName(Turn::White));
+    window->setLastMove(mate->reply);
+    // 解いている盤と同じ向きと大きさで出す
+    window->setFlipMode(m_viewer->isFlipped());
+    window->setSquareSize(m_view->squareSize());
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    // 開くのは1つだけ。前の応手のウィンドウは閉じ、その場所に開く
+    if (m_mateLineWindow) {
+        window->move(m_mateLineWindow->pos());
+        m_mateLineWindow->close();
+    }
+    m_mateLineWindow = window;
+    DialogUtils::showWindow(window);
+}
+
+void TsumePlayDialog::closeMateLine()
+{
+    if (m_mateLineWindow) m_mateLineWindow->close();
+}
+
 void TsumePlayDialog::copyLine()
 {
     if (!reviewing() || !m_replay->available()) return;
@@ -550,6 +602,8 @@ void TsumePlayDialog::returnToGame()
     if (!reviewing()) return;
     m_mode = Mode::Playing;
     m_replay->cancel();
+    // 対局中は手順を見せない（手順の帯と同じ）
+    closeMateLine();
     updatePosition(m_session->sfen(), {});
     updateState();
     m_infoUi.status->setText(m_savedStatus);
@@ -594,6 +648,7 @@ TsumePlayDialog::ControlStates TsumePlayDialog::controlStates() const
         controls.replayBack = available && ply > 0;
         controls.replayForward = available && ply < m_replay->totalPlies();
         controls.leaveVariation = available && m_replay->variation().has_value();
+        controls.mateLine = available && m_replay->replyMate().has_value();
         controls.returnToGame = true;
         break;
     }
@@ -617,6 +672,8 @@ void TsumePlayDialog::applyControlStates()
     m_replayUi.next->setEnabled(controls.replayForward);
     m_replayUi.last->setEnabled(controls.replayForward);
     m_replayUi.leaveVariation->setEnabled(controls.leaveVariation);
+    m_replayUi.mateLine->setEnabled(controls.mateLine);
+    m_replayUi.mateLineSlot->setCurrentWidget(controls.mateLine ? m_replayUi.mateLine : m_replayUi.mateLineIdle);
     m_replayUi.returnToGame->setEnabled(controls.returnToGame);
 
     // 非表示ページもサイズ計算に含め、切替前後で操作欄の幅と高さを共有する。

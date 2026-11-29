@@ -48,6 +48,12 @@ public:
         bool mate = false;  ///< 応手の後に詰む（false は詰まない。手順は応手で終わる）
         int plies = 0;      ///< mate: 応手の後の、詰みまでの手数
     };
+    /// 最後に指した別の応手の後の、詰みまでの手順
+    struct ReplyMate {
+        QString sfen;        ///< 応手の後の局面（攻め方の手番）
+        QString reply;       ///< 応手（USI）
+        QStringList moves;   ///< sfen からの詰みまでの手順
+    };
 
     explicit TsumeLineReplay(QObject* parent = nullptr);
     void configure(const QString& sfen, const QString& enginePath, TsumeProgressStore* store);
@@ -80,6 +86,8 @@ public:
     const QStringList& moves() const { return m_moves; }
     const QStringList& baseMoves() const { return m_baseMoves; }
     const std::optional<Variation>& variation() const { return m_variation; }
+    /// 表示中の変化の、最後の応手の後の詰みまでの手順（詰まない変化・別の応手を確かめている間は nullopt）
+    std::optional<ReplyMate> replyMate() const;
     /// 表示中の手順を入れ替えるたびに変わる番号（手順を写して表示する側が、作り直すかを決める）
     int lineRevision() const { return m_lineRevision; }
 

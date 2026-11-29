@@ -102,6 +102,7 @@ private slots:
         QCOMPARE(replay.moves(), problem.referenceMoves);
         QVERIFY(replay.canBranch());
         QVERIFY(!replay.variation());
+        QVERIFY(!replay.replyMate());   // 正解手順だけでは、別の応手の詰み手順は無い
 
         QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
         const int revision = replay.lineRevision();
@@ -109,6 +110,7 @@ private slots:
         // 確かめている間は、応手を指した局面を出し、手順はまだ変えない
         QCOMPARE(replay.pending(), Pending::Reply);
         QVERIFY(!replay.canBranch());
+        QVERIFY(!replay.replyMate());
         QCOMPARE(positions.last().at(1).toString(), QStringLiteral("1d1e"));
         const QStringList played = problem.referenceMoves.mid(0, 15) + QStringList{QStringLiteral("1d1e")};
         QCOMPARE(positions.last().at(0).toString(),
@@ -127,6 +129,12 @@ private slots:
         QCOMPARE(replay.currentPly(), 16);
         QVERIFY(replay.lineRevision() != revision);
         QVERIFY(replay.detail().isEmpty());
+        // 応手の後の局面からの詰み手順（▲２六成桂 までの1手詰）
+        auto mate = replay.replyMate();
+        QVERIFY(mate.has_value());
+        QCOMPARE(mate->sfen, QString::fromStdString(positionAfter(problem.sfen, played).to_sfen()));
+        QCOMPARE(mate->reply, QStringLiteral("1d1e"));
+        QCOMPARE(mate->moves, QStringList{QStringLiteral("3f2f")});
 
         // 変化の中も局面を送れる。詰みの局面と攻め方の手番の局面では指せない
         replay.seek(17);
@@ -136,10 +144,12 @@ private slots:
         replay.seek(16);
         QVERIFY(!replay.canBranch());
         QCOMPARE(replay.playReply(QStringLiteral("3f2f"), kAmpleMs), Reply::Rejected);
+        QVERIFY(replay.replyMate().has_value());   // 局面を送っても変化の詰み手順は変わらない
 
         // 元の手順に戻ると、分かれた局面を出す
         replay.leaveVariation();
         QVERIFY(!replay.variation());
+        QVERIFY(!replay.replyMate());
         QCOMPARE(replay.moves(), problem.referenceMoves);
         QCOMPARE(replay.currentPly(), 15);
         QCOMPARE(positions.last().at(1).toString(), QStringLiteral("1b1c"));
@@ -183,7 +193,10 @@ private slots:
         QVERIFY2(!other.isEmpty(), "the variation has no position with another reply");
         replay.seek(ply);
         QVERIFY(replay.canBranch());
+        QVERIFY(replay.replyMate().has_value());
         QCOMPARE(replay.playReply(other, kAmpleMs), Reply::Checking);
+        // 確かめている間は、表示中の手順がまだ前の変化なので、詰み手順を出さない
+        QVERIFY(!replay.replyMate());
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
         QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
         // 元の手順と分かれた所は変わらず、最後に指した応手だけが替わる
@@ -195,6 +208,12 @@ private slots:
         QCOMPARE(replay.totalPlies(), ply + 1 + replay.variation()->plies);
         QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
         QCOMPARE(replay.currentPly(), ply + 1);
+        // 詰み手順は、最後に指した応手の後から（分かれた所の応手の後からではない）
+        const auto mate = replay.replyMate();
+        QVERIFY(mate.has_value());
+        QCOMPARE(mate->reply, other);
+        QCOMPARE(mate->moves, replay.moves().mid(ply + 1));
+        QCOMPARE(mate->sfen, QString::fromStdString(positionAfter(problem.sfen, replay.moves().mid(0, ply + 1)).to_sfen()));
 
         // 分かれた局面で元の手順の応手を指すと、元の手順に戻って1手進む
         replay.seek(13);
@@ -301,6 +320,7 @@ private slots:
         QVERIFY2(replay.variation().has_value(), qPrintable(replay.detail()));
         QVERIFY(!replay.variation()->mate);
         QCOMPARE(replay.variation()->plies, 0);
+        QVERIFY(!replay.replyMate());   // 詰まない応手には、見せる詰み手順が無い
         QCOMPARE(replay.moves(), game);
         QCOMPARE(replay.currentPly(), 2);
         QVERIFY(!replay.canRetry());

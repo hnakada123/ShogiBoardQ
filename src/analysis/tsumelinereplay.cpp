@@ -55,6 +55,15 @@ void TsumeLineReplay::setLine(const QStringList& moves)
     if (m_moves.isEmpty()) m_positions.clear();
 }
 
+std::optional<TsumeLineReplay::ReplyMate> TsumeLineReplay::replyMate() const
+{
+    // 別の応手を確かめている間、表示中の手順はまだ前の変化のまま
+    if (loading() || !m_variation || !m_variation->mate) return std::nullopt;
+    const int after = m_variation->replyPly + 1;
+    if (after >= m_positions.size()) return std::nullopt;
+    return ReplyMate{m_positions.at(after), m_moves.at(after - 1), m_moves.mid(after)};
+}
+
 bool TsumeLineReplay::defenderCanReplyAt(int ply) const
 {
     // 手順は攻め方の手から始まるので、奇数手を指した局面が玉方の手番
