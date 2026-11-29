@@ -3,8 +3,9 @@
 
 usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
 
-play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の7枚を <出力フォルダ>/<言語>/ に書き出す:
+play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の8枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
+  tsume-hint.png        開始局面で「ヒント」を押し、1手目 ▲９二馬 で動かす９一の馬が光っているところ
   tsume-refutation.png  詰まない手（▲８二馬）に玉方が応じ、知らせを閉じた後
   tsume-solution.png    正解手順の3手目（▲７四馬。玉方の手番）
   tsume-variation.png   その局面で玉方の別の応手（△９五玉）を指した後の変化
@@ -131,6 +132,14 @@ def main():
             return
         open_problem(0)
         shoot("tsume-play.png")
+
+        # 「ヒント」: 1手目で動かす駒が光る。光は1.4秒で明るい→暗い→明るいを繰り返すので、押してから
+        # 約1.4秒後（shoot の待ちを含む）の明るいところで撮る。撮ったら「ヒント解除」で消す
+        click("tsumeHint")
+        wait(lambda: widget("tsumeHintClear").get("visible", True), "the hint")
+        time.sleep(0.7)
+        shoot("tsume-hint.png")
+        click("tsumeHintClear")
 
         # ▲８二馬 は残りの手数では詰まない。玉方が応じた1秒後に出る知らせを閉じる
         move(9, 1, 8, 2)

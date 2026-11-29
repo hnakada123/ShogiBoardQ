@@ -154,7 +154,7 @@
                 <p class="guide-step-text">由您担任攻方。依次点击棋子和目标位置，或拖动棋子来走子。也可以打入持驹，并选择升变或不升变。走出正确的王手后，防守方会下应手，然后又轮到您。</p>
                 <p class="guide-step-text">判定的依据不只是是否与参考变化一致，而是能否在显示的剩余手数以内将死。成立的其他解法也会被视为正确。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、解答、返回题集的按钮" width="760" height="982" loading="lazy">
+                    <img src="../../images/zh-cn/tsume-play/tsume-play.png" alt="诘棋练习画面。5 手诘的棋盘与剩余手数，以及移动到前后题目、棋盘操作、提示、解答、返回题集的按钮" width="760" height="982" loading="lazy">
                     <p class="screenshot-caption">练习画面：您是攻方，Hayanagi 是防守方。一边确认剩余手数一边走子</p>
                 </div>
             </div>
@@ -170,12 +170,25 @@
                     <p class="screenshot-caption">确认逃脱应手和判定结果，撤销一手后再挑战</p>
                 </div>
             </div>
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">7</span>
+                    <h3 class="guide-step-title">用提示让要走的棋子发光</h3>
+                </div>
+                <p class="guide-step-text">点击棋盘上方的“提示”（“解答”的左侧），从当前局面将死所需走动的棋子会发出金色的光。如果是打入持驹的着法，驹台上的该棋子会发光。棋盘下方也会显示“提示：走动发光的棋子。”（打入时为“提示：打入发光的持驹。”）。程序不会显示走到哪里，目的地需要自己思考。</p>
+                <p class="guide-step-text">发光期间按钮会变为“取消提示”，点击即可停止发光。走子后（无论正确与否）也会停止发光，下一个轮到您时可以再次点击“提示”。在解答的手顺上时，提示为解答的下一手；在其他正确解法的途中，会用诘棋引擎求出当前局面的将死手顺，并提示其第一手（如果在搜索时间内找不到，请增加搜索时间后再次点击）。使用提示不会改变解答记录。</p>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/tsume-play/tsume-hint.png" alt="点击“提示”后的诘棋练习画面。第一手要走动的９一馬发出金色的光，棋盘下方显示“提示：走动发光的棋子。”" width="760" height="982" loading="lazy">
+                    <p class="screenshot-caption">提示：第一手 ▲９二馬 要走动的９一馬发光（目的地需要自己思考）</p>
+                </div>
+            </div>
         </div>
         <table class="info-table">
             <thead><tr><th scope="col">操作</th><th scope="col">作用</th></tr></thead>
             <tbody>
                 <tr><td>重新开始此题</td><td>回到初始局面，开始新的尝试。</td></tr>
                 <tr><td>撤销上一手</td><td>回到自己上一步之前的局面。</td></tr>
+                <tr><td>提示・取消提示</td><td>让从当前局面将死所需走动的棋子发光。发光期间可以用“取消提示”取消。走子后也会取消。</td></tr>
                 <tr><td>查看其他应手</td><td>显示目前已下的着法，确认防守方的其他应手为什么也会被将死（参见<a href="#variation">查看防守方的其他应手</a>）。防守方至少应过一手后才能点击。</td></tr>
                 <tr><td>停止搜索・重试搜索</td><td>搜索中显示“停止搜索”，可以重新判定时显示“重试搜索”。也可以增加搜索时间后再验证。</td></tr>
                 <tr><td>上一题・下一题</td><td>不返回题集，按筛选后的顺序移动到相邻的题目。在练习画面中修改的搜索时间会沿用。</td></tr>

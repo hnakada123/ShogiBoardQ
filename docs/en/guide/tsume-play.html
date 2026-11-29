@@ -154,7 +154,7 @@
                 <p class="guide-step-text">You play the attacker. Click a piece and its destination, or drag the piece to move it. You can also drop pieces from hand and choose whether to promote. After a correct checking move, the defender replies and it becomes your turn again.</p>
                 <p class="guide-step-text">Moves are judged by whether they lead to mate within the remaining number of plies, rather than just matching a reference line. Valid alternative solutions are accepted.</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Solution button" width="760" height="974" loading="lazy">
+                    <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Hint and Solution buttons" width="760" height="974" loading="lazy">
                     <p class="screenshot-caption">You attack and Hayanagi defends; watch the remaining number of plies as you play</p>
                 </div>
             </div>
@@ -170,12 +170,25 @@
                     <p class="screenshot-caption">Review the defense and result, then undo your move to try again</p>
                 </div>
             </div>
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">7</span>
+                    <h3 class="guide-step-title">Light up the piece to move with Hint</h3>
+                </div>
+                <p class="guide-step-text">Click Hint above the board (to the left of Solution) to make the piece you should move to mate from the current position glow gold. If the move is a drop, the piece on your piece stand glows. Below the board, Hint: move the glowing piece. (Hint: drop the glowing piece in hand. for a drop) appears. The destination is not shown, so you still work out where the piece goes.</p>
+                <p class="guide-step-text">While the piece glows, the button changes to Hide hint; click it to stop the glow. The glow also stops as soon as you make a move, right or wrong, and you can click Hint again on your next turn. While you are on the solution, the hint is the solution's next move; after an alternative solution, the mate solver finds a mate from the current position and the hint shows its first move (if none is found within the search time, increase the search time and click Hint again). Using hints does not change how your solve is recorded.</p>
+                <div class="screenshot-item">
+                    <img src="../../images/en/tsume-play/tsume-hint.png" alt="The tsume play window after clicking Hint: the horse on 9a that moves first glows gold, and Hint: move the glowing piece. appears below the board" width="760" height="974" loading="lazy">
+                    <p class="screenshot-caption">Hint: the horse on 9a, which moves first (▲+B-9b), glows; you work out where it goes</p>
+                </div>
+            </div>
         </div>
         <table class="info-table">
             <thead><tr><th scope="col">Control</th><th scope="col">Action</th></tr></thead>
             <tbody>
                 <tr><td>Restart puzzle</td><td>Return to the starting position and begin a new attempt.</td></tr>
                 <tr><td>Undo your last move</td><td>Return to the position before your most recent move.</td></tr>
+                <tr><td>Hint / Hide hint</td><td>Make the piece to move for the mate from the current position glow. Hide hint stops the glow, and so does making a move.</td></tr>
                 <tr><td>Try other replies</td><td>Show the moves played so far and check why another defender reply still loses (see <a href="#variation">Check the Defender's Other Replies</a>). Available once the defender has replied at least once.</td></tr>
                 <tr><td>Stop search / Retry search</td><td>Stop search appears during a search; Retry search appears when you can retry. You can increase the search time before retrying.</td></tr>
                 <tr><td>Previous problem / Next problem</td><td>Move to the neighboring problem in the filtered list order without returning to the list. The search time you set in the play window carries over.</td></tr>
