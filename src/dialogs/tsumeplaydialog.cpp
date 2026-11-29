@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QDir>
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -34,6 +35,7 @@
 #include "applicationfonts.h"
 #include "gameinfokeys.h"
 #include "kifupresentation.h"
+#include "kifusavedialogs.h"
 #include "pvtext.h"
 #include "sfenvalidator.h"
 #include "shogiposition.h"
@@ -188,6 +190,13 @@ void TsumePlayDialog::buildUi()
            "本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。"));
     connect(m_replayUi.copyKifu, &QPushButton::clicked, this, &TsumePlayDialog::copyKifu);
     m_replayUi.copyKifuSlot = addReviewSlot(m_replayUi.copyKifu, &m_replayUi.copyKifuIdle, buttons);
+    m_replayUi.saveKifu = new QPushButton(tr("棋譜を保存…"), this);
+    m_replayUi.saveKifu->setObjectName(QStringLiteral("tsumeSaveKifu"));
+    m_replayUi.saveKifu->setToolTip(
+        tr("同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、"
+           "ファイルの種類（拡張子）で選べます。"));
+    connect(m_replayUi.saveKifu, &QPushButton::clicked, this, &TsumePlayDialog::saveKifu);
+    m_replayUi.saveKifuSlot = addReviewSlot(m_replayUi.saveKifu, &m_replayUi.saveKifuIdle, buttons);
     auto* close = new QPushButton(tr("一覧に戻る"), this);
     close->setObjectName(QStringLiteral("tsumeBackToCollection"));
     close->setAutoDefault(false);
@@ -682,9 +691,8 @@ void TsumePlayDialog::copyLine()
     QApplication::clipboard()->setText(KifuPresentation::pv(PvText::play(m_problem.sfen, m_replay->moves())));
 }
 
-void TsumePlayDialog::copyKifu()
+TsumeKifuExport::Record TsumePlayDialog::examinedRecord() const
 {
-    if (!reviewing() || !m_replay->available()) return;
     // 本譜は表示している元の手順（正解手順か対局の手順）。調べた変化は、応手に結果のコメントを付ける
     QList<TsumeKifuExport::Line> lines{{m_replay->baseMoves(), -1, {}}};
     const QList<TsumeLineReplay::ExaminedLine>& examined = m_replay->examinedLines();
@@ -699,9 +707,31 @@ void TsumePlayDialog::copyKifu()
         {GameInfoKeys::kBlackPlayer, attackerIsBlack ? tr("攻め方") : tr("玉方")},
         {GameInfoKeys::kWhitePlayer, attackerIsBlack ? tr("玉方") : tr("攻め方")},
     };
-    QApplication::clipboard()->setText(TsumeKifuExport::kifLines(m_problem.sfen, lines, info).join(QLatin1Char('\n')));
+    return TsumeKifuExport::Record(m_problem.sfen, lines, info);
+}
+
+void TsumePlayDialog::copyKifu()
+{
+    if (!reviewing() || !m_replay->available()) return;
+    QApplication::clipboard()->setText(examinedRecord().lines(KifuFormat::Kif).join(QLatin1Char('\n')));
     m_infoUi.status->setText(tr("棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、"
-                                "本体の「編集」→「棋譜貼り付け…」で開けます。").arg(examined.size()));
+                                "本体の「編集」→「棋譜貼り付け…」で開けます。").arg(m_replay->examinedLines().size()));
+}
+
+void TsumePlayDialog::saveKifu()
+{
+    if (!reviewing() || !m_replay->available()) return;
+    // 保存のダイアログを開いている間に手順の確認が終わって表示が変わっても、押したときの棋譜を保存する
+    const TsumeKifuExport::Record record = examinedRecord();
+    const qsizetype examined = m_replay->examinedLines().size();
+    QString error;
+    const QString path = KifuSaveDialogs::saveViaDialog(
+        this, std::bind(&TsumeKifuExport::Record::lines, &record, std::placeholders::_1, std::placeholders::_2),
+        tr("詰将棋_第%1問_%2手詰").arg(m_number).arg(m_totalPlies) + QStringLiteral(".kifu"),
+        std::bind(&TsumeKifuExport::Record::lossIn, &record, std::placeholders::_1), &error);
+    if (!error.isEmpty()) DialogUtils::warning(this, tr("棋譜の保存"), error);
+    if (path.isEmpty()) return;
+    m_infoUi.status->setText(tr("棋譜を保存しました（調べた変化: %1）: %2").arg(examined).arg(QDir::toNativeSeparators(path)));
 }
 
 void TsumePlayDialog::returnToGame()
@@ -786,6 +816,8 @@ void TsumePlayDialog::applyControlStates()
     m_replayUi.replyListSlot->setCurrentWidget(reviewing() ? m_replayUi.replyList : m_replayUi.replyListIdle);
     m_replayUi.copyKifu->setEnabled(controls.copyKifu);
     m_replayUi.copyKifuSlot->setCurrentWidget(reviewing() ? m_replayUi.copyKifu : m_replayUi.copyKifuIdle);
+    m_replayUi.saveKifu->setEnabled(controls.copyKifu);
+    m_replayUi.saveKifuSlot->setCurrentWidget(reviewing() ? m_replayUi.saveKifu : m_replayUi.saveKifuIdle);
     m_replayUi.mateLineSlot->setCurrentWidget(controls.mateLine ? m_replayUi.mateLine : m_replayUi.mateLineIdle);
     m_replayUi.returnToGame->setEnabled(controls.returnToGame);
 

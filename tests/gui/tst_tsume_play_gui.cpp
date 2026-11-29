@@ -11,6 +11,8 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QLabel>
 #include <QPushButton>
 #include <QSpinBox>
@@ -45,6 +47,9 @@ class TestTsumePlayGui : public QObject
     Q_OBJECT
     QTimer dismissTimer;
     QString lastNotice;
+    QString savePath;            ///< 保存のダイアログで選ぶファイル
+    QString suggestedSaveName;   ///< 保存のダイアログが最初に出したファイル名
+    int saveDialogTries = 0;
     QElapsedTimer replyTimer;
     qint64 noticeDelay = -1;
     TsumePlayDialog* dialog = nullptr;
@@ -167,6 +172,18 @@ private:
     {
         if (!move.isEmpty() && sfen.section(QLatin1Char(' '), 1, 1) == QStringLiteral("b"))
             replyTimer.start();
+    }
+    /// 開いた保存のダイアログ（QFileDialog）で savePath を選ぶ。開くまで少し待つ
+    void chooseSaveFile()
+    {
+        auto* fileDialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+        if (!fileDialog) {
+            if (++saveDialogTries < 200) QTimer::singleShot(20, this, &TestTsumePlayGui::chooseSaveFile);
+            return;
+        }
+        suggestedSaveName = QFileInfo(fileDialog->selectedFiles().value(0)).fileName();
+        fileDialog->selectFile(savePath);
+        static_cast<QDialog*>(fileDialog)->accept();
     }
     void dismissNotice()
     {
@@ -1159,11 +1176,35 @@ private slots:
                  qPrintable(status->text()));
         QCOMPARE(boardRectInWindow(view), boardRect);
 
+        // 「棋譜を保存…」: 同じ棋譜を、本体の「名前を付けて保存」と同じダイアログでファイルに保存する（画面は閉じない）
+        auto* saveKifu = window.findChild<QPushButton*>(QStringLiteral("tsumeSaveKifu"));
+        QVERIFY(saveKifu->isVisible() && saveKifu->isEnabled());
+        QTemporaryDir saveDir;
+        savePath = saveDir.filePath(QStringLiteral("examined.kifu"));
+        suggestedSaveName.clear();
+        saveDialogTries = 0;
+        QTimer::singleShot(0, this, &TestTsumePlayGui::chooseSaveFile);
+        QTest::mouseClick(saveKifu, Qt::LeftButton);
+        QCOMPARE(suggestedSaveName, QStringLiteral("詰将棋_第36問_5手詰.kifu"));
+        QVERIFY(QFileInfo::exists(savePath));
+        const KifuLoadResult saved = KifuLoadParser::parseFile(savePath);
+        QVERIFY2(saved.success, qPrintable(saved.error));
+        QCOMPARE(saved.record.mainline.usiMoves(), problem.referenceMoves);
+        QCOMPARE(saved.record.variations.size(), 2);
+        QCOMPARE(saved.record.variations.first().line.entries.first().comment.trimmed(),
+                 QStringLiteral("この応手の後、あと1手で詰み"));
+        QVERIFY2(status->text().contains(QStringLiteral("棋譜を保存しました")) && status->text().contains(QStringLiteral("調べた変化: 2"))
+                     && status->text().contains(QStringLiteral("examined.kifu")),
+                 qPrintable(status->text()));
+        QVERIFY(window.isVisible());
+        QCOMPARE(boardRectInWindow(view), boardRect);
+
         // 対局に戻ると閉じる（対局中は手順を見せない）。開き直すと、覚えた結果ですぐに並べる
         QTest::mouseClick(resume, Qt::LeftButton);
         QTRY_VERIFY(listWindows().isEmpty());
         QVERIFY(!survey->checking());
-        QVERIFY(!copyKifu->isVisible());   // 対局中は棋譜をコピーできない
+        QVERIFY(!copyKifu->isVisible());   // 対局中は棋譜をコピー・保存できない
+        QVERIFY(!saveKifu->isVisible());
         QTest::mouseClick(showSolution, Qt::LeftButton);
         QTRY_VERIFY(replay->available());
         QTest::mouseClick(word(1), Qt::LeftButton);
@@ -1202,7 +1243,7 @@ private slots:
             TsumePlayDialog window;
             if (!withSlots) {
                 // 表示する前にボタンの幅を0にして、ボタンを置く前の配置で測る（置いた行がどこでも、その行が縮む）
-                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList", "tsumeCopyKifu"})
+                for (const char* name : {"tsumeShowMateLine", "tsumeReplyList", "tsumeCopyKifu", "tsumeSaveKifu"})
                     window.findChild<QPushButton*>(QLatin1String(name))->setFixedSize(0, 0);
             }
             window.setProblem(problems[0], 1, {}, nullptr, 5);
@@ -1372,6 +1413,7 @@ int main(int argc, char** argv)
     qputenv("XDG_CONFIG_HOME", settings.path().toUtf8());
     qputenv("XDG_DATA_HOME", settings.path().toUtf8());
     qputenv("XDG_CACHE_HOME", settings.path().toUtf8());
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("TsumePlayGuiTest"));
     ApplicationFonts::initialize();

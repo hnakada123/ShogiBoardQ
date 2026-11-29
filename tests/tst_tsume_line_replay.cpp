@@ -664,8 +664,8 @@ private slots:
         QVERIFY(replay.examinedLines().isEmpty());
     }
 
-    /// 「棋譜をコピー」の KIF: 本譜と調べた変化を変化付きの棋譜にし、詰んだ手順は「詰み」で終える。
-    /// 本体の「棋譜貼り付け」と同じ読み込み（KifuLoadParser::parseText）で読み戻せる
+    /// 「棋譜をコピー」「棋譜を保存…」の棋譜: 本譜と調べた変化を変化付きの棋譜にし、詰んだ手順は「詰み」で終える。
+    /// 本体の「棋譜貼り付け」と同じ読み込み（KifuLoadParser::parseText）で読み戻せる。保存では形式を選べる
     void kifuExportRoundTrip()
     {
         const TsumeProblem& problem = problem34();
@@ -680,7 +680,8 @@ private slots:
         const QList<KifGameInfoItem> info{{QStringLiteral("表題"), QStringLiteral("詰将棋 第34問（31手詰）")},
                                           {QStringLiteral("先手"), QStringLiteral("攻め方")},
                                           {QStringLiteral("後手"), QStringLiteral("玉方")}};
-        const QString text = TsumeKifuExport::kifLines(problem.sfen, lines, info).join(QLatin1Char('\n'));
+        const TsumeKifuExport::Record record(problem.sfen, lines, info);
+        const QString text = record.lines(KifuFormat::Kif).join(QLatin1Char('\n'));
         QVERIFY2(text.contains(QStringLiteral("表題：詰将棋 第34問（31手詰）")) && text.contains(QStringLiteral("先手：攻め方"))
                      && text.contains(QStringLiteral("後手：玉方")) && text.contains(QStringLiteral("変化：16手"))
                      && text.contains(QStringLiteral("*この応手の後、あと1手で詰み")) && !text.contains(QStringLiteral("2回目")),
@@ -704,9 +705,21 @@ private slots:
         QVERIFY(branch.line.terminal());
         QCOMPARE(branch.line.terminal()->terminal, TerminalType::Checkmate);
 
+        // 変化を書ける KI2 でも、本譜・変化・コメントが読み戻せる
+        const KifuLoadResult ki2 = KifuLoadParser::parseText(record.lines(KifuFormat::Ki2).join(QLatin1Char('\n')));
+        QVERIFY2(ki2.success, qPrintable(ki2.error));
+        QCOMPARE(ki2.format, KifuFormat::Ki2);
+        QCOMPARE(ki2.record.mainline.usiMoves(), base);
+        QCOMPARE(ki2.record.variations.size(), 1);
+        QCOMPARE(ki2.record.variations.first().line.entries.first().comment.trimmed(),
+                 QStringLiteral("この応手の後、あと1手で詰み"));
+        // 保存の確認に使う「失うもの」: KIF は何も失わず、変化を書けない CSA は変化を失う
+        QVERIFY(record.lossIn(KifuFormat::Kif).isEmpty());
+        QVERIFY(record.lossIn(KifuFormat::Csa).variations);
+
         // 詰んでいない手順は「詰み」で終えない
         const KifuLoadResult partial = KifuLoadParser::parseText(
-            TsumeKifuExport::kifLines(problem.sfen, {{base.mid(0, 3), -1, {}}}, {}).join(QLatin1Char('\n')));
+            TsumeKifuExport::Record(problem.sfen, {{base.mid(0, 3), -1, {}}}, {}).lines(KifuFormat::Kif).join(QLatin1Char('\n')));
         QVERIFY2(partial.success, qPrintable(partial.error));
         QCOMPARE(partial.record.mainline.usiMoves(), base.mid(0, 3));
         QVERIFY(!partial.record.mainline.terminal());

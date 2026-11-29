@@ -40,16 +40,28 @@ void addLine(KifuBranchTree& tree, const QString& startSfen, const TsumeKifuExpo
 }
 } // namespace
 
-QStringList TsumeKifuExport::kifLines(const QString& startSfen, const QList<Line>& lines,
-                                      const QList<KifGameInfoItem>& gameInfo)
+TsumeKifuExport::Record::Record(const QString& startSfen, const QList<Line>& lines,
+                                const QList<KifGameInfoItem>& gameInfo)
+    : m_tree(std::make_unique<KifuBranchTree>())
 {
-    KifuBranchTree tree;
-    tree.setRootSfen(startSfen);
-    tree.beginBatchUpdate();
-    for (const Line& line : lines) addLine(tree, startSfen, line);
-    tree.endBatchUpdate();
-    KifuExportMetadata metadata;
-    metadata.gameInfoItems = gameInfo;
-    metadata.startSfen = startSfen;
-    return KifuExport::lines(tree, metadata, KifuFormat::Kif);
+    m_tree->setRootSfen(startSfen);
+    m_tree->beginBatchUpdate();
+    for (const Line& line : lines) addLine(*m_tree, startSfen, line);
+    m_tree->endBatchUpdate();
+    m_metadata.gameInfoItems = gameInfo;
+    m_metadata.startSfen = startSfen;
+}
+
+TsumeKifuExport::Record::~Record() = default;
+
+QStringList TsumeKifuExport::Record::lines(KifuFormat format, KifuEncoding encoding) const
+{
+    KifuExportMetadata metadata = m_metadata;
+    metadata.encoding = encoding;
+    return KifuExport::lines(*m_tree, metadata, format);
+}
+
+KifuExport::Loss TsumeKifuExport::Record::lossIn(KifuFormat format) const
+{
+    return KifuExport::lossIn(*m_tree, format);
 }

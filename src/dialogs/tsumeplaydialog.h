@@ -26,6 +26,9 @@ class QStackedWidget;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+namespace TsumeKifuExport {
+class Record;
+}
 
 /// 一覧で選んだ1問を、既存の ShogiView で解く画面。盤で指した手の行き先（BoardInputRoute）は解答の受け付け
 class TsumePlayDialog : public QDialog, private BoardInputRoute
@@ -85,6 +88,8 @@ private slots:
     void copyLine();
     /// 「棋譜をコピー」: 表示している元の手順と、この問題で調べた変化を、変化付きの KIF でクリップボードに入れる
     void copyKifu();
+    /// 「棋譜を保存…」: 同じ棋譜を、本体の「名前を付けて保存」と同じダイアログ・形式でファイルに保存する
+    void saveKifu();
     void returnToGame();
     void stopSearch();
     void retrySearch();
@@ -103,6 +108,8 @@ private:
     QString playerName(Turn side) const;
     /// 手順の再生で開いたウィンドウ（詰み手順の読み筋盤・応手の一覧）を閉じる（対局中は手順を見せない）
     void closeReviewWindows();
+    /// 表示している元の手順を本譜、この問題で調べた変化を変化にした棋譜（「棋譜をコピー」「棋譜を保存…」）
+    TsumeKifuExport::Record examinedRecord() const;
     /// 「応手の一覧」を開いていれば、表示中の局面の応手を確かめさせる
     void surveyReplies();
     /// 詰んだ局面 mateSfen で、攻め方に残る持ち駒の表記
@@ -171,6 +178,9 @@ private:
         QStackedWidget* copyKifuSlot = nullptr;  ///< 「棋譜をコピー」を出す場所（最下段の「一覧に戻る」の左。対局中は空）
         QWidget* copyKifuIdle = nullptr;
         QPushButton* copyKifu = nullptr;         ///< 「棋譜をコピー」
+        QStackedWidget* saveKifuSlot = nullptr;  ///< 「棋譜を保存…」を出す場所（「棋譜をコピー」の右。対局中は空）
+        QWidget* saveKifuIdle = nullptr;
+        QPushButton* saveKifu = nullptr;         ///< 「棋譜を保存…」
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;
         QPushButton* returnToGame = nullptr;
@@ -191,7 +201,7 @@ private:
         bool replayForward = false;   ///< 「1手進む」「詰み局面へ」
         bool leaveVariation = false;  ///< 「元の手順に戻る」
         bool replyList = false;       ///< 「応手の一覧」（手順を再生している）
-        bool copyKifu = false;        ///< 「棋譜をコピー」（手順を再生している）
+        bool copyKifu = false;        ///< 「棋譜をコピー」「棋譜を保存…」（手順を再生している）
         bool mateLine = false;        ///< 「詰み手順を見る」（別の応手の後に詰む変化を表示している）
         bool returnToGame = false;
     };
