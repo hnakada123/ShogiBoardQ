@@ -236,7 +236,7 @@ info "プロジェクトルート: $PROJECT_ROOT"
 # ZIP に入れる詰将棋問題集。旧版などが残っていると ZIP に混ざるため、各手数1ファイルに限る。
 TSUME_FILES=()
 if [[ "$OPT_SKIP_DMG" = false ]]; then
-    for plies in 3 5 7 9 11 13; do
+    for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31; do
         collections=(data/tsumeshogi/tsume_"${plies}"ply_*.txt)
         [[ -f "${collections[0]}" ]] || die "${plies}手詰の問題集が見つかりません。"
         [[ ${#collections[@]} -eq 1 ]] || die "${plies}手詰の問題集が複数あります: ${collections[*]}"

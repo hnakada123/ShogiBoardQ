@@ -1,7 +1,7 @@
 # ShogiBoardQ macOS 配布版
 
-ZIP を展開すると、アプリ本体（`ShogiBoardQ.dmg`）、Hayanagi USI エンジン、3・5・7・9・11・13手詰
-各1,000題（計6,000題）が利用できます。問題集と通常対局用 Hayanagi は、
+ZIP を展開すると、アプリ本体（`ShogiBoardQ.dmg`）、Hayanagi USI エンジン、3〜31手詰の詰将棋問題集
+（3・5・7・…・29・31手詰の各1,000題、計15,000題）が利用できます。問題集と通常対局用 Hayanagi は、
 ファイル選択画面から選べるよう DMG の外に配置しています（DMG 内には入っていません）。
 
 ## インストールと起動
@@ -21,7 +21,7 @@ xattr -dr com.apple.quarantine /Applications/ShogiBoardQ.app
 
 「詰将棋対局」の「局面集を開く…」から `data/tsumeshogi/` にある
 `tsume_3ply_1000_20261001.txt` などを選択してください。
-各ファイル名の `3ply` ～ `13ply` が詰み手数です。
+各ファイル名の `3ply` ～ `31ply` が詰み手数です。
 詰将棋対局の玉方にはアプリ内蔵の Hayanagi を使います。
 
 問題集の説明は [data/tsumeshogi/README.md](data/tsumeshogi/README.md)、

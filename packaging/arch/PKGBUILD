@@ -9,7 +9,7 @@
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
 #   /usr/lib/shogiboardq/Hayanagi/ 通常対局用の USI エンジン Hayanagi と定跡（book/）
-#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜13手詰、各1,000題）
+#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜31手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 
 pkgname=shogiboardq
@@ -77,5 +77,6 @@ package() {
 
   install -Dm644 -t "${pkgdir}/usr/share/${pkgname}/tsumeshogi" \
     ShogiBoardQ/data/tsumeshogi/tsume_*ply_1000_20261001.txt \
+    ShogiBoardQ/data/tsumeshogi/tsume_*ply_1000_20261127.txt \
     ShogiBoardQ/data/tsumeshogi/README.md
 }

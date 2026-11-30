@@ -405,7 +405,7 @@ ShogiBoardQ/
 │   ├── platform/           # プラットフォーム固有ファイル（app.rc・.desktop）
 │   ├── translations/       # 翻訳ファイル（4言語の .ts と、未翻訳数のベースライン）
 │   └── include-baseline.txt # include 数の上限（scripts/check-include-counts.sh）
-├── data/tsumeshogi/        # 詰将棋問題集（3〜31手詰・各1000題、計15,000題。配布同梱は3〜13手詰）と検査結果
+├── data/tsumeshogi/        # 詰将棋問題集（3〜31手詰・各1000題、計15,000題。すべて配布物に同梱）と検査結果
 ├── docs/                   # 公開サイト（index.html・guide/・en/・zh-cn/・zh-tw/）と開発文書（dev/）
 ├── packaging/arch/         # Arch Linux のパッケージ定義
 ├── scripts/                # ビルド・配布・検査のスクリプト

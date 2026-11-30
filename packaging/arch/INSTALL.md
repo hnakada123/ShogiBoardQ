@@ -1,7 +1,7 @@
 # ShogiBoardQ Arch Linux パッケージのインストール手順
 
 Arch Linux の pacman でインストールできる ShogiBoardQ のパッケージです。アプリ本体に加えて、CLI（`shogiboardq-cli`）、
-USI エンジン Hayanagi とその定跡、詰将棋問題集（3・5・7・9・11・13手詰、各1,000題）が入ります。
+USI エンジン Hayanagi とその定跡、詰将棋問題集（3〜31手詰の15種類、各1,000題）が入ります。
 
 Qt はシステムのものを使います。AppImage 版のように Qt を同梱していないので、Qt は `pacman -Syu` で更新されます。
 

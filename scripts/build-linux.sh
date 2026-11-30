@@ -236,7 +236,7 @@ fi
 [[ -x "$HAYANAGI_EXE" ]] || die "Hayanagi が見つかりません: $HAYANAGI_EXE"
 [[ -f "$HAYANAGI_BOOK" ]] || die "Hayanagi の定跡が見つかりません: $HAYANAGI_BOOK"
 TSUME_FILES=()
-for plies in 3 5 7 9 11 13; do
+for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31; do
     collections=(data/tsumeshogi/tsume_"${plies}"ply_*.txt)
     [[ -f "${collections[0]}" ]] || die "${plies}手詰の問題集が見つかりません。"
     # 旧版などが残っていると ZIP に混ざるため、各手数1ファイルに限る。

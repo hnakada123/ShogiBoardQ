@@ -16,7 +16,7 @@
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
 #   /usr/lib/shogiboardq/Hayanagi/ 通常対局用の USI エンジン Hayanagi と定跡（book/）
-#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜13手詰、各1,000題）
+#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜31手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 set -euo pipefail
 
@@ -81,6 +81,7 @@ install -Dm644 "$srcdir/Hayanagi/README.md" "$libdir/Hayanagi/README.md"
 
 install -Dm644 -t "$pkgdir/usr/share/$pkgname/tsumeshogi" \
   "$srcdir"/data/tsumeshogi/tsume_*ply_1000_20261001.txt \
+  "$srcdir"/data/tsumeshogi/tsume_*ply_1000_20261127.txt \
   "$srcdir/data/tsumeshogi/README.md"
 
 strip --strip-unneeded "$libdir/ShogiBoardQ" "$libdir/shogiboardq-cli" "$libdir/shogiboardq-peer" \
