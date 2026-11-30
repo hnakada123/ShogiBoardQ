@@ -68,7 +68,7 @@
 
 <div class="section">
     <article class="section-inner build-document" aria-label="Windows 构建与发布">
-<p>Windows 的 ZIP 收录应用程序（<code>ShogiBoardQ.exe</code>、<code>shogiboardq-cli.exe</code>、P2P对局的通信进程 <code>shogiboardq-peer.exe</code>）、运行所需的 DLL（含 P2P对局使用的 <code>libsodium.dll</code>）、翻译、6 个诘棋题集文件、Hayanagi 可执行文件及其定式文件，以及根目录的 LICENSE。不收录 README。今后的 Windows 发布也不收录 <code>Hayanagi/source/</code> 和外部的 <code>licenses/</code>，许可信息使用应用程序内置的显示。</p>
+<p>Windows 的 ZIP 收录应用程序（<code>ShogiBoardQ.exe</code>、<code>shogiboardq-cli.exe</code>、P2P对局的通信进程 <code>shogiboardq-peer.exe</code>）、运行所需的 DLL（含 P2P对局使用的 <code>libsodium.dll</code>）、翻译、15 个诘棋题集文件、Hayanagi 可执行文件及其定式文件，以及根目录的 LICENSE。不收录 README。今后的 Windows 发布也不收录 <code>Hayanagi/source/</code> 和外部的 <code>licenses/</code>，许可信息使用应用程序内置的显示。</p>
 <p>Release 只附加可运行的 ZIP，不另行附加 Qt 源代码或相关文档。应用程序内许可文档的准备请参阅 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文档与发布附件的方针</a>（日文）。</p>
 <section id="contents" class="level2">
 <h2>目录</h2>
@@ -293,9 +293,9 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
 copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
-foreach ($ply in 3,5,7,9,11,13) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>诘棋题集收录 3、5、7、9、11、13 手诘各 1 个文件，共 6 个文件（<code>data/tsumeshogi/</code> 中不能残留相同手数的旧版本；有多个时脚本会停止；15～31 手诘的 9 个文件不随发布 ZIP 附带，由仓库和使用指南另行提供）。不收录 README（根目录、<code>Hayanagi/</code>、<code>data/tsumeshogi/</code>）。Hayanagi 的定式文件 <code>hayanagi_book.db</code> 使用构建时复制到 <code>build/Hayanagi/book/</code> 的文件，放入 <code>Hayanagi/book/</code>。Hayanagi 从工作目录的 <code>book/</code> 读取定式，而 ShogiBoardQ 以引擎所在的目录作为工作目录启动引擎，因此解压 ZIP 后即可直接使用定式。请不要整个复制源代码树或构建文件夹，并在发布前确认 ZIP 中不包含 <code>Hayanagi/source/</code> 和 <code>licenses/</code>。普通构建生成的 <code>build/licenses/</code> 也不复制到 Windows 的 ZIP 中。</p>
+<p>诘棋题集收录 3～31 手诘（3、5、7、…、29、31 手诘）各 1 个文件，共 15 个文件（<code>data/tsumeshogi/</code> 中不能残留相同手数的旧版本；有多个时脚本会停止）。不收录 README（根目录、<code>Hayanagi/</code>、<code>data/tsumeshogi/</code>）。Hayanagi 的定式文件 <code>hayanagi_book.db</code> 使用构建时复制到 <code>build/Hayanagi/book/</code> 的文件，放入 <code>Hayanagi/book/</code>。Hayanagi 从工作目录的 <code>book/</code> 读取定式，而 ShogiBoardQ 以引擎所在的目录作为工作目录启动引擎，因此解压 ZIP 后即可直接使用定式。请不要整个复制源代码树或构建文件夹，并在发布前确认 ZIP 中不包含 <code>Hayanagi/source/</code> 和 <code>licenses/</code>。普通构建生成的 <code>build/licenses/</code> 也不复制到 Windows 的 ZIP 中。</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 用 windeployqt 部署 Qt DLL</h3>
@@ -363,7 +363,7 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi、定式文件与题集（6 个文件）
+# Hayanagi、定式文件与题集（15 个文件）
 dir deploy\Hayanagi
 dir deploy\Hayanagi\book\hayanagi_book.db
 dir deploy\data\tsumeshogi</code></pre>
@@ -400,9 +400,9 @@ dir deploy\data\tsumeshogi</code></pre>
 │   ├── msvcp140.dll
 │   └── book/hayanagi_book.db      ← Hayanagi 的定式
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← 诘棋题集（3～13 手诘，各 1,000 题）
+│   ├── tsume_3ply_1000_*.txt      ← 诘棋题集（3～31 手诘，各 1,000 题）
 │   ├── ...
-│   └── tsume_13ply_1000_*.txt
+│   └── tsume_31ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows 平台插件
 │   └── qoffscreen.dll             ← shogiboardq-cli 绘制棋盘用

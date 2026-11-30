@@ -4,7 +4,7 @@
 
 公開ページ: https://hnakada123.github.io/ShogiBoardQ/guide/linux-build-and-release.html
 
-ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体）、3・5・7・9・11・13手詰の詰将棋問題集（各1,000題、計6,000題）、通常対局用の USI エンジン Hayanagi を収録する。**リリースに添付するのはこの ZIP 1個だけ。**
+ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体）、3〜31手詰（3・5・7・…・29・31手詰）の詰将棋問題集（各1,000題、計15,000題）、通常対局用の USI エンジン Hayanagi を収録する。**リリースに添付するのはこの ZIP 1個だけ。**
 
 > **配布物の作成は Arch Linux だけに対応している。** AppImage に同梱するライブラリのライセンス文書を pacman で集めるため、Arch Linux の Qt パッケージを使って作る。リリース用は、古い Arch Linux のコンテナで作る（[5.1](#package-run)）。アプリのビルドと開発は、ほかのディストリビューションでもできる。
 
@@ -227,7 +227,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 
 1. 前提ツールの確認（cmake・python3・cargo・pkg-config と libsodium。ninja を推奨）
 2. CMake の構成と Release ビルド（ShogiBoardQ・P2P対局の通信プロセス `shogiboardq-peer`・Hayanagi）
-3. 実行ファイル・翻訳ファイルと、3〜13手詰の問題集（各手数1ファイル）の確認
+3. 実行ファイル・翻訳ファイルと、3〜31手詰の問題集（各手数1ファイル）の確認
 4. linuxdeploy・Qt プラグイン・appimagetool・AppImage のランタイムのダウンロード（初回のみ。ビルドディレクトリに保存）。使う前に `build-linux.sh` に書いた SHA-256 と照らし合わせる。どれも上流が差し替える continuous 版なので、差し替えられると一致せずに止まる。そのときは上流のリリースの digest と変更を確かめてから値を更新する
 5. AppDir の作成と AppImage の生成（実行に必要なファイルと、Qt・同梱ライブラリのライセンス文書）
 6. AppImage・問題集・Hayanagi を含む ZIP の作成
@@ -294,7 +294,7 @@ ZIP には次のファイルを配置する。問題集と Hayanagi は、ZIP �
 | `build/Hayanagi/hayanagi` | `ShogiBoardQ-linux/Hayanagi/hayanagi` |
 | `build/Hayanagi/book/hayanagi_book.db` | `ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db` |
 | `Hayanagi/README.md` | `ShogiBoardQ-linux/Hayanagi/README.md` |
-| `data/tsumeshogi/tsume_{3,5,7,9,11,13}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
+| `data/tsumeshogi/tsume_{3,5,7,…,29,31}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
 
 ```
 ShogiBoardQ-linux.zip
@@ -307,12 +307,12 @@ ShogiBoardQ-linux.zip
     │   ├── book/hayanagi_book.db   ← Hayanagi の定跡
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,9,11,13}ply_1000_20261001.txt   ← 6ファイル（各1,000題）
+        ├── tsume_{3,5,7,…,29,31}ply_1000_*.txt   ← 15ファイル（各1,000題）
         └── README.md
 ```
 
 - 問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に検証済みの手数と手順を再利用できる。
-- `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版。ZIP へ同梱するのは 3〜13手詰の6ファイルのみで、15〜31手詰はリポジトリおよび利用ガイドから別途提供する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
+- `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版で、ZIP には15ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
 - Hayanagi は `strip` してから配置する。定跡 `hayanagi_book.db` はビルドで `build/Hayanagi/book/` にコピーされたものを `Hayanagi/book/` に置く。Hayanagi は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
 
 利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選び、通常対局用のエンジン登録では `Hayanagi/hayanagi` を選ぶ。

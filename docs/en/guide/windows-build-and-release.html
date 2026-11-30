@@ -65,7 +65,7 @@
 </section>
 <div class="section">
 <article class="section-inner build-document" aria-label="Windows Build and Release instructions">
-<p>The Windows ZIP contains the application (<code>ShogiBoardQ.exe</code>, <code>shogiboardq-cli.exe</code>, and the communication process of P2P games <code>shogiboardq-peer.exe</code>), the runtime DLLs (including <code>libsodium.dll</code> for P2P games), the translations, six tsume shogi collection files, the Hayanagi executable with its opening book, and the root LICENSE. It does not contain README files. <code>Hayanagi/source/</code> and an external <code>licenses/</code> folder will not be included in future Windows releases either. The license display built into the application is used as it is.</p>
+<p>The Windows ZIP contains the application (<code>ShogiBoardQ.exe</code>, <code>shogiboardq-cli.exe</code>, and the communication process of P2P games <code>shogiboardq-peer.exe</code>), the runtime DLLs (including <code>libsodium.dll</code> for P2P games), the translations, fifteen tsume shogi collection files, the Hayanagi executable with its opening book, and the root LICENSE. It does not contain README files. <code>Hayanagi/source/</code> and an external <code>licenses/</code> folder will not be included in future Windows releases either. The license display built into the application is used as it is.</p>
 <p>Attach only the runnable ZIP to a release; do not attach the Qt sources or related documents separately. For how the license documents inside the application are prepared, see the <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">policy on Qt documents and release attachments (Japanese)</a>.</p>
 <section id="contents" class="level2">
 <h2>Contents</h2>
@@ -290,9 +290,9 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
 copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
-foreach ($ply in 3,5,7,9,11,13) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>The tsume shogi collections are included as one file each for 3, 5, 7, 9, 11, and 13 moves to mate, six files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one; the nine 15–31-move collections are not bundled in release ZIPs and are offered separately via the repository and User Guide). README files (in the root, <code>Hayanagi/</code>, and <code>data/tsumeshogi/</code>) are not included. Hayanagi's opening book <code>hayanagi_book.db</code>, which the build copies to <code>build/Hayanagi/book/</code>, goes to <code>Hayanagi/book/</code>. Hayanagi reads the book from <code>book/</code> in its working directory, and ShogiBoardQ starts each engine with the engine's own directory as the working directory, so the book is used with the ZIP extracted as it is. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Hayanagi/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
+<p>The tsume shogi collections are included as one file each for 3 to 31 moves to mate (3, 5, 7, …, 29, and 31 moves), fifteen files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one). README files (in the root, <code>Hayanagi/</code>, and <code>data/tsumeshogi/</code>) are not included. Hayanagi's opening book <code>hayanagi_book.db</code>, which the build copies to <code>build/Hayanagi/book/</code>, goes to <code>Hayanagi/book/</code>. Hayanagi reads the book from <code>book/</code> in its working directory, and ShogiBoardQ starts each engine with the engine's own directory as the working directory, so the book is used with the ZIP extracted as it is. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Hayanagi/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 Deploying the Qt DLLs with windeployqt</h3>
@@ -360,7 +360,7 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi, its opening book, and the collections (6 files)
+# Hayanagi, its opening book, and the collections (15 files)
 dir deploy\Hayanagi
 dir deploy\Hayanagi\book\hayanagi_book.db
 dir deploy\data\tsumeshogi</code></pre>
@@ -397,9 +397,9 @@ dir deploy\data\tsumeshogi</code></pre>
 │   ├── msvcp140.dll
 │   └── book/hayanagi_book.db      ← Hayanagi opening book
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← Tsume shogi collections (3 to 13 moves, 1,000 puzzles each)
+│   ├── tsume_3ply_1000_*.txt      ← Tsume shogi collections (3 to 31 moves, 1,000 puzzles each)
 │   ├── ...
-│   └── tsume_13ply_1000_*.txt
+│   └── tsume_31ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows platform plugin
 │   └── qoffscreen.dll             ← For board rendering by shogiboardq-cli

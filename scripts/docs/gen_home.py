@@ -97,7 +97,7 @@ T["ja"] = {
         {
             "kicker": "詰将棋",
             "h3": "15,000題の詰将棋を、<br>盤上で解く",
-            "p": "3〜31手詰を各1,000題・計15,000題公開（3〜13手詰は配布パッケージに同梱、15〜31手詰はダウンロード提供）。問題一覧から選び、内蔵エンジンHayanagiが務める玉方を相手に盤上で詰ませます。",
+            "p": "3〜31手詰を各1,000題・計15,000題公開（すべて配布パッケージに同梱）。問題一覧から選び、内蔵エンジンHayanagiが務める玉方を相手に盤上で詰ませます。",
             "items": [
                 "初期盤面のカードで問題を選び、挑戦状況で絞り込み",
                 "残り手数以内に詰ませれば正解。成立する別解も正解として判定",
@@ -168,7 +168,7 @@ T["ja"] = {
                    ["ZIPを展開", "<code>sudo apt update</code> でパッケージ一覧を更新", "展開したフォルダで <code>sudo apt install ./shogiboardq_*.deb</code> を実行"],
                    "Ubuntu版（ZIP）"),
     },
-    "dl_note": "各パッケージには、詰将棋問題集（3〜13手詰・6,000題）と将棋エンジンHayanagi（定跡付き）を同梱しています（15〜31手詰の9,000題は利用ガイドからダウンロード可能）。動作条件と変更点は<a href=\"{rel}\">リリースノート</a>をご覧ください。",
+    "dl_note": "各パッケージには、詰将棋問題集（3〜31手詰・15,000題）と将棋エンジンHayanagi（定跡付き）を同梱しています。動作条件と変更点は<a href=\"{rel}\">リリースノート</a>をご覧ください。",
     "build_title": "ソースからビルド",
     "build_desc": "リポジトリをサブモジュールごと取得し、Qt 6とCMakeでビルドできます（P2P対局のビルドには Rust と libsodium も使います）。各OSの手順を利用ガイドで解説しています。",
     "build_links": ["Linux ビルド手順", "Windows ビルド手順", "macOS ビルド手順"],
@@ -235,7 +235,7 @@ T["en"] = {
         {
             "kicker": "Tsume Shogi",
             "h3": "Solve 15,000 tsume shogi puzzles<br>on the board",
-            "p": "1,000 puzzles each for mates in 3 to 31 plies (15,000 in total: 3–13 plies bundled in release packages, 15–31 plies available for download). Pick one from the list and checkmate the king while the built-in Hayanagi engine defends.",
+            "p": "1,000 puzzles each for mates in 3 to 31 plies (15,000 in total, all bundled in release packages). Pick one from the list and checkmate the king while the built-in Hayanagi engine defends.",
             "items": [
                 "Browse puzzles as board cards and filter them by progress",
                 "Mate within the remaining moves to solve it; valid alternative solutions count too",
@@ -306,7 +306,7 @@ T["en"] = {
                    ["Extract the ZIP", "Update the package list with <code>sudo apt update</code>", "In the extracted folder, run <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu (ZIP)"),
     },
-    "dl_note": "Every package includes the 3–13-ply tsume shogi collections (6,000 puzzles) and the Hayanagi engine with its opening book (9,000 additional 15–31-ply puzzles are available from the User Guide). See the <a href=\"{rel}\">release notes</a> (in Japanese) for system requirements and changes.",
+    "dl_note": "Every package includes the 3–31-ply tsume shogi collections (15,000 puzzles) and the Hayanagi engine with its opening book. See the <a href=\"{rel}\">release notes</a> (in Japanese) for system requirements and changes.",
     "build_title": "Build from Source",
     "build_desc": "Clone the repository with its submodules and build it with Qt 6 and CMake (building P2P games also uses Rust and libsodium). The User Guide walks through each OS.",
     "build_links": ["Linux Build Guide", "Windows Build Guide", "macOS Build Guide"],
@@ -373,7 +373,7 @@ T["zh-cn"] = {
         {
             "kicker": "诘棋",
             "h3": "在棋盘上挑战<br>15,000 道诘棋",
-            "p": "公开 3～31 手诘各 1,000 道、共 15,000 道（3～13 手诘随发布包附带，15～31 手诘可下载获取）。从题目列表中选题，由内置引擎 Hayanagi 担任守方，在棋盘上将死对方的玉。",
+            "p": "公开 3～31 手诘各 1,000 道、共 15,000 道（全部随发布包附带）。从题目列表中选题，由内置引擎 Hayanagi 担任守方，在棋盘上将死对方的玉。",
             "items": [
                 "以棋盘卡片浏览题目，并按挑战进度筛选",
                 "在剩余手数内将死即为正解，成立的其他解法同样判为正确",
@@ -444,7 +444,7 @@ T["zh-cn"] = {
                    ["解压 ZIP", "运行 <code>sudo apt update</code> 更新软件包列表", "在解压后的文件夹中运行 <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu 版（ZIP）"),
     },
-    "dl_note": "各安装包<wbr>均附带<wbr>诘棋题集（3～13 手诘，6,000 道）<wbr>和<wbr>将棋引擎 Hayanagi（含定式文件），15～31 手诘（9,000 道）可从使用指南下载。系统要求<wbr>和<wbr>更新内容<wbr>请参阅<wbr><a href=\"{rel}\">发布说明</a>（日文）。",
+    "dl_note": "各安装包<wbr>均附带<wbr>诘棋题集（3～31 手诘，15,000 道）<wbr>和<wbr>将棋引擎 Hayanagi（含定式文件）。系统要求<wbr>和<wbr>更新内容<wbr>请参阅<wbr><a href=\"{rel}\">发布说明</a>（日文）。",
     "build_title": "从源代码构建",
     "build_desc": "获取包含子模块的仓库后，即可使用 Qt 6 和 CMake 构建（构建P2P对局还需要 Rust 和 libsodium）。各操作系统的步骤请参阅构建指南。",
     "build_links": ["Linux 构建指南", "Windows 构建指南", "macOS 构建指南"],
@@ -511,7 +511,7 @@ T["zh-tw"] = {
         {
             "kicker": "詰棋",
             "h3": "在棋盤上挑戰<br>15,000 道詰棋",
-            "p": "公開 3～31 手詰各 1,000 道、共 15,000 道（3～13 手詰隨發行套件附帶，15～31 手詰可下載取得）。從題目列表選題，由內建引擎 Hayanagi 擔任守方，在棋盤上將死對方的玉。",
+            "p": "公開 3～31 手詰各 1,000 道、共 15,000 道（全部隨發行套件附帶）。從題目列表選題，由內建引擎 Hayanagi 擔任守方，在棋盤上將死對方的玉。",
             "items": [
                 "以棋盤卡片瀏覽題目，並依挑戰進度篩選",
                 "在剩餘手數內將死即為正解，成立的其他解法同樣判為正確",
@@ -582,7 +582,7 @@ T["zh-tw"] = {
                    ["解壓縮 ZIP", "執行 <code>sudo apt update</code> 更新套件清單", "在解壓縮後的資料夾中執行 <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu 版（ZIP）"),
     },
-    "dl_note": "各套件<wbr>皆附有<wbr>詰棋題集（3～13 手詰，6,000 道）<wbr>與<wbr>將棋引擎 Hayanagi（含定跡檔案），15～31 手詰（9,000 道）可從使用指南下載。系統需求<wbr>與<wbr>更新內容<wbr>請參閱<wbr><a href=\"{rel}\">發行說明</a>（日文）。",
+    "dl_note": "各套件<wbr>皆附有<wbr>詰棋題集（3～31 手詰，15,000 道）<wbr>與<wbr>將棋引擎 Hayanagi（含定跡檔案）。系統需求<wbr>與<wbr>更新內容<wbr>請參閱<wbr><a href=\"{rel}\">發行說明</a>（日文）。",
     "build_title": "從原始碼建置",
     "build_desc": "取得含子模組的儲存庫後，即可使用 Qt 6 與 CMake 建置（建置P2P對局還需要 Rust 和 libsodium）。各作業系統的步驟請參閱建置指南。",
     "build_links": ["Linux 建置指南", "Windows 建置指南", "macOS 建置指南"],
