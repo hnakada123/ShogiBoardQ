@@ -87,7 +87,11 @@ void driveCertifier(TsumeStrictCertifier& cert, int maxSteps = 5000, int maxPlie
 
 QString mockRetroEnginePath()
 {
+#ifdef Q_OS_WIN
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/mock_retro_engine.exe");
+#else
     return QCoreApplication::applicationDirPath() + QStringLiteral("/mock_retro_engine");
+#endif
 }
 
 QString cliExecutablePath()
@@ -433,7 +437,10 @@ private slots:
         cache.loadJson(QJsonArray{QJsonArray{valid, QStringLiteral("m"), 2147483647},
                                   QJsonArray{valid + QStringLiteral(" x"), QStringLiteral("m"), 0}});
         QVERIFY(cache.empty());
-        cache.loadJson(QJsonArray{QJsonArray{valid, QStringLiteral("m"), 1}});
+        // 要素1つの QJsonArray{QJsonArray{...}} は、MSVC では内側の配列の写しになり入れ子にならないので、足して作る
+        QJsonArray oneEntry;
+        oneEntry.append(QJsonArray{valid, QStringLiteral("m"), 1});
+        cache.loadJson(oneEntry);
         QVERIFY(cache.find(valid.toStdString()) != nullptr);
     }
 
