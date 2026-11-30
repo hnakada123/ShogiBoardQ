@@ -16,6 +16,18 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
+/// 探索が例外（表を確保できない・スレッドを作れないなど）で終わったら、結論の無い結果にする。
+/// QFuture に例外を入れると、結果を受け取る GUI のスロットで投げ直されてアプリが終わる
+template <typename Run>
+DualTsumeSearchRunner::Outcome runGuarded(Run&& run, const DualTsumeSearchRunner::Payload& fallback)
+{
+    try {
+        return run();
+    } catch (...) {
+        return DualTsumeSearchRunner::Outcome{fallback, false, false};
+    }
+}
+
 /// 止めた探索の監視器を安全に破棄する（既に完了済みでもリークさせない）
 void discardWatcher(QFutureWatcher<DualTsumeSearchRunner::Outcome>*& watcher, QObject* receiver)
 {
@@ -90,18 +102,20 @@ void DualTsumeSearchRunner::start(Task exactTask, Task proofTask, int timeLimitM
 
     const CancelFlag stop = m_stop;
     const int normalizedLimitMs = timeLimitMs > 0 ? timeLimitMs : 0;
+    const Payload expiredFallback = m_fallbackOnNeither;
 
     m_exactWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_exactWatcher, &QFutureWatcherBase::finished, this, &DualTsumeSearchRunner::exactSearchFinished);
-    m_exactWatcher->setFuture(QtConcurrent::run([task = std::move(exactTask), normalizedLimitMs, stop]() {
-        return task(normalizedLimitMs, *stop);
-    }));
+    m_exactWatcher->setFuture(
+        QtConcurrent::run([task = std::move(exactTask), normalizedLimitMs, stop, expiredFallback]() {
+            return runGuarded([&task, normalizedLimitMs, &stop]() { return task(normalizedLimitMs, *stop); },
+                              expiredFallback);
+        }));
 
     // 証明数探索の期限は反復深化と同時刻（timeLimitMs <= 0 のときは無制限を表す nullopt）
     const std::optional<Clock::time_point> deadline = normalizedLimitMs > 0
         ? std::optional<Clock::time_point>(Clock::now() + std::chrono::milliseconds(normalizedLimitMs))
         : std::nullopt;
-    const Payload expiredFallback = m_fallbackOnNeither;
     m_proofWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_proofWatcher, &QFutureWatcherBase::finished, this, &DualTsumeSearchRunner::proofSearchFinished);
     m_proofWatcher->setFuture(QtConcurrent::run(
@@ -113,7 +127,7 @@ void DualTsumeSearchRunner::start(Task exactTask, Task proofTask, int timeLimitM
                 if (left <= 0) return Outcome{expiredFallback, false, false};
                 limit = static_cast<int>(std::min<std::chrono::milliseconds::rep>(left, normalizedLimitMs));
             }
-            return task(limit, *stop);
+            return runGuarded([&task, limit, &stop]() { return task(limit, *stop); }, expiredFallback);
         }));
 }
 

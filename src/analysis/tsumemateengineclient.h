@@ -63,8 +63,16 @@ public:
     explicit TsumeMateEngineClient(QObject* parent = nullptr);
     ~TsumeMateEngineClient() override;
 
-    /// 最短手数の確認に必要で、この接続に限って指定するオプション
-    static QList<QPair<QString, QString>> requiredOptions();
+    /// 最短手数の確認に必要で、この接続に限って指定するオプション（エンジンが報告したものだけを送る。
+    /// CLI の verify-tsume・generate-tsume も使うので、接続を作らずに使えるようヘッダーに置く）
+    static QList<QPair<QString, QString>> requiredOptions()
+    {
+        return {{QStringLiteral("PostSearchLevel"), QStringLiteral("MinLength")},
+                {QStringLiteral("GenerateAllLegalMoves"), QStringLiteral("true")},
+                {QStringLiteral("RootIsAndNodeIfChecked"), QStringLiteral("false")},
+                {QStringLiteral("NodesLimit"), QStringLiteral("0")},
+                {QStringLiteral("MultiPV"), QStringLiteral("1")}};
+    }
     /// 最短手数を確認できるエンジンか（PostSearchLevel の MinLength・GenerateAllLegalMoves・RootIsAndNodeIfChecked）
     static bool canVerifyShortestMate(const std::function<std::optional<EngineOption>(const QString&)>& lookup);
     /// 登録エンジンの保存済みのオプションで判定する

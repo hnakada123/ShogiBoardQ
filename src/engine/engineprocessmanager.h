@@ -27,6 +27,9 @@ public:
     [[nodiscard]] bool startProcessAsync(const QString& engineFile);
     /// quit を書いてプロセスを手放す（応答がなければ terminate・kill まで進める）
     void stopProcessAsync();
+    /// 手放したプロセスが quit を受け取って終わるのを、合わせて msecs まで待つ（イベントループを回さずに
+    /// 終わる CLI が、終了の前に呼ぶ。待たないと quit を書き出す前にプロセスを強制終了する）
+    static void waitForRetiredProcesses(int msecs);
     bool isRunning() const;
     QString currentEnginePath() const { return m_currentEnginePath; }
 
@@ -65,6 +68,9 @@ private:
     QString m_logSideTag;
     QString m_logEngineName;
     static constexpr int kMaxLinesPerChunk = 64; ///< 1回の読み取りで処理する最大行数
+    /// 1行の長さの上限（長手数の詰み手順・MultiPV の info でも数十KB。改行を出さないエンジンでメモリを使い切らない）
+    static constexpr qint64 kMaxLineBytes = 1024 * 1024;
+    bool m_discardingLongLine = false; ///< 上限を超えた行の残りを、行の終わりまで読み捨てている
 };
 
 #endif // ENGINEPROCESSMANAGER_H

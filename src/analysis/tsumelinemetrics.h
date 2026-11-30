@@ -36,6 +36,7 @@ struct ScoreOptions {
 };
 
 /// 局面と PV を辿り、終端詰み・連続王手・合法性を確認した上でメトリクスを返す。
+/// 生成できる手数（TsumeGeneratorLimits::kMaxTargetMoves）より長い PV は nullopt。
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv);
 
 /// 長手数向けヒューリスティック（案B）によるビームノード優先スコア。
@@ -56,6 +57,8 @@ QString structuralSignature(const QString& sfen, const QStringList& pv);
 
 /// scripts/tsume_diversity.py と同じ基準（整数タプル比較）の類似作判定キー一覧を返す
 /// （最終手を除く玉原点・左右反転正規化 prefix、絶対座標、9手以上の中間手順1手違い core）。
+/// core のキーは1手を伏せた手順のハッシュで、手順の長さに比例する時間で作る。
+/// 生成できる手数（TsumeGeneratorLimits::kMaxTargetMoves）より長い PV は空。
 QStringList diversityKeys(const QString& sfen, const QStringList& pv);
 
 } // namespace TsumeLineMetrics

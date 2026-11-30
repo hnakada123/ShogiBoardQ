@@ -25,15 +25,6 @@ TsumeMateEngineClient::~TsumeMateEngineClient()
     shutdown();
 }
 
-QList<QPair<QString, QString>> TsumeMateEngineClient::requiredOptions()
-{
-    return {{QStringLiteral("PostSearchLevel"), QStringLiteral("MinLength")},
-            {QStringLiteral("GenerateAllLegalMoves"), QStringLiteral("true")},
-            {QStringLiteral("RootIsAndNodeIfChecked"), QStringLiteral("false")},
-            {QStringLiteral("NodesLimit"), QStringLiteral("0")},
-            {QStringLiteral("MultiPV"), QStringLiteral("1")}};
-}
-
 bool TsumeMateEngineClient::canVerifyShortestMate(
     const std::function<std::optional<EngineOption>(const QString&)>& lookup)
 {

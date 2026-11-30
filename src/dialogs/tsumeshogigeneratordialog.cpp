@@ -8,6 +8,7 @@
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "fontsizehelper.h"
+#include "plaintooltip.h"
 #include "pvboarddialog.h"
 #include "pvtext.h"
 #include "tablebuttondelegate.h"
@@ -208,7 +209,7 @@ void TsumeshogiGeneratorDialog::appendResultRow(const QString& sfen, const QStri
     m_resultsUi.table->setItem(row, ColIndex, itemNum);
 
     auto* itemSfen = new QTableWidgetItem(sfen);
-    itemSfen->setToolTip(sfen);
+    itemSfen->setToolTip(plainToolTip(sfen));
     m_resultsUi.table->setItem(row, ColSfen, itemSfen);
 
     auto* boardItem = new QTableWidgetItem(tr("表示"));
@@ -290,7 +291,7 @@ void TsumeshogiGeneratorDialog::onRetroProgressUpdated(const TsumeRetrogradeGene
 
 void TsumeshogiGeneratorDialog::onRetroCheckpointSaved(const QString& path)
 {
-    m_progressUi.status->setToolTip(tr("最新の途中保存: %1").arg(path));
+    m_progressUi.status->setToolTip(plainToolTip(tr("最新の途中保存: %1").arg(path)));
 }
 
 void TsumeshogiGeneratorDialog::onRetroFinished(bool stopped)
@@ -302,6 +303,9 @@ void TsumeshogiGeneratorDialog::onRetroFinished(bool stopped)
 
 QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const
 {
+    if (progress.phase == QLatin1String("loading")) {
+        return tr("種局面・除外の局面を読み込み中");
+    }
     if (progress.phase == QLatin1String("certifying")) {
         if (progress.trimTotal > 0) {
             return tr("厳密証明・不要駒検査中（候補 %1/%2、問い合わせ %3 回）")

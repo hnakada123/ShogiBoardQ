@@ -128,6 +128,31 @@ private slots:
         QVERIFY(!error.isEmpty());
         QVERIFY(!QFile::exists(missing));
     }
+
+    /// 1項目は必ず1行に書く（エンジン名・途中保存の局面に改行があっても、読み直したときに行が増えない）
+    void writerKeepsEachItemOnOneLine()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString saved = dir.filePath(QStringLiteral("saved.txt"));
+        QVERIFY(TsumeCollectionWriter::save(saved, {QStringLiteral("# engine=a\nposition startpos")},
+                                            {QStringLiteral("x\r\ny")}));
+        QFile savedFile(saved);
+        QVERIFY(savedFile.open(QIODevice::ReadOnly | QIODevice::Text));
+        QCOMPARE(QString::fromUtf8(savedFile.readAll()), QStringLiteral("# engine=a position startpos\nx  y\n"));
+
+        const QString appended = dir.filePath(QStringLiteral("appended.txt"));
+        {
+            TsumeCollectionWriter::Appender appender;
+            QVERIFY(appender.open(appended, {QStringLiteral("# header\ninjected")}));
+            QVERIFY(appender.append(QStringLiteral("4k4/9/9/9/9/9/9/9/9 b G 1\n# injected"),
+                                    {QStringLiteral("G*5b")}));
+        }
+        QFile appendedFile(appended);
+        QVERIFY(appendedFile.open(QIODevice::ReadOnly | QIODevice::Text));
+        QCOMPARE(QString::fromUtf8(appendedFile.readAll()),
+                 QStringLiteral("# header injected\n4k4/9/9/9/9/9/9/9/9 b G 1 # injected moves G*5b\n"));
+    }
 };
 
 QTEST_MAIN(TestTsumeshogiExportHeader)

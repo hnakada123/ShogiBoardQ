@@ -104,14 +104,18 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error)
     }
     if (pos != board.size()) return fail(translated("SFEN board parse error: %1").arg(shown));
 
-    // 持ち駒（"-" はなし。駒の前の1〜2桁の数字は枚数で、同じ駒が何度出ても足す）
+    // 持ち駒（"-" はなし。駒の前の1〜2桁の数字は枚数で、同じ駒が何度出ても足す）。
+    // 枚数は ASCII の数字で、0 から始まらない（全角の数字・「0P」「01P」は読まない。詰将棋の判定器と同じ規則にして、
+    // 問題一覧が読めて対局が読めない局面を作らない）
+    const auto isAsciiDigit = [](QChar ch) { return ch >= u'0' && ch <= u'9'; };
     const QStringView hands = fields[2];
     if (hands != u"-") {
         for (qsizetype i = 0; i < hands.size();) {
             int number = 1;
-            if (hands.at(i).isDigit()) {
-                number = hands.at(i++).digitValue();
-                if (i < hands.size() && hands.at(i).isDigit()) number = number * 10 + hands.at(i++).digitValue();
+            if (isAsciiDigit(hands.at(i))) {
+                if (hands.at(i) == u'0') return fail(translated("SFEN piece stand parse error: %1").arg(shown));
+                number = hands.at(i++).unicode() - u'0';
+                if (i < hands.size() && isAsciiDigit(hands.at(i))) number = number * 10 + (hands.at(i++).unicode() - u'0');
             }
             const Piece piece = i < hands.size() ? charToPiece(hands.at(i)) : Piece::None;
             // 持駒に玉は書けない（handsSfen は書かず、局面編集でも持ち駒にできない）

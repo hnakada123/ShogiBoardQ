@@ -64,6 +64,8 @@ private:
     void buildContentArea(QVBoxLayout* layout);
     void buildBottomBar(QVBoxLayout* layout);
     void loadFileAsync(const QString& path, int restorePage);
+    /// 読みかけ・読み終えて入れていない読み込みを捨てる
+    void cancelPendingLoad();
     bool applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read);
     void playProblemAt(int position, int timeoutSec);
     void showStoreError();
@@ -82,8 +84,9 @@ private:
     BoardStaticLayer::SharedCache m_previewLayerCache;
 
     QFutureWatcher<TsumeCollectionSession::ReadFile> m_loadWatcher;
+    CancelFlag m_loadCancel;          // 読みかけの局面集の読み込みをやめる（閉じる・別のファイルを開くとき）
     std::uint64_t m_loadGeneration = 0;
-    std::uint64_t m_pendingLoadGen = 0;
+    std::uint64_t m_pendingLoadGen = 0;   // 読み終えて、まだ一覧に入れていない読み込み（0 は無し）
     QString m_pendingLoadPath;
     int m_pendingRestorePage = 0;
 

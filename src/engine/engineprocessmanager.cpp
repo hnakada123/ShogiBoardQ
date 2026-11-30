@@ -7,7 +7,10 @@
 #include <QTimer>
 #include <QPointer>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFileInfo>
+
+#include <algorithm>
 
 EngineProcessManager::EngineProcessManager(QObject* parent)
     : QObject(parent)
@@ -71,9 +74,29 @@ void EngineProcessManager::onReadyReadStdout()
     if (!m_process) return;
     QPointer<EngineProcessManager> guard(this);
     int processedLines = 0;
-    while (m_process && m_process->canReadLine() && processedLines < kMaxLinesPerChunk) {
-        const QString line = QString::fromUtf8(m_process->readLine()).trimmed();
+    while (m_process && processedLines < kMaxLinesPerChunk) {
+        if (!m_process->canReadLine()) {
+            // 改行の無いまま上限を超えたら、行の終わりまで読み捨てる
+            if (m_process->bytesAvailable() > kMaxLineBytes) {
+                if (!m_discardingLongLine) {
+                    qCWarning(lcEngine).nospace() << logPrefix() << " 受信: 1行が長すぎるので読み捨てます";
+                }
+                m_process->skip(m_process->bytesAvailable());
+                m_discardingLongLine = true;
+            }
+            break;
+        }
+        const QByteArray raw = m_process->readLine(kMaxLineBytes + 1);
         ++processedLines;
+        const bool complete = raw.endsWith('\n');
+        if (m_discardingLongLine || (!complete && raw.size() > kMaxLineBytes)) {
+            if (!m_discardingLongLine) {
+                qCWarning(lcEngine).nospace() << logPrefix() << " 受信: 1行が長すぎるので読み捨てます";
+            }
+            m_discardingLongLine = !complete;
+            continue;
+        }
+        const QString line = QString::fromUtf8(raw).trimmed();
         if (line.isEmpty()) continue;
         qCDebug(lcEngine).nospace() << logPrefix() << " 受信: " << line;
         emit dataReceived(line);
@@ -159,6 +182,8 @@ void EngineProcessManager::scheduleMoreReading()
 // ============================================================
 
 namespace {
+constexpr char kRetiringObjectName[] = "retiringEngineProcess";
+
 // 呼出元の破棄後もquit→terminate→killをイベント駆動で完了させる。
 class RetiringEngineProcess : public QObject
 {
@@ -166,6 +191,7 @@ public:
     explicit RetiringEngineProcess(QProcess* process)
         : QObject(QCoreApplication::instance()), m_process(process)
     {
+        setObjectName(QLatin1String(kRetiringObjectName));
         m_process->setParent(this);
         m_timer.setSingleShot(true);
         connect(&m_timer, &QTimer::timeout, this, &RetiringEngineProcess::advance);
@@ -207,6 +233,22 @@ bool EngineProcessManager::startProcessAsync(const QString& engineFile)
     connect(m_process.get(), &QProcess::finished, this, &EngineProcessManager::onProcessFinished);
     m_process->start(engineFile, {}, QIODevice::ReadWrite);
     return true;
+}
+
+void EngineProcessManager::waitForRetiredProcesses(int msecs)
+{
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) return;
+    QElapsedTimer elapsed;
+    elapsed.start();
+    const auto retiring = app->findChildren<QObject*>(QLatin1String(kRetiringObjectName), Qt::FindDirectChildrenOnly);
+    for (QObject* holder : retiring) {
+        QProcess* process = holder->findChild<QProcess*>(QString(), Qt::FindDirectChildrenOnly);
+        if (!process || process->state() == QProcess::NotRunning) continue;
+        const int left = static_cast<int>(std::max<qint64>(0, msecs - elapsed.elapsed()));
+        if (process->bytesToWrite() > 0) process->waitForBytesWritten(left);
+        process->waitForFinished(static_cast<int>(std::max<qint64>(0, msecs - elapsed.elapsed())));
+    }
 }
 
 void EngineProcessManager::stopProcessAsync()

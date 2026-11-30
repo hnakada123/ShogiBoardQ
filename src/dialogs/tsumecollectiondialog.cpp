@@ -15,6 +15,7 @@
 #include "tsumeproblemcard.h"
 #include "tsumeshogisettings.h"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -35,6 +36,9 @@
 #include <utility>
 
 namespace {
+/// 読み終えた局面集を、開いているダイアログが閉じるのを待って入れ替えるときの確かめ直しの間隔
+constexpr int kDeferredLoadRetryMs = 200;
+
 /// 長手数の判定に使える登録エンジン（登録時に報告したオプションで最短手数を確認できるもの。KomoringHeights）
 bool isMateEngine(const EngineEntry& engine)
 {
@@ -87,14 +91,14 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
 
 TsumeCollectionDialog::~TsumeCollectionDialog()
 {
-    ++m_loadGeneration;
+    // 読みかけの読み込みは待たずにやめさせる（ワーカーは path と停止の旗を値で持つだけで、この画面に触れない）
+    cancelPendingLoad();
     m_session->cancelEvaluation();
-    if (m_loadWatcher.isRunning()) m_loadWatcher.waitForFinished();
 }
 
 void TsumeCollectionDialog::done(int result)
 {
-    ++m_loadGeneration;
+    cancelPendingLoad();
     m_session->cancelEvaluation();
     savePreferences();
     QDialog::done(result);
@@ -153,6 +157,7 @@ void TsumeCollectionDialog::buildTopBar(QVBoxLayout* layout)
     layout->addLayout(engineRow);
 
     m_notice = new QLabel(this);
+    m_notice->setTextFormat(Qt::PlainText);  // データベースのエラー文が入る
     m_notice->setWordWrap(true);
     layout->addWidget(m_notice);
 }
@@ -285,8 +290,8 @@ QString TsumeCollectionDialog::lengthText(int index) const
         if (found->status == TsumeEvaluation::Status::NoMate) return tr("不詰（確認済み）");
         return tr("判定不能（再判定できます）");
     }
-    const auto& reference = m_session->problem(index).referenceMoves;
-    return reference.isEmpty() ? tr("手数未判定") : tr("参考手順: %1手・未検証").arg(reference.size());
+    const int reference = m_session->problem(index).referenceMoveCount;
+    return reference == 0 ? tr("手数未判定") : tr("参考手順: %1手・未検証").arg(reference);
 }
 
 void TsumeCollectionDialog::updateCards()
@@ -305,7 +310,7 @@ void TsumeCollectionDialog::updateCard(TsumeProblemCard* card)
         lengthStr,
         plainToolTip(result.detail),
         progressStr,
-        tr("最終挑戦: %1\n最終正答: %2").arg(progress.lastAttempt, progress.lastSolved),
+        plainToolTip(tr("最終挑戦: %1\n最終正答: %2").arg(progress.lastAttempt, progress.lastSolved)),
         tr("第%1問 / %2 / %3").arg(index + 1).arg(lengthStr, progressStr),
         result.status != TsumeEvaluation::Status::NoMate);
 }
@@ -344,22 +349,51 @@ void TsumeCollectionDialog::openFile()
     if (!path.isEmpty()) loadFileAsync(path, 0);
 }
 
+void TsumeCollectionDialog::cancelPendingLoad()
+{
+    ++m_loadGeneration;
+    m_pendingLoadGen = 0;
+    if (m_loadCancel) m_loadCancel->store(true, std::memory_order_relaxed);
+    m_loadCancel.reset();
+}
+
 void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
 {
-    // 読込開始時に旧解析を即停止し、世代番号を進めて古い非同期結果を破棄する
+    // 読込開始時に旧解析を即停止し、前の読み込みをやめさせ、世代番号を進めて古い非同期結果を破棄する
     m_session->cancelEvaluation();
-    const std::uint64_t gen = ++m_loadGeneration;
-    m_pendingLoadGen = gen;
+    cancelPendingLoad();
+    m_pendingLoadGen = m_loadGeneration;
     m_pendingLoadPath = path;
     m_pendingRestorePage = restorePage;
-    m_loadWatcher.setFuture(QtConcurrent::run([path]() {
-        return TsumeCollectionSession::readFile(path);
+    m_loadCancel = makeCancelFlag();
+    m_loadWatcher.setFuture(QtConcurrent::run([path, cancel = m_loadCancel]() {
+        // メモリが足りないなどの例外は読めなかったことにする（QFuture に入れると、受け取るこの画面で投げ直される）
+        try {
+            return TsumeCollectionSession::readFile(path, cancel);
+        } catch (...) {
+            TsumeCollectionSession::ReadFile failed;
+            failed.path = path;
+            failed.file.error = QCoreApplication::translate("TsumeCollectionDialog", "局面集を読めませんでした。");
+            return failed;
+        }
     }));
 }
 
 void TsumeCollectionDialog::onAsyncFileLoaded()
 {
-    if (m_pendingLoadGen != m_loadGeneration || !m_loadWatcher.future().isValid()) return;
+    if (m_pendingLoadGen == 0 || m_pendingLoadGen != m_loadGeneration || !m_loadWatcher.future().isValid()
+        || m_loadWatcher.isRunning()) {
+        return;
+    }
+    // 対局・確認・ファイルの選択などのダイアログを開いている間は局面集を入れ替えない。開いたときの局面集への
+    // 操作（履歴の初期化・次の問題）が、入れ替えた後の局面集に効いてしまう。閉じてから入れ替える
+    const QWidget* modal = QApplication::activeModalWidget();
+    if (m_playing || (modal && modal != this)) {
+        QTimer::singleShot(kDeferredLoadRetryMs, this, &TsumeCollectionDialog::onAsyncFileLoaded);
+        return;
+    }
+    m_pendingLoadGen = 0;
+    m_loadCancel.reset();
     const QString path = m_pendingLoadPath;
     const int restorePage = m_pendingRestorePage;
     const TsumeCollectionSession::ReadFile read = m_loadWatcher.result();
@@ -371,7 +405,7 @@ void TsumeCollectionDialog::onAsyncFileLoaded()
 bool TsumeCollectionDialog::loadFile(const QString& path)
 {
     // 同期読込API（テスト等から直接呼ばれる）: 進行中の非同期読込・解析を無効化してから読み込む
-    ++m_loadGeneration;
+    cancelPendingLoad();
     m_session->cancelEvaluation();
     const TsumeCollectionSession::ReadFile read = TsumeCollectionSession::readFile(path);
     return applyLoadedFile(path, read);

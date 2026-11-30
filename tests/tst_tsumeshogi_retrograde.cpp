@@ -7,6 +7,7 @@
 #include "tsumecandidatejob.h"
 #include "tsumecollection.h"
 #include "tsumefirstmovecheck.h"
+#include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
 #include "tsumelocalscreen.h"
 #include "tsumematecache.h"
@@ -35,6 +36,7 @@
 
 #include <atomic>
 #include <random>
+#include <sstream>
 
 namespace {
 const QString kUnique1 = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
@@ -229,6 +231,19 @@ private slots:
         QVERIFY(foundFixedOrBlocked);
     }
 
+    void cookRepairsIgnoreKingDrop()
+    {
+        // 途中保存の余詰の手には「K*5e」も書ける。王は持ち駒の種類でないので、持ち駒を減らす修復の対象にしない
+        // （以前は持ち駒の枚数の配列の外を読んでいた。_GLIBCXX_ASSERTIONS のビルドでは abort した）
+        TsumeRetrogradeOps::Limits limits;
+        std::mt19937_64 rng(1);
+        for (const QString& cook : {QStringLiteral("K*5e"), QStringLiteral("k*5e")}) {
+            const auto repairs = TsumePositionEdits::generateCookRepairs(
+                QStringLiteral("4k4/9/9/9/9/9/9/9/5R3 b - 1"), QStringLiteral("4i5i"), cook, limits, 8, rng);
+            for (const auto& cand : repairs) QVERIFY(cand.tag != QStringLiteral("repair_trim_hand"));
+        }
+    }
+
     void sliceToTargetLengthWorks()
     {
         const MateAnswer ans5 = solveWithHayanagi(kVariation5, 5);
@@ -345,6 +360,79 @@ private slots:
         QCOMPARE(restored->stage(), TsumeStrictCertifier::Stage::Certified);
         QVERIFY(restored->outcome().has_value());
         QCOMPARE(restored->outcome()->pv, QStringList{QStringLiteral("N*2c")});
+    }
+
+    void checkpointRestoreRejectsUnverifiedCertifierState()
+    {
+        // 途中保存は人から受け取ることもある。不要駒の検査の途中から続けるのは、基の局面と目標手数の
+        // 詰み手順が確かめられたときだけで、1枚除いた候補は基の局面から作り直す（空の一覧ですぐ採択しない）
+        TsumeStrictCertifier::Settings s;
+        s.targetMoves = 1;
+        const QString base = TsumeRetrogradeOps::normalizeProblemSfen(kUnique1Decorated, true);
+        QVERIFY(!base.isEmpty());
+
+        QJsonObject json;
+        json[QStringLiteral("stage")] = QStringLiteral("trim_probe");
+        json[QStringLiteral("candidate_sfen")] = base;
+        json[QStringLiteral("base_sfen")] = base + QStringLiteral("\nposition startpos moves 7g7f");
+        json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("NOT-A-MOVE")};
+        json[QStringLiteral("trim_positions")] = QJsonArray{};
+        auto forged = TsumeStrictCertifier::fromJson(json, s);
+        QVERIFY(forged != nullptr);
+        QCOMPARE(forged->stage(), TsumeStrictCertifier::Stage::CheckBase);
+
+        json[QStringLiteral("base_sfen")] = base;
+        json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("N*2c")};
+        auto resumed = TsumeStrictCertifier::fromJson(json, s);
+        QVERIFY(resumed != nullptr);
+        QCOMPARE(resumed->stage(), TsumeStrictCertifier::Stage::TrimProbe);
+        QCOMPARE(resumed->trimTotal(), static_cast<int>(TsumePositionOps::onePieceRemovedSfens(base).size()));
+        QVERIFY(resumed->trimTotal() > 0);
+
+        // 問題の局面として読めない候補は戻さない
+        json[QStringLiteral("candidate_sfen")] = QStringLiteral("<b>not a position</b>");
+        QVERIFY(TsumeStrictCertifier::fromJson(json, s) == nullptr);
+    }
+
+    void checkpointRestoreDropsInvalidBeamState()
+    {
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 1;
+        const QString valid = TsumeRetrogradeOps::normalizeProblemSfen(kUnique1Decorated, true);
+        const auto found = [](const QString& sfen, const QStringList& pv) {
+            QJsonObject o;
+            o[QStringLiteral("sfen")] = sfen;
+            o[QStringLiteral("pv")] = QJsonArray::fromStringList(pv);
+            o[QStringLiteral("removed_pieces")] = 2147483647;
+            return o;
+        };
+        QJsonObject root;
+        root[QStringLiteral("found_positions")] = QJsonArray{
+            found(valid, {QStringLiteral("N*2c")}),
+            found(valid + QStringLiteral("\n# injected"), {QStringLiteral("N*2c")}),
+            found(QStringLiteral("<img src=\"x.png\">"), {QStringLiteral("N*2c")}),
+            found(valid, {QStringLiteral("N*2c"), QStringLiteral("1a1b"), QStringLiteral("N*1c")}),
+        };
+        QJsonObject repair;
+        repair[QStringLiteral("sfen")] = valid;
+        repair[QStringLiteral("cook_move")] = QStringLiteral("not-a-move");
+        repair[QStringLiteral("plies")] = 2147483647;
+        root[QStringLiteral("repair_queue")] = QJsonArray{repair};
+
+        TsumeRetrogradeBeam beam;
+        beam.reset(cfg);
+        beam.readJson(root);
+        QCOMPARE(beam.foundPositions().size(), 1);
+        QCOMPARE(beam.foundPositions().first().sfen, valid);
+        QCOMPARE(beam.repairQueueSize(), 0);
+
+        // 詰みの手数は目標手数の範囲だけを覚える（2147483647 手で手数の和があふれない）
+        TsumeMateCache cache;
+        cache.loadJson(QJsonArray{QJsonArray{valid, QStringLiteral("m"), 2147483647},
+                                  QJsonArray{valid + QStringLiteral(" x"), QStringLiteral("m"), 0}});
+        QVERIFY(cache.empty());
+        cache.loadJson(QJsonArray{QJsonArray{valid, QStringLiteral("m"), 1}});
+        QVERIFY(cache.find(valid.toStdString()) != nullptr);
     }
 
     void supports101PliesAndVerifierCacheSeeding()
@@ -955,6 +1043,51 @@ private slots:
         QCOMPARE(restored.rng()(), expectedNextRand);
     }
 
+    void checkpointRejectsDegenerateRngState()
+    {
+        // 0 だけを返す乱数の状態は戻さず、種と回数から作り直す（戻すと一様分布の棄却が終わらない）
+        const auto stateText = [](std::uint64_t first, std::size_t position) {
+            QStringList words{QString::number(first)};
+            for (std::size_t i = 1; i < std::mt19937_64::state_size; ++i) words.append(QStringLiteral("0"));
+            words.append(QString::number(position));
+            return words.join(QLatin1Char(' '));
+        };
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 5;
+        const QList<QString> degenerate{
+            stateText(0, std::mt19937_64::state_size),
+            // 先頭の語の下位31ビットだけは周期に効かない。最初の1回は 0 以外を返すが、その後は 0 だけになる
+            stateText(0x7fffffffULL, 0),
+        };
+        for (const QString& state : degenerate) {
+            QJsonObject rng;
+            rng[QStringLiteral("seed")] = QStringLiteral("42");
+            rng[QStringLiteral("draws")] = QStringLiteral("0");
+            rng[QStringLiteral("state")] = state;
+            QJsonObject root;
+            root[QStringLiteral("rng")] = rng;
+            TsumeRetrogradeBeam beam;
+            beam.reset(cfg);
+            beam.readJson(root);
+            std::mt19937_64 expected(42);
+            QCOMPARE(beam.rng()(), expected());
+        }
+
+        // 1語だけ 0 でない状態は周期の上にあるので、そのまま戻す
+        QJsonObject rng;
+        rng[QStringLiteral("seed")] = QStringLiteral("42");
+        rng[QStringLiteral("state")] = stateText(0x80000000ULL, std::mt19937_64::state_size);
+        QJsonObject root;
+        root[QStringLiteral("rng")] = rng;
+        TsumeRetrogradeBeam beam;
+        beam.reset(cfg);
+        beam.readJson(root);
+        std::mt19937_64 restored;
+        std::istringstream stream(rng.value(QStringLiteral("state")).toString().toStdString());
+        QVERIFY(static_cast<bool>(stream >> restored));
+        QCOMPARE(beam.rng()(), restored());
+    }
+
     void diversityKeysMatchIntegerTupleOrder()
     {
         // 左右反転時に相対筋が -8 と +8（あるいは -2 と +2）になる局面で、
@@ -971,6 +1104,71 @@ private slots:
         // 玉原点相対 prefix キーは左右鏡像で完全一致し、先頭移動の fx は負側（-8）が選ばれること
         QCOMPARE(leftKeys.at(0), rightKeys.at(0));
         QVERIFY2(leftKeys.at(0).contains(QStringLiteral("M-8,1>-7,10")), qPrintable(leftKeys.at(0)));
+    }
+
+    void diversityKeysMaskOneMiddleMoveInLinearSize()
+    {
+        // 1手を伏せた中間手順のキーは、伏せた手だけが違う手順どうしで一致し、2手違えば一致しない。
+        // キーは手順の長さによらない大きさ（以前は伏せた手順の文字列で、手数の2乗のメモリを使った）
+        const QString sfen = QStringLiteral("8k/9/9/9/9/9/9/9/9 b G 1");
+        const auto line = [](int plies, const QList<int>& changed) {
+            QStringList pv{QStringLiteral("G*1b"), QStringLiteral("1a1b")};
+            for (int i = 2; i < plies; ++i) {
+                pv.append(changed.contains(i) ? QStringLiteral("5e5d") : QStringLiteral("1b2b"));
+            }
+            return pv;
+        };
+        const int plies = TsumeGeneratorLimits::kMaxTargetMoves;
+        const QStringList base = TsumeLineMetrics::diversityKeys(sfen, line(plies, {}));
+        QCOMPARE(base.size(), 2 + (plies - 3));
+        for (qsizetype i = 2; i < base.size(); ++i) QVERIFY2(base.at(i).size() < 64, qPrintable(base.at(i)));
+
+        const auto shared = [&base](const QStringList& other) {
+            QStringList keys;
+            for (qsizetype i = 2; i < other.size(); ++i) {
+                if (base.contains(other.at(i))) keys.append(other.at(i));
+            }
+            return keys;
+        };
+        // 手順の 21 手目（中間手順の 19 番目）だけが違う
+        const QStringList oneChanged = shared(TsumeLineMetrics::diversityKeys(sfen, line(plies, {20})));
+        QCOMPARE(oneChanged.size(), 1);
+        QVERIFY2(oneChanged.first().startsWith(QStringLiteral("%1|C18|").arg(plies)), qPrintable(oneChanged.first()));
+        QVERIFY(shared(TsumeLineMetrics::diversityKeys(sfen, line(plies, {20, 40}))).isEmpty());
+
+        // 生成できる手数より長い手順はキーを作らない
+        QVERIFY(TsumeLineMetrics::diversityKeys(sfen, line(plies + 2, {})).isEmpty());
+    }
+
+    void readInputLinesLimitsLinesAndMoves()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto write = [&dir](const QString& name, const QByteArray& contents) {
+            QString path = dir.filePath(name);
+            QFile file(path);
+            if (!file.open(QIODevice::WriteOnly) || file.write(contents) != contents.size()) return QString();
+            return path;
+        };
+
+        const QString normal = write(QStringLiteral("normal.txt"),
+                                     "# comment\n\n8k/9/9/9/9/9/9/9/9 b G 1 moves G*1b\n4k4/9/9/9/9/9/9/9/9 b G 1\n");
+        QString error;
+        const auto lines = TsumeRetrogradeGenerator::readInputLines(normal, &error);
+        QVERIFY2(lines.has_value(), qPrintable(error));
+        QCOMPARE(lines->size(), 2);
+
+        QByteArray manyLines;
+        for (int i = 0; i <= TsumeGeneratorLimits::kMaxInputLines; ++i) manyLines += "4k4/9/9/9/9/9/9/9/9 b G 1\n";
+        error.clear();
+        QVERIFY(!TsumeRetrogradeGenerator::readInputLines(write(QStringLiteral("lines.txt"), manyLines), &error));
+        QVERIFY(!error.isEmpty());
+
+        QByteArray longLine = "8k/9/9/9/9/9/9/9/9 b G 1 moves";
+        for (qint64 i = 0; i <= TsumeGeneratorLimits::kMaxInputMoves; ++i) longLine += " 1a1b";
+        error.clear();
+        QVERIFY(!TsumeRetrogradeGenerator::readInputLines(write(QStringLiteral("moves.txt"), longLine), &error));
+        QVERIFY(!error.isEmpty());
     }
 
     void komoringRetrogradeIntegration()

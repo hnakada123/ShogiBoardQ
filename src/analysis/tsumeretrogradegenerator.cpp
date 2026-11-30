@@ -4,10 +4,12 @@
 #include "tsumeretrogradegenerator.h"
 
 #include "boundedfile.h"
+#include "logcategories.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelocalscreen.h"
 #include "tsumelocalsolver.h"
 #include "tsumematequerylink.h"
+#include "tsumepositionops.h"
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradeops.h"
 
@@ -27,6 +29,23 @@ constexpr std::size_t kMaxStrictCacheEntries = 200000;
 /// エンジンに問い合わせずに続けて評価する候補の数と時間の上限（超えたらイベントループへ戻る）
 constexpr int kMaxLocalEvalsPerSlice = 48;
 constexpr int kMaxLocalEvalSliceMs = 40;
+/// 種局面・除外を1回に取り込む時間（多いときに GUI を止めないよう、間にイベントを処理する）
+constexpr qint64 kIngestSliceMs = 30;
+
+/// 行の " moves " の後ろの手の数
+qint64 countMoveWords(QStringView line)
+{
+    const qsizetype movesIdx = line.indexOf(QLatin1String(" moves "));
+    if (movesIdx < 0) return 0;
+    qint64 count = 0;
+    bool inWord = false;
+    for (const QChar ch : line.sliced(movesIdx + 7)) {
+        const bool space = ch.isSpace();
+        if (!space && !inWord) ++count;
+        inWord = !space;
+    }
+    return count;
+}
 } // namespace
 
 TsumeRetrogradeGenerator::Settings TsumeRetrogradeGenerator::Settings::normalized() const
@@ -130,6 +149,7 @@ std::optional<QStringList> TsumeRetrogradeGenerator::readInputLines(const QStrin
     const QString text = QString::fromUtf8(bytes);
     const QStringView view(text);
     QStringList lines;
+    qint64 moveCount = 0;
     qsizetype pos = 0;
     while (pos <= view.size()) {
         const qsizetype nl = view.indexOf(QLatin1Char('\n'), pos);
@@ -137,6 +157,22 @@ std::optional<QStringList> TsumeRetrogradeGenerator::readInputLines(const QStrin
         QStringView trimmed = raw.trimmed();
         if (trimmed.startsWith(QChar(0xfeff))) trimmed = trimmed.sliced(1).trimmed();
         if (!trimmed.isEmpty() && !trimmed.startsWith(QLatin1Char('#'))) {
+            // 行ごとに局面を調べ、手順から類似作のキーを作るので、行と手の数に上限を置く
+            // （黙って読み捨てると、除外したはずの局面を生成してしまうので、読まずに失敗にする）
+            if (lines.size() >= TsumeGeneratorLimits::kMaxInputLines) {
+                if (errorString) {
+                    *errorString = tr("局面の行が多すぎます（%1 行まで）。").arg(TsumeGeneratorLimits::kMaxInputLines);
+                }
+                return std::nullopt;
+            }
+            moveCount += countMoveWords(trimmed);
+            if (moveCount > TsumeGeneratorLimits::kMaxInputMoves) {
+                if (errorString) {
+                    *errorString = tr("手順の手が多すぎます（合わせて %1 手まで）。")
+                                       .arg(TsumeGeneratorLimits::kMaxInputMoves);
+                }
+                return std::nullopt;
+            }
             lines.append(trimmed.toString());
         }
         if (nl < 0) break;
@@ -178,13 +214,11 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
         m_beam.seedRng(m_settings.rngSeed != 0
             ? m_settings.rngSeed
             : static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
-        initializeFreshSeeds();
     }
-
-    // 既出の除外対象（SFEN / SFEN moves PV）を登録する（種局面・再開フロンティア構築後に適用し、既消化親種も外す）
-    for (const QString& raw : std::as_const(m_settings.excludeLines)) {
-        m_beam.addExcludeLine(raw);
-    }
+    // 種局面（新しい生成だけ）と既出の除外対象（SFEN / SFEN moves PV）は driveNext() で取り込む。
+    // 除外は種局面・再開フロンティアを作った後に適用し、既消化親種も外す
+    m_ingestStage = m_settings.resumeFromCheckpoint ? IngestStage::Excludes : IngestStage::Seeds;
+    m_ingestIndex = 0;
 
     m_running = true;
     m_sessionTimer.start();
@@ -220,14 +254,31 @@ void TsumeRetrogradeGenerator::addSeedLine(const QString& raw)
     m_beam.addSeedLine(raw);
 }
 
-void TsumeRetrogradeGenerator::initializeFreshSeeds()
+bool TsumeRetrogradeGenerator::ingestInputs()
 {
-    for (const QString& raw : std::as_const(m_settings.seedSfens)) {
-        m_beam.addSeedLine(raw);
+    QElapsedTimer slice;
+    slice.start();
+    while (m_ingestStage != IngestStage::Done) {
+        const bool seeds = m_ingestStage == IngestStage::Seeds;
+        const QStringList& lines = seeds ? m_settings.seedSfens : m_settings.excludeLines;
+        if (m_ingestIndex < lines.size()) {
+            const QString& line = lines.at(m_ingestIndex++);
+            if (seeds) m_beam.addSeedLine(line);
+            else m_beam.addExcludeLine(line);
+            if (slice.elapsed() >= kIngestSliceMs) return false;
+            continue;
+        }
+        // 種局面が無い（使えない）ときは、0手の詰み局面から始める
+        if (seeds && m_beam.isEmpty()) m_beam.enqueueEndingSeeds(std::max(6, m_settings.beamWidth));
+        m_ingestStage = seeds ? IngestStage::Excludes : IngestStage::Done;
+        m_ingestIndex = 0;
     }
-    if (m_beam.isEmpty()) {
-        m_beam.enqueueEndingSeeds(std::max(6, m_settings.beamWidth));
-    }
+    return true;
+}
+
+bool TsumeRetrogradeGenerator::canSaveCheckpoint() const
+{
+    return !m_settings.checkpointPath.isEmpty() && m_ingestStage != IngestStage::Seeds;
 }
 
 void TsumeRetrogradeGenerator::onEngineReady()
@@ -267,6 +318,12 @@ void TsumeRetrogradeGenerator::driveNext()
     if (m_settings.maxPositionsToFind > 0
         && static_cast<int>(m_beam.foundPositions().size()) >= m_settings.maxPositionsToFind) {
         finishRun(false);
+        return;
+    }
+
+    // 0. 種局面・除外を取り込み終えるまでは候補を調べない（多いときは、間にイベントを処理しながら取り込む）
+    if (!ingestInputs()) {
+        scheduleStep();
         return;
     }
 
@@ -385,9 +442,11 @@ void TsumeRetrogradeGenerator::onOracleAnswered(const MateAnswer& answer, qint64
     // 確定応答を適切なキャッシュへ保存（手数なし正規化キーで保存）
     if (answer.kind == MateAnswer::Kind::Mate || answer.kind == MateAnswer::Kind::NoMate) {
         const std::string key = TsumeMateCache::normalizeKey(m_engine->lastQuerySfen());
-        if (m_engine->lastQueryWasStrict()) {
-            const auto reply = answer.kind == MateAnswer::Kind::Mate
-                ? TsumeMateCache::Reply::Mate : TsumeMateCache::Reply::NoMate;
+        // 厳密証明が信じるキャッシュには、詰みなら手順が正しい答えだけを入れる（誤った答えを返すエンジンで汚さない）
+        const bool mate = answer.kind == MateAnswer::Kind::Mate;
+        if (m_engine->lastQueryWasStrict()
+            && (!mate || TsumePositionOps::validateMateLine(m_engine->lastQuerySfen(), answer.pv).valid)) {
+            const auto reply = mate ? TsumeMateCache::Reply::Mate : TsumeMateCache::Reply::NoMate;
             m_strictCache.insert(key, TsumeMateCache::Entry{reply, static_cast<int>(answer.pv.size())});
         }
         insertFastCache(key, answer);
@@ -590,7 +649,9 @@ void TsumeRetrogradeGenerator::stepFirstMoveCheck()
         return;
     }
     // 反駁判定なので短めの予算で十分（最大 stepTimeoutMs / 2, 下限 200ms）
-    const int limit = std::clamp(m_settings.stepTimeoutMs / 2, 200, m_settings.stepTimeoutMs);
+    // 下限 200ms は1問い合わせの上限を超えない（CLI は 100ms から受け付ける。下限が上限より大きいと std::clamp は未定義）
+    const int limit = std::clamp(m_settings.stepTimeoutMs / 2, std::min(200, m_settings.stepTimeoutMs),
+                                 m_settings.stepTimeoutMs);
     askEngine(*query, limit, false);
 }
 
@@ -659,9 +720,22 @@ void TsumeRetrogradeGenerator::finishCertifier()
     if (!m_activeCertifier) return;
     const std::unique_ptr<TsumeStrictCertifier> cert = std::move(m_activeCertifier);
 
-    // 厳密証明で得られた確定キャッシュは attachSharedCache(&m_strictCache) 経由で直接更新済み
+    // 採択する局面は出力ファイル・結果の一覧に出るので、出口でも、目標手数の正しい詰み手順であることを確かめ、
+    // 局面は書き直した形で出す（途中保存から再開した証明も、ファイルの中身を確かめてから戻している）
+    std::optional<TsumeStrictCertifier::Outcome> certified;
     if (cert->stage() == TsumeStrictCertifier::Stage::Certified && cert->outcome()) {
-        const auto& out = *cert->outcome();
+        certified = *cert->outcome();
+        certified->sfen = TsumePositionOps::canonicalProblemSfen(certified->sfen);
+        if (certified->sfen.isEmpty() || certified->pv.size() != m_settings.targetMoves
+            || !TsumePositionOps::validateMateLine(certified->sfen, certified->pv).valid) {
+            qCWarning(lcAnalysis) << "Discarding a certified position that is not a valid mate line";
+            certified.reset();
+        }
+    }
+
+    // 厳密証明で得られた確定キャッシュは attachSharedCache(&m_strictCache) 経由で直接更新済み
+    if (certified) {
+        const auto& out = *certified;
         if (!m_beam.isFound(out.sfen) && !m_beam.isSimilarToAccepted(out.sfen, out.pv)) {
             m_beam.addFound(FoundPosition{out.sfen, out.pv, out.removedPieces, out.queries, out.spentMs});
             emit positionFound(out.sfen, out.pv, out.removedPieces, out.queries);
@@ -704,7 +778,9 @@ qint64 TsumeRetrogradeGenerator::elapsedMs() const
 TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
 {
     Progress p;
-    if (m_activeCertifier) {
+    if (m_ingestStage != IngestStage::Done) {
+        p.phase = QStringLiteral("loading");
+    } else if (m_activeCertifier) {
         p.phase = QStringLiteral("certifying");
         p.certifierStage = TsumeStrictCertifier::stageName(m_activeCertifier->stage());
         p.certifierQueries = m_activeCertifier->queries();
@@ -741,7 +817,7 @@ void TsumeRetrogradeGenerator::onProgressTimer()
 
 void TsumeRetrogradeGenerator::onCheckpointTimer()
 {
-    if (!m_running || m_settings.checkpointPath.isEmpty()) return;
+    if (!m_running) return;
     saveCheckpointAsync();
 }
 
@@ -769,7 +845,7 @@ QJsonObject TsumeRetrogradeGenerator::buildCheckpointJson() const
 
 void TsumeRetrogradeGenerator::saveCheckpointAsync()
 {
-    if (!m_running || m_settings.checkpointPath.isEmpty() || m_checkpointWatcher.isRunning()) return;
+    if (!m_running || !canSaveCheckpoint() || m_checkpointWatcher.isRunning()) return;
     const QString path = m_settings.checkpointPath;
     const QJsonObject snapshot = buildCheckpointJson();
     m_asyncCheckpointPath = path;
@@ -824,7 +900,7 @@ void TsumeRetrogradeGenerator::finishRun(bool stopped)
 {
     if (!m_running) return;
     // 途中保存が設定されていれば、最終状態を保存してから終了する
-    if (!m_settings.checkpointPath.isEmpty()) saveCheckpointNow();
+    if (canSaveCheckpoint()) saveCheckpointNow();
     ++m_generation;
     if (m_cancelFlag) m_cancelFlag->store(true, std::memory_order_relaxed);
     m_running = false;
@@ -840,7 +916,7 @@ void TsumeRetrogradeGenerator::finishRun(bool stopped)
 void TsumeRetrogradeGenerator::failRun(const QString& message)
 {
     if (!m_running) return;
-    if (!m_settings.checkpointPath.isEmpty()) saveCheckpointNow();
+    if (canSaveCheckpoint()) saveCheckpointNow();
     ++m_generation;
     if (m_cancelFlag) m_cancelFlag->store(true, std::memory_order_relaxed);
     m_running = false;

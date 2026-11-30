@@ -353,6 +353,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 `TsumeRetrogradeGenerator::driveNext()` は、目標件数に到達するまで次の優先順位で1ステップずつ進める。
 
+0. **種局面・除外の取り込み（`ingestInputs()`、`phase = "loading"`）**: 種局面（新しい生成だけ）、続いて除外対象を、30ms ずつ区切って取り込む（多いときに GUI を止めないよう、間にイベントを処理する）。取り込み終えるまでは候補を調べない。新しい生成で種局面を取り込み終える前は、途中保存を書かない（書くと残りの種局面を失う。再開では種局面のファイルを読まない）。
 1. **進行中の厳密証明ジョブ（`m_activeCertifier`、`phase = "certifying"`）**: 最も優先して完了させる。
 2. **厳密証明待ちキュー（`TsumeRetrogradeBeam::takePendingCertify()`）**: 未採択の候補を1件取り出し、確定済み厳密キャッシュ（`m_strictCache`）を注入して `TsumeStrictCertifier` を開始する（`beginCertification()`）。
 3. **進行中の軽量初手余詰チェック（`m_firstCheck`、`phase = "checking_first"`）**: 目標手数未満の有望候補の初手余詰を検査する。
@@ -362,6 +363,8 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 ビーム・評価待ち・リペアキュー・証明待ち・既出の記録・統計・乱数は `TsumeRetrogradeBeam` が持ち、生成器は進行中の処理（`m_activeCertifier`・`m_firstCheck`・評価中の候補 `m_activeEval`）と2つのキャッシュだけを持つ。
 
 初期種局面（`seedSfens`。`TsumeRetrogradeBeam::addSeedLine()`）は `"SFEN moves <PV>"` の形式なら `TsumeLineMetrics::analyzeLine()` で検証して該当手数層のフロンティアへ直接投入し、0手詰み局面なら `reverseFromMateEnding()` で1手詰候補を展開、それ以外のSFENは評価キューへ入れる。種局面が空の場合は `TsumeRetrogradeOps::generateMateEndings()` で攻方持駒ゼロ・盤端/隅/中段寄りの多様な0手詰み上がり局面を自動生成する。
+
+種局面・除外のファイル（`TsumeRetrogradeGenerator::readInputLines()`）は、局面の行が `TsumeGeneratorLimits::kMaxInputLines`（20万行）、手順の手の数の合計が `kMaxInputMoves`（100万手）を超えると、読まずに失敗にする（黙って読み捨てると、除外したはずの局面を生成するため）。手順を指す `analyzeLine()`・`diversityKeys()`・`sliceToTargetLength()` は、生成できる手数（`kMaxTargetMoves`、301手）より長い手順を扱わない（ファイル・stdin・途中保存の手順は外から来る。長い手順を指すと Hayanagi の局面の履歴が伸び、解放の再帰でスタックを使い切る）。類似作の `core` のキー（1手を伏せた中間手順）は、伏せた手順の文字列ではなく、前からと後ろからの累積のハッシュの組で作り、手順の長さに比例する時間とメモリにしている。
 
 ### 候補生成演算（TsumeRetrogradeOps・TsumePositionEdits）
 
@@ -477,9 +480,17 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ### チェックポイント保存と再開
 
-- `checkpointPath` を指定すると、`checkpointIntervalSec`（既定30秒）ごと・最大到達手数の更新時・厳密証明の開始/採択時・停止時に `QSaveFile` で原子的にチェックポイント JSON（`checkpoint_version = 1`）を保存する。
-- 保存内容には設定、乱数シードと消費回数（`rng.seed` / `rng.draws`）、累計経過時間と統計、各手数層のフロンティア、リペアキュー、評価キュー（最大256件、中断中の評価・初手検査対象を先頭へ戻す）・証明待ちキュー、進行中の `TsumeStrictCertifier` 状態（`toJson()`）、確定済み厳密キャッシュ（`m_strictCache`）、既採択局面が含まれる。
+- `checkpointPath` を指定すると、`checkpointIntervalSec`（既定30秒）ごと・最大到達手数の更新時・厳密証明の開始/採択時・停止時に `QSaveFile` で原子的にチェックポイント JSON（`checkpoint_version = 2`）を保存する。保存先がシンボリックリンクなら、保存のたびに断る（共有のフォルダで、最初の保存までに置かれたリンクで別のファイルを書き換えない）。
+- 保存内容には設定、乱数シードと消費回数・内部状態（`rng.seed` / `rng.draws` / `rng.state`）、累計経過時間と統計、各手数層のフロンティア、リペアキュー、評価キュー（最大256件、中断中の評価・初手検査対象を先頭へ戻す）・証明待ちキュー、進行中の `TsumeStrictCertifier` 状態（`toJson()`）、確定済み厳密キャッシュ（`m_strictCache`）、既採択局面が含まれる。
 - `resumeFromCheckpoint = true` で開始すると、これらを復元して中断箇所から再開する。
+- 途中保存は人から受け取ることもあるので、ファイルの中身を確かめてから戻す（`TsumeRetrogradeBeam::readJson`・`TsumeCertificationPipeline::fromJson`。セキュリティ監査 2026-11-30 の T4・T5・T6・I2）。
+  - ファイルは通常のファイルだけを `BoundedFile`（256MiB まで）で読む。
+  - 局面は `TsumePositionOps::canonicalProblemSfen`（先手手番・後手玉1枚・玉方に王手なし）で読めるものだけを、書き直した形で戻す。手は USI の手として読めるものだけ、手数は目標手数まで、回数は範囲に収める。
+  - 採択局面（`found_positions`）は、目標手数の正しい詰み手順のものだけを戻す。
+  - 進行中の証明の不要駒の検査（`trim_probe`・`verify_trimmed`）は、基の局面と目標手数の詰み手順が確かめられたときだけ続け、1枚除いた候補は途中保存の一覧を使わず基の局面から作り直す。確かめられなければ候補の局面から証明をやり直す。
+  - 乱数の内部状態は、0 だけを返す状態（周期の外）なら戻さず、種と回数から作り直す（一様分布の棄却が終わらなくなる）。
+  - 詰みのキャッシュ（`TsumeMateCache`）は、手数が 1〜`kMaxTargetMoves` の詰みだけを覚える。
+  - 採択して出力する局面は、出口（`finishCertifier`）でも目標手数の正しい詰み手順かを確かめる。出力ファイル（`TsumeCollectionWriter`）は1項目を必ず1行に書く。
 
 ### CLI `grow-tsume` と動的制御
 
@@ -520,7 +531,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ### 状態表示と手順出力
 
-- ランダム配置モードの状態ラベルは `searchPhaseStarted`（探索中）、`trimmingProgress`（トリミング中 候補 i/n）、`verificationProgress`（余詰検査中 問い合わせ回数）で更新する。逆算・編集モードは `formatRetroPhase()` により `growing`（逆算・成長探索中）、`checking_first`（初手余詰検査中）、`repairing`（余詰修復中）、`certifying`（厳密証明中／厳密証明・不要駒検査中）を表示し、チェックポイント保存時は最新の保存パスを状態ラベルのツールチップに表示する。終了時は生成完了・ユーザーによる停止・エラーを区別して表示する。
+- ランダム配置モードの状態ラベルは `searchPhaseStarted`（探索中）、`trimmingProgress`（トリミング中 候補 i/n）、`verificationProgress`（余詰検査中 問い合わせ回数）で更新する。逆算・編集モードは `formatRetroPhase()` により `loading`（種局面・除外の局面を読み込み中）、`growing`（逆算・成長探索中）、`checking_first`（初手余詰検査中）、`repairing`（余詰修復中）、`certifying`（厳密証明中／厳密証明・不要駒検査中）を表示し、チェックポイント保存時は最新の保存パスを状態ラベルのツールチップに表示する。終了時は生成完了・ユーザーによる停止・エラーを区別して表示する。
 - 逆算モード開始時、GUI の「探索時間/手」は `stepTimeoutMs = timeoutSec * 1000`、`verifyQueryTimeoutMs = qBound(5000, timeoutSec * 3000, 60000)` として `TsumeRetrogradeGenerator::Settings` に渡す（`TsumeshogiGeneratorSettingsPanel::retrogradeSettings()`。種局面・除外のファイルは `TsumeRetrogradeGenerator::readInputLines()` で読む。CLI の `grow-tsume` も同じ関数を使う）。「途中保存から再開」で開始したときは、チェックポイントに保存済みの採択局面（`TsumeRetrogradeGenerator::foundPositions()`）を結果一覧と進捗バーへ即座に復元したうえで残りの生成を続行する。除外ファイルが指定されている場合は通常開始・再開のどちらでも読み込み、既出局面・類似手順・既消化親種を除外する。
 - 未登録時の開始、生成中の設定変更・既定値への復帰、結果がない状態での保存・コピー、未選択時の選択コピーは無効にする。再開始時には前回の結果と進捗をリセットする。
 - 盤面列のクリック、行のダブルクリック、Enterキーで盤面と手順を開く。選択コピーはCtrl+Cにも対応し、複数選択した結果を表示順に出力する。結果追加時の自動スクロールは最下部を閲覧している場合だけ行う。

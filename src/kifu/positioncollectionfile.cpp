@@ -94,10 +94,13 @@ Contents parse(const QString& text)
     return contents;
 }
 
-ParsedContents parseWithPositions(const QString& text)
+ParsedContents parseWithPositions(const QString& text, const std::atomic_bool* cancel)
 {
     ParsedContents contents;
-    contents.unreadLines = forEachLineView(text, [&contents](QStringView raw, int lineNumber) {
+    qsizetype storedReferenceMoves = 0;
+    contents.unreadLines = forEachLineView(text, [&contents, &storedReferenceMoves, cancel](QStringView raw,
+                                                                                           int lineNumber) {
+        if (cancel && cancel->load(std::memory_order_relaxed)) return;
         Line line;
         SfenValidation validation;
         switch (parseLineCore(raw, lineNumber, &line, &validation)) {
@@ -130,12 +133,22 @@ ParsedContents parseWithPositions(const QString& text)
                 parsed.resolvedSfen = pos.toSfen();
                 parsed.position = std::move(pos);
             }
+            // 指した後の局面は resolvedSfen にある（clear() は確保した容量を手放さないので、空の一覧を入れる）
+            parsed.line.moves = QStringList();
         } else {
             parsed.positionValid = true;
             parsed.blackKing = validation.blackKing;
             parsed.whiteKing = validation.whiteKing;
-            parsed.resolvedSfen = parsed.line.startSfen;
+            // 書かれた文字のままでなく正規化した SFEN を渡す（詰将棋の判定器は、書き方の揺れを読まないことがある）
+            parsed.resolvedSfen = validation.normalizedSfen.isEmpty() ? parsed.line.startSfen
+                                                                      : validation.normalizedSfen;
             parsed.position = std::move(*validation.position);
+            parsed.referenceMoveCount = static_cast<int>(parsed.line.moves.size());
+            if (storedReferenceMoves + parsed.line.moves.size() > kMaxReferenceMoves) {
+                parsed.line.moves = QStringList();
+            } else {
+                storedReferenceMoves += parsed.line.moves.size();
+            }
         }
         contents.lines.append(std::move(parsed));
     });

@@ -3,16 +3,19 @@
 
 #include "tsumelinemetrics.h"
 
+#include "tsumegeneratorlimits.h"
 #include "tsumepositionops.h"
 #include "usimove.h"
 
 #include <position.h>
 #include <types.h>
 
+#include <QHash>
 #include <QSet>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <tuple>
 #include <vector>
@@ -85,27 +88,97 @@ bool buildRelativeTuples(const QStringList& moves, int originFile, int originRan
     return true;
 }
 
-QString formatTupleList(const std::vector<RelativeMoveTuple>& tuples, int maskedIndex = -1)
+QString formatTupleList(const std::vector<RelativeMoveTuple>& tuples)
 {
     QStringList tokens;
     tokens.reserve(static_cast<qsizetype>(tuples.size()));
-    for (int i = 0; i < static_cast<int>(tuples.size()); ++i) {
-        if (i == maskedIndex) tokens.append(QStringLiteral("*"));
-        else tokens.append(tuples[static_cast<std::size_t>(i)].formatToken());
-    }
+    for (const RelativeMoveTuple& tuple : tuples) tokens.append(tuple.formatToken());
     return tokens.join(QLatin1Char(';'));
 }
 
-bool maskedLess(const std::vector<RelativeMoveTuple>& a, const std::vector<RelativeMoveTuple>& b, int maskedIndex)
+std::uint64_t mix64(std::uint64_t h)
 {
-    const std::size_t n = std::min(a.size(), b.size());
-    for (std::size_t i = 0; i < n; ++i) {
-        if (static_cast<int>(i) == maskedIndex) continue;
-        if (a[i] < b[i]) return true;
-        if (b[i] < a[i]) return false;
-    }
-    return a.size() < b.size();
+    h ^= h >> 30;
+    h *= 0xbf58476d1ce4e5b9ULL;
+    h ^= h >> 27;
+    h *= 0x94d049bb133111ebULL;
+    return h ^ (h >> 31);
 }
+
+/// 1手を伏せた手順（その手を "*" にした手順）の識別子を、伏せる手ごとに作る
+///
+/// 伏せた手順を文字列にすると、手ごとに手順の長さの文字列を作り、手数の2乗の時間とメモリになる。
+/// そこで、前から i 手の累積のハッシュと、i+1 手目から後ろの累積のハッシュの組を識別子にする
+/// （伏せた手順が同じなら同じ組。違う手順が同じ組になるのは 128 ビットのハッシュの衝突だけ）。
+class MaskedLineHashes
+{
+public:
+    explicit MaskedLineHashes(const std::vector<RelativeMoveTuple>& tuples)
+        : m_prefix(tuples.size() + 1, kPrefixSeed)
+        , m_suffix(tuples.size() + 1, kSuffixSeed)
+    {
+        const std::size_t n = tuples.size();
+        std::vector<std::uint64_t> tokens(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            tokens[i] = qHash(tuples[i].formatToken(), kTokenSeed);
+        }
+        for (std::size_t i = 0; i < n; ++i) m_prefix[i + 1] = mix64(m_prefix[i] ^ tokens[i]);
+        for (std::size_t i = n; i > 0; --i) m_suffix[i - 1] = mix64(m_suffix[i] ^ tokens[i - 1]);
+    }
+
+    /// maskedIndex の手を伏せた手順の識別子（16進の32文字）
+    QString key(std::size_t maskedIndex) const
+    {
+        return QStringLiteral("%1%2")
+            .arg(m_prefix[maskedIndex], 16, 16, QLatin1Char('0'))
+            .arg(m_suffix[maskedIndex + 1], 16, 16, QLatin1Char('0'));
+    }
+
+private:
+    static constexpr std::uint64_t kPrefixSeed = 0x6a09e667f3bcc908ULL;
+    static constexpr std::uint64_t kSuffixSeed = 0xbb67ae8584caa73bULL;
+    static constexpr std::size_t kTokenSeed = 0x3c6ef372U;
+
+    std::vector<std::uint64_t> m_prefix;  ///< m_prefix[i] は先頭から i 手の累積
+    std::vector<std::uint64_t> m_suffix;  ///< m_suffix[i] は i 手目から末尾までの累積
+};
+
+/// 同じ長さの a・b を、maskedIndex の手を除いて辞書順で比べる（a < b か）。
+/// 伏せる手ごとに比べ直さないよう、a と b が最初に違う位置と2番目に違う位置を先に求めておく
+class MaskedComparison
+{
+public:
+    MaskedComparison(const std::vector<RelativeMoveTuple>& a, const std::vector<RelativeMoveTuple>& b)
+        : m_a(a)
+        , m_b(b)
+    {
+        const std::size_t n = std::min(a.size(), b.size());
+        m_first = nextDifference(0, n);
+        m_second = m_first < n ? nextDifference(m_first + 1, n) : n;
+    }
+
+    bool less(std::size_t maskedIndex) const
+    {
+        const std::size_t n = std::min(m_a.size(), m_b.size());
+        const std::size_t at = m_first != maskedIndex ? m_first : m_second;
+        if (at >= n) return m_a.size() < m_b.size();
+        return m_a[at] < m_b[at];
+    }
+
+private:
+    std::size_t nextDifference(std::size_t from, std::size_t n) const
+    {
+        for (std::size_t i = from; i < n; ++i) {
+            if (!(m_a[i] == m_b[i])) return i;
+        }
+        return n;
+    }
+
+    const std::vector<RelativeMoveTuple>& m_a;
+    const std::vector<RelativeMoveTuple>& m_b;
+    std::size_t m_first = 0;
+    std::size_t m_second = 0;
+};
 
 } // namespace
 
@@ -118,7 +191,11 @@ int countImmediateMates(const QString& sfen)
 
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
 {
-    if (pv.isEmpty() || pv.size() % 2 == 0) return std::nullopt;
+    // 生成できる手数より長い手順は扱わない（種局面・除外・途中保存の手順は外から来る。長い手順を指していくと
+    // Hayanagi の局面の履歴が伸び、解放の再帰でスタックを使い切る）
+    if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
+        return std::nullopt;
+    }
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return std::nullopt;
     if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return std::nullopt;
@@ -259,7 +336,7 @@ QStringList diversityKeys(const QString& sfen, const QStringList& pv)
 {
     QStringList keys;
     const int n = static_cast<int>(pv.size());
-    if (n < 1 || n % 2 == 0) return keys;
+    if (n < 1 || n % 2 == 0 || n > TsumeGeneratorLimits::kMaxTargetMoves) return keys;
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return keys;
     const int initKing = pos.find_king(Color::White);
@@ -297,11 +374,13 @@ QStringList diversityKeys(const QString& sfen, const QStringList& pv)
                 if (buildRelativeTuples(coreMoves, k2f, k2r, 1, t1)
                     && buildRelativeTuples(coreMoves, k2f, k2r, -1, t2)
                     && t1.size() == t2.size()) {
-                    const int cLen = static_cast<int>(t1.size());
-                    for (int i = 0; i < cLen; ++i) {
-                        const bool useFirst = maskedLess(t1, t2, i);
-                        keys.append(QStringLiteral("%1|C%2|").arg(n).arg(i)
-                                    + formatTupleList(useFirst ? t1 : t2, i));
+                    // 左右の向きは、伏せた手順の小さいほうにそろえる
+                    const MaskedComparison compare(t1, t2);
+                    const MaskedLineHashes hashes1(t1);
+                    const MaskedLineHashes hashes2(t2);
+                    for (std::size_t i = 0; i < t1.size(); ++i) {
+                        const MaskedLineHashes& hashes = compare.less(i) ? hashes1 : hashes2;
+                        keys.append(QStringLiteral("%1|C%2|").arg(n).arg(i) + hashes.key(i));
                     }
                 }
             }

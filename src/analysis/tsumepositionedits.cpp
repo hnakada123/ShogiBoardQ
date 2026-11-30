@@ -237,7 +237,10 @@ QList<Candidate> generateCookRepairs(const QString& sfen, const QString& mainMov
     const bool cookIsDrop = cookMove.size() >= 4 && cookMove[1] == QLatin1Char('*');
     const int cookFrom = cookIsDrop ? -1 : parseSq(cookMove.left(2));
     const int cookTo = cookMove.size() >= 4 ? parseSq(cookMove.mid(2, 2)) : -1;
-    const auto cookDropPt = cookIsDrop ? shogi::piece_from_letter(cookMove[0].toLatin1()) : std::nullopt;
+    // 打てる駒は持ち駒の種類（歩〜飛）だけ。途中保存の手には「K*5e」も書けるので、王は打つ駒として扱わない
+    // （持ち駒の枚数の配列は王の分を持たない）
+    auto cookDropPt = cookIsDrop ? shogi::piece_from_letter(cookMove[0].toLatin1()) : std::nullopt;
+    if (cookDropPt && shogi::hand_index(*cookDropPt) >= shogi::kHandPieceKinds) cookDropPt.reset();
 
     const bool mainIsDrop = mainMove.size() >= 4 && mainMove[1] == QLatin1Char('*');
     const int mainFrom = mainIsDrop ? -1 : (mainMove.size() >= 4 ? parseSq(mainMove.left(2)) : -1);

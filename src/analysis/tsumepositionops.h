@@ -74,6 +74,10 @@ QString makeDropUsi(shogi::PieceType pt, int to);
 /// SFEN を片玉局面（後手玉1枚・先手玉0枚）として読み込む
 bool loadSingleKingProblem(const QString& sfen, shogi::Position& out);
 
+/// 途中保存など外から来た SFEN を、生成器が扱う問題の局面（先手手番・後手玉1枚・先手玉なし・
+/// 玉方に王手なし）として読み、書き直した SFEN（手数は1）を返す。読めなければ空
+QString canonicalProblemSfen(const QString& sfen);
+
 /// 盤上と攻方（先手）持駒から盤面規則（40駒保存則・二歩・行き所のない駒・Limits）を検証し、
 /// addRemainingToDefenderHand に従って玉方（後手）持駒と手番を確定させる。
 bool finalizeSingleKingPosition(shogi::Position& pos, shogi::Color sideToMove,

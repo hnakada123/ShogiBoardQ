@@ -566,7 +566,9 @@ KomoringHeightsは `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、
 エンジン設定ダイアログで変えたもの）を送り、そのうえで最短手数の確認に必要な
 `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、
 `NodesLimit=0`、`MultiPV=1` を、この接続に限って上書きする（`UsiProtocolHandler::setSessionOptions`）。
-登録済みの設定そのものは変えない。2026-10-13 までは `Threads=1`、`USI_Hash=256` も固定で送っていたので、
+登録済みの設定そのものは変えない。CLI の `verify-tsume`・`generate-tsume`（MCP の `verify_tsume`・`generate_tsume`）も
+同じ設定を送る（`TsumeMateEngineClient::requiredOptions()`。エンジンが報告したオプションだけを送る。2026-11-30 まで
+送っていなかったので、既定の設定の KomoringHeights では不成を読まず、余詰を見落とすことがあった）。2026-10-13 までは `Threads=1`、`USI_Hash=256` も固定で送っていたので、
 利用者が設定したスレッド数とハッシュが使われていなかった。
 
 KomoringHeights 1.1.0では最短化の途中で時間制限に達しても発見済み手順を返す場合があるため、

@@ -40,6 +40,8 @@ private:
     QSocketNotifier* m_stdinNotifier = nullptr;
     QSocketNotifier* m_signalNotifier = nullptr;
     QByteArray m_stdinBuffer;
+    /// 改行の無いまま上限を超えた行の残りを、行の終わりまで読み捨てている
+    bool m_discardingStdinLine = false;
     bool m_emitted = false;
 };
 

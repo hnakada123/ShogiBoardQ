@@ -54,10 +54,15 @@ TsumeProgressRepository::~TsumeProgressRepository()
 bool TsumeProgressRepository::open()
 {
     m_error.clear();
-    QDir().mkpath(m_dataDirectory);
+    AppPaths::ensurePrivateDirectory(m_dataDirectory);
     if (!m_db.open()) {
         m_error = m_db.lastError().text();
         return false;
+    }
+    // 挑戦の履歴は所有者だけが読めるようにする（WAL の -wal・-shm はデータベースと同じ権限で作られる）
+    const QString databasePath = m_db.databaseName();
+    for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
+        AppPaths::restrictToOwner(databasePath + suffix);
     }
     QSqlQuery query(m_db);
     query.exec(QStringLiteral("PRAGMA journal_mode=WAL"));

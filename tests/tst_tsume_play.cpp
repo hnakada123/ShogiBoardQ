@@ -690,6 +690,17 @@ private slots:
         QVERIFY(session.start(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1")));
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Failed);
         QCOMPARE(qvariant_cast<TsumeGameSession::Outcome>(spy.last()[0]), TsumeGameSession::Outcome::InvalidProblem);
+
+        // 判定器が読めない問題に替えたら、前の問題のまま指せる状態を残さない（監査 2026-11-30 T9）
+        QVERIFY(session.start(QStringLiteral("9/9/9/9/9/9/1g7/2g6/K8 w r 1")));
+        QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
+        const qsizetype before = spy.size();
+        QVERIFY(!TsumeGameSession::readProblem(QStringLiteral("9/9/9/9/9/9/1g7/2g6/K8 w 0r 1")));
+        QVERIFY(!session.start(QStringLiteral("9/9/9/9/9/9/1g7/2g6/K8 w 0r 1")));
+        QCOMPARE(session.state(), TsumeGameSession::State::Failed);
+        QCOMPARE(spy.size(), before + 1);
+        QCOMPARE(qvariant_cast<TsumeGameSession::Outcome>(spy.last()[0]), TsumeGameSession::Outcome::InvalidProblem);
+        QVERIFY(!session.play(QStringLiteral("R*9h")));
     }
     void allFiveReferenceSolutions()
     {

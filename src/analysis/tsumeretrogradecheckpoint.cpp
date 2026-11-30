@@ -3,8 +3,9 @@
 
 #include "tsumeretrogradecheckpoint.h"
 
+#include "boundedfile.h"
+
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QSaveFile>
@@ -39,6 +40,13 @@ QJsonObject TsumeRetrogradeCheckpoint::begin(const TsumeRetrogradeGenerator::Set
 bool TsumeRetrogradeCheckpoint::save(const QString& path, const QJsonObject& root, QString* errorMessage)
 {
     const QFileInfo info(path);
+    // 保存のたびに、保存先がシンボリックリンクでないことを確かめる。QSaveFile はリンク先を書き換えるので、
+    // 共有のフォルダに置いた途中保存は、最初の保存までにほかの利用者が置いたリンクで、別のファイルへ向けられる
+    // （CLI は開始のときに確かめるが、最初の保存は約30秒後で、GUI は確かめていなかった）
+    if (info.isSymLink()) {
+        if (errorMessage) *errorMessage = tr("チェックポイントの保存先がシンボリックリンクなので、保存しません。");
+        return false;
+    }
     if (!info.dir().exists() && !QDir().mkpath(info.dir().absolutePath())) {
         if (errorMessage) *errorMessage = tr("チェックポイント保存先ディレクトリを作成できませんでした。");
         return false;
@@ -61,13 +69,18 @@ std::optional<QJsonObject> TsumeRetrogradeCheckpoint::load(const QString& path,
                                                            const TsumeRetrogradeGenerator::Settings& settings,
                                                            QString* errorMessage)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        if (errorMessage) *errorMessage = tr("チェックポイントファイルを開けません: %1").arg(file.errorString());
+    // 通常のファイルだけを上限まで読む（/dev/zero・FIFO へのリンクや大きすぎるファイルで止まらない）
+    QByteArray bytes;
+    const BoundedFile::Result read = BoundedFile::read(path, BoundedFile::kMaxCollectionBytes, bytes);
+    if (read != BoundedFile::Result::Ok) {
+        if (errorMessage) {
+            *errorMessage = tr("チェックポイントファイルを開けません: %1")
+                                .arg(BoundedFile::describe(read, path, BoundedFile::kMaxCollectionBytes));
+        }
         return std::nullopt;
     }
     QJsonParseError parseError;
-    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         if (errorMessage) *errorMessage = tr("チェックポイントファイルの JSON が不正です: %1").arg(parseError.errorString());
         return std::nullopt;

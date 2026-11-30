@@ -183,6 +183,7 @@ void TsumePlayDialog::buildProblemBar(QVBoxLayout* layout)
     layout->addLayout(controls);
 
     m_problemUi.history = new QLabel(this);
+    m_problemUi.history->setTextFormat(Qt::PlainText);  // データベースのエラー文が入る
     m_problemUi.history->setWordWrap(true);
     layout->addWidget(m_problemUi.history);
 }
@@ -651,7 +652,7 @@ void TsumePlayDialog::openReplyList()
         auto* window = new TsumeReplyListWindow(m_coordinator->replay(), m_coordinator->survey(), this);
         window->setAttribute(Qt::WA_DeleteOnClose);
         connect(window, &TsumeReplyListWindow::replyChosen, this, &TsumePlayDialog::chooseReply);
-        connect(window, &QDialog::finished, m_coordinator->survey(), &TsumeReplySurvey::cancel);
+        connect(window, &QDialog::finished, this, &TsumePlayDialog::replyListClosed);
         if (const QScreen* currentScreen = this->screen()) {
             const QRect frame = frameGeometry();
             const QRect screenRect = currentScreen->availableGeometry();
@@ -666,6 +667,14 @@ void TsumePlayDialog::openReplyList()
     DialogUtils::showWindow(m_replyListWindow);
     m_replyListWindow->raise();
     m_replyListWindow->activateWindow();
+}
+
+void TsumePlayDialog::replyListClosed()
+{
+    // 閉じた窓は削除されるまで残るので、ここで手放す。残すと、その間に局面が替わったとき、
+    // 見せる先の無い応手の調査を始めて、共有の判定器を占めてしまう
+    m_coordinator->survey()->cancel();
+    m_replyListWindow = nullptr;
 }
 
 void TsumePlayDialog::chooseReply(int ply, const QString& move)

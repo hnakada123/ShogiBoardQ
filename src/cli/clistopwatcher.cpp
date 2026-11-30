@@ -17,6 +17,9 @@
 
 namespace {
 
+/// 制御の1行の長さの上限（stop・seed・exclude の行は数KB。改行を送らない親でメモリを使い切らない）
+constexpr qsizetype kMaxStdinLineBytes = 1024 * 1024;
+
 #ifdef Q_OS_UNIX
 int g_signalFds[2] = {-1, -1};
 
@@ -39,10 +42,24 @@ signals:
 protected:
     void run() override
     {
+        // 1行は上限まで（改行を送らない親でメモリを使い切らない。超えた行は行の終わりまで読み捨てる）
         std::string line;
-        while (std::getline(std::cin, line)) {
-            emit lineRead(QString::fromStdString(line));
+        bool discarding = false;
+        for (int ch = std::cin.get(); ch != std::char_traits<char>::eof(); ch = std::cin.get()) {
+            if (ch == '\n') {
+                if (!discarding) emit lineRead(QString::fromStdString(line));
+                line.clear();
+                discarding = false;
+            } else if (!discarding) {
+                if (static_cast<qsizetype>(line.size()) >= kMaxStdinLineBytes) {
+                    line.clear();
+                    discarding = true;
+                } else {
+                    line.push_back(static_cast<char>(ch));
+                }
+            }
         }
+        if (!discarding && !line.empty()) emit lineRead(QString::fromStdString(line));
         emit closed();
     }
 };
@@ -94,9 +111,17 @@ void CliStopWatcher::onStdinReadable()
     m_stdinBuffer.append(buffer, static_cast<qsizetype>(n));
     qsizetype newline = -1;
     while ((newline = m_stdinBuffer.indexOf('\n')) >= 0) {
-        const QString line = QString::fromUtf8(m_stdinBuffer.left(newline)).trimmed();
+        const QByteArray raw = m_stdinBuffer.left(newline);
         m_stdinBuffer.remove(0, newline + 1);
-        onStdinLine(line);
+        if (m_discardingStdinLine) {
+            m_discardingStdinLine = false;  // 長すぎた行の終わり
+            continue;
+        }
+        onStdinLine(QString::fromUtf8(raw).trimmed());
+    }
+    if (m_stdinBuffer.size() > kMaxStdinLineBytes) {
+        m_stdinBuffer.clear();
+        m_discardingStdinLine = true;
     }
 #endif
 }

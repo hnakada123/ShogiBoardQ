@@ -87,6 +87,7 @@ private slots:
     void leaveVariation();
     void openMateLine();
     void openReplyList();
+    void replyListClosed();
     void chooseReply(int ply, const QString& move);
     void copyLine();
     void copyKifu();

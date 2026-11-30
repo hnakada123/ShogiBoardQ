@@ -37,13 +37,15 @@ void TsumeCollectionSession::setSharedService(TsumeAnalysisService* sharedServic
 // 局面集
 // ============================================================
 
-TsumeCollectionSession::ReadFile TsumeCollectionSession::readFile(const QString& path)
+TsumeCollectionSession::ReadFile TsumeCollectionSession::readFile(const QString& path, const CancelFlag& cancel)
 {
     // 読み方と読めない理由の文は局面集ビューアと同じ（PositionCollectionFile::readFile）
     ReadFile read;
     read.path = path;
     read.file = PositionCollectionFile::readFile(path);
-    if (read.file.ok) read.parsed = TsumeCollection::parse(read.file.text);
+    if (read.file.ok) read.parsed = TsumeCollection::parse(read.file.text, cancel.get());
+    // 文は読み終えたら要らない（確認済みの局面集の照合はバイト列で行う）。大きな局面集で持ち続けない
+    read.file.text = QString();
     return read;
 }
 

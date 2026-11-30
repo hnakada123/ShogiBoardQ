@@ -120,10 +120,10 @@ bool TsumeCollection::validMateLine(const QString& sfen, const QStringList& pv)
     return EngineMoveValidator::checkCount(end) > 0 && EngineMoveValidator::legalMoveCount(end) == 0;
 }
 
-TsumeCollection::Result TsumeCollection::parse(const QString& text)
+TsumeCollection::Result TsumeCollection::parse(const QString& text, const std::atomic_bool* cancel)
 {
     Result result;
-    const PositionCollectionFile::ParsedContents contents = PositionCollectionFile::parseWithPositions(text);
+    const PositionCollectionFile::ParsedContents contents = PositionCollectionFile::parseWithPositions(text, cancel);
     result.invalidLines = contents.invalidLines;
     result.unreadLines = contents.unreadLines;
     result.problems.reserve(contents.lines.size());
@@ -135,8 +135,9 @@ TsumeCollection::Result TsumeCollection::parse(const QString& text)
         if (entry.positionValid && !entry.resolvedSfen.isEmpty() && hasDefenderKing) {
             const QString id = entry.position.positionKey();
             result.positionIds.append(id);
-            result.problems.append(TsumeProblem{entry.resolvedSfen, entry.line.referenceMoves(),
-                                                entry.line.lineNumber, id});
+            TsumeProblem problem{entry.resolvedSfen, entry.line.referenceMoves(), entry.line.lineNumber, id};
+            problem.referenceMoveCount = entry.referenceMoveCount;
+            result.problems.append(std::move(problem));
         } else {
             result.invalidLines.append(entry.line.lineNumber);
         }

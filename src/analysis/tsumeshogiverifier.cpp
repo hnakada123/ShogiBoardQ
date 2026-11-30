@@ -303,10 +303,7 @@ QString TsumeshogiVerifier::nextPosition()
         if (const CacheEntry* found = cache.find(key)) {
             state.consume(*found);
         } else {
-            if (cache.isFull()) {
-                state.result.status = Status::Unknown;
-                break;
-            }
+            // キャッシュが一杯でも、古い登録を捨てて覚えるので、問い合わせを続ける
             state.request = child;
         }
     }

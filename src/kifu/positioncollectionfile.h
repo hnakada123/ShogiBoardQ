@@ -11,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <atomic>
+
 /**
  * @brief 局面集ファイルの1行の規則
  *
@@ -37,6 +39,10 @@ struct Line {
 };
 
 /// 1 パス解析で検証済みの局面を一緒に返す行
+///
+/// メモリを抑えるため、position コマンドの指し手は resolvedSfen に適用した後で line.moves から除く。
+/// 参考手順は、ファイル全体で kMaxReferenceMoves 手までだけを line.moves に残し、それより後の行は
+/// 手の数（referenceMoveCount）だけを持つ
 struct ParsedLine {
     Line line;
     QString resolvedSfen; ///< position コマンドの手を適用済みの正規化 SFEN（適用失敗なら空）
@@ -44,10 +50,14 @@ struct ParsedLine {
     bool blackKing = false;
     bool whiteKing = false;
     bool positionValid = false;
+    int referenceMoveCount = 0; ///< 参考手順の手の数（line.moves に残さなかった分も数える）
 };
 
 /// 1つの局面集で読む行数の上限（1行ごとに局面を検査するので、行数がそのまま読み込みの時間になる）
 inline constexpr qsizetype kMaxLines = 200'000;
+/// parseWithPositions が1つの局面集で残す参考手順の手の数の上限（手を1つずつ文字列で持つので、
+/// 長い手順の行ばかりのファイルではファイルの大きさの十数倍のメモリになる）
+inline constexpr qsizetype kMaxReferenceMoves = 2'000'000;
 
 /// ファイル全体の読み取り結果
 struct Contents {
@@ -69,8 +79,9 @@ enum class LineKind { Skipped, Position, Invalid };
 LineKind parseLine(const QString& text, int lineNumber, Line* line);
 /// テキスト全体を読む（QStringView による 1 パス行走査）
 Contents parse(const QString& text);
-/// テキスト全体を 1 パスで読み、検証済み Position を保持した結果を返す
-ParsedContents parseWithPositions(const QString& text);
+/// テキスト全体を 1 パスで読み、検証済み Position を保持した結果を返す。
+/// cancel が true になったら、残りの行を読まずに戻る（結果は途中まで）
+ParsedContents parseWithPositions(const QString& text, const std::atomic_bool* cancel = nullptr);
 
 /// 局面集ファイルの中身
 struct File {

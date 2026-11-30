@@ -38,6 +38,9 @@ public:
     ~TsumeGameSession() override;
 
     void setSharedService(TsumeAnalysisService* sharedService);
+    /// 判定器が詰将棋の問題として読める局面か（玉方の玉があり、玉方に王手がかかっていない）。読めたら out に入れる
+    static bool readProblem(const QString& sfen, shogi::Position* out = nullptr);
+    /// 問題を始める。読めない局面なら、前の問題を続けずに Failed にして InvalidProblem を知らせ、false を返す
     bool start(const QString& sfen);
     bool play(const QString& move);
     void undo();

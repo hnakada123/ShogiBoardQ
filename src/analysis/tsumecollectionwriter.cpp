@@ -9,6 +9,16 @@
 
 namespace TsumeCollectionWriter {
 
+namespace {
+/// 書く1項目を1行にする（エンジン名や途中保存の局面に改行があっても、読み直したときに行が増えない）
+QString singleLine(QString text)
+{
+    text.replace(QLatin1Char('\r'), QLatin1Char(' '));
+    text.replace(QLatin1Char('\n'), QLatin1Char(' '));
+    return text;
+}
+} // namespace
+
 QString line(const QString& sfen, const QStringList& pv, bool includePv)
 {
     if (!includePv || pv.isEmpty()) return sfen;
@@ -25,9 +35,9 @@ bool save(const QString& filePath, const QStringList& header, const QStringList&
     }
 
     QTextStream out(&file);
-    for (const QString& text : header) out << text << '\n';
+    for (const QString& text : header) out << singleLine(text) << '\n';
     for (const QString& text : lines) {
-        if (!text.isEmpty()) out << text << '\n';
+        if (!text.isEmpty()) out << singleLine(text) << '\n';
     }
     out.flush();
     if (out.status() != QTextStream::Ok || !file.commit()) {
@@ -65,12 +75,12 @@ bool Appender::append(const QString& sfen, const QStringList& pv, bool includePv
     QTextStream out(&m_file);
     if (!m_headerWritten) {
         for (const QString& headerLine : std::as_const(m_pendingHeader)) {
-            out << headerLine << '\n';
+            out << singleLine(headerLine) << '\n';
         }
         m_pendingHeader.clear();
         m_headerWritten = true;
     }
-    const QString formatted = line(sfen, pv, includePv);
+    const QString formatted = singleLine(line(sfen, pv, includePv));
     if (!formatted.isEmpty()) out << formatted << '\n';
     out.flush();
     if (out.status() != QTextStream::Ok || !m_file.flush()) {

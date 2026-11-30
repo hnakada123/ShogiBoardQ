@@ -9,6 +9,7 @@
 #include "clicommands.h"
 #include "clicommandspecs.h"
 #include "clioutput.h"
+#include "engineprocessmanager.h"
 #include "engineprofilestore.h"
 
 #include <QApplication>
@@ -91,5 +92,9 @@ int main(int argc, char* argv[])
     // 以前の版の設定ファイルにあるエンジンごとの設定を、今の保存先へ移す（GUI と同じ）
     EngineProfileStore::migrateLegacyOptionGroups();
 
-    return CliCommands::run(app.arguments());
+    const int exitCode = CliCommands::run(app.arguments());
+    // 手放したエンジンが quit を受け取って終わるのを少し待つ（イベントループを回さずに終わるので、待たないと
+    // quit を書き出す前にエンジンを強制終了する。終了のときに状態を保存するエンジンがある）
+    EngineProcessManager::waitForRetiredProcesses(2000);
+    return exitCode;
 }

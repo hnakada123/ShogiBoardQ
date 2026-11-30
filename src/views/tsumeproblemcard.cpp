@@ -3,6 +3,7 @@
 
 #include "tsumeproblemcard.h"
 
+#include "plaintooltip.h"
 #include "tsumepositionpreview.h"
 
 #include <QEvent>
@@ -51,7 +52,7 @@ void TsumeProblemCard::setProblem(int index, const QString& title, const QString
 {
     m_problemIndex = index;
     setProperty("problemIndex", index);
-    setToolTip(sfen);
+    setToolTip(plainToolTip(sfen));
     m_title->setText(title);
     m_preview->setSfen(sfen);
     syncMinimumHeight();

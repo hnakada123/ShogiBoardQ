@@ -100,12 +100,35 @@ void TsumeGameSession::setTimeLimit(int milliseconds)
     m_timeLimit = std::clamp(milliseconds, 100, 600000);
 }
 
+bool TsumeGameSession::readProblem(const QString& sfenText, shogi::Position* out)
+{
+    shogi::Position position;
+    if (!position.set_sfen(sfenText.toStdString(), true)
+        || position.find_king(shogi::opposite(position.side_to_move())) < 0
+        || position.is_in_check(shogi::opposite(position.side_to_move()))) {
+        return false;
+    }
+    if (out) *out = std::move(position);
+    return true;
+}
+
 bool TsumeGameSession::start(const QString& sfenText)
 {
     shogi::Position position;
-    if (!position.set_sfen(sfenText.toStdString(), true) ||
-        position.find_king(shogi::opposite(position.side_to_move())) < 0 ||
-        position.is_in_check(shogi::opposite(position.side_to_move()))) return false;
+    if (!readProblem(sfenText, &position)) {
+        // 指せない問題では、前の問題の局面・手順のまま続けない（指せる状態を残すと、前の問題を新しい問題として指せる）
+        stopWorker();
+        m_problemId.clear();
+        m_history.clear();
+        m_knownLine.clear();
+        m_moves.clear();
+        m_remaining = 0;
+        m_detail.clear();
+        m_phase = PhaseFinished{false};
+        setState(State::Failed);
+        emit finished(Outcome::InvalidProblem, 0);
+        return false;
+    }
     stopWorker();
     m_position = position;
     m_attacker = position.side_to_move();

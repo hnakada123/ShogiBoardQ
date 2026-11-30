@@ -10,6 +10,7 @@
 #include "logcategories.h"
 #include "matequeryloop.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumemateengineclient.h"
 
 namespace {
 /// プログレス更新間隔(ms)
@@ -65,6 +66,9 @@ void TsumeshogiGenerator::start(const Settings& settings)
     emit verificationStatsUpdated(0, 0);
 
     createOracle();
+    // GUI の判定と同じく、最短の詰み手順を探し、不成も読むように設定する（エンジンが報告したオプションだけを送る。
+    // 設定しないと KomoringHeights の既定では不成を読まず、余詰を見落としうる）
+    m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
     // 起動できなかったときは、戻った後に onEngineError で届く
     m_oracle->start(settings.enginePath, settings.engineName);
 }
@@ -278,10 +282,15 @@ void TsumeshogiGenerator::startBatchGeneration()
     const int targetMoves = m_settings.targetMoves;
     const auto cancelFlag = m_cancelFlag;
 
-    // UI をブロックしないようワーカースレッドで生成し、内蔵探索で候補だけを残す
+    // UI をブロックしないようワーカースレッドで生成し、内蔵探索で候補だけを残す。
+    // 探索の表を確保できないなどの例外は候補なしにする（QFuture に入れると、受け取る GUI のスロットで投げ直される）
     auto future = QtConcurrent::run([settings, targetMoves, cancelFlag]() {
-        return TsumeshogiCandidateScreener::generateBatch(settings, targetMoves, kBatchSize,
-                                                          kBatchMaxGenerated, kScreenLimits, cancelFlag);
+        try {
+            return TsumeshogiCandidateScreener::generateBatch(settings, targetMoves, kBatchSize,
+                                                              kBatchMaxGenerated, kScreenLimits, cancelFlag);
+        } catch (...) {
+            return TsumeshogiCandidateScreener::Batch{};
+        }
     });
     m_batchWatcher.setFuture(future);
 }

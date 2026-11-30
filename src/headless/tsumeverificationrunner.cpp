@@ -5,6 +5,7 @@
 
 #include "mateoracle.h"
 #include "matequeryloop.h"
+#include "tsumemateengineclient.h"
 #include "tsumeverificationjob.h"
 
 TsumeVerificationRunner::TsumeVerificationRunner(QObject* parent)
@@ -49,6 +50,9 @@ bool TsumeVerificationRunner::start(const Request& request)
                                                    request.timeoutMs, queryMaxMs);
     if (m_job->result().status == TsumeshogiVerifier::Status::Invalid) return false;
     m_elapsed.invalidate();
+    // GUI の判定と同じく、最短の詰み手順を探し、不成も読むように設定する（エンジンが報告したオプションだけを送る）。
+    // 設定しないと KomoringHeights の既定では不成を読まず、余詰を見落として唯一解と答えうる
+    m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
     // エンジンの起動の失敗は errorOccurred で届く
     m_oracle->start(request.enginePath, request.engineName);
     return true;

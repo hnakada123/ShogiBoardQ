@@ -249,6 +249,15 @@ bool loadSingleKingProblem(const QString& sfen, shogi::Position& out)
     return out.find_king(Color::Black) < 0 && out.find_king(Color::White) >= 0;
 }
 
+QString canonicalProblemSfen(const QString& sfen)
+{
+    shogi::Position pos;
+    if (!loadSingleKingProblem(sfen, pos) || pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) {
+        return {};
+    }
+    return toSfenMoveOne(pos);
+}
+
 bool finalizeSingleKingPosition(shogi::Position& pos, Color sideToMove,
                                 const TsumeEditBoard::Limits& limits,
                                 bool enforceLimits, bool requireAttackPiece)

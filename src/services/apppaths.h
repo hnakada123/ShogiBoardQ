@@ -14,6 +14,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QStandardPaths>
 #include <QString>
 
@@ -50,6 +51,22 @@ inline QString dataDirectory()
 inline QString cacheDirectory()
 {
     return detail::location("SHOGIBOARDQ_CACHE_HOME", QStandardPaths::CacheLocation);
+}
+
+/// データ・キャッシュのフォルダを作り、所有者だけが使える権限にする（詰将棋の挑戦の履歴などを、
+/// ほかの利用者に読ませない）。作れなければ false。権限を変えられない（Windows・ほかの利用者の
+/// フォルダなど）ときは、作れていれば true
+inline bool ensurePrivateDirectory(const QString& path)
+{
+    if (!QDir().mkpath(path)) return false;
+    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    return true;
+}
+
+/// データベースなどのファイル（無ければ何もしない）を、所有者だけが読み書きできる権限にする
+inline void restrictToOwner(const QString& filePath)
+{
+    if (QFile::exists(filePath)) QFile::setPermissions(filePath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 }
 
 } // namespace AppPaths

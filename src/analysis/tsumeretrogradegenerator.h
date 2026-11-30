@@ -125,7 +125,8 @@ public:
     const QList<FoundPosition>& foundPositions() const { return m_beam.foundPositions(); }
     /// 現在のチェックポイント JSON（テスト・永続化用）
     QJsonObject buildCheckpointJson() const;
-    /// 種局面・除外のファイルを読み、空行と # で始まる行を除いた行を返す。開けなければ nullopt（理由は errorString）
+    /// 種局面・除外のファイルを読み、空行と # で始まる行を除いた行を返す。開けないか、行の数・手順の手の数が
+    /// 上限（TsumeGeneratorLimits::kMaxInputLines・kMaxInputMoves）を超えれば nullopt（理由は errorString）
     static std::optional<QStringList> readInputLines(const QString& path, QString* errorString = nullptr);
     /// チェックポイントファイルへ原子的に保存する
     bool saveCheckpointNow(QString* errorMessage = nullptr);
@@ -158,12 +159,22 @@ private:
         Certifying,
     };
 
+    /// 種局面・除外の取り込みの段階（多いと時間がかかるので、driveNext() で時間を区切って取り込む）
+    enum class IngestStage {
+        Seeds,
+        Excludes,
+        Done,
+    };
+
     using FastCacheList = std::list<std::pair<std::string, MateAnswer>>;
 
     bool loadCheckpointFile(const QString& path, QString* errorMessage);
     void saveCheckpointAsync();
     void waitForAsyncCheckpoint();
-    void initializeFreshSeeds();
+    /// 種局面・除外を時間を区切って取り込む。すべて取り込んだら true
+    bool ingestInputs();
+    /// 途中保存を書いてよいか（新しい生成で種局面を取り込み終える前は、書くと残りの種局面を失う）
+    bool canSaveCheckpoint() const;
     void restartEngineForRecovery();
     void scheduleStep();
     void driveNext();
@@ -195,6 +206,8 @@ private:
     bool m_running = false;
     bool m_stopping = false;
     ActiveMode m_mode = ActiveMode::Idle;
+    IngestStage m_ingestStage = IngestStage::Done;
+    qsizetype m_ingestIndex = 0;
     std::uint64_t m_generation = 0;
 
     /// エンジンへの問い合わせの窓口（QObject parent 所有）

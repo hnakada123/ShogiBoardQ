@@ -9,6 +9,12 @@
 #include <QFileInfo>
 #include <QString>
 
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 /**
  * @brief 上限つきのファイルの読み込み
  *
@@ -37,8 +43,25 @@ inline Result read(const QString& path, qint64 maxBytes, QByteArray& out)
     if (!info.exists()) return Result::OpenFailed;
     if (!info.isFile()) return Result::NotRegularFile;
     if (info.size() > maxBytes) return Result::TooLarge;
-    QFile file(path);
+    QFile file;
+#ifdef Q_OS_UNIX
+    // 調べた後で FIFO などに替えられても開くところで止まらないよう、待たずに開き、開いたものを確かめる
+    // （O_NONBLOCK は通常のファイルの読み込みには効かない）
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) return Result::OpenFailed;
+    struct stat opened {};
+    if (::fstat(fd, &opened) != 0 || !S_ISREG(opened.st_mode)) {
+        ::close(fd);
+        return Result::NotRegularFile;
+    }
+    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        return Result::OpenFailed;
+    }
+#else
+    file.setFileName(path);
     if (!file.open(QIODevice::ReadOnly)) return Result::OpenFailed;
+#endif
     // 調べた後に伸びたファイルも上限までしか読まない
     out = file.read(maxBytes + 1);
     if (out.size() > maxBytes) {

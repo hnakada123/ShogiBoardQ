@@ -16,7 +16,7 @@ namespace TsumeCollectionWriter {
 QString line(const QString& sfen, const QStringList& pv, bool includePv);
 
 /// header（'#' 始まりのコメント行）と lines を1行ずつ書き、すべて書けたときだけファイルを置き換える。
-/// 空の行は書かない。失敗したら false を返し、errorMessage に理由（QSaveFile のエラー文）を入れる
+/// 空の行は書かない。項目の中の CR・LF は空白にして、1項目を必ず1行にする。失敗したら false を返し、errorMessage に理由（QSaveFile のエラー文）を入れる
 bool save(const QString& filePath, const QStringList& header, const QStringList& lines,
           QString* errorMessage = nullptr);
 

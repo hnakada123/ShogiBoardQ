@@ -4,6 +4,7 @@
 #include "tsumeretrogradeops.h"
 
 #include "tsumeeditrandom.h"
+#include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
 #include "tsumepositionops.h"
 
@@ -541,6 +542,8 @@ QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
 std::optional<SuffixSlice> sliceToTargetLength(const QString& sfen, const QStringList& pv, int targetMoves)
 {
     if (targetMoves < 1 || targetMoves % 2 == 0) return std::nullopt;
+    // 生成できる手数より長い手順は指さない（除外ファイル・途中保存の手順は外から来る）
+    if (pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) return std::nullopt;
     const int pvSize = static_cast<int>(pv.size());
     if (pvSize < targetMoves || pvSize % 2 == 0) return std::nullopt;
     const int skip = pvSize - targetMoves;

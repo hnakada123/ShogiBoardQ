@@ -122,6 +122,27 @@ private slots:
         QVERIFY(result.problems.at(1).referenceMoves.isEmpty());
     }
 
+    /// 参考手順は局面集全体で kMaxReferenceMoves 手までだけを持ち、それより後の行は手の数だけを持つ
+    /// （長い手順の行ばかりの局面集で、ファイルの大きさの十数倍のメモリを使わない）
+    void referenceMovesAreKeptUpToTheLimit()
+    {
+        const qsizetype half = PositionCollectionFile::kMaxReferenceMoves / 2;
+        QString line = kTsume + QStringLiteral(" moves");
+        for (qsizetype i = 0; i < half; ++i) line += QStringLiteral(" 1a1b");
+        const QString text = line + QLatin1Char('\n') + line + QLatin1Char('\n') + line + QLatin1Char('\n');
+
+        const auto result = TsumeCollection::parse(text);
+        QCOMPARE(result.problems.size(), 3);
+        QCOMPARE(result.problems.at(0).referenceMoves.size(), half);
+        QCOMPARE(result.problems.at(1).referenceMoves.size(), half);
+        QVERIFY(result.problems.at(2).referenceMoves.isEmpty());
+        for (const auto& problem : result.problems) QCOMPARE(problem.referenceMoveCount, static_cast<int>(half));
+
+        // 読むのをやめたら、残りの行を読まずに戻る
+        const std::atomic_bool cancelled{true};
+        QVERIFY(TsumeCollection::parse(text, &cancelled).problems.isEmpty());
+    }
+
     /// 局面集ファイルの読み方と読めない理由の文は、局面集ビューアと詰将棋問題一覧で同じ
     void readFileReportsReasonsInTheDisplayLanguage()
     {

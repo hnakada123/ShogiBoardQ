@@ -18,6 +18,9 @@ constexpr int kSchemaVersion = 1;
 constexpr int kTouchFlushThreshold = 64;
 constexpr int kTouchFlushDelayMs = 2000;
 constexpr int kPruneIntervalWrites = 64;
+/// キャッシュから読む詰みの手数の上限（既知の最長の詰将棋 1525手より十分長い。データベースの行は
+/// ファイルを書ける者なら変えられるので、2147483647 手のような値を、手数として使わない）
+constexpr int kMaxCachedMatePlies = 9999;
 } // namespace
 
 TsumeEvaluationCache::TsumeEvaluationCache(const QString& cacheDirectory, QObject* parent)
@@ -44,8 +47,13 @@ TsumeEvaluationCache::~TsumeEvaluationCache()
 
 bool TsumeEvaluationCache::open()
 {
-    QDir().mkpath(m_cacheDirectory);
+    AppPaths::ensurePrivateDirectory(m_cacheDirectory);
     if (!m_db.open()) return false;
+    // 解析の記録は挑戦した局面を表すので、所有者だけが読めるようにする（-wal・-shm はデータベースと同じ権限で作られる）
+    const QString databasePath = m_db.databaseName();
+    for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
+        AppPaths::restrictToOwner(databasePath + suffix);
+    }
     QSqlQuery query(m_db);
     query.exec(QStringLiteral("PRAGMA page_size=4096"));
     query.exec(QStringLiteral("PRAGMA auto_vacuum=INCREMENTAL"));
@@ -138,7 +146,9 @@ std::optional<TsumeEvaluation> TsumeEvaluationCache::cached(const QString& id, c
     result.plies = query.value(1).toInt();
     const QJsonArray pvMoves = QJsonDocument::fromJson(query.value(2).toByteArray()).array();
     for (const auto& move : pvMoves) result.pv.append(move.toString());
-    if (result.status == TsumeEvaluation::Status::Mate && (result.plies < 1 || result.plies % 2 != 1)) {
+    if (result.status == TsumeEvaluation::Status::Mate
+        && (result.plies < 1 || result.plies > kMaxCachedMatePlies || result.plies % 2 != 1
+            || result.pv.size() > kMaxCachedMatePlies)) {
         return std::nullopt;
     }
     if (result.status == TsumeEvaluation::Status::Mate && !result.pv.isEmpty()) {

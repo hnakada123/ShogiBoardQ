@@ -14,6 +14,7 @@
 #include <optional>
 
 #include "positioncollectionfile.h"
+#include "threadtypes.h"
 #include "tsumecollection.h"
 #include "tsumeevaluation.h"
 #include "tsumeprogressstore.h"
@@ -61,7 +62,8 @@ public:
         PositionCollectionFile::File file;
         TsumeCollection::Result parsed;
     };
-    static ReadFile readFile(const QString& path);
+    /// cancel が true になったら、読みかけの局面を捨てて戻る（結果は使わない）
+    static ReadFile readFile(const QString& path, const CancelFlag& cancel = {});
     bool apply(const ReadFile& read, QString* errorMessage, QList<int>* invalidLines);
     const QString& filePath() const { return m_file; }
     int problemCount() const { return static_cast<int>(m_problems.size()); }

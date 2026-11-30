@@ -62,6 +62,9 @@ void TsumePlayCoordinator::restartProblem()
     m_survey->cancel();
     m_hint->clear();
     emit reviewWindowsShouldClose();
+    // 指せない問題（判定器が読めない局面）は、問題の局面を見せるだけにする（前の問題の盤を残さない）。
+    // 局面を先に見せてから始める（始められなかった知らせを、局面の入れ替えで消さない）
+    if (!TsumeGameSession::readProblem(m_problem.sfen)) emit boardPositionChanged(m_problem.sfen, {}, false);
     m_session->start(m_problem.sfen);
     emit stateChanged();
 }

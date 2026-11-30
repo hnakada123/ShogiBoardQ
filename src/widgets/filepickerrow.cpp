@@ -28,6 +28,11 @@ FilePickerRow::FilePickerRow(const Config& config, QWidget* parent)
     m_clear = new QPushButton(config.clearLabel, this);
     if (!config.clearObjectName.isEmpty()) m_clear->setObjectName(config.clearObjectName);
 
+    // 自動化 API からファイルの場所を変えさせない（ここで選ぶファイルをアプリが読み書きする。
+    // 例えば詰将棋生成の途中保存は、選んだ場所にフォルダを作って書く）
+    m_edit->setProperty("automationForbidden", true);
+    m_browse->setProperty("automationForbidden", true);
+
     row->addWidget(m_edit, 1);
     row->addWidget(m_browse);
     row->addWidget(m_clear);

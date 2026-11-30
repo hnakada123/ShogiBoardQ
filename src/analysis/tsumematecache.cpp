@@ -3,6 +3,8 @@
 
 #include "tsumematecache.h"
 
+#include "tsumegeneratorlimits.h"
+
 namespace {
 
 QString replyToString(TsumeMateCacheEntry::Reply reply)
@@ -61,12 +63,22 @@ const TsumeMateCache::Entry* TsumeMateCache::find(std::string_view keyOrSfen) co
 bool TsumeMateCache::insert(std::string_view keyOrSfen, Entry entry)
 {
     if (entry.reply == Reply::Unknown) return false;
+    // 詰みの手数は、調べる局面の残りの手数（目標手数まで）と照らすだけなので、その範囲の外は覚えない。
+    // 途中保存の手数（2147483647 など）で、手数の和があふれない
+    if (entry.reply == Reply::Mate && (entry.len < 1 || entry.len > TsumeGeneratorLimits::kMaxTargetMoves)) {
+        return false;
+    }
+    if (entry.reply == Reply::NoMate) entry.len = 0;
     const std::string key = normalizeKey(keyOrSfen);
     if (key.empty()) return false;
     const auto existing = m_entries.find(key);
     if (existing != m_entries.end()) return true;
-    if (isFull()) return false;
-    m_entries.emplace(key, entry);
+    while (isFull() && !m_order.empty()) {
+        m_entries.erase(*m_order.front());
+        m_order.pop_front();
+    }
+    const auto inserted = m_entries.emplace(key, entry).first;
+    m_order.push_back(&inserted->first);
     return true;
 }
 

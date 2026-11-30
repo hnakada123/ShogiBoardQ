@@ -14,6 +14,18 @@
 
 namespace {
 constexpr TsumeshogiCandidateScreener::Limits kTrimScreenLimits{20, 5, 2};
+
+/// エンジンの詰みの答えは、手順が sfen からの詰み手順として正しいときだけ使う。正しくなければ判定不能にする
+/// （誤った答えを返すエンジンで、手数を根拠にした判定（その駒は要る）と共有のキャッシュを汚さない）
+MateAnswer checkedAnswer(const QString& sfen, const MateAnswer& answer)
+{
+    if (answer.kind != MateAnswer::Kind::Mate || TsumePositionOps::validateMateLine(sfen, answer.pv).valid) {
+        return answer;
+    }
+    MateAnswer unknown;
+    unknown.kind = MateAnswer::Kind::Unknown;
+    return unknown;
+}
 } // namespace
 
 TsumeCertificationPipeline::TsumeCertificationPipeline()
@@ -156,10 +168,12 @@ void TsumeCertificationPipeline::submit(const MateAnswer& answer, qint64 elapsed
     m_spentMs += std::max<qint64>(0, elapsedMs);
 
     switch (m_stage) {
-    case Stage::CheckBase:
-        recordCache(m_candidateSfen, answer);
-        onCheckBaseAnswer(answer);
+    case Stage::CheckBase: {
+        const MateAnswer checked = checkedAnswer(m_candidateSfen, answer);
+        recordCache(m_candidateSfen, checked);
+        onCheckBaseAnswer(checked);
         return;
+    }
     case Stage::VerifyBase:
     case Stage::VerifyTrimmed:
         if (!m_verification) {
@@ -169,10 +183,12 @@ void TsumeCertificationPipeline::submit(const MateAnswer& answer, qint64 elapsed
         m_verification->submit(answer, elapsedMs);
         if (m_verification->isDone()) finishVerification();
         return;
-    case Stage::TrimProbe:
-        recordCache(m_trimSfen, answer);
-        onTrimProbeAnswer(answer);
+    case Stage::TrimProbe: {
+        const MateAnswer checked = checkedAnswer(m_trimSfen, answer);
+        recordCache(m_trimSfen, checked);
+        onTrimProbeAnswer(checked);
         return;
+    }
     case Stage::Certified:
     case Stage::Rejected:
         return;
@@ -415,7 +431,8 @@ QJsonObject TsumeCertificationPipeline::toJson() const
 std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson(
     const QJsonObject& json, const Policy& policy, TsumeMateCache* sharedCache)
 {
-    const QString candidate = json.value(QStringLiteral("candidate_sfen")).toString();
+    // 途中保存は人から受け取ることもあるので、局面と手順を確かめてから戻す
+    const QString candidate = TsumePositionOps::canonicalProblemSfen(json.value(QStringLiteral("candidate_sfen")).toString());
     if (candidate.isEmpty()) return nullptr;
 
     std::unique_ptr<TsumeCertificationPipeline> job(new TsumeCertificationPipeline());
@@ -423,28 +440,38 @@ std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson
     job->m_ownedCache.setMaxEntries(policy.maxCacheEntries > 0 ? static_cast<std::size_t>(policy.maxCacheEntries) : 0);
     job->m_sharedCache = sharedCache;
     job->m_candidateSfen = candidate;
-    job->m_baseSfen = json.value(QStringLiteral("base_sfen")).toString();
-    for (const auto& v : json.value(QStringLiteral("base_pv")).toArray()) job->m_basePv.append(v.toString());
-    for (const auto& v : json.value(QStringLiteral("trim_positions")).toArray()) {
-        job->m_trimPositions.append(v.toString());
-    }
-    job->m_trimIndex = std::clamp(json.value(QStringLiteral("trim_index")).toInt(),
-                                  0, static_cast<int>(job->m_trimPositions.size()));
-    job->m_trimSfen = json.value(QStringLiteral("trim_sfen")).toString();
-    job->m_trimProvenInTarget = json.value(QStringLiteral("trim_proven_in_target")).toBool();
-    job->m_removedPieces = std::max(0, json.value(QStringLiteral("removed_pieces")).toInt());
-    job->m_queries = std::max(0, json.value(QStringLiteral("queries")).toInt());
+    job->m_queries = std::clamp(json.value(QStringLiteral("queries")).toInt(), 0, 1000000000);
     const QJsonValue spentVal = json.value(QStringLiteral("spent_ms"));
     if (spentVal.isString()) {
         bool ok = false;
         const qint64 parsed = spentVal.toString().toLongLong(&ok);
         job->m_spentMs = ok ? std::max<qint64>(0, parsed) : 0;
     } else {
-        job->m_spentMs = std::max<qint64>(0, static_cast<qint64>(spentVal.toDouble()));
+        // 範囲外の小数を整数へ変換すると未定義動作なので、変換の前に範囲に収める（予算は1日まで）
+        job->m_spentMs = static_cast<qint64>(std::clamp(spentVal.toDouble(), 0.0, 86400000.0));
     }
     if (json.contains(QStringLiteral("verified_cache"))) {
         job->activeCache().loadJson(json.value(QStringLiteral("verified_cache")).toArray());
     }
+
+    // 不要駒の検査の途中から続けるのは、確かめ済みの基の局面と目標手数の詰み手順が読めたときだけ。
+    // 1枚除いた候補は途中保存の一覧を使わず、基の局面から作り直す（空の一覧ですぐ採択させない）
+    QStringList basePv;
+    for (const auto& v : json.value(QStringLiteral("base_pv")).toArray()) basePv.append(v.toString());
+    const QString baseSfen = TsumePositionOps::canonicalProblemSfen(json.value(QStringLiteral("base_sfen")).toString());
+    const bool baseUsable = !baseSfen.isEmpty() && basePv.size() == policy.targetMoves
+        && TsumePositionOps::validateMateLine(baseSfen, basePv).valid;
+    if (baseUsable) {
+        job->m_baseSfen = baseSfen;
+        job->m_basePv = basePv;
+        job->m_trimPositions = TsumePositionOps::onePieceRemovedSfens(baseSfen);
+        job->m_trimIndex = std::clamp(json.value(QStringLiteral("trim_index")).toInt(),
+                                      0, static_cast<int>(job->m_trimPositions.size()));
+        job->m_trimProvenInTarget = json.value(QStringLiteral("trim_proven_in_target")).toBool();
+        job->m_removedPieces = std::clamp(json.value(QStringLiteral("removed_pieces")).toInt(), 0,
+                                          static_cast<int>(TsumePositionOps::kBoardSquares));
+    }
+    const QString trimSfen = json.value(QStringLiteral("trim_sfen")).toString();
 
     const QString stageStr = json.value(QStringLiteral("stage")).toString();
     if (stageStr == QLatin1String("check_base")) {
@@ -452,16 +479,22 @@ std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson
     } else if (stageStr == QLatin1String("verify_base")) {
         job->m_passedLengthCheck = true;
         job->startVerification(job->m_candidateSfen, Stage::VerifyBase);
-    } else if (stageStr == QLatin1String("trim_probe")) {
-        job->m_passedLengthCheck = !job->m_baseSfen.isEmpty();
-        job->m_stage = job->m_baseSfen.isEmpty() ? Stage::CheckBase : Stage::TrimProbe;
-    } else if (stageStr == QLatin1String("verify_trimmed")) {
-        if (job->m_trimSfen.isEmpty() || job->m_baseSfen.isEmpty()) {
-            job->m_stage = Stage::CheckBase;
-        } else {
-            job->m_passedLengthCheck = true;
-            job->startVerification(job->m_trimSfen, Stage::VerifyTrimmed);
-        }
+    } else if (stageStr == QLatin1String("trim_probe") && baseUsable) {
+        job->m_passedLengthCheck = true;
+        job->m_stage = Stage::TrimProbe;
+    } else if (stageStr == QLatin1String("verify_trimmed") && baseUsable && !trimSfen.isEmpty()
+               && trimSfen == job->m_trimPositions.value(job->m_trimIndex)) {
+        job->m_trimSfen = trimSfen;
+        job->m_passedLengthCheck = true;
+        job->startVerification(job->m_trimSfen, Stage::VerifyTrimmed);
+    } else if (stageStr == QLatin1String("trim_probe") || stageStr == QLatin1String("verify_trimmed")) {
+        // 基の局面・手順が確かめられなければ、候補の局面から証明をやり直す
+        job->m_baseSfen.clear();
+        job->m_basePv.clear();
+        job->m_trimPositions.clear();
+        job->m_trimIndex = 0;
+        job->m_removedPieces = 0;
+        job->m_stage = Stage::CheckBase;
     } else {
         return nullptr;
     }

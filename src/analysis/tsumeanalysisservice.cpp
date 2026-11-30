@@ -229,8 +229,10 @@ void TsumeAnalysisService::startNext()
             return;
         }
 
+        // 手番でない側（玉方）に王手がかかった局面は詰将棋の局面でない。内蔵の探索に渡さない
+        // （Hayanagi の合法手生成は、この局面を前提にしていない）
         shogi::Position position;
-        if (!position.set_sfen(req.sfen.toStdString(), true)) {
+        if (!position.set_sfen(req.sfen.toStdString(), true) || TsumePositionOps::isDefenderKingInCheck(position)) {
             TsumeEvaluation invalid;
             invalid.failure = TsumeEvaluation::FailureKind::InvalidPosition;
             enqueueDelivery(req.id, std::move(invalid), std::move(req.callback));
