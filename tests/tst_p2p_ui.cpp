@@ -71,6 +71,31 @@ void saveShot(QWidget* widget, const QString& name)
     widget->grab().save(QDir(dir).filePath(name + QStringLiteral(".png")));
 }
 
+/// ダイアログの中に、欠けた折り返しの文か、親の外へはみ出したラベルか、同じ親の中でほかの部品と重なったラベルが
+/// あれば、その説明を返す
+QString labelLayoutProblem(QWidget* dialog)
+{
+    const QList<QWidget*> widgets = dialog->findChildren<QWidget*>();
+    for (QWidget* widget : widgets) {
+        auto* label = qobject_cast<QLabel*>(widget);
+        if (!label || !label->isVisible()) continue;
+        if (label->wordWrap() && label->height() < label->heightForWidth(label->width())) {
+            return QStringLiteral("clipped: %1").arg(label->text());
+        }
+        // 囲み（グループボックスなど）が広がらず、ラベルが親の外へはみ出して切れる
+        if (label->parentWidget() && !label->parentWidget()->rect().contains(label->geometry())) {
+            return QStringLiteral("outside the parent: %1").arg(label->text());
+        }
+        for (QWidget* other : widgets) {
+            if (other == label || !other->isVisible() || other->parentWidget() != label->parentWidget()) continue;
+            if (label->geometry().intersects(other->geometry())) {
+                return QStringLiteral("overlap: %1 / %2").arg(label->text(), other->objectName());
+            }
+        }
+    }
+    return QString();
+}
+
 /// 2つの司令塔をつなぐ窓口（フレームは次のイベントループで渡す）
 class LoopTransport : public P2pTransport
 {
@@ -1193,12 +1218,37 @@ private slots:
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         saveShot(&dialog, QStringLiteral("p2p-identity-create"));
-        // 暗号化しないファイルを選ぶと、鍵を使えることを示す
-        bool warned = false;
-        for (QLabel* label : dialog.findChildren<QLabel*>()) {
-            warned = warned || label->text().contains(QStringLiteral("なりすまして"));
-        }
-        QVERIFY(!warned);
+        const auto warningLabel = [&dialog]() -> QLabel* {
+            const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
+            for (QLabel* label : labels) {
+                if (label->isVisible() && label->text().startsWith(QStringLiteral("暗号化しないファイルは"))) return label;
+            }
+            return nullptr;
+        };
+        QVERIFY(!warningLabel());
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+
+        // 暗号化しないファイルを選ぶと、鍵を使えることを示す。注意の文を入れたときに、その分だけダイアログを広げる
+        // （以前は広げず、文で最小の高さが変わらない画面（macOS）では、注意の文が既知の限界の最後の行に重なった。
+        // 最小の高さの計算は折り返すラベルを1行として数えるので、ほかの画面でも、偶然の大きさの変更に頼っていた）
+        auto* plain = dialog.findChild<QRadioButton*>(QStringLiteral("p2pIdentityPlainFile"));
+        QVERIFY(plain);
+        const int heightBefore = dialog.height();
+        plain->setChecked(true);
+        QVERIFY(warningLabel());
+        QVERIFY(dialog.height() > heightBefore);
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        QCoreApplication::processEvents();
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        saveShot(&dialog, QStringLiteral("p2p-identity-plain"));
+
+        // ほかの方法に戻すと、注意を消す
+        auto* passphrase = dialog.findChild<QRadioButton*>(QStringLiteral("p2pIdentityPassphraseFile"));
+        QVERIFY(passphrase);
+        passphrase->setChecked(true);
+        QCoreApplication::processEvents();
+        QVERIFY(!warningLabel());
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
     }
 
     void confirmDialogShowsUnverifiedOpponent()

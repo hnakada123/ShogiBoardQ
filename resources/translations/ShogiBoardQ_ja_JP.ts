@@ -13438,37 +13438,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>暗号化しないファイルは、自分だけが使うPC向けです。このファイルを読める人や写しを持ち出した人は、あなたのプレイヤーIDを名乗って対局できます。知られたかもしれないときは、「設定」タブで鍵を作り直せます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="134"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="143"/>
         <source>鍵を作っています…</source>
         <translation>鍵を作っています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="134"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="143"/>
         <source>鍵を読み込んでいます…</source>
         <translation>鍵を読み込んでいます…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="174"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="183"/>
         <source>OSの鍵の保管庫を使えませんでした。パスフレーズで暗号化したファイルを選んでください。</source>
         <translation>OSの鍵の保管庫を使えませんでした。パスフレーズで暗号化したファイルを選んでください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="176"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="185"/>
         <source>パスフレーズが違うか、鍵のファイルが書き換えられています。</source>
         <translation>パスフレーズが違うか、鍵のファイルが書き換えられています。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="187"/>
         <source>鍵のファイルを読めません。プレイヤー鍵を作り直してください。</source>
         <translation>鍵のファイルを読めません。プレイヤー鍵を作り直してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="189"/>
         <source>鍵のファイルを保存できませんでした。</source>
         <translation>鍵のファイルを保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="182"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="191"/>
         <source>暗号の処理に失敗しました。</source>
         <translation>暗号の処理に失敗しました。</translation>
     </message>

@@ -119,19 +119,28 @@ void P2pIdentityDialog::updateState()
     if (m_mode == Mode::Create && needsPassphrase) ok = ok && m_passphrase->text() == m_confirm->text();
     m_buttons->button(QDialogButtonBox::Ok)->setEnabled(ok);
     if (m_plainFile && m_plainFile->isChecked() && !m_working) {
-        m_status->setText(tr("暗号化しないファイルは、自分だけが使うPC向けです。このファイルを読める人や写しを持ち出した人は、"
-                             "あなたのプレイヤーIDを名乗って対局できます。"
-                             "知られたかもしれないときは、「設定」タブで鍵を作り直せます。"));
+        setStatusText(tr("暗号化しないファイルは、自分だけが使うPC向けです。このファイルを読める人や写しを持ち出した人は、"
+                         "あなたのプレイヤーIDを名乗って対局できます。"
+                         "知られたかもしれないときは、「設定」タブで鍵を作り直せます。"));
     } else if (!m_working) {
-        m_status->clear();
+        setStatusText(QString());
     }
+}
+
+void P2pIdentityDialog::setStatusText(const QString& text)
+{
+    // パスフレーズの入力のたびにも呼ばれるので、文が同じなら合わせ直さない
+    if (m_status->text() == text) return;
+    DialogUtils::setWrappedText(m_status, text);
+    // 表示の前は何もしない（表示したときに DialogFontScale が合わせる）
+    DialogUtils::fitWrappedLabels(this);
 }
 
 void P2pIdentityDialog::accept()
 {
     if (m_working) return;
     m_working = true;
-    m_status->setText(m_mode == Mode::Create ? tr("鍵を作っています…") : tr("鍵を読み込んでいます…"));
+    setStatusText(m_mode == Mode::Create ? tr("鍵を作っています…") : tr("鍵を読み込んでいます…"));
     updateState();
     if (m_mode == Mode::Create) {
         const auto method = static_cast<P2pIdentityStore::Method>(m_methods->checkedId());
@@ -164,7 +173,7 @@ void P2pIdentityDialog::onStoreFinished(P2pIdentityStore::Failure failure)
         return;
     }
     updateState();
-    m_status->setText(failureText(failure));
+    setStatusText(failureText(failure));
 }
 
 QString P2pIdentityDialog::failureText(P2pIdentityStore::Failure failure) const

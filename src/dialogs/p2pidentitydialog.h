@@ -50,6 +50,9 @@ private:
     /// 入力欄の文字を、共有している領域ごとその場で消してから空にする
     static void wipeText(QLineEdit* edit);
     QString failureText(P2pIdentityStore::Failure failure) const;
+    /// 下の知らせの文を替え、文に合わせてダイアログを広げる（最小の高さの計算は折り返すラベルを1行として数えるので、
+    /// 広げないと、複数行の文が上の説明に重なる）
+    void setStatusText(const QString& text);
 
     Mode m_mode;
     P2pIdentityStore* m_store = nullptr;   ///< 非所有

@@ -13117,37 +13117,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>不加密的文件适合只有您自己使用的电脑。能读取此文件或带走其副本的人，可以用您的玩家ID进行对局。如果密钥可能已被他人得知，可以在“设置”标签页重新生成密钥。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="134"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="143"/>
         <source>鍵を作っています…</source>
         <translation>正在生成密钥…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="134"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="143"/>
         <source>鍵を読み込んでいます…</source>
         <translation>正在读取密钥…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="174"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="183"/>
         <source>OSの鍵の保管庫を使えませんでした。パスフレーズで暗号化したファイルを選んでください。</source>
         <translation>无法使用操作系统的密钥库。请选择用密码短语加密的文件。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="176"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="185"/>
         <source>パスフレーズが違うか、鍵のファイルが書き換えられています。</source>
         <translation>密码短语错误，或密钥文件已被改写。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="187"/>
         <source>鍵のファイルを読めません。プレイヤー鍵を作り直してください。</source>
         <translation>无法读取密钥文件。请重新生成玩家密钥。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="189"/>
         <source>鍵のファイルを保存できませんでした。</source>
         <translation>无法保存密钥文件。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="182"/>
+        <location filename="../../src/dialogs/p2pidentitydialog.cpp" line="191"/>
         <source>暗号の処理に失敗しました。</source>
         <translation>加密处理失败。</translation>
     </message>
