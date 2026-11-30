@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>棋谱分析 - ShogiBoardQ</title>
-    <meta name="description" content="介绍 ShogiBoardQ 的棋谱分析：用 USI 引擎分析棋谱的每个局面，通过评价值、候选着法、主要变化和评价值图表了解形势的变化。">
+    <meta name="description" content="介绍 ShogiBoardQ 的棋谱分析：用 USI 引擎分析棋谱的每个局面，根据走子一方的损失判定缓手、疑问手、恶手，并通过一致率、平均损失和评价值图表了解形势的变化。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-analysis.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/kifu-analysis.html">
     <meta property="og:title" content="棋谱分析 - ShogiBoardQ">
-    <meta property="og:description" content="在 ShogiBoardQ 中用 USI 引擎分析棋谱的每个局面，通过评价值、候选着法和评价值图表了解形势的变化。">
+    <meta property="og:description" content="在 ShogiBoardQ 中用 USI 引擎分析棋谱的每个局面：缓手・疑问手・恶手的判定、一致率与平均损失，以及评价值图表。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/kifu-analysis/analysis-03-results.png">
     <meta property="og:locale" content="zh_CN">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="棋谱分析 - ShogiBoardQ">
-    <meta name="twitter:description" content="在 ShogiBoardQ 中用 USI 引擎分析棋谱的每个局面，通过评价值、候选着法和评价值图表了解形势的变化。">
+    <meta name="twitter:description" content="在 ShogiBoardQ 中用 USI 引擎分析棋谱的每个局面：缓手・疑问手・恶手的判定、一致率与平均损失，以及评价值图表。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/kifu-analysis/analysis-03-results.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html">
@@ -50,7 +50,7 @@
             <li><a href="#analysis-setup">分析设置</a></li>
             <li><a href="#analysis-results">分析结果</a></li>
             <li><a href="#eval-graph">评价值图表</a></li>
-            <li><a href="#judgment">形势判断</a></li>
+            <li><a href="#judgment">判定标准</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
     </div>
@@ -63,7 +63,8 @@
         <p class="hero-subtitle">用 USI 引擎分析棋谱，掌握形势的变化</p>
         <div class="hero-badges">
             <span class="badge">评价值图表</span>
-            <span class="badge">候选着法与一致</span>
+            <span class="badge">恶手・疑问手・缓手</span>
+            <span class="badge">一致率与平均损失</span>
             <span class="badge">在棋盘上查看主要变化</span>
             <span class="badge">指定分析范围</span>
         </div>
@@ -113,7 +114,7 @@
 <section id="analysis-results" class="section">
     <div class="section-inner">
         <h2 class="section-title">分析中与分析结果</h2>
-        <p class="section-desc">以列表查看已分析局面的评价值、候选着法和主要变化</p>
+        <p class="section-desc">查看已分析着法的判定、损失、形势，以及先手、后手的汇总</p>
 
         <div class="screenshot-gallery">
 
@@ -122,10 +123,11 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">分析中</span>
                 </div>
-                <p class="guide-step-text">开始分析后，下方会打开“棋谱分析”面板，每分析完一个局面就增加一行结果。棋盘和棋谱栏会移动到正在分析的局面，评价值图表也会依次绘制。可以通过进度条和已分析的局面数了解进度。</p>
+                <p class="guide-step-text">开始分析后，下方会打开“棋谱分析”面板，每分析完一个局面就增加一行结果。棋盘和棋谱栏会移动到正在分析的局面，评价值图表也会依次绘制。可以通过面板最上面一行的已分析局面数和进度条了解进度，先手、后手的汇总也会随分析的进行而更新。</p>
                 <p class="guide-step-text">要中途停止，请点击“停止分析”（也可以选择“对局”→“取消分析”）。已有的结果会保留。分析中无法操作棋谱栏和棋盘。</p>
+                <p class="guide-step-text">下方的面板较矮时，表格只能看到几行。拖动面板与棋盘之间的边界把面板拉高，或用标题栏上的按钮把面板分离出来，就能看到更多的表格（<a href="dock.html#arrange">面板布局</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/kifu-analysis/analysis-02-in-progress.png" alt="棋谱分析中的画面">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-02-in-progress.png" alt="棋谱分析中的画面" width="1328" height="980" loading="lazy">
                     <p class="screenshot-caption">分析中：棋盘移动到正在分析的局面，结果逐行增加</p>
                 </div>
             </div>
@@ -135,39 +137,82 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">分析结果的查看方法</span>
                 </div>
-                <p class="guide-step-text">分析结束后会显示“分析完成”。各列的内容如下。</p>
-                <table class="info-table">
+                <p class="guide-step-text">分析结束后会显示“分析完成”。表格各列的内容如下。</p>
+                <table class="info-table info-table--label-wide">
                     <thead>
-                        <tr><th>列</th><th>内容</th></tr>
+                        <tr><th scope="col">列</th><th scope="col">内容</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>着法</strong></td><td>棋谱中的着法。分析走完这一手后的局面</td></tr>
-                        <tr><td><strong>候选着法</strong></td><td>引擎在前一个局面认为最好的着法</td></tr>
-                        <tr><td><strong>一致</strong></td><td>着法与候选着法相同时显示 ◯</td></tr>
-                        <tr><td><strong>评价值</strong></td><td>先手视角的评价值（＋为先手有利，−为后手有利）。将死显示为“mate 手数”</td></tr>
-                        <tr><td><strong>形势</strong></td><td>根据评价值判定的形势（参见下方的“形势判断的标准”）</td></tr>
-                        <tr><td><strong>评价值变化</strong></td><td>与前一个局面相比评价值的增减（先手视角）</td></tr>
-                        <tr><td><strong>判定</strong></td><td>基于行棋方评价值损失的判定（<code>?!</code>：缓手 150〜299，<code>?</code>：疑问手 300〜499，<code>??</code>：恶手 500 以上或漏杀・被杀）</td></tr>
-                        <tr><td><strong>棋盘</strong></td><td>点击“显示”在棋盘上查看主要变化</td></tr>
-                        <tr><td><strong>主要变化</strong></td><td>引擎预测的后续着法</td></tr>
+                        <tr><td><strong>着法</strong></td><td>手数和棋谱中的着法。分析走完这一手后的局面</td></tr>
+                        <tr><td><strong>判定</strong></td><td>用标签显示这一手的评价。“缓手”“疑问手”“恶手”是根据损失大小的判定（<a href="#judgment">判定标准</a>），“最善手”表示与引擎的最善手相同，“定跡”表示定跡着法</td></tr>
+                        <tr><td><strong>损失（走子方）</strong></td><td>从走这步的一方来看，评价值比着手前下降了多少点。条形越长，着法越差。评价值上升的着法和与引擎最善手相同的着法为 0，无法比较时显示“-”。错失必胜将死的着法显示“错失将死”，走成被将死局面的着法显示“被将死”</td></tr>
+                        <tr><td><strong>形势（先手视角的评价值）</strong></td><td>形势和先手视角的评价值（＋为先手有利，−为后手有利）。条形从中央向有利的一方延伸（先手为蓝色，后手为橙色）。将死显示为“3 手诘”等</td></tr>
+                        <tr><td><strong>最善手（着手前）</strong></td><td>引擎在着手前的局面中认为最好的着法。与实际着法相同时显示“与着法相同”</td></tr>
+                        <tr><td><strong>棋盘</strong></td><td>点击棋盘图标的按钮，在棋盘上查看主要变化</td></tr>
+                        <tr><td><strong>主要变化（着手后）</strong></td><td>引擎从这一手之后的局面预测的后续着法</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">表格上方会汇总显示先手与后手各自的<strong>一致率</strong>（与候选着法一致的比例）、<strong>平均损失（ACPL）</strong>（每手平均评价值损失）以及恶手、疑问手、缓手的数量。</p>
-                <p class="guide-step-text">选择一行后，棋盘、棋谱栏和评价值图表会移动到该局面。评价值变化较大的行就是形势大幅变化的一手（本例中为第 45 手▲５六桂打）。结果会保留到开始下一次分析、读取其他棋谱或开始新对局为止。右键单击某一行，可以将主要变化的第一手逐个局面或批量注册到定跡（<a href="joseki.html#joseki-engine">定跡</a>）。</p>
+                <p class="guide-step-text">选择一行后，棋盘、棋谱栏和评价值图表会移动到该局面，表格下方会显示这一手的说明。结果会保留到开始下一次分析、读取其他棋谱或开始新对局为止。右键单击某一行，可以将主要变化的第一手逐个局面或批量注册到定跡（<a href="joseki.html#joseki-engine">定跡</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../../images/zh-cn/kifu-analysis/analysis-03-results.png" alt="棋谱分析的结果">
-                    <p class="screenshot-caption">分析结果：选择一行即可移动到该局面</p>
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-03-results.png" alt="棋谱分析的结果" width="1300" height="840" loading="lazy">
+                    <p class="screenshot-caption">分析结果：选择了损失最大的着法（把面板分离并放大后的画面）</p>
                 </div>
             </div>
 
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">先手、后手的汇总与筛选</span>
+                </div>
+                <p class="guide-step-text">表格上方会显示先手、后手各自的汇总。</p>
+                <ul class="guide-step-text">
+                    <li><strong>与最善手的一致率</strong>：与引擎最善手相同的着法所占比例。定跡着法和无法比较的着法不计入</li>
+                    <li><strong>平均损失（每手）</strong>：每手损失的平均值。越小越接近引擎的着法</li>
+                    <li><strong>判定</strong>：恶手、疑问手、缓手的数量。点击数量标签，表格中只显示该方的这类着法</li>
+                    <li><strong>损失较大的着法</strong>：显示损失最大的 2 手。点击即可转到该着法</li>
+                </ul>
+                <p class="guide-step-text">也可以用“显示着法”（“全部着法”“有判定的着法”“与最善手不同”）和“行棋方”（“双方”“▲先手”“△后手”）按钮筛选表格中的着法。筛选时会显示正在显示的内容和手数，点击“×”解除筛选。</p>
+                <div class="screenshot-item">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-06-filter.png" alt="只显示先手恶手的分析结果" width="1300" height="840" loading="lazy">
+                    <p class="screenshot-caption">点击先手的“恶手”数量，只显示先手的恶手</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">所选着法的说明</span>
+                </div>
+                <p class="guide-step-text">表格下方会说明所选着法为什么得到这个判定（上图的下部）。</p>
+                <ul class="guide-step-text">
+                    <li>着手前与着手后的形势和评价值</li>
+                    <li>走子一方的损失，以及判定和标准（例如：“后手方损失 358 点 → 疑问手（损失 300〜499 点）”）</li>
+                    <li>“实战的进行”：实际的着法及其后的主要变化</li>
+                    <li>“最佳的进行”：在着手前的局面走引擎最善手时的主要变化。实际着法与最善手相同时不显示</li>
+                </ul>
+                <p class="guide-step-text">点击“在棋盘上查看”，可以在“主要变化显示”窗口中查看各自的进行。表格与说明之间的边界可以拖动。面板较矮时会把说明收起，让表格占用更多空间；要查看说明，请把表格下方的边界向上拖动。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">判定标准与用语</span>
+                </div>
+                <p class="guide-step-text">点击“判定标准”按钮或汇总中的“?”，会打开“判定标准与用语”窗口，可以查看评价值、形势、损失、判定以及一致率、平均损失的含义。窗口可以一直开着，与表格对照查看。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-07-criteria.png" alt="“判定标准与用语”窗口" width="560" height="961" loading="lazy">
+                    <p class="screenshot-caption">判定标准与用语：形势标尺、损失示例和判定标签</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
                     <span class="guide-step-title">在棋盘上查看主要变化</span>
                 </div>
-                <p class="guide-step-text">点击“棋盘”列中的“显示”（或按 Enter 键）会打开“主要变化显示”窗口，可以从该局面逐手重放主要变化，也可以“翻转棋盘”或放大、缩小棋盘。</p>
+                <p class="guide-step-text">点击“棋盘”列中的棋盘图标按钮（或按 Enter 键）会打开“主要变化显示”窗口，可以从该局面逐手重放主要变化。也可以通过所选着法说明中的“在棋盘上查看”打开。还可以“翻转棋盘”或放大、缩小棋盘。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/kifu-analysis/analysis-04-pv-board.png" alt="“主要变化显示”窗口">
+                    <img src="../../images/zh-cn/kifu-analysis/analysis-04-pv-board.png" alt="“主要变化显示”窗口" width="752" height="833" loading="lazy">
                     <p class="screenshot-caption">主要变化显示：从分析的局面逐手重放主要变化</p>
                 </div>
             </div>
@@ -205,59 +250,67 @@
 <!-- Section 4 -->
 <section id="judgment" class="section">
     <div class="section-inner">
-        <h2 class="section-title">形势判断的标准</h2>
-        <p class="section-desc">根据评价值将形势分为 5 个等级</p>
+        <h2 class="section-title">判定标准</h2>
+        <p class="section-desc">形势按先手视角的评价值划分，判定按走子一方的损失划分</p>
 
-        <table class="judgment-table">
-            <thead>
-                <tr>
-                    <th>评价值</th>
-                    <th>形势</th>
-                    <th>显示示例</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>0 ～ 100</td>
-                    <td class="judgment-label">均势</td>
-                    <td>均势</td>
-                </tr>
-                <tr>
-                    <td>101 ～ 300</td>
-                    <td class="judgment-label">稍有利</td>
-                    <td>先手：稍有利 / 后手：稍有利</td>
-                </tr>
-                <tr>
-                    <td>301 ～ 600</td>
-                    <td class="judgment-label">有利</td>
-                    <td>先手：有利 / 后手：有利</td>
-                </tr>
-                <tr>
-                    <td>601 ～ 1000</td>
-                    <td class="judgment-label">优势</td>
-                    <td>先手：优势 / 后手：优势</td>
-                </tr>
-                <tr>
-                    <td>1001 以上</td>
-                    <td class="judgment-label">胜势</td>
-                    <td>先手：胜势 / 后手：胜势</td>
-                </tr>
-                <tr>
-                    <td>将死</td>
-                    <td class="judgment-label">胜</td>
-                    <td>先手胜 / 后手胜</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="screenshot-gallery">
 
-        <div class="judgment-note">
-            <ul>
-                <li>评价值为先手视角，正值表示先手有利，负值表示后手有利</li>
-                <li>形势根据评价值的绝对值判定</li>
-                <li>找到将死时，无论评价值大小，都会显示“先手胜”或“后手胜”</li>
-            </ul>
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">形势</span>
+                </div>
+                <p class="guide-step-text">按评价值的大小分为 5 个等级。评价值为先手视角，正值表示先手有利，负值表示后手有利。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">评价值</th><th scope="col">形势</th><th scope="col">显示示例</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>-100 〜 +100</strong></td><td>均势</td><td>均势</td></tr>
+                        <tr><td><strong>101 〜 300</strong></td><td>稍有利</td><td>先手：稍有利 / 后手：稍有利</td></tr>
+                        <tr><td><strong>301 〜 600</strong></td><td>有利</td><td>先手：有利 / 后手：有利</td></tr>
+                        <tr><td><strong>601 〜 1000</strong></td><td>优势</td><td>先手：优势 / 后手：优势</td></tr>
+                        <tr><td><strong>1001 以上</strong></td><td>胜势</td><td>先手：胜势 / 后手：胜势</td></tr>
+                        <tr><td><strong>将死</strong></td><td>胜</td><td>先手胜 / 后手胜</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">形势根据评价值的绝对值判定。找到将死时，无论评价值大小，都会显示“先手胜”或“后手胜”。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">损失与判定</span>
+                </div>
+                <p class="guide-step-text">损失是指从走这步的一方来看，评价值比着手前下降了多少点。评价值上升的着法和与引擎最善手相同的着法计为 0。按损失的大小作如下判定。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">判定</th><th scope="col">标准</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>缓手</strong></td><td>损失 150〜299 点。略有损失的着法</td></tr>
+                        <tr><td><strong>疑问手</strong></td><td>损失 300〜499 点。明显损失的着法</td></tr>
+                        <tr><td><strong>恶手</strong></td><td>损失 500 点以上，或错失必胜将死、走成被将死局面的着法</td></tr>
+                        <tr><td><strong>最善手</strong></td><td>与引擎的最善手相同（不作判定）</td></tr>
+                        <tr><td><strong>定跡</strong></td><td>定跡着法（不作判定）</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">损失不足 150 点的着法不作判定。例如后手的一手使评价值从 +64（均势）变为 +422（先手：稍有利），后手方损失 358 点，因此是疑问手。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">一致率与平均损失</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>一致率</strong>：与引擎最善手相同的着法所占比例。定跡着法和无法比较的着法（如未分析上一局面的着法）不计入</li>
+                    <li><strong>平均损失</strong>：每手损失的平均值。越小越接近引擎的着法</li>
+                </ul>
+                <p class="guide-step-text">数值会随所用引擎和每个局面的思考时间而变化。大致上，多一枚步约为 100 点（因引擎而异）。</p>
+            </div>
+
         </div>
-
     </div>
 </section>
 

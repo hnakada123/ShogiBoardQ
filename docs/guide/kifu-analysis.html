@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>棋譜解析 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの棋譜解析機能を紹介します。USIエンジンで棋譜の各局面を解析し、評価値・候補手・読み筋と評価値グラフで形勢の推移を確認する方法をスクリーンショット付きで解説。">
+    <meta name="description" content="ShogiBoardQの棋譜解析機能を紹介します。USIエンジンで棋譜の各局面を解析し、緩手・疑問手・悪手の判定、指した側から見た損失、一致率と平均損失、評価値グラフで形勢の推移と悪かった手を確認する方法をスクリーンショット付きで解説。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html">
     <meta property="og:title" content="棋譜解析 - ShogiBoardQ">
-    <meta property="og:description" content="ShogiBoardQの棋譜解析機能を紹介。USIエンジンで各局面を解析し、評価値・候補手・評価値グラフで形勢の推移を確認できます。">
+    <meta property="og:description" content="ShogiBoardQの棋譜解析機能を紹介。USIエンジンで各局面を解析し、悪手・疑問手・緩手の判定、一致率と平均損失、評価値グラフで形勢の推移を確認できます。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/kifu-analysis/analysis-03-results.png">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="棋譜解析 - ShogiBoardQ">
-    <meta name="twitter:description" content="ShogiBoardQの棋譜解析機能を紹介。USIエンジンで各局面を解析し、評価値・候補手・評価値グラフで形勢の推移を確認できます。">
+    <meta name="twitter:description" content="ShogiBoardQの棋譜解析機能を紹介。USIエンジンで各局面を解析し、悪手・疑問手・緩手の判定、一致率と平均損失、評価値グラフで形勢の推移を確認できます。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/kifu-analysis/analysis-03-results.png">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html">
@@ -50,7 +50,7 @@
             <li><a href="#analysis-setup">解析の設定</a></li>
             <li><a href="#analysis-results">解析結果</a></li>
             <li><a href="#eval-graph">評価値グラフ</a></li>
-            <li><a href="#judgment">形勢判断</a></li>
+            <li><a href="#judgment">判定の基準</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
     </div>
@@ -63,7 +63,8 @@
         <p class="hero-subtitle">USIエンジンで棋譜を解析し、形勢の推移を把握</p>
         <div class="hero-badges">
             <span class="badge">評価値グラフ</span>
-            <span class="badge">候補手と一致</span>
+            <span class="badge">悪手・疑問手・緩手</span>
+            <span class="badge">一致率と平均損失</span>
             <span class="badge">読み筋の盤面表示</span>
             <span class="badge">解析範囲指定</span>
         </div>
@@ -112,7 +113,7 @@
 <section id="analysis-results" class="section">
     <div class="section-inner">
         <h2 class="section-title">解析中と解析結果</h2>
-        <p class="section-desc">解析した局面の評価値・候補手・読み筋を一覧で確認できます</p>
+        <p class="section-desc">解析した手の判定・損失・形勢と、先手・後手のまとめを確認できます</p>
 
         <div class="screenshot-gallery">
 
@@ -121,10 +122,11 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">解析中</span>
                 </div>
-                <p class="guide-step-text">解析を始めると下部に「棋譜解析」パネルが開き、解析を終えた局面の結果が1行ずつ追加されます。盤面と棋譜欄は解析中の局面へ移動し、評価値グラフも順に描かれます。進み具合は進捗バーと解析済みの局面数で確認できます。</p>
+                <p class="guide-step-text">解析を始めると下部に「棋譜解析」パネルが開き、解析を終えた局面の結果が1行ずつ追加されます。盤面と棋譜欄は解析中の局面へ移動し、評価値グラフも順に描かれます。進み具合はパネルの上の行の解析済みの局面数と進捗バーで、先手・後手のまとめも解析が進むたびに更新されます。</p>
                 <p class="guide-step-text">途中で止めるときは「解析中止」をクリックします（「対局」→「棋譜解析中止」でも止められます）。それまでの結果は残ります。解析中は棋譜欄や盤面を操作できません。</p>
+                <p class="guide-step-text">下部のパネルが低いと、表は数行しか見えません。盤との境目をドラッグしてパネルを高くするか、タイトルバーのボタンでパネルを切り離すと、表を広く見られます（<a href="dock.html#arrange">ドック機能</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../images/kifu-analysis/analysis-02-in-progress.png" alt="棋譜解析中の画面">
+                    <img src="../images/kifu-analysis/analysis-02-in-progress.png" alt="棋譜解析中の画面" width="1341" height="980" loading="lazy">
                     <p class="screenshot-caption">解析中：盤面が解析中の局面へ移動し、結果が1行ずつ追加される</p>
                 </div>
             </div>
@@ -134,39 +136,82 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">解析結果の見方</span>
                 </div>
-                <p class="guide-step-text">解析が終わると「解析完了」と表示されます。各列の内容は次のとおりです。</p>
-                <table class="info-table">
+                <p class="guide-step-text">解析が終わると「解析完了」と表示されます。表の各列の内容は次のとおりです。</p>
+                <table class="info-table info-table--label-wide">
                     <thead>
-                        <tr><th>列</th><th>内容</th></tr>
+                        <tr><th scope="col">列</th><th scope="col">内容</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>指し手</strong></td><td>棋譜の指し手。この手を指した後の局面を解析します</td></tr>
-                        <tr><td><strong>候補手</strong></td><td>直前の局面でエンジンが最善とした手</td></tr>
-                        <tr><td><strong>一致</strong></td><td>指し手が候補手と同じときに ◯ を表示</td></tr>
-                        <tr><td><strong>評価値</strong></td><td>先手視点の評価値（＋は先手有利、−は後手有利）。詰みは「mate 手数」で表示</td></tr>
-                        <tr><td><strong>形勢</strong></td><td>評価値から判定した形勢（下の「形勢判断の基準」を参照）</td></tr>
-                        <tr><td><strong>評価値差</strong></td><td>直前の局面からの評価値の増減（先手視点）</td></tr>
-                        <tr><td><strong>判定</strong></td><td>手番側から見た評価値損失による判定（<code>?!</code>: 緩手 150〜299、<code>?</code>: 疑問手 300〜499、<code>??</code>: 悪手 500 以上または詰み逃し・被詰み転落）</td></tr>
-                        <tr><td><strong>盤面</strong></td><td>「表示」で読み筋を盤面で確認</td></tr>
-                        <tr><td><strong>読み筋</strong></td><td>エンジンが予想した以降の手順</td></tr>
+                        <tr><td><strong>指し手</strong></td><td>手数と棋譜の指し手。この手を指した後の局面を解析します</td></tr>
+                        <tr><td><strong>判定</strong></td><td>その手の評価を札で表示します。「緩手」「疑問手」「悪手」は損失の大きさによる判定（<a href="#judgment">判定の基準</a>）、「最善手」はエンジンの最善手と同じ手、「定跡」は定跡の手です</td></tr>
+                        <tr><td><strong>損失（指した側）</strong></td><td>その手を指した側から見て、指す前より評価値が何点下がったか。棒が長いほど悪い手です。評価値が上がった手とエンジンの最善手と同じ手は 0、比べられない手は「-」。勝ちの詰みを逃した手は「詰み逃し」、詰まされる局面にした手は「詰まされる」と表示します</td></tr>
+                        <tr><td><strong>形勢（先手から見た評価値）</strong></td><td>形勢と、先手から見た評価値（＋は先手有利、−は後手有利）。棒は中央から有利な側へ伸びます（先手は青、後手は橙）。詰みは「3手詰」のように表示します</td></tr>
+                        <tr><td><strong>最善手（指す前）</strong></td><td>指す前の局面でエンジンが最善とした手。指した手と同じときは「指し手と同じ」と表示します</td></tr>
+                        <tr><td><strong>盤面</strong></td><td>盤の印のボタンで、読み筋を盤面で確認します</td></tr>
+                        <tr><td><strong>読み筋（指した後）</strong></td><td>この手を指した後の局面からエンジンが予想した手順</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">表の上部には、先手・後手別の<strong>一致率</strong>（候補手と一致した手の割合）、<strong>平均損失（ACPL）</strong>（1手あたりの平均評価値損失）、および悪手・疑問手・緩手の数がまとめて表示されます。</p>
-                <p class="guide-step-text">行を選ぶと、盤面・棋譜欄・評価値グラフがその局面へ移動します。評価値差の大きい行は形勢が大きく動いた手です（この例では45手目の▲５六桂打）。結果は次の解析を始めるか、別の棋譜を読み込むか、新しい対局を始めるまで残ります。行を右クリックすると、読み筋の最初の手を1局面ずつ、またはまとめて定跡に登録できます（<a href="joseki.html#joseki-engine">定跡機能</a>）。</p>
+                <p class="guide-step-text">行を選ぶと、盤面・棋譜欄・評価値グラフがその局面へ移動し、表の下にその手の説明が表示されます。結果は次の解析を始めるか、別の棋譜を読み込むか、新しい対局を始めるまで残ります。行を右クリックすると、読み筋の最初の手を1局面ずつ、またはまとめて定跡に登録できます（<a href="joseki.html#joseki-engine">定跡機能</a>）。</p>
                 <div class="screenshot-item">
-                    <img src="../images/kifu-analysis/analysis-03-results.png" alt="棋譜解析の結果">
-                    <p class="screenshot-caption">解析結果：行を選ぶとその局面へ移動する</p>
+                    <img src="../images/kifu-analysis/analysis-03-results.png" alt="棋譜解析の結果" width="1300" height="840" loading="lazy">
+                    <p class="screenshot-caption">解析結果：損失の大きかった手を選んだところ（パネルを切り離して大きくした画面）</p>
                 </div>
             </div>
 
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">先手・後手のまとめと絞り込み</span>
+                </div>
+                <p class="guide-step-text">表の上には、先手・後手ごとのまとめが表示されます。</p>
+                <ul class="guide-step-text">
+                    <li><strong>最善手との一致率</strong>：エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません</li>
+                    <li><strong>平均損失（1手あたり）</strong>：1手あたりの損失の平均。小さいほどエンジンに近い指し回しです</li>
+                    <li><strong>判定</strong>：悪手・疑問手・緩手の数。数の札を押すと、その手番のその判定の手だけを表に表示します</li>
+                    <li><strong>損失の大きかった手</strong>：損失の大きかった手を2つ表示します。押すとその手へ移ります</li>
+                </ul>
+                <p class="guide-step-text">「表示する手」（「すべての手」「判定のついた手」「最善手と違う手」）と「手番」（「両方」「▲先手」「△後手」）のボタンでも、表に出す手を絞り込めます。絞り込んでいる間は、何を表示しているかと手の数が表示され、「×」で絞り込みを解除します。</p>
+                <div class="screenshot-item">
+                    <img src="../images/kifu-analysis/analysis-06-filter.png" alt="先手の悪手だけを表示した解析結果" width="1300" height="840" loading="lazy">
+                    <p class="screenshot-caption">先手の「悪手」の数を押して、先手の悪手だけを表示したところ</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">選んだ手の説明</span>
+                </div>
+                <p class="guide-step-text">表の下には、選んだ手がなぜその判定になったかが表示されます（上の画像の下部）。</p>
+                <ul class="guide-step-text">
+                    <li>指す前と指した後の形勢と評価値</li>
+                    <li>指した側から見た損失と、判定とその基準（例：「後手から見て 358 点の損失 → 疑問手（損失 300〜499 点）」）</li>
+                    <li>「実戦の進行」：指した手と、その後の読み筋</li>
+                    <li>「最善の進行」：指す前の局面でエンジンが最善とした手を指した場合の読み筋。指した手が最善手と同じときは表示しません</li>
+                </ul>
+                <p class="guide-step-text">「盤面で見る」で、それぞれの進行を「読み筋表示」ウィンドウで確認できます。表と説明の境目はドラッグで動かせます。パネルが低いときは説明を畳んで表を広く表示するので、説明を見るには表の下の境目を上へドラッグします。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">判定の基準と用語</span>
+                </div>
+                <p class="guide-step-text">「判定の基準」ボタン、またはまとめの「?」をクリックすると「判定の基準と用語」ウィンドウが開き、評価値・形勢・損失・判定と、一致率・平均損失の意味を確認できます。開いたまま表と見比べられます。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../images/kifu-analysis/analysis-07-criteria.png" alt="判定の基準と用語" width="560" height="996" loading="lazy">
+                    <p class="screenshot-caption">判定の基準と用語：形勢のものさし、損失の例、判定の札の見本</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
                     <span class="guide-step-title">読み筋を盤面で確認</span>
                 </div>
-                <p class="guide-step-text">「盤面」列の「表示」をクリック（またはEnterキー）すると「読み筋表示」ウィンドウが開き、その局面からの読み筋を1手ずつ再生できます。「盤面の回転」や盤の拡大・縮小もできます。</p>
+                <p class="guide-step-text">「盤面」列の盤の印のボタンをクリック（またはEnterキー）すると「読み筋表示」ウィンドウが開き、その局面からの読み筋を1手ずつ再生できます。選んだ手の説明の「盤面で見る」でも開けます。「盤面の回転」や盤の拡大・縮小もできます。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/kifu-analysis/analysis-04-pv-board.png" alt="読み筋表示ウィンドウ">
+                    <img src="../images/kifu-analysis/analysis-04-pv-board.png" alt="読み筋表示ウィンドウ" width="752" height="860" loading="lazy">
                     <p class="screenshot-caption">読み筋表示：解析した局面からの読み筋を1手ずつ再生</p>
                 </div>
             </div>
@@ -204,59 +249,67 @@
 <!-- Section 4 -->
 <section id="judgment" class="section">
     <div class="section-inner">
-        <h2 class="section-title">形勢判断の基準</h2>
-        <p class="section-desc">評価値から形勢を5段階で判定します</p>
+        <h2 class="section-title">判定の基準</h2>
+        <p class="section-desc">形勢は先手から見た評価値で、判定は指した側から見た損失で分けます</p>
 
-        <table class="judgment-table">
-            <thead>
-                <tr>
-                    <th>評価値</th>
-                    <th>形勢</th>
-                    <th>表示例</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>0 〜 100</td>
-                    <td class="judgment-label">互角</td>
-                    <td>互角</td>
-                </tr>
-                <tr>
-                    <td>101 〜 300</td>
-                    <td class="judgment-label">やや有利</td>
-                    <td>先手：やや有利 / 後手：やや有利</td>
-                </tr>
-                <tr>
-                    <td>301 〜 600</td>
-                    <td class="judgment-label">有利</td>
-                    <td>先手：有利 / 後手：有利</td>
-                </tr>
-                <tr>
-                    <td>601 〜 1000</td>
-                    <td class="judgment-label">優勢</td>
-                    <td>先手：優勢 / 後手：優勢</td>
-                </tr>
-                <tr>
-                    <td>1001 以上</td>
-                    <td class="judgment-label">勝勢</td>
-                    <td>先手：勝勢 / 後手：勝勢</td>
-                </tr>
-                <tr>
-                    <td>詰み</td>
-                    <td class="judgment-label">勝ち</td>
-                    <td>先手勝ち / 後手勝ち</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="screenshot-gallery">
 
-        <div class="judgment-note">
-            <ul>
-                <li>評価値は先手視点で、正の値は先手有利、負の値は後手有利を意味します</li>
-                <li>形勢は評価値の絶対値をもとに判定します</li>
-                <li>詰みが見つかった場合は、評価値の大きさにかかわらず「先手勝ち」または「後手勝ち」と表示します</li>
-            </ul>
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">形勢</span>
+                </div>
+                <p class="guide-step-text">評価値の大きさで5段階に分けます。評価値は先手から見た点数で、＋は先手有利、−は後手有利です。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">評価値</th><th scope="col">形勢</th><th scope="col">表示例</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>-100 〜 +100</strong></td><td>互角</td><td>互角</td></tr>
+                        <tr><td><strong>101 〜 300</strong></td><td>やや有利</td><td>先手：やや有利 / 後手：やや有利</td></tr>
+                        <tr><td><strong>301 〜 600</strong></td><td>有利</td><td>先手：有利 / 後手：有利</td></tr>
+                        <tr><td><strong>601 〜 1000</strong></td><td>優勢</td><td>先手：優勢 / 後手：優勢</td></tr>
+                        <tr><td><strong>1001 以上</strong></td><td>勝勢</td><td>先手：勝勢 / 後手：勝勢</td></tr>
+                        <tr><td><strong>詰み</strong></td><td>勝ち</td><td>先手勝ち / 後手勝ち</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">形勢は評価値の絶対値をもとに判定します。詰みが見つかった場合は、評価値の大きさにかかわらず「先手勝ち」または「後手勝ち」と表示します。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">損失と判定</span>
+                </div>
+                <p class="guide-step-text">損失は、その手を指した側から見て、指す前より評価値が何点下がったかです。評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。損失の大きさで次のように判定します。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">判定</th><th scope="col">基準</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>緩手</strong></td><td>損失 150〜299 点。少し損をした手</td></tr>
+                        <tr><td><strong>疑問手</strong></td><td>損失 300〜499 点。はっきり損をした手</td></tr>
+                        <tr><td><strong>悪手</strong></td><td>損失 500 点以上。または、勝ちの詰みを逃した手・詰まされる局面にした手</td></tr>
+                        <tr><td><strong>最善手</strong></td><td>エンジンの最善手と同じ手（判定はしません）</td></tr>
+                        <tr><td><strong>定跡</strong></td><td>定跡の手（判定しません）</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">損失が 150 点未満の手には判定を付けません。例えば後手の手で、指す前 +64（互角）→ 指した後 +422（先手：やや有利）なら、後手から見て 358 点の損失なので疑問手です。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">一致率と平均損失</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>一致率</strong>：エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手（直前の局面を解析していない手など）は数えません</li>
+                    <li><strong>平均損失</strong>：1手あたりの損失の平均。小さいほどエンジンに近い指し回しです</li>
+                </ul>
+                <p class="guide-step-text">数値は、使ったエンジンと1局面あたりの思考時間で変わります。目安として、歩1枚の得がおよそ 100 点です（エンジンによって違います）。</p>
+            </div>
+
         </div>
-
     </div>
 </section>
 

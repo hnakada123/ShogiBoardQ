@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Game Analysis - ShogiBoardQ</title>
-    <meta name="description" content="A screenshot guide to ShogiBoardQ&#x27;s game analysis: analyze each position of a game record with a USI engine and follow the game through scores, best moves, principal variations, and the evaluation graph.">
+    <meta name="description" content="A screenshot guide to ShogiBoardQ&#x27;s game analysis: analyze each position of a game record with a USI engine, find inaccuracies, mistakes and blunders by the loss for the side that moved, and follow the game through the match rate, average loss and the evaluation graph.">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/kifu-analysis.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/kifu-analysis.html">
     <meta property="og:title" content="Game Analysis - ShogiBoardQ">
-    <meta property="og:description" content="Analyze each position of a game record with a USI engine in ShogiBoardQ, and follow the game through scores, best moves, and the evaluation graph.">
+    <meta property="og:description" content="Analyze each position of a game record with a USI engine in ShogiBoardQ: inaccuracies, mistakes and blunders, match rate and average loss, and the evaluation graph.">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/kifu-analysis/analysis-03-results.png">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Game Analysis - ShogiBoardQ">
-    <meta name="twitter:description" content="Analyze each position of a game record with a USI engine in ShogiBoardQ, and follow the game through scores, best moves, and the evaluation graph.">
+    <meta name="twitter:description" content="Analyze each position of a game record with a USI engine in ShogiBoardQ: inaccuracies, mistakes and blunders, match rate and average loss, and the evaluation graph.">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/kifu-analysis/analysis-03-results.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html">
@@ -50,7 +50,7 @@
             <li><a href="#analysis-setup">Setup</a></li>
             <li><a href="#analysis-results">Results</a></li>
             <li><a href="#eval-graph">Evaluation Graph</a></li>
-            <li><a href="#judgment">Assessment</a></li>
+            <li><a href="#judgment">Criteria</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
         </ul>
     </div>
@@ -63,7 +63,8 @@
         <p class="hero-subtitle">Analyze a game record with a USI engine and follow how the position changed</p>
         <div class="hero-badges">
             <span class="badge">Evaluation Graph</span>
-            <span class="badge">Best Move Match</span>
+            <span class="badge">Blunders, Mistakes, Inaccuracies</span>
+            <span class="badge">Match Rate and Average Loss</span>
             <span class="badge">PV on a Board</span>
             <span class="badge">Analysis Range</span>
         </div>
@@ -113,7 +114,7 @@
 <section id="analysis-results" class="section">
     <div class="section-inner">
         <h2 class="section-title">During and After Analysis</h2>
-        <p class="section-desc">Review the score, best move, and principal variation of each analyzed position</p>
+        <p class="section-desc">Review the quality, loss and position of each analyzed move, and a summary for each side</p>
 
         <div class="screenshot-gallery">
 
@@ -122,10 +123,11 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">During Analysis</span>
                 </div>
-                <p class="guide-step-text">Once analysis starts, the Game Analysis panel opens at the bottom and adds a row as each position is finished. The board and the game record move to the position being analyzed, and the evaluation graph is drawn as the analysis proceeds. A progress bar and the number of analyzed positions show how far it has gone.</p>
+                <p class="guide-step-text">Once analysis starts, the Game Analysis panel opens at the bottom and adds a row as each position is finished. The board and the game record move to the position being analyzed, and the evaluation graph is drawn as the analysis proceeds. The top line of the panel shows the number of analyzed positions and a progress bar, and the summary for Black and White is updated as the analysis goes on.</p>
                 <p class="guide-step-text">To stop partway, click Stop analysis (or choose Game → Cancel Analysis). The results so far are kept. You cannot operate the game record or the board during analysis.</p>
+                <p class="guide-step-text">When the panel at the bottom is short, only a few rows of the table are visible. Drag the border with the board to make the panel taller, or detach the panel with the button on its title bar to see more of the table (<a href="dock.html#arrange">Docks</a>).</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/kifu-analysis/analysis-02-in-progress.png" alt="Analysis in progress">
+                    <img src="../../images/en/kifu-analysis/analysis-02-in-progress.png" alt="Analysis in progress" width="1397" height="1000" loading="lazy">
                     <p class="screenshot-caption">During analysis: the board follows the analyzed position and rows are added one by one</p>
                 </div>
             </div>
@@ -136,38 +138,81 @@
                     <span class="guide-step-title">Reading the Results</span>
                 </div>
                 <p class="guide-step-text">When the analysis finishes, the panel shows Analysis complete. The columns are:</p>
-                <table class="info-table">
+                <table class="info-table info-table--label-wide">
                     <thead>
-                        <tr><th>Column</th><th>Meaning</th></tr>
+                        <tr><th scope="col">Column</th><th scope="col">Meaning</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Move</strong></td><td>The move in the game record. The position after this move is analyzed</td></tr>
-                        <tr><td><strong>Best Move</strong></td><td>The move the engine judged best in the previous position</td></tr>
-                        <tr><td><strong>Match</strong></td><td>Shows ◯ when the played move is the same as the best move</td></tr>
-                        <tr><td><strong>Score</strong></td><td>Score from Black's point of view (+ favors Black, − favors White). A mate is shown as mate N</td></tr>
-                        <tr><td><strong>Position</strong></td><td>The assessment based on the score (see Position Assessment Criteria below)</td></tr>
-                        <tr><td><strong>Score change</strong></td><td>How much the score changed from the previous position (Black's point of view)</td></tr>
-                        <tr><td><strong>Quality</strong></td><td>Move classification by centipawn loss from the mover's perspective (<code>?!</code>: Inaccuracy 150–299, <code>?</code>: Mistake 300–499, <code>??</code>: Blunder 500+ or missed/allowed mate)</td></tr>
-                        <tr><td><strong>Board</strong></td><td>Show plays the principal variation on a board</td></tr>
-                        <tr><td><strong>PV</strong></td><td>The continuation the engine expects</td></tr>
+                        <tr><td><strong>Move</strong></td><td>The move number and the move in the game record. The position after this move is analyzed</td></tr>
+                        <tr><td><strong>Quality</strong></td><td>A badge rating the move. Inaccuracy, Mistake and Blunder depend on the loss (<a href="#judgment">Criteria</a>); Best means the move matched the engine's best move; Book marks a book move</td></tr>
+                        <tr><td><strong>Loss (mover's view)</strong></td><td>How many points the score dropped for the side that played the move. The longer the bar, the worse the move. Moves that raised the score and moves that match the engine's best move are 0; moves that cannot be compared show -. A move that missed a winning mate shows Missed mate, and a move that allowed a forced mate shows Allowed mate</td></tr>
+                        <tr><td><strong>Position (Black's score)</strong></td><td>The assessment and the score from Black's point of view (+ favors Black, − favors White). The bar grows from the center toward the side that is better (blue for Black, orange for White). A mate is shown like Mate in 3 plies</td></tr>
+                        <tr><td><strong>Best move (before)</strong></td><td>The move the engine judged best in the position before the move. Same as played is shown when the played move is that move</td></tr>
+                        <tr><td><strong>Board</strong></td><td>The board button shows the principal variation on a board</td></tr>
+                        <tr><td><strong>PV (after the move)</strong></td><td>The continuation the engine expects from the position after this move</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">Above the table, a per-side summary shows Black and White's <strong>match rate</strong> (percentage of moves matching the engine's best move), <strong>ACPL</strong> (average centipawn loss per move), and counts of blunders, mistakes, and inaccuracies.</p>
-                <p class="guide-step-text">Select a row to move the board, the game record, and the evaluation graph to that position. A large score change marks a move that swung the game (here, move 45 ▲N*5f). The results stay until you start another analysis, load another record, or start a new game. Right-click a row to register the first PV move in the book, for one position or for all of them (<a href="joseki.html#joseki-engine">Joseki</a>).</p>
+                <p class="guide-step-text">Select a row to move the board, the game record, and the evaluation graph to that position; the explanation of that move appears below the table. The results stay until you start another analysis, load another record, or start a new game. Right-click a row to register the first PV move in the book, for one position or for all of them (<a href="joseki.html#joseki-engine">Joseki</a>).</p>
                 <div class="screenshot-item">
-                    <img src="../../images/en/kifu-analysis/analysis-03-results.png" alt="Game analysis results">
-                    <p class="screenshot-caption">Analysis results: selecting a row moves to that position</p>
+                    <img src="../../images/en/kifu-analysis/analysis-03-results.png" alt="Game analysis results" width="1400" height="860" loading="lazy">
+                    <p class="screenshot-caption">Analysis results: the move with the biggest loss is selected (the panel is detached and enlarged)</p>
                 </div>
             </div>
 
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Summary for Each Side and Filters</span>
+                </div>
+                <p class="guide-step-text">Above the table, a summary is shown for Black and White.</p>
+                <ul class="guide-step-text">
+                    <li><strong>Match with engine's best</strong>: the share of moves that matched the engine's best move. Book moves and moves that cannot be compared are not counted</li>
+                    <li><strong>Average loss per move</strong>: the average loss per move. The smaller it is, the closer the play is to the engine</li>
+                    <li><strong>Quality</strong>: the numbers of blunders, mistakes and inaccuracies. Click a count to show only those moves of that side in the table</li>
+                    <li><strong>Biggest losses</strong>: the two moves with the biggest loss. Click one to go to that move</li>
+                </ul>
+                <p class="guide-step-text">The Show buttons (All moves, Flagged moves, Not the best move) and the Side buttons (Both, ▲Black, △White) also filter the moves in the table. While a filter is on, a label tells what is shown and how many moves; click × to clear the filter.</p>
+                <div class="screenshot-item">
+                    <img src="../../images/en/kifu-analysis/analysis-06-filter.png" alt="Analysis results showing only Black&#x27;s blunders" width="1400" height="860" loading="lazy">
+                    <p class="screenshot-caption">Clicking Black's Blunder count shows only Black's blunders</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Explanation of the Selected Move</span>
+                </div>
+                <p class="guide-step-text">Below the table, the panel explains why the selected move got its rating (the lower part of the image above).</p>
+                <ul class="guide-step-text">
+                    <li>The position and score before and after the move</li>
+                    <li>The loss for the side that moved, with the rating and its criterion (for example, White lost 358 pts → Mistake (Loss of 300-499 pts))</li>
+                    <li>Game continuation: the played move and the principal variation after it</li>
+                    <li>Best continuation: the principal variation if the engine's best move had been played in the position before the move. It is not shown when the played move was the best move</li>
+                </ul>
+                <p class="guide-step-text">Click Show on board to view each continuation in the Principal Variation Display window. You can drag the border between the table and the explanation. When the panel is short, the explanation is folded so the table gets the space; drag the border below the table upward to show it.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">Criteria and Terms</span>
+                </div>
+                <p class="guide-step-text">Click the Criteria button, or a ? in the summary, to open the Criteria and Terms window, which explains the score, the position assessment, the loss, the quality ratings, the match rate and the average loss. You can keep it open while you read the table.</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/en/kifu-analysis/analysis-07-criteria.png" alt="Criteria and Terms window" width="620" height="1022" loading="lazy">
+                    <p class="screenshot-caption">Criteria and Terms: the position scale, a loss example, and the quality badges</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
                     <span class="guide-step-title">View the PV on a Board</span>
                 </div>
-                <p class="guide-step-text">Click Show in the Board column (or press Enter) to open the Principal Variation Display window, where you can step through the variation from that position. You can also flip and resize the board.</p>
+                <p class="guide-step-text">Click the board button in the Board column (or press Enter) to open the Principal Variation Display window, where you can step through the variation from that position. Show on board in the explanation of the selected move opens it too. You can also flip and resize the board.</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/en/kifu-analysis/analysis-04-pv-board.png" alt="Principal Variation Display window">
+                    <img src="../../images/en/kifu-analysis/analysis-04-pv-board.png" alt="Principal Variation Display window" width="752" height="830" loading="lazy">
                     <p class="screenshot-caption">Principal Variation Display: step through the variation from the analyzed position</p>
                 </div>
             </div>
@@ -205,59 +250,67 @@
 <!-- Section 4 -->
 <section id="judgment" class="section">
     <div class="section-inner">
-        <h2 class="section-title">Position Assessment Criteria</h2>
-        <p class="section-desc">Positions are assessed on five levels from the score</p>
+        <h2 class="section-title">Criteria</h2>
+        <p class="section-desc">The position is assessed from Black's score, and moves are rated by the loss for the side that moved</p>
 
-        <table class="judgment-table">
-            <thead>
-                <tr>
-                    <th>Score</th>
-                    <th>Assessment</th>
-                    <th>Display</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>0 – 100</td>
-                    <td class="judgment-label">Even</td>
-                    <td>Even</td>
-                </tr>
-                <tr>
-                    <td>101 – 300</td>
-                    <td class="judgment-label">Slight</td>
-                    <td>Black: Slight / White: Slight</td>
-                </tr>
-                <tr>
-                    <td>301 – 600</td>
-                    <td class="judgment-label">Better</td>
-                    <td>Black: Better / White: Better</td>
-                </tr>
-                <tr>
-                    <td>601 – 1000</td>
-                    <td class="judgment-label">Superior</td>
-                    <td>Black: Superior / White: Superior</td>
-                </tr>
-                <tr>
-                    <td>1001 or more</td>
-                    <td class="judgment-label">Winning</td>
-                    <td>Black: Winning / White: Winning</td>
-                </tr>
-                <tr>
-                    <td>Mate</td>
-                    <td class="judgment-label">Win</td>
-                    <td>Black wins / White wins</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="screenshot-gallery">
 
-        <div class="judgment-note">
-            <ul>
-                <li>Scores are from Black's point of view: positive favors Black and negative favors White</li>
-                <li>The assessment is based on the absolute value of the score</li>
-                <li>When a mate is found, Black wins or White wins is shown regardless of the score thresholds</li>
-            </ul>
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Position</span>
+                </div>
+                <p class="guide-step-text">The size of the score gives five levels. Scores are from Black's point of view: + favors Black and − favors White.</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Score</th><th scope="col">Assessment</th><th scope="col">Display</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>-100 – +100</strong></td><td>Even</td><td>Even</td></tr>
+                        <tr><td><strong>101 – 300</strong></td><td>Slight</td><td>Black: Slight / White: Slight</td></tr>
+                        <tr><td><strong>301 – 600</strong></td><td>Better</td><td>Black: Better / White: Better</td></tr>
+                        <tr><td><strong>601 – 1000</strong></td><td>Superior</td><td>Black: Superior / White: Superior</td></tr>
+                        <tr><td><strong>1001 or more</strong></td><td>Winning</td><td>Black: Winning / White: Winning</td></tr>
+                        <tr><td><strong>Mate</strong></td><td>Win</td><td>Black wins / White wins</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">The assessment is based on the absolute value of the score. When a mate is found, Black wins or White wins is shown regardless of the score.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Loss and Quality</span>
+                </div>
+                <p class="guide-step-text">The loss is how many points the score dropped for the side that played the move. Moves that raised the score and moves that match the engine's best move count as 0. Moves are rated by the loss as follows.</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Quality</th><th scope="col">Criterion</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Inaccuracy</strong></td><td>Loss of 150-299 pts. A small loss</td></tr>
+                        <tr><td><strong>Mistake</strong></td><td>Loss of 300-499 pts. A clear loss</td></tr>
+                        <tr><td><strong>Blunder</strong></td><td>Loss of 500 pts or more, or a move that missed a winning mate or allowed a forced mate</td></tr>
+                        <tr><td><strong>Best</strong></td><td>Same as the engine's best move (not rated)</td></tr>
+                        <tr><td><strong>Book</strong></td><td>A book move (not rated)</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">Moves that lose less than 150 pts are not rated. For example, if White plays a move and the score goes from +64 (Even) to +422 (Black: Slight), White lost 358 pts, so the move is a mistake.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Match Rate and Average Loss</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>Match rate</strong>: the share of moves that matched the engine's best move. Book moves and moves that cannot be compared (such as a move whose previous position was not analyzed) are not counted</li>
+                    <li><strong>Average loss</strong>: the average loss per move. The smaller it is, the closer the play is to the engine</li>
+                </ul>
+                <p class="guide-step-text">The numbers depend on the engine and the thinking time per position. As a rough guide, a pawn is worth about 100 points (it varies by engine).</p>
+            </div>
+
         </div>
-
     </div>
 </section>
 

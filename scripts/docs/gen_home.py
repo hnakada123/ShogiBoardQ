@@ -71,13 +71,13 @@ T["ja"] = {
             "p": "USIエンジンを登録すれば、任意の局面を検討モードで調べたり、棋譜全体を一括で解析したりできます。評価値グラフと解析結果の一覧から、形勢が動いた一手をすぐに見つけられます。",
             "items": [
                 "候補手は番号付きの矢印で表示。持駒を打つ手は駒台から伸びます",
-                "棋譜解析で各手の評価値・最善手との一致・悪手などの判定と、先後別の一致率・平均損失（ACPL）を表示。グラフは評価値と勝率（%）を切り替えられます",
+                "棋譜解析で各手を、指した側から見た損失で悪手・疑問手・緩手と判定し、先後別の一致率と平均損失（1手あたり）をまとめて表示。グラフは評価値と勝率（%）を切り替えられます",
                 "対局中もエンジンの最善手を矢印で確認。エンジン同士の対局では双方の思考を並べて表示",
                 "定跡手は盤上に緑の矢印で表示。盤の手・エンジンの読み筋・複数の棋譜から定跡を作り、対局でエンジンに使わせられます",
                 "分岐ツリー・しおり・コメントで研究内容を整理",
             ],
             "links": [("consideration", "検討モード"), ("kifu-analysis", "棋譜解析"), ("game-play", "対局機能"), ("joseki", "定跡機能")],
-            "alt": "棋譜解析の結果画面。評価値グラフで49手目から形勢が後手に傾いた様子と、各手の評価値・候補手の一覧が並んでいる",
+            "alt": "棋譜解析の結果画面。評価値グラフで49手目から形勢が後手に傾いた様子と、各手の判定・損失・形勢の一覧、先手・後手の一致率と平均損失が並んでいる",
             "cap": "棋譜解析：評価値グラフと解析結果を並べて表示",
         },
         {
@@ -126,7 +126,7 @@ T["ja"] = {
         "nyugyoku": ("入玉宣言", "持将棋の点数を計算し、24点法・27点法に基づく入玉宣言を判定します。"),
         "time-control": ("持ち時間と時計", "持ち時間・秒読み・1手ごとの加算の設定と時計の見方。秒読みや残り時間のカウントダウン音声（内蔵の対局時計音・カスタム音声フォルダ対応）や、時間が少ないときの警告の色も備えています。"),
         "consideration": ("検討モード", "任意の局面でエンジンに候補手を考えさせ、複数の読み筋と矢印で比較します。読み筋は別の盤で1手ずつ再生できます。"),
-        "kifu-analysis": ("棋譜解析", "棋譜全体をエンジンで解析し、各手の評価値・悪手などの判定・先後別の一致率と平均損失（ACPL）を表示。評価値・勝率（%）グラフで形勢の推移を確認できます。"),
+        "kifu-analysis": ("棋譜解析", "棋譜全体をエンジンで解析し、各手の損失と悪手・疑問手・緩手の判定、先後別の一致率と平均損失を表示。評価値・勝率（%）グラフで形勢の推移を確認できます。"),
         "joseki": ("定跡機能", "やねうら王形式の定跡手を一覧と盤上の矢印で表示。エンジンに定跡を使わせた対局や、盤の手・エンジンの読み筋・複数の棋譜からの定跡づくりに対応。"),
         "kyokumenshu-viewer": ("局面集ビューア", "SFEN形式の局面集を盤面で閲覧し、選んだ局面をメイン画面に取り込めます。"),
         "kifu-display": ("棋譜表示", "指し手・消費時間・しおり・コメント・分岐を表示。棋譜と座標は英語式の表記にも切り替えられます。"),
@@ -209,13 +209,13 @@ T["en"] = {
             "p": "Register a USI engine to explore any position in Consideration mode or analyze a whole game at once. The evaluation graph and the results table take you straight to the moves where the game turned.",
             "items": [
                 "Candidate moves appear as numbered arrows; drops start from the piece stand",
-                "Game Analysis lists each move's score, best-move match, move quality (blunders/mistakes/inaccuracies), and per-side match rate &amp; ACPL; switch the chart between score and win rate (%)",
+                "Game Analysis rates each move as a blunder, mistake or inaccuracy by the loss for the side that moved, and sums up each side's match rate and average loss; switch the chart between score and win rate (%)",
                 "See the engine's best move as an arrow during games; engine-vs-engine games show both sides' thinking",
                 "Book moves appear as green arrows on the board; build books from board moves, engine lines, and game records, and let engines play from them",
                 "Organize your study with the branch tree, bookmarks, and comments",
             ],
             "links": [("consideration", "Consideration Mode"), ("kifu-analysis", "Game Analysis"), ("game-play", "Playing Games"), ("joseki", "Opening Books")],
-            "alt": "Game Analysis results. The evaluation graph shows the game tilting toward White from move 49, next to a table of scores and best moves.",
+            "alt": "Game Analysis results. The evaluation graph shows the game tilting toward White from move 49, next to a table of each move's quality, loss and position, with each side's match rate and average loss.",
             "cap": "Game Analysis: the evaluation graph beside the results table",
         },
         {
@@ -264,7 +264,7 @@ T["en"] = {
         "nyugyoku": ("Entering King Declaration", "Count jishogi points and check declarations under the 24-point and 27-point rules."),
         "time-control": ("Time Control and Clocks", "Main time, byoyomi, and per-move increment, how to read the clocks, byoyomi countdown audio (built-in clock tones or custom WAV folder), and low-time warning colors."),
         "consideration": ("Consideration Mode", "Let an engine study any position, compare several lines with arrows, and replay each line on a separate board."),
-        "kifu-analysis": ("Game Analysis", "Analyze a whole game with move quality marks, per-side match rate and ACPL, and follow the flow on the score or win-rate (%) graph."),
+        "kifu-analysis": ("Game Analysis", "Analyze a whole game: each move's loss and quality (blunder, mistake, inaccuracy), per-side match rate and average loss, and the flow on the score or win-rate (%) graph."),
         "joseki": ("Opening Books", "Show YaneuraOu-format book moves in a table and as board arrows, let engines play from the book, and build books from board moves, engine lines, and game records."),
         "kyokumenshu-viewer": ("SFEN Collection Viewer", "Browse SFEN position collections on a board and import a position into the main window."),
         "kifu-display": ("Game Record Display", "View moves, times, bookmarks, comments, and variations. Records and coordinates can use Western notation."),
@@ -347,13 +347,13 @@ T["zh-cn"] = {
             "p": "注册 USI 引擎后，即可在研究模式中分析任意局面，或一次性分析整盘棋谱。借助评价值图表和分析结果列表，可以迅速找到形势发生转折的那一手。",
             "items": [
                 "候选着法以带编号的箭头显示，打入的着法从驹台引出",
-                "棋谱分析逐手列出评价值、最佳着法一致、恶手等判定以及先后手一致率与平均损失（ACPL），图表可切换评价值与胜率（%）",
+                "棋谱分析根据走子一方的损失判定恶手、疑问手、缓手，并汇总先后手的一致率与平均损失，图表可切换评价值与胜率（%）",
                 "对局中也能用箭头查看引擎的最佳着法；引擎对引擎时可同时显示双方的思考",
                 "定跡着法以绿色箭头显示在棋盘上；可从棋盘着法、引擎的主要变化和多个棋谱注册定跡，并让引擎在对局中使用",
                 "通过变化树、书签和注释整理研究内容",
             ],
             "links": [("consideration", "研究模式"), ("kifu-analysis", "棋谱分析"), ("game-play", "对局"), ("joseki", "定跡")],
-            "alt": "棋谱分析结果。评价值图表显示从第 49 手起形势倒向后手，旁边是各手的评价值与候选着法列表。",
+            "alt": "棋谱分析结果。评价值图表显示从第 49 手起形势倒向后手，旁边是各手的判定、损失与形势列表，以及先后手的一致率与平均损失。",
             "cap": "棋谱分析：评价值图表与分析结果并排显示",
         },
         {
@@ -402,7 +402,7 @@ T["zh-cn"] = {
         "nyugyoku": ("入玉宣言", "计算持将棋点数，按 24 点法和 27 点法判定入玉宣言。"),
         "time-control": ("用时与时钟", "持时、读秒和每手加时的设置与时钟看法，支持读秒倒计时语音（内置对局钟提示音与自定义语音文件夹）及时间不足时的警告颜色。"),
         "consideration": ("研究模式", "让引擎思考任意局面的候选着法，通过多条主要变化和箭头进行比较。主要变化可在另一个棋盘上逐手回放。"),
-        "kifu-analysis": ("棋谱分析", "用引擎分析整盘棋谱，显示各手评价值、恶手判定、先后手一致率与平均损失（ACPL），并通过评价值／胜率（%）图表查看形势变化。"),
+        "kifu-analysis": ("棋谱分析", "用引擎分析整盘棋谱，显示各手的损失与恶手・疑问手・缓手判定、先后手一致率与平均损失，并通过评价值／胜率（%）图表查看形势变化。"),
         "joseki": ("定跡", "以列表和棋盘箭头显示 YaneuraOu 格式的定跡（开局定式）着法。可让引擎在对局中使用定跡，也能从棋盘着法、引擎的主要变化和多个棋谱注册定跡。"),
         "kyokumenshu-viewer": ("SFEN 局面集查看器", "在棋盘上浏览 SFEN 格式的局面集，并将选中的局面导入主窗口。"),
         "kifu-display": ("棋谱显示", "显示着法、用时、书签、注释和变化。棋谱和坐标也可切换为西式记法。"),
@@ -485,13 +485,13 @@ T["zh-tw"] = {
             "p": "註冊 USI 引擎後，即可在研究模式中分析任意局面，或一次分析整盤棋譜。透過評價值圖表與分析結果列表，能迅速找出形勢轉變的那一手。",
             "items": [
                 "候選著法以附編號的箭頭顯示，打入的著法從駒台延伸而出",
-                "棋譜分析逐手列出評價值、最佳著法一致、惡手等判定以及先後手一致率與平均損失（ACPL），圖表可切換評價值與勝率（%）",
+                "棋譜分析依走子一方的損失判定惡手、疑問手、緩手，並彙總先後手的一致率與平均損失，圖表可切換評價值與勝率（%）",
                 "對局中也能以箭頭查看引擎的最佳著法；引擎對引擎時可同時顯示雙方的思考",
                 "定跡著法以綠色箭頭顯示在棋盤上；可從棋盤著法、引擎的主要變化與多個棋譜註冊定跡，並讓引擎在對局中使用",
                 "透過變化樹、書籤與註解整理研究內容",
             ],
             "links": [("consideration", "研究模式"), ("kifu-analysis", "棋譜分析"), ("game-play", "對局"), ("joseki", "定跡")],
-            "alt": "棋譜分析結果。評價值圖表顯示自第 49 手起形勢倒向後手，旁邊是各手的評價值與候選著法列表。",
+            "alt": "棋譜分析結果。評價值圖表顯示自第 49 手起形勢倒向後手，旁邊是各手的判定、損失與形勢列表，以及先後手的一致率與平均損失。",
             "cap": "棋譜分析：評價值圖表與分析結果並排顯示",
         },
         {
@@ -540,7 +540,7 @@ T["zh-tw"] = {
         "nyugyoku": ("入玉宣言", "計算持將棋點數，依 24 點法與 27 點法判定入玉宣言。"),
         "time-control": ("用時與時鐘", "持時、讀秒與每手加時的設定與時鐘看法，支援讀秒倒數語音（內建對局鐘提示音與自訂語音資料夾）及時間不足時的警告顏色。"),
         "consideration": ("研究模式", "讓引擎思考任意局面的候選著法，透過多條主要變化與箭頭進行比較。主要變化可在另一個棋盤上逐手重播。"),
-        "kifu-analysis": ("棋譜分析", "以引擎分析整盤棋譜，顯示各手評價值、惡手判定、先後手一致率與平均損失（ACPL），並透過評價值／勝率（%）圖表查看形勢變化。"),
+        "kifu-analysis": ("棋譜分析", "以引擎分析整盤棋譜，顯示各手的損失與惡手・疑問手・緩手判定、先後手一致率與平均損失，並透過評價值／勝率（%）圖表查看形勢變化。"),
         "joseki": ("定跡", "以列表與棋盤箭頭顯示 YaneuraOu 格式的定跡（開局定式）著法。可讓引擎在對局中使用定跡，也能從棋盤著法、引擎的主要變化與多個棋譜註冊定跡。"),
         "kyokumenshu-viewer": ("SFEN 局面集檢視器", "在棋盤上瀏覽 SFEN 格式的局面集，並將選取的局面匯入主視窗。"),
         "kifu-display": ("棋譜顯示", "顯示著法、用時、書籤、註解與變化。棋譜與座標也可切換為西式記法。"),
@@ -811,8 +811,10 @@ def page(code):
             w(f'                    <a href="{gl(slug)}">{label} &rarr;</a>\n')
         w('                </p>\n            </div>\n')
         if i == 0:
+            # 主画面の横幅は中身に合わせて決まるので、大きさは画像から読む
+            analysis_w, analysis_h = png_size(m["shots"] + "home/analysis.png")
             w(f"""            <figure class="shot">
-                <a href="{shots}home/analysis.png"><img src="{shots}home/analysis.png" alt="{e(h['alt'])}" width="1400" height="1000" loading="lazy"></a>
+                <a href="{shots}home/analysis.png"><img src="{shots}home/analysis.png" alt="{e(h['alt'])}" width="{analysis_w}" height="{analysis_h}" loading="lazy"></a>
                 <figcaption>{h['cap']}</figcaption>
             </figure>
 """)
