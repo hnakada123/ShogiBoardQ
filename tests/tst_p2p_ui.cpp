@@ -1320,6 +1320,61 @@ private slots:
         QTRY_VERIFY(applicant.phase() == P2pGameCoordinator::Phase::Idle);
     }
 
+    /// 条件確認画面を開いている間に相手の開始署名を確かめると、相手の欄の行が増える（手元で付けた名前・確認済みか・
+    /// 対局数）。行が増えても欠けさせず、文を替えたその場で囲みまで広げる（以前は、イベントループが何回か回るまで、
+    /// 開いたときの行数のまま切れていた）
+    void confirmDialogShowsTheWholeVerifiedOpponent()
+    {
+        AppActivityState activityA;
+        AppActivityState activityB;
+        P2pGameCoordinator applicant(P2pGameCoordinator::Deps{nullptr, nullptr, &activityA});
+        P2pGameCoordinator host(P2pGameCoordinator::Deps{nullptr, nullptr, &activityB});
+        LoopTransport toHost;
+        LoopTransport toApplicant;
+        toHost.peerId = QByteArray(38, 'a');
+        toHost.other = &host;
+        toApplicant.peerId = QByteArray(38, 'h');
+        toApplicant.other = &applicant;
+        const SigningKey applicantKey = SigningKey::generate();
+        const SigningKey hostKey = SigningKey::generate();
+        // 募集側の手元に、申込側のプレイヤーID の記録がある（名前を付けて、確認コードで照合済み）
+        P2pKnownPeers known(m_dir.filePath(QStringLiteral("peers-verified.cbor")));
+        QVERIFY(known.recordGameStarted(applicantKey.publicKey(), QStringLiteral("申し込む人")));
+        QVERIFY(known.setLocalName(applicantKey.publicKey(), QStringLiteral("友人のB")));
+        QVERIFY(known.setVerified(applicantKey.publicKey(), true));
+        applicant.setEnvironment(&toHost, nullptr, &known, &applicantKey);
+        host.setEnvironment(&toApplicant, nullptr, &known, &hostKey);
+        QVERIFY(host.startNegotiation(request(kRoleHost, toHost.peerId, QStringLiteral("募集する人"))));
+        QVERIFY(applicant.startNegotiation(request(kRoleApplicant, toApplicant.peerId, QStringLiteral("申し込む人"))));
+        QTRY_VERIFY(host.negotiation() && host.negotiation()->stage() == Negotiation::Stage::Confirming);
+
+        P2pConfirmDialog dialog(&host, &known, false);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTRY_VERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+
+        // 申込側が先に開始署名を送る。募集側はそれを確かめてから、手元の記録を出す
+        applicant.confirmStart();
+        QTRY_VERIFY(host.negotiation()->opponentVerified());
+        QLabel* identity = nullptr;
+        const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
+        for (QLabel* label : labels) {
+            if (label->text().contains(QStringLiteral("友人のB"))) identity = label;
+        }
+        QVERIFY(identity);
+        QVERIFY(identity->text().contains(QStringLiteral("確認済みの相手です")));
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+
+        // 文を替えたその場で囲みまで広げる（イベントループを待つと、その間に欠けた形を描くことがある）
+        QVERIFY(known.setLocalName(applicantKey.publicKey(), QStringLiteral("とても長い名前の友人").repeated(6)));
+        dialog.refresh();
+        QVERIFY(identity->text().contains(QStringLiteral("とても長い名前の友人")));
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        saveShot(&dialog, QStringLiteral("p2p-confirm-verified"));
+        dialog.reject();
+        QTRY_VERIFY(host.phase() == P2pGameCoordinator::Phase::Idle);
+    }
+
     /// 「対局者」の欄: 既定は人間。登録エンジンを選ぶと、その名前と場所が対局者になる。選択はプレイヤーごとに保存し、
     /// 保存したエンジンが削除されていれば人間に戻す（相手に伝える対局者を、黙って別のエンジンに替えない）
     void windowChoosesHumanOrRegisteredEngine()

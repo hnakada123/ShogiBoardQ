@@ -137,14 +137,25 @@ void fitWrappedLabels(QWidget* dialog)
 {
     // 表示前の仮の幅で折り返しを計算すると、不要な最小高さが残る。
     if (!dialog->isVisible()) return;
+    // 替わった文の配置を入れ子の囲みまで済ませてから、今の幅で測る
+    deliverLayoutRequests();
     if (dialog->layout()) dialog->layout()->activate();
     const auto labels = dialog->findChildren<QLabel*>();
     for (auto* label : labels) {
         if (label->window() != dialog->window() || !label->wordWrap() || !label->isVisibleTo(dialog)) continue;
         label->setMinimumHeight(qMax(0, label->heightForWidth(label->width())));
     }
+    // 決めた高さを入れ子の囲みまで伝えてから大きさを決める（伝える前に戻ると、囲みが広がる前の欠けた形を一度描く）
+    deliverLayoutRequests();
     if (dialog->layout()) dialog->layout()->activate();
     dialog->resize(dialog->size().expandedTo(dialog->minimumSizeHint()));
+}
+
+void deliverLayoutRequests()
+{
+    // 1回の配送の中で新しく出た知らせは、次の回に届く
+    constexpr int kMaxNesting = 8;
+    for (int level = 0; level < kMaxNesting; ++level) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
 }
 
 namespace {

@@ -58,8 +58,14 @@ void applyFontToAllChildren(QWidget* widget, const QFont& font, const QList<QWid
 /// 余白、ボタンの最小高さ、主操作・補助操作の表現を統一する。
 void standardizeDialog(QWidget* dialog);
 
-/// 折り返しラベルの必要な高さを確保し、内容の重なりを防ぐ。
+/// 折り返しラベルの必要な高さを確保し、内容の重なりを防ぐ。各ラベルの最小の高さを今の文と幅に合わせて決め、
+/// ダイアログを広げる（最小の高さの計算は、折り返すラベルを1行として数えるため）。入れ子の配置（囲み・スクロールの
+/// 領域）まで済ませてから戻るので、呼んだ直後から欠けずに描ける。表示の前は何もしない
 void fitWrappedLabels(QWidget* dialog);
+
+/// 待っている配置のやり直しの知らせ（LayoutRequest）を先に届ける。知らせは入れ子の部品から1段ずつ親へ伝わるので、
+/// 入れ子の段数の分だけ繰り返す（届く前に測ると、変わる前の大きさになる）
+void deliverLayoutRequests();
 
 /// 折り返す文のラベル（PlainText で読む。外から来た文字列を HTML として読ませない）
 QLabel* wrappedLabel(const QString& text, QWidget* parent);

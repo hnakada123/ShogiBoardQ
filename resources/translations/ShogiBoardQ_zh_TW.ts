@@ -11722,43 +11722,43 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>P2pConfirmDialog</name>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="55"/>
         <source>P2P対局の条件の確認</source>
         <translation>確認P2P對局條件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="68"/>
         <source>相手</source>
         <translation>對手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="78"/>
         <source>相手のプレイヤーID</source>
         <translation>對手的玩家ID</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="84"/>
         <source>対局の条件と記録</source>
         <translation>對局條件與記錄</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="95"/>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="103"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>開始</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="97"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="105"/>
         <source>取りやめる</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="145"/>
         <source>表示名: 名前は非表示</source>
         <translation>顯示名稱：已隱藏</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="146"/>
         <source>表示名（自己申告）: 「%1」</source>
         <translation>顯示名稱（自稱）：「%1」</translation>
     </message>
@@ -11771,22 +11771,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">已驗證對手的開始簽章。對手持有此ID的金鑰。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="147"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="157"/>
         <source>相手がこのIDの持ち主かは、まだ確かめていません。このIDは相手の申告です。</source>
         <translation>尚未驗證對手是否為此ID的持有者。此ID只是對手的自稱。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="149"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="159"/>
         <source>相手がこのIDの鍵の持ち主であることを確かめました。</source>
         <translation>已驗證對手持有此ID的金鑰。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="152"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="162"/>
         <source>手元の記録（付けた名前・確認済みか・対局数）は、相手がこのIDの持ち主だと確かめてから表示します。</source>
         <translation>本機記錄（備註名稱、是否已確認、對局數）在確認對手是這個ID的持有者之後才顯示。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="154"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="164"/>
         <source>手元で付けた名前: %1</source>
         <translation>本機備註名稱：%1</translation>
     </message>
@@ -11795,7 +11795,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">為所稱ID設定的本機備註名稱：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="165"/>
         <source>確認済みの相手です（確認コードで照合済み）。</source>
         <translation>已確認的對手（已用確認碼核對）。</translation>
     </message>
@@ -11804,103 +11804,103 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">所稱ID已記錄為已確認。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="153"/>
         <source>友だちからの対局の申し込みです。受けるときは「開始」を押します。</source>
         <translation>這是好友發來的對局申請。接受時請按「開始」。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="154"/>
         <source>友だちへの対局の申し込みです。</source>
         <translation>這是向好友發出的對局申請。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="165"/>
         <source>確認コードでは照合していません。</source>
         <translation>尚未用確認碼核對。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="156"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="166"/>
         <source>この相手との対局: %1局（結果が確定しなかった対局: %2局）</source>
         <translation>與此對手的對局：%1局（結果未確定：%2局）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="158"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="168"/>
         <source>初めての相手です。</source>
         <translation>首次對局的對手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="177"/>
         <source>「%1」と名付けた相手と同じ表示名ですが、プレイヤーIDが違います。別人の可能性があります。</source>
         <translation>與您命名為「%1」的對手顯示名稱相同，但玩家ID不同。可能是另一個人。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="177"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="187"/>
         <source>あなたの手は、エンジン「%1」が指します。</source>
         <translation>您的著手由引擎「%1」來走。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="188"/>
         <source>あなたの手は、あなた（人間）が盤で指します。</source>
         <translation>您的著手由您本人（人類）在棋盤上走。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
         <source>相手の手は、エンジンが指します（相手の申告）。</source>
         <translation>對手的著手由引擎來走（對手的申報）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="181"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="191"/>
         <source>相手の手は、人間が指します（相手の申告）。</source>
         <translation>對手的著手由人類來走（對手的申報）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="188"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="198"/>
         <source>%1%2</source>
         <comment>side sentence followed by how the sides were decided</comment>
         <translation>%1%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="199"/>
         <source>あなたは先手です。</source>
         <translation>您執先手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="199"/>
         <source>あなたは後手です。</source>
         <translation>您執後手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
         <source>先後は双方の乱数で決めました。</source>
         <translation>先後手由雙方的亂數決定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
         <source>先後は希望どおりです。</source>
         <translation>先後手依希望決定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="202"/>
         <source>先後を決めています…</source>
         <translation>正在決定先後手…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="194"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
         <source>持ち時間: %1</source>
         <translation>用時規則：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>相手を待っています…</source>
         <translation>正在等待對手…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>エンジンを起動しています…</source>
         <translation>正在啟動引擎…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="227"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="240"/>
         <source>あと %1 秒で取り消されます。</source>
         <translation>%1 秒後取消。</translation>
     </message>

@@ -33,6 +33,14 @@ QLabel* selectableLabel(QWidget* parent)
     return label;
 }
 
+/// 折り返すラベルの文を替える。替えたら true（呼ぶ側が、替えた後に文に合わせて高さを決め直す）
+bool replaceText(QLabel* label, const QString& text)
+{
+    if (label->text() == text) return false;
+    DialogUtils::setWrappedText(label, text);
+    return true;
+}
+
 } // namespace
 
 P2pConfirmDialog::P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* knownPeers, bool hideUnknownNames,
@@ -133,8 +141,10 @@ void P2pConfirmDialog::refresh()
     // 表示名は相手が自由に書ける文。かぎ括弧で囲む。対局したことのない相手の名前を出さない設定も守る
     // （確かめる前は、対局したことのある相手かも分からないので出さない）
     const bool hideName = m_hideUnknownNames && !known;
-    m_opponent->setText(hideName ? tr("表示名: 名前は非表示") : tr("表示名（自己申告）: 「%1」").arg(opponent.displayName));
-    m_playerId->setText(P2pWindowText::playerIdText(opponent.playerKey));
+    // 開いた後に文が替わる（相手の開始署名を確かめると、相手の欄の行が増える）。替えたら最後に高さを決め直す
+    bool changed = replaceText(m_opponent, hideName ? tr("表示名: 名前は非表示")
+                                                    : tr("表示名（自己申告）: 「%1」").arg(opponent.displayName));
+    changed = replaceText(m_playerId, P2pWindowText::playerIdText(opponent.playerKey)) || changed;
 
     QStringList identity;
     // 友だち一覧からの申し込み（招待と違い、受ける側は前もって招待を作っていない）。手元の記録から作る表示なので、
@@ -157,7 +167,7 @@ void P2pConfirmDialog::refresh()
     } else {
         identity << tr("初めての相手です。");
     }
-    m_identity->setText(identity.join(QLatin1Char('\n')));
+    changed = replaceText(m_identity, identity.join(QLatin1Char('\n'))) || changed;
 
     // 名前を付けた相手と同じ表示名で、プレイヤーID が違う
     QStringList warnings;
@@ -168,7 +178,7 @@ void P2pConfirmDialog::refresh()
                             .arg(other.localName);
         }
     }
-    m_warning->setText(warnings.join(QLatin1Char('\n')));
+    changed = replaceText(m_warning, warnings.join(QLatin1Char('\n'))) || changed;
     m_warning->setVisible(!warnings.isEmpty());
 
     // だれが指すか。相手の種別は相手の申告で、双方が確定する条件（開始合意）に入る
@@ -180,7 +190,7 @@ void P2pConfirmDialog::refresh()
         players << (*opponentKind == P2p::PlayerKind::Engine ? tr("相手の手は、エンジンが指します（相手の申告）。")
                                                              : tr("相手の手は、人間が指します（相手の申告）。"));
     }
-    m_players->setText(players.join(QLatin1Char('\n')));
+    changed = replaceText(m_players, players.join(QLatin1Char('\n'))) || changed;
 
     QStringList conditions;
     if (n->agreement()) {
@@ -194,7 +204,10 @@ void P2pConfirmDialog::refresh()
     conditions << tr("持ち時間: %1").arg(P2pWindowText::timeControlText(n->terms()));
     conditions << P2pWindowText::rulesText(n->rules());
     conditions << P2pWindowText::recordContentsText();
-    m_conditions->setText(conditions.join(QLatin1Char('\n')));
+    changed = replaceText(m_conditions, conditions.join(QLatin1Char('\n'))) || changed;
+    // 囲みの中のラベルまでこの場で決め直す（DialogFontScale に任せると、囲みが広がる前の、行の欠けた形を一度描く）。
+    // 表示の前は何もしない（表示したときに DialogFontScale が合わせる）
+    if (changed) DialogUtils::fitWrappedLabels(this);
 
     // エンジンで指すときは、エンジンの初期化が済むまで開始を押せない（対局が始まるとすぐ時計が動く）
     const bool engineStarting = m_game->isEngineStarting();

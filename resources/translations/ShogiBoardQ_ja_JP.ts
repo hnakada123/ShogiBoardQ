@@ -12043,43 +12043,43 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>P2pConfirmDialog</name>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="55"/>
         <source>P2P対局の条件の確認</source>
         <translation>P2P対局の条件の確認</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="68"/>
         <source>相手</source>
         <translation>相手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="78"/>
         <source>相手のプレイヤーID</source>
         <translation>相手のプレイヤーID</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="84"/>
         <source>対局の条件と記録</source>
         <translation>対局の条件と記録</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="95"/>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="103"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>開始</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="97"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="105"/>
         <source>取りやめる</source>
         <translation>取りやめる</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="145"/>
         <source>表示名: 名前は非表示</source>
         <translation>表示名: 名前は非表示</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="146"/>
         <source>表示名（自己申告）: 「%1」</source>
         <translation>表示名（自己申告）: 「%1」</translation>
     </message>
@@ -12092,22 +12092,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">相手の開始署名を確かめました。このIDの鍵の持ち主です。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="147"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="157"/>
         <source>相手がこのIDの持ち主かは、まだ確かめていません。このIDは相手の申告です。</source>
         <translation>相手がこのIDの持ち主かは、まだ確かめていません。このIDは相手の申告です。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="149"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="159"/>
         <source>相手がこのIDの鍵の持ち主であることを確かめました。</source>
         <translation>相手がこのIDの鍵の持ち主であることを確かめました。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="152"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="162"/>
         <source>手元の記録（付けた名前・確認済みか・対局数）は、相手がこのIDの持ち主だと確かめてから表示します。</source>
         <translation>手元の記録（付けた名前・確認済みか・対局数）は、相手がこのIDの持ち主だと確かめてから表示します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="154"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="164"/>
         <source>手元で付けた名前: %1</source>
         <translation>手元で付けた名前: %1</translation>
     </message>
@@ -12116,7 +12116,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">申告されたIDに付けてある名前: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="165"/>
         <source>確認済みの相手です（確認コードで照合済み）。</source>
         <translation>確認済みの相手です（確認コードで照合済み）。</translation>
     </message>
@@ -12125,103 +12125,103 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">申告されたIDは確認済みとして記録してあります。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="153"/>
         <source>友だちからの対局の申し込みです。受けるときは「開始」を押します。</source>
         <translation>友だちからの対局の申し込みです。受けるときは「開始」を押します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="154"/>
         <source>友だちへの対局の申し込みです。</source>
         <translation>友だちへの対局の申し込みです。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="165"/>
         <source>確認コードでは照合していません。</source>
         <translation>確認コードでは照合していません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="156"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="166"/>
         <source>この相手との対局: %1局（結果が確定しなかった対局: %2局）</source>
         <translation>この相手との対局: %1局（結果が確定しなかった対局: %2局）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="158"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="168"/>
         <source>初めての相手です。</source>
         <translation>初めての相手です。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="177"/>
         <source>「%1」と名付けた相手と同じ表示名ですが、プレイヤーIDが違います。別人の可能性があります。</source>
         <translation>「%1」と名付けた相手と同じ表示名ですが、プレイヤーIDが違います。別人の可能性があります。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="177"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="187"/>
         <source>あなたの手は、エンジン「%1」が指します。</source>
         <translation>あなたの手は、エンジン「%1」が指します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="188"/>
         <source>あなたの手は、あなた（人間）が盤で指します。</source>
         <translation>あなたの手は、あなた（人間）が盤で指します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
         <source>相手の手は、エンジンが指します（相手の申告）。</source>
         <translation>相手の手は、エンジンが指します（相手の申告）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="181"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="191"/>
         <source>相手の手は、人間が指します（相手の申告）。</source>
         <translation>相手の手は、人間が指します（相手の申告）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="188"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="198"/>
         <source>%1%2</source>
         <comment>side sentence followed by how the sides were decided</comment>
         <translation>%1%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="199"/>
         <source>あなたは先手です。</source>
         <translation>あなたは先手です。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="199"/>
         <source>あなたは後手です。</source>
         <translation>あなたは後手です。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
         <source>先後は双方の乱数で決めました。</source>
         <translation>先後は双方の乱数で決めました。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
         <source>先後は希望どおりです。</source>
         <translation>先後は希望どおりです。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="202"/>
         <source>先後を決めています…</source>
         <translation>先後を決めています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="194"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
         <source>持ち時間: %1</source>
         <translation>持ち時間: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>相手を待っています…</source>
         <translation>相手を待っています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="217"/>
         <source>エンジンを起動しています…</source>
         <translation>エンジンを起動しています…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="227"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="240"/>
         <source>あと %1 秒で取り消されます。</source>
         <translation>あと %1 秒で取り消されます。</translation>
     </message>

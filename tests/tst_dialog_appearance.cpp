@@ -3,6 +3,7 @@
 #include <QAbstractButton>
 #include <QColorDialog>
 #include <QDialogButtonBox>
+#include <QGroupBox>
 #include <QDir>
 #include <QInputDialog>
 #include <QLabel>
@@ -76,6 +77,30 @@ const Setting<int> kInputFontSize{"DialogAppearance/input/fontSize", 0};
 const Setting<int> kInputTestFontSize{"DialogAppearance/inputDialogTest/fontSize", 0};
 const Setting<int> kFooterTestFontSize{"DialogAppearance/footerTest/fontSize", 0};
 const Setting<QSize> kInputTestSize{"DialogAppearance/inputDialogTest/size", QSize()};
+const Setting<int> kWrappedTextTestFontSize{"DialogAppearance/wrappedTextTest/fontSize", 0};
+
+/// 欠けた折り返しの文か、親の外へはみ出したラベルか、同じ親の中でほかの部品と重なったラベルがあれば、その説明を返す
+QString labelLayoutProblem(QWidget* dialog)
+{
+    const QList<QWidget*> widgets = dialog->findChildren<QWidget*>();
+    for (QWidget* widget : widgets) {
+        auto* label = qobject_cast<QLabel*>(widget);
+        if (!label || !label->isVisible()) continue;
+        if (label->wordWrap() && label->height() < label->heightForWidth(label->width())) {
+            return QStringLiteral("clipped: %1").arg(label->text());
+        }
+        if (label->parentWidget() && !label->parentWidget()->rect().contains(label->geometry())) {
+            return QStringLiteral("outside the parent: %1").arg(label->text());
+        }
+        for (QWidget* other : widgets) {
+            if (other == label || !other->isVisible() || other->parentWidget() != label->parentWidget()) continue;
+            if (label->geometry().intersects(other->geometry())) {
+                return QStringLiteral("overlap: %1 / %2").arg(label->text(), other->objectName());
+            }
+        }
+    }
+    return QString();
+}
 } // namespace
 
 class TestDialogAppearance : public QObject
@@ -509,6 +534,44 @@ private slots:
                  qPrintable(QStringLiteral("%1 -> %2").arg(contentBefore).arg(content->height())));
         QCOMPARE(dialog.height() - box->geometry().bottom(), gapBefore);
         QVERIFY(qAbs(box->geometry().center().y() - scale->geometry().center().y()) <= 2);
+        dialog.reject();
+    }
+
+    /// 表示した後に折り返すラベルの文を替えて行が増えたら、ダイアログを広げて欠けさせない（直下のラベルも、囲みの中の
+    /// ラベルも）。DialogFontScale は折り返すラベルの高さを表示したときの文で決めていて、最小の高さの計算は折り返す
+    /// ラベルを1行として数えるので、1行の文を複数行の文に替えてもダイアログは広がらず、行が欠けるか下の部品に重なった
+    void wrappedTextChangeGrowsDialog()
+    {
+        QDialog dialog;
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* note = new QLabel(QStringLiteral("説明の文。").repeated(12), &dialog);
+        note->setWordWrap(true);
+        layout->addWidget(note);
+        auto* status = new QLabel(QStringLiteral("待っています。"), &dialog);
+        status->setWordWrap(true);
+        layout->addWidget(status);
+        auto* group = new QGroupBox(QStringLiteral("囲み"), &dialog);
+        auto* groupLayout = new QVBoxLayout(group);
+        auto* detail = new QLabel(QStringLiteral("詳しい説明。"), group);
+        detail->setWordWrap(true);
+        groupLayout->addWidget(detail);
+        layout->addWidget(group);
+        auto* box = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+        layout->addWidget(box);
+        DialogFontScale::install(&dialog, kWrappedTextTestFontSize);
+        dialog.resize(360, 10);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(50);
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        const int heightBefore = dialog.height();
+
+        status->setText(QStringLiteral("状態が変わったことを知らせる長い文。").repeated(6));
+        detail->setText(QStringLiteral("囲みの中の長い説明の文。").repeated(6));
+        QTRY_VERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        QVERIFY(dialog.height() > heightBefore);
+        // 決定ボタンは見えたまま
+        QVERIFY(dialog.rect().contains(box->geometry()));
         dialog.reject();
     }
 

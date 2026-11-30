@@ -59,6 +59,8 @@ protected:
 private:
     DialogFontScale(QDialog* dialog, const Setting<int>& fontSize, const Options& options);
     void applySize(int size);
+    /// 折り返すラベルの高さと大きさの決め直しを、次のイベントループで1回だけ行う
+    void scheduleLayoutUpdate();
     void updateLayout();
     bool attachToLayout();
     void ensureContentFits();
@@ -73,6 +75,7 @@ private:
     const Setting<QSize>* m_sizeSetting = nullptr;
     bool m_ownButtons = true;   ///< A-/A+ をこの部品が作って操作列に置いた
     bool m_attached = false;
+    bool m_layoutUpdatePending = false;   ///< updateLayout を予約してある
 };
 
 #endif // DIALOGFONTSCALE_H

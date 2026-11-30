@@ -274,11 +274,19 @@ void DialogFontScale::applySize(int size)
         m_dialog->layout()->invalidate();
         m_dialog->layout()->activate();
     }
+    scheduleLayoutUpdate();
+}
+
+void DialogFontScale::scheduleLayoutUpdate()
+{
+    if (m_layoutUpdatePending) return;
+    m_layoutUpdatePending = true;
     QTimer::singleShot(0, this, &DialogFontScale::updateLayout);
 }
 
 void DialogFontScale::updateLayout()
 {
+    m_layoutUpdatePending = false;
     // QMessageBox は文の折り返しと大きさ（固定サイズ）を自分で計算し直す
     if (qobject_cast<QMessageBox*>(m_dialog)) return;
     DialogUtils::fitWrappedLabels(m_dialog);
@@ -321,7 +329,11 @@ bool DialogFontScale::eventFilter(QObject* watched, QEvent* event)
     }
     if (watched == m_dialog && event->type() == QEvent::Hide && m_sizeSetting)
         DialogUtils::saveDialogSize(m_dialog, *m_sizeSetting);
-    if (watched == m_dialog && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
-        QTimer::singleShot(0, this, &DialogFontScale::updateLayout);
+    // 折り返すラベルの高さは今の文で決めてあるので、表示・大きさの変更のほか、文が替わったとき（配置のやり直しの
+    // 知らせが届く）にも決め直す。決め直さないと、増えた行が欠けるか下の部品に重なる（最小の高さの計算は、折り返す
+    // ラベルを1行として数えるので、ダイアログは広がらない）
+    if (watched == m_dialog
+        && (event->type() == QEvent::Resize || event->type() == QEvent::Show || event->type() == QEvent::LayoutRequest))
+        scheduleLayoutUpdate();
     return QWidget::eventFilter(watched, event);
 }
