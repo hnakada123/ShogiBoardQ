@@ -17568,37 +17568,42 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeRetrogradeCheckpoint</name>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="47"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="90"/>
         <source>チェックポイントの保存先がシンボリックリンクなので、保存しません。</source>
         <translation>检查点的保存位置是符号链接，因此不保存。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="51"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="94"/>
         <source>チェックポイント保存先ディレクトリを作成できませんでした。</source>
         <translation>无法创建检查点保存目录。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="77"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="106"/>
+        <source>チェックポイントを保存できませんでした: %1</source>
+        <translation>无法保存检查点: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="157"/>
         <source>チェックポイントファイルを開けません: %1</source>
         <translation>无法打开检查点文件: %1</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="85"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="165"/>
         <source>チェックポイントファイルの JSON が不正です: %1</source>
         <translation>检查点文件的 JSON 格式无效: %1</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="91"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="171"/>
         <source>未対応のチェックポイントバージョンです。</source>
         <translation>不支持的检查点版本。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="98"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="178"/>
         <source>チェックポイントの目標手数 (%1) が指定 (%2) と一致しません。</source>
         <translation>检查点的目标步数 (%1) 与指定的步数 (%2) 不一致。</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="109"/>
+        <location filename="../../src/analysis/tsumeretrogradecheckpoint.cpp" line="189"/>
         <source>チェックポイントの厳密検証条件（最終手許容・駒余り禁止）が指定と一致しません。</source>
         <translation>检查点的严格验证条件（最终步允许别解/禁止余子）与指定设置不一致。</translation>
     </message>

@@ -26,8 +26,12 @@ class TsumeRetrogradeCheckpoint
 public:
     /// 版と生成の条件を書いた、チェックポイントの根（ここに探索の状態を足していく）
     static QJsonObject begin(const TsumeRetrogradeGenerator::Settings& settings);
-    /// path へ原子的に保存する（フォルダが無ければ作る）
+    /// path へ原子的に保存する（フォルダが無ければ作る）。保存先がシンボリックリンクなら断る
     static bool save(const QString& path, const QJsonObject& root, QString* errorMessage = nullptr);
+    /// path の名前を bytes の中身のファイルで原子的に置き換える。Unix では、同じフォルダに一時ファイルを
+    /// O_EXCL・O_NOFOLLOW で作って書き、renameat で名前を置き換える（名前にリンクがあってもたどらず、
+    /// リンクそのものを置き換える。前の通常のファイルの権限は引き継ぐ）。フォルダは作らない
+    static bool writeFile(const QString& path, const QByteArray& bytes, QString* errorMessage = nullptr);
     /// path を読み、版と条件が settings に合えば根を返す。合わなければ nullopt（理由は errorMessage）
     static std::optional<QJsonObject> load(const QString& path, const TsumeRetrogradeGenerator::Settings& settings,
                                            QString* errorMessage = nullptr);

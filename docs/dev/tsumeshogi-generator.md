@@ -480,7 +480,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ### チェックポイント保存と再開
 
-- `checkpointPath` を指定すると、`checkpointIntervalSec`（既定30秒）ごと・最大到達手数の更新時・厳密証明の開始/採択時・停止時に `QSaveFile` で原子的にチェックポイント JSON（`checkpoint_version = 2`）を保存する。保存先がシンボリックリンクなら、保存のたびに断る（共有のフォルダで、最初の保存までに置かれたリンクで別のファイルを書き換えない）。
+- `checkpointPath` を指定すると、`checkpointIntervalSec`（既定30秒）ごと・最大到達手数の更新時・厳密証明の開始/採択時・停止時に原子的にチェックポイント JSON（`checkpoint_version = 2`）を保存する（`TsumeRetrogradeCheckpoint::writeFile`）。保存先がシンボリックリンクなら、保存のたびに断る。Unix では `QSaveFile` を使わず、同じフォルダに一時ファイルを `O_EXCL`・`O_NOFOLLOW` で作って書き、`renameat` で名前を置き換える（`QSaveFile` はリンク先を書き換えるので、確かめてから書くまでの間に共有のフォルダへ置かれたリンクで、別のファイルを書き換えうる。`rename` はリンクをたどらず名前そのものを置き換え、ほかの利用者のリンクを置き換えられないスティッキービットのフォルダでは失敗する）。前の途中保存の権限は引き継ぐ。Windows は `QSaveFile` で書く。
 - 保存内容には設定、乱数シードと消費回数・内部状態（`rng.seed` / `rng.draws` / `rng.state`）、累計経過時間と統計、各手数層のフロンティア、リペアキュー、評価キュー（最大256件、中断中の評価・初手検査対象を先頭へ戻す）・証明待ちキュー、進行中の `TsumeStrictCertifier` 状態（`toJson()`）、確定済み厳密キャッシュ（`m_strictCache`）、既採択局面が含まれる。
 - `resumeFromCheckpoint = true` で開始すると、これらを復元して中断箇所から再開する。
 - 途中保存は人から受け取ることもあるので、ファイルの中身を確かめてから戻す（`TsumeRetrogradeBeam::readJson`・`TsumeCertificationPipeline::fromJson`。セキュリティ監査 2026-11-30 の T4・T5・T6・I2）。

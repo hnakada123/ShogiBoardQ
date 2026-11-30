@@ -28,7 +28,7 @@
   - 設定・データ・キャッシュは `SHOGIBOARDQ_*_HOME` で実験用のフォルダに向けた
 - 監査ではソースを変更していない。
 
-> **修正の進み具合**: 2026-11-30 に全項目を直した。ShogiBoardQ の修正は e4ab11f6 で main へ push し、I15 の Hayanagi 本体の修正は Hayanagi の c130460 で push して、サブモジュールの参照を更新した。各項目の内容と確かめた範囲は「7. 修正の記録」にある。
+> **修正の進み具合**: 2026-11-30 に全項目を直した。ShogiBoardQ の修正は e4ab11f6 で main へ push し、I15 の Hayanagi 本体の修正は Hayanagi の c130460 で push して、サブモジュールの参照を更新した。T7 の残り（保存先を確かめてから書くまでの間）も、その後の修正で無くした。各項目の内容と確かめた範囲は「7. 修正の記録」にある。
 >
 > **この文書の置き場所**: リポジトリは公開で、`docs/` は GitHub Pages で公開される。そのため、直すまでは git 管理外に置き、修正を push してから `docs/dev/` に移した。公開にあたり、手元のパスと実験の記録を除いた。
 
@@ -300,7 +300,7 @@
 | T10 | 読み込みに停止の旗を渡し、閉じる・別のファイルを開くときに止める（破棄で待たない）。参考手順は局面集全体で 200万手までだけを持ち、position コマンドの手は指した後に捨てる（`QList::clear()` は容量を手放さないので空の一覧を入れる）。読み終えた文は持ち続けない | 255MiB の局面集で、閉じるときの待ち 33.9秒 → 6ms、読み込みのピーク 4.4GiB → 939MiB（大半はファイルのバイト列と文字列）。試験 `referenceMovesAreKeptUpToTheLimit` |
 | I17 | 「応手の一覧」を閉じたら調査を止め、窓を手放す | コード（GUI 試験 `tst_tsume_play_gui` は通る） |
 | T9 | core の SFEN の持ち駒の枚数を ASCII の数字に限り、0 から始まる枚数を断る（Hayanagi と同じ規則）。局面集の SFEN の行は正規化した SFEN を渡す。判定器が読めない問題は、前の問題を続けずに Failed にし、問題の局面を見せる | 試験 `handCountsAreAsciiDigitsNotStartingWithZero`、`tst_tsume_play` の追加の検査 |
-| T7 | 途中保存の保存のたびに、保存先がシンボリックリンクなら断る（リンクを確かめてから書くまでの間はなお残る） | コード |
+| T7 | 途中保存の保存のたびに、保存先がシンボリックリンクなら断る。Unix では `QSaveFile` をやめ、同じフォルダに一時ファイルを `O_EXCL`・`O_NOFOLLOW` で作って書き、`renameat` で名前を置き換える（`TsumeRetrogradeCheckpoint::writeFile`。確かめた後に置かれたリンクもたどらない。後から追加の修正） | 試験 `checkpointWriteDoesNotFollowLinks`（保存先にリンクがあっても、リンク先を書き換えずに名前を置き換える。前の権限を引き継ぎ、一時ファイルを残さない）。`QSaveFile` は同じ条件でリンク先を書き換えることを確かめた |
 | I12 | データ・キャッシュのフォルダを所有者だけ（0700）、`tsume_progress.sqlite`・`tsume_cache.sqlite`（と -wal・-shm）を 0600 にする（`AppPaths::ensurePrivateDirectory`・`restrictToOwner`） | コード |
 | I3 | 証明の CheckBase・TrimProbe のエンジンの詰みの答えは、手順が正しいときだけ使い（正しくなければ判定不能）、キャッシュに入れる。逆算生成の厳密キャッシュも同じ | コード・既存の試験 |
 | I4 | CLI の verify-tsume・generate-tsume も、GUI の判定と同じエンジンのオプション（`requiredOptions()`）を送る（エンジンが報告したものだけ） | 既存の試験（本物の KomoringHeights では未確認） |
@@ -322,7 +322,6 @@
 - ASan+UBSan: 直した版で ASan+UBSan 版を作り直し、監査のときのファズを回し直した。内蔵探索と局面演算（6つの種で計 1.44万局面）、対局の流れ（4つの種で各 1500手順。問題の切り替え・画面とサービスの破棄・応手の一覧・変化・コピー）とも報告なし。
 - 試験: CTest 160件すべて通る（構造の上限・層の依存・翻訳・MCP の試験を含む）。`tests/gui` の `tst_tsume_collection_gui`（22件）・`tst_tsume_play_gui`（38件）・`tst_tsumeshogi_generator_gui`（8件）・`tst_tsume_search_dialog`（9件）も通る。
 - 残り
-  - T7 は確かめてから書くまでの短い間が残る（`openat(O_NOFOLLOW)` にすれば無くなる）。
   - 途中保存の厳密キャッシュの詰み・不詰と、進行中の証明の「検証済み」の段階は、形を確かめるだけで中身は信じる（人から受け取った途中保存では、唯一解の主張は崩れうる。出力する手順が正しい詰み手順であることは確かめる）。
   - 一度だけ、`tst_tsumeshogi_retrograde` の全体の実行で `endToEndGrowAndResumeWithMockEngine` の再開が 68秒かかって制限（60秒）を超えた。その後の全体の実行4回（CTest を含む）・単独の実行8回は通った（単独は 1.4秒）。時間で区切る処理を含むので、負荷で遅れることがある。
 

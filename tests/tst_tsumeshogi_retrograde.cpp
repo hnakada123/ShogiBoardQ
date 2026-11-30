@@ -25,7 +25,9 @@
 #include <tsume.h>
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1041,6 +1043,50 @@ private slots:
         QCOMPARE(item->sfen, kUnique1);
         QCOMPARE(item->allowTrimOnReject, false);
         QCOMPARE(restored.rng()(), expectedNextRand);
+    }
+
+    void checkpointWriteDoesNotFollowLinks()
+    {
+#ifndef Q_OS_UNIX
+        QSKIP("Unix だけで名前の置き換えを確かめる");
+#else
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString victim = dir.filePath(QStringLiteral("victim.txt"));
+        {
+            QFile file(victim);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QCOMPARE(file.write("victim"), 6);
+        }
+        const auto contents = [](const QString& path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+
+        // 保存先のリンクは断る（リンク先を書き換えない）
+        const QString linked = dir.filePath(QStringLiteral("linked.json"));
+        QVERIFY(QFile::link(victim, linked));
+        TsumeRetrogradeGenerator::Settings s = shortGrowSettings();
+        QString error;
+        QVERIFY(!TsumeRetrogradeCheckpoint::save(linked, TsumeRetrogradeCheckpoint::begin(s), &error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(contents(victim), QByteArray("victim"));
+
+        // 確かめた後にリンクを置かれても、書くときにたどらず、名前を置き換える（監査 2026-11-30 T7）
+        const QString path = dir.filePath(QStringLiteral("cp.json"));
+        QVERIFY(QFile::link(victim, path));
+        QVERIFY2(TsumeRetrogradeCheckpoint::writeFile(path, "{}", &error), qPrintable(error));
+        QCOMPARE(contents(victim), QByteArray("victim"));
+        QVERIFY(!QFileInfo(path).isSymLink());
+        QCOMPARE(contents(path), QByteArray("{}"));
+
+        // 前の途中保存の権限を引き継ぎ、一時ファイルを残さない
+        QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+        QVERIFY(TsumeRetrogradeCheckpoint::save(path, TsumeRetrogradeCheckpoint::begin(s), &error));
+        QCOMPARE(QFile::permissions(path) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+        QVERIFY(TsumeRetrogradeCheckpoint::load(path, s, &error).has_value());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 3);
+#endif
     }
 
     void checkpointRejectsDegenerateRngState()
