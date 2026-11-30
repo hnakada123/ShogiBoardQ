@@ -10,10 +10,32 @@
 #include <QPainter>
 #include <QStyledItemDelegate>
 
+/**
+ * @brief 表のセルを控えめなボタンとして描く（文字のないセルはボタンを描かず、押せない行）
+ *
+ * ボタンの表面は、セルの文字か、盤の印（Face::BoardIcon。セルの文字は自動化 API と読み上げの名前に使う）。
+ */
 class TableButtonDelegate : public QStyledItemDelegate
 {
 public:
-    using QStyledItemDelegate::QStyledItemDelegate;
+    /// ボタンの表面
+    enum class Face {
+        Text,       ///< セルの文字
+        BoardIcon,  ///< 盤の印（9マスの格子）
+    };
+
+    explicit TableButtonDelegate(QObject* parent = nullptr, Face face = Face::Text)
+        : QStyledItemDelegate(parent)
+        , m_face(face)
+    {
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        if (m_face == Face::Text) return QStyledItemDelegate::sizeHint(option, index);
+        const int side = option.fontMetrics.height();
+        return QSize(side + 20, side + 4);
+    }
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override
@@ -36,12 +58,37 @@ public:
         painter->setPen(emphasized ? TableStyles::selectionAccent() : QColor(0xcc, 0xd4, 0xdc));
         painter->setBrush(emphasized ? TableStyles::selectionBackground() : QColor(0xf7, 0xf8, 0xfa));
         painter->drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
-        painter->setFont(cell.font);
         painter->setPen(TableStyles::selectionText());
-        painter->drawText(rect, Qt::AlignCenter,
-                          cell.fontMetrics.elidedText(label, Qt::ElideRight, rect.width() - 4));
+        if (m_face == Face::BoardIcon) {
+            drawBoardIcon(painter, rect);
+        } else {
+            painter->setFont(cell.font);
+            painter->drawText(rect, Qt::AlignCenter,
+                              cell.fontMetrics.elidedText(label, Qt::ElideRight, rect.width() - 4));
+        }
         painter->restore();
     }
+
+private:
+    /// 盤の印（外枠と縦横2本ずつの線）を rect の中央に描く
+    static void drawBoardIcon(QPainter* painter, const QRect& rect)
+    {
+        const qreal side = qMax<qreal>(8, qMin(rect.width(), rect.height()) - 8);
+        const QRectF board(rect.center().x() - side / 2 + 0.5, rect.center().y() - side / 2 + 0.5, side, side);
+        QPen pen = painter->pen();
+        pen.setWidthF(1.2);
+        painter->setPen(pen);
+        painter->setBrush(Qt::NoBrush);
+        painter->drawRoundedRect(board, 1.5, 1.5);
+        for (int i = 1; i < 3; ++i) {
+            const qreal x = board.left() + board.width() * i / 3;
+            const qreal y = board.top() + board.height() * i / 3;
+            painter->drawLine(QPointF(x, board.top()), QPointF(x, board.bottom()));
+            painter->drawLine(QPointF(board.left(), y), QPointF(board.right(), y));
+        }
+    }
+
+    Face m_face = Face::Text;
 };
 
 #endif // TABLEBUTTONDELEGATE_H

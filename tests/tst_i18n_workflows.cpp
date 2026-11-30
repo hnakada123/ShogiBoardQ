@@ -270,20 +270,24 @@ private slots:
         first.blackScore = UsiScore::cp(-100);   // 後手番の開始局面（手番側から見た 100）
         first.pv = PvText::play(history.at(0), QStringList{QStringLiteral("3c3d"), QStringLiteral("7g7f")});
         handler.append(first);
-        QCOMPARE(model.index(0, 3).data().toString(), QStringLiteral("-100"));
+        QCOMPARE(model.index(0, KifuAnalysisListModel::EvaluationColumn).data().toString(), QStringLiteral("-100"));
         PlyAnalysis second;
         second.ply = 1;
         second.blackScore = UsiScore::cp(200);
         second.pv = PvText::play(history.at(1), QStringList{QStringLiteral("7g7f")});
         handler.append(second);
-        QCOMPARE(model.index(1, 3).data().toString(), QStringLiteral("200"));
-        QCOMPARE(model.index(1, 1).data().toString(), QStringLiteral("△P-3d"));
-        QCOMPARE(model.index(1, 2).data().toString(), QStringLiteral("◯"));
+        QCOMPARE(model.index(1, KifuAnalysisListModel::EvaluationColumn).data().toString(), QStringLiteral("+200"));
+        QCOMPARE(model.candidateText(1), QStringLiteral("△P-3d"));
+        // 最善手と同じ手は、判定の列に「最善手」、最善手の列に「指し手と同じ」と出す
+        QVERIFY(model.row(1)->matchesCandidate());
+        QCOMPARE(model.index(1, KifuAnalysisListModel::QualityColumn).data().toString(), QStringLiteral("最善手"));
+        QCOMPARE(model.index(1, KifuAnalysisListModel::CandidateColumn).data().toString(), QStringLiteral("指し手と同じ"));
         // Equal labels must not create a match between different positions.
         KifuAnalysisRow otherPosition = *model.row(1);
         otherPosition.candidateSfen = history.last();
         model.appendRow(otherPosition);
-        QVERIFY(model.index(2, 2).data().toString().isEmpty());
+        QVERIFY(!model.row(2)->matchesCandidate());
+        QCOMPARE(model.index(2, KifuAnalysisListModel::CandidateColumn).data().toString(), model.candidateText(2));
     }
 
     void importDisplayAndExport_data()

@@ -20,6 +20,11 @@ QString tableKey(const char* format, int table)
     return QString::fromLatin1(format).arg(table);
 }
 
+/// 列を組み替える前の棋譜解析の結果の表の、読み筋より前の列の数（判定列を足した後）と、指し手・候補手の列
+constexpr int kLegacyKifuAnalysisColumns = 8;
+constexpr int kLegacyMoveColumn = 0;
+constexpr int kLegacyCandidateColumn = 1;
+
 /// 以前の版が2つ目のエンジンの表の列幅を別に保存していた配列の番号
 constexpr int kLegacySecondEngineTable = 1;
 
@@ -63,10 +68,14 @@ ListSetting<int> kifuAnalysisColumnWidths()
         s.remove(key);
         widths.set(values);
     }
-    // 判定列を足す前の保存（列が1つ少ない）は、盤面列の位置をずらして引き継ぐ
-    if (QList<int> saved = widths(); saved.size() == kKifuAnalysisSizedColumns - 1) {
-        saved.insert(kKifuAnalysisQualityColumn, 0);
-        widths.set(saved);
+    // 列を組み替える前の保存（判定列を足した後の8列と、その前の7列。どちらも指し手・候補手が先頭の2列）は、
+    // 指し手と候補手の幅だけを今の列の位置へ移す（判定・損失・形勢・盤面は描き方が変わったので内容に合わせ直す）
+    if (const QList<int> saved = widths(); saved.size() == kLegacyKifuAnalysisColumns
+                                           || saved.size() == kLegacyKifuAnalysisColumns - 1) {
+        QList<int> moved(kKifuAnalysisSizedColumns, 0);
+        moved[kKifuAnalysisMoveColumn] = saved.at(kLegacyMoveColumn);
+        moved[kKifuAnalysisCandidateColumn] = saved.at(kLegacyCandidateColumn);
+        widths.set(moved);
     }
     return widths;
 }

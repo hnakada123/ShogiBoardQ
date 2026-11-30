@@ -2,28 +2,37 @@
 #define ANALYSISRESULTSPANEL_H
 
 /// @file analysisresultspanel.h
-/// @brief 棋譜解析の結果ドックの中身（結果の表・停止ボタン・文字の大きさ）
+/// @brief 棋譜解析の結果ドックの中身（まとめ・絞り込み・結果の表・選んだ手の説明・停止ボタン・文字の大きさ）
 
 #include <QWidget>
 #include "pvtableview.h"
 #include <QHeaderView>
 
 #include "fontsizehelper.h"
+#include "kifuanalysisfilter.h"
 class QAbstractItemModel;
+class QButtonGroup;
 class QTimer;
 class QPushButton;
 class QLabel;
 class QMenu;
+class QScrollArea;
+class QSplitter;
+class QToolButton;
 class ElideLabel;
 class QProgressBar;
+class KifuAnalysisDetailView;
 class KifuAnalysisListModel;
+class KifuAnalysisSummaryView;
 class ColumnWidthMemory;
 
 /**
  * @brief 棋譜解析の結果ドックの中身を作り、結果の表を表示する
  *
- * 結果の表・進み具合・停止ボタン・文字の大きさの操作を持つ。部品はコンストラクタで作る。
- * 行の選択・盤面の表示・停止はシグナルで KifuAnalysisController に知らせる。ドックの表示は受け手が行う。
+ * 先手・後手のまとめ（KifuAnalysisSummaryView）・表に出す手の絞り込み・結果の表・選んだ手の説明
+ * （KifuAnalysisDetailView）・進み具合・停止ボタン・文字の大きさの操作を持つ。部品はコンストラクタで作る。
+ * 絞り込みは表の行を隠すだけなので、行の番号はモデルの行のまま。行の選択・盤面の表示・停止・判定の基準の
+ * 表示はシグナルで KifuAnalysisController に知らせる。ドックの表示は受け手が行う。
  */
 class AnalysisResultsPanel : public QWidget
 {
@@ -54,6 +63,10 @@ public:
     /// 表示中の局面に合わせて行を選ぶ（通知しない。範囲外なら選択解除、解析中は変更しない）
     void selectRow(int row);
 
+    /// 表に出す手の条件（出さない行は隠す）
+    KifuAnalysisFilter filter() const { return m_filter; }
+    void setFilter(const KifuAnalysisFilter& filter);
+
 signals:
     /// 中止ボタン押下時に発行（→ KifuAnalysisController::stop）
     void stopRequested();
@@ -66,6 +79,9 @@ signals:
 
     /// 行を右クリックした（受け手が menu に項目を足す）
     void rowContextMenuAboutToShow(int row, QMenu* menu);
+
+    /// 「判定の基準」・まとめの「?」が押された（→ KifuAnalysisController が判定の基準と用語を開く）
+    void helpRequested();
 
 private slots:
     /// 列幅再計算を遅延実行する
@@ -89,7 +105,26 @@ private slots:
     /// 選択行変更時に通知を行う
     void onTableSelectionChanged(const QModelIndex& current, const QModelIndex& previous);
 
+    /// 「表示する手」・「手番」のボタンが押された
+    void onMovesFilterChosen(int id);
+    void onSideFilterChosen(int id);
+    /// まとめの判定の数が押された（その手番のその判定の手だけを出す）
+    void onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
+    /// まとめの損失の大きかった手が押された（絞り込みを解いてその行を選ぶ）
+    void onLargestLossRequested(int row);
+    /// 絞り込みを解く
+    void clearFilter();
+    /// 表と説明の境目を動かした（保存する）
+    void onSplitterMoved();
+    /// 利用者が境目を決めるまでは、表と説明の高さを領域の高さから決める
+    void fitSplitter();
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
+    /// 表と説明の高さを決め直す（次のイベントループで1回）
+    void scheduleSplitterFit();
     /// ヘッダー列設定を適用する
     void setupHeaderConfiguration();
 
@@ -100,6 +135,11 @@ private:
     void applyFontSize(int size);
     void updateProgress();
     void updateSummary();
+    /// 絞り込みの帯（ボタンの押下・解除の札）を今の条件に合わせる
+    void updateFilterBar();
+    /// first 行目から最後の行まで、条件に合わない行を隠す
+    void applyFilter(int first = 0);
+    QWidget* createFilterBar();
 
     PvTableView* m_view = nullptr;          ///< 解析結果テーブル（読み筋の表）
     QHeaderView* m_header = nullptr;        ///< テーブルヘッダー
@@ -107,7 +147,19 @@ private:
     QPushButton* m_fontDecrease = nullptr;
     QPushButton* m_fontIncrease = nullptr;
     QLabel* m_statusLabel = nullptr;
-    QLabel* m_summaryLabel = nullptr;       ///< 先手・後手別の一致率・平均損失・悪手数のサマリー
+    QPushButton* m_helpButton = nullptr;    ///< 判定の基準と用語を開く
+    KifuAnalysisSummaryView* m_summary = nullptr;   ///< 先手・後手のまとめと損失の大きかった手
+    QButtonGroup* m_movesGroup = nullptr;   ///< 表示する手（KifuAnalysisFilter::Moves の番号）
+    QButtonGroup* m_sideGroup = nullptr;    ///< 手番（KifuAnalysisFilter::Side の番号）
+    QLabel* m_filterPill = nullptr;         ///< 絞り込んでいるときの説明と出している手の数
+    QToolButton* m_clearFilter = nullptr;   ///< 絞り込みを解く
+    QWidget* m_filterPillBox = nullptr;
+    QSplitter* m_splitter = nullptr;        ///< 結果の表と選んだ手の説明
+    QScrollArea* m_detailArea = nullptr;    ///< 選んだ手の説明を入れる領域（高さが足りなければスクロールする）
+    KifuAnalysisDetailView* m_detail = nullptr;
+    bool m_splitterAuto = true;             ///< 境目を保存していない（領域の高さから配分する）
+    bool m_splitterFitPending = false;
+    KifuAnalysisFilter m_filter;
     ElideLabel* m_engineLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;
     QTimer* m_reflowTimer;              ///< 再レイアウト遅延実行タイマー（thisが所有）

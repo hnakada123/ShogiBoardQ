@@ -18,6 +18,7 @@ class KifuAnalysisRowPresenter;
 class QDockWidget;
 class EvaluationGraphPresenter;
 class KifuAnalysisDialog;
+class KifuAnalysisHelpDialog;
 class KifuAnalysisListModel;
 class KifuNavigationController;
 class KifuNavigationState;
@@ -74,6 +75,8 @@ public slots:
     void showDialogAndStart();
     /// メニューの「解析中止」・結果の表の「中止」
     void stop();
+    /// 結果の表の「判定の基準」・まとめの「?」: 判定の基準と用語を開く（開いていれば前に出す）
+    void showHelp();
 
 private slots:
     void onPlyStarted(int ply);
@@ -101,6 +104,7 @@ private:
 
     Deps m_deps;
     QPointer<AnalysisResultsPanel> m_resultsPanel;
+    QPointer<KifuAnalysisHelpDialog> m_help;   ///< 判定の基準と用語（開いている間だけ）
     std::unique_ptr<KifuAnalysisRowPresenter> m_rows;   ///< 解析1回分の結果を表の行にする
     /// 解析を終えた局面の評価値（先手から見た値）。次の局面に移るときにグラフに足す
     struct PendingPlot {

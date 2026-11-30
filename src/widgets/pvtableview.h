@@ -26,6 +26,7 @@ public:
     struct Columns {
         QList<int> numeric;   ///< 右寄せの3桁区切りで出す列
         int board = -1;       ///< 読み筋の局面を開くボタンの列
+        bool boardIcon = false;  ///< ボタンに文字の代わりに盤の印を描く
         int pv = -1;          ///< 読み筋の列
     };
 

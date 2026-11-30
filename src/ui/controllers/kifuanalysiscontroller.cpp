@@ -7,6 +7,8 @@
 #include "notificationpresenter.h"
 #include "evaluationgraphpresenter.h"
 #include "kifuanalysisdialog.h"
+#include "kifuanalysishelpdialog.h"
+#include "dialogutils.h"
 #include "kifuanalysislistmodel.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
@@ -30,6 +32,7 @@ KifuAnalysisController::KifuAnalysisController(const Deps& deps, QObject* parent
     connect(m_resultsPanel, &AnalysisResultsPanel::boardRequested,
             this, &KifuAnalysisController::onResultRowDoubleClicked);
     connect(m_resultsPanel, &AnalysisResultsPanel::rowSelected, this, &KifuAnalysisController::onResultRowSelected);
+    connect(m_resultsPanel, &AnalysisResultsPanel::helpRequested, this, &KifuAnalysisController::showHelp);
     KifuAnalysisSession* const session = m_deps.session;
     connect(session, &KifuAnalysisSession::plyStarted, this, &KifuAnalysisController::onPlyStarted);
     connect(session, &KifuAnalysisSession::plyAnalyzed, this, &KifuAnalysisController::onPlyAnalyzed);
@@ -156,6 +159,18 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
 void KifuAnalysisController::stop()
 {
     m_deps.session->stop();
+}
+
+void KifuAnalysisController::showHelp()
+{
+    if (!m_help) {
+        // 結果の表を見ながら読めるよう、モーダルにしない（閉じたら壊す）
+        m_help = new KifuAnalysisHelpDialog(m_resultsPanel ? m_resultsPanel->window() : m_deps.parentWidget);
+        m_help->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    DialogUtils::showWindow(m_help);
+    m_help->raise();
+    m_help->activateWindow();
 }
 
 void KifuAnalysisController::finishRun(bool completed)

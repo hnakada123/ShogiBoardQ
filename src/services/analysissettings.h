@@ -8,6 +8,7 @@
 /// 盤の矢印の表示の設定。
 
 #include <QMetaType>
+#include <QByteArray>
 #include <QSize>
 #include <QList>
 #include <QString>
@@ -153,15 +154,20 @@ inline const Setting<int> kifuAnalysisDialogFontSize{"KifuAnalysis/dialogFontSiz
 /// いたので、保存してある値は結果ドックが引き継ぐ（ダイアログは kifuAnalysisDialogFontSize から始め直す）
 inline const BoundedSetting<int> kifuAnalysisResultsFontSize{"KifuAnalysis/fontSize", 10, 8, 24};
 
-/// 解析結果の表の読み筋より前の列数と、判定列の位置（models の KifuAnalysisListModel::Column と同じ番号。
+/// 解析結果の表の読み筋より前の列数と、指し手・最善手の列の位置（models の KifuAnalysisListModel::Column と同じ番号。
 /// services は models を include できないので、ここに番号を書き、表の部品が static_assert で照らす）
-inline constexpr int kKifuAnalysisSizedColumns = 8;
-inline constexpr int kKifuAnalysisQualityColumn = 6;
+inline constexpr int kKifuAnalysisSizedColumns = 6;
+inline constexpr int kKifuAnalysisMoveColumn = 0;
+inline constexpr int kKifuAnalysisCandidateColumn = 4;
 
 /// 解析結果の表の読み筋より前の列の幅（列ごと。0 は内容に合わせる）。
 /// 以前の版が1つの値（QVariantList）で保存していれば、初めて読むときに配列に移す。
-/// 判定列を足す前の保存（列が1つ少ない）は、判定列に 0 を入れて引き継ぐ
+/// 列を組み替える前の保存（指し手・候補手・一致・評価値・形勢・評価値差・判定・盤面の8列と、判定のない7列）は、
+/// 指し手と候補手（エンジンの最善手）の幅だけを引き継ぎ、ほかの列は内容に合わせる
 ListSetting<int> kifuAnalysisColumnWidths();
+
+/// 解析結果の表と選んだ手の説明の境目（QSplitter::saveState。空なら既定の配分）
+inline const Setting<QByteArray> kifuAnalysisSplitterState{"KifuAnalysis/splitterState", QByteArray()};
 
 /// 1手あたりの思考時間・秒（デフォルト: 3）
 inline const Setting<int> kifuAnalysisByoyomiSec{"KifuAnalysis/byoyomiSec", 3};
@@ -178,6 +184,11 @@ inline const Setting<int> kifuAnalysisEndPly{"KifuAnalysis/endPly", -1};
 
 /// 棋譜解析ダイアログのウィンドウサイズ（デフォルト: 560x380）
 inline const Setting<QSize> kifuAnalysisDialogSize{"SizeRelated/kifuAnalysisDialogSize", QSize(560, 380)};
+
+/// 「判定の基準と用語」ダイアログのウィンドウサイズ（デフォルト: 560x680）
+inline const Setting<QSize> kifuAnalysisHelpDialogSize{"SizeRelated/kifuAnalysisHelpDialogSize", QSize(560, 680)};
+/// 「判定の基準と用語」ダイアログのフォントサイズ（0 は未保存。ダイアログの元の大きさから始める）
+inline const Setting<int> kifuAnalysisHelpDialogFontSize{"KifuAnalysis/helpDialogFontSize", 0};
 
 // --- 検討モード ---
 

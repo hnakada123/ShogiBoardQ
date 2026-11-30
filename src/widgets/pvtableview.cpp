@@ -30,7 +30,10 @@ PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QW
 
     auto* numeric = new NumericRightAlignCommaDelegate(this);
     for (const int column : std::as_const(m_columns.numeric)) setItemDelegateForColumn(column, numeric);
-    if (m_columns.board >= 0) setItemDelegateForColumn(m_columns.board, new TableButtonDelegate(this));
+    if (m_columns.board >= 0) {
+        const auto face = m_columns.boardIcon ? TableButtonDelegate::Face::BoardIcon : TableButtonDelegate::Face::Text;
+        setItemDelegateForColumn(m_columns.board, new TableButtonDelegate(this, face));
+    }
     if (m_columns.pv >= 0) setItemDelegateForColumn(m_columns.pv, new PvTextDelegate(this));
 
     verticalHeader()->setVisible(false);

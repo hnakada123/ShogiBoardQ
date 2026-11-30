@@ -1,0 +1,267 @@
+/// @file kifuanalysishelpdialog.cpp
+/// @brief 棋譜解析の「判定の基準と用語」の実装
+
+#include "kifuanalysishelpdialog.h"
+
+#include <QDialogButtonBox>
+#include <QFrame>
+#include <QGridLayout>
+#include <QLabel>
+#include <QLocale>
+#include <QPainter>
+#include <QScrollArea>
+#include <QVBoxLayout>
+
+#include "analysissettings.h"
+#include "dialogfontscale.h"
+#include "kifuanalysislistmodel.h"
+#include "kifuanalysisstyle.h"
+
+namespace {
+QString number(int value)
+{
+    static const QLocale grouping(QLocale::English, QLocale::UnitedStates);
+    return grouping.toString(value);
+}
+
+/// 形勢のものさし（後手の勝勢から先手の勝勢までの9段と、境目の評価値）
+class BalanceScale : public QWidget
+{
+public:
+    explicit BalanceScale(QWidget* parent)
+        : QWidget(parent)
+    {
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAccessibleName(KifuAnalysisHelpDialog::tr("形勢のものさし"));
+    }
+
+    QSize sizeHint() const override
+    {
+        const QFontMetrics fm(font());
+        return QSize(fm.horizontalAdvance(QStringLiteral("やや有利")) * 9, 14 + 6 + fm.height() * 3 + 6);
+    }
+    QSize minimumSizeHint() const override { return QSize(240, sizeHint().height()); }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        static const QColor colors[] = {
+            QColor(0x8A, 0x45, 0x10), QColor(0xC2, 0x67, 0x19), QColor(0xE0, 0x9A, 0x5C), QColor(0xF2, 0xCB, 0xA6),
+            QColor(0xDD, 0xE1, 0xE6), QColor(0xBF, 0xD3, 0xFB), QColor(0x7F, 0xA6, 0xF5), QColor(0x25, 0x63, 0xEB),
+            QColor(0x1A, 0x43, 0xA8),
+        };
+        constexpr int segments = 9;
+        QPainter painter(this);
+        const QFontMetrics fm(font());
+        const int lineHeight = fm.height();
+        const qreal step = static_cast<qreal>(width()) / segments;
+
+        // 左右の見出し
+        QFont bold = font();
+        bold.setBold(true);
+        painter.setFont(bold);
+        painter.setPen(KifuAnalysisStyle::sideColor(Turn::White));
+        painter.drawText(QRect(0, 0, width() / 2, lineHeight), Qt::AlignLeft | Qt::AlignVCenter,
+                         KifuAnalysisHelpDialog::tr("◀ 後手が有利"));
+        painter.setPen(KifuAnalysisStyle::sideColor(Turn::Black));
+        painter.drawText(QRect(width() / 2, 0, width() / 2, lineHeight), Qt::AlignRight | Qt::AlignVCenter,
+                         KifuAnalysisHelpDialog::tr("先手が有利 ▶"));
+
+        // 段
+        const int barTop = lineHeight + 4;
+        painter.setPen(Qt::NoPen);
+        for (int i = 0; i < segments; ++i) {
+            painter.setBrush(colors[i]);
+            painter.drawRect(QRectF(i * step + (i > 0 ? 1 : 0), barTop, step - (i > 0 ? 1 : 0), 14));
+        }
+
+        // 段の名前（中央が互角、外へ向かって有利な側の段階が上がる）
+        painter.setFont(font());
+        painter.setPen(QColor(0x37, 0x41, 0x51));
+        const int labelTop = barTop + 14 + 3;
+        for (int i = 0; i < segments; ++i) {
+            const int level = std::abs(i - segments / 2);
+            const QRectF cell(i * step, labelTop, step, lineHeight);
+            painter.drawText(cell, Qt::AlignCenter, fm.elidedText(KifuAnalysisListModel::advantageName(level),
+                                                                  Qt::ElideRight, qRound(step)));
+        }
+
+        // 境目の評価値（段の境目の下）
+        painter.setPen(KifuAnalysisStyle::mutedText());
+        const int tickTop = labelTop + lineHeight + 2;
+        for (int i = 1; i < segments; ++i) {
+            const int level = i <= segments / 2 ? segments / 2 - i : i - segments / 2 - 1;
+            const int limit = KifuAnalysisListModel::kAdvantageLimits[level];
+            const QString text = (i <= segments / 2 ? QStringLiteral("-") : QStringLiteral("+")) + number(limit);
+            const int textWidth = fm.horizontalAdvance(text);
+            const qreal x = qBound<qreal>(0, i * step - textWidth / 2.0, width() - textWidth);
+            painter.drawText(QPointF(x, tickTop + fm.ascent()), text);
+        }
+    }
+};
+
+QLabel* paragraph(const QString& text, QWidget* parent)
+{
+    auto* label = new QLabel(text, parent);
+    label->setWordWrap(true);
+    label->setTextFormat(Qt::PlainText);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    return label;
+}
+
+QLabel* heading(const QString& text, QWidget* parent)
+{
+    auto* label = new QLabel(text, parent);
+    QFont font = label->font();
+    font.setBold(true);
+    if (font.pointSizeF() > 0) font.setPointSizeF(font.pointSizeF() * 1.1);
+    label->setFont(font);
+    return label;
+}
+
+QLabel* note(const QString& text, QWidget* parent)
+{
+    QLabel* label = paragraph(text, parent);
+    QPalette palette = label->palette();
+    palette.setColor(QPalette::WindowText, KifuAnalysisStyle::mutedText());
+    label->setPalette(palette);
+    return label;
+}
+
+/// 見出しの列と説明の列の表（形勢の段階・判定・まとめの数値）
+QGridLayout* table()
+{
+    auto* grid = new QGridLayout;
+    grid->setHorizontalSpacing(14);
+    grid->setVerticalSpacing(6);
+    grid->setColumnStretch(1, 1);
+    return grid;
+}
+
+void addRow(QGridLayout* grid, QWidget* key, const QString& text, QWidget* parent)
+{
+    const int row = grid->rowCount();
+    grid->addWidget(key, row, 0, Qt::AlignLeft | Qt::AlignTop);
+    grid->addWidget(paragraph(text, parent), row, 1);
+}
+
+QLabel* boldKey(const QString& text, QWidget* parent)
+{
+    auto* label = new QLabel(text, parent);
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    return label;
+}
+
+KifuAnalysisBadge* badge(KifuAnalysisRow::Verdict verdict, QWidget* parent)
+{
+    auto* widget = new KifuAnalysisBadge(parent);
+    widget->setVerdict(verdict);
+    return widget;
+}
+} // namespace
+
+KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
+    : QDialog(parent)
+{
+    setObjectName(QStringLiteral("KifuAnalysisHelpDialog"));
+    setWindowTitle(tr("判定の基準と用語"));
+
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(6, 8, 6, 12);
+    layout->setSpacing(8);
+    layout->addWidget(note(tr("数値は、使ったエンジンと1局面あたりの解析時間で変わります。"), page));
+
+    // 評価値
+    layout->addSpacing(6);
+    layout->addWidget(heading(tr("評価値"), page));
+    layout->addWidget(paragraph(tr("先手から見た点数です。＋なら先手、−なら後手が有利です。"
+                                   "目安として、歩1枚の得がおよそ 100 点です（エンジンによって違います）。"), page));
+
+    // 形勢
+    layout->addSpacing(6);
+    layout->addWidget(heading(tr("形勢"), page));
+    layout->addWidget(paragraph(tr("評価値の大きさで5段階に分けます。棒は中央から有利な側へ伸びます。"), page));
+    layout->addWidget(new BalanceScale(page));
+    QGridLayout* levels = table();
+    const auto& limits = KifuAnalysisListModel::kAdvantageLimits;
+    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(0), page),
+           tr("-%1 〜 +%1 点").arg(number(limits[0])), page);
+    for (int level = 1; level < KifuAnalysisListModel::kAdvantageLevels - 1; ++level) {
+        addRow(levels, boldKey(KifuAnalysisListModel::advantageName(level), page),
+               tr("%1 〜 %2 点").arg(number(limits[level - 1] + 1), number(limits[level])), page);
+    }
+    addRow(levels, boldKey(KifuAnalysisListModel::advantageName(KifuAnalysisListModel::kAdvantageLevels - 1), page),
+           tr("%1 点以上").arg(number(limits[KifuAnalysisListModel::kAdvantageLevels - 2] + 1)), page);
+    addRow(levels, boldKey(tr("勝ち"), page), tr("詰みまでの手順が見えている（先手勝ち・後手勝ち）"), page);
+    layout->addLayout(levels);
+
+    // 損失
+    layout->addSpacing(6);
+    layout->addWidget(heading(tr("損失"), page));
+    layout->addWidget(paragraph(tr("その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。"
+                                   "評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。"), page));
+    auto* example = new QFrame(page);
+    example->setObjectName(QStringLiteral("kifuAnalysisHelpExample"));
+    example->setStyleSheet(QStringLiteral("QFrame#kifuAnalysisHelpExample { background: #F6F7F9; border-radius: 6px; }"));
+    auto* exampleLayout = new QVBoxLayout(example);
+    exampleLayout->setContentsMargins(12, 8, 12, 8);
+    exampleLayout->setSpacing(2);
+    exampleLayout->addWidget(boldKey(tr("例：後手の手"), example));
+    exampleLayout->addWidget(paragraph(tr("指す前 +64（互角）→ 指した後 +422（先手：やや有利）"), example));
+    exampleLayout->addWidget(paragraph(tr("後手から見て 358 点の損失なので、疑問手です。"), example));
+    layout->addWidget(example);
+
+    // 判定
+    layout->addSpacing(6);
+    layout->addWidget(heading(tr("判定"), page));
+    QGridLayout* verdicts = table();
+    for (const KifuAnalysisRow::Verdict verdict : {KifuAnalysisRow::Verdict::Inaccuracy, KifuAnalysisRow::Verdict::Mistake,
+                                                   KifuAnalysisRow::Verdict::Blunder, KifuAnalysisRow::Verdict::Best,
+                                                   KifuAnalysisRow::Verdict::Book}) {
+        QString text = KifuAnalysisListModel::verdictCriterion(verdict);
+        switch (verdict) {
+        case KifuAnalysisRow::Verdict::Inaccuracy: text = tr("%1。少し損をした手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Mistake: text = tr("%1。はっきり損をした手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Blunder: text = tr("%1。形勢を大きく損ねた手").arg(text); break;
+        case KifuAnalysisRow::Verdict::Best: text = tr("%1。判定はしません").arg(text); break;
+        default: break;
+        }
+        addRow(verdicts, badge(verdict, page), text, page);
+    }
+    layout->addLayout(verdicts);
+    layout->addWidget(note(tr("損失が %1 点未満の手には判定を付けません。").arg(KifuAnalysisRow::kInaccuracyLoss), page));
+
+    // まとめの数値
+    layout->addSpacing(6);
+    layout->addWidget(heading(tr("まとめの数値"), page));
+    QGridLayout* summary = table();
+    addRow(summary, boldKey(tr("一致率"), page),
+           tr("エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません。"), page);
+    addRow(summary, boldKey(tr("平均損失"), page),
+           tr("1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。"), page);
+    layout->addLayout(summary);
+    layout->addStretch(1);
+
+    auto* scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("kifuAnalysisHelpScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidget(page);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    // 決定ボタンは最後に置く（文字の大きさの A-/A+ を DialogFontScale が同じ列に足す）
+    auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(10, 6, 10, 10);
+    root->addWidget(scroll, 1);
+    root->addWidget(buttons);
+
+    DialogFontScale::Options fontOptions;
+    fontOptions.size = &AnalysisSettings::kifuAnalysisHelpDialogSize;
+    DialogFontScale::install(this, AnalysisSettings::kifuAnalysisHelpDialogFontSize, fontOptions);
+}

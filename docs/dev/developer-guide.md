@@ -228,6 +228,7 @@
 | 2026-11-29 | 詰将棋の証明数探索で、攻め方の最後の王手の後の局面をその場で確かめるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::judgeAfterLastCheck`。王手の後の局面を1つずつ訪ねて局面ごとの結論を覚えていたため、駒の多い実戦の局面では結論の表が埋まり、時間があっても判定できない局面があった。表を引く前に、鍵が表にあるかの印を見る） |
 | 2026-11-29 | 詰将棋の証明数探索で、局面ごとの結論（不詰）の表が一杯になっても打ち切らずに続けるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::obtainVerdict`。調べた局面の数 `Verdict::work` の少ない結論から半分捨てる。駒の多い実戦の局面で、判定時間を増やせば判定できるようになった） |
 | 2026-11-29 | 詰将棋の証明数探索の局面ごとの結論の表の上限を、作るときに指定できるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::TableLimits`。既定は今までの大きさ。`Result::discardedVerdicts` が捨てた結論の数を返す。`tst_tsume_solution_search` が表を最小にして、捨てて続けても結論が変わらないことを確かめる） |
+| 2026-11-30 | 棋譜解析の結果ドックを分かりやすくしたのに合わせて §9.8・§9.9 を更新（列を 指し手・判定・損失（指した側から見て）・形勢（先手から見た評価値と形勢の棒）・エンジンの最善手・盤面・読み筋 に組み替え、判定は ?!・?・?? の記号でなく緩手・疑問手・悪手・最善手・定跡の札で出す（`KifuAnalysisRow::verdict()`・`effectiveLoss()`・`mateSwing()`）。先手・後手のまとめ `KifuAnalysisSummaryView`、表に出す手の絞り込み `KifuAnalysisFilter`、選んだ手の説明 `KifuAnalysisDetailView`、判定の基準と用語 `KifuAnalysisHelpDialog` を足した。列を組み替える前の列幅の保存は指し手と候補手の幅だけを引き継ぐ。下段のドックで主画面を高くしないよう、状態の説明を操作の列に置き、見出しを1行にし、表の最小の高さを見出しと2行にし、説明は高さが足りなければ畳む） |
 
 <!-- chapter-0-end -->
 
@@ -5484,9 +5485,9 @@ showDialogAndStart()
 
 ### 9.8 AnalysisResultsPanel — 解析結果の表示
 
-**ソース**: `src/widgets/analysisresultspanel.h`, `src/widgets/analysisresultspanel.cpp`
+**ソース**: `src/widgets/analysisresultspanel.h`, `src/widgets/analysisresultspanel.cpp`（まとめは `kifuanalysissummaryview`、選んだ手の説明は `kifuanalysisdetailview`、判定・損失・形勢の列の描き方は `kifuanalysisdelegates`、配色と判定の札は `kifuanalysisstyle`、判定の基準と用語は dialogs の `kifuanalysishelpdialog`）
 
-棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。列幅管理、自動スクロール、フォントサイズ調整を担当する。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController`（`Deps::resultsDock`）である。
+棋譜解析結果を表示するドックの中身である。`QWidget` の派生で、部品はコンストラクタで作る。先手・後手のまとめ、表に出す手の絞り込み、結果の表、選んだ手の説明、列幅管理、自動スクロール、フォントサイズ調整を担当する。合成ルートが作った `AnalysisResultsPanel` を、`DockRegistry`（`ui/docks/dockregistry.h`）がそのままドックに入れる。結果のモデルは `setModel(KifuAnalysisListModel*)` で1度だけ結ぶ（同じモデルなら何もしない）。自分の入ったドックは知らず、表示もしない。解析を始めたときにドックを出して前に出すのは `KifuAnalysisController`（`Deps::resultsDock`）である。「判定の基準」とまとめの「?」は `helpRequested` を出し、`KifuAnalysisController::showHelp()` が `KifuAnalysisHelpDialog`（モーダルでない。評価値・形勢のものさし・損失の例・判定の札・まとめの数値の説明。基準の数値は `KifuAnalysisRow`・`KifuAnalysisListModel` の定数から作る）を開く。
 
 #### UIコンポーネント構成
 
@@ -5494,84 +5495,101 @@ showDialogAndStart()
 QDockWidget
   └── AnalysisResultsPanel（QWidget）
         └── QVBoxLayout
-              ├── QHBoxLayout
+              ├── QHBoxLayout（1行。下段のドックの高さを食わない）
               │     ├── QPushButton "解析中止"
               │     ├── ElideLabel   (エンジン名)
+              │     ├── QLabel       (状態の説明。狭いときは端が切れる)
+              │     ├── QProgressBar (解析の進捗)
+              │     ├── QPushButton "判定の基準"（helpRequested）
               │     ├── QPushButton "A-"  (フォント縮小)
               │     └── QPushButton "A+"  (フォント拡大)
-              ├── QHBoxLayout
-              │     ├── QLabel       (状態の説明)
-              │     └── QProgressBar (解析の進捗)
-              ├── PvTableView（読み筋の表。TableHeaderView を見出しに使う）
-              │     ├── 交互行色、単一選択
-              │     ├── EvaluationColumn・DifferenceColumn: NumericRightAlignCommaDelegate（数値右寄せ）
-              │     ├── BoardColumn: TableButtonDelegate（「表示」ボタン。思考タブと共通）
-              │     └── PvColumn: PvTextDelegate（読み筋）
-              └── QLabel（評価値の見方などのヒント）
+              ├── KifuAnalysisSummaryView（先手・後手の一致率・平均損失・判定の数の札と、損失の大きかった手2つ）
+              ├── 絞り込みの帯（表示する手: すべての手／判定のついた手／最善手と違う手、手番: 両方／先手／後手、絞り込み中の札と解除）
+              └── QSplitter（縦。境目は AnalysisSettings::kifuAnalysisSplitterState に保存）
+                    ├── PvTableView（読み筋の表。TableHeaderView を見出しに使う）
+                    │     ├── QualityColumn: KifuAnalysisVerdictDelegate（判定の札）
+                    │     ├── LossColumn: KifuAnalysisLossDelegate（損失の棒と点数）
+                    │     ├── EvaluationColumn: KifuAnalysisBalanceDelegate（中央から有利な側へ伸びる棒・形勢の言葉・評価値）
+                    │     ├── BoardColumn: TableButtonDelegate（盤の印のボタン。Face::BoardIcon）
+                    │     └── PvColumn: PvTextDelegate（読み筋）
+                    └── QScrollArea → KifuAnalysisDetailView（選んだ手の説明。畳める）
 ```
+
+まとめと絞り込みの帯は横の最小の幅を持たない（`QSizePolicy::Ignored`）。狭いドックでは右端が切れ、損失の大きかった手の一覧は入らなければ隠す（主画面の幅を広げさせない）。高さも、下段のドック（既定の主画面 980 の高さ）に入るよう抑える: 表の最小の高さは見出しと2行、選んだ手の説明はスクロールする領域に入れて最小の高さを持たせない（`QSplitter` は畳んだ子の最小の高さも数えるので、縦を `QSizePolicy::Ignored` にする）。境目を保存していない間は `fitSplitter()` が、表に見出しと4行が入るときだけ説明に要る高さを渡し、入らなければ説明を畳む（境目を動かすと保存し、以後はその配分）。確かめるテストは `tst_kifu_analysis_panel` の `collapsedDetailDoesNotRaiseMinimumHeight`・`detailFollowsAvailableHeight`。
+
+#### 表に出す手の絞り込み
+
+条件は models の `KifuAnalysisFilter`（どの手か `Moves{All, Judged, NotBest, Quality}` × 手番 `Side{Both, Black, White}`）。表の行を `setRowHidden` で隠すだけなので、行の番号はモデルの行のまま（`rowSelected`・`boardRequested`・`selectRow` の番号を読み替えない）。まとめの判定の数の札を押すとその手番のその判定だけ（`KifuAnalysisFilter::onlyQuality`）、損失の大きかった手を押すと、隠れていれば絞り込みを解いてその行を選ぶ（選んだ行は `rowSelected` で知らせ、棋譜がその手へ移る）。行を足したときは足した行だけに条件を当てる。
+
+#### 選んだ手の説明
+
+`KifuAnalysisDetailView` は、表の現在の行（解析中は最後に確定した行）について、指す前と指した後の評価値と形勢、指した側から見た損失と判定の理由（「後手から見て 358 点の損失 → 疑問手（損失 300〜499 点）」・詰み逃し・最善手と同じ手）、実戦の進行（指した手＋その行の読み筋）と最善の進行（直前の行の読み筋。先頭がその行の候補手）を出す。「盤面で見る」は、実戦の進行はその行、最善の進行は直前の行を `boardRequested` で知らせる（読み筋盤は表の「盤面」と同じく `KifuAnalysisController` が開く）。
 
 #### 解析中の動作制御
 
-| 状態 | 行の選択 | 自動スクロール | 「表示」ボタン | 停止ボタン |
+| 状態 | 行の選択 | 自動スクロール | 「盤面」ボタン | 停止ボタン |
 |------|------------|--------------|--------------|----------|
-| 解析中（`RunState::Running`） | 知らせない | 最後に確定した行を選んで見せる | クリック無効 | 有効 |
-| 解析を終えた（`Stopped`・`Completed`）・解析前（`Idle`） | `rowSelected` で知らせる | なし | クリック有効 | 無効 |
+| 解析中（`RunState::Running`） | 知らせない | 最後に確定した行を選んで見せる | 確定した読み筋は開ける | 有効 |
+| 解析を終えた（`Stopped`・`Completed`）・解析前（`Idle`） | `rowSelected` で知らせる | なし | 開ける | 無効 |
 
-表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onTableSelectionChanged()`）も盤面列のクリック・Enter（`PvTableView::boardRequested` を受ける `onBoardRequested()`）も無視し、`rowSelected`・`rowDoubleClicked` を出さない。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed}` 1つで持ち、`beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了にする（進み具合の文・中止ボタンもこの値で決まる）。
+表の選択モードは常に `SingleSelection` である。解析中は、行が足されるたびに `onRowsInserted()` が最後に確定した行を選んでスクロールする。解析中は選択の変更（`onTableSelectionChanged()`）を `rowSelected` で知らせない（選んだ手の説明は更新する）。棋譜は解析の進み具合に合わせて `KifuAnalysisController` が移す。解析の進みは `RunState{Idle, Running, Stopped, Completed}` 1つで持ち、`beginAnalysis()` で解析中、`finishAnalysis(completed)` で中止か完了にする（進み具合の文・中止ボタンもこの値で決まる）。
 
 #### 列幅の自動調整
 
-`reflowNow()` は間隔0の単発タイマー（`m_reflowTimer`）で遅延実行され、モデル変更のバーストに対して効率的にリフロー処理を行う。各列に最小幅（列0: 140, 列1: 120, 列2: 50, 列3: 85, 列4: 110, 列5: 85, 列6: 60）を設定し、利用者が調整した列幅は保つ。文字の大きさを変えた・結果を置き換えた・並べ替えたときは全行を測り直し、内容に合わせて縮みもする（A+ で広げた幅を下限にしない）。行を足した・変えただけなら、その行だけを測って今の幅から広げる。
+`reflowNow()` は間隔0の単発タイマー（`m_reflowTimer`）で遅延実行され、モデル変更のバーストに対して効率的にリフロー処理を行う。各列に最小幅（指し手 140, 判定 70, 損失 100, 形勢 190, 最善手 120, 盤面 40）を設定し、利用者が調整した列幅は保つ。文字の大きさを変えた・結果を置き換えた・並べ替えたときは全行を測り直し、内容に合わせて縮みもする（A+ で広げた幅を下限にしない）。行を足した・変えただけなら、その行だけを測って今の幅から広げる。
 
 #### フォントサイズの永続化
 
-A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき、変更のたびに `AnalysisSettings::kifuAnalysisResultsFontSize`（`KifuAnalysis/fontSize`）へ保存される。棋譜解析ダイアログの文字の大きさは別の `kifuAnalysisDialogFontSize`（`KifuAnalysis/dialogFontSize`）で、片方の A-/A+ はもう片方に移らない（以前の版は1つのキーを共有していたので、保存してある値は結果ドックが引き継ぐ）。大きさは `FontSizeHelper` が持ち、ボタンは `FontSizeControl` で結ぶ。未保存のときは 10pt から始め、範囲外の保存値は 8〜24 に収める。列幅は、利用者がドラッグした列だけを `ColumnWidthMemory` が `AnalysisSettings::kifuAnalysisColumnWidths()`（`ListSetting<int>`。以前の版の1つの値の保存は初めて読むときに配列に移す）に保存し、表を作るときに戻す（0 の列は内容に合わせる）。ドックの位置・大きさ・浮動・表示は、ほかのドックと同じく `DockRegistry::saveStates()` が `DockSettings::setDockState()` で保存し（グループは `KifuAnalysisResultsDock`）、起動時に `DockRegistry::createAll()` が `DockSettings::dockState()` から戻す。
+A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき（表と選んだ手の説明）、変更のたびに `AnalysisSettings::kifuAnalysisResultsFontSize`（`KifuAnalysis/fontSize`）へ保存される。棋譜解析ダイアログの文字の大きさは別の `kifuAnalysisDialogFontSize`（`KifuAnalysis/dialogFontSize`）で、片方の A-/A+ はもう片方に移らない（以前の版は1つのキーを共有していたので、保存してある値は結果ドックが引き継ぐ）。大きさは `FontSizeHelper` が持ち、ボタンは `FontSizeControl` で結ぶ。未保存のときは 10pt から始め、範囲外の保存値は 8〜24 に収める。列幅は、利用者がドラッグした列だけを `ColumnWidthMemory` が `AnalysisSettings::kifuAnalysisColumnWidths()`（`ListSetting<int>`。以前の版の1つの値の保存は初めて読むときに配列に移し、列を組み替える前の8列・7列の保存は指し手と候補手の幅だけを今の列へ移す）に保存し、表を作るときに戻す（0 の列は内容に合わせる）。判定の基準と用語のダイアログの大きさと文字の大きさは `kifuAnalysisHelpDialogSize`・`kifuAnalysisHelpDialogFontSize`（`DialogFontScale`）。ドックの位置・大きさ・浮動・表示は、ほかのドックと同じく `DockRegistry::saveStates()` が `DockSettings::setDockState()` で保存し（グループは `KifuAnalysisResultsDock`）、起動時に `DockRegistry::createAll()` が `DockSettings::dockState()` から戻す。
 
 ### 9.9 KifuAnalysisListModel — 解析結果テーブルモデル
 
 **ソース**: `src/models/kifuanalysislistmodel.h`, `src/models/kifuanalysislistmodel.cpp`
 
-`QAbstractTableModel` の派生の8列テーブルモデルである。解析結果の各行を `KifuAnalysisRow` の値で持ち、`appendRow()` で末尾に足し、`clear()` で消す。`row(int)` は指定行を返す（範囲外は nullptr。行を足す・消すまで有効）。手・候補手・読み筋の表示は表記の設定に合わせてモデルが作り、`KifuPresentation::revision()` が変わるまで覚えておく。
+`QAbstractTableModel` の派生の7列テーブルモデルである。解析結果の各行を `KifuAnalysisRow` の値で持ち、`appendRow()` で末尾に足し、`clear()` で消す。`row(int)` は指定行を返す（範囲外は nullptr。行を足す・消すまで有効）。手・候補手・読み筋の表示は表記の設定に合わせてモデルが作り、`KifuPresentation::revision()` が変わるまで覚えておく（選んだ手の説明・まとめも `moveText`・`candidateText`・`pvText` で同じ表記を使う）。判定・損失・形勢の列は、文字（DisplayRole）のほかに描き分けに使う値を独自の役割（`VerdictRole`・`LossRole`・`BalanceRole`・`JudgementRole`）で返す。
 
 #### 列定義
 
-列は `KifuAnalysisListModel::Column` で表す（パネルも列番号を直接書かずにこの enum を使う）。
+列は `KifuAnalysisListModel::Column` で表す（パネルも列番号を直接書かずにこの enum を使う）。見出しの括弧の中に何から見た値か（どの局面の値か）を書く（2行にすると下段のドックで表の行が減るので1行）。
 
-| 列（`Column`） | ヘッダー（日本語） | ヘッダー（英語） | データソース | 配置 |
-|----|------------------|-----------------|-------------|------|
-| 0 `MoveColumn` | 指し手 | Move | `move`（表記の設定に合わせる） | 左寄せ |
-| 1 `CandidateColumn` | 候補手 | Candidate | `candidateMove`（表記の設定に合わせる） | 左寄せ |
-| 2 `MatchColumn` | 一致 | Match | `matchesCandidate()` | 中央 |
-| 3 `EvaluationColumn` | 評価値 | Eval | `evaluationText()`（`evaluation` の `UsiScore`） | 右寄せ |
-| 4 `JudgementColumn` | 形勢 | Judgment | `judgementText()` で計算 | 左寄せ |
-| 5 `DifferenceColumn` | 評価値差 | Diff | `evaluationDifference`（比べられなければ `-`） | 右寄せ |
-| 6 `BoardColumn` | 盤面 | Board | 固定文字列 "表示" | — |
-| 7 `PvColumn` | 読み筋 | PV | `pv`（表記の設定に合わせる） | 左寄せ |
+| 列（`Column`） | ヘッダー（日本語） | ヘッダー（英語） | 文字（DisplayRole） |
+|----|------------------|-----------------|-------------|
+| 0 `MoveColumn` | 指し手 | Move | 手数と `move`（表記の設定に合わせる） |
+| 1 `QualityColumn` | 判定 | Quality | `verdictName(verdict())`（緩手・疑問手・悪手・最善手・定跡） |
+| 2 `LossColumn` | 損失（指した側） | Loss (mover's view) | `lossText()`（`effectiveLoss()` の点数、詰み逃し・詰まされる、比べられなければ `-`） |
+| 3 `EvaluationColumn` | 形勢（先手から見た評価値） | Position (Black's score) | `evaluationText()`（符号付きの3桁区切り。詰みは「3手詰」）。形勢の言葉は `JudgementRole` |
+| 4 `CandidateColumn` | 最善手（指す前） | Best move (before) | `candidateMove`（最善手と同じ手は「指し手と同じ」） |
+| 5 `BoardColumn` | 盤面 | Board | 読み筋のある行だけ「盤面」（ボタンには盤の印を描く） |
+| 6 `PvColumn` | 読み筋（指した後） | PV (after the move) | `pv`（表記の設定に合わせる） |
+
+#### 判定と損失
+
+`KifuAnalysisRow::verdict()` が「判定」の列の評価を決める: 開始局面は `None`、定跡は `Book`、候補手と同じ手は `Best`、それ以外は `moveQuality()`（損失 150〜299 は緩手、300〜499 は疑問手、500 以上か詰みが絡む手（`mateSwing()`: 勝ちの詰みを逃した・詰まされる局面にした）は悪手）。損失は手番側から見た評価値の下がり方（`centipawnLoss()`）で、表と平均損失には `effectiveLoss()`（評価値が上がった手と候補手と同じ手は 0）を使う。損失の大きかった手は `largestLosses(count)`（判定の重い順、同じ判定なら損失の大きい順）。
 
 #### 一致判定
 
-実際の指し手と候補手が同じかは、表記の文字列ではなく、指し手の USI（`lastUsiMove`）と候補手の USI（`candidateUsi`）が等しく、かつ指す前の局面（`beforeSfen`）と候補手の局面（`candidateSfen`）が同じかで判定する（`KifuAnalysisRow::matchesCandidate()`）。一致していれば "◯" が表示される。
+実際の指し手と候補手が同じかは、表記の文字列ではなく、指し手の USI（`lastUsiMove`）と候補手の USI（`candidateUsi`）が等しく、かつ指す前の局面（`beforeSfen`）と候補手の局面（`candidateSfen`）が同じかで判定する（`KifuAnalysisRow::matchesCandidate()`）。一致していれば判定の列に「最善手」の札、最善手の列に「指し手と同じ」が表示される。
 
 #### judgementText() — 形勢判断
 
-先手から見た評価値（`UsiScore`）から形勢判断の文字列を生成する静的メソッド。
+先手から見た評価値（`UsiScore`）から形勢判断の文字列を生成する静的メソッド。段階の境目は `kAdvantageLimits`（100・300・600・1000）、段階の言葉は `advantageName(level)` の1か所で、判定の基準と用語のダイアログのものさしと表もこれを使う。
 
 ```
 |score| <= 100  → "互角"             （Even）
-|score| <= 300  → "[side]：やや有利"  （Slightly better）
+|score| <= 300  → "[side]：やや有利"  （Slight）
 |score| <= 600  → "[side]：有利"     （Better）
 |score| <= 1000 → "[side]：優勢"     （Superior）
 |score| > 1000  → "[side]：勝勢"     （Winning）
-詰み            → "先手勝ち" / "後手勝ち"（Checkmate win）
+詰み            → "先手勝ち" / "後手勝ち"（Black wins / White wins）
 ```
 
-`[side]` は "先手" または "後手" であり、評価値の符号で判定する（正=先手有利、負=後手有利）。評価値がない（定跡・未取得）ときは空文字列を返す。表示用の評価値は `evaluationText()` が作り、centipawn はそのまま、詰みは `"mate N"`、ないときは `-` とする。
+`[side]` は "先手" または "後手" であり、評価値の符号で判定する（正=先手有利、負=後手有利）。評価値がない（定跡・未取得）ときは空文字列を返す。形勢の棒の長さは `balance()`（評価値 ÷ `kBalanceFullScale`（1000。勝勢の境目）を −1〜1 に収める。詰みは端まで）。
 
 #### KifuAnalysisRow — 結果の1行
 
 **ソース**: `src/models/kifuanalysisrow.h`
 
-1局面の解析結果を持つ構造体（QObject ではない）。`KifuAnalysisRowPresenter` が作り、作った後は変えない。表示する文字列（表記の設定に合わせた手・読み筋、`"mate 3"`・形勢）は表のモデルが作る。
+1局面の解析結果を持つ構造体（QObject ではない）。`KifuAnalysisRowPresenter` が作り、作った後は変えない。表示する文字列（表記の設定に合わせた手・読み筋、「3手詰」・形勢・判定の名前）は表のモデルが作る。
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
@@ -5580,7 +5598,7 @@ A-/A+ ボタンで8pt〜24ptの範囲でフォントサイズを調整でき、�
 | `book` | `bool` | 定跡（読み筋の代わりに「（定跡）」を出す） |
 | `lastUsiMove` | `QString` | 指した手（USI。読み筋の盤で強調する） |
 | `beforeSfen` / `sfen` | `QString` | 指す前の局面・指した後の局面（読み筋の始まり） |
-| `evaluation` | `UsiScore` | 先手から見た評価値（定跡・未取得は None） |
+| `evaluation` / `previousEvaluation` | `UsiScore` | 先手から見た評価値と、直前の解析局面の評価値（定跡・未取得は None） |
 | `evaluationDifference` | `std::optional<int>` | 直前の解析局面からの評価値の増減（比べられなければ nullopt） |
 | `pv` | `PvText` | 読み筋（表記は表のモデルが作る。PvBoardDialog にもこの値を渡す） |
 | `candidateMove` / `candidateUsi` / `candidateSfen` | `QString` | 候補手（直前の行の読み筋の最初の手）の漢字表記・USI・指す局面 |

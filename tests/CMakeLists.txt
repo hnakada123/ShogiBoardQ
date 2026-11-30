@@ -843,6 +843,12 @@ add_shogi_test(tst_analysis_results tst_analysis_results.cpp)
 target_link_libraries(tst_analysis_results PRIVATE shogiboardq_static)
 
 # ============================================================
+# Unit: 棋譜解析の結果ドック（まとめ・絞り込み・選んだ手の説明・列幅の引き継ぎ）テスト
+# ============================================================
+add_shogi_test(tst_kifu_analysis_panel tst_kifu_analysis_panel.cpp)
+target_link_libraries(tst_kifu_analysis_panel PRIVATE shogiboardq_static)
+
+# ============================================================
 # Unit: 検討する局面（KifuNavigationState::currentUsiPosition）テスト
 # ============================================================
 add_shogi_test(tst_consideration_position tst_consideration_position.cpp)

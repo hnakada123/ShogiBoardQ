@@ -21,9 +21,26 @@ struct KifuAnalysisRow {
     /// 指し手の判定（評価値損失や詰み逃しによる分類）
     enum class MoveQuality {
         None,        ///< 通常の手・開始局面・定跡・比較不可
-        Inaccuracy,  ///< 緩手（?!）：評価値損失 150〜299
-        Mistake,     ///< 疑問手（?）：評価値損失 300〜499
-        Blunder,     ///< 悪手（??）：評価値損失 500 以上、または詰み逃し・被詰み転落
+        Inaccuracy,  ///< 緩手：評価値損失 150〜299
+        Mistake,     ///< 疑問手：評価値損失 300〜499
+        Blunder,     ///< 悪手：評価値損失 500 以上、または詰み逃し・被詰み転落
+    };
+
+    /// 結果の表の「判定」の列に出す評価（指し手の質に、定跡と最善手の一致を加えたもの）
+    enum class Verdict {
+        None,        ///< 開始局面・判定のない手（損失 150 未満・比べられない）
+        Book,        ///< 定跡（判定しない）
+        Best,        ///< エンジンの最善手（候補手）と同じ手（判定しない）
+        Inaccuracy,  ///< 緩手
+        Mistake,     ///< 疑問手
+        Blunder,     ///< 悪手
+    };
+
+    /// 詰みが絡む悪手の理由（損失の点数の代わりに出す）
+    enum class MateSwing {
+        None,
+        MissedMate,   ///< 勝ちの詰みを逃した
+        AllowedMate,  ///< 詰みでない局面から、詰まされる局面にした
     };
 
     static constexpr int kInaccuracyLoss = 150;
@@ -76,24 +93,41 @@ struct KifuAnalysisRow {
         return *side == Turn::Black ? -(*evaluationDifference) : *evaluationDifference;
     }
 
+    /**
+     * @brief 表と平均損失に使う損失（手番側から見て。比べられないときは nullopt）
+     *
+     * 評価値が上がった手は 0、最善手（候補手）と同じ手も 0 とする（探索のぶれを損失に数えない）。
+     */
+    std::optional<int> effectiveLoss() const
+    {
+        const std::optional<int> loss = centipawnLoss();
+        if (!loss) return std::nullopt;
+        return matchesCandidate() ? 0 : (*loss > 0 ? *loss : 0);
+    }
+
+    /// 詰みが絡む悪手か（勝ちの詰みを逃した・詰まされる局面にした）
+    MateSwing mateSwing() const
+    {
+        if (ply <= 0 || book || matchesCandidate() || previousEvaluation.isNone() || evaluation.isNone())
+            return MateSwing::None;
+        const std::optional<Turn> side = mover();
+        if (!side) return MateSwing::None;
+        const int sideSign = *side == Turn::Black ? 1 : -1;
+        const bool hadOwnMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == sideSign;
+        const bool hasOwnMate = evaluation.isMate() && evaluation.mateSign() == sideSign;
+        if (hadOwnMate && !hasOwnMate) return MateSwing::MissedMate;
+        const bool hadOpponentMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == -sideSign;
+        const bool hasOpponentMate = evaluation.isMate() && evaluation.mateSign() == -sideSign;
+        if (!hadOpponentMate && hasOpponentMate) return MateSwing::AllowedMate;
+        return MateSwing::None;
+    }
+
     /// 評価値損失と詰み逃しから判定した指し手の質
     MoveQuality moveQuality() const
     {
         if (ply <= 0 || book || matchesCandidate()) return MoveQuality::None;
-        const std::optional<Turn> side = mover();
-        if (!side) return MoveQuality::None;
-        const int sideSign = *side == Turn::Black ? 1 : -1;
-
         // 詰み絡みの大悪手（勝ちの詰みを逃した／詰みでない局面から詰まされる局面になった）
-        if (!previousEvaluation.isNone() && !evaluation.isNone()) {
-            const bool hadOwnMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == sideSign;
-            const bool hasOwnMate = evaluation.isMate() && evaluation.mateSign() == sideSign;
-            if (hadOwnMate && !hasOwnMate) return MoveQuality::Blunder;
-
-            const bool hadOpponentMate = previousEvaluation.isMate() && previousEvaluation.mateSign() == -sideSign;
-            const bool hasOpponentMate = evaluation.isMate() && evaluation.mateSign() == -sideSign;
-            if (!hadOpponentMate && hasOpponentMate) return MoveQuality::Blunder;
-        }
+        if (mateSwing() != MateSwing::None) return MoveQuality::Blunder;
 
         const std::optional<int> loss = centipawnLoss();
         if (!loss) return MoveQuality::None;
@@ -101,6 +135,21 @@ struct KifuAnalysisRow {
         if (*loss >= kMistakeLoss) return MoveQuality::Mistake;
         if (*loss >= kInaccuracyLoss) return MoveQuality::Inaccuracy;
         return MoveQuality::None;
+    }
+
+    /// 「判定」の列の評価
+    Verdict verdict() const
+    {
+        if (ply <= 0) return Verdict::None;
+        if (book) return Verdict::Book;
+        if (matchesCandidate()) return Verdict::Best;
+        switch (moveQuality()) {
+        case MoveQuality::Blunder: return Verdict::Blunder;
+        case MoveQuality::Mistake: return Verdict::Mistake;
+        case MoveQuality::Inaccuracy: return Verdict::Inaccuracy;
+        case MoveQuality::None: break;
+        }
+        return Verdict::None;
     }
 };
 

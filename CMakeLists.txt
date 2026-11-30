@@ -821,6 +821,14 @@ set(SRC_WIDGETS
     src/widgets/josekitableview.h
     src/widgets/josekiwindow.cpp
     src/widgets/josekiwindow.h
+    src/widgets/kifuanalysisdelegates.cpp
+    src/widgets/kifuanalysisdelegates.h
+    src/widgets/kifuanalysisdetailview.cpp
+    src/widgets/kifuanalysisdetailview.h
+    src/widgets/kifuanalysisstyle.cpp
+    src/widgets/kifuanalysisstyle.h
+    src/widgets/kifuanalysissummaryview.cpp
+    src/widgets/kifuanalysissummaryview.h
     src/widgets/kifumovedelegate.h
     src/widgets/layoutboundarywidget.cpp
     src/widgets/layoutboundarywidget.h
@@ -913,6 +921,8 @@ set(SRC_DIALOGS
     src/dialogs/josekimoveinputwidget.h
     src/dialogs/kifuanalysisdialog.cpp
     src/dialogs/kifuanalysisdialog.h
+    src/dialogs/kifuanalysishelpdialog.cpp
+    src/dialogs/kifuanalysishelpdialog.h
     src/dialogs/kifupastedialog.cpp
     src/dialogs/kifupastedialog.h
     src/dialogs/kifusavedialogs.cpp
@@ -960,6 +970,7 @@ set(SRC_MODELS
     src/models/josekitablemodel.h
     src/models/kifuanalysislistmodel.cpp
     src/models/kifuanalysislistmodel.h
+    src/models/kifuanalysisfilter.h
     src/models/kifuanalysisrow.h
     src/models/notationtextcache.h
     src/models/kifubranchlistmodel.cpp

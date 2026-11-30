@@ -3770,7 +3770,7 @@ private slots:
         QCOMPARE(progress->maximum(), 2);
         QTRY_VERIFY_WITH_TIMEOUT(!action("actionCancelAnalyzeKifu")->isEnabled(), 7000);
         QCOMPARE(table->model()->rowCount(), 2);
-        QCOMPARE(table->model()->index(0, KifuAnalysisListModel::DifferenceColumn).data().toString(), QStringLiteral("-"));
+        QCOMPARE(table->model()->index(0, KifuAnalysisListModel::LossColumn).data().toString(), QStringLiteral("-"));
         table->setCurrentIndex(table->model()->index(0, 0));
         QTRY_COMPARE(record()->kifuView()->currentIndex().row(), 2);
         table->setCurrentIndex(table->model()->index(1, 0));
@@ -3805,7 +3805,9 @@ private slots:
         bool hasScore = false;
         for (int row = 0; row < 15; ++row) {
             bool ok = false;
-            table->model()->index(row, KifuAnalysisListModel::EvaluationColumn).data().toString().toInt(&ok);
+            // 評価値は符号付きの3桁区切り（「+1,113」）
+            table->model()->index(row, KifuAnalysisListModel::EvaluationColumn).data().toString()
+                .remove(QLatin1Char(',')).toInt(&ok);
             hasScore = hasScore || ok;
         }
         QVERIFY(hasScore);
