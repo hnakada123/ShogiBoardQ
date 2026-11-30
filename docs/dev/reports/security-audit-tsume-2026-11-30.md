@@ -28,7 +28,7 @@
   - 設定・データ・キャッシュは `SHOGIBOARDQ_*_HOME` で実験用のフォルダに向けた
 - 監査ではソースを変更していない。
 
-> **修正の進み具合**: 2026-11-30 に、I15 の Hayanagi 本体の直しを除く全項目を直し、main へ push した（e4ab11f6）。各項目の内容と確かめた範囲は「7. 修正の記録」にある。
+> **修正の進み具合**: 2026-11-30 に全項目を直した。ShogiBoardQ の修正は e4ab11f6 で main へ push し、I15 の Hayanagi 本体の修正は Hayanagi の c130460 で push して、サブモジュールの参照を更新した。各項目の内容と確かめた範囲は「7. 修正の記録」にある。
 >
 > **この文書の置き場所**: リポジトリは公開で、`docs/` は GitHub Pages で公開される。そのため、直すまでは git 管理外に置き、修正を push してから `docs/dev/` に移した。公開にあたり、手元のパスと実験の記録を除いた。
 
@@ -283,7 +283,7 @@
 
 ## 7. 修正の記録（2026-11-30）
 
-2026-11-30 に、報告書の4章の順で直し、1つのコミット e4ab11f6 で main へ push した。Hayanagi（サブモジュール）は変えていない。
+2026-11-30 に、報告書の4章の順で直し、1つのコミット e4ab11f6 で main へ push した。I15 の Hayanagi 本体は、その後に Hayanagi の c130460 で直し、サブモジュールの参照を更新した。
 
 | # | 直したこと | 確かめたこと |
 |---|---|---|
@@ -313,7 +313,7 @@
 | I11 | `BoundedFile::read` は Unix で `O_NONBLOCK` で開いてから `fstat` で通常のファイルかを確かめる | 既存の試験 |
 | I13 | `FilePickerRow` の欄と「参照」ボタンに `automationForbidden` を付ける | コード |
 | I14 | 出力ファイルは1項目1行（T5 と同じ） | 試験 `writerKeepsEachItemOnOneLine` |
-| I15 | 内蔵の判定のサービス（`TsumeAnalysisService::startNext`）は、玉方に王手がかかった局面を内蔵の探索に渡さない。**Hayanagi の `has_evasion` は直していない**（別リポジトリ） | コード |
+| I15 | 内蔵の判定のサービス（`TsumeAnalysisService::startNext`）は、玉方に王手がかかった局面を内蔵の探索に渡さない。Hayanagi の `has_evasion` は、王手がかかっていなければ true を返す（Hayanagi c130460。打ち歩詰めの判定が、王手の線を塞ぐ歩を打った後の、王手のかかっていない局面で呼んでいた） | Hayanagi の試験に局面を足した（王手の線を塞ぐ `P*1c` が合法手に入る）。Hayanagi の試験は、通常のビルドと ASan+UBSan+`_GLIBCXX_ASSERTIONS` のビルドで全件通る。監査の再現用プログラムで UB・abort が出ない |
 | I16 | 探索・候補の生成・局面集の読み込みの非同期の処理で、例外を結論の無い結果・読めない結果に変える | コード |
 | 5章 | 問題カードの SFEN と最終挑戦日時のツールチップを `plainToolTip`、データベースのエラー文を出すラベルを PlainText にする | コード |
 
@@ -322,7 +322,6 @@
 - ASan+UBSan: 直した版で ASan+UBSan 版を作り直し、監査のときのファズを回し直した。内蔵探索と局面演算（6つの種で計 1.44万局面）、対局の流れ（4つの種で各 1500手順。問題の切り替え・画面とサービスの破棄・応手の一覧・変化・コピー）とも報告なし。
 - 試験: CTest 160件すべて通る（構造の上限・層の依存・翻訳・MCP の試験を含む）。`tests/gui` の `tst_tsume_collection_gui`（22件）・`tst_tsume_play_gui`（38件）・`tst_tsumeshogi_generator_gui`（8件）・`tst_tsume_search_dialog`（9件）も通る。
 - 残り
-  - I15 の Hayanagi 本体（`has_evasion` で checkers が空なら真を返す）。ShogiBoardQ から届く経路は無い。
   - T7 は確かめてから書くまでの短い間が残る（`openat(O_NOFOLLOW)` にすれば無くなる）。
   - 途中保存の厳密キャッシュの詰み・不詰と、進行中の証明の「検証済み」の段階は、形を確かめるだけで中身は信じる（人から受け取った途中保存では、唯一解の主張は崩れうる。出力する手順が正しい詰み手順であることは確かめる）。
   - 一度だけ、`tst_tsumeshogi_retrograde` の全体の実行で `endToEndGrowAndResumeWithMockEngine` の再開が 68秒かかって制限（60秒）を超えた。その後の全体の実行4回（CTest を含む）・単独の実行8回は通った（単独は 1.4秒）。時間で区切る処理を含むので、負荷で遅れることがある。
