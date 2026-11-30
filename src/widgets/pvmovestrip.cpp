@@ -11,6 +11,7 @@
 #include <QEvent>
 #include <QLabel>
 #include <QPainter>
+#include <QScrollBar>
 #include <QVBoxLayout>
 
 #include <memory>
@@ -239,6 +240,13 @@ void PvMoveStripArea::revealCurrentWord()
 {
     const QRect word = m_strip->currentWordRect();
     if (word.isEmpty()) return;
-    // 語の行の全体が見える所まで動かす。先頭と末尾の行では帯の余白も出す
-    ensureVisible(0, word.center().y(), 0, word.height() - word.height() / 2 + kEmbeddedMargin);
+    // 語の行の全体が見える所まで動かす。先頭と末尾の行では帯の余白も出す（中心と半分の高さで渡すと、
+    // 高さが偶数の語は QRect::center() が上へ寄るので下の余白が1ピクセル欠ける。上端と下端で決める）
+    QScrollBar* bar = verticalScrollBar();
+    const int top = word.top() - kEmbeddedMargin;
+    const int bottom = word.top() + word.height() + kEmbeddedMargin;
+    if (top < bar->value())
+        bar->setValue(top);
+    else if (bottom > bar->value() + viewport()->height())
+        bar->setValue(bottom - viewport()->height());
 }
