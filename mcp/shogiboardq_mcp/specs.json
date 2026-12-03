@@ -405,7 +405,7 @@
     },
     "threads": {
      "default": 0,
-     "description": "Override engine Threads (0 keeps the registered value).",
+     "description": "Engine Threads (0 uses 1 thread; KomoringHeights 1.1.0 gives unreliable answers with more).",
      "maximum": 256,
      "minimum": 0,
      "type": "integer"

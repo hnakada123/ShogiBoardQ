@@ -66,8 +66,9 @@ void TsumeshogiGenerator::start(const Settings& settings)
     emit verificationStatsUpdated(0, 0);
 
     createOracle();
-    // GUI の判定と同じく、最短の詰み手順を探し、不成も読むように設定する（エンジンが報告したオプションだけを送る。
-    // 設定しないと KomoringHeights の既定では不成を読まず、余詰を見落としうる）
+    // GUI の判定と同じく、最短の詰み手順を探し、不成も読み、1スレッドで動かすように設定する
+    // （エンジンが報告したオプションだけを送る。設定しないと KomoringHeights の既定では不成を読まず、
+    // 余詰を見落としうる。複数スレッドでは答えが実行のたびに変わる）
     m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
     // 起動できなかったときは、戻った後に onEngineError で届く
     m_oracle->start(settings.enginePath, settings.engineName);

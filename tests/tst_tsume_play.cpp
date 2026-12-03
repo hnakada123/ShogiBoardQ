@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QSqlQuery>
 #include "tsumepositionanalyzer.h"
+#include "tsumemateengineclient.h"
 #include "tsumehint.h"
 #include "version.h"
 #include "tsumeprogressstore.h"
@@ -52,6 +53,7 @@ private slots:
     {
         qunsetenv("SHOGI_TEST_MATE_MODE");
         qunsetenv("SHOGI_TEST_EXPECT_THREADS");
+        qunsetenv("SHOGI_TEST_EXPECT_HASH");
     }
     void initTestCase()
     {
@@ -381,11 +383,11 @@ private slots:
         const QString versionLong = QStringLiteral("20261127");
         for (int plies : {15, 17, 19, 21, 23, 25, 27, 29, 31})
             QTest::newRow(qPrintable(QStringLiteral("%1/%2").arg(versionLong).arg(plies))) << plies << versionLong;
-    }
-    void verifiedCollections()
         const QString versionLonger = QStringLiteral("20261203");
         for (int plies : {33, 35, 37, 39, 41})
             QTest::newRow(qPrintable(QStringLiteral("%1/%2").arg(versionLonger).arg(plies))) << plies << versionLonger;
+    }
+    void verifiedCollections()
     {
         QFETCH(int, plies);
         QFETCH(QString, version);
@@ -548,7 +550,7 @@ private slots:
         QTest::qWait(150);
         QCOMPARE(spy.size(), 1);
     }
-    /// 登録済みエンジンの保存済みの設定（スレッド数など）を送り、最短手数の確認に必要な設定だけ上書きする
+    /// 登録済みエンジンの保存済みの設定（ハッシュなど）を送り、最短手数の確認に必要な設定（スレッド数は1）だけ上書きする
     void externalUsesSavedEngineOptions()
     {
         using namespace EngineProfileFormat;
@@ -572,8 +574,10 @@ private slots:
         settings.endArray();
         settings.sync();
 
-        // 以前はスレッド数を1に固定して送っていた（模擬エンジンは4以外を受け付けない）
-        qputenv("SHOGI_TEST_EXPECT_THREADS", "4");
+        // 保存したハッシュはそのまま届き、スレッド数は保存した4でなく1で届く（模擬エンジンはそれ以外を受け付けない）。
+        // KomoringHeights 1.1.0 は、複数スレッドのまま続けて問い合わせると同じ局面への答えが変わる
+        qputenv("SHOGI_TEST_EXPECT_THREADS", "1");
+        qputenv("SHOGI_TEST_EXPECT_HASH", "1024");
         TsumePositionAnalyzer analyzer;
         analyzer.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
         QSignalSpy spy(&analyzer, &TsumePositionAnalyzer::finished);
@@ -585,6 +589,27 @@ private slots:
         settings.remove(QString::fromLatin1(EnginesGroupName));
         settings.remove(name);
         settings.sync();
+    }
+    /// 検査・生成（CLI の verify-tsume・generate-tsume も）が使う共通の設定は1スレッドで、
+    /// 呼び出し側が指定したスレッド数（grow-tsume の threads）はその代わりに届く
+    void mateEngineThreads()
+    {
+        QVERIFY(TsumeMateEngineClient::requiredOptions().contains({QStringLiteral("Threads"), QStringLiteral("1")}));
+
+        qputenv("SHOGI_TEST_EXPECT_THREADS", "3");
+        TsumeMateEngineClient client;
+        QSignalSpy ready(&client, &TsumeMateEngineClient::ready);
+        QSignalSpy answered(&client, &TsumeMateEngineClient::answered);
+        TsumeMateEngineClient::Config config;
+        config.enginePath = QStringLiteral(MOCK_MATE_EXECUTABLE);
+        config.threads = 3;
+        client.start(config);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 10000);
+        QCOMPARE(client.ask(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 5000, true),
+                 TsumeMateEngineClient::AskResult::Sent);
+        QTRY_COMPARE_WITH_TIMEOUT(answered.size(), 1, 10000);
+        QCOMPARE(qvariant_cast<MateAnswer>(answered.first()[0]).kind, MateAnswer::Kind::Mate);
+        client.shutdown();
     }
     void externalCancellationAndCacheValidation()
     {

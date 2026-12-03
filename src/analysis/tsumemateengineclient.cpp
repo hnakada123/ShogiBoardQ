@@ -91,7 +91,12 @@ void TsumeMateEngineClient::launch(bool probeFirst)
         sessionOptions.append({QStringLiteral("USI_Hash"), QString::number(m_config.hashMb)});
     }
     if (m_config.threads > 0) {
-        sessionOptions.append({QStringLiteral("Threads"), QString::number(m_config.threads)});
+        // 呼び出し側が指定したスレッド数は、requiredOptions() の1スレッドの代わりに送る
+        const QString threadsName = QStringLiteral("Threads");
+        sessionOptions.removeIf([&threadsName](const QPair<QString, QString>& option) {
+            return option.first == threadsName;
+        });
+        sessionOptions.append({threadsName, QString::number(m_config.threads)});
     }
     m_oracle->setSessionOptions(sessionOptions);
 

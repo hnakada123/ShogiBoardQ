@@ -32,11 +32,13 @@ int main()
         } else if (line == "isready") std::cout << "readyok" << std::endl;
         else if (line.rfind("position sfen ", 0) == 0) sfen = line.substr(14);
         else if (line.rfind("go mate ", 0) == 0) {
-            // 登録済みの設定（スレッド数）が届いたかを確かめる試験では、期待する値を環境変数で受け取る
+            // 届いた設定（スレッド数・ハッシュ）を確かめる試験では、期待する値を環境変数で受け取る
             const char* expectedThreads = std::getenv("SHOGI_TEST_EXPECT_THREADS");
+            const char* expectedHash = std::getenv("SHOGI_TEST_EXPECT_HASH");
             if (line != "go mate infinite" || options["PostSearchLevel"] != "MinLength"
                 || options["GenerateAllLegalMoves"] != "true" || options["RootIsAndNodeIfChecked"] != "false"
-                || options["NodesLimit"] != "0" || (expectedThreads && options["Threads"] != expectedThreads)) {
+                || options["NodesLimit"] != "0" || (expectedThreads && options["Threads"] != expectedThreads)
+                || (expectedHash && options["USI_Hash"] != expectedHash)) {
                 std::cout << "checkmate notimplemented" << std::endl;
                 continue;
             }

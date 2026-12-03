@@ -258,7 +258,7 @@ const QList<OperationSpec>& CliCommandSpecs::all()
           integer(QStringLiteral("hash_mb"), QStringLiteral("Override engine USI_Hash in MiB (0 keeps the registered value)."),
                   0, TsumeGeneratorLimits::kMaxEngineHashMb)
               .withDefault(0).value(QStringLiteral("MiB")),
-          integer(QStringLiteral("threads"), QStringLiteral("Override engine Threads (0 keeps the registered value)."),
+          integer(QStringLiteral("threads"), QStringLiteral("Engine Threads (0 uses 1 thread; KomoringHeights 1.1.0 gives unreliable answers with more)."),
                   0, TsumeGeneratorLimits::kMaxEngineThreads)
               .withDefault(0),
           string(QStringLiteral("seed_sfen"),

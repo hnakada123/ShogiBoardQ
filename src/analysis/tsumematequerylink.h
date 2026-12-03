@@ -25,7 +25,7 @@ public:
         QString enginePath;
         QString engineName;
         int hashMb = 0;                 ///< USI_Hash の上書き（0 は登録設定のまま）
-        int threads = 0;                ///< Threads の上書き（0 は登録設定のまま）
+        int threads = 0;                ///< Threads の指定（0 は1スレッド）
         bool requireShortestMate = false; ///< 最短手数確認オプション必須チェックを行うか
     };
 

@@ -21,7 +21,7 @@
  *
  * TsumeMateEngine（対局・一覧判定）と TsumeMateQueryLink（逆算生成）の共通基盤。
  * - 明示的状態機械（Stopped / Starting / Probing / Ready / Querying / Recovering）
- * - RegisteredEngines からの登録名自動解決・最短手数確認オプション（KomoringHeights 等）の適用と検証
+ * - RegisteredEngines からの登録名自動解決・最短手数確認オプション（KomoringHeights 等。スレッド数は1）の適用と検証
  * - タイムアウト時はまず MateOracle::recoverAfterTimeout() によるソフト復旧（プロセス・ハッシュ維持）を試み、
  *   失敗したときのみプロセス再起動＋連続無応答時プローブへフォールバックする
  * - ask() が受理されたときのみ aboutToAsk / 状態 / hashDirty を更新し、拒否・エラー時の状態残留を防ぐ
@@ -46,7 +46,7 @@ public:
         int initTimeoutMs = 15000;                ///< 起動〜readyok タイムアウト
         bool requireShortestMate = false;         ///< 最短手数確認オプション（PostSearchLevel=MinLength 等）を必須にする
         int hashMb = 0;                           ///< USI_Hash の上書き（0 は登録設定のまま）
-        int threads = 0;                          ///< Threads の上書き（0 は登録設定のまま）
+        int threads = 0;                          ///< Threads の指定（0 は requiredOptions() の1スレッド）
         bool enableProbeOnRepeatedTimeouts = false; ///< 連続タイムアウト時に 1 手詰プローブで死活確認するか
         int probeAfterTimeouts = 5;               ///< 連続無応答タイムアウト何回後にプローブするか
         int softStopTimeoutMs = 1500;             ///< ソフト復旧時の stop 応答待ち上限
@@ -64,14 +64,18 @@ public:
     ~TsumeMateEngineClient() override;
 
     /// 最短手数の確認に必要で、この接続に限って指定するオプション（エンジンが報告したものだけを送る。
-    /// CLI の verify-tsume・generate-tsume も使うので、接続を作らずに使えるようヘッダーに置く）
+    /// CLI の verify-tsume・generate-tsume も使うので、接続を作らずに使えるようヘッダーに置く）。
+    /// スレッド数は1にする: KomoringHeights 1.1.0 は、複数スレッド（既定は4）のまま同じ接続で問い合わせを
+    /// 続けると、同じ局面への答えが実行のたびに変わる（不詰の局面に詰みの手順・途中で切れた手順）。
+    /// 1スレッドでは起きない（docs/dev/tsume-play.md）。ハッシュなどは登録済みの設定のまま
     static QList<QPair<QString, QString>> requiredOptions()
     {
         return {{QStringLiteral("PostSearchLevel"), QStringLiteral("MinLength")},
                 {QStringLiteral("GenerateAllLegalMoves"), QStringLiteral("true")},
                 {QStringLiteral("RootIsAndNodeIfChecked"), QStringLiteral("false")},
                 {QStringLiteral("NodesLimit"), QStringLiteral("0")},
-                {QStringLiteral("MultiPV"), QStringLiteral("1")}};
+                {QStringLiteral("MultiPV"), QStringLiteral("1")},
+                {QStringLiteral("Threads"), QStringLiteral("1")}};
     }
     /// 最短手数を確認できるエンジンか（PostSearchLevel の MinLength・GenerateAllLegalMoves・RootIsAndNodeIfChecked）
     static bool canVerifyShortestMate(const std::function<std::optional<EngineOption>(const QString&)>& lookup);

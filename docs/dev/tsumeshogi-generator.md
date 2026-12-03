@@ -472,7 +472,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ### 厳密証明のエンジン制御・キャッシュ分離・置換表クリーン化・自動復旧
 
-- `TsumeMateQueryLink::start()` は `TsumeMateEngine::requiredOptions()`（`PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、`NodesLimit=0`、`MultiPV=1`）をセッション設定として自動適用し、指定があれば `USI_Hash`（`engineHashMb`）と `Threads`（`engineThreads`）も上書きする。
+- `TsumeMateQueryLink::start()` は `TsumeMateEngine::requiredOptions()`（`PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、`NodesLimit=0`、`MultiPV=1`、`Threads=1`）をセッション設定として自動適用し、指定があれば `USI_Hash`（`engineHashMb`）と `Threads`（`engineThreads`）も上書きする。スレッド数を1にするのは、KomoringHeights 1.1.0 が複数スレッドのまま続けて問い合わせると同じ局面への答えが変わるため（[tsume-play.md](tsume-play.md)）。
 - 厳密証明（`strictMinLength = true`）の問い合わせは `MateOracle::askWithin()`（`go mate infinite` を送り自然終了のみ確定、期限超過時は stop を送らず打ち切り）を使用する。
 - **キャッシュ分離と置換表クリーン化（`TsumeMateQueryLink::resetHashIfDirty()`）**: 成長フェーズのキャッシュ（`m_fastCache`、最大100,000件、超過時は前半半分を破棄）と厳密証明用の確定キャッシュ（`m_strictCache`、最大200,000件）は明確に分離する。さらに、成長フェーズで時間制限付きの `ask()` を実行すると窓口が置換表の汚れを覚え（`m_hashDirty`）、次に `TsumeStrictCertifier` を開始する直前に `sendUsiNewGame()` を送って時間切れ由来のエンジン置換表残骸をリセットしてから厳密証明に入る。
 - 期限切れやエンジン無応答が起きた場合は `TsumeMateQueryLink::restartForRecovery()` でエンジンプロセスを自動再起動して探索を継続する。
@@ -593,7 +593,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 | `stepTimeoutMs` | int | 5000 | 成長フェーズの1問い合わせ上限(ms) |
 | `verifyQueryTimeoutMs` | int | 15000 | 厳密検証・トリミングの1問い合わせ上限(ms) |
 | `verifyBudgetMs` | qint64 | 1800000（GUI既定 300秒） | 1候補の厳密検証・トリミング総予算(ms) |
-| `engineHashMb` / `engineThreads` | int | 0 / 0 | `USI_Hash`(MiB) / `Threads` の上書き（0 は登録設定のまま） |
+| `engineHashMb` / `engineThreads` | int | 0 / 0 | `USI_Hash`(MiB) の上書き（0 は登録設定のまま）/ `Threads` の指定（0 は1スレッド。2以上は KomoringHeights 1.1.0 では答えが安定しない） |
 | `addRemainingToDefenderHand` | bool | true | 未使用駒をすべて玉方持駒へ入れる |
 | `allowFinalMoveAlternatives` | bool | false | 最終手の複数解を許容するか（既定は禁止で完全一意） |
 | `requireNoSurplus` | bool | true | 駒余りを完全禁止するか |

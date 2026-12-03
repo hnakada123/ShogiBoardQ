@@ -563,14 +563,26 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 - `TsumeshogiSettings`（`src/services/tsumeshogisettings.h`）: UI設定を保存する。文字サイズは宣言の表の `Setting<int>`（`tsumePlayFontSize`・`tsumeCollectionFontSize`）、盤の大きさ・向きや最後に開いたファイルなど複数のキーをまとめる項目は構造体の宣言 `StructSetting`（`playPreferences` / `collectionPreferences`。読むのは `playPreferences()`、書くのは `playPreferences.set(...)`。保存していない項目は `PlayPreferences`・`CollectionPreferences` の既定値）。最後に開いたファイルは問題一覧だけが持ち、`lastCollectionFile()` が以前の版の `TsumePlay/file` も読む（解く画面の `lastFile`・`problemIndex` は消した）。
 
 KomoringHeightsは `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、
-`RootIsAndNodeIfChecked=false` を必須とする。エンジンには登録済みの設定（スレッド数・ハッシュなど、
+`RootIsAndNodeIfChecked=false` を必須とする。エンジンには登録済みの設定（ハッシュなど、
 エンジン設定ダイアログで変えたもの）を送り、そのうえで最短手数の確認に必要な
 `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、
-`NodesLimit=0`、`MultiPV=1` を、この接続に限って上書きする（`UsiProtocolHandler::setSessionOptions`）。
+`NodesLimit=0`、`MultiPV=1`、`Threads=1` を、この接続に限って上書きする（`UsiProtocolHandler::setSessionOptions`）。
 登録済みの設定そのものは変えない。CLI の `verify-tsume`・`generate-tsume`（MCP の `verify_tsume`・`generate_tsume`）も
 同じ設定を送る（`TsumeMateEngineClient::requiredOptions()`。エンジンが報告したオプションだけを送る。2026-11-30 まで
-送っていなかったので、既定の設定の KomoringHeights では不成を読まず、余詰を見落とすことがあった）。2026-10-13 までは `Threads=1`、`USI_Hash=256` も固定で送っていたので、
-利用者が設定したスレッド数とハッシュが使われていなかった。
+送っていなかったので、既定の設定の KomoringHeights では不成を読まず、余詰を見落とすことがあった）。
+
+スレッド数だけは登録済みの設定を使わず、1にする。KomoringHeights 1.1.0 は、複数スレッド（既定は4）のまま
+同じ接続で `go mate` を続けて送ると、同じ局面への答えが実行のたびに変わることがある（不詰の局面に、合法で
+詰みで終わるが玉方の応手が最善でない手順を返す・1手だけの途中で切れた手順を返す・偶数手の手順を返す）。
+`go mate 1000` でも `go mate infinite` でも、問い合わせの前に `usinewgame` を送っても起きる。起動し直して
+1局面だけ聞いた答えと、1スレッドの答えは、内蔵の証明数探索と一致する。2026-12-04 の実測（33〜41手詰の
+問題集の検査）では、35手詰の1題の唯一解の検査の122問い合わせを8回ずつ送ると、4スレッドでは8回中4回ほどで
+内蔵の証明数探索と違う答えが混じり、1スレッドでは0回だった。5,000題の唯一解の検査（442,200問い合わせ）は、
+1スレッドの KomoringHeights と内蔵の証明数探索で問い合わせの数まで一致した。登録設定（4スレッド）のままの
+`verify-tsume` は、同じ100題で 複数解1・判定不能8・エンジン無応答2 を出していたが、1スレッドを送るようにした後は
+100題とも唯一解になった。2026-10-13 までは `Threads=1`、`USI_Hash=256` を固定で送り、その後は利用者が設定した
+スレッド数とハッシュを使っていた。ハッシュは今も登録済みの設定を使う。逆算生成（`grow-tsume` の `--threads`・
+生成器の `engineThreads`）でスレッド数を指定したときだけ、その値を送る（0 は1スレッド）。
 
 KomoringHeights 1.1.0では最短化の途中で時間制限に達しても発見済み手順を返す場合があるため、
 `go mate infinite` を送り、期限（`MateOracle::askWithin()`）までに答えなければ stop を送らずに打ち切る。自然終了した結果だけを確定とし、

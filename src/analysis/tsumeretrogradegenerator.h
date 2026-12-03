@@ -65,7 +65,7 @@ public:
         int verifyQueryTimeoutMs = 15000;         ///< 厳密検証・トリミングの1問い合わせ上限(ms)
         qint64 verifyBudgetMs = 1800000;          ///< 1候補の厳密検証・トリミング総予算(ms)
         int engineHashMb = 0;                     ///< USI_Hash の上書き(MiB、0 は登録設定のまま)
-        int engineThreads = 0;                    ///< Threads の上書き(0 は登録設定のまま)
+        int engineThreads = 0;                    ///< Threads の指定(0 は1スレッド)
         bool addRemainingToDefenderHand = true;   ///< 未使用駒をすべて玉方持駒へ入れる
         bool allowFinalMoveAlternatives = false;  ///< 既定 false: 最終手余詰も禁止（完全一意）
         bool requireNoSurplus = true;             ///< 既定 true: 駒余りを完全禁止
