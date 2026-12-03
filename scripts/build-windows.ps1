@@ -3,7 +3,7 @@
 #
 # Release ビルド → windeployqt → ZIP 作成を一括実行する。
 # ZIP には ShogiBoardQ・shogiboardq-cli・P2P対局の通信プロセス shogiboardq-peer と libsodium.dll・
-# Hayanagi（通常対局用 USI エンジンとその定跡）と data/tsumeshogi の詰将棋問題集（3〜31手詰の各1ファイル）を
+# Hayanagi（通常対局用 USI エンジンとその定跡）と data/tsumeshogi の詰将棋問題集（3〜41手詰の各1ファイル）を
 # 同梱する。
 # P2P対局のプレイヤー鍵を Windows の資格情報マネージャーに置くための QtKeychain は、
 # scripts/build-qtkeychain-windows.ps1 がアプリと同じ Qt でソースからビルドし、アプリに静的に取り込む
@@ -61,7 +61,7 @@ $BUILD_DIR = $BuildDir
 $DEPLOY_DIR = $DeployDir
 $ZIP_NAME = $ZipPath
 # 同梱する詰将棋問題集の手数（各手数 data/tsumeshogi/tsume_<手数>ply_*.txt が1ファイルだけあること）
-$TSUME_PLIES = @(3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31)
+$TSUME_PLIES = @(3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41)
 # 配布用の QtKeychain のビルド先（-Clean でも消さずに使い回す。開発用の build-qtkeychain/ とは分ける）
 $QTKEYCHAIN_WORK_DIR = "build-qtkeychain-release"
 

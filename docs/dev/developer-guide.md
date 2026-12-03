@@ -229,6 +229,7 @@
 | 2026-11-29 | 詰将棋の証明数探索で、局面ごとの結論（不詰）の表が一杯になっても打ち切らずに続けるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::obtainVerdict`。調べた局面の数 `Verdict::work` の少ない結論から半分捨てる。駒の多い実戦の局面で、判定時間を増やせば判定できるようになった） |
 | 2026-11-29 | 詰将棋の証明数探索の局面ごとの結論の表の上限を、作るときに指定できるようにしたのに合わせて §1.4 を更新（`TsumeProofNumberSearch::TableLimits`。既定は今までの大きさ。`Result::discardedVerdicts` が捨てた結論の数を返す。`tst_tsume_solution_search` が表を最小にして、捨てて続けても結論が変わらないことを確かめる） |
 | 2026-11-30 | 棋譜解析の結果ドックを分かりやすくしたのに合わせて §9.8・§9.9 を更新（列を 指し手・判定・損失（指した側から見て）・形勢（先手から見た評価値と形勢の棒）・エンジンの最善手・盤面・読み筋 に組み替え、判定は ?!・?・?? の記号でなく緩手・疑問手・悪手・最善手・定跡の札で出す（`KifuAnalysisRow::verdict()`・`effectiveLoss()`・`mateSwing()`）。先手・後手のまとめ `KifuAnalysisSummaryView`、表に出す手の絞り込み `KifuAnalysisFilter`、選んだ手の説明 `KifuAnalysisDetailView`、判定の基準と用語 `KifuAnalysisHelpDialog` を足した。列を組み替える前の列幅の保存は指し手と候補手の幅だけを引き継ぐ。下段のドックで主画面を高くしないよう、状態の説明を操作の列に置き、見出しを1行にし、表の最小の高さを見出しと2行にし、説明は高さが足りなければ畳む） |
+| 2026-12-04 | 33〜41手詰問題集（各1000題・計5000題、`validation_long_20261203.json`）を追加してアプリと配布物に同梱し、詰将棋の検査・生成・詰将棋対局の判定で詰み探索エンジンを1スレッドで動かすようにしたのに合わせて、ディレクトリ構成（プロジェクトルート）の問題集の題数を更新（`TsumeMateEngineClient::requiredOptions()` に `Threads=1` を足した。KomoringHeights 1.1.0 は、複数スレッドのまま同じ接続で問い合わせを続けると同じ局面への答えが変わる。経緯と実測は tsume-play.md・tsumeshogi-collection-generation.md 第10節） |
 
 <!-- chapter-0-end -->
 
@@ -405,7 +406,7 @@ ShogiBoardQ/
 │   ├── platform/           # プラットフォーム固有ファイル（app.rc・.desktop）
 │   ├── translations/       # 翻訳ファイル（4言語の .ts と、未翻訳数のベースライン）
 │   └── include-baseline.txt # include 数の上限（scripts/check-include-counts.sh）
-├── data/tsumeshogi/        # 詰将棋問題集（3〜31手詰・各1000題、計15,000題。すべて配布物に同梱）と検査結果
+├── data/tsumeshogi/        # 詰将棋問題集（3〜41手詰・各1000題、計20,000題。すべて配布物に同梱）と検査結果
 ├── docs/                   # 公開サイト（index.html・guide/・en/・zh-cn/・zh-tw/）と開発文書（dev/）
 ├── packaging/arch/         # Arch Linux のパッケージ定義
 ├── scripts/                # ビルド・配布・検査のスクリプト

@@ -447,7 +447,7 @@ ShogiBoardQ-macos/
 │   ├── book/hayanagi_book.db      ← Hayanagi の定跡
 │   └── README.md
 └── data/tsumeshogi/
-    ├── tsume_{3,5,7,…,29,31}ply_1000_YYYYMMDD.txt   ← 15ファイル（各1,000題）
+    ├── tsume_{3,5,7,…,39,41}ply_1000_YYYYMMDD.txt   ← 20ファイル（各1,000題）
     └── README.md
 ```
 
