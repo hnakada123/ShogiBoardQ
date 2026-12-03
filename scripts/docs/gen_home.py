@@ -50,8 +50,8 @@ T = {}
 
 T["ja"] = {
     "title": "ShogiBoardQ - 将棋の対局・検討・棋譜解析・詰将棋ソフト",
-    "desc": "ShogiBoardQは、USIエンジンとの対局・検討・棋譜解析、15,000題の詰将棋（3〜31手詰）、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linuxで動作します。",
-    "tw_desc": "USIエンジンとの対局・検討・棋譜解析、詰将棋15,000題（3〜31手詰）、40種類の駒。Windows・macOS・Linux対応の無料将棋ソフト。",
+    "desc": "ShogiBoardQは、USIエンジンとの対局・検討・棋譜解析、20,000題の詰将棋（3〜41手詰）、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linuxで動作します。",
+    "tw_desc": "USIエンジンとの対局・検討・棋譜解析、詰将棋20,000題（3〜41手詰）、40種類の駒。Windows・macOS・Linux対応の無料将棋ソフト。",
     "nav": ["特長", "機能", "ダウンロード", "利用ガイド"],
     "share": "共有", "menu": "メニュー", "language": "表示言語", "icon_alt": "ShogiBoardQ アイコン",
     "eyebrow": "無料・オープンソースの将棋ソフト",
@@ -61,7 +61,7 @@ T["ja"] = {
     "window": "将棋盤Q",
     "main_alt": "ShogiBoardQのメイン画面。検討モードでHayanagiが示した3つの候補手が盤上に番号付きの矢印で表示され、下の検討タブに読み筋が並んでいる",
     "main_cap": "検討モード：エンジンの候補手を盤上の矢印と読み筋で確認できます（Linuxで撮影）",
-    "stats": [("40", "駒の種類"), ("15,000", "公開の詰将棋（3〜31手詰）"), ("7", "読み込める棋譜形式"), ("4", "表示言語")],
+    "stats": [("40", "駒の種類"), ("20,000", "公開の詰将棋（3〜41手詰）"), ("7", "読み込める棋譜形式"), ("4", "表示言語")],
     "hl_title": "主な特長",
     "hl_desc": "研究・外観・詰将棋の3つの場面から、ShogiBoardQの使い心地を紹介します。",
     "hl": [
@@ -96,8 +96,8 @@ T["ja"] = {
         },
         {
             "kicker": "詰将棋",
-            "h3": "15,000題の詰将棋を、<br>盤上で解く",
-            "p": "3〜31手詰を各1,000題・計15,000題公開（すべて配布パッケージに同梱）。問題一覧から選び、内蔵エンジンHayanagiが務める玉方を相手に盤上で詰ませます。",
+            "h3": "20,000題の詰将棋を、<br>盤上で解く",
+            "p": "3〜41手詰を各1,000題・計20,000題公開（すべて配布パッケージに同梱）。問題一覧から選び、内蔵エンジンHayanagiが務める玉方を相手に盤上で詰ませます。",
             "items": [
                 "初期盤面のカードで問題を選び、挑戦状況で絞り込み",
                 "残り手数以内に詰ませれば正解。成立する別解も正解として判定",
@@ -134,7 +134,7 @@ T["ja"] = {
         "kifu-management": ("棋譜管理", "KIF・KI2・CSA・JKF・USI・SFEN・USENの読み書きとコピー・貼り付け、対局情報の編集に対応。"),
         "board-edit": ("盤面編集", "駒箱を使って自由に駒を配置し、作った局面から対局や検討を始められます。"),
         "image-export": ("画像エクスポート", "盤面や評価値グラフを画像として保存・コピーできます。"),
-        "tsume-play": ("詰将棋対局", "3〜31手詰の公開問題集（15,000題）や自作の局面集から選んで盤上で解き、挑戦履歴と正解手順で振り返ります。"),
+        "tsume-play": ("詰将棋対局", "3〜41手詰の公開問題集（20,000題）や自作の局面集から選んで盤上で解き、挑戦履歴と正解手順で振り返ります。"),
         "tsumi-search": ("詰み探索", "USIエンジンで詰みを探し、詰み手順を表示します。"),
         "tsumeshogi-generator": ("詰将棋局面生成", "短手数のランダム配置から逆算・編集による長手数（最大301手）まで、GUIやCLIで自動生成し、余詰・駒余り・不要駒を検査して保存します。"),
         "piece-style": ("駒の種類", "標準の駒に加え、虎斑・戦国文字・チェス風・アルファベットなど全40種類。"),
@@ -168,7 +168,7 @@ T["ja"] = {
                    ["ZIPを展開", "<code>sudo apt update</code> でパッケージ一覧を更新", "展開したフォルダで <code>sudo apt install ./shogiboardq_*.deb</code> を実行"],
                    "Ubuntu版（ZIP）"),
     },
-    "dl_note": "各パッケージには、詰将棋問題集（3〜31手詰・15,000題）と将棋エンジンHayanagi（定跡付き）を同梱しています。動作条件と変更点は<a href=\"{rel}\">リリースノート</a>をご覧ください。",
+    "dl_note": "各パッケージには、詰将棋問題集（3〜41手詰・20,000題）と将棋エンジンHayanagi（定跡付き）を同梱しています。動作条件と変更点は<a href=\"{rel}\">リリースノート</a>をご覧ください。",
     "build_title": "ソースからビルド",
     "build_desc": "リポジトリをサブモジュールごと取得し、Qt 6とCMakeでビルドできます（P2P対局のビルドには Rust と libsodium も使います）。各OSの手順を利用ガイドで解説しています。",
     "build_links": ["Linux ビルド手順", "Windows ビルド手順", "macOS ビルド手順"],
@@ -188,8 +188,8 @@ T["ja"] = {
 
 T["en"] = {
     "title": "ShogiBoardQ - Shogi Software for Playing, Analysis, and Tsume Shogi",
-    "desc": "ShogiBoardQ is free shogi software for playing against USI engines, studying positions, analyzing game records, solving 15,000 tsume shogi puzzles (mate in 3–31), and customizing the board with 40 piece styles. It runs on Windows, macOS, and Linux.",
-    "tw_desc": "Play USI engines, analyze games, and solve 15,000 tsume puzzles (mate in 3–31). Free shogi software for Windows, macOS, and Linux.",
+    "desc": "ShogiBoardQ is free shogi software for playing against USI engines, studying positions, analyzing game records, solving 20,000 tsume shogi puzzles (mate in 3–41), and customizing the board with 40 piece styles. It runs on Windows, macOS, and Linux.",
+    "tw_desc": "Play USI engines, analyze games, and solve 20,000 tsume puzzles (mate in 3–41). Free shogi software for Windows, macOS, and Linux.",
     "nav": ["Highlights", "Features", "Download", "User Guide"],
     "share": "Share", "menu": "Menu", "language": "Language", "icon_alt": "ShogiBoardQ icon",
     "eyebrow": "Free and open-source shogi software",
@@ -199,7 +199,7 @@ T["en"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ main window in Consideration mode. Hayanagi's three candidate moves are drawn on the board as numbered arrows, and their lines are listed in the Consideration tab.",
     "main_cap": "Consideration mode: compare an engine's candidate moves with on-board arrows and lines (captured on Linux with the English interface)",
-    "stats": [("40", "piece styles"), ("15,000", "tsume puzzles (mate&nbsp;in&nbsp;3&#8288;–&#8288;31)"), ("7", "game record formats"), ("4", "interface languages")],
+    "stats": [("40", "piece styles"), ("20,000", "tsume puzzles (mate&nbsp;in&nbsp;3&#8288;–&#8288;41)"), ("7", "game record formats"), ("4", "interface languages")],
     "hl_title": "Highlights",
     "hl_desc": "A quick tour of studying, customizing, and solving puzzles in ShogiBoardQ.",
     "hl": [
@@ -234,8 +234,8 @@ T["en"] = {
         },
         {
             "kicker": "Tsume Shogi",
-            "h3": "Solve 15,000 tsume shogi puzzles<br>on the board",
-            "p": "1,000 puzzles each for mates in 3 to 31 plies (15,000 in total, all bundled in release packages). Pick one from the list and checkmate the king while the built-in Hayanagi engine defends.",
+            "h3": "Solve 20,000 tsume shogi puzzles<br>on the board",
+            "p": "1,000 puzzles each for mates in 3 to 41 plies (20,000 in total, all bundled in release packages). Pick one from the list and checkmate the king while the built-in Hayanagi engine defends.",
             "items": [
                 "Browse puzzles as board cards and filter them by progress",
                 "Mate within the remaining moves to solve it; valid alternative solutions count too",
@@ -272,7 +272,7 @@ T["en"] = {
         "kifu-management": ("Game Record Management", "Load and save KIF, KI2, CSA, JKF, USI, SFEN, and USEN, copy or paste via the clipboard, and edit game info."),
         "board-edit": ("Board Editing", "Arrange pieces freely with the piece box, then start a game or analysis from that position."),
         "image-export": ("Image Export", "Save or copy the board and the evaluation graph as images."),
-        "tsume-play": ("Tsume Shogi Play", "Choose from 15,000 published puzzles (mate in 3–31) or your own collections, solve them on the board, and review your history and solutions."),
+        "tsume-play": ("Tsume Shogi Play", "Choose from 20,000 published puzzles (mate in 3–41) or your own collections, solve them on the board, and review your history and solutions."),
         "tsumi-search": ("Mate Search", "Search for a mate with a USI engine and show the mating line."),
         "tsumeshogi-generator": ("Tsume Shogi Generator", "Generate puzzles in the GUI or CLI—from short random positions to long mates up to 301 plies via retrograde editing—with uniqueness, surplus, and piece checks."),
         "piece-style": ("Piece Styles", "40 styles in all, including tiger grain, Sengoku Kanji, chess-inspired, and alphabet pieces."),
@@ -306,7 +306,7 @@ T["en"] = {
                    ["Extract the ZIP", "Update the package list with <code>sudo apt update</code>", "In the extracted folder, run <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu (ZIP)"),
     },
-    "dl_note": "Every package includes the 3–31-ply tsume shogi collections (15,000 puzzles) and the Hayanagi engine with its opening book. See the <a href=\"{rel}\">release notes</a> (in Japanese) for system requirements and changes.",
+    "dl_note": "Every package includes the 3–41-ply tsume shogi collections (20,000 puzzles) and the Hayanagi engine with its opening book. See the <a href=\"{rel}\">release notes</a> (in Japanese) for system requirements and changes.",
     "build_title": "Build from Source",
     "build_desc": "Clone the repository with its submodules and build it with Qt 6 and CMake (building P2P games also uses Rust and libsodium). The User Guide walks through each OS.",
     "build_links": ["Linux Build Guide", "Windows Build Guide", "macOS Build Guide"],
@@ -326,8 +326,8 @@ T["en"] = {
 
 T["zh-cn"] = {
     "title": "ShogiBoardQ - 将棋对局、分析与诘棋软件",
-    "desc": "ShogiBoardQ 是一款免费的将棋（日本象棋）软件，支持与 USI 引擎对局、局面研究和棋谱分析，提供 15,000 道诘棋题目（3～31 手诘），并提供 40 种棋子和可自由搭配的棋盘外观。可在 Windows、macOS 和 Linux 上运行。",
-    "tw_desc": "与 USI 引擎对局、分析棋谱、挑战 15,000 道诘棋（3～31 手诘）。适用于 Windows、macOS、Linux 的免费将棋软件。",
+    "desc": "ShogiBoardQ 是一款免费的将棋（日本象棋）软件，支持与 USI 引擎对局、局面研究和棋谱分析，提供 20,000 道诘棋题目（3～41 手诘），并提供 40 种棋子和可自由搭配的棋盘外观。可在 Windows、macOS 和 Linux 上运行。",
+    "tw_desc": "与 USI 引擎对局、分析棋谱、挑战 20,000 道诘棋（3～41 手诘）。适用于 Windows、macOS、Linux 的免费将棋软件。",
     "nav": ["特色", "功能", "下载", "使用指南"],
     "share": "分享", "menu": "菜单", "language": "语言", "icon_alt": "ShogiBoardQ 图标",
     "eyebrow": "免费开源的将棋软件",
@@ -337,7 +337,7 @@ T["zh-cn"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ 主窗口的研究模式。Hayanagi 给出的 3 个候选着法以带编号的箭头显示在棋盘上，下方“研究”标签页列出了各自的主要变化。",
     "main_cap": "研究模式：通过棋盘上的箭头和主要变化比较引擎的候选着法（在 Linux 上以简体中文界面截图）",
-    "stats": [("40", "种棋子样式"), ("15,000", "道公开诘棋（3～31 手诘）"), ("7", "种可读取的棋谱格式"), ("4", "种界面语言")],
+    "stats": [("40", "种棋子样式"), ("20,000", "道公开诘棋（3～41 手诘）"), ("7", "种可读取的棋谱格式"), ("4", "种界面语言")],
     "hl_title": "主要特色",
     "hl_desc": "从研究、外观和诘棋三个场景，介绍 ShogiBoardQ 的使用体验。",
     "hl": [
@@ -372,8 +372,8 @@ T["zh-cn"] = {
         },
         {
             "kicker": "诘棋",
-            "h3": "在棋盘上挑战<br>15,000 道诘棋",
-            "p": "公开 3～31 手诘各 1,000 道、共 15,000 道（全部随发布包附带）。从题目列表中选题，由内置引擎 Hayanagi 担任守方，在棋盘上将死对方的玉。",
+            "h3": "在棋盘上挑战<br>20,000 道诘棋",
+            "p": "公开 3～41 手诘各 1,000 道、共 20,000 道（全部随发布包附带）。从题目列表中选题，由内置引擎 Hayanagi 担任守方，在棋盘上将死对方的玉。",
             "items": [
                 "以棋盘卡片浏览题目，并按挑战进度筛选",
                 "在剩余手数内将死即为正解，成立的其他解法同样判为正确",
@@ -410,7 +410,7 @@ T["zh-cn"] = {
         "kifu-management": ("棋谱管理", "支持读取和保存 KIF、KI2、CSA、JKF、USI、SFEN、USEN，可通过剪贴板复制和粘贴，并可编辑对局信息。"),
         "board-edit": ("局面编辑", "使用驹箱自由摆放棋子，并从编辑好的局面开始对局或研究。"),
         "image-export": ("图片导出", "将棋盘和评价值图表保存或复制为图片。"),
-        "tsume-play": ("诘棋练习", "从 3～31 手诘的公开题集（15,000 道）或自制题集中选题，在棋盘上解题，并通过挑战记录和正解手顺复盘。"),
+        "tsume-play": ("诘棋练习", "从 3～41 手诘的公开题集（20,000 道）或自制题集中选题，在棋盘上解题，并通过挑战记录和正解手顺复盘。"),
         "tsumi-search": ("将死搜索", "使用 USI 引擎搜索将死，并显示将死手顺。"),
         "tsumeshogi-generator": ("诘棋局面生成器", "在 GUI 或 CLI 中自动生成诘棋（从短手数随机布子到最多 301 手的逆推/编辑），检查余诘、余子与多余棋子后保存。"),
         "piece-style": ("棋子样式", "除标准棋子外，还有虎纹、战国汉字、国际象棋风格、字母等，共 40 种。"),
@@ -444,7 +444,7 @@ T["zh-cn"] = {
                    ["解压 ZIP", "运行 <code>sudo apt update</code> 更新软件包列表", "在解压后的文件夹中运行 <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu 版（ZIP）"),
     },
-    "dl_note": "各安装包<wbr>均附带<wbr>诘棋题集（3～31 手诘，15,000 道）<wbr>和<wbr>将棋引擎 Hayanagi（含定式文件）。系统要求<wbr>和<wbr>更新内容<wbr>请参阅<wbr><a href=\"{rel}\">发布说明</a>（日文）。",
+    "dl_note": "各安装包<wbr>均附带<wbr>诘棋题集（3～41 手诘，20,000 道）<wbr>和<wbr>将棋引擎 Hayanagi（含定式文件）。系统要求<wbr>和<wbr>更新内容<wbr>请参阅<wbr><a href=\"{rel}\">发布说明</a>（日文）。",
     "build_title": "从源代码构建",
     "build_desc": "获取包含子模块的仓库后，即可使用 Qt 6 和 CMake 构建（构建P2P对局还需要 Rust 和 libsodium）。各操作系统的步骤请参阅构建指南。",
     "build_links": ["Linux 构建指南", "Windows 构建指南", "macOS 构建指南"],
@@ -464,8 +464,8 @@ T["zh-cn"] = {
 
 T["zh-tw"] = {
     "title": "ShogiBoardQ - 將棋對局、分析與詰棋軟體",
-    "desc": "ShogiBoardQ 是一款免費的將棋（日本象棋）軟體，支援與 USI 引擎對局、局面研究與棋譜分析，提供 15,000 道詰棋題目（3～31 手詰），並提供 40 種棋子與可自由搭配的棋盤外觀。可在 Windows、macOS 與 Linux 上執行。",
-    "tw_desc": "與 USI 引擎對局、分析棋譜、挑戰 15,000 道詰棋（3～31 手詰）。適用於 Windows、macOS、Linux 的免費將棋軟體。",
+    "desc": "ShogiBoardQ 是一款免費的將棋（日本象棋）軟體，支援與 USI 引擎對局、局面研究與棋譜分析，提供 20,000 道詰棋題目（3～41 手詰），並提供 40 種棋子與可自由搭配的棋盤外觀。可在 Windows、macOS 與 Linux 上執行。",
+    "tw_desc": "與 USI 引擎對局、分析棋譜、挑戰 20,000 道詰棋（3～41 手詰）。適用於 Windows、macOS、Linux 的免費將棋軟體。",
     "nav": ["特色", "功能", "下載", "使用指南"],
     "share": "分享", "menu": "選單", "language": "語言", "icon_alt": "ShogiBoardQ 圖示",
     "eyebrow": "免費開源的將棋軟體",
@@ -475,7 +475,7 @@ T["zh-tw"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ 主視窗的研究模式。Hayanagi 提出的 3 個候選著法以附編號的箭頭顯示在棋盤上，下方「研究」分頁列出各自的主要變化。",
     "main_cap": "研究模式：透過棋盤上的箭頭與主要變化比較引擎的候選著法（於 Linux 以繁體中文介面擷取）",
-    "stats": [("40", "種棋子樣式"), ("15,000", "道公開詰棋（3～31 手詰）"), ("7", "種可讀取的棋譜格式"), ("4", "種介面語言")],
+    "stats": [("40", "種棋子樣式"), ("20,000", "道公開詰棋（3～41 手詰）"), ("7", "種可讀取的棋譜格式"), ("4", "種介面語言")],
     "hl_title": "主要特色",
     "hl_desc": "從研究、外觀與詰棋三個情境，介紹 ShogiBoardQ 的使用體驗。",
     "hl": [
@@ -510,8 +510,8 @@ T["zh-tw"] = {
         },
         {
             "kicker": "詰棋",
-            "h3": "在棋盤上挑戰<br>15,000 道詰棋",
-            "p": "公開 3～31 手詰各 1,000 道、共 15,000 道（全部隨發行套件附帶）。從題目列表選題，由內建引擎 Hayanagi 擔任守方，在棋盤上將死對方的玉。",
+            "h3": "在棋盤上挑戰<br>20,000 道詰棋",
+            "p": "公開 3～41 手詰各 1,000 道、共 20,000 道（全部隨發行套件附帶）。從題目列表選題，由內建引擎 Hayanagi 擔任守方，在棋盤上將死對方的玉。",
             "items": [
                 "以棋盤卡片瀏覽題目，並依挑戰進度篩選",
                 "在剩餘手數內將死即為正解，成立的其他解法同樣判為正確",
@@ -548,7 +548,7 @@ T["zh-tw"] = {
         "kifu-management": ("棋譜管理", "支援讀取與儲存 KIF、KI2、CSA、JKF、USI、SFEN、USEN，可透過剪貼簿複製與貼上，並可編輯對局資訊。"),
         "board-edit": ("局面編輯", "使用駒箱自由擺放棋子，並從編輯好的局面開始對局或研究。"),
         "image-export": ("圖片匯出", "將棋盤與評價值圖表儲存或複製為圖片。"),
-        "tsume-play": ("詰棋練習", "從 3～31 手詰的公開題集（15,000 道）或自製題集中選題，在棋盤上解題，並透過挑戰紀錄與正解手順復盤。"),
+        "tsume-play": ("詰棋練習", "從 3～41 手詰的公開題集（20,000 道）或自製題集中選題，在棋盤上解題，並透過挑戰紀錄與正解手順復盤。"),
         "tsumi-search": ("將死搜尋", "使用 USI 引擎搜尋將死，並顯示將死手順。"),
         "tsumeshogi-generator": ("詰棋局面生成器", "在 GUI 或 CLI 中自動產生詰棋（從短手數隨機布子到最多 301 手的逆推／編輯），檢查餘詰、餘子與多餘棋子後儲存。"),
         "piece-style": ("棋子樣式", "除標準棋子外，還有虎紋、戰國漢字、西洋棋風格、字母等，共 40 種。"),
@@ -582,7 +582,7 @@ T["zh-tw"] = {
                    ["解壓縮 ZIP", "執行 <code>sudo apt update</code> 更新套件清單", "在解壓縮後的資料夾中執行 <code>sudo apt install ./shogiboardq_*.deb</code>"],
                    "Ubuntu 版（ZIP）"),
     },
-    "dl_note": "各套件<wbr>皆附有<wbr>詰棋題集（3～31 手詰，15,000 道）<wbr>與<wbr>將棋引擎 Hayanagi（含定跡檔案）。系統需求<wbr>與<wbr>更新內容<wbr>請參閱<wbr><a href=\"{rel}\">發行說明</a>（日文）。",
+    "dl_note": "各套件<wbr>皆附有<wbr>詰棋題集（3～41 手詰，20,000 道）<wbr>與<wbr>將棋引擎 Hayanagi（含定跡檔案）。系統需求<wbr>與<wbr>更新內容<wbr>請參閱<wbr><a href=\"{rel}\">發行說明</a>（日文）。",
     "build_title": "從原始碼建置",
     "build_desc": "取得含子模組的儲存庫後，即可使用 Qt 6 與 CMake 建置（建置P2P對局還需要 Rust 和 libsodium）。各作業系統的步驟請參閱建置指南。",
     "build_links": ["Linux 建置指南", "Windows 建置指南", "macOS 建置指南"],

@@ -268,7 +268,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
 ./build/shogiboardq-cli list-engines</code></pre>
                 </div>
                 <p class="guide-step-text">請先<a href="game-play.html#engine-registration">註冊引擎</a>，選擇支援 <code>go mate</code> 的引擎。<code>--engine</code> 指定的不是執行檔路徑，而是 <code>list-engines</code> 傳回的<strong>註冊名稱</strong>。下面的名稱只是範例，請連同空格一起換成實際的註冊名稱。</p>
-                <p class="guide-step-text">使用 KomoringHeights 時，可以在引擎設定中把 <code>Threads=1</code>、<code>USI_Hash=256</code>（多程序平行或使用 <code>grow-tsume</code> 時建議 <code>64</code>～<code>128</code>）、<code>PostSearchLevel=MinLength</code>、<code>GenerateAllLegalMoves=true</code> 作為初始設定。支援的選項名稱和值請在所用引擎中確認。</p>
+                <p class="guide-step-text">使用 KomoringHeights 時，可以在引擎設定中把 <code>Threads=1</code>、<code>USI_Hash=256</code>（多程序平行或使用 <code>grow-tsume</code> 時建議 <code>64</code>～<code>128</code>）、<code>PostSearchLevel=MinLength</code>、<code>GenerateAllLegalMoves=true</code> 作為初始設定。支援的選項名稱和值請在所用引擎中確認。其中執行緒數由應用程式決定：產生和驗證時一律以單一執行緒執行引擎（不使用引擎設定中的值），因為 KomoringHeights 1.1.0 在使用多個執行緒時，對同一局面的回答可能會改變。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -341,7 +341,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--max-attack</code> / <code>--max-defend</code></td><td>攻方棋子上限（1～38，預設 20）與不含玉的防守方盤上棋子上限（0～38，預設 14）。盤面總棋子數用 <code>--max-total-board-pieces</code>（2～39，預設 30）</td></tr>
                         <tr><td><code>--step-timeout-ms</code></td><td>成長探索階段單次查詢時間上限。100～600000 毫秒，預設 5000</td></tr>
                         <tr><td><code>--verify-query-timeout-ms</code> / <code>--verify-budget-seconds</code></td><td>嚴格證明與修剪的單次查詢上限（500～600000 毫秒，預設 15000）及單候選總預算（5～86400 秒，預設 1800）</td></tr>
-                        <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>覆蓋引擎的 <code>USI_Hash</code>（0～65536 MiB）和 <code>Threads</code>（0～256）；設為 0 時沿用已註冊設定</td></tr>
+                        <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>指定引擎的 <code>USI_Hash</code>（0～65536 MiB；設為 0 時沿用已註冊設定）和 <code>Threads</code>（0～256；設為 0 時使用單一執行緒）。KomoringHeights 1.1.0 使用 2 個以上執行緒時回答不穩定，因此 <code>--threads</code> 請設為 0 或 1</td></tr>
                         <tr><td><code>--seed-sfen</code> / <code>--seed-file</code></td><td>作為成長起點的 SFEN 或種子檔案（絕對路徑，支援 <code>SFEN</code> / <code>SFEN moves …</code>）。省略時從 0 手將死局面自動產生</td></tr>
                         <tr><td><code>--exclude-file</code> / <code>--no-exclude-similar</code></td><td>用於略過重複和相似題目的已有題集檔案（絕對路徑）；<code>--no-exclude-similar</code> 可關閉相似排除</td></tr>
                         <tr><td><code>--checkpoint</code> / <code>--resume</code> / <code>--checkpoint-interval-seconds</code></td><td>檢查點 JSON 儲存路徑（絕對路徑）、續傳旗標、自動儲存間隔（5～3600 秒，預設 30）</td></tr>
@@ -350,7 +350,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--stdin-control</code></td><td>收到 <code>stop</code> 列或 EOF 時停止；執行中還可接收 <code>exclude &lt;SFEN moves …&gt;</code> 與 <code>seed &lt;SFEN&gt;</code> 列以實現多程序即時同步</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">若要以多個工作程序批次收集 15～31 手等長手數題集，可以使用原始碼附帶的 <code>scripts/generate_long_tsume_collections.py</code>。它支援跨程序共用相似作品過濾、透過標準輸入即時同步 <code>exclude</code>/<code>seed</code>、自動排除已派生子題的父種子，以及每題即時 JSONL 儲存與中斷續傳。</p>
+                <p class="guide-step-text">若要以多個工作程序批次收集 15～41 手等長手數題集，可以使用原始碼附帶的 <code>scripts/generate_long_tsume_collections.py</code>。它支援跨程序共用相似作品過濾、透過標準輸入即時同步 <code>exclude</code>/<code>seed</code>、自動排除已派生子題的父種子，以及每題即時 JSONL 儲存與中斷續傳。</p>
                 <div class="format-example">
                     <h4>平行產生與續傳長手數題集（附帶腳本）</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -512,7 +512,7 @@ if __name__ == "__main__":
                 <div class="guide-step-text">
                     <ul>
                         <li><strong>整體完成時間：</strong><code>--timeout-ms</code> 和 <code>--verify-budget-seconds</code> 不是整個指令的時間限制。長手數或嚴格的設定下接受的題目較少，無法保證達到目標數量所需的時間。請先以少量確認進度，必要時停止並調整條件。未確定的結果既不算無詰，也不算驗證成功。</li>
-                        <li><strong>CPU 與記憶體：</strong>平行數、引擎內執行緒數以及雜湊表大小都會影響負載。若沿用 KomoringHeights 的預設值（例如 <code>USI_Hash=4096</code>、<code>Threads=4</code>）啟動多程序，很容易記憶體不足；在 <code>grow-tsume</code> 中請明確指定 <code>--hash-mb 64 --threads 1</code>，或事先在引擎設定中調小。</li>
+                        <li><strong>CPU 與記憶體：</strong>平行數和引擎的雜湊表大小都會影響負載（引擎以單一執行緒執行）。若沿用 KomoringHeights 的預設雜湊表大小（<code>USI_Hash=4096</code>）啟動多程序，很容易記憶體不足；在 <code>grow-tsume</code> 中請明確指定 <code>--hash-mb 64</code>，或事先在引擎設定中調小。</li>
                         <li><strong>設定檔：</strong>看不到在 GUI 中註冊的引擎時，請確認是否以同一使用者、同一設定執行。在 Linux 上變更 <code>XDG_CONFIG_HOME</code> 時，請在其下的 <code>ShogiBoardQ/ShogiBoardQ.ini</code> 中準備引擎註冊和選項，並以同樣的環境變數執行 <code>list-engines</code> 和 Python。</li>
                         <li><strong>繼續使用的檔案：</strong>不要讓多個程序同時更新同一個 <code>OUTPUT</code> 或 <code>--checkpoint</code> 檔案。上面的 <code>generate_tsume_parallel.py</code> 不會重新驗證已有的列，因此變更手數、引擎或餘詰條件後，請使用新的輸出位置，或重新驗證已有的部分。設定也可以在 <code>started</code> 事件的記錄中確認。</li>
                         <li><strong>餘詰與餘子條件：</strong><code>generate-tsume</code> 預設允許主線最後一手的多種解（要停用請加 <code>--no-final-alternatives</code>）。而 <code>grow-tsume</code> 預設採用嚴格標準：最終手也唯一、禁止餘子、<code>go mate infinite</code> 自然結束。重新驗證時請保持條件一致。</li>
@@ -573,7 +573,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">以題集編輯工具篩選和補充</h3>
                 </div>
                 <p class="guide-step-text">3～13 手詰的補充可以使用 <code>scripts/refill_diverse_tsume.py</code>，它以已驗證的題集為輸入，在所有工作程序間共用相似判定並產生不足的部分；補充後以 <code>scripts/audit_tsume_collections.py</code> 進行獨立稽核，判定全部確定後，再以 <code>scripts/publish_diverse_tsume.py</code> 依減少與前 10 題手順重疊的順序排列。</p>
-                <p class="guide-step-text">15～31 手詰的長手數題集則可透過 <code>grow-tsume</code> 內建的相似排除和 <code>scripts/generate_long_tsume_collections.py</code>（跨程序共用相似判定與分散排序）收集，再同樣執行獨立稽核。</p>
+                <p class="guide-step-text">15～41 手詰的長手數題集則可透過 <code>grow-tsume</code> 內建的相似排除和 <code>scripts/generate_long_tsume_collections.py</code>（跨程序共用相似判定與分散排序）收集，再同樣執行獨立稽核。</p>
                 <p class="guide-step-text">相似判定是基於主線的編輯標準，並不能完整判定包含變化和迷惑手在內的作品價值。輸入條件、繼續、排除和儲存的步驟請參閱<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">題集的 README（日文）</a>。</p>
             </div>
         </div>

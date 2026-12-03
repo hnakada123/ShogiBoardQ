@@ -156,7 +156,7 @@ ShogiBoardQ-linux.zip
     │   ├── book/hayanagi_book.db   ← {c['book']}
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{{3,5,7,…,29,31}}ply_1000_*.txt   ← {c['puzzles']}
+        ├── tsume_{{3,5,7,…,39,41}}ply_1000_*.txt   ← {c['puzzles']}
         └── README.md
 """
 
@@ -195,7 +195,7 @@ ZIP_ROWS = [
     ["`build/Hayanagi/hayanagi`", "`ShogiBoardQ-linux/Hayanagi/hayanagi`"],
     ["`build/Hayanagi/book/hayanagi_book.db`", "`ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db`"],
     ["`Hayanagi/README.md`", "`ShogiBoardQ-linux/Hayanagi/README.md`"],
-    ["`data/tsumeshogi/tsume_{3,5,7,…,29,31}ply_*.txt`, `data/tsumeshogi/README.md`",
+    ["`data/tsumeshogi/tsume_{3,5,7,…,39,41}ply_*.txt`, `data/tsumeshogi/README.md`",
      "`ShogiBoardQ-linux/data/tsumeshogi/`"],
 ]
 
@@ -215,7 +215,7 @@ T["ja"] = {
     "back": ("動作環境・ビルド方法に戻る", "../index.html#build"),
     "blocks": [
         ("p", "ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。"
-              "ZIP には AppImage（アプリ本体）、3〜31手詰（3・5・7・…・29・31手詰）の詰将棋問題集（各1,000題、計15,000題）、"
+              "ZIP には AppImage（アプリ本体）、3〜41手詰（3・5・7・…・39・41手詰）の詰将棋問題集（各1,000題、計20,000題）、"
               "通常対局用の USI エンジン Hayanagi を収録する。**リリースに添付するのはこの ZIP 1個だけ。**"),
         ("note", "**配布物の作成は Arch Linux だけに対応している。** AppImage に同梱するライブラリのライセンス文書を "
                  "pacman で集めるため、Arch Linux の Qt パッケージを使って作る。リリース用は、古い Arch Linux の"
@@ -358,7 +358,7 @@ T["ja"] = {
         ("ol", [
             "前提ツールの確認（cmake・python3・cargo・pkg-config と libsodium。ninja を推奨）",
             "CMake の構成と Release ビルド（ShogiBoardQ・P2P対局の通信プロセス `shogiboardq-peer`・Hayanagi）",
-            "実行ファイル・翻訳ファイルと、3〜31手詰の問題集（各手数1ファイル）の確認",
+            "実行ファイル・翻訳ファイルと、3〜41手詰の問題集（各手数1ファイル）の確認",
             "linuxdeploy・Qt プラグイン・appimagetool・AppImage のランタイムのダウンロード（初回のみ。ビルドディレクトリに保存）。使う前に "
             "`build-linux.sh` に書いた SHA-256 と照らし合わせる。どれも上流が差し替える continuous 版なので、差し替えられると"
             "一致せずに止まる。そのときは上流のリリースの digest と変更を確かめてから値を更新する",
@@ -402,11 +402,11 @@ T["ja"] = {
         ("h3", "zip", "5.3 ZIP の中身"),
         ("p", "ZIP には次のファイルを配置する。問題集と Hayanagi は、ZIP を展開すればすぐファイル選択できる。"),
         ("table", ["元ファイル", "ZIP 内の配置先"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "15ファイル（各1,000題）", "book": "Hayanagi の定跡"})),
+        ("code", zip_tree({"puzzles": "20ファイル（各1,000題）", "book": "Hayanagi の定跡"})),
         ("ul", [
             "問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に"
             "検証済みの手数と手順を再利用できる。",
-            "`data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版で、ZIP には15ファイルすべてを同梱する）。"
+            "`data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版で、ZIP には20ファイルすべてを同梱する）。"
             "同じ手数のファイルが複数あると、スクリプトはエラーで止まる。",
             "Hayanagi は `strip` してから配置する。定跡 `hayanagi_book.db` はビルドで `build/Hayanagi/book/` に"
             "コピーされたものを `Hayanagi/book/` に置く。Hayanagi は実行ファイルの横の `book/` から定跡を読む。"
@@ -537,8 +537,8 @@ T["en"] = {
     "back": ("Back to Build Guides", "../index.html#build"),
     "blocks": [
         ("p", "This guide builds ShogiBoardQ on Linux, creates `ShogiBoardQ-linux.zip`, and publishes it on GitHub Releases. "
-              "The ZIP contains the AppImage (the application), tsume shogi collections for 3 to 31 moves to mate "
-              "(3, 5, 7, …, 29, and 31 moves; 1,000 puzzles each, 15,000 in total), and the Hayanagi USI engine for regular games. "
+              "The ZIP contains the AppImage (the application), tsume shogi collections for 3 to 41 moves to mate "
+              "(3, 5, 7, …, 39, and 41 moves; 1,000 puzzles each, 20,000 in total), and the Hayanagi USI engine for regular games. "
               "**This ZIP is the only Linux file attached to a release.**"),
         ("note", "**Packaging is supported only on Arch Linux.** The license notices of the libraries bundled in the AppImage "
                  "are collected with pacman, so the package is built with Arch's Qt packages. Release packages are built in an "
@@ -689,7 +689,7 @@ T["en"] = {
         ("ol", [
             "Check the required tools (cmake, python3, cargo, pkg-config and libsodium; ninja recommended)",
             "Configure CMake and build in Release mode (ShogiBoardQ, the P2P communication process `shogiboardq-peer`, and Hayanagi)",
-            "Check the executable, translation files, and the 3- to 31-move collections (one file per move count)",
+            "Check the executable, translation files, and the 3- to 41-move collections (one file per move count)",
             "Download linuxdeploy, its Qt plugin, appimagetool, and the AppImage runtime (first time only; saved in the build directory). Before "
             "using them, check them against the SHA-256 values in `build-linux.sh`. They are continuous builds that "
             "upstream replaces, so a replacement makes the check fail and stop; then review the upstream release digest and "
@@ -735,12 +735,12 @@ T["en"] = {
         ("h3", "zip", "5.3 Contents of the ZIP"),
         ("p", "The ZIP contains the following files. After extracting it, users can select the puzzle collections and Hayanagi right away."),
         ("table", ["Source file", "Location in the ZIP"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "15 files (1,000 puzzles each)", "book": "Hayanagi opening book"})),
+        ("code", zip_tree({"puzzles": "20 files (1,000 puzzles each)", "book": "Hayanagi opening book"})),
         ("ul", [
             "The puzzle collections are copied unchanged. Their hashes match the audit records built into the application, "
             "so verified move counts and solutions are reused when a collection is opened.",
             "Keep exactly one collection per move count in `data/tsumeshogi/` (the repository tracks the current 20261001 "
-            "files for 3–13 plies and 20261127 files for 15–31 plies; release ZIPs bundle all fifteen files). The script stops with an error if two files exist for the same move count.",
+            "files for 3–13 plies, 20261127 files for 15–31 plies, and 20261203 files for 33–41 plies; release ZIPs bundle all twenty files). The script stops with an error if two files exist for the same move count.",
             "Hayanagi is stripped before it is added. Its opening book `hayanagi_book.db`, which the build copies to "
             "`build/Hayanagi/book/`, goes to `Hayanagi/book/`; Hayanagi reads the book from `book/` next to its executable. "
             "The ZIP has no `docs/`, `validation_*.json`, or `licenses/` outside the "
@@ -873,7 +873,7 @@ T["zh-cn"] = {
     "back": ("返回“从源代码构建”", "../index.html#build"),
     "blocks": [
         ("p", "本文介绍如何在 Linux 上构建 ShogiBoardQ，制作 `ShogiBoardQ-linux.zip` 并在 GitHub Releases 上发布。"
-              "ZIP 中包含 AppImage（应用程序本体）、3～31 手诘（3、5、7、…、29、31 手诘）的诘棋题集（各 1,000 题，共 15,000 题），"
+              "ZIP 中包含 AppImage（应用程序本体）、3～41 手诘（3、5、7、…、39、41 手诘）的诘棋题集（各 1,000 题，共 20,000 题），"
               "以及用于普通对局的 USI 引擎 Hayanagi。**发布时 Linux 只附加这一个 ZIP。**"),
         ("note", "**目前只能在 Arch Linux 上制作发布包。** AppImage 中随附的库的许可文档要通过 pacman 收集，"
                  "因此使用 Arch Linux 的 Qt 软件包制作。用于发布的发布包在较旧的 Arch Linux 容器中制作（[5.1](#package-run)）。"
@@ -1007,7 +1007,7 @@ T["zh-cn"] = {
         ("ol", [
             "检查所需工具（cmake、python3、cargo、pkg-config 和 libsodium；推荐 ninja）",
             "配置 CMake 并以 Release 方式构建（ShogiBoardQ、P2P对局的通信进程 `shogiboardq-peer`、Hayanagi）",
-            "检查可执行文件、翻译文件，以及 3～31 手诘的题集（每种手数各 1 个文件）",
+            "检查可执行文件、翻译文件，以及 3～41 手诘的题集（每种手数各 1 个文件）",
             "下载 linuxdeploy、其 Qt 插件、appimagetool 和 AppImage 运行时（仅首次；保存在构建目录中）。使用前与 `build-linux.sh` 中记录的 "
             "SHA-256 核对。它们都是上游会替换的 continuous 版本，被替换后核对不一致就会停止；此时先确认上游发布的 digest 和"
             "改动，再更新这些值",
@@ -1047,10 +1047,10 @@ T["zh-cn"] = {
         ("h3", "zip", "5.3 ZIP 的内容"),
         ("p", "ZIP 中放入以下文件。解压 ZIP 后即可选择题集和 Hayanagi。"),
         ("table", ["源文件", "在 ZIP 中的位置"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "15 个文件（各 1,000 题）", "book": "Hayanagi 的定式"})),
+        ("code", zip_tree({"puzzles": "20 个文件（各 1,000 题）", "book": "Hayanagi 的定式"})),
         ("ul", [
             "题集按原样复制。其哈希值与应用程序内置的审核记录一致，因此读取时可以复用已验证的手数和手顺。",
-            "`data/tsumeshogi/` 中每种手数只放 1 个题集文件（仓库跟踪 3～13 手诘的 20261001 版和 15～31 手诘的 20261127 版；发布 ZIP 附带全部 15 个文件）。"
+            "`data/tsumeshogi/` 中每种手数只放 1 个题集文件（仓库跟踪 3～13 手诘的 20261001 版、15～31 手诘的 20261127 版和 33～41 手诘的 20261203 版；发布 ZIP 附带全部 20 个文件）。"
             "同一手数有多个文件时，脚本会报错并停止。",
             "Hayanagi 经 `strip` 后放入。定式文件 `hayanagi_book.db` 由构建复制到 `build/Hayanagi/book/`，"
             "放入 `Hayanagi/book/`；Hayanagi 从可执行文件旁边的 `book/` 读取定式。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"
@@ -1173,7 +1173,7 @@ T["zh-tw"] = {
     "back": ("返回「從原始碼建置」", "../index.html#build"),
     "blocks": [
         ("p", "本文說明如何在 Linux 上建置 ShogiBoardQ，製作 `ShogiBoardQ-linux.zip` 並在 GitHub Releases 上發行。"
-              "ZIP 中包含 AppImage（應用程式本體）、3～31 手詰（3、5、7、…、29、31 手詰）的詰棋題集（各 1,000 題，共 15,000 題），"
+              "ZIP 中包含 AppImage（應用程式本體）、3～41 手詰（3、5、7、…、39、41 手詰）的詰棋題集（各 1,000 題，共 20,000 題），"
               "以及用於一般對局的 USI 引擎 Hayanagi。**發行時 Linux 只附加這一個 ZIP。**"),
         ("note", "**目前只能在 Arch Linux 上製作發行套件。** AppImage 中隨附的程式庫的授權文件要透過 pacman 收集，"
                  "因此使用 Arch Linux 的 Qt 套件製作。用於發行的發行套件在較舊的 Arch Linux 容器中製作（[5.1](#package-run)）。"
@@ -1307,7 +1307,7 @@ T["zh-tw"] = {
         ("ol", [
             "檢查所需工具（cmake、python3、cargo、pkg-config 和 libsodium；建議使用 ninja）",
             "設定 CMake 並以 Release 方式建置（ShogiBoardQ、P2P對局的通訊程序 `shogiboardq-peer`、Hayanagi）",
-            "檢查執行檔、翻譯檔，以及 3～31 手詰的題集（每種手數各 1 個檔案）",
+            "檢查執行檔、翻譯檔，以及 3～41 手詰的題集（每種手數各 1 個檔案）",
             "下載 linuxdeploy、其 Qt 外掛程式、appimagetool 和 AppImage 執行階段（僅第一次；儲存在建置目錄中）。使用前與 `build-linux.sh` 中記錄"
             "的 SHA-256 核對。它們都是上游會替換的 continuous 版本，被替換後核對不一致就會停止；此時先確認上游發行的 digest "
             "和變更，再更新這些值",
@@ -1347,10 +1347,10 @@ T["zh-tw"] = {
         ("h3", "zip", "5.3 ZIP 的內容"),
         ("p", "ZIP 中放入以下檔案。解壓縮 ZIP 後即可選擇題集和 Hayanagi。"),
         ("table", ["來源檔案", "在 ZIP 中的位置"], ZIP_ROWS),
-        ("code", zip_tree({"puzzles": "15 個檔案（各 1,000 題）", "book": "Hayanagi 的定跡"})),
+        ("code", zip_tree({"puzzles": "20 個檔案（各 1,000 題）", "book": "Hayanagi 的定跡"})),
         ("ul", [
             "題集原樣複製。其雜湊值與應用程式內建的稽核紀錄一致，因此讀取時可以沿用已驗證的手數和手順。",
-            "`data/tsumeshogi/` 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版與 15～31 手詰的 20261127 版；發行 ZIP 附帶全部 15 個檔案）。"
+            "`data/tsumeshogi/` 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版與 33～41 手詰的 20261203 版；發行 ZIP 附帶全部 20 個檔案）。"
             "同一手數有多個檔案時，指令碼會報錯並停止。",
             "Hayanagi 經 `strip` 後放入。定跡檔案 `hayanagi_book.db` 由建置複製到 `build/Hayanagi/book/`，"
             "放入 `Hayanagi/book/`；Hayanagi 從執行檔旁邊的 `book/` 讀取定跡。ZIP 中 AppImage 之外不放 `docs/`、`validation_*.json` 和 `licenses/`，"

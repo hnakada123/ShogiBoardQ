@@ -267,7 +267,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
 ./build/shogiboardq-cli list-engines</code></pre>
                 </div>
                 <p class="guide-step-text">先に<a href="game-play.html#engine-registration">エンジン登録</a>で、<code>go mate</code> に対応したエンジンを登録します。<code>--engine</code> には実行ファイルのパスではなく、<code>list-engines</code> が返す<strong>登録名</strong>を指定します。下の名前は例なので、空白も含めて実際の登録名に置き換えてください。</p>
-                <p class="guide-step-text">KomoringHeightsを使う場合は、並列実行の開始設定として <code>Threads=1</code>、<code>USI_Hash=256</code>（多数並列や <code>grow-tsume</code> では <code>64</code>〜<code>128</code>）、<code>PostSearchLevel=MinLength</code>、<code>GenerateAllLegalMoves=true</code> をエンジン設定で指定できます。対応するオプション名と値は利用するエンジンで確認してください。</p>
+                <p class="guide-step-text">KomoringHeightsを使う場合は、並列実行の開始設定として <code>Threads=1</code>、<code>USI_Hash=256</code>（多数並列や <code>grow-tsume</code> では <code>64</code>〜<code>128</code>）、<code>PostSearchLevel=MinLength</code>、<code>GenerateAllLegalMoves=true</code> をエンジン設定で指定できます。対応するオプション名と値は利用するエンジンで確認してください。このうちスレッド数は、生成と検査のときにアプリが1スレッドにして動かします（エンジン設定の値は使いません。KomoringHeights 1.1.0は、複数スレッドのままだと同じ局面への答えが変わることがあるためです）。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -340,7 +340,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--max-attack</code> / <code>--max-defend</code></td><td>攻方駒上限（1～38、既定20）と玉以外の玉方盤上駒上限（0～38、既定14）。盤上総駒数は <code>--max-total-board-pieces</code>（2～39、既定30）</td></tr>
                         <tr><td><code>--step-timeout-ms</code></td><td>成長探索の1問い合わせ上限。100～600000ms。既定値は5000</td></tr>
                         <tr><td><code>--verify-query-timeout-ms</code> / <code>--verify-budget-seconds</code></td><td>厳密検証・不要駒検査の1問い合わせ上限（500～600000ms、既定15000）と1候補の総予算（5～86400秒、既定1800）</td></tr>
-                        <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>エンジンの <code>USI_Hash</code>（0～65536MiB）と <code>Threads</code>（0～256）を上書き。0は登録設定をそのまま使用</td></tr>
+                        <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>エンジンの <code>USI_Hash</code>（0～65536MiB。0は登録設定をそのまま使用）と <code>Threads</code>（0～256。0は1スレッド）を指定。KomoringHeights 1.1.0は2スレッド以上では答えが安定しないため、<code>--threads</code> は0か1にする</td></tr>
                         <tr><td><code>--seed-sfen</code> / <code>--seed-file</code></td><td>成長の種とするSFENまたは種局面ファイル（絶対パス、<code>SFEN</code> / <code>SFEN moves …</code> 対応）。省略時は0手詰み局面から自動生成</td></tr>
                         <tr><td><code>--exclude-file</code> / <code>--no-exclude-similar</code></td><td>重複・類似作を除外するための既存問題ファイル（絶対パス）。<code>--no-exclude-similar</code> で類似作除外を無効化</td></tr>
                         <tr><td><code>--checkpoint</code> / <code>--resume</code> / <code>--checkpoint-interval-seconds</code></td><td>チェックポイントJSONの保存先（絶対パス）、再開フラグ、自動保存間隔（5～3600秒、既定30）</td></tr>
@@ -349,7 +349,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--stdin-control</code></td><td><code>stop</code> 行またはEOFで停止。実行中に <code>exclude &lt;SFEN moves …&gt;</code> や <code>seed &lt;SFEN&gt;</code> を送って他ワーカーの採択結果を動的同期可能</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">15〜31手詰などの問題集を複数ワーカーでまとめて収集する場合は、ソースに含まれる <code>scripts/generate_long_tsume_collections.py</code> を利用できます。全ワーカー共通の類似作フィルタ、標準入力経由のリアルタイム同期、使用済み親種の自動除外、1題ごとのJSONL即時保存・再開に対応しています。</p>
+                <p class="guide-step-text">15〜41手詰などの問題集を複数ワーカーでまとめて収集する場合は、ソースに含まれる <code>scripts/generate_long_tsume_collections.py</code> を利用できます。全ワーカー共通の類似作フィルタ、標準入力経由のリアルタイム同期、使用済み親種の自動除外、1題ごとのJSONL即時保存・再開に対応しています。</p>
                 <div class="format-example">
                     <h4>複数手数の長手数問題集を並列生成・再開（同梱スクリプト）</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -511,7 +511,7 @@ if __name__ == "__main__":
                 <div class="guide-step-text">
                     <ul>
                         <li><strong>全体の終了時間：</strong><code>--timeout-ms</code> や <code>--verify-budget-seconds</code> はコマンド全体の制限時間ではありません。長手数や厳しい設定では採択が少なく、目標件数までの時間は保証されません。まず少数で進捗を確認し、必要なら停止して条件を調整します。判定不能は不詰や検証成功として数えません。</li>
-                        <li><strong>CPU・メモリ：</strong>並列数とエンジン内のスレッド数・ハッシュ容量の両方が負荷に影響します。KomoringHeightsの既定値（例：<code>USI_Hash=4096</code>、<code>Threads=4</code>）のまま複数プロセスを起動するとメモリ不足になりやすいため、<code>grow-tsume</code> では <code>--hash-mb 64 --threads 1</code> のように明示指定するか、エンジン設定で事前に調整してください。</li>
+                        <li><strong>CPU・メモリ：</strong>並列数とエンジンのハッシュ容量が負荷に影響します（エンジンは1スレッドで動かします）。KomoringHeightsの既定のハッシュ（<code>USI_Hash=4096</code>）のまま複数プロセスを起動するとメモリ不足になりやすいため、<code>grow-tsume</code> では <code>--hash-mb 64</code> のように明示指定するか、エンジン設定で事前に調整してください。</li>
                         <li><strong>設定ファイル：</strong>GUIで登録したエンジンが見えない場合は、同じユーザー・同じ設定で実行しているか確認します。Linuxで <code>XDG_CONFIG_HOME</code> を変える場合は、その下の <code>ShogiBoardQ/ShogiBoardQ.ini</code> にエンジン登録・オプションを準備し、同じ環境変数で <code>list-engines</code> とPythonを実行します。</li>
                         <li><strong>再開するファイル：</strong>同じ <code>OUTPUT</code> や <code>--checkpoint</code> ファイルを複数のプロセスから同時に更新しないでください。上の <code>generate_tsume_parallel.py</code> は既存行を再検証しないため、手数・エンジン・余詰の条件を変えたら新しい出力先を使うか、既存分を再検証します。設定は <code>started</code> イベントのログでも確認できます。</li>
                         <li><strong>余詰・駒余りの条件：</strong><code>generate-tsume</code> は既定で最終手の複数解を許容します（一意にするには <code>--no-final-alternatives</code>）。一方、<code>grow-tsume</code> は既定で最終手も一意・駒余り禁止・<code>go mate infinite</code> 自然終了の厳密基準です。再検証でも同じ条件を揃えてください。</li>
@@ -572,7 +572,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">問題集編集用のツールで選別・補充する</h3>
                 </div>
                 <p class="guide-step-text">3〜13手詰の補充には <code>scripts/refill_diverse_tsume.py</code> が使えます。検証済みの問題集を入力に、全ワーカー共通で手順の類似を判定して不足分を生成し、<code>scripts/audit_tsume_collections.py</code> で独立監査した後、<code>scripts/publish_diverse_tsume.py</code> で直近10題との手順の重なりを減らす順序に並べます。</p>
-                <p class="guide-step-text">15〜31手詰の長手数問題集では、<code>grow-tsume</code> の内蔵類似作除外と <code>scripts/generate_long_tsume_collections.py</code>（全ワーカー共通の類似判定と出題順の分散配置）で収集し、同様に独立監査を行って収録しています。</p>
+                <p class="guide-step-text">15〜41手詰の長手数問題集では、<code>grow-tsume</code> の内蔵類似作除外と <code>scripts/generate_long_tsume_collections.py</code>（全ワーカー共通の類似判定と出題順の分散配置）で収集し、同様に独立監査を行って収録しています。</p>
                 <p class="guide-step-text">類似判定は主手順を使った編集基準で、変化・紛れを含む作品の価値を完全に判定するものではありません。入力条件・再開・除外・保存の手順は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集のREADME</a>を参照してください。</p>
             </div>
         </div>
