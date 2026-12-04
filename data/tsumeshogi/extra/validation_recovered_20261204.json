@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-12-04T04:34:10+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "grow-tsume retrograde construction; positions recovered from the final checkpoints of direct-growth runs, then each given back to grow-tsume as a single seed for strict verification + all single-piece removals",
+  "diversity_filter_enabled": false,
+  "reverification": "built-in proof-number search (TsumeProofNumberSearch): unique solution, same line length, no removable piece; shogiboardq-cli verify-tsume (KomoringHeights, final-move alternatives forbidden): unique for every position",
+  "files": [
+    {
+      "file": "tsume_59ply_12_20261204.txt",
+      "sha256": "3e9b8be8bf8a1dc48e6ccc880e527dbab3ee01edb4ef093dc6ef7c39b02edaaa",
+      "target_plies": 59,
+      "positions": 12,
+      "unique_positions": 12,
+      "legal_mate_lines": 12,
+      "shortest_mate_exact_target": 12,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "seeds": "tsume_41ply_1000_20261203.txt (3 problems), tsume_51ply_50_20261204.txt (7), tsume_57ply_50/tsume_59ply_50_20261204.txt (2); direct growth with target 61.",
+      "recovered_from": "59-ply stepping stones, which the generator never sends to certification (it certifies only the target length).",
+      "certification_verify_queries": {
+        "median": 158.0,
+        "min": 149,
+        "max": 233
+      },
+      "diversity": {
+        "positions": 12,
+        "distinct_usi_lines": 11,
+        "largest_identical_usi_group": 2,
+        "accepted_by_diversity_filter": 7,
+        "accepted_by_shared_filter": 7,
+        "accepted_after_registering": {
+          "tsume_59ply_50_20261204.txt": 3
+        }
+      }
+    },
+    {
+      "file": "tsume_61ply_3_20261204.txt",
+      "sha256": "cd8b6bdbaf0e97955f4bebf5e2313cc99eefe84f0ef0274e47223dc92d2340e9",
+      "target_plies": 61,
+      "positions": 3,
+      "unique_positions": 3,
+      "legal_mate_lines": 3,
+      "shortest_mate_exact_target": 3,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "seeds": "tsume_41ply_1000_20261203.txt (direct growth with target 61; the worker that produced tsume_61ply_13).",
+      "recovered_from": "61-ply positions the generator set aside as similar to a problem it had already adopted.",
+      "certification_verify_queries": {
+        "median": 241,
+        "min": 235,
+        "max": 243
+      },
+      "diversity": {
+        "positions": 3,
+        "distinct_usi_lines": 3,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 2,
+        "accepted_by_shared_filter": 2,
+        "accepted_after_registering": {
+          "tsume_61ply_13_20261204.txt": 0
+        }
+      }
+    }
+  ],
+  "total_positions": 15
+}
