@@ -1,19 +1,21 @@
-# ShogiBoardQ — 61手詰 3題
+# ShogiBoardQ — 61手詰 4題
 # Format: SFEN moves USI...
 # Generated and strictly certified: 2026-12-04
 # Method: retrograde construction from seed positions, mutation, cook repair and beam search (shogiboardq-cli grow-tsume).
 # Seeds: tsume_41ply_1000_20261203.txt (direct growth with target 61; the worker that produced tsume_61ply_13).
 # Recovered from the final checkpoints of those runs: 61-ply positions the generator set aside as similar to a problem it had already adopted.
 # Each position was then given back to grow-tsume as a single seed and strictly certified.
+# 1 of the 4 had one or two unneeded pieces as left in the checkpoint; the certification removed them (to the defender hand) and certified the result.
 # Every position: exact shortest mate (KomoringHeights MinLength go mate infinite natural completion), legal PV,
 # full main-line uniqueness, and conclusive verification of all single-piece removals to defender hand.
 # Final-move alternatives are strictly forbidden (every main-line attack move including the final move is unique).
 # Every longest defense and final mating move leaves the attacker hand empty (no surplus).
 # Re-verified with the built-in proof-number search: unique solution, same line length, no removable piece.
-# The shared diversity filter (tsume_diversity.py) passes 2 of the 3 on their own, and 0 when tsume_61ply_13_20261204.txt is registered first.
+# The shared diversity filter (tsume_diversity.py) passes 2 of the 4 on their own, and 0 when tsume_61ply_13_20261204.txt is registered first.
 # Order chosen to separate similar move sequences in the preceding 10 problems.
 # See README.md and validation_recovered_20261204.json.
 #
 6+LB1/5SP2/5G2S/4P1+nNk/3L+BS+RP1/6G1+s/8+p/7+R+n/7L1 b NL2g14p 1 moves L*1e 1f1e N*2f 1e2f 2h1g 2f1g P*1e 1d1e 3e2f 1e1d 2f1g 1h1g S*2c 1d2c 4e3d 2c1d 3d2c 1d2c 1c1b 2c1d 1b2c 1d2c 2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 5e4f 1c1b 4f4e 1b1a 3a2a 1a2a 3b3a+ 2a1a 4e4d N*2b 3a2a 1a2a 4c3b 2a3b 4b3c+ 3b4a N*5c 4a5a 5c6a+ 5a4a 6a5a 4a5a 6e6b+ 5a4a 6b5b 4a5b 5d5c+ 5b5a 3c4b 5a6a 5c6b
 6+PB1/5SL2/5G2S/4P1+nNk/4+BS1P1/6G1+s/3L2+RLl/7+R+n/9 b NP2g14p 1 moves P*1e 1f1e N*2f 1e2f 2h1g 2f1g L*1e 1d1e 3g2f 1e1d 2f1g 1h1g S*2c 1d2c 4e3d 2c1d 3d2c 1d2c 1c1b 2c1d 1b2c 1d2c 2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 5e4f 1c1b 4f4e 1b1a 3a2a 1a2a 3b3a+ 2a1a 4e4d N*2b 3a2a 1a2a 4c3b 2a3b 4b3c+ 3b4a N*5c 4a5a 5c6a+ 5a4a 6a5a 4a5a 6g6b+ 5a4a 6b5b 4a5b 5d5c+ 5b5a 3c4b 5a6a 5c6b
+6+NB1/5SL2/5G2S/3LP1+nNk/4+BS+RP1/6G1+s/8+p/7+Rg/7L1 b NLg15p 1 moves L*1e 1f1e N*2f 1e2f 2h1g 2f1g P*1e 1d1e 3e2f 1e1d 2f1g 1h1g S*2c 1d2c 4e3d 2c1d 3d2c 1d2c 1c1b 2c1d 1b2c 1d2c 2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 5e4f 1c1b 4f4e 1b1a 3a2a 1a2a 3b3a+ 2a1a 4e4d N*2b 3a2a 1a2a 4c3b 2a3b 4b3c+ 3b4a N*5c 4a5a 5c6a+ 5a4a 6a5a 4a5a 6d6b+ 5a4a 6b5b 4a5b 5d5c+ 5b5a 3c4b 5a6a 5c6b
 6GB1/5SP2/5G2S/4P1+nNk/4+BS1P1/3L2G1+s/6+RLl/7+Rg/9 b NPnl14p 1 moves P*1e 1f1e N*2f 1e2f 2h1g 2f1g L*1e 1d1e 3g2f 1e1d 2f1g 1h1g S*2c 1d2c 4e3d 2c1d 3d2c 1d2c 1c1b 2c1d 1b2c 1d2c 2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 5e4f 1c1b 4f4e 1b1a 3a2a 1a2a 3b3a+ 2a1a 4e4d N*2b 3a2a 1a2a 4c3b 2a3b 4b3c+ 3b4a N*5c 4a5a 5c6a+ 5a4a 6a5a 4a5a 6f6b+ 5a4a 6b5b 4a5b 5d5c+ 5b5a 3c4b 5a6a 5c6b
