@@ -74,10 +74,12 @@ public:
         qint64 spentMs = 0;
     };
 
+    /// 唯一解の検査が見つけた余詰（同じ局面で詰む2つの攻手）
     struct CookInfo {
         QString mainMove;
         QString cookMove;
-        int ply = -1;
+        int ply = -1;       ///< 余詰のある攻方の手番（0 が初手）
+        QStringList path;   ///< 候補の局面から余詰のある局面までの手順（ply 手）
     };
 
     TsumeCertificationPipeline(const QString& sfen, const Policy& policy);

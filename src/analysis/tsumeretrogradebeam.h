@@ -59,11 +59,10 @@ public:
         QString signature;
     };
 
-    /// 余詰の修復待ち
+    /// 余詰の修復待ち（余詰は初手にも、手順の途中にもある）
     struct RepairItem {
         QString sfen;
-        QString mainMove;
-        QString cookMove;
+        TsumeEditBoard::Cook cook;
         int plies = 0;
         int attempts = 0;
     };
@@ -146,7 +145,7 @@ public:
     void removeParentOf(const QString& sfen, const QStringList& pv);
 
     // --- 余詰の修復待ち ---
-    void addToRepairQueue(const QString& sfen, const QString& mainMove, const QString& cookMove, int plies);
+    void addToRepairQueue(const QString& sfen, const TsumeEditBoard::Cook& cook, int plies);
     int repairQueueSize() const { return static_cast<int>(m_repairQueue.size()); }
 
     // --- 厳密証明待ち・採択 ---

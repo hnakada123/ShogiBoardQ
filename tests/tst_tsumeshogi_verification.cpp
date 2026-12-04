@@ -183,6 +183,41 @@ private slots:
         verifier.start(sfen, plies);
         QCOMPARE(run(verifier), Status::Multiple);
     }
+    void reportsWhereTheAlternativeIs_data()
+    {
+        QTest::addColumn<QString>("sfen");
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<int>("cookPly");
+        QTest::addColumn<QString>("cookMove");
+        // 同梱の5・7手詰の攻方に、玉方の持ち駒を1枚渡した局面。初手は唯一で、途中の手に余詰がある
+        // 作意 8a7b+ も余詰 B*4c も残りの5手で詰む
+        QTest::newRow("third-move") << QStringLiteral("1S1ks4/9/4R4/9/9/9/9/9/9 b Brb4g2s4n4l18p 1")
+                                    << QStringLiteral("5c6c+ 5a6b 8a7b+ 6a5a 6c6b 5a4a S*3b") << 2 << QStringLiteral("B*4c");
+        // 先に見つかる手は残りの3手より長い手数で詰む。残りの手数どおりに詰む手を作意として返す
+        QTest::newRow("longer-move-found-first") << QStringLiteral("1g7/k1S6/B8/s8/2G6/N8/9/9/9 b Rrb2g2s3n4l18p 1")
+                                                 << QStringLiteral("7b8a 9b9c G*9b 9c8c 7e8d") << 2 << QStringLiteral("7e8d");
+        QTest::newRow("longer-promotion-found-first") << QStringLiteral("1p7/9/2k6/2B1G4/1G1B5/9/9/9/9 b N2r2g4s3n4l17p 1")
+                                                      << QStringLiteral("5d6c 7c8b 7d8c+ 8b9a 8c9b") << 2
+                                                      << QStringLiteral("7d9b+");
+    }
+    void reportsWhereTheAlternativeIs()
+    {
+        // 余詰の修復は、余詰のある局面までの手順と、残す手（作意）・消す手（余詰）を使う。
+        // 作意は残りの手数どおりに詰む手で、見つけた順では決めない
+        QFETCH(QString, sfen);
+        QFETCH(QString, line);
+        QFETCH(int, cookPly);
+        QFETCH(QString, cookMove);
+        const QStringList pv = line.split(QLatin1Char(' '));
+        TsumeshogiVerifier verifier;
+        verifier.start(sfen, static_cast<int>(pv.size()));
+        QCOMPARE(runScripted(verifier), Status::Multiple);
+        const auto& result = verifier.result();
+        QCOMPARE(result.cookPly, cookPly);
+        QCOMPARE(result.cookPath, pv.first(cookPly));
+        QCOMPARE(result.mainMove, pv.at(cookPly));
+        QCOMPARE(result.cookMove, cookMove);
+    }
     void acceptsIndependentlyCheckedSingleMove()
     {
         // 攻駒は持桂1枚だけ。王手はN*2cのみ。玉方の全応手は0（python-shogiでも確認）。
@@ -219,6 +254,11 @@ private slots:
         }
         QVERIFY(sawLongPv);
         QCOMPARE(verifier.result().status, Status::Multiple);
+        // 初手の余詰は、手順なしで返す。残りの手数どおりに詰む S*3b が作意、長い S*4b が余詰
+        QCOMPARE(verifier.result().cookPly, 0);
+        QVERIFY(verifier.result().cookPath.isEmpty());
+        QCOMPARE(verifier.result().mainMove, QStringLiteral("S*3b"));
+        QCOMPARE(verifier.result().cookMove, QStringLiteral("S*4b"));
     }
     void promotionAndNonPromotionAreDistinct()
     {

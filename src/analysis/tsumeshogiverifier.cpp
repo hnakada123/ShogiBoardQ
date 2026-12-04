@@ -56,6 +56,14 @@ struct TsumeshogiVerifier::Impl {
     TsumeMateCache& activeCache() { return sharedCache ? *sharedCache : ownedCache; }
     const TsumeMateCache& activeCache() const { return sharedCache ? *sharedCache : ownedCache; }
 
+    /// 攻手から詰み上がりまでの手数（応手のうち、いちばん長く粘るもので数える）
+    static int lineLength(const Winner& winner)
+    {
+        int longest = -1;
+        for (const auto& child : winner.children) longest = std::max(longest, child.len);
+        return winner.children.empty() ? 1 : 2 + longest;
+    }
+
     void finishMove(bool mate, bool unresolved)
     {
         frame->unresolved |= unresolved;
@@ -63,10 +71,17 @@ struct TsumeshogiVerifier::Impl {
             // 成・不成の違いも別の攻手として数える
             frame->winners.push_back({frame->moves[frame->moveIndex], movePath.last(), std::move(defenses)});
             if (frame->winners.size() > 1) {
+                // 残りの手数どおりに詰む手を作意、もう一方を余詰として返す（どちらもそうなら・どちらも違えば、先に見つけた手が作意）
+                const Winner* main = &frame->winners.front();
+                const Winner* cook = &frame->winners.back();
+                if (lineLength(*main) != frame->node.remaining && lineLength(*cook) == frame->node.remaining) {
+                    std::swap(main, cook);
+                }
                 result.status = Status::Multiple;
-                result.mainMove = frame->winners.front().usi;
-                result.cookMove = frame->winners.back().usi;
+                result.mainMove = main->usi;
+                result.cookMove = cook->usi;
                 result.cookPly = static_cast<int>(frame->node.path.size());
+                result.cookPath = frame->node.path;
             }
         }
         defenses.clear();
@@ -150,9 +165,8 @@ struct TsumeshogiVerifier::Impl {
     void finishUniqueFrame(Frame& current)
     {
         Winner& winner = current.winners.front();
-        int longest = -1;
-        for (const auto& child : winner.children) longest = std::max(longest, child.len);
-        const int total = winner.children.empty() ? 1 : 2 + longest;
+        const int total = lineLength(winner);
+        const int longest = total - 2;
         if (total != current.node.remaining) {
             // 根なら目標手数と不一致。途中ならエンジンの手数と木の手数が食い違う（判定不能）
             result.status = current.node.path.isEmpty() ? Status::WrongLength : Status::Unknown;

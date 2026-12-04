@@ -610,8 +610,11 @@ void TsumeRetrogradeGenerator::submitTargetCandidate(const MateAnswer& answer, i
     const TsumeLocalScreen::MainLineCook preCook =
         m_localSolver->quickMainLineCookCheck(targetSfen, targetPv, 2, *m_cancelFlag);
     if (!preCook.cookMove.isEmpty()) {
-        if (preCook.ply == 0) {
-            m_beam.addToRepairQueue(targetSfen, preCook.mainMove, preCook.cookMove, m_settings.targetMoves);
+        // 余詰は初手でも手順の途中でも修復待ちに入れる（途中の余詰は、そこまでの手順と一緒に）。
+        // 途中の余詰は、修復で作った候補からは入れ直さない（別の途中の余詰が残ることが多く、修復と証明が回り続ける）
+        if (preCook.ply == 0 || !m_activeEval.fromRepair) {
+            m_beam.addToRepairQueue(targetSfen, {targetPv.first(preCook.ply), preCook.mainMove, preCook.cookMove},
+                                    m_settings.targetMoves);
         }
         if (!m_activeEval.fromRepair) m_beam.enqueueTrims(targetSfen, QStringLiteral("precook_trim"), 2);
         return;
@@ -673,7 +676,7 @@ void TsumeRetrogradeGenerator::finishFirstMoveCheck()
         // 余詰が見つかった → 目標付近（target-2 以上）または最大到達層なら標的型リペアキューに登録
         if (metrics.plies >= std::max(1, m_settings.targetMoves - 2)
             || metrics.plies >= m_beam.stats().maxPliesReached) {
-            m_beam.addToRepairQueue(check.sfen(), check.mainPv().first(), verdict.cookMove, metrics.plies);
+            m_beam.addToRepairQueue(check.sfen(), {{}, check.mainPv().first(), verdict.cookMove}, metrics.plies);
         }
         // 盤面の足場として低めのスコアで残すことは許容する（特にまだビームが空いているとき）
         m_beam.addToFrontier(m_beam.makeNode(check.sfen(), check.mainPv(), metrics, false, 18.0));
@@ -750,11 +753,13 @@ void TsumeRetrogradeGenerator::finishCertifier()
         if (cert->rejectionReason() == TsumeStrictCertifier::RejectionReason::Inconclusive) {
             ++m_beam.stats().certifiedInconclusive;
         }
-        // 初手余詰で棄却された場合はリペアキューに戻して修復を試みる
-        if (cert->rejectionReason() == TsumeStrictCertifier::RejectionReason::Multiple
-            && cert->cookInfo() && cert->cookInfo()->ply == 0) {
-            m_beam.addToRepairQueue(cert->candidateSfen(), cert->cookInfo()->mainMove,
-                                    cert->cookInfo()->cookMove, m_settings.targetMoves);
+        // 余詰で棄却された場合はリペアキューに戻して修復を試みる。
+        // 途中の余詰は1段目（修復で作った候補でない）に限る（submitTargetCandidate と同じ）
+        if (cert->rejectionReason() == TsumeStrictCertifier::RejectionReason::Multiple && cert->cookInfo()
+            && (cert->cookInfo()->ply == 0 || m_activeCertifierAllowTrim)) {
+            const TsumeStrictCertifier::CookInfo& cook = *cert->cookInfo();
+            m_beam.addToRepairQueue(cert->candidateSfen(), {cook.path, cook.mainMove, cook.cookMove},
+                                    m_settings.targetMoves);
         }
         // 余詰・駒余りで棄却された目標手数候補は、1段目に限り不要な1枚を落として再試行する（再帰増殖は防止）
         if (m_activeCertifierAllowTrim

@@ -28,9 +28,12 @@ public:
         Status status = Status::Invalid;
         QStringList pv;
         int checkedMatePositions = 0;
-        QString mainMove; ///< 余詰検出時に先に見つかった詰む攻手
-        QString cookMove; ///< 余詰検出時に2つ目として見つかった詰む攻手
+        /// 余詰検出時の、見つけた2つの詰む攻手のうち残りの手数どおりに詰む方（作意）。
+        /// 2つともそうなら・どちらも長い手数（遠回り）なら、先に見つけた方
+        QString mainMove;
+        QString cookMove; ///< 余詰検出時の、もう一方の詰む攻手
         int cookPly = -1; ///< 余詰を検出した手数（0 = 初手）
+        QStringList cookPath; ///< 余詰を検出した局面までの手順（根から cookPly 手。主手順か、同じ長さの変化）
     };
     struct Options {
         bool allowFinalMoveAlternatives = true; ///< 主手順の最終手（根を除く）の複数解を許容する

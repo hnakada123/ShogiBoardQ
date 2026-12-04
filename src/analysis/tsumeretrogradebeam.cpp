@@ -114,8 +114,9 @@ QJsonObject repairItemJson(const TsumeRetrogradeBeam::RepairItem& item)
 {
     QJsonObject r;
     r[QStringLiteral("sfen")] = item.sfen;
-    r[QStringLiteral("main_move")] = item.mainMove;
-    r[QStringLiteral("cook_move")] = item.cookMove;
+    if (!item.cook.path.isEmpty()) r[QStringLiteral("path")] = QJsonArray::fromStringList(item.cook.path);
+    r[QStringLiteral("main_move")] = item.cook.mainMove;
+    r[QStringLiteral("cook_move")] = item.cook.cookMove;
     r[QStringLiteral("plies")] = item.plies;
     r[QStringLiteral("attempts")] = item.attempts;
     return r;
@@ -386,20 +387,23 @@ void TsumeRetrogradeBeam::expandNextBatch()
 
 void TsumeRetrogradeBeam::expandFromRepairQueue()
 {
+    // 手数の長い局面から。同じ手数なら初手の余詰を先に試す（途中の余詰の修復候補は、厳密証明まで進んでから落ちることが多い）
+    const auto score = [](const RepairItem& item) {
+        return item.plies * 10 - item.attempts * 15 - (item.cook.path.isEmpty() ? 0 : 5);
+    };
     auto bestIt = m_repairQueue.begin();
     for (auto it = m_repairQueue.begin(); it != m_repairQueue.end(); ++it) {
-        const int scoreIt = it->plies * 10 - it->attempts * 15;
-        const int scoreBest = bestIt->plies * 10 - bestIt->attempts * 15;
-        if (scoreIt > scoreBest) bestIt = it;
+        if (score(*it) > score(*bestIt)) bestIt = it;
     }
     RepairItem item = *bestIt;
     m_repairQueue.erase(bestIt);
     ++item.attempts;
-    if (item.attempts < 2) m_repairQueue.push_back(item);
+    // 初手の余詰は2回、途中の余詰は1回だけ試す
+    if (item.attempts < (item.cook.path.isEmpty() ? 2 : 1)) m_repairQueue.push_back(item);
 
     const int repairBranch = std::min(m_config.branchFactor, 16);
     const auto repairs = TsumePositionEdits::generateCookRepairs(
-        item.sfen, item.mainMove, item.cookMove, m_config.limits, repairBranch, m_rng);
+        item.sfen, item.cook, m_config.limits, repairBranch, m_rng);
     ++m_rngDraws;
     for (const auto& cand : repairs) {
         if (!markVisited(cand.sfen)) continue;
@@ -569,14 +573,13 @@ void TsumeRetrogradeBeam::removeParentOf(const QString& sfen, const QStringList&
     if (list.isEmpty()) m_frontier.erase(it);
 }
 
-void TsumeRetrogradeBeam::addToRepairQueue(const QString& sfen, const QString& mainMove,
-                                           const QString& cookMove, int plies)
+void TsumeRetrogradeBeam::addToRepairQueue(const QString& sfen, const TsumeEditBoard::Cook& cook, int plies)
 {
-    if (cookMove.isEmpty()) return;
+    if (cook.cookMove.isEmpty()) return;
     for (const RepairItem& existing : m_repairQueue) {
-        if (existing.sfen == sfen && existing.cookMove == cookMove) return;
+        if (existing.sfen == sfen && existing.cook.cookMove == cook.cookMove && existing.cook.path == cook.path) return;
     }
-    m_repairQueue.push_back(RepairItem{sfen, mainMove, cookMove, plies, 0});
+    m_repairQueue.push_back(RepairItem{sfen, cook, plies, 0});
     while (m_repairQueue.size() > kMaxRepairQueue) {
         auto worst = std::min_element(m_repairQueue.begin(), m_repairQueue.end(),
                                       [](const RepairItem& a, const RepairItem& b) {
@@ -730,7 +733,16 @@ void TsumeRetrogradeBeam::readJson(const QJsonObject& root)
         const QString mainMove = o.value(QStringLiteral("main_move")).toString();
         const QString cook = o.value(QStringLiteral("cook_move")).toString();
         if (sfen.isEmpty() || !isMove(cook) || (!mainMove.isEmpty() && !isMove(mainMove))) continue;
-        m_repairQueue.push_back(RepairItem{sfen, mainMove, cook,
+        // 余詰のある局面までの手順（初手の余詰には無い）。攻方の手番で終わる、目標手数より短い手の並びだけを受け付ける
+        QStringList path;
+        const QJsonArray pathArray = o.value(QStringLiteral("path")).toArray();
+        bool pathOk = pathArray.size() % 2 == 0 && pathArray.size() < maxPlies;
+        for (qsizetype i = 0; pathOk && i < pathArray.size(); ++i) {
+            path.append(pathArray.at(i).toString());
+            pathOk = isMove(path.last());
+        }
+        if (!pathOk) continue;
+        m_repairQueue.push_back(RepairItem{sfen, TsumeEditBoard::Cook{path, mainMove, cook},
                                            std::clamp(o.value(QStringLiteral("plies")).toInt(), 0, maxPlies),
                                            std::clamp(o.value(QStringLiteral("attempts")).toInt(), 0, kMaxRepairAttempts)});
     }

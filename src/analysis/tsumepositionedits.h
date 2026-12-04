@@ -17,14 +17,17 @@ namespace TsumePositionEdits {
 
 using Limits = TsumeEditBoard::Limits;
 using Candidate = TsumeEditBoard::Candidate;
+using Cook = TsumeEditBoard::Cook;
 
 /// 攻方手番の局面に対して駒の移動・追加・削除・駒種変更・成不成・持駒調整を行う。
 QList<Candidate> generateMutations(const QString& sfen, const Limits& limits,
                                    int maxCandidates, std::mt19937_64& rng);
 
-/// 余詰の攻方初手 cookMove を阻止し、主手順 mainMove を活かす標的型リペア候補を生成する。
-QList<Candidate> generateCookRepairs(const QString& sfen, const QString& mainMove,
-                                     const QString& cookMove, const Limits& limits,
+/// 余詰の攻手 cook.cookMove を阻止し、作意の攻手 cook.mainMove を活かす標的型リペア候補を生成する。
+/// 余詰が手順の途中（cook.path が空でない）なら、余詰のある局面を編集し、その編集を開始局面 sfen に戻す。
+/// 候補にするのは、編集した開始局面から同じ手順を王手の連続のまま指せて、編集したとおりの局面に着き、
+/// そこで作意の攻手が王手として指せるものだけ（開始局面から盤にある駒と持ち駒だけを変えられる）。
+QList<Candidate> generateCookRepairs(const QString& sfen, const Cook& cook, const Limits& limits,
                                      int maxCandidates, std::mt19937_64& rng);
 
 } // namespace TsumePositionEdits

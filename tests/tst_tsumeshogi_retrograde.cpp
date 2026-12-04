@@ -211,7 +211,7 @@ private slots:
 
         // kCook5 は S*3b と S*4b の両方で詰む余詰局面
         const auto repairs = TsumePositionEdits::generateCookRepairs(
-            kCook5, QStringLiteral("S*3b"), QStringLiteral("S*4b"), limits, 20, rng);
+            kCook5, {{}, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, limits, 20, rng);
         QVERIFY2(!repairs.isEmpty(), "Expected cook repair candidates");
 
         bool foundFixedOrBlocked = false;
@@ -245,9 +245,226 @@ private slots:
         std::mt19937_64 rng(1);
         for (const QString& cook : {QStringLiteral("K*5e"), QStringLiteral("k*5e")}) {
             const auto repairs = TsumePositionEdits::generateCookRepairs(
-                QStringLiteral("4k4/9/9/9/9/9/9/9/5R3 b - 1"), QStringLiteral("4i5i"), cook, limits, 8, rng);
+                QStringLiteral("4k4/9/9/9/9/9/9/9/5R3 b - 1"), {{}, QStringLiteral("4i5i"), cook}, limits, 8, rng);
             for (const auto& cand : repairs) QVERIFY(cand.tag != QStringLiteral("repair_trim_hand"));
         }
+    }
+
+    void cookRepairsPullEditsBackToStart()
+    {
+        // 開始局面から G*4a 5a4a と進むと kCook5（S*3b と S*4b の両方で詰む）になる。
+        // 3手目の余詰の修復は、余詰のある局面の編集を開始局面に戻した候補を返す
+        const QString start = QStringLiteral("4k4/9/9/3+P1B1N1/9/9/9/9/9 b RGSrb3g3s3n4l17p 1");
+        const QStringList path{QStringLiteral("G*4a"), QStringLiteral("5a4a")};
+        {
+            shogi::Position reached;
+            QVERIFY(reached.set_sfen(start.toStdString(), true));
+            for (const QString& move : path) QVERIFY(reached.apply_usi_move(move.toStdString()));
+            QCOMPARE(TsumePositionOps::toSfenMoveOne(reached), kCook5);
+        }
+        TsumeRetrogradeOps::Limits limits;
+        std::mt19937_64 rng(777);
+        const auto repairs = TsumePositionEdits::generateCookRepairs(
+            start, {path, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, limits, 20, rng);
+        QVERIFY2(!repairs.isEmpty(), "Expected cook repair candidates for a cook at the third move");
+
+        bool occupiesDropSquare = false;
+        bool blocksCook = false;
+        for (const auto& cand : repairs) {
+            QVERIFY(cand.sfen != start);
+            QCOMPARE(cand.intendedFirstMove, path.first());
+            shogi::Position pos;
+            QVERIFY(pos.set_sfen(cand.sfen.toStdString(), true));
+            QVERIFY(!pos.is_in_check(shogi::Color::White));
+            // 編集した開始局面から、同じ手順を王手の連続のまま指せる
+            QVERIFY2(pos.apply_usi_move("G*4a"), qPrintable(cand.sfen));
+            QVERIFY2(pos.is_in_check(shogi::Color::White), qPrintable(cand.sfen));
+            QVERIFY2(pos.apply_usi_move("5a4a"), qPrintable(cand.sfen));
+            // 余詰のあった局面で、作意の S*3b は王手として指せる
+            shogi::Position afterMain = pos;
+            QVERIFY2(afterMain.apply_usi_move("S*3b"), qPrintable(cand.sfen));
+            QVERIFY(afterMain.is_in_check(shogi::Color::White));
+            shogi::Position afterCook = pos;
+            const auto sq4b = shogi::square_from_usi("4b");
+            if (!afterCook.apply_usi_move("S*4b") || (sq4b && pos.is_square_attacked(*sq4b, shogi::Color::White))) {
+                blocksCook = true;
+            }
+            occupiesDropSquare |= cand.tag == QStringLiteral("repair_occupy_drop");
+        }
+        QVERIFY(occupiesDropSquare);
+        QVERIFY(blocksCook);
+
+        // 手順を開始局面から指せない・攻方の手番で終わらない余詰には、候補を作らない
+        QVERIFY(TsumePositionEdits::generateCookRepairs(
+                    start, {{QStringLiteral("G*4a"), QStringLiteral("5a6a")}, QStringLiteral("S*3b"), QStringLiteral("S*4b")},
+                    limits, 20, rng).isEmpty());
+        QVERIFY(TsumePositionEdits::generateCookRepairs(
+                    start, {{QStringLiteral("G*4a")}, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, limits, 20, rng).isEmpty());
+        // 王手にならない攻方の手を含む手順も同じ
+        QVERIFY(TsumePositionEdits::generateCookRepairs(
+                    start, {{QStringLiteral("G*9i"), QStringLiteral("5a4a")}, QStringLiteral("S*3b"), QStringLiteral("S*4b")},
+                    limits, 20, rng).isEmpty());
+    }
+
+    void cookRepairsDropEditsThatBreakThePath()
+    {
+        // R*5e 5a4a の後の局面で、5e4e（作意）のほかに 5e5a+（余詰）がある、と渡す。
+        // 余詰の経路（5d・5c・5b）を塞ぐ駒は、開始局面に戻すと初手 R*5e の王手も遮るので、候補にしない
+        const QString start = QStringLiteral("4k4/9/9/9/9/9/9/9/9 b Rr2b4g4s4n4l18p 1");
+        const QStringList path{QStringLiteral("R*5e"), QStringLiteral("5a4a")};
+        const QString cookPosition = QStringLiteral("5k3/9/9/9/4R4/9/9/9/9 b r2b4g4s4n4l18p 1");
+        TsumeRetrogradeOps::Limits limits;
+        const auto count = [](const QList<TsumePositionEdits::Candidate>& list, const QString& tag) {
+            return std::count_if(list.cbegin(), list.cend(), [&](const auto& cand) { return cand.tag == tag; });
+        };
+
+        std::mt19937_64 rng(5);
+        const auto atStart = TsumePositionEdits::generateCookRepairs(
+            start, {path, QStringLiteral("5e4e"), QStringLiteral("5e5a+")}, limits, 40, rng);
+        QVERIFY(!atStart.isEmpty());
+        QCOMPARE(count(atStart, QStringLiteral("repair_block_line")), 0);
+        QVERIFY(count(atStart, QStringLiteral("repair_guard_cook")) > 0);
+        for (const auto& cand : atStart) {
+            shogi::Position pos;
+            QVERIFY(pos.set_sfen(cand.sfen.toStdString(), true));
+            QVERIFY2(pos.apply_usi_move("R*5e") && pos.is_in_check(shogi::Color::White), qPrintable(cand.sfen));
+            QVERIFY2(pos.apply_usi_move("5a4a"), qPrintable(cand.sfen));
+            QVERIFY2(pos.apply_usi_move("5e4e") && pos.is_in_check(shogi::Color::White), qPrintable(cand.sfen));
+        }
+
+        // 同じ余詰を、その局面の初手の余詰として渡せば、経路を塞ぐ候補も出る
+        std::mt19937_64 rng2(5);
+        const auto atCook = TsumePositionEdits::generateCookRepairs(
+            cookPosition, {{}, QStringLiteral("5e4e"), QStringLiteral("5e5a+")}, limits, 40, rng2);
+        QVERIFY(count(atCook, QStringLiteral("repair_block_line")) > 0);
+    }
+
+    void cookRepairsPromoteThePieceThatMayOrMayNotPromote()
+    {
+        // 6f8d 5a4b の後、8d5a+ と 8d5a のどちらも王手になる。動く角を初めから馬にすれば成・不成を選べない。
+        // 角は手順の中で 6f から 8d へ動いているので、開始局面では 6f の角を馬に替える
+        const QString start = QStringLiteral("4k4/9/9/9/9/3B5/9/9/9 b 2rb4g4s4n4l18p 1");
+        const QStringList path{QStringLiteral("6f8d"), QStringLiteral("5a4b")};
+        TsumeRetrogradeOps::Limits limits;
+        std::mt19937_64 rng(3);
+        const auto repairs = TsumePositionEdits::generateCookRepairs(
+            start, {path, QStringLiteral("8d5a+"), QStringLiteral("8d5a")}, limits, 20, rng);
+        const auto promoted = std::find_if(repairs.cbegin(), repairs.cend(), [](const auto& cand) {
+            return cand.tag == QStringLiteral("repair_promote_piece");
+        });
+        QVERIFY(promoted != repairs.cend());
+        QCOMPARE(promoted->sfen, QStringLiteral("4k4/9/9/9/9/3+B5/9/9/9 b 2rb4g4s4n4l18p 1"));
+        shogi::Position pos;
+        QVERIFY(pos.set_sfen(promoted->sfen.toStdString(), true));
+        QVERIFY(pos.apply_usi_move("6f8d") && pos.is_in_check(shogi::Color::White));
+        QVERIFY(pos.apply_usi_move("5a4b"));
+        QVERIFY(!shogi::Position(pos).apply_usi_move("8d5a+"));
+        QVERIFY(pos.apply_usi_move("8d5a") && pos.is_in_check(shogi::Color::White));
+
+        // 初手の余詰でも同じ（作意の手は、成りを書かない手になる）
+        std::mt19937_64 rng2(3);
+        const auto first = TsumePositionEdits::generateCookRepairs(
+            QStringLiteral("9/5k3/9/1B7/9/9/9/9/9 b 2rb4g4s4n4l18p 1"),
+            {{}, QStringLiteral("8d5a+"), QStringLiteral("8d5a")}, limits, 20, rng2);
+        const auto firstPromoted = std::find_if(first.cbegin(), first.cend(), [](const auto& cand) {
+            return cand.tag == QStringLiteral("repair_promote_piece");
+        });
+        QVERIFY(firstPromoted != first.cend());
+        QCOMPARE(firstPromoted->sfen, QStringLiteral("9/5k3/9/1+B7/9/9/9/9/9 b 2rb4g4s4n4l18p 1"));
+        QCOMPARE(firstPromoted->intendedFirstMove, QStringLiteral("8d5a"));
+    }
+
+    void repairQueueKeepsTheCookPathAcrossCheckpoints()
+    {
+        const QString start = QStringLiteral("4k4/9/9/3+P1B1N1/9/9/9/9/9 b RGSrb3g3s3n4l17p 1");
+        const QStringList path{QStringLiteral("G*4a"), QStringLiteral("5a4a")};
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 7;
+        TsumeRetrogradeBeam beam;
+        beam.reset(cfg);
+        beam.addToRepairQueue(start, {path, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, 7);
+        // 同じ局面の、別の位置の余詰は別の件。同じ件は重ねない
+        beam.addToRepairQueue(start, {{}, QStringLiteral("G*4a"), QStringLiteral("S*4b")}, 7);
+        beam.addToRepairQueue(start, {path, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, 7);
+        QCOMPARE(beam.repairQueueSize(), 2);
+
+        QJsonObject saved;
+        beam.writeJson(saved, 0, std::nullopt);
+        const QJsonArray savedQueue = saved.value(QStringLiteral("repair_queue")).toArray();
+        QCOMPARE(savedQueue.size(), 2);
+        QCOMPARE(savedQueue.at(0).toObject().value(QStringLiteral("path")).toArray(), QJsonArray::fromStringList(path));
+        QVERIFY(!savedQueue.at(1).toObject().contains(QStringLiteral("path")));
+
+        TsumeRetrogradeBeam restored;
+        restored.reset(cfg);
+        restored.readJson(saved);
+        QCOMPARE(restored.repairQueueSize(), 2);
+        QJsonObject again;
+        restored.writeJson(again, 0, std::nullopt);
+        QCOMPARE(again.value(QStringLiteral("repair_queue")), saved.value(QStringLiteral("repair_queue")));
+
+        // 手順が手の並びでない・攻方の手番で終わらない・目標手数以上の件は読まない
+        const auto withPath = [&](const QJsonArray& badPath) {
+            QJsonObject item = savedQueue.at(0).toObject();
+            item[QStringLiteral("path")] = badPath;
+            QJsonObject root;
+            root[QStringLiteral("repair_queue")] = QJsonArray{item, savedQueue.at(1)};
+            TsumeRetrogradeBeam loaded;
+            loaded.reset(cfg);
+            loaded.readJson(root);
+            return loaded.repairQueueSize();
+        };
+        QCOMPARE(withPath(QJsonArray{QStringLiteral("G*4a"), QStringLiteral("not-a-move")}), 1);
+        QCOMPARE(withPath(QJsonArray{QStringLiteral("G*4a")}), 1);
+        QCOMPARE(withPath(QJsonArray{QStringLiteral("G*4a"), 5}), 1);
+        QJsonArray tooLong;
+        for (int i = 0; i < 8; ++i) tooLong.append(QStringLiteral("5a4a"));
+        QCOMPARE(withPath(tooLong), 1);
+    }
+
+    void repairQueueTriesFirstMoveCooksFirstAndDeepCooksOnce()
+    {
+        // 途中の余詰の修復候補は厳密証明まで進んでから落ちることが多いので、同じ手数なら初手の余詰を先に試し、
+        // 途中の余詰は1回だけ試す
+        const QString deepStart = QStringLiteral("4k4/9/9/3+P1B1N1/9/9/9/9/9 b RGSrb3g3s3n4l17p 1");
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 7;
+        TsumeRetrogradeBeam beam;
+        beam.reset(cfg);
+        beam.seedRng(1);
+        // 途中の余詰（玉は5一）を先に、初手の余詰（玉は4一）を後に入れる
+        beam.addToRepairQueue(deepStart, {{QStringLiteral("G*4a"), QStringLiteral("5a4a")}, QStringLiteral("S*3b"),
+                                          QStringLiteral("S*4b")}, 7);
+        beam.addToRepairQueue(kCook5, {{}, QStringLiteral("S*3b"), QStringLiteral("S*4b")}, 7);
+
+        // 評価待ちに入った修復候補の玉の位置で、どちらの件から作ったかを見分ける
+        const auto kingsOfNextBatch = [&beam]() {
+            QSet<QString> kings;
+            beam.expandNextBatch();
+            while (beam.hasEvalItems()) {
+                const auto item = beam.takeEvalItem();
+                shogi::Position pos;
+                if (!item.fromRepair || !pos.set_sfen(item.sfen.toStdString(), true)) {
+                    kings.insert(QStringLiteral("?"));
+                    continue;
+                }
+                for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+                    const int piece = pos.piece_at(sq);
+                    if (!shogi::is_empty(piece) && shogi::piece_type(piece) == shogi::PieceType::King
+                        && shogi::piece_color(piece) == shogi::Color::White) {
+                        kings.insert(QString::fromStdString(shogi::square_to_usi(sq)));
+                    }
+                }
+            }
+            return kings;
+        };
+        QCOMPARE(kingsOfNextBatch(), QSet<QString>{QStringLiteral("4a")});
+        QCOMPARE(beam.repairQueueSize(), 2);
+        QCOMPARE(kingsOfNextBatch(), QSet<QString>{QStringLiteral("5a")});
+        QCOMPARE(beam.repairQueueSize(), 1);
+        // 初手の余詰の2回目
+        kingsOfNextBatch();
+        QCOMPARE(beam.repairQueueSize(), 0);
     }
 
     void sliceToTargetLengthWorks()
@@ -677,7 +894,9 @@ private slots:
                 QStringLiteral("--branch-factor"), QStringLiteral("16"),
                 QStringLiteral("--checkpoint"), cp5,
                 QStringLiteral("--output"), out5,
-                QStringLiteral("--rng-seed"), QStringLiteral("77")
+                // 2秒ほどで1題できる種（生成の流れを変えると所要時間が変わる。種 77 は、途中の余詰の修復を入れる前で
+                // 約18秒、入れた後で約38秒だった。負荷のかかった CTest で下の60秒に届かないよう、短い種にしている）
+                QStringLiteral("--rng-seed"), QStringLiteral("114")
             });
             QVERIFY(proc.waitForStarted(5000));
             const bool finishedOk = proc.waitForFinished(60000);

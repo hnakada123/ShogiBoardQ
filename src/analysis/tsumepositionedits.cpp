@@ -12,6 +12,9 @@
 #include <QSet>
 
 #include <algorithm>
+#include <array>
+#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -30,27 +33,146 @@ using TsumePositionOps::isSlider;
 using TsumePositionOps::loadSingleKingProblem;
 using TsumePositionOps::toSfenMoveOne;
 
-struct RepairCollector {
-    QString mainMove;
-    Limits limits;
-    int maxOut = 0;
-    QSet<QString>& seen;
-    QList<Candidate>& out;
+int parseSquare(const QString& twoChar)
+{
+    const auto sq = shogi::square_from_usi(twoChar.toStdString());
+    return sq ? *sq : -1;
+}
 
-    void tryAdd(shogi::Position repaired, const QString& tag)
+/// 余詰のある局面の編集を、開始局面の候補にして集める。
+/// 余詰が初手なら、編集した局面がそのまま候補になる。手順の途中なら、編集を開始局面に戻し、
+/// 同じ手順を王手の連続のまま指して、編集したとおりの局面に着くものだけを候補にする。
+class RepairCollector
+{
+public:
+    RepairCollector(const shogi::Position& start, const Cook& cook, const Limits& limits, int maxOut,
+                    QSet<QString>& seen, QList<Candidate>& out)
+        : m_start(start), m_cookPosition(start), m_mainMove(cook.mainMove), m_limits(limits), m_maxOut(maxOut)
+        , m_seen(seen), m_out(out)
     {
-        if (out.size() >= maxOut) return;
-        if (!finalizeSingleKingPosition(repaired, Color::Black, limits)) return;
-        if (repaired.is_in_check(Color::White)) return;
-        const QString candSfen = toSfenMoveOne(repaired);
-        if (seen.contains(candSfen)) return;
+        m_origin.fill(-1);
+        for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+            if (!shogi::is_empty(start.piece_at(sq))) m_origin[static_cast<std::size_t>(sq)] = sq;
+        }
+        if (cook.path.size() % 2 != 0) return;
+        for (qsizetype i = 0; i < cook.path.size(); ++i) {
+            const QString& move = cook.path.at(i);
+            if (!m_cookPosition.apply_usi_move(move.toStdString())) return;
+            if (i % 2 == 0 && !m_cookPosition.is_in_check(Color::White)) return;
+            const int to = move.size() >= 4 ? parseSquare(move.mid(2, 2)) : -1;
+            if (to < 0) return;
+            const bool isDrop = move[1] == QLatin1Char('*');
+            const int from = isDrop ? -1 : parseSquare(move.left(2));
+            m_origin[static_cast<std::size_t>(to)] = from < 0 ? -1 : m_origin[static_cast<std::size_t>(from)];
+            if (from >= 0) m_origin[static_cast<std::size_t>(from)] = -1;
+            m_path.push_back(move.toStdString());
+        }
+        m_firstMove = cook.path.isEmpty() ? QString() : cook.path.first();
+        m_valid = true;
+    }
+
+    /// 手順を開始局面から指せたか
+    bool isValid() const { return m_valid; }
+    bool isFull() const { return m_out.size() >= m_maxOut; }
+    /// 余詰のある局面（初手の余詰なら開始局面）
+    const shogi::Position& cookPosition() const { return m_cookPosition; }
+
+    /// 余詰のある局面を編集した局面を受け取る
+    void tryAdd(const shogi::Position& edited, const QString& tag) { tryAdd(edited, tag, m_mainMove); }
+    /// 編集で作意の攻手の書き方が変わるとき（成駒にした駒の手は成りを書かない）
+    void tryAdd(const shogi::Position& edited, const QString& tag, const QString& mainMove)
+    {
+        if (isFull()) return;
+        if (m_path.empty()) {
+            shogi::Position start = edited;
+            if (finalizeSingleKingPosition(start, Color::Black, m_limits)) accept(start, nullptr, tag, mainMove);
+            return;
+        }
+        std::optional<shogi::Position> start = pulledBack(edited);
+        if (start && finalizeSingleKingPosition(*start, Color::Black, m_limits)) accept(*start, &edited, tag, mainMove);
+    }
+    /// 開始局面そのものを編集した、整え済みの局面（1枚除去）を受け取る
+    void tryAddStart(const shogi::Position& editedStart, const QString& tag)
+    {
+        if (!isFull()) accept(editedStart, nullptr, tag, m_mainMove);
+    }
+
+private:
+    /// 余詰のある局面の編集を開始局面に戻す。足した駒は開始局面でも空いているマスに置き、
+    /// 取り除いた・替えた駒は開始局面でいたマスで変える（途中で打った駒・成った駒は変えられない）
+    std::optional<shogi::Position> pulledBack(const shogi::Position& edited) const
+    {
+        shogi::Position start = m_start;
+        for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+            const int before = m_cookPosition.piece_at(sq);
+            const int after = edited.piece_at(sq);
+            if (before == after) continue;
+            if (shogi::is_empty(before)) {
+                if (!shogi::is_empty(start.piece_at(sq))) return std::nullopt;
+                start.set_piece(sq, shogi::piece_color(after), shogi::piece_type(after));
+                continue;
+            }
+            const int origin = m_origin[static_cast<std::size_t>(sq)];
+            if (origin < 0 || m_start.piece_at(origin) != before) return std::nullopt;
+            if (!shogi::is_empty(after) && shogi::piece_color(after) != shogi::piece_color(before)) return std::nullopt;
+            start.set_piece(origin, shogi::piece_color(before),
+                            shogi::is_empty(after) ? PieceType::Empty : shogi::piece_type(after));
+        }
+        for (int kind = 1; kind < shogi::kHandPieceKinds; ++kind) {
+            const auto pt = static_cast<PieceType>(kind);
+            const int diff = edited.hand_count(Color::Black, pt) - m_cookPosition.hand_count(Color::Black, pt);
+            if (diff == 0) continue;
+            const int count = m_start.hand_count(Color::Black, pt) + diff;
+            if (count < 0 || !start.set_hand_count(Color::Black, pt, count)) return std::nullopt;
+        }
+        return start;
+    }
+
+    /// 盤と攻方の持ち駒が同じか（玉方の持ち駒は残りの駒で決まるので比べない）
+    static bool sameBoardAndAttackerHand(const shogi::Position& a, const shogi::Position& b)
+    {
+        for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+            if (a.piece_at(sq) != b.piece_at(sq)) return false;
+        }
+        for (int kind = 1; kind < shogi::kHandPieceKinds; ++kind) {
+            const auto pt = static_cast<PieceType>(kind);
+            if (a.hand_count(Color::Black, pt) != b.hand_count(Color::Black, pt)) return false;
+        }
+        return true;
+    }
+
+    /// 整え済みの開始局面を確かめて候補に足す。expected は手順を指した後の局面（確かめないなら nullptr）
+    void accept(const shogi::Position& start, const shogi::Position* expected, const QString& tag,
+                const QString& mainMove)
+    {
+        if (start.is_in_check(Color::White)) return;
+        const QString candSfen = toSfenMoveOne(start);
+        if (m_seen.contains(candSfen)) return;
+        shogi::Position probe = start;
+        for (std::size_t i = 0; i < m_path.size(); ++i) {
+            if (!probe.apply_usi_move(m_path[i])) return;
+            if (i % 2 == 0 && !probe.is_in_check(Color::White)) return;
+        }
+        if (expected && !sameBoardAndAttackerHand(probe, *expected)) return;
         if (!mainMove.isEmpty()) {
-            shogi::Position probe = repaired;
             if (!probe.apply_usi_move(mainMove.toStdString()) || !probe.is_in_check(Color::White)) return;
         }
-        seen.insert(candSfen);
-        out.append(Candidate{candSfen, tag, mainMove});
+        m_seen.insert(candSfen);
+        m_out.append(Candidate{candSfen, tag, m_path.empty() ? mainMove : m_firstMove});
     }
+
+    shogi::Position m_start;
+    shogi::Position m_cookPosition;
+    std::vector<std::string> m_path;
+    QString m_firstMove;
+    /// 余詰のある局面の各マスの駒が、開始局面でいたマス（空きマスと、途中で打った駒は -1）
+    std::array<int, shogi::kSquareCount> m_origin{};
+    QString m_mainMove;
+    Limits m_limits;
+    int m_maxOut = 0;
+    bool m_valid = false;
+    QSet<QString>& m_seen;
+    QList<Candidate>& m_out;
 };
 
 /// 1ステップ分のランダム盤面編集を mutated へ直接適用する
@@ -147,6 +269,23 @@ bool applyOneMutation(shogi::Position& mutated, int& curKingSq, std::mt19937_64&
     return false;
 }
 
+/// 戦略0: 作意と余詰が同じ手の成・不成の違いなら、動く駒を成駒に替える（成駒は成・不成を選べない）
+void addPromotedPieceRepair(const shogi::Position& base, const QString& mainMove, const QString& cookMove,
+                            RepairCollector& collector)
+{
+    if (mainMove.size() < 4 || cookMove.size() < 4 || mainMove.left(4) != cookMove.left(4)
+        || mainMove.size() == cookMove.size() || mainMove[1] == QLatin1Char('*')) {
+        return;
+    }
+    const int from = parseSquare(mainMove.left(2));
+    if (from < 0 || base.piece_at(from) <= 0) return;
+    const PieceType pt = shogi::piece_type(base.piece_at(from));
+    if (!shogi::can_promote(pt)) return;
+    shogi::Position promoted = base;
+    promoted.set_piece(from, Color::Black, shogi::promote(pt));
+    collector.tryAdd(promoted, QStringLiteral("repair_promote_piece"), mainMove.left(4));
+}
+
 /// 戦略2: cookTo に利く玉方守り駒を逆利きビットボードで列挙して追加する
 void addGuardCookRepairs(const shogi::Position& base, int cookTo, int mainTo,
                          std::mt19937_64& rng, RepairCollector& collector)
@@ -218,37 +357,40 @@ QList<Candidate> generateMutations(const QString& sfen, const Limits& limits,
     return out;
 }
 
-QList<Candidate> generateCookRepairs(const QString& sfen, const QString& mainMove,
-                                     const QString& cookMove, const Limits& limits,
+QList<Candidate> generateCookRepairs(const QString& sfen, const Cook& cook, const Limits& limits,
                                      int maxCandidates, std::mt19937_64& rng)
 {
     QList<Candidate> out;
+    const QString& mainMove = cook.mainMove;
+    const QString& cookMove = cook.cookMove;
     if (maxCandidates <= 0 || cookMove.isEmpty()) return out;
 
-    shogi::Position base;
-    if (!loadSingleKingProblem(sfen, base)) return out;
+    shogi::Position start;
+    if (!loadSingleKingProblem(sfen, start)) return out;
+
+    QSet<QString> seen;
+    seen.insert(sfen);
+    RepairCollector collector(start, cook, limits, maxCandidates, seen, out);
+    if (!collector.isValid()) return out;
+    // 編集するのは余詰のある局面（初手の余詰なら開始局面）
+    const shogi::Position& base = collector.cookPosition();
     const int kingSq = base.find_king(Color::White);
     if (kingSq < 0) return out;
 
-    auto parseSq = [](const QString& twoChar) -> int {
-        const auto sq = shogi::square_from_usi(twoChar.toStdString());
-        return sq ? *sq : -1;
-    };
     const bool cookIsDrop = cookMove.size() >= 4 && cookMove[1] == QLatin1Char('*');
-    const int cookFrom = cookIsDrop ? -1 : parseSq(cookMove.left(2));
-    const int cookTo = cookMove.size() >= 4 ? parseSq(cookMove.mid(2, 2)) : -1;
+    const int cookFrom = cookIsDrop ? -1 : parseSquare(cookMove.left(2));
+    const int cookTo = cookMove.size() >= 4 ? parseSquare(cookMove.mid(2, 2)) : -1;
     // 打てる駒は持ち駒の種類（歩〜飛）だけ。途中保存の手には「K*5e」も書けるので、王は打つ駒として扱わない
     // （持ち駒の枚数の配列は王の分を持たない）
     auto cookDropPt = cookIsDrop ? shogi::piece_from_letter(cookMove[0].toLatin1()) : std::nullopt;
     if (cookDropPt && shogi::hand_index(*cookDropPt) >= shogi::kHandPieceKinds) cookDropPt.reset();
 
     const bool mainIsDrop = mainMove.size() >= 4 && mainMove[1] == QLatin1Char('*');
-    const int mainFrom = mainIsDrop ? -1 : (mainMove.size() >= 4 ? parseSq(mainMove.left(2)) : -1);
-    const int mainTo = mainMove.size() >= 4 ? parseSq(mainMove.mid(2, 2)) : -1;
+    const int mainFrom = mainIsDrop ? -1 : (mainMove.size() >= 4 ? parseSquare(mainMove.left(2)) : -1);
+    const int mainTo = mainMove.size() >= 4 ? parseSquare(mainMove.mid(2, 2)) : -1;
 
-    QSet<QString> seen;
-    seen.insert(sfen);
-    RepairCollector collector{mainMove, limits, maxCandidates, seen, out};
+    // 戦略0: 同じ手の成・不成のどちらでも詰むなら、動く駒を初めから成駒にして選べなくする
+    addPromotedPieceRepair(base, mainMove, cookMove, collector);
 
     // 戦略1: 余詰が駒打ちなら打ち場所を塞ぐ／攻方持駒を減らす
     if (cookIsDrop && cookTo >= 0 && cookTo != mainTo && shogi::is_empty(base.piece_at(cookTo))) {
@@ -324,20 +466,12 @@ QList<Candidate> generateCookRepairs(const QString& sfen, const QString& mainMov
         }
     }
 
-    // 戦略6: 汎用的な1枚除去（SFEN往復なしの直接操作）
-    std::vector<shogi::Position> singleRemovals = TsumePositionOps::onePieceRemoved(base);
+    // 戦略6: 開始局面の汎用的な1枚除去（SFEN往復なしの直接操作）
+    std::vector<shogi::Position> singleRemovals = TsumePositionOps::onePieceRemoved(start);
     shuffleList(singleRemovals, rng);
     for (const shogi::Position& remPos : singleRemovals) {
-        if (out.size() >= maxCandidates) break;
-        if (remPos.is_in_check(Color::White)) continue;
-        const QString remSfen = toSfenMoveOne(remPos);
-        if (seen.contains(remSfen)) continue;
-        if (!mainMove.isEmpty()) {
-            shogi::Position probe = remPos;
-            if (!probe.apply_usi_move(mainMove.toStdString()) || !probe.is_in_check(Color::White)) continue;
-        }
-        seen.insert(remSfen);
-        out.append(Candidate{remSfen, QStringLiteral("repair_trim_one"), mainMove});
+        if (collector.isFull()) break;
+        collector.tryAddStart(remPos, QStringLiteral("repair_trim_one"));
     }
 
     return out;

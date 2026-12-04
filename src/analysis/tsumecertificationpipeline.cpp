@@ -261,7 +261,7 @@ void TsumeCertificationPipeline::finishVerification()
         switch (result.status) {
         case Status::Multiple:
             if (!result.cookMove.isEmpty()) {
-                m_cookInfo = CookInfo{result.mainMove, result.cookMove, result.cookPly};
+                m_cookInfo = CookInfo{result.mainMove, result.cookMove, result.cookPly, result.cookPath};
             }
             reject(RejectionReason::Multiple);
             return;
