@@ -1,0 +1,311 @@
+{
+  "schema_version": 2,
+  "certification_level": "strict_min_length",
+  "generated_at": "2026-12-04T13:06:47+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "engine_version": "1.1.0",
+  "engine_threads": 1,
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "Retrograde construction and mutations, re-certified beam candidates and positions from longer solutions, with previously certified positions.",
+  "diversity_filter_enabled": true,
+  "lineage_limit": 200,
+  "lineage_tail_plies": 8,
+  "total_positions": 5000,
+  "files": [
+    {
+      "file": "tsume_43ply_1000_20261204.txt",
+      "sha256": "ce33f4deea25e57774bf5d012ac68f06c3be2e199240e391151ba915579edee9",
+      "target_plies": 43,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 61,
+        "largest_lineage": 200
+      },
+      "independent_uniqueness": {
+        "unique": 1000,
+        "attacker_positions": 25603,
+        "checking_moves": 92334,
+        "dfpn_queries": 127820,
+        "terminal_lines": 1892,
+        "equal_resistance_branch_points": 835,
+        "stored_pv_on_longest_line": 1000
+      },
+      "single_piece_removals": {
+        "total": 17581,
+        "outcomes": {
+          "invalid_checked_king": 117,
+          "multiple": 46,
+          "nomate": 11928,
+          "shorter": 5412,
+          "too_long": 78
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 91,
+        "from_longer_solutions": 428,
+        "previously_certified": 183,
+        "recertified_archived_roots": 39,
+        "recertified_beam_candidates": 4,
+        "retrograde_construction": 255
+      },
+      "exact_rows_also_in_extra": 90,
+      "exact_rows_also_in_previous_43_ply_study": 93,
+      "replaced_before_publication": {
+        "inconclusive_independent_uniqueness": 1,
+        "inconclusive_independent_piece_removal": 3
+      }
+    },
+    {
+      "file": "tsume_45ply_1000_20261204.txt",
+      "sha256": "f723b240e056e59f4854cd6a6bb2bc29da85fa9fa48d1bf500e9a01287707f28",
+      "target_plies": 45,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 59,
+        "largest_lineage": 200
+      },
+      "independent_uniqueness": {
+        "unique": 1000,
+        "attacker_positions": 28302,
+        "checking_moves": 101484,
+        "dfpn_queries": 134487,
+        "terminal_lines": 1965,
+        "equal_resistance_branch_points": 906,
+        "stored_pv_on_longest_line": 1000
+      },
+      "single_piece_removals": {
+        "total": 18350,
+        "outcomes": {
+          "invalid_checked_king": 143,
+          "multiple": 54,
+          "nomate": 12346,
+          "shorter": 5722,
+          "too_long": 85
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 89,
+        "from_longer_solutions": 430,
+        "previously_certified": 92,
+        "recertified_archived_roots": 73,
+        "recertified_beam_candidates": 22,
+        "retrograde_construction": 294
+      },
+      "exact_rows_also_in_extra": 92,
+      "exact_rows_also_in_previous_43_ply_study": 0,
+      "replaced_before_publication": {
+        "inconclusive_independent_uniqueness": 0,
+        "inconclusive_independent_piece_removal": 2
+      }
+    },
+    {
+      "file": "tsume_47ply_1000_20261204.txt",
+      "sha256": "419ead131440b98d2a6d53743b12a284505996759e39ad189e4d397b8dc7ed16",
+      "target_plies": 47,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 51,
+        "largest_lineage": 200
+      },
+      "independent_uniqueness": {
+        "unique": 1000,
+        "attacker_positions": 29771,
+        "checking_moves": 106520,
+        "dfpn_queries": 140317,
+        "terminal_lines": 1943,
+        "equal_resistance_branch_points": 897,
+        "stored_pv_on_longest_line": 1000
+      },
+      "single_piece_removals": {
+        "total": 19115,
+        "outcomes": {
+          "invalid_checked_king": 122,
+          "multiple": 58,
+          "nomate": 12700,
+          "shorter": 6163,
+          "too_long": 72
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 249,
+        "from_longer_solutions": 335,
+        "previously_certified": 100,
+        "recertified_archived_roots": 66,
+        "recertified_beam_candidates": 29,
+        "retrograde_construction": 221
+      },
+      "exact_rows_also_in_extra": 100,
+      "exact_rows_also_in_previous_43_ply_study": 0,
+      "replaced_before_publication": {
+        "inconclusive_independent_uniqueness": 0,
+        "inconclusive_independent_piece_removal": 7
+      }
+    },
+    {
+      "file": "tsume_49ply_1000_20261204.txt",
+      "sha256": "ea6ac3d7e812abbed60d7b8aeaf4e1ebf6265fff0ef4c683a030bf6e1ac74573",
+      "target_plies": 49,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 50,
+        "largest_lineage": 200
+      },
+      "independent_uniqueness": {
+        "unique": 1000,
+        "attacker_positions": 29324,
+        "checking_moves": 103872,
+        "dfpn_queries": 143549,
+        "terminal_lines": 1789,
+        "equal_resistance_branch_points": 769,
+        "stored_pv_on_longest_line": 1000
+      },
+      "single_piece_removals": {
+        "total": 19764,
+        "outcomes": {
+          "invalid_checked_king": 156,
+          "multiple": 41,
+          "nomate": 13050,
+          "shorter": 6443,
+          "too_long": 74
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 116,
+        "from_longer_solutions": 364,
+        "previously_certified": 81,
+        "recertified_archived_roots": 4,
+        "recertified_beam_candidates": 20,
+        "retrograde_construction": 415
+      },
+      "exact_rows_also_in_extra": 81,
+      "exact_rows_also_in_previous_43_ply_study": 0,
+      "replaced_before_publication": {
+        "inconclusive_independent_uniqueness": 0,
+        "inconclusive_independent_piece_removal": 3
+      }
+    },
+    {
+      "file": "tsume_51ply_1000_20261204.txt",
+      "sha256": "97b39887383dd088293ab97c6c172e25763243bebc7b67f3d359351f9c729a1a",
+      "target_plies": 51,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 42,
+        "largest_lineage": 200
+      },
+      "independent_uniqueness": {
+        "unique": 1000,
+        "attacker_positions": 30334,
+        "checking_moves": 105881,
+        "dfpn_queries": 149001,
+        "terminal_lines": 1778,
+        "equal_resistance_branch_points": 744,
+        "stored_pv_on_longest_line": 1000
+      },
+      "single_piece_removals": {
+        "total": 20423,
+        "outcomes": {
+          "invalid_checked_king": 121,
+          "multiple": 23,
+          "nomate": 13340,
+          "shorter": 6827,
+          "too_long": 112
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 316,
+        "from_longer_solutions": 135,
+        "previously_certified": 151,
+        "recertified_archived_roots": 4,
+        "recertified_beam_candidates": 4,
+        "retrograde_construction": 390
+      },
+      "exact_rows_also_in_extra": 151,
+      "exact_rows_also_in_previous_43_ply_study": 0,
+      "replaced_before_publication": {
+        "inconclusive_independent_uniqueness": 0,
+        "inconclusive_independent_piece_removal": 8
+      }
+    }
+  ],
+  "independent_verification": {
+    "solver": "TsumeProofNumberSearch (df-pn)",
+    "uniqueness": "Enumerate legal checking moves, test legal replies without a ply limit, and follow all equally longest defenses. Require one winning attack at every main-line attack, including the final move, and an empty attacker hand at each such mate. Verify the stored line is among the longest lines.",
+    "checking_moves": "Includes the correct check and unsuccessful checking moves at every audited main-line attacker position.",
+    "piece_removals": "Move each non-king board piece or one attacker hand piece of each present kind to the defender hand. Exclude pre-checked king positions and provably different lengths. If the modified position has the target length, recheck uniqueness and surplus. A bounded disproof (too_long) suffices to exclude the target length.",
+    "starting_position_checks": "Single defending king, full remaining piece inventory in board and hands, no double pawns or dead-end pieces.",
+    "existing_main_collections_checked_for_duplicate_positions": "3–41 plies, 20000 rows",
+    "position_overlap_with_existing_main_collections": 0,
+    "totals": {
+      "unique": 5000,
+      "attacker_positions": 143334,
+      "checking_moves": 510091,
+      "dfpn_queries": 695174,
+      "terminal_lines": 9367,
+      "equal_resistance_branch_points": 4151,
+      "stored_pv_on_longest_line": 5000
+    },
+    "single_piece_removals_checked": 95233,
+    "application_reader": "TsumeCollection::parse loaded all five files without invalid or unread lines. TsumeCollection::validMateLine replayed all 5,000 stored solutions."
+  },
+  "collection_sources": {
+    "board_mutation": 861,
+    "from_longer_solutions": 1692,
+    "previously_certified": 607,
+    "recertified_archived_roots": 186,
+    "recertified_beam_candidates": 79,
+    "retrograde_construction": 1575
+  }
+}
