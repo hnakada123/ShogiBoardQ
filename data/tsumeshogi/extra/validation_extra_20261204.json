@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-12-04T03:24:50+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "grow-tsume retrograde construction + strict verification + all single-piece removals",
+  "diversity_filter_enabled": false,
+  "reverification": "built-in proof-number search (TsumeProofNumberSearch): unique solution, same line length, no removable piece",
+  "files": [
+    {
+      "file": "tsume_51ply_81_20261204.txt",
+      "sha256": "7cba4c96d18c2eaf69e5c668e3402b6a45273060641e624f246fc840948c90fa",
+      "target_plies": 51,
+      "positions": 81,
+      "unique_positions": 81,
+      "legal_mate_lines": 81,
+      "shortest_mate_exact_target": 81,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "seeds": "tsume_41ply_1000_20261203.txt (grown directly to 51 plies; 2 workers).",
+      "diversity": {
+        "positions": 81,
+        "distinct_usi_lines": 76,
+        "largest_identical_usi_group": 2,
+        "accepted_by_diversity_filter": 54,
+        "accepted_by_shared_filter": 54
+      }
+    },
+    {
+      "file": "tsume_61ply_13_20261204.txt",
+      "sha256": "4646db236d688ea58799103939723482008877626e8d19f19b99818fdc6ecff2",
+      "target_plies": 61,
+      "positions": 13,
+      "unique_positions": 13,
+      "legal_mate_lines": 13,
+      "shortest_mate_exact_target": 13,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "seeds": "tsume_41ply_1000_20261203.txt (grown directly to 61 plies; 1 worker).",
+      "diversity": {
+        "positions": 13,
+        "distinct_usi_lines": 13,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 13,
+        "accepted_by_shared_filter": 13
+      }
+    },
+    {
+      "file": "tsume_63ply_16_20261204.txt",
+      "sha256": "43b60409bacee4aa7e5ed21ebdb5c65a25f825c93b89c96e44006b80a383849c",
+      "target_plies": 63,
+      "positions": 16,
+      "unique_positions": 16,
+      "legal_mate_lines": 16,
+      "shortest_mate_exact_target": 16,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "seeds": "tsume_61ply_13_20261204.txt (two runs of scripts/generate_long_tsume_collections.py, 5 and 11 problems).",
+      "diversity": {
+        "positions": 16,
+        "distinct_usi_lines": 15,
+        "largest_identical_usi_group": 2,
+        "accepted_by_diversity_filter": 11,
+        "accepted_by_shared_filter": 11
+      }
+    }
+  ],
+  "total_positions": 110
+}

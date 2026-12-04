@@ -1,0 +1,174 @@
+{
+  "generated_at": "2026-12-04T00:37:35+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "grow-tsume retrograde construction + strict verification + all single-piece removals",
+  "diversity_filter_enabled": true,
+  "files": [
+    {
+      "file": "tsume_43ply_50_20261204.txt",
+      "sha256": "0bfa891adb1d085f75f792a1aaf3c689b8b2b2f188ee7f0ceaf76f4403146165",
+      "target_plies": 43,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_45ply_50_20261204.txt",
+      "sha256": "31f61f91f881ee10eceac3a838f283c7add55db18d9716e599f7eb2924135b86",
+      "target_plies": 45,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_47ply_50_20261204.txt",
+      "sha256": "ef6d0a59caf26b8d7c9f126fc7ab22ee82f0d30836b6b43cd8b957470a0949e1",
+      "target_plies": 47,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_49ply_50_20261204.txt",
+      "sha256": "c875addcb8a5d35f090313f740d34073c1a616386ea089c203c79f846a519502",
+      "target_plies": 49,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_51ply_50_20261204.txt",
+      "sha256": "9838964af20cca0b7be66895928d60e04aadd7556bec783c0fbfa652102fd6d5",
+      "target_plies": 51,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_53ply_50_20261204.txt",
+      "sha256": "7dc72f7c36b42a3a55a445622f268ebbe1e51705dc50cb7fa5c840c12b7c4ef3",
+      "target_plies": 53,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_55ply_50_20261204.txt",
+      "sha256": "5e8ef04be1721086b3dbb5869743349d25e1e28ee317ff8fd6462720079e151d",
+      "target_plies": 55,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_57ply_50_20261204.txt",
+      "sha256": "609be5c5e520d4b8b988c13035c85555ff650c0f8b0747be5d609322f5de6d1d",
+      "target_plies": 57,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    },
+    {
+      "file": "tsume_59ply_50_20261204.txt",
+      "sha256": "d30f53b0da9efaf2a56d854fafed542a04b6dbb66bf59995dadecd5bb733c3a0",
+      "target_plies": 59,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50
+      }
+    }
+  ],
+  "total_positions": 450
+}
