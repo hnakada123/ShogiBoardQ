@@ -41,6 +41,8 @@ python3 scripts/generate_long_tsume_collections.py \
   --count 1000 --workers 14 --hash-mb 64 --date 20261203
 ```
 
+これは実行した当時のコマンドです。2026年12月4日より後のスクリプトは、段の進め方と種の選び方が違います（[docs/dev/tsumeshogi-collection-generation.md](../../docs/dev/tsumeshogi-collection-generation.md) の第11節）。段がそろってから次の段へ進む当時の進め方にするには `--max-lineage-share 1 --min-count 1000 --tier-seconds 0 --stall-rounds 0` を足します。
+
 出力先を別のディレクトリにして、上の突き合わせを通してから `data/tsumeshogi/` にコピーしました。
 
 ## 2026年11月27日版：15〜31手詰（各1000題・計9000題）の追加
@@ -67,6 +69,8 @@ python3 scripts/generate_long_tsume_collections.py \
   --plies 15 17 19 21 23 25 27 29 31 \
   --count 1000 --workers 14 --hash-mb 64 --date 20261127
 ```
+
+33〜41手詰と同じく、今のスクリプトで当時の進め方にするには `--max-lineage-share 1 --min-count 1000 --tier-seconds 0 --stall-rounds 0` を足します。
 
 ## 2026年10月1日版：駒余りの検査と差し替え
 

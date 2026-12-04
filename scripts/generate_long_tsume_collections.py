@@ -8,6 +8,14 @@
 - すでに子問題を生んだ親種（同一 core）を自動除外し、未消化親種逆算・採択済み同手数の複合変異・
   2段階逆算・0手詰み局面からの新規構築を複数ワーカーで役割分担する。
 - 1題ごとに JSONL へ即時保存し、いつでも中断・再開可能。各手数が目標題数に達したら公開形式で出力。
+- 段と種の決め方は tsume_generation_plan.GenerationPlan（2026-12-04 に追加）:
+  - 1つの系統（詰め上がりの形が同じ問題）が段に占める題数に上限を置き、種は系統ごとに均等に選ぶ（--max-lineage-share）。
+  - 段の題数が目標に届かなくても、最低題数（--min-count）か時間の予算（--tier-seconds）で次の段を始める。
+    下の段の補充は少数のワーカー（--refill-workers）で続ける。目標に届かなかった段は、終了時に作業フォルダの
+    partial_<N>ply.txt に公開形式で書く。
+  - 採択のないラウンドが続いた段（--stall-rounds）では、10〜20手短い段の問題から直接伸ばす役割を増やす。
+  段がそろってから次の段へ進む、2026-12-04 より前の進め方にするには
+  --max-lineage-share 1 --min-count <--count の値> --tier-seconds 0 --stall-rounds 0（種を系統ごとに均等に配る点は変わらない）。
 """
 import argparse
 import asyncio
@@ -15,6 +23,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -23,8 +32,13 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tsume_diversity import DiversityIndex, Problem, board_from_sfen, canonical, metrics, spread, square
+from tsume_diversity import Problem, metrics, spread
+from tsume_generation_plan import LINEAGE_TAIL, GenerationPlan, PlanOptions, lineage_metrics
 from tsume_surplus import remaining_hand
+
+
+# 系統の上限で見送る問題がこの数だけ続いたラウンドは切り上げる（ビームがその系統で埋まっているので、種を選び直す）
+CAPPED_STREAK_LIMIT = 3
 
 
 def atomic_write(path: Path, text: str) -> None:
@@ -49,31 +63,41 @@ def load_problems_from_file(path: Path) -> list[Problem]:
     return problems
 
 
-def self_core_key(problem: Problem):
-    """この問題自身が2手逆算された際に、子問題の core (pv[2:-1]) になる正規化キー。"""
-    board = board_from_sfen(problem.sfen)
-    king = next(sq for sq, piece in board.items() if piece == "k")
-    return canonical(problem.pv[:-1], king)
+def load_records(path: Path) -> list[Problem]:
+    """1行1題の JSONL（collected_<N>ply.jsonl など）の問題。"""
+    problems = []
+    if not path.exists():
+        return problems
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip():
+            continue
+        try:
+            rec = json.loads(raw)
+            problems.append(Problem(rec["sfen"], tuple(rec["pv"])))
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+    return problems
 
 
-def parent_core_key(problem: Problem):
-    """長さ9以上の問題について、初手2手を進めた後の core (pv[2:-1]) 正規化キー。"""
-    if len(problem.pv) < 9:
-        return None
-    board = board_from_sfen(problem.sfen)
-    king = next(sq for sq, piece in board.items() if piece == "k")
-    for move in problem.pv[:2]:
-        dest = square(move[2:4])
-        if move[1] == "*":
-            piece = move[0]
-        else:
-            piece = board.pop(square(move[:2]))
-            if piece == "k":
-                king = dest
-            if move.endswith("+"):
-                piece = "+" + piece
-        board[dest] = piece
-    return canonical(problem.pv[2:-1], king)
+def plan_options(args) -> PlanOptions:
+    """引数から段の進め方を決める。省いた値は目標題数とワーカー数から決める。"""
+    count = max(1, args.count)
+    workers = max(1, args.workers)
+    min_count = math.ceil(count * 0.2 - 1e-9) if args.min_count is None else args.min_count
+    refill = workers // 4 if args.refill_workers is None else args.refill_workers
+    stall = workers if args.stall_rounds is None else args.stall_rounds
+    return PlanOptions(
+        plies=tuple(sorted(set(args.plies))),
+        count=count,
+        workers=workers,
+        min_count=max(1, min(count, min_count)),
+        tier_seconds=max(0.0, args.tier_seconds),
+        # 先頭の段に少なくとも1台を残す
+        refill_workers=max(0, min(refill, workers - 1)),
+        max_lineage_share=args.max_lineage_share,
+        stall_rounds=max(0, stall),
+        diversity=not args.no_diversity,
+    )
 
 
 def tier_params(plies: int) -> dict:
@@ -137,7 +161,9 @@ def prepare_engine_config(config_home: Path, engine_path: Path, hash_mb: int) ->
 
 
 def format_collection_file(plies: int, problems: list[Problem], stamp: str, date_str: str,
-                           allow_final_alt: bool) -> str:
+                           allow_final_alt: bool, lineage_limit: int | None = None,
+                           partial_of: int | None = None) -> str:
+    """公開形式の本文。partial_of は、目標題数に届かなかった段の途中結果を書くときの目標題数。"""
     ordered = spread(problems)
     header = [
         f"# ShogiBoardQ — {plies}手詰 {len(ordered)}題",
@@ -145,14 +171,24 @@ def format_collection_file(plies: int, problems: list[Problem], stamp: str, date
         f"# Generated and strictly certified: {stamp}",
         "# Method: retrograde construction from mate/seed positions, mutation, cook repair and beam search (shogiboardq-cli grow-tsume).",
         "# Shared diversity filter across all workers (tsume_diversity.py): reflection/translation, gold-equivalent and middle-line variants excluded.",
+    ]
+    if lineage_limit is not None:
+        # 上限を狭めて再開した段は上限より多い系統を持つことがあるので、設定ではなく実際の数を書く
+        found = lineage_metrics(ordered)
+        header.append(f"# Lineages (same {LINEAGE_TAIL} moves before the final move): {found['lineages']}; "
+                      f"the largest has {found['largest_lineage']} problems (cap when adopting: {lineage_limit}).")
+    if partial_of is not None:
+        header.append(f"# Partial result: the target of this length was {partial_of} problems.")
+    header += [
         "# Every position: exact shortest mate (KomoringHeights MinLength go mate infinite natural completion), legal PV,",
         "# full main-line uniqueness, and conclusive verification of all single-piece removals to defender hand.",
         "# Final-move alternatives are allowed." if allow_final_alt else "# Final-move alternatives are strictly forbidden (every main-line attack move including the final move is unique).",
         "# Every longest defense and final mating move leaves the attacker hand empty (no surplus).",
         "# Order chosen to separate similar move sequences in the preceding 10 problems.",
-        f"# See README.md and validation_long_{date_str}.json.",
-        "#",
     ]
+    if partial_of is None:
+        header.append(f"# See README.md and validation_long_{date_str}.json.")
+    header.append("#")
     return "\n".join(header + [p.line for p in ordered]) + "\n"
 
 
@@ -174,6 +210,16 @@ def parse_args():
     p.add_argument("--date", type=str, default=datetime.now().strftime("%Y%m%d"))
     p.add_argument("--allow-final-alternatives", action="store_true", help="最終手の複数解を許容する（既定は禁止）")
     p.add_argument("--no-diversity", action="store_true", help="類似作除外を無効化しSFEN重複除外のみにする")
+    p.add_argument("--max-lineage-share", type=float, default=0.2,
+                   help="1つの系統（最終手を除く末尾8手が同じ問題）が段の目標題数に占めてよい割合（既定 0.2、1 で上限なし）")
+    p.add_argument("--min-count", type=int, default=None,
+                   help="段がこの題数に届いたら次の段も始める（既定: 目標題数の2割。--count と同じ値なら段がそろうまで待つ）")
+    p.add_argument("--tier-seconds", type=float, default=3600,
+                   help="段を始めてからこの秒数がたてば、--min-count に届かなくても次の段を始める（既定 3600、0 で待ち続ける）")
+    p.add_argument("--refill-workers", type=int, default=None,
+                   help="先頭でない段の補充に回すワーカー数（既定: ワーカー数÷4）")
+    p.add_argument("--stall-rounds", type=int, default=None,
+                   help="採択のないラウンドがこの数だけ続くごとに、10〜20手短い段から直接伸ばす役割を増やす（既定: ワーカー数、0 で増やさない）")
     return p.parse_args()
 
 
@@ -193,66 +239,71 @@ async def run_pipeline(args) -> int:
     config_home = work_dir / "config"
     prepare_engine_config(config_home, engine_path, args.hash_mb)
 
-    target_plies_list = sorted(set(args.plies))
+    options = plan_options(args)
+    target_plies_list = list(options.plies)
     for n in target_plies_list:
         if n < 3 or n % 2 == 0:
             raise ValueError(f"Invalid target plies: {n}")
 
-    # 手数ごとの親種プールとコアキーキャッシュ
-    seed_pools: dict[int, list[Problem]] = {}
-    self_core_cache: dict[str, object] = {}
-
-    def get_self_core(prob: Problem):
-        key = self_core_cache.get(prob.sfen)
-        if key is None:
-            key = self_core_key(prob)
-            self_core_cache[prob.sfen] = key
-        return key
-
+    rng = random.Random(int(time.time()))
+    # 段と種の決め方（系統の上限・次の段を始める条件・行き止まりでの種の切り替え）
+    plan = GenerationPlan(options, rng)
     for seed_path in (args.initial_seeds or []):
         if seed_path.exists():
             for prob in load_problems_from_file(seed_path):
-                seed_pools.setdefault(len(prob.pv), []).append(prob)
+                plan.add_seed(prob)
 
-    accepted: dict[int, list[Problem]] = {n: [] for n in target_plies_list}
-    accepted_sfens: dict[int, set[str]] = {n: set() for n in target_plies_list}
-    div_indexes: dict[int, DiversityIndex] = {n: DiversityIndex() for n in target_plies_list}
-    used_parent_cores: dict[int, set] = {n: set() for n in target_plies_list}
     stats = Counter()
-    seed_usage: dict[int, Counter] = {n: Counter() for n in target_plies_list}
-    round_counter: Counter = Counter()
+    # 系統の上限で採択を見送った、厳密証明済みの問題（ワーカーが証明し直さないよう除外に入れる）
+    capped: dict[int, list[Problem]] = {n: [] for n in target_plies_list}
 
-    def register_accepted(n: int, prob: Problem) -> bool:
-        if len(prob.pv) != n or remaining_hand(prob) or prob.sfen in accepted_sfens[n]:
-            return False
-        if not args.no_diversity and not div_indexes[n].add(prob):
-            return False
-        accepted_sfens[n].add(prob.sfen)
-        accepted[n].append(prob)
-        pcore = parent_core_key(prob)
-        if pcore is not None:
-            used_parent_cores[n].add(pcore)
-        return True
+    def collected_path(n: int) -> Path:
+        return work_dir / f"collected_{n}ply.jsonl"
 
-    # 既存の途中結果を読み込んで完全再開
+    def capped_path(n: int) -> Path:
+        return work_dir / f"capped_{n}ply.jsonl"
+
+    def append_record(path: Path, prob: Problem, plies: int, ev: dict, worker_id: int, role: str) -> None:
+        rec = {
+            "sfen": prob.sfen,
+            "pv": list(prob.pv),
+            "plies": plies,
+            "removed_pieces": ev.get("removed_pieces", 0),
+            "verify_queries": ev.get("verify_queries", 0),
+            "worker": worker_id,
+            "role": role,
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            fh.flush()
+
+    # 既存の途中結果を読み込んで完全再開（採択済みの問題は、系統の上限を後から狭めても残す）
     for n in target_plies_list:
-        jsonl = work_dir / f"collected_{n}ply.jsonl"
-        if jsonl.exists():
-            for raw in jsonl.read_text(encoding="utf-8").splitlines():
-                if not raw.strip():
-                    continue
-                try:
-                    rec = json.loads(raw)
-                    prob = Problem(rec["sfen"], tuple(rec["pv"]))
-                except (KeyError, ValueError, json.JSONDecodeError):
-                    continue
-                register_accepted(n, prob)
+        for prob in load_records(collected_path(n)):
+            plan.register(n, prob, enforce_cap=False)
         pub_file = publish_dir / f"tsume_{n}ply_{args.count}_{args.date}.txt"
-        if pub_file.exists() and len(accepted[n]) < args.count:
+        if pub_file.exists() and not plan.is_complete(n):
             for prob in load_problems_from_file(pub_file):
-                register_accepted(n, prob)
-        if accepted[n]:
-            seed_pools[n] = list(accepted[n])
+                plan.register(n, prob, enforce_cap=False)
+        # 系統の上限で見送った問題は、上限を広げて再開したときに採択し直す
+        for prob in load_records(capped_path(n)):
+            if not plan.is_complete(n) and plan.register(n, prob) == "accepted":
+                append_record(collected_path(n), prob, n, {}, -1, "capped")
+            elif prob.sfen not in plan.accepted_sfens[n]:
+                capped[n].append(prob)
+
+    try:
+        saved_tiers = json.loads((work_dir / "progress.json").read_text(encoding="utf-8")).get("tiers", {})
+    except (OSError, ValueError, AttributeError):
+        saved_tiers = {}
+    for n in target_plies_list:
+        tier = saved_tiers.get(str(n))
+        if isinstance(tier, dict):
+            try:
+                plan.restore(n, float(tier.get("open_seconds") or 0), int(tier.get("empty_rounds") or 0))
+            except (TypeError, ValueError):
+                pass
 
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -263,15 +314,14 @@ async def run_pipeline(args) -> int:
             pass
 
     started_at = time.monotonic()
-    rng = random.Random(int(time.time()))
     published_tiers: set[int] = set()
     # 稼働中ワーカーの登録簿（リアルタイム exclude / seed 配信用）
-    # worker_id -> {"plies": int, "role": str, "proc": Process, "stop_sent": bool}
+    # worker_id -> {"plies": int, "role": str, "proc": Process | None, "stop_sent": bool}
     active_workers: dict[int, dict] = {}
 
     def write_exclude_file(n: int) -> Path:
         path = work_dir / f"exclude_{n}ply.txt"
-        lines = [p.line for p in accepted[n]]
+        lines = [p.line for p in plan.accepted[n]] + [p.line for p in capped[n]]
         atomic_write(path, ("\n".join(lines) + "\n") if lines else "")
         return path
 
@@ -293,7 +343,7 @@ async def run_pipeline(args) -> int:
                 "positions_with_removable_piece": 0,
                 "inconclusive_positions": 0,
                 "saved_lines_with_surplus": sum(bool(remaining_hand(p)) for p in probs),
-                "diversity": metrics(probs),
+                "diversity": {**metrics(probs), **lineage_metrics(probs)},
             })
         if not files_meta:
             return
@@ -305,6 +355,7 @@ async def run_pipeline(args) -> int:
             "method": "all_single_piece_removals_to_defender_hand",
             "generation_method": "grow-tsume retrograde construction + strict verification + all single-piece removals",
             "diversity_filter_enabled": not args.no_diversity,
+            "lineage_limit": options.lineage_limit,
             "files": files_meta,
             "total_positions": sum(f["positions"] for f in files_meta),
         }
@@ -312,11 +363,11 @@ async def run_pipeline(args) -> int:
                      json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
 
     def publish_tier_if_ready(n: int) -> None:
-        if len(accepted[n]) < args.count or n in published_tiers:
+        if not plan.is_complete(n) or n in published_tiers:
             return
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        subset = accepted[n][:args.count]
-        text = format_collection_file(n, subset, stamp, args.date, args.allow_final_alternatives)
+        subset = plan.accepted[n][:args.count]
+        text = format_collection_file(n, subset, stamp, args.date, args.allow_final_alternatives, options.lineage_limit)
         out_path = publish_dir / f"tsume_{n}ply_{args.count}_{args.date}.txt"
         atomic_write(out_path, text)
         published_tiers.add(n)
@@ -326,8 +377,23 @@ async def run_pipeline(args) -> int:
             "plies": n,
             "count": len(subset),
             "path": str(out_path),
-            "diversity": metrics(subset),
+            "diversity": {**metrics(subset), **lineage_metrics(subset)},
         }, ensure_ascii=False), flush=True)
+
+    def write_partial_files() -> dict:
+        """目標題数に届かなかった段の採択済みの問題を、作業フォルダに公開形式で書く。"""
+        written = {}
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        for n in target_plies_list:
+            path = work_dir / f"partial_{n}ply.txt"
+            if plan.is_complete(n) or not plan.accepted[n]:
+                path.unlink(missing_ok=True)
+                continue
+            atomic_write(path, format_collection_file(n, list(plan.accepted[n]), stamp, args.date,
+                                                      args.allow_final_alternatives, options.lineage_limit,
+                                                      partial_of=args.count))
+            written[str(n)] = str(path)
+        return written
 
     def write_progress() -> dict:
         elapsed = round(time.monotonic() - started_at, 1)
@@ -338,91 +404,23 @@ async def run_pipeline(args) -> int:
             "allow_final_move_alternatives": args.allow_final_alternatives,
             "require_no_surplus": True,
             "diversity_filter": not args.no_diversity,
+            "min_count": options.min_count,
+            "tier_seconds": options.tier_seconds,
+            "refill_workers": options.refill_workers,
+            "lineage_limit": options.lineage_limit,
+            "stall_rounds": options.stall_rounds,
             "stats": dict(stats),
             "tiers": {
-                str(n): {
-                    "accepted": len(accepted[n]),
-                    "remaining": max(0, args.count - len(accepted[n])),
-                    "published": n in published_tiers,
-                }
+                str(n): {**plan.tier_status(n), "published": n in published_tiers}
                 for n in target_plies_list
             },
         }
         atomic_write(work_dir / "progress.json", json.dumps(prog, ensure_ascii=False, indent=2) + "\n")
         return prog
 
-    def choose_target_plies() -> int | None:
-        # 短い手数から順に目標題数を完成させる（次手数の 100% 最終手一意な1000系統の種を確実に確保）
-        for n in target_plies_list:
-            if len(accepted[n]) < args.count:
-                return n
-        return None
-
-    def pick_role_and_seeds(target_plies: int, worker_id: int, batch_size: int) -> tuple[str, list[Problem]]:
-        parent_plies = target_plies - 2
-        grand_plies = target_plies - 4
-        used_cores = used_parent_cores[target_plies]
-        unused_parents = [
-            p for p in seed_pools.get(parent_plies, [])
-            if args.no_diversity or get_self_core(p) not in used_cores
-        ]
-        same = list(accepted.get(target_plies, []))
-        grand = list(seed_pools.get(grand_plies, []))
-        usage = seed_usage[target_plies]
-
-        # ワーカーごとに戦略を役割分担する（同手数複合変異・未消化親種逆算・2段逆算・0手新規構築）
-        slot = (worker_id + (round_counter[target_plies] // max(1, args.workers))) % max(1, args.workers)
-        round_counter[target_plies] += 1
-
-        # 採択済み同手数が貯まるにつれ、100%最終手一意・駒余りなしの同手数からの
-        # ステッピングストーン変異ワーカーの割合を自動拡大する
-        if slot == args.workers - 1 and args.workers >= 8:
-            return "fresh", []
-
-        if grand and slot == args.workers - 2 and args.workers >= 6:
-            rng.shuffle(grand)
-            return "grand", grand[:batch_size]
-
-        # 残りのスロット（args.workers - 2 台）を mutate と retro_parent に配分
-        usable = max(1, args.workers - (2 if args.workers >= 8 else (1 if args.workers >= 6 else 0)))
-        if len(same) >= 250:
-            # 15手詰の親種枯渇後や終盤は mutate に最大集中（retro_parent は1〜2台残す）
-            retro_keep = 1 if (target_plies == 15 or len(unused_parents) < 300) else 2
-            mutate_quota = max(1, usable - retro_keep) if unused_parents else usable
-        elif len(same) >= 100:
-            mutate_quota = max(1, (usable * 2) // 3)
-        elif len(same) >= 24:
-            mutate_quota = max(1, usable // 3)
-        else:
-            mutate_quota = 0
-        if not unused_parents and same:
-            mutate_quota = usable
-
-        if len(same) >= 16 and slot < mutate_quota:
-            rng.shuffle(same)
-            chosen = same[:batch_size]
-            return "mutate", chosen
-
-        if unused_parents:
-            unused_parents.sort(key=lambda p: (usage[p.sfen], rng.random()))
-            chosen = unused_parents[:batch_size]
-            for p in chosen:
-                usage[p.sfen] += 1
-            return "retro_parent", chosen
-
-        if same:
-            rng.shuffle(same)
-            return "mutate", same[:batch_size]
-
-        if grand:
-            rng.shuffle(grand)
-            return "grand", grand[:batch_size]
-
-        return "fresh", []
-
     async def send_stdin_line(entry: dict, line: str) -> None:
         proc = entry["proc"]
-        if entry["stop_sent"] or proc.returncode is not None or proc.stdin is None:
+        if proc is None or entry["stop_sent"] or proc.returncode is not None or proc.stdin is None:
             return
         try:
             proc.stdin.write((line + "\n").encode("utf-8"))
@@ -430,26 +428,33 @@ async def run_pipeline(args) -> int:
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
 
-    async def broadcast_accepted(target_plies: int, source_worker: int, prob: Problem) -> None:
+    async def broadcast(target_plies: int, source_worker: int, prob: Problem, as_seed: bool) -> None:
         for wid, entry in list(active_workers.items()):
             if wid == source_worker or entry["plies"] != target_plies:
                 continue
             await send_stdin_line(entry, f"exclude {prob.line}")
-            if entry["role"] == "mutate":
+            if as_seed and entry["role"] == "mutate":
                 await send_stdin_line(entry, f"seed {prob.line}")
+
+    async def send_stop(entry: dict, reason: str) -> None:
+        proc = entry["proc"]
+        if proc is None or entry["stop_sent"] or proc.returncode is not None:
+            return
+        entry["stop_sent"] = True
+        entry["stop_reason"] = reason
+        entry["stop_at"] = time.monotonic()
+        if proc.stdin is not None:
+            try:
+                proc.stdin.write(b"stop\n")
+                await proc.stdin.drain()
+                proc.stdin.close()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
 
     async def stop_all_workers_for_tier(target_plies: int) -> None:
         for entry in list(active_workers.values()):
-            if entry["plies"] != target_plies:
-                continue
-            if not entry["stop_sent"] and entry["proc"].returncode is None and entry["proc"].stdin is not None:
-                entry["stop_sent"] = True
-                try:
-                    entry["proc"].stdin.write(b"stop\n")
-                    await entry["proc"].stdin.drain()
-                    entry["proc"].stdin.close()
-                except (BrokenPipeError, ConnectionResetError, OSError):
-                    pass
+            if entry["plies"] == target_plies:
+                await send_stop(entry, "complete")
 
     # 既に目標達成している手数があれば出力確認
     for n in target_plies_list:
@@ -463,174 +468,186 @@ async def run_pipeline(args) -> int:
             if args.max_seconds > 0 and (time.monotonic() - started_at) >= args.max_seconds:
                 stop_event.set()
                 break
-            target_plies = choose_target_plies()
+            others = [(e["plies"], e["role"]) for wid, e in active_workers.items() if wid != worker_id]
+            target_plies = plan.tier_for_worker(others)
             if target_plies is None:
                 stop_event.set()
                 break
 
             params = tier_params(target_plies)
-            role, seeds = pick_role_and_seeds(target_plies, worker_id, params["seed_batch"])
-            seed_file = work_dir / f"worker_{worker_id}_seeds.txt"
-            if seeds:
-                atomic_write(seed_file, "\n".join(p.line for p in seeds) + "\n")
-            exclude_file = write_exclude_file(target_plies)
-
-            remaining_needed = max(1, min(1000, args.count - len(accepted[target_plies])))
-            cmd = [
-                str(cli_path),
-                "grow-tsume",
-                "--engine", "KomoringHeights",
-                "--target-moves", str(target_plies),
-                "--max-positions", str(remaining_needed),
-                "--beam-width", str(params["beam_width"]),
-                "--branch-factor", str(params["branch_factor"]),
-                "--max-attack", str(params["max_attack"]),
-                "--max-defend", str(params["max_defend"]),
-                "--step-timeout-ms", str(params["step_timeout_ms"]),
-                "--verify-query-timeout-ms", str(params["verify_query_timeout_ms"]),
-                "--verify-budget-seconds", str(params["verify_budget_seconds"]),
-                "--hash-mb", str(args.hash_mb),
-                "--threads", "1",
-                "--rng-seed", str(rng.randint(1, 2_000_000_000)),
-                "--stdin-control",
-            ]
-            if seeds:
-                cmd.extend(["--seed-file", str(seed_file)])
-            if exclude_file.exists() and exclude_file.stat().st_size > 0:
-                cmd.extend(["--exclude-file", str(exclude_file)])
-            if args.allow_final_alternatives:
-                cmd.append("--allow-final-move-alternatives")
-            if args.no_diversity:
-                cmd.append("--no-exclude-similar")
-
-            env = {
-                **os.environ,
-                "SHOGIBOARDQ_CONFIG_HOME": str(config_home),
-                "XDG_CONFIG_HOME": str(config_home),
-                "QT_QPA_PLATFORM": "offscreen",
-            }
-
-            proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
-                env=env,
-                limit=4 * 1024 * 1024,
-            )
-            stats["rounds_started"] += 1
-            stats[f"role_{role}"] += 1
-            entry = {"plies": target_plies, "role": role, "proc": proc, "stop_sent": False}
+            assignment = plan.assignment(target_plies, worker_id, params["seed_batch"], others)
+            role, seeds = assignment.role, assignment.seeds
+            # 起動を待つ間にほかのワーカーが段を選んでも数に入るよう、先に登録する
+            entry = {"plies": target_plies, "role": role, "proc": None, "stop_sent": False}
             active_workers[worker_id] = entry
-            round_deadline = time.monotonic() + params["round_seconds"]
-
-            async def send_stop() -> None:
-                if entry["stop_sent"] or proc.returncode is not None:
-                    return
-                entry["stop_sent"] = True
-                if proc.stdin is not None:
-                    try:
-                        proc.stdin.write(b"stop\n")
-                        await proc.stdin.drain()
-                        proc.stdin.close()
-                    except (BrokenPipeError, ConnectionResetError, OSError):
-                        pass
-
+            accepted_in_round = 0
+            capped_streak = 0
+            had_error = False
+            round_started = time.monotonic()
+            end_reason = None
             try:
-                while True:
-                    if stop_event.is_set() or len(accepted[target_plies]) >= args.count:
-                        await send_stop()
-                    elif args.max_seconds > 0 and (time.monotonic() - started_at) >= args.max_seconds:
-                        stop_event.set()
-                        await send_stop()
-                    elif time.monotonic() >= round_deadline:
-                        await send_stop()
+                seed_file = work_dir / f"worker_{worker_id}_seeds.txt"
+                if seeds:
+                    atomic_write(seed_file, "\n".join(p.line for p in seeds) + "\n")
+                exclude_file = write_exclude_file(target_plies)
 
-                    try:
-                        raw = await asyncio.wait_for(proc.stdout.readline(), timeout=2.0)
-                    except asyncio.TimeoutError:
-                        if entry["stop_sent"] and time.monotonic() > round_deadline + 30:
-                            proc.kill()
+                remaining_needed = max(1, min(1000, args.count - len(plan.accepted[target_plies])))
+                cmd = [
+                    str(cli_path),
+                    "grow-tsume",
+                    "--engine", "KomoringHeights",
+                    "--target-moves", str(target_plies),
+                    "--max-positions", str(remaining_needed),
+                    "--beam-width", str(params["beam_width"]),
+                    "--branch-factor", str(params["branch_factor"]),
+                    "--max-attack", str(params["max_attack"]),
+                    "--max-defend", str(params["max_defend"]),
+                    "--step-timeout-ms", str(params["step_timeout_ms"]),
+                    "--verify-query-timeout-ms", str(params["verify_query_timeout_ms"]),
+                    "--verify-budget-seconds", str(params["verify_budget_seconds"]),
+                    "--hash-mb", str(args.hash_mb),
+                    "--threads", "1",
+                    "--rng-seed", str(rng.randint(1, 2_000_000_000)),
+                    "--stdin-control",
+                ]
+                if seeds:
+                    cmd.extend(["--seed-file", str(seed_file)])
+                if exclude_file.exists() and exclude_file.stat().st_size > 0:
+                    cmd.extend(["--exclude-file", str(exclude_file)])
+                if args.allow_final_alternatives:
+                    cmd.append("--allow-final-move-alternatives")
+                if args.no_diversity:
+                    cmd.append("--no-exclude-similar")
+
+                env = {
+                    **os.environ,
+                    "SHOGIBOARDQ_CONFIG_HOME": str(config_home),
+                    "XDG_CONFIG_HOME": str(config_home),
+                    "QT_QPA_PLATFORM": "offscreen",
+                }
+
+                proc = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.DEVNULL,
+                    env=env,
+                    limit=4 * 1024 * 1024,
+                )
+                entry["proc"] = proc
+                round_started = time.monotonic()
+                stats["rounds_started"] += 1
+                stats[f"role_{role}"] += 1
+                # 直接伸ばす役割は、種から目標までの手数に応じて長く動かす
+                round_deadline = time.monotonic() + (assignment.round_seconds or params["round_seconds"])
+
+                try:
+                    while True:
+                        if stop_event.is_set():
+                            await send_stop(entry, "stopped")
+                        elif plan.is_complete(target_plies):
+                            await send_stop(entry, "complete")
+                        elif args.max_seconds > 0 and (time.monotonic() - started_at) >= args.max_seconds:
+                            stop_event.set()
+                            await send_stop(entry, "stopped")
+                        elif time.monotonic() >= round_deadline:
+                            await send_stop(entry, "deadline")
+
+                        try:
+                            raw = await asyncio.wait_for(proc.stdout.readline(), timeout=2.0)
+                        except asyncio.TimeoutError:
+                            if entry["stop_sent"] and time.monotonic() > entry["stop_at"] + 30:
+                                proc.kill()
+                                break
+                            continue
+
+                        if not raw:
                             break
-                        continue
-
-                    if not raw:
-                        break
-                    line = raw.decode("utf-8", errors="replace").strip()
-                    if not line:
-                        continue
-                    try:
-                        ev = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-
-                    etype = ev.get("event")
-                    if etype == "position":
-                        stats["raw_certified"] += 1
-                        sfen = ev.get("sfen", "")
-                        pv = ev.get("pv", [])
-                        if len(pv) != target_plies:
+                        line = raw.decode("utf-8", errors="replace").strip()
+                        if not line:
                             continue
                         try:
-                            prob = Problem(sfen, tuple(pv))
-                        except ValueError:
+                            ev = json.loads(line)
+                        except json.JSONDecodeError:
                             continue
-                        if remaining_hand(prob):
-                            stats["dropped_surplus"] += 1
-                            continue
-                        if prob.sfen in accepted_sfens[target_plies]:
-                            stats["dropped_dup"] += 1
-                            continue
-                        if len(accepted[target_plies]) >= args.count:
-                            await send_stop()
-                            continue
-                        if not register_accepted(target_plies, prob):
-                            stats["dropped_similar"] += 1
-                            continue
-                        seed_pools.setdefault(target_plies, []).append(prob)
-                        stats["accepted_total"] += 1
-                        stats[f"accepted_{role}"] += 1
 
-                        rec = {
-                            "sfen": prob.sfen,
-                            "pv": list(prob.pv),
-                            "plies": target_plies,
-                            "removed_pieces": ev.get("removed_pieces", 0),
-                            "verify_queries": ev.get("verify_queries", 0),
-                            "worker": worker_id,
-                            "role": role,
-                            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                        }
-                        with (work_dir / f"collected_{target_plies}ply.jsonl").open("a", encoding="utf-8") as fh:
-                            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                            fh.flush()
+                        etype = ev.get("event")
+                        if etype == "position":
+                            stats["raw_certified"] += 1
+                            sfen = ev.get("sfen", "")
+                            pv = ev.get("pv", [])
+                            if len(pv) != target_plies:
+                                continue
+                            try:
+                                prob = Problem(sfen, tuple(pv))
+                            except ValueError:
+                                continue
+                            if remaining_hand(prob):
+                                stats["dropped_surplus"] += 1
+                                continue
+                            if prob.sfen in plan.accepted_sfens[target_plies]:
+                                stats["dropped_dup"] += 1
+                                continue
+                            if plan.is_complete(target_plies):
+                                await send_stop(entry, "complete")
+                                continue
+                            outcome = plan.register(target_plies, prob)
+                            if outcome == "lineage":
+                                # 系統の上限。証明済みの問題として残し、ほかのワーカーが証明し直さないよう知らせる
+                                stats["dropped_lineage"] += 1
+                                if all(p.sfen != prob.sfen for p in capped[target_plies]):
+                                    capped[target_plies].append(prob)
+                                    append_record(capped_path(target_plies), prob, target_plies, ev, worker_id, role)
+                                    await broadcast(target_plies, worker_id, prob, as_seed=False)
+                                capped_streak += 1
+                                if capped_streak >= CAPPED_STREAK_LIMIT and not entry["stop_sent"]:
+                                    stats["rounds_cut_capped"] += 1
+                                    await send_stop(entry, "capped")
+                                continue
+                            if outcome != "accepted":
+                                stats["dropped_similar"] += 1
+                                continue
+                            accepted_in_round += 1
+                            capped_streak = 0
+                            stats["accepted_total"] += 1
+                            stats[f"accepted_{role}"] += 1
+                            append_record(collected_path(target_plies), prob, target_plies, ev, worker_id, role)
 
-                        await broadcast_accepted(target_plies, worker_id, prob)
-                        if len(accepted[target_plies]) % 10 == 0 or len(accepted[target_plies]) >= args.count:
-                            write_exclude_file(target_plies)
-                        if len(accepted[target_plies]) >= args.count:
-                            publish_tier_if_ready(target_plies)
-                            await stop_all_workers_for_tier(target_plies)
-                    elif etype == "error":
-                        stats["worker_errors"] += 1
-                        consecutive_errors += 1
-                        print(json.dumps({
-                            "event": "worker_error",
-                            "worker": worker_id,
-                            "role": role,
-                            "message": ev.get("message", ""),
-                        }, ensure_ascii=False), flush=True)
-                    elif etype == "finished":
-                        consecutive_errors = 0
+                            # 採択で系統が上限に達したら、盤面変異のワーカーには種として配らない
+                            await broadcast(target_plies, worker_id, prob, as_seed=plan.can_seed(target_plies, prob))
+                            accepted_count = len(plan.accepted[target_plies])
+                            if accepted_count % 10 == 0 or plan.is_complete(target_plies):
+                                write_exclude_file(target_plies)
+                            if plan.is_complete(target_plies):
+                                publish_tier_if_ready(target_plies)
+                                await stop_all_workers_for_tier(target_plies)
+                        elif etype == "error":
+                            stats["worker_errors"] += 1
+                            consecutive_errors += 1
+                            had_error = True
+                            print(json.dumps({
+                                "event": "worker_error",
+                                "worker": worker_id,
+                                "role": role,
+                                "message": ev.get("message", ""),
+                            }, ensure_ascii=False), flush=True)
+                        elif etype == "finished":
+                            consecutive_errors = 0
+                    # 自分から終わったラウンドは、ラウンドの長さまで動いたものとして扱う
+                    end_reason = entry.get("stop_reason", "deadline")
+                finally:
+                    if proc.returncode is None:
+                        await send_stop(entry, "stopped")
+                        try:
+                            await asyncio.wait_for(proc.wait(), timeout=10.0)
+                        except asyncio.TimeoutError:
+                            proc.kill()
+                            await proc.wait()
             finally:
                 active_workers.pop(worker_id, None)
-                if proc.returncode is None:
-                    await send_stop()
-                    try:
-                        await asyncio.wait_for(proc.wait(), timeout=10.0)
-                    except asyncio.TimeoutError:
-                        proc.kill()
-                        await proc.wait()
+            # 自分から終わったか、ラウンドの長さまで動いたラウンドだけを数える（途中で止めたラウンドは数えない）
+            if not had_error and not stop_event.is_set() and end_reason in ("deadline", "capped"):
+                plan.note_round(target_plies, accepted_in_round)
             if consecutive_errors >= 5:
                 print(json.dumps({
                     "event": "worker_aborted",
@@ -641,6 +658,9 @@ async def run_pipeline(args) -> int:
                 break
             if consecutive_errors > 0:
                 await asyncio.sleep(min(10.0, 2.0 * consecutive_errors))
+            elif time.monotonic() - round_started < 1.0:
+                # すぐ終わるラウンドが続いても、プロセスの起動を繰り返すだけの空回りにしない
+                await asyncio.sleep(0.2)
 
     async def progress_reporter() -> None:
         while not stop_event.is_set():
@@ -662,8 +682,9 @@ async def run_pipeline(args) -> int:
         for n in target_plies_list:
             publish_tier_if_ready(n)
             write_exclude_file(n)
+        partial_files = write_partial_files()
         final_prog = write_progress()
-        print(json.dumps({"event": "finished", **final_prog}, ensure_ascii=False), flush=True)
+        print(json.dumps({"event": "finished", **final_prog, "partial_files": partial_files}, ensure_ascii=False), flush=True)
 
     return 0
 

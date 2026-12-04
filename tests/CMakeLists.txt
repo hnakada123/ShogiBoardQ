@@ -1213,6 +1213,11 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tsume_diversity.py)
     set_tests_properties(tst_tsume_diversity_python PROPERTIES TIMEOUT 60
         ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+    # 長手数の問題集の段階生成の計画（系統の上限・次の段を始める条件・行き止まりでの種の切り替え）
+    add_test(NAME tst_tsume_generation_plan_python
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_tsume_generation_plan.py)
+    set_tests_properties(tst_tsume_generation_plan_python PROPERTIES TIMEOUT 120
+        ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
     add_test(NAME tst_tsume_collection_audit_python
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_audit_tsume_collections.py)
     set_tests_properties(tst_tsume_collection_audit_python PROPERTIES TIMEOUT 60

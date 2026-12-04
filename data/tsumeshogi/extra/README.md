@@ -84,6 +84,8 @@ python3 scripts/generate_long_tsume_collections.py \
   --count 50 --workers 14 --hash-mb 64 --max-seconds 5400 --date 20261204
 ```
 
+これは、ここにある問題を作ったときのコマンドです。この計測の後でスクリプトの段の進め方を変えたので（1つの系統が段に占める題数の上限・段がそろう前に次の段を始める・行き止まりで種を切り替える。[docs/dev/tsumeshogi-collection-generation.md](../../../docs/dev/tsumeshogi-collection-generation.md) の第11節）、段がそろってから次の段へ進む当時の進め方にするには `--max-lineage-share 1 --min-count 50 --tier-seconds 0 --stall-rounds 0` を足します（種の選び方は当時と同じにはなりません）。
+
 直接伸ばす生成は、41手詰（20261203版）から無作為に選んだ120題を種のファイルにして、ワーカーごとに次のコマンドを動かしました（`--target-moves` は51・61。エンジン名 `KomoringHeights` は Threads を1にした登録）:
 
 ```bash
