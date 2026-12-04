@@ -102,6 +102,7 @@
 
 - [board-input-performance-2026-10-11.md](reports/board-input-performance-2026-10-11.md): 盤の操作と思考情報の表示の高速化
 - [gui-rendering-audit-2026-10-12.md](reports/gui-rendering-audit-2026-10-12.md): GUI の描画処理の監査
+- [tsume-generation-limit-2026-12-04.md](reports/tsume-generation-limit-2026-12-04.md): 詰将棋の生成で実際に作れる手数の上限の計測（51・71・101手詰を狙って63手詰まで）と、行き止まりの原因の考察・改善案
 
 不具合の調査・プロトコルの準拠:
 
