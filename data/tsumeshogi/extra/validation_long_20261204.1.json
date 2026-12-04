@@ -1,0 +1,359 @@
+{
+  "generated_at": "2026-12-04T07:49:00+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "grow-tsume retrograde construction + strict verification + all single-piece removals",
+  "diversity_filter_enabled": true,
+  "lineage_limit": 10,
+  "seeds": "tsume_39ply_1000_20261203.txt, tsume_41ply_1000_20261203.txt",
+  "run": "scripts/generate_long_tsume_collections.py with the lineage cap, parallel tiers and direct growth (default options; --plies 43..101 --count 50 --workers 14 --max-seconds 5400). Files with fewer than target_positions problems are tiers that were not filled in that time.",
+  "reverification": "built-in proof-number search (TsumeProofNumberSearch): unique solution, same line length, no removable piece; shogiboardq-cli verify-tsume (KomoringHeights, final-move alternatives forbidden): unique for every position",
+  "files": [
+    {
+      "file": "tsume_43ply_50_20261204.1.txt",
+      "sha256": "4856d0fdc9311020481f3c84429c4d9b013bf87f741a04df9c00a7b8820c312d",
+      "target_plies": 43,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 49,
+        "grand": 1
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 19,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 41,
+        "positions_in_lineages_of_older_files_of_this_length": 19
+      }
+    },
+    {
+      "file": "tsume_45ply_50_20261204.1.txt",
+      "sha256": "1428ea89c119849a1466268d998c1f9683fdf8ed77e3d97f5e3ba6bd0d46a6a0",
+      "target_plies": 45,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 43,
+        "grand": 7
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 13,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 43,
+        "positions_in_lineages_of_older_files_of_this_length": 20
+      }
+    },
+    {
+      "file": "tsume_47ply_50_20261204.1.txt",
+      "sha256": "c338e86b1c5bd049c14efb5755ac4a1e655ead7c5efb563f3155ed89f088de3f",
+      "target_plies": 47,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 50
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 15,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 20
+      }
+    },
+    {
+      "file": "tsume_49ply_31_20261204.1.txt",
+      "sha256": "cc76482c735d03d1af61542b67d93da66e0b8cc6f241c43a9bab653d7674153e",
+      "target_plies": 49,
+      "positions": 31,
+      "unique_positions": 31,
+      "legal_mate_lines": 31,
+      "shortest_mate_exact_target": 31,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 22,
+        "grand": 9
+      },
+      "diversity": {
+        "positions": 31,
+        "distinct_usi_lines": 31,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 31,
+        "lineages": 13,
+        "largest_lineage": 8,
+        "accepted_after_registering_older_files_of_this_length": 31,
+        "positions_in_lineages_of_older_files_of_this_length": 9
+      }
+    },
+    {
+      "file": "tsume_51ply_50_20261204.1.txt",
+      "sha256": "d11c699836effb51a05049a5a664a48fe2a50136396d6c9958dbc41635f32b8a",
+      "target_plies": 51,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 50
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 9,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_53ply_45_20261204.1.txt",
+      "sha256": "d103ecf687e9ab460071b70305a6047bd5ad48dcebd0e2f57545524e8b6b158f",
+      "target_plies": 53,
+      "positions": 45,
+      "unique_positions": 45,
+      "legal_mate_lines": 45,
+      "shortest_mate_exact_target": 45,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 45
+      },
+      "diversity": {
+        "positions": 45,
+        "distinct_usi_lines": 45,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 45,
+        "lineages": 9,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 45,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_55ply_50_20261204.1.txt",
+      "sha256": "6a263242d41f045e7ec49bd97a43d67e837eaad00d337cccb71df969e5c7dd02",
+      "target_plies": 55,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 50
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 8,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_57ply_50_20261204.1.txt",
+      "sha256": "3063b106dbf5fdebd1ee2eaa83cf9a94414b3d1de63d93f37c585465a8a9d095",
+      "target_plies": 57,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 50
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 7,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_59ply_50_20261204.1.txt",
+      "sha256": "b91880042f8e64c34bb42b8a9f39009b34ae7a2bc7c3e083566e4c264a5a9b9b",
+      "target_plies": 59,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 43,
+        "grand": 7
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 9,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_61ply_50_20261204.1.txt",
+      "sha256": "5b9c4ab9d116c41437c09b8c2d7cfd8116a5c4f931b1c85adadc45159e60a515",
+      "target_plies": 61,
+      "positions": 50,
+      "unique_positions": 50,
+      "legal_mate_lines": 50,
+      "shortest_mate_exact_target": 50,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 50
+      },
+      "diversity": {
+        "positions": 50,
+        "distinct_usi_lines": 50,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 50,
+        "lineages": 7,
+        "largest_lineage": 10,
+        "accepted_after_registering_older_files_of_this_length": 50,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_63ply_28_20261204.1.txt",
+      "sha256": "6d4c77fdf40188daf187e887f849788f8d75fba502bf5f029a1c29993b61324e",
+      "target_plies": 63,
+      "positions": 28,
+      "unique_positions": 28,
+      "legal_mate_lines": 28,
+      "shortest_mate_exact_target": 28,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 28
+      },
+      "diversity": {
+        "positions": 28,
+        "distinct_usi_lines": 28,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 28,
+        "lineages": 6,
+        "largest_lineage": 9,
+        "accepted_after_registering_older_files_of_this_length": 28,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_65ply_11_20261204.1.txt",
+      "sha256": "82d6c36adf2d6b93c7eee48dcbdb58ab013605f496aa8aaaac24ed5bce3fb979",
+      "target_plies": 65,
+      "positions": 11,
+      "unique_positions": 11,
+      "legal_mate_lines": 11,
+      "shortest_mate_exact_target": 11,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 4,
+        "grand": 7
+      },
+      "diversity": {
+        "positions": 11,
+        "distinct_usi_lines": 11,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 11,
+        "lineages": 3,
+        "largest_lineage": 7,
+        "accepted_after_registering_older_files_of_this_length": 11,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    },
+    {
+      "file": "tsume_67ply_3_20261204.1.txt",
+      "sha256": "c8cc2a823d7b62cac2e781347b069bcd0a0e7851b3ab550932852899c82e4a69",
+      "target_plies": 67,
+      "positions": 3,
+      "unique_positions": 3,
+      "legal_mate_lines": 3,
+      "shortest_mate_exact_target": 3,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "target_positions": 50,
+      "accepted_by_role": {
+        "retro_parent": 3
+      },
+      "diversity": {
+        "positions": 3,
+        "distinct_usi_lines": 3,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 3,
+        "lineages": 1,
+        "largest_lineage": 3,
+        "accepted_after_registering_older_files_of_this_length": 3,
+        "positions_in_lineages_of_older_files_of_this_length": 0
+      }
+    }
+  ],
+  "total_positions": 518
+}

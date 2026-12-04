@@ -349,7 +349,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 15手〜最大301手の長手数詰将棋を現実的な時間で生成・厳密証明するための仕組み。GUIの「詰み局面から逆算・編集（長手数）」モードとCLIの `shogiboardq-cli grow-tsume` が共通して `TsumeRetrogradeGenerator` を使用する。
 
-301手は指定できる上限で、実際に作れた手数は、2026-12-04 の計測では種の問題集を使って63手詰までだった（71・101手詰は0題）。結果と原因の考察・改善案は [reports/tsume-generation-limit-2026-12-04.md](reports/tsume-generation-limit-2026-12-04.md) にある。
+301手は指定できる上限で、実際に作れた手数は、2026-12-04 の計測では種の問題集を使って63手詰までだった（71・101手詰は0題）。そのあと問題集の生成スクリプトの段の進め方を変えると、同じ条件で67手詰（3題）まで進んだ。結果と原因の考察・改善案は [reports/tsume-generation-limit-2026-12-04.md](reports/tsume-generation-limit-2026-12-04.md) にある。
 
 ### 処理フェーズと優先順位
 
