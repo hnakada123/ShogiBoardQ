@@ -103,7 +103,7 @@
 - [board-input-performance-2026-10-11.md](reports/board-input-performance-2026-10-11.md): 盤の操作と思考情報の表示の高速化
 - [gui-rendering-audit-2026-10-12.md](reports/gui-rendering-audit-2026-10-12.md): GUI の描画処理の監査
 - [tsume-generation-limit-2026-12-04.md](reports/tsume-generation-limit-2026-12-04.md): 詰将棋の生成で実際に作れる手数の上限の計測（51・71・101手詰を狙って63手詰まで。生成スクリプトを直した後のやり直しでは67手詰まで）と、行き止まりの原因の考察・改善案
-- [scientific-tsume-generation-2026-12-05.md](reports/scientific-tsume-generation-2026-12-05.md): 第1世代・第2世代の異分野科学理論アプローチ（全14手法）の長手数詰将棋生成への定量検証と本体統合（ゼロモード除外・非玉因果鎖・De Bruijnエクソン接合・70〜100手超への布石・内蔵 df-pn ソルバー高速化・ポートフォリオ経済学・自然／獲得免疫・CFG中割り・FBA2ホップ・MDL/LDI評価）の記録
+- [scientific-tsume-generation-2026-12-05.md](reports/scientific-tsume-generation-2026-12-05.md): 第1世代・第2世代の異分野科学理論アプローチ（全14手法）の長手数詰将棋生成および内蔵 df-pn ソルバーへの定量検証と本体統合（ゼロモード除外・非玉因果鎖・De Bruijnエクソン接合・70〜100手超への布石・ポートフォリオ経済学・自然／獲得免疫・CFG中割り・FBA2ホップ・MDL/LDI評価・空間ピグー並列 df-pn・余詰検証高速化）の記録
 
 不具合の調査・プロトコルの準拠:
 

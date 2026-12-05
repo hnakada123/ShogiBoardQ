@@ -6,6 +6,7 @@
 - 実装コミット 2（優先度 3・70〜100手超への布石）: `3657b71b` — `70手超の詰将棋生成に向けてゼロロス成長・CV多様化・反復スプライス・長手数余詰検査を追加する`（22ファイル、+1741 / -712 行）
 - 実装コミット 3（内蔵ソルバー応用・探索高速化）: `c910d40b` — `内蔵詰将棋ソルバーに反証駒優越・因果優先・探索最適化を実装`（5ファイル、+428 / -55 行）
 - 実装コミット 4（フェーズ 5・第2世代異分野理論 優先度 1〜4 統合）: `f6977cfb` — `長手数詰将棋生成にポートフォリオ経済学・余詰免疫・CFG中割り・FBA2ホップ・LDI評価を追加する`（23ファイル、+2243 / -76 行）
+- 実装コミット 5（フェーズ 6・第2世代理論の内蔵 df-pn ソルバー転用 優先度 1〜3 統合）: `d792ac32` — `内蔵詰将棋ソルバーに無防備合駒罰則・Settle単調プライア・主手順注入継承・空間ピグー並列df-pnを実装`（12ファイル、+1139 / -82 行）
 
 ---
 
@@ -271,7 +272,65 @@ ShogiBoardQ のインプロセス C++ ライブラリ（`libshogiboardq_static.a
 
 ---
 
-## 7. 全体アーキテクチャと 70〜100手超への推奨運用手順
+## 7. フェーズ 6：第2世代異分野理論の内蔵 df-pn ソルバー転用検証および本体統合（コミット `d792ac32`）
+
+生成側で実証された第2世代の異分野理論（①並行理論・③獲得免疫・⑥形式言語理論 CFG・⑦ポートフォリオ＆空間経済学・⑧情報理論 MDL）が、詰将棋を**解く側**である ShogiBoardQ 内蔵 df-pn ソルバー（`TsumeProofNumberSearch` / `TsumeProof::ProofTable`）の探索性能向上にも寄与するかを、固定 4 スイート（標準 603 問・難問/高反復 26 問・余詰一意性検証 113 問・短時間予算 200 問、AMD Ryzen 7 2700X 8C/16T）で **ノード数・実時間（wall-clock ms）・100% 正確性監査（誤答 0）** により定量検証し、有効と実証された優先度 1〜3 を本体へ統合した。
+
+### 7.1 内蔵ソルバー転用・全仮説の定量検証サマリー（全実験で誤答・真の矛盾 0 件）
+
+| 実験 | 異分野理論・適用手法 | 対象領域 | 判定 | 隔離 A/B 実測効果（vs 同一バイナリ基準） |
+|---|---|---|---|---|
+| **S2-v2** | **⑦ 空間ピグー混雑課金 ＋ ③ 獲得免疫（低閾値結論共有 `W=16`）＋ ポートフォリオ** | 並列 df-pn（難問 20 問） | **◎ 極めて有効（優先度 3）** | 常駐 4T で **1.75x**（対本番 **1.78x**、幾何平均 1.61x）、8T で **1.77x**（幾何平均 **1.71x**）。`Hard31_#276` は 3,472→1,586 ms（**2.19x**）、最大 **3.22x**。 |
+| **S1-B** | **① 並行理論（主手順 `ProofTable` 事前注入＋検査間結論継承）＋ 自然免疫** | 余詰・一意性検証（113 問） | **◎ 極めて有効（優先度 2）** | **FP=0 / FN=0（31/31 完全一致）** のまま **ノード -40.3%・実時間 1.69x**（対本番 **1.79x**）。厳密 60 問（最悪ケース）で **1.86x**（対本番 **1.93x**）。 |
+| **S1-A + S1-C** | **① 並行理論（無防備合駒 `dn += 2` ＋ `Settle` ラン限定・前世代単調半減 `pn` プライア）** | 単スレッド df-pn 汎用 | **◎ 有効（優先度 1）** | 追加メモリ 0 バイト。単調序列「玉逃げ/紐あり歩合 (1) < 移動合 (2) < 紐なし歩合 (3) < 香合 (5)」を確立し、603 問 **-1.81% ノード**、難問 20 問 **-13.9% ノード / 1.17x**、`Hard31_#276` **-20.5% / 1.24x**。 |
+| **S1-C (歩)** | 単純な歩合ペナルティ（`pawnDropBaseDn = 2`） | 単スレッド df-pn | **× 反証** | 難不詰 `S5` で +7.3%、`B1_FixedHard` で **+42.8% 大悪化**。紐付き歩合は玉方の最安反証手段だった。 |
+| **S3-A / S3-B** | **⑥ CFG 2-Ply 遷移 LUT (8KB, 14,000問学習) ＆ オンライン証明モチーフキラー** | 単スレッド df-pn | **× 反証** | 静的 LUT は 603 問 0.959x（不詰 +9.7% 悪化）・難問 0.903x。オンラインキラーも `pn ∈ {1,2,3}` で過剰発火し 603 問ほぼ無効果・難問不安定（`T2` で `B1` +25.8% 悪化）。 |
+| **S4** | **⑧ MDL 難易度予測による動的 Phase-1 時間配分** | 短時間上限付き探索（200 問） | **× 反証** | `Spearman(MDL, log2Nodes) = +0.6249` だが単純な盤上駒数も `+0.6206`。50ms / 200ms 動的配分は固定対照群と差なし。 |
+
+### 7.2 並列 df-pn アブレーション（空間ピグー混雑課金 × 獲得免疫共有の相乗効果）
+
+難問 20 問（固定回帰 4 問＋発掘 16 問、常駐ワーカープール・確保済みバッファ再利用、全 260 ラン `Mis = 0`）において、各要素を単独・併用で切り分けた結果、**ピグー税による浅層ブランチの動的散開**と**獲得免疫による中堅サブツリー（`work >= 16`）の低頻度バッチ共有**が明確な相乗効果を示した。
+
+| 構成（4 スレッド比較＋8T 参考） | T | 実時間 (ms) | vs 同一bin 1T | 幾何平均倍率 | 最重問題 (ms) | 共有 Proof / Ref | 総インポート |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `P0_Exp_1T`（基準 1T） | 1 | 9,825.2 | 1.00x | 1.00x | 3,472.0 | 0 / 0 | 0 |
+| `R2_PortOnly_4T`（ポートフォリオ単独） | 4 | 8,543.9 | 1.15x | 1.12x | 3,034.3 | 0 / 0 | 0 |
+| `R2_PigouOnly_4T`（⑦空間ピグー混雑課金単独） | 4 | 8,258.4 | 1.19x | 1.21x | 2,992.0 | 0 / 0 | 0 |
+| `R2_HerdW32_4T`（③獲得免疫 `W=32` 単独） | 4 | 7,007.8 | 1.40x | 1.37x | 2,310.4 | 9,550 / 17,655 | 68,442 |
+| `R2_Pigou+HerdW32_4T`（⑦＋③ `W=32` 併用） | 4 | 6,349.6 | **1.55x** | 1.55x | 2,139.9 | 9,543 / 17,710 | 72,011 |
+| `R2_Pigou+HerdW16_4T`（⑦＋③ `W=16` 併用） | 4 | 5,970.2 | **1.65x** | 1.58x | 1,989.8 | 20,062 / 41,324 | 165,872 |
+| **`R2_Full_W16_D12_4T`**（フル統合・4T） | **4** | **5,600.8** | **1.75x** | **1.61x** | **1,586.1** | 20,560 / 42,378 | 171,560 |
+| `R2_Full_W16_D12_8T`（フル統合・8T） | 8 | 5,555.6 | **1.77x** | **1.71x** | 1,673.1 | 27,068 / 50,967 | 496,166 |
+
+### 7.3 本番統合内容（優先度 1〜3・コミット `d792ac32`）と実測ベンチマーク
+
+- **優先度 1（単スレッド改善・追加メモリ 0 バイト）**:
+  - `src/analysis/tsumeprooftable.{h,cpp}`: `EstimateTable` に直前ラン世代参照 `findOrPrev()` を追加し、通常ランでは既存の `find()` のみ呼ぶゼロオーバーヘッド設計とした。
+  - `src/analysis/tsumeproofnumbersearch.{h,cpp}`: `SearchOptions` を導入し、既定で玉方無防備合駒ペナルティ（`unguardedDropPenalty = 2`）および `settleAttack()` 有界→有界反復限定の半減 `pn` 単調プライア（`useSettlePrevPnPrior = true`）を有効化。
+- **優先度 2（余詰・一意性検証の高速化）**:
+  - `src/analysis/tsumeproofnumbersearch.{h,cpp}`: `keepConclusionsAcrossSolves`、`resetConclusions()`、および主手順 `pv` の全局面を `(盤面, 現攻方持駒, 残手数)`（単玉 40 枚保存則による単調支配で数学的偽陽性 0.00%）として証明表へ事前注入する `seedMainLineProofs()` を実装。
+  - `src/analysis/tsumelocalsolver.cpp`: `quickCookCheck()` / `quickMainLineCookCheck()` の 63 手超 df-pn 経路で、既存の自然免疫 `detectSoundConfluence()` と併用して主手順事前注入＋検査間結論継承を有効化。
+- **優先度 3（常駐並列 df-pn 探索）**:
+  - `src/analysis/tsumeproofshared.h`（新規）: 経路非依存の確定 `Proof` / `Refutation` 低頻度バッチ同期ハブ `SharedLemmaHub`・`WorkerSyncState`（獲得免疫）、および 16KB 浅層混雑課金テーブル `CongestionTable`（空間ピグー税）を実装。
+  - `src/analysis/tsumeparallelproofsearch.{h,cpp}`（新規、`CMakeLists.txt` 登録）: 既定 `clamp(ideal/2, 1, 4)` スレッドの常駐ワーカープール（確保済み `ProofTable` 再利用、空間ピグー課金 `depth <= 12`＋獲得免疫 `work >= 16` 共有＋ポートフォリオ多様化＋暫定最短手数共有）を実装。多重競合時は `timed_mutex(15ms)` で単スレッドへ自動フォールバックし、`shared_ptr`＋`qAddPostRoutine`＋`requestAbort()` で終了時安全性を保証。
+  - `src/analysis/tsumesolutionsearch.cpp`, `src/analysis/tsumedefensesearch.cpp`: 証明数探索タスクを `TsumeParallelProofSearch::acquireSharedPool()` へ統合。
+- **ビルド・テスト・構造 KPI**:
+  - `cmake --build build -j12`: 全ターゲット **警告 0・エラー 0**。
+  - `tst_structural_kpi`: **PASS**（`files_over_1000 = 0`, `delete_count = 1`, `lambda_connect_count = 0`, `long_functions_over_100 = 24 <= 25`）。
+  - `ctest --test-dir build --output-on-failure -E tst_mcp_python -j8`: **161 / 161 PASS（100%、71.02 秒）**（`tests/tst_tsume_solution_search.cpp` に新規 4 テストを追加、計 38/38 PASS）。
+
+#### 本番ビルド済みオブジェクト実測ベンチマーク（統合前後比較・全問誤答 0）
+
+| ベンチマーク | 統合前（旧既定 1T） | 統合後（本番オブジェクト） | 改善効果 | 一致監査 |
+|---|---|---|---|---|
+| **優先度 1：標準 603 問 (1T)** | 7,680,125 nodes / 7,305.9 ms | **7,541,193 nodes (-1.81%) / 7,301.1 ms** | 1.001x（退行なし） | **0 ミス** |
+| **優先度 1：難問 20 問 (1T)** | 7,537,120 nodes / 9,877.4 ms | **6,476,378 nodes (-14.1%) / 8,505.4 ms** | **1.16x**（`Hard31_#276`: 3,386→2,694 ms, **1.26x**） | **0 ミス** |
+| **優先度 2：余詰・一意性検証 113 問** | 7,831,766 nodes / 7,732.5 ms<br>（厳密 60 問: 1,911.7 ms） | **4,792,503 nodes (-38.8%) / 4,643.5 ms**<br>（厳密 60 問: **1,044.0 ms**） | **1.67x**（厳密 60 問 **1.83x**） | **31/31 一致**<br>(FP=0 / FN=0) |
+| **優先度 3：難問 20 問 (4T 並列)** | 9,877.4 ms（1T 旧既定） | **5,541.3 ms**（`TsumeParallelProofSearch(4)`） | **対旧 1T 1.78x**（対新 1T 1.53x）<br>`Hard31_#276`: 3,386→**1,474 ms (2.30x)** | **0 ミス** |
+
+---
+
+## 8. 全体アーキテクチャと 70〜100手超への推奨運用手順
 
 ```mermaid
 flowchart LR
@@ -286,7 +345,7 @@ flowchart LR
     E -->|"MDL / 論理的深度 (LDI) 付与・選抜"| A
 ```
 
-### 7.1 Step 1：疎・高効率の中間エクソン母集団を育成する
+### 8.1 Step 1：疎・高効率の中間エクソン母集団を育成する
 
 ```bash
 python3 scripts/generate_long_tsume_collections.py \
@@ -298,7 +357,7 @@ python3 scripts/generate_long_tsume_collections.py \
   --count 300 --workers 12 --sparse-nursery --splice-workers 2 --splice-iterations 2
 ```
 
-### 7.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
+### 8.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
 
 ```bash
 ./build/shogiboardq-cli splice-tsume \
@@ -313,7 +372,7 @@ python3 scripts/generate_long_tsume_collections.py \
 
 ---
 
-## 8. 導入を見送ったアプローチ（反証記録）
+## 9. 導入を見送ったアプローチ（反証記録）
 
 今後の再検討時の重複作業を避けるため、実験で優位性が否定された手法を明記する。
 
@@ -329,18 +388,24 @@ python3 scripts/generate_long_tsume_collections.py \
 - **静的データハザード（RAW/WAR/WAW）ハッセ鎖 ILP**: 既存 `nonKingCausalRatio`（AUC 0.5837）に劣る AUC 0.4362。動的健全合流検出（自然免疫）が上位互換。
 - **ビーム探索誘導用の低 MDL 強バイアス**: 生成途中に少駒・簡潔配置を強く課すと余詰抑止駒まで削られて厳密通過率が低下（2.0%→1.5%）。MDL / LDI はポストキュレーション専用とすべき。
 
-### ソルバー側
+### ソルバー側（第1世代）
 - **3×3 局所 $k$-mer 事前指し手ソート**: ノードは -5.6% 減少するもののハッシュ・ソートコストが超過し実時間 0.83x へ悪化。
 - **df-pn 内部への Well-Tempered 反スラッシング訪問バイアス**: df-pn の閾値制御と干渉し実時間 0.85x へ悪化。
 - **未キャッシュ近接王手への投機的即詰み検出（Eager Mate-in-1）**: ノード単価 +12% 悪化に加え、長い偽手順を持つ難問（`Hard31_#276`）で第1段階の早期終結が `Settle` 時の無条件不詰再利用を減らし +59% 悪化。
 
+### ソルバー側（第2世代）
+- **単純な歩合ペナルティ（`pawnDropBaseDn = 2`）**: 紐付きの有効な歩合は玉方の最安反証手段であり、一律に後ろへ回すと難不詰 `S5` で +7.3%、`B1_FixedHard` で +42.8% ノードへ大悪化。紐なし無駄合限定ペナルティ（`unguardedDropPenalty = 2`）のみが有効。
+- **静的 2-Ply CFG 玉相対遷移 LUT（8KB・14,000問学習）**: 既存 `attackInitialPn()` へコーパス統計バイアスを重ねると不詰局面で偽の詰み筋を深掘りし（`S5` +9.7% 悪化）、参照コスト +35 ns/node も超過して 603 問 0.959x・難問 0.903x へ悪化。
+- **オンライン証明成功モチーフ・キラー表（1KB）**: `pn ∈ {1, 2, 3}` の狭い値域ではキラー昇格が過剰発火（540万〜625万回）して弁別力を失わせ、603 問でほぼ無効果（-0.02% / +0.20%）、難問で閾値依存の不安定な悪化（`B1` +25.8%）を招いた。
+- **MDL 難易度予測による動的 Phase-1 時間配分**: `Spearman(MDL, log2Nodes) = +0.6249` は単純な盤上駒数（`+0.6206`）とほぼ同等であり、50ms / 200ms 厳格予算での動的配分は固定対照群と差がなく優位性なし。
+
 ---
 
-## 9. 関連ファイル・文書
+## 10. 関連ファイル・文書
 
 - 前提計測報告: [tsume-generation-limit-2026-12-04.md](tsume-generation-limit-2026-12-04.md)
 - 生成器設計: [tsumeshogi-generator.md](../tsumeshogi-generator.md)
 - 問題集生成手順: [tsumeshogi-collection-generation.md](../tsumeshogi-collection-generation.md)
 - 生成コア実装: `src/analysis/tsumeexonsplicer.{h,cpp}`, `src/analysis/tsumeimmunefilter.{h,cpp}`, `src/analysis/tsumeretrogradeportfolio.{h,cpp}`, `src/analysis/tsumelinemetrics.{h,cpp}`, `src/analysis/tsumeretrogradeops.{h,cpp}`, `src/analysis/tsumeretrogradebeam.{h,cpp}`, `src/analysis/tsumeretrogradegenerator.{h,cpp}`, `src/analysis/tsumelocalsolver.{h,cpp}`, `src/cli/clicommands_tsume.cpp`, `src/cli/clicommands_splice.cpp`, `src/cli/clicommandspecs.cpp`, `mcp/shogiboardq_mcp/specs.json`
-- 内蔵ソルバー実装: `src/analysis/tsumeprooftable.{h,cpp}`, `src/analysis/tsumeproofnumbersearch.{h,cpp}`
+- 内蔵ソルバー実装: `src/analysis/tsumeprooftable.{h,cpp}`, `src/analysis/tsumeproofshared.h`, `src/analysis/tsumeproofnumbersearch.{h,cpp}`, `src/analysis/tsumeparallelproofsearch.{h,cpp}`, `src/analysis/tsumesolutionsearch.cpp`, `src/analysis/tsumedefensesearch.cpp`
 - スクリプト・テスト: `scripts/tsume_generation_plan.py`, `scripts/generate_long_tsume_collections.py`, `tests/tst_tsumeshogi_retrograde.cpp`, `tests/tst_tsume_solution_search.cpp`, `tests/test_tsume_generation_plan.py`
