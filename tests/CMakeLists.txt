@@ -835,6 +835,7 @@ add_shogi_test(tst_tsumeshogi_export_header
     ${SRC}/analysis/tsumecollectionwriter.cpp
     ${SRC}/analysis/tsumeshogiexportheaderbuilder.cpp
 )
+target_link_libraries(tst_tsumeshogi_export_header PRIVATE hayanagi_tsume)
 
 # ============================================================
 # Unit: 棋譜解析の1局面の結果（PlyAnalysisCollector・KifuAnalysisRowPresenter）テスト
@@ -1077,6 +1078,7 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/analysis/tsumepositionops.cpp
     ${SRC}/analysis/tsumeprooftable.cpp
     ${SRC}/analysis/tsumeproofnumbersearch.cpp
+    ${SRC}/analysis/tsumeimmunefilter.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogiverifier.cpp
     ${SRC}/analysis/tsumeverificationjob.cpp
@@ -1104,6 +1106,7 @@ add_shogi_test(tst_tsumeshogi_screener
     ${SRC}/analysis/tsumepositionops.cpp
     ${SRC}/analysis/tsumeprooftable.cpp
     ${SRC}/analysis/tsumeproofnumbersearch.cpp
+    ${SRC}/analysis/tsumeimmunefilter.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogicandidatescreener.cpp
     ${SRC}/analysis/tsumeshogipositiongenerator.cpp
@@ -1123,6 +1126,7 @@ add_executable(tsumeshogi_generation_harness
     ${SRC}/analysis/tsumepositionops.cpp
     ${SRC}/analysis/tsumeprooftable.cpp
     ${SRC}/analysis/tsumeproofnumbersearch.cpp
+    ${SRC}/analysis/tsumeimmunefilter.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogiverifier.cpp
     ${SRC}/analysis/tsumeshogipositiongenerator.cpp

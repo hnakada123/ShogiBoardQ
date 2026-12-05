@@ -12,6 +12,7 @@
 #include "sfenvalidator.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumelinemetrics.h"
 #include "tsumeretrogradegenerator.h"
 #include "tsumeshogigenerator.h"
 #include "tsumeverificationrunner.h"
@@ -23,6 +24,7 @@
 #include <QJsonArray>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <utility>
 
@@ -225,6 +227,10 @@ public slots:
         obj[QStringLiteral("sfen")] = sfen;
         obj[QStringLiteral("pv")] = QJsonArray::fromStringList(pv);
         obj[QStringLiteral("plies")] = static_cast<int>(pv.size());
+        if (const auto metrics = TsumeLineMetrics::analyzeLine(sfen, pv)) {
+            obj[QStringLiteral("mdl_bits")] = std::round(metrics->positionMdlBits * 10.0) / 10.0;
+            obj[QStringLiteral("logical_depth")] = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+        }
         obj[QStringLiteral("removed_pieces")] = removedPieces;
         obj[QStringLiteral("verify_queries")] = verifyQueries;
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(prog.elapsedMs);
@@ -255,6 +261,14 @@ public slots:
         m_generator->stop();
     }
 
+    void onImmuneEpitopeLearned(const QString& token)
+    {
+        if (token.isEmpty()) return;
+        QJsonObject obj;
+        obj[QStringLiteral("token")] = token;
+        CliOutput::printEvent(QStringLiteral("epitope"), obj);
+    }
+
     void onControlLine(const QString& line)
     {
         if (line.startsWith(QLatin1String("exclude "))) {
@@ -263,6 +277,8 @@ public slots:
             m_generator->addSeedLine(line.mid(5).trimmed());
         } else if (line.startsWith(QLatin1String("donor "))) {
             m_generator->addDonorLine(line.mid(6).trimmed());
+        } else if (line.startsWith(QLatin1String("epitope "))) {
+            m_generator->addImmuneEpitope(line.mid(8).trimmed());
         }
     }
 
@@ -298,6 +314,8 @@ private:
         obj[QStringLiteral("inconclusive")] = p.certifiedInconclusive;
         obj[QStringLiteral("repair_succeeded")] = p.repairSucceeded;
         obj[QStringLiteral("engine_restarts")] = p.engineRestarts;
+        obj[QStringLiteral("immune_skipped")] = p.immuneSkipped;
+        obj[QStringLiteral("immune_epitopes")] = p.immuneEpitopes;
         if (!p.certifierStage.isEmpty()) {
             obj[QStringLiteral("certifier_stage")] = p.certifierStage;
             obj[QStringLiteral("certifier_queries")] = p.certifierQueries;
@@ -397,6 +415,8 @@ TsumeRetrogradeGenerator::Settings growSettings(const QJsonObject& params, const
     settings.excludeSimilar = params.value(QStringLiteral("exclude_similar")).toBool();
     settings.preferZeroLoss = params.value(QStringLiteral("prefer_zero_loss")).toBool();
     settings.enableWellTemperedCv = params.value(QStringLiteral("cv_metadynamics")).toBool();
+    settings.enablePortfolioEconomics = params.value(QStringLiteral("portfolio_economics")).toBool();
+    settings.enableImmuneFilter = params.value(QStringLiteral("immune_filter")).toBool();
     settings.checkpointIntervalSec = params.value(QStringLiteral("checkpoint_interval_seconds")).toInt();
     settings.rngSeed = static_cast<std::uint64_t>(std::max(0, params.value(QStringLiteral("rng_seed")).toInt()));
     return settings;
@@ -423,6 +443,8 @@ QJsonObject growStartedEvent(const TsumeRetrogradeGenerator::Settings& settings,
     started[QStringLiteral("strict_min_length")] = settings.strictMinLength;
     started[QStringLiteral("prefer_zero_loss")] = settings.preferZeroLoss;
     started[QStringLiteral("cv_metadynamics")] = settings.enableWellTemperedCv;
+    started[QStringLiteral("portfolio_economics")] = settings.enablePortfolioEconomics;
+    started[QStringLiteral("immune_filter")] = settings.enableImmuneFilter;
     started[QStringLiteral("resume")] = settings.resumeFromCheckpoint;
     if (!settings.checkpointPath.isEmpty()) started[QStringLiteral("checkpoint_path")] = settings.checkpointPath;
     if (!outputPath.isEmpty()) started[QStringLiteral("output_path")] = outputPath;
@@ -546,6 +568,7 @@ int CliCommands::growTsume(const QJsonObject& params)
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
     GrowReporter reporter(&generator, &job, outputPath.isEmpty() ? nullptr : &appender);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::positionFound, &reporter, &GrowReporter::onPositionFound);
+    QObject::connect(&generator, &TsumeRetrogradeGenerator::immuneEpitopeLearned, &reporter, &GrowReporter::onImmuneEpitopeLearned);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::progressUpdated, &reporter, &GrowReporter::onProgress);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::checkpointSaved, &reporter, &GrowReporter::onCheckpointSaved);
     QObject::connect(&generator, &TsumeRetrogradeGenerator::finished, &reporter, &GrowReporter::onFinished);

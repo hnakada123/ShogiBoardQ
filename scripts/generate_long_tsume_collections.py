@@ -99,6 +99,7 @@ def plan_options(args) -> PlanOptions:
         diversity=not args.no_diversity,
         prefer_sparse=args.sparse_nursery,
         splice_workers=0 if args.no_exon_splice else max(0, min(args.splice_workers, workers)),
+        portfolio_economics=not getattr(args, "no_portfolio_economics", False),
     )
 
 
@@ -259,6 +260,14 @@ def parse_args():
                    help="70〜100手超向けの疎・高効率育成モード（ゼロロス成長優先・高駒効率種/ドナー優先・攻方駒上限抑制）")
     p.add_argument("--no-cv-metadynamics", action="store_true",
                    help="Well-Tempered CV メタダイナミクスによる親多様化を無効化する")
+    p.add_argument("--no-portfolio-economics", action="store_true",
+                   help="共分散ポートフォリオ・リアルオプション・空間ピグー混雑課金を無効化する")
+    p.add_argument("--no-immune-filter", action="store_true",
+                   help="獲得免疫（余詰エピトープ抗体共有）および事前遮断を無効化する")
+    p.add_argument("--no-infix", action="store_true",
+                   help="splice ワーカーの CFG 中間埋め込み（Infix-Splice）を無効化する")
+    p.add_argument("--no-fba-multihop", action="store_true",
+                   help="splice ワーカーの FBA 2ホップ大域スプライスを無効化する")
     p.add_argument("--splice-workers", type=int, default=0,
                    help="内蔵 df-pn による反復 splice-tsume 専用ワーカー台数（既定 0）")
     p.add_argument("--splice-iterations", type=int, default=2,
@@ -358,9 +367,12 @@ async def run_pipeline(args) -> int:
 
     started_at = time.monotonic()
     published_tiers: set[int] = set()
-    # 稼働中ワーカーの登録簿（リアルタイム exclude / seed 配信用）
+    # 稼働中ワーカーの登録簿（リアルタイム exclude / seed / donor / epitope 配信用）
     # worker_id -> {"plies": int, "role": str, "proc": Process | None, "stop_sent": bool}
     active_workers: dict[int, dict] = {}
+    # 全ワーカー共有の獲得免疫「余詰エピトープ」抗体記憶プール（最大2048件）
+    shared_epitopes: list[str] = []
+    shared_epitope_set: set[str] = set()
 
     def write_exclude_file(n: int) -> Path:
         path = work_dir / f"exclude_{n}ply.txt"
@@ -484,6 +496,17 @@ async def run_pipeline(args) -> int:
             if not args.no_exon_splice and entry["role"] != "fresh" and len(prob.pv) >= 5:
                 await send_stdin_line(entry, f"donor {prob.line}")
 
+    async def broadcast_epitope(source_worker: int, token: str) -> None:
+        if args.no_immune_filter or not token or token in shared_epitope_set:
+            return
+        if len(shared_epitopes) < 2048:
+            shared_epitopes.append(token)
+            shared_epitope_set.add(token)
+        stats["immune_epitopes_shared"] = len(shared_epitopes)
+        for wid, entry in list(active_workers.items()):
+            if wid != source_worker:
+                await send_stdin_line(entry, f"epitope {token}")
+
     async def send_stop(entry: dict, reason: str) -> None:
         proc = entry["proc"]
         if proc is None or entry["stop_sent"] or proc.returncode is not None:
@@ -569,6 +592,12 @@ async def run_pipeline(args) -> int:
                         cmd.append("--allow-final-move-alternatives")
                     if args.no_diversity:
                         cmd.append("--no-exclude-similar")
+                    if args.no_infix:
+                        cmd.append("--no-infix")
+                    if args.no_fba_multihop:
+                        cmd.append("--no-fba-multihop")
+                    if args.no_immune_filter:
+                        cmd.append("--no-immune-filter")
                 else:
                     cmd = [
                         str(cli_path),
@@ -603,6 +632,10 @@ async def run_pipeline(args) -> int:
                         cmd.append("--prefer-zero-loss")
                     if args.no_cv_metadynamics:
                         cmd.append("--no-cv-metadynamics")
+                    if args.no_portfolio_economics:
+                        cmd.append("--no-portfolio-economics")
+                    if args.no_immune_filter:
+                        cmd.append("--no-immune-filter")
 
                 env = {
                     **os.environ,
@@ -620,6 +653,9 @@ async def run_pipeline(args) -> int:
                     limit=4 * 1024 * 1024,
                 )
                 entry["proc"] = proc
+                if not args.no_immune_filter and shared_epitopes:
+                    for token in shared_epitopes[-128:]:
+                        await send_stdin_line(entry, f"epitope {token}")
                 round_started = time.monotonic()
                 stats["rounds_started"] += 1
                 stats[f"role_{role}"] += 1
@@ -706,6 +742,10 @@ async def run_pipeline(args) -> int:
                             if plan.is_complete(target_plies):
                                 publish_tier_if_ready(target_plies)
                                 await stop_all_workers_for_tier(target_plies)
+                        elif etype == "epitope":
+                            token = ev.get("token", "")
+                            if isinstance(token, str) and token:
+                                await broadcast_epitope(worker_id, token)
                         elif etype == "error":
                             stats["worker_errors"] += 1
                             consecutive_errors += 1

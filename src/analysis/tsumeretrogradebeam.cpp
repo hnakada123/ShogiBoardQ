@@ -211,6 +211,25 @@ void TsumeRetrogradeBeam::reset(const Config& config)
     m_foundPositions.clear();
     m_exonIndex.clear();
     m_cvBias.clear();
+    m_portfolio.clear();
+}
+
+double TsumeRetrogradeBeam::portfolioAdjustmentFor(const Node& node) const
+{
+    if (!m_config.enablePortfolioEconomics) return 0.0;
+    TsumeRetrogradePortfolio::Query q;
+    q.lineage = node.lineage;
+    q.feature = TsumeRetrogradePortfolio::SpatialFeature::make(
+        node.initialKingFile, node.initialKingRank, node.attackPieces, node.defendBoardPieces,
+        node.sacrificeRatio, node.pieceEfficiency);
+    q.plies = node.plies;
+    q.targetMoves = m_config.targetMoves;
+    q.kingFile = node.initialKingFile;
+    q.attackPieces = node.attackPieces;
+    q.defendBoardPieces = node.defendBoardPieces;
+    q.pieceEfficiency = node.pieceEfficiency;
+    q.maxAttackPieces = m_config.limits.maxAttackPieces;
+    return m_portfolio.scoreAdjustment(q);
 }
 
 double TsumeRetrogradeBeam::cvBiasFor(int cvBin) const
@@ -461,7 +480,7 @@ TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int*
             for (Node& node : rit->second) {
                 // baseScore から単一の展開回数ペナルティと Well-Tempered CV バイアスを適用
                 const double effective = node.baseScore - static_cast<double>(node.expansions) * 45.0
-                    - cvBiasFor(node.cvBin) + jitter(m_rng);
+                    - cvBiasFor(node.cvBin) + portfolioAdjustmentFor(node) + jitter(m_rng);
                 ++m_rngDraws;
                 if (effective > bestScore) {
                     bestScore = effective;
@@ -485,7 +504,7 @@ TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int*
         ++m_rngDraws;
         Node& cand = m_frontier[plies][idx];
         const double effective = cand.baseScore - static_cast<double>(cand.expansions) * 40.0
-            - cvBiasFor(cand.cvBin);
+            - cvBiasFor(cand.cvBin) + portfolioAdjustmentFor(cand);
         if (effective > bestScore) {
             bestScore = effective;
             chosen = &cand;
@@ -495,45 +514,70 @@ TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int*
     return chosen;
 }
 
+int TsumeRetrogradeBeam::enqueueSpliceCandidates(const Node& chosen, int chosenLayer)
+{
+    int splicedAdded = 0;
+    if (m_exonIndex.isEmpty() || chosenLayer >= m_config.targetMoves) return 0;
+
+    TsumeExonSplicer::Options spOpts;
+    spOpts.targetMoves = 0;
+    spOpts.minTargetMoves = chosenLayer + 2;
+    spOpts.maxTargetMoves = m_config.targetMoves;
+    spOpts.maxCandidates = std::max(2, m_config.branchFactor / 4);
+    spOpts.preferCrossLineage = true;
+    spOpts.preferZeroLoss = m_config.preferZeroLoss
+        || (chosenLayer >= 45 && chosen.attackPieces >= std::max(10, m_config.limits.maxAttackPieces - 2));
+    spOpts.filterZeroMode = true;
+    spOpts.useWideJunction = false;
+    spOpts.limits = m_config.limits;
+    const auto spliced = m_exonIndex.spliceOntoPosition(
+        chosen.sfen, chosenLayer, chosen.lineage, spOpts, m_rng);
+    ++m_rngDraws;
+    for (const auto& cand : spliced) {
+        if (!markVisited(cand.sfen)) continue;
+        const QString tag = cand.crossLineage
+            ? QStringLiteral("exon_splice_cross")
+            : QStringLiteral("exon_splice");
+        EvalItem item{cand.sfen, tag, std::min(cand.expectedPlies, m_config.targetMoves), false};
+        if (cand.expectedPlies == m_config.targetMoves) {
+            m_evalQueue.push_front(std::move(item));
+        } else {
+            m_evalQueue.push_back(std::move(item));
+        }
+        ++m_stats.generatedCandidates;
+        ++splicedAdded;
+    }
+
+    // CFG 中間埋め込み（Infix-Splice）：Prefix と直交する中割りキメラ候補を少量混入
+    if (m_exonIndex.intronCount() > 0 && chosenLayer >= 13 && !chosen.pv.isEmpty()) {
+        TsumeExonSplicer::Options inOpts = spOpts;
+        inOpts.maxCandidates = 2;
+        const QString chosenLine = chosen.sfen + QStringLiteral(" moves ") + chosen.pv.join(QLatin1Char(' '));
+        const auto infixed = m_exonIndex.spliceInfixOntoLine(chosenLine, inOpts, m_rng);
+        ++m_rngDraws;
+        for (const auto& cand : infixed) {
+            if (!markVisited(cand.sfen)) continue;
+            m_evalQueue.push_back({cand.sfen, QStringLiteral("exon_infix"),
+                                   std::min(cand.expectedPlies, m_config.targetMoves), false});
+            ++m_stats.generatedCandidates;
+            ++splicedAdded;
+        }
+    }
+    return splicedAdded;
+}
+
 void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
 {
     ++chosen.expansions;
     // キャッシュ済みの baseScore から O(1) でスコア更新（PV フルリプレイを廃止）
     chosen.score = chosen.baseScore - TsumeLineMetrics::expansionPenalty(chosen.expansions);
     depositCvBias(chosen.cvBin);
-
-    // 1. De Bruijn エクソン・スプライシング（+2〜+20手の一発ジャンプ＆異系統キメラ生成）
-    int splicedAdded = 0;
-    if (!m_exonIndex.isEmpty() && chosenLayer < m_config.targetMoves) {
-        TsumeExonSplicer::Options spOpts;
-        spOpts.targetMoves = 0;
-        spOpts.minTargetMoves = chosenLayer + 2;
-        spOpts.maxTargetMoves = m_config.targetMoves;
-        spOpts.maxCandidates = std::max(2, m_config.branchFactor / 4);
-        spOpts.preferCrossLineage = true;
-        spOpts.preferZeroLoss = m_config.preferZeroLoss
-            || (chosenLayer >= 45 && chosen.attackPieces >= std::max(10, m_config.limits.maxAttackPieces - 2));
-        spOpts.filterZeroMode = true;
-        spOpts.useWideJunction = false;
-        spOpts.limits = m_config.limits;
-        const auto spliced = m_exonIndex.spliceOntoPosition(
-            chosen.sfen, chosenLayer, chosen.lineage, spOpts, m_rng);
-        ++m_rngDraws;
-        for (const auto& cand : spliced) {
-            if (!markVisited(cand.sfen)) continue;
-            const QString tag = cand.crossLineage
-                ? QStringLiteral("exon_splice_cross")
-                : QStringLiteral("exon_splice");
-            EvalItem item{cand.sfen, tag, std::min(cand.expectedPlies, m_config.targetMoves), false};
-            if (cand.expectedPlies == m_config.targetMoves) {
-                m_evalQueue.push_front(std::move(item));
-            } else {
-                m_evalQueue.push_back(std::move(item));
-            }
-            ++m_stats.generatedCandidates;
-            ++splicedAdded;
-        }
+    if (m_config.enablePortfolioEconomics) {
+        m_portfolio.recordExpansion(chosen.lineage, chosen.initialKingFile);
     }
+
+    // 1. De Bruijn 前方エクソン接合 ＋ CFG 中間埋め込み（Infix-Splice）
+    const int splicedAdded = enqueueSpliceCandidates(chosen, chosenLayer);
 
     const int remainingBranch = std::max(4, m_config.branchFactor - splicedAdded);
     const int retroBudget = (chosenLayer >= m_config.targetMoves)
@@ -594,6 +638,11 @@ TsumeRetrogradeBeam::Node TsumeRetrogradeBeam::makeNode(const QString& sfen, con
     node.plies = metrics.plies;
     node.surplusCount = metrics.surplusCount;
     node.attackPieces = metrics.attackPieces;
+    node.defendBoardPieces = metrics.defendBoardPieces;
+    node.initialKingFile = metrics.initialKingFile;
+    node.initialKingRank = metrics.initialKingRank;
+    node.sacrificeRatio = metrics.sacrificeRatio;
+    node.pieceEfficiency = metrics.pieceEfficiency;
     node.cvBin = TsumeLineMetrics::collectiveVariableBin(metrics);
     node.firstMoveUnique = firstMoveUnique;
     node.signature = TsumeLineMetrics::structuralSignature(sfen, pv);
@@ -647,6 +696,13 @@ void TsumeRetrogradeBeam::addToFrontier(const Node& node)
     std::sort(layer.begin(), layer.end(),
               [](const Node& a, const Node& b) { return a.score > b.score; });
     while (layer.size() > m_config.beamWidth) layer.removeLast();
+    if (m_config.enablePortfolioEconomics && !node.lineage.isEmpty()) {
+        m_portfolio.registerLineageFeature(
+            node.lineage,
+            TsumeRetrogradePortfolio::SpatialFeature::make(
+                node.initialKingFile, node.initialKingRank, node.attackPieces, node.defendBoardPieces,
+                node.sacrificeRatio, node.pieceEfficiency));
+    }
 }
 
 bool TsumeRetrogradeBeam::layerAccepts(const TsumeLineMetrics::Metrics& metrics) const
@@ -810,6 +866,9 @@ void TsumeRetrogradeBeam::writeJson(QJsonObject& root, qint64 elapsedMs,
         }
         root[QStringLiteral("cv_bias")] = cvObj;
     }
+    if (m_portfolio.totalExpansions() > 0) {
+        root[QStringLiteral("portfolio_state")] = m_portfolio.toJson();
+    }
 }
 
 void TsumeRetrogradeBeam::restoreFrontierFromJson(const QJsonObject& root, int maxPlies)
@@ -826,6 +885,11 @@ void TsumeRetrogradeBeam::restoreFrontierFromJson(const QJsonObject& root, int m
         node.lineage = TsumeExonSplicer::lineageKeyTail8(node.sfen, node.pv);
         if (const auto metrics = TsumeLineMetrics::analyzeLine(node.sfen, node.pv)) {
             node.attackPieces = metrics->attackPieces;
+            node.defendBoardPieces = metrics->defendBoardPieces;
+            node.initialKingFile = metrics->initialKingFile;
+            node.initialKingRank = metrics->initialKingRank;
+            node.sacrificeRatio = metrics->sacrificeRatio;
+            node.pieceEfficiency = metrics->pieceEfficiency;
             if (node.cvBin < 0) node.cvBin = TsumeLineMetrics::collectiveVariableBin(*metrics);
         }
         addToFrontier(node);
@@ -887,6 +951,10 @@ void TsumeRetrogradeBeam::readJson(const QJsonObject& root)
     }
 
     m_stats = statsFromJson(root.value(QStringLiteral("stats")).toObject());
+
+    if (root.contains(QStringLiteral("portfolio_state"))) {
+        m_portfolio.loadJson(root.value(QStringLiteral("portfolio_state")).toObject());
+    }
 
     // 途中保存は人から受け取ることもあるので、ファイルの中身を確かめてから戻す
     const int maxPlies = std::max(1, m_config.targetMoves);

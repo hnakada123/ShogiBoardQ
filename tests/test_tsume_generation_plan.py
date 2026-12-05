@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from generate_long_tsume_collections import parse_args, plan_options
 from tsume_diversity import Problem, select
 from tsume_generation_plan import (DIRECT_SECONDS_PER_PLY, GenerationPlan, PlanOptions, attack_piece_count,
-                                   balanced_order, efficiency_metrics, lineage_key, lineage_metrics, piece_efficiency)
+                                   balanced_order, efficiency_metrics, lineage_key, lineage_metrics, piece_efficiency,
+                                   real_option_score)
 from test_tsume_diversity import LINE_722, LINE_723, transform
 from tsume_surplus import remaining_hand
 
@@ -94,7 +95,10 @@ class LineageTest(unittest.TestCase):
         self.assertEqual(lineage_key(make_problem(41, 3, 5)), lineage_key(make_problem(61, 3, 14)))
         self.assertEqual(len({lineage_key(make_problem(41, family, 0)) for family in range(1, 10)}), 9)
         self.assertEqual(lineage_metrics([make_problem(41, 3, 0), make_problem(41, 3, 1), make_problem(41, 4, 0)]),
-                         {"lineages": 2, "largest_lineage": 2})
+                         {"lineages": 2, "largest_lineage": 2, "hhi": 0.5556})
+        self.assertEqual(lineage_metrics([]), {"lineages": 0, "largest_lineage": 0, "hhi": 0.0})
+        self.assertEqual(lineage_metrics([make_problem(41, 1, 0), make_problem(41, 2, 0)])["hhi"], 0.5)
+        self.assertEqual(lineage_metrics([make_problem(41, 1, 0), make_problem(41, 1, 1)])["hhi"], 1.0)
 
     def test_lineage_follows_the_ending_not_the_opening(self):
         p = Problem.parse(LINE_722)
@@ -420,6 +424,8 @@ class OptionsTest(unittest.TestCase):
     def test_values_are_kept_in_range(self):
         options = self.options("--count", "10", "--workers", "4", "--min-count", "99", "--refill-workers", "9")
         self.assertEqual((options.min_count, options.refill_workers), (10, 3))
+        self.assertTrue(options.portfolio_economics)
+        self.assertFalse(self.options("--no-portfolio-economics").portfolio_economics)
 
 
 FAKE_CLI = r'''#!/usr/bin/env python3
@@ -439,11 +445,17 @@ excluded = {l.split(" moves ")[0] for l in lines_of(value("--exclude-file"))}
 with open(scenario["log"], "a", encoding="utf-8") as log:
     log.write(json.dumps({"subcmd": subcmd, "target": int(target), "seed_plies": seed_plies,
                           "prefer_zero_loss": "--prefer-zero-loss" in args,
+                          "no_portfolio_economics": "--no-portfolio-economics" in args,
+                          "no_immune_filter": "--no-immune-filter" in args,
+                          "no_infix": "--no-infix" in args,
+                          "no_fba_multihop": "--no-fba-multihop" in args,
                           "seed_families": sorted({l.split()[-1][0] for l in seeds})}) + "\n")
 rule = scenario["tiers"].get(target, {})
 lines = rule.get("lines", [])
 if "needs_seed_plies" in rule and not set(rule["needs_seed_plies"]) & set(seed_plies):
     lines = []
+for tok in rule.get("emit_epitopes", []):
+    print(json.dumps({"event": "epitope", "token": tok}), flush=True)
 emitted = 0
 for line in lines:
     sfen, pv = line.split(" moves ")
@@ -451,10 +463,20 @@ for line in lines:
         continue
     print(json.dumps({"event": "position", "sfen": sfen, "pv": pv.split(), "plies": int(target)}), flush=True)
     emitted += 1
-if rule.get("wait_for_stop"):
+if rule.get("wait_for_stop") or rule.get("read_epitopes"):
+    received = []
     for line in sys.stdin:
-        if line.strip() == "stop":
+        text = line.strip()
+        if text.startswith("epitope "):
+            received.append(text[8:].strip())
+            if rule.get("read_epitopes") and len(received) >= int(rule["read_epitopes"]):
+                break
+        elif text == "stop":
             break
+    if received:
+        with open(scenario["log"] + ".epitopes", "a", encoding="utf-8") as elog:
+            for tok in received:
+                elog.write(tok + "\n")
 print(json.dumps({"event": "finished"}), flush=True)
 '''
 
@@ -642,6 +664,49 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(finished["stats"]["role_splice"], 1)
         self.assertEqual(self.rounds("subcmd", "prefer_zero_loss"),
                          [{"subcmd": "splice-tsume", "prefer_zero_loss": True}])
+
+    def test_portfolio_economics_real_option_and_herd_immunity_broadcast(self):
+        # 1. 非盤端玉の計数・リアルオプション価値（疎・中央玉を過密・1筋玉より優先）
+        center_sparse = make_problem(41, 1, 0)  # 玉は4/5筋・攻方2枚
+        edge_dense = Problem.parse("8k/9/9/9/9/9/9/9/RRRRRRRRR b 2g4s4n4l18p 1 moves " + " ".join(center_sparse.pv))
+        eff = efficiency_metrics([center_sparse, edge_dense])
+        self.assertEqual(eff["non_edge_king_count"], 1)
+        self.assertGreater(real_option_score(center_sparse, 51), real_option_score(edge_dense, 51))
+
+        # 2. 獲得免疫（epitope）のワーカー間リアルタイム共有と次ラウンド自動注入
+        token = "7nk/6G1g/8L/8P/9/9/9/9/9|01000000000000|1c1b|1c1b+"
+        tiers = {
+            43: {"lines": [make_problem(43, 1, 0), make_problem(43, 2, 0)],
+                 "per_round": 1, "emit_epitopes": [token]},
+            45: {"lines": [make_problem(45, 1, 0), make_problem(45, 2, 0)], "read_epitopes": 1},
+        }
+        seeds = [make_problem(41, 1, 0), make_problem(41, 2, 0)]
+        finished = self.run_pipeline(tiers, seeds, "--plies", "43", "45", "--count", "2", "--workers", "1",
+                                     "--min-count", "1", "--max-lineage-share", "1")
+        self.assertEqual(finished["stats"]["immune_epitopes_shared"], 1)
+        received_log = Path(str(self.log) + ".epitopes")
+        self.assertTrue(received_log.exists())
+        self.assertIn(token, received_log.read_text(encoding="utf-8").splitlines())
+
+        # 4. Gen-2 無効化フラグの CLI 引数伝播（grow-tsume / splice-tsume）
+        (self.work / "collected_43ply.jsonl").unlink(missing_ok=True)
+        (self.publish / "tsume_43ply_1_20261204.txt").unlink(missing_ok=True)
+        self.log.unlink(missing_ok=True)
+        self.run_pipeline({43: {"lines": [make_problem(43, 1, 0)]}}, seeds,
+                          "--plies", "43", "--count", "1", "--workers", "1", "--max-lineage-share", "1",
+                          "--no-portfolio-economics", "--no-immune-filter")
+        self.assertEqual(self.rounds("subcmd", "no_portfolio_economics", "no_immune_filter"),
+                         [{"subcmd": "grow-tsume", "no_portfolio_economics": True, "no_immune_filter": True}])
+
+        (self.work / "collected_43ply.jsonl").unlink(missing_ok=True)
+        (self.publish / "tsume_43ply_1_20261204.txt").unlink(missing_ok=True)
+        self.log.unlink(missing_ok=True)
+        self.run_pipeline({43: {"lines": [make_problem(43, 1, 0)]}}, seeds,
+                          "--plies", "43", "--count", "1", "--workers", "1", "--max-lineage-share", "1",
+                          "--splice-workers", "1", "--no-infix", "--no-fba-multihop", "--no-immune-filter")
+        self.assertEqual(self.rounds("subcmd", "no_infix", "no_fba_multihop", "no_immune_filter"),
+                         [{"subcmd": "splice-tsume", "no_infix": True, "no_fba_multihop": True,
+                           "no_immune_filter": True}])
 
 
 if __name__ == "__main__":

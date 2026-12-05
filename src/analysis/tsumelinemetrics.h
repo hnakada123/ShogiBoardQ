@@ -25,11 +25,14 @@ struct Metrics {
     int attackPieces = 0;        ///< 開始局面の攻方駒数（盤上+持駒）
     int defendBoardPieces = 0;   ///< 開始局面の玉以外の玉方盤上駒数
     int initialKingFile = 0;     ///< 開始局面の後手玉の筋（1..9、不明時は 0）
+    int initialKingRank = 0;     ///< 開始局面の後手玉の段（1..9、不明時は 0）
     int zeroLossMoves = 0;       ///< 捨て駒にならずに続いた攻手数（attackMoves - sacrifices）
     int promotionZeroModes = 0;  ///< 成・不成両方王手かつ直後に玉方に取られる攻手数（成/不成余詰の誘発源）
     double sacrificeRatio = 0.0; ///< 攻手に占める捨て駒の割合（0.0..1.0）
     double pieceEfficiency = 0.0; ///< 攻方駒1枚あたりの手数（plies / max(1, attackPieces)）
     double nonKingCausalRatio = 1.0; ///< 玉マスを除いた盤面・持駒の隣接因果結合率（0.0..1.0、高いほど手順前後しにくい）
+    double positionMdlBits = 0.0; ///< 開始局面の最小記述長 MDL 近似（bits、品質評価・キュレーション用）
+    double logicalDepthIndex = 0.0; ///< チャールズ・ベネットの論理的深度指標 D(PV)/K(Pos0)（品質評価・キュレーション用）
 };
 
 /// ビームノードスコア計算の条件（ブール 3 連引数を避ける構造化引数）

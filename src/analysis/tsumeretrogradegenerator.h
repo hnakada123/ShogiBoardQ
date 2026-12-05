@@ -7,6 +7,7 @@
 #include "mateoracle.h"
 #include "threadtypes.h"
 #include "tsumefirstmovecheck.h"
+#include "tsumeimmunefilter.h"
 #include "tsumematecache.h"
 #include "tsumeretrogradebeam.h"
 #include "tsumeshogiverifier.h"
@@ -73,6 +74,8 @@ public:
         bool excludeSimilar = true;               ///< 既定 true: 採択済み・除外済みと類似手順の候補を厳密証明前に除外
         bool preferZeroLoss = false;              ///< 既定 false: ゼロロス逆算・高駒効率を優先する疎育成モード
         bool enableWellTemperedCv = true;         ///< 既定 true: Well-Tempered CV メタダイナミクスで探索を多様化
+        bool enablePortfolioEconomics = true;     ///< 既定 true: 共分散ポートフォリオ＋リアルオプション＋空間ピグー混雑課金
+        bool enableImmuneFilter = true;           ///< 既定 true: 獲得免疫（余詰エピトープ抗体共有）による事前余詰遮断
         QStringList seedSfens;                    ///< 初期種局面（"SFEN" または "SFEN moves ..."。空なら0手詰み局面を自動生成）
         QStringList donorLines;                   ///< De Bruijn エクソン辞書用ドナー作品（"SFEN moves ..."）
         QStringList excludeLines;                 ///< 既出の除外対象（"SFEN" または "SFEN moves ..."）
@@ -97,6 +100,8 @@ public:
         int certifiedInconclusive = 0;
         int repairSucceeded = 0;
         int engineRestarts = 0;
+        int immuneSkipped = 0;
+        int immuneEpitopes = 0;
         QString certifierStage;      ///< 厳密証明中の段階名
         int certifierQueries = 0;
         int trimIndex = 0;
@@ -123,6 +128,8 @@ public:
     void addSeedLine(const QString& line);
     /// 実行中に外部から De Bruijn エクソン辞書へドナー作品（"SFEN moves ..."）を追加する
     void addDonorLine(const QString& line);
+    /// 実行中に外部（並列オーケストレータ等）から獲得免疫の余詰エピトープ抗体を取り込む
+    void addImmuneEpitope(const QString& token);
 
     /// 現在の進捗スナップショット
     Progress progress() const;
@@ -138,6 +145,7 @@ public:
 
 signals:
     void positionFound(const QString& sfen, const QStringList& pv, int removedPieces, int verifyQueries);
+    void immuneEpitopeLearned(const QString& token);
     void progressUpdated(const TsumeRetrogradeGenerator::Progress& progress);
     void checkpointSaved(const QString& path);
     void finished(bool stopped);
@@ -240,6 +248,8 @@ private:
     mutable FastCacheList m_fastCacheOrder;
     mutable std::unordered_map<std::string, FastCacheList::iterator> m_fastCache;
     TsumeMateCache m_strictCache;
+    TsumeImmuneFilter::EpitopeLibrary m_immuneLib;
+    int m_immuneSkipped = 0;
 };
 
 Q_DECLARE_METATYPE(TsumeRetrogradeGenerator::Progress)

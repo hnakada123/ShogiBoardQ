@@ -50,7 +50,13 @@ def lineage_key(problem, tail=LINEAGE_TAIL):
 
 def lineage_metrics(problems):
     counts = Counter(lineage_key(p) for p in problems)
-    return {"lineages": len(counts), "largest_lineage": max(counts.values(), default=0)}
+    total = len(problems)
+    hhi = sum((c / total) ** 2 for c in counts.values()) if total > 0 else 0.0
+    return {
+        "lineages": len(counts),
+        "largest_lineage": max(counts.values(), default=0),
+        "hhi": round(hhi, 4),
+    }
 
 
 def attack_piece_count(problem):
@@ -78,16 +84,30 @@ def piece_efficiency(problem):
     return len(problem.pv) / atk if atk > 0 else 0.0
 
 
+def real_option_score(problem, target_plies, max_attack=20):
+    """金融工学・空間経済学に基づく種の伸びしろ（リアルオプション価値＋非1筋空間補助）。"""
+    atk = attack_piece_count(problem)
+    eff = piece_efficiency(problem)
+    atk_slack = max(0, max_attack - atk) / max(1, max_attack)
+    file_, _ = king_squares(problem)[0]
+    norm_file = min(file_, 10 - file_)
+    spatial_bonus = 0.35 if norm_file >= 4 else (0.15 if norm_file == 3 else 0.0)
+    remain_factor = math.sqrt(max(1, target_plies - len(problem.pv)) / max(2, target_plies))
+    return atk_slack * min(5.0, eff) * remain_factor + spatial_bonus
+
+
 def efficiency_metrics(problems):
-    """集合の攻方駒数・駒効率（手数/攻方駒）・疎問題数（>=4.0手/枚）を返す。"""
+    """集合の攻方駒数・駒効率（手数/攻方駒）・疎問題数（>=4.0手/枚）・非盤端玉数を返す。"""
     if not problems:
-        return {"mean_attack_pieces": 0.0, "mean_efficiency": 0.0, "sparse_count": 0}
+        return {"mean_attack_pieces": 0.0, "mean_efficiency": 0.0, "sparse_count": 0, "non_edge_king_count": 0}
     atks = [attack_piece_count(p) for p in problems]
     effs = [len(p.pv) / a if a > 0 else 0.0 for p, a in zip(problems, atks)]
+    non_edge = sum(1 for p in problems if min(king_squares(p)[0][0], 10 - king_squares(p)[0][0]) >= 3)
     return {
         "mean_attack_pieces": round(sum(atks) / len(atks), 2),
         "mean_efficiency": round(sum(effs) / len(effs), 2),
         "sparse_count": sum(1 for e in effs if e >= 4.0),
+        "non_edge_king_count": non_edge,
     }
 
 
@@ -148,6 +168,7 @@ class PlanOptions:
     diversity: bool = True
     prefer_sparse: bool = False     # 疎・高効率育成モード（高駒効率の種・ドナーを優先する）
     splice_workers: int = 0         # 内蔵 df-pn による splice-tsume 専用ワーカー枠数（0: 無効）
+    portfolio_economics: bool = True  # リアルオプション価値・空間分散による親種優先配分
 
     @property
     def lineage_limit(self):
@@ -276,6 +297,14 @@ class GenerationPlan:
             return ()
         if self.options.prefer_sparse:
             candidates.sort(key=lambda p: (-round(self._efficiency(p), 2), -len(p.pv), self.rng.random()))
+        elif self.options.portfolio_economics:
+            candidates.sort(
+                key=lambda p: (
+                    -len(p.pv),
+                    -round(real_option_score(p, target_plies), 3),
+                    self.rng.random(),
+                )
+            )
         else:
             candidates.sort(key=lambda p: (-len(p.pv), -round(self._efficiency(p), 2), self.rng.random()))
         return tuple(balanced_order(candidates, (self.lineage, self._start_king), self.rng)[:limit])
@@ -485,6 +514,15 @@ class GenerationPlan:
             ordered = sorted(
                 candidates,
                 key=lambda p: (usage[p.sfen] if count_usage else 0, -round(self._efficiency(p), 2), self.rng.random()),
+            )
+        elif self.options.portfolio_economics:
+            ordered = sorted(
+                candidates,
+                key=lambda p: (
+                    usage[p.sfen] if count_usage else 0,
+                    -round(real_option_score(p, plies), 3),
+                    self.rng.random(),
+                ),
             )
         else:
             ordered = sorted(candidates, key=lambda p: (usage[p.sfen] if count_usage else 0, self.rng.random()))

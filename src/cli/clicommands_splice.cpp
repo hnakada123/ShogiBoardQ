@@ -10,6 +10,7 @@
 #include "tsumecollectionwriter.h"
 #include "tsumeexonsplicer.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumeimmunefilter.h"
 #include "tsumelinemetrics.h"
 #include "tsumepositionops.h"
 #include "tsumeproofnumbersearch.h"
@@ -89,25 +90,49 @@ bool passesEfficiencyFilter(const QString& line, int minEffX10, int* pliesOut = 
     return plies * 10 >= minEffX10 * atk;
 }
 
+/// prefix / infix / fba_2hop 候補を 2:1:1 のラウンドロビンで混成し、
+/// max_per_suffix 上限や時間枠で新演算子（infix / fba_2hop）が枯渇しないようにする
+QList<TsumeExonSplicer::SplicedCandidate> interleaveCandidates(
+    const QList<TsumeExonSplicer::SplicedCandidate>& prefix,
+    const QList<TsumeExonSplicer::SplicedCandidate>& infix,
+    const QList<TsumeExonSplicer::SplicedCandidate>& fba)
+{
+    QList<TsumeExonSplicer::SplicedCandidate> merged;
+    merged.reserve(prefix.size() + infix.size() + fba.size());
+    qsizetype ip = 0;
+    qsizetype ii = 0;
+    qsizetype ifb = 0;
+    while (ip < prefix.size() || ii < infix.size() || ifb < fba.size()) {
+        for (int k = 0; k < 2 && ip < prefix.size(); ++k) merged.append(prefix.at(ip++));
+        if (ii < infix.size()) merged.append(infix.at(ii++));
+        if (ifb < fba.size()) merged.append(fba.at(ifb++));
+    }
+    return merged;
+}
+
 /// splice-tsume --verify 用の内蔵証明数探索ベース完全厳密検証器
 class LocalStrictVerifier
 {
 public:
     struct Result {
         bool unique = false;
+        bool skippedByImmune = false;
         int plies = 0;
         int attackPieces = 0;
         QString sfen;
         QStringList pv;
+        QString learnedEpitope;
         int removedPieces = 0;
         int queries = 0;
     };
 
-    LocalStrictVerifier(int timeoutMs, bool allowFinalAlt, bool requireNoSurplus, const std::atomic_bool& stop)
+    LocalStrictVerifier(int timeoutMs, bool allowFinalAlt, bool requireNoSurplus, const std::atomic_bool& stop,
+                        TsumeImmuneFilter::EpitopeLibrary* immuneLib = nullptr)
         : m_timeoutMs(timeoutMs)
         , m_allowFinalAlt(allowFinalAlt)
         , m_requireNoSurplus(requireNoSurplus)
         , m_stop(stop)
+        , m_immuneLib(immuneLib)
     {
     }
 
@@ -130,9 +155,24 @@ public:
 
         int removed = 0;
         QStringList verifiedPv = lineRes->second;
+        if (m_immuneLib) {
+            const QString curSfen = TsumePositionOps::toSfenMoveOne(cur);
+            const auto conf = TsumeImmuneFilter::detectSoundConfluence(curSfen, verifiedPv, true, m_allowFinalAlt);
+            if ((conf.ply >= 0 && !conf.cookMove.isEmpty())
+                || m_immuneLib->matchesLine(curSfen, verifiedPv, m_allowFinalAlt)) {
+                out.skippedByImmune = true;
+                return out;
+            }
+        }
         for (;;) {
             if (m_stop.load(std::memory_order_relaxed)) return Result{};
-            if (verifyMainLine(cur, plies, out.queries) != VerifyStatus::Unique) return Result{};
+            QString learned;
+            if (verifyMainLine(cur, plies, out.queries, &learned) != VerifyStatus::Unique) {
+                Result rej;
+                rej.queries = out.queries;
+                rej.learnedEpitope = learned;
+                return rej;
+            }
 
             const auto trims = TsumePositionOps::onePieceRemoved(cur);
             int removableIdx = -1;
@@ -220,19 +260,21 @@ private:
         return -2;
     }
 
-    VerifyStatus verifyMainLine(const shogi::Position& start, int totalPlies, int& queries)
+    VerifyStatus verifyMainLine(const shogi::Position& start, int totalPlies, int& queries,
+                                QString* learnedEpitopeOut = nullptr)
     {
         std::unordered_map<std::string, int> distCache;
         distCache[start.to_sfen_without_ply()] = totalPlies;
-        return verifyNode(start, totalPlies, distCache, queries);
+        return verifyNode(start, totalPlies, distCache, queries, learnedEpitopeOut);
     }
 
     VerifyStatus verifyNode(const shogi::Position& pos, int remaining,
-                            std::unordered_map<std::string, int>& distCache, int& queries)
+                            std::unordered_map<std::string, int>& distCache, int& queries,
+                            QString* learnedEpitopeOut)
     {
         if (m_stop.load(std::memory_order_relaxed)) return VerifyStatus::Unknown;
         struct Reply { shogi::Position next; int dist; };
-        struct Winner { int len; shogi::Position checked; std::vector<Reply> replies; };
+        struct Winner { int len; QString usi; shogi::Position checked; std::vector<Reply> replies; };
 
         bool undecided = false;
         std::vector<Winner> winners;
@@ -241,7 +283,7 @@ private:
             shogi::Position checked = pos;
             if (!checked.do_move(mv) || !checked.is_in_check(shogi::Color::White)) continue;
 
-            Winner cand{1, checked, {}};
+            Winner cand{1, QString::fromStdString(pos.move_to_usi(mv)), checked, {}};
             bool refuted = false;
             bool missing = false;
             auto defs = checked.generate_legal_moves();
@@ -266,7 +308,12 @@ private:
             }
             winners.push_back(std::move(cand));
             if (winners.size() > 1) {
-                if (!(remaining == 1 && m_allowFinalAlt)) return VerifyStatus::Rejected;
+                if (!(remaining == 1 && m_allowFinalAlt)) {
+                    if (m_immuneLib && learnedEpitopeOut && learnedEpitopeOut->isEmpty()) {
+                        *learnedEpitopeOut = m_immuneLib->learn(pos, winners.front().usi, winners.back().usi);
+                    }
+                    return VerifyStatus::Rejected;
+                }
             }
         }
         if (undecided) return VerifyStatus::Unknown;
@@ -277,7 +324,7 @@ private:
 
         for (const Reply& r : mainWin.replies) {
             if (r.dist + 2 != remaining) continue;
-            const VerifyStatus st = verifyNode(r.next, remaining - 2, distCache, queries);
+            const VerifyStatus st = verifyNode(r.next, remaining - 2, distCache, queries, learnedEpitopeOut);
             if (st != VerifyStatus::Unique) return st;
         }
         return VerifyStatus::Unique;
@@ -287,17 +334,19 @@ private:
     bool m_allowFinalAlt = false;
     bool m_requireNoSurplus = true;
     const std::atomic_bool& m_stop;
+    TsumeImmuneFilter::EpitopeLibrary* m_immuneLib = nullptr;
     TsumeProofNumberSearch m_solver;
     TsumeProofNumberSearch::Status m_lastStatus = TsumeProofNumberSearch::Status::Unknown;
 };
 
-/// splice-tsume の停止要求を atomic_bool へ橋渡しする受信役
+/// splice-tsume の停止要求・共有抗体受信を橋渡しする受信役
 class SpliceStopBridge : public QObject
 {
     Q_OBJECT
 public:
-    explicit SpliceStopBridge(std::atomic_bool* stopFlag)
+    explicit SpliceStopBridge(std::atomic_bool* stopFlag, TsumeImmuneFilter::EpitopeLibrary* immuneLib = nullptr)
         : m_stopFlag(stopFlag)
+        , m_immuneLib(immuneLib)
     {
     }
 
@@ -307,8 +356,16 @@ public slots:
         if (m_stopFlag) m_stopFlag->store(true, std::memory_order_relaxed);
     }
 
+    void onControlLine(const QString& line)
+    {
+        if (m_immuneLib && line.startsWith(QLatin1String("epitope "))) {
+            m_immuneLib->addSerialized(line.mid(8).trimmed());
+        }
+    }
+
 private:
     std::atomic_bool* m_stopFlag = nullptr;
+    TsumeImmuneFilter::EpitopeLibrary* m_immuneLib = nullptr;
 };
 
 struct SuffixItem {
@@ -332,11 +389,15 @@ struct SpliceSession {
     bool verify = false;
     bool preferZeroLoss = false;
     bool mirrorDonors = true;
+    bool enableInfix = true;
+    bool enableFbaMultihop = true;
+    bool enableImmuneFilter = true;
     bool excludeSimilar = true;
     bool addRemaining = true;
     TsumeExonSplicer::Options baseOpts;
 
     TsumeExonSplicer::ExonIndex index;
+    TsumeImmuneFilter::EpitopeLibrary immuneLib;
     QSet<QString> seenSfens;
     QSet<QString> diversityKeys;
     TsumeCollectionWriter::Appender appender;
@@ -347,6 +408,7 @@ struct SpliceSession {
     int emitted = 0;
     int verifiedRejected = 0;
     int skippedSimilar = 0;
+    int skippedImmune = 0;
     qint64 lastProgressMs = 0;
     bool ioFailed = false;
     int ioErrorCode = 0;
@@ -398,6 +460,8 @@ struct SpliceSession {
         prog[QStringLiteral("found")] = emitted;
         prog[QStringLiteral("rejected")] = verifiedRejected;
         prog[QStringLiteral("skipped_similar")] = skippedSimilar;
+        prog[QStringLiteral("skipped_immune")] = skippedImmune;
+        prog[QStringLiteral("immune_epitopes")] = immuneLib.size();
         prog[QStringLiteral("elapsed_ms")] = static_cast<double>(timer.elapsed());
         CliOutput::printEvent(QStringLiteral("progress"), prog);
     }
@@ -422,6 +486,9 @@ struct SpliceSession {
         posObj[QStringLiteral("prefix_plies")] = cand.prefixPlies;
         posObj[QStringLiteral("suffix_plies")] = cand.suffixPlies;
         posObj[QStringLiteral("net_attack_delta")] = cand.netAttackDelta;
+        posObj[QStringLiteral("splice_mode")] = cand.spliceMode;
+        posObj[QStringLiteral("hops")] = cand.hops;
+        if (cand.infixCutPly > 0) posObj[QStringLiteral("infix_cut_ply")] = cand.infixCutPly;
         posObj[QStringLiteral("cross_lineage")] = cand.crossLineage;
         posObj[QStringLiteral("mirrored_donor")] = cand.mirroredDonor;
         posObj[QStringLiteral("expected_prefix")] = QJsonArray::fromStringList(cand.expectedPrefix);
@@ -476,9 +543,16 @@ struct SpliceSession {
         posObj[QStringLiteral("plies")] = vr.plies;
         posObj[QStringLiteral("attack_pieces")] = vr.attackPieces;
         posObj[QStringLiteral("efficiency")] = std::round(eff * 100.0) / 100.0;
+        if (const auto metrics = TsumeLineMetrics::analyzeLine(vr.sfen, vr.pv)) {
+            posObj[QStringLiteral("mdl_bits")] = std::round(metrics->positionMdlBits * 10.0) / 10.0;
+            posObj[QStringLiteral("logical_depth")] = std::round(metrics->logicalDepthIndex * 100.0) / 100.0;
+        }
         posObj[QStringLiteral("prefix_plies")] = cand.prefixPlies;
         posObj[QStringLiteral("suffix_plies")] = cand.suffixPlies;
         posObj[QStringLiteral("net_attack_delta")] = cand.netAttackDelta;
+        posObj[QStringLiteral("splice_mode")] = cand.spliceMode;
+        posObj[QStringLiteral("hops")] = cand.hops;
+        if (cand.infixCutPly > 0) posObj[QStringLiteral("infix_cut_ply")] = cand.infixCutPly;
         posObj[QStringLiteral("cross_lineage")] = cand.crossLineage;
         posObj[QStringLiteral("mirrored_donor")] = cand.mirroredDonor;
         posObj[QStringLiteral("removed_pieces")] = vr.removedPieces;
@@ -505,7 +579,22 @@ struct SpliceSession {
                 opts.minTargetMoves = suf.plies + 2;
                 opts.maxTargetMoves = targetMoves;
             }
-            const auto candidates = index.spliceOntoLine(suf.line, opts, rng, &seenSfens);
+            const QList<TsumeExonSplicer::SplicedCandidate> prefixCands =
+                index.spliceOntoLine(suf.line, opts, rng, &seenSfens);
+            QList<TsumeExonSplicer::SplicedCandidate> fbaCands;
+            if (enableFbaMultihop) {
+                TsumeExonSplicer::Options fbaOpts = opts;
+                fbaOpts.maxCandidates = std::max(1, opts.maxCandidates / 5);
+                fbaCands = index.spliceFbaTwoHopOntoLine(suf.line, fbaOpts, rng, &seenSfens);
+            }
+            QList<TsumeExonSplicer::SplicedCandidate> infixCands;
+            if (enableInfix && index.intronCount() > 0) {
+                TsumeExonSplicer::Options inOpts = opts;
+                inOpts.maxCandidates = std::max(2, opts.maxCandidates / 4);
+                infixCands = index.spliceInfixOntoLine(suf.line, inOpts, rng, &seenSfens);
+            }
+            const QList<TsumeExonSplicer::SplicedCandidate> candidates =
+                interleaveCandidates(prefixCands, infixCands, fbaCands);
             int acceptedFromSuffix = 0;
             for (const auto& cand : candidates) {
                 QCoreApplication::processEvents();
@@ -521,8 +610,15 @@ struct SpliceSession {
                     const int vMax = isIntermediateExact ? targetMoves : maxTarget;
                     const auto vr = verifier.verifyAndTrim(cand.sfen, vTarget, vMin, vMax);
                     if (stopFlag.load(std::memory_order_relaxed)) break;
-                    if (!vr.unique) {
+                    if (vr.skippedByImmune) {
+                        ++skippedImmune;
+                    } else if (!vr.unique) {
                         ++verifiedRejected;
+                        if (!vr.learnedEpitope.isEmpty()) {
+                            QJsonObject epObj;
+                            epObj[QStringLiteral("token")] = vr.learnedEpitope;
+                            CliOutput::printEvent(QStringLiteral("epitope"), epObj);
+                        }
                     } else {
                         const bool isFinal = (targetMoves == 0 || vr.plies == targetMoves);
                         if (emitVerified(vr, cand, round, roundNewLines, isFinal)) {
@@ -584,6 +680,9 @@ struct SpliceSession {
         minEffX10 = std::max(0, params.value(QStringLiteral("min_efficiency_x10")).toInt());
         preferZeroLoss = params.value(QStringLiteral("prefer_zero_loss")).toBool();
         mirrorDonors = params.value(QStringLiteral("mirror_donors")).toBool();
+        enableInfix = params.value(QStringLiteral("enable_infix")).toBool();
+        enableFbaMultihop = params.value(QStringLiteral("enable_fba_multihop")).toBool();
+        enableImmuneFilter = params.value(QStringLiteral("immune_filter")).toBool();
         excludeSimilar = params.value(QStringLiteral("exclude_similar")).toBool();
         addRemaining = params.value(QStringLiteral("add_remaining_to_defender_hand")).toBool();
 
@@ -630,6 +729,7 @@ struct SpliceSession {
         started[QStringLiteral("donors")] = index.donorCount();
         started[QStringLiteral("exons")] = index.exonCount();
         started[QStringLiteral("zero_loss_exons")] = index.zeroLossExonCount();
+        started[QStringLiteral("introns")] = index.intronCount();
         started[QStringLiteral("junction_keys")] = index.junctionKeyCount();
         started[QStringLiteral("target_moves")] = targetMoves;
         started[QStringLiteral("min_target_moves")] = minTarget;
@@ -638,6 +738,9 @@ struct SpliceSession {
         started[QStringLiteral("iterations")] = iterations;
         started[QStringLiteral("prefer_zero_loss")] = preferZeroLoss;
         started[QStringLiteral("mirror_donors")] = mirrorDonors;
+        started[QStringLiteral("enable_infix")] = enableInfix;
+        started[QStringLiteral("enable_fba_multihop")] = enableFbaMultihop;
+        started[QStringLiteral("immune_filter")] = enableImmuneFilter;
         started[QStringLiteral("verify")] = verify;
         started[QStringLiteral("wide_junction")] = baseOpts.useWideJunction;
         if (!outputPath.isEmpty()) started[QStringLiteral("output_path")] = outputPath;
@@ -656,13 +759,16 @@ int CliCommands::spliceTsume(const QJsonObject& params)
 
     std::atomic_bool stopFlag{false};
     CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    SpliceStopBridge stopBridge(&stopFlag);
+    TsumeImmuneFilter::EpitopeLibrary* immunePtr = session.enableImmuneFilter ? &session.immuneLib : nullptr;
+    SpliceStopBridge stopBridge(&stopFlag, immunePtr);
     QObject::connect(&watcher, &CliStopWatcher::stopRequested, &stopBridge, &SpliceStopBridge::onStopRequested);
+    QObject::connect(&watcher, &CliStopWatcher::lineReceived, &stopBridge, &SpliceStopBridge::onControlLine);
 
     LocalStrictVerifier verifier(params.value(QStringLiteral("verify_timeout_ms")).toInt(),
                                  params.value(QStringLiteral("allow_final_move_alternatives")).toBool(),
                                  params.value(QStringLiteral("require_no_surplus")).toBool(),
-                                 stopFlag);
+                                 stopFlag,
+                                 immunePtr);
 
     for (int round = 1; round <= session.iterations; ++round) {
         if (stopFlag.load(std::memory_order_relaxed) || session.emitted >= session.maxPositions
@@ -689,6 +795,8 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     fin[QStringLiteral("found")] = session.emitted;
     fin[QStringLiteral("rejected")] = session.verifiedRejected;
     fin[QStringLiteral("skipped_similar")] = session.skippedSimilar;
+    fin[QStringLiteral("skipped_immune")] = session.skippedImmune;
+    fin[QStringLiteral("immune_epitopes")] = session.immuneLib.size();
     fin[QStringLiteral("stopped")] = stopFlag.load(std::memory_order_relaxed);
     fin[QStringLiteral("elapsed_ms")] = static_cast<double>(session.timer.elapsed());
     CliOutput::printEvent(QStringLiteral("finished"), fin);

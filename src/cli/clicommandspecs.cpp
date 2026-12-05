@@ -298,7 +298,11 @@ const QList<OperationSpec>& CliCommandSpecs::all()
           boolean(QStringLiteral("prefer_zero_loss"),
                   QStringLiteral("Prioritize zero-loss retrograde growth (non-increasing attack piece count) and high piece-efficiency scoring."), false),
           boolean(QStringLiteral("cv_metadynamics"),
-                  QStringLiteral("Enable Well-Tempered collective-variable metadynamics bias for beam parent diversification."), true)}},
+                  QStringLiteral("Enable Well-Tempered collective-variable metadynamics bias for beam parent diversification."), true),
+          boolean(QStringLiteral("portfolio_economics"),
+                  QStringLiteral("Enable Markowitz covariance portfolio, real-options time value, and spatial Pigouvian congestion tax for beam parent selection."), true),
+          boolean(QStringLiteral("immune_filter"),
+                  QStringLiteral("Enable adaptive immune cook-epitope filtering and worker-to-worker sharing."), true)}},
         {QStringLiteral("splice-tsume"),
          QStringLiteral("Synthesize long tsume candidates or strictly certified problems via De Bruijn exon splicing and DMRG left-sweep (JSON Lines)"),
          {stdinControl(),
@@ -344,6 +348,14 @@ const QList<OperationSpec>& CliCommandSpecs::all()
                   QStringLiteral("Prioritize zero-loss / low-piece-increase exons and sparse high-efficiency suffixes."), false),
           boolean(QStringLiteral("mirror_donors"),
                   QStringLiteral("Also index horizontally mirrored copies of donor prefix exons to double spatial junction coverage."), true),
+          boolean(QStringLiteral("enable_infix"),
+                  QStringLiteral("Enable CFG center-embedding (Infix-Splice) inserting compact introns at internal plies alongside prefix splicing."), true)
+              .aliasFlag(QStringLiteral("no-infix"), false),
+          boolean(QStringLiteral("enable_fba_multihop"),
+                  QStringLiteral("Enable budgeted FBA 2-hop stoichiometric multi-hop splicing for larger ply jumps."), true)
+              .aliasFlag(QStringLiteral("no-fba-multihop"), false),
+          boolean(QStringLiteral("immune_filter"),
+                  QStringLiteral("Enable innate local-confluence and adaptive cook-epitope immune filtering during verification."), true),
           integer(QStringLiteral("iterations"),
                   QStringLiteral("Iterative splicing rounds when verify is true (certified results feed back into suffixes and donor index)."),
                   1, 20)

@@ -9,6 +9,7 @@
 #include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumeimmunefilter.h"
 #include "tsumelinemetrics.h"
 #include "tsumelocalscreen.h"
 #include "tsumelocalsolver.h"
@@ -19,6 +20,7 @@
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradegenerator.h"
 #include "tsumeretrogradeops.h"
+#include "tsumeretrogradeportfolio.h"
 #include "tsumeshogisettings.h"
 #include "tsumeshogiverifier.h"
 #include "tsumestrictcertifier.h"
@@ -1825,6 +1827,351 @@ private slots:
         const QString cook = solver.quickCookCheck(kCook5, solved5.pv.first(), 65, 30, stop);
         QVERIFY2(!cook.isEmpty(), "Expected 65-ply quickCookCheck to detect cook via built-in df-pn");
         QVERIFY(cook != solved5.pv.first());
+    }
+
+    void immuneFilterSoundConfluenceAndEpitopeLibrary()
+    {
+        // 1. 自然免疫（detectSoundConfluence）：厳密証明済みの同梱11手詰50題で偽陽性 0% であること
+        const QString dataPath = QFINDTESTDATA("../data/tsumeshogi/tsume_11ply_1000_20261001.txt");
+        QVERIFY2(!dataPath.isEmpty(), "Missing bundled 11-ply collection");
+        QFile file(dataPath);
+        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+        int checkedStrict = 0;
+        while (!file.atEnd() && checkedStrict < 50) {
+            const QString line = QString::fromUtf8(file.readLine()).trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+            const qsizetype mIdx = line.indexOf(QLatin1String(" moves "));
+            if (mIdx < 0) continue;
+            const QString sfen = line.left(mIdx).trimmed();
+            const QStringList pv = line.mid(mIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            const auto conf = TsumeImmuneFilter::detectSoundConfluence(sfen, pv, true);
+            QVERIFY2(conf.ply < 0, qPrintable(QStringLiteral("False positive confluence on strict 11-ply: %1").arg(sfen)));
+            ++checkedStrict;
+        }
+        QCOMPARE(checkedStrict, 50);
+
+        // 2. 1手成・不成合流余詰を k=0 で数学的に厳密検出できること（1c1b と 1c1b+ のみが合法王手で 1a1b 後に完全合流）
+        const QString promoConfluenceSfen = QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/9 b P 1");
+        const QStringList promoPv = {QStringLiteral("1c1b"), QStringLiteral("1a1b"), QStringLiteral("G*2b")};
+        const auto promoConf = TsumeImmuneFilter::detectSoundConfluence(promoConfluenceSfen, promoPv, true, true);
+        QCOMPARE(promoConf.ply, 0);
+        QCOMPARE(promoConf.mainMove, QStringLiteral("1c1b"));
+        QCOMPARE(promoConf.cookMove, QStringLiteral("1c1b+"));
+        QVERIFY(!promoConf.isTwoPly);
+
+        // 3. 最終手非限定（複数即詰）：最終手非限定不許可時は k=2 で検出、許可時は偽陽性なし
+        const MateAnswer finalTwo = solveWithHayanagi(kFinalTwo3, 3);
+        QCOMPARE(finalTwo.kind, MateAnswer::Kind::Mate);
+        const auto finalConfAllowed = TsumeImmuneFilter::detectSoundConfluence(kFinalTwo3, finalTwo.pv, true, true);
+        QCOMPARE(finalConfAllowed.ply, -1);
+        const auto finalConfStrict = TsumeImmuneFilter::detectSoundConfluence(kFinalTwo3, finalTwo.pv, true, false);
+        QCOMPARE(finalConfStrict.ply, 2);
+        QVERIFY(!finalConfStrict.cookMove.isEmpty());
+        QVERIFY(finalConfStrict.cookMove != finalConfStrict.mainMove);
+
+        // 4. 獲得免疫（EpitopeLibrary）：学習・双方向一致・持駒単調支配・5x5局所性・シリアライズ往復・不正トークン拒否
+        TsumeImmuneFilter::EpitopeLibrary lib;
+        const QString token = lib.learnFromLine(promoConfluenceSfen, {}, QStringLiteral("1c1b"), QStringLiteral("1c1b+"));
+        QVERIFY(!token.isEmpty());
+        QCOMPARE(lib.size(), 1);
+        // 同一エピトープの再学習は空を返し増えない
+        QVERIFY(lib.learnFromLine(promoConfluenceSfen, {}, QStringLiteral("1c1b+"), QStringLiteral("1c1b")).isEmpty());
+        QCOMPARE(lib.size(), 1);
+
+        // PV の初手が 1c1b でも 1c1b+ でも一致（PV非依存の双方向照合）
+        QVERIFY(lib.matchesLine(promoConfluenceSfen, promoPv));
+        QVERIFY(lib.matchesLine(promoConfluenceSfen,
+                                {QStringLiteral("1c1b+"), QStringLiteral("1a1b"), QStringLiteral("G*2b")}));
+        // 攻方持駒を増やしても単調支配（総駒数保存→玉方持駒減少）で一致、減らすと不一致
+        QVERIFY(lib.matchesLine(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/9 b PS 1"), promoPv));
+        QVERIFY(!lib.matchesLine(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/9 b - 1"), promoPv));
+        // 数学的健全性：盤面が1マスでも異なれば（枠外9i銀・9i角・2a香いずれも）偽陽性を起こさない
+        QVERIFY(!lib.matchesLine(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/S8 b P 1"), promoPv));
+        QVERIFY(!lib.matchesLine(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/B8 b P 1"), promoPv));
+        QVERIFY(!lib.matchesLine(QStringLiteral("7lk/6G1g/8L/8P/9/9/9/9/9 b P 1"), promoPv));
+        // 1手詰（最終手のみ）に対して allowFinalMoveAlternatives=true ならスキップ、false なら一致
+        QVERIFY(!lib.matchesLine(promoConfluenceSfen, {QStringLiteral("1c1b")}, true));
+        QVERIFY(lib.matchesLine(promoConfluenceSfen, {QStringLiteral("1c1b")}, false));
+
+        // エクスポート→別インスタンスへの addSerialized 往復と不正トークン検証
+        const QStringList exported = lib.exportSerialized();
+        QCOMPARE(exported.size(), 1);
+        TsumeImmuneFilter::EpitopeLibrary restored;
+        QVERIFY(restored.addSerialized(exported.first()));
+        QCOMPARE(restored.size(), 1);
+        QVERIFY(restored.matchesLine(promoConfluenceSfen, promoPv));
+        QVERIFY(!restored.addSerialized(QStringLiteral("bad_token")));
+        QVERIFY(!restored.addSerialized(QStringLiteral("not_a_valid_board|00000000000000|1c1b|1c1b+")));
+        QVERIFY(!restored.addSerialized(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/9|ff000000000000|1c1b|1c1b+")));
+        QVERIFY(!restored.addSerialized(QStringLiteral("7nk/6G1g/8L/8P/9/9/9/9/9|00000000000000|1c1b|1c1b")));
+    }
+
+    void retrogradePortfolioEconomicsAndCheckpoint()
+    {
+        TsumeRetrogradePortfolio pf;
+        const auto featEdge = TsumeRetrogradePortfolio::SpatialFeature::make(1, 1, 14, 6, 0.5, 2.0);
+        const auto featNearEdge = TsumeRetrogradePortfolio::SpatialFeature::make(1, 2, 13, 6, 0.45, 2.2);
+        const auto featCenter = TsumeRetrogradePortfolio::SpatialFeature::make(5, 3, 6, 2, 0.1, 4.5);
+        pf.registerLineageFeature(QStringLiteral("L_edge"), featEdge);
+        pf.registerLineageFeature(QStringLiteral("L_near"), featNearEdge);
+        pf.registerLineageFeature(QStringLiteral("L_center"), featCenter);
+
+        TsumeRetrogradePortfolio::Query qEdge{
+            QStringLiteral("L_edge"), featEdge, 21, 51, 1, 14, 6, 2.0, 20};
+        TsumeRetrogradePortfolio::Query qNear{
+            QStringLiteral("L_near"), featNearEdge, 21, 51, 1, 13, 6, 2.2, 20};
+        TsumeRetrogradePortfolio::Query qCenter{
+            QStringLiteral("L_center"), featCenter, 21, 51, 5, 6, 2, 4.5, 20};
+
+        // 展開前でもリアルオプション（疎・高効率）＋空間補助（4-9筋）により中央玉が有利
+        const double centerBefore = pf.scoreAdjustment(qCenter);
+        const double edgeBefore = pf.scoreAdjustment(qEdge);
+        QVERIFY2(centerBefore > edgeBefore + 15.0,
+                 qPrintable(QStringLiteral("Expected center=%1 >> edge=%2").arg(centerBefore).arg(edgeBefore)));
+
+        // 1筋・L_edge に展開が集中すると共分散ペナルティ＋ピグー混雑課金が効く
+        for (int i = 0; i < 8; ++i) {
+            pf.recordExpansion(QStringLiteral("L_edge"), 1);
+        }
+        const double edgeAfter = pf.scoreAdjustment(qEdge);
+        const double nearAfter = pf.scoreAdjustment(qNear);
+        const double centerAfter = pf.scoreAdjustment(qCenter);
+        QVERIFY(edgeAfter < edgeBefore - 30.0);
+        QVERIFY(nearAfter < centerAfter - 40.0);
+        QCOMPARE(pf.totalExpansions(), 8);
+
+        // JSON 往復で完全に復元されること（展開履歴＋空間特徴セントロイド両方）
+        const QJsonObject saved = pf.toJson();
+        TsumeRetrogradePortfolio restored;
+        restored.loadJson(saved);
+        QCOMPARE(restored.totalExpansions(), 8);
+        QCOMPARE(restored.trackedLineages(), 1);
+        QVERIFY(std::abs(restored.scoreAdjustment(qEdge) - edgeAfter) < 1e-9);
+        QVERIFY(std::abs(restored.scoreAdjustment(qNear) - nearAfter) < 1e-9);
+        QVERIFY(std::abs(restored.scoreAdjustment(qCenter) - centerAfter) < 1e-9);
+
+        // TsumeRetrogradeBeam のチェックポイント保存・復元および旧チェックポイント後方互換
+        const QString seedLine = QStringLiteral(
+            "9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h");
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 11;
+        cfg.beamWidth = 8;
+        cfg.branchFactor = 8;
+        cfg.hasSeedLines = true;
+        cfg.enablePortfolioEconomics = true;
+        beam.reset(cfg);
+        beam.seedRng(77);
+        beam.addSeedLine(seedLine);
+        for (int i = 0; i < 6; ++i) {
+            beam.expandNextBatch();
+            while (beam.hasEvalItems()) (void)beam.takeEvalItem();
+        }
+        QJsonObject cp;
+        beam.writeJson(cp, 100, std::nullopt);
+        QVERIFY(cp.contains(QStringLiteral("portfolio_state")));
+        TsumeRetrogradeBeam restoredBeam;
+        restoredBeam.reset(cfg);
+        restoredBeam.readJson(cp);
+        QCOMPARE(restoredBeam.frontierNodeCount(), beam.frontierNodeCount());
+
+        // portfolio_state のない旧チェックポイントでも問題なく読み込めること
+        QJsonObject legacyCp = cp;
+        legacyCp.remove(QStringLiteral("portfolio_state"));
+        TsumeRetrogradeBeam legacyBeam;
+        legacyBeam.reset(cfg);
+        legacyBeam.readJson(legacyCp);
+        QCOMPARE(legacyBeam.frontierNodeCount(), beam.frontierNodeCount());
+    }
+
+    void exonSplicerInfixAndFbaTwoHop()
+    {
+        const QString dataPath = QFINDTESTDATA("../data/tsumeshogi/tsume_15ply_1000_20261127.txt");
+        QVERIFY2(!dataPath.isEmpty(), "Missing bundled 15-ply collection");
+        QFile file(dataPath);
+        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+        QStringList lines;
+        while (!file.atEnd() && lines.size() < 400) {
+            const QString line = QString::fromUtf8(file.readLine()).trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+            if (line.contains(QLatin1String(" moves "))) lines.append(line);
+        }
+        QCOMPARE(lines.size(), 400);
+
+        TsumeExonSplicer::ExonIndex idx;
+        for (const QString& l : lines) {
+            idx.addDonorLine(l, 2, 10, true);
+        }
+        QVERIFY2(idx.intronCount() > 50, qPrintable(QStringLiteral("introns=%1").arg(idx.intronCount())));
+
+        TsumeExonSplicer::Options opts;
+        opts.targetMoves = 0;
+        opts.minTargetMoves = 17;
+        opts.maxTargetMoves = 35;
+        opts.maxCandidates = 12;
+        opts.limits.maxAttackPieces = 20;
+        opts.limits.maxDefendPieces = 14;
+        opts.limits.maxTotalBoardPieces = 32;
+        std::mt19937_64 rng(2026);
+
+        int infixCount = 0;
+        int fbaCount = 0;
+        for (int i = 0; i < 200 && (infixCount == 0 || fbaCount == 0); ++i) {
+            if (infixCount == 0) {
+                const auto inf = idx.spliceInfixOntoLine(lines.at(i), opts, rng);
+                for (const auto& c : inf) {
+                    QCOMPARE(c.spliceMode, QStringLiteral("infix"));
+                    QVERIFY(c.infixCutPly >= 2 && c.infixCutPly % 2 == 0);
+                    QCOMPARE(c.expectedPlies, c.suffixPlies + c.prefixPlies);
+                    shogi::Position pos;
+                    QVERIFY(TsumePositionOps::loadSingleKingProblem(c.sfen, pos));
+                    for (int k = 0; k < c.expectedPrefix.size(); ++k) {
+                        QVERIFY(pos.apply_usi_move(c.expectedPrefix.at(k).toStdString()));
+                        if (k % 2 == 0) QVERIFY(pos.is_in_check(shogi::Color::White));
+                    }
+                    ++infixCount;
+                }
+            }
+            if (fbaCount == 0) {
+                const auto fba = idx.spliceFbaTwoHopOntoLine(lines.at(i), opts, rng);
+                for (const auto& c : fba) {
+                    QCOMPARE(c.spliceMode, QStringLiteral("fba_2hop"));
+                    QCOMPARE(c.hops, 2);
+                    QCOMPARE(c.expectedPrefix.size(), c.prefixPlies);
+                    QCOMPARE(c.expectedPlies, c.suffixPlies + c.prefixPlies);
+                    shogi::Position pos;
+                    QVERIFY(TsumePositionOps::loadSingleKingProblem(c.sfen, pos));
+                    for (int k = 0; k < c.expectedPrefix.size(); ++k) {
+                        QVERIFY(pos.apply_usi_move(c.expectedPrefix.at(k).toStdString()));
+                        if (k % 2 == 0) QVERIFY(pos.is_in_check(shogi::Color::White));
+                    }
+                    ++fbaCount;
+                }
+            }
+        }
+        QVERIFY2(infixCount > 0, "Expected at least one CFG Infix-Splice candidate");
+        QVERIFY2(fbaCount > 0, "Expected at least one FBA 2-hop splice candidate");
+    }
+
+    void lineMetricsMdlLogicalDepthAndGen2Cli()
+    {
+        // 1. MDL / 論理的深度（LDI）が計算され、疎局面が過密局面より高 LDI かつ scoreNode には影響しないこと
+        const QString sparseSfen = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
+        const QString denseSfen = QStringLiteral("7nk/7nn/8P/7PP/6PPP/9/9/9/9 b N 1");
+        const QStringList pv1 = {QStringLiteral("N*2c")};
+        const auto mSparse = TsumeLineMetrics::analyzeLine(sparseSfen, pv1);
+        const auto mDense = TsumeLineMetrics::analyzeLine(denseSfen, pv1);
+        QVERIFY(mSparse.has_value());
+        QVERIFY(mDense.has_value());
+        QCOMPARE(mSparse->initialKingFile, 1);
+        QCOMPARE(mSparse->initialKingRank, 1);
+        QVERIFY(mSparse->positionMdlBits > 0.0);
+        QVERIFY(mSparse->logicalDepthIndex > 0.0);
+        QVERIFY(mDense->positionMdlBits > mSparse->positionMdlBits);
+        QVERIFY(mSparse->logicalDepthIndex > mDense->logicalDepthIndex);
+
+        // Exp 8 の知見に従い、scoreNode() は positionMdlBits / logicalDepthIndex に依存しない
+        TsumeLineMetrics::Metrics mutated = *mSparse;
+        mutated.positionMdlBits *= 5.0;
+        mutated.logicalDepthIndex *= 10.0;
+        TsumeLineMetrics::ScoreOptions sOpts;
+        sOpts.targetMoves = 11;
+        QCOMPARE(TsumeLineMetrics::scoreNode(*mSparse, sOpts), TsumeLineMetrics::scoreNode(mutated, sOpts));
+
+        // 2. CLI splice-tsume で Gen-2 フラグおよび JSONL フィールドが出力されること
+        const QString donorLeft = QStringLiteral(
+            "9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h");
+        const QString suffixRight = QStringLiteral(
+            "9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString donorPath = dir.filePath(QStringLiteral("d.txt"));
+        const QString suffixPath = dir.filePath(QStringLiteral("s.txt"));
+        auto writeFile = [](const QString& path, const QByteArray& body) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(body) == body.size();
+        };
+        QVERIFY(writeFile(donorPath, (donorLeft + QLatin1Char('\n')).toUtf8()));
+        QVERIFY(writeFile(suffixPath, (suffixRight + QLatin1Char('\n')).toUtf8()));
+
+        QProcess proc;
+        proc.start(cliExecutablePath(), {
+            QStringLiteral("splice-tsume"),
+            QStringLiteral("--suffix-file"), suffixPath,
+            QStringLiteral("--donor-file"), donorPath,
+            QStringLiteral("--min-target-moves"), QStringLiteral("9"),
+            QStringLiteral("--max-target-moves"), QStringLiteral("15"),
+            QStringLiteral("--max-positions"), QStringLiteral("3"),
+            QStringLiteral("--verify"),
+            QStringLiteral("--rng-seed"), QStringLiteral("42"),
+        });
+        QVERIFY(proc.waitForStarted(10000));
+        QVERIFY(proc.waitForFinished(30000));
+        QCOMPARE(proc.exitCode(), 0);
+
+        bool sawStarted = false;
+        bool sawPosition = false;
+        bool sawFinished = false;
+        for (const QByteArray& raw : proc.readAllStandardOutput().split('\n')) {
+            const QByteArray trimmed = raw.trimmed();
+            if (trimmed.isEmpty()) continue;
+            const QJsonObject obj = QJsonDocument::fromJson(trimmed).object();
+            const QString ev = obj.value(QStringLiteral("event")).toString();
+            if (ev == QLatin1String("started")) {
+                sawStarted = true;
+                QVERIFY(obj.contains(QStringLiteral("introns")));
+                QCOMPARE(obj.value(QStringLiteral("enable_infix")).toBool(), true);
+                QCOMPARE(obj.value(QStringLiteral("enable_fba_multihop")).toBool(), true);
+                QCOMPARE(obj.value(QStringLiteral("immune_filter")).toBool(), true);
+            } else if (ev == QLatin1String("position")) {
+                sawPosition = true;
+                const QString mode = obj.value(QStringLiteral("splice_mode")).toString();
+                QVERIFY(mode == QLatin1String("prefix") || mode == QLatin1String("infix")
+                        || mode == QLatin1String("fba_2hop"));
+                QVERIFY(obj.value(QStringLiteral("hops")).toInt() >= 1);
+                if (mode == QLatin1String("infix")) {
+                    QVERIFY(obj.value(QStringLiteral("infix_cut_ply")).toInt() >= 2);
+                }
+                QVERIFY(obj.value(QStringLiteral("mdl_bits")).toDouble() > 0.0);
+                QVERIFY(obj.value(QStringLiteral("logical_depth")).toDouble() > 0.0);
+            } else if (ev == QLatin1String("finished")) {
+                sawFinished = true;
+                QVERIFY(obj.contains(QStringLiteral("skipped_immune")));
+                QVERIFY(obj.contains(QStringLiteral("immune_epitopes")));
+            }
+        }
+        QVERIFY(sawStarted);
+        QVERIFY(sawPosition);
+        QVERIFY(sawFinished);
+
+        // 無効化フラグも正しく反映されること
+        QProcess procOff;
+        procOff.start(cliExecutablePath(), {
+            QStringLiteral("splice-tsume"),
+            QStringLiteral("--suffix-file"), suffixPath,
+            QStringLiteral("--donor-file"), donorPath,
+            QStringLiteral("--min-target-moves"), QStringLiteral("9"),
+            QStringLiteral("--max-target-moves"), QStringLiteral("15"),
+            QStringLiteral("--max-positions"), QStringLiteral("1"),
+            QStringLiteral("--no-infix"),
+            QStringLiteral("--no-fba-multihop"),
+            QStringLiteral("--no-immune-filter"),
+            QStringLiteral("--rng-seed"), QStringLiteral("42"),
+        });
+        QVERIFY(procOff.waitForStarted(10000));
+        QVERIFY(procOff.waitForFinished(30000));
+        QCOMPARE(procOff.exitCode(), 0);
+        bool sawOffFlags = false;
+        for (const QByteArray& raw : procOff.readAllStandardOutput().split('\n')) {
+            const QJsonObject obj = QJsonDocument::fromJson(raw.trimmed()).object();
+            if (obj.value(QStringLiteral("event")).toString() == QLatin1String("started")) {
+                QCOMPARE(obj.value(QStringLiteral("enable_infix")).toBool(), false);
+                QCOMPARE(obj.value(QStringLiteral("enable_fba_multihop")).toBool(), false);
+                QCOMPARE(obj.value(QStringLiteral("immune_filter")).toBool(), false);
+                sawOffFlags = true;
+            }
+        }
+        QVERIFY(sawOffFlags);
     }
 
     void komoringRetrogradeIntegration()

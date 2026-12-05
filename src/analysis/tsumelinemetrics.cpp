@@ -14,10 +14,13 @@
 #include <QSet>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <string>
 #include <tuple>
+#include <unordered_set>
 #include <vector>
 
 namespace TsumeLineMetrics {
@@ -244,6 +247,90 @@ private:
     std::size_t m_second = 0;
 };
 
+double computePositionMdlBits(const shogi::Position& pos)
+{
+    int boardCount = 0;
+    int minR = 9;
+    int maxR = -1;
+    int minC = 9;
+    int maxC = -1;
+    std::array<int, 32> typeCounts{};
+    for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+        const int piece = pos.piece_at(sq);
+        if (piece == 0) continue;
+        ++boardCount;
+        const int r = shogi::square_row(sq);
+        const int c = shogi::square_col(sq);
+        minR = std::min(minR, r);
+        maxR = std::max(maxR, r);
+        minC = std::min(minC, c);
+        maxC = std::max(maxC, c);
+        ++typeCounts[static_cast<std::size_t>(piece + 15)];
+    }
+    if (boardCount <= 0) return 100.0;
+
+    const int boxArea = std::max(1, (maxR - minR + 1) * (maxC - minC + 1));
+    const double coordBits = std::log2(static_cast<double>(std::max(2, boxArea)));
+    double entropy = 0.0;
+    for (const int cnt : typeCounts) {
+        if (cnt > 0) {
+            const double p = static_cast<double>(cnt) / static_cast<double>(boardCount);
+            entropy -= p * std::log2(p);
+        }
+    }
+    double handBits = 0.0;
+    for (int k = 1; k <= 7; ++k) {
+        const int c = pos.hand_count(Color::Black, static_cast<PieceType>(k));
+        if (c > 0) handBits += 3.0 + std::log2(static_cast<double>(c + 1));
+    }
+    return 8.0 + static_cast<double>(boardCount) * (coordBits + entropy + 1.5) + handBits;
+}
+
+double computeLogicalDepthIndex(const std::vector<std::string>& relTokens, int plies,
+                                double nonKingCausalRatio, double kPosBits)
+{
+    std::unordered_set<std::string> uniqueBlocks;
+    for (std::size_t i = 0; i + 1 < relTokens.size(); i += 2) {
+        uniqueBlocks.insert(relTokens[i] + "|" + relTokens[i + 1]);
+    }
+    std::unordered_set<std::string> lzDict;
+    std::string buf;
+    int lzPhrases = 0;
+    for (const std::string& tok : relTokens) {
+        buf += tok;
+        buf.push_back(';');
+        if (lzDict.find(buf) == lzDict.end()) {
+            lzDict.insert(buf);
+            ++lzPhrases;
+            buf.clear();
+        }
+    }
+    if (!buf.empty()) ++lzPhrases;
+
+    const double nonTrivialPlies = static_cast<double>(plies) * (0.5 + 0.5 * std::clamp(nonKingCausalRatio, 0.0, 1.0));
+    const double uniqFactor = static_cast<double>(uniqueBlocks.size())
+        / std::max(1.0, static_cast<double>(plies / 2));
+    const double causalDepth = nonTrivialPlies * (0.6 + 0.4 * uniqFactor) + 2.0 * static_cast<double>(lzPhrases);
+    return 100.0 * causalDepth / std::max(10.0, kPosBits);
+}
+
+std::string encodeRelativeToken(const QString& moveStr, const UsiMove& parsed, int kingSq)
+{
+    const int kr = (kingSq >= 0) ? shogi::square_row(kingSq) : 0;
+    const int kc = (kingSq >= 0) ? shogi::square_col(kingSq) : 0;
+    const int tr = (parsed.to.rank - 1) - kr;
+    const int tc = (9 - parsed.to.file) - kc;
+    if (parsed.isDrop()) {
+        return std::string(1, 'D') + moveStr.at(0).toLatin1() + ":" + std::to_string(tr) + "," + std::to_string(tc);
+    }
+    const int fr = (parsed.from.rank - 1) - kr;
+    const int fc = (9 - parsed.from.file) - kc;
+    std::string tok = "M" + std::to_string(fr) + "," + std::to_string(fc) + ">"
+        + std::to_string(tr) + "," + std::to_string(tc);
+    if (parsed.promote) tok.push_back('+');
+    return tok;
+}
+
 } // namespace
 
 int countImmediateMates(const QString& sfen)
@@ -269,6 +356,10 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
     Metrics m;
     m.plies = static_cast<int>(pv.size());
     m.initialKingFile = 9 - shogi::square_col(initialKing);
+    m.initialKingRank = shogi::square_row(initialKing) + 1;
+    m.positionMdlBits = computePositionMdlBits(pos);
+    std::vector<std::string> relTokens;
+    relTokens.reserve(static_cast<std::size_t>(pv.size()));
 
     // 開始局面の駒数カウント
     for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
@@ -296,6 +387,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
         const bool isAttack = (i % 2 == 0);
         const std::optional<UsiMove> parsed = UsiMove::parse(moveStr);
         if (!parsed) return std::nullopt;
+        relTokens.push_back(encodeRelativeToken(moveStr, *parsed, prevKing));
         const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
         const int fromSq = parsed->isDrop()
             ? -1
@@ -368,6 +460,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
     m.nonKingCausalRatio = (attackMoves > 1)
         ? static_cast<double>(nonKingCausalDeps) / static_cast<double>(attackMoves - 1)
         : 1.0;
+    m.logicalDepthIndex = computeLogicalDepthIndex(relTokens, m.plies, m.nonKingCausalRatio, m.positionMdlBits);
 
     m.distinctKingSquares = static_cast<int>(kingSquares.size());
     for (int kind = 1; kind <= 7; ++kind) {

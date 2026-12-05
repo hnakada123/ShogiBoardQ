@@ -512,12 +512,16 @@ set(SRC_ANALYSIS
     src/analysis/tsumelocalscreen.h
     src/analysis/tsumelocalsolver.cpp
     src/analysis/tsumelocalsolver.h
+    src/analysis/tsumeimmunefilter.cpp
+    src/analysis/tsumeimmunefilter.h
     src/analysis/tsumemateengineclient.cpp
     src/analysis/tsumemateengineclient.h
     src/analysis/tsumematequerylink.cpp
     src/analysis/tsumematequerylink.h
     src/analysis/tsumeretrogradebeam.cpp
     src/analysis/tsumeretrogradebeam.h
+    src/analysis/tsumeretrogradeportfolio.cpp
+    src/analysis/tsumeretrogradeportfolio.h
     src/analysis/tsumeexonsplicer.cpp
     src/analysis/tsumeexonsplicer.h
     src/analysis/tsumeretrogradecheckpoint.cpp

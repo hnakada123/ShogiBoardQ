@@ -123,6 +123,7 @@ TsumeRetrogradeBeam::Config TsumeRetrogradeGenerator::beamConfig() const
     config.hasSeedLines = !m_settings.seedSfens.isEmpty();
     config.preferZeroLoss = m_settings.preferZeroLoss;
     config.enableWellTemperedCv = m_settings.enableWellTemperedCv;
+    config.enablePortfolioEconomics = m_settings.enablePortfolioEconomics;
     return config;
 }
 
@@ -201,6 +202,8 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
     m_fastCacheOrder.clear();
     m_fastCache.clear();
     m_strictCache.clear();
+    m_immuneLib.clear();
+    m_immuneSkipped = 0;
 
     if (m_settings.resumeFromCheckpoint) {
         if (m_settings.checkpointPath.isEmpty()) {
@@ -259,6 +262,11 @@ void TsumeRetrogradeGenerator::addSeedLine(const QString& raw)
 void TsumeRetrogradeGenerator::addDonorLine(const QString& raw)
 {
     m_beam.addDonorLine(raw);
+}
+
+void TsumeRetrogradeGenerator::addImmuneEpitope(const QString& token)
+{
+    if (m_settings.enableImmuneFilter) m_immuneLib.addSerialized(token);
 }
 
 bool TsumeRetrogradeGenerator::ingestInputs()
@@ -623,6 +631,13 @@ void TsumeRetrogradeGenerator::submitTargetCandidate(const MateAnswer& answer, i
         return;
     }
 
+    // 獲得免疫（O(1)ハッシュ照合）：既知の余詰エピトープ（厳密盤面＋持駒単調包含＋両合法王手）を持つ候補を事前遮断
+    if (m_settings.enableImmuneFilter
+        && m_immuneLib.matchesLine(targetSfen, targetPv, m_settings.allowFinalMoveAlternatives)) {
+        ++m_immuneSkipped;
+        return;
+    }
+
     // 外部エンジンの厳密証明へ送る前に内蔵探索（61手以下は反復深化・63手超は軽量 df-pn）で明白な余詰を事前弾き
     const TsumeLocalScreen::MainLineCook preCook =
         m_localSolver->quickMainLineCookCheck(targetSfen, targetPv, 2, *m_cancelFlag);
@@ -772,11 +787,17 @@ void TsumeRetrogradeGenerator::finishCertifier()
         }
         // 余詰で棄却された場合はリペアキューに戻して修復を試みる。
         // 途中の余詰は1段目（修復で作った候補でない）に限る（submitTargetCandidate と同じ）
-        if (cert->rejectionReason() == TsumeStrictCertifier::RejectionReason::Multiple && cert->cookInfo()
-            && (cert->cookInfo()->ply == 0 || m_activeCertifierAllowTrim)) {
+        if (cert->rejectionReason() == TsumeStrictCertifier::RejectionReason::Multiple && cert->cookInfo()) {
             const TsumeStrictCertifier::CookInfo& cook = *cert->cookInfo();
-            m_beam.addToRepairQueue(cert->candidateSfen(), {cook.path, cook.mainMove, cook.cookMove},
-                                    m_settings.targetMoves);
+            if (m_settings.enableImmuneFilter) {
+                const QString token = m_immuneLib.learnFromLine(cert->candidateSfen(), cook.path,
+                                                                cook.mainMove, cook.cookMove);
+                if (!token.isEmpty()) emit immuneEpitopeLearned(token);
+            }
+            if (cook.ply == 0 || m_activeCertifierAllowTrim) {
+                m_beam.addToRepairQueue(cert->candidateSfen(), {cook.path, cook.mainMove, cook.cookMove},
+                                        m_settings.targetMoves);
+            }
         }
         // 余詰・駒余りで棄却された目標手数候補は、1段目に限り不要な1枚を落として再試行する（再帰増殖は防止）
         if (m_activeCertifierAllowTrim
@@ -827,6 +848,8 @@ TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
     p.certifiedInconclusive = stats.certifiedInconclusive;
     p.repairSucceeded = stats.repairSucceeded;
     p.engineRestarts = stats.engineRestarts;
+    p.immuneSkipped = m_immuneSkipped;
+    p.immuneEpitopes = m_immuneLib.size();
     p.elapsedMs = elapsedMs();
     return p;
 }
@@ -857,6 +880,9 @@ QJsonObject TsumeRetrogradeGenerator::buildCheckpointJson() const
     }
     m_beam.writeJson(root, elapsedMs(), inFlight);
     root[QStringLiteral("strict_cache")] = m_strictCache.toJson();
+    if (!m_immuneLib.isEmpty()) {
+        root[QStringLiteral("immune_epitopes")] = QJsonArray::fromStringList(m_immuneLib.exportSerialized(512));
+    }
 
     if (m_activeCertifier && !m_activeCertifier->isDone()) {
         root[QStringLiteral("active_certifier")] = m_activeCertifier->toJson();
@@ -908,6 +934,9 @@ bool TsumeRetrogradeGenerator::loadCheckpointFile(const QString& path, QString* 
 
     m_beam.readJson(*root);
     m_strictCache.loadJson(root->value(QStringLiteral("strict_cache")).toArray());
+    for (const auto& ep : root->value(QStringLiteral("immune_epitopes")).toArray()) {
+        m_immuneLib.addSerialized(ep.toString());
+    }
     m_activeCertifierAllowTrim = root->value(QStringLiteral("active_certifier_allow_trim")).toBool(true);
 
     if (root->contains(QStringLiteral("active_certifier"))) {

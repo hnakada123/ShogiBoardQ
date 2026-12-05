@@ -4,6 +4,7 @@
 #include "tsumelocalsolver.h"
 
 #include "tsumegeneratorlimits.h"
+#include "tsumeimmunefilter.h"
 #include "tsumepositionops.h"
 #include "tsumeproofnumbersearch.h"
 #include "tsumesearchlimits.h"
@@ -167,6 +168,15 @@ TsumeLocalScreen::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
 {
     const int n = static_cast<int>(pv.size());
     if (n < 3 || n > TsumeGeneratorLimits::kMaxTargetMoves || n % 2 == 0) return {};
+
+    // 自然免疫（約0.5ms・数学的100%健全）：長手数（15手以上）の 1-ply非限定/成不成・2-ply手順前後/遠回り合流を探索前に即検出
+    if (n >= 15) {
+        const TsumeImmuneFilter::ConfluenceCook conf = TsumeImmuneFilter::detectSoundConfluence(sfen, pv, true, true);
+        if (conf.ply >= 0 && !conf.cookMove.isEmpty()) {
+            return {conf.ply, conf.mainMove, conf.cookMove};
+        }
+    }
+
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     const shogi::Color attacker = pos.side_to_move();
