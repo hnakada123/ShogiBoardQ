@@ -260,6 +260,9 @@ void ProofTable::beginSearch()
     m_discardedVerdicts = 0;
     m_proofHeads.reset(kInitialSlots);
     m_proofs.clear();
+    m_refutationHeads.reset(std::min(kInitialSlots, m_verdictSlots));
+    m_refutations.clear();
+    m_refutationMeta.clear();
     m_estimates.prepare();
     m_pathDisproofs.prepare();
 }
@@ -279,6 +282,7 @@ std::uint64_t ProofTable::estimateKey(std::uint64_t key, int depth)
 
 const Proof* ProofTable::findProof(const Site& site, int remaining) const
 {
+    if (m_proofs.empty()) return nullptr;
     const std::uint32_t* head = m_proofHeads.find(site.board);
     if (!head) return nullptr;
     const Proof* best = nullptr;
@@ -316,6 +320,114 @@ bool ProofTable::storeProof(const Site& site, Hand proofHand, int length)
     return true;
 }
 
+const Refutation* ProofTable::findRefutation(const Site& site, int remaining) const
+{
+    if (m_refutations.empty()) return nullptr;
+    const std::uint32_t* head = m_refutationHeads.find(site.board);
+    if (!head) return nullptr;
+    const Refutation* best = nullptr;
+    for (std::uint32_t index = *head; index != 0;) {
+        const Refutation& entry = m_refutations[index - 1];
+        const bool always = entry.validUpTo == kRefutedAlways;
+        if ((always || static_cast<int>(entry.validUpTo) >= remaining) && entry.hand.covers(site.hand)) {
+            if (always) return &entry;
+            best = &entry;
+        }
+        index = entry.next;
+    }
+    return best;
+}
+
+void ProofTable::pruneRefutations()
+{
+    if (m_refutations.empty()) {
+        m_refutationHeads.clear();
+        m_refutationMeta.clear();
+        return;
+    }
+    std::vector<std::uint32_t> works;
+    works.reserve(m_refutationMeta.size());
+    for (const RefutationMeta& meta : m_refutationMeta) works.push_back(meta.work);
+    const auto middle = works.begin() + static_cast<std::ptrdiff_t>(works.size() / 2);
+    std::nth_element(works.begin(), middle, works.end());
+    const std::uint32_t threshold = *middle;
+
+    const std::size_t before = m_refutations.size();
+    std::vector<Refutation> kept;
+    std::vector<RefutationMeta> keptMeta;
+    kept.reserve(before / 2 + 1);
+    keptMeta.reserve(before / 2 + 1);
+    for (std::size_t i = 0; i < before; ++i) {
+        if (m_refutationMeta[i].work > threshold) {
+            kept.push_back(m_refutations[i]);
+            keptMeta.push_back(m_refutationMeta[i]);
+        }
+    }
+    if (kept.empty() && before > 1) {
+        // すべて同じ仕事量だった場合は新しい側を一部だけ残して確実に空きを作る
+        const std::size_t keepCount = std::max<std::size_t>(1, before / 4);
+        const std::size_t start = before - keepCount;
+        kept.insert(kept.end(), m_refutations.begin() + static_cast<std::ptrdiff_t>(start), m_refutations.end());
+        keptMeta.insert(keptMeta.end(), m_refutationMeta.begin() + static_cast<std::ptrdiff_t>(start),
+                        m_refutationMeta.end());
+    }
+
+    m_refutationHeads.clear();
+    m_refutations.clear();
+    m_refutationMeta.clear();
+    const std::size_t maxEntries = std::max<std::size_t>(kMinSlots, m_verdictSlots);
+    for (std::size_t i = 0; i < kept.size(); ++i) {
+        if (m_refutations.size() >= maxEntries) break;
+        std::uint32_t* head = m_refutationHeads.obtain(keptMeta[i].board, m_verdictSlots);
+        if (!head) break;
+        kept[i].next = *head;
+        m_refutations.push_back(kept[i]);
+        m_refutationMeta.push_back(keptMeta[i]);
+        *head = static_cast<std::uint32_t>(m_refutations.size());
+    }
+    m_discardedVerdicts += before - m_refutations.size();
+}
+
+bool ProofTable::storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work)
+{
+    const std::uint16_t valid = limited
+        ? static_cast<std::uint16_t>(std::clamp(remaining, 0, static_cast<int>(kRefutedAlways) - 1))
+        : kRefutedAlways;
+    const std::uint32_t workSat = saturated(work, kInfinite);
+
+    std::uint32_t* head = m_refutationHeads.obtain(site.board, m_verdictSlots);
+    if (!head) {
+        pruneRefutations();
+        head = m_refutationHeads.obtain(site.board, m_verdictSlots);
+        if (!head) return false;
+    }
+    for (std::uint32_t index = *head; index != 0;) {
+        Refutation& entry = m_refutations[index - 1];
+        RefutationMeta& meta = m_refutationMeta[index - 1];
+        if (entry.hand.covers(disproofHand) && entry.validUpTo >= valid) {
+            meta.work = std::max(meta.work, workSat);
+            return true;
+        }
+        if (disproofHand.covers(entry.hand) && valid >= entry.validUpTo) {
+            entry.hand = disproofHand;
+            entry.validUpTo = valid;
+            meta.work = std::max(meta.work, workSat);
+            return true;
+        }
+        index = entry.next;
+    }
+    const std::size_t maxEntries = std::max<std::size_t>(kMinSlots, m_verdictSlots);
+    if (m_refutations.size() >= maxEntries) {
+        pruneRefutations();
+        head = m_refutationHeads.obtain(site.board, m_verdictSlots);
+        if (!head || m_refutations.size() >= maxEntries) return false;
+    }
+    m_refutations.push_back(Refutation{disproofHand, valid, *head});
+    m_refutationMeta.push_back(RefutationMeta{site.board, workSat});
+    *head = static_cast<std::uint32_t>(m_refutations.size());
+    return true;
+}
+
 Verdict* ProofTable::obtainVerdict(std::uint64_t key)
 {
     if (Verdict* verdict = m_verdicts.obtain(key, m_verdictSlots)) return verdict;
@@ -338,19 +450,6 @@ bool ProofTable::storeAssumedMate(std::uint64_t key, std::uint64_t work)
     if (!verdict) return false;
     verdict->assumedMate = true;
     verdict->work = std::max(verdict->work, saturated(work, kInfinite));
-    return true;
-}
-
-bool ProofTable::storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work)
-{
-    Verdict* verdict = obtainVerdict(key);
-    if (!verdict) return false;
-    verdict->work = std::max(verdict->work, saturated(work, kInfinite));
-    if (!limited) {
-        verdict->refuted = kRefutedAlways;
-    } else if (verdict->refuted != kRefutedAlways) {
-        verdict->refuted = std::max(verdict->refuted, static_cast<std::uint16_t>(std::max(remaining, 0) + 1));
-    }
     return true;
 }
 

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 
 namespace {
 
@@ -115,7 +116,7 @@ TsumeProofNumberSearch::Result TsumeProofNumberSearch::run(int maxPlies, std::ch
 
     Result result;
     checkLimits();
-    const Visit root = m_aborted ? Visit{} : visit({TsumeProof::kInfinite, TsumeProof::kInfinite}, 0, siteOf(m_position));
+    const Visit root = m_aborted ? Visit{} : visit({TsumeProof::kInfinite, TsumeProof::kInfinite}, 0, siteOf(m_position), shogi::Move{});
     if (m_cancelled) {
         result.status = Status::Cancelled;
     } else if (m_aborted) {
@@ -248,7 +249,117 @@ void TsumeProofNumberSearch::checkLimits()
     }
 }
 
-TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int depth, const Site& site)
+int TsumeProofNumberSearch::totalHandCount(int kind) const
+{
+    const shogi::PieceType pt = handPiece(kind);
+    return m_position.hand_count(m_attacker, pt) + m_position.hand_count(shogi::opposite(m_attacker), pt);
+}
+
+TsumeProofNumberSearch::Hand TsumeProofNumberSearch::computeAttackLeafDisproofHand(const Site& site) const
+{
+    Hand dh = site.hand;
+    const int defKingSq = m_position.find_king(shogi::opposite(m_attacker));
+    if (defKingSq < 0) return dh;
+    const shogi::Bitboard empty = ~m_position.occupied();
+    for (int k = 0; k < Hand::kKinds; ++k) {
+        if (site.hand.count(k) != 0) continue;
+        const int tot = totalHandCount(k);
+        if (tot == 0) continue;
+        const shogi::PieceType pt = handPiece(k);
+        if ((m_position.check_targets(pt, m_attacker, defKingSq, m_position.occupied()) & empty).none()) {
+            dh.set(k, tot);
+        }
+    }
+    return dh;
+}
+
+TsumeProofNumberSearch::Hand TsumeProofNumberSearch::computeAttackNodeDisproofHand(const Site& site, int depth) const
+{
+    const auto& moves = m_moves[static_cast<std::size_t>(depth)];
+    const auto& children = m_children[static_cast<std::size_t>(depth)];
+    const int defKingSq = m_position.find_king(shogi::opposite(m_attacker));
+    const shogi::Bitboard empty = ~m_position.occupied();
+
+    Hand dh;
+    for (int k = 0; k < Hand::kKinds; ++k) {
+        const int cur = site.hand.count(k);
+        const int maxTotal = totalHandCount(k);
+        int limitK = maxTotal;
+        if (limitK > cur) {
+            for (std::size_t j = 0; j < children.size(); ++j) {
+                int childAllowed = children[j].disproofHand.count(k);
+                const shogi::Move& mv = moves[j];
+                if (mv.drop) {
+                    if (handKind(mv.piece) == k) childAllowed = std::min(maxTotal, childAllowed + 1);
+                } else {
+                    const int cap = m_position.piece_at(mv.to);
+                    if (cap != 0 && handKind(shogi::piece_type(cap)) == k) {
+                        childAllowed = std::max(0, childAllowed - 1);
+                    }
+                }
+                if (childAllowed < limitK) limitK = childAllowed;
+                if (limitK <= cur) {
+                    limitK = cur;
+                    break;
+                }
+            }
+        }
+        if (cur == 0 && limitK > 0 && defKingSq >= 0) {
+            const shogi::PieceType pt = handPiece(k);
+            if ((m_position.check_targets(pt, m_attacker, defKingSq, m_position.occupied()) & empty).any()) {
+                limitK = 0;
+            }
+        }
+        dh.set(k, std::clamp(limitK, cur, maxTotal));
+    }
+    return dh;
+}
+
+TsumeProofNumberSearch::Hand TsumeProofNumberSearch::computeDefenseDisproofHand(const Site& site, int depth,
+                                                                                const Tally& tally) const
+{
+    const shogi::Move& refMv = m_moves[static_cast<std::size_t>(depth)][tally.refuter];
+    Hand dh = tally.disproofHand;
+    if (refMv.drop) {
+        const int dk = handKind(refMv.piece);
+        const int cap = std::max(0, totalHandCount(dk) - 1);
+        if (dh.count(dk) > cap) dh.set(dk, cap);
+    }
+    for (int k = 0; k < Hand::kKinds; ++k) {
+        const int maxT = totalHandCount(k);
+        const int cur = site.hand.count(k);
+        dh.set(k, std::clamp(dh.count(k), cur, maxT));
+    }
+    return dh;
+}
+
+std::uint32_t TsumeProofNumberSearch::attackInitialPn(const shogi::Move& move, int kingRow, int kingCol,
+                                                      const shogi::Move& prevMove, bool prevWasNonKing) const
+{
+    const int cheb = std::max(std::abs(shogi::square_row(move.to) - kingRow),
+                              std::abs(shogi::square_col(move.to) - kingCol));
+    int score = 0;
+    if (cheb <= 1) score -= 4;
+    else if (move.drop && cheb >= 2) score += 4 + (cheb - 2);
+    else score += cheb;
+
+    // 非玉因果鎖：直前の玉方手（玉移動以外）が関与したマスを消費する王手を最優先
+    if (prevWasNonKing) {
+        if (move.to == prevMove.to) score -= 4;
+        else if (!prevMove.drop && (move.to == prevMove.from || (!move.drop && move.from == prevMove.from))) score -= 2;
+    }
+    // 成り王手・捕獲王手を優先
+    if (!move.drop) {
+        if (move.promote) score -= 2;
+        if (m_position.piece_at(move.to) != 0) score -= 2;
+    }
+    if (score >= 5) return 3;
+    if (score >= 1) return 2;
+    return 1;
+}
+
+TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int depth, const Site& site,
+                                                            shogi::Move prevMove)
 {
     const std::uint64_t startNodes = m_nodes;
     ++m_nodes;
@@ -260,11 +371,31 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
     Visit outOfPlies;
     outOfPlies.numbers = {TsumeProof::kInfinite, 0};
     outOfPlies.disproof.limited = true;
+    outOfPlies.disproofHand = site.hand;
     if (attack && remaining <= 0) return outOfPlies;
 
     const std::uint64_t key = keyOf(m_position);
     Visit known;
     if (depth > 0 && concluded(key, site, remaining, known)) return known;
+
+    // 玉方手番で残り手数 <= 1：合法手が1つでもあれば次手残り0で即不詰、無ければ0手詰み
+    if (!attack && depth > 0 && remaining <= 1) {
+        if (!m_position.has_legal_move()) {
+            Visit leaf;
+            if (m_position.is_in_check(m_position.side_to_move())) {
+                leaf.numbers = {0, TsumeProof::kInfinite};
+                leaf.proofHand = withDefenderLimits(Hand{}, site.hand);
+                storeProof(site, leaf.proofHand, 0);
+            } else {
+                storeRefutation(site, site.hand, false, remaining, 1);
+                leaf.numbers = {TsumeProof::kInfinite, 0};
+                leaf.disproofHand = site.hand;
+            }
+            return leaf;
+        }
+        storeRefutation(site, site.hand, true, remaining, 1);
+        return outOfPlies;
+    }
 
     std::vector<shogi::Move>& moves = m_moves[static_cast<std::size_t>(depth)];
     if (attack) m_position.generate_checking_moves(moves);
@@ -277,17 +408,18 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
             leaf.proofHand = withDefenderLimits(Hand{}, site.hand);
             storeProof(site, leaf.proofHand, 0);
         } else {
-            storeRefutation(key, false, remaining, 1);
+            leaf.disproofHand = attack ? computeAttackLeafDisproofHand(site) : site.hand;
+            storeRefutation(site, leaf.disproofHand, false, remaining, 1);
             leaf.numbers = {TsumeProof::kInfinite, 0};
         }
         return leaf;
     }
     if (remaining <= 0) {
-        storeRefutation(key, true, 0, 1);
+        storeRefutation(site, site.hand, true, 0, 1);
         return outOfPlies;
     }
     if (depth >= TsumeProof::kMaxDepth) {
-        m_table.storeEstimate(key, depth, {0, TsumeProof::kInfinite});
+        m_table.storeEstimate(key, estimateDepth(depth), {0, TsumeProof::kInfinite});
         Visit assumed;
         assumed.numbers = {0, TsumeProof::kInfinite};
         assumed.length = TsumeProof::kAssumedLength;
@@ -297,23 +429,29 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::visit(Numbers limit, int d
     const bool lastCheck = attack && remaining <= 2;
     if (lastCheck && moves.size() < kEagerLastChecks && moves.size() >= limit.dn) {
         const Numbers estimate{1, static_cast<std::uint32_t>(moves.size())};
-        m_table.storeEstimate(key, depth, estimate);
+        m_table.storeEstimate(key, estimateDepth(depth), estimate);
         Visit unresolved;
         unresolved.numbers = estimate;
         return unresolved;
     }
 
     std::vector<Child>& children = m_children[static_cast<std::size_t>(depth)];
-    prepareChildren(site, depth, attack, lastCheck, moves, children);
+    prepareChildren(site, depth, attack, lastCheck, prevMove, moves, children);
     const Tally current = searchChildren(key, depth, attack, limit, moves, children);
     if (m_aborted) return {};
     return conclude(key, site, depth, attack, current, m_nodes - startNodes);
 }
 
 void TsumeProofNumberSearch::prepareChildren(const Site& site, int depth, bool attack, bool lastCheck,
-                                             const std::vector<shogi::Move>& moves, std::vector<Child>& children)
+                                             shogi::Move prevMove, const std::vector<shogi::Move>& moves,
+                                             std::vector<Child>& children)
 {
     children.assign(moves.size(), Child{});
+    const int defKingSq = m_position.find_king(shogi::opposite(m_attacker));
+    const int kingRow = defKingSq >= 0 ? shogi::square_row(defKingSq) : 0;
+    const int kingCol = defKingSq >= 0 ? shogi::square_col(defKingSq) : 0;
+    const bool prevWasNonKing = prevMove.is_valid() && (prevMove.drop || prevMove.to != defKingSq);
+
     for (std::size_t i = 0; i < moves.size(); ++i) {
         const shogi::Move& move = moves[i];
         const int captured = m_position.piece_at(move.to);
@@ -321,12 +459,37 @@ void TsumeProofNumberSearch::prepareChildren(const Site& site, int depth, bool a
         m_position.make_move(move, undo);
         children[i].key = keyOf(m_position);
         children[i].site = siteAfter(site, move, captured, attack);
-        const bool mated = lastCheck && judgeAfterLastCheck(children[i]);
+        if (lastCheck) {
+            const bool mated = judgeAfterLastCheck(children[i]);
+            m_position.unmake_move(move, undo);
+            if (mated) {
+                children.resize(i + 1);
+                break;
+            }
+            continue;
+        }
+        if (lookUp(children[i], !attack, depth + 1)) {
+            m_position.unmake_move(move, undo);
+            // 攻め方は即詰み（length==0）のみ即打ち切り（より短い詰みや実証明を見逃さず仮定詰みも避ける）。
+            // 玉方は無条件・手数無制限の不詰が見つかれば残りの応手展開を省ける。
+            if ((attack && children[i].numbers.pn == 0 && children[i].length == 0)
+                || (!attack && children[i].numbers.dn == 0
+                    && children[i].disproof.dependencies.none() && !children[i].disproof.limited)) {
+                children.resize(i + 1);
+                break;
+            }
+            continue;
+        }
         m_position.unmake_move(move, undo);
-        if (mated) break;
-        if (lastCheck) continue;
-        if (!lookUp(children[i], !attack, depth + 1) && !attack && move.drop) {
-            children[i].numbers.dn = 1 + kDropWeight * static_cast<std::uint32_t>(handKind(move.piece));
+
+        if (!attack) {
+            if (move.drop) {
+                children[i].numbers.dn = 1 + kDropWeight * static_cast<std::uint32_t>(handKind(move.piece));
+            } else if (captured == 0 && defKingSq >= 0 && move.from != defKingSq) {
+                children[i].numbers.dn = 2;
+            }
+        } else if (defKingSq >= 0) {
+            children[i].numbers.pn = attackInitialPn(move, kingRow, kingCol, prevMove, prevWasNonKing);
         }
     }
 }
@@ -344,7 +507,7 @@ TsumeProofNumberSearch::Tally TsumeProofNumberSearch::searchChildren(
 
         const std::uint32_t untilSecond = current.second >= TsumeProof::kInfinite
             ? TsumeProof::kInfinite
-            : saturated(std::uint64_t{current.second} + 1 + current.second / 4, TsumeProof::kInfinite);
+            : saturated(std::uint64_t{current.second} + 1 + current.second / 2, TsumeProof::kInfinite);
         Numbers childLimit;
         if (attack) {
             childLimit.pn = std::min(limit.pn, untilSecond);
@@ -356,13 +519,14 @@ TsumeProofNumberSearch::Tally TsumeProofNumberSearch::searchChildren(
         const shogi::Move move = moves[current.best];
         shogi::MoveUndo undo;
         m_position.make_move(move, undo);
-        const Visit child = visit(childLimit, depth + 1, children[current.best].site);
+        const Visit child = visit(childLimit, depth + 1, children[current.best].site, move);
         m_position.unmake_move(move, undo);
         if (m_aborted) break;
         Child& visited = children[current.best];
         visited.numbers = child.numbers;
         visited.length = child.length;
         visited.proofHand = child.proofHand;
+        visited.disproofHand = child.disproofHand;
         visited.disproof = child.disproof;
     }
     m_table.onPath().pop(key);
@@ -371,8 +535,8 @@ TsumeProofNumberSearch::Tally TsumeProofNumberSearch::searchChildren(
 
 bool TsumeProofNumberSearch::judgeAfterLastCheck(Child& child)
 {
-    m_position.generate_legal_moves(m_replies);
-    if (m_replies.empty() && m_position.is_in_check(m_position.side_to_move())) {
+    const bool noLegal = !m_position.has_legal_move();
+    if (noLegal && m_position.is_in_check(m_position.side_to_move())) {
         child.numbers = {0, TsumeProof::kInfinite};
         child.length = 0;
         child.proofHand = withDefenderLimits(Hand{}, child.site.hand);
@@ -380,7 +544,8 @@ bool TsumeProofNumberSearch::judgeAfterLastCheck(Child& child)
         return true;
     }
     child.numbers = {TsumeProof::kInfinite, 0};
-    child.disproof.limited = !m_replies.empty();
+    child.disproof.limited = !noLegal;
+    child.disproofHand = child.site.hand;
     return false;
 }
 
@@ -392,19 +557,19 @@ bool TsumeProofNumberSearch::concluded(std::uint64_t key, const Site& site, int 
         result.proofHand = proof->hand;
         return true;
     }
-    const Verdict* verdict = m_table.findVerdict(key);
-    if (!verdict) return false;
-    if (verdict->assumedMate && m_maxPlies == TsumeProof::kUnlimited) {
-        result.numbers = {0, TsumeProof::kInfinite};
-        result.length = TsumeProof::kAssumedLength;
-        result.proofHand = site.hand;
+    if (const TsumeProof::Refutation* ref = m_table.findRefutation(site, remaining)) {
+        result.numbers = {TsumeProof::kInfinite, 0};
+        result.disproof.limited = (ref->validUpTo != TsumeProof::kRefutedAlways);
+        result.disproofHand = ref->hand;
         return true;
     }
-    const bool always = verdict->refuted == TsumeProof::kRefutedAlways;
-    if (always || (verdict->refuted != 0 && static_cast<int>(verdict->refuted) > remaining)) {
-        result.numbers = {TsumeProof::kInfinite, 0};
-        result.disproof.limited = !always;
-        return true;
+    if (m_maxPlies == TsumeProof::kUnlimited) {
+        if (const Verdict* verdict = m_table.findVerdict(key); verdict && verdict->assumedMate) {
+            result.numbers = {0, TsumeProof::kInfinite};
+            result.length = TsumeProof::kAssumedLength;
+            result.proofHand = site.hand;
+            return true;
+        }
     }
     return false;
 }
@@ -417,10 +582,12 @@ bool TsumeProofNumberSearch::lookUp(Child& child, bool childAttacks, int childDe
         child.numbers = known.numbers;
         child.length = known.length;
         child.proofHand = known.proofHand;
+        child.disproofHand = known.disproofHand;
         child.disproof = known.disproof;
         return true;
     }
     child.numbers = {TsumeProof::kInfinite, 0};
+    child.disproofHand = child.site.hand;
     if (childAttacks && remaining <= 0) {
         child.disproof.limited = true;
         return true;
@@ -431,7 +598,7 @@ bool TsumeProofNumberSearch::lookUp(Child& child, bool childAttacks, int childDe
     }
     if (m_table.recallPathDisproof(child.key, remaining, child.disproof)) return true;
     child.numbers = {};
-    if (const Numbers* estimate = m_table.findEstimate(child.key, childDepth)) {
+    if (const Numbers* estimate = m_table.findEstimate(child.key, estimateDepth(childDepth))) {
         child.numbers = *estimate;
         if (estimate->pn == 0) child.length = TsumeProof::kAssumedLength;
         return true;
@@ -486,6 +653,7 @@ TsumeProofNumberSearch::Tally TsumeProofNumberSearch::tally(const std::vector<Ch
                 if (better) {
                     result.disproof = disproof;
                     result.refuter = i;
+                    result.disproofHand = children[i].disproofHand;
                 }
             }
             anyDisproven = true;
@@ -536,7 +704,7 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::conclude(std::uint64_t key
         return result;
     }
     if (tally.numbers.dn != 0) {
-        m_table.storeEstimate(key, depth, tally.numbers);
+        m_table.storeEstimate(key, estimateDepth(depth), tally.numbers);
         return result;
     }
     if (depth == 0 && !attack) m_rootReply = m_moves[0][tally.refuter];
@@ -561,8 +729,12 @@ TsumeProofNumberSearch::Visit TsumeProofNumberSearch::conclude(std::uint64_t key
     const bool limited = tally.disproof.limited;
     const int remaining = remainingAt(depth);
     result.disproof.limited = limited;
+    result.disproofHand = site.hand;
     if (above.none()) {
-        storeRefutation(key, limited, remaining, work);
+        result.disproofHand = attack
+            ? computeAttackNodeDisproofHand(site, depth)
+            : computeDefenseDisproofHand(site, depth, tally);
+        storeRefutation(site, result.disproofHand, limited, remaining, work);
         return result;
     }
     if (!above.incomplete) m_table.rememberPathDisproof(key, above, limited ? remaining : TsumeProof::kUnlimited);
@@ -621,7 +793,8 @@ void TsumeProofNumberSearch::storeAssumedMate(std::uint64_t key, std::uint64_t w
     if (!m_table.storeAssumedMate(key, work)) m_aborted = true;
 }
 
-void TsumeProofNumberSearch::storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work)
+void TsumeProofNumberSearch::storeRefutation(const Site& site, Hand disproofHand, bool limited,
+                                             int remaining, std::uint64_t work)
 {
-    if (!m_table.storeRefutation(key, limited, remaining, work)) m_aborted = true;
+    if (!m_table.storeRefutation(site, disproofHand, limited, remaining, work)) m_aborted = true;
 }

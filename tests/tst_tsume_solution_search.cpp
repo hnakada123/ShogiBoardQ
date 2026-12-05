@@ -307,6 +307,77 @@ private slots:
         QVERIFY(TsumeCollection::validMateLine(problem35().sfen, QStringList{QStringLiteral("2f3e")} + replies));
     }
 
+    /// 反証駒優越表（ProofTable::storeRefutation / findRefutation）の包含関係・手数上限・打ち歩詰め整合性
+    void disproofDominanceRespectsHandAndUchifuzume()
+    {
+        // 1) 反証駒表の優越判定: hand <= disproofHand かつ remaining <= validUpTo のみヒットする
+        TsumeProof::ProofTable table;
+        table.beginSearch();
+        TsumeProof::Hand dh;
+        dh.set(0, 1); // 歩1
+        dh.set(4, 2); // 金2
+        const TsumeProof::Site baseSite{0x123456789ABCDEFULL, dh};
+        QVERIFY(table.storeRefutation(baseSite, dh, true, 7, 10));
+
+        TsumeProof::Hand smaller = dh;
+        smaller.set(4, 1);
+        QVERIFY(table.findRefutation({baseSite.board, smaller}, 7) != nullptr);
+        QVERIFY(table.findRefutation({baseSite.board, smaller}, 5) != nullptr);
+        QVERIFY(table.findRefutation({baseSite.board, smaller}, 9) == nullptr);
+        QVERIFY(table.findRefutation({baseSite.board, smaller}, TsumeProof::kUnlimited) == nullptr);
+
+        TsumeProof::Hand larger = dh;
+        larger.set(4, 3);
+        QVERIFY(table.findRefutation({baseSite.board, larger}, 5) == nullptr);
+
+        // 無条件不詰（limited == false）で上書きされると kUnlimited でもヒットする
+        QVERIFY(table.storeRefutation(baseSite, dh, false, TsumeProof::kUnlimited, 20));
+        const TsumeProof::Refutation* always = table.findRefutation({baseSite.board, smaller}, TsumeProof::kUnlimited);
+        QVERIFY(always != nullptr);
+        QCOMPARE(always->validUpTo, TsumeProof::kRefutedAlways);
+
+        // 2) 打ち歩詰め局面で攻め方・玉方の持ち駒が変わっても不詰/詰みの結論が崩れない
+        std::atomic_bool stop{false};
+        Proof search;
+        const shogi::Position uchifuzumeWithDefHand = positionOf(QStringLiteral("7nk/7p1/7G1/9/9/9/9/9/9 b P2s 1"));
+        QCOMPARE(search.solve(uchifuzumeWithDefHand, shogi::Color::Black, Proof::kNoPlyLimit, kAmpleMs, stop).status,
+                 Proof::Status::NoMate);
+        const shogi::Position mateWithLance = positionOf(QStringLiteral("7nk/7p1/7G1/9/9/9/9/9/9 b PL2s 1"));
+        const auto mateRes = search.solveLine(mateWithLance, shogi::Color::Black, Proof::kNoPlyLimit, kAmpleMs, stop);
+        QCOMPARE(mateRes.status, Proof::Status::Mate);
+        QVERIFY(mateRes.exact);
+        QCOMPARE(mateRes.plies, 1);
+
+        // 3) 7手詰の攻め方持ち駒を1枚減らした局面群（不詰・長手数化が混在）で反復深化探索と完全一致する
+        shogi::TsumeSearch iterativeSearch;
+        for (int index = 0; index < 30; ++index) {
+            shogi::Position pos = positionOf(m_seven[index].sfen);
+            const shogi::Color attacker = pos.side_to_move();
+            bool removed = false;
+            for (const shogi::PieceType pt : {shogi::PieceType::Rook, shogi::PieceType::Bishop, shogi::PieceType::Gold,
+                                              shogi::PieceType::Silver, shogi::PieceType::Knight,
+                                              shogi::PieceType::Lance, shogi::PieceType::Pawn}) {
+                const int cnt = pos.hand_count(attacker, pt);
+                if (cnt > 0) {
+                    pos.set_hand_count(attacker, pt, cnt - 1);
+                    removed = true;
+                    break;
+                }
+            }
+            if (!removed) continue;
+            const auto iter = iterativeSearch.solve(pos, attacker, 11, kAmpleMs, stop);
+            const auto dfpn = search.solve(pos, attacker, 11, kAmpleMs, stop);
+            const QByteArray where = QStringLiteral("reduced 7-ply #%1").arg(index + 1).toUtf8();
+            if (iter.status == shogi::TsumeStatus::Mate) {
+                QVERIFY2(dfpn.status == Proof::Status::Mate && dfpn.exact && dfpn.plies == iter.plies,
+                         where.constData());
+            } else if (iter.status == shogi::TsumeStatus::NoMate) {
+                QVERIFY2(dfpn.status == Proof::Status::NoMate || dfpn.status == Proof::Status::TooLong,
+                         where.constData());
+            }
+        }
+    }
+
     void stopAndTimeLimit()
     {
         // 31手詰の第276問: 最短の手数を確かめるのに数秒かかる（正解以外の初手 ３二-２二 が、30手近く王手が続いて詰まない）

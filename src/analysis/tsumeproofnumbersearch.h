@@ -95,6 +95,7 @@ private:
         Numbers numbers;
         int length = 0;              ///< 詰み（pn == 0）: 証明した手順の長さ
         Hand proofHand;              ///< 詰み（pn == 0）: その証明に要る攻め方の持ち駒
+        Hand disproofHand;           ///< 不詰（dn == 0）: 不詰が保たれる攻め方の持ち駒上限（反証駒）
         Disproof disproof;           ///< 不詰（dn == 0）が頼っているもの
     };
 
@@ -104,6 +105,7 @@ private:
         Numbers numbers;
         int length = 0;
         Hand proofHand;
+        Hand disproofHand;
         Disproof disproof;
     };
 
@@ -116,6 +118,7 @@ private:
         std::size_t shortest = 0;
         std::size_t longest = 0;
         std::size_t refuter = 0;
+        Hand disproofHand;
         Disproof disproof;
     };
 
@@ -134,8 +137,8 @@ private:
     bool findMatingMove(int plies, shogi::Move& move);
     void followLine(Result& result, std::chrono::steady_clock::time_point deadline);
 
-    Visit visit(Numbers limit, int depth, const Site& site);
-    void prepareChildren(const Site& site, int depth, bool attack, bool lastCheck,
+    Visit visit(Numbers limit, int depth, const Site& site, shogi::Move prevMove);
+    void prepareChildren(const Site& site, int depth, bool attack, bool lastCheck, shogi::Move prevMove,
                          const std::vector<shogi::Move>& moves, std::vector<Child>& children);
     Tally searchChildren(std::uint64_t key, int depth, bool attack, Numbers limit,
                          const std::vector<shogi::Move>& moves, std::vector<Child>& children);
@@ -144,6 +147,13 @@ private:
     bool lookUp(Child& child, bool childAttacks, int childDepth) const;
     bool concluded(std::uint64_t key, const Site& site, int remaining, Visit& result) const;
     Visit conclude(std::uint64_t key, const Site& site, int depth, bool attack, const Tally& tally, std::uint64_t work);
+    Hand computeAttackLeafDisproofHand(const Site& site) const;
+    Hand computeAttackNodeDisproofHand(const Site& site, int depth) const;
+    Hand computeDefenseDisproofHand(const Site& site, int depth, const Tally& tally) const;
+    std::uint32_t attackInitialPn(const shogi::Move& move, int kingRow, int kingCol,
+                                  const shogi::Move& prevMove, bool prevWasNonKing) const;
+    int totalHandCount(int kind) const;
+    int estimateDepth(int depth) const { return m_maxPlies == TsumeProof::kUnlimited ? 0 : depth; }
 
     Site siteOf(const shogi::Position& position) const;
     Site siteAfter(const Site& site, const shogi::Move& move, int captured, bool attack) const;
@@ -151,7 +161,7 @@ private:
     Hand withDefenderLimits(Hand proofHand, Hand attackerHand) const;
     void storeProof(const Site& site, Hand proofHand, int length);
     void storeAssumedMate(std::uint64_t key, std::uint64_t work);
-    void storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work);
+    void storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work);
     void checkLimits();
     int remainingAt(int depth) const { return m_maxPlies - depth; }
 
@@ -161,7 +171,6 @@ private:
     TsumeProof::ProofTable m_table;
     std::vector<std::vector<shogi::Move>> m_moves;
     std::vector<std::vector<Child>> m_children;
-    std::vector<shogi::Move> m_replies;
     std::uint64_t m_nodes = 0;
     bool m_aborted = false;
     bool m_cancelled = false;

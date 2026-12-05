@@ -71,11 +71,23 @@ struct Proof {
     std::uint32_t next = 0;           ///< 同じ盤の次の結論（m_proofs の番号 + 1。0 は終わり）
 };
 
-/// 局面の結論のうち、局面ごとに覚えるもの（どの手順から来ても成り立つ）
+/// 不詰の結論（ホット部・16バイト）。盤が同じ局面のうち、攻め方の持ち駒が hand 以下のものは validUpTo 手以内には詰まない
+struct Refutation {
+    Hand hand;                        ///< 反証駒（これ以下の持ち駒なら不詰）
+    std::uint16_t validUpTo = 0;      ///< kRefutedAlways: 何手でも詰まない。それ以外: validUpTo 手以内不詰
+    std::uint32_t next = 0;           ///< 同じ盤の次の結論（m_refutations の番号 + 1。0 は終わり）
+};
+
+/// 不詰の結論のコールド部（登録・満杯退避時のみ参照し、findRefutation のキャッシュ効率を保つ）
+struct RefutationMeta {
+    std::uint64_t board = 0;          ///< 盤（と手番）の鍵（満杯時の退避再構築用）
+    std::uint32_t work = 0;           ///< 結論を得るのに調べた局面の数（満杯時の退避判定用）
+};
+
+/// 局面の結論のうち、局面ごとに覚えるもの（深さ上限の仮定詰み）
 struct Verdict {
     /// 深さの上限で詰みと仮定した局面に頼った詰み（手数は分からない。手数を限らない探索の間だけ使う）
     bool assumedMate = false;
-    std::uint16_t refuted = 0;        ///< 0: なし。kRefutedAlways: 何手でも詰まない。それ以外: (値 - 1) 手以内には詰まない
     /// 結論を得るのに調べた局面の数（上限で止める）。表が一杯になったら、少ないもの（調べ直しやすい）から捨てる
     std::uint32_t work = 0;
 };
@@ -293,10 +305,15 @@ public:
     const Proof* findProof(const Site& site, int remaining) const;
     bool storeProof(const Site& site, Hand proofHand, int length);
 
-    const Verdict* findVerdict(std::uint64_t key) const { return m_verdicts.find(key); }
+    const Refutation* findRefutation(const Site& site, int remaining) const;
+    bool storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work);
+
+    const Verdict* findVerdict(std::uint64_t key) const
+    {
+        return m_verdicts.size() == 0 ? nullptr : m_verdicts.find(key);
+    }
     Verdict* obtainVerdict(std::uint64_t key);
     bool storeAssumedMate(std::uint64_t key, std::uint64_t work);
-    bool storeRefutation(std::uint64_t key, bool limited, int remaining, std::uint64_t work);
 
     const Numbers* findEstimate(std::uint64_t key, int depth) const;
     void storeEstimate(std::uint64_t key, int depth, Numbers numbers);
@@ -311,10 +328,14 @@ public:
 
 private:
     static std::uint64_t estimateKey(std::uint64_t key, int depth);
+    void pruneRefutations();
 
     HashTable<Verdict> m_verdicts;
     HashTable<std::uint32_t> m_proofHeads;
     std::vector<Proof> m_proofs;
+    HashTable<std::uint32_t> m_refutationHeads;
+    std::vector<Refutation> m_refutations;
+    std::vector<RefutationMeta> m_refutationMeta;
     EstimateTable m_estimates;
     PathTable m_onPath;
     PathDisproofTable m_pathDisproofs;
