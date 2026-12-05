@@ -1,10 +1,11 @@
 # 科学理論の長手数詰将棋生成への応用：定量検証と ShogiBoardQ 本体実装・70〜100手超への布石（2026-12-05）
 
-本報告は、[tsume-generation-limit-2026-12-04.md](tsume-generation-limit-2026-12-04.md) で特定された 60 手台後半の生成限界に対し、コンピュータ将棋の既存理論にとらわれない **6 つの科学理論アプローチ** を提案・定量検証し、実証された有効原理を ShogiBoardQ 本体へ段階的に組み込んだ一連の作業記録である。
+本報告は、[tsume-generation-limit-2026-12-04.md](tsume-generation-limit-2026-12-04.md) で特定された 60 手台後半の生成限界に対し、コンピュータ将棋の既存理論にとらわれない **第1世代 6 手法および第2世代 8 手法（計 14 の異分野科学理論アプローチ）** を提案・定量検証し、実証された有効原理を ShogiBoardQ 本体（生成器・内蔵ソルバー・CLI・並列パイプライン）へ段階的に組み込んだ一連の作業記録である。
 
 - 実装コミット 1（優先度 1・2）: `58083f5e` — `長手数詰将棋生成にゼロモード除外・非玉因果評価とDe Bruijnエクソン接合を追加する`（19ファイル、+1625 / -30 行）
 - 実装コミット 2（優先度 3・70〜100手超への布石）: `3657b71b` — `70手超の詰将棋生成に向けてゼロロス成長・CV多様化・反復スプライス・長手数余詰検査を追加する`（22ファイル、+1741 / -712 行）
 - 実装コミット 3（内蔵ソルバー応用・探索高速化）: `c910d40b` — `内蔵詰将棋ソルバーに反証駒優越・因果優先・探索最適化を実装`（5ファイル、+428 / -55 行）
+- 実装コミット 4（フェーズ 5・第2世代異分野理論 優先度 1〜4 統合）: `f6977cfb` — `長手数詰将棋生成にポートフォリオ経済学・余詰免疫・CFG中割り・FBA2ホップ・LDI評価を追加する`（23ファイル、+2243 / -76 行）
 
 ---
 
@@ -203,20 +204,89 @@ ShogiBoardQ のインプロセス C++ ライブラリ（`libshogiboardq_static.a
 
 ---
 
-## 6. 全体アーキテクチャと 70〜100手超への推奨運用手順
+## 6. フェーズ 5：第2世代 異分野理論（8アプローチ）の定量検証と優先度 1〜4 の本体統合（コミット `f6977cfb`）
+
+第1世代アプローチの実装に続き、コンピュータ将棋の枠を超えた **8 つの異分野理論（計算機工学・経済学・免疫学・非線形力学・化学工学・形式言語理論・金融／空間経済学・アルゴリズム情報理論）** を提案し、全 26,104 題コーパスと実ライブラリ上の完全厳密基準で定量検証した。そのうち実証された優先度 1〜4 を ShogiBoardQ 本体へ統合した。
+
+### 6.1 第2世代 全8アプローチの定量検証サマリー
+
+| # | 異分野理論アプローチ | 判定 | 実測された主効果 | 本質的な知見・採用方針 |
+|---|---|---|---|---|
+| **⑦** | **金融工学・空間経済学**<br>（共分散ポートフォリオ＋リアルオプション時間価値＋空間ピグー混雑課金） | **◎ 極めて有効** | 現行 Well-Tempered CV Baseline 比で 2 帯域一貫圧勝。<br>• 31→35手 (8,000Q): Strict **8→10題 (+25.0%)**、系統 **6→8（HHI 0.19→0.14）**、未開発 4〜9筋 **1→3題（3.0倍）**。<br>• 45→49手 (8,000Q): Baseline **6題 (10.9%, Eff=3.01)** → Options+Pigou **10題 (+66.7%, 18.2%, Eff=3.20)**、CovPortfolio **9題 (+50%, Lin 5→7, HHI 0.22→0.16)**。 | 27 ビン CV のみでは捉えきれない系統間の空間特徴相関と「空きマス×攻方駒余力×残手数」の伸びしろを低コストで補完。**優先度 1 として本体統合**。 |
+| **③** | **獲得免疫（免疫学）**<br>（共有「余詰エピトープ」抗体ライブラリ：双方向照合・集団免疫） | **◎ 極めて有効** | • 55〜65手真値ストリーム (N=134): `G1_3x3` 捕捉 **66.7% (6/9)**・`G2_5x5` 捕捉 **44.4% (4/9)**、いずれも偽陽性 **0.00% (0/117)**。<br>• 8スレッド×40秒実時間 RCT: Baseline **194題 (Cooks=16)** → Immune **220題 (+13.4%, 26件遮断, Cooks -43.8%)** → 併用 **227題 (+17.0%, 27件遮断, Cooks -50.0%, Lin 19→22)**。 | `pvMove` 依存を排し、両攻手（`mainMove`＆`cookMove`）合法王手＋攻方持駒単調包含で照合。さらに本体統合時の多段検証で枠外駒による偽陽性 1 件を捕捉し、**厳密盤面一致＋持駒単調支配（数学的に偽陽性 0.00% 保証）**へ昇華して **優先度 2 として統合**。 |
+| **⑥** | **形式言語理論（CFG）**<br>（文法圧縮 ＆ 中間埋め込み `Infix-Splice` 演算子） | **◎ 有効（直交新演算子）**<br>※盤隅蘇生は反証 | • 26,104題解析: 持駒 Push-Pop 33,618 件の **46.8%** が距離 $\ge 4$ 手のネスト構造（平均 6.8 手）。4手文法モチーフは全 321,298 窓の **95.2%** を 3,900 ルールで被覆。コンパクト・イントロン **32,247 個** を発掘。<br>• 51〜61手 RCT: **1.5 秒で完全厳密 Infix キメラ 11 題（8 系統, 7.3 題/秒＝Prefix 7.4 題/秒と互角）** を創出（例: 57手詰の 16 手目に 4 手挿入→厳密 61手詰）。 | Prefix-Splice と直交する「手順途中が変容した新系統」を生む中割り演算子。盤隅（1g〜1i）行き止まり親の蘇生は 0/150 で反証。Prefix との並列併用として **優先度 3 で統合**。 |
+| **①** | **計算機工学 × 並行理論**<br>（静的 ILP vs 0.5ms 数学的 100% 健全・局所合流検出器） | **○ 動的健全合流は有効**<br>※静的 ILP は反証 | • 静的ハッセ鎖 ILP は **AUC = 0.4362**（既存 `nonKingCausalRatio` 0.5837 以下）で反証。<br>• 動的 2-Swap は手順前後余詰に **AUC = 0.7667**、大駒遠回りリスクは同駒遠回り余詰に **AUC = 0.7745**。<br>• 全応手証明駒優越合流へ厳密化した **0.5〜0.8ms 自然免疫** は 47→53手 RCT で偽陽性 **0.00%** のまま真の余詰 **5/28 件 (17.9%)** を事前除去。 | 静的データハザード指標は棄却。**自然免疫（1-ply 非限定/成不成＋2-ply 手順前後/遠回りの全応手合流検出）**を長手数向け無料事前フィルタとして **優先度 2・3 枠へ統合**。 |
+| **⑤** | **化学工学・合成生物学**<br>（触媒 TON 解析 ＆ FBA 2ホップ大域スプライス） | **○ 条件付き有効** | • 26,104題解析: 53〜67手帯で平均最大個体 TON = 5.52（Peak 10）、補酵素リサイクル率 11.5%。<br>• 63〜95手 45秒 RCT: 量産（63〜65手）は 1 ホップ反復が勝る（66 vs 39 題）が、**FBA 2ホップ一発合成が ArmA (65) を超える完全厳密 67手詰（`hops=2`, 19atk）** を直接生成。 | 1 ホップで届かない +10〜+18 手ジャンプ枠（低攻方増分 $\Delta A \le 1$・3×3 高精度接点・候補予算 15〜20%）として **優先度 4 で統合**。 |
+| **⑧** | **複雑系・アルゴリズム情報理論**<br>（ベネットの論理的深度 LDI ＆ MDL） | **△ 選抜器は◎／生成誘導は×** | • 26,104題解析: 上位に「27手/6枚 (eff=4.50, LDI=78.52)」「25手/5枚 (eff=5.00, LDI=76.27)」「31手/7枚 (eff=4.43, LDI=74.57)」を自動抽出。`Spearman(K_Pos0, log2Nodes)=+0.505`。<br>• ビーム組込み（19→31手 / 19→25手）: 到達候補は増えるが余詰抑止駒まで削られ通過率が 2.0%→1.5% へ低下。 | `scoreNode()` へは意図的に非混入とし、生成後の問題集選抜・品質評価メタデータ（`mdl_bits`, `logical_depth`）専用として **優先度 4 で統合**。 |
+| **④** | **非線形力学系 × 半導体物理**<br>（Fast-Slow 玉往復報酬 ＆ ラウンド定数ドーピング） | **× 探索誘導・事後ドーピングは反証** | 17〜21→29手 RCT (2,800Q): Baseline `Strict=2` に対し、Fast-Slow は到達候補 4.6 倍（8→37）ながら **Strict=0 全滅**。事後ドーピングも通過率 **60.0% → 44.4%** 悪化、2倍周期解 0。 | 玉の同一マス再訪を報酬化すると遠回り合流余詰トラップに直行するため導入見送り。 |
+| **②** | **経済学・メカニズムデザイン**<br>（親局面への事前 IC 多面体マージン計測） | **× 優位性なし（反証）** | 45→47手 120 親前向きコホートで `icHandSlack` ($\rho=+0.026$), `defIcGap` ($\rho=+0.047$) いずれも無相関。45→49手 RCT (3,500Q) でも Baseline **24.8 題/min** に対し **10.5 題/min** へ半減。 | 2手逆算で盤面自体が変化するため親の +1 駒耐性は引き継がれず、プローブ負荷も逆効果。導入見送り。 |
+
+### 6.2 70手超チャレンジで特定した幾何学的ボトルネック
+
+59〜67手詰フロンティア（247 題）上で第1世代と第2世代統合版を 10 スレッド並列対決させたところ、既存 59〜67手詰のほぼ全題が「攻方 18 枚・1 筋極密配置」であるために、全 246,033 エクソンと照合しても 3×3 接点で左掃引が通るユニーク候補が全体でわずか **29〜31 件しか残っていない（幾何学的枯渇）** ことが判明した。したがって 71〜100手超の突破には、第2世代手法を **25〜51手帯の「疎・高効率・多筋シード育成」** へ投入して攻方 12〜15 枚の 55〜65手フロンティアを再構築したうえで反復スプライス・FBA 2ホップへ流す運用が王道となる。
+
+### 6.3 本番統合内容（優先度 1〜4・コミット `f6977cfb`）
+
+- **優先度 1（金融工学・空間経済学）**:
+  - `src/analysis/tsumeretrogradeportfolio.h` / `.cpp`（新規、`CMakeLists.txt` 登録）: 6次元正規化空間特徴の RBF 相関（$\gamma=4.0$）による Markowitz 共分散罰則（`-42.0 * covRisk`）、リアルオプション時間価値（`+30.0 * atkSlack * freeBoard * sqrt(remainRatio) * min(5, eff)`）、空間ピグー混雑課金（`share > 0.14` へ `-55.0 * excess`）と 4〜9 筋補助（`+12.0`）、およびチェックポイント `portfolio_state`（展開履歴＋空間セントロイド）の JSON 永続化・後方互換復元を実装。
+  - `src/analysis/tsumeretrogradebeam.h` / `.cpp`, `src/analysis/tsumeretrogradegenerator.h` / `.cpp`: `enablePortfolioEconomics`（既定 `true`）として統合。
+  - `scripts/tsume_generation_plan.py`: `lineage_metrics()["hhi"]`, `efficiency_metrics()["non_edge_king_count"]`, `real_option_score()`, `PlanOptions.portfolio_economics` を追加（`scripts/tsume_diversity.py` はハッシュ保全のため無変更）。
+- **優先度 2（自然免疫＋数学的健全な獲得免疫・集団免疫）**:
+  - `src/analysis/tsumeimmunefilter.h` / `.cpp`（新規、`CMakeLists.txt`・`tests/CMakeLists.txt` 登録）:
+    - 自然免疫 `detectSoundConfluence(sfen, pv, checkTwoPly, allowFinalMoveAlternatives)` を実装し、`src/analysis/tsumelocalsolver.cpp` の `quickMainLineCookCheck()` 先頭へ長手数（`n >= 15`）対象で統合（13手以下の短手数は従来の超高速反復深化探索を維持）。
+    - 獲得免疫 `EpitopeLibrary`: 統合後の 25→31手多段ベンチマークで 5×5 窓では枠外駒（`6c 銀`）の有無により偽陽性 1 件が発生することを実測で特定したため、**厳密盤面（O(1) `board_key()` 整数ハッシュ＋盤面 SFEN 完全一致）＋攻方持駒単調包含＋両合法王手**（`allowFinalMoveAlternatives` 対応）へ刷新。単玉 40 枚保存則により盤面一致かつ攻方持駒 $\ge$ 学習時持駒ならば玉方持駒 $\le$ 学習時持駒が必ず成り立つため、5×5 窓と同一の余詰再現率を保ちつつ **偽陽性 0.00% を数学的に厳密保証**する（上限 8,192 件、チェックポイント `immune_epitopes` 永続化、トークン厳格検証）。
+  - `src/analysis/tsumeretrogradegenerator.cpp`, `src/cli/clicommands_tsume.cpp`, `src/cli/clicommands_splice.cpp`, `scripts/generate_long_tsume_collections.py`: ワーカー間のリアルタイム `epitope <token>` ブロードキャストと新規ワーカー起動時のキャッシュ抗体注入（最大 128 件）を実装。
+- **優先度 3（CFG 中間埋め込み `Infix-Splice`）＆ 優先度 4（FBA 2ホップ＋MDL/LDI 評価）**:
+  - `src/analysis/tsumeexonsplicer.h` / `.cpp`: `IntronExon`・`indexCompactIntrons()`・`spliceInfixOntoLine()` および `spliceFbaTwoHopOntoLine()` / `spliceFbaTwoHopOntoPosition()` を実装。`TsumeRetrogradeBeam::enqueueSpliceCandidates()` からも `exon_infix` 候補を供給。
+  - `src/cli/clicommands_splice.cpp`: `prefix` : `infix` : `fba_2hop` = 2:1:1 のラウンドロビン混成（`interleaveCandidates`）を導入し、`max_per_suffix` 上限による `infix` / `fba_2hop` の枯渇を解消。`started` / `position` / `finished` イベントに `introns`, `splice_mode`, `hops`, `infix_cut_ply`, `mdl_bits`, `logical_depth`, `skipped_immune`, `immune_epitopes` を出力。
+  - `src/analysis/tsumelinemetrics.h` / `.cpp`: `initialKingRank`, `positionMdlBits`, `logicalDepthIndex` を `analyzeLine()` で算出し `grow-tsume` / `splice-tsume` の JSONL へ出力（`scoreNode()` には非混入）。
+  - `src/cli/clicommandspecs.cpp`, `mcp/shogiboardq_mcp/specs.json`: `--portfolio-economics`/`--no-portfolio-economics`, `--immune-filter`/`--no-immune-filter`, `--enable-infix`/`--no-infix`, `--enable-fba-multihop`/`--no-fba-multihop` を追加し MCP 仕様 JSON を同期。
+
+### 6.4 フェーズ 5 テスト結果・本体バイナリ実測ベンチマーク
+
+- **ビルド・テスト・構造 KPI**:
+  - `cmake --build build -j12`: 全ターゲット **警告 0・エラー 0**。
+  - `tst_structural_kpi`: **PASS**（`files_over_1000 = 0`, `lambda_connect_count = 0`, `long_functions_over_100 = 24 <= 25`）。
+  - `ctest --test-dir build --output-on-failure -E tst_mcp_python -j8`: **161 / 161 PASS（100%、61.79 秒）**（新設の C++ 4 テスト・Python テスト群を含む）。
+  - `pytest mcp/tests/test_param_specs.py`: **32 / 32 PASS（0.69 秒）**。
+
+#### 本体 `shogiboardq-cli splice-tsume --verify` 実測比較（同一シード・同一時間枠・完全厳密証明）
+
+| ベンチマーク | 条件 | 採択厳密解 | 内訳（`prefix` / `infix` / `fba_2hop`） | 厳密合格率 | 速度（題/秒） | 系統数 / HHI | 平均 LDI | 獲得免疫 |
+|---|---|---:|---|---:|---:|---|---:|---|
+| **51手帯 → 53〜75手**（30秒枠） | Gen-1（無効） | 15 題（最大 59手） | `15 / 0 / 0` | 33.3% | 0.46 | 4 / `0.440` | 49.43 | 0 |
+| **51手帯 → 53〜75手**（30秒枠） | **Gen-2（統合）** | **16 題**（最大 59手） | **`14 / 0 / 2`** | **47.1%（+13.7pt）** | **0.48** | 4 / **`0.398`** | **49.77** | 0 |
+| **31手帯 → 33〜55手**（25秒枠） | Gen-1（無効） | 10 題（最大 35手） | `10 / 0 / 0` | 19.2% | 0.37 | 3 / `0.420` | 49.77 | 0 |
+| **31手帯 → 33〜55手**（25秒枠） | **Gen-2（統合）** | **13 題（+30.0%）** | **`10 / 3 / 0`** | 16.7% | **0.46（+24.3%）** | **4 / `0.396`** | **51.02** | 0 |
+| **61〜67手帯 → 65〜91手**（2反復） | Gen-1 / **Gen-2** | 4 題（**最大 69手**） | `4 / 0 / 0` | 2.6% / 2.4% | 0.70 / 0.55 | 4 / `0.250` | 51.09 | **抗体 13 件学習・配信** |
+
+#### 本体 `TsumeRetrogradeBeam` + `TsumeRetrogradePortfolio` + `TsumeImmuneFilter` 統合 A/B 比較
+
+| ベンチマーク | 条件 | 中間層成長 | 厳密解 | 余詰到達 | 免疫事前遮断（自然 / 獲得） | **免疫偽陽性** | 処理時間 |
+|---|---|---:|---:|---:|---|---:|---:|
+| **多段成長 25→31手**（3シード計） | Gen-1（無効） | 93 | 2 | 3 | 0 / 0 | — | 36.4 秒 |
+| **多段成長 25→31手**（3シード計） | Gen-2 ポートフォリオのみ | **132（+41.9%）** | **3（+50.0%）** | 5 | 0 / 0 | — | 35.0 秒（-4.0%） |
+| **多段成長 25→31手**（3シード計） | **Gen-2 フル（＋集団免疫）** | **132（+41.9%）** | **3（+50.0%）** | **2（-60%）** | **4 / 6 = 66.7%**（`2 / 2`） | **0 / 4（0.00%）** | **32.5 秒（-10.8%）** |
+| **集団免疫 31→33手**（1〜9筋均衡・2W計） | 免疫なし vs **厳密盤面集団免疫** | — | 40 vs 40 | 29 → **15** | **14 / 29（W2 単体 76.9%）**（`7 / 7`） | **0 / 14（0.00%）** | 79.3s → **78.5s** |
+
+---
+
+## 7. 全体アーキテクチャと 70〜100手超への推奨運用手順
 
 ```mermaid
 flowchart LR
-    A["既存厳密解プール<br>(3〜67手詰 26,104題+)"] --> B["De Bruijn 鏡像・ゼロロス索引<br>(TsumeExonSplicer)"]
-    A --> C["疎・短〜中手数シード<br>(15〜25手・高駒効率)"]
-    C --> D["改良逆算ビーム (grow-tsume --prefer-zero-loss)<br>1) 0msゼロモード事前除外 & 非玉因果鎖<br>2) ゼロロス逆算優先 & 高駒効率評価<br>3) Well-Tempered CV多様化 & 末尾系統保護<br>4) 63手超ハイブリッド内蔵余詰検査"]
-    D -->|"4〜5手/枚の疎な中間エクソン群"| B
-    B -->|"反復 DMRG 左掃引スプライス<br>(splice-tsume --iterations --prefer-zero-loss --verify)"| E["完全厳密証明<br>(最短手数・完全一意・駒余り0・不要駒0)"]
+    A["既存厳密解プール<br>(3〜67手詰 26,104題+)"] --> B["De Bruijn 鏡像・ゼロロス＆イントロン索引<br>(TsumeExonSplicer)"]
+    A --> C["疎・多筋・短〜中手数シード<br>(15〜45手・高駒効率)"]
+    C --> D["改良逆算ビーム (grow-tsume --prefer-zero-loss)<br>1) 0msゼロモード除外 & 非玉因果鎖<br>2) ゼロロス成長 & Well-Tempered CV多様化<br>3) 共分散ポートフォリオ＋リアルオプション＋ピグー税<br>4) 自然免疫 (0.5ms健全合流) & 63手超ハイブリッド検査"]
+    D -->|"4〜5手/枚の疎・多系統エクソン群"| B
+    B -->|"混成スプライス (splice-tsume --iterations --verify)<br>Prefix : CFG Infix : FBA 2-Hop = 2:1:1"| IM["獲得免疫 (EpitopeLibrary)<br>厳密盤面＋持駒単調支配・偽陽性0.00%<br>ワーカー間リアルタイム集団免疫共有"]
+    IM --> E["完全厳密証明<br>(最短手数・完全一意・駒余り0・不要駒0)"]
+    E -->|"余詰エピトープ学習・配信"| IM
     E -->|"新規厳密解を次ラウンド後半＆辞書へ還元"| B
-    E -->|"採択作をコレクションへ蓄積"| A
+    E -->|"MDL / 論理的深度 (LDI) 付与・選抜"| A
 ```
 
-### 6.1 Step 1：疎・高効率の中間エクソン母集団を育成する
+### 7.1 Step 1：疎・高効率の中間エクソン母集団を育成する
 
 ```bash
 python3 scripts/generate_long_tsume_collections.py \
@@ -228,7 +298,7 @@ python3 scripts/generate_long_tsume_collections.py \
   --count 300 --workers 12 --sparse-nursery --splice-workers 2 --splice-iterations 2
 ```
 
-### 6.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
+### 7.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
 
 ```bash
 ./build/shogiboardq-cli splice-tsume \
@@ -243,15 +313,21 @@ python3 scripts/generate_long_tsume_collections.py \
 
 ---
 
-## 7. 導入を見送ったアプローチ（反証記録）
+## 8. 導入を見送ったアプローチ（反証記録）
 
 今後の再検討時の重複作業を避けるため、実験で優位性が否定された手法を明記する。
 
-### 生成側
+### 生成側（第1世代）
 - **「厳格さ＝温度」のレプリカ交換（Parallel Tempering）**: 余詰・駒余り許容の高温側で伸ばした骨格は合流型余詰のガラス状態となり、低温側へ戻しても修復できず全低温ベースラインに明確に敗北。
 - **亜臨界（不詰）プールからのランダム強化（SOC 下側歩行）**: 不詰領域には残り手数勾配が存在せず、跨ぎ戻しからの厳密合格は 0/324。
 - **多段階ネガティブ・デザイン事後修復**: 2段目以降の厳密修復成功は 0/27。合流型余詰は事後修復ではなく事前排除（ゼロモード除外＋非玉因果鎖）で防ぐべき。
 - **無関係な2作品の単純空間並置＋保護基**: 9×9盤面の狭さゆえ厳密合格 0/281。De Bruijn 局所境界一致スプライスが完全な上位互換。
+
+### 生成側（第2世代）
+- **経済学・メカニズムデザイン（親局面への事前 IC 多面体マージン計測）**: 2手逆算で盤面配置自体が変化するため親の +1 駒耐性（`icHandSlack`, $\rho=+0.026$）は延長収量へ引き継がれず、プローブ負荷により実時間収量が 24.8→10.5 題/min へ半減。
+- **非線形力学 Fast-Slow 玉往復報酬 ＆ 事後ランダムドーピング**: 逆算ビームで玉の同一マス再訪を報酬化すると遠回り合流余詰トラップへ直行（到達候補 4.6 倍ながら Strict=0 全滅）。事後障害駒ドーピングも通過率を 60.0%→44.4% へ悪化。
+- **静的データハザード（RAW/WAR/WAW）ハッセ鎖 ILP**: 既存 `nonKingCausalRatio`（AUC 0.5837）に劣る AUC 0.4362。動的健全合流検出（自然免疫）が上位互換。
+- **ビーム探索誘導用の低 MDL 強バイアス**: 生成途中に少駒・簡潔配置を強く課すと余詰抑止駒まで削られて厳密通過率が低下（2.0%→1.5%）。MDL / LDI はポストキュレーション専用とすべき。
 
 ### ソルバー側
 - **3×3 局所 $k$-mer 事前指し手ソート**: ノードは -5.6% 減少するもののハッシュ・ソートコストが超過し実時間 0.83x へ悪化。
@@ -260,11 +336,11 @@ python3 scripts/generate_long_tsume_collections.py \
 
 ---
 
-## 8. 関連ファイル・文書
+## 9. 関連ファイル・文書
 
 - 前提計測報告: [tsume-generation-limit-2026-12-04.md](tsume-generation-limit-2026-12-04.md)
 - 生成器設計: [tsumeshogi-generator.md](../tsumeshogi-generator.md)
 - 問題集生成手順: [tsumeshogi-collection-generation.md](../tsumeshogi-collection-generation.md)
-- 生成コア実装: `src/analysis/tsumeexonsplicer.{h,cpp}`, `src/analysis/tsumelinemetrics.{h,cpp}`, `src/analysis/tsumeretrogradeops.{h,cpp}`, `src/analysis/tsumeretrogradebeam.{h,cpp}`, `src/analysis/tsumeretrogradegenerator.{h,cpp}`, `src/analysis/tsumelocalsolver.{h,cpp}`, `src/cli/clicommands_splice.cpp`, `src/cli/clicommandspecs.cpp`
+- 生成コア実装: `src/analysis/tsumeexonsplicer.{h,cpp}`, `src/analysis/tsumeimmunefilter.{h,cpp}`, `src/analysis/tsumeretrogradeportfolio.{h,cpp}`, `src/analysis/tsumelinemetrics.{h,cpp}`, `src/analysis/tsumeretrogradeops.{h,cpp}`, `src/analysis/tsumeretrogradebeam.{h,cpp}`, `src/analysis/tsumeretrogradegenerator.{h,cpp}`, `src/analysis/tsumelocalsolver.{h,cpp}`, `src/cli/clicommands_tsume.cpp`, `src/cli/clicommands_splice.cpp`, `src/cli/clicommandspecs.cpp`, `mcp/shogiboardq_mcp/specs.json`
 - 内蔵ソルバー実装: `src/analysis/tsumeprooftable.{h,cpp}`, `src/analysis/tsumeproofnumbersearch.{h,cpp}`
 - スクリプト・テスト: `scripts/tsume_generation_plan.py`, `scripts/generate_long_tsume_collections.py`, `tests/tst_tsumeshogi_retrograde.cpp`, `tests/tst_tsume_solution_search.cpp`, `tests/test_tsume_generation_plan.py`
