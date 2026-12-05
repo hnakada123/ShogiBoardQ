@@ -4,6 +4,7 @@
 
 - 実装コミット 1（優先度 1・2）: `58083f5e` — `長手数詰将棋生成にゼロモード除外・非玉因果評価とDe Bruijnエクソン接合を追加する`（19ファイル、+1625 / -30 行）
 - 実装コミット 2（優先度 3・70〜100手超への布石）: `3657b71b` — `70手超の詰将棋生成に向けてゼロロス成長・CV多様化・反復スプライス・長手数余詰検査を追加する`（22ファイル、+1741 / -712 行）
+- 実装コミット 3（内蔵ソルバー応用・探索高速化）: `c910d40b` — `内蔵詰将棋ソルバーに反証駒優越・因果優先・探索最適化を実装`（5ファイル、+428 / -55 行）
 
 ---
 
@@ -130,7 +131,79 @@ ShogiBoardQ のインプロセス C++ ライブラリ（`libshogiboardq_static.a
 
 ---
 
-## 5. 全体アーキテクチャと 70〜100手超への推奨運用手順
+## 5. フェーズ 4：内蔵 df-pn ソルバーへの応用検証と本体実装（コミット `c910d40b`）
+
+生成側で有効だった科学原理（保存量・単調性対称性、非玉因果鎖、合流促進、ゼロコスト即時判定）が、詰将棋を**解く**側（内蔵証明数探索 `TsumeProofNumberSearch` / `TsumeProof::ProofTable`）の性能向上にも寄与するかを、固定ベンチマーク上の厳密な A/B 実験で検証し、100% 健全かつ実時間ベースで優位な手法のみを本体へ実装した。
+
+### 5.1 検証コーパスと評価基準
+
+- **603問 7スイート固定コーパス**（タイムアウト 4,000ms/問、`-O3 -DNDEBUG`）:
+  - `S1_WideShort`（50問: 5手広域フィクスチャ＋9/13/15手詰）
+  - `S2_Mid21_35`（120問: 21/27/35手詰）
+  - `S3_Long41_51`（120問: 41/47/51手詰）
+  - `S4_Ultra55_67`（120問: extra 55〜67手詰）
+  - `S5_HardNoMate`（80問: 攻方1枚除去でベースライン 1,500ノード以上の難不詰）
+  - `S6_MultiRoute`（60問: +金/+銀による複数経路・余詰局面）
+  - `S7_OpenSparse`（53問: 3〜7筋の中央玉・攻方10枚以下の疎局面）
+- **難問回帰チェック 4問**（実利用条件の独立インスタンス、タイムアウト 15,000ms）:
+  - `RealGame11`（実戦11手詰）、`Interpose31_#804`（合駒31手詰）、`Hard31_#276`（長い偽手順を持つ難問31手詰）、`Over31_59ply`（59手詰）
+- **採用基準**: 全問で正解手数・詰み/不詰が 100% 一致（不一致 0・不明 0）し、ノード数だけでなく**実時間（ms）**で全体および難問に悪化がないこと。
+
+### 5.2 A/B 検証結果（採用原理 vs 棄却原理と診断知見）
+
+| 仮説・最適化項目 | A/B 実測知見 | 判定 |
+|---|---|---|
+| **反証駒優越と精密伝播**（保存量・単調性対称性） | 同一盤面（＋手番）では総駒数不変により攻め方持駒減少＝玉方持駒増加となるため不詰が単調保存される。打ち歩詰めも近接王手のみで盤面依存のため持駒変化に対し不変であり **100% 健全**。難不詰・余詰・長手数で大幅にノード削減。 | **採用** |
+| **非玉因果鎖＋近接・成り/捕獲の初期 `pn`（1〜3） & 玉方移動合 `dn=2`** | 配列ソート無しで探索優先度を誘導。余詰・広域・長手数を一貫改善（`is_square_attacked` による重い不成判定は不要と判断し省略）。 | **採用** |
+| **無制限探索中の深さ非依存 `EstimateTable` キー** | 手数無制限探索（第1段階）での合流を促進し、第1段階ノード数・不詰ノード数を削減。 | **採用** |
+| **最終王手・残り1手玉方の `!has_legal_move()` 即判定** | 合法手ベクタ生成（`m_replies`）を排除し、分岐の多い実戦局面（`RealGame11`）を大幅高速化（-35%）。 | **採用** |
+| **`prepareChildren` 厳密短絡 & 閾値余裕度 `second / 2`** | 攻め方（OR）の短絡は **即詰み（`pn == 0 && length == 0`）のみ** に限定。`length > 0` や仮定詰み（`kAssumedLength`）で短絡すると、より短い既知証明を見逃し `Hard31_#276` が 3.10M→2.09M 相当の悪化を起こすことを特定し修正。余裕度は `second / 2` が `second / 4`・`second / 8`・`0`（崩壊）に優位。 | **採用** |
+| **16バイト SoA 反証表＋空表ガード＋遅延 `check_targets`** | `Refutation`（32B）から検索時に不要な `board`/`work` を `RefutationMeta` へ分離して `Proof` と同じ 16B に縮小。`m_verdicts.size() == 0` 等の空表ガードと、子ノード走査後の遅延 `check_targets` により、ノード単価をベースライン以下に抑制（`967 → 949 ns/node`）。 | **採用** |
+| 3×3 局所 $k$-mer による事前指し手ソート | ノードは -5.6% 減るがハッシュ・ソート負荷が勝り実時間 **0.83x**（悪化）。 | **棄却** |
+| df-pn 内部への Well-Tempered 反スラッシング訪問バイアス | df-pn の閾値制御と干渉してノード・時間とも悪化（**0.85x**）。 | **棄却** |
+| 未キャッシュ近接王手への投機的 `!has_legal_move()`（Eager Mate-in-1） | 603問平均の実時間差は僅か -2%（182ms）にとどまる一方、ノード単価が +12% 悪化。さらに `Hard31_#276` では第1段階の早期終了（21K→9.6K）により偽手順上の無条件不詰登録が減り、最短確定フェーズ（`Settle 29`）が +95万ノード膨張して実時間 **+59% 悪化**（2,498ms→3,980ms）。 | **棄却** |
+
+### 5.3 本番実装内容
+
+- `src/analysis/tsumeprooftable.h` / `.cpp`:
+  - 16バイトのホット構造体 `TsumeProof::Refutation`（`hand`, `validUpTo`, `next`）とコールド構造体 `RefutationMeta`（`board`, `work`）による反証駒優越表（`findRefutation` / `storeRefutation` / `pruneRefutations`）を実装。満杯時の仕事量ベース退避と `discardedVerdicts` 契約を維持。
+  - `findVerdict` / `findProof` / `findRefutation` に空表ガードを追加し、未使用となった `Verdict::refuted` を削除。
+- `src/analysis/tsumeproofnumbersearch.h` / `.cpp`:
+  - `computeAttackLeafDisproofHand`, `computeAttackNodeDisproofHand`（遅延 `check_targets` 判定）, `computeDefenseDisproofHand` による精密反証駒伝播を実装。
+  - `attackInitialPn`（非玉因果鎖・近接・成り・捕獲の初期 `pn`）、玉方非捕獲移動合 `dn = 2`、`judgeAfterLastCheck` の `!has_legal_move()` 化、`!attack && remaining <= 1` 即判定、`estimateDepth`、`prepareChildren` 厳密短絡、`second / 2` 余裕度を実装。
+- `tests/tst_tsume_solution_search.cpp`:
+  - `disproofDominanceRespectsHandAndUchifuzume` を新設（反証駒優越表の包含・手数上限・無条件上書き、打ち歩詰め＋持駒変動、7手詰から攻方持駒1枚削減した30局面での反復深化探索 `shogi::TsumeSearch` との完全一致を検証）。
+
+### 5.4 最終前後ベンチマーク比較（HEAD ベースライン vs コミット `c910d40b`）
+
+#### 603問 7スイート（全問 `603/603 Exact`、不一致 0、不明 0）
+
+| スイート（問数） | ベースライン ノード | 最適化後 ノード（増減） | ベースライン 時間 | 最適化後 時間（倍率） |
+|---|---:|---:|---:|---:|
+| `S1_WideShort` (50) | 37,280 | 33,362 (-10.5%) | 44.1 ms | **41.9 ms** (1.05x) |
+| `S2_Mid21_35` (120) | 1,826,345 | 1,754,605 (-3.9%) | 1,645.3 ms | **1,574.2 ms** (1.05x) |
+| `S3_Long41_51` (120) | 2,078,097 | 1,802,284 (-13.3%) | 1,763.5 ms | **1,577.9 ms** (1.12x) |
+| `S4_Ultra55_67` (120) | 2,446,681 | 2,137,600 (-12.6%) | 2,012.5 ms | **1,818.8 ms** (1.11x) |
+| `S5_HardNoMate` (80) | 1,426,278 | 990,283 (**-30.6%**) | 1,466.9 ms | **960.1 ms** (**1.53x**) |
+| `S6_MultiRoute` (60) | 1,503,853 | 1,188,723 (**-21.0%**) | 2,067.7 ms | **1,456.8 ms** (**1.42x**) |
+| `S7_OpenSparse` (53) | 1,583,863 | 1,415,141 (-10.7%) | 1,548.5 ms | **1,416.7 ms** (1.09x) |
+| **合計 (603問)** | **10,902,397** | **9,321,998 (-14.5%)** | **10,548.5 ms** | **8,846.3 ms (1.19x)** |
+
+#### 難問4問（独立インスタンス実測）
+
+| 問題 | ベースライン ノード | 最適化後 ノード（増減） | ベースライン 時間 | 最適化後 時間（倍率） |
+|---|---:|---:|---:|---:|
+| `RealGame11`（実戦11手詰） | 441,742 | 376,606 (-14.7%) | 905.5 ms | **590.0 ms** (**1.53x**) |
+| `Interpose31_#804`（合駒31手詰） | 210,131 | 214,213 (+1.9%) | 196.5 ms | 204.9 ms (0.96x) |
+| `Hard31_#276`（難問31手詰） | 3,110,149 | 2,182,077 (**-29.8%**) | 3,642.3 ms | **2,506.2 ms** (**1.45x**) |
+| `Over31_59ply`（59手詰） | 372,589 | 342,608 (-8.0%) | 302.9 ms | **293.5 ms** (1.03x) |
+| **難問4問合計** | **4,134,611** | **3,115,504 (-24.6%)** | **5,047.2 ms** | **3,594.6 ms (1.40x)** |
+
+- **ビルド・テスト**: 警告0・エラー0。`ctest -R "structural_kpi|tsume"` **14 / 14 PASS**（`tst_tsume_solution_search`, `tst_tsume_defense_search`, `tst_tsume_play`, `tst_tsume_line_replay`, `tst_tsumeshogi_retrograde`, `tst_tsumeshogi_screener`, `tst_tsumeshogi_verification`, `tst_structural_kpi` すべて合格）。
+
+---
+
+## 6. 全体アーキテクチャと 70〜100手超への推奨運用手順
 
 ```mermaid
 flowchart LR
@@ -143,7 +216,7 @@ flowchart LR
     E -->|"採択作をコレクションへ蓄積"| A
 ```
 
-### 5.1 Step 1：疎・高効率の中間エクソン母集団を育成する
+### 6.1 Step 1：疎・高効率の中間エクソン母集団を育成する
 
 ```bash
 python3 scripts/generate_long_tsume_collections.py \
@@ -155,7 +228,7 @@ python3 scripts/generate_long_tsume_collections.py \
   --count 300 --workers 12 --sparse-nursery --splice-workers 2 --splice-iterations 2
 ```
 
-### 5.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
+### 6.2 Step 2：育成した疎エクソン群＋既存集合を反復スプライス連鎖へ投入する
 
 ```bash
 ./build/shogiboardq-cli splice-tsume \
@@ -170,21 +243,28 @@ python3 scripts/generate_long_tsume_collections.py \
 
 ---
 
-## 6. 導入を見送ったアプローチ（反証記録）
+## 7. 導入を見送ったアプローチ（反証記録）
 
 今後の再検討時の重複作業を避けるため、実験で優位性が否定された手法を明記する。
 
+### 生成側
 - **「厳格さ＝温度」のレプリカ交換（Parallel Tempering）**: 余詰・駒余り許容の高温側で伸ばした骨格は合流型余詰のガラス状態となり、低温側へ戻しても修復できず全低温ベースラインに明確に敗北。
 - **亜臨界（不詰）プールからのランダム強化（SOC 下側歩行）**: 不詰領域には残り手数勾配が存在せず、跨ぎ戻しからの厳密合格は 0/324。
 - **多段階ネガティブ・デザイン事後修復**: 2段目以降の厳密修復成功は 0/27。合流型余詰は事後修復ではなく事前排除（ゼロモード除外＋非玉因果鎖）で防ぐべき。
 - **無関係な2作品の単純空間並置＋保護基**: 9×9盤面の狭さゆえ厳密合格 0/281。De Bruijn 局所境界一致スプライスが完全な上位互換。
 
+### ソルバー側
+- **3×3 局所 $k$-mer 事前指し手ソート**: ノードは -5.6% 減少するもののハッシュ・ソートコストが超過し実時間 0.83x へ悪化。
+- **df-pn 内部への Well-Tempered 反スラッシング訪問バイアス**: df-pn の閾値制御と干渉し実時間 0.85x へ悪化。
+- **未キャッシュ近接王手への投機的即詰み検出（Eager Mate-in-1）**: ノード単価 +12% 悪化に加え、長い偽手順を持つ難問（`Hard31_#276`）で第1段階の早期終結が `Settle` 時の無条件不詰再利用を減らし +59% 悪化。
+
 ---
 
-## 7. 関連ファイル・文書
+## 8. 関連ファイル・文書
 
 - 前提計測報告: [tsume-generation-limit-2026-12-04.md](tsume-generation-limit-2026-12-04.md)
 - 生成器設計: [tsumeshogi-generator.md](../tsumeshogi-generator.md)
 - 問題集生成手順: [tsumeshogi-collection-generation.md](../tsumeshogi-collection-generation.md)
-- コア実装: `src/analysis/tsumeexonsplicer.{h,cpp}`, `src/analysis/tsumelinemetrics.{h,cpp}`, `src/analysis/tsumeretrogradeops.{h,cpp}`, `src/analysis/tsumeretrogradebeam.{h,cpp}`, `src/analysis/tsumeretrogradegenerator.{h,cpp}`, `src/analysis/tsumelocalsolver.{h,cpp}`, `src/cli/clicommands_splice.cpp`, `src/cli/clicommandspecs.cpp`
-- スクリプト・テスト: `scripts/tsume_generation_plan.py`, `scripts/generate_long_tsume_collections.py`, `tests/tst_tsumeshogi_retrograde.cpp`, `tests/test_tsume_generation_plan.py`
+- 生成コア実装: `src/analysis/tsumeexonsplicer.{h,cpp}`, `src/analysis/tsumelinemetrics.{h,cpp}`, `src/analysis/tsumeretrogradeops.{h,cpp}`, `src/analysis/tsumeretrogradebeam.{h,cpp}`, `src/analysis/tsumeretrogradegenerator.{h,cpp}`, `src/analysis/tsumelocalsolver.{h,cpp}`, `src/cli/clicommands_splice.cpp`, `src/cli/clicommandspecs.cpp`
+- 内蔵ソルバー実装: `src/analysis/tsumeprooftable.{h,cpp}`, `src/analysis/tsumeproofnumbersearch.{h,cpp}`
+- スクリプト・テスト: `scripts/tsume_generation_plan.py`, `scripts/generate_long_tsume_collections.py`, `tests/tst_tsumeshogi_retrograde.cpp`, `tests/tst_tsume_solution_search.cpp`, `tests/test_tsume_generation_plan.py`
