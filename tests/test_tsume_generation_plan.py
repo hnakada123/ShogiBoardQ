@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from generate_long_tsume_collections import parse_args, plan_options
 from tsume_diversity import Problem, select
-from tsume_generation_plan import (DIRECT_SECONDS_PER_PLY, GenerationPlan, PlanOptions, balanced_order, lineage_key,
-                                   lineage_metrics)
+from tsume_generation_plan import (DIRECT_SECONDS_PER_PLY, GenerationPlan, PlanOptions, attack_piece_count,
+                                   balanced_order, efficiency_metrics, lineage_key, lineage_metrics, piece_efficiency)
 from test_tsume_diversity import LINE_722, LINE_723, transform
 from tsume_surplus import remaining_hand
 
@@ -423,20 +423,22 @@ class OptionsTest(unittest.TestCase):
 
 
 FAKE_CLI = r'''#!/usr/bin/env python3
-"""grow-tsume の代わり。筋書きの問題を position イベントで出して終わる。"""
+"""grow-tsume / splice-tsume の代わり。筋書きの問題を position イベントで出して終わる。"""
 import json, os, sys
 args = sys.argv[1:]
+subcmd = args[0] if args else ""
 scenario = json.load(open(os.environ["FAKE_GROW_SCENARIO"], encoding="utf-8"))
 def value(flag):
     return args[args.index(flag) + 1] if flag in args else None
 def lines_of(path):
     return [l.strip() for l in open(path, encoding="utf-8") if " moves " in l] if path else []
 target = value("--target-moves")
-seeds = lines_of(value("--seed-file"))
+seeds = lines_of(value("--seed-file") or value("--suffix-file"))
 seed_plies = sorted({len(l.split(" moves ")[1].split()) for l in seeds})
 excluded = {l.split(" moves ")[0] for l in lines_of(value("--exclude-file"))}
 with open(scenario["log"], "a", encoding="utf-8") as log:
-    log.write(json.dumps({"target": int(target), "seed_plies": seed_plies,
+    log.write(json.dumps({"subcmd": subcmd, "target": int(target), "seed_plies": seed_plies,
+                          "prefer_zero_loss": "--prefer-zero-loss" in args,
                           "seed_families": sorted({l.split()[-1][0] for l in seeds})}) + "\n")
 rule = scenario["tiers"].get(target, {})
 lines = rule.get("lines", [])
@@ -611,6 +613,35 @@ class PipelineTest(unittest.TestCase):
         self.run_pipeline(tiers, seeds, "--plies", "43", "--count", "1", "--workers", "1",
                           "--max-lineage-share", "1", "--no-exon-splice")
         self.assertFalse((self.work / "worker_0_donors.txt").exists())
+
+    def test_sparse_nursery_and_splice_worker_plan(self):
+        sparse_prob = make_problem(41, 1, 0)
+        self.assertEqual(attack_piece_count(sparse_prob), 2)
+        self.assertAlmostEqual(piece_efficiency(sparse_prob), 20.5)
+        eff_stat = efficiency_metrics([sparse_prob])
+        self.assertEqual(eff_stat["mean_attack_pieces"], 2.0)
+        self.assertEqual(eff_stat["sparse_count"], 1)
+
+        plan = make_plan([43], workers=2, prefer_sparse=True, splice_workers=1)
+        for family in (1, 2):
+            plan.add_seed(make_problem(41, family, 0))
+        first = plan.assignment(43, 0, 10, [])
+        self.assertEqual(first.role, "splice")
+        self.assertEqual(len(first.seeds), 2)
+        # すでに splice ワーカーが 1 台動いていれば 2 台目は通常ロールになる
+        second = plan.assignment(43, 1, 10, [(43, "splice")])
+        self.assertEqual(second.role, "retro_parent")
+
+        # エンドツーエンド：--sparse-nursery --splice-workers 1 で splice-tsume と --prefer-zero-loss が渡されること
+        tiers = {43: {"lines": [make_problem(43, 1, 0)]}}
+        seeds = [make_problem(41, 1, 0), make_problem(41, 2, 0)]
+        finished = self.run_pipeline(tiers, seeds, "--plies", "43", "--count", "1", "--workers", "1",
+                                     "--max-lineage-share", "1", "--sparse-nursery", "--splice-workers", "1")
+        self.assertTrue(finished["sparse_nursery"])
+        self.assertEqual(finished["splice_workers"], 1)
+        self.assertEqual(finished["stats"]["role_splice"], 1)
+        self.assertEqual(self.rounds("subcmd", "prefer_zero_loss"),
+                         [{"subcmd": "splice-tsume", "prefer_zero_loss": True}])
 
 
 if __name__ == "__main__":

@@ -43,7 +43,20 @@ struct DefenseUnwind {
     shogi::Position checkedPos;
     QString defenseUsi;
     QString tag;
+    bool zeroLoss = true; ///< 玉方の応手逆算で攻方駒を増やしていないか（玉逃げ・移動合・打合）
 };
+
+int countAttackPieces(const shogi::Position& pos)
+{
+    int count = 0;
+    for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+        if (pos.piece_at(sq) > 0) ++count;
+    }
+    for (int k = 1; k <= 7; ++k) {
+        count += pos.hand_count(Color::Black, static_cast<PieceType>(k));
+    }
+    return count;
+}
 
 /// 逆算で得た攻方局面 prevPos から順方向に attackUsi（および任意で defenseUsi）を適用し、
 /// targetPos と厳密一致かつ途中の王手条件を満たすことを SFEN パース無しで直接検証する。
@@ -258,8 +271,8 @@ void unwindAttackCheck(const shogi::Position& checkedPos, const shogi::Position&
 }
 
 /// 玉の移動および玉による攻方駒取り（捨駒）の逆算候補を集める
-void collectKingDefenseUnwinds(const shogi::Position& current, int kingSq, std::mt19937_64& rng,
-                               std::vector<DefenseUnwind>& out)
+void collectKingDefenseUnwinds(const shogi::Position& current, int kingSq, bool includeSacrifice,
+                               std::mt19937_64& rng, std::vector<DefenseUnwind>& out)
 {
     const int kr = shogi::square_row(kingSq);
     const int kc = shogi::square_col(kingSq);
@@ -278,9 +291,10 @@ void collectKingDefenseUnwinds(const shogi::Position& current, int kingSq, std::
             escapePos.set_piece(kingSq, Color::White, PieceType::Empty);
             escapePos.set_piece(prevKingSq, Color::White, PieceType::King);
             if (!findBlackCheckers(escapePos, prevKingSq).empty()) {
-                out.push_back({escapePos, defUsi, QStringLiteral("retro_escape")});
+                out.push_back({escapePos, defUsi, QStringLiteral("retro_escape"), true});
             }
 
+            if (!includeSacrifice) continue;
             std::vector<PieceType> sacTypes = checkingPieceTypesFor(kingSq, prevKingSq, escapePos);
             shuffleList(sacTypes, rng);
             for (std::size_t i = 0; i < sacTypes.size() && i < 4; ++i) {
@@ -288,7 +302,7 @@ void collectKingDefenseUnwinds(const shogi::Position& current, int kingSq, std::
                 sacPos.set_piece(kingSq, Color::Black, sacTypes[i]);
                 const auto checkers = findBlackCheckers(sacPos, prevKingSq);
                 if (!checkers.empty() && checkers.size() <= 2) {
-                    out.push_back({sacPos, defUsi, QStringLiteral("retro_kingsac")});
+                    out.push_back({sacPos, defUsi, QStringLiteral("retro_kingsac"), false});
                 }
             }
         }
@@ -296,8 +310,8 @@ void collectKingDefenseUnwinds(const shogi::Position& current, int kingSq, std::
 }
 
 /// 玉方の合駒打ち・移動合・取り返し（捨駒）の逆算候補を集める
-void collectPieceDefenseUnwinds(const shogi::Position& current, int kingSq, std::mt19937_64& rng,
-                                std::vector<DefenseUnwind>& out)
+void collectPieceDefenseUnwinds(const shogi::Position& current, int kingSq, bool includeSacrifice,
+                                std::mt19937_64& rng, std::vector<DefenseUnwind>& out)
 {
     std::vector<int> defenderSquares;
     Bitboard whites = current.color_bb(Color::White);
@@ -313,7 +327,7 @@ void collectPieceDefenseUnwinds(const shogi::Position& current, int kingSq, std:
             noInterpose.set_piece(sq, Color::White, PieceType::Empty);
             const auto checkers = findBlackCheckers(noInterpose, kingSq);
             if (!checkers.empty() && checkers.size() <= 2) {
-                out.push_back({noInterpose, makeDropUsi(pt, sq), QStringLiteral("retro_dropint")});
+                out.push_back({noInterpose, makeDropUsi(pt, sq), QStringLiteral("retro_dropint"), true});
             }
         }
     }
@@ -352,10 +366,11 @@ void collectPieceDefenseUnwinds(const shogi::Position& current, int kingSq, std:
 
                 const auto checkers = findBlackCheckers(movedBack, kingSq);
                 if (!checkers.empty() && checkers.size() <= 2) {
-                    out.push_back({movedBack, defUsi, QStringLiteral("retro_moveint")});
+                    out.push_back({movedBack, defUsi, QStringLiteral("retro_moveint"), true});
                     ++addedForDef;
                 }
 
+                if (!includeSacrifice) continue;
                 std::vector<PieceType> sacTypes = checkingPieceTypesFor(dstSq, kingSq, movedBack);
                 shuffleList(sacTypes, rng);
                 for (std::size_t si = 0; si < sacTypes.size() && si < 2; ++si) {
@@ -363,7 +378,7 @@ void collectPieceDefenseUnwinds(const shogi::Position& current, int kingSq, std:
                     recapPos.set_piece(dstSq, Color::Black, sacTypes[si]);
                     const auto recapCheckers = findBlackCheckers(recapPos, kingSq);
                     if (!recapCheckers.empty() && recapCheckers.size() <= 2) {
-                        out.push_back({recapPos, defUsi, QStringLiteral("retro_recap")});
+                        out.push_back({recapPos, defUsi, QStringLiteral("retro_recap"), false});
                         ++addedForDef;
                     }
                 }
@@ -546,6 +561,13 @@ QList<Candidate> reverseFromMateEnding(const QString& mateEndingSfen, const Limi
 QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
                                       int maxCandidates, std::mt19937_64& rng)
 {
+    return generatePredecessors(sfen, limits, maxCandidates, rng, PredecessorOptions{});
+}
+
+QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
+                                      int maxCandidates, std::mt19937_64& rng,
+                                      const PredecessorOptions& options)
+{
     QList<Candidate> out;
     if (maxCandidates <= 0) return out;
     shogi::Position targetPos;
@@ -555,30 +577,61 @@ QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
     const int kingSq = targetPos.find_king(Color::White);
     if (kingSq < 0) return out;
 
+    Limits effLimits = limits;
+    if (options.zeroLossOnly) {
+        effLimits.maxAttackPieces = std::min(limits.maxAttackPieces, countAttackPieces(targetPos));
+    }
+
+    const bool includeSacrifice = !options.zeroLossOnly;
     std::vector<DefenseUnwind> defenseUnwinds;
-    collectKingDefenseUnwinds(targetPos, kingSq, rng, defenseUnwinds);
-    collectPieceDefenseUnwinds(targetPos, kingSq, rng, defenseUnwinds);
+    collectKingDefenseUnwinds(targetPos, kingSq, includeSacrifice, rng, defenseUnwinds);
+    collectPieceDefenseUnwinds(targetPos, kingSq, includeSacrifice, rng, defenseUnwinds);
     if (defenseUnwinds.empty()) return out;
-    shuffleList(defenseUnwinds, rng);
 
     QSet<QString> seen;
     seen.insert(sfen);
     QList<Candidate> zeroModeFallback;
-    const int perDefenseCap = std::max(2, (maxCandidates + static_cast<int>(defenseUnwinds.size()) - 1)
-                                          / static_cast<int>(defenseUnwinds.size()));
-    for (const auto& du : defenseUnwinds) {
-        if (out.size() >= maxCandidates) break;
-        const int targetSize = std::min(maxCandidates, static_cast<int>(out.size()) + perDefenseCap);
-        unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, limits,
-                          targetSize, rng, seen, out, &zeroModeFallback);
-    }
-    if (out.size() < maxCandidates) {
-        for (const auto& du : defenseUnwinds) {
-            if (out.size() >= maxCandidates) break;
-            unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, limits,
-                              maxCandidates, rng, seen, out, &zeroModeFallback);
+
+    auto expandList = [&](const std::vector<DefenseUnwind>& list, int cap) {
+        if (list.empty() || out.size() >= cap) return;
+        const int perDefenseCap = std::max(2, (cap - static_cast<int>(out.size()) + static_cast<int>(list.size()) - 1)
+                                              / static_cast<int>(list.size()));
+        for (const auto& du : list) {
+            if (out.size() >= cap) break;
+            const int targetSize = std::min(cap, static_cast<int>(out.size()) + perDefenseCap);
+            unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, effLimits,
+                              targetSize, rng, seen, out, &zeroModeFallback);
         }
+        if (out.size() < cap) {
+            for (const auto& du : list) {
+                if (out.size() >= cap) break;
+                unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, effLimits,
+                                  cap, rng, seen, out, &zeroModeFallback);
+            }
+        }
+    };
+
+    if (options.preferZeroLoss && !options.zeroLossOnly) {
+        std::vector<DefenseUnwind> zeroLossList;
+        std::vector<DefenseUnwind> sacrificeList;
+        for (auto& du : defenseUnwinds) {
+            if (du.zeroLoss) zeroLossList.push_back(std::move(du));
+            else sacrificeList.push_back(std::move(du));
+        }
+        shuffleList(zeroLossList, rng);
+        shuffleList(sacrificeList, rng);
+        // ゼロロス逆算に枠の約 75% を優先配分し、残りを捨て駒逆算・全逆算で補う
+        const int zeroLossCap = sacrificeList.empty()
+            ? maxCandidates
+            : std::max(2, (maxCandidates * 3) / 4);
+        expandList(zeroLossList, zeroLossCap);
+        expandList(sacrificeList, maxCandidates);
+        if (out.size() < maxCandidates) expandList(zeroLossList, maxCandidates);
+    } else {
+        shuffleList(defenseUnwinds, rng);
+        expandList(defenseUnwinds, maxCandidates);
     }
+
     // 非ゼロモード候補が1件も得られなかった特殊局面だけ、退避候補からフォールバックを許す
     if (out.isEmpty() && !zeroModeFallback.isEmpty()) {
         for (const auto& cand : zeroModeFallback) {

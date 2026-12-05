@@ -268,6 +268,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
 
     Metrics m;
     m.plies = static_cast<int>(pv.size());
+    m.initialKingFile = 9 - shogi::square_col(initialKing);
 
     // 開始局面の駒数カウント
     for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
@@ -357,6 +358,13 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
     }
 
     const int attackMoves = (m.plies + 1) / 2;
+    m.zeroLossMoves = std::max(0, attackMoves - m.sacrifices);
+    m.sacrificeRatio = (attackMoves > 0)
+        ? static_cast<double>(m.sacrifices) / static_cast<double>(attackMoves)
+        : 0.0;
+    m.pieceEfficiency = (m.attackPieces > 0)
+        ? static_cast<double>(m.plies) / static_cast<double>(m.attackPieces)
+        : 0.0;
     m.nonKingCausalRatio = (attackMoves > 1)
         ? static_cast<double>(nonKingCausalDeps) / static_cast<double>(attackMoves - 1)
         : 1.0;
@@ -366,6 +374,29 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
         m.surplusCount += pos.hand_count(Color::Black, static_cast<PieceType>(kind));
     }
     return m;
+}
+
+int collectiveVariableBin(const Metrics& metrics)
+{
+    // 軸1: 開始局面の玉の筋ゾーン（右1-3筋 / 中央4-5筋 / 左6-9筋）
+    int fileBucket = 1;
+    if (metrics.initialKingFile >= 1 && metrics.initialKingFile <= 3) fileBucket = 0;
+    else if (metrics.initialKingFile >= 6 && metrics.initialKingFile <= 9) fileBucket = 2;
+
+    // 軸2: 捨て駒率帯（低 <0.30 / 中 0.30..0.50 / 高 >=0.50）
+    int sacBucket = 1;
+    if (metrics.sacrificeRatio < 0.30) sacBucket = 0;
+    else if (metrics.sacrificeRatio >= 0.50) sacBucket = 2;
+
+    // 軸3: 攻方駒効率帯（疎 >=4.0 / 標準 2.8..4.0 / 過密 <2.8）
+    const double eff = metrics.pieceEfficiency > 0.0
+        ? metrics.pieceEfficiency
+        : (metrics.attackPieces > 0 ? static_cast<double>(metrics.plies) / static_cast<double>(metrics.attackPieces) : 0.0);
+    int effBucket = 1;
+    if (eff >= 4.0) effBucket = 0;
+    else if (eff < 2.8) effBucket = 2;
+
+    return fileBucket * 9 + sacBucket * 3 + effBucket;
 }
 
 double expansionPenalty(int expansionCount)
@@ -395,17 +426,33 @@ double scoreNode(const Metrics& metrics, const ScoreOptions& options)
     // 3. 初手一意ボーナス
     if (options.firstMoveUnique) score += 20.0;
 
-    // 4. 長手数になりやすい構造特徴（案B：玉の広がり・捨駒・合駒）
+    // 4. 長手数になりやすい構造特徴（案B：玉の広がり・捨駒/ゼロロス・合駒）
     score += std::min(metrics.distinctKingSquares, 25) * 2.2;
     score += std::min(metrics.kingDistance, 60) * 0.6;
-    score += std::min(metrics.sacrifices, 20) * 2.5;
+    if (options.preferZeroLoss) {
+        const int attackMoves = (metrics.plies + 1) / 2;
+        const int zeroLoss = (metrics.zeroLossMoves > 0 || metrics.sacrifices == 0)
+            ? std::max(0, attackMoves - metrics.sacrifices)
+            : metrics.zeroLossMoves;
+        score += std::min(zeroLoss, 35) * 3.0;
+        if (metrics.plies >= 7 && metrics.sacrificeRatio > 0.35) {
+            score -= (metrics.sacrificeRatio - 0.35) * 45.0;
+        }
+    } else {
+        score += std::min(metrics.sacrifices, 20) * 2.5;
+        if (metrics.plies >= 15 && metrics.sacrificeRatio > 0.50) {
+            score -= (metrics.sacrificeRatio - 0.50) * 20.0;
+        }
+    }
     score += std::min(metrics.interpositions, 20) * 2.0;
 
     // 5. 盤上の過密ペナルティ（手数に対して駒が多すぎると余詰爆発・探索低速化しやすい）
-    const int idealTotal = std::clamp(4 + metrics.plies / 3, 5, 24);
+    const int idealTotal = options.preferZeroLoss
+        ? std::clamp(3 + metrics.plies / 4, 4, 20)
+        : std::clamp(4 + metrics.plies / 3, 5, 24);
     const int actualTotal = metrics.attackPieces + metrics.defendBoardPieces;
     if (actualTotal > idealTotal) {
-        score -= static_cast<double>(actualTotal - idealTotal) * 1.4;
+        score -= static_cast<double>(actualTotal - idealTotal) * (options.preferZeroLoss ? 2.2 : 1.4);
     }
 
     // 5b. ゼロモード罰則・非玉因果鎖・臨界駒効率（合流型余詰の抑止と臨界バックボーン維持）
@@ -417,7 +464,12 @@ double scoreNode(const Metrics& metrics, const ScoreOptions& options)
     }
     if (metrics.plies >= 5 && metrics.attackPieces > 0) {
         const double efficiency = static_cast<double>(cappedPlies) / static_cast<double>(metrics.attackPieces);
-        score += std::min(efficiency, 6.0) * 6.0;
+        if (options.preferZeroLoss) {
+            score += std::min(efficiency, 7.0) * 11.0;
+            if (efficiency >= 4.0) score += 10.0;
+        } else {
+            score += std::min(efficiency, 6.0) * 6.0;
+        }
     }
 
     // 6. 展開回数ペナルティ（行き詰まった枝に固執せず自動バックトラック）

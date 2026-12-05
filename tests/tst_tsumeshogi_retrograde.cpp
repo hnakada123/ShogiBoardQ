@@ -11,6 +11,7 @@
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
 #include "tsumelocalscreen.h"
+#include "tsumelocalsolver.h"
 #include "tsumematecache.h"
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
@@ -1625,6 +1626,205 @@ private slots:
         QVERIFY(outFile.open(QIODevice::ReadOnly));
         const QString outText = QString::fromUtf8(outFile.readAll());
         QVERIFY(outText.contains(QLatin1String(" moves ")));
+    }
+
+    void zeroLossGrowthAndWellTemperedCvBeamBehavior()
+    {
+        // 1. zeroLossOnly オプションでは全逆算候補の攻方総駒数が元局面以下になること
+        auto countAtk = [](const QString& sfen) {
+            shogi::Position p;
+            if (!TsumePositionOps::loadSingleKingProblem(sfen, p)) return -1;
+            int cnt = 0;
+            for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+                if (p.piece_at(sq) > 0) ++cnt;
+            }
+            for (int k = 1; k <= 7; ++k) {
+                cnt += p.hand_count(shogi::Color::Black, static_cast<shogi::PieceType>(k));
+            }
+            return cnt;
+        };
+
+        const QString baseSfen = QStringLiteral("7k1/9/6L+S1/9/9/9/9/9/9 b 2r2b4g3s4n3l18p 1");
+        const int baseAtk = countAtk(baseSfen);
+        QCOMPARE(baseAtk, 2);
+
+        TsumeRetrogradeOps::Limits limits;
+        limits.maxAttackPieces = 10;
+        limits.maxDefendPieces = 6;
+        limits.maxTotalBoardPieces = 20;
+        std::mt19937_64 rng(20261205);
+
+        TsumeRetrogradeOps::PredecessorOptions zlOpts;
+        zlOpts.zeroLossOnly = true;
+        const auto zlCands = TsumeRetrogradeOps::generatePredecessors(baseSfen, limits, 16, rng, zlOpts);
+        QVERIFY2(!zlCands.isEmpty(), "Expected zero-loss predecessors from a sparse 3-ply position");
+        for (const auto& cand : zlCands) {
+            const int atk = countAtk(cand.sfen);
+            QVERIFY2(atk >= 0 && atk <= baseAtk,
+                     qPrintable(QStringLiteral("Zero-loss candidate increased attack pieces: %1 > %2 (%3)")
+                                    .arg(atk).arg(baseAtk).arg(cand.tag)));
+        }
+
+        // 2. preferZeroLoss=true のスコアが疎・低捨て駒を高捨て駒より強く優遇し、CV ビンが分離されること
+        TsumeLineMetrics::Metrics sparse;
+        sparse.plies = 21;
+        sparse.attackPieces = 5;
+        sparse.defendBoardPieces = 2;
+        sparse.sacrifices = 2;
+        sparse.zeroLossMoves = 9;
+        sparse.sacrificeRatio = 2.0 / 11.0;
+        sparse.pieceEfficiency = 21.0 / 5.0;
+        sparse.initialKingFile = 7;
+
+        TsumeLineMetrics::Metrics dense = sparse;
+        dense.attackPieces = 12;
+        dense.sacrifices = 7;
+        dense.zeroLossMoves = 4;
+        dense.sacrificeRatio = 7.0 / 11.0;
+        dense.pieceEfficiency = 21.0 / 12.0;
+        dense.initialKingFile = 1;
+
+        QVERIFY(TsumeLineMetrics::collectiveVariableBin(sparse) != TsumeLineMetrics::collectiveVariableBin(dense));
+        TsumeLineMetrics::ScoreOptions spScoreOpts;
+        spScoreOpts.targetMoves = 31;
+        spScoreOpts.firstMoveUnique = true;
+        spScoreOpts.preferZeroLoss = true;
+        QVERIFY(TsumeLineMetrics::scoreNode(sparse, spScoreOpts) > TsumeLineMetrics::scoreNode(dense, spScoreOpts) + 40.0);
+
+        // 3. Well-Tempered CV メタダイナミクスが単調増加しつつ上限 45.0 を厳守し、チェックポイント保存/復元できること
+        const MateAnswer solvedBase = solveWithHayanagi(baseSfen, 3);
+        QCOMPARE(solvedBase.kind, MateAnswer::Kind::Mate);
+        QCOMPARE(solvedBase.pv.size(), 3);
+        const QString seedLine = baseSfen + QStringLiteral(" moves ") + solvedBase.pv.join(QLatin1Char(' '));
+        const auto seedMetrics = TsumeLineMetrics::analyzeLine(baseSfen, solvedBase.pv);
+        QVERIFY(seedMetrics.has_value());
+        const int seedBin = TsumeLineMetrics::collectiveVariableBin(*seedMetrics);
+
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 9;
+        cfg.beamWidth = 8;
+        cfg.branchFactor = 8;
+        cfg.hasSeedLines = true;
+        cfg.preferZeroLoss = true;
+        cfg.enableWellTemperedCv = true;
+        beam.reset(cfg);
+        beam.seedRng(123);
+        beam.addSeedLine(seedLine);
+        QCOMPARE(beam.cvBiasFor(seedBin), 0.0);
+
+        double prevBias = 0.0;
+        for (int i = 0; i < 40; ++i) {
+            beam.expandNextBatch();
+            while (beam.hasEvalItems()) (void)beam.takeEvalItem();
+            const double curBias = beam.cvBiasFor(seedBin);
+            QVERIFY(curBias >= prevBias);
+            QVERIFY2(curBias <= 45.0001, qPrintable(QStringLiteral("Well-tempered CV bias exceeded cap: %1").arg(curBias)));
+            prevBias = curBias;
+        }
+        QVERIFY(prevBias > 20.0);
+        QCOMPARE(beam.occupiedCvBins(), 1);
+
+        QJsonObject cp;
+        beam.writeJson(cp, 100, std::nullopt);
+        QVERIFY(cp.contains(QStringLiteral("cv_bias")));
+
+        TsumeRetrogradeBeam restored;
+        restored.reset(cfg);
+        restored.readJson(cp);
+        QVERIFY(std::abs(restored.cvBiasFor(seedBin) - prevBias) < 1e-6);
+    }
+
+    void exonSplicerMirrorZeroLossAndIterativeCli()
+    {
+        // 1. 9筋側のドナーを鏡像登録し、1筋側へ鏡像反転した後半局面へ鏡像キメラ接合できること
+        const QString donorLeft = QStringLiteral(
+            "9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h");
+        const QString suffixRightMirrored = QStringLiteral(
+            "9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h");
+
+        TsumeExonSplicer::ExonIndex idxNoMirror;
+        QVERIFY(idxNoMirror.addDonorLine(donorLeft, 2, 4, false));
+        TsumeExonSplicer::ExonIndex idxMirror;
+        QVERIFY(idxMirror.addDonorLine(donorLeft, 2, 4, true));
+        QVERIFY(idxMirror.exonCount() > idxNoMirror.exonCount());
+
+        TsumeExonSplicer::Options opts;
+        opts.targetMoves = 9;
+        opts.maxCandidates = 8;
+        opts.preferCrossLineage = true;
+        opts.preferZeroLoss = true;
+        opts.limits.maxAttackPieces = 20;
+        opts.limits.maxDefendPieces = 14;
+        opts.limits.maxTotalBoardPieces = 30;
+        std::mt19937_64 rng(99);
+
+        const auto noneWithoutMirror = idxNoMirror.spliceOntoLine(suffixRightMirrored, opts, rng);
+        QVERIFY(noneWithoutMirror.isEmpty());
+        const auto mirroredChimeras = idxMirror.spliceOntoLine(suffixRightMirrored, opts, rng);
+        QVERIFY2(!mirroredChimeras.isEmpty(), "Expected mirrored donor exon to splice onto opposite-side suffix");
+        QVERIFY(mirroredChimeras.first().mirroredDonor);
+        QVERIFY(mirroredChimeras.first().crossLineage);
+
+        // 2. CLI splice-tsume --iterations 2 --verify --prefer-zero-loss で反復ラウンドイベントと厳密解が出ること
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString donorPath = dir.filePath(QStringLiteral("donors.txt"));
+        const QString suffixPath = dir.filePath(QStringLiteral("suffixes.txt"));
+        auto writeText = [](const QString& path, const QByteArray& content) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(content) == content.size();
+        };
+        QVERIFY(writeText(donorPath, (donorLeft + QLatin1Char('\n')).toUtf8()));
+        QVERIFY(writeText(suffixPath, (suffixRightMirrored + QLatin1Char('\n')).toUtf8()));
+
+        QProcess proc;
+        proc.start(cliExecutablePath(), {
+            QStringLiteral("splice-tsume"),
+            QStringLiteral("--suffix-file"), suffixPath,
+            QStringLiteral("--donor-file"), donorPath,
+            QStringLiteral("--min-target-moves"), QStringLiteral("9"),
+            QStringLiteral("--max-target-moves"), QStringLiteral("15"),
+            QStringLiteral("--iterations"), QStringLiteral("2"),
+            QStringLiteral("--prefer-zero-loss"),
+            QStringLiteral("--max-positions"), QStringLiteral("5"),
+            QStringLiteral("--verify"),
+            QStringLiteral("--rng-seed"), QStringLiteral("42"),
+        });
+        QVERIFY(proc.waitForStarted(10000));
+        QVERIFY(proc.waitForFinished(30000));
+        QCOMPARE(proc.exitCode(), 0);
+
+        bool sawRoundFinished = false;
+        bool sawMirroredCertified = false;
+        for (const QByteArray& raw : proc.readAllStandardOutput().split('\n')) {
+            const QByteArray trimmed = raw.trimmed();
+            if (trimmed.isEmpty()) continue;
+            const QJsonObject obj = QJsonDocument::fromJson(trimmed).object();
+            const QString ev = obj.value(QStringLiteral("event")).toString();
+            if (ev == QLatin1String("round_finished")) sawRoundFinished = true;
+            if (ev == QLatin1String("position") && obj.value(QStringLiteral("mirrored_donor")).toBool()) {
+                sawMirroredCertified = true;
+                QVERIFY(obj.value(QStringLiteral("efficiency")).toDouble() > 0.0);
+            }
+        }
+        QVERIFY(sawRoundFinished);
+        QVERIFY(sawMirroredCertified);
+    }
+
+    void localSolverHybridCookCheckAbove63Plies()
+    {
+        // 63手超（plies=65）の指定でも TsumeLocalSolver::quickCookCheck がスキップされず、
+        // 1手即詰のない局面でも内蔵 df-pn（255手対応）で複数手余詰を検出できること
+        const MateAnswer solved5 = solveWithHayanagi(kCook5, 5);
+        QCOMPARE(solved5.kind, MateAnswer::Kind::Mate);
+        QCOMPARE(solved5.pv.size(), 5);
+
+        std::atomic_bool stop{false};
+        TsumeLocalSolver solver;
+        const QString cook = solver.quickCookCheck(kCook5, solved5.pv.first(), 65, 30, stop);
+        QVERIFY2(!cook.isEmpty(), "Expected 65-ply quickCookCheck to detect cook via built-in df-pn");
+        QVERIFY(cook != solved5.pv.first());
     }
 
     void komoringRetrogradeIntegration()

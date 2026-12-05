@@ -33,7 +33,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tsume_diversity import Problem, metrics, spread
-from tsume_generation_plan import LINEAGE_TAIL, GenerationPlan, PlanOptions, lineage_metrics
+from tsume_generation_plan import (LINEAGE_TAIL, GenerationPlan, PlanOptions, efficiency_metrics, lineage_metrics)
 from tsume_surplus import remaining_hand
 
 
@@ -97,14 +97,17 @@ def plan_options(args) -> PlanOptions:
         max_lineage_share=args.max_lineage_share,
         stall_rounds=max(0, stall),
         diversity=not args.no_diversity,
+        prefer_sparse=args.sparse_nursery,
+        splice_workers=0 if args.no_exon_splice else max(0, min(args.splice_workers, workers)),
     )
 
 
-def tier_params(plies: int) -> dict:
+def tier_params(plies: int, sparse_nursery: bool = False) -> dict:
     if plies <= 19:
         return {
-            "max_attack": 14,
-            "max_defend": 10,
+            "max_attack": 10 if sparse_nursery else 14,
+            "max_defend": 8 if sparse_nursery else 10,
+            "max_total_board": 24 if sparse_nursery else 30,
             "beam_width": 600,
             "branch_factor": 64,
             "step_timeout_ms": 400,
@@ -115,8 +118,9 @@ def tier_params(plies: int) -> dict:
         }
     if plies <= 25:
         return {
-            "max_attack": 16,
-            "max_defend": 12,
+            "max_attack": 12 if sparse_nursery else 16,
+            "max_defend": 10 if sparse_nursery else 12,
+            "max_total_board": 26 if sparse_nursery else 30,
             "beam_width": 400,
             "branch_factor": 40,
             "step_timeout_ms": 500,
@@ -125,15 +129,42 @@ def tier_params(plies: int) -> dict:
             "round_seconds": 300,
             "seed_batch": 150,
         }
+    if plies <= 51:
+        return {
+            "max_attack": 14 if sparse_nursery else 18,
+            "max_defend": 12 if sparse_nursery else 14,
+            "max_total_board": 28 if sparse_nursery else 30,
+            "beam_width": 300,
+            "branch_factor": 32,
+            "step_timeout_ms": 900,
+            "verify_query_timeout_ms": 18000,
+            "verify_budget_seconds": 210,
+            "round_seconds": 420,
+            "seed_batch": 120,
+        }
+    if plies <= 69:
+        return {
+            "max_attack": 18 if sparse_nursery else 20,
+            "max_defend": 14 if sparse_nursery else 16,
+            "max_total_board": 32 if sparse_nursery else 34,
+            "beam_width": 300,
+            "branch_factor": 32,
+            "step_timeout_ms": 1200,
+            "verify_query_timeout_ms": 25000,
+            "verify_budget_seconds": 300,
+            "round_seconds": 600,
+            "seed_batch": 120,
+        }
     return {
-        "max_attack": 18,
-        "max_defend": 14,
+        "max_attack": 20 if sparse_nursery else 22,
+        "max_defend": 16 if sparse_nursery else 18,
+        "max_total_board": 34 if sparse_nursery else 36,
         "beam_width": 300,
         "branch_factor": 32,
-        "step_timeout_ms": 900,
-        "verify_query_timeout_ms": 18000,
-        "verify_budget_seconds": 210,
-        "round_seconds": 420,
+        "step_timeout_ms": 1500,
+        "verify_query_timeout_ms": 30000,
+        "verify_budget_seconds": 420,
+        "round_seconds": 900,
         "seed_batch": 120,
     }
 
@@ -224,6 +255,14 @@ def parse_args():
                    help="De Bruijn エクソン辞書（--donor-file）によるスプライス候補生成を無効化する")
     p.add_argument("--donor-limit", type=int, default=600,
                    help="各ワーカーの --donor-file に渡すドナー問題の最大題数（既定 600）")
+    p.add_argument("--sparse-nursery", action="store_true",
+                   help="70〜100手超向けの疎・高効率育成モード（ゼロロス成長優先・高駒効率種/ドナー優先・攻方駒上限抑制）")
+    p.add_argument("--no-cv-metadynamics", action="store_true",
+                   help="Well-Tempered CV メタダイナミクスによる親多様化を無効化する")
+    p.add_argument("--splice-workers", type=int, default=0,
+                   help="内蔵 df-pn による反復 splice-tsume 専用ワーカー台数（既定 0）")
+    p.add_argument("--splice-iterations", type=int, default=2,
+                   help="splice ワーカー1ラウンドあたりの反復スプライス段数（既定 2）")
     return p.parse_args()
 
 
@@ -413,9 +452,11 @@ async def run_pipeline(args) -> int:
             "refill_workers": options.refill_workers,
             "lineage_limit": options.lineage_limit,
             "stall_rounds": options.stall_rounds,
+            "sparse_nursery": args.sparse_nursery,
+            "splice_workers": options.splice_workers,
             "stats": dict(stats),
             "tiers": {
-                str(n): {**plan.tier_status(n), "published": n in published_tiers}
+                str(n): {**plan.tier_status(n), **efficiency_metrics(plan.accepted[n]), "published": n in published_tiers}
                 for n in target_plies_list
             },
         }
@@ -434,7 +475,7 @@ async def run_pipeline(args) -> int:
 
     async def broadcast(target_plies: int, source_worker: int, prob: Problem, as_seed: bool) -> None:
         for wid, entry in list(active_workers.items()):
-            if wid == source_worker:
+            if wid == source_worker or entry["role"] == "splice":
                 continue
             if entry["plies"] == target_plies:
                 await send_stdin_line(entry, f"exclude {prob.line}")
@@ -481,7 +522,7 @@ async def run_pipeline(args) -> int:
                 stop_event.set()
                 break
 
-            params = tier_params(target_plies)
+            params = tier_params(target_plies, sparse_nursery=args.sparse_nursery)
             assignment = plan.assignment(target_plies, worker_id, params["seed_batch"], others)
             role, seeds = assignment.role, assignment.seeds
             # 起動を待つ間にほかのワーカーが段を選んでも数に入るよう、先に登録する
@@ -503,34 +544,65 @@ async def run_pipeline(args) -> int:
                 exclude_file = write_exclude_file(target_plies)
 
                 remaining_needed = max(1, min(1000, args.count - len(plan.accepted[target_plies])))
-                cmd = [
-                    str(cli_path),
-                    "grow-tsume",
-                    "--engine", "KomoringHeights",
-                    "--target-moves", str(target_plies),
-                    "--max-positions", str(remaining_needed),
-                    "--beam-width", str(params["beam_width"]),
-                    "--branch-factor", str(params["branch_factor"]),
-                    "--max-attack", str(params["max_attack"]),
-                    "--max-defend", str(params["max_defend"]),
-                    "--step-timeout-ms", str(params["step_timeout_ms"]),
-                    "--verify-query-timeout-ms", str(params["verify_query_timeout_ms"]),
-                    "--verify-budget-seconds", str(params["verify_budget_seconds"]),
-                    "--hash-mb", str(args.hash_mb),
-                    "--threads", "1",
-                    "--rng-seed", str(rng.randint(1, 2_000_000_000)),
-                    "--stdin-control",
-                ]
-                if seeds:
-                    cmd.extend(["--seed-file", str(seed_file)])
-                if donors:
-                    cmd.extend(["--donor-file", str(donor_file)])
-                if exclude_file.exists() and exclude_file.stat().st_size > 0:
-                    cmd.extend(["--exclude-file", str(exclude_file)])
-                if args.allow_final_alternatives:
-                    cmd.append("--allow-final-move-alternatives")
-                if args.no_diversity:
-                    cmd.append("--no-exclude-similar")
+                if role == "splice":
+                    cmd = [
+                        str(cli_path),
+                        "splice-tsume",
+                        "--suffix-file", str(seed_file),
+                        "--donor-file", str(donor_file),
+                        "--target-moves", str(target_plies),
+                        "--max-positions", str(remaining_needed),
+                        "--iterations", str(max(1, args.splice_iterations)),
+                        "--max-attack", str(params["max_attack"]),
+                        "--max-defend", str(params["max_defend"]),
+                        "--max-total-board-pieces", str(params["max_total_board"]),
+                        "--verify",
+                        "--verify-timeout-ms", str(min(5000, params["verify_query_timeout_ms"])),
+                        "--rng-seed", str(rng.randint(1, 2_000_000_000)),
+                        "--stdin-control",
+                    ]
+                    if args.sparse_nursery:
+                        cmd.append("--prefer-zero-loss")
+                    if exclude_file.exists() and exclude_file.stat().st_size > 0:
+                        cmd.extend(["--exclude-file", str(exclude_file)])
+                    if args.allow_final_alternatives:
+                        cmd.append("--allow-final-move-alternatives")
+                    if args.no_diversity:
+                        cmd.append("--no-exclude-similar")
+                else:
+                    cmd = [
+                        str(cli_path),
+                        "grow-tsume",
+                        "--engine", "KomoringHeights",
+                        "--target-moves", str(target_plies),
+                        "--max-positions", str(remaining_needed),
+                        "--beam-width", str(params["beam_width"]),
+                        "--branch-factor", str(params["branch_factor"]),
+                        "--max-attack", str(params["max_attack"]),
+                        "--max-defend", str(params["max_defend"]),
+                        "--max-total-board-pieces", str(params["max_total_board"]),
+                        "--step-timeout-ms", str(params["step_timeout_ms"]),
+                        "--verify-query-timeout-ms", str(params["verify_query_timeout_ms"]),
+                        "--verify-budget-seconds", str(params["verify_budget_seconds"]),
+                        "--hash-mb", str(args.hash_mb),
+                        "--threads", "1",
+                        "--rng-seed", str(rng.randint(1, 2_000_000_000)),
+                        "--stdin-control",
+                    ]
+                    if seeds:
+                        cmd.extend(["--seed-file", str(seed_file)])
+                    if donors:
+                        cmd.extend(["--donor-file", str(donor_file)])
+                    if exclude_file.exists() and exclude_file.stat().st_size > 0:
+                        cmd.extend(["--exclude-file", str(exclude_file)])
+                    if args.allow_final_alternatives:
+                        cmd.append("--allow-final-move-alternatives")
+                    if args.no_diversity:
+                        cmd.append("--no-exclude-similar")
+                    if args.sparse_nursery:
+                        cmd.append("--prefer-zero-loss")
+                    if args.no_cv_metadynamics:
+                        cmd.append("--no-cv-metadynamics")
 
                 env = {
                     **os.environ,

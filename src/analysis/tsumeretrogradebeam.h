@@ -19,6 +19,7 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <unordered_map>
 #include <unordered_set>
 
 /**
@@ -45,6 +46,8 @@ public:
         bool allowFinalMoveAlternatives = false;
         bool excludeSimilar = true;
         bool hasSeedLines = false;               ///< 種局面の指定がある（停滞しても0手の詰み局面を足さない）
+        bool preferZeroLoss = false;             ///< ゼロロス逆算・高駒効率を優先する疎育成モード
+        bool enableWellTemperedCv = true;        ///< Well-Tempered CV メタダイナミクスによる探索多様化
     };
 
     /// ビームの1局面
@@ -54,6 +57,7 @@ public:
         int plies = 0;
         int surplusCount = 0;
         int attackPieces = 0;
+        int cvBin = -1;         ///< 集団変数ビン ID（0..26、未設定時は -1）
         double baseScore = 0.0; ///< 展開回数 0 のときの基本スコア（展開時の再パース不要）
         double score = 0.0;
         int expansions = 0;
@@ -126,6 +130,10 @@ public:
     /// 除外対象（"SFEN" または "SFEN moves ..."）を足す
     void addExcludeLine(const QString& raw);
     int exonCount() const { return m_exonIndex.exonCount(); }
+    /// Well-Tempered CV メタダイナミクスの現在バイアス値（未堆積時は 0.0）
+    double cvBiasFor(int cvBin) const;
+    /// バイアスが堆積された集団変数ビンの数
+    int occupiedCvBins() const { return static_cast<int>(m_cvBias.size()); }
     /// 0手の詰み局面を作り、1手戻した候補を評価待ちへ足す
     void enqueueEndingSeeds(int count);
     /// 評価待ちもビームも空か
@@ -179,7 +187,10 @@ private:
     void expandFromRepairQueue();
     Node* chooseParent(bool focusTop, int* chosenLayer);
     void expandNode(Node& chosen, int chosenLayer);
+    void depositCvBias(int cvBin);
     void registerDiversityKeys(const QString& sfen, const QStringList& pv);
+    void restoreFrontierFromJson(const QJsonObject& root, int maxPlies);
+    void restoreQueuesFromJson(const QJsonObject& root, int maxPlies);
     static std::uint64_t hashSfen(const QString& sfen);
 
     Config m_config;
@@ -201,6 +212,7 @@ private:
     QSet<QString> m_diversityKeys;
     QList<FoundPosition> m_foundPositions;
     TsumeExonSplicer::ExonIndex m_exonIndex;
+    std::unordered_map<int, double> m_cvBias; ///< Well-Tempered CV メタダイナミクスのビン別バイアス
 };
 
 #endif // TSUMERETROGRADEBEAM_H

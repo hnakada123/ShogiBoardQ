@@ -38,12 +38,21 @@ QStringList generateMateEndings(const Limits& limits, int count, std::mt19937_64
 QList<Candidate> reverseFromMateEnding(const QString& mateEndingSfen, const Limits& limits,
                                        int maxCandidates, std::mt19937_64& rng);
 
+/// 逆算候補生成のオプション
+struct PredecessorOptions {
+    bool preferZeroLoss = false; ///< 攻方駒総数が増えない（ΔattackPieces <= 0）逆算を優先供給する
+    bool zeroLossOnly = false;   ///< 攻方駒が増える逆算（玉捨て駒・取り返し捨て駒）を除外する
+};
+
 /// 攻方手番の局面から「玉方応手1手＋攻方王手1手」を逆算し、2手前の攻方手番候補を生成する。
 /// 玉移動・玉の駒取り（捨駒）・打合・移動合・玉方駒の取り返しと、
 /// 駒打ち・盤上移動・成り戻し・駒取り戻し・開き王手・両王手を組み合わせ、
 /// 全候補について順方向シミュレーションで完全な合法性を保証する。
 QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
                                       int maxCandidates, std::mt19937_64& rng);
+QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
+                                      int maxCandidates, std::mt19937_64& rng,
+                                      const PredecessorOptions& options);
 
 /// 目標手数を超える詰み手順（pv.size() > targetMoves）の先頭を進め、
 /// ちょうど targetMoves 手の接尾辞局面を切り出す。

@@ -24,7 +24,11 @@ struct Metrics {
     int interpositions = 0;      ///< 玉方が合駒を打った回数
     int attackPieces = 0;        ///< 開始局面の攻方駒数（盤上+持駒）
     int defendBoardPieces = 0;   ///< 開始局面の玉以外の玉方盤上駒数
+    int initialKingFile = 0;     ///< 開始局面の後手玉の筋（1..9、不明時は 0）
+    int zeroLossMoves = 0;       ///< 捨て駒にならずに続いた攻手数（attackMoves - sacrifices）
     int promotionZeroModes = 0;  ///< 成・不成両方王手かつ直後に玉方に取られる攻手数（成/不成余詰の誘発源）
+    double sacrificeRatio = 0.0; ///< 攻手に占める捨て駒の割合（0.0..1.0）
+    double pieceEfficiency = 0.0; ///< 攻方駒1枚あたりの手数（plies / max(1, attackPieces)）
     double nonKingCausalRatio = 1.0; ///< 玉マスを除いた盤面・持駒の隣接因果結合率（0.0..1.0、高いほど手順前後しにくい）
 };
 
@@ -35,7 +39,12 @@ struct ScoreOptions {
     bool firstMoveUnique = false;
     bool strictNoSurplus = true;
     bool strictFinalMove = true;
+    bool preferZeroLoss = false; ///< 疎・高効率育成モード（捨て駒依存を抑え、ゼロロス進行・高駒効率を優遇）
 };
+
+/// Well-Tempered CV メタダイナミクス用の集団変数ビン ID（0..26）
+/// 玉の筋ゾーン（1-3筋 / 4-5筋 / 6-9筋）× 捨て駒率帯 × 駒効率帯
+int collectiveVariableBin(const Metrics& metrics);
 
 /// 局面と PV を辿り、終端詰み・連続王手・合法性を確認した上でメトリクスを返す。
 /// 生成できる手数（TsumeGeneratorLimits::kMaxTargetMoves）より長い PV は nullopt。

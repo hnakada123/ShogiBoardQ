@@ -28,7 +28,7 @@ std::optional<TsumeFirstMoveCheck> TsumeFirstMoveCheck::begin(const QString& sfe
     if (pv.isEmpty()) return std::nullopt;
     TsumeFirstMoveCheck check(sfen, pv, metrics, fromRepair);
 
-    // 63手以下ならまずローカル Hayanagi で瞬時に明白な初手余詰を検出
+    // まずローカル内蔵探索（61手以下は反復深化・63手超は軽量 df-pn）で瞬時に明白な初手余詰を検出
     const QString quickCook = TsumeLocalScreen::quickCookCheck(sfen, pv.first(), metrics.plies,
                                                                metrics.plies <= 15 ? 6 : 4);
     if (!quickCook.isEmpty()) {

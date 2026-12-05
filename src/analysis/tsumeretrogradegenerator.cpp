@@ -121,6 +121,8 @@ TsumeRetrogradeBeam::Config TsumeRetrogradeGenerator::beamConfig() const
     config.allowFinalMoveAlternatives = m_settings.allowFinalMoveAlternatives;
     config.excludeSimilar = m_settings.excludeSimilar;
     config.hasSeedLines = !m_settings.seedSfens.isEmpty();
+    config.preferZeroLoss = m_settings.preferZeroLoss;
+    config.enableWellTemperedCv = m_settings.enableWellTemperedCv;
     return config;
 }
 
@@ -621,7 +623,7 @@ void TsumeRetrogradeGenerator::submitTargetCandidate(const MateAnswer& answer, i
         return;
     }
 
-    // 61手以下なら、外部エンジンの厳密証明へ送る前に内蔵 Hayanagi で主手順上の明白な余詰を事前弾き
+    // 外部エンジンの厳密証明へ送る前に内蔵探索（61手以下は反復深化・63手超は軽量 df-pn）で明白な余詰を事前弾き
     const TsumeLocalScreen::MainLineCook preCook =
         m_localSolver->quickMainLineCookCheck(targetSfen, targetPv, 2, *m_cancelFlag);
     if (!preCook.cookMove.isEmpty()) {

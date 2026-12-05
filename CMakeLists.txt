@@ -1148,6 +1148,7 @@ set(SRC_CLI
     src/cli/clicommands_basic.cpp
     src/cli/clicommands_engine.cpp
     src/cli/clicommands_p2p.cpp
+    src/cli/clicommands_splice.cpp
     src/cli/clicommands_tsume.cpp
     src/cli/clioutput.cpp
     src/cli/clioutput.h

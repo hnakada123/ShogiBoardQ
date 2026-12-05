@@ -43,6 +43,60 @@ bool splitSfenMovesLine(const QString& rawLine, QString& sfenOut, QStringList& p
     return !sfenOut.isEmpty() && !pvOut.isEmpty();
 }
 
+int countAttackPieces(const shogi::Position& pos)
+{
+    int total = 0;
+    for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+        if (pos.piece_at(sq) > 0) ++total;
+    }
+    for (int k = 1; k <= 7; ++k) {
+        total += pos.hand_count(Color::Black, static_cast<PieceType>(k));
+    }
+    return total;
+}
+
+shogi::Position mirrorPositionHorizontal(const shogi::Position& src)
+{
+    shogi::Position dst;
+    dst.clear_board();
+    for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+        const int piece = src.piece_at(sq);
+        if (shogi::is_empty(piece)) continue;
+        const int r = shogi::square_row(sq);
+        const int c = 8 - shogi::square_col(sq);
+        dst.set_piece(shogi::make_square(r, c), shogi::piece_color(piece), shogi::piece_type(piece));
+    }
+    for (int k = 1; k <= 7; ++k) {
+        const auto pt = static_cast<PieceType>(k);
+        dst.set_hand_count(Color::Black, pt, src.hand_count(Color::Black, pt));
+        dst.set_hand_count(Color::White, pt, src.hand_count(Color::White, pt));
+    }
+    dst.set_side_to_move(src.side_to_move());
+    return dst;
+}
+
+std::optional<QStringList> mirrorPvHorizontal(const QStringList& pv)
+{
+    QStringList out;
+    out.reserve(pv.size());
+    for (const QString& mv : pv) {
+        const std::optional<UsiMove> parsed = UsiMove::parse(mv);
+        if (!parsed) return std::nullopt;
+        const int toFile = 10 - parsed->to.file;
+        const QChar toRank = QChar('a' + (parsed->to.rank - 1));
+        if (parsed->isDrop()) {
+            out.append(QStringLiteral("%1*%2%3").arg(mv.at(0)).arg(toFile).arg(toRank));
+        } else {
+            const int fromFile = 10 - parsed->from.file;
+            const QChar fromRank = QChar('a' + (parsed->from.rank - 1));
+            QString token = QStringLiteral("%1%2%3%4").arg(fromFile).arg(fromRank).arg(toFile).arg(toRank);
+            if (parsed->promote) token += QLatin1Char('+');
+            out.append(token);
+        }
+    }
+    return out;
+}
+
 } // namespace
 
 std::string kmer3x3WithKing(const shogi::Position& pos)
@@ -185,33 +239,28 @@ std::uint64_t ExonIndex::wideJunctionKey(int kingSq, int lastToSq, int lastLande
 void ExonIndex::clear()
 {
     m_donorCount = 0;
+    m_zeroLossExonCount = 0;
     m_exons.clear();
     m_byKmer3x3.clear();
     m_byWideKey.clear();
     m_seenExonSigs.clear();
 }
 
-bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int maxPrefixPlies)
+bool ExonIndex::indexDonorSequence(const shogi::Position& startPos, const QStringList& pv,
+                                   const QString& donorLineage, int minPrefixPlies, int maxPrefixPlies,
+                                   bool mirrored)
 {
-    QString sfen;
-    QStringList pv;
-    if (!splitSfenMovesLine(rawLine, sfen, pv)) return false;
     const int pvSize = static_cast<int>(pv.size());
-    if (pvSize < 5 || pvSize % 2 == 0 || pvSize > TsumeGeneratorLimits::kMaxTargetMoves) return false;
-
-    shogi::Position pos;
-    if (!TsumePositionOps::loadSingleKingProblem(sfen, pos)) return false;
-    if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return false;
-
     const int clampedMin = std::max(2, (minPrefixPlies % 2 == 0) ? minPrefixPlies : (minPrefixPlies + 1));
     const int clampedMax = std::min(maxPrefixPlies, pvSize - 3);
     if (clampedMin > clampedMax) return false;
 
-    const QString donorLineage = lineageKeyTail8(sfen, pv);
-
+    shogi::Position pos = startPos;
+    const int startAttack = countAttackPieces(pos);
     std::vector<PrefixStep> accSteps;
     accSteps.reserve(static_cast<std::size_t>(clampedMax));
     std::string moveSig;
+    int sacrifices = 0;
     bool addedAny = false;
 
     for (int i = 0; i < clampedMax; ++i) {
@@ -234,6 +283,7 @@ bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int max
             if (shogi::is_empty(piece)) return addedAny;
             step.movedOrigPt = shogi::piece_type(piece);
             step.capturedPiece = pos.piece_at(step.toSq);
+            if (!step.isBlack && step.capturedPiece > 0) ++sacrifices;
         }
 
         if (!pos.apply_usi_move(step.usi)) return addedAny;
@@ -245,34 +295,60 @@ bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int max
         moveSig.push_back(';');
 
         const int len = i + 1;
-        if (len >= clampedMin && len % 2 == 0) {
-            const int endKingSq = pos.find_king(Color::White);
-            if (endKingSq < 0) return addedAny;
-            const std::string kmer = kmer3x3WithKing(pos);
-            if (kmer.empty()) continue;
+        if (len < clampedMin || len % 2 != 0) continue;
+        const int endKingSq = pos.find_king(Color::White);
+        if (endKingSq < 0) return addedAny;
+        const std::string kmer = kmer3x3WithKing(pos);
+        if (kmer.empty()) continue;
 
-            std::string exonSig = kmer;
-            exonSig.push_back('|');
-            exonSig += moveSig;
-            if (!m_seenExonSigs.insert(exonSig).second) continue;
+        std::string exonSig = kmer;
+        exonSig.push_back('|');
+        exonSig += moveSig;
+        if (!m_seenExonSigs.insert(exonSig).second) continue;
 
-            PrefixExon exon;
-            exon.plies = len;
-            exon.endKingSq = endKingSq;
-            exon.lastToSq = step.toSq;
-            exon.lastLandedPiece = pos.piece_at(step.toSq);
-            exon.kmer3x3King = kmer;
-            exon.donorLineage = donorLineage;
-            exon.steps = accSteps;
+        PrefixExon exon;
+        exon.plies = len;
+        exon.endKingSq = endKingSq;
+        exon.lastToSq = step.toSq;
+        exon.lastLandedPiece = pos.piece_at(step.toSq);
+        exon.netAttackDelta = startAttack - countAttackPieces(pos);
+        exon.sacrifices = sacrifices;
+        exon.mirrored = mirrored;
+        exon.kmer3x3King = kmer;
+        exon.donorLineage = donorLineage;
+        exon.steps = accSteps;
 
-            const std::size_t exonIdx = m_exons.size();
-            m_exons.push_back(std::move(exon));
-            m_byKmer3x3[kmer].push_back(exonIdx);
-            m_byWideKey[wideJunctionKey(endKingSq, step.toSq, m_exons[exonIdx].lastLandedPiece)].push_back(exonIdx);
-            addedAny = true;
+        if (exon.netAttackDelta <= 0) ++m_zeroLossExonCount;
+        const std::size_t exonIdx = m_exons.size();
+        m_exons.push_back(std::move(exon));
+        m_byKmer3x3[kmer].push_back(exonIdx);
+        m_byWideKey[wideJunctionKey(endKingSq, step.toSq, m_exons[exonIdx].lastLandedPiece)].push_back(exonIdx);
+        addedAny = true;
+    }
+    return addedAny;
+}
+
+bool ExonIndex::addDonorLine(const QString& rawLine, int minPrefixPlies, int maxPrefixPlies, bool includeMirrored)
+{
+    QString sfen;
+    QStringList pv;
+    if (!splitSfenMovesLine(rawLine, sfen, pv)) return false;
+    const int pvSize = static_cast<int>(pv.size());
+    if (pvSize < 5 || pvSize % 2 == 0 || pvSize > TsumeGeneratorLimits::kMaxTargetMoves) return false;
+
+    shogi::Position pos;
+    if (!TsumePositionOps::loadSingleKingProblem(sfen, pos)) return false;
+    if (pos.side_to_move() != Color::Black || pos.is_in_check(Color::White)) return false;
+
+    const QString donorLineage = lineageKeyTail8(sfen, pv);
+    bool addedAny = indexDonorSequence(pos, pv, donorLineage, minPrefixPlies, maxPrefixPlies, false);
+    if (includeMirrored) {
+        if (const auto mirroredPv = mirrorPvHorizontal(pv)) {
+            const shogi::Position mirroredPos = mirrorPositionHorizontal(pos);
+            addedAny = indexDonorSequence(mirroredPos, *mirroredPv, donorLineage,
+                                          minPrefixPlies, maxPrefixPlies, true) || addedAny;
         }
     }
-
     if (addedAny) ++m_donorCount;
     return addedAny;
 }
@@ -289,6 +365,63 @@ QList<SplicedCandidate> ExonIndex::spliceOntoLine(const QString& suffixLine, con
     return spliceOntoPosition(sfen, suffixPlies, suffixLineage, options, rng, externalSeen);
 }
 
+std::vector<std::size_t> ExonIndex::collectOrderedCandidates(const shogi::Position& targetPos, int suffixPlies,
+                                                             const QString& suffixLineage, const Options& options,
+                                                             std::mt19937_64& rng) const
+{
+    std::vector<std::size_t> rawIndices;
+    if (!options.useWideJunction) {
+        const auto it = m_byKmer3x3.find(kmer3x3WithKing(targetPos));
+        if (it == m_byKmer3x3.end()) return {};
+        rawIndices = it->second;
+    } else {
+        const int kingSq = targetPos.find_king(Color::White);
+        if (kingSq < 0) return {};
+        std::unordered_set<std::size_t> dedupIdx;
+        for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+            const int pc = targetPos.piece_at(sq);
+            if (shogi::is_empty(pc)) continue;
+            const auto it = m_byWideKey.find(wideJunctionKey(kingSq, sq, pc));
+            if (it == m_byWideKey.end()) continue;
+            for (const std::size_t idx : it->second) {
+                if (dedupIdx.insert(idx).second) rawIndices.push_back(idx);
+            }
+        }
+    }
+    if (rawIndices.empty()) return {};
+
+    // 優先度バケット（0: 最優先 .. 3: 低優先）へ振り分け、各バケット内をシャッフルして多様性を保つ
+    std::vector<std::size_t> buckets[4];
+    for (const std::size_t idx : rawIndices) {
+        const PrefixExon& exon = m_exons[idx];
+        const int expected = suffixPlies + exon.plies;
+        if (options.targetMoves > 0) {
+            if (expected != options.targetMoves) continue;
+        } else if (expected < options.minTargetMoves || expected > options.maxTargetMoves) {
+            continue;
+        }
+        const bool isCross = !suffixLineage.isEmpty() && !exon.donorLineage.isEmpty()
+                          && (exon.donorLineage != suffixLineage);
+        int bucket = 3;
+        if (options.preferZeroLoss) {
+            if (isCross && exon.netAttackDelta <= 0) bucket = 0;
+            else if (exon.netAttackDelta <= 0 || (isCross && exon.netAttackDelta <= 1)) bucket = 1;
+            else if (isCross) bucket = 2;
+        } else {
+            bucket = (options.preferCrossLineage && isCross) ? 0 : 1;
+        }
+        buckets[bucket].push_back(idx);
+    }
+
+    std::vector<std::size_t> ordered;
+    for (auto& b : buckets) {
+        if (b.empty()) continue;
+        std::shuffle(b.begin(), b.end(), rng);
+        ordered.insert(ordered.end(), b.begin(), b.end());
+    }
+    return ordered;
+}
+
 QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen, int suffixPlies,
                                                       const QString& suffixLineage, const Options& options,
                                                       std::mt19937_64& rng, QSet<QString>* externalSeen) const
@@ -302,56 +435,9 @@ QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen,
     if (!TsumePositionOps::loadSingleKingProblem(suffixSfen, targetPos)) return out;
     if (targetPos.side_to_move() != Color::Black || targetPos.is_in_check(Color::White)) return out;
 
-    std::vector<std::size_t> candidateIndices;
-    if (!options.useWideJunction) {
-        const std::string kmer = kmer3x3WithKing(targetPos);
-        const auto it = m_byKmer3x3.find(kmer);
-        if (it == m_byKmer3x3.end()) return out;
-        candidateIndices = it->second;
-    } else {
-        const int kingSq = targetPos.find_king(Color::White);
-        if (kingSq < 0) return out;
-        std::unordered_set<std::size_t> dedupIdx;
-        for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
-            const int pc = targetPos.piece_at(sq);
-            if (shogi::is_empty(pc)) continue;
-            const auto it = m_byWideKey.find(wideJunctionKey(kingSq, sq, pc));
-            if (it == m_byWideKey.end()) continue;
-            for (const std::size_t idx : it->second) {
-                if (dedupIdx.insert(idx).second) candidateIndices.push_back(idx);
-            }
-        }
-    }
-
-    if (candidateIndices.empty()) return out;
-
-    // 目標手数に合うエクソンを抽出し、異系統キメラを優先しつつ多様にシャッフルする
-    std::vector<std::size_t> crossIndices;
-    std::vector<std::size_t> sameIndices;
-    for (const std::size_t idx : candidateIndices) {
-        const PrefixExon& exon = m_exons[idx];
-        const int expected = suffixPlies + exon.plies;
-        if (options.targetMoves > 0) {
-            if (expected != options.targetMoves) continue;
-        } else {
-            if (expected < options.minTargetMoves || expected > options.maxTargetMoves) continue;
-        }
-        const bool isCross = !suffixLineage.isEmpty() && !exon.donorLineage.isEmpty()
-                          && (exon.donorLineage != suffixLineage);
-        if (options.preferCrossLineage && isCross) {
-            crossIndices.push_back(idx);
-        } else {
-            sameIndices.push_back(idx);
-        }
-    }
-
-    std::shuffle(crossIndices.begin(), crossIndices.end(), rng);
-    std::shuffle(sameIndices.begin(), sameIndices.end(), rng);
-
-    std::vector<std::size_t> ordered;
-    ordered.reserve(crossIndices.size() + sameIndices.size());
-    ordered.insert(ordered.end(), crossIndices.begin(), crossIndices.end());
-    ordered.insert(ordered.end(), sameIndices.begin(), sameIndices.end());
+    const std::vector<std::size_t> ordered =
+        collectOrderedCandidates(targetPos, suffixPlies, suffixLineage, options, rng);
+    if (ordered.empty()) return out;
 
     QSet<QString> localSeen;
     QSet<QString>& seen = externalSeen ? *externalSeen : localSeen;
@@ -379,8 +465,10 @@ QList<SplicedCandidate> ExonIndex::spliceOntoPosition(const QString& suffixSfen,
         cand.expectedPlies = suffixPlies + exon.plies;
         cand.prefixPlies = exon.plies;
         cand.suffixPlies = suffixPlies;
+        cand.netAttackDelta = exon.netAttackDelta;
         cand.crossLineage = !suffixLineage.isEmpty() && !exon.donorLineage.isEmpty()
                          && (exon.donorLineage != suffixLineage);
+        cand.mirroredDonor = exon.mirrored;
         cand.expectedPrefix.reserve(static_cast<qsizetype>(exon.steps.size()));
         for (const PrefixStep& s : exon.steps) {
             cand.expectedPrefix.append(QString::fromStdString(s.usi));

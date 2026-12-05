@@ -53,6 +53,44 @@ def lineage_metrics(problems):
     return {"lineages": len(counts), "largest_lineage": max(counts.values(), default=0)}
 
 
+def attack_piece_count(problem):
+    """開始局面の攻方駒総数（盤上＋持駒、玉を除く）。"""
+    parts = problem.sfen.split()
+    board_part = parts[0] if parts else ""
+    hand_part = parts[2] if len(parts) > 2 else "-"
+    board_atk = sum(1 for ch in board_part if ch in "PLNSGBR")
+    hand_atk = 0
+    if hand_part != "-":
+        num = 0
+        for ch in hand_part:
+            if ch.isdigit():
+                num = num * 10 + int(ch)
+            else:
+                if ch in "PLNSGBR":
+                    hand_atk += num if num > 0 else 1
+                num = 0
+    return board_atk + hand_atk
+
+
+def piece_efficiency(problem):
+    """攻方駒1枚あたりの手数（高いほど疎・高効率な構造）。"""
+    atk = attack_piece_count(problem)
+    return len(problem.pv) / atk if atk > 0 else 0.0
+
+
+def efficiency_metrics(problems):
+    """集合の攻方駒数・駒効率（手数/攻方駒）・疎問題数（>=4.0手/枚）を返す。"""
+    if not problems:
+        return {"mean_attack_pieces": 0.0, "mean_efficiency": 0.0, "sparse_count": 0}
+    atks = [attack_piece_count(p) for p in problems]
+    effs = [len(p.pv) / a if a > 0 else 0.0 for p, a in zip(problems, atks)]
+    return {
+        "mean_attack_pieces": round(sum(atks) / len(atks), 2),
+        "mean_efficiency": round(sum(effs) / len(effs), 2),
+        "sparse_count": sum(1 for e in effs if e >= 4.0),
+    }
+
+
 def self_core_key(problem):
     """この問題自身が2手逆算された際に、子問題の core (pv[2:-1]) になる正規化キー。"""
     board = board_from_sfen(problem.sfen)
@@ -108,6 +146,8 @@ class PlanOptions:
     max_lineage_share: float = 1.0  # 1つの系統が段の目標題数に占めてよい割合（1以上: 上限なし）
     stall_rounds: int = 0           # 採択のないラウンドがこの数だけ続くごとに、直接伸ばす役割を増やす（0: 増やさない）
     diversity: bool = True
+    prefer_sparse: bool = False     # 疎・高効率育成モード（高駒効率の種・ドナーを優先する）
+    splice_workers: int = 0         # 内蔵 df-pn による splice-tsume 専用ワーカー枠数（0: 無効）
 
     @property
     def lineage_limit(self):
@@ -146,6 +186,7 @@ class GenerationPlan:
         self._lineages = {}
         self._kings = {}
         self._self_cores = {}
+        self._efficiencies = {}
 
     # ---- 種と採択 ----
 
@@ -188,14 +229,16 @@ class GenerationPlan:
         """problem を plies の段の種にしてよいか（その系統が、段で上限に達していないか）。"""
         return not self._capped(plies, problem)
 
-    def donor_sample(self, target_plies, limit=600):
+    def donor_sample(self, target_plies, limit=600, prefer_sparse=None):
         """De Bruijn エクソン辞書に渡すドナー問題の一覧（系統ごとに均等に最大 limit 題）。
 
         後半エクソン（種）より異系統の前半手順を豊富に供給できるよう、手元の全段（5手以上）の
         採択済み問題と初期種から、目標手数に近い段を優先しつつ系統均等に選ぶ。
+        prefer_sparse が真なら高駒効率（疎）なドナーを優先する。
         """
         if limit <= 0:
             return ()
+        sparse = self.options.prefer_sparse if prefer_sparse is None else bool(prefer_sparse)
         tiers = sorted(
             (n for n in set(self._seeds) | set(self.accepted) if n >= 5 and self.pool(n)),
             key=lambda n: (abs(n - target_plies), -n),
@@ -209,6 +252,32 @@ class GenerationPlan:
                     candidates.append(prob)
         if not candidates:
             return ()
+        if sparse:
+            candidates.sort(key=lambda p: (-round(self._efficiency(p), 2), self.rng.random()))
+        return tuple(balanced_order(candidates, (self.lineage, self._start_king), self.rng)[:limit])
+
+    def splice_seeds(self, target_plies, limit=250):
+        """splice-tsume ワーカー用の後半エクソン群（目標より 2〜20 手短い段から系統均等・高効率優先）。"""
+        if limit <= 0:
+            return ()
+        shorter = sorted(
+            (n for n in set(self._seeds) | set(self.accepted)
+             if max(5, target_plies - 20) <= n <= target_plies - 2 and self.pool(n)),
+            reverse=True,
+        )
+        seen_sfens = set()
+        candidates = []
+        for n in shorter:
+            for prob in self.pool(n):
+                if not self._capped(target_plies, prob) and prob.sfen not in seen_sfens:
+                    seen_sfens.add(prob.sfen)
+                    candidates.append(prob)
+        if not candidates:
+            return ()
+        if self.options.prefer_sparse:
+            candidates.sort(key=lambda p: (-round(self._efficiency(p), 2), -len(p.pv), self.rng.random()))
+        else:
+            candidates.sort(key=lambda p: (-len(p.pv), -round(self._efficiency(p), 2), self.rng.random()))
         return tuple(balanced_order(candidates, (self.lineage, self._start_king), self.rng)[:limit])
 
     # ---- 段 ----
@@ -288,6 +357,12 @@ class GenerationPlan:
     def assignment(self, plies, worker_id, batch_size, active=()):
         """ラウンドの役割と種。active は動いているほかのワーカーの (段, 役割)。"""
         workers = max(1, self.options.workers)
+        if self.options.splice_workers > 0 and plies >= 15:
+            running_splice = sum(1 for tier, role in active if tier == plies and role == "splice")
+            if running_splice < self.options.splice_workers:
+                splice_pool = self.splice_seeds(plies, batch_size)
+                if splice_pool and self.donor_sample(plies, 1):
+                    return Assignment("splice", splice_pool)
         parents, same, grand = self._candidates(plies)
 
         level = self.stall_level(plies)
@@ -372,6 +447,12 @@ class GenerationPlan:
             key = self._self_cores[problem] = self_core_key(problem)
         return key
 
+    def _efficiency(self, problem):
+        eff = self._efficiencies.get(problem)
+        if eff is None:
+            eff = self._efficiencies[problem] = piece_efficiency(problem)
+        return eff
+
     def _start_king(self, problem):
         """開始局面の玉の位置（左右反転は同じ扱い）。"""
         key = self._kings.get(problem)
@@ -400,7 +481,13 @@ class GenerationPlan:
                 turns[key] += 1
                 taken += 1
                 candidates += by_lineage[key]
-        ordered = sorted(candidates, key=lambda p: (usage[p.sfen] if count_usage else 0, self.rng.random()))
+        if self.options.prefer_sparse:
+            ordered = sorted(
+                candidates,
+                key=lambda p: (usage[p.sfen] if count_usage else 0, -round(self._efficiency(p), 2), self.rng.random()),
+            )
+        else:
+            ordered = sorted(candidates, key=lambda p: (usage[p.sfen] if count_usage else 0, self.rng.random()))
         chosen = balanced_order(ordered, (self.lineage, self._start_king), self.rng)[:batch_size]
         if count_usage:
             for problem in chosen:

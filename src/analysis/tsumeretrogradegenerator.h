@@ -71,6 +71,8 @@ public:
         bool requireNoSurplus = true;             ///< 既定 true: 駒余りを完全禁止
         bool strictMinLength = true;              ///< 既定 true: 厳密検証では go mate infinite 自然終了のみ確定
         bool excludeSimilar = true;               ///< 既定 true: 採択済み・除外済みと類似手順の候補を厳密証明前に除外
+        bool preferZeroLoss = false;              ///< 既定 false: ゼロロス逆算・高駒効率を優先する疎育成モード
+        bool enableWellTemperedCv = true;         ///< 既定 true: Well-Tempered CV メタダイナミクスで探索を多様化
         QStringList seedSfens;                    ///< 初期種局面（"SFEN" または "SFEN moves ..."。空なら0手詰み局面を自動生成）
         QStringList donorLines;                   ///< De Bruijn エクソン辞書用ドナー作品（"SFEN moves ..."）
         QStringList excludeLines;                 ///< 既出の除外対象（"SFEN" または "SFEN moves ..."）

@@ -3,10 +3,51 @@
 
 #include "tsumelocalsolver.h"
 
+#include "tsumegeneratorlimits.h"
 #include "tsumepositionops.h"
+#include "tsumeproofnumbersearch.h"
 #include "tsumesearchlimits.h"
 
 #include <algorithm>
+#include <chrono>
+#include <vector>
+
+namespace {
+
+/// 主手順 mainMove と成/不成だけが異なる別王手（ゼロモード最有力余詰）を先頭に寄せる
+std::vector<shogi::Move> prioritizeAlternativeChecks(const shogi::Position& pos, const QString& mainMove)
+{
+    std::vector<shogi::Move> promoPair;
+    std::vector<shogi::Move> others;
+    const QString mainBase = mainMove.endsWith(QLatin1Char('+')) ? mainMove.chopped(1) : mainMove;
+    for (const shogi::Move& move : pos.generate_checking_moves()) {
+        const QString usi = QString::fromStdString(pos.move_to_usi(move));
+        if (usi == mainMove) continue;
+        const QString base = usi.endsWith(QLatin1Char('+')) ? usi.chopped(1) : usi;
+        if (base == mainBase && !mainBase.contains(QLatin1Char('*'))) {
+            promoPair.push_back(move);
+        } else {
+            others.push_back(move);
+        }
+    }
+    promoPair.insert(promoPair.end(), others.begin(), others.end());
+    return promoPair;
+}
+
+} // namespace
+
+TsumeLocalSolver::TsumeLocalSolver() = default;
+TsumeLocalSolver::~TsumeLocalSolver() = default;
+
+TsumeProofNumberSearch& TsumeLocalSolver::proofSearch()
+{
+    if (!m_proofSearch) {
+        TsumeProofNumberSearch::TableLimits limits;
+        limits.verdictSlots = std::size_t{1} << 15; // 事前検査用の軽量テーブル
+        m_proofSearch = std::make_unique<TsumeProofNumberSearch>(limits);
+    }
+    return *m_proofSearch;
+}
 
 QStringList TsumeLocalSolver::extractPv(const shogi::Position& start, shogi::Color attacker, int plies,
                                         shogi::Move firstMove, int stepBudgetMs,
@@ -78,20 +119,45 @@ TsumeshogiCandidateScreener::Verdict TsumeLocalSolver::screenForTarget(
 QString TsumeLocalSolver::quickCookCheck(const QString& sfen, const QString& mainMove, int plies,
                                          int perMoveBudgetMs, const std::atomic_bool& stop)
 {
-    if (plies > TsumeSearchLimits::kIterativeMaxPlies - 2) return {};
+    if (plies < 1 || plies > TsumeGeneratorLimits::kMaxTargetMoves) return {};
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     const shogi::Color attacker = pos.side_to_move();
-    const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, plies + 1);
-    for (const auto& move : pos.generate_checking_moves()) {
-        if (stop.load(std::memory_order_relaxed)) return {};
-        const QString usi = QString::fromStdString(pos.move_to_usi(move));
-        if (usi == mainMove) continue;
+
+    if (plies <= TsumeSearchLimits::kIterativeMaxPlies - 2) {
+        const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, plies + 1);
+        for (const auto& move : prioritizeAlternativeChecks(pos, mainMove)) {
+            if (stop.load(std::memory_order_relaxed)) return {};
+            const QString usi = QString::fromStdString(pos.move_to_usi(move));
+            shogi::Position child = pos;
+            child.do_move(move);
+            if (!child.has_legal_move()) return usi;
+            const auto res = m_search.solve(child, attacker, depth, perMoveBudgetMs, stop, 1);
+            if (res.status == shogi::TsumeStatus::Mate) return usi;
+        }
+        return {};
+    }
+
+    // 63手超：内蔵 df-pn（255手対応）で短時間予算内の明白な初手余詰を事前検出する
+    const auto checks = prioritizeAlternativeChecks(pos, mainMove);
+    for (const auto& move : checks) {
         shogi::Position child = pos;
         child.do_move(move);
-        if (!child.has_legal_move()) return usi;
-        const auto res = m_search.solve(child, attacker, depth, perMoveBudgetMs, stop, 1);
-        if (res.status == shogi::TsumeStatus::Mate) return usi;
+        if (!child.has_legal_move()) return QString::fromStdString(pos.move_to_usi(move));
+    }
+    const int depth = std::min(TsumeProof::kMaxDepth, plies + 1);
+    const int moveMs = std::max(2, perMoveBudgetMs);
+    const int totalBudgetMs = std::clamp(moveMs * 8, 8, 60);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(totalBudgetMs);
+    TsumeProofNumberSearch& dfpn = proofSearch();
+    for (const auto& move : checks) {
+        if (stop.load(std::memory_order_relaxed) || std::chrono::steady_clock::now() >= deadline) break;
+        shogi::Position child = pos;
+        child.do_move(move);
+        const auto res = dfpn.solve(child, attacker, depth, moveMs, stop);
+        if (res.status == TsumeProofNumberSearch::Status::Mate) {
+            return QString::fromStdString(pos.move_to_usi(move));
+        }
     }
     return {};
 }
@@ -100,26 +166,45 @@ TsumeLocalScreen::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
     const QString& sfen, const QStringList& pv, int perMoveBudgetMs, const std::atomic_bool& stop)
 {
     const int n = static_cast<int>(pv.size());
-    if (n < 3 || n > TsumeSearchLimits::kIterativeMaxPlies - 2 || n % 2 == 0) return {};
+    if (n < 3 || n > TsumeGeneratorLimits::kMaxTargetMoves || n % 2 == 0) return {};
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     const shogi::Color attacker = pos.side_to_move();
+
+    // 63手超の序盤〜中盤フェーズで使う内蔵 df-pn の合計予算に上限を設ける
+    const int dfpnMoveMs = std::max(2, perMoveBudgetMs);
+    const int dfpnTotalMs = std::clamp(dfpnMoveMs * 16, 20, 120);
+    const auto dfpnDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(dfpnTotalMs);
 
     for (int i = 0; i < n - 1; ++i) {
         if (stop.load(std::memory_order_relaxed)) return {};
         if (i % 2 == 0) {
             const int remaining = n - i;
             const QString& mainMove = pv.at(i);
-            const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, remaining);
-            for (const auto& move : pos.generate_checking_moves()) {
-                if (stop.load(std::memory_order_relaxed)) return {};
-                const QString usi = QString::fromStdString(pos.move_to_usi(move));
-                if (usi == mainMove) continue;
-                shogi::Position child = pos;
-                child.do_move(move);
-                if (!child.has_legal_move()) return {i, mainMove, usi};
-                const auto res = m_search.solve(child, attacker, depth, perMoveBudgetMs, stop, 1);
-                if (res.status == shogi::TsumeStatus::Mate) return {i, mainMove, usi};
+            const auto checks = prioritizeAlternativeChecks(pos, mainMove);
+            if (remaining <= TsumeSearchLimits::kIterativeMaxPlies - 2) {
+                const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, remaining);
+                for (const auto& move : checks) {
+                    if (stop.load(std::memory_order_relaxed)) return {};
+                    const QString usi = QString::fromStdString(pos.move_to_usi(move));
+                    shogi::Position child = pos;
+                    child.do_move(move);
+                    if (!child.has_legal_move()) return {i, mainMove, usi};
+                    const auto res = m_search.solve(child, attacker, depth, perMoveBudgetMs, stop, 1);
+                    if (res.status == shogi::TsumeStatus::Mate) return {i, mainMove, usi};
+                }
+            } else {
+                const int depth = std::min(TsumeProof::kMaxDepth, remaining);
+                for (const auto& move : checks) {
+                    if (stop.load(std::memory_order_relaxed)) return {};
+                    const QString usi = QString::fromStdString(pos.move_to_usi(move));
+                    shogi::Position child = pos;
+                    child.do_move(move);
+                    if (!child.has_legal_move()) return {i, mainMove, usi};
+                    if (std::chrono::steady_clock::now() >= dfpnDeadline) continue;
+                    const auto res = proofSearch().solve(child, attacker, depth, dfpnMoveMs, stop);
+                    if (res.status == TsumeProofNumberSearch::Status::Mate) return {i, mainMove, usi};
+                }
             }
         }
         if (!pos.apply_usi_move(pv.at(i).toStdString())) break;

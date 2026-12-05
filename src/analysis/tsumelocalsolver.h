@@ -15,7 +15,10 @@
 #include <QStringList>
 
 #include <atomic>
+#include <memory>
 #include <random>
+
+class TsumeProofNumberSearch;
 
 /**
  * @brief 内蔵 shogi::TsumeSearch インスタンスを保持・再利用して詰将棋候補を高速選別するソルバ
@@ -27,7 +30,10 @@
 class TsumeLocalSolver
 {
 public:
-    TsumeLocalSolver() = default;
+    TsumeLocalSolver();
+    ~TsumeLocalSolver();
+    TsumeLocalSolver(const TsumeLocalSolver&) = delete;
+    TsumeLocalSolver& operator=(const TsumeLocalSolver&) = delete;
 
     /// ランダム生成・不要駒除去用の事前選別（目標手数ちょうどで詰み、初手余詰が無いか）
     TsumeshogiCandidateScreener::Verdict screenForTarget(
@@ -55,7 +61,10 @@ public:
                           int threads = 1);
 
 private:
+    TsumeProofNumberSearch& proofSearch();
+
     shogi::TsumeSearch m_search;
+    std::unique_ptr<TsumeProofNumberSearch> m_proofSearch;
 };
 
 #endif // TSUMELOCALSOLVER_H

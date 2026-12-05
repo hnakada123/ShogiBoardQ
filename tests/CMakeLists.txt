@@ -1075,6 +1075,8 @@ add_shogi_test(tst_tsumeshogi_verification
     tsumeshogi_stubs/usiprotocolhandler.h
     ${SRC}/analysis/tsumematecache.cpp
     ${SRC}/analysis/tsumepositionops.cpp
+    ${SRC}/analysis/tsumeprooftable.cpp
+    ${SRC}/analysis/tsumeproofnumbersearch.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogiverifier.cpp
     ${SRC}/analysis/tsumeverificationjob.cpp
@@ -1100,6 +1102,8 @@ target_link_libraries(tst_tsumeshogi_verification PRIVATE hayanagi_tsume)
 add_shogi_test(tst_tsumeshogi_screener
     tst_tsumeshogi_screener.cpp
     ${SRC}/analysis/tsumepositionops.cpp
+    ${SRC}/analysis/tsumeprooftable.cpp
+    ${SRC}/analysis/tsumeproofnumbersearch.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogicandidatescreener.cpp
     ${SRC}/analysis/tsumeshogipositiongenerator.cpp
@@ -1117,6 +1121,8 @@ add_executable(tsumeshogi_generation_harness
     tsumeshogi_generation_harness.cpp
     ${SRC}/analysis/tsumematecache.cpp
     ${SRC}/analysis/tsumepositionops.cpp
+    ${SRC}/analysis/tsumeprooftable.cpp
+    ${SRC}/analysis/tsumeproofnumbersearch.cpp
     ${SRC}/analysis/tsumelocalsolver.cpp
     ${SRC}/analysis/tsumeshogiverifier.cpp
     ${SRC}/analysis/tsumeshogipositiongenerator.cpp
