@@ -5,6 +5,7 @@
 /// @brief 逆算生成の探索の状態（手数の層ごとのビーム・待ち行列・既出の記録・統計）と、候補の供給・保存と復元
 
 #include "tsumeedittypes.h"
+#include "tsumeexonsplicer.h"
 #include "tsumelinemetrics.h"
 
 #include <QJsonObject>
@@ -52,11 +53,13 @@ public:
         QStringList pv;
         int plies = 0;
         int surplusCount = 0;
+        int attackPieces = 0;
         double baseScore = 0.0; ///< 展開回数 0 のときの基本スコア（展開時の再パース不要）
         double score = 0.0;
         int expansions = 0;
         bool firstMoveUnique = false;
         QString signature;
+        QString lineage; ///< 末尾8手系統キー（異系統エクソン・スプライス優先用）
     };
 
     /// 余詰の修復待ち（余詰は初手にも、手順の途中にもある）
@@ -115,11 +118,14 @@ public:
     /// 乱数を使った回数を数える（途中保存から再開するとき、同じ種から別の列へ進めるために保存する）
     void countDraw() { ++m_rngDraws; }
 
-    // --- 種・除外 ---
+    // --- 種・ドナー・除外 ---
     /// 種局面（"SFEN" または "SFEN moves ..."）を足す。手順つきならビームへ、局面だけなら評価待ちへ
     void addSeedLine(const QString& raw);
+    /// De Bruijn エクソン辞書へドナー作品（"SFEN moves ..."）を登録する
+    void addDonorLine(const QString& raw);
     /// 除外対象（"SFEN" または "SFEN moves ..."）を足す
     void addExcludeLine(const QString& raw);
+    int exonCount() const { return m_exonIndex.exonCount(); }
     /// 0手の詰み局面を作り、1手戻した候補を評価待ちへ足す
     void enqueueEndingSeeds(int count);
     /// 評価待ちもビームも空か
@@ -194,6 +200,7 @@ private:
     QSet<QString> m_certifiedQueuedOrDone;
     QSet<QString> m_diversityKeys;
     QList<FoundPosition> m_foundPositions;
+    TsumeExonSplicer::ExonIndex m_exonIndex;
 };
 
 #endif // TSUMERETROGRADEBEAM_H

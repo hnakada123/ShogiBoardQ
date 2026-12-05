@@ -7,6 +7,7 @@
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
 #include "tsumepositionops.h"
+#include "usimove.h"
 
 #include <position.h>
 #include <types.h>
@@ -63,10 +64,36 @@ bool verifyForwardRoundtrip(const shogi::Position& prevPos, const QString& attac
     return samePosition(pos, targetPos);
 }
 
+/// 攻方の盤上王手 attackUsi が成・不成両方王手かつ玉方の利き先（即捕獲ゼロモード）か O(1) で判定する
+bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const QString& attackUsi)
+{
+    const std::optional<UsiMove> parsed = UsiMove::parse(attackUsi);
+    if (!parsed || parsed->isDrop()) return false;
+    const int fromSq = shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
+    const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+    const int piece = prevPos.piece_at(fromSq);
+    if (piece <= 0) return false;
+    const PieceType pt = shogi::piece_type(piece);
+    if (!canPromoteMove(Color::Black, pt, fromSq, toSq)) return false;
+    if (shogi::must_promote(pt, Color::Black, shogi::square_row(toSq))) return false;
+
+    std::string altUsi = attackUsi.toStdString();
+    if (parsed->promote) {
+        if (!altUsi.empty() && altUsi.back() == '+') altUsi.pop_back();
+    } else {
+        altUsi.push_back('+');
+    }
+    shogi::Position altPos = prevPos;
+    if (!altPos.apply_usi_move(altUsi) || !altPos.is_in_check(Color::White)) return false;
+    return altPos.is_square_attacked(toSq, Color::White);
+}
+
 /// 盤面位置 prevPos を検証・正規化し、一意な候補なら out へ追加する
+/// deferredZeroMode が非 null の場合、即捕獲型の成・不成ゼロモード候補は out へ入れず退避する
 void tryEmitCandidate(shogi::Position prevPos, const QString& attackUsi, const QString& defenseUsi,
                       const shogi::Position& targetPos, const QString& tag, const Limits& limits,
-                      int maxOut, QSet<QString>& seen, QList<Candidate>& out)
+                      int maxOut, QSet<QString>& seen, QList<Candidate>& out,
+                      QList<Candidate>* deferredZeroMode = nullptr)
 {
     if (out.size() >= maxOut) return;
     if (!finalizeSingleKingPosition(prevPos, Color::Black, limits)) return;
@@ -75,6 +102,12 @@ void tryEmitCandidate(shogi::Position prevPos, const QString& attackUsi, const Q
     if (seen.contains(sfen)) return;
     if (!verifyForwardRoundtrip(prevPos, attackUsi, defenseUsi, targetPos)) return;
     seen.insert(sfen);
+    if (deferredZeroMode && isImmediatePromotionZeroMode(prevPos, attackUsi)) {
+        if (deferredZeroMode->size() < maxOut) {
+            deferredZeroMode->append(Candidate{sfen, tag, attackUsi});
+        }
+        return;
+    }
     out.append(Candidate{sfen, tag, attackUsi});
 }
 
@@ -83,7 +116,8 @@ void unwindBlackPieceMove(const shogi::Position& checkedPos, int dst, int kingSq
                           const shogi::Position& targetPos, const QString& defenseUsi,
                           const QString& tagPrefix, bool mustBeSliderBlocker, int sliderSq,
                           const std::vector<int>& heldKinds, const Limits& limits,
-                          int maxOut, std::mt19937_64& rng, QSet<QString>& seen, QList<Candidate>& out)
+                          int maxOut, std::mt19937_64& rng, QSet<QString>& seen, QList<Candidate>& out,
+                          QList<Candidate>* deferredZeroMode = nullptr)
 {
     const int movedCode = checkedPos.piece_at(dst);
     if (movedCode <= 0) return;
@@ -125,7 +159,7 @@ void unwindBlackPieceMove(const shogi::Position& checkedPos, int dst, int kingSq
             shogi::Position nonCap = base;
             nonCap.set_piece(from, Color::Black, origType);
             tryEmitCandidate(nonCap, attackUsi, defenseUsi, targetPos,
-                             tagPrefix + QStringLiteral("_move"), limits, maxOut, seen, out);
+                             tagPrefix + QStringLiteral("_move"), limits, maxOut, seen, out, deferredZeroMode);
 
             // (2) 捕獲を伴う移動の戻し（攻方持駒を1枚玉方駒として dst へ戻す）
             if (!heldKinds.empty()) {
@@ -141,13 +175,13 @@ void unwindBlackPieceMove(const shogi::Position& checkedPos, int dst, int kingSq
                         shogi::Position plain = capPos;
                         plain.set_piece(dst, Color::White, capPt);
                         tryEmitCandidate(plain, attackUsi, defenseUsi, targetPos,
-                                         tagPrefix + QStringLiteral("_cap"), limits, maxOut, seen, out);
+                                         tagPrefix + QStringLiteral("_cap"), limits, maxOut, seen, out, deferredZeroMode);
                     }
                     if (shogi::can_promote(capPt) && randChance(rng, 35)) {
                         shogi::Position promoted = capPos;
                         promoted.set_piece(dst, Color::White, shogi::promote(capPt));
                         tryEmitCandidate(promoted, attackUsi, defenseUsi, targetPos,
-                                         tagPrefix + QStringLiteral("_cap_pro"), limits, maxOut, seen, out);
+                                         tagPrefix + QStringLiteral("_cap_pro"), limits, maxOut, seen, out, deferredZeroMode);
                     }
                 }
             }
@@ -159,7 +193,8 @@ void unwindBlackPieceMove(const shogi::Position& checkedPos, int dst, int kingSq
 void unwindAttackCheck(const shogi::Position& checkedPos, const shogi::Position& targetPos,
                        const QString& defenseUsi, const QString& baseTag,
                        const Limits& limits, int maxOut, std::mt19937_64& rng,
-                       QSet<QString>& seen, QList<Candidate>& out)
+                       QSet<QString>& seen, QList<Candidate>& out,
+                       QList<Candidate>* deferredZeroMode = nullptr)
 {
     if (out.size() >= maxOut) return;
     const int kingSq = checkedPos.find_king(Color::White);
@@ -182,7 +217,7 @@ void unwindAttackCheck(const shogi::Position& checkedPos, const shogi::Position&
             if (shogi::Position::between_squares(sliderSq, kingSq).none()) continue;
             unwindBlackPieceMove(checkedPos, moverSq, kingSq, targetPos, defenseUsi,
                                  baseTag + QStringLiteral("_double"), true, sliderSq,
-                                 heldKinds, limits, maxOut, rng, seen, out);
+                                 heldKinds, limits, maxOut, rng, seen, out, deferredZeroMode);
         }
         return;
     }
@@ -197,13 +232,13 @@ void unwindAttackCheck(const shogi::Position& checkedPos, const shogi::Position&
         if (dropPrev.set_hand_count(Color::Black, checkerType,
                                     dropPrev.hand_count(Color::Black, checkerType) + 1)) {
             tryEmitCandidate(dropPrev, makeDropUsi(checkerType, checkerSq), defenseUsi, targetPos,
-                             baseTag + QStringLiteral("_drop"), limits, maxOut, seen, out);
+                             baseTag + QStringLiteral("_drop"), limits, maxOut, seen, out, deferredZeroMode);
         }
     }
 
     // 2. チェッカー自身の盤上移動の戻し
     unwindBlackPieceMove(checkedPos, checkerSq, kingSq, targetPos, defenseUsi,
-                         baseTag, false, -1, heldKinds, limits, maxOut, rng, seen, out);
+                         baseTag, false, -1, heldKinds, limits, maxOut, rng, seen, out, deferredZeroMode);
 
     // 3. 開き王手（空き王手）の戻し
     if (isSlider(checkerType) && shogi::Position::between_squares(checkerSq, kingSq).any()) {
@@ -217,7 +252,7 @@ void unwindAttackCheck(const shogi::Position& checkedPos, const shogi::Position&
         for (std::size_t i = 0; i < otherAttackers.size() && i < 4; ++i) {
             unwindBlackPieceMove(checkedPos, otherAttackers[i], kingSq, targetPos, defenseUsi,
                                  baseTag + QStringLiteral("_disc"), true, checkerSq,
-                                 heldKinds, limits, maxOut, rng, seen, out);
+                                 heldKinds, limits, maxOut, rng, seen, out, deferredZeroMode);
         }
     }
 }
@@ -443,6 +478,13 @@ bool isMateEnding(const QString& sfen)
     return TsumePositionOps::isMateEnding(sfen);
 }
 
+bool hasImmediatePromotionZeroMode(const QString& sfen, const QString& attackUsi)
+{
+    shogi::Position pos;
+    if (!loadSingleKingProblem(sfen, pos)) return false;
+    return isImmediatePromotionZeroMode(pos, attackUsi);
+}
+
 QString normalizeProblemSfen(const QString& sfen, bool addRemainingToDefenderHand)
 {
     shogi::Position pos;
@@ -521,19 +563,27 @@ QList<Candidate> generatePredecessors(const QString& sfen, const Limits& limits,
 
     QSet<QString> seen;
     seen.insert(sfen);
+    QList<Candidate> zeroModeFallback;
     const int perDefenseCap = std::max(2, (maxCandidates + static_cast<int>(defenseUnwinds.size()) - 1)
                                           / static_cast<int>(defenseUnwinds.size()));
     for (const auto& du : defenseUnwinds) {
         if (out.size() >= maxCandidates) break;
         const int targetSize = std::min(maxCandidates, static_cast<int>(out.size()) + perDefenseCap);
         unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, limits,
-                          targetSize, rng, seen, out);
+                          targetSize, rng, seen, out, &zeroModeFallback);
     }
     if (out.size() < maxCandidates) {
         for (const auto& du : defenseUnwinds) {
             if (out.size() >= maxCandidates) break;
             unwindAttackCheck(du.checkedPos, targetPos, du.defenseUsi, du.tag, limits,
-                              maxCandidates, rng, seen, out);
+                              maxCandidates, rng, seen, out, &zeroModeFallback);
+        }
+    }
+    // 非ゼロモード候補が1件も得られなかった特殊局面だけ、退避候補からフォールバックを許す
+    if (out.isEmpty() && !zeroModeFallback.isEmpty()) {
+        for (const auto& cand : zeroModeFallback) {
+            if (out.size() >= maxCandidates) break;
+            out.append(cand);
         }
     }
     return out;

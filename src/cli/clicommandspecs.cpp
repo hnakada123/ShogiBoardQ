@@ -266,6 +266,8 @@ const QList<OperationSpec>& CliCommandSpecs::all()
               .atLeast(1).value(QStringLiteral("sfen")),
           path(QStringLiteral("seed_file"),
                QStringLiteral("Optional seed file containing one SFEN (or '<SFEN> moves <PV>') per line (absolute path).")),
+          path(QStringLiteral("donor_file"),
+               QStringLiteral("Optional De Bruijn exon donor file containing '<SFEN> moves <PV>' lines for chimera splicing (absolute path).")),
           path(QStringLiteral("exclude_file"),
                QStringLiteral("Optional file of already-accepted '<SFEN> moves <PV>' lines to skip duplicates and similar lines (absolute path).")),
           path(QStringLiteral("checkpoint_path"),
@@ -293,6 +295,64 @@ const QList<OperationSpec>& CliCommandSpecs::all()
                   QStringLiteral("Use go mate infinite and accept only naturally finished MinLength proofs during certification."), true),
           boolean(QStringLiteral("exclude_similar"),
                   QStringLiteral("Exclude positions whose solution line is similar to an already accepted or excluded problem."), true)}},
+        {QStringLiteral("splice-tsume"),
+         QStringLiteral("Synthesize long tsume candidates or strictly certified problems via De Bruijn exon splicing and DMRG left-sweep (JSON Lines)"),
+         {stdinControl(),
+          path(QStringLiteral("suffix_file"),
+               QStringLiteral("Suffix exon collection file containing '<SFEN> moves <PV>' lines (absolute path)."))
+              .require(),
+          path(QStringLiteral("donor_file"),
+               QStringLiteral("Optional prefix exon donor file containing '<SFEN> moves <PV>' lines (defaults to suffix_file, absolute path).")),
+          path(QStringLiteral("exclude_file"),
+               QStringLiteral("Optional file of already-accepted '<SFEN> moves <PV>' lines to skip duplicates and similar lines (absolute path).")),
+          path(QStringLiteral("output_path"),
+               QStringLiteral("Append generated positions to this file (absolute path)."))
+              .alias(QStringLiteral("output")),
+          integer(QStringLiteral("target_moves"),
+                  QStringLiteral("Exact target mate length in plies (0 allows any odd length in [min_target_moves, max_target_moves])."),
+                  0, TsumeGeneratorLimits::kMaxTargetMoves)
+              .withDefault(0),
+          integer(QStringLiteral("min_target_moves"), QStringLiteral("Minimum mate length in plies when target_moves is 0."),
+                  TsumeGeneratorLimits::kMinTargetMoves, TsumeGeneratorLimits::kMaxTargetMoves)
+              .withDefault(15),
+          integer(QStringLiteral("max_target_moves"), QStringLiteral("Maximum mate length in plies when target_moves is 0."),
+                  TsumeGeneratorLimits::kMinTargetMoves, TsumeGeneratorLimits::kMaxTargetMoves)
+              .withDefault(TsumeGeneratorLimits::kMaxTargetMoves),
+          integer(QStringLiteral("min_prefix_plies"), QStringLiteral("Minimum even prefix exon length in plies."), 2, 40)
+              .withDefault(2),
+          integer(QStringLiteral("max_prefix_plies"), QStringLiteral("Maximum even prefix exon length in plies."), 2, 40)
+              .withDefault(20),
+          integer(QStringLiteral("max_positions"), QStringLiteral("Stop after emitting this many spliced candidates/problems."),
+                  1, TsumeGeneratorLimits::kMaxRetroCliPositions)
+              .withDefault(100),
+          integer(QStringLiteral("max_attack_pieces"), QStringLiteral("Maximum attacking pieces on board and in hand."),
+                  TsumeGeneratorLimits::kMinAttackPieces, TsumeGeneratorLimits::kMaxRetroAttackPieces)
+              .withDefault(20).alias(QStringLiteral("max-attack")),
+          integer(QStringLiteral("max_defend_pieces"), QStringLiteral("Maximum defending pieces on board other than the king."),
+                  0, TsumeGeneratorLimits::kMaxRetroDefendPieces)
+              .withDefault(14).alias(QStringLiteral("max-defend")),
+          integer(QStringLiteral("max_total_board_pieces"), QStringLiteral("Maximum total pieces on the board including the king."),
+                  TsumeGeneratorLimits::kMinTotalBoardPieces, TsumeGeneratorLimits::kMaxTotalBoardPieces)
+              .withDefault(30),
+          boolean(QStringLiteral("wide_junction"),
+                  QStringLiteral("Use wide (king + landing square) junctions in addition to exact 3x3+king k-mer junctions."), false),
+          boolean(QStringLiteral("verify"),
+                  QStringLiteral("Strictly certify each spliced candidate with the built-in proof-number search (shortest mate, unique main line, no surplus, no redundant pieces)."), false),
+          integer(QStringLiteral("verify_timeout_ms"),
+                  QStringLiteral("Built-in proof-number search timeout per query in milliseconds when verify is true."),
+                  100, 60000)
+              .withDefault(1500).value(QStringLiteral("ms")),
+          boolean(QStringLiteral("allow_final_move_alternatives"),
+                  QStringLiteral("Allow alternatives on the final mating move during verification (default false)."), false),
+          boolean(QStringLiteral("require_no_surplus"),
+                  QStringLiteral("Require zero attacker hand pieces at every main-line mate ending during verification."), true),
+          boolean(QStringLiteral("exclude_similar"),
+                  QStringLiteral("Exclude verified problems whose solution line is similar to an already accepted or excluded problem."), true),
+          boolean(QStringLiteral("add_remaining_to_defender_hand"),
+                  QStringLiteral("Give the pieces not on the board to the defender's hand."), true)
+              .aliasFlag(QStringLiteral("no-remaining-to-hand"), false),
+          integer(QStringLiteral("rng_seed"), QStringLiteral("Random seed (0 uses a time-based seed)."), 0, 2147483647)
+              .withDefault(0)}},
         {QStringLiteral("verify-tsume"), QStringLiteral("Check a tsume problem for a unique solution"),
          {engine(), sfen(true),
           integer(QStringLiteral("target_moves"), QStringLiteral("Expected mate length in plies (odd)."),

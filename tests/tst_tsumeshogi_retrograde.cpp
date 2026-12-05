@@ -6,6 +6,7 @@
 #include "clicommandspecs.h"
 #include "tsumecandidatejob.h"
 #include "tsumecollection.h"
+#include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
@@ -1441,6 +1442,189 @@ private slots:
         error.clear();
         QVERIFY(!TsumeRetrogradeGenerator::readInputLines(write(QStringLiteral("moves.txt"), longLine), &error));
         QVERIFY(!error.isEmpty());
+    }
+
+    void causalZeroModeAndEfficiencyMetricsScoreCorrectly()
+    {
+        // 1. 成・不成の両方が王手になり、かつ玉方に取られる移動（銀が 4c -> 5b で成/不成とも王手かつ玉に取られる）
+        const QString promZeroSfen = QStringLiteral("4k4/9/4S4/9/9/9/9/9/9 b 2r2b4g3s4n4l18p 1");
+        QVERIFY(TsumeRetrogradeOps::hasImmediatePromotionZeroMode(promZeroSfen, QStringLiteral("5c5b+")));
+        QVERIFY(TsumeRetrogradeOps::hasImmediatePromotionZeroMode(promZeroSfen, QStringLiteral("5c5b")));
+        // 駒打ちや非敵陣移動はゼロモードにならない
+        QVERIFY(!TsumeRetrogradeOps::hasImmediatePromotionZeroMode(kUnique1, QStringLiteral("N*2c")));
+
+        // 2. analyzeLine が promotionZeroModes と nonKingCausalRatio を算出し、scoreNode が適切に反映すること
+        // 1手目の銀移動 1c2b+ は成/不成とも 1a 玉へ王手になり、2手目 3a2b（玉方銀）で即捕獲されるゼロモード
+        const QString zeroModeLineSfen = QStringLiteral("6slk/9/7GS/9/9/9/9/9/9 b G2r2b2g2s4n3l18p 1");
+        const auto mWithZero = TsumeLineMetrics::analyzeLine(
+            zeroModeLineSfen, {QStringLiteral("1c2b+"), QStringLiteral("3a2b"), QStringLiteral("G*1b")});
+        QVERIFY(mWithZero.has_value());
+        QCOMPARE(mWithZero->promotionZeroModes, 1);
+        QVERIFY(mWithZero->nonKingCausalRatio >= 0.0 && mWithZero->nonKingCausalRatio <= 1.0);
+
+        TsumeLineMetrics::Metrics base;
+        base.plies = 21;
+        base.surplusCount = 0;
+        base.finalImmediateMates = 1;
+        base.attackPieces = 7;
+        base.defendBoardPieces = 2;
+        base.promotionZeroModes = 0;
+        base.nonKingCausalRatio = 1.0;
+
+        TsumeLineMetrics::Metrics withZero = base;
+        withZero.promotionZeroModes = 1;
+
+        TsumeLineMetrics::Metrics lowCausal = base;
+        lowCausal.nonKingCausalRatio = 0.2;
+
+        TsumeLineMetrics::Metrics lowEff = base;
+        lowEff.attackPieces = 16;
+
+        TsumeLineMetrics::ScoreOptions opts;
+        opts.targetMoves = 31;
+        QVERIFY(TsumeLineMetrics::scoreNode(base, opts) > TsumeLineMetrics::scoreNode(withZero, opts));
+        QVERIFY(TsumeLineMetrics::scoreNode(base, opts) > TsumeLineMetrics::scoreNode(lowCausal, opts));
+        QVERIFY(TsumeLineMetrics::scoreNode(base, opts) > TsumeLineMetrics::scoreNode(lowEff, opts));
+    }
+
+    void exonSplicerUnwindsAndGeneratesValidChimeras()
+    {
+        const QString donor7 = QStringLiteral(
+            "1k7/9/2R6/+N8/9/9/9/9/9 b Pr2b4g4s3n4l17p 1 moves P*8b 8a8b 9d8c 8b9a 7c7a+ P*8a 8c8b");
+        const QString suffix5 = QStringLiteral(
+            "3+B5/1k7/2Rr5/9/9/9/9/9/9 b b4g4s4n4l18p 1 moves 6a8c 8b9a 7c7a+ P*8a 8c8b");
+
+        TsumeExonSplicer::ExonIndex index;
+        QVERIFY(index.addDonorLine(donor7, 2, 4));
+        QCOMPARE(index.donorCount(), 1);
+        QVERIFY(index.exonCount() >= 1);
+        QVERIFY(index.junctionKeyCount() >= 1);
+
+        TsumeExonSplicer::Options opts;
+        opts.targetMoves = 7;
+        opts.maxCandidates = 8;
+        opts.limits.maxAttackPieces = 20;
+        opts.limits.maxDefendPieces = 14;
+        opts.limits.maxTotalBoardPieces = 30;
+
+        std::mt19937_64 rng(20261205);
+        const auto spliced = index.spliceOntoLine(suffix5, opts, rng);
+        QVERIFY2(!spliced.isEmpty(), "Expected at least one 5+2 spliced 7-ply chimera");
+        const auto& cand = spliced.first();
+        QCOMPARE(cand.expectedPlies, 7);
+        QCOMPARE(cand.prefixPlies, 2);
+        QCOMPARE(cand.suffixPlies, 5);
+        QCOMPARE(cand.expectedPrefix, (QStringList{QStringLiteral("P*8b"), QStringLiteral("8a8b")}));
+
+        // 先頭手順 + 後半手順で完全合法な7手詰になることを検証
+        const QStringList fullPv = cand.expectedPrefix
+            + QStringList{QStringLiteral("6a8c"), QStringLiteral("8b9a"), QStringLiteral("7c7a+"),
+                          QStringLiteral("P*8a"), QStringLiteral("8c8b")};
+        QVERIFY(TsumeCollection::validMateLine(cand.sfen, fullPv));
+
+        // TsumeRetrogradeBeam にドナーを登録して expandNode から exon_splice 候補が供給されることも確認
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config cfg;
+        cfg.targetMoves = 7;
+        cfg.beamWidth = 8;
+        cfg.branchFactor = 16;
+        beam.reset(cfg);
+        beam.seedRng(77);
+        beam.addSeedLine(suffix5);
+        beam.addDonorLine(donor7);
+        QVERIFY(beam.exonCount() >= 1);
+        beam.expandNextBatch();
+        bool sawSplice = false;
+        while (beam.hasEvalItems()) {
+            const auto item = beam.takeEvalItem();
+            if (item.tag.startsWith(QLatin1String("exon_splice"))) {
+                sawSplice = true;
+                break;
+            }
+        }
+        QVERIFY2(sawSplice, "Expected TsumeRetrogradeBeam::expandNextBatch to emit exon_splice candidates");
+    }
+
+    void cliSpliceTsumeGeneratesAndVerifies()
+    {
+        // CLI 仕様表に splice-tsume および grow-tsume の donor_file があること
+        const OperationSpec* spliceSpec = CliCommandSpecs::find(QStringLiteral("splice-tsume"));
+        QVERIFY(spliceSpec != nullptr);
+        const OperationSpec* growSpec = CliCommandSpecs::find(QStringLiteral("grow-tsume"));
+        QVERIFY(growSpec != nullptr);
+        bool hasDonorParam = false;
+        for (const ParamSpec& p : growSpec->params) {
+            if (p.name == QLatin1String("donor_file")) {
+                hasDonorParam = true;
+                break;
+            }
+        }
+        QVERIFY(hasDonorParam);
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString donorPath = dir.filePath(QStringLiteral("donors.txt"));
+        const QString suffixPath = dir.filePath(QStringLiteral("suffixes.txt"));
+        const QString outPath = dir.filePath(QStringLiteral("spliced_7ply.txt"));
+
+        auto writeText = [](const QString& path, const QByteArray& content) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(content) == content.size();
+        };
+        QVERIFY(writeText(donorPath,
+            "9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h\n"));
+        QVERIFY(writeText(suffixPath,
+            "9/9/9/9/9/9/2S+S5/9/kgG6 b S2r2b2gs4n4l18p 1 moves S*8h 9i9h 7i8i 9h8i G*9i 8i7h 6g6h\n"));
+
+        // 内蔵証明数探索による --verify 厳密証明モードで実際に異系統9手詰キメラを生成・厳密検証
+        QProcess proc;
+        proc.start(cliExecutablePath(), {
+            QStringLiteral("splice-tsume"),
+            QStringLiteral("--suffix-file"), suffixPath,
+            QStringLiteral("--donor-file"), donorPath,
+            QStringLiteral("--target-moves"), QStringLiteral("9"),
+            QStringLiteral("--max-positions"), QStringLiteral("5"),
+            QStringLiteral("--verify"),
+            QStringLiteral("--rng-seed"), QStringLiteral("42"),
+            QStringLiteral("--output-path"), outPath,
+        });
+        QVERIFY(proc.waitForStarted(10000));
+        QVERIFY(proc.waitForFinished(30000));
+        QCOMPARE(proc.exitCode(), 0);
+
+        const QList<QByteArray> lines = proc.readAllStandardOutput().split('\n');
+        bool sawStarted = false;
+        bool sawFinished = false;
+        int foundPositions = 0;
+        for (const QByteArray& raw : lines) {
+            const QByteArray trimmed = raw.trimmed();
+            if (trimmed.isEmpty()) continue;
+            const QJsonDocument doc = QJsonDocument::fromJson(trimmed);
+            QVERIFY(doc.isObject());
+            const QJsonObject obj = doc.object();
+            const QString ev = obj.value(QStringLiteral("event")).toString();
+            if (ev == QLatin1String("started")) sawStarted = true;
+            else if (ev == QLatin1String("finished")) sawFinished = true;
+            else if (ev == QLatin1String("position")) {
+                ++foundPositions;
+                QCOMPARE(obj.value(QStringLiteral("plies")).toInt(), 9);
+                QVERIFY(obj.value(QStringLiteral("cross_lineage")).toBool());
+                const QString sfen = obj.value(QStringLiteral("sfen")).toString();
+                QStringList pv;
+                for (const auto& mv : obj.value(QStringLiteral("pv")).toArray()) pv.append(mv.toString());
+                QCOMPARE(pv.size(), 9);
+                QVERIFY(TsumeCollection::validMateLine(sfen, pv));
+            }
+        }
+        QVERIFY(sawStarted);
+        QVERIFY(sawFinished);
+        QVERIFY2(foundPositions >= 1, "Expected splice-tsume --verify to certify at least one 9-ply chimera");
+
+        // 出力ファイルにも正しく追記されていること
+        QFile outFile(outPath);
+        QVERIFY(outFile.open(QIODevice::ReadOnly));
+        const QString outText = QString::fromUtf8(outFile.readAll());
+        QVERIFY(outText.contains(QLatin1String(" moves ")));
     }
 
     void komoringRetrogradeIntegration()

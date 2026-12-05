@@ -44,6 +44,7 @@ const Command kCommands[] = {
     {"mate", &CliCommands::mate, Output::Events},
     {"generate-tsume", &CliCommands::generateTsume, Output::Events},
     {"grow-tsume", &CliCommands::growTsume, Output::Events},
+    {"splice-tsume", &CliCommands::spliceTsume, Output::Events},
     {"verify-tsume", &CliCommands::verifyTsume, Output::Json},
     {"verify-match", &CliCommands::verifyMatch, Output::Json},
 };

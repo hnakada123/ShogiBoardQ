@@ -56,6 +56,10 @@ QString normalizeProblemSfen(const QString& sfen, bool addRemainingToDefenderHan
 /// 詰み上がり局面（玉方手番・王手あり・合法手0）として妥当かを判定する。
 bool isMateEnding(const QString& sfen);
 
+/// 攻方の盤上王手 attackUsi が「成・不成の両方が王手になり、かつ移動先マスに玉方の利きがある」
+/// 即捕獲型の成・不成ゼロモード（成/不成余詰の誘発源）かを O(1) で判定する。
+bool hasImmediatePromotionZeroMode(const QString& sfen, const QString& attackUsi);
+
 } // namespace TsumeRetrogradeOps
 
 #endif // TSUMERETROGRADEOPS_H

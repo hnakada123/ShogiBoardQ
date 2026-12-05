@@ -518,6 +518,8 @@ set(SRC_ANALYSIS
     src/analysis/tsumematequerylink.h
     src/analysis/tsumeretrogradebeam.cpp
     src/analysis/tsumeretrogradebeam.h
+    src/analysis/tsumeexonsplicer.cpp
+    src/analysis/tsumeexonsplicer.h
     src/analysis/tsumeretrogradecheckpoint.cpp
     src/analysis/tsumeretrogradecheckpoint.h
     src/analysis/tsumeretrogradegenerator.cpp

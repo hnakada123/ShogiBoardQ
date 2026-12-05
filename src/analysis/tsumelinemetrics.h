@@ -24,6 +24,8 @@ struct Metrics {
     int interpositions = 0;      ///< 玉方が合駒を打った回数
     int attackPieces = 0;        ///< 開始局面の攻方駒数（盤上+持駒）
     int defendBoardPieces = 0;   ///< 開始局面の玉以外の玉方盤上駒数
+    int promotionZeroModes = 0;  ///< 成・不成両方王手かつ直後に玉方に取られる攻手数（成/不成余詰の誘発源）
+    double nonKingCausalRatio = 1.0; ///< 玉マスを除いた盤面・持駒の隣接因果結合率（0.0..1.0、高いほど手順前後しにくい）
 };
 
 /// ビームノードスコア計算の条件（ブール 3 連引数を避ける構造化引数）

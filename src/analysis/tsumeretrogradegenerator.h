@@ -72,6 +72,7 @@ public:
         bool strictMinLength = true;              ///< 既定 true: 厳密検証では go mate infinite 自然終了のみ確定
         bool excludeSimilar = true;               ///< 既定 true: 採択済み・除外済みと類似手順の候補を厳密証明前に除外
         QStringList seedSfens;                    ///< 初期種局面（"SFEN" または "SFEN moves ..."。空なら0手詰み局面を自動生成）
+        QStringList donorLines;                   ///< De Bruijn エクソン辞書用ドナー作品（"SFEN moves ..."）
         QStringList excludeLines;                 ///< 既出の除外対象（"SFEN" または "SFEN moves ..."）
         QString checkpointPath;                   ///< 途中保存ファイルパス（空なら保存しない）
         bool resumeFromCheckpoint = false;        ///< checkpointPath から再開するか
@@ -118,6 +119,8 @@ public:
     void addExcludeLine(const QString& line);
     /// 実行中に外部から新しい種局面（"SFEN moves ..." 等）を追加する
     void addSeedLine(const QString& line);
+    /// 実行中に外部から De Bruijn エクソン辞書へドナー作品（"SFEN moves ..."）を追加する
+    void addDonorLine(const QString& line);
 
     /// 現在の進捗スナップショット
     Progress progress() const;
@@ -159,9 +162,10 @@ private:
         Certifying,
     };
 
-    /// 種局面・除外の取り込みの段階（多いと時間がかかるので、driveNext() で時間を区切って取り込む）
+    /// 種局面・ドナー・除外の取り込みの段階（多いと時間がかかるので、driveNext() で時間を区切って取り込む）
     enum class IngestStage {
         Seeds,
+        Donors,
         Excludes,
         Done,
     };

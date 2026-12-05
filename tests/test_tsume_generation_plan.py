@@ -589,6 +589,29 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual((finished["stats"]["role_direct"], finished["stats"]["accepted_direct"]), (1, 2))
         self.assertEqual(len(self.published(61, 2)), 2)
 
+    def test_donor_sample_and_exon_splice_flag(self):
+        plan = make_plan([43], max_lineage_share=0.2)
+        for family in (1, 2, 3):
+            for variant in range(4):
+                plan.add_seed(make_problem(41, family, variant))
+        donors = plan.donor_sample(43, limit=6)
+        self.assertEqual(len(donors), 6)
+        # 3系統から均等に2題ずつ選ばれること
+        self.assertEqual(len({lineage_key(p) for p in donors}), 3)
+
+        # 既定では worker_0_donors.txt が書き出され、--no-exon-splice では書き出されない
+        tiers = {43: {"lines": [make_problem(43, 1, 0)]}}
+        seeds = [make_problem(41, 1, 0), make_problem(41, 2, 0)]
+        self.run_pipeline(tiers, seeds, "--plies", "43", "--count", "1", "--workers", "1", "--max-lineage-share", "1")
+        self.assertTrue((self.work / "worker_0_donors.txt").exists())
+
+        (self.work / "worker_0_donors.txt").unlink()
+        (self.work / "collected_43ply.jsonl").unlink(missing_ok=True)
+        (self.publish / "tsume_43ply_1_20261204.txt").unlink(missing_ok=True)
+        self.run_pipeline(tiers, seeds, "--plies", "43", "--count", "1", "--workers", "1",
+                          "--max-lineage-share", "1", "--no-exon-splice")
+        self.assertFalse((self.work / "worker_0_donors.txt").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

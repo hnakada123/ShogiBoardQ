@@ -32,6 +32,70 @@ int countImmediateMatesInPos(const shogi::Position& position)
     return static_cast<int>(TsumePositionOps::findImmediateMates(position).size());
 }
 
+/// 81マス＋持駒種の軽量ビットマスク（玉マスを除外した純粋因果結合の計測用）
+struct CausalMask {
+    std::uint64_t lo = 0;
+    std::uint64_t hi = 0;
+    std::uint32_t hand = 0;
+
+    void setSquare(int sq)
+    {
+        if (sq < 0 || sq >= shogi::kSquareCount) return;
+        if (sq < 64) lo |= (std::uint64_t{1} << sq);
+        else hi |= (std::uint64_t{1} << (sq - 64));
+    }
+
+    void setHand(PieceType pt)
+    {
+        const int idx = static_cast<int>(shogi::unpromote(pt));
+        if (idx >= 1 && idx <= 7) hand |= (std::uint32_t{1} << idx);
+    }
+
+    bool intersects(const CausalMask& other) const
+    {
+        return ((lo & other.lo) != 0ULL) || ((hi & other.hi) != 0ULL) || ((hand & other.hand) != 0U);
+    }
+};
+
+PieceType dropPieceTypeFromChar(QChar ch)
+{
+    switch (ch.toLatin1()) {
+    case 'P': return PieceType::Pawn;
+    case 'L': return PieceType::Lance;
+    case 'N': return PieceType::Knight;
+    case 'S': return PieceType::Silver;
+    case 'G': return PieceType::Gold;
+    case 'B': return PieceType::Bishop;
+    case 'R': return PieceType::Rook;
+    default: return PieceType::Empty;
+    }
+}
+
+bool isCapturedPromotionZeroMode(const shogi::Position& pos, const QString& moveStr, const UsiMove& parsed,
+                                 int fromSq, int toSq, const QStringList& pv, int plyIndex)
+{
+    if (parsed.isDrop() || fromSq < 0 || plyIndex + 1 >= pv.size()) return false;
+    const int piece = pos.piece_at(fromSq);
+    if (piece <= 0) return false;
+    const PieceType pt = shogi::piece_type(piece);
+    if (!TsumePositionOps::canPromoteMove(Color::Black, pt, fromSq, toSq)) return false;
+    if (shogi::must_promote(pt, Color::Black, shogi::square_row(toSq))) return false;
+
+    const std::optional<UsiMove> nextParsed = UsiMove::parse(pv.at(plyIndex + 1));
+    if (!nextParsed || nextParsed->isDrop()) return false;
+    const int nextToSq = shogi::make_square(nextParsed->to.rank - 1, 9 - nextParsed->to.file);
+    if (nextToSq != toSq) return false;
+
+    std::string altUsi = moveStr.toStdString();
+    if (parsed.promote) {
+        if (!altUsi.empty() && altUsi.back() == '+') altUsi.pop_back();
+    } else {
+        altUsi.push_back('+');
+    }
+    shogi::Position altPos = pos;
+    return altPos.apply_usi_move(altUsi) && altPos.is_in_check(Color::White);
+}
+
 /// scripts/tsume_diversity.py の canonical() と厳密に同一順序を持つ整数タプル表現
 /// Python では ("drop", pieceChar, dx, dy) と ("move", fx, fy, tx, ty, promoted) をタプル比較する。
 /// "drop" < "move" なので kind=0(drop) / kind=1(move) として整数タプル比較する。
@@ -219,6 +283,10 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
     kingSquares.insert(initialKing);
     int prevKing = initialKing;
 
+    CausalMask prevNonKingOut;
+    CausalMask curNonKingOut;
+    int nonKingCausalDeps = 0;
+
     for (int i = 0; i < pv.size(); ++i) {
         if (i == pv.size() - 1) {
             m.finalImmediateMates = countImmediateMatesInPos(pos);
@@ -228,7 +296,41 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
         const std::optional<UsiMove> parsed = UsiMove::parse(moveStr);
         if (!parsed) return std::nullopt;
         const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+        const int fromSq = parsed->isDrop()
+            ? -1
+            : shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
         const bool defenderCapturesAttacker = !isAttack && !parsed->isDrop() && pos.piece_at(toSq) > 0;
+
+        if (isAttack) {
+            if (isCapturedPromotionZeroMode(pos, moveStr, *parsed, fromSq, toSq, pv, i)) {
+                ++m.promotionZeroModes;
+            }
+            CausalMask atkIn;
+            if (parsed->isDrop()) {
+                atkIn.setHand(dropPieceTypeFromChar(moveStr.at(0)));
+                atkIn.setSquare(toSq);
+            } else {
+                atkIn.setSquare(fromSq);
+                atkIn.setSquare(toSq);
+                shogi::Bitboard between = shogi::Position::between_squares(fromSq, toSq);
+                while (between.any()) atkIn.setSquare(between.pop_lsb());
+            }
+            if (i > 0 && prevNonKingOut.intersects(atkIn)) {
+                ++nonKingCausalDeps;
+            }
+
+            curNonKingOut = CausalMask{};
+            curNonKingOut.setSquare(toSq);
+            if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
+            const int captured = pos.piece_at(toSq);
+            if (captured < 0) curNonKingOut.setHand(shogi::piece_type(captured));
+        } else {
+            // 玉自身の移動は連続王手で必ず次手に関わるため、玉以外の盤面変化だけを非玉因果出力に記録
+            if (parsed->isDrop() || fromSq != prevKing) {
+                if (fromSq >= 0) curNonKingOut.setSquare(fromSq);
+                curNonKingOut.setSquare(toSq);
+            }
+        }
 
         if (!pos.apply_usi_move(moveStr.toStdString())) return std::nullopt;
 
@@ -246,12 +348,18 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
                 kingSquares.insert(curKing);
                 prevKing = curKing;
             }
+            prevNonKingOut = curNonKingOut;
         }
     }
 
     if (pos.side_to_move() != Color::White || !pos.is_in_check(Color::White) || pos.has_legal_move()) {
         return std::nullopt;
     }
+
+    const int attackMoves = (m.plies + 1) / 2;
+    m.nonKingCausalRatio = (attackMoves > 1)
+        ? static_cast<double>(nonKingCausalDeps) / static_cast<double>(attackMoves - 1)
+        : 1.0;
 
     m.distinctKingSquares = static_cast<int>(kingSquares.size());
     for (int kind = 1; kind <= 7; ++kind) {
@@ -298,6 +406,18 @@ double scoreNode(const Metrics& metrics, const ScoreOptions& options)
     const int actualTotal = metrics.attackPieces + metrics.defendBoardPieces;
     if (actualTotal > idealTotal) {
         score -= static_cast<double>(actualTotal - idealTotal) * 1.4;
+    }
+
+    // 5b. ゼロモード罰則・非玉因果鎖・臨界駒効率（合流型余詰の抑止と臨界バックボーン維持）
+    if (metrics.promotionZeroModes > 0) {
+        score -= static_cast<double>(metrics.promotionZeroModes) * 28.0;
+    }
+    if (metrics.plies >= 3) {
+        score += std::clamp(metrics.nonKingCausalRatio, 0.0, 1.0) * 24.0;
+    }
+    if (metrics.plies >= 5 && metrics.attackPieces > 0) {
+        const double efficiency = static_cast<double>(cappedPlies) / static_cast<double>(metrics.attackPieces);
+        score += std::min(efficiency, 6.0) * 6.0;
     }
 
     // 6. 展開回数ペナルティ（行き詰まった枝に固執せず自動バックトラック）

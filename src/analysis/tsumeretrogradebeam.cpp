@@ -198,6 +198,7 @@ void TsumeRetrogradeBeam::reset(const Config& config)
     m_certifiedQueuedOrDone.clear();
     m_diversityKeys.clear();
     m_foundPositions.clear();
+    m_exonIndex.clear();
 }
 
 void TsumeRetrogradeBeam::seedRng(std::uint64_t seed)
@@ -266,6 +267,12 @@ void TsumeRetrogradeBeam::addExcludeLine(const QString& raw)
     }
 }
 
+void TsumeRetrogradeBeam::addDonorLine(const QString& raw)
+{
+    const int maxPrefix = std::clamp(m_config.targetMoves - 3, 2, 20);
+    m_exonIndex.addDonorLine(raw, 2, maxPrefix);
+}
+
 void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
 {
     const QString trimmed = raw.trimmed();
@@ -276,6 +283,10 @@ void TsumeRetrogradeBeam::addSeedLine(const QString& raw)
         const QStringList pv = trimmed.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
         const QString normalized = TsumeRetrogradeOps::normalizeProblemSfen(
             sfenPart, m_config.limits.addRemainingToDefenderHand);
+        // PV付きシード自身も De Bruijn エクソン辞書へ登録する（種同士のスプライス接合を可能にする）
+        if (!normalized.isEmpty() && pv.size() >= 5 && pv.size() % 2 == 1) {
+            addDonorLine(normalized + QStringLiteral(" moves ") + pv.join(QLatin1Char(' ')));
+        }
         // 目標手数より長い手順はビームに入れないので、指して調べない
         if (!normalized.isEmpty() && !pv.isEmpty() && pv.size() <= m_config.targetMoves) {
             const auto metrics = TsumeLineMetrics::analyzeLine(normalized, pv);
@@ -461,10 +472,42 @@ void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
     // キャッシュ済みの baseScore から O(1) でスコア更新（PV フルリプレイを廃止）
     chosen.score = chosen.baseScore - TsumeLineMetrics::expansionPenalty(chosen.expansions);
 
+    // 1. De Bruijn エクソン・スプライシング（+2〜+20手の一発ジャンプ＆異系統キメラ生成）
+    int splicedAdded = 0;
+    if (!m_exonIndex.isEmpty() && chosenLayer < m_config.targetMoves) {
+        TsumeExonSplicer::Options spOpts;
+        spOpts.targetMoves = 0;
+        spOpts.minTargetMoves = chosenLayer + 2;
+        spOpts.maxTargetMoves = m_config.targetMoves;
+        spOpts.maxCandidates = std::max(2, m_config.branchFactor / 4);
+        spOpts.preferCrossLineage = true;
+        spOpts.filterZeroMode = true;
+        spOpts.useWideJunction = false;
+        spOpts.limits = m_config.limits;
+        const auto spliced = m_exonIndex.spliceOntoPosition(
+            chosen.sfen, chosenLayer, chosen.lineage, spOpts, m_rng);
+        ++m_rngDraws;
+        for (const auto& cand : spliced) {
+            if (!markVisited(cand.sfen)) continue;
+            const QString tag = cand.crossLineage
+                ? QStringLiteral("exon_splice_cross")
+                : QStringLiteral("exon_splice");
+            EvalItem item{cand.sfen, tag, std::min(cand.expectedPlies, m_config.targetMoves), false};
+            if (cand.expectedPlies == m_config.targetMoves) {
+                m_evalQueue.push_front(std::move(item));
+            } else {
+                m_evalQueue.push_back(std::move(item));
+            }
+            ++m_stats.generatedCandidates;
+            ++splicedAdded;
+        }
+    }
+
+    const int remainingBranch = std::max(4, m_config.branchFactor - splicedAdded);
     const int retroBudget = (chosenLayer >= m_config.targetMoves)
         ? 0
-        : std::max(4, (m_config.branchFactor * 2) / 3);
-    const int mutateBudget = std::max(2, m_config.branchFactor - retroBudget);
+        : std::max(4, (remainingBranch * 2) / 3);
+    const int mutateBudget = std::max(2, remainingBranch - retroBudget);
 
     if (retroBudget > 0) {
         const auto predecessors = TsumeRetrogradeOps::generatePredecessors(
@@ -477,7 +520,21 @@ void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
         }
     }
 
-    const auto mutations = TsumePositionEdits::generateMutations(chosen.sfen, m_config.limits, mutateBudget, m_rng);
+    // 2. 臨界上側の過密抑制プローブ（攻方駒数が上限に近い長手数親では 1〜2 件の1枚除去弱化を混ぜる）
+    int trimProbeCount = 0;
+    if (chosenLayer >= 21 && chosen.attackPieces >= std::max(10, m_config.limits.maxAttackPieces - 2)) {
+        const QStringList trims = TsumePositionOps::onePieceRemovedSfens(chosen.sfen);
+        for (const QString& trimmed : trims) {
+            if (trimProbeCount >= 2) break;
+            if (!markVisited(trimmed)) continue;
+            m_evalQueue.push_back({trimmed, QStringLiteral("critical_weaken"), chosenLayer, false});
+            ++m_stats.generatedCandidates;
+            ++trimProbeCount;
+        }
+    }
+
+    const int effMutateBudget = std::max(1, mutateBudget - trimProbeCount);
+    const auto mutations = TsumePositionEdits::generateMutations(chosen.sfen, m_config.limits, effMutateBudget, m_rng);
     ++m_rngDraws;
     for (const auto& cand : mutations) {
         if (!markVisited(cand.sfen)) continue;
@@ -501,8 +558,10 @@ TsumeRetrogradeBeam::Node TsumeRetrogradeBeam::makeNode(const QString& sfen, con
     node.pv = pv;
     node.plies = metrics.plies;
     node.surplusCount = metrics.surplusCount;
+    node.attackPieces = metrics.attackPieces;
     node.firstMoveUnique = firstMoveUnique;
     node.signature = TsumeLineMetrics::structuralSignature(sfen, pv);
+    node.lineage = TsumeExonSplicer::lineageKeyTail8(sfen, pv);
     node.baseScore = TsumeLineMetrics::scoreNode(
         metrics,
         TsumeLineMetrics::ScoreOptions{m_config.targetMoves, 0, firstMoveUnique,
@@ -724,6 +783,18 @@ void TsumeRetrogradeBeam::readJson(const QJsonObject& root)
             continue;
         }
         node.signature = TsumeLineMetrics::structuralSignature(node.sfen, node.pv);
+        node.lineage = TsumeExonSplicer::lineageKeyTail8(node.sfen, node.pv);
+        shogi::Position restoredPos;
+        if (TsumePositionOps::loadSingleKingProblem(node.sfen, restoredPos)) {
+            int atk = 0;
+            for (int sq = 0; sq < shogi::kSquareCount; ++sq) {
+                if (restoredPos.piece_at(sq) > 0) ++atk;
+            }
+            for (int k = 1; k <= 7; ++k) {
+                atk += restoredPos.hand_count(shogi::Color::Black, static_cast<shogi::PieceType>(k));
+            }
+            node.attackPieces = atk;
+        }
         addToFrontier(node);
     }
 

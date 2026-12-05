@@ -220,6 +220,10 @@ def parse_args():
                    help="先頭でない段の補充に回すワーカー数（既定: ワーカー数÷4）")
     p.add_argument("--stall-rounds", type=int, default=None,
                    help="採択のないラウンドがこの数だけ続くごとに、10〜20手短い段から直接伸ばす役割を増やす（既定: ワーカー数、0 で増やさない）")
+    p.add_argument("--no-exon-splice", action="store_true",
+                   help="De Bruijn エクソン辞書（--donor-file）によるスプライス候補生成を無効化する")
+    p.add_argument("--donor-limit", type=int, default=600,
+                   help="各ワーカーの --donor-file に渡すドナー問題の最大題数（既定 600）")
     return p.parse_args()
 
 
@@ -430,11 +434,14 @@ async def run_pipeline(args) -> int:
 
     async def broadcast(target_plies: int, source_worker: int, prob: Problem, as_seed: bool) -> None:
         for wid, entry in list(active_workers.items()):
-            if wid == source_worker or entry["plies"] != target_plies:
+            if wid == source_worker:
                 continue
-            await send_stdin_line(entry, f"exclude {prob.line}")
-            if as_seed and entry["role"] == "mutate":
-                await send_stdin_line(entry, f"seed {prob.line}")
+            if entry["plies"] == target_plies:
+                await send_stdin_line(entry, f"exclude {prob.line}")
+                if as_seed and entry["role"] == "mutate":
+                    await send_stdin_line(entry, f"seed {prob.line}")
+            if not args.no_exon_splice and entry["role"] != "fresh" and len(prob.pv) >= 5:
+                await send_stdin_line(entry, f"donor {prob.line}")
 
     async def send_stop(entry: dict, reason: str) -> None:
         proc = entry["proc"]
@@ -489,6 +496,10 @@ async def run_pipeline(args) -> int:
                 seed_file = work_dir / f"worker_{worker_id}_seeds.txt"
                 if seeds:
                     atomic_write(seed_file, "\n".join(p.line for p in seeds) + "\n")
+                donor_file = work_dir / f"worker_{worker_id}_donors.txt"
+                donors = () if (args.no_exon_splice or role == "fresh") else plan.donor_sample(target_plies, args.donor_limit)
+                if donors:
+                    atomic_write(donor_file, "\n".join(p.line for p in donors) + "\n")
                 exclude_file = write_exclude_file(target_plies)
 
                 remaining_needed = max(1, min(1000, args.count - len(plan.accepted[target_plies])))
@@ -512,6 +523,8 @@ async def run_pipeline(args) -> int:
                 ]
                 if seeds:
                     cmd.extend(["--seed-file", str(seed_file)])
+                if donors:
+                    cmd.extend(["--donor-file", str(donor_file)])
                 if exclude_file.exists() and exclude_file.stat().st_size > 0:
                     cmd.extend(["--exclude-file", str(exclude_file)])
                 if args.allow_final_alternatives:

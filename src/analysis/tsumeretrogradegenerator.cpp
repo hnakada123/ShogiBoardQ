@@ -215,9 +215,9 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
             ? m_settings.rngSeed
             : static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
     }
-    // 種局面（新しい生成だけ）と既出の除外対象（SFEN / SFEN moves PV）は driveNext() で取り込む。
+    // 種局面（新しい生成だけ）・エクソンドナー・既出の除外対象（SFEN / SFEN moves PV）は driveNext() で取り込む。
     // 除外は種局面・再開フロンティアを作った後に適用し、既消化親種も外す
-    m_ingestStage = m_settings.resumeFromCheckpoint ? IngestStage::Excludes : IngestStage::Seeds;
+    m_ingestStage = m_settings.resumeFromCheckpoint ? IngestStage::Donors : IngestStage::Seeds;
     m_ingestIndex = 0;
 
     m_running = true;
@@ -254,23 +254,38 @@ void TsumeRetrogradeGenerator::addSeedLine(const QString& raw)
     m_beam.addSeedLine(raw);
 }
 
+void TsumeRetrogradeGenerator::addDonorLine(const QString& raw)
+{
+    m_beam.addDonorLine(raw);
+}
+
 bool TsumeRetrogradeGenerator::ingestInputs()
 {
     QElapsedTimer slice;
     slice.start();
     while (m_ingestStage != IngestStage::Done) {
-        const bool seeds = m_ingestStage == IngestStage::Seeds;
-        const QStringList& lines = seeds ? m_settings.seedSfens : m_settings.excludeLines;
-        if (m_ingestIndex < lines.size()) {
-            const QString& line = lines.at(m_ingestIndex++);
-            if (seeds) m_beam.addSeedLine(line);
+        const QStringList* lines = nullptr;
+        switch (m_ingestStage) {
+        case IngestStage::Seeds: lines = &m_settings.seedSfens; break;
+        case IngestStage::Donors: lines = &m_settings.donorLines; break;
+        case IngestStage::Excludes: lines = &m_settings.excludeLines; break;
+        case IngestStage::Done: return true;
+        }
+        if (m_ingestIndex < lines->size()) {
+            const QString& line = lines->at(m_ingestIndex++);
+            if (m_ingestStage == IngestStage::Seeds) m_beam.addSeedLine(line);
+            else if (m_ingestStage == IngestStage::Donors) m_beam.addDonorLine(line);
             else m_beam.addExcludeLine(line);
             if (slice.elapsed() >= kIngestSliceMs) return false;
             continue;
         }
         // 種局面が無い（使えない）ときは、0手の詰み局面から始める
-        if (seeds && m_beam.isEmpty()) m_beam.enqueueEndingSeeds(std::max(6, m_settings.beamWidth));
-        m_ingestStage = seeds ? IngestStage::Excludes : IngestStage::Done;
+        if (m_ingestStage == IngestStage::Seeds && m_beam.isEmpty()) {
+            m_beam.enqueueEndingSeeds(std::max(6, m_settings.beamWidth));
+        }
+        if (m_ingestStage == IngestStage::Seeds) m_ingestStage = IngestStage::Donors;
+        else if (m_ingestStage == IngestStage::Donors) m_ingestStage = IngestStage::Excludes;
+        else m_ingestStage = IngestStage::Done;
         m_ingestIndex = 0;
     }
     return true;

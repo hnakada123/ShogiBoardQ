@@ -188,6 +188,29 @@ class GenerationPlan:
         """problem を plies の段の種にしてよいか（その系統が、段で上限に達していないか）。"""
         return not self._capped(plies, problem)
 
+    def donor_sample(self, target_plies, limit=600):
+        """De Bruijn エクソン辞書に渡すドナー問題の一覧（系統ごとに均等に最大 limit 題）。
+
+        後半エクソン（種）より異系統の前半手順を豊富に供給できるよう、手元の全段（5手以上）の
+        採択済み問題と初期種から、目標手数に近い段を優先しつつ系統均等に選ぶ。
+        """
+        if limit <= 0:
+            return ()
+        tiers = sorted(
+            (n for n in set(self._seeds) | set(self.accepted) if n >= 5 and self.pool(n)),
+            key=lambda n: (abs(n - target_plies), -n),
+        )
+        seen_sfens = set()
+        candidates = []
+        for n in tiers:
+            for prob in self.pool(n):
+                if prob.sfen not in seen_sfens:
+                    seen_sfens.add(prob.sfen)
+                    candidates.append(prob)
+        if not candidates:
+            return ()
+        return tuple(balanced_order(candidates, (self.lineage, self._start_king), self.rng)[:limit])
+
     # ---- 段 ----
 
     def is_complete(self, plies):
