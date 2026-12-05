@@ -35,6 +35,30 @@ std::vector<shogi::Move> prioritizeAlternativeChecks(const shogi::Position& pos,
     return promoPair;
 }
 
+/// USI 手順列を startPos から辿って shogi::Move 列へ変換する（主手順 ProofTable 事前注入用）
+std::vector<shogi::Move> parsePvMoves(const shogi::Position& startPos, const QStringList& pv)
+{
+    std::vector<shogi::Move> moves;
+    moves.reserve(static_cast<std::size_t>(pv.size()));
+    shogi::Position cur = startPos;
+    std::vector<shogi::Move> legal;
+    for (const QString& usi : pv) {
+        const std::string target = usi.toStdString();
+        cur.generate_legal_moves(legal);
+        shogi::Move matched{};
+        for (const shogi::Move& mv : legal) {
+            if (cur.move_to_usi(mv) == target) {
+                matched = mv;
+                break;
+            }
+        }
+        if (!matched.is_valid()) return {};
+        moves.push_back(matched);
+        cur.do_move(matched);
+    }
+    return moves;
+}
+
 } // namespace
 
 TsumeLocalSolver::TsumeLocalSolver() = default;
@@ -151,6 +175,10 @@ QString TsumeLocalSolver::quickCookCheck(const QString& sfen, const QString& mai
     const int totalBudgetMs = std::clamp(moveMs * 8, 8, 60);
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(totalBudgetMs);
     TsumeProofNumberSearch& dfpn = proofSearch();
+    TsumeProofNumberSearch::SearchOptions opts = dfpn.searchOptions();
+    opts.keepConclusionsAcrossSolves = true;
+    dfpn.setSearchOptions(opts);
+    dfpn.resetConclusions();
     for (const auto& move : checks) {
         if (stop.load(std::memory_order_relaxed) || std::chrono::steady_clock::now() >= deadline) break;
         shogi::Position child = pos;
@@ -181,10 +209,22 @@ TsumeLocalScreen::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     const shogi::Color attacker = pos.side_to_move();
 
-    // 63手超の序盤〜中盤フェーズで使う内蔵 df-pn の合計予算に上限を設ける
+    // 63手超の序盤〜中盤フェーズで使う内蔵 df-pn は、同一問題内の全別王手で Proof/Refutation を継承し、
+    // さらに主手順上の全局面を証明表へ事前注入して合流余詰・重複不詰探索を大幅に削減する
     const int dfpnMoveMs = std::max(2, perMoveBudgetMs);
     const int dfpnTotalMs = std::clamp(dfpnMoveMs * 16, 20, 120);
     const auto dfpnDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(dfpnTotalMs);
+    if (n > TsumeSearchLimits::kIterativeMaxPlies - 2) {
+        TsumeProofNumberSearch& dfpn = proofSearch();
+        TsumeProofNumberSearch::SearchOptions opts = dfpn.searchOptions();
+        opts.keepConclusionsAcrossSolves = true;
+        dfpn.setSearchOptions(opts);
+        dfpn.resetConclusions();
+        const std::vector<shogi::Move> pvMoves = parsePvMoves(pos, pv);
+        if (static_cast<int>(pvMoves.size()) == n) {
+            dfpn.seedMainLineProofs(pos, attacker, pvMoves);
+        }
+    }
 
     for (int i = 0; i < n - 1; ++i) {
         if (stop.load(std::memory_order_relaxed)) return {};

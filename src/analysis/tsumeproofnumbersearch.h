@@ -5,6 +5,7 @@
 /// @brief 証明数探索（df-pn）による、王手の連続で詰むか・詰まないかの判定
 
 #include "position.h"
+#include "tsumeproofshared.h"
 #include "tsumeprooftable.h"
 
 #include <atomic>
@@ -57,8 +58,43 @@ public:
         std::size_t verdictSlots = std::size_t{1} << 20;
     };
 
+    /// 探索動作の拡張設定（既定値で単スレッド最良設定：無防備合駒ペナルティ＋Settle 前世代単調 pn プライア）
+    struct SearchOptions {
+        /// 複数回の solve() 間で確定済みの Proof / Refutation を保持し再利用する（余詰・一意性検証向け）
+        bool keepConclusionsAcrossSolves = false;
+        /// Settle（最短確定）の有界→有界反復で前世代見積もりの半減 pn を単調下界プライアとして引き継ぐ
+        bool useSettlePrevPnPrior = true;
+        /// 玉方の無防備合駒（玉方利き無しの無駄合候補）の反証数初期値へ加算するペナルティ
+        /// （dn=2 により「玉逃げ/紐あり歩合(1) < 移動合(2) < 紐なし歩合(3) < 香合(5)」の単調序列を保つ）
+        std::uint32_t unguardedDropPenalty = 2;
+
+        // 並列 df-pn ワーカー向け（ポートフォリオ多様化・空間ピグー混雑課金・獲得免疫共有）
+        int marginDiv = 2;
+        std::uint64_t tieBreakSeed = 0;
+        int attackPnVariant = 0;
+        TsumeProof::SharedLemmaHub* lemmaHub = nullptr;
+        std::uint16_t workerId = 0;
+        std::uint32_t minShareWork = 16;
+        std::uint64_t syncIntervalMask = 511;
+        std::atomic<int>* sharedBestPlies = nullptr;
+        TsumeProof::CongestionTable* congestion = nullptr;
+        int pigouDepthLimit = 12;
+        std::uint32_t pigouMult = 2;
+        std::uint32_t pigouAdd = 4;
+    };
+
     TsumeProofNumberSearch() = default;
     explicit TsumeProofNumberSearch(TableLimits limits);
+
+    void setSearchOptions(const SearchOptions& options) { m_options = options; }
+    const SearchOptions& searchOptions() const { return m_options; }
+
+    /// 永続結論表（Proof / Refutation）を明示的に初期化する
+    void resetConclusions();
+
+    /// 主手順 pv（完全詰み手順）上の全局面を (盤面, 現攻方持駒, 残手数) として証明表へ数学的健全に事前注入する
+    int seedMainLineProofs(const shogi::Position& startPos, shogi::Color attacker,
+                           const std::vector<shogi::Move>& pv);
 
     /// 手数を限らない
     static constexpr int kNoPlyLimit = -1;
@@ -130,7 +166,7 @@ private:
 
     Result search(const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
                   const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine);
-    Result run(int maxPlies, std::chrono::steady_clock::time_point deadline);
+    Result run(int maxPlies, std::chrono::steady_clock::time_point deadline, bool fromSettle);
     Settled settle(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
     Settled settleAttack(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
     Settled settleDefense(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
@@ -143,8 +179,9 @@ private:
     Tally searchChildren(std::uint64_t key, int depth, bool attack, Numbers limit,
                          const std::vector<shogi::Move>& moves, std::vector<Child>& children);
     bool judgeAfterLastCheck(Child& child);
-    Tally tally(const std::vector<Child>& children, bool attack) const;
-    bool lookUp(Child& child, bool childAttacks, int childDepth) const;
+    Tally tally(const std::vector<Child>& children, bool attack, int depth, Numbers limit) const;
+    void selectPigouBestChild(const std::vector<Child>& children, bool attack, Numbers limit, Tally& result) const;
+    bool lookUp(Child& child, bool childAttacks, int childDepth, bool& prevEstUsed) const;
     bool concluded(std::uint64_t key, const Site& site, int remaining, Visit& result) const;
     Visit conclude(std::uint64_t key, const Site& site, int depth, bool attack, const Tally& tally, std::uint64_t work);
     Hand computeAttackLeafDisproofHand(const Site& site) const;
@@ -159,25 +196,31 @@ private:
     Site siteAfter(const Site& site, const shogi::Move& move, int captured, bool attack) const;
     int provenLength(const shogi::Position& position) const;
     Hand withDefenderLimits(Hand proofHand, Hand attackerHand) const;
-    void storeProof(const Site& site, Hand proofHand, int length);
+    void storeProof(const Site& site, Hand proofHand, int length, std::uint64_t work);
     void storeAssumedMate(std::uint64_t key, std::uint64_t work);
     void storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work);
+    void publishBestPlies(int plies);
     void checkLimits();
     int remainingAt(int depth) const { return m_maxPlies - depth; }
 
+    SearchOptions m_options;
     shogi::Position m_position;
     shogi::Color m_attacker = shogi::Color::Black;
     int m_maxPlies = TsumeProof::kUnlimited;
+    int m_prevRunMaxPlies = -1;
+    bool m_usePrevEst = false;
     TsumeProof::ProofTable m_table;
     std::vector<std::vector<shogi::Move>> m_moves;
     std::vector<std::vector<Child>> m_children;
     std::uint64_t m_nodes = 0;
     bool m_aborted = false;
     bool m_cancelled = false;
+    bool m_rootBoundTightened = false;
     shogi::Move m_rootReply{};
     std::chrono::steady_clock::time_point m_deadline;
     const std::atomic_bool* m_stop = nullptr;
     const std::atomic_bool* m_alsoStop = nullptr;
+    TsumeProof::WorkerSyncState m_syncState;
 };
 
 #endif // TSUMEPROOFNUMBERSEARCH_H

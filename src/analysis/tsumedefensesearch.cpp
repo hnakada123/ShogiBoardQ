@@ -3,7 +3,7 @@
 
 #include "tsumedefensesearch.h"
 
-#include "tsumeproofnumbersearch.h"
+#include "tsumeparallelproofsearch.h"
 #include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
 
@@ -33,10 +33,10 @@ Outcome runExactDefense(shogi::Position position, shogi::Color attacker, int rem
 Outcome runProofDefense(shogi::Position position, shogi::Color attacker, int maxPlies,
                         int timeLimitMs, const std::atomic_bool& stop)
 {
-    TsumeProofNumberSearch solver;
-    const TsumeProofNumberSearch::Result proof = solver.solve(position, attacker, maxPlies, timeLimitMs, stop);
+    const auto pool = TsumeParallelProofSearch::acquireSharedPool();
+    const TsumeParallelProofSearch::Result proof = pool->solve(position, attacker, maxPlies, timeLimitMs, stop);
 
-    using Status = TsumeProofNumberSearch::Status;
+    using Status = TsumeParallelProofSearch::Status;
     shogi::TsumeResult result;
     switch (proof.status) {
     case Status::Mate:

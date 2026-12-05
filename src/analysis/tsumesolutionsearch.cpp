@@ -4,7 +4,7 @@
 #include "tsumesolutionsearch.h"
 
 #include "tsume.h"
-#include "tsumeproofnumbersearch.h"
+#include "tsumeparallelproofsearch.h"
 #include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
 
@@ -72,17 +72,18 @@ Outcome searchIteratively(shogi::Position position, int milliseconds, DetailLeve
     return concludedEvaluation(std::move(eval));
 }
 
-/// 証明数探索で判定する（手数は限らない）。最短の手数だと確かめられた詰みだけを結論にする
+/// 並列証明数探索（空間ピグー混雑課金＋獲得免疫結論共有＋ポートフォリオ）で判定する（手数は限らない）。
+/// 最短の手数だと確かめられた詰みだけを結論にする
 Outcome searchByProofNumbers(shogi::Position position, int milliseconds, DetailLevel detailLevel,
                              const std::atomic_bool& stop)
 {
-    TsumeProofNumberSearch solver;
+    const auto pool = TsumeParallelProofSearch::acquireSharedPool();
     const auto attacker = position.side_to_move();
-    const int maxPlies = TsumeProofNumberSearch::kNoPlyLimit;
+    const int maxPlies = TsumeParallelProofSearch::kNoPlyLimit;
     const bool wantFullLine = (detailLevel == DetailLevel::FullLine);
-    const auto search = wantFullLine ? solver.solveLine(position, attacker, maxPlies, milliseconds, stop)
-                                     : solver.solve(position, attacker, maxPlies, milliseconds, stop);
-    using Status = TsumeProofNumberSearch::Status;
+    const auto search = wantFullLine ? pool->solveLine(position, attacker, maxPlies, milliseconds, stop)
+                                     : pool->solve(position, attacker, maxPlies, milliseconds, stop);
+    using Status = TsumeParallelProofSearch::Status;
     if (search.status == Status::NoMate) {
         return concludedEvaluation(TsumeEvaluation{TsumeEvaluation::Status::NoMate, 0, {}, {}}, false);
     }

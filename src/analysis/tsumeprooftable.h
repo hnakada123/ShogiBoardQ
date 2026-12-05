@@ -246,8 +246,10 @@ class EstimateTable
 {
 public:
     void prepare();
-    void clear();
+    void clear(bool keepPrevValid = false);
     const Numbers* find(std::uint64_t key) const;
+    /// 同一バケット内で現在世代を探し、無ければ直前ラン世代（Settle 単調プライア用）も参照する
+    const Numbers* findOrPrev(std::uint64_t key, bool& isPrev) const;
     void store(std::uint64_t key, Numbers numbers);
 
 private:
@@ -262,6 +264,7 @@ private:
 
     std::vector<Bucket> m_buckets;
     std::uint32_t m_generation = 1;
+    std::uint32_t m_prevGen = 0;
     std::size_t m_used = 0;
     std::uint32_t m_evictCursor = 0;
 };
@@ -297,16 +300,17 @@ public:
     explicit ProofTable(std::size_t verdictSlots = std::size_t{1} << 20);
 
     void setVerdictSlots(std::size_t verdictSlots);
-    /// 新しい solve() 開始時に永続結論表と作業表を初期化する（確保済み見積もり・経路表バッファは再利用）
-    void beginSearch();
+    /// 新しい solve() 開始時に作業表を初期化する。keepConclusions==true なら確定 Proof/Refutation を継承する
+    void beginSearch(bool keepConclusions = false);
     /// 新しい run()（手数上限切替・最短確定）開始時に見積もり表・経路表を O(1) クリアする
-    void beginRun();
+    void beginRun(bool keepPrevEstimatesValid = false);
 
     const Proof* findProof(const Site& site, int remaining) const;
-    bool storeProof(const Site& site, Hand proofHand, int length);
+    bool storeProof(const Site& site, Hand proofHand, int length, bool* storedNew = nullptr);
 
     const Refutation* findRefutation(const Site& site, int remaining) const;
-    bool storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work);
+    bool storeRefutation(const Site& site, Hand disproofHand, bool limited, int remaining, std::uint64_t work,
+                         bool* storedNew = nullptr);
 
     const Verdict* findVerdict(std::uint64_t key) const
     {
@@ -316,6 +320,7 @@ public:
     bool storeAssumedMate(std::uint64_t key, std::uint64_t work);
 
     const Numbers* findEstimate(std::uint64_t key, int depth) const;
+    const Numbers* findEstimateOrPrev(std::uint64_t key, int depth, bool& isPrev) const;
     void storeEstimate(std::uint64_t key, int depth, Numbers numbers);
 
     PathTable& onPath() { return m_onPath; }
@@ -341,6 +346,7 @@ private:
     PathDisproofTable m_pathDisproofs;
     std::size_t m_verdictSlots = std::size_t{1} << 20;
     std::uint64_t m_discardedVerdicts = 0;
+    bool m_initialized = false;
 };
 
 } // namespace TsumeProof

@@ -9,11 +9,13 @@
 #include <QTemporaryDir>
 
 #include <atomic>
+#include <thread>
 
 #include "tsume.h"
 #include "tsumecollection.h"
 #include "tsumeevaluation.h"
 #include "tsumegamesession.h"
+#include "tsumeparallelproofsearch.h"
 #include "tsumepositionanalyzer.h"
 #include "tsumeprogressstore.h"
 #include "tsumeproofnumbersearch.h"
@@ -558,6 +560,189 @@ private slots:
         QCOMPARE(replay.totalPlies(), plies);
         QCOMPARE(replay.currentPly(), plies);
         QVERIFY(TsumeCollection::validMateLine(sfen, replay.moves()));
+    }
+
+    // ---- 優先度 1〜3: 単スレッド改善・主手順事前注入＆結論継承・常駐並列 df-pn ----
+
+    /// 優先度 1: 無防備合駒ペナルティ＋Settle 前世代単調 pn プライアが、旧既定と全問完全一致すること
+    void singleThreadEnhancementsMatchLegacyDefaults()
+    {
+        Proof modern;
+        Proof legacy;
+        Proof::SearchOptions legacyOpts;
+        legacyOpts.useSettlePrevPnPrior = false;
+        legacyOpts.unguardedDropPenalty = 0;
+        legacy.setSearchOptions(legacyOpts);
+
+        const QStringList sfens = {
+            m_long[803].sfen,
+            m_over31[0].sfen,
+            m_over31[3].sfen,
+            pawnDropSfen(),
+            QStringLiteral("4k4/9/9/9/9/9/9/9/R8 b - 1"),
+        };
+        std::atomic_bool stop{false};
+        for (const QString& sfen : sfens) {
+            const shogi::Position pos = positionOf(sfen);
+            const auto a = modern.solve(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop);
+            const auto b = legacy.solve(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop);
+            QCOMPARE(a.status, b.status);
+            QCOMPARE(a.plies, b.plies);
+            QCOMPARE(a.exact, b.exact);
+        }
+    }
+
+    /// 優先度 2: 主手順 ProofTable 事前注入＋検査間結論継承が独立探索と余詰判定完全一致しノードを減らすこと
+    void mainLineSeedingAndConclusionReuseExactness()
+    {
+        std::atomic_bool stop{false};
+        const auto runCookScan = [&stop](const shogi::Position& startPos, const std::vector<shogi::Move>& pv,
+                                         bool useSeedAndReuse, std::uint64_t& totalNodes) -> bool {
+            totalNodes = 0;
+            const shogi::Color atk = startPos.side_to_move();
+            Proof solver;
+            if (useSeedAndReuse) {
+                Proof::SearchOptions opts = solver.searchOptions();
+                opts.keepConclusionsAcrossSolves = true;
+                solver.setSearchOptions(opts);
+                solver.resetConclusions();
+                solver.seedMainLineProofs(startPos, atk, pv);
+            }
+            shogi::Position cur = startPos;
+            const int n = static_cast<int>(pv.size());
+            for (int i = 0; i < n - 1; ++i) {
+                if (i % 2 == 0) {
+                    const auto checks = cur.generate_checking_moves();
+                    for (const shogi::Move& mv : checks) {
+                        const auto& mainMv = pv[static_cast<std::size_t>(i)];
+                        if (mv.from == mainMv.from && mv.to == mainMv.to && mv.piece == mainMv.piece
+                            && mv.promote == mainMv.promote && mv.drop == mainMv.drop) {
+                            continue;
+                        }
+                        shogi::Position child = cur;
+                        child.do_move(mv);
+                        const auto res = solver.solve(child, atk, n - i - 1, 500, stop);
+                        totalNodes += res.nodes;
+                        if (res.status == Proof::Status::Mate) return true;
+                    }
+                }
+                cur.do_move(pv[static_cast<std::size_t>(i)]);
+            }
+            return false;
+        };
+
+        // 1) 厳密 33 手詰（余詰なし）で全別王手判定一致 & ノード削減
+        const shogi::Position strictPos = positionOf(m_over31[0].sfen);
+        Proof lineFinder;
+        const auto strictRes = lineFinder.solveLine(strictPos, strictPos.side_to_move(),
+                                                    Proof::kNoPlyLimit, kLongProblemMs, stop);
+        QCOMPARE(strictRes.status, Proof::Status::Mate);
+        QVERIFY(strictRes.exact);
+        QCOMPARE(static_cast<int>(strictRes.line.size()), 33);
+
+        std::uint64_t baseNodes = 0;
+        std::uint64_t reusedNodes = 0;
+        QCOMPARE(runCookScan(strictPos, strictRes.line, false, baseNodes), false);
+        QCOMPARE(runCookScan(strictPos, strictRes.line, true, reusedNodes), false);
+        QVERIFY2(reusedNodes <= baseNodes,
+                 qPrintable(QStringLiteral("expected reusedNodes (%1) <= baseNodes (%2)")
+                                .arg(reusedNodes).arg(baseNodes)));
+
+        // 2) 攻方持駒に金を加えた余詰あり局面でも独立探索と判定完全一致
+        shogi::Position cookedPos = strictPos;
+        const shogi::Color atk = cookedPos.side_to_move();
+        const shogi::Color def = shogi::opposite(atk);
+        if (cookedPos.hand_count(def, shogi::PieceType::Gold) > 0) {
+            cookedPos.set_hand_count(atk, shogi::PieceType::Gold,
+                                     cookedPos.hand_count(atk, shogi::PieceType::Gold) + 1);
+            cookedPos.set_hand_count(def, shogi::PieceType::Gold,
+                                     cookedPos.hand_count(def, shogi::PieceType::Gold) - 1);
+            const auto cookedRes = lineFinder.solveLine(cookedPos, atk, Proof::kNoPlyLimit, kLongProblemMs, stop);
+            QCOMPARE(cookedRes.status, Proof::Status::Mate);
+            QVERIFY(cookedRes.exact);
+            std::uint64_t cBase = 0;
+            std::uint64_t cReused = 0;
+            QCOMPARE(runCookScan(cookedPos, cookedRes.line, true, cReused),
+                     runCookScan(cookedPos, cookedRes.line, false, cBase));
+        }
+    }
+
+    /// 優先度 3: 常駐並列 df-pn（空間ピグー混雑課金＋獲得免疫結論共有＋ポートフォリオ）の正確性
+    void parallelProofSearchMatchesSingleThread()
+    {
+        TsumeParallelProofSearch parallel(4);
+        QVERIFY(parallel.threadCount() >= 2);
+        std::atomic_bool stop{false};
+
+        const struct Case {
+            QString sfen;
+            Proof::Status status;
+            int plies;
+            bool wantLine;
+        } cases[] = {
+            {m_long[803].sfen, Proof::Status::Mate, 31, true},
+            {m_over31[3].sfen, Proof::Status::Mate, 59, true},
+            {pawnDropSfen(), Proof::Status::NoMate, 0, false},
+            {QStringLiteral("4k4/9/9/9/9/9/9/9/R8 b - 1"), Proof::Status::NoMate, 0, false},
+        };
+
+        for (const Case& c : cases) {
+            const shogi::Position pos = positionOf(c.sfen);
+            const auto res = c.wantLine
+                ? parallel.solveLine(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop)
+                : parallel.solve(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop);
+            QCOMPARE(res.status, c.status);
+            if (c.status == Proof::Status::Mate) {
+                QVERIFY(res.exact);
+                QCOMPARE(res.plies, c.plies);
+                if (c.wantLine) {
+                    QCOMPARE(static_cast<int>(res.line.size()), c.plies);
+                    QVERIFY(TsumeCollection::validMateLine(c.sfen, usiLine(pos, res.line)));
+                }
+            }
+        }
+    }
+
+    /// 優先度 3: 並列 df-pn の即時キャンセル応答と、同時競合時の単スレッドフォールバック安全性
+    void parallelProofSearchCancelAndContention()
+    {
+        TsumeParallelProofSearch parallel(4);
+
+        // 1) 難問実行中の stop へ即座に応答して Cancelled を返すこと
+        const shogi::Position hardPos = positionOf(m_long[275].sfen);
+        std::atomic_bool stop{false};
+        QElapsedTimer timer;
+        timer.start();
+        std::thread canceller([&stop]() {
+            QThread::msleep(60);
+            stop.store(true, std::memory_order_relaxed);
+        });
+        const auto cancelled = parallel.solve(hardPos, hardPos.side_to_move(),
+                                              Proof::kNoPlyLimit, kLongProblemMs, stop);
+        canceller.join();
+        QCOMPARE(cancelled.status, Proof::Status::Cancelled);
+        QVERIFY2(timer.elapsed() < 1500, "parallel cancel took too long");
+
+        // 2) 2スレッドから同時呼び出ししてもデッドロックせず両方正答を返すこと
+        const shogi::Position posA = positionOf(m_long[803].sfen);
+        const shogi::Position posB = positionOf(m_over31[0].sfen);
+        std::atomic_bool noStop{false};
+        Proof::Result resA;
+        Proof::Result resB;
+        std::thread tA([&]() {
+            resA = parallel.solve(posA, posA.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, noStop);
+        });
+        std::thread tB([&]() {
+            resB = parallel.solve(posB, posB.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, noStop);
+        });
+        tA.join();
+        tB.join();
+        QCOMPARE(resA.status, Proof::Status::Mate);
+        QVERIFY(resA.exact);
+        QCOMPARE(resA.plies, 31);
+        QCOMPARE(resB.status, Proof::Status::Mate);
+        QVERIFY(resB.exact);
+        QCOMPARE(resB.plies, 33);
     }
 };
 
