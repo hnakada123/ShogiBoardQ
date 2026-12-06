@@ -1212,6 +1212,10 @@ private slots:
 
     void identityDialogOffersStorageChoices()
     {
+        // 下の「注意の文で広げる」の確認は、ダイアログが必要な最小の高さで開くことを前提にする。テストの設定は
+        // 実行の後も残り、前の実行で広げた高さを閉じたときに保存するので、消してから開く（残すと、2回目からは
+        // 戻した高さの余白に注意の文が収まって広がらず、失敗する）
+        NetworkSettings::p2pIdentityDialogSize.remove();
         P2pIdentityStore store(m_dir.filePath(QStringLiteral("identity")));
         P2pIdentityDialog dialog(P2pIdentityDialog::Mode::Create, &store);
         dialog.show();
