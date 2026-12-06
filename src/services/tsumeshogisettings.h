@@ -128,8 +128,8 @@ inline const Setting<bool> tsumeshogiGeneratorHelpExpanded{"TsumeshogiGenerator/
 /// 主手順の最終手に複数の詰手があっても採択するか（デフォルト: true）
 inline const Setting<bool> tsumeshogiGeneratorAllowFinalMoveAlternatives{"TsumeshogiGenerator/allowFinalMoveAlternatives", true};
 
-/// 生成方式（0: ランダム配置、1: 詰み局面から逆算・編集）
-inline const BoundedSetting<int> tsumeshogiGeneratorMode{"TsumeshogiGenerator/mode", 0, 0, 1};
+/// 生成方式（0: ランダム配置、1: 詰み局面から逆算・編集、2: 手順接合）
+inline const BoundedSetting<int> tsumeshogiGeneratorMode{"TsumeshogiGenerator/mode", 0, 0, 2};
 
 /// 逆算・編集モード：攻め駒上限（デフォルト: 18）
 inline const BoundedSetting<int> tsumeshogiGeneratorRetroMaxAttackPieces{
@@ -168,6 +168,16 @@ inline const Setting<QString> tsumeshogiGeneratorCheckpointFile{"TsumeshogiGener
 
 /// 逆算・編集モード：チェックポイントから再開するか（デフォルト: false）
 inline const Setting<bool> tsumeshogiGeneratorResumeCheckpoint{"TsumeshogiGenerator/resumeCheckpoint", false};
+
+/// 手順接合モード：反復段数（デフォルト: 2）
+inline const BoundedSetting<int> tsumeshogiGeneratorSpliceIterations{
+    "TsumeshogiGenerator/spliceIterations", 2, GeneratorLimits::kMinSpliceIterations, GeneratorLimits::kMaxSpliceIterations};
+
+/// 手順接合モード：ドナー問題集ファイルパス（任意）
+inline const Setting<QString> tsumeshogiGeneratorSpliceDonorFile{"TsumeshogiGenerator/spliceDonorFile", QString()};
+
+/// 手順接合モード：駒効率（ゼロロス）を優先するか（デフォルト: false）
+inline const Setting<bool> tsumeshogiGeneratorSplicePreferZeroLoss{"TsumeshogiGenerator/splicePreferZeroLoss", false};
 
 } // namespace TsumeshogiSettings
 

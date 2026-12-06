@@ -95,10 +95,17 @@ TsumeRetrogradeBeam::Config TsumeRetrogradeGenerator::beamConfig() const
 
 TsumeCertificationPipeline::Policy TsumeRetrogradeGenerator::certifierPolicy() const
 {
-    return TsumeCertificationPipeline::Policy::strict(
+    TsumeCertificationPipeline::Policy policy = TsumeCertificationPipeline::Policy::strict(
         m_settings.targetMoves, m_settings.verifyBudgetMs, m_settings.verifyQueryTimeoutMs,
         m_settings.allowFinalMoveAlternatives, m_settings.requireNoSurplus, m_settings.strictMinLength,
         200000, static_cast<int>(kMaxStrictCacheEntries));
+    if (m_settings.enginePath.isEmpty()) {
+        policy.baseSearchMaxPlies = m_settings.targetMoves;
+        policy.boundTrimProbePlies = true;
+        policy.skipLocalTrimPreScreen = true;
+        policy.trimPreScreenSliceMs = 0;
+    }
+    return policy;
 }
 
 bool TsumeRetrogradeGenerator::start(const Settings& settings)
@@ -333,7 +340,11 @@ void TsumeRetrogradeGenerator::evaluateQueuedCandidates()
             m_beam.countDraw();
             if (screen == TsumeRetrogradeScreener::Outcome::DeferToEngine) {
                 m_mode = ActiveMode::EvalCandidate;
-                askEngine(m_activeEval.sfen, m_settings.stepTimeoutMs, false);
+                const int evalMaxPlies = m_engine->isBuiltin()
+                    ? std::min(TsumeGeneratorLimits::kMaxTargetMoves,
+                               std::max(m_settings.targetMoves + 6, m_activeEval.minDesiredPlies))
+                    : 0;
+                askEngine(m_activeEval.sfen, m_settings.stepTimeoutMs, false, evalMaxPlies);
                 return;
             }
             if (screen == TsumeRetrogradeScreener::Outcome::Solved) {
@@ -359,10 +370,10 @@ void TsumeRetrogradeGenerator::evaluateQueuedCandidates()
     scheduleStep();
 }
 
-void TsumeRetrogradeGenerator::askEngine(const QString& sfen, int limitMs, bool strictInfinite)
+void TsumeRetrogradeGenerator::askEngine(const QString& sfen, int limitMs, bool strictInfinite, int maxPlies)
 {
     // 送れなかった問い合わせは、答えが「不明」だったものとして進める
-    if (m_engine->ask(sfen, limitMs, strictInfinite) != TsumeMateEngineClient::AskResult::Sent) {
+    if (m_engine->ask(sfen, limitMs, strictInfinite, false, maxPlies) != TsumeMateEngineClient::AskResult::Sent) {
         handleQueryUnknownOrTimeout(false);
     }
 }
@@ -644,7 +655,7 @@ void TsumeRetrogradeGenerator::stepCertifier()
             scheduleStep();
             return;
         }
-        askEngine(query->sfen, query->limitMs, m_settings.strictMinLength);
+        askEngine(query->sfen, query->limitMs, m_settings.strictMinLength, query->maxPlies);
         return;
     }
 }

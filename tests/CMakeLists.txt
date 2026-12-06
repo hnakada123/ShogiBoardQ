@@ -1097,6 +1097,7 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/tsume/solver/tsumeproofnumbersearch.cpp
     ${SRC}/tsume/solver/tsumeimmunefilter.cpp
     ${SRC}/tsume/solver/tsumelocalsolver.cpp
+    ${SRC}/tsume/solver/tsumemateengineclient.cpp
     ${SRC}/tsume/solver/tsumeshogiverifier.cpp
     ${SRC}/tsume/solver/tsumeverificationjob.cpp
     ${SRC}/tsume/solver/tsumecertificationpipeline.cpp
@@ -1105,6 +1106,10 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/engine/mateoracle.h
     ${SRC}/engine/matequeryloop.cpp
     ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
+    ${SRC}/services/engineprofilestore.cpp
+    ${SRC}/services/registeredengines.cpp
+    ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp

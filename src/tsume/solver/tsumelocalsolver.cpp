@@ -60,10 +60,50 @@ TsumeProofNumberSearch& TsumeLocalSolver::certProofSearch()
     return *m_certProofSearch;
 }
 
+MateAnswer TsumeLocalSolver::queryMate(const QString& sfen, int maxPlies, int timeLimitMs,
+                                       const std::atomic_bool& stop)
+{
+    MateAnswer answer;
+    shogi::Position pos;
+    if (!pos.set_sfen(sfen.toStdString(), true)) return answer;
+
+    const int limitPlies = maxPlies > 0 ? maxPlies : TsumeProofNumberSearch::kNoPlyLimit;
+    const int limitMs = std::max(0, timeLimitMs);
+    const auto res = certProofSearch().solveLine(pos, pos.side_to_move(), limitPlies, limitMs, stop);
+    switch (res.status) {
+    case TsumeProofNumberSearch::Status::Mate:
+        if (res.exact && static_cast<int>(res.line.size()) == res.plies) {
+            shogi::Position cur = pos;
+            QStringList pv;
+            pv.reserve(static_cast<qsizetype>(res.line.size()));
+            bool ok = true;
+            for (const shogi::Move& mv : res.line) {
+                pv.append(QString::fromStdString(cur.move_to_usi(mv)));
+                if (!cur.do_move(mv)) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) answer = MateAnswer{MateAnswer::Kind::Mate, std::move(pv)};
+        }
+        break;
+    case TsumeProofNumberSearch::Status::NoMate:
+        answer.kind = MateAnswer::Kind::NoMate;
+        break;
+    case TsumeProofNumberSearch::Status::TooLong:
+        answer.kind = MateAnswer::Kind::TooLong;
+        break;
+    case TsumeProofNumberSearch::Status::Unknown:
+    case TsumeProofNumberSearch::Status::Cancelled:
+        answer.kind = MateAnswer::Kind::Unknown;
+        break;
+    }
+    return answer;
+}
+
 void TsumeLocalSolver::driveCertifier(MateQuerySource& source, int perQueryTimeoutMs,
                                       const std::atomic_bool& stop)
 {
-    TsumeProofNumberSearch& solver = certProofSearch();
     while (!source.isDone()) {
         if (stop.load(std::memory_order_relaxed)) {
             source.abort();
@@ -75,43 +115,10 @@ void TsumeLocalSolver::driveCertifier(MateQuerySource& source, int perQueryTimeo
             continue;
         }
         const auto t0 = std::chrono::steady_clock::now();
-        MateAnswer answer;
-        shogi::Position pos;
-        if (pos.set_sfen(query->sfen.toStdString(), true)) {
-            const int maxPlies = query->maxPlies > 0 ? query->maxPlies : TsumeProofNumberSearch::kNoPlyLimit;
-            const int timeoutMs = query->limitMs > 0
-                ? (perQueryTimeoutMs > 0 ? std::min(perQueryTimeoutMs, query->limitMs) : query->limitMs)
-                : perQueryTimeoutMs;
-            const auto res = solver.solveLine(pos, pos.side_to_move(), maxPlies, timeoutMs, stop);
-            switch (res.status) {
-            case TsumeProofNumberSearch::Status::Mate:
-                if (res.exact && static_cast<int>(res.line.size()) == res.plies) {
-                    shogi::Position cur = pos;
-                    QStringList pv;
-                    pv.reserve(static_cast<qsizetype>(res.line.size()));
-                    bool ok = true;
-                    for (const shogi::Move& mv : res.line) {
-                        pv.append(QString::fromStdString(cur.move_to_usi(mv)));
-                        if (!cur.do_move(mv)) {
-                            ok = false;
-                            break;
-                        }
-                    }
-                    if (ok) answer = MateAnswer{MateAnswer::Kind::Mate, std::move(pv)};
-                }
-                break;
-            case TsumeProofNumberSearch::Status::NoMate:
-                answer.kind = MateAnswer::Kind::NoMate;
-                break;
-            case TsumeProofNumberSearch::Status::TooLong:
-                answer.kind = MateAnswer::Kind::TooLong;
-                break;
-            case TsumeProofNumberSearch::Status::Unknown:
-            case TsumeProofNumberSearch::Status::Cancelled:
-                answer.kind = MateAnswer::Kind::Unknown;
-                break;
-            }
-        }
+        const int timeoutMs = query->limitMs > 0
+            ? (perQueryTimeoutMs > 0 ? std::min(perQueryTimeoutMs, query->limitMs) : query->limitMs)
+            : perQueryTimeoutMs;
+        const MateAnswer answer = queryMate(query->sfen, query->maxPlies, timeoutMs, stop);
         if (stop.load(std::memory_order_relaxed)) {
             source.abort();
             return;

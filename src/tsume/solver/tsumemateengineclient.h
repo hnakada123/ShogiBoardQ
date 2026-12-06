@@ -6,15 +6,21 @@
 
 #include "engineoption.h"
 #include "mateoracle.h"
+#include "threadtypes.h"
 
 #include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QList>
 #include <QObject>
 #include <QPair>
 #include <QString>
 
+#include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
+
+class TsumeLocalSolver;
 
 /**
  * @brief 外部詰将棋エンジン 1 台との接続・問い合わせ・タイムアウト復旧を統一管理するクライアント
@@ -43,6 +49,7 @@ public:
     struct Config {
         QString enginePath;
         QString engineName;                       ///< 空なら RegisteredEngines から enginePath で自動解決
+        bool useBuiltinSolver = false;            ///< true なら外部 USI エンジンを使わず内蔵 df-pn で問い合わせを処理する
         int initTimeoutMs = 15000;                ///< 起動〜readyok タイムアウト
         bool requireShortestMate = false;         ///< 最短手数確認オプション（PostSearchLevel=MinLength 等）を必須にする
         int hashMb = 0;                           ///< USI_Hash の上書き（0 は登録設定のまま）
@@ -52,10 +59,19 @@ public:
         int softStopTimeoutMs = 1500;             ///< ソフト復旧時の stop 応答待ち上限
         int softReadyTimeoutMs = 3000;            ///< ソフト復旧時の isready/readyok 待ち上限
 
+        /// 内蔵 df-pn 探索器向けプリセット（外部エンジン不要）
+        static Config forBuiltin()
+        {
+            Config c;
+            c.useBuiltinSolver = true;
+            return c;
+        }
+
         /// 逆算生成向けプリセット（30秒起動・5回連続タイムアウトで1手詰プローブ・ソフト復旧優先）
         static Config forRetrograde(const QString& path, const QString& name,
                                     int hash = 0, int threadCount = 0, bool shortestMate = false)
         {
+            if (path.isEmpty()) return forBuiltin();
             Config c;
             c.enginePath = path;
             c.engineName = name;
@@ -110,12 +126,14 @@ public:
     void softAbortQuery();
 
     /// sfen の詰みを問い合わせる。strictInfinite なら go mate infinite の自然終了のみ確定。
-    /// resetHashBefore が true なら直前に usinewgame を送る。
-    AskResult ask(const QString& sfen, int limitMs, bool strictInfinite, bool resetHashBefore = false);
+    /// resetHashBefore が true なら直前に usinewgame を送る。maxPlies > 0 は内蔵 df-pn の手数上限。
+    AskResult ask(const QString& sfen, int limitMs, bool strictInfinite, bool resetHashBefore = false,
+                  int maxPlies = 0);
     /// 制限時間つき探索で置換表が汚れていれば usinewgame でリセットする
     void resetHashIfDirty();
 
     State state() const { return m_state; }
+    bool isBuiltin() const { return m_config.useBuiltinSolver; }
     bool isReady() const { return m_state == State::Ready; }
     bool isQuerying() const { return m_state == State::Querying; }
     const Config& config() const { return m_config; }
@@ -140,6 +158,8 @@ signals:
     void errorOccurred(const QString& message, bool duringStartup);
 
 private slots:
+    void onBuiltinReady();
+    void onLocalQueryFinished();
     void onOracleReady();
     void onOracleAnswered(const MateAnswer& answer);
     void onOracleTimedOut();
@@ -147,12 +167,23 @@ private slots:
     void onOracleError(const QString& message);
 
 private:
+    struct LocalQueryResult {
+        MateAnswer answer;
+        qint64 elapsedMs = 0;
+    };
+
     void launch(bool probeFirst);
     void destroyOracle();
+    void cancelLocalQuery();
     void sendProbe();
 
     Config m_config;
     MateOracle* m_oracle = nullptr;  ///< 起動・再起動ごとに生成（QObject parent 所有）
+    std::shared_ptr<TsumeLocalSolver> m_localSolver;
+    CancelFlag m_localCancel;
+    QFutureWatcher<LocalQueryResult> m_localWatcher;
+    std::uint64_t m_sessionGen = 0;
+    std::uint64_t m_localQueryGen = 0;
     State m_state = State::Stopped;
     bool m_lastQueryWasStrict = false;
     bool m_hashDirty = false;

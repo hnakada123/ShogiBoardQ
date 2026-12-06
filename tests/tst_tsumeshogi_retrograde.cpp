@@ -10,6 +10,7 @@
 #include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumegeneratorrunner.h"
 #include "tsumeimmunefilter.h"
 #include "tsumelineio.h"
 #include "tsumelinemetrics.h"
@@ -2300,6 +2301,105 @@ private slots:
                 QVERIFY(TsumeCollection::validMateLine(rec.sfen, rec.pv));
             }
         }
+    }
+
+    void builtinRetrogradeGeneratorCertifiesWithoutExternalEngine()
+    {
+        TsumeRetrogradeGenerator::Settings s;
+        s.enginePath.clear();
+        s.engineName = QStringLiteral("内蔵詰み探索（df-pn）");
+        s.targetMoves = 5;
+        s.maxPositionsToFind = 1;
+        s.beamWidth = 8;
+        s.branchFactor = 16;
+        s.maxAttackPieces = 8;
+        s.maxDefendPieces = 5;
+        s.stepTimeoutMs = 3000;
+        s.verifyQueryTimeoutMs = 5000;
+        s.verifyBudgetMs = 60000;
+        s.allowFinalMoveAlternatives = false;
+        s.requireNoSurplus = true;
+        s.strictMinLength = true;
+        s.seedSfens = {
+            QStringLiteral("5R3/3sk4/3p5/6L2/9/2+B6/9/9/9 b rb4g3s4n3l17p 1"),
+            QStringLiteral("9/9/9/9/9/9/3r5/4+B3+R/1Sk1+l4 b b4g3s4n3l18p 1"),
+        };
+
+        TsumeRetrogradeGenerator gen;
+        QSignalSpy foundSpy(&gen, &TsumeRetrogradeGenerator::positionFound);
+        QSignalSpy finishedSpy(&gen, &TsumeRetrogradeGenerator::finished);
+        QSignalSpy errorSpy(&gen, &TsumeRetrogradeGenerator::errorOccurred);
+        QVERIFY(gen.start(s));
+        QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 30000);
+        QCOMPARE(errorSpy.size(), 0);
+        QCOMPARE(foundSpy.size(), 1);
+        const QString foundSfen = foundSpy.at(0).at(0).toString();
+        const QStringList foundPv = foundSpy.at(0).at(1).toStringList();
+        QCOMPARE(foundPv.size(), 5);
+        QVERIFY(TsumeCollection::validMateLine(foundSfen, foundPv));
+    }
+
+    void generatorRunnerSplicePrepareAndAsyncRun()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const QString seedPath = temp.filePath(QStringLiteral("seed.txt"));
+        const QString donorPath = temp.filePath(QStringLiteral("donor.txt"));
+        const QString noMovesPath = temp.filePath(QStringLiteral("nomoves.txt"));
+        {
+            QFile f(seedPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h\n");
+        }
+        {
+            QFile f(donorPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h\n");
+        }
+        {
+            QFile f(noMovesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("7nk/7nn/9/9/9/9/9/9/9 b N 1\n");
+        }
+
+        // 必須ファイル未指定と手順なしファイルはエラーになる
+        QString err;
+        TsumeGeneratorRunner::SpliceInput invalid;
+        QVERIFY(!TsumeGeneratorRunner::prepareSplice(invalid, &err).has_value());
+        QVERIFY(!err.isEmpty());
+        invalid.seedFilePath = noMovesPath;
+        err.clear();
+        QVERIFY(!TsumeGeneratorRunner::prepareSplice(invalid, &err).has_value());
+        QVERIFY(!err.isEmpty());
+
+        // 正常入力で非同期実行し、厳密証明済みの新作が得られること
+        TsumeGeneratorRunner::SpliceInput input;
+        input.seedFilePath = seedPath;
+        input.donorFilePath = donorPath;
+        input.config.targetMoves = 9;
+        input.config.maxPositions = 1;
+        input.config.iterations = 1;
+        input.config.verifyTimeoutMs = 3000;
+        input.config.allowFinalMoveAlternatives = false;
+        input.config.requireNoSurplus = true;
+        input.config.rngSeed = 42;
+        const auto prepared = TsumeGeneratorRunner::prepareSplice(input, &err);
+        QVERIFY2(prepared.has_value(), qPrintable(err));
+        QCOMPARE(prepared->targetMoves, 9);
+        QVERIFY(prepared->verify);
+
+        TsumeGeneratorRunner runner;
+        QSignalSpy foundSpy(&runner, &TsumeGeneratorRunner::splicePositionFound);
+        QSignalSpy finishedSpy(&runner, &TsumeGeneratorRunner::spliceFinished);
+        QVERIFY(runner.startSplice(*prepared));
+        QVERIFY(runner.isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 30000);
+        QVERIFY(!runner.isRunning());
+        QVERIFY(foundSpy.size() >= 1);
+        const QString foundSfen = foundSpy.at(0).at(0).toString();
+        const QStringList foundPv = foundSpy.at(0).at(1).toStringList();
+        QCOMPARE(foundPv.size(), 9);
+        QVERIFY(TsumeCollection::validMateLine(foundSfen, foundPv));
     }
 
     void komoringRetrogradeIntegration()

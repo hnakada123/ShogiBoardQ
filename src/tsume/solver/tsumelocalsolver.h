@@ -98,6 +98,9 @@ public:
                           shogi::Move firstMove, int stepBudgetMs, const std::atomic_bool& stop,
                           int threads = 1);
 
+    /// 内蔵 df-pn（フルサイズ証明表）で sfen の詰みを 1 回調べる（厳密最短手順のみ Mate を返す）
+    MateAnswer queryMate(const QString& sfen, int maxPlies, int timeLimitMs, const std::atomic_bool& stop);
+
     /// 内蔵 df-pn（フルサイズ証明表）を用いて TsumeCertificationPipeline / TsumeVerificationJob を同期駆動する
     void driveCertifier(MateQuerySource& source, int perQueryTimeoutMs, const std::atomic_bool& stop);
 

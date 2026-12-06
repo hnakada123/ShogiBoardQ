@@ -21,6 +21,7 @@
 
 class MateOracle;
 class MateQueryLoop;
+class TsumeMateEngineClient;
 
 /**
  * @brief 詰将棋局面の自動生成
@@ -69,17 +70,21 @@ private slots:
     void onEngineReady();
     void onQueryStarted();
     void onCandidateFinished();
+    void onBuiltinAnswered(const MateAnswer& answer, qint64 elapsedMs);
     void onUnsupported();
     void onNoResponse();
     void onEngineError(const QString& message);
     void onProgressTimerTimeout();
     void onBatchReady();
+    void stepBuiltinCandidate();
 
 private:
     friend class TestTsumeshogiVerification;
 
     /// エンジンとの接続（MateOracle）と問い合わせの順序（MateQueryLoop）を作ってつなぐ
     void createOracle();
+    /// 内蔵 df-pn クライアントを作ってつなぐ
+    void createBuiltinClient();
     void startBatchGeneration();
     void startNextCandidate();
     /// 候補の棄却の数を集計に足す（増えたら知らせる）
@@ -91,9 +96,11 @@ private:
 
     Settings m_settings;
     bool m_running = false;
+    bool m_useBuiltin = false;
 
     MateOracle* m_oracle = nullptr;      ///< parent ownership。後始末は cleanup() の deleteLater
     MateQueryLoop* m_loop = nullptr;     ///< m_oracle の子
+    TsumeMateEngineClient* m_builtinClient = nullptr; ///< 内蔵 df-pn 利用時の非同期クライアント
     std::unique_ptr<TsumeCertificationPipeline> m_job; ///< 調べている候補
     int m_jobRejectedReported = 0;       ///< m_job の棄却のうち集計に足した数
     int m_jobInconclusiveReported = 0;

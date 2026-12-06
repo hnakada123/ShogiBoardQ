@@ -744,6 +744,34 @@ private slots:
             QVERIFY(position.generate_legal_moves().empty());
         }
     }
+
+    void builtinRandomGeneratorFindsMateWithoutExternalEngine()
+    {
+        TsumeshogiGenerator generator;
+        QSignalSpy found(&generator, &TsumeshogiGenerator::positionFound);
+        QSignalSpy finished(&generator, &TsumeshogiGenerator::finished);
+        QSignalSpy errors(&generator, &TsumeshogiGenerator::errorOccurred);
+
+        TsumeshogiGenerator::Settings settings;
+        settings.enginePath.clear();
+        settings.engineName = QStringLiteral("内蔵詰み探索（df-pn）");
+        settings.targetMoves = 1;
+        settings.timeoutMs = 3000;
+        settings.maxPositionsToFind = 1;
+        settings.allowFinalMoveAlternatives = false;
+        settings.posGenSettings.maxAttackPieces = 3;
+        settings.posGenSettings.maxDefendPieces = 1;
+        settings.posGenSettings.attackRange = 2;
+
+        generator.start(settings);
+        QTRY_VERIFY_WITH_TIMEOUT(finished.size() == 1, 15000);
+        QCOMPARE(errors.size(), 0);
+        QCOMPARE(found.size(), 1);
+        const QString sfen = found.at(0).at(0).toString();
+        const QStringList pv = found.at(0).at(1).toStringList();
+        QCOMPARE(pv.size(), 1);
+        QVERIFY(TsumePositionOps::validateMateLine(sfen, pv).valid);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTsumeshogiVerification)

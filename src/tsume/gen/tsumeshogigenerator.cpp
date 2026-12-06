@@ -34,6 +34,9 @@ TsumeshogiGenerator::TsumeshogiGenerator(QObject* parent)
 TsumeshogiGenerator::~TsumeshogiGenerator()
 {
     stop();
+    if (m_batchWatcher.isRunning()) {
+        m_batchWatcher.waitForFinished();
+    }
 }
 
 TsumeshogiGenerator::Settings TsumeshogiGenerator::Settings::normalized() const
@@ -56,6 +59,7 @@ void TsumeshogiGenerator::start(const Settings& settings)
 
     ++m_generation;
     m_settings = settings.normalized();
+    m_useBuiltin = m_settings.enginePath.isEmpty();
     m_running = true;
     m_generatedCount = 0;
     m_foundCount = 0;
@@ -65,6 +69,12 @@ void TsumeshogiGenerator::start(const Settings& settings)
     m_screenUnknownCount = 0;
     emit verificationStatsUpdated(0, 0);
 
+    if (m_useBuiltin) {
+        createBuiltinClient();
+        m_builtinClient->start(TsumeMateEngineClient::Config::forBuiltin());
+        return;
+    }
+
     createOracle();
     // GUI の判定と同じく、最短の詰み手順を探し、不成も読み、1スレッドで動かすように設定する
     // （エンジンが報告したオプションだけを送る。設定しないと KomoringHeights の既定では不成を読まず、
@@ -72,6 +82,13 @@ void TsumeshogiGenerator::start(const Settings& settings)
     m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
     // 起動できなかったときは、戻った後に onEngineError で届く
     m_oracle->start(settings.enginePath, settings.engineName);
+}
+
+void TsumeshogiGenerator::createBuiltinClient()
+{
+    m_builtinClient = new TsumeMateEngineClient(this);
+    connect(m_builtinClient, &TsumeMateEngineClient::ready, this, &TsumeshogiGenerator::onEngineReady);
+    connect(m_builtinClient, &TsumeMateEngineClient::answered, this, &TsumeshogiGenerator::onBuiltinAnswered);
 }
 
 void TsumeshogiGenerator::createOracle()
@@ -133,12 +150,59 @@ void TsumeshogiGenerator::startNextCandidate()
     // キューが少なくなったら次のバッチ生成を先に始める
     if (m_positionQueue.size() < 2 && !m_batchWatcher.isRunning()) startBatchGeneration();
 
-    m_job = std::make_unique<TsumeCertificationPipeline>(
-        sfen, TsumeCertificationPipeline::Policy::candidate(m_settings.targetMoves, m_settings.timeoutMs,
-                                                            m_settings.allowFinalMoveAlternatives));
+    TsumeCertificationPipeline::Policy policy = TsumeCertificationPipeline::Policy::candidate(
+        m_settings.targetMoves, m_settings.timeoutMs, m_settings.allowFinalMoveAlternatives);
+    if (m_useBuiltin) {
+        policy.baseSearchMaxPlies = m_settings.targetMoves;
+        policy.boundTrimProbePlies = true;
+        policy.skipLocalTrimPreScreen = true;
+        policy.strictMinLength = true;
+        policy.trimPreScreenSliceMs = 0;
+    }
+    m_job = std::make_unique<TsumeCertificationPipeline>(sfen, policy);
     m_jobRejectedReported = 0;
     m_jobInconclusiveReported = 0;
-    m_loop->run(m_job.get());
+    if (m_useBuiltin) {
+        stepBuiltinCandidate();
+    } else {
+        m_loop->run(m_job.get());
+    }
+}
+
+void TsumeshogiGenerator::stepBuiltinCandidate()
+{
+    if (!m_running || !m_useBuiltin || !m_job || !m_builtinClient) return;
+    const std::optional<MateQuery> query = m_job->nextQuery();
+    if (m_job->isDone()) {
+        onCandidateFinished();
+        return;
+    }
+    if (!query) {
+        QTimer::singleShot(0, this, &TsumeshogiGenerator::stepBuiltinCandidate);
+        return;
+    }
+    onQueryStarted();
+    const TsumeMateEngineClient::AskResult res =
+        m_builtinClient->ask(query->sfen, query->limitMs, true, false, query->maxPlies);
+    if (res != TsumeMateEngineClient::AskResult::Sent) {
+        m_job->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, 0);
+        if (m_job->isDone()) {
+            onCandidateFinished();
+            return;
+        }
+        QTimer::singleShot(0, this, &TsumeshogiGenerator::stepBuiltinCandidate);
+    }
+}
+
+void TsumeshogiGenerator::onBuiltinAnswered(const MateAnswer& answer, qint64 elapsedMs)
+{
+    if (!m_running || !m_useBuiltin || !m_job) return;
+    m_job->submit(answer, elapsedMs);
+    if (m_job->isDone()) {
+        onCandidateFinished();
+        return;
+    }
+    stepBuiltinCandidate();
 }
 
 void TsumeshogiGenerator::onQueryStarted()
@@ -244,6 +308,7 @@ void TsumeshogiGenerator::cleanup()
                                      << "inconclusive" << m_verificationInconclusive;
     }
     m_running = false;
+    m_useBuiltin = false;
     ++m_generation;
     // 上限到達・エラーでも先行生成を中止する。フラグを手放す前にワーカーへ通知する
     if (m_cancelFlag) m_cancelFlag->store(true);
@@ -253,6 +318,12 @@ void TsumeshogiGenerator::cleanup()
 
     if (m_loop) m_loop->cancel();
     m_job.reset();
+    if (m_builtinClient) {
+        m_builtinClient->shutdown();
+        disconnect(m_builtinClient, nullptr, this, nullptr);
+        m_builtinClient->deleteLater();
+        m_builtinClient = nullptr;
+    }
     if (m_oracle) {
         m_oracle->quit();
         // 接続のシグナル処理中（エンジン応答・エラー通知）に呼ばれることがあるため

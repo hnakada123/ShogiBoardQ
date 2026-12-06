@@ -145,7 +145,7 @@ private:
     void stepCertifier();
     void submitCertifierAnswer(const MateAnswer& answer, qint64 elapsedMs);
     void finishCertifier();
-    void askEngine(const QString& sfen, int limitMs, bool strictInfinite);
+    void askEngine(const QString& sfen, int limitMs, bool strictInfinite, int maxPlies = 0);
     void handleQueryUnknownOrTimeout(bool dueToTimeout);
     void finishRun(bool stopped);
     void failRun(const QString& message);

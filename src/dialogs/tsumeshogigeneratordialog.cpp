@@ -163,8 +163,7 @@ TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
     loadSettings();
 
     setRunState(RunState::NotStarted);
-    setStatusText(!m_settingsPanel->hasEngines()
-        ? tr("設定メニューで詰将棋エンジンを登録してください。") : tr("待機中"));
+    setStatusText(tr("待機中"));
 }
 
 TsumeshogiGeneratorDialog::~TsumeshogiGeneratorDialog()
@@ -220,6 +219,11 @@ void TsumeshogiGeneratorDialog::connectDialogSignals()
     connect(m_runner, &TsumeGeneratorRunner::retroCheckpointSaved,
             this, &TsumeshogiGeneratorDialog::onRetroCheckpointSaved);
     connect(m_runner, &TsumeGeneratorRunner::retroFinished, this, &TsumeshogiGeneratorDialog::onRetroFinished);
+    connect(m_runner, &TsumeGeneratorRunner::splicePositionFound,
+            this, &TsumeshogiGeneratorDialog::onSplicePositionFound);
+    connect(m_runner, &TsumeGeneratorRunner::spliceProgressUpdated,
+            this, &TsumeshogiGeneratorDialog::onSpliceProgressUpdated);
+    connect(m_runner, &TsumeGeneratorRunner::spliceFinished, this, &TsumeshogiGeneratorDialog::onSpliceFinished);
     connect(m_runner, &TsumeGeneratorRunner::errorOccurred, this, &TsumeshogiGeneratorDialog::onGeneratorError);
 }
 
@@ -238,37 +242,42 @@ void TsumeshogiGeneratorDialog::saveSettings()
 void TsumeshogiGeneratorDialog::onStartClicked()
 {
     if (isRunning()) return;
+    const auto mode = m_settingsPanel->mode();
+    if (mode == TsumeshogiGeneratorSettingsPanel::Mode::Splice) {
+        startSplice();
+        return;
+    }
     const std::optional<EngineEntry> engine = m_settingsPanel->selectedEngine();
-    if (!engine) {
+    if (!engine && !m_settingsPanel->isBuiltinEngineSelected()) {
         DialogUtils::critical(this, tr("エラー"), tr("将棋エンジンが選択されていません。"));
         return;
     }
-    if (m_settingsPanel->mode() == TsumeshogiGeneratorSettingsPanel::Mode::Retrograde) {
-        startRetrograde(*engine);
+    if (mode == TsumeshogiGeneratorSettingsPanel::Mode::Retrograde) {
+        startRetrograde(engine);
     } else {
-        startRandom(*engine);
+        startRandom(engine);
     }
 }
 
-void TsumeshogiGeneratorDialog::beginRun()
+void TsumeshogiGeneratorDialog::beginRun(const QString& initialStatus)
 {
     m_resultsUi.model->clear();
     m_progressUi.status->setToolTip({});
     setRunState(RunState::Running);
     onProgressUpdated(0, 0, 0);
     onVerificationStatsUpdated(0, 0);
-    setStatusText(tr("エンジンを起動中"));
+    setStatusText(initialStatus);
 }
 
-void TsumeshogiGeneratorDialog::startRandom(const EngineEntry& engine)
+void TsumeshogiGeneratorDialog::startRandom(const std::optional<EngineEntry>& engine)
 {
     const TsumeshogiGenerator::Settings settings = m_settingsPanel->randomSettings(engine);
-    beginRun();
+    beginRun(engine ? tr("エンジンを起動中") : tr("内蔵詰み探索を準備中"));
     m_runner->startRandom(settings);
     updateProgressBar();
 }
 
-void TsumeshogiGeneratorDialog::startRetrograde(const EngineEntry& engine)
+void TsumeshogiGeneratorDialog::startRetrograde(const std::optional<EngineEntry>& engine)
 {
     QString settingsError;
     const auto settings = TsumeGeneratorRunner::prepareRetrograde(
@@ -277,7 +286,8 @@ void TsumeshogiGeneratorDialog::startRetrograde(const EngineEntry& engine)
         DialogUtils::warning(this, tr("エラー"), settingsError);
         return;
     }
-    beginRun();
+    const QString initialStatus = engine ? tr("エンジンを起動中") : tr("内蔵詰み探索を準備中");
+    beginRun(initialStatus);
     if (!m_runner->startRetrograde(*settings)) {
         if (isRunning()) setRunState(RunState::Failed);
         return;
@@ -287,8 +297,24 @@ void TsumeshogiGeneratorDialog::startRetrograde(const EngineEntry& engine)
     if (!restored.isEmpty()) {
         appendRestoredResults(restored);
         onRetroProgressUpdated(m_runner->retroProgress());
-        setStatusText(tr("エンジンを起動中"));
+        setStatusText(initialStatus);
     }
+}
+
+void TsumeshogiGeneratorDialog::startSplice()
+{
+    QString settingsError;
+    const auto config = TsumeGeneratorRunner::prepareSplice(m_settingsPanel->spliceInput(), &settingsError);
+    if (!config) {
+        DialogUtils::warning(this, tr("エラー"), settingsError);
+        return;
+    }
+    beginRun(tr("手順接合の部品辞書を構築中"));
+    if (!m_runner->startSplice(*config)) {
+        if (isRunning()) setRunState(RunState::Failed);
+        return;
+    }
+    updateProgressBar();
 }
 
 void TsumeshogiGeneratorDialog::onStopClicked()
@@ -389,6 +415,37 @@ void TsumeshogiGeneratorDialog::onRetroFinished(bool stopped)
     onGeneratorFinished();
 }
 
+void TsumeshogiGeneratorDialog::onSplicePositionFound(const QString& sfen, const QStringList& pv,
+                                                     int /*removedPieces*/, int /*verifyQueries*/)
+{
+    onPositionFound(sfen, pv);
+}
+
+void TsumeshogiGeneratorDialog::onSpliceProgressUpdated(const TsumeSpliceRunner::Stats& stats)
+{
+    m_progressUi.counts->setText(
+        tr("候補生成: %1 局面 / 採択: %2 局面 / 部品数: %3")
+            .arg(stats.generated)
+            .arg(stats.found)
+            .arg(stats.exons));
+    m_progressUi.elapsed->setText(tr("経過時間: %1").arg(formatElapsedTime(stats.elapsedMs)));
+    m_progressUi.verification->setText(
+        tr("検査で除外: %1 局面（免疫遮断: %2 / 類似除外: %3）")
+            .arg(stats.rejected)
+            .arg(stats.skippedImmune)
+            .arg(stats.skippedSimilar));
+    if (isRunning()) {
+        setStatusText(tr("手順接合・厳密証明中（第 %1 / %2 段）")
+                          .arg(qMax(1, stats.currentRound))
+                          .arg(qMax(1, stats.totalRounds)));
+    }
+}
+
+void TsumeshogiGeneratorDialog::onSpliceFinished(bool stopped)
+{
+    onRetroFinished(stopped);
+}
+
 QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const
 {
     if (progress.phase == QLatin1String("loading")) {
@@ -428,11 +485,21 @@ void TsumeshogiGeneratorDialog::onSaveToFile()
 
     TsumeshogiSettings::tsumeshogiGeneratorLastSaveDirectory.set(QFileInfo(filePath).absolutePath());
 
-    const QStringList header = (m_runner->activeMode() == TsumeGeneratorRunner::Mode::Retrograde)
-        ? TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
-                                               m_runner->lastRetroSettings())
-        : TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
-                                               m_runner->lastRandomSettings());
+    QStringList header;
+    switch (m_runner->activeMode()) {
+    case TsumeGeneratorRunner::Mode::Retrograde:
+        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
+                                                      m_runner->lastRetroSettings());
+        break;
+    case TsumeGeneratorRunner::Mode::Splice:
+        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
+                                                      m_runner->lastSpliceConfig());
+        break;
+    case TsumeGeneratorRunner::Mode::Random:
+        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
+                                                      m_runner->lastRandomSettings());
+        break;
+    }
     QStringList lines;
     lines.reserve(results.size());
     for (const Result& result : results) lines.append(exportLine(result));
@@ -549,7 +616,7 @@ void TsumeshogiGeneratorDialog::setRunState(RunState state)
 {
     m_state = state;
     const bool running = isRunning();
-    m_progressUi.start->setEnabled(!running && m_settingsPanel->hasEngines());
+    m_progressUi.start->setEnabled(!running);
     m_progressUi.stop->setEnabled(state == RunState::Running);
     m_settingsPanel->setRunning(running);
     updateResultActions();

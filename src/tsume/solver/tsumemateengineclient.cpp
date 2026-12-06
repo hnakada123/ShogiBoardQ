@@ -5,8 +5,13 @@
 
 #include "logcategories.h"
 #include "registeredengines.h"
+#include "tsumelocalsolver.h"
+
+#include <QTimer>
+#include <QtConcurrentRun>
 
 #include <algorithm>
+#include <chrono>
 
 namespace {
 /// 生きているかを確かめる 1 手詰プローブの制限時間（ms）
@@ -18,11 +23,16 @@ constexpr char kProbeSfen[] = "8k/6G2/7G1/9/9/9/9/9/9 b R 1";
 TsumeMateEngineClient::TsumeMateEngineClient(QObject* parent)
     : QObject(parent)
 {
+    connect(&m_localWatcher, &QFutureWatcher<LocalQueryResult>::finished,
+            this, &TsumeMateEngineClient::onLocalQueryFinished);
 }
 
 TsumeMateEngineClient::~TsumeMateEngineClient()
 {
     shutdown();
+    if (m_localWatcher.isRunning()) {
+        m_localWatcher.waitForFinished();
+    }
 }
 
 bool TsumeMateEngineClient::canVerifyShortestMate(
@@ -45,8 +55,11 @@ bool TsumeMateEngineClient::canVerifyShortestMate(const QList<EngineOption>& opt
 
 void TsumeMateEngineClient::start(const Config& config)
 {
+    ++m_sessionGen;
+    destroyOracle();
+    cancelLocalQuery();
     m_config = config;
-    if (m_config.engineName.isEmpty() && !m_config.enginePath.isEmpty()) {
+    if (!m_config.useBuiltinSolver && m_config.engineName.isEmpty() && !m_config.enginePath.isEmpty()) {
         const std::optional<EngineEntry> registered = RegisteredEngines::load().findByPath(m_config.enginePath);
         if (registered) m_config.engineName = registered->name;
     }
@@ -55,17 +68,53 @@ void TsumeMateEngineClient::start(const Config& config)
     m_pendingRestartCount = 0;
     m_lastQuerySfen.clear();
     m_lastQueryWasStrict = false;
+    if (m_config.useBuiltinSolver) {
+        m_localCancel = makeCancelFlag();
+        m_localSolver = std::make_shared<TsumeLocalSolver>();
+        m_state = State::Starting;
+        QTimer::singleShot(0, this, &TsumeMateEngineClient::onBuiltinReady);
+        return;
+    }
     launch(false);
 }
 
 void TsumeMateEngineClient::shutdown()
 {
+    ++m_sessionGen;
     destroyOracle();
+    cancelLocalQuery();
     m_state = State::Stopped;
     m_probeOnReady = false;
     m_hashDirty = false;
     m_lastQuerySfen.clear();
     m_lastQueryWasStrict = false;
+}
+
+void TsumeMateEngineClient::cancelLocalQuery()
+{
+    if (m_localCancel) m_localCancel->store(true, std::memory_order_relaxed);
+    m_localCancel.reset();
+    m_localSolver.reset();
+}
+
+void TsumeMateEngineClient::onBuiltinReady()
+{
+    if (!m_config.useBuiltinSolver || m_state != State::Starting) return;
+    m_state = State::Ready;
+    emit ready();
+}
+
+void TsumeMateEngineClient::onLocalQueryFinished()
+{
+    if (m_localQueryGen != m_sessionGen || m_state != State::Querying) {
+        if (!m_localWatcher.isRunning()) m_localWatcher.setFuture({});
+        return;
+    }
+    const LocalQueryResult result = m_localWatcher.result();
+    m_localWatcher.setFuture({});
+    m_state = State::Ready;
+    m_unansweredTimeouts = 0;
+    emit answered(result.answer, result.elapsedMs);
 }
 
 void TsumeMateEngineClient::destroyOracle()
@@ -111,6 +160,15 @@ void TsumeMateEngineClient::launch(bool probeFirst)
 
 void TsumeMateEngineClient::recoverAfterTimeout(int restartCount)
 {
+    if (m_config.useBuiltinSolver) {
+        ++m_sessionGen;
+        cancelLocalQuery();
+        m_localCancel = makeCancelFlag();
+        m_localSolver = std::make_shared<TsumeLocalSolver>();
+        m_state = State::Starting;
+        QTimer::singleShot(0, this, &TsumeMateEngineClient::onBuiltinReady);
+        return;
+    }
     ++m_unansweredTimeouts;
     m_pendingRestartCount = restartCount;
 
@@ -132,6 +190,10 @@ void TsumeMateEngineClient::recoverAfterTimeout(int restartCount)
 void TsumeMateEngineClient::softAbortQuery()
 {
     if (m_state != State::Querying) return;
+    if (m_config.useBuiltinSolver) {
+        recoverAfterTimeout(0);
+        return;
+    }
     if (!m_oracle) {
         shutdown();
         return;
@@ -141,18 +203,40 @@ void TsumeMateEngineClient::softAbortQuery()
 }
 
 TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen, int limitMs,
-                                                            bool strictInfinite, bool resetHashBefore)
+                                                            bool strictInfinite, bool resetHashBefore,
+                                                            int maxPlies)
 {
-    if (m_state != State::Ready || !m_oracle) return AskResult::Unavailable;
+    if (m_state != State::Ready) return AskResult::Unavailable;
     const std::optional<UsiPosition> pos = UsiPosition::parse(sfen);
     if (!pos) return AskResult::Unavailable;
 
+    const int clampedLimit = std::max(1, limitMs);
+    if (m_config.useBuiltinSolver) {
+        if (!m_localSolver || !m_localCancel) return AskResult::Unavailable;
+        m_lastQuerySfen = sfen;
+        m_lastQueryWasStrict = strictInfinite;
+        m_state = State::Querying;
+        m_localQueryGen = m_sessionGen;
+        m_queryTimer.start();
+        const std::shared_ptr<TsumeLocalSolver> solver = m_localSolver;
+        const CancelFlag cancel = m_localCancel;
+        m_localWatcher.setFuture(QtConcurrent::run([solver, cancel, sfen, maxPlies, clampedLimit]() {
+            const auto t0 = std::chrono::steady_clock::now();
+            const MateAnswer answer = solver->queryMate(sfen, maxPlies, clampedLimit, *cancel);
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - t0).count();
+            return LocalQueryResult{answer, elapsed};
+        }));
+        emit aboutToAsk();
+        return AskResult::Sent;
+    }
+
+    if (!m_oracle) return AskResult::Unavailable;
     if (resetHashBefore) {
         m_oracle->sendUsiNewGame();
         m_hashDirty = false;
     }
 
-    const int clampedLimit = std::max(1, limitMs);
     m_lastQuerySfen = sfen;
     m_lastQueryWasStrict = strictInfinite;
     m_state = State::Querying;
@@ -170,6 +254,10 @@ TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen,
 
 void TsumeMateEngineClient::resetHashIfDirty()
 {
+    if (m_config.useBuiltinSolver) {
+        m_hashDirty = false;
+        return;
+    }
     if (!m_hashDirty || !m_oracle || m_state != State::Ready) return;
     m_oracle->sendUsiNewGame();
     m_hashDirty = false;

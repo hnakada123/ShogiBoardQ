@@ -16,6 +16,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLayout>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QToolButton>
@@ -50,9 +51,12 @@ TsumeshogiGeneratorSettingsPanel::TsumeshogiGeneratorSettingsPanel(QWidget* pare
 
     EngineSelector::Options engineOptions;
     engineOptions.keys = EngineSelectionSettings::tsumeshogiGeneratorSelection();
+    engineOptions.builtinLabel = tr("内蔵詰み探索（外部エンジン不要）");
     m_engineSelector = new EngineSelector({m_ui.engine, m_ui.engineSettings, nullptr}, engineOptions, this);
     connect(m_engineSelector, &EngineSelector::settingsRequested,
             this, &TsumeshogiGeneratorSettingsPanel::showEngineSettingsDialog);
+    connect(m_engineSelector, &EngineSelector::selectionChanged,
+            this, &TsumeshogiGeneratorSettingsPanel::onEngineSelectionChanged);
     bindSettings();
 }
 
@@ -77,10 +81,11 @@ void TsumeshogiGeneratorSettingsPanel::buildEngineGroup(QVBoxLayout* mainLayout)
     engineRow->addWidget(m_ui.engineSettings);
     engineLayout->addLayout(engineRow);
 
-    auto* engineNote = new QLabel(tr("最短手順を返す詰将棋エンジンを使用してください。"), this);
-    engineNote->setWordWrap(true);
+    m_ui.engineNote = new QLabel(tr("最短手順を返す詰将棋エンジンを使用してください。"), this);
+    m_ui.engineNote->setObjectName(QStringLiteral("generatorEngineNote"));
+    m_ui.engineNote->setWordWrap(true);
     auto* hintRow = new QHBoxLayout;
-    hintRow->addWidget(engineNote, 1);
+    hintRow->addWidget(m_ui.engineNote, 1);
     m_ui.help = new QToolButton(this);
     m_ui.help->setObjectName(QStringLiteral("generatorHelp"));
     m_ui.help->setText(tr("エンジン設定・採択条件について"));
@@ -91,11 +96,11 @@ void TsumeshogiGeneratorSettingsPanel::buildEngineGroup(QVBoxLayout* mainLayout)
     engineLayout->addLayout(hintRow);
 
     m_ui.helpText = new QLabel(
-        tr("※ エンジンは最短手順を返す設定で使用してください（KomoringHeights の場合: PostSearchLevel = MinLength）")
+        tr("※ 外部エンジンを使う場合は最短手順を返す設定にしてください（KomoringHeights の場合: PostSearchLevel = MinLength）。外部エンジン未登録でも内蔵詰み探索（df-pn）で生成できます。")
         + QStringLiteral("\n")
         + tr("主手順の攻手が一意な局面だけを出力します（成・不成も区別）。玉方が早く詰む変化での別の詰め方は許容し、判定不能の局面は出力しません。")
         + QStringLiteral("\n")
-        + tr("「詰み局面から逆算・編集」方式では詰み形または種局面から逆算・変異・余詰修復で長手数局面を育て、全1枚除去の厳密証明と途中保存・再開に対応します。"), this);
+        + tr("「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育てます。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。"), this);
     m_ui.helpText->setWordWrap(true);
     m_ui.helpText->hide();
     engineLayout->addWidget(m_ui.helpText);
@@ -114,8 +119,9 @@ void TsumeshogiGeneratorSettingsPanel::buildConditionsGroup(QVBoxLayout* mainLay
     m_ui.mode->setObjectName(QStringLiteral("generatorMode"));
     m_ui.mode->addItem(tr("ランダム配置"));
     m_ui.mode->addItem(tr("詰み局面から逆算・編集（長手数向け）"));
+    m_ui.mode->addItem(tr("手順接合（エクソン接合・長手数向け）"));
     m_ui.mode->setToolTip(
-        tr("短手数向けは「ランダム配置」、15手以上の長手数詰将棋や途中保存・再開には「詰み局面から逆算・編集」を選んでください。"));
+        tr("短手数向けは「ランダム配置」、0手または種局面から育てる場合は「詰み局面から逆算・編集」、既存の手順付き問題集を組み合わせて長手数を生成する場合は「手順接合（エクソン接合）」を選んでください。"));
     modeLabel->setBuddy(m_ui.mode);
     modeRow->addWidget(modeLabel);
     modeRow->addWidget(m_ui.mode, 1);
@@ -184,6 +190,12 @@ void TsumeshogiGeneratorSettingsPanel::buildConditionRows()
     m_ui.beamWidth->setToolTip(tr("各手数層に保持する有望局面の最大数です。大きいほど多様性が増します。"));
     m_ui.leftForm->addRow(tr("ビーム幅:"), m_ui.beamWidth);
 
+    m_ui.spliceIterations = new CountSpinBox(tr(" 段", "1 のとき"), tr(" 段"), this);
+    m_ui.spliceIterations->setObjectName(QStringLiteral("generatorSpliceIterations"));
+    m_ui.spliceIterations->setToolTip(
+        tr("接合と厳密証明を何段繰り返すか（1段で直接届かない目標手数へ段階的に伸ばせます）。"));
+    m_ui.leftForm->addRow(tr("反復段数:"), m_ui.spliceIterations);
+
     m_ui.maxPositions = new CountSpinBox(tr(" 局面", "1 のとき"), tr(" 局面"), this);
     m_ui.maxPositions->setObjectName(QStringLiteral("generatorMaxPositions"));
     m_ui.maxPositions->setSpecialValueText(tr("無制限"));
@@ -230,13 +242,18 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     m_ui.excludeSimilar->setToolTip(
         tr("オンにすると、平行移動・左右反転・中間手順1手違いの類似作を除外します。"));
     retroOptions->addWidget(m_ui.excludeSimilar);
+    m_ui.splicePreferZeroLoss = new QCheckBox(tr("駒効率を優先する"), this);
+    m_ui.splicePreferZeroLoss->setObjectName(QStringLiteral("generatorSplicePreferZeroLoss"));
+    m_ui.splicePreferZeroLoss->setToolTip(
+        tr("オンにすると、持ち駒の消費を抑えた高駒効率な手順の接合を優先します。"));
+    retroOptions->addWidget(m_ui.splicePreferZeroLoss);
     retroOptions->addStretch();
     retroExtraLayout->addLayout(retroOptions);
 
-    auto* filesForm = new QFormLayout;
-    filesForm->setContentsMargins(0, 0, 0, 0);
-    filesForm->setVerticalSpacing(6);
-    filesForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    m_ui.filesForm = new QFormLayout;
+    m_ui.filesForm->setContentsMargins(0, 0, 0, 0);
+    m_ui.filesForm->setVerticalSpacing(6);
+    m_ui.filesForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
     const auto defaultDir = []() { return TsumeshogiSettings::tsumeshogiGeneratorLastSaveDirectory(); };
     const QString browseText = tr("参照...");
@@ -254,8 +271,23 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     seedCfg.clearObjectName = QStringLiteral("generatorClearSeed");
     seedCfg.browseLabel = browseText;
     seedCfg.clearLabel = clearText;
+    m_ui.seedFileLabel = new QLabel(tr("種局面ファイル（任意）:"), m_ui.retroFilesWidget);
     m_ui.seedFileRow = new FilePickerRow(seedCfg, m_ui.retroFilesWidget);
-    filesForm->addRow(tr("種局面ファイル（任意）:"), m_ui.seedFileRow);
+    m_ui.filesForm->addRow(m_ui.seedFileLabel, m_ui.seedFileRow);
+
+    FilePickerRow::Config donorCfg;
+    donorCfg.dialogTitle = tr("ドナー問題集ファイルを選択");
+    donorCfg.filter = textFilter;
+    donorCfg.defaultDir = defaultDir;
+    donorCfg.placeholder = tr("未指定（種問題集を部品辞書として共用）");
+    donorCfg.toolTip = tr("接合用の部品（エクソン）を抽出する手順付き問題集ファイルです。未指定なら種問題集から抽出します。");
+    donorCfg.editObjectName = QStringLiteral("generatorSpliceDonorFile");
+    donorCfg.browseObjectName = QStringLiteral("generatorBrowseSpliceDonor");
+    donorCfg.clearObjectName = QStringLiteral("generatorClearSpliceDonor");
+    donorCfg.browseLabel = browseText;
+    donorCfg.clearLabel = clearText;
+    m_ui.spliceDonorFileRow = new FilePickerRow(donorCfg, m_ui.retroFilesWidget);
+    m_ui.filesForm->addRow(tr("ドナー問題集（任意）:"), m_ui.spliceDonorFileRow);
 
     FilePickerRow::Config excludeCfg;
     excludeCfg.dialogTitle = tr("除外ファイルを選択");
@@ -269,7 +301,7 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     excludeCfg.browseLabel = browseText;
     excludeCfg.clearLabel = clearText;
     m_ui.excludeFileRow = new FilePickerRow(excludeCfg, m_ui.retroFilesWidget);
-    filesForm->addRow(tr("除外ファイル（任意）:"), m_ui.excludeFileRow);
+    m_ui.filesForm->addRow(tr("除外ファイル（任意）:"), m_ui.excludeFileRow);
 
     FilePickerRow::Config cpCfg;
     cpCfg.dialogTitle = tr("再開するチェックポイントファイルを選択");
@@ -287,9 +319,9 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     m_ui.resumeCheckpoint = new QCheckBox(tr("途中保存から再開"), m_ui.checkpointFileRow);
     m_ui.resumeCheckpoint->setObjectName(QStringLiteral("generatorResumeCheckpoint"));
     m_ui.checkpointFileRow->addTrailingWidget(m_ui.resumeCheckpoint);
-    filesForm->addRow(tr("チェックポイント（任意）:"), m_ui.checkpointFileRow);
+    m_ui.filesForm->addRow(tr("チェックポイント（任意）:"), m_ui.checkpointFileRow);
 
-    retroExtraLayout->addLayout(filesForm);
+    retroExtraLayout->addLayout(m_ui.filesForm);
     return m_ui.retroFilesWidget;
 }
 
@@ -319,6 +351,7 @@ void TsumeshogiGeneratorSettingsPanel::bindSettings()
     m_conditionsForm.add(m_ui.retroMaxAttack, TsumeshogiSettings::tsumeshogiGeneratorRetroMaxAttackPieces);
     m_conditionsForm.add(m_ui.retroMaxDefend, TsumeshogiSettings::tsumeshogiGeneratorRetroMaxDefendPieces);
     m_conditionsForm.add(m_ui.beamWidth, TsumeshogiSettings::tsumeshogiGeneratorBeamWidth);
+    m_conditionsForm.add(m_ui.spliceIterations, TsumeshogiSettings::tsumeshogiGeneratorSpliceIterations);
     m_conditionsForm.add(m_ui.branchFactor, TsumeshogiSettings::tsumeshogiGeneratorBranchFactor);
     m_conditionsForm.add(m_ui.verifyBudget, TsumeshogiSettings::tsumeshogiGeneratorVerifyBudgetSec);
     m_conditionsForm.add(m_ui.timeout, TsumeshogiSettings::tsumeshogiGeneratorTimeoutSec);
@@ -327,7 +360,9 @@ void TsumeshogiGeneratorSettingsPanel::bindSettings()
                          TsumeshogiSettings::tsumeshogiGeneratorAllowFinalMoveAlternatives);
     m_conditionsForm.add(m_ui.requireNoSurplus, TsumeshogiSettings::tsumeshogiGeneratorRequireNoSurplus);
     m_conditionsForm.add(m_ui.excludeSimilar, TsumeshogiSettings::tsumeshogiGeneratorExcludeSimilar);
+    m_conditionsForm.add(m_ui.splicePreferZeroLoss, TsumeshogiSettings::tsumeshogiGeneratorSplicePreferZeroLoss);
     m_conditionsForm.add(m_ui.seedFileRow->lineEdit(), TsumeshogiSettings::tsumeshogiGeneratorSeedFile);
+    m_conditionsForm.add(m_ui.spliceDonorFileRow->lineEdit(), TsumeshogiSettings::tsumeshogiGeneratorSpliceDonorFile);
     m_conditionsForm.add(m_ui.excludeFileRow->lineEdit(), TsumeshogiSettings::tsumeshogiGeneratorExcludeFile);
     m_conditionsForm.add(m_ui.checkpointFileRow->lineEdit(), TsumeshogiSettings::tsumeshogiGeneratorCheckpointFile);
     m_conditionsForm.add(m_ui.resumeCheckpoint, TsumeshogiSettings::tsumeshogiGeneratorResumeCheckpoint);
@@ -354,12 +389,20 @@ void TsumeshogiGeneratorSettingsPanel::saveSettings()
 
 TsumeshogiGeneratorSettingsPanel::Mode TsumeshogiGeneratorSettingsPanel::mode() const
 {
-    return m_ui.mode->currentIndex() == static_cast<int>(Mode::Retrograde) ? Mode::Retrograde : Mode::Random;
+    const int idx = m_ui.mode->currentIndex();
+    if (idx == static_cast<int>(Mode::Retrograde)) return Mode::Retrograde;
+    if (idx == static_cast<int>(Mode::Splice)) return Mode::Splice;
+    return Mode::Random;
 }
 
 bool TsumeshogiGeneratorSettingsPanel::hasEngines() const
 {
     return m_engineSelector->hasEngines();
+}
+
+bool TsumeshogiGeneratorSettingsPanel::isBuiltinEngineSelected() const
+{
+    return m_engineSelector->isBuiltinSelected();
 }
 
 std::optional<EngineEntry> TsumeshogiGeneratorSettingsPanel::selectedEngine() const
@@ -374,14 +417,20 @@ int TsumeshogiGeneratorSettingsPanel::maxPositions() const
 
 bool TsumeshogiGeneratorSettingsPanel::isExpanded() const
 {
-    return m_ui.help->isChecked() || mode() == Mode::Retrograde;
+    return m_ui.help->isChecked() || mode() != Mode::Random;
 }
 
-TsumeshogiGenerator::Settings TsumeshogiGeneratorSettingsPanel::randomSettings(const EngineEntry& engine) const
+TsumeshogiGenerator::Settings TsumeshogiGeneratorSettingsPanel::randomSettings(
+    const std::optional<EngineEntry>& engine) const
 {
     TsumeshogiGenerator::Settings settings;
-    settings.enginePath = engine.path;
-    settings.engineName = engine.name;
+    if (engine) {
+        settings.enginePath = engine->path;
+        settings.engineName = engine->name;
+    } else {
+        settings.enginePath.clear();
+        settings.engineName = tr("内蔵詰み探索（df-pn）");
+    }
     settings.targetMoves = m_ui.targetMoves->value();
     settings.timeoutMs = m_ui.timeout->value() * 1000;
     settings.maxPositionsToFind = m_ui.maxPositions->value();
@@ -392,12 +441,18 @@ TsumeshogiGenerator::Settings TsumeshogiGeneratorSettingsPanel::randomSettings(c
     return settings;
 }
 
-TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogradeInput(const EngineEntry& engine) const
+TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogradeInput(
+    const std::optional<EngineEntry>& engine) const
 {
     TsumeGeneratorRunner::RetrogradeInput input;
     auto& settings = input.settings;
-    settings.enginePath = engine.path;
-    settings.engineName = engine.name;
+    if (engine) {
+        settings.enginePath = engine->path;
+        settings.engineName = engine->name;
+    } else {
+        settings.enginePath.clear();
+        settings.engineName = tr("内蔵詰み探索（df-pn）");
+    }
     settings.targetMoves = m_ui.targetMoves->value();
     settings.maxPositionsToFind = m_ui.maxPositions->value();
     settings.maxAttackPieces = m_ui.retroMaxAttack->value();
@@ -416,6 +471,26 @@ TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogra
     return input;
 }
 
+TsumeGeneratorRunner::SpliceInput TsumeshogiGeneratorSettingsPanel::spliceInput() const
+{
+    TsumeGeneratorRunner::SpliceInput input;
+    auto& config = input.config;
+    config.targetMoves = m_ui.targetMoves->value();
+    config.maxPositions = m_ui.maxPositions->value();
+    config.iterations = m_ui.spliceIterations->value();
+    config.verifyTimeoutMs = m_ui.timeout->value() * 1000;
+    config.limits.maxAttackPieces = m_ui.retroMaxAttack->value();
+    config.limits.maxDefendPieces = m_ui.retroMaxDefend->value();
+    config.allowFinalMoveAlternatives = m_ui.allowFinalAlternatives->isChecked();
+    config.requireNoSurplus = m_ui.requireNoSurplus->isChecked();
+    config.excludeSimilar = m_ui.excludeSimilar->isChecked();
+    config.preferZeroLoss = m_ui.splicePreferZeroLoss->isChecked();
+    input.seedFilePath = m_ui.seedFileRow->path();
+    input.donorFilePath = m_ui.spliceDonorFileRow->path();
+    input.excludeFilePath = m_ui.excludeFileRow->path();
+    return input;
+}
+
 // ============================================================
 // 欄の状態
 // ============================================================
@@ -423,8 +498,8 @@ TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogra
 void TsumeshogiGeneratorSettingsPanel::setRunning(bool running)
 {
     m_running = running;
-    m_engineSelector->setEnabled(!running);
     m_ui.conditionsGroup->setEnabled(!running);
+    updateEngineUi();
     if (!running) {
         onResumeCheckpointToggled(m_ui.resumeCheckpoint->isChecked());
     }
@@ -443,24 +518,57 @@ void TsumeshogiGeneratorSettingsPanel::refreshLayout()
     if (m_ui.conditionsGroup) invalidateUpToSelf(m_ui.conditionsGroup);
 }
 
+void TsumeshogiGeneratorSettingsPanel::updateEngineUi()
+{
+    const bool isSplice = (mode() == Mode::Splice);
+    m_engineSelector->setEnabled(!m_running && !isSplice);
+    if (isSplice) {
+        m_ui.engineNote->setText(tr("手順接合モードでは内蔵詰み探索（df-pn）を使用して厳密証明します。"));
+    } else if (m_engineSelector->isBuiltinSelected()) {
+        m_ui.engineNote->setText(tr("内蔵詰み探索（df-pn）を使用します。外部エンジンなしですぐに生成できます。"));
+    } else {
+        m_ui.engineNote->setText(tr("最短手順を返す詰将棋エンジンを使用してください。"));
+    }
+}
+
 void TsumeshogiGeneratorSettingsPanel::applyModeUi()
 {
-    const bool retro = mode() == Mode::Retrograde;
-    m_ui.leftForm->setRowVisible(m_ui.maxAttack, !retro);
-    m_ui.leftForm->setRowVisible(m_ui.maxDefend, !retro);
-    m_ui.rightForm->setRowVisible(m_ui.attackRange, !retro);
-    m_ui.leftForm->setRowVisible(m_ui.retroMaxAttack, retro);
-    m_ui.leftForm->setRowVisible(m_ui.retroMaxDefend, retro);
-    m_ui.leftForm->setRowVisible(m_ui.beamWidth, retro);
-    m_ui.rightForm->setRowVisible(m_ui.branchFactor, retro);
-    m_ui.rightForm->setRowVisible(m_ui.verifyBudget, retro);
-    m_ui.requireNoSurplus->setVisible(retro);
-    m_ui.excludeSimilar->setVisible(retro);
-    m_ui.retroFilesWidget->setVisible(retro);
-    m_ui.timeoutLabel->setText(retro ? tr("探索時間/手:") : tr("探索時間/局面:"));
-    m_ui.timeout->setToolTip(retro
-        ? tr("逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。")
-        : tr("候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。"));
+    const Mode current = mode();
+    const bool isRandom = (current == Mode::Random);
+    const bool isRetro = (current == Mode::Retrograde);
+    const bool isSplice = (current == Mode::Splice);
+    const bool isLong = isRetro || isSplice;
+
+    m_ui.leftForm->setRowVisible(m_ui.maxAttack, isRandom);
+    m_ui.leftForm->setRowVisible(m_ui.maxDefend, isRandom);
+    m_ui.rightForm->setRowVisible(m_ui.attackRange, isRandom);
+    m_ui.leftForm->setRowVisible(m_ui.retroMaxAttack, isLong);
+    m_ui.leftForm->setRowVisible(m_ui.retroMaxDefend, isLong);
+    m_ui.leftForm->setRowVisible(m_ui.beamWidth, isRetro);
+    m_ui.leftForm->setRowVisible(m_ui.spliceIterations, isSplice);
+    m_ui.rightForm->setRowVisible(m_ui.branchFactor, isRetro);
+    m_ui.rightForm->setRowVisible(m_ui.verifyBudget, isRetro);
+    m_ui.requireNoSurplus->setVisible(isLong);
+    m_ui.excludeSimilar->setVisible(isLong);
+    m_ui.splicePreferZeroLoss->setVisible(isSplice);
+    m_ui.retroFilesWidget->setVisible(isLong);
+    m_ui.filesForm->setRowVisible(m_ui.spliceDonorFileRow, isSplice);
+    m_ui.filesForm->setRowVisible(m_ui.checkpointFileRow, isRetro);
+    m_ui.seedFileLabel->setText(isSplice ? tr("種問題集ファイル（必須）:") : tr("種局面ファイル（任意）:"));
+    m_ui.seedFileRow->lineEdit()->setPlaceholderText(
+        isSplice ? tr("手順付き問題集（SFEN moves ...）を指定") : tr("未指定（0手詰み局面から自動生成）"));
+
+    if (isSplice) {
+        m_ui.timeoutLabel->setText(tr("検証時間/問:"));
+        m_ui.timeout->setToolTip(tr("手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。"));
+    } else if (isRetro) {
+        m_ui.timeoutLabel->setText(tr("探索時間/手:"));
+        m_ui.timeout->setToolTip(tr("逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。"));
+    } else {
+        m_ui.timeoutLabel->setText(tr("探索時間/局面:"));
+        m_ui.timeout->setToolTip(tr("候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。"));
+    }
+    updateEngineUi();
     onResumeCheckpointToggled(m_ui.resumeCheckpoint->isChecked());
 }
 
@@ -468,6 +576,11 @@ void TsumeshogiGeneratorSettingsPanel::onModeChanged(int /*index*/)
 {
     applyModeUi();
     emit contentHeightChanged();
+}
+
+void TsumeshogiGeneratorSettingsPanel::onEngineSelectionChanged()
+{
+    updateEngineUi();
 }
 
 void TsumeshogiGeneratorSettingsPanel::onCheckpointCleared()
@@ -478,7 +591,7 @@ void TsumeshogiGeneratorSettingsPanel::onCheckpointCleared()
 void TsumeshogiGeneratorSettingsPanel::onResumeCheckpointToggled(bool checked)
 {
     m_ui.checkpointFileRow->setSaveMode(!checked);
-    m_ui.seedFileRow->setEditable(!m_running && !checked);
+    m_ui.seedFileRow->setEditable(!m_running && (mode() != Mode::Retrograde || !checked));
 }
 
 void TsumeshogiGeneratorSettingsPanel::onRestoreDefaults()

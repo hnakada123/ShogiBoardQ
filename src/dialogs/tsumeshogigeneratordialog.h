@@ -62,6 +62,9 @@ private slots:
     void onRetroProgressUpdated(const TsumeRetrogradeGenerator::Progress& progress);
     void onRetroCheckpointSaved(const QString& path);
     void onRetroFinished(bool stopped);
+    void onSplicePositionFound(const QString& sfen, const QStringList& pv, int removedPieces, int verifyQueries);
+    void onSpliceProgressUpdated(const TsumeSpliceRunner::Stats& stats);
+    void onSpliceFinished(bool stopped);
     void onSettingsHeightChanged();
     void onSaveToFile();
     void onCopySelected();
@@ -99,9 +102,10 @@ private:
     void saveSettings();
     void fitToFont();
     void applyTableHeaderStyle();
-    void beginRun();
-    void startRandom(const EngineEntry& engine);
-    void startRetrograde(const EngineEntry& engine);
+    void beginRun(const QString& initialStatus);
+    void startRandom(const std::optional<EngineEntry>& engine);
+    void startRetrograde(const std::optional<EngineEntry>& engine);
+    void startSplice();
     void appendResultRow(const QString& sfen, const QStringList& pv);
     void appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored);
     void setRunState(RunState state);

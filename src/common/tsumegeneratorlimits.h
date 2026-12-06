@@ -47,6 +47,10 @@ struct TsumeGeneratorLimits {
     static constexpr int kMinCheckpointIntervalSec = 5;
     static constexpr int kMaxCheckpointIntervalSec = 3600;
 
+    // --- 手順接合（エクソン接合）モード ---
+    static constexpr int kMinSpliceIterations = 1;
+    static constexpr int kMaxSpliceIterations = 10;
+
     // --- 逆算・編集モードの種局面・除外のファイル（1つのファイルごと） ---
     static constexpr int kMaxInputLines = 200000;      ///< 局面の行の数（局面集と同じ）
     static constexpr qint64 kMaxInputMoves = 1000000;  ///< 手順の手の数の合計（類似作のキーは手の数に比例して増える）

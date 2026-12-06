@@ -6,6 +6,7 @@
 
 #include "tsumeretrogradesettings.h"
 #include "tsumeshogigenerator.h"
+#include "tsumesplicerunner.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -39,6 +40,13 @@ public:
     static QStringList build(const QString& appVersion,
                              const QDateTime& generatedAt,
                              const TsumeRetrogradeSettings& settings);
+
+    /**
+     * @brief 手順接合（エクソン接合）による長手数詰将棋生成向けのコメントヘッダ行を返す
+     */
+    static QStringList build(const QString& appVersion,
+                             const QDateTime& generatedAt,
+                             const TsumeSpliceRunner::Config& config);
 };
 
 #endif // TSUMESHOGIEXPORTHEADERBUILDER_H

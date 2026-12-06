@@ -942,7 +942,6 @@
     </message>
     <message>
         <location filename="../../src/dialogs/boardappearancedialog.cpp" line="331"/>
-        <location filename="../../src/dialogs/boardappearancedialog.cpp" line="331"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>棋盘</translation>
@@ -961,7 +960,6 @@
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/boardappearancedialog.cpp" line="335"/>
         <location filename="../../src/dialogs/boardappearancedialog.cpp" line="335"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -10365,24 +10363,24 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>LanguageController</name>
     <message>
-        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="56"/>
+        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="58"/>
         <source>言語設定</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="57"/>
+        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="59"/>
         <source>設定を変更しました。
 変更を反映するにはアプリケーションを再起動してください。</source>
         <translation>设置已修改。
 请重新启动应用程序以应用设置。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="96"/>
+        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="99"/>
         <source>棋譜表記の読み方</source>
         <translation>棋谱记法说明</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="97"/>
+        <location filename="../../src/ui/controllers/languagecontroller.cpp" line="100"/>
         <source>表記設定は表示だけに適用されます。棋譜の保存形式は変わりません。
 
 英語表記：K=玉、R=飛、B=角、G=金、S=銀、N=桂、L=香、P=歩。
@@ -11341,17 +11339,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>NotificationPresenter</name>
     <message>
-        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="50"/>
+        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="49"/>
         <source>Information</source>
         <translation>信息</translation>
     </message>
     <message>
-        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="53"/>
+        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="52"/>
         <source>Warning</source>
         <translation>警告</translation>
     </message>
     <message>
-        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="57"/>
+        <location filename="../../src/ui/presenters/notificationpresenter.cpp" line="56"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
@@ -17433,19 +17431,45 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeGeneratorRunner</name>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="53"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="78"/>
         <source>途中保存から再開するにはチェックポイントファイルを指定してください。</source>
         <translation>要从断点继续，请指定检查点文件。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="66"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="91"/>
         <source>種局面ファイルを開けませんでした: %1</source>
         <translation>无法打开种子局面文件：%1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="80"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="105"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="187"/>
         <source>除外ファイルを開けませんでした: %1</source>
         <translation>无法打开排除文件：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="134"/>
+        <source>手順接合モードでは種問題集ファイル（SFEN moves ... 形式）を指定してください。</source>
+        <translation>请在手顺拼接模式下指定种子题集文件（SFEN moves ... 格式）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="146"/>
+        <source>種問題集ファイルを開けませんでした: %1</source>
+        <translation>无法打开种子题集文件：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="154"/>
+        <source>種問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
+        <translation>在种子题集文件中未找到带解法的诘棋（SFEN moves ...）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="166"/>
+        <source>ドナー問題集ファイルを開けませんでした: %1</source>
+        <translation>无法打开供体题集文件：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="174"/>
+        <source>ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
+        <translation>在供体题集文件中未找到带解法的诘棋（SFEN moves ...）。</translation>
     </message>
 </context>
 <context>
@@ -17525,7 +17549,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeMateEngine</name>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="417"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="428"/>
         <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="466"/>
         <source>最短手数を確認できるKomoringHeightsを選択してください。</source>
         <translation>请选择能够验证最短手数的 KomoringHeights 版本。</translation>
@@ -18217,27 +18241,27 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>手顺中的着法过多（合计最多 %1 手）。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="126"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="133"/>
         <source>再開するにはチェックポイントファイルを指定してください。</source>
         <translation>请指定检查点文件以恢复运行。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="236"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="243"/>
         <source>エンジンが連続して応答しないため生成を中止しました。</source>
         <translation>由于引擎连续无响应，已中止生成。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="294"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="301"/>
         <source>候補局面を生成できませんでした。駒数上限などの設定を確認してください。</source>
         <translation>无法生成候选局面。请检查棋子上限等设置。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="411"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="422"/>
         <source>選択されたエンジンは詰み探索（go mate）に対応していません。</source>
         <translation>所选引擎不支持将死搜索（go mate）。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="458"/>
+        <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="469"/>
         <source>エンジンでエラーが発生しました。</source>
         <translation>引擎发生错误。</translation>
     </message>
@@ -18365,18 +18389,21 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="13"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="40"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="72"/>
         <source>無制限</source>
         <translation>不限</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="15"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="42"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="74"/>
         <source>最終手の複数解を許容する</source>
         <translation>允许最后一手有多种将死着法</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="16"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="43"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="75"/>
         <source>最終手の複数解を許容しない</source>
         <translation>最后一手也必须唯一</translation>
     </message>
@@ -18388,30 +18415,35 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="22"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="52"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="84"/>
         <source>生成日時: %1</source>
         <translation>生成时间：%1</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="23"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="53"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="85"/>
         <source>エンジン: %1</source>
         <translation>引擎：%1</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="24"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="54"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="86"/>
         <source>目標手数: %1 手詰</source>
         <translation>目标手数：%1 手诘</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="25"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="55"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="87"/>
         <source>攻め駒上限: %1 枚</source>
         <translation>进攻棋子上限：%1</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="26"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="56"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="88"/>
         <source>守り駒上限: %1 枚</source>
         <translation>防守棋子上限：%1</translation>
     </message>
@@ -18428,6 +18460,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="29"/>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="61"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="91"/>
         <source>生成上限: %1</source>
         <translation>局面数上限：%1</translation>
     </message>
@@ -18438,11 +18471,13 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="45"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="77"/>
         <source>駒余りを禁止する</source>
         <translation>禁止余子</translation>
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="46"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="78"/>
         <source>駒余りを許容する</source>
         <translation>允许余子</translation>
     </message>
@@ -18463,19 +18498,40 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="62"/>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="92"/>
         <source>厳密検査: %1 / %2</source>
         <translation>严格检验: %1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="83"/>
+        <source>ShogiBoardQ %1 詰将棋局面生成（手順接合）</source>
+        <translation>ShogiBoardQ %1 诘将棋局面生成（手顺拼接）</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="85"/>
+        <source>内蔵詰み探索（df-pn）</source>
+        <translation>内置将死搜索（df-pn）</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="89"/>
+        <source>反復段数: %1 段</source>
+        <translation>迭代轮数：%1 轮</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/gen/tsumeshogiexportheaderbuilder.cpp" line="90"/>
+        <source>探索時間/問い合わせ: %1 秒</source>
+        <translation>搜索时间/查询：%1 秒</translation>
     </message>
 </context>
 <context>
     <name>TsumeshogiGenerator</name>
     <message>
-        <location filename="../../src/tsume/gen/tsumeshogigenerator.cpp" line="211"/>
+        <location filename="../../src/tsume/gen/tsumeshogigenerator.cpp" line="275"/>
         <source>エンジンが詰み探索に対応していません。</source>
         <translation>该引擎不支持将死搜索。</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumeshogigenerator.cpp" line="220"/>
+        <location filename="../../src/tsume/gen/tsumeshogigenerator.cpp" line="284"/>
         <source>エンジンが応答しないため生成を中止しました。</source>
         <translation>引擎无响应，已终止生成。</translation>
     </message>
@@ -18488,17 +18544,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>诘棋局面生成器</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="654"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="721"/>
         <source>開始</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="658"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="725"/>
         <source>停止</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="690"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="757"/>
         <source>結果一覧</source>
         <translation>结果</translation>
     </message>
@@ -18519,52 +18575,52 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="656"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="723"/>
         <source>現在の結果をクリアして、新しく生成を開始します。</source>
         <translation>清空当前结果并开始新的生成任务。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="660"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="727"/>
         <source>生成を停止します。採択済みの局面は保存・コピーできます。</source>
         <translation>停止生成。已接受的局面仍可保存或复制。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="673"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="740"/>
         <source>生成上限に対する採択局面数</source>
         <translation>已接受局面数与生成上限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="698"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="765"/>
         <source>生成した詰将棋局面</source>
         <translation>已生成的诘棋局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="723"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="790"/>
         <source>手順も出力</source>
         <translation>附加着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="725"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="792"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
         <translation>保存或复制时，在 SFEN 后附加 USI 格式的将死手顺 (moves ...)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="730"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="797"/>
         <source>選択した局面をコピー（Ctrl+C）。Ctrl・Shift キーで複数選択できます。</source>
         <translation>复制所选局面 (Ctrl+C)。按住 Ctrl 或 Shift 可选择多行。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="735"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="802"/>
         <source>ファイル保存</source>
         <translation>保存到文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="728"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="795"/>
         <source>選択コピー</source>
         <translation>复制所选</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="732"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="799"/>
         <source>全コピー</source>
         <translation>复制全部</translation>
     </message>
@@ -18577,31 +18633,31 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="752"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="819"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="167"/>
         <source>設定メニューで詰将棋エンジンを登録してください。</source>
-        <translation>请在设置菜单中注册诘棋引擎。</translation>
+        <translation type="vanished">请在设置菜单中注册诘棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="243"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="277"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="352"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="441"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="252"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="286"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="309"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="378"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="508"/>
         <source>エラー</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="243"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="252"/>
         <source>将棋エンジンが選択されていません。</source>
         <translation>尚未选择将棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="260"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="290"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="275"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="289"/>
         <source>エンジンを起動中</source>
         <translation>正在启动引擎</translation>
     </message>
@@ -18614,153 +18670,180 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">显示棋盘与解答。也可双击一行或按 Enter。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="335"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="361"/>
         <source>探索済み: %1 局面 / 採択: %2 局面</source>
         <translation>已搜索：%1 个局面／已接受：%2 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="336"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="368"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="362"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="394"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="431"/>
         <source>経過時間: %1</source>
         <translation>已用时：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="344"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="370"/>
         <source>停止しました（%1 局面を採択）</source>
         <translation>已停止（接受 %1 个局面）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="345"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="371"/>
         <source>生成完了（%1 局面を採択）</source>
         <translation>生成完成（接受 %1 个局面）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="351"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="377"/>
         <source>エラー: %1</source>
         <translation>错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="364"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="390"/>
         <source>候補生成: %1 局面 / 最大到達: %2 手 / 採択: %3 局面</source>
         <translation>候选生成：%1 局面 / 最大到达：%2 手 / 采纳：%3 局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="370"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="396"/>
         <source>検査で除外: %1 局面（うち判定不能: %2 / フロンティア: %3 / 修復成功: %4）</source>
         <translation>检验排除：%1 局面（其中无法判定：%2 / 前沿：%3 / 修复成功：%4）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="382"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="408"/>
         <source>最新の途中保存: %1</source>
         <translation>最新检查点保存：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="427"/>
+        <source>候補生成: %1 局面 / 採択: %2 局面 / 部品数: %3</source>
+        <translation>生成候选：%1 个局面 / 采纳：%2 个局面 / 部件数：%3</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="433"/>
+        <source>検査で除外: %1 局面（免疫遮断: %2 / 類似除外: %3）</source>
+        <translation>检验排除：%1 个局面（免疫拦截：%2 / 相似排除：%3）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="438"/>
+        <source>手順接合・厳密証明中（第 %1 / %2 段）</source>
+        <translation>正在手顺拼接与严格证明（第 %1 / %2 轮）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="452"/>
         <source>種局面・除外の局面を読み込み中</source>
         <translation>正在读取种子局面与排除局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="399"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="456"/>
         <source>厳密証明・不要駒検査中（候補 %1/%2、問い合わせ %3 回）</source>
         <translation>严格证明与多余棋子检查中（候选 %1/%2，查询 %3 次）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="404"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="461"/>
         <source>厳密証明中（問い合わせ %1 回）</source>
         <translation>严格证明中（查询 %1 次）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="407"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="464"/>
         <source>余詰修復中（キュー %1 件）</source>
         <translation>修复余诘中（队列 %1 项）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="410"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="467"/>
         <source>初手余詰検査中（最大到達 %1 手）</source>
         <translation>检查首手余诘中（最大到达 %1 手）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="412"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="469"/>
         <source>逆算・成長探索中（最大到達 %1 手 / フロンティア %2）</source>
         <translation>逆推成长探索中（最大到达 %1 手 / 前沿 %2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="424"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="481"/>
         <source>SFENをファイルに保存</source>
         <translation>保存 SFEN 到文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="426"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="483"/>
         <source>テキストファイル (*.txt);;すべてのファイル (*)</source>
         <translation>文本文件 (*.txt);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="441"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="508"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>无法保存文件：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="486"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="553"/>
         <source>攻方</source>
         <translation>进攻方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="486"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="553"/>
         <source>玉方</source>
         <translation>防守方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="500"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="567"/>
         <source>条件に合う局面を探索しています。
 採択した局面から順に表示します。</source>
         <translation>正在搜索符合条件的局面。
 找到后将在此显示已接受的局面。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="501"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="715"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="568"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="782"/>
         <source>生成した局面がここに表示されます。
 設定を確認して「開始」を押してください。</source>
         <translation>生成的局面将在此显示。
 请检查设置并点击“开始”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="511"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="578"/>
         <source>%v / %m 局面</source>
         <translation>%v / %m 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="511"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="578"/>
         <source>%1 局面（無制限）</source>
         <translation>%1 个局面（不限）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="166"/>
         <source>待機中</source>
         <translation>空闲</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="561"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="275"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="289"/>
+        <source>内蔵詰み探索を準備中</source>
+        <translation>正在准备内置将死搜索</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="312"/>
+        <source>手順接合の部品辞書を構築中</source>
+        <translation>正在构建手顺拼接部件词典</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="628"/>
         <source>探索中</source>
         <translation>搜索中</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="566"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="633"/>
         <source>トリミング中（候補 %1/%2）</source>
         <translation>精简中（候选 %1/%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="571"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="638"/>
         <source>余詰検査中（問い合わせ %1 回）</source>
         <translation>正在检查余诘（%1 次查询）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="576"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="643"/>
         <source>検査で除外: %1 局面（うち判定不能: %2 局面）</source>
         <translation>验证排除：%1 个局面（其中 %2 个未确定）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="582"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="649"/>
         <source>状態: %1</source>
         <translation>状态：%1</translation>
     </message>
@@ -18768,300 +18851,412 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeshogiGeneratorSettingsPanel</name>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="65"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="69"/>
         <source>エンジン設定</source>
         <translation>引擎设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="68"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="72"/>
         <source>エンジン:</source>
         <translation>引擎：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="76"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="80"/>
         <source>設定...</source>
         <translation>设置...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="80"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="84"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="530"/>
         <source>最短手順を返す詰将棋エンジンを使用してください。</source>
         <translation>请使用已配置为返回最短解法的诘棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="86"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="91"/>
         <source>エンジン設定・採択条件について</source>
         <translation>关于引擎设置与接受条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="94"/>
         <source>※ エンジンは最短手順を返す設定で使用してください（KomoringHeights の場合: PostSearchLevel = MinLength）</source>
-        <translation>注意：请配置引擎以返回最短手顺（KomoringHeights：PostSearchLevel = MinLength）。</translation>
+        <translation type="vanished">注意：请配置引擎以返回最短手顺（KomoringHeights：PostSearchLevel = MinLength）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="96"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="101"/>
         <source>主手順の攻手が一意な局面だけを出力します（成・不成も区別）。玉方が早く詰む変化での別の詰め方は許容し、判定不能の局面は出力しません。</source>
         <translation>仅输出主线每一步进攻着法均唯一的局面（成与不成视为不同着法）。允许在更短手数将死的变化中存在余诘；无法确定的局面会被排除。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="98"/>
         <source>「詰み局面から逆算・編集」方式では詰み形または種局面から逆算・変異・余詰修復で長手数局面を育て、全1枚除去の厳密証明と途中保存・再開に対応します。</source>
-        <translation>“从将死局面逆推/编辑”方式从将死形或种子局面通过逆推、变异与余诘修复培育长手数局面，支持全单子移除严格证明以及断点保存与续传。</translation>
+        <translation type="vanished">“从将死局面逆推/编辑”方式从将死形或种子局面通过逆推、变异与余诘修复培育长手数局面，支持全单子移除严格证明以及断点保存与续传。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="107"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="112"/>
         <source>生成設定</source>
         <translation>生成设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="112"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="117"/>
         <source>生成方式:</source>
         <translation>生成方式：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="115"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="120"/>
         <source>ランダム配置</source>
         <translation>随机布子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="116"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="121"/>
         <source>詰み局面から逆算・編集（長手数向け）</source>
         <translation>从将死局面逆推/编辑（长手数）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="118"/>
         <source>短手数向けは「ランダム配置」、15手以上の長手数詰将棋や途中保存・再開には「詰み局面から逆算・編集」を選んでください。</source>
-        <translation>短手数请选择“随机布子”，15手以上的长手数诘将棋或需要断点保存/续传时请选择“从将死局面逆推/编辑”。</translation>
+        <translation type="vanished">短手数请选择“随机布子”，15手以上的长手数诘将棋或需要断点保存/续传时请选择“从将死局面逆推/编辑”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="145"/>
         <source>最終手の複数解を許容する</source>
         <translation>允许最后一手有多种将死着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="142"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="148"/>
         <source>オンにすると、主手順の最終手に複数の詰手があっても採択します（1手詰の初手は除く）。オフにすると最終手も一意な局面だけを出力します。</source>
         <translation>启用后，即使主线最后一手有多种将死着法，也会接受该局面（但一手诘的首手除外）。关闭后，最后一手也必须唯一。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="145"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="151"/>
         <source>既定値に戻す</source>
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="147"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="153"/>
         <source>生成設定を既定値に戻します。</source>
         <translation>恢复默认生成设置。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="161"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="167"/>
         <source> 手詰</source>
         <translation>手诘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="162"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="168"/>
         <source>目標手数:</source>
         <translation>目标手数：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="164"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="168"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="177"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="178"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="183"/>
         <source> 枚</source>
         <comment>1 のとき</comment>
         <translation> 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="164"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="168"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="177"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="178"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="183"/>
         <source> 枚</source>
         <translation> 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="165"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="171"/>
         <source>攻方の盤上の駒と持駒の合計枚数の上限です。</source>
         <translation>进攻方盘上棋子与持驹的总数上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="166"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="175"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="181"/>
         <source>攻め駒上限:</source>
         <translation>进攻棋子上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="169"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="175"/>
         <source>玉を除く、玉方の盤上の駒の枚数の上限です。</source>
         <translation>防守方盘上棋子的数量上限，不含玉将。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="180"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="176"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="186"/>
         <source>守り駒上限:</source>
         <translation>防守棋子上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="180"/>
         <source>逆算・編集モードでの攻方駒（盤上＋持駒）の上限です。</source>
         <translation>逆推/编辑模式下攻方棋子（盘面+持驹）的数量上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="179"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="185"/>
         <source>逆算・編集モードでの玉方盤上駒（玉除く）の上限です。</source>
         <translation>逆推/编辑模式下玉方盘面棋子（不含玉）的数量上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="184"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="190"/>
         <source>各手数層に保持する有望局面の最大数です。大きいほど多様性が増します。</source>
         <translation>每个手数层保留的有望局面最大数量。越大则多样性越高。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="185"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="191"/>
         <source>ビーム幅:</source>
         <translation>束宽：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="187"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
+        <source> 段</source>
+        <comment>1 のとき</comment>
+        <translation> 轮</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
+        <source> 段</source>
+        <translation> 轮</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="196"/>
+        <source>接合と厳密証明を何段繰り返すか（1段で直接届かない目標手数へ段階的に伸ばせます）。</source>
+        <translation>重复执行拼接与严格证明的轮数（可分阶段延伸至单轮无法直接达到的目标手数）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="197"/>
+        <source>反復段数:</source>
+        <translation>迭代轮数：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
         <source> 局面</source>
         <comment>1 のとき</comment>
         <translation> 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="187"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
         <source> 局面</source>
         <translation> 个局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="189"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="201"/>
         <source>無制限</source>
         <translation>不限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="190"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="202"/>
         <source>採択した局面がこの件数に達すると終了します。0 は停止するまで生成を続けます。</source>
         <translation>达到此接受局面数后结束。设为 0 则持续生成，直到手动停止。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="203"/>
         <source>生成上限:</source>
         <translation>局面数上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="460"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="205"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="568"/>
         <source>探索時間/局面:</source>
         <translation>每局面搜索时间：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="195"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="209"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="207"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="221"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="211"/>
         <source> マス（玉中心）</source>
         <comment>1 のとき</comment>
         <translation> 格（距玉将）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="211"/>
         <source> マス（玉中心）</source>
         <translation> 格（距玉将）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="200"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="212"/>
         <source>配置範囲:</source>
         <translation>放置范围：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="204"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="216"/>
         <source>1回の展開で逆算・盤面変異から作る候補局面数です。</source>
         <translation>每次展开通过逆推和盘面变异生成的候选局面数量。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="205"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="217"/>
         <source>分岐数:</source>
         <translation>分支数：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="210"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="222"/>
         <source>1候補の厳密証明と全1枚除去トリミングに使える最大時間です。</source>
         <translation>单个候选局面用于严格证明和全单子移除修剪的最大时间预算。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="211"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="223"/>
         <source>検証予算:</source>
         <translation>验证预算：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="223"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="235"/>
         <source>駒余りを禁止する</source>
         <translation>禁止余子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="226"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="238"/>
         <source>オンにすると、全最長応手および最終手で攻方持駒が0枚になる局面だけを採択します。</source>
         <translation>启用后，仅采纳在所有最长应手和最终手中攻方持驹为0枚的局面。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="228"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="240"/>
         <source>類似作を除外する</source>
         <translation>排除相似作品</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="231"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="243"/>
         <source>オンにすると、平行移動・左右反転・中間手順1手違いの類似作を除外します。</source>
         <translation>启用后，排除平移、左右镜像以及中间招法仅差1手的相似作品。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="251"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="245"/>
+        <source>駒効率を優先する</source>
+        <translation>优先棋子效率</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="248"/>
+        <source>オンにすると、持ち駒の消費を抑えた高駒効率な手順の接合を優先します。</source>
+        <translation>启用后，优先拼接减少持驹消耗的高棋子效率手顺。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="268"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
         <source>未指定（0手詰み局面から自動生成）</source>
         <translation>未指定（从0手将死局面自动生成）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="242"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="432"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="454"/>
+        <source>内蔵詰み探索（df-pn）</source>
+        <translation>内置将死搜索（df-pn）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="526"/>
+        <source>手順接合モードでは内蔵詰み探索（df-pn）を使用して厳密証明します。</source>
+        <translation>手顺拼接模式使用内置将死搜索（df-pn）进行严格证明。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="528"/>
+        <source>内蔵詰み探索（df-pn）を使用します。外部エンジンなしですぐに生成できます。</source>
+        <translation>使用内置将死搜索（df-pn）。无需外部引擎即可立即生成。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="557"/>
+        <source>種問題集ファイル（必須）:</source>
+        <translation>种子题集文件（必填）：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
+        <source>手順付き問題集（SFEN moves ...）を指定</source>
+        <translation>请指定带解法的题集（SFEN moves ...）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="562"/>
+        <source>検証時間/問:</source>
+        <translation>验证时间/查询：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
+        <source>手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。</source>
+        <translation>手顺拼接后的严格证明与多余棋子检查中，内置 df-pn 单次查询的时间上限。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="259"/>
         <source>参照...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="243"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="54"/>
+        <source>内蔵詰み探索（外部エンジン不要）</source>
+        <translation>内置将死搜索（无需外部引擎）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="99"/>
+        <source>※ 外部エンジンを使う場合は最短手順を返す設定にしてください（KomoringHeights の場合: PostSearchLevel = MinLength）。外部エンジン未登録でも内蔵詰み探索（df-pn）で生成できます。</source>
+        <translation>注意：使用外部引擎时请配置为返回最短手顺（KomoringHeights：PostSearchLevel = MinLength）。即使未注册外部引擎，也可使用内置将死搜索（df-pn）生成。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="103"/>
+        <source>「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育てます。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。</source>
+        <translation>“从将死局面逆推/编辑”通过逆推、变异与余诘修复培育长手数；“手顺拼接（外显子拼接）”组合现有带解法的题集，并用内置将死搜索生成经过严格证明的长手数题目。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="122"/>
+        <source>手順接合（エクソン接合・長手数向け）</source>
+        <translation>手顺拼接（外显子拼接・长手数）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="124"/>
+        <source>短手数向けは「ランダム配置」、0手または種局面から育てる場合は「詰み局面から逆算・編集」、既存の手順付き問題集を組み合わせて長手数を生成する場合は「手順接合（エクソン接合）」を選んでください。</source>
+        <translation>短手数请选择“随机布子”，从0手或种子局面培育请选择“从将死局面逆推/编辑”，组合现有带解法的题集生成长手数请选择“手顺拼接（外显子拼接）”。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="260"/>
         <source>クリア</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="258"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="274"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="557"/>
         <source>種局面ファイル（任意）:</source>
         <translation>种子局面文件（可选）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="264"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="279"/>
+        <source>ドナー問題集ファイルを選択</source>
+        <translation>选择供体题集文件</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="282"/>
+        <source>未指定（種問題集を部品辞書として共用）</source>
+        <translation>未指定（共用种子题集作为部件词典）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="283"/>
+        <source>接合用の部品（エクソン）を抽出する手順付き問題集ファイルです。未指定なら種問題集から抽出します。</source>
+        <translation>用于提取拼接部件（外显子）的带解法题集文件。未指定时将从种子题集提取。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="290"/>
+        <source>ドナー問題集（任意）:</source>
+        <translation>供体题集（可选）：</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="296"/>
         <source>未指定（既出の除外ファイルを使わない）</source>
         <translation>未指定（不使用排除文件）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="265"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="297"/>
         <source>既存の詰将棋問題集などを指定すると、収録済みの局面や類似手順を除外して新作を生成します。</source>
         <translation>指定现有的诘棋题集后，将在生成新题时排除已收录的局面和相似手顺。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="272"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="304"/>
         <source>除外ファイル（任意）:</source>
         <translation>排除文件（可选）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="280"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="312"/>
         <source>未指定（途中保存しない）</source>
         <translation>未指定（不保存检查点）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="287"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="319"/>
         <source>途中保存から再開</source>
         <translation>从检查点继续</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="290"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="322"/>
         <source>チェックポイント（任意）:</source>
         <translation>检查点（可选）：</translation>
     </message>
@@ -19078,47 +19273,47 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">无法打开排除文件：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="460"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="565"/>
         <source>探索時間/手:</source>
         <translation>探索时间/步：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="462"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="566"/>
         <source>逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。</source>
         <translation>逆推成长阶段检查每个局面的时间上限（严格验证时自动延长至最多3倍）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="463"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="569"/>
         <source>候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。</source>
         <translation>每次将死搜索及完整余诘检查的时限，包括移除棋子后的检查。超出验证时限的局面会被排除。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="248"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="265"/>
         <source>種局面ファイルを選択</source>
         <translation>选择种子局面文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="244"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="261"/>
         <source>テキストファイル (*.txt *.sfen);;すべてのファイル (*)</source>
         <translation>文本文件 (*.txt *.sfen);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="261"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="293"/>
         <source>除外ファイルを選択</source>
         <translation>选择排除文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="275"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="307"/>
         <source>再開するチェックポイントファイルを選択</source>
         <translation>选择要继续的检查点文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="245"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="262"/>
         <source>JSON ファイル (*.json);;すべてのファイル (*)</source>
         <translation>JSON 文件 (*.json);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="276"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="308"/>
         <source>チェックポイントの保存先を選択</source>
         <translation>选择检查点保存位置</translation>
     </message>

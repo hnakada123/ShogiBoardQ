@@ -100,6 +100,32 @@ private slots:
         QCOMPARE(lines.at(9), QStringLiteral("# 厳密検査: 最終手の複数解を許容しない / 駒余りを禁止する"));
     }
 
+    void build_spliceHeaderRecordsSettings()
+    {
+        TsumeSpliceRunner::Config cfg;
+        cfg.targetMoves = 53;
+        cfg.limits.maxAttackPieces = 18;
+        cfg.limits.maxDefendPieces = 12;
+        cfg.iterations = 3;
+        cfg.verifyTimeoutMs = 4000;
+        cfg.maxPositions = 10;
+        cfg.allowFinalMoveAlternatives = false;
+        cfg.requireNoSurplus = true;
+        const QStringList lines = TsumeshogiExportHeaderBuilder::build(
+            QStringLiteral("2026.12.06"), sampleDateTime(), cfg);
+        QCOMPARE(lines.size(), 10);
+        for (const QString& line : lines) {
+            QVERIFY2(line.startsWith(QStringLiteral("# ")), qPrintable(line));
+            QVERIFY2(!line.contains(QLatin1Char('\n')), qPrintable(line));
+        }
+        QCOMPARE(lines.at(0), QStringLiteral("# ShogiBoardQ 2026.12.06 詰将棋局面生成（手順接合）"));
+        QCOMPARE(lines.at(2), QStringLiteral("# エンジン: 内蔵詰み探索（df-pn）"));
+        QCOMPARE(lines.at(3), QStringLiteral("# 目標手数: 53 手詰"));
+        QCOMPARE(lines.at(6), QStringLiteral("# 反復段数: 3 段"));
+        QCOMPARE(lines.at(7), QStringLiteral("# 探索時間/問い合わせ: 4 秒"));
+        QCOMPARE(lines.at(9), QStringLiteral("# 厳密検査: 最終手の複数解を許容しない / 駒余りを禁止する"));
+    }
+
     /// 手順を付けると USI の position 構文に合わせて " moves " の後に並べる。手順が無ければ局面だけ
     void writerLineAppendsPvOnlyWhenRequested()
     {

@@ -205,10 +205,28 @@ private slots:
         dialog.resize(940, 800);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
-        QVERIFY(!button(dialog, "generatorStart")->isEnabled());
-        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("generatorStatus"))->text().contains(QStringLiteral("登録")));
+        // 外部エンジン未登録でも内蔵詰み探索が選ばれ、開始ボタンは有効になる
+        auto* engineCombo = dialog.findChild<QComboBox*>(QStringLiteral("generatorEngine"));
+        auto* engineNote = dialog.findChild<QLabel*>(QStringLiteral("generatorEngineNote"));
+        QVERIFY(engineCombo && engineNote);
+        QCOMPARE(engineCombo->currentIndex(), 0);
+        QVERIFY(engineCombo->currentText().contains(QStringLiteral("内蔵")));
+        QVERIFY(engineNote->text().contains(QStringLiteral("内蔵")));
+        QVERIFY(button(dialog, "generatorStart")->isEnabled());
         QVERIFY(dialog.findChild<QTableView*>()->height() >= 120);
         QVERIFY(dialog.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsumeshogi-generator-large-font.png")));
+
+        // そのまま外部エンジンゼロで1手詰を生成できることを確認
+        auto* target = dialog.findChild<QSpinBox*>(QStringLiteral("generatorTargetMoves"));
+        auto* limit = dialog.findChild<QSpinBox*>(QStringLiteral("generatorMaxPositions"));
+        auto* table = dialog.findChild<QTableView*>(QStringLiteral("generatorResults"));
+        auto* generator = dialog.findChild<TsumeshogiGenerator*>();
+        QVERIFY(target && limit && table && generator);
+        target->setValue(1);
+        limit->setValue(1);
+        QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
+        QTRY_VERIFY_WITH_TIMEOUT(!generator->isRunning() && table->model()->rowCount() == 1, 20000);
+        QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("1"));
     }
     void retrogradeModeToggleAndPersistence()
     {
@@ -429,6 +447,91 @@ private slots:
         QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
         QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->model()->rowCount() == 1, 60000);
         QVERIFY(table->model()->index(0, 1).data().toString() != firstSfen);
+    }
+
+    void spliceModeTogglePersistenceAndEndToEnd()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const QString seedPath = temp.filePath(QStringLiteral("splice_seed.txt"));
+        const QString donorPath = temp.filePath(QStringLiteral("splice_donor.txt"));
+        savePath = temp.filePath(QStringLiteral("gui_splice_out.txt"));
+        {
+            QFile f(seedPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h\n");
+        }
+        {
+            QFile f(donorPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h\n");
+        }
+
+        TsumeshogiGeneratorDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        auto* mode = dialog.findChild<QComboBox*>(QStringLiteral("generatorMode"));
+        auto* engineCombo = dialog.findChild<QComboBox*>(QStringLiteral("generatorEngine"));
+        auto* engineNote = dialog.findChild<QLabel*>(QStringLiteral("generatorEngineNote"));
+        auto* target = dialog.findChild<QSpinBox*>(QStringLiteral("generatorTargetMoves"));
+        auto* limit = dialog.findChild<QSpinBox*>(QStringLiteral("generatorMaxPositions"));
+        auto* iterations = dialog.findChild<QSpinBox*>(QStringLiteral("generatorSpliceIterations"));
+        auto* preferZeroLoss = dialog.findChild<QCheckBox*>(QStringLiteral("generatorSplicePreferZeroLoss"));
+        auto* allowFinal = dialog.findChild<QCheckBox*>(QStringLiteral("generatorAllowFinalAlternatives"));
+        auto* seedEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorSeedFile"));
+        auto* donorEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorSpliceDonorFile"));
+        auto* cpEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorCheckpointFile"));
+        auto* includePv = dialog.findChild<QCheckBox*>(QStringLiteral("generatorIncludePv"));
+        auto* table = dialog.findChild<QTableView*>(QStringLiteral("generatorResults"));
+        auto* status = dialog.findChild<QLabel*>(QStringLiteral("generatorStatus"));
+        auto* runner = dialog.findChild<TsumeGeneratorRunner*>();
+        QVERIFY(mode && engineCombo && engineNote && target && limit && iterations && preferZeroLoss
+                && allowFinal && seedEdit && donorEdit && cpEdit && includePv && table && status && runner);
+
+        // 手順接合モードへ切替
+        mode->setCurrentIndex(2);
+        QTRY_VERIFY(iterations->isVisible());
+        QVERIFY(donorEdit->isVisible());
+        QVERIFY(preferZeroLoss->isVisible());
+        QVERIFY(!cpEdit->isVisible());
+        QVERIFY(!engineCombo->isEnabled());
+        QVERIFY(engineNote->text().contains(QStringLiteral("内蔵")));
+
+        target->setValue(9);
+        limit->setValue(1);
+        iterations->setValue(1);
+        preferZeroLoss->setChecked(true);
+        allowFinal->setChecked(false);
+        seedEdit->setText(seedPath);
+        donorEdit->setText(donorPath);
+
+        // 外部エンジン未登録のまま手順接合で厳密証明済みの新作を生成
+        QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
+        QTRY_VERIFY_WITH_TIMEOUT(!runner->isRunning() && table->model()->rowCount() == 1, 30000);
+        QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("9"));
+        QVERIFY(status->text().contains(QStringLiteral("生成完了")));
+
+        // 手順接合モードのコメントヘッダ付き保存を確認
+        includePv->setChecked(true);
+        QTimer::singleShot(0, this, &TestTsumeshogiGeneratorGui::chooseSaveFile);
+        QTest::mouseClick(button(dialog, "generatorSave"), Qt::LeftButton);
+        {
+            QFile out(savePath);
+            QVERIFY(out.open(QIODevice::ReadOnly | QIODevice::Text));
+            const QString text = QString::fromUtf8(out.readAll());
+            QVERIFY(text.contains(QStringLiteral("手順接合")));
+            QVERIFY(text.contains(QStringLiteral("内蔵詰み探索")));
+            QVERIFY(text.contains(table->model()->index(0, 1).data().toString() + QStringLiteral(" moves ")));
+        }
+
+        // 設定が永続化復元されることを確認
+        dialog.close();
+        TsumeshogiGeneratorDialog restored;
+        QCOMPARE(restored.findChild<QComboBox*>(QStringLiteral("generatorMode"))->currentIndex(), 2);
+        QCOMPARE(restored.findChild<QSpinBox*>(QStringLiteral("generatorSpliceIterations"))->value(), 1);
+        QVERIFY(restored.findChild<QCheckBox*>(QStringLiteral("generatorSplicePreferZeroLoss"))->isChecked());
+        QCOMPARE(restored.findChild<QLineEdit*>(QStringLiteral("generatorSpliceDonorFile"))->text(), donorPath);
     }
 };
 

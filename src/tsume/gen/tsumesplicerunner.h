@@ -12,6 +12,7 @@
 #include "tsumematecache.h"
 
 #include <QElapsedTimer>
+#include <QMetaType>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -77,6 +78,9 @@ public:
         int skippedSimilar = 0;
         int skippedImmune = 0;
         int immuneEpitopes = 0;
+        int currentRound = 0;
+        int totalRounds = 1;
+        int exons = 0;
         bool stopped = false;
         bool abortedByCallback = false;
         qint64 elapsedMs = 0;
@@ -155,5 +159,7 @@ private:
     Stats m_stats;
     qint64 m_lastProgressMs = 0;
 };
+
+Q_DECLARE_METATYPE(TsumeSpliceRunner::Stats)
 
 #endif // TSUMESPLICERUNNER_H

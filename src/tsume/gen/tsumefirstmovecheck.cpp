@@ -160,7 +160,8 @@ void TsumeFirstMoveCheck::submit(const MateAnswer& answer)
         ++m_altMoveIndex;
         return;
     }
-    if (answer.kind == MateAnswer::Kind::Unknown || answer.kind == MateAnswer::Kind::Unsupported) {
+    if (answer.kind == MateAnswer::Kind::Unknown || answer.kind == MateAnswer::Kind::Unsupported
+        || answer.kind == MateAnswer::Kind::TooLong) {
         m_currentMoveUnresolved = true;
     }
     ++m_defenseIndex;

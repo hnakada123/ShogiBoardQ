@@ -113,6 +113,7 @@ void TsumeSpliceRunner::maybeEmitProgress(const Callbacks& callbacks)
     if (!callbacks.onProgress || m_timer.elapsed() - m_lastProgressMs < kProgressIntervalMs) return;
     m_lastProgressMs = m_timer.elapsed();
     m_stats.immuneEpitopes = m_immuneLib.size();
+    m_stats.exons = m_index.exonCount();
     m_stats.elapsedMs = m_lastProgressMs;
     callbacks.onProgress(m_stats);
 }
@@ -197,10 +198,13 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
     TsumeImmuneFilter::EpitopeLibrary* immunePtr = m_config.enableImmuneFilter ? &m_immuneLib : nullptr;
     QStringList roundNewLines;
 
+    const auto reachedMax = [this]() {
+        return m_config.maxPositions > 0 && m_stats.found >= m_config.maxPositions;
+    };
+
     for (const SuffixItem& suf : orderedSuffixes) {
         if (callbacks.onPoll) callbacks.onPoll();
-        if (stopFlag.load(std::memory_order_relaxed) || m_stats.found >= m_config.maxPositions
-            || m_stats.abortedByCallback) {
+        if (stopFlag.load(std::memory_order_relaxed) || reachedMax() || m_stats.abortedByCallback) {
             break;
         }
 
@@ -230,8 +234,7 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
         int acceptedFromSuffix = 0;
         for (const auto& cand : candidates) {
             if (callbacks.onPoll) callbacks.onPoll();
-            if (stopFlag.load(std::memory_order_relaxed) || m_stats.found >= m_config.maxPositions
-                || m_stats.abortedByCallback) {
+            if (stopFlag.load(std::memory_order_relaxed) || reachedMax() || m_stats.abortedByCallback) {
                 break;
             }
             if (acceptedFromSuffix >= m_config.maxPerSuffix) break;
@@ -280,6 +283,7 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
 TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag, const Callbacks& callbacks)
 {
     m_stats = Stats{};
+    m_stats.totalRounds = m_config.iterations;
     m_lastProgressMs = 0;
     m_index.clear();
     m_seenSfens.clear();
@@ -289,12 +293,23 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
 
     const QStringList& donors = m_config.donorLines.isEmpty() ? m_config.suffixLines : m_config.donorLines;
     for (const QString& line : donors) {
+        if (stopFlag.load(std::memory_order_relaxed)) break;
         if (m_config.minEfficiencyX10 > 0 && !passesEfficiencyFilter(line, m_config.minEfficiencyX10)) continue;
         m_index.addDonorLine(line, m_config.minPrefixPlies, m_config.maxPrefixPlies, m_config.mirrorDonors);
     }
-    for (const QString& line : m_config.suffixLines) registerExisting(line);
-    for (const QString& line : donors) registerExisting(line);
-    for (const QString& line : m_config.excludeLines) registerExisting(line);
+    for (const QString& line : m_config.suffixLines) {
+        if (stopFlag.load(std::memory_order_relaxed)) break;
+        registerExisting(line);
+    }
+    for (const QString& line : donors) {
+        if (stopFlag.load(std::memory_order_relaxed)) break;
+        registerExisting(line);
+    }
+    for (const QString& line : m_config.excludeLines) {
+        if (stopFlag.load(std::memory_order_relaxed)) break;
+        registerExisting(line);
+    }
+    m_stats.exons = m_index.exonCount();
 
     m_rng.seed(m_config.rngSeed > 0
         ? m_config.rngSeed
@@ -325,10 +340,13 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
 
     QStringList currentSuffixes = m_config.suffixLines;
     for (int round = 1; round <= m_config.iterations; ++round) {
-        if (stopFlag.load(std::memory_order_relaxed) || m_stats.found >= m_config.maxPositions
+        const bool reachedLimit = (m_config.maxPositions > 0 && m_stats.found >= m_config.maxPositions);
+        if (stopFlag.load(std::memory_order_relaxed) || reachedLimit
             || m_stats.abortedByCallback || currentSuffixes.isEmpty()) {
             break;
         }
+        m_stats.currentRound = round;
+        m_stats.exons = m_index.exonCount();
         const QStringList nextSuffixes = runRound(currentSuffixes, round, m_config.iterations,
                                                   baseOpts, stopFlag, callbacks);
         if (m_config.iterations > 1 && !m_stats.abortedByCallback && callbacks.onRoundFinished) {
@@ -345,6 +363,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
     }
 
     m_stats.immuneEpitopes = m_immuneLib.size();
+    m_stats.exons = m_index.exonCount();
     m_stats.stopped = stopFlag.load(std::memory_order_relaxed);
     m_stats.elapsedMs = m_timer.elapsed();
     return m_stats;

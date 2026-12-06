@@ -62,3 +62,33 @@ QStringList TsumeshogiExportHeaderBuilder::build(const QString& appVersion,
           << comment(tr("厳密検査: %1 / %2").arg(finalMoveCheck, surplusCheck));
     return lines;
 }
+
+QStringList TsumeshogiExportHeaderBuilder::build(const QString& appVersion,
+                                                 const QDateTime& generatedAt,
+                                                 const TsumeSpliceRunner::Config& config)
+{
+    const QString maxPositions = config.maxPositions > 0
+                                     ? QString::number(config.maxPositions)
+                                     : tr("無制限");
+    const QString finalMoveCheck = config.allowFinalMoveAlternatives
+                                       ? tr("最終手の複数解を許容する")
+                                       : tr("最終手の複数解を許容しない");
+    const QString surplusCheck = config.requireNoSurplus
+                                     ? tr("駒余りを禁止する")
+                                     : tr("駒余りを許容する");
+
+    const auto comment = [](const QString& text) { return QStringLiteral("# ") + text; };
+
+    QStringList lines;
+    lines << comment(tr("ShogiBoardQ %1 詰将棋局面生成（手順接合）").arg(appVersion))
+          << comment(tr("生成日時: %1").arg(generatedAt.toString(QStringLiteral("yyyy/MM/dd HH:mm:ss"))))
+          << comment(tr("エンジン: %1").arg(tr("内蔵詰み探索（df-pn）")))
+          << comment(tr("目標手数: %1 手詰").arg(config.targetMoves))
+          << comment(tr("攻め駒上限: %1 枚").arg(config.limits.maxAttackPieces))
+          << comment(tr("守り駒上限: %1 枚").arg(config.limits.maxDefendPieces))
+          << comment(tr("反復段数: %1 段").arg(config.iterations))
+          << comment(tr("探索時間/問い合わせ: %1 秒").arg(QString::number(config.verifyTimeoutMs / 1000.0)))
+          << comment(tr("生成上限: %1").arg(maxPositions))
+          << comment(tr("厳密検査: %1 / %2").arg(finalMoveCheck, surplusCheck));
+    return lines;
+}
