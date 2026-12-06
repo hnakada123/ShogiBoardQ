@@ -740,9 +740,9 @@ private slots:
         auto* menu = dialog.findChild<QMenu*>(QStringLiteral("sfenCollectionRecentMenu"));
         QVERIFY(view != nullptr && viewer != nullptr && menu != nullptr && !menu->actions().isEmpty());
         menu->actions().constFirst()->trigger();
+        QTRY_COMPARE(view->board()->position().boardSfen(), positions.at(0).section(QLatin1Char(' '), 0, 0));
         settle();
         QCOMPARE(stalePixels(*view), 0);
-        QCOMPARE(view->board()->position().boardSfen(), positions.at(0).section(QLatin1Char(' '), 0, 0));
 
         int index = 0;
         const QList<QPair<const char*, int>> steps = {

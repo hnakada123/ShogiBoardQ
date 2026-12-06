@@ -13,7 +13,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "layoutboundarywidget.h"
@@ -33,7 +33,7 @@
 #include "p2pwindowtext.h"
 
 P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* parent)
-    : QDialog(parent, Qt::Window)
+    : AppDialog(parent, Qt::Window)
     , m_lobby(lobby)
     , m_game(game)
     , m_player(lobby && lobby->profile() ? lobby->profile()->playerNumber() : 1)
@@ -55,7 +55,7 @@ P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* 
     }
     // 接続の状態と「接続」「切断」は、どのタブでも見えるよう、タブの上に出す
     m_strip = new P2pStatusStrip(this);
-    m_strip->button()->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_strip->button(), AppTheme::Role::PrimaryAction);
     connect(m_strip->button(), &QPushButton::clicked, this, &P2pWindow::onConnectClicked);
     layout->addWidget(m_strip);
     // タブは使う順に並べる: つなぎ方を決める → 相手を招待する・招待を受ける → 対局
@@ -110,8 +110,8 @@ P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* 
     timer->start(1000);
 
     DialogFontScale::Options options;
-    options.size = &NetworkSettings::p2pWindowSize;
-    DialogFontScale::install(this, NetworkSettings::p2pWindowFontSize, options);
+    options.size = NetworkSettings::p2pWindowSize;
+    setupFontScale(NetworkSettings::p2pWindowFontSize, options);
     refresh();
     reloadRecords();
     // 戻した大きさに、いちばん高いタブの中身が収まらなければ広げる（2人目からは上に案内が入る）
@@ -250,7 +250,7 @@ void P2pWindow::refresh()
     if (connectButton->text() != connectText) {
         connectButton->setText(connectText);
         // 次に押す操作が「接続」のときだけ強調する
-        connectButton->setStyleSheet(running ? ButtonStyles::dialogSecondaryAction() : ButtonStyles::primaryAction());
+        AppTheme::setRole(connectButton, running ? AppTheme::Role::SecondaryAction : AppTheme::Role::PrimaryAction);
     }
     // ほかの動作（ローカル対局・CSA 通信対局・検討など）の最中は接続を始めない（動作状態を取り上げない）
     connectButton->setEnabled(!busy && (running || m_lobby->canBegin()));
@@ -361,10 +361,8 @@ void P2pWindow::growToFit()
 {
     QLayout* box = layout();
     if (!box) return;
-    // 子の変更（文・表示の切り替え）は、LayoutRequest のイベントで1段ずつ親のレイアウトへ伝わる。届く前に測ると
-    // 変わる前の高さになるので、タブの中の入れ子の段数だけ先に届ける
-    DialogUtils::deliverLayoutRequests();
-    box->activate();
+    // 子の変更（文・表示の切り替え）を配下レイアウトへ同期反映してから必要高さを測る
+    DialogUtils::refreshLayouts(this);
     int needed = box->totalHeightForWidth(width());
     if (const QScreen* display = screen()) needed = qMin(needed, display->availableGeometry().height());
     if (needed > height()) resize(width(), needed);

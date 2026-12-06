@@ -4,8 +4,9 @@
 #include "logpanel.h"
 
 #include "applicationfonts.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "fontsizecontrol.h"
+#include "settingsnotifier.h"
 #include "toolbarwidth.h"
 
 #include <QAction>
@@ -20,6 +21,7 @@
 #include <QStyleOption>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QSignalBlocker>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -142,13 +144,6 @@ private:
     bool m_barShown = false;
     bool m_showOrHideQueued = false;
 };
-
-/// 生きているパネル（同じ設定を使うパネルに変更を伝える。UI のスレッドだけで使う）
-QList<LogPanel*>& livePanels()
-{
-    static QList<LogPanel*> panels;
-    return panels;
-}
 } // namespace
 
 LogPanel::LogPanel(const BoundedSetting<int>& fontSize, const Setting<bool>& wrapLines, const Names& names, QWidget* parent)
@@ -188,39 +183,18 @@ LogPanel::LogPanel(const BoundedSetting<int>& fontSize, const Setting<bool>& wra
 
     applyFontSize();
     updateLogActions();
-    livePanels().append(this);
+    connect(&SettingsNotifier::instance(), &SettingsNotifier::settingChanged,
+            this, &LogPanel::onSettingChanged);
 }
 
-LogPanel::~LogPanel()
-{
-    livePanels().removeOne(this);
-}
-
-QList<LogPanel*> LogPanel::panelsSharingFontSize() const
-{
-    QList<LogPanel*> result;
-    for (LogPanel* panel : std::as_const(livePanels())) {
-        if (panel != this && qstrcmp(panel->m_fontSizeSetting.key(), m_fontSizeSetting.key()) == 0)
-            result.append(panel);
-    }
-    return result;
-}
-
-QList<LogPanel*> LogPanel::panelsSharingWrapLines() const
-{
-    QList<LogPanel*> result;
-    for (LogPanel* panel : std::as_const(livePanels())) {
-        if (panel != this && qstrcmp(panel->m_wrapLines.key(), m_wrapLines.key()) == 0) result.append(panel);
-    }
-    return result;
-}
+LogPanel::~LogPanel() = default;
 
 void LogPanel::buildToolbar(const Names& names)
 {
     // 幅が狭いドックでは標準の拡張メニューへ操作を退避する。
     m_toolbar = new QToolBar(this);
     m_toolbar->setObjectName(names.toolbar);
-    m_toolbar->setStyleSheet(ButtonStyles::panelToolButton());
+    AppTheme::setRole(m_toolbar, AppTheme::Role::PanelToolBar);
 
     auto* decrease = new QToolButton(m_toolbar);
     auto* increase = new QToolButton(m_toolbar);
@@ -371,11 +345,23 @@ void LogPanel::applyFontSize()
     }
 }
 
-void LogPanel::onFontSizeChanged(int size)
+void LogPanel::onFontSizeChanged(int /*size*/)
 {
     applyFontSize();
-    // 同じ設定のパネルも同じ大きさにする（同じ大きさなら何もしないので、伝え返しは止まる）
-    for (LogPanel* panel : panelsSharingFontSize()) panel->m_fontSize.setFontSize(size);
+}
+
+void LogPanel::onSettingChanged(const QString& key)
+{
+    if (key == QLatin1String(m_fontSizeSetting.key())) {
+        m_fontSize.syncFontSize(m_fontSizeSetting());
+    } else if (key == QLatin1String(m_wrapLines.key())) {
+        const bool wrap = m_wrapLines();
+        if (m_wrapAction->isChecked() != wrap) {
+            const QSignalBlocker blocker(m_wrapAction);
+            m_wrapAction->setChecked(wrap);
+            applyWrapMode(wrap);
+        }
+    }
 }
 
 void LogPanel::onCommandEntered()
@@ -392,15 +378,18 @@ void LogPanel::updateSendButton()
     m_sendButton->setEnabled(canSend() && !m_commandInput->text().trimmed().isEmpty());
 }
 
-void LogPanel::onWrapToggled(bool checked)
+void LogPanel::applyWrapMode(bool checked)
 {
     auto* scroll = m_logView->verticalScrollBar();
     const bool follow = followsLatest();
     m_logView->setLineWrapMode(checked ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
     if (follow) scroll->setValue(scroll->maximum());
+}
+
+void LogPanel::onWrapToggled(bool checked)
+{
+    applyWrapMode(checked);
     m_wrapLines.set(checked);
-    // 同じ設定のパネルも合わせる（同じ状態なら toggled が出ないので、伝え返しは止まる）
-    for (LogPanel* panel : panelsSharingWrapLines()) panel->m_wrapAction->setChecked(checked);
 }
 
 bool LogPanel::followsLatest() const

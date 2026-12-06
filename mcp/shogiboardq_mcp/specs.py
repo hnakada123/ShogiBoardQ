@@ -22,6 +22,9 @@ from typing import Any, Iterable
 
 SPECS_PATH = Path(__file__).with_name("specs.json")
 
+# CLI-only developer/verification commands not exposed as MCP tools (kept out of specs.json).
+EXCLUDED_COMMANDS: frozenset[str] = frozenset({"grow-tsume", "splice-tsume", "verify-match"})
+
 
 @lru_cache(maxsize=1)
 def _load() -> dict[str, dict[str, dict[str, Any]]]:
@@ -79,7 +82,7 @@ def generate(cli: str) -> dict[str, dict[str, dict[str, Any]]]:
     if not data.get("ok"):
         raise RuntimeError("shogiboardq-cli describe failed")
     return {
-        "command": {c["name"]: c["input_schema"] for c in data["commands"]},
+        "command": {c["name"]: c["input_schema"] for c in data["commands"] if c["name"] not in EXCLUDED_COMMANDS},
         "method": {m["name"]: m["input_schema"] for m in data["methods"]},
     }
 

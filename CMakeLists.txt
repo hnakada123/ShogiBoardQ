@@ -210,7 +210,7 @@ if(NOT CMAKE_PREFIX_PATH AND NOT Qt6_DIR AND NOT DEFINED ENV{QTDIR})
 endif()
 
 # ==== Qt6 packages ====
-find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Charts Network Concurrent Multimedia Sql)
+find_package(Qt6 6.7 REQUIRED COMPONENTS Widgets LinguistTools Network Concurrent Multimedia Sql)
 
 # ==== Translations (.ts) ====
 set(TS_FILES
@@ -239,6 +239,7 @@ set(UI_FILES
 set(SRC_COMMON
     src/common/appactivitystate.cpp
     src/common/appactivitystate.h
+    src/common/asynctaskrunner.h
     src/common/boundedcache.h
     src/common/boundedfile.h
     src/common/branchtreeitemroles.h
@@ -256,6 +257,7 @@ set(SRC_COMMON
 set(SRC_CORE
     src/core/boardconstants.h
     src/core/boardcoordinates.h
+    src/core/boardlocation.h
     src/core/boardsquaresize.h
     src/core/enginemovevalidator.cpp
     src/core/enginemovevalidator.h
@@ -337,6 +339,10 @@ set(SRC_SERVICES
     src/services/setting.h
     src/services/settingscommon.cpp
     src/services/settingscommon.h
+    src/services/settingsmigrator.cpp
+    src/services/settingsmigrator.h
+    src/services/settingsnotifier.cpp
+    src/services/settingsnotifier.h
     src/services/tsumeshogisettings.cpp
     src/services/tsumeshogisettings.h
 )
@@ -672,10 +678,14 @@ set(SRC_NETWORK
     src/network/csalogin.h
     src/network/csamoveconverter.cpp
     src/network/csamoveconverter.h
+    src/network/csaprotocolsession.cpp
+    src/network/csaprotocolsession.h
     src/network/csaverdictwait.cpp
     src/network/csaverdictwait.h
     src/network/gamechannels.cpp
     src/network/gamechannels.h
+    src/network/linesockettransport.cpp
+    src/network/linesockettransport.h
 )
 
 set(SRC_STYLE
@@ -688,6 +698,9 @@ set(SRC_STYLE
     src/style/applicationrendering.h
     src/style/applicationstyle.cpp
     src/style/applicationstyle.h
+    src/style/apptheme.cpp
+    src/style/apptheme.h
+    src/style/automationmeta.h
     src/style/boardappearance.cpp
     src/style/boardappearance.h
     src/style/boardappearancecatalog.cpp
@@ -696,7 +709,6 @@ set(SRC_STYLE
     src/style/boardcolorpresets.h
     src/style/boardcolors.h
     src/style/boardvisuals.h
-    src/style/buttonstyles.h
     src/style/imagefilewriter.cpp
     src/style/imagefilewriter.h
     src/style/movefont.h
@@ -742,6 +754,8 @@ set(SRC_WIDGETS
     src/widgets/actionbinding.h
     src/widgets/analysisresultspanel.cpp
     src/widgets/analysisresultspanel.h
+    src/widgets/appdialog.cpp
+    src/widgets/appdialog.h
     src/widgets/apptooltipfilter.cpp
     src/widgets/apptooltipfilter.h
     src/widgets/branchnodeitem.cpp
@@ -804,6 +818,7 @@ set(SRC_WIDGETS
     src/widgets/josekitableview.h
     src/widgets/josekiwindow.cpp
     src/widgets/josekiwindow.h
+    src/widgets/josekiwindow_ui.cpp
     src/widgets/kifuanalysisdelegates.cpp
     src/widgets/kifuanalysisdelegates.h
     src/widgets/kifuanalysisdetailview.cpp
@@ -843,7 +858,6 @@ set(SRC_WIDGETS
     src/widgets/recordhighlightdelegate.h
     src/widgets/recordpane.cpp
     src/widgets/recordpane.h
-    src/widgets/runoffthread.h
     src/widgets/settingsformbinding.cpp
     src/widgets/settingsformbinding.h
     src/widgets/stepbuttons.cpp
@@ -859,6 +873,8 @@ set(SRC_WIDGETS
     src/widgets/timecontroleditor.cpp
     src/widgets/timecontroleditor.h
     src/widgets/toolbarwidth.h
+    src/widgets/uisettingsmigrator.cpp
+    src/widgets/uisettingsmigrator.h
     src/widgets/unsavedchangesprompt.cpp
     src/widgets/unsavedchangesprompt.h
     src/widgets/usilogpanel.cpp
@@ -969,12 +985,14 @@ set(SRC_DIALOGS
     src/dialogs/startgamedialog.h
     src/dialogs/tsumecollectiondialog.cpp
     src/dialogs/tsumecollectiondialog.h
+    src/dialogs/tsumecollectiondialog_ui.cpp
     src/dialogs/tsumehintcontrol.cpp
     src/dialogs/tsumehintcontrol.h
     src/dialogs/tsumeplaycoordinator.cpp
     src/dialogs/tsumeplaycoordinator.h
     src/dialogs/tsumeplaydialog.cpp
     src/dialogs/tsumeplaydialog.h
+    src/dialogs/tsumeplaydialog_ui.cpp
     src/dialogs/tsumereplaypresenter.cpp
     src/dialogs/tsumereplaypresenter.h
     src/dialogs/tsumereplylistwindow.cpp
@@ -987,6 +1005,15 @@ set(SRC_DIALOGS
     src/dialogs/tsumeshogisearchdialog.h
     src/dialogs/versiondialog.cpp
     src/dialogs/versiondialog.h
+)
+
+set(SRC_AUDIO
+    src/audio/byoyomisoundplayer.cpp
+    src/audio/byoyomisoundplayer.h
+    src/audio/piecesoundplayer.cpp
+    src/audio/piecesoundplayer.h
+    src/audio/piecesoundprocessor.cpp
+    src/audio/piecesoundprocessor.h
 )
 
 set(SRC_UI
@@ -1052,8 +1079,6 @@ set(SRC_UI
     src/ui/policy/uistatepolicymanager.h
     src/ui/presenters/boardsyncpresenter.cpp
     src/ui/presenters/boardsyncpresenter.h
-    src/ui/presenters/byoyomisoundplayer.cpp
-    src/ui/presenters/byoyomisoundplayer.h
     src/ui/presenters/candidatearrowpresenter.cpp
     src/ui/presenters/candidatearrowpresenter.h
     src/ui/presenters/enginedisplaypresenter.cpp
@@ -1066,10 +1091,6 @@ set(SRC_UI
     src/ui/presenters/kifudisplaypresenter.h
     src/ui/presenters/notificationpresenter.cpp
     src/ui/presenters/notificationpresenter.h
-    src/ui/presenters/piecesoundplayer.cpp
-    src/ui/presenters/piecesoundplayer.h
-    src/ui/presenters/piecesoundprocessor.cpp
-    src/ui/presenters/piecesoundprocessor.h
     src/ui/presenters/playerinfopresenter.cpp
     src/ui/presenters/playerinfopresenter.h
     src/ui/presenters/timedisplaypresenter.cpp
@@ -1106,6 +1127,8 @@ set(SRC_AUTOMATION
     src/automation/automationinteractions.cpp
     src/automation/automationinteractions.h
     src/automation/automationparams.h
+    src/automation/automationselectorregistry.cpp
+    src/automation/automationselectorregistry.h
     src/automation/automationserver.cpp
     src/automation/automationserver.h
     src/automation/automationwidgetadapters.cpp
@@ -1233,24 +1256,10 @@ if(ENABLE_P2P_PLAY)
     configure_file(cmake/p2pdisplaynametable.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/p2pdisplaynametable.h @ONLY)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS protocol/displayname-v1.txt)
     # ビルドの使用期限（実装仕様 3.1節）。起点は構成した時刻（SOURCE_DATE_EPOCH があればそれ）で、ここで
-    # 1回だけ決めて通信プロセスの cargo にも渡す（SBQ_P2P_BUILD_EPOCH）。日数は通信プロセスと同じ値を、
-    # sbq-protocol の BUILD_LIFETIME_DAYS の1か所から読む（対局・UI側と通信プロセスの判定を食い違わせない）
+    # 1回だけ決めて通信プロセスの cargo にも渡す（SBQ_P2P_BUILD_EPOCH）。使用期限日数や LAN ポート等の
+    # 固定定数は protocol/schema.json から生成される p2pschema_generated.h / schema_generated.rs を単一正本とする
     string(TIMESTAMP SBQ_P2P_BUILD_EPOCH "%s" UTC)
-    # sbq-protocol（protocol/rust/src/network.rs）の数の定数を、`pub const 名前: 型 = 数;` の1行から読む
-    function(sbq_read_protocol_const NAME TYPE OUT)
-        file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/protocol/rust/src/network.rs _line
-             REGEX "^pub const ${NAME}: ${TYPE} = [0-9]+;$")
-        if(NOT _line MATCHES "= ([0-9]+)")
-            message(FATAL_ERROR "${NAME} was not found in protocol/rust/src/network.rs")
-        endif()
-        set(${OUT} ${CMAKE_MATCH_1} PARENT_SCOPE)
-    endfunction()
-    sbq_read_protocol_const(BUILD_LIFETIME_DAYS u64 SBQ_P2P_BUILD_LIFETIME_DAYS)
-    # ローカルのネットワークの待受のポート（画面の案内の文に出す。通信プロセスと同じ値）
-    sbq_read_protocol_const(LAN_PORT u16 SBQ_P2P_LAN_PORT)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS protocol/rust/src/network.rs)
     configure_file(cmake/p2pbuildinfo.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/p2pbuildinfo.h @ONLY)
-    configure_file(cmake/p2pprotocolvalues.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/p2pprotocolvalues.h @ONLY)
 
     set(SRC_P2P_PROTOCOL
         src/game/p2p/p2pcbor.cpp
@@ -1271,6 +1280,7 @@ if(ENABLE_P2P_PLAY)
         src/game/p2p/p2pgamerules.h
         src/game/p2p/p2pmatch.cpp
         src/game/p2p/p2pmatch.h
+        src/game/p2p/p2pmatchresync.cpp
         src/game/p2p/p2pmatchtimer.h
         src/game/p2p/p2pnegotiation.cpp
         src/game/p2p/p2pnegotiation.h
@@ -1278,6 +1288,7 @@ if(ENABLE_P2P_PLAY)
         src/game/p2p/p2pprotocol.h
         src/game/p2p/p2precordkinds.cpp
         src/game/p2p/p2precordkinds.h
+        src/game/p2p/p2pschema_generated.h
         src/game/p2p/p2psettlement.h
         src/game/p2p/p2psignature.cpp
         src/game/p2p/p2psignature.h
@@ -1299,6 +1310,8 @@ if(ENABLE_P2P_PLAY)
         src/network/p2p/p2pgamechannel.h
         src/network/p2p/p2pgamecoordinator.cpp
         src/network/p2p/p2pgamecoordinator.h
+        src/network/p2p/p2pidentitycodec.cpp
+        src/network/p2p/p2pidentitycodec.h
         src/network/p2p/p2pidentitystore.cpp
         src/network/p2p/p2pidentitystore.h
         src/network/p2p/p2pknownpeers.cpp
@@ -1313,13 +1326,17 @@ if(ENABLE_P2P_PLAY)
         src/network/p2p/p2precordstore.cpp
         src/network/p2p/p2precordstore.h
         src/network/p2p/p2ptransport.h
-        src/network/p2p/peerconfinement.cpp
         src/network/p2p/peerconfinement.h
         src/network/p2p/peeripc.cpp
         src/network/p2p/peeripc.h
         src/network/p2p/peerprocess.cpp
         src/network/p2p/peerprocess.h
     )
+    if(WIN32)
+        list(APPEND SRC_P2P_NETWORK src/network/p2p/peerconfinement_win.cpp)
+    else()
+        list(APPEND SRC_P2P_NETWORK src/network/p2p/peerconfinement_posix.cpp)
+    endif()
     set(SRC_P2P_GUI
         src/dialogs/p2pchoicecard.cpp
         src/dialogs/p2pchoicecard.h
@@ -1484,7 +1501,7 @@ if(ENABLE_P2P_PLAY)
         target_link_libraries(sbq_network PUBLIC Qt6Keychain::Qt6Keychain)
     endif()
     if(WIN32)
-        # 通信プロセスを AppContainer で起動する（src/network/p2p/peerconfinement.cpp）
+        # 通信プロセスを AppContainer で起動する（src/network/p2p/peerconfinement_win.cpp）
         target_link_libraries(sbq_network PUBLIC userenv advapi32)
     endif()
 endif()
@@ -1503,14 +1520,19 @@ target_include_directories(sbq_widgets PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/models
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets
 )
-target_link_libraries(sbq_widgets PUBLIC sbq_core sbq_style Qt6::Widgets Qt6::Charts Qt6::Concurrent)
+target_link_libraries(sbq_widgets PUBLIC sbq_core sbq_style Qt6::Widgets Qt6::Concurrent)
 
-# 11. 盤面描画ビュー（ShogiView — GUI と CLI の render-board が共有）
+# 11. 音声再生（Qt6::Multimedia 依存を隔離。Widgets 非依存）
+qt_add_library(sbq_audio STATIC ${SRC_AUDIO})
+target_include_directories(sbq_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/audio)
+target_link_libraries(sbq_audio PUBLIC sbq_core Qt6::Multimedia)
+
+# 12. 盤面描画ビュー（ShogiView — GUI と CLI の render-board が共有）
 qt_add_library(sbq_views STATIC ${SRC_VIEWS})
 target_include_directories(sbq_views PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/views)
 target_link_libraries(sbq_views PUBLIC sbq_core sbq_style sbq_widgets)
 
-# 12. アプリ GUI 層（board / dialogs / ui / automation / app + .ui + Multimedia）
+# 13. アプリ GUI 層（board / dialogs / ui / automation / app + .ui）
 qt_add_library(sbq_gui STATIC
     ${SRC_BOARD}
     ${SRC_DIALOGS}
@@ -1541,8 +1563,8 @@ target_link_libraries(sbq_gui PUBLIC
     sbq_network
     sbq_style
     sbq_widgets
+    sbq_audio
     sbq_views
-    Qt6::Multimedia
 )
 if(ENABLE_P2P_PLAY)
     target_link_libraries(sbq_gui PUBLIC sbq_p2p_protocol)

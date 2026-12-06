@@ -2,7 +2,7 @@
 /// @brief 盤と、拡大・縮小・回転・局面送りの操作をまとめた部品の実装
 
 #include "boardviewerwidget.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "opaquebackground.h"
 #include "shogiboard.h"
 #include "shogiview.h"
@@ -18,12 +18,12 @@
 #include <QWheelEvent>
 
 namespace {
-QPushButton* makeButton(const QString& text, const QString& toolTip, const QString& style, QWidget* parent)
+QPushButton* makeButton(const QString& text, const QString& toolTip, AppTheme::Role role, QWidget* parent)
 {
     auto* button = new QPushButton(text, parent);
     button->setToolTip(toolTip);
     button->setAccessibleName(toolTip);
-    button->setStyleSheet(style);
+    AppTheme::setRole(button, role);
     button->setAutoDefault(false);
     return button;
 }
@@ -80,12 +80,12 @@ void BoardViewerWidget::buildToolbar(ButtonLabels labels)
     m_toolbar = new QHBoxLayout;
     m_toolbar->setSpacing(4);
     const bool symbols = labels == ButtonLabels::Symbols;
-    const QString style = ButtonStyles::secondaryNeutral();
+    const AppTheme::Role role = AppTheme::Role::SecondaryAction;
     // 絵文字の ➖➕ はカラー絵文字フォントにしか無く、Qt 6.7（Linux 版の AppImage）では
     // 代替されずに ☒ で表示される。通常の日本語フォントにある全角の －＋ を使う。
-    m_reduce = makeButton(symbols ? QStringLiteral("－") : tr("縮小"), tr("将棋盤を縮小する"), style, this);
-    m_enlarge = makeButton(symbols ? QStringLiteral("＋") : tr("拡大"), tr("将棋盤を拡大する"), style, this);
-    m_flip = makeButton(tr("盤面の回転"), tr("盤面を回転する"), style, this);
+    m_reduce = makeButton(symbols ? QStringLiteral("－") : tr("縮小"), tr("将棋盤を縮小する"), role, this);
+    m_enlarge = makeButton(symbols ? QStringLiteral("＋") : tr("拡大"), tr("将棋盤を拡大する"), role, this);
+    m_flip = makeButton(tr("盤面の回転"), tr("盤面を回転する"), role, this);
     connect(m_reduce, &QPushButton::clicked, this, &BoardViewerWidget::reduceBoard);
     connect(m_enlarge, &QPushButton::clicked, this, &BoardViewerWidget::enlargeBoard);
     connect(m_flip, &QPushButton::clicked, this, &BoardViewerWidget::toggleFlip);
@@ -111,11 +111,11 @@ void BoardViewerWidget::buildNavigation(ButtonLabels labels)
     // ⏮⏭ は多くの日本語フォントに無く、代替フォントで小さく（環境によっては絵文字で）描かれるため、
     // ◀▶ と縦棒を組み合わせて4つのボタンの記号の大きさを揃える（棋譜欄の ▲| ▼| と同じ考え方）
     const bool symbols = labels == ButtonLabels::Symbols;
-    const QString style = ButtonStyles::wideNavigationButton();
-    m_first = makeButton(symbols ? QStringLiteral("|◀") : tr("最初"), tr("最初の局面に移動"), style, this);
-    m_back = makeButton(symbols ? QStringLiteral("◀") : tr("前へ"), tr("前の局面に移動"), style, this);
-    m_forward = makeButton(symbols ? QStringLiteral("▶") : tr("次へ"), tr("次の局面に移動"), style, this);
-    m_last = makeButton(symbols ? QStringLiteral("▶|") : tr("最後"), tr("最後の局面に移動"), style, this);
+    const AppTheme::Role role = AppTheme::Role::SecondaryAction;
+    m_first = makeButton(symbols ? QStringLiteral("|◀") : tr("最初"), tr("最初の局面に移動"), role, this);
+    m_back = makeButton(symbols ? QStringLiteral("◀") : tr("前へ"), tr("前の局面に移動"), role, this);
+    m_forward = makeButton(symbols ? QStringLiteral("▶") : tr("次へ"), tr("次の局面に移動"), role, this);
+    m_last = makeButton(symbols ? QStringLiteral("▶|") : tr("最後"), tr("最後の局面に移動"), role, this);
     m_first->setMinimumWidth(80);
     m_back->setMinimumWidth(symbols ? 100 : 80);
     m_forward->setMinimumWidth(symbols ? 100 : 80);

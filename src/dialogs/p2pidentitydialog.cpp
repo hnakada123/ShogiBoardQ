@@ -44,7 +44,7 @@ QString P2pIdentityDialog::knownLimitsText()
 }
 
 P2pIdentityDialog::P2pIdentityDialog(Mode mode, P2pIdentityStore* store, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_mode(mode)
     , m_store(store)
 {
@@ -105,7 +105,7 @@ P2pIdentityDialog::P2pIdentityDialog(Mode mode, P2pIdentityStore* store, QWidget
     layout->addWidget(m_buttons);
 
     connect(m_store, &P2pIdentityStore::finished, this, &P2pIdentityDialog::onStoreFinished);
-    DialogFontScale::install(this, NetworkSettings::p2pIdentityDialogFontSize);
+    setupFontScale(NetworkSettings::p2pIdentityDialogFontSize);
     updateState();
 }
 

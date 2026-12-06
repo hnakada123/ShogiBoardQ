@@ -1,14 +1,11 @@
 #include <QtTest>
 #include <QApplication>
 #include <QClipboard>
-#include <QChart>
-#include <QLineSeries>
 #include <QGraphicsView>
 #include <QGraphicsItem>
 #include <QGraphicsSimpleTextItem>
 #include <QFontComboBox>
 #include <QFontDatabase>
-#include <QValueAxis>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QColorDialog>
@@ -549,11 +546,9 @@ private slots:
         QCOMPARE(log->font().family(), chosen);
         auto* graph = window->findChild<EvaluationChartWidget*>();
         QVERIFY(graph);
-        auto* chartView = qobject_cast<QChartView*>(graph->chartViewWidget());
+        auto* chartView = qobject_cast<EvaluationChartView*>(graph->chartViewWidget());
         QVERIFY(chartView);
-        auto* axis = qobject_cast<QValueAxis*>(chartView->chart()->axes(Qt::Horizontal).value(0));
-        QVERIFY(axis);
-        QCOMPARE(axis->labelsFont().family(), chosen);
+        QCOMPARE(chartView->font().family(), chosen);
         bool foundTreeText = false;
         for (auto* view : window->findChildren<QGraphicsView*>()) {
             if (!view->scene()) continue;
@@ -3453,16 +3448,12 @@ private slots:
         QTRY_COMPARE(graph->series()->count(0), lastPly + 1);
         QCOMPARE(graph->series()->count(1), 0);
         auto* chartView = static_cast<EvaluationChartView*>(graph->chartViewWidget());
-        QLineSeries* scores = nullptr;
-        for (auto* series : chartView->chart()->series()) {
-            if (series->objectName() == "evalSeries1") scores = qobject_cast<QLineSeries*>(series);
-        }
-        QVERIFY(scores);
         // グラフは届いた点をまとめて描く（モデルより少し遅れる）
-        QTRY_COMPARE(scores->count(), lastPly + 1);
+        QTRY_COMPARE(chartView->seriesPoints(0).size(), lastPly + 1);
+        const QList<QPointF>& scores = chartView->seriesPoints(0);
         for (int ply = 0; ply <= lastPly; ++ply) {
-            QCOMPARE(scores->at(ply).x(), double(ply));
-            QCOMPARE(scores->at(ply).y(), results->model()->index(ply, 3).data().toDouble());
+            QCOMPARE(scores.at(ply).x(), double(ply));
+            QCOMPARE(scores.at(ply).y(), results->model()->index(ply, 3).data().toDouble());
         }
         for (const int ply : {0, lastPly, 1, 0}) {
             results->setCurrentIndex(results->model()->index(ply, 0));
@@ -3479,9 +3470,8 @@ private slots:
             if (dock->isAncestorOf(graph)) { dock->show(); dock->raise(); }
         }
         QTest::qWait(50);
-        const QPoint graphPoint = chartView->mapFromScene(chartView->chart()->mapToScene(
-            chartView->chart()->mapToPosition(QPointF(lastPly, 0), scores)));
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, graphPoint);
+        const QPoint graphPoint = chartView->mapToPosition(QPointF(lastPly, 0)).toPoint();
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, graphPoint);
         QTRY_COMPARE(recordView->currentIndex().row(), lastPly);
         QCOMPARE(graph->currentPly(), lastPly);
         QCOMPARE(treePly(), lastPly);
@@ -3519,8 +3509,8 @@ private slots:
         QCOMPARE(results->model()->rowCount(), 1);
         QTRY_COMPARE(graph->series()->count(0), 1);
         QCOMPARE(graph->series()->count(1), 0);
-        QTRY_COMPARE(scores->count(), 1);
-        QCOMPARE(scores->at(0).x(), double(lastPly));
+        QTRY_COMPARE(chartView->seriesPoints(0).count(), 1);
+        QCOMPARE(chartView->seriesPoints(0).at(0).x(), double(lastPly));
         QCOMPARE(recordView->currentIndex().row(), lastPly);
         QCOMPARE(graph->currentPly(), lastPly);
         QCOMPARE(treePly(), lastPly);
@@ -3567,18 +3557,12 @@ private slots:
         auto* graph = window->composer().parts().analysis.evalChart;
         QTRY_COMPARE(graph->series()->count(0), 2);
         auto* chartView = static_cast<EvaluationChartView*>(graph->chartViewWidget());
-        QLineSeries* scores = nullptr;
-        for (auto* series : chartView->chart()->series()) {
-            if (series->objectName() == "evalSeries1") scores = qobject_cast<QLineSeries*>(series);
-        }
-        QVERIFY(scores);
         for (auto* dock : window->findChildren<QDockWidget*>()) {
             if (dock->isAncestorOf(graph)) { dock->show(); dock->raise(); }
         }
         QTest::qWait(50);
-        const QPoint point = chartView->mapFromScene(chartView->chart()->mapToScene(
-            chartView->chart()->mapToPosition(QPointF(3, 0), scores)));
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        const QPoint point = chartView->mapToPosition(QPointF(3, 0)).toPoint();
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point);
         QTRY_COMPARE(record()->kifuView()->currentIndex().row(), 3);
         QCOMPARE(tree->currentNodeId(), lineNodeId(1, 3));
         QCOMPARE(graph->currentPly(), 3);

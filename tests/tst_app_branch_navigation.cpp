@@ -5,7 +5,6 @@
 /// 盤・棋譜欄・分岐候補欄は表示中の手の変化を受けて自分で合わせる。
 
 #include <QtTest>
-#include <QChartView>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QPushButton>
@@ -14,6 +13,7 @@
 
 #include "branchtreeview.h"
 #include "appactivitystate.h"
+#include "evaluationchartview.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
 #include "kifudocument.h"
@@ -129,14 +129,13 @@ private slots:
         for (auto* dock : window.findChildren<QDockWidget*>()) {
             if (dock->widget() == graph) { dock->show(); dock->raise(); }
         }
-        auto* chartView = qobject_cast<QChartView*>(graph->chartViewWidget());
+        auto* chartView = qobject_cast<EvaluationChartView*>(graph->chartViewWidget());
         QVERIFY(chartView);
         QTRY_VERIFY(chartView->isVisible());
-        QTRY_VERIFY(chartView->chart()->plotArea().width() > 0);
+        QTRY_VERIFY(chartView->plotArea().width() > 0);
         const auto clickPoint = [&]() {
-            const QPoint point = chartView->mapFromScene(chartView->chart()->mapToScene(
-                chartView->chart()->mapToPosition(QPointF(1, 100))));
-            QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+            const QPoint point = chartView->mapToPosition(QPointF(1, 100)).toPoint();
+            QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point);
         };
         const QList<QPushButton*> buttons = graph->stepButtons()->buttons();
         auto& activity = window.composer().activity();

@@ -31,13 +31,7 @@ inline const Setting<QStringList> josekiWindowRecentFiles{"JosekiWindow/recentFi
 /// 定跡ウィンドウの表示停止状態（デフォルト: true＝表示有効）
 inline const Setting<bool> josekiWindowDisplayEnabled{"JosekiWindow/displayEnabled", true};
 
-/// 定跡ウィンドウの表の列の数と、比率の列の位置（models の JosekiTableModel::Column と同じ番号。
-/// services は models を include できないので、ここに番号を書き、定跡ウィンドウが static_assert で照らす）
-inline constexpr int kJosekiWindowColumnCount = 11;
-inline constexpr int kJosekiWindowRatioColumn = 9;
-
-/// 定跡ウィンドウのテーブル列幅（利用者が列幅を変えたときに保存する）。比率の列を足す前の版の保存
-/// （列が1つ少ない）は、初めて読むときに比率より前の列の幅だけを残して移す
+/// 定跡ウィンドウのテーブル列幅（利用者が列幅を変えたときに保存する。旧版の列幅移行は起動時の UiSettingsMigrator が行う）
 ListSetting<int> josekiWindowColumnWidths();
 
 /// 定跡手編集ダイアログのフォントサイズ（デフォルト: 10）

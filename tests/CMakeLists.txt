@@ -1,5 +1,5 @@
 # ==== Test Suite for ShogiBoardQ ====
-find_package(Qt6 REQUIRED COMPONENTS Test Widgets Charts Network Sql)
+find_package(Qt6 REQUIRED COMPONENTS Test Widgets Network Sql)
 
 # 配布文書の生成は Python で実装されているため、同じ実装を直接検証する。
 find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -14,6 +14,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME tst_rust_licenses
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_rust_licenses.py)
     set_tests_properties(tst_rust_licenses PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1" TIMEOUT 120)
+    # P2P プロトコル・IPC スキーマ単一正本（protocol/schema.json）と C++/Rust 生成ファイルの同期確認
+    add_test(NAME tst_p2p_schema_sync
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_p2p_schema_sync.py)
+    set_tests_properties(tst_p2p_schema_sync PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 endif()
 
 # Common source root
@@ -36,6 +40,7 @@ set(TEST_INCLUDES
     ${SRC}/style
     ${SRC}/models
     ${SRC}/services
+    ${SRC}/audio
     ${SRC}/ui
     ${SRC}/ui/controllers
     ${SRC}/ui/docks
@@ -54,7 +59,7 @@ set(TEST_INCLUDES
 )
 
 # Common link libraries
-set(TEST_LIBS Qt6::Test Qt6::Widgets Qt6::Charts Qt6::Network Qt6::Concurrent)
+set(TEST_LIBS Qt6::Test Qt6::Widgets Qt6::Network Qt6::Concurrent)
 if(NOT WIN32)
     list(APPEND TEST_LIBS Iconv::Iconv)  # shiftjiscodec.cpp
 endif()
@@ -62,6 +67,7 @@ endif()
 # Settings sources (全ドメイン設定ファイル)
 set(SETTINGS_SOURCES
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/style/appearancesettings.cpp
     ${SRC}/style/piecestylecatalog.cpp
@@ -72,6 +78,7 @@ set(SETTINGS_SOURCES
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
+    ${SRC}/services/settingsmigrator.cpp
 )
 
 # Copy fixtures to build directory
@@ -268,6 +275,7 @@ add_shogi_test(tst_kifutextdecoder
 add_shogi_test(tst_app_paths
     tst_app_paths.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 
 add_shogi_test(tst_kifuformat
@@ -358,9 +366,11 @@ add_shogi_test(tst_kifusavedialogs
     ${SRC}/dialogs/kifusavedialogs.cpp
     ${SRC}/widgets/unsavedchangesprompt.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/kifu/kifufilefilter.cpp
     ${SRC}/kifu/shiftjiscodec.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 
 # ============================================================
@@ -466,17 +476,20 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/widgets/timecontroleditor.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
     ${SRC}/widgets/longlongspinbox.cpp
+    ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogutils.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/gamesettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 set_target_properties(tst_startgamedialog PROPERTIES
     AUTOUIC ON
@@ -499,16 +512,19 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
     ${SRC}/widgets/longlongspinbox.cpp
+    ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogutils.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 set_target_properties(tst_engineprofilestore PROPERTIES
     AUTOUIC ON
@@ -688,6 +704,7 @@ add_shogi_test(tst_settings_roundtrip
     tst_settings_roundtrip.cpp
     ${SRC}/common/logcategories.cpp
     ${SETTINGS_SOURCES}
+    ${SRC}/widgets/uisettingsmigrator.cpp
 )
 
 add_shogi_test(tst_settings_reset
@@ -696,7 +713,9 @@ add_shogi_test(tst_settings_reset
     ${SRC}/ui/presenters/notificationpresenter.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 set_tests_properties(tst_settings_reset PROPERTIES TIMEOUT 20)
 
@@ -761,12 +780,8 @@ target_link_libraries(tst_gamestrategy PRIVATE shogiboardq_static)
 # ============================================================
 add_shogi_test(tst_app_error_handling
     tst_app_error_handling.cpp
-    ${SRC}/common/errorbus.cpp
-    ${SRC}/common/logcategories.cpp
-    ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
-    ${SRC}/core/terminaltype.cpp
 )
+target_link_libraries(tst_app_error_handling PRIVATE sbq_network)
 target_compile_definitions(tst_app_error_handling PRIVATE
     SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
@@ -902,6 +917,7 @@ add_shogi_test(tst_dock_layout
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SETTINGS_SOURCES}
 )
 
@@ -915,6 +931,7 @@ add_shogi_test(tst_piece_images
     ${SRC}/style/appearancesettings.cpp
     ${SRC}/style/piecestylecatalog.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../resources/shogiboardq.qrc
 )
 
@@ -932,6 +949,7 @@ add_shogi_test(tst_menu_window
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SETTINGS_SOURCES}
 )
 
@@ -945,6 +963,7 @@ add_shogi_test(tst_language_controller
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/ui/controllers/languagecontroller.cpp
     ${SRC}/ui/presenters/notificationpresenter.cpp
@@ -966,6 +985,7 @@ add_shogi_test(tst_jishogi_score_dialog
     tst_jishogi_score_dialog.cpp
     ${SRC}/dialogs/jishogiscoredialog.cpp
     ${SRC}/core/jishogicalculator.cpp
+    ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
@@ -973,6 +993,7 @@ add_shogi_test(tst_jishogi_score_dialog
     ${SRC}/widgets/dialogutils.cpp
     ${SRC}/style/applicationfonts.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 # 局面から点数と王手を求める JishogiScoreDialog::showFor の依存（合法手生成）
 target_link_libraries(tst_jishogi_score_dialog PRIVATE shogiboardq_static)
@@ -1012,7 +1033,7 @@ target_compile_definitions(tst_translation_files PRIVATE
 # ============================================================
 add_shogi_test(tst_piece_sound_processor
     tst_piece_sound_processor.cpp
-    ${SRC}/ui/presenters/piecesoundprocessor.cpp
+    ${SRC}/audio/piecesoundprocessor.cpp
 )
 
 add_shogi_test(tst_byoyomi_sound tst_byoyomi_sound.cpp)
@@ -1262,13 +1283,16 @@ add_shogi_test(tst_evaluationchart
     ${SRC}/widgets/evaluationchartrange.cpp
     ${SRC}/dialogs/evaluationchartsettingsdialog.cpp
     ${SRC}/core/usiscore.cpp
+    ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 
 # CSA通信ログの閲覧・コマンド操作
@@ -1279,8 +1303,10 @@ add_shogi_test(tst_csalogpanel
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/style/applicationfonts.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 
 # USI通信ログの閲覧・コマンド操作
@@ -1291,6 +1317,7 @@ add_shogi_test(tst_usilogpanel
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
+    ${SRC}/style/apptheme.cpp
     ${SRC}/widgets/elidelabel.cpp
     ${SRC}/style/plaintooltip.cpp
     ${SRC}/models/enginestatusmodel.cpp
@@ -1298,6 +1325,7 @@ add_shogi_test(tst_usilogpanel
     ${SRC}/common/logcategories.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsnotifier.cpp
 )
 
 add_shogi_test(tst_kifupresentation
@@ -1376,6 +1404,7 @@ target_link_libraries(tst_service_initialization PRIVATE shogiboardq_static)
 
 add_shogi_test(tst_automation_security tst_automation_security.cpp)
 target_link_libraries(tst_automation_security PRIVATE shogiboardq_static)
+target_compile_definitions(tst_automation_security PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 # 引数の表（CLI・自動化 API・MCP で共有）
 add_shogi_test(tst_position_collection_file tst_position_collection_file.cpp)
@@ -1457,12 +1486,32 @@ if(ENABLE_P2P_PLAY)
         ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/tst_p2p_endtoend")
 endif()
 if(ENABLE_P2P_PLAY)
+    # テスト専用のサンドボックス自己試験バイナリ（本番 shogiboardq-peer には自己試験プローブと専用 FFI を含めない）
+    if(WIN32)
+        set(SBQ_PEER_SELFTEST_NAME shogiboardq-peer-selftest.exe)
+    else()
+        set(SBQ_PEER_SELFTEST_NAME shogiboardq-peer-selftest)
+    endif()
+    add_custom_target(shogiboardq_peer_selftest ALL
+        COMMAND ${CMAKE_COMMAND} -E env ${SBQ_CARGO_ENV}
+            ${CARGO_EXECUTABLE} build --release --locked -p shogiboardq-peer-selftest --target-dir ${SBQ_CARGO_TARGET_DIR}
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${SBQ_CARGO_TARGET_DIR}/release/${SBQ_PEER_SELFTEST_NAME}
+            $<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_SELFTEST_NAME}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Building the P2P sandbox self-test binary (shogiboardq-peer-selftest) with cargo"
+        USES_TERMINAL
+        VERBATIM
+    )
+    add_dependencies(shogiboardq_peer_selftest tst_p2p_endtoend)
+
     # 通信プロセスの権限の制限（アプリと同じ起動のしかたで起動し、禁止した操作が拒否される。Linux と Windows）
     add_shogi_test(tst_p2p_sandbox tst_p2p_sandbox.cpp)
     target_link_libraries(tst_p2p_sandbox PRIVATE shogiboardq_static)
     target_compile_definitions(tst_p2p_sandbox PRIVATE
-        PEER_EXECUTABLE="$<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_NAME}")
-    add_dependencies(tst_p2p_sandbox tst_p2p_peer_copy)
+        PEER_EXECUTABLE="$<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_NAME}"
+        PEER_SELFTEST_EXECUTABLE="$<TARGET_FILE_DIR:tst_p2p_endtoend>/${SBQ_PEER_SELFTEST_NAME}")
+    add_dependencies(tst_p2p_sandbox tst_p2p_peer_copy shogiboardq_peer_selftest)
     set_tests_properties(tst_p2p_sandbox PROPERTIES TIMEOUT 120)
 endif()
 if(ENABLE_P2P_PLAY)

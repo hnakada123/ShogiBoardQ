@@ -6,8 +6,6 @@
 #include <QDateTime>
 #include <QTimer>
 
-#include <sodium.h>
-
 #include "p2pidentitystore.h"
 #include "p2pknownpeers.h"
 #include "p2plobbyservice.h"
@@ -95,16 +93,18 @@ QByteArray P2pFriendPresence::myPlayerKey() const
     return key ? key->publicKey() : QByteArray();
 }
 
-QByteArray P2pFriendPresence::pairSecretFor(const QByteArray& playerKey)
+const P2p::SecureBytes* P2pFriendPresence::pairSecretFor(const QByteArray& playerKey)
 {
-    const auto known = m_pairSecrets.constFind(playerKey);
-    if (known != m_pairSecrets.constEnd()) return known.value();
+    const auto known = m_pairSecrets.find(playerKey);
+    if (known != m_pairSecrets.end()) return &known->second;
     const P2pPlayerProfile* profile = m_lobby ? m_lobby->profile() : nullptr;
     const P2p::SigningKey* key = profile && profile->identity() ? profile->identity()->key() : nullptr;
-    if (!key) return {};
-    const QByteArray secret = P2p::Friend::pairSecret(*key, playerKey);
-    if (!secret.isEmpty()) m_pairSecrets.insert(playerKey, secret);
-    return secret;
+    if (!key) return nullptr;
+    P2p::SecureBytes secret = P2p::Friend::pairSecretSecure(*key, playerKey);
+    if (!secret.isValid()) return nullptr;
+    const auto [it, inserted] = m_pairSecrets.emplace(playerKey, std::move(secret));
+    Q_UNUSED(inserted)
+    return &it->second;
 }
 
 bool P2pFriendPresence::isAvailable() const
@@ -192,18 +192,17 @@ void P2pFriendPresence::reloadFriends()
         }
     }
     for (auto it = m_pairSecrets.begin(); it != m_pairSecrets.end();) {
-        if (friends.contains(it.key())) {
+        if (friends.contains(it->first)) {
             ++it;
         } else {
-            if (!it.value().isEmpty()) {
-                sodium_memzero(it.value().data(), static_cast<size_t>(it.value().size()));
-            }
             it = m_pairSecrets.erase(it);
         }
     }
     if (m_sharing && isAvailable()) {
         m_created.clear();
         m_pendingCreates.clear();
+        m_pendingPuts.clear();
+        m_retryTimer->stop();
         if (m_lobby) m_lobby->cancelPresence();
         startDepositRound();
     }
@@ -241,10 +240,7 @@ void P2pFriendPresence::clearState()
     m_created.clear();
     m_online.clear();
     m_lastApplication.clear();
-    // プレイヤー鍵は接続を終えるとメモリから消える。秘密も持ち続けない
-    for (QByteArray& secret : m_pairSecrets) {
-        if (!secret.isEmpty()) sodium_memzero(secret.data(), static_cast<size_t>(secret.size()));
-    }
+    // プレイヤー鍵は接続を終えるとメモリから消える。秘密も保護付きメモリごと解放する
     m_pairSecrets.clear();
 }
 
@@ -283,7 +279,7 @@ void P2pFriendPresence::step()
     // 1回に1つだけ送る。預けるのを先にする（知らせを作らせ、応答が届いたら暗号化して預ける）
     if (!m_depositQueue.isEmpty()) {
         const QByteArray playerKey = m_depositQueue.takeFirst();
-        if (canDeposit() && !pairSecretFor(playerKey).isEmpty()) {
+        if (canDeposit() && pairSecretFor(playerKey) != nullptr) {
             const quint64 request = m_lobby->createPresence();
             if (request != 0) m_pendingCreates.insert(request, playerKey);
         }
@@ -300,10 +296,10 @@ void P2pFriendPresence::fetch(const PendingGet& get)
         setOnline(get.playerKey, std::nullopt);
         return;
     }
-    const QByteArray secret = pairSecretFor(get.playerKey);
-    if (secret.isEmpty() || tooManyPending()) return;
+    const P2p::SecureBytes* secret = pairSecretFor(get.playerKey);
+    if (!secret || tooManyPending()) return;
     // 友だちが預けた知らせの番号（預ける側は友だち）
-    const QByteArray slot = P2p::Friend::slot(m_lobby->networkId(), secret, get.playerKey, get.epochs.first());
+    const QByteArray slot = P2p::Friend::slot(m_lobby->networkId(), *secret, get.playerKey, get.epochs.first());
     const quint64 request = m_lobby->meetGet(slot);
     if (request != 0) m_pendingGets.insert(request, get);
 }
@@ -321,16 +317,16 @@ void P2pFriendPresence::onPresenceCreated(quint64 requestId, const PeerIpc::Crea
         if (!m_retryTimer->isActive()) m_retryTimer->start();
         return;
     }
-    const QByteArray secret = pairSecretFor(playerKey);
+    const P2p::SecureBytes* secret = pairSecretFor(playerKey);
     const QByteArray mine = myPlayerKey();
-    if (secret.isEmpty() || mine.isEmpty()) return;
+    if (!secret || mine.isEmpty()) return;
     const quint64 epoch = P2p::Friend::epochOf(nowSeconds());
-    const QByteArray blob = P2p::Friend::seal(m_lobby->networkId(), secret, mine, epoch,
+    const QByteArray blob = P2p::Friend::seal(m_lobby->networkId(), *secret, mine, epoch,
                                               P2p::Friend::Presence{presence.expiresAt, presence.body});
     if (blob.isEmpty()) return;
     m_created.insert(presence.id, Created{playerKey, presence.expiresAt});
     const quint64 request =
-        m_lobby->meetPut(P2p::Friend::slot(m_lobby->networkId(), secret, mine, epoch), blob, kDepositTtlSeconds);
+        m_lobby->meetPut(P2p::Friend::slot(m_lobby->networkId(), *secret, mine, epoch), blob, kDepositTtlSeconds);
     if (request != 0) m_pendingPuts.append(request);
 }
 
@@ -348,12 +344,13 @@ void P2pFriendPresence::onMeetFetched(quint64 requestId, const QList<QByteArray>
     PendingGet get = it.value();
     m_pendingGets.erase(it);
     if (!m_sharing || get.epochs.isEmpty()) return;
-    const QByteArray secret = pairSecretFor(get.playerKey);
+    const P2p::SecureBytes* secret = pairSecretFor(get.playerKey);
+    if (!secret) return;
     const quint64 now = nowSeconds();
     // 復号（認証の検査）に通り、期限内のものだけを読む。鍵を知らない協力ノードが作ったものは、ここで捨てる
     for (const QByteArray& blob : blobs) {
         const std::optional<P2p::Friend::Presence> presence =
-            P2p::Friend::open(m_lobby->networkId(), secret, get.playerKey, get.epochs.first(), blob);
+            P2p::Friend::open(m_lobby->networkId(), *secret, get.playerKey, get.epochs.first(), blob);
         if (presence && presence->expiresAt > now) {
             setOnline(get.playerKey, presence);
             return;

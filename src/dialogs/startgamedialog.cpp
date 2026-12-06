@@ -7,7 +7,7 @@
 #include "ui_startgamedialog.h"
 #include "changeenginesettingsdialog.h"
 #include "gamesettings.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "josekiplayoptionsdialog.h"
 #include "matchautosave.h"
 #include "playersetupwidget.h"
@@ -46,7 +46,7 @@ std::optional<JishogiCalculator::Rule> jishogiRuleAt(int index)
 // ============================================================
 
 StartGameDialog::StartGameDialog(QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , ui(std::make_unique<Ui::StartGameDialog>())
 {
     ui->setupUi(this);
@@ -62,11 +62,11 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     populateStartingPositions();
     bindSettings();
 
-    // ボタンの配色を設定
-    ui->pushButtonSwapSides->setStyleSheet(ButtonStyles::secondaryNeutral());
-    ui->pushButtonSaveSettingsOnly->setStyleSheet(ButtonStyles::secondaryNeutral());
-    ui->pushButtonResetToDefault->setStyleSheet(ButtonStyles::dangerStop());
-    ui->pushButtonSelectKifuDir->setStyleSheet(ButtonStyles::secondaryNeutral());
+    // ボタンの役割を設定
+    AppTheme::setRole(ui->pushButtonSwapSides, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->pushButtonSaveSettingsOnly, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->pushButtonResetToDefault, AppTheme::Role::DangerAction);
+    AppTheme::setRole(ui->pushButtonSelectKifuDir, AppTheme::Role::SecondaryAction);
 
     // 補助操作でEnterの既定動作が変わらないよう、開始ボタンを明示する。
     const auto buttons = findChildren<QPushButton*>();
@@ -84,8 +84,8 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     fontOptions.maxSize = MaxFontSize;
     fontOptions.decrease = ui->pushButtonFontSizeDown;
     fontOptions.increase = ui->pushButtonFontSizeUp;
-    fontOptions.size = &GameSettings::startGameDialogSize;
-    DialogFontScale::install(this, GameSettings::startGameDialogFontSize, fontOptions);
+    fontOptions.size = GameSettings::startGameDialogSize;
+    setupFontScale(GameSettings::startGameDialogFontSize, fontOptions);
 
     loadGameSettings();
     connectSignalsAndSlots();

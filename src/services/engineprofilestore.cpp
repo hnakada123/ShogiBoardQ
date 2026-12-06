@@ -73,7 +73,8 @@ namespace EngineProfileStore {
 
 QList<EngineEntry> loadEngines()
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
+    settings.sync();
     const int size = settings.beginReadArray(EnginesGroupName);
     QList<EngineEntry> engines;
     engines.reserve(size);
@@ -88,7 +89,7 @@ QList<EngineEntry> loadEngines()
 
 void saveEngines(const QList<EngineEntry>& engines)
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
     // 前の一覧の要素を残さない
     settings.remove(QLatin1String(EnginesGroupName));
     settings.beginWriteArray(EnginesGroupName);
@@ -99,6 +100,7 @@ void saveEngines(const QList<EngineEntry>& engines)
         settings.setValue(EngineAuthorKey, engines.at(i).author);
     }
     settings.endArray();
+    SettingsCommon::sync();
 }
 
 // ============================================================
@@ -107,7 +109,8 @@ void saveEngines(const QList<EngineEntry>& engines)
 
 QList<EngineOption> loadOptions(const QString& engineName)
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
+    settings.sync();
     const int size = settings.beginReadArray(engineOptionsGroup(engineName));
     QList<EngineOption> options;
     options.reserve(size);
@@ -129,7 +132,7 @@ QList<EngineOption> loadOptions(const QString& engineName)
 
 void saveOptions(const QString& engineName, const QList<EngineOption>& options)
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
     const QString group = engineOptionsGroup(engineName);
     // 前の配列の要素は消す（GUI の設定 gui/... は残す）
     settings.beginGroup(group);
@@ -153,12 +156,14 @@ void saveOptions(const QString& engineName, const QList<EngineOption>& options)
         settings.setValue(EngineOptionValueListKey, serializeValueList(option.valueList));
     }
     settings.endArray();
+    SettingsCommon::sync();
 }
 
 void removeEngine(const QString& engineName)
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
     settings.remove(engineOptionsGroup(engineName));
+    SettingsCommon::sync();
 }
 
 PonderPreferences loadPonder(const QString& engineName)
@@ -172,7 +177,7 @@ PonderPreferences loadPonder(const QString& engineName)
         break;
     }
     // GUI の設定が無ければ、以前の版が保存した USI_Ponder の値を引き継ぐ
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
     settings.beginGroup(engineOptionsGroup(engineName));
     prefs.enabled = settings.value(EngineGuiPonderEnabledKey, prefs.enabled).toBool();
     prefs.sendUnreportedOption = settings.value(EngineSendUnreportedPonderKey, true).toBool();
@@ -182,7 +187,7 @@ PonderPreferences loadPonder(const QString& engineName)
 
 void savePonder(const QString& engineName, bool enabled, bool sendUnreportedOption)
 {
-    QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
+    QSettings& settings = SettingsCommon::openSettings();
     const QString group = engineOptionsGroup(engineName);
     settings.beginGroup(group);
     settings.setValue(EngineGuiPonderEnabledKey, enabled);
@@ -197,6 +202,7 @@ void savePonder(const QString& engineName, bool enabled, bool sendUnreportedOpti
             settings.setValue(EngineOptionValueKey, enabled ? QStringLiteral("true") : QStringLiteral("false"));
     }
     settings.endArray();
+    SettingsCommon::sync();
 }
 
 LaunchOptions launchOptions(const QString& engineName)

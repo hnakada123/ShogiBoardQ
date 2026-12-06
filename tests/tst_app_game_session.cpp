@@ -10,6 +10,8 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QDir>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <memory>
 // 通信対局の司令塔の手番の状態と開始・終局は、サーバーとのやり取りでしか変わらないため、テストでは直接設定し、
 // 開始・終局の処理を直接呼ぶ（CsaGameCoordinator が TestAppGameSession を friend にしている）
@@ -212,7 +214,10 @@ private slots:
         GameBoard gc;
         AppActivityState activity;
         ActivityLease lease = activity.begin(AppActivityState::Activity::DuringCsaGame, nullptr);
-        auto csa = std::make_unique<CsaGameCoordinator>();
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+
+        auto csa = std::make_unique<CsaGameCoordinator>(CsaGameCoordinator::Deps{&gc, nullptr, nullptr, nullptr});
         GameChannels channels(&activity, nullptr, csa.get());
         OperationPolicy::Deps deps;
         deps.activity = &activity;
@@ -220,19 +225,52 @@ private slots:
         OperationPolicy policy(deps);
         QVERIFY(!policy.isHumanTurnNow());
 
-        csa->m_phase = CsaGameCoordinator::Phase::Playing;
-        csa->m_options.playerType = CsaGameCoordinator::PlayerType::Human;
-        csa->m_client->m_isMyTurn = true;
+        CsaGameCoordinator::StartOptions opts;
+        opts.host = QStringLiteral("127.0.0.1");
+        opts.port = server.serverPort();
+        opts.username = QStringLiteral("u");
+        opts.password = QStringLiteral("p");
+        opts.playerType = CsaGameCoordinator::PlayerType::Human;
+        csa->startGame(opts);
+
+        QTRY_VERIFY(server.hasPendingConnections());
+        QTcpSocket* peer = server.nextPendingConnection();
+        QVERIFY(peer != nullptr);
+        QTRY_VERIFY(peer->canReadLine());
+        QVERIFY(peer->readLine().startsWith("LOGIN "));
+        peer->write("LOGIN:u OK\n"
+                    "BEGIN Game_Summary\nGame_ID:g1\nName+:A\nName-:B\nYour_Turn:+\nTo_Move:+\n"
+                    "BEGIN Position\nPI\n+\nEND Position\nEND Game_Summary\n");
+        peer->flush();
+        QTRY_VERIFY(peer->canReadLine());
+        QVERIFY(peer->readLine().startsWith("AGREE"));
+        peer->write("START:g1\n");
+        peer->flush();
+        QTRY_COMPARE(csa->gameState(), CsaGameCoordinator::GameState::InGame);
         QVERIFY(policy.isHumanTurnNow());
-        csa->m_client->m_isMyTurn = false;
-        QVERIFY(!policy.isHumanTurnNow());
-        csa->m_client->m_isMyTurn = true;
+
+        // 自分の手確認で相手手番へ移る
+        peer->write("+7776FU,T1\n");
+        peer->flush();
+        QTRY_VERIFY(!policy.isHumanTurnNow());
+
+        // 相手の手で再び自分の手番へ戻る
+        peer->write("-3334FU,T1\n");
+        peer->flush();
+        QTRY_VERIFY(policy.isHumanTurnNow());
+
+        // エンジン対局扱いなら人間の手番ではない
         csa->m_options.playerType = CsaGameCoordinator::PlayerType::Engine;
         QVERIFY(!policy.isHumanTurnNow());
         csa->m_options.playerType = CsaGameCoordinator::PlayerType::Human;
-        csa->m_phase = CsaGameCoordinator::Phase::Ended;
-        QCOMPARE(csa->gameState(), CsaGameCoordinator::GameState::GameOver);
+
+        // 終局すれば人間の手番ではない
+        peer->write("#RESIGN\n#WIN\n");
+        peer->flush();
+        QTRY_COMPARE(csa->gameState(), CsaGameCoordinator::GameState::GameOver);
         QVERIFY(!policy.isHumanTurnNow());
+
+        csa->stopGame();
     }
 
     /// 棋譜解析・詰み探索・検討の間は、盤で指せない（盤の操作の行き先が受け付けない）

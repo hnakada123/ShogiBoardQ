@@ -1,20 +1,30 @@
 #include <QtTest>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFile>
+#include <QGraphicsView>
 #include <QLabel>
 #include <QDialog>
 #include <QLineEdit>
 #include <QMainWindow>
+#include <QPushButton>
+#include <QSet>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
 
 #include "appactivitystate.h"
 #include "automationactionpolicy.h"
 #include "automationcommands.h"
 #include "automationcontext.h"
 #include "automationdispatcher.h"
+#include "automationmeta.h"
+#include "automationselectorregistry.h"
+#include "automationwidgetadapters.h"
 #include "automationwidgets.h"
 #include "branchtree_test_util.h"
+#include "branchtreeview.h"
 #include "csagamedialog.h"
+#include "engineregistrationdialog.h"
 #include "errorkinds.h"
 #include "operationpolicy.h"
 #include "kifubranchtree.h"
@@ -114,9 +124,127 @@ private slots:
     void forbiddenControlsRejectEvenSensitiveWrites()
     {
         QLineEdit edit;
-        edit.setProperty("automationForbidden", true);
+        AutomationMeta::setAccess(&edit, AutomationMeta::Access::Forbidden);
         edit.show();
         QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(&edit, false, true));
+    }
+
+    /// エンジン追加ボタンは Sensitive ではなく Forbidden として保護される（S8）
+    void engineAddButtonIsForbidden()
+    {
+        EngineRegistrationDialog dialog;
+        dialog.show();
+        auto* addButton = dialog.findChild<QPushButton*>(QStringLiteral("addEngineButton"));
+        QVERIFY(addButton);
+        QCOMPARE(AutomationMeta::access(addButton), AutomationMeta::Access::Forbidden);
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(addButton, false, true));
+    }
+
+    /// AutomationSelectorRegistry は検索時に QObject を変更せず、破棄時に自動掃除する
+    void selectorRegistryIsNonDestructiveAndCleansUp()
+    {
+        QWidget root;
+        auto* named = new QLabel(QStringLiteral("hello"), &root);
+        named->setObjectName(QStringLiteral("namedLabel"));
+        auto* unnamed = new QPushButton(QStringLiteral("ok"), &root);
+
+        // objectName 検索は未登録ウィジェットに動的プロパティやセレクタを付与しない
+        QCOMPARE(AutomationWidgets::findWidget(&root, QStringLiteral("namedLabel")), named);
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(named).isEmpty());
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(unnamed).isEmpty());
+        QVERIFY(named->dynamicPropertyNames().isEmpty());
+
+        // selector() で発行した ID は O(1) で逆引きでき、動的プロパティを増やさない
+        const QString id = AutomationWidgets::selector(unnamed);
+        QVERIFY(id.startsWith(QStringLiteral("@widget-")));
+        QVERIFY(unnamed->dynamicPropertyNames().isEmpty());
+        QCOMPARE(AutomationWidgets::findWidget(&root, id), unnamed);
+        QCOMPARE(AutomationSelectorRegistry::instance().lookup(id), unnamed);
+
+        // 破棄後はレジストリから自動除去される
+        delete unnamed;
+        QCOMPARE(AutomationSelectorRegistry::instance().lookup(id), nullptr);
+        QCOMPARE(AutomationWidgets::findWidget(&root, id), nullptr);
+    }
+
+    /// 通常の QGraphicsView は分岐ツリーとして誤認されず、明示タグ付きの BranchTreeView のみ対象になる
+    void branchTreeAdapterRequiresExplicitTag()
+    {
+        QGraphicsView plainView;
+        QJsonObject plainObj;
+        QVERIFY(!AutomationWidgetAdapters::describe(&plainView, 10, plainObj));
+
+        BranchTreeView branchView;
+        QJsonObject branchObj;
+        QVERIFY(AutomationWidgetAdapters::describe(&branchView, 10, branchObj));
+        QVERIFY(branchObj.contains(QStringLiteral("nodes")));
+    }
+
+    /// mainwindow.ui の全 QAction が許可リストまたは明示的拒否リストのどちらか一方に必ず分類されていること
+    void allMainWindowUiActionsAreExplicitlyClassified()
+    {
+        QFile uiFile(QStringLiteral(SOURCE_DIR "/src/app/mainwindow.ui"));
+        QVERIFY2(uiFile.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(uiFile.fileName()));
+        QSet<QString> uiActions;
+        QXmlStreamReader xml(&uiFile);
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (xml.isStartElement() && xml.name() == QLatin1String("action")) {
+                const QString name = xml.attributes().value(QLatin1String("name")).toString();
+                if (!name.isEmpty()) uiActions.insert(name);
+            }
+        }
+        QVERIFY(!xml.hasError());
+        QCOMPARE(uiActions.size(), 74);
+
+        const QSet<QString> deniedActions = {
+            QStringLiteral("actionAboutQt"),
+            QStringLiteral("actionFontSettings"),
+            QStringLiteral("actionLegalMoves"),
+            QStringLiteral("actionNotationAuto"),
+            QStringLiteral("actionNotationHelp"),
+            QStringLiteral("actionNotationJapanese"),
+            QStringLiteral("actionNotationOrigin"),
+            QStringLiteral("actionNotationWestern"),
+            QStringLiteral("actionOpenWebsite"),
+            QStringLiteral("actionP2pGame"),
+            QStringLiteral("actionQuit"),
+            QStringLiteral("actionResetSettings"),
+            QStringLiteral("actionSave"),
+            QStringLiteral("actionSavedLayoutsPlaceholder"),
+        };
+
+        const QByteArray saved = qgetenv(AutomationActionPolicy::kP2pDocsLabVariable);
+        qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
+
+        QSet<QString> allowedInUi;
+        for (const QString& action : AutomationActionPolicy::allowedActions()) {
+            if (action == QLatin1String("actionP2pGame")) continue;
+            QVERIFY2(uiActions.contains(action),
+                     qPrintable(QStringLiteral("Allowlisted action missing from mainwindow.ui: %1").arg(action)));
+            allowedInUi.insert(action);
+        }
+
+        // 許可と拒否の重複禁止
+        const QSet<QString> overlap = allowedInUi & deniedActions;
+        QVERIFY2(overlap.isEmpty(), qPrintable(QStringList(overlap.cbegin(), overlap.cend()).join(QStringLiteral(", "))));
+
+        // mainwindow.ui の全アクションがいずれかに分類済みであること
+        const QSet<QString> unclassified = uiActions - (allowedInUi | deniedActions);
+        QVERIFY2(unclassified.isEmpty(),
+                 qPrintable(QStringLiteral("Unclassified QAction(s) in mainwindow.ui: %1")
+                                .arg(QStringList(unclassified.cbegin(), unclassified.cend()).join(QStringLiteral(", ")))));
+
+        // 実際の判定結果も一致すること
+        for (const QString& action : allowedInUi) {
+            QVERIFY2(AutomationActionPolicy::isAllowed(action), qPrintable(action));
+        }
+        for (const QString& action : deniedActions) {
+            QVERIFY2(!AutomationActionPolicy::isAllowed(action), qPrintable(action));
+        }
+
+        if (saved.isNull()) qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
+        else qputenv(AutomationActionPolicy::kP2pDocsLabVariable, saved);
     }
 
     void manuallyRevealedPasswordRemainsPrivate()

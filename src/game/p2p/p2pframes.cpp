@@ -348,24 +348,22 @@ Frame rejectFrame(ErrorCode code)
 
 // ---------------------------------------------------------------- CONTROL の body
 
-namespace ControlBody {
-
-CborValue ready(const QByteArray& state0Hash) { return CborValue::array({b(state0Hash)}); }
-CborValue resume(quint32 latestPly, const QByteArray& latestStateHash)
+CborValue ControlBody::ready(const QByteArray& state0Hash) { return CborValue::array({b(state0Hash)}); }
+CborValue ControlBody::resume(quint32 latestPly, const QByteArray& latestStateHash)
 {
     return CborValue::array({u(latestPly), b(latestStateHash)});
 }
-CborValue abort(const QByteArray& latestStateHash, ErrorCode reason)
+CborValue ControlBody::abort(const QByteArray& latestStateHash, ErrorCode reason)
 {
     return CborValue::array({b(latestStateHash), u(static_cast<quint64>(reason))});
 }
-CborValue error(ErrorCode code, quint32 relatedPly)
+CborValue ControlBody::error(ErrorCode code, quint32 relatedPly)
 {
     return CborValue::array({u(static_cast<quint64>(code)), u(relatedPly)});
 }
-CborValue decline(const QByteArray& proposalBodyHash) { return CborValue::array({b(proposalBodyHash)}); }
+CborValue ControlBody::decline(const QByteArray& proposalBodyHash) { return CborValue::array({b(proposalBodyHash)}); }
 
-std::optional<QByteArray> parseReady(const CborValue& body)
+std::optional<QByteArray> ControlBody::parseReady(const CborValue& body)
 {
     CborReader r(body, nullptr, 1);
     QByteArray hash = r.bytes(0, kHashSize);
@@ -373,7 +371,7 @@ std::optional<QByteArray> parseReady(const CborValue& body)
     return hash;
 }
 
-std::optional<Resume> parseResume(const CborValue& body)
+std::optional<ControlBody::Resume> ControlBody::parseResume(const CborValue& body)
 {
     CborReader r(body, nullptr, 2);
     Resume resume;
@@ -383,7 +381,7 @@ std::optional<Resume> parseResume(const CborValue& body)
     return resume;
 }
 
-std::optional<ErrorCode> parseAbort(const CborValue& body)
+std::optional<ErrorCode> ControlBody::parseAbort(const CborValue& body)
 {
     CborReader r(body, nullptr, 2);
     r.bytes(0, kHashSize);   // latestStateHash
@@ -392,7 +390,7 @@ std::optional<ErrorCode> parseAbort(const CborValue& body)
     return reason;
 }
 
-std::optional<ErrorCode> parseError(const CborValue& body)
+std::optional<ErrorCode> ControlBody::parseError(const CborValue& body)
 {
     CborReader r(body, nullptr, 2);
     const std::optional<ErrorCode> code = errorCodeOf(r.uint(0, 0xFF));
@@ -401,14 +399,12 @@ std::optional<ErrorCode> parseError(const CborValue& body)
     return code;
 }
 
-std::optional<QByteArray> parseDecline(const CborValue& body)
+std::optional<QByteArray> ControlBody::parseDecline(const CborValue& body)
 {
     CborReader r(body, nullptr, 1);
     QByteArray hash = r.bytes(0, kHashSize);
     if (!r.ok()) return std::nullopt;
     return hash;
 }
-
-} // namespace ControlBody
 
 } // namespace P2p

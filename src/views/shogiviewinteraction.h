@@ -1,11 +1,11 @@
 #ifndef SHOGIVIEWINTERACTION_H
 #define SHOGIVIEWINTERACTION_H
 
-#include "boardvisuals.h"
-
 /// @file shogiviewinteraction.h
 /// @brief 将棋盤面のドラッグ操作の状態と持ち上げた駒の描画を担うクラスの定義
 
+#include "boardlocation.h"
+#include "boardvisuals.h"
 #include "shogitypes.h"
 
 #include <QIcon>
@@ -26,7 +26,7 @@ public:
 
     // ───────────────────────── ドラッグ操作 ─────────────────────────
     /// from の駒をつまむ。駒箱の駒は pieceBoxSide の駒としてつまむ
-    void startDrag(const QPoint& from, ShogiBoard* board,
+    void startDrag(const BoardLocation& from, ShogiBoard* board,
                    const QPoint& cursorWidgetPos, Turn pieceBoxSide);
     void endDrag();
     /// ドラッグ中の駒（icon は dragPiece() の画像）をポインタの位置に描く
@@ -45,7 +45,7 @@ public:
     // ───────────────────────── 状態アクセサ ─────────────────────────
     bool positionEditMode() const { return m_positionEditMode; }
     bool dragging() const { return m_dragging; }
-    QPoint dragFrom() const { return m_dragFrom; }
+    BoardLocation dragLocation() const { return m_dragFrom; }
     /// ドラッグ中の駒（駒箱からは選んでいる側の駒）
     Piece dragPiece() const { return m_dragPiece; }
     const QMap<Piece, int>& tempPieceStandCounts() const { return m_tempPieceStandCounts; }
@@ -54,12 +54,12 @@ private:
     /// ドラッグ座標を中心に据えた1マス分の矩形
     QRect draggingCellRect(QSize field) const;
 
-    bool   m_positionEditMode = false;
+    bool          m_positionEditMode = false;
 
-    bool   m_dragging         = false;
-    QPoint m_dragFrom;
-    Piece  m_dragPiece        = Piece::None;
-    QPoint m_dragPos;
+    bool          m_dragging         = false;
+    BoardLocation m_dragFrom;
+    Piece         m_dragPiece        = Piece::None;
+    QPoint        m_dragPos;
     QMap<Piece, int> m_tempPieceStandCounts;
 };
 

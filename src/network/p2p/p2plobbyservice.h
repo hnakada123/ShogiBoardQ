@@ -175,6 +175,7 @@ private slots:
     void onPeerFailed(PeerProcess::Failure failure, const QString& detail);
     void onPeerStopped();
     void onActivityRevoked(QObject* owner);
+    void onGameStarted();
     void onGameReleased();
     /// 自分がつないだ接続で始めた交渉で、相手が何も返さずに閉じた
     void onInviteRefused();
@@ -186,6 +187,8 @@ private:
         ConnectAttempt attempt = ConnectAttempt::InviteString;
     };
 
+    /// 招待・進行中の接続試行・状態まとめタイマー等の過渡状態をまとめて初期化
+    void resetTransientState();
     /// 動作状態を「P2P接続中」にする（対局中は司令塔が持つ）
     void holdConnectionActivity();
     // 応答（種類ごと。足りない種類があればコンパイルできない）

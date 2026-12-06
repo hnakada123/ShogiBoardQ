@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QMap>
 
+#include "boardlocation.h"
 #include "shogiposition.h"
 #include "shogitypes.h"
 
@@ -58,6 +59,9 @@ public:
 
     // --- 盤面アクセス ---
 
+    /// 盤上・駒台・駒箱の駒を返す（盤上はマスの駒、駒台・駒箱はセルの駒種。無効なら None）
+    Piece pieceAt(const BoardLocation& loc) const;
+
     /// 指定マスの駒を返す（盤上は筋1〜9。駒台の筋10・11は、そのセルに置く駒の種類）
     Piece pieceCharacter(const int file, const int rank) const;
 
@@ -81,6 +85,9 @@ public:
     /// 次に指す手の手数（SFEN の4つ目の欄）
     int moveNumber() const { return m_position.moveNumber(); }
     void setMoveNumber(int moveNumber) { m_position.setMoveNumber(moveNumber); }
+
+    /// 指定位置の駒台・駒箱に在庫があるか（盤上は常に true）
+    bool isPieceAvailable(const BoardLocation& loc) const;
 
     /// 駒台・駒箱の座標 fileFrom に source の駒があるか（盤上の筋は常に true）
     bool isPieceAvailableOnStand(const Piece source, const int fileFrom) const;

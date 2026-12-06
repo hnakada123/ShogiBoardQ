@@ -2,7 +2,7 @@
 /// @brief 折りたたみ可能グループボックスクラスの実装
 
 #include "collapsiblegroupbox.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include <QStyle>
 
 CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
@@ -25,8 +25,7 @@ CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
     m_toggleButton->setCheckable(true);
     m_toggleButton->setChecked(true);
     m_toggleButton->setAutoDefault(false);
-    m_toggleButton->setStyleSheet(ButtonStyles::panelToolButton() + QStringLiteral(
-        "QPushButton { text-align: left; padding: 10px 14px; font-weight: bold; }"));
+    AppTheme::setRole(m_toggleButton, AppTheme::Role::CollapsibleToggle);
     updateToggleButtonText(title);
 
     // コンテンツフレームの設定

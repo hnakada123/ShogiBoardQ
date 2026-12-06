@@ -5,7 +5,7 @@
 /// @brief 読み筋盤面ダイアログクラスの定義
 
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QStringList>
 #include <memory>
 #include "shogiview.h"
@@ -24,7 +24,7 @@ class PvText;
  * 読み筋の値（各手数の局面・手の表記・ハイライト）は PvLine に、
  * 盤と拡大縮小・回転・局面送りの操作は BoardViewerWidget に委譲し、本クラスは組み立てのみを担当する。
  */
-class PvBoardDialog : public QDialog
+class PvBoardDialog : public AppDialog
 {
     Q_OBJECT
 

@@ -1,6 +1,4 @@
 #include <QtTest>
-#include <QChartView>
-#include <QValueAxis>
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QHeaderView>
@@ -17,6 +15,7 @@
 #include <QVBoxLayout>
 
 #include "commenteditorpanel.h"
+#include "evaluationchartview.h"
 #include "evaluationchartwidget.h"
 #include "engineslots.h"
 #include "evaluationgraphpresenter.h"
@@ -475,16 +474,15 @@ private slots:
         EvaluationChartWidget chart;
         EvaluationGraphPresenter presenter({&chart, &nav, &live});
 
-        auto* xAxis = qobject_cast<QValueAxis*>(
-            static_cast<QChartView*>(chart.chartViewWidget())->chart()->axes(Qt::Horizontal).constFirst());
-        QVERIFY(xAxis);
-        QSignalSpy axis(xAxis, &QValueAxis::maxChanged);
+        auto* chartView = qobject_cast<EvaluationChartView*>(chart.chartViewWidget());
+        QVERIFY(chartView);
+        QSignalSpy axis(chartView, &EvaluationChartView::xAxisLimitChanged);
         for (int ply = 1; ply <= 120; ++ply) nav.setCurrentNode(TestTree::findByPlyOnMainLine(tree, ply));
 
         QVERIFY(!axis.isEmpty());
         int previous = 0;
         for (const auto& arguments : std::as_const(axis)) {
-            const int limit = qRound(arguments.at(0).toReal());
+            const int limit = arguments.at(0).toInt();
             QVERIFY2(limit >= previous, qPrintable(QStringLiteral("x axis shrank from %1 to %2")
                                                        .arg(previous).arg(limit)));
             previous = limit;

@@ -81,6 +81,9 @@ public:
     // 駒（成駒は生駒）を置く駒台セルのウィジェット座標
     QRect standPieceRect(Piece piece) const { return m_geometry.standCell(piece); }
 
+    // 盤・駒台・駒箱の位置（BoardLocation）のウィジェット座標。該当しなければ空
+    QRect locationRect(const BoardLocation& loc) const;
+
     // 盤・駒台（疑似座標 file=10/11）・駒箱（file=12）のマスのウィジェット座標。該当しなければ空
     QRect fieldRect(const QPoint& field) const;
 
@@ -88,6 +91,10 @@ public:
     QIcon piece(Piece piece) const;               // 駒 → アイコン取得（盤の向きに合わせた画像）
 
     // ───────────────────────────── 入力座標変換 ──────────────────────────────
+    /// ウィジェット座標の点がある盤・駒台・駒箱の型安全位置。どこでもなければ BoardLocation::none()。
+    /// 局面編集中に駒をドラッグしているときは、駒台のどこに落としてもその駒の置き場所を返す
+    BoardLocation locationAt(const QPoint& clickPosition) const;
+
     /// ウィジェット座標の点がある盤・駒台（筋10/11）・駒箱（筋12）のマス。どこでもなければ QPoint()。
     /// 局面編集中に駒をドラッグしているときは、駒台のどこに落としてもその駒の置き場所を返す
     QPoint clickedSquare(const QPoint& clickPosition) const;
@@ -110,7 +117,8 @@ public:
     void setFlipMode(bool newFlipMode);          // 反転表示の切替（駒の画像も向きを合わせる）
 
     // ドラッグ操作
-    void startDrag(const QPoint &from);
+    void startDrag(const BoardLocation& from);
+    void startDrag(const QPoint& from);
     void endDrag();
 
     // ───────────────────────────── 確認待ちの手の表示 ────────────────────────

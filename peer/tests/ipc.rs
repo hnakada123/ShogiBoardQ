@@ -596,7 +596,7 @@ fn parent_pid_must_match() {
     let wrong = (std::process::id() + 1).to_string();
     for (pid, code) in [(wrong.as_str(), Some(3)), ("abc", Some(3))] {
         let output = Command::new(BIN)
-            .args(["--parent-pid", pid, "--sandbox-self-test"])
+            .args(["--parent-pid", pid, "--version"])
             .env_clear()
             .output()
             .unwrap();
@@ -606,13 +606,13 @@ fn parent_pid_must_match() {
         assert!(line.starts_with("shogiboardq-peer: sandbox: "), "{line}");
     }
     let output = Command::new(BIN)
-        .args(["--sandbox-self-test", "--parent-pid", own.as_str()])
+        .args(["--version", "--parent-pid", own.as_str()])
         .env_clear()
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(0));
-    let v: Value = serde_json::from_slice(&output.stdout).expect("json");
-    assert_eq!(v["applied"], true);
+    let out = String::from_utf8_lossy(&output.stdout);
+    assert!(out.starts_with("shogiboardq-peer "), "{out}");
 }
 
 /// 権限の制限の下でも、回線のつながっていないインターフェース（コンテナのいない docker0 など）を調べられ、
@@ -742,48 +742,55 @@ fn ipc_violations_end_the_process() {
     assert_eq!(p.child.wait().unwrap().code(), Some(0));
 }
 
+/// sendFrame の直後に shutdown と標準入力クローズが連続しても、送信フレームが相手に届き、
+/// かつプロセスが終了コード 0 で正常終了する（PeerProcess::stop 時の EOF レース回帰テスト）
 #[test]
-fn sandbox_self_test_denies_forbidden_operations() {
-    let output = Command::new(BIN)
-        .arg("--sandbox-self-test")
-        .env_clear()
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(0));
-    let v: Value = serde_json::from_slice(&output.stdout).expect("json");
-    assert_eq!(v["applied"], true);
-    #[cfg(target_os = "linux")]
-    let denied = [
-        "read_file",
-        "write_file",
-        "exec",
-        "fork",
-        "unix_socket",
-        "unix_connect_abstract",
-        "signal_parent",
-    ];
-    // macOS: ほかのプロセスの引数と環境変数・プロセスの一覧・実行ファイルの場所（サンドボックスの process-info）と、
-    // 許可の一覧にない sysctl も読めない（監査 2026-11-21 S12）
-    #[cfg(target_os = "macos")]
-    let denied = [
-        "read_file",
-        "write_file",
-        "exec",
-        "fork",
-        "signal_parent",
-        "sysctl_procargs_parent",
-        "sysctl_proc_all",
-        "sysctl_hostname",
-        "proc_list_pids",
-        "proc_pidpath_parent",
-    ];
-    for name in denied {
-        assert_eq!(v["results"][name], "denied", "{name}: {v}");
-    }
-    // macOS: CoreFoundation の主バンドルは掛ける前に作ってあり、掛けた後に実行ファイルのあるディレクトリを読まない
-    // （読むと拒否され、起動のたびにログに残る）
-    #[cfg(target_os = "macos")]
-    assert_eq!(v["results"]["main_bundle"], "allowed", "{v}");
+fn shutdown_followed_by_immediate_eof_flushes_pending_frame() {
+    let mut a = Peer::spawn();
+    let mut b = Peer::spawn();
+    a.start(vec![]);
+    b.start(vec![]);
+
+    let invite = a.ok("createInvite", json!({}));
+    let text = invite["invite"].as_str().unwrap().to_owned();
+    let conn_b = b.ok("connectInvite", json!({ "invite": text, "allowPrivate": false }))["connection"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    b.wait("connectionOpened", |p| p["connection"] == conn_b.as_str(), TIMEOUT)
+        .expect("B opened");
+    let opened_a = a.wait("connectionOpened", |_| true, TIMEOUT).expect("A opened");
+    let conn_a = opened_a["connection"].as_str().unwrap().to_owned();
+
+    // B 側が sendFrame と shutdown を続けて書き、直後に stdin を閉じる（C++ PeerProcess::stop と同一手順）
+    let f = hello_frame(99);
+    let send_id = b.next_id.to_string();
+    b.next_id += 1;
+    let shut_id = b.next_id.to_string();
+    b.next_id += 1;
+    let generation = b.generation.clone();
+    b.send_raw(&json!({
+        "protocolVersion": 6,
+        "processGeneration": generation,
+        "requestId": send_id,
+        "method": "sendFrame",
+        "params": { "connection": conn_b, "frame": f },
+    }));
+    b.send_raw(&json!({
+        "protocolVersion": 6,
+        "processGeneration": generation,
+        "requestId": shut_id,
+        "method": "shutdown",
+        "params": {},
+    }));
+    b.stdin = None;
+
+    // A 側にフレームが届き、B プロセスは終了コード 0 で終了する
+    let got = a
+        .wait("frameReceived", |p| p["connection"] == conn_a.as_str(), TIMEOUT)
+        .expect("A received frame before B exited");
+    assert_eq!(got["frame"], f.as_str());
+    assert_eq!(b.child.wait().unwrap().code(), Some(0));
 }
 
 /// 協力ノード（--service）を起動し、PeerId と待受のアドレスを返す

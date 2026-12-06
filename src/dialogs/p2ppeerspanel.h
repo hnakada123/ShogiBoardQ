@@ -4,22 +4,38 @@
 /// @file p2ppeerspanel.h
 /// @brief 既知の相手の管理（名前・確認コード・確認済み・ブロック・削除・友だち。実装仕様 3.4節・3.3.3節・11章）
 
-#include <QWidget>
-
+#include <QByteArray>
 #include <QPointer>
+#include <QString>
+#include <QWidget>
 
 class P2pFriendPresence;
 class P2pIdentityStore;
 class P2pKnownPeers;
+class P2pPeersModel;
 class QCheckBox;
 class QLabel;
 class QPushButton;
-class QTableWidget;
+class QTableView;
 
 class P2pPeersPanel : public QWidget
 {
     Q_OBJECT
 public:
+    struct DisplayRow {
+        QByteArray playerKey;
+        QString localName;
+        QString displayName;
+        QString displayNameToolTip;
+        QString shortPlayerId;
+        QString playerIdToolTip;
+        QString friendText;
+        QString verifiedText;
+        QString blockedText;
+        QString gamesText;
+        QString unconfirmedText;
+    };
+
     P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identity, QWidget* parent = nullptr);
 
     /// 友だちの在席（非所有）。渡すと、友だちの在席を表に出し、表示している間だけ在席を調べさせる
@@ -55,7 +71,8 @@ private:
 
     P2pKnownPeers* m_knownPeers = nullptr;     ///< 非所有
     P2pIdentityStore* m_identity = nullptr;    ///< 非所有
-    QTableWidget* m_table = nullptr;
+    P2pPeersModel* m_model = nullptr;
+    QTableView* m_table = nullptr;
     QPushButton* m_rename = nullptr;
     QPushButton* m_code = nullptr;
     QPushButton* m_verified = nullptr;

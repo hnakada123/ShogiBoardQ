@@ -3,17 +3,20 @@
 
 #include "p2ppeerspanel.h"
 
+#include <QAbstractTableModel>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QPushButton>
-#include <QTableWidget>
+#include <QTableView>
 #include <QVBoxLayout>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "dialogutils.h"
 #include "p2pfriend.h"
 #include "p2pfriendpresence.h"
@@ -29,7 +32,96 @@ namespace {
 enum Column { LocalName, DisplayName, PlayerId, Friend, Verified, Blocked, Games, Unconfirmed, ColumnCount };
 constexpr int kKeyColumn = LocalName;
 
+QString peersTr(const char* text)
+{
+    return QCoreApplication::translate("P2pPeersPanel", text);
+}
+
 } // namespace
+
+/// 既知の相手一覧のテーブルモデル（QTableView 用）
+class P2pPeersModel final : public QAbstractTableModel
+{
+public:
+    explicit P2pPeersModel(QObject* parent = nullptr)
+        : QAbstractTableModel(parent)
+    {
+    }
+
+    void setRows(QList<P2pPeersPanel::DisplayRow> rows)
+    {
+        beginResetModel();
+        m_rows = std::move(rows);
+        endResetModel();
+    }
+
+    int rowCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
+    }
+
+    int columnCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : ColumnCount;
+    }
+
+    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
+        const P2pPeersPanel::DisplayRow& row = m_rows.at(index.row());
+        switch (role) {
+        case Qt::DisplayRole:
+            switch (index.column()) {
+            case LocalName: return row.localName;
+            case DisplayName: return row.displayName;
+            case PlayerId: return row.shortPlayerId;
+            case Friend: return row.friendText;
+            case Verified: return row.verifiedText;
+            case Blocked: return row.blockedText;
+            case Games: return row.gamesText;
+            case Unconfirmed: return row.unconfirmedText;
+            default: return {};
+            }
+        case Qt::ToolTipRole:
+            if (index.column() == DisplayName) return row.displayNameToolTip;
+            if (index.column() == PlayerId) return row.playerIdToolTip;
+            return {};
+        case Qt::UserRole:
+            if (index.column() == kKeyColumn) return row.playerKey;
+            return {};
+        default:
+            return {};
+        }
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override
+    {
+        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
+        switch (section) {
+        case LocalName: return peersTr("手元の名前");
+        case DisplayName: return peersTr("最後の表示名");
+        case PlayerId: return peersTr("プレイヤーID");
+        case Friend: return peersTr("友だち");
+        case Verified: return peersTr("確認済み");
+        case Blocked: return peersTr("ブロック");
+        case Games: return peersTr("対局数");
+        case Unconfirmed: return peersTr("未確定");
+        default: return {};
+        }
+    }
+
+    int rowForKey(const QByteArray& playerKey) const
+    {
+        if (playerKey.isEmpty()) return -1;
+        for (qsizetype i = 0; i < m_rows.size(); ++i) {
+            if (m_rows.at(i).playerKey == playerKey) return static_cast<int>(i);
+        }
+        return -1;
+    }
+
+private:
+    QList<P2pPeersPanel::DisplayRow> m_rows;
+};
 
 P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identity, QWidget* parent)
     : QWidget(parent)
@@ -45,10 +137,10 @@ P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identi
                             this);
     note->setWordWrap(true);
     layout->addWidget(note);
-    m_table = new QTableWidget(0, ColumnCount, this);
+    m_model = new P2pPeersModel(this);
+    m_table = new QTableView(this);
+    m_table->setModel(m_model);
     m_table->setObjectName(QStringLiteral("p2pPeerTable"));
-    m_table->setHorizontalHeaderLabels({tr("手元の名前"), tr("最後の表示名"), tr("プレイヤーID"), tr("友だち"), tr("確認済み"),
-                                        tr("ブロック"), tr("対局数"), tr("未確定")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -57,7 +149,7 @@ P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identi
     m_table->horizontalHeader()->setSectionResizeMode(DisplayName, QHeaderView::Stretch);
     m_table->horizontalHeader()->setStretchLastSection(false);
     m_table->verticalHeader()->setVisible(false);
-    connect(m_table, &QTableWidget::itemSelectionChanged, this, &P2pPeersPanel::onSelectionChanged);
+    connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this, &P2pPeersPanel::onSelectionChanged);
     layout->addWidget(m_table, 1);
     auto* buttons = new QHBoxLayout;
     m_rename = new QPushButton(tr("名前を付ける…"), this);
@@ -72,7 +164,7 @@ P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identi
     m_friend->setObjectName(QStringLiteral("p2pPeerFriend"));
     m_apply = new QPushButton(tr("対局を申し込む"), this);
     m_apply->setObjectName(QStringLiteral("p2pPeerApply"));
-    m_apply->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_apply, AppTheme::Role::PrimaryAction);
     m_remove = new QPushButton(tr("記録を削除"), this);
     m_remove->setObjectName(QStringLiteral("p2pPeerRemove"));
     connect(m_rename, &QPushButton::clicked, this, &P2pPeersPanel::onRename);
@@ -145,37 +237,48 @@ void P2pPeersPanel::hideEvent(QHideEvent* event)
 void P2pPeersPanel::reload()
 {
     const QByteArray selected = selectedKey();
-    m_table->setRowCount(0);
-    if (!m_knownPeers) return;
+    if (!m_knownPeers) {
+        m_model->setRows({});
+        onSelectionChanged();
+        return;
+    }
     const QList<P2pKnownPeer> peers = m_knownPeers->all();
+    QList<DisplayRow> rows;
+    rows.reserve(peers.size());
     for (const P2pKnownPeer& peer : peers) {
-        const int row = m_table->rowCount();
-        m_table->insertRow(row);
-        auto* id = new QTableWidgetItem(P2pWindowText::shortPlayerId(peer.playerKey));
-        id->setToolTip(plainToolTip(P2pWindowText::playerIdText(peer.playerKey)));
-        m_table->setItem(row, PlayerId, id);
-        auto* local = new QTableWidgetItem(peer.localName);
-        local->setData(Qt::UserRole, peer.playerKey);
-        m_table->setItem(row, LocalName, local);
-        auto* display = new QTableWidgetItem(peer.lastDisplayName);
-        display->setToolTip(plainToolTip(peer.lastDisplayName));
-        m_table->setItem(row, DisplayName, display);
+        DisplayRow row;
+        row.playerKey = peer.playerKey;
+        row.localName = peer.localName;
+        row.displayName = peer.lastDisplayName;
+        row.displayNameToolTip = plainToolTip(peer.lastDisplayName);
+        row.shortPlayerId = P2pWindowText::shortPlayerId(peer.playerKey);
+        row.playerIdToolTip = plainToolTip(P2pWindowText::playerIdText(peer.playerKey));
         const bool online = peer.isFriend && m_presence && m_presence->isOnline(peer.playerKey);
-        m_table->setItem(row, Friend, new QTableWidgetItem(online ? tr("オンライン") : peer.isFriend ? tr("友だち") : QString()));
-        m_table->setItem(row, Verified, new QTableWidgetItem(peer.verified ? tr("確認済み") : QString()));
-        m_table->setItem(row, Blocked, new QTableWidgetItem(peer.blocked ? tr("ブロック中") : QString()));
-        m_table->setItem(row, Games, new QTableWidgetItem(QString::number(peer.games)));
-        m_table->setItem(row, Unconfirmed, new QTableWidgetItem(QString::number(peer.unconfirmed)));
-        if (peer.playerKey == selected) m_table->selectRow(row);
+        row.friendText = online ? tr("オンライン") : peer.isFriend ? tr("友だち") : QString();
+        row.verifiedText = peer.verified ? tr("確認済み") : QString();
+        row.blockedText = peer.blocked ? tr("ブロック中") : QString();
+        row.gamesText = QString::number(peer.games);
+        row.unconfirmedText = QString::number(peer.unconfirmed);
+        rows.append(std::move(row));
+    }
+    m_model->setRows(std::move(rows));
+    const int selectedRow = m_model->rowForKey(selected);
+    if (selectedRow >= 0) {
+        m_table->selectRow(selectedRow);
+        m_table->selectionModel()->setCurrentIndex(m_model->index(selectedRow, kKeyColumn), QItemSelectionModel::NoUpdate);
     }
     onSelectionChanged();
 }
 
 QByteArray P2pPeersPanel::selectedKey() const
 {
-    const int row = m_table->currentRow();
-    return row < 0 || !m_table->item(row, kKeyColumn) ? QByteArray()
-                                                       : m_table->item(row, kKeyColumn)->data(Qt::UserRole).toByteArray();
+    if (!m_table || !m_table->selectionModel()) return QByteArray();
+    const QModelIndexList rows = m_table->selectionModel()->selectedRows();
+    if (!rows.isEmpty()) return m_model->index(rows.constFirst().row(), kKeyColumn).data(Qt::UserRole).toByteArray();
+    const QModelIndex idx = m_table->currentIndex();
+    return idx.isValid() && m_table->selectionModel()->isRowSelected(idx.row())
+        ? m_model->index(idx.row(), kKeyColumn).data(Qt::UserRole).toByteArray()
+        : QByteArray();
 }
 
 void P2pPeersPanel::onSelectionChanged()

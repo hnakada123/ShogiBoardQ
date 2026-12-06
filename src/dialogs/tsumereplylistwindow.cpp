@@ -45,7 +45,7 @@ protected:
 } // namespace
 
 TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const TsumeReplySurvey* survey, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_replay(replay)
     , m_survey(survey)
     , m_model(new TsumeReplyListModel(this))
@@ -101,8 +101,8 @@ TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const 
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = fontDecrease;
     fontOptions.increase = fontIncrease;
-    fontOptions.size = &TsumeshogiSettings::replyListWindowSize;
-    DialogFontScale::install(this, TsumeshogiSettings::tsumeReplyListFontSize, fontOptions);
+    fontOptions.size = TsumeshogiSettings::replyListWindowSize;
+    setupFontScale(TsumeshogiSettings::tsumeReplyListFontSize, fontOptions);
 
     if (m_survey) {
         connect(m_survey, &TsumeReplySurvey::changed, this, &TsumeReplyListWindow::refresh);

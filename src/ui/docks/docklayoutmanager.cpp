@@ -2,6 +2,7 @@
 /// @brief ドックレイアウト管理クラスの実装
 
 #include "appsettings.h"
+#include "automationmeta.h"
 #include "notificationpresenter.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
@@ -27,7 +28,7 @@ DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* dock
     // 保存した固定の状態にする
     setDocksLocked(DockSettings::docksLocked());
     if (m_savedLayoutsMenu) {
-        m_savedLayoutsMenu->setProperty("automationMenu", true);
+        AutomationMeta::exposeMenu(m_savedLayoutsMenu);
         updateSavedLayoutsMenu();
     }
 }
@@ -52,7 +53,7 @@ void DockLayoutManager::saveLayoutAs()
     dialog.setLabelText(tr("レイアウト名:"));
     dialog.setInputMode(QInputDialog::TextInput);
     dialog.ensurePolished();
-    DialogFontScale::install(&dialog, AppSettings::dockLayoutNameDialogFontSize, {&AppSettings::dockLayoutNameDialogSize});
+    DialogFontScale::install(&dialog, AppSettings::dockLayoutNameDialogFontSize, {AppSettings::dockLayoutNameDialogSize});
     const int result = dialog.exec();
     QString name = dialog.textValue();
     if (result != QDialog::Accepted || name.trimmed().isEmpty()) {

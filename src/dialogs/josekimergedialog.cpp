@@ -4,8 +4,7 @@
 #include "josekimergedialog.h"
 #include "dialogutils.h"
 
-#include "buttonstyles.h"
-#include "plaintooltip.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "fontsizehelper.h"
 #include "josekibook.h"
@@ -14,24 +13,120 @@
 #include "josekisettings.h"
 #include "kifumovedelegate.h"
 #include "kifupresentation.h"
+#include "plaintooltip.h"
 #include "sfenutils.h"
+#include "tablebuttondelegate.h"
 
-#include <QButtonGroup>
+#include <QAbstractTableModel>
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
 #include <QSet>
-#include <QTableWidget>
+#include <QTableView>
 #include <QVBoxLayout>
 
 namespace {
 constexpr QSize kMinimumSize{500, 400};
+
+enum MergeColumn {
+    ColPly = 0,
+    ColMove,
+    ColRegister,
+    ColStatus,
+    ColCount
+};
+
+QString mergeTr(const char *text)
+{
+    return QCoreApplication::translate("JosekiMergeDialog", text);
+}
 } // namespace
 
+/// 棋譜マージ一覧のテーブルモデル（セルウィジェットを使わず TableButtonDelegate で登録ボタンを描く）
+class JosekiMergeModel final : public QAbstractTableModel
+{
+public:
+    explicit JosekiMergeModel(QObject *parent = nullptr)
+        : QAbstractTableModel(parent)
+    {
+    }
+
+    void setRows(const QList<JosekiMergeDialog::Row> &rows, int currentPly)
+    {
+        beginResetModel();
+        m_rows = rows;
+        m_currentPly = currentPly;
+        endResetModel();
+    }
+
+    int rowCount(const QModelIndex &parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
+    }
+
+    int columnCount(const QModelIndex &parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : ColCount;
+    }
+
+    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
+        const JosekiMergeDialog::Row &row = m_rows.at(index.row());
+        switch (role) {
+        case Qt::DisplayRole:
+            switch (index.column()) {
+            case ColPly: return QString::number(row.ply);
+            case ColMove: return row.moveText;
+            case ColRegister: return row.registered ? mergeTr("登録済") : mergeTr("登録");
+            case ColStatus: return row.registered ? mergeTr("✓登録済") : QString();
+            default: return {};
+            }
+        case Qt::TextAlignmentRole:
+            if (index.column() == ColPly || index.column() == ColStatus) return static_cast<int>(Qt::AlignCenter);
+            return {};
+        case Qt::ForegroundRole:
+            if (index.column() == ColStatus && row.registered) return QColor(0, 128, 0);
+            return {};
+        case Qt::BackgroundRole:
+            if (row.ply == m_currentPly) return QColor(255, 255, 200);
+            return {};
+        default:
+            return {};
+        }
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override
+    {
+        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
+        switch (section) {
+        case ColPly: return mergeTr("手数");
+        case ColMove: return mergeTr("指し手");
+        case ColRegister: return mergeTr("登録");
+        case ColStatus: return mergeTr("状態");
+        default: return {};
+        }
+    }
+
+    Qt::ItemFlags flags(const QModelIndex &index) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return Qt::NoItemFlags;
+        if (index.column() == ColRegister && m_rows.at(index.row()).registered) {
+            return Qt::ItemIsSelectable;
+        }
+        return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+    }
+
+private:
+    QList<JosekiMergeDialog::Row> m_rows;
+    int m_currentPly = 0;
+};
+
 JosekiMergeDialog::JosekiMergeDialog(JosekiBookSession *session, const RecordLine &line, QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_session(session)
     , m_currentPly(line.currentPly)
 {
@@ -77,7 +172,7 @@ void JosekiMergeDialog::setupUi()
     m_targetFileLabel->setObjectName(QStringLiteral("mergeTargetLabel"));
     m_targetFileLabel->setWordWrap(true);
     m_targetFileLabel->setTextFormat(Qt::PlainText);
-    m_targetFileLabel->setStyleSheet(QStringLiteral("QLabel { font-weight: bold; }"));
+    AppTheme::setRole(m_targetFileLabel, AppTheme::Role::BoldText);
     mainLayout->addWidget(m_targetFileLabel);
 
     auto *descLabel = new QLabel(tr("棋譜の指し手を定跡に登録します。「登録」ボタンで個別に、「全て登録」で一括登録できます。"), this);
@@ -96,22 +191,23 @@ void JosekiMergeDialog::setupUi()
     engineNoteLabel->setWordWrap(true);
     mainLayout->addWidget(engineNoteLabel);
 
-    // === テーブル ===
-    m_tableWidget = new QTableWidget(this);
-    m_tableWidget->setItemDelegateForColumn(1, new KifuMoveDelegate(m_tableWidget));
-    m_registerButtons = new QButtonGroup(this);
-    connect(m_registerButtons, &QButtonGroup::idClicked, this, &JosekiMergeDialog::onRegisterButtonClicked);
-    m_tableWidget->setColumnCount(4);
-    m_tableWidget->setHorizontalHeaderLabels({tr("手数"), tr("指し手"), tr("登録"), tr("状態")});
-    m_tableWidget->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_tableWidget->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_tableWidget->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_tableWidget->setAlternatingRowColors(true);
-    m_tableWidget->verticalHeader()->setVisible(false);
-    m_tableWidget->horizontalHeader()->setStretchLastSection(true);
+    // === テーブル（Model/View + TableButtonDelegate） ===
+    m_model = new JosekiMergeModel(this);
+    m_tableView = new QTableView(this);
+    m_tableView->setModel(m_model);
+    m_tableView->setItemDelegateForColumn(ColMove, new KifuMoveDelegate(m_tableView));
+    m_tableView->setItemDelegateForColumn(ColRegister, new TableButtonDelegate(m_tableView));
+    m_tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tableView->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tableView->setAlternatingRowColors(true);
+    m_tableView->verticalHeader()->setVisible(false);
+    m_tableView->horizontalHeader()->setStretchLastSection(true);
+    m_tableView->viewport()->setMouseTracking(true);
+    connect(m_tableView, &QTableView::clicked, this, &JosekiMergeDialog::onTableClicked);
 
     mainLayout->addWidget(m_statusLabel);
-    mainLayout->addWidget(m_tableWidget, 1);
+    mainLayout->addWidget(m_tableView, 1);
 
     // === ボタン行 ===
     auto *buttonLayout = new QHBoxLayout();
@@ -123,11 +219,11 @@ void JosekiMergeDialog::setupUi()
     m_registerAllButton->setObjectName(QStringLiteral("registerAllMoves"));
     m_registerAllButton->setAutoDefault(false);
     m_registerAllButton->setToolTip(tr("全ての指し手を定跡に登録"));
-    m_registerAllButton->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_registerAllButton, AppTheme::Role::PrimaryAction);
     buttonLayout->addWidget(m_registerAllButton);
 
     m_closeButton = new QPushButton(tr("閉じる"), this);
-    m_closeButton->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(m_closeButton, AppTheme::Role::SecondaryAction);
     buttonLayout->addWidget(m_closeButton);
     mainLayout->addLayout(buttonLayout);
 
@@ -139,8 +235,8 @@ void JosekiMergeDialog::setupUi()
     fontOptions.maxSize = 20;
     fontOptions.decrease = m_fontDecreaseBtn;
     fontOptions.increase = m_fontIncreaseBtn;
-    fontOptions.size = &JosekiSettings::josekiMergeDialogSize;
-    const DialogFontScale *scale = DialogFontScale::install(this, JosekiSettings::josekiMergeDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiMergeDialogSize;
+    const DialogFontScale *scale = setupFontScale(JosekiSettings::josekiMergeDialogFontSize, fontOptions);
     connect(scale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &JosekiMergeDialog::fitRowsToFont);
 }
 
@@ -151,41 +247,12 @@ bool JosekiMergeDialog::isRegistered(const Row &row) const
 
 void JosekiMergeDialog::updateTable()
 {
-    const int rowCount = static_cast<int>(m_rows.size());
-    m_tableWidget->setRowCount(rowCount);
     bool hasUnregistered = false;
-    for (int i = 0; i < rowCount; ++i) {
-        const Row &row = m_rows.at(i);
-        auto *plyItem = new QTableWidgetItem(QString::number(row.ply));
-        plyItem->setTextAlignment(Qt::AlignCenter);
-        m_tableWidget->setItem(i, 0, plyItem);
-        auto *moveItem = new QTableWidgetItem(row.moveText);
-        m_tableWidget->setItem(i, 1, moveItem);
-
-        const bool registered = isRegistered(row);
-        hasUnregistered = hasUnregistered || !registered;
-        auto *registerBtn = new QPushButton(registered ? tr("登録済") : tr("登録"), this);
-        registerBtn->setAutoDefault(false);
-        registerBtn->setStyleSheet(ButtonStyles::tableRegisterButton());
-        registerBtn->setEnabled(!registered);
-        if (QAbstractButton *old = m_registerButtons->button(i)) m_registerButtons->removeButton(old);
-        m_registerButtons->addButton(registerBtn, i);
-        m_tableWidget->setCellWidget(i, 2, registerBtn);
-
-        auto *statusItem = new QTableWidgetItem();
-        statusItem->setTextAlignment(Qt::AlignCenter);
-        if (registered) {
-            statusItem->setText(tr("✓登録済"));
-            statusItem->setForeground(QColor(0, 128, 0));
-        }
-        m_tableWidget->setItem(i, 3, statusItem);
-
-        // 表示中の手の行を目立たせる
-        if (row.ply == m_currentPly) {
-            const QColor highlight(255, 255, 200);
-            for (QTableWidgetItem *item : {plyItem, moveItem, statusItem}) item->setBackground(highlight);
-        }
+    for (Row &row : m_rows) {
+        row.registered = isRegistered(row);
+        hasUnregistered = hasUnregistered || !row.registered;
     }
+    m_model->setRows(m_rows, m_currentPly);
     m_registerAllButton->setEnabled(hasUnregistered);
     // 行を入れてから列幅を合わせる（空の表で合わせると指し手が縦に折り返し、登録ボタンの文字が切れる）
     fitRowsToFont();
@@ -202,6 +269,12 @@ void JosekiMergeDialog::updateTargetLabel()
     m_targetFileLabel->setText(filePath.isEmpty() ? tr("マージ先: (未設定)")
                                                   : tr("マージ先: %1").arg(QFileInfo(filePath).fileName()));
     m_targetFileLabel->setToolTip(plainToolTip(filePath));
+}
+
+void JosekiMergeDialog::onTableClicked(const QModelIndex &index)
+{
+    if (!index.isValid() || index.column() != ColRegister) return;
+    onRegisterButtonClicked(index.row());
 }
 
 void JosekiMergeDialog::onRegisterButtonClicked(int index)
@@ -234,8 +307,8 @@ void JosekiMergeDialog::onRegisterAllButtonClicked()
 
 void JosekiMergeDialog::fitRowsToFont()
 {
-    m_tableWidget->verticalHeader()->setDefaultSectionSize(QFontMetrics(m_tableWidget->font()).height() + 16);
-    m_tableWidget->resizeRowsToContents();
+    m_tableView->verticalHeader()->setDefaultSectionSize(QFontMetrics(m_tableView->font()).height() + 16);
+    m_tableView->resizeRowsToContents();
     // 最後の「状態」の列は表の右端まで伸ばす（内容の幅に縮めない）
-    for (int column = 0; column < m_tableWidget->columnCount() - 1; ++column) m_tableWidget->resizeColumnToContents(column);
+    for (int column = 0; column < m_model->columnCount() - 1; ++column) m_tableView->resizeColumnToContents(column);
 }

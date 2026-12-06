@@ -27,7 +27,7 @@ QSpinBox* spinBox(QWidget* parent, const char* name, int min, int max, int value
 
 EvaluationChartSettingsDialog::EvaluationChartSettingsDialog(const EvaluationChartSettings& current,
                                                              const EvaluationChartAxes& axes, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     using S = EvaluationChartSettings;
     setObjectName(QStringLiteral("evalChartSettings"));
@@ -73,8 +73,8 @@ EvaluationChartSettingsDialog::EvaluationChartSettingsDialog(const EvaluationCha
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &AnalysisSettings::evalChartSettingsSize;
-    DialogFontScale::install(this, AppSettings::evaluationChartDialogFontSize, fontOptions);
+    fontOptions.size = AnalysisSettings::evalChartSettingsSize;
+    setupFontScale(AppSettings::evaluationChartDialogFontSize, fontOptions);
 }
 
 EvaluationChartSettingsDialog::~EvaluationChartSettingsDialog() = default;

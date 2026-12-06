@@ -19,7 +19,7 @@
 
 JosekiPlayOptionsDialog::JosekiPlayOptionsDialog(const JosekiPlayOptions &options, const QString &title,
                                                  QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_enabled(options.enabled)
 {
     setWindowTitle(title);
@@ -103,8 +103,8 @@ JosekiPlayOptionsDialog::JosekiPlayOptionsDialog(const JosekiPlayOptions &option
 
     setOptions(options);
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &JosekiSettings::josekiPlayOptionsDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiPlayOptionsDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiPlayOptionsDialogSize;
+    setupFontScale(JosekiSettings::josekiPlayOptionsDialogFontSize, fontOptions);
 }
 
 JosekiPlayOptionsDialog::~JosekiPlayOptionsDialog() = default;

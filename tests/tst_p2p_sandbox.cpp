@@ -27,15 +27,15 @@ class TestP2pSandbox : public QObject
     Q_OBJECT
 
 private:
-    /// 通信プロセスを制限つきで起動し、自己試験の結果を返す（起動できなければ空）
+    /// テスト専用の自己試験バイナリを制限つきで起動し、自己試験の結果を返す（起動できなければ空）
     static QJsonObject runSelfTest(PeerConfinement::Reach reach, const QStringList& targets, int* exitCode)
     {
         QProcess process;
-        process.setProgram(QStringLiteral(PEER_EXECUTABLE));
-        process.setArguments(QStringList{QStringLiteral("--sandbox-self-test")} + targets);
+        process.setProgram(QStringLiteral(PEER_SELFTEST_EXECUTABLE));
+        process.setArguments(targets);
         QString error;
         const std::unique_ptr<PeerConfinement> confinement =
-            PeerConfinement::apply(&process, QStringLiteral(PEER_EXECUTABLE), reach, &error);
+            PeerConfinement::apply(&process, QStringLiteral(PEER_SELFTEST_EXECUTABLE), reach, &error);
         if (!confinement) {
             qWarning() << "confinement:" << error;
             return {};
@@ -58,6 +58,7 @@ private slots:
     {
         if (!PeerConfinement::isSupported()) QSKIP("the communication process cannot be confined on this OS");
         QVERIFY2(QFileInfo(QStringLiteral(PEER_EXECUTABLE)).isExecutable(), PEER_EXECUTABLE);
+        QVERIFY2(QFileInfo(QStringLiteral(PEER_SELFTEST_EXECUTABLE)).isExecutable(), PEER_SELFTEST_EXECUTABLE);
     }
 
     void selfTestDeniesForbiddenOperations_data()

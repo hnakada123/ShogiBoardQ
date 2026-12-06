@@ -1,6 +1,6 @@
 //! 宛先の規則（protocol/ipc.md 5章）と、すべてのダイヤルに規則を掛ける Transport の包み
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -21,6 +21,8 @@ pub const FAILED_ADDR_BACKOFF: Duration = Duration::from_secs(60);
 const MAX_FAILED_ENTRIES: usize = 1024;
 /// 覚える協力ノードの宛先の上限（指定は16件まで。Identify で知った同じノードの別の宛先を含む）
 const MAX_NODE_ADDRS: usize = 64;
+/// 利用者が許可した私設アドレスの記憶上限（FIFO で古い項目から追い出す）
+const MAX_ALLOWED_PRIVATE: usize = 64;
 
 /// IP アドレスの区分
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -255,19 +257,25 @@ pub fn peer_id_of(addr: &Multiaddr) -> Option<PeerId> {
     }
 }
 
+/// 宛先の規則の可変状態（単一 Mutex で管理し、入れ子ロックと一貫性ズレを防ぐ）
+#[derive(Default)]
+struct PolicyState {
+    /// 利用者が指定した協力ノードの宛先（relay_only のとき、直接つないでよい宛先）
+    node_addrs: HashSet<Multiaddr>,
+    /// 利用者が指定した協力ノード（relay_only のとき、中継として使ってよいピア）
+    node_peers: HashSet<PeerId>,
+    /// 利用者が許可した私設アドレス（internet の招待の allowPrivate。FIFO で上限を保つ）
+    allowed_private: VecDeque<IpAddr>,
+    /// 失敗した宛先と時刻
+    failed: HashMap<Multiaddr, Instant>,
+}
+
 /// 宛先の規則
 pub struct AddrPolicy {
     profile: Profile,
     /// 直接接続を使わない（直接つなぐ相手は協力ノードだけ。ほかの相手へは協力ノードの中継経由でだけつなぐ）
     relay_only: bool,
-    /// 利用者が指定した協力ノードの宛先（relay_only のとき、直接つないでよい宛先）
-    node_addrs: Mutex<HashSet<Multiaddr>>,
-    /// 利用者が指定した協力ノード（relay_only のとき、中継として使ってよいピア）
-    node_peers: Mutex<HashSet<PeerId>>,
-    /// 利用者が許可した私設アドレス（internet の招待の allowPrivate）
-    allowed_private: Mutex<HashSet<IpAddr>>,
-    /// 失敗した宛先と時刻
-    failed: Mutex<HashMap<Multiaddr, Instant>>,
+    state: Mutex<PolicyState>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -282,21 +290,18 @@ impl AddrPolicy {
         AddrPolicy {
             profile,
             relay_only,
-            node_addrs: Mutex::new(HashSet::new()),
-            node_peers: Mutex::new(HashSet::new()),
-            allowed_private: Mutex::new(HashSet::new()),
-            failed: Mutex::new(HashMap::new()),
+            state: Mutex::new(PolicyState::default()),
         }
     }
 
     /// IP の区分が、この profile の宛先として使えるか（利用者の許可を含む）
-    fn ip_usable(&self, ip: IpAddr) -> bool {
+    fn ip_usable_in(&self, state: &PolicyState, ip: IpAddr) -> bool {
         match (self.profile, classify(ip)) {
             (_, IpClass::Forbidden) => false,
             (Profile::Local, IpClass::Loopback | IpClass::Private) => true,
             (Profile::Local, IpClass::Public) => false,
             (Profile::Internet, IpClass::Public) => true,
-            (Profile::Internet, IpClass::Private) => lock(&self.allowed_private).contains(&ip),
+            (Profile::Internet, IpClass::Private) => state.allowed_private.contains(&ip),
             (Profile::Internet, IpClass::Loopback) => false,
         }
     }
@@ -305,46 +310,56 @@ impl AddrPolicy {
     /// profile で使えない宛先は覚えない
     pub fn allow_node(&self, peer: PeerId, addr: &Multiaddr) {
         let base = without_peer_id(addr);
-        if is_circuit(&base) || !self.profile_allows(&base) {
+        if is_circuit(&base) {
             return;
         }
-        let mut addrs = lock(&self.node_addrs);
-        if addrs.len() < MAX_NODE_ADDRS {
-            addrs.insert(base);
-            lock(&self.node_peers).insert(peer);
+        let mut state = lock(&self.state);
+        if !self.profile_allows_in(&state, &base) {
+            return;
+        }
+        if state.node_addrs.len() < MAX_NODE_ADDRS {
+            state.node_addrs.insert(base);
+            state.node_peers.insert(peer);
         }
     }
 
     /// 「直接接続を使わない」のとき、最初につなぐ相手が協力ノードか。
     /// 相手の直接のアドレスにも、利用者が指定していない中継にも、自分の IP を見せない
-    fn first_hop_allowed(&self, addr: &Multiaddr) -> bool {
+    fn first_hop_allowed_in(&self, state: &PolicyState, addr: &Multiaddr) -> bool {
         if !self.relay_only {
             return true;
         }
         match relay_of(addr) {
             // 中継経由: 中継が協力ノードであること（中継そのものへの接続は、直接の宛先として下の規則に掛かる）
-            Some(relay) => lock(&self.node_peers).contains(&relay),
+            Some(relay) => state.node_peers.contains(&relay),
             // 直接: 協力ノードの宛先であること
-            None => lock(&self.node_addrs).contains(&without_peer_id(addr)),
+            None => state.node_addrs.contains(&without_peer_id(addr)),
         }
     }
 
     /// この profile の宛先として形と IP の区分が合うか
-    fn profile_allows(&self, addr: &Multiaddr) -> bool {
+    fn profile_allows_in(&self, state: &PolicyState, addr: &Multiaddr) -> bool {
         if has_dns(addr) || !has_known_shape(addr) {
             return false;
         }
         match addr.iter().next() {
-            Some(Protocol::Ip4(_)) | Some(Protocol::Ip6(_)) => first_ip(addr).is_some_and(|ip| self.ip_usable(ip)),
+            Some(Protocol::Ip4(_)) | Some(Protocol::Ip6(_)) => {
+                first_ip(addr).is_some_and(|ip| self.ip_usable_in(state, ip))
+            }
             // /p2p/<relay>/p2p-circuit/... は中継のピアへの接続で規則を掛ける
             Some(Protocol::P2p(_)) => is_circuit(addr),
             _ => false,
         }
     }
 
+    fn usable_in(&self, state: &PolicyState, addr: &Multiaddr) -> bool {
+        self.profile_allows_in(state, addr) && self.first_hop_allowed_in(state, addr)
+    }
+
     /// 招待などで得た宛先を、この profile と設定で使えるか（失敗の待ちは見ない）
     pub fn usable(&self, addr: &Multiaddr) -> bool {
-        self.profile_allows(addr) && self.first_hop_allowed(addr)
+        let state = lock(&self.state);
+        self.usable_in(&state, addr)
     }
 
     /// 私設アドレスか（internet の招待で利用者に見せるもの）
@@ -352,11 +367,17 @@ impl AddrPolicy {
         first_ip(addr).is_some_and(|ip| classify(ip) == IpClass::Private)
     }
 
-    /// 利用者が許可した私設アドレスを足す
+    /// 利用者が許可した私設アドレスを足す（上限超過時は最古を追い出す）
     pub fn allow_private(&self, addr: &Multiaddr) {
         if let Some(ip) = first_ip(addr) {
             if classify(ip) == IpClass::Private {
-                lock(&self.allowed_private).insert(ip);
+                let mut state = lock(&self.state);
+                if !state.allowed_private.contains(&ip) {
+                    if state.allowed_private.len() >= MAX_ALLOWED_PRIVATE {
+                        state.allowed_private.pop_front();
+                    }
+                    state.allowed_private.push_back(ip);
+                }
             }
         }
     }
@@ -436,12 +457,12 @@ impl AddrPolicy {
 
     /// ダイヤルしてよいか（失敗の待ちも見る）
     pub fn allows_dial(&self, addr: &Multiaddr) -> bool {
-        if !self.usable(addr) {
+        let state = lock(&self.state);
+        if !self.usable_in(&state, addr) {
             return false;
         }
         let key = without_peer_id(addr);
-        let failed = lock(&self.failed);
-        match failed.get(&key) {
+        match state.failed.get(&key) {
             Some(at) => at.elapsed() >= FAILED_ADDR_BACKOFF,
             None => true,
         }
@@ -449,19 +470,20 @@ impl AddrPolicy {
 
     /// 失敗した宛先を覚える
     pub fn record_failure(&self, addr: &Multiaddr) {
-        let mut failed = lock(&self.failed);
-        failed.retain(|_, at| at.elapsed() < FAILED_ADDR_BACKOFF);
-        if failed.len() < MAX_FAILED_ENTRIES {
-            failed.insert(without_peer_id(addr), Instant::now());
+        let mut state = lock(&self.state);
+        state.failed.retain(|_, at| at.elapsed() < FAILED_ADDR_BACKOFF);
+        if state.failed.len() < MAX_FAILED_ENTRIES {
+            state.failed.insert(without_peer_id(addr), Instant::now());
         }
     }
 
     /// 使える宛先だけを、上限まで残す
     pub fn filter_addrs(&self, addrs: impl IntoIterator<Item = Multiaddr>) -> Vec<Multiaddr> {
+        let state = lock(&self.state);
         let mut out: Vec<Multiaddr> = Vec::new();
         for a in addrs {
             let a = without_peer_id(&a);
-            if self.usable(&a) && !out.contains(&a) {
+            if self.usable_in(&state, &a) && !out.contains(&a) {
                 out.push(a);
                 if out.len() >= MAX_ADDRS_PER_PEER {
                     break;
@@ -846,5 +868,19 @@ mod tests {
         assert!(p.allows_dial(&a));
         p.record_failure(&a);
         assert!(!p.allows_dial(&a));
+    }
+
+    #[test]
+    fn allowed_private_is_bounded() {
+        let p = AddrPolicy::new(Profile::Internet, false);
+        for i in 1..=(MAX_ALLOWED_PRIVATE + 5) {
+            let a = ma(&format!("/ip4/10.0.0.{}/tcp/4001", i));
+            p.allow_private(&a);
+        }
+        // 最古の5件は追い出され、新しい上限件数だけが残る
+        assert!(!p.usable(&ma("/ip4/10.0.0.1/tcp/4001")));
+        assert!(!p.usable(&ma("/ip4/10.0.0.5/tcp/4001")));
+        assert!(p.usable(&ma("/ip4/10.0.0.6/tcp/4001")));
+        assert!(p.usable(&ma(&format!("/ip4/10.0.0.{}/tcp/4001", MAX_ALLOWED_PRIVATE + 5))));
     }
 }

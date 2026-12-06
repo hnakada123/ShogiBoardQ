@@ -15,7 +15,7 @@
 #include <QTemporaryDir>
 #include <QToolButton>
 #include "gameinfopane.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "commenteditorpanel.h"
 #include "game_info_table_helper.h"
 #include "header_drag_helper.h"
@@ -238,7 +238,8 @@ private slots:
                     inComment = button;
             }
             QVERIFY2(inComment, qPrintable(name));
-            QCOMPARE(gameInfo->styleSheet(), ButtonStyles::panelToolButton());
+            QCOMPARE(AppTheme::roleOf(gameInfo), AppTheme::Role::PanelTool);
+            QCOMPARE(AppTheme::roleOf(inComment), AppTheme::Role::PanelTool);
             QCOMPARE(inComment->styleSheet(), gameInfo->styleSheet());
             QCOMPARE(inComment->iconSize(), gameInfo->iconSize());
             QCOMPARE(inComment->minimumSize(), gameInfo->minimumSize());

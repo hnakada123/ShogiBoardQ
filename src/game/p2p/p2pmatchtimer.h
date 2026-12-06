@@ -63,6 +63,12 @@ public:
         return m_disconnectedTotal + (m_disconnectStart >= 0 ? now - m_disconnectStart : 0);
     }
 
+    qint64 myTurnStart() const { return m_myTurnStart; }
+    qint64 observeStart() const { return m_observeStart; }
+    qint64 disconnectedAtObserveStart() const { return m_disconnectedAtObserveStart; }
+    qint64 disconnectedTotalClosed() const { return m_disconnectedTotal; }
+    qint64 disconnectStart() const { return m_disconnectStart; }
+
 private:
     qint64 m_myTurnStart = 0;
     bool m_myTurnStarted = false;

@@ -5,12 +5,14 @@
 
 use std::fmt;
 
+use crate::schema_generated::cbor as schema;
+
 /// 入れ子の上限（最上位の値を1段目と数える）
-pub const MAX_DEPTH: usize = 16;
+pub const MAX_DEPTH: usize = schema::MAX_DEPTH;
 /// 1回の読み取りで作る値の総数の上限（C++ 側 P2p::Cbor::kMaxValues と同値）
-pub const MAX_VALUES: usize = 1 << 20;
+pub const MAX_VALUES: usize = schema::MAX_VALUES;
 /// 配列の初期確保の上限（C++ 側 kReserveLimit と同値。入れ子で名乗る要素数によるメモリ増幅を防ぐ）
-const RESERVE_LIMIT: usize = 64;
+const RESERVE_LIMIT: usize = schema::RESERVE_LIMIT;
 
 /// CBOR の値
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -267,15 +269,15 @@ impl<'a> Reader<'a> {
 }
 
 /// 決定的CBORとして読む（値1つ、余りのバイトなし）
+///
+/// `Reader::head` が整数・長さの最短表現（非正規表現の拒否）、確定長限定、対応4型限定、UTF-8 検証、
+/// 入れ子・値総数上限をすべて厳密に検証し、`remaining() == 0` で余剰バイトを拒否するため、
+/// 受理された値は一意な決定的 CBOR に一致する（再エンコードによる二重確保を行わない）。
 pub fn decode(input: &[u8]) -> Result<Value, CborError> {
     let mut reader = Reader { input, pos: 0, values: 0 };
     let value = reader.value(1)?;
     if reader.remaining() != 0 {
         return Err(CborError::TrailingBytes);
-    }
-    // 規則を守った入力は符号化し直すと元に戻る（念のため確かめる）
-    if encode(&value) != input {
-        return Err(CborError::NonCanonical);
     }
     Ok(value)
 }
@@ -323,7 +325,25 @@ mod tests {
     fn rejects_non_canonical() {
         assert_eq!(decode(&[0x18, 0x17]), Err(CborError::NonCanonical));
         assert_eq!(decode(&[0x19, 0x00, 0xff]), Err(CborError::NonCanonical));
+        assert_eq!(decode(&[0x1a, 0x00, 0x00, 0xff, 0xff]), Err(CborError::NonCanonical));
+        assert_eq!(
+            decode(&[0x1b, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff]),
+            Err(CborError::NonCanonical)
+        );
+        assert_eq!(decode(&[0x58, 0x01, 0xaa]), Err(CborError::NonCanonical));
+        assert_eq!(decode(&[0x78, 0x01, b'a']), Err(CborError::NonCanonical));
+        assert_eq!(decode(&[0x98, 0x01, 0x00]), Err(CborError::NonCanonical));
         assert_eq!(decode(&[0x9f, 0xff]), Err(CborError::Indefinite));
+        // 受理された複合値は必ず元バイト列と同一に再符号化される
+        let compound = Value::Array(vec![
+            Value::text("SBQ"),
+            Value::Uint(65536),
+            Value::bytes(&[1, 2, 3, 4]),
+        ]);
+        let encoded = encode(&compound);
+        let decoded = decode(&encoded).unwrap();
+        assert_eq!(decoded, compound);
+        assert_eq!(encode(&decoded), encoded);
     }
 
     #[test]

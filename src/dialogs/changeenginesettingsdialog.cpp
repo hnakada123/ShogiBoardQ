@@ -6,7 +6,7 @@
 #include "enginesettingsoptionhandler.h"
 #include "enginedialogsettings.h"
 #include "engineprofilestore.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "ui_changeenginesettingsdialog.h"
 
 #include <QGroupBox>
@@ -18,7 +18,7 @@ constexpr QSize kMinimumSize{400, 300};
 // 将棋エンジンの設定を変更するダイアログ
 ChangeEngineSettingsDialog::ChangeEngineSettingsDialog(const EngineEntry& engine,
                                                        QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , ui(std::make_unique<Ui::ChangeEngineSettingsDialog>())
     , m_optionHandler(std::make_unique<EngineSettingsOptionHandler>(this))   // 所有は unique_ptr だけ（QObject の親にしない）
 {
@@ -80,7 +80,7 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     // ボタンスタイルを適用
-    ui->restoreButton->setStyleSheet(ButtonStyles::undoRedo());
+    AppTheme::setRole(ui->restoreButton, AppTheme::Role::SecondaryAction);
 
     // ダイアログの最小サイズを設定（リサイズ可能にする）
     this->setMinimumSize(kMinimumSize);
@@ -90,8 +90,8 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     fontOptions.maxSize = 20;
     fontOptions.decrease = ui->fontDecreaseButton;
     fontOptions.increase = ui->fontIncreaseButton;
-    fontOptions.size = &EngineDialogSettings::engineSettingsDialogSize;
-    DialogFontScale::install(this, EngineDialogSettings::engineSettingsFontSize, fontOptions);
+    fontOptions.size = EngineDialogSettings::engineSettingsDialogSize;
+    setupFontScale(EngineDialogSettings::engineSettingsFontSize, fontOptions);
 }
 
 void ChangeEngineSettingsDialog::createPonderWidgets(QVBoxLayout* layout)

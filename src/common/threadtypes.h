@@ -15,4 +15,9 @@ inline CancelFlag makeCancelFlag()
     return std::make_shared<std::atomic_bool>(false);
 }
 
+inline bool isCanceled(const CancelFlag& flag)
+{
+    return flag && flag->load(std::memory_order_relaxed);
+}
+
 #endif // THREADTYPES_H

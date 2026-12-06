@@ -9,24 +9,7 @@ namespace GameSettings {
 
 ListSetting<int> gameInfoColumnWidths()
 {
-    const ListSetting<int> widths{QStringLiteral("GameInfo/columnWidths"), "width"};
-    // 以前の版は項目名の列幅だけを1つの値で保存していた
-    const Setting<int> legacy{"GameInfo/keyColumnWidth", 0};
-    if (legacy.isSaved()) {
-        widths.set({qMax(0, legacy())});
-        legacy.remove();
-    }
-    return widths;
-}
-
-const Setting<QSize>& jishogiScoreDialogSize()
-{
-    static const Setting<QSize> size{"JishogiScore/dialogSize", QSize(660, 640)};
-    // 以前の版の小さいレイアウトで保存した大きさは捨て、比較表の標準の大きさから始める
-    const QSize saved = size();
-    if (saved.width() < kJishogiScoreDialogMinimumSize.width() || saved.height() < kJishogiScoreDialogMinimumSize.height())
-        size.remove();
-    return size;
+    return ListSetting<int>{QStringLiteral("GameInfo/columnWidths"), "width"};
 }
 
 } // namespace GameSettings

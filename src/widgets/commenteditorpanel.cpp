@@ -5,7 +5,7 @@
 #include "toolbarwidth.h"
 #include "fontsizecontrol.h"
 #include "editactions.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "gamesettings.h"
 #include "logcategories.h"
 
@@ -351,14 +351,14 @@ void CommentEditorPanel::buildCommentToolbar(QWidget* parentWidget)
     }
 
     m_editingLabel = new QLabel(tr("修正中"), m_commentToolbar);
-    m_editingLabel->setStyleSheet(QStringLiteral("QLabel { color: red; font-weight: bold; }"));
+    AppTheme::setRole(m_editingLabel, AppTheme::Role::ErrorBoldText);
     m_editingLabel->setVisible(false);
 
     m_btnUpdateComment = new QPushButton(tr("コメント更新"), m_commentToolbar);
     m_btnUpdateComment->setObjectName(QStringLiteral("kifuCommentApply"));
     m_btnUpdateComment->setToolTip(tr("編集したコメントを棋譜に反映する (Ctrl+Enter)"));
     m_btnUpdateComment->setFixedHeight(24);
-    m_btnUpdateComment->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_btnUpdateComment, AppTheme::Role::PrimaryAction);
     connect(m_btnUpdateComment, &QPushButton::clicked, this, &CommentEditorPanel::onUpdateCommentClicked);
 
     toolbarLayout->addWidget(m_btnFontDecrease);

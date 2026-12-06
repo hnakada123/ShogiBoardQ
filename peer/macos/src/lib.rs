@@ -8,16 +8,21 @@
 
 #![cfg(target_os = "macos")]
 
-use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
+#[cfg(feature = "self-test")]
+use std::ffi::c_uint;
 use std::ptr::null_mut;
 
 /// ptrace の要求: デバッガなどがこのプロセスに接続するのを断る（sys/ptrace.h）
 const PT_DENY_ATTACH: c_int = 31;
 /// sysctl の値を読む領域の大きさ（自己試験用。ほかのプロセスの引数（kern.argmax は既定で 1 MiB）が入る大きさ）
+#[cfg(feature = "self-test")]
 const SYSCTL_BUFFER_BYTES: usize = 2 * 1024 * 1024;
 /// プロセスの一覧を読む領域の PID の数（自己試験用。読めたかだけを見るので、全部が入らなくてもよい）
+#[cfg(feature = "self-test")]
 const PID_LIST_CAPACITY: usize = 4096;
 /// 実行ファイルの場所を読む領域の大きさ（libproc.h の PROC_PIDPATHINFO_MAXSIZE）
+#[cfg(feature = "self-test")]
 const PID_PATH_BYTES: usize = 4 * 1024;
 
 extern "C" {
@@ -27,6 +32,10 @@ extern "C" {
     /// このプロセス（pid）にサンドボックスが掛かっていれば 0 以外（operation が NULL のとき）
     fn sandbox_check(pid: c_int, operation: *const c_char, filter_type: c_int, ...) -> c_int;
     fn ptrace(request: c_int, pid: c_int, addr: *mut c_char, data: c_int) -> c_int;
+}
+
+#[cfg(feature = "self-test")]
+extern "C" {
     fn fork() -> c_int;
     fn _exit(status: c_int) -> !;
     fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> c_int;
@@ -64,6 +73,7 @@ extern "C" {
 }
 
 /// 直前の呼び出しの errno
+#[cfg(feature = "self-test")]
 fn last_errno() -> i32 {
     std::io::Error::last_os_error().raw_os_error().unwrap_or(0)
 }
@@ -130,6 +140,7 @@ pub fn deny_attach() -> Result<(), String> {
 
 /// sysctl の値を名前で読めるか（自己試験用。値そのものは返さない）。読めれば Ok(読んだバイト数)、読めなければ
 /// Err(errno。サンドボックスが拒否したときは EPERM)
+#[cfg(feature = "self-test")]
 pub fn sysctl_by_name(name: &str) -> Result<usize, i32> {
     let name = CString::new(name).map_err(|_| 0)?;
     let mut buffer = vec![0u8; SYSCTL_BUFFER_BYTES];
@@ -154,6 +165,7 @@ pub fn sysctl_by_name(name: &str) -> Result<usize, i32> {
 
 /// sysctl の値を MIB（整数の列。例えば kern.procargs2 は [CTL_KERN, KERN_PROCARGS2, pid]）で読めるか（自己試験用）。
 /// 読めれば Ok(読んだバイト数)、読めなければ Err(errno。サンドボックスが拒否したときは EPERM)
+#[cfg(feature = "self-test")]
 pub fn sysctl_mib(mib: &[i32]) -> Result<usize, i32> {
     let mut name: Vec<c_int> = mib.to_vec();
     let count = c_uint::try_from(name.len()).map_err(|_| 0)?;
@@ -179,6 +191,7 @@ pub fn sysctl_mib(mib: &[i32]) -> Result<usize, i32> {
 }
 
 /// プロセスを複製できる（自己試験用。複製できたら子はすぐ終わる）
+#[cfg(feature = "self-test")]
 pub fn can_fork() -> bool {
     // SAFETY: 子は何も触らずに _exit だけを呼ぶ（async-signal-safe な関数だけ）
     let child = unsafe { fork() };
@@ -196,6 +209,7 @@ pub fn can_fork() -> bool {
 
 /// 動いているプロセスの一覧を libproc（proc_listallpids）で読めるか（自己試験用。一覧そのものは返さない）。読めれば
 /// Ok(PID の数)、読めなければ Err(errno。サンドボックスが拒否したときは EPERM)
+#[cfg(feature = "self-test")]
 pub fn list_all_pids() -> Result<usize, i32> {
     let mut buffer = vec![c_int::default(); PID_LIST_CAPACITY];
     let bytes = c_int::try_from(std::mem::size_of_val(buffer.as_slice())).map_err(|_| 0)?;
@@ -209,6 +223,7 @@ pub fn list_all_pids() -> Result<usize, i32> {
 
 /// プロセス（pid）の実行ファイルの場所を libproc（proc_pidpath）で読めるか（自己試験用。場所そのものは返さない）。
 /// 読めれば Ok(バイト数)、読めなければ Err(errno。サンドボックスが拒否したときは EPERM)
+#[cfg(feature = "self-test")]
 pub fn pid_path(pid: i32) -> Result<usize, i32> {
     let mut buffer = vec![0u8; PID_PATH_BYTES];
     let size = u32::try_from(buffer.len()).map_err(|_| 0)?;

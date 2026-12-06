@@ -30,7 +30,7 @@
 namespace Samples = BoardAppearanceSamples;
 
 BoardAppearanceDialog::BoardAppearanceDialog(QWidget* parent)
-    : QDialog(parent), m_picker(new QColorDialog(this))
+    : AppDialog(parent), m_picker(new QColorDialog(this))
 {
     setWindowTitle(tr("対局画面の外観"));
     m_opening = BoardAppearance::instance().state();
@@ -78,10 +78,10 @@ BoardAppearanceDialog::BoardAppearanceDialog(QWidget* parent)
     refreshButtons();
     // 文字の大きさと、閉じたときに保存する大きさ（色の選択も同じ）
     DialogFontScale::Options dialogOptions;
-    dialogOptions.size = &AppearanceSettings::boardColorDialogSize;
-    DialogFontScale::install(this, AppearanceSettings::boardColorsDialogFontSize, dialogOptions);
+    dialogOptions.size = AppearanceSettings::boardColorDialogSize;
+    setupFontScale(AppearanceSettings::boardColorsDialogFontSize, dialogOptions);
     DialogFontScale::Options pickerOptions;
-    pickerOptions.size = &AppearanceSettings::boardColorPickerSize;
+    pickerOptions.size = AppearanceSettings::boardColorPickerSize;
     DialogFontScale::install(m_picker, AppearanceSettings::colorPickerDialogFontSize, pickerOptions);
 }
 

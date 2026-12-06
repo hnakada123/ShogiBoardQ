@@ -1,14 +1,14 @@
 #ifndef FONTSETTINGSDIALOG_H
 #define FONTSETTINGSDIALOG_H
 
-#include <QDialog>
+#include "appdialog.h"
 
 class QCheckBox;
 class QFontComboBox;
 class QLabel;
 
 /// GUI共通の書体をプレビューし、確定時に保存・反映する。
-class FontSettingsDialog : public QDialog
+class FontSettingsDialog : public AppDialog
 {
     Q_OBJECT
 public:

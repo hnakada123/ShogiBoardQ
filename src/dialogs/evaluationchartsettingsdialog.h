@@ -4,7 +4,7 @@
 /// @file evaluationchartsettingsdialog.h
 /// @brief 評価値グラフの表示設定のダイアログ
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "evaluationchartrange.h"
 
@@ -17,7 +17,7 @@ class QSpinBox;
  * 値の範囲は EvaluationChartSettings の定数で決まる。決めた値は settings() で受け取り、
  * EvaluationChartWidget::setChartSettings に渡す。
  */
-class EvaluationChartSettingsDialog : public QDialog
+class EvaluationChartSettingsDialog : public AppDialog
 {
     Q_OBJECT
 

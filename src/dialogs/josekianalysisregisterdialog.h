@@ -4,7 +4,7 @@
 /// @file josekianalysisregisterdialog.h
 /// @brief 棋譜解析の結果をまとめて定跡に登録する範囲のダイアログ（結果の表の右クリック「結果をまとめて定跡に登録...」）
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "settingsformbinding.h"
 
@@ -17,7 +17,7 @@ class QSpinBox;
  *
  * 手番の選択は保存し、次に開いたときに戻す（手数の範囲は解析した手順で決まるので保存しない）。
  */
-class JosekiAnalysisRegisterDialog : public QDialog
+class JosekiAnalysisRegisterDialog : public AppDialog
 {
     Q_OBJECT
 

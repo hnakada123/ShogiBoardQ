@@ -4,7 +4,7 @@
 /// @file tsumeshogisearchdialog.h
 /// @brief 詰み探索専用の条件設定ダイアログ
 
-#include <QDialog>
+#include "appdialog.h"
 #include <memory>
 #include <optional>
 
@@ -23,7 +23,7 @@ class TsumeShogiSearchDialog;
  * 探索の制限時間の欄とラジオの組（時間を指定・時間無制限）は SettingsFormBinding で設定と結び、
  * 「探索開始」（accept）でエンジンの選択と一緒に保存する。
  */
-class TsumeShogiSearchDialog : public QDialog
+class TsumeShogiSearchDialog : public AppDialog
 {
     Q_OBJECT
 

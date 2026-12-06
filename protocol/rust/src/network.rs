@@ -2,6 +2,7 @@
 
 use crate::cbor::Value;
 use crate::hash::h;
+use crate::schema_generated::network as schema;
 
 /// ネットワークの使い方
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,28 +34,25 @@ pub struct NetworkSpec {
 /// 参加できるネットワークの一覧（README 1.1節）
 pub const NETWORKS: &[NetworkSpec] = &[
     NetworkSpec {
-        name: "sbq-local-1",
+        name: schema::LOCAL_NAME,
         profile: Profile::Local,
         expires_with_build: false,
     },
     NetworkSpec {
-        name: "sbq-limited-1",
+        name: schema::INTERNET_NAME,
         profile: Profile::Internet,
         expires_with_build: true,
     },
 ];
 
-/// ビルドの使用期限（ビルドした日からの日数。実装仕様 3.1節）。対局・UI側（C++）の日数も、CMake がこの行から読む
-/// （行の形 `pub const BUILD_LIFETIME_DAYS: u64 = <数>;` を変えない）
-pub const BUILD_LIFETIME_DAYS: u64 = 180;
+/// ビルドの使用期限（ビルドした日からの日数。実装仕様 3.1節）。protocol/schema.json が単一正本
+pub const BUILD_LIFETIME_DAYS: u64 = schema::BUILD_LIFETIME_DAYS;
 
 /// Identify で示すプロトコルの版（README 1.1節。相手のこの値で接続を断らない）
-pub const IDENTIFY_PROTOCOL: &str = "/shogiboardq/1.0.0";
+pub const IDENTIFY_PROTOCOL: &str = schema::IDENTIFY_PROTOCOL;
 
-/// ローカルのネットワーク（同じ PC・同じ LAN）の待受のポート（TCP と UDP。README 1.1節・ipc.md 5章）。起動のたびに
-/// 変わると、招待する側の PC のファイアウォールで許可するポートを決められない。対局・UI側の案内の文も、CMake が
-/// この行から読む（行の形 `pub const LAN_PORT: u16 = <数>;` を変えない）
-pub const LAN_PORT: u16 = 48210;
+/// ローカルのネットワーク（同じ PC・同じ LAN）の待受のポート（TCP と UDP。protocol/schema.json が単一正本）
+pub const LAN_PORT: u16 = schema::LAN_PORT;
 
 /// 名前のネットワークを探す（一覧にない名前は None）
 pub fn find(name: &str) -> Option<NetworkSpec> {

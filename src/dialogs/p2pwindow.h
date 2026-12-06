@@ -4,7 +4,7 @@
 /// @file p2pwindow.h
 /// @brief P2P対局のウィンドウ（接続・招待・対局中・記録・相手・設定。実装仕様 11章）
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QPointer>
 
 #include "p2plobbyservice.h"
@@ -37,7 +37,7 @@ class QTabWidget;
  * 接続・招待・対局の操作は意図のシグナルで知らせる（受けるのは P2pGameUiController。投了と合意中断はメニューと
  * 同じ QAction を通る）。
  */
-class P2pWindow : public QDialog
+class P2pWindow : public AppDialog
 {
     Q_OBJECT
 public:

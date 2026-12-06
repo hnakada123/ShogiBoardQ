@@ -15,7 +15,7 @@
 #
 # Prerequisites:
 #   - GCC / Clang（C++17 対応）
-#   - Qt 6.x (Widgets, Charts, Network, Multimedia, LinguistTools)
+#   - Qt 6.x (Widgets, Network, Multimedia, LinguistTools)
 #   - CMake 3.16+
 #   - Ninja（推奨）
 #   - Rust 1.85+（cargo）と libsodium 1.0.18+（P2P対局。QtKeychain は任意）
@@ -492,7 +492,7 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 python3 scripts/qt_licenses.py stage --build-dir "$BUILD_DIR" \
     --notices "${SHOGIBOARDQ_QT_LICENSE_DIR:-${BUILD_DIR}/qt-licenses}" \
     --destination "${APPDIR}/usr/share/licenses/ShogiBoardQ" \
-    --modules qtbase qtcharts qtmultimedia qtsvg qttranslations qtwayland
+    --modules qtbase qtmultimedia qtsvg qttranslations qtwayland
 # Qt 以外の同梱ライブラリ（Arch Linux のパッケージ）のライセンス本文と一覧。
 # 「バージョン情報」の「同梱ライブラリのライセンス一覧」で表示する。
 python3 scripts/bundled_licenses.py --appdir "$APPDIR" --qt-plugins "$QT_PLUGINS_SRC" \

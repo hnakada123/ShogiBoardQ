@@ -2,9 +2,9 @@
 /// @brief SFEN局面集ビューアダイアログクラスの実装
 
 #include "sfencollectiondialog.h"
+#include "automationmeta.h"
 #include "dialogutils.h"
-#include "runoffthread.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "plaintooltip.h"
 #include "boardviewerwidget.h"
 #include "shogiboard.h"
@@ -13,30 +13,32 @@
 #include "appsettings.h"
 #include "dialogfontscale.h"
 #include "sfenutils.h"
-#include "positioncollectionfile.h"
 #include "recentfilesmenu.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QLabel>
-#include <QMenu>
+#include <QCoreApplication>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMenu>
+#include <QPushButton>
+#include <QVBoxLayout>
 
 namespace {
 constexpr QSize kMinimumSize{400, 500};
 } // namespace
 
 SfenCollectionDialog::SfenCollectionDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setWindowTitle(tr("局面集ビューア"));
     setMinimumSize(kMinimumSize);
 
+    m_loadRunner.connectFinished(this, &SfenCollectionDialog::onAsyncFileLoaded);
+
     buildUi();
     // ウィンドウは開くたびに盤（保存したマスの大きさ）に合わせるので、ウィンドウの大きさは保存しない
-    DialogFontScale::install(this, AppSettings::sfenCollectionDialogFontSize);
+    setupFontScale(AppSettings::sfenCollectionDialogFontSize);
 
     // 最近使ったファイルリストを読み込み
     m_recentFiles.setFiles(GameSettings::sfenCollectionRecentFiles());
@@ -51,6 +53,11 @@ SfenCollectionDialog::SfenCollectionDialog(QWidget* parent)
     m_viewer->fitToBoard();
 }
 
+SfenCollectionDialog::~SfenCollectionDialog()
+{
+    m_loadRunner.cancel();
+}
+
 void SfenCollectionDialog::buildUi()
 {
     auto* mainLayout = new QVBoxLayout(this);
@@ -63,17 +70,17 @@ void SfenCollectionDialog::buildUi()
 
     m_btnOpenFile = new QPushButton(tr("ファイルを開く"), this);
     m_btnOpenFile->setToolTip(tr("SFEN局面集ファイルを開く"));
-    m_btnOpenFile->setStyleSheet(ButtonStyles::fileOperation());
+    AppTheme::setRole(m_btnOpenFile, AppTheme::Role::SecondaryAction);
     connect(m_btnOpenFile, &QPushButton::clicked,
             this, &SfenCollectionDialog::onOpenFileClicked);
     fileLayout->addWidget(m_btnOpenFile);
 
     m_btnRecentFiles = new QPushButton(tr("履歴"), this);
     m_btnRecentFiles->setToolTip(tr("最近使ったファイルを開く"));
-    m_btnRecentFiles->setStyleSheet(ButtonStyles::fileOperation());
+    AppTheme::setRole(m_btnRecentFiles, AppTheme::Role::SecondaryAction);
     auto* recentMenu = new QMenu(this);
     recentMenu->setObjectName(QStringLiteral("sfenCollectionRecentMenu"));
-    recentMenu->setProperty("automationMenu", true);
+    AutomationMeta::exposeMenu(recentMenu);
     m_btnRecentFiles->setMenu(recentMenu);
     m_recentFilesMenu = new RecentFilesMenu(recentMenu);
     connect(m_recentFilesMenu, &RecentFilesMenu::fileTriggered, this, &SfenCollectionDialog::onRecentFileTriggered);
@@ -108,7 +115,7 @@ void SfenCollectionDialog::buildUi()
     m_btnSelect = new QPushButton(tr("選択"), this);
     m_btnSelect->setMinimumWidth(100);
     m_btnSelect->setToolTip(tr("現在の局面をメインGUIに反映する"));
-    m_btnSelect->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_btnSelect, AppTheme::Role::PrimaryAction);
     m_btnSelect->setEnabled(false);
     connect(m_btnSelect, &QPushButton::clicked,
             this, &SfenCollectionDialog::onSelectClicked);
@@ -116,7 +123,7 @@ void SfenCollectionDialog::buildUi()
 
     auto* closeBtn = new QPushButton(tr("閉じる"), this);
     closeBtn->setMinimumWidth(100);
-    closeBtn->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(closeBtn, AppTheme::Role::SecondaryAction);
     connect(closeBtn, &QPushButton::clicked,
             this, &QDialog::close);
     actionLayout->addWidget(closeBtn);
@@ -137,6 +144,7 @@ void SfenCollectionDialog::onSelectClicked()
 
 void SfenCollectionDialog::done(int result)
 {
+    m_loadRunner.cancel();
     // 閉じるボタン・Esc・ウィンドウの×のどれでも通る
     GameSettings::sfenCollectionRecentFiles.set(m_recentFiles.files());
     GameSettings::sfenCollectionSquareSize.set(m_viewer->view()->squareSize());
@@ -157,26 +165,53 @@ void SfenCollectionDialog::onOpenFileClicked()
         PositionCollectionFile::fileFilter());
 
     if (!filePath.isEmpty()) {
-        loadFromFile(filePath);
+        loadFromFileAsync(filePath);
     }
+}
+
+SfenCollectionDialog::LoadedFile SfenCollectionDialog::readAndParseFile(const QString& filePath,
+                                                                        const CancelFlag& cancel)
+{
+    LoadedFile result;
+    result.filePath = filePath;
+    if (isCanceled(cancel)) return result;
+    result.file = PositionCollectionFile::readFile(filePath);
+    if (result.file.ok && !isCanceled(cancel)) {
+        result.sfens = parseSfenLines(result.file.text, &result.skippedLines);
+    }
+    return result;
+}
+
+void SfenCollectionDialog::loadFromFileAsync(const QString& filePath)
+{
+    m_loadRunner.start(
+        [filePath](const CancelFlag& cancel) {
+            return readAndParseFile(filePath, cancel);
+        },
+        [filePath]() {
+            LoadedFile failed;
+            failed.filePath = filePath;
+            failed.file.error = QCoreApplication::translate("TsumeCollectionDialog", "局面集を読めませんでした。");
+            return failed;
+        });
+}
+
+void SfenCollectionDialog::onAsyncFileLoaded()
+{
+    const std::optional<LoadedFile> loaded = m_loadRunner.takeResult();
+    if (!loaded) return;
+    applyLoadedFile(*loaded);
 }
 
 bool SfenCollectionDialog::loadFromFile(const QString& filePath)
 {
-    QFileInfo fi(filePath);
-    // 通常のファイルだけを上限まで読む（FIFO・デバイス・巨大なファイルで止まらない）。読み方と読めない理由の文は
-    // 詰将棋問題一覧と同じ（PositionCollectionFile::readFile）。大きなファイルで画面を止めないよう別スレッドで読む
-    struct Loaded {
-        PositionCollectionFile::File file;
-        QStringList sfens;
-        int skippedLines = 0;
-    };
-    const Loaded loaded = runOffThread([filePath]() {
-        Loaded result;
-        result.file = PositionCollectionFile::readFile(filePath);
-        if (result.file.ok) result.sfens = parseSfenLines(result.file.text, &result.skippedLines);
-        return result;
-    });
+    m_loadRunner.cancel();
+    return applyLoadedFile(readAndParseFile(filePath));
+}
+
+bool SfenCollectionDialog::applyLoadedFile(const LoadedFile& loaded)
+{
+    const QFileInfo fi(loaded.filePath);
     const PositionCollectionFile::File& file = loaded.file;
     if (!file.ok) {
         DialogUtils::warning(this, tr("エラー"), file.error);
@@ -203,7 +238,7 @@ bool SfenCollectionDialog::loadFromFile(const QString& filePath)
     GameSettings::sfenCollectionLastDirectory.set(fi.absolutePath());
 
     // 最近使ったファイルリストに追加
-    m_recentFiles.add(filePath);
+    m_recentFiles.add(loaded.filePath);
     onRecentFilesChanged();
 
     m_viewer->setSfenList(sfens);
@@ -238,7 +273,7 @@ void SfenCollectionDialog::onRecentFileTriggered(const QString& filePath)
         if (m_recentFiles.remove(filePath)) onRecentFilesChanged();
         return;
     }
-    loadFromFile(filePath);
+    loadFromFileAsync(filePath);
 }
 
 void SfenCollectionDialog::onClearRecentFilesTriggered()

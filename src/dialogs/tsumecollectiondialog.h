@@ -1,15 +1,13 @@
 #ifndef TSUMECOLLECTIONDIALOG_H
 #define TSUMECOLLECTIONDIALOG_H
 
+#include "asynctaskrunner.h"
 #include "boardstaticlayer.h"
 #include "tsumecollectionsession.h"
 
-#include <QDialog>
-#include <QFutureWatcher>
+#include "appdialog.h"
 #include <QList>
 #include <QPointer>
-
-#include <cstdint>
 
 class EngineSelector;
 class FlowLayout;
@@ -25,7 +23,7 @@ class TsumeAnalysisService;
 class TsumePlayDialog;
 class TsumeProblemCard;
 
-class TsumeCollectionDialog : public QDialog
+class TsumeCollectionDialog : public AppDialog
 {
     Q_OBJECT
 public:
@@ -83,10 +81,7 @@ private:
     /// 全プレビューカードで共有する盤面静的レイヤーキャッシュ（非静的寿命）
     BoardStaticLayer::SharedCache m_previewLayerCache;
 
-    QFutureWatcher<TsumeCollectionSession::ReadFile> m_loadWatcher;
-    CancelFlag m_loadCancel;          // 読みかけの局面集の読み込みをやめる（閉じる・別のファイルを開くとき）
-    std::uint64_t m_loadGeneration = 0;
-    std::uint64_t m_pendingLoadGen = 0;   // 読み終えて、まだ一覧に入れていない読み込み（0 は無し）
+    AsyncTaskRunner<TsumeCollectionSession::ReadFile> m_loadRunner;
     QString m_pendingLoadPath;
     int m_pendingRestorePage = 0;
 

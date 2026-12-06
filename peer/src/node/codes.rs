@@ -20,7 +20,7 @@ use sbq_protocol::network::{Profile, LAN_PORT};
 
 use super::conns::{CodeReady, DialStep};
 use super::streams::Internal;
-use super::Node;
+use super::PlayerRuntime;
 use crate::addr::{self, IpClass};
 use crate::ipc;
 
@@ -159,13 +159,13 @@ pub fn dial_addrs(code: &Code) -> Vec<Multiaddr> {
     out
 }
 
-impl Node {
+impl PlayerRuntime {
     /// 招待に付ける合言葉（同じ LAN の相手と直接つなぐときだけ。出せなければ None）
     pub(super) fn code_for_invite(&self) -> Option<Code> {
-        if self.spec.profile != Profile::Local || self.policy.relay_only() {
+        if self.core.spec().profile != Profile::Local || self.core.policy().relay_only() {
             return None;
         }
-        let (addrs, port) = code_target(&self.listen_addrs, &idle_addrs())?;
+        let (addrs, port) = code_target(self.core.listen_addrs(), &idle_addrs())?;
         Code::new(addrs, port, rand::rngs::OsRng.next_u64())
     }
 
@@ -173,7 +173,7 @@ impl Node {
     pub(super) fn code_addrs(&self, code: &Code) -> Vec<Multiaddr> {
         dial_addrs(code)
             .into_iter()
-            .filter(|a| !self.listen_addrs.contains(a))
+            .filter(|a| !self.core.listen_addrs().contains(a))
             .collect()
     }
 
@@ -195,12 +195,19 @@ impl Node {
             return self.conns.connect(Err(ipc::CloseReason::Unreachable), Instant::now());
         }
         let conn = self.conns.dial(addrs, dials, Instant::now());
-        // 鍵の導出は時間とメモリを使うので、主ループの外で行う
+        // Argon2id 鍵導出は同時実行数を制限して主ループの外で行う
         let internal = self.internal.clone();
-        let network_id = self.network_id;
-        tokio::task::spawn_blocking(move || {
-            let key = code.derive_key(&network_id);
-            let _ = internal.send(Internal::CodeKey { conn, key });
+        let network_id = self.core.network_id();
+        let kdf_limit = self.kdf_limit.clone();
+        self.tasks.spawn(async move {
+            let Ok(_permit) = kdf_limit.acquire_owned().await else {
+                return;
+            };
+            let key = tokio::task::spawn_blocking(move || code.derive_key(&network_id))
+                .await
+                .ok()
+                .flatten();
+            let _ = internal.send(Internal::CodeKey { conn, key }).await;
         });
         conn
     }
@@ -234,7 +241,7 @@ impl Node {
     /// （確認の値が合わなければ、相手は合言葉を知らない。protocol/README.md 3.1節）
     fn connect_code_peer(&mut self, ready: CodeReady) {
         let inviter = ready.peer.to_bytes();
-        let own = self.local_peer.to_bytes();
+        let own = self.core.local_peer().to_bytes();
         let token = code::token(&ready.key, &inviter, &own);
         let confirm = code::confirmation(&ready.key, &inviter, &own);
         let start = self.begin_outbound(ready.peer, ready.addrs, Some(token), Some(confirm), ipc::Origin::Invite);

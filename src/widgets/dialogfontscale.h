@@ -5,6 +5,9 @@
 #include <QSize>
 #include <QWidget>
 
+#include <functional>
+#include <optional>
+
 #include "setting.h"
 
 class FontSizeControl;
@@ -26,7 +29,7 @@ class DialogFontScale : public QWidget
 {
 public:
     struct Options {
-        const Setting<QSize>* size = nullptr;   ///< ダイアログの大きさも保存する
+        std::optional<Setting<QSize>> size;     ///< ダイアログの大きさも保存する（値コピー保持）
         int minSize = 8;
         int maxSize = 24;
         QAbstractButton* decrease = nullptr;    ///< ダイアログが置いた A-（無ければ作る）
@@ -41,6 +44,9 @@ public:
      */
     static DialogFontScale* install(QDialog* dialog, const Setting<int>& fontSize, const Options& options);
     static DialogFontScale* install(QDialog* dialog, const Setting<int>& fontSize) { return install(dialog, fontSize, {}); }
+    /// BoundedSetting<int> 用オーバーロード（スライシングを防止し、設定の上下限を自動適用する）
+    static DialogFontScale* install(QDialog* dialog, const BoundedSetting<int>& fontSize, const Options& options);
+    static DialogFontScale* install(QDialog* dialog, const BoundedSetting<int>& fontSize) { return install(dialog, fontSize, {}); }
 
     /// 文字の大きさ（範囲と保存）
     FontSizeHelper* fontSize() const { return m_fontSize; }
@@ -57,7 +63,7 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    DialogFontScale(QDialog* dialog, const Setting<int>& fontSize, const Options& options);
+    DialogFontScale(QDialog* dialog, int initialSize, const Options& options, std::function<void(int)> saveFn);
     void applySize(int size);
     /// 折り返すラベルの高さと大きさの決め直しを、次のイベントループで1回だけ行う
     void scheduleLayoutUpdate();
@@ -72,7 +78,7 @@ private:
     QPointer<QLayout> m_footer; ///< 文字サイズ操作と決定ボタンを並べる操作列（二段に折り返す）
     QPointer<QLayout> m_hostLayout; ///< 操作列を入れたダイアログのレイアウト（QMessageBox は作り直すことがある）
     int m_baseSize;
-    const Setting<QSize>* m_sizeSetting = nullptr;
+    std::optional<Setting<QSize>> m_sizeSetting;
     bool m_ownButtons = true;   ///< A-/A+ をこの部品が作って操作列に置いた
     bool m_attached = false;
     bool m_layoutUpdatePending = false;   ///< updateLayout を予約してある

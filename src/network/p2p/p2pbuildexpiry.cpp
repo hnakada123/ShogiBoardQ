@@ -6,12 +6,13 @@
 #include <QDateTime>
 
 #include "p2pbuildinfo.h"
+#include "p2pschema_generated.h"
 
 namespace P2pBuildExpiry {
 
 qint64 expiresAt()
 {
-    return kP2pBuildEpochSeconds + kP2pBuildLifetimeDays * 24 * 60 * 60;
+    return kP2pBuildEpochSeconds + P2p::Schema::Network::kBuildLifetimeDays * 24 * 60 * 60;
 }
 
 bool isExpiredAt(qint64 nowSeconds)

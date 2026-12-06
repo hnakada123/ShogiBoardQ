@@ -6,17 +6,18 @@ use base64::Engine;
 use crate::cbor::{decode, encode, labeled, Value};
 use crate::hash::{hex, sha256};
 use crate::peerid;
+use crate::schema_generated::invite as schema;
 
 /// 招待文字列の接頭辞
-pub const PREFIX: &str = "sbqinv1.";
+pub const PREFIX: &str = schema::PREFIX;
 /// 招待文字列全体の上限（バイト）
-pub const MAX_STRING_BYTES: usize = 1024;
+pub const MAX_STRING_BYTES: usize = schema::MAX_STRING_BYTES;
 /// 到達候補の数の上限
-pub const MAX_ADDRS: usize = 8;
+pub const MAX_ADDRS: usize = schema::MAX_ADDRS;
 /// 到達候補1件の上限（バイト）
-pub const MAX_ADDR_BYTES: usize = 100;
+pub const MAX_ADDR_BYTES: usize = schema::MAX_ADDR_BYTES;
 /// 有効期間の上限（秒）
-pub const MAX_LIFETIME_SECS: u64 = 600;
+pub const MAX_LIFETIME_SECS: u64 = schema::MAX_LIFETIME_SECS;
 
 /// 招待の内容
 #[derive(Clone, Debug, PartialEq, Eq)]

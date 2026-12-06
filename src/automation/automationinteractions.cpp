@@ -29,8 +29,6 @@ void AutomationDeferredCall::run()
     deleteLater();
 }
 
-namespace AutomationInteractions {
-
 namespace {
 
 enum class State { Pending, Running, Done, Failed, Cancelled };
@@ -100,7 +98,7 @@ void run(int id, const QueuedInteraction& interaction)
 
 } // namespace
 
-QJsonObject queue(QueuedInteraction interaction, QJsonObject response)
+QJsonObject AutomationInteractions::queue(QueuedInteraction interaction, QJsonObject response)
 {
     // 予約の時点の検査（失敗すれば予約しない）。実行の直前にも run() でもう一度確かめる
     if (interaction.check) interaction.check();
@@ -117,7 +115,7 @@ QJsonObject queue(QueuedInteraction interaction, QJsonObject response)
     return response;
 }
 
-QJsonObject status(int id)
+QJsonObject AutomationInteractions::status(int id)
 {
     const auto found = records().find(id);
     if (found == records().end())
@@ -132,5 +130,3 @@ QJsonObject status(int id)
     if (!record.error.isEmpty()) result[QStringLiteral("error")] = record.error;
     return result;
 }
-
-} // namespace AutomationInteractions

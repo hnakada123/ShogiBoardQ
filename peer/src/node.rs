@@ -1,12 +1,13 @@
-//! 対局・UI側から使うときの通信プロセス（IPC の要求を受けて Swarm を動かす）
+//! 対局・UI側から使うプレイヤー通信プロセス（PlayerRuntime）
 //!
-//! 主ループと Swarm の作成はここに置き、役割ごとに分ける: 要求の処理（requests）、Swarm の出来事（events）、
-//! 対局ストリーム（streams）、対局ストリームの接続の番号と段階（conns）、相手との libp2p の接続（peerlinks）、
-//! 対局ストリームを開く接続の選び方（outbound）、作った招待（invites）、中継の予約（reservations）、協力ノードが
-//! 中継している回路の数（circuits）、同じ LAN の合言葉（codes）、協力ノードを使う合言葉（meets）。待受は
-//! crate::listen、協力ノードの待ち合わせは crate::meet
+//! 共通の接続・アドレス基盤は `core::PeerCore` に置き、プレイヤー固有の役割ごとに分ける:
+//! 要求の処理（requests）、Swarm の出来事（events）、対局ストリーム（streams）、
+//! 対局ストリームの接続段階（conns）、相手との接続（peerlinks）、開く接続の選び方（outbound）、
+//! 作った招待（invites）、中継の予約（reservations）、同じ LAN の合言葉（codes）、
+//! 協力ノードを使う合言葉（meets）。
 
 use std::collections::HashMap;
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -15,39 +16,51 @@ use base64::Engine;
 use futures::StreamExt;
 use libp2p::identity::Keypair;
 use libp2p::{Multiaddr, PeerId, StreamProtocol, Swarm};
+use sbq_peer_sandbox::SandboxReport;
 use sbq_protocol::frame::GAME_PROTOCOL;
 use sbq_protocol::hash::hex;
-use sbq_protocol::meet::MEET_PROTOCOL;
-use sbq_protocol::network::{self, NetworkSpec};
+use sbq_protocol::network;
 use serde_json::json;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Semaphore};
+use tokio::task::JoinSet;
 
 use crate::addr::{self, AddrPolicy};
 use crate::game::ConnEvent;
-use crate::ipc::{self, ErrorCode, IpcError, Method, Out, Request};
+use crate::ipc::{
+    self, ErrorCode, IpcError, Method, Out, Request, StdinEvent, OUT_CHANNEL_CAPACITY,
+};
 use crate::listen;
-use crate::meet::{self, MeetService};
-use crate::sandbox::SandboxReport;
-use crate::service;
-use crate::swarm::{self, Behaviour, Role, SwarmOptions};
+use crate::swarm::{self, PlayerBehaviour, PlayerSwarmOptions, Role};
 
-mod circuits;
+pub(crate) mod circuits;
 mod codes;
 mod conns;
+pub(crate) mod core;
 mod events;
 mod invites;
 mod meets;
 mod outbound;
-mod peerlinks;
+pub(crate) mod peerlinks;
 mod presences;
 mod requests;
 mod reservations;
 mod streams;
 
-pub use streams::Internal;
+use self::core::PeerCore;
+use streams::Internal;
 
 /// 宛先を覚えるピアの上限
 const MAX_ADDR_BOOK_PEERS: usize = 64;
+/// IPC リクエスト受信キューの容量
+const REQ_CHANNEL_CAPACITY: usize = 64;
+/// 接続タスクからのフレーム/クローズ通知キューの容量
+const CONN_EVENT_CHANNEL_CAPACITY: usize = 128;
+/// バックグラウンドタスクからの内部通知キューの容量
+const INTERNAL_CHANNEL_CAPACITY: usize = 128;
+/// 同時に走らせる Argon2id 鍵導出の上限（1件 64 MiB のため同時実行数を制限）
+const MAX_CONCURRENT_KDF: usize = 2;
+/// 終了時に未送信フレームや待ち合わせ削除を流し切る最大待ち時間
+const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// UNIX 秒
 pub fn unix_now() -> u64 {
@@ -68,105 +81,108 @@ pub fn build_expired(now: u64) -> bool {
     now > build_unix().saturating_add(lifetime)
 }
 
-/// Swarm を作る条件
-pub struct NodeConfig {
-    pub spec: NetworkSpec,
-    pub keypair: Keypair,
-    pub role: Role,
-    /// 待受のアドレスの候補（1件ごとに、先頭から試して最初に開けたものを使う）
-    pub listen: Vec<Vec<Multiaddr>>,
+/// プレイヤー通信プロセスの実行状態（全フィールド非公開）
+pub(crate) struct PlayerRuntime {
+    core: PeerCore,
+    swarm: Swarm<PlayerBehaviour>,
+    out: Out,
+    role: Role,
+    control: libp2p_stream::Control,
+    conn_events: mpsc::Sender<ConnEvent>,
+    internal: mpsc::Sender<Internal>,
+    kdf_limit: Arc<Semaphore>,
+    conns: conns::Conns,
+    invites: invites::Invites,
+    presences: presences::Presences,
+    invite_epoch: u64,
+    meets: meets::Meets,
+    game_peer: Option<PeerId>,
+    accept_gate: Arc<streams::AcceptGate>,
+    addr_book: HashMap<PeerId, Vec<Multiaddr>>,
+    reservations: reservations::Reservations,
+    reachability: ipc::Reachability,
+    last_status: Option<ipc::NetworkStatus>,
+    last_second: Instant,
+    shutting_down: bool,
+    /// バックグラウンドタスク（accept / open / meet / KDF）の一元管理
+    tasks: JoinSet<()>,
+    /// 送信タスク（終了時にキュー済み ABORT フレーム等を流し切る）
+    writer_tasks: JoinSet<()>,
+    /// 協力ノードの待ち合わせ削除タスク（終了時に短時間だけ完了を待つ）
+    delete_tasks: JoinSet<()>,
+    pending_streams: Option<(mpsc::Receiver<ConnEvent>, mpsc::Receiver<Internal>)>,
 }
 
-pub struct Node {
-    pub out: Out,
-    pub swarm: Swarm<Behaviour>,
-    pub local_peer: PeerId,
-    pub spec: NetworkSpec,
-    pub network_id: [u8; 32],
-    /// 宛先の規則（「直接接続を使わない」も持つ）
-    pub policy: Arc<AddrPolicy>,
-    /// プレイヤーか協力ノードか（直接の接続（穴あけ）を試すかも、これで決まる）
-    pub role: Role,
-    pub control: libp2p_stream::Control,
-    pub conn_events: mpsc::UnboundedSender<ConnEvent>,
-    pub internal: mpsc::UnboundedSender<Internal>,
-    /// 対局ストリームの接続（つなぐ途中・開いた・閉じる途中）
-    pub conns: conns::Conns,
-    pub invites: invites::Invites,
-    /// 在席の知らせ（友だちの申し込みを受けるトークン）
-    pub presences: presences::Presences,
-    /// 招待を取り消すたびに増やす番号（鍵を作っている間に取り消された招待を足さない）
-    pub invite_epoch: u64,
-    /// 協力ノードを使う合言葉（待ち合わせに対応した協力ノード・引き取った招待）
-    pub meets: meets::Meets,
-    /// 待ち合わせで預かっているもの（待ち合わせを受け持つ協力ノードだけ）
-    pub meet_service: Option<Arc<MeetService>>,
-    pub game_peer: Option<PeerId>,
-    /// 最初のフレームを待つ届いた対局ストリームの数と、対局中の相手（受け付けのタスクと共有する）
-    pub accept_gate: Arc<streams::AcceptGate>,
-    /// 相手との libp2p の接続
-    pub links: peerlinks::PeerLinks,
-    pub addr_book: HashMap<PeerId, Vec<Multiaddr>>,
-    /// 利用者が指定した協力ノードと、指定された宛先
-    pub bootstrap: HashMap<PeerId, Multiaddr>,
-    /// 協力ノードの中継の予約
-    pub reservations: reservations::Reservations,
-    /// 中継している回路（中継を受け持つ協力ノードだけ。ログに数を書く）
-    pub circuits: Option<circuits::Circuits>,
-    pub listen_addrs: Vec<Multiaddr>,
-    pub reachability: ipc::Reachability,
-    pub last_status: Option<ipc::NetworkStatus>,
-    pub last_second: Instant,
-    /// 協力ノードが最後にログへ書いた数（変わったときだけ書く）
-    pub logged_counts: Option<service::Counts>,
-    pub shutdown_at: Option<Instant>,
-    /// 主ループが受け取る、接続のタスクからの知らせ（start で作り、run_loop が取り出す）
-    pub pending_streams: Option<(mpsc::UnboundedReceiver<ConnEvent>, mpsc::UnboundedReceiver<Internal>)>,
-}
-
-/// 標準入力を読み続けるタスク。終端なら終了し、違反なら終了コード 2 で終わる
-async fn stdin_task(tx: mpsc::UnboundedSender<Request>) {
+/// 標準入力を読み続けるタスク。終端・違反もチャンネル経由で主ループへ伝え、タスク内で exit しない
+async fn stdin_task(tx: mpsc::Sender<StdinEvent>) {
     let mut stdin = tokio::io::stdin();
     let mut generation: Option<String> = None;
     loop {
         let body = match ipc::read_message(&mut stdin).await {
             Ok(b) => b,
-            Err(ipc::ReadError::Eof) => std::process::exit(0),
+            Err(ipc::ReadError::Eof) => {
+                let _ = tx.send(StdinEvent::Eof).await;
+                return;
+            }
             Err(ipc::ReadError::Violation(reason)) => {
                 eprintln!("shogiboardq-peer: IPC violation: {reason}");
-                std::process::exit(2);
+                let _ = tx.send(StdinEvent::Violation).await;
+                return;
             }
         };
         let request = match ipc::parse_request(&body, generation.as_deref()) {
             Ok(r) => r,
             Err(reason) => {
                 eprintln!("shogiboardq-peer: IPC violation: {reason}");
-                std::process::exit(2);
+                let _ = tx.send(StdinEvent::Violation).await;
+                return;
             }
         };
         if generation.is_none() {
             if request.method != Method::Hello {
                 eprintln!("shogiboardq-peer: IPC violation: the first request must be hello");
-                std::process::exit(2);
+                let _ = tx.send(StdinEvent::Violation).await;
+                return;
             }
             generation = Some(request.generation.clone());
         }
-        if tx.send(request).is_err() {
+        if tx.send(StdinEvent::Request(request)).await.is_err() {
             return;
         }
     }
 }
 
 /// IPC で動かす（標準入力を読む前に権限の制限を掛け終えていること）
-pub async fn run(report: SandboxReport) {
-    let (out_tx, out_rx) = mpsc::unbounded_channel();
-    tokio::spawn(ipc::writer_task(tokio::io::stdout(), out_rx));
-    let out = Out::new(out_tx);
-    let (req_tx, mut req_rx) = mpsc::unbounded_channel();
-    tokio::spawn(stdin_task(req_tx));
+pub async fn run(report: SandboxReport) -> ExitCode {
+    let (out_tx, out_rx) = mpsc::channel(OUT_CHANNEL_CAPACITY);
+    let writer_handle = tokio::spawn(ipc::writer_task(tokio::io::stdout(), out_rx));
+    let mut out = Out::new(out_tx);
+    let (req_tx, mut req_rx) = mpsc::channel(REQ_CHANNEL_CAPACITY);
+    let stdin_handle = tokio::spawn(stdin_task(req_tx));
 
+    let code = run_session(report, &mut out, &mut req_rx).await;
+
+    // 送信キューへ積まれた応答をすべて標準出力へ流し切る
+    if code == ExitCode::SUCCESS {
+        let _ = out.drain().await;
+    }
+    drop(out);
+    stdin_handle.abort();
+    let _ = writer_handle.await;
+    code
+}
+
+async fn run_session(
+    report: SandboxReport,
+    out: &mut Out,
+    req_rx: &mut mpsc::Receiver<StdinEvent>,
+) -> ExitCode {
     // hello
-    let Some(hello) = req_rx.recv().await else { return };
+    let hello = match req_rx.recv().await {
+        Some(StdinEvent::Request(r)) => r,
+        Some(StdinEvent::Eof) | None => return ExitCode::SUCCESS,
+        Some(StdinEvent::Violation) => return ExitCode::from(2),
+    };
     out.set_generation(&hello.generation);
     match ipc::params::<ipc::HelloParams>(&hello) {
         Ok(_) => out.result(
@@ -179,31 +195,52 @@ pub async fn run(report: SandboxReport) {
         ),
         Err(e) => out.error(&hello.request_id, &e),
     }
+    if !out.drain().await {
+        return ExitCode::SUCCESS;
+    }
 
-    // start
-    let mut node = loop {
-        let Some(request) = req_rx.recv().await else { return };
-        match request.method {
-            Method::Start => match Node::start(&out, &request) {
-                Ok(node) => break node,
-                Err(e) => out.error(&request.request_id, &e),
+    // start（hello の後、start が来るまで待機）
+    let mut runtime = loop {
+        match req_rx.recv().await {
+            Some(StdinEvent::Request(request)) => match request.method {
+                Method::Start => match PlayerRuntime::start(out, &request) {
+                    Ok(rt) => break rt,
+                    Err(e) => {
+                        out.error(&request.request_id, &e);
+                        if !out.drain().await {
+                            return ExitCode::SUCCESS;
+                        }
+                    }
+                },
+                Method::Shutdown => {
+                    out.result(&request.request_id, json!({}));
+                    let _ = out.drain().await;
+                    return ExitCode::SUCCESS;
+                }
+                _ => {
+                    out.error(
+                        &request.request_id,
+                        &IpcError::new(ErrorCode::InvalidState, "start has not been called"),
+                    );
+                    if !out.drain().await {
+                        return ExitCode::SUCCESS;
+                    }
+                }
             },
-            Method::Shutdown => {
-                out.result(&request.request_id, json!({}));
-                tokio::time::sleep(Duration::from_millis(200)).await;
-                std::process::exit(0);
-            }
-            _ => out.error(
-                &request.request_id,
-                &IpcError::new(ErrorCode::InvalidState, "start has not been called"),
-            ),
+            Some(StdinEvent::Eof) | None => return ExitCode::SUCCESS,
+            Some(StdinEvent::Violation) => return ExitCode::from(2),
         }
     };
-    node.run_loop(Some(req_rx)).await;
+
+    // Out の所有権をランタイムへ渡さず借用するか、ここで移して終了時に戻す
+    let exit_code = runtime.run_loop(req_rx).await;
+    // ランタイムが保持する Out を親へ戻して最終フラッシュさせる
+    *out = runtime.into_out();
+    exit_code
 }
 
-impl Node {
-    fn start(out: &Out, request: &Request) -> Result<Node, IpcError> {
+impl PlayerRuntime {
+    fn start(out: &mut Out, request: &Request) -> Result<PlayerRuntime, IpcError> {
         let p: ipc::StartParams = ipc::params(request)?;
         if !network::is_valid_name(&p.network_name) {
             return Err(IpcError::invalid_request("invalid networkName"));
@@ -216,145 +253,88 @@ impl Node {
         if p.bootstrap.len() > ipc::MAX_BOOTSTRAP {
             return Err(IpcError::invalid_request("too many addresses"));
         }
-        let config = NodeConfig {
-            spec,
-            keypair: Keypair::generate_ed25519(),
-            role: Role::Player {
-                relay_only: p.relay_only,
-            },
-            listen: listen::candidates(spec.profile),
+        let keypair = Keypair::generate_ed25519();
+        let local_peer = keypair.public().to_peer_id();
+        let role = Role::Player {
+            relay_only: p.relay_only,
         };
-        let mut node = Node::create(out, config).map_err(|e| IpcError::new(ErrorCode::Internal, e))?;
-        node.connect_nodes(&p.bootstrap);
+        let policy = Arc::new(AddrPolicy::new(spec.profile, p.relay_only));
+        let mut swarm = swarm::build_player(PlayerSwarmOptions {
+            keypair,
+            policy: policy.clone(),
+            relay_only: p.relay_only,
+            profile: spec.profile,
+        })
+        .map_err(|e| IpcError::new(ErrorCode::Internal, e))?;
+
+        let opened = listen::open(&mut swarm, listen::candidates(spec.profile), listen::Source::Candidates);
+        if opened.listening == 0 {
+            return Err(IpcError::new(ErrorCode::Internal, "could not listen"));
+        }
+
+        let (conn_tx, conn_rx) = mpsc::channel(CONN_EVENT_CHANNEL_CAPACITY);
+        let (internal_tx, internal_rx) = mpsc::channel(INTERNAL_CHANNEL_CAPACITY);
+        let mut control = swarm.behaviour().game.new_control();
+        let accept_gate = Arc::new(streams::AcceptGate::default());
+        let incoming = control
+            .accept(StreamProtocol::new(GAME_PROTOCOL))
+            .map_err(|e| IpcError::new(ErrorCode::Internal, e.to_string()))?;
+
+        let mut tasks = JoinSet::new();
+        tasks.spawn(streams::accept_task(incoming, internal_tx.clone(), accept_gate.clone()));
+
+        let mut core = PeerCore::new(local_peer, spec, policy);
+        core.connect_nodes(&mut swarm, &p.bootstrap);
+
         out.result(
             &request.request_id,
             json!({
-                "peerId": node.local_peer.to_base58(),
-                "peerIdBytes": B64.encode(node.local_peer.to_bytes()),
-                "networkId": hex(&node.network_id),
+                "peerId": core.local_peer().to_base58(),
+                "peerIdBytes": B64.encode(core.local_peer().to_bytes()),
+                "networkId": hex(&core.network_id()),
                 "profile": spec.profile.name(),
             }),
         );
-        Ok(node)
-    }
 
-    /// Swarm を作り、待受を始める（対局・UI側から使うときと協力ノードで共通）
-    pub fn create(out: &Out, config: NodeConfig) -> Result<Node, String> {
-        let spec = config.spec;
-        let network_id = network::network_id(spec.name);
-        let role = config.role;
-        let policy = Arc::new(AddrPolicy::new(spec.profile, role.relay_only()));
-        let keypair = config.keypair;
-        let local_peer = keypair.public().to_peer_id();
-        // 待ち合わせ（協力ノードの --meet）は Swarm より先に作る（受け付けた接続の接続元を、振る舞いが覚える）
-        let meet_service = role.meets().then(|| Arc::new(MeetService::default()));
-        let mut swarm = swarm::build(SwarmOptions {
-            keypair,
-            policy: policy.clone(),
-            role,
-            profile: spec.profile,
-            meet: meet_service.clone(),
-        })?;
+        // Out を一時ダミーと交換して PlayerRuntime に所有させる
+        let (dummy_tx, _) = mpsc::channel(1);
+        let moved_out = std::mem::replace(out, Out::new(dummy_tx));
 
-        // 協力ノードの --listen は運用する人が指定したアドレスなので、そのまま試し、開けなかったものを標準エラーに
-        // 書く（一部だけ開けないと、そのアドレスでつなぐ利用者のアプリが黙ってつながらない）。書くのは自分の待受の
-        // アドレスだけで、接続元の IP ではない
-        let source = if role.is_service() {
-            listen::Source::Specified
-        } else {
-            listen::Source::Candidates
-        };
-        let opened = listen::open(&mut swarm, config.listen, source);
-        if role.is_service() {
-            for addr in &opened.failed {
-                eprintln!("shogiboardq-peer: could not listen on {addr}");
-            }
-        }
-        if opened.listening == 0 {
-            return Err("could not listen".into());
-        }
-
-        let (conn_tx, conn_rx) = mpsc::unbounded_channel();
-        let (internal_tx, internal_rx) = mpsc::unbounded_channel();
-        let mut control = swarm.behaviour().game.new_control();
-        let accept_gate = Arc::new(streams::AcceptGate::default());
-        if !role.is_service() {
-            // 協力ノードは対局ストリームを受け付けない
-            let incoming = control
-                .accept(StreamProtocol::new(GAME_PROTOCOL))
-                .map_err(|e| e.to_string())?;
-            tokio::spawn(streams::accept_task(incoming, internal_tx.clone(), accept_gate.clone()));
-        }
-        if let Some(service) = &meet_service {
-            let incoming = control
-                .accept(StreamProtocol::new(MEET_PROTOCOL))
-                .map_err(|e| e.to_string())?;
-            tokio::spawn(meet::accept_task(incoming, service.clone()));
-        }
-
-        Ok(Node {
-            out: out.clone(),
+        Ok(PlayerRuntime {
+            core,
             swarm,
-            local_peer,
-            spec,
-            network_id,
-            policy,
+            out: moved_out,
             role,
             control,
             conn_events: conn_tx,
             internal: internal_tx,
+            kdf_limit: Arc::new(Semaphore::new(MAX_CONCURRENT_KDF)),
             conns: conns::Conns::default(),
             invites: invites::Invites::default(),
             presences: presences::Presences::default(),
             invite_epoch: 0,
             meets: meets::Meets::default(),
-            meet_service,
             game_peer: None,
             accept_gate,
-            links: peerlinks::PeerLinks::default(),
             addr_book: HashMap::new(),
-            bootstrap: HashMap::new(),
             reservations: reservations::Reservations::default(),
-            circuits: role.relays().then(circuits::Circuits::default),
-            listen_addrs: Vec::new(),
             reachability: ipc::Reachability::Unknown,
             last_status: None,
             last_second: Instant::now(),
-            logged_counts: None,
-            shutdown_at: None,
+            shutting_down: false,
+            tasks,
+            writer_tasks: JoinSet::new(),
+            delete_tasks: JoinSet::new(),
             pending_streams: Some((conn_rx, internal_rx)),
         })
     }
 
-    /// 利用者が指定した協力ノードへ接続する（自分から接続を始める相手は、協力ノードと、招待・対局の相手だけ）
-    pub fn connect_nodes(&mut self, bootstrap: &[String]) {
-        for text in bootstrap {
-            let Ok(full) = text.parse::<Multiaddr>() else { continue };
-            let Some(peer) = addr::peer_id_of(&full) else { continue };
-            if peer == self.local_peer {
-                continue;
-            }
-            let base = addr::without_peer_id(&full);
-            self.policy.allow_node(peer, &base);
-            if !self.policy.usable(&base) {
-                continue;
-            }
-            self.swarm.add_peer_address(peer, base.clone());
-            self.bootstrap.insert(peer, base.clone());
-            // 協力ノードへは、新しいポートで接続する。起動の直後は TCP の待受がまだ自分のアドレスを登録していないので、
-            // 待受のポートを使い回せず一時的なポートで出ていく。ポートを使い回すつもりで出ると、Identify は協力ノードが
-            // 観測したアドレス（一時的なポート）をそのまま到達性の確認の候補にし、確認は必ず失敗する。新しいポートで
-            // 出たと分かっていれば、Identify は観測したアドレスを待受のポートに直して候補にする
-            let opts = libp2p::swarm::dial_opts::DialOpts::peer_id(peer)
-                .addresses(vec![base])
-                .allocate_new_port()
-                .build();
-            let _ = self.swarm.dial(opts);
-        }
+    fn into_out(self) -> Out {
+        self.out
     }
 
     /// ピアの宛先を覚える（重複を除き、上限まで）
-    pub fn remember_addrs(&mut self, peer: PeerId, addrs: &[Multiaddr]) {
+    pub(super) fn remember_addrs(&mut self, peer: PeerId, addrs: &[Multiaddr]) {
         if addrs.is_empty() || (!self.addr_book.contains_key(&peer) && self.addr_book.len() >= MAX_ADDR_BOOK_PEERS) {
             return;
         }
@@ -369,36 +349,85 @@ impl Node {
         }
     }
 
-    /// 主ループ。requests は対局・UI側からの要求（協力ノードは IPC を持たないので None）。列が閉じたら終わる
-    pub async fn run_loop(&mut self, mut requests: Option<mpsc::UnboundedReceiver<Request>>) {
+    /// 完了済みのバックグラウンドタスクを回収してメモリ蓄積を防ぐ
+    fn reap_finished_tasks(&mut self) {
+        while self.tasks.try_join_next().is_some() {}
+        while self.writer_tasks.try_join_next().is_some() {}
+        while self.delete_tasks.try_join_next().is_some() {}
+    }
+
+    /// 主ループ。shutdown・EOF・違反・標準出力閉鎖のいずれも構造化 ExitCode で返る
+    async fn run_loop(&mut self, req_rx: &mut mpsc::Receiver<StdinEvent>) -> ExitCode {
         let Some((mut conn_events, mut internal)) = self.pending_streams.take() else {
-            return;
+            return ExitCode::SUCCESS;
         };
+        if !self.out.drain().await {
+            return ExitCode::SUCCESS;
+        }
         let mut tick = tokio::time::interval(Duration::from_millis(250));
-        loop {
+        let exit_code = loop {
+            self.reap_finished_tasks();
+            let frame_ready = self.out.has_frame_capacity();
             tokio::select! {
                 event = self.swarm.select_next_some() => self.on_swarm_event(event),
-                request = next_request(&mut requests) => match request {
-                    Some(r) => self.on_request(r),
-                    None => std::process::exit(0),
+                stdin_event = req_rx.recv() => match stdin_event {
+                    Some(StdinEvent::Request(r)) => self.on_request(r),
+                    Some(StdinEvent::Eof) | None => break ExitCode::SUCCESS,
+                    Some(StdinEvent::Violation) => break ExitCode::from(2),
                 },
-                Some(event) = conn_events.recv() => self.on_conn_event(event),
+                Some(event) = conn_events.recv(), if frame_ready => self.on_conn_event(event),
                 Some(event) = internal.recv() => self.on_internal(event),
                 _ = tick.tick() => self.on_tick(),
             }
             // 閉じた接続を知らせる（つなぎ始められなかった接続は、番号を返す応答の後になる）
             self.report_closed();
+            if !self.out.drain().await || self.out.is_closed() {
+                break ExitCode::SUCCESS;
+            }
+            if self.shutting_down {
+                break ExitCode::SUCCESS;
+            }
+        };
+
+        if exit_code == ExitCode::SUCCESS {
+            self.graceful_shutdown().await;
+        } else {
+            self.tasks.abort_all();
+            self.writer_tasks.abort_all();
+            self.delete_tasks.abort_all();
+            self.conns.clear();
         }
+        exit_code
+    }
+
+    /// 正常終了時のグレースフルドレイン:
+    /// 送信キューに積まれたフレーム（ABORT 等）と協力ノードの待ち合わせ削除を Swarm 駆動下で流し切る
+    async fn graceful_shutdown(&mut self) {
+        self.presences.clear();
+        self.invalidate_invites();
+        // 全接続の writer チャンネルを閉じ、reader タスクを停止する（writer_task は残フレーム送信後に自動終了）
+        self.conns.clear();
+        self.tasks.abort_all();
+        self.reap_finished_tasks();
+        if !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
+            let now = tokio::time::Instant::now();
+            let deadline = now.checked_add(SHUTDOWN_DRAIN_TIMEOUT).unwrap_or(now);
+            while !self.writer_tasks.is_empty() || !self.delete_tasks.is_empty() {
+                tokio::select! {
+                    _ = tokio::time::sleep_until(deadline) => break,
+                    _ = self.swarm.select_next_some() => {}
+                    Some(_) = self.writer_tasks.join_next(), if !self.writer_tasks.is_empty() => {}
+                    Some(_) = self.delete_tasks.join_next(), if !self.delete_tasks.is_empty() => {}
+                }
+            }
+        }
+        self.writer_tasks.abort_all();
+        self.delete_tasks.abort_all();
     }
 
     fn on_tick(&mut self) {
-        if let Some(at) = self.shutdown_at {
-            if Instant::now() >= at {
-                std::process::exit(0);
-            }
-        }
-        // 期限を過ぎた接続（合言葉の宛先へのダイヤル・開く接続を待つ間）を閉じ、直接の接続を待つ時間が過ぎた
-        // 対局ストリームを開く
+        // 期限を過ぎた接続（引き取り待ち・合言葉の宛先へのダイヤル・開く接続を待つ間）を閉じ、
+        // 直接の接続を待つ時間が過ぎた対局ストリームを開く
         self.conns.expire(Instant::now());
         self.advance_all_openings();
         if self.last_second.elapsed() < Duration::from_secs(1) {
@@ -410,31 +439,18 @@ impl Node {
         self.release_meets();
         // 断られた・失われた中継の予約を頼み直す（協力ノードとつながっている間）
         for peer in self.reservations.due(Instant::now()) {
-            if self.links.contains(&peer) {
+            if self.core.links().contains(&peer) {
                 self.request_reservation(peer);
             }
         }
         self.emit_status();
-        if self.role.is_service() {
-            // 接続元の IP もピアの ID も書かない（数だけ）。数が変わったときに書く（ここは1秒に1回なので、
-            // 続けて変わっても1秒に1行まで）
-            let counts = service::Counts {
-                peers: self.links.peer_count(),
-                relays: self.circuits.as_ref().map(circuits::Circuits::count),
-                // 期限の過ぎたものを消してから数える
-                meets: self.meet_service.as_ref().map(|m| m.expire(Instant::now())),
-            };
-            if let Some(line) = service::log_line_if_changed(&mut self.logged_counts, counts) {
-                eprintln!("{line}");
-            }
-        }
     }
 
-    pub fn emit_status(&mut self) {
-        let connected = self.links.peer_count();
-        let state = if connected > 0 || (self.bootstrap.is_empty() && !self.listen_addrs.is_empty()) {
+    fn emit_status(&mut self) {
+        let connected = self.core.links().peer_count();
+        let state = if connected > 0 || (self.core.bootstrap().is_empty() && !self.core.listen_addrs().is_empty()) {
             ipc::NetworkState::Online
-        } else if !self.bootstrap.is_empty() {
+        } else if !self.core.bootstrap().is_empty() {
             ipc::NetworkState::Connecting
         } else {
             ipc::NetworkState::Offline
@@ -447,16 +463,8 @@ impl Node {
             meet_nodes: self.meets.nodes.len(),
         };
         if self.last_status != Some(status) {
-            self.out.notify(ipc::Notification::NetworkStatus(status));
+            self.out.notify_status(status);
             self.last_status = Some(status);
         }
-    }
-}
-
-/// 次の要求（要求の列がなければ来ない）
-async fn next_request(requests: &mut Option<mpsc::UnboundedReceiver<Request>>) -> Option<Request> {
-    match requests {
-        Some(rx) => rx.recv().await,
-        None => std::future::pending().await,
     }
 }

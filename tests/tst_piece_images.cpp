@@ -103,6 +103,11 @@ private slots:
         QFETCH(QString, legacyStyle);
         const BoardColors colors = AppearanceSettings::boardColors();
         SettingsCommon::openSettings().setValue(kPieceStyleKey, legacyStyle);
+        // getter は書き込み副作用を持たず標準 ID を返す
+        QCOMPARE(AppearanceSettings::pieceStyle(), QStringLiteral("standard"));
+        QCOMPARE(SettingsCommon::openSettings().value(kPieceStyleKey).toString(), legacyStyle);
+        // 起動時マイグレータが旧値を標準 ID へ書き換える
+        AppearanceSettings::migrateLegacy();
         auto& provider = PieceImageProvider::instance();
         auto& appearance = BoardAppearance::instance();
         QSignalSpy changed(&appearance, &BoardAppearance::pieceStyleChanged);

@@ -5,7 +5,7 @@
 /// @brief バージョンダイアログクラスの定義
 
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include <memory>
 
@@ -16,7 +16,7 @@ class VersionDialog;
 }
 
 // バージョンを表示するダイアログ
-class VersionDialog : public QDialog
+class VersionDialog : public AppDialog
 {
     Q_OBJECT
 

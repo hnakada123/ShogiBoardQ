@@ -134,7 +134,20 @@ protected:
 
 DialogFontScale* DialogFontScale::install(QDialog* dialog, const Setting<int>& fontSize, const Options& options)
 {
-    return new DialogFontScale(dialog, fontSize, options);
+    const int baseSize = qMax(8, dialog->font().pointSize());
+    // 既定値のある項目はその値、既定値が 0 の項目は未保存ならダイアログの元の大きさから始める
+    const int initial = fontSize.defaultValue() > 0 ? fontSize() : fontSize.valueOr(baseSize);
+    return new DialogFontScale(dialog, initial, options, [fontSize](int size) { fontSize.set(size); });
+}
+
+DialogFontScale* DialogFontScale::install(QDialog* dialog, const BoundedSetting<int>& fontSize, const Options& options)
+{
+    const int baseSize = qMax(8, dialog->font().pointSize());
+    Options boundedOptions = options;
+    boundedOptions.minSize = fontSize.minimum();
+    boundedOptions.maxSize = fontSize.maximum();
+    const int initial = fontSize.defaultValue() > 0 ? fontSize() : fontSize.valueOr(baseSize);
+    return new DialogFontScale(dialog, initial, boundedOptions, [fontSize](int size) { fontSize.set(size); });
 }
 
 void DialogFontScale::installForMessageBoxes(QCoreApplication* app)
@@ -152,15 +165,11 @@ QFont DialogFontScale::messageBoxFont(const QFont& font)
     return result;
 }
 
-DialogFontScale::DialogFontScale(QDialog* dialog, const Setting<int>& fontSize, const Options& options)
+DialogFontScale::DialogFontScale(QDialog* dialog, int initialSize, const Options& options, std::function<void(int)> saveFn)
     : QWidget(dialog), m_dialog(dialog), m_baseSize(qMax(8, dialog->font().pointSize())), m_sizeSetting(options.size),
       m_ownButtons(!(options.decrease && options.increase))
 {
-    // 既定値のある項目はその値、既定値が 0 の項目は未保存ならダイアログの元の大きさから始める
-    const int initial = fontSize.defaultValue() > 0 ? fontSize() : fontSize.valueOr(m_baseSize);
-    m_fontSize = new FontSizeHelper({initial, options.minSize, options.maxSize, 1,
-                                     [&fontSize](int size) { fontSize.set(size); }},
-                                    this);
+    m_fontSize = new FontSizeHelper({initialSize, options.minSize, options.maxSize, 1, std::move(saveFn)}, this);
     setObjectName(QStringLiteral("dialogFontScale"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     connect(m_fontSize, &FontSizeHelper::fontSizeChanged, this, &DialogFontScale::applySize);

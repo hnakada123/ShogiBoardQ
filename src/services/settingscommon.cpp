@@ -4,28 +4,62 @@
 #include "settingscommon.h"
 #include <QSettings>
 #include <QDir>
+#include <memory>
 #include "appidentity.h"
 #include "apppaths.h"
+#include "settingsnotifier.h"
 
 namespace SettingsCommon {
 
-static const char* kIniName = AppIdentity::kSettingsFileName;
+namespace {
+struct SettingsState {
+    QString configDir;
+    QString filePath;
+    std::unique_ptr<QSettings> settings;
+};
+
+SettingsState& state()
+{
+    static SettingsState s;
+    return s;
+}
+
+void ensureCurrent(SettingsState& s)
+{
+    const QString configDir = AppPaths::configDirectory();
+    if (s.configDir == configDir && !s.filePath.isEmpty()) return;
+    s.configDir = configDir;
+    QDir().mkpath(configDir);
+    s.filePath = configDir + QLatin1Char('/') + QLatin1String(AppIdentity::kSettingsFileName);
+    s.settings.reset();
+}
+} // namespace
 
 QString settingsFilePath()
 {
-    static QString path;
-    if (path.isEmpty()) {
-        const QString configDir = AppPaths::configDirectory();
-        QDir().mkpath(configDir);
-        path = configDir + "/" + kIniName;
-    }
-    return path;
+    SettingsState& s = state();
+    ensureCurrent(s);
+    return s.filePath;
 }
 
 QSettings& openSettings()
 {
-    static QSettings s(settingsFilePath(), QSettings::IniFormat);
-    return s;
+    SettingsState& s = state();
+    ensureCurrent(s);
+    if (!s.settings) {
+        s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
+    }
+    return *s.settings;
+}
+
+void sync()
+{
+    openSettings().sync();
+}
+
+void reload()
+{
+    state().settings.reset();
 }
 
 QString escapeKey(const QString& name)
@@ -60,7 +94,9 @@ bool resetAllSettings()
     QSettings& settings = openSettings();
     settings.clear();
     settings.sync();
-    return settings.status() == QSettings::NoError;
+    const bool ok = settings.status() == QSettings::NoError;
+    SettingsNotifier::instance().notifyAllSettingsReset();
+    return ok;
 }
 
 } // namespace SettingsCommon

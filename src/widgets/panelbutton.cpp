@@ -3,7 +3,7 @@
 
 #include "panelbutton.h"
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 
 #include <QAbstractButton>
 #include <QEvent>
@@ -51,7 +51,8 @@ QSize sizeFor(const QAbstractButton* button)
 
 void setup(QAbstractButton* button, const QString& styleSheet)
 {
-    button->setStyleSheet(styleSheet.isEmpty() ? ButtonStyles::panelToolButton() : styleSheet);
+    if (styleSheet.isEmpty()) AppTheme::setRole(button, AppTheme::Role::PanelTool);
+    else button->setStyleSheet(styleSheet);
     button->setIconSize(kIconSize);
     button->setFixedSize(sizeFor(button));
     // 2回整えても、測り直しは1つだけ

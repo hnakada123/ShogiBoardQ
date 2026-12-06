@@ -4,7 +4,7 @@
 /// @file piecesoundsettingsdialog.h
 /// @brief 駒音の設定（音量・音の高さ・イコライザー）ダイアログの定義
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "piecesoundtone.h"
 
@@ -18,7 +18,7 @@ class QSpinBox;
  * （駒音を鳴らすのは受け手。ui の DialogLauncher が PieceSoundPlayer に結ぶ）。
  * 「標準に戻す」で全項目を既定値へ、キャンセルで開いたときの値へ戻す（戻した値も知らせる）。
  */
-class PieceSoundSettingsDialog : public QDialog
+class PieceSoundSettingsDialog : public AppDialog
 {
     Q_OBJECT
 

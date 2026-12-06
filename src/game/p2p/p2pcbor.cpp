@@ -11,53 +11,6 @@
 
 namespace P2p {
 
-CborValue CborValue::uint(quint64 value)
-{
-    CborValue v;
-    v.m_type = Type::Unsigned;
-    v.m_uint = value;
-    return v;
-}
-
-CborValue CborValue::bytes(const QByteArray& value)
-{
-    CborValue v;
-    v.m_type = Type::Bytes;
-    v.m_data = value;
-    return v;
-}
-
-CborValue CborValue::text(const QByteArray& utf8)
-{
-    Q_ASSERT(Cbor::isValidUtf8(utf8));
-    CborValue v;
-    v.m_type = Type::Text;
-    v.m_data = utf8;
-    return v;
-}
-
-CborValue CborValue::array(std::vector<CborValue> items)
-{
-    CborValue v;
-    v.m_type = Type::Array;
-    v.m_items = std::move(items);
-    return v;
-}
-
-bool operator==(const CborValue& a, const CborValue& b)
-{
-    if (a.m_type != b.m_type) return false;
-    switch (a.m_type) {
-    case CborValue::Type::Unsigned: return a.m_uint == b.m_uint;
-    case CborValue::Type::Bytes:
-    case CborValue::Type::Text: return a.m_data == b.m_data;
-    case CborValue::Type::Array: return a.m_items == b.m_items;
-    }
-    return false;
-}
-
-namespace Cbor {
-
 namespace {
 
 constexpr quint8 kMajorUnsigned = 0;
@@ -103,6 +56,31 @@ void encodeInto(QByteArray& out, const CborValue& value)
     }
 }
 
+/// 決定的CBORに符号化したときの大きさ
+qsizetype encodedSize(const CborValue& value)
+{
+    const auto headSize = [](quint64 argument) -> qsizetype {
+        if (argument < 24) return 1;
+        if (argument <= 0xFFu) return 2;
+        if (argument <= 0xFFFFu) return 3;
+        if (argument <= 0xFFFFFFFFu) return 5;
+        return 9;
+    };
+    switch (value.type()) {
+    case CborValue::Type::Unsigned:
+        return headSize(value.toUInt());
+    case CborValue::Type::Bytes:
+    case CborValue::Type::Text:
+        return headSize(static_cast<quint64>(value.data().size())) + value.data().size();
+    case CborValue::Type::Array: {
+        qsizetype size = headSize(static_cast<quint64>(value.items().size()));
+        for (const CborValue& item : value.items()) size += encodedSize(item);
+        return size;
+    }
+    }
+    return 0;
+}
+
 /// 外から来たバイト列を読む（上限・最短の形・UTF-8 を確かめる）
 class Decoder
 {
@@ -111,8 +89,8 @@ public:
 
     std::optional<CborValue> readValue(int depth)
     {
-        if (depth > kMaxDepth) return fail(QStringLiteral("nesting too deep"));
-        if (++m_values > kMaxValues) return fail(QStringLiteral("too many values"));
+        if (depth > Cbor::kMaxDepth) return fail(QStringLiteral("nesting too deep"));
+        if (++m_values > Cbor::kMaxValues) return fail(QStringLiteral("too many values"));
         quint8 major = 0;
         quint64 argument = 0;
         if (!readHead(major, argument)) return std::nullopt;
@@ -126,15 +104,12 @@ public:
             const QByteArray data = m_bytes.sliced(m_pos, length).toByteArray();
             m_pos += length;
             if (major == kMajorBytes) return CborValue::bytes(data);
-            if (!isValidUtf8(data)) return fail(QStringLiteral("invalid UTF-8"));
+            if (!Cbor::isValidUtf8(data)) return fail(QStringLiteral("invalid UTF-8"));
             return CborValue::text(data);
         }
         case kMajorArray: {
-            // 要素はどれも1バイト以上なので、残りより多い要素数は読めない（先に確かめてから確保する）
             if (argument > static_cast<quint64>(remaining())) return fail(QStringLiteral("array exceeds input"));
             std::vector<CborValue> items;
-            // 名乗った要素数のまま確保しない（入れ子の各段が残りの長さを名乗ると、確保が入力の何十倍にもなる）。
-            // 読めた分だけ伸ばす
             items.reserve(static_cast<std::size_t>(qMin<quint64>(argument, kReserveLimit)));
             for (quint64 i = 0; i < argument; ++i) {
                 std::optional<CborValue> item = readValue(depth + 1);
@@ -198,63 +173,100 @@ private:
     }
 
     QByteArrayView m_bytes;
-    /// 先に確保する配列の要素数の上限
-    static constexpr quint64 kReserveLimit = 64;
+    /// 先に確保する配列の要素数の上限（protocol/schema.json が単一正本）
+    static constexpr quint64 kReserveLimit = static_cast<quint64>(Schema::Cbor::kReserveLimit);
 
     qsizetype m_pos = 0;
-    quint64 m_values = 0;   ///< 読んだ値の数（kMaxValues まで）
+    quint64 m_values = 0;
     QString m_error;
 };
 
+const CborValue& emptyValue()
+{
+    static const CborValue value;
+    return value;
+}
+
+const std::vector<CborValue>& emptyItems()
+{
+    static const std::vector<CborValue> items;
+    return items;
+}
+
+bool isPrintableAscii(const QByteArray& bytes)
+{
+    return std::all_of(bytes.cbegin(), bytes.cend(), [](char c) { return c >= 0x20 && c <= 0x7E; });
+}
+
 } // namespace
 
-QByteArray encode(const CborValue& value)
+// ---------------------------------------------------------------- CborValue
+
+CborValue CborValue::uint(quint64 value)
+{
+    CborValue v;
+    v.m_type = Type::Unsigned;
+    v.m_uint = value;
+    return v;
+}
+
+CborValue CborValue::bytes(const QByteArray& value)
+{
+    CborValue v;
+    v.m_type = Type::Bytes;
+    v.m_data = value;
+    return v;
+}
+
+CborValue CborValue::text(const QByteArray& utf8)
+{
+    Q_ASSERT(Cbor::isValidUtf8(utf8));
+    CborValue v;
+    v.m_type = Type::Text;
+    v.m_data = utf8;
+    return v;
+}
+
+CborValue CborValue::array(std::vector<CborValue> items)
+{
+    CborValue v;
+    v.m_type = Type::Array;
+    v.m_items = std::move(items);
+    return v;
+}
+
+bool operator==(const CborValue& a, const CborValue& b)
+{
+    if (a.m_type != b.m_type) return false;
+    switch (a.m_type) {
+    case CborValue::Type::Unsigned: return a.m_uint == b.m_uint;
+    case CborValue::Type::Bytes:
+    case CborValue::Type::Text: return a.m_data == b.m_data;
+    case CborValue::Type::Array: return a.m_items == b.m_items;
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------- Cbor
+
+QByteArray Cbor::encode(const CborValue& value)
 {
     QByteArray out;
     encodeInto(out, value);
     return out;
 }
 
-QByteArray sha256(QByteArrayView bytes)
+QByteArray Cbor::sha256(QByteArrayView bytes)
 {
     return QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
 }
 
-QByteArray hash(const CborValue& value)
+QByteArray Cbor::hash(const CborValue& value)
 {
-    return sha256(encode(value));
+    return Cbor::sha256(Cbor::encode(value));
 }
 
-namespace {
-
-/// 決定的CBORに符号化したときの大きさ
-qsizetype encodedSize(const CborValue& value)
-{
-    const auto headSize = [](quint64 argument) -> qsizetype {
-        if (argument < 24) return 1;
-        if (argument <= 0xFFu) return 2;
-        if (argument <= 0xFFFFu) return 3;
-        if (argument <= 0xFFFFFFFFu) return 5;
-        return 9;
-    };
-    switch (value.type()) {
-    case CborValue::Type::Unsigned:
-        return headSize(value.toUInt());
-    case CborValue::Type::Bytes:
-    case CborValue::Type::Text:
-        return headSize(static_cast<quint64>(value.data().size())) + value.data().size();
-    case CborValue::Type::Array: {
-        qsizetype size = headSize(static_cast<quint64>(value.items().size()));
-        for (const CborValue& item : value.items()) size += encodedSize(item);
-        return size;
-    }
-    }
-    return 0;
-}
-
-} // namespace
-
-QByteArray hashSecret(const CborValue& value)
+QByteArray Cbor::hashSecret(const CborValue& value)
 {
     QByteArray encoded;
     encoded.reserve(encodedSize(value));
@@ -268,7 +280,7 @@ QByteArray hashSecret(const CborValue& value)
     return digest;
 }
 
-std::optional<CborValue> decode(QByteArrayView bytes, QString* error)
+std::optional<CborValue> Cbor::decode(QByteArrayView bytes, QString* error)
 {
     Decoder decoder(bytes);
     std::optional<CborValue> value = decoder.readValue(1);
@@ -283,7 +295,7 @@ std::optional<CborValue> decode(QByteArrayView bytes, QString* error)
     return value;
 }
 
-bool isValidUtf8(QByteArrayView bytes)
+bool Cbor::isValidUtf8(QByteArrayView bytes)
 {
     qsizetype i = 0;
     const qsizetype n = bytes.size();
@@ -323,29 +335,6 @@ bool isValidUtf8(QByteArrayView bytes)
     }
     return true;
 }
-
-} // namespace Cbor
-
-namespace {
-
-const CborValue& emptyValue()
-{
-    static const CborValue value;
-    return value;
-}
-
-const std::vector<CborValue>& emptyItems()
-{
-    static const std::vector<CborValue> items;
-    return items;
-}
-
-bool isPrintableAscii(const QByteArray& bytes)
-{
-    return std::all_of(bytes.cbegin(), bytes.cend(), [](char c) { return c >= 0x20 && c <= 0x7E; });
-}
-
-} // namespace
 
 // ---------------------------------------------------------------- CborReader
 

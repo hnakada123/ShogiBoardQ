@@ -6,23 +6,39 @@
 
 #include <QDateTime>
 #include <QHash>
+#include <QList>
 #include <QString>
 #include <QWidget>
 
 #include <optional>
 
+#include "asynctaskrunner.h"
 #include "p2pevidenceverifier.h"
+#include "p2precordstore.h"
 
+class P2pHistoryModel;
 class P2pKnownPeers;
-class P2pRecordStore;
 class QPushButton;
-class QTableWidget;
+class QTableView;
 
 class P2pHistoryPanel : public QWidget
 {
     Q_OBJECT
 public:
+    struct DisplayRow {
+        QString dateText;
+        QString evidencePath;
+        QByteArray gameId;
+        QString opponentText;
+        QString opponentToolTip;
+        QString sideText;
+        QString resultText;
+        QString resultToolTip;
+        QString categoryText;
+    };
+
     P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeers, QWidget* parent = nullptr);
+    ~P2pHistoryPanel() override;
 
     void setHideUnknownNames(bool hide) { m_hideUnknownNames = hide; reload(); }
 
@@ -30,6 +46,7 @@ public slots:
     void reload();
 
 private slots:
+    void onVerificationFinished();
     void onVerify();
     void onExport();
     void onRemove();
@@ -43,20 +60,27 @@ private:
         std::optional<P2p::EvidenceReport> report;   ///< 読めなければ nullopt
     };
 
+    struct VerifyBatchItem {
+        QString path;
+        VerifiedFile verified;
+    };
+
+    QList<DisplayRow> buildDisplayRows() const;
     QString selectedPath() const;
     QByteArray selectedGameId() const;
-    /// 証跡を読んで検証した結果（変わっていなければ前の結果）。seen に今の一覧の分を集める
-    std::optional<P2p::EvidenceReport> verifiedReport(const QString& path, QHash<QString, VerifiedFile>& seen) const;
 
     P2pRecordStore* m_store = nullptr;        ///< 非所有
     P2pKnownPeers* m_knownPeers = nullptr;    ///< 非所有
     bool m_hideUnknownNames = false;
-    QTableWidget* m_table = nullptr;
+    P2pHistoryModel* m_model = nullptr;
+    QTableView* m_table = nullptr;
     QPushButton* m_verify = nullptr;
     QPushButton* m_export = nullptr;
     QPushButton* m_remove = nullptr;
+    QList<P2pRecordStore::Entry> m_entries;
     /// 一覧に出している証跡の検証の結果（作り直すたびに、今の一覧の分だけにする）
     QHash<QString, VerifiedFile> m_verified;
+    AsyncTaskRunner<QList<VerifyBatchItem>> m_verifyRunner;
 };
 
 #endif // P2PHISTORYPANEL_H

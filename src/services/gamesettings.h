@@ -49,8 +49,7 @@ inline const BoundedSetting<int> commentFontSize{"FontSize/comment", 10, 8, 24};
 /// 対局情報タブのフォントサイズ（デフォルト: 10）
 inline const BoundedSetting<int> gameInfoFontSize{"FontSize/gameInfo", 10, 8, 24};
 
-/// 対局情報の表の列幅（項目名の列だけ。0 は内容に合わせる）。
-/// 以前の版の項目名の列幅（GameInfo/keyColumnWidth）は、初めて読むときにこの配列に移す
+/// 対局情報の表の列幅（項目名の列だけ。0 は内容に合わせる。旧キーからの移行は起動時の SettingsMigrator が行う）
 ListSetting<int> gameInfoColumnWidths();
 
 // --- 対局開始 ---
@@ -169,9 +168,8 @@ inline const Setting<int> jishogiScoreFontSize{"FontSize/jishogiScore", 10};
 /// 持将棋の点数ダイアログの最小の大きさ
 inline constexpr QSize kJishogiScoreDialogMinimumSize{480, 360};
 
-/// 持将棋の点数ダイアログのウィンドウサイズ（デフォルト: 660x640）。以前の版の小さいレイアウトで
-/// 保存した大きさ（最小の大きさより小さい）は、初めて読むときに捨てて既定の大きさから始める
-const Setting<QSize>& jishogiScoreDialogSize();
+/// 持将棋の点数ダイアログのウィンドウサイズ（デフォルト: 660x640。最小サイズ未満の旧保存は起動時の SettingsMigrator が除去する）
+inline const Setting<QSize> jishogiScoreDialogSize{"JishogiScore/dialogSize", QSize(660, 640)};
 
 } // namespace GameSettings
 

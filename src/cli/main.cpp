@@ -4,13 +4,14 @@
 /// GUI を起動せずに棋譜変換・SFEN 検証・エンジン解析・詰将棋生成などを実行する。
 /// MCP サーバー（mcp/shogiboardq_mcp）から呼ばれることを想定し、標準出力は JSON 専用とする。
 
+#include "appearancesettings.h"
 #include "appidentity.h"
 #include "applicationfonts.h"
 #include "clicommands.h"
 #include "clicommandspecs.h"
 #include "clioutput.h"
 #include "engineprocessmanager.h"
-#include "engineprofilestore.h"
+#include "settingsmigrator.h"
 
 #include <QApplication>
 #include <QStringList>
@@ -90,8 +91,9 @@ int main(int argc, char* argv[])
     // 設定ファイル（登録エンジン・盤面配色・駒画像）の場所を GUI と揃える
     app.setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
-    // 以前の版の設定ファイルにあるエンジンごとの設定を、今の保存先へ移す（GUI と同じ）
-    EngineProfileStore::migrateLegacyOptionGroups();
+    // 以前の版の設定形式を起動時に1回だけ冪等に移行する（GUI と同じ）
+    SettingsMigrator::migrateAll();
+    AppearanceSettings::migrateLegacy();
 
     const int exitCode = CliCommands::run(app.arguments());
     // 手放したエンジンが quit を受け取って終わるのを少し待つ（イベントループを回さずに終わるので、待たないと

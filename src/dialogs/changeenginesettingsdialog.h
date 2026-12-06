@@ -4,7 +4,7 @@
 /// @file changeenginesettingsdialog.h
 /// @brief エンジン設定変更ダイアログクラスの定義
 
-#include <QDialog>
+#include "appdialog.h"
 #include <memory>
 
 #include "registeredengines.h"
@@ -18,7 +18,7 @@ class ChangeEngineSettingsDialog;
 }
 
 /// 将棋エンジン設定を変更するダイアログ
-class ChangeEngineSettingsDialog : public QDialog
+class ChangeEngineSettingsDialog : public AppDialog
 {
     Q_OBJECT
 

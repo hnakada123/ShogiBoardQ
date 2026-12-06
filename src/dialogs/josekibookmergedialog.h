@@ -4,7 +4,7 @@
 /// @file josekibookmergedialog.h
 /// @brief 別の定跡ファイルを今の定跡に足すダイアログ（「マージ ▼」→「定跡ファイルから...」）
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "settingsformbinding.h"
 
@@ -21,7 +21,7 @@ class QRadioButton;
  * 同じ指し手は、今の定跡と足す定跡のどちらの予想応手・評価値・深さ・コメントにするかと、
  * 出現頻度を足し合わせるかを選ぶ。選んだ扱いは保存して次に開いたときに戻す。
  */
-class JosekiBookMergeDialog : public QDialog
+class JosekiBookMergeDialog : public AppDialog
 {
     Q_OBJECT
 

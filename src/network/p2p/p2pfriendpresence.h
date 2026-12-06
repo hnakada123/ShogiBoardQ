@@ -12,10 +12,12 @@
 #include <QString>
 
 #include <functional>
+#include <map>
 #include <optional>
 
 #include "p2pfriend.h"
 #include "p2pgamecoordinator.h"
+#include "p2psignature.h"
 #include "peeripc.h"
 
 class P2pLobbyService;
@@ -114,8 +116,8 @@ private:
         quint64 expiresAt = 0;
     };
 
-    /// 友だちとの2人だけの秘密（作れなければ空）
-    QByteArray pairSecretFor(const QByteArray& playerKey);
+    /// 友だちとの2人だけの秘密（保護付きメモリ。作れなければ nullptr）
+    const P2p::SecureBytes* pairSecretFor(const QByteArray& playerKey);
     QByteArray myPlayerKey() const;
     bool canDeposit() const;
     bool canWatch() const;
@@ -139,7 +141,7 @@ private:
     bool m_watching = false;
     bool m_wasAvailable = false;
 
-    QHash<QByteArray, QByteArray> m_pairSecrets;      ///< プレイヤーID → 2人だけの秘密（メモリにだけ持つ）
+    std::map<QByteArray, P2p::SecureBytes> m_pairSecrets; ///< プレイヤーID → 2人だけの秘密（保護付きメモリ）
     QList<QByteArray> m_depositQueue;                  ///< この回に知らせを預ける友だち
     QList<QByteArray> m_watchQueue;                    ///< この回に在席を調べる友だち
     QHash<quint64, QByteArray> m_pendingCreates;       ///< createPresence の要求 → 友だち

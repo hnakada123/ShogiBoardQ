@@ -4,7 +4,7 @@
 /// @file p2pconfirmdialog.h
 /// @brief P2P対局の条件確認画面（相手・先後・持ち時間・ルール・記録に残る内容。実装仕様 5.4節・11章）
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QPointer>
 
 class P2pGameCoordinator;
@@ -21,7 +21,7 @@ class QTimer;
  * なので、かぎ括弧で囲み、PlainText で出し、ウィンドウの題名とボタンに使わない。
  * プレイヤー鍵で開始合意に署名するのは、ここで開始を押したときだけ（司令塔の confirmStart）。
  */
-class P2pConfirmDialog : public QDialog
+class P2pConfirmDialog : public AppDialog
 {
     Q_OBJECT
 public:

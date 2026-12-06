@@ -4,15 +4,13 @@
 #include "csawaitingdialog.h"
 #include "dialogfontscale.h"
 #include "csalogpanel.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "dialogutils.h"
 
 #include <QLabel>
+#include <QPainter>
 #include <QPushButton>
 #include <QToolButton>
-#include <QAbstractAnimation>
-#include <QEvent>
-#include <QProgressBar>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include "logcategories.h"
@@ -20,34 +18,41 @@
 #include "networksettings.h"
 
 namespace {
-// 動かない「処理中」の帯。Fusion は範囲のない帯を動かすために毎秒60回描き直し、帯も下のダイアログも
-// 待つ間ずっと描き続ける（対局相手を何時間も待つことがある）。スタイルが動きの知らせを送ってきたら、
-// 描き直さずに、スタイルの動き（帯を親にして作られる）を止めておく。止まった帯として出る。
-// 待っていることは上の状態の文が示す。知らせを断るだけだと、スタイルは動きを作り直して描き直しを続ける
-// （Qt 6.12 の QCommonStylePrivate::removeAnimation）
-class StillBusyBar final : public QProgressBar
+// 待機中を示す静的なインジケータ帯。アニメーション付き QProgressBar は待機中ずっと 60fps で
+// 再描画し続けるため、純粋な QPainter で静的な帯のみを描く（Qt 内部アニメーションには依存しない）。
+class StaticWaitingBar final : public QWidget
 {
 public:
-    using QProgressBar::QProgressBar;
+    explicit StaticWaitingBar(QWidget* parent = nullptr)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("csaWaitingBar"));
+        setFixedHeight(10);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
 
 protected:
-    bool event(QEvent* event) override
+    void paintEvent(QPaintEvent*) override
     {
-        if (event->type() != QEvent::StyleAnimationUpdate) return QProgressBar::event(event);
-        const QList<QAbstractAnimation*> animations = findChildren<QAbstractAnimation*>(Qt::FindDirectChildrenOnly);
-        for (QAbstractAnimation* animation : animations) {
-            // 知らせを送っている処理の途中なので、止めるのは戻ってから
-            if (animation->state() == QAbstractAnimation::Running)
-                QMetaObject::invokeMethod(animation, &QAbstractAnimation::pause, Qt::QueuedConnection);
-        }
-        event->accept();
-        return true;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF track = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        const qreal radius = track.height() / 2.0;
+        painter.setPen(QColor(QLatin1String(AppTheme::Colors::kToolBorder)));
+        painter.setBrush(QColor(QLatin1String(AppTheme::Colors::kToolCheckedBg)));
+        painter.drawRoundedRect(track, radius, radius);
+        const qreal pillWidth = qMax(24.0, track.width() * 0.32);
+        const QRectF pill(track.center().x() - pillWidth / 2.0, track.top() + 1.0,
+                          pillWidth, qMax(2.0, track.height() - 2.0));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(QLatin1String(AppTheme::Colors::kPrimaryBg)));
+        painter.drawRoundedRect(pill, pill.height() / 2.0, pill.height() / 2.0);
     }
 };
 } // namespace
 
 CsaWaitingDialog::CsaWaitingDialog(CsaGameCoordinator* coordinator, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_coordinator(coordinator)
 {
     qCDebug(lcUi) << "Constructor called, coordinator=" << coordinator;
@@ -56,8 +61,8 @@ CsaWaitingDialog::CsaWaitingDialog(CsaGameCoordinator* coordinator, QWidget* par
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = m_btnFontDecrease;
     fontOptions.increase = m_btnFontIncrease;
-    fontOptions.size = &NetworkSettings::csaWaitingDialogSize;
-    DialogFontScale::install(this, NetworkSettings::csaWaitingDialogFontSize, fontOptions);
+    fontOptions.size = NetworkSettings::csaWaitingDialogSize;
+    setupFontScale(NetworkSettings::csaWaitingDialogFontSize, fontOptions);
 
     createLogWindow();
     connectSignalsAndSlots();
@@ -98,11 +103,8 @@ void CsaWaitingDialog::setupUi()
     m_statusLabel->setFont(statusFont);
     mainLayout->addWidget(m_statusLabel);
 
-    m_progressBar = new StillBusyBar(this);
-    m_progressBar->setMinimum(0);
-    m_progressBar->setMaximum(0);
-    m_progressBar->setTextVisible(false);
-    mainLayout->addWidget(m_progressBar);
+    m_waitingBar = new StaticWaitingBar(this);
+    mainLayout->addWidget(m_waitingBar);
 
     // 詳細メッセージラベル
     m_detailLabel = new QLabel(this);
@@ -111,7 +113,7 @@ void CsaWaitingDialog::setupUi()
     m_detailLabel->setTextFormat(Qt::PlainText);
     m_detailLabel->setAlignment(Qt::AlignCenter);
     m_detailLabel->setWordWrap(true);
-    m_detailLabel->setStyleSheet(QStringLiteral("color: gray;"));
+    AppTheme::setRole(m_detailLabel, AppTheme::Role::MutedText);
     mainLayout->addWidget(m_detailLabel);
 
     mainLayout->addStretch();
@@ -124,7 +126,7 @@ void CsaWaitingDialog::setupUi()
     logButtonLayout->addStretch();
     m_showLogButton = new QPushButton(tr("通信ログ"), this);
     m_showLogButton->setMinimumWidth(120);
-    m_showLogButton->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(m_showLogButton, AppTheme::Role::SecondaryAction);
     logButtonLayout->addWidget(m_showLogButton);
     logButtonLayout->addStretch();
     buttonLayout->addLayout(logButtonLayout);
@@ -133,7 +135,7 @@ void CsaWaitingDialog::setupUi()
     cancelButtonLayout->addStretch();
     m_cancelButton = new QPushButton(tr("対局キャンセル"), this);
     m_cancelButton->setMinimumWidth(120);
-    m_cancelButton->setStyleSheet(ButtonStyles::dangerStop());
+    AppTheme::setRole(m_cancelButton, AppTheme::Role::DangerAction);
     cancelButtonLayout->addWidget(m_cancelButton);
     cancelButtonLayout->addStretch();
     buttonLayout->addLayout(cancelButtonLayout);
@@ -208,16 +210,16 @@ void CsaWaitingDialog::createLogWindow()
 {
     if (m_logWindow) return;
 
-    m_logWindow = new QDialog(this);
+    m_logWindow = new AppDialog(this);
     m_logWindow->setObjectName(QStringLiteral("csaWaitingLogWindow"));
     m_logWindow->setWindowTitle(tr("CSA通信ログ"));
     m_logWindow->setWindowFlags(m_logWindow->windowFlags() & ~Qt::WindowContextHelpButtonHint);
     // 既定の大きさから始め、保存した大きさがあれば戻す（小さすぎる値は使わない）
     m_logWindow->resize(NetworkSettings::csaLogWindowSize.defaultValue());
-    DialogUtils::rememberDialogSize(m_logWindow, NetworkSettings::csaLogWindowSize);
+    m_logWindow->rememberSize(NetworkSettings::csaLogWindowSize);
 
     // 中身は対局中の CSA 通信ログのドックと同じ部品（文字の大きさの設定も共有する）
-    auto* layout = new QVBoxLayout(m_logWindow);
+    auto* layout = m_logWindow->contentLayout();
     m_logPanel = new CsaLogPanel(m_logWindow);
     layout->addWidget(m_logPanel);
     connect(m_logPanel, &CsaLogPanel::csaRawCommandRequested, this, &CsaWaitingDialog::onRawCommandRequested);
@@ -231,7 +233,7 @@ void CsaWaitingDialog::createLogWindow()
     buttonLayout->addWidget(closeButton);
     layout->addLayout(buttonLayout);
 
-    DialogUtils::standardizeDialog(m_logWindow);
+    m_logWindow->standardizeAppearance();
 }
 
 void CsaWaitingDialog::onGameStateChanged(CsaGameCoordinator::GameState state)
@@ -250,17 +252,13 @@ void CsaWaitingDialog::onGameStateChanged(CsaGameCoordinator::GameState state)
 void CsaWaitingDialog::onErrorOccurred(const QString& message)
 {
     m_detailLabel->setText(message);
-    m_detailLabel->setStyleSheet(QStringLiteral("color: red;"));
+    AppTheme::setRole(m_detailLabel, AppTheme::Role::ErrorText);
 }
 
 void CsaWaitingDialog::onLogMessage(const QString& message, bool isError)
 {
     m_detailLabel->setText(message);
-    if (isError) {
-        m_detailLabel->setStyleSheet(QStringLiteral("color: red;"));
-    } else {
-        m_detailLabel->setStyleSheet(QStringLiteral("color: gray;"));
-    }
+    AppTheme::setRole(m_detailLabel, isError ? AppTheme::Role::ErrorText : AppTheme::Role::MutedText);
 }
 
 void CsaWaitingDialog::onCancelClicked()

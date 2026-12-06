@@ -5,7 +5,7 @@
 #include <QSettings>
 #include <QApplication>
 #include <QHeaderView>
-#include <QTableWidget>
+#include <QTableView>
 #include <QTemporaryDir>
 #include <QPushButton>
 #include <QCheckBox>
@@ -617,7 +617,9 @@ void TestJosekiWindow::testMergeFollowsOpenBook()
     auto *label = merge->findChild<QLabel*>(QStringLiteral("mergeTargetLabel"));
     QVERIFY(label);
     QCOMPARE(shownToolTipText(label->toolTip()), path);
-    QVERIFY(!merge->findChild<QTableWidget*>()->cellWidget(0, 2)->isEnabled());
+    auto *table = merge->findChild<QTableView*>();
+    QVERIFY(table);
+    QVERIFY(!(table->model()->flags(table->model()->index(0, 2)) & Qt::ItemIsEnabled));
 
     if (operation == QStringLiteral("new")) panel.controller.newBook();
     else if (operation == QStringLiteral("load")) panel.controller.openFile(target);
@@ -628,7 +630,7 @@ void TestJosekiWindow::testMergeFollowsOpenBook()
     const bool fresh = operation == QStringLiteral("new");
     QCOMPARE(shownToolTipText(label->toolTip()), fresh ? QString() : target);
     // 新しい定跡には 7g7f が無いので登録できる
-    QCOMPARE(merge->findChild<QTableWidget*>()->cellWidget(0, 2)->isEnabled(), fresh);
+    QCOMPARE(bool(table->model()->flags(table->model()->index(0, 2)) & Qt::ItemIsEnabled), fresh);
 }
 
 /// マージの「登録」は定跡を変えるだけで保存しない（ほかの編集と同じく「保存」で保存する）
@@ -643,14 +645,16 @@ void TestJosekiWindow::testMergeRegistersWithoutSaving()
     panel.controller.openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
-    auto *table = merge->findChild<QTableWidget*>();
-    QCOMPARE(table->rowCount(), 2);
-    QVERIFY(!table->cellWidget(0, 2)->isEnabled());  // 7g7f は登録済み
-    QCOMPARE(table->item(0, 3)->text(), QStringLiteral("✓登録済"));
-    qobject_cast<QPushButton*>(table->cellWidget(1, 2))->click();
+    auto *table = merge->findChild<QTableView*>();
+    QVERIFY(table);
+    QCOMPARE(table->model()->rowCount(), 2);
+    QVERIFY(!(table->model()->flags(table->model()->index(0, 2)) & Qt::ItemIsEnabled));  // 7g7f は登録済み
+    QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("✓登録済"));
+    QTest::mouseClick(table->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      table->visualRect(table->model()->index(1, 2)).center());
     QVERIFY(!session.isBusy());
-    QVERIFY(!table->cellWidget(1, 2)->isEnabled());
-    QCOMPARE(table->item(1, 3)->text(), QStringLiteral("✓登録済"));
+    QVERIFY(!(table->model()->flags(table->model()->index(1, 2)) & Qt::ItemIsEnabled));
+    QCOMPARE(table->model()->index(1, 3).data().toString(), QStringLiteral("✓登録済"));
     const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     const JosekiMove added = session.movesAt(after).constFirst();
     QCOMPARE(added.move, QStringLiteral("3c3d"));
@@ -673,7 +677,7 @@ void TestJosekiWindow::testMergeRegisterAllSkipsRegistered()
     panel.controller.openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
-    auto *table = merge->findChild<QTableWidget*>();
+    auto *table = merge->findChild<QTableView*>();
     auto *all = merge->findChild<QPushButton*>(QStringLiteral("registerAllMoves"));
     QVERIFY(all->isEnabled());
     m_messageSeen = false;
@@ -683,7 +687,8 @@ void TestJosekiWindow::testMergeRegisterAllSkipsRegistered()
     QVERIFY(m_messageSeen);
     if (kMessageHasTitle) QCOMPARE(m_lastMessageTitle, QStringLiteral("一括登録完了"));
     QCOMPARE(m_lastMessageText, QStringLiteral("2件の指し手を定跡に登録しました。"));
-    for (int row = 0; row < table->rowCount(); ++row) QVERIFY(!table->cellWidget(row, 2)->isEnabled());
+    for (int row = 0; row < table->model()->rowCount(); ++row)
+        QVERIFY(!(table->model()->flags(table->model()->index(row, 2)) & Qt::ItemIsEnabled));
     QVERIFY(!all->isEnabled());
     QCOMPARE(session.movesAt(initialSfen()).constFirst().frequency, 1);  // 登録済みの手は数えない
     const QString after1 = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
@@ -703,12 +708,14 @@ void TestJosekiWindow::testMergeTableFitsMovesAndButtons()
     panel.controller.openForLine(lineOf({QStringLiteral("7g7f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
-    auto *table = merge->findChild<QTableWidget*>();
+    auto *table = merge->findChild<QTableView*>();
     QVERIFY(table);
     // 表記の一覧は [i] が i+1 手目（棋譜欄の「開始局面」行は含まない）
-    QVERIFY2(table->item(0, 1)->text().contains(QStringLiteral("７六歩")), qPrintable(table->item(0, 1)->text()));
-    QVERIFY(table->columnWidth(1) >= table->fontMetrics().horizontalAdvance(table->item(0, 1)->text()));
-    QVERIFY(table->columnWidth(2) >= table->cellWidget(0, 2)->sizeHint().width());
+    const QString moveText = table->model()->index(0, 1).data().toString();
+    QVERIFY2(moveText.contains(QStringLiteral("７六歩")), qPrintable(moveText));
+    QVERIFY(table->columnWidth(1) >= table->fontMetrics().horizontalAdvance(moveText));
+    const QString btnText = table->model()->index(0, 2).data().toString();
+    QVERIFY(table->columnWidth(2) >= table->fontMetrics().horizontalAdvance(btnText) + 16);
     QVERIFY(table->rowHeight(0) < 2 * table->fontMetrics().height() + 20);
 }
 
@@ -724,9 +731,10 @@ void TestJosekiWindow::testMergeFromCurrentKifuUsesShownLine()
     emit panel.window.mergeRequested(JosekiWindow::MergeSource::CurrentKifu);
     auto *merge = panel.window.findChild<JosekiMergeDialog *>();
     QVERIFY(merge && merge->isVisible());
-    auto *table = merge->findChild<QTableWidget *>();
-    QCOMPARE(table->rowCount(), 3);
-    QVERIFY2(table->item(1, 1)->text().contains(QStringLiteral("３四歩")), qPrintable(table->item(1, 1)->text()));
+    auto *table = merge->findChild<QTableView *>();
+    QCOMPARE(table->model()->rowCount(), 3);
+    const QString moveText = table->model()->index(1, 1).data().toString();
+    QVERIFY2(moveText.contains(QStringLiteral("３四歩")), qPrintable(moveText));
 }
 
 /// 1手目の局面は平手・駒落ちなら手合の名前、それ以外は「1手目」と表示する

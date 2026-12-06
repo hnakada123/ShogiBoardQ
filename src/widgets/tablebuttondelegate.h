@@ -32,7 +32,11 @@ public:
 
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
-        if (m_face == Face::Text) return QStyledItemDelegate::sizeHint(option, index);
+        if (m_face == Face::Text) {
+            const QString label = index.data(Qt::DisplayRole).toString();
+            if (label.isEmpty()) return QStyledItemDelegate::sizeHint(option, index);
+            return QSize(option.fontMetrics.horizontalAdvance(label) + 24, option.fontMetrics.height() + 12);
+        }
         const int side = option.fontMetrics.height();
         return QSize(side + 20, side + 4);
     }
@@ -49,16 +53,22 @@ public:
         // 文字のないセルはボタンを描かない（押せない行）
         if (label.isEmpty()) return;
 
-        const bool emphasized = cell.state & (QStyle::State_MouseOver | QStyle::State_Selected
-                                               | QStyle::State_HasFocus);
+        const bool enabled = (cell.state & QStyle::State_Enabled) && (index.flags() & Qt::ItemIsEnabled);
+        const bool emphasized = enabled && (cell.state & (QStyle::State_MouseOver | QStyle::State_Selected
+                                                          | QStyle::State_HasFocus));
         const QRect rect = cell.rect.adjusted(4, 2, -4, -2);
         painter->save();
         painter->setClipRect(cell.rect);
         painter->setRenderHint(QPainter::Antialiasing);
-        painter->setPen(emphasized ? TableStyles::selectionAccent() : QColor(0xcc, 0xd4, 0xdc));
-        painter->setBrush(emphasized ? TableStyles::selectionBackground() : QColor(0xf7, 0xf8, 0xfa));
+        if (!enabled) {
+            painter->setPen(QColor(0xe0, 0xe4, 0xe8));
+            painter->setBrush(QColor(0xf1, 0xf3, 0xf5));
+        } else {
+            painter->setPen(emphasized ? TableStyles::selectionAccent() : QColor(0xcc, 0xd4, 0xdc));
+            painter->setBrush(emphasized ? TableStyles::selectionBackground() : QColor(0xf7, 0xf8, 0xfa));
+        }
         painter->drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
-        painter->setPen(TableStyles::selectionText());
+        painter->setPen(enabled ? TableStyles::selectionText() : QColor(0x8c, 0x96, 0xa0));
         if (m_face == Face::BoardIcon) {
             drawBoardIcon(painter, rect);
         } else {

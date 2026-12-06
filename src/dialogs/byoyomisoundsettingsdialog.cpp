@@ -18,7 +18,7 @@
 #include <QVBoxLayout>
 
 ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString& voiceDir, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_initialVolume(volume)
     , m_initialVoiceDir(voiceDir)
 {
@@ -95,7 +95,7 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
     layout->addLayout(previewRow);
     layout->addLayout(bottomRow);
 
-    DialogFontScale::install(this, AppSettings::byoyomiSoundDialogFontSize, {&AppSettings::byoyomiSoundDialogSize});
+    setupFontScale(AppSettings::byoyomiSoundDialogFontSize, {AppSettings::byoyomiSoundDialogSize});
 
     connect(m_volumeSlider, &QSlider::valueChanged, this, &ByoyomiSoundSettingsDialog::onVolumeChanged);
     connect(browseButton, &QPushButton::clicked, this, &ByoyomiSoundSettingsDialog::onBrowseVoiceDir);

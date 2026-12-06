@@ -13,6 +13,8 @@
 #include <QTextStream>
 
 #include "shogiboard.h"
+#include "csaclient.h"
+#include "csaprotocolsession.h"
 #include "shogiposition.h"
 
 #ifndef SOURCE_DIR
@@ -226,52 +228,37 @@ private slots:
     }
 
     // ================================================================
-    // 8. CSA クライアント 状態ガード契約テスト（ソースコード構造検証）
+    // 8. CSA クライアント 状態ガード契約テスト（振る舞い検証）
     // ================================================================
 
-    /// CsaClient の状態依存メソッドが不正状態で早期リターンすること
+    /// CsaClient / CsaProtocolSession の状態依存メソッドが不正状態で安全に拒否されること
     void csaClientStateGuardsExist()
     {
-        const QStringList lines = readSourceLines(
-            QStringLiteral("src/network/csaclient.cpp"));
-        QVERIFY2(!lines.isEmpty(), "Failed to read csaclient source");
+        CsaClient client;
+        QSignalSpy errors(&client, &CsaClient::errorOccurred);
+        QSignalSpy sent(&client, &CsaClient::rawMessageSent);
 
-        // 各メソッドが状態チェックガードを持つこと
-        struct MethodGuard {
-            QString signature;
-            QString expectedStateCheck;
-        };
+        // Disconnected での agree / sendMove / login はエラー通知して送らない
+        client.agree();
+        client.sendMove(QStringLiteral("+7776FU"));
+        client.login(QStringLiteral("user"), QStringLiteral("pass"));
+        QCOMPARE(errors.count(), 3);
+        QCOMPARE(sent.count(), 0);
 
-        const QList<MethodGuard> guards = {
-            {QStringLiteral("CsaClient::connectToServer("),
-             QStringLiteral("Disconnected")},
-            {QStringLiteral("CsaClient::agree("),
-             QStringLiteral("GameReady")},
-            {QStringLiteral("CsaClient::sendMove("),
-             QStringLiteral("InGame")},
-            {QStringLiteral("CsaClient::reject("),
-             QStringLiteral("GameReady")},
-        };
+        // Disconnected での reject は無視される
+        client.reject();
+        QCOMPARE(errors.count(), 3);
+        QCOMPARE(sent.count(), 0);
 
-        for (const auto& guard : std::as_const(guards)) {
-            const auto range = findFunctionBody(lines, guard.signature);
-            QVERIFY2(range.first >= 0,
-                      qPrintable(QStringLiteral("Method '%1' not found").arg(guard.signature)));
-
-            const QString body = bodyText(lines, range.first, range.second);
-
-            // 状態チェック (if (m_connectionState != State) { ... return; }) が存在すること
-            QVERIFY2(body.contains(QStringLiteral("m_connectionState"))
-                         && body.contains(guard.expectedStateCheck),
-                      qPrintable(QStringLiteral("Method '%1' lacks state guard for %2")
-                                     .arg(guard.signature, guard.expectedStateCheck)));
-
-            // errorOccurred シグナルまたは早期リターンがあること
-            QVERIFY2(body.contains(QStringLiteral("errorOccurred"))
-                         || body.contains(QStringLiteral("return")),
-                      qPrintable(QStringLiteral("Method '%1' lacks error signal or early return")
-                                     .arg(guard.signature)));
-        }
+        // Sans-I/O 状態機械での二重接続拒否
+        CsaProtocolSession session;
+        auto fx = session.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+        QCOMPARE(session.state(), CsaProtocolSession::State::Connecting);
+        fx = session.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+        QCOMPARE(fx.size(), std::size_t{1});
+        const auto* err = std::get_if<CsaProtocolSession::ProtocolError>(&fx[0]);
+        QVERIFY(err != nullptr);
+        QCOMPARE(err->kind, CsaProtocolSession::ErrorKind::AlreadyConnected);
     }
 
     // ================================================================

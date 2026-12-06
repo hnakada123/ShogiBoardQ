@@ -13,6 +13,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QAbstractAnimation>
 #include <QProgressBar>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -25,7 +26,7 @@
 #include <QVBoxLayout>
 #include <QTimer>
 #include <QHeaderView>
-#include <QTableWidget>
+#include <QTableView>
 #include <QLibraryInfo>
 #include <memory>
 
@@ -34,6 +35,7 @@
 #include "applicationfonts.h"
 #include "appsettings.h"
 #include "settingscommon.h"
+#include "appdialog.h"
 #include "dialogfontscale.h"
 #include "fontsizecontrol.h"
 #include "boardappearancedialog.h"
@@ -588,16 +590,17 @@ private slots:
         dialog.reject();
     }
 
-    /// 通信対局の待機ダイアログの「処理中」の帯は動かさない（動かすと、待つ間ずっと帯とダイアログを描き直す）
+    /// 通信対局の待機ダイアログの「待機中」の帯は静的インジケータであり、待機中に再描画し続けない
     void csaWaitingBarStaysStill()
     {
         CsaWaitingDialog waiting(nullptr);
         waiting.show();
         QVERIFY(QTest::qWaitForWindowExposed(&waiting));
-        auto* bar = waiting.findChild<QProgressBar*>();
+        auto* bar = waiting.findChild<QWidget*>(QStringLiteral("csaWaitingBar"));
         QVERIFY(bar);
-        QCOMPARE(bar->minimum(), 0);
-        QCOMPARE(bar->maximum(), 0);
+        QVERIFY(bar->isVisible());
+        QVERIFY(bar->width() > 0 && bar->height() > 0);
+        QVERIFY(bar->findChildren<QAbstractAnimation*>().isEmpty());
         QTest::qWait(200);
         struct PaintCounter : QObject {
             int paints = 0;
@@ -659,7 +662,7 @@ private slots:
         dialog.setLabelText(QStringLiteral("レイアウト名:"));
         dialog.ensurePolished();
         DialogFontScale::Options options;
-        options.size = &kInputTestSize;
+        options.size = kInputTestSize;
         DialogFontScale::install(&dialog, kInputTestFontSize, options);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
@@ -696,12 +699,12 @@ private slots:
         line.entries[0].displayText = QStringLiteral("▲７六歩(77)");
         JosekiMergeDialog merge(&josekiBook, line);
         auto* all = merge.findChild<QPushButton*>(QStringLiteral("registerAllMoves"));
-        auto* table = merge.findChild<QTableWidget*>();
+        auto* table = merge.findChild<QTableView*>();
         QVERIFY(all && table);
         QVERIFY(all->isEnabled());
         QVERIFY(josekiBook.addMove(sfen, {QStringLiteral("7g7f"), QStringLiteral("none"), 0, 0, 1, {}}));
         QVERIFY(!all->isEnabled());
-        QVERIFY(!table->cellWidget(0, 2)->isEnabled());
+        QVERIFY(!(table->model()->flags(table->model()->index(0, 2)) & Qt::ItemIsEnabled));
         QVERIFY(josekiBook.removeMove(sfen, QStringLiteral("7g7f")));
         QVERIFY(all->isEnabled());
         merge.show();
@@ -714,7 +717,7 @@ private slots:
         QVERIFY(lastColumnReachesRight());
         for (int i = 0; i < 12; ++i) QTest::mouseClick(fontButtons(&merge)[1], Qt::LeftButton);
         QTest::qWait(30);
-        QVERIFY(table->rowHeight(0) >= table->cellWidget(0, 2)->sizeHint().height());
+        QVERIFY(table->rowHeight(0) >= table->fontMetrics().height() + 12);
         QVERIFY(lastColumnReachesRight());
         snapshot(&merge, QStringLiteral("joseki-merge-populated-large"));
         merge.reject();
@@ -915,6 +918,26 @@ private slots:
         QTest::mouseClick(buttons[1], Qt::LeftButton);
         QCOMPARE(dialog.font().pointSize(), initial + 1);
         snapshot(&dialog, QStringLiteral("evaluation-settings"));
+        dialog.reject();
+    }
+
+    /// AppDialog 基底が標準レイアウト・標準ボタン・文字サイズ操作を統合提供すること
+    void appDialogProvidesStandardChromeAndFontScale()
+    {
+        AppDialog dialog;
+        auto* content = new QLabel(QStringLiteral("本文"), &dialog);
+        dialog.setContentWidget(content);
+        QVERIFY(dialog.contentLayout() != nullptr);
+        QCOMPARE(dialog.contentLayout()->contentsMargins(), QMargins(16, 16, 16, 16));
+        auto* buttons = dialog.addStandardButtons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        QVERIFY(buttons != nullptr);
+        DialogFontScale* scale = dialog.setupFontScale(kFooterTestFontSize);
+        QVERIFY(scale != nullptr);
+        QCOMPARE(dialog.fontScale(), scale);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        const auto controls = fontButtons(&dialog);
+        QVERIFY(controls[0] && controls[1]);
         dialog.reject();
     }
 };

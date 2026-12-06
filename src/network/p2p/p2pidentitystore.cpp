@@ -23,36 +23,21 @@
 
 namespace {
 
-constexpr int kSeedSize = 32;
-constexpr int kSaltSize = 16;   // crypto_pwhash_SALTBYTES
-constexpr int kNonceSize = 24;  // crypto_aead_xchacha20poly1305_ietf_NPUBBYTES
-constexpr int kBoxSize = kSeedSize + 16;
-constexpr qint64 kMaxKeyFileBytes = 1024;
+constexpr int kSeedSize = P2pIdentityCodec::kSeedSize;
+constexpr qint64 kMaxKeyFileBytes = P2pIdentityCodec::kMaxKeyFileBytes;
 /// 鍵の保管庫の項目のキー（サービス名はアプリ名 AppIdentity::kApplicationName）。標準の保存先の項目の名前で、ほかの保存先は
 /// この後ろに保存先から決まる語を付ける（P2pIdentityStore::keychainItemKey）
 const char* const kKeychainKey = "player-key-v1";
 
-/// 暗号化の追加の認証データ CBOR(["SBQ-IDENTITY", 1, 1, opsLimit, memLimitBytes, salt])
-QByteArray associatedData(quint64 opsLimit, quint64 memLimitBytes, const QByteArray& salt)
+P2pIdentityStore::Failure toStoreFailure(P2pIdentityCodec::Failure f)
 {
-    using P2p::CborValue;
-    return P2p::Cbor::encode(CborValue::array({CborValue::text("SBQ-IDENTITY"), CborValue::uint(1),
-                                               CborValue::uint(1), CborValue::uint(opsLimit),
-                                               CborValue::uint(memLimitBytes), CborValue::bytes(salt)}));
-}
-
-/// パスフレーズから鍵を導く（Argon2id）
-P2p::SecureBytes deriveKey(const QString& passphrase, const QByteArray& salt, quint64 opsLimit, quint64 memLimitBytes)
-{
-    P2p::SecureBytes key(crypto_aead_xchacha20poly1305_ietf_KEYBYTES);
-    if (!key.isValid()) return key;
-    QByteArray pass = passphrase.toUtf8();
-    const int rc = crypto_pwhash(key.data(), key.size(), pass.constData(), static_cast<unsigned long long>(pass.size()),
-                                 reinterpret_cast<const unsigned char*>(salt.constData()), opsLimit,
-                                 static_cast<size_t>(memLimitBytes), crypto_pwhash_ALG_ARGON2ID13);
-    sodium_memzero(pass.data(), static_cast<size_t>(pass.size()));
-    if (rc != 0) return P2p::SecureBytes();
-    return key;
+    switch (f) {
+    case P2pIdentityCodec::Failure::None: return P2pIdentityStore::Failure::None;
+    case P2pIdentityCodec::Failure::WrongPassphrase: return P2pIdentityStore::Failure::WrongPassphrase;
+    case P2pIdentityCodec::Failure::CorruptFile: return P2pIdentityStore::Failure::CorruptFile;
+    case P2pIdentityCodec::Failure::Crypto: return P2pIdentityStore::Failure::Crypto;
+    }
+    return P2pIdentityStore::Failure::CorruptFile;
 }
 
 /// QByteArray にしか置けなかった秘密を消す（できる範囲で）
@@ -74,15 +59,6 @@ void scrubAndRemove(const QString& path)
         file.close();
     }
     QFile::remove(path);
-}
-
-/// 合言葉なしの鍵のファイルの形（種のところを 0 にしたもの）。決定的 CBOR なので、ファイルはこれの末尾の
-/// kSeedSize バイトだけが違う。種を値の木（CborValue）に入れずに読み書きし、消せない写しを残さない
-QByteArray plainKeyFileTemplate(int seedSize)
-{
-    using P2p::CborValue;
-    return P2p::Cbor::encode(CborValue::array({CborValue::text("SBQ-IDENTITY"), CborValue::uint(1), CborValue::uint(0),
-                                               CborValue::bytes(QByteArray(seedSize, '\0'))}));
 }
 
 /// 作る処理の結果（ワーカーから値で返す）
@@ -160,39 +136,36 @@ QString P2pIdentityStore::keyFilePath() const
     return QDir(m_directory).filePath(QStringLiteral("player.key"));
 }
 
-namespace {
-
-struct Info {
-    P2pIdentityStore::Method method = P2pIdentityStore::Method::None;
-    QByteArray publicKey;
-};
-
-Info readInfo(const QString& path)
+const P2pIdentityStore::Info& P2pIdentityStore::cachedInfo() const
 {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return {};
-    const std::optional<P2p::CborValue> value = P2p::Cbor::decode(file.read(256));
-    if (!value) return {};
-    P2p::CborReader r(*value, "SBQ-IDENTITY-INFO", 4);
+    if (m_cachedInfo) return *m_cachedInfo;
     Info info;
-    const quint64 method = r.uint(2, 3);
-    info.publicKey = r.bytes(3, P2p::kPublicKeySize);
-    if (!r.ok() || method == 0) return {};
-    info.method = static_cast<P2pIdentityStore::Method>(method);
-    return info;
+    QFile file(infoPath());
+    if (file.open(QIODevice::ReadOnly)) {
+        const std::optional<P2p::CborValue> value = P2p::Cbor::decode(file.read(256));
+        if (value) {
+            P2p::CborReader r(*value, "SBQ-IDENTITY-INFO", 4);
+            const quint64 storedMethod = r.uint(2, 3);
+            const QByteArray storedKey = r.bytes(3, P2p::kPublicKeySize);
+            if (r.ok() && storedMethod != 0) {
+                info.method = static_cast<Method>(storedMethod);
+                info.publicKey = storedKey;
+            }
+        }
+    }
+    m_cachedInfo = std::move(info);
+    return *m_cachedInfo;
 }
-
-} // namespace
 
 P2pIdentityStore::Method P2pIdentityStore::method() const
 {
-    return readInfo(infoPath()).method;
+    return cachedInfo().method;
 }
 
 QByteArray P2pIdentityStore::publicKey() const
 {
     if (isUnlocked()) return m_key->publicKey();
-    return readInfo(infoPath()).publicKey;
+    return cachedInfo().publicKey;
 }
 
 bool P2pIdentityStore::writeInfo(Method method, const QByteArray& publicKey)
@@ -201,7 +174,9 @@ bool P2pIdentityStore::writeInfo(Method method, const QByteArray& publicKey)
     const QByteArray bytes = P2p::Cbor::encode(CborValue::array(
         {CborValue::text("SBQ-IDENTITY-INFO"), CborValue::uint(1), CborValue::uint(static_cast<quint64>(method)),
          CborValue::bytes(publicKey)}));
-    return P2pOwnerFile::writeAtomically(infoPath(), bytes);
+    if (!P2pOwnerFile::writeAtomically(infoPath(), bytes)) return false;
+    m_cachedInfo = Info{method, publicKey};
+    return true;
 }
 
 // ---------------------------------------------------------------- 鍵のファイル
@@ -209,88 +184,15 @@ bool P2pIdentityStore::writeInfo(Method method, const QByteArray& publicKey)
 QByteArray P2pIdentityStore::encryptFile(const P2p::SecureBytes& seed, const QString& passphrase, quint64 opsLimit,
                                          quint64 memLimitBytes)
 {
-    using P2p::CborValue;
-    if (!P2p::Crypto::initialize() || !seed.isValid() || seed.size() != kSeedSize) return {};
-    if (passphrase.isEmpty()) {
-        QByteArray out = plainKeyFileTemplate(kSeedSize);
-        std::copy(seed.data(), seed.data() + kSeedSize, out.end() - kSeedSize);
-        return out;
-    }
-    const QByteArray salt = P2p::Crypto::randomBytes(kSaltSize);
-    const QByteArray nonce = P2p::Crypto::randomBytes(kNonceSize);
-    const P2p::SecureBytes key = deriveKey(passphrase, salt, opsLimit, memLimitBytes);
-    if (!key.isValid()) return {};
-    const QByteArray aad = associatedData(opsLimit, memLimitBytes, salt);
-    QByteArray box(kBoxSize, '\0');
-    unsigned long long boxLength = 0;
-    if (crypto_aead_xchacha20poly1305_ietf_encrypt(
-            reinterpret_cast<unsigned char*>(box.data()), &boxLength, seed.data(), kSeedSize,
-            reinterpret_cast<const unsigned char*>(aad.constData()), static_cast<unsigned long long>(aad.size()),
-            nullptr, reinterpret_cast<const unsigned char*>(nonce.constData()), key.data())
-            != 0
-        || boxLength != static_cast<unsigned long long>(kBoxSize)) {
-        return {};
-    }
-    return P2p::Cbor::encode(CborValue::array({CborValue::text("SBQ-IDENTITY"), CborValue::uint(1), CborValue::uint(1),
-                                               CborValue::uint(opsLimit), CborValue::uint(memLimitBytes),
-                                               CborValue::bytes(salt), CborValue::bytes(nonce), CborValue::bytes(box)}));
+    return P2pIdentityCodec::encryptFile(seed, passphrase, opsLimit, memLimitBytes);
 }
 
 std::shared_ptr<P2p::SecureBytes> P2pIdentityStore::decryptFile(const QByteArray& fileBytes, const QString& passphrase,
                                                                 Failure* failure)
 {
-    const auto fail = [failure](Failure f) {
-        if (failure) *failure = f;
-        return std::shared_ptr<P2p::SecureBytes>();
-    };
-    if (!P2p::Crypto::initialize()) return fail(Failure::Crypto);
-    if (fileBytes.size() > kMaxKeyFileBytes) return fail(Failure::CorruptFile);
-    // 合言葉なし: 決まった形の末尾が種（値の木に入れない）
-    const QByteArray plain = plainKeyFileTemplate(kSeedSize);
-    if (fileBytes.size() == plain.size()
-        && QByteArrayView(fileBytes).first(plain.size() - kSeedSize) == QByteArrayView(plain).first(plain.size() - kSeedSize)) {
-        auto seed = std::make_shared<P2p::SecureBytes>(kSeedSize);
-        if (!seed->isValid()) return fail(Failure::Crypto);
-        std::copy(fileBytes.cend() - kSeedSize, fileBytes.cend(), seed->data());
-        if (failure) *failure = Failure::None;
-        return seed;
-    }
-    const std::optional<P2p::CborValue> value = P2p::Cbor::decode(fileBytes);
-    if (!value || !value->isArray() || value->items().size() < 3) return fail(Failure::CorruptFile);
-    const quint64 scheme = value->items()[2].isUInt() ? value->items()[2].toUInt() : 99;
-    auto seed = std::make_shared<P2p::SecureBytes>(kSeedSize);
-    if (!seed->isValid()) return fail(Failure::Crypto);
-
-    // 合言葉なしの形は上で読んだ（ここに来るのは形の合わないファイル）
-    if (scheme == 0) return fail(Failure::CorruptFile);
-
-    P2p::CborReader r(*value, "SBQ-IDENTITY", 8);
-    r.uint(2, 1);
-    const quint64 opsLimit = r.uint(3, 0xFFFFFFFFULL);
-    const quint64 memLimit = r.uint(4, 0xFFFFFFFFFFFFULL);
-    const QByteArray salt = r.bytes(5, kSaltSize);
-    const QByteArray nonce = r.bytes(6, kNonceSize);
-    const QByteArray box = r.bytes(7, kBoxSize);
-    if (!r.ok()) return fail(Failure::CorruptFile);
-    // 範囲外のパラメータは、鍵の導出を始める前に断る
-    if (opsLimit < kMinOpsLimit || opsLimit > kMaxOpsLimit || memLimit < kMinMemLimitBytes
-        || memLimit > kMaxMemLimitBytes) {
-        return fail(Failure::CorruptFile);
-    }
-    const P2p::SecureBytes key = deriveKey(passphrase, salt, opsLimit, memLimit);
-    if (!key.isValid()) return fail(Failure::Crypto);
-    const QByteArray aad = associatedData(opsLimit, memLimit, salt);
-    unsigned long long seedLength = 0;
-    if (crypto_aead_xchacha20poly1305_ietf_decrypt(
-            seed->data(), &seedLength, nullptr, reinterpret_cast<const unsigned char*>(box.constData()),
-            static_cast<unsigned long long>(box.size()), reinterpret_cast<const unsigned char*>(aad.constData()),
-            static_cast<unsigned long long>(aad.size()), reinterpret_cast<const unsigned char*>(nonce.constData()),
-            key.data())
-            != 0
-        || seedLength != static_cast<unsigned long long>(kSeedSize)) {
-        return fail(Failure::WrongPassphrase);
-    }
-    if (failure) *failure = Failure::None;
+    P2pIdentityCodec::Failure codecFailure = P2pIdentityCodec::Failure::None;
+    auto seed = P2pIdentityCodec::decryptFile(fileBytes, passphrase, &codecFailure);
+    if (failure) *failure = toStoreFailure(codecFailure);
     return seed;
 }
 
@@ -407,7 +309,7 @@ void P2pIdentityStore::unlock(const QString& passphrase)
         emit finished(Failure::Busy);
         return;
     }
-    const Info info = readInfo(infoPath());
+    const Info info = cachedInfo();
     if (info.method == Method::None) {
         emit finished(Failure::CorruptFile);
         return;
@@ -452,7 +354,7 @@ void P2pIdentityStore::onUnlockFinished()
     }
     adoptSeed(*result.seed);
     // 保管した公開鍵と一致しなければ、別の鍵のファイル
-    if (!isUnlocked() || m_key->publicKey() != readInfo(infoPath()).publicKey) {
+    if (!isUnlocked() || m_key->publicKey() != cachedInfo().publicKey) {
         m_key.reset();
         finish(Failure::CorruptFile);
         return;
@@ -474,9 +376,10 @@ void P2pIdentityStore::remove()
     m_pendingSeed.reset();
     wipe(m_pendingRaw);
     lock();
-    if (readInfo(infoPath()).method == Method::Keychain) deleteFromKeychain();
+    if (cachedInfo().method == Method::Keychain) deleteFromKeychain();
     scrubAndRemove(keyFilePath());
     QFile::remove(infoPath());
+    m_cachedInfo = Info{};
 }
 
 // ---------------------------------------------------------------- 鍵の保管庫
@@ -544,7 +447,7 @@ void P2pIdentityStore::onKeychainReadFinished(QKeychain::Job* job)
     std::copy(raw.cbegin(), raw.cend(), seed.data());
     wipe(raw);
     adoptSeed(seed);
-    if (!isUnlocked() || m_key->publicKey() != readInfo(infoPath()).publicKey) {
+    if (!isUnlocked() || m_key->publicKey() != cachedInfo().publicKey) {
         m_key.reset();
         finish(Failure::CorruptFile);
         return;

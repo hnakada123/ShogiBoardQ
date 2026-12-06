@@ -27,11 +27,6 @@ QString translated(const char *source)
     return QCoreApplication::translate("JosekiBook", source);
 }
 
-bool isCanceled(const CancelFlag &cancel)
-{
-    return cancel && cancel->load(std::memory_order_relaxed);
-}
-
 bool isAsciiSpace(char c)
 {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f';

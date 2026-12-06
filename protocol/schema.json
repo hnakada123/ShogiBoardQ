@@ -1,0 +1,165 @@
+{
+  "network": {
+    "local_name": "sbq-local-1",
+    "internet_name": "sbq-limited-1",
+    "identify_protocol": "/shogiboardq/1.0.0",
+    "build_lifetime_days": 180,
+    "lan_port": 48210
+  },
+  "cbor": {
+    "max_depth": 16,
+    "max_values": 1048576,
+    "reserve_limit": 64
+  },
+  "frame": {
+    "game_protocol": "/shogiboardq/game/1.0.0",
+    "max_frame_bytes": 65536,
+    "frame_version": 1,
+    "types": {
+      "HELLO": 1,
+      "START_AGREEMENT": 2,
+      "START_SIGNATURE": 3,
+      "STATE_PROPOSE": 4,
+      "STATE_ACCEPT": 5,
+      "CONTROL": 6,
+      "SYNC_REQUEST": 7,
+      "SYNC_CHUNK": 8,
+      "RESULT_SIGNATURE": 9,
+      "REJECT": 10,
+      "INVITE_TOKEN": 11
+    }
+  },
+  "invite": {
+    "prefix": "sbqinv1.",
+    "max_string_bytes": 1024,
+    "max_addrs": 8,
+    "max_addr_bytes": 100,
+    "max_lifetime_secs": 600
+  },
+  "meet": {
+    "protocol": "/shogiboardq/meet/1.0.0",
+    "max_blob_bytes": 1024,
+    "max_ttl_secs": 600,
+    "max_message_bytes": 1200,
+    "nonce_bytes": 24,
+    "tag_bytes": 16,
+    "window_secs": 600,
+    "next_window_margin_secs": 60
+  },
+  "ipc": {
+    "version": 6,
+    "max_message_bytes": 131072,
+    "max_bootstrap": 16,
+    "methods": {
+      "HELLO": "hello",
+      "START": "start",
+      "CREATE_INVITE": "createInvite",
+      "CANCEL_INVITES": "cancelInvites",
+      "INSPECT_INVITE": "inspectInvite",
+      "CONNECT_INVITE": "connectInvite",
+      "SET_GAME_PEER": "setGamePeer",
+      "CONNECT_PEER": "connectPeer",
+      "SEND_FRAME": "sendFrame",
+      "CLOSE_CONNECTION": "closeConnection",
+      "CREATE_PRESENCE": "createPresence",
+      "CANCEL_PRESENCE": "cancelPresence",
+      "CONNECT_PRESENCE": "connectPresence",
+      "MEET_PUT": "meetPut",
+      "MEET_GET": "meetGet",
+      "SHUTDOWN": "shutdown"
+    },
+    "notifications": {
+      "NETWORK_STATUS": "networkStatus",
+      "CONNECTION_OPENED": "connectionOpened",
+      "CONNECTION_ROUTE": "connectionRoute",
+      "FRAME_RECEIVED": "frameReceived",
+      "CONNECTION_CLOSED": "connectionClosed"
+    },
+    "invite_kinds": {
+      "INVITE": "invite",
+      "LAN_CODE": "code",
+      "NODE_CODE": "meetCode"
+    },
+    "routes": {
+      "DIRECT": "direct",
+      "RELAY": "relay"
+    },
+    "directions": {
+      "INBOUND": "inbound",
+      "OUTBOUND": "outbound"
+    },
+    "origins": {
+      "INVITE": "invite",
+      "FRIEND": "friend",
+      "GAME": "game"
+    },
+    "close_reasons": {
+      "CLOSED": "closed",
+      "RESET": "reset",
+      "TIMEOUT": "timeout",
+      "UNREACHABLE": "unreachable",
+      "NO_RELAY_ROUTE": "no_relay_route",
+      "INVALID_FRAME": "invalid_frame",
+      "RATE_LIMITED": "rate_limited",
+      "LIMIT": "limit",
+      "REFUSED": "refused"
+    },
+    "network_states": {
+      "CONNECTING": "connecting",
+      "ONLINE": "online",
+      "OFFLINE": "offline"
+    },
+    "reachabilities": {
+      "UNKNOWN": "unknown",
+      "PUBLIC": "public",
+      "PRIVATE": "private"
+    },
+    "error_codes": {
+      "INVALID_REQUEST": "invalid_request",
+      "INVALID_STATE": "invalid_state",
+      "NETWORK_NOT_ALLOWED": "network_not_allowed",
+      "BUILD_EXPIRED": "build_expired",
+      "INVITE_INVALID": "invite_invalid",
+      "INVITE_EXPIRED": "invite_expired",
+      "INVITE_WRONG_NETWORK": "invite_wrong_network",
+      "INVITE_OWN": "invite_own",
+      "INVITE_NOT_FOUND": "invite_not_found",
+      "INVITE_NO_NODE": "invite_no_node",
+      "UNKNOWN_CONNECTION": "unknown_connection",
+      "INVALID_FRAME": "invalid_frame",
+      "RATE_LIMITED": "rate_limited",
+      "LIMIT": "limit",
+      "INTERNAL": "internal"
+    }
+  },
+  "sandbox_mechanisms": {
+    "linux": [
+      "no_new_privs",
+      "landlock_fs",
+      "seccomp",
+      "parent_death_signal",
+      "no_core_dump"
+    ],
+    "macos": [
+      "seatbelt",
+      "parent_death_watch",
+      "no_core_dump",
+      "deny_attach"
+    ],
+    "macos_internet_extra": "seatbelt_no_loopback",
+    "windows": [
+      "appcontainer",
+      "job_kill_on_close",
+      "job_single_process",
+      "no_child_process",
+      "no_error_dialog",
+      "no_dynamic_code",
+      "no_win32k",
+      "no_untrusted_images",
+      "prefer_system32_images",
+      "no_extension_points",
+      "no_non_system_fonts"
+    ],
+    "windows_internet_extra": "no_private_network"
+  }
+}

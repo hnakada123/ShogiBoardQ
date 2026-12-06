@@ -12,7 +12,9 @@
 #include <QString>
 
 #include <memory>
+#include <optional>
 
+#include "p2pidentitycodec.h"
 #include "p2psignature.h"
 
 #ifdef SBQ_HAVE_QTKEYCHAIN
@@ -54,13 +56,13 @@ public:
     Q_ENUM(Failure)
 
     /// 新しく作るファイルの Argon2id のパラメータ（libsodium の MODERATE）
-    static constexpr quint64 kOpsLimit = 3;
-    static constexpr quint64 kMemLimitBytes = 256ULL * 1024 * 1024;
+    static constexpr quint64 kOpsLimit = P2pIdentityCodec::kOpsLimit;
+    static constexpr quint64 kMemLimitBytes = P2pIdentityCodec::kMemLimitBytes;
     /// 読むときに受け付ける範囲（細工したファイルで大量のメモリと時間を使わせない）
-    static constexpr quint64 kMinOpsLimit = 1;
-    static constexpr quint64 kMaxOpsLimit = 10;
-    static constexpr quint64 kMinMemLimitBytes = 64ULL * 1024 * 1024;
-    static constexpr quint64 kMaxMemLimitBytes = 1024ULL * 1024 * 1024;
+    static constexpr quint64 kMinOpsLimit = P2pIdentityCodec::kMinOpsLimit;
+    static constexpr quint64 kMaxOpsLimit = P2pIdentityCodec::kMaxOpsLimit;
+    static constexpr quint64 kMinMemLimitBytes = P2pIdentityCodec::kMinMemLimitBytes;
+    static constexpr quint64 kMaxMemLimitBytes = P2pIdentityCodec::kMaxMemLimitBytes;
 
     /// directory は `AppPaths::dataDirectory()/p2p/identity`（試験では一時フォルダ）
     explicit P2pIdentityStore(const QString& directory, QObject* parent = nullptr);
@@ -114,6 +116,12 @@ private slots:
 #endif
 
 private:
+    struct Info {
+        Method method = Method::None;
+        QByteArray publicKey;
+    };
+
+    const Info& cachedInfo() const;
     void finish(Failure failure);
     void finishCreate(Method method, const std::shared_ptr<P2p::SecureBytes>& seed, const QByteArray& fileBytes,
                       Failure failure);
@@ -129,6 +137,7 @@ private:
     void deleteFromKeychain();
 
     QString m_directory;
+    mutable std::optional<Info> m_cachedInfo;          ///< info ファイルのキャッシュ（毎回のディスク再読込を避ける）
     std::unique_ptr<P2p::SigningKey> m_key;
     std::shared_ptr<P2p::SecureBytes> m_pendingSeed;   ///< 保管庫へ書いている間の種
     QByteArray m_pendingRaw;   ///< 鍵の保管庫のジョブに渡した種（書き終えたらジョブ側参照を外して消す）

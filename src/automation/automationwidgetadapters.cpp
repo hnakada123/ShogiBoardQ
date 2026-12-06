@@ -4,6 +4,7 @@
 #include "automationwidgetadapters.h"
 
 #include "automationdispatcher.h"
+#include "automationmeta.h"
 #include "automationparams.h"
 #include "automationwidgets.h"
 #include "branchtreeitemroles.h"
@@ -209,8 +210,8 @@ bool readTabs(QWidget* w, int, QJsonObject& obj)
 bool readLabel(QWidget* w, int, QJsonObject& obj)
 {
     auto* label = static_cast<QLabel*>(w);
-    const QVariant fullText = label->property("fullText");
-    const QString text = fullText.isValid() ? fullText.toString() : label->text();
+    const std::optional<QString> fullText = AutomationMeta::fullText(label);
+    const QString text = fullText.has_value() ? *fullText : label->text();
     if (text.isEmpty()) return false;
     obj[QStringLiteral("text")] = text;
     return true;
@@ -444,11 +445,16 @@ bool is(QWidget* widget)
     return qobject_cast<T*>(widget) != nullptr;
 }
 
+bool isBranchTreeGraphicsView(QWidget* widget)
+{
+    return qobject_cast<QGraphicsView*>(widget) != nullptr && AutomationMeta::isBranchTreeView(widget);
+}
+
 /// 上から順に当てはめる（QListWidget は QListView より先）
 constexpr Adapter kAdapters[] = {
     {&is<QColorDialog>, &readColorDialog, &writeColorDialog},
     {&is<QMenu>, &readMenu, nullptr},
-    {&is<QGraphicsView>, &readGraphicsView, nullptr},
+    {&isBranchTreeGraphicsView, &readGraphicsView, nullptr},
     {&is<QDockWidget>, &readDock, nullptr},
     {&is<ShogiView>, &readBoard, nullptr},
     {&is<QTableView>, &readTable, nullptr},

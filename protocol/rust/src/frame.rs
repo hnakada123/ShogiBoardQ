@@ -3,25 +3,26 @@
 //! 通信プロセスは外枠だけを確かめ、payload の意味は読まない。例外は INVITE_TOKEN。
 
 use crate::cbor::{decode, encode, Value};
+use crate::schema_generated::frame as schema;
 
 /// 対局フレームの libp2p プロトコル
-pub const GAME_PROTOCOL: &str = "/shogiboardq/game/1.0.0";
+pub const GAME_PROTOCOL: &str = schema::GAME_PROTOCOL;
 /// フレームの長さの上限（長さの前置き4バイトを含めない）
-pub const MAX_FRAME_BYTES: usize = 64 * 1024;
+pub const MAX_FRAME_BYTES: usize = schema::MAX_FRAME_BYTES;
 /// 外枠の version
-pub const FRAME_VERSION: u64 = 1;
+pub const FRAME_VERSION: u64 = schema::FRAME_VERSION;
 
-pub const TYPE_HELLO: u16 = 1;
-pub const TYPE_START_AGREEMENT: u16 = 2;
-pub const TYPE_START_SIGNATURE: u16 = 3;
-pub const TYPE_STATE_PROPOSE: u16 = 4;
-pub const TYPE_STATE_ACCEPT: u16 = 5;
-pub const TYPE_CONTROL: u16 = 6;
-pub const TYPE_SYNC_REQUEST: u16 = 7;
-pub const TYPE_SYNC_CHUNK: u16 = 8;
-pub const TYPE_RESULT_SIGNATURE: u16 = 9;
-pub const TYPE_REJECT: u16 = 10;
-pub const TYPE_INVITE_TOKEN: u16 = 11;
+pub const TYPE_HELLO: u16 = schema::TYPE_HELLO;
+pub const TYPE_START_AGREEMENT: u16 = schema::TYPE_START_AGREEMENT;
+pub const TYPE_START_SIGNATURE: u16 = schema::TYPE_START_SIGNATURE;
+pub const TYPE_STATE_PROPOSE: u16 = schema::TYPE_STATE_PROPOSE;
+pub const TYPE_STATE_ACCEPT: u16 = schema::TYPE_STATE_ACCEPT;
+pub const TYPE_CONTROL: u16 = schema::TYPE_CONTROL;
+pub const TYPE_SYNC_REQUEST: u16 = schema::TYPE_SYNC_REQUEST;
+pub const TYPE_SYNC_CHUNK: u16 = schema::TYPE_SYNC_CHUNK;
+pub const TYPE_RESULT_SIGNATURE: u16 = schema::TYPE_RESULT_SIGNATURE;
+pub const TYPE_REJECT: u16 = schema::TYPE_REJECT;
+pub const TYPE_INVITE_TOKEN: u16 = schema::TYPE_INVITE_TOKEN;
 
 /// 外枠を確かめたフレーム
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -7,7 +7,7 @@
 #include "kifuanalysissession.h"
 #include "engineselectionsettings.h"
 #include "settingsformbinding.h"
-#include <QDialog>
+#include "appdialog.h"
 #include <memory>
 #include <optional>
 
@@ -24,7 +24,7 @@ class KifuAnalysisDialog;
  * 範囲の開始・終了手数は、欄の上限を決める setMaxPly の後で戻すので表に入れない。
  * 「解析開始」（accept）で範囲と思考時間を決め、エンジンの選択と一緒に保存する。
  */
-class KifuAnalysisDialog : public QDialog
+class KifuAnalysisDialog : public AppDialog
 {
     Q_OBJECT
 

@@ -4,7 +4,7 @@
 /// @file byoyomisoundsettingsdialog.h
 /// @brief 秒読み音声設定ダイアログ（音量・カスタム音声フォルダ・試聴）の定義
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QString>
 
 #include "byoyomisoundcue.h"
@@ -20,7 +20,7 @@ class QSlider;
  * DialogLauncher が結ぶ）。
  * キャンセルで閉じた場合は開いたときの値に戻す。
  */
-class ByoyomiSoundSettingsDialog : public QDialog
+class ByoyomiSoundSettingsDialog : public AppDialog
 {
     Q_OBJECT
 

@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 
 JosekiAnalysisRegisterDialog::JosekiAnalysisRegisterDialog(int minPly, int maxPly, QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setWindowTitle(tr("結果をまとめて定跡に登録"));
     auto *mainLayout = new QVBoxLayout(this);
@@ -72,8 +72,8 @@ JosekiAnalysisRegisterDialog::JosekiAnalysisRegisterDialog(int minPly, int maxPl
     m_okButton->setFocus();
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &JosekiSettings::josekiAnalysisRegisterDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiAnalysisRegisterDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiAnalysisRegisterDialogSize;
+    setupFontScale(JosekiSettings::josekiAnalysisRegisterDialogFontSize, fontOptions);
 }
 
 JosekiAnalysisRegisterDialog::~JosekiAnalysisRegisterDialog() = default;

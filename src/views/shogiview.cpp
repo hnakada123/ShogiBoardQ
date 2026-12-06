@@ -263,40 +263,45 @@ void ShogiView::setEditExitButtonVisible(bool visible)
 // 入力座標変換
 // ─────────────────────────────────────────────────────────────────────────────
 
-QPoint ShogiView::clickedSquare(const QPoint &clickPosition) const
+BoardLocation ShogiView::locationAt(const QPoint &clickPosition) const
 {
-    if (!m_board) return {};
+    if (!m_board) return BoardLocation::none();
 
     // 駒箱（局面編集中だけ表示）。ドラッグ中はどのセルに落としても駒の種類の位置へ戻す
     const QRect box = pieceBoxRect();
     if (box.contains(clickPosition)) {
-        if (BoardGeometry::pieceBoxSideSelector(box).contains(clickPosition)) return {};
+        if (BoardGeometry::pieceBoxSideSelector(box).contains(clickPosition)) return BoardLocation::none();
         for (int rank = 1; rank <= 8; ++rank) {
+            const Piece boxPiece = BoardCoordinates::pieceBoxPieceAt(rank);
             const bool matches = m_interaction.dragging()
-                ? m_board->pieceCharacter(BoardConstants::kPieceBoxFile, rank)
-                      == toBlack(demote(m_interaction.dragPiece()))
+                ? boxPiece == toBlack(demote(m_interaction.dragPiece()))
                 : pieceBoxCellRect(rank).contains(clickPosition);
-            if (matches) return QPoint(BoardConstants::kPieceBoxFile, rank);
+            if (matches) return BoardLocation::pieceBox(boxPiece);
         }
-        return {};
+        return BoardLocation::none();
     }
 
     const QPoint square = m_geometry.squareAt(clickPosition);
-    if (!square.isNull()) return square;
+    if (!square.isNull()) return BoardLocation::board(square.x(), square.y());
 
     for (const Turn side : {Turn::Black, Turn::White}) {
         if (!m_geometry.stand(side).contains(clickPosition)) continue;
         // 局面編集中のドラッグは、駒台に落とせば駒の種類で置き場所が決まる
         if (positionEditMode() && m_interaction.dragging()) {
             const Piece dragged = demote(m_interaction.dragPiece());
-            if (dragged == Piece::None) return {};
-            return BoardCoordinates::standSquareOf(side == Turn::Black ? toBlack(dragged) : toWhite(dragged));
+            if (dragged == Piece::None) return BoardLocation::none();
+            return BoardLocation::stand(side, dragged);
         }
         for (const Piece piece : BoardGeometry::standPieces(side)) {
-            if (m_geometry.standCell(piece).contains(clickPosition)) return BoardCoordinates::standSquareOf(piece);
+            if (m_geometry.standCell(piece).contains(clickPosition)) return BoardLocation::stand(side, piece);
         }
     }
-    return {};
+    return BoardLocation::none();
+}
+
+QPoint ShogiView::clickedSquare(const QPoint &clickPosition) const
+{
+    return BoardCoordinates::squareFromLocation(locationAt(clickPosition));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -373,12 +378,17 @@ void ShogiView::wheelEvent(QWheelEvent* e)
 // ドラッグ操作
 // ─────────────────────────────────────────────────────────────────────────────
 
-void ShogiView::startDrag(const QPoint &from)
+void ShogiView::startDrag(const BoardLocation& from)
 {
     m_interaction.startDrag(from, m_board, mapFromGlobal(QCursor::pos()), m_pieceBoxSide);
     // つまんだマス（駒が消える・持駒の枚数が減る）と持ち上げた駒だけを描き直す。
-    update(fieldPaintRect(from));
+    update(fieldPaintRect(BoardCoordinates::squareFromLocation(from)));
     update(m_interaction.draggingPieceRect(fieldSize(), m_boardVisuals));
+}
+
+void ShogiView::startDrag(const QPoint& from)
+{
+    startDrag(BoardCoordinates::locationFromSquare(from));
 }
 
 void ShogiView::endDrag()
@@ -387,10 +397,10 @@ void ShogiView::endDrag()
     // 持ち上げた駒とつまんだマス（駒台・駒箱の枚数を含む）だけを描き直す。
     // 着手による盤・駒台の変化は ShogiBoard の通知（dataChanged / standChanged）で描き直す。
     const QRect lifted = m_interaction.draggingPieceRect(fieldSize(), m_boardVisuals);
-    const QPoint from = m_interaction.dragFrom();
+    const BoardLocation from = m_interaction.dragLocation();
     m_interaction.endDrag();
     update(lifted);
-    update(fieldPaintRect(from));
+    update(fieldPaintRect(BoardCoordinates::squareFromLocation(from)));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -428,24 +438,25 @@ void ShogiView::loadPieceImages(bool flipped)
 // マスと駒台・駒箱のセルの位置
 // ============================================================
 
+QRect ShogiView::locationRect(const BoardLocation& loc) const
+{
+    if (!m_board || !loc.isValid()) return {};
+    if (loc.isPieceBox()) return pieceBoxCellRect(BoardCoordinates::pieceBoxRankOf(loc.piece));
+    if (loc.isStand()) return standPieceRect(loc.piece);
+    return m_geometry.square(loc.square.file, loc.square.rank);
+}
+
 QRect ShogiView::fieldRect(const QPoint& field) const
 {
-    if (!m_board) return {};
-    const int file = field.x();
-    const int rank = field.y();
-    if (file == BoardConstants::kPieceBoxFile) return pieceBoxCellRect(rank);
-
-    if (file == BoardConstants::kBlackStandFile || file == BoardConstants::kWhiteStandFile)
-        return standPieceRect(BoardCoordinates::standPieceAt(file, rank));
-
-    return m_geometry.square(file, rank);
+    return locationRect(BoardCoordinates::locationFromSquare(field));
 }
 
 QRect ShogiView::fieldPaintRect(const QPoint& field) const
 {
-    const QRect cell = fieldRect(field);
+    const BoardLocation loc = BoardCoordinates::locationFromSquare(field);
+    const QRect cell = locationRect(loc);
     // 駒台・駒箱の駒と枚数はセル内に切り抜いて描く。盤上の駒は影の分だけマスからはみ出す。
-    if (cell.isEmpty() || field.x() > m_board->files()) return cell;
+    if (cell.isEmpty() || !loc.isBoard()) return cell;
     return cell | PiecePainter::paintedRect(cell, m_boardVisuals).toAlignedRect().adjusted(-1, -1, 1, 1);
 }
 
@@ -646,7 +657,8 @@ void ShogiView::drawPiece(QPainter* painter, const int file, const int rank)
     const Piece pieceValue = shownPosition().pieceAt(file, rank);
 
     // 【ドラッグ中の元マスは描かない】
-    const bool lifted = m_interaction.dragging() && QPoint(file, rank) == m_interaction.dragFrom();
+    const bool lifted = m_interaction.dragging()
+        && m_interaction.dragLocation() == BoardLocation::board(file, rank);
 
     // 画面に出た駒を記録する（局面を丸ごと替えたときに、違うマスだけを描き直すため）。
     // 隣のマスを描き直すと、はみ出した影の分だけこのマスも一部が描き直される。記録と同じ駒なら
@@ -728,9 +740,9 @@ void ShogiView::drawPieceBoxPieces(QPainter* painter)
     if (pieceBoxRect().isEmpty()) return;
     const auto counts = m_board->pieceBox();
     for (int rank = 1; rank <= 8; ++rank) {
-        const Piece boxPiece = m_board->pieceCharacter(BoardConstants::kPieceBoxFile, rank);
+        const Piece boxPiece = BoardCoordinates::pieceBoxPieceAt(rank);
         int count = counts.value(boxPiece);
-        if (m_interaction.dragging() && m_interaction.dragFrom() == QPoint(BoardConstants::kPieceBoxFile, rank)) --count;
+        if (m_interaction.dragging() && m_interaction.dragLocation() == BoardLocation::pieceBox(boxPiece)) --count;
         if (count <= 0) continue;
         const Piece displayPiece = pieceBoxSide() == Turn::Black ? boxPiece : toWhite(boxPiece);
         const QIcon icon = piece(displayPiece);

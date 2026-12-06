@@ -2,6 +2,7 @@
 /// @brief 入力欄と設定の宣言の対応（SettingsFormBinding）のテスト
 
 #include <QtTest>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
@@ -118,6 +119,27 @@ private slots:
 
         form.reset();
         QCOMPARE(spin.value(), 10);
+    }
+
+    /// 一時オブジェクトの Setting / BoundedSetting を渡しても値コピー保持されダングリング参照にならない
+    void temporarySettingObjectsStayValid()
+    {
+        QSpinBox spin;
+        QCheckBox check;
+        SettingsFormBinding form;
+        form.add(&spin, BoundedSetting<int>{"FormBindingTest/tempBounded", 12, 5, 30});
+        form.add(&check, Setting<bool>{"FormBindingTest/tempFlag", true});
+
+        form.load();
+        QCOMPARE(spin.value(), 12);
+        QVERIFY(check.isChecked());
+
+        spin.setValue(22);
+        check.setChecked(false);
+        form.save();
+
+        QCOMPARE((BoundedSetting<int>{"FormBindingTest/tempBounded", 12, 5, 30})(), 22);
+        QCOMPARE((Setting<bool>{"FormBindingTest/tempFlag", true})(), false);
     }
 };
 

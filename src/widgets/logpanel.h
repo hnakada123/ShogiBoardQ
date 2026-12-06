@@ -80,19 +80,18 @@ private slots:
     void copyAll();
     void updateLogActions();
     void onFontSizeChanged(int size);
+    void onSettingChanged(const QString& key);
 
 private:
     void buildToolbar(const Names& names);
     void buildCommandBar(const Names& names);
     void applyFontSize();
+    void applyWrapMode(bool checked);
     /// 最新の行（末尾）を見ていて、追記・折り返しの切り替えで末尾に付いていく（選んでいる文字があれば付いていかない）
     bool followsLatest() const;
-    /// 同じ文字の大きさ・折り返しの設定を使う、ほかの生きているパネル
-    QList<LogPanel*> panelsSharingFontSize() const;
-    QList<LogPanel*> panelsSharingWrapLines() const;
 
-    const BoundedSetting<int>& m_fontSizeSetting;
-    const Setting<bool>& m_wrapLines;
+    BoundedSetting<int> m_fontSizeSetting;
+    Setting<bool> m_wrapLines;
     FontSizeHelper m_fontSize;   ///< ログ・コマンドの欄の文字の大きさ（変更のたびに保存する）
     QToolBar* m_toolbar = nullptr;
     QAction* m_spacerAction = nullptr;   ///< 派生クラスの部品はこの前に置く

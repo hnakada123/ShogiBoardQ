@@ -19,14 +19,68 @@
 #include <QTcpSocket>
 #include <algorithm>
 
-// private メンバへは CsaClient の friend 宣言（SHOGIBOARDQ_TESTING 時のみ有効）経由でアクセスする
 #include "csaclient.h"
 #include "csagamesummaryreader.h"
 #include "csalogin.h"
 #include "csamoveconverter.h"
+#include "csaprotocolsession.h"
+#include "linesockettransport.h"
 #include "sfencsapositionconverter.h"
 #include "shogiboard.h"
 #include "gameboard.h"
+
+namespace {
+
+template <typename T>
+const T* findEffect(const CsaProtocolSession::Effects& effects)
+{
+    for (const auto& e : effects) {
+        if (const auto* p = std::get_if<T>(&e)) return p;
+    }
+    return nullptr;
+}
+
+template <typename T>
+int countEffects(const CsaProtocolSession::Effects& effects)
+{
+    int count = 0;
+    for (const auto& e : effects) {
+        if (std::holds_alternative<T>(e)) ++count;
+    }
+    return count;
+}
+
+CsaProtocolSession makeLoggedInSession()
+{
+    CsaProtocolSession s;
+    (void)s.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+    (void)s.onTransportConnected();
+    (void)s.onLineReceived(QStringLiteral("LOGIN:user OK"));
+    return s;
+}
+
+CsaProtocolSession makeGameReadySession(std::initializer_list<const char*> summaryLines = {
+    "BEGIN Game_Summary", "Game_ID:g1", "Name+:A", "Name-:B",
+    "Your_Turn:+", "To_Move:+", "END Game_Summary"})
+{
+    CsaProtocolSession s = makeLoggedInSession();
+    for (const char* line : summaryLines) {
+        (void)s.onLineReceived(QString::fromLatin1(line));
+    }
+    return s;
+}
+
+CsaProtocolSession makeInGameSession(std::initializer_list<const char*> summaryLines = {
+    "BEGIN Game_Summary", "Game_ID:g1", "Name+:A", "Name-:B",
+    "Your_Turn:+", "To_Move:+", "END Game_Summary"})
+{
+    CsaProtocolSession s = makeGameReadySession(summaryLines);
+    (void)s.requestAgree(QStringLiteral("g1"));
+    (void)s.onLineReceived(QStringLiteral("START:g1"));
+    return s;
+}
+
+} // namespace
 
 class Tst_CsaProtocol : public QObject
 {
@@ -43,41 +97,140 @@ class Tst_CsaProtocol : public QObject
 private slots:
     void csaClient_extensionRepliesDoNotEndGame()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::InGame;
-        client.m_isMyTurn = true;
-        QSignalSpy ended(&client, &CsaClient::gameEnded);
-        client.processLine(QStringLiteral("##[WHO] BoardQ CSA game test-300-5 +"));
-        client.processLine(QStringLiteral("##[WHO] Peer CSA game test-300-5 -"));
-        client.processLine(QStringLiteral("##[WHO] +OK"));
-        QCOMPARE(ended.count(), 0);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::InGame);
-        QVERIFY(client.isMyTurn());
+        CsaProtocolSession session = makeInGameSession();
+        QVERIFY(session.isMyTurn());
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("##[WHO] BoardQ CSA game test-300-5 +"))), 0);
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("##[WHO] Peer CSA game test-300-5 -"))), 0);
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("##[WHO] +OK"))), 0);
+        QCOMPARE(session.state(), CsaProtocolSession::State::InGame);
+        QVERIFY(session.isMyTurn());
 
         // 結果の2行の間に拡張応答が挟まっても、元の終局理由と勝敗を保持する。
-        client.processLine(QStringLiteral("#RESIGN"));
-        client.processLine(QStringLiteral("##[LIST] +OK"));
-        QCOMPARE(ended.count(), 0);
-        client.processLine(QStringLiteral("#WIN"));
-        QCOMPARE(ended.count(), 1);
-        QCOMPARE(qvariant_cast<CsaClient::GameResult>(ended.at(0).at(0)), CsaClient::GameResult::Win);
-        QCOMPARE(qvariant_cast<CsaClient::GameEndCause>(ended.at(0).at(1)), CsaClient::GameEndCause::Resign);
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("#RESIGN"))), 0);
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("##[LIST] +OK"))), 0);
+        const auto fx = session.onLineReceived(QStringLiteral("#WIN"));
+        const auto* ended = findEffect<CsaProtocolSession::GameEnded>(fx);
+        QVERIFY(ended != nullptr);
+        QCOMPARE(ended->result, CsaProtocolSession::GameResult::Win);
+        QCOMPARE(ended->cause, CsaProtocolSession::GameEndCause::Resign);
     }
 
     void csaClient_singleChudanEndsGame()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::InGame;
-        client.m_isMyTurn = true;
-        QSignalSpy ended(&client, &CsaClient::gameEnded);
-        client.processLine(QStringLiteral("#CHUDAN"));
-        QCOMPARE(ended.count(), 1);
-        QCOMPARE(qvariant_cast<CsaClient::GameResult>(ended.at(0).at(0)), CsaClient::GameResult::Chudan);
-        QCOMPARE(qvariant_cast<CsaClient::GameEndCause>(ended.at(0).at(1)), CsaClient::GameEndCause::Chudan);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::GameOver);
-        QVERIFY(!client.isMyTurn());
-        client.processLine(QStringLiteral("#CHUDAN"));
-        QCOMPARE(ended.count(), 1);
+        CsaProtocolSession session = makeInGameSession();
+        const auto fx = session.onLineReceived(QStringLiteral("#CHUDAN"));
+        const auto* ended = findEffect<CsaProtocolSession::GameEnded>(fx);
+        QVERIFY(ended != nullptr);
+        QCOMPARE(ended->result, CsaProtocolSession::GameResult::Chudan);
+        QCOMPARE(ended->cause, CsaProtocolSession::GameEndCause::Chudan);
+        QVERIFY(findEffect<CsaProtocolSession::GameInterrupted>(fx) != nullptr);
+        QCOMPARE(session.state(), CsaProtocolSession::State::GameOver);
+        QVERIFY(!session.isMyTurn());
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(
+                     session.onLineReceived(QStringLiteral("#CHUDAN"))), 0);
+    }
+
+    /// 未知の # 行の直後に #RESIGN -> #WIN が来てもペアズレで誤終局せず、#SOMETHING_NEW -> #WIN 互換も維持する
+    void csaProtocolSession_unknownHashLineDoesNotBreakEndPair()
+    {
+        CsaProtocolSession s1 = makeInGameSession();
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(s1.onLineReceived(QStringLiteral("#NOTICE"))), 0);
+        QCOMPARE(s1.state(), CsaProtocolSession::State::InGame);
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(s1.onLineReceived(QStringLiteral("#RESIGN"))), 0);
+        QCOMPARE(s1.state(), CsaProtocolSession::State::InGame);
+        const auto fx1 = s1.onLineReceived(QStringLiteral("#WIN"));
+        const auto* ended1 = findEffect<CsaProtocolSession::GameEnded>(fx1);
+        QVERIFY(ended1 != nullptr);
+        QCOMPARE(ended1->result, CsaProtocolSession::GameResult::Win);
+        QCOMPARE(ended1->cause, CsaProtocolSession::GameEndCause::Resign);
+
+        // 未知原因行 + #WIN は Unknown 原因として互換維持
+        CsaProtocolSession s2 = makeInGameSession();
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(s2.onLineReceived(QStringLiteral("#SOMETHING_NEW"))), 0);
+        const auto fx2 = s2.onLineReceived(QStringLiteral("#WIN"));
+        const auto* ended2 = findEffect<CsaProtocolSession::GameEnded>(fx2);
+        QVERIFY(ended2 != nullptr);
+        QCOMPARE(ended2->result, CsaProtocolSession::GameResult::Win);
+        QCOMPARE(ended2->cause, CsaProtocolSession::GameEndCause::Unknown);
+
+        // 指し手行を受信すると古い原因候補がクリアされる
+        CsaProtocolSession s3 = makeInGameSession();
+        (void)s3.onLineReceived(QStringLiteral("#RESIGN"));
+        (void)s3.onLineReceived(QStringLiteral("+7776FU,T1"));
+        const auto fx3 = s3.onLineReceived(QStringLiteral("#WIN"));
+        const auto* ended3 = findEffect<CsaProtocolSession::GameEnded>(fx3);
+        QVERIFY(ended3 != nullptr);
+        QCOMPARE(ended3->result, CsaProtocolSession::GameResult::Win);
+        QCOMPARE(ended3->cause, CsaProtocolSession::GameEndCause::Unknown);
+    }
+
+    /// LOGOUT 待ち中の不正引数 connect は既存接続を破棄しない
+    void csaProtocolSession_invalidConnectWhileLogoutPendingPreservesSession()
+    {
+        CsaProtocolSession s = makeLoggedInSession();
+        (void)s.requestLogout();
+        QVERIFY(s.isLogoutPending());
+
+        const auto badPort = s.requestConnect(QStringLiteral("127.0.0.1"), -1, false, true);
+        QCOMPARE(countEffects<CsaProtocolSession::AbortTransport>(badPort), 0);
+        QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(badPort) != nullptr);
+        QVERIFY(s.isLogoutPending());
+
+        const auto noTls = s.requestConnect(QStringLiteral("127.0.0.1"), 4081, true, false);
+        QCOMPARE(countEffects<CsaProtocolSession::AbortTransport>(noTls), 0);
+        QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(noTls) != nullptr);
+        QVERIFY(s.isLogoutPending());
+    }
+
+    /// TLS 未暗号化での login 拒否時に Disconnected 遷移が必ず発行される
+    void csaProtocolSession_tlsUnencryptedLoginTransitionsToDisconnected()
+    {
+        CsaProtocolSession s;
+        (void)s.requestConnect(QStringLiteral("127.0.0.1"), 4081, true, true);
+        (void)s.onTransportConnected();
+        const auto fx = s.requestLogin(QStringLiteral("u"), QStringLiteral("p"), false);
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fx) != nullptr);
+        const auto* sc = findEffect<CsaProtocolSession::StateChanged>(fx);
+        QVERIFY(sc != nullptr);
+        QCOMPARE(sc->state, CsaProtocolSession::State::Disconnected);
+        const auto* err = findEffect<CsaProtocolSession::ProtocolError>(fx);
+        QVERIFY(err != nullptr);
+        QCOMPARE(err->kind, CsaProtocolSession::ErrorKind::TlsNotEncrypted);
+        QCOMPARE(s.state(), CsaProtocolSession::State::Disconnected);
+    }
+
+    /// 改行・NUL インジェクションが状態機械とトランスポート双方で拒否される
+    void csaProtocolSession_andTransport_rejectLineBreakInjection()
+    {
+        CsaProtocolSession s = makeInGameSession();
+        const auto badMove = s.requestMove(QStringLiteral("+7776FU\n%TORYO"));
+        QVERIFY(!badMove.queued);
+        QVERIFY(!s.awaitingMoveConfirmation());
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(badMove.effects), 0);
+        QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(badMove.effects) != nullptr);
+
+        const auto badRaw = s.requestRawCommand(QStringLiteral("%%WHO\r\nLOGOUT"), std::nullopt);
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(badRaw), 0);
+        QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(badRaw) != nullptr);
+
+        CsaProtocolSession ready = makeGameReadySession();
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(ready.requestAgree(QStringLiteral("g1\nLOGOUT"))), 0);
+        QCOMPARE(ready.state(), CsaProtocolSession::State::GameReady);
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(ready.requestReject(QStringLiteral("g1\rLOGOUT"))), 0);
+        QCOMPARE(ready.state(), CsaProtocolSession::State::GameReady);
+
+        // LineSocketTransport 直接検証
+        LineSocketTransport transport;
+        QCOMPARE(transport.writeLine(QStringLiteral("a\nb")), LineSocketTransport::WriteError::InvalidLineChars);
+        QCOMPARE(transport.writeLine(QStringLiteral("a\rb")), LineSocketTransport::WriteError::InvalidLineChars);
+        QString withNull = QStringLiteral("ab");
+        withNull.insert(1, QChar(u'\0'));
+        QCOMPARE(transport.writeLine(withNull), LineSocketTransport::WriteError::InvalidLineChars);
     }
 
     // ========================================
@@ -651,26 +804,18 @@ private slots:
 
     void csaClient_resetSessionState_clearsParserState()
     {
-        CsaClient client;
+        CsaProtocolSession session = makeInGameSession();
+        (void)session.onLineReceived(QStringLiteral("%TORYO,T4"));
+        (void)session.onLineReceived(QStringLiteral("#RESIGN"));
+        QVERIFY(session.isMyTurn());
+        QVERIFY(!session.gameSummary().gameId.isEmpty());
 
-        client.m_receiveBuffer = QByteArrayLiteral("partial");
-        client.m_gameSummary.gameId = QStringLiteral("game-id");
-        client.m_isMyTurn = true;
-        client.m_summaryReader.emplace();
-        client.m_pendingFirstResultLine = QStringLiteral("#RESIGN");
-        client.m_endMoveConsumedTimeMs = 1234;
-        client.m_connectionState = CsaClient::ConnectionState::InGame;
-
-        client.resetSessionState();
-
-        QVERIFY(client.m_receiveBuffer.isEmpty());
-        QVERIFY(client.m_gameSummary.gameId.isEmpty());
-        QVERIFY(!client.m_isMyTurn);
-        QVERIFY(!client.m_summaryReader);
-        QVERIFY(client.m_pendingFirstResultLine.isEmpty());
-        QCOMPARE(client.m_endMoveConsumedTimeMs, 0);
-        // 接続状態は resetSessionState() では変更しない
-        QCOMPARE(client.m_connectionState, CsaClient::ConnectionState::InGame);
+        const auto fx = session.onTransportDisconnected();
+        QCOMPARE(session.state(), CsaProtocolSession::State::Disconnected);
+        QVERIFY(session.gameSummary().gameId.isEmpty());
+        QVERIFY(!session.isMyTurn());
+        QVERIFY(!session.awaitingMoveConfirmation());
+        QVERIFY(findEffect<CsaProtocolSession::DisarmKeepAlive>(fx) != nullptr);
     }
 
     void gameSummaryReader_invalidNumeric_keepsCurrentValues()
@@ -885,17 +1030,17 @@ private slots:
 
     void csaClient_gameSummaryWithoutTime_isUnlimited()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::LoggedIn;
-        QSignalSpy summary(&client, &CsaClient::gameSummaryReceived);
+        CsaProtocolSession session = makeLoggedInSession();
+        int summaryCount = 0;
         for (const char* line : {"BEGIN Game_Summary", "Protocol_Version:1.2", "Format:Shogi 1.0",
                                  "Name+:A", "Name-:B", "Your_Turn:+", "To_Move:+",
                                  "BEGIN Position", "PI", "+", "END Position", "END Game_Summary"}) {
-            client.processLine(QString::fromLatin1(line));
+            summaryCount += countEffects<CsaProtocolSession::GameSummaryReceived>(
+                session.onLineReceived(QString::fromLatin1(line)));
         }
-        QCOMPARE(summary.count(), 1);
-        QVERIFY(client.gameSummary().isTimeUnlimited());
-        QVERIFY(!client.gameSummary().allowsJishogiDeclaration());
+        QCOMPARE(summaryCount, 1);
+        QVERIFY(session.gameSummary().isTimeUnlimited());
+        QVERIFY(!session.gameSummary().allowsJishogiDeclaration());
 
         // 全時間要素が省略された Time 階層も無制限
         CsaGameSummary gs;
@@ -925,24 +1070,25 @@ private slots:
 
     void csaClient_moveLine_usesMoverTimeUnit()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::InGame;
-        client.m_gameSummary.myTurn = Turn::Black;
-        client.m_gameSummary.timeBlack.timeUnit = QStringLiteral("1msec");
-        client.m_gameSummary.timeWhite.timeUnit = QStringLiteral("1sec");
-        client.m_isMyTurn = true;
-        QSignalSpy confirmed(&client, &CsaClient::moveConfirmed);
-        QSignalSpy received(&client, &CsaClient::moveReceived);
+        CsaProtocolSession session = makeInGameSession({
+            "BEGIN Game_Summary", "Game_ID:g1", "Your_Turn:+", "To_Move:+",
+            "BEGIN Time+", "Time_Unit:1msec", "END Time+",
+            "BEGIN Time-", "Time_Unit:1sec", "END Time-",
+            "END Game_Summary"
+        });
+        QVERIFY(session.isMyTurn());
 
-        client.processLine(QStringLiteral("+7776FU,T1500"));
-        QCOMPARE(confirmed.count(), 1);
-        QCOMPARE(confirmed.at(0).at(1).toInt(), 1500);
-        QVERIFY(!client.isMyTurn());
+        const auto fx1 = session.onLineReceived(QStringLiteral("+7776FU,T1500"));
+        const auto* confirmed = findEffect<CsaProtocolSession::MoveConfirmed>(fx1);
+        QVERIFY(confirmed != nullptr);
+        QCOMPARE(confirmed->consumedTimeMs, 1500);
+        QVERIFY(!session.isMyTurn());
 
-        client.processLine(QStringLiteral("-3334FU,T2"));
-        QCOMPARE(received.count(), 1);
-        QCOMPARE(received.at(0).at(1).toInt(), 2000);
-        QVERIFY(client.isMyTurn());
+        const auto fx2 = session.onLineReceived(QStringLiteral("-3334FU,T2"));
+        const auto* received = findEffect<CsaProtocolSession::MoveReceived>(fx2);
+        QVERIFY(received != nullptr);
+        QCOMPARE(received->consumedTimeMs, 2000);
+        QVERIFY(session.isMyTurn());
     }
 
     // ========================================
@@ -951,29 +1097,27 @@ private slots:
 
     void csaClient_rejectWithEmptyGameId_isAccepted()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::GameReady;
-        QSignalSpy rejected(&client, &CsaClient::gameRejected);
-        QSignalSpy error(&client, &CsaClient::errorOccurred);
+        CsaProtocolSession s1 = makeGameReadySession();
+        const auto fx1 = s1.onLineReceived(QStringLiteral("REJECT: by Peer"));
+        QCOMPARE(countEffects<CsaProtocolSession::ProtocolError>(fx1), 0);
+        const auto* rej1 = findEffect<CsaProtocolSession::GameRejected>(fx1);
+        QVERIFY(rej1 != nullptr);
+        QVERIFY(rej1->gameId.isEmpty());
+        QCOMPARE(rej1->rejector, QStringLiteral("Peer"));
+        QCOMPARE(s1.state(), CsaProtocolSession::State::WaitingForGame);
 
-        client.processLine(QStringLiteral("REJECT: by Peer"));
-        QCOMPARE(error.count(), 0);
-        QCOMPARE(rejected.count(), 1);
-        QVERIFY(rejected.at(0).at(0).toString().isEmpty());
-        QCOMPARE(rejected.at(0).at(1).toString(), QStringLiteral("Peer"));
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::WaitingForGame);
+        CsaProtocolSession s2 = makeGameReadySession();
+        const auto fx2 = s2.onLineReceived(QStringLiteral("REJECT:game-1 by Other"));
+        const auto* rej2 = findEffect<CsaProtocolSession::GameRejected>(fx2);
+        QVERIFY(rej2 != nullptr);
+        QCOMPARE(rej2->gameId, QStringLiteral("game-1"));
 
-        client.m_connectionState = CsaClient::ConnectionState::GameReady;
-        client.processLine(QStringLiteral("REJECT:game-1 by Other"));
-        QCOMPARE(rejected.count(), 2);
-        QCOMPARE(rejected.at(1).at(0).toString(), QStringLiteral("game-1"));
-
-        client.m_connectionState = CsaClient::ConnectionState::GameReady;
+        CsaProtocolSession s3 = makeGameReadySession();
         // 読めない行は通信ログに残すだけで、エラーの知らせにしない（サーバーの1行ごとにダイアログを出さない）
-        client.processLine(QStringLiteral("REJECT:broken"));
-        QCOMPARE(error.count(), 0);
-        QCOMPARE(rejected.count(), 2);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::GameReady);
+        const auto fx3 = s3.onLineReceived(QStringLiteral("REJECT:broken"));
+        QCOMPARE(countEffects<CsaProtocolSession::ProtocolError>(fx3), 0);
+        QCOMPARE(countEffects<CsaProtocolSession::GameRejected>(fx3), 0);
+        QCOMPARE(s3.state(), CsaProtocolSession::State::GameReady);
     }
 
     // ========================================
@@ -982,45 +1126,41 @@ private slots:
 
     void csaClient_gameOver_acceptsNextGameSummaryAndLogout()
     {
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::InGame;
-        client.m_gameSummary.myTurn = Turn::Black;
-        client.m_gameSummary.toMove = Turn::Black;
-        client.m_isMyTurn = true;
-        client.m_awaitingMoveConfirmation = true;
-        QSignalSpy ended(&client, &CsaClient::gameEnded);
-        QSignalSpy summary(&client, &CsaClient::gameSummaryReceived);
-        QSignalSpy started(&client, &CsaClient::gameStarted);
-        QSignalSpy logout(&client, &CsaClient::logoutCompleted);
+        CsaProtocolSession session = makeInGameSession();
+        QVERIFY(session.requestMove(QStringLiteral("+7776FU")).queued);
+        QVERIFY(session.awaitingMoveConfirmation());
 
-        client.processLine(QStringLiteral("%TORYO,T4"));
-        client.processLine(QStringLiteral("#RESIGN"));
-        client.processLine(QStringLiteral("#LOSE"));
-        QCOMPARE(ended.count(), 1);
-        QCOMPARE(ended.at(0).at(2).toInt(), 4000);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::GameOver);
-        QVERIFY(!client.awaitingMoveConfirmation());
-        QVERIFY(CsaClient::isWaitingState(client.connectionState()));
+        (void)session.onLineReceived(QStringLiteral("%TORYO,T4"));
+        (void)session.onLineReceived(QStringLiteral("#RESIGN"));
+        const auto fxEnd1 = session.onLineReceived(QStringLiteral("#LOSE"));
+        const auto* ended1 = findEffect<CsaProtocolSession::GameEnded>(fxEnd1);
+        QVERIFY(ended1 != nullptr);
+        QCOMPARE(ended1->consumedTimeMs, 4000);
+        QCOMPARE(session.state(), CsaProtocolSession::State::GameOver);
+        QVERIFY(!session.awaitingMoveConfirmation());
+        QVERIFY(CsaProtocolSession::isWaitingState(session.state()));
 
+        int summaryCount = 0;
         for (const char* line : {"BEGIN Game_Summary", "Game_ID:second", "Name+:A", "Name-:B",
                                  "Your_Turn:-", "To_Move:+", "END Game_Summary"}) {
-            client.processLine(QString::fromLatin1(line));
+            summaryCount += countEffects<CsaProtocolSession::GameSummaryReceived>(
+                session.onLineReceived(QString::fromLatin1(line)));
         }
-        QCOMPARE(summary.count(), 1);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::GameReady);
-        QCOMPARE(client.gameSummary().gameId, QStringLiteral("second"));
+        QCOMPARE(summaryCount, 1);
+        QCOMPARE(session.state(), CsaProtocolSession::State::GameReady);
+        QCOMPARE(session.gameSummary().gameId, QStringLiteral("second"));
 
-        client.m_agreeSent = true;
-        client.processLine(QStringLiteral("START:second"));
-        QCOMPARE(started.count(), 1);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::InGame);
-        QVERIFY(!client.isMyTurn());
+        (void)session.requestAgree(QStringLiteral("second"));
+        const auto fxStart = session.onLineReceived(QStringLiteral("START:second"));
+        QCOMPARE(countEffects<CsaProtocolSession::GameStarted>(fxStart), 1);
+        QCOMPARE(session.state(), CsaProtocolSession::State::InGame);
+        QVERIFY(!session.isMyTurn());
 
-        client.processLine(QStringLiteral("#TIME_UP"));
-        client.processLine(QStringLiteral("#WIN"));
-        QCOMPARE(ended.count(), 2);
-        client.processLine(QStringLiteral("LOGOUT:completed"));
-        QCOMPARE(logout.count(), 1);
+        (void)session.onLineReceived(QStringLiteral("#TIME_UP"));
+        const auto fxEnd2 = session.onLineReceived(QStringLiteral("#WIN"));
+        QCOMPARE(countEffects<CsaProtocolSession::GameEnded>(fxEnd2), 1);
+        const auto fxLogout = session.onLineReceived(QStringLiteral("LOGOUT:completed"));
+        QCOMPARE(countEffects<CsaProtocolSession::LogoutCompleted>(fxLogout), 1);
     }
 
     // ========================================
@@ -1190,11 +1330,11 @@ private slots:
         QSignalSpy errors(&client, &CsaClient::errorOccurred);
         QSignalSpy states(&client, &CsaClient::connectionStateChanged);
         if (trustCertificate) {
-            QSslConfiguration clientConfig = client.m_socket->sslConfiguration();
+            QSslConfiguration clientConfig = client.sslConfiguration();
             clientConfig.addCaCertificate(cert); // Trust only in this test client, never globally.
-            client.m_socket->setSslConfiguration(clientConfig);
+            client.setSslConfiguration(clientConfig);
         }
-        if (wrongHostname) client.m_socket->setPeerVerifyName(QStringLiteral("wrong.invalid"));
+        if (wrongHostname) client.setPeerVerifyName(QStringLiteral("wrong.invalid"));
         client.connectToServer(QStringLiteral("127.0.0.1"), server.serverPort(), CsaClient::Transport::Tls);
         if (!trustCertificate || wrongHostname) {
             QTRY_VERIFY(!errors.isEmpty());
@@ -1204,7 +1344,7 @@ private slots:
             return;
         }
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::Connected);
-        QVERIFY(client.m_socket->isEncrypted());
+        QVERIFY(client.isEncrypted());
         QTRY_VERIFY(server.hasPendingConnections());
         auto* peer = server.nextPendingConnection();
         client.login(QStringLiteral("audit-user"), QStringLiteral("audit-secret"));
@@ -1221,7 +1361,7 @@ private slots:
         client.connectToServer(QStringLiteral("localhost"), server.port());
         QVERIFY(server.accept());
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::Connected);
-        QVERIFY(!client.m_socket->isEncrypted());
+        QVERIFY(!client.isEncrypted());
         client.login(QStringLiteral("audit-user"), QStringLiteral("audit-secret"));
         QTRY_VERIFY(server.peer->canReadLine());
         QCOMPARE(server.peer->readLine(), QByteArrayLiteral("LOGIN audit-user audit-secret\n"));
@@ -1233,6 +1373,7 @@ private slots:
         LocalServer server;
         QVERIFY(server.listen());
         CsaClient client;
+        client.setConnectionTimeoutMs(150);
         client.connectToServer(QStringLiteral("127.0.0.1"), server.port(), CsaClient::Transport::Tls);
         QVERIFY(server.accept());
         QCOMPARE(client.connectionState(), CsaClient::ConnectionState::Connecting);
@@ -1242,8 +1383,7 @@ private slots:
         const QByteArray received = server.peer->readAll();
         QVERIFY(!received.contains("LOGIN"));
         QVERIFY(!received.contains("audit-secret"));
-        client.onConnectionTimeout();
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::Disconnected);
+        QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::Disconnected);
     }
 
     void csaClient_oversizedLineDisconnects_data()
@@ -1267,7 +1407,7 @@ private slots:
         server.peer->flush();
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::Disconnected);
         QCOMPARE(errors.count(), 1);
-        QVERIFY(client.m_receiveBuffer.isEmpty());
+        QCOMPARE(client.receiveBufferSize(), qsizetype{0});
     }
 
     void csaClient_controlCharactersInLinesBecomeSpaces()
@@ -1296,17 +1436,18 @@ private slots:
     void csaClient_summaryLimits()
     {
         QFETCH(bool, byteLimit);
-        CsaClient client;
-        client.m_connectionState = CsaClient::ConnectionState::LoggedIn;
-        QSignalSpy errors(&client, &CsaClient::errorOccurred);
-        client.processLine(QStringLiteral("BEGIN Game_Summary"));
-        client.processLine(QStringLiteral("BEGIN Position"));
+        CsaProtocolSession session = makeLoggedInSession();
+        int errorCount = 0;
+        (void)session.onLineReceived(QStringLiteral("BEGIN Game_Summary"));
+        (void)session.onLineReceived(QStringLiteral("BEGIN Position"));
         const QString line = byteLimit ? QString(CsaClient::kMaxLineBytes, QLatin1Char('P')) : QStringLiteral("P+");
         const int count = byteLimit ? 33 : CsaGameSummaryReader::kMaxLines;
-        for (int i = 0; i < count && client.m_summaryReader; ++i) client.processLine(line);
-        QCOMPARE(client.connectionState(), CsaClient::ConnectionState::Disconnected);
-        QCOMPARE(errors.count(), 1);
-        QVERIFY(client.gameSummary().positionLines.isEmpty());
+        for (int i = 0; i < count && session.state() != CsaProtocolSession::State::Disconnected; ++i) {
+            errorCount += countEffects<CsaProtocolSession::ProtocolError>(session.onLineReceived(line));
+        }
+        QCOMPARE(session.state(), CsaProtocolSession::State::Disconnected);
+        QCOMPARE(errorCount, 1);
+        QVERIFY(session.gameSummary().positionLines.isEmpty());
     }
 
     void csaClient_fragmentedUtf8AndMultipleLines()
@@ -1319,7 +1460,7 @@ private slots:
         const QByteArray bytes = QStringLiteral("監査").toUtf8();
         server.peer->write(bytes.left(1));
         server.peer->flush();
-        QTRY_COMPARE(client.m_receiveBuffer.size(), 1);
+        QTRY_COMPARE(client.receiveBufferSize(), qsizetype{1});
         server.peer->write(bytes.mid(1) + "\r\nOK\n");
         server.peer->flush();
         QTRY_COMPARE(received.count(), 2);
@@ -1392,12 +1533,24 @@ private slots:
         QVERIFY(server.listen());
         CsaClient client;
         QVERIFY(bringToWaiting(client, server));
-        QSignalSpy received(&client, &CsaClient::rawMessageReceived);
-        for (int i = 0; i < 500; ++i) client.m_receiveBuffer += "x\n";
-        client.onReadyRead();
-        QVERIFY(received.count() > 0);
-        QVERIFY(received.count() < 500);
-        QTRY_COMPARE(received.count(), 500);
+        int countAtFirstYield = 0;
+        int received = 0;
+        connect(&client, &CsaClient::rawMessageReceived, &client, [&](const QString&) {
+            ++received;
+            if (received == LineSocketTransport::kMaxLinesPerTurn) {
+                QTimer::singleShot(0, &client, [&]() {
+                    if (countAtFirstYield == 0) countAtFirstYield = received;
+                });
+            }
+        });
+        QByteArray burst;
+        burst.reserve(500 * 2);
+        for (int i = 0; i < 500; ++i) burst += "x\n";
+        server.peer->write(burst);
+        server.peer->flush();
+        QTRY_COMPARE(received, 500);
+        QVERIFY(countAtFirstYield >= LineSocketTransport::kMaxLinesPerTurn);
+        QVERIFY(countAtFirstYield < 500);
     }
 
     /// 頼んでいない LOGOUT: でも接続を閉じる（接続だけが残って、後から対局を始められない）
@@ -1538,6 +1691,8 @@ private slots:
 
     void csaClient_keepAliveSettings()
     {
+        LocalServer server;
+        QVERIFY(server.listen());
         CsaClient client;
         QVERIFY(client.isKeepAliveEnabled());
         QVERIFY(client.isTcpKeepAliveEnabled());
@@ -1551,13 +1706,11 @@ private slots:
 
         // 無効にすると対局中でもタイマーは動かない
         client.setKeepAliveEnabled(false);
-        client.m_connectionState = CsaClient::ConnectionState::GameReady;
-        client.m_agreeSent = true;
-        client.processLine(QStringLiteral("START:g1"));
+        QVERIFY(bringInGame(client, server, "+"));
         QCOMPARE(client.connectionState(), CsaClient::ConnectionState::InGame);
-        QVERIFY(!client.m_keepAliveTimer->isActive());
+        QVERIFY(!client.isKeepAliveActive());
         client.setKeepAliveEnabled(true);
-        QVERIFY(client.m_keepAliveTimer->isActive());
+        QVERIFY(client.isKeepAliveActive());
         client.setTcpKeepAliveEnabled(false);
         QVERIFY(!client.isTcpKeepAliveEnabled());
     }
@@ -1568,7 +1721,7 @@ private slots:
         QVERIFY(server.listen());
         CsaClient client;
         QVERIFY(bringToWaiting(client, server));
-        QVERIFY(!client.m_keepAliveTimer->isActive());
+        QVERIFY(!client.isKeepAliveActive());
         QVERIFY(CsaClient::kKeepAliveIntervalMs >= CsaClient::kKeepAliveMinIntervalMs);
 
         server.send("BEGIN Game_Summary");
@@ -1581,14 +1734,26 @@ private slots:
         QVERIFY(server.waitForLine(QStringLiteral("AGREE")));
         server.send("START:g1");
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::InGame);
-        QVERIFY(client.m_keepAliveTimer->isActive());
-        QCOMPARE(client.m_keepAliveTimer->interval(), CsaClient::kKeepAliveIntervalMs);
+        QVERIFY(client.isKeepAliveActive());
+        QCOMPARE(client.keepAliveIntervalMs(), CsaClient::kKeepAliveIntervalMs);
 
-        // テストでは間隔を縮めて、相手の手番中に LF だけの行が届くことを確かめる
-        client.m_keepAliveTimer->setInterval(100);
-        QVERIFY(QTest::qWaitFor([&server] {
-            server.pump();
-            return server.lines.contains(QString());
+        // Sans-I/O 状態機械で対局中のみ SendKeepAlive が発行されることを検証
+        CsaProtocolSession kaSession = makeInGameSession();
+        QVERIFY(findEffect<CsaProtocolSession::SendKeepAlive>(kaSession.onKeepAliveDue(true)) != nullptr);
+        CsaProtocolSession waitSession = makeLoggedInSession();
+        QVERIFY(findEffect<CsaProtocolSession::DisarmKeepAlive>(waitSession.onKeepAliveDue(true)) != nullptr);
+
+        // 実ソケット上でも空行（LF のみ）が送信できることを確認（直前の送信から30秒未満の手動送信は拒否される）
+        LineSocketTransport lfTransport;
+        LocalServer lfServer;
+        QVERIFY(lfServer.listen());
+        lfTransport.connectToHost(QStringLiteral("127.0.0.1"), static_cast<quint16>(lfServer.port()), false);
+        QVERIFY(lfServer.accept());
+        QTRY_VERIFY(lfTransport.isConnected());
+        QCOMPARE(lfTransport.writeLine(QString()), LineSocketTransport::WriteError::None);
+        QVERIFY(QTest::qWaitFor([&lfServer] {
+            lfServer.pump();
+            return lfServer.lines.contains(QString());
         }, 3000));
 
         // サーバーの LF 応答は無視され、相手の指し手で手番が戻る
@@ -1606,7 +1771,7 @@ private slots:
         server.send("#TIME_UP");
         server.send("#WIN");
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::GameOver);
-        QVERIFY(!client.m_keepAliveTimer->isActive());
+        QVERIFY(!client.isKeepAliveActive());
     }
 };
 

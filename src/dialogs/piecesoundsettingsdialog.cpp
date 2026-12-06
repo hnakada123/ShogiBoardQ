@@ -17,7 +17,7 @@
 #include <QVBoxLayout>
 
 PieceSoundSettingsDialog::PieceSoundSettingsDialog(int volume, const PieceSoundTone& tone, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_initialVolume(volume)
     , m_initialTone(tone)
     , m_volumeSlider(new QSlider(Qt::Horizontal, this))
@@ -125,7 +125,7 @@ PieceSoundSettingsDialog::PieceSoundSettingsDialog(int volume, const PieceSoundT
         control.slider->setAccessibleName(control.title);
         connect(control.input, &QSpinBox::valueChanged, control.slider, &QSlider::setValue);
     }
-    DialogFontScale::install(this, AppSettings::pieceSoundDialogFontSize, {&AppSettings::pieceSoundDialogSize});
+    setupFontScale(AppSettings::pieceSoundDialogFontSize, {AppSettings::pieceSoundDialogSize});
 
     // 初期値を反映してから接続する（初期化で試聴しないため）
     applySliders(m_initialVolume, m_initialTone);

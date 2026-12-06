@@ -3,7 +3,6 @@
 
 #include "positioneditrules.h"
 
-#include "boardconstants.h"
 #include "boardcoordinates.h"
 #include "piecerules.h"
 #include "shogiboard.h"
@@ -11,29 +10,6 @@
 #include <QList>
 
 namespace {
-using BoardConstants::kBlackStandFile;
-using BoardConstants::kPieceBoxFile;
-using BoardConstants::kWhiteStandFile;
-
-bool isStand(int file)
-{
-    return file == kBlackStandFile || file == kWhiteStandFile;
-}
-
-bool isBoardFile(int file)
-{
-    return file >= 1 && file <= Position::kFiles;
-}
-
-/// 盤・駒台・駒箱のマスか（先手の駒台は 1〜8 段、後手の駒台は 2〜9 段、駒箱は 1〜8 段に駒種を並べる）
-bool isValidSquare(const QPoint& square)
-{
-    const int file = square.x();
-    const int rank = square.y();
-    return (isBoardFile(file) && rank >= 1 && rank <= Position::kRanks)
-        || (file == kBlackStandFile && rank >= 1 && rank <= 8)
-        || (file == kWhiteStandFile && rank >= 2 && rank <= 9) || (file == kPieceBoxFile && rank >= 1 && rank <= 8);
-}
 
 /// 盤の筋 file に、同じ側の歩 pawn があるか（exceptRank の段は数えない）。移動と巡回の二歩の判定で共通
 bool hasPawnOnFile(const Position& position, Piece pawn, int file, int exceptRank)
@@ -41,23 +17,29 @@ bool hasPawnOnFile(const Position& position, Piece pawn, int file, int exceptRan
     return pawn != Piece::None && pieceKind(pawn) == PieceKind::Pawn
         && position.hasPawnOnFile(pieceSide(pawn), file, exceptRank);
 }
-/// source（移動元の駒）を dest（移動先の駒。駒台なら駒台の駒種）の上へ動かせるか
-bool canMove(const Position& position, Piece source, Piece dest, int fileFrom, int fileTo)
+
+/// source（移動元の駒）を dest（移動先の駒。駒台・駒箱ならセルの駒種）の上へ動かせるか
+bool canMove(const Position& position, Piece source, Piece dest, const BoardLocation& from, const BoardLocation& to)
 {
-    const bool toBoard = isBoardFile(fileTo);
     // 王・玉は盤と駒箱の間で移せるが、持ち駒にはできない
-    if (pieceKind(source) == PieceKind::King && (isStand(fileFrom) || isStand(fileTo))) return false;
+    if (pieceKind(source) == PieceKind::King && (from.isStand() || to.isStand())) return false;
     // 二歩（同じ筋の中の移動は除く）
-    if (toBoard && fileFrom != fileTo && hasPawnOnFile(position, source, fileTo, 0)) return false;
-    // 盤上の味方の駒の上には置けない
-    if (toBoard && dest != Piece::None && isBlackPiece(source) == isBlackPiece(dest)) return false;
-    if (!BoardCoordinates::isAvailable(position, source, fileFrom)) return false;
-    // 駒台から駒台へは同じ駒種だけ（駒台の dest は駒種を表すセル）
-    if (fileFrom == kBlackStandFile && fileTo == kWhiteStandFile && source != toBlack(dest)) return false;
-    if (fileFrom == kWhiteStandFile && fileTo == kBlackStandFile && source != toWhite(dest)) return false;
-    // 相手の玉は取れない
-    if (toBoard && ((dest == Piece::BlackKing && isWhitePiece(source)) || (dest == Piece::WhiteKing && isBlackPiece(source))))
+    if (to.isBoard() && (!from.isBoard() || from.square.file != to.square.file)
+        && hasPawnOnFile(position, source, to.square.file, 0)) {
         return false;
+    }
+    // 盤上の味方の駒の上には置けない
+    if (to.isBoard() && dest != Piece::None && isBlackPiece(source) == isBlackPiece(dest)) return false;
+    if (!BoardCoordinates::isAvailable(position, from)) return false;
+    // 駒台から駒台へは同じ駒種だけ（駒台の dest は駒種を表すセル）
+    if (from.isStand(Turn::Black) && to.isStand(Turn::White) && source != toBlack(dest)) return false;
+    if (from.isStand(Turn::White) && to.isStand(Turn::Black) && source != toWhite(dest)) return false;
+    // 相手の玉は取れない
+    if (to.isBoard()
+        && ((dest == Piece::BlackKing && isWhitePiece(source))
+            || (dest == Piece::WhiteKing && isBlackPiece(source)))) {
+        return false;
+    }
     return true;
 }
 
@@ -99,45 +81,56 @@ Position cleared(const Position& position)
 }
 } // namespace
 
-std::optional<Position> PositionEditRules::moved(const Position& position, const QPoint& from, const QPoint& to,
-                                                 Turn pieceBoxSide)
+std::optional<Position> PositionEditRules::moved(const Position& position, const BoardLocation& from,
+                                                 const BoardLocation& to, Turn pieceBoxSide)
 {
-    if (!isValidSquare(from) || !isValidSquare(to) || from == to) return std::nullopt;
-    const int fileFrom = from.x();
-    const int fileTo = to.x();
-    Piece source = BoardCoordinates::pieceAt(position, fileFrom, from.y());
-    const Piece dest = BoardCoordinates::pieceAt(position, fileTo, to.y());
+    if (!from.isValid() || !to.isValid() || from == to) return std::nullopt;
+    Piece source = BoardCoordinates::pieceAt(position, from);
+    const Piece dest = BoardCoordinates::pieceAt(position, to);
     // 駒箱は先後共通の在庫。盤上に置く側を、二歩などの判定の前に決める
-    if (fileFrom == kPieceBoxFile && pieceBoxSide == Turn::White) source = toWhite(source);
+    if (from.isPieceBox() && pieceBoxSide == Turn::White) source = toWhite(source);
     if (source == Piece::None) return std::nullopt;
     // 駒台・駒箱へは、その駒種のセルにだけ戻せる
-    if (!isBoardFile(fileTo) && toBlack(demote(source)) != toBlack(dest)) return std::nullopt;
-    if (!canMove(position, source, dest, fileFrom, fileTo)) return std::nullopt;
+    if (!to.isBoard() && toBlack(demote(source)) != toBlack(dest)) return std::nullopt;
+    if (!canMove(position, source, dest, from, to)) return std::nullopt;
 
     Position next = position;
-    if (isBoardFile(fileTo)) {
+    if (to.isBoard()) {
         // 盤上の相手の駒を取ったら、取った側の持ち駒にする
         if (dest != Piece::None) next.addToHand(capturedToHand(dest));
-    } else if (fileTo != kPieceBoxFile) {
+    } else if (to.isStand()) {
         // 駒台に移したら、その駒台の駒（セルの駒種）を1枚増やす。駒箱は盤と駒台に無い駒なので数えない
         next.addToHand(demote(dest));
     }
-    if (isStand(fileFrom)) next.takeFromHand(source);
-    if (isBoardFile(fileFrom)) next.setPieceAt(BoardSquare{fileFrom, from.y()}, Piece::None);
-    if (isBoardFile(fileTo)) {
+    if (from.isStand()) next.takeFromHand(source);
+    if (from.isBoard()) next.setPieceAt(from.square, Piece::None);
+    if (to.isBoard()) {
         // 行き所のない段に置いた歩・香・桂は成駒にする
-        const Piece placed = PieceRules::isDeadSquare(source, to.y()) ? promote(source) : source;
-        next.setPieceAt(BoardSquare{fileTo, to.y()}, placed);
+        const Piece placed = PieceRules::isDeadSquare(source, to.square.rank) ? promote(source) : source;
+        next.setPieceAt(to.square, placed);
     }
     return next;
 }
 
-bool PositionEditRules::apply(ShogiBoard& board, const QPoint& from, const QPoint& to, Turn pieceBoxSide)
+std::optional<Position> PositionEditRules::moved(const Position& position, const QPoint& from, const QPoint& to,
+                                                 Turn pieceBoxSide)
+{
+    return moved(position, BoardCoordinates::locationFromSquare(from), BoardCoordinates::locationFromSquare(to),
+                 pieceBoxSide);
+}
+
+bool PositionEditRules::apply(ShogiBoard& board, const BoardLocation& from, const BoardLocation& to, Turn pieceBoxSide)
 {
     const std::optional<Position> next = moved(board.position(), from, to, pieceBoxSide);
     if (!next) return false;
     board.replacePosition(*next);
     return true;
+}
+
+bool PositionEditRules::apply(ShogiBoard& board, const QPoint& from, const QPoint& to, Turn pieceBoxSide)
+{
+    return apply(board, BoardCoordinates::locationFromSquare(from), BoardCoordinates::locationFromSquare(to),
+                 pieceBoxSide);
 }
 
 bool PositionEditRules::cyclePiece(ShogiBoard& board, BoardSquare square)

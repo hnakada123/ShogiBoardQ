@@ -38,9 +38,6 @@ ThinkingTableView::ThinkingTableView(AnalysisSettings::ThinkingTable table, QWid
     header->setMinimumSectionSize(24);
     header->setStretchLastSection(true);
 
-    // 列幅の保存は設定の側が列の番号を持つ（以前の版の保存の引き継ぎも設定の側）
-    static_assert(AnalysisSettings::kThinkingViewColumnCount == Column::ColumnCount);
-    static_assert(AnalysisSettings::kThinkingViewBoundColumn == Column::BoundColumn);
     // 読み筋の列（最後の列）は表示領域に合わせて伸び縮みするので、ColumnWidthMemory は覚えない
     m_columnWidths = new ColumnWidthMemory(header, AnalysisSettings::thinkingViewColumnWidths(table), Column::ColumnCount);
     connect(m_columnWidths, &ColumnWidthMemory::userWidthChanged, this, &ThinkingTableView::userColumnWidthChanged);

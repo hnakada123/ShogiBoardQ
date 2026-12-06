@@ -14,11 +14,13 @@
 #include <optional>
 #include <variant>
 
+#include "p2pschema_generated.h"
+
 namespace PeerIpc {
 
 /// IPC 1件の上限（128 KiB）
-inline constexpr qsizetype kMaxMessageBytes = 128 * 1024;
-inline constexpr int kProtocolVersion = 6;
+inline constexpr qsizetype kMaxMessageBytes = P2p::Schema::Ipc::kMaxMessageBytes;
+inline constexpr int kProtocolVersion = P2p::Schema::Ipc::kVersion;
 
 // ---------------------------------------------------------------- 要求（protocol/ipc.md 3章）
 

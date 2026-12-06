@@ -12,7 +12,7 @@
 #include <QPushButton>
 #include <QStackedWidget>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "engineselector.h"
 #include "josekisettings.h"
 
@@ -64,7 +64,7 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     nameLabel->setBuddy(m_humanName);
     m_engineSettings = new QPushButton(tr("エンジン設定"), this);
     m_engineSettings->setObjectName(QStringLiteral("pushButtonEngineSettings") + n);
-    m_engineSettings->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(m_engineSettings, AppTheme::Role::SecondaryAction);
     m_engineSettings->setAutoDefault(false);
 
     // エンジンなら、定跡ウィンドウで開いている定跡を使うか（エンジンに探索させずに定跡手を指す）と、その条件。
@@ -73,7 +73,7 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     m_useJoseki->setObjectName(QStringLiteral("checkBoxUseJoseki") + n);
     m_josekiConditions = new QPushButton(tr("条件…"), this);
     m_josekiConditions->setObjectName(QStringLiteral("pushButtonJosekiConditions") + n);
-    m_josekiConditions->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(m_josekiConditions, AppTheme::Role::SecondaryAction);
     m_josekiConditions->setAutoDefault(false);
     connect(m_josekiConditions, &QPushButton::clicked, this, &PlayerSetupWidget::onJosekiConditionsClicked);
     auto* engineRow = new QWidget(this);

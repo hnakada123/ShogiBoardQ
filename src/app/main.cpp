@@ -2,6 +2,7 @@
 /// @brief アプリケーションエントリーポイントの実装
 
 #include "mainwindow.h"
+#include "appearancesettings.h"
 #include "appidentity.h"
 #include "appsettings.h"
 #include "applicationfonts.h"
@@ -9,10 +10,11 @@
 #include "applicationrendering.h"
 #include "applicationstyle.h"
 #include "applicationtranslations.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
-#include "engineprofilestore.h"
-#include "networksettings.h"
+#include "settingsmigrator.h"
 #include "settingsresetcontroller.h"
+#include "uisettingsmigrator.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -41,20 +43,8 @@ static void configureApplicationAppearance(QApplication& app, const QString& lan
     ApplicationRendering::useActiveColorsWhenInactive();
     ApplicationFonts::initialize(AppSettings::uiFontFamily(), language);
 
-    // QDialogButtonBox のデフォルトスタイル（全ダイアログ共通）
-    app.setStyleSheet(QStringLiteral(
-        "QDialogButtonBox QPushButton {"
-        "  background-color: #e0e0e0; border: 1px solid #bdbdbd;"
-        "  border-radius: 3px; padding: 4px 12px; min-width: 70px;"
-        "}"
-        "QDialogButtonBox QPushButton:hover { background-color: #d0d0d0; }"
-        "QDialogButtonBox QPushButton:pressed { background-color: #bdbdbd; }"
-        "QDialogButtonBox QPushButton:default {"
-        "  background-color: #1976d2; color: white; border: 1px solid #1565c0;"
-        "}"
-        "QDialogButtonBox QPushButton:default:hover { background-color: #1e88e5; }"
-        "QDialogButtonBox QPushButton:default:pressed { background-color: #1565c0; }"
-    ));
+    // 全ダイアログ・パネル共通テーマ（意味論的 sbqRole セレクタ + QDialogButtonBox 既定）
+    AppTheme::apply(&app);
 
     // 確認・警告などのメッセージボックスにも、ほかのダイアログと同じ文字サイズ操作（A-/A+）を付ける
     DialogFontScale::installForMessageBoxes(&app);
@@ -74,10 +64,10 @@ int main(int argc, char *argv[])
     ApplicationFonts::useOffscreenSystemFont();
     a.setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
     a.setApplicationVersion(QStringLiteral(APP_VERSION));
-    // 以前の版の設定ファイルにあるエンジンごとの設定を、今の保存先へ移す
-    EngineProfileStore::migrateLegacyOptionGroups();
-    // 以前の版が平文で保存した通信対局のパスワードを、ダイアログを開くのを待たずに消す
-    NetworkSettings::csaLegacyPassword.remove();
+    // 以前の版の設定形式（エンジン設定・列幅・旧キー・外観）を起動時に1回だけ冪等に移行する
+    SettingsMigrator::migrateAll();
+    AppearanceSettings::migrateLegacy();
+    UiSettingsMigrator::migrateAll();
     // 2倍表示の大きな盤でも駒画像がキャッシュに収まるようにする。
     ApplicationRendering::reservePixmapCacheForPieces();
 

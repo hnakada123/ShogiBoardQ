@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "p2pcbor.h"
+#include "p2pschema_generated.h"
 #include "shogitypes.h"
 
 namespace P2p {
@@ -256,9 +257,9 @@ struct FinalResult {
 // ---------------------------------------------------------------- 識別子
 
 /// ローカルのネットワーク（同じ PC・同じ LAN）の名前（protocol/README.md 1.1節）
-inline constexpr char kLocalNetworkName[] = "sbq-local-1";
+inline constexpr auto& kLocalNetworkName = Schema::Network::kLocalName;
 /// インターネットのネットワークの名前
-inline constexpr char kInternetNetworkName[] = "sbq-limited-1";
+inline constexpr auto& kInternetNetworkName = Schema::Network::kInternetName;
 
 /// このビルドが参加できるネットワーク（protocol/README.md 1.1節）
 struct NetworkInfo {

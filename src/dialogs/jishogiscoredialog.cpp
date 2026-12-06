@@ -7,7 +7,7 @@
 #include "dialogfontscale.h"
 #include "fontsizehelper.h"
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "gamesettings.h"
 
 #include <QApplication>
@@ -26,12 +26,12 @@ constexpr int kMaxFontSize = 24;
 
 JishogiScoreDialog::JishogiScoreDialog(const JishogiCalculator::JishogiResult& result,
                                      bool senteInCheck, bool goteInCheck, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setObjectName(QStringLiteral("jishogiScoreDialog"));
     setWindowTitle(tr("持将棋の点数"));
     setMinimumSize(GameSettings::kJishogiScoreDialogMinimumSize);
-    resize(GameSettings::jishogiScoreDialogSize().defaultValue());
+    resize(GameSettings::jishogiScoreDialogSize.defaultValue());
 
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(16, 16, 16, 16);
@@ -114,8 +114,8 @@ JishogiScoreDialog::JishogiScoreDialog(const JishogiCalculator::JishogiResult& r
     fontOptions.increase = m_fontIncrease;
     fontOptions.sizeLabel = m_fontSizeLabel;
     // 大きさ（以前の版の小さい保存は設定の側が捨てる）
-    fontOptions.size = &GameSettings::jishogiScoreDialogSize();
-    const DialogFontScale* scale = DialogFontScale::install(this, GameSettings::jishogiScoreFontSize, fontOptions);
+    fontOptions.size = GameSettings::jishogiScoreDialogSize;
+    const DialogFontScale* scale = setupFontScale(GameSettings::jishogiScoreFontSize, fontOptions);
     connect(scale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &JishogiScoreDialog::fitValueCells);
     fitValueCells();
 }
@@ -137,12 +137,12 @@ QHBoxLayout* JishogiScoreDialog::createButtons()
     buttons->addStretch();
     auto* copy = new QPushButton(tr("結果をコピー"), this);
     copy->setObjectName(QStringLiteral("copyReport"));
-    copy->setStyleSheet(ButtonStyles::editOperation());
+    AppTheme::setRole(copy, AppTheme::Role::SecondaryAction);
     copy->setAutoDefault(false);
     buttons->addWidget(copy);
     auto* close = new QPushButton(tr("閉じる"), this);
     close->setObjectName(QStringLiteral("closeButton"));
-    close->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(close, AppTheme::Role::PrimaryAction);
     close->setDefault(true);
     buttons->addWidget(close);
     connect(copy, &QPushButton::clicked, this, &JishogiScoreDialog::copyReport);

@@ -9,7 +9,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "dialogutils.h"
 #include "p2pgamecoordinator.h"
 #include "p2pwindowtext.h"
@@ -71,7 +71,7 @@ P2pGamePanel::P2pGamePanel(P2pGameCoordinator* game, QWidget* parent)
     m_offerAbort->setObjectName(QStringLiteral("p2pOfferAbort"));
     m_leave = new QPushButton(tr("対局をやめる（結果未確定）"), this);
     m_leave->setObjectName(QStringLiteral("p2pLeave"));
-    m_leave->setStyleSheet(ButtonStyles::dangerStop());
+    AppTheme::setRole(m_leave, AppTheme::Role::DangerAction);
     connect(m_resign, &QPushButton::clicked, this, &P2pGamePanel::resignRequested);
     connect(m_offerDraw, &QPushButton::clicked, this, &P2pGamePanel::offerDrawRequested);
     connect(m_offerAbort, &QPushButton::clicked, this, &P2pGamePanel::offerAbortRequested);

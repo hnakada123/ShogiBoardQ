@@ -4,7 +4,7 @@
 # C++ のビルドは CMake（ENABLE_P2P_PLAY）が cargo を呼ぶ。Cargo.lock で依存の版を固定する。
 [workspace]
 resolver = "2"
-members = ["protocol/rust", "peer", "peer/win32", "peer/macos"]
+members = ["protocol/rust", "peer", "peer/sandbox", "peer/selftest", "peer/win32", "peer/macos"]
 
 [workspace.package]
 version = "0.1.0"

@@ -4,7 +4,7 @@
 /// @file engineregistrationdialog.h
 /// @brief エンジン登録ダイアログクラスの定義
 
-#include <QDialog>
+#include "appdialog.h"
 #include <memory>
 
 namespace Ui {
@@ -14,7 +14,7 @@ class EngineRegistrationDialog;
 class EngineRegistrationHandler;
 
 // エンジン登録ダイアログ
-class EngineRegistrationDialog : public QDialog
+class EngineRegistrationDialog : public AppDialog
 {
     Q_OBJECT
 

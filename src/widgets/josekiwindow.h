@@ -152,6 +152,9 @@ private:
     // --- 画面 ---
     void setupUi();
     QWidget *buildToolbar();
+    QWidget *buildFileGroup();
+    QWidget *buildOperationGroup();
+    QWidget *buildDisplayGroup();
     void applyFontSize();
     void loadSettings();
     void updateJosekiDisplay();

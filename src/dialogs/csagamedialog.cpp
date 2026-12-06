@@ -2,6 +2,7 @@
 /// @brief CSA対局ダイアログクラスの実装
 
 #include "csagamedialog.h"
+#include "automationmeta.h"
 #include "dialogfontscale.h"
 #include "ui_csagamedialog.h"
 #include "changeenginesettingsdialog.h"
@@ -15,13 +16,13 @@
 #include <QSignalBlocker>
 
 CsaGameDialog::CsaGameDialog(QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , ui(std::make_unique<Ui::CsaGameDialog>())
 {
     ui->setupUi(this);
     // 機密性は表示モードから独立させる。GUIで表示しても自動化APIへは公開しない。
-    ui->lineEditPassword->setProperty("automationSensitive", true);
-    ui->checkBoxShowPassword->setProperty("automationSensitive", true);
+    AutomationMeta::setAccess(ui->lineEditPassword, AutomationMeta::Access::Sensitive);
+    AutomationMeta::setAccess(ui->checkBoxShowPassword, AutomationMeta::Access::Sensitive);
     populateAutoSaveFormats();
 
     // エンジンの一覧と前回選んだエンジン（名前で保存。以前の版の番号も読む）
@@ -47,8 +48,8 @@ CsaGameDialog::CsaGameDialog(QWidget *parent)
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = ui->toolButtonFontDecrease;
     fontOptions.increase = ui->toolButtonFontIncrease;
-    fontOptions.size = &NetworkSettings::csaGameDialogSize;
-    DialogFontScale::install(this, NetworkSettings::csaGameDialogFontSize, fontOptions);
+    fontOptions.size = NetworkSettings::csaGameDialogSize;
+    setupFontScale(NetworkSettings::csaGameDialogFontSize, fontOptions);
     if (ui->lineEditHost->text().isEmpty()) ui->lineEditHost->setFocus();
     else if (ui->lineEditId->text().isEmpty()) ui->lineEditId->setFocus();
     else ui->lineEditPassword->setFocus();

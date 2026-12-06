@@ -4,7 +4,7 @@
 #include "menuwindow.h"
 #include "panelbutton.h"
 #include "fontsizecontrol.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "menubuttonwidget.h"
 #include "appsettings.h"
 #include "flowlayout.h"
@@ -50,7 +50,7 @@ void MenuWindow::setupUi()
     m_buttonSizeDecreaseBtn = new QToolButton(this);
     m_buttonSizeDecreaseBtn->setText(QStringLiteral("\u25a1-"));  // □-
     m_buttonSizeDecreaseBtn->setToolTip(tr("Decrease button size"));
-    PanelButton::setup(m_buttonSizeDecreaseBtn, ButtonStyles::fontButton());
+    PanelButton::setup(m_buttonSizeDecreaseBtn);
     connect(m_buttonSizeDecreaseBtn, &QToolButton::clicked, this, &MenuWindow::onButtonSizeDecrease);
     headerLayout->addWidget(m_buttonSizeDecreaseBtn);
 
@@ -58,7 +58,7 @@ void MenuWindow::setupUi()
     m_buttonSizeIncreaseBtn = new QToolButton(this);
     m_buttonSizeIncreaseBtn->setText(QStringLiteral("\u25a1+"));  // □+
     m_buttonSizeIncreaseBtn->setToolTip(tr("Increase button size"));
-    PanelButton::setup(m_buttonSizeIncreaseBtn, ButtonStyles::fontButton());
+    PanelButton::setup(m_buttonSizeIncreaseBtn);
     connect(m_buttonSizeIncreaseBtn, &QToolButton::clicked, this, &MenuWindow::onButtonSizeIncrease);
     headerLayout->addWidget(m_buttonSizeIncreaseBtn);
 
@@ -87,7 +87,7 @@ void MenuWindow::setupUi()
     m_customizeButton->setText(tr("お気に入り編集"));
     m_customizeButton->setCheckable(true);
     m_customizeButton->setToolTip(tr("お気に入りの追加・削除・並べ替え"));
-    m_customizeButton->setStyleSheet(ButtonStyles::menuMainButton());
+    AppTheme::setRole(m_customizeButton, AppTheme::Role::MenuMain);
     connect(m_customizeButton, &QToolButton::clicked, this, &MenuWindow::onCustomizeButtonClicked);
     headerLayout->addWidget(m_customizeButton);
 

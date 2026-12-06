@@ -2,6 +2,7 @@
 /// @brief 対局情報ドックの中身の実装
 
 #include "gameinfopane.h"
+#include "apptheme.h"
 #include "panelbutton.h"
 #include "columnwidthmemory.h"
 #include "editactions.h"
@@ -350,7 +351,7 @@ void GameInfoPane::buildToolbar()
     // 編集は表に入れた時点で棋譜に入る（保存すればファイルにも書く）
     m_editingLabel = new QLabel(tr("内容をダブルクリックして編集"), m_toolbar);
     m_editingLabel->setObjectName(QStringLiteral("gameInfoEditing"));
-    m_editingLabel->setStyleSheet(QStringLiteral("QLabel { color: #596773; }"));
+    AppTheme::setRole(m_editingLabel, AppTheme::Role::MutedText);
     // FlowLayout は sizeHint の幅で並べるため、折り返し可能なラベルは次の行に回ったとき
     // 余白があっても短く折り返される。案内文は短いので1行で表示する。
     m_editingLabel->setWordWrap(false);

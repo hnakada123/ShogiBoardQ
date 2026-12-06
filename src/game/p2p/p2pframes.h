@@ -12,19 +12,29 @@
 #include <vector>
 
 #include "p2pprotocol.h"
+#include "p2pschema_generated.h"
 
 namespace P2p {
 
 /// フレーム1件の上限（64 KiB）
-inline constexpr qsizetype kMaxFrameBytes = 64 * 1024;
+inline constexpr qsizetype kMaxFrameBytes = Schema::Frame::kMaxFrameBytes;
 /// PeerId のバイナリの長さの上限
 inline constexpr int kMaxPeerIdBytes = 64;
 /// SYNC_CHUNK 1回の状態の数の上限
 inline constexpr std::size_t kMaxSyncChunkStates = 64;
 
 enum class FrameType : quint16 {
-    Hello = 1, StartAgreement = 2, StartSignature = 3, StatePropose = 4, StateAccept = 5, Control = 6,
-    SyncRequest = 7, SyncChunk = 8, ResultSignature = 9, Reject = 10, InviteToken = 11,
+    Hello = Schema::Frame::kTypeHello,
+    StartAgreement = Schema::Frame::kTypeStartAgreement,
+    StartSignature = Schema::Frame::kTypeStartSignature,
+    StatePropose = Schema::Frame::kTypeStatePropose,
+    StateAccept = Schema::Frame::kTypeStateAccept,
+    Control = Schema::Frame::kTypeControl,
+    SyncRequest = Schema::Frame::kTypeSyncRequest,
+    SyncChunk = Schema::Frame::kTypeSyncChunk,
+    ResultSignature = Schema::Frame::kTypeResultSignature,
+    Reject = Schema::Frame::kTypeReject,
+    InviteToken = Schema::Frame::kTypeInviteToken,
 };
 
 /// 開始前の拒否・対局中のエラー・中断の理由（protocol/game-frames.md 2章）

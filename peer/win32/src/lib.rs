@@ -24,10 +24,13 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetProcessMitigationPolicy, OpenProcess, OpenProcessToken, OpenThread, ProcessChildProcessPolicy,
+    GetCurrentProcess, GetProcessMitigationPolicy, OpenProcessToken, ProcessChildProcessPolicy,
     ProcessDynamicCodePolicy, ProcessExtensionPointDisablePolicy, ProcessFontDisablePolicy, ProcessImageLoadPolicy,
-    ProcessSystemCallDisablePolicy, PROCESS_MITIGATION_POLICY, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SET_CONTEXT,
-    THREAD_SUSPEND_RESUME,
+    ProcessSystemCallDisablePolicy, PROCESS_MITIGATION_POLICY,
+};
+#[cfg(feature = "self-test")]
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, OpenThread, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SET_CONTEXT, THREAD_SUSPEND_RESUME,
 };
 
 /// 緩和ポリシーの値（PROCESS_MITIGATION_*_POLICY。どれも 32 ビットのフラグ1つ）
@@ -230,7 +233,8 @@ pub fn confinement() -> Result<Confinement, String> {
     Ok(c)
 }
 
-/// ほかのプロセスを、最も弱い権利（終了コードなどの照会）で開けるか（--sandbox-self-test）
+/// ほかのプロセスを、最も弱い権利（終了コードなどの照会）で開けるか（テスト専用自己試験）
+#[cfg(feature = "self-test")]
 pub fn can_open_process(pid: u32) -> bool {
     // SAFETY: 引数は整数だけ。戻り値が null でなければ、ここで閉じる
     let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
@@ -243,7 +247,8 @@ pub fn can_open_process(pid: u32) -> bool {
 }
 
 /// ほかのプロセスのスレッドを、乗っ取りに使える権利（実行の文脈の書き換えと、止めて再開すること）で開けるか
-/// （--sandbox-self-test。同じ AppContainer のほかの通信プロセスのスレッドを開けないことを確かめる）
+/// （テスト専用自己試験。同じ AppContainer のほかの通信プロセスのスレッドを開けないことを確かめる）
+#[cfg(feature = "self-test")]
 pub fn can_open_thread(tid: u32) -> bool {
     // SAFETY: 引数は整数だけ。戻り値が null でなければ、ここで閉じる
     let handle = unsafe { OpenThread(THREAD_SET_CONTEXT | THREAD_SUSPEND_RESUME, 0, tid) };

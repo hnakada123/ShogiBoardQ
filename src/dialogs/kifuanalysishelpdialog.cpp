@@ -163,7 +163,7 @@ KifuAnalysisBadge* badge(KifuAnalysisRow::Verdict verdict, QWidget* parent)
 } // namespace
 
 KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setObjectName(QStringLiteral("KifuAnalysisHelpDialog"));
     setWindowTitle(tr("判定の基準と用語"));
@@ -262,6 +262,6 @@ KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
     root->addWidget(buttons);
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &AnalysisSettings::kifuAnalysisHelpDialogSize;
-    DialogFontScale::install(this, AnalysisSettings::kifuAnalysisHelpDialogFontSize, fontOptions);
+    fontOptions.size = AnalysisSettings::kifuAnalysisHelpDialogSize;
+    setupFontScale(AnalysisSettings::kifuAnalysisHelpDialogFontSize, fontOptions);
 }

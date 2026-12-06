@@ -4,17 +4,18 @@
 /// @file josekimergedialog.h
 /// @brief 棋譜の手を選んで定跡に登録するダイアログ
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QList>
 #include <QString>
 
 #include "recordline.h"
 
 class JosekiBookSession;
-class QButtonGroup;
+class JosekiMergeModel;
 class QLabel;
+class QModelIndex;
 class QPushButton;
-class QTableWidget;
+class QTableView;
 
 /**
  * @brief 棋譜の手順（表示中の手順か棋譜ファイルの本譜）の手を、定跡に1手ずつか全部登録するダイアログ
@@ -25,17 +26,28 @@ class QTableWidget;
  * 登録先はいつも開いている定跡で、定跡が変わると表を作り直し、開いている定跡ファイルが替わると登録先の表示を替える。
  * 定跡を変えられないとき（読み書き中・前回のファイルの読み込み待ち）は使えなくする。
  */
-class JosekiMergeDialog : public QDialog
+class JosekiMergeDialog : public AppDialog
 {
     Q_OBJECT
 
 public:
+    /// 手順の1手
+    struct Row {
+        int ply = 0;
+        QString sfen;      ///< 指す前の局面
+        QString usiMove;
+        QString moveText;  ///< 棋譜の表記
+        bool registered = false;
+    };
+
     /// line の手を session の定跡に登録する（line.currentPly の手に印を付ける）
     JosekiMergeDialog(JosekiBookSession *session, const RecordLine &line, QWidget *parent = nullptr);
     ~JosekiMergeDialog() override;
 
 private slots:
-    /// 行の「登録」ボタン
+    /// テーブルの「登録」セルクリック
+    void onTableClicked(const QModelIndex &index);
+    /// 行の「登録」操作
     void onRegisterButtonClicked(int row);
     void onRegisterAllButtonClicked();
     /// 定跡が変わった（登録済みの印を作り直す）
@@ -48,14 +60,6 @@ private slots:
     void fitRowsToFont();
 
 private:
-    /// 手順の1手
-    struct Row {
-        int ply = 0;
-        QString sfen;      ///< 指す前の局面
-        QString usiMove;
-        QString moveText;  ///< 棋譜の表記
-    };
-
     void setupUi();
     bool isRegistered(const Row &row) const;
 
@@ -63,14 +67,14 @@ private:
     QList<Row> m_rows;
     int m_currentPly = 0;
 
-    QTableWidget *m_tableWidget = nullptr;
+    JosekiMergeModel *m_model = nullptr;
+    QTableView *m_tableView = nullptr;
     QPushButton *m_registerAllButton = nullptr;
     QPushButton *m_closeButton = nullptr;
     QPushButton *m_fontIncreaseBtn = nullptr;
     QPushButton *m_fontDecreaseBtn = nullptr;
     QLabel *m_statusLabel = nullptr;
     QLabel *m_targetFileLabel = nullptr;
-    QButtonGroup *m_registerButtons = nullptr;  ///< 行の「登録」ボタン（id が行）
 };
 
 #endif // JOSEKIMERGEDIALOG_H

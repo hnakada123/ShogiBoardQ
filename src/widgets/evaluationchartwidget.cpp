@@ -1,58 +1,32 @@
 /// @file evaluationchartwidget.cpp
 /// @brief 評価値グラフの構築・軸更新・棋譜ナビゲーション
 #include "evaluationchartwidget.h"
-#include "scoretext.h"
 #include "evaluationchartview.h"
 #include "evaluationseries.h"
+#include "scoretext.h"
 #include "stepbuttons.h"
 
-#include <QChart>
 #include <QComboBox>
 #include <QEvent>
-#include <QLineSeries>
-#include <QValueAxis>
 #include <QGridLayout>
 #include <QHBoxLayout>
-#include <QVBoxLayout>
-#include <QFontMetrics>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QTimer>
-#include <limits>
-#include <QLabel>
+#include <QVBoxLayout>
+
 #include <cmath>
-
-namespace {
-// ウィンドウが前面になる・後ろに回るたびに、Qt はグラフの部品（QGraphicsWidget）の全体を描き直す。
-// グラフの見た目は前面かどうかで変わらないので、その知らせでは描き直さない
-// （ダイアログを開く・閉じるたびに、後ろの主画面のグラフ全体を描いていた）
-class SteadyChart final : public QChart
-{
-public:
-    using QChart::QChart;
-
-protected:
-    bool event(QEvent* event) override
-    {
-        if (event->type() == QEvent::WindowActivate || event->type() == QEvent::WindowDeactivate) return true;
-        return QChart::event(event);
-    }
-};
-} // namespace
+#include <limits>
 
 EvaluationChartWidget::EvaluationChartWidget(QWidget* parent)
     : QWidget(parent)
-    , m_chart(new SteadyChart())
-    , m_axX(new QValueAxis())
-    , m_axY(new QValueAxis())
-    , m_chartView(new EvaluationChartView(m_chart, this))
+    , m_chartView(new EvaluationChartView(this))
     , m_settings(AnalysisSettings::evalChart())
 {
     m_axes = EvaluationChartRange::compute(m_settings, 0, 0, m_plotSize);
-    setupAxes();
-    setupChart();
-    setupSeries();
+    m_chartView->setAxes(m_axes, m_settings.winRateMode);
     setupChartViewAndLayout();
     m_flushTimer = new QTimer(this);
     m_flushTimer->setSingleShot(true);
@@ -80,62 +54,9 @@ void EvaluationChartWidget::resizeEvent(QResizeEvent* event)
     updateNavigationPlacement();
 }
 
-void EvaluationChartWidget::setupAxes()
-{
-    m_axX->setObjectName(QStringLiteral("evalAxisX"));
-    m_axY->setObjectName(QStringLiteral("evalAxisY"));
-    for (auto* axis : {m_axX, m_axY}) {
-        axis->setTickType(QValueAxis::TicksDynamic);
-        axis->setTickAnchor(0);
-        axis->setLabelFormat("%i");
-        axis->setLabelsColor(QColor(QStringLiteral("#475569")));
-        axis->setGridLinePen(QPen(QColor(QStringLiteral("#E2E8F0")), 1));
-        axis->setLineVisible(false);
-    }
-    setXAxisScale(m_axes.xLimit, m_axes.xInterval);
-    m_axY->setLabelFormat(m_settings.winRateMode ? QStringLiteral("%i%%") : QStringLiteral("%i"));
-    m_axY->setRange(m_settings.winRateMode ? 0 : -m_axes.yLimit, m_axes.yLimit);
-    m_axY->setTickInterval(m_axes.yInterval);
-}
-
-void EvaluationChartWidget::setupChart()
-{
-    m_chart->legend()->hide();
-    m_chart->setAnimationOptions(QChart::NoAnimation);
-    m_chart->setBackgroundBrush(QColor(QStringLiteral("#FAFBFC")));
-    m_chart->setBackgroundRoundness(6);
-    m_chart->setDropShadowEnabled(false);
-    m_chart->addAxis(m_axX, Qt::AlignBottom);
-    m_chart->addAxis(m_axY, Qt::AlignLeft);
-}
-
-void EvaluationChartWidget::setupSeries()
-{
-    m_zeroLine = new QLineSeries;
-    m_zeroLine->setPen(QPen(QColor(QStringLiteral("#94A3B8")), 1));
-    m_cursorLine = new QLineSeries;
-    m_cursorLine->setPen(QPen(QColor(QStringLiteral("#64748B")), 1, Qt::DashLine));
-    for (auto* line : {m_zeroLine, m_cursorLine}) {
-        m_chart->addSeries(line);
-        line->attachAxis(m_axX);
-        line->attachAxis(m_axY);
-    }
-    for (int side = 0; side < 2; ++side) {
-        auto* series = new QLineSeries;
-        series->setObjectName(side == 0 ? QStringLiteral("evalSeries1") : QStringLiteral("evalSeries2"));
-        series->setPen(QPen(EvaluationChartView::seriesColor(side), 2,
-                            side == 0 ? Qt::SolidLine : Qt::DashLine));
-        m_chart->addSeries(series);
-        series->attachAxis(m_axX);
-        series->attachAxis(m_axY);
-        m_series[side] = series;
-    }
-    updateReferenceLines();
-}
-
 void EvaluationChartWidget::setupChartViewAndLayout()
 {
-    m_chartView->viewport()->installEventFilter(this);
+    m_chartView->installEventFilter(this);
     setupTooltip();
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -144,7 +65,7 @@ void EvaluationChartWidget::setupChartViewAndLayout()
     layout->addWidget(m_chartView, 1);
     setMinimumSize(320, 230);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    connect(m_chart, &QChart::plotAreaChanged, this, &EvaluationChartWidget::onPlotAreaChanged);
+    connect(m_chartView, &EvaluationChartView::plotAreaChanged, this, &EvaluationChartWidget::onPlotAreaChanged);
 }
 
 QWidget* EvaluationChartWidget::createToolbar()
@@ -206,6 +127,7 @@ void EvaluationChartWidget::updateNavigationPlacement()
 }
 
 QWidget* EvaluationChartWidget::chartViewWidget() const { return m_chartView; }
+
 void EvaluationChartWidget::setChartSettings(const EvaluationChartSettings& settings)
 {
     const EvaluationChartSettings normalized = settings.normalized();
@@ -239,86 +161,37 @@ void EvaluationChartWidget::onRangeModeChanged(int index)
     setChartSettings(settings);
 }
 
-void EvaluationChartWidget::updateAxes(bool forceY)
+bool EvaluationChartWidget::updateAxes(bool forceY)
 {
     const EvaluationChartAxes axes = EvaluationChartRange::compute(m_settings, m_maxCp, m_maxPly, m_plotSize);
     const bool yChanged = forceY || axes.yLimit != m_axes.yLimit || axes.yInterval != m_axes.yInterval;
     const bool xChanged = axes.xLimit != m_axes.xLimit || axes.xInterval != m_axes.xInterval;
+    if (!yChanged && !xChanged) return false;
     m_axes = axes;
-    if (yChanged) applyYAxis();
-    if (xChanged) applyXAxis();
-}
-
-void EvaluationChartWidget::applyYAxis()
-{
-    m_axY->setLabelFormat(m_settings.winRateMode ? QStringLiteral("%i%%") : QStringLiteral("%i"));
-    m_axY->setRange(m_settings.winRateMode ? 0 : -m_axes.yLimit, m_axes.yLimit);
-    m_axY->setTickInterval(m_axes.yInterval);
-    rebuildSeries();
-    updateReferenceLines();
+    m_chartView->setAxes(m_axes, m_settings.winRateMode);
+    if (yChanged) rebuildSeries();
     updatePresentation();
     clearHover();
-}
-
-void EvaluationChartWidget::setXAxisScale(int limit, int interval)
-{
-    // Qt Charts は変更のたびに目盛りの部品を作り直す。古い間隔のまま範囲を広げる（または古い範囲のまま間隔を狭める）と、
-    // 途中の状態で手数に比例した数の部品を作り、1手ごとの更新が手数の二乗で遅くなる（セキュリティ監査 V4）
-    if (interval >= m_axX->tickInterval()) {
-        m_axX->setTickInterval(interval);
-        m_axX->setRange(0, limit);
-    } else {
-        m_axX->setRange(0, limit);
-        m_axX->setTickInterval(interval);
-    }
-}
-
-void EvaluationChartWidget::applyXAxis()
-{
-    setXAxisScale(m_axes.xLimit, m_axes.xInterval);
-    updateReferenceLines();
-    updatePresentation();
-    clearHover();
+    return yChanged;
 }
 
 void EvaluationChartWidget::applyFontSize()
 {
     QFont labels = font();
     labels.setPointSize(m_settings.labelFontSize);
-    m_axX->setLabelsFont(labels);
-    m_axY->setLabelsFont(labels);
     m_chartView->setFont(labels);
     onPlotAreaChanged();
 }
 
 void EvaluationChartWidget::onPlotAreaChanged()
 {
-    // 横長表示では評価値と凡例を同じ行に置き、描画領域を広く取る。
-    const QFontMetrics fm(m_chartView->font());
-    const int hintWidth = qMax(fm.horizontalAdvance(tr("先手有利")), fm.horizontalAdvance(tr("後手有利")));
-    const int headerRows = m_chartView->width() >= 700 ? 2 : 3;
-    const QMargins margins(8, (fm.height() + 7) * headerRows + 8, hintWidth + 8, 8);
-    if (m_chart->margins() != margins) m_chart->setMargins(margins);
-    const QSizeF plotSize = m_chart->plotArea().size();
+    const QSizeF plotSize = m_chartView->plotArea().size();
     if (plotSize.width() > 0 && plotSize.height() > 0 && plotSize != m_plotSize) {
         m_plotSize = plotSize;
         updateAxes();
     }
     updatePresentation();
     clearHover();
-}
-
-void EvaluationChartWidget::updateReferenceLines()
-{
-    // Qt Charts は同じ点を入れ直しても線を描き直すので、変わった線だけを入れ直す（基準線は横軸や表示形式が変わったときだけ）
-    const qreal centerY = m_settings.winRateMode ? 50.0 : 0.0;
-    const qreal minY = m_settings.winRateMode ? 0.0 : -yAxisLimit();
-    const qreal maxY = yAxisLimit();
-    const QList<QPointF> zero{QPointF(0, centerY), QPointF(xAxisLimit(), centerY)};
-    if (m_zeroLine->points() != zero) m_zeroLine->replace(zero);
-    const QList<QPointF> cursor{QPointF(m_currentPly, minY), QPointF(m_currentPly, maxY)};
-    if (m_cursorLine->points() != cursor) m_cursorLine->replace(cursor);
-    m_cursorLine->setVisible(m_currentPly <= xAxisLimit());
 }
 
 // 棋譜の現在行が動くたびに呼ばれる（対局中は1手ごとに setRecordLength と続けて呼ばれる）。
@@ -354,17 +227,17 @@ void EvaluationChartWidget::setNavigationEnabled(bool enabled)
 
 bool EvaluationChartWidget::eventFilter(QObject* obj, QEvent* event)
 {
-    if (obj != m_chartView->viewport()) return QWidget::eventFilter(obj, event);
+    if (obj != m_chartView) return QWidget::eventFilter(obj, event);
     if (event->type() == QEvent::MouseMove) {
         hoverAt(static_cast<QMouseEvent*>(event)->pos());
     } else if (event->type() == QEvent::Leave) {
         clearHover();
     } else if (event->type() == QEvent::MouseButtonPress) {
         auto* mouse = static_cast<QMouseEvent*>(event);
-        const QPointF chartPos = m_chart->mapFromScene(m_chartView->mapToScene(mouse->pos()));
-        if (mouse->button() == Qt::LeftButton && m_chart->plotArea().contains(chartPos)) {
+        const QPointF chartPos(mouse->pos());
+        if (mouse->button() == Qt::LeftButton && m_chartView->plotArea().contains(chartPos)) {
             if (!m_navigationEnabled) return true;
-            const int ply = qMax(0, qRound(m_chart->mapToValue(chartPos, m_series[0]).x()));
+            const int ply = qMax(0, qRound(m_chartView->mapToValue(chartPos).x()));
             if (m_evaluation->analysisLineEnd() >= 0) emit analysisPlyClicked(m_evaluation->analysisLineEnd(), ply);
             else emit plyClicked(ply);
             return true;
@@ -372,7 +245,6 @@ bool EvaluationChartWidget::eventFilter(QObject* obj, QEvent* event)
     }
     return QWidget::eventFilter(obj, event);
 }
-
 
 // ============================================================
 // 生の評価データ保持・詰みと範囲外表示・バッチ更新
@@ -464,7 +336,7 @@ void EvaluationChartWidget::rebuildSeries()
         points.reserve(scores(side).size());
         for (auto it = scores(side).cbegin(); it != scores(side).cend(); ++it)
             points.append(QPointF(it.key(), displayedValue(it.value())));
-        m_series[side]->replace(points);
+        m_chartView->setSeriesPoints(side, points);
     }
 }
 
@@ -480,15 +352,13 @@ void EvaluationChartWidget::refreshData()
             if (!it->isMate()) maxCp = qMax(maxCp, qAbs(it->value));
         }
     }
-    const int yLimitBefore = yAxisLimit();
     m_maxCp = maxCp;
     m_maxPly = maxPly;
-    updateAxes();
+    const bool rebuiltInAxes = updateAxes();
     // 対局中は棋譜欄の行追加で記録の長さだけが伸びて呼ばれる。点が変わっていなければ、
     // 点を収める縦の表示範囲が変わったときだけ系列を作り直す。
-    if (m_scoresChanged || yAxisLimit() != yLimitBefore) rebuildSeries();
+    if (!rebuiltInAxes && m_scoresChanged) rebuildSeries();
     m_scoresChanged = false;
-    updateReferenceLines();
     updatePresentation();
 }
 
@@ -496,7 +366,6 @@ void EvaluationChartWidget::refreshData()
 void EvaluationChartWidget::showCurrentPly()
 {
     clearHover();
-    updateReferenceLines();
     updatePresentation();
 }
 
@@ -567,15 +436,15 @@ void EvaluationChartWidget::clearHover()
 
 void EvaluationChartWidget::hoverAt(const QPoint& position)
 {
-    const QPointF chartPos = m_chart->mapFromScene(m_chartView->mapToScene(position));
-    if (!m_chart->plotArea().contains(chartPos)) { clearHover(); return; }
+    const QPointF chartPos(position);
+    if (!m_chartView->plotArea().contains(chartPos)) { clearHover(); return; }
     double distance = std::numeric_limits<double>::max();
     int sideFound = -1;
     int plyFound = -1;
     for (int side = 0; side < 2; ++side) {
         for (auto it = scores(side).cbegin(); it != scores(side).cend(); ++it) {
             if (it.key() > xAxisLimit()) continue;
-            const QPointF point = m_chart->mapToPosition(QPointF(it.key(), displayedValue(*it)), m_series[side]);
+            const QPointF point = m_chartView->mapToPosition(QPointF(it.key(), displayedValue(*it)));
             const qreal dx = qAbs(point.x() - chartPos.x());
             // 手数の範囲によらず、画面上で近い点を拾う。
             if (dx > 14) continue;

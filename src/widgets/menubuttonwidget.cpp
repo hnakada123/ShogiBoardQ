@@ -2,7 +2,8 @@
 /// @brief メニューボタンウィジェットクラスの実装
 
 #include "menubuttonwidget.h"
-#include "buttonstyles.h"
+#include "automationmeta.h"
+#include "apptheme.h"
 #include "plaintooltip.h"
 
 #include <QMouseEvent>
@@ -95,9 +96,9 @@ void MenuButtonWidget::setupUi()
     m_mainLayout->setContentsMargins(2, 2, 2, 2);
 
     m_mainButton = new QPushButton(this);
-    m_mainButton->setProperty("automationAction", actionName());
+    AutomationMeta::bindActionName(m_mainButton, actionName());
     m_mainButton->setFlat(true);
-    m_mainButton->setStyleSheet(ButtonStyles::menuMainButton());
+    AppTheme::setRole(m_mainButton, AppTheme::Role::MenuMain);
     m_mainButton->installEventFilter(this);
     setFocusProxy(m_mainButton);
 
@@ -116,8 +117,7 @@ void MenuButtonWidget::setupUi()
     m_textLabel->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
     m_textLabel->setWordWrap(true);
     m_textLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_textLabel->setStyleSheet(QStringLiteral(
-        "QLabel { color: #344351; } QLabel:disabled { color: #929eaa; }"));
+    AppTheme::setRole(m_textLabel, AppTheme::Role::MenuText);
     btnLayout->addWidget(m_textLabel, 0, Qt::AlignCenter);
     // 高さを揃えて余った分は下に回し、同じ行のボタンでアイコンの位置を揃える
     btnLayout->addStretch(1);
@@ -125,7 +125,7 @@ void MenuButtonWidget::setupUi()
 
     m_checkedLabel = new QLabel(QStringLiteral("✓"), m_mainButton);
     m_checkedLabel->setObjectName(QStringLiteral("menuActionChecked"));
-    m_checkedLabel->setStyleSheet(QStringLiteral("color: #245d87; font-weight: bold;"));
+    AppTheme::setRole(m_checkedLabel, AppTheme::Role::MenuChecked);
     m_checkedLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
     m_checkedLabel->move(6, 3);
     m_checkedLabel->hide();
@@ -135,7 +135,7 @@ void MenuButtonWidget::setupUi()
     m_addButton->setToolTip(tr("お気に入りに追加"));
     m_addButton->setAccessibleName(m_addButton->toolTip());
     m_addButton->setFixedSize(22, 22);
-    m_addButton->setStyleSheet(ButtonStyles::menuAddButton());
+    AppTheme::setRole(m_addButton, AppTheme::Role::MenuAdd);
     m_addButton->hide();
 
     m_removeButton = new QPushButton(QStringLiteral("×"), this);
@@ -143,7 +143,7 @@ void MenuButtonWidget::setupUi()
     m_removeButton->setToolTip(tr("お気に入りから削除"));
     m_removeButton->setAccessibleName(m_removeButton->toolTip());
     m_removeButton->setFixedSize(22, 22);
-    m_removeButton->setStyleSheet(ButtonStyles::menuRemoveButton());
+    AppTheme::setRole(m_removeButton, AppTheme::Role::MenuRemove);
     m_removeButton->hide();
 
     connect(m_mainButton, &QPushButton::clicked, this, &MenuButtonWidget::onMainButtonClicked);

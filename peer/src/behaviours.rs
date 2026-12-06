@@ -18,7 +18,7 @@ use sbq_protocol::network::Profile;
 
 use crate::addr::{self, SourceKey};
 use crate::limits::TierLimits;
-use crate::meet::MeetService;
+use crate::meet::{MeetService, MeetSourceGuard};
 
 /// 到達性の確認（AutoNAT v2）のクライアント。確かめてもらう自分のアドレスの候補を、インターネット上の直接の
 /// アドレスだけにする。
@@ -230,11 +230,16 @@ impl NetworkBehaviour for PendingPerSource {
 pub struct MeetSources {
     service: Arc<MeetService>,
     profile: Profile,
+    guards: HashMap<(PeerId, ConnectionId), MeetSourceGuard>,
 }
 
 impl MeetSources {
     pub fn new(service: Arc<MeetService>, profile: Profile) -> MeetSources {
-        MeetSources { service, profile }
+        MeetSources {
+            service,
+            profile,
+            guards: HashMap::new(),
+        }
     }
 }
 
@@ -251,7 +256,8 @@ impl NetworkBehaviour for MeetSources {
     ) -> Result<THandler<Self>, ConnectionDenied> {
         // 中継経由の接続は接続元の IP を持たない（その接続からの要求は、接続元の分からない要求として断る）
         if let Some(key) = SourceKey::of_addr(remote_addr, self.profile) {
-            self.service.add_source(peer, connection_id, key);
+            let guard = self.service.add_source_guard(peer, connection_id, key);
+            self.guards.insert((peer, connection_id), guard);
         }
         Ok(dummy::ConnectionHandler)
     }
@@ -270,12 +276,12 @@ impl NetworkBehaviour for MeetSources {
     fn on_swarm_event(&mut self, event: FromSwarm) {
         match event {
             FromSwarm::ConnectionClosed(closed) => {
-                self.service.remove_source(&closed.peer_id, closed.connection_id);
+                self.guards.remove(&(closed.peer_id, closed.connection_id));
             }
             // 後ろの振る舞いが、確立した接続を断った
             FromSwarm::ListenFailure(failure) => {
                 if let Some(peer) = failure.peer_id {
-                    self.service.remove_source(&peer, failure.connection_id);
+                    self.guards.remove(&(peer, failure.connection_id));
                 }
             }
             _ => {}

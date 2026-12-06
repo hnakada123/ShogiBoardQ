@@ -15,7 +15,7 @@
 #include <QVBoxLayout>
 
 JosekiExpandDialog::JosekiExpandDialog(QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setWindowTitle(tr("定跡を棋譜に展開"));
     auto *mainLayout = new QVBoxLayout(this);
@@ -63,8 +63,8 @@ JosekiExpandDialog::JosekiExpandDialog(QWidget *parent)
     m_form.load();
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &JosekiSettings::josekiExpandDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiExpandDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiExpandDialogSize;
+    setupFontScale(JosekiSettings::josekiExpandDialogFontSize, fontOptions);
 }
 
 JosekiExpandDialog::~JosekiExpandDialog() = default;

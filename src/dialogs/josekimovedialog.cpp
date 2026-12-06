@@ -2,6 +2,7 @@
 /// @brief 定跡手入力ダイアログクラスの実装
 
 #include "josekimovedialog.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "elidelabel.h"
 #include "josekimoveboard.h"
@@ -23,7 +24,7 @@
 #include <limits>
 
 JosekiMoveDialog::JosekiMoveDialog(QWidget *parent, bool isEdit)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_isEdit(isEdit)
 {
     setupUi(isEdit);
@@ -142,7 +143,7 @@ void JosekiMoveDialog::setupUi(bool isEdit)
 
     // === エラー表示行 ===
     m_moveErrorLabel = new QLabel(this);
-    m_moveErrorLabel->setStyleSheet(QStringLiteral("color: red; font-weight: bold;"));
+    AppTheme::setRole(m_moveErrorLabel, AppTheme::Role::ErrorBoldText);
     m_moveErrorLabel->setWordWrap(true);
     m_moveErrorLabel->setObjectName(QStringLiteral("moveError"));
     m_moveErrorLabel->hide();
@@ -184,8 +185,8 @@ void JosekiMoveDialog::setupUi(bool isEdit)
     fontOptions.maxSize = 18;
     fontOptions.decrease = m_fontDecreaseBtn;
     fontOptions.increase = m_fontIncreaseBtn;
-    fontOptions.size = &JosekiSettings::josekiMoveDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiMoveDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiMoveDialogSize;
+    setupFontScale(JosekiSettings::josekiMoveDialogFontSize, fontOptions);
     updateValidation();
     // 開いたらキーボードで一覧を選べるようにする（盤の操作列のボタンを先に作っているので明示する）
     (isEdit ? m_nextMoveInput : m_moveInput)->setFocus();

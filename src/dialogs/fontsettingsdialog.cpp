@@ -14,7 +14,7 @@
 #include <QVBoxLayout>
 
 FontSettingsDialog::FontSettingsDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_useDefault(new QCheckBox(tr("標準フォントを使用する"), this))
     , m_family(new QFontComboBox(this))
     , m_preview(new QLabel(tr("将棋盤・棋譜・検討\n先手 ▲７六歩　後手 △３四歩\nABC abc 0123456789"), this))
@@ -56,8 +56,8 @@ FontSettingsDialog::FontSettingsDialog(QWidget* parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &FontSettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &FontSettingsDialog::reject);
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &AppSettings::fontSettingsDialogSize;
-    DialogFontScale::install(this, AppSettings::fontSettingsDialogFontSize, fontOptions);
+    fontOptions.size = AppSettings::fontSettingsDialogSize;
+    setupFontScale(AppSettings::fontSettingsDialogFontSize, fontOptions);
 }
 
 void FontSettingsDialog::updatePreview()

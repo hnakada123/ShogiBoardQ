@@ -2,6 +2,7 @@
 /// @brief テキスト省略表示ラベルクラスの実装
 
 #include "elidelabel.h"
+#include "automationmeta.h"
 #include "plaintooltip.h"
 #include <QPainter>
 #include <QTextLayout>
@@ -22,7 +23,7 @@ void ElideLabel::setFullText(const QString& t)
 {
     if (m_fullText == t) return;
     m_fullText = t;
-    setProperty("fullText", m_fullText); // 汎用のUI検査でも省略前の文字列を取得できるようにする
+    AutomationMeta::setFullText(this, m_fullText); // 汎用のUI検査でも省略前の文字列を取得できるようにする
     m_shownText = m_fullText.size() > kMaxShownChars ? m_fullText.left(kMaxShownChars) : m_fullText;
     setToolTip(plainToolTip(m_shownText));   // 対局者名・エンジン名など外から来た文字も文字のまま出す
     update();

@@ -4,7 +4,7 @@
 /// @file csawaitingdialog.h
 /// @brief CSA接続待機ダイアログクラスの定義
 
-#include <QDialog>
+#include "appdialog.h"
 #include "csagamecoordinator.h"
 
 QT_BEGIN_NAMESPACE
@@ -12,7 +12,6 @@ class CsaLogPanel;
 class QLabel;
 class QPushButton;
 class QToolButton;
-class QProgressBar;
 QT_END_NAMESPACE
 
 /**
@@ -24,7 +23,7 @@ QT_END_NAMESPACE
  *
  * 対局が開始されたら自動的に閉じる。
  */
-class CsaWaitingDialog : public QDialog
+class CsaWaitingDialog : public AppDialog
 {
     Q_OBJECT
 
@@ -115,7 +114,7 @@ private:
     CsaGameCoordinator* m_coordinator = nullptr;  ///< CSA通信対局コーディネータ
     QLabel* m_statusLabel = nullptr;              ///< 状態表示ラベル
     QLabel* m_detailLabel = nullptr;              ///< 詳細メッセージラベル
-    QProgressBar* m_progressBar = nullptr;        ///< プログレスバー（待機中表示用）
+    QWidget* m_waitingBar = nullptr;              ///< 待機中表示用の静的インジケータバー
     QPushButton* m_cancelButton = nullptr;        ///< キャンセルボタン
     QPushButton* m_showLogButton = nullptr;       ///< 通信ログ表示ボタン
 
@@ -124,7 +123,7 @@ private:
     QToolButton* m_btnFontDecrease = nullptr;    ///< A-ボタン
 
     // 通信ログウィンドウ（中身は CSA 通信ログのドックと同じ部品。ダイアログを作ったときから受信を記録する）
-    QDialog* m_logWindow = nullptr;
+    AppDialog* m_logWindow = nullptr;
     CsaLogPanel* m_logPanel = nullptr;
 };
 

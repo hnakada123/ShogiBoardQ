@@ -34,9 +34,19 @@ bool P2pKnownPeers::notify(bool saved, bool friends)
     return saved;
 }
 
+void P2pKnownPeers::rebuildIndex()
+{
+    m_index.clear();
+    m_index.reserve(m_peers.size());
+    for (qsizetype i = 0; i < m_peers.size(); ++i) {
+        m_index.insert(m_peers.at(i).playerKey, i);
+    }
+}
+
 bool P2pKnownPeers::load()
 {
     m_peers.clear();
+    m_index.clear();
     QFile file(m_path);
     if (!file.exists()) return true;
     if (!file.open(QIODevice::ReadOnly)) return false;
@@ -57,6 +67,7 @@ bool P2pKnownPeers::load()
         peer.unconfirmed = static_cast<quint32>(p.uint(6, 0xFFFFFFFFu));
         if (p.ok()) m_peers.append(peer);
     }
+    rebuildIndex();
     return loadFriends();
 }
 
@@ -80,8 +91,9 @@ bool P2pKnownPeers::loadFriends()
     for (const CborValue& item : items) {
         if (!item.isBytes() || item.data().size() != P2p::kPublicKeySize) continue;
         // 記録のある相手だけ（記録を消した相手・ブロックした相手は、友だちにしない）
-        for (P2pKnownPeer& peer : m_peers) {
-            if (peer.playerKey == item.data() && !peer.blocked) peer.isFriend = true;
+        const auto it = m_index.constFind(item.data());
+        if (it != m_index.constEnd() && !m_peers[it.value()].blocked) {
+            m_peers[it.value()].isFriend = true;
         }
     }
     return true;
@@ -100,14 +112,13 @@ bool P2pKnownPeers::saveFriends() const
 
 bool P2pKnownPeers::setFriend(const QByteArray& playerKey, bool isFriend)
 {
-    for (P2pKnownPeer& peer : m_peers) {
-        if (peer.playerKey != playerKey) continue;
-        if (peer.isFriend == isFriend) return true;
-        if (isFriend && (peer.blocked || friends().size() >= P2p::Friend::kMaxFriends)) return false;
-        peer.isFriend = isFriend;
-        return notify(saveFriends(), true);
-    }
-    return false;
+    const auto it = m_index.constFind(playerKey);
+    if (it == m_index.constEnd()) return false;
+    P2pKnownPeer& peer = m_peers[it.value()];
+    if (peer.isFriend == isFriend) return true;
+    if (isFriend && (peer.blocked || friends().size() >= P2p::Friend::kMaxFriends)) return false;
+    peer.isFriend = isFriend;
+    return notify(saveFriends(), true);
 }
 
 QList<P2pKnownPeer> P2pKnownPeers::friends() const
@@ -136,20 +147,19 @@ bool P2pKnownPeers::save() const
 
 const P2pKnownPeer* P2pKnownPeers::find(const QByteArray& playerKey) const
 {
-    for (const P2pKnownPeer& peer : m_peers) {
-        if (peer.playerKey == playerKey) return &peer;
-    }
-    return nullptr;
+    const auto it = m_index.constFind(playerKey);
+    return it == m_index.constEnd() ? nullptr : &m_peers.at(it.value());
 }
 
 P2pKnownPeer& P2pKnownPeers::entry(const QByteArray& playerKey)
 {
-    for (P2pKnownPeer& peer : m_peers) {
-        if (peer.playerKey == playerKey) return peer;
-    }
+    const auto it = m_index.constFind(playerKey);
+    if (it != m_index.constEnd()) return m_peers[it.value()];
     P2pKnownPeer peer;
     peer.playerKey = playerKey;
+    const qsizetype index = m_peers.size();
     m_peers.append(peer);
+    m_index.insert(playerKey, index);
     return m_peers.last();
 }
 
@@ -195,6 +205,7 @@ bool P2pKnownPeers::remove(const QByteArray& playerKey)
     const P2pKnownPeer* peer = find(playerKey);
     const bool wasFriend = peer && peer->isFriend;
     m_peers.removeIf([&playerKey](const P2pKnownPeer& known) { return known.playerKey == playerKey; });
+    rebuildIndex();
     const bool saved = save();
     return notify(wasFriend ? saveFriends() && saved : saved, wasFriend);
 }

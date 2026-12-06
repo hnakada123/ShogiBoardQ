@@ -1,21 +1,29 @@
 //! 協力ノード（--service。protocol/ipc.md 7章）
 //!
-//! 利用者のアプリが最初に接続する相手になり、到達性の確認（AutoNAT）に応え、設定すれば中継（--relay）と、
-//! 合言葉の待ち合わせ（--meet。中身の分からない小さなデータを、短い時間だけ預かる）を受け持つ。
-//! 対局ストリームは受け付けず、指し手も対局者の ID も読まない。接続元の IP はログに書かない。
-//! 識別鍵のファイルを読んだ（なければ作った）後に権限の制限を掛ける。
+//! プレイヤー用の IPC・招待・対局ストリームを一切持たず、専用の `ServiceBehaviour` + `ServiceRuntime` だけで動作する。
 
 use std::io::Write;
 use std::path::Path;
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use futures::StreamExt;
+use libp2p::core::ConnectedPoint;
 use libp2p::identity::Keypair;
-use libp2p::Multiaddr;
-use sbq_protocol::network;
+use libp2p::swarm::SwarmEvent;
+use libp2p::{identify, ping, relay, Multiaddr, StreamProtocol, Swarm};
+use sbq_peer_sandbox as sandbox;
+use sbq_protocol::meet::MEET_PROTOCOL;
+use sbq_protocol::network::{self, NetworkSpec};
+use tokio::task::JoinSet;
 
-use crate::ipc::Out;
-use crate::node::{Node, NodeConfig};
-use crate::sandbox;
-use crate::swarm::Role;
+use crate::addr::AddrPolicy;
+use crate::listen;
+use crate::meet::{self, MeetService};
+use crate::node::circuits::Circuits;
+use crate::node::core::PeerCore;
+use crate::swarm::{self, Role, ServiceBehaviour, ServiceBehaviourEvent, ServiceSwarmOptions};
 
 struct ServiceArgs {
     network: String,
@@ -80,8 +88,6 @@ fn check_identity_permissions(_path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 識別鍵を読む。なければ作り、所有者だけが読み書きできる権限で保存する（一時ファイルに書いてから置き換えるので、
-/// 書く途中で止まっても壊れたファイルを残さない）
 fn load_identity(path: &Path) -> Result<Keypair, String> {
     match std::fs::read(path) {
         Ok(bytes) => {
@@ -116,16 +122,11 @@ fn load_identity(path: &Path) -> Result<Keypair, String> {
 /// 協力ノードがログに書く数
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Counts {
-    /// つながっている相手の数
     pub peers: usize,
-    /// 中継している回路の数（中継を受け持つとき（--relay）だけ）
     pub relays: Option<usize>,
-    /// 待ち合わせで預かっている件数（待ち合わせを受け持つとき（--meet）だけ）
     pub meets: Option<usize>,
 }
 
-/// 標準エラーへ書く行。つながっている相手の数と、中継を受け持つときは中継している回路の数、待ち合わせを
-/// 受け持つときは預かっている件数だけを書く（接続元の IP もピアの ID も、預かったものの番号も書かない）
 pub fn log_line(counts: Counts) -> String {
     let mut line = format!("shogiboardq-peer: peers={}", counts.peers);
     if let Some(relays) = counts.relays {
@@ -137,8 +138,6 @@ pub fn log_line(counts: Counts) -> String {
     line
 }
 
-/// 前に書いた数から変わっていれば、書く行を返す（起動した直後の最初の数も書く）。決まった間隔では書かない
-/// （変化がその場で分かるように。変わらない間は何も書かない）
 pub fn log_line_if_changed(logged: &mut Option<Counts>, counts: Counts) -> Option<String> {
     if *logged == Some(counts) {
         return None;
@@ -147,65 +146,232 @@ pub fn log_line_if_changed(logged: &mut Option<Counts>, counts: Counts) -> Optio
     Some(log_line(counts))
 }
 
-/// 協力ノードとして動かす。戻らない（失敗は終了コードで返す）
-pub fn run(args: &[String]) -> i32 {
-    // 識別鍵のファイルを読んだ後に自分で制限を掛けられる OS だけで動かす（鍵のファイルを作る前に断る）
+/// 協力ノード専用のランタイム（Out::discard()・招待・対局ストリームを一切持たない）
+struct ServiceRuntime {
+    core: PeerCore,
+    swarm: Swarm<ServiceBehaviour>,
+    role: Role,
+    meet_service: Option<Arc<MeetService>>,
+    circuits: Option<Circuits>,
+    logged_counts: Option<Counts>,
+    _tasks: JoinSet<()>,
+}
+
+impl ServiceRuntime {
+    fn create(
+        spec: NetworkSpec,
+        keypair: Keypair,
+        listen_addrs: Vec<Multiaddr>,
+        bootstrap: &[String],
+        relay: bool,
+        meet: bool,
+    ) -> Result<ServiceRuntime, String> {
+        let local_peer = keypair.public().to_peer_id();
+        let role = Role::Service { relay, meet };
+        let policy = Arc::new(AddrPolicy::new(spec.profile, false));
+        let meet_service = meet.then(|| Arc::new(MeetService::default()));
+        let mut swarm = swarm::build_service(ServiceSwarmOptions {
+            keypair,
+            policy: policy.clone(),
+            profile: spec.profile,
+            relay,
+            meet: meet_service.clone(),
+        })?;
+
+        let listen_groups: Vec<Vec<Multiaddr>> = listen_addrs.into_iter().map(|addr| vec![addr]).collect();
+        let opened = listen::open(&mut swarm, listen_groups, listen::Source::Specified);
+        for addr in &opened.failed {
+            eprintln!("shogiboardq-peer: could not listen on {addr}");
+        }
+        if opened.listening == 0 {
+            return Err("could not listen".into());
+        }
+
+        let mut tasks = JoinSet::new();
+        if let Some(service) = &meet_service {
+            let mut control = swarm.behaviour().streams.new_control();
+            let incoming = control
+                .accept(StreamProtocol::new(MEET_PROTOCOL))
+                .map_err(|e| e.to_string())?;
+            tasks.spawn(meet::accept_task(incoming, service.clone()));
+        }
+
+        let mut core = PeerCore::new(local_peer, spec, policy);
+        core.connect_nodes(&mut swarm, bootstrap);
+
+        Ok(ServiceRuntime {
+            core,
+            swarm,
+            role,
+            meet_service,
+            circuits: relay.then(Circuits::default),
+            logged_counts: None,
+            _tasks: tasks,
+        })
+    }
+
+    async fn run_loop(&mut self) {
+        let mut tick = tokio::time::interval(Duration::from_secs(1));
+        loop {
+            tokio::select! {
+                event = self.swarm.select_next_some() => self.on_swarm_event(event),
+                _ = tick.tick() => self.on_tick(),
+            }
+        }
+    }
+
+    fn on_swarm_event(&mut self, event: SwarmEvent<ServiceBehaviourEvent>) {
+        match event {
+            SwarmEvent::NewListenAddr { address, .. } => {
+                self.core.on_new_listen_addr(&mut self.swarm, true, address);
+            }
+            SwarmEvent::ExpiredListenAddr { address, .. } => {
+                self.core.on_expired_listen_addr(&address);
+            }
+            SwarmEvent::ConnectionEstablished {
+                peer_id,
+                connection_id,
+                endpoint,
+                ..
+            } => {
+                let relayed = endpoint.is_relayed();
+                if let ConnectedPoint::Listener { send_back_addr, .. } = &endpoint {
+                    if !relayed
+                        && !self
+                            .core
+                            .admit_inbound(connection_id, send_back_addr, self.role.limits().inbound_per_source)
+                    {
+                        self.swarm.close_connection(connection_id);
+                        return;
+                    }
+                }
+                self.core
+                    .links_mut()
+                    .established(peer_id, connection_id, relayed, Instant::now());
+            }
+            SwarmEvent::ConnectionClosed {
+                peer_id, connection_id, ..
+            } => {
+                let _ = self.core.links_mut().closed(&peer_id, connection_id);
+            }
+            SwarmEvent::OutgoingConnectionError { error, .. } => {
+                self.core.record_dial_error(&error);
+            }
+            SwarmEvent::ExternalAddrConfirmed { address } => {
+                if !self.core.policy().advertisable(&address) {
+                    self.swarm.remove_external_address(&address);
+                }
+            }
+            SwarmEvent::Behaviour(event) => self.on_behaviour_event(event),
+            _ => {}
+        }
+    }
+
+    fn on_behaviour_event(&mut self, event: ServiceBehaviourEvent) {
+        match event {
+            ServiceBehaviourEvent::Identify(identify::Event::Received { peer_id, info, .. }) => {
+                if self.core.bootstrap().contains_key(&peer_id) {
+                    for a in &info.listen_addrs {
+                        self.core.policy().allow_node(peer_id, a);
+                    }
+                }
+            }
+            ServiceBehaviourEvent::Ping(ping::Event {
+                connection,
+                result: Err(_),
+                ..
+            }) => {
+                self.swarm.close_connection(connection);
+            }
+            ServiceBehaviourEvent::RelayServer(relay::Event::CircuitReqAccepted {
+                src_peer_id,
+                dst_peer_id,
+            }) => {
+                if let Some(circuits) = self.circuits.as_mut() {
+                    circuits.opened(src_peer_id, dst_peer_id);
+                }
+            }
+            ServiceBehaviourEvent::RelayServer(relay::Event::CircuitClosed {
+                src_peer_id,
+                dst_peer_id,
+                ..
+            }) => {
+                if let Some(circuits) = self.circuits.as_mut() {
+                    circuits.closed(src_peer_id, dst_peer_id);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn on_tick(&mut self) {
+        let counts = Counts {
+            peers: self.core.links().peer_count(),
+            relays: self.circuits.as_ref().map(Circuits::count),
+            meets: self.meet_service.as_ref().map(|m| m.expire(Instant::now())),
+        };
+        if let Some(line) = log_line_if_changed(&mut self.logged_counts, counts) {
+            eprintln!("{line}");
+        }
+    }
+}
+
+/// 協力ノードとして動かす（失敗時は ExitCode で返す）
+pub fn run(args: &[String]) -> ExitCode {
     if !cfg!(any(target_os = "linux", target_os = "macos")) {
         eprintln!("shogiboardq-peer: sandbox: the service mode runs only on Linux and macOS");
-        return 3;
+        return ExitCode::from(3);
     }
     let args = match parse_args(args) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("shogiboardq-peer: {e}");
-            return 1;
+            return ExitCode::from(1);
         }
     };
     let Some(spec) = network::find(&args.network) else {
         eprintln!("shogiboardq-peer: network not allowed: {}", args.network);
-        return 1;
+        return ExitCode::from(1);
     };
     if args.listen.is_empty() {
         eprintln!("shogiboardq-peer: --listen is required");
-        return 1;
+        return ExitCode::from(1);
     }
     let keypair = match load_identity(Path::new(&args.identity)) {
         Ok(k) => k,
         Err(e) => {
             eprintln!("shogiboardq-peer: {e}");
-            return 1;
+            return ExitCode::from(1);
         }
     };
-    // 協力ノードは親の終了に合わせない（サービスとして動く）
     if let Err(e) = sandbox::apply(None, false) {
         eprintln!("shogiboardq-peer: sandbox: {e}");
-        return 3;
+        return ExitCode::from(3);
     }
-    let Some(runtime) = crate::runtime() else { return 1 };
-    runtime.block_on(async move {
-        // 協力ノードは IPC を使わない（知らせは書かず、要求も来ない）
-        let out = Out::discard();
-        let config = NodeConfig {
+    let Some(runtime) = crate::runtime() else {
+        return ExitCode::from(1);
+    };
+    let code = runtime.block_on(async move {
+        let mut service = match ServiceRuntime::create(
             spec,
             keypair,
-            role: Role::Service {
-                relay: args.relay,
-                meet: args.meet,
-            },
-            listen: args.listen.into_iter().map(|addr| vec![addr]).collect(),
-        };
-        let mut node = match Node::create(&out, config) {
-            Ok(n) => n,
+            args.listen,
+            &args.bootstrap,
+            args.relay,
+            args.meet,
+        ) {
+            Ok(s) => s,
             Err(e) => {
                 eprintln!("shogiboardq-peer: {e}");
-                return 1;
+                return ExitCode::from(1);
             }
         };
-        node.connect_nodes(&args.bootstrap);
-        eprintln!("shogiboardq-peer: service started as {}", node.local_peer);
-        node.run_loop(None).await;
-        0
-    })
+        eprintln!("shogiboardq-peer: service started as {}", service.core.local_peer());
+        service.run_loop().await;
+        ExitCode::SUCCESS
+    });
+    runtime.shutdown_timeout(Duration::from_millis(50));
+    code
 }
 
 #[cfg(test)]
@@ -224,9 +390,7 @@ mod tests {
     fn log_line_shows_relays_only_when_relaying_is_enabled() {
         assert_eq!(log_line(counts(2, Some(1))), "shogiboardq-peer: peers=2 relays=1");
         assert_eq!(log_line(counts(0, Some(0))), "shogiboardq-peer: peers=0 relays=0");
-        // --relay を付けていない協力ノードは、中継の数を書かない
         assert_eq!(log_line(counts(2, None)), "shogiboardq-peer: peers=2");
-        // --meet を付けた協力ノードは、預かっている件数も書く
         let with_meets = |relays| Counts {
             peers: 2,
             relays,
@@ -239,24 +403,20 @@ mod tests {
     #[test]
     fn log_line_is_written_only_when_the_counts_change() {
         let mut logged = None;
-        // 起動した直後の数は書く
         assert_eq!(
             log_line_if_changed(&mut logged, counts(0, Some(0))).as_deref(),
             Some("shogiboardq-peer: peers=0 relays=0")
         );
-        // 変わらない間は書かない
         assert_eq!(log_line_if_changed(&mut logged, counts(0, Some(0))), None);
         assert_eq!(
             log_line_if_changed(&mut logged, counts(2, Some(0))).as_deref(),
             Some("shogiboardq-peer: peers=2 relays=0")
         );
-        // 中継の数だけが変わっても書く
         assert_eq!(
             log_line_if_changed(&mut logged, counts(2, Some(1))).as_deref(),
             Some("shogiboardq-peer: peers=2 relays=1")
         );
         assert_eq!(log_line_if_changed(&mut logged, counts(2, Some(1))), None);
-        // 元の数に戻ったときも書く
         assert_eq!(
             log_line_if_changed(&mut logged, counts(0, Some(0))).as_deref(),
             Some("shogiboardq-peer: peers=0 relays=0")

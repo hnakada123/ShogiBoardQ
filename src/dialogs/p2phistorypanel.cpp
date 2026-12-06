@@ -3,6 +3,8 @@
 
 #include "p2phistorypanel.h"
 
+#include <QAbstractTableModel>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -10,10 +12,11 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QPushButton>
 #include <QSaveFile>
-#include <QTableWidget>
+#include <QTableView>
 #include <QVBoxLayout>
 
 #include "boundedfile.h"
@@ -29,6 +32,11 @@ namespace {
 
 enum Column { Date, Opponent, Side, Result, Category, ColumnCount };
 
+QString historyTr(const char* text)
+{
+    return QCoreApplication::translate("P2pHistoryPanel", text);
+}
+
 std::optional<P2p::EvidenceReport> verifyFile(const QString& path)
 {
     QByteArray bytes;
@@ -36,23 +44,125 @@ std::optional<P2p::EvidenceReport> verifyFile(const QString& path)
     return P2p::EvidenceVerifier::verify(bytes);
 }
 
+struct VerifyRequest {
+    QString path;
+    qint64 size = -1;
+    QDateTime modified;
+};
+
 } // namespace
+
+/// P2P対局記録一覧のテーブルモデル（QTableView 用）
+class P2pHistoryModel final : public QAbstractTableModel
+{
+public:
+    explicit P2pHistoryModel(QObject* parent = nullptr)
+        : QAbstractTableModel(parent)
+    {
+    }
+
+    void resetRows(QList<P2pHistoryPanel::DisplayRow> rows)
+    {
+        beginResetModel();
+        m_rows = std::move(rows);
+        endResetModel();
+    }
+
+    void updateRows(QList<P2pHistoryPanel::DisplayRow> rows)
+    {
+        if (rows.size() != m_rows.size()) {
+            resetRows(std::move(rows));
+            return;
+        }
+        m_rows = std::move(rows);
+        if (!m_rows.isEmpty()) {
+            emit dataChanged(index(0, 0), index(static_cast<int>(m_rows.size()) - 1, ColumnCount - 1));
+        }
+    }
+
+    int rowCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
+    }
+
+    int columnCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : ColumnCount;
+    }
+
+    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
+        const P2pHistoryPanel::DisplayRow& row = m_rows.at(index.row());
+        switch (role) {
+        case Qt::DisplayRole:
+            switch (index.column()) {
+            case Date: return row.dateText;
+            case Opponent: return row.opponentText;
+            case Side: return row.sideText;
+            case Result: return row.resultText;
+            case Category: return row.categoryText;
+            default: return {};
+            }
+        case Qt::ToolTipRole:
+            if (index.column() == Opponent) return row.opponentToolTip;
+            if (index.column() == Result) return row.resultToolTip;
+            return {};
+        case Qt::UserRole:
+            if (index.column() == Date) return row.evidencePath;
+            return {};
+        case Qt::UserRole + 1:
+            if (index.column() == Date) return row.gameId;
+            return {};
+        default:
+            return {};
+        }
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override
+    {
+        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
+        switch (section) {
+        case Date: return historyTr("終わった日時");
+        case Opponent: return historyTr("相手（表示名）");
+        case Side: return historyTr("あなた");
+        case Result: return historyTr("あなたの結果");
+        case Category: return historyTr("記録の区分");
+        default: return {};
+        }
+    }
+
+    int rowForGameId(const QByteArray& gameId) const
+    {
+        if (gameId.isEmpty()) return -1;
+        for (qsizetype i = 0; i < m_rows.size(); ++i) {
+            if (m_rows.at(i).gameId == gameId) return static_cast<int>(i);
+        }
+        return -1;
+    }
+
+private:
+    QList<P2pHistoryPanel::DisplayRow> m_rows;
+};
 
 P2pHistoryPanel::P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeers, QWidget* parent)
     : QWidget(parent)
     , m_store(store)
     , m_knownPeers(knownPeers)
 {
+    m_verifyRunner.connectFinished(this, &P2pHistoryPanel::onVerificationFinished);
+
     auto* layout = new QVBoxLayout(this);
     auto* note = new QLabel(tr("「記録の区分」は証跡を検証した結果です。双方で確定した記録だけが、双方が同じ結果に同意したことを示します。"
                                "記録は思考時間の正しさ・実際にだれが指したか（人間かエンジンかは双方の申告です）・対局の日時を証明しません。"),
                             this);
     note->setWordWrap(true);
     layout->addWidget(note);
-    m_table = new QTableWidget(0, ColumnCount, this);
+    m_model = new P2pHistoryModel(this);
+    m_table = new QTableView(this);
+    m_table->setModel(m_model);
     m_table->setObjectName(QStringLiteral("p2pRecordTable"));
     // 結果は自分から見た勝ち負けで出し、結果の決まらなかった対局は終わり方を出す（終わり方は、どの行でもツールチップで読める）
-    m_table->setHorizontalHeaderLabels({tr("終わった日時"), tr("相手（表示名）"), tr("あなた"), tr("あなたの結果"), tr("記録の区分")});
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -60,7 +170,7 @@ P2pHistoryPanel::P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeer
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->verticalHeader()->setVisible(false);
-    connect(m_table, &QTableWidget::itemSelectionChanged, this, &P2pHistoryPanel::onSelectionChanged);
+    connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this, &P2pHistoryPanel::onSelectionChanged);
     layout->addWidget(m_table, 1);
     auto* buttons = new QHBoxLayout;
     m_verify = new QPushButton(tr("検証する"), this);
@@ -80,23 +190,26 @@ P2pHistoryPanel::P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeer
     onSelectionChanged();
 }
 
-void P2pHistoryPanel::reload()
+P2pHistoryPanel::~P2pHistoryPanel()
 {
-    const QByteArray selected = selectedGameId();
-    m_table->setRowCount(0);
-    if (!m_store) return;
-    const QList<P2pRecordStore::Entry> entries = m_store->history();
-    // 証跡の検証は重いので、前に検証したときから変わった記録だけを検証し直す
-    QHash<QString, VerifiedFile> seen;
-    for (const P2pRecordStore::Entry& entry : entries) {
-        const int row = m_table->rowCount();
-        m_table->insertRow(row);
-        auto* date = new QTableWidgetItem(
-            QDateTime::fromSecsSinceEpoch(static_cast<qint64>(entry.info.endedAt)).toString(QStringLiteral("yyyy/MM/dd HH:mm")));
-        date->setData(Qt::UserRole, entry.evidencePath);
-        date->setData(Qt::UserRole + 1, entry.gameId);
-        m_table->setItem(row, Date, date);
-        const std::optional<P2p::EvidenceReport> report = verifiedReport(entry.evidencePath, seen);
+    m_verifyRunner.cancel();
+}
+
+QList<P2pHistoryPanel::DisplayRow> P2pHistoryPanel::buildDisplayRows() const
+{
+    QList<DisplayRow> rows;
+    rows.reserve(m_entries.size());
+    for (const P2pRecordStore::Entry& entry : m_entries) {
+        DisplayRow row;
+        row.dateText = QDateTime::fromSecsSinceEpoch(static_cast<qint64>(entry.info.endedAt))
+                           .toString(QStringLiteral("yyyy/MM/dd HH:mm"));
+        row.evidencePath = entry.evidencePath;
+        row.gameId = entry.gameId;
+
+        const auto cachedIt = m_verified.constFind(entry.evidencePath);
+        const bool verifiedKnown = cachedIt != m_verified.cend();
+        const std::optional<P2p::EvidenceReport> report = verifiedKnown ? cachedIt->report : std::nullopt;
+
         QString opponent = entry.info.opponentDisplayName;
         const P2pKnownPeer* known = nullptr;
         if (report && m_knownPeers) {
@@ -112,56 +225,106 @@ void P2pHistoryPanel::reload()
         const auto withKind = [&report](const QString& text, bool black) {
             return report && report->rules.kind(black) == P2p::PlayerKind::Engine ? tr("%1（エンジン）").arg(text) : text;
         };
-        auto* opponentItem = new QTableWidgetItem(withKind(hideName ? tr("名前は非表示") : opponent, !iAmBlack));
-        if (!hideName) opponentItem->setToolTip(plainToolTip(opponent));
-        m_table->setItem(row, Opponent, opponentItem);
-        m_table->setItem(row, Side, new QTableWidgetItem(withKind(iAmBlack ? tr("先手") : tr("後手"), iAmBlack)));
+        row.opponentText = withKind(hideName ? tr("名前は非表示") : opponent, !iAmBlack);
+        if (!hideName) row.opponentToolTip = plainToolTip(opponent);
+        row.sideText = withKind(iAmBlack ? tr("先手") : tr("後手"), iAmBlack);
+
         const QString ending = P2pWindowText::settlementLabel(entry.info.settlement);
         QString result = ending;
-        if (report) {
-            const QString category = report->isValid() ? P2pWindowText::categoryText(report->category) : tr("検証に失敗");
-            m_table->setItem(row, Category, new QTableWidgetItem(category));
-            if (report->result) {
-                result = P2pWindowText::myOutcomeText(report->result->outcome, report->result->cause, iAmBlack);
-            } else if (report->terminal) {
-                result = P2pWindowText::myOutcomeText(report->terminal->outcome, report->terminal->cause, iAmBlack);
+        if (verifiedKnown) {
+            if (report) {
+                row.categoryText = report->isValid() ? P2pWindowText::categoryText(report->category) : tr("検証に失敗");
+                if (report->result) {
+                    result = P2pWindowText::myOutcomeText(report->result->outcome, report->result->cause, iAmBlack);
+                } else if (report->terminal) {
+                    result = P2pWindowText::myOutcomeText(report->terminal->outcome, report->terminal->cause, iAmBlack);
+                }
+            } else {
+                row.categoryText = tr("読めません");
             }
-        } else {
-            m_table->setItem(row, Category, new QTableWidgetItem(tr("読めません")));
         }
-        auto* resultItem = new QTableWidgetItem(result);
-        resultItem->setToolTip(plainToolTip(tr("終わり方: %1").arg(ending)));
-        m_table->setItem(row, Result, resultItem);
-        if (!selected.isEmpty() && entry.gameId == selected) m_table->selectRow(row);
+        row.resultText = result;
+        row.resultToolTip = plainToolTip(tr("終わり方: %1").arg(ending));
+        rows.append(std::move(row));
     }
-    m_verified = std::move(seen);
-    onSelectionChanged();
+    return rows;
 }
 
-std::optional<P2p::EvidenceReport> P2pHistoryPanel::verifiedReport(const QString& path,
-                                                                   QHash<QString, VerifiedFile>& seen) const
+void P2pHistoryPanel::reload()
 {
-    const QFileInfo file(path);
-    const auto it = m_verified.constFind(path);
-    if (it != m_verified.cend() && it->size == file.size() && it->modified == file.lastModified()) {
-        seen.insert(path, *it);
-        return it->report;
+    m_verifyRunner.cancel();
+    const QByteArray selected = selectedGameId();
+    m_entries = m_store ? m_store->history() : QList<P2pRecordStore::Entry>{};
+
+    // 証跡の検証は重いので、前に検証したときから変わった記録だけを別スレッドで検証し直す
+    QHash<QString, VerifiedFile> seen;
+    QList<VerifyRequest> pending;
+    for (const P2pRecordStore::Entry& entry : std::as_const(m_entries)) {
+        const QFileInfo file(entry.evidencePath);
+        const qint64 size = file.size();
+        const QDateTime modified = file.lastModified();
+        const auto it = m_verified.constFind(entry.evidencePath);
+        if (it != m_verified.cend() && it->size == size && it->modified == modified) {
+            seen.insert(entry.evidencePath, *it);
+        } else {
+            pending.append(VerifyRequest{entry.evidencePath, size, modified});
+        }
     }
-    VerifiedFile verified{file.size(), file.lastModified(), verifyFile(path)};
-    seen.insert(path, verified);
-    return verified.report;
+    m_verified = std::move(seen);
+
+    m_model->resetRows(buildDisplayRows());
+    const int selectedRow = m_model->rowForGameId(selected);
+    if (selectedRow >= 0) {
+        m_table->selectRow(selectedRow);
+        m_table->selectionModel()->setCurrentIndex(m_model->index(selectedRow, Date), QItemSelectionModel::NoUpdate);
+    }
+    onSelectionChanged();
+
+    if (pending.isEmpty()) return;
+    m_verifyRunner.start(
+        [pending = std::move(pending)](const CancelFlag& cancel) {
+            QList<VerifyBatchItem> results;
+            results.reserve(pending.size());
+            for (const VerifyRequest& req : pending) {
+                if (isCanceled(cancel)) break;
+                results.append(VerifyBatchItem{req.path, VerifiedFile{req.size, req.modified, verifyFile(req.path)}});
+            }
+            return results;
+        },
+        []() { return QList<VerifyBatchItem>{}; });
+}
+
+void P2pHistoryPanel::onVerificationFinished()
+{
+    const std::optional<QList<VerifyBatchItem>> batch = m_verifyRunner.takeResult();
+    if (!batch || batch->isEmpty()) return;
+    for (const VerifyBatchItem& item : *batch) {
+        m_verified.insert(item.path, item.verified);
+    }
+    m_model->updateRows(buildDisplayRows());
+    onSelectionChanged();
 }
 
 QString P2pHistoryPanel::selectedPath() const
 {
-    const int row = m_table->currentRow();
-    return row < 0 || !m_table->item(row, Date) ? QString() : m_table->item(row, Date)->data(Qt::UserRole).toString();
+    if (!m_table || !m_table->selectionModel()) return QString();
+    const QModelIndexList rows = m_table->selectionModel()->selectedRows();
+    if (!rows.isEmpty()) return m_model->index(rows.constFirst().row(), Date).data(Qt::UserRole).toString();
+    const QModelIndex idx = m_table->currentIndex();
+    return idx.isValid() && m_table->selectionModel()->isRowSelected(idx.row())
+        ? m_model->index(idx.row(), Date).data(Qt::UserRole).toString()
+        : QString();
 }
 
 QByteArray P2pHistoryPanel::selectedGameId() const
 {
-    const int row = m_table->currentRow();
-    return row < 0 || !m_table->item(row, Date) ? QByteArray() : m_table->item(row, Date)->data(Qt::UserRole + 1).toByteArray();
+    if (!m_table || !m_table->selectionModel()) return QByteArray();
+    const QModelIndexList rows = m_table->selectionModel()->selectedRows();
+    if (!rows.isEmpty()) return m_model->index(rows.constFirst().row(), Date).data(Qt::UserRole + 1).toByteArray();
+    const QModelIndex idx = m_table->currentIndex();
+    return idx.isValid() && m_table->selectionModel()->isRowSelected(idx.row())
+        ? m_model->index(idx.row(), Date).data(Qt::UserRole + 1).toByteArray()
+        : QByteArray();
 }
 
 void P2pHistoryPanel::onSelectionChanged()

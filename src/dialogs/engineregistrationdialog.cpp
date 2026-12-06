@@ -2,6 +2,7 @@
 /// @brief エンジン登録ダイアログクラスの実装
 
 #include "engineregistrationdialog.h"
+#include "automationmeta.h"
 #include "dialogutils.h"
 #include "dialogfontscale.h"
 #include "plaintooltip.h"
@@ -9,7 +10,7 @@
 #include "enginedialogsettings.h"
 #include "ui_engineregistrationdialog.h"
 #include "changeenginesettingsdialog.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include <memory>
 #include <QDir>
 #include <QFileDialog>
@@ -19,7 +20,7 @@
 
 // 将棋エンジン登録ダイアログを表示する。
 EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
-    : QDialog(parent),
+    : AppDialog(parent),
     ui(std::make_unique<Ui::EngineRegistrationDialog>()),
     m_handler(new EngineRegistrationHandler(this))
 {
@@ -32,26 +33,26 @@ EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
     // 設定ファイルから登録エンジンを読み込む（画面の一覧は enginesChanged で作る）
     m_handler->loadEnginesFromSettings();
 
-    // ボタンスタイルを適用
-    ui->addEngineButton->setStyleSheet(ButtonStyles::primaryAction());
-    ui->removeEngineButton->setStyleSheet(ButtonStyles::dialogSecondaryAction());
-    ui->configureEngineButton->setStyleSheet(ButtonStyles::dialogSecondaryAction());
-    ui->closeButton->setStyleSheet(ButtonStyles::secondaryNeutral());
+    // ボタン役割を適用
+    AppTheme::setRole(ui->addEngineButton, AppTheme::Role::PrimaryAction);
+    AppTheme::setRole(ui->removeEngineButton, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->configureEngineButton, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->closeButton, AppTheme::Role::SecondaryAction);
 
     // 文字の大きさ（A-/A+ は .ui に置いたボタン）
     DialogFontScale::Options fontOptions;
     fontOptions.maxSize = 20;
     fontOptions.decrease = ui->fontDecreaseButton;
     fontOptions.increase = ui->fontIncreaseButton;
-    fontOptions.size = &EngineDialogSettings::engineRegistrationDialogSize;
-    DialogFontScale::install(this, EngineDialogSettings::engineRegistrationFontSize, fontOptions);
+    fontOptions.size = EngineDialogSettings::engineRegistrationDialogSize;
+    setupFontScale(EngineDialogSettings::engineRegistrationFontSize, fontOptions);
 
     if (ui->engineListWidget->count() > 0) ui->engineListWidget->setCurrentRow(0);
     ui->engineListWidget->setAccessibleName(tr("登録済みエンジン"));
     ui->addEngineButton->setAutoDefault(false);
-    // 追加は選んだ実行ファイルを起動するので、自動化 API からは押させない（GUI の操作を許した MCP でも
+    // 追加は選んだ実行ファイルを起動するので、自動化 API からは一切操作させない（GUI の操作を許した MCP でも
     // 任意のプログラムを実行させない。セキュリティ監査 S8）
-    ui->addEngineButton->setProperty("automationSensitive", true);
+    AutomationMeta::setAccess(ui->addEngineButton, AutomationMeta::Access::Forbidden);
     ui->removeEngineButton->setAutoDefault(false);
     ui->configureEngineButton->setAutoDefault(false);
     updateSelectionState();

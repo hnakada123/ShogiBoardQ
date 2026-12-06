@@ -1,0 +1,301 @@
+/// @file linesockettransport.cpp
+/// @brief 改行区切りTCP/TLSソケットトランスポートの実装
+
+#include <QtGlobal>
+#if defined(Q_OS_WIN)
+#include <winsock2.h>
+#include <mstcpip.h>
+#else
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#endif
+
+#include "linesockettransport.h"
+#include "logcategories.h"
+
+#include <QMetaObject>
+#include <QScopedValueRollback>
+
+LineSocketTransport::LineSocketTransport(QObject* parent)
+    : QObject(parent)
+    , m_socket(new QSslSocket(this))
+    , m_connectTimer(new QTimer(this))
+{
+    m_socket->setReadBufferSize(kMaxLineBytes + 1);
+    m_socket->setPeerVerifyMode(QSslSocket::VerifyPeer);
+    m_socket->setProtocol(QSsl::TlsV1_2OrLater);
+
+    connect(m_socket, &QSslSocket::encrypted,
+            this, &LineSocketTransport::onSocketConnected);
+    connect(m_socket, &QTcpSocket::connected,
+            this, &LineSocketTransport::onSocketConnected);
+    connect(m_socket, &QTcpSocket::disconnected,
+            this, &LineSocketTransport::onSocketDisconnected);
+    connect(m_socket, &QTcpSocket::errorOccurred,
+            this, &LineSocketTransport::onSocketError);
+    // 受信行の配送は readyRead の外で行い、コールバック内から安全に切断できるようにする
+    connect(m_socket, &QTcpSocket::readyRead,
+            this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
+
+    m_connectTimer->setSingleShot(true);
+    connect(m_connectTimer, &QTimer::timeout,
+            this, &LineSocketTransport::onConnectTimeout);
+}
+
+LineSocketTransport::~LineSocketTransport()
+{
+    abortSilently();
+}
+
+bool LineSocketTransport::containsInvalidLineChars(QStringView line)
+{
+    for (QChar ch : line) {
+        const char16_t u = ch.unicode();
+        if (u == u'\r' || u == u'\n' || u == u'\0') {
+            return true;
+        }
+    }
+    return false;
+}
+
+void LineSocketTransport::connectToHost(const QString& host, quint16 port, bool useTls)
+{
+    m_connectTimer->stop();
+    m_receiveBuffer.clear();
+    m_useTls = useTls;
+
+    m_connectTimer->start(m_connectTimeoutMs);
+    if (m_useTls) {
+        m_socket->connectToHostEncrypted(host, port);
+    } else {
+        m_socket->connectToHost(host, port);
+    }
+}
+
+void LineSocketTransport::closeGracefully()
+{
+    m_connectTimer->stop();
+    if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+        m_socket->disconnectFromHost();
+    }
+}
+
+void LineSocketTransport::abortSilently()
+{
+    m_connectTimer->stop();
+    m_receiveBuffer.clear();
+    if (m_socket->state() == QAbstractSocket::UnconnectedState) {
+        return;
+    }
+    const QScopedValueRollback<bool> suppress(m_suppressSignals, true);
+    m_socket->abort();
+}
+
+LineSocketTransport::WriteError LineSocketTransport::writeLine(const QString& line)
+{
+    if (containsInvalidLineChars(line)) {
+        return WriteError::InvalidLineChars;
+    }
+    if (!isConnected()) {
+        return WriteError::NotConnected;
+    }
+    if (m_useTls && !m_socket->isEncrypted()) {
+        return WriteError::NotEncrypted;
+    }
+
+    QByteArray payload = line.toUtf8();
+    payload.append('\n');
+    if (m_socket->write(payload) == -1) {
+        qCWarning(lcNetwork) << "LineSocketTransport write failed:" << m_socket->errorString();
+        return WriteError::SocketWriteFailed;
+    }
+    if (!m_socket->flush()) {
+        qCWarning(lcNetwork) << "LineSocketTransport flush failed:" << m_socket->errorString();
+    }
+    return WriteError::None;
+}
+
+bool LineSocketTransport::isConnected() const
+{
+    return m_socket->state() == QAbstractSocket::ConnectedState;
+}
+
+bool LineSocketTransport::isEncrypted() const
+{
+    return m_socket->isEncrypted();
+}
+
+bool LineSocketTransport::isUnconnected() const
+{
+    return m_socket->state() == QAbstractSocket::UnconnectedState;
+}
+
+void LineSocketTransport::setConnectTimeoutMs(int timeoutMs)
+{
+    m_connectTimeoutMs = qMax(1, timeoutMs);
+}
+
+QSslConfiguration LineSocketTransport::sslConfiguration() const
+{
+    return m_socket->sslConfiguration();
+}
+
+void LineSocketTransport::setSslConfiguration(const QSslConfiguration& config)
+{
+    m_socket->setSslConfiguration(config);
+}
+
+void LineSocketTransport::setPeerVerifyName(const QString& name)
+{
+    m_socket->setPeerVerifyName(name);
+}
+
+QString LineSocketTransport::lastErrorString() const
+{
+    return m_socket->errorString();
+}
+
+void LineSocketTransport::onSocketConnected()
+{
+    // TLS 時は証明書検証・ハンドシェイク完了（encrypted）まで接続完了としない
+    if (m_useTls && !m_socket->isEncrypted()) {
+        return;
+    }
+    m_connectTimer->stop();
+    applySocketOptions();
+    emit connected();
+}
+
+void LineSocketTransport::onSocketDisconnected()
+{
+    if (m_suppressSignals) {
+        return;
+    }
+    // abortSilently 直後に再接続した場合、古い切断通知を無視する
+    if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+        return;
+    }
+    m_connectTimer->stop();
+    m_receiveBuffer.clear();
+    emit disconnected();
+}
+
+void LineSocketTransport::onSocketError(QAbstractSocket::SocketError error)
+{
+    if (m_suppressSignals) {
+        return;
+    }
+    m_connectTimer->stop();
+    m_receiveBuffer.clear();
+    emit transportError(error, m_socket->errorString());
+}
+
+void LineSocketTransport::onReadyRead()
+{
+    // 行処理の中でモーダルなイベントループが開いた場合の再入を防ぐ（セキュリティ監査 V1）
+    if (m_processingInput) {
+        return;
+    }
+    const QScopedValueRollback<bool> processing(m_processingInput, true);
+
+    int linesThisTurn = 0;
+    for (;;) {
+        qsizetype newlineIndex = -1;
+        while ((newlineIndex = m_receiveBuffer.indexOf('\n')) >= 0) {
+            if (newlineIndex > kMaxLineBytes) {
+                rejectOversizedInput();
+                return;
+            }
+            QByteArray bytes = m_receiveBuffer.left(newlineIndex);
+            m_receiveBuffer.remove(0, newlineIndex + 1);
+            if (bytes.endsWith('\r')) {
+                bytes.chop(1);
+            }
+            // 行の途中の CR や制御文字は空白にする（セキュリティ監査 S9）
+            for (char& byte : bytes) {
+                const auto u = static_cast<unsigned char>(byte);
+                if ((u < 0x20 && byte != '\t') || u == 0x7F) {
+                    byte = ' ';
+                }
+            }
+            if (bytes.isEmpty()) {
+                continue;
+            }
+            emit lineReceived(QString::fromUtf8(bytes));
+            if (!isConnected()) {
+                return;
+            }
+            if (++linesThisTurn >= kMaxLinesPerTurn) {
+                QMetaObject::invokeMethod(this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
+                return;
+            }
+        }
+        if (m_receiveBuffer.size() > kMaxLineBytes) {
+            rejectOversizedInput();
+            return;
+        }
+        if (m_socket->bytesAvailable() <= 0) {
+            return;
+        }
+        m_receiveBuffer += m_socket->read(kMaxLineBytes + 1 - m_receiveBuffer.size());
+    }
+}
+
+void LineSocketTransport::onConnectTimeout()
+{
+    qCWarning(lcNetwork) << "LineSocketTransport connection timeout";
+    abortSilently();
+    emit connectTimedOut();
+}
+
+void LineSocketTransport::rejectOversizedInput()
+{
+    abortSilently();
+    emit oversizedInput();
+}
+
+void LineSocketTransport::applySocketOptions()
+{
+    // 小さな行をまとめて遅らせない（Nagle 無効化）
+    m_socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
+
+    if (!m_tcpKeepAliveEnabled) {
+        return;
+    }
+    m_socket->setSocketOption(QAbstractSocket::KeepAliveOption, 1);
+
+    const qintptr descriptor = m_socket->socketDescriptor();
+    if (descriptor < 0) {
+        qCWarning(lcNetwork) << "TCP keep-alive: no socket descriptor";
+        return;
+    }
+#if defined(Q_OS_WIN)
+    tcp_keepalive values{};
+    values.onoff = 1;
+    values.keepalivetime = static_cast<ULONG>(kTcpKeepAliveIdleSec) * 1000UL;
+    values.keepaliveinterval = static_cast<ULONG>(kTcpKeepAliveIntervalSec) * 1000UL;
+    DWORD returned = 0;
+    if (WSAIoctl(static_cast<SOCKET>(descriptor), SIO_KEEPALIVE_VALS, &values, sizeof(values),
+                 nullptr, 0, &returned, nullptr, nullptr) != 0) {
+        qCWarning(lcNetwork) << "TCP keep-alive: WSAIoctl failed:" << WSAGetLastError();
+    }
+#else
+    const int fd = static_cast<int>(descriptor);
+    const int idle = kTcpKeepAliveIdleSec;
+    const int interval = kTcpKeepAliveIntervalSec;
+    const int count = kTcpKeepAliveProbeCount;
+#if defined(Q_OS_MACOS)
+    const int idleOption = TCP_KEEPALIVE;
+#else
+    const int idleOption = TCP_KEEPIDLE;
+#endif
+    if (setsockopt(fd, IPPROTO_TCP, idleOption, &idle, sizeof(idle)) != 0
+        || setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval)) != 0
+        || setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &count, sizeof(count)) != 0) {
+        qCWarning(lcNetwork) << "TCP keep-alive: setsockopt failed";
+    }
+#endif
+    qCDebug(lcNetwork) << "TCP keep-alive enabled: idle" << kTcpKeepAliveIdleSec
+                       << "s interval" << kTcpKeepAliveIntervalSec << "s";
+}

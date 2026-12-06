@@ -2,7 +2,7 @@
 
 ``shogiboardq-cli describe`` prints the C++ tables (CliCommandSpecs, AutomationMethodSpecs) as JSON Schema and
 ``shogiboardq_mcp/specs.json`` is that output saved with the package. The tools that pass their arguments on
-build their input schemas from it (tooldefs._spec), so the only thing that can drift is the saved file.
+build their input schemas from it via ``tooldefs.TOOL_SPECS``, so the only thing that can drift is the saved file.
 """
 from __future__ import annotations
 
@@ -13,42 +13,15 @@ from pathlib import Path
 import pytest
 
 from shogiboardq_mcp import specs
-from shogiboardq_mcp.tooldefs import ALL_TOOLS
+from shogiboardq_mcp.tooldefs import ALL_TOOLS, TOOL_SPECS
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1] / "shogiboardq_mcp"
 
-# Tools built on an operation: tool -> (kind, operation, parameters the tool does not expose).
+# Derived directly from TOOL_SPECS so adding a tool never requires duplicating this table.
 BUILT_ON = {
-    "convert_kifu": ("command", "convert-kifu", set()),
-    "analyze_kifu": ("command", "analyze-kifu", {"stdin_control"}),
-    "validate_sfen": ("command", "validate-sfen", set()),
-    "render_board_image": ("command", "render-board", set()),
-    "analyze_position": ("command", "analyze", {"stdin_control"}),
-    "search_mate": ("command", "mate", {"stdin_control"}),
-    "generate_tsume": ("command", "generate-tsume", {"stdin_control"}),
-    "verify_tsume": ("command", "verify-tsume", set()),
-    "set_position": ("method", "position.set", set()),
-    "load_kifu": ("method", "kifu.load", set()),
-    "save_kifu": ("method", "kifu.save", set()),
-    "get_kifu": ("method", "kifu.get", set()),
-    "goto_ply": ("method", "kifu.goto", set()),
-    "trigger_action": ("method", "action.trigger", set()),
-    "click_board_square": ("method", "board.click", set()),
-    "click_dialog_button": ("method", "dialog.clickButton", set()),
-    "show_dock": ("method", "widget.showDock", set()),
-    "configure_dock": ("method", "dock.configure", set()),
-    "click_widget": ("method", "widget.click", set()),
-    "get_clipboard": ("method", "clipboard.get", set()),
-    "edit_table_cell": ("method", "widget.editCell", set()),
-    "set_widget_value": ("method", "widget.setValue", set()),
-    "click_table_cell": ("method", "widget.clickCell", set()),
-    "capture_screenshot": ("method", "screenshot.capture", set()),
-    "close_dialog": ("method", "dialog.close", set()),
-    "get_widget_text": ("method", "widget.text", set()),
-    "list_menu_actions": ("method", "menu.items", set()),
-    "select_menu_action": ("method", "menu.select", set()),
-    "menu_favorites": ("method", "menu.favorites", set()),
-    "click_branch_node": ("method", "branch.click", set()),
+    name: (spec.op_kind, spec.op_name, spec.dropped)
+    for name, spec in TOOL_SPECS.items()
+    if spec.op_kind is not None and spec.op_name is not None
 }
 COMPARED = ("type", "enum", "default", "minimum", "maximum", "minItems", "maxItems", "pattern")
 
@@ -82,9 +55,13 @@ def test_tools_expose_the_operation_parameters(tool):
 
 
 def test_every_called_method_and_command_exists():
-    # Automation methods called by the MCP handlers, and CLI commands they run, are in the tables.
+    # Automation methods called by the MCP handlers (directly or via TOOL_SPECS proxies),
+    # and CLI commands they run, are in the tables.
     sources = "".join(p.read_text(encoding="utf-8") for p in PACKAGE_DIR.glob("handlers_*.py"))
     loaded = json.loads(specs.SPECS_PATH.read_text(encoding="utf-8"))
+    for spec in TOOL_SPECS.values():
+        if spec.op_kind is not None and spec.op_name is not None:
+            assert spec.op_name in loaded[spec.op_kind], (spec.op_kind, spec.op_name)
     for method in set(re.findall(r'client\.call(?:_queued)?\("([a-zA-Z]+\.[a-zA-Z]+)"', sources)):
         assert method in loaded["method"], method
     for command in set(re.findall(r'\bcommand\("([a-z-]+)"', sources)):
@@ -92,3 +69,6 @@ def test_every_called_method_and_command_exists():
     # The job manager adds --stdin-control to the commands it runs as jobs
     for command in ("analyze", "analyze-kifu", "mate", "generate-tsume"):
         assert "stdin_control" in loaded["command"][command]["properties"], command
+    # CLI-only commands not exposed by MCP are intentionally excluded from specs.json
+    for excluded in specs.EXCLUDED_COMMANDS:
+        assert excluded not in loaded["command"], excluded

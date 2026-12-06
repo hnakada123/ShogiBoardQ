@@ -30,7 +30,7 @@ QString licenseDirectory()
 }
 
 // バージョンを表示するダイアログ
-VersionDialog::VersionDialog(QWidget *parent) : QDialog(parent), ui(std::make_unique<Ui::VersionDialog>())
+VersionDialog::VersionDialog(QWidget *parent) : AppDialog(parent), ui(std::make_unique<Ui::VersionDialog>())
 {
     ui->setupUi(this);
 
@@ -85,8 +85,8 @@ VersionDialog::VersionDialog(QWidget *parent) : QDialog(parent), ui(std::make_un
     const int savedDocument = AppSettings::versionDialogDocument();
     if (savedDocument >= 0 && savedDocument < documents->count()) documents->setCurrentIndex(savedDocument);
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &AppSettings::versionDialogSize;
-    DialogFontScale::install(this, AppSettings::versionDialogFontSize, fontOptions);
+    fontOptions.size = AppSettings::versionDialogSize;
+    setupFontScale(AppSettings::versionDialogFontSize, fontOptions);
 }
 
 VersionDialog::~VersionDialog()

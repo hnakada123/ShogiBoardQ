@@ -8,7 +8,7 @@
 #include "kifupresentation.h"
 #include "pvline.h"
 #include "pvmovestrip.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 #include "appsettings.h"
@@ -24,7 +24,7 @@ constexpr QSize kMinimumSize{400, 500};
 } // namespace
 
 PvBoardDialog::PvBoardDialog(const PvText& pv, QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_line(std::make_unique<PvLine>(pv))
 {
     setWindowTitle(tr("読み筋表示"));
@@ -32,7 +32,7 @@ PvBoardDialog::PvBoardDialog(const PvText& pv, QWidget* parent)
 
     buildUi();
     // ウィンドウは開くたびに盤に合わせる（fitToBoard）ので、ウィンドウの大きさは保存しない
-    const DialogFontScale* fontScale = DialogFontScale::install(this, AppSettings::pvBoardDialogFontSize);
+    const DialogFontScale* fontScale = setupFontScale(AppSettings::pvBoardDialogFontSize);
     connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &PvBoardDialog::onFontSizeChanged);
 
     // 読み筋の各手数の局面を盤に渡す（0 が開始局面）。表示する手数はビューアの番号だけで持つ
@@ -95,7 +95,7 @@ void PvBoardDialog::buildUi()
     // 閉じるボタン
     auto* closeBtn = new QPushButton(tr("閉じる"), this);
     closeBtn->setMinimumWidth(100);
-    closeBtn->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(closeBtn, AppTheme::Role::SecondaryAction);
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
     auto* closeBtnLayout = new QHBoxLayout();
     closeBtnLayout->addStretch();

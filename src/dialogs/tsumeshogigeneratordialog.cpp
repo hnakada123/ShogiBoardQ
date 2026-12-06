@@ -4,7 +4,7 @@
 #include "tsumeshogigeneratordialog.h"
 
 #include "appsettings.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "fontsizehelper.h"
@@ -18,14 +18,17 @@
 #include "tsumeshogigeneratorsettingspanel.h"
 #include "tsumeshogisettings.h"
 
+#include <QAbstractTableModel>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLayout>
 #include <QProgressBar>
@@ -34,7 +37,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
-#include <QTableWidget>
+#include <QTableView>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -42,8 +45,104 @@
 #include <algorithm>
 #include <utility>
 
+namespace {
+QString genTr(const char* text)
+{
+    return QCoreApplication::translate("TsumeshogiGeneratorDialog", text);
+}
+} // namespace
+
+/// 詰将棋局面生成の結果一覧モデル（QTableView 用）
+class TsumeGeneratorResultsModel final : public QAbstractTableModel
+{
+public:
+    enum Column { ColIndex = 0, ColSfen, ColBoard, ColMoves, ColCount };
+
+    explicit TsumeGeneratorResultsModel(QObject* parent = nullptr)
+        : QAbstractTableModel(parent)
+    {
+    }
+
+    void clear()
+    {
+        beginResetModel();
+        m_rows.clear();
+        endResetModel();
+    }
+
+    void appendRow(const TsumeshogiGeneratorDialog::Result& row)
+    {
+        const int pos = static_cast<int>(m_rows.size());
+        beginInsertRows(QModelIndex(), pos, pos);
+        m_rows.append(row);
+        endInsertRows();
+    }
+
+    void appendRows(const QList<TsumeshogiGeneratorDialog::Result>& rows)
+    {
+        if (rows.isEmpty()) return;
+        const int first = static_cast<int>(m_rows.size());
+        const int last = first + static_cast<int>(rows.size()) - 1;
+        beginInsertRows(QModelIndex(), first, last);
+        m_rows.append(rows);
+        endInsertRows();
+    }
+
+    int rowCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
+    }
+
+    int columnCount(const QModelIndex& parent = QModelIndex()) const override
+    {
+        return parent.isValid() ? 0 : ColCount;
+    }
+
+    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
+    {
+        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
+        const TsumeshogiGeneratorDialog::Result& row = m_rows.at(index.row());
+        switch (role) {
+        case Qt::DisplayRole:
+            switch (index.column()) {
+            case ColIndex: return QString::number(index.row() + 1);
+            case ColSfen: return row.sfen;
+            case ColBoard: return genTr("表示");
+            case ColMoves: return QString::number(row.pv.size());
+            default: return {};
+            }
+        case Qt::ToolTipRole:
+            if (index.column() == ColSfen) return plainToolTip(row.sfen);
+            if (index.column() == ColBoard) {
+                return genTr("盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。");
+            }
+            return {};
+        case Qt::TextAlignmentRole:
+            if (index.column() == ColIndex || index.column() == ColMoves) return static_cast<int>(Qt::AlignCenter);
+            return {};
+        default:
+            return {};
+        }
+    }
+
+    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override
+    {
+        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
+        switch (section) {
+        case ColIndex: return genTr("#");
+        case ColSfen: return genTr("SFEN");
+        case ColBoard: return genTr("盤面");
+        case ColMoves: return genTr("手数");
+        default: return {};
+        }
+    }
+
+private:
+    QList<TsumeshogiGeneratorDialog::Result> m_rows;
+};
+
 TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_runner(new TsumeGeneratorRunner(this))
 {
     setWindowTitle(tr("詰将棋局面生成"));
@@ -51,8 +150,8 @@ TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = m_footerUi.fontDecrease;
     fontOptions.increase = m_footerUi.fontIncrease;
-    fontOptions.size = &TsumeshogiSettings::tsumeshogiGeneratorDialogSize;
-    auto* fontScale = DialogFontScale::install(this, TsumeshogiSettings::tsumeshogiGeneratorFontSize, fontOptions);
+    fontOptions.size = TsumeshogiSettings::tsumeshogiGeneratorDialogSize;
+    auto* fontScale = setupFontScale(TsumeshogiSettings::tsumeshogiGeneratorFontSize, fontOptions);
     connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &TsumeshogiGeneratorDialog::fitToFont);
     fitToFont();
     m_displayForm.add(m_resultsUi.includePv, TsumeshogiSettings::tsumeshogiGeneratorIncludePv);
@@ -91,9 +190,10 @@ void TsumeshogiGeneratorDialog::connectDialogSignals()
     connect(m_resultsUi.copySelected, &QPushButton::clicked, this, &TsumeshogiGeneratorDialog::onCopySelected);
     connect(m_resultsUi.copyAll, &QPushButton::clicked, this, &TsumeshogiGeneratorDialog::onCopyAll);
     connect(m_footerUi.close, &QPushButton::clicked, this, &TsumeshogiGeneratorDialog::close);
-    connect(m_resultsUi.table, &QTableWidget::clicked, this, &TsumeshogiGeneratorDialog::onResultTableClicked);
-    connect(m_resultsUi.table, &QTableWidget::activated, this, &TsumeshogiGeneratorDialog::onResultTableActivated);
-    connect(m_resultsUi.table, &QTableWidget::itemSelectionChanged, this, &TsumeshogiGeneratorDialog::updateResultActions);
+    connect(m_resultsUi.table, &QTableView::clicked, this, &TsumeshogiGeneratorDialog::onResultTableClicked);
+    connect(m_resultsUi.table, &QTableView::activated, this, &TsumeshogiGeneratorDialog::onResultTableActivated);
+    connect(m_resultsUi.table->selectionModel(), &QItemSelectionModel::selectionChanged,
+            this, &TsumeshogiGeneratorDialog::updateResultActions);
     connect(m_settingsPanel, &TsumeshogiGeneratorSettingsPanel::maxPositionsChanged,
             this, &TsumeshogiGeneratorDialog::updateProgressBar);
     connect(m_settingsPanel, &TsumeshogiGeneratorSettingsPanel::contentHeightChanged,
@@ -148,7 +248,7 @@ void TsumeshogiGeneratorDialog::onStartClicked()
 void TsumeshogiGeneratorDialog::beginRun()
 {
     m_results.clear();
-    m_resultsUi.table->setRowCount(0);
+    m_resultsUi.model->clear();
     m_progressUi.status->setToolTip({});
     setRunState(RunState::Running);
     onProgressUpdated(0, 0, 0);
@@ -200,34 +300,20 @@ void TsumeshogiGeneratorDialog::onStopClicked()
 
 void TsumeshogiGeneratorDialog::appendResultRow(const QString& sfen, const QStringList& pv)
 {
-    const int row = static_cast<int>(m_results.size());
-    m_results.append({sfen, pv});
-    m_resultsUi.table->insertRow(row);
-
-    auto* itemNum = new QTableWidgetItem(QString::number(row + 1));
-    itemNum->setTextAlignment(Qt::AlignCenter);
-    m_resultsUi.table->setItem(row, ColIndex, itemNum);
-
-    auto* itemSfen = new QTableWidgetItem(sfen);
-    itemSfen->setToolTip(plainToolTip(sfen));
-    m_resultsUi.table->setItem(row, ColSfen, itemSfen);
-
-    auto* boardItem = new QTableWidgetItem(tr("表示"));
-    boardItem->setToolTip(tr("盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。"));
-    m_resultsUi.table->setItem(row, ColBoard, boardItem);
-
-    auto* itemMoves = new QTableWidgetItem(QString::number(pv.size()));
-    itemMoves->setTextAlignment(Qt::AlignCenter);
-    m_resultsUi.table->setItem(row, ColMoves, itemMoves);
+    const Result row{sfen, pv};
+    m_results.append(row);
+    m_resultsUi.model->appendRow(row);
 }
 
 void TsumeshogiGeneratorDialog::appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored)
 {
-    m_resultsUi.table->setUpdatesEnabled(false);
+    QList<Result> batch;
+    batch.reserve(restored.size());
     for (const auto& fp : restored) {
-        appendResultRow(fp.sfen, fp.pv);
+        batch.append(Result{fp.sfen, fp.pv});
     }
-    m_resultsUi.table->setUpdatesEnabled(true);
+    m_results.append(batch);
+    m_resultsUi.model->appendRows(batch);
     m_resultsUi.table->scrollToBottom();
     updateResultActions();
     updateProgressBar();
@@ -563,11 +649,11 @@ void TsumeshogiGeneratorDialog::buildProgressSection(QVBoxLayout* mainLayout)
     m_progressUi.start = new QPushButton(tr("開始"), this);
     m_progressUi.start->setObjectName(QStringLiteral("generatorStart"));
     m_progressUi.start->setToolTip(tr("現在の結果をクリアして、新しく生成を開始します。"));
-    m_progressUi.start->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_progressUi.start, AppTheme::Role::PrimaryAction);
     m_progressUi.stop = new QPushButton(tr("停止"), this);
     m_progressUi.stop->setObjectName(QStringLiteral("generatorStop"));
     m_progressUi.stop->setToolTip(tr("生成を停止します。採択済みの局面は保存・コピーできます。"));
-    m_progressUi.stop->setStyleSheet(ButtonStyles::dangerStop());
+    AppTheme::setRole(m_progressUi.stop, AppTheme::Role::DangerAction);
     controlLayout->addWidget(m_progressUi.start);
     controlLayout->addWidget(m_progressUi.stop);
     m_progressUi.status = new QLabel(this);
@@ -597,19 +683,21 @@ void TsumeshogiGeneratorDialog::buildProgressSection(QVBoxLayout* mainLayout)
 void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
 {
     auto* resultLabel = new QLabel(tr("結果一覧"), this);
-    resultLabel->setStyleSheet(QStringLiteral("font-weight: bold;"));
+    AppTheme::setRole(resultLabel, AppTheme::Role::BoldText);
     mainLayout->addWidget(resultLabel);
 
-    m_resultsUi.table = new QTableWidget(0, ColCount, this);
+    m_resultsUi.model = new TsumeGeneratorResultsModel(this);
+    m_resultsUi.table = new QTableView(this);
+    m_resultsUi.table->setModel(m_resultsUi.model);
     m_resultsUi.table->setObjectName(QStringLiteral("generatorResults"));
     m_resultsUi.table->setAccessibleName(tr("生成した詰将棋局面"));
-    m_resultsUi.table->setHorizontalHeaderLabels({tr("#"), tr("SFEN"), tr("盤面"), tr("手数")});
     m_resultsUi.table->horizontalHeader()->setStretchLastSection(false);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColIndex, QHeaderView::ResizeToContents);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColSfen, QHeaderView::Stretch);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColBoard, QHeaderView::ResizeToContents);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColMoves, QHeaderView::ResizeToContents);
     m_resultsUi.table->setItemDelegateForColumn(ColBoard, new TableButtonDelegate(m_resultsUi.table));
+    m_resultsUi.table->viewport()->setMouseTracking(true);
     m_resultsUi.table->verticalHeader()->setVisible(false);
     m_resultsUi.table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_resultsUi.table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -641,7 +729,7 @@ void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
     exportLayout->addWidget(m_resultsUi.copyAll);
     m_resultsUi.save = new QPushButton(tr("ファイル保存"), this);
     m_resultsUi.save->setObjectName(QStringLiteral("generatorSave"));
-    m_resultsUi.save->setStyleSheet(ButtonStyles::fileOperation());
+    AppTheme::setRole(m_resultsUi.save, AppTheme::Role::SecondaryAction);
     exportLayout->addWidget(m_resultsUi.save);
     mainLayout->addLayout(exportLayout);
     auto* copy = new QShortcut(QKeySequence::Copy, m_resultsUi.table);

@@ -2,9 +2,10 @@
 /// @brief エンジン設定オプションのウィジェット生成・データ管理ハンドラの実装
 
 #include "enginesettingsoptionhandler.h"
+#include "automationmeta.h"
 #include "engineoptiondescriptions.h"
 #include "engineprofilestore.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include <QApplication>
 #include <QPushButton>
 #include <QDir>
@@ -14,29 +15,11 @@
 
 namespace {
 
-// ボタンのチェック状態に応じたスタイルを適用する
-void applyButtonToggleStyle(QPushButton* button, bool checked)
-{
-    if (checked) {
-        button->setStyleSheet(
-            "QPushButton { border: none; border-radius: 4px; padding: 8px 16px; "
-            "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4a9eff, stop:1 #2d7dd2); "
-            "color: white; font-weight: bold; }");
-    } else {
-        button->setStyleSheet(
-            "QPushButton { border: 1px solid #a8c8e8; border-radius: 4px; padding: 8px 16px; "
-            "background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f8fbfe, stop:1 #e8f2fc); "
-            "color: #1a5276; }"
-            "QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
-            "stop:0 #e8f2fc, stop:1 #d4e9f7); }");
-    }
-}
-
 const char* kLabelBoldStyle =
     "QLabel { color: palette(text); font-weight: bold; "
     "background: transparent; padding: 4px 0px 2px 0px; }";
 
-/// 押すと入る・切れるボタン（USI の button 型）。入っているかで見た目を変える
+/// 押すと入る・切れるボタン（USI の button 型）。:checked の見た目切替は AppTheme 側で行う
 class OptionToggleButton : public QPushButton
 {
 public:
@@ -44,12 +27,8 @@ public:
     {
         setAutoDefault(false);
         setCheckable(true);
-        connect(this, &QPushButton::toggled, this, &OptionToggleButton::restyle);
-        restyle(false);
+        AppTheme::setRole(this, AppTheme::Role::OptionToggle);
     }
-
-private:
-    void restyle(bool checked) { applyButtonToggleStyle(this, checked); }
 };
 
 /// ファイル・フォルダを選んで入力欄に入れるボタン
@@ -60,7 +39,7 @@ public:
         : QPushButton(parent), m_target(target), m_fileType(fileType)
     {
         setAutoDefault(false);
-        setStyleSheet(ButtonStyles::fileOperation());
+        AppTheme::setRole(this, AppTheme::Role::SecondaryAction);
         setText(fileType == EngineSettings::FileType::Directory
                     ? EngineSettingsOptionHandler::tr("フォルダ・ディレクトリの選択")
                     : EngineSettingsOptionHandler::tr("ファイルの選択"));
@@ -192,10 +171,10 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTex
     if (directory || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
         || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)) {
         // 自動化 API から置き場所を変えさせない（エンジンがそこへ書く）
-        lineEdit->setProperty("automationForbidden", true);
+        AutomationMeta::setAccess(lineEdit, AutomationMeta::Access::Forbidden);
         auto* select = new PathSelectButton(
             lineEdit, directory ? EngineSettings::FileType::Directory : EngineSettings::FileType::File, m_parentWidget);
-        select->setProperty("automationForbidden", true);
+        AutomationMeta::setAccess(select, AutomationMeta::Access::Forbidden);
         layout->addWidget(select);
     }
     return {std::bind(&QLineEdit::setText, lineEdit, std::placeholders::_1), std::bind(&QLineEdit::text, lineEdit)};

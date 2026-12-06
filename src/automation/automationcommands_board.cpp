@@ -16,20 +16,16 @@ using AutomationWidgets::requireWindow;
 
 QPoint squareClickPosition(ShogiView* view, const QPoint& square)
 {
-    // 入力変換を逆引きして、回転・盤サイズ・駒台の表示位置に追従する。
-    const QSize cell = view->fieldSize();
-    const int stepX = qMax(1, cell.width() / 4);
-    const int stepY = qMax(1, cell.height() / 4);
-    QRect area;
-    for (int y = 0; y < view->height(); y += stepY) {
-        for (int x = 0; x < view->width(); x += stepX) {
-            if (view->clickedSquare({x, y}) == square) area |= QRect(x, y, 1, 1);
-        }
-    }
-    if (area.isEmpty() || view->clickedSquare(area.center()) != square) {
+    // ShogiView の幾何計算（fieldRect）から O(1) でセル中心を取得し、clickedSquare との一致で表示可否を検証する。
+    const QRect cell = view->fieldRect(square);
+    if (cell.isEmpty()) {
         throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Square is not displayed on this board"));
     }
-    return area.center();
+    const QPoint center = cell.center();
+    if (!view->rect().contains(center) || view->clickedSquare(center) != square) {
+        throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Square is not displayed on this board"));
+    }
+    return center;
 }
 
 } // namespace

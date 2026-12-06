@@ -461,7 +461,7 @@ else
     python3 scripts/qt_licenses.py stage --build-dir "$BUILD_DIR" \
         --notices "${SHOGIBOARDQ_QT_LICENSE_DIR:-build/qt-licenses}" \
         --destination "$APP_BUNDLE/Contents/Resources/licenses" \
-        --modules qtbase qtcharts qtmultimedia qtsvg qttranslations qtimageformats
+        --modules qtbase qtmultimedia qtsvg qttranslations qtimageformats
     # 通常ビルド用の簡易文書より配布用の完全な文書を優先する。
     rm -rf "$APP_BUNDLE/Contents/MacOS/licenses"
 fi

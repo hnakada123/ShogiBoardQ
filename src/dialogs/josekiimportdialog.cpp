@@ -30,7 +30,7 @@
 #include <QVBoxLayout>
 
 JosekiImportDialog::JosekiImportDialog(JosekiBookSession *session, const QStringList &paths, QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_session(session)
 {
     Q_ASSERT(m_session);
@@ -136,8 +136,8 @@ JosekiImportDialog::JosekiImportDialog(JosekiBookSession *session, const QString
     updateInputs();
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &JosekiSettings::josekiImportDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiImportDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiImportDialogSize;
+    setupFontScale(JosekiSettings::josekiImportDialogFontSize, fontOptions);
 }
 
 JosekiImportDialog::~JosekiImportDialog()

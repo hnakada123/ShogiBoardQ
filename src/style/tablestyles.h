@@ -24,15 +24,17 @@ inline QColor engineBandLine() { return QColor(0xc9, 0xd8, 0xe6); }
 
 inline QString header(int fontSize = 0)
 {
-    const QString fontRule = fontSize > 0
+    const QString viewFontRule = fontSize > 0
+        ? QStringLiteral("QHeaderView { font-size: %1pt; }").arg(fontSize) : QString();
+    const QString sectionFontRule = fontSize > 0
         ? QStringLiteral("font-size: %1pt;").arg(fontSize) : QString();
-    return QStringLiteral(
+    return viewFontRule + QStringLiteral(
         "QHeaderView::section {"
         "  background-color: #f1f3f5; color: #46515c;"
         "  font-weight: normal; %1"
         "  padding: 2px 6px; border: none;"
         "  border-bottom: 1px solid #d8dee5;"
-        "}").arg(fontRule);
+        "}").arg(sectionFontRule);
 }
 
 inline QString selection()

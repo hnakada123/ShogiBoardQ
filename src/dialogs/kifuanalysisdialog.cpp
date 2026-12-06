@@ -8,7 +8,7 @@
 #include "analysissettings.h"
 #include "engineselectionsettings.h"
 #include "engineselector.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 
 #include <QComboBox>
 #include <QLabel>
@@ -16,14 +16,14 @@
 
 // 棋譜解析ダイアログのUIを設定する。
 KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , ui(std::make_unique<Ui::KifuAnalysisDialog>())
 {
     // UIをセットアップする。
     ui->setupUi(this);
 
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("解析開始"));
-    ui->buttonBox->button(QDialogButtonBox::Ok)->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(ui->buttonBox->button(QDialogButtonBox::Ok), AppTheme::Role::PrimaryAction);
     applyRangeLabels();
     ui->spinBoxStartPly->setAccessibleName(tr("解析開始手数"));
     ui->spinBoxEndPly->setAccessibleName(tr("解析終了手数"));
@@ -31,8 +31,7 @@ KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)
     ui->comboBoxEngine1->setAccessibleName(tr("解析エンジン"));
     ui->comboBoxEngine1->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     ui->comboBoxEngine1->setMinimumContentsLength(16);
-    ui->analysisSummary->setStyleSheet(QStringLiteral(
-        "background: #e7f0f8; color: #243b53; border-radius: 4px; padding: 10px;"));
+    AppTheme::setRole(ui->analysisSummary, AppTheme::Role::InfoBanner);
 
     // セクション見出しは太字（文字の大きさは DialogFontScale が本文と一緒に変える）
     for (QLabel* label : {ui->labelSectionEngine, ui->labelSectionRange, ui->labelSectionTime}) {
@@ -82,8 +81,8 @@ KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = ui->btnFontDecrease;
     fontOptions.increase = ui->btnFontIncrease;
-    fontOptions.size = &AnalysisSettings::kifuAnalysisDialogSize;
-    DialogFontScale::install(this, AnalysisSettings::kifuAnalysisDialogFontSize, fontOptions);
+    fontOptions.size = AnalysisSettings::kifuAnalysisDialogSize;
+    setupFontScale(AnalysisSettings::kifuAnalysisDialogFontSize, fontOptions);
 }
 
 KifuAnalysisDialog::~KifuAnalysisDialog() = default;

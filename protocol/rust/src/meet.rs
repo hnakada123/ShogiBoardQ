@@ -10,9 +10,10 @@ use chacha20poly1305::{Key, XChaCha20Poly1305, XNonce};
 use crate::cbor::{decode, encode, labeled, Value};
 use crate::code::{labeled_check_char, read_symbols, symbols_text, ALPHABET, KDF_MEMORY_KIB, KDF_PASSES};
 use crate::hash::h;
+use crate::schema_generated::meet as schema;
 
 /// 待ち合わせのプロトコル（協力ノードが受け付けるストリーム）
-pub const MEET_PROTOCOL: &str = "/shogiboardq/meet/1.0.0";
+pub const MEET_PROTOCOL: &str = schema::PROTOCOL;
 /// 合言葉の文字数（区切りを除く。秘密の9文字と検査の1文字）
 pub const CODE_CHARS: usize = 10;
 /// 秘密のビット数
@@ -20,19 +21,19 @@ pub const SECRET_BITS: u32 = 45;
 const SECRET_MASK: u64 = (1 << SECRET_BITS) - 1;
 const CHECK_LABEL: &str = "SBQ-MEET-CHECK";
 /// 預けるもの（nonce と暗号文）の上限（バイト）
-pub const MAX_BLOB_BYTES: usize = 1024;
+pub const MAX_BLOB_BYTES: usize = schema::MAX_BLOB_BYTES;
 /// 預けておく時間の上限（秒）
-pub const MAX_TTL_SECS: u64 = 600;
+pub const MAX_TTL_SECS: u64 = schema::MAX_TTL_SECS;
 /// 要求・応答1つの上限（バイト。長さの4バイトを除く）
-pub const MAX_MESSAGE_BYTES: usize = 1200;
+pub const MAX_MESSAGE_BYTES: usize = schema::MAX_MESSAGE_BYTES;
 /// nonce の長さ（XChaCha20-Poly1305）
-pub const NONCE_BYTES: usize = 24;
+pub const NONCE_BYTES: usize = schema::NONCE_BYTES;
 /// 認証の値の長さ（Poly1305）
-pub const TAG_BYTES: usize = 16;
+pub const TAG_BYTES: usize = schema::TAG_BYTES;
 /// ソルトに入れる期間の長さ（秒）。期間の番号は floor(UNIX秒 / 600)
-pub const WINDOW_SECS: u64 = 600;
+pub const WINDOW_SECS: u64 = schema::WINDOW_SECS;
 /// 引き取る側が、時計のずれに備えて次の期間も試す、期間の終わりまでの秒数
-pub const NEXT_WINDOW_MARGIN_SECS: u64 = 60;
+pub const NEXT_WINDOW_MARGIN_SECS: u64 = schema::NEXT_WINDOW_MARGIN_SECS;
 /// ソルトのラベルの版（期間を入れた形）
 const SALT_VERSION: u64 = 2;
 
@@ -239,6 +240,17 @@ const OP_GET: u64 = 2;
 const OP_DELETE: u64 = 3;
 
 impl Request {
+    /// 値の範囲が待ち合わせプロトコルの規則に合うか確かめる（再エンコードなしで検証）
+    pub fn validate(&self) -> bool {
+        match self {
+            Request::Put { blob, ttl_secs, .. } => {
+                let min_blob = NONCE_BYTES.saturating_add(TAG_BYTES);
+                (min_blob..=MAX_BLOB_BYTES).contains(&blob.len()) && (1..=MAX_TTL_SECS).contains(ttl_secs)
+            }
+            Request::Get { .. } | Request::Delete { .. } => true,
+        }
+    }
+
     /// 決定的CBOR にする: `["SBQ-MEET-REQ", 1, 操作, 番号, 預けるもの, 秒数, 1回限りか]`（預ける以外は、
     /// 預けるものが空・秒数と1回限りかが 0）
     pub fn encode(&self) -> Vec<u8> {
@@ -538,9 +550,13 @@ mod tests {
             one_time: true,
         };
         for request in [put.clone(), Request::Get { slot }, Request::Delete { slot }] {
+            assert!(request.validate());
             assert_eq!(Request::decode(&request.encode()).unwrap(), request);
         }
-        let bad = |request: Request| assert!(Request::decode(&request.encode()).is_none(), "{request:?}");
+        let bad = |request: Request| {
+            assert!(!request.validate(), "{request:?}");
+            assert!(Request::decode(&request.encode()).is_none(), "{request:?}");
+        };
         bad(Request::Put {
             slot,
             blob: blob.clone(),

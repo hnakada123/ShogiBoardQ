@@ -19,7 +19,10 @@ namespace AppearanceSettings {
 
 // --- 外観 ---
 
-/// 駒画像の種類（PieceStyleCatalog の ID。未設定は standard、旧セット・不正値も standard へ移行）
+/// 旧版の外観設定（廃止駒セット・旧数値タブ番号・駒台木目未分離）を現行形式へ移行する（起動時に1回呼ぶ）
+void migrateLegacy();
+
+/// 駒画像の種類（PieceStyleCatalog の ID。未設定・未知の値は standard を返す。書き込み副作用なし）
 QString pieceStyle();
 void setPieceStyle(const QString& style);
 

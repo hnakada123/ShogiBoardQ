@@ -336,7 +336,6 @@ void TsumeshogiGeneratorSettingsPanel::bindSettings()
 
 void TsumeshogiGeneratorSettingsPanel::loadSettings()
 {
-    TsumeshogiSettings::upgradeLegacyGeneratorTargetMoves();
     m_conditionsForm.load();
     m_displayForm.load();
     applyModeUi();

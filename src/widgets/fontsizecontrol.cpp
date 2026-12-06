@@ -7,7 +7,7 @@
 #include <QPushButton>
 #include <QToolButton>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "fontsizehelper.h"
 #include "panelbutton.h"
 
@@ -32,8 +32,8 @@ FontSizeControl::FontSizeControl(QAbstractButton* decrease, QAbstractButton* inc
     for (const auto& b : buttons) {
         b.button->setText(QString::fromLatin1(b.text));
         b.button->setProperty(kRoleProperty, QString::fromLatin1(b.role));
-        if (sizing == Sizing::Panel) PanelButton::setup(b.button, ButtonStyles::fontButton());
-        else b.button->setStyleSheet(ButtonStyles::fontButton());
+        if (sizing == Sizing::Panel) PanelButton::setup(b.button);
+        else AppTheme::setRole(b.button, AppTheme::Role::PanelTool);
         b.button->setToolTip(b.toolTip);
         b.button->setAccessibleName(b.toolTip);
         if (auto* push = qobject_cast<QPushButton*>(b.button)) push->setAutoDefault(false);

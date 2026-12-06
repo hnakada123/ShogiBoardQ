@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "settingscommon.h"
+#include "settingsnotifier.h"
 
 /**
  * @brief 設定ファイル（ShogiBoardQ.ini）の1項目
@@ -52,13 +53,21 @@ public:
     }
 
     /// 値を保存する
-    void set(const T& v) const { SettingsCommon::openSettings().setValue(QLatin1String(m_key), QVariant::fromValue(v)); }
+    void set(const T& v) const
+    {
+        SettingsCommon::openSettings().setValue(QLatin1String(m_key), QVariant::fromValue(v));
+        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_key));
+    }
 
     /// 値を保存しているか
     bool isSaved() const { return SettingsCommon::openSettings().contains(QLatin1String(m_key)); }
 
     /// 保存した値を消す（以後は既定値を返す）
-    void remove() const { SettingsCommon::openSettings().remove(QLatin1String(m_key)); }
+    void remove() const
+    {
+        SettingsCommon::openSettings().remove(QLatin1String(m_key));
+        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_key));
+    }
 
     const char* key() const { return m_key.constData(); }
     const T& defaultValue() const { return m_default; }
@@ -69,28 +78,34 @@ private:
 };
 
 /**
- * @brief 範囲付きの設定（読みも書きも qBound で範囲に収める）
+ * @brief 範囲付きの設定（読みも書きも qBound で範囲に収める。スライシング防止のため継承せずコンポジション）
  * @code
  * inline const BoundedSetting<int> pieceSoundVolume{"PieceSound/volume", 30, 0, 100};
  * @endcode
  */
 template <typename T>
-class BoundedSetting : public Setting<T>
+class BoundedSetting final
 {
 public:
     BoundedSetting(QByteArray key, T defaultValue, T minimum, T maximum)
-        : Setting<T>(std::move(key), std::move(defaultValue)), m_min(std::move(minimum)), m_max(std::move(maximum))
+        : m_inner(std::move(key), std::move(defaultValue)), m_min(std::move(minimum)), m_max(std::move(maximum))
     {
     }
 
-    T value() const { return qBound(m_min, Setting<T>::value(), m_max); }
+    T value() const { return qBound(m_min, m_inner.value(), m_max); }
     T operator()() const { return value(); }
-    void set(const T& v) const { Setting<T>::set(qBound(m_min, v, m_max)); }
+    T valueOr(const T& fallback) const { return qBound(m_min, m_inner.valueOr(fallback), m_max); }
+    void set(const T& v) const { m_inner.set(qBound(m_min, v, m_max)); }
+    bool isSaved() const { return m_inner.isSaved(); }
+    void remove() const { m_inner.remove(); }
 
+    const char* key() const { return m_inner.key(); }
+    const T& defaultValue() const { return m_inner.defaultValue(); }
     const T& minimum() const { return m_min; }
     const T& maximum() const { return m_max; }
 
 private:
+    Setting<T> m_inner;
     T m_min;
     T m_max;
 };
@@ -153,7 +168,10 @@ public:
     {
         QSettings& s = SettingsCommon::openSettings();
         const T normalized = m_normalize ? m_normalize(object) : object;
-        for (const SettingField<T>& field : m_fields) s.setValue(QLatin1String(field.key), field.read(normalized));
+        for (const SettingField<T>& field : m_fields) {
+            s.setValue(QLatin1String(field.key), field.read(normalized));
+            SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(field.key));
+        }
     }
 
     /// 項目 key を保存しているか
@@ -198,6 +216,7 @@ public:
             s.setValue(QLatin1String(m_itemKey), QVariant::fromValue(values.at(i)));
         }
         s.endArray();
+        SettingsNotifier::instance().notifySettingChanged(m_arrayKey);
     }
 
 private:
@@ -245,6 +264,7 @@ public:
             for (const SettingField<T>& field : m_fields) s.setValue(QLatin1String(field.key), field.read(values.at(i)));
         }
         s.endArray();
+        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_arrayKey));
     }
 
 private:

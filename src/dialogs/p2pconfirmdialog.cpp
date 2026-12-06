@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "networksettings.h"
@@ -45,7 +46,7 @@ bool replaceText(QLabel* label, const QString& text)
 
 P2pConfirmDialog::P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* knownPeers, bool hideUnknownNames,
                                    QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_game(game)
     , m_knownPeers(knownPeers)
     , m_hideUnknownNames(hideUnknownNames)
@@ -73,7 +74,7 @@ P2pConfirmDialog::P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* know
     m_playerId = selectableLabel(opponentBox);
     m_playerId->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_warning = selectableLabel(opponentBox);
-    m_warning->setStyleSheet(QStringLiteral("color: #b71c1c;"));
+    AppTheme::setRole(m_warning, AppTheme::Role::ErrorText);
     opponentLayout->addWidget(m_opponent);
     opponentLayout->addWidget(new QLabel(tr("相手のプレイヤーID"), opponentBox));
     opponentLayout->addWidget(m_playerId);
@@ -117,8 +118,8 @@ P2pConfirmDialog::P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* know
     }
 
     DialogFontScale::Options options;
-    options.size = &NetworkSettings::p2pConfirmDialogSize;
-    DialogFontScale::install(this, NetworkSettings::p2pConfirmDialogFontSize, options);
+    options.size = NetworkSettings::p2pConfirmDialogSize;
+    setupFontScale(NetworkSettings::p2pConfirmDialogFontSize, options);
 
     if (m_game) connect(m_game, &P2pGameCoordinator::negotiationChanged, this, &P2pConfirmDialog::refresh);
     connect(m_timer, &QTimer::timeout, this, &P2pConfirmDialog::onTick);

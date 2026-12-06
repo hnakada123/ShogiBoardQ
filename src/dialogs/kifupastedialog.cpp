@@ -2,7 +2,7 @@
 /// @brief 棋譜貼り付けダイアログクラスの実装
 
 #include "kifupastedialog.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "gamesettings.h"
 #include "applicationfonts.h"
 #include "dialogfontscale.h"
@@ -22,7 +22,7 @@ constexpr int kMaximumFontSize = 20;
 } // namespace
 
 KifuPasteDialog::KifuPasteDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
 {
     setupUi();
 
@@ -33,8 +33,8 @@ KifuPasteDialog::KifuPasteDialog(QWidget* parent)
     fontOptions.decrease = m_btnFontSizeDown;
     fontOptions.increase = m_btnFontSizeUp;
     fontOptions.sizeLabel = m_fontSizeLabel;
-    fontOptions.size = &GameSettings::kifuPasteDialogSize;
-    auto* fontScale = DialogFontScale::install(this, GameSettings::kifuPasteDialogFontSize, fontOptions);
+    fontOptions.size = GameSettings::kifuPasteDialogSize;
+    auto* fontScale = setupFontScale(GameSettings::kifuPasteDialogFontSize, fontOptions);
     connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &KifuPasteDialog::fitToFont);
     fitToFont();
     updateInputActions();
@@ -79,10 +79,10 @@ void KifuPasteDialog::setupUi()
 
     m_btnPaste = new QPushButton(tr("クリップボードから貼り付け"), this);
     m_btnPaste->setObjectName(QStringLiteral("pasteFromClipboard"));
-    m_btnPaste->setStyleSheet(ButtonStyles::panelToolButton());
+    AppTheme::setRole(m_btnPaste, AppTheme::Role::SecondaryAction);
     m_btnClear = new QPushButton(tr("クリア"), this);
     m_btnClear->setObjectName(QStringLiteral("clearText"));
-    m_btnClear->setStyleSheet(ButtonStyles::panelToolButton());
+    AppTheme::setRole(m_btnClear, AppTheme::Role::SecondaryAction);
 
     toolLayout->addWidget(m_btnPaste);
     toolLayout->addWidget(m_btnClear);
@@ -111,11 +111,11 @@ void KifuPasteDialog::setupUi()
 
     m_btnImport = new QPushButton(tr("取り込む"), this);
     m_btnImport->setObjectName(QStringLiteral("importKifu"));
-    m_btnImport->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_btnImport, AppTheme::Role::PrimaryAction);
     m_btnImport->setToolTip(tr("取り込む（Ctrl+Enter）"));
     m_btnCancel = new QPushButton(tr("キャンセル"), this);
     m_btnCancel->setObjectName(QStringLiteral("cancelPaste"));
-    m_btnCancel->setStyleSheet(ButtonStyles::panelToolButton());
+    AppTheme::setRole(m_btnCancel, AppTheme::Role::SecondaryAction);
 
     m_btnImport->setDefault(true);
 

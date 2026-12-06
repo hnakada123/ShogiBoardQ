@@ -4,7 +4,7 @@
 /// @file josekiimportdialog.h
 /// @brief 複数の棋譜ファイル・フォルダから定跡に登録するダイアログ（「マージ ▼」→「複数の棋譜から...」・ドロップ）
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QStringList>
 
 #include "josekibooksession.h"
@@ -27,7 +27,7 @@ class QSpinBox;
  * 集め終わったら JosekiBookSession::importMoves で登録し（保存はしない）、結果をダイアログに出す。
  * ファイル・フォルダはダイアログへのドロップでも足せる。条件は保存して次に開いたときに戻す。
  */
-class JosekiImportDialog : public QDialog
+class JosekiImportDialog : public AppDialog
 {
     Q_OBJECT
 

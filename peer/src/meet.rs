@@ -4,7 +4,7 @@
 //! 協力ノード（--meet）は受け付ける側、利用者の通信プロセスは頼む側になる。
 
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use futures::{AsyncWriteExt, StreamExt};
@@ -90,11 +90,46 @@ pub struct MeetService {
     state: Mutex<ServiceState>,
 }
 
+/// 処理枠の RAII ガード（タスクのタイムアウトやキャンセル時も必ず枠を解放する）
+pub struct MeetSlotGuard {
+    service: Arc<MeetService>,
+    slot: SourceKey,
+}
+
+impl Drop for MeetSlotGuard {
+    fn drop(&mut self) {
+        self.service.leave(&self.slot);
+    }
+}
+
+/// 受け付けた接続の接続元登録の RAII ガード（Drop で自動解除する）
+pub struct MeetSourceGuard {
+    service: Arc<MeetService>,
+    peer: PeerId,
+    connection: ConnectionId,
+}
+
+impl Drop for MeetSourceGuard {
+    fn drop(&mut self) {
+        self.service.remove_source(&self.peer, self.connection);
+    }
+}
+
 impl MeetService {
     fn lock(&self) -> MutexGuard<'_, ServiceState> {
         match self.state.lock() {
             Ok(g) => g,
             Err(poisoned) => poisoned.into_inner(),
+        }
+    }
+
+    /// 受け付けた接続の接続元を RAII ガード付きで覚える（件数と頻度を、接続元ごとに数える）
+    pub fn add_source_guard(self: &Arc<Self>, peer: PeerId, connection: ConnectionId, source: SourceKey) -> MeetSourceGuard {
+        self.add_source(peer, connection, source);
+        MeetSourceGuard {
+            service: self.clone(),
+            peer,
+            connection,
         }
     }
 
@@ -135,7 +170,18 @@ impl MeetService {
         state.store.len()
     }
 
-    /// 処理の枠を1つ使う（接続元の分からない要求は、まとめて1つの接続元として数える）
+    /// 処理の枠を RAII ガード付きで1つ使う（接続元の分からない要求は、まとめて1つの接続元として数える）
+    fn enter_guard(self: &Arc<Self>, slot: SourceKey) -> Option<MeetSlotGuard> {
+        if !self.enter(&slot) {
+            return None;
+        }
+        Some(MeetSlotGuard {
+            service: self.clone(),
+            slot,
+        })
+    }
+
+    /// 処理の枠を1つ使う
     fn enter(&self, source: &SourceKey) -> bool {
         self.lock().pending.enter(source, MAX_PENDING, PENDING_PER_SOURCE)
     }
@@ -178,18 +224,20 @@ async fn serve(peer: PeerId, source: Option<SourceKey>, mut stream: Stream, serv
 }
 
 /// 届いた待ち合わせのストリームを受け付ける（協力ノード）
-pub async fn accept_task(mut incoming: libp2p_stream::IncomingStreams, service: std::sync::Arc<MeetService>) {
+pub async fn accept_task(mut incoming: libp2p_stream::IncomingStreams, service: Arc<MeetService>) {
+    let mut workers = tokio::task::JoinSet::new();
     while let Some((peer, stream)) = incoming.next().await {
+        while workers.try_join_next().is_some() {}
         let source = service.source_of(&peer);
         let slot = source.clone().unwrap_or_else(SourceKey::unknown);
         // 処理の枠がなければ、読まずに閉じる（捨てると閉じる）
-        if !service.enter(&slot) {
+        let Some(guard) = service.enter_guard(slot) else {
             continue;
-        }
+        };
         let service = service.clone();
-        tokio::spawn(async move {
+        workers.spawn(async move {
+            let _guard = guard;
             let _ = tokio::time::timeout(EXCHANGE_TIMEOUT, serve(peer, source, stream, &service)).await;
-            service.leave(&slot);
         });
     }
 }

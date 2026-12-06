@@ -22,7 +22,7 @@ inline constexpr QSize kSize{32, 24};
 /// アイコンの大きさ
 inline constexpr QSize kIconSize{18, 18};
 
-/// button をパネルのボタンにする（スタイルは styleSheet、空なら ButtonStyles::panelToolButton。アイコンの大きさ・
+/// button をパネルのボタンにする（スタイルは styleSheet、空なら AppTheme::Role::PanelTool。アイコンの大きさ・
 /// 文字が収まる大きさを付け、書体が変わったら大きさを測り直す）
 void setup(QAbstractButton* button, const QString& styleSheet = QString());
 

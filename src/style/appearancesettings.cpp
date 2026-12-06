@@ -26,18 +26,45 @@ const StructSetting<BoardVisuals>& visualsSetting()
         &BoardVisuals::normalized};
     return setting;
 }
+QString resolveSectionId(const QString& saved)
+{
+    // 背景タブの追加前は、タブの番号（駒・将棋盤・駒台・対局者情報・詳細）で保存していた
+    bool ok = false;
+    const int legacy = saved.toInt(&ok);
+    if (!ok) return saved;
+    static const char* const kLegacySections[] = {"pieces", "board", "stand", "information", "details"};
+    return legacy >= 0 && legacy < 5 ? QString::fromLatin1(kLegacySections[legacy]) : QStringLiteral("pieces");
+}
 } // namespace
 
 // --- 外観 ---
 
+void migrateLegacy()
+{
+    QSettings& s = SettingsCommon::openSettings();
+    if (s.contains(kPieceStyle)) {
+        const QString style = s.value(kPieceStyle).toString();
+        if (!PieceStyleCatalog::contains(style)) {
+            // 糸柾（wood_straight）と廃止済みの旧セットは、糸柾を採用した標準セットへ移行する。
+            s.setValue(kPieceStyle, PieceStyleCatalog::standardId());
+        }
+    }
+    if (s.contains(kBoardWoodGrain) && !s.contains(kStandWoodGrain)) {
+        s.setValue(kStandWoodGrain, s.value(kBoardWoodGrain));
+    }
+    if (s.contains(kAppearanceSection)) {
+        const QString saved = s.value(kAppearanceSection).toString();
+        const QString resolved = resolveSectionId(saved);
+        if (resolved != saved) {
+            s.setValue(kAppearanceSection, resolved);
+        }
+    }
+}
+
 QString pieceStyle()
 {
-    auto& settings = SettingsCommon::openSettings();
-    const QString style = settings.value(kPieceStyle, PieceStyleCatalog::standardId()).toString();
-    if (PieceStyleCatalog::contains(style)) return style;
-    // 糸柾（wood_straight）と廃止済みの旧セットは、糸柾を採用した標準セットへ移行する。
-    settings.setValue(kPieceStyle, PieceStyleCatalog::standardId());
-    return PieceStyleCatalog::standardId();
+    const QString style = SettingsCommon::openSettings().value(kPieceStyle, PieceStyleCatalog::standardId()).toString();
+    return PieceStyleCatalog::contains(style) ? style : PieceStyleCatalog::standardId();
 }
 
 void setPieceStyle(const QString& style)
@@ -85,12 +112,7 @@ void setBoardVisuals(const BoardVisuals& visuals)
 QString appearanceSection()
 {
     const auto saved = SettingsCommon::openSettings().value(kAppearanceSection, "pieces").toString();
-    // 背景タブの追加前は、タブの番号（駒・将棋盤・駒台・対局者情報・詳細）で保存していた
-    bool ok = false;
-    const int legacy = saved.toInt(&ok);
-    if (!ok) return saved;
-    static const char* const kLegacySections[] = {"pieces", "board", "stand", "information", "details"};
-    return legacy >= 0 && legacy < 5 ? QString::fromLatin1(kLegacySections[legacy]) : QStringLiteral("pieces");
+    return resolveSectionId(saved);
 }
 
 void setAppearanceSection(const QString& id)

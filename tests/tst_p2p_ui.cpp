@@ -24,7 +24,7 @@
 #include <QRadioButton>
 #include <QTabBar>
 #include <QTabWidget>
-#include <QTableWidget>
+#include <QTableView>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTranslator>
@@ -320,7 +320,7 @@ private slots:
             QVERIFY2(box->text().size() <= 30, qPrintable(box->text()));
         }
         // 公開募集は持たない（対局の相手は招待で決める）。自分のアドレスも画面に出さない
-        QVERIFY(!window.findChild<QTableWidget*>(QStringLiteral("p2pOffers")));
+        QVERIFY(!window.findChild<QTableView*>(QStringLiteral("p2pOffers")));
         for (QLabel* label : window.findChildren<QLabel*>()) {
             QVERIFY2(!label->text().contains(QStringLiteral("/ip4/")) && !label->text().contains(QStringLiteral("/ip6/")),
                      qPrintable(label->text()));
@@ -603,21 +603,21 @@ private slots:
 
         P2pPeersPanel panel(&known, nullptr);
         panel.reload();
-        auto* table = panel.findChild<QTableWidget*>(QStringLiteral("p2pPeerTable"));
+        auto* table = panel.findChild<QTableView*>(QStringLiteral("p2pPeerTable"));
         auto* friendButton = panel.findChild<QPushButton*>(QStringLiteral("p2pPeerFriend"));
         auto* apply = panel.findChild<QPushButton*>(QStringLiteral("p2pPeerApply"));
         auto* note = panel.findChild<QLabel*>(QStringLiteral("p2pFriendNote"));
         QVERIFY(table && friendButton && apply && note);
         constexpr int kFriendColumn = 3;
-        QCOMPARE(table->horizontalHeaderItem(kFriendColumn)->text(), QStringLiteral("友だち"));
+        QCOMPARE(table->model()->headerData(kFriendColumn, Qt::Horizontal).toString(), QStringLiteral("友だち"));
         const auto rowOf = [table](const QByteArray& key) {
-            for (int row = 0; row < table->rowCount(); ++row) {
-                if (table->item(row, 0)->data(Qt::UserRole).toByteArray() == key) return row;
+            for (int row = 0; row < table->model()->rowCount(); ++row) {
+                if (table->model()->index(row, 0).data(Qt::UserRole).toByteArray() == key) return row;
             }
             return -1;
         };
-        QCOMPARE(table->item(rowOf(a.publicKey()), kFriendColumn)->text(), QStringLiteral("友だち"));
-        QVERIFY(table->item(rowOf(b.publicKey()), kFriendColumn)->text().isEmpty());
+        QCOMPARE(table->model()->index(rowOf(a.publicKey()), kFriendColumn).data().toString(), QStringLiteral("友だち"));
+        QVERIFY(table->model()->index(rowOf(b.publicKey()), kFriendColumn).data().toString().isEmpty());
         // 選んでいなければ押せない。友だちは「友だちから外す」、ブロックした相手は友だちにできない
         QVERIFY(!friendButton->isEnabled() && !apply->isEnabled());
         table->selectRow(rowOf(a.publicKey()));
@@ -637,7 +637,7 @@ private slots:
         QCOMPARE(friendButton->text(), QStringLiteral("友だちに追加"));
         friendButton->click();
         QCOMPARE(known.friends().size(), 1);
-        QCOMPARE(table->item(rowOf(a.publicKey()), kFriendColumn)->text(), QStringLiteral("友だち"));
+        QCOMPARE(table->model()->index(rowOf(a.publicKey()), kFriendColumn).data().toString(), QStringLiteral("友だち"));
         // 記録はこのタブのほかでも変わる（対局の開始・結果の未確定）。タブは記録の知らせを受けて読み直す
         // （監査 2026-11-21 S3）。友だちの組が変わったときだけ friendsChanged も出す
         QSignalSpy friendsChanged(&known, &P2pKnownPeers::friendsChanged);
@@ -647,7 +647,7 @@ private slots:
         QCOMPARE(friendsChanged.count(), 0);
         QVERIFY(known.setFriend(c.publicKey(), true));
         QCOMPARE(friendsChanged.count(), 1);
-        QCOMPARE(table->item(rowOf(c.publicKey()), kFriendColumn)->text(), QStringLiteral("友だち"));
+        QCOMPARE(table->model()->index(rowOf(c.publicKey()), kFriendColumn).data().toString(), QStringLiteral("友だち"));
         QVERIFY(known.setBlocked(c.publicKey(), true));
         QCOMPARE(friendsChanged.count(), 2);
         QVERIFY(known.remove(c.publicKey()));
@@ -1819,10 +1819,10 @@ private slots:
         window.resize(820, 640);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
-        auto* history = window.findChild<QTableWidget*>(QStringLiteral("p2pRecordTable"));
-        auto* peers = window.findChild<QTableWidget*>(QStringLiteral("p2pPeerTable"));
+        auto* history = window.findChild<QTableView*>(QStringLiteral("p2pRecordTable"));
+        auto* peers = window.findChild<QTableView*>(QStringLiteral("p2pPeerTable"));
         QVERIFY(history && peers);
-        QCOMPARE(history->rowCount(), 0);
+        QCOMPARE(history->model()->rowCount(), 0);
 
         // 1局指して投了で終える。対局が終わったら記録の表に1行、相手の表に1人が入る
         QVERIFY(startGame(applicant, host, &applicantStore, &applicantKnown, profile.records(), profile.knownPeers()));
@@ -1830,23 +1830,23 @@ private slots:
         const bool hostIsBlack = &black == &host;
         QTRY_VERIFY(black.game.canResign());
         black.game.resign();
-        QTRY_COMPARE(history->rowCount(), 1);
-        QTRY_COMPARE(peers->rowCount(), 1);
+        QTRY_COMPARE(history->model()->rowCount(), 1);
+        QTRY_COMPARE(peers->model()->rowCount(), 1);
         // 結果は、自分から見た勝ち負けで出す（先後と「先手の勝ち」を見比べなくてよい）。終わり方はツールチップで読める
         constexpr int kResultColumn = 3;
-        QCOMPARE(history->horizontalHeaderItem(kResultColumn)->text(), QStringLiteral("あなたの結果"));
-        QTRY_COMPARE(history->item(0, kResultColumn)->text(),
+        QCOMPARE(history->model()->headerData(kResultColumn, Qt::Horizontal).toString(), QStringLiteral("あなたの結果"));
+        QTRY_COMPARE(history->model()->index(0, kResultColumn).data().toString(),
                      hostIsBlack ? QStringLiteral("負け（投了）") : QStringLiteral("勝ち（投了）"));
-        QVERIFY2(history->item(0, kResultColumn)->toolTip().contains(QStringLiteral("双方で確定")),
-                 qPrintable(history->item(0, kResultColumn)->toolTip()));
+        QVERIFY2(history->model()->index(0, kResultColumn).data(Qt::ToolTipRole).toString().contains(QStringLiteral("双方で確定")),
+                 qPrintable(history->model()->index(0, kResultColumn).data(Qt::ToolTipRole).toString()));
         // 相手の表は、名前の列が先（プレイヤーIDは確かめるときに見る）
-        QCOMPARE(peers->horizontalHeaderItem(0)->text(), QStringLiteral("手元の名前"));
-        QCOMPARE(peers->horizontalHeaderItem(2)->text(), QStringLiteral("プレイヤーID"));
+        QCOMPARE(peers->model()->headerData(0, Qt::Horizontal).toString(), QStringLiteral("手元の名前"));
+        QCOMPARE(peers->model()->headerData(2, Qt::Horizontal).toString(), QStringLiteral("プレイヤーID"));
 
-        for (QTableWidget* table : {history, peers}) {
+        for (QTableView* table : {history, peers}) {
             QVERIFY(table->verticalHeader()->isHidden());
             // 最後の列（伸ばす列）を除き、見出しと中身が切れない幅
-            for (int column = 0; column + 1 < table->columnCount(); ++column) {
+            for (int column = 0; column + 1 < table->model()->columnCount(); ++column) {
                 const QAbstractItemView* view = table;  // QTableView では protected
                 const int needed = qMax(view->sizeHintForColumn(column), table->horizontalHeader()->sectionSizeHint(column));
                 QVERIFY2(table->columnWidth(column) >= needed,
@@ -1854,28 +1854,26 @@ private slots:
             }
         }
 
-        // 選んだ行は、接続の状態が変わっても作り直さない（選択も行の部品もそのまま）
-        // （作り直したかは、行の部品に付けた印が残るかで見る）
-        constexpr int kMarkRole = Qt::UserRole + 100;
+        // 選んだ行は、接続の状態が変わっても作り直さない（選択もモデルもそのまま）
+        QSignalSpy historyReset(history->model(), &QAbstractItemModel::modelReset);
         history->selectRow(0);
-        history->item(0, 0)->setData(kMarkRole, true);
         window.refresh();
         emit lobby.networkStatusChanged();
         emit lobby.statusChanged();
         QCoreApplication::processEvents();
-        QVERIFY(history->item(0, 0)->data(kMarkRole).toBool());
-        QVERIFY(history->item(0, 0)->isSelected());
+        QCOMPARE(historyReset.count(), 0);
+        QVERIFY(history->selectionModel()->isRowSelected(0));
 
         // 記録のタブを開くと作り直す。選んでいた対局は選んだまま
         auto* tabs = window.findChild<QTabWidget*>(QStringLiteral("p2pTabs"));
         QVERIFY(tabs);
         tabs->setCurrentWidget(history->parentWidget());
         QVERIFY(tabs->currentWidget() == history->parentWidget());
-        QVERIFY(!history->item(0, 0)->data(kMarkRole).toBool());
-        QVERIFY(history->item(0, 0)->isSelected());
+        QVERIFY(historyReset.count() >= 1);
+        QVERIFY(history->selectionModel()->isRowSelected(0));
         // 見えている表は、最後の列を右端まで伸ばす（右に空きを残さない）
         QHeaderView* header = history->horizontalHeader();
-        const int last = history->columnCount() - 1;
+        const int last = history->model()->columnCount() - 1;
         QTRY_VERIFY2(header->sectionViewportPosition(last) + header->sectionSize(last) >= history->viewport()->width(),
                      qPrintable(QStringLiteral("%1 + %2 < %3")
                                     .arg(header->sectionViewportPosition(last))
@@ -1884,13 +1882,13 @@ private slots:
 
         // 証跡を検証した結果は覚えておき、証跡が変わったときだけ検証し直す（監査 2026-11-12 S16）
         constexpr int kCategoryColumn = 4;
-        QCOMPARE(history->item(0, kCategoryColumn)->text(), QStringLiteral("双方で確定"));
-        QFile evidence(history->item(0, 0)->data(Qt::UserRole).toString());
+        QTRY_COMPARE(history->model()->index(0, kCategoryColumn).data().toString(), QStringLiteral("双方で確定"));
+        QFile evidence(history->model()->index(0, 0).data(Qt::UserRole).toString());
         QVERIFY(evidence.open(QIODevice::Append));
         evidence.write("x");
         evidence.close();
         window.reloadRecords();
-        QCOMPARE(history->item(0, kCategoryColumn)->text(), QStringLiteral("検証に失敗"));
+        QTRY_COMPARE(history->model()->index(0, kCategoryColumn).data().toString(), QStringLiteral("検証に失敗"));
     }
 
     /// 「対局したことのない相手の表示名を出さない」は、対局記録でも対局したことのない相手（「相手」タブで
@@ -1913,25 +1911,27 @@ private slots:
 
         P2pHistoryPanel panel(&hostStore, &hostKnown);
         panel.reload();  // 表はタブを開いたときに作る
-        auto* table = panel.findChild<QTableWidget*>();
+        auto* table = panel.findChild<QTableView*>();
         QVERIFY(table);
-        const auto opponentCell = [table]() { return table->item(0, 1); };
-        QCOMPARE(table->rowCount(), 1);
-        QCOMPARE(opponentCell()->text(), QStringLiteral("申し込む人"));
+        const auto opponentText = [table]() { return table->model()->index(0, 1).data().toString(); };
+        const auto opponentTip = [table]() { return table->model()->index(0, 1).data(Qt::ToolTipRole).toString(); };
+        QCOMPARE(table->model()->rowCount(), 1);
+        QTRY_COMPARE(table->model()->index(0, 4).data().toString(), QStringLiteral("双方で確定"));
+        QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
 
         // 対局した相手の名前は、設定を有効にしても出す
         panel.setHideUnknownNames(true);
-        QCOMPARE(opponentCell()->text(), QStringLiteral("申し込む人"));
+        QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
 
         // 「相手」タブで記録を削除すると、対局したことのない相手として名前を隠す（ツールチップにも出さない）
         hostKnown.remove(applicant.key.publicKey());
         panel.reload();
-        QCOMPARE(opponentCell()->text(), QStringLiteral("名前は非表示"));
-        QVERIFY(!opponentCell()->toolTip().contains(QStringLiteral("申し込む人")));
+        QCOMPARE(opponentText(), QStringLiteral("名前は非表示"));
+        QVERIFY(!opponentTip().contains(QStringLiteral("申し込む人")));
 
         // 設定を外せば出す
         panel.setHideUnknownNames(false);
-        QCOMPARE(opponentCell()->text(), QStringLiteral("申し込む人"));
+        QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
     }
 };
 

@@ -4,7 +4,7 @@
 /// @file josekimovedialog.h
 /// @brief 定跡手入力ダイアログクラスの定義
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "josekitypes.h"
 
@@ -27,7 +27,7 @@ class QSpinBox;
  * 盤で指した手は一覧に入れ、盤は一覧で選ばれた手から局面を決めるので、選んだ手の正本は一覧だけ。
  * 値の受け渡しは setEntry()/entry()。
  */
-class JosekiMoveDialog : public QDialog
+class JosekiMoveDialog : public AppDialog
 {
     Q_OBJECT
 

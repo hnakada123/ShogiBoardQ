@@ -1,9 +1,8 @@
 //! 待受（候補のアドレスと、決まったポートの持ち主を1つに決めて開く手順。protocol/ipc.md 5章）
 
+use libp2p::swarm::NetworkBehaviour;
 use libp2p::{Multiaddr, Swarm};
 use sbq_protocol::network::{Profile, LAN_PORT};
-
-use crate::swarm::Behaviour;
 
 /// 決まったポートの TCP の待受を、ほかのプロセスが使っていないか（ポートを決めていないアドレスと TCP 以外は true）。
 /// libp2p の TCP の待受は、同じポートを複数のプロセスで共有できる設定（SO_REUSEPORT）で開くので、使用中でも開けて
@@ -87,7 +86,7 @@ pub struct Opened {
 }
 
 /// 候補の組ごとに、先頭から試して最初に開けたもので待ち受ける
-pub fn open(swarm: &mut Swarm<Behaviour>, candidates: Vec<Vec<Multiaddr>>, source: Source) -> Opened {
+pub fn open<B: NetworkBehaviour>(swarm: &mut Swarm<B>, candidates: Vec<Vec<Multiaddr>>, source: Source) -> Opened {
     let mut result = Opened::default();
     let mut own_fixed_udp = false;
     for group in candidates {

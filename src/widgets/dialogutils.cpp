@@ -1,5 +1,5 @@
 #include "dialogutils.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include <QAbstractButton>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -20,13 +20,14 @@ namespace DialogUtils {
 
 void restoreDialogSize(QWidget* dialog, const QSize& savedSize)
 {
-    if (savedSize.isValid() && savedSize.width() > 100 && savedSize.height() > 100) {
+    if (savedSize.isValid() && savedSize.width() > 100 && savedSize.height() > 100
+        && savedSize.width() >= dialog->minimumWidth() && savedSize.height() >= dialog->minimumHeight()) {
         dialog->resize(savedSize);
     }
 }
 
 namespace {
-/// 閉じたときに大きさを保存する（ダイアログの子。設定の宣言は実行中ずっとあるので参照で持つ）
+/// 閉じたときに大きさを保存する（ダイアログの子。設定は値コピーで保持する）
 class DialogSizeKeeper final : public QObject
 {
 public:
@@ -43,7 +44,7 @@ protected:
     }
 
 private:
-    const Setting<QSize>& m_setting;
+    Setting<QSize> m_setting;
 };
 } // namespace
 
@@ -93,19 +94,18 @@ void standardizeDialog(QWidget* dialog)
         if (button->window() != dialog->window()) continue;
         if (button->maximumHeight() >= 32)
             button->setMinimumHeight(qMax(32, button->minimumHeight()));
-        const QString style = button->styleSheet();
-        if (style.isEmpty() || style == ButtonStyles::secondaryNeutral()
-            || style == ButtonStyles::editOperation() || style == ButtonStyles::undoRedo()
-            || style == ButtonStyles::fileOperation() || style == ButtonStyles::wideNavigationButton())
-            button->setStyleSheet(ButtonStyles::dialogSecondaryAction());
+        if (!AppTheme::hasRole(button) && button->styleSheet().isEmpty())
+            AppTheme::setRole(button, AppTheme::Role::SecondaryAction);
     }
     const auto boxes = dialog->findChildren<QDialogButtonBox*>();
     for (auto* box : boxes) {
         if (box->window() != dialog->window()) continue;
         const auto boxButtons = box->buttons();
         for (auto* button : boxButtons) {
-            if (box->buttonRole(button) == QDialogButtonBox::AcceptRole)
-                button->setStyleSheet(ButtonStyles::primaryAction());
+            if (box->buttonRole(button) == QDialogButtonBox::AcceptRole
+                && (!AppTheme::hasRole(button) || AppTheme::roleOf(button) == AppTheme::Role::SecondaryAction)
+                && button->styleSheet().isEmpty())
+                AppTheme::setRole(button, AppTheme::Role::PrimaryAction);
         }
     }
 }
@@ -135,29 +135,89 @@ void setWrappedText(QLabel* label, const QString& text)
     label->setText(text);
 }
 
+namespace {
+/// root 配下（同一ウィンドウ内）でレイアウトを持つ表示中ウィジェットを親→子（浅い順）で収集する
+void collectVisibleLayoutHosts(QWidget* root, QWidget* current, QList<QWidget*>& hosts)
+{
+    if (!current || (current != root && current->isWindow())) return;
+    if (current != root && !current->isVisibleTo(root)) return;
+    if (current->layout()) hosts.append(current);
+    const auto children = current->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
+    for (QWidget* child : children) collectVisibleLayoutHosts(root, child, hosts);
+}
+
+void activateLayoutsTopDown(const QList<QWidget*>& hosts)
+{
+    for (QWidget* host : hosts) {
+        if (QLayout* l = host->layout()) l->activate();
+    }
+}
+
+/// 変更された子から root までの全祖先（QTabWidget など独自レイアウト処理を持つコンテナを含む）を下から上へ集める
+QList<QWidget*> collectAncestorsBottomUp(QWidget* root, const QList<QWidget*>& sources)
+{
+    QList<QWidget*> ancestors;
+    for (QWidget* src : sources) {
+        for (QWidget* p = src->parentWidget(); p; p = p->parentWidget()) {
+            if (!ancestors.contains(p)) ancestors.append(p);
+            if (p == root) break;
+        }
+    }
+    return ancestors;
+}
+} // namespace
+
+void refreshLayouts(QWidget* root)
+{
+    if (!root) return;
+    QList<QWidget*> hosts;
+    collectVisibleLayoutHosts(root, root, hosts);
+    for (qsizetype i = hosts.size() - 1; i >= 0; --i) {
+        QWidget* host = hosts.at(i);
+        if (QLayout* l = host->layout()) l->invalidate();
+        if (QWidget* parent = host->parentWidget(); parent && !parent->layout() && parent->window() == root->window()) {
+            QCoreApplication::sendPostedEvents(parent, QEvent::LayoutRequest);
+        }
+    }
+    activateLayoutsTopDown(hosts);
+    for (QWidget* host : hosts) QCoreApplication::removePostedEvents(host, QEvent::LayoutRequest);
+}
+
 void fitWrappedLabels(QWidget* dialog)
 {
     // 表示前の仮の幅で折り返しを計算すると、不要な最小高さが残る。
-    if (!dialog->isVisible()) return;
-    // 替わった文の配置を入れ子の囲みまで済ませてから、今の幅で測る
-    deliverLayoutRequests();
-    if (dialog->layout()) dialog->layout()->activate();
+    if (!dialog || !dialog->isVisible()) return;
+    QList<QWidget*> hosts;
+    collectVisibleLayoutHosts(dialog, dialog, hosts);
+    // すでに変更された配下レイアウトだけ確定させて最新の幅を得る（無関係なレイアウトは無効化しない）
+    activateLayoutsTopDown(hosts);
+    QList<QWidget*> changedLabels;
     const auto labels = dialog->findChildren<QLabel*>();
     for (auto* label : labels) {
         if (label->window() != dialog->window() || !label->wordWrap() || !label->isVisibleTo(dialog)) continue;
-        label->setMinimumHeight(qMax(0, label->heightForWidth(label->width())));
+        const int needed = qMax(0, label->heightForWidth(label->width()));
+        if (label->minimumHeight() != needed) {
+            label->setMinimumHeight(needed);
+            changedLabels.append(label);
+        }
     }
-    // 決めた高さを入れ子の囲みまで伝えてから大きさを決める（伝える前に戻ると、囲みが広がる前の欠けた形を一度描く）
-    deliverLayoutRequests();
+    if (changedLabels.isEmpty()) return;
+    // 高さが変わったラベルの祖先を子→親で同期更新し（QTabWidget 等の独自コンテナも含む）、最小サイズを確定する
+    const QList<QWidget*> ancestors = collectAncestorsBottomUp(dialog, changedLabels);
+    for (QWidget* ancestor : ancestors) {
+        if (QLayout* l = ancestor->layout()) l->invalidate();
+        else QCoreApplication::sendPostedEvents(ancestor, QEvent::LayoutRequest);
+    }
     if (dialog->layout()) dialog->layout()->activate();
     dialog->resize(dialog->size().expandedTo(dialog->minimumSizeHint()));
-}
-
-void deliverLayoutRequests()
-{
-    // 1回の配送の中で新しく出た知らせは、次の回に届く
-    constexpr int kMaxNesting = 8;
-    for (int level = 0; level < kMaxNesting; ++level) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+    // 広げたサイズで配下レイアウトを即時確定し、重複 LayoutRequest を取り除く
+    for (qsizetype i = ancestors.size() - 1; i >= 0; --i) {
+        QWidget* ancestor = ancestors.at(i);
+        if (QLayout* l = ancestor->layout()) l->activate();
+        else QCoreApplication::sendPostedEvents(ancestor, QEvent::LayoutRequest);
+    }
+    activateLayoutsTopDown(hosts);
+    for (QWidget* ancestor : ancestors) QCoreApplication::removePostedEvents(ancestor, QEvent::LayoutRequest);
 }
 
 namespace {

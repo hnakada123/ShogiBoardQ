@@ -2,6 +2,7 @@
 /// @brief 分岐ツリーの図の実装（ツリーの変更・描画・強調・操作）
 
 #include "branchtreeview.h"
+#include "automationmeta.h"
 #include "opaquebackground.h"
 #include "movefont.h"
 #include "branchnodeitem.h"
@@ -98,6 +99,7 @@ BranchTreeView::BranchTreeView(QWidget* parent)
     , m_scene(new QGraphicsScene(this))
 {
     setObjectName(QStringLiteral("branchTreeView"));
+    AutomationMeta::markBranchTreeView(this);
     setRenderHint(QPainter::Antialiasing, true);
     setRenderHint(QPainter::TextAntialiasing, true);
     setRenderHint(QPainter::SmoothPixmapTransform, true);

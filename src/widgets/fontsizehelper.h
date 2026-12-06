@@ -29,10 +29,10 @@ public:
     };
 
     explicit FontSizeHelper(const Config& config, QObject* parent = nullptr);
-    /// 設定（宣言の表の1行）から初期値と範囲を読み、変更を同じ設定に保存する
+    /// 設定（宣言の表の1行）から初期値と範囲を読み、変更を同じ設定に保存する（値コピーで保持）
     explicit FontSizeHelper(const BoundedSetting<int>& setting, int step = 1, QObject* parent = nullptr)
         : FontSizeHelper(Config{setting(), setting.minimum(), setting.maximum(), step,
-                                [&setting](int size) { setting.set(size); }},
+                                [setting](int size) { setting.set(size); }},
                          parent)
     {
     }
@@ -41,6 +41,8 @@ public:
     int fontSize() const;
     /// 大きさを決める（範囲に収める。変わったら保存して知らせる）
     void setFontSize(int size);
+    /// 外部からの設定変更を反映する（再保存せず fontSizeChanged のみ通知する）
+    void syncFontSize(int size);
     int minSize() const { return m_minSize; }
     int maxSize() const { return m_maxSize; }
 

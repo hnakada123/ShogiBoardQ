@@ -20,7 +20,7 @@
 #include <QVBoxLayout>
 
 JosekiBookMergeDialog::JosekiBookMergeDialog(const QString &directory, QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_directory(directory)
 {
     setWindowTitle(tr("定跡ファイルを足す"));
@@ -71,8 +71,8 @@ JosekiBookMergeDialog::JosekiBookMergeDialog(const QString &directory, QWidget *
     updateInputs();
 
     DialogFontScale::Options fontOptions;
-    fontOptions.size = &JosekiSettings::josekiBookMergeDialogSize;
-    DialogFontScale::install(this, JosekiSettings::josekiBookMergeDialogFontSize, fontOptions);
+    fontOptions.size = JosekiSettings::josekiBookMergeDialogSize;
+    setupFontScale(JosekiSettings::josekiBookMergeDialogFontSize, fontOptions);
 }
 
 JosekiBookMergeDialog::~JosekiBookMergeDialog() = default;

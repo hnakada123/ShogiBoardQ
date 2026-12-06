@@ -1,7 +1,7 @@
 #ifndef JISHOGISCOREDIALOG_H
 #define JISHOGISCOREDIALOG_H
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QStringList>
 
 #include "jishogicalculator.h"
@@ -14,7 +14,7 @@ class QPushButton;
 /// 表示局面の持将棋点数と入玉宣言条件を先後比較で表示する。
 class Position;
 
-class JishogiScoreDialog : public QDialog
+class JishogiScoreDialog : public AppDialog
 {
     Q_OBJECT
 

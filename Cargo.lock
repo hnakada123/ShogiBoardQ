@@ -2594,6 +2594,19 @@ name = "sbq-peer-macos"
 version = "0.1.0"
 
 [[package]]
+name = "sbq-peer-sandbox"
+version = "0.1.0"
+dependencies = [
+ "landlock",
+ "libc",
+ "nix 0.29.0",
+ "sbq-peer-macos",
+ "sbq-peer-win32",
+ "seccompiler",
+ "serde_json",
+]
+
+[[package]]
 name = "sbq-peer-win32"
 version = "0.1.0"
 dependencies = [
@@ -2697,19 +2710,27 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "futures",
- "landlock",
- "libc",
  "libp2p",
  "libp2p-stream",
  "nix 0.29.0",
  "rand 0.8.8",
- "sbq-peer-macos",
- "sbq-peer-win32",
+ "sbq-peer-sandbox",
  "sbq-protocol",
- "seccompiler",
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "shogiboardq-peer-selftest"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nix 0.29.0",
+ "sbq-peer-macos",
+ "sbq-peer-sandbox",
+ "sbq-peer-win32",
+ "serde_json",
 ]
 
 [[package]]

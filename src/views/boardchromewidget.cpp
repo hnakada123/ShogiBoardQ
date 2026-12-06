@@ -198,14 +198,14 @@ void BoardChromeWidget::onPieceBoxButtonClicked(int id)
     emit pieceBoxSideClicked(id == 0 ? Turn::Black : Turn::White);
 }
 
-// 部品のある範囲だけを残し、それ以外（盤・駒台・駒箱）のクリックと描画は下の盤に任せる。
-// 隠れている部品も含めるのは、呼び出し側が「編集終了」ボタンを表示するときに切れないようにするため。
+// 表示中の部品のある範囲だけを残し、それ以外（盤・駒台・駒箱）のクリックと描画は下の盤に任せる。
+// 非表示の部品をマスクに含めないことで、局面編集終了後などに不可視ボタンがクリックを遮る不具合を防ぐ。
 void BoardChromeWidget::updateMask()
 {
     QRegion region;
     for (QObject* child : children()) {
         auto* widget = qobject_cast<QWidget*>(child);
-        if (!widget || widget->isWindow()) continue;
+        if (!widget || widget->isWindow() || widget->isHidden()) continue;
         QRect rect = widget->geometry();
         if (widget == m_editExitButton) {
             rect.adjust(-kExitButtonShadowMargin, -kExitButtonShadowMargin,
@@ -250,11 +250,13 @@ void BoardChromeWidget::setEditExitButtonVisible(bool visible)
 {
     if (!visible) {
         if (m_editExitButton) m_editExitButton->hide();
+        updateMask();
         return;
     }
     relayoutEditExitButton();
     m_editExitButton->show();
     m_editExitButton->raise();
+    updateMask();
 }
 
 void BoardChromeWidget::relayoutEditExitButton()

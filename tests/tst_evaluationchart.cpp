@@ -1,10 +1,8 @@
 #include <QtTest>
-#include <QChart>
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
 #include <QLabel>
-#include <QLineSeries>
 #include <QPaintEvent>
 #include <QScreen>
 #include <QWindow>
@@ -14,7 +12,6 @@
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTimer>
-#include <QValueAxis>
 #include "evaluationchartwidget.h"
 #include "stepbuttons.h"
 #include "evaluationchartsettingsdialog.h"
@@ -86,13 +83,9 @@ private:
     {
         return static_cast<EvaluationChartView*>(widget.chartViewWidget());
     }
-    static QLineSeries* series(EvaluationChartWidget& widget, int side = 0)
+    static const QList<QPointF>& series(EvaluationChartWidget& widget, int side = 0)
     {
-        for (auto* item : view(widget)->chart()->series()) {
-            if (item->objectName() == (side == 0 ? QStringLiteral("evalSeries1") : QStringLiteral("evalSeries2")))
-                return qobject_cast<QLineSeries*>(item);
-        }
-        return nullptr;
+        return view(widget)->seriesPoints(side);
     }
     void editSettings()
     {
@@ -127,7 +120,7 @@ private slots:
         widget.appendScoreP1(11, UsiScore::mate(5));
         QCOMPARE(widget.axes().yLimit, 1000);
         QCOMPARE(widget.axes().xLimit, 20);
-        QCOMPARE(series(widget)->at(2).y(), 1000.0);
+        QCOMPARE(series(widget).at(2).y(), 1000.0);
         // 詰みの語は思考の表・棋譜解析の表と同じ「5手詰」。どちらの勝ちかを添える
         QVERIFY2(view(widget)->overlay().summary.contains(QStringLiteral("先手勝ち・5手詰")), qPrintable(view(widget)->overlay().summary));
         widget.appendScoreP1(21, UsiScore::cp(1800));
@@ -170,31 +163,26 @@ private slots:
         QVERIFY(interval - 7 < axes.xInterval);
     }
 
-    /// 軸の範囲と間隔を変える途中で、目盛りの数が最終の状態より多くならない（手数の二乗で遅くなる）
+    /// 軸の範囲と間隔を原子的に切り替えるため、途中で目盛りが過大にならない
     void xAxisChangesNeverPassThroughManyTicks()
     {
         TestChart widget;
-        QValueAxis* axis = nullptr;
-        for (QAbstractAxis* candidate : view(widget)->chart()->axes(Qt::Horizontal)) axis = qobject_cast<QValueAxis*>(candidate);
-        QVERIFY(axis);
         widget.resize(800, 300);
         widget.show();
         QVERIFY(QTest::qWaitForWindowExposed(&widget));
-        double maxTicks = 0;
-        const auto track = [&]() { maxTicks = qMax(maxTicks, (axis->max() - axis->min()) / axis->tickInterval()); };
-        connect(axis, &QValueAxis::rangeChanged, &widget, track);
-        connect(axis, &QValueAxis::tickIntervalChanged, &widget, track);
         EvaluationChartSettings settings;
         settings.automatic = false;
         settings.yLimit = 1000;
         settings.xLimit = 100000;
         widget.setChartSettings(settings);
-        QVERIFY(maxTicks > 0);
-        QVERIFY2(maxTicks <= 100, qPrintable(QString::number(maxTicks)));
-        maxTicks = 0;
+        QCOMPARE(view(widget)->axes().xLimit, EvaluationChartSettings::kMaxXLimit);
+        const double highTicks = double(view(widget)->axes().xLimit) / view(widget)->axes().xInterval;
+        QVERIFY(highTicks > 0 && highTicks <= 100);
         settings.xLimit = 20;
         widget.setChartSettings(settings);
-        QVERIFY2(maxTicks <= 100, qPrintable(QString::number(maxTicks)));
+        QCOMPARE(view(widget)->axes().xLimit, 20);
+        const double lowTicks = double(view(widget)->axes().xLimit) / view(widget)->axes().xInterval;
+        QVERIFY(lowTicks > 0 && lowTicks <= 100);
     }
 
     void fixedRangePreservesRawScores()
@@ -208,13 +196,13 @@ private slots:
         widget.appendScoreP1(2, UsiScore::cp(4500));
         widget.appendScoreP2(3, UsiScore::cp(-6500));
         QCOMPARE(widget.axes().yLimit, 1000);
-        QCOMPARE(series(widget)->at(0).y(), 1000.0);
-        QCOMPARE(series(widget, 1)->at(0).y(), -1000.0);
+        QCOMPARE(series(widget).at(0).y(), 1000.0);
+        QCOMPARE(series(widget, 1).at(0).y(), -1000.0);
         QVERIFY(view(widget)->overlay().summary.contains(QStringLiteral("-6500")));
         QVERIFY(view(widget)->overlay().summary.contains(QStringLiteral("表示範囲外")));
         widget.fixYRange(10000);
-        QCOMPARE(series(widget)->at(0).y(), 4500.0);
-        QCOMPARE(series(widget, 1)->at(0).y(), -6500.0);
+        QCOMPARE(series(widget).at(0).y(), 4500.0);
+        QCOMPARE(series(widget, 1).at(0).y(), -6500.0);
         widget.appendScoreP1(100, UsiScore::cp(0));
         QCOMPARE(widget.axes().xLimit, 20);
     }
@@ -242,7 +230,7 @@ private slots:
         TestChart widget;
         const UsiScore score = mateScore(mate);
         widget.appendScoreP2(12, invert ? score.negated() : score);
-        QCOMPARE(series(widget, 1)->at(0).y(), double(direction * widget.axes().yLimit));
+        QCOMPARE(series(widget, 1).at(0).y(), double(direction * widget.axes().yLimit));
         QVERIFY2(view(widget)->overlay().summary.contains(text), qPrintable(view(widget)->overlay().summary));
         QVERIFY(view(widget)->overlay().markers.first().edge);
     }
@@ -260,7 +248,7 @@ private slots:
         QVERIFY(widget.axes().xInterval > wideInterval);
         QCOMPARE(widget.axes().xLimit, 120);
         const qreal tickSlots = double(widget.axes().xLimit) / widget.axes().xInterval;
-        QVERIFY(view(widget)->chart()->plotArea().width() / tickSlots >= 50);
+        QVERIFY(view(widget)->plotArea().width() / tickSlots >= 50);
     }
 
     void pendingScoresRespectUndoAndTrim()
@@ -276,7 +264,7 @@ private slots:
         widget.appendScoreP1Buffered(1, UsiScore::cp(500));
         widget.flushPendingScores();
         QCOMPARE(widget.countP1(), 1);
-        QCOMPARE(series(widget)->at(0).y(), 500.0);
+        QCOMPARE(series(widget).at(0).y(), 500.0);
         widget.appendScoreP1Buffered(5, UsiScore::cp(100));
         widget.clearAll();
         widget.flushPendingScores();
@@ -311,14 +299,20 @@ private slots:
         fill(widget);
         widget.show();
         QVERIFY(QTest::qWaitForWindowExposed(&widget));
-        QSignalSpy replaced(series(widget), &QXYSeries::pointsReplaced);
+        QSignalSpy replaced(view(widget), &EvaluationChartView::seriesPointsReplaced);
+        const auto p1Replacements = [&replaced]() {
+            int n = 0;
+            for (const auto& args : std::as_const(replaced))
+                if (args.at(0).toInt() == 0) ++n;
+            return n;
+        };
         const EvaluationChartAxes axes = widget.axes();
 
         widget.setRecordLength(15);
         widget.setCurrentPly(6);
         widget.setRecordLength(15);
         widget.setCurrentPly(9);
-        QCOMPARE(replaced.count(), 0);
+        QCOMPARE(p1Replacements(), 0);
         QVERIFY(widget.axes() == axes);
         QCOMPARE(widget.currentPly(), 9);
 
@@ -334,30 +328,23 @@ private slots:
             QCOMPARE(view(widget)->overlay().markers.at(i).value, view(rebuilt)->overlay().markers.at(i).value);
             QCOMPARE(view(widget)->overlay().markers.at(i).selected, view(rebuilt)->overlay().markers.at(i).selected);
         }
-        const auto lines = [](EvaluationChartWidget& chart) {
-            QList<QList<QPointF>> points;
-            for (auto* item : view(chart)->chart()->series()) {
-                if (auto* line = qobject_cast<QLineSeries*>(item))
-                    points.append(line->points() << QPointF(line->isVisible(), 0));
-            }
-            return points;
-        };
-        QCOMPARE(lines(widget), lines(rebuilt));
+        QCOMPARE(series(widget, 0), series(rebuilt, 0));
+        QCOMPARE(series(widget, 1), series(rebuilt, 1));
 
         // 点を足したときは作り直す。記録が伸びただけ（対局中の棋譜欄の行追加）のときは、
         // 横の表示範囲は広げるが、点は変わらないので系列は作り直さない
         widget.appendScoreP1(16, UsiScore::cp(50));
-        QCOMPARE(replaced.count(), 1);
-        QCOMPARE(series(widget)->count(), 15);
+        QCOMPARE(p1Replacements(), 1);
+        QCOMPARE(series(widget).size(), 15);
         widget.setCurrentPly(16);
-        QCOMPARE(replaced.count(), 1);
+        QCOMPARE(p1Replacements(), 1);
         widget.setRecordLength(25);
-        QCOMPARE(replaced.count(), 1);
+        QCOMPARE(p1Replacements(), 1);
         QCOMPARE(widget.axes().xLimit, 30);
-        QCOMPARE(series(widget)->count(), 15);
+        QCOMPARE(series(widget).size(), 15);
         // 点を収める縦の表示範囲が変わるときは、同じ点でも表示する値が変わるので作り直す
         widget.fixYRange(500);
-        QVERIFY(replaced.count() >= 2);
+        QVERIFY(p1Replacements() >= 2);
     }
 
     // 表示中の手を移すだけなら、グラフは変わった所（見出しの文・「N手目」の札・前と今の点の印・縦の線）だけを
@@ -372,7 +359,7 @@ private slots:
         widget.show();
         QVERIFY(QTest::qWaitForWindowExposed(&widget));
         QTest::qWait(150);  // 点をまとめて描く待ち
-        QWidget* area = view(widget)->viewport();
+        QWidget* area = view(widget);
 
         struct PaintSpy : QObject {
             QRegion region;
@@ -479,7 +466,7 @@ private slots:
                 return QObject::eventFilter(watched, event);
             }
         } counter;
-        view(widget)->viewport()->installEventFilter(&counter);
+        view(widget)->installEventFilter(&counter);
         for (const QEvent::Type type : {QEvent::WindowDeactivate, QEvent::WindowActivate, QEvent::WindowDeactivate}) {
             QEvent event(type);
             QCoreApplication::sendEvent(&widget, &event);
@@ -533,14 +520,13 @@ private slots:
         auto* chartView = view(widget);
         QSignalSpy spy(&widget, &EvaluationChartWidget::plyClicked);
         // タイトル領域をクリックしても棋譜を移動しない。
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 10));
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, QPoint(10, 10));
         QCOMPARE(spy.count(), 0);
-        const QPoint point = chartView->mapFromScene(chartView->chart()->mapToScene(
-            chartView->chart()->mapToPosition(QPointF(5, 500), series(widget))));
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        const QPoint point = chartView->mapToPosition(QPointF(5, 500)).toPoint();
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point);
         QCOMPARE(spy.count(), 1);
         QCOMPARE(spy.takeFirst().at(0).toInt(), 5);
-        QTest::mouseMove(chartView->viewport(), point);
+        QTest::mouseMove(chartView, point);
         auto* tooltip = chartView->findChild<QLabel*>(QStringLiteral("evalTooltip"));
         QTRY_VERIFY(tooltip->isVisible());
         QVERIFY(tooltip->text().contains(QStringLiteral("4500")));
@@ -566,15 +552,14 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&widget));
         auto* chartView = view(widget);
         const auto point = [&]() {
-            return chartView->mapFromScene(chartView->chart()->mapToScene(
-                chartView->chart()->mapToPosition(QPointF(5, 450), series(widget))));
+            return chartView->mapToPosition(QPointF(5, 450)).toPoint();
         };
         QSignalSpy normal(&widget, &EvaluationChartWidget::plyClicked);
         QSignalSpy analysis(&widget, &EvaluationChartWidget::analysisPlyClicked);
         const QList<QPushButton*> buttons = widget.stepButtons()->buttons();
 
         widget.setNavigationEnabled(false);
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point());
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point());
         QCOMPARE(normal.count(), 0);
         QCOMPARE(analysis.count(), 0);
         QCOMPARE(widget.currentPly(), 5);
@@ -586,11 +571,11 @@ private slots:
         }
 
         // 局面移動を止めても、評価値の確認・更新と表示設定は利用できる。
-        QTest::mouseMove(chartView->viewport(), QPoint(10, 10));
-        QTest::mouseMove(chartView->viewport(), point());
+        QTest::mouseMove(chartView, QPoint(10, 10));
+        QTest::mouseMove(chartView, point());
         QTRY_VERIFY(chartView->findChild<QLabel*>(QStringLiteral("evalTooltip"))->isVisible());
         widget.appendScoreP1(7, UsiScore::cp(600));
-        QCOMPARE(series(widget)->count(), 2);
+        QCOMPARE(series(widget).size(), 2);
         QCOMPARE(widget.currentPly(), 7);
         auto* settings = widget.findChild<QPushButton*>(QStringLiteral("evalDisplaySettings"));
         auto* range = widget.findChild<QComboBox*>(QStringLiteral("evalRangeMode"));
@@ -604,7 +589,7 @@ private slots:
 
         widget.setNavigationEnabled(true);
         for (auto* button : buttons) QVERIFY(button->isEnabled());
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point());
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point());
         if (analysisLine >= 0) {
             QCOMPARE(normal.count(), 0);
             QCOMPARE(analysis.count(), 1);
@@ -667,15 +652,14 @@ private slots:
         QVERIFY(chartView->overlay().summary.startsWith(QStringLiteral("分岐 1  |  ")));
         QSignalSpy normal(&widget, &EvaluationChartWidget::plyClicked);
         QSignalSpy analysis(&widget, &EvaluationChartWidget::analysisPlyClicked);
-        const QPoint point = chartView->mapFromScene(chartView->chart()->mapToScene(
-            chartView->chart()->mapToPosition(QPointF(3, 0), series(widget))));
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        const QPoint point = chartView->mapToPosition(QPointF(3, 0)).toPoint();
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point);
         QCOMPARE(normal.count(), 0);
         QCOMPARE(analysis.count(), 1);
         QCOMPARE(analysis.at(0).at(0).toInt(), 2);
         QCOMPARE(analysis.at(0).at(1).toInt(), 3);
         widget.clearAll();
-        QTest::mouseClick(chartView->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        QTest::mouseClick(chartView, Qt::LeftButton, Qt::NoModifier, point);
         QCOMPARE(normal.count(), 1);
         QCOMPARE(analysis.count(), 1);
     }
@@ -706,10 +690,10 @@ private slots:
             QVERIFY(widget.chartSettings().winRateMode);
             QVERIFY(AnalysisSettings::evalChart().winRateMode);
             QCOMPARE(widget.axes().yLimit, 100);
-            QVERIFY(qAbs(series(widget)->at(0).y() - 50.0) < 0.01);
-            QVERIFY(qAbs(series(widget)->at(1).y() - 73.1058) < 0.05);
-            QCOMPARE(series(widget)->at(2).y(), 100.0);
-            QCOMPARE(series(widget)->at(3).y(), 0.0);
+            QVERIFY(qAbs(series(widget).at(0).y() - 50.0) < 0.01);
+            QVERIFY(qAbs(series(widget).at(1).y() - 73.1058) < 0.05);
+            QCOMPARE(series(widget).at(2).y(), 100.0);
+            QCOMPARE(series(widget).at(3).y(), 0.0);
 
             widget.setCurrentPly(2);
             QVERIFY2(view(widget)->overlay().summary.contains(QStringLiteral("73.1%")),
@@ -745,7 +729,7 @@ private slots:
         widget.setCurrentPly(25);
         widget.show();
         QTest::qWait(30);
-        QVERIFY(view(widget)->chart()->plotArea().height() > 150);
+        QVERIFY(view(widget)->plotArea().height() > 150);
         const QPixmap graph = widget.chartViewWidget()->grab();
         QVERIFY(!graph.isNull());
         if (!directory.isEmpty()) {

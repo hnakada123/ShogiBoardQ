@@ -13,7 +13,7 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QSpinBox>
-#include <QTableWidget>
+#include <QTableView>
 #include <QTemporaryDir>
 #include <QToolButton>
 #include "applicationfonts.h"
@@ -67,7 +67,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         dialog.activateWindow();
         QTRY_VERIFY(dialog.isActiveWindow());
-        auto* table = dialog.findChild<QTableWidget*>(QStringLiteral("generatorResults"));
+        auto* table = dialog.findChild<QTableView*>(QStringLiteral("generatorResults"));
         auto* progress = dialog.findChild<QProgressBar*>();
         auto* limit = dialog.findChild<QSpinBox*>(QStringLiteral("generatorMaxPositions"));
         QVERIFY(!button(dialog, "generatorSave")->isEnabled());
@@ -96,7 +96,7 @@ private slots:
         QTest::keyClick(table, Qt::Key_C, Qt::ControlModifier);
         const QString moves = QStringLiteral(" moves ") + pv.join(QLatin1Char(' '));
         QCOMPARE(QApplication::clipboard()->text(), sfen + moves + '\n' + second + moves);
-        table->setCurrentCell(0, 1);
+        table->setCurrentIndex(table->model()->index(0, 1));
         QTest::keyClick(table, Qt::Key_Return);
         QTRY_VERIFY(dialog.findChild<PvBoardDialog*>());
         dialog.findChild<PvBoardDialog*>()->close();
@@ -185,7 +185,7 @@ private slots:
         addResult(dialog);
         limit->setValue(2);
         QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
-        QCOMPARE(dialog.findChild<QTableWidget*>()->rowCount(), 0);
+        QCOMPARE(dialog.findChild<QTableView*>()->model()->rowCount(), 0);
         QCOMPARE(progress->maximum(), 2);
         QCOMPARE(progress->value(), 0);
         QVERIFY(!button(dialog, "generatorSave")->isEnabled());
@@ -207,7 +207,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         QVERIFY(!button(dialog, "generatorStart")->isEnabled());
         QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("generatorStatus"))->text().contains(QStringLiteral("登録")));
-        QVERIFY(dialog.findChild<QTableWidget*>()->height() >= 120);
+        QVERIFY(dialog.findChild<QTableView*>()->height() >= 120);
         QVERIFY(dialog.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsumeshogi-generator-large-font.png")));
     }
     void retrogradeModeToggleAndPersistence()
@@ -281,7 +281,7 @@ private slots:
                                           Q_ARG(int, 1), Q_ARG(int, 30)));
         QVERIFY(QMetaObject::invokeMethod(&dialog, "onRetroProgressUpdated",
                                           Q_ARG(TsumeRetrogradeGenerator::Progress, prog)));
-        QCOMPARE(dialog.findChild<QTableWidget*>(QStringLiteral("generatorResults"))->rowCount(), 1);
+        QCOMPARE(dialog.findChild<QTableView*>(QStringLiteral("generatorResults"))->model()->rowCount(), 1);
 
         // 閉じて再生成すると逆算モード設定が永続化されていること
         dialog.close();
@@ -353,7 +353,7 @@ private slots:
         auto* cpEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorCheckpointFile"));
         auto* resumeCheck = dialog.findChild<QCheckBox*>(QStringLiteral("generatorResumeCheckpoint"));
         auto* includePv = dialog.findChild<QCheckBox*>(QStringLiteral("generatorIncludePv"));
-        auto* table = dialog.findChild<QTableWidget*>(QStringLiteral("generatorResults"));
+        auto* table = dialog.findChild<QTableView*>(QStringLiteral("generatorResults"));
         auto* progress = dialog.findChild<QProgressBar*>(QStringLiteral("generatorProgress"));
         auto* status = dialog.findChild<QLabel*>(QStringLiteral("generatorStatus"));
         auto* retroGen = dialog.findChild<TsumeRetrogradeGenerator*>();
@@ -377,13 +377,13 @@ private slots:
         resumeCheck->setChecked(false);
 
         QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
-        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->rowCount() == 1, 60000);
+        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->model()->rowCount() == 1, 60000);
         QCOMPARE(progress->value(), 1);
         QCOMPARE(progress->maximum(), 1);
         QVERIFY(status->text().contains(QStringLiteral("生成完了")));
         QVERIFY(QFile::exists(cpPath));
-        const QString firstSfen = table->item(0, 1)->text();
-        QCOMPARE(table->item(0, 3)->text(), QStringLiteral("5"));
+        const QString firstSfen = table->model()->index(0, 1).data().toString();
+        QCOMPARE(table->model()->index(0, 3).data().toString(), QStringLiteral("5"));
 
         // 逆算モードのコメントヘッダ付き保存を確認
         includePv->setChecked(true);
@@ -407,12 +407,12 @@ private slots:
         limit->setValue(2);
         resumeCheck->setChecked(true);
         QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
-        QCOMPARE(table->rowCount(), 1);
-        QCOMPARE(table->item(0, 1)->text(), firstSfen);
-        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->rowCount() == 2, 60000);
+        QCOMPARE(table->model()->rowCount(), 1);
+        QCOMPARE(table->model()->index(0, 1).data().toString(), firstSfen);
+        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->model()->rowCount() == 2, 60000);
         QCOMPARE(progress->value(), 2);
         QCOMPARE(progress->maximum(), 2);
-        const QString secondSfen = table->item(1, 1)->text();
+        const QString secondSfen = table->model()->index(1, 1).data().toString();
         QVERIFY(secondSfen != firstSfen);
 
         // 3. 除外ファイルに1問目を指定して新規開始すると、1問目以外の別局面が採択される
@@ -427,8 +427,8 @@ private slots:
         excludeEdit->setText(excludePath);
         limit->setValue(1);
         QTest::mouseClick(button(dialog, "generatorStart"), Qt::LeftButton);
-        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->rowCount() == 1, 60000);
-        QVERIFY(table->item(0, 1)->text() != firstSfen);
+        QTRY_VERIFY_WITH_TIMEOUT(!retroGen->isRunning() && table->model()->rowCount() == 1, 60000);
+        QVERIFY(table->model()->index(0, 1).data().toString() != firstSfen);
     }
 };
 

@@ -98,11 +98,6 @@ void appendUsiMove(QByteArray &out, quint32 code)
     if (value % 2 != 0) out += '+';
 }
 
-bool isCanceled(const CancelFlag &cancel)
-{
-    return cancel && cancel->load(std::memory_order_relaxed);
-}
-
 } // namespace
 
 // ============================================================

@@ -5,6 +5,7 @@
 /// @brief 既知の相手（プレイヤーID・手元で付けた名前・確認済みか・ブロック・対局数。実装仕様 3.4節・9章）
 
 #include <QByteArray>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -80,12 +81,14 @@ private:
     bool notify(bool saved, bool friendsChanged = false);
     /// プレイヤーID の記録（無ければ作る）
     P2pKnownPeer& entry(const QByteArray& playerKey);
+    void rebuildIndex();
     bool loadFriends();
     bool saveFriends() const;
     QString friendsPath() const;
 
     QString m_path;
     QList<P2pKnownPeer> m_peers;
+    QHash<QByteArray, qsizetype> m_index; ///< playerKey → m_peers インデックス（O(1) 検索用）
 };
 
 #endif // P2PKNOWNPEERS_H

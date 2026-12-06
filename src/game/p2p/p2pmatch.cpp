@@ -9,13 +9,7 @@ namespace P2p {
 
 namespace {
 
-/// State0 と READY を終えるまでの期限（実装仕様 3.3節）
-constexpr qint64 kOpeningTimeoutMs = 30'000;
-/// 相手の最終結果への署名を待つ時間（実装仕様 8.2節）
-constexpr qint64 kResultSignatureWaitMs = 30'000;
-/// 相手の引き分け・中断の申し出を利用者に尋ねる数の上限。利用者が答えるまでの間は2件まで（正しい相手は、答えを
-/// 待つ間に引き分けと中断を1回ずつしか送らない）、1つの手数で8件まで（断られた後の申し出し直しは数回まで許す）。
-/// 超えた申し出は尋ねずに断る。続けて送って、盤の上に確認の箱を出し直し続けられないようにする（監査 2026-11-21 S7）
+/// 相手の引き分け・中断の申し出を利用者に尋ねる数の上限（監査 2026-11-21 S7）
 constexpr int kMaxOffersBeforeAnswer = 2;
 constexpr int kMaxOffersAskedPerPly = 8;
 
@@ -79,10 +73,34 @@ std::vector<MatchEvent> Match::takeEvents()
     return out;
 }
 
+Match::Phase Match::phase() const
+{
+    return std::visit([](const auto& state) -> Phase {
+        using T = std::decay_t<decltype(state)>;
+        if constexpr (std::is_same_v<T, OpeningPhase>) return Phase::Opening;
+        else if constexpr (std::is_same_v<T, PlayingPhase>) return Phase::Playing;
+        else if constexpr (std::is_same_v<T, ReconnectingPhase>) return Phase::Reconnecting;
+        else if constexpr (std::is_same_v<T, FinishingPhase>) return Phase::Finishing;
+        else return Phase::Finished;
+    }, m_phase);
+}
+
+Settlement Match::settlement() const
+{
+    const auto* finished = std::get_if<FinishedPhase>(&m_phase);
+    return finished ? finished->settlement : Settlement::None;
+}
+
+std::optional<ErrorCode> Match::endingError() const
+{
+    const auto* finished = std::get_if<FinishedPhase>(&m_phase);
+    return finished ? finished->error : std::nullopt;
+}
+
 void Match::send(FrameType type, const CborValue& payload)
 {
     // 再接続中に送るのは、照合の手順（再接続の HELLO・RESUME・SYNC）だけ
-    if (m_phase == Phase::Reconnecting && type != FrameType::Hello && type != FrameType::Control
+    if (std::holds_alternative<ReconnectingPhase>(m_phase) && type != FrameType::Hello && type != FrameType::Control
         && type != FrameType::SyncRequest && type != FrameType::SyncChunk) {
         return;
     }
@@ -131,19 +149,19 @@ quint64 Match::opponentMainMs() const
 
 void Match::finish(Settlement ending, std::optional<ErrorCode> error)
 {
-    if (m_phase == Phase::Finished) return;
-    m_phase = Phase::Finished;
-    m_settlement = ending;
-    m_endingError = error;
-    persist(RecordKinds::ending(m_settlement));
+    if (std::holds_alternative<FinishedPhase>(m_phase)) return;
+    m_phase = FinishedPhase{ending, error};
+    persist(RecordKinds::ending(ending));
     emitEvent(MatchEvent{MatchEvent::Type::Finished, {}, 0, m_result.agreed});
 }
 
 void Match::failWithError(ErrorCode code, quint32 relatedPly)
 {
-    if (m_phase == Phase::Finished) return;
+    if (std::holds_alternative<FinishedPhase>(m_phase)) return;
     // 検証の失敗では状態を変えずに中断へ移る（相手の負けとして記録しない）
-    if (m_phase != Phase::Reconnecting) sendControl(ControlKind::Error, ControlBody::error(code, relatedPly));
+    if (!std::holds_alternative<ReconnectingPhase>(m_phase)) {
+        sendControl(ControlKind::Error, ControlBody::error(code, relatedPly));
+    }
     finish(Settlement::Error, code);
 }
 
@@ -189,7 +207,7 @@ qint64 Match::reconnectRemainingMs() const
 void Match::begin()
 {
     m_startedAt = now();
-    m_openingDeadline = m_startedAt + kOpeningTimeoutMs;
+    m_phase = OpeningPhase{m_startedAt + kOpeningTimeoutMs};
     // 開始合意と両方の開始署名をジャーナルに書いてから始める（書けなければ何も送らずに中断する）
     if (!persist(RecordKinds::start(m_setup.agreement, m_setup.rules, m_setup.terms, sideCode(me()),
                                     m_setup.opponentDisplayName))
@@ -211,7 +229,7 @@ void Match::begin()
 
 void Match::receive(const Frame& frame)
 {
-    if (m_phase == Phase::Finished) return;
+    if (std::holds_alternative<FinishedPhase>(m_phase)) return;
     if (frame.gameId != m_gameId) return failWithError(ErrorCode::ConditionMismatch, 0);
     switch (frame.type) {
     case FrameType::Hello: {
@@ -227,8 +245,8 @@ void Match::receive(const Frame& frame)
         break;
     }
     // 再接続中は、RESUME を確かめるまで着手を受け付けない
-    if (m_phase == Phase::Reconnecting && frame.type != FrameType::Control && frame.type != FrameType::SyncRequest
-        && frame.type != FrameType::SyncChunk) {
+    if (std::holds_alternative<ReconnectingPhase>(m_phase) && frame.type != FrameType::Control
+        && frame.type != FrameType::SyncRequest && frame.type != FrameType::SyncChunk) {
         return;
     }
     // 結果が一致した後の着手と承認は取り込まない。申し出た側の着手と相手の承諾が行き違うと、結果の指す手数より後の
@@ -303,12 +321,14 @@ void Match::handleStatePropose(const StateProposePayload& payload)
         send(FrameType::StateAccept, StateAcceptPayload{0, state.hash(), both.whiteApproval}.toCbor());
         sendControl(ControlKind::Ready, ControlBody::ready(state.hash()));
         // 後手は READY を送った時点から、先手の初手の時間を観測する
-        m_phase = Phase::Playing;
+        m_phase = PlayingPhase{};
         m_timer.startObserving(now());
         emitEvent(MatchEvent{MatchEvent::Type::Ready, {}, 0, std::nullopt});
         return;
     }
-    if (m_line.isEmpty() || m_phase == Phase::Opening) return failWithError(ErrorCode::ConditionMismatch, state.ply);
+    if (m_line.isEmpty() || std::holds_alternative<OpeningPhase>(m_phase)) {
+        return failWithError(ErrorCode::ConditionMismatch, state.ply);
+    }
 
     // 再送（同じ手数・同じ状態）には保存した署名を送り直す。盤・時計・棋譜は動かさない
     if (state.ply <= lastState().ply) {
@@ -395,8 +415,11 @@ void Match::commit(const SignedState& state)
 
 Match::MoveError Match::playMove(const UsiMove& move)
 {
-    if (m_phase == Phase::Finished || m_phase == Phase::Finishing || m_result.agreed) return MoveError::Finished;
-    if (m_phase == Phase::Opening || !isMyTurn()) return MoveError::NotMyTurn;
+    if (std::holds_alternative<FinishedPhase>(m_phase) || std::holds_alternative<FinishingPhase>(m_phase)
+        || m_result.agreed) {
+        return MoveError::Finished;
+    }
+    if (std::holds_alternative<OpeningPhase>(m_phase) || !isMyTurn()) return MoveError::NotMyTurn;
     // 棋譜から終局が決まった局面では、もう指さない（相手の結果の提案が届く前に指すと、千日手などの後の手を相手が
     // 承認し、双方の結果が食い違う。監査 2026-11-21 U1）
     if (isDecidedByRecord()) return MoveError::Finished;
@@ -421,13 +444,13 @@ Match::MoveError Match::playMove(const UsiMove& move)
     m_pending = PendingMove{mine, frame, false, 0};
     // 申し出への答えを待っている間に指したら、申し出は断ったことにする
     if (m_result.opponentOffer) answerOffer(false);
-    if (m_phase == Phase::Playing) resendPending();
+    if (std::holds_alternative<PlayingPhase>(m_phase)) resendPending();
     return MoveError::None;
 }
 
 void Match::resendPending()
 {
-    if (!m_pending || !m_pending->frame || m_phase != Phase::Playing) return;
+    if (!m_pending || !m_pending->frame || !std::holds_alternative<PlayingPhase>(m_phase)) return;
     if (!m_pending->sent) {
         // 観測は、自分の STATE_PROPOSE を最初に送信キューへ渡した時点から
         m_pending->sent = true;
@@ -437,71 +460,13 @@ void Match::resendPending()
     m_outgoing.push_back(*m_pending->frame);
 }
 
-// ---------------------------------------------------------------- 期限
-
-void Match::tick()
-{
-    const qint64 t = now();
-    const NetworkPolicy policy = NetworkPolicy::v1();
-    switch (m_phase) {
-    case Phase::Finished:
-        return;
-    case Phase::Opening:
-        if (t > m_openingDeadline) finish(Settlement::Error, ErrorCode::Expired);
-        return;
-    case Phase::Finishing:
-        if (t - m_result.agreedAt > kResultSignatureWaitMs) finish(Settlement::SignatureMissing, std::nullopt);
-        return;
-    case Phase::Reconnecting:
-        if (m_timer.currentDisconnectMs(t) > static_cast<qint64>(policy.reconnectWaitMs)) {
-            finish(Settlement::Disconnected, std::nullopt);
-        } else if (m_timer.disconnectedTotalMs(t) > static_cast<qint64>(policy.disconnectTotalMs)) {
-            finish(Settlement::Aborted, ErrorCode::DisconnectLimit);
-        }
-        return;
-    case Phase::Playing:
-        break;
-    }
-    if (m_control.isOverLimit()) return failWithError(ErrorCode::LimitExceeded, lastState().ply);
-    // 1局の実時間の上限: 合意中断を提案する（合意できなければ未確定で終える）
-    if (t - m_startedAt > static_cast<qint64>(policy.gameLimitMs)) {
-        if (!m_result.myProposal) proposeResult(Outcome::Aborted, Cause::AgreedAbort);
-        if (t - m_startedAt > static_cast<qint64>(policy.gameLimitMs + policy.reconnectWaitMs)) {
-            abort(ErrorCode::GameTimeLimit);
-        }
-        return;
-    }
-    // 着手の確認: 5秒で同じメッセージを再送し、30秒で接続の復旧へ移る
-    if (m_pending && m_pending->sent) {
-        if (m_timer.observedMs(t) > static_cast<qint64>(policy.disconnectDetectMs)) {
-            connectionLost();
-            return;
-        }
-        if (t - m_pending->sentAt >= static_cast<qint64>(policy.resendMs)) resendPending();
-    }
-    if (m_result.agreed) return;
-    const quint64 byoyomi = m_setup.terms.byoyomiMs;
-    if (isMyTurn() && !m_pending) {
-        // 自分の時計が切れたら、負けを申告する
-        if (!m_myTimeoutDeclared && !GameRules::canMoveWithin(myMainMs(), byoyomi, static_cast<quint64>(m_timer.mySpentMs(t)))) {
-            m_myTimeoutDeclared = true;
-            proposeResult(GameRules::winnerOutcome(them()), Cause::Timeout);
-        }
-    } else if (!isMyTurn() && m_claimedTimeoutPly != lastState().ply) {
-        // 相手の着手が届かないまま、相手の R + B に許容差を足した時間を超えたら、時間切れの勝ちを主張できる
-        const qint64 observed = m_timer.observedMs(t) - m_timer.disconnectedSinceObservingMs(t);
-        if (observed > static_cast<qint64>(opponentMainMs() + byoyomi + policy.toleranceMs)) {
-            m_claimedTimeoutPly = lastState().ply;
-            proposeResult(GameRules::winnerOutcome(me()), Cause::Timeout);
-        }
-    }
-}
-
 // ---------------------------------------------------------------- 制御メッセージ
 
-void Match::sendControl(ControlKind kind, const CborValue& body)
+void Match::sendControl(ControlKind kind, const CborValue& body, bool allowDuringResume)
 {
-    if (m_phase == Phase::Reconnecting && kind != ControlKind::Resume) return;
+    if (std::holds_alternative<ReconnectingPhase>(m_phase) && kind != ControlKind::Resume && !allowDuringResume) {
+        return;
+    }
     const CborValue value = m_control.make(kind, body, m_sessionKey).toCbor();
     if (kind != ControlKind::Ready && kind != ControlKind::Resume) persist(RecordKinds::control(true, value));
     send(FrameType::Control, value);
@@ -530,7 +495,7 @@ void Match::handleControl(const ControlPayload& payload)
         return failWithError(ErrorCode::StorageError, lastState().ply);
     }
     // 再接続中は、RESUME を確かめるまでほかの制御を受け付けない
-    if (m_phase == Phase::Reconnecting && kind != ControlKind::Resume) return;
+    if (std::holds_alternative<ReconnectingPhase>(m_phase) && kind != ControlKind::Resume) return;
 
     switch (kind) {
     case ControlKind::Ready:
@@ -544,9 +509,8 @@ void Match::handleControl(const ControlPayload& payload)
         return;
     case ControlKind::Abort:
     case ControlKind::Error:
-        // 結果が一致して自分が署名した後の離脱は、相手の署名のない結果として閉じる（終わり方を中断・エラーに変えない。
-        // 証跡は同じで、手元の表示だけが変わっていた。監査 2026-11-21 I-17）
-        if (m_phase == Phase::Finishing) {
+        // 結果が一致して自分が署名した後の離脱は、相手の署名のない結果として閉じる（監査 2026-11-21 I-17）
+        if (std::holds_alternative<FinishingPhase>(m_phase)) {
             finish(Settlement::SignatureMissing, std::nullopt);
         } else if (kind == ControlKind::Abort) {
             // ABORT は一方的な離脱の通知で、合意中断ではない。対局を止め、結果未確定として閉じる
@@ -595,11 +559,11 @@ void Match::handleReady(const CborValue& body)
 {
     const std::optional<QByteArray> state0Hash = ControlBody::parseReady(body);
     // READY は後手が送る。先手は受けた時点で初手の計時を始める（再送の READY で時計を初期化し直さない）
-    if (!m_setup.iAmBlack || m_phase != Phase::Opening) return;
+    if (!m_setup.iAmBlack || !std::holds_alternative<OpeningPhase>(m_phase)) return;
     if (!state0Hash || m_line.size() != 1 || *state0Hash != m_line.at(0).state.hash()) {
         return failWithError(ErrorCode::StateConflict, 0);
     }
-    m_phase = Phase::Playing;
+    m_phase = PlayingPhase{};
     m_timer.startMyTurn(now());
     emitEvent(MatchEvent{MatchEvent::Type::Ready, {}, 0, std::nullopt});
 }
@@ -608,7 +572,7 @@ void Match::handleReady(const CborValue& body)
 
 bool Match::proposeResult(Outcome outcome, Cause cause)
 {
-    if (m_phase != Phase::Playing || m_result.agreed || m_line.isEmpty()) return false;
+    if (!std::holds_alternative<PlayingPhase>(m_phase) || m_result.agreed || m_line.isEmpty()) return false;
     // 自分の未確認の着手がある間は提案しない
     if (m_pending) return false;
     // 棋譜から終局が決まっていれば、その結果のほかは提案しない（投了・時間切れ・合意の申し出で、棋譜と食い違う結果に
@@ -665,7 +629,8 @@ std::optional<Cause> Match::offerAwaitingAnswer() const
 {
     // 自分の提案は1つだけ持つ（申し出の後で時間切れなどを提案したら、申し出はもう待っていない）。再接続の間は、
     // つなぎ直した後に送り直すので、待っているものとして扱う
-    if ((m_phase != Phase::Playing && m_phase != Phase::Reconnecting) || m_result.agreed || !m_result.myProposal) {
+    if ((!std::holds_alternative<PlayingPhase>(m_phase) && !std::holds_alternative<ReconnectingPhase>(m_phase))
+        || m_result.agreed || !m_result.myProposal) {
         return std::nullopt;
     }
     const Cause cause = m_result.myProposal->cause;
@@ -680,7 +645,7 @@ void Match::answerOffer(bool accept)
     m_result.opponentOffer.reset();
     m_result.offersBeforeAnswer = 0;
     // 回線が切れている間は承諾を送れないので、一致させない（つなぎ直した後に相手が申し出を送り直し、もう一度尋ねる）
-    if (accept && m_phase == Phase::Playing && m_line.isCurrent(offered) && !m_pending) {
+    if (accept && std::holds_alternative<PlayingPhase>(m_phase) && m_line.isCurrent(offered) && !m_pending) {
         acceptProposal(offered);
         return;
     }
@@ -692,7 +657,7 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
     if (m_result.agreed) return;   // 結果の一致の後は、別の結果に同意しない
     // 結果の提案を受けるのは、READY を交わして対局が始まった後だけ。開始の手続きの途中の提案（先手が READY を待つ
     // 間の「先手の時間切れ」など）には同意しない
-    if (m_phase != Phase::Playing) return decline(bodyHash);
+    if (!std::holds_alternative<PlayingPhase>(m_phase)) return decline(bodyHash);
     const std::optional<FinalResult> result = FinalResult::fromCbor(body);
     // 古い手数の提案・形の合わない提案には同意しない（対局は続く）
     if (!result || m_line.isEmpty() || !m_line.isCurrent(*result)) return decline(bodyHash);
@@ -755,12 +720,11 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
 void Match::agree(const FinalResult& result)
 {
     // 結果に署名するのは、対局が始まった後に1回だけ（呼ぶ側も確かめている）
-    if (m_result.agreed || m_phase != Phase::Playing) return;
+    if (m_result.agreed || !std::holds_alternative<PlayingPhase>(m_phase)) return;
     // 1. gameId -> resultDigest を永続化する（以後、この対局で別の結果に署名しない）
     if (!persist(RecordKinds::resultDigest(result))) return failWithError(ErrorCode::StorageError, result.ply);
     m_result.agreed = result;
-    m_phase = Phase::Finishing;
-    m_result.agreedAt = now();
+    m_phase = FinishingPhase{now()};
     emitEvent(MatchEvent{MatchEvent::Type::ResultAgreed, {}, 0, result});
     // 2. プレイヤー鍵で FinalResult に署名し、RESULT_SIGNATURE を送る
     m_result.mySignature = m_playerKey ? m_playerKey->sign(result.toCbor()) : QByteArray();
@@ -794,160 +758,11 @@ void Match::handleResultSignature(const ResultSignaturePayload& payload)
 
 void Match::abort(ErrorCode reason)
 {
-    if (m_phase == Phase::Finished) return;
-    if (m_phase != Phase::Reconnecting && !m_line.isEmpty()) {
+    if (std::holds_alternative<FinishedPhase>(m_phase)) return;
+    if (!std::holds_alternative<ReconnectingPhase>(m_phase) && !m_line.isEmpty()) {
         sendControl(ControlKind::Abort, ControlBody::abort(lastState().hash(), reason));
     }
     finish(Settlement::Aborted, reason);
-}
-
-// ---------------------------------------------------------------- 再接続
-
-void Match::connectionLost()
-{
-    switch (m_phase) {
-    case Phase::Finished:
-    case Phase::Reconnecting:
-        return;
-    case Phase::Opening:
-        finish(Settlement::Error, ErrorCode::Expired);
-        return;
-    case Phase::Finishing:
-        // 結果は一致している。相手の署名を待たずに、署名のない証跡として閉じる
-        finish(Settlement::SignatureMissing, std::nullopt);
-        return;
-    case Phase::Playing:
-        break;
-    }
-    // 承認のない自分の手を送ってから待っていた時間（切れていた時間を除く）。相手が受け取って考えていたのか、届いて
-    // いなかったのかは区別できない。照合の後に送り直すときに、切断の時間として数える（finishResume）
-    m_unacknowledgedMs = m_pending && m_pending->sent
-                             ? m_timer.observedMs(now()) - m_timer.disconnectedSinceObservingMs(now())
-                             : 0;
-    m_phase = Phase::Reconnecting;
-    m_resync = Resync::AwaitingConnection;
-    m_myRandom.clear();
-    m_timer.disconnected(now());
-    emitEvent(MatchEvent{MatchEvent::Type::Reconnecting, {}, 0, std::nullopt});
-}
-
-void Match::connectionEstablished()
-{
-    if (m_phase != Phase::Reconnecting) return;
-    // 接続ごとに新しい乱数で connectionId を決め直し、制御メッセージの番号を数え直す
-    m_myRandom = Crypto::randomBytes(kNonceSize);
-    m_control.restart();
-    m_resync = Resync::AwaitingHello;
-    send(FrameType::Hello, ReconnectHello{sideCode(me()), m_myRandom}.toCbor());
-}
-
-void Match::handleReconnectHello(const ReconnectHello& hello)
-{
-    if (m_phase != Phase::Reconnecting || m_resync != Resync::AwaitingHello || hello.side != sideCode(them())
-        || hello.connectionRandom == m_myRandom) {
-        return;
-    }
-    m_control.setConnectionId(connectionIdOf(m_gameId, me(), m_myRandom, hello.connectionRandom));
-    // 新しい connectionId に対する RESUME の一局用鍵の署名で、相手を確かめ直す
-    m_resync = Resync::AwaitingResume;
-    sendControl(ControlKind::Resume, ControlBody::resume(lastState().ply, lastState().hash()));
-}
-
-void Match::handleResume(const CborValue& body)
-{
-    const std::optional<ControlBody::Resume> resume = ControlBody::parseResume(body);
-    if (!resume || m_phase != Phase::Reconnecting || m_resync != Resync::AwaitingResume) {
-        return failWithError(ErrorCode::StateConflict, 0);
-    }
-    const quint32 myPly = lastState().ply;
-    if (resume->latestPly > myPly) {
-        // 自分が古い: 足りない分を求める
-        m_resync = Resync::AwaitingSyncChunks;
-        send(FrameType::SyncRequest, SyncRequestPayload{myPly + 1, lastState().hash()}.toCbor());
-        return;
-    }
-    // 相手の最新は自分も持っている: 同じ状態であること
-    if (m_line.at(resume->latestPly).state.hash() != resume->latestStateHash) {
-        return failWithError(ErrorCode::StateConflict, resume->latestPly);
-    }
-    // 同じなら照合は終わり。相手が古ければ、相手の SYNC_REQUEST に応えてから終える
-    if (resume->latestPly == myPly) finishResume();
-    else m_resync = Resync::AwaitingSyncRequest;
-}
-
-void Match::handleSyncRequest(const SyncRequestPayload& request)
-{
-    // 応えるのは、再接続の照合で相手の要求を待っている間の1回だけ（照合の後も何度でも全状態を送り返して、中継の量の
-    // 上限を使わせない。監査 2026-11-13 P17）。それ以外の要求は無視する
-    if (m_phase != Phase::Reconnecting || m_resync != Resync::AwaitingSyncRequest) return;
-    if (request.fromPly == 0 || request.fromPly > lastState().ply
-        || m_line.at(request.fromPly - 1).state.hash() != request.previousStateHash) {
-        return failWithError(ErrorCode::StateConflict, request.fromPly);
-    }
-    // 連続した State を両署名とともに返す（要求の外のデータは送らない）
-    quint32 ply = request.fromPly;
-    while (ply <= lastState().ply) {
-        SyncChunkPayload chunk;
-        while (ply <= lastState().ply && chunk.states.size() < kMaxSyncChunkStates) chunk.states.push_back(m_line.at(ply++));
-        chunk.final = ply > lastState().ply;
-        send(FrameType::SyncChunk, chunk.toCbor());
-    }
-    finishResume();
-}
-
-void Match::handleSyncChunk(const SyncChunkPayload& chunk)
-{
-    if (m_phase != Phase::Reconnecting || m_resync != Resync::AwaitingSyncChunks) {
-        return failWithError(ErrorCode::StateConflict, 0);
-    }
-    for (const SignedState& s : chunk.states) {
-        // 棋譜から終局が決まった局面の後の状態は取り込まない（着手の提案と同じ）
-        if (isDecidedByRecord()) return failWithError(ErrorCode::StateConflict, s.state.ply);
-        if (s.state.ply != lastState().ply + 1 || !verifyApproval(s.state, s.blackApproval, Turn::Black)
-            || !verifyApproval(s.state, s.whiteApproval, Turn::White)
-            || GameRules::checkNext(lastState(), s.state, m_setup.terms) != GameRules::StateCheck::Ok) {
-            return failWithError(ErrorCode::StateConflict, s.state.ply);
-        }
-        // 確認待ちだった自分の手と違う状態は受け入れない（部分署名だけの別の分岐へ巻き戻さない）
-        const bool replacesPending = m_pending && s.state.ply == m_pending->state.state.ply;
-        if (replacesPending && s.state != m_pending->state.state) return failWithError(ErrorCode::StateConflict, s.state.ply);
-        if (!persist(RecordKinds::state(s))) return failWithError(ErrorCode::StorageError, s.state.ply);
-        const bool byMe = isMyTurn();
-        if (replacesPending) m_pending.reset();
-        // 復旧で初めて受理した相手の着手では、自分の手番は今から始める（失われた時刻を推測しない）
-        if (!byMe) m_timer.startMyTurn(now());
-        commit(s);
-        if (m_phase == Phase::Finished) return;
-    }
-    if (chunk.final) finishResume();
-}
-
-void Match::finishResume()
-{
-    if (m_phase != Phase::Reconnecting) return;
-    m_timer.reconnected(now());
-    // 相手の承認のない自分の手は、同じバイト列で送り直し、相手の手番の観測をそこから数え直す（届いていなかった手の
-    // 相手の考慮を、届く前から数えないため）。数え直す前に承認を待った時間は、切断の時間として1局の切断の上限に
-    // 数える。数えないと、相手は承認を返さずに再接続を繰り返すだけで、1手に何分でも考えられる（監査 2026-11-21 S1）
-    if (m_pending) m_timer.addDisconnected(m_unacknowledgedMs);
-    m_unacknowledgedMs = 0;
-    if (m_timer.disconnectedTotalMs(now()) > static_cast<qint64>(NetworkPolicy::v1().disconnectTotalMs)) {
-        m_phase = Phase::Playing;
-        abort(ErrorCode::DisconnectLimit);
-        return;
-    }
-    m_phase = Phase::Playing;
-    emitEvent(MatchEvent{MatchEvent::Type::Resumed, {}, 0, std::nullopt});
-    if (m_pending) {
-        m_pending->sent = false;
-        resendPending();
-    }
-    // 結果を提案していたなら送り直す
-    if (m_result.myProposal) {
-        const FinalResult proposal = *m_result.myProposal;
-        m_result.myProposal.reset();
-        proposeResult(proposal.outcome, proposal.cause);
-    }
 }
 
 } // namespace P2p

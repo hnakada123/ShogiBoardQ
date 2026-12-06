@@ -23,7 +23,7 @@
 
 #include <algorithm>
 
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "changeenginesettingsdialog.h"
 #include "dialogutils.h"
 #include "engineselector.h"
@@ -84,7 +84,7 @@ QWidget* P2pInvitePanel::createConditionBox()
     captioned(nameRow, tr("対局者"), m_playerKind, 3);
     m_engineSettings = new QPushButton(tr("エンジン設定"), box);
     m_engineSettings->setObjectName(QStringLiteral("p2pEngineSettings"));
-    m_engineSettings->setStyleSheet(ButtonStyles::secondaryNeutral());
+    AppTheme::setRole(m_engineSettings, AppTheme::Role::SecondaryAction);
     m_engineSettings->setAutoDefault(false);
     nameRow->addWidget(m_engineSettings);
     layout->addLayout(nameRow);
@@ -127,7 +127,7 @@ QWidget* P2pInvitePanel::createInviteOutBox()
     layout->addWidget(DialogUtils::wrappedLabel(tr("上の条件で招待を作り、相手に伝えます。"), box));
     m_createInvite = new QPushButton(tr("招待を作る"), box);
     m_createInvite->setObjectName(QStringLiteral("p2pCreateInvite"));
-    m_createInvite->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_createInvite, AppTheme::Role::PrimaryAction);
     connect(m_createInvite, &QPushButton::clicked, this, &P2pInvitePanel::onCreateInvite);
     layout->addWidget(m_createInvite);
 
@@ -206,7 +206,7 @@ QWidget* P2pInvitePanel::createInviteInBox()
     layout->addWidget(m_allowPrivate);
     m_connectInvite = new QPushButton(tr("接続する"), box);
     m_connectInvite->setObjectName(QStringLiteral("p2pConnectInvite"));
-    m_connectInvite->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_connectInvite, AppTheme::Role::PrimaryAction);
     m_connectInvite->setEnabled(false);
     connect(m_connectInvite, &QPushButton::clicked, this, &P2pInvitePanel::onConnectInvite);
     layout->addWidget(m_connectInvite);

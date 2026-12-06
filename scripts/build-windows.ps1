@@ -26,7 +26,7 @@
 #
 # Prerequisites:
 #   - Visual Studio 2019/2022（C++ デスクトップ開発）
-#   - Qt 6.x (Widgets, Charts, Network, Multimedia, LinguistTools)
+#   - Qt 6.x (Widgets, Network, Multimedia, LinguistTools)
 #   - CMake 3.16+
 #   - Ninja（推奨）
 #   - Rust 1.85+（rustup の x86_64-pc-windows-msvc）と libsodium 1.0.18+ のビルド済みの配布物（P2P対局）
@@ -534,7 +534,7 @@ $qmCount  = @($deployedFiles | Where-Object { $_.Extension -eq ".qm" }).Count
 Write-Info "ファイル数: exe=$exeCount, dll=$dllCount, qm=$qmCount"
 
 # 必須 DLL の確認
-$requiredDlls = @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Charts.dll", "Qt6Network.dll", "Qt6Multimedia.dll", "Qt6Sql.dll")
+$requiredDlls = @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Network.dll", "Qt6Multimedia.dll", "Qt6Sql.dll")
 $missingDlls = @()
 foreach ($dll in $requiredDlls) {
     if (-not (Test-Path (Join-Path $DEPLOY_DIR $dll))) {

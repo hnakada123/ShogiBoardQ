@@ -3,19 +3,43 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from . import formatting as fmt
 from . import paths
 from .app_client import AppClient
-from .errors import ToolError
+from .tooldefs import TOOL_SPECS, ToolSpec
 
 Result = tuple[str, dict[str, Any]]
+Handler = Callable[[dict[str, Any]], Awaitable[Result]]
 
 
 class AppTools:
     def __init__(self, client: AppClient) -> None:
         self.client = client
+
+    def proxy_handlers(self) -> dict[str, Handler]:
+        """Build handlers for pass-through automation tools directly from TOOL_SPECS metadata."""
+        handlers: dict[str, Handler] = {}
+        for name, spec in TOOL_SPECS.items():
+            if spec.op_kind == "method" and spec.op_name and spec.proxy_template is not None:
+                handlers[name] = self._make_proxy(spec)
+        return handlers
+
+    def _make_proxy(self, spec: ToolSpec) -> Handler:
+        method = spec.op_name
+        assert method is not None
+        template = spec.proxy_template
+        assert template is not None
+        call = self.client.call_queued if spec.queued else self.client.call
+
+        async def _handler(args: dict[str, Any]) -> Result:
+            result = await call(method, args)
+            text = json.dumps(result, ensure_ascii=False) if template == "json" else template.format_map(result)
+            return text, result
+
+        return _handler
 
     async def get_app_state(self, args: dict[str, Any]) -> Result:
         state = await self.client.call("app.state")
@@ -40,10 +64,6 @@ class AppTools:
     async def get_clipboard(self, args: dict[str, Any]) -> Result:
         result = await self.client.call("clipboard.get", args)
         return (result["text"] or f"Clipboard image: {result['image_width']} x {result['image_height']}"), result
-
-    async def edit_table_cell(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("widget.editCell", args)
-        return f"Queued table edit: {result['object_name']}.", result
 
     async def set_position(self, args: dict[str, Any]) -> Result:
         result = await self.client.call("position.set", {"sfen": args["sfen"], "discard_unsaved": bool(args.get("discard_unsaved"))})
@@ -126,60 +146,12 @@ class AppTools:
         ]
         return "Allowed actions:\n" + "\n".join(lines), result
 
-    async def trigger_action(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("action.trigger", {"name": args["name"]})
-        return f"Triggered {result.get('name')}.", result
-
-    async def click_board_square(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("board.click", args)
-        return f"Queued board click on {result['target']}: file {result['file']}, rank {result['rank']}.", result
-
-    async def click_dialog_button(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("dialog.clickButton", args)
-        return f"Queued button click: {result['text']}.", result
-
-    async def show_dock(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("widget.showDock", args)
-        return f"Queued dock display: {result['object_name']}.", result
-
     async def list_docks(self, args: dict[str, Any]) -> Result:
         result = await self.client.call("dock.list")
         lines = [f"{d['object_name']}: {d['title']}, area={d['area']}, "
                  f"floating={d['floating']}, hidden={d['hidden']}, exposed={d['exposed']}"
                  for d in result["docks"]]
         return "\n".join(lines), result
-
-    async def configure_dock(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("dock.configure", args)
-        return f"Queued dock operation: {result['object_name']}.", result
-
-    async def click_widget(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("widget.click", args)
-        return f"Queued click: {result['object_name']}.", result
-
-    async def set_widget_value(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("widget.setValue", args)
-        return f"Queued value change: {result['object_name']}.", result
-
-    async def click_table_cell(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("widget.clickCell", args)
-        return f"Queued cell click: {result['object_name']}.", result
-
-    async def list_menu_actions(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call("menu.items", args)
-        return json.dumps(result, ensure_ascii=False), result
-
-    async def select_menu_action(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("menu.select", args)
-        return f"Queued menu action: {result['text']}.", result
-
-    async def menu_favorites(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call("menu.favorites", args)
-        return json.dumps(result, ensure_ascii=False), result
-
-    async def click_branch_node(self, args: dict[str, Any]) -> Result:
-        result = await self.client.call_queued("branch.click", args)
-        return f"Queued branch node click: {result['id']}.", result
 
     async def capture_screenshot(self, args: dict[str, Any]) -> Result:
         output_dir = paths.resolve_output_dir(args.get("output_dir"))

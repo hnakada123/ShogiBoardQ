@@ -2,17 +2,19 @@
 /// @brief 自動化 API のウィンドウ列挙・ウィジェット内容取得ヘルパの実装
 
 #include "automationwidgets.h"
+#include "automationactionpolicy.h"
 #include "automationcontext.h"
 #include "automationdispatcher.h"
+#include "automationmeta.h"
 #include "automationparams.h"
-#include "automationactionpolicy.h"
+#include "automationselectorregistry.h"
 #include "automationwidgetadapters.h"
 #include "plaintooltip.h"
 
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
-#include <QAbstractItemView>
 #include <QCompleter>
 #include <QDialog>
 #include <QLineEdit>
@@ -25,7 +27,7 @@ QString widgetActionName(QWidget* widget)
 {
     if (auto* button = qobject_cast<QToolButton*>(widget); button && button->defaultAction())
         return button->defaultAction()->objectName();
-    return widget->property("automationAction").toString();
+    return AutomationMeta::actionName(widget);
 }
 
 } // namespace
@@ -48,8 +50,12 @@ QList<QWidget*> AutomationWidgets::visibleWindows()
 QWidget* AutomationWidgets::findWindow(const QString& nameOrTitle)
 {
     const QList<QWidget*> windows = visibleWindows();
+    if (nameOrTitle.startsWith(QLatin1String("@widget-"))) {
+        auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrTitle));
+        if (candidate && windows.contains(candidate)) return candidate;
+    }
     for (QWidget* w : windows) {
-        if (w->objectName() == nameOrTitle || selector(w) == nameOrTitle) return w;
+        if (w->objectName() == nameOrTitle) return w;
     }
     for (QWidget* w : windows) {
         if (!nameOrTitle.isEmpty() && w->windowTitle().contains(nameOrTitle, Qt::CaseInsensitive)) return w;
@@ -111,28 +117,24 @@ QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& obje
     return array;
 }
 
-namespace AutomationWidgets {
-
-QString selector(QObject* object)
+QString AutomationWidgets::selector(QObject* object)
 {
-    static quint64 nextId = 0; // 自動化APIはメインスレッドでのみ呼ばれる。
-    constexpr auto key = "_automationSelector";
-    QString id = object->property(key).toString();
-    if (id.isEmpty()) {
-        id = QStringLiteral("@widget-%1").arg(++nextId);
-        object->setProperty(key, id);
-    }
-    return id;
+    return AutomationSelectorRegistry::instance().selectorFor(object);
 }
 
-QWidget* findWidget(QWidget* root, const QString& nameOrSelector)
+QWidget* AutomationWidgets::findWidget(QWidget* root, const QString& nameOrSelector)
 {
     if (!root) return nullptr;
+    if (nameOrSelector.startsWith(QLatin1String("@widget-"))) {
+        auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrSelector));
+        if (candidate && (candidate == root || root->isAncestorOf(candidate))) return candidate;
+        return nullptr;
+    }
     QList<QWidget*> candidates = root->findChildren<QWidget*>();
     candidates.prepend(root);
     QWidget* found = nullptr;
     for (auto* widget : std::as_const(candidates)) {
-        if (widget->objectName() != nameOrSelector && selector(widget) != nameOrSelector) continue;
+        if (widget->objectName() != nameOrSelector) continue;
         if (found) throw AutomationError(ErrorKind::InvalidArgument,
             QStringLiteral("Ambiguous widget name; use its selector from widget.text"));
         found = widget;
@@ -140,7 +142,7 @@ QWidget* findWidget(QWidget* root, const QString& nameOrSelector)
     return found;
 }
 
-QWidget* requireWidget(const AutomationContext& context, const QJsonObject& params, bool interactive)
+QWidget* AutomationWidgets::requireWidget(const AutomationContext& context, const QJsonObject& params, bool interactive)
 {
     QWidget* window = requireWindow(context, params.value(QStringLiteral("target")).toString());
     const QString name = AutomationParams::requireString(params, QStringLiteral("widget"));
@@ -151,7 +153,7 @@ QWidget* requireWidget(const AutomationContext& context, const QJsonObject& para
     return widget;
 }
 
-QWidget* requireWindow(const AutomationContext& context, const QString& target)
+QWidget* AutomationWidgets::requireWindow(const AutomationContext& context, const QString& target)
 {
     if (target.isEmpty() || target == QLatin1String("main")) return context.mainWindow;
     QWidget* window = AutomationWidgets::findWindow(target);
@@ -162,19 +164,18 @@ QWidget* requireWindow(const AutomationContext& context, const QString& target)
     return window;
 }
 
-bool isSensitive(const QWidget* widget)
+bool AutomationWidgets::isSensitive(const QWidget* widget)
 {
     if (!widget) return false;
-    if (widget->property("automationSensitive").toBool()) return true;
+    if (AutomationMeta::access(widget) == AutomationMeta::Access::Sensitive) return true;
     const auto* edit = qobject_cast<const QLineEdit*>(widget);
     return edit && edit->echoMode() != QLineEdit::Normal;
 }
 
-void requireInteractive(QWidget* widget, bool allowPopup, bool allowSensitiveWrite)
+void AutomationWidgets::requireInteractive(QWidget* widget, bool allowPopup, bool allowSensitiveWrite)
 {
-    // エンジンへ生のコマンドを送る欄とファイルの置き場所を渡す欄は、エンジンにファイルを書かせられる（DebugLogFile など）。
-    // 読みも書きもさせない（セキュリティ監査 V26）
-    if (widget && widget->property("automationForbidden").toBool())
+    // エンジンへ生のコマンドを送る欄・ファイルの置き場所・エンジン追加ボタンは、読みも書きもさせない（セキュリティ監査 V26 / S8）
+    if (widget && AutomationMeta::access(widget) == AutomationMeta::Access::Forbidden)
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("This control is not available through automation"));
     if (isSensitive(widget) && !(allowSensitiveWrite && qobject_cast<QLineEdit*>(widget)))
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Sensitive controls are not accessible through automation"));
@@ -207,5 +208,3 @@ void requireInteractive(QWidget* widget, bool allowPopup, bool allowSensitiveWri
             throw AutomationError(ErrorKind::InvalidState, QStringLiteral("Another popup is active"));
     }
 }
-
-} // namespace AutomationWidgets

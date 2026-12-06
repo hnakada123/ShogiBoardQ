@@ -20,6 +20,7 @@
 #include "kifuanalysissummaryview.h"
 #include "sfenutils.h"
 #include "test_replay.h"
+#include "uisettingsmigrator.h"
 
 namespace {
 /// 平手から4手を解析した結果（開始局面・先手の最善手・後手の疑問手（損失 320）・先手の最善手・後手の最善手と違う手）
@@ -310,6 +311,7 @@ private slots:
     {
         QFETCH(QList<int>, legacy);
         ListSetting<int>{QStringLiteral("KifuAnalysis/columnWidths"), "width"}.set(legacy);
+        UiSettingsMigrator::migrateAll();
         const QList<int> widths = AnalysisSettings::kifuAnalysisColumnWidths()();
         QCOMPARE(widths.size(), int(KifuAnalysisListModel::PvColumn));
         QCOMPARE(widths.value(KifuAnalysisListModel::MoveColumn), 150);

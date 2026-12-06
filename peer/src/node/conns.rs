@@ -28,6 +28,8 @@ pub const MAX_GAME_CONNECTIONS: usize = 8;
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 /// 合言葉の宛先へつながるのを待つ時間（対局ストリームを開く時間は、この後に別に数える）
 pub const CODE_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// 協力ノードから合言葉の招待を引き取るのを待つ時間の上限
+pub const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// 開いた対局ストリームの読み書き（送る列・両方向で共有する状態・受信のタスク）
 pub struct ConnIo {
@@ -151,7 +153,7 @@ struct Open {
 
 enum Stage {
     /// 協力ノードから招待を引き取っている（協力ノードを使う合言葉の connectInvite）
-    Fetching,
+    Fetching { deadline: Instant },
     Dialing(Dialing),
     Waiting(Waiting),
     /// 対局ストリームを開いている（開くタスクの結果を待つ）
@@ -205,13 +207,15 @@ impl Conns {
     // ---------------------------------------------------------------- 始める
 
     /// 協力ノードから招待を引き取ってからつなぐ接続
-    pub fn fetch(&mut self) -> u64 {
-        self.add_with(|_| Stage::Fetching)
+    pub fn fetch(&mut self, now: Instant) -> u64 {
+        self.add_with(|_| Stage::Fetching {
+            deadline: deadline(now, FETCH_TIMEOUT),
+        })
     }
 
     /// 協力ノードから招待を引き取っている接続か（引き取りを待つ間に閉じられていなければ true）
     pub fn is_fetching(&self, conn: u64) -> bool {
-        matches!(self.stages.get(&conn), Some(Stage::Fetching))
+        matches!(self.stages.get(&conn), Some(Stage::Fetching { .. }))
     }
 
     /// 合言葉の宛先へ始めたダイヤル（dials）の結果を待つ接続
@@ -236,7 +240,7 @@ impl Conns {
     /// （閉じられた）何もしないで false
     pub fn proceed(&mut self, conn: u64, start: Result<Outbound, CloseReason>, now: Instant) -> bool {
         match self.stages.get_mut(&conn) {
-            Some(stage) if matches!(stage, Stage::Fetching | Stage::Dialing(_)) => {
+            Some(stage) if matches!(stage, Stage::Fetching { .. } | Stage::Dialing(_)) => {
                 *stage = connect_stage(start, now);
                 true
             }
@@ -489,13 +493,14 @@ impl Conns {
         }
     }
 
-    /// 期限を過ぎた接続（合言葉の宛先へのダイヤル・開く接続を待つ間）を timeout で閉じる。ストリームを開いている
-    /// 途中の期限は、開くタスクが数える
+    /// 期限を過ぎた接続（引き取り待ち・合言葉の宛先へのダイヤル・開く接続を待つ間）を timeout で閉じる。
+    /// ストリームを開いている途中の期限は、開くタスクが数える
     pub fn expire(&mut self, now: Instant) {
         let expired: Vec<u64> = self
             .stages
             .iter()
             .filter(|(_, stage)| match stage {
+                Stage::Fetching { deadline } => now >= *deadline,
                 Stage::Dialing(d) => now >= d.deadline,
                 Stage::Waiting(w) => now >= w.deadline,
                 _ => false,
@@ -510,6 +515,11 @@ impl Conns {
     /// closeConnection: 知らせずに閉じる（あれば true）
     pub fn cancel(&mut self, conn: u64) -> bool {
         self.stages.remove(&conn).is_some()
+    }
+
+    /// 終了時に全接続の送受信ハンドルを解放する（送信タスクへ終端を伝え、受信タスクを停止する）
+    pub fn clear(&mut self) {
+        self.stages.clear();
     }
 
     /// 閉じた接続を取り出す（番号の順。Node が connectionClosed を知らせる）
@@ -571,7 +581,7 @@ mod tests {
         let peer = PeerId::random();
         let mut conns = Conns::default();
         let numbers = [
-            conns.fetch(),
+            conns.fetch(now),
             conns.dial(vec![], vec![ConnectionId::new_unchecked(1)], now),
             conns.connect(Ok(outbound(peer)), now),
             conns.connect(Err(CloseReason::Unreachable), now),
@@ -580,7 +590,7 @@ mod tests {
         assert!(numbers.iter().all(|n| known(&conns, *n)));
         let mut added: usize = 0;
         while conns.has_room() {
-            conns.fetch();
+            conns.fetch(now);
             added = added.saturating_add(1);
         }
         assert_eq!(added, MAX_GAME_CONNECTIONS.saturating_sub(numbers.len()));
@@ -588,7 +598,7 @@ mod tests {
         assert_eq!(conns.take_closed(), vec![closed(4, CloseReason::Unreachable)]);
         assert!(conns.has_room());
         assert!(!known(&conns, 4));
-        assert_eq!(conns.fetch(), 9);
+        assert_eq!(conns.fetch(now), 9);
     }
 
     /// closeConnection で閉じた接続は知らせない。ほかの閉じ方は1回だけ、最初の理由で知らせる
@@ -596,7 +606,7 @@ mod tests {
     fn only_failures_are_reported_once() {
         let now = Instant::now();
         let mut conns = Conns::default();
-        let fetching = conns.fetch();
+        let fetching = conns.fetch(now);
         let dialing = conns.dial(vec![], vec![ConnectionId::new_unchecked(1)], now);
         assert!(conns.cancel(fetching));
         assert!(!conns.cancel(fetching));
@@ -609,15 +619,17 @@ mod tests {
         assert!(!known(&conns, dialing));
     }
 
-    /// 協力ノードからの引き取りを待つ接続は、引き取った後に開く相手が決まる。待つ間に閉じられた接続は進めない
+    /// 協力ノードからの引き取りを待つ接続は、引き取った後に開く相手が決まる。待つ間に閉じられた接続は進めない。
+    /// 引き取りが期限を超えたら timeout で閉じる
     #[test]
     fn fetching_proceeds_unless_cancelled() {
         let now = Instant::now();
         let peer = PeerId::random();
         let mut conns = Conns::default();
-        let first = conns.fetch();
-        let second = conns.fetch();
-        let third = conns.fetch();
+        let first = conns.fetch(now);
+        let second = conns.fetch(now);
+        let third = conns.fetch(now);
+        let stalled = conns.fetch(now);
         assert!(conns.is_fetching(first));
         assert!(conns.proceed(first, Ok(outbound(peer)), now));
         assert!(!conns.is_fetching(first));
@@ -628,6 +640,17 @@ mod tests {
         assert!(!conns.proceed(second, Ok(outbound(peer)), now));
         assert!(conns.proceed(third, Err(CloseReason::NoRelayRoute), now));
         assert_eq!(conns.take_closed(), vec![closed(third, CloseReason::NoRelayRoute)]);
+        // 引き取り待ち（stalled）も待機中（first）も 30 秒で timeout になる
+        conns.expire(later(now, 29));
+        assert!(conns.is_fetching(stalled));
+        conns.expire(later(now, 30));
+        assert_eq!(
+            conns.take_closed(),
+            vec![
+                closed(first, CloseReason::Timeout),
+                closed(stalled, CloseReason::Timeout)
+            ]
+        );
     }
 
     /// 合言葉: 最初につながった相手と鍵がそろったら開く段階へ進める。2本目からの接続は閉じる

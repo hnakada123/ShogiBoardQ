@@ -4,7 +4,7 @@
 /// @file p2pidentitydialog.h
 /// @brief P2P対局のプレイヤー鍵を作る・読み込むダイアログ（初回の準備と、パスフレーズの入力。実装仕様 5.2節・11章）
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "p2pidentitystore.h"
 
@@ -21,7 +21,7 @@ class QRadioButton;
  * ファイルを読める者が鍵を使えることを示す。読み込むとき（Unlock）はパスフレーズを入れてもらう。
  * パスフレーズは鍵の読み込みにだけ使い、保存しない。鍵の導出は GUI スレッドの外で行う（P2pIdentityStore）。
  */
-class P2pIdentityDialog : public QDialog
+class P2pIdentityDialog : public AppDialog
 {
     Q_OBJECT
 public:

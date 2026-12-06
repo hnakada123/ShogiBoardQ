@@ -18,7 +18,7 @@
 #include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "flowlayout.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkingtableview.h"
@@ -247,8 +247,7 @@ void ConsiderationPanel::buildToolbarControls()
     m_btnEngineSettings = new QPushButton(tr("エンジン設定"), m_considerationToolbar);
     m_btnEngineSettings->setObjectName(QStringLiteral("considerationEngineSettings"));
     m_btnEngineSettings->setToolTip(tr("選択したエンジンの設定を変更します"));
-    m_btnEngineSettings->setStyleSheet(ButtonStyles::panelToolButton()
-        + QStringLiteral("QPushButton { padding: 2px 8px; }"));
+    AppTheme::setRole(m_btnEngineSettings, AppTheme::Role::PanelToolPadded);
 
     // 時間無制限ラジオボタン
     m_unlimitedTimeRadioButton = new QRadioButton(tr("時間無制限"), m_considerationToolbar);
@@ -301,7 +300,7 @@ void ConsiderationPanel::buildToolbarControls()
     m_btnStopConsideration->setObjectName(QStringLiteral("considerationStartStop"));
     m_btnStopConsideration->setText(tr("検討開始"));
     m_btnStopConsideration->setToolTip(tr("検討を開始します"));
-    m_btnStopConsideration->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(m_btnStopConsideration, AppTheme::Role::PrimaryAction);
     connect(m_btnStopConsideration, &QToolButton::clicked, this, &ConsiderationPanel::onRunButtonClicked);
 }
 

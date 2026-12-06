@@ -11,6 +11,7 @@
 #include "p2pbuildexpiry.h"
 #include "p2pidentitystore.h"
 #include "p2pplayerprofile.h"
+#include "p2pschema_generated.h"
 #include "peeripc.h"
 
 namespace {
@@ -33,6 +34,7 @@ P2pLobbyService::P2pLobbyService(const Deps& deps, P2pPlayerProfile* profile, QO
         connect(m_deps.activity, &AppActivityState::changed, this, &P2pLobbyService::statusChanged);
     }
     if (m_deps.game) {
+        connect(m_deps.game, &P2pGameCoordinator::gameStarted, this, &P2pLobbyService::onGameStarted);
         connect(m_deps.game, &P2pGameCoordinator::resultAgreed, this, &P2pLobbyService::onGameReleased);
         connect(m_deps.game, &P2pGameCoordinator::gameFinished, this, &P2pLobbyService::onGameReleased);
         connect(m_deps.game, &P2pGameCoordinator::inviteRefused, this, &P2pLobbyService::onInviteRefused);
@@ -59,7 +61,7 @@ P2pLobbyService::StartFailure P2pLobbyService::begin(const QString& networkName,
     if (!canBegin()) return StartFailure::Busy;
 
     m_networkName = networkName;
-    m_bootstrap = bootstrap.mid(0, 16);
+    m_bootstrap = bootstrap.mid(0, static_cast<qsizetype>(P2p::Schema::Ipc::kMaxBootstrap));
     m_relayOnly = relayOnly;
     m_localProfile = network->local;
     m_status = Status::Starting;
@@ -98,11 +100,20 @@ P2pLobbyService::StartFailure P2pLobbyService::begin(const QString& networkName,
     return StartFailure::None;
 }
 
+void P2pLobbyService::resetTransientState()
+{
+    m_inviteActive = false;
+    m_pendingConnections.clear();
+    m_connectRequests.clear();
+    m_negotiatingAttempt.reset();
+    if (m_networkStatusTimer) m_networkStatusTimer->stop();
+}
+
 void P2pLobbyService::end()
 {
     if (m_deps.game) m_deps.game->leaveGame();
     if (m_peer && m_peer->isReady()) m_peer->request(PeerIpc::Requests::cancelInvites());
-    m_inviteActive = false;
+    resetTransientState();
     if (m_peer) m_peer->stop();
     m_status = Status::Off;
     m_lease.reset();
@@ -141,8 +152,14 @@ void P2pLobbyService::onActivityRevoked(QObject* owner)
     }
 }
 
+void P2pLobbyService::onGameStarted()
+{
+    m_negotiatingAttempt.reset();
+}
+
 void P2pLobbyService::onGameReleased()
 {
+    m_negotiatingAttempt.reset();
     if (m_status == Status::Online) holdConnectionActivity();
 }
 
@@ -251,9 +268,7 @@ void P2pLobbyService::onPeerFailed(PeerProcess::Failure failure, const QString& 
     if (m_deps.game) {
         m_deps.game->leaveGame();
     }
-    m_inviteActive = false;
-    m_pendingConnections.clear();
-    m_connectRequests.clear();
+    resetTransientState();
     emit peerFailed(failure, detail);
     emit statusChanged();
 }
@@ -365,6 +380,7 @@ void P2pLobbyService::handleNotification(const PeerIpc::ConnectionOpened& opened
         request->opponentPeerIdBytes = opened.peerIdBytes;
         request->role = P2p::kRoleHost;
         request->viaRelay = opened.viaRelay;
+        m_negotiatingAttempt.reset();
         if (!m_deps.game->startNegotiation(*request)) rejectConnection(connection, P2p::ErrorCode::Busy);
         return;
     }
@@ -379,6 +395,7 @@ void P2pLobbyService::handleNotification(const PeerIpc::ConnectionOpened& opened
     request.role = P2p::kRoleHost;
     request.viaRelay = opened.viaRelay;
     request.mine = m_inviteConditions;
+    m_negotiatingAttempt.reset();
     if (!m_deps.game->startNegotiation(request)) rejectConnection(connection, P2p::ErrorCode::Busy);
 }
 

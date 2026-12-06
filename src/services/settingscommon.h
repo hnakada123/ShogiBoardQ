@@ -20,8 +20,14 @@ namespace SettingsCommon {
 QString settingsFilePath();
 
 /// 共有 QSettings インスタンスへの参照を返します。
-/// 各ドメイン設定の実装から使用されます。
+/// AppPaths::configDirectory() が変化した場合は新しいパスのインスタンスへ切り替えます。
 QSettings& openSettings();
+
+/// 共有 QSettings の未反映変更をディスクへ同期します。
+void sync();
+
+/// 共有 QSettings のメモリキャッシュを破棄し、次回アクセス時にディスクから読み直します。
+void reload();
 
 /// 利用者が付けた名前（エンジン名・ドックのレイアウト名）を設定のキーの1つの区切りにする。
 /// 「/」「\」はグループの区切りになるので、「%」とともに %2F・%5C・%25 にする（戻すのは unescapeKey）

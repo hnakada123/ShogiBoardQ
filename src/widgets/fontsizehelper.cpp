@@ -29,6 +29,14 @@ void FontSizeHelper::setFontSize(int size)
     emit fontSizeChanged(m_fontSize);
 }
 
+void FontSizeHelper::syncFontSize(int size)
+{
+    const int clamped = std::clamp(size, m_minSize, m_maxSize);
+    if (clamped == m_fontSize) return;
+    m_fontSize = clamped;
+    emit fontSizeChanged(m_fontSize);
+}
+
 bool FontSizeHelper::increase()
 {
     if (m_fontSize + m_step > m_maxSize) return false;

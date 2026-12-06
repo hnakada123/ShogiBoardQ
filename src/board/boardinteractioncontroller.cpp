@@ -47,15 +47,12 @@ std::optional<UsiMove> BoardInteractionController::moveFromClick(const QPoint& f
 {
     if (!m_board) return std::nullopt;
     const Turn mover = m_board->currentPlayer();
-    const bool onBoard = from.x() >= 1 && from.x() <= BoardConstants::kBoardSize
-        && from.y() >= 1 && from.y() <= BoardConstants::kBoardSize;
-    // 駒台から打てるのは手番の側の駒台の駒（玉は打てない。並びは BoardCoordinates）
-    const int ownStand = mover == Turn::Black ? kBlackStandFile : kWhiteStandFile;
-    const Piece standPiece =
-        from.x() == ownStand ? BoardCoordinates::standPieceAt(from.x(), from.y()) : Piece::None;
-    const bool fromHand = standPiece != Piece::None && pieceKind(standPiece) != PieceKind::King;
+    const BoardLocation fromLoc = BoardCoordinates::locationFromSquare(from);
+    const BoardLocation toLoc = BoardCoordinates::locationFromSquare(to);
+    // 駒台から打てるのは手番の側の駒台の駒（玉は打てない）
+    const bool fromHand = fromLoc.isStand(mover) && pieceKind(fromLoc.piece) != PieceKind::King;
     const std::optional<UsiMove> candidate =
-        (onBoard || fromHand) ? BoardCoordinates::usiMoveFromSquares(from, to, false) : std::nullopt;
+        (fromLoc.isBoard() || fromHand) ? BoardCoordinates::usiMoveFromLocations(fromLoc, toLoc, false) : std::nullopt;
     if (!candidate) {
         qCDebug(lcBoard) << "moveFromClick: not a move" << from << to;
         return std::nullopt;
@@ -100,24 +97,24 @@ void BoardInteractionController::onLeftClick(const QPoint& pt)
         return;
     }
 
-    // 駒台クリック時：枚数0を弾く（1stクリックのときのみ）
-    if (!m_waitingSecondClick && pt.x() >= kBlackStandFile) {
-        const Piece piece = m_board->pieceCharacter(pt.x(), pt.y());
-        if (!m_board->isPieceAvailableOnStand(piece, pt.x())) {
-            return; // 持ち駒がないマスはドラッグさせない
-        }
+    const BoardLocation loc = BoardCoordinates::locationFromSquare(pt);
+    if (!loc.isValid()) return;
+
+    // 駒台・駒箱クリック時：枚数0を弾く（1stクリックのときのみ）
+    if (!m_waitingSecondClick && loc.isOffBoard() && !m_board->isPieceAvailable(loc)) {
+        return; // 持ち駒・在庫がないマスはドラッグさせない
     }
 
     if (!m_waitingSecondClick) {
         // 1stクリック：選択＆ドラッグ開始。つまむ駒は盤の局面から決めるので、確認待ちの手の表示が残っていればやめる
         clearSentMove();
-        m_view->startDrag(pt);
+        m_view->startDrag(loc);
         m_waitingSecondClick = true;
 
-        selectPieceAndHighlight(pt);
+        selectPieceAndHighlight(loc);
 
-        // 空白マス等で m_clickPoint が設定されなかった場合はドラッグをキャンセル
-        if (m_clickPoint.isNull() || m_clickPoint != pt) {
+        // 空白マス等で m_selectedLocation が設定されなかった場合はドラッグをキャンセル
+        if (!m_selectedLocation.isValid() || m_selectedLocation != loc) {
             finalizeDrag();
             return;
         }
@@ -125,15 +122,15 @@ void BoardInteractionController::onLeftClick(const QPoint& pt)
         return;
     }
 
-    // 2ndクリック：同一マスならキャンセル扱い
+    // 2ndクリック：同一位置ならキャンセル扱い
     m_waitingSecondClick = false;
-    if (pt == m_clickPoint) {
+    if (loc == m_selectedLocation) {
         finalizeDrag();
         return;
     }
 
     // 行き先へ渡す（指すのは行き先。結果は onMoveApplied で返る）
-    const QPoint from = m_clickPoint;
+    const QPoint from = BoardCoordinates::squareFromLocation(m_selectedLocation);
     const QPoint to   = pt;
     clearLegalMoveHighlights();
 
@@ -171,8 +168,9 @@ void BoardInteractionController::onMoveApplied(const QPoint& from, const QPoint&
 
 void BoardInteractionController::showMoveHighlights(const QPoint& from, const QPoint& to)
 {
-    // from が有効な座標かチェック（盤上: 1-9, 駒台: 10-11）。駒打ちで座標が取れなければ移動元は出さない
-    const bool validFrom = (from.x() >= 1 && from.x() <= 11 && from.y() >= 1 && from.y() <= 9);
+    // from が盤上または駒台なら移動元を出す（駒箱や無効位置は出さない）
+    const BoardLocation fromLoc = BoardCoordinates::locationFromSquare(from);
+    const bool validFrom = fromLoc.isBoard() || fromLoc.isStand();
     ShogiViewHighlighting* highlighting = m_view->highlighting();
     highlighting->setHighlights(BoardHighlightLayer::LastMoveFrom, validFrom ? QList<QPoint>{from} : QList<QPoint>{});
     highlighting->setHighlights(BoardHighlightLayer::LastMoveTo, {to});
@@ -245,7 +243,7 @@ void BoardInteractionController::clearSelectionHighlight()
 {
     clearLegalMoveHighlights();
     m_waitingSecondClick = false;
-    m_clickPoint = QPoint();
+    m_selectedLocation = BoardLocation::none();
     // 選択だけ消し、直前の手のハイライトは残す
     m_view->highlighting()->setHighlights(BoardHighlightLayer::Selection, {});
 }
@@ -254,41 +252,37 @@ void BoardInteractionController::clearSelectionHighlight()
 // プライベートヘルパ
 // ======================================================================
 
-void BoardInteractionController::selectPieceAndHighlight(const QPoint& field)
+void BoardInteractionController::selectPieceAndHighlight(const BoardLocation& loc)
 {
     auto* board = m_board;
-    const int file = field.x();
-    const int rank = field.y();
-    const Piece value = board->pieceCharacter(file, rank);
+    const Piece value = board->pieceAt(loc);
 
-    // 局面編集でないとき、相手の駒台は触らせない
+    // 局面編集でないとき、相手の駒台・駒箱は触らせない
     if (!isEditing()) {
         const Turn turn = m_board->currentPlayer();
-        const bool isMyStand = (turn == Turn::Black && file == kBlackStandFile)
-                               || (turn == Turn::White && file == kWhiteStandFile);
-        if ((file >= kBlackStandFile) && !isMyStand) {
-            m_clickPoint = QPoint();
+        if (loc.isOffBoard() && !loc.isStand(turn)) {
+            m_selectedLocation = BoardLocation::none();
             finalizeDrag();
             return;
         }
     }
 
-    // 駒台：枚数0は無視
-    const bool isStand = (file >= kBlackStandFile);
-    if (isStand && !board->isPieceAvailableOnStand(value, file)) {
-        m_clickPoint = QPoint();
+    // 駒台・駒箱：枚数0は無視
+    if (loc.isOffBoard() && !board->isPieceAvailable(loc)) {
+        m_selectedLocation = BoardLocation::none();
         return;
     }
 
     // 盤上の空白は選択しない
     if (value == Piece::None) {
-        m_clickPoint = QPoint();
+        m_selectedLocation = BoardLocation::none();
         return;
     }
 
     // 選択状態を保持してハイライトする
-    m_clickPoint = field;
-    m_view->highlighting()->setHighlights(BoardHighlightLayer::Selection, {field});
+    m_selectedLocation = loc;
+    m_view->highlighting()->setHighlights(BoardHighlightLayer::Selection,
+                                          {BoardCoordinates::squareFromLocation(loc)});
     refreshLegalMoveHighlights();
 }
 
@@ -307,7 +301,7 @@ void BoardInteractionController::clearLegalMoveHighlights()
 void BoardInteractionController::refreshLegalMoveHighlights()
 {
     clearLegalMoveHighlights();
-    if (!m_legalMovesVisible || !m_waitingSecondClick || m_clickPoint.isNull() || !m_view || !m_board
+    if (!m_legalMovesVisible || !m_waitingSecondClick || !m_selectedLocation.isValid() || !m_view || !m_board
         || isEditing() || !acceptsInput()) return;
 
     const Turn mover = m_board->currentPlayer();
@@ -316,7 +310,7 @@ void BoardInteractionController::refreshLegalMoveHighlights()
     // 合法手生成は1回だけ行い、選択中の駒から指せる行き先を盤の並び順（段→筋）で重複なく集める。
     std::array<bool, Position::kSquareCount> seen{};
     for (const UsiMove& move : moves) {
-        if (BoardCoordinates::fromSquare(move, mover) != m_clickPoint) continue;
+        if (BoardCoordinates::fromLocation(move, mover) != m_selectedLocation) continue;
         const int idx = Position::indexOf(move.to);
         if (idx >= 0) seen[static_cast<std::size_t>(idx)] = true;
     }

@@ -211,7 +211,8 @@ signals:
 private slots:
     /// 既知の相手の記録が変わった（交渉の相手をブロックした・友だちから外したら、交渉をやめる）
     void onKnownPeersChanged();
-    void onTick();
+    void onDeadline();
+    void onClockWatch();
     void onEngineInitialized();
     void onEngineError(const QString& message);
     void onEngineMoveReady(const UsiMatchMove& move);
@@ -247,6 +248,9 @@ private:
     void finishMatchRuntime(const P2p::FinalResult* result);
     void saveEvidence();
     void resetMatch();
+    /// 次の締切時刻に合わせて単発タイマーを再武装する
+    void armNextDeadline();
+    void stopTimers();
     /// 計時の連続性を失った（スリープ・時計の飛び）なら true（実装仕様 7.3節）
     bool clockDiscontinuity();
 
@@ -262,7 +266,8 @@ private:
 
     Phase m_phase = Phase::Idle;
     QElapsedTimer m_elapsed;
-    QTimer* m_ticker = nullptr;
+    QTimer* m_deadlineTimer = nullptr;     ///< 交渉期限・Match::nextDeadline()・再接続試行用の単発タイマー
+    QTimer* m_clockWatchTimer = nullptr;   ///< スリープ・OS 時計飛び監視専用の低頻度タイマー（5秒間隔）
     quint64 m_connection = 0;
     QString m_opponentPeerId;
     QString m_opponentDisplayName;

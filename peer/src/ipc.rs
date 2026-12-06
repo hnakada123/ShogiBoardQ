@@ -3,24 +3,26 @@
 //! 4バイトのネットワークバイト順の長さ＋UTF-8 の JSON。外枠（版・世代・知らないメソッド・上限）の違反は
 //! 終了コード 2 で終わる。引数の形の違いはエラーの応答（invalid_request）で返す。
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::collections::VecDeque;
 
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use sbq_protocol::invite::InviteError;
+use sbq_protocol::schema_generated::ipc as schema;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
 
+use crate::game::PendingBytesGuard;
+
 /// 1メッセージの上限（バイト）
-pub const MAX_MESSAGE_BYTES: usize = 128 * 1024;
+pub const MAX_MESSAGE_BYTES: usize = schema::MAX_MESSAGE_BYTES;
 /// IPC の版
-pub const IPC_VERSION: u64 = 6;
+pub const IPC_VERSION: u64 = schema::VERSION;
 /// start の bootstrap（利用者が指定した協力ノード）の上限（ipc.md 3章）
-pub const MAX_BOOTSTRAP: usize = 16;
+pub const MAX_BOOTSTRAP: usize = schema::MAX_BOOTSTRAP;
 
 /// 読み取りの失敗
 #[derive(Debug, PartialEq, Eq)]
@@ -118,23 +120,24 @@ pub enum Method {
 
 impl Method {
     fn parse(name: &str) -> Option<Method> {
+        use schema::methods as m;
         Some(match name {
-            "hello" => Method::Hello,
-            "start" => Method::Start,
-            "createInvite" => Method::CreateInvite,
-            "cancelInvites" => Method::CancelInvites,
-            "inspectInvite" => Method::InspectInvite,
-            "connectInvite" => Method::ConnectInvite,
-            "setGamePeer" => Method::SetGamePeer,
-            "connectPeer" => Method::ConnectPeer,
-            "sendFrame" => Method::SendFrame,
-            "closeConnection" => Method::CloseConnection,
-            "createPresence" => Method::CreatePresence,
-            "cancelPresence" => Method::CancelPresence,
-            "connectPresence" => Method::ConnectPresence,
-            "meetPut" => Method::MeetPut,
-            "meetGet" => Method::MeetGet,
-            "shutdown" => Method::Shutdown,
+            m::HELLO => Method::Hello,
+            m::START => Method::Start,
+            m::CREATE_INVITE => Method::CreateInvite,
+            m::CANCEL_INVITES => Method::CancelInvites,
+            m::INSPECT_INVITE => Method::InspectInvite,
+            m::CONNECT_INVITE => Method::ConnectInvite,
+            m::SET_GAME_PEER => Method::SetGamePeer,
+            m::CONNECT_PEER => Method::ConnectPeer,
+            m::SEND_FRAME => Method::SendFrame,
+            m::CLOSE_CONNECTION => Method::CloseConnection,
+            m::CREATE_PRESENCE => Method::CreatePresence,
+            m::CANCEL_PRESENCE => Method::CancelPresence,
+            m::CONNECT_PRESENCE => Method::ConnectPresence,
+            m::MEET_PUT => Method::MeetPut,
+            m::MEET_GET => Method::MeetGet,
+            m::SHUTDOWN => Method::Shutdown,
             _ => return None,
         })
     }
@@ -254,7 +257,7 @@ pub struct MeetGetParams {
 
 /// 語の値（ipc.md の語はこの enum の as_str だけが決める）
 macro_rules! words {
-    ($(#[$doc:meta])* $name:ident { $($variant:ident => $word:literal),+ $(,)? }) => {
+    ($(#[$doc:meta])* $name:ident { $($variant:ident => $word:expr),+ $(,)? }) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum $name {
@@ -273,62 +276,70 @@ macro_rules! words {
 
 words! {
     /// 対局ストリームの経路
-    Route { Direct => "direct", Relay => "relay" }
+    Route { Direct => schema::routes::DIRECT, Relay => schema::routes::RELAY }
 }
 
 words! {
     /// 接続を開いた向き
-    Direction { Inbound => "inbound", Outbound => "outbound" }
+    Direction { Inbound => schema::directions::INBOUND, Outbound => schema::directions::OUTBOUND }
 }
 
 words! {
     /// 接続の由来（招待か、友だちの申し込み（在席の知らせのトークン）か、対局の相手のつなぎ直しか）
-    Origin { Invite => "invite", Friend => "friend", Game => "game" }
+    Origin { Invite => schema::origins::INVITE, Friend => schema::origins::FRIEND, Game => schema::origins::GAME }
 }
 
 words! {
     /// 接続が閉じた理由
     CloseReason {
-        Closed => "closed",
-        Reset => "reset",
-        Timeout => "timeout",
-        Unreachable => "unreachable",
-        NoRelayRoute => "no_relay_route",
-        InvalidFrame => "invalid_frame",
-        RateLimited => "rate_limited",
-        Limit => "limit",
-        Refused => "refused",
+        Closed => schema::close_reasons::CLOSED,
+        Reset => schema::close_reasons::RESET,
+        Timeout => schema::close_reasons::TIMEOUT,
+        Unreachable => schema::close_reasons::UNREACHABLE,
+        NoRelayRoute => schema::close_reasons::NO_RELAY_ROUTE,
+        InvalidFrame => schema::close_reasons::INVALID_FRAME,
+        RateLimited => schema::close_reasons::RATE_LIMITED,
+        Limit => schema::close_reasons::LIMIT,
+        Refused => schema::close_reasons::REFUSED,
     }
 }
 
 words! {
     /// ネットワークの状態
-    NetworkState { Connecting => "connecting", Online => "online", Offline => "offline" }
+    NetworkState {
+        Connecting => schema::network_states::CONNECTING,
+        Online => schema::network_states::ONLINE,
+        Offline => schema::network_states::OFFLINE,
+    }
 }
 
 words! {
     /// インターネットから届くか（AutoNAT）
-    Reachability { Unknown => "unknown", Public => "public", Private => "private" }
+    Reachability {
+        Unknown => schema::reachabilities::UNKNOWN,
+        Public => schema::reachabilities::PUBLIC,
+        Private => schema::reachabilities::PRIVATE,
+    }
 }
 
 words! {
     /// エラーの応答の code（ipc.md 2章の表）
     ErrorCode {
-        InvalidRequest => "invalid_request",
-        InvalidState => "invalid_state",
-        NetworkNotAllowed => "network_not_allowed",
-        BuildExpired => "build_expired",
-        InviteInvalid => "invite_invalid",
-        InviteExpired => "invite_expired",
-        InviteWrongNetwork => "invite_wrong_network",
-        InviteOwn => "invite_own",
-        InviteNotFound => "invite_not_found",
-        InviteNoNode => "invite_no_node",
-        UnknownConnection => "unknown_connection",
-        InvalidFrame => "invalid_frame",
-        RateLimited => "rate_limited",
-        Limit => "limit",
-        Internal => "internal",
+        InvalidRequest => schema::error_codes::INVALID_REQUEST,
+        InvalidState => schema::error_codes::INVALID_STATE,
+        NetworkNotAllowed => schema::error_codes::NETWORK_NOT_ALLOWED,
+        BuildExpired => schema::error_codes::BUILD_EXPIRED,
+        InviteInvalid => schema::error_codes::INVITE_INVALID,
+        InviteExpired => schema::error_codes::INVITE_EXPIRED,
+        InviteWrongNetwork => schema::error_codes::INVITE_WRONG_NETWORK,
+        InviteOwn => schema::error_codes::INVITE_OWN,
+        InviteNotFound => schema::error_codes::INVITE_NOT_FOUND,
+        InviteNoNode => schema::error_codes::INVITE_NO_NODE,
+        UnknownConnection => schema::error_codes::UNKNOWN_CONNECTION,
+        InvalidFrame => schema::error_codes::INVALID_FRAME,
+        RateLimited => schema::error_codes::RATE_LIMITED,
+        Limit => schema::error_codes::LIMIT,
+        Internal => schema::error_codes::INTERNAL,
     }
 }
 
@@ -414,12 +425,13 @@ pub enum Notification<'a> {
 
 impl Notification<'_> {
     fn name(&self) -> &'static str {
+        use schema::notifications as n;
         match self {
-            Notification::NetworkStatus(_) => "networkStatus",
-            Notification::ConnectionOpened { .. } => "connectionOpened",
-            Notification::ConnectionRoute { .. } => "connectionRoute",
-            Notification::FrameReceived { .. } => "frameReceived",
-            Notification::ConnectionClosed { .. } => "connectionClosed",
+            Notification::NetworkStatus(_) => n::NETWORK_STATUS,
+            Notification::ConnectionOpened { .. } => n::CONNECTION_OPENED,
+            Notification::ConnectionRoute { .. } => n::CONNECTION_ROUTE,
+            Notification::FrameReceived { .. } => n::FRAME_RECEIVED,
+            Notification::ConnectionClosed { .. } => n::CONNECTION_CLOSED,
         }
     }
 
@@ -462,116 +474,168 @@ impl Notification<'_> {
     }
 }
 
-/// 書き出しの後に戻す受信キューの量（接続ごとの上限の計算に使う）
-pub struct Release {
-    pub counter: Arc<AtomicUsize>,
-    pub bytes: usize,
+/// 標準入力読み取りタスクから主ループへ送る出来事（タスク内で std::process::exit しない）
+#[derive(Debug)]
+pub enum StdinEvent {
+    Request(Request),
+    /// 標準入力の終端（それ以前に受信した全 Request が順序通りに処理された後に届く）
+    Eof,
+    /// IPC 外枠違反（終了コード 2）
+    Violation,
 }
 
-/// 標準出力へ書くメッセージ
+/// 標準出力キューの容量
+pub const OUT_CHANNEL_CAPACITY: usize = 256;
+/// frameReceived 受信前に空けておく制御応答用の余裕枠
+const OUT_CONTROL_RESERVE: usize = 32;
+
+/// 標準出力へ書くメッセージ（Drop で受信保留バイト数を自動解放する）
 pub struct OutMessage {
     pub bytes: Vec<u8>,
-    pub release: Option<Release>,
+    pub _guard: Option<PendingBytesGuard>,
 }
 
-/// 標準出力への書き手
-#[derive(Clone)]
+/// 標準出力への書き手（プレイヤー通信プロセスの主ループ専用。Out::discard() を持たない）
 pub struct Out {
-    generation: Arc<std::sync::OnceLock<String>>,
-    /// 書き出す列（協力ノードは対局・UI側を持たないので None。何も書かない）
-    tx: Option<mpsc::UnboundedSender<OutMessage>>,
+    generation: String,
+    tx: mpsc::Sender<OutMessage>,
+    /// 同期ハンドラ内で tx が満杯になった際の退避列（ループ末尾の drain().await で必ず書き出す）
+    overflow: VecDeque<OutMessage>,
+    /// 満杯・未送出の networkStatus は最新値1件にコアレスする
+    pending_status: Option<NetworkStatus>,
+    closed: bool,
 }
 
 impl Out {
-    pub fn new(tx: mpsc::UnboundedSender<OutMessage>) -> Out {
+    pub fn new(tx: mpsc::Sender<OutMessage>) -> Out {
         Out {
-            generation: Arc::new(std::sync::OnceLock::new()),
-            tx: Some(tx),
+            generation: "0".to_owned(),
+            tx,
+            overflow: VecDeque::new(),
+            pending_status: None,
+            closed: false,
         }
     }
 
-    /// 何も書かない書き手（IPC を持たない協力ノード）
-    pub fn discard() -> Out {
-        Out {
-            generation: Arc::new(std::sync::OnceLock::new()),
-            tx: None,
+    pub fn set_generation(&mut self, generation: &str) {
+        self.generation = generation.to_owned();
+    }
+
+    /// 出力側が閉じられた（標準出力の書き込み先が消えた）
+    pub fn is_closed(&self) -> bool {
+        self.closed
+    }
+
+    /// 受信フレームを受け入れてよい余裕があるか（バックプレッシャー用）
+    pub fn has_frame_capacity(&self) -> bool {
+        !self.closed && self.overflow.is_empty() && self.tx.capacity() > OUT_CONTROL_RESERVE
+    }
+
+    fn send_value(&mut self, value: &Value, guard: Option<PendingBytesGuard>) {
+        if self.closed {
+            return;
         }
-    }
-
-    pub fn set_generation(&self, generation: &str) {
-        let _ = self.generation.set(generation.to_owned());
-    }
-
-    fn generation(&self) -> String {
-        self.generation.get().cloned().unwrap_or_else(|| "0".to_owned())
-    }
-
-    fn send(&self, value: &Value, release: Option<Release>) {
-        let Some(tx) = &self.tx else {
-            if let Some(r) = release {
-                r.counter.fetch_sub(r.bytes, Ordering::SeqCst);
-            }
+        let Some(bytes) = frame_message(value) else {
+            // guard はここで Drop され pending が自動減算される
+            eprintln!("shogiboardq-peer: dropped an oversized IPC message");
             return;
         };
-        match frame_message(value) {
-            Some(bytes) => {
-                let _ = tx.send(OutMessage { bytes, release });
-            }
-            None => {
-                if let Some(r) = release {
-                    r.counter.fetch_sub(r.bytes, Ordering::SeqCst);
-                }
-                eprintln!("shogiboardq-peer: dropped an oversized IPC message");
-            }
+        let msg = OutMessage { bytes, _guard: guard };
+        if !self.overflow.is_empty() {
+            self.overflow.push_back(msg);
+            return;
+        }
+        match self.tx.try_send(msg) {
+            Ok(()) => {}
+            Err(mpsc::error::TrySendError::Full(msg)) => self.overflow.push_back(msg),
+            Err(mpsc::error::TrySendError::Closed(_)) => self.closed = true,
         }
     }
 
-    pub fn result(&self, request_id: &str, result: Value) {
+    pub fn result(&mut self, request_id: &str, result: Value) {
         let v = json!({
             "protocolVersion": IPC_VERSION,
-            "processGeneration": self.generation(),
+            "processGeneration": &self.generation,
             "requestId": request_id,
             "result": result,
         });
-        self.send(&v, None);
+        self.send_value(&v, None);
     }
 
-    pub fn error(&self, request_id: &str, error: &IpcError) {
+    pub fn error(&mut self, request_id: &str, error: &IpcError) {
         let v = json!({
             "protocolVersion": IPC_VERSION,
-            "processGeneration": self.generation(),
+            "processGeneration": &self.generation,
             "requestId": request_id,
             "error": { "code": error.code.as_str(), "message": error.message },
         });
-        self.send(&v, None);
+        self.send_value(&v, None);
     }
 
-    pub fn notify(&self, notification: Notification<'_>) {
-        self.notify_with_release(notification, None);
+    pub fn notify(&mut self, notification: Notification<'_>) {
+        self.notify_with_guard(notification, None);
     }
 
-    /// 書き出した後に release の量を受信キューから戻す（frameReceived）
-    pub fn notify_with_release(&self, notification: Notification<'_>, release: Option<Release>) {
+    /// 書き出した後に guard の Drop で受信キューの保留量を戻す（frameReceived）
+    pub fn notify_with_guard(&mut self, notification: Notification<'_>, guard: Option<PendingBytesGuard>) {
         let v = json!({
             "protocolVersion": IPC_VERSION,
-            "processGeneration": self.generation(),
+            "processGeneration": &self.generation,
             "notification": notification.name(),
             "params": notification.params(),
         });
-        self.send(&v, release);
+        self.send_value(&v, guard);
+    }
+
+    /// networkStatus は高負荷時に最新1件へコアレスする
+    pub fn notify_status(&mut self, status: NetworkStatus) {
+        if self.closed {
+            return;
+        }
+        if !self.overflow.is_empty() || self.tx.capacity() == 0 {
+            self.pending_status = Some(status);
+            return;
+        }
+        self.pending_status = None;
+        self.notify(Notification::NetworkStatus(status));
+    }
+
+    /// 退避中のメッセージとコアレスされた networkStatus を bounded チャンネルへ流し切る。
+    /// 出力側が閉じていれば false を返す
+    pub async fn drain(&mut self) -> bool {
+        while let Some(msg) = self.overflow.pop_front() {
+            if self.tx.send(msg).await.is_err() {
+                self.overflow.clear();
+                self.pending_status = None;
+                self.closed = true;
+                return false;
+            }
+        }
+        if let Some(status) = self.pending_status.take() {
+            let v = json!({
+                "protocolVersion": IPC_VERSION,
+                "processGeneration": &self.generation,
+                "notification": Notification::NetworkStatus(status).name(),
+                "params": Notification::NetworkStatus(status).params(),
+            });
+            if let Some(bytes) = frame_message(&v) {
+                if self.tx.send(OutMessage { bytes, _guard: None }).await.is_err() {
+                    self.closed = true;
+                    return false;
+                }
+            }
+        }
+        !self.closed
     }
 }
 
-/// 標準出力へ書き続けるタスク
-pub async fn writer_task<W: AsyncWrite + Unpin>(mut writer: W, mut rx: mpsc::UnboundedReceiver<OutMessage>) {
+/// 標準出力へ書き続けるタスク（書き込み失敗時は panic/exit せず終了し、主ループへチャンネル閉鎖で伝える）
+pub async fn writer_task<W: AsyncWrite + Unpin>(mut writer: W, mut rx: mpsc::Receiver<OutMessage>) {
     while let Some(msg) = rx.recv().await {
         let ok = writer.write_all(&msg.bytes).await.is_ok() && writer.flush().await.is_ok();
-        if let Some(r) = msg.release {
-            r.counter.fetch_sub(r.bytes, Ordering::SeqCst);
-        }
+        drop(msg);
         if !ok {
-            // 対局・UI側が読まなくなった（終了した）
-            std::process::exit(0);
+            return;
         }
     }
 }

@@ -4,7 +4,7 @@
 /// @file tsumeplaydialog.h
 /// @brief 詰将棋を1問ずつ解き、正解手順の再生や玉方の別応手の調査を行う対局ダイアログ
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QPointer>
 #include <QTimer>
 
@@ -41,7 +41,7 @@ class TsumeReplyListWindow;
  * 4 ドメインサービス（対局・手順再生・応手一覧調査・ヒント）のライフサイクルと状態導出は
  * 子 QObject の TsumePlayCoordinator へ、手順帯・案内文・棋譜生成のメモ化は TsumeReplayPresenter へ委譲する。
  */
-class TsumePlayDialog : public QDialog, private BoardInputRoute
+class TsumePlayDialog : public AppDialog, private BoardInputRoute
 {
     Q_OBJECT
 public:

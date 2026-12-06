@@ -5,6 +5,7 @@
 #include <QTemporaryDir>
 #include <QFontDatabase>
 #include <QFrame>
+#include <QPushButton>
 
 #include "elidelabel.h"
 #include "applicationfonts.h"
@@ -414,6 +415,28 @@ private slots:
         }
         QVERIFY(view.chrome()->card(Turn::Black)->nameLabel()->geometry().bottom() < view.chrome()->card(Turn::Black)->clockLabel()->geometry().top());
         QVERIFY(view.chrome()->card(Turn::White)->nameLabel()->geometry().bottom() < view.chrome()->card(Turn::White)->clockLabel()->geometry().top());
+    }
+
+    // 非表示にした「編集終了」ボタンの領域がマスクに残らず、盤のクリックを遮らない
+    void hiddenEditExitButtonIsExcludedFromChromeMask()
+    {
+        GameBoard gc;
+        gc.newGame(SfenUtils::hirateSfen());
+        ShogiView view;
+        view.setBoard(gc.board());
+        view.resize(700, 700);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+        view.setEditExitButtonVisible(true);
+        auto* exitBtn = view.chrome()->findChild<QPushButton*>(QStringLiteral("editExitButton"));
+        QVERIFY(exitBtn && !exitBtn->isHidden());
+        const QPoint center = exitBtn->geometry().center();
+        QVERIFY(view.chrome()->mask().contains(center));
+
+        view.setEditExitButtonVisible(false);
+        QVERIFY(exitBtn->isHidden());
+        QVERIFY(!view.chrome()->mask().contains(center));
     }
 };
 

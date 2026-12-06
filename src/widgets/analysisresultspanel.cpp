@@ -13,7 +13,7 @@
 #include "tablemodelutils.h"
 #include "tablestyles.h"
 #include "logcategories.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include <QButtonGroup>
 #include <QEvent>
 #include <QTableView>
@@ -35,9 +35,6 @@
 namespace {
 /// 幅を内容に合わせ、利用者が変えた幅を保存する列（読み筋より前の列）
 constexpr int kSizedColumns = KifuAnalysisListModel::PvColumn;
-static_assert(kSizedColumns == AnalysisSettings::kKifuAnalysisSizedColumns);
-static_assert(KifuAnalysisListModel::MoveColumn == AnalysisSettings::kKifuAnalysisMoveColumn);
-static_assert(KifuAnalysisListModel::CandidateColumn == AnalysisSettings::kKifuAnalysisCandidateColumn);
 
 /// 絞り込みのボタンの組（くっつけて並べ、押しているボタンを濃く塗る）
 QString segmentStyle(bool first, bool last)
@@ -116,7 +113,7 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
 
     m_stopButton = new QPushButton(tr("解析中止"), this);
     m_stopButton->setObjectName(QStringLiteral("analysisStopButton"));
-    m_stopButton->setStyleSheet(ButtonStyles::dangerStop());
+    AppTheme::setRole(m_stopButton, AppTheme::Role::DangerAction);
     m_stopButton->setEnabled(false);
     connect(m_stopButton, &QPushButton::clicked, this, &AnalysisResultsPanel::stopRequested);
 

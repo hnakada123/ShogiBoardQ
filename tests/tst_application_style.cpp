@@ -7,6 +7,8 @@
 #include <QStyleOptionViewItem>
 
 #include "applicationstyle.h"
+#include "apptheme.h"
+#include <QPushButton>
 
 /// アプリ全体のスタイル（Fusion を包み、ドックのボタンのアイコンを使い回す）が、
 /// 見た目を変えずにアイコンを使い回すこと。
@@ -150,6 +152,31 @@ private slots:
         QCOMPARE(expected.size(), 2);
         QVERIFY2(actual.at(0) == expected.at(0), "docked");
         QVERIFY2(actual.at(1) == expected.at(1), "floating");
+    }
+
+    // AppTheme のスタイルシートに空色宣言などの不正 CSS が無く、役割プロパティの付与・切替・解除が正しく動く
+    void appThemeStyleSheetAndRolesAreValid()
+    {
+        const QString& css = AppTheme::styleSheet();
+        QVERIFY(!css.isEmpty());
+        QVERIFY2(!css.contains(QStringLiteral("color: ;")), "empty color declaration in AppTheme QSS");
+        QVERIFY2(!css.contains(QStringLiteral("border-style: dashed")), "panel focus border must not be clobbered by dashed");
+
+        QPushButton button;
+        QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::None);
+        QVERIFY(!AppTheme::hasRole(&button));
+
+        AppTheme::setRole(&button, AppTheme::Role::PrimaryAction);
+        QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::PrimaryAction);
+        QVERIFY(AppTheme::hasRole(&button));
+        QCOMPARE(button.property(AppTheme::kRoleProperty).toString(), QStringLiteral("primary"));
+
+        AppTheme::setRole(&button, AppTheme::Role::SecondaryAction);
+        QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::SecondaryAction);
+
+        AppTheme::setRole(&button, AppTheme::Role::None);
+        QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::None);
+        QVERIFY(!AppTheme::hasRole(&button));
     }
 };
 

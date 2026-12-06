@@ -121,6 +121,21 @@ private slots:
         QCOMPARE(BoardCoordinates::fromSquare(*drop, Turn::Black), QPoint(10, 7));
         QVERIFY(!BoardCoordinates::usiMoveFromSquares(QPoint(10, 8), QPoint(5, 5), false));  // 玉は打てない
         QVERIFY(!BoardCoordinates::usiMoveFromSquares(QPoint(7, 7), QPoint(10, 1), false));  // 駒台へは指せない
+
+        // BoardLocation 型安全 API のラウンドトリップ
+        const BoardLocation boardLoc = BoardLocation::board(7, 7);
+        QVERIFY(boardLoc.isValid() && boardLoc.isBoard() && !boardLoc.isOffBoard());
+        QCOMPARE(BoardCoordinates::locationFromSquare(BoardCoordinates::squareFromLocation(boardLoc)), boardLoc);
+        const BoardLocation standLoc = BoardLocation::stand(Turn::White, Piece::WhiteRook);
+        QVERIFY(standLoc.isValid() && standLoc.isStand(Turn::White) && !standLoc.isStand(Turn::Black));
+        QCOMPARE(BoardCoordinates::locationFromSquare(BoardCoordinates::squareFromLocation(standLoc)), standLoc);
+        const BoardLocation boxLoc = BoardLocation::pieceBox(Piece::WhiteGold);
+        QVERIFY(boxLoc.isValid() && boxLoc.isPieceBox() && boxLoc.piece == Piece::BlackGold);
+        QCOMPARE(BoardCoordinates::locationFromSquare(BoardCoordinates::squareFromLocation(boxLoc)), boxLoc);
+        QVERIFY(!BoardLocation::board(0, 1).isValid());
+        QVERIFY(!BoardCoordinates::locationFromSquare(13, 1).isValid());
+        const auto locDrop = BoardCoordinates::usiMoveFromLocations(standLoc, BoardLocation::board(5, 5), false);
+        QVERIFY(locDrop && locDrop->toString() == QStringLiteral("R*5e"));
     }
 
     void position_appliesMoves()

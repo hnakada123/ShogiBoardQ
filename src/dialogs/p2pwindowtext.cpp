@@ -6,7 +6,7 @@
 #include <QDateTime>
 #include <QStringList>
 
-#include "p2pprotocolvalues.h"
+#include "p2pschema_generated.h"
 
 bool P2pWindowText::isInviteString(const QString& input)
 {
@@ -299,7 +299,7 @@ QString P2pWindowText::connectFailureText(const P2pLobbyService::ConnectFailure&
         text += QLatin1Char('\n')
                 + tr("同じLANの別のPCとつなぐときは、招待した側のPCのファイアウォールで、TCP と UDP の %1 番ポートへの接続が"
                      "許可されているか確かめてください。招待する側を入れ替えると、つながることがあります。")
-                      .arg(kP2pLanPort);
+                      .arg(P2p::Schema::Network::kLanPort);
     }
     return text;
 }

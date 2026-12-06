@@ -5,7 +5,7 @@
 /// @brief 成り確認ダイアログクラスの定義
 
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include <memory>
 
@@ -14,7 +14,7 @@ class PromoteDialog;
 }
 
 // 成る・不成の選択ダイアログを表示するクラス
-class PromoteDialog : public QDialog
+class PromoteDialog : public AppDialog
 {
     Q_OBJECT
 

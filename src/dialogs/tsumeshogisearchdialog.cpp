@@ -6,22 +6,22 @@
 #include "engineselector.h"
 #include "ui_tsumeshogisearchdialog.h"
 #include "analysissettings.h"
-#include "buttonstyles.h"
+#include "apptheme.h"
 #include "changeenginesettingsdialog.h"
 
 #include <QAbstractItemView>
 
 TsumeShogiSearchDialog::TsumeShogiSearchDialog(QWidget *parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , ui(std::make_unique<Ui::TsumeShogiSearchDialog>())
 {
     ui->setupUi(this);
     auto* start = ui->buttonBox->button(QDialogButtonBox::Ok);
     start->setText(tr("探索開始"));
-    start->setStyleSheet(ButtonStyles::primaryAction());
+    AppTheme::setRole(start, AppTheme::Role::PrimaryAction);
     start->setDefault(true);
     ui->engineSetting->setAutoDefault(false);
-    ui->searchDescription->setStyleSheet(ButtonStyles::infoBanner());
+    AppTheme::setRole(ui->searchDescription, AppTheme::Role::InfoBanner);
     ui->comboBoxEngine1->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     ui->comboBoxEngine1->setMinimumContentsLength(18);
 
@@ -46,8 +46,8 @@ TsumeShogiSearchDialog::TsumeShogiSearchDialog(QWidget *parent)
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = ui->toolButtonFontDecrease;
     fontOptions.increase = ui->toolButtonFontIncrease;
-    fontOptions.size = &AnalysisSettings::tsumeSearchDialogSize;
-    DialogFontScale::install(this, AnalysisSettings::tsumeSearchFontSize, fontOptions);
+    fontOptions.size = AnalysisSettings::tsumeSearchDialogSize;
+    setupFontScale(AnalysisSettings::tsumeSearchFontSize, fontOptions);
 }
 
 TsumeShogiSearchDialog::~TsumeShogiSearchDialog() = default;

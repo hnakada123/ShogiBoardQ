@@ -1,7 +1,6 @@
 #include "tsumecollectiondialog.h"
 
 #include "boardappearance.h"
-#include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "engineprofilestore.h"
 #include "engineselector.h"
@@ -19,7 +18,6 @@
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
@@ -27,9 +25,6 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTimer>
-#include <QToolButton>
-#include <QVBoxLayout>
-#include <QtConcurrent>
 
 #include <algorithm>
 #include <memory>
@@ -47,7 +42,7 @@ bool isMateEngine(const EngineEntry& engine)
 } // namespace
 
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
-    : QDialog(parent)
+    : AppDialog(parent)
     , m_analysisService(new TsumeAnalysisService(this))
     , m_session(new TsumeCollectionSession(this))
 {
@@ -55,8 +50,7 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     setWindowTitle(tr("詰将棋問題一覧"));
     m_session->setSharedService(m_analysisService);
     connect(m_session, &TsumeCollectionSession::evaluationChanged, this, &TsumeCollectionDialog::updateCards);
-    connect(&m_loadWatcher, &QFutureWatcher<TsumeCollectionSession::ReadFile>::finished,
-            this, &TsumeCollectionDialog::onAsyncFileLoaded);
+    m_loadRunner.connectFinished(this, &TsumeCollectionDialog::onAsyncFileLoaded);
 
     // 外観変更はダイアログで 1 度だけ購読し、全カードへ一括反映する
     connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
@@ -102,142 +96,6 @@ void TsumeCollectionDialog::done(int result)
     m_session->cancelEvaluation();
     savePreferences();
     QDialog::done(result);
-}
-
-void TsumeCollectionDialog::buildUi()
-{
-    auto* layout = new QVBoxLayout(this);
-    buildTopBar(layout);
-    buildFilterBar(layout);
-    buildContentArea(layout);
-    buildBottomBar(layout);
-}
-
-void TsumeCollectionDialog::buildTopBar(QVBoxLayout* layout)
-{
-    auto* fileRow = new QHBoxLayout;
-    auto* open = new QPushButton(tr("局面集を開く…"), this);
-    open->setObjectName(QStringLiteral("tsumeOpenFile"));
-    connect(open, &QPushButton::clicked, this, &TsumeCollectionDialog::openFile);
-    m_fileLabel = new QLabel(tr("局面集を選択してください。"), this);
-    m_fileLabel->setTextFormat(Qt::PlainText);
-    fileRow->addWidget(open);
-    fileRow->addWidget(m_fileLabel, 1);
-
-    m_resetCollection = new QPushButton(tr("この局面集の履歴を初期化…"), this);
-    m_resetCollection->setObjectName(QStringLiteral("tsumeResetCollectionProgress"));
-    m_resetCollection->setAutoDefault(false);
-    m_resetCollection->setEnabled(false);
-    connect(m_resetCollection, &QPushButton::clicked, this, &TsumeCollectionDialog::resetCollectionProgress);
-    fileRow->addWidget(m_resetCollection);
-
-    auto* resetAll = new QPushButton(tr("全局面集の履歴を初期化…"), this);
-    resetAll->setObjectName(QStringLiteral("tsumeResetAllProgress"));
-    resetAll->setAutoDefault(false);
-    connect(resetAll, &QPushButton::clicked, this, &TsumeCollectionDialog::resetAllProgress);
-    fileRow->addWidget(resetAll);
-    layout->addLayout(fileRow);
-
-    auto* engineRow = new QHBoxLayout;
-    engineRow->addWidget(new QLabel(tr("判定エンジン:"), this));
-    m_engine = new QComboBox(this);
-    m_engine->setObjectName(QStringLiteral("tsumeMateEngine"));
-    engineRow->addWidget(m_engine, 1);
-    engineRow->addWidget(new QLabel(tr("判定時間:"), this));
-    m_timeout = new QSpinBox(this);
-    m_timeout->setObjectName(QStringLiteral("tsumeCollectionTimeout"));
-    m_timeout->setRange(TsumeshogiSettings::CollectionPreferences::kMinTimeoutSec,
-                        TsumeshogiSettings::CollectionPreferences::kMaxTimeoutSec);
-    m_timeout->setSuffix(tr(" 秒"));
-    engineRow->addWidget(m_timeout);
-    auto* reanalyze = new QPushButton(tr("このページを再判定"), this);
-    reanalyze->setObjectName(QStringLiteral("tsumeReanalyzePage"));
-    connect(reanalyze, &QPushButton::clicked, this, &TsumeCollectionDialog::reanalyzePage);
-    engineRow->addWidget(reanalyze);
-    layout->addLayout(engineRow);
-
-    m_notice = new QLabel(this);
-    m_notice->setTextFormat(Qt::PlainText);  // データベースのエラー文が入る
-    m_notice->setWordWrap(true);
-    layout->addWidget(m_notice);
-}
-
-void TsumeCollectionDialog::buildFilterBar(QVBoxLayout* layout)
-{
-    auto* filters = new QHBoxLayout;
-    filters->addWidget(new QLabel(tr("表示件数:"), this));
-    m_pageSize = new QComboBox(this);
-    m_pageSize->setObjectName(QStringLiteral("tsumePageSize"));
-    for (int count : {10, 20, 50, 100}) m_pageSize->addItem(QString::number(count), count);
-    filters->addWidget(m_pageSize);
-
-    auto* filterLabel = new QLabel(tr("挑戦状況:"), this);
-    filters->addWidget(filterLabel);
-    m_filter = new QComboBox(this);
-    m_filter->setObjectName(QStringLiteral("tsumeProgressFilter"));
-    m_filter->addItems({tr("すべて"), tr("未挑戦"), tr("挑戦済み・未正答"), tr("正答済み")});
-    filterLabel->setBuddy(m_filter);
-    m_filter->setAccessibleName(filterLabel->text());
-    filters->addWidget(m_filter);
-
-    m_summary = new QLabel(this);
-    m_summary->setObjectName(QStringLiteral("tsumePageSummary"));
-    filters->addWidget(m_summary, 1);
-    layout->addLayout(filters);
-}
-
-void TsumeCollectionDialog::buildContentArea(QVBoxLayout* layout)
-{
-    m_contentStack = new QStackedWidget(this);
-
-    m_emptyState = new QLabel(this);
-    m_emptyState->setObjectName(QStringLiteral("tsumeEmptyState"));
-    m_emptyState->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    m_emptyState->setWordWrap(true);
-    m_emptyState->setMargin(16);
-    m_contentStack->addWidget(m_emptyState);
-
-    m_scroll = new QScrollArea(this);
-    m_scroll->setWidgetResizable(true);
-    auto* cards = new QWidget(m_scroll);
-    m_flow = new FlowLayout(cards, 8, 8, 8);
-    m_scroll->setWidget(cards);
-    m_contentStack->addWidget(m_scroll);
-
-    layout->addWidget(m_contentStack, 1);
-}
-
-void TsumeCollectionDialog::buildBottomBar(QVBoxLayout* layout)
-{
-    auto* navigation = new QHBoxLayout;
-    auto* fontDecrease = new QToolButton(this);
-    fontDecrease->setObjectName(QStringLiteral("tsumeCollectionFontDecrease"));
-    auto* fontIncrease = new QToolButton(this);
-    fontIncrease->setObjectName(QStringLiteral("tsumeCollectionFontIncrease"));
-    navigation->addWidget(fontDecrease);
-    navigation->addWidget(fontIncrease);
-
-    PaginationBar::Config pageCfg;
-    pageCfg.firstLabel = tr("最初");
-    pageCfg.previousLabel = tr("前ページ");
-    pageCfg.nextLabel = tr("次ページ");
-    pageCfg.lastLabel = tr("最後");
-    pageCfg.pageSpinObjectName = QStringLiteral("tsumePageNumber");
-    pageCfg.nextButtonObjectName = QStringLiteral("tsumeNextPage");
-    m_pagination = new PaginationBar(pageCfg, this);
-    navigation->addWidget(m_pagination);
-
-    navigation->addStretch();
-    auto* close = new QPushButton(tr("閉じる"), this);
-    connect(close, &QPushButton::clicked, this, &QDialog::reject);
-    navigation->addWidget(close);
-    layout->addLayout(navigation);
-
-    DialogFontScale::Options fontOptions;
-    fontOptions.decrease = fontDecrease;
-    fontOptions.increase = fontIncrease;
-    fontOptions.size = &TsumeshogiSettings::collectionDialogSize;
-    DialogFontScale::install(this, TsumeshogiSettings::tsumeCollectionFontSize, fontOptions);
 }
 
 void TsumeCollectionDialog::savePreferences()
@@ -351,40 +209,30 @@ void TsumeCollectionDialog::openFile()
 
 void TsumeCollectionDialog::cancelPendingLoad()
 {
-    ++m_loadGeneration;
-    m_pendingLoadGen = 0;
-    if (m_loadCancel) m_loadCancel->store(true, std::memory_order_relaxed);
-    m_loadCancel.reset();
+    m_loadRunner.cancel();
 }
 
 void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
 {
     // 読込開始時に旧解析を即停止し、前の読み込みをやめさせ、世代番号を進めて古い非同期結果を破棄する
     m_session->cancelEvaluation();
-    cancelPendingLoad();
-    m_pendingLoadGen = m_loadGeneration;
     m_pendingLoadPath = path;
     m_pendingRestorePage = restorePage;
-    m_loadCancel = makeCancelFlag();
-    m_loadWatcher.setFuture(QtConcurrent::run([path, cancel = m_loadCancel]() {
-        // メモリが足りないなどの例外は読めなかったことにする（QFuture に入れると、受け取るこの画面で投げ直される）
-        try {
+    m_loadRunner.start(
+        [path](const CancelFlag& cancel) {
             return TsumeCollectionSession::readFile(path, cancel);
-        } catch (...) {
+        },
+        [path]() {
             TsumeCollectionSession::ReadFile failed;
             failed.path = path;
             failed.file.error = QCoreApplication::translate("TsumeCollectionDialog", "局面集を読めませんでした。");
             return failed;
-        }
-    }));
+        });
 }
 
 void TsumeCollectionDialog::onAsyncFileLoaded()
 {
-    if (m_pendingLoadGen == 0 || m_pendingLoadGen != m_loadGeneration || !m_loadWatcher.future().isValid()
-        || m_loadWatcher.isRunning()) {
-        return;
-    }
+    if (!m_loadRunner.isReady()) return;
     // 対局・確認・ファイルの選択などのダイアログを開いている間は局面集を入れ替えない。開いたときの局面集への
     // 操作（履歴の初期化・次の問題）が、入れ替えた後の局面集に効いてしまう。閉じてから入れ替える
     const QWidget* modal = QApplication::activeModalWidget();
@@ -392,12 +240,11 @@ void TsumeCollectionDialog::onAsyncFileLoaded()
         QTimer::singleShot(kDeferredLoadRetryMs, this, &TsumeCollectionDialog::onAsyncFileLoaded);
         return;
     }
-    m_pendingLoadGen = 0;
-    m_loadCancel.reset();
+    const std::optional<TsumeCollectionSession::ReadFile> read = m_loadRunner.takeResult();
+    if (!read) return;
     const QString path = m_pendingLoadPath;
     const int restorePage = m_pendingRestorePage;
-    const TsumeCollectionSession::ReadFile read = m_loadWatcher.result();
-    if (applyLoadedFile(path, read) && restorePage > 1) {
+    if (applyLoadedFile(path, *read) && restorePage > 1) {
         m_pagination->setPage(restorePage);
     }
 }

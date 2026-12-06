@@ -1683,6 +1683,81 @@ private slots:
         QVERIFY(reread);
         QCOMPARE(reread->digest(), draw.digest());
     }
+
+    /// nextDeadline() が全フェーズ（Opening / Playing / Reconnecting / Finishing / Finished）で
+    /// tick() が発火する厳密な時刻を返し、1ms 前には発火せず到達時に発火することを確認
+    void nextDeadlineTracksEveryPhaseAndBoundary()
+    {
+        const NetworkPolicy policy = NetworkPolicy::v1();
+        // 1. Opening フェーズの期限境界
+        {
+            Pair pair;
+            pair.negotiateAndStart(/*run=*/false);
+            pair.black().match->begin();
+            const std::optional<qint64> deadline = pair.black().match->nextDeadline();
+            QVERIFY(deadline.has_value());
+            pair.clock.ms = *deadline - 1;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Opening);
+            pair.clock.ms = *deadline;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Finished);
+            QCOMPARE(pair.black().match->nextDeadline(), std::nullopt);
+        }
+        // 2. Playing（再送・自分の時間切れ・相手の時間切れ許容差）と Reconnecting・Finishing
+        {
+            Pair pair;
+            pair.negotiateAndStart();
+            // 先手番開始直後: nextDeadline は自分の時間切れ（R + B = 70,000ms）
+            const qint64 t0 = pair.clock.ms;
+            QCOMPARE(pair.black().match->nextDeadline(), std::optional<qint64>(t0 + 70'000));
+            // 後手は相手番観測中: R + B + tolerance + 1
+            QCOMPARE(pair.white().match->nextDeadline(),
+                     std::optional<qint64>(t0 + 70'000 + static_cast<qint64>(policy.toleranceMs) + 1));
+
+            // 切断中（未承認手なし）: 再接続猶予（reconnectWaitMs + 1）
+            pair.connected = false;
+            pair.black().match->connectionLost();
+            const std::optional<qint64> reconDeadline = pair.black().match->nextDeadline();
+            QCOMPARE(reconDeadline, std::optional<qint64>(t0 + static_cast<qint64>(policy.reconnectWaitMs) + 1));
+            pair.clock.ms = *reconDeadline - 1;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Reconnecting);
+            pair.clock.ms = *reconDeadline;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Finished);
+            QCOMPARE(pair.black().match->settlement(), Settlement::Disconnected);
+            QCOMPARE(pair.black().match->nextDeadline(), std::nullopt);
+        }
+        // 3. 着手送信後の再送期限（resendMs）と Finishing（署名待ち期限）
+        {
+            Pair pair;
+            pair.negotiateAndStart();
+            const qint64 moveAt = pair.clock.ms + 1000;
+            pair.clock.ms = moveAt;
+            QCOMPARE(pair.black().match->playMove(UsiMove::fromString(QStringLiteral("7g7f"))), Match::MoveError::None);
+            // 承認待ちの間は resendMs が最短の期限
+            QCOMPARE(pair.black().match->nextDeadline(),
+                     std::optional<qint64>(moveAt + static_cast<qint64>(policy.resendMs)));
+            // 配信して承認を完了させ、後手投了で Finishing に入る（相手の ResultSignature を落とす）
+            pair.pump();
+            pair.dropToHost = [](const Frame& f) { return f.type == FrameType::ResultSignature; };
+            pair.dropToApplicant = [](const Frame& f) { return f.type == FrameType::ResultSignature; };
+            QVERIFY(pair.white().match->resign());
+            pair.pump();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Finishing);
+            const std::optional<qint64> finishDeadline = pair.black().match->nextDeadline();
+            QVERIFY(finishDeadline.has_value());
+            pair.clock.ms = *finishDeadline - 1;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Finishing);
+            pair.clock.ms = *finishDeadline;
+            pair.black().match->tick();
+            QCOMPARE(pair.black().match->phase(), Match::Phase::Finished);
+            QCOMPARE(pair.black().match->settlement(), Settlement::SignatureMissing);
+            QCOMPARE(pair.black().match->nextDeadline(), std::nullopt);
+        }
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

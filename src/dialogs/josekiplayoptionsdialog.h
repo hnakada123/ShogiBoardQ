@@ -4,7 +4,7 @@
 /// @file josekiplayoptionsdialog.h
 /// @brief 対局でエンジンが定跡を使う条件のダイアログ（対局開始ダイアログの「条件…」）
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "josekiplayoptions.h"
 
@@ -19,7 +19,7 @@ class QSpinBox;
  * 手数・選び方・評価値の差・評価値の下限・深さの下限・出現頻度の比率と回数の下限を選ぶ。
  * 「定跡を使う」かどうか（JosekiPlayOptions::enabled）は対局開始ダイアログのチェックで決めるので、ここでは変えない。
  */
-class JosekiPlayOptionsDialog : public QDialog
+class JosekiPlayOptionsDialog : public AppDialog
 {
     Q_OBJECT
 

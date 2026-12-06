@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "p2pcontrolchannel.h"
@@ -87,8 +88,10 @@ public:
     /// 開始する（開始合意と両方の開始署名をジャーナルに書いてから。先手は State0 を提案する）
     void begin();
     void receive(const Frame& frame);
-    /// 時間に関わる確認（再送・復旧・切断の上限・時間切れ・署名の待ち）。定期的に呼ぶ
+    /// 時間に関わる確認（再送・復旧・切断の上限・時間切れ・署名の待ち）。nextDeadline() 到達時に呼ぶ
     void tick();
+    /// 次に tick() の判定が変化し得る最短の単調時計時刻（ミリ秒。Finished など期限なしなら nullopt）
+    std::optional<qint64> nextDeadline() const;
 
     /// 手番の利用者が指す（棋譜から終局が決まった局面では指せない。Finished）
     MoveError playMove(const UsiMove& move);
@@ -110,7 +113,7 @@ public:
     std::vector<Frame> takeOutgoing();
     std::vector<MatchEvent> takeEvents();
 
-    Phase phase() const { return m_phase; }
+    Phase phase() const;
     /// 棋譜から終局が決まった（詰み・千日手・512手など。もう手を指さず、結果を交わすだけ）
     bool isDecidedByRecord() const { return m_line.terminal().has_value(); }
     bool iAmBlack() const { return m_setup.iAmBlack; }
@@ -119,8 +122,8 @@ public:
     /// 先手・後手の対局者の種別
     const RulesTerms& rules() const { return m_setup.rules; }
     TimeControlTerms terms() const { return m_setup.terms; }
-    Settlement settlement() const { return m_settlement; }
-    std::optional<ErrorCode> endingError() const { return m_endingError; }
+    Settlement settlement() const;
+    std::optional<ErrorCode> endingError() const;
     /// 合意した結果
     const std::optional<FinalResult>& agreedResult() const { return m_result.agreed; }
     /// 自分の手番か（最新の両署名付きの状態の手番）
@@ -159,7 +162,7 @@ private:
         qint64 sentAt = 0;    ///< 最後に送った時刻（再送の間隔）
     };
 
-    /// 再接続の照合の段階（Phase::Reconnecting の間だけ意味を持つ。実装仕様 7.2節）
+    /// 再接続の照合の段階（ReconnectingPhase の間だけ存在する。実装仕様 7.2節）
     enum class Resync {
         AwaitingConnection,   ///< 新しい接続を待っている
         AwaitingHello,        ///< 再接続の HELLO を送り、相手の HELLO を待っている
@@ -167,6 +170,30 @@ private:
         AwaitingSyncRequest,  ///< 相手の手順が古いので、相手の SYNC_REQUEST を待っている（応えたら照合は終わり）
         AwaitingSyncChunks,   ///< 自分の手順が古いので、SYNC_CHUNK を待っている
     };
+
+    struct OpeningPhase {
+        qint64 deadline = 0;
+    };
+    struct PlayingPhase {
+        quint32 claimedTimeoutPly = 0xFFFFFFFFu;
+        bool myTimeoutDeclared = false;
+    };
+    struct ReconnectingPhase {
+        Resync step = Resync::AwaitingConnection;
+        QByteArray myRandom;   ///< 今の接続の自分の乱数（再接続の HELLO で送り、connectionId を求める）
+        /// 回線が切れたときに承認のない自分の手を送ってから待っていた時間（照合の後に切断時間へ算入する）
+        qint64 unacknowledgedMs = 0;
+        quint32 savedClaimedTimeoutPly = 0xFFFFFFFFu;
+        bool savedMyTimeoutDeclared = false;
+    };
+    struct FinishingPhase {
+        qint64 agreedAt = 0;
+    };
+    struct FinishedPhase {
+        Settlement settlement = Settlement::None;
+        std::optional<ErrorCode> error;
+    };
+    using PhaseState = std::variant<OpeningPhase, PlayingPhase, ReconnectingPhase, FinishingPhase, FinishedPhase>;
 
     /// 結果の提案と申し出（手数が進むと無効）、一致した結果と、最終結果への署名
     struct ResultExchange {
@@ -178,7 +205,6 @@ private:
         std::optional<FinalResult> agreed;
         QByteArray mySignature;
         QByteArray opponentSignature;
-        qint64 agreedAt = 0;
         /// 利用者に尋ねた相手の申し出の数（その手数で・利用者が最後に答えてから）と、その手数
         quint32 offersAskedPly = 0;
         int offersAsked = 0;
@@ -189,6 +215,9 @@ private:
         /// ply の手数で相手の申し出を利用者に尋ねてよいか（よければ数える）
         bool countOfferAsked(quint32 ply);
     };
+
+    static constexpr qint64 kOpeningTimeoutMs = 30'000;
+    static constexpr qint64 kResultSignatureWaitMs = 30'000;
 
     // --- 共通 ---
     void send(FrameType type, const CborValue& payload);
@@ -220,7 +249,7 @@ private:
     void resendPending();
 
     // --- 制御メッセージ ---
-    void sendControl(ControlKind kind, const CborValue& body);
+    void sendControl(ControlKind kind, const CborValue& body, bool allowDuringResume = false);
     void handleControl(const ControlPayload& payload);
     void handleReady(const CborValue& body);
     /// 制御メッセージの中身の形が、種類に合うか
@@ -249,9 +278,7 @@ private:
     Persist m_persist;
     QByteArray m_gameId;
 
-    Phase m_phase = Phase::Opening;
-    Settlement m_settlement = Settlement::None;
-    std::optional<ErrorCode> m_endingError;
+    PhaseState m_phase = OpeningPhase{};
     bool m_conflictProof = false;
     std::vector<Frame> m_outgoing;
     std::vector<MatchEvent> m_events;
@@ -263,17 +290,10 @@ private:
 
     // 接続と制御
     ControlChannel m_control;
-    Resync m_resync = Resync::AwaitingConnection;
-    QByteArray m_myRandom;   ///< 今の接続の自分の乱数（再接続の HELLO で送り、connectionId を求める）
 
     // 時計
     qint64 m_startedAt = 0;          ///< 対局の開始（1局の実時間の上限）
-    qint64 m_openingDeadline = 0;
     MatchTimer m_timer;              ///< 自分の消費時間・相手の手番の観測・切断の時間
-    /// 回線が切れたときに、承認のない自分の手を送ってから待っていた時間（照合の後に送り直すときに、切断の時間に数える）
-    qint64 m_unacknowledgedMs = 0;
-    quint32 m_claimedTimeoutPly = 0xFFFFFFFFu;
-    bool m_myTimeoutDeclared = false;
 
     // 結果
     ResultExchange m_result;

@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QTimer>
 
+#include <limits>
+
 #include "gameboard.h"
 #include "gameinfokeys.h"
 #include "logcategories.h"
@@ -27,7 +29,8 @@ using P2p::Cause;
 constexpr qint64 kConfirmationMs = 60'000;
 /// 再接続の間隔
 constexpr qint64 kReconnectIntervalMs = 5'000;
-constexpr int kTickMs = 250;
+/// スリープ・OS 時計の飛び（許容 15秒）を監視する間隔
+constexpr int kClockWatchIntervalMs = 5'000;
 
 using P2p::turnOf;
 
@@ -37,11 +40,14 @@ P2pGameCoordinator::P2pGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
     , m_engines(deps.engines)
-    , m_ticker(new QTimer(this))
+    , m_deadlineTimer(new QTimer(this))
+    , m_clockWatchTimer(new QTimer(this))
 {
     m_elapsed.start();
-    m_ticker->setInterval(kTickMs);
-    connect(m_ticker, &QTimer::timeout, this, &P2pGameCoordinator::onTick);
+    m_deadlineTimer->setSingleShot(true);
+    connect(m_deadlineTimer, &QTimer::timeout, this, &P2pGameCoordinator::onDeadline);
+    m_clockWatchTimer->setInterval(kClockWatchIntervalMs);
+    connect(m_clockWatchTimer, &QTimer::timeout, this, &P2pGameCoordinator::onClockWatch);
 }
 
 P2pGameCoordinator::~P2pGameCoordinator() = default;
@@ -120,7 +126,7 @@ bool P2pGameCoordinator::startNegotiation(const NegotiationRequest& request)
     m_confirmationDeadline = now() + kConfirmationMs;
     m_phase = Phase::Negotiating;
     m_engineLaunched = false;
-    m_ticker->start();
+    armNextDeadline();
     m_negotiation->begin();
     flushNegotiation();
     return true;
@@ -197,7 +203,7 @@ void P2pGameCoordinator::endNegotiation(bool started)
     if (m_transport && m_connection != 0) m_transport->closeConnection(m_connection);
     m_connection = 0;
     m_phase = Phase::Idle;
-    m_ticker->stop();
+    stopTimers();
     // 対局は始まらないので、起動したエンジンを手放す
     releaseEngine();
     emit negotiationEnded(false, code, byPeer);
@@ -249,6 +255,7 @@ void P2pGameCoordinator::startMatch()
     emit gameStarted();
     if (m_player.isEngine()) emit matchEngineStarted(turnOf(setup.iAmBlack), m_player.engineName);
 
+    m_clockWatchTimer->start();
     m_match->begin();
     flushMatch();
 }
@@ -323,18 +330,59 @@ void P2pGameCoordinator::onRouteChanged(quint64 connection, bool viaRelay)
     emit statusChanged();
 }
 
-void P2pGameCoordinator::onTick()
+void P2pGameCoordinator::stopTimers()
+{
+    m_deadlineTimer->stop();
+    m_clockWatchTimer->stop();
+}
+
+void P2pGameCoordinator::armNextDeadline()
+{
+    std::optional<qint64> nextAt;
+    if (m_phase == Phase::Negotiating && m_negotiation) {
+        nextAt = m_confirmationDeadline + 1;
+    } else if (m_phase == Phase::Playing && m_match) {
+        nextAt = m_match->nextDeadline();
+        if (m_match->phase() == P2p::Match::Phase::Reconnecting && m_connection == 0
+            && m_role == P2p::kRoleApplicant && m_transport) {
+            nextAt = nextAt ? qMin(*nextAt, m_nextReconnectAt) : m_nextReconnectAt;
+        }
+    }
+    if (!nextAt) {
+        m_deadlineTimer->stop();
+        return;
+    }
+    const qint64 delayMs = qMax<qint64>(0, *nextAt - now());
+    m_deadlineTimer->start(static_cast<int>(qMin<qint64>(delayMs, std::numeric_limits<int>::max())));
+}
+
+void P2pGameCoordinator::onClockWatch()
+{
+    if (m_phase != Phase::Playing || !m_match) {
+        m_clockWatchTimer->stop();
+        return;
+    }
+    if (clockDiscontinuity() && m_match->phase() != P2p::Match::Phase::Finished) {
+        qCWarning(lcGame) << "P2P: clock discontinuity (sleep?), aborting the game";
+        m_match->abort(P2p::ErrorCode::ClockDiscontinuity);
+        flushMatch();
+    }
+}
+
+void P2pGameCoordinator::onDeadline()
 {
     if (m_phase == Phase::Negotiating && m_negotiation) {
         // 確認の期限（60秒）を過ぎたら取りやめる
         if (now() > m_confirmationDeadline) {
             m_negotiation->cancel();
             flushNegotiation();
+        } else {
+            armNextDeadline();
         }
         return;
     }
     if (m_phase != Phase::Playing || !m_match) {
-        m_ticker->stop();
+        stopTimers();
         return;
     }
     // スリープ・時計の飛びで計時の連続性を確かめられなくなったら、対局を中断する（結果未確定）
@@ -352,7 +400,6 @@ void P2pGameCoordinator::onTick()
         m_transport->reconnectGamePeer(m_opponentPeerId);
     }
     flushMatch();
-    emit statusChanged();
 }
 
 // ---------------------------------------------------------------- 対局の知らせ
@@ -362,6 +409,7 @@ void P2pGameCoordinator::flushMatch()
     if (!m_match) return;
     sendFrames(m_match->takeOutgoing());
     for (const P2p::MatchEvent& event : m_match->takeEvents()) handleMatchEvent(event);
+    armNextDeadline();
 }
 
 void P2pGameCoordinator::handleMatchEvent(const P2p::MatchEvent& event)
@@ -413,7 +461,7 @@ void P2pGameCoordinator::handleMatchEvent(const P2p::MatchEvent& event)
         }
         m_connection = 0;
         m_phase = Phase::Finished;
-        m_ticker->stop();
+        stopTimers();
         emit gameFinished(m_match->settlement(), m_match->endingError(), m_lastEvidencePath);
         return;
     }
@@ -504,6 +552,7 @@ bool P2pGameCoordinator::clockDiscontinuity()
 
 void P2pGameCoordinator::resetMatch()
 {
+    stopTimers();
     releaseEngine();
     m_lastTickMono = -1;
     m_match.reset();

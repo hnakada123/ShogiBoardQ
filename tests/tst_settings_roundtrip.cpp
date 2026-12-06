@@ -21,8 +21,15 @@
 #include "tsumeshogisettings.h"
 #include "appearancesettings.h"
 #include "engineselectionsettings.h"
+#include "josekitablemodel.h"
+#include "kifuanalysislistmodel.h"
 #include "settingscommon.h"
+#include "settingsmigrator.h"
+#include "settingsnotifier.h"
+#include "shogienginethinkingmodel.h"
+#include "uisettingsmigrator.h"
 #include <QSettings>
+#include <QTemporaryDir>
 
 class Tst_SettingsRoundtrip : public QObject
 {
@@ -55,15 +62,20 @@ private slots:
         QFile::remove(path);
     }
 
-    /// 以前の版の値の引き継ぎは設定の関数が行う（部品は引き継ぎを知らない）
+    /// 以前の版の値の引き継ぎは起動時のマイグレータが行い、各 getter は書き込み副作用を持たない
     void legacyValuesAreUpgradedBySettings()
     {
         QSettings& s = SettingsCommon::openSettings();
-        // 思考の表: 上下限の列を足す前の保存（列が1つ少ない）は、上下限の列に 0 を入れる
+        // 思考の表: 上下限の列を足す前の保存（列が1つ少ない）は、getter では書き換えず UiSettingsMigrator が移行する
         const auto table = AnalysisSettings::ThinkingTable::Consideration;
         AnalysisSettings::thinkingViewColumnWidths(table).set({60, 50, 80, 70, 40, 300});
+        QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(table)(), (QList<int>{60, 50, 80, 70, 40, 300}));
+        UiSettingsMigrator::migrateAll();
         QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(table)(), (QList<int>{60, 50, 80, 70, 0, 40, 300}));
-        QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(table)().size(), AnalysisSettings::kThinkingViewColumnCount);
+        QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(table)().size(), ShogiEngineThinkingModel::ColumnCount);
+        // 冪等性: 2回目の実行でも崩れない
+        UiSettingsMigrator::migrateAll();
+        QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(table)(), (QList<int>{60, 50, 80, 70, 0, 40, 300}));
         AnalysisSettings::thinkingViewColumnWidths(table).set({});
 
         // 思考の表: 2つ目のエンジンの表を別に保存していた版の列幅は、対局の表が未保存のときだけ引き継ぎ、古い保存は消す
@@ -71,35 +83,43 @@ private slots:
         const QString secondEngine = QStringLiteral("ThinkingView/columnWidths1");
         const ListSetting<int> legacyWidths{secondEngine, "width"};
         legacyWidths.set({61, 51, 81, 71, 0, 41, 301});
+        UiSettingsMigrator::migrateAll();
         QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(match)(), (QList<int>{61, 51, 81, 71, 0, 41, 301}));
         QVERIFY(!s.contains(secondEngine + QStringLiteral("/size")));
 
         legacyWidths.set({1, 2, 3, 4, 5, 6, 7});
+        UiSettingsMigrator::migrateAll();
         QCOMPARE(AnalysisSettings::thinkingViewColumnWidths(match)(), (QList<int>{61, 51, 81, 71, 0, 41, 301}));
         QVERIFY(!s.contains(secondEngine + QStringLiteral("/size")));
         AnalysisSettings::thinkingViewColumnWidths(match).set({});
 
         // 定跡ウィンドウ: 比率の列を足す前の保存（列が1つ少ない）は、比率より前の列の幅だけを残す
         QList<int> josekiWidths;
-        for (int i = 0; i < JosekiSettings::kJosekiWindowColumnCount - 1; ++i) josekiWidths.append(10 + i);
+        for (int i = 0; i < JosekiTableModel::ColumnCount - 1; ++i) josekiWidths.append(10 + i);
         JosekiSettings::josekiWindowColumnWidths().set(josekiWidths);
-        QCOMPARE(JosekiSettings::josekiWindowColumnWidths()(), josekiWidths.mid(0, JosekiSettings::kJosekiWindowRatioColumn));
+        QCOMPARE(JosekiSettings::josekiWindowColumnWidths()(), josekiWidths);
+        UiSettingsMigrator::migrateAll();
+        QCOMPARE(JosekiSettings::josekiWindowColumnWidths()(), josekiWidths.mid(0, JosekiTableModel::Ratio));
         JosekiSettings::josekiWindowColumnWidths().set({});
 
-        // 持将棋の点数ダイアログ: 最小の大きさより小さい保存は捨てる
+        // 持将棋の点数ダイアログ: 最小の大きさより小さい保存は SettingsMigrator が捨てる（getter は消さない）
         s.setValue(QStringLiteral("JishogiScore/dialogSize"), QSize(250, 280));
-        QCOMPARE(GameSettings::jishogiScoreDialogSize()(), QSize(660, 640));
+        QCOMPARE(GameSettings::jishogiScoreDialogSize(), QSize(250, 280));
+        QVERIFY(s.contains(QStringLiteral("JishogiScore/dialogSize")));
+        SettingsMigrator::migrateAll();
+        QCOMPARE(GameSettings::jishogiScoreDialogSize(), QSize(660, 640));
         QVERIFY(!s.contains(QStringLiteral("JishogiScore/dialogSize")));
         s.setValue(QStringLiteral("JishogiScore/dialogSize"), GameSettings::kJishogiScoreDialogMinimumSize);
-        QCOMPARE(GameSettings::jishogiScoreDialogSize()(), GameSettings::kJishogiScoreDialogMinimumSize);
-        GameSettings::jishogiScoreDialogSize().remove();
+        SettingsMigrator::migrateAll();
+        QCOMPARE(GameSettings::jishogiScoreDialogSize(), GameSettings::kJishogiScoreDialogMinimumSize);
+        GameSettings::jishogiScoreDialogSize.remove();
 
         // 詰将棋生成: 偶数の目標手数は奇数に直して保存し直す（保存していなければ書かない）
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.remove();
-        TsumeshogiSettings::upgradeLegacyGeneratorTargetMoves();
+        SettingsMigrator::migrateAll();
         QVERIFY(!TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.isSaved());
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.set(8);
-        TsumeshogiSettings::upgradeLegacyGeneratorTargetMoves();
+        SettingsMigrator::migrateAll();
         QCOMPARE(TsumeshogiSettings::tsumeshogiGeneratorTargetMoves(), 7);
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.remove();
 
@@ -107,6 +127,9 @@ private slots:
         s.remove(QStringLiteral("TsumeCollection/file"));
         s.setValue(QStringLiteral("TsumePlay/file"), QStringLiteral("/tmp/legacy.sfen"));
         QCOMPARE(TsumeshogiSettings::lastCollectionFile(), QStringLiteral("/tmp/legacy.sfen"));
+        SettingsMigrator::migrateAll();
+        QCOMPARE(TsumeshogiSettings::collectionPreferences().lastFile, QStringLiteral("/tmp/legacy.sfen"));
+        QVERIFY(!s.contains(QStringLiteral("TsumePlay/file")));
         auto collection = TsumeshogiSettings::collectionPreferences();
         collection.lastFile = QStringLiteral("/tmp/current.sfen");
         TsumeshogiSettings::collectionPreferences.set(collection);
@@ -572,11 +595,12 @@ private slots:
         QVERIFY(AnalysisSettings::thinkingViewColumnWidths(ThinkingTable::Consideration)().isEmpty());   // 表の組ごと
     }
 
-    /// 以前の版が1つの値で保存した列幅は、初めて読むときに配列に移す
+    /// 以前の版が1つの値で保存した列幅は、起動時マイグレータが配列に移す
     void columnWidths_legacyValuesMoveToArrays()
     {
         QSettings& settings = SettingsCommon::openSettings();
         settings.setValue(QStringLiteral("KifuAnalysis/columnWidths"), QVariantList{140, 0, -5, 90});
+        UiSettingsMigrator::migrateAll();
         QCOMPARE(AnalysisSettings::kifuAnalysisColumnWidths()(), QList<int>({140, 0, 0, 90}));
         QVERIFY(!settings.value(QStringLiteral("KifuAnalysis/columnWidths")).isValid());   // 配列だけになる
         QCOMPARE(AnalysisSettings::kifuAnalysisColumnWidths()(), QList<int>({140, 0, 0, 90}));
@@ -584,6 +608,7 @@ private slots:
         QCOMPARE(AnalysisSettings::kifuAnalysisColumnWidths()(), QList<int>({60}));
 
         settings.setValue(QStringLiteral("GameInfo/keyColumnWidth"), 180);
+        SettingsMigrator::migrateAll();
         QCOMPARE(GameSettings::gameInfoColumnWidths()(), QList<int>({180}));
         QVERIFY(!settings.contains(QStringLiteral("GameInfo/keyColumnWidth")));
         QCOMPARE(GameSettings::gameInfoColumnWidths()(), QList<int>({180}));
@@ -691,8 +716,8 @@ private slots:
         QCOMPARE(GameSettings::kifuPasteDialogFontSize(), 12);
 
         QSize jishogiSize(700, 650);   // 最小の大きさ（480×360）より小さい保存は捨てる
-        GameSettings::jishogiScoreDialogSize().set(jishogiSize);
-        QCOMPARE(GameSettings::jishogiScoreDialogSize()(), jishogiSize);
+        GameSettings::jishogiScoreDialogSize.set(jishogiSize);
+        QCOMPARE(GameSettings::jishogiScoreDialogSize(), jishogiSize);
 
         GameSettings::jishogiScoreFontSize.set(14);
         QCOMPARE(GameSettings::jishogiScoreFontSize(), 14);
@@ -979,6 +1004,44 @@ private slots:
         DockSettings::deleteDockLayout(QStringLiteral("TestLayout"));
         QByteArray deleted = DockSettings::loadDockLayout(QStringLiteral("TestLayout"));
         QVERIFY(deleted.isEmpty());
+    }
+
+    /// SettingsCommon は SHOGIBOARDQ_CONFIG_HOME の切り替えに追従し、SettingsNotifier は変更とリセットを通知する
+    void settingsCommonFollowsConfigHomeAndNotifies()
+    {
+        QSignalSpy changedSpy(&SettingsNotifier::instance(), &SettingsNotifier::settingChanged);
+        QSignalSpy resetSpy(&SettingsNotifier::instance(), &SettingsNotifier::allSettingsReset);
+
+        const QByteArray previousHome = qgetenv("SHOGIBOARDQ_CONFIG_HOME");
+        QTemporaryDir dirA;
+        QTemporaryDir dirB;
+        QVERIFY(dirA.isValid() && dirB.isValid());
+
+        qputenv("SHOGIBOARDQ_CONFIG_HOME", dirA.path().toUtf8());
+        const QString pathA = SettingsCommon::settingsFilePath();
+        QVERIFY(pathA.startsWith(dirA.path()));
+        GameSettings::jishogiScoreFontSize.set(17);
+        QCOMPARE(GameSettings::jishogiScoreFontSize(), 17);
+        QVERIFY(!changedSpy.isEmpty());
+        QCOMPARE(changedSpy.last().at(0).toString(), QStringLiteral("FontSize/jishogiScore"));
+
+        qputenv("SHOGIBOARDQ_CONFIG_HOME", dirB.path().toUtf8());
+        const QString pathB = SettingsCommon::settingsFilePath();
+        QVERIFY(pathB.startsWith(dirB.path()));
+        QVERIFY(pathA != pathB);
+        QCOMPARE(GameSettings::jishogiScoreFontSize(), GameSettings::jishogiScoreFontSize.defaultValue());
+        GameSettings::jishogiScoreFontSize.set(19);
+        QCOMPARE(GameSettings::jishogiScoreFontSize(), 19);
+
+        qputenv("SHOGIBOARDQ_CONFIG_HOME", dirA.path().toUtf8());
+        QCOMPARE(GameSettings::jishogiScoreFontSize(), 17);
+
+        QVERIFY(SettingsCommon::resetAllSettings());
+        QCOMPARE(resetSpy.count(), 1);
+        QCOMPARE(GameSettings::jishogiScoreFontSize(), GameSettings::jishogiScoreFontSize.defaultValue());
+
+        if (previousHome.isEmpty()) qunsetenv("SHOGIBOARDQ_CONFIG_HOME");
+        else qputenv("SHOGIBOARDQ_CONFIG_HOME", previousHome);
     }
 };
 

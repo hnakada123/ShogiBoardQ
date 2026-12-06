@@ -9,7 +9,7 @@
 #include "boardcolors.h"
 #include "boardcolorpresets.h"
 #include "boardvisuals.h"
-#include <QDialog>
+#include "appdialog.h"
 #include <QStringList>
 #include <array>
 
@@ -31,7 +31,7 @@ class BoardAppearancePreview;
  * 選んだ外観は BoardAppearance（すべての盤面が共有する正本）に書き、すぐに反映・保存される。
  * 「おすすめの組み合わせ」は BoardAppearanceCatalog::combinations()。見本の画像は BoardAppearanceSamples が描く。
  */
-class BoardAppearanceDialog : public QDialog
+class BoardAppearanceDialog : public AppDialog
 {
     Q_OBJECT
 public:

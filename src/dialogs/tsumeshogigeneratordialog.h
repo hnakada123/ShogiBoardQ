@@ -8,7 +8,7 @@
 #include "settingsformbinding.h"
 #include "tsumegeneratorrunner.h"
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QList>
 
 class QCheckBox;
@@ -16,9 +16,10 @@ class QLabel;
 class QProgressBar;
 class QPushButton;
 class QScrollArea;
-class QTableWidget;
+class QTableView;
 class QToolButton;
 class QVBoxLayout;
+class TsumeGeneratorResultsModel;
 class TsumeshogiGeneratorSettingsPanel;
 
 /**
@@ -28,11 +29,17 @@ class TsumeshogiGeneratorSettingsPanel;
  * エンジンの選択と生成設定の欄は TsumeshogiGeneratorSettingsPanel、
  * 2 つの生成器の実行管理は TsumeGeneratorRunner へ委譲する。
  */
-class TsumeshogiGeneratorDialog : public QDialog
+class TsumeshogiGeneratorDialog : public AppDialog
 {
     Q_OBJECT
 
 public:
+    /// 採択した局面（結果の表の行と同じ順。保存・コピー・盤の表示はここから読む）
+    struct Result {
+        QString sfen;
+        QStringList pv;
+    };
+
     explicit TsumeshogiGeneratorDialog(QWidget* parent = nullptr);
     ~TsumeshogiGeneratorDialog() override;
 
@@ -83,11 +90,6 @@ private:
         Stopped,     ///< 利用者が止めた
         Failed       ///< エラーで終わった
     };
-    /// 採択した局面（結果の表の行と同じ順。保存・コピー・盤の表示はここから読む）
-    struct Result {
-        QString sfen;
-        QStringList pv;
-    };
 
     void setupUi();
     void buildProgressSection(QVBoxLayout* mainLayout);
@@ -119,7 +121,8 @@ private:
         QProgressBar* bar = nullptr;
     };
     struct ResultsPanel {
-        QTableWidget* table = nullptr;
+        TsumeGeneratorResultsModel* model = nullptr;
+        QTableView* table = nullptr;
         QLabel* emptyText = nullptr;
         QCheckBox* includePv = nullptr;
         QPushButton* save = nullptr;

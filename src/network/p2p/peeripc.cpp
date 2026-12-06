@@ -23,77 +23,78 @@ struct Word {
     T value;
 };
 
-// メソッドの名前（protocol/ipc.md 3章）
+// メソッドの名前（protocol/schema.json が単一正本）
+namespace S = P2p::Schema::Ipc;
 constexpr Word<Method> kMethods[] = {
-    {"hello", Method::Hello},
-    {"start", Method::Start},
-    {"createInvite", Method::CreateInvite},
-    {"cancelInvites", Method::CancelInvites},
-    {"inspectInvite", Method::InspectInvite},
-    {"connectInvite", Method::ConnectInvite},
-    {"setGamePeer", Method::SetGamePeer},
-    {"connectPeer", Method::ConnectPeer},
-    {"sendFrame", Method::SendFrame},
-    {"closeConnection", Method::CloseConnection},
-    {"createPresence", Method::CreatePresence},
-    {"cancelPresence", Method::CancelPresence},
-    {"connectPresence", Method::ConnectPresence},
-    {"meetPut", Method::MeetPut},
-    {"meetGet", Method::MeetGet},
-    {"shutdown", Method::Shutdown},
+    {S::Methods::kHello, Method::Hello},
+    {S::Methods::kStart, Method::Start},
+    {S::Methods::kCreateInvite, Method::CreateInvite},
+    {S::Methods::kCancelInvites, Method::CancelInvites},
+    {S::Methods::kInspectInvite, Method::InspectInvite},
+    {S::Methods::kConnectInvite, Method::ConnectInvite},
+    {S::Methods::kSetGamePeer, Method::SetGamePeer},
+    {S::Methods::kConnectPeer, Method::ConnectPeer},
+    {S::Methods::kSendFrame, Method::SendFrame},
+    {S::Methods::kCloseConnection, Method::CloseConnection},
+    {S::Methods::kCreatePresence, Method::CreatePresence},
+    {S::Methods::kCancelPresence, Method::CancelPresence},
+    {S::Methods::kConnectPresence, Method::ConnectPresence},
+    {S::Methods::kMeetPut, Method::MeetPut},
+    {S::Methods::kMeetGet, Method::MeetGet},
+    {S::Methods::kShutdown, Method::Shutdown},
 };
 
-// 通知の名前（protocol/ipc.md 4章）
-constexpr char kNetworkStatus[] = "networkStatus";
-constexpr char kConnectionOpened[] = "connectionOpened";
-constexpr char kConnectionRoute[] = "connectionRoute";
-constexpr char kFrameReceived[] = "frameReceived";
-constexpr char kConnectionClosed[] = "connectionClosed";
+// 通知の名前（protocol/schema.json が単一正本）
+inline constexpr auto& kNetworkStatus = S::Notifications::kNetworkStatus;
+inline constexpr auto& kConnectionOpened = S::Notifications::kConnectionOpened;
+inline constexpr auto& kConnectionRoute = S::Notifications::kConnectionRoute;
+inline constexpr auto& kFrameReceived = S::Notifications::kFrameReceived;
+inline constexpr auto& kConnectionClosed = S::Notifications::kConnectionClosed;
 
 // 値の語
 constexpr Word<InviteKind> kInviteKinds[] = {
-    {"invite", InviteKind::Invite},
-    {"code", InviteKind::LanCode},
-    {"meetCode", InviteKind::NodeCode},
+    {S::InviteKinds::kInvite, InviteKind::Invite},
+    {S::InviteKinds::kLanCode, InviteKind::LanCode},
+    {S::InviteKinds::kNodeCode, InviteKind::NodeCode},
 };
 constexpr Word<Reachability> kReachabilities[] = {
-    {"unknown", Reachability::Unknown},
-    {"public", Reachability::Public},
-    {"private", Reachability::Private},
+    {S::Reachabilities::kUnknown, Reachability::Unknown},
+    {S::Reachabilities::kPublic, Reachability::Public},
+    {S::Reachabilities::kPrivate, Reachability::Private},
 };
 constexpr Word<Origin> kOrigins[] = {
-    {"invite", Origin::Invite},
-    {"friend", Origin::Friend},
-    {"game", Origin::Game},
+    {S::Origins::kInvite, Origin::Invite},
+    {S::Origins::kFriend, Origin::Friend},
+    {S::Origins::kGame, Origin::Game},
 };
 /// 経路（値は、中継を通るか）
-constexpr Word<bool> kRoutes[] = {{"direct", false}, {"relay", true}};
+constexpr Word<bool> kRoutes[] = {{S::Routes::kDirect, false}, {S::Routes::kRelay, true}};
 /// 向き（値は、自分から開いたか）
-constexpr Word<bool> kDirections[] = {{"inbound", false}, {"outbound", true}};
+constexpr Word<bool> kDirections[] = {{S::Directions::kInbound, false}, {S::Directions::kOutbound, true}};
 constexpr Word<CloseReason> kCloseReasons[] = {
-    {"closed", CloseReason::Closed},
-    {"reset", CloseReason::Reset},
-    {"timeout", CloseReason::Timeout},
-    {"unreachable", CloseReason::Unreachable},
-    {"no_relay_route", CloseReason::NoRelayRoute},
-    {"invalid_frame", CloseReason::InvalidFrame},
-    {"rate_limited", CloseReason::RateLimited},
-    {"limit", CloseReason::Limit},
-    {"refused", CloseReason::Refused},
+    {S::CloseReasons::kClosed, CloseReason::Closed},
+    {S::CloseReasons::kReset, CloseReason::Reset},
+    {S::CloseReasons::kTimeout, CloseReason::Timeout},
+    {S::CloseReasons::kUnreachable, CloseReason::Unreachable},
+    {S::CloseReasons::kNoRelayRoute, CloseReason::NoRelayRoute},
+    {S::CloseReasons::kInvalidFrame, CloseReason::InvalidFrame},
+    {S::CloseReasons::kRateLimited, CloseReason::RateLimited},
+    {S::CloseReasons::kLimit, CloseReason::Limit},
+    {S::CloseReasons::kRefused, CloseReason::Refused},
 };
 /// 招待の要求が断られた理由（表にない code は Unreadable）
 constexpr Word<InviteRejection> kInviteRejections[] = {
-    {"invite_expired", InviteRejection::Expired},
-    {"invite_wrong_network", InviteRejection::WrongNetwork},
-    {"invite_own", InviteRejection::Own},
-    {"invite_not_found", InviteRejection::NotFound},
-    {"invite_no_node", InviteRejection::NoNode},
+    {S::ErrorCodes::kInviteExpired, InviteRejection::Expired},
+    {S::ErrorCodes::kInviteWrongNetwork, InviteRejection::WrongNetwork},
+    {S::ErrorCodes::kInviteOwn, InviteRejection::Own},
+    {S::ErrorCodes::kInviteNotFound, InviteRejection::NotFound},
+    {S::ErrorCodes::kInviteNoNode, InviteRejection::NoNode},
 };
 
 /// フレームの上限（P2p::kMaxFrameBytes）の base64 の長さ
 constexpr int kMaxFrameBase64 = static_cast<int>(((P2p::kMaxFrameBytes + 2) / 3) * 4);
-/// 在席の知らせ・預けるもの（1024 バイトまで）の base64 の長さ
-constexpr int kMaxBlobBase64 = ((1024 + 2) / 3) * 4;
+/// 在席の知らせ・預けるものの上限（protocol/schema.json）の base64 の長さ
+constexpr int kMaxBlobBase64 = ((P2p::Schema::Meet::kMaxBlobBytes + 2) / 3) * 4;
 
 bool isPrintableAscii(const QString& text)
 {

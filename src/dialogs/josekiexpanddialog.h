@@ -4,7 +4,7 @@
 /// @file josekiexpanddialog.h
 /// @brief 定跡を棋譜の変化に展開する条件のダイアログ（定跡ウィンドウの「棋譜に展開...」）
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include "settingsformbinding.h"
 
@@ -16,7 +16,7 @@ class QSpinBox;
 /**
  * @brief 展開する手数・1局面の手の数・比率の下限を選ぶ（選んだ条件は保存して次に開いたときに戻す）
  */
-class JosekiExpandDialog : public QDialog
+class JosekiExpandDialog : public AppDialog
 {
     Q_OBJECT
 

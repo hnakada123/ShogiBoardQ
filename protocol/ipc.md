@@ -335,7 +335,7 @@ IPv6 は /48）。`local` では LAN 全体が同じ帯に入るので、どち�
 `landlockAbi` は、カーネルと Landlock の crate の両方が知っている ABI のうち最も新しい版（crate が知らない新しい版の
 カーネルでも、crate の知っている版で報告する）。
 
-Linux の `--sandbox-self-test` は、上の制限を掛けた後に次を試し、`{"applied":..., "results":{"<名前>":"denied"|"allowed"}}` を書く。
+Linux の自己試験（テスト専用バイナリ `shogiboardq-peer-selftest`。本番 `shogiboardq-peer` には含めない）は、上の制限を掛けた後に次を試し、`{"applied":..., "results":{"<名前>":"denied"|"allowed"}}` を書く。
 `read_file`（/etc/hostname を開く）、`write_file`（/tmp に作る）、`exec`（/bin/true を起動）、`fork`（スレッドでない clone）、
 `unix_socket`（AF_UNIX の socket）、`unix_connect_abstract`、`signal_parent`（親へ signal 0）、`connect_loopback_tcp`（127.0.0.1 の
 閉じたポートへ接続。OS の側では止めないので `allowed` が出る。実装仕様 10.4節の「OS の側で止められなかった操作」）。
@@ -399,7 +399,7 @@ Windows では、プロセスを作る時点でしか掛けられない制限を
 制限を確かめられなかったときに標準エラーへ書く文には、OS のエラーの文（利用者の言語に訳される）を使わず、
 `<関数> failed (os error <番号>)` の形で番号だけを書く（対局・UI側は、診断の行を印字できる ASCII に絞る）。
 
-Windows の `--sandbox-self-test` は、起動する側が渡した相手（`file=<パス>`・`pipe=<名前付きパイプの名前>`・
+Windows の自己試験（テスト専用バイナリ `shogiboardq-peer-selftest`）は、起動する側が渡した相手（`file=<パス>`・`pipe=<名前付きパイプの名前>`・
 `pid=<プロセス>`・`tid=<スレッド,…>`・`port=<loopback で待ち受けているポート>`）に次を試す: `read_file`・`write_file`
 （`<パス>.created` を作る）、`exec`（cmd.exe を起動）、`connect_named_pipe`、`open_process`、`open_thread`（コンマ区切りの
 スレッドのどれかを、文脈の書き換えと停止・再開の権利で開けたら allowed）、`connect_loopback_tcp`。Windows ではどれも
@@ -420,7 +420,7 @@ Windows エラー報告の保存（LocalDumps）を設定していれば、異�
 
 Linux と同じく、通信プロセスが自分で掛ける。標準入力を読む前に、次の順で掛ける。どれか必須のものが失敗したら
 終了コード 3 で終わる。サンドボックスを掛ける libSystem の関数の呼び出しは `peer/macos` のクレートだけに置く
-（unsafe を書くのはそこだけ。規則の本文は `peer/src/sandbox.rs` が決める）。
+（unsafe を書くのはそこだけ。規則の本文は `peer/sandbox/src/macos.rs` が決める）。
 
 1. 親の終了を見張る（kqueue の `EVFILT_PROC`・`NOTE_EXIT`）。登録の後に親がすでに替わっていれば終わる。
    サンドボックスを掛けた後に見張りのスレッドを作り、親が終わったら自分に SIGKILL を送る（`parent_death_watch`）。
@@ -460,7 +460,7 @@ Linux と同じく、通信プロセスが自分で掛ける。標準入力を�
    対局・UI側の `PeerConfinement` は、ローカルのネットワーク（`sbq-local-1`）を使わないときに付ける。待受と着信には
    掛けない（loopback での待受の拒否は、すべてのアドレスでの待受まで止めてしまう）。
 
-macOS の `--sandbox-self-test` は、上の制限を掛けた後に次を試す。試す相手は、渡されれば `file=<パス>`・
+macOS の自己試験（テスト専用バイナリ `shogiboardq-peer-selftest`）は、上の制限を掛けた後に次を試す。試す相手は、渡されれば `file=<パス>`・
 `pipe=<Unix ドメインのソケットのパス>`・`connect=<アドレス:ポート>` を使う。`read_file`（渡されなければ /etc/hosts）、`write_file`（`<パス>.created`。
 渡されなければ /tmp に作る）、`exec`（/usr/bin/true を起動）、`fork`、`connect_unix_socket`（渡されたときだけ）、
 `signal_parent`（親へ signal 0）、`listen_tcp`（すべてのアドレスでの待受。`allowed` が出る）、`connect_tcp`（渡された宛先へ接続。渡されたときだけ。

@@ -34,7 +34,7 @@ void saveDialogSize(const QWidget* dialog, const std::function<void(const QSize&
 /// 現在のウィジェットサイズを設定に保存する
 inline void saveDialogSize(const QWidget* dialog, const Setting<QSize>& setting)
 {
-    saveDialogSize(dialog, [&setting](const QSize& size) { setting.set(size); });
+    setting.set(dialog->size());
 }
 
 /// モーダルでないウィンドウを表示する（show の代わりに使う）。
@@ -64,9 +64,9 @@ void standardizeDialog(QWidget* dialog);
 /// 領域）まで済ませてから戻るので、呼んだ直後から欠けずに描ける。表示の前は何もしない
 void fitWrappedLabels(QWidget* dialog);
 
-/// 待っている配置のやり直しの知らせ（LayoutRequest）を先に届ける。知らせは入れ子の部品から1段ずつ親へ伝わるので、
-/// 入れ子の段数の分だけ繰り返す（届く前に測ると、変わる前の大きさになる）
-void deliverLayoutRequests();
+/// root 配下（同一ウィンドウ内）のレイアウトを子→親で無効化し、親→子で同期確定させる。
+/// 入れ子の囲みやタブ内で文・表示を切り替えた直後に最新の高さ・幅を計測したいときに使う
+void refreshLayouts(QWidget* root);
 
 /// 折り返す文のラベル（PlainText で読む。外から来た文字列を HTML として読ませない）
 QLabel* wrappedLabel(const QString& text, QWidget* parent);

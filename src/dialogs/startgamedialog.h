@@ -4,7 +4,7 @@
 /// @file startgamedialog.h
 /// @brief 対局開始ダイアログクラスの定義
 
-#include <QDialog>
+#include "appdialog.h"
 
 #include <array>
 #include <memory>
@@ -25,7 +25,7 @@ class TimeControlEditor;
  * 先手・後手それぞれの対局者（PlayerSetupWidget）と時間（TimeControlEditor）、開始局面・最大手数・
  * 連続対局・棋譜の自動保存を選ぶ。選んだ条件は data() で値として渡す。
  */
-class StartGameDialog : public QDialog
+class StartGameDialog : public AppDialog
 {
     Q_OBJECT
 

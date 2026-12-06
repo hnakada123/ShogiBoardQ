@@ -121,14 +121,8 @@ inline const Setting<QSize> evalChartSettingsSize{"EvalChart/settingsSize", QSiz
 /// 思考の表の組。列幅は組ごとに保存する（対局の2つのエンジンの表は1つの列幅を使う。番号は保存のキーなので変えない）
 enum class ThinkingTable { Match = 0, Consideration = 2 };
 
-/// 思考の表の列の数と、上下限の列の位置（models の ShogiEngineThinkingModel::Column と同じ番号。
-/// services は models を include できないので、ここに番号を書き、表の部品が static_assert で照らす）
-inline constexpr int kThinkingViewColumnCount = 7;
-inline constexpr int kThinkingViewBoundColumn = 4;
-
 /// 思考の表（読み筋の表）の列幅（列ごと。0 は自動。読み筋の列は表示領域に合わせるので使わない。読み書きは
-/// widgets の ColumnWidthMemory）。以前の版の保存は初めて読むときに移す: 2つ目のエンジンの表を別に保存していた版の
-/// 列幅は、1つ目が未保存のときだけ引き継ぐ。上下限の列を足す前の版の保存（列が1つ少ない）は、上下限の列に 0 を入れる
+/// widgets の ColumnWidthMemory。旧版の列幅移行は起動時の UiSettingsMigrator が行う）
 ListSetting<int> thinkingViewColumnWidths(ThinkingTable table);
 
 /// USI通信ログタブのフォントサイズ（デフォルト: 10）
@@ -154,16 +148,7 @@ inline const Setting<int> kifuAnalysisDialogFontSize{"KifuAnalysis/dialogFontSiz
 /// いたので、保存してある値は結果ドックが引き継ぐ（ダイアログは kifuAnalysisDialogFontSize から始め直す）
 inline const BoundedSetting<int> kifuAnalysisResultsFontSize{"KifuAnalysis/fontSize", 10, 8, 24};
 
-/// 解析結果の表の読み筋より前の列数と、指し手・最善手の列の位置（models の KifuAnalysisListModel::Column と同じ番号。
-/// services は models を include できないので、ここに番号を書き、表の部品が static_assert で照らす）
-inline constexpr int kKifuAnalysisSizedColumns = 6;
-inline constexpr int kKifuAnalysisMoveColumn = 0;
-inline constexpr int kKifuAnalysisCandidateColumn = 4;
-
-/// 解析結果の表の読み筋より前の列の幅（列ごと。0 は内容に合わせる）。
-/// 以前の版が1つの値（QVariantList）で保存していれば、初めて読むときに配列に移す。
-/// 列を組み替える前の保存（指し手・候補手・一致・評価値・形勢・評価値差・判定・盤面の8列と、判定のない7列）は、
-/// 指し手と候補手（エンジンの最善手）の幅だけを引き継ぎ、ほかの列は内容に合わせる
+/// 解析結果の表の読み筋より前の列の幅（列ごと。0 は内容に合わせる。旧版の列幅移行は起動時の UiSettingsMigrator が行う）
 ListSetting<int> kifuAnalysisColumnWidths();
 
 /// 解析結果の表と選んだ手の説明の境目（QSplitter::saveState。空なら既定の配分）

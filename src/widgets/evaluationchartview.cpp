@@ -1,30 +1,88 @@
+/// @file evaluationchartview.cpp
+/// @brief 純 QPainter による評価値グラフ描画ビューの実装
+
 #include "evaluationchartview.h"
 
-#include <QChart>
-#include <QPainter>
-#include <QFontMetrics>
 #include <QCoreApplication>
+#include <QEvent>
+#include <QFontMetrics>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QPolygonF>
+#include <QResizeEvent>
 
+#include <algorithm>
+#include <cmath>
 #include <utility>
 
-EvaluationChartView::EvaluationChartView(QChart* chart, QWidget* parent)
-    : QChartView(chart, parent)
+namespace {
+QColor backgroundColor() { return QColor(QStringLiteral("#FAFBFC")); }
+QColor gridColor() { return QColor(QStringLiteral("#E2E8F0")); }
+QColor zeroLineColor() { return QColor(QStringLiteral("#94A3B8")); }
+QColor cursorLineColor() { return QColor(QStringLiteral("#64748B")); }
+QColor axisLabelColor() { return QColor(QStringLiteral("#475569")); }
+QColor summaryTextColor() { return QColor(QStringLiteral("#334155")); }
+QColor sideHintColor() { return QColor(QStringLiteral("#64748B")); }
+} // namespace
+
+EvaluationChartView::EvaluationChartView(QWidget* parent)
+    : QWidget(parent)
 {
-    setRenderHint(QPainter::Antialiasing);
-    setFrameShape(QFrame::NoFrame);
-    setBackgroundBrush(QColor(QStringLiteral("#FAFBFC")));
     setMouseTracking(true);
-    viewport()->setMouseTracking(true);
+    setAttribute(Qt::WA_OpaquePaintEvent);
+    updatePlotArea();
+}
+
+void EvaluationChartView::setAxes(const EvaluationChartAxes& axes, bool winRateMode)
+{
+    const bool xLimitChanged = axes.xLimit != m_axes.xLimit;
+    if (axes == m_axes && winRateMode == m_winRateMode) return;
+    m_axes = axes;
+    m_winRateMode = winRateMode;
+    m_baseDirty = true;
+    updatePlotArea();
+    update();
+    if (xLimitChanged) emit xAxisLimitChanged(m_axes.xLimit);
+}
+
+void EvaluationChartView::setSeriesPoints(int side, const QList<QPointF>& points)
+{
+    const int idx = side == 1 ? 1 : 0;
+    m_series[idx] = points;
+    m_baseDirty = true;
+    update();
+    emit seriesPointsReplaced(idx);
+}
+
+QPointF EvaluationChartView::mapToPosition(const QPointF& value) const
+{
+    if (m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return m_plotArea.topLeft();
+    const qreal xSpan = qMax<qreal>(1.0, static_cast<qreal>(m_axes.xLimit));
+    const qreal minVal = yMin();
+    const qreal ySpan = qMax<qreal>(1.0, yMax() - minVal);
+    const qreal px = m_plotArea.left() + (value.x() / xSpan) * m_plotArea.width();
+    const qreal py = m_plotArea.bottom() - ((value.y() - minVal) / ySpan) * m_plotArea.height();
+    return QPointF(px, py);
+}
+
+QPointF EvaluationChartView::mapToValue(const QPointF& position) const
+{
+    if (m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return {};
+    const qreal xSpan = qMax<qreal>(1.0, static_cast<qreal>(m_axes.xLimit));
+    const qreal minVal = yMin();
+    const qreal ySpan = qMax<qreal>(1.0, yMax() - minVal);
+    const qreal vx = ((position.x() - m_plotArea.left()) / m_plotArea.width()) * xSpan;
+    const qreal vy = minVal + ((m_plotArea.bottom() - position.y()) / m_plotArea.height()) * ySpan;
+    return QPointF(vx, vy);
 }
 
 EvaluationChartView::Placement EvaluationChartView::placement() const
 {
     Placement result;
-    result.chartPos = chart()->pos();
-    result.chartSize = chart()->size();
-    result.plotArea = chart()->plotArea();
-    result.origin = chart()->mapToPosition(QPointF(0, 0));
-    result.unit = chart()->mapToPosition(QPointF(1, 1));
+    result.widgetSize = size();
+    result.plotArea = m_plotArea;
+    result.axes = m_axes;
+    result.winRateMode = m_winRateMode;
     result.font = font();
     result.compact = width() >= 700;
     return result;
@@ -33,38 +91,62 @@ EvaluationChartView::Placement EvaluationChartView::placement() const
 void EvaluationChartView::setOverlay(Overlay overlay)
 {
     // 棋譜を1手たどるたび・解析の1局面ごと・マウスが別の点に近づくたびに呼ばれる。変わるのは見出しの文・
-    // 「N手目」の札・選んだ点の印くらいなので、全体（1倍で約26万画素）ではなく、変わった所だけを描き直す
+    // 「N手目」の札・縦線・選んだ点の印くらいなので、全体ではなく変わった所だけを描き直す
     const Overlay previous = std::exchange(m_overlay, std::move(overlay));
     if (m_overlay.summary != previous.summary) setAccessibleName(m_overlay.summary);
     const Placement now = placement();
-    if (!(now == m_placement) || m_overlay.xLimit != previous.xLimit || m_overlay.centerY != previous.centerY) {
+    if (m_baseDirty || !(now == m_placement) || m_overlay.xLimit != previous.xLimit
+        || !qFuzzyCompare(m_overlay.centerY + 1.0, previous.centerY + 1.0)) {
         m_placement = now;
-        viewport()->update();
+        update();
         return;
     }
     const HeaderLayout header = headerLayout();
-    if (m_overlay.summary != previous.summary) updateChartRect(header.summary);
+    if (m_overlay.summary != previous.summary) updateDirtyRect(header.summary);
     if (m_overlay.legends[0] != previous.legends[0] || m_overlay.legends[1] != previous.legends[1])
-        updateChartRect(header.legends);
+        updateDirtyRect(header.legends);
     if (m_overlay.currentPly != previous.currentPly) {
-        updateChartRect(plyLabelRect(previous));
-        updateChartRect(plyLabelRect(m_overlay));
+        updateDirtyRect(plyLabelRect(previous));
+        updateDirtyRect(plyLabelRect(m_overlay));
+        updateDirtyRect(cursorLineRect(previous));
+        updateDirtyRect(cursorLineRect(m_overlay));
     }
     if (m_overlay.markers != previous.markers) {
         // 前後のどちらかにしか無い印（選んだ印は、選ぶ前の印とは別の印として数える）だけを描き直す
         for (const Marker& marker : previous.markers)
-            if (!m_overlay.markers.contains(marker)) updateChartRect(markerRect(marker));
+            if (!m_overlay.markers.contains(marker)) updateDirtyRect(markerRect(marker));
         for (const Marker& marker : std::as_const(m_overlay.markers))
-            if (!previous.markers.contains(marker)) updateChartRect(markerRect(marker));
+            if (!previous.markers.contains(marker)) updateDirtyRect(markerRect(marker));
     }
 }
 
-void EvaluationChartView::updateChartRect(const QRectF& rect)
+void EvaluationChartView::updateDirtyRect(const QRectF& rect)
 {
     if (rect.isEmpty()) return;
-    // グラフの座標 → シーンの座標 → 表示領域の座標。アンチエイリアスの分を足す
-    const QRectF scene = rect.translated(chart()->pos());
-    viewport()->update(mapFromScene(scene).boundingRect().adjusted(-2, -2, 2, 2));
+    // アンチエイリアスの縁を含めて描き直す
+    update(rect.toAlignedRect().adjusted(-2, -2, 2, 2));
+}
+
+void EvaluationChartView::updatePlotArea()
+{
+    const QFontMetrics fm(font());
+    const qreal row = fm.height() + 7;
+    const int headerRows = width() >= 700 ? 2 : 3;
+    const qreal top = 10.0 + row * headerRows + 6.0;
+    const qreal bottom = fm.height() + 14.0;
+    const QString widestY = m_winRateMode ? QStringLiteral("100%")
+                                          : QStringLiteral("-%1").arg(m_axes.yLimit);
+    const qreal left = qMax<qreal>(44.0, fm.horizontalAdvance(widestY) + 18.0);
+    const qreal hintWidth = qMax(
+        fm.horizontalAdvance(QCoreApplication::translate("EvaluationChartWidget", "先手有利")),
+        fm.horizontalAdvance(QCoreApplication::translate("EvaluationChartWidget", "後手有利")));
+    const qreal right = hintWidth + 18.0;
+    const QRectF area(left, top, qMax<qreal>(0.0, width() - left - right),
+                      qMax<qreal>(0.0, height() - top - bottom));
+    if (area == m_plotArea) return;
+    m_plotArea = area;
+    m_baseDirty = true;
+    emit plotAreaChanged(m_plotArea);
 }
 
 EvaluationChartView::HeaderLayout EvaluationChartView::headerLayout() const
@@ -72,35 +154,42 @@ EvaluationChartView::HeaderLayout EvaluationChartView::headerLayout() const
     HeaderLayout layout;
     const QFontMetrics fm(font());
     layout.row = fm.height() + 7;
-    const QRectF header(16, 10, chart()->size().width() - 32, layout.row);
+    const QRectF header(16, 10, qMax<qreal>(0.0, width() - 32.0), layout.row);
     const bool compact = width() >= 700;
     const qreal summaryWidth = compact ? header.width() * 0.55 : header.width();
     layout.summary = QRectF(header.topLeft(), QSizeF(summaryWidth, layout.row));
-    const qreal legendsWidth = compact ? header.width() - summaryWidth - 16 : header.width();
-    layout.legends = QRectF(compact ? header.left() + summaryWidth + 16 : header.left(),
+    const qreal legendsWidth = compact ? qMax<qreal>(0.0, header.width() - summaryWidth - 16.0) : header.width();
+    layout.legends = QRectF(compact ? header.left() + summaryWidth + 16.0 : header.left(),
                             compact ? header.top() : header.bottom(), legendsWidth, layout.row);
     return layout;
 }
 
 QRectF EvaluationChartView::plyLabelRect(const Overlay& overlay) const
 {
-    if (overlay.currentPly > overlay.xLimit) return {};
+    if (overlay.currentPly > overlay.xLimit || m_plotArea.width() <= 0) return {};
     const QFontMetrics fm(font());
-    const QRectF area = chart()->plotArea();
     const qreal row = fm.height() + 7;
     const QString text = QCoreApplication::translate("EvaluationChartWidget", "%1手目").arg(overlay.currentPly);
     const qreal labelWidth = fm.horizontalAdvance(text) + 16;
-    const qreal cursorX = chart()->mapToPosition(QPointF(overlay.currentPly, 0)).x();
-    const qreal labelX = qBound(area.left(), cursorX - labelWidth / 2, qMax(area.left(), area.right() - labelWidth));
-    return QRectF(labelX, area.top() - row - 3, labelWidth, row);
+    const qreal cursorX = mapToPosition(QPointF(overlay.currentPly, 0)).x();
+    const qreal labelX = qBound(m_plotArea.left(), cursorX - labelWidth / 2.0,
+                                qMax(m_plotArea.left(), m_plotArea.right() - labelWidth));
+    return QRectF(labelX, m_plotArea.top() - row - 3, labelWidth, row);
+}
+
+QRectF EvaluationChartView::cursorLineRect(const Overlay& overlay) const
+{
+    if (overlay.currentPly > overlay.xLimit || m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return {};
+    const qreal x = mapToPosition(QPointF(overlay.currentPly, 0)).x();
+    return QRectF(x - 2.0, m_plotArea.top() - 1.0, 4.0, m_plotArea.height() + 2.0);
 }
 
 QRectF EvaluationChartView::markerRect(const Marker& marker) const
 {
-    if (marker.value.x() > m_overlay.xLimit) return {};
+    if (marker.value.x() > m_overlay.xLimit || m_plotArea.width() <= 0) return {};
     // 選んだ端の三角は、点から横に 6、縦に 9.6 まで広がる。線の太さの分を足す
-    const QPointF p = chart()->mapToPosition(marker.value);
-    return QRectF(p.x() - 8, p.y() - 12, 16, 24);
+    const QPointF p = mapToPosition(marker.value);
+    return QRectF(p.x() - 8.0, p.y() - 12.0, 16.0, 24.0);
 }
 
 QColor EvaluationChartView::seriesColor(int side)
@@ -108,12 +197,121 @@ QColor EvaluationChartView::seriesColor(int side)
     return QColor(side == 0 ? QStringLiteral("#2563EB") : QStringLiteral("#C26719"));
 }
 
-void EvaluationChartView::drawHeader(QPainter* painter, const QRectF& area)
+void EvaluationChartView::rebuildBaseCache()
+{
+    m_baseDirty = false;
+    if (width() <= 0 || height() <= 0) {
+        m_baseCache = QPixmap();
+        return;
+    }
+    const qreal dpr = devicePixelRatioF();
+    const QSize physSize(qMax(1, qRound(width() * dpr)), qMax(1, qRound(height() * dpr)));
+    m_baseCache = QPixmap(physSize);
+    m_baseCache.setDevicePixelRatio(dpr);
+    m_baseCache.fill(backgroundColor());
+
+    QPainter painter(&m_baseCache);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setFont(font());
+    if (m_plotArea.width() > 0 && m_plotArea.height() > 0) {
+        drawGridAndAxes(&painter);
+        drawSeriesLines(&painter);
+        drawSideHints(&painter);
+    }
+}
+
+void EvaluationChartView::drawGridAndAxes(QPainter* painter) const
+{
+    const QFontMetrics fm(font());
+    const int xStep = qMax(1, m_axes.xInterval);
+    const int yStep = qMax(1, m_axes.yInterval);
+    const QPen gridPen(gridColor(), 1);
+    const QPen labelPen(axisLabelColor());
+
+    // 縦のグリッドと X 軸目盛りラベル
+    for (int x = 0; x <= m_axes.xLimit; x += xStep) {
+        const qreal px = mapToPosition(QPointF(x, yMin())).x();
+        painter->setPen(gridPen);
+        painter->drawLine(QPointF(px, m_plotArea.top()), QPointF(px, m_plotArea.bottom()));
+        const QString text = QString::number(x);
+        const qreal tw = fm.horizontalAdvance(text) + 8.0;
+        painter->setPen(labelPen);
+        painter->drawText(QRectF(px - tw / 2.0, m_plotArea.bottom() + 4.0, tw, fm.height()),
+                          Qt::AlignHCenter | Qt::AlignTop, text);
+    }
+
+    // 横のグリッドと Y 軸目盛りラベル（評価値モードは 0 対称、勝率モードは 0〜100%）
+    QList<int> yTicks;
+    if (m_winRateMode) {
+        for (int y = 0; y <= m_axes.yLimit; y += yStep) yTicks.append(y);
+    } else {
+        yTicks.append(0);
+        for (int y = yStep; y <= m_axes.yLimit; y += yStep) {
+            yTicks.append(y);
+            yTicks.append(-y);
+        }
+        std::sort(yTicks.begin(), yTicks.end());
+    }
+    for (const int y : yTicks) {
+        const qreal py = mapToPosition(QPointF(0, y)).y();
+        painter->setPen(gridPen);
+        painter->drawLine(QPointF(m_plotArea.left(), py), QPointF(m_plotArea.right(), py));
+        const QString text = m_winRateMode ? QStringLiteral("%1%").arg(y) : QString::number(y);
+        painter->setPen(labelPen);
+        painter->drawText(QRectF(4.0, py - fm.height() / 2.0, m_plotArea.left() - 12.0, fm.height()),
+                          Qt::AlignRight | Qt::AlignVCenter, text);
+    }
+
+    // 中央基準線（評価値 0 / 勝率 50%）
+    const qreal centerY = m_winRateMode ? 50.0 : 0.0;
+    const qreal zeroPy = mapToPosition(QPointF(0, centerY)).y();
+    painter->setPen(QPen(zeroLineColor(), 1));
+    painter->drawLine(QPointF(m_plotArea.left(), zeroPy), QPointF(m_plotArea.right(), zeroPy));
+}
+
+void EvaluationChartView::drawSeriesLines(QPainter* painter) const
+{
+    painter->save();
+    painter->setClipRect(m_plotArea.adjusted(-1.0, -1.0, 1.0, 1.0));
+    for (int side = 0; side < 2; ++side) {
+        if (m_series[side].size() < 2) continue;
+        QPolygonF poly;
+        poly.reserve(m_series[side].size());
+        for (const QPointF& pt : m_series[side]) poly.append(mapToPosition(pt));
+        painter->setPen(QPen(seriesColor(side), 2, side == 0 ? Qt::SolidLine : Qt::DashLine));
+        painter->drawPolyline(poly);
+    }
+    painter->restore();
+}
+
+void EvaluationChartView::drawSideHints(QPainter* painter) const
+{
+    const QFontMetrics fm(font());
+    painter->setPen(sideHintColor());
+    const qreal hintX = m_plotArea.right() + 8.0;
+    const qreal hintWidth = qMax<qreal>(0.0, width() - hintX - 4.0);
+    painter->drawText(QRectF(hintX, m_plotArea.top() - fm.height() / 2.0, hintWidth, fm.height()),
+                      Qt::AlignLeft | Qt::AlignVCenter,
+                      QCoreApplication::translate("EvaluationChartWidget", "先手有利"));
+    painter->drawText(QRectF(hintX, m_plotArea.bottom() - fm.height() / 2.0, hintWidth, fm.height()),
+                      Qt::AlignLeft | Qt::AlignVCenter,
+                      QCoreApplication::translate("EvaluationChartWidget", "後手有利"));
+}
+
+void EvaluationChartView::drawCursorLine(QPainter* painter) const
+{
+    if (m_overlay.currentPly > m_axes.xLimit || m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return;
+    const qreal cx = mapToPosition(QPointF(m_overlay.currentPly, 0)).x();
+    painter->setPen(QPen(cursorLineColor(), 1, Qt::DashLine));
+    painter->drawLine(QPointF(cx, m_plotArea.top()), QPointF(cx, m_plotArea.bottom()));
+}
+
+void EvaluationChartView::drawHeader(QPainter* painter) const
 {
     const QFontMetrics fm(font());
     const HeaderLayout header = headerLayout();
     const qreal row = header.row;
-    painter->setPen(QColor(QStringLiteral("#334155")));
+    painter->setPen(summaryTextColor());
     painter->drawText(header.summary, Qt::AlignLeft | Qt::AlignVCenter,
                       fm.elidedText(m_overlay.summary, Qt::ElideRight, static_cast<int>(header.summary.width())));
     const int count = (!m_overlay.legends[0].isEmpty() ? 1 : 0) + (!m_overlay.legends[1].isEmpty() ? 1 : 0);
@@ -122,66 +320,88 @@ void EvaluationChartView::drawHeader(QPainter* painter, const QRectF& area)
     qreal x = header.legends.left();
     for (int side = 0; side < 2; ++side) {
         if (m_overlay.legends[side].isEmpty()) continue;
-        const qreal y = legendTop + row / 2;
+        const qreal y = legendTop + row / 2.0;
         QPen pen(seriesColor(side), 2);
         if (side == 1) pen.setStyle(Qt::DashLine);
         painter->setPen(pen);
-        painter->drawLine(QPointF(x, y), QPointF(x + 20, y));
-        painter->setPen(QColor(QStringLiteral("#475569")));
-        painter->drawText(QRectF(x + 28, legendTop, legendWidth - 36, row), Qt::AlignVCenter,
-                          fm.elidedText(m_overlay.legends[side], Qt::ElideRight, static_cast<int>(legendWidth - 36)));
+        painter->drawLine(QPointF(x, y), QPointF(x + 20.0, y));
+        painter->setPen(axisLabelColor());
+        painter->drawText(QRectF(x + 28.0, legendTop, qMax<qreal>(0.0, legendWidth - 36.0), row), Qt::AlignVCenter,
+                          fm.elidedText(m_overlay.legends[side], Qt::ElideRight,
+                                        qMax(0, static_cast<int>(legendWidth - 36.0))));
         x += legendWidth;
     }
-
-    painter->setPen(QColor(QStringLiteral("#64748B")));
-    const qreal hintWidth = chart()->size().width() - area.right() - 12;
-    painter->drawText(QRectF(area.right() + 8, area.top() - fm.height() / 2.0, hintWidth, fm.height()),
-                      Qt::AlignLeft | Qt::AlignVCenter,
-                      QCoreApplication::translate("EvaluationChartWidget", "先手有利"));
-    painter->drawText(QRectF(area.right() + 8, area.bottom() - fm.height() / 2.0, hintWidth, fm.height()),
-                      Qt::AlignLeft | Qt::AlignVCenter,
-                      QCoreApplication::translate("EvaluationChartWidget", "後手有利"));
 
     const QRectF label = plyLabelRect(m_overlay);
     if (label.isEmpty()) return;
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor(QStringLiteral("#E2E8F0")));
+    painter->setBrush(gridColor());
     painter->drawRoundedRect(label, 4, 4);
-    painter->setPen(QColor(QStringLiteral("#334155")));
+    painter->setPen(summaryTextColor());
     painter->drawText(label, Qt::AlignCenter,
                       QCoreApplication::translate("EvaluationChartWidget", "%1手目").arg(m_overlay.currentPly));
 }
 
-void EvaluationChartView::drawMarkers(QPainter* painter, const QRectF& area)
+void EvaluationChartView::drawMarkers(QPainter* painter) const
 {
+    if (m_plotArea.width() <= 0 || m_plotArea.height() <= 0) return;
     painter->save();
-    painter->setClipRect(area.adjusted(-6, -6, 6, 6));
+    painter->setClipRect(m_plotArea.adjusted(-6.0, -6.0, 6.0, 6.0));
     for (const auto& marker : std::as_const(m_overlay.markers)) {
         if (marker.value.x() > m_overlay.xLimit) continue;
-        const QPointF p = chart()->mapToPosition(marker.value);
+        const QPointF p = mapToPosition(marker.value);
         painter->setPen(QPen(marker.color, marker.selected ? 2 : 1));
         painter->setBrush(marker.selected ? QColor(Qt::white) : marker.color);
         if (marker.edge) {
-            const qreal direction = marker.value.y() >= m_overlay.centerY ? 1 : -1;
-            const qreal size = marker.selected ? 6 : 4;
+            const qreal direction = marker.value.y() >= m_overlay.centerY ? 1.0 : -1.0;
+            const qreal size = marker.selected ? 6.0 : 4.0;
             painter->drawPolygon(QPolygonF{p, p + QPointF(-size, direction * size * 1.6),
-                                            p + QPointF(size, direction * size * 1.6)});
+                                           p + QPointF(size, direction * size * 1.6)});
         } else {
-            const qreal radius = marker.selected ? 4.5 : 2;
-            if (marker.second) painter->drawRect(QRectF(p.x() - radius, p.y() - radius, radius * 2, radius * 2));
+            const qreal radius = marker.selected ? 4.5 : 2.0;
+            if (marker.second) painter->drawRect(QRectF(p.x() - radius, p.y() - radius, radius * 2.0, radius * 2.0));
             else painter->drawEllipse(p, radius, radius);
         }
     }
     painter->restore();
 }
 
-void EvaluationChartView::drawForeground(QPainter* painter, const QRectF& rect)
+void EvaluationChartView::paintEvent(QPaintEvent* event)
 {
-    QChartView::drawForeground(painter, rect);
-    painter->save();
-    painter->translate(chart()->pos());
-    painter->setFont(font());
-    drawHeader(painter, chart()->plotArea());
-    drawMarkers(painter, chart()->plotArea());
-    painter->restore();
+    const qreal dpr = devicePixelRatioF();
+    const QSize expectedSize(qMax(1, qRound(width() * dpr)), qMax(1, qRound(height() * dpr)));
+    if (m_baseDirty || m_baseCache.isNull() || m_baseCache.size() != expectedSize
+        || !qFuzzyCompare(m_baseCache.devicePixelRatio(), dpr)) {
+        rebuildBaseCache();
+    }
+
+    QPainter painter(this);
+    painter.setClipRegion(event->region());
+    if (!m_baseCache.isNull()) {
+        painter.drawPixmap(0, 0, m_baseCache);
+    } else {
+        painter.fillRect(event->rect(), backgroundColor());
+    }
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setFont(font());
+    drawCursorLine(&painter);
+    drawHeader(&painter);
+    drawMarkers(&painter);
+}
+
+void EvaluationChartView::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    m_baseDirty = true;
+    updatePlotArea();
+}
+
+void EvaluationChartView::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::FontChange || event->type() == QEvent::DevicePixelRatioChange) {
+        m_baseDirty = true;
+        updatePlotArea();
+        update();
+    }
 }

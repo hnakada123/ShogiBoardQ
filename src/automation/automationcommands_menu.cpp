@@ -4,6 +4,7 @@
 #include "automationcommands.h"
 #include "automationinteractions.h"
 #include "automationactionpolicy.h"
+#include "automationmeta.h"
 #include "automationparams.h"
 #include "automationwidgets.h"
 
@@ -30,7 +31,7 @@ bool isAllowed(QMenu* menu, QAction* action)
 {
     // 動的な定跡・履歴・レイアウトのメニューは作成元が明示的に公開する。
     for (QObject* parent = menu; parent; parent = parent->parent()) {
-        if (parent->property("automationMenu").toBool()) return true;
+        if (AutomationMeta::isMenuExposed(parent)) return true;
     }
     return AutomationActionPolicy::isAllowed(action->objectName());
 }

@@ -45,7 +45,7 @@ private:
             return list;
         };
         const QStringList gui =
-            dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless"});
+            dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless"});
         return {
             // ログの分類（logcategories）とエラーの通知（errorbus）は common の土台を使う
             {QStringLiteral("src/core"),
@@ -54,6 +54,9 @@ private:
              gui + dirs({"services", "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/services"),
              gui + dirs({"kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
+            {QStringLiteral("src/audio"),
+             dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless",
+                   "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/kifu"), gui + dirs({"engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/engine"), gui + dirs({"game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/game"), gui + dirs({"analysis", "tsume", "network", "models"})},
@@ -66,21 +69,21 @@ private:
             {QStringLiteral("src/tsume/gen"),
              gui + dirs({"network", "models", "analysis", "tsume/play"})},
             {QStringLiteral("src/network"), gui + dirs({"analysis", "tsume", "models"})},
-            {QStringLiteral("src/style"), dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli",
+            {QStringLiteral("src/style"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
                                                 "engine", "game", "analysis", "tsume", "network", "models"})},
-            {QStringLiteral("src/models"), dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli"})},
-            {QStringLiteral("src/views"), dirs({"app", "ui", "dialogs", "board", "automation", "cli"})},
-            {QStringLiteral("src/widgets"), dirs({"app", "ui", "dialogs", "views", "board", "automation", "cli"})},
-            {QStringLiteral("src/board"), dirs({"app", "ui", "dialogs", "automation", "cli"})},
-            {QStringLiteral("src/dialogs"), dirs({"app", "ui", "automation", "cli"})},
+            {QStringLiteral("src/models"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli"})},
+            {QStringLiteral("src/views"), dirs({"app", "ui", "audio", "dialogs", "board", "automation", "cli"})},
+            {QStringLiteral("src/widgets"), dirs({"app", "ui", "audio", "dialogs", "views", "board", "automation", "cli"})},
+            {QStringLiteral("src/board"), dirs({"app", "ui", "audio", "dialogs", "automation", "cli"})},
+            {QStringLiteral("src/dialogs"), dirs({"app", "ui", "audio", "automation", "cli"})},
             {QStringLiteral("src/ui"), dirs({"app", "automation", "cli"})},
             // CLI・自動化 API・MCP が共有する部品は GUI・通信対局・解析・エンジン・詰将棋に依存しない
-            {QStringLiteral("src/headless"), dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli",
+            {QStringLiteral("src/headless"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
                                                    "style", "network", "models", "analysis", "engine", "tsume"})},
             // 自動化 API は MainWindow・ダイアログ・ウィジェットに依存しない
-            {QStringLiteral("src/automation"), dirs({"app", "dialogs", "widgets", "cli"})},
+            {QStringLiteral("src/automation"), dirs({"app", "audio", "dialogs", "widgets", "cli"})},
             // CLI は自動化 API にも画面にも依存しない。盤面画像（render-board）だけは盤の描画（views の ShogiView）を使う
-            {QStringLiteral("src/cli"), dirs({"app", "dialogs", "widgets", "views", "ui", "automation"}),
+            {QStringLiteral("src/cli"), dirs({"app", "audio", "dialogs", "widgets", "views", "ui", "automation"}),
              {{QStringLiteral("src/cli/boardimagerenderer.cpp"), QStringLiteral("views/")}}},
         };
     }

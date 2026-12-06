@@ -5,7 +5,7 @@
 /// @brief 棋譜貼り付けダイアログクラスの定義
 
 
-#include <QDialog>
+#include "appdialog.h"
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -19,7 +19,7 @@
  * クリップボードからコピーした棋譜テキストを貼り付けて取り込むためのダイアログ。
  * KIF、KI2、CSA、USI、JKF、USEN形式を自動判定して読み込む。
  */
-class KifuPasteDialog : public QDialog
+class KifuPasteDialog : public AppDialog
 {
     Q_OBJECT
 

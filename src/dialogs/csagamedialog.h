@@ -6,7 +6,7 @@
 
 #include "recentfilelist.h"
 #include "engineselectionsettings.h"
-#include <QDialog>
+#include "appdialog.h"
 #include "networksettings.h"
 #include "settingsformbinding.h"
 #include <QList>
@@ -30,7 +30,7 @@ class QComboBox;
  * こちら側の対局者（人間またはエンジン）を、「詳細」タブで接続の維持、
  * 対局数と再接続、棋譜の自動保存、盤の反転、shogi-server のゲーム名を設定する。
  */
-class CsaGameDialog : public QDialog
+class CsaGameDialog : public AppDialog
 {
     Q_OBJECT
 
