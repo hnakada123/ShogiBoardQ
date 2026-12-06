@@ -6,6 +6,7 @@
 #include "automationdispatcher.h"
 
 #include <QTimer>
+#include <exception>
 #include <map>
 
 AutomationDeferredCall::AutomationDeferredCall(std::function<void()> callback, QObject* parent)
@@ -93,6 +94,8 @@ void run(int id, const QueuedInteraction& interaction)
         setState(id, State::Done);
     } catch (const AutomationError& error) {
         setState(id, State::Failed, errorJson(error.kind(), error.message(), error.hint()));
+    } catch (const std::exception& error) {
+        setState(id, State::Failed, errorJson(ErrorKind::InternalError, QString::fromUtf8(error.what())));
     }
 }
 

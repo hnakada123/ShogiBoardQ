@@ -127,6 +127,8 @@ public:
     bool isHumanSide(Turn side) const;
     /// どちらかの手番を人間が指す（待った・投了・入玉宣言を出すか）
     bool hasHumanPlayer() const { return isHumanSide(Turn::Black) || isHumanSide(Turn::White); }
+    /// どちらかの手番をエンジンが指す
+    bool hasEnginePlayer() const { return !isHumanSide(Turn::Black) || !isHumanSide(Turn::White); }
     /// 手番（盤の手番）
     Turn sideToMove() const override;
 
@@ -162,6 +164,8 @@ public:
     const std::optional<GameEndInfo>& gameEnd() const { return m_session.end(); }
     bool isGameOver() const override { return m_session.end().has_value(); }
     void clearGameEnd();
+    /// 対局の後始末を行う（「新規」時。Strategy・手順ドライバ・終局状態をまとめて初期化する）
+    void abandon();
 
     void handleResign();
     void handleBreakOff();
@@ -208,8 +212,6 @@ private:
     void createStrategy(const StartOptions& opt);
     /// side の手番を指すエンジン席（人間の手番・対局していなければ nullptr）
     MatchEngineSeat* engineSeatFor(Turn side) const;
-    /// 情報欄の「探索手」に出す定跡手の表示（例「▲７六歩(77)（定跡 82.1%）」）
-    static QString bookMoveLabel(const QString& sfen, const JosekiPick& pick);
     /// 一手を確定する。engineScore はエンジンの手のとき（グラフに足す評価値）
     bool completeMove(RecordEntry played, std::optional<UsiScore> engineScore,
                       std::optional<qint64> measuredElapsedMs = std::nullopt);

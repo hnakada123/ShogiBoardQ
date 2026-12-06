@@ -76,3 +76,26 @@ async def test_kifu_analysis_failure_preserves_previous_scores_and_pagination(mo
         assert not job.is_active() and job.process.returncode is not None
     finally:
         await manager.shutdown()
+
+
+async def test_long_json_line_over_64kib_and_kind_mismatch(monkeypatch):
+    monkeypatch.setattr(jobs, "require_cli", lambda: sys.executable)
+    manager = jobs.JobManager()
+    # Emit a single JSONL event exceeding asyncio's default 64 KiB StreamReader limit
+    code = (
+        'import json; '
+        'payload = "x" * 100000; '
+        'print(json.dumps({"event": "result", "status": "mate", "pv": [payload]}))'
+    )
+    job = await manager.start("mate", script(code), {})
+    try:
+        await asyncio.wait_for(job.task, 5)
+        assert job.state == "finished"
+        assert job.result is not None and len(job.result["pv"][0]) == 100000
+        # Checking wrong expected_kind raises invalid_argument
+        with pytest.raises(ToolError) as exc_info:
+            manager.get(job.id, expected_kind="analysis")
+        assert exc_info.value.code == "invalid_argument"
+        assert manager.get(job.id, expected_kind="mate") is job
+    finally:
+        await manager.shutdown()

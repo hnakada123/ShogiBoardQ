@@ -8,14 +8,14 @@
 #include <QVariant>
 
 #include "applicationfonts.h"
-#include "kifupresentation.h"
+#include "notationstyle.h"
 
 namespace MoveFont {
 
 /// 日本語表記なら、指し手を日本語棋譜の書体で書く
 inline bool usesJapaneseFont()
 {
-    return KifuPresentation::options().notation == KifuPresentation::Notation::Japanese;
+    return NotationStyle::options().notation == NotationStyle::Notation::Japanese;
 }
 
 /// 指し手・読み筋の書体（日本語表記なら base の大きさ・太さを保った日本語棋譜の書体、英語表記なら base）

@@ -18,7 +18,6 @@
 #include "p2pknownpeers.h"
 #include "p2precordstore.h"
 #include "p2ptransport.h"
-#include "shogiboard.h"
 #include "shogiclock.h"
 
 namespace {
@@ -724,19 +723,19 @@ void P2pGameCoordinator::onEngineError(const QString& message)
     if (m_phase == Phase::Negotiating && m_negotiation) {
         // エンジンが指せないので、対局を始めない
         cancelNegotiation();
-        emit engineNotice(tr("エンジンを使えないので、対局の開始を取りやめました。") + QLatin1Char('\n') + message);
+        emit engineNotice(EngineNoticeKind::StartFailed, message);
         return;
     }
     if (m_phase != Phase::Playing || !m_match || m_driver.isRecordFinished()) return;
     // 持ち時間の間に指し手が返らなかったときは、対局の状態機械が時間切れとして相手に知らせる
-    if (isMyMoveExpected() && m_engine && m_engine->hasRunOutOfTime()) {
-        emit engineNotice(tr("エンジンが持ち時間の間に指し手を返しませんでした。"));
+    if (isMyMoveExpected() && m_match->hasMyTurnRunOutOfTime()) {
+        emit engineNotice(EngineNoticeKind::TurnTimedOut, QString());
         return;
     }
     // エンジンが指せなくなったら、対局を中断する（結果未確定。通信対局と同じ）
     m_match->abort(P2p::ErrorCode::Cancelled);
     flushMatch();
-    emit engineNotice(tr("エンジンが止まったので、対局を中断しました（結果未確定）。") + QLatin1Char('\n') + message);
+    emit engineNotice(EngineNoticeKind::StoppedInGame, message);
 }
 
 void P2pGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
@@ -746,19 +745,19 @@ void P2pGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
     const int ply = static_cast<int>(m_match->lastState().ply) + 1;
     const P2p::Match::MoveError error =
         result.move.isValid() ? m_match->playMove(result.move) : P2p::Match::MoveError::Illegal;
-    QString notice;
+    bool illegalMove = false;
     if (error == P2p::Match::MoveError::None) {
         onMoveSent(/*notifySound=*/false);
         emit engineMovePlayed(side, ply, result.score);
     } else if (error == P2p::Match::MoveError::Illegal) {
         // 指せない手は相手に送らない（相手は不正な手として対局を止める）。反則は負けなので、投了にする
-        notice = tr("エンジンが指せない手（%1）を返したので、投了しました。").arg(result.move.toString());
+        illegalMove = true;
         m_match->resign();
     }
     // 時間切れ（TimeUp）は、対局の状態機械が相手に知らせる
     flushMatch();
     emit statusChanged();
-    if (!notice.isEmpty()) emit engineNotice(notice);
+    if (illegalMove) emit engineNotice(EngineNoticeKind::IllegalMove, result.move.toString());
 }
 
 void P2pGameCoordinator::onEngineResigned()
@@ -774,8 +773,7 @@ void P2pGameCoordinator::onEngineDeclaredWin()
     // 申し出たことは下の知らせに書くので、申し出の知らせ（offerPending）は重ねて出さない
     if (m_match->offer(Cause::AgreedDraw) == P2p::Match::OfferResult::Sent) flushMatch();
     emit statusChanged();
-    emit engineNotice(tr("エンジンが入玉宣言勝ちを選びましたが、P2P対局は入玉宣言を扱いません。相手に引き分けを申し出ました。"
-                         "相手が断ったときは、投了するか、対局をやめてください。"));
+    emit engineNotice(EngineNoticeKind::DeclaredWin, QString());
 }
 
 Turn P2pGameCoordinator::sideToMove() const

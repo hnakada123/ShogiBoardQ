@@ -32,9 +32,6 @@ int failEvent(ErrorKind kind, const QString& message);
 /// 分類つきの失敗をエラーのイベントにする（対処 hint があれば添える）
 int failEvent(const Failure& failure);
 
-/// 使い方（CliCommandSpecs の表から作る）をテキストで標準出力に書く
-void printUsage();
-
 } // namespace CliOutput
 
 #endif // CLIOUTPUT_H

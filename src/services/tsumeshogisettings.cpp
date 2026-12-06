@@ -5,15 +5,6 @@
 
 namespace TsumeshogiSettings {
 
-QString lastCollectionFile()
-{
-    const QString file = collectionPreferences().lastFile;
-    if (!file.isEmpty()) return file;
-    // 以前の版は、解く画面の設定に開いたファイルを書いていた
-    const Setting<QString> legacy{"TsumePlay/file", QString()};
-    return legacy();
-}
-
 void upgradeLegacyGeneratorTargetMoves()
 {
     const BoundedSetting<int>& target = tsumeshogiGeneratorTargetMoves;

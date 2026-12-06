@@ -14,7 +14,7 @@ import mcp.types as types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-from . import __version__
+from . import __version__, formatting as fmt
 from .app_client import AppClient
 from .cli_backend import run_cli
 from .errors import ToolError
@@ -158,7 +158,8 @@ def build_server() -> tuple[Server, JobManager, AppClient]:
                 return str(pos.get("sfen", "")), "text/plain"
             if uri == "shogiboardq://kifu/current":
                 result = await client.call("kifu.get", {"format": "kif", "max_moves": 2000})
-                return str(result.get("text", "")), "text/plain"
+                shown, _ = fmt.truncate_text(str(result.get("text", "")), 30000)
+                return fmt.untrusted(shown), "text/plain"
             if uri == "shogiboardq://engines":
                 result = await run_cli(["list-engines"])
                 return json.dumps(result.get("engines", []), ensure_ascii=False, indent=2), "application/json"

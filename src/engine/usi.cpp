@@ -128,9 +128,10 @@ void Usi::requestMatchMove(const UsiPosition& position)
     m_matchHandler->requestMove(position);
 }
 
-void Usi::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs, const QString& label)
+void Usi::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                          std::optional<double> bookRatio)
 {
-    m_matchHandler->requestBookMove(position, move, delayMs, label);
+    m_matchHandler->requestBookMove(position, move, delayMs, bookRatio);
 }
 
 void Usi::forgetPonder()
@@ -141,11 +142,6 @@ void Usi::forgetPonder()
 void Usi::requestImmediateMove()
 {
     m_matchHandler->requestImmediateMove();
-}
-
-void Usi::sendGameOverCommand(GameOverResult result)
-{
-    m_session->sendGameOver(result);
 }
 
 // ============================================================
@@ -161,11 +157,6 @@ bool Usi::startConsideration(const UsiPosition& position, int byoyomiMilliSec, i
     // 候補手の数は前の設定を残さないよう毎回送る（前の探索を止めた後、position の前に）
     request.options = {{QStringLiteral("MultiPV"), QString::number(multiPV)}};
     return m_session->search(request);
-}
-
-void Usi::stop()
-{
-    m_session->stop();
 }
 
 void Usi::sendSetOptionCommand(const QString& name, const QString& value)

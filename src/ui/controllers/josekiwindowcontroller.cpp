@@ -58,8 +58,6 @@ JosekiWindowController::JosekiWindowController(const Deps& deps, QObject* parent
 
     connect(m_navState, &KifuNavigationState::changed, this, &JosekiWindowController::updateJosekiWindow);
     connect(deps.activity, &AppActivityState::changed, this, &JosekiWindowController::updateJosekiWindow);
-    connect(deps.activity, &AppActivityState::changed, this, &JosekiWindowController::updateExpandEnabled);
-    updateExpandEnabled();
     // 定跡が変わったら、表示中の手順が定跡を外れた手も合わせる
     connect(deps.book, &JosekiBookSession::contentChanged, this, &JosekiWindowController::updateJosekiWindow);
     connect(m_josekiWindow, &JosekiWindow::expandRequested, this, &JosekiWindowController::onExpandRequested);
@@ -109,7 +107,10 @@ void JosekiWindowController::updateJosekiWindow()
     if (m_dockWidget && !m_dockShown) return;
 
     // 助言を禁じる状態（P2P 対局中など）では定跡手を出さない
-    if (m_activity && !AppCapabilities::compute(m_activity->activity()).allowsMoveAdvice) {
+    const bool allowsAdvice = m_operationPolicy
+        ? m_operationPolicy->capabilities().allowsMoveAdvice
+        : (!m_activity || AppCapabilities::compute(m_activity->activity()).allowsMoveAdvice);
+    if (!allowsAdvice) {
         m_josekiWindow->setCurrentSfen(QString());
         m_josekiWindow->setBookDeviation(-1, QString());
         return;
@@ -142,11 +143,6 @@ void JosekiWindowController::updateBookDeviation()
     }
     const QString move = JosekiTableModel::moveText(moves.at(*index), sfens.at(*index));
     m_josekiWindow->setBookDeviation(line.startPly + *index, move);
-}
-
-void JosekiWindowController::updateExpandEnabled()
-{
-    m_josekiWindow->setExpandEnabled(m_branchEdit->canEdit());
 }
 
 void JosekiWindowController::onExpandRequested()

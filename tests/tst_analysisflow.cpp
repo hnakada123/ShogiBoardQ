@@ -292,7 +292,7 @@ private slots:
 
     /// 手順をたどれず局面も読めない手数（指せない手と壊れた SFEN）はエンジンに送らずに飛ばし、
     /// 前の局面の結果をその手数の結果にしない（U5）。ほかの手数は局面だけで送る
-    /// stop の後に bestmove を返さないエンジンは、待つ上限で打ち切ってエラーにする（理由は isTimedOut()）
+    /// stop の後に bestmove を返さないエンジンは、待つ上限で打ち切ってエラーにする（種別は ReplyTimeout）
     void runnerAbandonsEngineThatIgnoresStop()
     {
         const ScopedEnv ignoreStop("SBQ_MATCH_IGNORE_MATE", "1");     // stop に答えない
@@ -309,9 +309,9 @@ private slots:
         request.thinkMs = 100;
         request.replyTimeoutMs = 300;
         runner.start(request);
-        QVERIFY(!runner.isTimedOut());
         QTRY_COMPARE_WITH_TIMEOUT(errors.size(), 1, 5000);
-        QVERIFY(runner.isTimedOut());
+        QCOMPARE(errors.first().at(0).value<EngineAnalysisRunner::ErrorKind>(),
+                 EngineAnalysisRunner::ErrorKind::ReplyTimeout);
         QVERIFY(!runner.isRunning());
         QCOMPARE(results.size(), 0);
         QCOMPARE(finished.size(), 0);

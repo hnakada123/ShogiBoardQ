@@ -170,7 +170,8 @@ inline const Setting<int> p2pWindowFontSize{"FontSize/p2pWindow", 10};
 /// 条件確認画面の大きさと文字の大きさ
 inline const Setting<QSize> p2pConfirmDialogSize{"SizeRelated/p2pConfirmDialogSize", QSize(600, 660)};
 inline const Setting<int> p2pConfirmDialogFontSize{"FontSize/p2pConfirmDialog", 10};
-/// プレイヤー鍵のダイアログの文字の大きさ
+/// プレイヤー鍵のダイアログの大きさと文字の大きさ
+inline const Setting<QSize> p2pIdentityDialogSize{"SizeRelated/p2pIdentityDialogSize", QSize(480, 380)};
 inline const Setting<int> p2pIdentityDialogFontSize{"FontSize/p2pIdentityDialog", 10};
 
 } // namespace NetworkSettings

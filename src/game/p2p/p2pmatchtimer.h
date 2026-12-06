@@ -6,6 +6,8 @@
 
 #include <QtGlobal>
 
+#include <optional>
+
 namespace P2p {
 
 /**
@@ -63,11 +65,25 @@ public:
         return m_disconnectedTotal + (m_disconnectStart >= 0 ? now - m_disconnectStart : 0);
     }
 
-    qint64 myTurnStart() const { return m_myTurnStart; }
-    qint64 observeStart() const { return m_observeStart; }
-    qint64 disconnectedAtObserveStart() const { return m_disconnectedAtObserveStart; }
-    qint64 disconnectedTotalClosed() const { return m_disconnectedTotal; }
-    qint64 disconnectStart() const { return m_disconnectStart; }
+    /// 再接続待ち（1回の切断上限・1局の切断合計上限）の次の期限（切断中でなければ nullopt）
+    std::optional<qint64> reconnectDeadline(quint64 reconnectWaitMs, quint64 disconnectTotalMs) const
+    {
+        if (m_disconnectStart < 0) return std::nullopt;
+        const qint64 waitAt = m_disconnectStart + static_cast<qint64>(reconnectWaitMs) + 1;
+        const qint64 totalRemaining = qMax<qint64>(0, static_cast<qint64>(disconnectTotalMs) - m_disconnectedTotal);
+        const qint64 totalAt = m_disconnectStart + totalRemaining + 1;
+        return qMin(waitAt, totalAt);
+    }
+    /// 送信した手の確認待ちから切断検知へ移る期限
+    qint64 disconnectDetectDeadline(quint64 detectMs) const { return m_observeStart + static_cast<qint64>(detectMs) + 1; }
+    /// 自分の手番が持ち時間 budgetMs に達する期限
+    qint64 myTurnDeadline(quint64 budgetMs) const { return m_myTurnStart + static_cast<qint64>(budgetMs); }
+    /// 相手の手番の観測時間が切断時間を除いて limitMs を超える期限
+    qint64 opponentTimeoutDeadline(quint64 limitMs) const
+    {
+        const qint64 disconnectedSinceObserve = m_disconnectedTotal - m_disconnectedAtObserveStart;
+        return m_observeStart + disconnectedSinceObserve + static_cast<qint64>(limitMs) + 1;
+    }
 
 private:
     qint64 m_myTurnStart = 0;

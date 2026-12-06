@@ -13,7 +13,6 @@
 #include "humanvshumanstrategy.h"
 #include "josekimovepicker.h"
 #include "kifudocument.h"
-#include "kifupresentation.h"
 #include "logcategories.h"
 #include "matchengineseat.h"
 #include "matchrecordsink.h"
@@ -214,18 +213,12 @@ void MatchCoordinator::requestEngineMove(Turn side)
         if (const std::optional<JosekiPick> pick =
                 JosekiMovePicker::pick(opt.josekiBook, sfen, joseki, *QRandomGenerator::global())) {
             if (const std::optional<UsiMove> move = UsiMove::parse(pick->move.move)) {
-                seat->requestBookMove(*position, *move, kBookMoveDelayMs, bookMoveLabel(sfen, *pick));
+                seat->requestBookMove(*position, *move, kBookMoveDelayMs, pick->ratioPercent);
                 return;
             }
         }
     }
     seat->requestMove(*position);
-}
-
-QString MatchCoordinator::bookMoveLabel(const QString& sfen, const JosekiPick& pick)
-{
-    return KifuPresentation::bookMove(KifuPresentation::move(sfen, pick.move.move, KifuPresentation::options()),
-                                      pick.ratioPercent);
 }
 
 void MatchCoordinator::forceImmediateMove()
@@ -346,6 +339,15 @@ void MatchCoordinator::handleEngineError(const QString& message)
 
 void MatchCoordinator::clearGameEnd()
 {
+    m_session.clearEnd();
+}
+
+void MatchCoordinator::abandon()
+{
+    m_playing = false;
+    m_waitingForEngines = false;
+    m_strategy.reset();
+    m_driver.reset();
     m_session.clearEnd();
 }
 

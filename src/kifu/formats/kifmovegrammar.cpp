@@ -3,9 +3,7 @@
 
 #include "kifmovegrammar.h"
 
-#include "ki2movenotation.h"
 #include "shoginotation.h"
-#include "shogiposition.h"
 
 namespace {
 
@@ -99,26 +97,6 @@ std::optional<MoveText> parseMoveText(QStringView text)
         }
     }
     return move;
-}
-
-std::optional<UsiMove> resolve(const MoveText& text, const Position& board, Turn mover, BoardSquare previousTo)
-{
-    const BoardSquare to = text.sameAsPrevious ? previousTo : text.to;
-    if (!to.isValid()) return std::nullopt;
-    UsiMove move;
-    move.to = to;
-    if (text.drop) {
-        // 打てるのは玉以外の生駒
-        if (isPromoted(text.piece) || text.piece == Piece::BlackKing) return std::nullopt;
-        move.drop = text.piece;
-        return move;
-    }
-    if (text.from) {
-        move.from = *text.from;
-        move.promote = text.promote.value_or(false);
-        return move;
-    }
-    return Ki2MoveNotation::resolve(text, board, mover, previousTo);
 }
 
 } // namespace KifMoveGrammar

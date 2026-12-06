@@ -16,6 +16,7 @@ struct AutomationContext;
 namespace AutomationWidgets {
 
 QWidget* requireWindow(const AutomationContext& context, const QString& target);
+bool isForbidden(const QWidget* widget);
 bool isSensitive(const QWidget* widget);
 void requireInteractive(QWidget* widget, bool allowPopup = false, bool allowSensitiveWrite = false);
 /// 名前がない／重複するQObjectにも、寿命中変わらない識別子を割り当てる。

@@ -11,6 +11,7 @@
 #include <sys/socket.h>
 #endif
 
+#include "csatypes.h"
 #include "linesockettransport.h"
 #include "logcategories.h"
 
@@ -50,13 +51,7 @@ LineSocketTransport::~LineSocketTransport()
 
 bool LineSocketTransport::containsInvalidLineChars(QStringView line)
 {
-    for (QChar ch : line) {
-        const char16_t u = ch.unicode();
-        if (u == u'\r' || u == u'\n' || u == u'\0') {
-            return true;
-        }
-    }
-    return false;
+    return Csa::containsInvalidLineChars(line);
 }
 
 void LineSocketTransport::connectToHost(const QString& host, quint16 port, bool useTls)

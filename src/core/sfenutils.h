@@ -15,13 +15,20 @@
 namespace SfenUtils {
 
 /// 平手初期配置（手番・持ち駒・手数を含む完全SFEN・C文字列）
-inline constexpr const char* kHirateSfen =
-    "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+inline constexpr const char* kHirateSfen = Position::kHirateSfen;
 
 /// 平手初期配置（手番・持ち駒・手数を含む完全SFEN）
 inline QString hirateSfen()
 {
-    return QString::fromLatin1(kHirateSfen);
+    return Position::hirateSfen();
+}
+
+/// "startpos"・"sfen ..."・"position ..." の形と、手数を省いた3つの欄も受け付ける（moves 以降は指して進める）
+inline std::optional<Position> positionFromSfenLike(QStringView text, QString* error = nullptr)
+{
+    const std::optional<UsiPosition> position = UsiPosition::parse(text, error);
+    if (!position) return std::nullopt;
+    return position->position();
 }
 
 /// SFEN の手番（"w" なら後手、それ以外は先手）
@@ -39,7 +46,7 @@ inline Turn sideToMove(const QString& sfen)
  */
 inline QString normalizeSfenKey(const QString& sfenLike)
 {
-    if (const auto position = Position::fromSfenLike(sfenLike)) return position->positionKey();
+    if (const auto position = positionFromSfenLike(sfenLike)) return position->positionKey();
     return UsiPosition::sfenOf(sfenLike).section(QLatin1Char(' '), 0, 2, QString::SectionSkipEmpty);
 }
 

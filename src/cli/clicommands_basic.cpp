@@ -12,7 +12,6 @@
 #include "settingscommon.h"
 #include "clicommandspecs.h"
 #include "boardimagerenderer.h"
-#include "cliargs.h"
 #include "clioutput.h"
 #include "enginecatalog.h"
 #include "handicaps.h"
@@ -23,6 +22,7 @@
 #include "sfenvalidator.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QJsonArray>
 
 namespace {
@@ -177,6 +177,12 @@ int CliCommands::renderBoard(const QJsonObject& params)
     if (const std::optional<Failure> problem =
             OutputPath::check(outputPath, params.value(QStringLiteral("overwrite")).toBool(), QStringLiteral("--overwrite"))) {
         return CliOutput::fail(*problem);
+    }
+    const QString suffix = QFileInfo(outputPath).suffix().toLower();
+    if (!BoardImageRenderer::fileSuffixes().contains(suffix)) {
+        return CliOutput::fail(ErrorKind::InvalidArgument,
+                               QStringLiteral("Unsupported image extension for %1 (supported: %2)")
+                                   .arg(outputPath, BoardImageRenderer::fileSuffixes().join(QStringLiteral(", "))));
     }
 
     BoardImageRenderer::Options options;

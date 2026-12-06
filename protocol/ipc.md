@@ -9,7 +9,7 @@
 |---|---|
 | `shogiboardq-peer`（Linux と macOS では `--parent-pid <起動した側の PID>`、macOS では `--no-loopback` を付けることがある） | 対局・UI側から使う。標準入出力で IPC を行う |
 | `shogiboardq-peer --service ...` | 協力ノード（7章）。IPC を使わない |
-| `shogiboardq-peer --sandbox-self-test [試す相手...]` | 権限の制限を掛けてから（Windows では掛かっていることを確かめてから）、禁止した操作を試し、結果を JSON 1行で標準出力に書いて終わる（試験用。6章） |
+| `shogiboardq-peer-selftest [試す相手...]`（試験専用バイナリ `peer/selftest`、配布物には含めない） | 権限の制限を掛けてから（Windows では掛かっていることを確かめてから）、禁止した操作を試し、結果を JSON 1行で標準出力に書いて終わる（試験用。6章） |
 | `shogiboardq-peer --version` | 版を1行で書いて終わる |
 
 `--no-loopback` は macOS だけの引数で、引数のどこに置いてもよい（IPC と `--sandbox-self-test` に効く）。loopback への
@@ -27,7 +27,7 @@ Windows では受け付けない（終了コード 3。Windows では、起動�
   環境変数は渡さない（Linux と macOS は空の環境。Windows は、無いとプロセスを作れない `SystemRoot` と `LOCALAPPDATA` だけ）。
   標準入出力と標準エラー以外のファイル記述子・ハンドルを引き継がない
   （Unix は `QProcess::UnixProcessFlag::CloseFileDescriptors`、Windows は `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`）。
-  起動のしかたは `PeerConfinement`（`src/network/p2p/peerconfinement.cpp`）の1か所で決める。
+  起動のしかたは `PeerConfinement`（`src/network/p2p/peerconfinement.h`・`peerconfinement_unix.cpp`・`peerconfinement_win.cpp`）の1か所で決める。
 - 通信プロセスは、標準入力を読む前に権限の制限（6章）を掛ける（Windows では、起動する側が掛けた制限を確かめる）。
   掛けられなければ、標準エラーに理由を書いて終了コード 3 で終わる。
 - 標準入力が終端に達したら、直ちに終了する（親の終了）。Linux では親の終了で SIGKILL を受ける設定もする。
@@ -177,7 +177,7 @@ Windows では受け付けない（終了コード 3。Windows では、起動�
   - `createPresence` は在席の知らせを作る。`presence` は、自分の到達候補と申し込み用のトークンを入れた、招待の本体と
     同じ形のバイト列（base64）で、対局・UI側は読まずに暗号化する。`id` は知らせの番号（10進の文字列。1 から）、
     `expiresAt` は期限（作ってから 300 秒）、`addressCount` は入っている到達候補の数（0 なら、相手はつなげない）。
-    トークンは、期限まで何度でも使える。同時に 256 件まで持ち、超えたら古いものから無効にする。
+    トークンは、期限まで何度でも使える。同時に 512 件まで持ち、超えたら古いものから無効にする。
   - `cancelPresence` は、作った知らせをすべて無効にする（在席を知らせる設定を切ったとき・友だちを外したとき）。
   - `connectPresence` は、友だちの知らせ（協力ノードから引き取って復号した `presence`）の相手へ、`connectInvite` と
     同じ手順で接続を始める。読めない・期限切れ・別のネットワーク・自分の知らせは、招待と同じエラーで断る。
@@ -353,9 +353,8 @@ Windows では、プロセスを作る時点でしか掛けられない制限を
    （この PC のどのプレイヤーも同じ。別々の AppContainer どうしは同じ PC の中でつながらない）。
    プロファイルを登録していない AppContainer ではプロセスを作れないので、起動ごとに `CreateAppContainerProfile` で
    登録し、この利用者の通信プロセスが1つも動いていなくなったら消す（利用者のレジストリと、`%LOCALAPPDATA%` の `Packages` の下の空のフォルダ。通信プロセスは何も書かない）。
-   プロファイルは同じ PC のアプリで共有するので、登録と削除は名前付きのミューテックスで1つずつ行い、使っている通信プロセスの数を
-   名前付きのセマフォで数える（起動の途中のものも数える。ほかのアプリの通信プロセスが終わったときに、登録してからプロセスを作るまでの
-   間のプロファイルを消さない）。
+   プロファイルは同じ PC のアプリで共有するので、登録と削除は名前付きのミューテックスで1つずつ行い、使っている通信プロセスがある間は
+   リースファイルの共有ロック（`LockFileEx`）で参照を数える（起動の途中のものも含めて保持し、ほかのアプリの通信プロセスが終わったときに、登録してからプロセスを作るまでの間のプロファイルを消さない）。
    能力は `internetClient`・`internetClientServer` と、起動のたびの能力（`S-1-15-3-1024-` に乱数6つ。下の DACL に使う）で、
    ローカルのネットワーク（`sbq-local-1`）を使うときだけ `privateNetworkClientServer` を足す。AppContainer の中からは、
    利用者のファイルの読み書き、ほかのプロセスを開くこと、名前付きパイプ（自動化 API など）への接続、loopback への接続ができない。

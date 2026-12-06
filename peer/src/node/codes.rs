@@ -19,7 +19,7 @@ use sbq_protocol::code::{self, Code};
 use sbq_protocol::network::{Profile, LAN_PORT};
 
 use super::conns::{CodeReady, DialStep};
-use super::streams::Internal;
+use super::internal::Internal;
 use super::PlayerRuntime;
 use crate::addr::{self, IpClass};
 use crate::ipc;

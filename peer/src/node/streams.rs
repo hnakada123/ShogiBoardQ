@@ -11,6 +11,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 
 use super::conns::{ConnIo, Opened, Outbound, Release};
+use super::internal::Internal;
 use super::invites::constant_time_eq;
 use super::outbound::{self, Step};
 use super::{unix_now, PlayerRuntime};
@@ -84,38 +85,6 @@ impl AcceptGate {
     fn leave(&self, peer: &PeerId) {
         self.lock().waiting.leave(peer);
     }
-}
-
-/// 主ループへの知らせ（接続を開くタスク・鍵を作るタスク・協力ノードとやり取りするタスクから）
-pub(super) enum Internal {
-    OutboundOpened {
-        conn: u64,
-        stream: Stream,
-    },
-    OutboundFailed {
-        conn: u64,
-        reason: ipc::CloseReason,
-    },
-    Inbound {
-        peer: PeerId,
-        stream: Stream,
-        header: FrameHeader,
-        first: Vec<u8>,
-    },
-    InviteReady(super::requests::ReadyInvite),
-    CodeKey {
-        conn: u64,
-        key: Option<[u8; 32]>,
-    },
-    MeetFetched(super::meets::FetchResult),
-    MeetPutDone {
-        request_id: String,
-        stored: usize,
-    },
-    MeetGot {
-        request_id: String,
-        blobs: Vec<Vec<u8>>,
-    },
 }
 
 /// 開いたストリームの読み書きを始める（受信のタスクと送信のタスク）
@@ -363,9 +332,9 @@ impl PlayerRuntime {
             Internal::CodeKey { conn, key } => self.on_code_key(conn, key),
             Internal::MeetFetched(result) => self.on_meet_fetched(result),
             Internal::MeetPutDone { request_id, stored } => {
-                self.out.result(&request_id, serde_json::json!({ "stored": stored }));
+                self.out.result(&request_id, ipc::Response::MeetStored { stored });
             }
-            Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, &blobs),
+            Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, blobs),
         }
     }
 

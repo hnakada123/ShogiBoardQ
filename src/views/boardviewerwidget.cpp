@@ -38,7 +38,7 @@ BoardViewerWidget::BoardViewerWidget(Features features, ButtonLabels labels, Sho
 {
     setObjectName(QStringLiteral("boardViewer"));
     // 盤上の文字・対局者名は ShogiView がマスの大きさに合わせて調整する（ダイアログの文字サイズの対象外）
-    m_view->setProperty("dialogFontScaleExcluded", true);
+    m_view->setProperty(AppTheme::kFontScaleExcludedProperty, true);
     m_view->chrome()->card(Turn::Black)->setName(tr("先手"));
     m_view->chrome()->card(Turn::White)->setName(tr("後手"));
 

@@ -3,6 +3,8 @@
 
 #include "tsumegeneratorrunner.h"
 
+#include "tsumelineio.h"
+
 #include <QCoreApplication>
 
 TsumeGeneratorRunner::TsumeGeneratorRunner(QObject* parent)
@@ -49,7 +51,7 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
     if (settings.resumeFromCheckpoint && settings.checkpointPath.isEmpty()) {
         if (errorMessage) {
             *errorMessage = QCoreApplication::translate(
-                "TsumeshogiGeneratorSettingsPanel",
+                "TsumeGeneratorRunner",
                 "途中保存から再開するにはチェックポイントファイルを指定してください。");
         }
         return std::nullopt;
@@ -58,11 +60,11 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
     // 種局面は途中保存から再開するときは使わない（探索の状態は途中保存から戻す）
     if (!settings.resumeFromCheckpoint && !input.seedFilePath.isEmpty()) {
         QString fileError;
-        const auto lines = TsumeRetrogradeGenerator::readInputLines(input.seedFilePath, &fileError);
+        const auto lines = TsumeLineIo::readInputLines(input.seedFilePath, &fileError);
         if (!lines) {
             if (errorMessage) {
                 *errorMessage = QCoreApplication::translate(
-                    "TsumeshogiGeneratorSettingsPanel",
+                    "TsumeGeneratorRunner",
                     "種局面ファイルを開けませんでした: %1").arg(fileError);
             }
             return std::nullopt;
@@ -72,11 +74,11 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
 
     if (!input.excludeFilePath.isEmpty()) {
         QString fileError;
-        const auto lines = TsumeRetrogradeGenerator::readInputLines(input.excludeFilePath, &fileError);
+        const auto lines = TsumeLineIo::readInputLines(input.excludeFilePath, &fileError);
         if (!lines) {
             if (errorMessage) {
                 *errorMessage = QCoreApplication::translate(
-                    "TsumeshogiGeneratorSettingsPanel",
+                    "TsumeGeneratorRunner",
                     "除外ファイルを開けませんでした: %1").arg(fileError);
             }
             return std::nullopt;

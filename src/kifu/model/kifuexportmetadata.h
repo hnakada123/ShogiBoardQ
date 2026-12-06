@@ -5,7 +5,7 @@
 /// @brief 棋譜を書き出すときの文脈（対局情報・開始局面・文字コード）
 
 #include "kifparsetypes.h"
-#include "kifuformat.h"
+#include "kifuencoding.h"
 
 /**
  * @brief 棋譜を書き出すときの対局情報・開始局面・文字コード

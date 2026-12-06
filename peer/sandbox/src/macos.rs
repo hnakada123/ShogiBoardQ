@@ -7,6 +7,7 @@ use nix::sys::signal::{kill, Signal};
 use nix::unistd::{getppid, Pid};
 
 use crate::SandboxReport;
+use sbq_protocol::schema_generated::sandbox::{mech, os};
 
 /// サンドボックスの規則（SBPL）。既定ですべて拒否し、通信プロセスが使うものだけを許す
 const PROFILE: &str = r#"(version 1)
@@ -86,9 +87,9 @@ pub fn apply(initial_ppid: Option<i32>, no_loopback: bool) -> Result<SandboxRepo
     };
 
     setrlimit(Resource::RLIMIT_CORE, 0, 0).map_err(|e| format!("RLIMIT_CORE: {e}"))?;
-    mechanisms.push("no_core_dump");
+    mechanisms.push(mech::NO_CORE_DUMP);
     sbq_peer_macos::deny_attach().map_err(|e| format!("PT_DENY_ATTACH: {e}"))?;
-    mechanisms.push("deny_attach");
+    mechanisms.push(mech::DENY_ATTACH);
 
     // CoreFoundation の主バンドルを、掛ける前に作っておく
     let _ = sbq_peer_macos::resolve_main_bundle();
@@ -102,9 +103,9 @@ pub fn apply(initial_ppid: Option<i32>, no_loopback: bool) -> Result<SandboxRepo
     if !sbq_peer_macos::is_sandboxed() {
         return Err("the sandbox is not in effect".to_owned());
     }
-    mechanisms.push("seatbelt");
+    mechanisms.push(mech::SEATBELT);
     if no_loopback {
-        mechanisms.push("seatbelt_no_loopback");
+        mechanisms.push(mech::SEATBELT_NO_LOOPBACK);
     }
 
     if let Some(queue) = parent_watch {
@@ -112,12 +113,12 @@ pub fn apply(initial_ppid: Option<i32>, no_loopback: bool) -> Result<SandboxRepo
             .name("parent-watch".to_owned())
             .spawn(move || die_with_parent(queue))
             .map_err(|e| format!("parent watch: {e}"))?;
-        mechanisms.push("parent_death_watch");
+        mechanisms.push(mech::PARENT_DEATH_WATCH);
     }
 
     Ok(SandboxReport {
         applied: true,
-        os: "macos",
+        os: os::MACOS,
         mechanisms,
         landlock_abi: 0,
     })

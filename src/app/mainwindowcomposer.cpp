@@ -6,8 +6,8 @@
 #include "p2pgameuicontroller.h"
 #endif
 #include "mainwindowcomposer.h"
-#include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include <QMainWindow>
 
 #include "appsettings.h"
 #include "csagamecoordinator.h"
@@ -15,6 +15,7 @@
 #include "dockregistry.h"
 #include "engineslots.h"
 #include "gamechannels.h"
+#include "gameinfopane.h"
 #include "operationpolicy.h"
 #include "josekiwindowcontroller.h"
 #include "kifudisplaypresenter.h"
@@ -26,10 +27,12 @@
 #include "gameboard.h"
 #include "shogiview.h"
 
-MainWindowComposer::MainWindowComposer(MainWindow& window, Ui::MainWindow& ui)
+MainWindowComposer::MainWindowComposer(QMainWindow& window, Ui::MainWindow& ui,
+                                       std::function<void()> quitWithoutConfirmation)
     : QObject(&window)
     , m_window(window)
     , m_ui(ui)
+    , m_quitWithoutConfirmation(std::move(quitWithoutConfirmation))
 {
     // MainWindow::findChildren で探索できるよう QObject ツリーにぶら下げる。
     // 破棄時はメンバの逆順デストラクタが QObject::~QObject() より先に走り、親から外れてから基底が破棄される
@@ -70,6 +73,8 @@ void MainWindowComposer::compose()
 
 void MainWindowComposer::finalizeUi()
 {
+    // 起動時の対局情報を表に出す（対局を始める前の案内つき）
+    m_c.record.gameInfoPane->setGameInfo(m_c.record.document->header(), true);
     // 棋譜欄・分岐の初期表示（対局は始めない。盤は作ったときに渡してある。対局情報の対局者名は空なので、
     // 盤には PlayerInfoPresenter が「先手」「後手」と補って出す）
     m_c.record.kifuDisplay->refresh();

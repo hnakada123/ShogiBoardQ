@@ -22,6 +22,9 @@ class AutomationSelectorRegistry : public QObject
 public:
     static AutomationSelectorRegistry& instance();
 
+    /// 文字列が本レジストリのセレクタ形式（@widget-...）かどうかを返す
+    static bool isSelector(QStringView text);
+
     /// object に対する安定識別子（@widget-N）を返す（未登録なら新規採番する）
     QString selectorFor(QObject* object);
 

@@ -10,13 +10,11 @@
 #include "gameinfokeys.h"
 #include "handicaps.h"
 #include "josekibooksession.h"
-#include "josekiimport.h"
 #include "josekisettings.h"
 #include "josekitablemodel.h"
 #include "josekitableview.h"
 #include "kifupresentation.h"
 #include "plaintooltip.h"
-#include "shogiposition.h"
 #include "tablestyles.h"
 #include "tableheaderview.h"
 

@@ -16,9 +16,10 @@ class MatchRecordSink;
 /**
  * @brief 対局中の利用者の操作の送り先
  *
- * ローカル対局（MatchCoordinator）と通信対局（CsaGameCoordinator）の違いはこの型の実装に閉じ込め、
- * 盤の手・投了・中断・即指し・入玉宣言を受ける側（BoardMoveController・GameSession・NyugyokuDeclarationHandler）と、
- * 人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。今の窓口は network の GameChannels が決める。
+ * ローカル対局（MatchCoordinator）と通信対局（CsaGameCoordinator）・P2P対局（P2pGameCoordinator）の違いは
+ * この型の実装に閉じ込め、盤の手・投了・中断・即指し・入玉宣言を受ける側（BoardMoveController・MatchRecordSession・
+ * NyugyokuDeclarationHandler）と、人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。
+ * 今の窓口は GameChannels が決める。
  */
 class GameChannel
 {
@@ -65,11 +66,11 @@ public:
     virtual void setRecordSink(MatchRecordSink* /*sink*/) {}
     /// 「新規」時の対局後始末（通信対局の切断・終局状態の解除等）
     virtual void abandon() {}
-    /// 人間が対局に参加しているか（ローカル対局の待った・投了・入玉宣言の可否）
+    /// 人間が対局に参加しているか（待った・投了・入玉宣言などの可否）
     virtual bool hasHumanPlayer() const { return false; }
     /// 中断した対局を再開できるか
     virtual bool canResume() const { return false; }
-    /// 自分の手をエンジンに指させているか（P2P 対局の「すぐ指させる」の可否）
+    /// エンジンが対局に参加しているか（「すぐ指させる」などの可否）
     virtual bool usesEnginePlayer() const { return false; }
 };
 
@@ -93,6 +94,7 @@ public:
     void abandon() override;
     bool hasHumanPlayer() const override;
     bool canResume() const override;
+    bool usesEnginePlayer() const override;
 
 private:
     MatchCoordinator* m_match = nullptr;   ///< 非所有

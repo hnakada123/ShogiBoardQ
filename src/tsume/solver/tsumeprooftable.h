@@ -4,6 +4,9 @@
 /// @file tsumeprooftable.h
 /// @brief 証明数探索（df-pn）の置換表・証明駒表・世代管理見積もり表・フラット経路不詰表
 
+#include "tsumegeneratorlimits.h"
+
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +15,15 @@
 namespace TsumeProof {
 
 inline constexpr std::uint32_t kInfinite = 1000000000U;      ///< 証明数・反証数の無限大
-inline constexpr int kMaxDepth = 256;
+inline constexpr int kMaxDepth = 320;
+static_assert(kMaxDepth >= TsumeGeneratorLimits::kMaxTargetMoves + 1,
+              "df-pn max depth must cover max target moves");
+
+/// 証明数・反証数の飽和演算（infinite 以上を infinite へ丸める）
+inline constexpr std::uint32_t saturated(std::uint64_t value, std::uint32_t infinite = kInfinite) noexcept
+{
+    return value >= infinite ? infinite : static_cast<std::uint32_t>(value);
+}
 inline constexpr int kUnlimited = 1 << 20;                   ///< 手数を限らないときの残りの手数
 inline constexpr int kNoDepth = 1 << 30;
 inline constexpr int kMaxDependencies = 4;

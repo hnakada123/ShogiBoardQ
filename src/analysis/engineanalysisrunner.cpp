@@ -71,7 +71,6 @@ void EngineAnalysisRunner::start(const Request& request)
 {
     m_latest.clear();
     m_stopRequested = false;
-    m_timedOut = false;
     m_multiPvSent = false;
     m_index = 0;
     m_request = request;
@@ -121,7 +120,7 @@ void EngineAnalysisRunner::analyzeFrom(int index)
     }
     m_elapsed.start();
     if (!m_session->search(search)) {
-        fail(QStringLiteral("No position to analyse"));
+        fail(ErrorKind::NoPosition, QStringLiteral("No position to analyse"));
         return;
     }
     // 始めた知らせを受けた側が止めていたら、始めてすぐ止める（bestmove を待って結果を返す）
@@ -172,21 +171,20 @@ void EngineAnalysisRunner::onBestMove(const UsiBestMove& result)
 void EngineAnalysisRunner::onNoResponse()
 {
     if (m_state != State::Analyzing) return;
-    m_timedOut = true;
-    fail(QStringLiteral("The engine did not answer bestmove after stop"));
+    fail(ErrorKind::ReplyTimeout, QStringLiteral("The engine did not answer bestmove after stop"));
 }
 
 void EngineAnalysisRunner::onSessionError(const QString& message)
 {
-    fail(message);
+    fail(ErrorKind::EngineError, message);
 }
 
-void EngineAnalysisRunner::fail(const QString& message)
+void EngineAnalysisRunner::fail(ErrorKind kind, const QString& message)
 {
     if (!isRunning()) return;
     m_state = State::Finished;
     if (m_session) m_session->quit();
-    emit errorOccurred(message);
+    emit errorOccurred(kind, message);
 }
 
 void EngineAnalysisRunner::finish(bool stopped)

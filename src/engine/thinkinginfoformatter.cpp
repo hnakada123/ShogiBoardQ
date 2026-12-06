@@ -2,7 +2,7 @@
 /// @brief エンジンの info 行を表示用の値に整える処理の実装
 
 #include "thinkinginfoformatter.h"
-#include "kifupresentation.h"
+
 #include "pvtext.h"
 #include "usimove.h"
 
@@ -57,7 +57,7 @@ void ThinkingInfoFormatter::processInfo(const UsiInfo& info)
     const PvText pv = PvText::play(m_baseSfen, info.pv, m_previousTo);
 
     EngineSearchStatus status;
-    status.searchedMove = searchedMoveLabel(!info.currmove.isEmpty() ? info.currmove : pv.usiMoves().value(0));
+    status.searchedMove.move = searchedMovePv(!info.currmove.isEmpty() ? info.currmove : pv.usiMoves().value(0));
     status.depth = info.depth;
     status.seldepth = info.depth >= 0 ? info.seldepth : -1;
     status.nodes = info.nodes;
@@ -90,12 +90,15 @@ void ThinkingInfoFormatter::discardPendingInfo()
     m_infoBuffer.clear();
 }
 
-void ThinkingInfoFormatter::presentBookMove(const QString& label)
+void ThinkingInfoFormatter::presentBookMove(const UsiPosition& position, const UsiMove& move,
+                                            std::optional<double> bookRatio)
 {
     requestClearThinkingInfo();
+    const std::optional<UsiMove>& last = position.lastMove();
+    const PvText played = PvText::play(position.sfen(), QStringList{move.toString()}, last ? last->to : BoardSquare{});
     // 探索はしないので、深さ・ノード数は0にする（前の探索の値を残さない）
     EngineSearchStatus status;
-    status.searchedMove = label;
+    status.searchedMove = EngineSearchStatus::SearchedMove{played, bookRatio};
     status.depth = 0;
     status.seldepth = 0;
     status.nodes = 0;
@@ -117,27 +120,21 @@ void ThinkingInfoFormatter::presentCheckmate(const UsiCheckmate& result)
 // 情報欄
 // ============================================================
 
-QString ThinkingInfoFormatter::searchedMoveLabel(const QString& usi)
+PvText ThinkingInfoFormatter::searchedMovePv(const QString& usi)
 {
     if (usi.isEmpty()) return {};
 
-    // info ごとに呼ばれ、同じ手が何度も届く。英語表記では局面を読み直して表記を作るので、
-    // 局面と表記の設定が同じ間は、手ごとに作った表示を使う
-    constexpr qsizetype kMaxSearchedLabels = 128;
-    const auto style = KifuPresentation::options();
-    const int notation = static_cast<int>(style.notation);
-    if (m_baseSfen != m_searchedSfenSource || notation != m_searchedNotation
-        || style.alwaysOrigin != m_searchedAlwaysOrigin || m_searchedLabels.size() >= kMaxSearchedLabels) {
-        m_searchedLabels.clear();
+    // info ごとに呼ばれ、同じ手が何度も届く。局面が同じ間は手ごとに作った 1 手分の PvText を使う
+    constexpr qsizetype kMaxSearchedMoves = 128;
+    if (m_baseSfen != m_searchedSfenSource || m_searchedMoves.size() >= kMaxSearchedMoves) {
+        m_searchedMoves.clear();
         m_searchedSfenSource = m_baseSfen;
-        m_searchedNotation = notation;
-        m_searchedAlwaysOrigin = style.alwaysOrigin;
     }
-    const auto it = m_searchedLabels.constFind(usi);
-    if (it != m_searchedLabels.cend()) return it.value();
+    const auto it = m_searchedMoves.constFind(usi);
+    if (it != m_searchedMoves.cend()) return it.value();
     // 局面と合わない手（前の局面の探索の残りなど）は出さない
     const PvText move = PvText::play(m_baseSfen, QStringList{usi}, m_previousTo);
-    const QString label = move.moveCount() > 0 ? KifuPresentation::pvMove(move, 1) : QString();
-    m_searchedLabels.insert(usi, label);
-    return label;
+    const PvText valid = move.moveCount() > 0 ? move : PvText{};
+    m_searchedMoves.insert(usi, valid);
+    return valid;
 }

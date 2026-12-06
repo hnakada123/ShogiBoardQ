@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <optional>
 
 #include "engineslots.h"
 #include "matchending.h"
@@ -58,7 +59,8 @@ public:
     /// 手番の探索を頼む
     void requestMove(const UsiPosition& position);
     /// 手番の定跡手を頼む
-    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs, const QString& label);
+    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                         std::optional<double> bookRatio = std::nullopt);
     /// 思考中の手にすぐ指させる
     void moveNow();
     /// 思考中の結果待ちを取りやめる
@@ -94,6 +96,7 @@ private slots:
 private:
     EngineSlots* m_engines = nullptr;  ///< 非所有（エンジンは枠が持つ）
     EngineLease m_lease;
+    bool m_finished = false;           ///< finish() で終局通知済み（思考表示のため枠に残した後の取り上げは異常にしない）
 };
 
 #endif // MATCHENGINESEAT_H

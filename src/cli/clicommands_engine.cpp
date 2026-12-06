@@ -67,7 +67,10 @@ public slots:
         if (!m_reported) CliOutput::printEvent(QStringLiteral("result"), analysisResult(*m_runner, UsiBestMove{}));
         m_job->quit();
     }
-    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
+    void onError(EngineAnalysisRunner::ErrorKind /*kind*/, const QString& message)
+    {
+        m_job->failEventAndQuit(ErrorKind::EngineError, message);
+    }
 
 private:
     EngineAnalysisRunner* m_runner;
@@ -120,7 +123,10 @@ public slots:
         CliOutput::printEvent(QStringLiteral("finished"), obj);
         m_job->quit();
     }
-    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
+    void onError(EngineAnalysisRunner::ErrorKind /*kind*/, const QString& message)
+    {
+        m_job->failEventAndQuit(ErrorKind::EngineError, message);
+    }
 
 private:
     EngineAnalysisRunner* m_runner;

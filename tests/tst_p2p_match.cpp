@@ -1758,6 +1758,25 @@ private slots:
             QCOMPARE(pair.black().match->nextDeadline(), std::nullopt);
         }
     }
+
+    /// hasMyTurnRunOutOfTime は P2p::Match 単体で自分の持ち時間＋秒読み消費を判定する
+    void hasMyTurnRunOutOfTimeTracksBudgetAndSlack()
+    {
+        Pair pair;
+        pair.negotiateAndStart();
+        Side& black = pair.black();
+        const qint64 budget = static_cast<qint64>(black.match->lastState().mainMs(Turn::Black))
+                              + static_cast<qint64>(black.match->terms().byoyomiMs);
+        QVERIFY(black.match->isMyTurn());
+        QVERIFY(!black.match->hasMyTurnRunOutOfTime(1000));
+        // 相手手番側（後手）は常に false
+        QVERIFY(!pair.white().match->hasMyTurnRunOutOfTime(1000));
+        // 猶予手前では false、猶予内に入ると true
+        pair.clock.ms += budget - 1001;
+        QVERIFY(!black.match->hasMyTurnRunOutOfTime(1000));
+        pair.clock.ms += 1;
+        QVERIFY(black.match->hasMyTurnRunOutOfTime(1000));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

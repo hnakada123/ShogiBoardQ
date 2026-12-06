@@ -134,7 +134,6 @@ struct Seat {
         ud.game = &game;
         ud.activity = &activity;
         ud.parentWidget = &window;
-        ud.shogiView = view;
         ud.appearance = appearance;
         ui = new P2pGameUiController(ud, &window);
     }

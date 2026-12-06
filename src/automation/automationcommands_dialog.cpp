@@ -4,6 +4,7 @@
 #include "automationcommands.h"
 #include "automationdispatcher.h"
 #include "automationinteractions.h"
+#include "automationselectorregistry.h"
 #include "automationwidgets.h"
 
 #include <QAbstractButton>
@@ -44,9 +45,10 @@ void AutomationCommands::registerDialogCommands(AutomationDispatcher& dispatcher
         const int index = params.value(QStringLiteral("index")).toInt();
         QList<QAbstractButton*> matches;
         const auto buttons = window->findChildren<QAbstractButton*>();
+        const auto& registry = AutomationSelectorRegistry::instance();
         for (auto* button : buttons) {
             if (button->window() == window && button->isVisible()
-                && ((!widget.isEmpty() && (button->objectName() == widget || AutomationWidgets::selector(button) == widget))
+                && ((!widget.isEmpty() && (button->objectName() == widget || registry.existingSelector(button) == widget))
                     || (!text.isEmpty() && button->text() == text)))
                 matches.append(button);
         }

@@ -8,12 +8,6 @@
 #include <utility>
 
 namespace TsumeProof {
-namespace {
-std::uint32_t saturated(std::uint64_t value, std::uint32_t infinite)
-{
-    return static_cast<std::uint32_t>(std::min<std::uint64_t>(value, infinite));
-}
-} // namespace
 
 void Hand::raise(Hand other)
 {

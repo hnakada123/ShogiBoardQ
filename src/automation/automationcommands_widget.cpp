@@ -57,6 +57,8 @@ void editCell(QTableView* table, const QPersistentModelIndex& index, const QStri
     }
     if (!editor || !table->isAncestorOf(editor) || editor->isReadOnly())
         throw AutomationError(ErrorKind::InvalidState, QStringLiteral("The cell did not open a text editor"));
+    if (AutomationWidgets::isForbidden(editor))
+        throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("This control is not available through automation"));
     if (AutomationWidgets::isSensitive(editor))
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Sensitive controls are not accessible through automation"));
     editor->setText(text);

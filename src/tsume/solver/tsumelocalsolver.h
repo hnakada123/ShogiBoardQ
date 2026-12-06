@@ -16,7 +16,6 @@
 #include <atomic>
 #include <functional>
 #include <memory>
-#include <random>
 
 class MateQuerySource;
 class TsumeProofNumberSearch;
@@ -54,13 +53,6 @@ public:
         int unknown = 0;            ///< 時間切れで候補として通した局面数
     };
 
-    /// 逆算成長フェーズ用の事前ふるい分け結果
-    enum class RetrogradeOutcome {
-        Reject,         ///< 使わない
-        Solved,         ///< 内蔵探索で詰み手順まで求めた
-        DeferToEngine,  ///< 外部エンジンに判定させる
-    };
-
     /// 主手順の上で見つけた余詰
     struct MainLineCook {
         int ply = -1;       ///< 余詰のある攻方の手番（0 が初手）。無ければ -1
@@ -87,11 +79,10 @@ public:
         const QString& sfen, int targetMoves, const ScreenLimits& limits,
         const std::atomic_bool& stop, int threads = 1);
 
-    /// 逆算成長フェーズ用の事前選別（確定不詰・早詰・泥沼を弾き、短〜中手数は PV まで直接抽出）
-    RetrogradeOutcome screenForRetrograde(
-        const QString& sfen, int targetMoves, int minDesiredPlies, int maxPliesReached,
-        bool fromRepair, int stepTimeoutMs, std::mt19937_64& rng,
-        const std::atomic_bool& stop, MateAnswer* solvedOut);
+    /// 内蔵 shogi::TsumeSearch による手数・時間制限つきの純粋探索プリミティブ
+    shogi::TsumeResult solveBounded(const shogi::Position& pos, shogi::Color attacker,
+                                    int maxPlies, int timeLimitMs,
+                                    const std::atomic_bool& stop, int threads = 1);
 
     /// 別初手余詰の超短時間検出（検出できたらその初手 USI を返す）
     QString quickCookCheck(const QString& sfen, const QString& mainMove, int plies,

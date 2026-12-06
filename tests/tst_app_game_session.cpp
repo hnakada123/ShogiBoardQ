@@ -16,6 +16,7 @@
 // 通信対局の司令塔の手番の状態と開始・終局は、サーバーとのやり取りでしか変わらないため、テストでは直接設定し、
 // 開始・終局の処理を直接呼ぶ（CsaGameCoordinator が TestAppGameSession を friend にしている）
 #include "appactivitystate.h"
+#include "csagamechannel.h"
 #include "csagamecoordinator.h"
 #include "boardchromewidget.h"
 #include "shogiview.h"
@@ -218,7 +219,7 @@ private slots:
         QVERIFY(server.listen(QHostAddress::LocalHost));
 
         auto csa = std::make_unique<CsaGameCoordinator>(CsaGameCoordinator::Deps{&gc, nullptr, nullptr, nullptr});
-        GameChannels channels(&activity, nullptr, csa.get());
+        GameChannels channels(&activity, nullptr, std::make_unique<CsaGameChannel>(csa.get()));
         OperationPolicy::Deps deps;
         deps.activity = &activity;
         deps.channels = &channels;

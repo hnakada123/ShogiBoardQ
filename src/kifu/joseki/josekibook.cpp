@@ -6,7 +6,6 @@
 #include "sfenutils.h"
 #include "usimove.h"
 #include "usiposition.h"
-#include "yaneuraoubookcodec.h"
 
 #include <QCoreApplication>
 
@@ -571,16 +570,6 @@ QString withBookSuffix(const QString &filePath)
 QString fileFilter()
 {
     return QCoreApplication::translate("JosekiBookFile", "定跡ファイル (*.db);;すべてのファイル (*)");
-}
-
-JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
-{
-    return YaneuraouBookCodec::load(filePath, cancel);
-}
-
-JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
-{
-    return YaneuraouBookCodec::save(filePath, book, cancel);
 }
 
 } // namespace JosekiBookFile

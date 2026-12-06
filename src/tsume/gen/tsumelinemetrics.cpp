@@ -37,15 +37,12 @@ int countImmediateMatesInPos(const shogi::Position& position)
 
 /// 81マス＋持駒種の軽量ビットマスク（玉マスを除外した純粋因果結合の計測用）
 struct CausalMask {
-    std::uint64_t lo = 0;
-    std::uint64_t hi = 0;
+    shogi::Bitboard squares;
     std::uint32_t hand = 0;
 
     void setSquare(int sq)
     {
-        if (sq < 0 || sq >= shogi::kSquareCount) return;
-        if (sq < 64) lo |= (std::uint64_t{1} << sq);
-        else hi |= (std::uint64_t{1} << (sq - 64));
+        if (sq >= 0 && sq < shogi::kSquareCount) squares.set(sq);
     }
 
     void setHand(PieceType pt)
@@ -56,7 +53,7 @@ struct CausalMask {
 
     bool intersects(const CausalMask& other) const
     {
-        return ((lo & other.lo) != 0ULL) || ((hi & other.hi) != 0ULL) || ((hand & other.hand) != 0U);
+        return (squares & other.squares).any() || ((hand & other.hand) != 0U);
     }
 };
 
@@ -389,8 +386,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
             } else {
                 atkIn.setSquare(fromSq);
                 atkIn.setSquare(toSq);
-                shogi::Bitboard between = shogi::Position::between_squares(fromSq, toSq);
-                while (between.any()) atkIn.setSquare(between.pop_lsb());
+                atkIn.squares |= shogi::Position::between_squares(fromSq, toSq);
             }
             if (i > 0 && prevNonKingOut.intersects(atkIn)) {
                 ++nonKingCausalDeps;

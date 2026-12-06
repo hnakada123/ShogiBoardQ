@@ -16,9 +16,9 @@ AppCapabilities OperationPolicy::capabilities() const
         ctx = *m_deps.contextOverride;
     } else {
         if (m_deps.channels) {
-            ctx.localGameHasHuman = m_deps.channels->localGameHasHuman();
+            ctx.activeChannelHasHuman = m_deps.channels->activeHasHumanPlayer();
             ctx.canResumeGame = m_deps.channels->canResumeGame();
-            ctx.p2pGameUsesEngine = m_deps.channels->p2pGameUsesEngine();
+            ctx.activeChannelUsesEngine = m_deps.channels->activeUsesEnginePlayer();
             const GameChannel* channel = m_deps.channels->active();
             ctx.activeChannelHumanToMove = channel && channel->isHumanToMove();
         }

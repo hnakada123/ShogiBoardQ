@@ -4,14 +4,13 @@
 #include "tsumeprogressrepository.h"
 
 #include "apppaths.h"
+#include "tsumesqlitedb.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QDir>
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
-#include <QUuid>
 
 #include <algorithm>
 
@@ -37,36 +36,21 @@ TsumeProgressRepository::TsumeProgressRepository(const QString& dataDirectory, Q
     : QObject(parent)
     , m_dataDirectory(dataDirectory.isEmpty() ? AppPaths::dataDirectory() : dataDirectory)
 {
-    const QString suffix = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("tsume-progress-") + suffix);
-    m_db.setDatabaseName(m_dataDirectory + QStringLiteral("/tsume_progress.sqlite"));
-    m_db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000"));
+    m_db = TsumeSqliteDb::createConnection(QStringLiteral("tsume-progress-"),
+                                           m_dataDirectory + QStringLiteral("/tsume_progress.sqlite"));
 }
 
 TsumeProgressRepository::~TsumeProgressRepository()
 {
-    const QString name = m_db.connectionName();
-    m_db.close();
-    m_db = QSqlDatabase();
-    if (!name.isEmpty()) QSqlDatabase::removeDatabase(name);
+    TsumeSqliteDb::closeAndRemove(m_db);
 }
 
 bool TsumeProgressRepository::open()
 {
     m_error.clear();
-    AppPaths::ensurePrivateDirectory(m_dataDirectory);
-    if (!m_db.open()) {
-        m_error = m_db.lastError().text();
-        return false;
-    }
-    // 挑戦の履歴は所有者だけが読めるようにする（WAL の -wal・-shm はデータベースと同じ権限で作られる）
-    const QString databasePath = m_db.databaseName();
-    for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
-        AppPaths::restrictToOwner(databasePath + suffix);
-    }
+    if (!TsumeSqliteDb::openPrivate(m_db, m_dataDirectory, &m_error)) return false;
+    TsumeSqliteDb::configureWal(m_db);
     QSqlQuery query(m_db);
-    query.exec(QStringLiteral("PRAGMA journal_mode=WAL"));
-    query.exec(QStringLiteral("PRAGMA synchronous=NORMAL"));
     if (!query.exec(QStringLiteral(
             "CREATE TABLE IF NOT EXISTS progress ("
             "position TEXT PRIMARY KEY, "
@@ -78,14 +62,7 @@ bool TsumeProgressRepository::open()
         m_db.close();
         return false;
     }
-    int version = 0;
-    if (query.exec(QStringLiteral("PRAGMA user_version")) && query.next()) {
-        version = query.value(0).toInt();
-    }
-    query.finish();
-    if (version < kSchemaVersion) {
-        query.exec(QStringLiteral("PRAGMA user_version=%1").arg(kSchemaVersion));
-    }
+    TsumeSqliteDb::ensureSchemaVersion(m_db, kSchemaVersion);
     return true;
 }
 

@@ -8,7 +8,7 @@
 #include "enginemovevalidator.h"
 #include "inputpath.h"
 #include "sfenvalidator.h"
-#include "tsumeretrogradegenerator.h"
+#include "tsumelineio.h"
 
 #include <QFileInfo>
 #include <QJsonArray>
@@ -63,7 +63,7 @@ std::optional<int> CliArgs::appendInputLines(const QString& path, const QString&
         return CliOutput::failEvent(failure->kind, failure->message);
     }
     QString fileError;
-    const auto read = TsumeRetrogradeGenerator::readInputLines(path, &fileError);
+    const auto read = TsumeLineIo::readInputLines(path, &fileError);
     if (!read) {
         return CliOutput::failEvent(ErrorKind::InvalidContent,
                                     QStringLiteral("Cannot open %1: %2").arg(paramName, fileError));

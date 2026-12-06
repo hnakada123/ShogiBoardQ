@@ -49,6 +49,7 @@ pub mod meet {
     pub const TAG_BYTES: usize = 16;
     pub const WINDOW_SECS: u64 = 600;
     pub const NEXT_WINDOW_MARGIN_SECS: u64 = 60;
+    pub const PRESENCE_LIFETIME_SECS: u64 = 300;
 }
 
 pub mod ipc {
@@ -56,6 +57,10 @@ pub mod ipc {
     pub const MAX_MESSAGE_BYTES: usize = 131072;
     pub const MAX_BOOTSTRAP: usize = 16;
 
+    pub mod profiles {
+        pub const LOCAL: &str = "local";
+        pub const INTERNET: &str = "internet";
+    }
     pub mod methods {
         pub const HELLO: &str = "hello";
         pub const START: &str = "start";
@@ -140,32 +145,61 @@ pub mod ipc {
 }
 
 pub mod sandbox {
+    pub mod os {
+        pub const LINUX: &str = "linux";
+        pub const MACOS: &str = "macos";
+        pub const WINDOWS: &str = "windows";
+    }
+    pub mod mech {
+        pub const NO_NEW_PRIVS: &str = "no_new_privs";
+        pub const LANDLOCK_FS: &str = "landlock_fs";
+        pub const SECCOMP: &str = "seccomp";
+        pub const PARENT_DEATH_SIGNAL: &str = "parent_death_signal";
+        pub const NO_CORE_DUMP: &str = "no_core_dump";
+        pub const LANDLOCK_SCOPE: &str = "landlock_scope";
+        pub const SEATBELT: &str = "seatbelt";
+        pub const PARENT_DEATH_WATCH: &str = "parent_death_watch";
+        pub const DENY_ATTACH: &str = "deny_attach";
+        pub const SEATBELT_NO_LOOPBACK: &str = "seatbelt_no_loopback";
+        pub const APPCONTAINER: &str = "appcontainer";
+        pub const JOB_KILL_ON_CLOSE: &str = "job_kill_on_close";
+        pub const JOB_SINGLE_PROCESS: &str = "job_single_process";
+        pub const NO_CHILD_PROCESS: &str = "no_child_process";
+        pub const NO_ERROR_DIALOG: &str = "no_error_dialog";
+        pub const NO_DYNAMIC_CODE: &str = "no_dynamic_code";
+        pub const NO_WIN32K: &str = "no_win32k";
+        pub const NO_UNTRUSTED_IMAGES: &str = "no_untrusted_images";
+        pub const PREFER_SYSTEM32_IMAGES: &str = "prefer_system32_images";
+        pub const NO_EXTENSION_POINTS: &str = "no_extension_points";
+        pub const NO_NON_SYSTEM_FONTS: &str = "no_non_system_fonts";
+        pub const NO_PRIVATE_NETWORK: &str = "no_private_network";
+    }
     pub const LINUX_MECHANISMS: &[&str] = &[
-        "no_new_privs",
-        "landlock_fs",
-        "seccomp",
-        "parent_death_signal",
-        "no_core_dump",
+        mech::NO_NEW_PRIVS,
+        mech::LANDLOCK_FS,
+        mech::SECCOMP,
+        mech::PARENT_DEATH_SIGNAL,
+        mech::NO_CORE_DUMP,
     ];
     pub const MACOS_MECHANISMS: &[&str] = &[
-        "seatbelt",
-        "parent_death_watch",
-        "no_core_dump",
-        "deny_attach",
+        mech::SEATBELT,
+        mech::PARENT_DEATH_WATCH,
+        mech::NO_CORE_DUMP,
+        mech::DENY_ATTACH,
     ];
-    pub const MACOS_INTERNET_EXTRA: &str = "seatbelt_no_loopback";
+    pub const MACOS_INTERNET_EXTRA: &str = mech::SEATBELT_NO_LOOPBACK;
     pub const WINDOWS_MECHANISMS: &[&str] = &[
-        "appcontainer",
-        "job_kill_on_close",
-        "job_single_process",
-        "no_child_process",
-        "no_error_dialog",
-        "no_dynamic_code",
-        "no_win32k",
-        "no_untrusted_images",
-        "prefer_system32_images",
-        "no_extension_points",
-        "no_non_system_fonts",
+        mech::APPCONTAINER,
+        mech::JOB_KILL_ON_CLOSE,
+        mech::JOB_SINGLE_PROCESS,
+        mech::NO_CHILD_PROCESS,
+        mech::NO_ERROR_DIALOG,
+        mech::NO_DYNAMIC_CODE,
+        mech::NO_WIN32K,
+        mech::NO_UNTRUSTED_IMAGES,
+        mech::PREFER_SYSTEM32_IMAGES,
+        mech::NO_EXTENSION_POINTS,
+        mech::NO_NON_SYSTEM_FONTS,
     ];
-    pub const WINDOWS_INTERNET_EXTRA: &str = "no_private_network";
+    pub const WINDOWS_INTERNET_EXTRA: &str = mech::NO_PRIVATE_NETWORK;
 }

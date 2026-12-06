@@ -69,15 +69,14 @@ inline const StructSetting<CollectionPreferences> collectionPreferences{
      SettingField<CollectionPreferences>::of("TsumeCollection/timeout", &CollectionPreferences::timeoutSec)},
     &CollectionPreferences::normalizedOf};
 
-/// 問題一覧が最後に開いたファイル（CollectionPreferences::lastFile）。保存していなければ、以前の版が
-/// 解く画面の設定（TsumePlay/file）に書いたファイル（読むだけ）
-QString lastCollectionFile();
-
-/// 詰将棋対局・問題一覧の文字サイズ（それぞれ独立、デフォルト: 10。範囲は DialogFontScale と同じ 8〜24）
-inline const BoundedSetting<int> tsumePlayFontSize{"FontSize/tsumePlay", 10, 8, 24};
-inline const BoundedSetting<int> tsumeCollectionFontSize{"FontSize/tsumeCollection", 10, 8, 24};
+/// 詰将棋対局・問題一覧の文字サイズ（それぞれ独立、デフォルト: 10。範囲は SettingsCommon::kMinFontSize〜kMaxFontSize）
+inline const BoundedSetting<int> tsumePlayFontSize{
+    "FontSize/tsumePlay", 10, SettingsCommon::kMinFontSize, SettingsCommon::kMaxFontSize};
+inline const BoundedSetting<int> tsumeCollectionFontSize{
+    "FontSize/tsumeCollection", 10, SettingsCommon::kMinFontSize, SettingsCommon::kMaxFontSize};
 /// 詰将棋を解く画面の「応手の一覧」の文字サイズ（デフォルト: 10）
-inline const BoundedSetting<int> tsumeReplyListFontSize{"FontSize/tsumeReplyList", 10, 8, 24};
+inline const BoundedSetting<int> tsumeReplyListFontSize{
+    "FontSize/tsumeReplyList", 10, SettingsCommon::kMinFontSize, SettingsCommon::kMaxFontSize};
 
 /// ファイル保存で最後に使用したディレクトリ
 inline const Setting<QString> tsumeshogiGeneratorLastSaveDirectory{"TsumeshogiGenerator/lastSaveDirectory", QString()};

@@ -11,13 +11,11 @@
 #include "shogitypes.h"
 #include "usimove.h"
 
-class Position;
-
 /**
- * @brief KIF・KI2 の指し手の文字列
+ * @brief KIF・KI2 の指し手の文字列の純粋構文解析
  *
- * KIF の手は「KI2 の手＋移動元の (xy)」なので、同じ文法で読む。移動元が書いてあればそれを使い、
- * 書いてなければ局面の合法手から決める（Ki2MoveNotation::resolve）。
+ * KIF の手は「KI2 の手＋移動元の (xy)」なので、同じ文法で読む。
+ * 局面の上での解決（移動元の決定）は Ki2MoveNotation::resolveMove() が行う。
  */
 namespace KifMoveGrammar {
 
@@ -34,18 +32,6 @@ struct MoveText {
 
 /// 指し手の文字列を読む（先頭の手番の印は飛ばす）。移動先と駒が読めなければ nullopt
 [[nodiscard]] std::optional<MoveText> parseMoveText(QStringView text);
-
-/**
- * @brief 局面の上で、指し手の文字列が表す手を1つに決める
- * @param board 指す前の局面
- * @param mover 指す側
- * @param previousTo 直前の手の移動先（「同」で使う）
- *
- * 移動元か「打」が書いてあればそのとおりの手（反則手を書いた棋譜も読めるよう、局面とは照らさない）。
- * どちらもなければ、合法手から修飾語で1つに決める（決まらなければ nullopt）。
- */
-[[nodiscard]] std::optional<UsiMove> resolve(const MoveText& text, const Position& board, Turn mover,
-                                             BoardSquare previousTo);
 
 } // namespace KifMoveGrammar
 

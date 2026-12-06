@@ -11,7 +11,7 @@
 #include "p2pbuildexpiry.h"
 #include "p2pidentitystore.h"
 #include "p2pplayerprofile.h"
-#include "p2pschema_generated.h"
+#include "peeripcschema_generated.h"
 #include "peeripc.h"
 
 namespace {

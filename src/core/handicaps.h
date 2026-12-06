@@ -81,7 +81,7 @@ inline const Handicap* of(const Position& position)
 inline const Handicap* ofStart(const QString& startSfen)
 {
     if (startSfen.trimmed().isEmpty()) return &kHirate;
-    const std::optional<Position> position = Position::fromSfenLike(startSfen);
+    const std::optional<Position> position = SfenUtils::positionFromSfenLike(startSfen);
     return position ? of(*position) : nullptr;
 }
 

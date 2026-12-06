@@ -3,6 +3,7 @@
 #include "applicationfonts.h"
 #include "dialogfontscale.h"
 #include "kifupresentation.h"
+#include "movefont.h"
 #include "pvtext.h"
 #include "shogiposition.h"
 #include "tsumelinereplay.h"
@@ -74,7 +75,7 @@ TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const 
     header->setStretchLastSection(true);
     header->setHighlightSections(false);
     // 応手の表記は手順の帯と同じ書体
-    ApplicationFonts::useJapaneseFont(m_table, KifuPresentation::options().notation == KifuPresentation::Notation::Japanese);
+    ApplicationFonts::useJapaneseFont(m_table, MoveFont::usesJapaneseFont());
     connect(m_table, &QTableView::clicked, this, &TsumeReplyListWindow::rowActivated);
     connect(m_table, &QTableView::activated, this, &TsumeReplyListWindow::rowActivated);
     layout->addWidget(m_table, 1);

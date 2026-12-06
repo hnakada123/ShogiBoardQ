@@ -88,6 +88,11 @@ public:
         endInsertRows();
     }
 
+    const QList<TsumeshogiGeneratorDialog::Result>& results() const { return m_rows; }
+    const TsumeshogiGeneratorDialog::Result& resultAt(qsizetype row) const { return m_rows.at(row); }
+    qsizetype resultCount() const { return m_rows.size(); }
+    bool isEmpty() const { return m_rows.isEmpty(); }
+
     int rowCount(const QModelIndex& parent = QModelIndex()) const override
     {
         return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
@@ -247,7 +252,6 @@ void TsumeshogiGeneratorDialog::onStartClicked()
 
 void TsumeshogiGeneratorDialog::beginRun()
 {
-    m_results.clear();
     m_resultsUi.model->clear();
     m_progressUi.status->setToolTip({});
     setRunState(RunState::Running);
@@ -300,9 +304,7 @@ void TsumeshogiGeneratorDialog::onStopClicked()
 
 void TsumeshogiGeneratorDialog::appendResultRow(const QString& sfen, const QStringList& pv)
 {
-    const Result row{sfen, pv};
-    m_results.append(row);
-    m_resultsUi.model->appendRow(row);
+    m_resultsUi.model->appendRow(Result{sfen, pv});
 }
 
 void TsumeshogiGeneratorDialog::appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored)
@@ -312,7 +314,6 @@ void TsumeshogiGeneratorDialog::appendRestoredResults(const QList<TsumeRetrograd
     for (const auto& fp : restored) {
         batch.append(Result{fp.sfen, fp.pv});
     }
-    m_results.append(batch);
     m_resultsUi.model->appendRows(batch);
     m_resultsUi.table->scrollToBottom();
     updateResultActions();
@@ -339,8 +340,9 @@ void TsumeshogiGeneratorDialog::onGeneratorFinished()
 {
     if (m_state == RunState::Failed) return;
     setRunState(m_state == RunState::Stopping ? RunState::Stopped : RunState::Finished);
-    setStatusText(m_state == RunState::Stopped ? tr("停止しました（%1 局面を採択）").arg(m_results.size())
-                                              : tr("生成完了（%1 局面を採択）").arg(m_results.size()));
+    const qsizetype count = m_resultsUi.model->resultCount();
+    setStatusText(m_state == RunState::Stopped ? tr("停止しました（%1 局面を採択）").arg(count)
+                                              : tr("生成完了（%1 局面を採択）").arg(count));
 }
 
 void TsumeshogiGeneratorDialog::onGeneratorError(const QString& message)
@@ -414,7 +416,8 @@ QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerat
 
 void TsumeshogiGeneratorDialog::onSaveToFile()
 {
-    if (m_results.isEmpty()) return;
+    const QList<Result>& results = m_resultsUi.model->results();
+    if (results.isEmpty()) return;
 
     const QString filePath = QFileDialog::getSaveFileName(
         this,
@@ -431,8 +434,8 @@ void TsumeshogiGeneratorDialog::onSaveToFile()
         : TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
                                                m_runner->lastRandomSettings());
     QStringList lines;
-    lines.reserve(m_results.size());
-    for (const Result& result : std::as_const(m_results)) lines.append(exportLine(result));
+    lines.reserve(results.size());
+    for (const Result& result : results) lines.append(exportLine(result));
     QString errorMessage;
     if (!TsumeCollectionWriter::save(filePath, header, lines, &errorMessage)) {
         DialogUtils::warning(this, tr("エラー"), tr("ファイルを保存できませんでした: %1").arg(errorMessage));
@@ -441,27 +444,29 @@ void TsumeshogiGeneratorDialog::onSaveToFile()
 
 void TsumeshogiGeneratorDialog::onCopySelected()
 {
+    const QList<Result>& results = m_resultsUi.model->results();
     QList<int> rows;
     const QModelIndexList selected = m_resultsUi.table->selectionModel()->selectedRows();
     for (const QModelIndex& index : selected) {
-        if (index.row() < m_results.size()) rows.append(index.row());
+        if (index.row() < results.size()) rows.append(index.row());
     }
     if (rows.isEmpty()) return;
     std::sort(rows.begin(), rows.end());
 
     QStringList lines;
     lines.reserve(rows.size());
-    for (const int row : std::as_const(rows)) lines.append(exportLine(m_results.at(row)));
+    for (const int row : std::as_const(rows)) lines.append(exportLine(results.at(row)));
     QApplication::clipboard()->setText(lines.join('\n'));
 }
 
 void TsumeshogiGeneratorDialog::onCopyAll()
 {
-    if (m_results.isEmpty()) return;
+    const QList<Result>& results = m_resultsUi.model->results();
+    if (results.isEmpty()) return;
 
     QStringList lines;
-    lines.reserve(m_results.size());
-    for (const Result& result : std::as_const(m_results)) lines.append(exportLine(result));
+    lines.reserve(results.size());
+    for (const Result& result : results) lines.append(exportLine(result));
     QApplication::clipboard()->setText(lines.join('\n'));
 }
 
@@ -473,8 +478,8 @@ void TsumeshogiGeneratorDialog::onResultTableClicked(const QModelIndex& index)
 
 void TsumeshogiGeneratorDialog::onResultTableActivated(const QModelIndex& index)
 {
-    if (!index.isValid() || index.row() >= m_results.size()) return;
-    const Result& result = m_results.at(index.row());
+    if (!index.isValid() || index.row() >= m_resultsUi.model->resultCount()) return;
+    const Result& result = m_resultsUi.model->resultAt(index.row());
     if (result.pv.isEmpty()) return;
 
     auto* dlg = new PvBoardDialog(PvText::play(result.sfen, result.pv), this);
@@ -486,7 +491,7 @@ void TsumeshogiGeneratorDialog::onResultTableActivated(const QModelIndex& index)
 
 void TsumeshogiGeneratorDialog::updateResultActions()
 {
-    const bool hasResults = !m_results.isEmpty();
+    const bool hasResults = !m_resultsUi.model->isEmpty();
     m_resultsUi.save->setEnabled(hasResults);
     m_resultsUi.copyAll->setEnabled(hasResults);
     m_resultsUi.copySelected->setEnabled(m_resultsUi.table->selectionModel()->hasSelection());
@@ -500,7 +505,7 @@ void TsumeshogiGeneratorDialog::updateProgressBar()
 {
     const int limit = m_state != RunState::NotStarted ? m_runner->lastMaxPositions()
                                                       : m_settingsPanel->maxPositions();
-    const int found = static_cast<int>(m_results.size());
+    const int found = static_cast<int>(m_resultsUi.model->resultCount());
     m_progressUi.bar->setRange(0, limit > 0 ? limit : (isRunning() ? 0 : qMax(1, found)));
     m_progressUi.bar->setValue(found);
     m_progressUi.bar->setFormat(limit > 0 ? tr("%v / %m 局面") : tr("%1 局面（無制限）").arg(found));

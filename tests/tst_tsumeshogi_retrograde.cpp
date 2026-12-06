@@ -6,20 +6,24 @@
 #include "clicommandspecs.h"
 #include "tsumecertificationpipeline.h"
 #include "tsumecollection.h"
+#include "tsumeeditboard.h"
 #include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
+#include "tsumelineio.h"
 #include "tsumelinemetrics.h"
 #include "tsumelocalsolver.h"
 #include "tsumematecache.h"
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradebeam.h"
+#include "tsumeretrogradebeamserializer.h"
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradegenerator.h"
 #include "tsumeretrogradeops.h"
 #include "tsumeretrogradeportfolio.h"
+#include "tsumeretrogradescreener.h"
 #include "tsumeshogisettings.h"
 #include "tsumeshogiverifier.h"
 #include "tsumesplicerunner.h"
@@ -392,7 +396,7 @@ private slots:
         QCOMPARE(beam.repairQueueSize(), 2);
 
         QJsonObject saved;
-        beam.writeJson(saved, 0, std::nullopt);
+        TsumeRetrogradeBeamSerializer::writeJson(beam, saved, 0, std::nullopt);
         const QJsonArray savedQueue = saved.value(QStringLiteral("repair_queue")).toArray();
         QCOMPARE(savedQueue.size(), 2);
         QCOMPARE(savedQueue.at(0).toObject().value(QStringLiteral("path")).toArray(), QJsonArray::fromStringList(path));
@@ -400,10 +404,10 @@ private slots:
 
         TsumeRetrogradeBeam restored;
         restored.reset(cfg);
-        restored.readJson(saved);
+        TsumeRetrogradeBeamSerializer::readJson(restored, saved);
         QCOMPARE(restored.repairQueueSize(), 2);
         QJsonObject again;
-        restored.writeJson(again, 0, std::nullopt);
+        TsumeRetrogradeBeamSerializer::writeJson(restored, again, 0, std::nullopt);
         QCOMPARE(again.value(QStringLiteral("repair_queue")), saved.value(QStringLiteral("repair_queue")));
 
         // 手順が手の並びでない・攻方の手番で終わらない・目標手数以上の件は読まない
@@ -414,7 +418,7 @@ private slots:
             root[QStringLiteral("repair_queue")] = QJsonArray{item, savedQueue.at(1)};
             TsumeRetrogradeBeam loaded;
             loaded.reset(cfg);
-            loaded.readJson(root);
+            TsumeRetrogradeBeamSerializer::readJson(loaded, root);
             return loaded.repairQueueSize();
         };
         QCOMPARE(withPath(QJsonArray{QStringLiteral("G*4a"), QStringLiteral("not-a-move")}), 1);
@@ -628,7 +632,7 @@ private slots:
 
         TsumeRetrogradeBeam beam;
         beam.reset(cfg);
-        beam.readJson(root);
+        TsumeRetrogradeBeamSerializer::readJson(beam, root);
         QCOMPARE(beam.foundPositions().size(), 1);
         QCOMPARE(beam.foundPositions().first().sfen, valid);
         QCOMPARE(beam.repairQueueSize(), 0);
@@ -962,9 +966,9 @@ private slots:
         MateAnswer solved;
         TsumeLocalSolver solver;
         // 目標25手設定で3手詰足場（kFinalTwo3）をふるい分けた際、PVが正しく抽出され Solved になること
-        const auto outcome = solver.screenForRetrograde(
-            kFinalTwo3, 25, 3, 1, false, 1000, rng, stop, &solved);
-        QCOMPARE(outcome, TsumeLocalSolver::RetrogradeOutcome::Solved);
+        const auto outcome = TsumeRetrogradeScreener::screen(
+            solver, kFinalTwo3, 25, 3, 1, false, 1000, rng, stop, &solved);
+        QCOMPARE(outcome, TsumeRetrogradeScreener::Outcome::Solved);
         QCOMPARE(solved.kind, MateAnswer::Kind::Mate);
         QCOMPARE(solved.pv.size(), 3);
         QVERIFY(TsumeCollection::validMateLine(kFinalTwo3, solved.pv));
@@ -1191,7 +1195,7 @@ private slots:
         QVERIFY(kingOnly.set_sfen("4k4/9/9/9/9/9/9/9/9 b - 1", true));
         const int kingSq = kingOnly.find_king(shogi::Color::White);
         const int frontSq = shogi::make_square(1, 4); // 5b（後手玉 5a の真下）
-        const auto types = TsumePositionOps::checkingPieceTypesFor(frontSq, kingSq, kingOnly);
+        const auto types = TsumeEditBoard::checkingPieceTypesFor(frontSq, kingSq, kingOnly);
         QVERIFY(std::find(types.begin(), types.end(), shogi::PieceType::ProLance) != types.end());
         QVERIFY(std::find(types.begin(), types.end(), shogi::PieceType::ProKnight) != types.end());
     }
@@ -1225,7 +1229,7 @@ private slots:
         beam.reset(cfg);
         beam.seedRng(123456);
         beam.enqueueForCertification(kUnique1, {QStringLiteral("N*2c")}, false);
-        beam.writeJson(v2, 42, std::nullopt);
+        TsumeRetrogradeBeamSerializer::writeJson(beam, v2, 42, std::nullopt);
         const std::uint64_t expectedNextRand = beam.rng()();
         QVERIFY(TsumeRetrogradeCheckpoint::save(v2Path, v2));
 
@@ -1246,7 +1250,7 @@ private slots:
         QVERIFY2(loaded.has_value(), qPrintable(err));
         TsumeRetrogradeBeam restored;
         restored.reset(cfg);
-        restored.readJson(*loaded);
+        TsumeRetrogradeBeamSerializer::readJson(restored, *loaded);
         const auto item = restored.takePendingCertify();
         QVERIFY(item.has_value());
         QCOMPARE(item->sfen, kUnique1);
@@ -1323,7 +1327,7 @@ private slots:
             root[QStringLiteral("rng")] = rng;
             TsumeRetrogradeBeam beam;
             beam.reset(cfg);
-            beam.readJson(root);
+            TsumeRetrogradeBeamSerializer::readJson(beam, root);
             std::mt19937_64 expected(42);
             QCOMPARE(beam.rng()(), expected());
         }
@@ -1336,7 +1340,7 @@ private slots:
         root[QStringLiteral("rng")] = rng;
         TsumeRetrogradeBeam beam;
         beam.reset(cfg);
-        beam.readJson(root);
+        TsumeRetrogradeBeamSerializer::readJson(beam, root);
         std::mt19937_64 restored;
         std::istringstream stream(rng.value(QStringLiteral("state")).toString().toStdString());
         QVERIFY(static_cast<bool>(stream >> restored));
@@ -1409,20 +1413,20 @@ private slots:
         const QString normal = write(QStringLiteral("normal.txt"),
                                      "# comment\n\n8k/9/9/9/9/9/9/9/9 b G 1 moves G*1b\n4k4/9/9/9/9/9/9/9/9 b G 1\n");
         QString error;
-        const auto lines = TsumeRetrogradeGenerator::readInputLines(normal, &error);
+        const auto lines = TsumeLineIo::readInputLines(normal, &error);
         QVERIFY2(lines.has_value(), qPrintable(error));
         QCOMPARE(lines->size(), 2);
 
         QByteArray manyLines;
         for (int i = 0; i <= TsumeGeneratorLimits::kMaxInputLines; ++i) manyLines += "4k4/9/9/9/9/9/9/9/9 b G 1\n";
         error.clear();
-        QVERIFY(!TsumeRetrogradeGenerator::readInputLines(write(QStringLiteral("lines.txt"), manyLines), &error));
+        QVERIFY(!TsumeLineIo::readInputLines(write(QStringLiteral("lines.txt"), manyLines), &error));
         QVERIFY(!error.isEmpty());
 
         QByteArray longLine = "8k/9/9/9/9/9/9/9/9 b G 1 moves";
         for (qint64 i = 0; i <= TsumeGeneratorLimits::kMaxInputMoves; ++i) longLine += " 1a1b";
         error.clear();
-        QVERIFY(!TsumeRetrogradeGenerator::readInputLines(write(QStringLiteral("moves.txt"), longLine), &error));
+        QVERIFY(!TsumeLineIo::readInputLines(write(QStringLiteral("moves.txt"), longLine), &error));
         QVERIFY(!error.isEmpty());
     }
 
@@ -1707,12 +1711,12 @@ private slots:
         QCOMPARE(beam.occupiedCvBins(), 1);
 
         QJsonObject cp;
-        beam.writeJson(cp, 100, std::nullopt);
+        TsumeRetrogradeBeamSerializer::writeJson(beam, cp, 100, std::nullopt);
         QVERIFY(cp.contains(QStringLiteral("cv_bias")));
 
         TsumeRetrogradeBeam restored;
         restored.reset(cfg);
-        restored.readJson(cp);
+        TsumeRetrogradeBeamSerializer::readJson(restored, cp);
         QVERIFY(std::abs(restored.cvBiasFor(seedBin) - prevBias) < 1e-6);
     }
 
@@ -1947,11 +1951,11 @@ private slots:
             while (beam.hasEvalItems()) (void)beam.takeEvalItem();
         }
         QJsonObject cp;
-        beam.writeJson(cp, 100, std::nullopt);
+        TsumeRetrogradeBeamSerializer::writeJson(beam, cp, 100, std::nullopt);
         QVERIFY(cp.contains(QStringLiteral("portfolio_state")));
         TsumeRetrogradeBeam restoredBeam;
         restoredBeam.reset(cfg);
-        restoredBeam.readJson(cp);
+        TsumeRetrogradeBeamSerializer::readJson(restoredBeam, cp);
         QCOMPARE(restoredBeam.frontierNodeCount(), beam.frontierNodeCount());
 
         // portfolio_state のない旧チェックポイントでも問題なく読み込めること
@@ -1959,7 +1963,7 @@ private slots:
         legacyCp.remove(QStringLiteral("portfolio_state"));
         TsumeRetrogradeBeam legacyBeam;
         legacyBeam.reset(cfg);
-        legacyBeam.readJson(legacyCp);
+        TsumeRetrogradeBeamSerializer::readJson(legacyBeam, legacyCp);
         QCOMPARE(legacyBeam.frontierNodeCount(), beam.frontierNodeCount());
     }
 

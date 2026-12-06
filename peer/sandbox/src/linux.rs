@@ -14,6 +14,7 @@ use seccompiler::{
 use seccompiler::sock_filter;
 
 use crate::SandboxReport;
+use sbq_protocol::schema_generated::sandbox::{mech, os};
 
 fn errno_eperm() -> u32 {
     u32::try_from(libc::EPERM).unwrap_or(1)
@@ -218,15 +219,15 @@ pub fn apply(initial_ppid: Option<i32>) -> Result<SandboxReport, String> {
         if getppid().as_raw() != ppid {
             return Err("parent already exited".to_owned());
         }
-        mechanisms.push("parent_death_signal");
+        mechanisms.push(mech::PARENT_DEATH_SIGNAL);
     }
 
     setrlimit(Resource::RLIMIT_CORE, 0, 0).map_err(|e| format!("RLIMIT_CORE: {e}"))?;
     prctl::set_dumpable(false).map_err(|e| format!("PR_SET_DUMPABLE: {e}"))?;
-    mechanisms.push("no_core_dump");
+    mechanisms.push(mech::NO_CORE_DUMP);
 
     prctl::set_no_new_privs().map_err(|e| format!("PR_SET_NO_NEW_PRIVS: {e}"))?;
-    mechanisms.push("no_new_privs");
+    mechanisms.push(mech::NO_NEW_PRIVS);
 
     // ファイルの操作をすべて拒否する（規則を1つも足さない）。知っている最新の ABI の権利を求め、
     // カーネルが知らないものは落とす（BestEffort）。ABI 6 以上ならスコープ（抽象 Unix ソケット・シグナル）も掛ける
@@ -247,20 +248,20 @@ pub fn apply(initial_ppid: Option<i32>) -> Result<SandboxReport, String> {
     if status.ruleset == RulesetStatus::NotEnforced || abi == ABI::Unsupported {
         return Err("landlock is not available".to_owned());
     }
-    mechanisms.push("landlock_fs");
+    mechanisms.push(mech::LANDLOCK_FS);
     if abi >= ABI::V6 {
-        mechanisms.push("landlock_scope");
+        mechanisms.push(mech::LANDLOCK_SCOPE);
     }
 
     #[cfg(target_arch = "x86_64")]
     seccompiler::apply_filter(&x32_filter()).map_err(|e| format!("seccomp: {e}"))?;
     seccompiler::apply_filter(&clone3_filter()?).map_err(|e| format!("seccomp: {e}"))?;
     seccompiler::apply_filter(&deny_filter()?).map_err(|e| format!("seccomp: {e}"))?;
-    mechanisms.push("seccomp");
+    mechanisms.push(mech::SECCOMP);
 
     Ok(SandboxReport {
         applied: true,
-        os: "linux",
+        os: os::LINUX,
         mechanisms,
         landlock_abi: abi as i32,
     })

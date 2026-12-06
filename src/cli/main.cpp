@@ -14,11 +14,21 @@
 #include "settingsmigrator.h"
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QStringList>
 
+#include <cstdio>
+#include <cstring>
+#include <memory>
 #include <optional>
 
 namespace {
+void printUsage()
+{
+    std::fputs(CliCommandSpecs::usage().toUtf8().constData(), stdout);
+    std::fflush(stdout);
+}
+
 /// 出力の種類（失敗も同じ種類で書く）
 enum class Output {
     Json,     ///< 結果を JSON 1つで書く
@@ -55,7 +65,7 @@ int CliCommands::run(const QStringList& arguments)
 {
     if (arguments.size() < 2 || arguments.at(1) == QLatin1String("--help") || arguments.at(1) == QLatin1String("-h")
         || arguments.at(1) == QLatin1String("help")) {
-        CliOutput::printUsage();
+        printUsage();
         return arguments.size() < 2 ? 2 : 0;
     }
     const QString& name = arguments.at(1);
@@ -80,22 +90,30 @@ int CliCommands::run(const QStringList& arguments)
 
 int main(int argc, char* argv[])
 {
-    // 画面が無い環境でも盤面描画（QWidget::grab）ができるように offscreen を既定にする
-    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
-        qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
+    // 盤面画像（render-board）だけが QWidget::grab のため QApplication と offscreen 書体を使う。
+    // それ以外の純 CLI コマンドは QCoreApplication のみで起動する
+    const bool needsGui = (argc >= 2 && std::strcmp(argv[1], "render-board") == 0);
+    std::unique_ptr<QCoreApplication> app;
+    if (needsGui) {
+        // 画面が無い環境でも盤面描画（QWidget::grab）ができるように offscreen を既定にする
+        if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+            qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
+        }
+        // Windows の offscreen でも、盤面画像の文字（筋・段・対局者名）を OS の書体で描く
+        ApplicationFonts::prepareOffscreenFonts();
+        app = std::make_unique<QApplication>(argc, argv);
+        ApplicationFonts::useOffscreenSystemFont();
+    } else {
+        app = std::make_unique<QCoreApplication>(argc, argv);
     }
-    // Windows の offscreen でも、盤面画像の文字（筋・段・対局者名）を OS の書体で描く
-    ApplicationFonts::prepareOffscreenFonts();
-    QApplication app(argc, argv);
-    ApplicationFonts::useOffscreenSystemFont();
     // 設定ファイル（登録エンジン・盤面配色・駒画像）の場所を GUI と揃える
-    app.setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
-    app.setApplicationVersion(QStringLiteral(APP_VERSION));
+    app->setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
+    app->setApplicationVersion(QStringLiteral(APP_VERSION));
     // 以前の版の設定形式を起動時に1回だけ冪等に移行する（GUI と同じ）
     SettingsMigrator::migrateAll();
-    AppearanceSettings::migrateLegacy();
+    if (needsGui) AppearanceSettings::migrateLegacy();
 
-    const int exitCode = CliCommands::run(app.arguments());
+    const int exitCode = CliCommands::run(app->arguments());
     // 手放したエンジンが quit を受け取って終わるのを少し待つ（イベントループを回さずに終わるので、待たないと
     // quit を書き出す前にエンジンを強制終了する。終了のときに状態を保存するエンジンがある）
     EngineProcessManager::waitForRetiredProcesses(2000);

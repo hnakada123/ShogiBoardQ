@@ -53,10 +53,10 @@ bool UsiProtocolMachine::isPondering() const
 std::optional<UsiSearchMode> UsiProtocolMachine::searchMode() const
 {
     if (const auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        return searching->mode;
+        return searching->search.mode;
     }
     if (const auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
-        return stopping->mode;
+        return stopping->search.mode;
     }
     return std::nullopt;
 }
@@ -237,8 +237,7 @@ UsiEffects UsiProtocolMachine::finishGame(GameOverResult result)
     } else if (std::holds_alternative<UsiStateStopping>(m_state)) {
         effects.push_back(UsiEffectEmitSearchDiscarded{});
     }
-    if (std::holds_alternative<UsiStateReady>(m_state) || std::holds_alternative<UsiStateSyncing>(m_state)
-        || std::holds_alternative<UsiStateSearching>(m_state) || std::holds_alternative<UsiStateStopping>(m_state)) {
+    if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
     }
     m_unmatchedReadyOk = 0;
@@ -251,6 +250,23 @@ UsiEffects UsiProtocolMachine::finishGame(GameOverResult result)
 // ============================================================
 // 探索・同期・キャンセル・復旧
 // ============================================================
+
+void UsiProtocolMachine::transitionToStopping(UsiStateSearching& searching, UsiStateStopping::Reason reason,
+                                              int timerMs, UsiEffects& effects, bool emitDiscarded,
+                                              std::optional<UsiQueuedSearch> nextSearch,
+                                              int recoveryReadyTimeoutMs, bool recoverySendUsiNewGame)
+{
+    UsiStateStopping next;
+    next.reason = reason;
+    next.search = std::move(searching.search);
+    next.nextSearch = std::move(nextSearch);
+    next.recoveryReadyTimeoutMs = recoveryReadyTimeoutMs;
+    next.recoverySendUsiNewGame = recoverySendUsiNewGame;
+    m_state = std::move(next);
+    effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
+    effects.push_back(UsiEffectArmTimer{timerMs});
+    if (emitDiscarded) effects.push_back(UsiEffectEmitSearchDiscarded{});
+}
 
 bool UsiProtocolMachine::requestSearch(const UsiSearchRequest& request, UsiEffects& effects)
 {
@@ -277,18 +293,8 @@ bool UsiProtocolMachine::requestSearch(const UsiSearchRequest& request, UsiEffec
         return true;
     }
     if (auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        UsiStateStopping next;
-        next.reason = UsiStateStopping::Reason::AbandonForNext;
-        next.mode = searching->mode;
-        next.searchId = searching->searchId;
-        next.position = std::move(searching->position);
-        next.startTimeMs = searching->startTimeMs;
-        next.bestScore = searching->bestScore;
-        next.nextSearch = std::move(queued);
-        m_state = std::move(next);
-        effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-        effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        transitionToStopping(*searching, UsiStateStopping::Reason::AbandonForNext,
+                             UsiSearchRequest::kStopReplyMs, effects, true, std::move(queued));
         return true;
     }
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
@@ -324,14 +330,13 @@ bool UsiProtocolMachine::startResolvedSearch(const UsiSearchRequest& request, co
     }
 
     UsiStateSearching next;
-    next.mode = modeOf(resolvedGo);
-    next.searchId = m_nextSearchId++;
-    next.position = request.position;
-    next.startTimeMs = nowMs;
+    next.search.mode = modeOf(resolvedGo);
+    next.search.position = request.position;
+    next.search.startTimeMs = nowMs;
     next.stopAfterMs = qMax(0, request.stopAfterMs);
-    next.replyTimeoutMs = qMax(0, request.replyTimeoutMs);
+    next.search.replyTimeoutMs = qMax(0, request.replyTimeoutMs);
 
-    const int timerMs = next.stopAfterMs > 0 ? next.stopAfterMs : next.replyTimeoutMs;
+    const int timerMs = next.stopAfterMs > 0 ? next.stopAfterMs : next.search.replyTimeoutMs;
     m_state = std::move(next);
 
     effects.push_back(UsiEffectEmitPositionChanged{request.position});
@@ -370,20 +375,8 @@ UsiEffects UsiProtocolMachine::stop()
     auto* searching = std::get_if<UsiStateSearching>(&m_state);
     if (!searching) return effects;
 
-    UsiStateStopping next;
-    next.reason = UsiStateStopping::Reason::UserStop;
-    next.mode = searching->mode;
-    next.searchId = searching->searchId;
-    next.position = std::move(searching->position);
-    next.startTimeMs = searching->startTimeMs;
-    next.bestScore = searching->bestScore;
-    next.replyTimeoutMs = searching->replyTimeoutMs;
-    next.timedOutNotified = searching->timedOutNotified;
-    const int replyTimeoutMs = next.timedOutNotified ? 0 : next.replyTimeoutMs;
-    m_state = std::move(next);
-
-    effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-    effects.push_back(UsiEffectArmTimer{replyTimeoutMs});
+    const int replyTimeoutMs = searching->search.timedOutNotified ? 0 : searching->search.replyTimeoutMs;
+    transitionToStopping(*searching, UsiStateStopping::Reason::UserStop, replyTimeoutMs, effects, false);
     return effects;
 }
 
@@ -403,17 +396,8 @@ UsiEffects UsiProtocolMachine::cancelSearch()
         return effects;
     }
     if (auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        UsiStateStopping next;
-        next.reason = UsiStateStopping::Reason::CancelOnly;
-        next.mode = searching->mode;
-        next.searchId = searching->searchId;
-        next.position = std::move(searching->position);
-        next.startTimeMs = searching->startTimeMs;
-        next.bestScore = searching->bestScore;
-        m_state = std::move(next);
-        effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-        effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        transitionToStopping(*searching, UsiStateStopping::Reason::CancelOnly,
+                             UsiSearchRequest::kStopReplyMs, effects, true);
         return effects;
     }
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
@@ -456,17 +440,8 @@ UsiEffects UsiProtocolMachine::cancelCurrentOperation()
         return effects;
     }
     if (auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        UsiStateStopping next;
-        next.reason = UsiStateStopping::Reason::CancelOnly;
-        next.mode = searching->mode;
-        next.searchId = searching->searchId;
-        next.position = std::move(searching->position);
-        next.startTimeMs = searching->startTimeMs;
-        next.bestScore = searching->bestScore;
-        m_state = std::move(next);
-        effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-        effects.push_back(UsiEffectArmTimer{UsiSearchRequest::kStopReplyMs});
-        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        transitionToStopping(*searching, UsiStateStopping::Reason::CancelOnly,
+                             UsiSearchRequest::kStopReplyMs, effects, true);
         return effects;
     }
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
@@ -487,9 +462,9 @@ UsiEffects UsiProtocolMachine::cancelCurrentOperation()
 bool UsiProtocolMachine::sendPonderHit(qint64 nowMs, UsiEffects& effects)
 {
     auto* searching = std::get_if<UsiStateSearching>(&m_state);
-    if (!searching || searching->mode != UsiSearchMode::Ponder) return false;
-    searching->mode = UsiSearchMode::Main;
-    searching->startTimeMs = nowMs;
+    if (!searching || searching->search.mode != UsiSearchMode::Ponder) return false;
+    searching->search.mode = UsiSearchMode::Main;
+    searching->search.startTimeMs = nowMs;
     effects.push_back(UsiEffectSendCommand{QStringLiteral("ponderhit")});
     return true;
 }
@@ -518,19 +493,8 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
         return effects;
     }
     if (auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        UsiStateStopping next;
-        next.reason = UsiStateStopping::Reason::Recovering;
-        next.mode = searching->mode;
-        next.searchId = searching->searchId;
-        next.position = std::move(searching->position);
-        next.startTimeMs = searching->startTimeMs;
-        next.bestScore = searching->bestScore;
-        next.recoveryReadyTimeoutMs = clampedReady;
-        next.recoverySendUsiNewGame = sendUsiNewGame;
-        m_state = std::move(next);
-        effects.push_back(UsiEffectSendCommand{QStringLiteral("stop")});
-        effects.push_back(UsiEffectArmTimer{clampedStop});
-        effects.push_back(UsiEffectEmitSearchDiscarded{});
+        transitionToStopping(*searching, UsiStateStopping::Reason::Recovering, clampedStop, effects, true,
+                             std::nullopt, clampedReady, sendUsiNewGame);
         return effects;
     }
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
@@ -560,8 +524,7 @@ UsiEffects UsiProtocolMachine::sendSetOption(const QString& name, const QString&
         handshaking->pending.options.append({name, value});
         return effects;
     }
-    if (std::holds_alternative<UsiStateReady>(m_state) || std::holds_alternative<UsiStateSyncing>(m_state)
-        || std::holds_alternative<UsiStateSearching>(m_state) || std::holds_alternative<UsiStateStopping>(m_state)) {
+    if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{formatSetOption(name, value)});
     }
     return effects;
@@ -578,8 +541,7 @@ UsiEffects UsiProtocolMachine::sendConsoleCommand(const QString& command)
         handshaking->pending.consoleCommands.append(command);
         return effects;
     }
-    if (std::holds_alternative<UsiStateReady>(m_state) || std::holds_alternative<UsiStateSyncing>(m_state)
-        || std::holds_alternative<UsiStateSearching>(m_state) || std::holds_alternative<UsiStateStopping>(m_state)) {
+    if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{command});
     }
     return effects;
@@ -597,8 +559,7 @@ UsiEffects UsiProtocolMachine::sendUsiNewGame()
 UsiEffects UsiProtocolMachine::sendGameOver(GameOverResult result)
 {
     UsiEffects effects;
-    if (std::holds_alternative<UsiStateReady>(m_state) || std::holds_alternative<UsiStateSyncing>(m_state)
-        || std::holds_alternative<UsiStateSearching>(m_state) || std::holds_alternative<UsiStateStopping>(m_state)) {
+    if (isInitialized()) {
         effects.push_back(UsiEffectSendCommand{QStringLiteral("gameover ") + gameOverResultToString(result)});
     }
     return effects;
@@ -677,9 +638,7 @@ void UsiProtocolMachine::handleUsiOk(UsiEffects& effects)
 void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
 {
     // キャンセル・タイムアウト済み isready に対する遅延 readyok は全生存状態で優先消費する
-    if ((std::holds_alternative<UsiStateReady>(m_state) || std::holds_alternative<UsiStateSyncing>(m_state)
-         || std::holds_alternative<UsiStateSearching>(m_state) || std::holds_alternative<UsiStateStopping>(m_state))
-        && m_unmatchedReadyOk > 0) {
+    if (isInitialized() && m_unmatchedReadyOk > 0) {
         --m_unmatchedReadyOk;
         return;
     }
@@ -719,7 +678,6 @@ void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
 
 void UsiProtocolMachine::finishDiscardedSearch(UsiStateStopping&& stopping, UsiEffects& effects)
 {
-    const quint64 searchId = stopping.searchId;
     if (stopping.reason == UsiStateStopping::Reason::Recovering) {
         const int readyMs = stopping.recoveryReadyTimeoutMs;
         const bool sendNewGame = stopping.recoverySendUsiNewGame;
@@ -728,7 +686,7 @@ void UsiProtocolMachine::finishDiscardedSearch(UsiStateStopping&& stopping, UsiE
         if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
         effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
         effects.push_back(UsiEffectArmTimer{readyMs});
-        effects.push_back(UsiEffectEmitSearchEnded{searchId});
+        effects.push_back(UsiEffectEmitSearchEnded{});
         return;
     }
 
@@ -736,7 +694,7 @@ void UsiProtocolMachine::finishDiscardedSearch(UsiStateStopping&& stopping, UsiE
     const bool startNext = stopping.reason == UsiStateStopping::Reason::AbandonForNext && next.has_value();
     m_state = UsiStateReady{};
     effects.push_back(UsiEffectArmTimer{0});
-    effects.push_back(UsiEffectEmitSearchEnded{searchId});
+    effects.push_back(UsiEffectEmitSearchEnded{});
     if (startNext) {
         effects.push_back(UsiEffectStartQueuedSearch{std::move(*next)});
     }
@@ -759,34 +717,33 @@ void UsiProtocolMachine::handleBestMove(const QString& line, qint64 nowMs, UsiEf
     std::optional<UsiBestMove> parsed = UsiLineParser::parseBestMove(line);
     if (!parsed) {
         failTo(UsiErrorKind::ProtocolError,
-               QCoreApplication::translate("UsiProtocolHandler", "Invalid bestmove format: %1").arg(line),
+               QCoreApplication::translate("UsiProtocolMachine", "Invalid bestmove format: %1").arg(line),
                effects);
         return;
     }
 
     UsiBestMove result = std::move(*parsed);
-    quint64 searchId = 0;
+    const UsiActiveSearch* active = nullptr;
+    bool stopped = false;
     if (const auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        searchId = searching->searchId;
-        result.elapsedMs = std::max<qint64>(0, nowMs - searching->startTimeMs);
-        result.score = searching->bestScore;
-        result.baseSfen = searching->position.sfen();
-        result.stopped = false;
-        result.pondering = searching->mode == UsiSearchMode::Ponder;
+        active = &searching->search;
     } else if (const auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
-        searchId = stopping->searchId;
-        result.elapsedMs = std::max<qint64>(0, nowMs - stopping->startTimeMs);
-        result.score = stopping->bestScore;
-        result.baseSfen = stopping->position.sfen();
-        result.stopped = true;
-        result.pondering = stopping->mode == UsiSearchMode::Ponder;
+        active = &stopping->search;
+        stopped = true;
+    }
+    if (active) {
+        result.elapsedMs = std::max<qint64>(0, nowMs - active->startTimeMs);
+        result.score = active->bestScore;
+        result.baseSfen = active->position.sfen();
+        result.stopped = stopped;
+        result.pondering = active->mode == UsiSearchMode::Ponder;
     }
 
     // State-First: 状態とタイマーを確定させてからシグナルエフェクトを積む
     m_state = UsiStateReady{};
     effects.push_back(UsiEffectArmTimer{0});
     effects.push_back(UsiEffectEmitBestMove{std::move(result)});
-    effects.push_back(UsiEffectEmitSearchEnded{searchId});
+    effects.push_back(UsiEffectEmitSearchEnded{});
 }
 
 void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffects& effects)
@@ -804,31 +761,24 @@ void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffec
     }
 
     UsiCheckmate result = checkmate;
-    quint64 searchId = 0;
-    if (const auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        searchId = searching->searchId;
-        result.stopped = false;
-    } else if (const auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
-        searchId = stopping->searchId;
-        result.stopped = true;
-    }
+    result.stopped = std::holds_alternative<UsiStateStopping>(m_state);
 
     m_state = UsiStateReady{};
     effects.push_back(UsiEffectArmTimer{0});
     effects.push_back(UsiEffectEmitCheckmate{std::move(result)});
-    effects.push_back(UsiEffectEmitSearchEnded{searchId});
+    effects.push_back(UsiEffectEmitSearchEnded{});
 }
 
 void UsiProtocolMachine::handleInfo(const UsiInfo& info, UsiEffects& effects)
 {
     if (auto* searching = std::get_if<UsiStateSearching>(&m_state)) {
-        if (info.multipv == 1 && info.hasScore()) searching->bestScore = info.score;
+        if (info.multipv == 1 && info.hasScore()) searching->search.bestScore = info.score;
         effects.push_back(UsiEffectEmitInfo{info});
         return;
     }
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
         if (stopping->reason != UsiStateStopping::Reason::UserStop) return;
-        if (info.multipv == 1 && info.hasScore()) stopping->bestScore = info.score;
+        if (info.multipv == 1 && info.hasScore()) stopping->search.bestScore = info.score;
         effects.push_back(UsiEffectEmitInfo{info});
     }
 }
@@ -845,8 +795,8 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
     if (const auto* hs = std::get_if<UsiStateHandshaking>(&m_state)) {
         const bool waitingUsiOk = hs->step == UsiStateHandshaking::Step::WaitingUsiOk;
         failTo(UsiErrorKind::HandshakeTimeout,
-               waitingUsiOk ? QCoreApplication::translate("UsiProtocolHandler", "Timeout waiting for usiok")
-                            : QCoreApplication::translate("UsiProtocolHandler", "Timeout waiting for readyok"),
+               waitingUsiOk ? QCoreApplication::translate("UsiProtocolMachine", "Timeout waiting for usiok")
+                            : QCoreApplication::translate("UsiProtocolMachine", "Timeout waiting for readyok"),
                effects);
         return effects;
     }
@@ -866,8 +816,8 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
         if (searching->stopAfterMs > 0) {
             return stop();
         }
-        if (!searching->timedOutNotified) {
-            searching->timedOutNotified = true;
+        if (!searching->search.timedOutNotified) {
+            searching->search.timedOutNotified = true;
             effects.push_back(UsiEffectArmTimer{0});
             effects.push_back(UsiEffectEmitSearchTimedOut{});
         }
@@ -876,20 +826,16 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
     if (auto* stopping = std::get_if<UsiStateStopping>(&m_state)) {
         switch (stopping->reason) {
         case UsiStateStopping::Reason::UserStop:
-            if (!stopping->timedOutNotified) {
-                stopping->timedOutNotified = true;
+            if (!stopping->search.timedOutNotified) {
+                stopping->search.timedOutNotified = true;
                 effects.push_back(UsiEffectArmTimer{0});
                 effects.push_back(UsiEffectEmitSearchTimedOut{});
             }
             return effects;
         case UsiStateStopping::Reason::AbandonForNext:
         case UsiStateStopping::Reason::CancelOnly:
-            failTo(UsiErrorKind::StopTimeout,
-                   QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
-                   effects);
-            return effects;
         case UsiStateStopping::Reason::Recovering:
-            // ソフト復旧中の stop タイムアウトはプロセスも止めてゾンビ Stopping を残さない
+            // ソフト復旧中の stop タイムアウトもプロセスを止めてゾンビ Stopping を残さない
             failTo(UsiErrorKind::StopTimeout,
                    QCoreApplication::translate("Usi", "Timeout waiting for bestmove."),
                    effects);

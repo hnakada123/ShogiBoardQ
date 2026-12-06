@@ -13,6 +13,7 @@
 #include "kifmovetext.h"
 #include "kiflexer.h"
 #include "parsecommon.h"
+#include "sfenutils.h"
 #include "shoginotation.h"
 #include "shogiposition.h"
 
@@ -251,7 +252,7 @@ bool KifExporter::appendHeaderLines(const KifuExportMetadata& ctx, QStringList& 
 
 QStringList KifExporter::sfenToBodLines(const QString& sfen, bool handicapNames)
 {
-    const std::optional<Position> position = Position::fromSfenLike(sfen);
+    const std::optional<Position> position = SfenUtils::positionFromSfenLike(sfen);
     // 平手ならBODは不要
     if (!position || Handicaps::isHirate(*position)) return {};
     return BodTextGenerator::generate(*position, 0, QString(), handicapNames).split(QLatin1Char('\n'));

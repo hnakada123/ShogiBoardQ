@@ -134,7 +134,7 @@ struct Harness {
         PositionEditSession::Deps editDeps;
         editDeps.view = &view;
         editDeps.board = interaction.get();
-        editDeps.navState = state.get();
+        editDeps.currentSfen = [s = state.get()]() { return s->currentSfen(); };
         editDeps.activity = &activity;
         positionEdit = std::make_unique<PositionEditSession>(editDeps);
 

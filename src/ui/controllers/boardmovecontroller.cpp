@@ -25,6 +25,11 @@ BoardMoveController::BoardMoveController(const Deps& deps, QObject* parent)
             m_deps.board, &BoardInteractionController::cancelPendingClick);
 }
 
+BoardMoveController::~BoardMoveController()
+{
+    if (m_deps.board) m_deps.board->setInputRoute(nullptr);
+}
+
 bool BoardMoveController::acceptsInput() const
 {
     return m_deps.operationPolicy->boardInput() != Input::None;

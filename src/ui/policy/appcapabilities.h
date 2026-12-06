@@ -26,9 +26,9 @@ struct AppCapabilities {
 
     /// 動作状態だけでは決まらない動的な対局文脈
     struct Context {
-        bool localGameHasHuman = false;       ///< ローカル対局に人間が参加しているか
+        bool activeChannelHasHuman = false;   ///< 進行中の対局に人間が参加しているか
         bool canResumeGame = false;           ///< 中断した対局を再開できるか
-        bool p2pGameUsesEngine = false;       ///< P2P 対局で自分の手をエンジンに指させているか
+        bool activeChannelUsesEngine = false; ///< 進行中の対局でエンジンが参加しているか
         bool activeChannelHumanToMove = false; ///< 進行中の対局で人間の手番か
         bool liveSessionActive = false;       ///< 対局の棋譜をツリーへ追記中か
     };
@@ -59,6 +59,7 @@ struct AppCapabilities {
     bool canCancelKifuAnalysis = false;
     bool canStartTsumeSearch = false;
     bool canStopTsumeSearch = false;
+    bool canOpenTsumePlay = false;
     bool canOpenTsumeshogiGenerator = false;
     bool canShowJishogiScore = false;
     bool canDeclareNyugyoku = false;
@@ -119,18 +120,19 @@ struct AppCapabilities {
         c.canStartLocalGame = idle;
         c.canStartCsaGame = idle;
         c.canOpenP2pWindow = idle || p2p;
-        c.canResign = (playingLocal && ctx.localGameHasHuman) || playingCsa || playingP2p;
-        c.canUndoMove = playingLocal && ctx.localGameHasHuman;
-        c.canMakeImmediateMove = playing || (playingP2p && ctx.p2pGameUsesEngine);
+        c.canResign = (playingLocal && ctx.activeChannelHasHuman) || playingCsa || playingP2p;
+        c.canUndoMove = playingLocal && ctx.activeChannelHasHuman;
+        c.canMakeImmediateMove = playing || (playingP2p && ctx.activeChannelUsesEngine);
         c.canBreakOff = playing || csaConnection || playingP2p;
         c.canResumeGame = idle && ctx.canResumeGame;
         c.canStartKifuAnalysis = idle;
         c.canCancelKifuAnalysis = (activity == Activity::DuringAnalysis);
         c.canStartTsumeSearch = idle;
         c.canStopTsumeSearch = (activity == Activity::DuringTsumeSearch);
+        c.canOpenTsumePlay = idle;
         c.canOpenTsumeshogiGenerator = idle;
         c.canShowJishogiScore = true;
-        c.canDeclareNyugyoku = (playingLocal && ctx.localGameHasHuman) || playingCsa;
+        c.canDeclareNyugyoku = (playingLocal && ctx.activeChannelHasHuman) || playingCsa;
 
         // 設定
         c.canEditEngineSettings = idle || (activity == Activity::DuringConsideration);

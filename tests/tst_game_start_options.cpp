@@ -113,10 +113,13 @@ private slots:
         const UsiMatchMove played = ready.first().at(0).value<UsiMatchMove>();
         QCOMPARE(played.move.toString(), QStringLiteral("8c8d"));
         QVERIFY(played.score.isNone());
-        // 情報欄の「探索手」に、定跡ウィンドウの「比率」と同じ小数1桁の割合を添えて出す
+        // 情報欄の「探索手」に、定跡ウィンドウの「比率」と同じ小数1桁の割合を添えて出す（構造化データで通知）
         QVERIFY(!status.isEmpty());
-        const QString label = status.last().at(0).value<EngineSearchStatus>().searchedMove;
-        QVERIFY2(label.endsWith(QStringLiteral("（定跡 33.3%）")), qPrintable(label));
+        const EngineSearchStatus::SearchedMove searched = status.last().at(0).value<EngineSearchStatus>().searchedMove;
+        QVERIFY(searched.isValid());
+        QCOMPARE(searched.move.usiMoves(), QStringList{QStringLiteral("8c8d")});
+        QVERIFY(searched.bookRatio.has_value());
+        QVERIFY(qAbs(*searched.bookRatio - (100.0 / 3.0)) < 0.05);
         for (const QList<QVariant>& args : std::as_const(sent)) {
             const QString command = args.at(0).toString();
             QVERIFY2(!command.startsWith(QStringLiteral("go")) && !command.startsWith(QStringLiteral("position")),

@@ -7,6 +7,7 @@
 #include "josekibook.h"
 #include "moverecord.h"
 #include "recordtime.h"
+#include "sfenutils.h"
 #include "shogiposition.h"
 
 #include <QSet>
@@ -118,7 +119,7 @@ QList<RecordLine> ExpandResult::toLines() const
 ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
                     const ExpandOptions &options)
 {
-    const std::optional<Position> start = Position::fromSfenLike(startSfen);
+    const std::optional<Position> start = SfenUtils::positionFromSfenLike(startSfen);
     if (!start) return {};
     return Expander(book, *start, startPly, previous, options).run();
 }

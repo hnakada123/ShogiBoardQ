@@ -8,8 +8,8 @@
 #include "appactivitystate.h"
 
 class QAction;
+struct AppCapabilities;
 class RecordPane;
-class KifuNavigationController;
 class EvaluationChartWidget;
 class BranchTreeView;
 class ConsiderationPanel;
@@ -77,6 +77,7 @@ public:
         GameCancelAnalysis,
         GameTsumeSearch,
         GameStopTsumeSearch,
+        GameTsumePlay,            ///< 詰将棋対局
         GameTsumeshogiGenerator,  ///< 詰将棋局面生成
         GameJishogiScore,
         GameNyugyokuDeclaration,
@@ -88,6 +89,7 @@ public:
         // --- ウィジェット ---
         WidgetNavigation,         ///< 棋譜を移る操作（局面送り・棋譜欄・分岐ツリー・評価値グラフ・定跡ウィンドウ）
         WidgetConsiderationStart, ///< 検討ドック「検討開始」ボタン
+        WidgetJosekiExpand,       ///< 定跡ウィンドウ「棋譜に展開...」ボタン
 
         Count  ///< 要素数（番兵）
     };
@@ -96,7 +98,6 @@ public:
     struct Deps {
         Ui::MainWindow* ui = nullptr;
         RecordPane* recordPane = nullptr;                ///< 棋譜欄・分岐候補欄のクリック
-        KifuNavigationController* navigation = nullptr;  ///< 局面送りの操作（棋譜欄と評価値グラフのボタン）
         EvaluationChartWidget* evalChart = nullptr;      ///< 評価値グラフの局面移動
         BranchTreeView* branchTree = nullptr;            ///< 分岐ツリーのクリック
         ConsiderationPanel* consideration = nullptr;     ///< 検討ドックの「検討開始」
@@ -116,12 +117,18 @@ public:
     /// 指定要素が現在の状態で有効かを返す
     bool isEnabled(UiElement element) const;
 
+signals:
+    /// 棋譜ナビゲーション操作（局面送りアクション等）の有効・無効が変わった
+    void navigationEnabledChanged(bool enabled);
+
 public slots:
     /// 再開できるかが変わった（「再開」の有効・無効を問い合わせ直す）
     void refreshResumeAvailability();
 
 private:
     /// 個別のUI要素にポリシーを適用する
+    Policy policyFor(UiElement element, const AppCapabilities& caps) const;
+    AppCapabilities computeCapabilities() const;
     void applyPolicy(UiElement element, Policy policy);
     void refreshActivity();
 

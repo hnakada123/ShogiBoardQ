@@ -4176,7 +4176,7 @@ private slots:
         auto* summary = new EngineStatusModel(window.get());
         summary->setEngineName(QStringLiteral("YaneuraOu NNUE 9.10git 64ZEN2"));
         EngineSearchStatus summaryStatus;
-        summaryStatus.searchedMove = QStringLiteral("▲７六歩(77)");
+        summaryStatus.searchedMove.move = PvText::play(Position::hirateSfen(), {QStringLiteral("7g7f")});
         summaryStatus.depth = 22;
         summaryStatus.seldepth = 40;
         summaryStatus.nodes = 29113787;
@@ -4232,7 +4232,9 @@ private slots:
         model.setEngineName(QStringLiteral("Hayanagi 1.5.0"));
         model.setPredictedMove(QStringLiteral("▲７六歩(77)"));
         EngineSearchStatus status;
-        status.searchedMove = QStringLiteral("△３四歩(33)");
+        status.searchedMove.move = PvText::play(
+            QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL w - 2"),
+            {QStringLiteral("3c3d")});
         status.depth = 12;
         status.seldepth = 18;
         status.nodes = 1234567;

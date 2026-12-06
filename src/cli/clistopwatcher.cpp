@@ -21,12 +21,14 @@ namespace {
 constexpr qsizetype kMaxStdinLineBytes = 1024 * 1024;
 
 #ifdef Q_OS_UNIX
-int g_signalFds[2] = {-1, -1};
+volatile std::sig_atomic_t g_signalWriteFd = -1;
 
 void handleUnixSignal(int)
 {
+    const int fd = static_cast<int>(g_signalWriteFd);
+    if (fd < 0) return;
     const char byte = 1;
-    const ssize_t written = ::write(g_signalFds[0], &byte, sizeof(byte));
+    const ssize_t written = ::write(fd, &byte, sizeof(byte));
     Q_UNUSED(written)
 }
 #else
@@ -71,15 +73,17 @@ CliStopWatcher::CliStopWatcher(bool watchStdin, QObject* parent)
     : QObject(parent)
 {
 #ifdef Q_OS_UNIX
-    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, g_signalFds) == 0) {
-        m_signalNotifier = new QSocketNotifier(g_signalFds[1], QSocketNotifier::Read, this);
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, m_signalFds) == 0) {
+        m_signalNotifier = new QSocketNotifier(m_signalFds[1], QSocketNotifier::Read, this);
         connect(m_signalNotifier, &QSocketNotifier::activated, this, &CliStopWatcher::onSignalReadable);
+        g_signalWriteFd = static_cast<std::sig_atomic_t>(m_signalFds[0]);
         struct sigaction action {};
         action.sa_handler = handleUnixSignal;
         sigemptyset(&action.sa_mask);
         action.sa_flags = SA_RESTART;
-        ::sigaction(SIGTERM, &action, nullptr);
-        ::sigaction(SIGINT, &action, nullptr);
+        ::sigaction(SIGTERM, &action, &m_prevTerm);
+        ::sigaction(SIGINT, &action, &m_prevInt);
+        m_installedSignals = true;
     }
     if (watchStdin) {
         m_stdinNotifier = new QSocketNotifier(0, QSocketNotifier::Read, this);
@@ -96,7 +100,30 @@ CliStopWatcher::CliStopWatcher(bool watchStdin, QObject* parent)
 #endif
 }
 
-CliStopWatcher::~CliStopWatcher() = default;
+CliStopWatcher::~CliStopWatcher()
+{
+#ifdef Q_OS_UNIX
+    if (m_installedSignals) {
+        ::sigaction(SIGTERM, &m_prevTerm, nullptr);
+        ::sigaction(SIGINT, &m_prevInt, nullptr);
+        m_installedSignals = false;
+    }
+    if (g_signalWriteFd == static_cast<std::sig_atomic_t>(m_signalFds[0])) {
+        g_signalWriteFd = -1;
+    }
+    if (m_signalNotifier) {
+        m_signalNotifier->setEnabled(false);
+    }
+    if (m_signalFds[0] >= 0) {
+        ::close(m_signalFds[0]);
+        m_signalFds[0] = -1;
+    }
+    if (m_signalFds[1] >= 0) {
+        ::close(m_signalFds[1]);
+        m_signalFds[1] = -1;
+    }
+#endif
+}
 
 void CliStopWatcher::onStdinReadable()
 {
@@ -129,9 +156,11 @@ void CliStopWatcher::onStdinReadable()
 void CliStopWatcher::onSignalReadable()
 {
 #ifdef Q_OS_UNIX
-    char byte = 0;
-    const ssize_t n = ::read(g_signalFds[1], &byte, sizeof(byte));
-    Q_UNUSED(n)
+    if (m_signalFds[1] >= 0) {
+        char byte = 0;
+        const ssize_t n = ::read(m_signalFds[1], &byte, sizeof(byte));
+        Q_UNUSED(n)
+    }
 #endif
     requestStop();
 }

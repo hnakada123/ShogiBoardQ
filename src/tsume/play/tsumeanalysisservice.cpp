@@ -270,7 +270,7 @@ TsumeAnalysisService::RequestId TsumeAnalysisService::submit(const QString& sfen
         m_active.reset();
         if (!m_enginePath.isEmpty()) {
             m_externalSearching = false;
-            m_client->shutdown();
+            m_client->softAbortQuery();
         } else {
             m_search->cancel();
         }
@@ -295,7 +295,7 @@ void TsumeAnalysisService::cancel(RequestId id)
         m_active.reset();
         if (!m_enginePath.isEmpty()) {
             m_externalSearching = false;
-            m_client->shutdown();
+            m_client->softAbortQuery();
         } else {
             m_search->cancel();
         }

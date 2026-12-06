@@ -8,12 +8,10 @@
 #include "appactivitystate.h"
 #include "boardchromewidget.h"
 #include "boardinteractioncontroller.h"
-#include "kifunavigationstate.h"
 #include "logcategories.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiview.h"
-#include "shogiviewhighlighting.h"
 
 namespace {
 /// 詰将棋の初期局面の見本（使わない駒は玉方の持駒）
@@ -24,7 +22,7 @@ PositionEditSession::PositionEditSession(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
 {
-    Q_ASSERT(m_deps.view && m_deps.view->board() && m_deps.board && m_deps.navState && m_deps.activity);
+    Q_ASSERT(m_deps.view && m_deps.view->board() && m_deps.board && m_deps.activity);
     connect(m_deps.view->chrome(), &BoardChromeWidget::editExitRequested, this, &PositionEditSession::finish);
     connect(m_deps.view->chrome(), &BoardChromeWidget::pieceBoxSideClicked, this, &PositionEditSession::setPieceBoxSide);
     connect(m_deps.activity, &AppActivityState::revoked, this, &PositionEditSession::onActivityRevoked);
@@ -47,7 +45,8 @@ void PositionEditSession::begin()
 
     // 表示中の局面を、表示している手番のまま1手目として編集する（棋譜を読み込んだ直後も同じ）
     const Turn turn = board->currentPlayer();
-    const std::optional<Position> displayed = Position::fromSfen(m_deps.navState->currentSfen());
+    const QString initialSfen = m_deps.currentSfen ? m_deps.currentSfen() : QString();
+    const std::optional<Position> displayed = initialSfen.isEmpty() ? std::nullopt : Position::fromSfen(initialSfen);
     const QString sfen = displayed ? displayed->toSfen(turn, 1) : board->position().toSfen(turn, 1);
 
     resetInteraction();
@@ -84,7 +83,7 @@ void PositionEditSession::endEditing()
     m_deps.view->setEditExitButtonVisible(false);
     m_activityLease.reset();
     m_deps.view->update();
-    qCDebug(lcUi) << "finishPositionEditing: startSfen=" << sfen;
+    qCDebug(lcBoard) << "finishPositionEditing: startSfen=" << sfen;
     emit editingFinished(sfen);
 }
 
@@ -100,6 +99,7 @@ void PositionEditSession::resetInteraction()
 
 bool PositionEditSession::applyEditMove(const QPoint& from, const QPoint& to)
 {
+    if (!isEditing()) return false;
     const bool ok = PositionEditRules::apply(*m_deps.view->board(), from, to, m_pieceBoxSide);
     // 盤・駒台・駒箱の変化は ShogiBoard の通知で変わった所だけ描き直されるので、ここで盤全体は描き直さない
     m_deps.view->endDrag();

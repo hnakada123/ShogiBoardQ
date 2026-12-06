@@ -2,7 +2,7 @@
 /// @brief 将棋盤面のハイライト・矢印の実装
 
 #include "shogiviewhighlighting.h"
-#include "shogiview.h"
+#include "boardgeometry.h"
 
 #include <QLineF>
 #include <QPainter>
@@ -11,9 +11,9 @@
 
 #include <utility>
 
-ShogiViewHighlighting::ShogiViewHighlighting(ShogiView* view, QObject* parent)
+ShogiViewHighlighting::ShogiViewHighlighting(Host host, QObject* parent)
     : QObject(parent)
-    , m_view(view)
+    , m_host(std::move(host))
 {
 }
 
@@ -94,12 +94,12 @@ const QList<QPoint>& ShogiViewHighlighting::highlights(BoardHighlightLayer layer
 void ShogiViewHighlighting::updateSquares(const QList<QPoint>& squares)
 {
     for (const QPoint& square : squares) {
-        const QRect rect = m_view->fieldRect(square);
+        const QRect rect = m_host.fieldRect(square);
         if (rect.isEmpty()) {
-            m_view->update();
+            m_host.updateAll();
             return;
         }
-        m_view->update(rect);
+        m_host.updateRect(rect);
     }
 }
 
@@ -115,8 +115,8 @@ void ShogiViewHighlighting::setArrows(const QList<ShogiViewHighlighting::Arrow>&
     // いると、1倍で約22万画素）。
     if (m_arrows == arrows) return;
     const QList<Arrow> previous = std::exchange(m_arrows, arrows);
-    if (!m_view->board()) {
-        m_view->update();
+    if (!m_host.hasBoard()) {
+        m_host.updateAll();
         return;
     }
     QRegion dirty;
@@ -130,7 +130,7 @@ void ShogiViewHighlighting::setArrows(const QList<ShogiViewHighlighting::Arrow>&
     } else {
         dirty = arrowsPaintRegion(previous) | arrowsPaintRegion(arrows);
     }
-    if (!dirty.isEmpty()) m_view->update(dirty);
+    if (!dirty.isEmpty()) m_host.updateRegion(dirty);
 }
 
 bool ShogiViewHighlighting::keepsCommonArrows(const QList<Arrow>& before, const QList<Arrow>& after)
@@ -154,8 +154,8 @@ bool ShogiViewHighlighting::keepsCommonArrows(const QList<Arrow>& before, const 
 
 QRegion ShogiViewHighlighting::arrowsPaintRegion(const QList<ShogiViewHighlighting::Arrow>& arrows) const
 {
-    if (!m_view->board()) return {};
-    const BoardGeometry& geometry = m_view->boardGeometry();
+    if (!m_host.hasBoard()) return {};
+    const BoardGeometry& geometry = m_host.geometry();
     // 線・矢じり・順位の丸印は、始点と終点のマスの中心を結ぶ線分から、この幅の中に収まる
     // （描く矢印と同じ太さ・矢じり・丸印の大きさに、アンチエイリアスの分を足す）
     const ArrowMetrics metrics(geometry.squareSize());
@@ -181,7 +181,7 @@ QRegion ShogiViewHighlighting::arrowsPaintRegion(const QList<ShogiViewHighlighti
 
 void ShogiViewHighlighting::drawHighlights(QPainter& painter, const QRegion& dirty)
 {
-    if (!m_view->board()) return;
+    if (!m_host.hasBoard()) return;
 
     // 層ごとの色。移動元は木の盤になじむ黄緑系、移動先・選択は橙系、合法な移動先は青で縁取る。
     // マスの内側だけを塗り、盤の罫線と駒の視認性を保つ
@@ -205,7 +205,7 @@ void ShogiViewHighlighting::drawHighlights(QPainter& painter, const QRegion& dir
     for (std::size_t layer = 0; layer < m_layers.size(); ++layer) {
         const LayerStyle& style = layer == static_cast<std::size_t>(BoardHighlightLayer::Hint) ? hintStyle : kStyles[layer];
         for (const QPoint& square : m_layers[layer]) {
-            const QRect rect = m_view->fieldRect(square);
+            const QRect rect = m_host.fieldRect(square);
             if (rect.isNull() || !dirty.intersects(rect)) continue;
             const QRect inner = rect.adjusted(1, 1, -1, -1);
             painter.fillRect(inner, style.fill);
@@ -227,7 +227,7 @@ void ShogiViewHighlighting::drawArrows(QPainter& painter)
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
 
-    const BoardGeometry& geometry = m_view->boardGeometry();
+    const BoardGeometry& geometry = m_host.geometry();
     const ArrowMetrics metrics(geometry.squareSize());
     const int arrowWidth = metrics.width;
     const int arrowHeadSize = metrics.headSize;

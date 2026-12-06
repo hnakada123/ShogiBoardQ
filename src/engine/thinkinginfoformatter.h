@@ -4,24 +4,26 @@
 /// @file thinkinginfoformatter.h
 /// @brief エンジンの info 行を、思考の表・情報欄に出す値に整える
 
-#include <QObject>
-#include <QList>
 #include <QHash>
+#include <QList>
+#include <QObject>
 #include <QTimer>
+#include <optional>
 
 #include "enginesearchstatus.h"
 #include "thinkinginforow.h"
 #include "usiinfo.h"
 #include "usimessages.h"
+#include "usimove.h"
 #include "usiposition.h"
-
 
 /**
  * @brief エンジンの info 行を表示用の値に整えて知らせる
  *
  * 解析済みの info（UsiInfo）を思考の表の行（ThinkingInfoRow）と、情報欄の探索状況（EngineSearchStatus。
- * 探索中の手・深さ・ノード数・NPS・ハッシュ使用率）に整えて、info 1行ごとに1回ずつ知らせる。読み筋は探索の局面の上で指した値（PvText）にする。
- * 表示する側（モデル・ウィジェット）には触れず、翻訳する文字列も作らない。
+ * 探索中の手・深さ・ノード数・NPS・ハッシュ使用率）に整えて、info 1行ごとに1回ずつ知らせる。
+ * 読み筋と探索手は探索の局面の上で指した値（PvText）にし、表記（日本語/英語・定跡文言）には触れず、
+ * 翻訳する文字列も作らない。
  */
 class ThinkingInfoFormatter : public QObject
 {
@@ -48,8 +50,8 @@ public slots:
     void discardPendingInfo();
     /// 詰み探索の結果。info を省くエンジンでも詰み手順を思考の表に残す
     void presentCheckmate(const UsiCheckmate& result);
-    /// 対局で定跡手を指す。前の思考情報を消し、情報欄の探索手に label（表示する側が作った表記）を出す
-    void presentBookMove(const QString& label);
+    /// 対局で定跡手を指す。前の思考情報を消し、情報欄の探索手に構造化した定跡手と割合を出す
+    void presentBookMove(const UsiPosition& position, const UsiMove& move, std::optional<double> bookRatio);
 
 signals:
     void thinkingInfoUpdated(const ThinkingInfoRow& row);
@@ -58,21 +60,19 @@ signals:
     void searchStatusUpdated(const EngineSearchStatus& status);
 
 private:
-    /// 探索中の手 usi（currmove、無ければ読み筋の最初の手）の表示（無ければ空）
-    QString searchedMoveLabel(const QString& usi);
+    /// 探索中の手 usi（currmove、無ければ読み筋の最初の手）の 1 手分 PvText（無ければ空）
+    PvText searchedMovePv(const QString& usi);
 
     BoardSquare m_previousTo;           ///< 探索の局面に至った手の移動先（「同」の基準）
     QString m_baseSfen;                 ///< 探索の局面の SFEN
     QString m_lastUsiMove;              ///< 探索の局面に至った手（USI 形式）
 
-    // 探索手の欄の表示。同じ手が何度も届く（MultiPV では候補の数だけの手が繰り返し届く）ので、
-    // 局面と表記の設定が同じ間は、探索手（漢字表記と USI形式）ごとに作った表示を覚えておく
-    QString m_searchedSfenSource;       ///< 覚えた表示を作ったときの局面SFEN
-    int m_searchedNotation = -1;        ///< 覚えた表示を作ったときの表記（KifuPresentation::Notation）
-    bool m_searchedAlwaysOrigin = false;
-    QHash<QString, QString> m_searchedLabels;  ///< 探索手（USI形式）→ 表示
+    // 探索手のキャッシュ。同じ手が何度も届く（MultiPV では候補の数だけの手が繰り返し届く）ので、
+    // 局面が同じ間は、探索手（USI 形式）ごとに作った 1 手分の PvText を覚えておく
+    QString m_searchedSfenSource;       ///< 覚えた PvText を作ったときの局面 SFEN
+    QHash<QString, PvText> m_searchedMoves; ///< 探索手（USI 形式）→ 1 手分の PvText
 
-    QList<UsiInfo> m_infoBuffer;        ///< infoバッファ
+    QList<UsiInfo> m_infoBuffer;        ///< info バッファ
     QTimer m_flushTimer;                ///< バッファフラッシュ用タイマー（50ms）
 };
 

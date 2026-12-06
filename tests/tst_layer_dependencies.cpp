@@ -30,6 +30,8 @@ private:
         QString sourceDir;
         QStringList forbiddenDirs;
         QList<Exception> exceptions = {};
+        QStringList forbiddenTopLevelDirs = {}; ///< サブディレクトリを除き直下の .h のみ禁止
+        QStringList forbiddenHeaders = {};      ///< 個別の禁止ヘッダファイル名
     };
 
     /// 下の層は上の層をインクルードしない。下から順に
@@ -58,8 +60,21 @@ private:
              dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless",
                    "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/kifu"), gui + dirs({"engine", "game", "analysis", "tsume", "network", "models"})},
-            {QStringLiteral("src/engine"), gui + dirs({"game", "analysis", "tsume", "network", "models"})},
-            {QStringLiteral("src/game"), gui + dirs({"analysis", "tsume", "network", "models"})},
+            // kifu 内部の責務分割（model ← formats ← kifu トップ、model ← joseki、formats ⇸ joseki）
+            {QStringLiteral("src/kifu/model"),
+             dirs({"kifu/formats", "kifu/joseki"}), {}, dirs({"kifu"})},
+            {QStringLiteral("src/kifu/formats"),
+             dirs({"kifu/joseki"}), {}, dirs({"kifu"})},
+            {QStringLiteral("src/kifu/joseki"),
+             dirs({"kifu/formats"})},
+            {QStringLiteral("src/engine"),
+             gui + dirs({"game", "analysis", "tsume", "network", "models"}), {}, {},
+             {QStringLiteral("kifupresentation.h")}},
+            {QStringLiteral("src/game"),
+             gui + dirs({"analysis", "tsume", "network", "models"}), {}, {},
+             {QStringLiteral("kifupresentation.h")}},
+            {QStringLiteral("src/game/p2p"),
+             gui + dirs({"network", "analysis", "tsume", "models"})},
             {QStringLiteral("src/analysis"), gui + dirs({"tsume", "network", "models"})},
             // 詰将棋 3 領域の循環ゼロ DAG（solver ← {play, gen}、play ⇸ gen、gen ⇸ play）
             {QStringLiteral("src/tsume/solver"),
@@ -70,16 +85,21 @@ private:
              gui + dirs({"network", "models", "analysis", "tsume/play"})},
             {QStringLiteral("src/network"), gui + dirs({"analysis", "tsume", "models"})},
             {QStringLiteral("src/style"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
-                                                "engine", "game", "analysis", "tsume", "network", "models"})},
+                                                "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/models"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli"})},
             {QStringLiteral("src/views"), dirs({"app", "ui", "audio", "dialogs", "board", "automation", "cli"})},
-            {QStringLiteral("src/widgets"), dirs({"app", "ui", "audio", "dialogs", "views", "board", "automation", "cli"})},
-            {QStringLiteral("src/board"), dirs({"app", "ui", "audio", "dialogs", "automation", "cli"})},
-            {QStringLiteral("src/dialogs"), dirs({"app", "ui", "audio", "automation", "cli"})},
+            {QStringLiteral("src/widgets"), dirs({"app", "ui", "audio", "dialogs", "views", "board", "automation", "cli", "game"})},
+            {QStringLiteral("src/board"), dirs({"app", "ui", "audio", "dialogs", "automation", "cli", "kifu"})},
+            {QStringLiteral("src/dialogs"), dirs({"app", "ui", "audio", "automation", "cli", "tsume/solver"})},
             {QStringLiteral("src/ui"), dirs({"app", "automation", "cli"})},
-            // CLI・自動化 API・MCP が共有する部品は GUI・通信対局・解析・エンジン・詰将棋に依存しない
+            // ui 内部の責務分割（policy ← presenters ← controllers、policy は network 非依存）
+            {QStringLiteral("src/ui/policy"),
+             dirs({"ui/controllers", "ui/presenters", "ui/docks", "network"})},
+            {QStringLiteral("src/ui/presenters"),
+             dirs({"ui/controllers", "ui/docks"})},
+            // CLI・自動化 API・MCP が共有する部品は GUI・通信対局・解析・エンジン・詰将棋・P2P に依存しない
             {QStringLiteral("src/headless"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
-                                                   "style", "network", "models", "analysis", "engine", "tsume"})},
+                                                   "style", "network", "models", "analysis", "engine", "tsume", "game/p2p"})},
             // 自動化 API は MainWindow・ダイアログ・ウィジェットに依存しない
             {QStringLiteral("src/automation"), dirs({"app", "audio", "dialogs", "widgets", "cli"})},
             // CLI は自動化 API にも画面にも依存しない。盤面画像（render-board）だけは盤の描画（views の ShogiView）を使う
@@ -88,15 +108,18 @@ private:
         };
     }
 
-    /// 指定ディレクトリ（サブディレクトリを含む）の .h ファイル名セットを収集する（フラットinclude検出用）
-    static QSet<QString> collectHeaderNames(const QString &rootDir, const QString &forbiddenDir)
+    /// 指定ディレクトリの .h ファイル名セットを収集する（フラットinclude検出用）
+    static QSet<QString> collectHeaderNames(const QString &rootDir, const QString &forbiddenDir,
+                                            bool recursive = true)
     {
         QSet<QString> names;
         // forbiddenDir は "dialogs/" のような形式。src/ 配下にマップする
         const QString dirPath = rootDir + QStringLiteral("/src/") + forbiddenDir;
         if (!QDir(dirPath).exists())
             return names;
-        QDirIterator it(dirPath, {QStringLiteral("*.h")}, QDir::Files, QDirIterator::Subdirectories);
+        const QDirIterator::IteratorFlags flags = recursive ? QDirIterator::Subdirectories
+                                                            : QDirIterator::NoIteratorFlags;
+        QDirIterator it(dirPath, {QStringLiteral("*.h")}, QDir::Files, flags);
         while (it.hasNext())
             names.insert(QFileInfo(it.next()).fileName());
         return names;
@@ -116,7 +139,11 @@ private:
         // フラットinclude検出用: 各禁止ディレクトリのヘッダファイル名セットを収集
         QHash<QString, QSet<QString>> forbiddenFileNames;
         for (const auto &forbidden : std::as_const(rule.forbiddenDirs))
-            forbiddenFileNames[forbidden] = collectHeaderNames(rootDir, forbidden);
+            forbiddenFileNames[forbidden] = collectHeaderNames(rootDir, forbidden, true);
+        QHash<QString, QSet<QString>> forbiddenTopLevelFileNames;
+        for (const auto &forbidden : std::as_const(rule.forbiddenTopLevelDirs))
+            forbiddenTopLevelFileNames[forbidden] = collectHeaderNames(rootDir, forbidden, false);
+        const QSet<QString> forbiddenSingleHeaders(rule.forbiddenHeaders.cbegin(), rule.forbiddenHeaders.cend());
 
         QDirIterator it(scanDir, {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files,
                         QDirIterator::Subdirectories);
@@ -175,6 +202,29 @@ private:
                                 .arg(includePath)
                                 .arg(forbidden));
                     }
+                }
+                for (const auto &forbidden : std::as_const(rule.forbiddenTopLevelDirs)) {
+                    const bool excepted = std::any_of(rule.exceptions.cbegin(), rule.exceptions.cend(),
+                                                      [&](const Exception &e) {
+                                                          return e.file == relPath && e.allowedDir == forbidden;
+                                                      });
+                    if (excepted)
+                        continue;
+                    if (forbiddenTopLevelFileNames.value(forbidden).contains(includeBasename)) {
+                        violations.append(
+                            QStringLiteral("  %1:%2 includes \"%3\" (forbidden flat include from top-level: %4)")
+                                .arg(relPath)
+                                .arg(lineNum)
+                                .arg(includePath)
+                                .arg(forbidden));
+                    }
+                }
+                if (forbiddenSingleHeaders.contains(includeBasename)) {
+                    violations.append(
+                        QStringLiteral("  %1:%2 includes \"%3\" (forbidden header)")
+                            .arg(relPath)
+                            .arg(lineNum)
+                            .arg(includePath));
                 }
             }
         }

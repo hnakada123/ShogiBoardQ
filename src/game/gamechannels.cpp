@@ -1,15 +1,17 @@
 /// @file gamechannels.cpp
-/// @brief ローカル対局と通信対局の窓口の組の実装
+/// @brief ローカル対局・通信対局・P2P対局の窓口の組の実装
 
 #include "gamechannels.h"
 
 #include "appactivitystate.h"
 
-GameChannels::GameChannels(const AppActivityState* activity, MatchCoordinator* match, CsaGameCoordinator* csaGame,
+GameChannels::GameChannels(const AppActivityState* activity,
+                           std::unique_ptr<GameChannel> localChannel,
+                           std::unique_ptr<GameChannel> csaChannel,
                            std::unique_ptr<GameChannel> p2pChannel)
     : m_activity(activity)
-    , m_local(match ? std::make_unique<LocalGameChannel>(match) : nullptr)
-    , m_csa(csaGame ? std::make_unique<CsaGameChannel>(csaGame) : nullptr)
+    , m_local(std::move(localChannel))
+    , m_csa(std::move(csaChannel))
     , m_p2p(std::move(p2pChannel))
 {
 }
@@ -39,9 +41,10 @@ void GameChannels::abandonAll()
     if (m_p2p) m_p2p->abandon();
 }
 
-bool GameChannels::localGameHasHuman() const
+bool GameChannels::activeHasHumanPlayer() const
 {
-    return m_local && m_local->hasHumanPlayer();
+    const GameChannel* channel = active();
+    return channel && channel->hasHumanPlayer();
 }
 
 bool GameChannels::canResumeGame() const
@@ -51,7 +54,8 @@ bool GameChannels::canResumeGame() const
         || (m_p2p && m_p2p->canResume());
 }
 
-bool GameChannels::p2pGameUsesEngine() const
+bool GameChannels::activeUsesEnginePlayer() const
 {
-    return m_p2p && m_p2p->usesEnginePlayer();
+    const GameChannel* channel = active();
+    return channel && channel->usesEnginePlayer();
 }

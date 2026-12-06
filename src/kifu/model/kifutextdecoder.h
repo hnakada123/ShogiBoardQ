@@ -35,6 +35,9 @@ bool readAllTextAuto(const QString& filePath,
 /// テキストを行に分ける（先頭の BOM を除き、CRLF・CR を LF とみなす）
 QStringList splitLines(const QString& text);
 
+/// 1行の値（対局情報・対局者名・定跡コメント）の改行および制御文字（タブ以外）を空白にする
+QString sanitizeSingleLine(const QString& text);
+
 } // namespace KifuTextDecoder
 
 #endif // KIFUTEXTDECODER_H

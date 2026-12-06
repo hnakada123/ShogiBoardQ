@@ -11,16 +11,15 @@ use sbq_protocol::frame;
 use sbq_protocol::invite::{self, Invite, InviteError};
 use sbq_protocol::meet::{MeetCode, Request as MeetRequest};
 use sbq_protocol::network::Profile;
-use serde_json::{json, Value};
 
 use super::codes;
 use super::conns::{NotOpen, Outbound};
+use super::internal::{Internal, ReadyInvite};
 use super::meets::{no_node, Purpose};
 use super::presences::PRESENCE_LIFETIME_SECS;
-use super::streams::Internal;
 use super::{unix_now, PlayerRuntime};
 use crate::addr::{self, AddrPolicy};
-use crate::ipc::{self, ErrorCode, IpcError, Method, Reply, Request};
+use crate::ipc::{self, ErrorCode, InviteKind, IpcError, Method, Reply, Request, Response};
 
 /// 要求の処理
 type Handler = fn(&mut PlayerRuntime, &Request) -> Result<Reply, IpcError>;
@@ -53,7 +52,7 @@ fn empty(request: &Request) -> Result<(), IpcError> {
 
 /// 接続の番号
 fn connection(conn: u64) -> Reply {
-    Reply::Now(json!({ "connection": conn.to_string() }))
+    Reply::Now(Response::Connection(conn))
 }
 
 /// 招待の要求（inspectInvite・connectInvite）の文字列を読んだもの
@@ -65,19 +64,6 @@ enum Target {
     },
     Code { code: Code, addrs: Vec<Multiaddr> },
     Meet { code: MeetCode },
-}
-
-/// 合言葉を付け終えた招待（createInvite の応答を、合言葉の鍵を作ってから返す）
-pub(super) struct ReadyInvite {
-    request_id: String,
-    epoch: u64,
-    invite: String,
-    token: [u8; 32],
-    pub(super) expires_at: u64,
-    address_count: usize,
-    pub(super) code: String,
-    code_key: Option<[u8; 32]>,
-    pub(super) meet_slot: Option<[u8; 32]>,
 }
 
 /// 要求の引数の PeerId を表記から読む（Ed25519 の identity multihash に限る）
@@ -104,11 +90,11 @@ fn parse_conn(text: &str) -> Result<u64, IpcError> {
 fn format_inspect_result(
     profile: Profile,
     policy: &AddrPolicy,
-    kind: &str,
+    kind: InviteKind,
     peer_id: &str,
     expires_at: u64,
     addrs: &[Multiaddr],
-) -> Value {
+) -> Response {
     let usable = addrs.iter().filter(|a| policy.usable(a)).count();
     let private: Vec<String> = if profile == Profile::Internet {
         addrs
@@ -119,14 +105,14 @@ fn format_inspect_result(
     } else {
         Vec::new()
     };
-    json!({
-        "kind": kind,
-        "peerId": peer_id,
-        "expiresAt": expires_at.to_string(),
-        "addressCount": addrs.len(),
-        "usableAddressCount": usable,
-        "privateAddresses": private,
-    })
+    Response::InviteInspected {
+        kind,
+        peer_id: peer_id.to_owned(),
+        expires_at,
+        address_count: addrs.len(),
+        usable_address_count: usable,
+        private_addresses: private,
+    }
 }
 
 impl PlayerRuntime {
@@ -166,7 +152,7 @@ impl PlayerRuntime {
     fn cancel_invites(&mut self, request: &Request) -> Result<Reply, IpcError> {
         empty(request)?;
         self.invalidate_invites();
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 
     fn create_invite(&mut self, request: &Request) -> Result<Reply, IpcError> {
@@ -227,7 +213,7 @@ impl PlayerRuntime {
         Ok(Reply::Later)
     }
 
-    fn finish_invite(&mut self, ready: ReadyInvite) -> Result<Value, IpcError> {
+    fn finish_invite(&mut self, ready: ReadyInvite) -> Result<Response, IpcError> {
         if ready.epoch != self.invite_epoch {
             self.delete_meets(ready.meet_slot.into_iter().collect());
             return Err(IpcError::new(ErrorCode::InvalidState, "invites were cancelled"));
@@ -235,12 +221,12 @@ impl PlayerRuntime {
         self.invites
             .add(ready.token, ready.code_key, ready.meet_slot, ready.expires_at);
         self.release_meets();
-        Ok(json!({
-            "invite": ready.invite,
-            "code": ready.code,
-            "expiresAt": ready.expires_at.to_string(),
-            "addressCount": ready.address_count,
-        }))
+        Ok(Response::InviteCreated {
+            invite: ready.invite,
+            code: ready.code,
+            expires_at: ready.expires_at,
+            address_count: ready.address_count,
+        })
     }
 
     pub(super) fn on_invite_ready(&mut self, ready: ReadyInvite) {
@@ -298,10 +284,10 @@ impl PlayerRuntime {
     fn inspect_invite(&mut self, request: &Request) -> Result<Reply, IpcError> {
         let p: ipc::InviteParams = ipc::params(request)?;
         let (kind, peer_id, expires_at, addrs) = match self.read_target(&p.invite)? {
-            Target::Invite { inv, peer, addrs } => ("invite", peer.to_base58(), inv.expires_at, addrs),
-            Target::Code { addrs, .. } => ("code", String::new(), 0, addrs),
+            Target::Invite { inv, peer, addrs } => (InviteKind::Invite, peer.to_base58(), inv.expires_at, addrs),
+            Target::Code { addrs, .. } => (InviteKind::LanCode, String::new(), 0, addrs),
             Target::Meet { code } => match self.cached_meet(&code) {
-                Some(f) => ("meetCode", f.peer.to_base58(), f.inv.expires_at, f.addrs.clone()),
+                Some(f) => (InviteKind::NodeCode, f.peer.to_base58(), f.inv.expires_at, f.addrs.clone()),
                 None => {
                     let purpose = Purpose::Inspect {
                         request_id: request.request_id.clone(),
@@ -314,7 +300,13 @@ impl PlayerRuntime {
         Ok(Reply::Now(self.inspect_result(kind, &peer_id, expires_at, &addrs)))
     }
 
-    pub(super) fn inspect_result(&self, kind: &str, peer_id: &str, expires_at: u64, addrs: &[Multiaddr]) -> Value {
+    pub(super) fn inspect_result(
+        &self,
+        kind: InviteKind,
+        peer_id: &str,
+        expires_at: u64,
+        addrs: &[Multiaddr],
+    ) -> Response {
         format_inspect_result(
             self.core.spec().profile,
             self.core.policy(),
@@ -415,18 +407,18 @@ impl PlayerRuntime {
             .to_body()
             .ok_or_else(|| IpcError::new(ErrorCode::Internal, "could not encode the presence"))?;
         let id = self.presences.add(token, expires_at);
-        Ok(Reply::Now(json!({
-            "presence": B64.encode(body),
-            "id": id.to_string(),
-            "expiresAt": expires_at.to_string(),
-            "addressCount": address_count,
-        })))
+        Ok(Reply::Now(Response::PresenceCreated {
+            presence: body,
+            id,
+            expires_at,
+            address_count,
+        }))
     }
 
     fn cancel_presence(&mut self, request: &Request) -> Result<Reply, IpcError> {
         empty(request)?;
         self.presences.clear();
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 
     fn connect_presence(&mut self, request: &Request) -> Result<Reply, IpcError> {
@@ -478,7 +470,7 @@ impl PlayerRuntime {
             self.game_peer = Some(peer);
         }
         self.accept_gate.set_game_peer(self.game_peer);
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 
     fn connect_peer(&mut self, request: &Request) -> Result<Reply, IpcError> {
@@ -519,7 +511,7 @@ impl PlayerRuntime {
                 IpcError::new(ErrorCode::UnknownConnection, "connection is closing")
             }
         })?;
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 
     fn close_connection(&mut self, request: &Request) -> Result<Reply, IpcError> {
@@ -528,7 +520,7 @@ impl PlayerRuntime {
         if !self.conns.cancel(conn) {
             return Err(IpcError::new(ErrorCode::UnknownConnection, "unknown connection"));
         }
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 
     /// shutdown（応答を返した後、主ループのグレースフルドレインで安全終了する）
@@ -537,7 +529,7 @@ impl PlayerRuntime {
         self.presences.clear();
         self.invalidate_invites();
         self.shutting_down = true;
-        Ok(Reply::Now(json!({})))
+        Ok(Reply::Now(Response::Empty))
     }
 }
 
@@ -570,16 +562,18 @@ mod tests {
             "/ip4/192.168.1.5/tcp/4001".parse().unwrap(),
         ];
         let internet_policy = AddrPolicy::new(Profile::Internet, false);
-        let internet = format_inspect_result(Profile::Internet, &internet_policy, "invite", "p", 123, &addrs);
-        assert_eq!(internet.get("usableAddressCount"), Some(&json!(1)));
+        let internet =
+            format_inspect_result(Profile::Internet, &internet_policy, InviteKind::Invite, "p", 123, &addrs).to_json();
+        assert_eq!(internet.get("usableAddressCount"), Some(&serde_json::json!(1)));
         assert_eq!(
             internet.get("privateAddresses"),
-            Some(&json!(["/ip4/192.168.1.5/tcp/4001"]))
+            Some(&serde_json::json!(["/ip4/192.168.1.5/tcp/4001"]))
         );
 
         let local_policy = AddrPolicy::new(Profile::Local, false);
-        let local = format_inspect_result(Profile::Local, &local_policy, "invite", "p", 123, &addrs);
-        assert_eq!(local.get("usableAddressCount"), Some(&json!(1)));
-        assert_eq!(local.get("privateAddresses"), Some(&json!([])));
+        let local =
+            format_inspect_result(Profile::Local, &local_policy, InviteKind::Invite, "p", 123, &addrs).to_json();
+        assert_eq!(local.get("usableAddressCount"), Some(&serde_json::json!(1)));
+        assert_eq!(local.get("privateAddresses"), Some(&serde_json::json!([])));
     }
 }

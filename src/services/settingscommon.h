@@ -12,6 +12,10 @@ class QSettings;
 
 namespace SettingsCommon {
 
+/// ダイアログ・ペイン共通のフォントサイズ既定範囲（pt）
+inline constexpr int kMinFontSize = 8;
+inline constexpr int kMaxFontSize = 24;
+
 /// 設定ファイル（ShogiBoardQ.ini）のフルパスを返します。
 /// QStandardPaths::AppConfigLocation を使用してプラットフォームごとの標準的な保存先に配置します。
 /// - macOS: ~/Library/Preferences/ShogiBoardQ/ShogiBoardQ.ini

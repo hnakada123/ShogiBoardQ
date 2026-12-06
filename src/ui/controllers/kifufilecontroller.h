@@ -16,6 +16,7 @@ class AppActivityState;
 class KifuDocument;
 class KifuLoader;
 class KifuPasteDialog;
+class OperationPolicy;
 class PendingDocumentEditors;
 class QProgressDialog;
 class SfenCollectionDialog;
@@ -37,10 +38,12 @@ public:
         QWidget* parentWidget = nullptr;                ///< ダイアログの親（必須）
         KifuDocument* document = nullptr;               ///< 開いている棋譜（必須）
         KifuLoader* loader = nullptr; ///< 読み込み（全部の読み込みで1つを使い回す。必須）
-        /// 動作状態（棋譜を置き換えてよいかの判定。必須）
+        /// 動作状態（OperationPolicy 未指定時のフォールバック）
         const AppActivityState* activity = nullptr;
         /// 未確定の画面入力の確定・問い合わせ（省略可）
         const PendingDocumentEditors* pendingEditors = nullptr;
+        /// 操作可否の集約ポリシー（棋譜を置き換えてよいかの判定）
+        const OperationPolicy* operationPolicy = nullptr;
     };
 
     explicit KifuFileController(const Deps& deps, QObject* parent = nullptr);

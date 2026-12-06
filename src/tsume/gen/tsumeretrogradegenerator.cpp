@@ -3,14 +3,15 @@
 
 #include "tsumeretrogradegenerator.h"
 
-#include "boundedfile.h"
 #include "logcategories.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelocalsolver.h"
 #include "tsumemateengineclient.h"
 #include "tsumepositionops.h"
+#include "tsumeretrogradebeamserializer.h"
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradeops.h"
+#include "tsumeretrogradescreener.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -31,45 +32,7 @@ constexpr int kMaxLocalEvalsPerSlice = 48;
 constexpr int kMaxLocalEvalSliceMs = 40;
 /// 種局面・除外を1回に取り込む時間（多いときに GUI を止めないよう、間にイベントを処理する）
 constexpr qint64 kIngestSliceMs = 30;
-
-/// 行の " moves " の後ろの手の数
-qint64 countMoveWords(QStringView line)
-{
-    const qsizetype movesIdx = line.indexOf(QLatin1String(" moves "));
-    if (movesIdx < 0) return 0;
-    qint64 count = 0;
-    bool inWord = false;
-    for (const QChar ch : line.sliced(movesIdx + 7)) {
-        const bool space = ch.isSpace();
-        if (!space && !inWord) ++count;
-        inWord = !space;
-    }
-    return count;
-}
 } // namespace
-
-TsumeRetrogradeGenerator::Settings TsumeRetrogradeGenerator::Settings::normalized() const
-{
-    using Limits = TsumeGeneratorLimits;
-    Settings out = *this;
-    out.targetMoves = Limits::oddTargetMoves(targetMoves);
-    out.maxPositionsToFind = qBound(0, maxPositionsToFind, Limits::kMaxPositions);
-    out.beamWidth = qBound(Limits::kMinBeamWidth, beamWidth, Limits::kMaxBeamWidth);
-    out.branchFactor = qBound(Limits::kMinBranchFactor, branchFactor, Limits::kMaxBranchFactor);
-    out.maxAttackPieces = qBound(Limits::kMinAttackPieces, maxAttackPieces, Limits::kMaxRetroAttackPieces);
-    out.maxDefendPieces = qBound(0, maxDefendPieces, Limits::kMaxRetroDefendPieces);
-    out.maxTotalBoardPieces = qBound(Limits::kMinTotalBoardPieces, maxTotalBoardPieces, Limits::kMaxTotalBoardPieces);
-    out.stepTimeoutMs = qBound(Limits::kMinStepTimeoutMs, stepTimeoutMs, Limits::kMaxStepTimeoutMs);
-    out.verifyQueryTimeoutMs =
-        qBound(Limits::kMinVerifyQueryTimeoutMs, verifyQueryTimeoutMs, Limits::kMaxVerifyQueryTimeoutMs);
-    out.verifyBudgetMs = qBound<qint64>(static_cast<qint64>(Limits::kMinVerifyBudgetSec) * 1000LL, verifyBudgetMs,
-                                        static_cast<qint64>(Limits::kMaxVerifyBudgetSec) * 1000LL);
-    out.engineHashMb = qBound(0, engineHashMb, Limits::kMaxEngineHashMb);
-    out.engineThreads = qBound(0, engineThreads, Limits::kMaxEngineThreads);
-    out.checkpointIntervalSec =
-        qBound(Limits::kMinCheckpointIntervalSec, checkpointIntervalSec, Limits::kMaxCheckpointIntervalSec);
-    return out;
-}
 
 TsumeRetrogradeGenerator::TsumeRetrogradeGenerator(QObject* parent)
     : QObject(parent)
@@ -136,49 +99,6 @@ TsumeCertificationPipeline::Policy TsumeRetrogradeGenerator::certifierPolicy() c
         m_settings.targetMoves, m_settings.verifyBudgetMs, m_settings.verifyQueryTimeoutMs,
         m_settings.allowFinalMoveAlternatives, m_settings.requireNoSurplus, m_settings.strictMinLength,
         200000, static_cast<int>(kMaxStrictCacheEntries));
-}
-
-std::optional<QStringList> TsumeRetrogradeGenerator::readInputLines(const QString& path, QString* errorString)
-{
-    QByteArray bytes;
-    const BoundedFile::Result res = BoundedFile::read(path, BoundedFile::kMaxCollectionBytes, bytes);
-    if (res != BoundedFile::Result::Ok) {
-        if (errorString) *errorString = BoundedFile::describe(res, path, BoundedFile::kMaxCollectionBytes);
-        return std::nullopt;
-    }
-    const QString text = QString::fromUtf8(bytes);
-    const QStringView view(text);
-    QStringList lines;
-    qint64 moveCount = 0;
-    qsizetype pos = 0;
-    while (pos <= view.size()) {
-        const qsizetype nl = view.indexOf(QLatin1Char('\n'), pos);
-        QStringView raw = (nl < 0) ? view.sliced(pos) : view.sliced(pos, nl - pos);
-        QStringView trimmed = raw.trimmed();
-        if (trimmed.startsWith(QChar(0xfeff))) trimmed = trimmed.sliced(1).trimmed();
-        if (!trimmed.isEmpty() && !trimmed.startsWith(QLatin1Char('#'))) {
-            // 行ごとに局面を調べ、手順から類似作のキーを作るので、行と手の数に上限を置く
-            // （黙って読み捨てると、除外したはずの局面を生成してしまうので、読まずに失敗にする）
-            if (lines.size() >= TsumeGeneratorLimits::kMaxInputLines) {
-                if (errorString) {
-                    *errorString = tr("局面の行が多すぎます（%1 行まで）。").arg(TsumeGeneratorLimits::kMaxInputLines);
-                }
-                return std::nullopt;
-            }
-            moveCount += countMoveWords(trimmed);
-            if (moveCount > TsumeGeneratorLimits::kMaxInputMoves) {
-                if (errorString) {
-                    *errorString = tr("手順の手が多すぎます（合わせて %1 手まで）。")
-                                       .arg(TsumeGeneratorLimits::kMaxInputMoves);
-                }
-                return std::nullopt;
-            }
-            lines.append(trimmed.toString());
-        }
-        if (nl < 0) break;
-        pos = nl + 1;
-    }
-    return lines;
 }
 
 bool TsumeRetrogradeGenerator::start(const Settings& settings)
@@ -406,17 +326,17 @@ void TsumeRetrogradeGenerator::evaluateQueuedCandidates()
             answer = *cached;
         } else {
             MateAnswer localAnswer;
-            const TsumeLocalSolver::RetrogradeOutcome screen = m_localSolver->screenForRetrograde(
-                m_activeEval.sfen, m_settings.targetMoves, m_activeEval.minDesiredPlies,
+            const TsumeRetrogradeScreener::Outcome screen = TsumeRetrogradeScreener::screen(
+                *m_localSolver, m_activeEval.sfen, m_settings.targetMoves, m_activeEval.minDesiredPlies,
                 m_beam.stats().maxPliesReached, m_activeEval.fromRepair, m_settings.stepTimeoutMs,
                 m_beam.rng(), *m_cancelFlag, &localAnswer);
             m_beam.countDraw();
-            if (screen == TsumeLocalSolver::RetrogradeOutcome::DeferToEngine) {
+            if (screen == TsumeRetrogradeScreener::Outcome::DeferToEngine) {
                 m_mode = ActiveMode::EvalCandidate;
                 askEngine(m_activeEval.sfen, m_settings.stepTimeoutMs, false);
                 return;
             }
-            if (screen == TsumeLocalSolver::RetrogradeOutcome::Solved) {
+            if (screen == TsumeRetrogradeScreener::Outcome::Solved) {
                 insertFastCache(TsumeMateCache::normalizeKey(m_activeEval.sfen), localAnswer);
                 answer = localAnswer;
             }
@@ -864,7 +784,7 @@ QJsonObject TsumeRetrogradeGenerator::buildCheckpointJson() const
     } else if (m_engine->isQuerying() && m_mode == ActiveMode::EvalCandidate && !m_activeEval.sfen.isEmpty()) {
         inFlight = m_activeEval;
     }
-    m_beam.writeJson(root, elapsedMs(), inFlight);
+    TsumeRetrogradeBeamSerializer::writeJson(m_beam, root, elapsedMs(), inFlight);
     root[QStringLiteral("strict_cache")] = m_strictCache.toJson();
     if (!m_immuneLib.isEmpty()) {
         root[QStringLiteral("immune_epitopes")] = QJsonArray::fromStringList(m_immuneLib.exportSerialized(512));
@@ -918,7 +838,7 @@ bool TsumeRetrogradeGenerator::loadCheckpointFile(const QString& path, QString* 
     const std::optional<QJsonObject> root = TsumeRetrogradeCheckpoint::load(path, m_settings, errorMessage);
     if (!root) return false;
 
-    m_beam.readJson(*root);
+    TsumeRetrogradeBeamSerializer::readJson(m_beam, *root);
     m_strictCache.loadJson(root->value(QStringLiteral("strict_cache")).toArray());
     for (const auto& ep : root->value(QStringLiteral("immune_epitopes")).toArray()) {
         m_immuneLib.addSerialized(ep.toString());

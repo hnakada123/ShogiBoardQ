@@ -29,7 +29,6 @@ class P2pWindow;
 class QAction;
 class QMessageBox;
 class QWidget;
-class ShogiView;
 
 /**
  * @brief P2P対局の利用者の操作と画面への反映
@@ -46,7 +45,6 @@ public:
         P2pGameCoordinator* game = nullptr;
         AppActivityState* activity = nullptr;
         QWidget* parentWidget = nullptr;
-        ShogiView* shogiView = nullptr;                        ///< 盤の向き
         MainWindowAppearanceController* appearance = nullptr;  ///< 後手のとき盤を反転する（通信対局と同じ）
         /// メニューの「投了」「中断」。ウィンドウのボタンもこれを起こし、メニューと同じ入口を通す（GameSession が
         /// 対局中の窓口 P2pGameChannel へ送る）
@@ -83,7 +81,7 @@ private slots:
     void onGameStarted();
     void onGameFinished(P2p::Settlement ending, std::optional<P2p::ErrorCode> error, const QString& evidencePath);
     /// 自分のエンジンについての知らせ（起動の失敗・異常終了・指せない手・入玉宣言）
-    void onEngineNotice(const QString& message);
+    void onEngineNotice(P2pGameCoordinator::EngineNoticeKind kind, const QString& detail);
     void onPeerFailed(PeerProcess::Failure failure, const QString& detail);
     /// パスフレーズの要らない読み込み（保管庫・暗号化しないファイル）が終わった
     void onIdentityFinished(P2pIdentityStore::Failure failure);

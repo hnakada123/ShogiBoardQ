@@ -64,7 +64,7 @@ void LocalGameChannel::setRecordSink(MatchRecordSink* sink)
 
 void LocalGameChannel::abandon()
 {
-    m_match->clearGameEnd();
+    m_match->abandon();
 }
 
 bool LocalGameChannel::hasHumanPlayer() const
@@ -75,4 +75,9 @@ bool LocalGameChannel::hasHumanPlayer() const
 bool LocalGameChannel::canResume() const
 {
     return m_match->canResumeInterruptedGame();
+}
+
+bool LocalGameChannel::usesEnginePlayer() const
+{
+    return m_match->hasEnginePlayer();
 }

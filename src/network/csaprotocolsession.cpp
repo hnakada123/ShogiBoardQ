@@ -2,7 +2,6 @@
 /// @brief CSA サーバープロトコル V1.2.1 の純粋 Sans-I/O 状態機械の実装
 
 #include "csaprotocolsession.h"
-#include "linesockettransport.h"
 #include "logcategories.h"
 
 #include <QRegularExpression>
@@ -170,7 +169,6 @@ CsaProtocolSession::Effects CsaProtocolSession::requestConnect(
     Effects out;
     if (isLoggingOut) {
         qCInfo(lcNetwork) << "Abandoning pending LOGOUT to reconnect";
-        out.push_back(DisarmLogoutTimer{});
         out.push_back(AbortTransport{});
     }
 
@@ -215,7 +213,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestLogin(
     }
 
     const QString cmd = QStringLiteral("LOGIN %1 %2").arg(username, password);
-    if (LineSocketTransport::containsInvalidLineChars(cmd)) {
+    if (Csa::containsInvalidLineChars(cmd)) {
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
     return {SendLine{cmd, redactSensitiveCommand(cmd), WriteKind::General}};
@@ -246,7 +244,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestAgree(const QString& game
     if (ready->agreeSent) {
         return {};
     }
-    if (LineSocketTransport::containsInvalidLineChars(gameId)) {
+    if (Csa::containsInvalidLineChars(gameId)) {
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
 
@@ -264,7 +262,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestReject(const QString& gam
     if (!ready) {
         return {};
     }
-    if (LineSocketTransport::containsInvalidLineChars(gameId)) {
+    if (Csa::containsInvalidLineChars(gameId)) {
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
 
@@ -305,7 +303,7 @@ CsaProtocolSession::MoveRequestResult CsaProtocolSession::requestMove(const QStr
     if (!checkTurnBoundAllowed(*inGame, move, out)) {
         return {std::move(out), false};
     }
-    if (LineSocketTransport::containsInvalidLineChars(move)) {
+    if (Csa::containsInvalidLineChars(move)) {
         return {{ProtocolError{ErrorKind::InvalidLineChars, {}, 0}}, false};
     }
 
@@ -357,7 +355,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestRawCommand(
         return {SendKeepAlive{}};
     }
 
-    if (LineSocketTransport::containsInvalidLineChars(command)) {
+    if (Csa::containsInvalidLineChars(command)) {
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
 
@@ -678,7 +676,7 @@ void CsaProtocolSession::handleLogoutResponse(Effects& out)
         // 頼んでいない LOGOUT: でも閉じる（セキュリティ監査 V11）
         const State visible = state();
         CsaGameSummary summary = gameSummary();
-        m_phase = LoggingOutPhase{visible, std::move(summary), true};
+        appendEffects(out, transitionTo(LoggingOutPhase{visible, std::move(summary), true}, false));
     }
 
     out.push_back(DisarmLogoutTimer{});

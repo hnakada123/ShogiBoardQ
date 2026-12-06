@@ -15,16 +15,15 @@
 #include "csagameseries.h"
 #include "livematchdriver.h"
 #include "matchautosave.h"
-#include "matchtimesource.h"
 #include "recordline.h"
 #include "usimatchhandler.h"
 #include "usimove.h"
 
+class CsaEnginePlayer;
 class GameBoard;
 class ShogiClock;
 class EngineSlots;
 class CsaVerdictWait;
-class MatchEngineSeat;
 class MatchRecordSink;
 struct MatchRecordStart;
 
@@ -32,15 +31,15 @@ struct MatchRecordStart;
  * @brief CSA通信対局コーディネータクラス
  *
  * CSAプロトコルを使用した通信対局の進行を管理するクラス。
- * CsaClient を通じてサーバーと通信し、共通ランタイム LiveMatchDriver（盤・時計・棋譜・動作状態）と
- * MatchEngineSeat（エンジン）を連携して対局を進行させる。
+ * CsaClient を通じてサーバーと通信し、共通ランタイム LiveMatchDriver（盤・手順・時計・棋譜・動作状態）と
+ * CsaEnginePlayer（エンジン席・持ち時間供給）を連携して対局を進行させる。
  *
- * 1局ぶんの手数・持ち時間・指し手列は値型 CsaGameProgress（m_progress）が持ち、
- * 時間の計算や終局行の組み立てはその関数が値で返す。
+ * 1局ぶんの持ち時間・消費時間は値型 CsaGameProgress（m_progress）が持ち、
+ * 時間の計算や終局行の組み立てはその関数が値で返す。指し手列（RecordLine）の正本は LiveMatchDriver が持つ。
  * 解釈できない指し手行（不正な書式・盤面に適用できない手）は、サーバーが続けて送る
  * #ILLEGAL_MOVE などの裁定を待つ（仕様 3.4）。裁定が届かなければ中断として終局させる。
  */
-class CsaGameCoordinator : public QObject, public MatchTimeSource
+class CsaGameCoordinator : public QObject
 {
     Q_OBJECT
     friend class TestAppGameSession;  ///< 手番の状態はサーバーとのやり取りでしか変わらないため、テストで直接設定する
@@ -128,17 +127,17 @@ public:
 
     void sendRawCommand(const QString& command);
     /// この対局の手順（開始局面と指した手）
-    const RecordLine& record() const { return m_progress.record; }
+    const RecordLine& record() const { return m_driver.record(); }
     /// この接続でまだ対局を続けるか（対局数の上限に達していない。CsaGameSeries）
     bool moreGamesWanted() const { return m_series->moreGamesWanted(); }
+    /// 自分の手を指すエンジン（エンジンで指す対局を始めるまで nullptr）
+    const CsaEnginePlayer* enginePlayer() const { return m_engine; }
 
     /// 裁定が届かないときに中断とみなすまでの時間
     static constexpr int kVerdictTimeoutMs = 5000;
     /// 同じ接続で続ける局の、前の局の終わりから同意を送るまでの最短の間隔
     static constexpr int kMinGameIntervalMs = 1000;
 
-    // --- MatchTimeSource（自分のエンジンの持ち時間。サーバーが示した残り時間・遅延・余裕） ---
-    MatchSearchTiming snapshot(Turn side, bool pondering) const override;
     /// side の今の手番の考慮時間（サーバーが消費時間を知らせないときの投了の消費時間にも使う）
     qint64 elapsedThisTurn(Turn side) const;
 
@@ -216,7 +215,7 @@ private:
 
     LiveMatchDriver m_driver;
     CsaClient* m_client;
-    MatchEngineSeat* m_engineSeat = nullptr;   ///< 自分の手を指すエンジン（枠 E1）
+    CsaEnginePlayer* m_engine = nullptr;       ///< 自分の手を指すエンジン（枠 E1）
     EngineSlots* m_engines = nullptr;          ///< 非所有
 
     Phase m_phase = Phase::Off;
@@ -225,6 +224,7 @@ private:
     CsaVerdictWait* m_verdict;
     StartOptions m_options;
     CsaGameProgress m_progress;
+    RecordLine m_initialRecord;                ///< 同意前に検証した開始局面・再開手順（開始時に m_driver へ渡す）
 
     QElapsedTimer m_turnTimer;
     QElapsedTimer m_lastGameEnd;

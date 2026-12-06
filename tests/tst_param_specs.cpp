@@ -18,7 +18,10 @@
 #include "tsumeshogisettings.h"
 
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
+
+#include <limits>
 
 #ifdef Q_OS_WIN
 #include <filesystem>
@@ -186,6 +189,59 @@ private slots:
         for (const OperationSpec& spec : AutomationMethodSpecs::all()) specified << spec.name;
         specified.sort();
         QCOMPARE(dispatcher.methodNames(), specified);
+    }
+
+    /// CLI のディスパッチ表（src/cli/main.cpp の kCommands）と CliCommandSpecs::all() が 1 対 1 で一致する
+    void everyCliCommandHasASpec()
+    {
+        QFile mainFile(QStringLiteral(SOURCE_DIR) + QStringLiteral("/src/cli/main.cpp"));
+        QVERIFY(mainFile.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString source = QString::fromUtf8(mainFile.readAll());
+        const qsizetype tableStart = source.indexOf(QLatin1String("const Command kCommands[]"));
+        QVERIFY(tableStart >= 0);
+        const qsizetype tableEnd = source.indexOf(QLatin1String("};"), tableStart);
+        QVERIFY(tableEnd > tableStart);
+        const QString tableBlock = source.mid(tableStart, tableEnd - tableStart);
+
+        const QRegularExpression entryRe(QStringLiteral("\\{\\s*\"([a-z0-9-]+)\"\\s*,\\s*&CliCommands::"));
+        QStringList dispatched;
+        auto it = entryRe.globalMatch(tableBlock);
+        while (it.hasNext()) dispatched.append(it.next().captured(1));
+        QVERIFY(!dispatched.isEmpty());
+        QStringList uniqueDispatched = dispatched;
+        uniqueDispatched.sort();
+        uniqueDispatched.removeDuplicates();
+        QCOMPARE(uniqueDispatched.size(), dispatched.size());
+
+        QStringList specified;
+        for (const OperationSpec& spec : CliCommandSpecs::all()) specified.append(spec.name);
+        QStringList uniqueSpecified = specified;
+        uniqueSpecified.sort();
+        uniqueSpecified.removeDuplicates();
+        QCOMPARE(uniqueSpecified.size(), specified.size());
+
+        QCOMPARE(uniqueDispatched, uniqueSpecified);
+    }
+
+    /// 整数パラメータ検査は非有限値（NaN/Inf）や int64 範囲外の浮動小数点数を安全に拒否する
+    void validateRejectsNonFiniteAndOutOfRangeIntegers()
+    {
+        const OperationSpec spec = sample();
+        const double badValues[] = {
+            std::numeric_limits<double>::quiet_NaN(),
+            std::numeric_limits<double>::infinity(),
+            -std::numeric_limits<double>::infinity(),
+            1e30,
+            -1e30,
+            static_cast<double>(std::numeric_limits<qint64>::max()),
+        };
+        for (const double bad : badValues) {
+            QString error;
+            const auto validated = validate(
+                spec, {{QStringLiteral("mode"), QStringLiteral("a")}, {QStringLiteral("count"), bad}}, &error);
+            QVERIFY(!validated.has_value());
+            QVERIFY(error.contains(QStringLiteral("must be an integer")));
+        }
     }
 
     /// エラーの分類は、語が重ならず、表の並びが ErrorKind と同じ

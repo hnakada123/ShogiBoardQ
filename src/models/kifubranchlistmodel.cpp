@@ -4,7 +4,6 @@
 #include "kifubranchlistmodel.h"
 #include "movefont.h"
 #include "plaintooltip.h"
-#include "applicationfonts.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifupresentation.h"

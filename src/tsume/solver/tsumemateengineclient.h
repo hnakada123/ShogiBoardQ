@@ -106,6 +106,8 @@ public:
     void shutdown();
     /// タイムアウト後の復旧を行う（まずソフト復旧を試み、失敗したらプロセス再起動へフォールバック。完了は ready）
     void recoverAfterTimeout(int restartCount = 0);
+    /// 実行中の問い合わせをソフト中断する（プロセス・ハッシュを維持したまま stop + usinewgame + isready で復旧。完了は ready）
+    void softAbortQuery();
 
     /// sfen の詰みを問い合わせる。strictInfinite なら go mate infinite の自然終了のみ確定。
     /// resetHashBefore が true なら直前に usinewgame を送る。

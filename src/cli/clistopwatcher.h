@@ -7,6 +7,10 @@
 #include <QByteArray>
 #include <QObject>
 
+#ifdef Q_OS_UNIX
+#include <csignal>
+#endif
+
 class QSocketNotifier;
 
 /**
@@ -39,6 +43,12 @@ private:
 
     QSocketNotifier* m_stdinNotifier = nullptr;
     QSocketNotifier* m_signalNotifier = nullptr;
+#ifdef Q_OS_UNIX
+    int m_signalFds[2] = {-1, -1};
+    bool m_installedSignals = false;
+    struct sigaction m_prevTerm {};
+    struct sigaction m_prevInt {};
+#endif
     QByteArray m_stdinBuffer;
     /// 改行の無いまま上限を超えた行の残りを、行の終わりまで読み捨てている
     bool m_discardingStdinLine = false;

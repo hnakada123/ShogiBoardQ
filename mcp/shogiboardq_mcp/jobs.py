@@ -33,6 +33,7 @@ RETENTION_SECONDS = 30 * 60
 START_TIMEOUT_SECONDS = 30   # longest wait for the event a job start waits for (the CLI reads its input first)
 STOP_GRACE_SECONDS = 6.0
 KILL_GRACE_SECONDS = 3.0
+MAX_EVENT_LINE_BYTES = 8 * 1024 * 1024
 
 
 @dataclass
@@ -52,6 +53,7 @@ class Job:
     result: dict[str, Any] | None = None
     error: str | None = None
     error_code: str | None = None   # the error kind of the CLI's error event
+    error_hint: str | None = None
     stop_requested: bool = False
 
     @property
@@ -102,6 +104,7 @@ class JobManager:
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                limit=MAX_EVENT_LINE_BYTES,
                 env=cli_env(),
                 **NEW_PROCESS_GROUP,
             )
@@ -124,7 +127,8 @@ class JobManager:
             raise ToolError("cli_failed", job.error or "job failed to start")
         if job.state == "failed":
             # The CLI's error kind (invalid_argument, engine_not_found, ...) as for the commands that answer at once
-            raise ToolError(job.error_code or "job_failed", job.error or "job failed to start")
+            details = {"hint": job.error_hint} if job.error_hint else None
+            raise ToolError(job.error_code or "job_failed", job.error or "job failed to start", details)
         return job
 
     async def _run_single(self, job: Job) -> None:
@@ -191,11 +195,14 @@ class JobManager:
     async def _drain_stderr(self, job: Job) -> None:
         proc = job.process
         assert proc is not None and proc.stderr is not None
-        while True:
-            line = await proc.stderr.readline()
-            if not line:
-                return
-            job.stderr_tail.append(line.decode("utf-8", "replace").rstrip())
+        try:
+            while True:
+                line = await proc.stderr.readline()
+                if not line:
+                    return
+                job.stderr_tail.append(line.decode("utf-8", "replace").rstrip())
+        except ValueError as exc:
+            job.stderr_tail.append(f"(stderr line exceeded {MAX_EVENT_LINE_BYTES} bytes: {exc})")
 
     def _apply(self, job: Job, event: dict[str, Any]) -> None:
         job.events.append(event)
@@ -222,13 +229,19 @@ class JobManager:
         elif name == "error":
             job.error = event.get("message", "unknown error")
             job.error_code = event.get("code")
+            job.error_hint = event.get("hint")
             job.state = "failed"
 
     # ------------------------------------------------------------------ queries
-    def get(self, job_id: str) -> Job:
+    def get(self, job_id: str, expected_kind: str | None = None) -> Job:
         job = self._jobs.get(job_id)
         if job is None:
             raise ToolError("not_found", f"Unknown job_id {job_id!r}. Jobs expire 30 minutes after they finish.")
+        if expected_kind is not None and job.kind != expected_kind:
+            raise ToolError(
+                "invalid_argument",
+                f"job_id {job_id!r} refers to a {job.kind} job, expected {expected_kind}",
+            )
         return job
 
     def list(self) -> list[Job]:
@@ -242,8 +255,8 @@ class JobManager:
                 del self._jobs[job_id]
 
     # ------------------------------------------------------------------ control
-    async def stop(self, job_id: str) -> Job:
-        job = self.get(job_id)
+    async def stop(self, job_id: str, expected_kind: str | None = None) -> Job:
+        job = self.get(job_id, expected_kind=expected_kind)
         if not job.is_active():
             return job
         job.stop_requested = True

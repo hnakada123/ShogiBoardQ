@@ -13,6 +13,7 @@
 #include "kifubranchtree.h"
 #include "kifparsetypes.h"
 #include "logcategories.h"
+#include "sfenutils.h"
 #include "sfencsapositionconverter.h"
 #include "terminalcodes.h"
 
@@ -78,7 +79,7 @@ QStringList CsaExporter::exportLines(const KifuBranchTree& recordTree, const Kif
     // 6) 開始局面（平手は PI）
     QString convErr;
     const std::optional<Position> start =
-        ctx.startSfen.trimmed().isEmpty() ? Position::hirate() : Position::fromSfenLike(ctx.startSfen, &convErr);
+        ctx.startSfen.trimmed().isEmpty() ? Position::hirate() : SfenUtils::positionFromSfenLike(ctx.startSfen, &convErr);
     if (start && !Handicaps::isHirate(*start)) {
         out << SfenCsaPositionConverter::toCsaPositionLines(*start);
     } else {

@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <optional>
 
+#include "kifuencoding.h"
+
 /// 棋譜の形式
 enum class KifuFormat {
     Kif,   ///< .kif（Shift_JIS）・.kifu（UTF-8）
@@ -18,12 +20,6 @@ enum class KifuFormat {
     Usen,  ///< .usen
     Sfen,  ///< .sfen（局面だけ。変換の出力では本譜の局面列）
     Bod,   ///< 局面図（貼り付けたテキストだけ）
-};
-
-/// 棋譜ファイルの文字コード（KIF・KI2・CSA は先頭行に宣言を書く）
-enum class KifuEncoding {
-    Utf8,      ///< UTF-8
-    ShiftJis,  ///< Shift_JIS（.kif・.ki2）
 };
 
 namespace KifuFormats {

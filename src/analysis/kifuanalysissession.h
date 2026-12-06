@@ -8,6 +8,7 @@
 #include <QString>
 #include <memory>
 
+#include "analysisoptions.h"
 #include "appactivitystate.h"
 #include "engineanalysisrunner.h"
 #include "engineslots.h"
@@ -17,20 +18,7 @@ class Usi;
 
 /// 棋譜解析の依頼
 struct KifuAnalysisRequest {
-    struct Options {
-        int startPly = 0;       ///< 解析を始める手数（0以上）
-        int endPly = -1;        ///< 解析を終える手数（-1 は末尾まで）
-        int movetimeMs = 1000;  ///< 1局面の思考時間（ms）
-
-        /// 範囲を手数 lastPly の手順に収める（終わりの -1 は末尾まで）
-        Options boundedTo(int lastPly) const
-        {
-            Options bounded = *this;
-            bounded.startPly = qBound(0, startPly, lastPly);
-            bounded.endPly = endPly < 0 ? lastPly : qBound(bounded.startPly, endPly, lastPly);
-            return bounded;
-        }
-    };
+    using Options = KifuAnalysisOptions;
     RecordLine line;
     Options options;
     QString enginePath;
@@ -86,7 +74,7 @@ signals:
 private slots:
     void onPositionFinished(const PlyAnalysis& result, const UsiBestMove& bestMove);
     void onRunnerFinished(bool stopped);
-    void onRunnerError(const QString& message);
+    void onRunnerError(EngineAnalysisRunner::ErrorKind kind, const QString& message);
     /// ほかの処理（検討・対局など）がエンジンの枠を取った
     void onEngineRevoked(QObject* owner);
     /// ほかの部品が別の動作（検討・対局など）を始めた

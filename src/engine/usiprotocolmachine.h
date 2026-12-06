@@ -122,15 +122,19 @@ struct UsiStateSyncing {
     std::optional<UsiQueuedSearch> nextSearch;
 };
 
-struct UsiStateSearching {
+/// 実行中または停止待ちの探索コンテキスト（UsiStateSearching / UsiStateStopping で共有）
+struct UsiActiveSearch {
     UsiSearchMode mode = UsiSearchMode::Main;
-    quint64 searchId = 0;
     UsiPosition position;
     qint64 startTimeMs = 0;
     UsiScore bestScore;
-    int stopAfterMs = 0;
     int replyTimeoutMs = 0;
     bool timedOutNotified = false;
+};
+
+struct UsiStateSearching {
+    UsiActiveSearch search;
+    int stopAfterMs = 0;
 };
 
 struct UsiStateStopping {
@@ -141,13 +145,7 @@ struct UsiStateStopping {
         Recovering,      ///< recoverAfterTimeoutAsync → 結果を破棄し Syncing(Recovery) へ
     };
     Reason reason = Reason::UserStop;
-    UsiSearchMode mode = UsiSearchMode::Main;
-    quint64 searchId = 0;
-    UsiPosition position;
-    qint64 startTimeMs = 0;
-    UsiScore bestScore;
-    int replyTimeoutMs = 0;
-    bool timedOutNotified = false;
+    UsiActiveSearch search;
     std::optional<UsiQueuedSearch> nextSearch;
     int recoveryReadyTimeoutMs = 3000;
     bool recoverySendUsiNewGame = true;
@@ -183,7 +181,7 @@ struct UsiEffectEmitPositionChanged { UsiPosition position; };
 struct UsiEffectEmitSearchStarted {};
 struct UsiEffectEmitBestMove { UsiBestMove result; };
 struct UsiEffectEmitCheckmate { UsiCheckmate result; };
-struct UsiEffectEmitSearchEnded { quint64 searchId = 0; };
+struct UsiEffectEmitSearchEnded {};
 struct UsiEffectEmitInfo { UsiInfo info; };
 struct UsiEffectEmitSearchDiscarded {};
 struct UsiEffectEmitSearchTimedOut {};
@@ -294,10 +292,13 @@ private:
     void handleBestMove(const QString& line, qint64 nowMs, UsiEffects& effects);
     void handleCheckmate(const UsiCheckmate& checkmate, UsiEffects& effects);
     void handleInfo(const UsiInfo& info, UsiEffects& effects);
+    void transitionToStopping(UsiStateSearching& searching, UsiStateStopping::Reason reason,
+                              int timerMs, UsiEffects& effects, bool emitDiscarded,
+                              std::optional<UsiQueuedSearch> nextSearch = std::nullopt,
+                              int recoveryReadyTimeoutMs = 3000, bool recoverySendUsiNewGame = true);
     void finishDiscardedSearch(UsiStateStopping&& stopping, UsiEffects& effects);
 
     UsiState m_state = UsiStateIdle{};
-    quint64 m_nextSearchId = 1;
     int m_unmatchedReadyOk = 0;
 
     UsiErrorKind m_lastErrorKind = UsiErrorKind::None;

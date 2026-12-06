@@ -15,7 +15,6 @@
 #include "tablestyles.h"
 
 #include "logcategories.h"
-#include <QTextBrowser>
 #include <QTableView>
 #include <QHeaderView>
 #include <QScrollBar>

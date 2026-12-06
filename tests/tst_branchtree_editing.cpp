@@ -17,6 +17,7 @@
 #include "appactivitystate.h"
 #include "branchtreeeditcontroller.h"
 #include "kiflinebuilder.h"
+#include "sfenutils.h"
 #include "shogiposition.h"
 #include "branchtreelayout.h"
 #include "branchtreeitemroles.h"
@@ -381,7 +382,7 @@ private slots:
         KifuBranchNode* current = h.state.currentNode();
 
         const auto lineOf = [](const QStringList& moves) {
-            KifLineBuilder builder(*Position::fromSfenLike(kHirateSfen), 1, std::nullopt,
+            KifLineBuilder builder(*SfenUtils::positionFromSfenLike(kHirateSfen), 1, std::nullopt,
                                    KifLineBuilder::LineKind::Variation);
             for (const QString& move : moves) builder.addMove(*UsiMove::parse(move));
             return builder.take();

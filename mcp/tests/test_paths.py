@@ -278,8 +278,8 @@ def test_record_and_image_extensions_are_accepted(monkeypatch, tmp_path):
 async def _convert_json(args):
     from shogiboardq_mcp.handlers_cli import CliTools
     tools = CliTools(None)
-    with tools.kifu_input(args):
-        return args
+    with tools.kifu_input(args) as (_path, effective):
+        return effective
 
 
 @pytest.mark.anyio
@@ -293,5 +293,7 @@ async def test_a_json_file_is_only_read_as_jkf(monkeypatch, tmp_path, cli_path):
         with pytest.raises(ToolError) as err:
             await _convert_json({"input_path": str(config), "input_format": input_format})
         assert err.value.code == "invalid_argument"
-    args = await _convert_json({"input_path": str(config), "input_format": "auto"})
+    original = {"input_path": str(config), "input_format": "auto"}
+    args = await _convert_json(original)
     assert args["input_format"] == "jkf"
+    assert original["input_format"] == "auto"

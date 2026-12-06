@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 
+#include "engineentry.h"
 #include "positioncollectionfile.h"
 #include "threadtypes.h"
 #include "tsumeanalysisservice.h"
@@ -84,6 +85,9 @@ public:
     static Page page(int count, int pageSize, int pageNumber);
 
     // --- 手数の判定 ---
+
+    /// 長手数の判定に使える登録エンジン（最短手数を確認できるオプションを持つもの）か
+    static bool isMateEngine(const EngineEntry& engine);
 
     /// 判定に使うエンジン（空なら内蔵の判定）。判定結果は消す
     void setEngine(const QString& enginePath);

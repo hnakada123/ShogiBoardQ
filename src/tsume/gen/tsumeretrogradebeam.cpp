@@ -5,7 +5,6 @@
 
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
-#include "tsumeretrogradebeamserializer.h"
 #include "tsumeretrogradeops.h"
 #include "usimove.h"
 
@@ -634,19 +633,4 @@ void TsumeRetrogradeBeam::addFound(const FoundPosition& found)
     m_foundSfens.insert(found.sfen);
     registerDiversityKeys(found.sfen, found.pv);
     m_foundPositions.append(found);
-}
-
-// ============================================================
-// 途中保存（TsumeRetrogradeBeamSerializer へ委譲）
-// ============================================================
-
-void TsumeRetrogradeBeam::writeJson(QJsonObject& root, qint64 elapsedMs,
-                                    const std::optional<EvalItem>& inFlight) const
-{
-    TsumeRetrogradeBeamSerializer::writeJson(*this, root, elapsedMs, inFlight);
-}
-
-void TsumeRetrogradeBeam::readJson(const QJsonObject& root)
-{
-    TsumeRetrogradeBeamSerializer::readJson(*this, root);
 }

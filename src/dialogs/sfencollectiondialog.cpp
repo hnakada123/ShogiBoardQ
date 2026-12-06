@@ -191,7 +191,7 @@ void SfenCollectionDialog::loadFromFileAsync(const QString& filePath)
         [filePath]() {
             LoadedFile failed;
             failed.filePath = filePath;
-            failed.file.error = QCoreApplication::translate("TsumeCollectionDialog", "局面集を読めませんでした。");
+            failed.file.error = QCoreApplication::translate("SfenCollectionDialog", "局面集を読めませんでした。");
             return failed;
         });
 }

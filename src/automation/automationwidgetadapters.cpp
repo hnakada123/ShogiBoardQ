@@ -6,7 +6,6 @@
 #include "automationdispatcher.h"
 #include "automationmeta.h"
 #include "automationparams.h"
-#include "automationwidgets.h"
 #include "branchtreeitemroles.h"
 #include "shogiboard.h"
 #include "shogiview.h"
@@ -220,7 +219,9 @@ bool readLabel(QWidget* w, int, QJsonObject& obj)
 bool readLineEdit(QWidget* w, int, QJsonObject& obj)
 {
     auto* edit = static_cast<QLineEdit*>(w);
-    obj[QStringLiteral("text")] = !AutomationWidgets::isSensitive(edit) ? edit->text() : QStringLiteral("*****");
+    const bool sensitive = AutomationMeta::access(edit) == AutomationMeta::Access::Sensitive
+                           || edit->echoMode() != QLineEdit::Normal;
+    obj[QStringLiteral("text")] = !sensitive ? edit->text() : QStringLiteral("*****");
     obj[QStringLiteral("placeholder")] = edit->placeholderText();
     return true;
 }
@@ -486,6 +487,7 @@ const Adapter* adapterFor(QWidget* widget)
 
 bool describe(QWidget* widget, int maxRows, QJsonObject& obj)
 {
+    if (!widget || AutomationMeta::access(widget) == AutomationMeta::Access::Forbidden) return false;
     const Adapter* adapter = adapterFor(widget);
     return adapter && adapter->read && adapter->read(widget, maxRows, obj);
 }

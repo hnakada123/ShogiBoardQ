@@ -7,8 +7,8 @@
 #include "p2pgameuicontroller.h"
 #endif
 #include "mainwindowcomposer.h"
-#include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include <QMainWindow>
 
 #include "analysisresultspanel.h"
 #include "analysissession.h"
@@ -25,6 +25,7 @@
 #include "consecutivegameseries.h"
 #include "considerationpanel.h"
 #include "considerationuicontroller.h"
+#include "csagamechannel.h"
 #include "csagamecoordinator.h"
 #include "csagameuicontroller.h"
 #include "csalogpanel.h"
@@ -253,7 +254,10 @@ void MainWindowComposer::createMatchAndAnalysis()
     p2pChannel = std::make_unique<P2pGameChannel>(m_c.match.p2pGame);
 #endif
     m_c.match.channels = std::make_unique<GameChannels>(
-        &m_activity, m_c.match.coordinator, m_c.match.csaGame, std::move(p2pChannel));
+        &m_activity,
+        std::make_unique<LocalGameChannel>(m_c.match.coordinator),
+        std::make_unique<CsaGameChannel>(m_c.match.csaGame),
+        std::move(p2pChannel));
 
     // 盤の手の行き先と、棋譜を移って・変えてよいか（棋譜を移る・変える入口はすべてこれを通す）
     OperationPolicy::Deps hd;
@@ -281,7 +285,7 @@ void MainWindowComposer::createMatchAndAnalysis()
     PositionEditSession::Deps pd;
     pd.view = m_c.board.shogiView;
     pd.board = m_c.board.boardController;
-    pd.navState = m_c.record.navState;
+    pd.currentSfen = [nav = m_c.record.navState]() { return nav->currentSfen(); };
     pd.activity = &m_activity;
     m_c.board.positionEdit = new PositionEditSession(pd, &m_ownedCoordinators);
 
@@ -400,11 +404,6 @@ void MainWindowComposer::createDocks()
     m_c.shell.dockRegistry = new DockRegistry(&m_window, m_ui.Display, &m_ownedPresenters);
     DockRegistry* docks = m_c.shell.dockRegistry;
     docks->createAll(contents);
-    // ドックのドラッグ中は横幅を固定し直さず、浮動のドックを戻せるだけの余白を作る
-    QObject::connect(docks, &DockRegistry::dockDragStarted,
-                     m_c.shell.appearance, &MainWindowAppearanceController::beginDockDrag);
-    QObject::connect(docks, &DockRegistry::dockDragFinished,
-                     m_c.shell.appearance, &MainWindowAppearanceController::endDockDrag);
     // メニューウィンドウの分類に、ドックの表示の切り替えも入れる。ツールバーの「メニュー」はドックの表示を切り替える
     m_c.shell.menuWindowController->collectCategoriesFromMenuBar();
     m_c.shell.menuWindowController->attachDock(docks->dock(Id::Menu));
@@ -426,7 +425,6 @@ void MainWindowComposer::createSessions()
     UiStatePolicyManager::Deps ud;
     ud.ui = &m_ui;
     ud.recordPane = m_c.record.recordPane;
-    ud.navigation = m_c.record.kifuNavController;
     ud.evalChart = m_c.analysis.evalChart;
     ud.branchTree = m_c.record.branchTreeView;
     ud.consideration = m_c.analysis.considerationTab;
@@ -455,6 +453,7 @@ void MainWindowComposer::createSessions()
     fd.document = m_c.record.document;
     fd.loader = m_c.record.kifuLoader;
     fd.activity = &m_activity;
+    fd.operationPolicy = m_c.match.operationPolicy.get();
     fd.pendingEditors = &m_pendingEditors;
     m_c.record.kifuFileController = new KifuFileController(fd, &m_ownedUiControllers);
     m_c.record.kifuClipboard = new KifuClipboardController(
@@ -492,7 +491,6 @@ void MainWindowComposer::createSessions()
 
     CsaGameUiController::Deps cd;
     cd.coordinator = m_c.match.csaGame;
-    cd.shogiView = m_c.board.shogiView;
     cd.appearance = m_c.shell.appearance;
     cd.statusBar = m_ui.statusbar;
     cd.parentWidget = &m_window;
@@ -503,7 +501,6 @@ void MainWindowComposer::createSessions()
     p2pDeps.game = m_c.match.p2pGame;
     p2pDeps.activity = &m_activity;
     p2pDeps.parentWidget = &m_window;
-    p2pDeps.shogiView = m_c.board.shogiView;
     p2pDeps.appearance = m_c.shell.appearance;
     p2pDeps.resignAction = m_ui.actionResign;
     p2pDeps.breakOffAction = m_ui.actionBreakOffGame;
@@ -531,6 +528,7 @@ void MainWindowComposer::createControllers()
     m_c.shell.languageController = new LanguageController(ld, &m_ownedUiControllers);
 
     PvBoardController::Deps pv;
+    pv.parentWidget = &m_window;
     pv.navState = m_c.record.navState;
     pv.document = m_c.record.document;
     pv.activity = &m_activity;

@@ -28,7 +28,16 @@
 // コンストラクタ
 ShogiView::ShogiView(QWidget *parent)
     : QWidget(parent),
-    m_highlighting(new ShogiViewHighlighting(this, this)),
+    m_highlighting(new ShogiViewHighlighting(
+        ShogiViewHighlighting::Host{
+            [this]() { return m_board != nullptr; },
+            [this]() -> const BoardGeometry& { return m_geometry; },
+            [this](QPoint sq) { return fieldRect(sq); },
+            [this]() { update(); },
+            [this](const QRect& r) { update(r); },
+            [this](const QRegion& r) { update(r); },
+        },
+        this)),
     m_chrome(new BoardChromeWidget(this))
 {
     m_boardColors = BoardAppearance::instance().colors();

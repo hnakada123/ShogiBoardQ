@@ -3,8 +3,6 @@
 
 #include "usiposition.h"
 
-#include "sfenutils.h"
-
 #include <algorithm>
 
 UsiPosition::UsiPosition(const Position& start, std::optional<UsiMove> lastMove)
@@ -81,7 +79,7 @@ std::optional<UsiPosition::Words> UsiPosition::split(QStringView text)
     if (i >= tokens.size()) return std::nullopt;
 
     if (isKeyword(tokens.at(i), "startpos")) {
-        words.start = SfenUtils::hirateSfen();
+        words.start = Position::hirateSfen();
         words.startpos = true;
         ++i;
     } else {
@@ -160,7 +158,7 @@ QString UsiPosition::command() const
 QString UsiPosition::commandFor(const QString& startSfen, const QStringList& moves)
 {
     const QString start = startSfen.trimmed();
-    QString text = (start.isEmpty() || start == SfenUtils::hirateSfen()) ? QStringLiteral("position startpos")
+    QString text = (start.isEmpty() || start == Position::hirateSfen()) ? QStringLiteral("position startpos")
                                                                          : QStringLiteral("position sfen ") + start;
     if (!moves.isEmpty()) text += QStringLiteral(" moves ") + moves.join(QLatin1Char(' '));
     return text;

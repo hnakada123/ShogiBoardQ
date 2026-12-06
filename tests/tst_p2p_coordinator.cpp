@@ -456,7 +456,8 @@ private slots:
         QTRY_COMPARE(hostFinished.count(), 1);
         QTRY_COMPARE(applicantFinished.count(), 1);
         QCOMPARE(notices.count(), 1);
-        QVERIFY(notices.first().at(0).toString().contains(QStringLiteral("中断")));
+        QCOMPARE(notices.first().at(0).value<P2pGameCoordinator::EngineNoticeKind>(),
+                 P2pGameCoordinator::EngineNoticeKind::StoppedInGame);
         QCOMPARE(host.coordinator.match()->endingError(), std::optional<ErrorCode>(ErrorCode::Cancelled));
         for (Side* s : {&applicant, &host}) {
             QVERIFY(!s->coordinator.match()->agreedResult());

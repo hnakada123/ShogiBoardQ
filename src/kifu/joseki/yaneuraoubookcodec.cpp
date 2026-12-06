@@ -3,7 +3,7 @@
 
 #include "yaneuraoubookcodec.h"
 
-#include "kifuexportcommon.h"
+#include "kifutextdecoder.h"
 #include "logcategories.h"
 #include "usimove.h"
 
@@ -351,7 +351,7 @@ JosekiSaveResult YaneuraouBookCodec::save(const QString &filePath, const JosekiB
             out += ' ' + QByteArray::number(packed.value) + ' ' + QByteArray::number(packed.depth) + ' '
                 + QByteArray::number(packed.frequency) + '\n';
             const QString comment =
-                KifuExportCommon::singleLine(book.m_comments.value(static_cast<qsizetype>(packed.comment)));
+                KifuTextDecoder::sanitizeSingleLine(book.m_comments.value(static_cast<qsizetype>(packed.comment)));
             if (!comment.isEmpty()) out += '#' + comment.toUtf8() + '\n';
         }
     };
@@ -392,3 +392,17 @@ JosekiSaveResult YaneuraouBookCodec::save(const QString &filePath, const JosekiB
     result.savedCount = savedCount;
     return result;
 }
+
+namespace JosekiBookFile {
+
+JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
+{
+    return YaneuraouBookCodec::load(filePath, cancel);
+}
+
+JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
+{
+    return YaneuraouBookCodec::save(filePath, book, cancel);
+}
+
+} // namespace JosekiBookFile

@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <optional>
 
 #include "matchtimesource.h"
 #include "usigotime.h"
@@ -58,7 +59,7 @@ public:
      * 精算し、moveReady で知らせる（評価値は無し）。持ち時間が待つ時間より短ければ縮める。
      */
     void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
-                         const QString& label = QString());
+                         std::optional<double> bookRatio = std::nullopt);
     /// 定跡手を待っていれば、すぐ指す（「すぐ指させる」）。待っていなければ false
     bool playBookMoveNow();
     /// 対局中の「すぐ指させる」。定跡手を待っていればすぐ指し、初期化待ち・探索中なら開始直後または直ちに stop を送る
@@ -71,7 +72,7 @@ public:
 
 signals:
     void moveReady(const UsiMatchMove& move);
-    void bookMovePresented(const QString& label);
+    void bookMovePresented(const UsiPosition& position, const UsiMove& move, std::optional<double> bookRatio);
     void resigned(Turn side);
     void declaredWin(Turn side);
     /// 持ち時間の間に bestmove が届かなかった
@@ -110,7 +111,7 @@ private:
     UsiPosition m_initPosition;
     UsiMove m_initBookMove;
     int m_initBookDelayMs = 0;
-    QString m_initBookLabel;
+    std::optional<double> m_initBookRatio;
 
     UsiEngineSession* m_session = nullptr; ///< 非所有（探索の依頼と切り替え）
     MatchTimeSource* m_timeSource = nullptr;

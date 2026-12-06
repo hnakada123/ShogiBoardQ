@@ -2602,6 +2602,7 @@ dependencies = [
  "nix 0.29.0",
  "sbq-peer-macos",
  "sbq-peer-win32",
+ "sbq-protocol",
  "seccompiler",
  "serde_json",
 ]

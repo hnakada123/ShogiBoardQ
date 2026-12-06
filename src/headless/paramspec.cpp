@@ -6,6 +6,9 @@
 #include <QJsonArray>
 #include <QRegularExpression>
 
+#include <cmath>
+#include <limits>
+
 using Type = ParamSpec::Type;
 
 const ParamSpec* OperationSpec::param(const QString& paramName) const
@@ -78,7 +81,12 @@ bool isInteger(const QJsonValue& value)
 {
     if (!value.isDouble()) return false;
     const double number = value.toDouble();
-    return number == static_cast<double>(static_cast<qint64>(number));
+    if (!std::isfinite(number)) return false;
+    if (number < static_cast<double>(std::numeric_limits<qint64>::min())
+        || number >= static_cast<double>(std::numeric_limits<qint64>::max())) {
+        return false;
+    }
+    return std::trunc(number) == number;
 }
 
 QString rangeText(const ParamSpec& spec)

@@ -2,10 +2,9 @@
 #define TSUMEPOSITIONOPS_H
 
 /// @file tsumepositionops.h
-/// @brief 詰将棋共通の純粋局面プリミティブ（検証・1手詰・反駁優先度・1枚除去・片玉編集）
+/// @brief 詰将棋共通の純粋局面プリミティブ（検証・1手詰・反駁優先度・1枚除去）
 
 #include "shogiposition.h"
-#include "tsumeedittypes.h"
 
 #include <position.h>
 #include <types.h>
@@ -64,22 +63,15 @@ bool isMateEnding(const QString& sfen);
 std::vector<shogi::Position> onePieceRemoved(const shogi::Position& pos);
 QStringList onePieceRemovedSfens(const QString& sfen);
 
-/// Core（Position / BoardSquare / PieceKind）と Hayanagi（shogi::Position）の境界変換
+/// Core（BoardSquare / PieceKind）から Hayanagi への境界変換
 inline int toHayanagiSquare(BoardSquare square) noexcept
 {
     return square.isValid() ? shogi::make_square(square.rank - 1, 9 - square.file) : -1;
-}
-inline BoardSquare fromHayanagiSquare(int sq) noexcept
-{
-    if (sq < 0 || sq >= kBoardSquares) return {};
-    return BoardSquare{9 - shogi::square_col(sq), shogi::square_row(sq) + 1};
 }
 inline shogi::PieceType toHayanagiPieceKind(PieceKind kind) noexcept
 {
     return static_cast<shogi::PieceType>(static_cast<int>(kind) + 1);
 }
-shogi::Position toHayanagi(const Position& pos);
-Position fromHayanagi(const shogi::Position& pos);
 
 /// 盤面・駒ユーティリティ
 int countAttackPieces(const shogi::Position& pos);
@@ -96,19 +88,6 @@ bool loadSingleKingProblem(const QString& sfen, shogi::Position& out);
 /// 途中保存など外から来た SFEN を、生成器が扱う問題の局面（先手手番・後手玉1枚・先手玉なし・
 /// 玉方に王手なし）として読み、書き直した SFEN（手数は1）を返す。読めなければ空
 QString canonicalProblemSfen(const QString& sfen);
-
-/// 盤上と攻方（先手）持駒から盤面規則（40駒保存則・二歩・行き所のない駒・Limits）を検証し、
-/// addRemainingToDefenderHand に従って玉方（後手）持駒と手番を確定させる。
-bool finalizeSingleKingPosition(shogi::Position& pos, shogi::Color sideToMove,
-                                const TsumeEditBoard::Limits& limits,
-                                bool enforceLimits = true, bool requireAttackPiece = true);
-
-/// 後手玉に王手している攻方（先手）駒のマス一覧（O(1) ビットボード演算）
-std::vector<int> findBlackCheckers(const shogi::Position& pos, int whiteKingSq);
-
-/// pieceSq に置くと kingSq の後手玉に王手をかけられる攻方駒種一覧（成香・成桂含む）
-std::vector<shogi::PieceType> checkingPieceTypesFor(int pieceSq, int kingSq,
-                                                    const shogi::Position& pos);
 
 } // namespace TsumePositionOps
 

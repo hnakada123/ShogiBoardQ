@@ -65,7 +65,7 @@ void LocalGameUiController::startGameFromDialog()
 {
     const bool hasEditedStart = isEditedStart(recordStartSfen());
 
-    StartGameDialog dlg;
+    StartGameDialog dlg(m_deps.shogiView ? m_deps.shogiView->window() : nullptr);
     if (hasEditedStart) dlg.forceCurrentPositionSelection();
     dlg.setJosekiBookName(josekiBookName());
     if (dlg.exec() != QDialog::Accepted) return;

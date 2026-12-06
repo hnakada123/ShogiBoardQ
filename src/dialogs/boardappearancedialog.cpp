@@ -395,7 +395,7 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
     toolbar->addWidget(flip);
     right->addLayout(toolbar);
     m_preview = new BoardAppearancePreview(this);
-    m_preview->setProperty("dialogFontScaleExcluded", true);
+    DialogFontScale::exclude(m_preview);
     right->addWidget(m_preview, 1);
     m_selectionSummary = new QLabel(this);
     m_selectionSummary->setObjectName(QStringLiteral("appearanceSelectionSummary"));

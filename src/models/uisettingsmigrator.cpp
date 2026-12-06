@@ -18,8 +18,6 @@ namespace {
 
 /// 以前の版が2つ目のエンジンの表の列幅を別に保存していた配列のキー
 constexpr char kLegacySecondEngineColumnWidths[] = "ThinkingView/columnWidths1";
-constexpr char kKifuAnalysisColumnWidthsKey[] = "KifuAnalysis/columnWidths";
-constexpr char kArrayWidth[] = "width";
 
 /// 列を組み替える前の棋譜解析の結果の表の、読み筋より前の列数（判定列追加後の 8 列と追加前の 7 列）
 constexpr int kLegacyKifuAnalysisColumns = 8;
@@ -33,7 +31,7 @@ void migrateThinkingViewColumnWidths()
     const ListSetting<int> matchWidths = AnalysisSettings::thinkingViewColumnWidths(AnalysisSettings::ThinkingTable::Match);
     if (settings.contains(legacyKey + QStringLiteral("/size"))) {
         if (matchWidths().isEmpty()) {
-            matchWidths.set(ListSetting<int>{legacyKey, kArrayWidth}());
+            matchWidths.set(ListSetting<int>{legacyKey, matchWidths.itemKey()}());
         }
         settings.remove(legacyKey);
     }
@@ -51,8 +49,8 @@ void migrateThinkingViewColumnWidths()
 
 void migrateKifuAnalysisColumnWidths()
 {
-    const QString key = QString::fromLatin1(kKifuAnalysisColumnWidthsKey);
     const ListSetting<int> widths = AnalysisSettings::kifuAnalysisColumnWidths();
+    const QString& key = widths.arrayKey();
     QSettings& s = SettingsCommon::openSettings();
 
     // 以前の版は同じキーに1つの値（QVariantList）で保存していた。配列に置き換える

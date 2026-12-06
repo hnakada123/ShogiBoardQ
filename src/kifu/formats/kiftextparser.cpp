@@ -4,6 +4,7 @@
 #include "kiftextparser.h"
 
 #include "ki2lexer.h"
+#include "ki2movenotation.h"
 #include "kiflexer.h"
 #include "kiflinebuilder.h"
 #include "kifmovegrammar.h"
@@ -247,7 +248,7 @@ private:
         if (const QString trimmed = text.trimmed(); !trimmed.isEmpty()) written.side = ShogiNotation::turnOfMark(trimmed.front());
         const Turn mover = written.side.value_or(m_builder.sideToMove());
         const std::optional<UsiMove> move =
-            parsed ? KifMoveGrammar::resolve(*parsed, m_builder.position(), mover, m_builder.previousTo()) : std::nullopt;
+            parsed ? Ki2MoveNotation::resolveMove(*parsed, m_builder.position(), mover, m_builder.previousTo()) : std::nullopt;
         KifMoveText::Notes notes;
         if (parsed) {
             notes.modifier = parsed->modifiers;
@@ -369,7 +370,7 @@ KifuParseOutcome parseBod(QStringView text)
 {
     KifuParseOutcome outcome;
     Position position;
-    if (KifLexer::readBodPosition(startPositionLines(text.toString().split(QLatin1Char('\n')), Dialect::Kif), position)
+    if (KifLexer::readBodPosition(startPositionLines(KifuTextDecoder::splitLines(text.toString()), Dialect::Kif), position)
         != KifLexer::BodRead::Read) {
         outcome.warning = QStringLiteral("BOD: the board diagram could not be read.\n");
         return outcome;

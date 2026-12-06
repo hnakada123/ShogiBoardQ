@@ -8,7 +8,6 @@
 #include "considerationpanel.h"
 #include "evaluationchartwidget.h"
 #include "josekiwindow.h"
-#include "kifunavigationcontroller.h"
 #include "operationpolicy.h"
 #include "recordpane.h"
 #include "ui_mainwindow.h"
@@ -65,6 +64,7 @@ constexpr Projection kProjections[] = {
     {E::GameCancelAnalysis,      &Cap::canCancelKifuAnalysis,     Off::Disable},
     {E::GameTsumeSearch,         &Cap::canStartTsumeSearch,       Off::Disable},
     {E::GameStopTsumeSearch,     &Cap::canStopTsumeSearch,        Off::Disable},
+    {E::GameTsumePlay,           &Cap::canOpenTsumePlay,          Off::Disable},
     {E::GameTsumeshogiGenerator, &Cap::canOpenTsumeshogiGenerator, Off::Disable},
     {E::GameJishogiScore,        &Cap::canShowJishogiScore,       Off::Disable},
     {E::GameNyugyokuDeclaration, &Cap::canDeclareNyugyoku,        Off::Disable},
@@ -74,6 +74,7 @@ constexpr Projection kProjections[] = {
     // --- ウィジェット ---
     {E::WidgetNavigation,        &Cap::canBrowseRecord,           Off::Disable},
     {E::WidgetConsiderationStart,&Cap::canStartConsideration,     Off::Disable},
+    {E::WidgetJosekiExpand,      &Cap::canEditRecord,             Off::Disable},
 };
 
 constexpr bool projectionsFollowDeclarationOrder()
@@ -133,6 +134,7 @@ constexpr ActionBinding kActions[] = {
     {E::GameCancelAnalysis,      &Ui::MainWindow::actionCancelAnalyzeKifu},
     {E::GameTsumeSearch,         &Ui::MainWindow::actionTsumeShogiSearch},
     {E::GameStopTsumeSearch,     &Ui::MainWindow::actionStopTsumeSearch},
+    {E::GameTsumePlay,           &Ui::MainWindow::actionTsumePlay},
     {E::GameTsumeshogiGenerator, &Ui::MainWindow::actionTsumeshogiGenerator},
     {E::GameJishogiScore,        &Ui::MainWindow::actionJishogiScore},
     {E::GameNyugyokuDeclaration, &Ui::MainWindow::actionNyugyokuDeclaration},
@@ -159,16 +161,25 @@ UiStatePolicyManager::UiStatePolicyManager(const Deps& deps, QObject* parent)
     refreshActivity();
 }
 
+AppCapabilities UiStatePolicyManager::computeCapabilities() const
+{
+    return m_deps.policy
+        ? m_deps.policy->capabilities()
+        : AppCapabilities::compute(currentState());
+}
+
 UiStatePolicyManager::Policy UiStatePolicyManager::policyFor(UiElement element) const
+{
+    return policyFor(element, computeCapabilities());
+}
+
+UiStatePolicyManager::Policy UiStatePolicyManager::policyFor(UiElement element, const AppCapabilities& caps) const
 {
 #ifndef SBQ_ENABLE_P2P
     // P2P対局を含まないビルドでは項目を出さない
     if (element == UiElement::GameP2p) return Policy::Hidden;
 #endif
     if (element == UiElement::Count) return Policy::Disabled;
-    const AppCapabilities caps = m_deps.policy
-        ? m_deps.policy->capabilities()
-        : AppCapabilities::compute(currentState());
     const Projection& proj = kProjections[static_cast<int>(element)];
     if (caps.*(proj.flag)) return Policy::Enabled;
     return proj.off == Off::Hide ? Policy::Hidden : Policy::Disabled;
@@ -181,9 +192,10 @@ bool UiStatePolicyManager::isEnabled(UiElement element) const
 
 void UiStatePolicyManager::refreshActivity()
 {
+    const AppCapabilities caps = computeCapabilities();
     for (int i = 0; i < static_cast<int>(UiElement::Count); ++i) {
         const auto element = static_cast<UiElement>(i);
-        applyPolicy(element, policyFor(element));
+        applyPolicy(element, policyFor(element, caps));
     }
 }
 
@@ -204,13 +216,16 @@ void UiStatePolicyManager::applyPolicy(UiElement element, Policy policy)
     switch (element) {
     case UiElement::WidgetNavigation:
         if (m_deps.recordPane) m_deps.recordPane->setNavigationEnabled(enabled);
-        if (m_deps.navigation) m_deps.navigation->setStepActionsEnabled(enabled);
+        emit navigationEnabledChanged(enabled);
         if (m_deps.evalChart) m_deps.evalChart->setNavigationEnabled(enabled);
         if (m_deps.branchTree) m_deps.branchTree->setClickEnabled(enabled);
         if (m_deps.joseki) m_deps.joseki->setDeviationEnabled(enabled);
         break;
     case UiElement::WidgetConsiderationStart:
         if (m_deps.consideration) m_deps.consideration->setStartConsiderationEnabled(enabled);
+        break;
+    case UiElement::WidgetJosekiExpand:
+        if (m_deps.joseki) m_deps.joseki->setExpandEnabled(enabled);
         break;
     default:
         break;

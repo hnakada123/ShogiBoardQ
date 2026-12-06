@@ -50,8 +50,9 @@ networkId = H(CBOR(["SBQ-NETWORK", 1, networkName]))     ; networkName は text�
 | `sbq-local-1` | `local`（ローカル。同じ PC・同じ LAN。画面の表示は「ローカル（同じPC・同じLAN）」） | なし | loopback と私設アドレスを使える。待受は IPv4 の全インターフェース（ポート 48210。`ipc.md` 5章）で、接続元が loopback・私設アドレスの接続だけを受け付ける |
 | `sbq-limited-1` | `internet`（インターネット。画面の表示は「インターネット」。名前は実験版のときのまま変えない） | ビルドから180日 | インターネット上のアドレスと中継だけ（`ipc.md` 5章） |
 
-両方の実装が同じ値を使う、ネットワークの定数（Rust は `sbq-protocol` の `network`。対局・UI側の C++ の値は、
-CMake が `network.rs` の行から読む）:
+両方の実装が同じ値を使う、ネットワークの定数（正本は `protocol/schema.json` で、`scripts/generate_p2p_schema.py` が
+Rust の `sbq-protocol::schema_generated` と C++ の `src/game/p2p/p2pschema_generated.h`・
+`src/network/p2p/peeripcschema_generated.h` を生成する）:
 
 | 定数 | 値 | 使うところ |
 |---|---|---|

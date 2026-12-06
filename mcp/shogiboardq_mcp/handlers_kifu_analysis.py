@@ -18,10 +18,11 @@ class KifuAnalysisTools:
     async def analyze_kifu(self, args: dict[str, Any]):
         # Text is handed over as a temporary file (a long record does not fit on a command line); the CLI reads it
         # before it reports "started", and the file is removed then.
-        with self.cli.kifu_input(args) as input_path:
-            cli_args = self.cli.command("analyze-kifu", args, text=None, input_path=input_path)
-            summary = {"engine": args["engine"], "seconds_per_position": int(args["seconds_per_position"]),
-                       "multipv": int(args["multipv"])}
+        with self.cli.kifu_input(args) as (input_path, effective_args):
+            cli_args = self.cli.command("analyze-kifu", effective_args, text=None, input_path=input_path)
+            summary = {"engine": effective_args["engine"],
+                       "seconds_per_position": int(effective_args["seconds_per_position"]),
+                       "multipv": int(effective_args["multipv"])}
             job = await self.jobs.start("kifu_analysis", cli_args, summary, until="started")
         started = job.data.get("started", {})
         job.summary.update({key: started[key] for key in ("from_ply", "to_ply", "total_positions", "has_branches",
@@ -30,9 +31,7 @@ class KifuAnalysisTools:
                 "Poll kifu_analysis_status."), job.status_base()
 
     async def status(self, args: dict[str, Any]):
-        job = self.jobs.get(args["job_id"])
-        if job.kind != "kifu_analysis":
-            raise ToolError("invalid_argument", "job_id must refer to a kifu analysis job")
+        job = self.jobs.get(args["job_id"], expected_kind="kifu_analysis")
         positions = job.data.get("positions", [])
         offset = int(args["offset"])
         limit = int(args["max_positions"])

@@ -11,7 +11,7 @@ use super::invites::constant_time_eq;
 /// 届いて、友だちが今持っている知らせのトークンを古いものとして消さない。監査 2026-11-21 I-10）
 pub const MAX_PRESENCES: usize = 512;
 /// 在席の知らせの有効期間（秒。対局・UI側は、これより短い間隔で作り直して預ける）
-pub const PRESENCE_LIFETIME_SECS: u64 = 300;
+pub const PRESENCE_LIFETIME_SECS: u64 = sbq_protocol::schema_generated::meet::PRESENCE_LIFETIME_SECS;
 
 struct Entry {
     id: u64,

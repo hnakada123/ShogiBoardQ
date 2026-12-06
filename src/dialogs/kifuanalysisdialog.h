@@ -4,7 +4,7 @@
 /// @file kifuanalysisdialog.h
 /// @brief 棋譜解析ダイアログクラスの定義
 
-#include "kifuanalysissession.h"
+#include "analysisoptions.h"
 #include "engineselectionsettings.h"
 #include "settingsformbinding.h"
 #include "appdialog.h"
@@ -36,7 +36,7 @@ public:
     std::optional<EngineEntry> engine() const;
 
     /// 選んだ解析の範囲と1局面の思考時間（「開始局面から最終手まで」なら 0〜最大手数。範囲は最大手数に収める）
-    KifuAnalysisRequest::Options options() const { return m_options; }
+    KifuAnalysisOptions options() const { return m_options; }
 
     // 最大手数を設定する（ダイアログ表示前に呼び出す）
     void setMaxPly(int maxPly);
@@ -68,7 +68,7 @@ private:
     SettingsFormBinding m_form;
 
     /// OK で決めた範囲と思考時間
-    KifuAnalysisRequest::Options m_options;
+    KifuAnalysisOptions m_options;
 
     // 最大手数
     int m_maxPly = 0;

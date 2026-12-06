@@ -105,7 +105,7 @@ P2pIdentityDialog::P2pIdentityDialog(Mode mode, P2pIdentityStore* store, QWidget
     layout->addWidget(m_buttons);
 
     connect(m_store, &P2pIdentityStore::finished, this, &P2pIdentityDialog::onStoreFinished);
-    setupFontScale(NetworkSettings::p2pIdentityDialogFontSize);
+    setupFontScale(NetworkSettings::p2pIdentityDialogFontSize, {NetworkSettings::p2pIdentityDialogSize});
     updateState();
 }
 

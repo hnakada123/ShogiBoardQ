@@ -187,12 +187,6 @@ public:
     /// 初めて見る局面なら記録して true
     bool markVisited(const QString& sfen);
 
-    // --- 途中保存 ---
-    /// 状態を root に書く。elapsedMs は今までの経過時間、inFlight は評価中だった候補（評価待ちの先頭に書く）
-    void writeJson(QJsonObject& root, qint64 elapsedMs, const std::optional<EvalItem>& inFlight) const;
-    /// root から状態を読む（reset() の後に呼ぶ）
-    void readJson(const QJsonObject& root);
-
 private:
     friend class TsumeRetrogradeBeamSerializer;
 

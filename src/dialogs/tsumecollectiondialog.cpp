@@ -2,14 +2,12 @@
 
 #include "boardappearance.h"
 #include "dialogutils.h"
-#include "engineprofilestore.h"
 #include "engineselector.h"
 #include "flowlayout.h"
 #include "paginationbar.h"
 #include "plaintooltip.h"
 #include "positioncollectionfile.h"
 #include "tsumeanalysisservice.h"
-#include "tsumemateengineclient.h"
 #include "tsumeplaydialog.h"
 #include "tsumeproblemcard.h"
 #include "tsumeshogisettings.h"
@@ -33,12 +31,6 @@
 namespace {
 /// 読み終えた局面集を、開いているダイアログが閉じるのを待って入れ替えるときの確かめ直しの間隔
 constexpr int kDeferredLoadRetryMs = 200;
-
-/// 長手数の判定に使える登録エンジン（登録時に報告したオプションで最短手数を確認できるもの。KomoringHeights）
-bool isMateEngine(const EngineEntry& engine)
-{
-    return TsumeMateEngineClient::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
-}
 } // namespace
 
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
@@ -66,7 +58,7 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     EngineSelector::Options engineOptions;
     engineOptions.keys = EngineSelectionSettings::tsumeCollectionSelection();
     engineOptions.builtinLabel = tr("Hayanagi（内蔵）");
-    engineOptions.filter = &isMateEngine;
+    engineOptions.filter = &TsumeCollectionSession::isMateEngine;
     m_engineSelector = new EngineSelector({m_engine, nullptr, nullptr}, engineOptions, this);
     const int pageSizeIndex = m_pageSize->findData(preferences.pageSize);
     m_pageSize->setCurrentIndex(std::max(0, pageSizeIndex));
@@ -194,7 +186,7 @@ void TsumeCollectionDialog::onBoardAppearanceChanged()
 void TsumeCollectionDialog::restoreLastFile()
 {
     if (!m_session->filePath().isEmpty()) return;
-    const QString file = TsumeshogiSettings::lastCollectionFile();
+    const QString file = TsumeshogiSettings::collectionPreferences().lastFile;
     if (QFileInfo::exists(file)) {
         loadFileAsync(file, TsumeshogiSettings::collectionPreferences().page);
     }

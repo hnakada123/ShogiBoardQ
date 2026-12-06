@@ -61,6 +61,7 @@ private slots:
     void engineVsEngine_engineStartFailure_breaksOffOnce();
     void humanVsEngine_engineExit_breaksOff();
     void resumeAfterBreakOffDuringEngineInit_startsClock();
+    void humanVsEngine_abandonAndDestroyEnginesAfterGameEnd_doesNotTriggerBreakOff();
 };
 
 namespace {
@@ -516,6 +517,35 @@ void Tst_MatchCoordinator::resumeAfterBreakOffDuringEngineInit_startsClock()
 
     h.mc->beginPlay();
     QVERIFY(h.clock.isRunning());
+}
+
+void Tst_MatchCoordinator::humanVsEngine_abandonAndDestroyEnginesAfterGameEnd_doesNotTriggerBreakOff()
+{
+    MatchHarness h;
+    h.start(humanVsEngine(false, MatchHarness::mockEnginePath(), QStringLiteral("QuietEngine")));
+    Usi* engine = h.engines.engineInSlot(1);
+    QVERIFY(engine);
+    if (engine->isInitializing()) {
+        QSignalSpy ready(engine, &Usi::engineInitialized);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.count(), 1, 5000);
+    }
+
+    // 先手（人間）が投了して終局。エンジンは思考表示を残すため枠に残る
+    h.mc->handleResign();
+    QVERIFY(h.mc->isGameOver());
+    const int messagesBeforeNew = h.messageCount();
+    QSignalSpy endedAfter(h.mc.get(), &MatchCoordinator::gameEnded);
+
+    // 「新規」操作と同等の順序: LocalGameChannel::abandon() -> EngineSlots::destroyEngines(false)
+    LocalGameChannel channel(h.mc.get());
+    channel.abandon();
+    h.engines.destroyEngines(false);
+    QCoreApplication::processEvents();
+
+    // 終局後の枠解放を対局中のエンジン異常・誤中断として扱わないこと
+    QCOMPARE(endedAfter.count(), 0);
+    QCOMPARE(h.messageCount(), messagesBeforeNew);
+    QVERIFY(!h.mc->isGameOver());
 }
 
 // ============================================================

@@ -305,7 +305,8 @@ Hello readHello(Fields& f)
     f.integer("ipcVersion", kProtocolVersion, kProtocolVersion);
     Fields sandbox(f.object("sandbox"));
     hello.sandbox.applied = sandbox.boolean("applied");
-    sandbox.text("os", 16);
+    sandbox.oneOf("os", {P2p::Schema::Sandbox::Os::kLinux, P2p::Schema::Sandbox::Os::kMacos,
+                         P2p::Schema::Sandbox::Os::kWindows});
     hello.sandbox.mechanisms = sandbox.texts("mechanisms", 16, 32);
     sandbox.integer("landlockAbi", 0, 1000);
     if (!sandbox.ok()) f.reject();
@@ -318,17 +319,17 @@ StartResult readStartResult(Fields& f)
     f.peerIdText("peerId");
     result.peerIdBytes = f.base64("peerIdBytes", 128);
     result.networkId = f.hex32("networkId");
-    f.oneOf("profile", {"local", "internet"});
+    f.oneOf("profile", {S::Profiles::kLocal, S::Profiles::kInternet});
     return result;
 }
 
 CreatedInvite readCreatedInvite(Fields& f)
 {
     CreatedInvite invite;
-    invite.invite = f.text("invite", 1024);
+    invite.invite = f.text("invite", P2p::Schema::Invite::kMaxStringBytes);
     invite.code = f.text("code", 64);
     invite.expiresAt = f.u64("expiresAt");
-    invite.addressCount = f.integer("addressCount", 0, 8);
+    invite.addressCount = f.integer("addressCount", 0, P2p::Schema::Invite::kMaxAddrs);
     return invite;
 }
 
@@ -338,9 +339,9 @@ InspectedInvite readInspectedInvite(Fields& f)
     info.kind = f.word("kind", kInviteKinds);
     info.peerId = f.text("peerId", 128);
     info.expiresAt = f.u64("expiresAt");
-    info.addressCount = f.integer("addressCount", 0, 8);
-    info.usableAddressCount = f.integer("usableAddressCount", 0, 8);
-    info.privateAddresses = f.texts("privateAddresses", 8, 256);
+    info.addressCount = f.integer("addressCount", 0, P2p::Schema::Invite::kMaxAddrs);
+    info.usableAddressCount = f.integer("usableAddressCount", 0, P2p::Schema::Invite::kMaxAddrs);
+    info.privateAddresses = f.texts("privateAddresses", P2p::Schema::Invite::kMaxAddrs, 256);
     // 同じ LAN の合言葉には相手の PeerId も期限も入っていない。招待文字列と、協力ノードから引き取った招待は
     // PeerId を必ず持つ
     const bool shapeOk = info.kind == InviteKind::LanCode ? info.peerId.isEmpty() && info.expiresAt == 0
@@ -355,7 +356,7 @@ CreatedPresence readCreatedPresence(Fields& f)
     presence.body = f.base64("presence", kMaxBlobBase64);
     presence.id = f.u64("id");
     presence.expiresAt = f.u64("expiresAt");
-    presence.addressCount = f.integer("addressCount", 0, 8);
+    presence.addressCount = f.integer("addressCount", 0, P2p::Schema::Invite::kMaxAddrs);
     if (presence.body.isEmpty()) f.reject();
     return presence;
 }
@@ -365,11 +366,11 @@ CreatedPresence readCreatedPresence(Fields& f)
 NetworkStatus readNetworkStatus(Fields& f)
 {
     NetworkStatus status;
-    f.oneOf("state", {"connecting", "online", "offline"});
+    f.oneOf("state", {S::NetworkStates::kConnecting, S::NetworkStates::kOnline, S::NetworkStates::kOffline});
     status.connectedPeers = f.integer("connectedPeers", 0, 100000);
     status.reachability = f.word("reachability", kReachabilities);
     status.relayReservations = f.integer("relayReservations", 0, 1000);
-    status.meetNodes = f.integer("meetNodes", 0, 16);
+    status.meetNodes = f.integer("meetNodes", 0, S::kMaxBootstrap);
     return status;
 }
 
@@ -637,10 +638,10 @@ std::optional<Reply> readReply(Method method, const QJsonObject& result)
         reply = readCreatedPresence(f);
         break;
     case Method::MeetPut:
-        reply = MeetStored{f.integer("stored", 0, 16)};
+        reply = MeetStored{f.integer("stored", 0, S::kMaxBootstrap)};
         break;
     case Method::MeetGet:
-        reply = MeetFetched{f.base64List("blobs", 16, kMaxBlobBase64)};
+        reply = MeetFetched{f.base64List("blobs", S::kMaxBootstrap, kMaxBlobBase64)};
         break;
     case Method::CancelInvites:
     case Method::SetGamePeer:

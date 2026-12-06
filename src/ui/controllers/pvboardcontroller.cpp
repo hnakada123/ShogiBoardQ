@@ -55,7 +55,8 @@ void PvBoardController::onPvRowClicked(ShogiEngineThinkingModel* model, int row)
 
 PvBoardDialog* PvBoardController::showPvBoard(const PvText& pv, const QString& lastUsiMove)
 {
-    auto* dlg = new PvBoardDialog(pv, qobject_cast<QWidget*>(parent()));
+    QWidget* dialogParent = m_deps.parentWidget ? m_deps.parentWidget : qobject_cast<QWidget*>(parent());
+    auto* dlg = new PvBoardDialog(pv, dialogParent);
     // 対局者名は本体の盤と同じ（対局中は対局者、対局していなければ対局情報の名前）
     dlg->setPlayerNames(PlayerInfoPresenter::boardName(*m_deps.document, *m_deps.activity, Turn::Black),
                         PlayerInfoPresenter::boardName(*m_deps.document, *m_deps.activity, Turn::White));

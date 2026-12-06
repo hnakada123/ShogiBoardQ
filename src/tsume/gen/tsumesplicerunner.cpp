@@ -4,6 +4,7 @@
 #include "tsumesplicerunner.h"
 
 #include "tsumecertificationpipeline.h"
+#include "tsumelineio.h"
 #include "tsumelinemetrics.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
@@ -28,13 +29,11 @@ int countAttackPiecesSfen(const QString& sfen)
 
 bool passesEfficiencyFilter(const QString& line, int minEffX10, int* pliesOut = nullptr, int* atkOut = nullptr)
 {
-    const qsizetype movesIdx = line.indexOf(QLatin1String(" moves "));
-    if (movesIdx < 0) return false;
-    const QString sfenPart = line.left(movesIdx).trimmed();
-    const int plies = static_cast<int>(
-        line.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts).size());
+    const auto parsed = TsumeLineIo::parseSfenMovesLine(line);
+    if (!parsed || !parsed->hasMoves) return false;
+    const int plies = static_cast<int>(parsed->pv.size());
     if (plies < 1 || plies % 2 == 0) return false;
-    const int atk = countAttackPiecesSfen(sfenPart);
+    const int atk = countAttackPiecesSfen(parsed->sfen);
     if (atk <= 0) return false;
     if (pliesOut) *pliesOut = plies;
     if (atkOut) *atkOut = atk;
@@ -74,16 +73,13 @@ TsumeSpliceRunner::TsumeSpliceRunner(Config config)
 
 void TsumeSpliceRunner::registerExisting(const QString& raw)
 {
-    const QString trimmed = raw.trimmed();
-    if (trimmed.isEmpty() || trimmed.startsWith(QLatin1Char('#'))) return;
-    const qsizetype movesIdx = trimmed.indexOf(QLatin1String(" moves "));
-    const QString sfenPart = movesIdx >= 0 ? trimmed.left(movesIdx).trimmed() : trimmed;
+    const auto parsed = TsumeLineIo::parseSfenMovesLine(raw);
+    if (!parsed) return;
     const QString norm = TsumeRetrogradeOps::normalizeProblemSfen(
-        sfenPart, m_config.limits.addRemainingToDefenderHand);
+        parsed->sfen, m_config.limits.addRemainingToDefenderHand);
     if (!norm.isEmpty()) m_seenSfens.insert(norm);
-    if (movesIdx >= 0 && m_config.excludeSimilar && !norm.isEmpty()) {
-        const QStringList pv = trimmed.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-        for (const QString& key : TsumeLineMetrics::diversityKeys(norm, pv)) {
+    if (parsed->hasMoves && m_config.excludeSimilar && !norm.isEmpty()) {
+        for (const QString& key : TsumeLineMetrics::diversityKeys(norm, parsed->pv)) {
             m_diversityKeys.insert(key);
         }
     }

@@ -47,9 +47,6 @@ public:
     void moveNow();
     /// 考えている指し手を、もう受けない（人が投了したとき）
     void cancelThinking();
-    /// 自分の手番で、持ち時間をほぼ使い切ったか（その間に止まったエンジンは、持ち時間の間に指し手を返さなかった
-    /// ものとして扱う。時間切れは対局の状態機械が相手に知らせる）
-    bool hasRunOutOfTime() const;
 
     /// 終局をエンジンに知らせて枠を空ける（result が無ければ勝ち負けのない終局）
     void finish(const P2p::FinalResult* result);

@@ -2,7 +2,6 @@
 /// @brief 棋譜の形式の判定の実装
 
 #include "kifuformat.h"
-#include "kifutextdecoder.h"
 #include "logcategories.h"
 #include "parsecommon.h"
 #include "usencodec.h"

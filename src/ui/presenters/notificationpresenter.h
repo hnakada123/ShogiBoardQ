@@ -67,6 +67,9 @@ public:
     /// 非モーダルのメッセージボックス（閉じると消える）を返す（次の知らせで閉じるため。それ以外は nullptr）
     static QMessageBox* information(QWidget* parent, const QString& title, const QString& message,
                                     Wait wait = Wait::UntilClosed);
+    /// 長い説明文（棋譜表記の案内など）を折り返しにくい幅に広げて情報ダイアログで出す（自動化 API 中は記録だけ）
+    static void informationWide(QWidget* parent, const QString& title, const QString& message,
+                                const QFont& measureFont = QFont());
     /// 前の知らせ（previous。閉じられていてもよい）を閉じて情報を出し、Wait::No なら previous に覚える。席を外して
     /// 対局を続けても、局の結果の知らせが積み重ならないようにする（連続対局・通信対局の続きの対局で共通）
     static void replaceInformation(QPointer<QMessageBox>& previous, QWidget* parent, const QString& title,

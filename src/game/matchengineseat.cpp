@@ -58,9 +58,9 @@ void MatchEngineSeat::requestMove(const UsiPosition& position)
 }
 
 void MatchEngineSeat::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
-                                      const QString& label)
+                                      std::optional<double> bookRatio)
 {
-    if (Usi* e = engine()) e->requestBookMove(position, move, delayMs, label);
+    if (Usi* e = engine()) e->requestBookMove(position, move, delayMs, bookRatio);
 }
 
 void MatchEngineSeat::moveNow()
@@ -82,6 +82,7 @@ void MatchEngineSeat::finish(GameOverResult result)
 {
     Usi* engine = this->engine();
     if (!engine) return;
+    m_finished = true;
     // 終局を知らせた後に届く知らせ（投了の bestmove など）は受けない
     disconnect(engine, nullptr, this, nullptr);
     // 終局手順（探索中なら stop → gameover <result> → quit）を原子的に実行する
@@ -96,6 +97,7 @@ void MatchEngineSeat::finishMatch(const MatchGameEndInfo& info, Turn side, bool 
 
 void MatchEngineSeat::release()
 {
+    m_finished = false;
     if (Usi* engine = this->engine()) disconnect(engine, nullptr, this, nullptr);
     // 枠を空ける（quit を送り、後で破棄する。思考情報・通信ログの表示は残す）
     m_lease.reset();
@@ -104,9 +106,8 @@ void MatchEngineSeat::release()
 void MatchEngineSeat::onEngineRevoked(QObject* owner)
 {
     if (owner != this) return;
-    // アプリの終了で止めたエンジンは異常ではない。対局も一緒に終わるので、利用者に知らせて終了を止めない
-    // （中断の行は閉じる棋譜に書くだけで、中断は自動保存もしない）
-    if (m_engines->isShuttingDown()) return;
+    // アプリの終了や終局後（思考表示のために枠へ残した状態）の枠解放は異常ではない
+    if (m_engines->isShuttingDown() || m_finished) return;
     // 対局の最中にほかの処理が枠を取った。エンジンの異常と同じく知らせる
     emit errorOccurred(tr("エンジンを別の処理が使い始めたため、対局のエンジンを止めました"));
 }

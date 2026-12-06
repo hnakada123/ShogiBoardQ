@@ -33,11 +33,11 @@ bool KifuAnalysisSession::start(KifuAnalysisRequest request)
     request.options = request.options.boundedTo(request.line.moveCount());
     m_request = std::move(request);
 
-    // 解析のエンジンは枠 E1 に置く（思考情報・通信ログは E1 の表示に出る）
+    // 解析のエンジンは枠 E1 に置く（思考情報・通信ログは E1 の表示に出る。EngineSlots::acquire が識別を設定する）
     if (!m_deps.engine) m_lease = m_deps.engines->acquire(this, 1, m_request.engineName);
     Usi* const usi = engine();
     if (!usi) return false;
-    usi->setLogIdentity(QStringLiteral("E1"), {}, m_request.engineName);
+    if (m_deps.engine) usi->setLogIdentity(QStringLiteral("E1"), {}, m_request.engineName);
 
     m_runner = std::make_unique<EngineAnalysisRunner>(usi->session());
     connect(m_runner.get(), &EngineAnalysisRunner::positionStarted, this, &KifuAnalysisSession::plyStarted);
@@ -79,11 +79,10 @@ void KifuAnalysisSession::onRunnerFinished(bool stopped)
     finishRun(!stopped);
 }
 
-void KifuAnalysisSession::onRunnerError(const QString& message)
+void KifuAnalysisSession::onRunnerError(EngineAnalysisRunner::ErrorKind kind, const QString& message)
 {
     qCWarning(lcAnalysis).noquote() << "Engine error during analysis:" << message;
-    // 実行器の文は CLI 向けの英語。応答がなくて打ち切ったときは訳した文にする
-    const QString text = m_runner && m_runner->isTimedOut()
+    const QString text = kind == EngineAnalysisRunner::ErrorKind::ReplyTimeout
         ? tr("エンジンが停止の指示に%1秒以内に応答しませんでした。")
               .arg(EngineAnalysisRunner::kDefaultReplyTimeoutMs / 1000)
         : message;

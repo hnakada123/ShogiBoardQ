@@ -5,7 +5,7 @@
 #include "applicationfonts.h"
 #include "plaintooltip.h"
 #include "boardviewerwidget.h"
-#include "kifupresentation.h"
+#include "movefont.h"
 #include "pvline.h"
 #include "pvmovestrip.h"
 #include "apptheme.h"
@@ -78,8 +78,7 @@ void PvBoardDialog::buildUi()
     QStringList labels{tr("開始局面")};
     for (int ply = 1; ply <= m_line->moveCount(); ++ply) labels.append(m_line->moveText(ply));
     m_moveStrip = new PvMoveStrip(labels, m_line->ending(), this);
-    ApplicationFonts::useJapaneseFont(m_moveStrip,
-        KifuPresentation::options().notation == KifuPresentation::Notation::Japanese);
+    ApplicationFonts::useJapaneseFont(m_moveStrip, MoveFont::usesJapaneseFont());
     m_moveStrip->setToolTip(plainToolTip(m_line->displayPv(true)));
     mainLayout->addWidget(m_moveStrip);
 

@@ -3,10 +3,19 @@
 
 #include "automationselectorregistry.h"
 
+namespace {
+constexpr QLatin1StringView kSelectorPrefix("@widget-");
+} // namespace
+
 AutomationSelectorRegistry& AutomationSelectorRegistry::instance()
 {
     static AutomationSelectorRegistry inst;
     return inst;
+}
+
+bool AutomationSelectorRegistry::isSelector(QStringView text)
+{
+    return text.startsWith(kSelectorPrefix);
 }
 
 QString AutomationSelectorRegistry::selectorFor(QObject* object)
@@ -15,7 +24,7 @@ QString AutomationSelectorRegistry::selectorFor(QObject* object)
     const auto it = m_objectToId.constFind(object);
     if (it != m_objectToId.cend()) return it.value();
 
-    const QString id = QStringLiteral("@widget-%1").arg(++m_nextId);
+    const QString id = QString(kSelectorPrefix) + QString::number(++m_nextId);
     m_objectToId.insert(object, id);
     m_idToObject.insert(id, object);
     connect(object, &QObject::destroyed, this, &AutomationSelectorRegistry::onObjectDestroyed);

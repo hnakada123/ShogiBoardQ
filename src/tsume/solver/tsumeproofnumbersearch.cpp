@@ -15,10 +15,7 @@ std::uint64_t keyOf(const shogi::Position& position)
     return key == 0 ? 1 : key;
 }
 
-std::uint32_t saturated(std::uint64_t value, std::uint32_t infinite)
-{
-    return static_cast<std::uint32_t>(std::min<std::uint64_t>(value, infinite));
-}
+using TsumeProof::saturated;
 
 int handKind(shogi::PieceType type)
 {

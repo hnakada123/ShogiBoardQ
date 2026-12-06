@@ -3,6 +3,8 @@
 
 #include "tsumepositionpreview.h"
 
+#include "sfenutils.h"
+
 #include "boardappearance.h"
 #include "pieceimageprovider.h"
 #include "piecepainter.h"
@@ -14,7 +16,7 @@
 TsumePositionPreview::TsumePositionPreview(const QString& sfen, QWidget* parent,
                                            BoardStaticLayer::SharedCache* sharedCache)
     : QWidget(parent)
-    , m_position(Position::fromSfenLike(sfen).value_or(Position{}))
+    , m_position(SfenUtils::positionFromSfenLike(sfen).value_or(Position{}))
     , m_sharedCache(sharedCache)
 {
     rebuildGeometry();
@@ -33,7 +35,7 @@ TsumePositionPreview::TsumePositionPreview(const QString& sfen, QWidget* parent,
 
 void TsumePositionPreview::setSfen(const QString& sfen)
 {
-    m_position = Position::fromSfenLike(sfen).value_or(Position{});
+    m_position = SfenUtils::positionFromSfenLike(sfen).value_or(Position{});
     rebuildGeometry();
     update();
 }

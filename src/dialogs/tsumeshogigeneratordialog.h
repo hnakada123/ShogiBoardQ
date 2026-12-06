@@ -143,7 +143,6 @@ private:
     SettingsFormBinding m_displayForm;
     TsumeGeneratorRunner* m_runner = nullptr;
     RunState m_state = RunState::NotStarted;
-    QList<Result> m_results;
 };
 
 #endif // TSUMESHOGIGENERATORDIALOG_H

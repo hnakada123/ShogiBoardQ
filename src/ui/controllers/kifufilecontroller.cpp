@@ -17,11 +17,10 @@
 #include "kifupastedialog.h"
 #include "kifusavedialogs.h"
 #include "logcategories.h"
+#include "operationpolicy.h"
 #include "pendingdocumenteditors.h"
 #include "sfencollectiondialog.h"
 
-#include <QApplication>
-#include <QClipboard>
 #include <QDateTime>
 #include <QDir>
 #include <QFileDialog>
@@ -45,7 +44,8 @@ bool KifuFileController::hasUnsavedChanges() const
 
 bool KifuFileController::canReplaceRecord() const
 {
-    // 「開く」を押せる状態と同じ AppCapabilities で判定する
+    // 「開く」を押せる状態と同じ OperationPolicy / AppCapabilities で判定する
+    if (m_deps.operationPolicy) return m_deps.operationPolicy->capabilities().canReplaceRecord;
     return m_deps.activity && AppCapabilities::compute(m_deps.activity->activity()).canReplaceRecord;
 }
 

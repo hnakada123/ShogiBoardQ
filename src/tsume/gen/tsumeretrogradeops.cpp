@@ -3,6 +3,7 @@
 
 #include "tsumeretrogradeops.h"
 
+#include "tsumeeditboard.h"
 #include "tsumeeditrandom.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
@@ -24,14 +25,14 @@ namespace {
 using shogi::Bitboard;
 using shogi::Color;
 using shogi::PieceType;
+using TsumeEditBoard::checkingPieceTypesFor;
+using TsumeEditBoard::finalizeSingleKingPosition;
+using TsumeEditBoard::findBlackCheckers;
 using TsumeEditRandom::randChance;
 using TsumeEditRandom::randInt;
 using TsumeEditRandom::randomUsefulPiece;
 using TsumeEditRandom::shuffleList;
 using TsumePositionOps::canPromoteMove;
-using TsumePositionOps::checkingPieceTypesFor;
-using TsumePositionOps::finalizeSingleKingPosition;
-using TsumePositionOps::findBlackCheckers;
 using TsumePositionOps::isSlider;
 using TsumePositionOps::loadSingleKingProblem;
 using TsumePositionOps::makeDropUsi;

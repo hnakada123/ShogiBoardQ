@@ -195,7 +195,7 @@ bool LiveMatchDriver::undoPlies(int count)
         const int targetPly = currentPly() - count;
         m_gameBoard->board()->setSfen(m_record.sfenAt(targetPly));
         m_record.entries.resize(targetPly);
-        if (m_clock) m_clock->undo();
+        if (m_clock) m_clock->undoPlies(count);
         if (m_sink) m_sink->undoRecords(count);
     }
     return true;

@@ -33,7 +33,7 @@ QStringList TsumeshogiExportHeaderBuilder::build(const QString& appVersion,
 
 QStringList TsumeshogiExportHeaderBuilder::build(const QString& appVersion,
                                                  const QDateTime& generatedAt,
-                                                 const TsumeRetrogradeGenerator::Settings& settings)
+                                                 const TsumeRetrogradeSettings& settings)
 {
     const QString maxPositions = settings.maxPositionsToFind > 0
                                      ? QString::number(settings.maxPositionsToFind)

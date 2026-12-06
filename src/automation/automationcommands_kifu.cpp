@@ -86,6 +86,7 @@ QJsonObject handleKifuLoad(const AutomationContext& context, const QJsonObject& 
 
 QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& params)
 {
+    AutomationCommands::requireNoModalDialog();
     const QString path = params.value(QStringLiteral("path")).toString();
     const bool overwrite = params.value(QStringLiteral("overwrite")).toBool();
     if (const std::optional<Failure> problem = OutputPath::check(path, overwrite, QStringLiteral("overwrite=true")))
@@ -116,7 +117,9 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
     result[QStringLiteral("path")] = path;
     result[QStringLiteral("format")] = info.suffix().toLower();
     result[QStringLiteral("lost")] =
-        RecordJson::lost(KifuExport::lossIn(*context.document->tree(), KifuSaveFile::saveFormatForPath(path)));
+        (context.document && context.document->tree())
+            ? RecordJson::lost(KifuExport::lossIn(*context.document->tree(), KifuSaveFile::saveFormatForPath(path)))
+            : QJsonArray();
     return result;
 }
 
@@ -223,7 +226,9 @@ KifuFileController* AutomationCommands::requireReplaceableRecord(const Automatio
 {
     AutomationCommands::requireNoModalDialog();
     KifuFileController* controller = requireFileController(context);
-    if (!controller->canReplaceRecord()) {
+    const bool canReplace = context.operationPolicy ? context.operationPolicy->canReplaceRecord()
+                                                    : controller->canReplaceRecord();
+    if (!canReplace) {
         throw AutomationError(ErrorKind::InvalidState,
                               QStringLiteral("The record cannot be replaced during a game, analysis or position editing"),
                               QStringLiteral("Stop the game or analysis, or finish position editing first"));

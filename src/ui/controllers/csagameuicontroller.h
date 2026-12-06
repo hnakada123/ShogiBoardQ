@@ -17,7 +17,6 @@ class KifuFileController;
 class MainWindowAppearanceController;
 class QStatusBar;
 class QWidget;
-class ShogiView;
 
 /**
  * @brief 通信対局の1回の接続（1局または連続した対局）を始め、画面に知らせる
@@ -34,7 +33,6 @@ class CsaGameUiController : public QObject
 public:
     struct Deps {
         CsaGameCoordinator* coordinator = nullptr;          ///< 通信対局の司令塔（必須）
-        ShogiView* shogiView = nullptr;                    ///< 盤の向き
         MainWindowAppearanceController* appearance = nullptr; ///< 後手のとき盤を反転する
         QStatusBar* statusBar = nullptr;
         QWidget* parentWidget = nullptr;                   ///< 接続・待機・結果ダイアログの親

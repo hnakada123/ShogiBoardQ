@@ -10,14 +10,15 @@
 #include <QPoint>
 #include <QRect>
 #include <array>
+#include <functional>
 
 #include "shogitypes.h"
 
+class BoardGeometry;
 class QPainter;
 class QRegion;
 class QVariant;
 class QVariantAnimation;
-class ShogiView;
 
 /// 盤のハイライトの層。色と描く順は層で決まる（呼び出し側は色を渡さない）
 enum class BoardHighlightLayer {
@@ -58,7 +59,17 @@ public:
         bool operator!=(const Arrow& other) const { return !(*this == other); }
     };
 
-    explicit ShogiViewHighlighting(ShogiView* view, QObject* parent = nullptr);
+    /// 描画先ビューとの疎結合ホスト（ShogiView 具象型へ逆依存しない）
+    struct Host {
+        std::function<bool()> hasBoard;
+        std::function<const BoardGeometry&()> geometry;
+        std::function<QRect(QPoint)> fieldRect;
+        std::function<void()> updateAll;
+        std::function<void(const QRect&)> updateRect;
+        std::function<void(const QRegion&)> updateRegion;
+    };
+
+    explicit ShogiViewHighlighting(Host host, QObject* parent = nullptr);
 
     // ──────────────── ハイライト ────────────────
     /// 層のマスを置き換える（変わったマスだけ描き直す）
@@ -88,7 +99,7 @@ private:
     /// マスを描き直す（座標が盤の外なら盤全体）
     void updateSquares(const QList<QPoint>& squares);
 
-    ShogiView* m_view;
+    Host m_host;
 
     // ハイライト/矢印データ
     std::array<QList<QPoint>, kLayerCount> m_layers;

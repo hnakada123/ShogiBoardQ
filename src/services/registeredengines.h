@@ -10,12 +10,7 @@
 
 #include <optional>
 
-/// 登録エンジン1つ（名前はエンジンの id name で、登録時に重複しない）
-struct EngineEntry {
-    QString name;
-    QString path;
-    QString author;
-};
+#include "engineentry.h"
 
 /**
  * @brief 登録エンジンの一覧（登録の順）と、名前・実行ファイルでの検索

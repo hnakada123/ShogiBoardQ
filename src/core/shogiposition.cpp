@@ -2,13 +2,11 @@
 /// @brief 局面の値（SFEN の読み書き・指し手の適用）の実装
 
 #include "shogiposition.h"
-#include "usiposition.h"
 
 #include <QCoreApplication>
 #include <limits>
 
 #include "piecerules.h"
-#include "sfenutils.h"
 
 namespace {
 
@@ -38,7 +36,7 @@ Position::Position()
 
 Position Position::hirate()
 {
-    return *fromSfen(SfenUtils::hirateSfen());
+    return *fromSfen(hirateSfen());
 }
 
 // ============================================================
@@ -143,13 +141,6 @@ bool Position::assignSfen(QStringView sfen, QString* error)
     if (!parsed) return false;
     *this = *parsed;
     return true;
-}
-
-std::optional<Position> Position::fromSfenLike(QStringView text, QString* error)
-{
-    const std::optional<UsiPosition> position = UsiPosition::parse(text, error);
-    if (!position) return std::nullopt;
-    return position->position();
 }
 
 QString Position::sfenAfter(QStringView sfen, QStringView usiMove)

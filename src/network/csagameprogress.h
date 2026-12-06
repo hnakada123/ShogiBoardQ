@@ -20,14 +20,13 @@
  *
  * CsaGameCoordinator が1つだけ持ち、対局条件（Game_Summary）の受信で作り直す。
  * 持ち時間の計算・棋譜の消費時間・終局行の組み立ては、ここの関数が値として返す。
+ * 指し手列（RecordLine）の正本は LiveMatchDriver が保持する。
  * 盤面・時計・サーバーとのやり取りは持たない（GUI やソケットなしで試せる）。
  */
 struct CsaGameProgress {
-    CsaGameSummary summary;  ///< 受信した対局条件
+    CsaGameSummary summary;          ///< 受信した対局条件
     bool isBlackSide = true;         ///< 自分が先手か
-
-    /// この対局の手順（開始局面と指された手。再開局面の手を含み、終局の行は含めない）
-    RecordLine record;
+    Turn currentSideToMove = Turn::Black; ///< 今の手番（開始時は summary.toMove、着手ごとに反転）
 
     int blackTotalMs = 0;            ///< 先手の消費時間の累計
     int whiteTotalMs = 0;            ///< 後手の消費時間の累計
@@ -55,25 +54,18 @@ struct CsaGameProgress {
      */
     void recordMoveTime(bool blackMove, int consumedMs);
 
-    /// 指された手数（再開局面の手を含む）
-    int moveCount() const { return record.moveCount(); }
-    /// 今の手番（手順の最後の局面の手番。手順が無ければ To_Move）
-    Turn sideToMove() const;
-    /// 直前の手の移動先（「同」の判定用。手が無ければ無効な升）
+    /// 今の手番
+    Turn sideToMove() const { return currentSideToMove; }
+
     /**
      * @brief 対局条件の開始局面と再開局面の手順（消費時間つき）を、盤を使わずに作る
      *
      * 同意の前に確かめるための値の計算。読めなければ nullopt で、problem に読めなかった内容を入れる
      */
     std::optional<RecordLine> startLine(QString* problem) const;
-    BoardSquare previousTo() const { return record.destinationOf(record.moveCount()); }
-    /// エンジンに探索させる今の局面（開始局面からの手順。読めなければ nullopt）
-    std::optional<UsiPosition> usiPosition() const { return record.usiPosition(record.moveCount()); }
 
     int totalMs(bool black) const { return black ? blackTotalMs : whiteTotalMs; }
     int remainingMs(bool black) const { return black ? blackRemainingMs : whiteRemainingMs; }
-
-    /// 再開局面の index 手目の消費時間と累計の表記（棋譜欄用）
 
     /**
      * @brief 自分のエンジンに渡す時間の条件

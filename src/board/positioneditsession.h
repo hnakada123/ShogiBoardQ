@@ -8,11 +8,12 @@
 #include <QPoint>
 #include <QString>
 
+#include <functional>
+
 #include "appactivitystate.h"
 #include "shogitypes.h"
 
 class BoardInteractionController;
-class KifuNavigationState;
 class ShogiView;
 
 /**
@@ -34,7 +35,7 @@ public:
     struct Deps {
         ShogiView* view = nullptr;                          ///< 盤（必須）
         BoardInteractionController* board = nullptr;        ///< 盤の操作（必須）
-        const KifuNavigationState* navState = nullptr;      ///< 表示中の手（編集する局面。必須）
+        std::function<QString()> currentSfen;               ///< 表示中の局面（未指定・空なら盤の現在局面）
         AppActivityState* activity = nullptr;               ///< 動作状態（必須）
     };
 

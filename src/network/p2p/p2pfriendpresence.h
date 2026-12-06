@@ -20,6 +20,8 @@
 #include "p2psignature.h"
 #include "peeripc.h"
 
+class P2pIdentityStore;
+class P2pKnownPeers;
 class P2pLobbyService;
 class QTimer;
 
@@ -57,13 +59,16 @@ public:
     static constexpr int kDepositTtlSeconds = 180;
     /// 友だちの在席の知らせの期限の上限（秒。通信プロセスの知らせのトークンの期限と同じ。友だちが書いた期限を
     /// そのまま信じて、いつまでもオンラインと出さない）
-    static constexpr int kPresenceLifetimeSeconds = 300;
+    static constexpr int kPresenceLifetimeSeconds = P2p::Schema::Meet::kPresenceLifetimeSecs;
     /// 同じ友だちの申し込みを、続けて受けるまでの間隔（秒）
     static constexpr int kApplicationIntervalSeconds = 20;
     /// 答えを待っている通信プロセスへの要求の上限（通信プロセスが答えなくても、待ちを増やし続けない）
     static constexpr int kMaxPendingRequests = 256;
 
-    /// lobby・game は非所有（この部品より長く生きること）
+    /// lobby・game・knownPeers・identity は非所有（この部品より長く生きること。knownPeers/identity 省略時は lobby の profile から取得）
+    P2pFriendPresence(P2pLobbyService* lobby, P2pGameCoordinator* game,
+                      P2pKnownPeers* knownPeers, const P2pIdentityStore* identity,
+                      QObject* parent = nullptr);
     P2pFriendPresence(P2pLobbyService* lobby, P2pGameCoordinator* game, QObject* parent = nullptr);
     ~P2pFriendPresence() override;
 
@@ -131,6 +136,8 @@ private:
 
     QPointer<P2pLobbyService> m_lobby;
     QPointer<P2pGameCoordinator> m_game;
+    QPointer<P2pKnownPeers> m_knownPeers;
+    QPointer<const P2pIdentityStore> m_identity;
     ConditionsProvider m_conditions;
     QTimer* m_depositTimer = nullptr;
     QTimer* m_watchTimer = nullptr;

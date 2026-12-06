@@ -53,7 +53,7 @@ inline ThinkingInfoRow thinkingRow(qint64 timeMs, int depth, qint64 nodes, const
 static EngineSearchStatus fullStatus()
 {
     EngineSearchStatus status;
-    status.searchedMove = QStringLiteral("▲２三歩成(24)");
+    status.searchedMove.move = PvText::play(QStringLiteral("k8/9/9/7P1/9/9/9/9/9 b - 1"), {QStringLiteral("2d2c+")});
     status.depth = 12;
     status.seldepth = 18;
     status.nodes = 123456789;
@@ -718,7 +718,8 @@ private slots:
         const QString engineName = QStringLiteral("YaneuraOu NNUE 9.10git 64ZEN2");
         log.setEngineName(engineName);
         EngineSearchStatus status;
-        status.searchedMove = KifuPresentation::bookMove(QStringLiteral("▲９九銀不成(99)"), 99.9);
+        const PvText bookPv = PvText::play(QStringLiteral("k8/9/S8/9/9/9/9/9/9 b - 1"), {QStringLiteral("9c9b")});
+        status.searchedMove = EngineSearchStatus::SearchedMove{bookPv, 99.9};
         log.setStatus(status);
         EngineInfoWidget info;
         info.setModel(&log);
@@ -730,7 +731,8 @@ private slots:
         QCoreApplication::processEvents();
         const auto* searched = bandValue(info, "engineInfoSearched");
         const auto* name = bandValue(info, "engineInfoName");
-        const int fullWidth = QFontMetrics(searched->font()).horizontalAdvance(status.searchedMove);
+        const QString expectedText = KifuPresentation::bookMove(KifuPresentation::pvMove(bookPv, 1), 99.9);
+        const int fullWidth = QFontMetrics(searched->font()).horizontalAdvance(expectedText);
         QVERIFY(searched->width() >= fullWidth);
         QVERIFY(name->width() >= QFontMetrics(name->font()).horizontalAdvance(engineName));
 

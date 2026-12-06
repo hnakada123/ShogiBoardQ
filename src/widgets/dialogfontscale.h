@@ -30,8 +30,8 @@ class DialogFontScale : public QWidget
 public:
     struct Options {
         std::optional<Setting<QSize>> size;     ///< ダイアログの大きさも保存する（値コピー保持）
-        int minSize = 8;
-        int maxSize = 24;
+        int minSize = SettingsCommon::kMinFontSize;
+        int maxSize = SettingsCommon::kMaxFontSize;
         QAbstractButton* decrease = nullptr;    ///< ダイアログが置いた A-（無ければ作る）
         QAbstractButton* increase = nullptr;    ///< ダイアログが置いた A+
         QLabel* sizeLabel = nullptr;            ///< 今の大きさを出すラベル（ボタンを渡したとき）
@@ -54,6 +54,11 @@ public:
     /// 以後に表示するすべての QMessageBox（静的関数で出すものを含む）に文字サイズ操作を付ける。
     /// 文字サイズはメッセージボックス全体で共有して保存する。
     static void installForMessageBoxes(QCoreApplication* app);
+
+    /// 独自描画の盤面など、文字サイズの自動スケーリングから除外するウィジェットに印を付ける
+    static void exclude(QWidget* widget);
+    /// exclude() で対象外にされているか
+    static bool isExcluded(const QWidget* widget);
 
     /// installForMessageBoxes で付けた操作が、表示時にメッセージボックスへ適用する文字（保存済みの大きさ）を返す。
     /// 表示前に本文の幅を測るときに使う。

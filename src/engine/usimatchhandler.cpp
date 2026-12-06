@@ -32,7 +32,7 @@ void UsiMatchHandler::cancelAsync()
     m_pendingInit = PendingInit::None;
     m_immediateRequested = false;
     m_initPosition = {};
-    m_initBookLabel.clear();
+    m_initBookRatio.reset();
 }
 
 void UsiMatchHandler::requestMove(const UsiPosition& position)
@@ -60,7 +60,7 @@ void UsiMatchHandler::requestMove(const UsiPosition& position)
 }
 
 void UsiMatchHandler::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
-                                      const QString& label)
+                                      std::optional<double> bookRatio)
 {
     // 持ち時間に対して、待つ時間はこれだけ残す（時計の精算と盤への反映の間に時間切れにならないように）
     constexpr int kTimeMarginMs = 500;
@@ -70,14 +70,14 @@ void UsiMatchHandler::requestBookMove(const UsiPosition& position, const UsiMove
         m_initPosition = position;
         m_initBookMove = move;
         m_initBookDelayMs = delayMs;
-        m_initBookLabel = label;
+        m_initBookRatio = bookRatio;
         return;
     }
 
     m_position = position;
     const SearchTiming timing = searchTiming(m_position.sideToMove());
     if (timing.expired) return;
-    if (!label.isEmpty()) emit bookMovePresented(label);
+    if (bookRatio.has_value()) emit bookMovePresented(position, move, bookRatio);
     // 先読みしていれば止め、返ってくる bestmove は捨てる
     m_session->cancelSearch();
     m_bookMove = move;
@@ -119,8 +119,8 @@ void UsiMatchHandler::onSessionReady()
         const UsiPosition position = std::move(m_initPosition);
         const UsiMove move = m_initBookMove;
         const int delayMs = m_initBookDelayMs;
-        const QString label = std::move(m_initBookLabel);
-        requestBookMove(position, move, delayMs, label);
+        const std::optional<double> bookRatio = m_initBookRatio;
+        requestBookMove(position, move, delayMs, bookRatio);
         if (immediate) playBookMoveNow();
     }
 }

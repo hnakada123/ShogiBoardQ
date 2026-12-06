@@ -123,17 +123,16 @@ private slots:
         QCOMPARE(TsumeshogiSettings::tsumeshogiGeneratorTargetMoves(), 7);
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.remove();
 
-        // 詰将棋問題一覧: 保存したファイルが無ければ、以前の版が解く画面の設定に書いたファイル
+        // 詰将棋問題一覧: 以前の版が解く画面の設定に書いたファイルは起動時マイグレータで移す
         s.remove(QStringLiteral("TsumeCollection/file"));
         s.setValue(QStringLiteral("TsumePlay/file"), QStringLiteral("/tmp/legacy.sfen"));
-        QCOMPARE(TsumeshogiSettings::lastCollectionFile(), QStringLiteral("/tmp/legacy.sfen"));
         SettingsMigrator::migrateAll();
         QCOMPARE(TsumeshogiSettings::collectionPreferences().lastFile, QStringLiteral("/tmp/legacy.sfen"));
         QVERIFY(!s.contains(QStringLiteral("TsumePlay/file")));
         auto collection = TsumeshogiSettings::collectionPreferences();
         collection.lastFile = QStringLiteral("/tmp/current.sfen");
         TsumeshogiSettings::collectionPreferences.set(collection);
-        QCOMPARE(TsumeshogiSettings::lastCollectionFile(), QStringLiteral("/tmp/current.sfen"));
+        QCOMPARE(TsumeshogiSettings::collectionPreferences().lastFile, QStringLiteral("/tmp/current.sfen"));
         s.remove(QStringLiteral("TsumePlay"));
         s.remove(QStringLiteral("TsumeCollection"));
     }

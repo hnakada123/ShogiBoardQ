@@ -11,23 +11,19 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use base64::engine::general_purpose::STANDARD as B64;
-use base64::Engine;
 use futures::StreamExt;
 use libp2p::identity::Keypair;
 use libp2p::{Multiaddr, PeerId, StreamProtocol, Swarm};
 use sbq_peer_sandbox::SandboxReport;
 use sbq_protocol::frame::GAME_PROTOCOL;
-use sbq_protocol::hash::hex;
 use sbq_protocol::network;
-use serde_json::json;
 use tokio::sync::{mpsc, Semaphore};
 use tokio::task::JoinSet;
 
 use crate::addr::{self, AddrPolicy};
 use crate::game::ConnEvent;
 use crate::ipc::{
-    self, ErrorCode, IpcError, Method, Out, Request, StdinEvent, OUT_CHANNEL_CAPACITY,
+    self, ErrorCode, IpcError, Method, Out, Request, Response, StdinEvent, OUT_CHANNEL_CAPACITY,
 };
 use crate::listen;
 use crate::swarm::{self, PlayerBehaviour, PlayerSwarmOptions, Role};
@@ -37,6 +33,7 @@ mod codes;
 mod conns;
 pub(crate) mod core;
 mod events;
+mod internal;
 mod invites;
 mod meets;
 mod outbound;
@@ -47,7 +44,7 @@ mod reservations;
 mod streams;
 
 use self::core::PeerCore;
-use streams::Internal;
+use self::internal::Internal;
 
 /// 宛先を覚えるピアの上限
 const MAX_ADDR_BOOK_PEERS: usize = 64;
@@ -156,11 +153,11 @@ async fn stdin_task(tx: mpsc::Sender<StdinEvent>) {
 pub async fn run(report: SandboxReport) -> ExitCode {
     let (out_tx, out_rx) = mpsc::channel(OUT_CHANNEL_CAPACITY);
     let writer_handle = tokio::spawn(ipc::writer_task(tokio::io::stdout(), out_rx));
-    let mut out = Out::new(out_tx);
+    let out = Out::new(out_tx);
     let (req_tx, mut req_rx) = mpsc::channel(REQ_CHANNEL_CAPACITY);
     let stdin_handle = tokio::spawn(stdin_task(req_tx));
 
-    let code = run_session(report, &mut out, &mut req_rx).await;
+    let (code, mut out) = run_session(report, out, &mut req_rx).await;
 
     // 送信キューへ積まれた応答をすべて標準出力へ流し切る
     if code == ExitCode::SUCCESS {
@@ -174,48 +171,48 @@ pub async fn run(report: SandboxReport) -> ExitCode {
 
 async fn run_session(
     report: SandboxReport,
-    out: &mut Out,
+    mut out: Out,
     req_rx: &mut mpsc::Receiver<StdinEvent>,
-) -> ExitCode {
+) -> (ExitCode, Out) {
     // hello
     let hello = match req_rx.recv().await {
         Some(StdinEvent::Request(r)) => r,
-        Some(StdinEvent::Eof) | None => return ExitCode::SUCCESS,
-        Some(StdinEvent::Violation) => return ExitCode::from(2),
+        Some(StdinEvent::Eof) | None => return (ExitCode::SUCCESS, out),
+        Some(StdinEvent::Violation) => return (ExitCode::from(2), out),
     };
     out.set_generation(&hello.generation);
     match ipc::params::<ipc::HelloParams>(&hello) {
         Ok(_) => out.result(
             &hello.request_id,
-            json!({
-                "peerVersion": env!("CARGO_PKG_VERSION"),
-                "ipcVersion": ipc::IPC_VERSION,
-                "sandbox": report.to_json(),
-            }),
+            Response::Hello {
+                peer_version: env!("CARGO_PKG_VERSION"),
+                ipc_version: ipc::IPC_VERSION,
+                sandbox: report.to_json(),
+            },
         ),
         Err(e) => out.error(&hello.request_id, &e),
     }
     if !out.drain().await {
-        return ExitCode::SUCCESS;
+        return (ExitCode::SUCCESS, out);
     }
 
     // start（hello の後、start が来るまで待機）
     let mut runtime = loop {
         match req_rx.recv().await {
             Some(StdinEvent::Request(request)) => match request.method {
-                Method::Start => match PlayerRuntime::start(out, &request) {
-                    Ok(rt) => break rt,
+                Method::Start => match PlayerRuntime::prepare(&request) {
+                    Ok(prepared) => break PlayerRuntime::from_prepared(prepared, out, &request.request_id),
                     Err(e) => {
                         out.error(&request.request_id, &e);
                         if !out.drain().await {
-                            return ExitCode::SUCCESS;
+                            return (ExitCode::SUCCESS, out);
                         }
                     }
                 },
                 Method::Shutdown => {
-                    out.result(&request.request_id, json!({}));
+                    out.result(&request.request_id, Response::Empty);
                     let _ = out.drain().await;
-                    return ExitCode::SUCCESS;
+                    return (ExitCode::SUCCESS, out);
                 }
                 _ => {
                     out.error(
@@ -223,24 +220,74 @@ async fn run_session(
                         &IpcError::new(ErrorCode::InvalidState, "start has not been called"),
                     );
                     if !out.drain().await {
-                        return ExitCode::SUCCESS;
+                        return (ExitCode::SUCCESS, out);
                     }
                 }
             },
-            Some(StdinEvent::Eof) | None => return ExitCode::SUCCESS,
-            Some(StdinEvent::Violation) => return ExitCode::from(2),
+            Some(StdinEvent::Eof) | None => return (ExitCode::SUCCESS, out),
+            Some(StdinEvent::Violation) => return (ExitCode::from(2), out),
         }
     };
 
-    // Out の所有権をランタイムへ渡さず借用するか、ここで移して終了時に戻す
     let exit_code = runtime.run_loop(req_rx).await;
     // ランタイムが保持する Out を親へ戻して最終フラッシュさせる
-    *out = runtime.into_out();
-    exit_code
+    (exit_code, runtime.into_out())
+}
+
+struct PreparedRuntime {
+    core: PeerCore,
+    swarm: Swarm<PlayerBehaviour>,
+    role: Role,
+    control: libp2p_stream::Control,
+    conn_events: mpsc::Sender<ConnEvent>,
+    internal: mpsc::Sender<Internal>,
+    accept_gate: Arc<streams::AcceptGate>,
+    tasks: JoinSet<()>,
+    pending_streams: (mpsc::Receiver<ConnEvent>, mpsc::Receiver<Internal>),
 }
 
 impl PlayerRuntime {
-    fn start(out: &mut Out, request: &Request) -> Result<PlayerRuntime, IpcError> {
+    fn from_prepared(prepared: PreparedRuntime, mut out: Out, request_id: &str) -> PlayerRuntime {
+        out.result(
+            request_id,
+            Response::Start {
+                peer_id: prepared.core.local_peer().to_base58(),
+                peer_id_bytes: prepared.core.local_peer().to_bytes(),
+                network_id: prepared.core.network_id(),
+                profile: prepared.core.spec().profile.name(),
+            },
+        );
+
+        PlayerRuntime {
+            core: prepared.core,
+            swarm: prepared.swarm,
+            out,
+            role: prepared.role,
+            control: prepared.control,
+            conn_events: prepared.conn_events,
+            internal: prepared.internal,
+            kdf_limit: Arc::new(Semaphore::new(MAX_CONCURRENT_KDF)),
+            conns: conns::Conns::default(),
+            invites: invites::Invites::default(),
+            presences: presences::Presences::default(),
+            invite_epoch: 0,
+            meets: meets::Meets::default(),
+            game_peer: None,
+            accept_gate: prepared.accept_gate,
+            addr_book: HashMap::new(),
+            reservations: reservations::Reservations::default(),
+            reachability: ipc::Reachability::Unknown,
+            last_status: None,
+            last_second: Instant::now(),
+            shutting_down: false,
+            tasks: prepared.tasks,
+            writer_tasks: JoinSet::new(),
+            delete_tasks: JoinSet::new(),
+            pending_streams: Some(prepared.pending_streams),
+        }
+    }
+
+    fn prepare(request: &Request) -> Result<PreparedRuntime, IpcError> {
         let p: ipc::StartParams = ipc::params(request)?;
         if !network::is_valid_name(&p.network_name) {
             return Err(IpcError::invalid_request("invalid networkName"));
@@ -286,46 +333,16 @@ impl PlayerRuntime {
         let mut core = PeerCore::new(local_peer, spec, policy);
         core.connect_nodes(&mut swarm, &p.bootstrap);
 
-        out.result(
-            &request.request_id,
-            json!({
-                "peerId": core.local_peer().to_base58(),
-                "peerIdBytes": B64.encode(core.local_peer().to_bytes()),
-                "networkId": hex(&core.network_id()),
-                "profile": spec.profile.name(),
-            }),
-        );
-
-        // Out を一時ダミーと交換して PlayerRuntime に所有させる
-        let (dummy_tx, _) = mpsc::channel(1);
-        let moved_out = std::mem::replace(out, Out::new(dummy_tx));
-
-        Ok(PlayerRuntime {
+        Ok(PreparedRuntime {
             core,
             swarm,
-            out: moved_out,
             role,
             control,
             conn_events: conn_tx,
             internal: internal_tx,
-            kdf_limit: Arc::new(Semaphore::new(MAX_CONCURRENT_KDF)),
-            conns: conns::Conns::default(),
-            invites: invites::Invites::default(),
-            presences: presences::Presences::default(),
-            invite_epoch: 0,
-            meets: meets::Meets::default(),
-            game_peer: None,
             accept_gate,
-            addr_book: HashMap::new(),
-            reservations: reservations::Reservations::default(),
-            reachability: ipc::Reachability::Unknown,
-            last_status: None,
-            last_second: Instant::now(),
-            shutting_down: false,
             tasks,
-            writer_tasks: JoinSet::new(),
-            delete_tasks: JoinSet::new(),
-            pending_streams: Some((conn_rx, internal_rx)),
+            pending_streams: (conn_rx, internal_rx),
         })
     }
 

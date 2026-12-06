@@ -1,7 +1,7 @@
 #include "tsumecollection.h"
-#include "enginemovevalidator.h"
 #include "positioncollectionfile.h"
 #include "positionvalidator.h"
+#include "tsumepositionops.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -107,18 +107,9 @@ QString TsumeCollection::positionId(const QString& sfen)
 bool TsumeCollection::validMateLine(const QString& sfen, const QStringList& pv)
 {
     if (pv.isEmpty() || pv.size() % 2 != 1) return false;
-    std::optional<Position> position = Position::fromSfen(sfen);
+    const std::optional<Position> position = Position::fromSfen(sfen);
     if (!position || PositionValidator::boardProblem(*position) != PositionValidator::Problem::None) return false;
-    const Turn attacker = position->sideToMove();
-    EngineMoveValidator::Context ctx = EngineMoveValidator::load(*position);
-    for (const QString& text : pv) {
-        // 攻方の手はすべて王手で、どの手も合法手
-        const bool attack = ctx.turn == attacker;
-        const std::optional<UsiMove> move = UsiMove::parse(text);
-        if (!move || !EngineMoveValidator::applyIfLegal(ctx, *position, *move)) return false;
-        if (attack && EngineMoveValidator::checkCount(ctx) == 0) return false;
-    }
-    return EngineMoveValidator::checkCount(ctx) > 0 && EngineMoveValidator::legalMoveCount(ctx) == 0;
+    return TsumePositionOps::validateMateLine(sfen, pv).valid;
 }
 
 TsumeCollection::Result TsumeCollection::parse(const QString& text, const std::atomic_bool* cancel)

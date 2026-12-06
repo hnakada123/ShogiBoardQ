@@ -323,6 +323,15 @@ words! {
 }
 
 words! {
+    /// 招待の種類（inspectInvite の応答の kind）
+    InviteKind {
+        Invite => schema::invite_kinds::INVITE,
+        LanCode => schema::invite_kinds::LAN_CODE,
+        NodeCode => schema::invite_kinds::NODE_CODE,
+    }
+}
+
+words! {
     /// エラーの応答の code（ipc.md 2章の表）
     ErrorCode {
         InvalidRequest => schema::error_codes::INVALID_REQUEST,
@@ -376,11 +385,126 @@ impl From<InviteError> for IpcError {
     }
 }
 
+/// 要求の成功応答（フィールド名と JSON 化はここだけ）
+#[derive(Clone, Debug)]
+pub enum Response {
+    Empty,
+    Hello {
+        peer_version: &'static str,
+        ipc_version: u64,
+        sandbox: Value,
+    },
+    Start {
+        peer_id: String,
+        peer_id_bytes: Vec<u8>,
+        network_id: [u8; 32],
+        profile: &'static str,
+    },
+    InviteCreated {
+        invite: String,
+        code: String,
+        expires_at: u64,
+        address_count: usize,
+    },
+    InviteInspected {
+        kind: InviteKind,
+        peer_id: String,
+        expires_at: u64,
+        address_count: usize,
+        usable_address_count: usize,
+        private_addresses: Vec<String>,
+    },
+    Connection(u64),
+    PresenceCreated {
+        presence: Vec<u8>,
+        id: u64,
+        expires_at: u64,
+        address_count: usize,
+    },
+    MeetStored {
+        stored: usize,
+    },
+    MeetBlobs {
+        blobs: Vec<Vec<u8>>,
+    },
+}
+
+impl Response {
+    pub fn to_json(&self) -> Value {
+        match self {
+            Response::Empty => json!({}),
+            Response::Hello {
+                peer_version,
+                ipc_version,
+                sandbox,
+            } => json!({
+                "peerVersion": peer_version,
+                "ipcVersion": ipc_version,
+                "sandbox": sandbox,
+            }),
+            Response::Start {
+                peer_id,
+                peer_id_bytes,
+                network_id,
+                profile,
+            } => json!({
+                "peerId": peer_id,
+                "peerIdBytes": B64.encode(peer_id_bytes),
+                "networkId": sbq_protocol::hash::hex(network_id),
+                "profile": profile,
+            }),
+            Response::InviteCreated {
+                invite,
+                code,
+                expires_at,
+                address_count,
+            } => json!({
+                "invite": invite,
+                "code": code,
+                "expiresAt": expires_at.to_string(),
+                "addressCount": address_count,
+            }),
+            Response::InviteInspected {
+                kind,
+                peer_id,
+                expires_at,
+                address_count,
+                usable_address_count,
+                private_addresses,
+            } => json!({
+                "kind": kind.as_str(),
+                "peerId": peer_id,
+                "expiresAt": expires_at.to_string(),
+                "addressCount": address_count,
+                "usableAddressCount": usable_address_count,
+                "privateAddresses": private_addresses,
+            }),
+            Response::Connection(conn) => json!({ "connection": conn.to_string() }),
+            Response::PresenceCreated {
+                presence,
+                id,
+                expires_at,
+                address_count,
+            } => json!({
+                "presence": B64.encode(presence),
+                "id": id.to_string(),
+                "expiresAt": expires_at.to_string(),
+                "addressCount": address_count,
+            }),
+            Response::MeetStored { stored } => json!({ "stored": stored }),
+            Response::MeetBlobs { blobs } => {
+                let encoded: Vec<String> = blobs.iter().map(|b| B64.encode(b)).collect();
+                json!({ "blobs": encoded })
+            }
+        }
+    }
+}
+
 /// 要求の処理の結果（エラーでないとき）
 #[derive(Debug)]
 pub enum Reply {
     /// 応答をすぐ返す
-    Now(Value),
+    Now(Response),
     /// 応答は、主ループの外の処理（鍵の導出・協力ノードとのやり取り）を終えてから返す
     Later,
 }
@@ -552,12 +676,12 @@ impl Out {
         }
     }
 
-    pub fn result(&mut self, request_id: &str, result: Value) {
+    pub fn result(&mut self, request_id: &str, result: Response) {
         let v = json!({
             "protocolVersion": IPC_VERSION,
             "processGeneration": &self.generation,
             "requestId": request_id,
-            "result": result,
+            "result": result.to_json(),
         });
         self.send_value(&v, None);
     }

@@ -3,11 +3,11 @@
 
 #include "csagamecoordinator.h"
 
+#include "csaengineplayer.h"
 #include "csamoveconverter.h"
 #include "csaverdictwait.h"
 #include "gameboard.h"
 #include "logcategories.h"
-#include "matchengineseat.h"
 #include "matchrecordsink.h"
 #include "shogiboard.h"
 #include "shogiclock.h"
@@ -176,7 +176,7 @@ bool CsaGameCoordinator::sendHumanMove(const UsiMove& move)
     const QString csaMove = CsaMoveConverter::toCsa(move, mySide, m_driver.gameBoard()->board()->position());
     if (csaMove.isEmpty() || !m_client->sendMove(csaMove)) return false;
     // 駒を置いた時点に合わせて時計を止め、駒音を鳴らす（盤面はサーバー確認後に更新）
-    m_driver.notifyMoveSent(mySide, m_progress.moveCount() + 1, std::nullopt, true);
+    m_driver.notifyMoveSent(mySide, m_driver.currentPly() + 1, std::nullopt, true);
     return true;
 }
 
@@ -224,7 +224,7 @@ void CsaGameCoordinator::declareWin()
 void CsaGameCoordinator::forceImmediateMove()
 {
     if (m_phase != Phase::Playing || isHumanPlayer() || !isMyTurn()) return;
-    if (m_engineSeat) m_engineSeat->moveNow();
+    if (m_engine) m_engine->moveNow();
 }
 
 void CsaGameCoordinator::sendRawCommand(const QString& command)
@@ -320,26 +320,24 @@ void CsaGameCoordinator::onLogoutCompleted()
 
 void CsaGameCoordinator::startEngine()
 {
-    if (!m_engineSeat) {
-        m_engineSeat = new MatchEngineSeat(m_engines, this);
-        connect(m_engineSeat, &MatchEngineSeat::initialized, this, &CsaGameCoordinator::onEngineInitialized);
-        connect(m_engineSeat, &MatchEngineSeat::errorOccurred, this, &CsaGameCoordinator::onEngineError);
-        connect(m_engineSeat, &MatchEngineSeat::resigned, this, &CsaGameCoordinator::onEngineResigned);
-        connect(m_engineSeat, &MatchEngineSeat::declaredWin, this, &CsaGameCoordinator::onEngineDeclaredWin);
-        connect(m_engineSeat, &MatchEngineSeat::moveReady, this, &CsaGameCoordinator::onEngineMoveReady);
+    if (!m_engine) {
+        m_engine = new CsaEnginePlayer(m_engines, this);
+        connect(m_engine, &CsaEnginePlayer::initialized, this, &CsaGameCoordinator::onEngineInitialized);
+        connect(m_engine, &CsaEnginePlayer::errorOccurred, this, &CsaGameCoordinator::onEngineError);
+        connect(m_engine, &CsaEnginePlayer::resigned, this, &CsaGameCoordinator::onEngineResigned);
+        connect(m_engine, &CsaEnginePlayer::declaredWin, this, &CsaGameCoordinator::onEngineDeclaredWin);
+        connect(m_engine, &CsaEnginePlayer::moveReady, this, &CsaGameCoordinator::onEngineMoveReady);
     }
-    MatchEngineSeat::Params params;
-    params.enginePath = m_options.enginePath;
-    if (params.enginePath.isEmpty()) {
+    if (m_options.enginePath.isEmpty()) {
         onEngineError(tr("エンジンパスが指定されていません"));
         return;
     }
-    params.slot = 1;
-    params.side = m_progress.isBlackSide ? Turn::Black : Turn::White;
-    params.engineName = m_options.engineName;
-    params.role = QStringLiteral("CSA");
-    params.timeSource = this;
-    m_engineSeat->start(params);
+    m_engine->start(m_options.enginePath, m_options.engineName,
+                    m_progress.isBlackSide ? Turn::Black : Turn::White,
+                    [this](bool pondering) {
+                        return m_progress.engineTiming(pondering, elapsedThisTurn(m_progress.sideToMove()),
+                                                       m_options.thinkingMarginMs);
+                    });
 }
 
 void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
@@ -377,9 +375,9 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
         m_client->reject(summary.gameId);
         return;
     }
-    m_progress.record = *startLine;
+    m_initialRecord = *startLine;
 
-    if (!isHumanPlayer() && (!m_engineSeat || (!m_engineSeat->isReady() && !m_engineSeat->isInitializing()))) {
+    if (!isHumanPlayer() && (!m_engine || (!m_engine->isReady() && !m_engine->isInitializing()))) {
         startEngine();
         if (gameState() != GameState::WaitingForAgree) return;
     }
@@ -391,7 +389,7 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
 void CsaGameCoordinator::agreeToSummary()
 {
     if (gameState() != GameState::WaitingForAgree) return;
-    if (m_engineSeat && m_engineSeat->isInitializing()) return;
+    if (m_engine && m_engine->isInitializing()) return;
     if (m_lastGameEnd.isValid() && m_lastGameEnd.elapsed() < kMinGameIntervalMs) {
         m_agreeDelay->start(static_cast<int>(kMinGameIntervalMs - m_lastGameEnd.elapsed()));
         return;
@@ -419,7 +417,7 @@ void CsaGameCoordinator::onGameStarted(const QString& gameId)
     LiveMatchDriver::StartParams params;
     params.activity = AppActivityState::Activity::DuringCsaGame;
     params.clockMode = LiveMatchDriver::ClockMode::Mirror;
-    params.initialRecord = m_progress.record;
+    params.initialRecord = m_initialRecord;
     params.recordStart = recordStart();
     params.timeControl = summary.timeControl();
     params.loseOnTimeout = false;
@@ -441,7 +439,7 @@ void CsaGameCoordinator::onGameStarted(const QString& gameId)
 MatchRecordStart CsaGameCoordinator::recordStart() const
 {
     MatchRecordStart start;
-    start.startSfen = m_progress.record.startSfen;
+    start.startSfen = m_initialRecord.startSfen;
     start.players.seat(Turn::Black).humanName = m_progress.summary.blackName;
     start.players.seat(Turn::White).humanName = m_progress.summary.whiteName;
     start.timeControl = m_progress.summary.timeControl();
@@ -484,7 +482,7 @@ bool CsaGameCoordinator::applyConfirmedMove(const QString& move, int consumedTim
     if (m_phase != Phase::Playing || !m_driver.gameBoard() || failIfVerdictPending()) return false;
     const int maxMoves = m_progress.summary.maxMoves;
     const int limit = maxMoves > 0 ? qMin(maxMoves + 1, CsaGameSummary::kMaxGameMoves) : CsaGameSummary::kMaxGameMoves;
-    if (m_progress.moveCount() >= limit) {
+    if (m_driver.currentPly() >= limit) {
         failGame(tr("手数の上限（%1手）を超えたので対局を中断しました").arg(limit));
         return false;
     }
@@ -524,7 +522,6 @@ bool CsaGameCoordinator::applyConfirmedMove(const QString& move, int consumedTim
     }
 
     m_progress = std::move(next);
-    m_progress.record.entries.append(*committed);
     m_turnTimer.start();
     return true;
 }
@@ -545,14 +542,14 @@ void CsaGameCoordinator::onMoveConfirmed(const QString& move, int consumedTimeMs
 
 void CsaGameCoordinator::startEngineThinking()
 {
-    if (!m_engineSeat || !m_engineSeat->isReady() || isHumanPlayer()) return;
-    const std::optional<UsiPosition> position = m_progress.usiPosition();
+    if (!m_engine || !m_engine->isReady() || isHumanPlayer()) return;
+    const std::optional<UsiPosition> position = m_driver.usiPosition();
     if (!position) {
         emit logMessage(tr("エンジンに送る局面を作れません"), true);
         return;
     }
     qCDebug(lcNetwork) << "engine starts thinking";
-    m_engineSeat->requestMove(*position);
+    m_engine->requestMove(*position);
 }
 
 void CsaGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
@@ -576,7 +573,7 @@ void CsaGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
     }
     qCDebug(lcNetwork).noquote() << "engine move in CSA format:" << csaMove;
     if (m_client->sendMove(csaMove)) {
-        emit engineMovePlayed(mySide, m_progress.moveCount() + 1, result.score);
+        emit engineMovePlayed(mySide, m_driver.currentPly() + 1, result.score);
     }
 }
 
@@ -625,7 +622,7 @@ void CsaGameCoordinator::endGame(CsaClient::GameResult result, CsaClient::GameEn
     ending.releaseActivity = false; // publishGameState() で接続中へ移すか解放する
     ending.explicitEndingEntry = m_progress.endRecord(result, cause, blackToMove, actualConsumedTimeMs);
     ending.beforeFinishRecord = [this, &endInfo, isBlackSide]() {
-        if (m_engineSeat) m_engineSeat->finishMatch(endInfo, isBlackSide ? Turn::Black : Turn::White, true);
+        if (m_engine) m_engine->finish(endInfo, isBlackSide ? Turn::Black : Turn::White);
         m_series->finishGame();
         m_lastGameEnd.start();
     };
@@ -657,14 +654,6 @@ void CsaGameCoordinator::reconnectForNextGame()
     if (m_client->connectionState() != CsaClient::ConnectionState::Disconnected) return;
     emit logMessage(tr("次の対局のために再接続します（%1局目まで終了）").arg(m_series->completedGames()));
     connectForGame();
-}
-
-MatchSearchTiming CsaGameCoordinator::snapshot(Turn side, bool pondering) const
-{
-    UsiGoTimeInput input = m_progress.engineTiming(pondering, elapsedThisTurn(m_progress.sideToMove()),
-                                                   m_options.thinkingMarginMs);
-    input.sideToMove = side;
-    return MatchSearchTiming::fromInput(input);
 }
 
 qint64 CsaGameCoordinator::elapsedThisTurn(Turn side) const
@@ -711,7 +700,7 @@ void CsaGameCoordinator::onEngineInitialized()
 
 void CsaGameCoordinator::onEngineError(const QString& message)
 {
-    if (m_engineSeat) m_engineSeat->release();
+    if (m_engine) m_engine->release();
     emit logMessage(message, true);
     failGame(message);
 }
@@ -731,6 +720,8 @@ void CsaGameCoordinator::cleanup()
 {
     m_verdict->clear();
     m_agreeDelay->stop();
-    if (m_engineSeat) m_engineSeat->release();
+    if (m_engine) m_engine->release();
     m_client->disconnectFromServer();
+    m_driver.reset();
+    m_initialRecord = {};
 }

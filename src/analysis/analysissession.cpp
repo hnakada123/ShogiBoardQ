@@ -26,7 +26,7 @@ AnalysisSession::~AnalysisSession() = default;
 
 Usi* AnalysisSession::engine() const
 {
-    return m_engine.data();
+    return m_lease.engine();
 }
 
 bool AnalysisSession::isShutdownInProgress() const
@@ -55,7 +55,6 @@ bool AnalysisSession::start(const AnalysisOptions& opt)
     // エンジンは E1 の枠に置く（対局の手番は持たない）
     m_lease = m_deps.engines->acquire(this, 1, opt.engineName);
     Usi* engine = m_lease.engine();
-    m_engine = engine;
     connect(engine, &Usi::errorOccurred, this, &AnalysisSession::onEngineError);
 
     m_position = opt.position;
@@ -83,12 +82,13 @@ bool AnalysisSession::start(const AnalysisOptions& opt)
 
 void AnalysisSession::startSearch()
 {
-    if (!m_engine) return;
+    Usi* currentEngine = engine();
+    if (!currentEngine) return;
     if (m_mode == Mode::Tsume) {
         if (m_mateOracle) m_mateOracle->ask(m_position, m_byoyomiMs);
         return;
     }
-    m_engine->startConsideration(m_position, m_byoyomiMs, m_multiPV);
+    currentEngine->startConsideration(m_position, m_byoyomiMs, m_multiPV);
     emit considerationSearchStarted();
 }
 
@@ -124,11 +124,10 @@ AnalysisSession::Mode AnalysisSession::endSession()
     m_state = State::Idle;
     // 詰みの問い合わせの部品を先に消す（借りた接続は止めない。枠を空けるときに止まる）
     m_mateOracle.reset();
-    if (m_engine) {
-        disconnect(m_engine, nullptr, this, nullptr);
-        disconnect(m_engine->session(), nullptr, this, nullptr);
+    if (Usi* currentEngine = engine()) {
+        disconnect(currentEngine, nullptr, this, nullptr);
+        disconnect(currentEngine->session(), nullptr, this, nullptr);
     }
-    m_engine.clear();
     // 枠を空ける（quit を送る。思考情報・通信ログの表示は残す）
     m_lease.reset();
     return previous;
@@ -176,7 +175,7 @@ void AnalysisSession::requestConsiderationRestart()
 {
     if (m_mode != Mode::Consideration) return;
     emit considerationResultsCleared();
-    if (!m_engine) return;
+    if (!engine()) return;
     // 探索中なら、エンジンの側で止めて結果を捨ててから始める（初期化中なら最後の依頼だけを初期化の後で始める）
     m_state = State::Searching;
     startSearch();

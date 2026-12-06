@@ -3,18 +3,16 @@
 
 #include "kifuexportcommon.h"
 
+#include "kifutextdecoder.h"
+#include "shoginotation.h"
+
 #include <QRegularExpression>
 
 namespace KifuExportCommon {
 
 QString singleLine(const QString& text)
 {
-    QString out = text;
-    for (QChar& ch : out) {
-        const char16_t u = ch.unicode();
-        if ((u < 0x20 && u != u'\t') || u == 0x7F) ch = QLatin1Char(' ');
-    }
-    return out;
+    return KifuTextDecoder::sanitizeSingleLine(text);
 }
 
 QStringList splitLines(const QString& text)
@@ -32,7 +30,7 @@ QString fwColonLine(const QString& key, const QString& value)
 
 QString removeTurnMarker(const QString& move)
 {
-    if (move.startsWith(QStringLiteral("▲")) || move.startsWith(QStringLiteral("△"))) return move.mid(1);
+    if (!move.isEmpty() && ShogiNotation::isTurnMark(move.front())) return move.mid(1);
     return move;
 }
 

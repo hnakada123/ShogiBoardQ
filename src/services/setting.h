@@ -219,6 +219,9 @@ public:
         SettingsNotifier::instance().notifySettingChanged(m_arrayKey);
     }
 
+    const QString& arrayKey() const { return m_arrayKey; }
+    const char* itemKey() const { return m_itemKey; }
+
 private:
     QString m_arrayKey;
     const char* m_itemKey;

@@ -2,7 +2,12 @@
 /// @brief エラー・情報の知らせをダイアログで出す NotificationPresenter の実装
 
 #include "notificationpresenter.h"
+
+#include <QFontMetrics>
+#include <QGuiApplication>
 #include <QMessageBox>
+#include <QScreen>
+#include <QWidget>
 
 namespace {
 // 通知はメインスレッドからのみ表示する（UI アクセスはメインスレッド限定）
@@ -61,6 +66,27 @@ void NotificationPresenter::showInformation(const QString& title, const QString&
 QMessageBox* NotificationPresenter::information(QWidget* parent, const QString& title, const QString& message, Wait wait)
 {
     return show(parent, Kind::Information, title, message, wait);
+}
+
+void NotificationPresenter::informationWide(QWidget* parent, const QString& title, const QString& message,
+                                            const QFont& measureFont)
+{
+    if (s_activeCapture != nullptr) {
+        s_activeCapture->m_notices.append(message);
+        return;
+    }
+    QMessageBox box(QMessageBox::Information, title, message, QMessageBox::Ok, parent);
+    box.setTextFormat(Qt::PlainText);
+    // QMessageBox の既定の幅では記号と説明が途中で折り返されるため、一番長い行が収まる幅にする（画面幅の 2/3 まで）
+    int widest = 0;
+    const QFontMetrics metrics(measureFont == QFont() ? box.font() : measureFont);
+    const QStringList lines = message.split(QLatin1Char('\n'));
+    for (const QString& line : lines) widest = qMax(widest, metrics.horizontalAdvance(line));
+    if (const QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen()) {
+        widest = qMin(widest, screen->availableGeometry().width() * 2 / 3);
+    }
+    box.setStyleSheet(QStringLiteral("QLabel#qt_msgbox_label { min-width: %1px; }").arg(widest + 8));
+    box.exec();
 }
 
 void NotificationPresenter::replaceInformation(QPointer<QMessageBox>& previous, QWidget* parent, const QString& title,

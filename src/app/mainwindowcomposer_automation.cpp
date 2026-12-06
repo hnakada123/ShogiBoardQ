@@ -5,7 +5,7 @@
 #include "p2pgameuicontroller.h"
 #endif
 #include "mainwindowcomposer.h"
-#include "mainwindow.h"
+#include <QMainWindow>
 
 #include "analysissession.h"
 #include "automationactionpolicy.h"
@@ -63,7 +63,8 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath)
     };
     ctx.quitApplication = [this]() {
         // 自動化からの終了では未保存確認ダイアログを出さない
-        m_window.quitWithoutConfirmation();
+        if (m_quitWithoutConfirmation) m_quitWithoutConfirmation();
+        else m_window.close();
     };
     AutomationCommands::registerAll(server->dispatcher(), ctx);
 

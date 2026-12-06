@@ -55,7 +55,7 @@ def _spec(kind: str, name: str, **changes: Any) -> dict[str, Any]:
 
 
 JOB_ID = {"type": "string", "minLength": 1, "description": "Job id returned by the tool that started the job."}
-ABS_PATH_DESC = "Absolute path inside an allowed directory (default: the user's home directory)."
+ABS_PATH_DESC = "Absolute path inside an allowed directory (default: ~/ShogiBoardQ-MCP)."
 MAX_PV_MOVES = {
     "type": "integer",
     "minimum": 1,
@@ -425,12 +425,13 @@ PHASE1_TOOLS: list[types.Tool] = [
         "Verify tsume problem",
         "Check a tsume shogi problem for a unique solution of the given length using a registered engine that "
         "supports 'go mate'. Returns unique (main line included), multiple (a cook exists), nomate, wrong_length, "
+        "surplus (attacker has unused hand pieces when require_no_surplus is true), "
         "unknown (time budget exhausted) or invalid. Runs synchronously; keep timeout_seconds small.",
         # The call waits for the result, so the budget is shorter than the CLI allows
         output_schema={
             "type": "object",
             "properties": {
-                "status": {"type": "string", "enum": ["unique", "multiple", "nomate", "wrong_length", "unknown", "invalid"]},
+                "status": {"type": "string", "enum": ["unique", "multiple", "nomate", "wrong_length", "surplus", "unknown", "invalid"]},
                 "pv": {"type": "array", "items": {"type": "string"}},
                 "queries": {"type": "integer"},
                 "elapsed_ms": {"type": "number"},
@@ -491,6 +492,8 @@ PHASE2_TOOLS: list[types.Tool] = [
         {"type": "object", "properties": {"ui_state": {"type": "string"}, "play_mode": {"type": "string"},
                                           "current_ply": {"type": "integer"}, "total_plies": {"type": "integer"},
                                           "kifu_file": {"type": "string"}, "dirty": {"type": "boolean"},
+                                          "board_flipped": {"type": "boolean"}, "sfen": {"type": "string"},
+                                          "engines": {"type": "object"},
                                           "dialogs": {"type": "array"}, "csa": {"type": "object"}},
          "required": ["ui_state"]},
         read_only=True,
@@ -736,7 +739,8 @@ PHASE2_TOOLS: list[types.Tool] = [
         "Save a PNG screenshot of the ShogiBoardQ main window (target='main') or of an open dialog identified "
         "by its object name, selector or window title, and return the file path.",
         output_schema={"type": "object", "properties": {"path": {"type": "string"}, "width": {"type": "integer"},
-                                                        "height": {"type": "integer"}}, "required": ["path"]},
+                                                        "height": {"type": "integer"}, "target": {"type": "string"}},
+                       "required": ["path"]},
         op=("method", "screenshot.capture"),
         override={"output_dir": {"description": "Directory for the PNG. Defaults to SHOGIBOARDQ_OUTPUT_DIR or a temp "
                                                 "directory. " + ABS_PATH_DESC}},

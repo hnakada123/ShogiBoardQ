@@ -13,15 +13,14 @@ namespace {
 constexpr int kMaxOffersBeforeAnswer = 2;
 constexpr int kMaxOffersAskedPerPly = 8;
 
-/// 接続ID（双方の乱数を先手・後手の順に並べて作る。実装仕様 8.3節）
-QByteArray connectionIdOf(const QByteArray& gameId, Turn me, const QByteArray& myRandom,
-                          const QByteArray& opponentRandom)
+} // namespace
+
+QByteArray Match::connectionIdFor(const QByteArray& gameId, Turn me, const QByteArray& myRandom,
+                                  const QByteArray& opponentRandom)
 {
     const auto [black, white] = inSideOrder(me, myRandom, opponentRandom);
     return connectionId(gameId, black, white);
 }
-
-} // namespace
 
 void Match::ResultExchange::clearProposals()
 {
@@ -52,7 +51,7 @@ Match::Match(MatchSetup setup, SigningKey sessionKey, const SigningKey* playerKe
     , m_persist(std::move(persist))
     , m_gameId(m_setup.agreement.gameId())
     , m_line(m_gameId)
-    , m_control(m_gameId, connectionIdOf(m_gameId, me(), m_setup.myConnectionRandom, m_setup.opponentConnectionRandom))
+    , m_control(m_gameId, connectionIdFor(m_gameId, me(), m_setup.myConnectionRandom, m_setup.opponentConnectionRandom))
 {
     m_requestId = qMax<quint64>(1, m_setup.nextRequestId);
 }
@@ -188,6 +187,15 @@ bool Match::isMyTurn() const
 {
     if (m_line.isEmpty()) return false;
     return m_line.sideToMove() == me();
+}
+
+bool Match::hasMyTurnRunOutOfTime(qint64 slackMs) const
+{
+    if (!isMyTurn() || hasPendingMove()) return false;
+    const GameState& state = lastState();
+    const qint64 budget =
+        static_cast<qint64>(state.mainMs(me())) + static_cast<qint64>(m_setup.terms.byoyomiMs);
+    return myTurnSpentMs() + slackMs >= budget;
 }
 
 qint64 Match::reconnectTotalMs() const

@@ -2,7 +2,7 @@
 /// @brief 通信プロセスの起動のしかたの実装（Windows AppContainer）
 
 #include "peerconfinement.h"
-#include "p2pschema_generated.h"
+#include "peeripcschema_generated.h"
 
 #include <QDir>
 #include <QProcess>
@@ -48,6 +48,16 @@ struct alignas(DWORD) SidBuffer : std::array<BYTE, SECURITY_MAX_SID_SIZE> {
 QString winError(const char* what, DWORD code = GetLastError())
 {
     return QStringLiteral("%1 failed (%2)").arg(QLatin1String(what)).arg(code);
+}
+
+QString readLocalAppData(QString* error)
+{
+    const QString localAppData = qEnvironmentVariable("LOCALAPPDATA");
+    if (localAppData.isEmpty() || localAppData.contains(QLatin1Char('='))) {
+        *error = QStringLiteral("LOCALAPPDATA is not set");
+        return {};
+    }
+    return localAppData;
 }
 
 class ProfileLock
@@ -255,11 +265,8 @@ bool WindowsConfinement::prepare(const QString& executable, Reach reach, QString
         *error = winError("GetSystemWindowsDirectory");
         return false;
     }
-    const QString localAppData = qEnvironmentVariable("LOCALAPPDATA");
-    if (localAppData.isEmpty() || localAppData.contains(QLatin1Char('='))) {
-        *error = QStringLiteral("LOCALAPPDATA is not set");
-        return false;
-    }
+    const QString localAppData = readLocalAppData(error);
+    if (localAppData.isEmpty()) return false;
     m_environment = L"LOCALAPPDATA=" + localAppData.toStdWString();
     m_environment.push_back(L'\0');
     m_environment += L"SystemRoot=" + std::wstring(buffer.data(), length);
@@ -299,11 +306,8 @@ void WindowsConfinement::resume()
 
 bool WindowsConfinement::acquireProfile(QString* error)
 {
-    const QString localAppData = qEnvironmentVariable("LOCALAPPDATA");
-    if (localAppData.isEmpty() || localAppData.contains(QLatin1Char('='))) {
-        *error = QStringLiteral("LOCALAPPDATA is not set");
-        return false;
-    }
+    const QString localAppData = readLocalAppData(error);
+    if (localAppData.isEmpty()) return false;
     const QString leaseDir = QDir(localAppData).filePath(QStringLiteral("ShogiBoardQ"));
     if (!QDir().mkpath(leaseDir)) {
         *error = QStringLiteral("creating AppContainer lease directory failed");

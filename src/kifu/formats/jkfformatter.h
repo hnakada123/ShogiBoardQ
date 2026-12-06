@@ -8,7 +8,6 @@
 #include <QString>
 #include "recordtime.h"
 
-#include "kifubranchnode.h"
 #include "shogitypes.h"
 #include "usimove.h"
 

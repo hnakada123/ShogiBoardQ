@@ -47,6 +47,7 @@ public:
 
     /// 盤の操作（deps.board）の行き先になる
     explicit BoardMoveController(const Deps& deps, QObject* parent = nullptr);
+    ~BoardMoveController() override;
 
     // --- BoardInputRoute ---
     bool acceptsInput() const override;

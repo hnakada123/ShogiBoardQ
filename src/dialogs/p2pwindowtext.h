@@ -11,6 +11,7 @@
 
 #include "p2pevidenceverifier.h"
 #include "p2pframes.h"
+#include "p2pgamecoordinator.h"
 #include "p2plobbyservice.h"
 #include "p2pmatch.h"
 #include "peerprocess.h"
@@ -66,6 +67,8 @@ public:
     static QString unusableInviteText(PeerIpc::InviteKind kind, bool relayOnly);
     /// 日時（UNIX 秒。招待の期限・ビルドの使用期限）
     static QString dateTimeText(quint64 seconds);
+    /// 自分のエンジンについての知らせの文言
+    static QString engineNoticeText(P2pGameCoordinator::EngineNoticeKind kind, const QString& detail);
 };
 
 #endif // P2PWINDOWTEXT_H

@@ -76,7 +76,7 @@ private slots:
     {
         AppActivityState activity;
         AppCapabilities::Context ctx;
-        ctx.localGameHasHuman = true;
+        ctx.activeChannelHasHuman = true;
         OperationPolicy opPolicy({&activity, nullptr, nullptr, &ctx});
         UiStatePolicyManager::Deps deps;
         deps.activity = &activity;
@@ -425,7 +425,7 @@ private slots:
     void gameResign_enabledDuringGameOrCsa()
     {
         AppCapabilities::Context ctx;
-        ctx.localGameHasHuman = true;
+        ctx.activeChannelHasHuman = true;
         Policy p({}, ctx);
         verifyEnabled(p, S::DuringGame, E::GameResign, "GameResign");
         verifyEnabled(p, S::DuringCsaGame, E::GameResign, "GameResign");
@@ -460,7 +460,7 @@ private slots:
         }
 
         AppCapabilities::Context ctx;
-        ctx.localGameHasHuman = hasHuman;
+        ctx.activeChannelHasHuman = hasHuman;
         Policy p(deps, ctx);
         UiStatePolicyManager& mgr = p.mgr;
         for (const auto state : {S::Idle, S::DuringGame, S::DuringCsaGame, S::DuringAnalysis,
@@ -482,12 +482,12 @@ private slots:
         }
 
         // 次の対局では最新の対局者で有効・無効を再判定する。
-        p.ctx.localGameHasHuman = true;
+        p.ctx.activeChannelHasHuman = true;
         p.set(S::DuringGame);
         QVERIFY(ui.actionUndoMove->isEnabled());
         QVERIFY(ui.actionResign->isEnabled());
         p.set(S::Idle);
-        p.ctx.localGameHasHuman = false;
+        p.ctx.activeChannelHasHuman = false;
         p.set(S::DuringGame);
         QVERIFY(!ui.actionUndoMove->isEnabled());
         QVERIFY(!ui.actionResign->isEnabled());
@@ -549,7 +549,7 @@ private slots:
     void gameNyugyokuDeclaration_enabledDuringGameOrCsa()
     {
         AppCapabilities::Context ctx;
-        ctx.localGameHasHuman = true;
+        ctx.activeChannelHasHuman = true;
         Policy p({}, ctx);
         verifyEnabled(p, S::DuringGame, E::GameNyugyokuDeclaration, "GameNyugyokuDeclaration");
         verifyEnabled(p, S::DuringCsaGame, E::GameNyugyokuDeclaration, "GameNyugyokuDeclaration");
@@ -744,8 +744,8 @@ private slots:
     void p2pEngineGameAllowsMoveNow()
     {
         AppCapabilities::Context ctx;
-        ctx.localGameHasHuman = true;
-        ctx.p2pGameUsesEngine = true;
+        ctx.activeChannelHasHuman = true;
+        ctx.activeChannelUsesEngine = true;
         Policy p({}, ctx);
         verifyEnabled(p, S::DuringP2pGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringP2pGame, E::GameResign, "GameResign");
@@ -755,7 +755,7 @@ private slots:
         // 招待・交渉の間は、エンジンを選んでいても押せない
         verifyDisabled(p, S::DuringP2pConnection, E::GameMakeImmediate, "GameMakeImmediate");
         // ほかの対局の「すぐ指させる」は、P2P対局の対局者に左右されない
-        p.ctx.p2pGameUsesEngine = false;
+        p.ctx.activeChannelUsesEngine = false;
         verifyDisabled(p, S::DuringP2pGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringCsaGame, E::GameMakeImmediate, "GameMakeImmediate");

@@ -15,6 +15,7 @@ class KifuDocument;
 class KifuNavigationState;
 class PvBoardDialog;
 class PvText;
+class QWidget;
 class ShogiView;
 
 /**
@@ -34,6 +35,7 @@ public:
         const KifuDocument* document = nullptr;             ///< 対局者と対局情報（対局者名。必須）
         const AppActivityState* activity = nullptr;         ///< 対局中か（対局者名を本体の盤と同じ規則で決める。必須）
         const ShogiView* shogiView = nullptr;               ///< 本体の盤（反転状態とマスの大きさ）
+        QWidget* parentWidget = nullptr;                    ///< 読み筋ダイアログの親ウィンドウ（メインウィンドウ）
     };
 
     explicit PvBoardController(const Deps& deps, QObject* parent = nullptr);

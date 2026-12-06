@@ -2,7 +2,7 @@
 #define ENGINECATALOG_H
 
 /// @file enginecatalog.h
-/// @brief 設定ファイルに登録された USI エンジンの名前解決（CLI 用。core〜analysis だけを使うので headless に置く）
+/// @brief 設定ファイルに登録された USI エンジンの名前解決（CLI 用）
 
 #include <QJsonArray>
 #include <QString>

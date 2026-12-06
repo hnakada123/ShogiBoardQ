@@ -7,8 +7,8 @@
 #include <QList>
 #include <QString>
 
+#include "engineentry.h"
 #include "engineoption.h"
-#include "registeredengines.h"
 
 /**
  * @brief 登録エンジンの設定を読み書きする

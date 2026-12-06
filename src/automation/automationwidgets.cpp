@@ -50,7 +50,7 @@ QList<QWidget*> AutomationWidgets::visibleWindows()
 QWidget* AutomationWidgets::findWindow(const QString& nameOrTitle)
 {
     const QList<QWidget*> windows = visibleWindows();
-    if (nameOrTitle.startsWith(QLatin1String("@widget-"))) {
+    if (AutomationSelectorRegistry::isSelector(nameOrTitle)) {
         auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrTitle));
         if (candidate && windows.contains(candidate)) return candidate;
     }
@@ -96,6 +96,8 @@ QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& obje
     for (QWidget* w : std::as_const(targets)) {
         if (array.size() >= maxWidgets) break;
         if (objectName.isEmpty() && !w->isVisible()) continue;
+        // 完全禁止（Forbidden）の部品は読み取り・列挙ともに除外する（セキュリティ監査 V26 / S8）
+        if (isForbidden(w)) continue;
         QJsonObject obj;
         if (!AutomationWidgetAdapters::describe(w, maxRows, obj)) continue;
         obj[QStringLiteral("object_name")] = w->objectName();
@@ -125,7 +127,7 @@ QString AutomationWidgets::selector(QObject* object)
 QWidget* AutomationWidgets::findWidget(QWidget* root, const QString& nameOrSelector)
 {
     if (!root) return nullptr;
-    if (nameOrSelector.startsWith(QLatin1String("@widget-"))) {
+    if (AutomationSelectorRegistry::isSelector(nameOrSelector)) {
         auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrSelector));
         if (candidate && (candidate == root || root->isAncestorOf(candidate))) return candidate;
         return nullptr;
@@ -164,6 +166,11 @@ QWidget* AutomationWidgets::requireWindow(const AutomationContext& context, cons
     return window;
 }
 
+bool AutomationWidgets::isForbidden(const QWidget* widget)
+{
+    return widget && AutomationMeta::access(widget) == AutomationMeta::Access::Forbidden;
+}
+
 bool AutomationWidgets::isSensitive(const QWidget* widget)
 {
     if (!widget) return false;
@@ -175,7 +182,7 @@ bool AutomationWidgets::isSensitive(const QWidget* widget)
 void AutomationWidgets::requireInteractive(QWidget* widget, bool allowPopup, bool allowSensitiveWrite)
 {
     // エンジンへ生のコマンドを送る欄・ファイルの置き場所・エンジン追加ボタンは、読みも書きもさせない（セキュリティ監査 V26 / S8）
-    if (widget && AutomationMeta::access(widget) == AutomationMeta::Access::Forbidden)
+    if (isForbidden(widget))
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("This control is not available through automation"));
     if (isSensitive(widget) && !(allowSensitiveWrite && qobject_cast<QLineEdit*>(widget)))
         throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Sensitive controls are not accessible through automation"));

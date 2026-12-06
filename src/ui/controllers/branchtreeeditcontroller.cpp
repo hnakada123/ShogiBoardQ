@@ -13,7 +13,6 @@
 #include "logcategories.h"
 #include "shogiboard.h"
 #include "gameboard.h"
-#include "shogimove.h"
 
 #include <QAction>
 #include <QMenu>

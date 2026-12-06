@@ -75,7 +75,7 @@ private slots:
 
     void build_retrogradeHeaderRecordsSettings()
     {
-        TsumeRetrogradeGenerator::Settings s;
+        TsumeRetrogradeSettings s;
         s.engineName = QStringLiteral("KomoringHeights");
         s.targetMoves = 101;
         s.maxAttackPieces = 20;

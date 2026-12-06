@@ -10,13 +10,6 @@
 #include "timecontrol.h"
 #include "usigotime.h"
 
-namespace {
-
-/// エンジンの異常を、持ち時間の間に指し手が返らなかったものとして扱う残り時間
-constexpr qint64 kTimeoutSlackMs = 1000;
-
-} // namespace
-
 P2pEnginePlayer::P2pEnginePlayer(EngineSlots* engines, QObject* parent)
     : QObject(parent)
     , m_seat(new MatchEngineSeat(engines, this))
@@ -70,15 +63,6 @@ void P2pEnginePlayer::moveNow()
 void P2pEnginePlayer::cancelThinking()
 {
     m_seat->cancelThinking();
-}
-
-bool P2pEnginePlayer::hasRunOutOfTime() const
-{
-    if (!m_match || !m_match->isMyTurn() || m_match->hasPendingMove()) return false;
-    const P2p::GameState& state = m_match->lastState();
-    const qint64 budget =
-        static_cast<qint64>(state.mainMs(mySide())) + static_cast<qint64>(m_match->terms().byoyomiMs);
-    return m_match->myTurnSpentMs() + kTimeoutSlackMs >= budget;
 }
 
 void P2pEnginePlayer::finish(const P2p::FinalResult* result)

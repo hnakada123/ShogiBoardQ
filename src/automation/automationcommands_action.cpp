@@ -28,6 +28,7 @@ void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher
         QJsonArray actions;
         const QStringList& allowed = AutomationActionPolicy::allowedActions();
         for (const QString& name : allowed) {
+            if (!AutomationActionPolicy::isAllowed(name)) continue;
             QAction* action = findAction(context, name);
             if (!action) continue;
             QJsonObject obj;

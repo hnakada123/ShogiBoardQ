@@ -112,7 +112,7 @@ bool P2pGameUiController::ensureLobby()
     connect(m_lobby, &P2pLobbyService::peerFailed, this, &P2pGameUiController::onPeerFailed);
     // 友だちの在席（預ける・調べる・友だちの申し込みを受ける）。申し込みを受けるときの条件は、ウィンドウの
     // 「招待」タブの条件の今の値（招待を作るときと同じ）
-    m_presence = new P2pFriendPresence(m_lobby, m_deps.game, this);
+    m_presence = new P2pFriendPresence(m_lobby, m_deps.game, m_profile->knownPeers(), m_profile->identity(), this);
     m_presence->setConditionsProvider([this]() -> std::optional<P2pGameCoordinator::Conditions> {
         if (!m_window) return std::nullopt;
         const P2pGameCoordinator::Conditions mine = m_window->conditions();
@@ -380,8 +380,10 @@ void P2pGameUiController::onGameFinished(P2p::Settlement ending, std::optional<P
     if (m_window) m_window->refresh();
 }
 
-void P2pGameUiController::onEngineNotice(const QString& message)
+void P2pGameUiController::onEngineNotice(P2pGameCoordinator::EngineNoticeKind kind, const QString& detail)
 {
+    const QString message = P2pWindowText::engineNoticeText(kind, detail);
+    if (message.isEmpty()) return;
     // 司令塔の知らせの途中なので、閉じるのを待たない。交渉の取りやめ・投了・中断は司令塔が済ませている
     if (m_engineBox) m_engineBox->close();
     m_engineBox = NotificationPresenter::warning(noticeParent(), tr("P2P対局"), message, NotificationPresenter::Wait::No);

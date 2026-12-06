@@ -3,7 +3,9 @@
 
 #include "tsumeexonsplicer.h"
 
+#include "tsumeeditboard.h"
 #include "tsumegeneratorlimits.h"
+#include "tsumelineio.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
 #include "usimove.h"
@@ -21,13 +23,11 @@ using TsumePositionOps::countAttackPieces;
 
 bool splitSfenMovesLine(const QString& rawLine, QString& sfenOut, QStringList& pvOut)
 {
-    const QString trimmed = rawLine.trimmed();
-    if (trimmed.isEmpty() || trimmed.startsWith(QLatin1Char('#'))) return false;
-    const qsizetype movesIdx = trimmed.indexOf(QLatin1String(" moves "));
-    if (movesIdx < 0) return false;
-    sfenOut = trimmed.left(movesIdx).trimmed();
-    pvOut = trimmed.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    return !sfenOut.isEmpty() && !pvOut.isEmpty();
+    const auto parsed = TsumeLineIo::parseSfenMovesLine(rawLine);
+    if (!parsed || !parsed->hasMoves || parsed->pv.isEmpty()) return false;
+    sfenOut = parsed->sfen;
+    pvOut = parsed->pv;
+    return true;
 }
 
 shogi::Position mirrorPositionHorizontal(const shogi::Position& src)
@@ -264,7 +264,7 @@ std::optional<shogi::Position> unwindLeftSweep(const shogi::Position& targetPos,
         cur.set_side_to_move(moverColor);
     }
 
-    if (!TsumePositionOps::finalizeSingleKingPosition(cur, Color::Black, limits)) return std::nullopt;
+    if (!TsumeEditBoard::finalizeSingleKingPosition(cur, Color::Black, limits)) return std::nullopt;
     if (cur.is_in_check(Color::White)) return std::nullopt;
 
     // 順方向ラウンドトリップ厳密検証：連続王手で targetPos と盤面・攻方持駒が厳密一致すること

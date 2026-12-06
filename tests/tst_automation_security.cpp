@@ -120,13 +120,45 @@ private slots:
         QCOMPARE(state.currentNode(), first);
     }
 
-    /// エンジンへのコマンドの欄とファイルの置き場所の欄は、非制限モードの書き込みでも使えない
+    /// エンジンへのコマンドの欄とファイルの置き場所の欄は、非制限モードの書き込みでも使えない。
+    /// また widget.text（describeWidgets）や adapter の読み取りからも除外される（V26 / S8）
     void forbiddenControlsRejectEvenSensitiveWrites()
     {
-        QLineEdit edit;
-        AutomationMeta::setAccess(&edit, AutomationMeta::Access::Forbidden);
-        edit.show();
-        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(&edit, false, true));
+        QWidget root;
+        auto* edit = new QLineEdit(QStringLiteral("/secret/path/engine"), &root);
+        edit->setObjectName(QStringLiteral("forbiddenEdit"));
+        AutomationMeta::setAccess(edit, AutomationMeta::Access::Forbidden);
+        root.show();
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(edit, false, true));
+
+        QJsonObject obj;
+        QVERIFY(!AutomationWidgetAdapters::describe(edit, 10, obj));
+        const QJsonArray all = AutomationWidgets::describeWidgets(&root, QString(), 10);
+        QVERIFY(all.isEmpty());
+        const QJsonArray direct = AutomationWidgets::describeWidgets(&root, QStringLiteral("forbiddenEdit"), 10);
+        QVERIFY(direct.isEmpty());
+    }
+
+    /// dialog.clickButton は未登録ボタンを走査しても AutomationSelectorRegistry へ新規採番しない
+    void dialogClickButtonLookupIsNonDestructive()
+    {
+        QDialog dialog;
+        dialog.setObjectName(QStringLiteral("testClickDialog"));
+        auto* other = new QPushButton(QStringLiteral("Other"), &dialog);
+        auto* target = new QPushButton(QStringLiteral("Accept"), &dialog);
+        target->setObjectName(QStringLiteral("acceptBtn"));
+        dialog.show();
+
+        AutomationContext context;
+        AutomationDispatcher dispatcher;
+        AutomationCommands::registerDialogCommands(dispatcher, context);
+        const QJsonObject res = call(dispatcher, QStringLiteral("dialog.clickButton"),
+                                     {{QStringLiteral("target"), QStringLiteral("testClickDialog")},
+                                      {QStringLiteral("widget"), QStringLiteral("acceptBtn")},
+                                      {QStringLiteral("index"), 0}});
+        QVERIFY(!res.contains(QStringLiteral("error")));
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(other).isEmpty());
+        QVERIFY(AutomationSelectorRegistry::instance().existingSelector(target).isEmpty());
     }
 
     /// エンジン追加ボタンは Sensitive ではなく Forbidden として保護される（S8）

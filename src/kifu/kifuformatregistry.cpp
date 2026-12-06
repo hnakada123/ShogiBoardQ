@@ -44,8 +44,8 @@ const Codec kCodecs[] = {
     {KifuFormat::Jkf,  &JkfToSfenConverter::parse,  &JkfExporter::exportLines,  &alwaysSupportsTerminal},
     {KifuFormat::Usi,  &UsiToSfenConverter::parse,  &UsiExporter::exportLines,  &usiSupportsTerminal},
     {KifuFormat::Usen, &UsenToSfenConverter::parse, &UsenExporter::exportLines, &usenSupportsTerminal},
-    {KifuFormat::Sfen, &UsiToSfenConverter::parse,  &KifExporter::exportLines,  &neverSupportsTerminal},
-    {KifuFormat::Bod,  &parseBod,                   &KifExporter::exportLines,  &neverSupportsTerminal},
+    {KifuFormat::Sfen, &UsiToSfenConverter::parse,  nullptr,                    &neverSupportsTerminal},
+    {KifuFormat::Bod,  &parseBod,                   nullptr,                    &neverSupportsTerminal},
 };
 
 } // namespace

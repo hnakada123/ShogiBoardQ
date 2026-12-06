@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QSignalSpy>
 
+#include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiposition.h"
 #include "shogimove.h"
@@ -282,12 +283,12 @@ private slots:
     /// "startpos"・"position ..."・手数を省いた局面も読み、moves 以降は指して進める
     void parseSfenLike_positionCommands()
     {
-        QCOMPARE(Position::fromSfenLike(u"startpos")->toSfen(), kHirateSfen);
-        QCOMPARE(Position::fromSfenLike(u"position startpos moves 7g7f 3c3d")->toSfen(),
+        QCOMPARE(SfenUtils::positionFromSfenLike(u"startpos")->toSfen(), kHirateSfen);
+        QCOMPARE(SfenUtils::positionFromSfenLike(u"position startpos moves 7g7f 3c3d")->toSfen(),
                  QStringLiteral("lnsgkgsnl/1r5b1/pppppp1pp/6p2/9/2P6/PP1PPPPPP/1B5R1/LNSGKGSNL b - 3"));
-        QCOMPARE(Position::fromSfenLike(u"4k4/9/9/9/9/9/9/9/4K4 w G")->toSfen(),
+        QCOMPARE(SfenUtils::positionFromSfenLike(u"4k4/9/9/9/9/9/9/9/4K4 w G")->toSfen(),
                  QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 w G 1"));
-        QVERIFY(!Position::fromSfenLike(u"position startpos moves 5e5d").has_value());
+        QVERIFY(!SfenUtils::positionFromSfenLike(u"position startpos moves 5e5d").has_value());
     }
 
     /// 駒の値は色と種類の計算で成る・戻す・先後を入れ替える

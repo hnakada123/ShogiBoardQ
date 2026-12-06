@@ -5,13 +5,12 @@
 
 #include "apppaths.h"
 #include "tsumecollection.h"
+#include "tsumesqlitedb.h"
 
 #include <QDateTime>
-#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSqlQuery>
-#include <QUuid>
 
 namespace {
 constexpr int kSchemaVersion = 1;
@@ -27,10 +26,8 @@ TsumeEvaluationCache::TsumeEvaluationCache(const QString& cacheDirectory, QObjec
     : QObject(parent)
     , m_cacheDirectory(cacheDirectory.isEmpty() ? AppPaths::cacheDirectory() : cacheDirectory)
 {
-    const QString suffix = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("tsume-cache-") + suffix);
-    m_db.setDatabaseName(m_cacheDirectory + QStringLiteral("/tsume_cache.sqlite"));
-    m_db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000"));
+    m_db = TsumeSqliteDb::createConnection(QStringLiteral("tsume-cache-"),
+                                           m_cacheDirectory + QStringLiteral("/tsume_cache.sqlite"));
     m_flushTimer.setSingleShot(true);
     connect(&m_flushTimer, &QTimer::timeout, this, &TsumeEvaluationCache::onFlushTimer);
 }
@@ -39,27 +36,17 @@ TsumeEvaluationCache::~TsumeEvaluationCache()
 {
     m_flushTimer.stop();
     flushPendingTouches();
-    const QString name = m_db.connectionName();
-    m_db.close();
-    m_db = QSqlDatabase();
-    if (!name.isEmpty()) QSqlDatabase::removeDatabase(name);
+    TsumeSqliteDb::closeAndRemove(m_db);
 }
 
 bool TsumeEvaluationCache::open()
 {
-    AppPaths::ensurePrivateDirectory(m_cacheDirectory);
-    if (!m_db.open()) return false;
-    // 解析の記録は挑戦した局面を表すので、所有者だけが読めるようにする（-wal・-shm はデータベースと同じ権限で作られる）
-    const QString databasePath = m_db.databaseName();
-    for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
-        AppPaths::restrictToOwner(databasePath + suffix);
-    }
+    if (!TsumeSqliteDb::openPrivate(m_db, m_cacheDirectory)) return false;
     QSqlQuery query(m_db);
     query.exec(QStringLiteral("PRAGMA page_size=4096"));
     query.exec(QStringLiteral("PRAGMA auto_vacuum=INCREMENTAL"));
     query.exec(QStringLiteral("PRAGMA max_page_count=16384")); // 64 MiB（履歴は制限しない）
-    query.exec(QStringLiteral("PRAGMA journal_mode=WAL"));
-    query.exec(QStringLiteral("PRAGMA synchronous=NORMAL"));
+    TsumeSqliteDb::configureWal(m_db);
     if (!query.exec(QStringLiteral(
             "CREATE TABLE IF NOT EXISTS evaluations ("
             "position TEXT, engine TEXT, status INTEGER, plies INTEGER, pv TEXT, used INTEGER, "
@@ -68,14 +55,7 @@ bool TsumeEvaluationCache::open()
         return false;
     }
     query.exec(QStringLiteral("CREATE INDEX IF NOT EXISTS evaluation_age ON evaluations(used)"));
-    int version = 0;
-    if (query.exec(QStringLiteral("PRAGMA user_version")) && query.next()) {
-        version = query.value(0).toInt();
-    }
-    query.finish();
-    if (version < kSchemaVersion) {
-        query.exec(QStringLiteral("PRAGMA user_version=%1").arg(kSchemaVersion));
-    }
+    TsumeSqliteDb::ensureSchemaVersion(m_db, kSchemaVersion);
     m_writesSincePrune = 0;
     return true;
 }

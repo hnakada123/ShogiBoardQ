@@ -12,7 +12,8 @@
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
     , ui(std::make_unique<Ui::MainWindow>())
-    , m_composer(std::make_unique<MainWindowComposer>(*this, *ui))
+    , m_composer(std::make_unique<MainWindowComposer>(
+          *this, *ui, [this]() { quitWithoutConfirmation(); }))
 {
     m_composer->compose();
 }

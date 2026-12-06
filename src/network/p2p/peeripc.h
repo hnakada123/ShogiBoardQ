@@ -15,6 +15,7 @@
 #include <variant>
 
 #include "p2pschema_generated.h"
+#include "peeripcschema_generated.h"
 
 namespace PeerIpc {
 

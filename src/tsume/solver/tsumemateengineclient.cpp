@@ -129,6 +129,17 @@ void TsumeMateEngineClient::recoverAfterTimeout(int restartCount)
     m_oracle->recoverAfterTimeout(m_config.softStopTimeoutMs, m_config.softReadyTimeoutMs, true);
 }
 
+void TsumeMateEngineClient::softAbortQuery()
+{
+    if (m_state != State::Querying) return;
+    if (!m_oracle) {
+        shutdown();
+        return;
+    }
+    m_state = State::Recovering;
+    m_oracle->recoverAfterTimeout(m_config.softStopTimeoutMs, m_config.softReadyTimeoutMs, true);
+}
+
 TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen, int limitMs,
                                                             bool strictInfinite, bool resetHashBefore)
 {

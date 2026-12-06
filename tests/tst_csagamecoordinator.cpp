@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <functional>
 
+#include "csaengineplayer.h"
 #include "csagamecoordinator.h"
 #include "engineslots.h"
 #include "engineprocessmanager.h"
@@ -298,7 +299,8 @@ private slots:
         QVERIFY(h.start("-", {}, true));
         QVERIFY(h.engines.engineInSlot(1));
         // 時間の出どころは対局の残り時間（加算を含まない）・決まり
-        const MatchSearchTiming timing = h.coordinator.snapshot(Turn::White, false);
+        QVERIFY(h.coordinator.enginePlayer() != nullptr);
+        const MatchSearchTiming timing = h.coordinator.enginePlayer()->snapshot(Turn::White, false);
         const UsiGoTimeInput expected = h.coordinator.progress().engineTiming(
             false, h.coordinator.elapsedThisTurn(Turn::Black), 1000);
         QCOMPARE(timing.input.wtimeMs, expected.wtimeMs);
@@ -632,7 +634,7 @@ private slots:
     {
         Harness h;
         QVERIFY(h.start("+"));
-        GameChannels channels(&h.activity, nullptr, &h.coordinator);
+        GameChannels channels(&h.activity, nullptr, std::make_unique<CsaGameChannel>(&h.coordinator));
         OperationPolicy::Deps deps;
         deps.activity = &h.activity;  // 対局が始まると司令塔が通信対局中にしている
         deps.channels = &channels;
@@ -651,7 +653,7 @@ private slots:
         h.coordinator.sendHumanMove(*UsiMove::parse(u"3c3d"));
         QCOMPARE(h.moveCount(), 0);
         h.server.send("+7776FU,T5");
-        QTRY_COMPARE(h.coordinator.progress().moveCount(), 1);
+        QTRY_COMPARE(h.coordinator.record().moveCount(), 1);
         QCOMPARE(h.moveCount(), 1);
         QCOMPARE(h.gc.board()->pieceCharacter(7, 6), Piece::BlackPawn);
         QCOMPARE(h.coordinator.turnState(), CsaGameCoordinator::TurnState::OpponentTurn);
@@ -707,7 +709,7 @@ private slots:
         QCOMPARE(h.coordinator.blackTotalTimeMs(), 5000);
         QCOMPARE(h.coordinator.blackRemainingMs(), 605000);
         QCOMPARE(h.coordinator.whiteRemainingMs(), 610000);
-        QCOMPARE(h.coordinator.progress().moveCount(), 1);
+        QCOMPARE(h.coordinator.record().moveCount(), 1);
         QVERIFY(!h.coordinator.isMyTurn());
         QCOMPARE(applied.size(), 1);  // 送ったときに知らせた手は、確認では知らせない
         QCOMPARE(h.moveCount(), 1);
@@ -722,7 +724,7 @@ private slots:
         QCOMPARE(h.coordinator.whiteTotalTimeMs(), 7000);
         QCOMPARE(h.coordinator.whiteRemainingMs(), 603000);
         QCOMPARE(h.coordinator.blackRemainingMs(), 615000);
-        QCOMPARE(h.coordinator.progress().moveCount(), 2);
+        QCOMPARE(h.coordinator.record().moveCount(), 2);
         QVERIFY(h.coordinator.isMyTurn());
         QCOMPARE(applied.size(), 2);
         QCOMPARE(h.coordinator.record().usiMoves(), QStringList({QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
@@ -780,7 +782,7 @@ private slots:
         QCOMPARE(initial.at(1).mover, Turn::White);
         QCOMPARE(initial.at(1).time.elapsedMs, 4000);
         QCOMPARE(initial.at(1).sfen, h.line().sfenAt(2));
-        QCOMPARE(h.coordinator.progress().moveCount(), 2);
+        QCOMPARE(h.coordinator.record().moveCount(), 2);
         QCOMPARE(h.coordinator.blackTotalTimeMs(), 3000);
         QCOMPARE(h.coordinator.whiteTotalTimeMs(), 4000);
         // 先手: 600 + 10 - 3 + 10（今の手番の加算）、後手: 600 + 10 - 4
@@ -911,7 +913,7 @@ private slots:
         QTRY_COMPARE(h.coordinator.gameState(), CsaGameCoordinator::GameState::GameOver);
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::DuringCsaConnection);
 
-        GameChannels channels(&h.activity, nullptr, &h.coordinator);
+        GameChannels channels(&h.activity, nullptr, std::make_unique<CsaGameChannel>(&h.coordinator));
         OperationPolicy::Deps turnDeps;
         turnDeps.activity = &h.activity;
         turnDeps.channels = &channels;
@@ -1121,7 +1123,6 @@ private slots:
         blackMove.mover = Turn::Black;
         blackMove.time = progress.moveTime(true, 70000);
         QCOMPARE(blackMove.time.totalMs, 70000);
-        progress.record.entries.append(blackMove);
         QCOMPARE(progress.sideToMove(), Turn::White);
         // 手番の自分（後手）の残りは今の手番の加算を含むので引く
         const UsiGoTimeInput timing = progress.engineTiming(false, 0, -100);

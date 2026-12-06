@@ -69,6 +69,14 @@ class EngineAnalysisRunner : public QObject
     Q_OBJECT
 
 public:
+    /// 解析エラーの種別（GUI は種別に応じて翻訳文を出し、CLI は message を使う）
+    enum class ErrorKind {
+        EngineError,   ///< エンジン起動失敗・異常終了等
+        ReplyTimeout,  ///< stop の後に bestmove を待つ上限を超過
+        NoPosition,    ///< 解析対象の局面が空
+    };
+    Q_ENUM(ErrorKind)
+
     /// stop の後に bestmove を待つ上限の既定値
     static constexpr int kDefaultReplyTimeoutMs = 10000;
 
@@ -103,9 +111,6 @@ public:
     qint64 elapsedMs() const { return m_elapsed.isValid() ? m_elapsed.elapsed() : 0; }
     /// stop()・cancel() で止めたか
     bool isStopRequested() const { return m_stopRequested; }
-    /// stop の後に bestmove を待つ上限を過ぎて打ち切ったか（errorOccurred の理由。文は CLI 向けの英語なので、
-    /// GUI はこれを見て訳した文を出す）
-    bool isTimedOut() const { return m_timedOut; }
 
 signals:
     /// ply 手目の局面の解析を始めた
@@ -115,7 +120,7 @@ signals:
     void positionFinished(const PlyAnalysis& result, const UsiBestMove& bestMove);
     /// 全部の局面を終えた・止めた（stopped）。エラーのときは出さない
     void finished(bool stopped);
-    void errorOccurred(const QString& message);
+    void errorOccurred(EngineAnalysisRunner::ErrorKind kind, const QString& message);
 
 private slots:
     void onSessionReady();
@@ -130,7 +135,7 @@ private:
     /// index 番目以降で最初に読める局面の解析を始める（無ければ終える）
     void analyzeFrom(int index);
     void finish(bool stopped);
-    void fail(const QString& message);
+    void fail(ErrorKind kind, const QString& message);
 
     QPointer<UsiEngineSession> m_session;  ///< 借りたエンジン
     State m_state = State::Ready;
@@ -140,7 +145,6 @@ private:
     Request m_request;
     int m_index = 0;                       ///< 解析している局面の添字
     bool m_stopRequested = false;
-    bool m_timedOut = false;
     bool m_multiPvSent = false;            ///< 候補手の数を送った（依頼の最初の局面の前に1回だけ）
 };
 

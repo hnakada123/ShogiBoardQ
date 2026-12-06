@@ -3,7 +3,7 @@
 
 #include "kifutextdecoder.h"
 #include "boundedfile.h"
-#include "kifuformat.h"
+#include "kifuencoding.h"
 
 #include <QByteArray>
 #include "logcategories.h"
@@ -211,6 +211,16 @@ QStringList splitLines(const QString& text)
     QStringList lines;
     splitByNewlines(text, lines);
     return lines;
+}
+
+QString sanitizeSingleLine(const QString& text)
+{
+    QString out = text;
+    for (QChar& ch : out) {
+        const char16_t u = ch.unicode();
+        if ((u < 0x20 && u != u'\t') || u == 0x7F) ch = QLatin1Char(' ');
+    }
+    return out;
 }
 
 } // namespace KifuTextDecoder

@@ -2,9 +2,16 @@
 /// @brief 開いている詰将棋の局面集の実装
 
 #include "tsumecollectionsession.h"
+#include "engineprofilestore.h"
 #include "positioncollectionfile.h"
+#include "tsumemateengineclient.h"
 
 #include <algorithm>
+
+bool TsumeCollectionSession::isMateEngine(const EngineEntry& engine)
+{
+    return TsumeMateEngineClient::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
+}
 
 TsumeCollectionSession::TsumeCollectionSession(QObject* parent)
     : QObject(parent)

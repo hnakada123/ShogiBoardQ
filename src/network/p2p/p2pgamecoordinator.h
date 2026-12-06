@@ -99,6 +99,16 @@ public:
     enum class Phase { Idle, Negotiating, Playing, Finished };
     Q_ENUM(Phase)
 
+    /// エンジンについての知らせの種類（文言の整形は表示側 P2pWindowText が担う）
+    enum class EngineNoticeKind {
+        StartFailed,     ///< 交渉中にエンジンを起動できなかった（detail = エンジンからのエラー文）
+        TurnTimedOut,    ///< 持ち時間の間に指し手が返らなかった
+        StoppedInGame,   ///< 対局中にエンジンが停止して中断した（detail = エンジンからのエラー文）
+        IllegalMove,     ///< エンジンが指せない手を返して投了した（detail = USI 指し手文字列）
+        DeclaredWin,     ///< エンジンが入玉宣言を選び、引き分けを申し出た
+    };
+    Q_ENUM(EngineNoticeKind)
+
     explicit P2pGameCoordinator(const Deps& deps, QObject* parent = nullptr);
     ~P2pGameCoordinator() override;
 
@@ -191,7 +201,7 @@ signals:
     /// 自分のエンジンが指した手を相手へ送った（score は自分から見た評価値。グラフの ply 手目に足す）
     void engineMovePlayed(Turn side, int ply, const UsiScore& score);
     /// エンジンについての知らせ（起動の失敗・異常終了・指せない手・入玉宣言）。交渉の取りやめ・投了・中断は済ませてから出す
-    void engineNotice(const QString& message);
+    void engineNotice(P2pGameCoordinator::EngineNoticeKind kind, const QString& detail);
     /// 対局の状態（手番・確認待ち・再接続・経路）が変わった
     void statusChanged();
     /// 相手が合意引き分け・合意中断を申し出た

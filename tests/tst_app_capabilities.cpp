@@ -41,6 +41,13 @@ private slots:
         static_assert(edit.boardInput == BI::Edit);
 
         QVERIFY(idle.canStartLocalGame);
+        QVERIFY(idle.canOpenTsumePlay);
+        QVERIFY(idle.canOpenTsumeshogiGenerator);
+        QVERIFY(!edit.canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringCsaGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringP2pGame).canOpenTsumePlay);
+        QVERIFY(!AppCapabilities::compute(A::DuringAnalysis).canOpenTsumePlay);
         QVERIFY(edit.isPositionEditing);
     }
 
@@ -49,7 +56,7 @@ private slots:
         // ローカル対局（人間参加）
         {
             Ctx ctx;
-            ctx.localGameHasHuman = true;
+            ctx.activeChannelHasHuman = true;
             ctx.activeChannelHumanToMove = true;
             const auto c = AppCapabilities::compute(A::DuringGame, ctx);
             QVERIFY(c.usesActiveMatchNames);
@@ -66,7 +73,7 @@ private slots:
         // ローカル対局（エンジン同士）
         {
             Ctx ctx;
-            ctx.localGameHasHuman = false;
+            ctx.activeChannelHasHuman = false;
             const auto c = AppCapabilities::compute(A::DuringGame, ctx);
             QVERIFY(c.usesActiveMatchNames);
             QVERIFY(!c.canResign);
@@ -108,7 +115,7 @@ private slots:
             QCOMPARE(h.boardInput, BI::Game);
 
             Ctx engCtx;
-            engCtx.p2pGameUsesEngine = true;
+            engCtx.activeChannelUsesEngine = true;
             const auto e = AppCapabilities::compute(A::DuringP2pGame, engCtx);
             QVERIFY(e.canMakeImmediateMove);
             QCOMPARE(e.boardInput, BI::None);

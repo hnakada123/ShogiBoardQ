@@ -158,6 +158,7 @@ void EngineInfoWidget::applyFonts()
 void EngineInfoWidget::refreshFonts()
 {
     applyFonts();
+    if (m_model) onStatusChanged();
     updateBandLayout();
 }
 
@@ -345,7 +346,14 @@ void EngineInfoWidget::onStatusChanged()
         if (status.seldepth >= 0) depth += QLatin1Char('/') + QString::number(status.seldepth);
     }
     setFieldValue(FieldPredicted, m_model->predictedMove());
-    setFieldValue(FieldSearched, status.searchedMove);
+    QString searchedText;
+    if (status.searchedMove.isValid()) {
+        searchedText = KifuPresentation::pvMove(status.searchedMove.move, 1);
+        if (status.searchedMove.bookRatio.has_value()) {
+            searchedText = KifuPresentation::bookMove(searchedText, *status.searchedMove.bookRatio);
+        }
+    }
+    setFieldValue(FieldSearched, searchedText);
     setFieldValue(FieldDepth, depth);
     setFieldValue(FieldNodes, status.nodes >= 0 ? numbers.toString(status.nodes) : QString());
     setFieldValue(FieldNps, status.nps >= 0 ? numbers.toString(status.nps) : QString());

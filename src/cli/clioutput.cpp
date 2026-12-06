@@ -2,7 +2,6 @@
 /// @brief shogiboardq-cli の JSON 出力ヘルパの実装
 
 #include "clioutput.h"
-#include "clicommandspecs.h"
 
 #include <QJsonDocument>
 
@@ -52,10 +51,4 @@ int CliOutput::failEvent(const Failure& failure)
     if (!failure.hint.isEmpty()) obj[QStringLiteral("hint")] = failure.hint;
     printEvent(QStringLiteral("error"), obj);
     return 1;
-}
-
-void CliOutput::printUsage()
-{
-    std::fputs(CliCommandSpecs::usage().toUtf8().constData(), stdout);
-    std::fflush(stdout);
 }

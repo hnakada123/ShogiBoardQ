@@ -14,6 +14,8 @@ namespace AppTheme {
 
 /// ウィジェットの意味論的役割を保持する Qt 動的プロパティ名
 inline constexpr char kRoleProperty[] = "sbqRole";
+/// ダイアログ文字サイズ自動スケーリングの対象外を示す Qt 動的プロパティ名
+inline constexpr char kFontScaleExcludedProperty[] = "dialogFontScaleExcluded";
 
 /// アプリ共通カラートークン
 namespace Colors {

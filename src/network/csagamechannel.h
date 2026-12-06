@@ -25,6 +25,8 @@ public:
     std::optional<NyugyokuJudgement::Result> declareNyugyoku() override;
     void setRecordSink(MatchRecordSink* sink) override;
     void abandon() override;
+    bool hasHumanPlayer() const override;
+    bool usesEnginePlayer() const override;
 
 private:
     CsaGameCoordinator* m_coordinator = nullptr;   ///< 非所有

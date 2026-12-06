@@ -14,13 +14,8 @@ CsaGameProgress CsaGameProgress::forSummary(const CsaGameSummary& summary)
     CsaGameProgress progress;
     progress.summary = summary;
     progress.isBlackSide = summary.isBlackSide();
+    progress.currentSideToMove = summary.toMove;
     return progress;
-}
-
-Turn CsaGameProgress::sideToMove() const
-{
-    if (record.entries.isEmpty()) return summary.toMove;
-    return opponent(record.entries.constLast().mover);
 }
 
 namespace {
@@ -69,6 +64,7 @@ void CsaGameProgress::recordMoveTime(bool blackMove, int consumedMs)
     // CSAの加算は次の手番の開始時に、その手番側の加算時間で行う。
     if (blackMove) whiteRemainingMs = addMs(whiteRemainingMs, summary.incrementMs(false));
     else blackRemainingMs = addMs(blackRemainingMs, summary.incrementMs(true));
+    currentSideToMove = blackMove ? Turn::White : Turn::Black;
 }
 
 std::optional<RecordLine> CsaGameProgress::startLine(QString* problem) const

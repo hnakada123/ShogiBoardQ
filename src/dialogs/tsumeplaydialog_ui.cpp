@@ -8,7 +8,7 @@
 #include "boardviewerwidget.h"
 #include "dialogfontscale.h"
 #include "fontsizehelper.h"
-#include "kifupresentation.h"
+#include "movefont.h"
 #include "promotedialog.h"
 #include "pvmovestrip.h"
 #include "shogiview.h"
@@ -110,8 +110,7 @@ void TsumePlayDialog::buildInfoPanel(QVBoxLayout* layout)
     m_infoUi.line->setObjectName(QStringLiteral("tsumeSolutionMoves"));
     m_infoUi.line->setAccessibleName(tr("手順"));
     PvMoveStrip* strip = m_infoUi.line->strip();
-    ApplicationFonts::useJapaneseFont(strip,
-                                      KifuPresentation::options().notation == KifuPresentation::Notation::Japanese);
+    ApplicationFonts::useJapaneseFont(strip, MoveFont::usesJapaneseFont());
     connect(strip, &PvMoveStrip::positionRequested, this, &TsumePlayDialog::seekReplay);
 
     m_infoUi.copyLine = new QAction(tr("正解手順をコピー"), this);
@@ -300,7 +299,7 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
     layout->addLayout(buttons);
 
     // 盤上の文字・対局者名は ShogiView がマスの大きさに合わせて調整するので対象外にする
-    m_view->setProperty("dialogFontScaleExcluded", true);
+    DialogFontScale::exclude(m_view);
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = fontDecrease;
     fontOptions.increase = fontIncrease;

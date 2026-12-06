@@ -22,8 +22,8 @@ class FontSizeHelper : public QObject
 public:
     struct Config {
         int initialSize;
-        int minSize = 8;
-        int maxSize = 24;
+        int minSize = SettingsCommon::kMinFontSize;
+        int maxSize = SettingsCommon::kMaxFontSize;
         int step = 1;
         std::function<void(int)> saveFn;
     };

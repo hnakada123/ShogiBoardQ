@@ -2,7 +2,7 @@
 /// @brief 通信プロセスの起動のしかたの実装（Linux・macOS・その他非 Windows）
 
 #include "peerconfinement.h"
-#include "p2pschema_generated.h"
+#include "peeripcschema_generated.h"
 
 #include <QCoreApplication>
 #include <QDir>

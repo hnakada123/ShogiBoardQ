@@ -12,7 +12,6 @@
 
 #include <QComboBox>
 #include <QLabel>
-#include <QAbstractItemView>
 
 // 棋譜解析ダイアログのUIを設定する。
 KifuAnalysisDialog::KifuAnalysisDialog(QWidget *parent)

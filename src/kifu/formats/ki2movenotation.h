@@ -38,6 +38,15 @@ namespace Ki2MoveNotation {
 [[nodiscard]] std::optional<UsiMove> resolve(const KifMoveGrammar::MoveText& text, const Position& board,
                                              Turn mover, BoardSquare previousTo);
 
+/**
+ * @brief KIF・KI2 共通の MoveText を局面の上で指し手へ解決する
+ *
+ * 移動元か「打」が書いてあればそのとおりの手（反則手を書いた棋譜も読めるよう、局面とは照らさない）。
+ * どちらもなければ resolve() で合法手から修飾語で1つに決める。
+ */
+[[nodiscard]] std::optional<UsiMove> resolveMove(const KifMoveGrammar::MoveText& text, const Position& board,
+                                                 Turn mover, BoardSquare previousTo);
+
 /// 局面の上の指し手に、KI2 で付ける語（「不成」は KifMoveText::couldPromote で決める）
 struct Annotation {
     QString modifiers;        ///< 修飾語（右・左・直・上・引・寄。「左上」のように2字のこともある）。盤上の同じ駒も動ける駒打ちは「打」

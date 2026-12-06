@@ -9,10 +9,9 @@ use sbq_protocol::invite::Invite;
 use sbq_protocol::meet::{self as protocol, MeetCode, Request, Status, MAX_TTL_SECS, MEET_PROTOCOL, NONCE_BYTES};
 use tokio::sync::{mpsc, Semaphore};
 
-use super::requests::ReadyInvite;
-use super::streams::Internal;
+use super::internal::{Internal, MeetFetchResult as FetchResult, MeetOutcome as Outcome, ReadyInvite};
 use super::{unix_now, PlayerRuntime};
-use crate::ipc::{self, ErrorCode, IpcError};
+use crate::ipc::{self, ErrorCode, InviteKind, IpcError, Response};
 use crate::meet;
 
 /// 引き取った招待（合言葉の秘密で見分ける）
@@ -27,20 +26,6 @@ pub(super) struct Fetched {
 pub(super) enum Purpose {
     Inspect { request_id: String },
     Connect { conn: u64, allow_private: bool },
-}
-
-/// 引き取りの結果
-pub(super) enum Outcome {
-    Found(Vec<u8>),
-    NotFound,
-    NoAnswer,
-    Own,
-}
-
-/// 引き取りのタスクから主ループへの知らせ
-pub(super) struct FetchResult {
-    secret: u64,
-    outcome: Outcome,
 }
 
 /// 引き取りタスクの RAII ガード（通常終了以外でドロップされた場合に NoAnswer を通知して inflight 残留を防ぐ）
@@ -322,11 +307,8 @@ impl PlayerRuntime {
         });
     }
 
-    pub(super) fn on_meet_got(&mut self, request_id: &str, blobs: &[Vec<u8>]) {
-        use base64::engine::general_purpose::STANDARD as B64;
-        use base64::Engine;
-        let encoded: Vec<String> = blobs.iter().map(|b| B64.encode(b)).collect();
-        self.out.result(request_id, serde_json::json!({ "blobs": encoded }));
+    pub(super) fn on_meet_got(&mut self, request_id: &str, blobs: Vec<Vec<u8>>) {
+        self.out.result(request_id, Response::MeetBlobs { blobs });
     }
 
     pub(super) fn on_meet_fetched(&mut self, result: FetchResult) {
@@ -344,7 +326,14 @@ impl PlayerRuntime {
         };
         let inspected = fetched
             .as_ref()
-            .map(|f| self.inspect_result("meetCode", &f.peer.to_base58(), f.inv.expires_at, &f.addrs))
+            .map(|f| {
+                self.inspect_result(
+                    InviteKind::NodeCode,
+                    &f.peer.to_base58(),
+                    f.inv.expires_at,
+                    &f.addrs,
+                )
+            })
             .map_err(Clone::clone);
         let mut connect: Option<(u64, bool)> = None;
         for purpose in waiting {

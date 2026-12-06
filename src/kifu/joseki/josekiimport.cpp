@@ -3,7 +3,6 @@
 
 #include "josekiimport.h"
 
-#include "josekibook.h"
 #include "kifparsetypes.h"
 #include "kifuformat.h"
 #include "kifuloadparser.h"

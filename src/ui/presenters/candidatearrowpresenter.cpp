@@ -89,7 +89,10 @@ void CandidateArrowPresenter::appendJosekiArrows(QList<ShogiViewHighlighting::Ar
 {
     if (!m_sources.josekiBook || !arrowsOn(&BoardArrowActions::joseki, false)) return;
     // 助言を禁じる状態（P2P 対局中など）では定跡矢印を出さない
-    if (m_sources.activity && !AppCapabilities::compute(m_sources.activity->activity()).allowsMoveAdvice) return;
+    const bool allowsAdvice = m_sources.operationPolicy
+        ? m_sources.operationPolicy->capabilities().allowsMoveAdvice
+        : (!m_sources.activity || AppCapabilities::compute(m_sources.activity->activity()).allowsMoveAdvice);
+    if (!allowsAdvice) return;
     if (m_sources.josekiDisplay && !m_sources.josekiDisplay->isChecked()) return;
     // 対局中は人間の手番だけ（エンジンの手番に定跡手を見せても使えない）
     const OperationPolicy* turn = m_sources.operationPolicy;
@@ -150,7 +153,7 @@ std::optional<ShogiViewHighlighting::Arrow> CandidateArrowPresenter::arrowForMov
     arrow.priority = priority;
     if (parsed->isDrop()) {
         // 打つ駒の色は局面の手番（局面として読めなければ描かない）
-        const std::optional<Position> position = Position::fromSfenLike(baseSfen);
+        const std::optional<Position> position = SfenUtils::positionFromSfenLike(baseSfen);
         if (!position) return std::nullopt;
         arrow.dropPiece = parsed->dropPieceFor(position->sideToMove());
     } else {

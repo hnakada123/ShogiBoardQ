@@ -141,7 +141,9 @@ async def run_cli(args: list[str], timeout: float = 60.0) -> dict:
             + (" stderr: " + " | ".join(tail) if tail else ""),
         )
     if result.get("event") == "error":
-        raise ToolError(result.get("code", "cli_failed"), result.get("message", "unknown error"))
+        hint = result.get("hint")
+        raise ToolError(result.get("code", "cli_failed"), result.get("message", "unknown error"),
+                        {"hint": hint} if hint else None)
     if not result.get("ok", True):
         error = result.get("error") or {}
         hint = error.get("hint")

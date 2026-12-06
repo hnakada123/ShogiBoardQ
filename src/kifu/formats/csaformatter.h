@@ -6,10 +6,8 @@
 
 #include <QChar>
 #include <QString>
-#include "terminaltype.h"
-#include "recordtime.h"
-#include "shogitypes.h"
 #include <QStringList>
+#include "recordtime.h"
 
 /**
  * @brief CSA 形式の文字列の変換（書き出しと、読み書きで共有する棋譜情報の語の対応）

@@ -26,41 +26,9 @@ class CsaClient : public QObject
     Q_OBJECT
 
 public:
-    enum class ConnectionState {
-        Disconnected,       ///< 未接続
-        Connecting,         ///< 接続中
-        Connected,          ///< 接続済み（ログイン前）
-        LoggedIn,           ///< ログイン済み（対局待ち）
-        WaitingForGame,     ///< 対局待ち（Game_Summary受信待ち）
-        GameReady,          ///< 対局条件受信済み（AGREE待ち）
-        InGame,             ///< 対局中
-        GameOver            ///< 対局終了（ログインしたまま次の対局条件を待つ）
-    };
-    Q_ENUM(ConnectionState)
-
-    enum class GameResult {
-        Win,                ///< 勝利
-        Lose,               ///< 敗北
-        Draw,               ///< 引き分け
-        Censored,           ///< 打ち切り
-        Chudan,             ///< 中断
-        Unknown             ///< 不明
-    };
-    Q_ENUM(GameResult)
-
-    enum class GameEndCause {
-        Resign,             ///< 投了
-        TimeUp,             ///< 時間切れ
-        IllegalMove,        ///< 反則
-        Sennichite,         ///< 千日手
-        OuteSennichite,     ///< 連続王手の千日手
-        Jishogi,            ///< 入玉宣言
-        MaxMoves,           ///< 手数制限
-        Chudan,             ///< 中断
-        IllegalAction,      ///< 不正行為
-        Unknown             ///< 不明
-    };
-    Q_ENUM(GameEndCause)
+    using ConnectionState = Csa::ConnectionState;
+    using GameResult = Csa::GameResult;
+    using GameEndCause = Csa::GameEndCause;
 
     /// 通常のCSA（平文）を既定とし、TLSも選択可能。
     enum class Transport { Tls, Plain };
@@ -115,8 +83,6 @@ public:
 
     void setTcpKeepAliveEnabled(bool enabled);
     bool isTcpKeepAliveEnabled() const;
-
-    static bool isWaitingState(ConnectionState state);
 
 signals:
     void connectionStateChanged(CsaClient::ConnectionState state);

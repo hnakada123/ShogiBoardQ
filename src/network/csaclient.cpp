@@ -7,37 +7,6 @@
 #include <QSslSocket>
 #include <type_traits>
 
-namespace {
-
-static_assert(static_cast<int>(CsaClient::ConnectionState::Disconnected) == static_cast<int>(CsaProtocolSession::State::Disconnected));
-static_assert(static_cast<int>(CsaClient::ConnectionState::GameOver) == static_cast<int>(CsaProtocolSession::State::GameOver));
-static_assert(static_cast<int>(CsaClient::GameResult::Win) == static_cast<int>(CsaProtocolSession::GameResult::Win));
-static_assert(static_cast<int>(CsaClient::GameResult::Unknown) == static_cast<int>(CsaProtocolSession::GameResult::Unknown));
-static_assert(static_cast<int>(CsaClient::GameEndCause::Resign) == static_cast<int>(CsaProtocolSession::GameEndCause::Resign));
-static_assert(static_cast<int>(CsaClient::GameEndCause::Unknown) == static_cast<int>(CsaProtocolSession::GameEndCause::Unknown));
-
-CsaClient::ConnectionState toClientState(CsaProtocolSession::State state)
-{
-    return static_cast<CsaClient::ConnectionState>(state);
-}
-
-CsaClient::GameResult toClientResult(CsaProtocolSession::GameResult result)
-{
-    return static_cast<CsaClient::GameResult>(result);
-}
-
-CsaClient::GameEndCause toClientCause(CsaProtocolSession::GameEndCause cause)
-{
-    return static_cast<CsaClient::GameEndCause>(cause);
-}
-
-} // namespace
-
-bool CsaClient::isWaitingState(ConnectionState state)
-{
-    return CsaProtocolSession::isWaitingState(static_cast<CsaProtocolSession::State>(state));
-}
-
 CsaClient::CsaClient(QObject* parent)
     : QObject(parent)
     , m_transport(new LineSocketTransport(this))
@@ -84,7 +53,7 @@ void CsaClient::disconnectFromServer()
 
 CsaClient::ConnectionState CsaClient::connectionState() const
 {
-    return toClientState(m_session.state());
+    return m_session.state();
 }
 
 bool CsaClient::isConnected() const
@@ -307,7 +276,7 @@ bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
                 if (e.state == CsaProtocolSession::State::Disconnected) {
                     m_lastSendTimer.invalidate();
                 }
-                emit connectionStateChanged(toClientState(e.state));
+                emit connectionStateChanged(e.state);
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::LoginSucceeded>) {
                 qCInfo(lcNetwork) << "Login successful";
                 emit loginSucceeded();
@@ -328,7 +297,7 @@ bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::MoveReceived>) {
                 emit moveReceived(e.move, e.consumedTimeMs);
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameEnded>) {
-                emit gameEnded(toClientResult(e.result), toClientCause(e.cause), e.consumedTimeMs);
+                emit gameEnded(e.result, e.cause, e.consumedTimeMs);
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::GameInterrupted>) {
                 emit gameInterrupted();
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::CommandRejected>) {

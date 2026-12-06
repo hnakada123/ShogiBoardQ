@@ -9,8 +9,6 @@
 #include "apptheme.h"
 #include "changeenginesettingsdialog.h"
 
-#include <QAbstractItemView>
-
 TsumeShogiSearchDialog::TsumeShogiSearchDialog(QWidget *parent)
     : AppDialog(parent)
     , ui(std::make_unique<Ui::TsumeShogiSearchDialog>())

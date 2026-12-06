@@ -34,7 +34,9 @@ set(TEST_INCLUDES
     ${SRC}/core
     ${SRC}/game
     ${SRC}/kifu
+    ${SRC}/kifu/model
     ${SRC}/kifu/formats
+    ${SRC}/kifu/joseki
     ${SRC}/board
     ${SRC}/common
     ${SRC}/style
@@ -101,9 +103,9 @@ target_include_directories(position_test PRIVATE ${TEST_INCLUDES})
 target_link_libraries(position_test PRIVATE Qt6::Core)
 
 add_library(kifupresentation_test STATIC
-    ${SRC}/kifu/gameinfo.cpp
+    ${SRC}/kifu/model/gameinfo.cpp
     ${SRC}/kifu/kifupresentation.cpp
-    ${SRC}/kifu/timecontroltext.cpp
+    ${SRC}/kifu/model/timecontroltext.cpp
     ${SRC}/kifu/formats/ki2movenotation.cpp
     ${SRC}/services/notationstyle.cpp
     ${EMV_SOURCES}
@@ -267,8 +269,8 @@ add_shogi_test(tst_shogiclock
 # ============================================================
 add_shogi_test(tst_kifutextdecoder
     tst_kifutextdecoder.cpp
-    ${SRC}/kifu/kifutextdecoder.cpp
-    ${SRC}/kifu/shiftjiscodec.cpp
+    ${SRC}/kifu/model/kifutextdecoder.cpp
+    ${SRC}/kifu/model/shiftjiscodec.cpp
     ${SRC}/common/logcategories.cpp
 )
 
@@ -282,8 +284,8 @@ add_shogi_test(tst_kifuformat
     tst_kifuformat.cpp
     ${SRC}/kifu/kifuformat.cpp
     ${SRC}/kifu/formats/parsecommon.cpp
-    ${SRC}/kifu/kifutextdecoder.cpp
-    ${SRC}/kifu/shiftjiscodec.cpp
+    ${SRC}/kifu/model/kifutextdecoder.cpp
+    ${SRC}/kifu/model/shiftjiscodec.cpp
     ${SRC}/kifu/formats/bodtextgenerator.cpp
     ${SRC}/kifu/formats/terminalcodes.cpp
     ${SRC}/kifu/formats/usencodec.cpp
@@ -319,8 +321,8 @@ target_link_libraries(tst_usenconverter PRIVATE shogiboardq_static)
 # ============================================================
 add_shogi_test(tst_kifubranchtree
     tst_kifubranchtree.cpp
-    ${SRC}/kifu/kifubranchtree.cpp
-    ${SRC}/kifu/kifubranchnode.cpp
+    ${SRC}/kifu/model/kifubranchtree.cpp
+    ${SRC}/kifu/model/kifubranchnode.cpp
     ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/common/errorbus.cpp
@@ -359,7 +361,7 @@ add_shogi_test(tst_kifusavedialogs
     ${SRC}/kifu/kifusavefile.cpp
     ${SRC}/kifu/kifuformat.cpp
     ${SRC}/kifu/formats/parsecommon.cpp
-    ${SRC}/kifu/kifutextdecoder.cpp
+    ${SRC}/kifu/model/kifutextdecoder.cpp
     ${SRC}/kifu/formats/terminalcodes.cpp
     ${SRC}/kifu/formats/usencodec.cpp
     ${SRC}/common/logcategories.cpp
@@ -368,7 +370,7 @@ add_shogi_test(tst_kifusavedialogs
     ${SRC}/widgets/dialogutils.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/kifu/kifufilefilter.cpp
-    ${SRC}/kifu/shiftjiscodec.cpp
+    ${SRC}/kifu/model/shiftjiscodec.cpp
     ${SRC}/services/settingscommon.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
@@ -471,7 +473,7 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/widgets/engineselector.cpp
     ${SRC}/style/plaintooltip.cpp
-    ${SRC}/widgets/playersetupwidget.cpp
+    ${SRC}/dialogs/playersetupwidget.cpp
     ${SRC}/widgets/settingsformbinding.cpp
     ${SRC}/widgets/timecontroleditor.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
@@ -704,7 +706,7 @@ add_shogi_test(tst_settings_roundtrip
     tst_settings_roundtrip.cpp
     ${SRC}/common/logcategories.cpp
     ${SETTINGS_SOURCES}
-    ${SRC}/widgets/uisettingsmigrator.cpp
+    ${SRC}/models/uisettingsmigrator.cpp
 )
 
 add_shogi_test(tst_settings_reset
@@ -1417,6 +1419,7 @@ target_link_libraries(tst_settings_form_binding PRIVATE shogiboardq_static)
 add_shogi_test(tst_param_specs tst_param_specs.cpp ${SRC}/cli/clicommandspecs.cpp)
 target_link_libraries(tst_param_specs PRIVATE shogiboardq_static)
 target_include_directories(tst_param_specs PRIVATE ${SRC}/cli)
+target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 # 詰み局面からの逆算・盤面編集・余詰リペア・厳密証明・チェックポイント再開・CLI grow-tsume
 add_executable(mock_retro_engine mock_retro_engine.cpp)
@@ -1444,7 +1447,11 @@ add_dependencies(tst_gamestrategy mock_usi_match)
 # ============================================================
 if(ENABLE_P2P_PLAY)
     # 形式と記録: 決定的CBOR・署名・表示名・規則・証跡。protocol/testvectors は Rust と共通
-    add_shogi_test(tst_p2p_protocol tst_p2p_protocol.cpp)
+    add_shogi_test(tst_p2p_protocol
+        tst_p2p_protocol.cpp
+        ${SRC}/cli/matchverificationservice.cpp
+    )
+    target_include_directories(tst_p2p_protocol PRIVATE ${SRC}/cli)
     target_link_libraries(tst_p2p_protocol PRIVATE shogiboardq_static)
     target_compile_definitions(tst_p2p_protocol PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     if(MSVC)

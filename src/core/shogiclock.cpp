@@ -262,16 +262,20 @@ void ShogiClock::pushHistory()
 
 void ShogiClock::undo()
 {
-    // 「待った」は2手分の状態を巻き戻す。履歴の末尾は現在の手番の開始状態で、
-    // 2つ取り除いた末尾が、取り消す自分の手を指し始めたときの状態になる。
-    if (m_history.size() < 3) return;
-    m_history.removeLast();
-    m_history.removeLast();
+    undoPlies(2);
+}
+
+void ShogiClock::undoPlies(int count)
+{
+    // 履歴の末尾は現在の手番の開始状態で、count 個取り除いた末尾が count 手前の開始状態になる。
+    if (count <= 0 || m_history.size() < count + 1) return;
+    for (int i = 0; i < count; ++i) m_history.removeLast();
     const HistoryEntry& entry = m_history.constLast();
     m_side[0] = entry.side[0];
     m_side[1] = entry.side[1];
+    if (count % 2 == 1) m_currentPlayer = opponent(m_currentPlayer);
 
-    // 手番は2手前と同じ。考慮時間は「待った」の時点から数え直す。
+    // 考慮時間は「待った」の時点から数え直す。
     side(m_currentPlayer).considerationMs = 0;
     m_currentConsiderationCommitted = false;
     m_resumedConsiderationMs[0] = m_resumedConsiderationMs[1] = 0;

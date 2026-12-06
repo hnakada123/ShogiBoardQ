@@ -6,6 +6,7 @@
 
 #include "csagamesummary.h"
 #include "csagamesummaryreader.h"
+#include "csatypes.h"
 
 #include <QString>
 
@@ -23,38 +24,9 @@
 class CsaProtocolSession
 {
 public:
-    enum class State {
-        Disconnected = 0,
-        Connecting = 1,
-        Connected = 2,
-        LoggedIn = 3,
-        WaitingForGame = 4,
-        GameReady = 5,
-        InGame = 6,
-        GameOver = 7
-    };
-
-    enum class GameResult {
-        Win = 0,
-        Lose = 1,
-        Draw = 2,
-        Censored = 3,
-        Chudan = 4,
-        Unknown = 5
-    };
-
-    enum class GameEndCause {
-        Resign = 0,
-        TimeUp = 1,
-        IllegalMove = 2,
-        Sennichite = 3,
-        OuteSennichite = 4,
-        Jishogi = 5,
-        MaxMoves = 6,
-        Chudan = 7,
-        IllegalAction = 8,
-        Unknown = 9
-    };
+    using State = Csa::ConnectionState;
+    using GameResult = Csa::GameResult;
+    using GameEndCause = Csa::GameEndCause;
 
     enum class WriteKind {
         General,

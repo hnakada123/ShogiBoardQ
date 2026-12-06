@@ -132,6 +132,8 @@ public:
     bool hasPendingMove() const { return m_pending.has_value(); }
     /// 自分の今の手番の消費時間（ミリ秒。手番が始まる前は 0。エンジンに渡す残り時間の計算に使う）
     qint64 myTurnSpentMs() const { return m_timer.mySpentMs(now()); }
+    /// 自分の手番で持ち時間＋秒読みをほぼ使い切ったか（slackMs 以内なら true）
+    bool hasMyTurnRunOutOfTime(qint64 slackMs = 1000) const;
     /// 相手の承認を待っている自分の状態（消費時間を引いた残り時間を持つ。無ければ nullptr）
     const GameState* pendingState() const { return m_pending ? &m_pending->state.state : nullptr; }
     /// 両方の署名がそろった最新の状態。開始局面（State0）の承認がそろう前は、手数 0 の空の状態を返す
@@ -236,6 +238,9 @@ private:
     const QByteArray& myApproval(const SignedState& state) const;
     /// side の一局用鍵による、state の承認か
     bool verifyApproval(const GameState& state, const QByteArray& signature, Turn side) const;
+    /// 接続ID（双方の乱数を先手・後手の順に並べて作る。実装仕様 8.3節）
+    static QByteArray connectionIdFor(const QByteArray& gameId, Turn me, const QByteArray& myRandom,
+                                      const QByteArray& opponentRandom);
     /// 自分の手番の基本の持ち時間の残り（最新の状態の）
     quint64 myMainMs() const;
     quint64 opponentMainMs() const;

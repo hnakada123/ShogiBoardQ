@@ -5,7 +5,6 @@
 /// @brief 検討・詰み探索（1つのエンジンで局面を調べる）のセッション
 
 #include <QObject>
-#include <QPointer>
 #include <QString>
 #include <memory>
 
@@ -108,8 +107,7 @@ private:
     Deps m_deps;
     EngineLease m_lease;                          ///< 枠 E1 のエンジンを使う権利
     ActivityLease m_activityLease;                ///< 検討中・詰み探索中の動作状態
-    QPointer<Usi> m_engine;                       ///< m_lease のエンジン
-    /// 詰み探索の問い合わせ（m_engine の接続を借りる。CLI の詰み探索・詰将棋の検査と同じ部品）
+    /// 詰み探索の問い合わせ（m_lease のエンジンの接続を借りる。CLI の詰み探索・詰将棋の検査と同じ部品）
     std::unique_ptr<MateOracle> m_mateOracle;
     Mode m_mode = Mode::None;
     State m_state = State::Idle;

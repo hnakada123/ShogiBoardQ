@@ -5,6 +5,7 @@
 
 #include "enginemovevalidator.h"
 #include "josekibook.h"
+#include "sfenutils.h"
 #include "shogiposition.h"
 #include "usimove.h"
 
@@ -47,7 +48,7 @@ namespace JosekiMovePicker {
 QList<JosekiMove> candidates(const QList<JosekiMove> &moves, const QString &sfen, const JosekiPlayOptions &options)
 {
     QList<JosekiMove> result;
-    const std::optional<Position> position = Position::fromSfenLike(sfen);
+    const std::optional<Position> position = SfenUtils::positionFromSfenLike(sfen);
     if (!position) return result;
     const JosekiPlayOptions conditions = options.normalized();
     const EngineMoveValidator::Context context = EngineMoveValidator::load(*position);
@@ -69,7 +70,7 @@ std::optional<JosekiPick> pick(const JosekiBook &book, const QString &sfen, cons
 {
     const JosekiPlayOptions conditions = options.normalized();
     if (!conditions.enabled) return std::nullopt;
-    const std::optional<Position> position = Position::fromSfenLike(sfen);
+    const std::optional<Position> position = SfenUtils::positionFromSfenLike(sfen);
     if (!position || position->moveNumber() > conditions.maxPly) return std::nullopt;
     const QList<JosekiMove> moves = book.movesAt(sfen);
     const QList<JosekiMove> found = candidates(moves, sfen, conditions);

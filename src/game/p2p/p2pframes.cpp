@@ -27,7 +27,7 @@ std::optional<ErrorCode> errorCodeOf(quint64 value)
 
 QByteArray Frame::encode() const
 {
-    return Cbor::encode(CborValue::array({u(1), u(static_cast<quint64>(type)), u(requestId), b(gameId), payload}));
+    return Cbor::encode(CborValue::array({u(Schema::Frame::kFrameVersion), u(static_cast<quint64>(type)), u(requestId), b(gameId), payload}));
 }
 
 namespace {
@@ -56,7 +56,7 @@ std::optional<Frame> readEnvelope(QByteArrayView bytes, QString* error)
     frame.gameId = r.bytes(3, kHashSize);
     const CborValue& payload = r.item(4);
     if (!r.ok() || !payload.isArray()) return fail(QStringLiteral("malformed frame envelope"));
-    if (version != 1) return fail(QStringLiteral("unsupported frame version"));
+    if (version != Schema::Frame::kFrameVersion) return fail(QStringLiteral("unsupported frame version"));
     if (type < 1 || type > static_cast<quint64>(FrameType::InviteToken)) return fail(QStringLiteral("unknown frame type"));
     frame.type = static_cast<FrameType>(type);
     frame.payload = payload;

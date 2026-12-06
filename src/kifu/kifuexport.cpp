@@ -38,7 +38,8 @@ KifuExportMetadata metadataOf(const KifuDocument& document)
 
 QStringList lines(const KifuBranchTree& tree, const KifuExportMetadata& metadata, KifuFormat format)
 {
-    return KifuFormatRegistry::codecFor(format).exporter(tree, metadata);
+    const KifuFormatRegistry::Exporter exporter = KifuFormatRegistry::codecFor(format).exporter;
+    return exporter ? exporter(tree, metadata) : QStringList{};
 }
 
 QStringList lines(const KifuDocument& document, KifuFormat format, KifuEncoding encoding)

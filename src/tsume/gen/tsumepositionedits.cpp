@@ -3,6 +3,7 @@
 
 #include "tsumepositionedits.h"
 
+#include "tsumeeditboard.h"
 #include "tsumeeditrandom.h"
 #include "tsumepositionops.h"
 
@@ -24,11 +25,11 @@ namespace {
 using shogi::Bitboard;
 using shogi::Color;
 using shogi::PieceType;
+using TsumeEditBoard::finalizeSingleKingPosition;
 using TsumeEditRandom::randChance;
 using TsumeEditRandom::randInt;
 using TsumeEditRandom::randomUsefulPiece;
 using TsumeEditRandom::shuffleList;
-using TsumePositionOps::finalizeSingleKingPosition;
 using TsumePositionOps::isSlider;
 using TsumePositionOps::loadSingleKingProblem;
 using TsumePositionOps::toSfenMoveOne;

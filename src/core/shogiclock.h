@@ -109,6 +109,8 @@ public:
     /// 残り時間・消費時間に戻し、考慮時間は呼び出した時点から数え直す。
     /// 履歴は setTimeControl() の開始状態と、着手確定ごとの状態で、戻せないときは何もしない。
     void undo();
+    /// count 手分の状態を巻き戻す（戻せないときは何もしない）
+    void undoPlies(int count);
 
     // --- GUI表示API ---
 

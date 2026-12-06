@@ -5,12 +5,13 @@
 /// @brief MainWindow の部品を依存順に組み立てる合成ルート
 
 #include <QObject>
+#include <functional>
 
 #include "appactivitystate.h"
 #include "mainwindowcomponents.h"
 #include "pendingdocumenteditors.h"
 
-class MainWindow;
+class QMainWindow;
 class QString;
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -36,7 +37,7 @@ class MainWindowComposer : public QObject
     Q_OBJECT
 
 public:
-    MainWindowComposer(MainWindow& window, Ui::MainWindow& ui);
+    MainWindowComposer(QMainWindow& window, Ui::MainWindow& ui, std::function<void()> quitWithoutConfirmation = {});
     ~MainWindowComposer() override;
 
     /// 起動手順を一括実行する（MainWindow コンストラクタから1回だけ呼ぶ）
@@ -76,8 +77,9 @@ private:
     /// 盤・棋譜欄・対局者名の初期表示と、保存したウィンドウの大きさ・ドックの配置の復元
     void finalizeUi();
 
-    MainWindow& m_window;
+    QMainWindow& m_window;
     Ui::MainWindow& m_ui;
+    std::function<void()> m_quitWithoutConfirmation;
     AppActivityState m_activity;
     PendingDocumentEditors m_pendingEditors;
     MainWindowComponents m_c;

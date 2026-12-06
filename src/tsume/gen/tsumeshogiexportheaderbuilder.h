@@ -4,7 +4,7 @@
 /// @file tsumeshogiexportheaderbuilder.h
 /// @brief 詰将棋局面生成のファイル保存に付けるコメントヘッダの生成
 
-#include "tsumeretrogradegenerator.h"
+#include "tsumeretrogradesettings.h"
 #include "tsumeshogigenerator.h"
 
 #include <QCoreApplication>
@@ -38,7 +38,7 @@ public:
      */
     static QStringList build(const QString& appVersion,
                              const QDateTime& generatedAt,
-                             const TsumeRetrogradeGenerator::Settings& settings);
+                             const TsumeRetrogradeSettings& settings);
 };
 
 #endif // TSUMESHOGIEXPORTHEADERBUILDER_H

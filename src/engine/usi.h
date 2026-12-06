@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QString>
+#include <optional>
 
 #include "shogitypes.h"
 #include "usimatchhandler.h"
@@ -75,13 +76,13 @@ public:
     /// 対局の手番の探索を頼む（先読みしていれば、その当たり・外れはこの部品が判断する）
     void requestMatchMove(const UsiPosition& position);
     /// 対局の手番で定跡手を指す。探索はさせず、delayMs 後に matchMoveReady で知らせる。
-    /// label は情報欄の「探索手」に出す表示（例「▲７六歩（定跡 82%）」）
-    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs, const QString& label);
+    /// bookRatio があれば情報欄の「探索手」に定跡手と採択率を出す
+    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                         std::optional<double> bookRatio = std::nullopt);
     /// 先読みの局面を捨てる（待った・中断で局面が戻ったとき）
     void forgetPonder();
     /// 対局中の「すぐ指させる」。定跡手を待っていればすぐ指す。準備中に頼まれた探索は残し、始めてから stop を送る
     void requestImmediateMove();
-    void sendGameOverCommand(GameOverResult result);
 
     // --- 検討・棋譜解析・詰み探索 ---
 
@@ -90,8 +91,6 @@ public:
 
     /// 検討: 候補手の数を送って position + go infinite を送り、byoyomiMilliSec 後に stop を送る（0 なら送らない）
     bool startConsideration(const UsiPosition& position, int byoyomiMilliSec, int multiPV);
-    /// 最後に頼んだ探索をできるだけ早く終わらせる（結果は届く。まだ始めていなければ始めてすぐ止める）
-    void stop();
     /// setoption name <name> value <value> を送る（初期化中なら完了後に送る）
     void sendSetOptionCommand(const QString& name, const QString& value);
     /// 利用者が USI コンソールに入力したコマンドをそのまま送る。アプリの処理は型付きの送信メソッドを使う

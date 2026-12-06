@@ -56,11 +56,14 @@ public:
      */
     static std::optional<Position> fromSfen(QStringView sfen, QString* error = nullptr,
                                             SfenError* errorKind = nullptr);
+    /// 平手初期配置（手番・持ち駒・手数を含む完全SFEN・C文字列）
+    static constexpr const char* kHirateSfen =
+        "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
+    /// 平手初期配置（完全SFEN）
+    static QString hirateSfen() { return QString::fromLatin1(kHirateSfen); }
+
     /// SFEN を読めたらこの局面をそれで置き換えて true。読めなければ変えずに false
     bool assignSfen(QStringView sfen, QString* error = nullptr);
-    /// "startpos"・"sfen ..."・"position ..." の形と、手数を省いた3つの欄も受け付ける（moves 以降は指して進める。
-    /// 読み方は UsiPosition::parse と同じ）
-    static std::optional<Position> fromSfenLike(QStringView text, QString* error = nullptr);
     /// 局面から USI の1手を手番側の手として指した後の SFEN（合法性は見ない・DropRule::Lenient）。指せなければ空
     static QString sfenAfter(QStringView sfen, QStringView usiMove);
 

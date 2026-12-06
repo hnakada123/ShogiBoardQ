@@ -45,25 +45,27 @@ class CliTools:
 
     @staticmethod
     @contextmanager
-    def kifu_input(args: dict[str, Any]) -> Iterator[str]:
+    def kifu_input(args: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
         """The record a tool reads: input_path (checked against the allowed directories) or text.
 
+        Yields ``(input_path, effective_args)`` without mutating the caller's ``args`` dictionary.
         Long records do not fit on a command line, so text is handed over as a temporary file that is removed
         when the block ends; none may be left behind, even on errors.
         """
-        if args.get("input_path"):
-            resolved = paths.resolve_read_path(args["input_path"], "input_path")
+        effective = dict(args)
+        if effective.get("input_path"):
+            resolved = paths.resolve_read_path(effective["input_path"], "input_path")
             # Unlike the other record extensions, .json is also used by settings and credentials: read it as JKF only.
             if resolved.suffix.lower() == ".json":
-                if args.get("input_format", "auto") not in ("auto", "jkf"):
+                if effective.get("input_format", "auto") not in ("auto", "jkf"):
                     raise ToolError("invalid_argument", "A .json file can only be read as JKF (input_format auto or jkf).")
                 # Without this, a .json that is not JSON would be read as KIF and its lines could come back as moves.
-                args["input_format"] = "jkf"
-            yield str(resolved)
+                effective["input_format"] = "jkf"
+            yield str(resolved), effective
             return
         # The format names are the choices of convert-kifu in specs.json (the C++ KifuFormats table);
         # each name is also the file suffix of its format
-        input_format = args.get("input_format", "auto")
+        input_format = effective.get("input_format", "auto")
         choices = specs.operation("command", "convert-kifu")["properties"]["input_format"]["enum"]
         if input_format not in choices:
             raise ValueError(f"input_format must be one of {', '.join(choices)}")
@@ -71,8 +73,8 @@ class CliTools:
         fd, name = tempfile.mkstemp(prefix="shogiboardq-mcp-", suffix=suffix)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(args["text"])
-            yield name
+                fh.write(effective["text"])
+            yield name, effective
         finally:
             try:
                 Path(name).unlink()
@@ -85,8 +87,8 @@ class CliTools:
         output_path = None
         if args.get("output_path"):
             output_path = paths.resolve_write_path(args["output_path"], bool(args.get("overwrite")))
-        with self.kifu_input(args) as input_path:
-            cli_args = self.command("convert-kifu", args, text=None, input_path=input_path,
+        with self.kifu_input(args) as (input_path, effective_args):
+            cli_args = self.command("convert-kifu", effective_args, text=None, input_path=input_path,
                                     output_path=str(output_path) if output_path is not None else None)
             result = await run_cli(cli_args, timeout=120)
 
@@ -246,10 +248,10 @@ class CliTools:
         return "\n".join(text), status
 
     async def analysis_status(self, args: dict[str, Any]) -> Result:
-        return self._analysis_status(self.jobs.get(args["job_id"]), int(args["max_pv_moves"]), final=False)
+        return self._analysis_status(self.jobs.get(args["job_id"], expected_kind="analysis"), int(args["max_pv_moves"]), final=False)
 
     async def analysis_result(self, args: dict[str, Any]) -> Result:
-        return self._analysis_status(self.jobs.get(args["job_id"]), int(args["max_pv_moves"]), final=True)
+        return self._analysis_status(self.jobs.get(args["job_id"], expected_kind="analysis"), int(args["max_pv_moves"]), final=True)
 
     async def search_mate(self, args: dict[str, Any]) -> Result:
         seconds = int(args["seconds"])
@@ -262,7 +264,7 @@ class CliTools:
         )
 
     async def mate_status(self, args: dict[str, Any]) -> Result:
-        job = self.jobs.get(args["job_id"])
+        job = self.jobs.get(args["job_id"], expected_kind="mate")
         status = job.status_base()
         started = job.data.get("started", {})
         if started.get("sfen"):
@@ -321,10 +323,10 @@ class CliTools:
         return "\n".join(text), status
 
     async def tsume_generation_status(self, args: dict[str, Any]) -> Result:
-        return self._tsume_status(self.jobs.get(args["job_id"]), int(args["max_positions"]))
+        return self._tsume_status(self.jobs.get(args["job_id"], expected_kind="tsume_generation"), int(args["max_positions"]))
 
     async def stop_tsume_generation(self, args: dict[str, Any]) -> Result:
-        job = await self.jobs.stop(args["job_id"])
+        job = await self.jobs.stop(args["job_id"], expected_kind="tsume_generation")
         return self._tsume_status(job, 100)
 
     async def list_jobs(self, args: dict[str, Any]) -> Result:

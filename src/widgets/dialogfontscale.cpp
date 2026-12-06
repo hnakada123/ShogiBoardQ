@@ -2,6 +2,7 @@
 #include "fontsizehelper.h"
 
 #include "appsettings.h"
+#include "apptheme.h"
 #include "dialogutils.h"
 #include "fontsizecontrol.h"
 
@@ -107,7 +108,7 @@ void collectFonts(QWidget* root, QList<QPair<QWidget*, QFont>>& fonts)
     const auto children = root->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
     for (auto* child : children) {
         // 別ウィンドウ（子ダイアログなど）には伝えない。ダイアログのボタンから開くメニューは同じ文字で出す
-        if ((child->isWindow() && !qobject_cast<QMenu*>(child)) || child->property("dialogFontScaleExcluded").toBool())
+        if ((child->isWindow() && !qobject_cast<QMenu*>(child)) || DialogFontScale::isExcluded(child))
             continue;
         collectFonts(child, fonts);
     }
@@ -284,6 +285,16 @@ void DialogFontScale::applySize(int size)
         m_dialog->layout()->activate();
     }
     scheduleLayoutUpdate();
+}
+
+void DialogFontScale::exclude(QWidget* widget)
+{
+    if (widget) widget->setProperty(AppTheme::kFontScaleExcludedProperty, true);
+}
+
+bool DialogFontScale::isExcluded(const QWidget* widget)
+{
+    return widget && widget->property(AppTheme::kFontScaleExcludedProperty).toBool();
 }
 
 void DialogFontScale::scheduleLayoutUpdate()

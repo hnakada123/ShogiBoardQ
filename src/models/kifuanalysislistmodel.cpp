@@ -4,7 +4,6 @@
 #include "kifuanalysislistmodel.h"
 #include "plaintooltip.h"
 #include "movefont.h"
-#include "applicationfonts.h"
 #include "kifupresentation.h"
 #include "scoretext.h"
 #include <QColor>

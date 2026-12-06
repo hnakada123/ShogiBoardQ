@@ -60,7 +60,7 @@ int createTemporary(int dirFd, const QByteArray& name, QByteArray* tempName)
 #endif
 } // namespace
 
-QJsonObject TsumeRetrogradeCheckpoint::begin(const TsumeRetrogradeGenerator::Settings& settings)
+QJsonObject TsumeRetrogradeCheckpoint::begin(const TsumeRetrogradeSettings& settings)
 {
     QJsonObject root;
     root[QStringLiteral("checkpoint_version")] = kCheckpointVersion;
@@ -146,7 +146,7 @@ bool TsumeRetrogradeCheckpoint::writeFile(const QString& path, const QByteArray&
 }
 
 std::optional<QJsonObject> TsumeRetrogradeCheckpoint::load(const QString& path,
-                                                           const TsumeRetrogradeGenerator::Settings& settings,
+                                                           const TsumeRetrogradeSettings& settings,
                                                            QString* errorMessage)
 {
     // 通常のファイルだけを上限まで読む（/dev/zero・FIFO へのリンクや大きすぎるファイルで止まらない）

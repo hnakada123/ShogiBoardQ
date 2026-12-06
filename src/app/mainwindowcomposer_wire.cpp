@@ -2,7 +2,6 @@
 /// @brief 部品どうしのシグナル接続（部品は全部できている）
 
 #include "mainwindowcomposer.h"
-#include "mainwindow.h"
 #include "ui_mainwindow.h"
 #ifdef SBQ_ENABLE_P2P
 #include "p2pgamecoordinator.h"
@@ -22,6 +21,7 @@
 #include "dialoglauncher.h"
 #include "errorbus.h"
 #include "docklayoutmanager.h"
+#include "dockregistry.h"
 #include "evaluationchartwidget.h"
 #include "csagameuicontroller.h"
 #include "enginedisplaypresenter.h"
@@ -42,6 +42,7 @@
 #include "kifunavigationcontroller.h"
 #include "kifurecordlistmodel.h"
 #include "mainwindowactions.h"
+#include "mainwindowappearancecontroller.h"
 #include "matchcoordinator.h"
 #include "menuactionswiring.h"
 #include "piecesoundplayer.h"
@@ -72,6 +73,9 @@ void MainWindowComposer::connectRecord()
     // 局面送りのボタンは2組とも同じ QAction に結び付ける（有効・無効も QAction に従う）
     nav->bindButtons(pane->stepButtons());
     nav->bindButtons(chart->stepButtons());
+    connect(m_c.shell.uiStatePolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            nav, &KifuNavigationController::setStepActionsEnabled);
+    nav->setStepActionsEnabled(m_c.shell.uiStatePolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetNavigation));
     connect(pane, &RecordPane::mainRowChanged, nav, &KifuNavigationController::selectRecordRow);
     connect(pane, &RecordPane::branchRowActivated, nav, &KifuNavigationController::selectBranchCandidateRow);
     BranchTreeView* tree = m_c.record.branchTreeView;
@@ -114,8 +118,6 @@ void MainWindowComposer::connectRecord()
     connect(document, &KifuDocument::headerReset, gameInfo, &GameInfoPane::setGameInfo);
     connect(document, &KifuDocument::headerValueSet, gameInfo, &GameInfoPane::updateGameInfoValue);
     connect(gameInfo, &GameInfoPane::gameInfoEdited, document, &KifuDocument::editHeader);
-    // 起動時の対局情報を表に出す（対局を始める前の案内つき）
-    gameInfo->setGameInfo(document->header(), true);
 
     // 読み込み・書き出し
     KifuLoader* loader = m_c.record.kifuLoader;
@@ -240,6 +242,12 @@ void MainWindowComposer::connectAnalysisAndUi()
     // USI コマンドの手入力
     connect(m_c.analysis.usiLog, &UsiLogPanel::usiCommandRequested,
             m_c.analysis.usiCommandController, &UsiCommandController::sendCommand);
+
+    // ドックのドラッグ中は横幅を固定し直さず、浮動のドックを戻せるだけの余白を作る
+    connect(m_c.shell.dockRegistry, &DockRegistry::dockDragStarted,
+            m_c.shell.appearance, &MainWindowAppearanceController::beginDockDrag);
+    connect(m_c.shell.dockRegistry, &DockRegistry::dockDragFinished,
+            m_c.shell.appearance, &MainWindowAppearanceController::endDockDrag);
 
     // メニュー・ツールバー
     MenuActionsWiring::Deps md;

@@ -44,12 +44,17 @@
     "nonce_bytes": 24,
     "tag_bytes": 16,
     "window_secs": 600,
-    "next_window_margin_secs": 60
+    "next_window_margin_secs": 60,
+    "presence_lifetime_secs": 300
   },
   "ipc": {
     "version": 6,
     "max_message_bytes": 131072,
     "max_bootstrap": 16,
+    "profiles": {
+      "LOCAL": "local",
+      "INTERNET": "internet"
+    },
     "methods": {
       "HELLO": "hello",
       "START": "start",
@@ -133,6 +138,11 @@
     }
   },
   "sandbox_mechanisms": {
+    "os_names": {
+      "LINUX": "linux",
+      "MACOS": "macos",
+      "WINDOWS": "windows"
+    },
     "linux": [
       "no_new_privs",
       "landlock_fs",
@@ -140,6 +150,7 @@
       "parent_death_signal",
       "no_core_dump"
     ],
+    "linux_optional_scope": "landlock_scope",
     "macos": [
       "seatbelt",
       "parent_death_watch",

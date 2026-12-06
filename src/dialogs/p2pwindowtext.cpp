@@ -323,3 +323,26 @@ QString P2pWindowText::dateTimeText(quint64 seconds)
 {
     return QDateTime::fromSecsSinceEpoch(static_cast<qint64>(seconds)).toString(QStringLiteral("yyyy/MM/dd HH:mm:ss"));
 }
+
+QString P2pWindowText::engineNoticeText(P2pGameCoordinator::EngineNoticeKind kind, const QString& detail)
+{
+    using Kind = P2pGameCoordinator::EngineNoticeKind;
+    switch (kind) {
+    case Kind::StartFailed:
+        return detail.isEmpty()
+            ? tr("エンジンを使えないので、対局の開始を取りやめました。")
+            : tr("エンジンを使えないので、対局の開始を取りやめました。") + QLatin1Char('\n') + detail;
+    case Kind::TurnTimedOut:
+        return tr("エンジンが持ち時間の間に指し手を返しませんでした。");
+    case Kind::StoppedInGame:
+        return detail.isEmpty()
+            ? tr("エンジンが止まったので、対局を中断しました（結果未確定）。")
+            : tr("エンジンが止まったので、対局を中断しました（結果未確定）。") + QLatin1Char('\n') + detail;
+    case Kind::IllegalMove:
+        return tr("エンジンが指せない手（%1）を返したので、投了しました。").arg(detail);
+    case Kind::DeclaredWin:
+        return tr("エンジンが入玉宣言勝ちを選びましたが、P2P対局は入玉宣言を扱いません。相手に引き分けを申し出ました。"
+                  "相手が断ったときは、投了するか、対局をやめてください。");
+    }
+    return QString();
+}

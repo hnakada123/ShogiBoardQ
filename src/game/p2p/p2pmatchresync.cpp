@@ -9,14 +9,6 @@ namespace P2p {
 
 namespace {
 
-/// 接続ID（双方の乱数を先手・後手の順に並べて作る。実装仕様 8.3節）
-QByteArray connectionIdOf(const QByteArray& gameId, Turn me, const QByteArray& myRandom,
-                          const QByteArray& opponentRandom)
-{
-    const auto [black, white] = inSideOrder(me, myRandom, opponentRandom);
-    return connectionId(gameId, black, white);
-}
-
 void considerDeadline(std::optional<qint64>& best, qint64 candidate)
 {
     best = best ? qMin(*best, candidate) : candidate;
@@ -104,13 +96,7 @@ std::optional<qint64> Match::nextDeadline() const
         return finishing->agreedAt + kResultSignatureWaitMs + 1;
     }
     if (std::holds_alternative<ReconnectingPhase>(m_phase)) {
-        const qint64 start = m_timer.disconnectStart();
-        if (start < 0) return std::nullopt;
-        const qint64 waitAt = start + static_cast<qint64>(policy.reconnectWaitMs) + 1;
-        const qint64 totalRemaining =
-            qMax<qint64>(0, static_cast<qint64>(policy.disconnectTotalMs) - m_timer.disconnectedTotalClosed());
-        const qint64 totalAt = start + totalRemaining + 1;
-        return qMin(waitAt, totalAt);
+        return m_timer.reconnectDeadline(policy.reconnectWaitMs, policy.disconnectTotalMs);
     }
 
     const auto* playing = std::get_if<PlayingPhase>(&m_phase);
@@ -124,20 +110,16 @@ std::optional<qint64> Match::nextDeadline() const
     considerDeadline(best, m_startedAt + static_cast<qint64>(policy.gameLimitMs + policy.reconnectWaitMs) + 1);
 
     if (m_pending && m_pending->sent) {
-        considerDeadline(best, m_timer.observeStart() + static_cast<qint64>(policy.disconnectDetectMs) + 1);
+        considerDeadline(best, m_timer.disconnectDetectDeadline(policy.disconnectDetectMs));
         considerDeadline(best, m_pending->sentAt + static_cast<qint64>(policy.resendMs));
     }
 
     if (!m_result.agreed) {
         const quint64 byoyomi = m_setup.terms.byoyomiMs;
         if (isMyTurn() && !m_pending && !playing->myTimeoutDeclared && m_timer.myTurnStarted()) {
-            considerDeadline(best, m_timer.myTurnStart() + static_cast<qint64>(myMainMs() + byoyomi));
+            considerDeadline(best, m_timer.myTurnDeadline(myMainMs() + byoyomi));
         } else if (!isMyTurn() && playing->claimedTimeoutPly != lastState().ply) {
-            const qint64 disconnectedSinceObserve =
-                m_timer.disconnectedTotalClosed() - m_timer.disconnectedAtObserveStart();
-            const qint64 opponentLimit =
-                static_cast<qint64>(opponentMainMs() + byoyomi + policy.toleranceMs);
-            considerDeadline(best, m_timer.observeStart() + disconnectedSinceObserve + opponentLimit + 1);
+            considerDeadline(best, m_timer.opponentTimeoutDeadline(opponentMainMs() + byoyomi + policy.toleranceMs));
         }
     }
     return best;
@@ -193,7 +175,7 @@ void Match::handleReconnectHello(const ReconnectHello& hello)
         || hello.connectionRandom == reconnecting->myRandom) {
         return;
     }
-    m_control.setConnectionId(connectionIdOf(m_gameId, me(), reconnecting->myRandom, hello.connectionRandom));
+    m_control.setConnectionId(connectionIdFor(m_gameId, me(), reconnecting->myRandom, hello.connectionRandom));
     // 新しい connectionId に対する RESUME の一局用鍵の署名で、相手を確かめ直す
     reconnecting->step = Resync::AwaitingResume;
     sendControl(ControlKind::Resume, ControlBody::resume(lastState().ply, lastState().hash()));

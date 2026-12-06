@@ -50,9 +50,7 @@ bool CsaGameChannel::canResign() const
 
 Turn CsaGameChannel::sideToMove() const
 {
-    const bool myTurn = m_coordinator->isMyTurn();
-    const bool black = m_coordinator->isBlackSide() ? myTurn : !myTurn;
-    return black ? Turn::Black : Turn::White;
+    return m_coordinator->progress().sideToMove();
 }
 
 std::optional<NyugyokuJudgement::Result> CsaGameChannel::declareNyugyoku()
@@ -69,4 +67,14 @@ void CsaGameChannel::setRecordSink(MatchRecordSink* sink)
 void CsaGameChannel::abandon()
 {
     m_coordinator->stopGame();
+}
+
+bool CsaGameChannel::hasHumanPlayer() const
+{
+    return m_coordinator->isHumanPlayer();
+}
+
+bool CsaGameChannel::usesEnginePlayer() const
+{
+    return !m_coordinator->isHumanPlayer();
 }
