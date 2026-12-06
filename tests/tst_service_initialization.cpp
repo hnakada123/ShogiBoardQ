@@ -13,7 +13,8 @@
 #include "csagameuicontroller.h"
 #include "analysissession.h"
 #include "engineslots.h"
-#include "gamesession.h"
+#include "localgameuicontroller.h"
+#include "matchrecordsession.h"
 #include "commentcontroller.h"
 #include "commenteditorpanel.h"
 #include "kifudocument.h"
@@ -188,7 +189,8 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        QCOMPARE(window.findChildren<GameSession*>().size(), 1);
+        QCOMPARE(window.findChildren<MatchRecordSession*>().size(), 1);
+        QCOMPARE(window.findChildren<LocalGameUiController*>().size(), 1);
         QCOMPARE(window.findChildren<MatchCoordinator*>().size(), 1);
         QCOMPARE(window.findChildren<AnalysisSession*>().size(), 1);
         QCOMPARE(window.findChildren<EngineSlots*>().size(), 1);

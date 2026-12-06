@@ -64,6 +64,16 @@ JosekiWindowController::JosekiWindowController(const Deps& deps, QObject* parent
     connect(m_josekiWindow, &JosekiWindow::deviationPlyRequested, deps.navController, &KifuNavigationController::selectPly);
 }
 
+JosekiWindowController::~JosekiWindowController()
+{
+    if (m_josekiWindow) m_josekiWindow->setHumanCanPlayProvider({});
+}
+
+JosekiWindow* JosekiWindowController::josekiWindow() const
+{
+    return m_josekiWindow;
+}
+
 void JosekiWindowController::attachDock(QDockWidget* dock)
 {
     m_dockWidget = dock;

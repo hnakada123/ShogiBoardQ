@@ -5,7 +5,10 @@
 /// @brief プレイヤー鍵の生成・保管・読み込み・作り直し（OS の鍵の保管庫か、暗号化したファイル。実装仕様 5.2節）
 
 #include <QByteArray>
+#include <QFutureWatcherBase>
+#include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 
 #include <memory>
@@ -128,7 +131,10 @@ private:
     QString m_directory;
     std::unique_ptr<P2p::SigningKey> m_key;
     std::shared_ptr<P2p::SecureBytes> m_pendingSeed;   ///< 保管庫へ書いている間の種
-    QByteArray m_pendingRaw;   ///< 鍵の保管庫のジョブに渡した種（ジョブと領域を共有する。書き終えたらその場で消す）
+    QByteArray m_pendingRaw;   ///< 鍵の保管庫のジョブに渡した種（書き終えたらジョブ側参照を外して消す）
+    QList<QPointer<QFutureWatcherBase>> m_watchers;    ///< 実行中の非同期ワーカー（破棄時に安全待機）
+    quint64 m_generation = 0;        ///< 操作の世代（remove() で進めて古い非同期結果を無効化する）
+    quint64 m_activeGeneration = 0;  ///< 現在の処理の世代
     bool m_busy = false;
 };
 

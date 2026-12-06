@@ -13,7 +13,8 @@
 #include "docklayoutmanager.h"
 #include "dockregistry.h"
 #include "dialoglauncher.h"
-#include "gamesession.h"
+#include "localgameuicontroller.h"
+#include "matchrecordsession.h"
 #include "imageexportcontroller.h"
 #include "kifuanalysiscontroller.h"
 #include "kifuclipboardcontroller.h"
@@ -86,18 +87,19 @@ void wireEditMenu(const Deps& d)
 void wireGameMenu(const Deps& d)
 {
     Ui::MainWindow* ui = d.ui;
-    GameSession* session = d.session;
+    MatchRecordSession* recordSession = d.recordSession;
+    LocalGameUiController* localUi = d.localGameUi;
     DialogLauncher* dialogs = d.dialogs;
-    QObject::connect(ui->actionStartGame, &QAction::triggered, session, &GameSession::startGameFromDialog);
+    QObject::connect(ui->actionStartGame, &QAction::triggered, localUi, &LocalGameUiController::startGameFromDialog);
     QObject::connect(ui->actionCSA, &QAction::triggered, d.csaUi, &CsaGameUiController::openGameDialog);
 #ifdef SBQ_ENABLE_P2P
     if (d.p2pUi) QObject::connect(ui->actionP2pGame, &QAction::triggered, d.p2pUi, &P2pGameUiController::openWindow);
 #endif
-    QObject::connect(ui->actionResign, &QAction::triggered, session, &GameSession::resign);
-    QObject::connect(ui->actionUndoMove, &QAction::triggered, session, &GameSession::undoTwoMoves);
-    QObject::connect(ui->actionMakeImmediateMove, &QAction::triggered, session, &GameSession::makeEngineMoveNow);
-    QObject::connect(ui->actionBreakOffGame, &QAction::triggered, session, &GameSession::breakOff);
-    QObject::connect(ui->actionResumeGame, &QAction::triggered, session, &GameSession::resumeInterruptedGame);
+    QObject::connect(ui->actionResign, &QAction::triggered, recordSession, &MatchRecordSession::resign);
+    QObject::connect(ui->actionUndoMove, &QAction::triggered, localUi, &LocalGameUiController::undoTwoMoves);
+    QObject::connect(ui->actionMakeImmediateMove, &QAction::triggered, recordSession, &MatchRecordSession::makeEngineMoveNow);
+    QObject::connect(ui->actionBreakOffGame, &QAction::triggered, recordSession, &MatchRecordSession::breakOff);
+    QObject::connect(ui->actionResumeGame, &QAction::triggered, localUi, &LocalGameUiController::resumeInterruptedGame);
     QObject::connect(ui->actionTsumePlay, &QAction::triggered, dialogs, &DialogLauncher::displayTsumePlayDialog);
     QObject::connect(ui->actionAnalyzeKifu, &QAction::triggered, d.kifuAnalysis, &KifuAnalysisController::showDialogAndStart);
     QObject::connect(ui->actionCancelAnalyzeKifu, &QAction::triggered, d.kifuAnalysis, &KifuAnalysisController::stop);
@@ -105,7 +107,7 @@ void wireGameMenu(const Deps& d)
     QObject::connect(ui->actionStopTsumeSearch, &QAction::triggered, d.analysis, &AnalysisSession::stop);
     QObject::connect(ui->actionTsumeshogiGenerator, &QAction::triggered, dialogs, &DialogLauncher::displayTsumeshogiGeneratorDialog);
     QObject::connect(ui->actionJishogiScore, &QAction::triggered, dialogs, &DialogLauncher::displayJishogiScoreDialog);
-    QObject::connect(ui->actionNyugyokuDeclaration, &QAction::triggered, d.session, &GameSession::declareNyugyoku);
+    QObject::connect(ui->actionNyugyokuDeclaration, &QAction::triggered, recordSession, &MatchRecordSession::declareNyugyoku);
 }
 
 void wireDisplayMenu(const Deps& d)
@@ -156,9 +158,10 @@ void wireHelpMenu(const Deps& d)
 
 void wire(const Deps& d)
 {
-    Q_ASSERT(d.ui && d.actions && d.dialogs && d.kifuFiles && d.clipboard && d.session && d.csaUi && d.menuWindow && d.analysis
-             && d.positionEdit && d.kifuAnalysis && d.tsumeSearch && d.appearance && d.images
-             && d.boardController && d.pieceSound && d.byoyomiSound && d.settingsReset && d.dockLayout && d.language);
+    Q_ASSERT(d.ui && d.actions && d.dialogs && d.kifuFiles && d.clipboard && d.recordSession && d.localGameUi
+             && d.csaUi && d.menuWindow && d.analysis && d.positionEdit && d.kifuAnalysis && d.tsumeSearch
+             && d.appearance && d.images && d.boardController && d.pieceSound && d.byoyomiSound
+             && d.settingsReset && d.dockLayout && d.language);
     wireFileMenu(d);
     wireEditMenu(d);
     wireDisplayMenu(d);

@@ -2,6 +2,7 @@
 /// @brief 合成ルートの起動・終了手順と終了確認
 
 #ifdef SBQ_ENABLE_P2P
+#include "p2pgamecoordinator.h"
 #include "p2pgameuicontroller.h"
 #endif
 #include "mainwindowcomposer.h"
@@ -9,6 +10,7 @@
 #include "ui_mainwindow.h"
 
 #include "appsettings.h"
+#include "csagamecoordinator.h"
 #include "docklayoutmanager.h"
 #include "dockregistry.h"
 #include "engineslots.h"
@@ -16,20 +18,35 @@
 #include "operationpolicy.h"
 #include "josekiwindowcontroller.h"
 #include "kifudisplaypresenter.h"
+#include "kifudocument.h"
 #include "kifufilecontroller.h"
 #include "mainwindowappearancecontroller.h"
+#include "matchcoordinator.h"
 #include "sessionresetcoordinator.h"
 #include "gameboard.h"
 #include "shogiview.h"
 
 MainWindowComposer::MainWindowComposer(MainWindow& window, Ui::MainWindow& ui)
-    : QObject(nullptr)
+    : QObject(&window)
     , m_window(window)
     , m_ui(ui)
 {
+    // MainWindow::findChildren で探索できるよう QObject ツリーにぶら下げる。
+    // 破棄時はメンバの逆順デストラクタが QObject::~QObject() より先に走り、親から外れてから基底が破棄される
+    m_ownedCoreControllers.setParent(this);
+    m_ownedCoordinators.setParent(this);
+    m_ownedPresenters.setParent(this);
+    m_ownedUiControllers.setParent(this);
 }
 
-MainWindowComposer::~MainWindowComposer() = default;
+MainWindowComposer::~MainWindowComposer()
+{
+    // 破棄中に ActivityLease が手放されても、破棄途中の画面コントローラへ状態変更が飛ばないようにする
+    disconnect(&m_activity, &AppActivityState::changed, nullptr, nullptr);
+    // 上位層の MatchRecordSession が司令塔より先に破棄されるため、棋譜の受け手への参照を先に切る
+    if (m_c.gameChannels) m_c.gameChannels->setRecordSinkAll(nullptr);
+    if (m_c.document) m_c.document->clearPendingEditors();
+}
 
 void MainWindowComposer::compose()
 {
@@ -87,6 +104,8 @@ void MainWindowComposer::shutdown()
 
     // 終了処理中に盤がクリックされても、操作できない手番として扱う（盤の操作が参照し続けるので破棄はしない）
     if (m_c.operationPolicy) m_c.operationPolicy->disable();
+    // コントローラ群が文書（m_window の子）より先に破棄されるため、保留編集フックを切る
+    if (m_c.document) m_c.document->clearPendingEditors();
 }
 
 bool MainWindowComposer::confirmClose()

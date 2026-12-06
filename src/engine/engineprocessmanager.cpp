@@ -15,6 +15,8 @@
 EngineProcessManager::EngineProcessManager(QObject* parent)
     : QObject(parent)
 {
+    m_readMoreTimer.setSingleShot(true);
+    connect(&m_readMoreTimer, &QTimer::timeout, this, &EngineProcessManager::onReadyReadStdout);
 }
 
 EngineProcessManager::~EngineProcessManager()
@@ -27,28 +29,27 @@ bool EngineProcessManager::isRunning() const
     return m_process && m_process->state() == QProcess::Running;
 }
 
-void EngineProcessManager::sendCommand(const QString& command)
+bool EngineProcessManager::sendCommand(const QString& command)
 {
-    if (!m_process || 
-        (m_process->state() != QProcess::Running && 
-         m_process->state() != QProcess::Starting)) {
+    if (!m_process || m_process->state() != QProcess::Running) {
         qCWarning(lcEngine) << logPrefix() << "プロセス未準備、コマンド無視:" << command;
-        return;
+        return false;
     }
     // USI のコマンドは1行。改行を含む文字列（設定の値・コンソールへの貼り付け）は、別のコマンドとして
     // 読まれるので送らない（セキュリティ監査の多層防御）
     if (command.contains(QLatin1Char('\n')) || command.contains(QLatin1Char('\r'))) {
         qCWarning(lcEngine) << logPrefix() << "改行を含むコマンドは送らない:" << command;
-        return;
+        return false;
     }
 
     if (m_process->write((command + "\n").toUtf8()) == -1) {
         qCWarning(lcEngine) << logPrefix() << "コマンド送信失敗:" << command;
-        return;
+        return false;
     }
 
     emit commandSent(command);
     qCDebug(lcEngine).nospace() << logPrefix() << " 送信: " << command;
+    return true;
 }
 
 void EngineProcessManager::setLogIdentity(const QString& engineTag,
@@ -156,24 +157,32 @@ void EngineProcessManager::onProcessFinished(int exitCode, QProcess::ExitStatus 
 {
     Q_UNUSED(exitCode)
     Q_UNUSED(status)
-    // 手放したプロセスは切り離してあるので、ここに来るのは手放す前に終わったとき
+    // 手放したプロセスは切り離してあるので、ここに来るのは手放す前に終わったとき。
+    // 最終行の受信スロットが stopProcessAsync() を呼んで正常終了させた場合は processExited を出さない
     QPointer<EngineProcessManager> guard(this);
-    if (m_process) {
-        const QStringList lines = QString::fromUtf8(m_process->readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
-        for (const QString& line : lines) {
-            const QString trimmed = line.trimmed();
+    const QProcess* finishedProc = m_process.get();
+    if (finishedProc) {
+        const QByteArray remaining = m_process->readAllStandardOutput();
+        const QList<QByteArray> lines = remaining.split('\n');
+        for (const QByteArray& raw : lines) {
+            if (m_discardingLongLine) {
+                m_discardingLongLine = false;
+                continue;
+            }
+            if (raw.size() > kMaxLineBytes) continue;
+            const QString trimmed = QString::fromUtf8(raw).trimmed();
             if (trimmed.isEmpty()) continue;
             emit dataReceived(trimmed);
-            if (!guard) return;
+            if (!guard || m_process.get() != finishedProc) return;
         }
     }
-    emit processExited();
+    if (guard && m_process.get() == finishedProc) emit processExited();
 }
 
 void EngineProcessManager::scheduleMoreReading()
 {
-    if (m_process && m_process->canReadLine()) {
-        QTimer::singleShot(0, this, &EngineProcessManager::onReadyReadStdout);
+    if (m_process && m_process->canReadLine() && !m_readMoreTimer.isActive()) {
+        m_readMoreTimer.start(0);
     }
 }
 
@@ -253,6 +262,8 @@ void EngineProcessManager::waitForRetiredProcesses(int msecs)
 
 void EngineProcessManager::stopProcessAsync()
 {
+    m_readMoreTimer.stop();
+    m_discardingLongLine = false;
     if (!m_process) return;
     auto* process = m_process.release();
     disconnect(process, nullptr, this, nullptr);

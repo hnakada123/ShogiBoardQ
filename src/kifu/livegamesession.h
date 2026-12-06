@@ -39,7 +39,7 @@ public:
 
     bool isActive() const { return m_active; }
     /// 対局を始めた分岐点（開始局面から始めたら nullptr）
-    KifuBranchNode* branchPoint() const { return m_branchPoint; }
+    KifuBranchNode* branchPoint() const;
     /// 対局の最新の手（まだ指していなければ開始した局面のノード）
     KifuBranchNode* liveNode() const;
     /// 対局を始めた局面の手数
@@ -97,9 +97,9 @@ private:
     KifuNavigationState* m_navState = nullptr;
     bool m_active = false;
     bool m_hasTerminal = false;
-    KifuBranchNode* m_branchPoint = nullptr;
+    int m_branchPointId = -1;                ///< 対局を始めた分岐点（開始局面から始めたら -1）
     int m_anchorNodeId = -1;                 ///< 対局を始めた局面のノード（消えたら記録をやめる）
-    KifuBranchNode* m_liveParent = nullptr;  ///< 最後に足した手（まだなければ nullptr）
+    int m_liveParentId = -1;                 ///< 最後に足した手（まだなければ -1）
     int m_moveCount = 0;                     ///< 対局で足した行の数（待ったで減らす）
     QSet<int> m_createdNodeIds;              ///< このセッションで新しく作ったノード
     QSet<int> m_undoneNodeIds;               ///< 待ったで取り消した手順の先頭のノード

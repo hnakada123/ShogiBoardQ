@@ -12,8 +12,7 @@ class TestFmvPerft : public QObject
 {
     Q_OBJECT
 
-    std::int64_t perft(fmv::EnginePosition& pos, fmv::Color side,
-                       const fmv::LegalCore& core, int depth)
+    std::int64_t perft(fmv::EnginePosition& pos, Turn side, int depth)
     {
         if (depth == 0) {
             return 1;
@@ -21,18 +20,18 @@ class TestFmvPerft : public QObject
 
         fmv::MoveList moves;
         moves.clear();
-        core.generateLegalMoves(pos, side, moves);
+        fmv::LegalCore::generateLegalMoves(pos, side, moves);
 
         if (depth == 1) {
             return moves.size;
         }
 
         std::int64_t nodes = 0;
-        fmv::Color next = fmv::opposite(side);
+        const Turn next = opponent(side);
         for (int i = 0; i < moves.size; ++i) {
             fmv::UndoState undo;
             if (pos.doMove(moves.moves[static_cast<std::size_t>(i)], side, undo)) {
-                nodes += perft(pos, next, core, depth - 1);
+                nodes += perft(pos, next, depth - 1);
                 pos.undoMove(undo, side);
             }
         }
@@ -48,8 +47,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        std::int64_t nodes = perft(pos, fmv::Color::Black, core, 1);
+        std::int64_t nodes = perft(pos, Turn::Black, 1);
         QCOMPARE(nodes, 30);
     }
 
@@ -61,8 +59,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        std::int64_t nodes = perft(pos, fmv::Color::Black, core, 2);
+        std::int64_t nodes = perft(pos, Turn::Black, 2);
         QCOMPARE(nodes, 900);
     }
 
@@ -74,8 +71,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        std::int64_t nodes = perft(pos, fmv::Color::Black, core, 3);
+        std::int64_t nodes = perft(pos, Turn::Black, 3);
         // Known value: 25470
         QCOMPARE(nodes, 25470);
     }

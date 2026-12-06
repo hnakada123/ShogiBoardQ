@@ -9,6 +9,7 @@
 #include "kifubranchnode.h"
 #include "kifunavigationstate.h"
 #include "usi.h"
+#include "usienginesession.h"
 
 AnalysisSession::AnalysisSession(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -69,7 +70,7 @@ bool AnalysisSession::start(const AnalysisOptions& opt)
         // 起動できなければ、戻った後に onEngineError が届く（問い合わせは初期化の後で送られる）
         m_mateOracle->start(opt.enginePath, opt.engineName);
     } else {
-        connect(engine->protocol(), &UsiProtocolHandler::bestMoveReceived,
+        connect(engine->session(), &UsiEngineSession::bestMoveReceived,
                 this, &AnalysisSession::onConsiderationBestMoveReceived);
         // 起動できなければ、戻った後に onEngineError が届く（探索の要求は初期化の後で送られる）
         engine->startEngine(opt.enginePath, opt.engineName);
@@ -125,7 +126,7 @@ AnalysisSession::Mode AnalysisSession::endSession()
     m_mateOracle.reset();
     if (m_engine) {
         disconnect(m_engine, nullptr, this, nullptr);
-        disconnect(m_engine->protocol(), nullptr, this, nullptr);
+        disconnect(m_engine->session(), nullptr, this, nullptr);
     }
     m_engine.clear();
     // 枠を空ける（quit を送る。思考情報・通信ログの表示は残す）

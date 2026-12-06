@@ -4,7 +4,6 @@
 #include "mateoracle.h"
 
 #include "usienginesession.h"
-#include "usiprotocolhandler.h"
 
 #include <utility>
 
@@ -53,8 +52,8 @@ void MateOracle::connectSession()
     connect(m_session, &UsiEngineSession::errorOccurred, this, &MateOracle::onError);
     connect(m_session, &UsiEngineSession::searchTimedOut, this, &MateOracle::onTimedOut);
     connect(m_session, &UsiEngineSession::recoveryFinished, this, &MateOracle::onRecovered);
-    connect(m_session->handler(), &UsiProtocolHandler::checkmateReceived, this, &MateOracle::onCheckmate);
-    connect(m_session->handler(), &UsiProtocolHandler::bestMoveReceived, this, &MateOracle::onBestMove);
+    connect(m_session, &UsiEngineSession::checkmateReceived, this, &MateOracle::onCheckmate);
+    connect(m_session, &UsiEngineSession::bestMoveReceived, this, &MateOracle::onBestMove);
 }
 
 void MateOracle::setInitializationTimeoutMs(int timeoutMs)
@@ -64,24 +63,25 @@ void MateOracle::setInitializationTimeoutMs(int timeoutMs)
 
 void MateOracle::setSessionOptions(const QList<QPair<QString, QString>>& options)
 {
-    if (m_session && m_session->handler()) m_session->handler()->setSessionOptions(options);
+    if (m_session) m_session->setSessionOptions(options);
 }
 
 std::optional<EngineOption> MateOracle::reportedOption(const QString& name) const
 {
-    if (!m_session || !m_session->handler()) return std::nullopt;
-    return m_session->handler()->reportedOption(name);
+    if (!m_session) return std::nullopt;
+    return m_session->reportedOption(name);
 }
 
 void MateOracle::sendUsiNewGame()
 {
-    if (m_session && m_session->handler()) m_session->handler()->sendUsiNewGame();
+    if (m_session) m_session->sendUsiNewGame();
 }
 
 void MateOracle::start(const QString& enginePath, const QString& engineName)
 {
     m_asking = false;
     m_cancelDeliveryPending = false;
+    m_recoveryFailurePending = false;
     if (!m_session) return;
     m_started = true;
     // 起動の失敗は、戻った後に errorOccurred で届く
@@ -93,24 +93,27 @@ void MateOracle::quit()
     m_started = false;
     m_asking = false;
     m_cancelDeliveryPending = false;
+    m_recoveryFailurePending = false;
     if (m_session) m_session->quit();
 }
 
-bool MateOracle::ask(const UsiPosition& position, int limitMs)
+bool MateOracle::ask(const UsiPosition& position, int limitMs, bool resetHashBefore)
 {
     m_cancelDeliveryPending = false;
-    if (!m_started || !m_session || !m_session->search(UsiSearchRequest::mate(position, limitMs))) return false;
+    if (!m_started || !m_session || !m_session->search(UsiSearchRequest::mate(position, limitMs, resetHashBefore)))
+        return false;
     m_asking = true;
     return true;
 }
 
-bool MateOracle::askWithin(const UsiPosition& position, int deadlineMs)
+bool MateOracle::askWithin(const UsiPosition& position, int deadlineMs, bool resetHashBefore)
 {
     m_cancelDeliveryPending = false;
     if (!m_started || !m_session) return false;
     UsiSearchRequest request;
     request.position = position;
     request.go = UsiGo::mate(0);
+    request.sendUsiNewGameBefore = resetHashBefore;
     request.replyTimeoutMs = qMax(1, deadlineMs);
     if (!m_session->search(request)) return false;
     m_asking = true;
@@ -135,8 +138,10 @@ void MateOracle::recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool
 {
     m_asking = false;
     m_cancelDeliveryPending = false;
+    m_recoveryFailurePending = false;
     if (!m_started || !m_session) {
-        emit recovered(false);
+        m_recoveryFailurePending = true;
+        QMetaObject::invokeMethod(this, &MateOracle::deliverRecoveryFailure, Qt::QueuedConnection);
         return;
     }
     m_session->recoverAfterTimeoutAsync(stopTimeoutMs, readyTimeoutMs, sendUsiNewGame);
@@ -146,6 +151,12 @@ void MateOracle::deliverCancelledAnswer()
 {
     if (!std::exchange(m_cancelDeliveryPending, false)) return;
     emit answered({MateAnswer::Kind::Unknown, {}});
+}
+
+void MateOracle::deliverRecoveryFailure()
+{
+    if (!std::exchange(m_recoveryFailurePending, false)) return;
+    emit recovered(false);
 }
 
 void MateOracle::onReady()
@@ -189,5 +200,6 @@ void MateOracle::onError(const QString& message)
     m_started = false;
     m_asking = false;
     m_cancelDeliveryPending = false;
+    m_recoveryFailurePending = false;
     emit errorOccurred(message);
 }

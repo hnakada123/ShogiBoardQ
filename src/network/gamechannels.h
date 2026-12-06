@@ -30,6 +30,11 @@ public:
     /// P2P対局の窓口を足す（P2P対局を含むビルドで、P2P対局の司令塔を作った後）
     void setP2pChannel(std::unique_ptr<GameChannel> channel) { m_p2p = std::move(channel); }
 
+    /// 登録されているすべての対局窓口へ棋譜の受け手（MatchRecordSink）を一括設定する
+    void setRecordSinkAll(MatchRecordSink* sink);
+    /// 登録されているすべての対局窓口へ「新規」時の後始末を一括指示する
+    void abandonAll();
+
 private:
     const AppActivityState* m_activity = nullptr;
     std::unique_ptr<LocalGameChannel> m_local;

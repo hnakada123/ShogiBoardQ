@@ -2,16 +2,16 @@
 /// @brief 対局での position/go/bestmove のやり取りの実装
 
 #include "usimatchhandler.h"
-#include "usimessages.h"
+
+#include <utility>
 
 #include "logcategories.h"
 #include "usienginesession.h"
-#include "usiprotocolhandler.h"
+#include "usimessages.h"
 
 UsiMatchHandler::UsiMatchHandler(UsiEngineSession* session, QObject* parent)
     : QObject(parent)
     , m_session(session)
-    , m_protocolHandler(session->handler())
 {
     m_responseTimer.setSingleShot(true);
     m_responseTimer.setTimerType(Qt::PreciseTimer);
@@ -19,7 +19,8 @@ UsiMatchHandler::UsiMatchHandler(UsiEngineSession* session, QObject* parent)
     m_bookTimer.setSingleShot(true);
     m_bookTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_bookTimer, &QTimer::timeout, this, &UsiMatchHandler::onBookMoveTimer);
-    connect(m_protocolHandler, &UsiProtocolHandler::bestMoveReceived, this, &UsiMatchHandler::onBestMoveReceived);
+    connect(m_session, &UsiEngineSession::ready, this, &UsiMatchHandler::onSessionReady);
+    connect(m_session, &UsiEngineSession::bestMoveReceived, this, &UsiMatchHandler::onBestMoveReceived);
 }
 
 void UsiMatchHandler::cancelAsync()
@@ -27,40 +28,58 @@ void UsiMatchHandler::cancelAsync()
     m_responseTimer.stop();
     m_bookTimer.stop();
     m_pending = Pending::None;
+    m_ponder = {};
+    m_pendingInit = PendingInit::None;
+    m_immediateRequested = false;
+    m_initPosition = {};
+    m_initBookLabel.clear();
 }
 
 void UsiMatchHandler::requestMove(const UsiPosition& position)
 {
+    const UsiPosition prevPonder = std::exchange(m_ponder, {});
     cancelAsync();
+    if (m_session->isInitializing()) {
+        m_pendingInit = PendingInit::Move;
+        m_initPosition = position;
+        return;
+    }
+
     m_position = position;
-    if (searchTiming(m_position.sideToMove()).expired) return;
+    const SearchTiming timing = searchTiming(m_position.sideToMove());
+    if (timing.expired) return;
 
     // 先読みの予想が当たれば ponderhit で続ける
-    const bool hit = m_protocolHandler->state() == UsiProtocolHandler::State::Searching
-        && m_protocolHandler->searchKind() == UsiProtocolHandler::SearchKind::Ponder
-        && !m_ponder.isEmpty() && position == m_ponder;
-    m_ponder = {};
-    if (hit) {
+    if (!prevPonder.isEmpty() && position == prevPonder && m_session->sendPonderHit()) {
         m_pending = Pending::Move;
-        m_responseTimer.start(searchTiming(m_position.sideToMove()).timeoutMs);
-        m_protocolHandler->sendPonderHit();
+        m_responseTimer.start(timing.timeoutMs);
         return;
     }
     // 外れた先読みは、探索の部品が stop で回収して結果を捨ててから探し直す
     startAsyncSearch();
 }
 
-void UsiMatchHandler::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs)
+void UsiMatchHandler::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                                      const QString& label)
 {
     // 持ち時間に対して、待つ時間はこれだけ残す（時計の精算と盤への反映の間に時間切れにならないように）
     constexpr int kTimeMarginMs = 500;
     cancelAsync();
+    if (m_session->isInitializing()) {
+        m_pendingInit = PendingInit::BookMove;
+        m_initPosition = position;
+        m_initBookMove = move;
+        m_initBookDelayMs = delayMs;
+        m_initBookLabel = label;
+        return;
+    }
+
     m_position = position;
     const SearchTiming timing = searchTiming(m_position.sideToMove());
     if (timing.expired) return;
+    if (!label.isEmpty()) emit bookMovePresented(label);
     // 先読みしていれば止め、返ってくる bestmove は捨てる
     m_session->cancelSearch();
-    m_ponder = {};
     m_bookMove = move;
     m_pending = Pending::BookMove;
     m_bookElapsed.start();
@@ -73,6 +92,37 @@ bool UsiMatchHandler::playBookMoveNow()
     m_bookTimer.stop();
     onBookMoveTimer();
     return true;
+}
+
+void UsiMatchHandler::requestImmediateMove()
+{
+    if (playBookMoveNow()) return;
+    if (m_pendingInit != PendingInit::None) {
+        m_immediateRequested = true;
+        return;
+    }
+    m_session->stop();
+}
+
+void UsiMatchHandler::onSessionReady()
+{
+    if (m_pendingInit == PendingInit::None) return;
+    const PendingInit pending = std::exchange(m_pendingInit, PendingInit::None);
+    const bool immediate = std::exchange(m_immediateRequested, false);
+    if (pending == PendingInit::Move) {
+        const UsiPosition position = std::move(m_initPosition);
+        requestMove(position);
+        if (immediate) m_session->stop();
+        return;
+    }
+    if (pending == PendingInit::BookMove) {
+        const UsiPosition position = std::move(m_initPosition);
+        const UsiMove move = m_initBookMove;
+        const int delayMs = m_initBookDelayMs;
+        const QString label = std::move(m_initBookLabel);
+        requestBookMove(position, move, delayMs, label);
+        if (immediate) playBookMoveNow();
+    }
 }
 
 void UsiMatchHandler::onBookMoveTimer()
@@ -102,8 +152,15 @@ void UsiMatchHandler::startAsyncSearch()
     m_responseTimer.start(timing.timeoutMs);
     UsiSearchRequest request;
     request.position = m_position;
-    // go の時間は送るときの残り時間で決める
-    request.goAtStart = [this, side]() { return UsiGo::clock(UsiGoTimeCalculator::compute(searchTiming(side).input)); };
+    // go の時間は送るときの残り時間で決める（先読み停止待ちの間に切れた場合は送らない）
+    request.goAtStart = [this, side]() -> std::optional<UsiGo> {
+        const SearchTiming current = searchTiming(side);
+        if (current.expired) {
+            cancelAsync();
+            return std::nullopt;
+        }
+        return UsiGo::clock(UsiGoTimeCalculator::compute(current.input));
+    };
     if (!m_session->search(request)) cancelAsync();
 }
 
@@ -147,7 +204,7 @@ void UsiMatchHandler::onBestMoveReceived(const UsiBestMove& result)
 void UsiMatchHandler::startPondering(const UsiBestMove& result)
 {
     m_ponder = {};
-    if (result.ponder.isEmpty() || !m_protocolHandler->isPonderEnabled()) return;
+    if (result.ponder.isEmpty() || !m_session->isPonderEnabled()) return;
     const std::optional<UsiMove> predicted = UsiMove::parse(result.ponder.trimmed());
     const std::optional<UsiPosition> ponder = predicted ? m_position.withMove(*predicted) : std::nullopt;
     if (!ponder) return;

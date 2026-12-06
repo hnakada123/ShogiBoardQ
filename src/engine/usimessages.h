@@ -41,7 +41,7 @@ inline QString gameOverResultToString(GameOverResult r)
  * @brief bestmove（探索の結果）
  *
  * 解析器は move と ponder だけを入れる。探索の文脈（経過時間・最後の評価値・先読みだったか・
- * stop の後か）は UsiProtocolHandler が入れる。
+ * stop の後か）は UsiProtocolMachine が入れる。
  */
 struct UsiBestMove {
     QString move;                          ///< 指し手（USI 形式）か resign / win / draw

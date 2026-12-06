@@ -12,7 +12,8 @@ class P2pGameUiController;
 class DialogLauncher;
 class DockLayoutManager;
 class DockRegistry;
-class GameSession;
+class LocalGameUiController;
+class MatchRecordSession;
 class ImageExportController;
 class KifuAnalysisController;
 class KifuClipboardController;
@@ -46,7 +47,8 @@ struct Deps {
     DialogLauncher* dialogs = nullptr;
     KifuFileController* kifuFiles = nullptr;           ///< 開く・保存・貼り付け・棋譜と局面のコピー
     KifuClipboardController* clipboard = nullptr;      ///< コピー
-    GameSession* session = nullptr;                    ///< 対局の開始・投了・中断・待った・即指し
+    MatchRecordSession* recordSession = nullptr;       ///< 投了・中断・即指し・入玉宣言
+    LocalGameUiController* localGameUi = nullptr;      ///< ローカル対局の開始・待った・再開
     CsaGameUiController* csaUi = nullptr;              ///< 通信対局の接続ダイアログ
     P2pGameUiController* p2pUi = nullptr;              ///< P2P対局のウィンドウ（P2P対局を含むビルドだけ。無ければ項目を隠す）
     MenuWindowController* menuWindow = nullptr;        ///< メニューウィンドウの表示の切り替え

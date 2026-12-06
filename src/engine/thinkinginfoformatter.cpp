@@ -12,6 +12,9 @@
 ThinkingInfoFormatter::ThinkingInfoFormatter(QObject* parent)
     : QObject(parent)
 {
+    m_flushTimer.setSingleShot(true);
+    m_flushTimer.setInterval(50);
+    connect(&m_flushTimer, &QTimer::timeout, this, &ThinkingInfoFormatter::flushInfoBuffer);
 }
 
 ThinkingInfoFormatter::~ThinkingInfoFormatter() = default;
@@ -35,15 +38,14 @@ void ThinkingInfoFormatter::setSearchPosition(const UsiPosition& position)
 void ThinkingInfoFormatter::onInfoReceived(const UsiInfo& info)
 {
     m_infoBuffer.append(info);
-    if (!m_flushScheduled) {
-        m_flushScheduled = true;
-        QTimer::singleShot(50, this, &ThinkingInfoFormatter::flushInfoBuffer);
+    if (!m_flushTimer.isActive()) {
+        m_flushTimer.start();
     }
 }
 
 void ThinkingInfoFormatter::flushInfoBuffer()
 {
-    m_flushScheduled = false;
+    m_flushTimer.stop();
     QList<UsiInfo> batch;
     batch.swap(m_infoBuffer);
     for (const UsiInfo& info : std::as_const(batch)) processInfo(info);
@@ -77,12 +79,14 @@ void ThinkingInfoFormatter::processInfo(const UsiInfo& info)
 
 void ThinkingInfoFormatter::requestClearThinkingInfo()
 {
+    m_flushTimer.stop();
     m_infoBuffer.clear();
     emit clearThinkingInfoRequested();
 }
 
 void ThinkingInfoFormatter::discardPendingInfo()
 {
+    m_flushTimer.stop();
     m_infoBuffer.clear();
 }
 

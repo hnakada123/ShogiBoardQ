@@ -11,6 +11,7 @@
 
 #include "appactivitystate.h"
 #include "gamemodestrategy.h"
+#include "livematchdriver.h"
 #include "matchending.h"
 #include "matchtimesource.h"
 #include "nyugyokujudgement.h"
@@ -24,7 +25,6 @@ class EngineSlots;
 class KifuDocument;
 class MatchRecordSink;
 class GameBoard;
-class Usi;
 struct JosekiPick;
 
 /// 中断したローカル対局の状態（アプリ起動中だけ保持する）。再開すると、この手順と時計から続ける
@@ -101,13 +101,13 @@ public:
     ~MatchCoordinator() override;
 
     /// 棋譜の受け手（ライブ対局のセッション）。未設定なら棋譜には書かない
-    void setRecordSink(MatchRecordSink* sink) { m_sink = sink; }
+    void setRecordSink(MatchRecordSink* sink) { m_driver.setRecordSink(sink); }
 
     // --- 対局の手順 ---
 
     /// 対局の手順（開始局面と、対局で指した手。終局の行は含めない）
-    const RecordLine& record() const { return m_record; }
-    int currentPly() const { return m_record.moveCount(); }
+    const RecordLine& record() const { return m_driver.record(); }
+    int currentPly() const { return m_driver.currentPly(); }
 
     // --- 開始・再開 ---
 
@@ -196,7 +196,7 @@ signals:
 
 private:
     /// 手順の最後の手の移動先（次の手の「同」表記の基準。手が無ければ無効なマス）
-    BoardSquare lastMoveDestination() const { return m_record.destinationOf(currentPly()); }
+    BoardSquare lastMoveDestination() const { return m_driver.lastMoveDestination(); }
     // --- MatchStrategyHost ---
     EngineSlots& engines() override { return *m_engines; }
     MatchTimeSource* timeSource() override { return &m_clockTime; }
@@ -205,15 +205,14 @@ private:
     bool applyEngineMove(const UsiMatchMove& move) override;
     bool completeHumanMove(const RecordEntry& played) override;
 
-    /// 時間の決まりを時計に入れ、時計の手番を盤の手番にする（時計はまだ動かさない）
-    void applyTimeSettings(const MatchTimeSettings& settings);
     void createStrategy(const StartOptions& opt);
-    /// side の手番を指すエンジン（人間の手番・対局していなければ nullptr）
-    Usi* engineFor(Turn side) const;
+    /// side の手番を指すエンジン席（人間の手番・対局していなければ nullptr）
+    MatchEngineSeat* engineSeatFor(Turn side) const;
     /// 情報欄の「探索手」に出す定跡手の表示（例「▲７六歩(77)（定跡 82.1%）」）
     static QString bookMoveLabel(const QString& sfen, const JosekiPick& pick);
     /// 一手を確定する。engineScore はエンジンの手のとき（グラフに足す評価値）
-    bool completeMove(RecordEntry played, std::optional<UsiScore> engineScore);
+    bool completeMove(RecordEntry played, std::optional<UsiScore> engineScore,
+                      std::optional<qint64> measuredElapsedMs = std::nullopt);
 
     // --- 終局 ---
     void handleEngineResign(Turn side);
@@ -234,23 +233,17 @@ private:
      * 終局語とエンジンへの gameover は原因から決める（MatchEnding。通信対局と同じ対応）
      */
     void endGame(const GameEndInfo& info, Notice notice);
-    void appendTerminalRecord(const GameEndInfo& info);
     QString resultMessage(const GameEndInfo& info) const;
 
     // --- 待った・中断 ---
     void captureInterruptedGame();
 
-    GameBoard* m_gameBoard = nullptr;
-    ShogiClock* m_clock = nullptr;
-    AppActivityState* m_activity = nullptr;
-    ActivityLease m_activityLease;   ///< 対局中の動作状態（開始・再開で受け取り、終局で手放す）
-    MatchRecordSink* m_sink = nullptr;
+    LiveMatchDriver m_driver;
     EngineSlots* m_engines = nullptr;
     ClockTimeSource m_clockTime;   ///< 対局のエンジンが持ち時間を読む対局時計
     const KifuDocument* m_document = nullptr;
     std::unique_ptr<GameModeStrategy> m_strategy;
     MatchSessionState m_session;
-    RecordLine m_record;
     std::unique_ptr<InterruptedGameState> m_interruptedGame;
     bool m_playing = false;             ///< beginPlay から終局まで（時計を動かしてよい）
     bool m_waitingForEngines = false;   ///< エンジンの初期化を待っている（時計を止めておく）

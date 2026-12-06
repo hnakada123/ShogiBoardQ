@@ -21,9 +21,14 @@ LiveGameSession::LiveGameSession(KifuBranchTree* tree, KifuNavigationState* navS
 
 void LiveGameSession::onTreeChanged()
 {
-    // 棋譜を読み込んだ・新しく作ったなどで、対局を始めた局面がツリーから消えたら記録をやめる
-    // （中断して再開を待っている対局も含む）。ノード ID は使い回さないので、消えたかは ID で分かる
-    if (m_active && m_tree->nodeAt(m_anchorNodeId) == nullptr) discard();
+    // 棋譜を読み込んだ・新しく作った・対局中の部分木が削除されたなどで、開始局面または最新の手が
+    // ツリーから消えたら記録をやめる（ノード ID は使い回さないので、消えたかは ID で分かる）
+    if (!m_active) return;
+    if (m_tree->nodeAt(m_anchorNodeId) == nullptr
+        || (m_branchPointId >= 0 && m_tree->nodeAt(m_branchPointId) == nullptr)
+        || (m_liveParentId >= 0 && m_tree->nodeAt(m_liveParentId) == nullptr)) {
+        discard();
+    }
 }
 
 void LiveGameSession::startFromNode(KifuBranchNode* branchPoint)
@@ -38,7 +43,7 @@ void LiveGameSession::startFromNode(KifuBranchNode* branchPoint)
     }
     reset();
     m_active = true;
-    m_branchPoint = branchPoint;
+    m_branchPointId = branchPoint ? branchPoint->nodeId() : -1;
     if (const KifuBranchNode* anchor = liveNode()) m_anchorNodeId = anchor->nodeId();
     // 対局は分岐点（途中局面）か開始局面から始まる。表示中の手をそこに合わせ、それより先の選択は忘れる
     m_navState->resetToNode(liveNode());
@@ -50,15 +55,22 @@ bool LiveGameSession::canStartFrom(const KifuBranchNode* node)
     return node == nullptr || !node->isTerminal();
 }
 
+KifuBranchNode* LiveGameSession::branchPoint() const
+{
+    return m_branchPointId >= 0 ? m_tree->nodeAt(m_branchPointId) : nullptr;
+}
+
 KifuBranchNode* LiveGameSession::liveNode() const
 {
-    if (m_liveParent) return m_liveParent;
-    return m_branchPoint ? m_branchPoint : m_tree->root();
+    if (m_liveParentId >= 0) return m_tree->nodeAt(m_liveParentId);
+    if (KifuBranchNode* bp = branchPoint()) return bp;
+    return m_tree->root();
 }
 
 int LiveGameSession::anchorPly() const
 {
-    return m_branchPoint ? m_branchPoint->ply() : 0;
+    const KifuBranchNode* bp = branchPoint();
+    return bp ? bp->ply() : 0;
 }
 
 void LiveGameSession::appendRecord(const RecordEntry& entry)
@@ -87,7 +99,7 @@ void LiveGameSession::appendRecord(const RecordEntry& entry)
     }
     if (node) {
         placeBeforeUndoneSiblings(node);
-        m_liveParent = node;
+        m_liveParentId = node->nodeId();
         ++m_moveCount;
         if (entry.isTerminal()) m_hasTerminal = true;
         // 足した手へ移ってからツリーの変更を知らせる（表示は足した手を見て1回だけ描き直す）
@@ -117,9 +129,10 @@ bool LiveGameSession::canUndoMoves(int count) const
 {
     if (!m_active || m_hasTerminal || count <= 0 || count > m_moveCount) return false;
     // 対局開始位置（分岐起点・ルート）より前には戻らない。
-    const KifuBranchNode* node = m_liveParent;
+    const KifuBranchNode* bp = branchPoint();
+    const KifuBranchNode* node = m_liveParentId >= 0 ? m_tree->nodeAt(m_liveParentId) : nullptr;
     for (int i = 0; i < count; ++i) {
-        if (node == nullptr || node == m_branchPoint || node == m_tree->root()) return false;
+        if (node == nullptr || node == bp || node == m_tree->root()) return false;
         node = node->parent();
     }
     return true;
@@ -129,11 +142,13 @@ bool LiveGameSession::undoMoves(int count)
 {
     if (!canUndoMoves(count)) return false;
     // 取り消す手順の先頭ノード（巻き戻し先の子）。ノードは削除せず分岐として残す。
-    KifuBranchNode* undoneHead = m_liveParent;
-    for (int i = 1; i < count; ++i) undoneHead = undoneHead->parent();
+    KifuBranchNode* undoneHead = m_liveParentId >= 0 ? m_tree->nodeAt(m_liveParentId) : nullptr;
+    for (int i = 1; i < count && undoneHead; ++i) undoneHead = undoneHead->parent();
+    if (!undoneHead) return false;
     // 以前の棋譜にあった手を再利用して取り消した場合は、その棋譜の並び順を保つ。
     if (m_createdNodeIds.contains(undoneHead->nodeId())) m_undoneNodeIds.insert(undoneHead->nodeId());
-    m_liveParent = undoneHead->parent();
+    KifuBranchNode* parent = undoneHead->parent();
+    m_liveParentId = parent ? parent->nodeId() : -1;
     m_moveCount -= count;
     m_navState->setCurrentNode(liveNode());
     return true;
@@ -162,7 +177,7 @@ KifuBranchNode* LiveGameSession::commit()
         qCWarning(lcKifu) << "Cannot commit - session not active";
         return nullptr;
     }
-    KifuBranchNode* result = m_moveCount == 0 ? nullptr : m_liveParent;
+    KifuBranchNode* result = m_moveCount == 0 ? nullptr : (m_liveParentId >= 0 ? m_tree->nodeAt(m_liveParentId) : nullptr);
     reset();
     emit activeChanged();
     return result;
@@ -179,9 +194,9 @@ void LiveGameSession::reset()
 {
     m_active = false;
     m_hasTerminal = false;
-    m_branchPoint = nullptr;
+    m_branchPointId = -1;
     m_anchorNodeId = -1;
-    m_liveParent = nullptr;
+    m_liveParentId = -1;
     m_moveCount = 0;
     m_createdNodeIds.clear();
     m_undoneNodeIds.clear();

@@ -9,9 +9,12 @@
 #include <QString>
 
 #include "engineslots.h"
+#include "matchending.h"
 #include "usimessages.h"
 #include "shogitypes.h"
 #include "usimatchhandler.h"
+#include "usimove.h"
+#include "usiposition.h"
 
 class MatchTimeSource;
 class Usi;
@@ -52,6 +55,17 @@ public:
     /// readyok を受け、指し手を頼める（終局の後は false。次の対局は起動し直す）
     bool isReady() const;
 
+    /// 手番の探索を頼む
+    void requestMove(const UsiPosition& position);
+    /// 手番の定跡手を頼む
+    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs, const QString& label);
+    /// 思考中の手にすぐ指させる
+    void moveNow();
+    /// 思考中の結果待ちを取りやめる
+    void cancelThinking();
+    /// 先読みの局面を忘れる（待った後など）
+    void forgetPonder();
+
     /**
      * @brief 終局をエンジンに知らせる（探索・先読みを止めて gameover と quit を送る）
      *
@@ -59,6 +73,8 @@ public:
      * エンジンは枠に残す（思考情報・通信ログの表示を残す）。
      */
     void finish(GameOverResult result);
+    /// 終局情報と自陣から MatchEnding::engineResult を解決して終局を知らせる（releaseSeat=true なら枠も空ける）
+    void finishMatch(const MatchGameEndInfo& info, Turn side, bool releaseSeat = false);
     /// エンジンを手放して枠を空ける（quit を送る。思考情報・通信ログの表示は残す）
     void release();
 

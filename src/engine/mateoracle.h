@@ -71,9 +71,9 @@ public:
 
     /// 詰みを問い合わせる。limitMs が 0 以下なら go mate infinite で、打ち切らない。
     /// 起動していない・局面が空なら問い合わせず false
-    bool ask(const UsiPosition& position, int limitMs);
+    bool ask(const UsiPosition& position, int limitMs, bool resetHashBefore = false);
     /// go mate infinite で問い合わせ、deadlineMs までに答えなければ stop を送らずに timedOut を知らせる
-    bool askWithin(const UsiPosition& position, int deadlineMs);
+    bool askWithin(const UsiPosition& position, int deadlineMs, bool resetHashBefore = false);
     /// 問い合わせを打ち切る（答えは Unknown で届く。初期化中も非同期に届ける）
     void stop();
     /// タイムアウト後にプロセスを維持したままソフト復旧を試みる（成否は recovered(bool ok)）
@@ -105,6 +105,7 @@ private slots:
     void onRecovered(bool ok);
     void onError(const QString& message);
     void deliverCancelledAnswer();
+    void deliverRecoveryFailure();
 
 private:
     void connectSession();
@@ -114,6 +115,7 @@ private:
     bool m_started = false;
     bool m_asking = false;
     bool m_cancelDeliveryPending = false;
+    bool m_recoveryFailurePending = false;
 };
 
 #endif // MATEORACLE_H

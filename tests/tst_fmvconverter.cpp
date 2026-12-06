@@ -33,12 +33,12 @@ private slots:
         QCOMPARE(pos.colorOcc[1].count(), 20); // 後手20枚
 
         // 歩の数
-        QCOMPARE(pos.pieceOcc[0][static_cast<int>(fmv::PieceType::Pawn)].count(), 9);
-        QCOMPARE(pos.pieceOcc[1][static_cast<int>(fmv::PieceType::Pawn)].count(), 9);
+        QCOMPARE(pos.pieceOcc[0][static_cast<int>(PieceKind::Pawn)].count(), 9);
+        QCOMPARE(pos.pieceOcc[1][static_cast<int>(PieceKind::Pawn)].count(), 9);
 
         // 持ち駒は空
         for (int c = 0; c < 2; ++c) {
-            for (int h = 0; h < static_cast<int>(fmv::HandType::HandTypeNb); ++h) {
+            for (int h = 0; h < kDropKindCount; ++h) {
                 QCOMPARE(pos.hand[c][static_cast<std::size_t>(h)], 0);
             }
         }
@@ -54,9 +54,9 @@ private slots:
         fmv::Converter::toEnginePosition(pos, board.position());
 
         // 先手の持ち歩
-        QCOMPARE(pos.hand[0][static_cast<std::size_t>(fmv::HandType::Pawn)], 1);
+        QCOMPARE(pos.hand[0][static_cast<std::size_t>(PieceKind::Pawn)], 1);
         // 後手の持ち金
-        QCOMPARE(pos.hand[1][static_cast<std::size_t>(fmv::HandType::Gold)], 2);
+        QCOMPARE(pos.hand[1][static_cast<std::size_t>(PieceKind::Gold)], 2);
     }
 
     void toEngineMove_boardMove()
@@ -76,7 +76,7 @@ private slots:
         QCOMPARE(cm.nonPromote.kind, fmv::MoveKind::Board);
         QCOMPARE(cm.nonPromote.from, fmv::toSquare(6, 6));
         QCOMPARE(cm.nonPromote.to, fmv::toSquare(6, 5));
-        QCOMPARE(cm.nonPromote.piece, fmv::PieceType::Pawn);
+        QCOMPARE(cm.nonPromote.piece, PieceKind::Pawn);
         QVERIFY(!cm.nonPromote.promote);
         QVERIFY(!cm.hasPromoteVariant); // 6段目→5段目は敵陣外
     }
@@ -98,7 +98,7 @@ private slots:
 
         QCOMPARE(cm.nonPromote.kind, fmv::MoveKind::Drop);
         QCOMPARE(cm.nonPromote.to, fmv::toSquare(4, 4));
-        QCOMPARE(cm.nonPromote.piece, fmv::PieceType::Silver);
+        QCOMPARE(cm.nonPromote.piece, PieceKind::Silver);
         QVERIFY(!cm.hasPromoteVariant);
     }
 
@@ -118,12 +118,6 @@ private slots:
         QVERIFY(ok);
         QVERIFY(cm.hasPromoteVariant);
         QVERIFY(cm.promote.promote);
-    }
-
-    void toColor()
-    {
-        QCOMPARE(fmv::Converter::toColor(Turn::Black), fmv::Color::Black);
-        QCOMPARE(fmv::Converter::toColor(Turn::White), fmv::Color::White);
     }
 };
 

@@ -5,10 +5,11 @@
 
 #include "engineprocessmanager.h"
 #include "kifupresentation.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkinginfoformatter.h"
 #include "usi.h"
+#include "usienginesession.h"
 #include "enginestatusmodel.h"
 
 namespace {
@@ -30,7 +31,7 @@ UsiModelBinding::UsiModelBinding(Usi* engine, const Models& models)
     connect(process, &EngineProcessManager::commandSent, this, &UsiModelBinding::onCommandSent);
     connect(process, &EngineProcessManager::dataReceived, this, &UsiModelBinding::onLineReceived);
     connect(process, &EngineProcessManager::stderrReceived, this, &UsiModelBinding::onStderrReceived);
-    connect(engine->protocol(), &UsiProtocolHandler::bestMoveReceived, this, &UsiModelBinding::onBestMove);
+    connect(engine->session(), &UsiEngineSession::bestMoveReceived, this, &UsiModelBinding::onBestMove);
     if (m_commLog) m_commLog->setEngineName(engine->engineName());
 }
 
@@ -85,7 +86,7 @@ void UsiModelBinding::onBestMove(const UsiBestMove& result)
     // 予想手（相手の手の予想）を、指した後の局面の表記で出す
     QString prediction;
     if (result.isMove() && !result.ponder.isEmpty()) {
-        const QString afterBest = SfenReplay::positionAfter(result.baseSfen, result.move);
+        const QString afterBest = Position::sfenAfter(result.baseSfen, result.move);
         if (!afterBest.isEmpty())
             prediction = KifuPresentation::move(afterBest, result.ponder, KifuPresentation::options());
     }

@@ -59,7 +59,6 @@ signals:
     void registrationInProgressChanged(bool inProgress);
 
 private slots:
-    void onProbeStarted();
     void onProbeReady();
     void onProbeError(const QString& message);
 
@@ -80,7 +79,6 @@ private:
     bool validateEnginePath(const QString& filePath) const;
 
     UsiEngineSession* m_probe = nullptr;   ///< 登録するエンジンへの接続（QObject parent 所有）
-    bool m_processStarted = false;         ///< 登録するエンジンのプロセスが起動した
     bool m_registrationInProgress = false;
 
     // 状態

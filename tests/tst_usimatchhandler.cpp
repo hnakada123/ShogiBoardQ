@@ -10,7 +10,6 @@
 #include "boardcoordinates.h"
 #include "engineprocessmanager.h"
 #include "usienginesession.h"
-#include "usiprotocolhandler.h"
 #include "usimatchhandler.h"
 #include "matchtimesource.h"
 #include "timecontrol_test_helper.h"
@@ -32,9 +31,8 @@ public:
     ShogiClock clock;
     ClockTimeSource clockTime{&clock};
     GameBoard game;
-    UsiEngineSession session;   ///< 探索の依頼と切り替え（プロセスと状態機械はこのテストが直接動かす）
+    UsiEngineSession session;
     EngineProcessManager& process = *session.process();
-    UsiProtocolHandler& protocol = *session.handler();
     ThinkingInfoFormatter formatter;
     UsiMatchHandler match{&session};
     QStringList commands;
@@ -51,7 +49,7 @@ public:
         game.newGame(initial);
         game.board()->setCurrentPlayer(Turn::White);
         match.setTimeSource(&clockTime);
-        connect(&protocol, &UsiProtocolHandler::positionChanged, &formatter, &ThinkingInfoFormatter::setSearchPosition);
+        connect(&session, &UsiEngineSession::positionChanged, &formatter, &ThinkingInfoFormatter::setSearchPosition);
         connect(&match, &UsiMatchHandler::moveReady, this, &MatchHarness::acceptMove);
         connect(&match, &UsiMatchHandler::timedOut, this, &MatchHarness::onTimeout);
         connect(&match, &UsiMatchHandler::resigned, this, &MatchHarness::onResigned);
@@ -71,12 +69,12 @@ public:
     void onTimeout()
     {
         ++errors;
-        protocol.cancelCurrentOperation();
+        session.cancelCurrentOperation();
     }
     void onResigned(Turn) { ++resigns; }
     bool isPondering() const
     {
-        return protocol.isSearching() && protocol.searchKind() == UsiProtocolHandler::SearchKind::Ponder;
+        return session.isSearching() && session.isPondering();
     }
     /// 先読みで予想している相手の手（先読みの局面に至った手）
     QString predictedMove() const
@@ -100,14 +98,9 @@ public:
     }
     bool initialize(const QString& path)
     {
-        protocol.setLaunchOptions(EngineProfileStore::launchOptions(QStringLiteral("MatchTest")));
-        QSignalSpy started(&process, &EngineProcessManager::processStarted);
-        if (!process.startProcessAsync(path)) return false;
-        if (started.isEmpty() && !started.wait(5000)) return false;
-        QSignalSpy initialized(&protocol, &UsiProtocolHandler::initializationFinished);
-        protocol.initializeEngineAsync();
-        if (initialized.isEmpty() && !initialized.wait(5000)) return false;
-        if (!initialized.first().first().toBool()) return false;
+        QSignalSpy ready(&session, &UsiEngineSession::ready);
+        session.startAsync(path, QStringLiteral("MatchTest"));
+        if (ready.isEmpty() && !ready.wait(5000)) return false;
         clock.setTimeControl(TestTime::rules(300, 0, 0, byoyomi / 1000, 0, 0));
         clock.setCurrentPlayer(Turn::White);
         clock.startClock();
@@ -208,7 +201,7 @@ private slots:
         if (configured) EngineProfileStore::savePonder(QStringLiteral("MatchTest"), enabled, sendUnreported);
         MatchHarness h;
         QVERIFY(h.initialize(mockPath()));
-        QCOMPARE(h.protocol.isPonderEnabled(), enabled);
+        QCOMPARE(h.session.isPonderEnabled(), enabled);
         QStringList expected{QStringLiteral("usi")};
         if (expectOption) {
             expected.append(enabled ? QStringLiteral("setoption name USI_Ponder value true")
@@ -301,7 +294,7 @@ private slots:
         EngineProfileStore::savePonder(QStringLiteral("MatchTest"), true, true);
         MatchHarness h;
         QVERIFY(h.start(mockPath(), false)); // 古いUSI_Ponder=falseよりGUI設定を優先
-        QVERIFY(h.protocol.isPonderEnabled());
+        QVERIFY(h.session.isPonderEnabled());
         QCOMPARE(h.commands.count(QStringLiteral("setoption name USI_Ponder value true")), 1);
         QVERIFY(!h.commands.contains(QStringLiteral("setoption name USI_Ponder value false")));
         QCOMPARE(h.reply(), QPoint(8, 4));
@@ -370,7 +363,7 @@ private slots:
         MatchHarness h;
         h.byoyomi = 1000;
         QVERIFY(h.start(mockPath(), false));
-        h.protocol.sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("850"));
+        h.session.sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("850"));
         QCOMPARE(h.reply(), QPoint(8, 4));
         QTest::qWait(250);
         QVERIFY(!h.clock.isGameOver());
@@ -388,8 +381,8 @@ private slots:
         MatchHarness h;
         QVERIFY(h.start(mockPath()));
         QCOMPARE(h.reply(), QPoint(8, 4));
-        QSignalSpy stopped(&h.protocol, &UsiProtocolHandler::bestMoveReceived);
-        h.protocol.sendStop();
+        QSignalSpy stopped(&h.session, &UsiEngineSession::bestMoveReceived);
+        h.session.stop();
         if (responseReceived) QTRY_COMPARE_WITH_TIMEOUT(stopped.count(), 1, 2000);
         h.commands.clear();
         h.humanMove(QStringLiteral("2g2f")); // 元の予測に一致しても新しい探索が必要
@@ -481,7 +474,7 @@ private slots:
         MatchHarness h;
         h.byoyomi = 1000;
         QVERIFY(h.start(mockPath(), false));
-        h.protocol.sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("1100"));
+        h.session.sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("1100"));
         QCOMPARE(h.reply(), QPoint(-1, -1));
         QVERIFY(h.clock.isGameOver());
         QCOMPARE(h.errors, 0);

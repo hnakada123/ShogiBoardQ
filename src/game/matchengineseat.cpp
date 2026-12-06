@@ -49,7 +49,33 @@ bool MatchEngineSeat::isInitializing() const
 bool MatchEngineSeat::isReady() const
 {
     const Usi* engine = this->engine();
-    return engine && engine->isRunning() && !engine->isInitializing();
+    return engine && engine->isInitialized();
+}
+
+void MatchEngineSeat::requestMove(const UsiPosition& position)
+{
+    if (Usi* e = engine()) e->requestMatchMove(position);
+}
+
+void MatchEngineSeat::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                                      const QString& label)
+{
+    if (Usi* e = engine()) e->requestBookMove(position, move, delayMs, label);
+}
+
+void MatchEngineSeat::moveNow()
+{
+    if (Usi* e = engine()) e->requestImmediateMove();
+}
+
+void MatchEngineSeat::cancelThinking()
+{
+    if (Usi* e = engine()) e->cancelCurrentOperation();
+}
+
+void MatchEngineSeat::forgetPonder()
+{
+    if (Usi* e = engine()) e->forgetPonder();
 }
 
 void MatchEngineSeat::finish(GameOverResult result)
@@ -58,11 +84,14 @@ void MatchEngineSeat::finish(GameOverResult result)
     if (!engine) return;
     // 終局を知らせた後に届く知らせ（投了の bestmove など）は受けない
     disconnect(engine, nullptr, this, nullptr);
-    // 終局後の bestmove で着手・先読みを再開させない（取り消した探索の結果は届かない）
-    engine->cancelCurrentOperation();
-    engine->stop();
-    engine->sendGameOverCommand(result);
-    engine->quit(false);
+    // 終局手順（探索中なら stop → gameover <result> → quit）を原子的に実行する
+    engine->finishGame(result);
+}
+
+void MatchEngineSeat::finishMatch(const MatchGameEndInfo& info, Turn side, bool releaseSeat)
+{
+    finish(MatchEnding::engineResult(info, side));
+    if (releaseSeat) release();
 }
 
 void MatchEngineSeat::release()

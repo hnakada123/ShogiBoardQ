@@ -18,12 +18,11 @@ class TestFmvLegalCore : public QObject
     {
         QCOMPARE(actual.board, expected.board);
         QCOMPARE(actual.occupied, expected.occupied);
-        QCOMPARE(actual.zobristKey, expected.zobristKey);
         for (int c = 0; c < 2; ++c) {
             QCOMPARE(actual.colorOcc[c], expected.colorOcc[c]);
             QCOMPARE(actual.kingSq[c], expected.kingSq[c]);
             QCOMPARE(actual.hand[c], expected.hand[c]);
-            for (int pt = 0; pt < static_cast<int>(fmv::PieceType::PieceTypeNb); ++pt) {
+            for (int pt = 0; pt < kPieceKindCount; ++pt) {
                 QCOMPARE(actual.pieceOcc[c][pt], expected.pieceOcc[c][pt]);
             }
         }
@@ -38,8 +37,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        int count = core.countLegalMoves(pos, fmv::Color::Black);
+        int count = fmv::LegalCore::countLegalMoves(pos, Turn::Black);
         QCOMPARE(count, 30);
     }
 
@@ -53,8 +51,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        int checks = core.countChecksToKing(pos, fmv::Color::Black);
+        int checks = fmv::LegalCore::countChecksToKing(pos, Turn::Black);
         QVERIFY(checks >= 1);
     }
 
@@ -66,8 +63,7 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-        int checks = core.countChecksToKing(pos, fmv::Color::Black);
+        int checks = fmv::LegalCore::countChecksToKing(pos, Turn::Black);
         QCOMPARE(checks, 0);
     }
 
@@ -81,18 +77,17 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
         fmv::Move drop;
         drop.kind = fmv::MoveKind::Drop;
         drop.to = fmv::toSquare(4, 4);
-        drop.piece = fmv::PieceType::Silver;
+        drop.piece = PieceKind::Silver;
         drop.promote = false;
 
         // do/undoで合法性チェック
         fmv::UndoState undo;
-        bool ok = core.tryApplyLegalMove(pos, fmv::Color::Black, drop, undo);
+        bool ok = fmv::LegalCore::tryApplyLegalMove(pos, Turn::Black, drop, undo);
         QVERIFY(ok);
-        core.undoAppliedMove(pos, fmv::Color::Black, undo);
+        fmv::LegalCore::undoAppliedMove(pos, Turn::Black, undo);
     }
 
     void pawnDropLegality_data()
@@ -147,7 +142,6 @@ private slots:
         EngineMoveValidator::SimulationContext simulation;
         auto& ctx = simulation.context;
         const auto turn = white ? Turn::White : Turn::Black;
-        const auto side = white ? fmv::Color::White : fmv::Color::Black;
         QVERIFY(EngineMoveValidator::syncContext(simulation, board.position(), turn));
         const fmv::EnginePosition original = ctx.pos;
 
@@ -155,11 +149,10 @@ private slots:
         fmv::Move drop;
         drop.kind = fmv::MoveKind::Drop;
         drop.to = fmv::toSquare(to.x(), to.y());
-        drop.piece = fmv::PieceType::Pawn;
+        drop.piece = PieceKind::Pawn;
 
-        fmv::LegalCore core;
         fmv::MoveList moves;
-        core.generateLegalMoves(ctx.pos, side, moves);
+        fmv::LegalCore::generateLegalMoves(ctx.pos, turn, moves);
         verifyPositionUnchanged(ctx.pos, original);
         int matchingDrops = 0;
         for (int i = 0; i < moves.size; ++i) {
@@ -170,7 +163,7 @@ private slots:
             }
         }
         QCOMPARE(matchingDrops, legal ? 1 : 0);
-        QCOMPARE(core.countLegalMoves(ctx.pos, side), moves.size);
+        QCOMPARE(fmv::LegalCore::countLegalMoves(ctx.pos, turn), moves.size);
         verifyPositionUnchanged(ctx.pos, original);
 
         // 盤を受け取る省略形、読み込んだ Context、適用APIで同じ結果になること。
@@ -185,10 +178,10 @@ private slots:
         QVERIFY(!contextStatus.promotingMoveExists);
         verifyPositionUnchanged(ctx.pos, original);
 
-        const auto coreStatus = core.checkMove(ctx.pos, side, drop);
+        const auto coreStatus = fmv::LegalCore::checkMove(ctx.pos, turn, drop);
         QCOMPARE(coreStatus.nonPromotingMoveExists, legal);
         verifyPositionUnchanged(ctx.pos, original);
-        const auto variants = core.checkMoveVariants(ctx.pos, side, drop);
+        const auto variants = fmv::LegalCore::checkMoveVariants(ctx.pos, turn, drop);
         QCOMPARE(variants.nonPromotingMoveExists, legal);
         QVERIFY(!variants.promotingMoveExists);
         verifyPositionUnchanged(ctx.pos, original);
@@ -319,10 +312,8 @@ private slots:
             to = QPoint(8 - to.x(), 8 - to.y());
         }
         const auto turn = white ? Turn::White : Turn::Black;
-        const auto side = white ? fmv::Color::White : fmv::Color::Black;
         EngineMoveValidator::Context ctx;
         QVERIFY((ctx = EngineMoveValidator::load(boardData, turn)).synced);
-        ctx.pos.zobristKey = 0x123456789abcdef0ULL;
         const auto original = ctx.pos;
         // 表の升は内部の0始まり。USI の指し手は1始まり
         UsiMove move;
@@ -330,21 +321,20 @@ private slots:
         move.to = BoardSquare{to.x() + 1, to.y() + 1};
         fmv::ConvertedMove cm;
         QVERIFY(fmv::Converter::toEngineMove(cm, turn, ctx.pos, move));
-        fmv::LegalCore core;
 
         // 一手ずつ独立して判定する既存経路とも照合する。
-        QCOMPARE(core.checkMove(ctx.pos, side, cm.nonPromote).nonPromotingMoveExists, nonPromoting);
+        QCOMPARE(fmv::LegalCore::checkMove(ctx.pos, turn, cm.nonPromote).nonPromotingMoveExists, nonPromoting);
         verifyPositionUnchanged(ctx.pos, original);
         fmv::Move promoted = cm.nonPromote;
         promoted.promote = true;
-        QCOMPARE(core.checkMove(ctx.pos, side, promoted).nonPromotingMoveExists, promoting);
+        QCOMPARE(fmv::LegalCore::checkMove(ctx.pos, turn, promoted).nonPromotingMoveExists, promoting);
         verifyPositionUnchanged(ctx.pos, original);
 
         for (bool selectedPromotion : {false, true}) {
             move.promote = selectedPromotion;
             fmv::Move candidate = cm.nonPromote;
             candidate.promote = selectedPromotion;
-            const auto combined = core.checkMoveVariants(ctx.pos, side, candidate);
+            const auto combined = fmv::LegalCore::checkMoveVariants(ctx.pos, turn, candidate);
             QCOMPARE(combined.nonPromotingMoveExists, nonPromoting);
             QCOMPARE(combined.promotingMoveExists, promoting);
             verifyPositionUnchanged(ctx.pos, original);
@@ -368,18 +358,16 @@ private slots:
         fmv::EnginePosition pos;
         fmv::Converter::toEnginePosition(pos, board.position());
 
-        fmv::LegalCore core;
-
         // 不成は疑似合法ではないのでtryApplyLegalMoveで却下される
         fmv::Move nonPromote;
         nonPromote.kind = fmv::MoveKind::Board;
         nonPromote.from = fmv::toSquare(8, 1);
         nonPromote.to = fmv::toSquare(8, 0);
-        nonPromote.piece = fmv::PieceType::Pawn;
+        nonPromote.piece = PieceKind::Pawn;
         nonPromote.promote = false;
 
         fmv::UndoState undo1;
-        bool nonPromOk = core.tryApplyLegalMove(pos, fmv::Color::Black, nonPromote, undo1);
+        bool nonPromOk = fmv::LegalCore::tryApplyLegalMove(pos, Turn::Black, nonPromote, undo1);
         QVERIFY(!nonPromOk); // 1段目不成は不可
 
         // 成りは合法
@@ -387,13 +375,13 @@ private slots:
         promote.kind = fmv::MoveKind::Board;
         promote.from = fmv::toSquare(8, 1);
         promote.to = fmv::toSquare(8, 0);
-        promote.piece = fmv::PieceType::Pawn;
+        promote.piece = PieceKind::Pawn;
         promote.promote = true;
 
         fmv::UndoState undo2;
-        bool promOk = core.tryApplyLegalMove(pos, fmv::Color::Black, promote, undo2);
+        bool promOk = fmv::LegalCore::tryApplyLegalMove(pos, Turn::Black, promote, undo2);
         QVERIFY(promOk);
-        core.undoAppliedMove(pos, fmv::Color::Black, undo2);
+        fmv::LegalCore::undoAppliedMove(pos, Turn::Black, undo2);
     }
 };
 

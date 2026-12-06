@@ -88,14 +88,24 @@ const wchar_t kContainerName[] = L"io.github.hnakada123.ShogiBoardQ.peer";
 const wchar_t kContainerDisplayName[] = L"ShogiBoardQ P2P communication process";
 
 /// AppContainer のプロファイルの登録と削除を、同じ PC（ログオンのセッション）で動いているアプリの間で1つずつ行うための
-/// ミューテックスと、プロファイルを使っている通信プロセスの数を数えるセマフォ。プロファイルは1つの名前を共有するので、
-/// ほかのアプリの通信プロセスが終わって消したり、起動の前に消し直したりすると、登録してからプロセスを作るまでの間に
-/// プロファイルが無くなり、プロセスを作れない（同じ PC の2人が同時に「接続」したとき）。数が 0 になったときだけ消す。
-/// 名前付きのオブジェクトの既定の DACL は利用者と SYSTEM だけを許すので、AppContainer の通信プロセスからは開けない
+/// ミューテックス。生存中の通信プロセス数は、クラッシュ時に OS が自動解放する共有ファイルロック（LockFileEx）で追跡する。
+/// 名前付きのミューテックスの既定の DACL は利用者と SYSTEM だけを許すので、AppContainer の通信プロセスからは開けない
 const wchar_t kProfileLockName[] = L"Local\\io.github.hnakada123.ShogiBoardQ.peer.profile-lock";
-const wchar_t kProfileUsersName[] = L"Local\\io.github.hnakada123.ShogiBoardQ.peer.profile-users";
+const wchar_t kProfileLeaseFileName[] = L"p2p-appcontainer.lock";
 /// プロファイルの登録・削除は短い。ほかのアプリが持ったまま止まっていても、アプリを止めない
 constexpr DWORD kProfileLockTimeoutMs = 10000;
+
+bool lockFileRange(HANDLE handle, DWORD flags)
+{
+    OVERLAPPED ov{};
+    return LockFileEx(handle, flags, 0, 1, 0, &ov) != 0;
+}
+
+void unlockFileRange(HANDLE handle)
+{
+    OVERLAPPED ov{};
+    UnlockFileEx(handle, 0, 1, 0, &ov);
+}
 
 /// SID を入れる領域。SID の中の DWORD のために DWORD の境界にそろえる（BYTE の配列のままだと、メンバの並びによっては
 /// 境界からずれ、CreateProcess が ERROR_NOACCESS で失敗する）
@@ -336,25 +346,50 @@ public:
     }
 
 private:
-    /// AppContainer のプロファイルを登録し、使っている通信プロセスの数に自分を足す。プロファイルを登録していない
-    /// AppContainer ではプロセスを作れない（「ファイルが見つかりません」で失敗する）。ほかに使っている通信プロセスが
-    /// なければ、前の起動が残したプロファイル（異常終了で消せなかったもの）を消してから登録し直す。使っているものが
-    /// あれば（同じ PC のほかのプレイヤーの通信プロセスが動いているか、起動の途中）、消さずに名前から SID を求める
+    /// AppContainer のプロファイルを登録し、共有ロック（LockFileEx）を保持する。
+    /// 排他ロックが取れたときは他に生存中の利用プロセスが 0 なので（クラッシュ済みのロックは OS が自動解放する）、
+    /// 前の残骸プロファイルを消してから登録し直す。その後、共有ロックへ切り替えて保持する
     bool acquireProfile(QString* error)
     {
+        const QString localAppData = qEnvironmentVariable("LOCALAPPDATA");
+        if (localAppData.isEmpty() || localAppData.contains(QLatin1Char('='))) {
+            *error = QStringLiteral("LOCALAPPDATA is not set");
+            return false;
+        }
+        const QString leaseDir = QDir(localAppData).filePath(QStringLiteral("ShogiBoardQ"));
+        if (!QDir().mkpath(leaseDir)) {
+            *error = QStringLiteral("creating AppContainer lease directory failed");
+            return false;
+        }
+        const std::wstring leasePath =
+            QDir::toNativeSeparators(QDir(leaseDir).filePath(QString::fromWCharArray(kProfileLeaseFileName))).toStdWString();
+
         const ProfileLock lock;
         if (!lock.locked()) {
             *error = winError("locking the AppContainer profile");
             return false;
         }
-        m_profileUsers = CreateSemaphoreW(nullptr, 0, LONG_MAX, kProfileUsersName);
-        LONG previous = 0;
-        if (!m_profileUsers || !ReleaseSemaphore(m_profileUsers, 1, &previous)) {
-            *error = winError("counting the AppContainer profile users");
+        m_profileLease = CreateFileW(leasePath.c_str(), GENERIC_READ | GENERIC_WRITE,
+                                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_ALWAYS,
+                                     FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (m_profileLease == INVALID_HANDLE_VALUE) {
+            *error = winError("opening the AppContainer profile lease file");
             return false;
         }
-        m_profileCounted = true;
-        if (previous == 0) DeleteAppContainerProfile(kContainerName);
+        const bool soleUser = lockFileRange(m_profileLease, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY);
+        if (!soleUser && GetLastError() != ERROR_LOCK_VIOLATION) {
+            *error = winError("locking the AppContainer profile lease file");
+            return false;
+        }
+        if (soleUser) {
+            DeleteAppContainerProfile(kContainerName);
+            unlockFileRange(m_profileLease);
+        }
+        if (!lockFileRange(m_profileLease, LOCKFILE_FAIL_IMMEDIATELY)) {
+            *error = winError("acquiring shared AppContainer profile lease");
+            return false;
+        }
+        m_profileLocked = true;
         HRESULT result = CreateAppContainerProfile(kContainerName, kContainerDisplayName, kContainerDisplayName,
                                                    nullptr, 0, &m_containerSid);
         if (result == HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS)) {
@@ -367,26 +402,22 @@ private:
         return true;
     }
 
-    /// 使っている通信プロセスの数から自分を引き、最後の1つなら AppContainer のプロファイル（利用者のレジストリと
-    /// %LOCALAPPDATA%\Packages の下のフォルダ。AppContainer のプロセスが書き込める）を消す。乗っ取られた通信プロセスが、
-    /// 次の起動まで残るものを置けないようにする（監査 2026-11-21 S13）。消せなければ（まだ使われている・ほかのアプリが
-    /// ロックを持ったまま）、次に最初の通信プロセスを起動するときに消し直す
+    /// 自分の共有ロックを解放し、排他ロックが取れる（＝最後の1つ）なら AppContainer のプロファイルを消す。
+    /// 親プロセスがクラッシュした場合は OS がファイルロックを自動解放するため、次回起動時に必ず回収できる
     void releaseProfile()
     {
-        if (!m_profileUsers) return;
-        if (m_profileCounted) {
+        if (m_profileLease == INVALID_HANDLE_VALUE) return;
+        if (m_profileLocked) {
             const ProfileLock lock;
-            WaitForSingleObject(m_profileUsers, 0);
-            if (lock.locked()) {
-                // 数を読む関数はないので、もう1つ引けるか（ほかに使っているものがあるか）を試して戻す
-                if (WaitForSingleObject(m_profileUsers, 0) == WAIT_OBJECT_0) {
-                    ReleaseSemaphore(m_profileUsers, 1, nullptr);
-                } else {
-                    DeleteAppContainerProfile(kContainerName);
-                }
+            unlockFileRange(m_profileLease);
+            m_profileLocked = false;
+            if (lock.locked() && lockFileRange(m_profileLease, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY)) {
+                DeleteAppContainerProfile(kContainerName);
+                unlockFileRange(m_profileLease);
             }
         }
-        CloseHandle(m_profileUsers);
+        CloseHandle(m_profileLease);
+        m_profileLease = INVALID_HANDLE_VALUE;
     }
 
     /// 通信プロセスのプロセスとスレッドに付ける DACL（利用者・SYSTEM と、この起動だけの能力）。AppContainer のトークンの
@@ -534,10 +565,10 @@ private:
     }
 
     PSID m_containerSid = nullptr;
-    /// kProfileUsersName のセマフォ（数は、プロファイルを使っている通信プロセスの数）
-    HANDLE m_profileUsers = nullptr;
-    /// セマフォの数に自分を足した（releaseProfile で引く）
-    bool m_profileCounted = false;
+    /// 共有ロックファイル（LockFileEx により生存中の利用者数をクラッシュ耐性付きで追跡する）
+    HANDLE m_profileLease = INVALID_HANDLE_VALUE;
+    /// 共有ロックを取得済みか（releaseProfile で解放する）
+    bool m_profileLocked = false;
     std::array<SidBuffer, 3> m_capabilitySids{};
     SidBuffer m_instanceSid{};
     std::array<SID_AND_ATTRIBUTES, 4> m_capabilities{};

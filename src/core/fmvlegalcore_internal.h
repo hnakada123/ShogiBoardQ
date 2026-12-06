@@ -6,37 +6,29 @@
 
 #include "fmvposition.h"
 #include "fmvtypes.h"
-
 #include "piecerules.h"
 
 namespace fmv {
 namespace detail {
 
-/// 成り可能な駒種か
-inline bool isPromotable(PieceType pt) noexcept
-{
-    return isPromotableType(pt);
-}
-
 /// 成り段か（段は0始まり）
-inline bool isPromotionZone(Color side, int rank) noexcept
+inline bool isPromotionZone(Turn side, int rank) noexcept
 {
-    return PieceRules::inPromotionZone(side == Color::Black ? Turn::Black : Turn::White, rank + 1);
+    return PieceRules::inPromotionZone(side, rank + 1);
 }
 
 /// 行き所のない段か（段は0始まり）。盤上の移動では強制成り、駒打ちでは打てない段
-inline bool isDeadSquare(Color side, PieceType pt, int rank) noexcept
+inline bool isDeadSquare(Turn side, PieceKind kind, int rank) noexcept
 {
-    return PieceRules::isDeadSquare(pieceOf(side, pt), rank + 1);
+    return PieceRules::isDeadSquare(makePiece(side, kind), rank + 1);
 }
 
-/// 指定色の指定筋に歩があるか
-inline bool hasPawnOnFile(const EnginePosition& pos, Color side, int file) noexcept
+/// 指定色の指定筋に歩があるか（筋は0始まり）
+inline bool hasPawnOnFile(const EnginePosition& pos, Turn side, int file) noexcept
 {
-    int ci = static_cast<int>(side);
-    Bitboard81 pawnBB = pos.pieceOcc[ci][static_cast<int>(PieceType::Pawn)];
+    Bitboard81 pawnBB = pos.pieceOcc[turnIndex(side)][static_cast<std::size_t>(PieceKind::Pawn)];
     while (pawnBB.any()) {
-        Square sq = pawnBB.popFirst();
+        const Square sq = pawnBB.popFirst();
         if (squareFile(sq) == file) {
             return true;
         }
@@ -44,30 +36,22 @@ inline bool hasPawnOnFile(const EnginePosition& pos, Color side, int file) noexc
     return false;
 }
 
-/// マスの駒の種類（空きマスは PieceTypeNb）
-inline PieceType typeAt(const EnginePosition& pos, Square sq) noexcept
-{
-    const Piece piece = pos.board[sq];
-    return piece == Piece::None ? PieceType::PieceTypeNb : typeOf(piece);
-}
-
 /// 歩打ちで直接王手になるか
-inline bool givesDirectPawnCheck(const EnginePosition& pos, Color side, const Move& m) noexcept
+inline bool givesDirectPawnCheck(const EnginePosition& pos, Turn side, const Move& m) noexcept
 {
-    if (m.kind != MoveKind::Drop || m.piece != PieceType::Pawn) {
+    if (m.kind != MoveKind::Drop || m.piece != PieceKind::Pawn) {
         return false;
     }
 
-    Color opponent = opposite(side);
-    Square opKing = pos.kingSq[static_cast<int>(opponent)];
+    const Square opKing = pos.kingSq[turnIndex(opponent(side))];
     if (opKing == kInvalidSquare) {
         return false;
     }
 
-    int forward = (side == Color::Black) ? -1 : 1;
-    int pawnFile = squareFile(m.to);
-    int pawnRank = squareRank(m.to);
-    int expectedKingRank = pawnRank + forward;
+    const int forward = (side == Turn::Black) ? -1 : 1;
+    const int pawnFile = squareFile(m.to);
+    const int pawnRank = squareRank(m.to);
+    const int expectedKingRank = pawnRank + forward;
 
     return squareFile(opKing) == pawnFile && squareRank(opKing) == expectedKingRank;
 }

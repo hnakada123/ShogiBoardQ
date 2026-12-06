@@ -13,7 +13,7 @@
 #include "candidatearrowpresenter.h"
 #include "considerationpanel.h"
 #include "josekisettings.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "thinkingpanel.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
@@ -22,7 +22,6 @@
 #include "shogienginethinkingmodel.h"
 #include "usi.h"
 #include "usienginesession.h"
-#include "usiprotocolhandler.h"
 #include "mock_engine_path.h"
 
 class TestCandidateArrows : public QObject
@@ -62,7 +61,8 @@ private slots:
         ActivityLease game = activity.begin(AppActivityState::Activity::DuringGame, nullptr);
         EngineSlots engines;
         EngineLease engine = engines.acquire(this, 1, QStringLiteral("E1"));
-        UsiProtocolHandler* protocol = engine.engine()->session()->handler();
+        UsiEngineSession* session = engine.engine()->session();
+        session->simulateReadyForTesting();
         ShogiEngineThinkingModel thinking1;
         ShogiEngineThinkingModel thinking2;
         BoardArrowActions toggles(nullptr);
@@ -76,7 +76,10 @@ private slots:
         deps.arrows = &toggles;
         CandidateArrowPresenter presenter(deps);
 
-        protocol->startSearch(*UsiPosition::fromSfen(hirate), UsiGo::infinite());
+        UsiSearchRequest infiniteReq;
+        infiniteReq.position = *UsiPosition::fromSfen(hirate);
+        infiniteReq.go = UsiGo::infinite();
+        QVERIFY(session->search(infiniteReq));
         thinking1.prependRow(row(hirate, QStringLiteral("7g7f 3c3d")), 100);
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
         QCOMPARE(view.highlighting()->arrows().first().toFile, 7);
@@ -102,13 +105,13 @@ private slots:
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
 
         // 探索を終えた（bestmove）。思考の表は残る
-        protocol->sendStop();
-        protocol->onDataReceived(QStringLiteral("bestmove 2g2f"));
+        session->stop();
+        session->injectLineForTesting(QStringLiteral("bestmove 2g2f"));
         QTRY_VERIFY(view.highlighting()->arrows().isEmpty());
         QCOMPARE(thinking1.rowCount(), 4);
 
         // 対局中でなければ描かない
-        protocol->startSearch(*UsiPosition::fromSfen(hirate), UsiGo::infinite());
+        QVERIFY(session->search(infiniteReq));
         thinking1.prependRow(row(hirate, QStringLiteral("5g5f")), 100);
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
         game.reset();
@@ -129,7 +132,8 @@ private slots:
         ActivityLease game = activity.begin(AppActivityState::Activity::DuringGame, nullptr);
         EngineSlots engines;
         EngineLease engine = engines.acquire(this, 2, QStringLiteral("E2"));
-        UsiProtocolHandler* protocol = engine.engine()->session()->handler();
+        UsiEngineSession* session = engine.engine()->session();
+        session->simulateReadyForTesting();
         ShogiEngineThinkingModel thinking1;
         ShogiEngineThinkingModel thinking2;
         BoardArrowActions toggles(nullptr);
@@ -144,16 +148,22 @@ private slots:
         CandidateArrowPresenter presenter(deps);
 
         // 先読みでない探索は、表示中の局面に至った手が合っても先読みの矢印にしない
-        protocol->startSearch(predicted, UsiGo::infinite());
+        UsiSearchRequest nonPonderReq;
+        nonPonderReq.position = predicted;
+        nonPonderReq.go = UsiGo::infinite();
+        QVERIFY(session->search(nonPonderReq));
         thinking2.prependRow(row(predicted.sfen(), QStringLiteral("3c3d"), 1, QStringLiteral("7g7f")), 100);
         toggles.ponder()->setChecked(true);
         presenter.refresh();
         QVERIFY(view.highlighting()->arrows().isEmpty());
-        protocol->sendStop();
-        protocol->onDataReceived(QStringLiteral("bestmove 3c3d"));
+        session->stop();
+        session->injectLineForTesting(QStringLiteral("bestmove 3c3d"));
         toggles.ponder()->setChecked(false);
 
-        protocol->startSearch(predicted, UsiGo::ponder({}));
+        UsiSearchRequest ponderReq;
+        ponderReq.position = predicted;
+        ponderReq.go = UsiGo::ponder({});
+        QVERIFY(session->search(ponderReq));
         thinking2.clear();
         thinking2.prependRow(row(predicted.sfen(), QStringLiteral("3c3d 2g2f"), 1, QStringLiteral("7g7f")), 100);
         presenter.refresh();
@@ -172,18 +182,18 @@ private slots:
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
 
         // 予想が外れた
-        board.setSfen(SfenReplay::positionAfter(hirate, QStringLiteral("2g2f")));
+        board.setSfen(Position::sfenAfter(hirate, QStringLiteral("2g2f")));
         QTRY_VERIFY(view.highlighting()->arrows().isEmpty());
         QVERIFY(presenter.ponderDescription().isEmpty());
         // 予想が当たった（ponderhit の前でも、探索の局面が表示中の局面なら手番側）
         board.setSfen(predicted.sfen());
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
         QCOMPARE(view.highlighting()->arrows().first().penStyle, Qt::SolidLine);
-        protocol->sendPonderHit();
+        QVERIFY(session->sendPonderHit());
         presenter.refresh();
         QCOMPARE(view.highlighting()->arrows().first().penStyle, Qt::SolidLine);
-        protocol->sendStop();
-        protocol->onDataReceived(QStringLiteral("bestmove 3c3d"));
+        session->stop();
+        session->injectLineForTesting(QStringLiteral("bestmove 3c3d"));
         QTRY_VERIFY(view.highlighting()->arrows().isEmpty());
     }
 

@@ -17,7 +17,7 @@
 #include "matchcoordinator.h"
 #include "matchrecordsink.h"
 #include "usimatchhandler.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiclock.h"

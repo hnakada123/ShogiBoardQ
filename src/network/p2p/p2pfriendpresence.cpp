@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QTimer>
 
+#include <sodium.h>
+
 #include "p2pidentitystore.h"
 #include "p2pknownpeers.h"
 #include "p2plobbyservice.h"
@@ -142,13 +144,17 @@ void P2pFriendPresence::setSharing(bool sharing)
     } else {
         // 作った知らせを無効にする（協力ノードに残った分は、3分で消える。そのトークンでは、もうつなげない）
         m_depositTimer->stop();
+        m_retryTimer->stop();
+        m_stepTimer->stop();
         m_depositQueue.clear();
         m_pendingCreates.clear();
+        m_pendingPuts.clear();
         m_created.clear();
         if (m_lobby) m_lobby->cancelPresence();
-        // 自分が知らせていない間は、友だちの在席も調べない（調べた結果も消す）
+        // 自分が知らせていない間は、友だちの在席も調べない（調べた結果・進行中要求も消す）
         m_watchTimer->stop();
         m_watchQueue.clear();
+        m_pendingGets.clear();
         const bool hadOnline = !m_online.isEmpty();
         m_online.clear();
         if (hadOnline) emit presenceChanged();
@@ -189,7 +195,9 @@ void P2pFriendPresence::reloadFriends()
         if (friends.contains(it.key())) {
             ++it;
         } else {
-            it.value().fill('\0');
+            if (!it.value().isEmpty()) {
+                sodium_memzero(it.value().data(), static_cast<size_t>(it.value().size()));
+            }
             it = m_pairSecrets.erase(it);
         }
     }
@@ -234,7 +242,9 @@ void P2pFriendPresence::clearState()
     m_online.clear();
     m_lastApplication.clear();
     // プレイヤー鍵は接続を終えるとメモリから消える。秘密も持ち続けない
-    for (QByteArray& secret : m_pairSecrets) secret.fill('\0');
+    for (QByteArray& secret : m_pairSecrets) {
+        if (!secret.isEmpty()) sodium_memzero(secret.data(), static_cast<size_t>(secret.size()));
+    }
     m_pairSecrets.clear();
 }
 
@@ -337,7 +347,7 @@ void P2pFriendPresence::onMeetFetched(quint64 requestId, const QList<QByteArray>
     if (it == m_pendingGets.constEnd()) return;
     PendingGet get = it.value();
     m_pendingGets.erase(it);
-    if (get.epochs.isEmpty()) return;
+    if (!m_sharing || get.epochs.isEmpty()) return;
     const QByteArray secret = pairSecretFor(get.playerKey);
     const quint64 now = nowSeconds();
     // 復号（認証の検査）に通り、期限内のものだけを読む。鍵を知らない協力ノードが作ったものは、ここで捨てる

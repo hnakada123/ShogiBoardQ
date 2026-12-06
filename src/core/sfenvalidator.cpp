@@ -54,22 +54,19 @@ SfenValidation SfenValidator::validate(const QString& sfenLike)
     const QString full = parts.size() == 4 ? parts.join(QLatin1Char(' '))
                                            : parts.join(QLatin1Char(' ')) + QStringLiteral(" 1");
 
-    bool numberOk = false;
-    const int moveNumber = full.section(QLatin1Char(' '), 3, 3).toInt(&numberOk);
-    const QString turn = full.section(QLatin1Char(' '), 1, 1);
-    if ((turn != QLatin1String("b") && turn != QLatin1String("w")) || !numberOk || moveNumber <= 0) {
-        result.errors.append(QStringLiteral("Turn must be 'b' or 'w' and the move number a positive integer"));
-        return result;
-    }
-    result.turn = turn;
-    result.moveNumber = moveNumber;
-
-    const std::optional<Position> position = Position::fromSfen(full);
+    Position::SfenError sfenError = Position::SfenError::None;
+    const std::optional<Position> position = Position::fromSfen(full, nullptr, &sfenError);
     if (!position) {
-        result.errors.append(QStringLiteral("Board or hand is invalid (unknown piece letter, wrong rank length, "
-                                            "a king in hand, or a piece that can never move again)"));
+        if (sfenError == Position::SfenError::InvalidTurn || sfenError == Position::SfenError::InvalidMoveNumber) {
+            result.errors.append(QStringLiteral("Turn must be 'b' or 'w' and the move number a positive integer"));
+        } else {
+            result.errors.append(QStringLiteral("Board or hand is invalid (unknown piece letter, wrong rank length, "
+                                                "a king in hand, or a piece that can never move again)"));
+        }
         return result;
     }
+    result.turn = position->sideToMove() == Turn::Black ? QStringLiteral("b") : QStringLiteral("w");
+    result.moveNumber = position->moveNumber();
     const PositionValidator::Report report = PositionValidator::check(*position);
     result.blackKing = report.blackKing;
     result.whiteKing = report.whiteKing;
@@ -100,9 +97,10 @@ QString SfenValidator::applyUsiMoves(const QString& sfenLike, const QStringList&
         return {};
     }
     Position position = *base.position;
+    EngineMoveValidator::Context context = EngineMoveValidator::load(position);
     for (const QString& text : moves) {
         const std::optional<UsiMove> move = UsiMove::parse(text);
-        if (!move || !EngineMoveValidator::applyIfLegal(position, *move)) {
+        if (!move || !EngineMoveValidator::applyIfLegal(context, position, *move)) {
             if (error) *error = QStringLiteral("Illegal or malformed USI move: %1").arg(text);
             return {};
         }

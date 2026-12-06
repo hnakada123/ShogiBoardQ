@@ -460,17 +460,17 @@ private slots:
         generator.m_batchWatcher.setFuture(QtFuture::makeReadyValueFuture(TsumeshogiCandidateScreener::Batch{}));
         generator.startNextCandidate();
         QVERIFY(generator.m_job);
-        auto* handler = generator.m_oracle->session()->handler();
+        auto* session = generator.m_oracle->session();
         // 最初の候補を終えて探索に戻るまで答える（終えると次のバッチの生成が始まる）
         for (int i = 0; i < 1000 && phases.isEmpty(); ++i) {
             QCoreApplication::processEvents();
             if (!generator.m_oracle->isAsking()) continue;
-            const QString query = handler->positions.last().mid(QStringLiteral("position sfen ").size());
+            const QString query = session->positions.last().mid(QStringLiteral("position sfen ").size());
             QStringList pv;
             UsiCheckmate reply;
             reply.result = scripted(query, pv) == Reply::Mate ? UsiCheckmate::Result::Mate : UsiCheckmate::Result::NoMate;
             reply.pv = pv;
-            emit handler->checkmateReceived(reply);
+            emit session->checkmateReceived(reply);
         }
         QCOMPARE(found.size(), 0);
         QVERIFY(!verification.isEmpty());

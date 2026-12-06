@@ -3,7 +3,6 @@
 #include "kifupresentation.h"
 #include "pvtext.h"
 #include "recordentry.h"
-#include "sfenreplay.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
 #include "test_replay.h"
@@ -55,9 +54,9 @@ private slots:
         QString sfen = SfenUtils::hirateSfen();
         QCOMPARE(move(sfen, "7g7f", compact), QStringLiteral("▲P-7f"));
         QCOMPARE(move(sfen, "7g7f", full), QStringLiteral("▲P7g-7f"));
-        sfen = SfenReplay::positionAfter(sfen, "7g7f");
+        sfen = Position::sfenAfter(sfen, u"7g7f");
         QCOMPARE(move(sfen, "3c3d", compact), QStringLiteral("△P-3d"));
-        sfen = SfenReplay::positionAfter(sfen, "3c3d");
+        sfen = Position::sfenAfter(sfen, u"3c3d");
         QCOMPARE(move(sfen, "8h2b+", compact), QStringLiteral("▲Bx2b+"));
         QCOMPARE(move(sfen, "8h2b", compact), QStringLiteral("▲Bx2b="));
         const QString promoted = "4k4/9/9/4+B4/9/9/9/9/4K4 b P 1";

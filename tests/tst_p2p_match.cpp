@@ -834,6 +834,44 @@ private slots:
         }
     }
 
+    /// 引き分け申し出に続けて中断を申し出た直後、相手から先の引き分け申し出への ResultDecline が入れ違いで
+    /// 届いても、引き分け待機フラグが解除されて ProposalDeclined が通知され、中断申し出はそのまま有効
+    void supersededOfferDeclineStillClearsItsOfferSlot()
+    {
+        LoneMatch lone(true);
+        Match& match = *lone.match;
+        match.begin();
+        const GameState state0 = GameRules::initialState(lone.gameId, lone.terms);
+        lone.accept(state0);
+        lone.control(ControlKind::Ready, ControlBody::ready(state0.hash()));
+        (void)match.takeOutgoing();
+        (void)match.takeEvents();
+
+        QCOMPARE(match.offer(Cause::AgreedDraw), Match::OfferResult::Sent);
+        QCOMPARE(match.offer(Cause::AgreedAbort), Match::OfferResult::Sent);
+        QCOMPARE(match.offer(Cause::AgreedDraw), Match::OfferResult::AwaitingAnswer);
+        QCOMPARE(match.offerAwaitingAnswer(), std::optional<Cause>(Cause::AgreedAbort));
+        (void)match.takeOutgoing();
+        (void)match.takeEvents();
+
+        // 相手が先の引き分け申し出（draw）だけを ResultDecline で断る
+        const QByteArray drawDigest = lone.resultFor(Outcome::Draw, Cause::AgreedDraw).digest();
+        lone.control(ControlKind::ResultDecline, ControlBody::decline(drawDigest));
+        const std::vector<MatchEvent> events = match.takeEvents();
+        const bool gotDecline = std::any_of(events.begin(), events.end(), [](const MatchEvent& e) {
+            return e.type == MatchEvent::Type::ProposalDeclined;
+        });
+        QVERIFY(gotDecline);
+        // 中断申し出は引き続き有効で、引き分けは再び申し出可能になっている
+        QCOMPARE(match.offerAwaitingAnswer(), std::optional<Cause>(Cause::AgreedAbort));
+        QCOMPARE(match.offer(Cause::AgreedAbort), Match::OfferResult::AwaitingAnswer);
+        // 相手が中断申し出を承諾すればそのまま合意成立する
+        const CborValue abortBody = lone.resultFor(Outcome::Aborted, Cause::AgreedAbort).toCbor();
+        lone.control(ControlKind::ResultPropose, abortBody);
+        QCOMPARE(match.phase(), Match::Phase::Finishing);
+        QCOMPARE(match.agreedResult()->cause, Cause::AgreedAbort);
+    }
+
     /// 相手（改造したクライアント）が申し出を続けて送っても、利用者に尋ねるのは、答えるまでに2件・1つの手数で8件まで。
     /// 尋ねている申し出の送り直しは尋ね直さない。以前は届くたびに尋ね直し、盤の上に確認の箱を出し直し続けられた
     /// （監査 2026-11-21 S7）

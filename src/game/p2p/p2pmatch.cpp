@@ -33,8 +33,8 @@ void Match::ResultExchange::clearProposals()
 {
     myProposal.reset();
     opponentOffer.reset();
-    drawOfferAwaitingAnswer = false;
-    abortOfferAwaitingAnswer = false;
+    drawOffer.reset();
+    abortOffer.reset();
 }
 
 bool Match::ResultExchange::countOfferAsked(quint32 ply)
@@ -557,11 +557,20 @@ void Match::handleControl(const ControlPayload& payload)
         return;
     case ControlKind::ResultDecline: {
         const std::optional<QByteArray> declined = ControlBody::parseDecline(payload.body);
-        if (declined && m_result.myProposal && *declined == m_result.myProposal->digest()) {
-            // 相手が答えたので、同じ手数でももう一度申し出られる
+        if (!declined) return;
+        if (m_result.myProposal && *declined == m_result.myProposal->digest()) {
+            // 最新の提案を相手が断った（同じ手数でももう一度申し出られる）
             m_result.myProposal.reset();
-            m_result.drawOfferAwaitingAnswer = false;
-            m_result.abortOfferAwaitingAnswer = false;
+            m_result.drawOffer.reset();
+            m_result.abortOffer.reset();
+            emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
+        } else if (m_result.drawOffer && *declined == m_result.drawOffer->digest()) {
+            // 先に送っていた引き分け申し出への入れ違いの拒否を反映する
+            m_result.drawOffer.reset();
+            emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
+        } else if (m_result.abortOffer && *declined == m_result.abortOffer->digest()) {
+            // 先に送っていた中断申し出への入れ違いの拒否を反映する
+            m_result.abortOffer.reset();
             emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
         }
         return;
@@ -644,10 +653,11 @@ Match::OfferResult Match::offer(Cause cause)
     if (cause != Cause::AgreedDraw && cause != Cause::AgreedAbort) return OfferResult::Unavailable;
     // 相手が答えるまでの間に申し出られるのは、引き分け・中断それぞれ1回まで（答えを待たずに送り直して、相手に何度も
     // 尋ねない）。相手が断れば、同じ手数でももう一度申し出られる（手数が進んだときも。commit）
-    bool& awaitingAnswer = cause == Cause::AgreedDraw ? m_result.drawOfferAwaitingAnswer : m_result.abortOfferAwaitingAnswer;
-    if (awaitingAnswer) return OfferResult::AwaitingAnswer;
-    if (!proposeResult(cause == Cause::AgreedDraw ? Outcome::Draw : Outcome::Aborted, cause)) return OfferResult::Unavailable;
-    awaitingAnswer = true;
+    std::optional<FinalResult>& slot = cause == Cause::AgreedDraw ? m_result.drawOffer : m_result.abortOffer;
+    if (slot) return OfferResult::AwaitingAnswer;
+    const Outcome outcome = cause == Cause::AgreedDraw ? Outcome::Draw : Outcome::Aborted;
+    if (!proposeResult(outcome, cause)) return OfferResult::Unavailable;
+    slot = m_result.myProposal;
     return OfferResult::Sent;
 }
 
@@ -686,8 +696,12 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
     const std::optional<FinalResult> result = FinalResult::fromCbor(body);
     // 古い手数の提案・形の合わない提案には同意しない（対局は続く）
     if (!result || m_line.isEmpty() || !m_line.isCurrent(*result)) return decline(bodyHash);
-    // 自分の提案と同じなら一致
-    if (m_result.myProposal && *m_result.myProposal == *result) return agree(*result);
+    // 自分の提案（入れ違いで残っている引き分け・中断の申し出を含む）と同じなら一致
+    if ((m_result.myProposal && *m_result.myProposal == *result)
+        || (m_result.drawOffer && *m_result.drawOffer == *result)
+        || (m_result.abortOffer && *m_result.abortOffer == *result)) {
+        return agree(*result);
+    }
 
     const bool opponentToMove = !isMyTurn();
     const Outcome iWin = GameRules::winnerOutcome(me());

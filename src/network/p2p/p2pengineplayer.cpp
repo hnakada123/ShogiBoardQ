@@ -8,9 +8,7 @@
 #include "p2pgamerules.h"
 #include "p2pmatch.h"
 #include "timecontrol.h"
-#include "usi.h"
 #include "usigotime.h"
-#include "usiposition.h"
 
 namespace {
 
@@ -57,36 +55,21 @@ void P2pEnginePlayer::beginMatch(const P2p::Match* match)
     m_requestedPly = -1;
 }
 
-void P2pEnginePlayer::requestMove()
+void P2pEnginePlayer::requestMove(const UsiPosition& position, qint64 ply)
 {
-    if (!m_match || !m_seat->isReady()) return;
-    const std::vector<P2p::SignedState>& states = m_match->confirmedStates();
-    if (states.empty()) return;
-    const qint64 ply = static_cast<qint64>(states.back().state.ply);
-    if (ply == m_requestedPly) return;
-    // エンジンに送る局面は、双方が署名した手順（開始局面からの手の列）
-    QList<UsiMove> moves;
-    moves.reserve(static_cast<qsizetype>(states.size()));
-    for (std::size_t i = 1; i < states.size(); ++i) {
-        const std::optional<UsiMove> move = UsiMove::parse(QString::fromLatin1(states[i].state.moveUsi));
-        if (!move) return;
-        moves.append(*move);
-    }
-    const std::optional<UsiPosition> position =
-        UsiPosition::fromMoves(QString::fromLatin1(P2p::Rules::initialSfen()), moves);
-    if (!position) return;
+    if (!m_match || !m_seat->isReady() || position.isEmpty() || ply == m_requestedPly) return;
     m_requestedPly = ply;
-    m_seat->engine()->requestMatchMove(*position);
+    m_seat->requestMove(position);
 }
 
 void P2pEnginePlayer::moveNow()
 {
-    if (Usi* engine = m_seat->engine()) engine->requestImmediateMove();
+    m_seat->moveNow();
 }
 
 void P2pEnginePlayer::cancelThinking()
 {
-    if (Usi* engine = m_seat->engine()) engine->cancelCurrentOperation();
+    m_seat->cancelThinking();
 }
 
 bool P2pEnginePlayer::hasRunOutOfTime() const
@@ -100,13 +83,11 @@ bool P2pEnginePlayer::hasRunOutOfTime() const
 
 void P2pEnginePlayer::finish(const P2p::FinalResult* result)
 {
-    if (m_seat->engine()) {
-        // ローカル対局・通信対局と同じ手順と同じ対応（MatchEnding）。結果の決まらない終局は draw
-        const MatchGameEndInfo info =
-            result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
-        m_seat->finish(MatchEnding::engineResult(info, mySide()));
-    }
-    release();
+    const MatchGameEndInfo info =
+        result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
+    m_seat->finishMatch(info, mySide(), /*releaseSeat=*/true);
+    m_match = nullptr;
+    m_requestedPly = -1;
 }
 
 void P2pEnginePlayer::release()

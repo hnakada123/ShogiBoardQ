@@ -169,11 +169,7 @@ bool TsumeshogiPositionGenerator::isOccupied(int file, int rank) const
 
 bool TsumeshogiPositionGenerator::hasUnpromotedPawnInFile(int file, bool isAttacker) const
 {
-    const Piece pawn = isAttacker ? Piece::BlackPawn : Piece::WhitePawn;
-    for (int rank = 0; rank < 9; ++rank) {
-        if (m_board.pieceAt(BoardSquare{file + 1, rank + 1}) == pawn) return true;
-    }
-    return false;
+    return m_board.hasPawnOnFile(isAttacker ? Turn::Black : Turn::White, file + 1);
 }
 
 void TsumeshogiPositionGenerator::placeOnBoard(int file, int rank, Piece piece)

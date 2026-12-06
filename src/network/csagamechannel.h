@@ -23,6 +23,8 @@ public:
     Turn sideToMove() const override;
     bool acceptsDeclaration() const override { return true; }
     std::optional<NyugyokuJudgement::Result> declareNyugyoku() override;
+    void setRecordSink(MatchRecordSink* sink) override;
+    void abandon() override;
 
 private:
     CsaGameCoordinator* m_coordinator = nullptr;   ///< 非所有

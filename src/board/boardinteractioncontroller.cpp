@@ -310,17 +310,21 @@ void BoardInteractionController::refreshLegalMoveHighlights()
     if (!m_legalMovesVisible || !m_waitingSecondClick || m_clickPoint.isNull() || !m_view || !m_board
         || isEditing() || !acceptsInput()) return;
 
-    const auto position = EngineMoveValidator::load(m_board->position(), m_board->currentPlayer());
-    if (!position.synced) return;
+    const Turn mover = m_board->currentPlayer();
+    const QList<UsiMove> moves = EngineMoveValidator::legalMoves(m_board->position(), mover);
 
-    // 局面の読み込みは1回だけ行い、成り・不成のどちらかが合法なマスを表示する。
+    // 合法手生成は1回だけ行い、選択中の駒から指せる行き先を盤の並び順（段→筋）で重複なく集める。
+    std::array<bool, Position::kSquareCount> seen{};
+    for (const UsiMove& move : moves) {
+        if (BoardCoordinates::fromSquare(move, mover) != m_clickPoint) continue;
+        const int idx = Position::indexOf(move.to);
+        if (idx >= 0) seen[static_cast<std::size_t>(idx)] = true;
+    }
     QList<QPoint> destinations;
-    for (int rank = 1; rank <= 9; ++rank) {
-        for (int file = 1; file <= 9; ++file) {
-            const auto move = BoardCoordinates::usiMoveFromSquares(m_clickPoint, QPoint(file, rank), false);
-            if (!move) continue;
-            const auto status = EngineMoveValidator::legalStatus(position, *move);
-            if (status.nonPromotingMoveExists || status.promotingMoveExists) destinations.append(QPoint(file, rank));
+    for (int rank = 1; rank <= Position::kRanks; ++rank) {
+        for (int file = 1; file <= Position::kFiles; ++file) {
+            if (seen[static_cast<std::size_t>(Position::indexOf({file, rank}))])
+                destinations.append(QPoint(file, rank));
         }
     }
     m_view->highlighting()->setHighlights(BoardHighlightLayer::LegalDestinations, destinations);

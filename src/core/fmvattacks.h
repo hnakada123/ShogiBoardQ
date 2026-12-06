@@ -11,13 +11,13 @@
 namespace fmv {
 
 /// 指定マスsqを攻撃しているattacker色の駒のビットボードを返す
-Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Color attacker) noexcept;
+Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Turn attacker) noexcept;
 
 /// 攻撃駒を1枚見つけた時点で終了する、利きの有無の判定
-bool isSquareAttacked(const EnginePosition& pos, Square sq, Color attacker) noexcept;
+bool isSquareAttacked(const EnginePosition& pos, Square sq, Turn attacker) noexcept;
 
 /// 駒種・方向・障害物からfrom→toの利きを判定（成りや自玉の安全確認は含まない）
-bool pieceAttacksSquare(const EnginePosition& pos, Color side, PieceType piece,
+bool pieceAttacksSquare(const EnginePosition& pos, Turn side, PieceKind piece,
                         Square from, Square to) noexcept;
 
 } // namespace fmv

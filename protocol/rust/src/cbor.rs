@@ -7,6 +7,10 @@ use std::fmt;
 
 /// 入れ子の上限（最上位の値を1段目と数える）
 pub const MAX_DEPTH: usize = 16;
+/// 1回の読み取りで作る値の総数の上限（C++ 側 P2p::Cbor::kMaxValues と同値）
+pub const MAX_VALUES: usize = 1 << 20;
+/// 配列の初期確保の上限（C++ 側 kReserveLimit と同値。入れ子で名乗る要素数によるメモリ増幅を防ぐ）
+const RESERVE_LIMIT: usize = 64;
 
 /// CBOR の値
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,6 +80,8 @@ pub enum CborError {
     InvalidUtf8,
     /// 入れ子が深すぎる
     TooDeep,
+    /// 値の総数が上限を超えた
+    TooManyValues,
     /// 値の後に余りのバイトがある
     TrailingBytes,
 }
@@ -89,6 +95,7 @@ impl fmt::Display for CborError {
             CborError::Indefinite => "indefinite or reserved length",
             CborError::InvalidUtf8 => "invalid utf-8",
             CborError::TooDeep => "nesting too deep",
+            CborError::TooManyValues => "too many values",
             CborError::TrailingBytes => "trailing bytes",
         };
         f.write_str(s)
@@ -147,6 +154,7 @@ pub fn encode(value: &Value) -> Vec<u8> {
 struct Reader<'a> {
     input: &'a [u8],
     pos: usize,
+    values: usize,
 }
 
 impl<'a> Reader<'a> {
@@ -220,6 +228,10 @@ impl<'a> Reader<'a> {
         if depth > MAX_DEPTH {
             return Err(CborError::TooDeep);
         }
+        self.values = self.values.saturating_add(1);
+        if self.values > MAX_VALUES {
+            return Err(CborError::TooManyValues);
+        }
         let (major, n) = self.head()?;
         match major {
             0 => Ok(Value::Uint(n)),
@@ -243,7 +255,7 @@ impl<'a> Reader<'a> {
                     return Err(CborError::Truncated);
                 }
                 let next_depth = depth.checked_add(1).ok_or(CborError::TooDeep)?;
-                let mut items = Vec::with_capacity(len);
+                let mut items = Vec::with_capacity(len.min(RESERVE_LIMIT));
                 for _ in 0..len {
                     items.push(self.value(next_depth)?);
                 }
@@ -256,7 +268,7 @@ impl<'a> Reader<'a> {
 
 /// 決定的CBORとして読む（値1つ、余りのバイトなし）
 pub fn decode(input: &[u8]) -> Result<Value, CborError> {
-    let mut reader = Reader { input, pos: 0 };
+    let mut reader = Reader { input, pos: 0, values: 0 };
     let value = reader.value(1)?;
     if reader.remaining() != 0 {
         return Err(CborError::TrailingBytes);
@@ -331,5 +343,15 @@ mod tests {
             Err(CborError::Truncated)
         );
         assert_eq!(decode(&[0x5a, 0x00, 0x01, 0x00, 0x00]), Err(CborError::Truncated));
+    }
+
+    #[test]
+    fn rejects_too_many_values() {
+        // 外側の配列1個 + 要素 MAX_VALUES 個 = MAX_VALUES + 1 個の値
+        let mut bytes = Vec::with_capacity(5 + MAX_VALUES);
+        bytes.push(0x9a);
+        bytes.extend_from_slice(&(MAX_VALUES as u32).to_be_bytes());
+        bytes.resize(5 + MAX_VALUES, 0x00);
+        assert_eq!(decode(&bytes), Err(CborError::TooManyValues));
     }
 }

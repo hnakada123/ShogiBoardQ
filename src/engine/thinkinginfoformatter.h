@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QList>
 #include <QHash>
+#include <QTimer>
 
 #include "enginesearchstatus.h"
 #include "thinkinginforow.h"
@@ -72,7 +73,7 @@ private:
     QHash<QString, QString> m_searchedLabels;  ///< 探索手（USI形式）→ 表示
 
     QList<UsiInfo> m_infoBuffer;        ///< infoバッファ
-    bool m_flushScheduled = false;      ///< フラッシュ予約済みフラグ
+    QTimer m_flushTimer;                ///< バッファフラッシュ用タイマー（50ms）
 };
 
 #endif // THINKINGINFOFORMATTER_H

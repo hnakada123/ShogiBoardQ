@@ -6,6 +6,7 @@
 
 
 #include <QObject>
+#include <QPointer>
 #include <functional>
 #include <utility>
 #include <QString>
@@ -66,7 +67,7 @@ public:
     /**
      * @brief デストラクタ
      */
-    ~JosekiWindowController() override = default;
+    ~JosekiWindowController() override;
 
     /**
      * @brief 定跡ウィンドウを更新する
@@ -79,7 +80,7 @@ public:
      * @brief 定跡ウィンドウを取得
      * @return JosekiWindowへのポインタ（コンストラクタで作る。ドックに入れると所有はドックに移る）
      */
-    JosekiWindow* josekiWindow() const { return m_josekiWindow; }
+    JosekiWindow* josekiWindow() const;
 
     /// 定跡を表に出し、盤に矢印を出すか（「■ 停止」で外す。設定に保存する）
     QAction* displayAction() const { return m_displayAction; }
@@ -137,7 +138,7 @@ private:
     // 内部オブジェクト
     QAction* m_displayAction = nullptr;
     QAction* m_recordBoardMovesAction = nullptr;
-    JosekiWindow* m_josekiWindow = nullptr;
+    QPointer<JosekiWindow> m_josekiWindow;
     JosekiBookController* m_bookController = nullptr;
     /// 定跡ウィンドウを入れたドック（無ければ nullptr。単独のウィンドウとして使う場合）
     QDockWidget* m_dockWidget = nullptr;

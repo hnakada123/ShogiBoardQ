@@ -14,7 +14,7 @@
 #include "notationstyle.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisrow.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkinginforow.h"
@@ -40,14 +40,14 @@ class TestJosekiRegistration : public QObject
 
 private:
     static QString hirate() { return SfenUtils::hirateSfen(); }
-    static QString afterBlack() { return SfenReplay::positionAfter(hirate(), QStringLiteral("7g7f")); }
+    static QString afterBlack() { return Position::sfenAfter(hirate(), QStringLiteral("7g7f")); }
 
     /// 0手目（先手番）・1手目（後手番）・2手目（定跡で読み筋なし）の解析結果
     static void fillAnalysis(KifuAnalysisListModel &model)
     {
         model.appendRow(analysisRow(0, hirate(), QStringLiteral("7g7f 3c3d"), UsiScore::cp(50), 12));
         model.appendRow(analysisRow(1, afterBlack(), QStringLiteral("3c3d 2g2f"), UsiScore::cp(80), 11));
-        model.appendRow(analysisRow(2, SfenReplay::positionAfter(afterBlack(), QStringLiteral("3c3d")), QString(),
+        model.appendRow(analysisRow(2, Position::sfenAfter(afterBlack(), QStringLiteral("3c3d")), QString(),
                                     UsiScore{}, -1));
     }
 

@@ -7,6 +7,8 @@
 #include <QObject>
 #include <QSizePolicy>
 
+#include "shogitypes.h"
+
 class ShogiView;
 class TimeDisplayPresenter;
 class QWidget;
@@ -54,6 +56,8 @@ public:
 public slots:
     /// 盤を反転する（手前に表示する側を入れ替え、駒の向きと時計の見た目を合わせる）
     void flipBoard();
+    /// 指定の側（先手/後手）が手前に来るように盤の向きを合わせる（すでに合っていれば何もしない）
+    void ensureBottomSide(Turn side);
 
     /// 盤拡大アクション
     void onActionEnlargeBoardTriggered();

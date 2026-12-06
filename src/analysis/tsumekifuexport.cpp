@@ -1,10 +1,10 @@
 #include "tsumekifuexport.h"
 
+#include "enginemovevalidator.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifuexport.h"
 #include "moverecord.h"
-#include "position.h"
 
 #include <QHash>
 
@@ -12,10 +12,8 @@ namespace {
 /// 局面の手番の側に王手がかかっており指せる手が無い（詰将棋の手順の終わりでは詰み）
 bool noLegalMove(const Position& position)
 {
-    shogi::Position board;
-    return board.set_sfen(position.toSfen().toStdString(), true)
-        && board.is_in_check(board.side_to_move())
-        && !board.has_legal_move();
+    EngineMoveValidator::Context ctx = EngineMoveValidator::load(position);
+    return EngineMoveValidator::checkCount(ctx) > 0 && EngineMoveValidator::legalMoveCount(ctx) == 0;
 }
 
 KifuBranchNode* findMatchingMoveChild(const KifuBranchNode* parent, const UsiMove& move)

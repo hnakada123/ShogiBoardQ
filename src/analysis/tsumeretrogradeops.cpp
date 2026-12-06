@@ -82,8 +82,8 @@ bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const QString&
 {
     const std::optional<UsiMove> parsed = UsiMove::parse(attackUsi);
     if (!parsed || parsed->isDrop()) return false;
-    const int fromSq = shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
-    const int toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+    const int fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
+    const int toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
     const int piece = prevPos.piece_at(fromSq);
     if (piece <= 0) return false;
     const PieceType pt = shogi::piece_type(piece);

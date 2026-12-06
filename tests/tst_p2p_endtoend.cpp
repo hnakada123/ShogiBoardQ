@@ -594,6 +594,16 @@ private slots:
         QVERIFY(changed.count() >= 1);
         QVERIFY(waitOnline(hostPresence, guestKey));
 
+        // 共有をオフにした直後に進行中の meetGet 応答が遅れて返っても、オンライン表示が復活しない
+        guestPresence.refreshNow();
+        QTest::qWait(350);
+        guestPresence.setSharing(false);
+        QVERIFY(!guestPresence.isOnline(hostKey));
+        QTest::qWait(800);
+        QVERIFY(!guestPresence.isOnline(hostKey));
+        guestPresence.setSharing(true);
+        QVERIFY(waitOnline(guestPresence, hostKey));
+
         // 友だちから外した相手の申し込みは受けない（預けてあった知らせのトークンを無効にする）
         QVERIFY(host.profile.knownPeers()->setFriend(guestKey, false));
         QTest::qWait(500);

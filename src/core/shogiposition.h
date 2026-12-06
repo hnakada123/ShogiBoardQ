@@ -38,18 +38,31 @@ public:
     /// 平手の開始局面
     static Position hirate();
 
+    /// SFEN 解析の失敗理由
+    enum class SfenError {
+        None,
+        FieldCount,         ///< 4つの欄（盤・手番・持ち駒・手数）がそろっていない
+        InvalidTurn,        ///< 手番が "b" / "w" でない
+        InvalidMoveNumber,  ///< 手数が正の整数（1〜kMaxMoveNumber）でない
+        InvalidBoard,       ///< 盤面の書式・段長・駒文字・行き所のない駒が不正
+        InvalidHands,       ///< 持ち駒の書式・駒文字・玉の混入・枚数上限が不正
+    };
+
     /**
      * @brief SFEN（"盤 手番 持ち駒 手数"）を読む
      *
      * 4つの欄がそろっていなければ不正。行き所のない駒・成れない駒の "+" も不正とする。
-     * 読めなければ nullopt を返し、error に理由を入れる。
+     * 読めなければ nullopt を返し、error / errorKind に理由を入れる。
      */
-    static std::optional<Position> fromSfen(QStringView sfen, QString* error = nullptr);
+    static std::optional<Position> fromSfen(QStringView sfen, QString* error = nullptr,
+                                            SfenError* errorKind = nullptr);
     /// SFEN を読めたらこの局面をそれで置き換えて true。読めなければ変えずに false
     bool assignSfen(QStringView sfen, QString* error = nullptr);
     /// "startpos"・"sfen ..."・"position ..." の形と、手数を省いた3つの欄も受け付ける（moves 以降は指して進める。
     /// 読み方は UsiPosition::parse と同じ）
     static std::optional<Position> fromSfenLike(QStringView text, QString* error = nullptr);
+    /// 局面から USI の1手を手番側の手として指した後の SFEN（合法性は見ない・DropRule::Lenient）。指せなければ空
+    static QString sfenAfter(QStringView sfen, QStringView usiMove);
 
     /// SFEN（"盤 手番 持ち駒 手数"）
     QString toSfen() const;
@@ -72,7 +85,10 @@ public:
     const std::array<Piece, kSquareCount>& squares() const { return m_squares; }
     /// 盤上の駒を数える
     int countOnBoard(Piece piece) const;
-    /// 盤の上の側の玉のマス（なければ無効なマス）
+    /// 盤上の指定側の玉のマス（なければ無効なマス）
+    BoardSquare kingSquare(Turn side) const;
+    /// 指定筋（1〜9）に指定側の生歩があるか（exceptRank > 0 の段は除外）
+    bool hasPawnOnFile(Turn side, int file, int exceptRank = 0) const;
 
     // --- 持ち駒 ---
     /// 持ち駒の枚数（駒の色が持ち主。成駒は元の駒として数える）

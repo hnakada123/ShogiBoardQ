@@ -27,7 +27,7 @@ checkAndHandleSennichite()         ← MatchCoordinator
     │       ├─ 4回未満 → Result::None（何もしない）
     │       └─ 4回以上 → checkContinuousCheck()
     │               │
-    │               ├─ 3回目〜4回目の間の各局面で王手判定
+    │               ├─ 1回目〜4回目の間の各局面で王手判定
     │               ├─ 全て先手の王手 → ContinuousCheckByBlack
     │               ├─ 全て後手の王手 → ContinuousCheckByWhite
     │               └─ それ以外 → Draw
@@ -78,7 +78,7 @@ static QString positionKey(const QString& sfen);
 
 ### 連続王手判定
 
-3回目と4回目の出現の間（`thirdIdx+1` 〜 `fourthIdx`）の局面を調べる:
+1回目と4回目の出現の間（`firstIdx+1` 〜 `fourthIdx`）の局面を調べる:
 
 - 各局面について `Position::fromSfen()` で局面の値を読む
 - `EngineMoveValidator::isInCheck(position, turn)` で手番側の玉が王手されているか判定

@@ -320,6 +320,35 @@ private slots:
         QVERIFY(!status.nonPromotingMoveExists);
         QVERIFY(!status.promotingMoveExists);
     }
+
+    void incrementalApplyIfLegal_andDualSideCheckCount()
+    {
+        Position pos = Position::hirate();
+        QCOMPARE(pos.kingSquare(Turn::Black), (BoardSquare{5, 9}));
+        QCOMPARE(pos.kingSquare(Turn::White), (BoardSquare{5, 1}));
+        QVERIFY(pos.hasPawnOnFile(Turn::Black, 7));
+        QVERIFY(!pos.hasPawnOnFile(Turn::Black, 7, 7));
+
+        EngineMoveValidator::Context ctx = EngineMoveValidator::load(pos);
+        // 敵陣外での成り指定は拒否し、局面も Context も変えない
+        QVERIFY(!EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"7g7f+")));
+        QCOMPARE(ctx.turn, Turn::Black);
+        QCOMPARE(pos, Position::hirate());
+
+        // 連続増分適用（ビットボード再構築なし）
+        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"7g7f")));
+        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"3c3d")));
+        QCOMPARE(ctx.turn, Turn::Black);
+        QCOMPARE(pos.sideToMove(), Turn::Black);
+        QCOMPARE(pos.pieceAt(7, 6), Piece::BlackPawn);
+        QCOMPARE(pos.pieceAt(3, 4), Piece::WhitePawn);
+
+        // 同一 Context で両玉の王手を判定できる
+        const Position checked = *Position::fromSfen(u"4k4/4G4/9/9/9/9/9/9/4K4 w - 1");
+        const EngineMoveValidator::Context checkCtx = EngineMoveValidator::load(checked);
+        QCOMPARE(EngineMoveValidator::checkCount(checkCtx, Turn::White), 1);
+        QCOMPARE(EngineMoveValidator::checkCount(checkCtx, Turn::Black), 0);
+    }
 };
 
 QTEST_MAIN(TestEngineMoveValidatorContext)

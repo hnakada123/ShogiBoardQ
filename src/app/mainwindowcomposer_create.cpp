@@ -37,8 +37,9 @@
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
 #include "gameinfopane.h"
-#include "gamesession.h"
 #include "gamechannels.h"
+#include "localgameuicontroller.h"
+#include "matchrecordsession.h"
 #include "operationpolicy.h"
 #include "imageexportcontroller.h"
 #include "josekibooksession.h"
@@ -105,8 +106,8 @@ void MainWindowComposer::createRecordAndModels()
     m_c.branchTree = new KifuBranchTree(&m_window);
     m_c.branchTree->setRootSfen(SfenUtils::hirateSfen());
     m_c.navState = new KifuNavigationState(m_c.branchTree, &m_window);
-    m_c.liveGameSession = new LiveGameSession(m_c.branchTree, m_c.navState, &m_window);
-    m_c.kifuNavController = new KifuNavigationController(m_c.navState, &m_window);
+    m_c.liveGameSession = new LiveGameSession(m_c.branchTree, m_c.navState, &m_ownedCoreControllers);
+    m_c.kifuNavController = new KifuNavigationController(m_c.navState, &m_ownedCoreControllers);
     m_c.document = new KifuDocument(m_c.branchTree, &m_window);
 
     m_c.kifuRecord = new KifuRecordListModel(m_c.branchTree, &m_window);
@@ -138,7 +139,7 @@ void MainWindowComposer::createBoard()
     m_c.shogiView->setBoard(m_c.gameBoard->board());
 
     m_c.clock = new ShogiClock(&m_window);
-    m_c.timePresenter = new TimeDisplayPresenter(m_c.shogiView, m_c.clock, &m_window);
+    m_c.timePresenter = new TimeDisplayPresenter(m_c.shogiView, m_c.clock, &m_ownedCoreControllers);
 
     // セントラルウィジェットに盤を置き、ツールバーを整える
     MainWindowAppearanceController::Deps ad;
@@ -147,11 +148,11 @@ void MainWindowComposer::createBoard()
     ad.toolBar = m_ui.toolBar;
     ad.shogiView = m_c.shogiView;
     ad.timePresenter = m_c.timePresenter;
-    m_c.appearance = new MainWindowAppearanceController(ad, &m_window);
+    m_c.appearance = new MainWindowAppearanceController(ad, &m_ownedCoreControllers);
 
     // 成り・不成を選べる着手では、成りダイアログで対局者に選ばせる
     m_c.boardController = new BoardInteractionController(m_c.shogiView, m_c.gameBoard->board(),
-                                                         std::bind(&PromoteDialog::ask, &m_window), &m_window);
+                                                         std::bind(&PromoteDialog::ask, &m_window), &m_ownedCoreControllers);
 }
 
 // ---------------------------------------------------------------------------
@@ -187,13 +188,13 @@ void MainWindowComposer::createPanels()
     dd.branchModel = m_c.kifuBranch;
     dd.recordView = m_c.recordPane->kifuView();
     dd.treeView = m_c.branchTreeView;
-    m_c.kifuDisplay = new KifuDisplayPresenter(dd, &m_window);
+    m_c.kifuDisplay = new KifuDisplayPresenter(dd, &m_ownedCoreControllers);
 
     BoardSyncPresenter::Deps bs;
     bs.board = m_c.gameBoard->board();
     bs.bic = m_c.boardController;
     bs.navState = m_c.navState;
-    m_c.boardSync = new BoardSyncPresenter(bs, &m_window);
+    m_c.boardSync = new BoardSyncPresenter(bs, &m_ownedCoreControllers);
 
     CommentController::Deps cd;
     cd.editor = m_c.commentEditor;
@@ -201,7 +202,7 @@ void MainWindowComposer::createPanels()
     cd.document = m_c.document;
     cd.parentWidget = &m_window;
     cd.statusBar = m_ui.statusbar;
-    m_c.commentController = new CommentController(cd, &m_window);
+    m_c.commentController = new CommentController(cd, &m_ownedCoreControllers);
 }
 
 // ---------------------------------------------------------------------------
@@ -219,22 +220,22 @@ void MainWindowComposer::createMatchAndAnalysis()
     md.activity = &m_activity;
     md.document = m_c.document;
     md.engines = m_c.engines;
-    m_c.match = new MatchCoordinator(md, &m_window);
+    m_c.match = new MatchCoordinator(md, &m_ownedCoordinators);
 
     AnalysisSession::Deps sd;
     sd.engines = m_c.engines;
     sd.activity = &m_activity;
     sd.navState = m_c.navState;
-    m_c.analysisSession = new AnalysisSession(sd, &m_window);
-    m_c.kifuAnalysisSession = new KifuAnalysisSession({m_c.engines, &m_activity, nullptr}, &m_window);
-    m_c.consecutiveGames = new ConsecutiveGameSeries(&m_window);
+    m_c.analysisSession = new AnalysisSession(sd, &m_ownedCoordinators);
+    m_c.kifuAnalysisSession = new KifuAnalysisSession({m_c.engines, &m_activity, nullptr}, &m_ownedCoordinators);
+    m_c.consecutiveGames = new ConsecutiveGameSeries(&m_ownedCoordinators);
 
     CsaGameCoordinator::Deps cd;
     cd.gameBoard = m_c.gameBoard;
     cd.clock = m_c.clock;
     cd.engines = m_c.engines;
     cd.activity = &m_activity;
-    m_c.csaGame = new CsaGameCoordinator(cd, &m_window);
+    m_c.csaGame = new CsaGameCoordinator(cd, &m_ownedCoordinators);
     m_c.gameChannels = std::make_unique<GameChannels>(&m_activity, m_c.match, m_c.csaGame);
 #ifdef SBQ_ENABLE_P2P
     // P2P対局の司令塔（通信プロセス・プレイヤー鍵は、利用者が「P2P対局」を開いたときに P2pGameUiController が作る）
@@ -243,7 +244,7 @@ void MainWindowComposer::createMatchAndAnalysis()
     p2pGameDeps.clock = m_c.clock;
     p2pGameDeps.activity = &m_activity;
     p2pGameDeps.engines = m_c.engines;
-    m_c.p2pGame = new P2pGameCoordinator(p2pGameDeps, &m_window);
+    m_c.p2pGame = new P2pGameCoordinator(p2pGameDeps, &m_ownedCoordinators);
     m_c.gameChannels->setP2pChannel(std::make_unique<P2pGameChannel>(m_c.p2pGame));
 #endif
 
@@ -265,14 +266,14 @@ void MainWindowComposer::createMatchAndAnalysis()
     ed.navController = m_c.kifuNavController;
     ed.policy = m_c.operationPolicy.get();
     ed.parentWidget = &m_window;
-    m_c.branchEdit = new BranchTreeEditController(ed, &m_window);
+    m_c.branchEdit = new BranchTreeEditController(ed, &m_ownedCoordinators);
 
     PositionEditSession::Deps pd;
     pd.view = m_c.shogiView;
     pd.board = m_c.boardController;
     pd.navState = m_c.navState;
     pd.activity = &m_activity;
-    m_c.positionEdit = new PositionEditSession(pd, &m_window);
+    m_c.positionEdit = new PositionEditSession(pd, &m_ownedCoordinators);
 
     // 盤で指した手の行き先（動作状態ごとに、受け付けるか・どう処理するかを決める）
     BoardMoveController::Deps bd;
@@ -283,7 +284,7 @@ void MainWindowComposer::createMatchAndAnalysis()
     bd.branchEdit = m_c.branchEdit;
     bd.operationPolicy = m_c.operationPolicy.get();
     bd.channels = m_c.gameChannels.get();
-    m_c.boardMoves = new BoardMoveController(bd, &m_window);
+    m_c.boardMoves = new BoardMoveController(bd, &m_ownedCoordinators);
 }
 
 // ---------------------------------------------------------------------------
@@ -292,7 +293,7 @@ void MainWindowComposer::createMatchAndAnalysis()
 
 void MainWindowComposer::createPresentersAndDocks()
 {
-    m_c.evalGraph = new EvaluationGraphPresenter({m_c.evalChart, m_c.navState, m_c.liveGameSession}, &m_window);
+    m_c.evalGraph = new EvaluationGraphPresenter({m_c.evalChart, m_c.navState, m_c.liveGameSession}, &m_ownedPresenters);
 
     // エンジンの表示（思考・検討・通信ログ・2つ目のエンジン欄・評価値グラフの系列名）
     EngineDisplayPresenter::Deps ed;
@@ -311,7 +312,7 @@ void MainWindowComposer::createPresentersAndDocks()
     ed.evalGraph = m_c.evalGraph;
     ed.usiLog = m_c.usiLog;
     ed.csaLog = m_c.csaLog;
-    m_c.engineDisplay = new EngineDisplayPresenter(ed, &m_window);
+    m_c.engineDisplay = new EngineDisplayPresenter(ed, &m_ownedPresenters);
 
     // 開いている定跡（定跡ウィンドウが表示・編集し、盤の矢印と対局でも使う）。前回の履歴を戻し、
     // 自動読込なら前回のファイルは定跡ウィンドウを初めて表示したときに読み込む
@@ -330,11 +331,10 @@ void MainWindowComposer::createPresentersAndDocks()
     jd.boardMoves = m_c.boardMoves;
     jd.branchEdit = m_c.branchEdit;
     jd.navController = m_c.kifuNavController;
-    m_c.joseki = new JosekiWindowController(jd, &m_window);
+    m_c.joseki = new JosekiWindowController(jd, &m_ownedPresenters);
 
     CandidateArrowPresenter::Deps ad;
     ad.view = m_c.shogiView;
-    ad.match = m_c.match;
     ad.engines = m_c.engines;
     ad.thinking = {m_c.thinking1, m_c.thinking2};
     ad.activity = &m_activity;
@@ -344,15 +344,15 @@ void MainWindowComposer::createPresentersAndDocks()
     ad.josekiBook = m_c.josekiBook;
     ad.josekiDisplay = m_c.joseki->displayAction();
     ad.operationPolicy = m_c.operationPolicy.get();
-    m_c.arrows = new CandidateArrowPresenter(ad, &m_window);
+    m_c.arrows = new CandidateArrowPresenter(ad, &m_ownedPresenters);
 
     PlayerInfoPresenter::Deps pd;
     pd.document = m_c.document;
     pd.activity = &m_activity;
     pd.shogiView = m_c.shogiView;
-    m_c.playerInfo = new PlayerInfoPresenter(pd, &m_window);
+    m_c.playerInfo = new PlayerInfoPresenter(pd, &m_ownedPresenters);
 
-    m_c.menuWindowController = new MenuWindowController({&m_window, m_window.menuBar()}, &m_window);
+    m_c.menuWindowController = new MenuWindowController({&m_window, m_window.menuBar()}, &m_ownedPresenters);
 
     // 思考の表・棋譜解析の結果と盤で指した手から定跡に登録する（定跡を変えられるときだけ）
     JosekiRegistrationController::Deps rd;
@@ -361,7 +361,7 @@ void MainWindowComposer::createPresentersAndDocks()
     rd.analysisModel = m_c.analysis;
     rd.parentWidget = &m_window;
     rd.statusBar = m_ui.statusbar;
-    m_c.josekiRegistration = new JosekiRegistrationController(rd, &m_window);
+    m_c.josekiRegistration = new JosekiRegistrationController(rd, &m_ownedPresenters);
 
     m_c.analysisResults = new AnalysisResultsPanel(&m_window);
 
@@ -386,7 +386,7 @@ void MainWindowComposer::createDocks()
     put(Id::Menu, m_c.menuWindowController->menuWindow());
     put(Id::Joseki, m_c.joseki->josekiWindow());
     put(Id::AnalysisResults, m_c.analysisResults);
-    m_c.dockRegistry = new DockRegistry(&m_window, m_ui.Display, &m_window);
+    m_c.dockRegistry = new DockRegistry(&m_window, m_ui.Display, &m_ownedPresenters);
     DockRegistry* docks = m_c.dockRegistry;
     docks->createAll(contents);
     // ドックのドラッグ中は横幅を固定し直さず、浮動のドックを戻せるだけの余白を作る
@@ -400,7 +400,7 @@ void MainWindowComposer::createDocks()
     m_c.joseki->attachDock(docks->dock(Id::Joseki));
 
     // 保存した固定の状態にする。メニューの項目は MenuActionsWiring と setSavedLayoutsMenu() でつなぐ（connectAnalysisAndUi）
-    m_c.dockLayoutManager = new DockLayoutManager(&m_window, docks, &m_window);
+    m_c.dockLayoutManager = new DockLayoutManager(&m_window, docks, &m_ownedPresenters);
 }
 
 // ---------------------------------------------------------------------------
@@ -424,13 +424,13 @@ void MainWindowComposer::createSessions()
     ud.p2pGameUsesEngine = std::bind(&P2pGameCoordinator::playsWithEngine, m_c.p2pGame);
 #endif
     ud.activity = &m_activity;
-    m_c.uiStatePolicy = new UiStatePolicyManager(ud, &m_window);
-    m_c.notifications = new NotificationPresenter({&m_window}, &m_window);
-    m_c.pieceSoundPlayer = new PieceSoundPlayer(&m_window);
-    m_c.byoyomiSoundPlayer = new ByoyomiSoundPlayer(m_c.clock, &m_window);
+    m_c.uiStatePolicy = new UiStatePolicyManager(ud, &m_ownedUiControllers);
+    m_c.notifications = new NotificationPresenter({&m_window}, &m_ownedCoreControllers);
+    m_c.pieceSoundPlayer = new PieceSoundPlayer(&m_ownedCoreControllers);
+    m_c.byoyomiSoundPlayer = new ByoyomiSoundPlayer(m_c.clock, &m_ownedCoreControllers);
 
     // 棋譜の読み込み・保存
-    m_c.kifuLoader = new KifuLoader(m_c.document, &m_window);
+    m_c.kifuLoader = new KifuLoader(m_c.document, &m_ownedCoreControllers);
 
     SessionResetCoordinator::Deps rd;
     rd.document = m_c.document;
@@ -445,34 +445,36 @@ void MainWindowComposer::createSessions()
     fd.document = m_c.document;
     fd.loader = m_c.kifuLoader;
     fd.activity = &m_activity;
-    m_c.kifuFileController = new KifuFileController(fd, &m_window);
-    m_c.kifuClipboard = new KifuClipboardController({m_c.document, m_c.gameBoard->board(), m_c.navState}, &m_window);
+    m_c.kifuFileController = new KifuFileController(fd, &m_ownedUiControllers);
+    m_c.kifuClipboard = new KifuClipboardController({m_c.document, m_c.gameBoard->board(), m_c.navState}, &m_ownedUiControllers);
 
-    // 対局の利用者の操作と、対局の手順の書き先
-    m_c.nyugyokuHandler = new NyugyokuDeclarationHandler(&m_window, m_c.document, &m_window);
-    GameSession::Deps gd;
-    gd.activity = &m_activity;
-    gd.channels = m_c.gameChannels.get();
-    gd.match = m_c.match;
-    gd.consecutive = m_c.consecutiveGames;
-    gd.reset = m_c.sessionReset.get();
-    gd.navState = m_c.navState;
-    gd.liveSession = m_c.liveGameSession;
-    gd.document = m_c.document;
-    gd.timePresenter = m_c.timePresenter;
-    gd.kifuFileController = m_c.kifuFileController;
-    gd.shogiView = m_c.shogiView;
-    gd.appearance = m_c.appearance;
-    gd.csaGame = m_c.csaGame;
-    gd.nyugyoku = m_c.nyugyokuHandler;
-    gd.josekiBook = m_c.josekiBook;
-    m_c.gameSession = new GameSession(gd, &m_window);
-    // 司令塔（ローカル対局・通信対局）は棋譜の受け手（GameSession）より先に作るので、ここで渡す
-    m_c.match->setRecordSink(m_c.gameSession);
-    m_c.csaGame->setRecordSink(m_c.gameSession);
-#ifdef SBQ_ENABLE_P2P
-    m_c.p2pGame->setRecordSink(m_c.gameSession);
-#endif
+    // 全対局共用の棋譜の受け手・共通操作と、ローカル対局の画面操作コントローラ
+    m_c.nyugyokuHandler = new NyugyokuDeclarationHandler(&m_window, m_c.document, &m_ownedUiControllers);
+    MatchRecordSession::Deps rsd;
+    rsd.channels = m_c.gameChannels.get();
+    rsd.reset = m_c.sessionReset.get();
+    rsd.liveSession = m_c.liveGameSession;
+    rsd.document = m_c.document;
+    rsd.kifuFileController = m_c.kifuFileController;
+    rsd.parentWidget = &m_window;
+    rsd.nyugyoku = m_c.nyugyokuHandler;
+    m_c.recordSession = new MatchRecordSession(rsd, &m_ownedUiControllers);
+    m_c.gameChannels->setRecordSinkAll(m_c.recordSession);
+
+    LocalGameUiController::Deps lgd;
+    lgd.match = m_c.match;
+    lgd.recordSession = m_c.recordSession;
+    lgd.consecutive = m_c.consecutiveGames;
+    lgd.reset = m_c.sessionReset.get();
+    lgd.navState = m_c.navState;
+    lgd.liveSession = m_c.liveGameSession;
+    lgd.document = m_c.document;
+    lgd.timePresenter = m_c.timePresenter;
+    lgd.kifuFileController = m_c.kifuFileController;
+    lgd.shogiView = m_c.shogiView;
+    lgd.appearance = m_c.appearance;
+    lgd.josekiBook = m_c.josekiBook;
+    m_c.localGameUi = new LocalGameUiController(lgd, &m_ownedUiControllers);
 
     CsaGameUiController::Deps cd;
     cd.coordinator = m_c.csaGame;
@@ -481,7 +483,7 @@ void MainWindowComposer::createSessions()
     cd.statusBar = m_ui.statusbar;
     cd.parentWidget = &m_window;
     cd.kifuFiles = m_c.kifuFileController;
-    m_c.csaUi = new CsaGameUiController(cd, &m_window);
+    m_c.csaUi = new CsaGameUiController(cd, &m_ownedUiControllers);
 #ifdef SBQ_ENABLE_P2P
     P2pGameUiController::Deps p2pDeps;
     p2pDeps.game = m_c.p2pGame;
@@ -492,7 +494,7 @@ void MainWindowComposer::createSessions()
     p2pDeps.resignAction = m_ui.actionResign;
     p2pDeps.breakOffAction = m_ui.actionBreakOffGame;
     p2pDeps.kifuFiles = m_c.kifuFileController;
-    m_c.p2pUi = new P2pGameUiController(p2pDeps, &m_window);
+    m_c.p2pUi = new P2pGameUiController(p2pDeps, &m_ownedUiControllers);
 #endif
 }
 
@@ -512,22 +514,22 @@ void MainWindowComposer::createControllers()
     ld.notationAuto = m_ui.actionNotationAuto;
     ld.notationJapanese = m_ui.actionNotationJapanese;
     ld.notationWestern = m_ui.actionNotationWestern;
-    m_c.languageController = new LanguageController(ld, &m_window);
+    m_c.languageController = new LanguageController(ld, &m_ownedUiControllers);
 
     PvBoardController::Deps pv;
     pv.navState = m_c.navState;
     pv.document = m_c.document;
     pv.activity = &m_activity;
     pv.shogiView = m_c.shogiView;
-    m_c.pvBoardController = new PvBoardController(pv, &m_window);
-    m_c.usiCommandController = new UsiCommandController({m_c.engines, m_c.usiLog}, &m_window);
+    m_c.pvBoardController = new PvBoardController(pv, &m_ownedUiControllers);
+    m_c.usiCommandController = new UsiCommandController({m_c.engines, m_c.usiLog}, &m_ownedUiControllers);
 
     ConsiderationUiController::Deps cw;
     cw.parentWidget = &m_window;
     cw.considerationPanel = m_c.considerationTab;
     cw.session = m_c.analysisSession;
     cw.navState = m_c.navState;
-    m_c.considerationUi = new ConsiderationUiController(cw, &m_window);
+    m_c.considerationUi = new ConsiderationUiController(cw, &m_ownedUiControllers);
 
     // 棋譜解析・詰み探索（メニューから始める）
     KifuAnalysisController::Deps kd;
@@ -540,19 +542,20 @@ void MainWindowComposer::createControllers()
     kd.pvBoards = m_c.pvBoardController;
     kd.navController = m_c.kifuNavController;
     kd.evalGraph = m_c.evalGraph;
-    m_c.kifuAnalysis = new KifuAnalysisController(kd, &m_window);
-    m_c.tsumeSearch = new TsumeSearchController({&m_window, m_c.navState, m_c.analysisSession}, &m_window);
+    m_c.kifuAnalysis = new KifuAnalysisController(kd, &m_ownedUiControllers);
+    m_c.tsumeSearch = new TsumeSearchController({&m_window, m_c.navState, m_c.analysisSession}, &m_ownedUiControllers);
 
     // 複数の部品にまたがる利用者の操作（局面編集の開始・新規・終了）
     MainWindowActions::Deps ad;
     ad.window = &m_window;
-    ad.gameSession = m_c.gameSession;
+    ad.recordSession = m_c.recordSession;
+    ad.localGameUi = m_c.localGameUi;
     ad.positionEdit = m_c.positionEdit;
     ad.kifuFileController = m_c.kifuFileController;
     ad.reset = m_c.sessionReset.get();
     ad.analysis = m_c.analysisSession;
     ad.engines = m_c.engines;
-    m_c.actions = new MainWindowActions(ad, &m_window);
+    m_c.actions = new MainWindowActions(ad, &m_ownedUiControllers);
 
     // メニューから開くダイアログ
     DialogLauncher::Deps dl;
@@ -561,12 +564,12 @@ void MainWindowComposer::createControllers()
     dl.pieceSoundPlayer = m_c.pieceSoundPlayer;
     dl.byoyomiSoundPlayer = m_c.byoyomiSoundPlayer;
     dl.evalChart = m_c.evalChart;
-    m_c.dialogLauncher = new DialogLauncher(dl, &m_window);
+    m_c.dialogLauncher = new DialogLauncher(dl, &m_ownedUiControllers);
 
-    m_c.images = new ImageExportController({&m_window, m_c.shogiView, m_c.evalChart}, &m_window);
+    m_c.images = new ImageExportController({&m_window, m_c.shogiView, m_c.evalChart}, &m_ownedUiControllers);
     m_c.settingsReset = new SettingsResetController(&m_window);
 #ifdef QT_DEBUG
     // デバッグ用スクリーンショット（F12 でキャッシュのフォルダの screenshots/ に PNG 保存）
-    m_c.debugScreenshot = new DebugScreenshotShortcut(&m_window, &m_window);
+    m_c.debugScreenshot = new DebugScreenshotShortcut(&m_window, &m_ownedUiControllers);
 #endif
 }

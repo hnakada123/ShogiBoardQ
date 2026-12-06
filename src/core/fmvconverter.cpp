@@ -1,8 +1,9 @@
 /// @file fmvconverter.cpp
-/// @brief Qt型 ←→ エンジン内部型の境界変換
+/// @brief Position / UsiMove ←→ エンジン内部型の境界変換
 
 #include "fmvconverter.h"
 
+#include "piecerules.h"
 #include "shogiposition.h"
 
 namespace fmv {
@@ -14,11 +15,12 @@ bool Converter::toEnginePosition(EnginePosition& out, const Position& position)
     // 盤は同じ符号・同じ並び（[段 * 9 + 筋]、どちらも0始まり）
     out.board = position.squares();
 
-    // 持ち駒
-    for (const Color color : {Color::Black, Color::White}) {
-        for (int ht = 0; ht < static_cast<int>(HandType::HandTypeNb); ++ht) {
-            const Piece piece = pieceOf(color, pieceTypeOf(static_cast<HandType>(ht)));
-            out.hand[static_cast<int>(color)][static_cast<std::size_t>(ht)] = position.handCount(piece);
+    // 持ち駒（歩〜飛の7種）
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        const std::size_t ci = turnIndex(side);
+        for (int ht = 0; ht < kDropKindCount; ++ht) {
+            const Piece piece = makePiece(side, static_cast<PieceKind>(ht));
+            out.hand[ci][static_cast<std::size_t>(ht)] = position.handCount(piece);
         }
     }
 
@@ -38,20 +40,18 @@ bool Converter::toEngineMove(ConvertedMove& out,
     }
     const Square toSq = toSquare(move.to.file - 1, move.to.rank - 1);
 
-    const Color sideColor = toColor(turn);
     if (move.isDrop()) {
-        const PieceType pt = typeOf(move.drop);
-        const HandType ht = handTypeOf(pt);
-        if (ht == HandType::HandTypeNb) {
+        const PieceKind kind = pieceKind(move.drop);
+        if (!isDropKind(kind)) {
             return false;
         }
-        if (pos.hand[static_cast<std::size_t>(sideColor)][static_cast<std::size_t>(ht)] <= 0) {
+        if (pos.hand[turnIndex(turn)][static_cast<std::size_t>(kind)] <= 0) {
             return false;
         }
         out.nonPromote.kind = MoveKind::Drop;
         out.nonPromote.from = kInvalidSquare;
         out.nonPromote.to = toSq;
-        out.nonPromote.piece = pt;
+        out.nonPromote.piece = kind;
         out.nonPromote.promote = false;
         out.hasPromoteVariant = false;
         return true;
@@ -65,38 +65,26 @@ bool Converter::toEngineMove(ConvertedMove& out,
 
     // 盤上の駒から実体を取得
     const Piece boardPiece = pos.board[fromSq];
-    if (boardPiece == Piece::None || colorOf(boardPiece) != sideColor) {
+    if (boardPiece == Piece::None || pieceSide(boardPiece) != turn) {
         return false;
     }
-    const PieceType pieceType = typeOf(boardPiece);
+    const PieceKind kind = pieceKind(boardPiece);
 
     out.nonPromote.kind = MoveKind::Board;
     out.nonPromote.from = fromSq;
     out.nonPromote.to = toSq;
-    out.nonPromote.piece = pieceType;
+    out.nonPromote.piece = kind;
     out.nonPromote.promote = false;
 
     // 成りバリアント
-    if (isPromotableType(pieceType)) {
-        const int fromRank = squareRank(fromSq);
-        const int toRank = squareRank(toSq);
-        const bool inPromotionZone = (sideColor == Color::Black)
-            ? (fromRank <= 2 || toRank <= 2)
-            : (fromRank >= 6 || toRank >= 6);
-        if (inPromotionZone) {
-            out.promote = out.nonPromote;
-            out.promote.promote = true;
-            // piece は元の駒種のまま（成りフラグで区別）
-            out.hasPromoteVariant = true;
-        }
+    if (PieceRules::couldPromote(boardPiece, move.from.rank, move.to.rank)) {
+        out.promote = out.nonPromote;
+        out.promote.promote = true;
+        // piece は元の駒種のまま（成りフラグで区別）
+        out.hasPromoteVariant = true;
     }
 
     return true;
-}
-
-Color Converter::toColor(Turn t) noexcept
-{
-    return (t == Turn::Black) ? Color::Black : Color::White;
 }
 
 UsiMove Converter::toUsiMove(const Move& m)
@@ -104,7 +92,7 @@ UsiMove Converter::toUsiMove(const Move& m)
     UsiMove move;
     move.to = BoardSquare{squareFile(m.to) + 1, squareRank(m.to) + 1};
     if (m.kind == MoveKind::Drop) {
-        move.drop = pieceOf(Color::Black, m.piece);
+        move.drop = makePiece(Turn::Black, m.piece);
         return move;
     }
     move.from = BoardSquare{squareFile(m.from) + 1, squareRank(m.from) + 1};

@@ -4,7 +4,7 @@
 #include "mainwindow.h"
 #include "mainwindowactions.h"
 #include "mainwindowcomposer.h"
-#include "gamesession.h"
+#include "matchrecordsession.h"
 #include "josekibooksession.h"
 #include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
@@ -35,7 +35,7 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        auto* service = parts.gameSession;
+        auto* service = parts.recordSession;
         auto* session = parts.liveGameSession;
         auto* tree = parts.branchTree;
         auto* rows = parts.kifuRecord;
@@ -92,7 +92,7 @@ private slots:
             parts.actions->startNewRecord();
             QCOMPARE(rows->rowCount(), 1);
             QCOMPARE(tree->nodeCount(), 1);
-            QCOMPARE(parts.gameSession, service);
+            QCOMPARE(parts.recordSession, service);
         }
         document->markSaved(QString());
     }
@@ -108,7 +108,7 @@ private slots:
         const QStringList usi{"7g7f", "3c3d"};
         const auto moves = TestReplay::buildGameMoves(initial, usi);
         const auto positions = TestReplay::buildSfenRecord(initial, usi, false);
-        QSignalSpy recorded(parts.gameSession, &GameSession::gameMoveRecorded);
+        QSignalSpy recorded(parts.recordSession, &MatchRecordSession::gameMoveRecorded);
         const auto playGame = [&]() {
             QVERIFY(parts.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, initial, -1}));
             for (int i = 0; i < usi.size(); ++i) {
@@ -117,9 +117,9 @@ private slots:
                 entry.displayText = i == 0 ? QStringLiteral("▲７六歩(77)") : QStringLiteral("△３四歩(33)");
                 entry.sfen = positions.at(i + 1);
                 entry.mover = i == 0 ? Turn::Black : Turn::White;
-                parts.gameSession->appendRecord(entry);
+                parts.recordSession->appendRecord(entry);
             }
-            parts.gameSession->appendRecord(RecordEntry::ending(TerminalType::Resign, Turn::Black));
+            parts.recordSession->appendRecord(RecordEntry::ending(TerminalType::Resign, Turn::Black));
         };
 
         // オフ（起動したとき）なら登録しない。手は指す前の局面と一緒に知らせる（終局の行は知らせない）
@@ -148,7 +148,7 @@ private slots:
         auto& parts = window.composer().parts();
         parts.actions->startNewRecord();
         parts.document->markSaved(QString());
-        parts.gameSession->appendRecord(
+        parts.recordSession->appendRecord(
             RecordEntry::ending(TerminalType::Resign, Turn::Black));
         QVERIFY(!parts.liveGameSession->isActive());
         QVERIFY(!parts.document->isModified());

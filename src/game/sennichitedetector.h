@@ -35,14 +35,14 @@ public:
 
 private:
     /**
-     * @brief 連続王手判定（3回目と4回目の出現の間の手順を調べる）
+     * @brief 連続王手判定（1回目と4回目の出現の間の全手順を調べる）
      * @param sfenRecord SFEN履歴
-     * @param thirdIdx 3回目の出現インデックス
+     * @param firstIdx 1回目の出現インデックス
      * @param fourthIdx 4回目の出現インデックス（= sfenRecord末尾）
      * @return 連続王手があれば該当する Result、なければ Result::Draw
      */
     static Result checkContinuousCheck(const QStringList& sfenRecord,
-                                       int thirdIdx,
+                                       int firstIdx,
                                        int fourthIdx);
 };
 

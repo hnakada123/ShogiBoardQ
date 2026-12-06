@@ -55,7 +55,7 @@
 #include "promotedialog.h"
 #include "pvboarddialog.h"
 #include "sfencollectiondialog.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 #include "shogiview.h"
 #include "boardviewerwidget.h"
@@ -691,7 +691,7 @@ private slots:
         JosekiMergeDialog emptyMerge(&josekiBook, RecordLine{});
         QVERIFY(!emptyMerge.findChild<QPushButton*>(QStringLiteral("registerAllMoves"))->isEnabled());
         const QString sfen = SfenUtils::hirateSfen();
-        RecordLine line = TestReplay::recordLine({sfen, SfenReplay::positionAfter(sfen, QStringLiteral("7g7f"))},
+        RecordLine line = TestReplay::recordLine({sfen, Position::sfenAfter(sfen, QStringLiteral("7g7f"))},
                                                     {ShogiMove(*UsiMove::parse(u"7g7f"), Piece::BlackPawn)});
         line.entries[0].displayText = QStringLiteral("▲７六歩(77)");
         JosekiMergeDialog merge(&josekiBook, line);

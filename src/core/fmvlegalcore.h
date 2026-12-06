@@ -2,43 +2,43 @@
 #define FMVLEGALCORE_H
 
 /// @file fmvlegalcore.h
-/// @brief 合法手判定コア（Context方式）
+/// @brief 合法手判定コア（ステートレス）
 
-#include "legalmovestatus.h"
 #include "fmvposition.h"
 #include "fmvtypes.h"
+#include "legalmovestatus.h"
 
 namespace fmv {
 
 class LegalCore
 {
 public:
-    LegalCore() = default;
-
-    // Context主経路
-    LegalMoveStatus checkMove(EnginePosition& pos, Color side, const Move& candidate) const;
+    static LegalMoveStatus checkMove(EnginePosition& pos, Turn side, const Move& candidate);
     /// candidate.promote によらず成り・不成の可否をまとめて判定し、局面を元に戻す。
-    LegalMoveStatus checkMoveVariants(EnginePosition& pos, Color side, const Move& candidate) const;
-    int countLegalMoves(EnginePosition& pos, Color side) const;
-    int countChecksToKing(const EnginePosition& pos, Color side) const;
+    static LegalMoveStatus checkMoveVariants(EnginePosition& pos, Turn side, const Move& candidate);
+    static int countLegalMoves(EnginePosition& pos, Turn side);
+    static int countChecksToKing(const EnginePosition& pos, Turn side);
 
-    [[nodiscard]] bool tryApplyLegalMove(EnginePosition& pos, Color side, const Move& m, UndoState& undo) const;
-    void undoAppliedMove(EnginePosition& pos, Color side, const UndoState& undo) const;
+    [[nodiscard]] static bool tryApplyLegalMove(EnginePosition& pos, Turn side, const Move& m, UndoState& undo);
+    static void undoAppliedMove(EnginePosition& pos, Turn side, const UndoState& undo);
 
-    // Perft用: 全合法手生成
-    void generateLegalMoves(EnginePosition& pos, Color side, MoveList& out) const;
+    // Perft・一覧用: 全合法手生成
+    static void generateLegalMoves(EnginePosition& pos, Turn side, MoveList& out);
+
+    /// 駒1枚の疑似合法手（自玉の安全・行き所のない駒は見ない。反則手を含む棋譜の候補用）
+    static void generatePiecePseudoMoves(const EnginePosition& pos, Turn side, Square from, PieceKind pt, MoveList& out);
 
 private:
-    bool isPseudoLegal(const EnginePosition& pos, Color side, const Move& m) const;
-    bool ownKingInCheck(const EnginePosition& pos, Color side) const;
-    bool isLegalAfterDoUndo(EnginePosition& pos, Color side, const Move& m) const;
+    static bool isPseudoLegal(const EnginePosition& pos, Turn side, const Move& m);
+    static bool ownKingInCheck(const EnginePosition& pos, Turn side);
+    static bool isLegalAfterDoUndo(EnginePosition& pos, Turn side, const Move& m);
 
-    void generateEvasionMoves(const EnginePosition& pos, Color side, MoveList& out) const;
-    void generateNonEvasionMoves(const EnginePosition& pos, Color side, MoveList& out) const;
-    void generateDropMoves(const EnginePosition& pos, Color side, MoveList& out) const;
+    static void generateEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out);
+    static void generateNonEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out);
+    static void generateDropMoves(const EnginePosition& pos, Turn side, MoveList& out);
 
-    bool isPawnDropMate(EnginePosition& pos, Color side, const Move& m) const;
-    bool hasAnyLegalMove(EnginePosition& pos, Color side) const;
+    static bool isPawnDropMate(EnginePosition& pos, Turn side, const Move& m);
+    static bool hasAnyLegalMove(EnginePosition& pos, Turn side);
 };
 
 } // namespace fmv

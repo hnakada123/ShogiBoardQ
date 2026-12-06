@@ -48,6 +48,19 @@ private slots:
         QTest::newRow("usen-illegal-move") << QStringLiteral("~0.7ku2jm.i7bq") << Format::Usen;
         QTest::newRow("kif-tilde") << QStringLiteral("*https://example.org/~user\n手数----指手---------\n1 ７六歩(77)") << Format::Kif;
         QTest::newRow("csa-tilde") << QStringLiteral("'comment ~\nPI\n+\n+7776FU") << Format::Csa;
+        // コメント行・メモ行に他形式の語句や数値が含まれても誤判定しない
+        QTest::newRow("kif-comment-with-usi-and-csa")
+            << QStringLiteral("手合割：平手\n手数----指手---------消費時間--\n1 ７六歩(77)\n*position startpos moves 7g7f\n*+100\n*P1 -KY\n*N+test\n")
+            << Format::Kif;
+        QTest::newRow("kif-body-with-signed-score")
+            << QStringLiteral("手合割：平手\n1 ７六歩(77)\n+150\n-200\n")
+            << Format::Kif;
+        QTest::newRow("ki2-comment-with-usi-and-csa")
+            << QStringLiteral("先手：テスト\n*position startpos moves 7g7f\n*+50\n▲７六歩 △３四歩\n")
+            << Format::Ki2;
+        QTest::newRow("csa-comment-with-usi")
+            << QStringLiteral("'position startpos moves 7g7f\nV2.2\nPI\n+\n+7776FU\n")
+            << Format::Csa;
     }
 
     void detectFormat()

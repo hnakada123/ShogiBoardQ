@@ -170,11 +170,11 @@ private:
 
     /// 結果の提案と申し出（手数が進むと無効）、一致した結果と、最終結果への署名
     struct ResultExchange {
-        std::optional<FinalResult> myProposal;      ///< 自分の提案（相手の答えを待つ。1つだけ持つ）
+        std::optional<FinalResult> myProposal;      ///< 自分の最新の提案（相手の答えを待つ）
         std::optional<FinalResult> opponentOffer;   ///< 相手の申し出（利用者の答え待ち）
-        /// 自分の申し出に相手がまだ答えていない（断られるか手数が進むまで、同じ申し出を送り直さない）
-        bool drawOfferAwaitingAnswer = false;
-        bool abortOfferAwaitingAnswer = false;
+        /// 自分の申し出の送信済み内容（引き分け・中断それぞれ1回まで。入れ違いの ResultDecline / 承諾とも照合する）
+        std::optional<FinalResult> drawOffer;
+        std::optional<FinalResult> abortOffer;
         std::optional<FinalResult> agreed;
         QByteArray mySignature;
         QByteArray opponentSignature;

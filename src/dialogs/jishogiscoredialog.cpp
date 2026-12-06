@@ -227,8 +227,9 @@ void JishogiScoreDialog::copyReport()
 void JishogiScoreDialog::showFor(const Position& position, QWidget* parent)
 {
     const auto result = JishogiCalculator::calculate(position);
-    const bool senteInCheck = EngineMoveValidator::isInCheck(position, Turn::Black);
-    const bool goteInCheck = EngineMoveValidator::isInCheck(position, Turn::White);
+    const EngineMoveValidator::Context ctx = EngineMoveValidator::load(position);
+    const bool senteInCheck = EngineMoveValidator::checkCount(ctx, Turn::Black) > 0;
+    const bool goteInCheck = EngineMoveValidator::checkCount(ctx, Turn::White) > 0;
     JishogiScoreDialog dialog(result, senteInCheck, goteInCheck, parent);
     dialog.exec();
 }

@@ -3,7 +3,7 @@
 #include "usimove.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "usiposition.h"
 #include "shogimove.h"
 #include "test_replay.h"
@@ -36,7 +36,7 @@ private slots:
         const QStringList moves{QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("7g7e")};
         QVERIFY(TestReplay::buildSfenRecord(SfenUtils::hirateSfen(), moves, false).isEmpty());
         QVERIFY(TestReplay::buildGameMoves(SfenUtils::hirateSfen(), moves).isEmpty());
-        QVERIFY(SfenReplay::positionAfter(SfenUtils::hirateSfen(), QStringLiteral("7e7d")).isEmpty());
+        QVERIFY(Position::sfenAfter(SfenUtils::hirateSfen(), QStringLiteral("7e7d")).isEmpty());
         QVERIFY(TestReplay::buildSfenRecord(QStringLiteral("invalid"), {}, false).isEmpty());
     }
 
@@ -110,7 +110,7 @@ private slots:
 
     void positionAfter_pawnAdvance()
     {
-        const QString sfen = SfenReplay::positionAfter(kHirateSfen, QStringLiteral("7g7f"));
+        const QString sfen = Position::sfenAfter(kHirateSfen, QStringLiteral("7g7f"));
 
         QCOMPARE(pieceAt(sfen, 7, 7), Piece::None);
         QCOMPARE(pieceAt(sfen, 7, 6), Piece::BlackPawn);
@@ -130,7 +130,7 @@ private slots:
 
     void positionAfter_drop()
     {
-        const QString sfen = SfenReplay::positionAfter(
+        const QString sfen = Position::sfenAfter(
             QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b P 1"), QStringLiteral("P*5e"));
 
         QCOMPARE(pieceAt(sfen, 5, 5), Piece::BlackPawn);
@@ -138,8 +138,8 @@ private slots:
 
     void positionAfter_rejectsEmptySource()
     {
-        QVERIFY(SfenReplay::positionAfter(kHirateSfen, QStringLiteral("5e5d")).isEmpty());
-        QVERIFY(SfenReplay::positionAfter(kHirateSfen, QStringLiteral("none")).isEmpty());
+        QVERIFY(Position::sfenAfter(kHirateSfen, QStringLiteral("5e5d")).isEmpty());
+        QVERIFY(Position::sfenAfter(kHirateSfen, QStringLiteral("none")).isEmpty());
     }
 
     void buildGameMoves()

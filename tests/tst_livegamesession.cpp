@@ -501,6 +501,31 @@ private slots:
         QCOMPARE(nav.currentNode(), end);
         QCOMPARE(end->parent(), m1);
     }
+
+    /// 開始局面は残ったまま、対局中に足した部分木だけが削除されてもダングリング参照せず discard される
+    void subtreeRemovalOfLiveParentDiscardsSafely()
+    {
+        KifuBranchTree tree;
+        tree.setRootSfen(kHirateSfen);
+        KifuNavigationState nav(&tree);
+        LiveGameSession session(&tree, &nav);
+        QSignalSpy active(&session, &LiveGameSession::activeChanged);
+
+        session.startFromRoot();
+        session.appendRecord(playedEntry(QStringLiteral("▲７六歩"), QStringLiteral("s1")));
+        KifuBranchNode* firstMove = session.liveNode();
+        QVERIFY(firstMove != nullptr);
+        session.appendRecord(playedEntry(QStringLiteral("△３四歩"), QStringLiteral("s2")));
+        QCOMPARE(session.moveCount(), 2);
+
+        // ルート（m_anchorNodeId）は残したまま、1手目以降の部分木（m_liveParent を含む）を削除する
+        QVERIFY(tree.removeSubtree(firstMove));
+        QVERIFY(!session.isActive());
+        QCOMPARE(active.count(), 2);
+        QCOMPARE(session.liveNode(), tree.root());
+        QCOMPARE(session.branchPoint(), nullptr);
+        QVERIFY(!session.canAddMove());
+    }
 };
 
 QTEST_MAIN(TestLiveGameSession)

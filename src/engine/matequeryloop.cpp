@@ -51,10 +51,9 @@ void MateQueryLoop::step()
     const std::optional<UsiPosition> position = UsiPosition::parse(query->sfen);
     bool asked = false;
     if (position) {
-        if (query->resetHashBefore) m_oracle->sendUsiNewGame();
         asked = query->strictInfinite
-            ? m_oracle->askWithin(*position, qMax(1, query->limitMs))
-            : m_oracle->ask(*position, query->limitMs);
+            ? m_oracle->askWithin(*position, qMax(1, query->limitMs), query->resetHashBefore)
+            : m_oracle->ask(*position, query->limitMs, query->resetHashBefore);
     }
     if (asked) {
         emit queryStarted(*query);

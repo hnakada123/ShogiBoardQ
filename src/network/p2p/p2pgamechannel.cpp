@@ -50,3 +50,8 @@ Turn P2pGameChannel::sideToMove() const
 {
     return m_coordinator->sideToMove();
 }
+
+void P2pGameChannel::setRecordSink(MatchRecordSink* sink)
+{
+    m_coordinator->setRecordSink(sink);
+}

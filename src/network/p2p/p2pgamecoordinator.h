@@ -14,6 +14,7 @@
 
 #include "appactivitystate.h"
 #include "gamechannel.h"
+#include "livematchdriver.h"
 #include "p2pmatch.h"
 #include "p2pnegotiation.h"
 #include "usimatchhandler.h"
@@ -101,7 +102,7 @@ public:
     explicit P2pGameCoordinator(const Deps& deps, QObject* parent = nullptr);
     ~P2pGameCoordinator() override;
 
-    void setRecordSink(MatchRecordSink* sink) { m_sink = sink; }
+    void setRecordSink(MatchRecordSink* sink) { m_driver.setRecordSink(sink); }
     /// P2P対局を使う間の部品（通信の窓口・保存先・既知の相手・プレイヤー鍵）。どれも非所有
     void setEnvironment(P2pTransport* transport, P2pRecordStore* store, P2pKnownPeers* knownPeers,
                         const P2p::SigningKey* playerKey);
@@ -232,7 +233,7 @@ private:
     void applyCommittedMove(const P2p::MatchEvent& event);
     void syncClock();
     /// 自分の手を相手へ送った時点で、自分の時計を署名した残り時間で止める（盤は承認を受けてから動かす）
-    void onMoveSent();
+    void onMoveSent(bool notifySound);
     /// 自分の手を受け付ける時点か（対局中で、自分の手番で、確認待ちの手がなく、棋譜から終局が決まっていない。
     /// 人間・エンジンで共通）
     bool isMyMoveExpected() const;
@@ -242,15 +243,15 @@ private:
     /// 終局をエンジンに知らせて枠を空ける（result が無ければ勝ち負けのない終局）
     void finishEngine(const P2p::FinalResult* result);
     void releaseEngine();
-    void writeEndingRecord(const P2p::FinalResult* result);
-    void releaseGame();
+    /// 対局ランタイムの終局処理（冪等: 終局行追記・エンジン終局・棋譜確定・動作状態リース解放）
+    void finishMatchRuntime(const P2p::FinalResult* result);
     void saveEvidence();
     void resetMatch();
     /// 計時の連続性を失った（スリープ・時計の飛び）なら true（実装仕様 7.3節）
     bool clockDiscontinuity();
 
-    Deps m_deps;
-    MatchRecordSink* m_sink = nullptr;
+    LiveMatchDriver m_driver;
+    EngineSlots* m_engines = nullptr;
     P2pTransport* m_transport = nullptr;
     P2pRecordStore* m_store = nullptr;
     P2pKnownPeers* m_knownPeers = nullptr;
@@ -277,9 +278,6 @@ private:
     std::unique_ptr<P2p::Negotiation> m_negotiation;
     std::unique_ptr<P2p::Match> m_match;
     std::unique_ptr<P2pJournal> m_journal;
-    ActivityLease m_lease;              ///< P2P対局中（棋譜を作ってから受け取り、終局で棋譜を確定してから手放す）
-    bool m_recordFinished = false;
-    BoardSquare m_previousTo;           ///< 直前の手の移動先（棋譜の「同」）
     QString m_lastEvidencePath;
 };
 

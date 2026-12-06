@@ -92,29 +92,29 @@ constexpr AttackTables makeAttackTables() noexcept
 // コンパイル時に構築し、初回のGUI操作でもテーブル生成を行わない。
 constexpr AttackTables kAttackTables = makeAttackTables();
 
-Bitboard81 stepAttackersTo(const EnginePosition& pos, Square sq, Color attacker) noexcept
+Bitboard81 stepAttackersTo(const EnginePosition& pos, Square sq, Turn attacker) noexcept
 {
-    const auto& pieces = pos.pieceOcc[static_cast<int>(attacker)];
+    const auto& pieces = pos.pieceOcc[turnIndex(attacker)];
     // 移動先から移動元を探すため、反対色の移動方向を使う。
-    const auto& steps = kAttackTables.step[static_cast<int>(opposite(attacker))][sq];
-    const Bitboard81 golds = pieces[static_cast<int>(PieceType::Gold)]
-                            | pieces[static_cast<int>(PieceType::ProPawn)]
-                            | pieces[static_cast<int>(PieceType::ProLance)]
-                            | pieces[static_cast<int>(PieceType::ProKnight)]
-                            | pieces[static_cast<int>(PieceType::ProSilver)];
-    return (steps[PawnStep] & pieces[static_cast<int>(PieceType::Pawn)])
-           | (steps[KnightStep] & pieces[static_cast<int>(PieceType::Knight)])
-           | (steps[SilverStep] & pieces[static_cast<int>(PieceType::Silver)])
+    const auto& steps = kAttackTables.step[turnIndex(opponent(attacker))][sq];
+    const Bitboard81 golds = pieces[static_cast<std::size_t>(PieceKind::Gold)]
+                            | pieces[static_cast<std::size_t>(PieceKind::ProPawn)]
+                            | pieces[static_cast<std::size_t>(PieceKind::ProLance)]
+                            | pieces[static_cast<std::size_t>(PieceKind::ProKnight)]
+                            | pieces[static_cast<std::size_t>(PieceKind::ProSilver)];
+    return (steps[PawnStep] & pieces[static_cast<std::size_t>(PieceKind::Pawn)])
+           | (steps[KnightStep] & pieces[static_cast<std::size_t>(PieceKind::Knight)])
+           | (steps[SilverStep] & pieces[static_cast<std::size_t>(PieceKind::Silver)])
            | (steps[GoldStep] & golds)
-           | (steps[KingStep] & pieces[static_cast<int>(PieceType::King)])
-           | (steps[HorseStep] & pieces[static_cast<int>(PieceType::Horse)])
-           | (steps[DragonStep] & pieces[static_cast<int>(PieceType::Dragon)]);
+           | (steps[KingStep] & pieces[static_cast<std::size_t>(PieceKind::King)])
+           | (steps[HorseStep] & pieces[static_cast<std::size_t>(PieceKind::Horse)])
+           | (steps[DragonStep] & pieces[static_cast<std::size_t>(PieceKind::Dragon)]);
 }
 
 template<bool StopAfterFirst>
-Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Color attacker) noexcept
+Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Turn attacker) noexcept
 {
-    if (sq >= kSquareNb || attacker >= Color::ColorNb) {
+    if (sq >= kSquareNb || turnIndex(attacker) >= 2) {
         return {};
     }
 
@@ -125,15 +125,15 @@ Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Color attacker
         }
     }
 
-    const auto& pieces = pos.pieceOcc[static_cast<int>(attacker)];
+    const auto& pieces = pos.pieceOcc[turnIndex(attacker)];
     Bitboard81 sliders = (kAttackTables.rook[sq]
-                          & (pieces[static_cast<int>(PieceType::Rook)]
-                             | pieces[static_cast<int>(PieceType::Dragon)]))
+                          & (pieces[static_cast<std::size_t>(PieceKind::Rook)]
+                             | pieces[static_cast<std::size_t>(PieceKind::Dragon)]))
                          | (kAttackTables.bishop[sq]
-                            & (pieces[static_cast<int>(PieceType::Bishop)]
-                               | pieces[static_cast<int>(PieceType::Horse)]))
-                         | (kAttackTables.lance[static_cast<int>(opposite(attacker))][sq]
-                            & pieces[static_cast<int>(PieceType::Lance)]);
+                            & (pieces[static_cast<std::size_t>(PieceKind::Bishop)]
+                               | pieces[static_cast<std::size_t>(PieceKind::Horse)]))
+                         | (kAttackTables.lance[turnIndex(opponent(attacker))][sq]
+                            & pieces[static_cast<std::size_t>(PieceKind::Lance)]);
     while (sliders.any()) {
         const Square from = sliders.popFirst();
         if ((kAttackTables.between[sq][from] & pos.occupied).none()) {
@@ -148,56 +148,56 @@ Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Color attacker
 
 } // namespace
 
-Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Color attacker) noexcept
+Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Turn attacker) noexcept
 {
     return collectAttackers<false>(pos, sq, attacker);
 }
 
-bool isSquareAttacked(const EnginePosition& pos, Square sq, Color attacker) noexcept
+bool isSquareAttacked(const EnginePosition& pos, Square sq, Turn attacker) noexcept
 {
     return collectAttackers<true>(pos, sq, attacker).any();
 }
 
-bool pieceAttacksSquare(const EnginePosition& pos, Color side, PieceType piece,
+bool pieceAttacksSquare(const EnginePosition& pos, Turn side, PieceKind piece,
                         Square from, Square to) noexcept
 {
-    if (from >= kSquareNb || to >= kSquareNb || side >= Color::ColorNb) {
+    if (from >= kSquareNb || to >= kSquareNb || turnIndex(side) >= 2) {
         return false;
     }
-    const auto& steps = kAttackTables.step[static_cast<int>(side)][from];
+    const auto& steps = kAttackTables.step[turnIndex(side)][from];
     Bitboard81 rays;
     switch (piece) {
-    case PieceType::Pawn:
+    case PieceKind::Pawn:
         return steps[PawnStep].test(to);
-    case PieceType::Knight:
+    case PieceKind::Knight:
         return steps[KnightStep].test(to);
-    case PieceType::Silver:
+    case PieceKind::Silver:
         return steps[SilverStep].test(to);
-    case PieceType::Gold:
-    case PieceType::ProPawn:
-    case PieceType::ProLance:
-    case PieceType::ProKnight:
-    case PieceType::ProSilver:
+    case PieceKind::Gold:
+    case PieceKind::ProPawn:
+    case PieceKind::ProLance:
+    case PieceKind::ProKnight:
+    case PieceKind::ProSilver:
         return steps[GoldStep].test(to);
-    case PieceType::King:
+    case PieceKind::King:
         return steps[KingStep].test(to);
-    case PieceType::Lance:
-        rays = kAttackTables.lance[static_cast<int>(side)][from];
+    case PieceKind::Lance:
+        rays = kAttackTables.lance[turnIndex(side)][from];
         break;
-    case PieceType::Horse:
+    case PieceKind::Horse:
         if (steps[HorseStep].test(to)) {
             return true;
         }
         [[fallthrough]];
-    case PieceType::Bishop:
+    case PieceKind::Bishop:
         rays = kAttackTables.bishop[from];
         break;
-    case PieceType::Dragon:
+    case PieceKind::Dragon:
         if (steps[DragonStep].test(to)) {
             return true;
         }
         [[fallthrough]];
-    case PieceType::Rook:
+    case PieceKind::Rook:
         rays = kAttackTables.rook[from];
         break;
     default:

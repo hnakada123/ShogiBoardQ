@@ -223,6 +223,13 @@ void MainWindowAppearanceController::flipBoard()
     view->update();
 }
 
+void MainWindowAppearanceController::ensureBottomSide(Turn side)
+{
+    ShogiView* view = m_deps.shogiView;
+    if (!view) return;
+    if (view->flipMode() != (side == Turn::White)) flipBoard();
+}
+
 void MainWindowAppearanceController::onActionEnlargeBoardTriggered()
 {
     ShogiView* view = m_deps.shogiView;

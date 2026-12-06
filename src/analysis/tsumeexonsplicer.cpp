@@ -18,20 +18,6 @@ namespace {
 using shogi::Color;
 using shogi::PieceType;
 
-PieceType parseDropPiece(QChar ch)
-{
-    switch (ch.toLatin1()) {
-    case 'P': return PieceType::Pawn;
-    case 'L': return PieceType::Lance;
-    case 'N': return PieceType::Knight;
-    case 'S': return PieceType::Silver;
-    case 'G': return PieceType::Gold;
-    case 'B': return PieceType::Bishop;
-    case 'R': return PieceType::Rook;
-    default: return PieceType::Empty;
-    }
-}
-
 bool splitSfenMovesLine(const QString& rawLine, QString& sfenOut, QStringList& pvOut)
 {
     const QString trimmed = rawLine.trimmed();
@@ -139,13 +125,14 @@ bool extractPrefixStates(const shogi::Position& startPos, const QStringList& pv,
         step.usi = mv.toStdString();
         step.isBlack = (cur.side_to_move() == Color::Black);
         step.isDrop = parsed->isDrop();
-        step.toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+        step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
         step.promoted = parsed->promote;
         if (step.isDrop) {
-            step.movedOrigPt = parseDropPiece(mv.at(0));
-            if (step.movedOrigPt == PieceType::Empty) return false;
+            const PieceKind dropKind = pieceKind(parsed->drop);
+            if (!isDropKind(dropKind)) return false;
+            step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
         } else {
-            step.fromSq = shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
+            step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
             const int piece = cur.piece_at(step.fromSq);
             if (shogi::is_empty(piece)) return false;
             step.movedOrigPt = shogi::piece_type(piece);
@@ -397,13 +384,14 @@ bool ExonIndex::indexDonorSequence(const shogi::Position& startPos, const QStrin
         step.usi = mv.toStdString();
         step.isBlack = (pos.side_to_move() == Color::Black);
         step.isDrop = parsed->isDrop();
-        step.toSq = shogi::make_square(parsed->to.rank - 1, 9 - parsed->to.file);
+        step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
         step.promoted = parsed->promote;
         if (step.isDrop) {
-            step.movedOrigPt = parseDropPiece(mv.at(0));
-            if (step.movedOrigPt == PieceType::Empty) break;
+            const PieceKind dropKind = pieceKind(parsed->drop);
+            if (!isDropKind(dropKind)) break;
+            step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
         } else {
-            step.fromSq = shogi::make_square(parsed->from.rank - 1, 9 - parsed->from.file);
+            step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
             const int piece = pos.piece_at(step.fromSq);
             if (shogi::is_empty(piece)) break;
             step.movedOrigPt = shogi::piece_type(piece);

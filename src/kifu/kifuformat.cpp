@@ -38,12 +38,88 @@ const Extension kExtensions[] = {
     {KifuFormat::Bod, "bod", true, KifuEncoding::Utf8, nullptr},
 };
 
-/// 局面図の持駒の行があるか
-bool hasBodHandsLine(const QString& text)
+/// 形式自動判別で先頭から走査する上限（64MiB の棋譜でも全文コピー・全文走査しない）
+constexpr qsizetype kMaxDetectBytes = 256 * 1024;
+constexpr int kMaxDetectNonCommentLines = 512;
+
+struct DetectFeatures {
+    bool hasKifTableHeader = false;
+    bool hasKifMetaHeader = false;
+    bool hasKifMove = false;
+    bool hasKi2Move = false;
+    bool hasKi2Result = false;
+    bool hasBod = false;
+    bool hasCsaHeader = false;
+    bool hasCsaMove = false;
+    bool hasUsiLine = false;
+    bool firstLineIsCsaComment = false;
+};
+
+bool isKifMetaHeader(QStringView line)
 {
-    const QStringList lines = text.split(QLatin1Char('\n'));
-    return std::any_of(lines.cbegin(), lines.cend(),
-                       [](const QString& line) { return KifuParseCommon::isBodHandsLine(line.trimmed()); });
+    static constexpr QStringView kPrefixes[] = {
+        u"手合割：", u"開始日時：", u"終了日時：", u"棋戦：", u"戦型：", u"場所：",
+        u"持ち時間：", u"消費時間：", u"先手：", u"後手：", u"上手：", u"下手：",
+    };
+    return std::any_of(std::begin(kPrefixes), std::end(kPrefixes),
+                       [line](QStringView prefix) { return line.startsWith(prefix); });
+}
+
+DetectFeatures scanDetectFeatures(QStringView content)
+{
+    static const QRegularExpression usiStrictRe(
+        QStringLiteral("^\\s*(?:position\\s+(?:startpos(?:\\s+moves\\b|\\s*$)|sfen\\s+[lnsgkrpb1-9+]+(?:/[lnsgkrpb1-9+]+){8}\\s+[bw]\\s)"
+                       "|startpos(?:\\s+moves\\b|\\s*$)"
+                       "|(?:sfen\\s+)?[lnsgkrpb1-9+]+(?:/[lnsgkrpb1-9+]+){8}\\s+[bw]\\s)"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression csaHeaderRe(
+        QStringLiteral("^(?:V[23](?:\\.\\d+)?(?:,|$)|PI(?:[0-9]{2}[A-Z]{2})*(?:,|$)|P[1-9+-]|N[+-]|\\$(?:EVENT|SITE|TIME|START_TIME|END_TIME|NOTE):)"));
+    static const QRegularExpression csaMoveRe(
+        QStringLiteral("^[+-][0-9]{4}(?:FU|KY|KE|GI|KI|KA|HI|OU|TO|NY|NK|NG|UM|RY)(?:$|[\\s,])"));
+    static const QRegularExpression kifMoveRe(QStringLiteral("^\\d+\\s+[０-９一二三四五六七八九同]"));
+    // BODの「手数＝4 △８四歩 まで」やコメント中の指し手をKI2と誤認しない。
+    static const QRegularExpression ki2MoveRe(QStringLiteral("^[▲△▽☗☖][0-9０-９一二三四五六七八九同]"));
+    static const QRegularExpression ki2ResultRe(QStringLiteral("^まで[0-9０-９]+手で"));
+    static const QRegularExpression bodBorderRe(QStringLiteral("^\\+[-─]+\\+"));
+
+    DetectFeatures f;
+    const QStringView window = content.left(qMin(content.size(), kMaxDetectBytes));
+    qsizetype pos = 0;
+    bool seenNonEmpty = false;
+    int nonCommentLines = 0;
+    while (pos <= window.size() && nonCommentLines < kMaxDetectNonCommentLines) {
+        const qsizetype nl = window.indexOf(QLatin1Char('\n'), pos);
+        const QStringView raw = (nl < 0) ? window.sliced(pos) : window.sliced(pos, nl - pos);
+        pos = (nl < 0) ? window.size() + 1 : nl + 1;
+        const QStringView line = raw.trimmed();
+        if (line.isEmpty()) continue;
+
+        if (!seenNonEmpty) {
+            seenNonEmpty = true;
+            f.firstLineIsCsaComment = line.startsWith(QLatin1Char('\''));
+        }
+        // コメント行（KIF/KI2 の '*', KIF/USI の '#', CSA の '\''）は他形式の誤検出対象から外す
+        if (line.startsWith(QLatin1Char('*')) || line.startsWith(QLatin1Char('#'))
+            || line.startsWith(QLatin1Char('\''))) {
+            continue;
+        }
+        ++nonCommentLines;
+
+        const QString lineStr = line.toString();
+        if (line.contains(u"手数----")) f.hasKifTableHeader = true;
+        if (isKifMetaHeader(line)) f.hasKifMetaHeader = true;
+        if (!f.hasKifMove && kifMoveRe.match(lineStr).hasMatch()) f.hasKifMove = true;
+        if (!f.hasKi2Move && ki2MoveRe.match(lineStr).hasMatch()) f.hasKi2Move = true;
+        if (!f.hasKi2Result && ki2ResultRe.match(lineStr).hasMatch()) f.hasKi2Result = true;
+        if (!f.hasBod && (KifuParseCommon::isBodHandsLine(lineStr) || bodBorderRe.match(lineStr).hasMatch()
+                          || line.contains(u"|v") || line.contains(u"| ・"))) {
+            f.hasBod = true;
+        }
+        if (!f.hasCsaMove && csaMoveRe.match(lineStr).hasMatch()) f.hasCsaMove = true;
+        if (!f.hasCsaHeader && csaHeaderRe.match(lineStr).hasMatch()) f.hasCsaHeader = true;
+        if (!f.hasUsiLine && usiStrictRe.match(lineStr).hasMatch()) f.hasUsiLine = true;
+    }
+    return f;
 }
 
 } // namespace
@@ -156,75 +232,58 @@ KifuFormat detectFile(const QString& filePath, const QString& content)
 
 KifuFormat detect(const QString& content)
 {
-    const QString trimmed = content.trimmed();
+    const QStringView trimmedView = QStringView(content).trimmed();
 
-    // フォーマット判定用の正規表現（static で一度だけ構築）
     static const QRegularExpression sfenPattern(
         QStringLiteral("^[lnsgkrpbLNSGKRPB1-9+]+(/[lnsgkrpbLNSGKRPB1-9+]+){8}\\s+[bw]\\s+[-\\w]+\\s+\\d+$")
     );
-    static const QRegularExpression usiLineRe(
-        QStringLiteral("^\\s*(?:position\\b|startpos\\b|sfen\\s|[lnsgkrpb1-9+]+(?:/[lnsgkrpb1-9+]+){8}\\s+[bw]\\s)"),
-        QRegularExpression::MultilineOption | QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression csaHeaderRe(
-        QStringLiteral("^(?:V[23](?:\\.\\d+)?(?:,|$)|PI(?:[0-9]{2}[A-Z]{2})*(?:,|$)|P[1-9+-]|N[+-]|\\$(?:EVENT|SITE|TIME|START_TIME|END_TIME|NOTE):)"),
-        QRegularExpression::MultilineOption);
-    static const QRegularExpression csaLineStartRe(QStringLiteral("^[+-][0-9]"));
-    static const QRegularExpression csaNewlineRe(QStringLiteral("\\n[+-][0-9]"));
-    static const QRegularExpression kifMoveRe(QStringLiteral("^\\s*\\d+\\s+[０-９一二三四五六七八九同]"),
-                                              QRegularExpression::MultilineOption);
-    // BODの「手数＝4 △８四歩 まで」やコメント中の指し手をKI2と誤認しない。
-    static const QRegularExpression ki2MoveRe(QStringLiteral("^\\s*[▲△▽☗☖][0-9０-９一二三四五六七八九同]"),
-                                              QRegularExpression::MultilineOption);
-    static const QRegularExpression ki2ResultRe(QStringLiteral("^\\s*まで[0-9０-９]+手で"),
-                                                QRegularExpression::MultilineOption);
-    static const QRegularExpression bodBorderRe(QStringLiteral("^\\+[-─]+\\+"), QRegularExpression::MultilineOption);
 
-    // SFEN判定
-    if (sfenPattern.match(trimmed).hasMatch()) {
+    // 1行 SFEN 判定
+    if (!trimmedView.contains(QLatin1Char('\n')) && sfenPattern.matchView(trimmedView).hasMatch()) {
         qCDebug(lcKifu).noquote() << "detected format: SFEN";
         return KifuFormat::Sfen;
     }
     // JSON判定（JKF）
-    if (trimmed.startsWith(QLatin1Char('{')) || trimmed.startsWith(QLatin1Char('['))) {
+    if (trimmedView.startsWith(QLatin1Char('{')) || trimmedView.startsWith(QLatin1Char('['))) {
         qCDebug(lcKifu).noquote() << "detected format: JKF (JSON)";
         return KifuFormat::Jkf;
     }
-    // USI判定
-    if (usiLineRe.match(trimmed).hasMatch()) {
-        qCDebug(lcKifu).noquote() << "detected format: USI";
-        return KifuFormat::Usi;
-    }
     // USEN全体の構造を確認し、コメントやURL内のチルダを除外する。
-    if (UsenCodec::hasUsenShape(trimmed)) {
+    if (!trimmedView.isEmpty() && trimmedView.contains(QLatin1Char('~'))
+        && UsenCodec::hasUsenShape(trimmedView.toString())) {
         qCDebug(lcKifu).noquote() << "detected format: USEN";
         return KifuFormat::Usen;
     }
-    // 指し手がないV3・旧版の局面ファイルも判定する。
-    if (csaHeaderRe.match(trimmed).hasMatch() ||
-        trimmed.startsWith(QLatin1String("'")) ||
-        csaLineStartRe.match(trimmed).hasMatch() ||
-        content.contains(csaNewlineRe)) {
-        qCDebug(lcKifu).noquote() << "detected format: CSA";
-        return KifuFormat::Csa;
-    }
-    // KIF判定（"手数----" ヘッダまたは数字で始まる行）
-    if (content.contains(QStringLiteral("手数----")) ||
-        content.contains(kifMoveRe)) {
+
+    const DetectFeatures f = scanDetectFeatures(content);
+    // KIF判定（"手数----" 見出しまたは番号付き指し手。コメント内の他形式語句に奪われない）
+    if (f.hasKifTableHeader || f.hasKifMove) {
         qCDebug(lcKifu).noquote() << "detected format: KIF";
         return KifuFormat::Kif;
     }
-    // KI2判定（▲△で始まる指し手か、0手で終わった KI2 の「まで0手で後手の勝ち」の行。KIF なら手数の見出しがある）
-    if (content.contains(ki2MoveRe) || content.contains(ki2ResultRe)) {
+    // KI2判定（▲△で始まる指し手か、0手で終わった KI2 の「まで0手で後手の勝ち」の行）
+    if (f.hasKi2Move || (f.hasKi2Result && !f.hasCsaHeader && !f.hasCsaMove)) {
         qCDebug(lcKifu).noquote() << "detected format: KI2";
         return KifuFormat::Ki2;
     }
+    // CSA判定（厳密な CSA 指し手、または指し手がない V3・旧版の局面ファイル）
+    if (f.hasCsaMove || (f.hasCsaHeader && !f.hasKifMetaHeader)) {
+        qCDebug(lcKifu).noquote() << "detected format: CSA";
+        return KifuFormat::Csa;
+    }
+    // USI判定（コメント行を除いた厳密な USI 構文の行）
+    if (f.hasUsiLine && !f.hasKifMetaHeader && !f.hasBod) {
+        qCDebug(lcKifu).noquote() << "detected format: USI";
+        return KifuFormat::Usi;
+    }
     // BOD判定（局面図のみ: 指し手を含まない局面図）
-    if (hasBodHandsLine(trimmed) ||
-        trimmed.contains(bodBorderRe) ||
-        trimmed.contains(QStringLiteral("|v")) ||
-        trimmed.contains(QStringLiteral("| ・"))) {
+    if (f.hasBod) {
         qCDebug(lcKifu).noquote() << "detected format: BOD";
         return KifuFormat::Bod;
+    }
+    if (f.firstLineIsCsaComment) {
+        qCDebug(lcKifu).noquote() << "detected format: CSA (comment only)";
+        return KifuFormat::Csa;
     }
 
     // 不明な場合はKIFとして試す

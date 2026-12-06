@@ -355,8 +355,8 @@ void P2pGameUiController::onGameStarted()
 {
     // 後手のときは自分側から見る（通信対局と同じく、通常の対局と同じ経路で反転する）
     const P2p::Match* match = m_deps.game ? m_deps.game->match() : nullptr;
-    if (match && m_deps.appearance && m_deps.shogiView && m_deps.shogiView->flipMode() != !match->iAmBlack()) {
-        m_deps.appearance->flipBoard();
+    if (match && m_deps.appearance) {
+        m_deps.appearance->ensureBottomSide(match->iAmBlack() ? Turn::Black : Turn::White);
     }
     if (m_window) m_window->showGameTab();
 }

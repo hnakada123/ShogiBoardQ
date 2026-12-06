@@ -62,16 +62,6 @@ void wipe(QByteArray& bytes)
     bytes.clear();
 }
 
-#ifdef SBQ_HAVE_QTKEYCHAIN
-/// ほかと共有している領域ごと、その場で消す（QtKeychain のジョブは渡した・読んだ種と同じ領域を持つ。data() で
-/// 切り離して消すと、ジョブの持つ写しが残る。監査 2026-11-13 I-g）
-void wipeShared(QByteArray& bytes)
-{
-    if (!bytes.isEmpty()) sodium_memzero(const_cast<char*>(bytes.constData()), static_cast<size_t>(bytes.size()));
-    bytes.clear();
-}
-#endif
-
 /// 古い鍵のファイルの中身を 0 で上書きしてから消す（作り直し・削除の後に、ディスクに古い種を残さない。SSD や
 /// コピーオンライトのファイルシステムでは元の場所が上書きされる保証はないが、少なくともファイルとしては残さない）
 void scrubAndRemove(const QString& path)
@@ -97,12 +87,14 @@ QByteArray plainKeyFileTemplate(int seedSize)
 
 /// 作る処理の結果（ワーカーから値で返す）
 struct CreateResult {
+    quint64 generation = 0;
     std::shared_ptr<P2p::SecureBytes> seed;
     QByteArray fileBytes;
     P2pIdentityStore::Failure failure = P2pIdentityStore::Failure::None;
 };
 
 struct UnlockResult {
+    quint64 generation = 0;
     std::shared_ptr<P2p::SecureBytes> seed;
     P2pIdentityStore::Failure failure = P2pIdentityStore::Failure::None;
 };
@@ -115,7 +107,18 @@ P2pIdentityStore::P2pIdentityStore(const QString& directory, QObject* parent)
 {
 }
 
-P2pIdentityStore::~P2pIdentityStore() = default;
+P2pIdentityStore::~P2pIdentityStore()
+{
+    ++m_generation;
+    m_activeGeneration = m_generation;
+    for (const QPointer<QFutureWatcherBase>& watcher : std::as_const(m_watchers)) {
+        if (!watcher) continue;
+        watcher->disconnect(this);
+        if (watcher->isRunning()) watcher->waitForFinished();
+    }
+    m_watchers.clear();
+    wipe(m_pendingRaw);
+}
 
 bool P2pIdentityStore::keychainSupported()
 {
@@ -315,6 +318,8 @@ void P2pIdentityStore::create(Method method, const QString& passphrase)
         return;
     }
     m_busy = true;
+    m_activeGeneration = ++m_generation;
+    const quint64 generation = m_activeGeneration;
     lock();
     auto seed = std::make_shared<P2p::SecureBytes>(kSeedSize);
     if (!seed->isValid()) {
@@ -335,9 +340,11 @@ void P2pIdentityStore::create(Method method, const QString& passphrase)
     }
     // パスフレーズからの鍵の導出は時間とメモリを使うので、GUI スレッドの外で行う
     auto* watcher = new QFutureWatcher<CreateResult>(this);
+    m_watchers.append(watcher);
     connect(watcher, &QFutureWatcherBase::finished, this, &P2pIdentityStore::onCreateFinished);
-    watcher->setFuture(QtConcurrent::run([seed, passphrase]() {
+    watcher->setFuture(QtConcurrent::run([generation, seed, passphrase]() {
         CreateResult result;
+        result.generation = generation;
         result.seed = seed;
         result.fileBytes = encryptFile(*seed, passphrase, kOpsLimit, kMemLimitBytes);
         if (result.fileBytes.isEmpty()) result.failure = Failure::Crypto;
@@ -348,9 +355,15 @@ void P2pIdentityStore::create(Method method, const QString& passphrase)
 void P2pIdentityStore::onCreateFinished()
 {
     auto* watcher = static_cast<QFutureWatcher<CreateResult>*>(sender());
-    const CreateResult result = watcher->result();
+    m_watchers.removeOne(watcher);
+    CreateResult result = watcher->result();
     watcher->deleteLater();
+    if (result.generation != m_activeGeneration) {
+        wipe(result.fileBytes);
+        return;
+    }
     finishCreate(Method::Passphrase, result.seed, result.fileBytes, result.failure);
+    wipe(result.fileBytes);
 }
 
 void P2pIdentityStore::finishCreate(Method method, const std::shared_ptr<P2p::SecureBytes>& seed,
@@ -365,8 +378,8 @@ void P2pIdentityStore::finishCreate(Method method, const std::shared_ptr<P2p::Se
         finish(Failure::Crypto);
         return;
     }
-    // 前の鍵のファイルは、別名に退けてから新しいものを書き、書けたら中身を消して削除する（置き換えは名前を付け替える
-    // だけで、古い中身を上書きしない）。書けなければ元に戻す
+    // 前の鍵のファイルは、別名に退けてから新しいものを書き、info まで書けてから古い中身を消して削除する。
+    // 途中で失敗した場合は新しいファイルを消して元に戻し、info と player.key の不整合を防ぐ
     const QString previous = keyFilePath() + QStringLiteral(".previous");
     scrubAndRemove(previous);
     const bool hadPrevious = QFile::exists(keyFilePath()) && QFile::rename(keyFilePath(), previous);
@@ -375,11 +388,15 @@ void P2pIdentityStore::finishCreate(Method method, const std::shared_ptr<P2p::Se
         finish(Failure::Storage);
         return;
     }
-    if (hadPrevious) scrubAndRemove(previous);
     if (!writeInfo(method, key.publicKey())) {
+        if (method != Method::Keychain) {
+            scrubAndRemove(keyFilePath());
+            if (hadPrevious) QFile::rename(previous, keyFilePath());
+        }
         finish(Failure::Storage);
         return;
     }
+    if (hadPrevious) scrubAndRemove(previous);
     adoptSeed(*seed);
     finish(Failure::None);
 }
@@ -396,6 +413,8 @@ void P2pIdentityStore::unlock(const QString& passphrase)
         return;
     }
     m_busy = true;
+    m_activeGeneration = ++m_generation;
+    const quint64 generation = m_activeGeneration;
     if (info.method == Method::Keychain) {
         readFromKeychain();
         return;
@@ -408,10 +427,12 @@ void P2pIdentityStore::unlock(const QString& passphrase)
     QByteArray bytes = file.read(kMaxKeyFileBytes + 1);
     file.close();
     auto* watcher = new QFutureWatcher<UnlockResult>(this);
+    m_watchers.append(watcher);
     connect(watcher, &QFutureWatcherBase::finished, this, &P2pIdentityStore::onUnlockFinished);
     // 読んだファイル（合言葉なしなら種そのもの）はワーカーへ移し、読み終えたら消す（ほかに持ち主がいないので消せる）
-    watcher->setFuture(QtConcurrent::run([bytes = std::move(bytes), passphrase]() mutable {
+    watcher->setFuture(QtConcurrent::run([generation, bytes = std::move(bytes), passphrase]() mutable {
         UnlockResult result;
+        result.generation = generation;
         result.seed = decryptFile(bytes, passphrase, &result.failure);
         wipe(bytes);
         return result;
@@ -421,8 +442,10 @@ void P2pIdentityStore::unlock(const QString& passphrase)
 void P2pIdentityStore::onUnlockFinished()
 {
     auto* watcher = static_cast<QFutureWatcher<UnlockResult>*>(sender());
+    m_watchers.removeOne(watcher);
     const UnlockResult result = watcher->result();
     watcher->deleteLater();
+    if (result.generation != m_activeGeneration) return;
     if (result.failure != Failure::None || !result.seed) {
         finish(result.failure == Failure::None ? Failure::CorruptFile : result.failure);
         return;
@@ -444,6 +467,12 @@ void P2pIdentityStore::lock()
 
 void P2pIdentityStore::remove()
 {
+    // 進行中の非同期作成・解錠の完了結果で削除後の鍵が復活しないよう世代を進める
+    ++m_generation;
+    m_activeGeneration = m_generation;
+    m_busy = false;
+    m_pendingSeed.reset();
+    wipe(m_pendingRaw);
     lock();
     if (readInfo(infoPath()).method == Method::Keychain) deleteFromKeychain();
     scrubAndRemove(keyFilePath());
@@ -458,10 +487,10 @@ void P2pIdentityStore::storeInKeychain(const std::shared_ptr<P2p::SecureBytes>& 
 {
     m_pendingSeed = seed;
     auto* job = new QKeychain::WritePasswordJob(QString::fromLatin1(AppIdentity::kApplicationName), this);
+    job->setProperty("identityGen", QVariant::fromValue(m_activeGeneration));
     job->setAutoDelete(true);
     job->setInsecureFallback(false);
     job->setKey(keychainItemKey());
-    // ジョブは同じ領域を共有して持つ。書き終えたら（onKeychainWriteFinished）その場で消す
     m_pendingRaw = QByteArray(reinterpret_cast<const char*>(seed->data()), kSeedSize);
     job->setBinaryData(m_pendingRaw);
     connect(job, &QKeychain::Job::finished, this, &P2pIdentityStore::onKeychainWriteFinished);
@@ -470,8 +499,11 @@ void P2pIdentityStore::storeInKeychain(const std::shared_ptr<P2p::SecureBytes>& 
 
 void P2pIdentityStore::onKeychainWriteFinished(QKeychain::Job* job)
 {
-    wipeShared(m_pendingRaw);
+    // 先にジョブ側の参照を外して単独所有にしてから通常の wipe() でゼロ埋めする（const_cast を避ける）
+    static_cast<QKeychain::WritePasswordJob*>(job)->setBinaryData(QByteArray());
+    wipe(m_pendingRaw);
     const std::shared_ptr<P2p::SecureBytes> seed = std::move(m_pendingSeed);
+    if (job->property("identityGen").toULongLong() != m_activeGeneration) return;
     if (job->error() != QKeychain::NoError || !seed) {
         finish(Failure::KeychainUnavailable);
         return;
@@ -482,6 +514,7 @@ void P2pIdentityStore::onKeychainWriteFinished(QKeychain::Job* job)
 void P2pIdentityStore::readFromKeychain()
 {
     auto* job = new QKeychain::ReadPasswordJob(QString::fromLatin1(AppIdentity::kApplicationName), this);
+    job->setProperty("identityGen", QVariant::fromValue(m_activeGeneration));
     job->setAutoDelete(true);
     job->setInsecureFallback(false);
     job->setKey(keychainItemKey());
@@ -492,21 +525,24 @@ void P2pIdentityStore::readFromKeychain()
 void P2pIdentityStore::onKeychainReadFinished(QKeychain::Job* job)
 {
     auto* read = static_cast<QKeychain::ReadPasswordJob*>(job);
-    // ジョブの持つ種と同じ領域を共有する。その場で消す（wipeShared）と、ジョブの写しも消える
     QByteArray raw = read->binaryData();
+    if (job->property("identityGen").toULongLong() != m_activeGeneration) {
+        wipe(raw);
+        return;
+    }
     if (job->error() != QKeychain::NoError || raw.size() != kSeedSize) {
-        wipeShared(raw);
+        wipe(raw);
         finish(job->error() == QKeychain::NoError ? Failure::CorruptFile : Failure::KeychainUnavailable);
         return;
     }
     P2p::SecureBytes seed(kSeedSize);
     if (!seed.isValid()) {
-        wipeShared(raw);
+        wipe(raw);
         finish(Failure::Crypto);
         return;
     }
     std::copy(raw.cbegin(), raw.cend(), seed.data());
-    wipeShared(raw);
+    wipe(raw);
     adoptSeed(seed);
     if (!isUnlocked() || m_key->publicKey() != readInfo(infoPath()).publicKey) {
         m_key.reset();

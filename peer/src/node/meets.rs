@@ -6,7 +6,7 @@
 //! から引き取って復号し（start_meet_fetch）、招待文字列のときと同じ手順でつなぐ。合言葉には接続先が入らず、
 //! 協力ノードには預かったものの中身が分からない。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use libp2p::{identify, Multiaddr, PeerId};
 use rand::RngCore;
@@ -53,16 +53,39 @@ pub struct FetchResult {
     outcome: Outcome,
 }
 
+/// 引き取った合言葉キャッシュの上限（連続して inspectInvite した際に前の合言葉を消さない）
+const MAX_CACHED_MEETS: usize = 16;
+
 /// 協力ノードを使う合言葉の状態
 #[derive(Default)]
 pub struct Meets {
     /// 待ち合わせに対応した協力ノード（利用者が指定し、つながっているもの）
     pub nodes: Vec<PeerId>,
-    /// 引き取った招待（最後の1つ。確かめた（inspectInvite）後の接続に使う）
-    fetched: Option<Fetched>,
+    /// 引き取った招待（確かめた inspectInvite 後の接続に使う。複数保持し期限切れ・上限超えを掃除）
+    fetched: VecDeque<Fetched>,
     /// 引き取っている途中の合言葉（秘密）と、その結果を待っている要求。協力ノードは1回引き取られたら消すので、
     /// 同じ合言葉を続けて確かめられても、引き取りは1回にして、結果を全部の要求に返す
     inflight: HashMap<u64, Vec<Purpose>>,
+}
+
+impl Meets {
+    fn cache(&mut self, item: Fetched, now: u64) {
+        self.fetched.retain(|f| f.inv.expires_at > now && f.secret != item.secret);
+        while self.fetched.len() >= MAX_CACHED_MEETS {
+            self.fetched.pop_front();
+        }
+        self.fetched.push_back(item);
+    }
+
+    fn find(&self, secret: u64, now: u64) -> Option<&Fetched> {
+        self.fetched.iter().rev().find(|f| f.secret == secret && f.inv.expires_at > now)
+    }
+
+    fn take(&mut self, secret: u64, now: u64) -> Option<Fetched> {
+        self.fetched.retain(|f| f.inv.expires_at > now);
+        let idx = self.fetched.iter().rposition(|f| f.secret == secret)?;
+        self.fetched.remove(idx)
+    }
 }
 
 /// 待ち合わせを受け付けるピアか（Identify の protocols）
@@ -212,16 +235,12 @@ impl Node {
 
     /// この合言葉で引き取ってある招待（期限内のもの）
     pub(super) fn cached_meet(&self, code: &MeetCode) -> Option<&Fetched> {
-        self.meets
-            .fetched
-            .as_ref()
-            .filter(|f| f.secret == code.secret && f.inv.expires_at > unix_now())
+        self.meets.find(code.secret, unix_now())
     }
 
     /// この合言葉で引き取ってある招待を取り出す（接続に使う。1つの招待でつなげるのは1回）
     pub(super) fn take_cached_meet(&mut self, code: &MeetCode) -> Option<Fetched> {
-        self.cached_meet(code)?;
-        self.meets.fetched.take()
+        self.meets.take(code.secret, unix_now())
     }
 
     /// 合言葉の招待を協力ノードから引き取り始める（結果は Internal::MeetFetched で届く）
@@ -341,8 +360,52 @@ impl Node {
                 self.proceed(conn, start);
             }
             // 協力ノードは、1回引き取られたら消す。続く connectInvite で使えるように持っておく
-            (None, Ok(f)) => self.meets.fetched = Some(f),
+            (None, Ok(f)) => self.meets.cache(f, unix_now()),
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::arithmetic_side_effects)]
+mod tests {
+    use super::*;
+
+    fn dummy_fetched(secret: u64, expires_at: u64) -> Fetched {
+        Fetched {
+            secret,
+            inv: Invite {
+                peer_id: Vec::new(),
+                addrs: Vec::new(),
+                token: [0u8; 32],
+                expires_at,
+                network_id: [0u8; 32],
+            },
+            peer: PeerId::random(),
+            addrs: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn caches_multiple_passcodes_and_evicts_oldest() {
+        let mut meets = Meets::default();
+        meets.cache(dummy_fetched(1, 200), 100);
+        meets.cache(dummy_fetched(2, 200), 100);
+        // 2つ目を保存しても1つ目が消えず、両方取り出せる
+        assert!(meets.find(1, 100).is_some());
+        assert!(meets.find(2, 100).is_some());
+        assert_eq!(meets.take(1, 100).unwrap().secret, 1);
+        assert!(meets.find(1, 100).is_none());
+        assert_eq!(meets.take(2, 100).unwrap().secret, 2);
+
+        // 期限切れは返さず、上限超過時は最古から追い出す
+        meets.cache(dummy_fetched(99, 150), 100);
+        assert!(meets.find(99, 150).is_none());
+        for s in 10..=(10 + MAX_CACHED_MEETS as u64) {
+            meets.cache(dummy_fetched(s, 300), 100);
+        }
+        assert!(meets.find(10, 100).is_none());
+        assert!(meets.find(11, 100).is_some());
+        assert!(meets.find(10 + MAX_CACHED_MEETS as u64, 100).is_some());
     }
 }

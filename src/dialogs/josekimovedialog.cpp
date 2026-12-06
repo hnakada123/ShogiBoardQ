@@ -9,7 +9,6 @@
 #include "josekisettings.h"
 #include "enginemovevalidator.h"
 #include "shogiposition.h"
-#include "sfenreplay.h"
 
 #include <QDialogButtonBox>
 #include <QGroupBox>
@@ -227,7 +226,7 @@ void JosekiMoveDialog::updateValidation()
     m_buttonBox->button(QDialogButtonBox::Ok)->setEnabled(error.isEmpty());
     // 予想応手は着手後の局面の合法手から選ぶ
     const QString after = (!m_currentSfen.isEmpty() && isLegalMove(m_currentSfen, move()))
-        ? SfenReplay::positionAfter(m_currentSfen, move()) : QString();
+        ? Position::sfenAfter(m_currentSfen, move()) : QString();
     m_nextMoveInput->setCurrentSfen(after);
     m_nextMoveInput->setEnabled(!after.isEmpty());
     updateBoard(after);
@@ -250,7 +249,7 @@ void JosekiMoveDialog::updateBoard(const QString &after)
         m_board->showPosition(after, move(), true);
     } else if (hasNextMove) {
         m_guideLabel->setFullText(tr("指し手と予想応手が決まりました"));
-        m_board->showPosition(SfenReplay::positionAfter(after, next), next, false);
+        m_board->showPosition(Position::sfenAfter(after, next), next, false);
     } else {
         // 編集する指し手が局面に合わない（定跡ファイルの手）。誤りの文は入力欄の下に出す
         m_guideLabel->setFullText(QString());

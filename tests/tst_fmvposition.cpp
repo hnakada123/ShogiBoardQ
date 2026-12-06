@@ -24,7 +24,7 @@ class TestFmvPosition : public QObject
         QCOMPARE(pos.kingSq[1], rebuilt.kingSq[1]);
 
         for (int c = 0; c < 2; ++c) {
-            for (int pt = 0; pt < static_cast<int>(fmv::PieceType::PieceTypeNb); ++pt) {
+            for (int pt = 0; pt < kPieceKindCount; ++pt) {
                 QCOMPARE(pos.pieceOcc[c][pt], rebuilt.pieceOcc[c][pt]);
             }
         }
@@ -45,11 +45,11 @@ private slots:
         move.kind = fmv::MoveKind::Board;
         move.from = fmv::toSquare(6, 6);
         move.to = fmv::toSquare(6, 5);
-        move.piece = fmv::PieceType::Pawn;
+        move.piece = PieceKind::Pawn;
         move.promote = false;
 
         fmv::UndoState undo;
-        bool ok = pos.doMove(move, fmv::Color::Black, undo);
+        bool ok = pos.doMove(move, Turn::Black, undo);
         QVERIFY(ok);
 
         // 移動元は空、移動先に歩
@@ -58,7 +58,7 @@ private slots:
         verifyBitboardConsistency(pos);
 
         // undo
-        pos.undoMove(undo, fmv::Color::Black);
+        pos.undoMove(undo, Turn::Black);
         QCOMPARE(pos.board, original.board);
         verifyBitboardConsistency(pos);
     }
@@ -79,23 +79,23 @@ private slots:
         move.kind = fmv::MoveKind::Board;
         move.from = fmv::toSquare(4, 4);
         move.to = fmv::toSquare(4, 3);
-        move.piece = fmv::PieceType::Pawn;
+        move.piece = PieceKind::Pawn;
         move.promote = false;
 
         fmv::UndoState undo;
-        bool ok = pos.doMove(move, fmv::Color::Black, undo);
+        bool ok = pos.doMove(move, Turn::Black, undo);
         QVERIFY(ok);
 
         QCOMPARE(pos.board[fmv::toSquare(4, 3)], Piece::BlackPawn);
         QCOMPARE(pos.board[fmv::toSquare(4, 4)], Piece::None);
         // 持ち駒に歩が追加
-        QCOMPARE(pos.hand[0][static_cast<std::size_t>(fmv::HandType::Pawn)], 1);
+        QCOMPARE(pos.hand[0][static_cast<std::size_t>(PieceKind::Pawn)], 1);
         verifyBitboardConsistency(pos);
 
         // undo
-        pos.undoMove(undo, fmv::Color::Black);
+        pos.undoMove(undo, Turn::Black);
         QCOMPARE(pos.board, original.board);
-        QCOMPARE(pos.hand[0][static_cast<std::size_t>(fmv::HandType::Pawn)], 0);
+        QCOMPARE(pos.hand[0][static_cast<std::size_t>(PieceKind::Pawn)], 0);
         verifyBitboardConsistency(pos);
     }
 
@@ -115,11 +115,11 @@ private slots:
         move.kind = fmv::MoveKind::Board;
         move.from = fmv::toSquare(4, 3);
         move.to = fmv::toSquare(4, 2);
-        move.piece = fmv::PieceType::Pawn;
+        move.piece = PieceKind::Pawn;
         move.promote = true;
 
         fmv::UndoState undo;
-        bool ok = pos.doMove(move, fmv::Color::Black, undo);
+        bool ok = pos.doMove(move, Turn::Black, undo);
         QVERIFY(ok);
 
         // 成り歩（と金）
@@ -127,7 +127,7 @@ private slots:
         verifyBitboardConsistency(pos);
 
         // undo → 元に戻る
-        pos.undoMove(undo, fmv::Color::Black);
+        pos.undoMove(undo, Turn::Black);
         QCOMPARE(pos.board, original.board);
         verifyBitboardConsistency(pos);
     }
@@ -147,21 +147,21 @@ private slots:
         move.kind = fmv::MoveKind::Drop;
         move.from = fmv::kInvalidSquare;
         move.to = fmv::toSquare(4, 4);
-        move.piece = fmv::PieceType::Silver;
+        move.piece = PieceKind::Silver;
         move.promote = false;
 
         fmv::UndoState undo;
-        bool ok = pos.doMove(move, fmv::Color::Black, undo);
+        bool ok = pos.doMove(move, Turn::Black, undo);
         QVERIFY(ok);
 
         QCOMPARE(pos.board[fmv::toSquare(4, 4)], Piece::BlackSilver);
-        QCOMPARE(pos.hand[0][static_cast<std::size_t>(fmv::HandType::Silver)], 0);
+        QCOMPARE(pos.hand[0][static_cast<std::size_t>(PieceKind::Silver)], 0);
         verifyBitboardConsistency(pos);
 
         // undo
-        pos.undoMove(undo, fmv::Color::Black);
+        pos.undoMove(undo, Turn::Black);
         QCOMPARE(pos.board, original.board);
-        QCOMPARE(pos.hand[0][static_cast<std::size_t>(fmv::HandType::Silver)], 1);
+        QCOMPARE(pos.hand[0][static_cast<std::size_t>(PieceKind::Silver)], 1);
         verifyBitboardConsistency(pos);
     }
 
@@ -177,13 +177,13 @@ private slots:
         // 数手進める
         struct MoveSpec {
             fmv::Square from, to;
-            fmv::PieceType piece;
-            fmv::Color side;
+            PieceKind piece;
+            Turn side;
         };
         MoveSpec moves[] = {
-            { fmv::toSquare(6, 6), fmv::toSquare(6, 5), fmv::PieceType::Pawn,   fmv::Color::Black },
-            { fmv::toSquare(2, 2), fmv::toSquare(2, 3), fmv::PieceType::Pawn,   fmv::Color::White },
-            { fmv::toSquare(1, 7), fmv::toSquare(6, 2), fmv::PieceType::Bishop, fmv::Color::Black },
+            { fmv::toSquare(6, 6), fmv::toSquare(6, 5), PieceKind::Pawn,   Turn::Black },
+            { fmv::toSquare(2, 2), fmv::toSquare(2, 3), PieceKind::Pawn,   Turn::White },
+            { fmv::toSquare(1, 7), fmv::toSquare(6, 2), PieceKind::Bishop, Turn::Black },
         };
 
         fmv::UndoState undos[3];

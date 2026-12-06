@@ -60,3 +60,13 @@ std::optional<NyugyokuJudgement::Result> CsaGameChannel::declareNyugyoku()
     m_coordinator->declareWin();
     return std::nullopt;
 }
+
+void CsaGameChannel::setRecordSink(MatchRecordSink* sink)
+{
+    m_coordinator->setRecordSink(sink);
+}
+
+void CsaGameChannel::abandon()
+{
+    m_coordinator->stopGame();
+}

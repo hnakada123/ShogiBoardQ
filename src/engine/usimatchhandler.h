@@ -6,8 +6,8 @@
 
 #include <QElapsedTimer>
 #include <QObject>
-#include <QTimer>
 #include <QString>
+#include <QTimer>
 
 #include "matchtimesource.h"
 #include "usigotime.h"
@@ -16,7 +16,6 @@
 #include "usiposition.h"
 
 class UsiEngineSession;
-class UsiProtocolHandler;
 
 /// 対局でエンジンが指した手
 struct UsiMatchMove {
@@ -33,11 +32,10 @@ Q_DECLARE_METATYPE(UsiMatchMove)
  *
  * 手番のたびに時間の出どころ（MatchTimeSource。ローカル対局は対局時計、通信対局はサーバーの残り時間）から
  * 持ち時間を読んで go を送り、持ち時間の間に bestmove が届かなければ知らせる。
+ * エンジン初期化中に頼まれた着手・定跡手・即指し要求は型付きの保留状態として持ち、ready 時に実行する。
  * 指した後は、予想した相手の手で先読みを始める。予想が当たれば ponderhit で続け、外れれば次の探索を頼む
- * （探索の部品 UsiEngineSession が stop で先読みを回収し、その結果を捨ててから go を送る）。
- * 先読みの局面はこの部品だけが持つ（待ったなどで局面が変わったら forgetPonder() で捨てる）。
+ * （UsiEngineSession が stop で先読みを回収し、結果を捨ててから go を送る）。
  * 定跡手（requestBookMove）はエンジンに探索させず、待つ時間の後で同じ moveReady で知らせる。
- * 結果（指し手・投了・宣言勝ち）には指した側を添えて知らせる。
  */
 class UsiMatchHandler : public QObject
 {
@@ -51,18 +49,20 @@ public:
     /// 持ち時間を読む出どころ（非所有。無ければ時間の決まりのない対局として扱う）
     void setTimeSource(MatchTimeSource* source) { m_timeSource = source; }
 
-    /// 手番の探索を頼む。先読み中なら当たり・外れを判断する
+    /// 手番の探索を頼む。初期化中なら完了後に開始し、先読み中なら当たり・外れを判断する
     void requestMove(const UsiPosition& position);
     /**
      * @brief 手番で定跡手を指す（エンジンには探索させない）
      *
-     * 先読み中なら止める（返ってくる bestmove は捨てる）。delayMs 待ってから手番の時間を
-     * 精算し、moveReady で知らせる（評価値は無し）。持ち時間が待つ時間より短ければ、時間切れにならないよう縮める。
-     * 指した後は先読みしない。
+     * 初期化中なら完了後に開始する。先読み中なら止め、delayMs 待ってから手番の時間を
+     * 精算し、moveReady で知らせる（評価値は無し）。持ち時間が待つ時間より短ければ縮める。
      */
-    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs);
+    void requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs,
+                         const QString& label = QString());
     /// 定跡手を待っていれば、すぐ指す（「すぐ指させる」）。待っていなければ false
     bool playBookMoveNow();
+    /// 対局中の「すぐ指させる」。定跡手を待っていればすぐ指し、初期化待ち・探索中なら開始直後または直ちに stop を送る
+    void requestImmediateMove();
     void cancelAsync();
     /// 先読みの局面を捨てる（待った・中断の後など。次の手番の探索は先読みを外れとして扱う）
     void forgetPonder() { m_ponder = {}; }
@@ -71,6 +71,7 @@ public:
 
 signals:
     void moveReady(const UsiMatchMove& move);
+    void bookMovePresented(const QString& label);
     void resigned(Turn side);
     void declaredWin(Turn side);
     /// 持ち時間の間に bestmove が届かなかった
@@ -78,6 +79,7 @@ signals:
     void errorOccurred(const QString& message);
 
 private slots:
+    void onSessionReady();
     void onBestMoveReceived(const UsiBestMove& result);
     void onSearchTimeout();
     /// 定跡手の待つ時間が過ぎた
@@ -92,6 +94,8 @@ private:
     bool finishTurn();
 
     enum class Pending { None, Move, BookMove };
+    enum class PendingInit { None, Move, BookMove };
+
     Pending m_pending = Pending::None;
     UsiPosition m_position;
     UsiPosition m_ponder;
@@ -100,8 +104,15 @@ private:
     QTimer m_bookTimer;            ///< 定跡手を指すまでの待ち
     QElapsedTimer m_bookElapsed;   ///< 定跡手を頼まれてからの時間（考えた時間として知らせる）
 
-    UsiEngineSession* m_session = nullptr;           ///< 非所有（探索の依頼と切り替え）
-    UsiProtocolHandler* m_protocolHandler = nullptr; ///< 非所有（m_session の状態機械。先読みの当たりの判断）
+    // 初期化完了待ちの型付き保留要求（Usi::whenReady の代替）
+    PendingInit m_pendingInit = PendingInit::None;
+    bool m_immediateRequested = false;
+    UsiPosition m_initPosition;
+    UsiMove m_initBookMove;
+    int m_initBookDelayMs = 0;
+    QString m_initBookLabel;
+
+    UsiEngineSession* m_session = nullptr; ///< 非所有（探索の依頼と切り替え）
     MatchTimeSource* m_timeSource = nullptr;
     FixedTimeSource m_noTime;   ///< 出どころが無いとき（時間の決まりなし）
 };

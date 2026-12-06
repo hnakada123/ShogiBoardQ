@@ -62,13 +62,17 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 private:
+    struct RowMeta {
+        QString afterSfen;     ///< 定跡手を指した後の局面（予想応手の表記に使う）
+        QString derivedReply;  ///< 導いた応手（無い行は空）
+    };
+
     /// 予想応手が無い
     static bool hasNoReply(const JosekiMove &move);
 
     QString m_sfen;
     QList<JosekiMove> m_moves;
-    QStringList m_derivedReplies;  ///< 行ごとの導いた応手（無い行は空）
-    QStringList m_afterSfens;      ///< 行ごとの、定跡手を指した後の局面（予想応手の表記に使う）
+    QList<RowMeta> m_rowMeta;     ///< m_moves と常に同数で原子的に入れ替える行ごとの派生情報
     qint64 m_frequencyTotal = 0;  ///< 定跡手の出現頻度の合計（比率の分母）
     bool m_humanCanPlay = true;
 };

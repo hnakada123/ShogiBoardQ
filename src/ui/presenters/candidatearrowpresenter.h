@@ -18,7 +18,6 @@ class BoardArrowActions;
 class EngineSlots;
 class OperationPolicy;
 class JosekiBookSession;
-class MatchCoordinator;
 class ShogiEngineThinkingModel;
 class QAction;
 class Usi;
@@ -39,7 +38,6 @@ public:
     /// 矢印の元になる対局と検討（無いものは描かない）
     struct Deps {
         ShogiView* view = nullptr;                     ///< 矢印を描く盤（必須）
-        MatchCoordinator* match = nullptr;             ///< 終局したか（無ければ動作状態だけで決める）
         EngineSlots* engines = nullptr;                ///< 対局のエンジンの枠（探索中か・先読み中か）
         /// 枠 E1・E2 のエンジンの思考の表（対局の矢印の元）
         std::array<const ShogiEngineThinkingModel*, 2> thinking{};

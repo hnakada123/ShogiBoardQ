@@ -46,7 +46,18 @@ JosekiBookSession::JosekiBookSession(QObject *parent)
     connect(&m_importWatcher, &QFutureWatcher<JosekiImport::Result>::finished, this, &JosekiBookSession::onImportFinished);
 }
 
-JosekiBookSession::~JosekiBookSession() = default;
+JosekiBookSession::~JosekiBookSession()
+{
+    m_loadWatcher.disconnect(this);
+    m_saveWatcher.disconnect(this);
+    m_mergeBookWatcher.disconnect(this);
+    m_importWatcher.disconnect(this);
+    m_importWatcher.cancel();
+    if (m_loadWatcher.isRunning()) m_loadWatcher.waitForFinished();
+    if (m_saveWatcher.isRunning()) m_saveWatcher.waitForFinished();
+    if (m_mergeBookWatcher.isRunning()) m_mergeBookWatcher.waitForFinished();
+    if (m_importWatcher.isRunning()) m_importWatcher.waitForFinished();
+}
 
 namespace {
 
@@ -260,6 +271,7 @@ void JosekiBookSession::cancelDeferredLoad()
 
 void JosekiBookSession::newBook()
 {
+    if (isBusy()) return;
     cancelDeferredLoad();
     m_book.clear();
     m_filePath.clear();

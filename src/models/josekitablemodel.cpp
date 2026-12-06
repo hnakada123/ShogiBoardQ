@@ -5,7 +5,7 @@
 
 #include "kifupresentation.h"
 #include "plaintooltip.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 
 #include <QColor>
 #include <QLocale>
@@ -41,28 +41,35 @@ void JosekiTableModel::setMoves(const QString &sfen, const QList<JosekiMove> &mo
 {
     const int oldRows = static_cast<int>(m_moves.size());
     const int newRows = static_cast<int>(moves.size());
-    m_sfen = sfen;
-    m_humanCanPlay = humanCanPlay;
-    m_frequencyTotal = frequencyTotal(moves);
-    // 定跡手を指した後の局面（予想応手の表記と導いた応手に使う。表示のたびに指し直さない）
-    m_afterSfens.clear();
-    m_derivedReplies.clear();
+    const qint64 nextFrequencyTotal = frequencyTotal(moves);
+    // 定跡手を指した後の局面（予想応手の表記と導いた応手に使う。表示のたびに指し直さない）。
+    // beginRemoveRows / beginInsertRows の前にメンバを書き換えると、削除・挿入通知中の data() が不整合を起こすため、
+    // ローカルで組み立てて通知区間の中で原子的に差し替える
+    QList<RowMeta> nextMeta;
+    nextMeta.reserve(moves.size());
     for (const JosekiMove &move : moves) {
-        const QString after = SfenReplay::positionAfter(sfen, move.move);
-        m_afterSfens.append(after);
-        m_derivedReplies.append(leadingMoveAt && hasNoReply(move) ? leadingMoveAt(after) : QString());
+        const QString after = Position::sfenAfter(sfen, move.move);
+        const QString derived = leadingMoveAt && hasNoReply(move) ? leadingMoveAt(after) : QString();
+        nextMeta.append(RowMeta{after, derived});
     }
+    const auto commitState = [&]() {
+        m_sfen = sfen;
+        m_humanCanPlay = humanCanPlay;
+        m_frequencyTotal = nextFrequencyTotal;
+        m_moves = moves;
+        m_rowMeta = std::move(nextMeta);
+    };
     // 行の数だけを増減させ、残る行は中身を差し替える（列幅と表示位置は保つ）
     if (newRows < oldRows) {
         beginRemoveRows(QModelIndex(), newRows, oldRows - 1);
-        m_moves = moves;
+        commitState();
         endRemoveRows();
     } else if (newRows > oldRows) {
         beginInsertRows(QModelIndex(), oldRows, newRows - 1);
-        m_moves = moves;
+        commitState();
         endInsertRows();
     } else {
-        m_moves = moves;
+        commitState();
     }
     const int kept = qMin(oldRows, newRows);
     if (kept > 0) emit dataChanged(index(0, 0), index(kept - 1, ColumnCount - 1));
@@ -84,7 +91,8 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
     const JosekiMove &move = m_moves.at(index.row());
     const int column = index.column();
     // 予想応手が「なし」で、次の局面の定跡から応手を導けた行
-    const QString &derivedReply = m_derivedReplies.at(index.row());
+    const RowMeta &meta = m_rowMeta.at(index.row());
+    const QString &derivedReply = meta.derivedReply;
 
     if (role == Qt::TextAlignmentRole) {
         switch (column) {
@@ -117,7 +125,7 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
     case Play: return m_humanCanPlay ? tr("着手") : QString();
     case Move: return moveText(move.move, m_sfen);
     case NextMove: {
-        const QString &after = m_afterSfens.at(index.row());
+        const QString &after = meta.afterSfen;
         if (!derivedReply.isEmpty()) return derivedReplyText(moveText(derivedReply, after));
         return move.nextMove ? moveText(*move.nextMove, after) : tr("なし");
     }

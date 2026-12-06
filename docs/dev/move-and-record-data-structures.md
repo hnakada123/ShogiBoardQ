@@ -14,13 +14,12 @@ USI の指し手と1対1の値型と、座標・表記の対応表は1か所に�
 |---|---|---|
 | `UsiMove` / `BoardSquare` | `src/core/usimove.h` | USI の指し手（"7g7f"・"8h2b+"・"P*5e"）と1対1の値。成りも指し手の一部として持つ。`UsiMove::parse()` と `toString()` が USI の読み書きの唯一の実装 |
 | `BoardCoordinates` | `src/core/boardcoordinates.h` | 盤面表示の座標（1始まり、駒台は筋10・11、駒箱は筋12）と駒・`UsiMove` の対応。駒台の段と駒の並びはここだけで決める |
-| `Position::apply()` | `src/core/shogiposition.cpp` | `UsiMove` を局面の値に適用する（合法性は見ない）。読み筋の漢字化・1手の再生（`SfenReplay`）・棋譜の読み込み（`KifLineBuilder`）と書き出しが使う。駒打ちの扱いは `DropRule`（`RequireHand`・棋譜の読み込み用の `Lenient`） |
+| `Position::apply()` / `Position::sfenAfter()` | `src/core/shogiposition.cpp` | `UsiMove` を局面の値に適用する（合法性は見ない）。読み筋の漢字化・1手の再生（`sfenAfter()`）・棋譜の読み込み（`KifLineBuilder`）と書き出しが使う。駒打ちの扱いは `DropRule`（`RequireHand`・棋譜の読み込み用の `Lenient`） |
 | `ShogiBoard::replacePosition()` | `src/core/shogiboard.cpp` | 表示の盤の局面を置き換え、変わったマス・駒台・手番だけを知らせる。対局の着手（`GameBoard::commitMove()`）と局面編集の操作（`PositionEditRules`）が、次の局面を `Position` で作って渡す |
 | `MoveRecord::play()` | `src/kifu/moverecord.h` | 局面で手番の側が手を指し、指した手の棋譜の1行（`RecordEntry`。表記は `KifMoveText::format()`）を作る。棋譜の読み込み（`KifLineBuilder::addMove()`）と対局の着手（`GameBoard::commitMove()`）で共通 |
 | `GameBoard::applyMove()` | `src/game/gameboard.cpp` | 対局で指す。エンジンの手は合法手か確かめ、反則手は盤を変えずに断る（`std::nullopt`）。通信対局の手（サーバーが裁定する）は `applyRecordedMove()`、盤のクリック操作は盤の操作の `BoardInteractionController::moveFromClick()` が成りを選ばせて手にしてから `applyMove()` を通る。どれも指した手を `RecordEntry`（4.4）で返す |
 | `ShogiNotation` | `src/core/shoginotation.h` | 全角の筋・漢数字の段、駒の名前（指し手用は成香・成桂・成銀を2文字、局面図用は杏・圭・全）、CSA の駒種 |
 | `KifMoveText::format()` | `src/kifu/formats/kifmovetext.h` | 「▲７六歩(77)」「△同　銀(31)」「▲５五角打」の形の指し手。対局の棋譜・棋譜の読み込み（全形式。`KifLineBuilder` が指し手から作る）・通信対局・定跡・詰将棋の読み筋が使う |
-| `SfenReplay` | `src/core/sfenreplay.h` | 局面に USI の1手を指す（`applyLenient()`・`positionAfter()`。合法手かは確かめない）。局面は `Position` で持つ |
 | `KifLineBuilder` | `src/kifu/formats/kiflinebuilder.h` | 棋譜の読み込みで1本の手順（`RecordLine`）を組み立てる（全形式で共通。9.3）。手を指したその場で局面を進めて `RecordEntry` を作る |
 | `UsiPosition` | `src/core/usiposition.h` | エンジンに探索させる局面（開始局面・指し手の列・指した後の局面・直前の手）。`command()` が position コマンドを作り、`RecordLine::usiPosition()` が手順から作る |
 

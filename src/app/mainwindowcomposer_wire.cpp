@@ -27,7 +27,8 @@
 #include "enginedisplaypresenter.h"
 #include "evaluationgraphpresenter.h"
 #include "gameinfopane.h"
-#include "gamesession.h"
+#include "localgameuicontroller.h"
+#include "matchrecordsession.h"
 #include "boardinteractioncontroller.h"
 #include "boardmovecontroller.h"
 #include "analysisresultspanel.h"
@@ -154,21 +155,21 @@ void MainWindowComposer::connectBoard()
 void MainWindowComposer::connectGame()
 {
     MatchCoordinator* match = m_c.match;
-    GameSession* session = m_c.gameSession;
+    LocalGameUiController* localUi = m_c.localGameUi;
 
     connect(match, &MatchCoordinator::engineMovePlayed, m_c.evalGraph, &EvaluationGraphPresenter::plotEngineScore);
     connect(match, &MatchCoordinator::movesUndone, m_c.evalGraph, &EvaluationGraphPresenter::trimToPly);
     connect(match, &MatchCoordinator::resumeAvailabilityChanged,
             m_c.uiStatePolicy, &UiStatePolicyManager::refreshResumeAvailability);
 
-    connect(match, &MatchCoordinator::gameEnded, session, &GameSession::onGameEnded);
-    connect(match, &MatchCoordinator::gameOverMessage, session, &GameSession::showGameOverMessage);
-    connect(match, &MatchCoordinator::gameEndProcessed, session, &GameSession::onGameEndProcessed);
-    connect(match, &MatchCoordinator::gameInterrupted, session, &GameSession::onGameInterrupted);
+    connect(match, &MatchCoordinator::gameEnded, localUi, &LocalGameUiController::onGameEnded);
+    connect(match, &MatchCoordinator::gameOverMessage, localUi, &LocalGameUiController::showGameOverMessage);
+    connect(match, &MatchCoordinator::gameEndProcessed, localUi, &LocalGameUiController::onGameEndProcessed);
+    connect(match, &MatchCoordinator::gameInterrupted, localUi, &LocalGameUiController::onGameInterrupted);
 
     connect(m_c.consecutiveGames, &ConsecutiveGameSeries::nextGameReady,
-            session, &GameSession::startNextGame);
-    connect(session, &GameSession::gameStarting, m_c.engineDisplay, &EngineDisplayPresenter::clearEngineLogs);
+            localUi, &LocalGameUiController::startNextGame);
+    connect(localUi, &LocalGameUiController::gameStarting, m_c.engineDisplay, &EngineDisplayPresenter::clearEngineLogs);
 
     // 通信対局（棋譜と動作状態は司令塔が受け手と動作状態に書く。開始・終局の画面は CsaGameUiController）。
     // 盤で選んだ手は BoardMoveController が対局中の窓口（CsaGameChannel）からサーバーへ送り、着手のハイライトは
@@ -213,7 +214,7 @@ void MainWindowComposer::connectAnalysisAndUi()
     JosekiRegistrationController* registration = m_c.josekiRegistration;
     connect(m_c.branchEdit, &BranchTreeEditController::boardMoveRecorded,
             registration, &JosekiRegistrationController::recordBoardMove);
-    connect(m_c.gameSession, &GameSession::gameMoveRecorded, registration, &JosekiRegistrationController::recordBoardMove);
+    connect(m_c.recordSession, &MatchRecordSession::gameMoveRecorded, registration, &JosekiRegistrationController::recordBoardMove);
     // 思考の表・検討の表・棋譜解析の結果の表の右クリックに「定跡に登録」を足す
     connect(thinking, &ThinkingPanel::rowContextMenuAboutToShow,
             registration, &JosekiRegistrationController::onThinkingRowContextMenu);
@@ -239,7 +240,8 @@ void MainWindowComposer::connectAnalysisAndUi()
     md.dialogs = m_c.dialogLauncher;
     md.kifuFiles = m_c.kifuFileController;
     md.clipboard = m_c.kifuClipboard;
-    md.session = m_c.gameSession;
+    md.recordSession = m_c.recordSession;
+    md.localGameUi = m_c.localGameUi;
     md.csaUi = m_c.csaUi;
     md.p2pUi = m_c.p2pUi;
     md.menuWindow = m_c.menuWindowController;

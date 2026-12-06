@@ -5,7 +5,6 @@
 
 #include "logcategories.h"
 #include "usienginesession.h"
-#include "usiprotocolhandler.h"
 
 // ============================================================
 // 1局面の結果
@@ -56,8 +55,8 @@ EngineAnalysisRunner::EngineAnalysisRunner(UsiEngineSession* session, QObject* p
     connect(m_session, &UsiEngineSession::ready, this, &EngineAnalysisRunner::onSessionReady);
     connect(m_session, &UsiEngineSession::errorOccurred, this, &EngineAnalysisRunner::onSessionError);
     connect(m_session, &UsiEngineSession::searchTimedOut, this, &EngineAnalysisRunner::onNoResponse);
-    connect(m_session->handler(), &UsiProtocolHandler::infoReceived, this, &EngineAnalysisRunner::onInfo);
-    connect(m_session->handler(), &UsiProtocolHandler::bestMoveReceived, this, &EngineAnalysisRunner::onBestMove);
+    connect(m_session, &UsiEngineSession::infoReceived, this, &EngineAnalysisRunner::onInfo);
+    connect(m_session, &UsiEngineSession::bestMoveReceived, this, &EngineAnalysisRunner::onBestMove);
 }
 
 EngineAnalysisRunner::~EngineAnalysisRunner()
@@ -65,7 +64,6 @@ EngineAnalysisRunner::~EngineAnalysisRunner()
     if (!m_session) return;
     // 借りたエンジンは持ち主のもとに残るので、知らせを外してから終える
     disconnect(m_session, nullptr, this, nullptr);
-    disconnect(m_session->handler(), nullptr, this, nullptr);
     if (isRunning()) m_session->quit();
 }
 

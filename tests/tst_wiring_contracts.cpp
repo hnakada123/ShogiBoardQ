@@ -13,7 +13,8 @@
 #include "kifubranchtree.h"
 #include "kifurecordlistmodel.h"
 #include "livegamesession.h"
-#include "gamesession.h"
+#include "localgameuicontroller.h"
+#include "matchrecordsession.h"
 #include "matchcoordinator.h"
 #include "gameboard.h"
 #include "uistatepolicymanager.h"
@@ -26,7 +27,9 @@
 #include "evaluationgraphpresenter.h"
 #include "notificationpresenter.h"
 #include "playerinfopresenter.h"
+#include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
+#include "josekiwindowcontroller.h"
 
 class TestWiringContracts : public QObject {
     Q_OBJECT
@@ -39,7 +42,7 @@ class TestWiringContracts : public QObject {
         request.recordLine = p.navState->currentRecordLine();
         request.startNodeId = p.navState->currentNode()->nodeId();
         const std::optional<GameStartPlan> plan = GameStartOptionsBuilder::plan(request, error);
-        return plan && p.gameSession->startGame(*plan, /*beginSeries=*/true);
+        return plan && p.localGameUi->startGame(*plan, /*beginSeries=*/true);
     }
 
     QTemporaryDir m_config;
@@ -93,7 +96,7 @@ private slots:
         QCOMPARE(m_consistentMoves, 2);
         QCOMPARE(p.match->record().moveCount(), 2);
         QCOMPARE(p.navState->currentSfen(), p.match->record().lastSfen());
-        p.gameSession->undoTwoMoves();
+        p.localGameUi->undoTwoMoves();
         QCOMPARE(p.match->record().moveCount(), 0);
         QCOMPARE(p.liveGameSession->liveNode()->ply(), 0);
         QCOMPARE(p.navState->currentPly(), 0);
@@ -129,11 +132,11 @@ private slots:
                  TimeControlText::format(p.clock->timeControl(), false));
         QVERIFY(!headerValue(*p.document, GameInfoKeys::kStartDateTime).isEmpty());
 
-        p.gameSession->resign();
+        p.recordSession->resign();
         QVERIFY(m_endWasCommitted);
         QCOMPARE(p.kifuRecord->rowCount(), 2);
         QVERIFY(!headerValue(*p.document, GameInfoKeys::kEndDateTime).isEmpty());
-        p.gameSession->resign();
+        p.recordSession->resign();
         QCOMPARE(p.kifuRecord->rowCount(), 2);
         p.document->markSaved(QString());
     }
@@ -186,6 +189,42 @@ private slots:
         QVERIFY(!p.consecutiveGames->shouldStartNextGame());
         p.match->handleBreakOff();
         p.document->markSaved(QString());
+    }
+
+    /// 破棄時に共有基盤（AppActivityState 等）を参照するコントローラ群が、基盤より先に破棄される
+    void controllersDestroyBeforeActivityState()
+    {
+        QStringList destroyedOrder;
+        {
+            MainWindow window;
+            auto& composer = window.composer();
+            auto& p = composer.parts();
+            const auto watch = [&destroyedOrder](QObject* obj, const QString& tag) {
+                QObject::connect(obj, &QObject::destroyed, obj, [&destroyedOrder, tag]() { destroyedOrder.append(tag); });
+            };
+            watch(&composer.activity(), QStringLiteral("activity"));
+            watch(p.match, QStringLiteral("match"));
+            watch(p.boardMoves, QStringLiteral("boardMoves"));
+            watch(p.recordSession, QStringLiteral("recordSession"));
+            watch(p.localGameUi, QStringLiteral("localGameUi"));
+            watch(p.kifuNavController, QStringLiteral("kifuNavController"));
+            watch(p.uiStatePolicy, QStringLiteral("uiStatePolicy"));
+            watch(p.joseki, QStringLiteral("joseki"));
+        }
+        const qsizetype activityIdx = destroyedOrder.indexOf(QStringLiteral("activity"));
+        QVERIFY(activityIdx >= 0);
+        for (const QString& tag : {QStringLiteral("match"), QStringLiteral("boardMoves"),
+                                   QStringLiteral("recordSession"), QStringLiteral("localGameUi"),
+                                   QStringLiteral("kifuNavController"), QStringLiteral("uiStatePolicy"),
+                                   QStringLiteral("joseki")}) {
+            const qsizetype idx = destroyedOrder.indexOf(tag);
+            QVERIFY2(idx >= 0 && idx < activityIdx,
+                     qPrintable(QStringLiteral("%1 destroyed at %2, activity at %3").arg(tag).arg(idx).arg(activityIdx)));
+        }
+        // 上位層（uiStatePolicy・gameSession）→ プレゼンタ（joseki）→ 司令塔（match）→ 土台（kifuNavController）の順
+        QVERIFY(destroyedOrder.indexOf(QStringLiteral("uiStatePolicy")) < destroyedOrder.indexOf(QStringLiteral("joseki")));
+        QVERIFY(destroyedOrder.indexOf(QStringLiteral("joseki")) < destroyedOrder.indexOf(QStringLiteral("match")));
+        QVERIFY(destroyedOrder.indexOf(QStringLiteral("match")) < destroyedOrder.indexOf(QStringLiteral("kifuNavController")));
     }
 };
 QTEST_MAIN(TestWiringContracts)

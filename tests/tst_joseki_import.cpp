@@ -21,7 +21,7 @@
 #include "josekiimport.h"
 #include "josekiimportdialog.h"
 #include "josekisettings.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 
 namespace {
@@ -187,7 +187,7 @@ private slots:
         const QString hirate = SfenUtils::hirateSfen();
         session.addMove(hirate, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 25, 18, 4, QStringLiteral("元のコメント")});
         session.setModified(false);
-        const QString after = SfenReplay::positionAfter(hirate, QStringLiteral("7g7f"));
+        const QString after = Position::sfenAfter(hirate, QStringLiteral("7g7f"));
         const QList<JosekiImport::Move> moves{
             {hirate, QStringLiteral("7g7f"), 3, QStringLiteral("棋譜のコメント")},
             {after, QStringLiteral("3c3d"), 2, QStringLiteral("棋譜のコメント")},

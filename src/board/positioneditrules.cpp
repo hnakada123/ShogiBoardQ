@@ -38,11 +38,8 @@ bool isValidSquare(const QPoint& square)
 /// 盤の筋 file に、同じ側の歩 pawn があるか（exceptRank の段は数えない）。移動と巡回の二歩の判定で共通
 bool hasPawnOnFile(const Position& position, Piece pawn, int file, int exceptRank)
 {
-    if (pieceKind(pawn) != PieceKind::Pawn) return false;
-    for (int rank = 1; rank <= Position::kRanks; ++rank) {
-        if (rank != exceptRank && position.pieceAt(file, rank) == pawn) return true;
-    }
-    return false;
+    return pawn != Piece::None && pieceKind(pawn) == PieceKind::Pawn
+        && position.hasPawnOnFile(pieceSide(pawn), file, exceptRank);
 }
 /// source（移動元の駒）を dest（移動先の駒。駒台なら駒台の駒種）の上へ動かせるか
 bool canMove(const Position& position, Piece source, Piece dest, int fileFrom, int fileTo)

@@ -79,6 +79,13 @@ private:
     Ui::MainWindow& m_ui;
     AppActivityState m_activity;
     MainWindowComponents m_c;
+    // 共有基盤（m_activity・operationPolicy・gameChannels・sessionReset）を参照する非 QWidget 部品の所有親。
+    // QObject::deleteChildren は生成順（FIFO）で子を破棄するため、依存の低い層から高い層へメンバを分け、
+    // 宣言の逆順（LIFO）で上位コントローラ → プレゼンタ → 司令塔 → 土台 → 共有基盤の順に破棄させる
+    QObject m_ownedCoreControllers;
+    QObject m_ownedCoordinators;
+    QObject m_ownedPresenters;
+    QObject m_ownedUiControllers;
     bool m_shutdownDone = false;
 };
 

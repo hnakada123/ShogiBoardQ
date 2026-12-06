@@ -26,19 +26,19 @@ SennichiteDetector::Result SennichiteDetector::check(const QStringList& sfenReco
 
     if (occurrences.size() < kRepetitions) return Result::None;
 
-    // 4回以上出現 → 連続王手判定
-    const int thirdIdx  = occurrences.at(occurrences.size() - 2);  // 3回目
-    const int fourthIdx = occurrences.last();                       // 4回目（末尾）
+    // 4回以上出現 → 1回目の出現から4回目の出現までの全区間で連続王手判定（日本将棋連盟 対局規則 第8条）
+    const int firstIdx  = occurrences.at(occurrences.size() - kRepetitions);
+    const int fourthIdx = occurrences.last();
 
-    return checkContinuousCheck(sfenRecord, thirdIdx, fourthIdx);
+    return checkContinuousCheck(sfenRecord, firstIdx, fourthIdx);
 }
 
 SennichiteDetector::Result SennichiteDetector::checkContinuousCheck(
     const QStringList& sfenRecord,
-    int thirdIdx,
+    int firstIdx,
     int fourthIdx)
 {
-    // 3回目と4回目の間の局面を調べる
+    // 1回目と4回目の間の全局面を調べる
     // 各局面について王手判定を行い、一方の側が全て王手なら連続王手
     //
     // SFENの手番フィールド:
@@ -47,7 +47,7 @@ SennichiteDetector::Result SennichiteDetector::checkContinuousCheck(
     //
     // 「手番側の玉が王手されている」= 直前の相手の手が王手だった
 
-    if (fourthIdx - thirdIdx < 2) return Result::Draw;
+    if (fourthIdx - firstIdx < 2) return Result::Draw;
 
     Position board;
 
@@ -55,12 +55,12 @@ SennichiteDetector::Result SennichiteDetector::checkContinuousCheck(
     // 王手をかけた側の手番の局面まで分母に入れると、毎手王手でも成立しない
     int blackCheckCount = 0;   // 先手が王手をかけた回数（後手番で後手の玉が王手されている回数）
     int whiteCheckCount = 0;   // 後手が王手をかけた回数（先手番で先手の玉が王手されている回数）
-    int blackMoves = 0;        // thirdIdx と fourthIdx の間で先手が指した手の数（後手番の局面数）
+    int blackMoves = 0;        // firstIdx と fourthIdx の間で先手が指した手の数（後手番の局面数）
     int whiteMoves = 0;        // 同じく後手が指した手の数（先手番の局面数）
 
-    // thirdIdx+1 から fourthIdx までの局面を調べる
-    // thirdIdx+1 は3回目の出現の直後（次の手が指された局面）
-    for (int i = thirdIdx + 1; i <= fourthIdx; ++i) {
+    // firstIdx+1 から fourthIdx までの局面を調べる
+    // firstIdx+1 は1回目の出現の直後（次の手が指された局面）
+    for (int i = firstIdx + 1; i <= fourthIdx; ++i) {
         const std::optional<Position> position = Position::fromSfen(sfenRecord.at(i));
         if (!position) continue;
         board = *position;

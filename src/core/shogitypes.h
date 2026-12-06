@@ -11,10 +11,13 @@
 #include <cstdint>
 
 /// 手番を表す型安全な列挙型
-enum class Turn { Black, White };
+enum class Turn : std::uint8_t { Black = 0, White = 1 };
 
 /// 相手の手番
-inline Turn opponent(Turn t) { return t == Turn::Black ? Turn::White : Turn::Black; }
+constexpr Turn opponent(Turn t) noexcept { return t == Turn::Black ? Turn::White : Turn::Black; }
+
+/// 配列添字としての手番（Black=0, White=1）
+constexpr std::size_t turnIndex(Turn t) noexcept { return static_cast<std::size_t>(t); }
 
 /// ログ出力用（"Black" / "White"）
 inline QDebug operator<<(QDebug debug, Turn t)
@@ -39,8 +42,36 @@ enum class PieceKind : std::uint8_t {
 };
 /// 駒の種類の数
 inline constexpr int kPieceKindCount = 14;
+/// 持ち駒として打てる生駒の種類の数（歩〜飛の7種。玉は含まない）
+inline constexpr int kDropKindCount = 7;
 /// 持ち駒の表の駒の種類の数（歩〜玉。玉は持ち駒にできず、盤の玉を取った局面と駒箱の枚数のために数える）
 inline constexpr int kHandKindCount = 8;
+
+/// 持ち駒として打てる駒の種類か（歩〜飛）
+constexpr bool isDropKind(PieceKind kind) noexcept
+{
+    return static_cast<int>(kind) < kDropKindCount;
+}
+
+/// 成れる駒の種類か（歩・香・桂・銀・角・飛の生駒）
+constexpr bool isPromotableKind(PieceKind kind) noexcept
+{
+    return kind <= PieceKind::Rook && kind != PieceKind::Gold;
+}
+
+/// 駒の種類を成る（成れない種類はそのまま返す）
+constexpr PieceKind promotedKind(PieceKind kind) noexcept
+{
+    if (!isPromotableKind(kind)) return kind;
+    return static_cast<PieceKind>(static_cast<std::uint8_t>(kind) + (kind <= PieceKind::Silver ? 8 : 7));
+}
+
+/// 成駒の種類を元に戻す（生駒はそのまま返す）
+constexpr PieceKind demotedKind(PieceKind kind) noexcept
+{
+    if (kind < PieceKind::ProPawn) return kind;
+    return static_cast<PieceKind>(static_cast<std::uint8_t>(kind) - (kind <= PieceKind::ProSilver ? 8 : 7));
+}
 
 /**
  * @brief 駒（色と種類）

@@ -36,7 +36,7 @@
 #include "enginedisplaypresenter.h"
 #include "evaluationgraphpresenter.h"
 #include "evaluationseries.h"
-#include "gamesession.h"
+#include "matchrecordsession.h"
 #include "kifuloader.h"
 #include "matchcoordinator.h"
 #include "matchrecordsink.h"
@@ -1157,9 +1157,8 @@ private slots:
         tree.setRootSfen(SfenUtils::hirateSfen());
         KifuNavigationState nav(&tree);
         LiveGameSession live(&tree, &nav);
-        // 棋譜の受け手（本体と同じ GameSession。通信対局の棋譜を作り直して書くのに使う部品を渡す）
+        // 棋譜の受け手（本体と同じ MatchRecordSession。不要な司令塔を渡さずに構築できる）
         KifuDocument document(&tree);
-        MatchCoordinator match({&h.gc, &h.clock, &h.activity, &h.engines, &document});
         KifuLoader loader(&document);
         EvaluationChartWidget chart;
         EvaluationGraphPresenter graph({&chart, &nav, &live});
@@ -1169,15 +1168,11 @@ private slots:
         rd.kifuLoader = &loader;
         rd.evalGraph = &graph;
         SessionResetCoordinator reset(rd);
-        GameSession::Deps sd;
-        sd.activity = &h.activity;
-        sd.match = &match;
+        MatchRecordSession::Deps sd;
         sd.reset = &reset;
-        sd.navState = &nav;
         sd.liveSession = &live;
         sd.document = &document;
-        sd.csaGame = &h.coordinator;
-        GameSession recordService(sd);
+        MatchRecordSession recordService(sd);
         h.coordinator.setRecordSink(&recordService);
         QSignalSpy sounds(&h.gc, &GameBoard::piecePlaced);
 

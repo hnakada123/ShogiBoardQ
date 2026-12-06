@@ -239,8 +239,10 @@ set(UI_FILES
 set(SRC_APP
     src/app/applicationlogging.cpp
     src/app/applicationlogging.h
-    src/app/gamesession.cpp
-    src/app/gamesession.h
+    src/app/localgameuicontroller.cpp
+    src/app/localgameuicontroller.h
+    src/app/matchrecordsession.cpp
+    src/app/matchrecordsession.h
     src/app/mainwindow.cpp
     src/app/mainwindow.h
     src/app/mainwindowactions.cpp
@@ -290,8 +292,6 @@ set(SRC_CORE
     src/core/shogiposition.cpp
     src/core/shogiposition.h
     src/core/recordtime.h
-    src/core/sfenreplay.cpp
-    src/core/sfenreplay.h
     src/core/sfenutils.h
     src/core/shogiboard.cpp
     src/core/shogiboard.h
@@ -327,6 +327,8 @@ set(SRC_GAME
     src/game/humanvsenginestrategy.h
     src/game/humanvshumanstrategy.cpp
     src/game/humanvshumanstrategy.h
+    src/game/livematchdriver.cpp
+    src/game/livematchdriver.h
     src/game/matchautosave.h
     src/game/matchcoordinator.cpp
     src/game/matchcoordinator.h
@@ -595,8 +597,8 @@ set(SRC_ENGINE
     src/engine/usimatchhandler.cpp
     src/engine/usimatchhandler.h
     src/engine/usimessages.h
-    src/engine/usiprotocolhandler.cpp
-    src/engine/usiprotocolhandler.h
+    src/engine/usiprotocolmachine.cpp
+    src/engine/usiprotocolmachine.h
 )
 
 set(SRC_NETWORK
@@ -608,8 +610,6 @@ set(SRC_NETWORK
     src/network/gamechannels.h
     src/network/csagamecoordinator.cpp
     src/network/csagamecoordinator.h
-    src/network/csagamecoordinator_moves.cpp
-    src/network/csagamecoordinator_setup.cpp
     src/network/csagamesummary.cpp
     src/network/csagamesummary.h
     src/network/csagamesummaryreader.cpp

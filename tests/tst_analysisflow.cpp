@@ -145,7 +145,7 @@ public:
     /// エンジンが1行返したことにする
     void engineReplies(const QString& line) const
     {
-        const_cast<UsiProtocolHandler*>(usi->protocol())->onDataReceived(line);
+        usi->session()->injectLineForTesting(line);
     }
 
     RecordLine line() const { return KifuBranchTree::toRecordLine(tree.mainLine()); }

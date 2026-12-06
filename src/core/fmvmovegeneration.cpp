@@ -2,28 +2,52 @@
 /// @brief 合法手生成の実装
 
 #include "fmvlegalcore.h"
+
 #include "fmvattacks.h"
 #include "fmvlegalcore_internal.h"
 
 namespace fmv {
 
-using detail::typeAt;
 using detail::isDeadSquare;
-using detail::isPromotable;
 using detail::isPromotionZone;
 
 namespace {
+
 bool inBoard(int file, int rank) noexcept
 {
     return file >= 0 && file < kBoardSize && rank >= 0 && rank < kBoardSize;
 }
 
-void addBoardMoves(const EnginePosition& pos, Color side,
-                   Square from, PieceType pt,
-                   int df, int dr, bool isRay,
-                   MoveList& out) noexcept
+void pushBoardVariants(Turn side, Square from, Square to, PieceKind pt,
+                       bool allowDeadNonPromote, MoveList& out) noexcept
 {
-    int ci = static_cast<int>(side);
+    const int fromRank = squareRank(from);
+    const int toRank = squareRank(to);
+    const bool canPromote = isPromotableKind(pt)
+                            && (isPromotionZone(side, fromRank) || isPromotionZone(side, toRank));
+    const bool mandatory = !allowDeadNonPromote && isDeadSquare(side, pt, toRank);
+
+    Move m;
+    m.kind = MoveKind::Board;
+    m.from = from;
+    m.to = to;
+    m.piece = pt;
+    if (!mandatory) {
+        m.promote = false;
+        out.push(m);
+    }
+    if (canPromote) {
+        m.promote = true;
+        out.push(m);
+    }
+}
+
+void addBoardMoves(const EnginePosition& pos, Turn side,
+                   Square from, PieceKind pt,
+                   int df, int dr, bool isRay,
+                   bool allowDeadNonPromote, MoveList& out) noexcept
+{
+    const std::size_t ci = turnIndex(side);
     int file = squareFile(from) + df;
     int rank = squareRank(from) + dr;
 
@@ -31,37 +55,12 @@ void addBoardMoves(const EnginePosition& pos, Color side,
         if (!inBoard(f, r)) {
             return false;
         }
-        Square to = toSquare(f, r);
-        // 味方駒がいれば不可
+        const Square to = toSquare(f, r);
+        // 味方駒がいれば不可（レイ走査もここで止める）
         if (pos.colorOcc[ci].test(to)) {
-            return false;
+            return true;
         }
-
-        int fromRank = squareRank(from);
-        int toRank = r;
-        bool canPromote = isPromotable(pt)
-                          && (isPromotionZone(side, fromRank) || isPromotionZone(side, toRank));
-        bool mandatory = isDeadSquare(side, pt, toRank);
-
-        if (!mandatory) {
-            Move m;
-            m.kind = MoveKind::Board;
-            m.from = from;
-            m.to = to;
-            m.piece = pt;
-            m.promote = false;
-            out.push(m);
-        }
-        if (canPromote) {
-            Move m;
-            m.kind = MoveKind::Board;
-            m.from = from;
-            m.to = to;
-            m.piece = pt;
-            m.promote = true;
-            out.push(m);
-        }
-
+        pushBoardVariants(side, from, to, pt, allowDeadNonPromote, out);
         // レイ走査で相手駒に当たったら停止
         return pos.occupied.test(to);
     };
@@ -79,96 +78,111 @@ void addBoardMoves(const EnginePosition& pos, Color side,
     }
 }
 
-void generatePieceMoves(const EnginePosition& pos, Color side,
-                        Square from, PieceType pt,
-                        MoveList& out) noexcept
+void generatePieceMoves(const EnginePosition& pos, Turn side,
+                        Square from, PieceKind pt,
+                        bool allowDeadNonPromote, MoveList& out) noexcept
 {
-    int forward = (side == Color::Black) ? -1 : 1;
+    const int forward = (side == Turn::Black) ? -1 : 1;
 
     switch (pt) {
-    case PieceType::Pawn:
-        addBoardMoves(pos, side, from, pt, 0, forward, false, out);
+    case PieceKind::Pawn:
+        addBoardMoves(pos, side, from, pt, 0, forward, false, allowDeadNonPromote, out);
         break;
-    case PieceType::Lance:
-        addBoardMoves(pos, side, from, pt, 0, forward, true, out);
+    case PieceKind::Lance:
+        addBoardMoves(pos, side, from, pt, 0, forward, true, allowDeadNonPromote, out);
         break;
-    case PieceType::Knight:
-        addBoardMoves(pos, side, from, pt, -1, 2 * forward, false, out);
-        addBoardMoves(pos, side, from, pt,  1, 2 * forward, false, out);
+    case PieceKind::Knight:
+        addBoardMoves(pos, side, from, pt, -1, 2 * forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, 2 * forward, false, allowDeadNonPromote, out);
         break;
-    case PieceType::Silver:
-        addBoardMoves(pos, side, from, pt, -1, forward, false, out);
-        addBoardMoves(pos, side, from, pt,  0, forward, false, out);
-        addBoardMoves(pos, side, from, pt,  1, forward, false, out);
-        addBoardMoves(pos, side, from, pt, -1, -forward, false, out);
-        addBoardMoves(pos, side, from, pt,  1, -forward, false, out);
+    case PieceKind::Silver:
+        addBoardMoves(pos, side, from, pt, -1, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  0, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1, -forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, -forward, false, allowDeadNonPromote, out);
         break;
-    case PieceType::Gold:
-    case PieceType::ProPawn:
-    case PieceType::ProLance:
-    case PieceType::ProKnight:
-    case PieceType::ProSilver:
-        addBoardMoves(pos, side, from, pt, -1, forward, false, out);
-        addBoardMoves(pos, side, from, pt,  0, forward, false, out);
-        addBoardMoves(pos, side, from, pt,  1, forward, false, out);
-        addBoardMoves(pos, side, from, pt, -1, 0, false, out);
-        addBoardMoves(pos, side, from, pt,  1, 0, false, out);
-        addBoardMoves(pos, side, from, pt,  0, -forward, false, out);
+    case PieceKind::Gold:
+    case PieceKind::ProPawn:
+    case PieceKind::ProLance:
+    case PieceKind::ProKnight:
+    case PieceKind::ProSilver:
+        addBoardMoves(pos, side, from, pt, -1, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  0, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, forward, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1, 0, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, 0, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  0, -forward, false, allowDeadNonPromote, out);
         break;
-    case PieceType::King:
+    case PieceKind::King:
         for (int dr = -1; dr <= 1; ++dr) {
             for (int df = -1; df <= 1; ++df) {
                 if (df == 0 && dr == 0) {
                     continue;
                 }
-                addBoardMoves(pos, side, from, pt, df, dr, false, out);
+                addBoardMoves(pos, side, from, pt, df, dr, false, allowDeadNonPromote, out);
             }
         }
         break;
-    case PieceType::Bishop:
-        addBoardMoves(pos, side, from, pt, -1, -1, true, out);
-        addBoardMoves(pos, side, from, pt,  1, -1, true, out);
-        addBoardMoves(pos, side, from, pt, -1,  1, true, out);
-        addBoardMoves(pos, side, from, pt,  1,  1, true, out);
+    case PieceKind::Bishop:
+        addBoardMoves(pos, side, from, pt, -1, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1,  1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1,  1, true, allowDeadNonPromote, out);
         break;
-    case PieceType::Rook:
-        addBoardMoves(pos, side, from, pt, 0, -1, true, out);
-        addBoardMoves(pos, side, from, pt, 0,  1, true, out);
-        addBoardMoves(pos, side, from, pt, -1, 0, true, out);
-        addBoardMoves(pos, side, from, pt,  1, 0, true, out);
+    case PieceKind::Rook:
+        addBoardMoves(pos, side, from, pt, 0, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, 0,  1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1, 0, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, 0, true, allowDeadNonPromote, out);
         break;
-    case PieceType::Horse:
-        // 斜め走り
-        addBoardMoves(pos, side, from, pt, -1, -1, true, out);
-        addBoardMoves(pos, side, from, pt,  1, -1, true, out);
-        addBoardMoves(pos, side, from, pt, -1,  1, true, out);
-        addBoardMoves(pos, side, from, pt,  1,  1, true, out);
-        // 十字ステップ
-        addBoardMoves(pos, side, from, pt,  0, -1, false, out);
-        addBoardMoves(pos, side, from, pt,  0,  1, false, out);
-        addBoardMoves(pos, side, from, pt, -1,  0, false, out);
-        addBoardMoves(pos, side, from, pt,  1,  0, false, out);
+    case PieceKind::Horse:
+        addBoardMoves(pos, side, from, pt, -1, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1,  1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1,  1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  0, -1, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  0,  1, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1,  0, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1,  0, false, allowDeadNonPromote, out);
         break;
-    case PieceType::Dragon:
-        // 縦横走り
-        addBoardMoves(pos, side, from, pt, 0, -1, true, out);
-        addBoardMoves(pos, side, from, pt, 0,  1, true, out);
-        addBoardMoves(pos, side, from, pt, -1, 0, true, out);
-        addBoardMoves(pos, side, from, pt,  1, 0, true, out);
-        // 斜めステップ
-        addBoardMoves(pos, side, from, pt, -1, -1, false, out);
-        addBoardMoves(pos, side, from, pt,  1, -1, false, out);
-        addBoardMoves(pos, side, from, pt, -1,  1, false, out);
-        addBoardMoves(pos, side, from, pt,  1,  1, false, out);
+    case PieceKind::Dragon:
+        addBoardMoves(pos, side, from, pt, 0, -1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, 0,  1, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1, 0, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, 0, true, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1, -1, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1, -1, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt, -1,  1, false, allowDeadNonPromote, out);
+        addBoardMoves(pos, side, from, pt,  1,  1, false, allowDeadNonPromote, out);
         break;
-    default:
-        break;
+    }
+}
+
+void pushBoardAttackersTo(const EnginePosition& pos, Turn side, Square king, Square target, MoveList& out) noexcept
+{
+    Bitboard81 attackers = attackersTo(pos, target, side);
+    while (attackers.any()) {
+        const Square from = attackers.popFirst();
+        if (from == king) {
+            continue;
+        }
+        const Piece piece = pos.board[from];
+        if (piece == Piece::None) {
+            continue;
+        }
+        pushBoardVariants(side, from, target, pieceKind(piece), false, out);
     }
 }
 
 } // namespace
 
-void LegalCore::generateLegalMoves(EnginePosition& pos, Color side, MoveList& out) const
+void LegalCore::generatePiecePseudoMoves(const EnginePosition& pos, Turn side, Square from, PieceKind pt, MoveList& out)
+{
+    generatePieceMoves(pos, side, from, pt, /*allowDeadNonPromote=*/true, out);
+}
+
+void LegalCore::generateLegalMoves(EnginePosition& pos, Turn side, MoveList& out)
 {
     MoveList pseudo;
     pseudo.clear();
@@ -188,7 +202,7 @@ void LegalCore::generateLegalMoves(EnginePosition& pos, Color side, MoveList& ou
     }
 }
 
-int LegalCore::countLegalMoves(EnginePosition& pos, Color side) const
+int LegalCore::countLegalMoves(EnginePosition& pos, Turn side)
 {
     MoveList pseudo;
     pseudo.clear();
@@ -210,130 +224,58 @@ int LegalCore::countLegalMoves(EnginePosition& pos, Color side) const
     return legalCount;
 }
 
-void LegalCore::generateEvasionMoves(const EnginePosition& pos, Color side, MoveList& out) const
+void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out)
 {
-    int ci = static_cast<int>(side);
-    Square king = pos.kingSq[ci];
+    const std::size_t ci = turnIndex(side);
+    const Square king = pos.kingSq[ci];
     if (king == kInvalidSquare) {
         return;
     }
 
-    generatePieceMoves(pos, side, king, PieceType::King, out);
-    Bitboard81 checkers = attackersTo(pos, king, opposite(side));
+    generatePieceMoves(pos, side, king, PieceKind::King, /*allowDeadNonPromote=*/false, out);
+    Bitboard81 checkers = attackersTo(pos, king, opponent(side));
     if (checkers.count() != 1) {
         return; // 両王手は玉逃げのみ
     }
 
-    Square checkerSq = checkers.popFirst();
+    const Square checkerSq = checkers.popFirst();
+    pushBoardAttackersTo(pos, side, king, checkerSq, out);
 
-    Bitboard81 myPieces = pos.colorOcc[ci];
-    Bitboard81 tmp = myPieces;
-    while (tmp.any()) {
-        Square from = tmp.popFirst();
-        if (from == king) {
-            continue;
-        }
-        PieceType pt = typeAt(pos, from);
-        if (pt == PieceType::PieceTypeNb) {
-            continue;
-        }
-
-        int fromRank = squareRank(from);
-        int toRank = squareRank(checkerSq);
-        bool canPromote = isPromotable(pt)
-                          && (isPromotionZone(side, fromRank) || isPromotionZone(side, toRank));
-        bool mandatory = isDeadSquare(side, pt, toRank);
-
-        Move capMove;
-        capMove.kind = MoveKind::Board;
-        capMove.from = from;
-        capMove.to = checkerSq;
-        capMove.piece = pt;
-
-        if (!mandatory) {
-            capMove.promote = false;
-            out.push(capMove);
-        }
-        if (canPromote) {
-            capMove.promote = true;
-            out.push(capMove);
-        }
+    const Piece checkerPiece = pos.board[checkerSq];
+    if (checkerPiece == Piece::None) {
+        return;
     }
-
-    PieceType checkerType = typeAt(pos, checkerSq);
-    bool isSlider = (checkerType == PieceType::Lance || checkerType == PieceType::Bishop
-                     || checkerType == PieceType::Rook || checkerType == PieceType::Horse
-                     || checkerType == PieceType::Dragon);
+    const PieceKind checkerKind = pieceKind(checkerPiece);
+    const bool isSlider = (checkerKind == PieceKind::Lance || checkerKind == PieceKind::Bishop
+                           || checkerKind == PieceKind::Rook || checkerKind == PieceKind::Horse
+                           || checkerKind == PieceKind::Dragon);
     if (!isSlider) {
         return;
     }
 
-    int kf = squareFile(king);
-    int kr = squareRank(king);
-    int cf = squareFile(checkerSq);
-    int cr = squareRank(checkerSq);
-    int stepF = 0;
-    int stepR = 0;
-    if (cf < kf) stepF = 1;
-    else if (cf > kf) stepF = -1;
-    if (cr < kr) stepR = 1;
-    else if (cr > kr) stepR = -1;
+    const int kf = squareFile(king);
+    const int kr = squareRank(king);
+    const int cf = squareFile(checkerSq);
+    const int cr = squareRank(checkerSq);
+    const int stepF = (cf < kf) ? 1 : ((cf > kf) ? -1 : 0);
+    const int stepR = (cr < kr) ? 1 : ((cr > kr) ? -1 : 0);
 
-    int f = cf + stepF;
-    int r = cr + stepR;
-    while (f != kf || r != kr) {
-        Square between = toSquare(f, r);
+    for (int f = cf + stepF, r = cr + stepR; f != kf || r != kr; f += stepF, r += stepR) {
+        const Square between = toSquare(f, r);
 
-        // 盤上駒で合駒
-        Bitboard81 tmp2 = myPieces;
-        while (tmp2.any()) {
-            Square from = tmp2.popFirst();
-            if (from == king) {
-                continue;
-            }
-            PieceType pt = typeAt(pos, from);
-            if (pt == PieceType::PieceTypeNb) {
-                continue;
-            }
-
-            int fromRank = squareRank(from);
-            int toRank = squareRank(between);
-            bool canPromote = isPromotable(pt)
-                              && (isPromotionZone(side, fromRank) || isPromotionZone(side, toRank));
-            bool mandatory = isDeadSquare(side, pt, toRank);
-
-            Move interpose;
-            interpose.kind = MoveKind::Board;
-            interpose.from = from;
-            interpose.to = between;
-            interpose.piece = pt;
-
-            if (!mandatory) {
-                interpose.promote = false;
-                out.push(interpose);
-            }
-            if (canPromote) {
-                interpose.promote = true;
-                out.push(interpose);
-            }
-        }
+        // 盤上駒で合駒（between に利きがある玉以外の味方駒だけ）
+        pushBoardAttackersTo(pos, side, king, between, out);
 
         // 打ちで合駒
-        for (int hti = 0; hti < static_cast<int>(HandType::HandTypeNb); ++hti) {
+        for (int hti = 0; hti < kDropKindCount; ++hti) {
             if (pos.hand[ci][static_cast<std::size_t>(hti)] <= 0) {
                 continue;
             }
-            PieceType pt = pieceTypeOf(static_cast<HandType>(hti));
-            if (pt == PieceType::PieceTypeNb) {
+            const auto pt = static_cast<PieceKind>(hti);
+            if (isDeadSquare(side, pt, r)) {
                 continue;
             }
-
-            int toRank = squareRank(between);
-            int toFile = squareFile(between);
-            if (isDeadSquare(side, pt, toRank)) {
-                continue;
-            }
-            if (pt == PieceType::Pawn && detail::hasPawnOnFile(pos, side, toFile)) {
+            if (pt == PieceKind::Pawn && detail::hasPawnOnFile(pos, side, f)) {
                 continue;
             }
 
@@ -345,51 +287,44 @@ void LegalCore::generateEvasionMoves(const EnginePosition& pos, Color side, Move
             drop.promote = false;
             out.push(drop);
         }
-
-        f += stepF;
-        r += stepR;
     }
 }
 
-void LegalCore::generateNonEvasionMoves(const EnginePosition& pos, Color side, MoveList& out) const
+void LegalCore::generateNonEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out)
 {
-    int ci = static_cast<int>(side);
-    Bitboard81 myPieces = pos.colorOcc[ci];
+    Bitboard81 myPieces = pos.colorOcc[turnIndex(side)];
     while (myPieces.any()) {
-        Square from = myPieces.popFirst();
-        PieceType pt = typeAt(pos, from);
-        if (pt == PieceType::PieceTypeNb) {
+        const Square from = myPieces.popFirst();
+        const Piece piece = pos.board[from];
+        if (piece == Piece::None) {
             continue;
         }
-        generatePieceMoves(pos, side, from, pt, out);
+        generatePieceMoves(pos, side, from, pieceKind(piece), /*allowDeadNonPromote=*/false, out);
     }
 }
 
-void LegalCore::generateDropMoves(const EnginePosition& pos, Color side, MoveList& out) const
+void LegalCore::generateDropMoves(const EnginePosition& pos, Turn side, MoveList& out)
 {
-    int ci = static_cast<int>(side);
+    const std::size_t ci = turnIndex(side);
 
-    for (int hti = 0; hti < static_cast<int>(HandType::HandTypeNb); ++hti) {
+    for (int hti = 0; hti < kDropKindCount; ++hti) {
         if (pos.hand[ci][static_cast<std::size_t>(hti)] <= 0) {
             continue;
         }
-        PieceType pt = pieceTypeOf(static_cast<HandType>(hti));
-        if (pt == PieceType::PieceTypeNb) {
-            continue;
-        }
+        const auto pt = static_cast<PieceKind>(hti);
 
         for (int sq = 0; sq < kSquareNb; ++sq) {
-            auto s = static_cast<Square>(sq);
+            const auto s = static_cast<Square>(sq);
             if (pos.occupied.test(s)) {
                 continue;
             }
 
-            int toRank = squareRank(s);
-            int toFile = squareFile(s);
+            const int toRank = squareRank(s);
+            const int toFile = squareFile(s);
             if (isDeadSquare(side, pt, toRank)) {
                 continue;
             }
-            if (pt == PieceType::Pawn && detail::hasPawnOnFile(pos, side, toFile)) {
+            if (pt == PieceKind::Pawn && detail::hasPawnOnFile(pos, side, toFile)) {
                 continue;
             }
 
@@ -404,7 +339,7 @@ void LegalCore::generateDropMoves(const EnginePosition& pos, Color side, MoveLis
     }
 }
 
-bool LegalCore::hasAnyLegalMove(EnginePosition& pos, Color side) const
+bool LegalCore::hasAnyLegalMove(EnginePosition& pos, Turn side)
 {
     MoveList pseudo;
     pseudo.clear();
@@ -418,7 +353,6 @@ bool LegalCore::hasAnyLegalMove(EnginePosition& pos, Color side) const
 
     for (int i = 0; i < pseudo.size; ++i) {
         const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
-        // 王手回避候補には利きのない移動も含むため、駒の動きから検証する。
         if (isLegalAfterDoUndo(pos, side, m)) {
             return true;
         }

@@ -2,12 +2,11 @@
 #define FMVCONVERTER_H
 
 /// @file fmvconverter.h
-/// @brief Qt型 ←→ エンジン内部型の境界変換
+/// @brief Position / UsiMove ←→ エンジン内部型の境界変換
 
-
-#include "shogitypes.h"
 #include "fmvposition.h"
 #include "fmvtypes.h"
+#include "shogitypes.h"
 #include "usimove.h"
 
 class Position;
@@ -31,8 +30,6 @@ public:
                              Turn turn,
                              const EnginePosition& pos,
                              const UsiMove& move);
-
-    static Color toColor(Turn t) noexcept;
 
     /// 内部の指し手を USI の指し手にする
     static UsiMove toUsiMove(const Move& m);

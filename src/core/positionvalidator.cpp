@@ -10,19 +10,21 @@
 
 namespace PositionValidator {
 
-Problem boardProblem(const Position& position)
+namespace {
+
+Problem inspectBoard(const Position& position, bool* blackKing, bool* whiteKing)
 {
     std::array<int, kHandKindCount> totals{};
     std::array<int, 2> kings{};
-    for (int file = 1; file <= 9; ++file) {
-        for (int rank = 1; rank <= 9; ++rank) {
-            const Piece piece = position.pieceAt(file, rank);
-            if (piece == Piece::None) continue;
-            const PieceKind kind = pieceKind(demote(piece));
-            ++totals[static_cast<size_t>(kind)];
-            if (kind == PieceKind::King) ++kings[pieceSide(piece) == Turn::Black ? 0 : 1];
-        }
+    for (const Piece piece : position.squares()) {
+        if (piece == Piece::None) continue;
+        const PieceKind kind = pieceKind(demote(piece));
+        ++totals[static_cast<size_t>(kind)];
+        if (kind == PieceKind::King) ++kings[turnIndex(pieceSide(piece))];
     }
+    if (blackKing) *blackKing = kings[0] > 0;
+    if (whiteKing) *whiteKing = kings[1] > 0;
+
     for (const Turn side : {Turn::Black, Turn::White}) {
         for (const PieceKind kind : PieceRules::kHandOrder)
             totals[static_cast<size_t>(kind)] += position.handCount(makePiece(side, kind));
@@ -35,18 +37,23 @@ Problem boardProblem(const Position& position)
     return Problem::None;
 }
 
+} // namespace
+
+Problem boardProblem(const Position& position)
+{
+    return inspectBoard(position, nullptr, nullptr);
+}
+
 Report check(const Position& position)
 {
     Report report;
-    report.blackKing = position.countOnBoard(makePiece(Turn::Black, PieceKind::King)) > 0;
-    report.whiteKing = position.countOnBoard(makePiece(Turn::White, PieceKind::King)) > 0;
-    report.problem = boardProblem(position);
+    report.problem = inspectBoard(position, &report.blackKing, &report.whiteKing);
     if (report.problem != Problem::None) return report;
 
     const Turn mover = position.sideToMove();
-    const EngineMoveValidator::Context context = EngineMoveValidator::load(position, mover);
-    report.inCheck = EngineMoveValidator::checkCount(context) > 0;
-    report.opponentInCheck = EngineMoveValidator::isInCheck(position, opponent(mover));
+    EngineMoveValidator::Context context = EngineMoveValidator::load(position, mover);
+    report.inCheck = EngineMoveValidator::checkCount(context, mover) > 0;
+    report.opponentInCheck = EngineMoveValidator::checkCount(context, opponent(mover)) > 0;
     report.legalMoveCount = EngineMoveValidator::legalMoveCount(context);
     if (report.opponentInCheck) report.problem = Problem::OpponentInCheck;
     return report;

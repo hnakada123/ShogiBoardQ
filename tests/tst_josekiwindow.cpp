@@ -42,7 +42,7 @@
 #include "kifupresentation.h"
 #include "notationstyle.h"
 #include "recordline.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiview.h"
@@ -653,7 +653,7 @@ void TestJosekiWindow::testMergeRegistersWithoutSaving()
     QVERIFY(!session.isBusy());
     QVERIFY(!table->cellWidget(1, 2)->isEnabled());
     QCOMPARE(table->item(1, 3)->text(), QStringLiteral("✓登録済"));
-    const QString after = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
+    const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     const JosekiMove added = session.movesAt(after).constFirst();
     QCOMPARE(added.move, QStringLiteral("3c3d"));
     QCOMPARE(added.frequency, 1);
@@ -688,9 +688,9 @@ void TestJosekiWindow::testMergeRegisterAllSkipsRegistered()
     for (int row = 0; row < table->rowCount(); ++row) QVERIFY(!table->cellWidget(row, 2)->isEnabled());
     QVERIFY(!all->isEnabled());
     QCOMPARE(session.movesAt(initialSfen()).constFirst().frequency, 1);  // 登録済みの手は数えない
-    const QString after1 = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
+    const QString after1 = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     QCOMPARE(session.movesAt(after1).constFirst().move, QStringLiteral("3c3d"));
-    const QString after2 = SfenReplay::positionAfter(after1, QStringLiteral("3c3d"));
+    const QString after2 = Position::sfenAfter(after1, QStringLiteral("3c3d"));
     QCOMPARE(session.movesAt(after2).constFirst().move, QStringLiteral("2g2f"));
     QVERIFY(session.isModified());
 }
@@ -1262,7 +1262,7 @@ void TestJosekiWindow::acceptMoveAfterPositionChange()
     QVERIFY(dialog);
     auto *window = qobject_cast<JosekiWindow*>(dialog->parentWidget());
     QVERIFY(window);
-    const QString afterMove = SfenReplay::positionAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f"));
+    const QString afterMove = Position::sfenAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f"));
     QVERIFY(!afterMove.isEmpty());
     window->setCurrentSfen(afterMove);
     setMoves(*dialog, QStringLiteral("7g7f"));
@@ -1289,7 +1289,7 @@ void TestJosekiWindow::editMoveAfterPositionChange()
     QVERIFY(dialog);
     auto *window = qobject_cast<JosekiWindow*>(dialog->parentWidget());
     QVERIFY(window);
-    window->setCurrentSfen(SfenReplay::positionAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f")));
+    window->setCurrentSfen(Position::sfenAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f")));
     JosekiMove edited = dialog->entry();
     edited.value = 99;
     dialog->setEntry(edited);
@@ -1302,7 +1302,7 @@ void TestJosekiWindow::confirmDeleteAfterPositionChange()
     QVERIFY(box);
     auto *window = qobject_cast<JosekiWindow*>(box->parentWidget());
     QVERIFY(window);
-    window->setCurrentSfen(SfenReplay::positionAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f")));
+    window->setCurrentSfen(Position::sfenAfter(SfenUtils::hirateSfen(), QStringLiteral("2g2f")));
     box->button(QMessageBox::Yes)->click();
 }
 
@@ -1384,7 +1384,7 @@ void TestJosekiWindow::testDerivedReplyFollowsNextPosition()
     QCOMPARE(next(Qt::DisplayRole).toString(), QStringLiteral("なし"));
 
     // ▲７六歩の後の局面に △８四歩（出現頻度1）と △３四歩（出現頻度5）を登録する
-    const QString after = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
+    const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     session.addMove(after, {QStringLiteral("8c8d"), QStringLiteral("none"), 0, 0, 1, {}});
     session.addMove(after, {QStringLiteral("3c3d"), QStringLiteral("none"), 0, 0, 5, {}});
     window.updateJosekiDisplay();
@@ -1564,7 +1564,7 @@ void TestJosekiWindow::testExpandAndDeviation()
     JosekiWindow &window = panel.window;
     QVERIFY(seedWindow(window, m_tempDir.filePath(QStringLiteral("expand.db"))));
     QVERIFY(window.m_expandButton->isEnabled());
-    window.setCurrentSfen(SfenReplay::positionAfter(initialSfen(), QStringLiteral("2g2f")));
+    window.setCurrentSfen(Position::sfenAfter(initialSfen(), QStringLiteral("2g2f")));
     QVERIFY(!window.m_expandButton->isEnabled());
     window.setCurrentSfen(initialSfen());
 
@@ -1715,7 +1715,7 @@ void TestJosekiWindow::testSfenRowKeepsTablePosition()
     QVERIFY(window.m_sfenLabel->width() >= window.m_sfenLabel->fontMetrics().horizontalAdvance(initialSfen()));
 
     // 登録のない局面
-    const QString after = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
+    const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     window.setCurrentSfen(after);
     QCoreApplication::processEvents();
     QVERIFY(window.m_sfenLabel->toolTip().contains(QStringLiteral("該当なし")));
@@ -1776,7 +1776,7 @@ void TestJosekiWindow::testBoardEntersMoveAndReply()
     QCOMPARE(dialog.entry().nextMove, std::nullopt);
     QVERIFY(ok->isEnabled());
     QVERIFY(guide->fullText() != moveGuide);
-    const QString after = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
+    const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
     QCOMPARE(view->board()->toSfen(), after);
     QCOMPARE(view->board()->currentPlayer(), Turn::White);
 
@@ -1788,7 +1788,7 @@ void TestJosekiWindow::testBoardEntersMoveAndReply()
     playOnBoard(dialog, QPoint(3, 3), QPoint(3, 4));
     QCOMPARE(dialog.entry().move, QStringLiteral("7g7f"));
     QCOMPARE(dialog.entry().nextMove.value_or(QString()), QStringLiteral("3c3d"));
-    QCOMPARE(view->board()->toSfen(), SfenReplay::positionAfter(after, QStringLiteral("3c3d")));
+    QCOMPARE(view->board()->toSfen(), Position::sfenAfter(after, QStringLiteral("3c3d")));
 
     // 両方決まったら盤では指せない
     playOnBoard(dialog, QPoint(2, 7), QPoint(2, 6));
@@ -1803,7 +1803,7 @@ void TestJosekiWindow::testBoardEntersMoveAndReply()
 
     // 一覧で選んだ手も盤に出る
     replies->setCurrentIndex(replies->findData(QStringLiteral("3c3d")));
-    QCOMPARE(view->board()->toSfen(), SfenReplay::positionAfter(after, QStringLiteral("3c3d")));
+    QCOMPARE(view->board()->toSfen(), Position::sfenAfter(after, QStringLiteral("3c3d")));
 
     // 指し手を指し直すと予想応手も取り消して、登録する局面に戻る
     clickRetry(dialog, QStringLiteral("moveInput"));
@@ -1842,8 +1842,8 @@ void TestJosekiWindow::testEditBoardKeepsMove()
     dialog.setCurrentSfen(initialSfen());
     setMoves(dialog, QStringLiteral("7g7f"), QStringLiteral("8c8d"));
     ShogiView *view = boardViewOf(dialog);
-    const QString after = SfenReplay::positionAfter(initialSfen(), QStringLiteral("7g7f"));
-    QCOMPARE(view->board()->toSfen(), SfenReplay::positionAfter(after, QStringLiteral("8c8d")));
+    const QString after = Position::sfenAfter(initialSfen(), QStringLiteral("7g7f"));
+    QCOMPARE(view->board()->toSfen(), Position::sfenAfter(after, QStringLiteral("8c8d")));
 
     // 編集で変えられるのは予想応手だけ
     clickRetry(dialog, QStringLiteral("nextMoveInput"));

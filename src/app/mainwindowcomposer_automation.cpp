@@ -40,7 +40,7 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath)
     }
 #endif
 
-    auto* server = new AutomationServer(&m_window);
+    auto* server = new AutomationServer(&m_ownedUiControllers);
 
     AutomationContext ctx;
     ctx.mainWindow = &m_window;

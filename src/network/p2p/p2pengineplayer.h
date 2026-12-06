@@ -9,6 +9,7 @@
 
 #include "matchtimesource.h"
 #include "usimatchhandler.h"
+#include "usiposition.h"
 
 class EngineSlots;
 class MatchEngineSeat;
@@ -41,7 +42,7 @@ public:
     /// 対局を始める（局面と持ち時間は、この対局の手順から作る。match は非所有で、手放すまで生きていること）
     void beginMatch(const P2p::Match* match);
     /// 指し手を頼む（同じ局面では1回だけ）。自分の手番で確認待ちの手がないことは、呼ぶ側が確かめる
-    void requestMove();
+    void requestMove(const UsiPosition& position, qint64 ply);
     /// 考えている手をすぐ指させる
     void moveNow();
     /// 考えている指し手を、もう受けない（人が投了したとき）

@@ -48,6 +48,8 @@ public:
 
     /// 文書を編集する画面を足す（対局情報欄・コメント欄。確定と「入力中か」は足した画面すべてに聞く）
     void addPendingEditor(Hooks hooks) { m_editors.append(std::move(hooks)); }
+    /// 登録した編集画面のコールバックを外す（終了時にコントローラより長く残る文書から参照を断つ）
+    void clearPendingEditors() { m_editors.clear(); }
     /// 画面で入力中の内容（対局情報欄のセル・コメント欄の未更新の本文）を文書に確定する。保存・書き出しの前に呼ぶ
     void commitPendingEdits() const;
 

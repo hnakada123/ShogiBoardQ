@@ -7,12 +7,13 @@
 #include <QObject>
 #include <QProcess>
 #include <QString>
+#include <QTimer>
 #include <memory>
 
 /**
  * @brief 将棋エンジンのプロセスの起動・終了と、1行ずつの送受信
  *
- * USI の解釈はしない（UsiProtocolHandler）。stopProcessAsync はプロセスを手放して quit を書き、
+ * USI の解釈はしない（UsiProtocolMachine / UsiEngineSession）。stopProcessAsync はプロセスを手放して quit を書き、
  * 応答がなければ terminate・kill まで進める。手放した後のプロセスの出力は受け取らない。
  */
 class EngineProcessManager : public QObject
@@ -33,8 +34,8 @@ public:
     bool isRunning() const;
     QString currentEnginePath() const { return m_currentEnginePath; }
 
-    /// 1行送り、commandSent で知らせる
-    void sendCommand(const QString& command);
+    /// 1行送り、成功すれば commandSent で知らせて true（未起動・改行含む・書込失敗は false）
+    bool sendCommand(const QString& command);
 
     /// ログに出す識別（"E1"・"black"・エンジン名）
     void setLogIdentity(const QString& engineTag, const QString& sideTag, const QString& engineName = QString());
@@ -63,6 +64,7 @@ private:
     void scheduleMoreReading();
 
     std::unique_ptr<QProcess> m_process;
+    QTimer m_readMoreTimer;
     QString m_currentEnginePath;
     QString m_logEngineTag;
     QString m_logSideTag;

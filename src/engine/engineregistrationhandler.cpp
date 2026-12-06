@@ -2,10 +2,8 @@
 /// @brief エンジン登録ハンドラクラスの実装（usi〜usiok の問い合わせ・オプションの解析・設定の保存）
 
 #include "engineregistrationhandler.h"
-#include "engineprocessmanager.h"
 #include "usienginesession.h"
 #include "usilineparser.h"
-#include "usiprotocolhandler.h"
 #include "engineprofilestore.h"
 #include "logcategories.h"
 #include <QFileInfo>
@@ -21,7 +19,6 @@ EngineRegistrationHandler::EngineRegistrationHandler(QObject *parent)
     , m_probe(new UsiEngineSession(this))
 {
     m_probe->setInitializationTimeoutMs(kUsiOkTimeoutMs);
-    connect(m_probe->process(), &EngineProcessManager::processStarted, this, &EngineRegistrationHandler::onProbeStarted);
     connect(m_probe, &UsiEngineSession::ready, this, &EngineRegistrationHandler::onProbeReady);
     connect(m_probe, &UsiEngineSession::errorOccurred, this, &EngineRegistrationHandler::onProbeError);
 }
@@ -62,7 +59,6 @@ void EngineRegistrationHandler::startRegistration(const QString& filePath)
     m_engineIdName.clear();
     m_engineIdAuthor.clear();
     m_optionLines.clear();
-    m_processStarted = false;
 
     if (!QFileInfo(filePath).isFile()) {
         setError(tr("エンジンファイルが見つかりません: %1").arg(filePath));
@@ -94,17 +90,11 @@ bool EngineRegistrationHandler::isRegistrationInProgress() const
     return m_registrationInProgress;
 }
 
-void EngineRegistrationHandler::onProbeStarted()
-{
-    m_processStarted = true;
-}
-
 void EngineRegistrationHandler::onProbeReady()
 {
-    const UsiProtocolHandler* handler = m_probe->handler();
-    const QString engineName = handler->reportedEngineName();
-    const QString engineAuthor = handler->reportedEngineAuthor();
-    const QStringList optionLines = handler->reportedOptionLines();
+    const QString engineName = m_probe->reportedEngineName();
+    const QString engineAuthor = m_probe->reportedEngineAuthor();
+    const QStringList optionLines = m_probe->reportedOptionLines();
     m_probe->quit();
     if (engineName.trimmed().isEmpty()) {
         setRegistrationInProgress(false);
@@ -119,8 +109,9 @@ void EngineRegistrationHandler::onProbeError(const QString& message)
     if (!m_registrationInProgress) return;
     qCWarning(lcEngine) << "engine registration failed:" << message;
     setRegistrationInProgress(false);
-    setError(m_processStarted ? tr("エンジンからの応答がタイムアウトしました")
-                              : tr("エンジンの起動に失敗しました: %1").arg(m_fileName));
+    setError(m_probe->lastErrorKind() == UsiErrorKind::HandshakeTimeout
+                 ? tr("エンジンからの応答がタイムアウトしました")
+                 : tr("エンジンの起動に失敗しました: %1").arg(m_fileName));
 }
 
 void EngineRegistrationHandler::registerEngine(const QString& engineName, const QString& engineAuthor,

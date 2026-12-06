@@ -60,6 +60,7 @@ private slots:
     void humanVsEngine_engineStartFailure_breaksOffAfterStart();
     void engineVsEngine_engineStartFailure_breaksOffOnce();
     void humanVsEngine_engineExit_breaksOff();
+    void resumeAfterBreakOffDuringEngineInit_startsClock();
 };
 
 namespace {
@@ -482,6 +483,39 @@ void Tst_MatchCoordinator::humanVsEngine_engineExit_breaksOff()
     QVERIFY2(h.lastMessageText().contains(QStringLiteral("Engine exited unexpectedly.")),
              qPrintable(h.lastMessageText()));
     QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::BreakOff);
+}
+
+void Tst_MatchCoordinator::resumeAfterBreakOffDuringEngineInit_startsClock()
+{
+    MatchHarness h;
+    MatchCoordinator::StartOptions opt =
+        humanVsEngine(false, MatchHarness::mockEnginePath(), QStringLiteral("SlowEngine"));
+    opt.time.rules.black.mainMs = 60'000;
+    opt.time.rules.white.mainMs = 60'000;
+    {
+        // 後手エンジンの初期化中に人間が初手を指して中断すると、修正前は m_waitingForEngines が true のまま残留していた
+        const ScopedEnv slowInit("SBQ_MATCH_INIT_DELAY_MS", "400");
+        h.start(opt);
+        QVERIFY(h.clock.isRunning());
+        QVERIFY(h.playHuman(QStringLiteral("7g7f")));
+        QVERIFY(!h.clock.isRunning());
+        h.mc->handleBreakOff();
+    }
+    QVERIFY(h.mc->interruptedGame());
+    h.mc->attachInterruptedRecord(1);
+    QVERIFY(h.mc->canResumeInterruptedGame());
+
+    // 再開時は遅延なしでエンジンが即初期化完了する。初期化完了後に beginPlay() を呼んでも時計が動くこと
+    QVERIFY(h.mc->resumeInterruptedGame());
+    Usi* resumedEngine = h.engines.engineInSlot(1);
+    QVERIFY(resumedEngine);
+    if (resumedEngine->isInitializing()) {
+        QSignalSpy ready(resumedEngine, &Usi::engineInitialized);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.count(), 1, 5000);
+    }
+
+    h.mc->beginPlay();
+    QVERIFY(h.clock.isRunning());
 }
 
 // ============================================================

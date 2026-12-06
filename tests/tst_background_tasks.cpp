@@ -12,13 +12,13 @@
 #include "kifuloader.h"
 #include "kifuloadparser.h"
 #include "sfenutils.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "gameboard.h"
 #include "shogiboard.h"
 #include "usi.h"
 #include "usienginesession.h"
 #include "engineprocessmanager.h"
-#include "usiprotocolhandler.h"
+#include "usiprotocolmachine.h"
 #include "engineprofilestore.h"
 #include "appactivitystate.h"
 #include "engineslots.h"
@@ -307,27 +307,43 @@ private slots:
     }
     void protocolInitializationTimeoutAndCancel()
     {
-        UsiProtocolHandler handler;
-        QSignalSpy done(&handler, &UsiProtocolHandler::initializationFinished);
-        QSignalSpy errors(&handler, &UsiProtocolHandler::errorOccurred);
-        handler.initializeEngineAsync(30);
-        QCOMPARE(done.size(), 0);
-        QTRY_COMPARE(done.size(), 1);
-        QVERIFY(!done.first().first().toBool());
-        QCOMPARE(errors.size(), 1);
-        handler.initializeEngineAsync(30);
-        handler.cancelCurrentOperation();
-        handler.onDataReceived(QStringLiteral("usiok"));
-        handler.onDataReceived(QStringLiteral("readyok"));
-        QTest::qWait(60);
-        QCOMPARE(done.size(), 1);
-        handler.initializeEngineAsync();
-        handler.onDataReceived(QStringLiteral("readyok")); // 順序の違う応答は完了にしない。
-        QCOMPARE(done.size(), 1);
-        handler.onDataReceived(QStringLiteral("usiok"));
-        handler.onDataReceived(QStringLiteral("readyok"));
-        QCOMPARE(done.size(), 2);
-        QVERIFY(done.last().first().toBool());
+        UsiProtocolMachine machine;
+        QVERIFY(machine.beginStartup(30, false).size() >= 1);
+        QVERIFY(machine.onProcessStarted().size() >= 1);
+        QVERIFY(machine.isInitializing());
+        const UsiEffects timeoutEffects = machine.onPhaseTimerFired(QStringLiteral("mock"));
+        QVERIFY(!machine.isInitializing());
+        QCOMPARE(machine.lastErrorKind(), UsiErrorKind::HandshakeTimeout);
+        QVERIFY(std::any_of(timeoutEffects.begin(), timeoutEffects.end(), [](const UsiEffect& e) {
+            return std::holds_alternative<UsiEffectEmitError>(e);
+        }));
+
+        // 初期化中に cancelCurrentOperation すると、遅延 usiok/readyok は採用しない
+        machine.beginStartup(30, false);
+        machine.onProcessStarted();
+        const UsiEffects cancelEffects = machine.cancelCurrentOperation();
+        QVERIFY(machine.isIdle());
+        QVERIFY(std::any_of(cancelEffects.begin(), cancelEffects.end(), [](const UsiEffect& e) {
+            return std::holds_alternative<UsiEffectStopProcess>(e);
+        }));
+        const UsiEffects lateUsi = machine.onLineReceived(QStringLiteral("usiok"), 0);
+        const UsiEffects lateReady = machine.onLineReceived(QStringLiteral("readyok"), 0);
+        QVERIFY(lateUsi.empty());
+        QVERIFY(lateReady.empty());
+        QVERIFY(machine.isIdle());
+
+        // 順序の違う readyok は usiok 前に完了扱いしない
+        machine.beginStartup(5000, false);
+        machine.onProcessStarted();
+        QVERIFY(machine.onLineReceived(QStringLiteral("readyok"), 0).empty());
+        QVERIFY(machine.isInitializing());
+        machine.onLineReceived(QStringLiteral("usiok"), 0);
+        QVERIFY(machine.isInitializing());
+        const UsiEffects okEffects = machine.onLineReceived(QStringLiteral("readyok"), 0);
+        QVERIFY(machine.isReady());
+        QVERIFY(std::any_of(okEffects.begin(), okEffects.end(), [](const UsiEffect& e) {
+            return std::holds_alternative<UsiEffectEmitReady>(e);
+        }));
     }
     void initializationAndMoveKeepEventLoopResponsive()
     {
@@ -481,8 +497,8 @@ private slots:
         QSignalSpy thinkingMoves(thinking, &Usi::matchMoveReady);
         std::unique_ptr<QSignalSpy> waitingMoves;
         if (waiting) waitingMoves = std::make_unique<QSignalSpy>(waiting, &Usi::matchMoveReady);
-        QTRY_VERIFY(thinking->protocol()->isSearching());
-        if (waiting) QTRY_VERIFY(waiting->isRunning() && !waiting->isInitializing());
+        QTRY_VERIFY(thinking->isSearching());
+        if (waiting) QTRY_VERIFY(waiting->isInitialized());
         QTest::qWait(30);
 
         QSignalSpy ended(&match, &MatchCoordinator::gameEnded);
@@ -542,8 +558,8 @@ private slots:
         const UsiPosition position = *UsiPosition::parse(u"position startpos moves 7g7f");
         pondering->requestMatchMove(position);
         QTRY_COMPARE(ponderingMoves.size(), 1);
-        QVERIFY(pondering->protocol()->isSearching());
-        QCOMPARE(pondering->protocol()->searchKind(), UsiProtocolHandler::SearchKind::Ponder);
+        QVERIFY(pondering->isSearching());
+        QVERIFY(pondering->isPondering());
         thinking->sendSetOptionCommand(QStringLiteral("ReplyDelay"), QStringLiteral("300"));
         thinking->requestMatchMove(position);
         QTest::qWait(30);

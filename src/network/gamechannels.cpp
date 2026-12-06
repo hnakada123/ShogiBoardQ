@@ -22,3 +22,17 @@ GameChannel* GameChannels::active() const
     if (m_activity->is(AppActivityState::Activity::DuringP2pGame)) return m_p2p.get();
     return nullptr;
 }
+
+void GameChannels::setRecordSinkAll(MatchRecordSink* sink)
+{
+    if (m_local) m_local->setRecordSink(sink);
+    if (m_csa) m_csa->setRecordSink(sink);
+    if (m_p2p) m_p2p->setRecordSink(sink);
+}
+
+void GameChannels::abandonAll()
+{
+    if (m_csa) m_csa->abandon();
+    if (m_local) m_local->abandon();
+    if (m_p2p) m_p2p->abandon();
+}

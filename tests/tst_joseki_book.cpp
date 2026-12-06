@@ -6,7 +6,6 @@
 #include <QTemporaryDir>
 #include <QProcess>
 #include <QProcessEnvironment>
-#include "sfenreplay.h"
 #include "sfenutils.h"
 #ifdef Q_OS_UNIX
 #include <csignal>
@@ -70,6 +69,8 @@ private slots:
     void japaneseMove_noneReply();
     void tableModel_showsFrequencyRatio();
     void tableModel_showsDerivedReplyInGray();
+    void tableModel_consistentDuringRowRemoveAndInsert();
+    void session_newBookIgnoredWhileBusyAndDestructorWaits();
 
     // --- Merge ---
     void addPlayedMove_newEntry_addsWithFrequency1();
@@ -259,7 +260,7 @@ void TestJosekiBook::reorder_moveToAndSort()
 
     // 手数違いの登録は、引いた登録だけを並べ替える
     const QString at21 = kHirateSfen + QStringLiteral(" 21");
-    const QString after = SfenReplay::positionAfter(kHirateSfenWithPly, QStringLiteral("7g7f"));
+    const QString after = Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("7g7f"));
     book.putMove(after, makeMove(QStringLiteral("3c3d"), 0, 0, 1));
     book.putMove(after, makeMove(QStringLiteral("8c8d"), 0, 0, 2));
     QVERIFY(book.sortMoves(after, JosekiBook::SortKey::Frequency));
@@ -500,8 +501,8 @@ namespace {
 /// 今の定跡に無い局面（▲２六歩の後。21手目と23手目に別々の登録）
 QByteArray incomingBookText(const QString &hirate)
 {
-    const QString after76 = SfenReplay::positionAfter(hirate + QStringLiteral(" 1"), QStringLiteral("7g7f"));
-    const QString after26 = SfenReplay::positionAfter(hirate + QStringLiteral(" 1"), QStringLiteral("2g2f"));
+    const QString after76 = Position::sfenAfter(hirate + QStringLiteral(" 1"), QStringLiteral("7g7f"));
+    const QString after26 = Position::sfenAfter(hirate + QStringLiteral(" 1"), QStringLiteral("2g2f"));
     const QString board26 = after26.section(QLatin1Char(' '), 0, 2);
     return "#YANEURAOU-DB2016 1.00\n"
            "sfen " + after76.toUtf8() + "\n"
@@ -532,7 +533,7 @@ JosekiBook currentBook(const QString &hirateWithPly)
     reply.move = QStringLiteral("3c3d");
     reply.nextMove = std::nullopt;
     reply.frequency = 1;
-    book.putMove(SfenReplay::positionAfter(hirateWithPly, QStringLiteral("7g7f")), reply);
+    book.putMove(Position::sfenAfter(hirateWithPly, QStringLiteral("7g7f")), reply);
     return book;
 }
 } // namespace
@@ -561,8 +562,8 @@ void TestJosekiBook::mergeFrom_combinesBooks()
     }
     const JosekiLoadResult incoming = JosekiBookFile::load(path);
     QVERIFY(incoming.success);
-    const QString after76 = SfenReplay::positionAfter(kHirateSfenWithPly, QStringLiteral("7g7f"));
-    const QString board26 = SfenReplay::positionAfter(kHirateSfenWithPly, QStringLiteral("2g2f")).section(QLatin1Char(' '), 0, 2);
+    const QString after76 = Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("7g7f"));
+    const QString board26 = Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("2g2f")).section(QLatin1Char(' '), 0, 2);
 
     // 既定: 今の定跡の値を残し、出現頻度を足し合わせる
     JosekiBook book = currentBook(kHirateSfenWithPly);
@@ -937,7 +938,7 @@ void TestJosekiBook::japaneseMove_usesPositionTurn()
 {
     const QString start = QStringLiteral("lnsgkgsnl/1r7/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1");
     QCOMPARE(JosekiTableModel::moveText(QStringLiteral("3c3d"), start), QStringLiteral("△３四歩(33)"));
-    const QString next = SfenReplay::positionAfter(start, QStringLiteral("3c3d"));
+    const QString next = Position::sfenAfter(start, QStringLiteral("3c3d"));
     QVERIFY(!next.isEmpty());
     QCOMPARE(JosekiTableModel::moveText(QStringLiteral("7g7f"), next), QStringLiteral("▲７六歩(77)"));
 }
@@ -1045,8 +1046,8 @@ void TestJosekiBook::tableModel_showsDerivedReplyInGray()
     JosekiMove written = makeMove(QStringLiteral("2g2f"));
     written.nextMove = QStringLiteral("8c8d");
     // 7g7f と 2g2f の後の局面にだけ定跡手がある（5g5f の後には無い）
-    const QStringList withBook = {SfenReplay::positionAfter(hirate, QStringLiteral("7g7f")),
-                                  SfenReplay::positionAfter(hirate, QStringLiteral("2g2f"))};
+    const QStringList withBook = {Position::sfenAfter(hirate, QStringLiteral("7g7f")),
+                                  Position::sfenAfter(hirate, QStringLiteral("2g2f"))};
     const auto leadingMoveAt = [&withBook](const QString &sfen) {
         return withBook.contains(sfen) ? QStringLiteral("3c3d") : QString();
     };
@@ -1076,6 +1077,86 @@ void TestJosekiBook::tableModel_showsDerivedReplyInGray()
     // 導いた応手を渡さなければ「なし」のまま
     model.setMoves(hirate, {makeMove(QStringLiteral("7g7f"))}, true);
     QCOMPARE(next(0, Qt::DisplayRole).toString(), QStringLiteral("なし"));
+}
+
+/// rowsAboutToBeRemoved / rowsAboutToBeInserted 通知中に data() を呼ばれても範囲外アクセスや不整合が起きない
+void TestJosekiBook::tableModel_consistentDuringRowRemoveAndInsert()
+{
+    JosekiTableModel model;
+    const QString hirate = SfenUtils::hirateSfen();
+    const QList<JosekiMove> three = {
+        makeMove(QStringLiteral("7g7f"), 10, 12, 3),
+        makeMove(QStringLiteral("2g2f"), 20, 14, 2),
+        makeMove(QStringLiteral("5g5f"), 30, 16, 1),
+    };
+    model.setMoves(hirate, three, true);
+
+    int checkedOnRemove = 0;
+    QObject::connect(&model, &QAbstractItemModel::rowsAboutToBeRemoved, &model,
+                     [&model, &checkedOnRemove](const QModelIndex &, int first, int last) {
+                         QCOMPARE(model.rowCount(), 3);
+                         QCOMPARE(first, 1);
+                         QCOMPARE(last, 2);
+                         for (int row = 0; row < model.rowCount(); ++row) {
+                             for (int col = 0; col < JosekiTableModel::ColumnCount; ++col) {
+                                 (void)model.index(row, col).data(Qt::DisplayRole);
+                                 (void)model.index(row, col).data(Qt::ToolTipRole);
+                             }
+                             ++checkedOnRemove;
+                         }
+                     });
+    int checkedOnInsert = 0;
+    QObject::connect(&model, &QAbstractItemModel::rowsAboutToBeInserted, &model,
+                     [&model, &checkedOnInsert](const QModelIndex &, int first, int last) {
+                         QCOMPARE(model.rowCount(), 1);
+                         QCOMPARE(first, 1);
+                         QCOMPARE(last, 2);
+                         for (int row = 0; row < model.rowCount(); ++row) {
+                             for (int col = 0; col < JosekiTableModel::ColumnCount; ++col) {
+                                 (void)model.index(row, col).data(Qt::DisplayRole);
+                             }
+                             ++checkedOnInsert;
+                         }
+                     });
+
+    // 3行 → 1行（減少時の契約検証）
+    model.setMoves(hirate, {makeMove(QStringLiteral("7g7f"), 50, 20, 10)}, false);
+    QCOMPARE(checkedOnRemove, 3);
+    QCOMPARE(model.rowCount(), 1);
+
+    // 1行 → 3行（増加時の契約検証）
+    model.setMoves(hirate, three, true);
+    QCOMPARE(checkedOnInsert, 1);
+    QCOMPARE(model.rowCount(), 3);
+}
+
+/// 非同期読み書き中は newBook() を無視し、破棄時は実行中ワーカーの完了を待って安全終了する
+void TestJosekiBook::session_newBookIgnoredWhileBusyAndDestructorWaits()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("busy.db"));
+
+    JosekiBookSession writer;
+    QVERIFY(writer.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 10, 5)));
+    QVERIFY(writer.save(path));
+
+    // startSave 実行中に newBook() を呼んでも現在の内容とパスが壊れない
+    QSignalSpy saved(&writer, &JosekiBookSession::saved);
+    QVERIFY(writer.startSave(path));
+    QVERIFY(writer.isBusy());
+    writer.newBook();
+    QVERIFY(!writer.isEmpty());
+    QCOMPARE(writer.filePath(), path);
+    QVERIFY(saved.wait());
+    QVERIFY(!writer.isBusy());
+    QCOMPARE(writer.movesAt(kHirateSfen).size(), 1);
+
+    // 非同期読み込み開始直後に破棄してもデストラクタが安全に完了を待つ
+    {
+        JosekiBookSession transient;
+        QVERIFY(transient.startLoad(path));
+    }
 }
 
 QTEST_MAIN(TestJosekiBook)

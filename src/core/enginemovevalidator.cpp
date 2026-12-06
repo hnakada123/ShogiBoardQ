@@ -3,19 +3,9 @@
 
 #include "enginemovevalidator.h"
 
-#include "fmvattacks.h"
 #include "fmvconverter.h"
 #include "fmvlegalcore.h"
-#include "fmvlegalcore_internal.h"
 #include "shogiposition.h"
-
-namespace {
-fmv::LegalCore& legalCore()
-{
-    static fmv::LegalCore core;
-    return core;
-}
-} // namespace
 
 // ---- 局面の読み込み ----
 
@@ -34,7 +24,7 @@ EngineMoveValidator::Context EngineMoveValidator::load(const Position& position)
 
 // ---- 読み込んだ局面への問い合わせ ----
 
-LegalMoveStatus EngineMoveValidator::legalStatus(const Context& ctx, const UsiMove& move)
+LegalMoveStatus EngineMoveValidator::legalStatus(Context& ctx, const UsiMove& move)
 {
     if (!ctx.synced) {
         return LegalMoveStatus(false, false);
@@ -43,12 +33,25 @@ LegalMoveStatus EngineMoveValidator::legalStatus(const Context& ctx, const UsiMo
     if (!fmv::Converter::toEngineMove(cm, ctx.turn, ctx.pos, move)) {
         return LegalMoveStatus(false, false);
     }
-    fmv::EnginePosition work = ctx.pos;
-    const fmv::Color side = fmv::Converter::toColor(ctx.turn);
     if (cm.hasPromoteVariant) {
-        return legalCore().checkMoveVariants(work, side, cm.nonPromote);
+        return fmv::LegalCore::checkMoveVariants(ctx.pos, ctx.turn, cm.nonPromote);
     }
-    return legalCore().checkMove(work, side, cm.nonPromote);
+    return fmv::LegalCore::checkMove(ctx.pos, ctx.turn, cm.nonPromote);
+}
+
+LegalMoveStatus EngineMoveValidator::legalStatus(const Context& ctx, const UsiMove& move)
+{
+    if (!ctx.synced) {
+        return LegalMoveStatus(false, false);
+    }
+    Context work = ctx;
+    return legalStatus(work, move);
+}
+
+bool EngineMoveValidator::isLegal(Context& ctx, const UsiMove& move)
+{
+    const LegalMoveStatus status = legalStatus(ctx, move);
+    return move.promote ? status.promotingMoveExists : status.nonPromotingMoveExists;
 }
 
 bool EngineMoveValidator::isLegal(const Context& ctx, const UsiMove& move)
@@ -57,29 +60,45 @@ bool EngineMoveValidator::isLegal(const Context& ctx, const UsiMove& move)
     return move.promote ? status.promotingMoveExists : status.nonPromotingMoveExists;
 }
 
+int EngineMoveValidator::legalMoveCount(Context& ctx)
+{
+    if (!ctx.synced) {
+        return 0;
+    }
+    return fmv::LegalCore::countLegalMoves(ctx.pos, ctx.turn);
+}
+
 int EngineMoveValidator::legalMoveCount(const Context& ctx)
 {
     if (!ctx.synced) {
         return 0;
     }
-    fmv::EnginePosition work = ctx.pos;
-    return legalCore().countLegalMoves(work, fmv::Converter::toColor(ctx.turn));
+    Context work = ctx;
+    return legalMoveCount(work);
 }
 
-QList<UsiMove> EngineMoveValidator::legalMoves(const Context& ctx)
+QList<UsiMove> EngineMoveValidator::legalMoves(Context& ctx)
 {
     QList<UsiMove> out;
     if (!ctx.synced) {
         return out;
     }
-    fmv::EnginePosition work = ctx.pos;
     fmv::MoveList list;
-    legalCore().generateLegalMoves(work, fmv::Converter::toColor(ctx.turn), list);
+    fmv::LegalCore::generateLegalMoves(ctx.pos, ctx.turn, list);
     out.reserve(list.size);
     for (int i = 0; i < list.size; ++i) {
         out.append(fmv::Converter::toUsiMove(list.moves[static_cast<std::size_t>(i)]));
     }
     return out;
+}
+
+QList<UsiMove> EngineMoveValidator::legalMoves(const Context& ctx)
+{
+    if (!ctx.synced) {
+        return {};
+    }
+    Context work = ctx;
+    return legalMoves(work);
 }
 
 QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Context& ctx)
@@ -89,43 +108,30 @@ QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Context& ctx)
         return out;
     }
     const fmv::EnginePosition& pos = ctx.pos;
-    const fmv::Color side = fmv::Converter::toColor(ctx.turn);
-    const auto ci = static_cast<std::size_t>(side);
-    for (int from = 0; from < fmv::kSquareNb; ++from) {
-        const auto fromSq = static_cast<fmv::Square>(from);
-        if (!pos.colorOcc[ci].test(fromSq)) {
+    const std::size_t ci = turnIndex(ctx.turn);
+
+    fmv::MoveList pieceMoves;
+    fmv::Bitboard81 myPieces = pos.colorOcc[ci];
+    while (myPieces.any()) {
+        const fmv::Square fromSq = myPieces.popFirst();
+        const Piece piece = pos.board[fromSq];
+        if (piece == Piece::None) {
             continue;
         }
-        const fmv::PieceType pt = fmv::detail::typeAt(pos, fromSq);
-        if (pt == fmv::PieceType::PieceTypeNb) {
-            continue;
-        }
-        for (int to = 0; to < fmv::kSquareNb; ++to) {
-            const auto toSq = static_cast<fmv::Square>(to);
-            if (pos.colorOcc[ci].test(toSq) || !fmv::pieceAttacksSquare(pos, side, pt, fromSq, toSq)) {
-                continue;
-            }
-            fmv::Move m;
-            m.from = fromSq;
-            m.to = toSq;
-            m.piece = pt;
-            out.append(fmv::Converter::toUsiMove(m));
-            if (fmv::detail::isPromotable(pt)
-                && (fmv::detail::isPromotionZone(side, fmv::squareRank(fromSq))
-                    || fmv::detail::isPromotionZone(side, fmv::squareRank(toSq)))) {
-                m.promote = true;
-                out.append(fmv::Converter::toUsiMove(m));
-            }
+        pieceMoves.clear();
+        fmv::LegalCore::generatePiecePseudoMoves(pos, ctx.turn, fromSq, pieceKind(piece), pieceMoves);
+        for (int i = 0; i < pieceMoves.size; ++i) {
+            out.append(fmv::Converter::toUsiMove(pieceMoves.moves[static_cast<std::size_t>(i)]));
         }
     }
-    for (int hand = 0; hand < static_cast<int>(fmv::HandType::HandTypeNb); ++hand) {
+
+    for (int hand = 0; hand < kDropKindCount; ++hand) {
         if (pos.hand[ci][static_cast<std::size_t>(hand)] <= 0) {
             continue;
         }
         fmv::Move m;
         m.kind = fmv::MoveKind::Drop;
-        // HandType と PieceType は歩〜飛の並びが同じ
-        m.piece = static_cast<fmv::PieceType>(hand);
+        m.piece = static_cast<PieceKind>(hand);
         for (int to = 0; to < fmv::kSquareNb; ++to) {
             m.to = static_cast<fmv::Square>(to);
             if (!pos.occupied.test(m.to)) {
@@ -138,22 +144,54 @@ QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Context& ctx)
 
 int EngineMoveValidator::checkCount(const Context& ctx)
 {
+    return checkCount(ctx, ctx.turn);
+}
+
+int EngineMoveValidator::checkCount(const Context& ctx, Turn side)
+{
     if (!ctx.synced) {
         return 0;
     }
-    return legalCore().countChecksToKing(ctx.pos, fmv::Converter::toColor(ctx.turn));
+    return fmv::LegalCore::countChecksToKing(ctx.pos, side);
+}
+
+bool EngineMoveValidator::applyIfLegal(Context& ctx, Position& position, const UsiMove& move)
+{
+    if (!ctx.synced || ctx.turn != position.sideToMove()) {
+        return false;
+    }
+    fmv::ConvertedMove cm;
+    if (!fmv::Converter::toEngineMove(cm, ctx.turn, ctx.pos, move)) {
+        return false;
+    }
+    if (move.promote && !cm.hasPromoteVariant) {
+        return false;
+    }
+    const fmv::Move selected = move.promote ? cm.promote : cm.nonPromote;
+    fmv::UndoState undo;
+    if (!fmv::LegalCore::tryApplyLegalMove(ctx.pos, ctx.turn, selected, undo)) {
+        return false;
+    }
+    if (!position.apply(move)) {
+        fmv::LegalCore::undoAppliedMove(ctx.pos, ctx.turn, undo);
+        return false;
+    }
+    ctx.turn = opponent(ctx.turn);
+    return true;
 }
 
 // ---- 1回だけ問い合わせるときの省略形 ----
 
 LegalMoveStatus EngineMoveValidator::legalStatus(const Position& position, Turn turn, const UsiMove& move)
 {
-    return legalStatus(load(position, turn), move);
+    Context ctx = load(position, turn);
+    return legalStatus(ctx, move);
 }
 
 QList<UsiMove> EngineMoveValidator::legalMoves(const Position& position, Turn turn)
 {
-    return legalMoves(load(position, turn));
+    Context ctx = load(position, turn);
+    return legalMoves(ctx);
 }
 
 QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Position& position, Turn turn)
@@ -168,7 +206,8 @@ bool EngineMoveValidator::isInCheck(const Position& position, Turn turn)
 
 bool EngineMoveValidator::applyIfLegal(Position& position, const UsiMove& move)
 {
-    return isLegal(load(position), move) && position.apply(move);
+    Context ctx = load(position);
+    return applyIfLegal(ctx, position, move);
 }
 
 #ifdef SHOGIBOARDQ_TESTING
@@ -190,16 +229,18 @@ bool EngineMoveValidator::tryApplyMove(SimulationContext& simulation, const UsiM
     if (!fmv::Converter::toEngineMove(cm, ctx.turn, ctx.pos, move)) {
         return false;
     }
+    if (move.promote && !cm.hasPromoteVariant) {
+        return false;
+    }
 
-    const fmv::Color side = fmv::Converter::toColor(ctx.turn);
     fmv::UndoState undo;
-    const fmv::Move selected = move.promote && cm.hasPromoteVariant ? cm.promote : cm.nonPromote;
-    if (!legalCore().tryApplyLegalMove(ctx.pos, side, selected, undo)) {
+    const fmv::Move selected = move.promote ? cm.promote : cm.nonPromote;
+    if (!fmv::LegalCore::tryApplyLegalMove(ctx.pos, ctx.turn, selected, undo)) {
         return false;
     }
 
     simulation.undoStack[static_cast<std::size_t>(simulation.undoSize++)] = undo;
-    ctx.turn = (ctx.turn == Turn::Black) ? Turn::White : Turn::Black;
+    ctx.turn = opponent(ctx.turn);
     return true;
 }
 
@@ -210,10 +251,9 @@ bool EngineMoveValidator::undoLastMove(SimulationContext& simulation)
         return false;
     }
 
-    ctx.turn = (ctx.turn == Turn::Black) ? Turn::White : Turn::Black;
-    const fmv::Color side = fmv::Converter::toColor(ctx.turn);
+    ctx.turn = opponent(ctx.turn);
     const fmv::UndoState undo = simulation.undoStack[static_cast<std::size_t>(--simulation.undoSize)];
-    legalCore().undoAppliedMove(ctx.pos, side, undo);
+    fmv::LegalCore::undoAppliedMove(ctx.pos, ctx.turn, undo);
     return true;
 }
 #endif

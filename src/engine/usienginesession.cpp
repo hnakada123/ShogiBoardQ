@@ -6,35 +6,22 @@
 #include <utility>
 
 #include <QCoreApplication>
-#include <QPointer>
 
 #include "engineprocessmanager.h"
 #include "engineprofilestore.h"
 #include "logcategories.h"
-#include "usiprotocolhandler.h"
 
 UsiEngineSession::UsiEngineSession(QObject* parent)
     : QObject(parent)
     , m_process(new EngineProcessManager(this))
-    , m_handler(new UsiProtocolHandler(m_process, this))
 {
-    m_startTimer.setSingleShot(true);
-    m_stopTimer.setSingleShot(true);
-    m_replyTimer.setSingleShot(true);
-    m_abandonTimer.setSingleShot(true);
-    connect(&m_abandonTimer, &QTimer::timeout, this, &UsiEngineSession::onAbandonTimeout);
-    connect(&m_startTimer, &QTimer::timeout, this, &UsiEngineSession::onStartTimeout);
-    connect(&m_stopTimer, &QTimer::timeout, this, &UsiEngineSession::onStopTimer);
-    connect(&m_replyTimer, &QTimer::timeout, this, &UsiEngineSession::onReplyTimeout);
+    m_clock.start();
+    m_phaseTimer.setSingleShot(true);
+    connect(&m_phaseTimer, &QTimer::timeout, this, &UsiEngineSession::onPhaseTimerTimeout);
     connect(m_process, &EngineProcessManager::processStarted, this, &UsiEngineSession::onProcessStarted);
+    connect(m_process, &EngineProcessManager::dataReceived, this, &UsiEngineSession::onDataReceived);
     connect(m_process, &EngineProcessManager::processExited, this, &UsiEngineSession::onProcessExited);
     connect(m_process, &EngineProcessManager::processError, this, &UsiEngineSession::onProcessError);
-    connect(m_handler, &UsiProtocolHandler::initializationFinished, this, &UsiEngineSession::onInitialized);
-    connect(m_handler, &UsiProtocolHandler::readySynced, this, &UsiEngineSession::onReadySynced);
-    connect(m_handler, &UsiProtocolHandler::errorOccurred, this, &UsiEngineSession::onHandlerError);
-    connect(m_handler, &UsiProtocolHandler::bestMoveReceived, this, &UsiEngineSession::onSearchFinished);
-    connect(m_handler, &UsiProtocolHandler::checkmateReceived, this, &UsiEngineSession::onSearchFinished);
-    connect(m_handler, &UsiProtocolHandler::searchEnded, this, &UsiEngineSession::onSearchEnded);
 }
 
 UsiEngineSession::~UsiEngineSession()
@@ -43,104 +30,56 @@ UsiEngineSession::~UsiEngineSession()
 }
 
 // ============================================================
-// 起動と終了
+// 起動・終了
 // ============================================================
 
 void UsiEngineSession::startAsync(const QString& enginePath, const QString& engineName)
 {
     quit();
-    m_probeOnly = false;
-    m_handler->setLaunchOptions(EngineProfileStore::launchOptions(engineName));
-    launch(enginePath);
+    m_machine.setLaunchOptions(EngineProfileStore::launchOptions(engineName));
+    launch(enginePath, false);
 }
 
 void UsiEngineSession::probeAsync(const QString& enginePath)
 {
     quit();
-    m_probeOnly = true;
-    launch(enginePath);
+    launch(enginePath, true);
 }
 
-void UsiEngineSession::launch(const QString& enginePath)
+void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
 {
-    m_lastError.clear();
+    m_launchErrorMessage.clear();
     if (enginePath.isEmpty()) {
-        m_lastError = QCoreApplication::translate("Usi", "Engine file path is empty.");
-        failLaunch(enginePath);
+        executeEffects(m_machine.onLaunchFailed(
+            UsiErrorKind::LaunchFailed,
+            QCoreApplication::translate("Usi", "Engine file path is empty.")));
         return;
     }
-    m_handler->beginStartup();
-    m_startTimer.start(m_initializationTimeoutMs);
+
+    executeEffects(m_machine.beginStartup(m_initializationTimeoutMs, probeOnly));
     m_launching = true;
     const bool accepted = m_process->startProcessAsync(enginePath);
     m_launching = false;
-    if (!accepted || !m_lastError.isEmpty()) failLaunch(enginePath);
-}
-
-void UsiEngineSession::failLaunch(const QString& enginePath)
-{
-    quit();
-    if (m_lastError.isEmpty())
-        m_lastError = QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(enginePath);
-    m_launchFailurePending = true;
-    QMetaObject::invokeMethod(this, &UsiEngineSession::reportLaunchFailure, Qt::QueuedConnection);
-}
-
-void UsiEngineSession::reportLaunchFailure()
-{
-    if (!std::exchange(m_launchFailurePending, false)) return;
-    emit errorOccurred(m_lastError);
-}
-
-void UsiEngineSession::onProcessStarted()
-{
-    if (m_handler->state() != UsiProtocolHandler::State::Starting) return;
-    m_startTimer.stop();
-    m_handler->initializeEngineAsync(m_initializationTimeoutMs, m_probeOnly);
-}
-
-void UsiEngineSession::onInitialized(bool success)
-{
-    if (!success) {
-        quit();
-        return;
+    if (!accepted || !m_launchErrorMessage.isEmpty()) {
+        const QString msg = m_launchErrorMessage.isEmpty()
+            ? QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(enginePath)
+            : m_launchErrorMessage;
+        executeEffects(m_machine.onLaunchFailed(UsiErrorKind::LaunchFailed, msg));
     }
-    emit ready();
-    // 初期化の間に頼まれたことを順に行う。途中で取り消されたら（m_pending が空になる）残りはやめる
-    const QPointer<UsiEngineSession> guard(this);
-    while (guard && !m_pending.empty() && !isInitializing()) {
-        auto action = std::move(m_pending.front());
-        m_pending.erase(m_pending.begin());
-        action();
-    }
-    // 初期化の間に頼まれた探索（最後の1つ）は、オプションなどを送った後で始める
-    if (guard && m_queued && !isInitializing() && !m_handler->isSearching()) startQueuedSearch();
-}
-
-void UsiEngineSession::onStartTimeout()
-{
-    onHandlerError(QCoreApplication::translate("Usi", "Failed to start engine: %1")
-                       .arg(m_process->currentEnginePath()));
-}
-
-void UsiEngineSession::onProcessExited()
-{
-    onHandlerError(QCoreApplication::translate("Usi", "Engine exited unexpectedly."));
 }
 
 void UsiEngineSession::quit()
 {
     m_launchFailurePending = false;
     m_recoveryFailurePending = false;
-    m_recovering = false;
-    m_startTimer.stop();
-    clearSearchTimers();
-    m_abandonTimer.stop();
-    m_queued.reset();
-    m_stopQueued = false;
-    m_pending.clear();
-    m_handler->markStopped();
-    m_process->stopProcessAsync();
+    executeEffects(m_machine.quit());
+}
+
+void UsiEngineSession::finishGame(GameOverResult result)
+{
+    m_launchFailurePending = false;
+    m_recoveryFailurePending = false;
+    executeEffects(m_machine.finishGame(result));
 }
 
 bool UsiEngineSession::isRunning() const
@@ -148,181 +87,115 @@ bool UsiEngineSession::isRunning() const
     return m_process->isRunning();
 }
 
-bool UsiEngineSession::isInitializing() const
+// ============================================================
+// 探索・同期・コマンド
+// ============================================================
+
+bool UsiEngineSession::search(const UsiSearchRequest& request)
 {
-    return m_handler->isInitializing();
+    UsiEffects effects;
+    if (!m_machine.requestSearch(request, effects)) return false;
+    executeEffects(std::move(effects));
+    return true;
+}
+
+void UsiEngineSession::stop()
+{
+    executeEffects(m_machine.stop());
+}
+
+void UsiEngineSession::cancelSearch()
+{
+    executeEffects(m_machine.cancelSearch());
+}
+
+void UsiEngineSession::cancelCurrentOperation()
+{
+    m_launchFailurePending = false;
+    m_recoveryFailurePending = false;
+    executeEffects(m_machine.cancelCurrentOperation());
+}
+
+bool UsiEngineSession::sendPonderHit()
+{
+    UsiEffects effects;
+    if (!m_machine.sendPonderHit(m_clock.elapsed(), effects)) return false;
+    executeEffects(std::move(effects));
+    return true;
+}
+
+bool UsiEngineSession::requestReadySync(int timeoutMs)
+{
+    UsiEffects effects;
+    if (!m_machine.requestReadySync(timeoutMs, effects)) return false;
+    executeEffects(std::move(effects));
+    return true;
+}
+
+void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
+{
+    m_recoveryFailurePending = false;
+    executeEffects(m_machine.recoverAfterTimeout(stopTimeoutMs, readyTimeoutMs, sendUsiNewGame));
+}
+
+void UsiEngineSession::sendSetOption(const QString& name, const QString& value)
+{
+    executeEffects(m_machine.sendSetOption(name, value));
+}
+
+void UsiEngineSession::sendConsoleCommand(const QString& command)
+{
+    executeEffects(m_machine.sendConsoleCommand(command));
+}
+
+void UsiEngineSession::sendUsiNewGame()
+{
+    executeEffects(m_machine.sendUsiNewGame());
+}
+
+void UsiEngineSession::sendGameOver(GameOverResult result)
+{
+    executeEffects(m_machine.sendGameOver(result));
+}
+
+// ============================================================
+// プロセス・タイマーイベント
+// ============================================================
+
+void UsiEngineSession::onProcessStarted()
+{
+    executeEffects(m_machine.onProcessStarted());
+}
+
+void UsiEngineSession::onDataReceived(const QString& line)
+{
+    executeEffects(m_machine.onLineReceived(line, m_clock.elapsed()));
+}
+
+void UsiEngineSession::onProcessExited()
+{
+    executeEffects(m_machine.onProcessExited());
 }
 
 void UsiEngineSession::onProcessError(QProcess::ProcessError error, const QString& message)
 {
     Q_UNUSED(error)
-    onHandlerError(message);
-}
-
-void UsiEngineSession::onHandlerError(const QString& message)
-{
-    qCWarning(lcEngine) << "UsiEngineSession error:" << message;
-    m_lastError = message;
-    if (m_launching) return;
-    const bool wasRecovering = m_recovering;
-    quit();
-    if (wasRecovering) {
-        emit recoveryFinished(false);
+    if (m_launching) {
+        m_launchErrorMessage = message;
         return;
     }
-    emit errorOccurred(message);
+    executeEffects(m_machine.onProcessError(UsiErrorKind::ProcessCrashed, message));
 }
 
-// ============================================================
-// 探索
-// ============================================================
-
-void UsiEngineSession::whenReady(std::function<void()> action)
+void UsiEngineSession::onPhaseTimerTimeout()
 {
-    if (isInitializing()) {
-        m_pending.push_back(std::move(action));
-        return;
-    }
-    action();
+    executeEffects(m_machine.onPhaseTimerFired(m_process->currentEnginePath()));
 }
 
-bool UsiEngineSession::search(const UsiSearchRequest& request)
+void UsiEngineSession::reportLaunchFailure()
 {
-    if (request.position.isEmpty()) {
-        qCWarning(lcEngine) << "search rejected: no position";
-        return false;
-    }
-    m_queued = request;
-    m_stopQueued = false;
-    // 初期化中・ソフト復旧中・再同期中なら完了後に、探索中なら前の結果が届いた後（onSearchEnded）で始める
-    if (isInitializing() || m_recovering || m_handler->isSyncing()) return true;
-    if (m_handler->isSearching()) {
-        abandonRunningSearch();
-        return true;
-    }
-    startQueuedSearch();
-    return true;
-}
-
-void UsiEngineSession::startQueuedSearch()
-{
-    if (!m_queued) return;
-    const UsiSearchRequest request = std::move(*m_queued);
-    m_queued.reset();
-    const bool stopNow = std::exchange(m_stopQueued, false);
-    clearSearchTimers();
-    for (const auto& option : std::as_const(request.options)) m_handler->sendSetOption(option.first, option.second);
-    m_replyTimeoutMs = request.replyTimeoutMs;
-    if (!m_handler->startSearch(request.position, request.goAtStart ? request.goAtStart() : request.go)) return;
-    if (request.stopAfterMs > 0) m_stopTimer.start(request.stopAfterMs);
-    else if (request.replyTimeoutMs > 0) m_replyTimer.start(request.replyTimeoutMs);
-    if (stopNow) stop();
-}
-
-void UsiEngineSession::abandonRunningSearch()
-{
-    clearSearchTimers();
-    m_handler->abandonSearch();
-    // 前の探索が stop に答えなければ、次の探索を始められないのでエラーにする
-    if (!m_abandonTimer.isActive()) m_abandonTimer.start(UsiSearchRequest::kStopReplyMs);
-}
-
-void UsiEngineSession::stop()
-{
-    if (m_queued) {
-        // まだ始めていない探索は、始めてすぐ止める（結果は届く）
-        m_stopQueued = true;
-        return;
-    }
-    m_stopTimer.stop();
-    if (!m_handler->isSearching()) return;
-    m_handler->sendStop();
-    if (m_replyTimeoutMs > 0 && !m_replyTimer.isActive()) m_replyTimer.start(m_replyTimeoutMs);
-}
-
-void UsiEngineSession::cancelSearch()
-{
-    m_queued.reset();
-    m_stopQueued = false;
-    if (m_handler->isSearching()) abandonRunningSearch();
-    else clearSearchTimers();
-}
-
-void UsiEngineSession::onSearchEnded()
-{
-    m_abandonTimer.stop();
-    if (m_recovering) {
-        beginRecoverySync();
-        return;
-    }
-    if (m_queued && !isInitializing() && !m_handler->isSearching() && !m_handler->isSyncing()) startQueuedSearch();
-}
-
-void UsiEngineSession::onAbandonTimeout()
-{
-    if (!m_handler->isSearching()) return;
-    if (m_recovering) {
-        m_recovering = false;
-        emit recoveryFinished(false);
-        return;
-    }
-    onHandlerError(QCoreApplication::translate("Usi", "Timeout waiting for bestmove."));
-}
-
-void UsiEngineSession::onStopTimer()
-{
-    stop();
-}
-
-void UsiEngineSession::onReplyTimeout()
-{
-    emit searchTimedOut();
-}
-
-void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
-{
-    clearSearchTimers();
-    m_queued.reset();
-    m_stopQueued = false;
-    m_abandonTimer.stop();
-    m_recoveryFailurePending = false;
-    if (!isRunning() || m_handler->state() == UsiProtocolHandler::State::NotStarted || m_handler->isInitializing()) {
-        m_recovering = false;
-        m_recoveryFailurePending = true;
-        QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
-        return;
-    }
-    m_recovering = true;
-    m_recoveryReadyTimeoutMs = qMax(1, readyTimeoutMs);
-    m_recoverySendUsiNewGame = sendUsiNewGame;
-    if (m_handler->isSearching()) {
-        m_handler->abandonSearch();
-        m_abandonTimer.start(qMax(1, stopTimeoutMs));
-        return;
-    }
-    beginRecoverySync();
-}
-
-void UsiEngineSession::beginRecoverySync()
-{
-    if (!m_recovering) return;
-    if (m_recoverySendUsiNewGame) m_handler->sendUsiNewGame();
-    if (!m_handler->requestReadySync(m_recoveryReadyTimeoutMs)) {
-        m_recovering = false;
-        m_recoveryFailurePending = true;
-        QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
-    }
-}
-
-void UsiEngineSession::onReadySynced(bool ok)
-{
-    if (!m_recovering) return;
-    m_recovering = false;
-    const QPointer<UsiEngineSession> guard(this);
-    emit recoveryFinished(ok);
-    if (guard && ok && m_queued && !isInitializing() && !m_handler->isSearching() && !m_handler->isSyncing()) {
-        startQueuedSearch();
-    }
+    if (!std::exchange(m_launchFailurePending, false)) return;
+    executeEffects(m_machine.deliverLaunchFailure());
 }
 
 void UsiEngineSession::reportRecoveryFailure()
@@ -331,26 +204,78 @@ void UsiEngineSession::reportRecoveryFailure()
     emit recoveryFinished(false);
 }
 
-void UsiEngineSession::onSearchFinished()
+// ============================================================
+// エフェクト実行
+// ============================================================
+
+void UsiEngineSession::executeEffects(UsiEffects effects)
 {
-    clearSearchTimers();
+    const QPointer<UsiEngineSession> guard(this);
+    for (UsiEffect& effect : effects) {
+        if (!guard) return;
+        executeEffect(std::move(effect), guard);
+    }
 }
 
-void UsiEngineSession::clearSearchTimers()
+void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngineSession>& guard)
 {
-    m_stopTimer.stop();
-    m_replyTimer.stop();
+    std::visit([this, &guard](auto&& e) {
+        using T = std::decay_t<decltype(e)>;
+        if constexpr (std::is_same_v<T, UsiEffectSendCommand>) {
+            m_process->sendCommand(e.command);
+        } else if constexpr (std::is_same_v<T, UsiEffectStopProcess>) {
+            m_process->stopProcessAsync();
+        } else if constexpr (std::is_same_v<T, UsiEffectArmTimer>) {
+            if (e.timeoutMs > 0) m_phaseTimer.start(e.timeoutMs);
+            else m_phaseTimer.stop();
+        } else if constexpr (std::is_same_v<T, UsiEffectScheduleLaunchFailure>) {
+            m_launchFailurePending = true;
+            QMetaObject::invokeMethod(this, &UsiEngineSession::reportLaunchFailure, Qt::QueuedConnection);
+        } else if constexpr (std::is_same_v<T, UsiEffectScheduleRecoveryFailure>) {
+            m_recoveryFailurePending = true;
+            QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitReady>) {
+            emit ready();
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitPositionChanged>) {
+            emit positionChanged(e.position);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchStarted>) {
+            emit searchStarted();
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitBestMove>) {
+            emit bestMoveReceived(e.result);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitCheckmate>) {
+            emit checkmateReceived(e.result);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchEnded>) {
+            emit searchEnded();
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitInfo>) {
+            emit infoReceived(e.info);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchDiscarded>) {
+            emit searchResultsDiscarded();
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchTimedOut>) {
+            emit searchTimedOut();
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitReadySynced>) {
+            emit readySynced(e.ok);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitRecoveryFinished>) {
+            emit recoveryFinished(e.ok);
+        } else if constexpr (std::is_same_v<T, UsiEffectEmitError>) {
+            qCWarning(lcEngine) << "UsiEngineSession error:" << e.message;
+            emit errorOccurred(e.message);
+        } else if constexpr (std::is_same_v<T, UsiEffectStartQueuedSearch>) {
+            if (guard && m_machine.isReady()) startQueuedSearch(std::move(e.queued));
+        }
+    }, std::move(effect));
 }
 
-void UsiEngineSession::cancelCurrentOperation()
+void UsiEngineSession::startQueuedSearch(UsiQueuedSearch&& queued)
 {
-    m_recoveryFailurePending = false;
-    m_recovering = false;
-    m_startTimer.stop();
-    clearSearchTimers();
-    m_abandonTimer.stop();
-    m_queued.reset();
-    m_stopQueued = false;
-    m_pending.clear();
-    m_handler->cancelCurrentOperation();
+    UsiGo resolvedGo = queued.request.go;
+    if (queued.request.goAtStart) {
+        const QPointer<UsiEngineSession> guard(this);
+        const std::optional<UsiGo> computed = queued.request.goAtStart();
+        if (!guard || !m_machine.isReady() || !computed) return;
+        resolvedGo = *computed;
+    }
+    UsiEffects effects;
+    if (m_machine.startResolvedSearch(queued.request, resolvedGo, queued.stopImmediately, m_clock.elapsed(), effects)) {
+        executeEffects(std::move(effects));
+    }
 }

@@ -248,6 +248,29 @@ private slots:
 #endif
     }
 
+    /// 非同期のパスフレーズ鍵生成の途中で remove() しても、完了時に消した鍵が復活しない
+    void removeDuringAsyncCreateDoesNotResurrectKey()
+    {
+        const QString dir = m_dir.filePath(QStringLiteral("remove-race"));
+        P2pIdentityStore store(dir);
+        QSignalSpy finished(&store, &P2pIdentityStore::finished);
+
+        store.create(P2pIdentityStore::Method::Passphrase, QStringLiteral("race-passphrase"));
+        QVERIFY(store.isBusy());
+        store.remove();
+        QVERIFY(!store.isBusy());
+        QCOMPARE(store.method(), P2pIdentityStore::Method::None);
+        QVERIFY(!store.isUnlocked());
+
+        // バックグラウンドの Argon2id 計算が終わるまで待機しても、鍵ファイルや公開鍵は復活しない
+        QTest::qWait(800);
+        QCOMPARE(finished.count(), 0);
+        QCOMPARE(store.method(), P2pIdentityStore::Method::None);
+        QVERIFY(!store.isUnlocked());
+        QVERIFY(!QFile::exists(QDir(dir).filePath(QStringLiteral("player.key"))));
+        QVERIFY(!QFile::exists(QDir(dir).filePath(QStringLiteral("info"))));
+    }
+
     void passphraseStoreUnlocksOffTheGuiThread()
     {
         P2pIdentityStore store(m_dir.filePath(QStringLiteral("pass")));

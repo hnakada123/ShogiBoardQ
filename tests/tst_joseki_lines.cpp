@@ -5,7 +5,7 @@
 
 #include "josekibook.h"
 #include "josekilines.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 
 namespace {
@@ -22,7 +22,7 @@ JosekiMove bookMove(const QString &usi, int frequency)
 QString after(const QString &sfen, const QStringList &moves)
 {
     QString position = sfen;
-    for (const QString &move : moves) position = SfenReplay::positionAfter(position, move);
+    for (const QString &move : moves) position = Position::sfenAfter(position, move);
     return position;
 }
 
@@ -132,7 +132,7 @@ private slots:
         const JosekiBook book = sampleBook();
         const QStringList moves{"7g7f", "3c3d", "2g2f", "4c4d", "8c8d"};
         QStringList sfens{hirate()};
-        for (const QString &move : moves) sfens << SfenReplay::positionAfter(sfens.constLast(), move);
+        for (const QString &move : moves) sfens << Position::sfenAfter(sfens.constLast(), move);
         QCOMPARE(JosekiLines::firstDeviation(book, sfens, moves), std::optional<int>(3));
         QCOMPARE(JosekiLines::firstDeviation(book, sfens, moves.mid(0, 3)), std::nullopt);
         QCOMPARE(JosekiLines::firstDeviation(book, sfens, {"6g6f"}), std::optional<int>(0));

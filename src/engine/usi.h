@@ -8,22 +8,19 @@
 #include <QString>
 
 #include "shogitypes.h"
-#include "usimessages.h"
 #include "usimatchhandler.h"
-#include "usiprotocolhandler.h"
-
+#include "usimessages.h"
 
 class EngineProcessManager;
 class MatchTimeSource;
 class ThinkingInfoFormatter;
 class UsiEngineSession;
-struct UsiSearchRequest;
 
 /**
  * @brief GUI から使う USI エンジン1台の窓口
  *
  * 対局・検討・棋譜解析・詰み探索の要求を受け、次の部品に頼む:
- * - UsiEngineSession: プロセス・状態機械（UsiProtocolHandler）・探索1回の依頼
+ * - UsiEngineSession: プロセス・状態機械（UsiProtocolMachine）・探索1回の依頼
  * - UsiMatchHandler: 対局の position/go/bestmove（先読みを含む）
  * - ThinkingInfoFormatter: info を思考の表の行と情報欄の値にする
  *
@@ -58,10 +55,16 @@ public:
      */
     void startEngine(const QString& engineFile, const QString& engineName);
     bool isInitializing() const;
+    /// 初期化が完了して生存中か（Ready / Syncing / Searching / Stopping）
+    bool isInitialized() const;
     /// プロセスが動いているか
     bool isRunning() const;
+    bool isSearching() const;
+    bool isPondering() const;
     /// プロセスを止める（quit を送り、応答がなければ強制終了する）。思考情報を消すかを選べる
     void quit(bool clearThinking = true);
+    /// 対局の終局手順（探索中なら stop → gameover <result> → quit）を原子的に実行する（思考情報は残す）
+    void finishGame(GameOverResult result);
     /// 探索・初期化の結果を待つのをやめる（遅れて届いた結果は知らせない）
     void cancelCurrentOperation();
 
@@ -100,10 +103,7 @@ public:
     const ThinkingInfoFormatter* thinking() const { return m_formatter; }
     /// 送受信した行を知らせる部品（通信ログ）
     const EngineProcessManager* process() const;
-    /// 探索の状態と結果を知らせる部品（bestmove・checkmate・info）
-    const UsiProtocolHandler* protocol() const;
-    /// 起動・探索・終了を頼む部品。局面の列の解析（EngineAnalysisRunner。CLI と共通）にだけ渡す
-    /// （思考情報・通信ログの表示はこの窓口が結んだまま）
+    /// 起動・探索・終了・プロトコルイベントの接続口（検討・棋譜解析・詰み探索・UI バインドが参照する）
     UsiEngineSession* session() const { return m_session; }
 
 signals:

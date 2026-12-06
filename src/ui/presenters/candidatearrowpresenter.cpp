@@ -7,13 +7,12 @@
 #include "operationpolicy.h"
 #include "josekibooksession.h"
 #include "kifupresentation.h"
-#include "matchcoordinator.h"
-#include "sfenreplay.h"
 #include "sfenutils.h"
 #include "shogiboard.h"
 #include "shogiposition.h"
 #include "shogienginethinkingmodel.h"
 #include "usi.h"
+#include "usienginesession.h"
 
 #include <QAction>
 
@@ -113,14 +112,14 @@ void CandidateArrowPresenter::bindEngines()
     for (const auto& engine : m_engines) {
         if (!engine) continue;
         disconnect(engine, nullptr, this, nullptr);
-        disconnect(engine->protocol(), nullptr, this, nullptr);
+        disconnect(engine->session(), nullptr, this, nullptr);
     }
     m_engines = {m_sources.engines ? m_sources.engines->engineInSlot(1) : nullptr,
                  m_sources.engines ? m_sources.engines->engineInSlot(2) : nullptr};
     for (const auto& engine : m_engines) {
         if (!engine) continue;
         // 探索を終えたら、思考の表に残った行からは描かない
-        connect(engine->protocol(), &UsiProtocolHandler::searchEnded, this, &CandidateArrowPresenter::scheduleRefresh);
+        connect(engine->session(), &UsiEngineSession::searchEnded, this, &CandidateArrowPresenter::scheduleRefresh);
         connect(engine, &QObject::destroyed, this, &CandidateArrowPresenter::scheduleRefresh);
     }
     scheduleRefresh();
@@ -178,7 +177,7 @@ void CandidateArrowPresenter::appendMatchArrows(QList<ShogiViewHighlighting::Arr
 {
     // エンジンが指す対局の最中だけ描く（通信対局・検討・解析のエンジンは対象外）
     if (!m_sources.activity || m_sources.activity->activity() != AppActivityState::Activity::DuringGame
-        || (m_sources.match && m_sources.match->isGameOver()) || !arrowsOn(&BoardArrowActions::match, false))
+        || !arrowsOn(&BoardArrowActions::match, false))
         return;
     const bool ponderVisible = arrowsOn(&BoardArrowActions::ponder, false);
 
@@ -186,7 +185,7 @@ void CandidateArrowPresenter::appendMatchArrows(QList<ShogiViewHighlighting::Arr
         const Usi* engine = m_engines[i];
         const ShogiEngineThinkingModel* thinking = m_sources.thinking[i];
         // 探索を終えた後に残った行（待ったで戻した局面の前の探索など）からは描かない
-        if (!engine || !thinking || !engine->protocol()->isSearching()) continue;
+        if (!engine || !thinking || !engine->isSearching()) continue;
         const ShogiInfoRecord* record = latestBestRecord(*thinking);
         if (!record) continue;
         const QString& baseSfen = record->pv().baseSfen();
@@ -194,9 +193,9 @@ void CandidateArrowPresenter::appendMatchArrows(QList<ShogiViewHighlighting::Arr
         QString predicted;
         if (pondering) {
             // 先読み: 表示中の局面に予想した手（探索の局面に至った手）を指した局面を探索している
-            if (!ponderVisible || engine->protocol()->searchKind() != UsiProtocolHandler::SearchKind::Ponder) continue;
+            if (!ponderVisible || !engine->isPondering()) continue;
             predicted = record->lastUsiMove();
-            const QString predictedSfen = predicted.isEmpty() ? QString() : SfenReplay::positionAfter(sfen, predicted);
+            const QString predictedSfen = predicted.isEmpty() ? QString() : Position::sfenAfter(sfen, predicted);
             if (predictedSfen.isEmpty() || SfenUtils::normalizeSfenKey(predictedSfen) != SfenUtils::normalizeSfenKey(baseSfen)) continue;
         }
         auto arrow = arrowForMove(record->pv().firstMove()->toString(), baseSfen, 0);

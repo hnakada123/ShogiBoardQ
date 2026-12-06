@@ -12,14 +12,13 @@ void EnginePosition::clear() noexcept
     colorOcc[0] = {};
     colorOcc[1] = {};
     for (int c = 0; c < 2; ++c) {
-        for (int pt = 0; pt < static_cast<int>(PieceType::PieceTypeNb); ++pt) {
+        for (int pt = 0; pt < kPieceKindCount; ++pt) {
             pieceOcc[c][pt] = {};
         }
         hand[c].fill(0);
     }
     kingSq[0] = kInvalidSquare;
     kingSq[1] = kInvalidSquare;
-    zobristKey = 0ULL;
 }
 
 void EnginePosition::rebuildBitboards() noexcept
@@ -41,56 +40,57 @@ void EnginePosition::rebuildBitboards() noexcept
             continue;
         }
 
-        auto s = static_cast<Square>(sq);
-        int ci = static_cast<int>(colorOf(piece));
-        const PieceType type = typeOf(piece);
+        const auto s = static_cast<Square>(sq);
+        const std::size_t ci = turnIndex(pieceSide(piece));
+        const PieceKind kind = pieceKind(piece);
 
         occupied.set(s);
         colorOcc[ci].set(s);
-        pieceOcc[ci][static_cast<int>(type)].set(s);
+        pieceOcc[ci][static_cast<std::size_t>(kind)].set(s);
 
-        if (type == PieceType::King) {
+        if (kind == PieceKind::King) {
             kingSq[ci] = s;
         }
     }
 }
 
-bool EnginePosition::doMove(const Move& move, Color side, UndoState& undo) noexcept
+bool EnginePosition::doMove(const Move& move, Turn side, UndoState& undo) noexcept
 {
-    int ci = static_cast<int>(side);
+    const std::size_t ci = turnIndex(side);
 
     // UndoState保存
     undo.move = move;
     undo.kingSquareBefore[0] = kingSq[0];
     undo.kingSquareBefore[1] = kingSq[1];
-    undo.zobristBefore = zobristKey;
 
     if (move.kind == MoveKind::Drop) {
         // 打ち
-        Square to = move.to;
+        const Square to = move.to;
         undo.movedPieceBefore = Piece::None;
         undo.capturedPiece = Piece::None;
 
         // 持ち駒を減らす
-        HandType ht = handTypeOf(move.piece);
-        auto hti = static_cast<std::size_t>(ht);
-        if (ht == HandType::HandTypeNb || hand[ci][hti] <= 0) {
+        if (!isDropKind(move.piece)) {
+            return false;
+        }
+        const auto hti = static_cast<std::size_t>(move.piece);
+        if (hand[ci][hti] <= 0) {
             return false;
         }
         --hand[ci][hti];
 
         // 盤面に配置
-        board[to] = pieceOf(side, move.piece);
+        board[to] = makePiece(side, move.piece);
         occupied.set(to);
         colorOcc[ci].set(to);
-        pieceOcc[ci][static_cast<int>(move.piece)].set(to);
+        pieceOcc[ci][hti].set(to);
 
         return true;
     }
 
     // 盤上移動
-    Square from = move.from;
-    Square to = move.to;
+    const Square from = move.from;
+    const Square to = move.to;
 
     const Piece moving = board[from];
     undo.movedPieceBefore = moving;
@@ -100,72 +100,72 @@ bool EnginePosition::doMove(const Move& move, Color side, UndoState& undo) noexc
     if (moving == Piece::None) {
         return false;
     }
-    const PieceType movingType = typeOf(moving);
+    const PieceKind movingKind = pieceKind(moving);
 
     // 移動元をクリア
     board[from] = Piece::None;
     occupied.clear(from);
     colorOcc[ci].clear(from);
-    pieceOcc[ci][static_cast<int>(movingType)].clear(from);
+    pieceOcc[ci][static_cast<std::size_t>(movingKind)].clear(from);
 
     // 取る駒の処理
     if (captured != Piece::None) {
-        int oi = static_cast<int>(opposite(side));
+        const std::size_t oi = turnIndex(opponent(side));
+        const PieceKind capturedKind = pieceKind(captured);
         occupied.clear(to);
         colorOcc[oi].clear(to);
-        pieceOcc[oi][static_cast<int>(typeOf(captured))].clear(to);
+        pieceOcc[oi][static_cast<std::size_t>(capturedKind)].clear(to);
 
         // 持ち駒に追加（成り解除して）
-        HandType ht = handTypeOf(typeOf(captured));
-        if (ht != HandType::HandTypeNb) {
-            ++hand[ci][static_cast<std::size_t>(ht)];
+        const PieceKind baseKind = demotedKind(capturedKind);
+        if (isDropKind(baseKind)) {
+            ++hand[ci][static_cast<std::size_t>(baseKind)];
         }
     }
 
     // 成り処理
-    PieceType placedType = move.promote ? promotedType(movingType) : movingType;
+    const PieceKind placedKind = move.promote ? promotedKind(movingKind) : movingKind;
 
     // 移動先に配置
-    board[to] = pieceOf(side, placedType);
+    board[to] = makePiece(side, placedKind);
     occupied.set(to);
     colorOcc[ci].set(to);
-    pieceOcc[ci][static_cast<int>(placedType)].set(to);
+    pieceOcc[ci][static_cast<std::size_t>(placedKind)].set(to);
 
     // 玉の位置更新
-    if (movingType == PieceType::King) {
+    if (movingKind == PieceKind::King) {
         kingSq[ci] = to;
     }
 
     return true;
 }
 
-void EnginePosition::undoMove(const UndoState& undo, Color side) noexcept
+void EnginePosition::undoMove(const UndoState& undo, Turn side) noexcept
 {
-    int ci = static_cast<int>(side);
+    const std::size_t ci = turnIndex(side);
     const Move& move = undo.move;
 
     if (move.kind == MoveKind::Drop) {
         // 打ちの取り消し
-        Square to = move.to;
+        const Square to = move.to;
 
         // 盤面から除去
         board[to] = Piece::None;
         occupied.clear(to);
         colorOcc[ci].clear(to);
-        pieceOcc[ci][static_cast<int>(move.piece)].clear(to);
+        pieceOcc[ci][static_cast<std::size_t>(move.piece)].clear(to);
 
         // 持ち駒を戻す
-        HandType ht = handTypeOf(move.piece);
-        if (ht != HandType::HandTypeNb) {
-            ++hand[ci][static_cast<std::size_t>(ht)];
+        if (isDropKind(move.piece)) {
+            ++hand[ci][static_cast<std::size_t>(move.piece)];
         }
 
         return;
     }
 
     // 盤上移動の取り消し
-    Square from = move.from;
-    Square to = move.to;
+    const Square from = move.from;
+    const Square to = move.to;
 
     // 現在toにある駒の情報
     const Piece current = board[to];
@@ -175,7 +175,7 @@ void EnginePosition::undoMove(const UndoState& undo, Color side) noexcept
         board[to] = Piece::None;
         occupied.clear(to);
         colorOcc[ci].clear(to);
-        pieceOcc[ci][static_cast<int>(typeOf(current))].clear(to);
+        pieceOcc[ci][static_cast<std::size_t>(pieceKind(current))].clear(to);
     }
 
     // fromに元の駒を戻す
@@ -183,28 +183,28 @@ void EnginePosition::undoMove(const UndoState& undo, Color side) noexcept
     if (undo.movedPieceBefore != Piece::None) {
         occupied.set(from);
         colorOcc[ci].set(from);
-        pieceOcc[ci][static_cast<int>(typeOf(undo.movedPieceBefore))].set(from);
+        pieceOcc[ci][static_cast<std::size_t>(pieceKind(undo.movedPieceBefore))].set(from);
     }
 
     // 取った駒を復元
     if (undo.capturedPiece != Piece::None) {
-        int oi = static_cast<int>(opposite(side));
+        const std::size_t oi = turnIndex(opponent(side));
+        const PieceKind capturedKind = pieceKind(undo.capturedPiece);
         board[to] = undo.capturedPiece;
         occupied.set(to);
         colorOcc[oi].set(to);
-        pieceOcc[oi][static_cast<int>(typeOf(undo.capturedPiece))].set(to);
+        pieceOcc[oi][static_cast<std::size_t>(capturedKind)].set(to);
 
         // 持ち駒から除去
-        HandType ht = handTypeOf(typeOf(undo.capturedPiece));
-        if (ht != HandType::HandTypeNb) {
-            --hand[ci][static_cast<std::size_t>(ht)];
+        const PieceKind baseKind = demotedKind(capturedKind);
+        if (isDropKind(baseKind)) {
+            --hand[ci][static_cast<std::size_t>(baseKind)];
         }
     }
 
     // 玉位置復元
     kingSq[0] = undo.kingSquareBefore[0];
     kingSq[1] = undo.kingSquareBefore[1];
-    zobristKey = undo.zobristBefore;
 }
 
 } // namespace fmv

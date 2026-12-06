@@ -3,6 +3,8 @@
 
 #include "tsumepositionops.h"
 
+#include "piecerules.h"
+
 #include <array>
 
 namespace TsumePositionOps {
@@ -13,7 +15,10 @@ using shogi::PieceType;
 
 namespace {
 
-constexpr std::array<int, 8> kPieceSetMax = {0, 18, 4, 4, 4, 4, 2, 2};
+static_assert(static_cast<int>(PieceType::Pawn) == static_cast<int>(PieceKind::Pawn) + 1);
+static_assert(static_cast<int>(PieceType::Rook) == static_cast<int>(PieceKind::Rook) + 1);
+static_assert(static_cast<int>(PieceType::King) == static_cast<int>(PieceKind::King) + 1);
+static_assert(static_cast<int>(PieceType::Dragon) == static_cast<int>(PieceKind::Dragon) + 1);
 
 /// 1手を USI 文字列から生成済み合法手の中から探す（生成済みベクタを使い回す）
 bool findMoveByUsi(const shogi::Position& pos, const std::vector<shogi::Move>& moves,
@@ -216,6 +221,53 @@ QStringList onePieceRemovedSfens(const QString& sfen)
     return out;
 }
 
+shogi::Position toHayanagi(const Position& pos)
+{
+    shogi::Position out;
+    out.clear_board();
+    for (int rank = 1; rank <= Position::kRanks; ++rank) {
+        for (int file = 1; file <= Position::kFiles; ++file) {
+            const Piece piece = pos.pieceAt(file, rank);
+            if (piece == Piece::None) continue;
+            const Color color = isBlackPiece(piece) ? Color::Black : Color::White;
+            out.set_piece(toHayanagiSquare({file, rank}), color, toHayanagiPieceKind(pieceKind(piece)));
+        }
+    }
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        const Color color = side == Turn::Black ? Color::Black : Color::White;
+        for (int kind = 0; kind < kDropKindCount; ++kind) {
+            const auto pk = static_cast<PieceKind>(kind);
+            const int count = pos.handCount(makePiece(side, pk));
+            if (count > 0) out.set_hand_count(color, toHayanagiPieceKind(pk), count);
+        }
+    }
+    out.set_side_to_move(pos.sideToMove() == Turn::Black ? Color::Black : Color::White);
+    return out;
+}
+
+Position fromHayanagi(const shogi::Position& pos)
+{
+    Position out;
+    for (int sq = 0; sq < kBoardSquares; ++sq) {
+        const int encoded = pos.piece_at(sq);
+        if (shogi::is_empty(encoded)) continue;
+        const Turn side = shogi::piece_color(encoded) == Color::Black ? Turn::Black : Turn::White;
+        const auto kind = static_cast<PieceKind>(static_cast<int>(shogi::piece_type(encoded)) - 1);
+        out.setPieceAt(fromHayanagiSquare(sq), makePiece(side, kind));
+    }
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        const Color color = side == Turn::Black ? Color::Black : Color::White;
+        for (int kind = 0; kind < kDropKindCount; ++kind) {
+            const auto pk = static_cast<PieceKind>(kind);
+            const int count = pos.hand_count(color, toHayanagiPieceKind(pk));
+            if (count > 0) out.setHandCount(makePiece(side, pk), count);
+        }
+    }
+    out.setSideToMove(pos.side_to_move() == Color::Black ? Turn::Black : Turn::White);
+    out.setMoveNumber(1);
+    return out;
+}
+
 bool isSlider(PieceType pt)
 {
     return pt == PieceType::Lance || pt == PieceType::Bishop || pt == PieceType::Rook
@@ -264,7 +316,10 @@ bool finalizeSingleKingPosition(shogi::Position& pos, Color sideToMove,
 {
     if (pos.find_king(Color::Black) >= 0 || pos.find_king(Color::White) < 0) return false;
 
-    std::array<int, 8> remaining = kPieceSetMax;
+    std::array<int, 8> remaining{};
+    for (int kind = 1; kind <= kDropKindCount; ++kind) {
+        remaining[static_cast<std::size_t>(kind)] = PieceRules::setCount(static_cast<PieceKind>(kind - 1));
+    }
     int attackPieces = 0;
     int defendBoard = 0;
     int boardCount = 0;

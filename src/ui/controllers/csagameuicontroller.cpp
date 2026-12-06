@@ -79,9 +79,8 @@ void CsaGameUiController::onGameStarted(const QString& blackName, const QString&
     CsaGameCoordinator* const c = m_deps.coordinator;
 
     // 後手のときは自分側から見る（通常の対局と同じ経路で反転し、評価値グラフや名前表示の向きも揃える）
-    if (m_autoFlipBoard && m_deps.appearance && m_deps.shogiView
-        && m_deps.shogiView->flipMode() != !c->isBlackSide()) {
-        m_deps.appearance->flipBoard();
+    if (m_autoFlipBoard && m_deps.appearance) {
+        m_deps.appearance->ensureBottomSide(c->isBlackSide() ? Turn::Black : Turn::White);
     }
     // 棋譜・対局者の表示と動作状態は、司令塔がこの知らせの前に整えている（同じ接続での次局もここを通る）
     showStatus(tr("CSA通信対局開始: %1 vs %2").arg(blackName, whiteName), 5000);

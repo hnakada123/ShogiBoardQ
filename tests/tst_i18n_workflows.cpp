@@ -19,7 +19,7 @@
 #include "appactivitystate.h"
 #include "csagamecoordinator.h"
 #include "engineslots.h"
-#include "gamesession.h"
+#include "matchrecordsession.h"
 #include "matchcoordinator.h"
 #include "shogiclock.h"
 #include "gameboard.h"
@@ -37,7 +37,7 @@
 #include "pvboarddialog.h"
 #include "csagameprogress.h"
 #include "kifuconversionservice.h"
-#include "sfenreplay.h"
+#include "shogiposition.h"
 #include "sfenutils.h"
 #include "kifuanalysisrowpresenter.h"
 #include "kifuanalysislistmodel.h"
@@ -208,22 +208,12 @@ private slots:
         KifuDisplayPresenter display(displayDeps);
         navigation.setCurrentNode(node);
         session.startFromNode(node);
-        // 棋譜の受け手（本体と同じ GameSession。追記に使う部品と、作るときに要る対局の司令塔だけ渡す）
-        AppActivityState activity;
+        // 棋譜の受け手（本体と同じ MatchRecordSession。不要な司令塔を渡さずに構築できる）
         KifuDocument document(&tree);
-        GameBoard gc;
-        ShogiClock clock;
-        EngineSlots engines;
-        MatchCoordinator match({&gc, &clock, &activity, &engines, &document});
-        CsaGameCoordinator csa;
-        GameSession::Deps deps;
-        deps.activity = &activity;
-        deps.match = &match;
-        deps.csaGame = &csa;
-        deps.navState = &navigation;
+        MatchRecordSession::Deps deps;
         deps.liveSession = &session;
         deps.document = &document;
-        GameSession service(deps);
+        MatchRecordSession service(deps);
         const RecordEntry timeout = RecordEntry::ending(TerminalType::Timeout,
             plies == 2 ? Turn::Black : Turn::White, RecordTime::fromMilliseconds(1000, 1000));
         service.appendRecord(timeout);
@@ -255,7 +245,7 @@ private slots:
     {
         QString initial = SfenUtils::hirateSfen();
         initial.replace(" b ", " w ");
-        QStringList history{initial, SfenReplay::positionAfter(initial, "3c3d")};
+        QStringList history{initial, Position::sfenAfter(initial, u"3c3d")};
         QVERIFY(!history.last().isEmpty());
         QStringList moves{QStringLiteral("3c3d")};
         KifuAnalysisListModel model;

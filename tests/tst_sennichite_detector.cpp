@@ -44,6 +44,36 @@ const QStringList kKingsShuffle = {
     QStringLiteral("9/4k4/9/9/9/9/9/9/4K4 w -"),
 };
 
+// kBlackChecks[0] から双方の玉が非王手で1往復して戻る4局面
+const QStringList kBlackNonCheckCycle = {
+    QStringLiteral("8k/9/9/9/7R1/9/9/9/4K4 b -"),
+    QStringLiteral("8k/9/9/9/7R1/9/9/4K4/9 w -"),
+    QStringLiteral("9/8k/9/9/7R1/9/9/4K4/9 b -"),
+    QStringLiteral("9/8k/9/9/7R1/9/9/9/4K4 w -"),
+};
+
+// kWhiteChecks[0] から双方の玉が非王手で1往復して戻る4局面
+const QStringList kWhiteNonCheckCycle = {
+    QStringLiteral("4k4/9/9/9/1r7/9/9/9/K8 w -"),
+    QStringLiteral("9/4k4/9/9/1r7/9/9/9/K8 b -"),
+    QStringLiteral("9/4k4/9/9/1r7/9/9/K8/9 w -"),
+    QStringLiteral("4k4/9/9/9/1r7/9/9/K8/9 b -"),
+};
+
+/// 4局面サイクルを複数連結し、末尾に先頭局面を足して4回出現の履歴を作る
+QStringList concatCycles(const QList<QStringList>& cycles)
+{
+    QStringList record;
+    int ply = 1;
+    for (const QStringList& cycle : cycles) {
+        for (const QString& key : cycle) {
+            record.append(key + QStringLiteral(" ") + QString::number(ply++));
+        }
+    }
+    record.append(cycles.first().first() + QStringLiteral(" ") + QString::number(ply));
+    return record;
+}
+
 } // namespace
 
 class TestSennichiteDetector : public QObject
@@ -68,6 +98,13 @@ private slots:
         QTest::newRow("white-checks-completed-by-check") << buildRecord(kWhiteChecks, 1, 12)
                                                          << int(R::ContinuousCheckByWhite);
         QTest::newRow("no-checks-is-draw") << buildRecord(kKingsShuffle, 0, 12) << int(R::Draw);
+        // 1回目→2回目で非王手を挟む場合、3回目→4回目が連続王手でも通常の千日手（引き分け）
+        QTest::newRow("black-non-check-then-checks-is-draw")
+            << concatCycles({kBlackNonCheckCycle, kBlackChecks, kBlackChecks}) << int(R::Draw);
+        QTest::newRow("black-checks-then-non-check-is-draw")
+            << concatCycles({kBlackChecks, kBlackChecks, kBlackNonCheckCycle}) << int(R::Draw);
+        QTest::newRow("white-non-check-then-checks-is-draw")
+            << concatCycles({kWhiteNonCheckCycle, kWhiteChecks, kWhiteChecks}) << int(R::Draw);
         // 3回目まではまだ千日手ではない
         QTest::newRow("third-occurrence") << buildRecord(kBlackChecks, 0, 8) << int(R::None);
         QTest::newRow("not-repeated-yet") << buildRecord(kBlackChecks, 0, 11) << int(R::None);

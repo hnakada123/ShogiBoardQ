@@ -3,7 +3,7 @@
 #include <QTemporaryDir>
 #include "mainwindow.h"
 #include "mainwindowcomposer.h"
-#include "gamesession.h"
+#include "localgameuicontroller.h"
 #include "gamestartoptionsbuilder.h"
 #include "kifudocument.h"
 #include "kifubranchtree.h"
@@ -45,7 +45,7 @@ private slots:
         QString error;
         const std::optional<GameStartPlan> plan = GameStartOptionsBuilder::plan(request, &error);
         QVERIFY2(plan.has_value(), qPrintable(error));
-        QVERIFY(p.gameSession->startGame(*plan, /*beginSeries=*/false));
+        QVERIFY(p.localGameUi->startGame(*plan, /*beginSeries=*/false));
         const QString expected = preset == 0 ? edited : SfenUtils::hirateSfen();
         QCOMPARE(p.branchTree->root()->sfen(), expected);
         QCOMPARE(p.match->record().startSfen, expected);

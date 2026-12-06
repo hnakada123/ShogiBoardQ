@@ -56,3 +56,13 @@ std::optional<NyugyokuJudgement::Result> LocalGameChannel::declareNyugyoku()
     // 持将棋ルールが「なし」なら宣言の前に止めている（NyugyokuDeclarationHandler が acceptsDeclaration で確かめる）
     return m_match->declareNyugyoku(m_match->sideToMove());
 }
+
+void LocalGameChannel::setRecordSink(MatchRecordSink* sink)
+{
+    m_match->setRecordSink(sink);
+}
+
+void LocalGameChannel::abandon()
+{
+    m_match->clearGameEnd();
+}

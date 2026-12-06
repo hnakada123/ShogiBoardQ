@@ -4,6 +4,7 @@
 /// @file tsumepositionops.h
 /// @brief 詰将棋共通の純粋局面プリミティブ（検証・1手詰・反駁優先度・1枚除去・片玉編集）
 
+#include "shogiposition.h"
 #include "tsumeedittypes.h"
 
 #include <position.h>
@@ -62,6 +63,23 @@ bool isMateEnding(const QString& sfen);
 /// 玉以外の盤上駒と攻方持駒を1枚ずつ玉方持駒へ移した局面列を返す（先後対称）
 std::vector<shogi::Position> onePieceRemoved(const shogi::Position& pos);
 QStringList onePieceRemovedSfens(const QString& sfen);
+
+/// Core（Position / BoardSquare / PieceKind）と Hayanagi（shogi::Position）の境界変換
+inline int toHayanagiSquare(BoardSquare square) noexcept
+{
+    return square.isValid() ? shogi::make_square(square.rank - 1, 9 - square.file) : -1;
+}
+inline BoardSquare fromHayanagiSquare(int sq) noexcept
+{
+    if (sq < 0 || sq >= kBoardSquares) return {};
+    return BoardSquare{9 - shogi::square_col(sq), shogi::square_row(sq) + 1};
+}
+inline shogi::PieceType toHayanagiPieceKind(PieceKind kind) noexcept
+{
+    return static_cast<shogi::PieceType>(static_cast<int>(kind) + 1);
+}
+shogi::Position toHayanagi(const Position& pos);
+Position fromHayanagi(const shogi::Position& pos);
 
 /// 盤面・駒ユーティリティ
 bool isSlider(shogi::PieceType pt);

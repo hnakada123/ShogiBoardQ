@@ -55,7 +55,8 @@ class CsaGameUiController;
 class P2pGameCoordinator;
 class P2pGameUiController;
 class EngineSlots;
-class GameSession;
+class LocalGameUiController;
+class MatchRecordSession;
 class OperationPolicy;
 class MatchCoordinator;
 class SessionResetCoordinator;
@@ -162,7 +163,8 @@ struct MainWindowComponents {
     KifuAnalysisSession* kifuAnalysisSession = nullptr; ///< 棋譜解析の実行（画面は KifuAnalysisController）
     ConsecutiveGameSeries* consecutiveGames = nullptr;
     CsaGameCoordinator* csaGame = nullptr;              ///< 通信対局の司令塔
-    GameSession* gameSession = nullptr;                 ///< 対局の利用者の操作と棋譜の受け手
+    MatchRecordSession* recordSession = nullptr;        ///< 全対局共用の棋譜の受け手とチャネル操作
+    LocalGameUiController* localGameUi = nullptr;       ///< ローカル対局の開始・中断再開・連続対局と画面への反映
     CsaGameUiController* csaUi = nullptr;               ///< 通信対局の開始と画面への反映
     P2pGameCoordinator* p2pGame = nullptr;              ///< P2P対局の司令塔（P2P対局を含むビルドだけ）
     P2pGameUiController* p2pUi = nullptr;               ///< P2P対局の画面（P2P対局を含むビルドだけ）

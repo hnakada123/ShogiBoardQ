@@ -11,6 +11,7 @@
 #include "usimove.h"
 
 class MatchCoordinator;
+class MatchRecordSink;
 
 /**
  * @brief 対局中の利用者の操作の送り先
@@ -59,6 +60,11 @@ public:
      * @return こちらで判定したときはその結果（終局済み）。サーバーが判定するときは nullopt
      */
     virtual std::optional<NyugyokuJudgement::Result> declareNyugyoku() = 0;
+
+    /// 対局の棋譜の受け手（MatchRecordSink）を設定する
+    virtual void setRecordSink(MatchRecordSink* /*sink*/) {}
+    /// 「新規」時の対局後始末（通信対局の切断・終局状態の解除等）
+    virtual void abandon() {}
 };
 
 /// ローカル対局（人間・エンジン）の窓口
@@ -77,6 +83,8 @@ public:
     Turn sideToMove() const override;
     bool acceptsDeclaration() const override;
     std::optional<NyugyokuJudgement::Result> declareNyugyoku() override;
+    void setRecordSink(MatchRecordSink* sink) override;
+    void abandon() override;
 
 private:
     MatchCoordinator* m_match = nullptr;   ///< 非所有

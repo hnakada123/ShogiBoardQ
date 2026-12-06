@@ -2,11 +2,11 @@
 /// @brief GUI から使う USI エンジン1台の窓口の実装
 
 #include "usi.h"
-#include "usimessages.h"
 
 #include "engineprocessmanager.h"
 #include "thinkinginfoformatter.h"
 #include "usienginesession.h"
+#include "usimessages.h"
 
 Usi::Usi(QObject* parent)
     : QObject(parent)
@@ -14,20 +14,20 @@ Usi::Usi(QObject* parent)
     , m_matchHandler(new UsiMatchHandler(m_session, this))
     , m_formatter(new ThinkingInfoFormatter(this))
 {
-    UsiProtocolHandler* handler = m_session->handler();
     connect(m_session, &UsiEngineSession::ready, this, &Usi::engineInitialized);
     connect(m_session, &UsiEngineSession::errorOccurred, this, &Usi::onSessionError);
 
     // 思考の表に出す行と情報欄の値
-    connect(handler, &UsiProtocolHandler::positionChanged, m_formatter, &ThinkingInfoFormatter::setSearchPosition);
-    connect(handler, &UsiProtocolHandler::searchStarted, m_formatter, &ThinkingInfoFormatter::requestClearThinkingInfo);
-    connect(handler, &UsiProtocolHandler::infoReceived, m_formatter, &ThinkingInfoFormatter::onInfoReceived);
-    connect(handler, &UsiProtocolHandler::searchResultsDiscarded, m_formatter, &ThinkingInfoFormatter::discardPendingInfo);
-    connect(handler, &UsiProtocolHandler::checkmateReceived, m_formatter, &ThinkingInfoFormatter::presentCheckmate);
+    connect(m_session, &UsiEngineSession::positionChanged, m_formatter, &ThinkingInfoFormatter::setSearchPosition);
+    connect(m_session, &UsiEngineSession::searchStarted, m_formatter, &ThinkingInfoFormatter::requestClearThinkingInfo);
+    connect(m_session, &UsiEngineSession::infoReceived, m_formatter, &ThinkingInfoFormatter::onInfoReceived);
+    connect(m_session, &UsiEngineSession::searchResultsDiscarded, m_formatter, &ThinkingInfoFormatter::discardPendingInfo);
+    connect(m_session, &UsiEngineSession::checkmateReceived, m_formatter, &ThinkingInfoFormatter::presentCheckmate);
     // bestmove の直前に届いた info を、bestmove を受け取る側より先に表示の行にしておく
-    connect(handler, &UsiProtocolHandler::bestMoveReceived, m_formatter, &ThinkingInfoFormatter::flushInfoBuffer);
+    connect(m_session, &UsiEngineSession::bestMoveReceived, m_formatter, &ThinkingInfoFormatter::flushInfoBuffer);
 
     // 対局
+    connect(m_matchHandler, &UsiMatchHandler::bookMovePresented, m_formatter, &ThinkingInfoFormatter::presentBookMove);
     connect(m_matchHandler, &UsiMatchHandler::moveReady, this, &Usi::matchMoveReady);
     connect(m_matchHandler, &UsiMatchHandler::resigned, this, &Usi::resigned);
     connect(m_matchHandler, &UsiMatchHandler::declaredWin, this, &Usi::declaredWin);
@@ -63,9 +63,24 @@ bool Usi::isInitializing() const
     return m_session->isInitializing();
 }
 
+bool Usi::isInitialized() const
+{
+    return m_session->isInitialized();
+}
+
 bool Usi::isRunning() const
 {
     return m_session->isRunning();
+}
+
+bool Usi::isSearching() const
+{
+    return m_session->isSearching();
+}
+
+bool Usi::isPondering() const
+{
+    return m_session->isPondering();
 }
 
 void Usi::quit(bool clearThinking)
@@ -73,6 +88,12 @@ void Usi::quit(bool clearThinking)
     m_matchHandler->cancelAsync();
     m_session->quit();
     if (clearThinking) m_formatter->requestClearThinkingInfo();
+}
+
+void Usi::finishGame(GameOverResult result)
+{
+    m_matchHandler->cancelAsync();
+    m_session->finishGame(result);
 }
 
 void Usi::cancelCurrentOperation()
@@ -104,15 +125,12 @@ void Usi::setMatchTimeSource(MatchTimeSource* source)
 
 void Usi::requestMatchMove(const UsiPosition& position)
 {
-    m_session->whenReady([this, position]() { m_matchHandler->requestMove(position); });
+    m_matchHandler->requestMove(position);
 }
 
 void Usi::requestBookMove(const UsiPosition& position, const UsiMove& move, int delayMs, const QString& label)
 {
-    m_session->whenReady([this, position, move, delayMs, label]() {
-        m_formatter->presentBookMove(label);
-        m_matchHandler->requestBookMove(position, move, delayMs);
-    });
+    m_matchHandler->requestBookMove(position, move, delayMs, label);
 }
 
 void Usi::forgetPonder()
@@ -122,15 +140,12 @@ void Usi::forgetPonder()
 
 void Usi::requestImmediateMove()
 {
-    if (m_matchHandler->playBookMoveNow()) return;
-    // 準備中に頼まれた探索の依頼（requestMatchMove）は初期化の後で届くので、その後ろに並べて止める
-    // （始めた直後に stop を送り、指させる）
-    m_session->whenReady([this]() { m_session->stop(); });
+    m_matchHandler->requestImmediateMove();
 }
 
 void Usi::sendGameOverCommand(GameOverResult result)
 {
-    m_session->handler()->sendGameOver(result);
+    m_session->sendGameOver(result);
 }
 
 // ============================================================
@@ -155,12 +170,12 @@ void Usi::stop()
 
 void Usi::sendSetOptionCommand(const QString& name, const QString& value)
 {
-    m_session->whenReady([this, name, value]() { m_session->handler()->sendSetOption(name, value); });
+    m_session->sendSetOption(name, value);
 }
 
 void Usi::sendConsoleCommand(const QString& command)
 {
-    m_session->whenReady([this, command]() { m_session->handler()->sendConsoleCommand(command); });
+    m_session->sendConsoleCommand(command);
 }
 
 // ============================================================
@@ -170,9 +185,4 @@ void Usi::sendConsoleCommand(const QString& command)
 const EngineProcessManager* Usi::process() const
 {
     return m_session->process();
-}
-
-const UsiProtocolHandler* Usi::protocol() const
-{
-    return m_session->handler();
 }

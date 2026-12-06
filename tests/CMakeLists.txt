@@ -98,7 +98,6 @@ add_library(kifupresentation_test STATIC
     ${SRC}/services/notationstyle.cpp
     ${EMV_SOURCES}
     ${SRC}/core/pvtext.cpp
-    ${SRC}/core/sfenreplay.cpp
     ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp)
 target_include_directories(kifupresentation_test PRIVATE ${TEST_INCLUDES})
@@ -222,7 +221,6 @@ add_shogi_test(tst_movevalidator
 # ============================================================
 add_shogi_test(tst_sfenreplay
     tst_sfenreplay.cpp
-    ${SRC}/core/sfenreplay.cpp
     ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/common/errorbus.cpp
@@ -737,8 +735,11 @@ add_shogi_test(tst_wiring_contracts tst_wiring_contracts.cpp)
 target_link_libraries(tst_wiring_contracts PRIVATE shogiboardq_static)
 
 # ============================================================
-# Unit 28: MatchCoordinator (対局進行コーディネータ主要フロー)
+# Unit 28: MatchCoordinator & LiveMatchDriver (対局進行コーディネータ主要フロー)
 # ============================================================
+add_shogi_test(tst_livematchdriver tst_livematchdriver.cpp)
+target_link_libraries(tst_livematchdriver PRIVATE shogiboardq_static)
+
 add_shogi_test(tst_matchcoordinator tst_matchcoordinator.cpp)
 target_link_libraries(tst_matchcoordinator PRIVATE shogiboardq_static)
 add_dependencies(tst_matchcoordinator mock_usi_match)
@@ -1073,7 +1074,6 @@ configure_file(${SRC}/engine/mateoracle.cpp ${CMAKE_CURRENT_BINARY_DIR}/tsumesho
 add_shogi_test(tst_tsumeshogi_verification
     tst_tsumeshogi_verification.cpp
     tsumeshogi_stubs/usienginesession.h
-    tsumeshogi_stubs/usiprotocolhandler.h
     ${SRC}/analysis/tsumematecache.cpp
     ${SRC}/analysis/tsumepositionops.cpp
     ${SRC}/analysis/tsumeprooftable.cpp
