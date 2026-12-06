@@ -77,8 +77,17 @@ public:
      */
     KifuBranchNode* addRecord(KifuBranchNode* parent, const RecordEntry& entry);
 
+    /// 一括マージ用のコンパクト部分木ノード（parentIndex < 0 は挿入先の親直下、0以上は同配列内の親ノード添字）
+    struct SubtreeEntry {
+        int parentIndex = -1;
+        RecordEntry entry;
+    };
+
     /// 葉ノードを削除する（ルートは不可。subtreeRemoved を知らせる）
     bool removeLeaf(KifuBranchNode* node);
+
+    /// entries で表される部分木を parent の配下へ一括マージし、新しく足したノード数を返す
+    int mergeSubtree(KifuBranchNode* parent, const QList<SubtreeEntry>& entries);
 
     // === 分岐の編集（変更があれば childrenReordered・subtreeRemoved を知らせる） ===
 
@@ -106,8 +115,8 @@ public:
      * @brief 一括更新を開始する（変更の知らせを最も外側の endBatchUpdate() まで遅らせる）
      *
      * 手を足してから表示中の手を移す、といった続けて行う変更で、表示が途中の状態を描かないようにする。
-     * 入れ子にできる。endBatchUpdate() では、遅らせた知らせを順に出す。作り直し（clear・setRootSfen）を
-     * 含むときは、まとめて reset を1回だけ出す（棋譜の読み込み）。
+     * 入れ子にできる。endBatchUpdate() では、変更が1件だけならその個別シグナルを出し（末尾1手追記の高速描画を保つ）、
+     * 2件以上または作り直し（clear・setRootSfen）を含むときはまとめて reset を1回だけ出す。
      */
     void beginBatchUpdate();
 

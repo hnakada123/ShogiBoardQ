@@ -13,19 +13,55 @@
 
 namespace {
 
+using SessionJobPayload =
+    std::variant<JosekiLoadResult, JosekiSaveResult, JosekiBookMergeResult, JosekiImport::Result>;
+using SessionJobResult = std::shared_ptr<SessionJobPayload>;
+
 /// filePath の定跡を book（今の定跡の写し）に足す（ワーカースレッドで呼ぶ）
-JosekiBookMergeResult mergeBookFile(JosekiBook book, const QString &filePath, JosekiBook::MergeOptions options)
+SessionJobResult runMergeBookFile(JosekiBook book, const QString &filePath, JosekiBook::MergeOptions options,
+                                  CancelFlag cancel)
 {
     JosekiBookMergeResult result;
-    const JosekiLoadResult loaded = JosekiBookFile::load(filePath);
+    const JosekiLoadResult loaded = JosekiBookFile::load(filePath, cancel);
+    if (loaded.canceled) {
+        result.canceled = true;
+        return std::make_shared<SessionJobPayload>(std::move(result));
+    }
     if (!loaded.success) {
         result.errorMessage = loaded.errorMessage;
-        return result;
+        return std::make_shared<SessionJobPayload>(std::move(result));
     }
-    result.stats = book.mergeFrom(loaded.book, options);
+    result.stats = book.mergeFrom(loaded.book, options, cancel);
+    if (cancel && cancel->load(std::memory_order_relaxed)) {
+        result.canceled = true;
+        return std::make_shared<SessionJobPayload>(std::move(result));
+    }
     result.book = std::move(book);
     result.success = true;
-    return result;
+    return std::make_shared<SessionJobPayload>(std::move(result));
+}
+
+SessionJobResult runLoadFile(const QString &filePath, CancelFlag cancel)
+{
+    return std::make_shared<SessionJobPayload>(JosekiBookFile::load(filePath, cancel));
+}
+
+SessionJobResult runSaveFile(const QString &filePath, JosekiBook book, CancelFlag cancel)
+{
+    return std::make_shared<SessionJobPayload>(JosekiBookFile::save(filePath, book, cancel));
+}
+
+/// ワーカースレッドで、ファイル・フォルダから棋譜を集めて読み、登録する手を集める
+void runImportJob(QPromise<SessionJobResult> &promise, const QStringList &paths, const JosekiImport::Options &options,
+                  CancelFlag cancel)
+{
+    const QStringList files = JosekiImport::expandPaths(paths);
+    promise.setProgressRange(0, static_cast<int>(files.size()));
+    JosekiImport::Result result = JosekiImport::collect(files, options, [&promise, &cancel](int done) {
+        promise.setProgressValue(done);
+        return !promise.isCanceled() && !(cancel && cancel->load(std::memory_order_relaxed));
+    });
+    promise.addResult(std::make_shared<SessionJobPayload>(std::move(result)));
 }
 
 } // namespace
@@ -33,47 +69,20 @@ JosekiBookMergeResult mergeBookFile(JosekiBook book, const QString &filePath, Jo
 JosekiBookSession::JosekiBookSession(QObject *parent)
     : QObject(parent)
 {
-    connect(&m_loadWatcher, &QFutureWatcher<JosekiLoadResult>::finished,
-            this, &JosekiBookSession::onLoadFinished);
-    connect(&m_saveWatcher, &QFutureWatcher<JosekiSaveResult>::finished,
-            this, &JosekiBookSession::onSaveFinished);
-    connect(&m_mergeBookWatcher, &QFutureWatcher<JosekiBookMergeResult>::finished,
-            this, &JosekiBookSession::onMergeBookFinished);
-    connect(&m_importWatcher, &QFutureWatcher<JosekiImport::Result>::progressRangeChanged,
+    connect(&m_watcher, &QFutureWatcher<JobResult>::progressRangeChanged,
             this, &JosekiBookSession::importRangeChanged);
-    connect(&m_importWatcher, &QFutureWatcher<JosekiImport::Result>::progressValueChanged,
+    connect(&m_watcher, &QFutureWatcher<JobResult>::progressValueChanged,
             this, &JosekiBookSession::importProgressChanged);
-    connect(&m_importWatcher, &QFutureWatcher<JosekiImport::Result>::finished, this, &JosekiBookSession::onImportFinished);
+    connect(&m_watcher, &QFutureWatcher<JobResult>::finished, this, &JosekiBookSession::onJobFinished);
 }
 
 JosekiBookSession::~JosekiBookSession()
 {
-    m_loadWatcher.disconnect(this);
-    m_saveWatcher.disconnect(this);
-    m_mergeBookWatcher.disconnect(this);
-    m_importWatcher.disconnect(this);
-    m_importWatcher.cancel();
-    if (m_loadWatcher.isRunning()) m_loadWatcher.waitForFinished();
-    if (m_saveWatcher.isRunning()) m_saveWatcher.waitForFinished();
-    if (m_mergeBookWatcher.isRunning()) m_mergeBookWatcher.waitForFinished();
-    if (m_importWatcher.isRunning()) m_importWatcher.waitForFinished();
+    m_watcher.disconnect(this);
+    if (m_cancel) m_cancel->store(true, std::memory_order_relaxed);
+    m_watcher.cancel();
+    if (m_watcher.isRunning()) m_watcher.waitForFinished();
 }
-
-namespace {
-
-/// ワーカースレッドで、ファイル・フォルダから棋譜を集めて読み、登録する手を集める
-void runImport(QPromise<JosekiImport::Result> &promise, const QStringList &paths, const JosekiImport::Options &options)
-{
-    const QStringList files = JosekiImport::expandPaths(paths);
-    promise.setProgressRange(0, static_cast<int>(files.size()));
-    JosekiImport::Result result = JosekiImport::collect(files, options, [&promise](int done) {
-        promise.setProgressValue(done);
-        return !promise.isCanceled();
-    });
-    promise.addResult(std::move(result));
-}
-
-} // namespace
 
 // ============================================================
 // 定跡データの読み取り
@@ -319,48 +328,106 @@ bool JosekiBookSession::save(const QString &filePath, QString *errorMessage)
 bool JosekiBookSession::startMergeBook(const QString &filePath, const JosekiBook::MergeOptions &options)
 {
     if (!canEdit()) return false;
-    m_pendingMergeBookFilePath = filePath;
+    m_pendingFilePath = filePath;
+    m_cancel = makeCancelFlag();
+    m_activeGeneration = ++m_generation;
     setActivity(Activity::Merging);
     // 足している間は定跡を変えられないので、写しはデータを共有したまま渡す（足すときにワーカーで複製する）
-    m_mergeBookWatcher.setFuture(QtConcurrent::run(&mergeBookFile, m_book, filePath, options));
+    m_watcher.setFuture(QtConcurrent::run(&runMergeBookFile, m_book, filePath, options, m_cancel));
     return true;
 }
 
 bool JosekiBookSession::startImport(const QStringList &paths, const JosekiImport::Options &options)
 {
     if (!canEdit()) return false;
+    m_pendingFilePath.clear();
+    m_cancel = makeCancelFlag();
+    m_activeGeneration = ++m_generation;
     setActivity(Activity::Importing);
-    m_importWatcher.setFuture(QtConcurrent::run(&runImport, paths, options));
+    m_watcher.setFuture(QtConcurrent::run(&runImportJob, paths, options, m_cancel));
     return true;
 }
 
 void JosekiBookSession::cancelImport()
 {
-    if (m_activity == Activity::Importing) m_importWatcher.cancel();
+    if (m_activity != Activity::Importing) return;
+    if (m_cancel) m_cancel->store(true, std::memory_order_relaxed);
+    m_watcher.cancel();
 }
 
 void JosekiBookSession::cancelImportAndWait()
 {
     if (m_activity != Activity::Importing) return;
-    m_importWatcher.cancel();
-    m_importWatcher.waitForFinished();
+    if (m_cancel) m_cancel->store(true, std::memory_order_relaxed);
+    m_watcher.cancel();
+    m_watcher.waitForFinished();
 }
 
-void JosekiBookSession::onImportFinished()
+bool JosekiBookSession::startLoad(const QString &filePath)
 {
-    const bool canceled = m_importWatcher.isCanceled() || m_importWatcher.future().resultCount() == 0;
-    JosekiImport::Result result = canceled ? JosekiImport::Result{} : m_importWatcher.result();
-    result.canceled = result.canceled || canceled;
+    if (isBusy()) return false;
+    // 前回のファイルより先に別のファイルを開いたら、前回のファイルは読み込まない
+    cancelDeferredLoad();
+    m_pendingFilePath = filePath;
+    m_cancel = makeCancelFlag();
+    m_activeGeneration = ++m_generation;
+    setActivity(Activity::Loading);
+    m_watcher.setFuture(QtConcurrent::run(&runLoadFile, filePath, m_cancel));
+    return true;
+}
+
+bool JosekiBookSession::startSave(const QString &filePath)
+{
+    if (isBusy()) return false;
+    m_pendingFilePath = filePath;
+    m_cancel = makeCancelFlag();
+    m_activeGeneration = ++m_generation;
+    setActivity(Activity::Saving);
+    // スナップショットをコピーしてワーカーに渡す
+    m_watcher.setFuture(QtConcurrent::run(&runSaveFile, filePath, m_book, m_cancel));
+    return true;
+}
+
+void JosekiBookSession::onJobFinished()
+{
+    if (m_activeGeneration != m_generation) return;
+    const Activity finishedActivity = m_activity;
+    const QString filePath = std::exchange(m_pendingFilePath, QString());
+    const bool watcherCanceled = m_watcher.isCanceled() || m_watcher.future().resultCount() == 0;
+    if (watcherCanceled) {
+        setActivity(Activity::Idle);
+        if (finishedActivity == Activity::Importing) finishImport(JosekiImport::Result{}, true);
+        return;
+    }
+    const JobResult result = m_watcher.result();
     setActivity(Activity::Idle);
+    if (!result) return;
+    std::visit(
+        [this, &filePath](auto &&payload) {
+            using T = std::decay_t<decltype(payload)>;
+            if constexpr (std::is_same_v<T, JosekiLoadResult>) {
+                finishLoad(std::move(payload), filePath);
+            } else if constexpr (std::is_same_v<T, JosekiSaveResult>) {
+                finishSave(payload, filePath);
+            } else if constexpr (std::is_same_v<T, JosekiBookMergeResult>) {
+                finishMergeBook(std::move(payload), filePath);
+            } else if constexpr (std::is_same_v<T, JosekiImport::Result>) {
+                finishImport(std::move(payload), false);
+            }
+        },
+        std::move(*result));
+}
+
+void JosekiBookSession::finishImport(JosekiImport::Result result, bool watcherCanceled)
+{
+    result.canceled = result.canceled || watcherCanceled;
     const ImportStats stats = result.canceled ? ImportStats{} : importMoves(result.moves);
     emit importFinished(result, stats);
 }
 
-void JosekiBookSession::onMergeBookFinished()
+void JosekiBookSession::finishMergeBook(JosekiBookMergeResult result, const QString &filePath)
 {
-    JosekiBookMergeResult result = m_mergeBookWatcher.result();
-    const QString filePath = std::exchange(m_pendingMergeBookFilePath, QString());
-    setActivity(Activity::Idle);
+    if (result.canceled) return;
     if (!result.success) {
         emit bookMergeFailed(result.errorMessage);
         return;
@@ -371,32 +438,9 @@ void JosekiBookSession::onMergeBookFinished()
     emit bookMerged(filePath, result.stats);
 }
 
-bool JosekiBookSession::startLoad(const QString &filePath)
+void JosekiBookSession::finishLoad(JosekiLoadResult result, const QString &filePath)
 {
-    if (isBusy()) return false;
-    // 前回のファイルより先に別のファイルを開いたら、前回のファイルは読み込まない
-    cancelDeferredLoad();
-    m_pendingLoadFilePath = filePath;
-    setActivity(Activity::Loading);
-    m_loadWatcher.setFuture(QtConcurrent::run(&JosekiBookFile::load, filePath));
-    return true;
-}
-
-bool JosekiBookSession::startSave(const QString &filePath)
-{
-    if (isBusy()) return false;
-    m_pendingSaveFilePath = filePath;
-    setActivity(Activity::Saving);
-    // スナップショットをコピーしてワーカーに渡す
-    m_saveWatcher.setFuture(QtConcurrent::run(&JosekiBookFile::save, filePath, m_book));
-    return true;
-}
-
-void JosekiBookSession::onLoadFinished()
-{
-    JosekiLoadResult result = m_loadWatcher.result();
-    const QString filePath = std::exchange(m_pendingLoadFilePath, QString());
-    setActivity(Activity::Idle);
+    if (result.canceled) return;
     if (!result.success) {
         emit loadFailed(result.errorMessage);
         return;
@@ -411,11 +455,9 @@ void JosekiBookSession::onLoadFinished()
     emit contentChanged();
 }
 
-void JosekiBookSession::onSaveFinished()
+void JosekiBookSession::finishSave(const JosekiSaveResult &result, const QString &filePath)
 {
-    const JosekiSaveResult result = m_saveWatcher.result();
-    const QString filePath = std::exchange(m_pendingSaveFilePath, QString());
-    setActivity(Activity::Idle);
+    if (result.canceled) return;
     if (!result.success) {
         emit saveFailed(result.errorMessage);
         return;

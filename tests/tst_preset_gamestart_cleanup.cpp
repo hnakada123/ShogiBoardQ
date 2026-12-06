@@ -24,12 +24,12 @@ class TestPresetGameStartCleanup : public QObject {
         const QStringList usi{QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")};
         const auto moves = TestReplay::buildGameMoves(SfenUtils::hirateSfen(), usi);
         const auto sfens = TestReplay::buildSfenRecord(SfenUtils::hirateSfen(), usi, false);
-        p.branchTree->setRootSfen(SfenUtils::hirateSfen());
-        p.liveGameSession->startFromRoot();
+        p.record.branchTree->setRootSfen(SfenUtils::hirateSfen());
+        p.record.liveGameSession->startFromRoot();
         for (int i = 0; i < 3; ++i)
-            p.liveGameSession->appendRecord(RecordEntry::played(moves.at(i), usi.at(i), sfens.at(i + 1)));
-        p.liveGameSession->commit();
-        p.navState->setCurrentNode(p.branchTree->mainLine().last());
+            p.record.liveGameSession->appendRecord(RecordEntry::played(moves.at(i), usi.at(i), sfens.at(i + 1)));
+        p.record.liveGameSession->commit();
+        p.record.navState->setCurrentNode(p.record.branchTree->mainLine().last());
     }
 
 private slots:
@@ -52,14 +52,14 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         buildRecord(p);
-        KifuBranchNode* root = p.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, sfen, -1});
-        QCOMPARE(root, p.branchTree->root());
-        QCOMPARE(p.branchTree->nodeCount(), 1);
+        KifuBranchNode* root = p.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, sfen, -1});
+        QCOMPARE(root, p.record.branchTree->root());
+        QCOMPARE(p.record.branchTree->nodeCount(), 1);
         QCOMPARE(root->sfen(), sfen);
-        QCOMPARE(p.kifuRecord->rowCount(), 1);
-        QCOMPARE(p.navState->currentNode(), root);
-        QVERIFY(p.liveGameSession->isActive());
-        p.liveGameSession->discard();
+        QCOMPARE(p.record.kifuRecord->rowCount(), 1);
+        QCOMPARE(p.record.navState->currentNode(), root);
+        QVERIFY(p.record.liveGameSession->isActive());
+        p.record.liveGameSession->discard();
     }
 
     void currentPositionPreservesSelectedPath()
@@ -67,17 +67,17 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         buildRecord(p);
-        KifuBranchNode* selected = p.branchTree->mainLine().at(2);
-        KifuBranchNode* start = p.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
+        KifuBranchNode* selected = p.record.branchTree->mainLine().at(2);
+        KifuBranchNode* start = p.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
                                                                   SfenUtils::hirateSfen(), selected->nodeId()});
         QCOMPARE(start, selected);
-        QCOMPARE(p.branchTree->nodeCount(), 4);
+        QCOMPARE(p.record.branchTree->nodeCount(), 4);
         // 対局中の棋譜欄は開始した手まで（その先の以前の手順は出さない）
-        QCOMPARE(p.kifuRecord->rowCount(), 3);
-        QCOMPARE(p.navState->currentNode(), selected);
-        QCOMPARE(p.kifuRecord->currentHighlightRow(), 2);
-        QVERIFY(p.liveGameSession->isActive());
-        p.liveGameSession->discard();
+        QCOMPARE(p.record.kifuRecord->rowCount(), 3);
+        QCOMPARE(p.record.navState->currentNode(), selected);
+        QCOMPARE(p.record.kifuRecord->currentHighlightRow(), 2);
+        QVERIFY(p.record.liveGameSession->isActive());
+        p.record.liveGameSession->discard();
     }
 
     void invalidNodeDoesNotFallBackToMatchingPosition()
@@ -85,13 +85,13 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         buildRecord(p);
-        const int original = p.branchTree->nodeCount();
-        KifuBranchNode* selected = p.navState->currentNode();
-        QVERIFY(!p.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
+        const int original = p.record.branchTree->nodeCount();
+        KifuBranchNode* selected = p.record.navState->currentNode();
+        QVERIFY(!p.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
                                                    SfenUtils::hirateSfen(), 123456}));
-        QCOMPARE(p.branchTree->nodeCount(), original);
-        QCOMPARE(p.navState->currentNode(), selected);
-        QVERIFY(!p.liveGameSession->isActive());
+        QCOMPARE(p.record.branchTree->nodeCount(), original);
+        QCOMPARE(p.record.navState->currentNode(), selected);
+        QVERIFY(!p.record.liveGameSession->isActive());
     }
 
     void interruptContinuesFromParent()
@@ -99,19 +99,19 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         buildRecord(p);
-        KifuBranchNode* parent = p.navState->currentNode();
-        p.liveGameSession->startFromNode(parent);
-        p.liveGameSession->appendRecord(RecordEntry::ending(TerminalType::Interrupt, Turn::White));
-        KifuBranchNode* terminal = p.liveGameSession->liveNode();
+        KifuBranchNode* parent = p.record.navState->currentNode();
+        p.record.liveGameSession->startFromNode(parent);
+        p.record.liveGameSession->appendRecord(RecordEntry::ending(TerminalType::Interrupt, Turn::White));
+        KifuBranchNode* terminal = p.record.liveGameSession->liveNode();
         const int terminalId = terminal->nodeId();
-        p.liveGameSession->commit();
-        QCOMPARE(p.navState->currentNode(), terminal);
-        QCOMPARE(p.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
+        p.record.liveGameSession->commit();
+        QCOMPARE(p.record.navState->currentNode(), terminal);
+        QCOMPARE(p.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::CurrentPosition,
                                                    SfenUtils::hirateSfen(), terminalId}), parent);
-        QVERIFY(!p.branchTree->nodeAt(terminalId));
-        QCOMPARE(p.navState->currentNode(), parent);
-        QCOMPARE(p.kifuRecord->rowCount(), 4);
-        p.liveGameSession->discard();
+        QVERIFY(!p.record.branchTree->nodeAt(terminalId));
+        QCOMPARE(p.record.navState->currentNode(), parent);
+        QCOMPARE(p.record.kifuRecord->rowCount(), 4);
+        p.record.liveGameSession->discard();
     }
 };
 QTEST_MAIN(TestPresetGameStartCleanup)

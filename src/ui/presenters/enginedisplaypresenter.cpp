@@ -3,6 +3,8 @@
 
 #include "enginedisplaypresenter.h"
 
+#include "appcapabilities.h"
+
 #include "analysissession.h"
 #include "appactivitystate.h"
 #include "considerationpanel.h"
@@ -167,9 +169,7 @@ void EngineDisplayPresenter::onPlayersChanged()
 
 void EngineDisplayPresenter::onActivityChanged()
 {
-    using Activity = AppActivityState::Activity;
-    if (m_deps.activity->is(Activity::DuringConsideration) || m_deps.activity->is(Activity::DuringTsumeSearch)
-        || m_deps.activity->is(Activity::DuringAnalysis)) {
+    if (AppCapabilities::compute(m_deps.activity->activity()).clearsEngineSideBadges) {
         setEngineSides(std::nullopt, std::nullopt);
     }
 }

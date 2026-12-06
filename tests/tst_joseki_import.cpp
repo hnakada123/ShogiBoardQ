@@ -19,6 +19,7 @@
 #include "josekibookmergedialog.h"
 #include "josekibooksession.h"
 #include "josekiimport.h"
+#include "dialogutils.h"
 #include "josekiimportdialog.h"
 #include "josekisettings.h"
 #include "shogiposition.h"
@@ -234,8 +235,8 @@ private slots:
     {
         QMimeData mime;
         mime.setUrls({QUrl::fromLocalFile(m_games.at(0)), QUrl(QStringLiteral("https://example.com/a.kif"))});
-        QCOMPARE(JosekiImport::localPaths(&mime), QStringList{m_games.at(0)});
-        QVERIFY(JosekiImport::localPaths(nullptr).isEmpty());
+        QCOMPARE(DialogUtils::localPaths(&mime), QStringList{m_games.at(0)});
+        QVERIFY(DialogUtils::localPaths(nullptr).isEmpty());
     }
 
     /// 定跡ファイルを足すダイアログ: ファイルがあるときだけ足せ、同じ指し手の扱いを保存する

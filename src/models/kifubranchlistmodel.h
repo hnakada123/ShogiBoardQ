@@ -7,6 +7,8 @@
 #include <QAbstractTableModel>
 #include <QList>
 
+#include "notationtextcache.h"
+
 class KifuBranchNode;
 class KifuBranchTree;
 
@@ -33,7 +35,7 @@ public:
     void setCandidates(const QList<KifuBranchNode*>& candidates, int currentRow, bool backToMain);
 
     /// 「本譜へ戻る」を除いた候補の数
-    int candidateCount() const { return static_cast<int>(m_nodeIds.size()); }
+    int candidateCount() const { return static_cast<int>(m_rows.size()); }
     bool hasBackToMainRow() const { return m_backToMain; }
     bool isBackToMainRow(int row) const { return m_backToMain && row == candidateCount(); }
     int currentHighlightRow() const { return m_currentRow; }
@@ -42,10 +44,15 @@ public:
     void refreshAll();
 
 private:
-    QString moveText(const KifuBranchNode* node, bool fullOrigin) const;
+    struct Row {
+        int nodeId = -1;
+        NotationTextCache<1> moveText;
+    };
+
+    const QString& moveText(int row, const KifuBranchNode* node, bool fullOrigin) const;
 
     const KifuBranchTree* m_tree = nullptr;
-    QList<int> m_nodeIds;
+    QList<Row> m_rows;
     bool m_backToMain = false;
     int m_currentRow = -1;
 };

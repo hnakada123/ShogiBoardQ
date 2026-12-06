@@ -4,6 +4,7 @@
 #include "playerinfopresenter.h"
 
 #include "appactivitystate.h"
+#include "appcapabilities.h"
 #include "kifudocument.h"
 #include "logcategories.h"
 #include "shogiview.h"
@@ -26,8 +27,9 @@ PlayerInfoPresenter::~PlayerInfoPresenter() = default;
 
 QString PlayerInfoPresenter::boardName(const KifuDocument& document, const AppActivityState& activity, Turn side)
 {
-    const QString name = activity.is(AppActivityState::Activity::DuringGame) ? document.players().name(side)
-                                                                             : document.headerPlayerName(side);
+    const QString name = AppCapabilities::compute(activity.activity()).usesActiveMatchNames
+        ? document.players().name(side)
+        : document.headerPlayerName(side);
     if (!name.isEmpty()) return name;
     return side == Turn::Black ? tr("先手") : tr("後手");
 }

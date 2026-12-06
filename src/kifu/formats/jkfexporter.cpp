@@ -93,23 +93,56 @@ static constexpr int kMaxForkDepth = 300;
  * 代わられる手（先頭の子）の要素の forks に入れる。局面に合わない指し手のノードは書かず、
  * 局面をノードから取り直して続ける。入れ子が kMaxForkDepth を超える変化は書かない。
  */
-static QJsonArray buildJkfMoves(const KifuBranchNode* first, KifuNodeReplay replay, int depth = 0)
+static QJsonArray buildJkfMoves(const KifuBranchNode* first, KifuNodeReplay initialReplay)
 {
-    QJsonArray moves;
-    for (const KifuBranchNode* node = first; node != nullptr; node = node->childAt(0)) {
-        // この手に代わる手順。指す前の局面から別にたどる
-        QJsonArray forks;
+    struct Frame {
+        const KifuBranchNode* node = nullptr;
+        KifuNodeReplay replay;
+        int depth = 0;
+        bool forksStarted = false;
+        int nextForkChild = -1;
+        QJsonArray currentForks;
+        QJsonArray moves;
+    };
+
+    QList<Frame> stack;
+    stack.append(Frame{first, std::move(initialReplay), 0, false, -1, {}, {}});
+
+    while (!stack.isEmpty()) {
+        Frame& frame = stack.back();
+        if (frame.node == nullptr) {
+            QJsonArray finished = std::move(frame.moves);
+            stack.removeLast();
+            if (stack.isEmpty()) return finished;
+            if (!finished.isEmpty()) stack.back().currentForks.append(finished);
+            continue;
+        }
+
+        const KifuBranchNode* node = frame.node;
         const KifuBranchNode* parent = node->parent();
-        if (parent != nullptr && parent->childAt(0) == node && parent->hasBranch()) {
-            if (depth >= kMaxForkDepth) {
-                qCWarning(lcKifu).noquote() << "toJkfLines: skipped variations nested deeper than" << kMaxForkDepth
-                                            << "at ply" << node->ply();
-            } else {
-                for (int i = 1; i < parent->childCount(); ++i) {
-                    const QJsonArray fork = buildJkfMoves(parent->childAt(i), replay.branchFrom(parent), depth + 1);
-                    if (!fork.isEmpty()) forks.append(fork);
+        if (!frame.forksStarted) {
+            frame.forksStarted = true;
+            frame.currentForks = QJsonArray();
+            if (parent != nullptr && parent->childAt(0) == node && parent->hasBranch()) {
+                if (frame.depth >= kMaxForkDepth) {
+                    qCWarning(lcKifu).noquote() << "toJkfLines: skipped variations nested deeper than" << kMaxForkDepth
+                                                << "at ply" << node->ply();
+                    frame.nextForkChild = -1;
+                } else {
+                    frame.nextForkChild = 1;
                 }
             }
+        }
+
+        if (frame.nextForkChild > 0) {
+            if (frame.nextForkChild < parent->childCount()) {
+                const int childIdx = frame.nextForkChild++;
+                const int childDepth = frame.depth + 1;
+                KifuNodeReplay branchReplay = frame.replay.branchFrom(parent);
+                stack.append(Frame{parent->childAt(childIdx), std::move(branchReplay), childDepth, false, -1, {}, {}});
+                continue;
+            }
+            frame.nextForkChild = -1;
         }
 
         QJsonObject entry;
@@ -119,25 +152,30 @@ static QJsonArray buildJkfMoves(const KifuBranchNode* first, KifuNodeReplay repl
             if (!special.isEmpty()) entry[QStringLiteral("special")] = special;
         } else {
             const UsiMove move = node->move().move;
-            if (replay.canWrite(node))
+            if (frame.replay.canWrite(node))
                 entry[QStringLiteral("move")] =
-                    JkfFormatter::moveToJkf(replay.board(), replay.mover(), move, replay.previousTo());
-            if (!replay.advance(node)) {
+                    JkfFormatter::moveToJkf(frame.replay.board(), frame.replay.mover(), move, frame.replay.previousTo());
+            if (!frame.replay.advance(node)) {
                 qCWarning(lcKifu).noquote() << "toJkfLines: skipped a move that does not fit the position: ply="
                                             << node->ply() << "usi=" << move.toString();
                 entry = QJsonObject();
             }
         }
 
-        if (entry.isEmpty()) continue;
-        const QJsonObject time = JkfFormatter::timeToJkf(node->time());
-        if (!time.isEmpty()) entry[QStringLiteral("time")] = time;
-        const QJsonArray comments = commentLines(node->comment());
-        if (!comments.isEmpty()) entry[QStringLiteral("comments")] = comments;
-        if (!forks.isEmpty()) entry[QStringLiteral("forks")] = forks;
-        moves.append(entry);
+        if (!entry.isEmpty()) {
+            const QJsonObject time = JkfFormatter::timeToJkf(node->time());
+            if (!time.isEmpty()) entry[QStringLiteral("time")] = time;
+            const QJsonArray comments = commentLines(node->comment());
+            if (!comments.isEmpty()) entry[QStringLiteral("comments")] = comments;
+            if (!frame.currentForks.isEmpty()) entry[QStringLiteral("forks")] = frame.currentForks;
+            frame.moves.append(entry);
+        }
+
+        frame.node = node->childAt(0);
+        frame.forksStarted = false;
+        frame.nextForkChild = -1;
     }
-    return moves;
+    return {};
 }
 
 // ========================================

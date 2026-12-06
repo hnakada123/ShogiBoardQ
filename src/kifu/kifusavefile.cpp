@@ -102,7 +102,7 @@ bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError)
 QByteArray utf8Bytes(KifuFormat format, const QString& content)
 {
     QByteArray bytes = content.toUtf8();
-    if (format == KifuFormat::Kif || format == KifuFormat::Ki2) bytes.prepend("\xEF\xBB\xBF");
+    if (KifuFormats::descriptor(format).needsUtf8Bom) bytes.prepend("\xEF\xBB\xBF");
     return bytes;
 }
 

@@ -65,6 +65,12 @@ public:
     virtual void setRecordSink(MatchRecordSink* /*sink*/) {}
     /// 「新規」時の対局後始末（通信対局の切断・終局状態の解除等）
     virtual void abandon() {}
+    /// 人間が対局に参加しているか（ローカル対局の待った・投了・入玉宣言の可否）
+    virtual bool hasHumanPlayer() const { return false; }
+    /// 中断した対局を再開できるか
+    virtual bool canResume() const { return false; }
+    /// 自分の手をエンジンに指させているか（P2P 対局の「すぐ指させる」の可否）
+    virtual bool usesEnginePlayer() const { return false; }
 };
 
 /// ローカル対局（人間・エンジン）の窓口
@@ -85,6 +91,8 @@ public:
     std::optional<NyugyokuJudgement::Result> declareNyugyoku() override;
     void setRecordSink(MatchRecordSink* sink) override;
     void abandon() override;
+    bool hasHumanPlayer() const override;
+    bool canResume() const override;
 
 private:
     MatchCoordinator* m_match = nullptr;   ///< 非所有

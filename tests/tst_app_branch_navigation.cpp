@@ -44,7 +44,7 @@ const QString kNoLanceSfen =
 /// 盤の局面（手数を除く）
 QString boardPosition(const MainWindowComponents& p)
 {
-    return p.gameBoard->board()->toSfen().section(QLatin1Char(' '), 0, 2);
+    return p.board.gameBoard->board()->toSfen().section(QLatin1Char(' '), 0, 2);
 }
 
 QString position(const QString& sfen)
@@ -62,16 +62,16 @@ class TestAppBranchNavigation : public QObject
     /// 本譜5手と、2手目から分かれる変化（△８四歩 ▲２六歩）を読み込む
     static KifuBranchNode* loadRecord(MainWindowComponents& p)
     {
-        if (!p.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 7g7f 3c3d 2g2f 8c8d 2f2e")))
+        if (!p.record.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 7g7f 3c3d 2g2f 8c8d 2f2e")))
             return nullptr;
-        KifuBranchNode* ply1 = TestTree::findByPlyOnMainLine(*p.branchTree, 1);
+        KifuBranchNode* ply1 = TestTree::findByPlyOnMainLine(*p.record.branchTree, 1);
         const QStringList usi{QStringLiteral("8c8d"), QStringLiteral("2g2f")};
         const QStringList sfens = TestReplay::buildSfenRecord(ply1->sfen(), usi, false);
         const QList<ShogiMove> moves = TestReplay::buildGameMoves(ply1->sfen(), usi);
-        KifuBranchNode* branch2 = TestTree::addMove(*p.branchTree, ply1, moves.at(0), QStringLiteral("△８四歩(83)"), sfens.at(1));
-        TestTree::addMove(*p.branchTree, branch2, moves.at(1), QStringLiteral("▲２六歩(27)"), sfens.at(2));
-        p.document->markSaved(QString());
-        p.kifuNavController->goToFirst();
+        KifuBranchNode* branch2 = TestTree::addMove(*p.record.branchTree, ply1, moves.at(0), QStringLiteral("△８四歩(83)"), sfens.at(1));
+        TestTree::addMove(*p.record.branchTree, branch2, moves.at(1), QStringLiteral("▲２六歩(27)"), sfens.at(2));
+        p.record.document->markSaved(QString());
+        p.record.kifuNavController->goToFirst();
         return branch2;
     }
 
@@ -87,23 +87,23 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         QVERIFY(loadRecord(p));
-        QSignalSpy changed(p.navState, &KifuNavigationState::changed);
+        QSignalSpy changed(p.record.navState, &KifuNavigationState::changed);
 
-        p.recordPane->stepButtons()->nextButton()->click();
-        QCOMPARE(p.navState->currentPly(), 1);
+        p.record.recordPane->stepButtons()->nextButton()->click();
+        QCOMPARE(p.record.navState->currentPly(), 1);
         QCOMPARE(changed.count(), 1);
-        QCOMPARE(boardPosition(p), position(p.navState->currentSfen()));
-        QCOMPARE(p.kifuRecord->currentHighlightRow(), 1);
+        QCOMPARE(boardPosition(p), position(p.record.navState->currentSfen()));
+        QCOMPARE(p.record.kifuRecord->currentHighlightRow(), 1);
 
-        p.recordPane->stepButtons()->lastButton()->click();
-        QCOMPARE(p.navState->currentPly(), 5);
-        p.recordPane->stepButtons()->prevButton()->click();
-        QCOMPARE(p.navState->currentPly(), 4);
-        QCOMPARE(boardPosition(p), position(p.navState->currentSfen()));
-        p.recordPane->stepButtons()->firstButton()->click();
-        QCOMPARE(p.navState->currentNode(), p.branchTree->root());
+        p.record.recordPane->stepButtons()->lastButton()->click();
+        QCOMPARE(p.record.navState->currentPly(), 5);
+        p.record.recordPane->stepButtons()->prevButton()->click();
+        QCOMPARE(p.record.navState->currentPly(), 4);
+        QCOMPARE(boardPosition(p), position(p.record.navState->currentSfen()));
+        p.record.recordPane->stepButtons()->firstButton()->click();
+        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
         QCOMPARE(boardPosition(p), position(SfenUtils::hirateSfen()));
-        QCOMPARE(p.kifuRecord->currentHighlightRow(), 0);
+        QCOMPARE(p.record.kifuRecord->currentHighlightRow(), 0);
     }
 
     void evaluationGraphNavigationFollowsGameState_data()
@@ -120,10 +120,10 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         QVERIFY(loadRecord(p));
-        p.kifuNavController->goToLast();
-        p.evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(100));
-        p.evalGraph->plotEngineScore(Turn::Black, 5, UsiScore::cp(200));
-        auto* graph = p.evalChart;
+        p.record.kifuNavController->goToLast();
+        p.analysis.evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(100));
+        p.analysis.evalGraph->plotEngineScore(Turn::Black, 5, UsiScore::cp(200));
+        auto* graph = p.analysis.evalChart;
         window.resize(1400, 900);
         window.show();
         for (auto* dock : window.findChildren<QDockWidget*>()) {
@@ -144,14 +144,14 @@ private slots:
         for (int cycle = 0; cycle < 2; ++cycle) {
             ActivityLease lease = activity.begin(playing, nullptr);
             const QString currentPosition = boardPosition(p);
-            QSignalSpy changed(p.navState, &KifuNavigationState::changed);
+            QSignalSpy changed(p.record.navState, &KifuNavigationState::changed);
             for (auto* button : buttons) {
                 QVERIFY(!button->isEnabled());
                 button->click();
             }
             clickPoint();
             QCOMPARE(changed.count(), 0);
-            QCOMPARE(p.navState->currentPly(), 5);
+            QCOMPARE(p.record.navState->currentPly(), 5);
             QCOMPARE(boardPosition(p), currentPosition);
             QCOMPARE(graph->currentPly(), 5);
             QVERIFY(graph->findChild<QPushButton*>(QStringLiteral("evalDisplaySettings"))->isEnabled());
@@ -160,14 +160,14 @@ private slots:
             lease.reset();
             for (auto* button : buttons) QVERIFY(button->isEnabled());
             clickPoint();
-            QCOMPARE(p.navState->currentPly(), 1);
+            QCOMPARE(p.record.navState->currentPly(), 1);
             QCOMPARE(graph->currentPly(), 1);
-            QCOMPARE(boardPosition(p), position(p.navState->currentSfen()));
+            QCOMPARE(boardPosition(p), position(p.record.navState->currentSfen()));
             QVERIFY(boardPosition(p) != currentPosition);
             graph->stepButtons()->firstButton()->click();
-            QCOMPARE(p.navState->currentPly(), 0);
+            QCOMPARE(p.record.navState->currentPly(), 0);
             graph->stepButtons()->lastButton()->click();
-            QCOMPARE(p.navState->currentPly(), 5);
+            QCOMPARE(p.record.navState->currentPly(), 5);
         }
     }
 
@@ -179,16 +179,16 @@ private slots:
         KifuBranchNode* branch2 = loadRecord(p);
         QVERIFY(branch2);
 
-        emit p.branchTreeView->nodeActivated(branch2->nodeId());
+        emit p.record.branchTreeView->nodeActivated(branch2->nodeId());
 
-        QCOMPARE(p.navState->currentNode(), branch2);
-        QCOMPARE(p.navState->currentLineIndex(), 1);
+        QCOMPARE(p.record.navState->currentNode(), branch2);
+        QCOMPARE(p.record.navState->currentLineIndex(), 1);
         QCOMPARE(boardPosition(p), position(branch2->sfen()));
-        QCOMPARE(p.kifuRecord->rowCount(), 4);   // 開始局面〜変化の終わり（3手目）
-        QCOMPARE(p.kifuRecord->currentHighlightRow(), 2);
-        QCOMPARE(p.kifuBranch->candidateCount(), 2);
-        QVERIFY(p.kifuBranch->hasBackToMainRow());
-        QCOMPARE(p.kifuBranch->currentHighlightRow(), 1);
+        QCOMPARE(p.record.kifuRecord->rowCount(), 4);   // 開始局面〜変化の終わり（3手目）
+        QCOMPARE(p.record.kifuRecord->currentHighlightRow(), 2);
+        QCOMPARE(p.record.kifuBranch->candidateCount(), 2);
+        QVERIFY(p.record.kifuBranch->hasBackToMainRow());
+        QCOMPARE(p.record.kifuBranch->currentHighlightRow(), 1);
     }
 
     /// 分岐候補欄の行を選ぶと、その手へ移る。末尾の「本譜へ戻る」は本譜の同じ手数へ移る
@@ -198,18 +198,18 @@ private slots:
         auto& p = window.composer().parts();
         KifuBranchNode* branch2 = loadRecord(p);
         QVERIFY(branch2);
-        p.kifuNavController->goToPly(2);
-        QCOMPARE(p.kifuBranch->candidateCount(), 2);
-        QVERIFY(!p.kifuBranch->hasBackToMainRow());
+        p.record.kifuNavController->goToPly(2);
+        QCOMPARE(p.record.kifuBranch->candidateCount(), 2);
+        QVERIFY(!p.record.kifuBranch->hasBackToMainRow());
 
-        emit p.recordPane->branchRowActivated(1);
-        QCOMPARE(p.navState->currentNode(), branch2);
-        QVERIFY(p.kifuBranch->hasBackToMainRow());
+        emit p.record.recordPane->branchRowActivated(1);
+        QCOMPARE(p.record.navState->currentNode(), branch2);
+        QVERIFY(p.record.kifuBranch->hasBackToMainRow());
 
-        emit p.recordPane->branchRowActivated(2);
-        QCOMPARE(p.navState->currentNode(), TestTree::findByPlyOnMainLine(*p.branchTree, 2));
-        QVERIFY(p.navState->isOnMainLine());
-        QCOMPARE(boardPosition(p), position(p.navState->currentSfen()));
+        emit p.record.recordPane->branchRowActivated(2);
+        QCOMPARE(p.record.navState->currentNode(), TestTree::findByPlyOnMainLine(*p.record.branchTree, 2));
+        QVERIFY(p.record.navState->isOnMainLine());
+        QCOMPARE(boardPosition(p), position(p.record.navState->currentSfen()));
     }
 
     /// 棋譜欄の行を選ぶと、表示中の手順のその手へ移る
@@ -219,15 +219,15 @@ private slots:
         auto& p = window.composer().parts();
         KifuBranchNode* branch2 = loadRecord(p);
         QVERIFY(branch2);
-        p.kifuNavController->goToNode(branch2->childAt(0));
+        p.record.kifuNavController->goToNode(branch2->childAt(0));
 
-        emit p.recordPane->mainRowChanged(2);
-        QCOMPARE(p.navState->currentNode(), branch2);
-        QCOMPARE(p.navState->currentLineIndex(), 1);
-        emit p.recordPane->mainRowChanged(0);
-        QCOMPARE(p.navState->currentNode(), p.branchTree->root());
+        emit p.record.recordPane->mainRowChanged(2);
+        QCOMPARE(p.record.navState->currentNode(), branch2);
+        QCOMPARE(p.record.navState->currentLineIndex(), 1);
+        emit p.record.recordPane->mainRowChanged(0);
+        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
         // 開始局面へ戻っても、選んでいた変化の手順のまま
-        QCOMPARE(p.navState->currentLineIndex(), 1);
+        QCOMPARE(p.record.navState->currentLineIndex(), 1);
     }
 
     /// 新しい対局の準備では、ライブ対局を捨てて新しい開始局面だけの棋譜にし、分岐の選択も忘れる
@@ -236,20 +236,20 @@ private slots:
         MainWindow window;
         auto& p = window.composer().parts();
         QVERIFY(loadRecord(p));
-        p.kifuNavController->goToPlyOnLine(p.branchTree->allLines().at(1).leaf->nodeId(), 3);
-        QCOMPARE(p.navState->currentLineIndex(), 1);
-        p.liveGameSession->startFromRoot();
-        QVERIFY(p.liveGameSession->isActive());
+        p.record.kifuNavController->goToPlyOnLine(p.record.branchTree->allLines().at(1).leaf->nodeId(), 3);
+        QCOMPARE(p.record.navState->currentLineIndex(), 1);
+        p.record.liveGameSession->startFromRoot();
+        QVERIFY(p.record.liveGameSession->isActive());
 
-        KifuBranchNode* root = p.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, kNoLanceSfen, -1});
+        KifuBranchNode* root = p.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, kNoLanceSfen, -1});
 
-        QCOMPARE(root, p.branchTree->root());
-        QCOMPARE(p.branchTree->root()->sfen(), kNoLanceSfen);
-        QCOMPARE(p.navState->currentNode(), p.branchTree->root());
-        QCOMPARE(p.navState->currentLineIndex(), 0);
+        QCOMPARE(root, p.record.branchTree->root());
+        QCOMPARE(p.record.branchTree->root()->sfen(), kNoLanceSfen);
+        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
+        QCOMPARE(p.record.navState->currentLineIndex(), 0);
         QCOMPARE(boardPosition(p), position(kNoLanceSfen));
-        p.liveGameSession->discard();
-        p.document->markSaved(QString());
+        p.record.liveGameSession->discard();
+        p.record.document->markSaved(QString());
     }
 };
 

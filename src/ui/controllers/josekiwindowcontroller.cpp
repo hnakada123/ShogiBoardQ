@@ -2,6 +2,8 @@
 /// @brief 定跡ウィンドウの表示・更新と、定跡手の着手の実装
 
 #include "josekiwindowcontroller.h"
+
+#include "appcapabilities.h"
 #include "notificationpresenter.h"
 
 #include "appactivitystate.h"
@@ -106,8 +108,8 @@ void JosekiWindowController::updateJosekiWindow()
     }
     if (m_dockWidget && !m_dockShown) return;
 
-    // P2P対局の間は、アプリが手の助言をしない（定跡手を出さない。実装仕様 10.3節）
-    if (m_activity && m_activity->is(AppActivityState::Activity::DuringP2pGame)) {
+    // 助言を禁じる状態（P2P 対局中など）では定跡手を出さない
+    if (m_activity && !AppCapabilities::compute(m_activity->activity()).allowsMoveAdvice) {
         m_josekiWindow->setCurrentSfen(QString());
         m_josekiWindow->setBookDeviation(-1, QString());
         return;
@@ -171,7 +173,7 @@ void JosekiWindowController::onExpandRequested()
                                                                  : std::nullopt;
     const JosekiLines::ExpandResult result =
         JosekiLines::expand(m_book->snapshot(), node->sfen(), node->ply() + 1, previous, options);
-    const int added = m_branchEdit->addVariationLines(node, result.lines);
+    const int added = m_branchEdit->addVariationSubtree(node, result.subtree);
     QString text = added > 0 ? tr("棋譜に %1 手を足しました。").arg(added)
                              : tr("足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。");
     if (result.transpositions > 0)

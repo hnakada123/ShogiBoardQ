@@ -30,40 +30,6 @@ struct WrittenMove {
     std::optional<Turn> side;   ///< 指す側（KI2 の手番の印、CSA の符号、JKF の color）。書かない形式は nullopt
 };
 
-/**
- * @brief 1回の読み込みで受け付ける手の数（本譜と変化の合計）の上限（生きている間、このスレッドの KifLineBuilder に効く）
- *
- * ファイルのバイト数の上限だけでは足りない（USEN は1手3バイトで、手1つに約 1.6KB のメモリを使うので、64MiB の入力で
- * 数 GB になって異常終了する。セキュリティ監査 V19）。
- */
-class KifMoveBudget
-{
-public:
-    static constexpr int kMaxMoves = 300'000;
-
-    KifMoveBudget();
-    ~KifMoveBudget();
-    KifMoveBudget(const KifMoveBudget&) = delete;
-    KifMoveBudget& operator=(const KifMoveBudget&) = delete;
-
-    /// 手を1つ足してよいか（上限を超えたら false）
-    bool take()
-    {
-        if (m_used >= kMaxMoves) {
-            m_exhausted = true;
-            return false;
-        }
-        ++m_used;
-        return true;
-    }
-    bool exhausted() const { return m_exhausted; }
-
-private:
-    KifMoveBudget* m_previous = nullptr;
-    int m_used = 0;
-    bool m_exhausted = false;
-};
-
 class KifLineBuilder
 {
 public:
@@ -77,9 +43,11 @@ public:
      * @param start 手順の開始局面（本譜は棋譜の開始局面、変化は分岐する前の局面）
      * @param startPly 最初の手の手数
      * @param previous 開始局面に至った手（変化の最初の手の「同」の基準。本譜は nullopt）
+     * @param kind 本譜か変化か
+     * @param context 手数上限・キャンセルの共有コンテキスト（不要なら nullptr）
      */
     explicit KifLineBuilder(const Position& start, int startPly = 1, std::optional<UsiMove> previous = std::nullopt,
-                            LineKind kind = LineKind::Mainline);
+                            LineKind kind = LineKind::Mainline, ParseContext* context = nullptr);
 
     /// 今の局面（次の手を指す前）
     const Position& position() const { return m_position; }
@@ -166,6 +134,7 @@ private:
     QString m_pendingComment;   ///< 変化の最初の手より前のコメント
     QString m_pendingBookmark;  ///< 変化の最初の手より前のしおり
     std::array<qint64, 2> m_totalMs{0, 0};
+    ParseContext* m_context = nullptr;
 };
 
 #endif // KIFLINEBUILDER_H

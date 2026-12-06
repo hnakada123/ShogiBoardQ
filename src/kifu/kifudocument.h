@@ -7,7 +7,6 @@
 #include <QList>
 #include <QObject>
 #include <QString>
-#include <functional>
 
 #include "kifparsetypes.h"
 #include "matchplayers.h"
@@ -20,38 +19,25 @@ class KifuBranchTree;
 /**
  * @brief 開いている棋譜の文書
  *
- * 書き出しと保存に使う情報をまとめて持つ。
- * - 分岐ツリー（棋譜の正本。オブジェクトは合成ルートが持ち、文書は中身を置き換える）
+ * 書き出しと保存に使う情報をまとめて持つ集約ルート（Aggregate Root）。
+ * - 分岐ツリー（棋譜の正本。既定コンストラクタでは文書自身が子 QObject として所有する）
  * - 対局情報（ヘッダー。対局情報欄はこれを編集する画面）
  * - 最後に始めた対局の対局者（持ち時間と開始・終了の日時は対局情報に書き、別には持たない）
  * - ファイルの紐づけ（上書き保存先と、保存した時点の状態）
  *
  * 未保存かどうかは「ツリーの revision・コメントの変更・対局情報が保存した時点と違う」で求める
- * （変更のたびに印を付けない）。指し手のない棋譜の対局情報だけの変更は未保存に数えない。読み込み・新規・対局の開始は文書の中身を丸ごと置き換える操作なので、
- * 前の棋譜の対局者・持ち時間・上書き保存先が残らない。
+ * （変更のたびに印を付けない）。未確定の UI 入力の確定・判定は UI 層（PendingDocumentEditors）の責務とし、
+ * ドメイン層から UI 層への逆依存を持たない。
  */
 class KifuDocument : public QObject
 {
     Q_OBJECT
 
 public:
-    /// 上位層へのコールバック（文書を編集する画面1つの、まだ文書に入っていない入力）
-    struct Hooks {
-        /// 入力中の編集（対局情報欄のセル・コメント欄の未更新の本文）を文書に確定する
-        /// （保存・書き出し・対局の開始の前に呼ぶ）
-        std::function<void()> commitPendingEdits;
-        /// 文書に入っていない入力中の編集があるか（未保存に数える）
-        std::function<bool()> hasPendingEdits;
-    };
-
+    /// 集約ルートとして分岐ツリー（平手開始局面）を内部所有して生成する
+    explicit KifuDocument(QObject* parent = nullptr);
+    /// 外部所有の分岐ツリーを使うコンストラクタ（単体テスト等向け）
     explicit KifuDocument(KifuBranchTree* tree, QObject* parent = nullptr);
-
-    /// 文書を編集する画面を足す（対局情報欄・コメント欄。確定と「入力中か」は足した画面すべてに聞く）
-    void addPendingEditor(Hooks hooks) { m_editors.append(std::move(hooks)); }
-    /// 登録した編集画面のコールバックを外す（終了時にコントローラより長く残る文書から参照を断つ）
-    void clearPendingEditors() { m_editors.clear(); }
-    /// 画面で入力中の内容（対局情報欄のセル・コメント欄の未更新の本文）を文書に確定する。保存・書き出しの前に呼ぶ
-    void commitPendingEdits() const;
 
     KifuBranchTree* tree() const { return m_tree; }
     /// 開始局面（ツリーが空なら平手）
@@ -86,7 +72,7 @@ public:
 
     // --- 対局情報（ヘッダー） ---
 
-    /// 対局情報（入力中のセルは含まない。保存・書き出しは commitPendingEdits で確定してから読む）
+    /// 対局情報
     QList<KifGameInfoItem> header() const;
     /// 利用者が対局情報を編集した（保存した時点と違えば未保存）
     void editHeader(const QList<KifGameInfoItem>& items);
@@ -156,8 +142,7 @@ private:
         QList<KifGameInfoItem> header;
     };
 
-    KifuBranchTree* m_tree = nullptr;   ///< 棋譜の正本（非所有）
-    QList<Hooks> m_editors;   ///< 文書を編集する画面（画面がなければ空）
+    KifuBranchTree* m_tree = nullptr;   ///< 棋譜の正本（既定コンストラクタでは子 QObject として所有）
     QList<KifGameInfoItem> m_header;
     MatchPlayers m_players;
     bool m_keepRecordHeader = false;    ///< 棋譜の途中から続けた対局（対局情報を書き換えない）

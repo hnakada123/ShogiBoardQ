@@ -5,16 +5,18 @@
 
 #include "enginemovevalidator.h"
 #include "josekibook.h"
-#include "kiflinebuilder.h"
+#include "moverecord.h"
+#include "recordtime.h"
 #include "shogiposition.h"
 
 #include <QSet>
+#include <algorithm>
 
 namespace JosekiLines {
 
 namespace {
 
-/// 深さ優先でたどり、行き止まりごとに手順を作る
+/// 深さ優先でたどり、1手あたり1回の MoveRecord::play でコンパクト部分木を直接組み立てる
 class Expander
 {
 public:
@@ -22,16 +24,17 @@ public:
              const ExpandOptions &options)
         : m_book(book)
         , m_start(start)
-        , m_startPly(startPly)
-        , m_previous(previous)
+        , m_previousTo(previous ? previous->to : BoardSquare{})
         , m_options(options)
     {
+        m_result.startSfen = start.toSfen();
+        m_result.startPly = startPly;
         m_visited.insert(start.positionKey());
     }
 
     ExpandResult run()
     {
-        visit(m_start, 0);
+        visit(m_start, 0, -1, m_previousTo);
         return std::move(m_result);
     }
 
@@ -53,54 +56,64 @@ private:
         return chosen;
     }
 
-    void visit(const Position &position, int depth)
+    void visit(const Position &position, int depth, int parentIndex, BoardSquare prevTo)
     {
-        const QList<UsiMove> moves = depth < m_options.maxPlies ? movesAt(position) : QList<UsiMove>();
-        bool extended = false;
+        if (depth >= m_options.maxPlies) return;
+        const QList<UsiMove> moves = movesAt(position);
         for (const UsiMove &move : moves) {
             if (m_result.moveCount >= m_options.maxMoves) {
                 m_result.truncated = true;
                 break;
             }
             Position next = position;
-            if (!next.apply(move)) continue;
-            extended = true;
+            std::optional<RecordEntry> played =
+                MoveRecord::play(next, move, prevTo, RecordTime::fromMilliseconds(0, 0));
+            if (!played) continue;
+            const int nodeIndex = static_cast<int>(m_result.subtree.size());
+            m_result.subtree.append(KifuBranchTree::SubtreeEntry{parentIndex, std::move(*played)});
             ++m_result.moveCount;
-            m_path.append(move);
             const QString key = next.positionKey();
             if (m_visited.contains(key)) {
                 // 別の手順で着いた局面から先は、先に着いた手順で展開している
                 ++m_result.transpositions;
-                addLine();
             } else {
                 m_visited.insert(key);
-                visit(next, depth + 1);
+                visit(next, depth + 1, nodeIndex, move.to);
             }
-            m_path.removeLast();
         }
-        if (!extended && !m_path.isEmpty()) addLine();
-    }
-
-    void addLine()
-    {
-        KifLineBuilder builder(m_start, m_startPly, m_previous, KifLineBuilder::LineKind::Variation);
-        for (const UsiMove &move : std::as_const(m_path)) {
-            if (!builder.addMove(move)) break;
-        }
-        m_result.lines.append(builder.take());
     }
 
     const JosekiBook &m_book;
     Position m_start;
-    int m_startPly;
-    std::optional<UsiMove> m_previous;
+    BoardSquare m_previousTo;
     ExpandOptions m_options;
     QSet<QString> m_visited;   ///< たどった局面（手数を除いた SFEN）
-    QList<UsiMove> m_path;     ///< 開始局面から今の局面までの手
     ExpandResult m_result;
 };
 
 } // namespace
+
+QList<RecordLine> ExpandResult::toLines() const
+{
+    QList<RecordLine> lines;
+    if (subtree.isEmpty()) return lines;
+
+    QList<bool> hasChild(subtree.size(), false);
+    for (const auto &node : subtree) {
+        if (node.parentIndex >= 0 && node.parentIndex < hasChild.size()) hasChild[node.parentIndex] = true;
+    }
+    for (qsizetype i = 0; i < subtree.size(); ++i) {
+        if (hasChild.at(i)) continue;
+        RecordLine line;
+        line.startSfen = startSfen;
+        line.startPly = startPly;
+        for (qsizetype cur = i; cur >= 0; cur = subtree.at(cur).parentIndex)
+            line.entries.append(subtree.at(cur).entry);
+        std::reverse(line.entries.begin(), line.entries.end());
+        lines.append(std::move(line));
+    }
+    return lines;
+}
 
 ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
                     const ExpandOptions &options)

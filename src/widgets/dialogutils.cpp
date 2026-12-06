@@ -11,6 +11,8 @@
 #include <QComboBox>
 #include <QMenu>
 #include <QAbstractItemView>
+#include <QMimeData>
+#include <QUrl>
 #include <QWindow>
 #include <utility>
 
@@ -248,4 +250,15 @@ void DialogUtils::makeIndependentWindow(QWidget* window)
     // すべて OS の子ウィンドウに作り替える（最初に開いたときに盤が一瞬小さく描かれ、その後の描画も重くなる）
     window->createWinId();
     if (QWindow* handle = window->windowHandle()) handle->setTransientParent(nullptr);
+}
+
+QStringList DialogUtils::localPaths(const QMimeData* mimeData)
+{
+    QStringList paths;
+    if (!mimeData || !mimeData->hasUrls()) return paths;
+    const QList<QUrl> urls = mimeData->urls();
+    for (const QUrl& url : urls) {
+        if (url.isLocalFile()) paths.append(url.toLocalFile());
+    }
+    return paths;
 }

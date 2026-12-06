@@ -78,8 +78,8 @@ signals:
 
 private:
     void onTreeChanged();
-    void rememberPath(KifuBranchNode* node);
-    void apply(int nodeId, QHash<int, int> selections);
+    void pruneRemovedSelections();
+    bool rememberPath(KifuBranchNode* node);
 
     KifuBranchTree* m_tree = nullptr;
     int m_currentNodeId = -1;

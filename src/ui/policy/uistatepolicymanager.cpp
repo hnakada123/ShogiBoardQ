@@ -1,132 +1,94 @@
 /// @file uistatepolicymanager.cpp
-/// @brief アプリケーション状態に応じたUI要素の有効/無効制御の実装
+/// @brief AppCapabilities を各 UI 要素へ投影するマネージャの実装
 
 #include "uistatepolicymanager.h"
 
-#include "ui_mainwindow.h"
-#include "recordpane.h"
-#include "kifunavigationcontroller.h"
-#include "evaluationchartwidget.h"
+#include "appcapabilities.h"
 #include "branchtreeview.h"
 #include "considerationpanel.h"
+#include "evaluationchartwidget.h"
 #include "josekiwindow.h"
+#include "kifunavigationcontroller.h"
+#include "operationpolicy.h"
+#include "recordpane.h"
+#include "ui_mainwindow.h"
 
 #include <QAction>
-#include "logcategories.h"
-
-// ======================================================================
-// 初期化
-// ======================================================================
-
-UiStatePolicyManager::UiStatePolicyManager(const Deps& deps, QObject* parent)
-    : QObject(parent)
-    , m_deps(deps)
-{
-    Q_ASSERT(m_deps.activity);
-    // 状態は動作状態（AppActivityState）が決める。変わるたびに表のとおりに有効・無効を切り替える
-    connect(m_deps.activity, &AppActivityState::changed, this, &UiStatePolicyManager::refreshActivity);
-    refreshActivity();
-}
-
-// ======================================================================
-// ポリシーの表
-// ======================================================================
 
 namespace {
 
-using S = UiStatePolicyManager::Activity;
 using E = UiStatePolicyManager::UiElement;
-
-/// 状態の集合（動作状態ごとに1ビット）
-using StateSet = unsigned;
-constexpr StateSet in(S state) { return 1u << static_cast<unsigned>(state); }
-constexpr StateSet kAllStates = in(S::Idle) | in(S::DuringGame) | in(S::DuringAnalysis) | in(S::DuringCsaGame)
-                              | in(S::DuringTsumeSearch) | in(S::DuringConsideration) | in(S::DuringPositionEdit)
-                              | in(S::DuringCsaConnection) | in(S::DuringP2pConnection) | in(S::DuringP2pGame);
-/// 盤と棋譜を見るだけの状態（局面を変える操作はしないが、棋譜の閲覧・保存はできる）。通信対局の局と局の間も
-/// 見る・保存だけ（棋譜は次の対局で置き換わり、エンジンは次の対局で使う。OperationPolicy::canEditRecord は変えない）
-/// P2P対局の招待・交渉の間（DuringP2pConnection）も、前の対局の棋譜を見る・保存するだけ
-constexpr StateSet kBrowsing = in(S::Idle) | in(S::DuringTsumeSearch) | in(S::DuringConsideration)
-                             | in(S::DuringCsaConnection) | in(S::DuringP2pConnection);
-constexpr StateSet kPlaying = in(S::DuringGame) | in(S::DuringCsaGame);
-/// P2P対局（入玉宣言・待ったはない。即指しは、自分の手をエンジンに指させている対局で使う。実装仕様 10.3節）
-constexpr StateSet kP2p = in(S::DuringP2pConnection) | in(S::DuringP2pGame);
+using Cap = AppCapabilities;
 
 enum class Off { Disable, Hide };
 
-/// UI要素ごとの規則: enabledIn の状態では有効、それ以外は off（無効または非表示）
-struct Rule {
+/// 各 UI 要素と AppCapabilities フラグの 1 対 1 投影定義
+struct Projection {
     E element;
-    StateSet enabledIn;
+    bool Cap::* flag;
     Off off;
 };
 
 // 並びは UiElement の宣言順（下の static_assert で確かめる）
-constexpr Rule kRules[] = {
+constexpr Projection kProjections[] = {
     // --- ファイルメニュー ---
-    // 新規・開く: 局面を変えるので待機中だけ。新規は通信対局の局と局の間も押せる（ログアウトしてから新しい棋譜にする）
-    {E::FileNew,                in(S::Idle) | in(S::DuringCsaConnection), Off::Disable},
-    {E::FileOpen,               in(S::Idle),  Off::Disable},
-    {E::FileSave,               kBrowsing,    Off::Disable},
-    {E::FileSaveAs,             kBrowsing,    Off::Disable},
-    {E::FileSaveBoardImage,     kAllStates,   Off::Disable},
-    {E::FileSaveEvalGraph,      kAllStates,   Off::Disable},
-    {E::FileQuit,               kAllStates,   Off::Disable},
+    {E::FileNew,                 &Cap::canStartNewGame,           Off::Disable},
+    {E::FileOpen,                &Cap::canReplaceRecord,          Off::Disable},
+    {E::FileSave,                &Cap::canSaveRecord,             Off::Disable},
+    {E::FileSaveAs,              &Cap::canSaveRecord,             Off::Disable},
+    {E::FileSaveBoardImage,      &Cap::canExportImage,            Off::Disable},
+    {E::FileSaveEvalGraph,       &Cap::canExportImage,            Off::Disable},
+    {E::FileQuit,                &Cap::canQuit,                   Off::Disable},
     // --- 編集メニュー ---
-    {E::EditCopyKifu,           kBrowsing,    Off::Disable},
-    {E::EditCopyPosition,       kAllStates,   Off::Disable},
-    {E::EditPasteKifu,          in(S::Idle),  Off::Disable},
-    {E::EditSfenViewer,         in(S::Idle),  Off::Disable},
-    {E::EditCopyBoardImage,     kAllStates,   Off::Disable},
-    {E::EditCopyEvalGraphImage, kAllStates,   Off::Disable},
-    {E::EditStartPosition,      in(S::Idle),  Off::Hide},     // 局面編集の開始は待機中だけ出す
-    {E::EditEndPosition,        in(S::DuringPositionEdit), Off::Hide},  // 編集中だけ出す項目
-    {E::EditSetHirate,          in(S::DuringPositionEdit), Off::Hide},
-    {E::EditSetTsume,           in(S::DuringPositionEdit), Off::Hide},
-    {E::EditReturnAllToStand,   in(S::DuringPositionEdit), Off::Hide},
-    {E::EditChangeTurn,         in(S::DuringPositionEdit), Off::Hide},
+    {E::EditCopyKifu,            &Cap::canCopyKifu,               Off::Disable},
+    {E::EditCopyPosition,        &Cap::canCopyPosition,           Off::Disable},
+    {E::EditPasteKifu,           &Cap::canReplaceRecord,          Off::Disable},
+    {E::EditSfenViewer,          &Cap::canReplaceRecord,          Off::Disable},
+    {E::EditCopyBoardImage,      &Cap::canExportImage,            Off::Disable},
+    {E::EditCopyEvalGraphImage,  &Cap::canExportImage,            Off::Disable},
+    {E::EditStartPosition,       &Cap::canStartPositionEdit,      Off::Hide},
+    {E::EditEndPosition,         &Cap::isPositionEditing,         Off::Hide},
+    {E::EditSetHirate,           &Cap::isPositionEditing,         Off::Hide},
+    {E::EditSetTsume,            &Cap::isPositionEditing,         Off::Hide},
+    {E::EditReturnAllToStand,    &Cap::isPositionEditing,         Off::Hide},
+    {E::EditChangeTurn,          &Cap::isPositionEditing,         Off::Hide},
     // --- 対局メニュー ---
-    {E::GameStart,              in(S::Idle),  Off::Disable},
-    {E::GameCsa,                in(S::Idle),  Off::Disable},
-    {E::GameP2p,                in(S::Idle) | kP2p, Off::Disable},  // 動かしている間はウィンドウを出すだけ
-    {E::GameResign,             kPlaying | in(S::DuringP2pGame), Off::Disable},  // ローカル対局は人間が参加するときだけ（effectivePolicy）
-    {E::GameUndo,               in(S::DuringGame), Off::Disable},  // 同上
-    {E::GameMakeImmediate,      kPlaying | in(S::DuringP2pGame), Off::Disable},
-    // 局と局の間はログアウト。P2P対局では合意中断の申し出
-    {E::GameBreakOff,           kPlaying | in(S::DuringCsaConnection) | in(S::DuringP2pGame), Off::Disable},
-    {E::GameResume,             in(S::Idle),  Off::Disable},  // 中断した対局があるときだけ（effectivePolicy）
-    {E::GameAnalyzeKifu,        in(S::Idle),  Off::Disable},
-    {E::GameCancelAnalysis,     in(S::DuringAnalysis), Off::Disable},
-    {E::GameTsumeSearch,        in(S::Idle),  Off::Disable},
-    {E::GameStopTsumeSearch,    in(S::DuringTsumeSearch), Off::Disable},
-    {E::GameTsumeshogiGenerator, in(S::Idle), Off::Disable},
-    {E::GameJishogiScore,       kAllStates,   Off::Disable},
-    {E::GameNyugyokuDeclaration, kPlaying,    Off::Disable},  // ローカル対局は人間が参加するときだけ（effectivePolicy）
+    {E::GameStart,               &Cap::canStartLocalGame,         Off::Disable},
+    {E::GameCsa,                 &Cap::canStartCsaGame,           Off::Disable},
+    {E::GameP2p,                 &Cap::canOpenP2pWindow,          Off::Disable},
+    {E::GameResign,              &Cap::canResign,                 Off::Disable},
+    {E::GameUndo,                &Cap::canUndoMove,               Off::Disable},
+    {E::GameMakeImmediate,       &Cap::canMakeImmediateMove,      Off::Disable},
+    {E::GameBreakOff,            &Cap::canBreakOff,               Off::Disable},
+    {E::GameResume,              &Cap::canResumeGame,             Off::Disable},
+    {E::GameAnalyzeKifu,         &Cap::canStartKifuAnalysis,      Off::Disable},
+    {E::GameCancelAnalysis,      &Cap::canCancelKifuAnalysis,     Off::Disable},
+    {E::GameTsumeSearch,         &Cap::canStartTsumeSearch,       Off::Disable},
+    {E::GameStopTsumeSearch,     &Cap::canStopTsumeSearch,        Off::Disable},
+    {E::GameTsumeshogiGenerator, &Cap::canOpenTsumeshogiGenerator, Off::Disable},
+    {E::GameJishogiScore,        &Cap::canShowJishogiScore,       Off::Disable},
+    {E::GameNyugyokuDeclaration, &Cap::canDeclareNyugyoku,        Off::Disable},
     // --- 設定メニュー ---
-    {E::SettingsEngine,         in(S::Idle) | in(S::DuringConsideration), Off::Disable},
-    {E::SettingsReset,          in(S::Idle),  Off::Disable},  // アプリを終了するので待機中だけ
+    {E::SettingsEngine,          &Cap::canEditEngineSettings,     Off::Disable},
+    {E::SettingsReset,           &Cap::canResetSettings,          Off::Disable},
     // --- ウィジェット ---
-    // 棋譜を移る・変える操作は、見るだけの状態でだけ（OperationPolicy::canBrowseRecord・canEditRecord もこの行で決まる）
-    {E::WidgetNavigation,       kBrowsing,    Off::Disable},
-    // 局面編集中は盤が編集中の局面なので検討しない（編集を終えてから始める）
-    // 通信対局の局と局の間は、次の対局でエンジンを使うので検討しない
-    // P2P対局の間は、アプリが手の助言をしない（実装仕様 10.3節。招待・交渉の間も、いつ対局が始まるか分からないので止める）
-    {E::WidgetConsiderationStart, kAllStates & ~kPlaying & ~in(S::DuringPositionEdit) & ~in(S::DuringCsaConnection) & ~kP2p,
-     Off::Disable},
+    {E::WidgetNavigation,        &Cap::canBrowseRecord,           Off::Disable},
+    {E::WidgetConsiderationStart,&Cap::canStartConsideration,     Off::Disable},
 };
 
-constexpr bool rulesFollowDeclarationOrder()
+constexpr bool projectionsFollowDeclarationOrder()
 {
     constexpr int count = static_cast<int>(E::Count);
-    if (static_cast<int>(sizeof(kRules) / sizeof(kRules[0])) != count) return false;
+    if (static_cast<int>(sizeof(kProjections) / sizeof(kProjections[0])) != count) return false;
     for (int i = 0; i < count; ++i) {
-        if (static_cast<int>(kRules[i].element) != i) return false;
+        if (static_cast<int>(kProjections[i].element) != i) return false;
     }
     return true;
 }
-static_assert(rulesFollowDeclarationOrder(), "kRules must list every UiElement in declaration order");
+static_assert(projectionsFollowDeclarationOrder(),
+              "kProjections must list every UiElement in declaration order");
 
-/// メニュー項目と UI要素の対応（1つの要素が複数の項目をまとめることがある）
+/// メニュー項目と UI 要素の対応（1 つの要素が複数の項目をまとめることがある）
 struct ActionBinding {
     E element;
     QAction* Ui::MainWindow::* action;
@@ -188,75 +150,57 @@ void applyActionPolicy(QAction* action, UiStatePolicyManager::Policy policy)
 
 } // namespace
 
-UiStatePolicyManager::Policy UiStatePolicyManager::tablePolicy(Activity state, UiElement element)
+UiStatePolicyManager::UiStatePolicyManager(const Deps& deps, QObject* parent)
+    : QObject(parent)
+    , m_deps(deps)
 {
-    if (element == UiElement::Count) return Policy::Disabled;
-    const Rule& rule = kRules[static_cast<int>(element)];
-    if (rule.enabledIn & in(state)) return Policy::Enabled;
-    return rule.off == Off::Hide ? Policy::Hidden : Policy::Disabled;
+    Q_ASSERT(m_deps.activity);
+    connect(m_deps.activity, &AppActivityState::changed, this, &UiStatePolicyManager::refreshActivity);
+    refreshActivity();
 }
 
-// ======================================================================
-// 状態適用
-// ======================================================================
-
-UiStatePolicyManager::Policy UiStatePolicyManager::effectivePolicy(UiElement element) const
+UiStatePolicyManager::Policy UiStatePolicyManager::policyFor(UiElement element) const
 {
 #ifndef SBQ_ENABLE_P2P
     // P2P対局を含まないビルドでは項目を出さない
     if (element == UiElement::GameP2p) return Policy::Hidden;
 #endif
-    if (element == UiElement::GameResume && !(m_deps.canResumeGame && m_deps.canResumeGame()))
-        return Policy::Disabled;
-    // 待った・投了・入玉宣言はローカル対局では人間が参加する場合だけ。エンジン同士では行わない
-    if (element == UiElement::GameUndo
-        || ((element == UiElement::GameResign || element == UiElement::GameNyugyokuDeclaration)
-            && currentState() == Activity::DuringGame)) {
-        if (!m_deps.localGameHasHuman || !m_deps.localGameHasHuman()) return Policy::Disabled;
-    }
-    // P2P対局の「すぐ指させる」は、自分の手をエンジンに指させている対局だけ（人間が指す対局では指させるものがない）
-    if (element == UiElement::GameMakeImmediate && currentState() == Activity::DuringP2pGame
-        && !(m_deps.p2pGameUsesEngine && m_deps.p2pGameUsesEngine())) {
-        return Policy::Disabled;
-    }
-    return tablePolicy(currentState(), element);
+    if (element == UiElement::Count) return Policy::Disabled;
+    const AppCapabilities caps = m_deps.policy
+        ? m_deps.policy->capabilities()
+        : AppCapabilities::compute(currentState());
+    const Projection& proj = kProjections[static_cast<int>(element)];
+    if (caps.*(proj.flag)) return Policy::Enabled;
+    return proj.off == Off::Hide ? Policy::Hidden : Policy::Disabled;
 }
 
 bool UiStatePolicyManager::isEnabled(UiElement element) const
 {
-    return effectivePolicy(element) == Policy::Enabled;
+    return policyFor(element) == Policy::Enabled;
 }
 
 void UiStatePolicyManager::refreshActivity()
 {
     for (int i = 0; i < static_cast<int>(UiElement::Count); ++i) {
         const auto element = static_cast<UiElement>(i);
-        applyPolicy(element, effectivePolicy(element));
+        applyPolicy(element, policyFor(element));
     }
 }
 
-// ======================================================================
-// 状態に左右されない条件
-// ======================================================================
-
 void UiStatePolicyManager::refreshResumeAvailability()
 {
-    applyPolicy(UiElement::GameResume, effectivePolicy(UiElement::GameResume));
+    applyPolicy(UiElement::GameResume, policyFor(UiElement::GameResume));
 }
-
-// ======================================================================
-// ポリシー適用（個別要素）
-// ======================================================================
 
 void UiStatePolicyManager::applyPolicy(UiElement element, Policy policy)
 {
     if (m_deps.ui) {
         for (const ActionBinding& binding : kActions) {
-            if (binding.element == element) applyActionPolicy(m_deps.ui->*binding.action, policy);
+            if (binding.element == element) applyActionPolicy(m_deps.ui->*(binding.action), policy);
         }
     }
 
-    const bool enabled = policy == Policy::Enabled;
+    const bool enabled = (policy == Policy::Enabled);
     switch (element) {
     case UiElement::WidgetNavigation:
         if (m_deps.recordPane) m_deps.recordPane->setNavigationEnabled(enabled);

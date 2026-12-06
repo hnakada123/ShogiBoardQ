@@ -42,7 +42,7 @@ private:
             dock1 = registry->dock(Id::Record);
             dock2 = registry->dock(Id::Thinking);
             dock3 = registry->dock(Id::EvalChart);
-            manager = new DockLayoutManager(&mainWindow, registry, &mainWindow);
+            manager = new DockLayoutManager(&mainWindow, registry, nullptr, &mainWindow);
         }
     };
 

@@ -4,6 +4,7 @@
 #include "boardimagerenderer.h"
 
 #include "boardsquaresize.h"
+#include "imagefilewriter.h"
 #include "sfenvalidator.h"
 #include "shogiboard.h"
 #include "shogiview.h"
@@ -12,8 +13,6 @@
 
 #include <QApplication>
 #include <QColor>
-#include <QFileInfo>
-#include <QImageWriter>
 
 #include <memory>
 #include <optional>
@@ -83,13 +82,9 @@ bool BoardImageRenderer::renderToFile(const QString& sfen, const QString& output
     const QImage image = render(sfen, options, failure);
     if (image.isNull()) return false;
 
-    QString suffix = QFileInfo(outputPath).suffix().toLower();
-    if (suffix == QLatin1String("jpg")) suffix = QStringLiteral("jpeg");
-    if (suffix.isEmpty()) suffix = QStringLiteral("png");
-    QImageWriter writer(outputPath, suffix.toLatin1());
-    if (suffix == QLatin1String("jpeg") || suffix == QLatin1String("webp")) writer.setQuality(95);
-    if (!writer.write(image)) {
-        if (failure) *failure = {ErrorKind::FileError, QStringLiteral("Failed to write %1: %2").arg(outputPath, writer.errorString())};
+    QString writeError;
+    if (!ImageFileWriter::write(image, outputPath, {}, &writeError)) {
+        if (failure) *failure = {ErrorKind::FileError, QStringLiteral("Failed to write %1: %2").arg(outputPath, writeError)};
         return false;
     }
     if (outSize) *outSize = image.size();

@@ -11,6 +11,7 @@
 
 class KifuDocument;
 class KifuNavigationState;
+class PendingDocumentEditors;
 class ShogiBoard;
 
 /**
@@ -27,6 +28,7 @@ public:
         KifuDocument* document = nullptr;               ///< 開いている棋譜（必須）
         const ShogiBoard* board = nullptr;              ///< 盤（局面のコピー。局面編集の変更も含む。必須）
         const KifuNavigationState* navState = nullptr;  ///< 表示中の手（必須）
+        const PendingDocumentEditors* pendingEditors = nullptr;  ///< 未確定の画面入力（省略可）
     };
 
     explicit KifuClipboardController(const Deps& deps, QObject* parent = nullptr);

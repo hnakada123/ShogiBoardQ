@@ -30,7 +30,7 @@ std::optional<int> startsWithMoveNumber(QStringView line)
         const QChar ch = line.at(i);
         const ushort u = ch.unicode();
         const bool ascii = (u >= '0' && u <= '9');
-        const bool zenk  = QStringLiteral("０１２３４５６７８９").contains(ch);
+        const bool zenk  = (u >= 0xFF10 && u <= 0xFF19);
         if (ascii || zenk) { ++i; ++digits; }
         else break;
     }
@@ -201,17 +201,20 @@ int parseCountSuffixFlexible(const QString& token)
     if (rest.isEmpty()) return 1;
     static const QRegularExpression reAscii(QStringLiteral("^(?:[×x*]?)(\\d+)$"));
     QRegularExpressionMatch m = reAscii.match(rest);
-    if (m.hasMatch()) return m.captured(1).toInt();
+    if (m.hasMatch()) {
+        bool ok = false;
+        const int n = m.captured(1).toInt(&ok);
+        return (ok && n > 0 && n <= 1000) ? n : 1;
+    }
     int n = parseKanjiNumberString(rest);
     return (n > 0) ? n : 1;
 }
 
 QString zenk2ascii(QString s)
 {
-    static const QString z = QStringLiteral("０１２３４５６７８９");
     for (qsizetype i = 0; i < s.size(); ++i) {
-        qsizetype idx = z.indexOf(s.at(i));
-        if (idx >= 0) s[i] = QChar('0' + static_cast<int>(idx));
+        const ushort u = s.at(i).unicode();
+        if (u >= 0xFF10 && u <= 0xFF19) s[i] = QChar(u'0' + (u - 0xFF10));
     }
     return s;
 }

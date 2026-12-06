@@ -5,10 +5,11 @@
 
 #include "mateoracle.h"
 #include "matequeryloop.h"
-#include "tsumecandidatejob.h"
+#include "tsumecertificationpipeline.h"
+#include "tsumelocalsolver.h"
+#include "tsumepositionops.h"
 #include "tsumeshogigenerator.h"
 #include "tsumeshogiverifier.h"
-#include "tsumeshogicandidatescreener.h"
 #include "tsumeverificationjob.h"
 #include "usienginesession.h"
 #include <position.h>
@@ -104,7 +105,7 @@ Status runScripted(TsumeshogiVerifier& verifier)
 class TestTsumeshogiVerification : public QObject
 {
     Q_OBJECT
-    using Stage = TsumeCandidateJob::Stage;
+    using Stage = TsumeCertificationPipeline::Stage;
 
     /// 生成器を、エンジン（スタブ）が準備できて候補を待っている状態にする
     static void prepare(TsumeshogiGenerator& generator, int target = 1)
@@ -119,9 +120,9 @@ class TestTsumeshogiVerification : public QObject
         generator.m_elapsedTimer.start();
     }
 
-    static TsumeCandidateJob::Settings jobSettings(int target, bool allowFinal = true, int timeoutMs = 5000)
+    static TsumeCertificationPipeline::Policy jobPolicy(int target, bool allowFinal = true, int timeoutMs = 5000)
     {
-        return {target, timeoutMs, allowFinal};
+        return TsumeCertificationPipeline::Policy::candidate(target, timeoutMs, allowFinal);
     }
 
     static MateAnswer mate(const QStringList& pv) { return {MateAnswer::Kind::Mate, pv}; }
@@ -135,9 +136,9 @@ class TestTsumeshogiVerification : public QObject
     }
 
     /// 検査中の問い合わせに一律の答えを返して検査を終える
-    static void answerVerification(TsumeCandidateJob& job, const MateAnswer& answer)
+    static void answerVerification(TsumeCertificationPipeline& job, const MateAnswer& answer)
     {
-        const auto verifying = [&job]() { return job.stage() == Stage::Verify || job.stage() == Stage::VerifyTrimmed; };
+        const auto verifying = [&job]() { return job.stage() == Stage::VerifyBase || job.stage() == Stage::VerifyTrimmed; };
         for (int i = 0; i < 1000 && verifying(); ++i) {
             // 検査を終えると、同じ呼び出しで次の段階（除去）の問い合わせが返る。それには答えない
             if (job.nextQuery() && verifying()) job.submit(answer, 0);
@@ -145,7 +146,7 @@ class TestTsumeshogiVerification : public QObject
     }
 
     /// 候補を代用エンジンの答えで最後まで進める。送った問い合わせの段階を stages に残す
-    static void driveScripted(TsumeCandidateJob& job, QList<Stage>* stages = nullptr)
+    static void driveScripted(TsumeCertificationPipeline& job, QList<Stage>* stages = nullptr)
     {
         for (int i = 0; i < 5000 && !job.isDone(); ++i) {
             const std::optional<MateQuery> query = job.nextQuery();
@@ -156,13 +157,13 @@ class TestTsumeshogiVerification : public QObject
     }
 
     /// kUniqueDecorated の候補を、元局面の検査を通して除去の段階まで進める
-    static void toTrimming(TsumeCandidateJob& job)
+    static void toTrimming(TsumeCertificationPipeline& job)
     {
         QVERIFY(job.nextQuery());
         job.submit(mate({QStringLiteral("N*2c")}), 0);
-        QCOMPARE(job.stage(), Stage::Verify);
+        QCOMPARE(job.stage(), Stage::VerifyBase);
         answerVerification(job, noMate()); // 1二歩成などの別の王手を不詰として検査を通す
-        QCOMPARE(job.stage(), Stage::Trim);
+        QCOMPARE(job.stage(), Stage::TrimProbe);
     }
 
 private slots:
@@ -352,14 +353,14 @@ private slots:
         for (int cycle = 0; cycle < 10; ++cycle) {
             prepare(generator);
             const auto cancel = generator.m_cancelFlag;
-            QPromise<TsumeshogiCandidateScreener::Batch> pending;
+            QPromise<TsumeLocalSolver::ScreenBatch> pending;
             pending.start();
             generator.m_batchWatcher.setFuture(pending.future());
             QPointer<MateOracle> engine = generator.m_oracle;
             if (exitPath == 0) generator.stop();
             else if (exitPath == 1) {
                 // 採択した候補で上限に届く
-                auto job = std::make_unique<TsumeCandidateJob>(kUnique, jobSettings(1));
+                auto job = std::make_unique<TsumeCertificationPipeline>(kUnique, jobPolicy(1));
                 driveScripted(*job);
                 QVERIFY(job->outcome());
                 generator.m_job = std::move(job);
@@ -387,7 +388,7 @@ private slots:
         generator.startBatchGeneration();
         QVERIFY(generator.m_batchWatcher.isRunning() || generator.m_batchWatcher.isFinished());
         generator.m_batchWatcher.waitForFinished();
-        generator.m_job = std::make_unique<TsumeCandidateJob>(kUnique, jobSettings(1));   // 調べている候補がある
+        generator.m_job = std::make_unique<TsumeCertificationPipeline>(kUnique, jobPolicy(1));   // 調べている候補がある
         generator.onBatchReady();
         // 進捗には候補以外も含む生成局面数を通知し、キューには事前選別を通った局面だけを積む
         QVERIFY(generator.m_generatedCount >= 1);
@@ -395,15 +396,15 @@ private slots:
         QCOMPARE(progress[0][0].toInt(), generator.m_generatedCount);
         QVERIFY(generator.m_positionQueue.size() <= 8);
         const std::atomic_bool noStop{false};
-        TsumeshogiCandidateScreener::Limits limits;
+        TsumeLocalSolver::ScreenLimits limits;
         limits.timeLimitMs = limits.alternativeTimeLimitMs = 3000;
         limits.alternativeExtraPlies = 2;
         // 時間切れのまま通した局面は制限を広げると除外されうるため、食い違いはその数までに限る
         QStringList rejected;
         for (const QString& sfen : std::as_const(generator.m_positionQueue)) {
-            const auto verdict = TsumeshogiCandidateScreener::screen(sfen, 3, limits, noStop);
-            if (verdict != TsumeshogiCandidateScreener::Verdict::Candidate
-                && verdict != TsumeshogiCandidateScreener::Verdict::Unknown) {
+            const auto verdict = TsumeLocalSolver::screenOnce(sfen, 3, limits, noStop);
+            if (verdict != TsumeLocalSolver::ScreenVerdict::Candidate
+                && verdict != TsumeLocalSolver::ScreenVerdict::Unknown) {
                 rejected.append(sfen);
             }
         }
@@ -414,11 +415,11 @@ private slots:
     void trimmingSkipsRemovalsRejectedByScreening()
     {
         // kFinalTwo は初手 3c3b+ の3手詰。香か成銀を除くと3手で詰まないので、除去候補はエンジンに送られない
-        TsumeCandidateJob job(kFinalTwo, jobSettings(3, true));
+        TsumeCertificationPipeline job(kFinalTwo, jobPolicy(3, true));
         QList<Stage> stages;
         driveScripted(job, &stages);
-        QCOMPARE(job.stage(), Stage::Accepted);
-        QVERIFY(!stages.contains(Stage::Trim));
+        QCOMPARE(job.stage(), Stage::Certified);
+        QVERIFY(!stages.contains(Stage::TrimProbe));
         QCOMPARE(job.outcome()->sfen, kFinalTwo);
         QCOMPARE(job.outcome()->pv.size(), 3);
     }
@@ -431,11 +432,11 @@ private slots:
     void generatorPassesFinalMoveOption()
     {
         QFETCH(bool, allow);
-        TsumeCandidateJob job(kFinalTwo, jobSettings(3, allow));
+        TsumeCertificationPipeline job(kFinalTwo, jobPolicy(3, allow));
         driveScripted(job);
         if (allow) {
             // 香・成銀の除去は内蔵探索で却下されるので、検査合格後にそのまま採択する
-            QCOMPARE(job.stage(), Stage::Accepted);
+            QCOMPARE(job.stage(), Stage::Certified);
             QCOMPARE(job.outcome()->sfen, kFinalTwo);
             QCOMPARE(job.rejectedCount(), 0);
         } else {
@@ -457,7 +458,7 @@ private slots:
         generator.m_settings.allowFinalMoveAlternatives = false;
         generator.m_settings.maxPositionsToFind = 0;
         generator.m_positionQueue = {kFinalTwo};
-        generator.m_batchWatcher.setFuture(QtFuture::makeReadyValueFuture(TsumeshogiCandidateScreener::Batch{}));
+        generator.m_batchWatcher.setFuture(QtFuture::makeReadyValueFuture(TsumeLocalSolver::ScreenBatch{}));
         generator.startNextCandidate();
         QVERIFY(generator.m_job);
         auto* session = generator.m_oracle->session();
@@ -575,10 +576,10 @@ private slots:
     }
     void stopBeforeVerificationDoesNotPublish()
     {
-        TsumeCandidateJob job(kUnique, jobSettings(1));
+        TsumeCertificationPipeline job(kUnique, jobPolicy(1));
         QVERIFY(job.nextQuery());
         job.submit(mate({QStringLiteral("N*2c")}), 0);
-        QCOMPARE(job.stage(), Stage::Verify);
+        QCOMPARE(job.stage(), Stage::VerifyBase);
         job.abort();
         QVERIFY(!job.nextQuery());
         job.submit(mate({QStringLiteral("N*2c")}), 0);
@@ -587,7 +588,7 @@ private slots:
     }
     void trimmingStopDoesNotPublishIncompleteBase()
     {
-        TsumeCandidateJob job(kUniqueDecorated, jobSettings(1));
+        TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
         toTrimming(job);
         // 2一桂・2二桂の除去は内蔵探索で却下され、最初にエンジンへ送られるのは1二桂を除いた局面
         const std::optional<MateQuery> trim = job.nextQuery();
@@ -600,7 +601,7 @@ private slots:
     }
     void inconclusiveTrimRejectsEntireCandidate()
     {
-        TsumeCandidateJob job(kUniqueDecorated, jobSettings(1));
+        TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
         toTrimming(job);
         QVERIFY(job.nextQuery());
         job.submit(mate({QStringLiteral("N*2c")}), 0); // 1二桂を除いた局面の候補PV
@@ -614,10 +615,10 @@ private slots:
     {
         const QStringList pv{QStringLiteral("G*9g"), QStringLiteral("8g8h"), QStringLiteral("R*8g"),
                              QStringLiteral("8h9i"), QStringLiteral("9g9h")};
-        TsumeCandidateJob job(kSecond, jobSettings(5, true, 1000));
+        TsumeCertificationPipeline job(kSecond, jobPolicy(5, true, 1000));
         QVERIFY(job.nextQuery());
         job.submit(mate(pv), 0);
-        QCOMPARE(job.stage(), Stage::Verify);
+        QCOMPARE(job.stage(), Stage::VerifyBase);
         QVERIFY(job.nextQuery());
         // stop後の遅延応答は不明として扱う
         UsiCheckmate late;
@@ -650,7 +651,7 @@ private slots:
     }
     void untrimmedCertificateNeverPublishes()
     {
-        TsumeCandidateJob job(kUniqueDecorated, jobSettings(1));
+        TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
         toTrimming(job);
         // 詰みの証明が同じでも、除去候補を全て確認する前は採択しない
         QVERIFY(!job.outcome());
@@ -671,7 +672,7 @@ private slots:
         QSignalSpy found(&generator, &TsumeshogiGenerator::positionFound);
         QSignalSpy finished(&generator, &TsumeshogiGenerator::finished);
         prepare(generator);
-        auto job = std::make_unique<TsumeCandidateJob>(kUniqueDecorated, jobSettings(1));
+        auto job = std::make_unique<TsumeCertificationPipeline>(kUniqueDecorated, jobPolicy(1));
         toTrimming(*job);
         generator.m_job = std::move(job);
         if (exitPath == 1) generator.stop();
@@ -685,7 +686,7 @@ private slots:
     }
     void provenMateCannotBeRejectedByContradictoryNoMate()
     {
-        TsumeCandidateJob job(kUniqueDecorated, jobSettings(1));
+        TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
         toTrimming(job);
         // 1二桂を除いた局面は内蔵探索で1手詰と確かめてある。食い違う不詰の答えでは駒を残さない
         QVERIFY(job.nextQuery());
@@ -705,7 +706,7 @@ private slots:
     void unresolvedTrimmingNeverPublishes()
     {
         QFETCH(int, failure);
-        TsumeCandidateJob job(kUniqueDecorated, jobSettings(1));
+        TsumeCertificationPipeline job(kUniqueDecorated, jobPolicy(1));
         toTrimming(job);
         QVERIFY(job.nextQuery());
         if (failure == 0) job.submit(unknown(), 0);
@@ -726,10 +727,10 @@ private slots:
         const QString noKnight = QStringLiteral("9/9/9/9/9/9/9/8+R/5k1L1 b Gr2b3g4s4n3l18p 1");
         const QString noLance = QStringLiteral("9/9/5N3/9/9/9/9/8+R/5k3 b Gr2b3g4s3n4l18p 1");
         const QString neither = QStringLiteral("9/9/9/9/9/9/9/8+R/5k3 b Gr2b3g4s4n4l18p 1");
-        const auto removals = TsumeCandidateJob::onePieceRemovedPositions(original);
+        const auto removals = TsumePositionOps::onePieceRemovedSfens(original);
         QVERIFY(removals.contains(noKnight));
         QVERIFY(removals.contains(noLance));
-        QVERIFY(TsumeCandidateJob::onePieceRemovedPositions(noKnight).contains(neither));
+        QVERIFY(TsumePositionOps::onePieceRemovedSfens(noKnight).contains(neither));
         for (const auto& sfen : {original, noKnight, noLance, neither}) {
             shogi::Position position;
             QVERIFY(position.set_sfen(sfen.toStdString(), true));

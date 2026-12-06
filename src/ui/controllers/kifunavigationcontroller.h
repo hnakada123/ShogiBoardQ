@@ -32,6 +32,15 @@ public:
     /// 局面送りの操作
     enum Step { First, Back10, Prev, Next, Fwd10, Last, StepCount };
 
+    /// 利用者の移動操作を通すかどうかの事前ガード（コンストラクタで注入する）
+    struct Guards {
+        /// 移ってよい状態か（OperationPolicy::canBrowseRecord）。確認の前と確認ダイアログ後に見る
+        std::function<bool()> canBrowse;
+        /// 別の手へ移る前の確認（順に聞き、1 つでも false なら移らない。未更新コメントの確認など）
+        QList<std::function<bool()>> leaveGuards;
+    };
+
+    KifuNavigationController(KifuNavigationState* state, Guards guards, QObject* parent = nullptr);
     explicit KifuNavigationController(KifuNavigationState* state, QObject* parent = nullptr);
 
     /// 局面送りの操作の QAction（所有はこのクラス）
@@ -42,14 +51,6 @@ public:
 
     /// 局面送りの6つの操作をまとめて有効・無効にする（対局中などは無効）
     void setStepActionsEnabled(bool on);
-
-    /// 移ってよい状態か（OperationPolicy::canBrowseRecord）を合成ルートが渡す。確認の前と、確認のダイアログを閉じた
-    /// 後に見る（ダイアログを開いている間に状態が変わることがある）
-    void setBrowseCheck(std::function<bool()> check) { m_canBrowse = std::move(check); }
-
-    /// 利用者の操作で別の手へ移る前の確認を足す（足した順に聞き、1つでも false なら移らない）。
-    /// 未更新のコメントの確認を合成ルートが足す
-    void addLeaveGuard(std::function<bool()> guard) { m_leaveGuards.append(std::move(guard)); }
 
     KifuNavigationState* state() const { return m_state; }
 

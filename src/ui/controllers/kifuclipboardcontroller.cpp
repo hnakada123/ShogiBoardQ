@@ -10,6 +10,7 @@
 #include "kifuexport.h"
 #include "kifunavigationstate.h"
 #include "kifusavedialogs.h"
+#include "pendingdocumenteditors.h"
 #include "shogiboard.h"
 #include "usiexporter.h"
 
@@ -38,6 +39,7 @@ bool KifuClipboardController::copyRecord(KifuFormat format)
 {
     // 局面だけの形式は棋譜としてはコピーしない（局面のコピーは別の操作）
     if (format == KifuFormat::Sfen || format == KifuFormat::Bod) return false;
+    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     const QString name = KifuSaveDialogs::formatName(format);
     const QStringList lines = KifuExport::lines(*m_deps.document, format, KifuEncoding::Utf8);
     if (lines.isEmpty()) {

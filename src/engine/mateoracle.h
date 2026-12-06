@@ -24,6 +24,7 @@ struct MateAnswer {
     enum class Kind {
         Mate,          ///< 詰む（pv は詰み手順）
         NoMate,        ///< 詰まない
+        TooLong,       ///< 指定手数以内に詰みがない（それより長い詰みがあるかは不明。絶対不詰キャッシュには登録しない）
         Unknown,       ///< 判定できなかった（時間切れ・打ち切った探索の結果）
         Unsupported,   ///< エンジンが go mate に対応していない
     };

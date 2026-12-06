@@ -1,0 +1,231 @@
+/// @file tsumecollectionsession.cpp
+/// @brief 開いている詰将棋の局面集の実装
+
+#include "tsumecollectionsession.h"
+#include "positioncollectionfile.h"
+
+#include <algorithm>
+
+TsumeCollectionSession::TsumeCollectionSession(QObject* parent)
+    : QObject(parent)
+    , m_repository(std::make_unique<TsumeProgressRepository>())
+    , m_cache(std::make_unique<TsumeEvaluationCache>())
+{
+    if (m_repository->open()) m_cache->open();
+    m_evaluationTimer.setSingleShot(true);
+    connect(&m_evaluationTimer, &QTimer::timeout, this, &TsumeCollectionSession::evaluateNext);
+    connect(m_repository.get(), &TsumeProgressRepository::progressChanged,
+            this, &TsumeCollectionSession::onRepositoryProgressChanged);
+    connect(m_repository.get(), &TsumeProgressRepository::progressReset,
+            this, &TsumeCollectionSession::onRepositoryProgressReset);
+}
+
+TsumeCollectionSession::~TsumeCollectionSession() = default;
+
+void TsumeCollectionSession::setSharedService(TsumeAnalysisService* sharedService)
+{
+    cancelEvaluation();
+    m_slot.setSharedService(sharedService);
+    m_slot.configure(m_enginePath, m_cache.get());
+}
+
+// ============================================================
+// 局面集
+// ============================================================
+
+TsumeCollectionSession::ReadFile TsumeCollectionSession::readFile(const QString& path, const CancelFlag& cancel)
+{
+    // 読み方と読めない理由の文は局面集ビューアと同じ（PositionCollectionFile::readFile）
+    ReadFile read;
+    read.path = path;
+    read.file = PositionCollectionFile::readFile(path);
+    if (read.file.ok) read.parsed = TsumeCollection::parse(read.file.text, cancel.get());
+    // 文は読み終えたら要らない（確認済みの局面集の照合はバイト列で行う）。大きな局面集で持ち続けない
+    read.file.text = QString();
+    return read;
+}
+
+bool TsumeCollectionSession::load(const QString& path, QString* errorMessage, QList<int>* invalidLines)
+{
+    return apply(readFile(path), errorMessage, invalidLines);
+}
+
+bool TsumeCollectionSession::apply(const ReadFile& read, QString* errorMessage, QList<int>* invalidLines)
+{
+    if (!read.file.ok) {
+        if (errorMessage) *errorMessage = read.file.error;
+        return false;
+    }
+    const TsumeCollection::Result& parsed = read.parsed;
+    if (parsed.problems.isEmpty()) {
+        if (errorMessage) errorMessage->clear();
+        return false;
+    }
+    cancelEvaluation();
+    m_problems = parsed.problems;
+    m_ids = parsed.positionIds;
+    m_file = read.path;
+    m_results.clear();
+    m_cache->setVerifiedCollection(read.file.bytes, parsed);
+    refreshProgress();
+    if (invalidLines) *invalidLines = parsed.invalidLines;
+    return true;
+}
+
+// ============================================================
+// 挑戦状況
+// ============================================================
+
+TsumeProgressRepository::Progress TsumeCollectionSession::progress(int index) const
+{
+    return m_progress.value(m_ids.value(index));
+}
+
+void TsumeCollectionSession::refreshProgress()
+{
+    m_progress = m_repository->progress(m_ids);
+}
+
+bool TsumeCollectionSession::resetProgress(bool allCollections)
+{
+    const bool reset = allCollections ? m_repository->resetAllProgress() : m_repository->resetProgress(m_ids);
+    if (reset) refreshProgress();
+    return reset;
+}
+
+QList<int> TsumeCollectionSession::filtered(Filter filter) const
+{
+    QList<int> indexes;
+    for (int i = 0; i < problemCount(); ++i) {
+        const auto progress = this->progress(i);
+        const bool match = filter == Filter::All || (filter == Filter::Unattempted && progress.attempts == 0)
+            || (filter == Filter::Unsolved && progress.attempts > 0 && progress.solves == 0)
+            || (filter == Filter::Solved && progress.solves > 0);
+        if (match) indexes.append(i);
+    }
+    return indexes;
+}
+
+TsumeCollectionSession::Page TsumeCollectionSession::page(int count, int pageSize, int pageNumber)
+{
+    Page page;
+    const int safeCount = std::max(0, count);
+    const int safeSize = std::max(1, pageSize);
+    page.count = safeCount;
+    page.pages = std::max(1, (safeCount + safeSize - 1) / safeSize);
+    page.begin = (std::clamp(pageNumber, 1, page.pages) - 1) * safeSize;
+    page.end = std::min(safeCount, page.begin + safeSize);
+    return page;
+}
+
+// ============================================================
+// 手数の判定
+// ============================================================
+
+void TsumeCollectionSession::setEngine(const QString& enginePath)
+{
+    cancelEvaluation();
+    m_enginePath = enginePath;
+    m_slot.configure(enginePath, m_cache.get());
+    m_results.clear();
+    emit evaluationChanged();
+}
+
+void TsumeCollectionSession::evaluate(const QList<int>& indexes)
+{
+    for (int index : indexes) {
+        const QString& id = m_ids.at(index);
+        if (m_results.contains(id)) continue;
+        if (const auto cached = m_cache->validatedCached(id, m_slot.engineKey(), usesEngine())) {
+            m_results.insert(id, *cached);
+            continue;
+        }
+        if (!m_queue.contains(index)) m_queue.append(index);
+    }
+    if (!m_paused) m_evaluationTimer.start(0);
+}
+
+void TsumeCollectionSession::reevaluate(const QList<int>& indexes)
+{
+    cancelEvaluation();
+    for (int index : indexes) {
+        m_results.remove(m_ids.at(index));
+        m_cache->removeCached(m_ids.at(index), m_slot.engineKey());
+        m_queue.append(index);
+    }
+    emit evaluationChanged();
+    if (!m_paused) m_evaluationTimer.start(0);
+}
+
+void TsumeCollectionSession::cancelEvaluation()
+{
+    m_evaluationTimer.stop();
+    m_slot.cancel();
+    m_pending = -1;
+    m_queue.clear();
+}
+
+void TsumeCollectionSession::setPaused(bool paused)
+{
+    if (m_paused == paused) return;
+    m_paused = paused;
+    if (paused) {
+        // 待ち行列を破棄せず進行中のみ中断して先頭に戻し、再開時に途中から続けられるようにする
+        m_evaluationTimer.stop();
+        m_slot.cancel();
+        if (m_pending >= 0) {
+            if (!m_queue.contains(m_pending)) m_queue.prepend(m_pending);
+            m_pending = -1;
+            emit evaluationChanged();
+        }
+    } else if (!m_queue.isEmpty()) {
+        m_evaluationTimer.start(0);
+    }
+}
+
+std::optional<TsumeEvaluation> TsumeCollectionSession::result(int index) const
+{
+    const auto found = m_results.constFind(m_ids.value(index));
+    if (found == m_results.cend()) return std::nullopt;
+    return *found;
+}
+
+void TsumeCollectionSession::forgetResults(const QList<int>& indexes)
+{
+    for (int index : indexes) m_results.remove(m_ids.value(index));
+}
+
+void TsumeCollectionSession::evaluateNext()
+{
+    if (m_paused || m_pending >= 0) return;
+    while (!m_queue.isEmpty()) {
+        const int index = m_queue.takeFirst();
+        if (m_results.contains(m_ids.at(index))) continue;
+        m_pending = index;
+        emit evaluationChanged();
+        m_slot.evaluate(m_problems.at(index).sfen, m_timeoutMs, TsumeEvaluation::DetailLevel::LengthOnly,
+                        TsumeAnalysisService::Priority::Background,
+                        [this](const TsumeEvaluation& result) { onEvaluated(result); });
+        return;
+    }
+}
+
+void TsumeCollectionSession::onEvaluated(const TsumeEvaluation& result)
+{
+    if (m_pending < 0 || m_paused) return;
+    m_results.insert(m_ids.at(m_pending), result);
+    m_pending = -1;
+    emit evaluationChanged();
+    m_evaluationTimer.start(0);
+}
+
+void TsumeCollectionSession::onRepositoryProgressChanged(const QString& id)
+{
+    if (id.isEmpty() || !m_ids.contains(id)) return;
+    m_progress.insert(id, m_repository->progress(id));
+}
+
+void TsumeCollectionSession::onRepositoryProgressReset()
+{
+    refreshProgress();
+}

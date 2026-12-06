@@ -66,3 +66,13 @@ void LocalGameChannel::abandon()
 {
     m_match->clearGameEnd();
 }
+
+bool LocalGameChannel::hasHumanPlayer() const
+{
+    return m_match->hasHumanPlayer();
+}
+
+bool LocalGameChannel::canResume() const
+{
+    return m_match->canResumeInterruptedGame();
+}

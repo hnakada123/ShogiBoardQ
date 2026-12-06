@@ -39,10 +39,10 @@ class TestWiringContracts : public QObject {
     {
         GameStartRequest request;
         request.dialogData = data;
-        request.recordLine = p.navState->currentRecordLine();
-        request.startNodeId = p.navState->currentNode()->nodeId();
+        request.recordLine = p.record.navState->currentRecordLine();
+        request.startNodeId = p.record.navState->currentNode()->nodeId();
         const std::optional<GameStartPlan> plan = GameStartOptionsBuilder::plan(request, error);
-        return plan && p.localGameUi->startGame(*plan, /*beginSeries=*/true);
+        return plan && p.match.localGameUi->startGame(*plan, /*beginSeries=*/true);
     }
 
     QTemporaryDir m_config;
@@ -67,15 +67,15 @@ public:
     }
     void observeMove(Turn, int ply)
     {
-        const auto* node = m_parts->liveGameSession->liveNode();
-        if (node && node->ply() == ply && m_parts->kifuRecord->rowCount() == ply + 1
-            && m_parts->navState->currentNode() == node) ++m_consistentMoves;
+        const auto* node = m_parts->record.liveGameSession->liveNode();
+        if (node && node->ply() == ply && m_parts->record.kifuRecord->rowCount() == ply + 1
+            && m_parts->record.navState->currentNode() == node) ++m_consistentMoves;
     }
     void observeEnd()
     {
-        m_endWasCommitted = m_parts->branchTree->mainLine().last()->isTerminal()
-            && !m_parts->liveGameSession->isActive()
-            && m_parts->uiStatePolicy->currentState() == UiStatePolicyManager::Activity::Idle;
+        m_endWasCommitted = m_parts->record.branchTree->mainLine().last()->isTerminal()
+            && !m_parts->record.liveGameSession->isActive()
+            && m_parts->shell.uiStatePolicy->currentState() == UiStatePolicyManager::Activity::Idle;
     }
 private slots:
     void humanMoveAndUndoPublishConsistentRecord()
@@ -86,24 +86,24 @@ private slots:
         m_parts = &p;
         m_consistentMoves = 0;
         QCOMPARE(activity.activity(), AppActivityState::Activity::Idle);
-        QCOMPARE(p.document->players(), MatchPlayers());
+        QCOMPARE(p.record.document->players(), MatchPlayers());
         StartGameDialogData data;
         QString error;
         QVERIFY2(startGame(p, data, &error), qPrintable(error));
-        connect(p.gameBoard, &GameBoard::piecePlaced, this, &TestWiringContracts::observeMove);
-        p.boardMoves->submit(QPoint(7, 7), QPoint(7, 6));
-        p.boardMoves->submit(QPoint(3, 3), QPoint(3, 4));
+        connect(p.board.gameBoard, &GameBoard::piecePlaced, this, &TestWiringContracts::observeMove);
+        p.board.boardMoves->submit(QPoint(7, 7), QPoint(7, 6));
+        p.board.boardMoves->submit(QPoint(3, 3), QPoint(3, 4));
         QCOMPARE(m_consistentMoves, 2);
-        QCOMPARE(p.match->record().moveCount(), 2);
-        QCOMPARE(p.navState->currentSfen(), p.match->record().lastSfen());
-        p.localGameUi->undoTwoMoves();
-        QCOMPARE(p.match->record().moveCount(), 0);
-        QCOMPARE(p.liveGameSession->liveNode()->ply(), 0);
-        QCOMPARE(p.navState->currentPly(), 0);
-        QCOMPARE(p.kifuRecord->rowCount(), 1);
-        QCOMPARE(p.navState->currentSfen(), p.match->record().startSfen);
-        QVERIFY(p.document->isModified());
-        p.document->markSaved(QString());
+        QCOMPARE(p.match.coordinator->record().moveCount(), 2);
+        QCOMPARE(p.record.navState->currentSfen(), p.match.coordinator->record().lastSfen());
+        p.match.localGameUi->undoTwoMoves();
+        QCOMPARE(p.match.coordinator->record().moveCount(), 0);
+        QCOMPARE(p.record.liveGameSession->liveNode()->ply(), 0);
+        QCOMPARE(p.record.navState->currentPly(), 0);
+        QCOMPARE(p.record.kifuRecord->rowCount(), 1);
+        QCOMPARE(p.record.navState->currentSfen(), p.match.coordinator->record().startSfen);
+        QVERIFY(p.record.document->isModified());
+        p.record.document->markSaved(QString());
         m_parts = nullptr;
     }
     void startAndEndUseRealReceivers()
@@ -113,44 +113,44 @@ private slots:
         auto& activity = window.composer().activity();
         m_parts = &p;
         m_endWasCommitted = false;
-        connect(p.match, &MatchCoordinator::gameEnded, this, &TestWiringContracts::observeEnd);
+        connect(p.match.coordinator, &MatchCoordinator::gameEnded, this, &TestWiringContracts::observeEnd);
         StartGameDialogData data;
         data.players[0].time.mainMs = 3 * 60 * 1000;
         data.players[0].humanName = QStringLiteral("太郎");
         data.players[1].humanName = QStringLiteral("花子");
         QString error;
         QVERIFY2(startGame(p, data, &error), qPrintable(error));
-        QCOMPARE(p.uiStatePolicy->currentState(), UiStatePolicyManager::Activity::DuringGame);
+        QCOMPARE(p.shell.uiStatePolicy->currentState(), UiStatePolicyManager::Activity::DuringGame);
         QCOMPARE(activity.activity(), AppActivityState::Activity::DuringGame);
-        QVERIFY(p.document->players().humanVsHuman());
-        QCOMPARE(p.document->players().name(Turn::Black), QStringLiteral("太郎"));
-        QCOMPARE(p.document->players().name(Turn::White), QStringLiteral("花子"));
-        QVERIFY(p.liveGameSession->isActive());
-        QCOMPARE(p.clock->timeControl().black.mainMs, 180000);
+        QVERIFY(p.record.document->players().humanVsHuman());
+        QCOMPARE(p.record.document->players().name(Turn::Black), QStringLiteral("太郎"));
+        QCOMPARE(p.record.document->players().name(Turn::White), QStringLiteral("花子"));
+        QVERIFY(p.record.liveGameSession->isActive());
+        QCOMPARE(p.board.clock->timeControl().black.mainMs, 180000);
         // 持ち時間と開始日時は対局情報に書く（時計と同じ持ち時間）
-        QCOMPARE(headerValue(*p.document, GameInfoKeys::kTimeControl),
-                 TimeControlText::format(p.clock->timeControl(), false));
-        QVERIFY(!headerValue(*p.document, GameInfoKeys::kStartDateTime).isEmpty());
+        QCOMPARE(headerValue(*p.record.document, GameInfoKeys::kTimeControl),
+                 TimeControlText::format(p.board.clock->timeControl(), false));
+        QVERIFY(!headerValue(*p.record.document, GameInfoKeys::kStartDateTime).isEmpty());
 
-        p.recordSession->resign();
+        p.match.recordSession->resign();
         QVERIFY(m_endWasCommitted);
-        QCOMPARE(p.kifuRecord->rowCount(), 2);
-        QVERIFY(!headerValue(*p.document, GameInfoKeys::kEndDateTime).isEmpty());
-        p.recordSession->resign();
-        QCOMPARE(p.kifuRecord->rowCount(), 2);
-        p.document->markSaved(QString());
+        QCOMPARE(p.record.kifuRecord->rowCount(), 2);
+        QVERIFY(!headerValue(*p.record.document, GameInfoKeys::kEndDateTime).isEmpty());
+        p.match.recordSession->resign();
+        QCOMPARE(p.record.kifuRecord->rowCount(), 2);
+        p.record.document->markSaved(QString());
     }
     void resetDoesNotStartLiveSession()
     {
         MainWindow window;
         auto& p = window.composer().parts();
-        p.liveGameSession->startFromRoot();
-        QVERIFY(p.liveGameSession->isActive());
-        p.actions->startNewRecord();
-        QVERIFY(!p.liveGameSession->isActive());
-        QCOMPARE(p.branchTree->nodeCount(), 1);
-        QCOMPARE(p.kifuRecord->rowCount(), 1);
-        QCOMPARE(p.uiStatePolicy->currentState(), UiStatePolicyManager::Activity::Idle);
+        p.record.liveGameSession->startFromRoot();
+        QVERIFY(p.record.liveGameSession->isActive());
+        p.shell.actions->startNewRecord();
+        QVERIFY(!p.record.liveGameSession->isActive());
+        QCOMPARE(p.record.branchTree->nodeCount(), 1);
+        QCOMPARE(p.record.kifuRecord->rowCount(), 1);
+        QCOMPARE(p.shell.uiStatePolicy->currentState(), UiStatePolicyManager::Activity::Idle);
     }
     /// 通信対局の司令塔の知らせは、ローカル対局と同じく合成ルートが受け手へ1本ずつ直接つなぐ
     /// （CsaGameUiController は中継しない）。棋譜の受け手はローカル対局と同じ GameSession
@@ -158,17 +158,17 @@ private slots:
     {
         MainWindow window;
         auto& p = window.composer().parts();
-        CsaGameCoordinator* csa = p.csaGame;
+        CsaGameCoordinator* csa = p.match.csaGame;
         const auto connectedOnce = [](QObject* sender, const QMetaMethod& signal, QObject* receiver) {
             return QObject::disconnect(sender, signal, receiver, QMetaMethod())
                 && !QObject::disconnect(sender, signal, receiver, QMetaMethod());
         };
         const QMetaMethod error = QMetaMethod::fromSignal(&CsaGameCoordinator::errorOccurred);
-        QVERIFY(!QObject::disconnect(csa, error, p.notifications, QMetaMethod()));
-        QVERIFY(connectedOnce(csa, error, p.csaUi));
-        QVERIFY(connectedOnce(csa, QMetaMethod::fromSignal(&CsaGameCoordinator::engineMovePlayed), p.evalGraph));
-        QVERIFY(connectedOnce(csa, QMetaMethod::fromSignal(&CsaGameCoordinator::csaCommLogAppended), p.csaLog));
-        QVERIFY(connectedOnce(p.csaLog, QMetaMethod::fromSignal(&CsaLogPanel::csaRawCommandRequested), csa));
+        QVERIFY(!QObject::disconnect(csa, error, p.shell.notifications, QMetaMethod()));
+        QVERIFY(connectedOnce(csa, error, p.match.csaUi));
+        QVERIFY(connectedOnce(csa, QMetaMethod::fromSignal(&CsaGameCoordinator::engineMovePlayed), p.analysis.evalGraph));
+        QVERIFY(connectedOnce(csa, QMetaMethod::fromSignal(&CsaGameCoordinator::csaCommLogAppended), p.analysis.csaLog));
+        QVERIFY(connectedOnce(p.analysis.csaLog, QMetaMethod::fromSignal(&CsaLogPanel::csaRawCommandRequested), csa));
     }
 
     void consecutiveSettingsReachController()
@@ -180,15 +180,15 @@ private slots:
         data.isSwitchTurnEachGame = true;
         QString error;
         QVERIFY2(startGame(p, data, &error), qPrintable(error));
-        QVERIFY(p.consecutiveGames->shouldStartNextGame());
-        QCOMPARE(p.consecutiveGames->totalGames(), 3);
-        p.match->handleBreakOff();
+        QVERIFY(p.match.consecutiveGames->shouldStartNextGame());
+        QCOMPARE(p.match.consecutiveGames->totalGames(), 3);
+        p.match.coordinator->handleBreakOff();
 
         data.consecutiveGames = 1;
         QVERIFY2(startGame(p, data, &error), qPrintable(error));
-        QVERIFY(!p.consecutiveGames->shouldStartNextGame());
-        p.match->handleBreakOff();
-        p.document->markSaved(QString());
+        QVERIFY(!p.match.consecutiveGames->shouldStartNextGame());
+        p.match.coordinator->handleBreakOff();
+        p.record.document->markSaved(QString());
     }
 
     /// 破棄時に共有基盤（AppActivityState 等）を参照するコントローラ群が、基盤より先に破棄される
@@ -203,13 +203,13 @@ private slots:
                 QObject::connect(obj, &QObject::destroyed, obj, [&destroyedOrder, tag]() { destroyedOrder.append(tag); });
             };
             watch(&composer.activity(), QStringLiteral("activity"));
-            watch(p.match, QStringLiteral("match"));
-            watch(p.boardMoves, QStringLiteral("boardMoves"));
-            watch(p.recordSession, QStringLiteral("recordSession"));
-            watch(p.localGameUi, QStringLiteral("localGameUi"));
-            watch(p.kifuNavController, QStringLiteral("kifuNavController"));
-            watch(p.uiStatePolicy, QStringLiteral("uiStatePolicy"));
-            watch(p.joseki, QStringLiteral("joseki"));
+            watch(p.match.coordinator, QStringLiteral("match"));
+            watch(p.board.boardMoves, QStringLiteral("boardMoves"));
+            watch(p.match.recordSession, QStringLiteral("recordSession"));
+            watch(p.match.localGameUi, QStringLiteral("localGameUi"));
+            watch(p.record.kifuNavController, QStringLiteral("kifuNavController"));
+            watch(p.shell.uiStatePolicy, QStringLiteral("uiStatePolicy"));
+            watch(p.joseki.windowController, QStringLiteral("joseki"));
         }
         const qsizetype activityIdx = destroyedOrder.indexOf(QStringLiteral("activity"));
         QVERIFY(activityIdx >= 0);

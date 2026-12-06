@@ -44,8 +44,7 @@ MainWindowComposer::~MainWindowComposer()
     // 破棄中に ActivityLease が手放されても、破棄途中の画面コントローラへ状態変更が飛ばないようにする
     disconnect(&m_activity, &AppActivityState::changed, nullptr, nullptr);
     // 上位層の MatchRecordSession が司令塔より先に破棄されるため、棋譜の受け手への参照を先に切る
-    if (m_c.gameChannels) m_c.gameChannels->setRecordSinkAll(nullptr);
-    if (m_c.document) m_c.document->clearPendingEditors();
+    if (m_c.match.channels) m_c.match.channels->setRecordSinkAll(nullptr);
 }
 
 void MainWindowComposer::compose()
@@ -73,14 +72,14 @@ void MainWindowComposer::finalizeUi()
 {
     // 棋譜欄・分岐の初期表示（対局は始めない。盤は作ったときに渡してある。対局情報の対局者名は空なので、
     // 盤には PlayerInfoPresenter が「先手」「後手」と補って出す）
-    m_c.kifuDisplay->refresh();
+    m_c.record.kifuDisplay->refresh();
 
     // ウィンドウの大きさ（小さすぎる保存値は使わない）と、起動時のドックのレイアウト
     const QSize windowSize = AppSettings::mainWindowSize();
     if (windowSize.width() > 100 && windowSize.height() > 100) m_window.resize(windowSize);
-    m_c.dockLayoutManager->restoreStartupLayoutIfSet();
+    m_c.shell.dockLayoutManager->restoreStartupLayoutIfSet();
 
-    m_c.appearance->installAppToolTips();
+    m_c.shell.appearance->installAppToolTips();
 }
 
 void MainWindowComposer::shutdown()
@@ -90,26 +89,24 @@ void MainWindowComposer::shutdown()
 
     // 設定保存（ウィンドウ・ドックの配置。盤のマスの大きさは変わるたびに MainWindowAppearanceController が保存する）
     AppSettings::mainWindowSize.set(m_window.size());
-    if (m_c.dockRegistry) m_c.dockRegistry->saveStates();
+    if (m_c.shell.dockRegistry) m_c.shell.dockRegistry->saveStates();
 
 #ifdef SBQ_ENABLE_P2P
     // 募集を取り下げ、対局中なら中断を知らせ、証跡を保存して通信プロセスを止める
-    if (m_c.p2pUi) m_c.p2pUi->shutdown();
+    if (m_c.match.p2pUi) m_c.match.p2pUi->shutdown();
 #endif
 
     // エンジンが起動していれば quit を送って止める（対局・検討のどちらのエンジンも）
-    if (m_c.engines) {
-        m_c.engines->shutdown();
+    if (m_c.match.engines) {
+        m_c.match.engines->shutdown();
     }
 
     // 終了処理中に盤がクリックされても、操作できない手番として扱う（盤の操作が参照し続けるので破棄はしない）
-    if (m_c.operationPolicy) m_c.operationPolicy->disable();
-    // コントローラ群が文書（m_window の子）より先に破棄されるため、保留編集フックを切る
-    if (m_c.document) m_c.document->clearPendingEditors();
+    if (m_c.match.operationPolicy) m_c.match.operationPolicy->disable();
 }
 
 bool MainWindowComposer::confirmClose()
 {
-    if (m_c.kifuFileController && !m_c.kifuFileController->confirmDiscardUnsaved()) return false;
-    return !m_c.joseki || m_c.joseki->confirmClose();
+    if (m_c.record.kifuFileController && !m_c.record.kifuFileController->confirmDiscardUnsaved()) return false;
+    return !m_c.joseki.windowController || m_c.joseki.windowController->confirmClose();
 }

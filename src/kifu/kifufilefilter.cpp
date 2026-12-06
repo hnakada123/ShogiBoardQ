@@ -32,17 +32,12 @@ QString saveFilter(const KifuFormats::SaveTarget& target)
 
 QString KifuFileFilter::forOpening()
 {
-    struct Kind {
-        const char* label;
-        KifuFormat format;
-    };
-    static const Kind kinds[] = {{"KIF", KifuFormat::Kif}, {"KI2", KifuFormat::Ki2},   {"CSA", KifuFormat::Csa},
-                                 {"JKF", KifuFormat::Jkf}, {"USI", KifuFormat::Usi},   {"SFEN", KifuFormat::Sfen},
-                                 {"USEN", KifuFormat::Usen}};
     QStringList filters;
     filters << tr("棋譜ファイル (%1)").arg(patterns(KifuFormats::readableSuffixes()));
-    for (const Kind& kind : kinds)
-        filters << tr("%1形式 (%2)").arg(QLatin1String(kind.label), patterns(KifuFormats::readableSuffixes(kind.format)));
+    for (const KifuFormats::FormatDescriptor& desc : KifuFormats::openFilterDescriptors()) {
+        filters << tr("%1形式 (%2)")
+                       .arg(QLatin1String(desc.openFilterLabel), patterns(KifuFormats::readableSuffixes(desc.format)));
+    }
     filters << tr("すべてのファイル (*)");
     return filters.join(QStringLiteral(";;"));
 }

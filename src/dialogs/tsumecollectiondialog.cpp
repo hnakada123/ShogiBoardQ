@@ -10,7 +10,7 @@
 #include "plaintooltip.h"
 #include "positioncollectionfile.h"
 #include "tsumeanalysisservice.h"
-#include "tsumemateengine.h"
+#include "tsumemateengineclient.h"
 #include "tsumeplaydialog.h"
 #include "tsumeproblemcard.h"
 #include "tsumeshogisettings.h"
@@ -42,7 +42,7 @@ constexpr int kDeferredLoadRetryMs = 200;
 /// 長手数の判定に使える登録エンジン（登録時に報告したオプションで最短手数を確認できるもの。KomoringHeights）
 bool isMateEngine(const EngineEntry& engine)
 {
-    return TsumeMateEngine::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
+    return TsumeMateEngineClient::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
 }
 } // namespace
 
@@ -278,8 +278,8 @@ void TsumeCollectionDialog::timeoutChanged(int seconds)
 
 void TsumeCollectionDialog::showStoreError()
 {
-    if (!m_session->store()->error().isEmpty())
-        m_notice->setText(tr("履歴を保存できません: %1").arg(m_session->store()->error()));
+    if (!m_session->repository()->error().isEmpty())
+        m_notice->setText(tr("履歴を保存できません: %1").arg(m_session->repository()->error()));
 }
 
 QString TsumeCollectionDialog::lengthText(int index) const
@@ -457,7 +457,7 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
         return;
     }
     if (!m_session->resetProgress(allCollections)) {
-        DialogUtils::warning(this, tr("履歴の初期化"), tr("履歴を初期化できませんでした。\n%1").arg(m_session->store()->error()));
+        DialogUtils::warning(this, tr("履歴の初期化"), tr("履歴を初期化できませんでした。\n%1").arg(m_session->repository()->error()));
         return;
     }
     rebuildPage();
@@ -581,8 +581,8 @@ void TsumeCollectionDialog::playProblemAt(int position, int timeoutSec)
     m_playPosition = position;
     if (!m_played.contains(index)) m_played.append(index);
     const std::optional<EngineEntry> engine = m_engineSelector->selected();
-    m_play->setProblem(m_session->problem(index), index + 1, engine ? engine->path : QString(), m_session->store(),
-                       timeoutSec);
+    m_play->setProblem(m_session->problem(index), index + 1, engine ? engine->path : QString(),
+                       m_session->evaluationCache(), m_session->repository(), timeoutSec);
     m_play->setProblemNavigation(position > 0, position + 1 < m_filtered.size());
 }
 

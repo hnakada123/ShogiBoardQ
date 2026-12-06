@@ -351,7 +351,7 @@ private slots:
         QVERIFY(n2->move() == realMove);
     }
 
-    void batchUpdate_replaysChangesInOrder()
+    void batchUpdate_coalescesMultipleChangesIntoSingleReset()
     {
         KifuBranchTree tree;
         tree.setRootSfen(kHirateSfen);
@@ -361,7 +361,7 @@ private slots:
         QSignalSpy reordered(&tree, &KifuBranchTree::childrenReordered);
         QSignalSpy reset(&tree, &KifuBranchTree::reset);
 
-        // 入れ子でも、最も外側の end で古い順に知らせる
+        // 複数変更の入れ子バッチは、最も外側の end で reset 1回に結合する（O(N^2) 再描画防止）
         tree.beginBatchUpdate();
         tree.beginBatchUpdate();
         auto* a = TestTree::addMove(tree, n1, move, QStringLiteral("a"), QStringLiteral("sa"));
@@ -370,22 +370,30 @@ private slots:
         QVERIFY(tree.moveChild(b, 0));
         QCOMPARE(appended.count(), 0);      // 一括更新中は知らせない
         QCOMPARE(reordered.count(), 0);
-        tree.endBatchUpdate();
-        QCOMPARE(appended.count(), 2);
-        QCOMPARE(appended.at(0).at(1).toInt(), a->nodeId());
-        QCOMPARE(appended.at(1).at(1).toInt(), b->nodeId());
-        QCOMPARE(reordered.count(), 1);
         QCOMPARE(reset.count(), 0);
+        tree.endBatchUpdate();
+        QCOMPARE(appended.count(), 0);
+        QCOMPARE(reordered.count(), 0);
+        QCOMPARE(reset.count(), 1);
+
+        // 1件だけのバッチは個別シグナルをそのまま出す（末尾1手追記の高速描画を保つ）
+        tree.beginBatchUpdate();
+        auto* a2 = TestTree::addMove(tree, a, move, QStringLiteral("a2"), QStringLiteral("sa2"));
+        tree.endBatchUpdate();
+        QCOMPARE(appended.count(), 1);
+        QCOMPARE(appended.at(0).at(1).toInt(), a2->nodeId());
+        QCOMPARE(reset.count(), 1);
 
         // 変更が無ければ知らせない
         tree.beginBatchUpdate();
         tree.endBatchUpdate();
-        QCOMPARE(appended.count(), 2);
+        QCOMPARE(appended.count(), 1);
+        QCOMPARE(reset.count(), 1);
 
         // 一括更新の外では毎回知らせる。対応しない end は無視する
         tree.endBatchUpdate();
-        TestTree::addMove(tree, a, move, QStringLiteral("a2"), QStringLiteral("sa2"));
-        QCOMPARE(appended.count(), 3);
+        TestTree::addMove(tree, a2, move, QStringLiteral("a3"), QStringLiteral("sa3"));
+        QCOMPARE(appended.count(), 2);
     }
 
     void batchUpdate_collapsesIntoResetWhenRebuilt()

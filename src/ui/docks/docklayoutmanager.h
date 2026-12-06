@@ -27,14 +27,10 @@ class DockLayoutManager : public QObject
     Q_OBJECT
 
 public:
-    /// docks のドックの配置を扱う（ドックの表・規定の配置・状態の保存は DockRegistry）
-    DockLayoutManager(QMainWindow* mainWindow, DockRegistry* docks, QObject* parent = nullptr);
-
-    /**
-     * @brief 保存済みレイアウトのメニューを設定する（項目はここが作ってつなぐ）
-     * @param menu メニュー
-     */
-    void setSavedLayoutsMenu(QMenu* menu);
+    /// docks のドックの配置を扱う（ドックの表・規定の配置・状態の保存は DockRegistry）。
+    /// savedLayoutsMenu を渡すと、保存済みレイアウトのメニュー項目を初期化して紐づける
+    DockLayoutManager(QMainWindow* mainWindow, DockRegistry* docks, QMenu* savedLayoutsMenu = nullptr,
+                      QObject* parent = nullptr);
 
 
     /**

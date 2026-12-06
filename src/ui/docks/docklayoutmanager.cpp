@@ -16,22 +16,20 @@
 
 #include "logcategories.h"
 
-DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* docks, QObject* parent)
+DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* docks, QMenu* savedLayoutsMenu,
+                                     QObject* parent)
     : QObject(parent)
     , m_mainWindow(mainWindow)
+    , m_savedLayoutsMenu(savedLayoutsMenu)
     , m_docks(docks)
 {
     Q_ASSERT(m_mainWindow && m_docks);
     // 保存した固定の状態にする
     setDocksLocked(DockSettings::docksLocked());
-}
-
-void DockLayoutManager::setSavedLayoutsMenu(QMenu* menu)
-{
-    m_savedLayoutsMenu = menu;
-    if (!menu) return;
-    menu->setProperty("automationMenu", true);
-    updateSavedLayoutsMenu();
+    if (m_savedLayoutsMenu) {
+        m_savedLayoutsMenu->setProperty("automationMenu", true);
+        updateSavedLayoutsMenu();
+    }
 }
 
 bool DockLayoutManager::docksLocked() const

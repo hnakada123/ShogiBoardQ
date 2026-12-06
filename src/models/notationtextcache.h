@@ -37,6 +37,9 @@ public:
         return text;
     }
 
+    /// 覚えている文字列を捨てる（ノードの内容や分岐マークが変わったときに呼ぶ）
+    void clear() const { m_revision = -1; }
+
 private:
     mutable std::array<std::array<QString, 2>, Kinds> m_texts;
     mutable int m_revision = -1;  ///< m_texts を作ったときの表記の設定（KifuPresentation::revision）

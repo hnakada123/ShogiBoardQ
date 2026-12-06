@@ -1,13 +1,8 @@
 #include "kifuloadparser.h"
-#include "kiflinebuilder.h"
-#include "csatosfenconverter.h"
-#include "jkftosfenconverter.h"
-#include "usentosfenconverter.h"
-#include "usitosfenconverter.h"
+#include "kifuformatregistry.h"
 #include "kifutextdecoder.h"
-#include "kiftextparser.h"
-#include "sfenutils.h"
 #include "positionvalidator.h"
+#include "sfenutils.h"
 #include "shogiposition.h"
 
 #include <QCoreApplication>
@@ -59,33 +54,6 @@ KifuLoadResult KifuLoadParser::parseFile(const QString& path, std::optional<Kifu
     return result;
 }
 
-namespace {
-
-using Parser = KifuParseOutcome (*)(QStringView, const ParseOptions&);
-
-KifuParseOutcome parseBod(QStringView text, const ParseOptions& /*options*/)
-{
-    return KifTextParser::parseBod(text);
-}
-
-/// 形式ごとの読み方（どの形式も1回の解析で棋譜・開始局面とその書き方・対局情報・警告を返す）
-Parser parserFor(KifuFormat format)
-{
-    switch (format) {
-    case KifuFormat::Kif: return &KifTextParser::parseKif;
-    case KifuFormat::Ki2: return &KifTextParser::parseKi2;
-    case KifuFormat::Csa: return &CsaToSfenConverter::parse;
-    case KifuFormat::Jkf: return &JkfToSfenConverter::parse;
-    case KifuFormat::Usen: return &UsenToSfenConverter::parse;
-    case KifuFormat::Usi:
-    case KifuFormat::Sfen: return &UsiToSfenConverter::parse;
-    case KifuFormat::Bod: return &parseBod;
-    }
-    return &KifTextParser::parseKif;
-}
-
-} // namespace
-
 KifuLoadResult KifuLoadParser::parseContent(const QString& content, KifuFormat format, const CancelFlag& cancel,
                                             const QString& sourceName)
 {
@@ -93,11 +61,15 @@ KifuLoadResult KifuLoadParser::parseContent(const QString& content, KifuFormat f
     result.format = format;
     if (canceled(cancel)) return result;
 
-    KifMoveBudget moveBudget;
-    KifuParseOutcome outcome = parserFor(format)(content, ParseOptions{});
-    if (moveBudget.exhausted()) {
+    ParseContext context;
+    context.cancel = cancel;
+    ParseOptions options;
+    options.context = &context;
+    KifuParseOutcome outcome = KifuFormatRegistry::codecFor(format).parser(content, options);
+    if (context.isCanceled()) return result;
+    if (context.budgetExhausted) {
         result.error = QCoreApplication::translate("KifuLoader", "棋譜の手数が多すぎます（上限は%1手です）。")
-                           .arg(KifMoveBudget::kMaxMoves);
+                           .arg(ParseContext::kMaxMoves);
         return result;
     }
     result.success = outcome.success;

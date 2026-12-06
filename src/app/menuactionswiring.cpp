@@ -161,7 +161,7 @@ void wire(const Deps& d)
     Q_ASSERT(d.ui && d.actions && d.dialogs && d.kifuFiles && d.clipboard && d.recordSession && d.localGameUi
              && d.csaUi && d.menuWindow && d.analysis && d.positionEdit && d.kifuAnalysis && d.tsumeSearch
              && d.appearance && d.images && d.boardController && d.pieceSound && d.byoyomiSound
-             && d.settingsReset && d.dockLayout && d.language);
+             && d.settingsReset && d.docks && d.dockLayout && d.language);
     wireFileMenu(d);
     wireEditMenu(d);
     wireDisplayMenu(d);

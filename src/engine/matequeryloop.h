@@ -18,6 +18,7 @@ struct MateQuery {
     int limitMs = 0;            ///< go mate の制限時間
     bool strictInfinite = false;  ///< true なら go mate infinite + deadlineMs で自然終了のみ確定
     bool resetHashBefore = false; ///< true なら送信前に usinewgame を送る
+    int maxPlies = 0;             ///< 内蔵探索ドライバ用の手数上限（0 = 無制限）
 };
 
 /**
@@ -34,6 +35,8 @@ public:
     /// 答えと、その問い合わせにかかった時間（総予算の計算に使う）
     virtual void submit(const MateAnswer& answer, qint64 elapsedMs) = 0;
     virtual bool isDone() const = 0;
+    /// 問い合わせ元を中断して終了状態へ遷移させる（既定は何もしない）
+    virtual void abort() {}
 };
 
 /**

@@ -23,8 +23,10 @@ namespace {
 void readMoves(const UsenLine& line, KifLineBuilder& builder, ParseReport& report)
 {
     for (const UsiMove& move : line.moves) {
+        if (report.isCanceled()) return;
         const int ply = builder.nextPly();
         if (!builder.addMove(move)) {
+            if (report.isCanceled()) return;
             report.rejectMove(ply, builder.cannotRestore(QStringLiteral("USEN"), ply));
             builder.stop();
             return;
@@ -90,9 +92,9 @@ KifuParseOutcome UsenToSfenConverter::parse(QStringView text, const ParseOptions
     }
     KifParseResult& record = outcome.record;
     {
-        KifLineBuilder main(*start);
+        KifLineBuilder main(*start, 1, std::nullopt, KifLineBuilder::LineKind::Mainline, report.context());
         readMoves(lines->constFirst(), main, report);
-        if (report.failed()) {
+        if (report.isCanceled() || report.failed()) {
             outcome.warning = report.warnings();
             return outcome;
         }
@@ -101,6 +103,10 @@ KifuParseOutcome UsenToSfenConverter::parse(QStringView text, const ParseOptions
 
     // 分岐は「直前に記述された手順」から派生する（KIF の「変化：N手」と同じ）。オフセットはその前の手数
     for (qsizetype i = 1; i < lines->size(); ++i) {
+        if (report.isCanceled()) {
+            outcome.record = {};
+            return outcome;
+        }
         const UsenLine& line = lines->at(i);
         // オフセットが int の最大値なら次の手数を作れないので、読めない分岐にする（桁あふれさせない）
         const int startPly = line.offset < std::numeric_limits<int>::max() ? line.offset + 1 : 0;
@@ -111,9 +117,9 @@ KifuParseOutcome UsenToSfenConverter::parse(QStringView text, const ParseOptions
             outcome.record = {};
             return outcome;
         }
-        KifLineBuilder branch(*from, startPly, base->previousMove, KifLineBuilder::LineKind::Variation);
+        KifLineBuilder branch(*from, startPly, base->previousMove, KifLineBuilder::LineKind::Variation, report.context());
         readMoves(line, branch, report);
-        if (report.failed()) {
+        if (report.isCanceled() || report.failed()) {
             outcome.warning = report.warnings();
             outcome.record = {};
             return outcome;

@@ -12,12 +12,12 @@
 #include <thread>
 
 #include "tsume.h"
+#include "tsumeanalysisservice.h"
 #include "tsumecollection.h"
 #include "tsumeevaluation.h"
+#include "tsumeevaluationcache.h"
 #include "tsumegamesession.h"
 #include "tsumeparallelproofsearch.h"
-#include "tsumepositionanalyzer.h"
-#include "tsumeprogressstore.h"
 #include "tsumeproofnumbersearch.h"
 #include "tsumelinereplay.h"
 #include "tsumesolutionsearch.h"
@@ -492,26 +492,27 @@ private slots:
         QFETCH(TsumeProblem, problem);
         const int plies = static_cast<int>(problem.referenceMoves.size());
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure({}, &store);
-        QSignalSpy finished(&analyzer, &TsumePositionAnalyzer::finished);
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
+        TsumeAnalysisService::Slot slot;
+        slot.configure({}, &cache);
+        QList<TsumeEvaluation> finished;
+        const auto onFinished = [&finished](const TsumeEvaluation& r) { finished.append(r); };
         const QString sfen = problem.sfen;
         QElapsedTimer timer;
         timer.start();
-        analyzer.evaluate(sfen, kLongProblemMs);
-        QVERIFY(finished.wait(kAmpleMs));
-        auto result = qvariant_cast<TsumeEvaluation>(finished.takeFirst()[0]);
+        slot.evaluate(sfen, kLongProblemMs, false, onFinished);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kAmpleMs);
+        auto result = finished.takeFirst();
         QCOMPARE(result.status, Status::Mate);
         QCOMPARE(result.plies, plies);
         QVERIFY(timer.elapsed() < kLongProblemMs - 500);
         // 手数はキャッシュに残る。手順を頼むと、手順つきで判定し直す
-        const auto cached = store.validatedCached(TsumeCollection::positionId(sfen), analyzer.engineKey(), false);
+        const auto cached = cache.validatedCached(TsumeCollection::positionId(sfen), slot.engineKey(), false);
         QVERIFY(cached && cached->status == Status::Mate && cached->plies == plies);
-        analyzer.evaluate(sfen, kLongProblemMs, true);
-        QVERIFY(finished.wait(kAmpleMs));
-        result = qvariant_cast<TsumeEvaluation>(finished.takeFirst()[0]);
+        slot.evaluate(sfen, kLongProblemMs, true, onFinished);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kAmpleMs);
+        result = finished.takeFirst();
         QCOMPARE(result.status, Status::Mate);
         QCOMPARE(result.pv.size(), plies);
         QVERIFY(TsumeCollection::validMateLine(sfen, result.pv));
@@ -524,12 +525,12 @@ private slots:
         QFETCH(TsumeProblem, problem);
         const int plies = static_cast<int>(problem.referenceMoves.size());
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
-        session.configureEngine({}, &store);
+        session.configureEngine({}, &cache);
         session.setTimeLimit(kLongProblemMs);
         QSignalSpy positions(&session, &TsumeGameSession::positionChanged);
         QVERIFY(session.start(problem.sfen));

@@ -5,6 +5,7 @@
 /// @brief 定跡のデータ（局面ごとの定跡手）の値型と、やねうら王定跡形式（YANEURAOU-DB2016）の読み書き
 
 #include <QByteArray>
+#include <QByteArrayView>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -14,15 +15,17 @@
 
 #include "josekitypes.h"
 #include "shogiposition.h"
+#include "threadtypes.h"
 
 class JosekiBook;
+class YaneuraouBookCodec;
 struct JosekiLoadResult;
 struct JosekiSaveResult;
 
 /// やねうら王定跡形式の読み書き（UI に触れないので、ワーカースレッドから呼べる）
 namespace JosekiBookFile {
-[[nodiscard]] JosekiLoadResult load(const QString &filePath);
-[[nodiscard]] JosekiSaveResult save(const QString &filePath, const JosekiBook &book);
+[[nodiscard]] JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel = {});
+[[nodiscard]] JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel = {});
 
 /// 定跡ファイルの拡張子（.db。大文字小文字を区別しない）のファイルか
 bool hasBookSuffix(const QString &filePath);
@@ -33,25 +36,19 @@ QString fileFilter();
 } // namespace JosekiBookFile
 
 /**
- * @brief 定跡のデータ（値型）
+ * @brief 定跡のデータ（値型・Qt 暗黙共有）
  *
  * 局面のキー（手数を除いた SFEN。持ち駒の並びは正規化する）から局面の登録を引く表を1つだけ持つ。
  * 局面は手数を区別せずに引く（局面は手数付きの SFEN のままで渡してよい）。
  *
- * やねうら王の定跡ファイルには、同じ局面が手数違いで別々に登録されていることがある（やねうら王は既定では
- * 手数まで一致する登録だけを使う）。保存してもそれぞれの手数の登録が残るように、1つのキーに登録をファイルの順に
- * 並べて持つ。引くときは、渡した SFEN と同じ手数の登録、無ければ最初の登録を使う（表示・編集・マージで同じ）。
- *
- * 大きな定跡（数百万手）も読めるように詰めた形で持つ。キーは UTF-8 のバイト列、定跡手は指し手と予想応手を
- * 16ビットの番号にした値で、1つの局面の登録は見出し（手数）と定跡手を1本の配列に並べる。USI として読めない
- * 指し手の文字列とコメントは別の表に入れ、取り出すときに JosekiMove に戻す。
- *
+ * やねうら王の定跡ファイルには、同じ局面が手数違いで別々に登録されていることがある。
+ * 99% 以上を占める単一手数登録は PositionEntries の主配列に直接置き、2件目以降の手数違い登録のみ
+ * extra に並べる型安全構造とする（ヘッダセンチネル混在配列を使わない）。
  * 定跡手のない登録は持たない（最後の定跡手を消すと登録も消える）。
  */
 class JosekiBook
 {
 public:
-
     bool isEmpty() const { return m_positions.isEmpty(); }
     /// 局面の数（同じ局面を手数違いで登録していても1つと数える）
     int positionCount() const { return static_cast<int>(m_positions.size()); }
@@ -68,7 +65,6 @@ public:
     QList<JosekiMove> movesAt(const Position &position) const;
     bool hasMove(const QString &sfen, const QString &usiMove) const;
     /// 局面の定跡手のうち、出現頻度が、同じなら評価値が最も高い手（それも同じならファイルで先の手。局面が無ければ空）。
-    /// やねうら王は予想応手の無い（ファイルでは "none"）定跡手を指すと、次の局面のこの手を先読みに使う
     QString leadingMove(const QString &sfen) const;
 
     /// 定跡手を足す。同じ指し手があればその場で置き換える。新しい局面は sfen の手数（無ければ1手目）で登録する
@@ -83,14 +79,11 @@ public:
     /// 定跡手を並べ替えるときの順
     enum class SortKey { Frequency, Value };
     /// 局面の定跡手 usiMove を index 番目（0 始まり。範囲外は端）へ移す。並びが変わったら true。
-    /// 定跡手の並びは定跡ファイルに書く順で、表・盤の矢印の番号・対局の「表の先頭の手」もこの順
     bool moveTo(const QString &sfen, const QString &usiMove, int index);
-    /// 局面の定跡手を key の高い順に並べる（同じなら出現頻度は評価値の、評価値は出現頻度の高い順、
-    /// それも同じなら元の順）。並びが変わったら true
+    /// 局面の定跡手を key の高い順に並べる。並びが変わったら true
     bool sortMoves(const QString &sfen, SortKey key);
 
-    /// 棋譜で指された手を数える（あれば出現頻度を count 増やし、無ければ予想応手なし・評価値0・深さ0・
-    /// 出現頻度 count で足す）。comment はコメントの無い手にだけ入れる。新しく足したら true
+    /// 棋譜で指された手を数える。新しく足したら true
     bool addPlayedMove(const QString &sfen, const QString &usiMove, int count = 1, const QString &comment = QString());
 
     /// 別の定跡を足すときの、同じ指し手の扱い
@@ -105,71 +98,75 @@ public:
         int updatedMoves = 0;    ///< 同じ指し手があった定跡手
     };
     /// other の局面と定跡手を足す。今の定跡に無い局面は手数違いの登録もそのまま写す
-    MergeStats mergeFrom(const JosekiBook &other, const MergeOptions &options);
+    MergeStats mergeFrom(const JosekiBook &other, const MergeOptions &options, const CancelFlag &cancel = {});
 
     void clear();
 
-private:
-    friend JosekiLoadResult JosekiBookFile::load(const QString &filePath);
-    friend JosekiSaveResult JosekiBookFile::save(const QString &filePath, const JosekiBook &book);
+#ifdef SHOGIBOARDQ_TESTING
+    qsizetype commentPoolSizeForTesting() const { return m_comments.size(); }
+    qsizetype freeCommentCountForTesting() const { return m_freeComments.size(); }
+#endif
 
-    /// 定跡手1つ（詰めた形）。登録の見出し（move が kHeader）では value が手数
+private:
+    friend class YaneuraouBookCodec;
+
+    /// 定跡手1つ（詰めた形。32bit 符号により非 USI トークン数の 32K 制限を撤廃）
     struct PackedMove {
-        quint16 move = 0;      ///< 指し手の番号（encodeMove）
-        quint16 next = 0;      ///< 予想応手の番号
+        quint32 move = 0;      ///< 0=none, 1..0x7FFFFFFF=USI, >=0x80000000=m_tokens
+        quint32 next = 0;      ///< 予想応手の番号
         qint32 value = 0;
         qint32 depth = 0;
         qint32 frequency = 0;
         quint32 comment = 0;   ///< m_comments の番号（0 は無し）
     };
-    /// 1つの局面の登録をファイルの順に並べた列（各登録は見出しの後に定跡手が続く）
-    using Records = QList<PackedMove>;
-    /// 1つの登録の範囲（見出しの位置と、定跡手の終わりの次の位置）
-    struct Range {
-        qsizetype header = 0;
-        qsizetype end = 0;
+    using MoveList = QList<PackedMove>;
+
+    /// 手数ごとの定跡手登録（2件目以降用）
+    struct PlyEntry {
+        int ply = 1;
+        MoveList moves;
     };
 
-    /// 登録の見出しの印（PackedMove::move）
-    static constexpr quint16 kHeader = 0xFFFF;
+    /// 1局面の登録（単一手数登録は主配列へ直接格納し、手数違い登録のみ extra へ置く）
+    struct PositionEntries {
+        int ply = 1;
+        MoveList moves;
+        QList<PlyEntry> extra;
+    };
 
     static QByteArray keyOf(const QString &sfen);
     static QByteArray keyOf(const Position &position);
-    /// records の登録の範囲（ファイルの順）
-    static QList<Range> rangesOf(const Records &records);
-    /// sfen と同じ手数の登録の範囲、無ければ最初の登録の範囲（records は空でない）
-    static Range resolve(const Records &records, const QString &sfen);
-    static Range resolve(const Records &records, std::optional<int> ply);
-    /// 登録の範囲の定跡手
-    QList<JosekiMove> movesIn(const Records &records, Range range) const;
-    /// 範囲の中の指し手の位置（無ければ -1）
-    static qsizetype indexOf(const Records &records, Range range, quint16 move);
+    static std::optional<int> plyOf(const QString &sfen);
+    static const MoveList *resolveMoves(const PositionEntries &entries, std::optional<int> ply, int *outPly = nullptr);
+    static MoveList *resolveMoves(PositionEntries &entries, std::optional<int> ply, int *outExtraIndex = nullptr);
+    static qsizetype indexOf(const MoveList &moves, quint32 moveCode);
 
-    /// 指し手の文字列を番号にする（USI として読めない文字列は表に入れる。空は "none"）
-    quint16 encodeMove(QStringView text);
-    /// 指し手の文字列の番号（表に無い読めない文字列なら nullopt。表には足さない）
-    std::optional<quint16> findMoveCode(QStringView text) const;
-    QString decodeMove(quint16 code) const;
-    /// 指し手の文字列を out の後ろに足す（保存で使う）
-    void appendMoveText(QByteArray &out, quint16 code) const;
-    /// コメントを表に入れて番号を返す（空なら 0）。index が 0 でなければその番号の中身を書き換える
+    QList<JosekiMove> unpackMoves(const MoveList &moves) const;
+    quint32 encodeMove(QStringView text);
+    quint32 encodeMoveBytes(QByteArrayView text);
+    std::optional<quint32> findMoveCode(QStringView text) const;
+    QString decodeMove(quint32 code) const;
+    void appendMoveText(QByteArray &out, quint32 code) const;
     quint32 storeComment(const QString &comment, quint32 index = 0);
-    /// move の予想応手・値・コメントを target に入れる（コメントの番号は target のものを使い回す）
+    void releaseComment(quint32 index);
+    void appendCommentLine(quint32 &index, const QString &text);
     void assign(PackedMove &target, const JosekiMove &move);
     JosekiMove unpack(const PackedMove &packed) const;
-    /// sfen の局面の登録の範囲。無ければ sfen の手数で登録を作る
-    Range findOrCreate(Records &records, const QString &sfen);
+    MoveList &findOrCreateMoves(const QByteArray &key, const QString &sfen);
+    void mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves, const JosekiBook &other,
+                    const MergeOptions &options, MergeStats &stats);
 
-    QHash<QByteArray, Records> m_positions;
+    QHash<QByteArray, PositionEntries> m_positions;
     QStringList m_tokens;                  ///< USI として読めない指し手の文字列（番号は kTokenBase から）
-    QHash<QString, quint16> m_tokenCodes;  ///< m_tokens の逆引き
-    /// コメント（[0] は空）。消した定跡手のコメントは次に読み込むまで残る
-    QStringList m_comments{QString()};
+    QHash<QString, quint32> m_tokenCodes;  ///< m_tokens の逆引き
+    QStringList m_comments{QString()};     ///< コメント（[0] は空）
+    QList<quint32> m_freeComments;         ///< 解放済みコメントスロットのフリーリスト
 };
 
 /// 定跡ファイルの読み込み結果（ワーカースレッドで作り、メインスレッドで使う値）
 struct JosekiLoadResult {
     bool success = false;
+    bool canceled = false;
     QString errorMessage;
     JosekiBook book;
 };
@@ -177,6 +174,7 @@ struct JosekiLoadResult {
 /// 定跡ファイルの保存結果
 struct JosekiSaveResult {
     bool success = false;
+    bool canceled = false;
     QString errorMessage;
     int savedCount = 0;  ///< 書いた局面の登録（sfen 行）の数
 };

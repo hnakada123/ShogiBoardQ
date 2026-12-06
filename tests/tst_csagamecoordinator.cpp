@@ -911,25 +911,26 @@ private slots:
         QTRY_COMPARE(h.coordinator.gameState(), CsaGameCoordinator::GameState::GameOver);
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::DuringCsaConnection);
 
-        using P = UiStatePolicyManager;
-        const auto policy = [](P::UiElement element) {
-            return P::tablePolicy(AppActivityState::Activity::DuringCsaConnection, element);
-        };
-        for (const P::UiElement element : {P::UiElement::FileSave, P::UiElement::FileSaveAs, P::UiElement::EditCopyKifu,
-                                           P::UiElement::WidgetNavigation, P::UiElement::FileNew,
-                                           P::UiElement::GameBreakOff})
-            QCOMPARE(policy(element), P::Policy::Enabled);
-        for (const P::UiElement element : {P::UiElement::FileOpen, P::UiElement::EditPasteKifu, P::UiElement::GameStart,
-                                           P::UiElement::GameCsa, P::UiElement::GameAnalyzeKifu,
-                                           P::UiElement::GameTsumeSearch, P::UiElement::WidgetConsiderationStart,
-                                           P::UiElement::SettingsEngine, P::UiElement::GameResign})
-            QCOMPARE(policy(element), P::Policy::Disabled);
-        QCOMPARE(policy(P::UiElement::EditStartPosition), P::Policy::Hidden);
         GameChannels channels(&h.activity, nullptr, &h.coordinator);
         OperationPolicy::Deps turnDeps;
         turnDeps.activity = &h.activity;
         turnDeps.channels = &channels;
         const OperationPolicy turn(turnDeps);
+        using P = UiStatePolicyManager;
+        P::Deps policyDeps;
+        policyDeps.activity = &h.activity;
+        policyDeps.policy = &turn;
+        const P uiPolicy(policyDeps);
+        for (const P::UiElement element : {P::UiElement::FileSave, P::UiElement::FileSaveAs, P::UiElement::EditCopyKifu,
+                                           P::UiElement::WidgetNavigation, P::UiElement::FileNew,
+                                           P::UiElement::GameBreakOff})
+            QCOMPARE(uiPolicy.policyFor(element), P::Policy::Enabled);
+        for (const P::UiElement element : {P::UiElement::FileOpen, P::UiElement::EditPasteKifu, P::UiElement::GameStart,
+                                           P::UiElement::GameCsa, P::UiElement::GameAnalyzeKifu,
+                                           P::UiElement::GameTsumeSearch, P::UiElement::WidgetConsiderationStart,
+                                           P::UiElement::SettingsEngine, P::UiElement::GameResign})
+            QCOMPARE(uiPolicy.policyFor(element), P::Policy::Disabled);
+        QCOMPARE(uiPolicy.policyFor(P::UiElement::EditStartPosition), P::Policy::Hidden);
         QVERIFY(turn.canBrowseRecord());
         QVERIFY(!turn.canEditRecord());
         QCOMPARE(turn.boardInput(), OperationPolicy::BoardInput::None);

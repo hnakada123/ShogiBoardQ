@@ -8,36 +8,24 @@
 #include <limits>
 #include <utility>
 
-KifLineBuilder::KifLineBuilder(const Position& start, int startPly, std::optional<UsiMove> previous, LineKind kind)
+KifLineBuilder::KifLineBuilder(const Position& start, int startPly, std::optional<UsiMove> previous, LineKind kind,
+                               ParseContext* context)
     : m_position(start)
     , m_previous(previous)
     , m_kind(kind)
+    , m_context(context)
 {
     m_line.startSfen = start.toSfen();
     m_line.startPly = startPly;
 }
 
-namespace {
-thread_local KifMoveBudget* t_moveBudget = nullptr;
-} // namespace
-
-KifMoveBudget::KifMoveBudget()
-    : m_previous(t_moveBudget)
-{
-    t_moveBudget = this;
-}
-
-KifMoveBudget::~KifMoveBudget()
-{
-    t_moveBudget = m_previous;
-}
-
 bool KifLineBuilder::addMove(const UsiMove& move, const RecordTime& time, const KifMoveText::Notes& notes,
                              const WrittenMove& written, Position::DropRule rule)
 {
-    // 手の数の上限を超えたら足さない（読み手が読み込みを失敗にする）
-    if (t_moveBudget && !t_moveBudget->take()) {
-        m_lastError = QStringLiteral("Too many moves in the record");
+    // 手数上限またはキャンセルに達したら足さない（読み手が読み込みを中止・失敗にする）
+    if (m_context && !m_context->takeMove()) {
+        m_lastError = m_context->canceled ? QStringLiteral("Loading canceled")
+                                          : QStringLiteral("Too many moves in the record");
         return false;
     }
 

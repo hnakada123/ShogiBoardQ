@@ -2,11 +2,10 @@
 #define UISTATEPOLICYMANAGER_H
 
 /// @file uistatepolicymanager.h
-/// @brief アプリケーション状態に応じたUI要素の有効/無効制御を一元管理するクラス
+/// @brief AppCapabilities を各 UI 要素の有効・無効・非表示へ投影するマネージャ
 
 #include <QObject>
 #include "appactivitystate.h"
-#include <functional>
 
 class QAction;
 class RecordPane;
@@ -15,15 +14,16 @@ class EvaluationChartWidget;
 class BranchTreeView;
 class ConsiderationPanel;
 class JosekiWindow;
+class OperationPolicy;
 
 namespace Ui { class MainWindow; }
 
 /**
- * @brief アプリケーション状態ごとのUI要素ポリシーを一元管理するマネージャ
+ * @brief AppCapabilities の機能可否をメニュー・ウィジェットへ 1 対 1 で投影するマネージャ
  *
- * UI要素ごとに「有効にする状態の集合」と「それ以外の状態で無効にするか隠すか」を
- * コンパイル時の表（uistatepolicymanager.cpp の kRules）で宣言し、
- * 状態が変わるたびに全UI要素へ一括適用する。
+ * 動作状態や対局文脈の判定ロジックはすべて AppCapabilities / OperationPolicy に委譲し、
+ * 本クラスは「どの UiElement をどの AppCapabilities フラグに対応づけ、無効時に Disable/Hide の
+ * どちらを適用するか」だけを保持する純コンシューマとして機能する。
  */
 class UiStatePolicyManager : public QObject
 {
@@ -86,8 +86,7 @@ public:
         SettingsReset,
 
         // --- ウィジェット ---
-        WidgetNavigation,      ///< 棋譜を移る操作（局面送りのボタン・棋譜欄と分岐候補欄・分岐ツリー・評価値グラフのクリック・
-                               ///< 定跡ウィンドウの「定跡を外れた手」）。OperationPolicy::canBrowseRecord もこの行
+        WidgetNavigation,         ///< 棋譜を移る操作（局面送り・棋譜欄・分岐ツリー・評価値グラフ・定跡ウィンドウ）
         WidgetConsiderationStart, ///< 検討ドック「検討開始」ボタン
 
         Count  ///< 要素数（番兵）
@@ -96,16 +95,14 @@ public:
     /// 依存オブジェクト
     struct Deps {
         Ui::MainWindow* ui = nullptr;
-        RecordPane* recordPane = nullptr;                     ///< 棋譜欄・分岐候補欄のクリック
-        KifuNavigationController* navigation = nullptr;       ///< 局面送りの操作（棋譜欄と評価値グラフのボタン）
-        EvaluationChartWidget* evalChart = nullptr;            ///< 評価値グラフの局面移動
-        BranchTreeView* branchTree = nullptr;                 ///< 分岐ツリーのクリック
+        RecordPane* recordPane = nullptr;                ///< 棋譜欄・分岐候補欄のクリック
+        KifuNavigationController* navigation = nullptr;  ///< 局面送りの操作（棋譜欄と評価値グラフのボタン）
+        EvaluationChartWidget* evalChart = nullptr;      ///< 評価値グラフの局面移動
+        BranchTreeView* branchTree = nullptr;            ///< 分岐ツリーのクリック
         ConsiderationPanel* consideration = nullptr;     ///< 検討ドックの「検討開始」
         JosekiWindow* joseki = nullptr;                  ///< 定跡ウィンドウの「定跡を外れた手」・「棋譜に展開...」
-        std::function<bool()> localGameHasHuman;  ///< ローカル対局に人間が参加しているか（待った・投了・入玉宣言）
-        std::function<bool()> canResumeGame;      ///< 中断した対局を再開できるか（司令塔に問い合わせる）
-        std::function<bool()> p2pGameUsesEngine;  ///< P2P対局で自分の手をエンジンに指させているか（すぐ指させる）
-        const AppActivityState* activity = nullptr;   ///< 動作状態（必須）
+        const OperationPolicy* policy = nullptr;         ///< 能力の算出元（未指定時は空の Context で計算）
+        const AppActivityState* activity = nullptr;      ///< 動作状態（必須）
     };
 
     explicit UiStatePolicyManager(const Deps& deps, QObject* parent = nullptr);
@@ -113,25 +110,22 @@ public:
     /// 現在の状態を返す
     Activity currentState() const { return m_deps.activity->activity(); }
 
+    /// 指定要素の現在のポリシー（Enabled / Disabled / Hidden）を返す
+    Policy policyFor(UiElement element) const;
+
     /// 指定要素が現在の状態で有効かを返す
     bool isEnabled(UiElement element) const;
-
-    /// 表だけで決まるポリシー（再開の可否・人間の参加などの条件を除く）
-    static Policy tablePolicy(Activity state, UiElement element);
 
 public slots:
     /// 再開できるかが変わった（「再開」の有効・無効を問い合わせ直す）
     void refreshResumeAvailability();
 
 private:
-    /// 再開の可否・人間の参加を反映した現在のポリシーを返す
-    Policy effectivePolicy(UiElement element) const;
-
     /// 個別のUI要素にポリシーを適用する
     void applyPolicy(UiElement element, Policy policy);
+    void refreshActivity();
 
     Deps m_deps;
-    void refreshActivity();
 };
 
 #endif // UISTATEPOLICYMANAGER_H

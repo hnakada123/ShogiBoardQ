@@ -212,6 +212,7 @@ void AnalysisSession::onMateAnswered(const MateAnswer& answer)
     case MateAnswer::Kind::Unsupported:
         finalizeTsumeSearch(tr("（エンジン側）未実装"));
         return;
+    case MateAnswer::Kind::TooLong:
     case MateAnswer::Kind::Unknown:
         // 時間切れ・打ち切り・bestmove で答えたエンジン（MateOracle が Unknown にする）
         finalizeTsumeSearch(tr("時間内に詰みを判定できませんでした"));

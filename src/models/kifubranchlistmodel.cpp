@@ -30,23 +30,25 @@ int KifuBranchListModel::columnCount(const QModelIndex& parent) const
     return parent.isValid() ? 0 : 1;
 }
 
-QString KifuBranchListModel::moveText(const KifuBranchNode* node, bool fullOrigin) const
+const QString& KifuBranchListModel::moveText(int row, const KifuBranchNode* node, bool fullOrigin) const
 {
-    return KifuPresentation::nodeLabel(*node, fullOrigin);
+    return m_rows.at(row).moveText.text(0, fullOrigin, [node, fullOrigin] {
+        return KifuPresentation::nodeLabel(*node, fullOrigin);
+    });
 }
 
 QVariant KifuBranchListModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() >= rowCount()) return QVariant();
     const bool backRow = isBackToMainRow(index.row());
-    const KifuBranchNode* node = backRow ? nullptr : m_tree->nodeAt(m_nodeIds.at(index.row()));
+    const KifuBranchNode* node = backRow ? nullptr : m_tree->nodeAt(m_rows.at(index.row()).nodeId);
     if (!backRow && !node) return QVariant();
 
     switch (role) {
     case Qt::DisplayRole:
-        return backRow ? tr("本譜へ戻る") : moveText(node, false);
+        return backRow ? tr("本譜へ戻る") : moveText(index.row(), node, false);
     case Qt::ToolTipRole:
-        return backRow ? QVariant() : QVariant(plainToolTip(moveText(node, true)));
+        return backRow ? QVariant() : QVariant(plainToolTip(moveText(index.row(), node, true)));
     case Qt::FontRole: {
         if (backRow) {
             QFont f;
@@ -75,13 +77,15 @@ QVariant KifuBranchListModel::headerData(int section, Qt::Orientation orientatio
 
 void KifuBranchListModel::setCandidates(const QList<KifuBranchNode*>& candidates, int currentRow, bool backToMain)
 {
-    QList<int> ids;
-    ids.reserve(candidates.size());
-    for (const KifuBranchNode* node : candidates) ids.append(node->nodeId());
-    if (ids != m_nodeIds || backToMain != m_backToMain) {
+    bool sameIds = (candidates.size() == m_rows.size());
+    for (qsizetype i = 0; sameIds && i < candidates.size(); ++i)
+        sameIds = (candidates.at(i)->nodeId() == m_rows.at(i).nodeId);
+    if (!sameIds || backToMain != m_backToMain) {
         // 分岐の無い局面では手を指すたびに呼ばれるので、行が変わったときだけ作り直す
         beginResetModel();
-        m_nodeIds = ids;
+        m_rows.clear();
+        m_rows.reserve(candidates.size());
+        for (const KifuBranchNode* node : candidates) m_rows.append(Row{node->nodeId(), {}});
         m_backToMain = backToMain;
         m_currentRow = currentRow;
         endResetModel();
@@ -96,5 +100,6 @@ void KifuBranchListModel::setCandidates(const QList<KifuBranchNode*>& candidates
 
 void KifuBranchListModel::refreshAll()
 {
+    for (Row& row : m_rows) row.moveText.clear();
     if (rowCount() > 0) emit dataChanged(index(0, 0), index(rowCount() - 1, 0));
 }

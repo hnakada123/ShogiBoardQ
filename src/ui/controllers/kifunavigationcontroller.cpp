@@ -9,10 +9,18 @@
 
 #include <QAction>
 #include <QPushButton>
+#include <utility>
 
 KifuNavigationController::KifuNavigationController(KifuNavigationState* state, QObject* parent)
+    : KifuNavigationController(state, Guards{}, parent)
+{
+}
+
+KifuNavigationController::KifuNavigationController(KifuNavigationState* state, Guards guards, QObject* parent)
     : QObject(parent)
     , m_state(state)
+    , m_leaveGuards(std::move(guards.leaveGuards))
+    , m_canBrowse(std::move(guards.canBrowse))
 {
     struct Spec {
         QString text;

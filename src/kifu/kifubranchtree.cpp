@@ -62,6 +62,35 @@ KifuBranchNode* KifuBranchTree::addRecord(KifuBranchNode* parent, const RecordEn
     return node;
 }
 
+int KifuBranchTree::mergeSubtree(KifuBranchNode* parent, const QList<SubtreeEntry>& entries)
+{
+    if (!parent || parent->isTerminal() || nodeAt(parent->nodeId()) != parent || entries.isEmpty()) return 0;
+
+    int created = 0;
+    QList<KifuBranchNode*> mapped(entries.size(), nullptr);
+    QList<bool> isNew(entries.size(), false);
+    beginBatchUpdate();
+    for (qsizetype i = 0; i < entries.size(); ++i) {
+        const SubtreeEntry& item = entries.at(i);
+        if (item.entry.isTerminal()) continue;
+        KifuBranchNode* targetParent =
+            item.parentIndex < 0 ? parent : (item.parentIndex < i ? mapped.at(item.parentIndex) : nullptr);
+        if (!targetParent || targetParent->isTerminal()) continue;
+        const bool parentWasNew = (item.parentIndex >= 0 && item.parentIndex < i) && isNew.at(item.parentIndex);
+        KifuBranchNode* child = parentWasNew ? nullptr : findMatchingChild(targetParent, item.entry);
+        if (!child) {
+            child = addRecord(targetParent, item.entry);
+            if (child) {
+                ++created;
+                isNew[i] = true;
+            }
+        }
+        mapped[i] = child;
+    }
+    endBatchUpdate();
+    return created;
+}
+
 void KifuBranchTree::beginBatchUpdate()
 {
     ++m_batchDepth;
@@ -77,13 +106,12 @@ void KifuBranchTree::endBatchUpdate()
     if (--m_batchDepth > 0) return;
 
     const QList<Change> changes = std::exchange(m_pendingChanges, {});
-    const bool rebuilt = std::any_of(changes.cbegin(), changes.cend(),
-                                     [](const Change& c) { return c.kind == Change::Kind::Reset; });
-    if (rebuilt) {
-        emitChange({Change::Kind::Reset});
+    if (changes.isEmpty()) return;
+    if (changes.size() == 1) {
+        emitChange(changes.constFirst());
         return;
     }
-    for (const Change& change : changes) emitChange(change);
+    emitChange({Change::Kind::Reset});
 }
 
 void KifuBranchTree::notify(const Change& change)

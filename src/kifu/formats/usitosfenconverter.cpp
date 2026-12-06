@@ -94,8 +94,9 @@ KifuParseOutcome UsiToSfenConverter::parse(QStringView text, const ParseOptions&
 
     // 指し手の列。終局理由のコードの後は読まない。読めない語・指せない手は、その手の手前で打ち切る（全形式で同じ。
     // 読めない語を飛ばして続けると、後の手が1手ずれる）
-    KifLineBuilder builder(*start);
+    KifLineBuilder builder(*start, 1, std::nullopt, KifLineBuilder::LineKind::Mainline, report.context());
     for (const QString& token : words->moves) {
+        if (report.isCanceled()) return outcome;
         if (TerminalCodes::isUsiCode(token)) {
             builder.addTerminal(TerminalCodes::fromUsi(token), builder.sideToMove());
             break;
@@ -103,6 +104,7 @@ KifuParseOutcome UsiToSfenConverter::parse(QStringView text, const ParseOptions&
         const int ply = builder.nextPly();
         const std::optional<UsiMove> move = UsiMove::parse(token);
         if (!move || !builder.addMove(*move)) {
+            if (report.isCanceled()) return outcome;
             report.rejectMove(ply, move ? builder.cannotRestore(QStringLiteral("USI"), ply)
                                         : QStringLiteral("USI: Invalid USI move %1: %2").arg(ply).arg(token));
             builder.stop();
@@ -111,7 +113,7 @@ KifuParseOutcome UsiToSfenConverter::parse(QStringView text, const ParseOptions&
         builder.warnIrregularity(report, QStringLiteral("USI"), ply);
     }
     outcome.warning = report.warnings();
-    if (report.failed()) return outcome;
+    if (report.isCanceled() || report.failed()) return outcome;
     outcome.record.mainline = builder.take();
     outcome.success = true;
     return outcome;

@@ -10,13 +10,14 @@
 #include "kifuloadparser.h"
 #include "position.h"
 #include "shogiposition.h"
+#include "tsumeanalysisservice.h"
 #include "tsumecollection.h"
+#include "tsumeevaluationcache.h"
 #include "tsumegamesession.h"
 #include "tsumehint.h"
 #include "tsumekifuexport.h"
 #include "tsumelinereplay.h"
-#include "tsumepositionanalyzer.h"
-#include "tsumeprogressstore.h"
+#include "tsumeprogressrepository.h"
 #include "tsumereplysurvey.h"
 
 namespace {
@@ -58,15 +59,16 @@ class TestTsumeLineReplay : public QObject
     TsumeCollection::Result m_long;              ///< 同梱の31手詰の問題集
     QByteArray m_longContents;
     QTemporaryDir m_data;
-    std::unique_ptr<TsumeProgressStore> m_store; ///< 31手詰の問題集を検証済みとして登録した記録
+    std::unique_ptr<TsumeProgressRepository> m_repo;
+    std::unique_ptr<TsumeEvaluationCache> m_cache; ///< 31手詰の問題集を検証済みとして登録したキャッシュ
 
     /// 31手詰の第34問。15手目 ▲１三成桂 に、正解手順は △同玉（あと15手）。△１五玉 は ▲２六成桂 までの1手詰
     const TsumeProblem& problem34() const { return m_long.problems[33]; }
 
     /// 正解手順の ply 手目を表示するまで待つ
-    void showSolution(TsumeLineReplay& replay, const QString& sfen, int ply, TsumeProgressStore* store = nullptr)
+    void showSolution(TsumeLineReplay& replay, const QString& sfen, int ply, TsumeEvaluationCache* cache = nullptr)
     {
-        replay.configure(sfen, {}, store ? store : m_store.get());
+        replay.configure(sfen, {}, cache ? cache : m_cache.get());
         replay.showSolution(ply, kAmpleMs);
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), kAmpleMs);
         QVERIFY2(replay.available(), qPrintable(replay.detail()));
@@ -91,9 +93,10 @@ private slots:
         m_long = TsumeCollection::parse(QString::fromUtf8(m_longContents));
         QCOMPARE(m_long.problems.size(), 1000);
         QVERIFY(m_data.isValid());
-        m_store = std::make_unique<TsumeProgressStore>(m_data.path(), m_data.path());
-        QVERIFY(m_store->open());
-        m_store->setVerifiedCollection(m_longContents, m_long);
+        m_repo = std::make_unique<TsumeProgressRepository>(m_data.path());
+        m_cache = std::make_unique<TsumeEvaluationCache>(m_data.path());
+        QVERIFY(m_repo->open() && m_cache->open());
+        m_cache->setVerifiedCollection(m_longContents, m_long);
         QCOMPARE(problem34().referenceMoves.at(14), QStringLiteral("1b1c"));
         QCOMPARE(problem34().referenceMoves.at(15), QStringLiteral("1d1c"));
     }
@@ -176,8 +179,8 @@ private slots:
 
         // 手順を見るだけでは挑戦・正答を記録しない
         const auto id = TsumeCollection::positionId(problem.sfen);
-        QCOMPARE(m_store->progress(id).attempts, 0);
-        QCOMPARE(m_store->progress(id).solves, 0);
+        QCOMPARE(m_repo->progress(id).attempts, 0);
+        QCOMPARE(m_repo->progress(id).solves, 0);
     }
 
     /// 変化の中の玉方の手番でも別の応手を指せる。分かれた局面で元の手順の応手を指すと、元の手順に戻る
@@ -251,7 +254,7 @@ private slots:
     {
         const TsumeProblem& problem = problem34();
         TsumeLineReplay replay;
-        replay.configure(problem.sfen, {}, m_store.get());
+        replay.configure(problem.sfen, {}, m_cache.get());
         QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
 
         // 16手目（玉方の △同玉）まで指した対局: 15手目の後の局面を出す
@@ -395,17 +398,17 @@ private slots:
         const TsumeProblem& problem = m_short[0];
         const QString engine = QStringLiteral(MOCK_MATE_EXECUTABLE);
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeProgressRepository repo(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(repo.open() && cache.open());
         // 正解手順は判定済みにして、エンジンは別の応手の確認で初めて起動させる（応答を2秒遅らせる）
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(engine, &store);
         const QString id = TsumeCollection::positionId(problem.sfen);
-        store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, 5, problem.referenceMoves, {}});
+        cache.cache(id, TsumeAnalysisService::computeEngineKey(engine),
+                    {TsumeEvaluation::Status::Mate, 5, problem.referenceMoves, {}});
         qputenv("SHOGI_TEST_MATE_MODE", "slow");
 
         TsumeLineReplay replay;
-        replay.configure(problem.sfen, engine, &store);
+        replay.configure(problem.sfen, engine, &cache);
         replay.showSolution(1, 10000);
         QTRY_VERIFY(!replay.loading());
         QVERIFY2(replay.available(), qPrintable(replay.detail()));
@@ -437,7 +440,7 @@ private slots:
         QCOMPARE(replay.moves().mid(0, 2), (QStringList{QStringLiteral("3c5c+"), QStringLiteral("4d3d")}));
         QCOMPARE(replay.totalPlies(), 3);
         QVERIFY(TsumeCollection::validMateLine(problem.sfen, replay.moves()));
-        QCOMPARE(store.progress(id).attempts, 0);
+        QCOMPARE(repo.progress(id).attempts, 0);
     }
 
     /// 玉方が最後に応手を選ぶ局面（choicePly）と、表示中の手順から分かる応手の後の結果（lineResult）
@@ -661,7 +664,7 @@ private slots:
         replay.showSolution(0, kAmpleMs);
         QCOMPARE(replay.examinedLines().size(), 1);
         // 問題を替えると忘れる
-        replay.configure(problem.sfen, {}, m_store.get());
+        replay.configure(problem.sfen, {}, m_cache.get());
         QVERIFY(replay.examinedLines().isEmpty());
     }
 
@@ -767,7 +770,7 @@ private slots:
     {
         const TsumeProblem& problem = problem34();
         TsumeGameSession session;
-        session.configureEngine({}, m_store.get());
+        session.configureEngine({}, m_cache.get(), m_repo.get());
         session.setTimeLimit(kAmpleMs);
         QVERIFY(session.start(problem.sfen));
         QTRY_COMPARE_WITH_TIMEOUT(session.state(), TsumeGameSession::State::Ready, kAmpleMs);

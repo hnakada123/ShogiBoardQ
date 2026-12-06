@@ -11,6 +11,7 @@
 
 #include "recordline.h"
 #include "shogiposition.h"
+#include "threadtypes.h"
 #include "usimove.h"
 
 /// KIFの「(キーワード)：(内容)」行を表すペア
@@ -77,11 +78,23 @@ struct KifParseResult {
         point.position = Position::fromSfen(line.sfenAt(offset));
         if (offset > 0) {
             point.previousMove = line.entries.at(offset - 1).move.move;
-        } else if (parent >= 0) {
-            // 手順の最初の手の前で分かれるなら、直前の手は分岐元の手順にある
-            const KifVariation& variation = variations.at(parent);
-            if (const auto up = branchPoint(variation.parentVariation, variation.startPly))
-                point.previousMove = up->previousMove;
+        } else {
+            // 手順の最初の手の前で分かれるなら、直前の手は分岐元の手順を反復でたどる（再帰しない）
+            int curParent = parent;
+            while (curParent >= 0) {
+                const KifVariation& variation = variations.at(curParent);
+                const int nextParent = variation.parentVariation;
+                const int nextPly = variation.startPly;
+                if (nextParent < -1 || nextParent >= curParent || nextPly < 1) break;
+                const RecordLine& parentLine = lineAt(nextParent);
+                const int parentOffset = nextPly - firstPlyOf(nextParent);
+                if (parentOffset < 0 || parentOffset > parentLine.moveCount()) break;
+                if (parentOffset > 0) {
+                    point.previousMove = parentLine.entries.at(parentOffset - 1).move.move;
+                    break;
+                }
+                curParent = nextParent;
+            }
         }
         return point;
     }
@@ -123,6 +136,43 @@ struct KifParseResult {
 };
 
 /**
+ * @brief 1回の読み込みの手数上限・キャンセル状態を明示的に引き回すコンテキスト
+ *
+ * ファイルのバイト数上限だけでは足りない（USEN は1手3バイトで手1つに約1.6KB使うため、64MiB 入力で
+ * 数GBになり得る。セキュリティ監査 V19）。thread_local の代わりに ParseOptions::context 経由で渡す。
+ */
+struct ParseContext {
+    static constexpr int kMaxMoves = 300'000;
+
+    CancelFlag cancel;
+    int maxMoves = kMaxMoves;
+    int movesUsed = 0;
+    bool budgetExhausted = false;
+    bool canceled = false;
+
+    bool isCanceled()
+    {
+        if (canceled) return true;
+        if (cancel && cancel->load(std::memory_order_relaxed)) {
+            canceled = true;
+            return true;
+        }
+        return false;
+    }
+
+    bool takeMove()
+    {
+        if (isCanceled()) return false;
+        if (movesUsed >= maxMoves) {
+            budgetExhausted = true;
+            return false;
+        }
+        ++movesUsed;
+        return true;
+    }
+};
+
+/**
  * @brief 読めない手・指せない手の扱い（全形式で同じ。ここだけで決める）
  *
  * 読めない手（表記が解釈できない・局面に合わない）・指せない手・パスがあったときに、
@@ -134,6 +184,7 @@ struct ParseOptions {
         FailRecord,    ///< 棋譜全体を読めなかったことにする
     };
     UnreadableMove unreadableMove = UnreadableMove::TruncateLine;
+    ParseContext* context = nullptr;  ///< 手数上限とキャンセル状態（不要なら nullptr）
 };
 
 /**
@@ -178,6 +229,8 @@ public:
 
     bool failed() const { return m_failed; }
     const QString& warnings() const { return m_warnings; }
+    ParseContext* context() const { return m_options.context; }
+    bool isCanceled() const { return m_options.context && m_options.context->isCanceled(); }
 
     /// 手順を ply 手目の手前で打ち切ったときの警告
     static QString truncationNotice(int ply)

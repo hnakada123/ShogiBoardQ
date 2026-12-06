@@ -71,6 +71,9 @@ private slots:
     void tableModel_showsDerivedReplyInGray();
     void tableModel_consistentDuringRowRemoveAndInsert();
     void session_newBookIgnoredWhileBusyAndDestructorWaits();
+    void comments_freelistReclaimsSlots();
+    void nonUsiTokens_exceedOld16BitLimit();
+    void codec_respectsCancelFlag();
 
     // --- Merge ---
     void addPlayedMove_newEntry_addsWithFrequency1();
@@ -1157,6 +1160,58 @@ void TestJosekiBook::session_newBookIgnoredWhileBusyAndDestructorWaits()
         JosekiBookSession transient;
         QVERIFY(transient.startLoad(path));
     }
+}
+
+/// コメントの削除・空更新でフリーリストへ返却され、後続の登録で再利用される（メモリリーク防止）
+void TestJosekiBook::comments_freelistReclaimsSlots()
+{
+    JosekiBook book;
+    for (int i = 0; i < 50; ++i) {
+        JosekiMove move = makeMove(QStringLiteral("7g7f"), i, 10, 1);
+        move.comment = QStringLiteral("コメント%1").arg(i);
+        book.putMove(kHirateSfenWithPly, move);
+        QVERIFY(book.removeMove(kHirateSfenWithPly, QStringLiteral("7g7f")));
+    }
+    // 初期の空要素[0] + 再利用スロット1個のみに収まる
+    QCOMPARE(book.commentPoolSizeForTesting(), 2);
+    QCOMPARE(book.freeCommentCountForTesting(), 1);
+}
+
+/// 32,767 件を超える非 USI トークンを登録しても "none" へ破壊されない（32bit 符号化）
+void TestJosekiBook::nonUsiTokens_exceedOld16BitLimit()
+{
+    JosekiBook book;
+    constexpr int kCount = 33000;
+    for (int i = 0; i < kCount; ++i) {
+        JosekiMove move = makeMove(QStringLiteral("tok_%1").arg(i), 0, 0, 1);
+        book.putMove(kHirateSfenWithPly, move);
+    }
+    const QList<JosekiMove> moves = book.movesAt(kHirateSfenWithPly);
+    QCOMPARE(moves.size(), kCount);
+    QCOMPARE(moves.first().move, QStringLiteral("tok_0"));
+    QCOMPARE(moves.last().move, QStringLiteral("tok_%1").arg(kCount - 1));
+}
+
+/// YaneuraouBookCodec::load / save が CancelFlag を即座に尊重する
+void TestJosekiBook::codec_respectsCancelFlag()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("cancel.db"));
+
+    JosekiBook book;
+    book.putMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 10, 1));
+    QVERIFY(JosekiBookFile::save(path, book).success);
+
+    CancelFlag canceled = makeCancelFlag();
+    canceled->store(true, std::memory_order_relaxed);
+    const JosekiLoadResult loadRes = JosekiBookFile::load(path, canceled);
+    QVERIFY(!loadRes.success);
+    QVERIFY(loadRes.canceled);
+
+    const JosekiSaveResult saveRes = JosekiBookFile::save(dir.filePath(QStringLiteral("out.db")), book, canceled);
+    QVERIFY(!saveRes.success);
+    QVERIFY(saveRes.canceled);
 }
 
 QTEST_MAIN(TestJosekiBook)

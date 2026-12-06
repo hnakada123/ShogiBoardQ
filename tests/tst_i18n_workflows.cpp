@@ -252,7 +252,7 @@ private slots:
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
         RecordLine line = TestReplay::recordLine(history, TestReplay::buildGameMoves(initial, moves));
-        refs.line = &line;
+        refs.line = line;
         KifuAnalysisRowPresenter handler(refs);
         NotationStyle::configure("en", "auto", false);
         PlyAnalysis first;

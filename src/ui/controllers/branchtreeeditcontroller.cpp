@@ -227,6 +227,13 @@ int BranchTreeEditController::addVariationLines(KifuBranchNode* parent, const QL
     return created;
 }
 
+int BranchTreeEditController::addVariationSubtree(KifuBranchNode* parent,
+                                                  const QList<KifuBranchTree::SubtreeEntry>& entries)
+{
+    if (parent == nullptr || !canEdit()) return 0;
+    return m_deps.tree->mergeSubtree(parent, entries);
+}
+
 bool BranchTreeEditController::addMove(KifuBranchNode* parent, const UsiMove& move, GameBoard* gameBoard)
 {
     // 「同」表記の基準は指す局面に至った手

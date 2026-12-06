@@ -8,6 +8,7 @@
 
 #include "appactivitystate.h"
 #include "mainwindowcomponents.h"
+#include "pendingdocumenteditors.h"
 
 class MainWindow;
 class QString;
@@ -78,6 +79,7 @@ private:
     MainWindow& m_window;
     Ui::MainWindow& m_ui;
     AppActivityState m_activity;
+    PendingDocumentEditors m_pendingEditors;
     MainWindowComponents m_c;
     // 共有基盤（m_activity・operationPolicy・gameChannels・sessionReset）を参照する非 QWidget 部品の所有親。
     // QObject::deleteChildren は生成順（FIFO）で子を破棄するため、依存の低い層から高い層へメンバを分け、

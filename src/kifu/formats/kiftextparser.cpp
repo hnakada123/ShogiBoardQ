@@ -129,6 +129,7 @@ public:
     bool read(const QStringList& lines, qsizetype begin, qsizetype end)
     {
         for (qsizetype n = begin; n < end && !m_report.failed(); ++n) {
+            if (m_report.isCanceled()) return false;
             const QString line = lines.at(n).trimmed();
             if (KifuParseCommon::isKifCommentLine(line)) {
                 // 空の「*」行も段落の区切りとして残す
@@ -263,6 +264,7 @@ private:
                 correctStartTurn(pieceSide(piece), source);
         }
         if (!m_builder.addMove(*move, time, notes, written)) {
+            if (m_report.isCanceled()) return false;
             m_report.rejectMove(ply, m_builder.cannotRestore(m_tag, ply));
             m_builder.stop();
             return false;
@@ -323,7 +325,7 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
             outcome.warning = report.warnings();
             return outcome;
         }
-        KifLineBuilder main(start);
+        KifLineBuilder main(start, 1, std::nullopt, KifLineBuilder::LineKind::Mainline, report.context());
         BlockReader reader(dialect, report, main);
         reader.allowStartTurnCorrection();
         if (!reader.read(lines, 0, boundaries.first())) {
@@ -334,6 +336,10 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
     }
 
     for (qsizetype b = 0; b + 1 < boundaries.size(); ++b) {
+        if (report.isCanceled()) {
+            outcome.record = {};
+            return outcome;
+        }
         const auto match = KifLexer::variationHeaderCaptureRe().match(lines.at(boundaries.at(b)));
         const int startPly = ShogiNotation::numberFromDigits(match.captured(1));
         const auto base = record.latestBranchPoint(startPly);
@@ -342,7 +348,7 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
             report.warn(QStringLiteral("%1: invalid variation start: %2").arg(tag).arg(startPly));
             continue;
         }
-        KifLineBuilder line(*start, startPly, base->previousMove, KifLineBuilder::LineKind::Variation);
+        KifLineBuilder line(*start, startPly, base->previousMove, KifLineBuilder::LineKind::Variation, report.context());
         if (!BlockReader(dialect, report, line).read(lines, boundaries.at(b) + 1, boundaries.at(b + 1))) {
             outcome.warning = report.warnings();
             outcome.record = {};

@@ -67,6 +67,15 @@ void setValueIn(QList<KifGameInfoItem>& items, const QString& key, const QString
 
 } // namespace
 
+KifuDocument::KifuDocument(QObject* parent)
+    : QObject(parent)
+    , m_tree(new KifuBranchTree(this))
+    , m_header(defaultHeader())
+{
+    m_tree->setRootSfen(SfenUtils::hirateSfen());
+    m_saved = {m_tree->revision(), m_annotationRevision, m_header};
+}
+
 KifuDocument::KifuDocument(KifuBranchTree* tree, QObject* parent)
     : QObject(parent)
     , m_tree(tree)
@@ -106,8 +115,6 @@ QList<KifGameInfoItem> KifuDocument::defaultHeader(const QString& startSfen)
 
 void KifuDocument::startNew(const QString& sfen, bool keepHeader)
 {
-    // 残す対局情報には、対局情報欄で入力中のセルも入れる
-    if (keepHeader) commitPendingEdits();
     m_tree->setRootSfen(sfen);
     finishReplacement(keepHeader ? m_header : defaultHeader(sfen), true);
 }
@@ -158,7 +165,6 @@ void KifuDocument::beginMatch(const MatchPlayers& players, const TimeControl& ti
         return;
     }
 
-    commitPendingEdits();
     const QList<KifGameInfoItem> header =
         mergeForMatch(matchStartItems(QDateTime::currentDateTime(), players, startSfen(), timeControl), m_header);
     // 利用者が編集していなければ、作り直した対局情報も変更に数えない
@@ -181,12 +187,6 @@ void KifuDocument::clearMatchEnd()
 // ============================================================
 // 対局情報
 // ============================================================
-
-void KifuDocument::commitPendingEdits() const
-{
-    for (const Hooks& editor : m_editors)
-        if (editor.commitPendingEdits) editor.commitPendingEdits();
-}
 
 QList<KifGameInfoItem> KifuDocument::header() const
 {
@@ -243,9 +243,6 @@ void KifuDocument::setBookmark(KifuBranchNode* node, const QString& bookmark)
 
 bool KifuDocument::isModified() const
 {
-    // 入力中の編集は、確定せずに未保存に数える（確定するのは保存・書き出し・対局の開始のとき）
-    for (const Hooks& editor : m_editors)
-        if (editor.hasPendingEdits && editor.hasPendingEdits()) return true;
     if (m_unsavedContent || m_tree->revision() != m_saved.treeRevision
         || m_annotationRevision != m_saved.annotationRevision) {
         return true;
@@ -262,7 +259,6 @@ bool KifuDocument::hasRecordContent() const
 
 void KifuDocument::markSaved(const QString& filePath)
 {
-    commitPendingEdits();
     m_saved = {m_tree->revision(), m_annotationRevision, m_header};
     m_unsavedContent = false;
     // 保存形式を拡張子で決められるファイルだけを上書き保存先にする。

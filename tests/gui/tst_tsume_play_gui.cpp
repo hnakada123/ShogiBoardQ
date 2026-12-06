@@ -32,7 +32,8 @@
 #include "tsumereplysurvey.h"
 #include "pvboarddialog.h"
 #include "pvmovestrip.h"
-#include "tsumeprogressstore.h"
+#include "tsumeevaluationcache.h"
+#include "tsumeprogressrepository.h"
 #include "tsumecollection.h"
 #include "tsumeplaydialog.h"
 #include "tsumegamesession.h"
@@ -234,7 +235,7 @@ private slots:
         AppSettings::legalMovesVisible.set(true);
         dialog = &window;
         promotionChoice = choice;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -275,7 +276,7 @@ private slots:
         TsumePlayDialog window;
         dialog = &window;
         window.show();
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         auto* session = window.findChild<TsumeGameSession*>();
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -319,7 +320,7 @@ private slots:
     {
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -366,7 +367,7 @@ private slots:
         TsumeshogiSettings::tsumePlayFontSize.set(fontSize);
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -407,7 +408,7 @@ private slots:
         TsumeshogiSettings::tsumePlayFontSize.set(fontSize);
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* view = window.findChild<ShogiView*>();
@@ -475,7 +476,7 @@ private slots:
 
         auto* session = window.findChild<TsumeGameSession*>();
         connect(session, &TsumeGameSession::positionChanged, this, &TestTsumePlayGui::recordReply);
-        window.setProblem(problems[problemIndex], problemIndex + 1, {}, nullptr, 5);
+        window.setProblem(problems[problemIndex], problemIndex + 1, {}, nullptr, nullptr, 5);
         window.setProblemNavigation(true, true); // 一覧から開いたときと同じ表示で撮影する
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -492,7 +493,7 @@ private slots:
         QVERIFY(noticeDelay >= 1000);
         session->undo();
         QCOMPARE(session->state(), TsumeGameSession::State::Ready);
-        for (int i = 0; i < 20; ++i) window.setProblem(problems[i % 5], i % 5 + 1, {}, nullptr, 5);
+        for (int i = 0; i < 20; ++i) window.setProblem(problems[i % 5], i % 5 + 1, {}, nullptr, nullptr, 5);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QCOMPARE(session->sfen(), problems[4].sfen);
         window.close();
@@ -507,9 +508,9 @@ private slots:
         const QByteArray contents = file.readAll();
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(contents, parsed);
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
+        cache.setVerifiedCollection(contents, parsed);
         const auto& problem = parsed.problems[34];
 
         TsumePlayDialog window;
@@ -517,7 +518,7 @@ private slots:
         window.show();
         auto* session = window.findChild<TsumeGameSession*>();
         connect(session, &TsumeGameSession::positionChanged, this, &TestTsumePlayGui::recordReply);
-        window.setProblem(problem, 35, {}, &store, 31);
+        window.setProblem(problem, 35, {}, &cache, nullptr, 31);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(QTest::qWaitForWindowExposed(&window));
 
@@ -560,13 +561,13 @@ private slots:
         window.show();
 
         auto* session = window.findChild<TsumeGameSession*>();
-        window.setProblem(problems[2], 3, {}, nullptr, 5);
+        window.setProblem(problems[2], 3, {}, nullptr, nullptr, 5);
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(session->play(QStringLiteral("R*1i")));
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Failed);
         QVERIFY(lastNotice.isEmpty());
         if (action == QStringLiteral("undo")) session->undo();
-        else if (action == QStringLiteral("switch")) window.setProblem(problems[0], 1, {}, nullptr, 5);
+        else if (action == QStringLiteral("switch")) window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         else if (action == QStringLiteral("solution")) window.findChild<QPushButton*>(QStringLiteral("tsumeShowSolution"))->click();
         else window.close();
         QTest::qWait(1200);
@@ -576,13 +577,14 @@ private slots:
     void solutionPlaybackAndResume()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeProgressRepository store(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(store.open() && cache.open());
         TsumePlayDialog window;
         dialog = &window;
         auto problem = problems[0];
         problem.referenceMoves.clear(); // 初期局面だけのファイルでも再生する。
-        window.setProblem(problem, 1, {}, &store, 5);
+        window.setProblem(problem, 1, {}, &cache, &store, 5);
         window.setProblemNavigation(true, true); // 一覧から開いたときと同じ表示で撮影する
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -744,15 +746,16 @@ private slots:
         const QByteArray contents = file.readAll();
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(contents, parsed);
+        TsumeProgressRepository store(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(store.open() && cache.open());
+        cache.setVerifiedCollection(contents, parsed);
         const auto& problem = parsed.problems[33];
         QCOMPARE(problem.referenceMoves.at(14), QStringLiteral("1b1c"));
 
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problem, 34, {}, &store, 31);
+        window.setProblem(problem, 34, {}, &cache, &store, 31);
         window.setProblemNavigation(true, true); // 一覧から開いたときと同じ表示で撮影する
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -914,7 +917,7 @@ private slots:
     {
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -1019,15 +1022,15 @@ private slots:
         const QByteArray contents = file.readAll();
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(contents, parsed);
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
+        cache.setVerifiedCollection(contents, parsed);
         const auto& problem = parsed.problems[35];
         QCOMPARE(problem.referenceMoves.mid(0, 2), (QStringList{QStringLiteral("R*9a"), QStringLiteral("9c8b")}));
 
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problem, 36, {}, &store, 5);
+        window.setProblem(problem, 36, {}, &cache, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -1248,7 +1251,7 @@ private slots:
                                          "tsumeHint", "tsumeHintClear"})
                     window.findChild<QPushButton*>(QLatin1String(name))->setFixedSize(0, 0);
             }
-            window.setProblem(problems[0], 1, {}, nullptr, 5);
+            window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
             window.show();
             QVERIFY(QTest::qWaitForWindowExposed(&window));
             widths.append(window.minimumSizeHint().width());
@@ -1275,7 +1278,7 @@ private slots:
         for (const Case& test : cases) {
             TsumePlayDialog window;
             dialog = &window;
-            window.setProblem(test.problem, 1, {}, nullptr, 5);
+            window.setProblem(test.problem, 1, {}, nullptr, nullptr, 5);
             window.show();
             QVERIFY(QTest::qWaitForWindowExposed(&window));
             auto* session = window.findChild<TsumeGameSession*>();
@@ -1304,7 +1307,7 @@ private slots:
     {
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -1373,7 +1376,7 @@ private slots:
         const TsumeProblem drop = TsumeCollection::parse(QString::fromUtf8(file.readAll())).problems[35];
         TsumePlayDialog dropWindow;
         dialog = &dropWindow;
-        dropWindow.setProblem(drop, 36, {}, nullptr, 5);
+        dropWindow.setProblem(drop, 36, {}, nullptr, nullptr, 5);
         dropWindow.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dropWindow));
         auto* dropSession = dropWindow.findChild<TsumeGameSession*>();
@@ -1392,7 +1395,7 @@ private slots:
     {
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* session = window.findChild<TsumeGameSession*>();
@@ -1426,7 +1429,7 @@ private slots:
         QVERIFY(!previous->isEnabled() && !next->isEnabled());
         QSignalSpy previousRequests(&window, &TsumePlayDialog::previousProblemRequested);
         QSignalSpy nextRequests(&window, &TsumePlayDialog::nextProblemRequested);
-        window.setProblem(problems[0], 1, {}, nullptr, 5);
+        window.setProblem(problems[0], 1, {}, nullptr, nullptr, 5);
         window.setProblemNavigation(false, true);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -1451,7 +1454,7 @@ private slots:
     {
         TsumePlayDialog window;
         dialog = &window;
-        window.setProblem(problems[0], 1, QStringLiteral(APP_BUILD "/tests/mock_tsume_engine"), nullptr, 5);
+        window.setProblem(problems[0], 1, QStringLiteral(APP_BUILD "/tests/mock_tsume_engine"), nullptr, nullptr, 5);
         window.show();
         auto* session = window.findChild<TsumeGameSession*>();
         auto* replay = window.findChild<TsumeLineReplay*>();

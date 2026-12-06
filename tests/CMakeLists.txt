@@ -45,6 +45,9 @@ set(TEST_INCLUDES
     ${SRC}/widgets
     ${SRC}/dialogs
     ${SRC}/analysis
+    ${SRC}/tsume/solver
+    ${SRC}/tsume/play
+    ${SRC}/tsume/gen
     ${SRC}/engine
     ${SRC}/network
     ${SRC}/app
@@ -712,8 +715,11 @@ add_shogi_test(tst_app_kifu_load tst_app_kifu_load.cpp ${CMAKE_SOURCE_DIR}/resou
 target_link_libraries(tst_app_kifu_load PRIVATE shogiboardq_static)
 
 # ============================================================
-# Unit 25: App UI State Policy (UiStatePolicyManager 状態遷移テスト)
+# Unit 25: App Capabilities & UI State Policy (AppCapabilities / UiStatePolicyManager)
 # ============================================================
+add_shogi_test(tst_app_capabilities tst_app_capabilities.cpp)
+target_link_libraries(tst_app_capabilities PRIVATE shogiboardq_static)
+
 # メニューの項目のアイコンを読むので、リソースも入れる
 add_shogi_test(tst_app_ui_state_policy tst_app_ui_state_policy.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 target_link_libraries(tst_app_ui_state_policy PRIVATE shogiboardq_static)
@@ -822,7 +828,7 @@ target_link_libraries(tst_joseki_lines PRIVATE shogiboardq_static)
 add_shogi_test(tst_tsumeshogi_generator
     tst_tsumeshogi_generator.cpp
     ${SRC}/common/logcategories.cpp
-    ${SRC}/analysis/tsumeshogipositiongenerator.cpp
+    ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/core/shogiboard.cpp
     ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
@@ -833,8 +839,8 @@ add_shogi_test(tst_tsumeshogi_generator
 # 詰将棋局面生成のファイル保存に付けるコメントヘッダ（バージョン・生成日時・生成設定）
 add_shogi_test(tst_tsumeshogi_export_header
     tst_tsumeshogi_export_header.cpp
-    ${SRC}/analysis/tsumecollectionwriter.cpp
-    ${SRC}/analysis/tsumeshogiexportheaderbuilder.cpp
+    ${SRC}/tsume/gen/tsumecollectionwriter.cpp
+    ${SRC}/tsume/gen/tsumeshogiexportheaderbuilder.cpp
 )
 target_link_libraries(tst_tsumeshogi_export_header PRIVATE hayanagi_tsume)
 
@@ -1037,33 +1043,21 @@ endif()
 add_executable(mock_tsume_engine mock_tsume_engine.cpp)
 target_link_libraries(mock_tsume_engine PRIVATE hayanagi_tsume)
 # 詰み探索エンジンの接続は UsiEngineSession と USI のプロトコル処理を使うので、アプリの静的ライブラリにリンクする
-add_shogi_test(tst_tsume_play
-    tst_tsume_play.cpp
-    ${CMAKE_SOURCE_DIR}/resources/tsumeshogi.qrc
-)
+add_shogi_test(tst_tsume_play tst_tsume_play.cpp)
 target_link_libraries(tst_tsume_play PRIVATE shogiboardq_static hayanagi_tsume Qt6::Sql)
 target_compile_definitions(tst_tsume_play PRIVATE HAYANAGI_EXECUTABLE="$<TARGET_FILE:hayanagi>" MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
 add_dependencies(tst_tsume_play hayanagi mock_tsume_engine)
 
 # 詰将棋対局の内蔵の判定（証明数探索と、手数つきの探索との組み合わせ）
-add_shogi_test(tst_tsume_defense_search
-    tst_tsume_defense_search.cpp
-    ${CMAKE_SOURCE_DIR}/resources/tsumeshogi.qrc
-)
+add_shogi_test(tst_tsume_defense_search tst_tsume_defense_search.cpp)
 target_link_libraries(tst_tsume_defense_search PRIVATE shogiboardq_static hayanagi_tsume Qt6::Sql)
 
 # 詰将棋の開始局面の内蔵の判定（証明数探索の最短の手数と手順、反復深化の探索との組み合わせ）
-add_shogi_test(tst_tsume_solution_search
-    tst_tsume_solution_search.cpp
-    ${CMAKE_SOURCE_DIR}/resources/tsumeshogi.qrc
-)
+add_shogi_test(tst_tsume_solution_search tst_tsume_solution_search.cpp)
 target_link_libraries(tst_tsume_solution_search PRIVATE shogiboardq_static hayanagi_tsume Qt6::Sql)
 
 # 詰将棋対局の手順の再生と、玉方の別の応手（変化）の確認
-add_shogi_test(tst_tsume_line_replay
-    tst_tsume_line_replay.cpp
-    ${CMAKE_SOURCE_DIR}/resources/tsumeshogi.qrc
-)
+add_shogi_test(tst_tsume_line_replay tst_tsume_line_replay.cpp)
 target_link_libraries(tst_tsume_line_replay PRIVATE shogiboardq_static hayanagi_tsume Qt6::Sql)
 target_compile_definitions(tst_tsume_line_replay PRIVATE MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
 add_dependencies(tst_tsume_line_replay mock_tsume_engine)
@@ -1074,22 +1068,20 @@ configure_file(${SRC}/engine/mateoracle.cpp ${CMAKE_CURRENT_BINARY_DIR}/tsumesho
 add_shogi_test(tst_tsumeshogi_verification
     tst_tsumeshogi_verification.cpp
     tsumeshogi_stubs/usienginesession.h
-    ${SRC}/analysis/tsumematecache.cpp
-    ${SRC}/analysis/tsumepositionops.cpp
-    ${SRC}/analysis/tsumeprooftable.cpp
-    ${SRC}/analysis/tsumeproofnumbersearch.cpp
-    ${SRC}/analysis/tsumeimmunefilter.cpp
-    ${SRC}/analysis/tsumelocalsolver.cpp
-    ${SRC}/analysis/tsumeshogiverifier.cpp
-    ${SRC}/analysis/tsumeverificationjob.cpp
-    ${SRC}/analysis/tsumecertificationpipeline.cpp
-    ${SRC}/analysis/tsumecandidatejob.cpp
-    ${SRC}/analysis/tsumeshogigenerator.cpp
+    ${SRC}/tsume/solver/tsumematecache.cpp
+    ${SRC}/tsume/solver/tsumepositionops.cpp
+    ${SRC}/tsume/solver/tsumeprooftable.cpp
+    ${SRC}/tsume/solver/tsumeproofnumbersearch.cpp
+    ${SRC}/tsume/solver/tsumeimmunefilter.cpp
+    ${SRC}/tsume/solver/tsumelocalsolver.cpp
+    ${SRC}/tsume/solver/tsumeshogiverifier.cpp
+    ${SRC}/tsume/solver/tsumeverificationjob.cpp
+    ${SRC}/tsume/solver/tsumecertificationpipeline.cpp
+    ${SRC}/tsume/gen/tsumeshogigenerator.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/tsumeshogi_stubbed/mateoracle.cpp
     ${SRC}/engine/mateoracle.h
     ${SRC}/engine/matequeryloop.cpp
-    ${SRC}/analysis/tsumeshogipositiongenerator.cpp
-    ${SRC}/analysis/tsumeshogicandidatescreener.cpp
+    ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
@@ -1103,13 +1095,12 @@ target_link_libraries(tst_tsumeshogi_verification PRIVATE hayanagi_tsume)
 # 生成時の事前選別（内蔵探索による候補の絞り込み）
 add_shogi_test(tst_tsumeshogi_screener
     tst_tsumeshogi_screener.cpp
-    ${SRC}/analysis/tsumepositionops.cpp
-    ${SRC}/analysis/tsumeprooftable.cpp
-    ${SRC}/analysis/tsumeproofnumbersearch.cpp
-    ${SRC}/analysis/tsumeimmunefilter.cpp
-    ${SRC}/analysis/tsumelocalsolver.cpp
-    ${SRC}/analysis/tsumeshogicandidatescreener.cpp
-    ${SRC}/analysis/tsumeshogipositiongenerator.cpp
+    ${SRC}/tsume/solver/tsumepositionops.cpp
+    ${SRC}/tsume/solver/tsumeprooftable.cpp
+    ${SRC}/tsume/solver/tsumeproofnumbersearch.cpp
+    ${SRC}/tsume/solver/tsumeimmunefilter.cpp
+    ${SRC}/tsume/solver/tsumelocalsolver.cpp
+    ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
@@ -1122,15 +1113,14 @@ target_link_libraries(tst_tsumeshogi_screener PRIVATE hayanagi_tsume)
 # 生成の採択率を実エンジンで測る再現ハーネス（ctest 対象外。--engine で詰将棋エンジンを指定して実行）
 add_executable(tsumeshogi_generation_harness
     tsumeshogi_generation_harness.cpp
-    ${SRC}/analysis/tsumematecache.cpp
-    ${SRC}/analysis/tsumepositionops.cpp
-    ${SRC}/analysis/tsumeprooftable.cpp
-    ${SRC}/analysis/tsumeproofnumbersearch.cpp
-    ${SRC}/analysis/tsumeimmunefilter.cpp
-    ${SRC}/analysis/tsumelocalsolver.cpp
-    ${SRC}/analysis/tsumeshogiverifier.cpp
-    ${SRC}/analysis/tsumeshogipositiongenerator.cpp
-    ${SRC}/analysis/tsumeshogicandidatescreener.cpp
+    ${SRC}/tsume/solver/tsumematecache.cpp
+    ${SRC}/tsume/solver/tsumepositionops.cpp
+    ${SRC}/tsume/solver/tsumeprooftable.cpp
+    ${SRC}/tsume/solver/tsumeproofnumbersearch.cpp
+    ${SRC}/tsume/solver/tsumeimmunefilter.cpp
+    ${SRC}/tsume/solver/tsumelocalsolver.cpp
+    ${SRC}/tsume/solver/tsumeshogiverifier.cpp
+    ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp

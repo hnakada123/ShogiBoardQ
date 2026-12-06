@@ -5,7 +5,7 @@
 
 #include "boardcoordinates.h"
 #include "tsumeanalysisservice.h"
-#include "tsumeprogressstore.h"
+#include "tsumeprogressrepository.h"
 #include "usimove.h"
 
 #include <QCoreApplication>
@@ -32,22 +32,23 @@ TsumePlayCoordinator::~TsumePlayCoordinator()
 }
 
 void TsumePlayCoordinator::configureProblem(const TsumeProblem& problem, int number, const QString& enginePath,
-                                            TsumeProgressStore* store, int timeoutMs)
+                                            TsumeEvaluationCache* cache, TsumeProgressRepository* repository,
+                                            int timeoutMs)
 {
     m_mode = Mode::Playing;
     m_problem = problem;
     m_number = number;
-    m_store = store;
+    m_repository = repository;
     m_timeLimitMs = timeoutMs;
     m_lastOutcomeMessage.clear();
     m_moveRejected = false;
 
-    m_replay->configure(problem.sfen, enginePath, store);
-    m_survey->configure(enginePath, store);
-    m_hint->configure(enginePath, store);
+    m_replay->configure(problem.sfen, enginePath, cache);
+    m_survey->configure(enginePath, cache);
+    m_hint->configure(enginePath, cache);
     m_session->cancel();
     m_session->setTimeLimit(timeoutMs);
-    m_session->configureEngine(enginePath, store);
+    m_session->configureEngine(enginePath, cache, repository);
     restartProblem();
 }
 
@@ -284,10 +285,10 @@ QString TsumePlayCoordinator::headerText() const
 
 QString TsumePlayCoordinator::historyText() const
 {
-    if (!m_store || m_problem.sfen.isEmpty()) return {};
-    const auto progress = m_store->progress(TsumeCollection::positionId(m_problem.sfen));
-    if (!m_store->error().isEmpty()) {
-        return QCoreApplication::translate("TsumePlayDialog", "履歴を保存できません: %1").arg(m_store->error());
+    if (!m_repository || m_problem.sfen.isEmpty()) return {};
+    const auto progress = m_repository->progress(TsumeCollection::positionId(m_problem.sfen));
+    if (!m_repository->error().isEmpty()) {
+        return QCoreApplication::translate("TsumePlayDialog", "履歴を保存できません: %1").arg(m_repository->error());
     }
     return progress.text();
 }

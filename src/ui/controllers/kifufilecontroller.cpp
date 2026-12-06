@@ -7,6 +7,7 @@
 
 #include "kifufilefilter.h"
 #include "appactivitystate.h"
+#include "appcapabilities.h"
 #include "gamesettings.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
@@ -16,8 +17,8 @@
 #include "kifupastedialog.h"
 #include "kifusavedialogs.h"
 #include "logcategories.h"
+#include "pendingdocumenteditors.h"
 #include "sfencollectiondialog.h"
-#include "uistatepolicymanager.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -38,14 +39,14 @@ KifuFileController::KifuFileController(const Deps& deps, QObject* parent)
 
 bool KifuFileController::hasUnsavedChanges() const
 {
-    return m_deps.document->isModified();
+    return m_deps.document->isModified()
+        || (m_deps.pendingEditors && m_deps.pendingEditors->hasPendingEdits());
 }
 
 bool KifuFileController::canReplaceRecord() const
 {
-    // 「開く」を押せる状態と同じ1か所で決める（貼り付け・局面集ビューアは開いたまま反映できるので、ここでも確かめる）
-    return UiStatePolicyManager::tablePolicy(m_deps.activity->activity(), UiStatePolicyManager::UiElement::FileOpen)
-        == UiStatePolicyManager::Policy::Enabled;
+    // 「開く」を押せる状態と同じ AppCapabilities で判定する
+    return m_deps.activity && AppCapabilities::compute(m_deps.activity->activity()).canReplaceRecord;
 }
 
 bool KifuFileController::refuseReplacingRecord()
@@ -66,6 +67,7 @@ bool KifuFileController::confirmDiscardUnsaved()
 
 QStringList KifuFileController::exportLines(KifuFormat format, KifuEncoding encoding) const
 {
+    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     return KifuExport::lines(*m_deps.document, format, encoding);
 }
 
@@ -210,6 +212,7 @@ bool KifuFileController::applySfenPosition(const QString& sfen)
 
 void KifuFileController::markSaved(const QString& filePath, const QString& message)
 {
+    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     m_deps.document->markSaved(filePath);
     emit statusMessage(message, 5000);
 }
@@ -226,7 +229,7 @@ QString KifuFileController::defaultFileName(const QString& extension) const
 void KifuFileController::saveKifuToFile()
 {
     // 入力中のコメントも、選んだ形式で失うものに数える
-    m_deps.document->commitPendingEdits();
+    if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     const KifuBranchTree* tree = m_deps.document->tree();
 
     QString error;
@@ -265,7 +268,7 @@ bool KifuFileController::writeToPath(const QString& filePath, QWidget* dialogPar
     // （書けないものが消えたまま未保存の印まで消えないように。自動化 API は確認を出さない）。
     // 変更が無ければ失うものは増えないので、形式を選んで保存した後の上書き保存では聞かない
     if (dialogParent) {
-        m_deps.document->commitPendingEdits();
+        if (m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
         if (hasUnsavedChanges()) {
             const KifuFormat format = KifuSaveFile::saveFormatForPath(filePath);
             const KifuExport::Loss loss = KifuExport::lossIn(*m_deps.document->tree(), format);
@@ -296,13 +299,16 @@ void KifuFileController::autoSaveKifu(const QString& saveDir, const QString& ext
     for (int serial = 2; QFileInfo::exists(filePath); ++serial)
         filePath = dir.filePath(QStringLiteral("%1_%2.%3").arg(info.completeBaseName()).arg(serial).arg(info.suffix()));
 
-    if (exportLines(KifuSaveFile::saveFormatForPath(filePath)).isEmpty()) {
+    const KifuFormat format = KifuSaveFile::saveFormatForPath(filePath);
+    const KifuEncoding encoding = KifuSaveFile::encodingForPath(filePath);
+    const QStringList lines = exportLines(format, encoding);
+    if (lines.isEmpty()) {
         emit statusMessage(tr("棋譜データが空のため自動保存をスキップしました"), 3000);
         return;
     }
     QString errorText;
-    if (writeToPath(filePath, nullptr, &errorText)) {
-        emit statusMessage(tr("棋譜を自動保存しました: %1").arg(filePath), 5000);
+    if (KifuSaveFile::writeLines(filePath, lines, format, encoding, &errorText)) {
+        markSaved(filePath, tr("棋譜を自動保存しました: %1").arg(filePath));
         return;
     }
     qCWarning(lcKifu).noquote() << "autoSaveKifu failed:" << errorText;

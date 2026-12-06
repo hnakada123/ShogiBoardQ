@@ -26,16 +26,16 @@
 // 生成は1回だけ。失敗しても GUI の起動は続ける。
 void MainWindowComposer::startAutomationServer(const QString& socketPath)
 {
-    if (m_c.automationServer) return;
+    if (m_c.shell.automationServer) return;
 #ifdef SBQ_ENABLE_P2P
     // 自動化 API を有効にしたときは P2P対局の部品を作らない（ローカルのソケットから招待・対局・確定を始めさせない）。
     // ガイドの画像を撮るためのビルド（ENABLE_P2P_DOCS_AUTOMATION）だけは、自動化 API から操作できる
-    if (m_c.p2pUi) {
+    if (m_c.match.p2pUi) {
         if (AutomationActionPolicy::allowsP2pPlay()) {
             QTextStream(stderr) << "automation: this build is for guide screenshots; the automation API can drive P2P play. "
                                    "Do not distribute it.\n";
         } else {
-            m_c.p2pUi->disableForAutomation();
+            m_c.match.p2pUi->disableForAutomation();
         }
     }
 #endif
@@ -44,22 +44,22 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath)
 
     AutomationContext ctx;
     ctx.mainWindow = &m_window;
-    ctx.board = m_c.gameBoard->board();
-    ctx.shogiView = m_c.shogiView;
-    ctx.branchTree = m_c.branchTree;
+    ctx.board = m_c.board.gameBoard->board();
+    ctx.shogiView = m_c.board.shogiView;
+    ctx.branchTree = m_c.record.branchTree;
     ctx.activity = &m_activity;
-    ctx.document = m_c.document;
-    ctx.analysis = m_c.analysisSession;
-    ctx.navState = m_c.navState;
-    ctx.navigationController = m_c.kifuNavController;
-    ctx.operationPolicy = m_c.operationPolicy.get();
-    ctx.kifuFileController = m_c.kifuFileController;
-    ctx.csaGame = m_c.csaGame;
+    ctx.document = m_c.record.document;
+    ctx.analysis = m_c.analysis.analysisSession;
+    ctx.navState = m_c.record.navState;
+    ctx.navigationController = m_c.record.kifuNavController;
+    ctx.operationPolicy = m_c.match.operationPolicy.get();
+    ctx.kifuFileController = m_c.record.kifuFileController;
+    ctx.csaGame = m_c.match.csaGame;
     // メニューウィンドウは MenuWindowController が起動時に作る
-    ctx.menuFavorites = [this]() { return m_c.menuWindowController->menuWindow()->favorites(); };
-    ctx.availableMenuActions = [this]() { return m_c.menuWindowController->menuWindow()->availableActions(); };
+    ctx.menuFavorites = [this]() { return m_c.shell.menuWindowController->menuWindow()->favorites(); };
+    ctx.availableMenuActions = [this]() { return m_c.shell.menuWindowController->menuWindow()->availableActions(); };
     ctx.setMenuFavorites = [this](const QStringList& names) {
-        m_c.menuWindowController->menuWindow()->setFavorites(names);
+        m_c.shell.menuWindowController->menuWindow()->setFavorites(names);
     };
     ctx.quitApplication = [this]() {
         // 自動化からの終了では未保存確認ダイアログを出さない
@@ -74,6 +74,6 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath)
         server->deleteLater();
         return;
     }
-    m_c.automationServer = server;
+    m_c.shell.automationServer = server;
     QTextStream(stdout) << "automation: listening on " << server->socketPath() << Qt::endl;
 }

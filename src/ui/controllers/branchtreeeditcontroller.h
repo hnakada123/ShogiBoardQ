@@ -7,11 +7,11 @@
 #include <QObject>
 #include <QString>
 
+#include "kifubranchtree.h"
 #include "recordline.h"
 #include "usimove.h"
 
 class KifuBranchNode;
-class KifuBranchTree;
 class KifuNavigationController;
 class KifuNavigationState;
 class OperationPolicy;
@@ -82,6 +82,12 @@ public:
      * 表示中の手は変えない。棋譜を変えられないとき（canEdit が false）は足さない。
      */
     int addVariationLines(KifuBranchNode* parent, const QList<RecordLine>& lines);
+
+    /**
+     * @brief コンパクト部分木をまとめて parent の後の変化として足す（定跡の展開）
+     * @return 新しく足した手の数
+     */
+    int addVariationSubtree(KifuBranchNode* parent, const QList<KifuBranchTree::SubtreeEntry>& entries);
 
 signals:
     /// 対局していないときに盤上で指した手を記録した（同じ手の既存ノードへ移ったときも出す。sfen は指す前の局面）

@@ -7,19 +7,22 @@
 #include <QFutureWatcher>
 #include <QList>
 #include <QObject>
-
-#include "recentfilelist.h"
 #include <QString>
 #include <QStringList>
+#include <memory>
+#include <variant>
 
 #include "josekibook.h"
 #include "josekiimport.h"
 #include "josekitypes.h"
+#include "recentfilelist.h"
+#include "threadtypes.h"
 #include "usiscore.h"
 
 /// 定跡ファイルを今の定跡に足した結果（ワーカースレッドで作り、メインスレッドで使う値）
 struct JosekiBookMergeResult {
     bool success = false;
+    bool canceled = false;
     QString errorMessage;
     JosekiBook book;               ///< 足した後の定跡
     JosekiBook::MergeStats stats;
@@ -198,12 +201,12 @@ signals:
     void importFinished(const JosekiImport::Result &result, const JosekiBookSession::ImportStats &stats);
 
 private slots:
-    void onImportFinished();
-    void onLoadFinished();
-    void onSaveFinished();
-    void onMergeBookFinished();
+    void onJobFinished();
 
 private:
+    using JobPayload = std::variant<JosekiLoadResult, JosekiSaveResult, JosekiBookMergeResult, JosekiImport::Result>;
+    using JobResult = std::shared_ptr<JobPayload>;
+
     /// 読み書きの最中の処理を変える（読み書き中かが変われば busyChanged を出す）
     void setActivity(Activity activity);
     /// filePath に保存できたことを記録する（変更なし・最近使ったファイルの先頭）
@@ -212,19 +215,21 @@ private:
     void cancelDeferredLoad();
     /// 最近使ったファイルと前回のファイルを設定に保存する（どちらかが変わったとき）
     void saveHistory() const;
+    void finishLoad(JosekiLoadResult result, const QString &filePath);
+    void finishSave(const JosekiSaveResult &result, const QString &filePath);
+    void finishMergeBook(JosekiBookMergeResult result, const QString &filePath);
+    void finishImport(JosekiImport::Result result, bool watcherCanceled);
 
     JosekiBook m_book;
     QString m_filePath;
     bool m_modified = false;
     RecentFileList m_recentFiles{kMaxRecentFiles};
     Activity m_activity = Activity::Idle;
-    QFutureWatcher<JosekiLoadResult> m_loadWatcher;
-    QFutureWatcher<JosekiSaveResult> m_saveWatcher;
-    QFutureWatcher<JosekiBookMergeResult> m_mergeBookWatcher;
-    QFutureWatcher<JosekiImport::Result> m_importWatcher;
-    QString m_pendingMergeBookFilePath;
-    QString m_pendingLoadFilePath;
-    QString m_pendingSaveFilePath;
+    QFutureWatcher<JobResult> m_watcher;
+    CancelFlag m_cancel;
+    quint64 m_generation = 0;
+    quint64 m_activeGeneration = 0;
+    QString m_pendingFilePath;
     QString m_deferredLoadPath;     ///< 初めて使うときに読み込む前回のファイル
     QString m_restoredLastFilePath; ///< 起動時に戻した前回のファイル（何も開いていない間は覚えておく）
 };

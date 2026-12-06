@@ -9,11 +9,12 @@
 #include <QTemporaryDir>
 #include <QDir>
 #include <QSqlQuery>
-#include "tsumepositionanalyzer.h"
+#include "tsumeanalysisservice.h"
+#include "tsumeevaluationcache.h"
 #include "tsumemateengineclient.h"
 #include "tsumehint.h"
 #include "version.h"
-#include "tsumeprogressstore.h"
+#include "tsumeprogressrepository.h"
 #include "tsumelinereplay.h"
 #include <limits>
 #include "tsumecollection.h"
@@ -43,10 +44,9 @@ private slots:
     void builtInCacheKeyFollowsHayanagiVersion()
     {
         // 内蔵判定のキャッシュは Hayanagi の版ごとに分け、サブモジュール更新後に古い判定を使わない
-        TsumePositionAnalyzer analyzer;
-        QCOMPARE(analyzer.engineKey(),
-                 QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION)));
-        QVERIFY(analyzer.engineKey() != QStringLiteral("hayanagi-1.4.0-v4"));
+        const QString key = TsumeAnalysisService::computeEngineKey({});
+        QCOMPARE(key, QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION)));
+        QVERIFY(key != QStringLiteral("hayanagi-1.4.0-v4"));
     }
 
     void cleanup()
@@ -142,15 +142,15 @@ private slots:
         const auto real = qEnvironmentVariable("SHOGI_REAL_KOMORING");
         const QString engine = external ? (real.isEmpty() ? QStringLiteral(MOCK_MATE_EXECUTABLE) : real) : QString();
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(engine, &store);
+        TsumeProgressRepository repo(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(repo.open() && cache.open());
+        const QString engineKey = TsumeAnalysisService::computeEngineKey(engine);
         const auto id = TsumeCollection::positionId(sfen);
         // 旧形式の「手数のみ」のキャッシュでも手順を新たに取得する。
-        store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, plies, {}, {}});
+        cache.cache(id, engineKey, {TsumeEvaluation::Status::Mate, plies, {}, {}});
         TsumeLineReplay replay;
-        replay.configure(sfen, engine, &store);
+        replay.configure(sfen, engine, &cache);
         QSignalSpy positions(&replay, &TsumeLineReplay::positionChanged);
         replay.showSolution(std::numeric_limits<int>::max(), 10000);
         QTRY_VERIFY_WITH_TIMEOUT(!replay.loading(), 15000);
@@ -180,9 +180,9 @@ private slots:
         QCOMPARE(replay.currentPly(), plies - 1);
         replay.showSolution(-1, 1000);
         QCOMPARE(replay.currentPly(), 0);
-        QCOMPARE(store.progress(id).attempts, 0);
-        QCOMPARE(store.progress(id).solves, 0);
-        const auto cached = store.cached(id, analyzer.engineKey());
+        QCOMPARE(repo.progress(id).attempts, 0);
+        QCOMPARE(repo.progress(id).solves, 0);
+        const auto cached = cache.cached(id, engineKey);
         QVERIFY(cached);
         QCOMPARE(cached->pv, moves);
     }
@@ -220,45 +220,48 @@ private slots:
         const auto id = TsumeCollection::positionId(problems.first().sfen);
         const TsumeEvaluation mate{TsumeEvaluation::Status::Mate, 5, problems.first().referenceMoves, {}};
         {
-            TsumeProgressStore store(data.path(), cache.path());
-            QVERIFY2(store.open(), qPrintable(store.error()));
-            QCOMPARE(store.progress(id).attempts, 0);
-            QVERIFY(!store.cached(id, QStringLiteral("engine-A")));
-            store.cache(id, QStringLiteral("engine-A"), {});
-            QVERIFY(!store.cached(id, QStringLiteral("engine-A"))); // 判定不能は保存しない
-            QVERIFY(store.recordAttempt(id));
-            QVERIFY(store.recordSolved(id));
-            QVERIFY(store.recordAttempt(id)); // 再挑戦で正答済みを取り消さない
-            QCOMPARE(store.progress(id).attempts, 2);
-            QCOMPARE(store.progress(id).solves, 1);
-            QVERIFY(!store.progress(id).lastSolved.isEmpty());
-            store.cache(id, QStringLiteral("engine-A"), mate);
-            QVERIFY(!store.cached(id, QStringLiteral("engine-B")));
+            TsumeProgressRepository repo(data.path());
+            TsumeEvaluationCache evalCache(cache.path());
+            QVERIFY2(repo.open(), qPrintable(repo.error()));
+            QVERIFY(evalCache.open());
+            QCOMPARE(repo.progress(id).attempts, 0);
+            QVERIFY(!evalCache.cached(id, QStringLiteral("engine-A")));
+            evalCache.cache(id, QStringLiteral("engine-A"), {});
+            QVERIFY(!evalCache.cached(id, QStringLiteral("engine-A"))); // 判定不能は保存しない
+            QVERIFY(repo.recordAttempt(id));
+            QVERIFY(repo.recordSolved(id));
+            QVERIFY(repo.recordAttempt(id)); // 再挑戦で正答済みを取り消さない
+            QCOMPARE(repo.progress(id).attempts, 2);
+            QCOMPARE(repo.progress(id).solves, 1);
+            QVERIFY(!repo.progress(id).lastSolved.isEmpty());
+            evalCache.cache(id, QStringLiteral("engine-A"), mate);
+            QVERIFY(!evalCache.cached(id, QStringLiteral("engine-B")));
         }
         {
-            TsumeProgressStore reopened(data.path(), cache.path());
-            QVERIFY(reopened.open());
-            QCOMPARE(reopened.progress(id).solves, 1);
-            const auto saved = reopened.cached(id, QStringLiteral("engine-A"));
+            TsumeProgressRepository repo(data.path());
+            TsumeEvaluationCache evalCache(cache.path());
+            QVERIFY(repo.open() && evalCache.open());
+            QCOMPARE(repo.progress(id).solves, 1);
+            const auto saved = evalCache.cached(id, QStringLiteral("engine-A"));
             QVERIFY(saved);
             QCOMPARE(saved->pv, mate.pv);
-            reopened.removeCached(id, QStringLiteral("engine-A"));
-            QVERIFY(!reopened.cached(id, QStringLiteral("engine-A")));
-            QCOMPARE(reopened.progress(id).attempts, 2);
+            evalCache.removeCached(id, QStringLiteral("engine-A"));
+            QVERIFY(!evalCache.cached(id, QStringLiteral("engine-A")));
+            QCOMPARE(repo.progress(id).attempts, 2);
         }
         QVERIFY(QFile::exists(data.filePath(QStringLiteral("tsume_progress.sqlite"))));
         QVERIFY(QFile::exists(cache.filePath(QStringLiteral("tsume_cache.sqlite"))));
         QVERIFY(!QFile::exists(data.filePath(QStringLiteral("tsume_cache.sqlite"))));
         // 再生成可能なキャッシュを削除しても履歴は残る。
         QVERIFY(QFile::remove(cache.filePath(QStringLiteral("tsume_cache.sqlite"))));
-        TsumeProgressStore uncached(data.path(), cache.path());
+        TsumeProgressRepository uncached(data.path());
         QVERIFY(uncached.open());
         QCOMPARE(uncached.progress(id).solves, 1);
     }
     void batchedProgress()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeProgressRepository store(data.path());
         QVERIFY(store.open());
         QStringList ids;
         for (int i = 0; i < 1003; ++i) {
@@ -280,7 +283,7 @@ private slots:
         QVERIFY(!result.contains(QStringLiteral("not requested")));
         QVERIFY(!result.contains(QStringLiteral("missing")));
         QVERIFY(store.progress(QStringList{}).isEmpty());
-        TsumeProgressStore second(data.path(), data.path());
+        TsumeProgressRepository second(data.path());
         QVERIFY(second.open());
         QVERIFY(second.recordSolved(ids.first()));
         QCOMPARE(store.progress(ids).value(ids.first()).solves, 1);
@@ -292,31 +295,33 @@ private slots:
         const QString other = QStringLiteral("other collection");
         const QString engine = QStringLiteral("engine-A");
         {
-            TsumeProgressStore store(data.path(), data.path());
-            QVERIFY(store.open());
+            TsumeProgressRepository repo(data.path());
+            TsumeEvaluationCache cache(data.path());
+            QVERIFY(repo.open() && cache.open());
             for (int i = 0; i < 1003; ++i) {
                 const auto id = QStringLiteral("position '%1").arg(i);
                 ids.append(id);
-                QVERIFY(store.recordAttempt(id));
-                QVERIFY(store.recordSolved(id));
+                QVERIFY(repo.recordAttempt(id));
+                QVERIFY(repo.recordSolved(id));
             }
-            QVERIFY(store.recordAttempt(other));
-            QVERIFY(store.recordSolved(other));
-            store.cache(ids.first(), engine, {TsumeEvaluation::Status::NoMate, 0, {}, {}});
-            QVERIFY(store.resetProgress({}));
-            QCOMPARE(store.progress(ids).size(), ids.size());
-            QVERIFY(store.resetProgress(ids + QStringList{ids.first(), QStringLiteral("missing")}));
-            QVERIFY(store.error().isEmpty());
-            QVERIFY(store.progress(ids).isEmpty());
-            QCOMPARE(store.progress(other).attempts, 1);
-            QCOMPARE(store.progress(other).solves, 1);
-            QVERIFY(!store.progress(other).lastAttempt.isEmpty());
-            QVERIFY(!store.progress(other).lastSolved.isEmpty());
-            QVERIFY(store.cached(ids.first(), engine));
+            QVERIFY(repo.recordAttempt(other));
+            QVERIFY(repo.recordSolved(other));
+            cache.cache(ids.first(), engine, {TsumeEvaluation::Status::NoMate, 0, {}, {}});
+            QVERIFY(repo.resetProgress({}));
+            QCOMPARE(repo.progress(ids).size(), ids.size());
+            QVERIFY(repo.resetProgress(ids + QStringList{ids.first(), QStringLiteral("missing")}));
+            QVERIFY(repo.error().isEmpty());
+            QVERIFY(repo.progress(ids).isEmpty());
+            QCOMPARE(repo.progress(other).attempts, 1);
+            QCOMPARE(repo.progress(other).solves, 1);
+            QVERIFY(!repo.progress(other).lastAttempt.isEmpty());
+            QVERIFY(!repo.progress(other).lastSolved.isEmpty());
+            QVERIFY(cache.cached(ids.first(), engine));
         }
         {
-            TsumeProgressStore reopened(data.path(), data.path());
-            QVERIFY(reopened.open());
+            TsumeProgressRepository reopened(data.path());
+            TsumeEvaluationCache cache(data.path());
+            QVERIFY(reopened.open() && cache.open());
             QVERIFY(reopened.progress(ids).isEmpty());
             const auto cleared = reopened.progress(ids.first());
             QCOMPARE(cleared.attempts, 0);
@@ -331,16 +336,16 @@ private slots:
             QVERIFY(reopened.resetAllProgress()); // 空の履歴でも成功する。
             QVERIFY(reopened.error().isEmpty());
             QVERIFY(reopened.progress(ids + QStringList{other}).isEmpty());
-            QVERIFY(reopened.cached(ids.first(), engine));
+            QVERIFY(cache.cached(ids.first(), engine));
         }
-        TsumeProgressStore reopened(data.path(), data.path());
+        TsumeProgressRepository reopened(data.path());
         QVERIFY(reopened.open());
         QVERIFY(reopened.progress(ids + QStringList{other}).isEmpty());
     }
     void resetProgressFailureIsAtomic()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeProgressRepository store(data.path());
         QVERIFY(!store.resetProgress({QStringLiteral("first")}));
         QVERIFY(!store.error().isEmpty());
         QVERIFY(!store.resetAllProgress());
@@ -400,7 +405,7 @@ private slots:
         QCOMPARE(TsumeCollection::verifiedMateLength(contents, parsed), plies);
         QCOMPARE(parsed.problems.size(), 1000);
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeEvaluationCache store(data.path());
         QVERIFY(store.open());
         store.setVerifiedCollection(contents, parsed);
         for (qsizetype i = 0; i < parsed.problems.size(); ++i) {
@@ -431,50 +436,52 @@ private slots:
         const auto contents = file.readAll();
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(contents, parsed);
+        TsumeProgressRepository repo(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(repo.open() && cache.open());
+        cache.setVerifiedCollection(contents, parsed);
         // 探索に進むと必ず起動失敗するパスで、結果の再利用を確認する。
         const auto engine = data.filePath(QStringLiteral("missing-engine"));
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(engine, &store);
-        QSignalSpy results(&analyzer, &TsumePositionAnalyzer::finished);
+        TsumeAnalysisService::Slot slot;
+        slot.configure(engine, &cache);
+        QList<TsumeEvaluation> results;
+        const auto onResult = [&results](const TsumeEvaluation& r) { results.append(r); };
         const auto& problem = parsed.problems.first();
-        analyzer.evaluate(problem.sfen, 100, true);
+        slot.evaluate(problem.sfen, 100, true, onResult);
         QVERIFY(results.isEmpty()); // キャッシュも非同期で配信する。
         QTRY_COMPARE(results.size(), 1);
-        QCOMPARE(qvariant_cast<TsumeEvaluation>(results.takeFirst()[0]).plies, 13);
+        QCOMPARE(results.takeFirst().plies, 13);
         TsumeLineReplay replay;
-        replay.configure(problem.sfen, engine, &store);
+        replay.configure(problem.sfen, engine, &cache);
         replay.showSolution(13, 100);
         QTRY_VERIFY(!replay.loading());
         QVERIFY(replay.available());
         QCOMPARE(replay.currentPly(), 13);
         TsumeGameSession session;
-        session.configureEngine(engine, &store);
+        session.configureEngine(engine, &cache, &repo);
         QVERIFY(session.start(problem.sfen));
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
         QCOMPARE(session.remainingPlies(), 13);
         const auto id = parsed.positionIds.first();
         // 挑戦の記録は対局（TsumeGameSession）が付ける。開始ごとに1回だけ
-        QCOMPARE(store.progress(id).attempts, 1);
-        QCOMPARE(store.progress(id).solves, 0);
+        QCOMPARE(repo.progress(id).attempts, 1);
+        QCOMPARE(repo.progress(id).solves, 0);
         QVERIFY(session.start(problem.sfen));
         QTRY_COMPARE(session.state(), TsumeGameSession::State::Ready);
-        QCOMPARE(store.progress(id).attempts, 2);
-        store.removeCached(id, analyzer.engineKey());
-        QVERIFY(!store.validatedCached(id, analyzer.engineKey(), true));
-        analyzer.evaluate(problem.sfen, 100, true);
+        QCOMPARE(repo.progress(id).attempts, 2);
+        cache.removeCached(id, slot.engineKey());
+        QVERIFY(!cache.validatedCached(id, slot.engineKey(), true));
+        slot.evaluate(problem.sfen, 100, true, onResult);
         QTRY_COMPARE(results.size(), 1);
-        QCOMPARE(qvariant_cast<TsumeEvaluation>(results.takeFirst()[0]).status, TsumeEvaluation::Status::Unknown);
+        QCOMPARE(results.takeFirst().status, TsumeEvaluation::Status::Unknown);
         // 明示的な再判定後に得た結果は、通常のエンジン別キャッシュとして再利用する。
-        store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, 13, problem.referenceMoves, {}});
-        QVERIFY(store.validatedCached(id, analyzer.engineKey(), true));
+        cache.cache(id, slot.engineKey(), {TsumeEvaluation::Status::Mate, 13, problem.referenceMoves, {}});
+        QVERIFY(cache.validatedCached(id, slot.engineKey(), true));
     }
     void validatedCacheInvalidation()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeEvaluationCache store(data.path());
         QVERIFY(store.open());
         const auto& problem = problems.first();
         const auto id = TsumeCollection::positionId(problem.sfen);
@@ -497,7 +504,7 @@ private slots:
     void cacheCapacityAndStorageFailure()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeEvaluationCache store(data.path());
         QVERIFY(store.open());
         {
             auto db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("cache-capacity-test"));
@@ -524,7 +531,7 @@ private slots:
         QFile occupied(data.filePath(QStringLiteral("not-a-directory")));
         QVERIFY(occupied.open(QIODevice::WriteOnly));
         occupied.close();
-        TsumeProgressStore unavailable(occupied.fileName(), data.path());
+        TsumeProgressRepository unavailable(occupied.fileName());
         QVERIFY(!unavailable.open());
         QVERIFY(!unavailable.error().isEmpty());
         QVERIFY(!unavailable.recordAttempt(QStringLiteral("position")));
@@ -539,16 +546,17 @@ private slots:
     {
         QFETCH(QByteArray, mode);
         qputenv("SHOGI_TEST_MATE_MODE", mode);
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
-        QSignalSpy spy(&analyzer, &TsumePositionAnalyzer::finished);
-        analyzer.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 100);
-        QTRY_COMPARE(spy.size(), 1);
-        const auto result = qvariant_cast<TsumeEvaluation>(spy.first()[0]);
+        TsumeAnalysisService::Slot slot;
+        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        QList<TsumeEvaluation> results;
+        slot.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 100, false,
+                      [&results](const TsumeEvaluation& r) { results.append(r); });
+        QTRY_COMPARE(results.size(), 1);
+        const auto result = results.first();
         QCOMPARE(result.status, TsumeEvaluation::Status::Unknown);
         QVERIFY(!result.detail.isEmpty());
         QTest::qWait(150);
-        QCOMPARE(spy.size(), 1);
+        QCOMPARE(results.size(), 1);
     }
     /// 登録済みエンジンの保存済みの設定（ハッシュなど）を送り、最短手数の確認に必要な設定（スレッド数は1）だけ上書きする
     void externalUsesSavedEngineOptions()
@@ -578,12 +586,13 @@ private slots:
         // KomoringHeights 1.1.0 は、複数スレッドのまま続けて問い合わせると同じ局面への答えが変わる
         qputenv("SHOGI_TEST_EXPECT_THREADS", "1");
         qputenv("SHOGI_TEST_EXPECT_HASH", "1024");
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
-        QSignalSpy spy(&analyzer, &TsumePositionAnalyzer::finished);
-        analyzer.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 5000);
-        QTRY_COMPARE_WITH_TIMEOUT(spy.size(), 1, 10000);
-        const auto result = qvariant_cast<TsumeEvaluation>(spy.first()[0]);
+        TsumeAnalysisService::Slot slot;
+        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        QList<TsumeEvaluation> results;
+        slot.evaluate(QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1"), 5000, false,
+                      [&results](const TsumeEvaluation& r) { results.append(r); });
+        QTRY_COMPARE_WITH_TIMEOUT(results.size(), 1, 10000);
+        const auto result = results.first();
         QCOMPARE(result.status, TsumeEvaluation::Status::Mate);
 
         settings.remove(QString::fromLatin1(EnginesGroupName));
@@ -613,35 +622,36 @@ private slots:
     }
     void externalCancellationAndCacheValidation()
     {
-        TsumePositionAnalyzer analyzer;
+        TsumeAnalysisService::Slot slot;
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
         const QString sfen = QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1");
-        analyzer.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), &store);
+        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), &cache);
         const auto id = TsumeCollection::positionId(sfen);
-        store.cache(id, analyzer.engineKey(), {TsumeEvaluation::Status::Mate, 1, {QStringLiteral("R*9i")}, {}});
-        QSignalSpy spy(&analyzer, &TsumePositionAnalyzer::finished);
-        analyzer.evaluate(sfen, 3000);
-        QTRY_COMPARE(spy.size(), 1);
-        auto result = qvariant_cast<TsumeEvaluation>(spy.takeFirst()[0]);
+        cache.cache(id, slot.engineKey(), {TsumeEvaluation::Status::Mate, 1, {QStringLiteral("R*9i")}, {}});
+        QList<TsumeEvaluation> results;
+        const auto onResult = [&results](const TsumeEvaluation& r) { results.append(r); };
+        slot.evaluate(sfen, 3000, false, onResult);
+        QTRY_COMPARE(results.size(), 1);
+        auto result = results.takeFirst();
         QCOMPARE(result.status, TsumeEvaluation::Status::Mate);
         QVERIFY(TsumeCollection::validMateLine(sfen, result.pv)); // 壊れたキャッシュを再検証
-        analyzer.evaluate(sfen, 3000);
-        analyzer.cancel(); // キャッシュの非同期配信も取り消す
+        slot.evaluate(sfen, 3000, false, onResult);
+        slot.cancel(); // キャッシュの非同期配信も取り消す
         QTest::qWait(20);
-        QVERIFY(spy.isEmpty());
-        store.removeCached(id, analyzer.engineKey());
+        QVERIFY(results.isEmpty());
+        cache.removeCached(id, slot.engineKey());
         qputenv("SHOGI_TEST_MATE_MODE", "slow");
-        analyzer.evaluate(sfen, 3000);
+        slot.evaluate(sfen, 3000, false, onResult);
         QTest::qWait(50);
-        analyzer.cancel();
+        slot.cancel();
         qunsetenv("SHOGI_TEST_MATE_MODE");
-        analyzer.evaluate(sfen, 3000);
-        QTRY_COMPARE(spy.size(), 1);
-        QCOMPARE(qvariant_cast<TsumeEvaluation>(spy.first()[0]).status, TsumeEvaluation::Status::Mate);
+        slot.evaluate(sfen, 3000, false, onResult);
+        QTRY_COMPARE(results.size(), 1);
+        QCOMPARE(results.first().status, TsumeEvaluation::Status::Mate);
         QTest::qWait(2100);
-        QCOMPARE(spy.size(), 1); // 古い応答が新局面に届かない
+        QCOMPARE(results.size(), 1); // 古い応答が新局面に届かない
     }
     void externalDefense_data()
     {
@@ -686,12 +696,12 @@ private slots:
         // 判定器が返した手順の上の手は応手を問い合わせないので、手順にない別解（金打ちと飛車打ちの
         // どちらでも5手で詰む問題）で応手の判定を起こす。
         const auto& problem = problems[1];
-        TsumePositionAnalyzer analyzer;
-        analyzer.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
-        QSignalSpy lines(&analyzer, &TsumePositionAnalyzer::finished);
-        analyzer.evaluate(problem.sfen, 10000, true);
+        TsumeAnalysisService::Slot slot;
+        slot.configure(QStringLiteral(MOCK_MATE_EXECUTABLE), nullptr);
+        QList<TsumeEvaluation> lines;
+        slot.evaluate(problem.sfen, 10000, true, [&lines](const TsumeEvaluation& r) { lines.append(r); });
         QTRY_COMPARE_WITH_TIMEOUT(lines.size(), 1, 15000);
-        const QString known = qvariant_cast<TsumeEvaluation>(lines.first()[0]).pv.value(0);
+        const QString known = lines.first().pv.value(0);
         QVERIFY(known == QStringLiteral("G*9g") || known == QStringLiteral("R*9g"));
         const QString alternative = known == QStringLiteral("G*9g") ? QStringLiteral("R*9g") : QStringLiteral("G*9g");
 
@@ -869,11 +879,11 @@ private slots:
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QCOMPARE(TsumeCollection::verifiedMateLength(contents, parsed), 31);
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeEvaluationCache store(data.path());
         QVERIFY(store.open());
         // 手順が分かっていると応手を探索しない（verifiedLineRepliesWithoutSearch）ので、
         // 検証済みの問題集としては登録せず、手数だけを判定済みにして内蔵探索に応手を決めさせる。
-        const QString engineKey = TsumePositionAnalyzer().engineKey();
+        const QString engineKey = TsumeAnalysisService::computeEngineKey({});
         for (int problemIndex : {0, 13, 275}) {
             store.cache(parsed.positionIds[problemIndex], engineKey, {TsumeEvaluation::Status::Mate, 31, {}, {}});
         }
@@ -922,9 +932,10 @@ private slots:
         const auto contents = file.readAll();
         const auto parsed = TsumeCollection::parse(QString::fromUtf8(contents));
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(contents, parsed);
+        TsumeProgressRepository repo(data.path());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(repo.open() && cache.open());
+        cache.setVerifiedCollection(contents, parsed);
         const auto& problem = parsed.problems[34];
         const QStringList& line = problem.referenceMoves;
         QCOMPARE(line.size(), 31);
@@ -932,7 +943,7 @@ private slots:
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
-        session.configureEngine({}, &store);
+        session.configureEngine({}, &cache, &repo);
         // 探索に進めば必ず時間切れになる判定時間
         session.setTimeLimit(100);
         QSignalSpy positions(&session, &TsumeGameSession::positionChanged);
@@ -965,15 +976,15 @@ private slots:
         QCOMPARE(session.state(), State::Solved);
         QCOMPARE(outcomes.size(), 1);
         QCOMPARE(qvariant_cast<TsumeGameSession::Outcome>(outcomes.first()[0]), TsumeGameSession::Outcome::Solved);
-        QCOMPARE(store.progress(parsed.positionIds[34]).solves, 1);
+        QCOMPARE(repo.progress(parsed.positionIds[34]).solves, 1);
     }
     /// 手順が分かっていても、手順を外れた手は探索で判定する。外れた後は手順の応手を使わない。
     void knownLineDeviationIsSearched()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
+        TsumeEvaluationCache store(data.path());
         QVERIFY(store.open());
-        const QString engineKey = TsumePositionAnalyzer().engineKey();
+        const QString engineKey = TsumeAnalysisService::computeEngineKey({});
         for (const auto& problem : std::as_const(problems)) {
             store.cache(TsumeCollection::positionId(problem.sfen), engineKey,
                         {TsumeEvaluation::Status::Mate, 5, problem.referenceMoves, {}});
@@ -1039,21 +1050,23 @@ private slots:
             QVERIFY(extKey1.startsWith(QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")));
         }
 
-        // 共有サービス上の2つの解析器: 片方をキャンセルしても他方の結果が正しく届くこと
+        // 共有サービス上の2つの解析スロット: 片方をキャンセルしても他方の結果が正しく届くこと
         TsumeAnalysisService shared;
         shared.configure({}, nullptr);
-        TsumePositionAnalyzer a1(&shared);
-        TsumePositionAnalyzer a2(&shared);
-        QSignalSpy spy1(&a1, &TsumePositionAnalyzer::finished);
-        QSignalSpy spy2(&a2, &TsumePositionAnalyzer::finished);
+        TsumeAnalysisService::Slot a1(&shared);
+        TsumeAnalysisService::Slot a2(&shared);
+        QList<TsumeEvaluation> res1List;
+        QList<TsumeEvaluation> res2List;
         a1.evaluate(problems[0].sfen, 5000, TsumeEvaluation::DetailLevel::LengthOnly,
-                    TsumeAnalysisService::Priority::Background);
+                    TsumeAnalysisService::Priority::Background,
+                    [&res1List](const TsumeEvaluation& r) { res1List.append(r); });
         a2.evaluate(problems[1].sfen, 5000, TsumeEvaluation::DetailLevel::FullLine,
-                    TsumeAnalysisService::Priority::Interactive);
+                    TsumeAnalysisService::Priority::Interactive,
+                    [&res2List](const TsumeEvaluation& r) { res2List.append(r); });
         a1.cancel();
-        QTRY_COMPARE_WITH_TIMEOUT(spy2.count(), 1, 10000);
-        QCOMPARE(spy1.count(), 0);
-        const auto res2 = qvariant_cast<TsumeEvaluation>(spy2.first().first());
+        QTRY_COMPARE_WITH_TIMEOUT(res2List.size(), 1, 10000);
+        QCOMPARE(res1List.size(), 0);
+        const auto res2 = res2List.first();
         QCOMPARE(res2.status, TsumeEvaluation::Status::Mate);
         QCOMPARE(res2.plies, 5);
         QCOMPARE(res2.pv.size(), 5);
@@ -1087,14 +1100,14 @@ private slots:
         // TsumeProgressRepository のシグナル発火と WAL / user_version
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        TsumeProgressStore store(dir.path(), dir.path());
-        QVERIFY(store.open());
-        QSignalSpy changedSpy(store.repository(), &TsumeProgressRepository::progressChanged);
-        QSignalSpy resetSpy(store.repository(), &TsumeProgressRepository::progressReset);
-        QVERIFY(store.recordAttempt(parsed.positionIds[0]));
+        TsumeProgressRepository repo(dir.path());
+        QVERIFY(repo.open());
+        QSignalSpy changedSpy(&repo, &TsumeProgressRepository::progressChanged);
+        QSignalSpy resetSpy(&repo, &TsumeProgressRepository::progressReset);
+        QVERIFY(repo.recordAttempt(parsed.positionIds[0]));
         QCOMPARE(changedSpy.count(), 1);
         QCOMPARE(changedSpy.first().first().toString(), parsed.positionIds[0]);
-        QVERIFY(store.resetProgress({parsed.positionIds[0]}));
+        QVERIFY(repo.resetProgress({parsed.positionIds[0]}));
         QCOMPARE(resetSpy.count(), 1);
 
         // TsumeCollectionWriter::Appender の初回ヘッダ・追記・line 統一

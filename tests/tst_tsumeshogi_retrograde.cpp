@@ -4,14 +4,13 @@
 #include <QtTest>
 
 #include "clicommandspecs.h"
-#include "tsumecandidatejob.h"
+#include "tsumecertificationpipeline.h"
 #include "tsumecollection.h"
 #include "tsumeexonsplicer.h"
 #include "tsumefirstmovecheck.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
 #include "tsumelinemetrics.h"
-#include "tsumelocalscreen.h"
 #include "tsumelocalsolver.h"
 #include "tsumematecache.h"
 #include "tsumepositionedits.h"
@@ -23,7 +22,7 @@
 #include "tsumeretrogradeportfolio.h"
 #include "tsumeshogisettings.h"
 #include "tsumeshogiverifier.h"
-#include "tsumestrictcertifier.h"
+#include "tsumesplicerunner.h"
 
 #include <position.h>
 #include <tsume.h>
@@ -80,7 +79,7 @@ MateAnswer solveWithHayanagi(const QString& sfen, int maxPlies = 7)
     return {MateAnswer::Kind::Mate, pv};
 }
 
-void driveCertifier(TsumeStrictCertifier& cert, int maxSteps = 5000, int maxPlies = 7)
+void driveCertifier(TsumeCertificationPipeline& cert, int maxSteps = 5000, int maxPlies = 7)
 {
     for (int i = 0; i < maxSteps && !cert.isDone(); ++i) {
         const auto query = cert.nextQuery();
@@ -498,64 +497,49 @@ private slots:
     {
         // 1. 最終手余詰あり局面：厳密（allowFinal=false）は Multiple で棄却、許容（true）は Certified
         {
-            TsumeStrictCertifier::Settings s;
-            s.targetMoves = 3;
-            s.allowFinalMoveAlternatives = false;
-            s.requireNoSurplus = true;
-            TsumeStrictCertifier cert(kFinalTwo3, s);
+            const auto p = TsumeCertificationPipeline::Policy::strict(3, 1800000, 15000, false, true);
+            TsumeCertificationPipeline cert(kFinalTwo3, p);
             driveCertifier(cert);
-            QCOMPARE(cert.stage(), TsumeStrictCertifier::Stage::Rejected);
-            QCOMPARE(cert.rejectionReason(), TsumeStrictCertifier::RejectionReason::Multiple);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Rejected);
+            QCOMPARE(cert.rejectionReason(), TsumeCertificationPipeline::RejectionReason::Multiple);
         }
         {
-            TsumeStrictCertifier::Settings s;
-            s.targetMoves = 3;
-            s.allowFinalMoveAlternatives = true;
-            s.requireNoSurplus = true;
-            TsumeStrictCertifier cert(kFinalTwo3, s);
+            const auto p = TsumeCertificationPipeline::Policy::strict(3, 1800000, 15000, true, true);
+            TsumeCertificationPipeline cert(kFinalTwo3, p);
             driveCertifier(cert);
-            QCOMPARE(cert.stage(), TsumeStrictCertifier::Stage::Certified);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Certified);
             QVERIFY(cert.outcome().has_value());
             QCOMPARE(cert.outcome()->pv.size(), 3);
         }
 
         // 2. 駒余りあり局面（1手・3手）：requireNoSurplus=true で Surplus 棄却
         {
-            TsumeStrictCertifier::Settings s;
-            s.targetMoves = 1;
-            s.allowFinalMoveAlternatives = false;
-            s.requireNoSurplus = true;
-            TsumeStrictCertifier cert(kSurplus1, s);
+            const auto p = TsumeCertificationPipeline::Policy::strict(1, 1800000, 15000, false, true);
+            TsumeCertificationPipeline cert(kSurplus1, p);
             driveCertifier(cert);
-            QCOMPARE(cert.stage(), TsumeStrictCertifier::Stage::Rejected);
-            QCOMPARE(cert.rejectionReason(), TsumeStrictCertifier::RejectionReason::Surplus);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Rejected);
+            QCOMPARE(cert.rejectionReason(), TsumeCertificationPipeline::RejectionReason::Surplus);
         }
         {
-            TsumeStrictCertifier::Settings s;
-            s.targetMoves = 3;
-            s.allowFinalMoveAlternatives = true;
-            s.requireNoSurplus = true;
-            TsumeStrictCertifier cert(kSurplus3, s);
+            const auto p = TsumeCertificationPipeline::Policy::strict(3, 1800000, 15000, true, true);
+            TsumeCertificationPipeline cert(kSurplus3, p);
             driveCertifier(cert);
-            QCOMPARE(cert.stage(), TsumeStrictCertifier::Stage::Rejected);
-            QCOMPARE(cert.rejectionReason(), TsumeStrictCertifier::RejectionReason::Surplus);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Rejected);
+            QCOMPARE(cert.rejectionReason(), TsumeCertificationPipeline::RejectionReason::Surplus);
         }
 
         // 3. 不要駒付き局面（kUnique1Decorated）：不要駒1三歩が自動除去されて Certified
         {
             const QString normDecorated = TsumeRetrogradeOps::normalizeProblemSfen(kUnique1Decorated, true);
-            TsumeStrictCertifier::Settings s;
-            s.targetMoves = 1;
-            s.allowFinalMoveAlternatives = false;
-            s.requireNoSurplus = true;
-            TsumeStrictCertifier cert(normDecorated, s);
+            const auto p = TsumeCertificationPipeline::Policy::strict(1, 1800000, 15000, false, true);
+            TsumeCertificationPipeline cert(normDecorated, p);
             driveCertifier(cert);
-            QCOMPARE(cert.stage(), TsumeStrictCertifier::Stage::Certified);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Certified);
             QVERIFY(cert.outcome().has_value());
             QVERIFY(cert.outcome()->removedPieces >= 1);
             QCOMPARE(cert.outcome()->pv, QStringList{QStringLiteral("N*2c")});
             // 最終局面から1枚でも除くと1手詰にならないこと
-            for (const QString& rem : TsumeCandidateJob::onePieceRemovedPositions(cert.outcome()->sfen)) {
+            for (const QString& rem : TsumePositionOps::onePieceRemovedSfens(cert.outcome()->sfen)) {
                 const auto ans = solveWithHayanagi(rem, 3);
                 QVERIFY(ans.kind != MateAnswer::Kind::Mate || ans.pv.size() != 1);
             }
@@ -565,12 +549,9 @@ private slots:
     void strictCertifierCheckpointResumeReachesSameVerdict()
     {
         const QString normDecorated = TsumeRetrogradeOps::normalizeProblemSfen(kUnique1Decorated, true);
-        TsumeStrictCertifier::Settings s;
-        s.targetMoves = 1;
-        s.allowFinalMoveAlternatives = false;
-        s.requireNoSurplus = true;
+        const auto p = TsumeCertificationPipeline::Policy::strict(1, 1800000, 15000, false, true);
 
-        TsumeStrictCertifier first(normDecorated, s);
+        TsumeCertificationPipeline first(normDecorated, p);
         // 2クエリだけ進めて途中保存
         for (int i = 0; i < 2 && !first.isDone(); ++i) {
             const auto q = first.nextQuery();
@@ -581,10 +562,10 @@ private slots:
         const QJsonObject saved = first.toJson();
 
         // 復元して最後まで完走
-        auto restored = TsumeStrictCertifier::fromJson(saved, s);
+        auto restored = TsumeCertificationPipeline::fromJson(saved, p);
         QVERIFY(restored != nullptr);
         driveCertifier(*restored);
-        QCOMPARE(restored->stage(), TsumeStrictCertifier::Stage::Certified);
+        QCOMPARE(restored->stage(), TsumeCertificationPipeline::Stage::Certified);
         QVERIFY(restored->outcome().has_value());
         QCOMPARE(restored->outcome()->pv, QStringList{QStringLiteral("N*2c")});
     }
@@ -593,8 +574,7 @@ private slots:
     {
         // 途中保存は人から受け取ることもある。不要駒の検査の途中から続けるのは、基の局面と目標手数の
         // 詰み手順が確かめられたときだけで、1枚除いた候補は基の局面から作り直す（空の一覧ですぐ採択しない）
-        TsumeStrictCertifier::Settings s;
-        s.targetMoves = 1;
+        const auto p = TsumeCertificationPipeline::Policy::strict(1);
         const QString base = TsumeRetrogradeOps::normalizeProblemSfen(kUnique1Decorated, true);
         QVERIFY(!base.isEmpty());
 
@@ -604,21 +584,21 @@ private slots:
         json[QStringLiteral("base_sfen")] = base + QStringLiteral("\nposition startpos moves 7g7f");
         json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("NOT-A-MOVE")};
         json[QStringLiteral("trim_positions")] = QJsonArray{};
-        auto forged = TsumeStrictCertifier::fromJson(json, s);
+        auto forged = TsumeCertificationPipeline::fromJson(json, p);
         QVERIFY(forged != nullptr);
-        QCOMPARE(forged->stage(), TsumeStrictCertifier::Stage::CheckBase);
+        QCOMPARE(forged->stage(), TsumeCertificationPipeline::Stage::CheckBase);
 
         json[QStringLiteral("base_sfen")] = base;
         json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("N*2c")};
-        auto resumed = TsumeStrictCertifier::fromJson(json, s);
+        auto resumed = TsumeCertificationPipeline::fromJson(json, p);
         QVERIFY(resumed != nullptr);
-        QCOMPARE(resumed->stage(), TsumeStrictCertifier::Stage::TrimProbe);
+        QCOMPARE(resumed->stage(), TsumeCertificationPipeline::Stage::TrimProbe);
         QCOMPARE(resumed->trimTotal(), static_cast<int>(TsumePositionOps::onePieceRemovedSfens(base).size()));
         QVERIFY(resumed->trimTotal() > 0);
 
         // 問題の局面として読めない候補は戻さない
         json[QStringLiteral("candidate_sfen")] = QStringLiteral("<b>not a position</b>");
-        QVERIFY(TsumeStrictCertifier::fromJson(json, s) == nullptr);
+        QVERIFY(TsumeCertificationPipeline::fromJson(json, p) == nullptr);
     }
 
     void checkpointRestoreDropsInvalidBeamState()
@@ -778,13 +758,10 @@ private slots:
         QVERIFY(QFile::exists(checkpoint));
 
         // 独立検証：全主手順完全一意（最終手も含む）・駒余りなし・不要駒なし
-        TsumeStrictCertifier::Settings verifyCfg;
-        verifyCfg.targetMoves = 5;
-        verifyCfg.allowFinalMoveAlternatives = false;
-        verifyCfg.requireNoSurplus = true;
-        TsumeStrictCertifier independent(foundSfen, verifyCfg);
+        const auto verifyPolicy = TsumeCertificationPipeline::Policy::strict(5, 1800000, 15000, false, true);
+        TsumeCertificationPipeline independent(foundSfen, verifyPolicy);
         driveCertifier(independent, 5000, 7);
-        QCOMPARE(independent.stage(), TsumeStrictCertifier::Stage::Certified);
+        QCOMPARE(independent.stage(), TsumeCertificationPipeline::Stage::Certified);
         QVERIFY(independent.outcome().has_value());
         QCOMPARE(independent.outcome()->removedPieces, 0); // すでに不要駒ゼロであること
 
@@ -981,11 +958,13 @@ private slots:
     void screenCandidateExtractsPvForLongTarget()
     {
         std::mt19937_64 rng(42);
+        std::atomic_bool stop{false};
         MateAnswer solved;
+        TsumeLocalSolver solver;
         // 目標25手設定で3手詰足場（kFinalTwo3）をふるい分けた際、PVが正しく抽出され Solved になること
-        const auto outcome = TsumeLocalScreen::screenCandidate(
-            kFinalTwo3, 25, 3, 1, false, 1000, rng, &solved);
-        QCOMPARE(outcome, TsumeLocalScreen::Outcome::Solved);
+        const auto outcome = solver.screenForRetrograde(
+            kFinalTwo3, 25, 3, 1, false, 1000, rng, stop, &solved);
+        QCOMPARE(outcome, TsumeLocalSolver::RetrogradeOutcome::Solved);
         QCOMPARE(solved.kind, MateAnswer::Kind::Mate);
         QCOMPARE(solved.pv.size(), 3);
         QVERIFY(TsumeCollection::validMateLine(kFinalTwo3, solved.pv));
@@ -2172,6 +2151,151 @@ private slots:
             }
         }
         QVERIFY(sawOffFlags);
+    }
+
+    void localStrictDriveCertifierBoundaries()
+    {
+        TsumeLocalSolver solver;
+        std::atomic_bool stop{false};
+
+        // 1. TooLong は TsumeMateCache を絶対不詰で汚染しないこと（3手詰を1手上限で探索 → TooLong → WrongLength）
+        {
+            TsumeMateCache sharedCache(1024);
+            const auto policy = TsumeCertificationPipeline::Policy::localStrict(1, 0, 0, 1500, false, false);
+            TsumeCertificationPipeline cert(kFinalTwo3, policy);
+            cert.attachSharedCache(&sharedCache);
+            solver.driveCertifier(cert, 1500, stop);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Rejected);
+            QCOMPARE(cert.rejectionReason(), TsumeCertificationPipeline::RejectionReason::WrongLength);
+            QCOMPARE(sharedCache.size(), std::size_t{0});
+        }
+
+        // 2. 範囲ターゲット [3, 7] で 3 手詰が認定され resolvedTargetMoves() == 3 となること
+        {
+            const auto policy = TsumeCertificationPipeline::Policy::localStrict(0, 3, 7, 1500, true, false);
+            TsumeCertificationPipeline cert(kFinalTwo3, policy);
+            solver.driveCertifier(cert, 1500, stop);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Certified);
+            QCOMPARE(cert.resolvedTargetMoves(), 3);
+            QVERIFY(cert.outcome().has_value());
+            QCOMPARE(cert.outcome()->pv.size(), 3);
+            QVERIFY(TsumeCollection::validMateLine(cert.outcome()->sfen, cert.outcome()->pv));
+        }
+
+        // 3. 1手詰の根局面で2通りの即詰（2c1b / 1c1b）がある場合、allowFinalMoveAlternatives=true でも Multiple 棄却すること
+        {
+            const QString rootTwoMates1 = QStringLiteral("7nk/9/7GG/9/9/9/9/9/9 b 2r2b2g4s3n4l18p 1");
+            const auto policy = TsumeCertificationPipeline::Policy::localStrict(1, 0, 0, 1500, true, false);
+            TsumeCertificationPipeline cert(rootTwoMates1, policy);
+            solver.driveCertifier(cert, 1500, stop);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::Rejected);
+            QCOMPARE(cert.rejectionReason(), TsumeCertificationPipeline::RejectionReason::Multiple);
+            QVERIFY(cert.cookInfo().has_value());
+            QCOMPARE(cert.cookInfo()->ply, 0);
+        }
+
+        // 4. TrimProbe で TooLong を受けた除去候補は必要駒としてスキップされ、キャッシュを汚染しないこと
+        {
+            TsumeMateCache sharedCache(1024);
+            const auto policy = TsumeCertificationPipeline::Policy::localStrict(1, 0, 0, 1500, false, false);
+            TsumeCertificationPipeline cert(kUnique1Decorated, policy);
+            cert.attachSharedCache(&sharedCache);
+            // CheckBase
+            auto q = cert.nextQuery();
+            QVERIFY(q.has_value());
+            QCOMPARE(q->maxPlies, 1);
+            cert.submit({MateAnswer::Kind::Mate, {QStringLiteral("N*2c")}}, 1);
+            // VerifyBase を内蔵ドライバの手動回答で完走（全王手後の応答は即詰または不詰）
+            while (!cert.isDone() && cert.stage() == TsumeCertificationPipeline::Stage::VerifyBase) {
+                auto vq = cert.nextQuery();
+                if (!vq) continue;
+                cert.submit(solveWithHayanagi(vq->sfen, 5), 1);
+            }
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::TrimProbe);
+            const auto tq = cert.nextQuery();
+            QVERIFY(tq.has_value());
+            QCOMPARE(tq->maxPlies, 1);
+            const QString trimSfen = tq->sfen;
+            const std::size_t cacheBefore = sharedCache.size();
+            cert.submit({MateAnswer::Kind::TooLong, {}}, 1);
+            QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::TrimProbe);
+            QCOMPARE(sharedCache.size(), cacheBefore);
+            QVERIFY(sharedCache.find(trimSfen.toStdString()) == nullptr);
+        }
+    }
+
+    void spliceRunnerDirectUnverifiedAndVerified()
+    {
+        const QString donorLeft = QStringLiteral(
+            "9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h");
+        const QString suffixRight = QStringLiteral(
+            "9/9/9/9/9/9/5+SS2/9/6Ggk b S2r2b2gs4n4l18p 1 moves S*2h 1i1h 3i2i 1h2i G*1i 2i3h 4g4h");
+        std::atomic_bool stop{false};
+
+        // 1. 未検証モードの直接呼び出し
+        {
+            TsumeSpliceRunner::Config cfg;
+            cfg.minTargetMoves = 9;
+            cfg.maxTargetMoves = 15;
+            cfg.maxPositions = 2;
+            cfg.verify = false;
+            cfg.rngSeed = 42;
+            cfg.suffixLines = {suffixRight};
+            cfg.donorLines = {donorLeft};
+
+            TsumeSpliceRunner runner(cfg);
+            bool startedCalled = false;
+            QList<TsumeSpliceRunner::FoundRecord> found;
+            TsumeSpliceRunner::Callbacks cb;
+            cb.onStarted = [&](const TsumeSpliceRunner::IndexSummary& s) {
+                startedCalled = true;
+                QCOMPARE(s.suffixes, 1);
+                QVERIFY(s.exons > 0);
+            };
+            cb.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
+                found.append(rec);
+                return true;
+            };
+            const TsumeSpliceRunner::Stats st = runner.run(stop, cb);
+            QVERIFY(startedCalled);
+            QVERIFY(!st.abortedByCallback);
+            QVERIFY(!found.isEmpty());
+            QCOMPARE(st.found, found.size());
+            QVERIFY(!found.first().verified);
+        }
+
+        // 2. 厳密検証モードの直接呼び出し（TsumeCertificationPipeline + TsumeLocalSolver::driveCertifier 経由）
+        {
+            TsumeSpliceRunner::Config cfg;
+            cfg.minTargetMoves = 9;
+            cfg.maxTargetMoves = 15;
+            cfg.maxPositions = 2;
+            cfg.verify = true;
+            cfg.verifyTimeoutMs = 1500;
+            cfg.allowFinalMoveAlternatives = false;
+            cfg.requireNoSurplus = true;
+            cfg.rngSeed = 42;
+            cfg.suffixLines = {suffixRight};
+            cfg.donorLines = {donorLeft};
+
+            TsumeSpliceRunner runner(cfg);
+            QList<TsumeSpliceRunner::FoundRecord> found;
+            TsumeSpliceRunner::Callbacks cb;
+            cb.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
+                found.append(rec);
+                return true;
+            };
+            const TsumeSpliceRunner::Stats st = runner.run(stop, cb);
+            QVERIFY(!st.abortedByCallback);
+            QVERIFY(!found.isEmpty());
+            QCOMPARE(st.found, found.size());
+            for (const auto& rec : found) {
+                QVERIFY(rec.verified);
+                QVERIFY(rec.plies >= 9 && rec.plies <= 15);
+                QVERIFY(rec.pv.size() == rec.plies);
+                QVERIFY(TsumeCollection::validMateLine(rec.sfen, rec.pv));
+            }
+        }
     }
 
     void komoringRetrogradeIntegration()

@@ -36,6 +36,29 @@ struct SaveTarget {
     const char* label;      ///< 保存ダイアログの絞り込みの見出し（翻訳前。文脈は "KifuFileFilter"）
 };
 
+/// 形式の書き出しが書けるもの（終局の行は KifuExport::writesTerminal）。形式ごとの知識をここへ集約する
+struct ExportCapabilities {
+    bool variations = false;  ///< 変化（書けない形式は本譜だけを書く）
+    bool times = false;       ///< 消費時間
+    bool comments = false;    ///< コメント（開始局面のコメントを含む）
+    bool bookmarks = false;   ///< しおり
+};
+
+/// 形式ごとのメタデータ（開くダイアログの絞り込み・追加拡張子・UTF-8 BOM・書き出し能力）
+struct FormatDescriptor {
+    KifuFormat format;
+    const char* openFilterLabel = nullptr;  ///< 開くダイアログの絞り込み見出し（開けない形式は nullptr）
+    const char* extraReadSuffix = nullptr;  ///< 読むだけの追加拡張子（JKF の "json" など）
+    bool isFileFormat = true;               ///< ファイルとして読み書きできるか（Bod のみ false）
+    bool needsUtf8Bom = false;              ///< UTF-8 保存時に BOM を付けるか（KIF・KI2）
+    ExportCapabilities exportCapabilities;
+};
+
+/// format のメタデータ
+const FormatDescriptor& descriptor(KifuFormat format);
+/// 開くダイアログの絞り込みに並べる形式のメタデータ（表示順）
+const QList<FormatDescriptor>& openFilterDescriptors();
+
 /// 形式の名前（"kif" "ki2" "csa" "jkf" "usi" "usen" "sfen"。"kifu" も読む）。CLI・自動化 API の引数に使う
 std::optional<KifuFormat> fromName(const QString& name);
 QString name(KifuFormat format);

@@ -5,6 +5,7 @@
 #include <QStringEncoder>
 #include "shogiposition.h"
 #include "csaformatter.h"
+#include "csalexer.h"
 #include "handicaps.h"
 #include "kiflinebuilder.h"
 
@@ -621,10 +622,10 @@ private slots:
     void tooManyMovesFailsToLoad()
     {
         const QString usi = QStringLiteral("position startpos moves ")
-            + QStringLiteral("5i5h 5a5b 5h5i 5b5a ").repeated(KifMoveBudget::kMaxMoves / 4 + 1);
+            + QStringLiteral("5i5h 5a5b 5h5i 5b5a ").repeated(ParseContext::kMaxMoves / 4 + 1);
         const auto loaded = KifuLoadParser::parseText(usi);
         QVERIFY(!loaded.success);
-        QVERIFY2(loaded.error.contains(QString::number(KifMoveBudget::kMaxMoves)), qPrintable(loaded.error));
+        QVERIFY2(loaded.error.contains(QString::number(ParseContext::kMaxMoves)), qPrintable(loaded.error));
     }
 
     /// 指した後の局面の文字列は必ず読める（手数の上限で止め、行き所のない段には打たせない）
@@ -970,6 +971,33 @@ private slots:
         bool foundName = false;
         for (const auto& item : loaded.gameInfo) foundName = foundName || item.value == QStringLiteral("先手太郎");
         QVERIFY(foundName);
+    }
+
+    /// ParseContext のキャンセルフラグがパーサ内部ループへ伝播して即座に中断する
+    void parseContextCancelsDuringParsing()
+    {
+        const QString usi = QStringLiteral("position startpos moves ")
+            + QStringLiteral("5i5h 5a5b 5h5i 5b5a ").repeated(500);
+        CancelFlag cancel = makeCancelFlag();
+        cancel->store(true, std::memory_order_relaxed);
+        ParseContext ctx;
+        ctx.cancel = cancel;
+        ParseOptions opts;
+        opts.context = &ctx;
+        const KifuParseOutcome out = UsiToSfenConverter::parse(usi, opts);
+        QVERIFY(!out.success);
+        QVERIFY(ctx.canceled);
+        QCOMPARE(ctx.movesUsed, 0);
+    }
+
+    /// CSA 消費時間トークンの小数部に符号や非数字がある場合は無効として拒否する
+    void csaTimeTokenRejectsMalformedFraction()
+    {
+        QCOMPARE(CsaLexer::parseTimeTokenMs(QStringLiteral("T1.-5")), std::nullopt);
+        QCOMPARE(CsaLexer::parseTimeTokenMs(QStringLiteral("T1.+5")), std::nullopt);
+        QCOMPARE(CsaLexer::parseTimeTokenMs(QStringLiteral("T1.5a")), std::nullopt);
+        QCOMPARE(CsaLexer::parseTimeTokenMs(QStringLiteral("T+1")), std::nullopt);
+        QCOMPARE(CsaLexer::parseTimeTokenMs(QStringLiteral("T1.25")), std::optional<qint64>(1250));
     }
 };
 

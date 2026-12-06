@@ -134,18 +134,26 @@ std::optional<qint64> parseTimeTokenMs(const QString& token)
     // 1手の消費時間の上限（秒。約115日）。これを超える値・負の値は読めない値にする
     // （ミリ秒への換算と累計で桁あふれさせない。セキュリティ監査 S13）
     constexpr qint64 kMaxSeconds = 10'000'000;
+    const auto allAsciiDigits = [](QStringView s) {
+        for (const QChar c : s) {
+            if (c < QLatin1Char('0') || c > QLatin1Char('9')) return false;
+        }
+        return true;
+    };
     if (!token.startsWith(QLatin1Char('T'))) return std::nullopt;
     const QString t = token.mid(1).trimmed();
     if (t.isEmpty()) return std::nullopt;
 
     const qsizetype dot = t.indexOf(QLatin1Char('.'));
     if (dot < 0) {
+        if (!allAsciiDigits(t)) return std::nullopt;
         bool ok = false; const qint64 sec = t.toLongLong(&ok);
         if (!ok || sec < 0 || sec > kMaxSeconds) return std::nullopt;
         return sec * 1000;
     }
     const QString secPart = t.left(dot);
     const QString msPart  = t.mid(dot + 1);
+    if (secPart.isEmpty() || !allAsciiDigits(secPart) || !allAsciiDigits(msPart)) return std::nullopt;
     bool okS = false, okM = false;
     const qint64 sec = secPart.toLongLong(&okS);
     if (!okS || sec < 0 || sec > kMaxSeconds) return std::nullopt;
@@ -166,47 +174,26 @@ namespace CsaLexer {
 
 namespace {
 
-// P行のトークン化（+XX/-XX/* 形式の9トークンに分割）
+// P行のトークン化（+XX/-XX/* 形式の9トークンを単一パスで切り出す）
 static QStringList tokenizePRow(const QString& raw)
 {
-    QString rest = raw.mid(2).trimmed();
-    rest.replace(QLatin1Char('\t'), QLatin1Char(' '));
-
-    // 正規化：+/-/* の前後にスペースを挿入
-    QString norm; norm.reserve(rest.size() * 2);
+    const QStringView rest = QStringView(raw).mid(2).trimmed();
+    QStringList tokens;
+    tokens.reserve(9);
     for (qsizetype i = 0; i < rest.size(); ++i) {
         const QChar c = rest.at(i);
-        if (c == QLatin1Char('+') || c == QLatin1Char('-') || c == QLatin1Char('*')) {
-            norm += QLatin1Char(' ');
-            norm += c;
-            if (c != QLatin1Char('*') && i + 2 < rest.size()) {
-                norm += rest.at(i + 1);
-                norm += rest.at(i + 2);
-                i += 2;
-            }
-            norm += QLatin1Char(' ');
-        } else {
-            norm += c;
-        }
-    }
-    QStringList toks = norm.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    if (toks.size() == 9) return toks;
-
-    // フォールバック：スペースなし密着形式を直接解析
-    QStringList ts; ts.reserve(9);
-    for (qsizetype j = 0; j < rest.size(); ++j) {
-        const QChar c = rest.at(j);
+        if (c == QLatin1Char(' ') || c == QLatin1Char('\t')) continue;
         if (c == QLatin1Char('*')) {
-            ts.append(QStringLiteral("*"));
+            tokens.append(QStringLiteral("*"));
         } else if (c == QLatin1Char('+') || c == QLatin1Char('-')) {
-            if (j + 2 < rest.size()) {
-                const QString t = QString(c) + rest.at(j + 1) + rest.at(j + 2);
-                ts.append(t);
-                j += 2;
-            }
+            if (i + 2 >= rest.size()) return {};
+            tokens.append(rest.mid(i, 3).toString());
+            i += 2;
+        } else {
+            return {};
         }
     }
-    return ts;
+    return tokens;
 }
 
 } // anonymous namespace

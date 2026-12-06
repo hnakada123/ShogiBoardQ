@@ -92,10 +92,10 @@ Scenario buildScenarioTree(KifuBranchTree& tree)
 struct UiHarness {
     KifuBranchTree tree;
     KifuNavigationState state{&tree};
-    KifuNavigationController nav{&state};
     LiveGameSession live{&tree, &state};
     AppActivityState activity;
     OperationPolicy policy{policyDeps(activity, live)};
+    KifuNavigationController nav;
     KifuRecordListModel recordModel{&tree};
     KifuBranchListModel branchModel{&tree};
     RecordPane recordPane{nullptr};
@@ -103,7 +103,8 @@ struct UiHarness {
     std::unique_ptr<KifuDisplayPresenter> display;
     Scenario scenario;
 
-    UiHarness()
+    explicit UiHarness(std::function<bool()> leaveGuard = {})
+        : nav(&state, makeGuards(&policy, std::move(leaveGuard)))
     {
         scenario = buildScenarioTree(tree);
         recordPane.setModels(&recordModel, &branchModel);
@@ -123,9 +124,15 @@ struct UiHarness {
                          &nav, &KifuNavigationController::selectBranchTreeNode);
         QObject::connect(&nav, &KifuNavigationController::navigationRejected,
                          display.get(), &KifuDisplayPresenter::refresh);
-        // 本体（MainWindowComposer::createMatchAndAnalysis）と同じく、移ってよい状態かを最初に確かめる
-        nav.setBrowseCheck(std::bind(&OperationPolicy::canBrowseRecord, &policy));
         display->refresh();
+    }
+
+    static KifuNavigationController::Guards makeGuards(const OperationPolicy* policy, std::function<bool()> leaveGuard)
+    {
+        KifuNavigationController::Guards g;
+        g.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, policy);
+        if (leaveGuard) g.leaveGuards.append(std::move(leaveGuard));
+        return g;
     }
 
     static OperationPolicy::Deps policyDeps(const AppActivityState& activity, const LiveGameSession& live)
@@ -520,14 +527,15 @@ private slots:
     void leaveGuard_recordReplacedDuringConfirmation()
     {
         const auto scenario = [](const std::function<void(UiHarness&)>& select) {
-            UiHarness h;
-            h.nav.goToPly(3);
             bool replaced = false;
-            h.nav.addLeaveGuard([&h, &replaced]() {
-                if (!replaced) h.tree.setRootSfen(kHirateSfen);
+            UiHarness* hp = nullptr;
+            UiHarness h([&hp, &replaced]() {
+                if (!replaced && hp) hp->tree.setRootSfen(kHirateSfen);
                 replaced = true;
                 return true;
             });
+            hp = &h;
+            h.nav.goToPly(3);
             select(h);
             QVERIFY(replaced);
             QCOMPARE(h.state.currentNode(), h.tree.root());
@@ -568,13 +576,11 @@ private slots:
     /// どの操作でも移らず、クリックで変わった強調も表示中の手に戻す
     void leaveGuard_cancelKeepsPositionAndHighlights()
     {
-        UiHarness h;
-        h.nav.goToPly(3);   // 3手目に分岐がある（本譜）
-        QCOMPARE(h.branchModel.currentHighlightRow(), 0);
-
         int asked = 0;
         bool allow = false;
-        h.nav.addLeaveGuard([&asked, &allow]() { ++asked; return allow; });
+        UiHarness h([&asked, &allow]() { ++asked; return allow; });
+        h.nav.goToPly(3);   // 3手目に分岐がある（本譜）
+        QCOMPARE(h.branchModel.currentHighlightRow(), 0);
 
         h.nav.onNextClicked();
         h.nav.onFirstClicked();
@@ -634,11 +640,10 @@ private slots:
     /// 表示中の手と手順が変わらなければ聞かない（監査 2026-11-01 F11）
     void selectPlyOnLine_asksBeforeLeaving()
     {
-        UiHarness h;
-        h.nav.goToPly(3);
         int asked = 0;
         bool allow = false;
-        h.nav.addLeaveGuard([&asked, &allow]() { ++asked; return allow; });
+        UiHarness h([&asked, &allow]() { ++asked; return allow; });
+        h.nav.goToPly(3);
 
         const int leaf = h.scenario.branchLeafNode->nodeId();
         h.nav.selectPlyOnLine(leaf, 4);

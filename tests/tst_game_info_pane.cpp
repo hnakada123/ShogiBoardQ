@@ -28,6 +28,7 @@
 #include "shogiclock.h"
 #include "kifubranchtree.h"
 #include "kifudocument.h"
+#include "pendingdocumenteditors.h"
 #include "kifuexport.h"
 #include "thinkingpanel.h"
 #include "thinkingtableview.h"
@@ -721,6 +722,16 @@ private slots:
         game.reset();
         QCOMPARE(view.chrome()->card(Turn::Black)->nameLabel()->fullText(), QStringLiteral("▲一郎"));
 
+        // CSA / P2P の対局中もローカル対局と同じく対局者の名前（usesActiveMatchNames）を優先する
+        for (const auto activeMatch : {AppActivityState::Activity::DuringCsaGame,
+                                       AppActivityState::Activity::DuringP2pGame}) {
+            ActivityLease netGame = activity.begin(activeMatch, &document);
+            QCOMPARE(view.chrome()->card(Turn::Black)->nameLabel()->fullText(), QStringLiteral("▲太郎"));
+            QCOMPARE(view.chrome()->card(Turn::White)->nameLabel()->fullText(), QStringLiteral("▽花子"));
+            netGame.reset();
+            QCOMPARE(view.chrome()->card(Turn::Black)->nameLabel()->fullText(), QStringLiteral("▲一郎"));
+        }
+
         // 対局後の「新規」でも前の対局者名を残さない
         document.startNew(SfenUtils::hirateSfen());
         QCOMPARE(view.chrome()->card(Turn::Black)->nameLabel()->fullText(), QStringLiteral("▲先手"));
@@ -735,11 +746,10 @@ private slots:
         KifuDocument document(&tree);
         GameInfoPane gameInfo;
         auto* controller = &gameInfo;
-        // 合成ルートと同じつなぎ方（mainwindowcomposer_wire.cpp）
-        KifuDocument::Hooks hooks;
-        hooks.commitPendingEdits = std::bind(&GameInfoPane::commitPendingEditor, controller);
-        hooks.hasPendingEdits = std::bind(&GameInfoPane::hasPendingEditor, controller);
-        document.addPendingEditor(hooks);
+        // 合成ルートと同じつなぎ方（mainwindowcomposer_wire.cpp の PendingDocumentEditors）
+        PendingDocumentEditors pendingEditors;
+        pendingEditors.add(controller, std::bind(&GameInfoPane::commitPendingEditor, controller),
+                           std::bind(&GameInfoPane::hasPendingEditor, controller));
         connect(&document, &KifuDocument::headerReset, controller, &GameInfoPane::setGameInfo);
         connect(&document, &KifuDocument::headerValueSet, controller, &GameInfoPane::updateGameInfoValue);
         connect(controller, &GameInfoPane::gameInfoEdited, &document, &KifuDocument::editHeader);
@@ -765,6 +775,7 @@ private slots:
         players.seat(Turn::Black).humanName = QStringLiteral("太郎");
         players.seat(Turn::White).humanName = QStringLiteral("花子");
         const QDateTime before = QDateTime::currentDateTime();
+        pendingEditors.commitAll();
         document.beginMatch(players, TimeControl{{300000, 30000, 0}, {300000, 30000, 0}}, false);
         const QDateTime after = QDateTime::currentDateTime();
         QCOMPARE(table.rowCount(), 9);

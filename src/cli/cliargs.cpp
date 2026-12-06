@@ -3,9 +3,12 @@
 
 #include "cliargs.h"
 
+#include "clioutput.h"
 #include "enginecatalog.h"
 #include "enginemovevalidator.h"
+#include "inputpath.h"
 #include "sfenvalidator.h"
+#include "tsumeretrogradegenerator.h"
 
 #include <QFileInfo>
 #include <QJsonArray>
@@ -51,5 +54,21 @@ std::optional<EngineEntry> CliArgs::resolveEngine(const QJsonObject& params, QSt
         return std::nullopt;
     }
     return entry;
+}
+
+std::optional<int> CliArgs::appendInputLines(const QString& path, const QString& paramName, QStringList& lines)
+{
+    if (path.isEmpty()) return std::nullopt;
+    if (const auto failure = InputPath::check(path)) {
+        return CliOutput::failEvent(failure->kind, failure->message);
+    }
+    QString fileError;
+    const auto read = TsumeRetrogradeGenerator::readInputLines(path, &fileError);
+    if (!read) {
+        return CliOutput::failEvent(ErrorKind::InvalidContent,
+                                    QStringLiteral("Cannot open %1: %2").arg(paramName, fileError));
+    }
+    lines.append(*read);
+    return std::nullopt;
 }
 

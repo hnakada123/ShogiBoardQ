@@ -18,7 +18,7 @@
 #include <algorithm>
 #include "tsumecollection.h"
 #include "tsumecollectiondialog.h"
-#include "tsumeprogressstore.h"
+#include "tsumeprogressrepository.h"
 #include "tsumeplaydialog.h"
 #include "tsumepositionpreview.h"
 #include "tsumeshogisettings.h"
@@ -285,7 +285,7 @@ private slots:
             // 一覧を見て解析が完了しても挑戦履歴は増えない。
             QTRY_VERIFY(cards(window).first()->findChild<QLabel*>(QStringLiteral("cardLength"))->text().contains(
                 QCoreApplication::translate("TsumeCollectionDialog", "%1手詰").arg(5)));
-            TsumeProgressStore store;
+            TsumeProgressRepository store;
             QVERIFY(store.open());
             QCOMPARE(store.progress(TsumeCollection::positionId(problems[0].sfen)).attempts, 0);
             QVERIFY(window.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsume-collection-%1.png").arg(language)));
@@ -301,7 +301,7 @@ private slots:
     }
     void progressFilters()
     {
-        TsumeProgressStore store;
+        TsumeProgressRepository store;
         QVERIFY(store.open());
         QVERIFY(store.recordAttempt(TsumeCollection::positionId(problems[0].sfen)));
         QVERIFY(store.recordSolved(TsumeCollection::positionId(problems[0].sfen)));
@@ -337,7 +337,7 @@ private slots:
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         for (int i = 0; i < 13; ++i) file.write(problems[i % 4].sfen.toUtf8() + '\n');
         file.close();
-        TsumeProgressStore store;
+        TsumeProgressRepository store;
         QVERIFY(store.open());
         for (const auto& problem : std::as_const(problems)) {
             const auto id = TsumeCollection::positionId(problem.sfen);
@@ -401,7 +401,7 @@ private slots:
     }
     void resetAllHistoryWithoutCollection()
     {
-        TsumeProgressStore store;
+        TsumeProgressRepository store;
         QVERIFY(store.open());
         const auto id = TsumeCollection::positionId(problems.first().sfen);
         QVERIFY(store.recordAttempt(id));
@@ -431,7 +431,7 @@ private slots:
         QCOMPARE(page->value(), 2);
         QCOMPARE(cards(window).first()->property("problemIndex").toInt(), 10);
         QVERIFY(cards(window).first()->findChild<QLabel*>(QStringLiteral("cardProgress"))->text().contains(QStringLiteral("正答済み")));
-        TsumeProgressStore store;
+        TsumeProgressRepository store;
         QVERIFY(store.open());
         const auto id = TsumeCollection::positionId(problems[0].sfen);
         QCOMPARE(store.progress(id).attempts, 1);
@@ -450,7 +450,7 @@ private slots:
         QVERIFY(file.open(QIODevice::WriteOnly));
         for (int i = 0; i < 4; ++i) file.write(problems[i].sfen.toUtf8() + '\n');
         file.close();
-        TsumeProgressStore store;
+        TsumeProgressRepository store;
         QVERIFY(store.open());
         QVERIFY(store.recordAttempt(TsumeCollection::positionId(problems[1].sfen)));
         SettingsCommon::openSettings().remove(QStringLiteral("TsumePlay/timeout"));

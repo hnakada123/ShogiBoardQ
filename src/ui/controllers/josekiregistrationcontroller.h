@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 
+#include "shogienginethinkingmodel.h"
 #include "usiscore.h"
 
 class JosekiBookSession;
@@ -16,7 +17,6 @@ class QAction;
 class QMenu;
 class QStatusBar;
 class QWidget;
-class ShogiEngineThinkingModel;
 struct KifuAnalysisRow;
 
 /**

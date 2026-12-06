@@ -55,3 +55,8 @@ void P2pGameChannel::setRecordSink(MatchRecordSink* sink)
 {
     m_coordinator->setRecordSink(sink);
 }
+
+bool P2pGameChannel::usesEnginePlayer() const
+{
+    return m_coordinator->playsWithEngine();
+}

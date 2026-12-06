@@ -22,6 +22,7 @@ KifuNavigationState::KifuNavigationState(KifuBranchTree* tree, QObject* parent)
 
 void KifuNavigationState::onTreeChanged()
 {
+    pruneRemovedSelections();
     // ノード ID は再利用されないので、消えた手を指したままにはならない。消えていたら開始局面へ
     if (currentNode() == nullptr) {
         goToRoot();
@@ -31,6 +32,14 @@ void KifuNavigationState::onTreeChanged()
     if (m_tree->revision() == m_notifiedRevision) return;
     m_notifiedRevision = m_tree->revision();
     emit changed();
+}
+
+void KifuNavigationState::pruneRemovedSelections()
+{
+    for (auto it = m_selectedChildIds.begin(); it != m_selectedChildIds.end();) {
+        if (!m_tree->nodeAt(it.key()) || !m_tree->nodeAt(it.value())) it = m_selectedChildIds.erase(it);
+        else ++it;
+    }
 }
 
 KifuBranchNode* KifuNavigationState::currentNode() const
@@ -102,22 +111,19 @@ bool KifuNavigationState::offersBackToMainLine() const
     return !branchCandidatesAtCurrent().isEmpty() && !isOnMainLine();
 }
 
-void KifuNavigationState::rememberPath(KifuBranchNode* node)
+bool KifuNavigationState::rememberPath(KifuBranchNode* node)
 {
+    bool updated = false;
     for (auto* child = node; child && child->parent(); child = child->parent()) {
-        m_selectedChildIds.insert(child->parent()->nodeId(), child->nodeId());
+        const int parentId = child->parent()->nodeId();
+        const int childId = child->nodeId();
+        const auto it = m_selectedChildIds.find(parentId);
+        if (it == m_selectedChildIds.end() || *it != childId) {
+            m_selectedChildIds.insert(parentId, childId);
+            updated = true;
+        }
     }
-}
-
-void KifuNavigationState::apply(int nodeId, QHash<int, int> selections)
-{
-    if (nodeId == m_currentNodeId && selections == m_selectedChildIds && m_tree->revision() == m_notifiedRevision) {
-        return;
-    }
-    m_currentNodeId = nodeId;
-    m_selectedChildIds = std::move(selections);
-    m_notifiedRevision = m_tree->revision();
-    emit changed();
+    return updated;
 }
 
 void KifuNavigationState::setCurrentNode(KifuBranchNode* node)
@@ -127,18 +133,26 @@ void KifuNavigationState::setCurrentNode(KifuBranchNode* node)
 
 void KifuNavigationState::setCurrentNode(KifuBranchNode* node, KifuBranchNode* lineEnd)
 {
-    const QHash<int, int> before = m_selectedChildIds;
-    rememberPath(lineEnd ? lineEnd : node);
-    QHash<int, int> selections = std::exchange(m_selectedChildIds, before);
-    apply(node ? node->nodeId() : -1, std::move(selections));
+    const int nextId = node ? node->nodeId() : -1;
+    const bool selectionChanged = rememberPath(lineEnd ? lineEnd : node);
+    if (nextId == m_currentNodeId && !selectionChanged && m_tree->revision() == m_notifiedRevision) return;
+    m_currentNodeId = nextId;
+    m_notifiedRevision = m_tree->revision();
+    emit changed();
 }
 
 void KifuNavigationState::resetToNode(KifuBranchNode* node)
 {
-    const QHash<int, int> before = std::exchange(m_selectedChildIds, {});
-    rememberPath(node);
-    QHash<int, int> selections = std::exchange(m_selectedChildIds, before);
-    apply(node ? node->nodeId() : -1, std::move(selections));
+    const int nextId = node ? node->nodeId() : -1;
+    QHash<int, int> nextSelections;
+    for (auto* child = node; child && child->parent(); child = child->parent())
+        nextSelections.insert(child->parent()->nodeId(), child->nodeId());
+    if (nextId == m_currentNodeId && nextSelections == m_selectedChildIds && m_tree->revision() == m_notifiedRevision)
+        return;
+    m_currentNodeId = nextId;
+    m_selectedChildIds = std::move(nextSelections);
+    m_notifiedRevision = m_tree->revision();
+    emit changed();
 }
 
 void KifuNavigationState::goToRoot()

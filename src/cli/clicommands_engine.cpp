@@ -4,8 +4,8 @@
 #include "clicommands.h"
 
 #include "cliargs.h"
+#include "cliasyncjobloop.h"
 #include "clioutput.h"
-#include "clistopwatcher.h"
 #include "engineanalysisrunner.h"
 #include "kifuconversionservice.h"
 #include "kifuformat.h"
@@ -13,7 +13,6 @@
 #include "matesearchrunner.h"
 #include "usienginesession.h"
 
-#include <QEventLoop>
 #include <QJsonArray>
 #include <algorithm>
 
@@ -52,9 +51,8 @@ class AnalyzeReporter : public QObject
 {
     Q_OBJECT
 public:
-    explicit AnalyzeReporter(EngineAnalysisRunner* runner, QEventLoop* loop)
-        : m_runner(runner), m_loop(loop) {}
-    int exitCode() const { return m_exitCode; }
+    explicit AnalyzeReporter(EngineAnalysisRunner* runner, CliAsyncJobLoop* job)
+        : m_runner(runner), m_job(job) {}
 
 public slots:
     void onLine(const UsiInfo& line) { CliOutput::printEvent(QStringLiteral("info"), line.toJson()); }
@@ -67,18 +65,13 @@ public slots:
     {
         // 初期化の前に止めたときも結果を1つ出す（bestmove は空）
         if (!m_reported) CliOutput::printEvent(QStringLiteral("result"), analysisResult(*m_runner, UsiBestMove{}));
-        m_loop->quit();
+        m_job->quit();
     }
-    void onError(const QString& message)
-    {
-        m_exitCode = CliOutput::failEvent(ErrorKind::EngineError, message);
-        m_loop->quit();
-    }
+    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
 
 private:
     EngineAnalysisRunner* m_runner;
-    QEventLoop* m_loop;
-    int m_exitCode = 0;
+    CliAsyncJobLoop* m_job;
     bool m_reported = false;
 };
 
@@ -92,9 +85,8 @@ public:
         RecordLine line;                               ///< 本譜
     };
 
-    KifuAnalyzeReporter(EngineAnalysisRunner* runner, QEventLoop* loop, Plan plan)
-        : m_runner(runner), m_loop(loop), m_plan(std::move(plan)) {}
-    int exitCode() const { return m_exitCode; }
+    KifuAnalyzeReporter(EngineAnalysisRunner* runner, CliAsyncJobLoop* job, Plan plan)
+        : m_runner(runner), m_job(job), m_plan(std::move(plan)) {}
 
 public slots:
     void onPositionStarted(int ply)
@@ -126,20 +118,15 @@ public slots:
         obj[QStringLiteral("completed")] = m_completed;
         obj[QStringLiteral("stopped")] = stopped;
         CliOutput::printEvent(QStringLiteral("finished"), obj);
-        m_loop->quit();
+        m_job->quit();
     }
-    void onError(const QString& message)
-    {
-        m_exitCode = CliOutput::failEvent(ErrorKind::EngineError, message);
-        m_loop->quit();
-    }
+    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
 
 private:
     EngineAnalysisRunner* m_runner;
-    QEventLoop* m_loop;
+    CliAsyncJobLoop* m_job;
     Plan m_plan;
     int m_completed = 0;
-    int m_exitCode = 0;
 };
 
 /// 詰み探索結果を JSON Lines の result イベントとして書く中継役
@@ -147,9 +134,8 @@ class MateReporter : public QObject
 {
     Q_OBJECT
 public:
-    explicit MateReporter(MateSearchRunner* runner, QEventLoop* loop)
-        : m_runner(runner), m_loop(loop) {}
-    int exitCode() const { return m_exitCode; }
+    explicit MateReporter(MateSearchRunner* runner, CliAsyncJobLoop* job)
+        : m_runner(runner), m_job(job) {}
 
 public slots:
     void onFinished(const MateAnswer& answer)
@@ -160,18 +146,13 @@ public slots:
         obj[QStringLiteral("plies")] = static_cast<int>(answer.pv.size());
         obj[QStringLiteral("elapsed_ms")] = static_cast<double>(m_runner->elapsedMs());
         CliOutput::printEvent(QStringLiteral("result"), obj);
-        m_loop->quit();
+        m_job->quit();
     }
-    void onError(const QString& message)
-    {
-        m_exitCode = CliOutput::failEvent(ErrorKind::EngineError, message);
-        m_loop->quit();
-    }
+    void onError(const QString& message) { m_job->failEventAndQuit(ErrorKind::EngineError, message); }
 
 private:
     MateSearchRunner* m_runner;
-    QEventLoop* m_loop;
-    int m_exitCode = 0;
+    CliAsyncJobLoop* m_job;
 };
 
 } // namespace
@@ -189,14 +170,13 @@ int CliCommands::analyze(const QJsonObject& params)
 
     UsiEngineSession session;
     EngineAnalysisRunner runner(&session);
-    QEventLoop loop;
-    AnalyzeReporter reporter(&runner, &loop);
+    CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
+    AnalyzeReporter reporter(&runner, &job);
     QObject::connect(&runner, &EngineAnalysisRunner::lineUpdated, &reporter, &AnalyzeReporter::onLine);
     QObject::connect(&runner, &EngineAnalysisRunner::positionFinished, &reporter, &AnalyzeReporter::onPositionFinished);
     QObject::connect(&runner, &EngineAnalysisRunner::finished, &reporter, &AnalyzeReporter::onFinished);
     QObject::connect(&runner, &EngineAnalysisRunner::errorOccurred, &reporter, &AnalyzeReporter::onError);
-    CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    QObject::connect(&watcher, &CliStopWatcher::stopRequested, &runner, &EngineAnalysisRunner::stop);
+    QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &runner, &EngineAnalysisRunner::stop);
 
     EngineAnalysisRunner::Request request;
     request.enginePath = engine->path;
@@ -212,8 +192,8 @@ int CliCommands::analyze(const QJsonObject& params)
     CliOutput::printEvent(QStringLiteral("started"), started);
 
     runner.start(request);
-    loop.exec();
-    return reporter.exitCode();
+    job.loop().exec();
+    return job.exitCode();
 }
 
 int CliCommands::analyzeKifu(const QJsonObject& params)
@@ -267,14 +247,13 @@ int CliCommands::analyzeKifu(const QJsonObject& params)
 
     UsiEngineSession session;
     EngineAnalysisRunner runner(&session);
-    QEventLoop loop;
-    KifuAnalyzeReporter reporter(&runner, &loop, plan);
+    CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
+    KifuAnalyzeReporter reporter(&runner, &job, plan);
     QObject::connect(&runner, &EngineAnalysisRunner::positionStarted, &reporter, &KifuAnalyzeReporter::onPositionStarted);
     QObject::connect(&runner, &EngineAnalysisRunner::positionFinished, &reporter, &KifuAnalyzeReporter::onPositionFinished);
     QObject::connect(&runner, &EngineAnalysisRunner::finished, &reporter, &KifuAnalyzeReporter::onFinished);
     QObject::connect(&runner, &EngineAnalysisRunner::errorOccurred, &reporter, &KifuAnalyzeReporter::onError);
-    CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    QObject::connect(&watcher, &CliStopWatcher::stopRequested, &runner, &EngineAnalysisRunner::stop);
+    QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &runner, &EngineAnalysisRunner::stop);
 
     QJsonObject started;
     started[QStringLiteral("engine")] = engine->name;
@@ -290,8 +269,8 @@ int CliCommands::analyzeKifu(const QJsonObject& params)
     CliOutput::printEvent(QStringLiteral("started"), started);
 
     runner.start(request);
-    loop.exec();
-    return reporter.exitCode();
+    job.loop().exec();
+    return job.exitCode();
 }
 
 int CliCommands::mate(const QJsonObject& params)
@@ -309,12 +288,11 @@ int CliCommands::mate(const QJsonObject& params)
     const int seconds = params.value(QStringLiteral("seconds")).toInt();
 
     MateSearchRunner runner;
-    QEventLoop loop;
-    MateReporter reporter(&runner, &loop);
+    CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
+    MateReporter reporter(&runner, &job);
     QObject::connect(&runner, &MateSearchRunner::finished, &reporter, &MateReporter::onFinished);
     QObject::connect(&runner, &MateSearchRunner::errorOccurred, &reporter, &MateReporter::onError);
-    CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    QObject::connect(&watcher, &CliStopWatcher::stopRequested, &runner, &MateSearchRunner::stop);
+    QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &runner, &MateSearchRunner::stop);
 
     MateSearchRunner::Request request;
     request.enginePath = engine->path;
@@ -327,8 +305,8 @@ int CliCommands::mate(const QJsonObject& params)
     CliOutput::printEvent(QStringLiteral("started"), started);
 
     runner.start(request);
-    loop.exec();
-    return reporter.exitCode();
+    job.loop().exec();
+    return job.exitCode();
 }
 
 #include "clicommands_engine.moc"

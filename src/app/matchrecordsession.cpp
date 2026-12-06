@@ -18,6 +18,7 @@
 #include "logcategories.h"
 #include "notificationpresenter.h"
 #include "nyugyokudeclarationhandler.h"
+#include "pendingdocumenteditors.h"
 #include "sessionresetcoordinator.h"
 #include "timecontroltext.h"
 
@@ -48,6 +49,7 @@ void MatchRecordSession::beginRecord(const MatchRecordStart& start)
 void MatchRecordSession::beginMatchRecord(const MatchPlayers& players, const TimeControl& timeControl,
                                           bool continuesRecord, const MatchAutoSave& autoSave)
 {
+    if (!continuesRecord && m_deps.pendingEditors) m_deps.pendingEditors->commitAll();
     m_deps.document->beginMatch(players, timeControl, continuesRecord);
     if (continuesRecord) noteContinuedMatch(players, timeControl);
     m_autoSave = autoSave;

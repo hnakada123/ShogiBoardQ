@@ -140,12 +140,6 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
     // 評価値グラフは解析の結果だけにする（条件ダイアログをやめたときは消さない）
     if (EvaluationGraphPresenter* graph = m_deps.evalGraph) graph->beginAnalysis(request.engineName, lineInfo.lineEndNodeId);
 
-    // 結果の行は、実行が持つ依頼の手順から作る（解析を始めると依頼が置き換わる）
-    KifuAnalysisRowPresenter::Refs refs;
-    refs.analysisModel = m_deps.analysisModel;
-    refs.line = &m_deps.session->request().line;
-    refs.branchPlies = lineInfo.branchPlies;
-    m_rows = std::make_unique<KifuAnalysisRowPresenter>(refs);
     m_displaying = true;
     // エンジンの起動の失敗は、戻った後に onEngineError で届く（ここで二重に出さない）
     if (!m_deps.session->start(std::move(request))) {
@@ -153,6 +147,12 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
         finishRun(false);
         return false;
     }
+    // 開始確定後の手順を CoW 値保持して行プレゼンタを初期化する（生ポインタ参照を排除）
+    KifuAnalysisRowPresenter::Refs refs;
+    refs.analysisModel = m_deps.analysisModel;
+    refs.line = m_deps.session->request().line;
+    refs.branchPlies = lineInfo.branchPlies;
+    m_rows = std::make_unique<KifuAnalysisRowPresenter>(std::move(refs));
     return true;
 }
 
@@ -194,6 +194,7 @@ void KifuAnalysisController::onPlyStarted(int ply)
 
 void KifuAnalysisController::onPlyAnalyzed(const PlyAnalysis& result)
 {
+    if (!m_rows) return;
     const UsiScore blackScore = m_rows->append(result);
     // グラフには次の局面に移るときに足す（定跡など評価値のない結果は表には残し、グラフには足さない）
     if (!blackScore.isNone()) m_pendingPlot = PendingPlot{result.ply, blackScore};

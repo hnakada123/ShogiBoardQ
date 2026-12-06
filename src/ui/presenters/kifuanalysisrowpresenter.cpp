@@ -10,9 +10,10 @@
 #include "usiposition.h"
 
 #include <QString>
+#include <utility>
 
-KifuAnalysisRowPresenter::KifuAnalysisRowPresenter(const Refs& refs)
-    : m_refs(refs)
+KifuAnalysisRowPresenter::KifuAnalysisRowPresenter(Refs refs)
+    : m_refs(std::move(refs))
 {
 }
 
@@ -37,7 +38,8 @@ UsiScore KifuAnalysisRowPresenter::append(const PlyAnalysis& result)
 
     KifuAnalysisRow resultRow;
     resultRow.ply = ply;
-    if (m_refs.line) resultRow.move = m_refs.line->displayText(ply);
+    const bool hasLine = !m_refs.line.isEmpty();
+    if (hasLine) resultRow.move = m_refs.line.displayText(ply);
     resultRow.branch = m_refs.branchPlies.contains(ply);
     resultRow.book = result.book;
     resultRow.evaluation = blackScore;
@@ -45,11 +47,11 @@ UsiScore KifuAnalysisRowPresenter::append(const PlyAnalysis& result)
     resultRow.evaluationDifference = difference;
     if (!result.book) resultRow.pv = result.pv;
     resultRow.depth = result.book ? -1 : result.depth;
-    if (m_refs.line && ply > 0 && ply <= m_refs.line->moveCount() + 1)
-        resultRow.beforeSfen = UsiPosition::sfenOf(m_refs.line->sfenAt(ply - 1));
-    if (m_refs.line && ply >= 0 && ply <= m_refs.line->moveCount())
-        resultRow.sfen = UsiPosition::sfenOf(m_refs.line->sfenAt(ply));
-    if (m_refs.line) resultRow.lastUsiMove = m_refs.line->usiMove(ply).toString();
+    if (hasLine && ply > 0 && ply <= m_refs.line.moveCount() + 1)
+        resultRow.beforeSfen = UsiPosition::sfenOf(m_refs.line.sfenAt(ply - 1));
+    if (hasLine && ply >= 0 && ply <= m_refs.line.moveCount())
+        resultRow.sfen = UsiPosition::sfenOf(m_refs.line.sfenAt(ply));
+    if (hasLine) resultRow.lastUsiMove = m_refs.line.usiMove(ply).toString();
 
     // 候補手（前の行の読み筋の最初の指し手。前の行の局面に至った手と同じマスへの手は「同　」）
     const KifuAnalysisRow* previous = m_refs.analysisModel->row(m_refs.analysisModel->rowCount() - 1);

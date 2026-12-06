@@ -169,7 +169,7 @@ private slots:
         KifuAnalysisListModel model;
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
-        refs.line = &line;
+        refs.line = line;
         refs.branchPlies = {1};
         KifuAnalysisRowPresenter handler(refs);
         handler.append(result(0, UsiScore::cp(30), {QStringLiteral("7g7f")}));
@@ -194,7 +194,7 @@ private slots:
         KifuAnalysisListModel model;
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
-        refs.line = &line;
+        refs.line = line;
         KifuAnalysisRowPresenter rows(refs);
         const auto analyzed = [&line](int ply, const QString& pv) {
             PlyAnalysis analysis;
@@ -340,7 +340,7 @@ private slots:
         KifuAnalysisListModel model;
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
-        refs.line = &line;
+        refs.line = line;
         KifuAnalysisRowPresenter presenter(refs);
 
         const auto analyzed = [&line](int ply, const UsiScore& score, const QString& pv) {
@@ -443,7 +443,7 @@ private slots:
         KifuAnalysisListModel model;
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
-        refs.line = &line;
+        refs.line = line;
         KifuAnalysisRowPresenter presenter(refs);
         const auto analyzed = [&line](int ply, int cp, const QString& pv) {
             PlyAnalysis analysis;

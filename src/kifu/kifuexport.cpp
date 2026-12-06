@@ -3,36 +3,12 @@
 
 #include "kifuexport.h"
 
-#include "csaexporter.h"
-#include "jkfexporter.h"
-#include "ki2exporter.h"
-#include "kifexporter.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifudocument.h"
-#include "terminalcodes.h"
-#include "usenexporter.h"
-#include "usiexporter.h"
+#include "kifuformatregistry.h"
 
 namespace {
-
-using Exporter = QStringList (*)(const KifuBranchTree&, const KifuExportMetadata&);
-
-Exporter exporterFor(KifuFormat format)
-{
-    switch (format) {
-    case KifuFormat::Ki2: return &Ki2Exporter::exportLines;
-    case KifuFormat::Csa: return &CsaExporter::exportLines;
-    case KifuFormat::Jkf: return &JkfExporter::exportLines;
-    case KifuFormat::Usen: return &UsenExporter::exportLines;
-    case KifuFormat::Usi: return &UsiExporter::exportLines;
-    case KifuFormat::Kif:
-    case KifuFormat::Sfen:
-    case KifuFormat::Bod:
-        break;
-    }
-    return &KifExporter::exportLines;
-}
 
 /// node と、その下のすべてのノード（変化を含む）。手数の深さまで再帰しないように明示のスタックでたどる
 QList<KifuBranchNode*> subtreeOf(KifuBranchNode* node)
@@ -54,8 +30,6 @@ namespace KifuExport {
 
 KifuExportMetadata metadataOf(const KifuDocument& document)
 {
-    // 画面で入力中の内容も書き出す
-    document.commitPendingEdits();
     KifuExportMetadata metadata;
     metadata.gameInfoItems = document.header();
     metadata.startSfen = document.startSfen();
@@ -64,7 +38,7 @@ KifuExportMetadata metadataOf(const KifuDocument& document)
 
 QStringList lines(const KifuBranchTree& tree, const KifuExportMetadata& metadata, KifuFormat format)
 {
-    return exporterFor(format)(tree, metadata);
+    return KifuFormatRegistry::codecFor(format).exporter(tree, metadata);
 }
 
 QStringList lines(const KifuDocument& document, KifuFormat format, KifuEncoding encoding)
@@ -76,19 +50,7 @@ QStringList lines(const KifuDocument& document, KifuFormat format, KifuEncoding 
 
 Capabilities capabilities(KifuFormat format)
 {
-    //                 変化   消費時間 コメント しおり
-    switch (format) {
-    case KifuFormat::Kif: return {true, true, true, true};
-    case KifuFormat::Ki2: return {true, false, true, true};
-    case KifuFormat::Csa: return {false, true, true, false};
-    case KifuFormat::Jkf: return {true, true, true, false};
-    case KifuFormat::Usen: return {true, false, false, false};
-    case KifuFormat::Usi:
-    case KifuFormat::Sfen:
-    case KifuFormat::Bod:
-        break;
-    }
-    return {};
+    return KifuFormats::descriptor(format).exportCapabilities;
 }
 
 bool writesVariations(KifuFormat format)
@@ -98,23 +60,7 @@ bool writesVariations(KifuFormat format)
 
 bool writesTerminal(KifuFormat format, TerminalType type)
 {
-    switch (format) {
-    case KifuFormat::Kif:
-    case KifuFormat::Ki2:
-    case KifuFormat::Jkf:
-        return true;
-    case KifuFormat::Csa:
-        // 反則勝ちは相手の反則の符号で書く（記録した側によらず書ける）
-        return !TerminalCodes::csaSpecial(type, Turn::Black, false).isEmpty();
-    case KifuFormat::Usi:
-        return !TerminalCodes::usi(type).isEmpty();
-    case KifuFormat::Usen:
-        return !TerminalCodes::usen(type).isEmpty();
-    case KifuFormat::Sfen:
-    case KifuFormat::Bod:
-        break;
-    }
-    return false;
+    return KifuFormatRegistry::codecFor(format).writesTerminal(type);
 }
 
 Loss lossIn(const KifuBranchTree& tree, KifuFormat format)

@@ -10,7 +10,7 @@
 ///   ./build/tests/tsumeshogi_generation_harness --engine ... --sfen-file candidates.sfen
 
 #include "threadtypes.h"
-#include "tsumeshogicandidatescreener.h"
+#include "tsumelocalsolver.h"
 #include "tsumeshogipositiongenerator.h"
 #include "tsumeshogiverifier.h"
 
@@ -324,7 +324,7 @@ int main(int argc, char** argv)
         QStringList all;
         if (parser.isSet(QStringLiteral("screen"))) {
             // 生成側と同じ事前選別: 内蔵探索で候補だけを残す
-            TsumeshogiCandidateScreener::Limits limits;
+            TsumeLocalSolver::ScreenLimits limits;
             limits.timeLimitMs = parser.value(QStringLiteral("screen-ms")).toInt();
             limits.alternativeTimeLimitMs = limits.timeLimitMs;
             limits.alternativeExtraPlies = parser.value(QStringLiteral("alt-extra")).toInt();
@@ -332,9 +332,12 @@ int main(int argc, char** argv)
             int generated = 0, multiple = 0, unknown = 0;
             QElapsedTimer screenTimer;
             screenTimer.start();
+            TsumeshogiPositionGenerator posGen;
+            posGen.setSettings(settings);
             while (generated < total) {
-                const auto batch = TsumeshogiCandidateScreener::generateBatch(
-                    settings, target, 8, std::min(2000, total - generated), limits, CancelFlag{});
+                const auto batch = TsumeLocalSolver::screenBatch(
+                    [&posGen]() { return posGen.generate(); },
+                    target, 8, std::min(2000, total - generated), limits, CancelFlag{});
                 generated += batch.generated;
                 multiple += batch.multipleFirstMoves;
                 unknown += batch.unknown;
@@ -358,9 +361,9 @@ int main(int argc, char** argv)
                 ++nomate;
                 if (parser.isSet(QStringLiteral("screen"))) {
                     const std::atomic_bool stop{false};
-                    TsumeshogiCandidateScreener::Limits slow;
+                    TsumeLocalSolver::ScreenLimits slow;
                     slow.timeLimitMs = slow.alternativeTimeLimitMs = 500;
-                    const auto verdict = TsumeshogiCandidateScreener::screen(sfen, target, slow, stop);
+                    const auto verdict = TsumeLocalSolver::screenOnce(sfen, target, slow, stop);
                     out() << "  [engine nomate] " << sfen << "\n    local verdict(500ms)="
                           << static_cast<int>(verdict) << " local pv=" << localMatePv(sfen, target, 500).join(QLatin1Char(' ')) << "\n";
                 }

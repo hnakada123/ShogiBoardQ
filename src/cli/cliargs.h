@@ -20,6 +20,9 @@ namespace CliArgs {
 std::optional<UsiPosition> resolvePosition(const QJsonObject& params, QString* error);
 /// 引数の "engine" の登録エンジンを解決する。失敗時は nullopt と error
 std::optional<EngineEntry> resolveEngine(const QJsonObject& params, QString* error);
+/// 入力ファイル（引数 paramName）の行を lines へ追加する。指定が空なら何もしない。
+/// 読めなければ failEvent を出力して終了コードを返す
+std::optional<int> appendInputLines(const QString& path, const QString& paramName, QStringList& lines);
 
 } // namespace CliArgs
 

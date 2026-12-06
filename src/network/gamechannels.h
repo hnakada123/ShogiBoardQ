@@ -22,18 +22,24 @@ class MatchCoordinator;
 class GameChannels
 {
 public:
-    GameChannels(const AppActivityState* activity, MatchCoordinator* match, CsaGameCoordinator* csaGame);
+    GameChannels(const AppActivityState* activity, MatchCoordinator* match, CsaGameCoordinator* csaGame,
+                 std::unique_ptr<GameChannel> p2pChannel = nullptr);
 
     /// 対局相手の窓口（対局していなければ nullptr）。通信対局はサーバーに接続している間（局と局の間も）、
     /// P2P対局は対局中だけ
     GameChannel* active() const;
-    /// P2P対局の窓口を足す（P2P対局を含むビルドで、P2P対局の司令塔を作った後）
-    void setP2pChannel(std::unique_ptr<GameChannel> channel) { m_p2p = std::move(channel); }
 
     /// 登録されているすべての対局窓口へ棋譜の受け手（MatchRecordSink）を一括設定する
     void setRecordSinkAll(MatchRecordSink* sink);
     /// 登録されているすべての対局窓口へ「新規」時の後始末を一括指示する
     void abandonAll();
+
+    /// ローカル対局に人間が参加しているか
+    bool localGameHasHuman() const;
+    /// 中断した対局を再開できる窓口があるか
+    bool canResumeGame() const;
+    /// P2P 対局で自分の手をエンジンに指させているか
+    bool p2pGameUsesEngine() const;
 
 private:
     const AppActivityState* m_activity = nullptr;

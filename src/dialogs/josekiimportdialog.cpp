@@ -2,6 +2,7 @@
 /// @brief 複数の棋譜ファイル・フォルダから定跡に登録するダイアログの実装
 
 #include "josekiimportdialog.h"
+#include "dialogutils.h"
 
 #include "kifufilefilter.h"
 #include "plaintooltip.h"
@@ -278,12 +279,12 @@ void JosekiImportDialog::updateInputs()
 
 void JosekiImportDialog::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (!isRunning() && !JosekiImport::localPaths(event->mimeData()).isEmpty()) event->acceptProposedAction();
+    if (!isRunning() && !DialogUtils::localPaths(event->mimeData()).isEmpty()) event->acceptProposedAction();
 }
 
 void JosekiImportDialog::dropEvent(QDropEvent *event)
 {
-    const QStringList dropped = JosekiImport::localPaths(event->mimeData());
+    const QStringList dropped = DialogUtils::localPaths(event->mimeData());
     if (isRunning() || dropped.isEmpty()) return;
     appendPaths(dropped);
     event->acceptProposedAction();

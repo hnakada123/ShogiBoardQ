@@ -24,12 +24,12 @@ public:
     /// 外部参照オブジェクト
     struct Refs {
         KifuAnalysisListModel* analysisModel = nullptr;  ///< 解析結果モデル（非所有）
-        const RecordLine* line = nullptr;               ///< 実行が所有する解析対象
+        RecordLine line;                                 ///< 解析対象の手順（暗黙共有 CoW 値保持）
         QSet<int> branchPlies;                           ///< 分岐がある手の手数（表で分岐の印を付ける）
     };
 
-    /// 解析1回分の参照を受け取る（参照先は解析の実行が持つ）
-    explicit KifuAnalysisRowPresenter(const Refs& refs);
+    /// 解析1回分の参照を受け取る
+    explicit KifuAnalysisRowPresenter(Refs refs);
 
     /**
      * @brief 1局面の結果を表に足す

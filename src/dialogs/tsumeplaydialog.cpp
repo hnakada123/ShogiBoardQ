@@ -421,7 +421,7 @@ QStackedWidget* TsumePlayDialog::addReviewSlot(QPushButton* button, QWidget** id
 }
 
 void TsumePlayDialog::setProblem(const TsumeProblem& problem, int number, const QString& enginePath,
-                                 TsumeProgressStore* store, int timeoutSec)
+                                 TsumeEvaluationCache* cache, TsumeProgressRepository* repository, int timeoutSec)
 {
     cancelPendingOutcome();
     closeNoticeBox();
@@ -434,7 +434,7 @@ void TsumePlayDialog::setProblem(const TsumeProblem& problem, int number, const 
     m_interaction->cancelPendingClick();
     m_interaction->clearAllHighlights();
     m_view->endDrag();
-    m_coordinator->configureProblem(problem, number, enginePath, store, timeoutMs());
+    m_coordinator->configureProblem(problem, number, enginePath, cache, repository, timeoutMs());
     syncBoardChrome();
 }
 
@@ -540,7 +540,7 @@ void TsumePlayDialog::updateState()
 
     const QString header = m_coordinator->headerText();
     if (!header.isEmpty()) m_problemUi.header->setText(header);
-    if (m_coordinator->store() && !m_coordinator->problem().sfen.isEmpty()) {
+    if (m_coordinator->repository() && !m_coordinator->problem().sfen.isEmpty()) {
         m_problemUi.history->setText(m_coordinator->historyText());
     }
     if (!m_coordinator->reviewing()) {

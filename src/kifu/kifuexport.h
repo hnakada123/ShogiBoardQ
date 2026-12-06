@@ -29,13 +29,8 @@ QStringList lines(const KifuBranchTree& tree, const KifuExportMetadata& metadata
 /// 文書を format の行にする（encoding はファイルに保存する文字コード。先頭行の宣言に書く）
 QStringList lines(const KifuDocument& document, KifuFormat format, KifuEncoding encoding = KifuEncoding::Utf8);
 
-/// 形式の書き出しが書けるもの（終局の行は writesTerminal）。形式ごとに書けるものの知識はここだけに置く
-struct Capabilities {
-    bool variations = false;  ///< 変化（書けない形式は本譜だけを書く）
-    bool times = false;       ///< 消費時間
-    bool comments = false;    ///< コメント（開始局面のコメントを含む）
-    bool bookmarks = false;   ///< しおり
-};
+/// 形式の書き出しが書けるもの（終局の行は writesTerminal）。実体は KifuFormats::ExportCapabilities
+using Capabilities = KifuFormats::ExportCapabilities;
 
 /// format の書き出しが書けるもの（KIF は全部。KI2 は消費時間、CSA は変化としおり、JKF はしおり、
 /// USEN は消費時間・コメント・しおり、USI は全部を書けない。SFEN・BOD は局面だけの形式なので何も書けない）

@@ -22,7 +22,7 @@ KifuRecordListModel::KifuRecordListModel(const KifuBranchTree* tree, QObject* pa
 
 int KifuRecordListModel::rowCount(const QModelIndex& parent) const
 {
-    return parent.isValid() ? 0 : static_cast<int>(m_nodeIds.size());
+    return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
 }
 
 int KifuRecordListModel::columnCount(const QModelIndex& parent) const
@@ -32,7 +32,7 @@ int KifuRecordListModel::columnCount(const QModelIndex& parent) const
 
 KifuBranchNode* KifuRecordListModel::nodeAt(int row) const
 {
-    return row >= 0 && row < m_nodeIds.size() ? m_tree->nodeAt(m_nodeIds.at(row)) : nullptr;
+    return row >= 0 && row < m_rows.size() ? m_tree->nodeAt(m_rows.at(row).nodeId) : nullptr;
 }
 
 bool KifuRecordListModel::isBranchRow(const KifuBranchNode* node) const
@@ -40,11 +40,13 @@ bool KifuRecordListModel::isBranchRow(const KifuBranchNode* node) const
     return node->parent() != nullptr && node->parent()->hasBranch();
 }
 
-QString KifuRecordListModel::moveText(const KifuBranchNode* node, bool fullOrigin) const
+QString KifuRecordListModel::moveText(int row, const KifuBranchNode* node, bool fullOrigin) const
 {
     if (!node->parent()) return tr("=== 開始局面 ===");
-    return KifuPresentation::numberedLabel(
-        node->ply(), KifuPresentation::nodeLabel(*node, fullOrigin), isBranchRow(node));
+    return m_rows.at(row).moveText.text(0, fullOrigin, [this, node, fullOrigin] {
+        return KifuPresentation::numberedLabel(
+            node->ply(), KifuPresentation::nodeLabel(*node, fullOrigin), isBranchRow(node));
+    });
 }
 
 QVariant KifuRecordListModel::data(const QModelIndex& index, int role) const
@@ -56,14 +58,14 @@ QVariant KifuRecordListModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case Qt::DisplayRole:
         switch (col) {
-        case MoveColumn: return moveText(node, false);
+        case MoveColumn: return moveText(index.row(), node, false);
         case TimeColumn: return node->parent() ? node->timeText() : tr("（１手 / 合計）");
         case BookmarkColumn: return node->bookmark();
         case CommentColumn: return node->comment().simplified();
         default: return QVariant();
         }
     case Qt::ToolTipRole:
-        if (col == MoveColumn) return plainToolTip(moveText(node, true));
+        if (col == MoveColumn) return plainToolTip(moveText(index.row(), node, true));
         if (col == CommentColumn && !node->comment().isEmpty()) return plainToolTip(node->comment());
         return QVariant();
     case Qt::FontRole:
@@ -104,16 +106,17 @@ void KifuRecordListModel::setPath(const QList<KifuBranchNode*>& path)
 
     // 先頭から同じ行は残す。何も同じでなければ全行を足し直す（棋譜欄が全行の幅を測り直す）
     qsizetype same = 0;
-    while (same < ids.size() && same < m_nodeIds.size() && ids.at(same) == m_nodeIds.at(same)) ++same;
-    if (same < m_nodeIds.size()) {
-        beginRemoveRows(QModelIndex(), static_cast<int>(same), static_cast<int>(m_nodeIds.size() - 1));
-        m_nodeIds.resize(same);
+    while (same < ids.size() && same < m_rows.size() && ids.at(same) == m_rows.at(same).nodeId) ++same;
+    if (same < m_rows.size()) {
+        beginRemoveRows(QModelIndex(), static_cast<int>(same), static_cast<int>(m_rows.size() - 1));
+        m_rows.resize(same);
         if (m_currentRow >= same) m_currentRow = -1;
         endRemoveRows();
     }
     if (same < ids.size()) {
         beginInsertRows(QModelIndex(), static_cast<int>(same), static_cast<int>(ids.size() - 1));
-        m_nodeIds = ids;
+        m_rows.reserve(ids.size());
+        for (qsizetype i = same; i < ids.size(); ++i) m_rows.append(Row{ids.at(i), {}});
         endInsertRows();
     }
 }
@@ -129,11 +132,18 @@ void KifuRecordListModel::setCurrentHighlightRow(int row)
 
 void KifuRecordListModel::refreshNode(int nodeId)
 {
-    const int row = static_cast<int>(m_nodeIds.indexOf(nodeId));
-    if (row >= 0) emit dataChanged(index(row, 0), index(row, ColumnCount - 1));
+    for (qsizetype i = 0; i < m_rows.size(); ++i) {
+        if (m_rows.at(i).nodeId == nodeId) {
+            m_rows[i].moveText.clear();
+            const int row = static_cast<int>(i);
+            emit dataChanged(index(row, 0), index(row, ColumnCount - 1));
+            return;
+        }
+    }
 }
 
 void KifuRecordListModel::refreshAll()
 {
+    for (Row& row : m_rows) row.moveText.clear();
     if (rowCount() > 0) emit dataChanged(index(0, 0), index(rowCount() - 1, ColumnCount - 1));
 }

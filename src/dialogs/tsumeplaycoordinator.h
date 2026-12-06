@@ -16,7 +16,8 @@
 #include <QString>
 
 class TsumeAnalysisService;
-class TsumeProgressStore;
+class TsumeEvaluationCache;
+class TsumeProgressRepository;
 
 /**
  * @brief TsumeGameSession / TsumeLineReplay / TsumeReplySurvey / TsumeHint を子 QObject として統括する
@@ -57,7 +58,7 @@ public:
     TsumeHint* hint() const { return m_hint; }
 
     void configureProblem(const TsumeProblem& problem, int number, const QString& enginePath,
-                          TsumeProgressStore* store, int timeoutMs);
+                          TsumeEvaluationCache* cache, TsumeProgressRepository* repository, int timeoutMs);
     void restartProblem();
     void setTimeLimitMs(int timeoutMs);
     int timeLimitMs() const { return m_timeLimitMs; }
@@ -83,7 +84,7 @@ public:
     const TsumeProblem& problem() const { return m_problem; }
     int problemNumber() const { return m_number; }
     int totalPlies() const { return m_totalPlies; }
-    TsumeProgressStore* store() const { return m_store; }
+    TsumeProgressRepository* repository() const { return m_repository; }
 
     ControlStates controlStates() const;
     QList<QPoint> hintHighlightSquares() const;
@@ -123,7 +124,7 @@ private:
     int m_number = 0;
     int m_totalPlies = 0;
     int m_timeLimitMs = 5000;
-    TsumeProgressStore* m_store = nullptr;
+    TsumeProgressRepository* m_repository = nullptr;
     QString m_lastOutcomeMessage;
     bool m_moveRejected = false;
 };

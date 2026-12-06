@@ -24,9 +24,7 @@
 #include "josekibookcontroller.h"
 #include "josekibooksession.h"
 #include "josekibook.h"
-#include "josekifilecontroller.h"
 #include "josekitablemodel.h"
-#include "josekimergecontroller.h"
 #include "josekimergedialog.h"
 #include "josekiexpanddialog.h"
 #include "boardcoordinates.h"
@@ -560,11 +558,11 @@ void TestJosekiWindow::testBusyBlocksEditsAndMerge()
     JosekiWindow &window = panel.window;
     const QString path = m_tempDir.filePath(QStringLiteral("busy.db"));
     QVERIFY(seedWindow(window, path));
-    panel.controller.m_merge->openForLine(lineOf({QStringLiteral("2g2f")}));
+    panel.controller.openForLine(lineOf({QStringLiteral("2g2f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
     window.m_session->setModified(true);
-    panel.controller.m_files->saveTo(path);
+    panel.controller.saveTo(path);
     QVERIFY(window.m_session->isBusy());
     window.setCurrentSfen(initialSfen()); // 保存中に局面更新で行が作り直される場合も禁止
     QVERIFY(!window.m_tableView->isEnabled());
@@ -613,7 +611,7 @@ void TestJosekiWindow::testMergeFollowsOpenBook()
     QVERIFY(seedWindow(window, path));
     QFile::remove(target);
     QVERIFY(QFile::copy(path, target));
-    panel.controller.m_merge->openForLine(lineOf({QStringLiteral("7g7f")}));
+    panel.controller.openForLine(lineOf({QStringLiteral("7g7f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge && merge->isVisible());
     auto *label = merge->findChild<QLabel*>(QStringLiteral("mergeTargetLabel"));
@@ -621,9 +619,9 @@ void TestJosekiWindow::testMergeFollowsOpenBook()
     QCOMPARE(shownToolTipText(label->toolTip()), path);
     QVERIFY(!merge->findChild<QTableWidget*>()->cellWidget(0, 2)->isEnabled());
 
-    if (operation == QStringLiteral("new")) panel.controller.m_files->newBook();
-    else if (operation == QStringLiteral("load")) panel.controller.m_files->openFile(target);
-    else panel.controller.m_files->saveTo(target);
+    if (operation == QStringLiteral("new")) panel.controller.newBook();
+    else if (operation == QStringLiteral("load")) panel.controller.openFile(target);
+    else panel.controller.saveTo(target);
     QTRY_VERIFY(!session.isBusy());
     QVERIFY(merge->isVisible());
     QVERIFY(merge->isEnabled());
@@ -642,7 +640,7 @@ void TestJosekiWindow::testMergeRegistersWithoutSaving()
     JosekiWindow &window = panel.window;
     const QString path = m_tempDir.filePath(QStringLiteral("merge-unsaved.db"));
     QVERIFY(seedWindow(window, path));
-    panel.controller.m_merge->openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
+    panel.controller.openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
     auto *table = merge->findChild<QTableWidget*>();
@@ -672,7 +670,7 @@ void TestJosekiWindow::testMergeRegisterAllSkipsRegistered()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     QVERIFY(seedWindow(window, m_tempDir.filePath(QStringLiteral("all.db"))));
-    panel.controller.m_merge->openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")}));
+    panel.controller.openForLine(lineOf({QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
     auto *table = merge->findChild<QTableWidget*>();
@@ -702,7 +700,7 @@ void TestJosekiWindow::testMergeTableFitsMovesAndButtons()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     QVERIFY(seedWindow(window, m_tempDir.filePath(QStringLiteral("fit.db"))));
-    panel.controller.m_merge->openForLine(lineOf({QStringLiteral("7g7f")}));
+    panel.controller.openForLine(lineOf({QStringLiteral("7g7f")}));
     auto *merge = window.findChild<JosekiMergeDialog*>();
     QVERIFY(merge);
     auto *table = merge->findChild<QTableWidget*>();
@@ -769,12 +767,12 @@ void TestJosekiWindow::testHistoryKeepsOnlyLoadedFiles()
     QTimer responder;
     connect(&responder, &QTimer::timeout, this, &TestJosekiWindow::respondToMessageBox);
     responder.start(20);
-    panel.controller.m_files->openFile(broken);
+    panel.controller.openFile(broken);
     QTRY_VERIFY(!window.m_session->isBusy() && m_messageSeen);
     responder.stop();
     QVERIFY(!window.m_session->recentFiles().contains(broken));
 
-    panel.controller.m_files->openFile(book);
+    panel.controller.openFile(book);
     QTRY_VERIFY(!window.m_session->isBusy());
     QCOMPARE(window.m_session->recentFiles().value(0), book);
 }
@@ -820,7 +818,7 @@ void TestJosekiWindow::testAutoLoadAtStartup()
         JosekiPanel panel(&session);
         JosekiWindow &window = panel.window;
         QCOMPARE(window.m_session->deferredLoadPath(), book);
-        panel.controller.m_files->clearRecentFiles();
+        panel.controller.clearRecentFiles();
         QVERIFY(window.m_session->deferredLoadPath().isEmpty());
         QVERIFY(JosekiSettings::josekiWindowLastFilePath().isEmpty());
     }
@@ -833,7 +831,7 @@ void TestJosekiWindow::testAutoLoadAtStartup()
     JosekiPanel panel(&session);
     JosekiWindow &window = panel.window;
     QCOMPARE(window.m_session->deferredLoadPath(), book);
-    panel.controller.m_files->newBook();
+    panel.controller.newBook();
     QVERIFY(window.m_session->deferredLoadPath().isEmpty());
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -850,7 +848,7 @@ void TestJosekiWindow::testClearHistoryStopsAutoLoad()
     const QString book = m_tempDir.filePath(QStringLiteral("clear.db"));
     QVERIFY(seedWindow(window, book));
     QCOMPARE(JosekiSettings::josekiWindowLastFilePath(), book);
-    panel.controller.m_files->clearRecentFiles();
+    panel.controller.clearRecentFiles();
     QVERIFY(JosekiSettings::josekiWindowLastFilePath().isEmpty());
     QVERIFY(window.m_session->save(book));
     QCOMPARE(JosekiSettings::josekiWindowLastFilePath(), book);
@@ -938,7 +936,7 @@ void TestJosekiWindow::testDockCloseDiscardRevertsBook()
     QCOMPARE(dock.windowTitle(), QStringLiteral("定跡"));
 
     // 新しい定跡（ファイルなし）の変更を破棄すると空の定跡になる
-    panel.controller.m_files->newBook();
+    panel.controller.newBook();
     window.m_session->addMove(initialSfen(), {QStringLiteral("7g7f"), QStringLiteral("none"), 10, 32, 1, {}});
     m_messageSeen = false;
     QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
@@ -1006,7 +1004,7 @@ void TestJosekiWindow::testConfirmCloseWhileSaving()
     JosekiWindow &window = panel.window;
     const QString path = m_tempDir.filePath(QStringLiteral("close-busy.db"));
     QVERIFY(seedWindow(window, path));
-    panel.controller.m_files->saveTo(path);
+    panel.controller.saveTo(path);
     m_messageSeen = false;
     m_responseRole = QMessageBox::AcceptRole;
     QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);

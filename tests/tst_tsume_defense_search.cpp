@@ -13,12 +13,12 @@
 #include <vector>
 
 #include "tsume.h"
+#include "tsumeanalysisservice.h"
 #include "tsumecollection.h"
 #include "tsumedefensesearch.h"
 #include "tsumeevaluation.h"
+#include "tsumeevaluationcache.h"
 #include "tsumegamesession.h"
-#include "tsumepositionanalyzer.h"
-#include "tsumeprogressstore.h"
 #include "tsumeproofnumbersearch.h"
 
 Q_DECLARE_METATYPE(shogi::TsumeResult)
@@ -439,14 +439,14 @@ private slots:
     void sessionRefutesWrongMoveInLongProblem()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
-        store.setVerifiedCollection(m_longContents, m_long);
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
+        cache.setVerifiedCollection(m_longContents, m_long);
         const auto& problem = problem35();
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
-        session.configureEngine({}, &store);
+        session.configureEngine({}, &cache);
         QSignalSpy positions(&session, &TsumeGameSession::positionChanged);
         QSignalSpy outcomes(&session, &TsumeGameSession::finished);
         QVERIFY(session.start(problem.sfen));
@@ -483,16 +483,16 @@ private slots:
     void sessionPlaysLongProblemWithoutKnownLine()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
         const auto& problem = problem35();
         const QStringList& line = problem.referenceMoves;
-        store.cache(m_long.positionIds[34], TsumePositionAnalyzer().engineKey(),
+        cache.cache(m_long.positionIds[34], TsumeAnalysisService::computeEngineKey({}),
                     {TsumeEvaluation::Status::Mate, 31, {}, {}});
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
-        session.configureEngine({}, &store);
+        session.configureEngine({}, &cache);
         QSignalSpy positions(&session, &TsumeGameSession::positionChanged);
         QSignalSpy outcomes(&session, &TsumeGameSession::finished);
         QVERIFY(session.start(problem.sfen));
@@ -517,15 +517,15 @@ private slots:
     void sessionReportsLongerMateInLongProblem()
     {
         QTemporaryDir data;
-        TsumeProgressStore store(data.path(), data.path());
-        QVERIFY(store.open());
+        TsumeEvaluationCache cache(data.path());
+        QVERIFY(cache.open());
         const auto& problem = problem35();
-        store.cache(m_long.positionIds[34], TsumePositionAnalyzer().engineKey(),
+        cache.cache(m_long.positionIds[34], TsumeAnalysisService::computeEngineKey({}),
                     {TsumeEvaluation::Status::Mate, 29, {}, {}});
 
         using State = TsumeGameSession::State;
         TsumeGameSession session;
-        session.configureEngine({}, &store);
+        session.configureEngine({}, &cache);
         QSignalSpy positions(&session, &TsumeGameSession::positionChanged);
         QSignalSpy outcomes(&session, &TsumeGameSession::finished);
         QVERIFY(session.start(problem.sfen));

@@ -151,7 +151,7 @@ private slots:
         if (m_stage == 5) {
             if (m_elapsed.elapsed() - m_gameEndTime >= 1500) {
                 if (m_scenario.contains("resume-")) {
-                    auto* match = m_window.composer().parts().match;
+                    auto* match = m_window.composer().parts().match.coordinator;
                     if (!match || !match->interruptedGame()) {
                         qCritical() << "MISSING_INTERRUPTED_GAME";
                         QCoreApplication::exit(5);
@@ -161,7 +161,7 @@ private slots:
                     m_stage = 3;
                     m_searches = m_info = 0;
                     trigger("actionResumeGame");
-                    auto* clock = m_window.composer().parts().clock;
+                    auto* clock = m_window.composer().parts().board.clock;
                     if (match->isGameOver() || match->record().sfens() != saved.record.sfens()
                         || qAbs(clock->remainingMs(Turn::Black) - saved.clock.of(Turn::Black).remainingMs) > 100
                         || qAbs(clock->remainingMs(Turn::White) - saved.clock.of(Turn::White).remainingMs) > 100) {

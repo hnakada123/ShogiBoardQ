@@ -111,7 +111,7 @@ private slots:
         const QString body = bodyText(lines, range.first, range.second);
         QVERIFY2(body.contains(QStringLiteral("if (m_shutdownDone) return;")),
                  "shutdown must return on the second call");
-        QVERIFY2(body.contains(QStringLiteral("if (m_c.engines)")),
+        QVERIFY2(body.contains(QStringLiteral("if (m_c.match.engines)")),
                  "shutdown should check the engine seats before stopping the engines");
 
         const QString header = readSourceFile(QStringLiteral("src/app/mainwindowcomposer.h"));

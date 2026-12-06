@@ -193,7 +193,9 @@ void AutomationCommands::registerKifuCommands(AutomationDispatcher& dispatcher, 
         if (!context.document) {
             throw AutomationError(ErrorKind::InternalError, QStringLiteral("Kifu document is unavailable"));
         }
-        const QStringList lines = KifuExport::lines(*context.document, kifuFormat);
+        const QStringList lines = context.kifuFileController
+            ? context.kifuFileController->exportLines(kifuFormat)
+            : KifuExport::lines(*context.document, kifuFormat);
         result[QStringLiteral("text")] = lines.join(QLatin1Char('\n')) + (lines.isEmpty() ? QString() : QStringLiteral("\n"));
         result[QStringLiteral("truncated")] = false;
         return result;

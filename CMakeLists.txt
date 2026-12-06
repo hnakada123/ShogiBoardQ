@@ -236,27 +236,21 @@ set(UI_FILES
 # ==== Sources (機能別ディレクトリ構造) ====
 # ソースファイル一覧の更新: ./scripts/update-sources.sh
 
-set(SRC_APP
-    src/app/applicationlogging.cpp
-    src/app/applicationlogging.h
-    src/app/localgameuicontroller.cpp
-    src/app/localgameuicontroller.h
-    src/app/matchrecordsession.cpp
-    src/app/matchrecordsession.h
-    src/app/mainwindow.cpp
-    src/app/mainwindow.h
-    src/app/mainwindowactions.cpp
-    src/app/mainwindowactions.h
-    src/app/mainwindowcomponents.h
-    src/app/mainwindowcomposer.cpp
-    src/app/mainwindowcomposer.h
-    src/app/mainwindowcomposer_automation.cpp
-    src/app/mainwindowcomposer_create.cpp
-    src/app/mainwindowcomposer_wire.cpp
-    src/app/menuactionswiring.cpp
-    src/app/menuactionswiring.h
-    src/app/sessionresetcoordinator.cpp
-    src/app/sessionresetcoordinator.h
+set(SRC_COMMON
+    src/common/appactivitystate.cpp
+    src/common/appactivitystate.h
+    src/common/boundedcache.h
+    src/common/boundedfile.h
+    src/common/branchtreeitemroles.h
+    src/common/errorbus.cpp
+    src/common/errorbus.h
+    src/common/executabledirectory.cpp
+    src/common/executabledirectory.h
+    src/common/logcategories.cpp
+    src/common/logcategories.h
+    src/common/recentfilelist.h
+    src/common/threadtypes.h
+    src/common/tsumegeneratorlimits.h
 )
 
 set(SRC_CORE
@@ -279,6 +273,8 @@ set(SRC_CORE
     src/core/fmvposition.h
     src/core/fmvtypes.h
     src/core/handicaps.h
+    src/core/jishogicalculator.cpp
+    src/core/jishogicalculator.h
     src/core/josekiplayoptions.h
     src/core/legalmovestatus.h
     src/core/matchplayers.h
@@ -287,12 +283,10 @@ set(SRC_CORE
     src/core/positionvalidator.h
     src/core/pvtext.cpp
     src/core/pvtext.h
-    src/core/sfenvalidator.cpp
-    src/core/sfenvalidator.h
-    src/core/shogiposition.cpp
-    src/core/shogiposition.h
     src/core/recordtime.h
     src/core/sfenutils.h
+    src/core/sfenvalidator.cpp
+    src/core/sfenvalidator.h
     src/core/shogiboard.cpp
     src/core/shogiboard.h
     src/core/shogiclock.cpp
@@ -300,6 +294,8 @@ set(SRC_CORE
     src/core/shogimove.cpp
     src/core/shogimove.h
     src/core/shoginotation.h
+    src/core/shogiposition.cpp
+    src/core/shogiposition.h
     src/core/shogitypes.h
     src/core/terminaltype.cpp
     src/core/terminaltype.h
@@ -311,44 +307,38 @@ set(SRC_CORE
     src/core/usiscore.h
 )
 
-set(SRC_GAME
-    src/game/consecutivegameseries.cpp
-    src/game/consecutivegameseries.h
-    src/game/enginevsenginestrategy.cpp
-    src/game/enginevsenginestrategy.h
-    src/game/gamemodestrategy.h
-    src/game/gamestartoptionsbuilder.cpp
-    src/game/gamestartoptionsbuilder.h
-    src/game/gameboard.cpp
-    src/game/gameboard.h
-    src/game/gamechannel.cpp
-    src/game/gamechannel.h
-    src/game/humanvsenginestrategy.cpp
-    src/game/humanvsenginestrategy.h
-    src/game/humanvshumanstrategy.cpp
-    src/game/humanvshumanstrategy.h
-    src/game/livematchdriver.cpp
-    src/game/livematchdriver.h
-    src/game/matchautosave.h
-    src/game/matchcoordinator.cpp
-    src/game/matchcoordinator.h
-    src/game/matchending.cpp
-    src/game/matchending.h
-    src/game/matchengineseat.cpp
-    src/game/matchengineseat.h
-    src/game/matchrecordsink.h
-    src/kifu/kifudocument.cpp
-    src/kifu/kifudocument.h
-    src/kifu/kifuexport.cpp
-    src/kifu/kifuexport.h
-    src/game/nyugyokujudgement.cpp
-    src/game/nyugyokujudgement.h
-    src/game/sennichitedetector.cpp
-    src/game/sennichitedetector.h
-    src/game/startgamedialogdata.h
-    src/game/startoptions.h
-    src/game/timecontrolvalidator.cpp
-    src/game/timecontrolvalidator.h
+set(SRC_SERVICES
+    src/services/analysissettings.cpp
+    src/services/analysissettings.h
+    src/services/appidentity.h
+    src/services/applicationtranslations.cpp
+    src/services/applicationtranslations.h
+    src/services/apppaths.h
+    src/services/appsettings.h
+    src/services/byoyomisoundcue.h
+    src/services/docksettings.cpp
+    src/services/docksettings.h
+    src/services/enginedialogsettings.h
+    src/services/engineoption.h
+    src/services/engineprofilestore.cpp
+    src/services/engineprofilestore.h
+    src/services/engineselectionsettings.cpp
+    src/services/engineselectionsettings.h
+    src/services/gamesettings.cpp
+    src/services/gamesettings.h
+    src/services/josekisettings.cpp
+    src/services/josekisettings.h
+    src/services/networksettings.h
+    src/services/notationstyle.cpp
+    src/services/notationstyle.h
+    src/services/piecesoundtone.h
+    src/services/registeredengines.cpp
+    src/services/registeredengines.h
+    src/services/setting.h
+    src/services/settingscommon.cpp
+    src/services/settingscommon.h
+    src/services/tsumeshogisettings.cpp
+    src/services/tsumeshogisettings.h
 )
 
 set(SRC_KIFU
@@ -389,14 +379,14 @@ set(SRC_KIFU
     src/kifu/formats/kiftextparser.h
     src/kifu/formats/kifuexportcommon.cpp
     src/kifu/formats/kifuexportcommon.h
+    src/kifu/formats/kifunodereplay.cpp
+    src/kifu/formats/kifunodereplay.h
     src/kifu/formats/parsecommon.cpp
     src/kifu/formats/parsecommon.h
     src/kifu/formats/sfencsapositionconverter.cpp
     src/kifu/formats/sfencsapositionconverter.h
     src/kifu/formats/terminalcodes.cpp
     src/kifu/formats/terminalcodes.h
-    src/kifu/formats/kifunodereplay.cpp
-    src/kifu/formats/kifunodereplay.h
     src/kifu/formats/usencodec.cpp
     src/kifu/formats/usencodec.h
     src/kifu/formats/usenexporter.cpp
@@ -410,10 +400,10 @@ set(SRC_KIFU
     src/kifu/gameinfo.cpp
     src/kifu/gameinfo.h
     src/kifu/gameinfokeys.h
-    src/kifu/josekibooksession.cpp
-    src/kifu/josekibooksession.h
     src/kifu/josekibook.cpp
     src/kifu/josekibook.h
+    src/kifu/josekibooksession.cpp
+    src/kifu/josekibooksession.h
     src/kifu/josekiimport.cpp
     src/kifu/josekiimport.h
     src/kifu/josekilines.cpp
@@ -428,163 +418,61 @@ set(SRC_KIFU
     src/kifu/kifubranchtree.h
     src/kifu/kifubranchtreebuilder.cpp
     src/kifu/kifubranchtreebuilder.h
+    src/kifu/kifudocument.cpp
+    src/kifu/kifudocument.h
+    src/kifu/kifuexport.cpp
+    src/kifu/kifuexport.h
     src/kifu/kifuexportmetadata.h
-    src/kifu/kifutextdecoder.cpp
-    src/kifu/kifutextdecoder.h
-    src/kifu/positioncollectionfile.cpp
-    src/kifu/positioncollectionfile.h
-    src/kifu/timecontroltext.cpp
-    src/kifu/timecontroltext.h
-    src/kifu/kifuformat.cpp
-    src/kifu/kifuformat.h
     src/kifu/kifufilefilter.cpp
     src/kifu/kifufilefilter.h
+    src/kifu/kifuformat.cpp
+    src/kifu/kifuformat.h
+    src/kifu/kifuformatregistry.cpp
+    src/kifu/kifuformatregistry.h
     src/kifu/kifuloader.cpp
     src/kifu/kifuloader.h
     src/kifu/kifuloadparser.cpp
     src/kifu/kifuloadparser.h
     src/kifu/kifunavigationstate.cpp
     src/kifu/kifunavigationstate.h
+    src/kifu/kifupresentation.cpp
+    src/kifu/kifupresentation.h
     src/kifu/kifusavefile.cpp
     src/kifu/kifusavefile.h
+    src/kifu/kifutextdecoder.cpp
+    src/kifu/kifutextdecoder.h
     src/kifu/livegamesession.cpp
     src/kifu/livegamesession.h
     src/kifu/moverecord.h
+    src/kifu/positioncollectionfile.cpp
+    src/kifu/positioncollectionfile.h
     src/kifu/recordentry.h
     src/kifu/recordline.h
     src/kifu/shiftjiscodec.cpp
     src/kifu/shiftjiscodec.h
-)
-
-set(SRC_ANALYSIS
-    src/analysis/analysisoptions.h
-    src/analysis/analysissession.cpp
-    src/analysis/analysissession.h
-    src/analysis/dualtsumesearchrunner.cpp
-    src/analysis/dualtsumesearchrunner.h
-    src/analysis/engineanalysisrunner.cpp
-    src/analysis/engineanalysisrunner.h
-    src/analysis/kifuanalysissession.cpp
-    src/analysis/kifuanalysissession.h
-    src/analysis/matesearchposition.h
-    src/analysis/tsumeanalysisservice.cpp
-    src/analysis/tsumeanalysisservice.h
-    src/analysis/tsumecandidatejob.cpp
-    src/analysis/tsumecandidatejob.h
-    src/analysis/tsumecertificationpipeline.cpp
-    src/analysis/tsumecertificationpipeline.h
-    src/analysis/tsumecollection.cpp
-    src/analysis/tsumecollection.h
-    src/analysis/tsumecollectionsession.cpp
-    src/analysis/tsumecollectionsession.h
-    src/analysis/tsumecollectionwriter.cpp
-    src/analysis/tsumecollectionwriter.h
-    src/analysis/tsumedefensesearch.cpp
-    src/analysis/tsumedefensesearch.h
-    src/analysis/tsumegamesession.cpp
-    src/analysis/tsumegamesession.h
-    src/analysis/tsumepositionanalyzer.cpp
-    src/analysis/tsumepositionanalyzer.h
-    src/analysis/tsumeevaluationcache.cpp
-    src/analysis/tsumeevaluationcache.h
-    src/analysis/tsumeprogressrepository.cpp
-    src/analysis/tsumeprogressrepository.h
-    src/analysis/tsumeprogressstore.cpp
-    src/analysis/tsumeprogressstore.h
-    src/analysis/tsumeparallelproofsearch.cpp
-    src/analysis/tsumeparallelproofsearch.h
-    src/analysis/tsumeproofnumbersearch.cpp
-    src/analysis/tsumeproofnumbersearch.h
-    src/analysis/tsumeproofshared.h
-    src/analysis/tsumeprooftable.cpp
-    src/analysis/tsumeprooftable.h
-    src/analysis/tsumesearchlimits.h
-    src/analysis/tsumesolutionsearch.cpp
-    src/analysis/tsumesolutionsearch.h
-    src/analysis/tsumeeditrandom.h
-    src/analysis/tsumeedittypes.h
-    src/analysis/tsumelinemetrics.cpp
-    src/analysis/tsumelinemetrics.h
-    src/analysis/tsumematecache.cpp
-    src/analysis/tsumematecache.h
-    src/analysis/tsumepositionedits.cpp
-    src/analysis/tsumepositionedits.h
-    src/analysis/tsumepositionops.cpp
-    src/analysis/tsumepositionops.h
-    src/analysis/tsumefirstmovecheck.cpp
-    src/analysis/tsumefirstmovecheck.h
-    src/analysis/tsumelocalscreen.cpp
-    src/analysis/tsumelocalscreen.h
-    src/analysis/tsumelocalsolver.cpp
-    src/analysis/tsumelocalsolver.h
-    src/analysis/tsumeimmunefilter.cpp
-    src/analysis/tsumeimmunefilter.h
-    src/analysis/tsumemateengineclient.cpp
-    src/analysis/tsumemateengineclient.h
-    src/analysis/tsumematequerylink.cpp
-    src/analysis/tsumematequerylink.h
-    src/analysis/tsumeretrogradebeam.cpp
-    src/analysis/tsumeretrogradebeam.h
-    src/analysis/tsumeretrogradeportfolio.cpp
-    src/analysis/tsumeretrogradeportfolio.h
-    src/analysis/tsumeexonsplicer.cpp
-    src/analysis/tsumeexonsplicer.h
-    src/analysis/tsumeretrogradecheckpoint.cpp
-    src/analysis/tsumeretrogradecheckpoint.h
-    src/analysis/tsumeretrogradegenerator.cpp
-    src/analysis/tsumeretrogradegenerator.h
-    src/analysis/tsumeretrogradeops.cpp
-    src/analysis/tsumeretrogradeops.h
-    src/analysis/tsumeshogicandidatescreener.cpp
-    src/analysis/tsumeshogicandidatescreener.h
-    src/analysis/tsumeshogiexportheaderbuilder.cpp
-    src/analysis/tsumeshogiexportheaderbuilder.h
-    src/analysis/tsumeshogigenerator.cpp
-    src/analysis/tsumeshogigenerator.h
-    src/analysis/tsumegeneratorrunner.cpp
-    src/analysis/tsumegeneratorrunner.h
-    src/analysis/tsumeshogipositiongenerator.cpp
-    src/analysis/tsumeshogipositiongenerator.h
-    src/analysis/tsumeshogiverifier.cpp
-    src/analysis/tsumeshogiverifier.h
-    src/analysis/tsumestrictcertifier.cpp
-    src/analysis/tsumestrictcertifier.h
-    src/analysis/tsumeverificationjob.cpp
-    src/analysis/tsumeverificationjob.h
-    src/analysis/tsumelinereplay.cpp
-    src/analysis/tsumelinereplay.h
-    src/analysis/tsumereplybatchevaluator.cpp
-    src/analysis/tsumereplybatchevaluator.h
-    src/analysis/tsumereplysurvey.cpp
-    src/analysis/tsumereplysurvey.h
-    src/analysis/tsumekifuexport.cpp
-    src/analysis/tsumekifuexport.h
-    src/analysis/tsumehint.cpp
-    src/analysis/tsumehint.h
-    src/analysis/tsumethreadbudget.h
-    resources/tsumeshogi.qrc
+    src/kifu/timecontroltext.cpp
+    src/kifu/timecontroltext.h
+    src/kifu/yaneuraoubookcodec.cpp
+    src/kifu/yaneuraoubookcodec.h
 )
 
 set(SRC_ENGINE
-    src/engine/enginesearchstatus.h
     src/engine/engineprocessmanager.cpp
     src/engine/engineprocessmanager.h
     src/engine/engineregistrationhandler.cpp
     src/engine/engineregistrationhandler.h
+    src/engine/enginesearchstatus.h
     src/engine/engineslots.cpp
     src/engine/engineslots.h
     src/engine/matchtimesource.cpp
     src/engine/matchtimesource.h
-    src/engine/thinkinginfoformatter.cpp
-    src/engine/thinkinginfoformatter.h
-    src/engine/thinkinginforow.h
     src/engine/mateoracle.cpp
     src/engine/mateoracle.h
     src/engine/matequeryloop.cpp
     src/engine/matequeryloop.h
-    src/analysis/tsumeevaluation.h
-    src/analysis/tsumemateengine.cpp
-    src/analysis/tsumemateengine.h
+    src/engine/thinkinginfoformatter.cpp
+    src/engine/thinkinginfoformatter.h
+    src/engine/thinkinginforow.h
     src/engine/usi.cpp
     src/engine/usi.h
     src/engine/usienginesession.cpp
@@ -601,161 +489,252 @@ set(SRC_ENGINE
     src/engine/usiprotocolmachine.h
 )
 
+set(SRC_GAME
+    src/game/consecutivegameseries.cpp
+    src/game/consecutivegameseries.h
+    src/game/enginevsenginestrategy.cpp
+    src/game/enginevsenginestrategy.h
+    src/game/gameboard.cpp
+    src/game/gameboard.h
+    src/game/gamechannel.cpp
+    src/game/gamechannel.h
+    src/game/gamemodestrategy.h
+    src/game/gamestartoptionsbuilder.cpp
+    src/game/gamestartoptionsbuilder.h
+    src/game/humanvsenginestrategy.cpp
+    src/game/humanvsenginestrategy.h
+    src/game/humanvshumanstrategy.cpp
+    src/game/humanvshumanstrategy.h
+    src/game/livematchdriver.cpp
+    src/game/livematchdriver.h
+    src/game/matchautosave.h
+    src/game/matchcoordinator.cpp
+    src/game/matchcoordinator.h
+    src/game/matchending.cpp
+    src/game/matchending.h
+    src/game/matchengineseat.cpp
+    src/game/matchengineseat.h
+    src/game/matchrecordsink.h
+    src/game/nyugyokujudgement.cpp
+    src/game/nyugyokujudgement.h
+    src/game/sennichitedetector.cpp
+    src/game/sennichitedetector.h
+    src/game/startgamedialogdata.h
+    src/game/startoptions.h
+    src/game/timecontrolvalidator.cpp
+    src/game/timecontrolvalidator.h
+)
+
+set(SRC_ANALYSIS
+    src/analysis/analysisoptions.h
+    src/analysis/analysissession.cpp
+    src/analysis/analysissession.h
+    src/analysis/engineanalysisrunner.cpp
+    src/analysis/engineanalysisrunner.h
+    src/analysis/kifuanalysissession.cpp
+    src/analysis/kifuanalysissession.h
+    src/analysis/matesearchposition.h
+)
+
+set(SRC_TSUME_SOLVER
+    src/tsume/solver/dualtsumesearchrunner.cpp
+    src/tsume/solver/dualtsumesearchrunner.h
+    src/tsume/solver/tsumecertificationpipeline.cpp
+    src/tsume/solver/tsumecertificationpipeline.h
+    src/tsume/solver/tsumedefensesearch.cpp
+    src/tsume/solver/tsumedefensesearch.h
+    src/tsume/solver/tsumeedittypes.h
+    src/tsume/solver/tsumeevaluation.h
+    src/tsume/solver/tsumeimmunefilter.cpp
+    src/tsume/solver/tsumeimmunefilter.h
+    src/tsume/solver/tsumelocalsolver.cpp
+    src/tsume/solver/tsumelocalsolver.h
+    src/tsume/solver/tsumematecache.cpp
+    src/tsume/solver/tsumematecache.h
+    src/tsume/solver/tsumemateengineclient.cpp
+    src/tsume/solver/tsumemateengineclient.h
+    src/tsume/solver/tsumeparallelproofsearch.cpp
+    src/tsume/solver/tsumeparallelproofsearch.h
+    src/tsume/solver/tsumepositionops.cpp
+    src/tsume/solver/tsumepositionops.h
+    src/tsume/solver/tsumeproofnumbersearch.cpp
+    src/tsume/solver/tsumeproofnumbersearch.h
+    src/tsume/solver/tsumeproofshared.h
+    src/tsume/solver/tsumeprooftable.cpp
+    src/tsume/solver/tsumeprooftable.h
+    src/tsume/solver/tsumesearchlimits.h
+    src/tsume/solver/tsumeshogiverifier.cpp
+    src/tsume/solver/tsumeshogiverifier.h
+    src/tsume/solver/tsumesolutionsearch.cpp
+    src/tsume/solver/tsumesolutionsearch.h
+    src/tsume/solver/tsumethreadbudget.h
+    src/tsume/solver/tsumeverificationjob.cpp
+    src/tsume/solver/tsumeverificationjob.h
+)
+
+set(SRC_TSUME_PLAY
+    src/tsume/play/tsumeanalysisservice.cpp
+    src/tsume/play/tsumeanalysisservice.h
+    src/tsume/play/tsumecollection.cpp
+    src/tsume/play/tsumecollection.h
+    src/tsume/play/tsumecollectionsession.cpp
+    src/tsume/play/tsumecollectionsession.h
+    src/tsume/play/tsumeevaluationcache.cpp
+    src/tsume/play/tsumeevaluationcache.h
+    src/tsume/play/tsumegamesession.cpp
+    src/tsume/play/tsumegamesession.h
+    src/tsume/play/tsumehint.cpp
+    src/tsume/play/tsumehint.h
+    src/tsume/play/tsumekifuexport.cpp
+    src/tsume/play/tsumekifuexport.h
+    src/tsume/play/tsumelinereplay.cpp
+    src/tsume/play/tsumelinereplay.h
+    src/tsume/play/tsumeprogressrepository.cpp
+    src/tsume/play/tsumeprogressrepository.h
+    src/tsume/play/tsumereplybatchevaluator.cpp
+    src/tsume/play/tsumereplybatchevaluator.h
+    src/tsume/play/tsumereplysurvey.cpp
+    src/tsume/play/tsumereplysurvey.h
+    resources/tsumeshogi.qrc
+)
+
+set(SRC_TSUME_GEN
+    src/tsume/gen/tsumecollectionwriter.cpp
+    src/tsume/gen/tsumecollectionwriter.h
+    src/tsume/gen/tsumeeditrandom.h
+    src/tsume/gen/tsumeexonsplicer.cpp
+    src/tsume/gen/tsumeexonsplicer.h
+    src/tsume/gen/tsumefirstmovecheck.cpp
+    src/tsume/gen/tsumefirstmovecheck.h
+    src/tsume/gen/tsumegeneratorrunner.cpp
+    src/tsume/gen/tsumegeneratorrunner.h
+    src/tsume/gen/tsumelinemetrics.cpp
+    src/tsume/gen/tsumelinemetrics.h
+    src/tsume/gen/tsumepositionedits.cpp
+    src/tsume/gen/tsumepositionedits.h
+    src/tsume/gen/tsumeretrogradebeam.cpp
+    src/tsume/gen/tsumeretrogradebeam.h
+    src/tsume/gen/tsumeretrogradebeamserializer.cpp
+    src/tsume/gen/tsumeretrogradebeamserializer.h
+    src/tsume/gen/tsumeretrogradecheckpoint.cpp
+    src/tsume/gen/tsumeretrogradecheckpoint.h
+    src/tsume/gen/tsumeretrogradegenerator.cpp
+    src/tsume/gen/tsumeretrogradegenerator.h
+    src/tsume/gen/tsumeretrogradeops.cpp
+    src/tsume/gen/tsumeretrogradeops.h
+    src/tsume/gen/tsumeretrogradeportfolio.cpp
+    src/tsume/gen/tsumeretrogradeportfolio.h
+    src/tsume/gen/tsumeshogiexportheaderbuilder.cpp
+    src/tsume/gen/tsumeshogiexportheaderbuilder.h
+    src/tsume/gen/tsumeshogigenerator.cpp
+    src/tsume/gen/tsumeshogigenerator.h
+    src/tsume/gen/tsumeshogipositiongenerator.cpp
+    src/tsume/gen/tsumeshogipositiongenerator.h
+    src/tsume/gen/tsumesplicerunner.cpp
+    src/tsume/gen/tsumesplicerunner.h
+)
+
+set(SRC_HEADLESS
+    src/headless/automationendpoint.cpp
+    src/headless/automationendpoint.h
+    src/headless/automationmethodspecs.cpp
+    src/headless/automationmethodspecs.h
+    src/headless/errorkinds.cpp
+    src/headless/errorkinds.h
+    src/headless/inputpath.cpp
+    src/headless/inputpath.h
+    src/headless/kifuconversionservice.cpp
+    src/headless/kifuconversionservice.h
+    src/headless/outputpath.cpp
+    src/headless/outputpath.h
+    src/headless/paramspec.cpp
+    src/headless/paramspec.h
+    src/headless/recordjson.cpp
+    src/headless/recordjson.h
+)
+
 set(SRC_NETWORK
     src/network/csaclient.cpp
     src/network/csaclient.h
     src/network/csagamechannel.cpp
     src/network/csagamechannel.h
-    src/network/gamechannels.cpp
-    src/network/gamechannels.h
     src/network/csagamecoordinator.cpp
     src/network/csagamecoordinator.h
-    src/network/csagamesummary.cpp
-    src/network/csagamesummary.h
-    src/network/csagamesummaryreader.cpp
-    src/network/csagamesummaryreader.h
     src/network/csagameprogress.cpp
     src/network/csagameprogress.h
     src/network/csagameseries.cpp
     src/network/csagameseries.h
+    src/network/csagamesummary.cpp
+    src/network/csagamesummary.h
+    src/network/csagamesummaryreader.cpp
+    src/network/csagamesummaryreader.h
     src/network/csalogin.cpp
     src/network/csalogin.h
     src/network/csamoveconverter.cpp
     src/network/csamoveconverter.h
     src/network/csaverdictwait.cpp
     src/network/csaverdictwait.h
+    src/network/gamechannels.cpp
+    src/network/gamechannels.h
 )
 
-set(SRC_BOARD
-    src/board/boardinputroute.h
-    src/board/boardinteractioncontroller.cpp
-    src/board/boardinteractioncontroller.h
-    src/board/positioneditrules.cpp
-    src/board/positioneditrules.h
-    src/board/positioneditsession.cpp
-    src/board/positioneditsession.h
+set(SRC_STYLE
+    src/style/appearancesettings.cpp
+    src/style/appearancesettings.h
+    src/style/appearancestate.h
+    src/style/applicationfonts.cpp
+    src/style/applicationfonts.h
+    src/style/applicationrendering.cpp
+    src/style/applicationrendering.h
+    src/style/applicationstyle.cpp
+    src/style/applicationstyle.h
+    src/style/boardappearance.cpp
+    src/style/boardappearance.h
+    src/style/boardappearancecatalog.cpp
+    src/style/boardappearancecatalog.h
+    src/style/boardcolorpresets.cpp
+    src/style/boardcolorpresets.h
+    src/style/boardcolors.h
+    src/style/boardvisuals.h
+    src/style/buttonstyles.h
+    src/style/imagefilewriter.cpp
+    src/style/imagefilewriter.h
+    src/style/movefont.h
+    src/style/pieceimageprovider.cpp
+    src/style/pieceimageprovider.h
+    src/style/piecestylecatalog.cpp
+    src/style/piecestylecatalog.h
+    src/style/plaintooltip.cpp
+    src/style/plaintooltip.h
+    src/style/tablestyles.h
 )
 
-set(SRC_UI
-    src/ui/controllers/boardarrowactions.cpp
-    src/ui/controllers/boardarrowactions.h
-    src/ui/controllers/boardmovecontroller.cpp
-    src/ui/controllers/boardmovecontroller.h
-    src/ui/controllers/branchtreeeditcontroller.cpp
-    src/ui/controllers/branchtreeeditcontroller.h
-    src/ui/controllers/considerationuicontroller.cpp
-    src/ui/controllers/considerationuicontroller.h
-    src/ui/controllers/debugscreenshotshortcut.cpp
-    src/ui/controllers/debugscreenshotshortcut.h
-    src/ui/controllers/dialoglauncher.cpp
-    src/ui/controllers/dialoglauncher.h
-    src/ui/controllers/imageexportcontroller.cpp
-    src/ui/controllers/imageexportcontroller.h
-    src/ui/controllers/josekibookcontroller.cpp
-    src/ui/controllers/josekibookcontroller.h
-    src/ui/controllers/josekieditcontroller.cpp
-    src/ui/controllers/josekieditcontroller.h
-    src/ui/controllers/josekifilecontroller.cpp
-    src/ui/controllers/josekifilecontroller.h
-    src/ui/controllers/josekimergecontroller.cpp
-    src/ui/controllers/josekimergecontroller.h
-    src/ui/controllers/josekiregistrationcontroller.cpp
-    src/ui/controllers/josekiregistrationcontroller.h
-    src/ui/controllers/josekiwindowcontroller.cpp
-    src/ui/controllers/josekiwindowcontroller.h
-    src/ui/controllers/kifuanalysiscontroller.cpp
-    src/ui/controllers/kifuanalysiscontroller.h
-    src/ui/controllers/kifuclipboardcontroller.cpp
-    src/ui/controllers/kifuclipboardcontroller.h
-    src/ui/controllers/kifufilecontroller.cpp
-    src/ui/controllers/kifufilecontroller.h
-    src/ui/controllers/kifunavigationcontroller.cpp
-    src/ui/controllers/kifunavigationcontroller.h
-    src/ui/controllers/languagecontroller.cpp
-    src/ui/controllers/languagecontroller.h
-    src/ui/controllers/mainwindowappearancecontroller.cpp
-    src/ui/controllers/mainwindowappearancecontroller.h
-    src/ui/controllers/menuwindowcontroller.cpp
-    src/ui/controllers/menuwindowcontroller.h
-    src/ui/controllers/nyugyokudeclarationhandler.cpp
-    src/ui/controllers/nyugyokudeclarationhandler.h
-    src/ui/controllers/pvboardcontroller.cpp
-    src/ui/controllers/pvboardcontroller.h
-    src/ui/screenshotservice.cpp
-    src/ui/screenshotservice.h
-    src/ui/controllers/settingsresetcontroller.cpp
-    src/ui/controllers/settingsresetcontroller.h
-    src/ui/controllers/tsumesearchcontroller.cpp
-    src/ui/controllers/tsumesearchcontroller.h
-    src/ui/controllers/usicommandcontroller.cpp
-    src/ui/controllers/usicommandcontroller.h
-    src/ui/controllers/commentcontroller.cpp
-    src/ui/controllers/commentcontroller.h
-    src/ui/controllers/csagameuicontroller.cpp
-    src/ui/controllers/csagameuicontroller.h
-    src/ui/presenters/kifuanalysisrowpresenter.cpp
-    src/ui/presenters/kifuanalysisrowpresenter.h
-    src/ui/presenters/boardsyncpresenter.cpp
-    src/ui/presenters/boardsyncpresenter.h
-    src/ui/presenters/candidatearrowpresenter.cpp
-    src/ui/presenters/candidatearrowpresenter.h
-    src/ui/presenters/enginedisplaypresenter.cpp
-    src/ui/presenters/enginedisplaypresenter.h
-    src/ui/presenters/evaluationgraphpresenter.cpp
-    src/ui/presenters/evaluationgraphpresenter.h
-    src/ui/presenters/kifudisplaypresenter.cpp
-    src/ui/presenters/kifudisplaypresenter.h
-    src/ui/presenters/notificationpresenter.cpp
-    src/ui/presenters/notificationpresenter.h
-    src/ui/presenters/piecesoundplayer.cpp
-    src/ui/presenters/piecesoundplayer.h
-    src/ui/presenters/byoyomisoundplayer.cpp
-    src/ui/presenters/byoyomisoundplayer.h
-    src/ui/presenters/piecesoundprocessor.cpp
-    src/ui/presenters/piecesoundprocessor.h
-    src/ui/presenters/playerinfopresenter.cpp
-    src/ui/presenters/playerinfopresenter.h
-    src/ui/presenters/timedisplaypresenter.cpp
-    src/ui/presenters/timedisplaypresenter.h
-    src/ui/presenters/usimodelbinding.cpp
-    src/ui/presenters/usimodelbinding.h
-    src/ui/policy/operationpolicy.cpp
-    src/ui/policy/operationpolicy.h
-    src/ui/policy/uistatepolicymanager.cpp
-    src/ui/policy/uistatepolicymanager.h
-    src/ui/docks/dockdragtracker.cpp
-    src/ui/docks/dockdragtracker.h
-    src/ui/docks/docklayoutmanager.cpp
-    src/ui/docks/docklayoutmanager.h
-    src/ui/docks/dockregistry.cpp
-    src/ui/docks/dockregistry.h
-)
-
-set(SRC_VIEWS
-    src/views/boardchromewidget.cpp
-    src/views/boardchromewidget.h
-    src/views/boardviewerwidget.cpp
-    src/views/boardviewerwidget.h
-    src/views/boardgeometry.cpp
-    src/views/boardgeometry.h
-    src/views/playercard.cpp
-    src/views/playercard.h
-    src/views/boardstaticlayer.cpp
-    src/views/boardstaticlayer.h
-    src/views/boardsurfacepainter.cpp
-    src/views/boardsurfacepainter.h
-    src/views/piecepainter.cpp
-    src/views/piecepainter.h
-    src/views/shogiview.cpp
-    src/views/shogiview.h
-    src/views/shogiviewhighlighting.cpp
-    src/views/shogiviewhighlighting.h
-    src/views/shogiviewinteraction.cpp
-    src/views/shogiviewinteraction.h
-    src/views/tsumepositionpreview.cpp
-    src/views/tsumepositionpreview.h
-    src/views/tsumeproblemcard.cpp
-    src/views/tsumeproblemcard.h
+set(SRC_MODELS
+    src/models/enginestatusmodel.cpp
+    src/models/enginestatusmodel.h
+    src/models/evaluationseries.cpp
+    src/models/evaluationseries.h
+    src/models/gameinfoeditmodel.cpp
+    src/models/gameinfoeditmodel.h
+    src/models/josekitablemodel.cpp
+    src/models/josekitablemodel.h
+    src/models/kifuanalysisfilter.h
+    src/models/kifuanalysislistmodel.cpp
+    src/models/kifuanalysislistmodel.h
+    src/models/kifuanalysisrow.h
+    src/models/kifubranchlistmodel.cpp
+    src/models/kifubranchlistmodel.h
+    src/models/kifurecordlistmodel.cpp
+    src/models/kifurecordlistmodel.h
+    src/models/notationtextcache.h
+    src/models/scoretext.cpp
+    src/models/scoretext.h
+    src/models/shogienginethinkingmodel.cpp
+    src/models/shogienginethinkingmodel.h
+    src/models/shogiinforecord.cpp
+    src/models/shogiinforecord.h
+    src/models/tsumereplylistmodel.cpp
+    src/models/tsumereplylistmodel.h
 )
 
 set(SRC_WIDGETS
@@ -765,10 +744,10 @@ set(SRC_WIDGETS
     src/widgets/analysisresultspanel.h
     src/widgets/apptooltipfilter.cpp
     src/widgets/apptooltipfilter.h
-    src/widgets/branchtreelayout.cpp
-    src/widgets/branchtreelayout.h
     src/widgets/branchnodeitem.cpp
     src/widgets/branchnodeitem.h
+    src/widgets/branchtreelayout.cpp
+    src/widgets/branchtreelayout.h
     src/widgets/branchtreeview.cpp
     src/widgets/branchtreeview.h
     src/widgets/collapsiblegroupbox.cpp
@@ -787,7 +766,8 @@ set(SRC_WIDGETS
     src/widgets/dialogfontscale.h
     src/widgets/dialogutils.cpp
     src/widgets/dialogutils.h
-    src/widgets/runoffthread.h
+    src/widgets/editactions.cpp
+    src/widgets/editactions.h
     src/widgets/elidelabel.cpp
     src/widgets/elidelabel.h
     src/widgets/engineinfowidget.cpp
@@ -806,12 +786,6 @@ set(SRC_WIDGETS
     src/widgets/flowlayout.h
     src/widgets/fontsizecontrol.cpp
     src/widgets/fontsizecontrol.h
-    src/widgets/menuwindow.cpp
-    src/widgets/menuwindow.h
-    src/widgets/recentfilesmenu.cpp
-    src/widgets/recentfilesmenu.h
-    src/widgets/editactions.cpp
-    src/widgets/editactions.h
     src/widgets/fontsizehelper.cpp
     src/widgets/fontsizehelper.h
     src/widgets/gameinfopane.cpp
@@ -841,28 +815,35 @@ set(SRC_WIDGETS
     src/widgets/kifumovedelegate.h
     src/widgets/layoutboundarywidget.cpp
     src/widgets/layoutboundarywidget.h
+    src/widgets/logpanel.cpp
+    src/widgets/logpanel.h
     src/widgets/longlongspinbox.cpp
     src/widgets/longlongspinbox.h
     src/widgets/menubuttonwidget.cpp
     src/widgets/menubuttonwidget.h
+    src/widgets/menuwindow.cpp
+    src/widgets/menuwindow.h
     src/widgets/numericrightaligncommadelegate.h
     src/widgets/opaquebackground.cpp
     src/widgets/opaquebackground.h
     src/widgets/paginationbar.cpp
     src/widgets/paginationbar.h
+    src/widgets/panelbutton.cpp
+    src/widgets/panelbutton.h
     src/widgets/playersetupwidget.cpp
     src/widgets/playersetupwidget.h
+    src/widgets/pvmovestrip.cpp
+    src/widgets/pvmovestrip.h
     src/widgets/pvtableview.cpp
     src/widgets/pvtableview.h
     src/widgets/pvtextdelegate.h
+    src/widgets/recentfilesmenu.cpp
+    src/widgets/recentfilesmenu.h
     src/widgets/recordhighlightdelegate.cpp
     src/widgets/recordhighlightdelegate.h
     src/widgets/recordpane.cpp
     src/widgets/recordpane.h
-    src/widgets/panelbutton.cpp
-    src/widgets/panelbutton.h
-    src/widgets/pvmovestrip.cpp
-    src/widgets/pvmovestrip.h
+    src/widgets/runoffthread.h
     src/widgets/settingsformbinding.cpp
     src/widgets/settingsformbinding.h
     src/widgets/stepbuttons.cpp
@@ -870,28 +851,66 @@ set(SRC_WIDGETS
     src/widgets/tablebuttondelegate.h
     src/widgets/tableheaderview.cpp
     src/widgets/tableheaderview.h
+    src/widgets/tablemodelutils.h
     src/widgets/thinkingpanel.cpp
     src/widgets/thinkingpanel.h
     src/widgets/thinkingtableview.cpp
     src/widgets/thinkingtableview.h
     src/widgets/timecontroleditor.cpp
     src/widgets/timecontroleditor.h
+    src/widgets/toolbarwidth.h
     src/widgets/unsavedchangesprompt.cpp
     src/widgets/unsavedchangesprompt.h
-    src/widgets/logpanel.cpp
-    src/widgets/logpanel.h
     src/widgets/usilogpanel.cpp
     src/widgets/usilogpanel.h
-    src/widgets/toolbarwidth.h
+)
+
+set(SRC_VIEWS
+    src/views/boardchromewidget.cpp
+    src/views/boardchromewidget.h
+    src/views/boardgeometry.cpp
+    src/views/boardgeometry.h
+    src/views/boardstaticlayer.cpp
+    src/views/boardstaticlayer.h
+    src/views/boardsurfacepainter.cpp
+    src/views/boardsurfacepainter.h
+    src/views/boardviewerwidget.cpp
+    src/views/boardviewerwidget.h
+    src/views/piecepainter.cpp
+    src/views/piecepainter.h
+    src/views/playercard.cpp
+    src/views/playercard.h
+    src/views/shogiview.cpp
+    src/views/shogiview.h
+    src/views/shogiviewhighlighting.cpp
+    src/views/shogiviewhighlighting.h
+    src/views/shogiviewinteraction.cpp
+    src/views/shogiviewinteraction.h
+    src/views/tsumepositionpreview.cpp
+    src/views/tsumepositionpreview.h
+    src/views/tsumeproblemcard.cpp
+    src/views/tsumeproblemcard.h
+)
+
+set(SRC_BOARD
+    src/board/boardinputroute.h
+    src/board/boardinteractioncontroller.cpp
+    src/board/boardinteractioncontroller.h
+    src/board/positioneditrules.cpp
+    src/board/positioneditrules.h
+    src/board/positioneditsession.cpp
+    src/board/positioneditsession.h
 )
 
 set(SRC_DIALOGS
-    src/dialogs/boardappearancepreview.cpp
-    src/dialogs/boardappearancepreview.h
     src/dialogs/boardappearancedialog.cpp
     src/dialogs/boardappearancedialog.h
+    src/dialogs/boardappearancepreview.cpp
+    src/dialogs/boardappearancepreview.h
     src/dialogs/boardappearancesamples.cpp
     src/dialogs/boardappearancesamples.h
+    src/dialogs/byoyomisoundsettingsdialog.cpp
+    src/dialogs/byoyomisoundsettingsdialog.h
     src/dialogs/changeenginesettingsdialog.cpp
     src/dialogs/changeenginesettingsdialog.h
     src/dialogs/csagamedialog.cpp
@@ -900,12 +919,12 @@ set(SRC_DIALOGS
     src/dialogs/csawaitingdialog.h
     src/dialogs/engineoptiondescriptions.cpp
     src/dialogs/engineoptiondescriptions.h
-    src/dialogs/evaluationchartsettingsdialog.cpp
-    src/dialogs/evaluationchartsettingsdialog.h
     src/dialogs/engineregistrationdialog.cpp
     src/dialogs/engineregistrationdialog.h
     src/dialogs/enginesettingsoptionhandler.cpp
     src/dialogs/enginesettingsoptionhandler.h
+    src/dialogs/evaluationchartsettingsdialog.cpp
+    src/dialogs/evaluationchartsettingsdialog.h
     src/dialogs/fontsettingsdialog.cpp
     src/dialogs/fontsettingsdialog.h
     src/dialogs/jishogiscoredialog.cpp
@@ -923,11 +942,11 @@ set(SRC_DIALOGS
     src/dialogs/josekimoveboard.cpp
     src/dialogs/josekimoveboard.h
     src/dialogs/josekimovedialog.cpp
-    src/dialogs/josekiplayoptionsdialog.cpp
-    src/dialogs/josekiplayoptionsdialog.h
     src/dialogs/josekimovedialog.h
     src/dialogs/josekimoveinputwidget.cpp
     src/dialogs/josekimoveinputwidget.h
+    src/dialogs/josekiplayoptionsdialog.cpp
+    src/dialogs/josekiplayoptionsdialog.h
     src/dialogs/kifuanalysisdialog.cpp
     src/dialogs/kifuanalysisdialog.h
     src/dialogs/kifuanalysishelpdialog.cpp
@@ -938,30 +957,28 @@ set(SRC_DIALOGS
     src/dialogs/kifusavedialogs.h
     src/dialogs/piecesoundsettingsdialog.cpp
     src/dialogs/piecesoundsettingsdialog.h
-    src/dialogs/byoyomisoundsettingsdialog.cpp
-    src/dialogs/byoyomisoundsettingsdialog.h
     src/dialogs/promotedialog.cpp
     src/dialogs/promotedialog.h
-    src/dialogs/pvline.cpp
-    src/dialogs/pvline.h
     src/dialogs/pvboarddialog.cpp
     src/dialogs/pvboarddialog.h
+    src/dialogs/pvline.cpp
+    src/dialogs/pvline.h
     src/dialogs/sfencollectiondialog.cpp
     src/dialogs/sfencollectiondialog.h
     src/dialogs/startgamedialog.cpp
     src/dialogs/startgamedialog.h
     src/dialogs/tsumecollectiondialog.cpp
     src/dialogs/tsumecollectiondialog.h
-    src/dialogs/tsumeplaydialog.cpp
-    src/dialogs/tsumeplaydialog.h
+    src/dialogs/tsumehintcontrol.cpp
+    src/dialogs/tsumehintcontrol.h
     src/dialogs/tsumeplaycoordinator.cpp
     src/dialogs/tsumeplaycoordinator.h
+    src/dialogs/tsumeplaydialog.cpp
+    src/dialogs/tsumeplaydialog.h
     src/dialogs/tsumereplaypresenter.cpp
     src/dialogs/tsumereplaypresenter.h
     src/dialogs/tsumereplylistwindow.cpp
     src/dialogs/tsumereplylistwindow.h
-    src/dialogs/tsumehintcontrol.cpp
-    src/dialogs/tsumehintcontrol.h
     src/dialogs/tsumeshogigeneratordialog.cpp
     src/dialogs/tsumeshogigeneratordialog.h
     src/dialogs/tsumeshogigeneratorsettingspanel.cpp
@@ -972,143 +989,97 @@ set(SRC_DIALOGS
     src/dialogs/versiondialog.h
 )
 
-set(SRC_MODELS
-    src/models/gameinfoeditmodel.cpp
-    src/models/gameinfoeditmodel.h
-    src/models/josekitablemodel.cpp
-    src/models/josekitablemodel.h
-    src/models/kifuanalysislistmodel.cpp
-    src/models/kifuanalysislistmodel.h
-    src/models/kifuanalysisfilter.h
-    src/models/kifuanalysisrow.h
-    src/models/notationtextcache.h
-    src/models/kifubranchlistmodel.cpp
-    src/models/kifubranchlistmodel.h
-    src/models/kifurecordlistmodel.cpp
-    src/models/kifurecordlistmodel.h
-    src/models/shogienginethinkingmodel.cpp
-    src/models/shogienginethinkingmodel.h
-    src/models/scoretext.cpp
-    src/models/scoretext.h
-    src/models/shogiinforecord.cpp
-    src/models/shogiinforecord.h
-    src/models/evaluationseries.cpp
-    src/models/evaluationseries.h
-    src/models/enginestatusmodel.cpp
-    src/models/enginestatusmodel.h
-    src/models/tsumereplylistmodel.cpp
-    src/models/tsumereplylistmodel.h
+set(SRC_UI
+    src/ui/controllers/boardarrowactions.cpp
+    src/ui/controllers/boardarrowactions.h
+    src/ui/controllers/boardmovecontroller.cpp
+    src/ui/controllers/boardmovecontroller.h
+    src/ui/controllers/branchtreeeditcontroller.cpp
+    src/ui/controllers/branchtreeeditcontroller.h
+    src/ui/controllers/commentcontroller.cpp
+    src/ui/controllers/commentcontroller.h
+    src/ui/controllers/considerationuicontroller.cpp
+    src/ui/controllers/considerationuicontroller.h
+    src/ui/controllers/csagameuicontroller.cpp
+    src/ui/controllers/csagameuicontroller.h
+    src/ui/controllers/debugscreenshotshortcut.cpp
+    src/ui/controllers/debugscreenshotshortcut.h
+    src/ui/controllers/dialoglauncher.cpp
+    src/ui/controllers/dialoglauncher.h
+    src/ui/controllers/imageexportcontroller.cpp
+    src/ui/controllers/imageexportcontroller.h
+    src/ui/controllers/josekibookcontroller.cpp
+    src/ui/controllers/josekibookcontroller.h
+    src/ui/controllers/josekiregistrationcontroller.cpp
+    src/ui/controllers/josekiregistrationcontroller.h
+    src/ui/controllers/josekiwindowcontroller.cpp
+    src/ui/controllers/josekiwindowcontroller.h
+    src/ui/controllers/kifuanalysiscontroller.cpp
+    src/ui/controllers/kifuanalysiscontroller.h
+    src/ui/controllers/kifuclipboardcontroller.cpp
+    src/ui/controllers/kifuclipboardcontroller.h
+    src/ui/controllers/kifufilecontroller.cpp
+    src/ui/controllers/kifufilecontroller.h
+    src/ui/controllers/kifunavigationcontroller.cpp
+    src/ui/controllers/kifunavigationcontroller.h
+    src/ui/controllers/languagecontroller.cpp
+    src/ui/controllers/languagecontroller.h
+    src/ui/controllers/mainwindowappearancecontroller.cpp
+    src/ui/controllers/mainwindowappearancecontroller.h
+    src/ui/controllers/menuwindowcontroller.cpp
+    src/ui/controllers/menuwindowcontroller.h
+    src/ui/controllers/nyugyokudeclarationhandler.cpp
+    src/ui/controllers/nyugyokudeclarationhandler.h
+    src/ui/controllers/pendingdocumenteditors.h
+    src/ui/controllers/pvboardcontroller.cpp
+    src/ui/controllers/pvboardcontroller.h
+    src/ui/controllers/settingsresetcontroller.cpp
+    src/ui/controllers/settingsresetcontroller.h
+    src/ui/controllers/tsumesearchcontroller.cpp
+    src/ui/controllers/tsumesearchcontroller.h
+    src/ui/controllers/usicommandcontroller.cpp
+    src/ui/controllers/usicommandcontroller.h
+    src/ui/docks/dockdragtracker.cpp
+    src/ui/docks/dockdragtracker.h
+    src/ui/docks/docklayoutmanager.cpp
+    src/ui/docks/docklayoutmanager.h
+    src/ui/docks/dockregistry.cpp
+    src/ui/docks/dockregistry.h
+    src/ui/policy/appcapabilities.h
+    src/ui/policy/operationpolicy.cpp
+    src/ui/policy/operationpolicy.h
+    src/ui/policy/uistatepolicymanager.cpp
+    src/ui/policy/uistatepolicymanager.h
+    src/ui/presenters/boardsyncpresenter.cpp
+    src/ui/presenters/boardsyncpresenter.h
+    src/ui/presenters/byoyomisoundplayer.cpp
+    src/ui/presenters/byoyomisoundplayer.h
+    src/ui/presenters/candidatearrowpresenter.cpp
+    src/ui/presenters/candidatearrowpresenter.h
+    src/ui/presenters/enginedisplaypresenter.cpp
+    src/ui/presenters/enginedisplaypresenter.h
+    src/ui/presenters/evaluationgraphpresenter.cpp
+    src/ui/presenters/evaluationgraphpresenter.h
+    src/ui/presenters/kifuanalysisrowpresenter.cpp
+    src/ui/presenters/kifuanalysisrowpresenter.h
+    src/ui/presenters/kifudisplaypresenter.cpp
+    src/ui/presenters/kifudisplaypresenter.h
+    src/ui/presenters/notificationpresenter.cpp
+    src/ui/presenters/notificationpresenter.h
+    src/ui/presenters/piecesoundplayer.cpp
+    src/ui/presenters/piecesoundplayer.h
+    src/ui/presenters/piecesoundprocessor.cpp
+    src/ui/presenters/piecesoundprocessor.h
+    src/ui/presenters/playerinfopresenter.cpp
+    src/ui/presenters/playerinfopresenter.h
+    src/ui/presenters/timedisplaypresenter.cpp
+    src/ui/presenters/timedisplaypresenter.h
+    src/ui/presenters/usimodelbinding.cpp
+    src/ui/presenters/usimodelbinding.h
+    src/ui/screenshotservice.cpp
+    src/ui/screenshotservice.h
 )
 
-set(SRC_SERVICES
-    src/services/analysissettings.cpp
-    src/services/analysissettings.h
-    src/services/applicationtranslations.cpp
-    src/services/notationstyle.cpp
-    src/services/notationstyle.h
-    src/services/applicationtranslations.h
-    src/services/apppaths.h
-    src/services/appsettings.h
-    src/services/docksettings.cpp
-    src/services/docksettings.h
-    src/services/enginedialogsettings.h
-    src/services/engineselectionsettings.cpp
-    src/services/registeredengines.cpp
-    src/services/registeredengines.h
-    src/services/engineselectionsettings.h
-    src/services/engineoption.h
-    src/services/engineprofilestore.cpp
-    src/services/engineprofilestore.h
-    src/services/gamesettings.cpp
-    src/services/gamesettings.h
-    src/services/josekisettings.cpp
-    src/services/josekisettings.h
-    src/services/networksettings.h
-    src/services/byoyomisoundcue.h
-    src/services/piecesoundtone.h
-    src/services/setting.h
-    src/services/settingscommon.cpp
-    src/services/settingscommon.h
-    src/services/tsumeshogisettings.cpp
-    src/services/tsumeshogisettings.h
-)
-
-set(SRC_COMMON
-    src/common/appactivitystate.cpp
-    src/common/appactivitystate.h
-    src/style/appearancesettings.cpp
-    src/style/appearancesettings.h
-    src/style/appearancestate.h
-    src/style/applicationfonts.cpp
-    src/style/applicationfonts.h
-    src/style/applicationrendering.cpp
-    src/style/applicationrendering.h
-    src/style/applicationstyle.cpp
-    src/style/applicationstyle.h
-    src/style/boardappearance.cpp
-    src/style/boardappearance.h
-    src/style/boardappearancecatalog.cpp
-    src/style/boardappearancecatalog.h
-    src/style/boardcolorpresets.cpp
-    src/style/boardcolorpresets.h
-    src/style/boardcolors.h
-    src/common/boundedfile.h
-    src/style/boardvisuals.h
-    src/common/branchtreeitemroles.h
-    src/style/buttonstyles.h
-    src/common/errorbus.cpp
-    src/common/errorbus.h
-    src/common/executabledirectory.cpp
-    src/common/executabledirectory.h
-    src/core/jishogicalculator.cpp
-    src/core/jishogicalculator.h
-    src/common/recentfilelist.h
-    src/kifu/kifupresentation.cpp
-    src/kifu/kifupresentation.h
-    src/common/logcategories.cpp
-    src/common/logcategories.h
-    src/common/tsumegeneratorlimits.h
-    src/style/movefont.h
-    src/style/pieceimageprovider.cpp
-    src/style/pieceimageprovider.h
-    src/style/piecestylecatalog.cpp
-    src/style/piecestylecatalog.h
-    src/style/plaintooltip.cpp
-    src/style/plaintooltip.h
-    src/widgets/tablemodelutils.h
-    src/style/tablestyles.h
-    src/common/threadtypes.h
-)
-
-# CLI・自動化 API・MCP が共有する GUI 非依存の部品（引数の表・エラーの分類・変換・エンジンの実行器）
-set(SRC_HEADLESS
-    src/headless/automationendpoint.cpp
-    src/headless/automationendpoint.h
-    src/headless/automationmethodspecs.cpp
-    src/headless/automationmethodspecs.h
-    src/headless/enginecatalog.cpp
-    src/headless/enginecatalog.h
-    src/headless/errorkinds.cpp
-    src/headless/errorkinds.h
-    src/headless/inputpath.cpp
-    src/headless/inputpath.h
-    src/headless/kifuconversionservice.cpp
-    src/headless/kifuconversionservice.h
-    src/headless/matesearchrunner.cpp
-    src/headless/matesearchrunner.h
-    src/headless/outputpath.cpp
-    src/headless/outputpath.h
-    src/headless/recordjson.cpp
-    src/headless/recordjson.h
-    src/headless/paramspec.cpp
-    src/headless/paramspec.h
-    src/headless/sfenvalidationjson.cpp
-    src/headless/sfenvalidationjson.h
-    src/headless/tsumeverificationrunner.cpp
-    src/headless/tsumeverificationrunner.h
-)
-
-# 自動化 API（--automation）
 set(SRC_AUTOMATION
     src/automation/automationactionpolicy.cpp
     src/automation/automationactionpolicy.h
@@ -1130,45 +1101,78 @@ set(SRC_AUTOMATION
     src/automation/automationcontext.h
     src/automation/automationdispatcher.cpp
     src/automation/automationdispatcher.h
+    src/automation/automationinput.cpp
+    src/automation/automationinput.h
+    src/automation/automationinteractions.cpp
+    src/automation/automationinteractions.h
     src/automation/automationparams.h
     src/automation/automationserver.cpp
     src/automation/automationserver.h
-    src/automation/automationwidgets.cpp
     src/automation/automationwidgetadapters.cpp
     src/automation/automationwidgetadapters.h
-    src/automation/automationinteractions.cpp
-    src/automation/automationinteractions.h
-    src/automation/automationinput.cpp
-    src/automation/automationinput.h
+    src/automation/automationwidgets.cpp
     src/automation/automationwidgets.h
 )
 
-# shogiboardq-cli（GUI を起動しない実行ファイル。盤面画像 boardimagerenderer は CLI だけが使う）
+set(SRC_APP
+    src/app/applicationlogging.cpp
+    src/app/applicationlogging.h
+    src/app/localgameuicontroller.cpp
+    src/app/localgameuicontroller.h
+    src/app/mainwindow.cpp
+    src/app/mainwindow.h
+    src/app/mainwindowactions.cpp
+    src/app/mainwindowactions.h
+    src/app/mainwindowcomponents.h
+    src/app/mainwindowcomposer.cpp
+    src/app/mainwindowcomposer.h
+    src/app/mainwindowcomposer_automation.cpp
+    src/app/mainwindowcomposer_create.cpp
+    src/app/mainwindowcomposer_wire.cpp
+    src/app/matchrecordsession.cpp
+    src/app/matchrecordsession.h
+    src/app/menuactionswiring.cpp
+    src/app/menuactionswiring.h
+    src/app/sessionresetcoordinator.cpp
+    src/app/sessionresetcoordinator.h
+)
+
 set(SRC_CLI
     src/cli/boardimagerenderer.cpp
     src/cli/boardimagerenderer.h
     src/cli/cliargs.cpp
     src/cli/cliargs.h
-    src/cli/clicommandspecs.cpp
-    src/cli/clicommandspecs.h
+    src/cli/cliasyncjobloop.h
     src/cli/clicommands.h
     src/cli/clicommands_basic.cpp
     src/cli/clicommands_engine.cpp
     src/cli/clicommands_p2p.cpp
     src/cli/clicommands_splice.cpp
     src/cli/clicommands_tsume.cpp
+    src/cli/clicommandspecs.cpp
+    src/cli/clicommandspecs.h
     src/cli/clioutput.cpp
     src/cli/clioutput.h
     src/cli/clistopwatcher.cpp
     src/cli/clistopwatcher.h
+    src/cli/enginecatalog.cpp
+    src/cli/enginecatalog.h
     src/cli/main.cpp
+    src/cli/matesearchrunner.cpp
+    src/cli/matesearchrunner.h
+    src/cli/sfenvalidationjson.cpp
+    src/cli/sfenvalidationjson.h
+    src/cli/tsumeverificationrunner.cpp
+    src/cli/tsumeverificationrunner.h
 )
-
 # ==== P2P対局（docs/dev/p2p-game-spec.md） ====
 # 既定は ON で、libsodium と Rust（cargo）が要る（QtKeychain は任意）。-DENABLE_P2P_PLAY=OFF にすると、それらを
 # 要求せず、P2P の部品も通信プロセスも作らない。
 option(ENABLE_P2P_PLAY "Build P2P play (requires libsodium and a Rust toolchain)" ON)
-set(SRC_P2P)
+set(SRC_P2P_PROTOCOL)
+set(SRC_P2P_HEADLESS)
+set(SRC_P2P_NETWORK)
+set(SRC_P2P_GUI)
 # P2P対局に要るものが見つからないときは、入れ方と、P2P対局なしでビルドする方法を添えて止める
 function(sbq_p2p_requirement_missing WHAT HOW)
     message(FATAL_ERROR
@@ -1248,7 +1252,7 @@ if(ENABLE_P2P_PLAY)
     configure_file(cmake/p2pbuildinfo.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/p2pbuildinfo.h @ONLY)
     configure_file(cmake/p2pprotocolvalues.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/p2pprotocolvalues.h @ONLY)
 
-    set(SRC_P2P
+    set(SRC_P2P_PROTOCOL
         src/game/p2p/p2pcbor.cpp
         src/game/p2p/p2pcbor.h
         src/game/p2p/p2pcontrolchannel.cpp
@@ -1279,20 +1283,24 @@ if(ENABLE_P2P_PLAY)
         src/game/p2p/p2psignature.h
         src/game/p2p/p2psignedline.cpp
         src/game/p2p/p2psignedline.h
+    )
+    set(SRC_P2P_HEADLESS
         src/headless/matchverificationservice.cpp
         src/headless/matchverificationservice.h
+    )
+    set(SRC_P2P_NETWORK
         src/network/p2p/p2pbuildexpiry.cpp
         src/network/p2p/p2pbuildexpiry.h
+        src/network/p2p/p2pengineplayer.cpp
+        src/network/p2p/p2pengineplayer.h
+        src/network/p2p/p2pfriendpresence.cpp
+        src/network/p2p/p2pfriendpresence.h
         src/network/p2p/p2pgamechannel.cpp
         src/network/p2p/p2pgamechannel.h
         src/network/p2p/p2pgamecoordinator.cpp
         src/network/p2p/p2pgamecoordinator.h
-        src/network/p2p/p2pengineplayer.cpp
-        src/network/p2p/p2pengineplayer.h
         src/network/p2p/p2pidentitystore.cpp
         src/network/p2p/p2pidentitystore.h
-        src/network/p2p/p2pfriendpresence.cpp
-        src/network/p2p/p2pfriendpresence.h
         src/network/p2p/p2pknownpeers.cpp
         src/network/p2p/p2pknownpeers.h
         src/network/p2p/p2plobbyservice.cpp
@@ -1311,6 +1319,8 @@ if(ENABLE_P2P_PLAY)
         src/network/p2p/peeripc.h
         src/network/p2p/peerprocess.cpp
         src/network/p2p/peerprocess.h
+    )
+    set(SRC_P2P_GUI
         src/dialogs/p2pchoicecard.cpp
         src/dialogs/p2pchoicecard.h
         src/dialogs/p2pconfirmdialog.cpp
@@ -1353,60 +1363,16 @@ if(APPLE)
     set(MACOSX_BUNDLE_ICON_FILE shogiboardq.icns)
     set(APP_ICON_MACOS "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/shogiboardq.icns")
     set_source_files_properties(${APP_ICON_MACOS} PROPERTIES
-        MACOSX_PACKAGE_LOCATION "Resources")
+        MACOSX_PACKAGE_LOCATION "Resources"
+    )
 endif()
 
-# ==== 共通オブジェクトライブラリ ====
-# GUI 本体・shogiboardq-cli・新しいテストが同じクラスを共有する。
-# ShogiBoardQ はオブジェクトライブラリを直接リンクし（従来どおり全オブジェクトを含む）、
-# CLI とテストは同じオブジェクトから作る静的ライブラリをリンクして参照した分だけ取り込む。
-set(SBQ_INCLUDE_DIRS
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/app
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/automation
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/headless
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/game
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/formats
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/network
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/board
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/controllers
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/docks
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/policy
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/presenters
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/views
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/models
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/services
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/style
-)
-if(ENABLE_P2P_PLAY)
-    list(APPEND SBQ_INCLUDE_DIRS
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/game/p2p
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/network/p2p
-        ${CMAKE_CURRENT_BINARY_DIR}/generated)
-endif()
-
-set(SBQ_LINK_LIBS
-    hayanagi_tsume
-    Qt6::Widgets
-    Qt6::Charts
-    Qt6::Network
-    Qt6::Concurrent
-    Qt6::Multimedia
-    Qt6::Sql
-)
-
+# ==== 共通コンパイル定義・外部依存 ====
 # Shift_JIS 変換: ICU なしの Qt では OS の変換機能を使う（Windows は Win32 API）
+set(SBQ_ICONV_LIBS)
 if(NOT WIN32)
     find_package(Iconv REQUIRED)
-    list(APPEND SBQ_LINK_LIBS Iconv::Iconv)
+    list(APPEND SBQ_ICONV_LIBS Iconv::Iconv)
 endif()
 
 # リリースビルドでは qDebug() 出力を無効化
@@ -1415,15 +1381,9 @@ set(SBQ_COMPILE_DEFINITIONS
     APP_VERSION="${APP_VERSION}"
 )
 if(ENABLE_P2P_PLAY)
-    list(APPEND SBQ_LINK_LIBS PkgConfig::SODIUM)
     list(APPEND SBQ_COMPILE_DEFINITIONS SBQ_ENABLE_P2P=1)
     if(Qt6Keychain_FOUND)
-        list(APPEND SBQ_LINK_LIBS Qt6Keychain::Qt6Keychain)
         list(APPEND SBQ_COMPILE_DEFINITIONS SBQ_HAVE_QTKEYCHAIN=1)
-    endif()
-    if(WIN32)
-        # 通信プロセスを AppContainer で起動する（src/network/p2p/peerconfinement.cpp）
-        list(APPEND SBQ_LINK_LIBS userenv advapi32)
     endif()
 endif()
 
@@ -1431,7 +1391,6 @@ endif()
 # ふだんは --automation で起動すると P2P対局を作らない（ローカルのソケットから招待・対局・確定を始めさせない。
 # docs/dev/p2p-game-spec.md 11章）。このオプションを付けたビルドだけ、ガイドの画像を撮るために自動化 API から
 # P2P対局を操作できる。配布してはならないので、Release・MinSizeRel ではビルドを止め、インストールもさせない
-# （複数の構成を持つジェネレーターでは、Release・MinSizeRel の構成にだけ定義を付けない）
 option(ENABLE_P2P_DOCS_AUTOMATION "Let the automation API drive P2P play, for guide screenshots only (never distribute)" OFF)
 if(ENABLE_P2P_DOCS_AUTOMATION)
     if(NOT ENABLE_P2P_PLAY)
@@ -1445,47 +1404,165 @@ if(ENABLE_P2P_DOCS_AUTOMATION)
         $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:SBQ_P2P_DOCS_AUTOMATION=1>)
 endif()
 
-qt_add_library(shogiboardq_objects OBJECT
-    ${SRC_APP}
-    ${SRC_CORE}
-    ${SRC_GAME}
-    ${SRC_KIFU}
-    ${SRC_ANALYSIS}
-    ${SRC_ENGINE}
-    ${SRC_NETWORK}
-    ${SRC_BOARD}
-    ${SRC_UI}
-    ${SRC_VIEWS}
-    ${SRC_WIDGETS}
-    ${SRC_DIALOGS}
-    ${SRC_MODELS}
-    ${SRC_SERVICES}
+# ==== 層別静的ライブラリ DAG ====
+# 各ターゲットは自層の include ディレクトリのみを PUBLIC 公開し、下位層への一方向依存を CMake/リンカでも強制する。
+
+# 1. コア基盤（Qt6::Core / Concurrent のみ。GUI・Network・Sql・Hayanagi 非依存）
+qt_add_library(sbq_core STATIC
     ${SRC_COMMON}
-    ${SRC_HEADLESS}
-    ${SRC_AUTOMATION}
-    ${SRC_P2P}
-    ${UI_FILES}
+    ${SRC_CORE}
+    ${SRC_SERVICES}
+    ${SRC_KIFU}
+    ${SRC_ENGINE}
+    ${SRC_GAME}
 )
-target_include_directories(shogiboardq_objects PUBLIC ${SBQ_INCLUDE_DIRS})
-target_link_libraries(shogiboardq_objects PUBLIC ${SBQ_LINK_LIBS})
-target_compile_definitions(shogiboardq_objects PUBLIC ${SBQ_COMPILE_DEFINITIONS})
-# AUTOMOC（Ninja）は、ヘッダーと CMakeLists.txt が変わったときだけ走り直す。既存のビルドフォルダで ENABLE_P2P_PLAY
-# だけを切り替えると、ソースの一覧が変わっても走り直さず、P2P の部品の moc が無いままリンクに失敗する（OFF に
-# 戻したときは、消えたヘッダーの moc が残ってコンパイルに失敗する）。前に作った moc の一覧がオプションと
-# 合っていなければ、AUTOMOC の時刻印を消して走り直させる
-set(_sbq_autogen_dir ${CMAKE_CURRENT_BINARY_DIR}/shogiboardq_objects_autogen)
-if(EXISTS ${_sbq_autogen_dir}/mocs_compilation.cpp)
-    file(STRINGS ${_sbq_autogen_dir}/mocs_compilation.cpp _sbq_p2p_mocs REGEX "moc_p2p")
-    if((ENABLE_P2P_PLAY AND NOT _sbq_p2p_mocs) OR (NOT ENABLE_P2P_PLAY AND _sbq_p2p_mocs))
-        file(REMOVE ${_sbq_autogen_dir}/timestamp)
+target_include_directories(sbq_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/common
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/services
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/kifu/formats
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/engine
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game
+)
+target_link_libraries(sbq_core PUBLIC Qt6::Core Qt6::Concurrent ${SBQ_ICONV_LIBS})
+target_compile_definitions(sbq_core PUBLIC ${SBQ_COMPILE_DEFINITIONS})
+
+# 2. 通常解析（検討・棋譜解析・詰み探索 — Hayanagi / 詰将棋ドメイン非依存）
+qt_add_library(sbq_analysis STATIC ${SRC_ANALYSIS})
+target_include_directories(sbq_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis)
+target_link_libraries(sbq_analysis PUBLIC sbq_core)
+
+# 3. 詰将棋ソルバ（内蔵 df-pn・検証器・外部クライアント）
+qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})
+target_include_directories(sbq_tsume_solver PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/solver)
+target_link_libraries(sbq_tsume_solver PUBLIC sbq_core hayanagi_tsume Qt6::Concurrent)
+
+# 4. 詰将棋対局・問題集・進捗（SQLite + 問題集リソース。gen 非依存）
+qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})
+target_include_directories(sbq_tsume_play PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/play)
+target_link_libraries(sbq_tsume_play PUBLIC sbq_core sbq_tsume_solver Qt6::Sql)
+
+# 5. 詰将棋生成・逆算ビーム・エクソン接合（play 非依存）
+qt_add_library(sbq_tsume_gen STATIC ${SRC_TSUME_GEN})
+target_include_directories(sbq_tsume_gen PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/gen)
+target_link_libraries(sbq_tsume_gen PUBLIC sbq_core sbq_tsume_solver Qt6::Concurrent)
+
+# 6. P2P プロトコル・暗号署名・証跡検証（ENABLE_P2P_PLAY 時のみ）
+if(ENABLE_P2P_PLAY)
+    qt_add_library(sbq_p2p_protocol STATIC ${SRC_P2P_PROTOCOL})
+    target_include_directories(sbq_p2p_protocol PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/game/p2p
+        ${CMAKE_CURRENT_BINARY_DIR}/generated
+    )
+    target_link_libraries(sbq_p2p_protocol PUBLIC sbq_core PkgConfig::SODIUM)
+endif()
+
+# 7. CLI・自動化 API・MCP 共通ヘッドレス層（GUI・Network・Analysis・Engine・Tsume 非依存）
+qt_add_library(sbq_headless STATIC
+    ${SRC_HEADLESS}
+    ${SRC_P2P_HEADLESS}
+)
+target_include_directories(sbq_headless PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/headless)
+target_link_libraries(sbq_headless PUBLIC sbq_core)
+if(ENABLE_P2P_PLAY)
+    target_link_libraries(sbq_headless PUBLIC sbq_p2p_protocol)
+endif()
+
+# 8. ネットワーク・CSA・P2P 通信プロセス層
+qt_add_library(sbq_network STATIC
+    ${SRC_NETWORK}
+    ${SRC_P2P_NETWORK}
+)
+target_include_directories(sbq_network PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/network)
+target_link_libraries(sbq_network PUBLIC sbq_core Qt6::Network Qt6::Concurrent)
+if(ENABLE_P2P_PLAY)
+    target_include_directories(sbq_network PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/network/p2p)
+    target_link_libraries(sbq_network PUBLIC sbq_p2p_protocol)
+    if(Qt6Keychain_FOUND)
+        target_link_libraries(sbq_network PUBLIC Qt6Keychain::Qt6Keychain)
+    endif()
+    if(WIN32)
+        # 通信プロセスを AppContainer で起動する（src/network/p2p/peerconfinement.cpp）
+        target_link_libraries(sbq_network PUBLIC userenv advapi32)
     endif()
 endif()
 
-# CLI・テスト用の静的ライブラリ（同じオブジェクトファイルをアーカイブする）
-add_library(shogiboardq_static STATIC $<TARGET_OBJECTS:shogiboardq_objects>)
-target_include_directories(shogiboardq_static PUBLIC ${SBQ_INCLUDE_DIRS})
-target_link_libraries(shogiboardq_static PUBLIC ${SBQ_LINK_LIBS})
-target_compile_definitions(shogiboardq_static PUBLIC ${SBQ_COMPILE_DEFINITIONS})
+# 9. スタイル・書体・盤面見た目・画像書き出し
+qt_add_library(sbq_style STATIC ${SRC_STYLE})
+target_include_directories(sbq_style PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/style)
+target_link_libraries(sbq_style PUBLIC sbq_core Qt6::Widgets)
+
+# 10. モデル・汎用ウィジェット・チャート
+qt_add_library(sbq_widgets STATIC
+    ${SRC_MODELS}
+    ${SRC_WIDGETS}
+)
+target_include_directories(sbq_widgets PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/models
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets
+)
+target_link_libraries(sbq_widgets PUBLIC sbq_core sbq_style Qt6::Widgets Qt6::Charts Qt6::Concurrent)
+
+# 11. 盤面描画ビュー（ShogiView — GUI と CLI の render-board が共有）
+qt_add_library(sbq_views STATIC ${SRC_VIEWS})
+target_include_directories(sbq_views PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/views)
+target_link_libraries(sbq_views PUBLIC sbq_core sbq_style sbq_widgets)
+
+# 12. アプリ GUI 層（board / dialogs / ui / automation / app + .ui + Multimedia）
+qt_add_library(sbq_gui STATIC
+    ${SRC_BOARD}
+    ${SRC_DIALOGS}
+    ${SRC_UI}
+    ${SRC_AUTOMATION}
+    ${SRC_APP}
+    ${SRC_P2P_GUI}
+    ${UI_FILES}
+)
+target_include_directories(sbq_gui PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/board
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/controllers
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/docks
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/policy
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ui/presenters
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/automation
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/app
+)
+target_link_libraries(sbq_gui PUBLIC
+    sbq_core
+    sbq_analysis
+    sbq_tsume_solver
+    sbq_tsume_play
+    sbq_tsume_gen
+    sbq_headless
+    sbq_network
+    sbq_style
+    sbq_widgets
+    sbq_views
+    Qt6::Multimedia
+)
+if(ENABLE_P2P_PLAY)
+    target_link_libraries(sbq_gui PUBLIC sbq_p2p_protocol)
+endif()
+
+# AUTOMOC（Ninja）は既存ビルドフォルダで ENABLE_P2P_PLAY を切り替えたときに moc 一覧を取り残すことがあるため、
+# 条件付き P2P ソースを含むターゲットの AUTOMOC 時刻印を不整合時だけ再生成させる
+foreach(_sbq_p2p_target IN ITEMS sbq_headless sbq_network sbq_gui)
+    set(_sbq_autogen_dir ${CMAKE_CURRENT_BINARY_DIR}/${_sbq_p2p_target}_autogen)
+    if(EXISTS ${_sbq_autogen_dir}/mocs_compilation.cpp)
+        file(STRINGS ${_sbq_autogen_dir}/mocs_compilation.cpp _sbq_p2p_mocs REGEX "moc_p2p|moc_matchverificationservice")
+        if((ENABLE_P2P_PLAY AND NOT _sbq_p2p_mocs) OR (NOT ENABLE_P2P_PLAY AND _sbq_p2p_mocs))
+            file(REMOVE ${_sbq_autogen_dir}/timestamp)
+        endif()
+    endif()
+endforeach()
+
+# 既存テスト互換の集約 INTERFACE ライブラリ
+add_library(shogiboardq_static INTERFACE)
+target_link_libraries(shogiboardq_static INTERFACE sbq_gui)
 
 # ==== Executable ====
 qt_add_executable(ShogiBoardQ
@@ -1495,15 +1572,27 @@ qt_add_executable(ShogiBoardQ
     ${APP_ICON_RESOURCE_WINDOWS}
     ${APP_ICON_MACOS}
 )
-target_link_libraries(ShogiBoardQ PRIVATE shogiboardq_objects)
+target_link_libraries(ShogiBoardQ PRIVATE sbq_gui)
 
 # ==== CLI ====
-# MCP サーバー（mcp/）から使う GUI 非依存の実行ファイル。offscreen の QApplication で動く
+# MCP サーバー（mcp/）から使う CLI 実行ファイル（app / dialogs / ui / automation / network / tsume_play / Multimedia 非依存）
 qt_add_executable(shogiboardq-cli
     ${SRC_CLI}
     resources/shogiboardq.qrc
 )
-target_link_libraries(shogiboardq-cli PRIVATE shogiboardq_static)
+target_include_directories(shogiboardq-cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/cli)
+target_link_libraries(shogiboardq-cli PRIVATE
+    sbq_core
+    sbq_analysis
+    sbq_tsume_solver
+    sbq_tsume_gen
+    sbq_headless
+    sbq_style
+    sbq_views
+)
+if(ENABLE_P2P_PLAY)
+    target_link_libraries(shogiboardq-cli PRIVATE sbq_p2p_protocol)
+endif()
 
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
 # Cargo.lock で版を固定した依存だけを使い（--locked）、実行ファイルはアプリと同じフォルダに置く（実装仕様 10.4節）。

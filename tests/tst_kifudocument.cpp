@@ -28,8 +28,10 @@
 #include "usitosfenconverter.h"
 #include "usentosfenconverter.h"
 #include "livegamesession.h"
+#include "appactivitystate.h"
 #include "kifufilecontroller.h"
 #include "kifuloader.h"
+#include "pendingdocumenteditors.h"
 #include "shogiboard.h"
 #include "gameboard.h"
 #include "kifunavigationstate.h"
@@ -1040,48 +1042,55 @@ private slots:
         QVERIFY(document.isModified());
     }
 
-    /// 対局情報を残して新しい棋譜にするときは、対局情報欄で入力中のセルも残す
+    /// 集約ルートコンストラクタで分岐ツリーを内部所有し、PendingDocumentEditors 経由で未確定編集を確定できる
     void startNewKeepsPendingHeaderEdits()
     {
-        KifuBranchTree tree;
-        tree.setRootSfen(kHirateSfen);
-        KifuDocument document(&tree);
+        KifuDocument document;
+        QVERIFY(document.tree() != nullptr);
+        QCOMPARE(document.tree()->parent(), &document);
         QList<KifGameInfoItem> pending = document.header();
         pending.append({QStringLiteral("場所"), QStringLiteral("将棋会館")});
-        KifuDocument::Hooks hooks;
-        hooks.commitPendingEdits = [&document, pending]() { document.editHeader(pending); };
-        document.addPendingEditor(hooks);
+        PendingDocumentEditors editors;
+        QObject owner;
+        editors.add(&owner, [&document, pending]() { document.editHeader(pending); }, []() { return true; });
+        editors.commitAll();
         document.startNew(kHirateSfen, true);
         QCOMPARE(document.header(), pending);
     }
 
-    /// 入力中の編集は未保存に数え、書き出す・保存するときに確定させる
+    /// UI 層の未確定編集は KifuFileController が未保存に数え、書き出し・保存時に確定させる（KifuDocument は純粋に保つ）
     void pendingEditsAreCountedAndCommittedOnExport()
     {
-        KifuBranchTree tree;
-        setupBasicTree(tree);
-        KifuDocument document(&tree);
+        KifuDocument document;
+        setupBasicTree(*document.tree());
         document.markSaved(QStringLiteral("/tmp/a.kif"));
         QList<KifGameInfoItem> pending = document.header();
         pending.append({QStringLiteral("場所"), QStringLiteral("将棋会館")});
         bool hasPending = true;
-        KifuDocument::Hooks hooks;
-        hooks.commitPendingEdits = [&document, &hasPending, pending]() {
-            if (!hasPending) return;
-            hasPending = false;
-            document.editHeader(pending);
-        };
-        hooks.hasPendingEdits = [&hasPending]() { return hasPending; };
-        document.addPendingEditor(hooks);
+        PendingDocumentEditors editors;
+        QObject owner;
+        editors.add(
+            &owner,
+            [&document, &hasPending, pending]() {
+                if (!hasPending) return;
+                hasPending = false;
+                document.editHeader(pending);
+            },
+            [&hasPending]() { return hasPending; });
 
-        QVERIFY(document.isModified());
-        QVERIFY(document.header() != pending);  // 読むだけでは確定しない
-        const QStringList kif = KifuExport::lines(document, KifuFormat::Kif);
+        KifuLoader loader(&document);
+        AppActivityState activity;
+        KifuFileController files({nullptr, &document, &loader, &activity, &editors});
+
+        QVERIFY(!document.isModified());          // ドメイン文書は UI 未確定状態へ逆依存しない
+        QVERIFY(files.hasUnsavedChanges());       // UI 層ガードで未保存と判定する
+        QVERIFY(document.header() != pending);    // 読むだけでは確定しない
+        const QStringList kif = files.exportLines(KifuFormat::Kif);
         QVERIFY2(kif.contains(QStringLiteral("場所：将棋会館")), qPrintable(kif.join(QLatin1Char('\n'))));
         QCOMPARE(document.header(), pending);
         QVERIFY(document.isModified());
         document.markSaved(QStringLiteral("/tmp/a.kif"));
-        QVERIFY(!document.isModified());
+        QVERIFY(!files.hasUnsavedChanges());
     }
 
     /// 貼り付けた棋譜はファイルにないので未保存で、上書き保存先も持たない

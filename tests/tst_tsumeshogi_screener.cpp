@@ -4,14 +4,14 @@
 #include <QtTest>
 
 #include "threadtypes.h"
-#include "tsumeshogicandidatescreener.h"
+#include "tsumelocalsolver.h"
 #include "tsumeshogipositiongenerator.h"
 
 #include <atomic>
 
 namespace {
-using Verdict = TsumeshogiCandidateScreener::Verdict;
-using Limits = TsumeshogiCandidateScreener::Limits;
+using Verdict = TsumeLocalSolver::ScreenVerdict;
+using Limits = TsumeLocalSolver::ScreenLimits;
 
 // 王手が N*2c の1種類しかなく応手が0の1手詰
 const QString kUnique = QStringLiteral("7nk/7nn/9/9/9/9/9/9/9 b N 1");
@@ -43,43 +43,43 @@ class TestTsumeshogiScreener : public QObject
 private slots:
     void acceptsExactLengthUniqueFirstMove()
     {
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kUnique, 1, generous(), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 3, generous(), kNoStop), Verdict::Candidate);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kUnique, 1, generous(), kNoStop), Verdict::Candidate);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(), kNoStop), Verdict::Candidate);
         // 最終手の複数解は初手の一意性に影響しない（採否は TsumeshogiVerifier が決める）
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 3, generous(2), kNoStop), Verdict::Candidate);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(2), kNoStop), Verdict::Candidate);
     }
     void rejectsShorterOrMissingMate()
     {
         // 1手で詰む局面は3手詰の候補にしない（エンジンも1手のPVを返す）
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kUnique, 3, generous(), kNoStop), Verdict::NotMateInTarget);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1"), 1, generous(), kNoStop),
+        QCOMPARE(TsumeLocalSolver::screenOnce(kUnique, 3, generous(), kNoStop), Verdict::NotMateInTarget);
+        QCOMPARE(TsumeLocalSolver::screenOnce(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1"), 1, generous(), kNoStop),
                  Verdict::NotMateInTarget);
         // 目標手数以内に詰みがない
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 1, generous(), kNoStop), Verdict::NotMateInTarget);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 1, generous(), kNoStop), Verdict::NotMateInTarget);
     }
     void rejectsMultipleFirstMoves()
     {
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kTwoMates, 1, generous(), kNoStop), Verdict::MultipleFirstMoves);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kTwoMates, 1, generous(), kNoStop), Verdict::MultipleFirstMoves);
     }
     void longerAlternativesFollowExtraPlies()
     {
         // 上乗せなしでは5手の別初手を見つけないので候補のまま。2手上乗せで余詰として除外する
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kLongerAlternative, 3, generous(0), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kLongerAlternative, 3, generous(2), kNoStop),
+        QCOMPARE(TsumeLocalSolver::screenOnce(kLongerAlternative, 3, generous(0), kNoStop), Verdict::Candidate);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kLongerAlternative, 3, generous(2), kNoStop),
                  Verdict::MultipleFirstMoves);
         // 7手の別初手は2手上乗せでは届かず、4手上乗せで見つかる
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kMuchLongerAlternative, 3, generous(2), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kMuchLongerAlternative, 3, generous(4), kNoStop),
+        QCOMPARE(TsumeLocalSolver::screenOnce(kMuchLongerAlternative, 3, generous(2), kNoStop), Verdict::Candidate);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kMuchLongerAlternative, 3, generous(4), kNoStop),
                  Verdict::MultipleFirstMoves);
     }
     void unknownForInvalidInputAndTimeouts()
     {
-        QCOMPARE(TsumeshogiCandidateScreener::screen(QStringLiteral("invalid"), 3, generous(), kNoStop), Verdict::Unknown);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 2, generous(), kNoStop), Verdict::Unknown);
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 65, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(TsumeLocalSolver::screenOnce(QStringLiteral("invalid"), 3, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 2, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 65, generous(), kNoStop), Verdict::Unknown);
         // 中断フラグが立っていれば探索せずに Unknown
         const std::atomic_bool stop{true};
-        QCOMPARE(TsumeshogiCandidateScreener::screen(kFinalTwo, 3, generous(), stop), Verdict::Unknown);
+        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(), stop), Verdict::Unknown);
     }
     void batchReturnsOnlyScreenedCandidates()
     {
@@ -91,7 +91,10 @@ private slots:
         limits.timeLimitMs = 100;
         limits.alternativeTimeLimitMs = 100;
         limits.alternativeExtraPlies = 2;
-        const auto batch = TsumeshogiCandidateScreener::generateBatch(settings, 3, 2, 300, limits, makeCancelFlag());
+        TsumeshogiPositionGenerator gen;
+        gen.setSettings(settings);
+        const auto batch = TsumeLocalSolver::screenBatch([&gen]() { return gen.generate(); },
+                                                         3, 2, 300, limits, makeCancelFlag());
         QVERIFY(batch.generated >= 1);
         QVERIFY(batch.generated <= 300);
         QVERIFY(batch.candidates.size() <= 2);
@@ -100,7 +103,7 @@ private slots:
         // 実行環境の速さに依存しないよう、食い違いは Unknown で通した数までに限る。
         QStringList rejected;
         for (const QString& sfen : batch.candidates) {
-            const auto verdict = TsumeshogiCandidateScreener::screen(sfen, 3, generous(2), kNoStop);
+            const auto verdict = TsumeLocalSolver::screenOnce(sfen, 3, generous(2), kNoStop);
             if (verdict != Verdict::Candidate && verdict != Verdict::Unknown) rejected.append(sfen);
         }
         QVERIFY2(rejected.size() <= batch.unknown, qPrintable(rejected.join(QStringLiteral(", "))));
@@ -110,7 +113,10 @@ private slots:
         TsumeshogiPositionGenerator::Settings settings;
         auto cancel = makeCancelFlag();
         cancel->store(true);
-        const auto batch = TsumeshogiCandidateScreener::generateBatch(settings, 3, 8, 2000, Limits{}, cancel);
+        TsumeshogiPositionGenerator gen;
+        gen.setSettings(settings);
+        const auto batch = TsumeLocalSolver::screenBatch([&gen]() { return gen.generate(); },
+                                                         3, 8, 2000, Limits{}, cancel);
         QCOMPARE(batch.generated, 0);
         QVERIFY(batch.candidates.isEmpty());
     }

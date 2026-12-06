@@ -114,10 +114,9 @@ struct Harness {
         // 成り・不成の両方が合法なら成る
         interaction = std::make_unique<BoardInteractionController>(&view, gameBoard.board(), [] { return true; });
 
-        channels = std::make_unique<GameChannels>(&activity, nullptr, nullptr);
         auto pending = std::make_unique<PendingChannel>(&gameBoard);
         channel = pending.get();
-        channels->setP2pChannel(std::move(pending));
+        channels = std::make_unique<GameChannels>(&activity, nullptr, nullptr, std::move(pending));
 
         OperationPolicy::Deps policyDeps;
         policyDeps.activity = &activity;

@@ -112,7 +112,7 @@ class TestStartGameFlow : public QObject {
         if (whiteToMove) child<QAction>(*window, "actionChangeTurn")->trigger();
         child<QAction>(*window, "actionEndEditPosition")->trigger();
         QVERIFY(!view->positionEditMode());
-        QCOMPARE(window->composer().parts().navState->currentSfen(),
+        QCOMPARE(window->composer().parts().record.navState->currentSfen(),
                  boardSfen + (whiteToMove ? QStringLiteral(" w - 1") : QStringLiteral(" b - 1")));
     }
 private slots:
@@ -153,8 +153,8 @@ private slots:
         qunsetenv("AUDIT_ENGINE_WAIT_FOR_STOP");
         dialogTimer.stop();
         if (window) {
-            if (window->composer().parts().consecutiveGames) window->composer().parts().consecutiveGames->reset();
-            if (auto* match = window->composer().parts().match) match->handleBreakOff();
+            if (window->composer().parts().match.consecutiveGames) window->composer().parts().match.consecutiveGames->reset();
+            if (auto* match = window->composer().parts().match.coordinator) match->handleBreakOff();
             window.reset();
         }
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -166,7 +166,7 @@ private slots:
         auto* view = window->findChild<ShogiView*>();
         QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, square(7, 7));
         QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, square(7, 6));
-        QTRY_COMPARE(window->composer().parts().match->record().sfens().size(), 2);
+        QTRY_COMPARE(window->composer().parts().match.coordinator->record().sfens().size(), 2);
         QTRY_VERIFY(!(view->chrome()->activeSide() == Turn::Black));
         const QString blackText = view->chrome()->card(Turn::Black)->clockLabel()->text();
         const QString whiteText = view->chrome()->card(Turn::White)->clockLabel()->text();
@@ -215,7 +215,7 @@ private slots:
                 QTest::qWait(150);
                 child<QAction>(*window, "actionMakeImmediateMove")->trigger();
             }
-            QTRY_COMPARE(window->composer().parts().match->record().sfens().size(), ply + 2);
+            QTRY_COMPARE(window->composer().parts().match.coordinator->record().sfens().size(), ply + 2);
         }
         QTest::qWait(250);
         child<QAction>(*window, "actionBreakOffGame")->trigger();
@@ -223,7 +223,7 @@ private slots:
         const QRect expectedRect(view->mapToGlobal(QPoint()), view->size());
         const QSize expectedWindowSize = window->size();
         const QString expectedBoard = view->board()->position().boardSfen();
-        const auto* record = window->composer().parts().kifuRecord;
+        const auto* record = window->composer().parts().record.kifuRecord;
         QStringList expectedRecordText;
         // 中断行を除く全列の表示（開始局面の時間見出し、手数など）を保持する。
         for (int row = 0; row < record->rowCount() - 1; ++row)
@@ -262,8 +262,8 @@ private slots:
         settings.sync();
         qputenv("AUDIT_ENGINE_WAIT_FOR_STOP", "1");
         startWindowGame();
-        auto* match = window->composer().parts().match;
-        auto* clock = window->composer().parts().clock;
+        auto* match = window->composer().parts().match.coordinator;
+        auto* clock = window->composer().parts().board.clock;
         auto* view = window->findChild<ShogiView*>();
         auto* resume = child<QAction>(*window, "actionResumeGame");
         QVERIFY(!resume->isEnabled());
@@ -294,7 +294,7 @@ private slots:
         const auto saved = match->interruptedGame()->clock;
         QTest::qWait(250);
         QVERIFY(!clock->isRunning());
-        auto* engines = window->composer().parts().engines;
+        auto* engines = window->composer().parts().match.engines;
         for (int slot : {1, 2}) {
             if (Usi* engine = engines->engineInSlot(slot)) QVERIFY(!engine->isRunning());
         }
@@ -310,12 +310,12 @@ private slots:
         QCOMPARE(clock->currentPlayer(), saved.currentPlayer);
         QVERIFY(qAbs(clock->remainingMs(Turn::Black) - saved.of(Turn::Black).remainingMs) < 100);
         QVERIFY(qAbs(clock->remainingMs(Turn::White) - saved.of(Turn::White).remainingMs) < 100);
-        QCOMPARE(window->composer().parts().kifuRecord->rowCount(), pausePly + 1);
-        QVERIFY(!window->composer().parts().navState->currentNode()->isTerminal());
-        QCOMPARE(window->composer().parts().navState->currentPly(), pausePly);
+        QCOMPARE(window->composer().parts().record.kifuRecord->rowCount(), pausePly + 1);
+        QVERIFY(!window->composer().parts().record.navState->currentNode()->isTerminal());
+        QCOMPARE(window->composer().parts().record.navState->currentPly(), pausePly);
         // 棋譜欄の強調と行は表示中の手と揃っている
-        QCOMPARE(window->composer().parts().kifuRecord->currentHighlightRow(), pausePly);
-        QCOMPARE(window->composer().parts().kifuRecord->nodeAt(pausePly), window->composer().parts().navState->currentNode());
+        QCOMPARE(window->composer().parts().record.kifuRecord->currentHighlightRow(), pausePly);
+        QCOMPARE(window->composer().parts().record.kifuRecord->nodeAt(pausePly), window->composer().parts().record.navState->currentNode());
         QTest::qWait(150);
         QVERIFY(clock->isRunning());
         playNext();
@@ -345,7 +345,7 @@ private slots:
         child<QAction>(*window, edit ? "actionStartEditPosition" : "actionNewGame")->trigger();
         dialogTimer.stop();
         QVERIFY(!child<QAction>(*window, "actionResumeGame")->isEnabled());
-        QVERIFY(!window->composer().parts().match->interruptedGame());
+        QVERIFY(!window->composer().parts().match.coordinator->interruptedGame());
     }
 
     void screenshotValuesRoundtrip() {
@@ -474,14 +474,14 @@ private slots:
         settings.setValue("GameSettings/isLoseOnTimeout",false);
         settings.sync();
         startWindowGame();
-        auto* match = window->composer().parts().match;
-        QVERIFY(match); QVERIFY(window->composer().parts().clock);
-        qInfo() << "unchecked timeout: enforcesTimeout=" << window->composer().parts().clock->enforcesTimeout();
+        auto* match = window->composer().parts().match.coordinator;
+        QVERIFY(match); QVERIFY(window->composer().parts().board.clock);
+        qInfo() << "unchecked timeout: enforcesTimeout=" << window->composer().parts().board.clock->enforcesTimeout();
         dialogTimer.start(10);
         QTest::qWait(1300);
         dialogTimer.stop();
         qInfo() << "unchecked timeout: gameOver=" << match->isGameOver();
-        QVERIFY(!window->composer().parts().clock->enforcesTimeout());
+        QVERIFY(!window->composer().parts().board.clock->enforcesTimeout());
         QVERIFY(!match->isGameOver());
     }
     void preparedGameInfoSurvivesStart_data() {
@@ -533,13 +533,13 @@ private slots:
         QCOMPARE(table.text(8, 1), QStringLiteral("確定する前の備考"));
         QVERIFY(!controller->hasPendingEditor());
         // 書き出しは文書の対局情報（入力中だったセルも確定して入っている）
-        const QString kif = KifuExport::lines(*window->composer().parts().document, KifuFormat::Kif)
+        const QString kif = KifuExport::lines(*window->composer().parts().record.document, KifuFormat::Kif)
                                 .join(QLatin1Char('\n'));
         QVERIFY(kif.contains(QStringLiteral("棋戦：練習対局")));
         QVERIFY(kif.contains(QStringLiteral("場所：自宅")));
         QVERIFY(kif.contains(QStringLiteral("備考：確定する前の備考")));
         QVERIFY(!kif.contains(QStringLiteral("未開始")));
-        window->composer().parts().match->handleBreakOff();
+        window->composer().parts().match.coordinator->handleBreakOff();
     }
     void invalidEditedKings_data() {
         QTest::addColumn<QString>("boardSfen");
@@ -573,12 +573,12 @@ private slots:
         }
         editPosition(boardSfen, whiteToMove);
         auto* view = window->findChild<ShogiView*>();
-        auto* match = window->composer().parts().match;
+        auto* match = window->composer().parts().match.coordinator;
         QVERIFY(match);
-        auto* clock = window->composer().parts().clock;
+        auto* clock = window->composer().parts().board.clock;
         QVERIFY(clock);
         auto* record = window->findChild<RecordPane*>();
-        const QString sfen = window->composer().parts().navState->currentSfen();
+        const QString sfen = window->composer().parts().record.navState->currentSfen();
         const QStringList history = match->record().sfens();
         const auto box = view->board()->pieceBox();
         const auto hands = view->board()->position().handsSfen();
@@ -588,7 +588,7 @@ private slots:
         const qint64 engineLogSize = QFile(qEnvironmentVariable("AUDIT_USI_LOG")).size();
         QSignalSpy ended(match, &MatchCoordinator::gameEnded);
         // 始められない局面では棋譜を作り直さない
-        QSignalSpy cleaned(window->composer().parts().branchTree, &KifuBranchTree::reset);
+        QSignalSpy cleaned(window->composer().parts().record.branchTree, &KifuBranchTree::reset);
 
         startWindowGame();
         QTest::qWait(50);
@@ -607,8 +607,8 @@ private slots:
         QCOMPARE(view->board()->position().boardSfen(), boardSfen);
         QCOMPARE(view->board()->pieceBox(), box);
         QCOMPARE(view->board()->position().handsSfen(), hands);
-        QCOMPARE(window->composer().parts().navState->currentSfen(), sfen);
-        QCOMPARE(window->composer().parts().branchTree->root()->sfen(), sfen);
+        QCOMPARE(window->composer().parts().record.navState->currentSfen(), sfen);
+        QCOMPARE(window->composer().parts().record.branchTree->root()->sfen(), sfen);
         QCOMPARE(match->record().sfens(), history);
         QCOMPARE(record->kifuView()->model()->rowCount(), rows);
         QVERIFY(!record->isNavigationDisabled());
@@ -635,7 +635,7 @@ private slots:
         editPosition(QStringLiteral("9/4+r4/9/9/9/9/9/9/9"), whiteToMove);
         startWindowGame();
         QCOMPARE(messages.size(), 1);
-        QVERIFY(!window->composer().parts().clock->isRunning());
+        QVERIFY(!window->composer().parts().board.clock->isRunning());
         messages.clear();
         QString expectedBoard;
         if (preset == 0) {
@@ -648,9 +648,9 @@ private slots:
         startWindowGame();
         QVERIFY2(!messages.join('\n').contains(QStringLiteral("対局を開始できません")),
                  qPrintable(messages.join('\n')));
-        QVERIFY(window->composer().parts().clock->isRunning());
+        QVERIFY(window->composer().parts().board.clock->isRunning());
         QCOMPARE(window->composer().activity().activity(), AppActivityState::Activity::DuringGame);
-        QVERIFY(window->composer().parts().document->players().humanVsHuman());
+        QVERIFY(window->composer().parts().record.document->players().humanVsHuman());
         auto* view = window->findChild<ShogiView*>();
         QCOMPARE(view->board()->position().boardSfen(), expectedBoard);
         if (preset == 0) {
@@ -669,7 +669,7 @@ private slots:
         settings.setValue("GameSettings/startingPositionNumber",2);
         settings.sync();
         startWindowGame();
-        auto* match = window->composer().parts().match;
+        auto* match = window->composer().parts().match.coordinator;
         QVERIFY(match);
         auto* board = window->findChild<ShogiView*>()->board();
         const QString handicap = QString::fromLatin1(Handicaps::kAll[2 - 1].sfen).section(' ',0,0);
@@ -689,7 +689,7 @@ private slots:
         settings.setValue("GameSettings/maxMoves",1);
         settings.sync();
         startWindowGame();
-        auto* match = window->composer().parts().match;
+        auto* match = window->composer().parts().match.coordinator;
         QVERIFY(match); QCOMPARE(match->options().maxMoves,1);
         auto* board = window->findChild<ShogiView*>();
         auto* record = window->findChild<RecordPane*>();
@@ -729,7 +729,7 @@ private slots:
         settings.setValue("GameSettings/kifuSaveDir",dir.path());
         settings.sync();
         startWindowGame();
-        auto* match = window->composer().parts().match;
+        auto* match = window->composer().parts().match.coordinator;
         QVERIFY(match);
         auto* board = window->findChild<ShogiView*>();
         if (plies >= 1) {
@@ -763,11 +763,11 @@ private slots:
         configureEngineGames(1);
         startWindowGame();
         dialogTimer.start(10);
-        QTRY_COMPARE_WITH_TIMEOUT(window->composer().parts().consecutiveGames->currentGameNumber(), 2, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(window->composer().parts().match.consecutiveGames->currentGameNumber(), 2, 5000);
         dialogTimer.stop();
-        QVERIFY(window->composer().parts().consecutiveGames);
-        qInfo() << "consecutive maxMoves: game=" << window->composer().parts().consecutiveGames->currentGameNumber();
-        QCOMPARE(window->composer().parts().consecutiveGames->currentGameNumber(),2);
+        QVERIFY(window->composer().parts().match.consecutiveGames);
+        qInfo() << "consecutive maxMoves: game=" << window->composer().parts().match.consecutiveGames->currentGameNumber();
+        QCOMPARE(window->composer().parts().match.consecutiveGames->currentGameNumber(),2);
     }
     /// 連続対局の途中の局の「対局終了」は閉じるのを待たずに次の局へ進み（通信対局と同じ）、前の局の知らせは閉じる
     void consecutiveGameNoticesDoNotWait() {
@@ -784,14 +784,14 @@ private slots:
             return notices;
         };
         // 知らせを閉じる人がいなくても3局目まで進む
-        auto* series = window->composer().parts().consecutiveGames;
+        auto* series = window->composer().parts().match.consecutiveGames;
         QTRY_COMPARE_WITH_TIMEOUT(series->currentGameNumber(), 3, 10000);
         const QList<QMessageBox*> notices = gameOverNotices();
         QCOMPARE(notices.size(), 1);   // 1局目の知らせは2局目の知らせで閉じた
         QVERIFY(!notices.first()->isModal());
         // 最後の局の知らせは閉じるまで待つ（閉じると前の局の知らせも残らない）
         dialogTimer.start(10);
-        QTRY_VERIFY_WITH_TIMEOUT(window->composer().parts().match->isGameOver(), 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(window->composer().parts().match.coordinator->isGameOver(), 10000);
         QTRY_VERIFY(gameOverNotices().isEmpty());
         dialogTimer.stop();
         QCOMPARE(series->currentGameNumber(), 3);
@@ -808,8 +808,8 @@ private slots:
         settings.sync();
         startWindowGame();
         dialogTimer.start(10);
-        QTRY_VERIFY_WITH_TIMEOUT(window->composer().parts().match->isGameOver()
-                                 && window->composer().parts().consecutiveGames->currentGameNumber() == 2, 10000);
+        QTRY_VERIFY_WITH_TIMEOUT(window->composer().parts().match.coordinator->isGameOver()
+                                 && window->composer().parts().match.consecutiveGames->currentGameNumber() == 2, 10000);
         dialogTimer.stop();
         const QStringList files = QDir(dir.path()).entryList({"*.kifu"},QDir::Files);
         qInfo() << "autosave dir=" << dir.path() << "files=" << files;
@@ -832,15 +832,15 @@ private slots:
         settings.setValue("GameSettings/basicTimeMinutes2", 3);
         settings.sync();
         startWindowGame();
-        const auto first = window->composer().parts().clock->timeControl();
+        const auto first = window->composer().parts().board.clock->timeControl();
         QCOMPARE(first.black.mainMs, qint64(300000));
         QCOMPARE(first.white.mainMs, qint64(180000));
         GameInfoTable table{window->findChild<GameInfoPane*>()->tableView()};
         QCOMPARE(gameInfoValue(table, GameInfoKeys::kTimeControl), QStringLiteral("先手 05:00 / 後手 03:00"));
         dialogTimer.start(10);
-        QTRY_COMPARE_WITH_TIMEOUT(window->composer().parts().consecutiveGames->currentGameNumber(), 2, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(window->composer().parts().match.consecutiveGames->currentGameNumber(), 2, 5000);
         dialogTimer.stop();
-        const auto second = window->composer().parts().clock->timeControl();
+        const auto second = window->composer().parts().board.clock->timeControl();
         QCOMPARE(second.black.mainMs, qint64(180000));
         QCOMPARE(second.white.mainMs, qint64(300000));
         QTRY_COMPARE(gameInfoValue(table, GameInfoKeys::kTimeControl), QStringLiteral("先手 03:00 / 後手 05:00"));
@@ -869,7 +869,7 @@ private slots:
         QCOMPARE(gameInfoValue(table, GameInfoKeys::kTimeControl), QStringLiteral("下手 01:00+2 / 上手 02:00+3"));
         for (const auto& item : controller->gameInfo())
             QVERIFY(item.key != GameInfoKeys::kBlackPlayer && item.key != GameInfoKeys::kWhitePlayer);
-        const KifuDocument& document = *window->composer().parts().document;
+        const KifuDocument& document = *window->composer().parts().record.document;
         const QString kif = KifuExport::lines(document, KifuFormat::Kif).join(QLatin1Char('\n'));
         QVERIFY2(kif.contains(QStringLiteral("下手：下手さん")), qPrintable(kif));
         QVERIFY(kif.contains(QStringLiteral("上手：上手さん")));

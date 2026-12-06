@@ -1,5 +1,7 @@
 #include "candidatearrowpresenter.h"
 
+#include "appcapabilities.h"
+
 #include "analysissession.h"
 #include "appactivitystate.h"
 #include "boardarrowactions.h"
@@ -86,8 +88,8 @@ bool CandidateArrowPresenter::arrowsOn(QAction* (BoardArrowActions::*toggle)() c
 void CandidateArrowPresenter::appendJosekiArrows(QList<ShogiViewHighlighting::Arrow>& arrows, const QString& sfen) const
 {
     if (!m_sources.josekiBook || !arrowsOn(&BoardArrowActions::joseki, false)) return;
-    // P2P対局の間は、アプリが手の助言をしない（実装仕様 10.3節）
-    if (m_sources.activity && m_sources.activity->is(AppActivityState::Activity::DuringP2pGame)) return;
+    // 助言を禁じる状態（P2P 対局中など）では定跡矢印を出さない
+    if (m_sources.activity && !AppCapabilities::compute(m_sources.activity->activity()).allowsMoveAdvice) return;
     if (m_sources.josekiDisplay && !m_sources.josekiDisplay->isChecked()) return;
     // 対局中は人間の手番だけ（エンジンの手番に定跡手を見せても使えない）
     const OperationPolicy* turn = m_sources.operationPolicy;
@@ -175,8 +177,8 @@ void CandidateArrowPresenter::appendConsiderationArrows(QList<ShogiViewHighlight
 
 void CandidateArrowPresenter::appendMatchArrows(QList<ShogiViewHighlighting::Arrow>& arrows, const QString& sfen)
 {
-    // エンジンが指す対局の最中だけ描く（通信対局・検討・解析のエンジンは対象外）
-    if (!m_sources.activity || m_sources.activity->activity() != AppActivityState::Activity::DuringGame
+    // 対局中エンジンの候補手矢印を出す状態（ローカル対局中のみ）だけ描く
+    if (!m_sources.activity || !AppCapabilities::compute(m_sources.activity->activity()).showsMatchArrows
         || !arrowsOn(&BoardArrowActions::match, false))
         return;
     const bool ponderVisible = arrowsOn(&BoardArrowActions::ponder, false);

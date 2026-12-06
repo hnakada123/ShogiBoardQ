@@ -3,12 +3,12 @@
 
 #include "screenshotservice.h"
 #include "apppaths.h"
+#include "imagefilewriter.h"
 #include "logcategories.h"
 
 #include <QDateTime>
 #include <QDir>
 #include <QImage>
-#include <QImageWriter>
 #include <QMainWindow>
 #include <QWidget>
 
@@ -72,9 +72,9 @@ QString ScreenshotService::saveCapture(const QImage& image, const QString& conte
     }
 
     QString filePath = dir.filePath(generateFilename(context));
-    QImageWriter writer(filePath, "png");
-    if (!writer.write(output)) {
-        qCWarning(lcUi) << "ScreenshotService: failed to write" << filePath << writer.errorString();
+    QString writeError;
+    if (!ImageFileWriter::write(output, filePath, QStringLiteral("png"), &writeError)) {
+        qCWarning(lcUi) << "ScreenshotService: failed to write" << filePath << writeError;
         return {};
     }
 

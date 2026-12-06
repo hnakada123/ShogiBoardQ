@@ -123,12 +123,12 @@ JosekiWindow::~JosekiWindow() = default;
 
 void JosekiWindow::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (canEdit() && !JosekiImport::localPaths(event->mimeData()).isEmpty()) event->acceptProposedAction();
+    if (canEdit() && !DialogUtils::localPaths(event->mimeData()).isEmpty()) event->acceptProposedAction();
 }
 
 void JosekiWindow::dropEvent(QDropEvent *event)
 {
-    const QStringList paths = JosekiImport::localPaths(event->mimeData());
+    const QStringList paths = DialogUtils::localPaths(event->mimeData());
     if (!canEdit() || paths.isEmpty()) return;
     event->acceptProposedAction();
     emit pathsDropped(paths);

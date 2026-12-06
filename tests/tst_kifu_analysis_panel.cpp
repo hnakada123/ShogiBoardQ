@@ -38,7 +38,7 @@ public:
         for (int i = 0; i < kif.size(); ++i) line.entries[i].displayText = kif.at(i);
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
-        refs.line = &line;
+        refs.line = line;
         KifuAnalysisRowPresenter presenter(refs);
         presenter.append(analyzed(0, 0, {QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
         presenter.append(analyzed(1, -20, {QStringLiteral("8c8d"), QStringLiteral("2g2f")}));

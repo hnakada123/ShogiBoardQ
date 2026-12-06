@@ -387,13 +387,19 @@ private slots:
             return builder.take();
         };
         const QList<RecordLine> lines{lineOf({"7g7f", "3c3d"}), lineOf({"7g7f", "8c8d"}), lineOf({"2g2f"})};
+        BranchTreeView view;
+        view.setTree(&tree);
+        const int rebuildsBefore = view.rebuildCount();
         QCOMPARE(h.controller.addVariationLines(tree.root(), lines), 3);
+        // 複数分岐を一括追加しても BranchTreeView の再描画は1回だけ
+        QCOMPARE(view.rebuildCount(), rebuildsBefore + 1);
         QCOMPARE(tree.root()->childCount(), 2);
         QCOMPARE(tree.root()->childAt(0)->childCount(), 2);
         QCOMPARE(h.state.currentNode(), current);
         QVERIFY(h.document.isModified());
         // もう一度足しても増えない
         QCOMPARE(h.controller.addVariationLines(tree.root(), lines), 0);
+        QCOMPARE(view.rebuildCount(), rebuildsBefore + 1);
 
         h.live.startFromRoot();
         QCOMPARE(h.controller.addVariationLines(tree.root(), {lineOf({"5g5f"})}), 0);

@@ -14,6 +14,7 @@ class KifuBranchNode;
 class KifuDocument;
 class KifuLoader;
 class LiveGameSession;
+class PendingDocumentEditors;
 
 /**
  * @brief 棋譜（文書）とエンジン・解析の表示を作り直す処理を1か所にまとめる
@@ -32,6 +33,7 @@ public:
         KifuLoader* kifuLoader = nullptr;
         EvaluationGraphPresenter* evalGraph = nullptr;
         EngineDisplayPresenter* engineDisplay = nullptr;   ///< 通信ログ・思考情報・検討・解析結果の表示
+        const PendingDocumentEditors* pendingEditors = nullptr;  ///< 対局開始前に未確定の対局情報を確定する
     };
 
     explicit SessionResetCoordinator(const Deps& deps) : m_deps(deps) {}

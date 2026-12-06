@@ -4,62 +4,51 @@
 /// @file operationpolicy.h
 /// @brief 盤を人間が操作できるか・棋譜を移って・変えてよいか・対局が進行中かの判定
 
+#include "appcapabilities.h"
+
 class AppActivityState;
 class GameChannels;
 class LiveGameSession;
 
 /**
- * @brief 盤を人間が操作できるか・棋譜を移って・変えてよいか・対局が進行中かを、アプリの動作状態と対局の司令塔から判定する
+ * @brief 動作状態と対局の窓口から AppCapabilities を計算し、盤・棋譜操作の可否を提供する
  *
- * 動作状態ごとの盤の手の行き先（boardInput）と、棋譜を移ってよいか（canBrowseRecord）・変えてよいか
- * （canEditRecord）はここだけで決める。棋譜を移る・変える入口（棋譜欄・分岐候補欄・分岐ツリー・評価値グラフ・
- * 定跡ウィンドウ・棋譜解析の結果・自動化 API）はすべてこれを通す。対局中に人間が指せるかは、対局の種類で
- * 分岐せず対局相手の窓口（GameChannels）に聞く。QObject 非継承。
+ * AppCapabilities を単一の正本とし、UiStatePolicyManager への逆依存を持たない。
+ * 棋譜を移る・変える入口（棋譜欄・分岐候補欄・分岐ツリー・評価値グラフ・定跡ウィンドウ・
+ * 棋譜解析の結果・自動化 API）はすべてこれを通す。QObject 非継承。
  */
 class OperationPolicy
 {
 public:
+    using BoardInput = AppCapabilities::BoardInput;
+
     struct Deps {
         const AppActivityState* activity = nullptr;
-        const GameChannels* channels = nullptr;            ///< 対局相手の窓口（人間が指せるか・対局が進行中か）
-        /// 対局の棋譜を書いている間は、棋譜を変えない
-        const LiveGameSession* liveSession = nullptr;
-    };
-
-    /// 盤で指した手の行き先
-    enum class BoardInput {
-        None,        ///< 指せない（相手の手番・終局後・検討中・終了処理の後など）
-        Edit,        ///< 局面編集: 駒の配置を変える
-        Variation,   ///< 待機中: 表示中の手の次の手（変化）として棋譜に記録する（canEditRecord のときだけ）
-        Game,        ///< 対局で人間の手番（ローカル・通信）: 対局相手の窓口（GameChannel::playMove）へ渡す
+        const GameChannels* channels = nullptr;                  ///< 対局相手の窓口（人間が指せるか・対局が進行中か）
+        const LiveGameSession* liveSession = nullptr;            ///< 対局の棋譜を書いている間は、棋譜を変えない
+        const AppCapabilities::Context* contextOverride = nullptr; ///< テスト用（非所有。指定時は channels/liveSession より優先）
     };
 
     /// 依存が無いものは「操作できない」「対局していない」と答える
     explicit OperationPolicy(const Deps& deps) : m_deps(deps) {}
 
+    /// 現在の動作状態・対局文脈から計算した全機能可否を返す（終了処理後はすべて false）
+    AppCapabilities capabilities() const;
+
     /// 今の動作状態で、盤で指した手をどう扱うか
     BoardInput boardInput() const;
 
-    /**
-     * @brief 利用者の操作で表示中の手を移ってよいか
-     *
-     * 盤と棋譜を見るだけの状態（待機中・検討中・詰み探索中・通信対局の局と局の間。UiStatePolicyManager の表の
-     * WidgetNavigation の行）
-     * だけ移れる。対局中・通信対局中・棋譜解析中・局面編集中は、表示中の手が対局の盤・解析・編集中の局面と
-     * 結び付いているので移らない
-     */
+    /// 利用者の操作で表示中の手を移ってよいか
     bool canBrowseRecord() const;
 
-    /// 棋譜を保存してよいか（UiStatePolicyManager の表の FileSaveAs の行。自動化 API の kifu.save も同じ規則）
+    /// 棋譜を保存してよいか
     bool canSaveRecord() const;
 
-    /**
-     * @brief 棋譜（分岐ツリー）を変えてよいか（分岐の削除・本譜にする・並べ替え・定跡の展開・盤の手の記録）
-     *
-     * 棋譜を移ってよい状態で、対局の棋譜を書いていないとき。検討中・詰み探索中も変えてよい
-     * （検討は表示中の局面が変われば送り直す）。盤で指した手を記録するのは待機中だけ（boardInput）
-     */
+    /// 棋譜（分岐ツリー）を変えてよいか
     bool canEditRecord() const;
+
+    /// 開いている棋譜を新しい棋譜（開く・貼り付け・局面集）で置き換えてよいか
+    bool canReplaceRecord() const;
 
     /// 盤を人間が指せる手番か（対局していなければ、変化の入力を受け付けるか。局面編集は含まない）
     bool isHumanTurnNow() const;

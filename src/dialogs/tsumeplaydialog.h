@@ -29,9 +29,10 @@ class QVBoxLayout;
 class ShogiBoard;
 class ShogiView;
 class TsumeAnalysisService;
+class TsumeEvaluationCache;
 class TsumeHintControl;
 class TsumePlayCoordinator;
-class TsumeProgressStore;
+class TsumeProgressRepository;
 class TsumeReplyListWindow;
 
 /**
@@ -49,7 +50,7 @@ public:
     ~TsumePlayDialog() override;
 
     void setProblem(const TsumeProblem& problem, int number, const QString& enginePath,
-                    TsumeProgressStore* store, int timeoutSec);
+                    TsumeEvaluationCache* cache, TsumeProgressRepository* repository, int timeoutSec);
     /// 一覧の前後に問題があるときだけ「前の問題」「次の問題」を押せるようにする。
     void setProblemNavigation(bool hasPrevious, bool hasNext);
     int timeoutSec() const;

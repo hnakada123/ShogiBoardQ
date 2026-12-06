@@ -16,6 +16,7 @@ class AppActivityState;
 class KifuDocument;
 class KifuLoader;
 class KifuPasteDialog;
+class PendingDocumentEditors;
 class QProgressDialog;
 class SfenCollectionDialog;
 class QWidget;
@@ -38,6 +39,8 @@ public:
         KifuLoader* loader = nullptr; ///< 読み込み（全部の読み込みで1つを使い回す。必須）
         /// 動作状態（棋譜を置き換えてよいかの判定。必須）
         const AppActivityState* activity = nullptr;
+        /// 未確定の画面入力の確定・問い合わせ（省略可）
+        const PendingDocumentEditors* pendingEditors = nullptr;
     };
 
     explicit KifuFileController(const Deps& deps, QObject* parent = nullptr);
@@ -80,6 +83,8 @@ public:
     /// 指定パスへ保存する（形式は拡張子で決定）。ダイアログは出さず、失敗理由を errorText に返す。
     /// 成功時は上書き保存先を更新する
     [[nodiscard]] bool saveKifuToPath(const QString& filePath, QString* errorText = nullptr);
+    /// 開いている棋譜の format の行（未確定の画面入力も確定してから書き出す）
+    QStringList exportLines(KifuFormat format, KifuEncoding encoding = KifuEncoding::Utf8) const;
 
 signals:
     /// ステータスバーに出す知らせ
@@ -100,8 +105,6 @@ private:
         Collection,   ///< 局面集から反映した局面（局面集に残っているので変更なしとし、上書き保存先は持たない）
     };
 
-    /// 開いている棋譜の format の行（encoding はファイルに保存する文字コード。先頭行の宣言に書く）
-    QStringList exportLines(KifuFormat format, KifuEncoding encoding = KifuEncoding::Utf8) const;
     /// 保存ファイル名の既定値（対局情報の対局者名と今の日時。拡張子は extension）
     QString defaultFileName(const QString& extension) const;
     void startAsyncLoad(const QString& input, Source source);

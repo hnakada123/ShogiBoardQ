@@ -7,6 +7,8 @@
 #include <QAbstractTableModel>
 #include <QList>
 
+#include "notationtextcache.h"
+
 class KifuBranchNode;
 class KifuBranchTree;
 
@@ -50,11 +52,16 @@ public:
     void refreshAll();
 
 private:
-    QString moveText(const KifuBranchNode* node, bool fullOrigin) const;
+    struct Row {
+        int nodeId = -1;
+        NotationTextCache<1> moveText;
+    };
+
+    QString moveText(int row, const KifuBranchNode* node, bool fullOrigin) const;
     bool isBranchRow(const KifuBranchNode* node) const;
 
     const KifuBranchTree* m_tree = nullptr;
-    QList<int> m_nodeIds;   ///< 行のノード ID（行0は開始局面）
+    QList<Row> m_rows;   ///< 行のノード ID と表記キャッシュ（行0は開始局面）
     int m_currentRow = -1;
 };
 

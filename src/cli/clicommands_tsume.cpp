@@ -4,6 +4,7 @@
 #include "clicommands.h"
 
 #include "cliargs.h"
+#include "cliasyncjobloop.h"
 #include "clioutput.h"
 #include "clistopwatcher.h"
 #include "inputpath.h"
@@ -19,7 +20,6 @@
 
 #include <QDateTime>
 #include <QElapsedTimer>
-#include <QEventLoop>
 #include <QFileInfo>
 #include <QJsonArray>
 
@@ -31,49 +31,6 @@
 namespace {
 
 constexpr qint64 kProgressIntervalMs = 1000;
-
-/// 非同期 CLI コマンド共通のイベントループ・停止監視・エラー終了コード管理
-class CliAsyncJobLoop
-{
-public:
-    explicit CliAsyncJobLoop(bool stdinControl)
-        : m_watcher(stdinControl)
-    {
-    }
-
-    QEventLoop& loop() { return m_loop; }
-    CliStopWatcher& watcher() { return m_watcher; }
-
-    bool failed() const { return m_failed; }
-    bool stopped() const { return m_stopped; }
-    int exitCode() const { return m_exitCode; }
-
-    void markStopped() { m_stopped = true; }
-
-    void failEvent(ErrorKind kind, const QString& message)
-    {
-        if (m_failed) return;
-        m_failed = true;
-        m_exitCode = CliOutput::failEvent(kind, message);
-    }
-
-    void failJson(ErrorKind kind, const QString& message)
-    {
-        if (m_failed) return;
-        m_failed = true;
-        m_exitCode = CliOutput::fail(kind, message);
-        m_loop.quit();
-    }
-
-    void quit() { m_loop.quit(); }
-
-private:
-    QEventLoop m_loop;
-    CliStopWatcher m_watcher;
-    bool m_failed = false;
-    bool m_stopped = false;
-    int m_exitCode = 0;
-};
 
 /// 生成の進捗・発見局面を JSON Lines で書く中継役
 class GenerateReporter : public QObject
@@ -370,25 +327,6 @@ std::optional<int> checkGrowPaths(const QString& checkpointPath, bool resume, co
     return std::nullopt;
 }
 
-/// 種局面・除外のファイル（引数 paramName）の行を lines に足す。指定が無ければ何もしない。
-/// 読めなければ、失敗を出力して終了コードを返す
-std::optional<int> appendInputLines(const QString& path, const QString& paramName, QStringList& lines)
-{
-    if (path.isEmpty()) return std::nullopt;
-    if (const auto failure = InputPath::check(path)) {
-        return CliOutput::failEvent(failure->kind, failure->message);
-    }
-    QString fileError;
-    // "SFEN" と "SFEN moves ..." の両方をそのまま渡す（PV付きシードは直接フロンティア投入される）
-    const auto read = TsumeRetrogradeGenerator::readInputLines(path, &fileError);
-    if (!read) {
-        return CliOutput::failEvent(ErrorKind::InvalidContent,
-                                    QStringLiteral("Cannot open %1: %2").arg(paramName, fileError));
-    }
-    lines.append(*read);
-    return std::nullopt;
-}
-
 /// grow-tsume の引数（範囲と既定値は CliCommandSpecs の表）を生成器の設定にする。
 /// 種局面・除外・途中保存は呼び出し側が入れる
 TsumeRetrogradeGenerator::Settings growSettings(const QJsonObject& params, const EngineEntry& engine)
@@ -528,19 +466,19 @@ int CliCommands::growTsume(const QJsonObject& params)
     if (!resume) {
         const QString seedSfen = params.value(QStringLiteral("seed_sfen")).toString().trimmed();
         if (!seedSfen.isEmpty()) seedSfens.append(seedSfen);
-        if (const auto failed = appendInputLines(params.value(QStringLiteral("seed_file")).toString(),
-                                                 QStringLiteral("seed_file"), seedSfens)) {
+        if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("seed_file")).toString(),
+                                                          QStringLiteral("seed_file"), seedSfens)) {
             return *failed;
         }
     }
     QStringList donorLines;
-    if (const auto failed = appendInputLines(params.value(QStringLiteral("donor_file")).toString(),
-                                             QStringLiteral("donor_file"), donorLines)) {
+    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("donor_file")).toString(),
+                                                      QStringLiteral("donor_file"), donorLines)) {
         return *failed;
     }
     QStringList excludeLines;
-    if (const auto failed = appendInputLines(params.value(QStringLiteral("exclude_file")).toString(),
-                                             QStringLiteral("exclude_file"), excludeLines)) {
+    if (const auto failed = CliArgs::appendInputLines(params.value(QStringLiteral("exclude_file")).toString(),
+                                                      QStringLiteral("exclude_file"), excludeLines)) {
         return *failed;
     }
 

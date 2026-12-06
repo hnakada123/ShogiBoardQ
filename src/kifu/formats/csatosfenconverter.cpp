@@ -14,36 +14,8 @@
 #include "kifutextdecoder.h"
 #include "shogiposition.h"
 
-QStringList CsaToSfenConverter::splitStatements(const QString& text, QString* warn)
-{
-    QStringList outLines;
-    // 初期配置を含めてマルチステートメントを展開する。コメントと文字列値の
-    // カンマは本文として保持し、複数対局の指し手を一つの棋譜に混ぜない。
-    // 行の残りは複製せずに位置で進める（「,」ごとに残りを複製すると、長い行で二乗の時間になる。セキュリティ監査 S6）
-    const QStringList physicalLines = KifuTextDecoder::splitLines(text);
-    for (const QString& physicalLine : physicalLines) {
-        QStringView line(physicalLine);
-        while (!line.isEmpty()) {
-            line = line.trimmed();
-            if (line == QLatin1String("/")) {
-                if (warn) *warn += QStringLiteral("CSA: only the first game in the file is loaded.\n");
-                return outLines;
-            }
-            const qsizetype comma = line.indexOf(QLatin1Char(','));
-            if (comma < 0 || line.startsWith(QLatin1Char('\''))
-                || line.startsWith(QLatin1Char('N')) || line.startsWith(QLatin1Char('$'))) {
-                outLines.append(line.toString());
-                break;
-            }
-            outLines.append(line.left(comma).toString());
-            line = line.mid(comma + 1);
-        }
-    }
-    return outLines;
-}
-
 // ============================================================
-// 対局情報
+// 対局情報・手順読み取り（内部ヘルパ）
 // ============================================================
 
 namespace {
@@ -85,6 +57,7 @@ QList<KifGameInfoItem> gameInfoOf(const QStringList& lines, bool handicapNames)
 void readMoves(const QStringList& lines, qsizetype begin, KifLineBuilder& builder, ParseReport& report)
 {
     for (qsizetype i = begin; i < lines.size(); ++i) {
+        if (report.isCanceled()) return;
         const QString token = lines.at(i).trimmed();
         if (token.isEmpty()) continue;
 
@@ -120,6 +93,7 @@ void readMoves(const QStringList& lines, qsizetype begin, KifLineBuilder& builde
             }
             // 駒打ちの反則も棋譜に残す（警告する）
             if (!builder.addMove(move->move, KifLineBuilder::zeroTime(), {}, move->written)) {
+                if (report.isCanceled()) return;
                 report.rejectMove(ply, QStringLiteral("CSA: cannot read move %1: Move does not match the position: %2 (%3)")
                                            .arg(ply).arg(token, builder.lastError()));
                 builder.stop();
@@ -131,6 +105,34 @@ void readMoves(const QStringList& lines, qsizetype begin, KifLineBuilder& builde
 }
 
 } // namespace
+
+QStringList CsaToSfenConverter::splitStatements(const QString& text, QString* warn)
+{
+    QStringList outLines;
+    // 初期配置を含めてマルチステートメントを展開する。コメントと文字列値の
+    // カンマは本文として保持し、複数対局の指し手を一つの棋譜に混ぜない。
+    // 行の残りは複製せずに位置で進める（「,」ごとに残りを複製すると、長い行で二乗の時間になる。セキュリティ監査 S6）
+    const QStringList physicalLines = KifuTextDecoder::splitLines(text);
+    for (const QString& physicalLine : physicalLines) {
+        QStringView line(physicalLine);
+        while (!line.isEmpty()) {
+            line = line.trimmed();
+            if (line == QLatin1String("/")) {
+                if (warn) *warn += QStringLiteral("CSA: only the first game in the file is loaded.\n");
+                return outLines;
+            }
+            const qsizetype comma = line.indexOf(QLatin1Char(','));
+            if (comma < 0 || line.startsWith(QLatin1Char('\''))
+                || line.startsWith(QLatin1Char('N')) || line.startsWith(QLatin1Char('$'))) {
+                outLines.append(line.toString());
+                break;
+            }
+            outLines.append(line.left(comma).toString());
+            line = line.mid(comma + 1);
+        }
+    }
+    return outLines;
+}
 
 // ============================================================
 // 解析
@@ -152,10 +154,10 @@ KifuParseOutcome CsaToSfenConverter::parse(QStringView text, const ParseOptions&
         return outcome;
     }
 
-    KifLineBuilder builder(start);
+    KifLineBuilder builder(start, 1, std::nullopt, KifLineBuilder::LineKind::Mainline, report.context());
     readMoves(lines, index, builder, report);
     outcome.warning = report.warnings();
-    if (report.failed()) return outcome;
+    if (report.isCanceled() || report.failed()) return outcome;
 
     outcome.record.mainline = builder.take();
     outcome.startKind = start == Position::hirate() ? StartKind::Handicap : StartKind::Specified;

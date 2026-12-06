@@ -161,14 +161,14 @@ class GuiAudit : public QObject
     /// 分岐ツリーで目立たせている手（手数と段）
     int treePly() const
     {
-        const KifuBranchNode* node = window->composer().parts().branchTree->nodeAt(branchTreeView()->currentNodeId());
+        const KifuBranchNode* node = window->composer().parts().record.branchTree->nodeAt(branchTreeView()->currentNodeId());
         return node ? node->ply() : -1;
     }
     int treeLane() const { return branchTreeView()->laneOf(branchTreeView()->currentNodeId()); }
     /// ライン line の ply 手目の ID
     int lineNodeId(int line, int ply) const
     {
-        return window->composer().parts().branchTree->allLines().at(line).nodes().at(ply)->nodeId();
+        return window->composer().parts().record.branchTree->allLines().at(line).nodes().at(ply)->nodeId();
     }
     bool hasKifuPasteDialog() const
     {
@@ -1888,18 +1888,18 @@ private slots:
                           view->visualRect(selected).center());
         QTRY_COMPARE(view->currentIndex().row(), selectedRow);
 
-        KifuDocument* document = window->composer().parts().document; QVERIFY(document);
+        KifuDocument* document = window->composer().parts().record.document; QVERIFY(document);
         document->setComment(document->tree()->root(), QStringLiteral("Previous opening comment"));
         document->setBookmark(document->tree()->root(), QStringLiteral("Previous opening bookmark"));
         const QString beforeBoard = boardSfen();
         const QString beforeHand = board()->board()->position().handsSfen();
         const Turn beforeTurn = board()->board()->currentPlayer();
 
-        auto* evalChart = window->composer().parts().evalChart; QVERIFY(evalChart);
+        auto* evalChart = window->composer().parts().analysis.evalChart; QVERIFY(evalChart);
         const int xAxisLimit = evalChart->axes().xLimit;
         const int yAxisLimit = evalChart->axes().yLimit;
         // 対局のエンジンの手の点と、描画待ちの点（棋譜解析と同じく少し待ってから描く点）を足す
-        EvaluationGraphPresenter* evalGraph = window->composer().parts().evalGraph; QVERIFY(evalGraph);
+        EvaluationGraphPresenter* evalGraph = window->composer().parts().analysis.evalGraph; QVERIFY(evalGraph);
         evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(150));
         evalGraph->plotEngineScore(Turn::White, 2, UsiScore::cp(200));
         evalGraph->plotAnalysisScore(3, UsiScore::cp(250));
@@ -2498,7 +2498,7 @@ private slots:
         armDialog("messages");
         paste(savedKif);
         QVERIFY2(dialogMessages.isEmpty(), qPrintable(dialogMessages.join('\n')));
-        QCOMPARE(window->composer().parts().branchTree->root()->sfen(), edited);
+        QCOMPARE(window->composer().parts().record.branchTree->root()->sfen(), edited);
         QVERIFY(copy("actionCopyUSIAll").contains(edited));
         QCOMPARE(copy("actionCopySFEN").trimmed(), edited);
         auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
@@ -2628,7 +2628,7 @@ private slots:
     }
     void evaluationGraphNavigation()
     {
-        auto* graph = window->composer().parts().evalChart;
+        auto* graph = window->composer().parts().analysis.evalChart;
         QVERIFY(graph);
         for (auto* dock : window->findChildren<QDockWidget*>()) {
             if (dock->widget() == graph) { dock->show(); dock->raise(); }
@@ -3376,17 +3376,17 @@ private slots:
     void evaluationGraphAppearance()
     {
         sampleGame();
-        auto* graph = window->composer().parts().evalChart;
+        auto* graph = window->composer().parts().analysis.evalChart;
         QVERIFY(graph);
         graph->setChartSettings(EvaluationChartSettings{});   // 自動の範囲・10pt
-        window->composer().parts().evalGraph->setEngine1Name(QStringLiteral("Hayanagi 1.5.0"));
-        window->composer().parts().evalGraph->setEngine2Name(QStringLiteral("YaneuraOu"));
+        window->composer().parts().analysis.evalGraph->setEngine1Name(QStringLiteral("Hayanagi 1.5.0"));
+        window->composer().parts().analysis.evalGraph->setEngine2Name(QStringLiteral("YaneuraOu"));
         for (int ply = 1; ply <= 40; ++ply) {
             const int score = (ply < 20 ? ply * 45 : (40 - ply) * 75 - 850);
-            if (ply % 2 == 1) window->composer().parts().evalGraph->plotEngineScore(Turn::Black, ply, UsiScore::cp(score));
-            else window->composer().parts().evalGraph->plotEngineScore(Turn::White, ply, UsiScore::cp(score - 70).negated());
+            if (ply % 2 == 1) window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::Black, ply, UsiScore::cp(score));
+            else window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, ply, UsiScore::cp(score - 70).negated());
         }
-        window->composer().parts().evalGraph->plotEngineScore(Turn::White, 42, UsiScore::mate(-7).negated());
+        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, 42, UsiScore::mate(-7).negated());
         graph->setCurrentPly(42);
         for (auto* dock : window->findChildren<QDockWidget*>()) {
             if (dock->widget() == graph) { dock->show(); dock->raise(); }
@@ -3432,7 +3432,7 @@ private slots:
         QStringList moves = {QStringLiteral("7g7f"), QStringLiteral("3c3d")};
         if (!humanIsBlack) moves.append(QStringLiteral("2g2f"));
         const auto sfens = TestReplay::buildSfenRecord(initial + QStringLiteral(" b - 1"), moves, false);
-        auto* graph = window->composer().parts().evalChart;
+        auto* graph = window->composer().parts().analysis.evalChart;
         QVERIFY(graph && branchTreeView());
         if (realAnalysis) {
             auto& settings = SettingsCommon::openSettings();
@@ -3493,7 +3493,7 @@ private slots:
         }
         QGraphicsItem* startNode = nullptr;
         for (auto* item : treeView->scene()->items()) {
-            if (item->data(BranchTreeItemRoles::NodeId).toInt() == window->composer().parts().branchTree->root()->nodeId())
+            if (item->data(BranchTreeItemRoles::NodeId).toInt() == window->composer().parts().record.branchTree->root()->nodeId())
                 startNode = item;
         }
         QVERIFY(startNode);
@@ -3558,13 +3558,13 @@ private slots:
         QTest::qWait(150);
         QCOMPARE(record()->kifuView()->currentIndex().row(), 3);
         QCOMPARE(tree->currentNodeId(), lineNodeId(1, 3));
-        QCOMPARE(window->composer().parts().evalChart->currentPly(), 3);
+        QCOMPARE(window->composer().parts().analysis.evalChart->currentPly(), 3);
         QCOMPARE(boardSfen(), branchBoard);
         // 本譜を表示して条件ダイアログをキャンセルしても、結果の分岐を保持する。
         emit tree->nodeActivated(lineNodeId(0, 4));
         armDialog("auto");
         click("actionAnalyzeKifu");
-        auto* graph = window->composer().parts().evalChart;
+        auto* graph = window->composer().parts().analysis.evalChart;
         QTRY_COMPARE(graph->series()->count(0), 2);
         auto* chartView = static_cast<EvaluationChartView*>(graph->chartViewWidget());
         QLineSeries* scores = nullptr;
@@ -3589,9 +3589,9 @@ private slots:
     void engineAnalysisCancelPreservesGraph()
     {
         sampleGame();
-        auto* graph = window->composer().parts().evalChart;
-        window->composer().parts().evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(75));
-        window->composer().parts().evalGraph->plotEngineScore(Turn::White, 2, UsiScore::cp(-120).negated());
+        auto* graph = window->composer().parts().analysis.evalChart;
+        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(75));
+        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, 2, UsiScore::cp(-120).negated());
         graph->setCurrentPly(2);
         armDialog("auto");
         click("actionAnalyzeKifu");

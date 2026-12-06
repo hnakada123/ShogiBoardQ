@@ -91,17 +91,17 @@ private slots:
         MainWindow window;
         auto& parts = window.composer().parts();
         // コメントを書く手は表示中の手数（分岐ツリーのカーソル）
-        KifuBranchTree* tree = parts.branchTree;
+        KifuBranchTree* tree = parts.record.branchTree;
         QVERIFY(tree);
         tree->setRootSfen(QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"));
         KifuBranchNode* ply1 = TestTree::addMove(*tree, tree->root(), ShogiMove(), QStringLiteral("▲７六歩(77)"), QStringLiteral("s1"));
         KifuBranchNode* ply2 = TestTree::addMove(*tree, ply1, ShogiMove(), QStringLiteral("△３四歩(33)"), QStringLiteral("s2"));
-        parts.navState->setCurrentNode(ply1);
-        CommentController* coordinator = parts.commentController;
+        parts.record.navState->setCurrentNode(ply1);
+        CommentController* coordinator = parts.record.commentController;
         QVERIFY(coordinator);
         coordinator->onCommentUpdated(QStringLiteral("最初"));
         QCOMPARE(ply1->comment(), QStringLiteral("最初"));
-        parts.navState->setCurrentNode(ply2);
+        parts.record.navState->setCurrentNode(ply2);
         coordinator->onCommentUpdated(QStringLiteral("更新後"));
         QCOMPARE(ply2->comment(), QStringLiteral("更新後"));
         QCOMPARE(ply1->comment(), QStringLiteral("最初"));
@@ -113,39 +113,39 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        KifuBranchTree* tree = parts.branchTree;
+        KifuBranchTree* tree = parts.record.branchTree;
         tree->setRootSfen(QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"));
         KifuBranchNode* ply1 = TestTree::addMove(*tree, tree->root(), ShogiMove(), QStringLiteral("▲７六歩(77)"), QStringLiteral("s1"));
         KifuBranchNode* ply2 = TestTree::addMove(*tree, ply1, ShogiMove(), QStringLiteral("△３四歩(33)"), QStringLiteral("s2"));
-        parts.navState->setCurrentNode(ply1);
-        auto* edit = parts.commentEditor->findChild<QTextEdit*>();
+        parts.record.navState->setCurrentNode(ply1);
+        auto* edit = parts.record.commentEditor->findChild<QTextEdit*>();
         QVERIFY(edit);
-        QAction* next = parts.kifuNavController->action(KifuNavigationController::Next);
-        QAction* prev = parts.kifuNavController->action(KifuNavigationController::Prev);
+        QAction* next = parts.record.kifuNavController->action(KifuNavigationController::Next);
+        QAction* prev = parts.record.kifuNavController->action(KifuNavigationController::Prev);
 
         edit->setPlainText(QStringLiteral("残す"));
         answerMessageBox(QMessageBox::RejectRole);   // キャンセル
         next->trigger();
         QVERIFY(m_answered);
-        QCOMPARE(parts.navState->currentNode(), ply1);
-        QVERIFY(parts.commentEditor->hasUnsavedComment());
+        QCOMPARE(parts.record.navState->currentNode(), ply1);
+        QVERIFY(parts.record.commentEditor->hasUnsavedComment());
 
         answerMessageBox(QMessageBox::AcceptRole);   // 保存
         next->trigger();
         QVERIFY(m_answered);
-        QCOMPARE(parts.navState->currentNode(), ply2);
+        QCOMPARE(parts.record.navState->currentNode(), ply2);
         QCOMPARE(ply1->comment(), QStringLiteral("残す"));
-        QVERIFY(!parts.commentEditor->hasUnsavedComment());
+        QVERIFY(!parts.record.commentEditor->hasUnsavedComment());
 
         edit->setPlainText(QStringLiteral("捨てる"));
         answerMessageBox(QMessageBox::DestructiveRole);   // 破棄
         prev->trigger();
         QVERIFY(m_answered);
-        QCOMPARE(parts.navState->currentNode(), ply1);
+        QCOMPARE(parts.record.navState->currentNode(), ply1);
         QVERIFY(ply2->comment().isEmpty());
         QCOMPARE(edit->toPlainText(), QStringLiteral("残す"));
-        QVERIFY(!parts.commentEditor->hasUnsavedComment());
-        parts.document->markSaved(QString());
+        QVERIFY(!parts.record.commentEditor->hasUnsavedComment());
+        parts.record.document->markSaved(QString());
     }
 
     /// 「コメント更新」を押していないコメントは、棋譜の未保存に数え、書き出すときにその手に確定する。
@@ -154,34 +154,34 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        KifuBranchTree* tree = parts.branchTree;
+        KifuBranchTree* tree = parts.record.branchTree;
         tree->setRootSfen(QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"));
         KifuBranchNode* ply1 = TestTree::addMove(*tree, tree->root(), ShogiMove(), QStringLiteral("▲７六歩(77)"), QStringLiteral("s1"));
         KifuBranchNode* ply2 = TestTree::addMove(*tree, ply1, ShogiMove(), QStringLiteral("△３四歩(33)"), QStringLiteral("s2"));
-        parts.navState->setCurrentNode(ply1);
-        parts.document->markSaved(QString());
-        QVERIFY(!parts.kifuFileController->hasUnsavedChanges());
+        parts.record.navState->setCurrentNode(ply1);
+        parts.record.document->markSaved(QString());
+        QVERIFY(!parts.record.kifuFileController->hasUnsavedChanges());
 
-        auto* edit = parts.commentEditor->findChild<QTextEdit*>();
+        auto* edit = parts.record.commentEditor->findChild<QTextEdit*>();
         QVERIFY(edit);
         edit->setPlainText(QStringLiteral("書きかけ"));
-        QVERIFY(parts.commentEditor->hasUnsavedComment());
-        QVERIFY(parts.kifuFileController->hasUnsavedChanges());
+        QVERIFY(parts.record.commentEditor->hasUnsavedComment());
+        QVERIFY(parts.record.kifuFileController->hasUnsavedChanges());
         QVERIFY(ply1->comment().isEmpty());
 
         // 書き出すときに、書いていた手に確定する
-        const QStringList kif = KifuExport::lines(*parts.document, KifuFormat::Kif);
+        const QStringList kif = parts.record.kifuFileController->exportLines(KifuFormat::Kif);
         QVERIFY2(kif.contains(QStringLiteral("*書きかけ")), qPrintable(kif.join(QLatin1Char('\n'))));
         QCOMPARE(ply1->comment(), QStringLiteral("書きかけ"));
-        QVERIFY(!parts.commentEditor->hasUnsavedComment());
+        QVERIFY(!parts.record.commentEditor->hasUnsavedComment());
 
         // 確認を通さずに表示中の手が変わる（対局の進行など）と、書きかけの本文は書いていた手に入る
         edit->setPlainText(QStringLiteral("書き直し"));
-        parts.navState->setCurrentNode(ply2);
+        parts.record.navState->setCurrentNode(ply2);
         QCOMPARE(ply1->comment(), QStringLiteral("書き直し"));
         QVERIFY(ply2->comment().isEmpty());
         QVERIFY(edit->toPlainText().isEmpty());
-        QVERIFY(!parts.commentEditor->hasUnsavedComment());
+        QVERIFY(!parts.record.commentEditor->hasUnsavedComment());
     }
 
     /// 部品は起動時に1回だけ作られ、どれも1つずつある。局面編集の開始・終了の通知も1回ずつ届く
@@ -208,8 +208,8 @@ private slots:
         auto* editing = window.findChild<PositionEditSession*>();
         QSignalSpy started(editing, &PositionEditSession::editingStarted);
         QSignalSpy finished(editing, &PositionEditSession::editingFinished);
-        parts.actions->beginPositionEditing();
-        parts.positionEdit->finish();
+        parts.shell.actions->beginPositionEditing();
+        parts.board.positionEdit->finish();
         QCOMPARE(started.count(), 1);
         QCOMPARE(finished.count(), 1);
     }
@@ -221,24 +221,24 @@ private slots:
         MainWindow window;
         auto& parts = window.composer().parts();
         AppActivityState& activity = window.composer().activity();
-        QSignalSpy finished(parts.positionEdit, &PositionEditSession::editingFinished);
-        parts.actions->beginPositionEditing();
-        QVERIFY(parts.positionEdit->isEditing());
-        QVERIFY(parts.shogiView->positionEditMode());
+        QSignalSpy finished(parts.board.positionEdit, &PositionEditSession::editingFinished);
+        parts.shell.actions->beginPositionEditing();
+        QVERIFY(parts.board.positionEdit->isEditing());
+        QVERIFY(parts.board.shogiView->positionEditMode());
 
         QObject other;
         ActivityLease consideration = activity.begin(AppActivityState::Activity::DuringConsideration, &other);
-        QVERIFY(!parts.positionEdit->isEditing());
+        QVERIFY(!parts.board.positionEdit->isEditing());
         QTRY_COMPARE(finished.count(), 1);
-        QVERIFY(!parts.shogiView->positionEditMode());
+        QVERIFY(!parts.board.shogiView->positionEditMode());
         // 取り上げた部品の動作状態は変わらない。編集は待機中でなければ始めない
         QCOMPARE(activity.activity(), AppActivityState::Activity::DuringConsideration);
-        parts.document->markSaved(QString());
-        parts.actions->beginPositionEditing();
-        QVERIFY(!parts.positionEdit->isEditing());
+        parts.record.document->markSaved(QString());
+        parts.shell.actions->beginPositionEditing();
+        QVERIFY(!parts.board.positionEdit->isEditing());
         consideration.reset();
         QCOMPARE(activity.activity(), AppActivityState::Activity::Idle);
-        parts.document->markSaved(QString());
+        parts.record.document->markSaved(QString());
     }
 
     /// 司令塔（MatchCoordinator）・エンジンの枠・検討のセッションは起動時に一度だけ作り、作り直さない。
@@ -247,18 +247,18 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        const QPointer<MatchCoordinator> first = parts.match;
-        const QPointer<EngineSlots> engines = parts.engines;
-        const QPointer<AnalysisSession> analysis = parts.analysisSession;
+        const QPointer<MatchCoordinator> first = parts.match.coordinator;
+        const QPointer<EngineSlots> engines = parts.match.engines;
+        const QPointer<AnalysisSession> analysis = parts.analysis.analysisSession;
         QVERIFY(first && engines && analysis);
 
-        parts.actions->startNewRecord();
-        parts.actions->startNewRecord();
+        parts.shell.actions->startNewRecord();
+        parts.shell.actions->startNewRecord();
 
         QVERIFY(first && engines && analysis);
-        QCOMPARE(parts.match, first.data());
-        QCOMPARE(parts.engines, engines.data());
-        QCOMPARE(parts.analysisSession, analysis.data());
+        QCOMPARE(parts.match.coordinator, first.data());
+        QCOMPARE(parts.match.engines, engines.data());
+        QCOMPARE(parts.analysis.analysisSession, analysis.data());
     }
 
     /// 棋譜の読み込み担当は初回に1つだけ作り、以後の読み込み（ファイル・文字列・局面・非同期）で使い回す。
@@ -267,12 +267,12 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        KifuFileController* files = parts.kifuFileController;
+        KifuFileController* files = parts.record.kifuFileController;
         QVERIFY(files);
         const QString fixture = QCoreApplication::applicationDirPath() + QStringLiteral("/fixtures/test_basic.kif");
 
         QVERIFY(files->loadKifuFile(fixture));
-        const QPointer<KifuLoader> first = parts.kifuLoader;
+        const QPointer<KifuLoader> first = parts.record.kifuLoader;
         QVERIFY(first);
         QVERIFY(files->loadKifuText(QStringLiteral("position startpos moves 7g7f 3c3d")));
         QVERIFY(files->applySfenPosition(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G 1")));
@@ -283,10 +283,10 @@ private slots:
         QTRY_COMPARE(finished.count(), 1);
 
         QVERIFY(first);
-        QCOMPARE(parts.kifuLoader, first.data());
+        QCOMPARE(parts.record.kifuLoader, first.data());
         QCOMPARE(window.findChildren<KifuLoader*>().size(), 1);
         // 後から始めた読み込みが残る（先の非同期読み込みは打ち切られる）
-        QCOMPARE(parts.branchTree->mainRecordLine().usiMoves(), QStringList{QStringLiteral("2g2f")});
+        QCOMPARE(parts.record.branchTree->mainRecordLine().usiMoves(), QStringList{QStringLiteral("2g2f")});
     }
 
     /// 局面編集を始めると棋譜は開始局面だけになるため、未保存の棋譜があれば先に確認する。
@@ -295,23 +295,23 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        QVERIFY(parts.document);
-        parts.document->markUnsavedContent();
+        QVERIFY(parts.record.document);
+        parts.record.document->markUnsavedContent();
 
         auto* editing = window.findChild<PositionEditSession*>();
         QSignalSpy started(editing, &PositionEditSession::editingStarted);
 
         answerMessageBox(QMessageBox::RejectRole);
-        parts.actions->beginPositionEditing();
+        parts.shell.actions->beginPositionEditing();
         QVERIFY(m_answered);
         QCOMPARE(started.count(), 0);
-        QVERIFY(parts.document->isModified());
+        QVERIFY(parts.record.document->isModified());
 
         answerMessageBox(QMessageBox::DestructiveRole);
-        parts.actions->beginPositionEditing();
+        parts.shell.actions->beginPositionEditing();
         QVERIFY(m_answered);
         QCOMPARE(started.count(), 1);
-        parts.positionEdit->finish();
+        parts.board.positionEdit->finish();
     }
 
     /// 盤・分岐ナビゲーション・棋譜解析の結果は、起動時に合成ルートが1回だけ作って MainWindow が持つ。
@@ -320,36 +320,36 @@ private slots:
     {
         MainWindow window;
         auto& nav = window.composer().parts();
-        QCOMPARE(window.findChildren<GameBoard*>(), QList<GameBoard*>{nav.gameBoard});
-        QVERIFY(window.findChildren<ShogiView*>().contains(nav.shogiView));
-        QCOMPARE(nav.shogiView->board(), nav.gameBoard->board());
-        QCOMPARE(window.findChildren<KifuBranchTree*>(), QList<KifuBranchTree*>{nav.branchTree});
-        QCOMPARE(window.findChildren<KifuNavigationState*>(), QList<KifuNavigationState*>{nav.navState});
+        QCOMPARE(window.findChildren<GameBoard*>(), QList<GameBoard*>{nav.board.gameBoard});
+        QVERIFY(window.findChildren<ShogiView*>().contains(nav.board.shogiView));
+        QCOMPARE(nav.board.shogiView->board(), nav.board.gameBoard->board());
+        QCOMPARE(window.findChildren<KifuBranchTree*>(), QList<KifuBranchTree*>{nav.record.branchTree});
+        QCOMPARE(window.findChildren<KifuNavigationState*>(), QList<KifuNavigationState*>{nav.record.navState});
         QCOMPARE(window.findChildren<KifuNavigationController*>(),
-                 QList<KifuNavigationController*>{nav.kifuNavController});
-        QCOMPARE(window.findChildren<KifuDisplayPresenter*>(), QList<KifuDisplayPresenter*>{nav.kifuDisplay});
-        QCOMPARE(window.findChildren<LiveGameSession*>(), QList<LiveGameSession*>{nav.liveGameSession});
-        QCOMPARE(nav.navState->tree(), nav.branchTree);
-        QCOMPARE(nav.kifuNavController->state(), nav.navState);
-        QVERIFY(nav.analysis);
-        QCOMPARE(nav.analysis->parent(), &window);
+                 QList<KifuNavigationController*>{nav.record.kifuNavController});
+        QCOMPARE(window.findChildren<KifuDisplayPresenter*>(), QList<KifuDisplayPresenter*>{nav.record.kifuDisplay});
+        QCOMPARE(window.findChildren<LiveGameSession*>(), QList<LiveGameSession*>{nav.record.liveGameSession});
+        QCOMPARE(nav.record.navState->tree(), nav.record.branchTree);
+        QCOMPARE(nav.record.kifuNavController->state(), nav.record.navState);
+        QVERIFY(nav.analysis.model);
+        QCOMPARE(nav.analysis.model->parent(), &window);
         // CSA 通信対局の司令塔も起動時に1つだけ作る
-        QCOMPARE(window.findChildren<CsaGameCoordinator*>(), QList<CsaGameCoordinator*>{nav.csaGame});
+        QCOMPARE(window.findChildren<CsaGameCoordinator*>(), QList<CsaGameCoordinator*>{nav.match.csaGame});
 
-        QVERIFY(nav.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 7g7f 3c3d 2g2f")));
-        nav.kifuNavController->goToFirst();
-        QCOMPARE(nav.navState->currentPly(), 0);
-        QPushButton* next = nav.recordPane->stepButtons()->nextButton();
+        QVERIFY(nav.record.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 7g7f 3c3d 2g2f")));
+        nav.record.kifuNavController->goToFirst();
+        QCOMPARE(nav.record.navState->currentPly(), 0);
+        QPushButton* next = nav.record.recordPane->stepButtons()->nextButton();
         QVERIFY(next->isEnabled());
         next->click();
-        QCOMPARE(nav.navState->currentPly(), 1);
+        QCOMPARE(nav.record.navState->currentPly(), 1);
     }
 
     /// 局面集ビューアは開いている間は1つだけで、もう一度開こうとすると前面に出す。閉じれば次は作り直す
     void sfenCollectionViewerIsReusedWhileOpen()
     {
         MainWindow window;
-        KifuFileController* files = window.composer().parts().kifuFileController;
+        KifuFileController* files = window.composer().parts().record.kifuFileController;
         QVERIFY(files);
 
         files->openSfenCollection();
@@ -372,17 +372,17 @@ private slots:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto& parts = window.composer().parts();
-        QDockWidget* dock = parts.dockRegistry->dock(DockRegistry::DockId::Menu);
+        QDockWidget* dock = parts.shell.dockRegistry->dock(DockRegistry::DockId::Menu);
         QVERIFY(dock);
         const bool wasVisible = dock->isVisible();
 
-        parts.menuWindowController->toggleWindow();
+        parts.shell.menuWindowController->toggleWindow();
         QCOMPARE(dock->isVisible(), !wasVisible);
         // 表示の切り替えはドックの toggleViewAction（「表示」メニューの項目）と同じ
         QCOMPARE(dock->toggleViewAction()->isChecked(), dock->isVisible());
-        parts.menuWindowController->toggleWindow();
+        parts.shell.menuWindowController->toggleWindow();
         QCOMPARE(dock->isVisible(), wasVisible);
-        QCOMPARE(parts.dockRegistry->dock(DockRegistry::DockId::Menu), dock);
+        QCOMPARE(parts.shell.dockRegistry->dock(DockRegistry::DockId::Menu), dock);
     }
 
     /// チェックできるメニューの項目は、設定を持つ部品の今の値から始め、変えるとその部品が保存する
@@ -401,14 +401,14 @@ private slots:
             QAction* lockDocks = window.findChild<QAction*>(QStringLiteral("actionLockDocks"));
             QVERIFY(legalMoves && toolBar && origin && lockDocks);
             QVERIFY(!legalMoves->isChecked());
-            QVERIFY(!parts.boardController->legalMovesVisible());
+            QVERIFY(!parts.board.boardController->legalMovesVisible());
             QVERIFY(!toolBar->isChecked());
             QVERIFY(origin->isChecked());
             QVERIFY(lockDocks->isChecked());
-            QVERIFY(parts.dockLayoutManager->docksLocked());
+            QVERIFY(parts.shell.dockLayoutManager->docksLocked());
 
             legalMoves->trigger();
-            QVERIFY(parts.boardController->legalMovesVisible());
+            QVERIFY(parts.board.boardController->legalMovesVisible());
             QVERIFY(AppSettings::legalMovesVisible());
             lockDocks->trigger();
             QVERIFY(!DockSettings::docksLocked());
@@ -454,13 +454,13 @@ private slots:
         }
         MainWindow window;
         auto& parts = window.composer().parts();
-        QCOMPARE(parts.shogiView->squareSize(), 60);
-        parts.shogiView->enlargeBoard();
-        parts.shogiView->enlargeBoard();
-        QCOMPARE(parts.shogiView->squareSize(), 62);
+        QCOMPARE(parts.board.shogiView->squareSize(), 60);
+        parts.board.shogiView->enlargeBoard();
+        parts.board.shogiView->enlargeBoard();
+        QCOMPARE(parts.board.shogiView->squareSize(), 62);
         QCOMPARE(AppSettings::squareSize(), 62);
 
-        PvBoardDialog* dialog = parts.pvBoardController->showPvBoard(
+        PvBoardDialog* dialog = parts.analysis.pvBoardController->showPvBoard(
             PvText::play(QStringLiteral("startpos"), QStringLiteral("7g7f 3c3d")), QString());
         QVERIFY(dialog);
         QCOMPARE(dialog->findChild<BoardViewerWidget*>()->view()->squareSize(), 62);
@@ -473,26 +473,26 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        parts.actions->beginPositionEditing();
-        QVERIFY(parts.positionEdit->isEditing());
-        auto* white = parts.shogiView->findChild<QToolButton*>(QStringLiteral("pieceBoxWhiteButton"));
+        parts.shell.actions->beginPositionEditing();
+        QVERIFY(parts.board.positionEdit->isEditing());
+        auto* white = parts.board.shogiView->findChild<QToolButton*>(QStringLiteral("pieceBoxWhiteButton"));
         QVERIFY(white);
         white->click();
-        QCOMPARE(parts.positionEdit->pieceBoxSide(), Turn::White);
-        QCOMPARE(parts.shogiView->pieceBoxSide(), Turn::White);
+        QCOMPARE(parts.board.positionEdit->pieceBoxSide(), Turn::White);
+        QCOMPARE(parts.board.shogiView->pieceBoxSide(), Turn::White);
 
-        parts.shogiView->setPieceBoxSide(Turn::Black);   // 表示だけを変えても、置く駒は変わらない
-        parts.positionEdit->returnAllPiecesToBox();
-        ShogiBoard* board = parts.gameBoard->board();
+        parts.board.shogiView->setPieceBoxSide(Turn::Black);   // 表示だけを変えても、置く駒は変わらない
+        parts.board.positionEdit->returnAllPiecesToBox();
+        ShogiBoard* board = parts.board.gameBoard->board();
         int rank = 1;
         while (rank <= 8 && board->pieceCharacter(BoardConstants::kPieceBoxFile, rank) != Piece::BlackGold) ++rank;
         QVERIFY(rank <= 8);
-        QVERIFY(parts.positionEdit->applyEditMove(QPoint(BoardConstants::kPieceBoxFile, rank), QPoint(5, 5)));
+        QVERIFY(parts.board.positionEdit->applyEditMove(QPoint(BoardConstants::kPieceBoxFile, rank), QPoint(5, 5)));
         QCOMPARE(board->pieceCharacter(5, 5), Piece::WhiteGold);
 
-        parts.positionEdit->finish();
-        parts.positionEdit->setPieceBoxSide(Turn::Black);
-        parts.document->markSaved(QString());
+        parts.board.positionEdit->finish();
+        parts.board.positionEdit->setPieceBoxSide(Turn::Black);
+        parts.record.document->markSaved(QString());
     }
 
     /// 読み筋盤の対局者名は本体の盤と同じ規則で決める（対局中は対局者、対局していなければ対局情報の名前、
@@ -506,16 +506,16 @@ private slots:
             return view->chrome()->card(side)->nameLabel()->fullText();
         };
         const auto namesMatch = [&](const QString& black, const QString& white) {
-            PvBoardDialog* dialog = parts.pvBoardController->showPvBoard(
+            PvBoardDialog* dialog = parts.analysis.pvBoardController->showPvBoard(
                 PvText::play(QStringLiteral("startpos"), QStringLiteral("7g7f")), QString());
             const ShogiView* pvView = dialog->findChild<BoardViewerWidget*>()->view();
-            const bool same = shownName(pvView, Turn::Black) == shownName(parts.shogiView, Turn::Black)
-                && shownName(pvView, Turn::White) == shownName(parts.shogiView, Turn::White)
-                && shownName(parts.shogiView, Turn::Black).endsWith(black)
-                && shownName(parts.shogiView, Turn::White).endsWith(white);
+            const bool same = shownName(pvView, Turn::Black) == shownName(parts.board.shogiView, Turn::Black)
+                && shownName(pvView, Turn::White) == shownName(parts.board.shogiView, Turn::White)
+                && shownName(parts.board.shogiView, Turn::Black).endsWith(black)
+                && shownName(parts.board.shogiView, Turn::White).endsWith(white);
             if (!same) {
-                qWarning().noquote() << "main:" << shownName(parts.shogiView, Turn::Black)
-                                     << shownName(parts.shogiView, Turn::White)
+                qWarning().noquote() << "main:" << shownName(parts.board.shogiView, Turn::Black)
+                                     << shownName(parts.board.shogiView, Turn::White)
                                      << "pv:" << shownName(pvView, Turn::Black) << shownName(pvView, Turn::White);
             }
             dialog->close();
@@ -523,7 +523,7 @@ private slots:
         };
 
         // 対局情報に先手・後手の行が無く省略名だけの棋譜（途中から続けても対局情報の名前は書き換わらない）
-        parts.document->editHeader({{GameInfoKeys::kBlackShortName, QStringLiteral("棋譜の先手")},
+        parts.record.document->editHeader({{GameInfoKeys::kBlackShortName, QStringLiteral("棋譜の先手")},
                                     {GameInfoKeys::kWhiteShortName, QStringLiteral("棋譜の後手")}});
         QVERIFY(namesMatch(QStringLiteral("棋譜の先手"), QStringLiteral("棋譜の後手")));
 
@@ -531,17 +531,17 @@ private slots:
         players.seat(Turn::Black).humanName = QStringLiteral("対局の先手");
         players.seat(Turn::White).engine = true;
         players.seat(Turn::White).engineName = QStringLiteral("対局のエンジン");
-        parts.document->beginMatch(players, TimeControl{}, /*continuesRecord=*/true);
-        QCOMPARE(parts.document->headerPlayerName(Turn::Black), QStringLiteral("棋譜の先手"));
+        parts.record.document->beginMatch(players, TimeControl{}, /*continuesRecord=*/true);
+        QCOMPARE(parts.record.document->headerPlayerName(Turn::Black), QStringLiteral("棋譜の先手"));
         QObject owner;
         ActivityLease game = activity.begin(AppActivityState::Activity::DuringGame, &owner);
         QVERIFY(namesMatch(QStringLiteral("対局の先手"), QStringLiteral("対局のエンジン")));
 
         game.reset();
         QVERIFY(namesMatch(QStringLiteral("棋譜の先手"), QStringLiteral("棋譜の後手")));
-        parts.document->editHeader({});
+        parts.record.document->editHeader({});
         QVERIFY(namesMatch(QStringLiteral("先手"), QStringLiteral("後手")));
-        parts.document->markSaved(QString());
+        parts.record.document->markSaved(QString());
     }
 
     /// 定跡ウィンドウの「着手」で指せなかったときの知らせは、JosekiWindowController が NotificationPresenter で
@@ -551,8 +551,8 @@ private slots:
         MainWindow window;
         auto& parts = window.composer().parts();
         AppActivityState& activity = window.composer().activity();
-        JosekiWindow* joseki = parts.joseki->josekiWindow();
-        ShogiBoard* board = parts.gameBoard->board();
+        JosekiWindow* joseki = parts.joseki.windowController->josekiWindow();
+        ShogiBoard* board = parts.board.gameBoard->board();
         NotificationPresenter::ScopedCapture capture;
 
         emit joseki->josekiMoveSelected(QStringLiteral("bad"));    // 読めない手
@@ -576,24 +576,24 @@ private slots:
     {
         MainWindow window;
         auto& parts = window.composer().parts();
-        ShogiBoard* board = parts.gameBoard->board();
+        ShogiBoard* board = parts.board.gameBoard->board();
         // 編集中でなければ盤を変えない
-        emit parts.shogiView->rightClicked(QPoint(8, 8));
+        emit parts.board.shogiView->rightClicked(QPoint(8, 8));
         QCOMPARE(board->pieceCharacter(8, 8), Piece::BlackBishop);
 
-        parts.actions->beginPositionEditing();
-        QVERIFY(parts.positionEdit->isEditing());
-        emit parts.shogiView->rightClicked(QPoint(8, 8));
+        parts.shell.actions->beginPositionEditing();
+        QVERIFY(parts.board.positionEdit->isEditing());
+        emit parts.board.shogiView->rightClicked(QPoint(8, 8));
         QCOMPARE(board->pieceCharacter(8, 8), Piece::BlackHorse);
-        emit parts.shogiView->rightClicked(QPoint(8, 8));
+        emit parts.board.shogiView->rightClicked(QPoint(8, 8));
         QCOMPARE(board->pieceCharacter(8, 8), Piece::WhiteBishop);
         // 盤外（駒台）と空きマスは何もしない
-        QVERIFY(!parts.positionEdit->cycleEditPiece(QPoint(BoardConstants::kBlackStandFile, 1)));
-        QVERIFY(!parts.positionEdit->cycleEditPiece(QPoint(5, 5)));
+        QVERIFY(!parts.board.positionEdit->cycleEditPiece(QPoint(BoardConstants::kBlackStandFile, 1)));
+        QVERIFY(!parts.board.positionEdit->cycleEditPiece(QPoint(5, 5)));
 
-        parts.positionEdit->finish();
-        QVERIFY(!parts.positionEdit->cycleEditPiece(QPoint(5, 7)));
-        parts.document->markSaved(QString());
+        parts.board.positionEdit->finish();
+        QVERIFY(!parts.board.positionEdit->cycleEditPiece(QPoint(5, 7)));
+        parts.record.document->markSaved(QString());
     }
 
     /// 局面編集の盤の項目は、編集中の盤を変える
@@ -603,13 +603,13 @@ private slots:
         auto& parts = window.composer().parts();
         QAction* changeTurn = window.findChild<QAction*>(QStringLiteral("actionChangeTurn"));
         QVERIFY(changeTurn);
-        parts.actions->beginPositionEditing();
-        QVERIFY(parts.positionEdit->isEditing());
-        const Turn before = parts.gameBoard->board()->currentPlayer();
+        parts.shell.actions->beginPositionEditing();
+        QVERIFY(parts.board.positionEdit->isEditing());
+        const Turn before = parts.board.gameBoard->board()->currentPlayer();
         changeTurn->trigger();
-        QCOMPARE(parts.gameBoard->board()->currentPlayer(), opponent(before));
-        parts.positionEdit->finish();
-        parts.document->markSaved(QString());
+        QCOMPARE(parts.board.gameBoard->board()->currentPlayer(), opponent(before));
+        parts.board.positionEdit->finish();
+        parts.record.document->markSaved(QString());
     }
 
 private:

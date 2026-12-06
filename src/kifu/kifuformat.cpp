@@ -38,6 +38,19 @@ const Extension kExtensions[] = {
     {KifuFormat::Bod, "bod", true, KifuEncoding::Utf8, nullptr},
 };
 
+// 形式ごとのメタデータ（開くダイアログの並び順。保存能力・BOM・追加読込拡張子を1か所に集約する）
+const FormatDescriptor kDescriptors[] = {
+    //                       format            label   extra    file   bom    {var,   time,  comm,  mark}
+    {KifuFormat::Kif,  "KIF",  nullptr, true,  true,  {true,  true,  true,  true}},
+    {KifuFormat::Ki2,  "KI2",  nullptr, true,  true,  {true,  false, true,  true}},
+    {KifuFormat::Csa,  "CSA",  nullptr, true,  false, {false, true,  true,  false}},
+    {KifuFormat::Jkf,  "JKF",  "json",  true,  false, {true,  true,  true,  false}},
+    {KifuFormat::Usi,  "USI",  nullptr, true,  false, {false, false, false, false}},
+    {KifuFormat::Sfen, "SFEN", nullptr, true,  false, {false, false, false, false}},
+    {KifuFormat::Usen, "USEN", nullptr, true,  false, {true,  false, false, false}},
+    {KifuFormat::Bod,  nullptr, nullptr, false, false, {false, false, false, false}},
+};
+
 /// 形式自動判別で先頭から走査する上限（64MiB の棋譜でも全文コピー・全文走査しない）
 constexpr qsizetype kMaxDetectBytes = 256 * 1024;
 constexpr int kMaxDetectNonCommentLines = 512;
@@ -124,6 +137,26 @@ DetectFeatures scanDetectFeatures(QStringView content)
 
 } // namespace
 
+const FormatDescriptor& descriptor(KifuFormat format)
+{
+    for (const auto& entry : kDescriptors) {
+        if (entry.format == format) return entry;
+    }
+    return kDescriptors[0];
+}
+
+const QList<FormatDescriptor>& openFilterDescriptors()
+{
+    static const QList<FormatDescriptor> list = [] {
+        QList<FormatDescriptor> out;
+        for (const auto& entry : kDescriptors) {
+            if (entry.openFilterLabel) out.append(entry);
+        }
+        return out;
+    }();
+    return list;
+}
+
 std::optional<KifuFormat> fromName(const QString& name)
 {
     const QString key = name.trimmed().toLower();
@@ -145,7 +178,7 @@ std::optional<KifuFormat> fromPath(const QString& path)
 {
     const QString suffix = QFileInfo(path).suffix();
     const auto format = suffix.isEmpty() ? std::nullopt : fromName(suffix);
-    if (format == KifuFormat::Bod) return std::nullopt;
+    if (format && !descriptor(*format).isFileFormat) return std::nullopt;
     return format;
 }
 
@@ -186,11 +219,12 @@ QStringList readableSuffixes(std::optional<KifuFormat> format)
 {
     QStringList suffixes;
     for (const auto& entry : kExtensions) {
-        if (entry.format == KifuFormat::Bod) continue;   // 局面図はファイルで開かない
+        const FormatDescriptor& desc = descriptor(entry.format);
+        if (!desc.isFileFormat) continue;   // 局面図はファイルで開かない
         if (!format || entry.format == *format) suffixes.append(QString::fromLatin1(entry.suffix));
-        // JKF は .json で配布されることも多い
-        if (entry.format == KifuFormat::Jkf && (!format || *format == KifuFormat::Jkf))
-            suffixes.append(QStringLiteral("json"));
+        // 追加の読み込み拡張子（JKF の .json など）は正規名エントリの直後に1度だけ足す
+        if (desc.extraReadSuffix && entry.isName && (!format || *format == entry.format))
+            suffixes.append(QString::fromLatin1(desc.extraReadSuffix));
     }
     return suffixes;
 }
@@ -204,7 +238,7 @@ QStringList writableSuffixes()
 {
     QStringList suffixes;
     for (const auto& entry : kExtensions) {
-        if (entry.format != KifuFormat::Bod) suffixes.append(QString::fromLatin1(entry.suffix));
+        if (descriptor(entry.format).isFileFormat) suffixes.append(QString::fromLatin1(entry.suffix));
     }
     return suffixes;
 }

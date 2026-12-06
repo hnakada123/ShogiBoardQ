@@ -12,8 +12,10 @@
 #include <QPushButton>
 #include <QTableView>
 #include "appactivitystate.h"
+#include "appcapabilities.h"
 #include "josekibooksession.h"
 #include "josekiwindow.h"
+#include "operationpolicy.h"
 #include "recordpane.h"
 #include "uistatepolicymanager.h"
 #include "checkable_action.h"
@@ -29,13 +31,22 @@ private:
     /// 動作状態と、それに従う UI 状態ポリシー
     struct Policy {
         AppActivityState activity;
+        AppCapabilities::Context ctx;
+        OperationPolicy opPolicy;
         UiStatePolicyManager mgr;
         ActivityLease lease;   ///< 表を確かめるための状態（持ち主なし）
-        explicit Policy(UiStatePolicyManager::Deps deps = {}) : mgr(withActivity(deps, &activity)) {}
+        explicit Policy(UiStatePolicyManager::Deps deps = {}, AppCapabilities::Context initialCtx = {})
+            : ctx(initialCtx)
+            , opPolicy(OperationPolicy::Deps{&activity, nullptr, nullptr, &ctx})
+            , mgr(withDeps(deps, &activity, &opPolicy))
+        {
+        }
         void set(S state) { lease = activity.begin(state, nullptr); }
-        static UiStatePolicyManager::Deps withActivity(UiStatePolicyManager::Deps deps, AppActivityState* activity)
+        static UiStatePolicyManager::Deps withDeps(UiStatePolicyManager::Deps deps, AppActivityState* activity,
+                                                   const OperationPolicy* opPolicy)
         {
             deps.activity = activity;
+            deps.policy = opPolicy;
             return deps;
         }
     };
@@ -64,9 +75,12 @@ private slots:
     void sharedActivityDrivesPolicy()
     {
         AppActivityState activity;
+        AppCapabilities::Context ctx;
+        ctx.localGameHasHuman = true;
+        OperationPolicy opPolicy({&activity, nullptr, nullptr, &ctx});
         UiStatePolicyManager::Deps deps;
         deps.activity = &activity;
-        deps.localGameHasHuman = [] { return true; };
+        deps.policy = &opPolicy;
         UiStatePolicyManager manager(deps);
         QSignalSpy changed(&activity, &AppActivityState::changed);
         ActivityLease game = activity.begin(AppActivityState::Activity::DuringGame, this);
@@ -410,9 +424,9 @@ private slots:
     /// GameResign: DuringGame, DuringCsaGame のみ有効
     void gameResign_enabledDuringGameOrCsa()
     {
-        UiStatePolicyManager::Deps deps;
-        deps.localGameHasHuman = []() { return true; };
-        Policy p(deps);
+        AppCapabilities::Context ctx;
+        ctx.localGameHasHuman = true;
+        Policy p({}, ctx);
         verifyEnabled(p, S::DuringGame, E::GameResign, "GameResign");
         verifyEnabled(p, S::DuringCsaGame, E::GameResign, "GameResign");
         verifyDisabled(p, S::Idle, E::GameResign, "GameResign");
@@ -445,8 +459,9 @@ private slots:
             QVERIFY(!ui.actionResign->isEnabled());
         }
 
-        deps.localGameHasHuman = [&hasHuman]() { return hasHuman; };
-        Policy p(deps);
+        AppCapabilities::Context ctx;
+        ctx.localGameHasHuman = hasHuman;
+        Policy p(deps, ctx);
         UiStatePolicyManager& mgr = p.mgr;
         for (const auto state : {S::Idle, S::DuringGame, S::DuringCsaGame, S::DuringAnalysis,
                                 S::DuringTsumeSearch, S::DuringConsideration,
@@ -467,12 +482,12 @@ private slots:
         }
 
         // 次の対局では最新の対局者で有効・無効を再判定する。
-        hasHuman = true;
+        p.ctx.localGameHasHuman = true;
         p.set(S::DuringGame);
         QVERIFY(ui.actionUndoMove->isEnabled());
         QVERIFY(ui.actionResign->isEnabled());
         p.set(S::Idle);
-        hasHuman = false;
+        p.ctx.localGameHasHuman = false;
         p.set(S::DuringGame);
         QVERIFY(!ui.actionUndoMove->isEnabled());
         QVERIFY(!ui.actionResign->isEnabled());
@@ -533,9 +548,9 @@ private slots:
     /// GameNyugyokuDeclaration: DuringGame（人間が参加する対局）, DuringCsaGame のみ有効
     void gameNyugyokuDeclaration_enabledDuringGameOrCsa()
     {
-        UiStatePolicyManager::Deps deps;
-        deps.localGameHasHuman = []() { return true; };
-        Policy p(deps);
+        AppCapabilities::Context ctx;
+        ctx.localGameHasHuman = true;
+        Policy p({}, ctx);
         verifyEnabled(p, S::DuringGame, E::GameNyugyokuDeclaration, "GameNyugyokuDeclaration");
         verifyEnabled(p, S::DuringCsaGame, E::GameNyugyokuDeclaration, "GameNyugyokuDeclaration");
         verifyDisabled(p, S::Idle, E::GameNyugyokuDeclaration, "GameNyugyokuDeclaration");
@@ -728,11 +743,10 @@ private slots:
     /// 検討・詰み探索・棋譜解析は、どちらの対局でも使えない
     void p2pEngineGameAllowsMoveNow()
     {
-        bool usesEngine = true;
-        UiStatePolicyManager::Deps deps;
-        deps.localGameHasHuman = [] { return true; };
-        deps.p2pGameUsesEngine = [&usesEngine] { return usesEngine; };
-        Policy p(deps);
+        AppCapabilities::Context ctx;
+        ctx.localGameHasHuman = true;
+        ctx.p2pGameUsesEngine = true;
+        Policy p({}, ctx);
         verifyEnabled(p, S::DuringP2pGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringP2pGame, E::GameResign, "GameResign");
         verifyDisabled(p, S::DuringP2pGame, E::WidgetConsiderationStart, "WidgetConsiderationStart");
@@ -741,7 +755,7 @@ private slots:
         // 招待・交渉の間は、エンジンを選んでいても押せない
         verifyDisabled(p, S::DuringP2pConnection, E::GameMakeImmediate, "GameMakeImmediate");
         // ほかの対局の「すぐ指させる」は、P2P対局の対局者に左右されない
-        usesEngine = false;
+        p.ctx.p2pGameUsesEngine = false;
         verifyDisabled(p, S::DuringP2pGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringGame, E::GameMakeImmediate, "GameMakeImmediate");
         verifyEnabled(p, S::DuringCsaGame, E::GameMakeImmediate, "GameMakeImmediate");

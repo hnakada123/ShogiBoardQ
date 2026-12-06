@@ -10,6 +10,7 @@
 #include <QStringList>
 #include <optional>
 
+#include "kifubranchtree.h"
 #include "recordline.h"
 #include "usimove.h"
 
@@ -25,13 +26,17 @@ struct ExpandOptions {
     int maxMoves = 3000;           ///< 展開する手の数の上限（超えたところで止める）
 };
 
-/// 展開した結果
+/// 展開した結果（共通接頭辞を重複計算せずコンパクト部分木で保持する）
 struct ExpandResult {
-    /// 展開した手順（開始局面から行き止まりまで）。先にある手順ほど表の上の手を選んでいる
-    QList<RecordLine> lines;
-    int moveCount = 0;       ///< 展開した手の数（手順どうしで重なる手は1つと数える）
-    int transpositions = 0;  ///< 別の手順で同じ局面に着いたので止めた数
-    bool truncated = false;  ///< 手の数の上限に達して止めた
+    QString startSfen;                               ///< 展開を始めた局面
+    int startPly = 1;                                ///< 最初の手の手数
+    QList<KifuBranchTree::SubtreeEntry> subtree;     ///< 展開した部分木（親添字付き・DFS 前順）
+    int moveCount = 0;                               ///< 展開した手の数（手順どうしで重なる手は1つと数える）
+    int transpositions = 0;                          ///< 別の手順で同じ局面に着いたので止めた数
+    bool truncated = false;                          ///< 手の数の上限に達して止めた
+
+    /// 各葉までの手順列へ展開する（検査・テスト用）
+    QList<RecordLine> toLines() const;
 };
 
 /**

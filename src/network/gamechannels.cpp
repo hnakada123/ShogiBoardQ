@@ -5,10 +5,12 @@
 
 #include "appactivitystate.h"
 
-GameChannels::GameChannels(const AppActivityState* activity, MatchCoordinator* match, CsaGameCoordinator* csaGame)
+GameChannels::GameChannels(const AppActivityState* activity, MatchCoordinator* match, CsaGameCoordinator* csaGame,
+                           std::unique_ptr<GameChannel> p2pChannel)
     : m_activity(activity)
     , m_local(match ? std::make_unique<LocalGameChannel>(match) : nullptr)
     , m_csa(csaGame ? std::make_unique<CsaGameChannel>(csaGame) : nullptr)
+    , m_p2p(std::move(p2pChannel))
 {
 }
 
@@ -35,4 +37,21 @@ void GameChannels::abandonAll()
     if (m_csa) m_csa->abandon();
     if (m_local) m_local->abandon();
     if (m_p2p) m_p2p->abandon();
+}
+
+bool GameChannels::localGameHasHuman() const
+{
+    return m_local && m_local->hasHumanPlayer();
+}
+
+bool GameChannels::canResumeGame() const
+{
+    return (m_local && m_local->canResume())
+        || (m_csa && m_csa->canResume())
+        || (m_p2p && m_p2p->canResume());
+}
+
+bool GameChannels::p2pGameUsesEngine() const
+{
+    return m_p2p && m_p2p->usesEnginePlayer();
 }
