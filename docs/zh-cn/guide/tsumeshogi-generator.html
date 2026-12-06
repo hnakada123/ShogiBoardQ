@@ -62,12 +62,12 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>诘棋局面生成器</h1>
-        <p class="hero-subtitle">从短手数的随机布子到通过逆推/编辑培育的长手数诘棋，用 USI 引擎自动生成</p>
+        <p class="hero-subtitle">从短手数的随机布子到通过逆推/编辑或手顺拼接培育的长手数诘棋，支持内置将死搜索或 USI 引擎自动生成</p>
         <div class="hero-badges">
-            <span class="badge">随机布子 / 逆推编辑</span>
+            <span class="badge">随机布子 / 逆推编辑 / 手顺拼接</span>
+            <span class="badge">内置将死搜索（无需外部引擎）</span>
             <span class="badge">检查余诘、余子与多余棋子</span>
-            <span class="badge">断点保存与续传</span>
-            <span class="badge">支持 CLI 与 Python</span>
+            <span class="badge">断点续传 / 支持 CLI</span>
         </div>
         <p class="screenshot-note">截图在 Linux 上以简体中文界面拍摄。</p>
     </div>
@@ -76,7 +76,7 @@
 <section id="overview" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">概要</h2>
-        <p class="section-desc">支持面向短手数的随机布子与面向长手数的逆推/编辑两种方式，检查将死、余诘和多余棋子后输出</p>
+        <p class="section-desc">支持面向短手数的随机布子与面向长手数的逆推/编辑、手顺拼接三种方式，检查将死、余诘和多余棋子后输出</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -86,14 +86,14 @@
                 <p class="guide-step-text">诘棋局面生成器会自动完成以下处理。</p>
                 <div class="guide-step-text">
                     <ul>
-                        <li>可在面向短手数的“随机布子”与面向 15 手以上长手数（最多 301 手）的“从将死局面逆推/编辑（长手数）”之间切换</li>
-                        <li>随机布子会先用内置将死搜索筛选候选；逆推/编辑会从将死形或种子局面通过逆推、盘面变异和余诘修复培育局面，再由 USI 引擎（<code>go mate</code>）确认指定手数的将死</li>
-                        <li>检查主线的余诘和多余棋子（全单子移除），在逆推/编辑模式下还可检查禁止余子和排除相似作品，只输出满足条件的局面</li>
-                        <li>逆推/编辑模式支持通过 JSON 检查点保存搜索前沿与严格验证缓存，随时中断并继续</li>
+                        <li>可在“随机布子”、“从将死局面逆推/编辑（长手数）”与“手顺拼接（外显子拼接・长手数）”三种方式之间切换（最高 301 手）</li>
+                        <li>即使未注册外部引擎，也可使用“内置将死搜索（无需外部引擎）”（df-pn）立即生成；同样支持 KomoringHeights 等 USI 引擎（<code>go mate</code>）</li>
+                        <li>检查主线的余诘和多余棋子（全单子移除），在长手数模式下还可启用禁止余子、排除相似作品、优先棋子效率（零损耗）及余诘免疫过滤，只输出满足条件的局面</li>
+                        <li>逆推/编辑模式支持通过 JSON 检查点保存搜索前沿、严格验证缓存与已学习的余诘表位抗体，随时中断并继续</li>
                         <li>以 SFEN 格式列出结果，可以保存到文件或复制到剪贴板</li>
                     </ul>
                 </div>
-                <p class="guide-step-text">将死搜索可以使用 komori-n 开发并公开的诘棋引擎 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>。请另行准备引擎，在“设置”→“引擎设置…”中注册（<a href="game-play.html#engine-registration">引擎注册指南</a>），然后在生成对话框的“引擎”中选择。请使用返回最短手顺的设置（KomoringHeights 为 <code>PostSearchLevel = MinLength</code>，即默认值）。</p>
+                <p class="guide-step-text">无需外部引擎即可直接用内置将死搜索（df-pn）生成。若要使用外部诘棋引擎，可另行准备 komori-n 开发的 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a> 等引擎，在“设置”→“引擎设置…”中注册（<a href="game-play.html#engine-registration">引擎注册指南</a>），然后在生成对话框的“引擎”中选择。请使用返回最短手顺的设置（KomoringHeights 为 <code>PostSearchLevel = MinLength</code>，即默认值）。</p>
             </div>
         </div>
     </div>
@@ -117,13 +117,13 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">项目</th><th scope="col">说明</th></tr></thead>
                     <tbody>
-                        <tr><td>引擎</td><td>用于将死搜索的 USI 引擎。点击“设置...”可以更改所选引擎的选项。</td></tr>
-                        <tr><td>生成方式</td><td>选择“随机布子”（短手数）或“从将死局面逆推/编辑（长手数）”。默认是“随机布子”。</td></tr>
-                        <tr><td>目标手数</td><td>生成的诘棋手数（1～301 的奇数）。默认是 3 手诘。15 手以上的长手数建议使用逆推/编辑方式。</td></tr>
-                        <tr><td>进攻棋子上限</td><td>进攻方棋盘上的棋子与持驹合计枚数的上限。随机布子为 1～10 枚（默认 4 枚），逆推/编辑为 1～38 枚（默认 18 枚）。</td></tr>
-                        <tr><td>防守棋子上限</td><td>除玉以外，防守方棋盘上棋子枚数的上限。随机布子为 0～10 枚（默认 1 枚），逆推/编辑为 0～38 枚（默认 12 枚）。</td></tr>
+                        <tr><td>引擎</td><td>可选择首项“内置将死搜索（无需外部引擎）”或已注册的 USI 引擎。选择外部引擎时可点击“设置...”更改选项；手顺拼接模式始终使用内置将死搜索（df-pn）。</td></tr>
+                        <tr><td>生成方式</td><td>选择“随机布子”（短手数）、“从将死局面逆推/编辑（长手数）”或“手顺拼接（外显子拼接・长手数）”。默认是“随机布子”。</td></tr>
+                        <tr><td>目标手数</td><td>生成的诘棋手数（1～301 的奇数）。默认是 3 手诘。15 手以上的长手数建议使用逆推/编辑或手顺拼接方式。</td></tr>
+                        <tr><td>进攻棋子上限</td><td>进攻方棋盘上的棋子与持驹合计枚数的上限。随机布子为 1～10 枚（默认 4 枚），逆推/编辑与手顺拼接为 1～38 枚（默认 18 枚）。</td></tr>
+                        <tr><td>防守棋子上限</td><td>除玉以外，防守方棋盘上棋子枚数的上限。随机布子为 0～10 枚（默认 1 枚），逆推/编辑与手顺拼接为 0～38 枚（默认 12 枚）。</td></tr>
                         <tr><td>局面数上限</td><td>接受的局面达到这个数量后结束（0～10000 个局面）。默认是 10 个局面；设为 0（不限）时会一直生成，直到停止。</td></tr>
-                        <tr><td>每局面搜索时间</td><td>随机布子模式下，候选局面及移除棋子后的将死搜索、以及各自完整余诘检查所用的时间（1～300 秒，默认 5 秒）。未能在时间内完成检查的局面不会被接受。在逆推/编辑模式下会切换为“探索时间/步”。</td></tr>
+                        <tr><td>每局面搜索时间</td><td>随机布子模式下，候选局面及移除棋子后的将死搜索、以及各自完整余诘检查所用的时间（1～300 秒，默认 5 秒）。未能在时间内完成检查的局面不会被接受。在逆推/编辑模式下会切换为“探索时间/步”，在手顺拼接模式下会切换为“验证时间/查询”。</td></tr>
                         <tr><td>放置范围</td><td>随机布子模式下，以玉为中心放置进攻棋子的范围（1～8 格）。默认是 3 格。</td></tr>
                         <tr><td>允许最后一手有多种将死着法</td><td>开启时，即使主线最后一手有多种将死着法也会接受（1 手诘的第一手除外）。关闭时，只输出最后一手也唯一的局面。第一手等主线中途的余诘始终会被排除。</td></tr>
                         <tr><td>恢复默认值</td><td>将生成设置恢复为默认值。</td></tr>
@@ -166,17 +166,37 @@
                         <tr><td>验证预算</td><td>单个候选局面用于严格证明和全单子移除修剪的最大时间预算（5～86400 秒，默认 300 秒）。</td></tr>
                         <tr><td>禁止余子</td><td>默认开启。仅采纳在所有最长应手和最终手中攻方持驹为 0 枚的局面。</td></tr>
                         <tr><td>排除相似作品</td><td>默认开启。排除平移、左右镜像以及中间招法仅差 1 手的相似作品。</td></tr>
-                        <tr><td>种子局面文件（可选）</td><td>作为成长起点的 SFEN 文件（每行一题，支持 <code>SFEN</code> 或 <code>SFEN moves …</code>，以 <code>#</code> 开头的行会忽略）。留空时从 0 手将死局面自动生成。可用“浏览...”“清除”选择或清空。</td></tr>
+                        <tr><td>优先棋子效率</td><td>默认关闭。开启后，优先培育和拼接减少持驹消耗的高棋子效率（零损耗）手顺。</td></tr>
+                        <tr><td>种子局面文件（可选）</td><td>作为成长起点的 SFEN 文件（每行一题，支持 <code>SFEN</code> 或 <code>SFEN moves …</code>，以 <code>#</code> 开头的行会忽略）。带解法的行也会自动注册到 De Bruijn 外显子词典并在探索中配合拼接。留空时从 0 手将死局面自动生成。</td></tr>
+                        <tr><td>供体题集（可选）</td><td>用于提取 De Bruijn 外显子拼接与 CFG 中缀拼接部件的带解法题集文件（<code>SFEN moves …</code>），在从检查点继续时同样生效。未指定时使用种子文件中带解法的行。</td></tr>
                         <tr><td>排除文件（可选）</td><td>指定现有的诘棋题集后，将在生成新题时排除已收录的局面和相似手顺（每行一题，支持 <code>SFEN</code> 或 <code>SFEN moves …</code>，以 <code>#</code> 开头的行会忽略）。从检查点继续时同样生效。</td></tr>
-                        <tr><td>检查点（可选） / 从检查点继续</td><td>定期将搜索前沿、已采纳局面和严格验证缓存以原子写入方式保存到 JSON 文件。停止或中断后，勾选“从检查点继续”并点击“开始”，会将已采纳局面恢复到结果列表并从断点续传（勾选时种子局面文件栏会禁用）。</td></tr>
+                        <tr><td>检查点（可选） / 从检查点继续</td><td>定期将搜索前沿、已采纳局面、严格验证缓存与余诘表位抗体以原子写入方式保存到 JSON 文件。停止或中断后，勾选“从检查点继续”并点击“开始”，会将已采纳局面恢复到结果列表并从断点续传（勾选时种子局面文件栏会禁用）。</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">逆推/编辑方式按以下流程培育并证明长手数诘棋。</p>
                 <ol class="guide-step-text">
-                    <li>从 0 手将死局面或种子局面出发，通过玉方/攻方的逆推着法和盘面变异展开候选，以多层束搜索保留各手数层的有望局面</li>
-                    <li>若发现余诘，尝试通过针对性盘面修改（余诘修复）封堵余诘路线</li>
-                    <li>到达目标手数的候选必须通过 <code>go mate infinite</code> 自然结束确认最短手数、主线每步的余诘检查、余子检查（开启时）以及全单子移除的多余棋子修剪后才会被采纳</li>
+                    <li>从 0 手将死局面或种子局面出发，结合玉方/攻方逆推、盘面变异与外显子拼接（提供带解法种子或供体题集时）展开候选，并通过 Well-Tempered CV 与投资组合多样化的多层束搜索保留有望局面</li>
+                    <li>使用先天/获得性免疫过滤提前拦截已知余诘模式，发现余诘时尝试针对性盘面修改（余诘修复）封堵余诘路线</li>
+                    <li>到达目标手数的候选必须通过 <code>go mate infinite</code> 自然结束（或内置 df-pn）确认最短手数、主线每步的余诘检查、余子检查（开启时）以及全单子移除的多余棋子修剪后才会被采纳</li>
                 </ol>
+            </div>
+            <div class="guide-step" id="splice-generation">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <h3 class="guide-step-title">手顺拼接（外显子拼接・长手数）</h3>
+                </div>
+                <p class="guide-step-text">若希望基于现有带解法的题集（如 <code>data/tsumeshogi/</code> 中的收录题集）快速生成新的长手数作品，请在“生成方式”中选择“手顺拼接（外显子拼接・长手数）”。该模式<strong>完全由内置将死搜索（df-pn）完成</strong>，无需注册外部引擎。</p>
+                <table class="info-table">
+                    <thead><tr><th scope="col">主要项目</th><th scope="col">说明</th></tr></thead>
+                    <tbody>
+                        <tr><td>迭代轮数</td><td>重复执行拼接（Prefix / CFG 中缀 / FBA 2-Hop）与严格证明的轮数（1～10 轮，默认 2 轮），可分阶段延伸至更长的目标手数。</td></tr>
+                        <tr><td>验证时间/查询</td><td>拼接后的严格证明与多余棋子检查中，内置 df-pn 单次查询的时间上限（1～300 秒，默认 5 秒）。</td></tr>
+                        <tr><td>种子题集文件（必填）</td><td>作为拼接基础的带解法题集文件（<code>SFEN moves …</code> 格式）。</td></tr>
+                        <tr><td>供体题集（可选）</td><td>用于提取拼接部件（外显子）的带解法题集文件。未指定时共用种子题集。</td></tr>
+                        <tr><td>排除文件（可选）</td><td>指定已有题集以排除重复局面与相似手顺。</td></tr>
+                        <tr><td>禁止余子 / 排除相似作品 / 优先棋子效率</td><td>控制严格证明条件以及是否优先高棋子效率手顺。</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -189,10 +209,10 @@
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">结果列表</h3>
                 </div>
-                <p class="guide-step-text">找到指定手数的将死后，完成多余棋子修剪和余诘检查的局面会加入结果列表。进度条显示已接受的局面数与局面数上限。随机布子模式下，下方显示已搜索和已接受的局面数、已用时间及验证排除数（其中未确定的数量）；逆推/编辑模式下，显示候选生成数、最大到达手数、采纳数、前沿数量、修复成功数以及当前阶段（逆推成长探索中 / 检查首手余诘中 / 修复余诘中 / 严格证明与多余棋子检查中）。</p>
+                <p class="guide-step-text">找到指定手数的将死后，完成多余棋子修剪和余诘检查的局面会加入结果列表。进度条显示已接受的局面数与局面数上限。随机布子模式显示已搜索/已接受局面数、已用时间及排除数；逆推/编辑模式显示候选生成数、最大到达手数、采纳数、未确定数、免疫拦截数（悬停可查看已学习的余诘表位抗体数）、前沿数、修复成功数与当前阶段；手顺拼接模式显示候选生成数、采纳数、部件数、免疫拦截/相似排除数及当前轮次。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-cn/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="诘棋局面生成器的结果列表" width="840" height="920" loading="lazy">
                     <p class="screenshot-caption">生成结果：以默认设置接受了 10 个 3 手诘局面</p>
@@ -210,7 +230,7 @@
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">6</span>
+                    <span class="guide-step-number">7</span>
                     <h3 class="guide-step-title">修剪多余棋子</h3>
                 </div>
                 <p class="guide-step-text">修剪多余棋子会自动移除生成局面中的“装饰棋子”（移除后不影响将死手顺的棋子）。</p>
@@ -236,7 +256,7 @@
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">7</span>
+                    <span class="guide-step-number">8</span>
                     <h3 class="guide-step-title">主要变化显示窗口</h3>
                 </div>
                 <p class="guide-step-text">在结果列表中点击“显示”，即可打开主要变化显示窗口。上方显示将死手顺，下方显示局面，对局者为进攻方和防守方。点击“▶”逐手前进，点击“▶|”前进到将死的局面。操作详情请参阅<a href="tsumi-search.html#pv-board">将死搜索的主要变化显示</a>。</p>
@@ -342,7 +362,8 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--step-timeout-ms</code></td><td>成长探索阶段单次查询时间上限。100～600000 毫秒，默认 5000</td></tr>
                         <tr><td><code>--verify-query-timeout-ms</code> / <code>--verify-budget-seconds</code></td><td>严格证明与修剪的单次查询上限（500～600000 毫秒，默认 15000）及单候选总预算（5～86400 秒，默认 1800）</td></tr>
                         <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>指定引擎的 <code>USI_Hash</code>（0～65536 MiB；设为 0 时沿用已注册设置）和 <code>Threads</code>（0～256；设为 0 时使用单线程）。KomoringHeights 1.1.0 使用 2 个以上线程时回答不稳定，因此 <code>--threads</code> 请设为 0 或 1</td></tr>
-                        <tr><td><code>--seed-sfen</code> / <code>--seed-file</code></td><td>作为成长起点的 SFEN 或种子文件（绝对路径，支持 <code>SFEN</code> / <code>SFEN moves …</code>）。省略时从 0 手将死局面自动生成</td></tr>
+                        <tr><td><code>--seed-sfen</code> / <code>--seed-file</code> / <code>--donor-file</code></td><td>作为成长起点的 SFEN、种子文件以及外显子词典供体题集（绝对路径，支持 <code>SFEN</code> / <code>SFEN moves …</code>）。省略时从 0 手将死局面自动生成</td></tr>
+                        <tr><td><code>--prefer-zero-loss</code></td><td>优先高棋子效率（零损耗）的逆推与拼接</td></tr>
                         <tr><td><code>--exclude-file</code> / <code>--no-exclude-similar</code></td><td>用于跳过重复和相似题目的已有题集文件（绝对路径）；<code>--no-exclude-similar</code> 可关闭相似排除</td></tr>
                         <tr><td><code>--checkpoint</code> / <code>--resume</code> / <code>--checkpoint-interval-seconds</code></td><td>检查点 JSON 保存路径（绝对路径）、续传标志、自动保存间隔（5～3600 秒，默认 30）</td></tr>
                         <tr><td><code>--output</code></td><td>将采纳的局面以 <code>SFEN moves …</code> 格式追加写入此文件（绝对路径）</td></tr>
@@ -350,7 +371,8 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--stdin-control</code></td><td>收到 <code>stop</code> 行或 EOF 时停止；运行中还可接收 <code>exclude &lt;SFEN moves …&gt;</code> 与 <code>seed &lt;SFEN&gt;</code> 行以实现多进程实时同步</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">若要用多个工作进程批量收集 15～41 手等长手数题集，可以使用源码附带的 <code>scripts/generate_long_tsume_collections.py</code>。它支持跨进程共享相似作品过滤、通过标准输入实时同步 <code>exclude</code>/<code>seed</code>、自动排除已派生子题的父种子，以及每题即时 JSONL 保存与中断续传。</p>
+                <p class="guide-step-text">此外还提供仅依赖内置 df-pn 执行手顺拼接（Prefix / CFG 中缀 / FBA 2-Hop）与严格验证的专用命令 <code>shogiboardq-cli splice-tsume</code>。</p>
+                <p class="guide-step-text">若要用多个工作进程批量收集 15～61 手等长手数题集，可以使用源码附带的 <code>scripts/generate_long_tsume_collections.py</code>。它支持跨进程共享相似作品过滤、通过标准输入实时同步 <code>exclude</code>/<code>seed</code>、自动排除已派生子题的父种子，以及每题即时 JSONL 保存与中断续传。</p>
                 <div class="format-example">
                     <h4>并行生成与续传长手数题集（附带脚本）</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -573,7 +595,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">用题集编辑工具筛选和补充</h3>
                 </div>
                 <p class="guide-step-text">3～13 手诘的补充可以使用 <code>scripts/refill_diverse_tsume.py</code>，它以已验证的题集为输入，在所有工作进程间共用相似判定并生成不足的部分；补充后用 <code>scripts/audit_tsume_collections.py</code> 进行独立审核，判定全部确定后，再用 <code>scripts/publish_diverse_tsume.py</code> 按减少与前 10 题手顺重叠的顺序排列。</p>
-                <p class="guide-step-text">15～41 手诘的长手数题集则可通过 <code>grow-tsume</code> 内置的相似排除和 <code>scripts/generate_long_tsume_collections.py</code>（跨进程共享相似判定与分散排序）收集，再同样执行独立审核。</p>
+                <p class="guide-step-text">15～61 手诘的长手数题集则可通过 <code>grow-tsume</code> / <code>splice-tsume</code> 内置的相似排除与并行收集工具（跨进程共享相似判定与分散排序）收集，再同样执行独立审核。</p>
                 <p class="guide-step-text">相似判定是基于主线的编辑标准，并不能完整判定包含变化和迷惑手在内的作品价值。输入条件、继续、排除和保存的步骤请参阅<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">题集的 README（日文）</a>。</p>
             </div>
         </div>

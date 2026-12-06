@@ -19548,33 +19548,35 @@ This cannot be undone. Reset history?</translation>
         <translation>Failed to open seed position file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="105"/>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="187"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="127"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="209"/>
         <source>除外ファイルを開けませんでした: %1</source>
         <translation>Could not open exclude file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="134"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="156"/>
         <source>手順接合モードでは種問題集ファイル（SFEN moves ... 形式）を指定してください。</source>
         <translation>Please specify a seed collection file (SFEN moves ... format) for Line Splicing mode.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="146"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="168"/>
         <source>種問題集ファイルを開けませんでした: %1</source>
         <translation>Failed to open seed collection file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="154"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="176"/>
         <source>種問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
         <translation>No tsume problems with solution lines (SFEN moves ...) were found in the seed collection file.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="166"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="105"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="188"/>
         <source>ドナー問題集ファイルを開けませんでした: %1</source>
         <translation>Failed to open donor collection file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="174"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="113"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="196"/>
         <source>ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
         <translation>No tsume problems with solution lines (SFEN moves ...) were found in the donor collection file.</translation>
     </message>
@@ -20725,42 +20727,41 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">All variations and final moves are checked for alternative mates, including promotion choices. Positions with alternatives or inconclusive results are excluded.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="390"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="391"/>
         <source>候補生成: %1 局面 / 最大到達: %2 手 / 採択: %3 局面</source>
         <translation>Candidates: %1 / Max plies: %2 / Accepted: %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="396"/>
         <source>検査で除外: %1 局面（うち判定不能: %2 / フロンティア: %3 / 修復成功: %4）</source>
-        <translation>Rejected: %1 (inconclusive: %2 / frontier: %3 / repaired: %4)</translation>
+        <translation type="vanished">Rejected: %1 (inconclusive: %2 / frontier: %3 / repaired: %4)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="408"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="414"/>
         <source>最新の途中保存: %1</source>
         <translation>Latest checkpoint: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="456"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="462"/>
         <source>厳密証明・不要駒検査中（候補 %1/%2、問い合わせ %3 回）</source>
         <translation>Strict verification &amp; trimming (candidate %1/%2, %3 queries)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="461"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="467"/>
         <source>厳密証明中（問い合わせ %1 回）</source>
         <translation>Strict verification (%1 queries)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="464"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="470"/>
         <source>余詰修復中（キュー %1 件）</source>
         <translation>Repairing cooks (%1 queued)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="467"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="473"/>
         <source>初手余詰検査中（最大到達 %1 手）</source>
         <translation>Checking first-move uniqueness (max %1 plies)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="469"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="475"/>
         <source>逆算・成長探索中（最大到達 %1 手 / フロンティア %2）</source>
         <translation>Retrograde growth search (max %1 plies / frontier %2)</translation>
     </message>
@@ -20769,12 +20770,12 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Alternative check:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="721"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="727"/>
         <source>開始</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="725"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="731"/>
         <source>停止</source>
         <translation>Stop</translation>
     </message>
@@ -20787,7 +20788,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Elapsed: 00:00:00</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="757"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="763"/>
         <source>結果一覧</source>
         <translation>Results</translation>
     </message>
@@ -20808,52 +20809,52 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Board</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="723"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="729"/>
         <source>現在の結果をクリアして、新しく生成を開始します。</source>
         <translation>Clear the current results and start a new generation run.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="727"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="733"/>
         <source>生成を停止します。採択済みの局面は保存・コピーできます。</source>
         <translation>Stop generation. Accepted positions can still be saved or copied.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="740"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="746"/>
         <source>生成上限に対する採択局面数</source>
         <translation>Accepted positions out of the generation limit</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="765"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="771"/>
         <source>生成した詰将棋局面</source>
         <translation>Generated tsume-shogi positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="790"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="796"/>
         <source>手順も出力</source>
         <translation>Include moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="792"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="798"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
         <translation>When saving or copying, append the mate sequence in USI format (moves ...) after the SFEN</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="797"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="803"/>
         <source>選択した局面をコピー（Ctrl+C）。Ctrl・Shift キーで複数選択できます。</source>
         <translation>Copy selected positions (Ctrl+C). Use Ctrl or Shift to select multiple rows.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="802"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="808"/>
         <source>ファイル保存</source>
         <translation>Save to File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="795"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="801"/>
         <source>選択コピー</source>
         <translation>Copy Selected</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="799"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="805"/>
         <source>全コピー</source>
         <translation>Copy All</translation>
     </message>
@@ -20866,7 +20867,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="819"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="825"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
@@ -20876,10 +20877,10 @@ This cannot be undone. Reset history?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="252"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="286"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="309"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="378"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="508"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="287"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="310"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="379"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="514"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -20889,8 +20890,8 @@ This cannot be undone. Reset history?</translation>
         <translation>No shogi engine is selected.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="275"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="289"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="276"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="290"/>
         <source>エンジンを起動中</source>
         <translation>Starting engine</translation>
     </message>
@@ -20907,99 +20908,109 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Show the board and solution. You can also double-click a row or press Enter.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="361"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="362"/>
         <source>探索済み: %1 局面 / 採択: %2 局面</source>
         <translation>Searched: %1 positions / Accepted: %2 positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="362"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="394"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="431"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="363"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="437"/>
         <source>経過時間: %1</source>
         <translation>Elapsed: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="370"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="371"/>
         <source>停止しました（%1 局面を採択）</source>
         <translation>Stopped (%1 positions accepted)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="371"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="372"/>
         <source>生成完了（%1 局面を採択）</source>
         <translation>Generation complete (%1 positions accepted)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="377"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="378"/>
         <source>エラー: %1</source>
         <translation>Error: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="427"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="397"/>
+        <source>検査で除外: %1 局面（判定不能: %2 / 免疫遮断: %3 / フロンティア: %4 / 修復成功: %5）</source>
+        <translation>Rejected: %1 (inconclusive: %2 / immune filtered: %3 / frontier: %4 / repaired: %5)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="405"/>
+        <source>学習済みの余詰エピトープ抗体: %1 件</source>
+        <translation>Learned cook-epitope antibodies: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="433"/>
         <source>候補生成: %1 局面 / 採択: %2 局面 / 部品数: %3</source>
         <translation>Generated: %1 / Accepted: %2 / Exons: %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="433"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="439"/>
         <source>検査で除外: %1 局面（免疫遮断: %2 / 類似除外: %3）</source>
         <translation>Rejected: %1 (immune filtered: %2 / similar: %3)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="438"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="444"/>
         <source>手順接合・厳密証明中（第 %1 / %2 段）</source>
         <translation>Splicing &amp; strictly proving (round %1 / %2)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="452"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="458"/>
         <source>種局面・除外の局面を読み込み中</source>
         <translation>Loading seed and excluded positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="481"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="487"/>
         <source>SFENをファイルに保存</source>
         <translation>Save SFEN to File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="483"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="489"/>
         <source>テキストファイル (*.txt);;すべてのファイル (*)</source>
         <translation>Text Files (*.txt);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="508"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="514"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>Could not save file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="553"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="559"/>
         <source>攻方</source>
         <translation>Attacker</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="553"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="559"/>
         <source>玉方</source>
         <translation>Defender</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="567"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="573"/>
         <source>条件に合う局面を探索しています。
 採択した局面から順に表示します。</source>
         <translation>Searching for positions that meet the criteria.
 Accepted positions will appear here as they are found.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="568"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="782"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="574"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="788"/>
         <source>生成した局面がここに表示されます。
 設定を確認して「開始」を押してください。</source>
         <translation>Generated positions will appear here.
 Check the settings and press Start.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="578"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="584"/>
         <source>%v / %m 局面</source>
         <translation>%v / %m positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="578"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="584"/>
         <source>%1 局面（無制限）</source>
         <translation>%1 positions (unlimited)</translation>
     </message>
@@ -21009,38 +21020,38 @@ Check the settings and press Start.</translation>
         <translation>Idle</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="275"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="289"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="276"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="290"/>
         <source>内蔵詰み探索を準備中</source>
         <translation>Preparing built-in mate solver</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="312"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="313"/>
         <source>手順接合の部品辞書を構築中</source>
         <translation>Building exon dictionary for line splicing</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="628"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="634"/>
         <source>探索中</source>
         <translation>Searching</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="633"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="639"/>
         <source>トリミング中（候補 %1/%2）</source>
         <translation>Trimming (candidate %1/%2)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="638"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="644"/>
         <source>余詰検査中（問い合わせ %1 回）</source>
         <translation>Checking alternative mates (%1 queries)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="643"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="649"/>
         <source>検査で除外: %1 局面（うち判定不能: %2 局面）</source>
         <translation>Excluded by verification: %1 positions (%2 inconclusive)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="649"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="655"/>
         <source>状態: %1</source>
         <translation>Status: %1</translation>
     </message>
@@ -21064,7 +21075,7 @@ Check the settings and press Start.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="84"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="530"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="532"/>
         <source>最短手順を返す詰将棋エンジンを使用してください。</source>
         <translation>Use a mate-solving engine configured to return the shortest solution.</translation>
     </message>
@@ -21248,7 +21259,7 @@ Check the settings and press Start.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="205"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="568"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="576"/>
         <source>探索時間/局面:</source>
         <translation>Search time/pos:</translation>
     </message>
@@ -21320,13 +21331,12 @@ Check the settings and press Start.</translation>
         <translation>Prefer piece efficiency</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="248"/>
         <source>オンにすると、持ち駒の消費を抑えた高駒効率な手順の接合を優先します。</source>
-        <translation>When enabled, prioritizes splicing high-efficiency lines that minimize piece consumption.</translation>
+        <translation type="vanished">When enabled, prioritizes splicing high-efficiency lines that minimize piece consumption.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="268"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
         <source>未指定（0手詰み局面から自動生成）</source>
         <translation>None (auto-generate from 0-ply mate endings)</translation>
     </message>
@@ -21337,32 +21347,47 @@ Check the settings and press Start.</translation>
         <translation>Built-in mate solver (df-pn)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="526"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="528"/>
         <source>手順接合モードでは内蔵詰み探索（df-pn）を使用して厳密証明します。</source>
         <translation>Line Splicing mode uses the built-in mate solver (df-pn) for strict proof.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="528"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="530"/>
         <source>内蔵詰み探索（df-pn）を使用します。外部エンジンなしですぐに生成できます。</source>
         <translation>Uses the built-in mate solver (df-pn). You can generate immediately without an external engine.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="557"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
         <source>種問題集ファイル（必須）:</source>
         <translation>Seed collection (required):</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
         <source>手順付き問題集（SFEN moves ...）を指定</source>
         <translation>Select a collection with lines (SFEN moves ...)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="562"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
+        <source>手順接合の土台となる手順付き問題集ファイル（SFEN moves ... 形式）を指定します。</source>
+        <translation>Specify a tsume collection file with solution lines (SFEN moves ...) as the base for line splicing.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="564"/>
+        <source>成長の出発点となる種局面ファイルです（SFEN または SFEN moves ...）。手順付きの行は自動的にエクソン辞書にも登録されます。</source>
+        <translation>Seed file used as the starting point for growth (SFEN or SFEN moves ...). Lines with moves are also registered into the exon dictionary automatically.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="567"/>
+        <source>未指定（種局面の手順付き行を部品辞書に利用）</source>
+        <translation>Not set (use lines with moves from seed file as exon dictionary)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="570"/>
         <source>検証時間/問:</source>
         <translation>Verify time/query:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="571"/>
         <source>手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。</source>
         <translation>Time limit per built-in df-pn query during strict proof and piece-removal verification after splicing.</translation>
     </message>
@@ -21382,9 +21407,8 @@ Check the settings and press Start.</translation>
         <translation>Note: When using an external engine, configure it to return shortest mates (KomoringHeights: PostSearchLevel = MinLength). You can also generate using the built-in mate solver (df-pn) without registering an external engine.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="103"/>
         <source>「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育てます。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。</source>
-        <translation>Retrograde &amp; Edit grows long mates via retrograde moves, mutations, and cook repair. Line Splicing (Exon Splicing) combines existing collections with solution lines and strictly proves long mates using the built-in solver.</translation>
+        <translation type="vanished">Retrograde &amp; Edit grows long mates via retrograde moves, mutations, and cook repair. Line Splicing (Exon Splicing) combines existing collections with solution lines and strictly proves long mates using the built-in solver.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="122"/>
@@ -21397,13 +21421,18 @@ Check the settings and press Start.</translation>
         <translation>Choose Random Placement for short mates, Retrograde &amp; Edit to grow from 0-ply endings or seeds, or Line Splicing to combine existing collections with solution lines into long mates.</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="248"/>
+        <source>オンにすると、持ち駒の消費を抑えた高駒効率（ゼロロス）な手順の育成・接合を優先します。</source>
+        <translation>When enabled, prioritizes growing and splicing high-efficiency (zero-loss) lines that minimize piece consumption.</translation>
+    </message>
+    <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="260"/>
         <source>クリア</source>
         <translation>Clear</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="274"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="557"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
         <source>種局面ファイル（任意）:</source>
         <translation>Seed file (optional):</translation>
     </message>
@@ -21414,6 +21443,7 @@ Check the settings and press Start.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="282"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="566"/>
         <source>未指定（種問題集を部品辞書として共用）</source>
         <translation>Not set (reuse seed collection as exon dictionary)</translation>
     </message>
@@ -21470,17 +21500,17 @@ Check the settings and press Start.</translation>
         <translation type="vanished">Could not open exclude file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="565"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="573"/>
         <source>探索時間/手:</source>
         <translation>Search time/step:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="566"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="574"/>
         <source>逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。</source>
         <translation>Time limit per position during retrograde growth (automatically extended up to 3x during strict verification).</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="569"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="577"/>
         <source>候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。</source>
         <translation>Time allowed for each mate search and for each complete alternative-mate check, including after removing a piece. Positions that exceed the verification time are excluded.</translation>
     </message>
@@ -21488,6 +21518,11 @@ Check the settings and press Start.</translation>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="265"/>
         <source>種局面ファイルを選択</source>
         <translation>Select Seed Position File</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="103"/>
+        <source>「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育て、手順付きの種局面やドナー問題集を指定すると De Bruijn エクソン接合・CFG 中割りも自動で併用します。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。</source>
+        <translation>Retrograde &amp; Edit grows long mates via retrograde moves, mutations, and cook repair, and automatically combines De Bruijn exon splicing and CFG infix splicing when seed lines or a donor collection are provided. Line Splicing (Exon Splicing) combines existing collections with solution lines and strictly proves long mates using the built-in solver.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="261"/>

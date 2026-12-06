@@ -38,6 +38,7 @@ public:
     struct RetrogradeInput {
         TsumeRetrogradeGenerator::Settings settings;
         QString seedFilePath;
+        QString donorFilePath;
         QString excludeFilePath;
     };
 

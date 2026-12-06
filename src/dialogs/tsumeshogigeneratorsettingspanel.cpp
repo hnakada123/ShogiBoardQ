@@ -100,7 +100,7 @@ void TsumeshogiGeneratorSettingsPanel::buildEngineGroup(QVBoxLayout* mainLayout)
         + QStringLiteral("\n")
         + tr("主手順の攻手が一意な局面だけを出力します（成・不成も区別）。玉方が早く詰む変化での別の詰め方は許容し、判定不能の局面は出力しません。")
         + QStringLiteral("\n")
-        + tr("「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育てます。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。"), this);
+        + tr("「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育て、手順付きの種局面やドナー問題集を指定すると De Bruijn エクソン接合・CFG 中割りも自動で併用します。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。"), this);
     m_ui.helpText->setWordWrap(true);
     m_ui.helpText->hide();
     engineLayout->addWidget(m_ui.helpText);
@@ -245,7 +245,7 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     m_ui.splicePreferZeroLoss = new QCheckBox(tr("駒効率を優先する"), this);
     m_ui.splicePreferZeroLoss->setObjectName(QStringLiteral("generatorSplicePreferZeroLoss"));
     m_ui.splicePreferZeroLoss->setToolTip(
-        tr("オンにすると、持ち駒の消費を抑えた高駒効率な手順の接合を優先します。"));
+        tr("オンにすると、持ち駒の消費を抑えた高駒効率（ゼロロス）な手順の育成・接合を優先します。"));
     retroOptions->addWidget(m_ui.splicePreferZeroLoss);
     retroOptions->addStretch();
     retroExtraLayout->addLayout(retroOptions);
@@ -464,9 +464,11 @@ TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogra
     settings.allowFinalMoveAlternatives = m_ui.allowFinalAlternatives->isChecked();
     settings.requireNoSurplus = m_ui.requireNoSurplus->isChecked();
     settings.excludeSimilar = m_ui.excludeSimilar->isChecked();
+    settings.preferZeroLoss = m_ui.splicePreferZeroLoss->isChecked();
     settings.checkpointPath = m_ui.checkpointFileRow->path();
     settings.resumeFromCheckpoint = m_ui.resumeCheckpoint->isChecked();
     input.seedFilePath = m_ui.seedFileRow->path();
+    input.donorFilePath = m_ui.spliceDonorFileRow->path();
     input.excludeFilePath = m_ui.excludeFileRow->path();
     return input;
 }
@@ -550,13 +552,19 @@ void TsumeshogiGeneratorSettingsPanel::applyModeUi()
     m_ui.rightForm->setRowVisible(m_ui.verifyBudget, isRetro);
     m_ui.requireNoSurplus->setVisible(isLong);
     m_ui.excludeSimilar->setVisible(isLong);
-    m_ui.splicePreferZeroLoss->setVisible(isSplice);
+    m_ui.splicePreferZeroLoss->setVisible(isLong);
     m_ui.retroFilesWidget->setVisible(isLong);
-    m_ui.filesForm->setRowVisible(m_ui.spliceDonorFileRow, isSplice);
+    m_ui.filesForm->setRowVisible(m_ui.spliceDonorFileRow, isLong);
     m_ui.filesForm->setRowVisible(m_ui.checkpointFileRow, isRetro);
     m_ui.seedFileLabel->setText(isSplice ? tr("種問題集ファイル（必須）:") : tr("種局面ファイル（任意）:"));
     m_ui.seedFileRow->lineEdit()->setPlaceholderText(
         isSplice ? tr("手順付き問題集（SFEN moves ...）を指定") : tr("未指定（0手詰み局面から自動生成）"));
+    m_ui.seedFileRow->lineEdit()->setToolTip(
+        isSplice ? tr("手順接合の土台となる手順付き問題集ファイル（SFEN moves ... 形式）を指定します。")
+                 : tr("成長の出発点となる種局面ファイルです（SFEN または SFEN moves ...）。手順付きの行は自動的にエクソン辞書にも登録されます。"));
+    m_ui.spliceDonorFileRow->lineEdit()->setPlaceholderText(
+        isSplice ? tr("未指定（種問題集を部品辞書として共用）")
+                 : tr("未指定（種局面の手順付き行を部品辞書に利用）"));
 
     if (isSplice) {
         m_ui.timeoutLabel->setText(tr("検証時間/問:"));

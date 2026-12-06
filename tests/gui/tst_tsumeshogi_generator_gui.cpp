@@ -258,33 +258,40 @@ private slots:
         auto* retroAttack = dialog.findChild<QSpinBox*>(QStringLiteral("generatorRetroMaxAttack"));
         auto* beam = dialog.findChild<QSpinBox*>(QStringLiteral("generatorBeamWidth"));
         auto* seedEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorSeedFile"));
+        auto* donorEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorSpliceDonorFile"));
+        auto* preferZeroLoss = dialog.findChild<QCheckBox*>(QStringLiteral("generatorSplicePreferZeroLoss"));
         auto* excludeEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorExcludeFile"));
         auto* cpEdit = dialog.findChild<QLineEdit*>(QStringLiteral("generatorCheckpointFile"));
         auto* resumeCheck = dialog.findChild<QCheckBox*>(QStringLiteral("generatorResumeCheckpoint"));
         QVERIFY(mode && retroFiles && requireNoSurplus && excludeSimilar && retroAttack && beam
-                && seedEdit && excludeEdit && cpEdit && resumeCheck);
+                && seedEdit && donorEdit && preferZeroLoss && excludeEdit && cpEdit && resumeCheck);
 
         // 既定はランダム配置モードで、逆算専用欄は非表示
         QCOMPARE(mode->currentIndex(), 0);
         QVERIFY(!retroFiles->isVisible());
 
-        // 逆算・編集モードへ切り替えると専用欄が表示され、38枚上限・除外ファイル・途中保存設定を編集できる
+        // 逆算・編集モードへ切り替えると専用欄が表示され、38枚上限・ドナー・駒効率・除外・途中保存を編集できる
         mode->setCurrentIndex(1);
         QTRY_VERIFY(retroFiles->isVisible());
         QVERIFY(requireNoSurplus->isChecked());
         QVERIFY(excludeSimilar->isChecked());
+        QVERIFY(donorEdit->isVisible());
+        QVERIFY(preferZeroLoss->isVisible());
         retroAttack->setValue(24);
         beam->setValue(64);
+        preferZeroLoss->setChecked(true);
         seedEdit->setText(seedPath);
+        donorEdit->setText(excludePath);
         excludeEdit->setText(excludePath);
         cpEdit->setText(cpPath);
         resumeCheck->setChecked(true);
         QVERIFY(!seedEdit->isEnabled());
+        QVERIFY(donorEdit->isEnabled());
         QVERIFY(excludeEdit->isEnabled());
         resumeCheck->setChecked(false);
         QVERIFY(seedEdit->isEnabled());
 
-        // 逆算生成器の進捗・採択シグナル受信と停止ライフサイクル
+        // 逆算生成器の進捗（免疫遮断含む）・採択シグナル受信と停止ライフサイクル
         auto* retroGen = dialog.findChild<TsumeRetrogradeGenerator*>();
         QVERIFY(retroGen != nullptr);
         TsumeRetrogradeGenerator::Progress prog;
@@ -293,6 +300,8 @@ private slots:
         prog.frontierNodes = 12;
         prog.generatedCandidates = 345;
         prog.found = 1;
+        prog.immuneSkipped = 7;
+        prog.immuneEpitopes = 3;
         prog.elapsedMs = 42000;
         QVERIFY(QMetaObject::invokeMethod(&dialog, "onRetroPositionFound",
                                           Q_ARG(QString, sfen), Q_ARG(QStringList, pv),
@@ -300,6 +309,14 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(&dialog, "onRetroProgressUpdated",
                                           Q_ARG(TsumeRetrogradeGenerator::Progress, prog)));
         QCOMPARE(dialog.findChild<QTableView*>(QStringLiteral("generatorResults"))->model()->rowCount(), 1);
+        bool sawImmuneLabel = false;
+        for (auto* label : dialog.findChildren<QLabel*>()) {
+            if (label->text().contains(QStringLiteral("免疫遮断: 7"))) {
+                sawImmuneLabel = true;
+                QVERIFY(label->toolTip().contains(QStringLiteral("3")));
+            }
+        }
+        QVERIFY(sawImmuneLabel);
 
         // 閉じて再生成すると逆算モード設定が永続化されていること
         dialog.close();
@@ -307,7 +324,9 @@ private slots:
         QCOMPARE(restored.findChild<QComboBox*>(QStringLiteral("generatorMode"))->currentIndex(), 1);
         QCOMPARE(restored.findChild<QSpinBox*>(QStringLiteral("generatorRetroMaxAttack"))->value(), 24);
         QCOMPARE(restored.findChild<QSpinBox*>(QStringLiteral("generatorBeamWidth"))->value(), 64);
+        QVERIFY(restored.findChild<QCheckBox*>(QStringLiteral("generatorSplicePreferZeroLoss"))->isChecked());
         QCOMPARE(restored.findChild<QLineEdit*>(QStringLiteral("generatorSeedFile"))->text(), seedPath);
+        QCOMPARE(restored.findChild<QLineEdit*>(QStringLiteral("generatorSpliceDonorFile"))->text(), excludePath);
         QCOMPARE(restored.findChild<QLineEdit*>(QStringLiteral("generatorExcludeFile"))->text(), excludePath);
         QCOMPARE(restored.findChild<QLineEdit*>(QStringLiteral("generatorCheckpointFile"))->text(), cpPath);
     }

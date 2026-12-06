@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰将棋局面生成 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの詰将棋局面生成を紹介します。ランダム配置と詰み局面からの逆算・編集（長手数向け）の2方式で詰将棋を自動生成し、余詰・駒余り・不要駒を検査して保存する方法、CLI（generate-tsume / grow-tsume）とPythonによる並列実行、問題集の再検証までを解説。">
+    <meta name="description" content="ShogiBoardQの詰将棋局面生成を紹介します。ランダム配置、詰み局面からの逆算・編集、既存問題集からの手順接合（エクソン接合）の3方式で、内蔵詰み探索（df-pn）またはUSIエンジンにより余詰・駒余り・不要駒を検査して生成・保存する方法を解説。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsumeshogi-generator.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -62,12 +62,12 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>詰将棋局面生成</h1>
-        <p class="hero-subtitle">短手数のランダム配置から、逆算・編集による長手数詰将棋までUSIエンジンで自動生成</p>
+        <p class="hero-subtitle">短手数のランダム配置から、逆算・編集や手順接合による長手数詰将棋まで内蔵詰み探索またはUSIエンジンで自動生成</p>
         <div class="hero-badges">
-            <span class="badge">ランダム配置 / 逆算・編集</span>
+            <span class="badge">ランダム / 逆算・編集 / 手順接合</span>
+            <span class="badge">内蔵詰み探索対応（エンジン不要）</span>
             <span class="badge">余詰・駒余り・不要駒の検査</span>
-            <span class="badge">途中保存・再開</span>
-            <span class="badge">CLI・Python対応</span>
+            <span class="badge">途中保存・再開 / CLI対応</span>
         </div>
     </div>
 </section>
@@ -75,7 +75,7 @@
 <section id="overview" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">概要</h2>
-        <p class="section-desc">短手数向けのランダム配置と長手数向けの逆算・編集の2方式で、詰み・余詰・不要駒を検査して出力します</p>
+        <p class="section-desc">短手数向けのランダム配置と長手数向けの逆算・編集／手順接合の3方式で、詰み・余詰・不要駒を検査して出力します</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -85,14 +85,14 @@
                 <p class="guide-step-text">詰将棋局面生成は、次の処理を自動で行います。</p>
                 <div class="guide-step-text">
                     <ul>
-                        <li>短手数向けの「ランダム配置」と、15手以上の長手数（最大301手）に対応する「詰み局面から逆算・編集（長手数向け）」の2方式を切り替え可能</li>
-                        <li>ランダム配置では内蔵の詰み探索で候補を選別し、逆算・編集では詰み形または種局面から逆算・盤面変異・余詰修復で局面を成長させ、USIエンジン（<code>go mate</code>）で指定手数の詰みを確認</li>
-                        <li>主手順の余詰、不要駒（全1枚除去）、および逆算・編集モードでの駒余り禁止・類似作除外を検査し、条件を満たした局面だけを出力</li>
-                        <li>逆算・編集モードでは探索状態と検証キャッシュのチェックポイント途中保存・再開に対応</li>
+                        <li>短手数向けの「ランダム配置」、15手以上の長手数（最大301手）に対応する「詰み局面から逆算・編集（長手数向け）」および「手順接合（エクソン接合・長手数向け）」の3方式を切り替え可能</li>
+                        <li>外部エンジン未登録でも「内蔵詰み探索（外部エンジン不要）」（df-pn）ですぐに生成可能。KomoringHeights 等の USI エンジン（<code>go mate</code>）も選択可能</li>
+                        <li>主手順の余詰、不要駒（全1枚除去）、および長手数モードでの駒余り禁止・類似作除外・駒効率優先（ゼロロス優先）・余詰免疫フィルタを適用し、条件を満たした局面だけを出力</li>
+                        <li>逆算・編集モードでは探索状態・厳密検証キャッシュ・獲得免疫のチェックポイント途中保存・再開に対応</li>
                         <li>結果をSFEN形式で一覧表示し、ファイル保存やクリップボードへのコピーが可能</li>
                     </ul>
                 </div>
-                <p class="guide-step-text">詰み探索には、komori-n氏が開発・公開している詰将棋エンジン<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>を利用できます。エンジンを別途用意して「設定」→「エンジン設定…」で登録し（<a href="game-play.html#engine-registration">エンジン登録のガイド</a>）、生成ダイアログの「エンジン」で選択してください。最短手順を返す設定（KomoringHeightsでは <code>PostSearchLevel = MinLength</code>。既定値）で使います。</p>
+                <p class="guide-step-text">外部エンジンを使わずに内蔵詰み探索（df-pn）でそのまま生成できます。外部の詰将棋エンジンを使いたい場合は、komori-n氏が開発・公開している<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>などを別途用意して「設定」→「エンジン設定…」で登録し（<a href="game-play.html#engine-registration">エンジン登録のガイド</a>）、生成ダイアログの「エンジン」で選択してください。最短手順を返す設定（KomoringHeightsでは <code>PostSearchLevel = MinLength</code>。既定値）で使います。</p>
             </div>
         </div>
     </div>
@@ -116,13 +116,13 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
                     <tbody>
-                        <tr><td>エンジン</td><td>詰み探索に使うUSIエンジンです。「設定...」で選んだエンジンのオプションを変更できます。</td></tr>
-                        <tr><td>生成方式</td><td>「ランダム配置」（短手数向け）または「詰み局面から逆算・編集（長手数向け）」を選びます。既定値は「ランダム配置」です。</td></tr>
-                        <tr><td>目標手数</td><td>生成する詰将棋の手数（1〜301の奇数）。既定値は3手詰です。15手以上の長手数は逆算・編集方式の利用をおすすめします。</td></tr>
-                        <tr><td>攻め駒上限</td><td>攻方の盤上の駒と持駒の合計枚数の上限。ランダム配置では1〜10枚（既定4枚）、逆算・編集では1〜38枚（既定18枚）です。</td></tr>
-                        <tr><td>守り駒上限</td><td>玉を除く、玉方の盤上の駒の枚数の上限。ランダム配置では0〜10枚（既定1枚）、逆算・編集では0〜38枚（既定12枚）です。</td></tr>
+                        <tr><td>エンジン</td><td>先頭の「内蔵詰み探索（外部エンジン不要）」または登録済みのUSIエンジンを選びます。登録エンジンを選んだときは「設定...」でオプションを変更できます。手順接合モードでは常に内蔵詰み探索（df-pn）を使用します。</td></tr>
+                        <tr><td>生成方式</td><td>「ランダム配置」（短手数向け）、「詰み局面から逆算・編集（長手数向け）」、または「手順接合（エクソン接合・長手数向け）」を選びます。既定値は「ランダム配置」です。</td></tr>
+                        <tr><td>目標手数</td><td>生成する詰将棋の手数（1〜301の奇数）。既定値は3手詰です。15手以上の長手数は逆算・編集または手順接合の利用をおすすめします。</td></tr>
+                        <tr><td>攻め駒上限</td><td>攻方の盤上の駒と持駒の合計枚数の上限。ランダム配置では1〜10枚（既定4枚）、逆算・編集および手順接合では1〜38枚（既定18枚）です。</td></tr>
+                        <tr><td>守り駒上限</td><td>玉を除く、玉方の盤上の駒の枚数の上限。ランダム配置では0〜10枚（既定1枚）、逆算・編集および手順接合では0〜38枚（既定12枚）です。</td></tr>
                         <tr><td>生成上限</td><td>採択した局面がこの件数に達すると終了します（0〜10000局面）。既定値は10局面で、0（無制限）にすると停止するまで生成を続けます。</td></tr>
-                        <tr><td>探索時間/局面</td><td>ランダム配置で、候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間（1〜300秒、既定5秒）。時間内に検査を終えられない局面は採択しません。逆算・編集では「探索時間/手」に切り替わります。</td></tr>
+                        <tr><td>探索時間/局面</td><td>ランダム配置で、候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間（1〜300秒、既定5秒）。時間内に検査を終えられない局面は採択しません。逆算・編集では「探索時間/手」、手順接合では「検証時間/問」に切り替わります。</td></tr>
                         <tr><td>配置範囲</td><td>ランダム配置で、玉を中心に攻め駒を置く範囲（1〜8マス）。既定値は3マスです。</td></tr>
                         <tr><td>最終手の複数解を許容する</td><td>オンにすると、主手順の最終手に複数の詰手があっても採択します（1手詰の初手は除く）。オフにすると最終手も一意な局面だけを出力します。初手など主手順の途中の余詰は常に除外します。</td></tr>
                         <tr><td>既定値に戻す</td><td>生成設定を既定値に戻します。</td></tr>
@@ -165,17 +165,37 @@
                         <tr><td>検証予算</td><td>1候補の厳密証明と全1枚除去トリミングに使える最大時間（5〜86400秒、既定300秒）。</td></tr>
                         <tr><td>駒余りを禁止する</td><td>既定オン。全最長応手および最終手で攻方持駒が0枚になる局面だけを採択します。</td></tr>
                         <tr><td>類似作を除外する</td><td>既定オン。平行移動・左右反転・中間手順1手違いなどの類似作を除外します。</td></tr>
-                        <tr><td>種局面ファイル（任意）</td><td>成長の出発点とするSFENファイル（1行1題の <code>SFEN</code> または <code>SFEN moves …</code>、<code>#</code> 行はコメントとして無視）。空欄なら0手詰み局面から自動生成します。「参照...」「クリア」で指定・解除できます。</td></tr>
+                        <tr><td>駒効率を優先する</td><td>既定オフ。オンにすると、持ち駒の消費を抑えた高駒効率（ゼロロス）な手順の育成・接合を優先します。</td></tr>
+                        <tr><td>種局面ファイル（任意）</td><td>成長の出発点とするSFENファイル（1行1題の <code>SFEN</code> または <code>SFEN moves …</code>、<code>#</code> 行はコメントとして無視）。手順付きの行は自動的に De Bruijn エクソン辞書にも登録され、探索中に手順接合が併用されます。空欄なら0手詰み局面から自動生成します。</td></tr>
+                        <tr><td>ドナー問題集（任意）</td><td>De Bruijn エクソン接合・CFG 中割り用の部品（エクソン）を抽出する手順付き問題集ファイル（<code>SFEN moves …</code>）。種局面とは別の問題集を部品辞書として指定できます（途中保存からの再開時にも適用されます）。未指定なら種局面の手順付き行を利用します。</td></tr>
                         <tr><td>除外ファイル（任意）</td><td>既存の詰将棋問題集などを指定すると、収録済みの局面や類似手順を除外して新作だけを生成します（1行1題の <code>SFEN</code> または <code>SFEN moves …</code>、<code>#</code> 行は無視）。チェックポイント再開時にも追加適用できます。</td></tr>
-                        <tr><td>チェックポイント（任意） / 途中保存から再開</td><td>探索フロンティア・採択済み局面・厳密検証キャッシュを定期的にJSONファイルへ原子的保存します。停止・中断後に「途中保存から再開」をオンにして「開始」を押すと、採択済み局面を結果一覧へ復元したうえで途中から続行できます（再開オンの間は種局面ファイル欄は無効になります）。</td></tr>
+                        <tr><td>チェックポイント（任意） / 途中保存から再開</td><td>探索フロンティア・採択済み局面・厳密検証キャッシュ・獲得免疫エピトープを定期的にJSONファイルへ原子的保存します。停止・中断後に「途中保存から再開」をオンにして「開始」を押すと、採択済み局面を結果一覧へ復元したうえで途中から続行できます（再開オンの間は種局面ファイル欄は無効になります）。</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">逆算・編集方式では、次の流れで長手数の詰将棋を育てて証明します。</p>
                 <ol class="guide-step-text">
-                    <li>0手詰み局面または種局面から、玉方・攻方の逆算手と盤面変異で候補局面を展開し、多層ビームサーチで各手数層の有望局面を保持</li>
-                    <li>候補に余詰が見つかった場合、余詰筋を塞ぐ盤面修正（標的型リペア）を試行して修復</li>
-                    <li>目標手数に達した候補は <code>go mate infinite</code> の自然終了で最短手数を確認し、主手順全手の余詰検査・駒余り検査・全1枚除去による不要駒トリミングをすべて通過した局面だけを採択</li>
+                    <li>0手詰み局面または種局面から、玉方・攻方の逆算手・盤面変異・手順接合（種局面の手順やドナー問題集がある場合）で候補局面を展開し、Well-Tempered CV・ポートフォリオ多様化を含む多層ビームサーチで有望局面を保持</li>
+                    <li>自然免疫・獲得免疫（余詰エピトープ学習）で既知の余詰筋を事前遮断し、余詰が見つかった場合は余詰筋を塞ぐ盤面修正（標的型リペア）を試行して修復</li>
+                    <li>目標手数に達した候補は <code>go mate infinite</code> の自然終了（または内蔵 df-pn）で最短手数を確認し、主手順全手の余詰検査・駒余り検査・全1枚除去による不要駒トリミングをすべて通過した局面だけを採択</li>
                 </ol>
+            </div>
+            <div class="guide-step" id="splice-generation">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <h3 class="guide-step-title">手順接合（エクソン接合・長手数向け）</h3>
+                </div>
+                <p class="guide-step-text">既存の手順付き問題集（<code>data/tsumeshogi/</code> に収録された問題集など）を材料に、短時間で長手数の新作を生成したい場合は、「生成方式」で「手順接合（エクソン接合・長手数向け）」を選びます。この方式は<strong>内蔵詰み探索（df-pn）のみで完結</strong>するため、外部エンジンの登録は不要です。</p>
+                <table class="info-table">
+                    <thead><tr><th scope="col">主な項目</th><th scope="col">内容</th></tr></thead>
+                    <tbody>
+                        <tr><td>反復段数</td><td>接合（Prefix / CFG 中割り / FBA 2-Hop）と厳密証明を繰り返す段数（1〜10段、既定2段）。1段で届かない目標手数へ段階的に伸ばせます。</td></tr>
+                        <tr><td>検証時間/問</td><td>接合後の厳密証明・不要駒検査で内蔵 df-pn の1問い合わせに使う上限時間（1〜300秒、既定5秒）。</td></tr>
+                        <tr><td>種問題集ファイル（必須）</td><td>接合の土台となる手順付き問題集ファイル（<code>SFEN moves …</code> 形式）。</td></tr>
+                        <tr><td>ドナー問題集（任意）</td><td>接合部品（エクソン）を抽出する手順付き問題集ファイル。未指定なら種問題集を部品辞書として共用します。</td></tr>
+                        <tr><td>除外ファイル（任意）</td><td>既存問題集を指定すると、収録済みの局面や類似手順を除外します。</td></tr>
+                        <tr><td>駒余りを禁止する / 類似作を除外する / 駒効率を優先する</td><td>厳密基準（駒余り禁止・類似作除外・最終手一意）と、持ち駒消費を抑える高駒効率優先を切り替えます。</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -188,10 +208,10 @@
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">結果一覧</h3>
                 </div>
-                <p class="guide-step-text">指定手数の詰みが見つかると、不要駒のトリミングと余詰検査を終えた局面が結果一覧に追加されます。進行状況のバーには採択数と生成上限が表示されます。ランダム配置では探索済み・採択数・経過時間・検査除外数（うち判定不能の数）を、逆算・編集モードでは候補生成数・最大到達手数・採択数・フロンティア数・修復成功数と現在のフェーズ（逆算・成長探索中／初手余詰検査中／余詰修復中／厳密証明・不要駒検査中）を表示します。</p>
+                <p class="guide-step-text">指定手数の詰みが見つかると、不要駒のトリミングと余詰検査を終えた局面が結果一覧に追加されます。進行状況のバーには採択数と生成上限が表示されます。ランダム配置では探索済み・採択数・経過時間・検査除外数（うち判定不能の数）を、逆算・編集モードでは候補生成数・最大到達手数・採択数・判定不能・免疫遮断数（ホバーで学習済み余詰エピトープ件数）・フロンティア数・修復成功数と現在のフェーズを、手順接合モードでは候補生成数・採択数・部品数・除外数（免疫遮断・類似除外）と実行中の段数を表示します。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../images/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="詰将棋局面生成の結果一覧" width="840" height="920" loading="lazy">
                     <p class="screenshot-caption">生成結果：既定の設定で3手詰を10局面採択</p>
@@ -209,7 +229,7 @@
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">6</span>
+                    <span class="guide-step-number">7</span>
                     <h3 class="guide-step-title">不要駒トリミング</h3>
                 </div>
                 <p class="guide-step-text">不要駒トリミングは、生成した局面に含まれる「飾り駒」（取り除いても詰み手順に影響しない駒）を自動的に取り除く処理です。</p>
@@ -235,7 +255,7 @@
         <div class="screenshot-gallery">
             <div class="guide-step">
                 <div class="guide-step-header">
-                    <span class="guide-step-number">7</span>
+                    <span class="guide-step-number">8</span>
                     <h3 class="guide-step-title">読み筋表示ウィンドウ</h3>
                 </div>
                 <p class="guide-step-text">結果一覧の「表示」をクリックすると、読み筋表示ウィンドウが開きます。上に詰み手順、その下に局面が表示され、攻方・玉方として盤面に並びます。「▶」で1手ずつ進め、「▶|」で詰みの局面まで進めます。操作の詳細は<a href="tsumi-search.html#pv-board">詰み探索の読み筋表示</a>をご覧ください。</p>
@@ -341,7 +361,8 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--step-timeout-ms</code></td><td>成長探索の1問い合わせ上限。100～600000ms。既定値は5000</td></tr>
                         <tr><td><code>--verify-query-timeout-ms</code> / <code>--verify-budget-seconds</code></td><td>厳密検証・不要駒検査の1問い合わせ上限（500～600000ms、既定15000）と1候補の総予算（5～86400秒、既定1800）</td></tr>
                         <tr><td><code>--hash-mb</code> / <code>--threads</code></td><td>エンジンの <code>USI_Hash</code>（0～65536MiB。0は登録設定をそのまま使用）と <code>Threads</code>（0～256。0は1スレッド）を指定。KomoringHeights 1.1.0は2スレッド以上では答えが安定しないため、<code>--threads</code> は0か1にする</td></tr>
-                        <tr><td><code>--seed-sfen</code> / <code>--seed-file</code></td><td>成長の種とするSFENまたは種局面ファイル（絶対パス、<code>SFEN</code> / <code>SFEN moves …</code> 対応）。省略時は0手詰み局面から自動生成</td></tr>
+                        <tr><td><code>--seed-sfen</code> / <code>--seed-file</code> / <code>--donor-file</code></td><td>成長の種とするSFEN・種局面ファイル、およびエクソン辞書用のドナー問題集ファイル（いずれも絶対パス、<code>SFEN</code> / <code>SFEN moves …</code> 対応）。省略時は0手詰み局面から自動生成</td></tr>
+                        <tr><td><code>--prefer-zero-loss</code></td><td>持ち駒消費を抑えた高駒効率（ゼロロス）な逆算・接合を優先する</td></tr>
                         <tr><td><code>--exclude-file</code> / <code>--no-exclude-similar</code></td><td>重複・類似作を除外するための既存問題ファイル（絶対パス）。<code>--no-exclude-similar</code> で類似作除外を無効化</td></tr>
                         <tr><td><code>--checkpoint</code> / <code>--resume</code> / <code>--checkpoint-interval-seconds</code></td><td>チェックポイントJSONの保存先（絶対パス）、再開フラグ、自動保存間隔（5～3600秒、既定30）</td></tr>
                         <tr><td><code>--output</code></td><td>採択された局面を <code>SFEN moves …</code> 形式で追記保存するファイル（絶対パス）</td></tr>
@@ -349,7 +370,8 @@ cmake --build build --target shogiboardq-cli --parallel 4
                         <tr><td><code>--stdin-control</code></td><td><code>stop</code> 行またはEOFで停止。実行中に <code>exclude &lt;SFEN moves …&gt;</code> や <code>seed &lt;SFEN&gt;</code> を送って他ワーカーの採択結果を動的同期可能</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">15〜41手詰などの問題集を複数ワーカーでまとめて収集する場合は、ソースに含まれる <code>scripts/generate_long_tsume_collections.py</code> を利用できます。全ワーカー共通の類似作フィルタ、標準入力経由のリアルタイム同期、使用済み親種の自動除外、1題ごとのJSONL即時保存・再開に対応しています。</p>
+                <p class="guide-step-text">また、内蔵 df-pn のみで手順接合（Prefix / CFG 中割り / FBA 2-Hop）と厳密証明を行う専用コマンド <code>shogiboardq-cli splice-tsume</code> も利用できます。</p>
+                <p class="guide-step-text">15〜61手詰などの問題集を複数ワーカーでまとめて収集する場合は、ソースに含まれる <code>scripts/generate_long_tsume_collections.py</code> を利用できます。全ワーカー共通の類似作フィルタ、標準入力経由のリアルタイム同期、使用済み親種の自動除外、1題ごとのJSONL即時保存・再開に対応しています。</p>
                 <div class="format-example">
                     <h4>複数手数の長手数問題集を並列生成・再開（同梱スクリプト）</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -572,7 +594,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">問題集編集用のツールで選別・補充する</h3>
                 </div>
                 <p class="guide-step-text">3〜13手詰の補充には <code>scripts/refill_diverse_tsume.py</code> が使えます。検証済みの問題集を入力に、全ワーカー共通で手順の類似を判定して不足分を生成し、<code>scripts/audit_tsume_collections.py</code> で独立監査した後、<code>scripts/publish_diverse_tsume.py</code> で直近10題との手順の重なりを減らす順序に並べます。</p>
-                <p class="guide-step-text">15〜41手詰の長手数問題集では、<code>grow-tsume</code> の内蔵類似作除外と <code>scripts/generate_long_tsume_collections.py</code>（全ワーカー共通の類似判定と出題順の分散配置）で収集し、同様に独立監査を行って収録しています。</p>
+                <p class="guide-step-text">15〜61手詰の長手数問題集では、<code>grow-tsume</code> / <code>splice-tsume</code> の内蔵類似作除外と並列生成オーケストレータ（全ワーカー共通の類似判定と出題順の分散配置）で収集し、同様に独立監査を行って収録しています。</p>
                 <p class="guide-step-text">類似判定は主手順を使った編集基準で、変化・紛れを含む作品の価値を完全に判定するものではありません。入力条件・再開・除外・保存の手順は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集のREADME</a>を参照してください。</p>
             </div>
         </div>

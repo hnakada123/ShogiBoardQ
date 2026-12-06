@@ -263,6 +263,7 @@ void TsumeshogiGeneratorDialog::beginRun(const QString& initialStatus)
 {
     m_resultsUi.model->clear();
     m_progressUi.status->setToolTip({});
+    m_progressUi.verification->setToolTip({});
     setRunState(RunState::Running);
     onProgressUpdated(0, 0, 0);
     onVerificationStatsUpdated(0, 0);
@@ -393,11 +394,16 @@ void TsumeshogiGeneratorDialog::onRetroProgressUpdated(const TsumeRetrogradeGene
             .arg(progress.found));
     m_progressUi.elapsed->setText(tr("経過時間: %1").arg(formatElapsedTime(progress.elapsedMs)));
     m_progressUi.verification->setText(
-        tr("検査で除外: %1 局面（うち判定不能: %2 / フロンティア: %3 / 修復成功: %4）")
+        tr("検査で除外: %1 局面（判定不能: %2 / 免疫遮断: %3 / フロンティア: %4 / 修復成功: %5）")
             .arg(progress.certifiedRejected)
             .arg(progress.certifiedInconclusive)
+            .arg(progress.immuneSkipped)
             .arg(progress.frontierNodes)
             .arg(progress.repairSucceeded));
+    if (progress.immuneEpitopes > 0) {
+        m_progressUi.verification->setToolTip(
+            plainToolTip(tr("学習済みの余詰エピトープ抗体: %1 件").arg(progress.immuneEpitopes)));
+    }
     if (isRunning()) {
         setStatusText(formatRetroPhase(progress));
     }

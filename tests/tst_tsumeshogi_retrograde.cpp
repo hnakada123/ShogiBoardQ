@@ -2402,6 +2402,46 @@ private slots:
         QVERIFY(TsumeCollection::validMateLine(foundSfen, foundPv));
     }
 
+    void prepareRetrogradeLoadsDonorFileAndRejectsNoMovesDonor()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const QString donorPath = temp.filePath(QStringLiteral("donor.txt"));
+        const QString noMovesPath = temp.filePath(QStringLiteral("nomoves.txt"));
+        const QString cpPath = temp.filePath(QStringLiteral("cp.json"));
+        {
+            QFile f(donorPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h\n");
+        }
+        {
+            QFile f(noMovesPath);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
+            f.write("7nk/7nn/9/9/9/9/9/9/9 b N 1\n");
+        }
+
+        // 手順なしドナーファイルは拒否される
+        TsumeGeneratorRunner::RetrogradeInput bad;
+        bad.settings.targetMoves = 15;
+        bad.donorFilePath = noMovesPath;
+        QString err;
+        QVERIFY(!TsumeGeneratorRunner::prepareRetrograde(bad, &err).has_value());
+        QVERIFY(!err.isEmpty());
+
+        // 手順付きドナーファイルと preferZeroLoss が新規・再開ともに引き継がれる
+        TsumeGeneratorRunner::RetrogradeInput ok;
+        ok.settings.targetMoves = 15;
+        ok.settings.preferZeroLoss = true;
+        ok.settings.checkpointPath = cpPath;
+        ok.settings.resumeFromCheckpoint = true;
+        ok.donorFilePath = donorPath;
+        err.clear();
+        const auto prepared = TsumeGeneratorRunner::prepareRetrograde(ok, &err);
+        QVERIFY2(prepared.has_value(), qPrintable(err));
+        QCOMPARE(prepared->donorLines.size(), 1);
+        QVERIFY(prepared->preferZeroLoss);
+    }
+
     void komoringRetrogradeIntegration()
     {
         const QString enginePath = qEnvironmentVariable("SHOGIBOARDQ_TEST_KOMORING");

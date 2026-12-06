@@ -97,6 +97,28 @@ std::optional<TsumeRetrogradeGenerator::Settings> TsumeGeneratorRunner::prepareR
         settings.seedSfens = *lines;
     }
 
+    if (!input.donorFilePath.isEmpty()) {
+        QString fileError;
+        const auto lines = TsumeLineIo::readInputLines(input.donorFilePath, &fileError);
+        if (!lines) {
+            if (errorMessage) {
+                *errorMessage = QCoreApplication::translate(
+                    "TsumeGeneratorRunner",
+                    "ドナー問題集ファイルを開けませんでした: %1").arg(fileError);
+            }
+            return std::nullopt;
+        }
+        if (!hasValidMovesLine(*lines)) {
+            if (errorMessage) {
+                *errorMessage = QCoreApplication::translate(
+                    "TsumeGeneratorRunner",
+                    "ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。");
+            }
+            return std::nullopt;
+        }
+        settings.donorLines = *lines;
+    }
+
     if (!input.excludeFilePath.isEmpty()) {
         QString fileError;
         const auto lines = TsumeLineIo::readInputLines(input.excludeFilePath, &fileError);
