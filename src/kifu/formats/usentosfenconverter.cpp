@@ -103,7 +103,8 @@ KifuParseOutcome UsenToSfenConverter::parse(QStringView text, const ParseOptions
 
     // 分岐は「直前に記述された手順」から派生する（KIF の「変化：N手」と同じ）。オフセットはその前の手数
     for (qsizetype i = 1; i < lines->size(); ++i) {
-        if (report.isCanceled()) {
+        if (!report.takeVariation()) {
+            outcome.warning = report.warnings();
             outcome.record = {};
             return outcome;
         }

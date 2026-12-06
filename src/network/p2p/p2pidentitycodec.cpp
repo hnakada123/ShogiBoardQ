@@ -25,16 +25,18 @@ QByteArray associatedData(quint64 opsLimit, quint64 memLimitBytes, const QByteAr
                                                CborValue::uint(memLimitBytes), CborValue::bytes(salt)}));
 }
 
-/// パスフレーズから鍵を導く（Argon2id）
-P2p::SecureBytes deriveKey(const QString& passphrase, const QByteArray& salt, quint64 opsLimit, quint64 memLimitBytes)
+/// パスフレーズ（UTF-8 バイト列）から鍵を導く（Argon2id）
+P2p::SecureBytes deriveKeyFromUtf8(const unsigned char* passData, size_t passSize, const QByteArray& salt,
+                                   quint64 opsLimit, quint64 memLimitBytes)
 {
     P2p::SecureBytes key(crypto_aead_xchacha20poly1305_ietf_KEYBYTES);
     if (!key.isValid()) return key;
-    QByteArray pass = passphrase.toUtf8();
-    const int rc = crypto_pwhash(key.data(), key.size(), pass.constData(), static_cast<unsigned long long>(pass.size()),
+    static constexpr unsigned char kEmpty = 0;
+    const unsigned char* ptr = (passData && passSize > 0) ? passData : &kEmpty;
+    const int rc = crypto_pwhash(key.data(), key.size(), reinterpret_cast<const char*>(ptr),
+                                 static_cast<unsigned long long>(passSize),
                                  reinterpret_cast<const unsigned char*>(salt.constData()), opsLimit,
                                  static_cast<size_t>(memLimitBytes), crypto_pwhash_ALG_ARGON2ID13);
-    sodium_memzero(pass.data(), static_cast<size_t>(pass.size()));
     if (rc != 0) return P2p::SecureBytes();
     return key;
 }
@@ -48,27 +50,17 @@ QByteArray plainKeyFileTemplate(int seedSize)
                                                CborValue::bytes(QByteArray(seedSize, '\0'))}));
 }
 
-} // namespace
-
-QByteArray P2pIdentityCodec::encryptFile(const P2p::SecureBytes& seed, const QString& passphrase, quint64 opsLimit,
-                                         quint64 memLimitBytes)
+QByteArray encryptWithKey(const P2p::SecureBytes& seed, const P2p::SecureBytes& key, const QByteArray& salt,
+                          quint64 opsLimit, quint64 memLimitBytes)
 {
     using P2p::CborValue;
-    if (!P2p::Crypto::initialize() || !seed.isValid() || seed.size() != kSeedSize) return {};
-    if (passphrase.isEmpty()) {
-        QByteArray out = plainKeyFileTemplate(kSeedSize);
-        std::copy(seed.data(), seed.data() + kSeedSize, out.end() - kSeedSize);
-        return out;
-    }
-    const QByteArray salt = P2p::Crypto::randomBytes(kSaltSize);
-    const QByteArray nonce = P2p::Crypto::randomBytes(kNonceSize);
-    const P2p::SecureBytes key = deriveKey(passphrase, salt, opsLimit, memLimitBytes);
     if (!key.isValid()) return {};
+    const QByteArray nonce = P2p::Crypto::randomBytes(kNonceSize);
     const QByteArray aad = associatedData(opsLimit, memLimitBytes, salt);
     QByteArray box(kBoxSize, '\0');
     unsigned long long boxLength = 0;
     if (crypto_aead_xchacha20poly1305_ietf_encrypt(
-            reinterpret_cast<unsigned char*>(box.data()), &boxLength, seed.data(), kSeedSize,
+            reinterpret_cast<unsigned char*>(box.data()), &boxLength, seed.data(), P2pIdentityCodec::kSeedSize,
             reinterpret_cast<const unsigned char*>(aad.constData()), static_cast<unsigned long long>(aad.size()),
             nullptr, reinterpret_cast<const unsigned char*>(nonce.constData()), key.data())
             != 0
@@ -80,8 +72,63 @@ QByteArray P2pIdentityCodec::encryptFile(const P2p::SecureBytes& seed, const QSt
                                                CborValue::bytes(salt), CborValue::bytes(nonce), CborValue::bytes(box)}));
 }
 
+} // namespace
+
+QByteArray P2pIdentityCodec::encryptFile(const P2p::SecureBytes& seed, const QString& passphrase, quint64 opsLimit,
+                                         quint64 memLimitBytes)
+{
+    if (!P2p::Crypto::initialize() || !seed.isValid() || seed.size() != kSeedSize) return {};
+    if (passphrase.isEmpty()) {
+        QByteArray out = plainKeyFileTemplate(kSeedSize);
+        std::copy(seed.data(), seed.data() + kSeedSize, out.end() - kSeedSize);
+        return out;
+    }
+    QByteArray pass = passphrase.toUtf8();
+    const QByteArray salt = P2p::Crypto::randomBytes(kSaltSize);
+    const P2p::SecureBytes key = deriveKeyFromUtf8(reinterpret_cast<const unsigned char*>(pass.constData()),
+                                                   static_cast<size_t>(pass.size()), salt, opsLimit, memLimitBytes);
+    sodium_memzero(pass.data(), static_cast<size_t>(pass.size()));
+    return encryptWithKey(seed, key, salt, opsLimit, memLimitBytes);
+}
+
+QByteArray P2pIdentityCodec::encryptFileWithSecret(const P2p::SecureBytes& seed,
+                                                   const P2p::SecureBytes& passphraseUtf8, quint64 opsLimit,
+                                                   quint64 memLimitBytes)
+{
+    if (!P2p::Crypto::initialize() || !seed.isValid() || seed.size() != kSeedSize
+        || !passphraseUtf8.isValid() || passphraseUtf8.size() == 0) {
+        return {};
+    }
+    const QByteArray salt = P2p::Crypto::randomBytes(kSaltSize);
+    const P2p::SecureBytes key = deriveKeyFromUtf8(passphraseUtf8.data(), passphraseUtf8.size(),
+                                                   salt, opsLimit, memLimitBytes);
+    return encryptWithKey(seed, key, salt, opsLimit, memLimitBytes);
+}
+
 std::shared_ptr<P2p::SecureBytes> P2pIdentityCodec::decryptFile(const QByteArray& fileBytes, const QString& passphrase,
-                                                                Failure* failure)
+                                                                Failure* failure, bool allowPlain)
+{
+    if (!P2p::Crypto::initialize()) {
+        if (failure) *failure = Failure::Crypto;
+        return {};
+    }
+    QByteArray pass = passphrase.toUtf8();
+    P2p::SecureBytes passSecret(static_cast<size_t>(pass.size()));
+    if (!pass.isEmpty()) {
+        if (!passSecret.isValid()) {
+            sodium_memzero(pass.data(), static_cast<size_t>(pass.size()));
+            if (failure) *failure = Failure::Crypto;
+            return {};
+        }
+        std::copy(pass.cbegin(), pass.cend(), passSecret.data());
+        sodium_memzero(pass.data(), static_cast<size_t>(pass.size()));
+    }
+    return decryptFileWithSecret(fileBytes, pass.isEmpty() ? nullptr : &passSecret, failure, allowPlain);
+}
+
+std::shared_ptr<P2p::SecureBytes> P2pIdentityCodec::decryptFileWithSecret(const QByteArray& fileBytes,
+                                                                          const P2p::SecureBytes* passphraseUtf8,
+                                                                          Failure* failure, bool allowPlain)
 {
     const auto fail = [failure](Failure f) {
         if (failure) *failure = f;
@@ -94,6 +141,7 @@ std::shared_ptr<P2p::SecureBytes> P2pIdentityCodec::decryptFile(const QByteArray
     if (fileBytes.size() == plain.size()
         && QByteArrayView(fileBytes).first(plain.size() - kSeedSize)
                == QByteArrayView(plain).first(plain.size() - kSeedSize)) {
+        if (!allowPlain) return fail(Failure::CorruptFile);
         auto seed = std::make_shared<P2p::SecureBytes>(kSeedSize);
         if (!seed->isValid()) return fail(Failure::Crypto);
         std::copy(fileBytes.cend() - kSeedSize, fileBytes.cend(), seed->data());
@@ -122,7 +170,9 @@ std::shared_ptr<P2p::SecureBytes> P2pIdentityCodec::decryptFile(const QByteArray
         || memLimit > kMaxMemLimitBytes) {
         return fail(Failure::CorruptFile);
     }
-    const P2p::SecureBytes key = deriveKey(passphrase, salt, opsLimit, memLimit);
+    const unsigned char* passPtr = (passphraseUtf8 && passphraseUtf8->isValid()) ? passphraseUtf8->data() : nullptr;
+    const size_t passLen = (passphraseUtf8 && passphraseUtf8->isValid()) ? passphraseUtf8->size() : 0;
+    const P2p::SecureBytes key = deriveKeyFromUtf8(passPtr, passLen, salt, opsLimit, memLimit);
     if (!key.isValid()) return fail(Failure::Crypto);
     const QByteArray aad = associatedData(opsLimit, memLimit, salt);
     unsigned long long seedLength = 0;

@@ -76,6 +76,11 @@ public:
      */
     void refreshChoices();
 
+    /// パスワード入力欄と表示状態を安全に消去する
+    void clearPassword();
+
+    void reject() override;
+
 private slots:
     void updateFormState();
     /**

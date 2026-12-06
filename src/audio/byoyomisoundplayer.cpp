@@ -269,9 +269,14 @@ QString ByoyomiSoundPlayer::builtInWavPath(Cue cue) const
     const QString cacheRoot = AppPaths::cacheDirectory();
     if (cacheRoot.isEmpty()) return {};
     QDir dir(cacheRoot + QLatin1Char('/') + QLatin1String(kCacheSubdir));
-    if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) return {};
+    if (!AppPaths::ensurePrivateDirectory(dir.absolutePath())) return {};
     const QString path = dir.absoluteFilePath(name);
-    if (QFile::exists(path)) return path;
+    const QFileInfo existing(path);
+    if (existing.isSymLink()) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: refusing symbolic link" << path;
+        return {};
+    }
+    if (existing.isFile()) return path;
 
     const PieceSoundProcessor::Pcm pcm = synthesizeCue(cue);
     if (!pcm.isValid()) return {};
@@ -285,6 +290,7 @@ QString ByoyomiSoundPlayer::builtInWavPath(Cue cue) const
         qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot commit" << path;
         return {};
     }
+    AppPaths::restrictToOwner(path);
     return path;
 }
 

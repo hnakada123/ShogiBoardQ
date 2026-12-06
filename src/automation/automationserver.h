@@ -48,18 +48,28 @@ public:
 private slots:
     void onNewConnection();
     void onReadyRead();
+    void onDrainPending();
     void onDisconnected();
 
 private:
+    struct ClientBuffer {
+        QByteArray data;
+        qsizetype offset = 0;
+    };
+
+    void processSocket(QLocalSocket* rawSocket);
     void writeEndpointFile();
     void removeEndpointFile();
 
     QLocalServer* m_server = nullptr;      ///< QObject parent 所有
     AutomationDispatcher m_dispatcher;
-    QHash<QLocalSocket*, QByteArray> m_buffers;
-    /// 要求を処理中（readyRead の通知中）のソケット。処理中に切断されても削除を処理後まで遅らせる
-    QSet<QLocalSocket*> m_handlingSockets;
+    QHash<QLocalSocket*, ClientBuffer> m_buffers;
+    /// 要求を処理中（readyRead の通知中）のソケットごとの再入深さ。
+    /// 入れ子イベントループ中で切断されても、最外層の処理が戻るまで削除を遅らせる。
+    QHash<QLocalSocket*, int> m_handlingDepth;
     QSet<QLocalSocket*> m_pendingDeletion;
+    QSet<QLocalSocket*> m_drainQueue;
+    bool m_drainScheduled = false;
     QString m_socketPath;
 };
 

@@ -17,6 +17,7 @@ constexpr double kPigouFreeShareThreshold = 0.14;
 constexpr double kUnderdevelopedFileSubsidy = 12.0;
 constexpr int kMinExpansionsForPigou = 5;
 constexpr int kMaxTrackedLineages = 512;
+constexpr int kMaxRestoredCount = 1000000000;
 } // namespace
 
 TsumeRetrogradePortfolio::SpatialFeature TsumeRetrogradePortfolio::SpatialFeature::make(
@@ -166,15 +167,15 @@ void TsumeRetrogradePortfolio::loadJson(const QJsonObject& obj)
 {
     clear();
     if (obj.isEmpty()) return;
-    m_totalExpansions = std::max(0, obj.value(QStringLiteral("total_expansions")).toInt());
+    m_totalExpansions = std::clamp(obj.value(QStringLiteral("total_expansions")).toInt(), 0, kMaxRestoredCount);
     const QJsonArray filesArr = obj.value(QStringLiteral("file_expansions")).toArray();
     for (int f = 1; f <= 9 && f - 1 < filesArr.size(); ++f) {
-        m_fileExpansions[static_cast<std::size_t>(f)] = std::max(0, filesArr.at(f - 1).toInt());
+        m_fileExpansions[static_cast<std::size_t>(f)] = std::clamp(filesArr.at(f - 1).toInt(), 0, kMaxRestoredCount);
     }
     const QJsonObject linObj = obj.value(QStringLiteral("lineage_expansions")).toObject();
     for (auto it = linObj.constBegin(); it != linObj.constEnd(); ++it) {
         if (static_cast<int>(m_lineageExpansions.size()) >= kMaxTrackedLineages) break;
-        const int cnt = it.value().toInt();
+        const int cnt = std::clamp(it.value().toInt(), 0, kMaxRestoredCount);
         if (cnt > 0) m_lineageExpansions[it.key()] = cnt;
     }
     const QJsonObject centObj = obj.value(QStringLiteral("lineage_centroids")).toObject();
@@ -190,7 +191,7 @@ void TsumeRetrogradePortfolio::loadJson(const QJsonObject& obj)
                 ok = false;
                 break;
             }
-            feat.values[static_cast<std::size_t>(i)] = v;
+            feat.values[static_cast<std::size_t>(i)] = std::clamp(v, 0.0, 2.0);
         }
         if (ok) m_lineageCentroids[it.key()] = feat;
     }

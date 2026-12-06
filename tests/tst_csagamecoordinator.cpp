@@ -1026,6 +1026,9 @@ private slots:
     {
         CsaGameSummary summary;
         summary.format = QStringLiteral("Shogi 1.0");
+        // Your_Turn が欠落している対局条件は拒否する（監査 2026-12-06 L1）
+        QVERIFY(!summary.unsupportedReason(false).isEmpty());
+        summary.myTurn = Turn::Black;
         QVERIFY(summary.isTimeUnlimited());
         QVERIFY(summary.unsupportedReason(false).isEmpty());
         // 再開局面の手数に上限がある（サーバーの手で棋譜の表示を止めない）
@@ -1219,6 +1222,45 @@ private slots:
         QVERIFY(!headerValue(document, GameInfoKeys::kEndDateTime).isEmpty());
         // 受け手はこの関数の中だけで生きる
         h.coordinator.setRecordSink(&h.sink);
+    }
+
+    /// サーバーからの非合法手は盤面に適用せず裁定待ちになり、王取り手は即座に中断する（監査 2026-12-06 M3）
+    void serverIllegalMoveDefersVerdictAndKingCaptureFails()
+    {
+        // 1) 通常の非合法手: 盤面に適用されず裁定待ちになり、#ILLEGAL_MOVE / #WIN で終局する
+        {
+            Harness h;
+            QVERIFY(h.start("-"));
+            QSignalSpy ended(&h.coordinator, &CsaGameCoordinator::gameEnded);
+            // 先手の非合法手（駒のない 55 から 54 へ移動ではなく、桂馬の違法動きや歩の2マス進めなど）
+            h.server.send("+7775FU,T1");
+            QTest::qWait(50);
+            QCOMPARE(h.moveCount(), 0);
+            h.server.send("#ILLEGAL_MOVE");
+            h.server.send("#WIN");
+            QTRY_COMPARE(ended.count(), 1);
+            QCOMPARE(ended.at(0).at(0).value<CsaClient::GameResult>(), CsaClient::GameResult::Win);
+            QCOMPARE(ended.at(0).at(1).value<CsaClient::GameEndCause>(), CsaClient::GameEndCause::IllegalMove);
+        }
+        // 2) 玉を取る手: 裁定を待たず即座に失敗終了する
+        {
+            Harness h;
+            h.positionLines = {"P1 *  *  *  * -OU *  *  *  * ",
+                               "P2 *  *  *  * +HI *  *  *  * ",
+                               "P3 *  *  *  *  *  *  *  *  * ",
+                               "P4 *  *  *  *  *  *  *  *  * ",
+                               "P5 *  *  *  *  *  *  *  *  * ",
+                               "P6 *  *  *  *  *  *  *  *  * ",
+                               "P7 *  *  *  *  *  *  *  *  * ",
+                               "P8 *  *  *  *  *  *  *  *  * ",
+                               "P9 *  *  *  * +OU *  *  *  * ",
+                               "+"};
+            QVERIFY(h.start("-"));
+            QSignalSpy errors(&h.coordinator, &CsaGameCoordinator::errorOccurred);
+            h.server.send("+5251HI,T1");
+            QTRY_VERIFY(!errors.isEmpty());
+            QCOMPARE(h.moveCount(), 0);
+        }
     }
 };
 

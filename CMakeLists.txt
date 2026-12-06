@@ -1256,6 +1256,10 @@ if(ENABLE_P2P_PLAY)
             sbq_p2p_requirement_missing("libsodium 1.0.18 or later"
                 "Install libsodium (libsodium-dev on Debian and Ubuntu, libsodium on Arch Linux and Homebrew).")
         endif()
+        if(SODIUM_VERSION VERSION_LESS "1.0.21")
+            message(WARNING "System libsodium ${SODIUM_VERSION} is older than 1.0.21 (CVE-2025-69277 affects < 1.0.21). "
+                            "Use libsodium >= 1.0.21 for release builds.")
+        endif()
     endif()
     # OS の鍵の保管庫。無ければプレイヤー鍵はパスフレーズで暗号化したファイルにだけ置ける
     find_package(Qt6Keychain CONFIG QUIET)
@@ -1436,6 +1440,19 @@ if(ENABLE_P2P_DOCS_AUTOMATION)
     message(WARNING "ENABLE_P2P_DOCS_AUTOMATION=ON: the automation API can drive P2P play. Do not distribute this build.")
     list(APPEND SBQ_COMPILE_DEFINITIONS
         $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:SBQ_P2P_DOCS_AUTOMATION=1>)
+endif()
+
+option(ENABLE_P2P_PEER_OVERRIDE "Allow SHOGIBOARDQ_PEER_EXECUTABLE override for local development (never distribute)" OFF)
+if(ENABLE_P2P_PEER_OVERRIDE)
+    if(NOT ENABLE_P2P_PLAY)
+        message(FATAL_ERROR "ENABLE_P2P_PEER_OVERRIDE needs ENABLE_P2P_PLAY=ON")
+    endif()
+    if(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
+        message(FATAL_ERROR "ENABLE_P2P_PEER_OVERRIDE cannot be used with ${CMAKE_BUILD_TYPE}")
+    endif()
+    message(WARNING "ENABLE_P2P_PEER_OVERRIDE=ON: SHOGIBOARDQ_PEER_EXECUTABLE is enabled. Do not distribute this build.")
+    list(APPEND SBQ_COMPILE_DEFINITIONS
+        $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:SBQ_ENABLE_P2P_PEER_OVERRIDE=1>)
 endif()
 
 # ==== 層別静的ライブラリ DAG ====
@@ -1744,6 +1761,9 @@ include(GNUInstallDirs)
 # 撮影用のビルドはインストール・パッケージにしない（配布物に紛れ込ませない）
 if(ENABLE_P2P_DOCS_AUTOMATION)
     install(CODE "message(FATAL_ERROR \"ENABLE_P2P_DOCS_AUTOMATION builds must not be installed or packaged\")")
+endif()
+if(ENABLE_P2P_PEER_OVERRIDE)
+    install(CODE "message(FATAL_ERROR \"ENABLE_P2P_PEER_OVERRIDE builds must not be installed or packaged\")")
 endif()
 
 install(DIRECTORY resources/licenses/ DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/licenses/ShogiBoardQ)

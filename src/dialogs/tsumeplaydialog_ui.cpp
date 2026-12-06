@@ -43,6 +43,7 @@ void TsumePlayDialog::buildUi()
 
     m_infoUi.status = new QLabel(this);
     m_infoUi.status->setObjectName(QStringLiteral("tsumeStatus"));
+    m_infoUi.status->setTextFormat(Qt::PlainText);
     m_infoUi.status->setWordWrap(true);
     m_infoUi.status->setMinimumHeight(45);
     layout->addWidget(m_infoUi.status);
@@ -57,6 +58,7 @@ void TsumePlayDialog::buildProblemBar(QVBoxLayout* layout)
     auto* controls = new QHBoxLayout;
     m_problemUi.header = new QLabel(this);
     m_problemUi.header->setObjectName(QStringLiteral("tsumeHeader"));
+    m_problemUi.header->setTextFormat(Qt::PlainText);
     m_problemUi.header->setWordWrap(true);
     controls->addWidget(m_problemUi.header, 1);
 

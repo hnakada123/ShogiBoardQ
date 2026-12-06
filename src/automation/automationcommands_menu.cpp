@@ -12,11 +12,27 @@
 #include <QApplication>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPointer>
 #include <QPushButton>
 #include <QToolButton>
 
 namespace {
+
+QWidget* menuHostWidget(QWidget* source)
+{
+    QWidget* host = source;
+    while (host && qobject_cast<QMenu*>(host)) {
+        host = host->parentWidget();
+    }
+    return host;
+}
+
+QWidget* menuOwningWindow(QWidget* source)
+{
+    QWidget* host = menuHostWidget(source);
+    return host ? host->window() : nullptr;
+}
 
 QMenu* menuFor(QWidget* widget)
 {
@@ -58,8 +74,13 @@ void requireMenuInteractive(QWidget* window, QWidget* source, QMenu* menu)
     QWidget* popup = QApplication::activePopupWidget();
     if (popup && popup != menu && !menu->isAncestorOf(popup))
         throw AutomationError(ErrorKind::InvalidState, QStringLiteral("Another popup is active"));
+    if (menuOwningWindow(source) != window)
+        throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Menu belongs to another window"));
     AutomationWidgets::requireInteractive(window, true);
-    if (!qobject_cast<QMenu*>(source)) AutomationWidgets::requireInteractive(source, true);
+    QWidget* host = menuHostWidget(source);
+    if (host && host != window && !qobject_cast<QMenuBar*>(host)) {
+        AutomationWidgets::requireInteractive(host, true);
+    }
 }
 
 
@@ -68,15 +89,20 @@ void requireMenuInteractive(QWidget* window, QWidget* source, QMenu* menu)
 void AutomationCommands::registerMenuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
     dispatcher.registerMethod(QStringLiteral("menu.items"), [context](const QJsonObject& params) {
+        QWidget* window = AutomationWidgets::requireWindow(context, params.value(QStringLiteral("target")).toString());
         auto* source = AutomationWidgets::requireWidget(context, params, false);
+        if (menuOwningWindow(source) != window)
+            throw AutomationError(ErrorKind::NotFound, QStringLiteral("No menu in target window"));
         auto* menu = menuFor(source);
         return QJsonObject{{QStringLiteral("items"), menuItems(menu)}};
     });
 
     dispatcher.registerMethod(QStringLiteral("menu.select"), [context](const QJsonObject& params) {
-        auto* source = AutomationWidgets::requireWidget(context, params, false);
-        QMenu* menu = menuFor(source);
         QWidget* window = AutomationWidgets::requireWindow(context, params.value(QStringLiteral("target")).toString());
+        auto* source = AutomationWidgets::requireWidget(context, params, false);
+        if (menuOwningWindow(source) != window)
+            throw AutomationError(ErrorKind::NotFound, QStringLiteral("No menu in target window"));
+        QMenu* menu = menuFor(source);
         const QJsonArray path = params.value(QStringLiteral("path")).toArray();
         QAction* action = nullptr;
         QMenu* current = menu;

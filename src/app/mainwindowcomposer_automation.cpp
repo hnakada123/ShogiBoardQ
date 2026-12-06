@@ -24,7 +24,7 @@
 
 // 自動化 API のサーバーを生成し、状態と部品を渡して待ち受けを始める。
 // 生成は1回だけ。失敗しても GUI の起動は続ける。
-void MainWindowComposer::startAutomationServer(const QString& socketPath)
+void MainWindowComposer::startAutomationServer(const QString& socketPath, bool restricted)
 {
     if (m_c.shell.automationServer) return;
 #ifdef SBQ_ENABLE_P2P
@@ -66,7 +66,11 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath)
         if (m_quitWithoutConfirmation) m_quitWithoutConfirmation();
         else m_window.close();
     };
-    AutomationCommands::registerAll(server->dispatcher(), ctx);
+    if (restricted) {
+        AutomationCommands::registerRestricted(server->dispatcher(), ctx);
+    } else {
+        AutomationCommands::registerAll(server->dispatcher(), ctx);
+    }
 
     QString error;
     if (!server->listen(socketPath, &error)) {

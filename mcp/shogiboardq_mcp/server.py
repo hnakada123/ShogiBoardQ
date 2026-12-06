@@ -14,7 +14,7 @@ import mcp.types as types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-from . import __version__, formatting as fmt
+from . import __version__, formatting as fmt, paths
 from .app_client import AppClient
 from .cli_backend import run_cli
 from .errors import ToolError
@@ -223,3 +223,4 @@ async def run() -> None:
     finally:
         await jobs.shutdown()
         await client.shutdown()
+        paths.cleanup_private_output_dir()

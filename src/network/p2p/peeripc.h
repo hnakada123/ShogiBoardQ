@@ -97,6 +97,8 @@ enum class Framing {
 /// buffer の先頭から、長さの前置きの付いたメッセージを1件取り出す（取り出した分は buffer から除く）。
 /// 長さを確かめてから読む
 Framing takeMessage(QByteArray& buffer, QByteArray* json);
+/// オフセット走査版（O(N) 受信処理用。取り出したら offset を進める）
+Framing takeMessage(const QByteArray& buffer, qsizetype& offset, QByteArray* json);
 
 /// 受けたメッセージの外枠を読んだもの
 struct Incoming {

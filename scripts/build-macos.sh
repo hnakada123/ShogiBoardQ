@@ -159,9 +159,11 @@ if [[ "$OPT_NOTARIZE" = true ]]; then
     [[ "$OPT_SIGN_IDENTITY" != "-" ]] \
         || die "--notarize には --sign-identity で Developer ID を指定してください（アドホック署名は公証できません）"
     [[ "$OPT_SKIP_DMG" = false ]] || die "--notarize と --skip-dmg は同時に指定できません"
-    for var in APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
-        [[ -n "${!var:-}" ]] || die "--notarize には環境変数 ${var} が必要です"
-    done
+    if [[ -z "${NOTARY_KEYCHAIN_PROFILE:-}" ]]; then
+        for var in APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            [[ -n "${!var:-}" ]] || die "--notarize には環境変数 NOTARY_KEYCHAIN_PROFILE（推奨）または ${var} が必要です"
+        done
+    fi
 fi
 
 # ──────────────────────────────────────────────
@@ -204,6 +206,9 @@ else
     done
     pkg-config --exists 'libsodium >= 1.0.18' || die "libsodium（1.0.18 以上）が見つかりません。P2P対局のビルドに必要です。
   brew install libsodium"
+    if ! pkg-config --exists 'libsodium >= 1.0.21'; then
+        warn "libsodium $(pkg-config --modversion libsodium) は 1.0.21 未満です（CVE-2025-69277）。配布ビルドでは 1.0.21 以上を推奨します。"
+    fi
     info "cargo:       $(cargo --version)"
     info "libsodium:   $(pkg-config --modversion libsodium)"
 fi
@@ -221,7 +226,11 @@ if [[ "$OPT_SKIP_DMG" = false ]]; then
     info "create-dmg:  $(command -v create-dmg)"
 fi
 if [[ "$OPT_NOTARIZE" = true ]]; then
-    info "公証:        する（チーム: ${APPLE_TEAM_ID}）"
+    if [[ -n "${NOTARY_KEYCHAIN_PROFILE:-}" ]]; then
+        info "公証:        する（キーチェーンプロファイル: ${NOTARY_KEYCHAIN_PROFILE}）"
+    else
+        info "公証:        する（チーム: ${APPLE_TEAM_ID}）"
+    fi
 fi
 
 # ──────────────────────────────────────────────
@@ -538,9 +547,16 @@ fi
 if [[ "$OPT_NOTARIZE" = true ]]; then
     info "DMG を公証に提出中（数分かかります）..."
     # 却下されたときも ID と状態を表示できるよう、終了コードではなく JSON の status で判定する。
-    NOTARY_JSON=$(xcrun notarytool submit "$DMG_NAME" \
-        --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
-        --wait --output-format json) || true
+    # キーチェーンプロファイル（NOTARY_KEYCHAIN_PROFILE）が指定されていればプロセス引数にパスワードを出さない。
+    if [[ -n "${NOTARY_KEYCHAIN_PROFILE:-}" ]]; then
+        NOTARY_JSON=$(xcrun notarytool submit "$DMG_NAME" \
+            --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" \
+            --wait --output-format json) || true
+    else
+        NOTARY_JSON=$(xcrun notarytool submit "$DMG_NAME" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" \
+            --wait --output-format json) || true
+    fi
     notary_field() {
         python3 -c 'import json, sys
 try:

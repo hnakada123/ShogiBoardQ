@@ -4,6 +4,7 @@
 #include "josekibookmergedialog.h"
 #include "josekibook.h"
 
+#include "automationmeta.h"
 #include "dialogfontscale.h"
 #include "josekisettings.h"
 
@@ -30,8 +31,10 @@ JosekiBookMergeDialog::JosekiBookMergeDialog(const QString &directory, QWidget *
 
     m_path = new QLineEdit(this);
     m_path->setObjectName(QStringLiteral("josekiBookMergePath"));
+    AutomationMeta::setAccess(m_path, AutomationMeta::Access::Forbidden);
     auto *browseButton = new QPushButton(tr("参照..."), this);
     browseButton->setObjectName(QStringLiteral("josekiBookMergeBrowse"));
+    AutomationMeta::setAccess(browseButton, AutomationMeta::Access::Forbidden);
     auto *pathRow = new QHBoxLayout;
     pathRow->addWidget(m_path, 1);
     pathRow->addWidget(browseButton);

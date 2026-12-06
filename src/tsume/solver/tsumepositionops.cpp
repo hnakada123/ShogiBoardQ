@@ -33,8 +33,9 @@ bool findMoveByUsi(const shogi::Position& pos, const std::vector<shogi::Move>& m
 
 MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& usiMoves)
 {
+    constexpr qsizetype kMaxMateLinePlies = 9999;
     MateLineCheck out;
-    if (usiMoves.isEmpty() || usiMoves.size() % 2 != 1) return out;
+    if (usiMoves.isEmpty() || usiMoves.size() % 2 != 1 || usiMoves.size() > kMaxMateLinePlies) return out;
     const Color attacker = start.side_to_move();
     const Color defender = shogi::opposite(attacker);
     if (start.find_king(defender) < 0 || start.is_in_check(defender)) return out;

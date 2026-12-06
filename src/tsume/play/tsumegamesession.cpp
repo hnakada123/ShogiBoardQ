@@ -386,8 +386,9 @@ void TsumeGameSession::searchFinished(const shogi::TsumeResult& result)
         return;
     }
     auto reply = result.move;
-    if (!reply.is_valid()) {
-        // 最終手でまだ応手がある場合（残り0手）、盤上に逃れを示す。
+    if (!reply.is_valid() || !m_position.is_legal_move(reply)) {
+        // 最終手でまだ応手がある場合（残り0手）や置換表不一致時は盤上の合法手から選ぶ。
+        reply = shogi::Move{};
         const auto legal = m_position.generate_legal_moves();
         if (!legal.empty()) reply = legal.front();
     }

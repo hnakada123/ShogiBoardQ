@@ -4,6 +4,7 @@
 #include "byoyomisoundsettingsdialog.h"
 
 #include "appsettings.h"
+#include "automationmeta.h"
 #include "dialogfontscale.h"
 
 #include <QDialogButtonBox>
@@ -39,7 +40,9 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
     m_voiceDirEdit = new QLineEdit(voiceDir, this);
     m_voiceDirEdit->setObjectName(QStringLiteral("byoyomiVoiceDir"));
     m_voiceDirEdit->setPlaceholderText(tr("（内蔵の対局時計音を使用）"));
+    AutomationMeta::setAccess(m_voiceDirEdit, AutomationMeta::Access::Forbidden);
     auto* browseButton = new QPushButton(tr("参照…"), this);
+    AutomationMeta::setAccess(browseButton, AutomationMeta::Access::Forbidden);
     auto* clearButton = new QPushButton(tr("クリア"), this);
 
     auto* dirRow = new QHBoxLayout;

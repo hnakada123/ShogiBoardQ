@@ -15,6 +15,21 @@
 #include <QFileDialog>
 #include <QSignalBlocker>
 
+namespace {
+void wipeString(QString& text)
+{
+    if (!text.isEmpty()) {
+        auto* bytes = reinterpret_cast<volatile char*>(text.data());
+        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
+        for (size_t i = 0; i < byteCount; ++i) {
+            bytes[i] = 0;
+        }
+    }
+    text.clear();
+    text.squeeze();
+}
+} // namespace
+
 CsaGameDialog::CsaGameDialog(QWidget *parent)
     : AppDialog(parent)
     , ui(std::make_unique<Ui::CsaGameDialog>())
@@ -55,7 +70,10 @@ CsaGameDialog::CsaGameDialog(QWidget *parent)
     else ui->lineEditPassword->setFocus();
 }
 
-CsaGameDialog::~CsaGameDialog() = default;
+CsaGameDialog::~CsaGameDialog()
+{
+    clearPassword();
+}
 
 // シグナル・スロットの接続を行う
 void CsaGameDialog::connectSignalsAndSlots()
@@ -99,6 +117,7 @@ void CsaGameDialog::connectSignalsAndSlots()
 
 void CsaGameDialog::refreshChoices()
 {
+    clearPassword();
     {
         // 履歴の再設定で入力欄を書き換えないよう、選択変更の通知を止める
         const QSignalBlocker engineBlocker(m_engineSelector);
@@ -108,6 +127,28 @@ void CsaGameDialog::refreshChoices()
         populateUIWithServerHistory();
     }
     updateFormState();
+}
+
+void CsaGameDialog::clearPassword()
+{
+    if (!ui) return;
+    const QSignalBlocker pwBlocker(ui->lineEditPassword);
+    const QSignalBlocker showBlocker(ui->checkBoxShowPassword);
+    QString current = ui->lineEditPassword->text();
+    const qsizetype len = current.size();
+    wipeString(current);
+    if (len > 0) {
+        ui->lineEditPassword->setText(QString(len, QLatin1Char('\0')));
+    }
+    ui->lineEditPassword->clear();
+    ui->checkBoxShowPassword->setChecked(false);
+    ui->lineEditPassword->setEchoMode(QLineEdit::Password);
+}
+
+void CsaGameDialog::reject()
+{
+    clearPassword();
+    AppDialog::reject();
 }
 
 void CsaGameDialog::populateAutoSaveFormats()

@@ -200,6 +200,13 @@ std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error)
     }
     QList<UsenLine> lines;
     const QList<QStringView> parts = usen.mid(tilde + 1).split(QLatin1Char('~'), Qt::SkipEmptyParts);
+    // 本譜 + 変化数の上限（ParseContext::kMaxVariations + 1 と揃える）
+    constexpr qsizetype kMaxUsenLines = 50'001;
+    if (parts.size() > kMaxUsenLines) {
+        if (error) *error = QStringLiteral("Too many variations in the record");
+        return std::nullopt;
+    }
+    lines.reserve(parts.size());
     for (const QStringView part : parts) {
         std::optional<UsenLine> line = decodeLine(part, error);
         if (!line) return std::nullopt;

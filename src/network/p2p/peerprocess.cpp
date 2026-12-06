@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QMetaObject>
 #include <QPointer>
 #include <QProcessEnvironment>
 #include <QTimer>
@@ -18,6 +19,8 @@
 namespace {
 
 constexpr qsizetype kMaxStderrBytes = 64 * 1024;
+constexpr int kMaxMessagesPerTurn = 64;
+constexpr qsizetype kCompactThreshold = 64 * 1024;
 constexpr int kStopStepMs = 2000;
 /// hello の応答が来るまでの上限（権限の制限は起動直後に掛けるので短い）
 constexpr int kHelloTimeoutMs = 10000;
@@ -76,8 +79,8 @@ PeerProcess::~PeerProcess()
 
 QString PeerProcess::executablePath()
 {
-#ifndef QT_NO_DEBUG
-    // 開発用の差し替えはデバッグビルドだけ（実装仕様 10.4節）
+#ifdef SBQ_ENABLE_P2P_PEER_OVERRIDE
+    // 開発用の差し替えは明示的な CMake オプション（ENABLE_P2P_PEER_OVERRIDE=ON・非 Release）でのみ有効（L6）
     const QString overridePath = qEnvironmentVariable("SHOGIBOARDQ_PEER_EXECUTABLE");
     if (!overridePath.isEmpty()) return QFileInfo(overridePath).absoluteFilePath();
 #endif
@@ -110,6 +113,8 @@ void PeerProcess::start(PeerConfinement::Reach reach)
     m_failed = false;
     m_terminateSent = false;
     m_buffer.clear();
+    m_bufferOffset = 0;
+    m_drainScheduled = false;
     m_stderr.clear();
     m_pending.clear();
     m_sandbox = PeerIpc::Sandbox();
@@ -206,20 +211,55 @@ quint64 PeerProcess::send(const PeerIpc::Request& request)
 void PeerProcess::onReadyReadStdout()
 {
     if (!m_process || m_failed) return;
+    if (m_bufferOffset > 0 && m_bufferOffset >= m_buffer.size()) {
+        m_buffer.clear();
+        m_bufferOffset = 0;
+    }
     m_buffer.append(m_process->readAllStandardOutput());
+    drainStdout();
+}
+
+void PeerProcess::onDrainStdout()
+{
+    m_drainScheduled = false;
+    drainStdout();
+}
+
+void PeerProcess::drainStdout()
+{
+    if (!m_process || m_failed) return;
     // 知らせの受け手がイベントループを回すと、その間にこのオブジェクトが消えることがある（受け手は待たない知らせを
     // 使うが、念のため）。消えた後と、違反で失敗した後は、残りを読まない
     const QPointer<PeerProcess> self(this);
+    int processed = 0;
+    bool morePending = false;
     while (m_process && !m_failed) {
+        if (processed >= kMaxMessagesPerTurn) {
+            morePending = (m_buffer.size() - m_bufferOffset) >= 4;
+            break;
+        }
         QByteArray json;
-        const PeerIpc::Framing framing = PeerIpc::takeMessage(m_buffer, &json);
+        const PeerIpc::Framing framing = PeerIpc::takeMessage(m_buffer, m_bufferOffset, &json);
         if (framing == PeerIpc::Framing::Incomplete) break;
         if (framing == PeerIpc::Framing::Violation) {
             fail(Failure::ProtocolViolation, QStringLiteral("message length out of range"));
             return;
         }
+        ++processed;
         handleMessage(json);
         if (!self) return;
+    }
+    if (!self) return;
+    if (m_bufferOffset >= m_buffer.size()) {
+        m_buffer.clear();
+        m_bufferOffset = 0;
+    } else if (m_bufferOffset >= kCompactThreshold && m_bufferOffset * 2 >= m_buffer.size()) {
+        m_buffer.remove(0, m_bufferOffset);
+        m_bufferOffset = 0;
+    }
+    if (morePending && m_process && !m_failed && !m_drainScheduled) {
+        m_drainScheduled = true;
+        QMetaObject::invokeMethod(this, &PeerProcess::onDrainStdout, Qt::QueuedConnection);
     }
 }
 
@@ -249,13 +289,16 @@ void PeerProcess::handleMessage(const QByteArray& json)
         return;
     }
 
-    // 送っていない・応答済みの要求への応答は違反。取り消した要求の応答は黙って捨てる
+    // 送っていない・応答済みの要求への応答はすべてプロトコル違反として扱う（L4）
     if (in->requestId == 0 || in->requestId >= m_nextRequestId) {
         fail(Failure::ProtocolViolation, QStringLiteral("response to unknown request"));
         return;
     }
     const auto it = m_pending.find(in->requestId);
-    if (it == m_pending.end()) return;
+    if (it == m_pending.end()) {
+        fail(Failure::ProtocolViolation, QStringLiteral("duplicate response for request %1").arg(in->requestId));
+        return;
+    }
     const PeerIpc::Method method = it.value();
     m_pending.erase(it);
 
@@ -353,6 +396,8 @@ void PeerProcess::resetProcess()
     m_process->deleteLater();
     m_process = nullptr;
     m_buffer.clear();
+    m_bufferOffset = 0;
+    m_drainScheduled = false;
     // プロセスが終わった後に手放す（Windows では、ジョブを閉じると動いている通信プロセスが終わる）
     m_confinement.reset();
 }

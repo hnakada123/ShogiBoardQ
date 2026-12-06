@@ -95,8 +95,9 @@ void TsumeLineReplay::setLine(const QStringList& moves)
     m_moves.clear();
     m_steps.clear();
     ++m_lineRevision;
+    constexpr qsizetype kMaxReplayPlies = 9999;
     shogi::Position position;
-    if (moves.isEmpty() || !position.set_sfen(m_sfen.toStdString(), true)) return;
+    if (moves.isEmpty() || moves.size() > kMaxReplayPlies || !position.set_sfen(m_sfen.toStdString(), true)) return;
     m_steps.reserve(moves.size() + 1);
     m_steps.append(Step{QString::fromStdString(position.to_sfen()), false});
     for (const QString& move : moves) {

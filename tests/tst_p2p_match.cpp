@@ -1777,6 +1777,30 @@ private slots:
         pair.clock.ms += 1;
         QVERIFY(black.match->hasMyTurnRunOutOfTime(1000));
     }
+
+    /// 未承認着手の待ち中に相手から届く新規の引き分け申し出は断られる（監査 2026-12-06 M11）
+    void pendingMoveDeclinesNewOpponentOffer()
+    {
+        Pair pair;
+        pair.negotiateAndStart();
+        Side& black = pair.black();
+        Side& white = pair.white();
+        pair.clock.ms += 1000;
+        QCOMPARE(black.match->playMove(UsiMove::fromString(u"7g7f")), Match::MoveError::None);
+        (void)black.match->takeOutgoing();
+        // 先手の着手が承認される前に、後手から新規に引き分けを申し出る
+        QCOMPARE(white.match->offer(Cause::AgreedDraw), Match::OfferResult::Sent);
+        const std::vector<Frame> offerFrames = white.match->takeOutgoing();
+        for (const Frame& f : offerFrames) black.match->receive(f);
+        QVERIFY(!black.match->hasPendingOffer());
+        const std::vector<Frame> replies = black.match->takeOutgoing();
+        QVERIFY(!replies.empty());
+        for (const Frame& f : replies) white.match->receive(f);
+        const std::vector<MatchEvent> whiteEvents = white.match->takeEvents();
+        QVERIFY(std::any_of(whiteEvents.begin(), whiteEvents.end(), [](const MatchEvent& e) {
+            return e.type == MatchEvent::Type::ProposalDeclined;
+        }));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

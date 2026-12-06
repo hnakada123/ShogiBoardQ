@@ -98,7 +98,7 @@ public:
 
     /// 鍵のファイルの中身を読んで鍵を取り出す（試験と unlock の本体。GUI スレッドの外で呼べる）
     static std::shared_ptr<P2p::SecureBytes> decryptFile(const QByteArray& fileBytes, const QString& passphrase,
-                                                         Failure* failure);
+                                                         Failure* failure, bool allowPlain = true);
     /// 種から鍵のファイルを作る（passphrase が空なら暗号化しない形。GUI スレッドの外で呼べる）
     static QByteArray encryptFile(const P2p::SecureBytes& seed, const QString& passphrase, quint64 opsLimit,
                                   quint64 memLimitBytes);

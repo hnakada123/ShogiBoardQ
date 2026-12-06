@@ -72,8 +72,33 @@ std::optional<EngineOption> UsiProtocolMachine::reportedOption(const QString& na
 // 内部ヘルパ
 // ============================================================
 
-QString UsiProtocolMachine::formatSetOption(const QString& name, const QString& value)
+namespace {
+bool containsAsciiControl(QStringView text)
 {
+    for (const QChar ch : text) {
+        const ushort u = ch.unicode();
+        if (u < 0x20 || u == 0x7F) return true;
+    }
+    return false;
+}
+} // namespace
+
+bool UsiProtocolMachine::isValidOptionName(QStringView name)
+{
+    if (name.isEmpty() || containsAsciiControl(name)) return false;
+    if (name.contains(QLatin1String(" value ")) || name.endsWith(QLatin1String(" value"))
+        || name.startsWith(QLatin1String("value ")) || name == QLatin1String("value")) {
+        return false;
+    }
+    return true;
+}
+
+std::optional<QString> UsiProtocolMachine::formatSetOption(const QString& name, const QString& value)
+{
+    if (!isValidOptionName(name) || containsAsciiControl(value)) {
+        qCWarning(lcEngine) << "Rejected unsafe USI setoption:" << name;
+        return std::nullopt;
+    }
     return QStringLiteral("setoption name ") + name + QStringLiteral(" value ") + value;
 }
 
@@ -102,22 +127,30 @@ void UsiProtocolMachine::appendConfiguredOptions(UsiEffects& effects) const
             continue;
         }
         if (option.button) {
+            if (!isValidOptionName(option.name)) {
+                qCWarning(lcEngine) << "Rejected unsafe USI button option:" << option.name;
+                continue;
+            }
             effects.push_back(UsiEffectSendCommand{QStringLiteral("setoption name ") + option.name});
-        } else {
-            effects.push_back(UsiEffectSendCommand{formatSetOption(option.name, option.value)});
+        } else if (const auto cmd = formatSetOption(option.name, option.value)) {
+            effects.push_back(UsiEffectSendCommand{*cmd});
         }
     }
 
     for (const auto& option : std::as_const(m_sessionOptions)) {
         if (m_reportedOptions.contains(option.first)) {
-            effects.push_back(UsiEffectSendCommand{formatSetOption(option.first, option.second)});
+            if (const auto cmd = formatSetOption(option.first, option.second)) {
+                effects.push_back(UsiEffectSendCommand{*cmd});
+            }
         }
     }
 
     const QString ponder = QLatin1String(EngineProfileStore::kPonderOptionName);
     if (m_launchOptions.sendUnreportedPonder || m_reportedOptions.contains(ponder)) {
-        effects.push_back(UsiEffectSendCommand{
-            formatSetOption(ponder, m_launchOptions.ponderEnabled ? QStringLiteral("true") : QStringLiteral("false"))});
+        if (const auto cmd = formatSetOption(
+                ponder, m_launchOptions.ponderEnabled ? QStringLiteral("true") : QStringLiteral("false"))) {
+            effects.push_back(UsiEffectSendCommand{*cmd});
+        }
     }
 }
 
@@ -326,7 +359,9 @@ bool UsiProtocolMachine::startResolvedSearch(const UsiSearchRequest& request, co
         effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
     }
     for (const auto& option : std::as_const(request.options)) {
-        effects.push_back(UsiEffectSendCommand{formatSetOption(option.first, option.second)});
+        if (const auto cmd = formatSetOption(option.first, option.second)) {
+            effects.push_back(UsiEffectSendCommand{*cmd});
+        }
     }
 
     UsiStateSearching next;
@@ -516,6 +551,8 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
 UsiEffects UsiProtocolMachine::sendSetOption(const QString& name, const QString& value)
 {
     UsiEffects effects;
+    const auto cmd = formatSetOption(name, value);
+    if (!cmd) return effects;
     if (auto* starting = std::get_if<UsiStateStartingProcess>(&m_state)) {
         starting->pending.options.append({name, value});
         return effects;
@@ -525,7 +562,7 @@ UsiEffects UsiProtocolMachine::sendSetOption(const QString& name, const QString&
         return effects;
     }
     if (isInitialized()) {
-        effects.push_back(UsiEffectSendCommand{formatSetOption(name, value)});
+        effects.push_back(UsiEffectSendCommand{*cmd});
     }
     return effects;
 }
@@ -664,7 +701,9 @@ void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
         effects.push_back(UsiEffectArmTimer{0});
         effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
         for (const auto& opt : std::as_const(pending.options)) {
-            effects.push_back(UsiEffectSendCommand{formatSetOption(opt.first, opt.second)});
+            if (const auto cmd = formatSetOption(opt.first, opt.second)) {
+                effects.push_back(UsiEffectSendCommand{*cmd});
+            }
         }
         for (const QString& cmd : std::as_const(pending.consoleCommands)) {
             effects.push_back(UsiEffectSendCommand{cmd});

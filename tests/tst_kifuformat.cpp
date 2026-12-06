@@ -98,8 +98,9 @@ private slots:
         QTest::newRow("jkf") << "jkf" << QByteArray("{}") << int(F::Jkf);
         QTest::newRow("usen") << "usen" << QByteArray("~0.7ku.") << int(F::Usen);
         QTest::newRow("sfen") << "sfen" << QByteArray("position startpos moves 7g7f") << int(F::Usi);
-        // JKF は .json で配布されることも多い
+        // JKF は .json で配布されることも多い。中身が KIF らしく見えても .json は常に JKF として扱う（監査 2026-12-06 A4）
         QTest::newRow("json-jkf") << "json" << QByteArray("{\"header\":{},\"moves\":[{}]}") << int(F::Jkf);
+        QTest::newRow("json-non-jkf-forced") << "json" << QByteArray("{\"token\":\"secret\"}\n手数----\n") << int(F::Jkf);
         QTest::newRow("txt-csa") << "txt" << QByteArray("V2.2\nPI\n+\n+7776FU\n") << int(F::Csa);
         QTest::newRow("txt-kif") << "txt" << kif << int(F::Kif);
     }

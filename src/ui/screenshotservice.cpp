@@ -60,23 +60,24 @@ QString ScreenshotService::captureWidget(QWidget* widget, const QString& context
 
 QString ScreenshotService::saveCapture(const QImage& image, const QString& context)
 {
-    QDir dir(m_outputDir);
-    if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
+    if (!AppPaths::ensurePrivateDirectory(m_outputDir)) {
         qCWarning(lcUi) << "ScreenshotService: failed to create directory" << m_outputDir;
         return {};
     }
+    const QDir dir(m_outputDir);
 
     QImage output = image;
     if (output.width() > kMaxWidth) {
         output = output.scaledToWidth(kMaxWidth, Qt::SmoothTransformation);
     }
 
-    QString filePath = dir.filePath(generateFilename(context));
+    const QString filePath = dir.filePath(generateFilename(context));
     QString writeError;
     if (!ImageFileWriter::write(output, filePath, QStringLiteral("png"), &writeError)) {
         qCWarning(lcUi) << "ScreenshotService: failed to write" << filePath << writeError;
         return {};
     }
+    AppPaths::restrictToOwner(filePath);
 
     qCDebug(lcUi) << "ScreenshotService: captured" << filePath
                   << "(" << output.width() << "x" << output.height() << ")";
@@ -86,11 +87,17 @@ QString ScreenshotService::saveCapture(const QImage& image, const QString& conte
 QString ScreenshotService::generateFilename(const QString& context)
 {
     const QString timestamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss_zzz"));
-    // ファイル名に使えない文字は置き換える
-    QString safe = context;
+    // ファイル名に使えない文字・制御文字・BiDi 制御文字は置き換える
+    QString safe;
+    safe.reserve(context.size());
     static const QString forbidden = QStringLiteral("/\\:*?\"<>| ");
-    for (QChar& ch : safe) {
-        if (forbidden.contains(ch)) ch = QLatin1Char('_');
+    for (const QChar ch : context) {
+        const ushort u = ch.unicode();
+        const bool isControl = (u < 0x20U) || (u == 0x7FU) || (u >= 0x80U && u <= 0x9FU);
+        const bool isBidi = (u == 0x200EU || u == 0x200FU || (u >= 0x202AU && u <= 0x202EU)
+                             || (u >= 0x2066U && u <= 0x2069U) || u == 0x061CU);
+        if (isControl || isBidi) continue;
+        safe.append(forbidden.contains(ch) ? QLatin1Char('_') : ch);
     }
     if (safe.isEmpty()) return timestamp + QStringLiteral(".png");
     return timestamp + QStringLiteral("_") + safe.left(60) + QStringLiteral(".png");

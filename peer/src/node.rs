@@ -44,7 +44,7 @@ mod reservations;
 mod streams;
 
 use self::core::PeerCore;
-use self::internal::Internal;
+use self::internal::{InboundStream, Internal};
 
 /// 宛先を覚えるピアの上限
 const MAX_ADDR_BOOK_PEERS: usize = 64;
@@ -107,7 +107,11 @@ pub(crate) struct PlayerRuntime {
     writer_tasks: JoinSet<()>,
     /// 協力ノードの待ち合わせ削除タスク（終了時に短時間だけ完了を待つ）
     delete_tasks: JoinSet<()>,
-    pending_streams: Option<(mpsc::Receiver<ConnEvent>, mpsc::Receiver<Internal>)>,
+    pending_streams: Option<(
+        mpsc::Receiver<ConnEvent>,
+        mpsc::Receiver<Internal>,
+        mpsc::Receiver<InboundStream>,
+    )>,
 }
 
 /// 標準入力を読み続けるタスク。終端・違反もチャンネル経由で主ループへ伝え、タスク内で exit しない
@@ -243,7 +247,11 @@ struct PreparedRuntime {
     internal: mpsc::Sender<Internal>,
     accept_gate: Arc<streams::AcceptGate>,
     tasks: JoinSet<()>,
-    pending_streams: (mpsc::Receiver<ConnEvent>, mpsc::Receiver<Internal>),
+    pending_streams: (
+        mpsc::Receiver<ConnEvent>,
+        mpsc::Receiver<Internal>,
+        mpsc::Receiver<InboundStream>,
+    ),
 }
 
 impl PlayerRuntime {
@@ -321,6 +329,7 @@ impl PlayerRuntime {
 
         let (conn_tx, conn_rx) = mpsc::channel(CONN_EVENT_CHANNEL_CAPACITY);
         let (internal_tx, internal_rx) = mpsc::channel(INTERNAL_CHANNEL_CAPACITY);
+        let (inbound_tx, inbound_rx) = mpsc::channel(streams::MAX_PENDING_STREAMS);
         let mut control = swarm.behaviour().game.new_control();
         let accept_gate = Arc::new(streams::AcceptGate::default());
         let incoming = control
@@ -328,7 +337,7 @@ impl PlayerRuntime {
             .map_err(|e| IpcError::new(ErrorCode::Internal, e.to_string()))?;
 
         let mut tasks = JoinSet::new();
-        tasks.spawn(streams::accept_task(incoming, internal_tx.clone(), accept_gate.clone()));
+        tasks.spawn(streams::accept_task(incoming, inbound_tx, accept_gate.clone()));
 
         let mut core = PeerCore::new(local_peer, spec, policy);
         core.connect_nodes(&mut swarm, &p.bootstrap);
@@ -342,7 +351,7 @@ impl PlayerRuntime {
             internal: internal_tx,
             accept_gate,
             tasks,
-            pending_streams: (conn_rx, internal_rx),
+            pending_streams: (conn_rx, internal_rx, inbound_rx),
         })
     }
 
@@ -375,7 +384,7 @@ impl PlayerRuntime {
 
     /// 主ループ。shutdown・EOF・違反・標準出力閉鎖のいずれも構造化 ExitCode で返る
     async fn run_loop(&mut self, req_rx: &mut mpsc::Receiver<StdinEvent>) -> ExitCode {
-        let Some((mut conn_events, mut internal)) = self.pending_streams.take() else {
+        let Some((mut conn_events, mut internal, mut inbound)) = self.pending_streams.take() else {
             return ExitCode::SUCCESS;
         };
         if !self.out.drain().await {
@@ -394,6 +403,7 @@ impl PlayerRuntime {
                 },
                 Some(event) = conn_events.recv(), if frame_ready => self.on_conn_event(event),
                 Some(event) = internal.recv() => self.on_internal(event),
+                Some(stream) = inbound.recv() => self.on_inbound_stream(stream),
                 _ = tick.tick() => self.on_tick(),
             }
             // 閉じた接続を知らせる（つなぎ始められなかった接続は、番号を返す応答の後になる）

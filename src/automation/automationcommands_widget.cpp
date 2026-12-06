@@ -141,6 +141,8 @@ void AutomationCommands::registerWidgetCommands(AutomationDispatcher& dispatcher
         if (widget->window() != AutomationWidgets::requireWindow(context,
                 params.value(QStringLiteral("target")).toString()))
             throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Widget belongs to another window"));
+        // Forbidden/Sensitive/非表示/無効/モーダル遮断の検査を先に実行し、値の妥当性エラーで状態を漏洩させない（M5）
+        AutomationWidgets::requireInteractive(widget, false, true);
         if (params.value(QStringLiteral("submit")).toBool() && !qobject_cast<QLineEdit*>(widget))
             throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("submit requires a line edit"));
         // 型ごとの検査と書き方は AutomationWidgetAdapters の表

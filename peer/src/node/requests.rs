@@ -87,6 +87,11 @@ fn parse_conn(text: &str) -> Result<u64, IpcError> {
     ipc::parse_u64(text).ok_or_else(|| IpcError::invalid_request("invalid connection"))
 }
 
+/// IPC の privateAddresses に載せて安全な印字可能 ASCII・長さ上限内か（C++ 側 readInspectedInvite と整合）
+fn is_safe_ipc_addr_text(text: &str) -> bool {
+    !text.is_empty() && text.len() <= 256 && text.bytes().all(|b| (0x20..=0x7e).contains(&b))
+}
+
 fn format_inspect_result(
     profile: Profile,
     policy: &AddrPolicy,
@@ -95,12 +100,17 @@ fn format_inspect_result(
     expires_at: u64,
     addrs: &[Multiaddr],
 ) -> Response {
-    let usable = addrs.iter().filter(|a| policy.usable(a)).count();
-    let private: Vec<String> = if profile == Profile::Internet {
+    let target_peer = parse_peer_id(peer_id);
+    let usable = addrs
+        .iter()
+        .filter(|a| policy.usable_for(target_peer, a))
+        .count();
+    let private: Vec<String> = if profile == Profile::Internet && !policy.relay_only() {
         addrs
             .iter()
             .filter(|a| AddrPolicy::is_private(a))
             .map(ToString::to_string)
+            .filter(|text| is_safe_ipc_addr_text(text))
             .collect()
     } else {
         Vec::new()
@@ -213,7 +223,7 @@ impl PlayerRuntime {
         Ok(Reply::Later)
     }
 
-    fn finish_invite(&mut self, ready: ReadyInvite) -> Result<Response, IpcError> {
+    fn finish_invite(&mut self, mut ready: ReadyInvite) -> Result<Response, IpcError> {
         if ready.epoch != self.invite_epoch {
             self.delete_meets(ready.meet_slot.into_iter().collect());
             return Err(IpcError::new(ErrorCode::InvalidState, "invites were cancelled"));
@@ -222,8 +232,8 @@ impl PlayerRuntime {
             .add(ready.token, ready.code_key, ready.meet_slot, ready.expires_at);
         self.release_meets();
         Ok(Response::InviteCreated {
-            invite: ready.invite,
-            code: ready.code,
+            invite: std::mem::take(&mut ready.invite),
+            code: std::mem::take(&mut ready.code),
             expires_at: ready.expires_at,
             address_count: ready.address_count,
         })
@@ -243,7 +253,10 @@ impl PlayerRuntime {
         let mut addrs = Vec::new();
         for bytes in &inv.addrs {
             let a = Multiaddr::try_from(bytes.clone()).map_err(|_| IpcError::from(InviteError::Invalid))?;
-            addrs.push(addr::without_peer_id(&a));
+            let normalized = addr::without_peer_id(&a);
+            if addr::has_known_shape(&normalized) {
+                addrs.push(normalized);
+            }
         }
         Ok((inv, peer, addrs))
     }
@@ -372,13 +385,13 @@ impl PlayerRuntime {
         addrs: Vec<Multiaddr>,
         allow_private: bool,
     ) -> Result<Outbound, ipc::CloseReason> {
-        if allow_private && self.core.spec().profile == Profile::Internet {
+        if allow_private && self.core.spec().profile == Profile::Internet && !self.core.policy().relay_only() {
             for a in addrs.iter().filter(|a| AddrPolicy::is_private(a)) {
-                self.core.policy().allow_private(a);
+                self.core.policy().allow_private_for(Some(peer), a);
             }
         }
         let had_addrs = !addrs.is_empty();
-        let usable = self.core.policy().filter_addrs(addrs);
+        let usable = self.core.policy().filter_addrs_for(peer, addrs);
         if usable.is_empty() && !self.swarm.is_connected(&peer) {
             return Err(if self.core.policy().relay_only() && had_addrs {
                 ipc::CloseReason::NoRelayRoute

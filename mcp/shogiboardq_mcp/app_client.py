@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -105,6 +106,12 @@ class AppClient:
                 lambda: protocol, self.pipe_address(socket_path))
             writer = asyncio.StreamWriter(transport, protocol, reader, loop)
             return reader, writer
+        if hasattr(os, "getuid"):
+            st = os.stat(socket_path)
+            if not stat.S_ISSOCK(st.st_mode):
+                raise PermissionError(f"automation socket path is not a socket: {socket_path}")
+            if st.st_uid != os.getuid():
+                raise PermissionError(f"automation socket {socket_path} is not owned by the current user")
         return await asyncio.open_unix_connection(socket_path, limit=limit)
 
     async def connect(self) -> None:
@@ -143,6 +150,8 @@ class AppClient:
             if problem:
                 raise ToolError("app_unavailable", problem)
             cmd = [str(exe_path), "--automation", "--automation-socket", socket_path]
+            if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+                cmd.append("--automation-restricted")
             log.info("launching %s", " ".join(cmd))
             try:
                 self._launched = subprocess.Popen(  # noqa: S603 - path comes from the operator's environment

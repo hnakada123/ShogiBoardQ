@@ -98,18 +98,31 @@ QString convertToCsaTime(const QString& timeStr)
         QStringLiteral("^(\\d+(?:\\.\\d+)?)\\+(\\d+(?:\\.\\d+)?)\\+(\\d+(?:\\.\\d+)?)$"));
     if (reV30.match(timeStr).hasMatch()) return QStringLiteral("$TIME:%1").arg(timeStr);
 
-    // ほかのソフトの書式: "○分" や "○分○秒"
+    // ほかのソフトの書式: "○分" や "○分○秒"（大きすぎる値は加算・乗算前に上限で止める）
+    constexpr qint64 kMaxCsaMinutes = 60'000'000LL;
+    constexpr qint64 kMaxCsaSeconds = 365LL * 24 * 60 * 60;
     static const QRegularExpression reMinSec(QStringLiteral("(\\d+)分(?:(\\d+)秒)?"));
     if (const QRegularExpressionMatch m = reMinSec.match(timeStr); m.hasMatch()) {
-        const int minutes = m.captured(1).toInt();
-        const int seconds = m.captured(2).isEmpty() ? 0 : m.captured(2).toInt();
+        bool minOk = false;
+        const qint64 rawMin = m.captured(1).toLongLong(&minOk);
+        const qint64 minutes = minOk ? qBound(qint64(0), rawMin, kMaxCsaMinutes) : kMaxCsaMinutes;
+        qint64 seconds = 0;
+        if (!m.captured(2).isEmpty()) {
+            bool secOk = false;
+            const qint64 rawSec = m.captured(2).toLongLong(&secOk);
+            seconds = secOk ? qBound(qint64(0), rawSec, kMaxCsaSeconds) : kMaxCsaSeconds;
+        }
         return QStringLiteral("$TIME:%1+0+0").arg(minutes * 60 + seconds);
     }
 
     // 秒読みだけ: "○秒"
     static const QRegularExpression reSec(QStringLiteral("(\\d+)秒"));
-    if (const QRegularExpressionMatch m = reSec.match(timeStr); m.hasMatch())
-        return QStringLiteral("$TIME:0+%1+0").arg(m.captured(1).toInt());
+    if (const QRegularExpressionMatch m = reSec.match(timeStr); m.hasMatch()) {
+        bool secOk = false;
+        const qint64 rawSec = m.captured(1).toLongLong(&secOk);
+        const qint64 seconds = secOk ? qBound(qint64(0), rawSec, kMaxCsaSeconds) : kMaxCsaSeconds;
+        return QStringLiteral("$TIME:0+%1+0").arg(seconds);
+    }
 
     // 既知の書式でない値はそのまま残すので、1行にしてから書く（改行が残ると別の CSA の行になる。セキュリティ監査 V13）
     return QStringLiteral("$TIME_LIMIT:%1").arg(KifuExportCommon::singleLine(timeStr));

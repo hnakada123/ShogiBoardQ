@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import time
 
 import pytest
 
 from shogiboardq_mcp.app_client import AppClient, AppError
 from shogiboardq_mcp.errors import ToolError
+from shogiboardq_mcp.jobs import Job, JobManager, MAX_RETAINED_JOBS, MAX_STDERR_LINE_CHARS
+from shogiboardq_mcp import paths as mcp_paths
 from shogiboardq_mcp.server import check_arguments, require_unrestricted_ui, with_defaults
 from shogiboardq_mcp.tooldefs import ALL_TOOLS, UNRESTRICTED_TOOLS
 
@@ -24,6 +27,19 @@ pytestmark = pytest.mark.anyio
     ("select_menu_action", {"widget": "recentFiles", "path": [0]}),
     # The clipboard holds what the user copied in other applications (passwords included).
     ("get_clipboard", {}),
+    # Audit 2026-12-06 (A3/A4): all generic GUI control, UI inspection, screenshot, and board click tools
+    ("click_board_square", {"file": 7, "rank": 7}),
+    ("configure_dock", {"widget": "recordDock", "geometry": {"width": 300}}),
+    ("show_dock", {"widget": "recordDock"}),
+    ("close_dialog", {"target": "QDialog"}),
+    ("menu_favorites", {}),
+    ("get_widget_text", {}),
+    ("list_menu_actions", {"widget": "menuFile"}),
+    ("capture_screenshot", {}),
+    ("click_branch_node", {"id": 0}),
+    ("list_actions", {}),
+    ("list_docks", {}),
+    ("list_dialogs", {}),
 ])
 async def test_restricted_gui_rejects_before_connecting(monkeypatch, tool, args):
     monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
@@ -58,6 +74,7 @@ async def test_engine_executable_cannot_be_chosen(monkeypatch, app_path, tmp_pat
         "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config"),
         "SHOGIBOARDQ_DATA_HOME": str(tmp_path / "data"),
         "SHOGIBOARDQ_QUIT_APP_ON_EXIT": "1",
+        "SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI": "1",
         "QT_QPA_PLATFORM": "offscreen",
     }.items():
         monkeypatch.setenv(key, value)
@@ -149,6 +166,7 @@ async def test_protected_password_cannot_be_revealed(monkeypatch, app_path, tmp_
         "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config"),
         "SHOGIBOARDQ_DATA_HOME": str(tmp_path / "data"),
         "SHOGIBOARDQ_QUIT_APP_ON_EXIT": "1",
+        "SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI": "1",
         "QT_QPA_PLATFORM": "offscreen",
     }.items():
         monkeypatch.setenv(key, value)
@@ -179,3 +197,97 @@ async def test_protected_password_cannot_be_revealed(monkeypatch, app_path, tmp_
         await client.call("dialog.close", {"target": target})
     finally:
         await client.shutdown()
+
+
+async def test_restricted_mode_blocks_gui_rpc_at_socket_level(monkeypatch, app_path, tmp_path):
+    # Without SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1, AppClient launches with --automation-restricted
+    # so generic GUI RPC methods are not even registered on the socket (audit 2026-12-06 M15).
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    for key, value in {
+        "SHOGIBOARDQ_EXECUTABLE": str(app_path),
+        "SHOGIBOARDQ_AUTOMATION_SOCKET": str(tmp_path / "a.sock"),
+        "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config"),
+        "SHOGIBOARDQ_DATA_HOME": str(tmp_path / "data"),
+        "SHOGIBOARDQ_QUIT_APP_ON_EXIT": "1",
+        "QT_QPA_PLATFORM": "offscreen",
+    }.items():
+        monkeypatch.setenv(key, value)
+    client = AppClient()
+    try:
+        state = await client.call("app.state")
+        assert "current_ply" in state
+        for method, params in [
+            ("action.trigger", {"name": "actionCSA"}),
+            ("widget.text", {}),
+            ("board.click", {"file": 7, "rank": 7}),
+            ("dock.configure", {"name": "recordDock", "width": 300}),
+            ("dialog.list", {}),
+        ]:
+            with pytest.raises(AppError) as error:
+                await client.call(method, params)
+            assert error.value.rpc_code == -32601, method
+    finally:
+        await client.shutdown()
+
+
+async def test_nul_bytes_and_windows_special_paths_rejected(monkeypatch, app_path, tmp_path):
+    # Audit 2026-12-06 A5/M17: NUL bytes, Windows ADS, and reserved device names are rejected.
+    with pytest.raises(ToolError) as nul_err:
+        mcp_paths._require_absolute("/tmp/a\x00b.kif", "path")
+    assert nul_err.value.code == "invalid_argument"
+
+    for bad_win in (
+        r"C:\records\game.kif:secret",
+        r"C:\records\CON.kif",
+        r"C:\records\NUL",
+        r"C:\records\COM1.txt",
+        r"C:\records\aux .kif",
+    ):
+        with pytest.raises(ToolError) as win_err:
+            mcp_paths._check_windows_path(bad_win, "path", windows=True)
+        assert win_err.value.code == "invalid_argument", bad_win
+
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    for key, value in {
+        "SHOGIBOARDQ_EXECUTABLE": str(app_path),
+        "SHOGIBOARDQ_AUTOMATION_SOCKET": str(tmp_path / "a.sock"),
+        "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config"),
+        "SHOGIBOARDQ_DATA_HOME": str(tmp_path / "data"),
+        "SHOGIBOARDQ_QUIT_APP_ON_EXIT": "1",
+        "QT_QPA_PLATFORM": "offscreen",
+    }.items():
+        monkeypatch.setenv(key, value)
+    client = AppClient()
+    try:
+        with pytest.raises(AppError) as err:
+            await client.call("kifu.load", {"path": str(tmp_path / "a\x00b.kif")})
+        assert err.value.code == "invalid_argument"
+        with pytest.raises(AppError) as sfen_err:
+            await client.call("position.set", {"sfen": "startpos\x00extra"})
+        assert sfen_err.value.code == "invalid_argument"
+    finally:
+        await client.shutdown()
+
+
+async def test_job_manager_evicts_excess_jobs_and_drains_long_stderr():
+    # Audit 2026-12-06 M16: bounded retained jobs and fixed-chunk stderr draining.
+    mgr = JobManager()
+    now = time.monotonic()
+    for i in range(MAX_RETAINED_JOBS + 10):
+        j = Job(id=f"job-{i}", kind="test", args=[], summary={}, state="finished",
+                created_at=now - 100 + i, finished_at=now - 100 + i)
+        mgr._jobs[j.id] = j
+    mgr._purge()
+    assert len(mgr._jobs) == MAX_RETAINED_JOBS
+    assert "job-0" not in mgr._jobs
+    assert f"job-{MAX_RETAINED_JOBS + 9}" in mgr._jobs
+
+    from types import SimpleNamespace
+    reader = asyncio.StreamReader()
+    reader.feed_data(b"x" * (100 * 1024) + b"\nsecond-line\n")
+    reader.feed_eof()
+    job = Job(id="stderr-test", kind="test", args=[], summary={}, process=SimpleNamespace(stderr=reader))
+    await mgr._drain_stderr(job)
+    assert len(job.stderr_tail) == 2
+    assert job.stderr_tail[0] == "x" * MAX_STDERR_LINE_CHARS + "... (truncated)"
+    assert job.stderr_tail[1] == "second-line"

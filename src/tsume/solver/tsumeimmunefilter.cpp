@@ -280,7 +280,10 @@ QString EpitopeLibrary::learn(const Position& cookPos, const QString& mainMove, 
 QString EpitopeLibrary::learnFromLine(const QString& startSfen, const QStringList& cookPath,
                                       const QString& mainMove, const QString& cookMove)
 {
-    if (mainMove.isEmpty() || cookMove.isEmpty() || cookPath.size() % 2 != 0) return {};
+    if (mainMove.isEmpty() || cookMove.isEmpty() || cookPath.size() % 2 != 0
+        || cookPath.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
+        return {};
+    }
     Position pos;
     if (!TsumePositionOps::loadSingleKingProblem(startSfen, pos)) return {};
     for (const QString& mv : cookPath) {
@@ -335,7 +338,7 @@ bool EpitopeLibrary::matchesPosition(const Position& pos) const
 
 bool EpitopeLibrary::matchesLine(const QString& sfen, const QStringList& pv, bool allowFinalMoveAlternatives) const
 {
-    if (m_byBoardKey.empty() || pv.isEmpty()) return false;
+    if (m_byBoardKey.empty() || pv.isEmpty() || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) return false;
     Position cur;
     if (!TsumePositionOps::loadSingleKingProblem(sfen, cur)) return false;
     const qsizetype limit = allowFinalMoveAlternatives ? (pv.size() - 1) : pv.size();

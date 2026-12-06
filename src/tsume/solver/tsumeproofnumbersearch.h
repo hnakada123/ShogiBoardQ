@@ -186,6 +186,7 @@ private:
     Settled settleAttack(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
     Settled settleDefense(int& plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
     bool findMatingMove(int plies, shogi::Move& move);
+    Settled ensureMatingMove(int plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline);
     void followLine(Result& result, std::chrono::steady_clock::time_point deadline);
 
     Visit visit(Numbers limit, int depth, const Site& site, shogi::Move prevMove);

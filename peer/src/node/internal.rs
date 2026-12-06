@@ -3,6 +3,7 @@
 use libp2p::{PeerId, Stream};
 use sbq_protocol::frame::FrameHeader;
 
+use super::invites::wipe_bytes;
 use crate::ipc;
 
 /// 合言葉を付け終えた招待（createInvite の応答を、合言葉の鍵を作ってから返す）
@@ -16,6 +17,15 @@ pub(super) struct ReadyInvite {
     pub(super) code: String,
     pub(super) code_key: Option<[u8; 32]>,
     pub(super) meet_slot: Option<[u8; 32]>,
+}
+
+impl Drop for ReadyInvite {
+    fn drop(&mut self) {
+        wipe_bytes(&mut self.token);
+        if let Some(key) = &mut self.code_key {
+            wipe_bytes(key);
+        }
+    }
 }
 
 /// 協力ノードからの招待引き取りの結果
@@ -32,6 +42,14 @@ pub(super) struct MeetFetchResult {
     pub(super) outcome: MeetOutcome,
 }
 
+/// 着信した未認証ストリームの先頭フレーム（主ループの内部タスク通知とは別チャンネルで渡す。M8）
+pub(super) struct InboundStream {
+    pub(super) peer: PeerId,
+    pub(super) stream: Stream,
+    pub(super) header: FrameHeader,
+    pub(super) first: Vec<u8>,
+}
+
 /// 主ループへの知らせ（接続を開くタスク・鍵を作るタスク・協力ノードとやり取りするタスクから）
 pub(super) enum Internal {
     OutboundOpened {
@@ -41,12 +59,6 @@ pub(super) enum Internal {
     OutboundFailed {
         conn: u64,
         reason: ipc::CloseReason,
-    },
-    Inbound {
-        peer: PeerId,
-        stream: Stream,
-        header: FrameHeader,
-        first: Vec<u8>,
     },
     InviteReady(ReadyInvite),
     CodeKey {

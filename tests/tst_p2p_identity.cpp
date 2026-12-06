@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 
 #include "p2pcbor.h"
+#include "p2pidentitycodec.h"
 #include "p2pidentitystore.h"
 #include "p2pownerfile.h"
 #include "p2pplayerprofile.h"
@@ -290,6 +291,29 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 3, 30000);
         QVERIFY(store.isUnlocked());
         QCOMPARE(store.publicKey(), publicKey);
+    }
+
+    /// Passphrase 方式では空パスフレーズ作成を拒否し、decryptFile(allowPlain=false) で平文ダウングレードを拒否する（監査 2026-12-06 M10）
+    void passphraseRejectsEmptyAndPlaintextDowngrade()
+    {
+        P2pIdentityStore store(m_dir.filePath(QStringLiteral("empty-pass")));
+        QSignalSpy finished(&store, &P2pIdentityStore::finished);
+        store.create(P2pIdentityStore::Method::Passphrase, QString());
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(finished.last().at(0).value<P2pIdentityStore::Failure>(),
+                 P2pIdentityStore::Failure::WrongPassphrase);
+        QCOMPARE(store.method(), P2pIdentityStore::Method::None);
+
+        const SecureBytes seed = seedOf(0x42);
+        const QByteArray plain = P2pIdentityCodec::encryptFile(seed, QString(), 0, 0);
+        QVERIFY(!plain.isEmpty());
+        P2pIdentityCodec::Failure failure = P2pIdentityCodec::Failure::None;
+        const auto downgraded = P2pIdentityCodec::decryptFile(plain, QStringLiteral("any"), &failure, false);
+        QVERIFY(!downgraded);
+        QCOMPARE(failure, P2pIdentityCodec::Failure::CorruptFile);
+        failure = P2pIdentityCodec::Failure::None;
+        const auto allowed = P2pIdentityCodec::decryptFile(plain, QString(), &failure, true);
+        QVERIFY(allowed && sameSeed(*allowed, seed));
     }
 };
 

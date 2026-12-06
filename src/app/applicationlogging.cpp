@@ -4,18 +4,43 @@
 #include "applicationlogging.h"
 
 #ifdef QT_DEBUG
+#include "appidentity.h"
+#include "apppaths.h"
+
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QStandardPaths>
 #include <QTextStream>
 
 #include <cstring>
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 #endif
 
 namespace {
 
 #ifdef QT_DEBUG
+constexpr qint64 kMaxLogBytes = 16 * 1024 * 1024;
+
+QString defaultDebugLogPath()
+{
+    const QString overrideBase = qEnvironmentVariable("SHOGIBOARDQ_CACHE_HOME");
+    const QString base = overrideBase.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
+        : overrideBase;
+    if (base.isEmpty()) return {};
+    const QString dir = QDir(base).filePath(QString::fromLatin1(AppIdentity::kApplicationName));
+    if (!AppPaths::ensurePrivateDirectory(dir)) return {};
+    return QDir(dir).filePath(QStringLiteral("debug.log"));
+}
+
 struct LogState
 {
     QMutex mutex;
@@ -35,6 +60,7 @@ void messageHandler(QtMsgType type, const QMessageLogContext& context, const QSt
     auto& state = logState();
     const QMutexLocker lock(&state.mutex);
     if (!state.file.isOpen()) return;
+    if (state.file.size() >= kMaxLogBytes) return;
 
     QTextStream out(&state.file);
     const QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss.zzz");
@@ -81,9 +107,28 @@ ApplicationLogging::ApplicationLogging(const QString& filePath)
     const QMutexLocker lock(&state.mutex);
     // アプリ全体で1つだけ登録する。既存の管理オブジェクトを上書きしない。
     if (state.file.isOpen()) return;
-    state.file.setFileName(filePath);
-    // 開けない場合は従来のハンドラを維持する。
+    const QString resolvedPath = filePath.isEmpty() ? defaultDebugLogPath() : filePath;
+    if (resolvedPath.isEmpty()) return;
+    // 開けない場合やシンボリックリンク・特殊ファイルの場合は従来のハンドラを維持する。
+#ifdef Q_OS_UNIX
+    const QByteArray nativePath = QFile::encodeName(resolvedPath);
+    const int fd = ::open(nativePath.constData(), O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return;
+    struct stat st{};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        ::close(fd);
+        return;
+    }
+    if (!state.file.open(fd, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text,
+                         QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        return;
+    }
+#else
+    if (QFileInfo(resolvedPath).isSymLink()) return;
+    state.file.setFileName(resolvedPath);
     if (!state.file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
+#endif
 #else
     Q_UNUSED(filePath)
 #endif

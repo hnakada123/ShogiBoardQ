@@ -2,7 +2,7 @@
 //!
 //! プレイヤー用の IPC・招待・対局ストリームを一切持たず、専用の `ServiceBehaviour` + `ServiceRuntime` だけで動作する。
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -66,11 +66,20 @@ fn parse_args(args: &[String]) -> Result<ServiceArgs, String> {
     })
 }
 
-/// 識別鍵のファイルを、所有者だけが読み書きできるか確かめる（ほかの利用者が読める・書ける鍵は使わない）
+const MAX_IDENTITY_FILE_BYTES: u64 = 1024;
+
+fn wipe_bytes(buf: &mut [u8]) {
+    for b in buf.iter_mut() {
+        *b = std::hint::black_box(0u8);
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    std::hint::black_box(buf);
+}
+
+/// 識別鍵の開いたファイル記述子を検証する（Symlink 追従・FIFO ブロック・TOCTOU を防ぐ）
 #[cfg(unix)]
-fn check_identity_permissions(path: &Path) -> Result<(), String> {
+fn check_identity_metadata(meta: &std::fs::Metadata) -> Result<(), String> {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
-    let meta = std::fs::symlink_metadata(path).map_err(|e| format!("identity: {e}"))?;
     if !meta.file_type().is_file() {
         return Err("identity: not a regular file".to_owned());
     }
@@ -80,23 +89,55 @@ fn check_identity_permissions(path: &Path) -> Result<(), String> {
     if meta.permissions().mode() & 0o077 != 0 {
         return Err("identity: readable or writable by other users (chmod 600)".to_owned());
     }
+    if meta.len() > MAX_IDENTITY_FILE_BYTES {
+        return Err("identity: file is too large".to_owned());
+    }
     Ok(())
 }
 
 #[cfg(not(unix))]
-fn check_identity_permissions(_path: &Path) -> Result<(), String> {
+fn check_identity_metadata(meta: &std::fs::Metadata) -> Result<(), String> {
+    if !meta.file_type().is_file() {
+        return Err("identity: not a regular file".to_owned());
+    }
+    if meta.len() > MAX_IDENTITY_FILE_BYTES {
+        return Err("identity: file is too large".to_owned());
+    }
     Ok(())
 }
 
+fn open_existing_identity(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let flags = nix::fcntl::OFlag::O_NOFOLLOW | nix::fcntl::OFlag::O_NONBLOCK;
+        options.custom_flags(flags.bits());
+    }
+    options.open(path)
+}
+
 fn load_identity(path: &Path) -> Result<Keypair, String> {
-    match std::fs::read(path) {
-        Ok(bytes) => {
-            check_identity_permissions(path)?;
-            Keypair::from_protobuf_encoding(&bytes).map_err(|e| format!("identity: {e}"))
+    match open_existing_identity(path) {
+        Ok(file) => {
+            let meta = file.metadata().map_err(|e| format!("identity: {e}"))?;
+            check_identity_metadata(&meta)?;
+            let mut bytes = Vec::new();
+            file.take(MAX_IDENTITY_FILE_BYTES.saturating_add(1))
+                .read_to_end(&mut bytes)
+                .map_err(|e| format!("identity: {e}"))?;
+            if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_IDENTITY_FILE_BYTES {
+                wipe_bytes(&mut bytes);
+                return Err("identity: file is too large".to_owned());
+            }
+            let result = Keypair::from_protobuf_encoding(&bytes).map_err(|e| format!("identity: {e}"));
+            wipe_bytes(&mut bytes);
+            result
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let keypair = Keypair::generate_ed25519();
-            let bytes = keypair.to_protobuf_encoding().map_err(|e| format!("identity: {e}"))?;
+            let mut bytes = keypair.to_protobuf_encoding().map_err(|e| format!("identity: {e}"))?;
             let mut temp = path.as_os_str().to_owned();
             temp.push(".tmp");
             let temp = std::path::PathBuf::from(temp);
@@ -108,11 +149,16 @@ fn load_identity(path: &Path) -> Result<Keypair, String> {
                 use std::os::unix::fs::OpenOptionsExt;
                 options.mode(0o600);
             }
-            let mut file = options.open(&temp).map_err(|e| format!("identity: {e}"))?;
-            file.write_all(&bytes).map_err(|e| format!("identity: {e}"))?;
-            file.sync_all().map_err(|e| format!("identity: {e}"))?;
-            drop(file);
-            std::fs::rename(&temp, path).map_err(|e| format!("identity: {e}"))?;
+            let write_result = (|| -> Result<(), String> {
+                let mut file = options.open(&temp).map_err(|e| format!("identity: {e}"))?;
+                file.write_all(&bytes).map_err(|e| format!("identity: {e}"))?;
+                file.sync_all().map_err(|e| format!("identity: {e}"))?;
+                drop(file);
+                std::fs::rename(&temp, path).map_err(|e| format!("identity: {e}"))?;
+                Ok(())
+            })();
+            wipe_bytes(&mut bytes);
+            write_result?;
             Ok(keypair)
         }
         Err(e) => Err(format!("identity: {e}")),
@@ -269,13 +315,7 @@ impl ServiceRuntime {
 
     fn on_behaviour_event(&mut self, event: ServiceBehaviourEvent) {
         match event {
-            ServiceBehaviourEvent::Identify(identify::Event::Received { peer_id, info, .. }) => {
-                if self.core.bootstrap().contains_key(&peer_id) {
-                    for a in &info.listen_addrs {
-                        self.core.policy().allow_node(peer_id, a);
-                    }
-                }
-            }
+            ServiceBehaviourEvent::Identify(identify::Event::Received { .. }) => {}
             ServiceBehaviourEvent::Ping(ping::Event {
                 connection,
                 result: Err(_),
@@ -421,5 +461,39 @@ mod tests {
             log_line_if_changed(&mut logged, counts(0, Some(0))).as_deref(),
             Some("shogiboardq-peer: peers=0 relays=0")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn load_identity_rejects_symlink_loose_perms_and_oversized_files() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let pid = std::process::id();
+        let base = std::env::temp_dir().join(format!("sbq-peer-id-test-{pid}"));
+        let _ = std::fs::remove_dir_all(&base);
+        assert!(std::fs::create_dir_all(&base).is_ok());
+
+        let good_path = base.join("good.key");
+        let generated = Keypair::generate_ed25519();
+        let encoded = generated.to_protobuf_encoding().unwrap_or_default();
+        assert!(!encoded.is_empty());
+        assert!(std::fs::write(&good_path, &encoded).is_ok());
+        assert!(std::fs::set_permissions(&good_path, std::fs::Permissions::from_mode(0o600)).is_ok());
+        assert!(load_identity(&good_path).is_ok());
+
+        let loose_path = base.join("loose.key");
+        assert!(std::fs::write(&loose_path, &encoded).is_ok());
+        assert!(std::fs::set_permissions(&loose_path, std::fs::Permissions::from_mode(0o644)).is_ok());
+        assert!(load_identity(&loose_path).is_err());
+
+        let big_path = base.join("big.key");
+        assert!(std::fs::write(&big_path, "a".repeat(1025)).is_ok());
+        assert!(std::fs::set_permissions(&big_path, std::fs::Permissions::from_mode(0o600)).is_ok());
+        assert!(load_identity(&big_path).is_err());
+
+        let link_path = base.join("link.key");
+        assert!(symlink(&good_path, &link_path).is_ok());
+        assert!(load_identity(&link_path).is_err());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

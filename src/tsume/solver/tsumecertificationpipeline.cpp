@@ -488,7 +488,7 @@ std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson
     if (spentVal.isString()) {
         bool ok = false;
         const qint64 parsed = spentVal.toString().toLongLong(&ok);
-        job->m_spentMs = ok ? std::max<qint64>(0, parsed) : 0;
+        job->m_spentMs = ok ? std::clamp<qint64>(parsed, 0, 86400000) : 0;
     } else {
         // 範囲外の小数を整数へ変換すると未定義動作なので、変換の前に範囲に収める（予算は1日まで）
         job->m_spentMs = static_cast<qint64>(std::clamp(spentVal.toDouble(), 0.0, 86400000.0));

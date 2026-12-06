@@ -83,8 +83,12 @@ int main(int argc, char *argv[])
         QStringLiteral("automation-socket"),
         QStringLiteral("Socket path (or pipe name on Windows) for the automation API."),
         QStringLiteral("path"));
+    const QCommandLineOption automationRestrictedOption(
+        QStringLiteral("automation-restricted"),
+        QStringLiteral("Expose only dedicated state, position, and kifu automation methods (no generic GUI control)."));
     parser.addOption(automationOption);
     parser.addOption(automationSocketOption);
+    parser.addOption(automationRestrictedOption);
     parser.process(a);
 #ifdef Q_OS_LINUX
     // Waylandでもデスクトップエントリのアイコンと関連付ける。
@@ -105,7 +109,8 @@ int main(int argc, char *argv[])
         w.show();
 
         if (parser.isSet(automationOption)) {
-            w.startAutomationServer(parser.value(automationSocketOption));
+            w.startAutomationServer(parser.value(automationSocketOption),
+                                    parser.isSet(automationRestrictedOption));
         }
 
         result = a.exec();

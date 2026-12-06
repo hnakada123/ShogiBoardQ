@@ -86,7 +86,8 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_vfork,
         // ほかのスレッド・プロセスへのシグナル（スレッドの ID だけで送る。自分のプロセスの中では使わない）
         libc::SYS_tkill,
-        // ファイルの属性の変更（Landlock は属性の変更を止めない。鍵のファイルの権限を広げる、などを止める）
+        // ファイルの属性の変更・破壊（Landlock ABI V1/V2 は truncate を止めない。属性変更や xattr 読取も止める）
+        libc::SYS_truncate,
         libc::SYS_fchmod,
         libc::SYS_fchmodat,
         libc::SYS_fchmodat2,
@@ -99,6 +100,40 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_removexattr,
         libc::SYS_lremovexattr,
         libc::SYS_fremovexattr,
+        libc::SYS_getxattr,
+        libc::SYS_lgetxattr,
+        libc::SYS_fgetxattr,
+        libc::SYS_listxattr,
+        libc::SYS_llistxattr,
+        libc::SYS_flistxattr,
+        // SysV IPC・POSIX メッセージキュー（Landlock 対象外。同一 UID の共有メモリ等への接続を止める）
+        libc::SYS_shmget,
+        libc::SYS_shmat,
+        libc::SYS_shmctl,
+        libc::SYS_shmdt,
+        libc::SYS_msgget,
+        libc::SYS_msgsnd,
+        libc::SYS_msgrcv,
+        libc::SYS_msgctl,
+        libc::SYS_semget,
+        libc::SYS_semop,
+        libc::SYS_semtimedop,
+        libc::SYS_semctl,
+        libc::SYS_mq_open,
+        libc::SYS_mq_unlink,
+        libc::SYS_mq_timedsend,
+        libc::SYS_mq_timedreceive,
+        libc::SYS_mq_notify,
+        libc::SYS_mq_getsetattr,
+        // 他プロセスの資源上限・優先度・スケジューラ・セッション操作を止める
+        libc::SYS_prlimit64,
+        libc::SYS_setpriority,
+        libc::SYS_ioprio_set,
+        libc::SYS_sched_setscheduler,
+        libc::SYS_sched_setparam,
+        libc::SYS_sched_setattr,
+        libc::SYS_sched_setaffinity,
+        libc::SYS_setsid,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_chmod,
         #[cfg(target_arch = "x86_64")]
@@ -121,6 +156,15 @@ fn deny_filter() -> Result<BpfProgram, String> {
     for nr in [libc::SYS_tgkill, libc::SYS_rt_tgsigqueueinfo, libc::SYS_rt_sigqueueinfo] {
         rules.insert(nr, vec![rule(vec![cond32(0, SeccompCmpOp::Ne, own_pid)?])?]);
     }
+    // prctl はスレッド名の設定・取得（PR_SET_NAME / PR_GET_NAME）以外は拒否する。
+    // PR_SET_PDEATHSIG の解除や PR_SET_DUMPABLE の変更などを止める（A6）
+    rules.insert(
+        libc::SYS_prctl,
+        vec![rule(vec![
+            cond32(0, SeccompCmpOp::Ne, as_u64(libc::PR_SET_NAME))?,
+            cond32(0, SeccompCmpOp::Ne, as_u64(libc::PR_GET_NAME))?,
+        ])?],
+    );
     // スレッドでない clone（プロセスの複製）を拒否する
     let clone_thread = as_u64(libc::CLONE_THREAD);
     rules.insert(

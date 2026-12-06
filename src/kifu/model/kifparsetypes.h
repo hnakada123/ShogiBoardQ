@@ -143,10 +143,13 @@ struct KifParseResult {
  */
 struct ParseContext {
     static constexpr int kMaxMoves = 300'000;
+    static constexpr int kMaxVariations = 50'000;
 
     CancelFlag cancel;
     int maxMoves = kMaxMoves;
+    int maxVariations = kMaxVariations;
     int movesUsed = 0;
+    int variationsUsed = 0;
     bool budgetExhausted = false;
     bool canceled = false;
 
@@ -167,6 +170,18 @@ struct ParseContext {
             budgetExhausted = true;
             return false;
         }
+        ++movesUsed;
+        return true;
+    }
+
+    bool takeVariation()
+    {
+        if (isCanceled()) return false;
+        if (variationsUsed >= maxVariations || movesUsed >= maxMoves) {
+            budgetExhausted = true;
+            return false;
+        }
+        ++variationsUsed;
         ++movesUsed;
         return true;
     }
@@ -229,8 +244,15 @@ public:
 
     bool failed() const { return m_failed; }
     const QString& warnings() const { return m_warnings; }
-    ParseContext* context() const { return m_options.context; }
-    bool isCanceled() const { return m_options.context && m_options.context->isCanceled(); }
+    ParseContext* context() { return m_options.context ? m_options.context : &m_ownedContext; }
+    bool isCanceled() { return context()->isCanceled(); }
+    bool takeVariation()
+    {
+        ParseContext* ctx = context();
+        if (ctx->takeVariation()) return true;
+        if (!ctx->canceled) fail(QStringLiteral("Too many variations in the record"));
+        return false;
+    }
 
     /// 手順を ply 手目の手前で打ち切ったときの警告
     static QString truncationNotice(int ply)
@@ -241,6 +263,7 @@ public:
 
 private:
     ParseOptions m_options;
+    ParseContext m_ownedContext;
     QString m_warnings;
     bool m_failed = false;
 };

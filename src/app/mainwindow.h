@@ -28,7 +28,7 @@ public:
     ~MainWindow() override;
 
     /// 自動化 API（--automation）の待ち受けを開始する
-    void startAutomationServer(const QString& socketPath);
+    void startAutomationServer(const QString& socketPath, bool restricted = false);
 
     /// 未保存の確認をせずに閉じてアプリを終了する（自動化 API の終了要求用）
     void quitWithoutConfirmation();

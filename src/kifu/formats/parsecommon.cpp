@@ -111,10 +111,6 @@ QList<KifGameInfoItem> extractHeaderGameInfo(
 {
     QList<KifGameInfoItem> ordered;
 
-    static const QRegularExpression kHeaderLine(
-        QStringLiteral("^\\s*([^：:]+?)\\s*[：:]\\s*(.*?)\\s*$")
-    );
-
     for (const QString& rawLine : std::as_const(lines)) {
         const QString t = rawLine.trimmed();
         if (t.isEmpty()) continue;
@@ -125,14 +121,18 @@ QList<KifGameInfoItem> extractHeaderGameInfo(
         if (isMoveLine(t)) break;
         if (isBodHandsLine(t)) continue;
 
-        QRegularExpressionMatch m = kHeaderLine.match(rawLine);
-        if (!m.hasMatch()) continue;
+        // 正規表現のバックトラッキング（ReDoS）を避け、最初のコロン位置で線形分割する
+        const qsizetype fullColon = t.indexOf(u'：');
+        const qsizetype halfColon = t.indexOf(u':');
+        qsizetype sep = -1;
+        if (fullColon >= 0 && halfColon >= 0) sep = std::min(fullColon, halfColon);
+        else sep = std::max(fullColon, halfColon);
+        if (sep <= 0) continue;
 
-        QString key = m.captured(1).trimmed();
-        if (key.endsWith(u'：') || key.endsWith(u':')) key.chop(1);
-        key = key.trimmed();
+        const QString key = t.left(sep).trimmed();
+        if (key.isEmpty()) continue;
 
-        QString val = m.captured(2).trimmed();
+        QString val = t.mid(sep + 1).trimmed();
         val.replace(QStringLiteral("\\n"), QStringLiteral("\n"));
         ordered.push_back({ key, val });
     }

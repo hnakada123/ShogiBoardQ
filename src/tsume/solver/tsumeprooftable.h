@@ -161,6 +161,7 @@ public:
 
     const Value* find(std::uint64_t key) const
     {
+        if (m_slots.empty()) return nullptr;
         const std::size_t bit = markOf(key);
         if (((m_marks[bit >> 6] >> (bit & 63)) & 1) == 0) return nullptr;
         const std::size_t mask = m_slots.size() - 1;
@@ -172,6 +173,7 @@ public:
 
     Value* obtain(std::uint64_t key, std::size_t maxSlots)
     {
+        if (m_slots.empty()) return nullptr;
         if (const Value* found = find(key)) return const_cast<Value*>(found);
         if ((m_used + 1) * 10 > m_slots.size() * 7) {
             if (m_slots.size() >= maxSlots) return nullptr;

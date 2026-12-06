@@ -61,11 +61,14 @@ struct Buckets {
 }
 
 impl Buckets {
-    /// key の記録（無ければ満杯から始める。記録の数が上限なら None）
-    fn get(&mut self, key: &[u8], burst: u64, now: Instant) -> Option<&mut TokenBucket> {
+    /// key の記録（無ければ満杯から始める。上限到達時は満杯まで戻った記録を掃除してから再確認する）
+    fn get(&mut self, key: &[u8], rate: u64, burst: u64, now: Instant) -> Option<&mut TokenBucket> {
         if !self.map.contains_key(key) {
             if self.map.len() >= MAX_SOURCES {
-                return None;
+                self.prune(now, rate, burst);
+                if self.map.len() >= MAX_SOURCES {
+                    return None;
+                }
             }
             self.map.insert(key.to_vec(), TokenBucket::full(burst, now));
         }
@@ -98,21 +101,24 @@ impl MeetStore {
         self.entries.len()
     }
 
-    /// 要求を受け付けてよい頻度か（よければ、どちらの段からも1回分を使う）
+    /// 要求を受け付けてよい頻度か（先にアドレス帯 wide を検証し、枯渇時の source_buckets 枠消費を防ぐ。M9）
     fn allow(&mut self, source: &SourceKey, now: Instant) -> bool {
         let l = REQUEST_LIMITS;
-        let Some(strict) = self.source_buckets.get(&source.strict, l.source_burst, now) else {
-            return false;
-        };
-        strict.refill(now, l.source_rate, l.source_burst);
-        if !strict.has_one() {
-            return false;
-        }
-        let Some(wide) = self.prefix_buckets.get(&source.wide, l.prefix_burst, now) else {
+        let Some(wide) = self.prefix_buckets.get(&source.wide, l.prefix_rate, l.prefix_burst, now) else {
             return false;
         };
         wide.refill(now, l.prefix_rate, l.prefix_burst);
         if !wide.has_one() {
+            return false;
+        }
+        let Some(strict) = self
+            .source_buckets
+            .get(&source.strict, l.source_rate, l.source_burst, now)
+        else {
+            return false;
+        };
+        strict.refill(now, l.source_rate, l.source_burst);
+        if !strict.has_one() {
             return false;
         }
         strict.spend_one();
@@ -545,5 +551,25 @@ mod tests {
         assert!(store.source_buckets.map.is_empty());
         assert!(store.prefix_buckets.map.is_empty());
         assert_eq!(store.handle(&peer, &home(), get(1), much_later).status, Status::None);
+    }
+
+    /// 同じ IPv6 /48 から大量の異なる /64 で要求しても、prefix_buckets が先に拒否するため
+    /// source_buckets が満杯にならず、別の正当な接続元が締め出されない（監査 2026-12-06 M9）
+    #[test]
+    fn ipv6_prefix_spray_does_not_exhaust_source_buckets() {
+        let mut store = MeetStore::default();
+        let peer = PeerId::random();
+        let t0 = Instant::now();
+        for subnet in 0..=(MAX_SOURCES as u32 + 100) {
+            let hi = ((subnet >> 8) & 0xff) as u8;
+            let lo = (subnet & 0xff) as u8;
+            let from = SourceKey {
+                strict: vec![0x24, 0x00, 0x40, 0x50, 0x00, 0x01, hi, lo],
+                wide: vec![0x24, 0x00, 0x40, 0x50, 0x00, 0x01],
+            };
+            let _ = store.handle(&peer, &from, get(1), t0);
+        }
+        assert!(store.source_buckets.map.len() <= REQUEST_LIMITS.prefix_burst as usize);
+        assert_eq!(store.handle(&peer, &other(), get(1), t0).status, Status::None);
     }
 }

@@ -381,6 +381,33 @@ private slots:
         QVERIFY(unknown.value(QStringLiteral("error")).toObject().value(QStringLiteral("message")).toString()
                     .contains(QStringLiteral("max_char")));
     }
+
+    /// NUL バイト・ADS/予約名・過大な dock 寸法を拒否する（監査 2026-12-06 A3 / A5 / M17）
+    void nulBytesAdsAndDockLimitsAreEnforced()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString withNul = dir.filePath(QStringLiteral("a")) + QChar(u'\0') + QStringLiteral("b.kif");
+        QCOMPARE(InputPath::check(withNul)->kind, ErrorKind::InvalidArgument);
+        QCOMPARE(OutputPath::check(withNul, true, QStringLiteral("--overwrite"))->kind, ErrorKind::InvalidArgument);
+        const QString withColon = dir.filePath(QStringLiteral("game.kif:stream"));
+        QCOMPARE(InputPath::check(withColon)->kind, ErrorKind::InvalidArgument);
+        QCOMPARE(OutputPath::check(withColon, true, QStringLiteral("--overwrite"))->kind, ErrorKind::InvalidArgument);
+
+        const OperationSpec op{QStringLiteral("test.op"), QString(),
+                               {ParamSpecs::string(QStringLiteral("sfen"), QString()).require()}};
+        QString err;
+        QVERIFY(!ParamSpecs::validate(
+            op, {{QStringLiteral("sfen"), QStringLiteral("a") + QChar(u'\0') + QStringLiteral("b")}}, &err));
+        QVERIFY(err.contains(QStringLiteral("NUL")));
+
+        const auto* dockCfg = AutomationMethodSpecs::find(QStringLiteral("dock.configure"));
+        QVERIFY(dockCfg != nullptr);
+        QVERIFY(!ParamSpecs::validate(*dockCfg,
+                                      {{QStringLiteral("name"), QStringLiteral("recordDock")},
+                                       {QStringLiteral("width"), 99999}},
+                                      &err));
+    }
 };
 
 QTEST_MAIN(TestParamSpecs)

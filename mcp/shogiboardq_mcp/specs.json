@@ -5,6 +5,7 @@
    "properties": {
     "engine": {
      "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "maxLength": 256,
      "minLength": 1,
      "type": "string"
     },
@@ -35,6 +36,7 @@
     "sfen": {
      "default": "startpos",
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     },
@@ -54,6 +56,7 @@
    "properties": {
     "engine": {
      "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "maxLength": 256,
      "minLength": 1,
      "type": "string"
     },
@@ -80,6 +83,7 @@
     },
     "input_path": {
      "description": "Kifu file (absolute path). Either input_path or text is required.",
+     "maxLength": 4096,
      "minLength": 1,
      "type": "string"
     },
@@ -139,6 +143,7 @@
     },
     "input_path": {
      "description": "Input kifu file (absolute path). Either input_path or text is required.",
+     "maxLength": 4096,
      "minLength": 1,
      "type": "string"
     },
@@ -157,6 +162,7 @@
     },
     "output_path": {
      "description": "Write the result to this file (absolute path) instead of returning it.",
+     "maxLength": 4096,
      "minLength": 1,
      "type": "string"
     },
@@ -209,6 +215,7 @@
     },
     "engine": {
      "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "maxLength": 256,
      "minLength": 1,
      "type": "string"
     },
@@ -268,6 +275,7 @@
    "properties": {
     "engine": {
      "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "maxLength": 256,
      "minLength": 1,
      "type": "string"
     },
@@ -290,6 +298,7 @@
     },
     "sfen": {
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     },
@@ -326,6 +335,7 @@
     },
     "output_path": {
      "description": "Output image path (absolute, .png recommended).",
+     "maxLength": 4096,
      "minLength": 1,
      "type": "string"
     },
@@ -337,6 +347,7 @@
     "sfen": {
      "default": "startpos",
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     },
@@ -364,6 +375,7 @@
    "properties": {
     "sfen": {
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     }
@@ -383,11 +395,13 @@
     },
     "engine": {
      "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "maxLength": 256,
      "minLength": 1,
      "type": "string"
     },
     "sfen": {
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     },
@@ -485,6 +499,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     }
    },
@@ -506,6 +522,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {
@@ -605,12 +623,12 @@
      "description": "For operation=float: global client rectangle.",
      "properties": {
       "height": {
-       "maximum": 16384,
+       "maximum": 4096,
        "minimum": 1,
        "type": "integer"
       },
       "width": {
-       "maximum": 16384,
+       "maximum": 4096,
        "minimum": 1,
        "type": "integer"
       },
@@ -743,6 +761,8 @@
     },
     "path": {
      "description": "Kifu file (absolute path).",
+     "maxLength": 4096,
+     "minLength": 1,
      "type": "string"
     },
     "text": {
@@ -764,6 +784,7 @@
     },
     "path": {
      "description": "Destination file (absolute path).",
+     "maxLength": 4096,
      "minLength": 1,
      "type": "string"
     }
@@ -793,6 +814,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {
@@ -823,6 +846,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {
@@ -853,6 +878,7 @@
     },
     "sfen": {
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
+     "maxLength": 512,
      "minLength": 1,
      "type": "string"
     }
@@ -867,11 +893,15 @@
    "properties": {
     "output_dir": {
      "description": "Directory for the PNG.",
+     "maxLength": 4096,
+     "minLength": 0,
      "type": "string"
     },
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     }
    },
@@ -898,6 +928,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {
@@ -928,6 +960,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {
@@ -965,6 +999,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "text": {
@@ -998,6 +1034,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "value": {
@@ -1060,6 +1098,8 @@
     "target": {
      "default": "main",
      "description": "'main', or a dialog object name, selector or title substring.",
+     "maxLength": 1000,
+     "minLength": 0,
      "type": "string"
     },
     "widget": {

@@ -79,6 +79,11 @@ bool KifLineBuilder::correctStartTurn(Turn side)
 void KifLineBuilder::addTerminal(TerminalType type, Turn side, const RecordTime& time, const QString& text)
 {
     if (ended()) return;
+    if (m_context && !m_context->takeMove()) {
+        m_lastError = m_context->canceled ? QStringLiteral("Loading canceled")
+                                          : QStringLiteral("Too many moves in the record");
+        return;
+    }
     RecordEntry entry = RecordEntry::ending(type, side, time, text);
     entry.sfen = m_position.toSfen();
     if (m_line.entries.isEmpty()) {

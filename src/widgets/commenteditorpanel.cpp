@@ -222,7 +222,7 @@ QString CommentEditorPanel::convertUrlsToLinks(const QString& text)
     plain.replace(QLatin1Char('\r'), QLatin1Char('\n'));
 
     static const QRegularExpression urlPattern(
-        QStringLiteral(R"((https?://|ftp://)[^\s<>"']+)"),
+        QStringLiteral(R"(https?://[^\s<>"']+)"),
         QRegularExpression::CaseInsensitiveOption
     );
 
@@ -271,7 +271,11 @@ bool CommentEditorPanel::eventFilter(QObject* obj, QEvent* ev)
         m_pressedAnchor.clear();
         if (me->button() == Qt::LeftButton && me->modifiers().testFlag(Qt::ControlModifier)
             && !anchor.isEmpty() && anchor == m_comment->anchorAt(me->pos())) {
-            QDesktopServices::openUrl(QUrl(anchor));
+            const QUrl url(anchor);
+            const QString scheme = url.scheme().toLower();
+            if (url.isValid() && (scheme == QLatin1String("http") || scheme == QLatin1String("https"))) {
+                QDesktopServices::openUrl(url);
+            }
             return true;
         }
     }

@@ -372,9 +372,13 @@ BodRead readBodPosition(const QStringList& lines, Position& out)
     for (const QString& l : std::as_const(lines)) {
         auto mt = reTeSu.match(l);
         if (mt.hasMatch()) {
-            // 「手数＝N」の次の手。大きすぎる数は手数の上限で止める（読めなければ 0 として 1 手目）
-            const qint64 played = zenk2ascii(mt.captured(1)).toLongLong();
-            position.setMoveNumber(static_cast<int>(qBound(qint64(1), played + 1, qint64(Position::kMaxMoveNumber))));
+            // 「手数＝N」の次の手。大きすぎる数は加算前に手数の上限で止める（符号付きオーバーフロー防止）
+            bool ok = false;
+            const qint64 played = zenk2ascii(mt.captured(1)).toLongLong(&ok);
+            const int moveNumber = !ok
+                ? Position::kMaxMoveNumber
+                : static_cast<int>(qBound(qint64(0), played, qint64(Position::kMaxMoveNumber - 1)) + 1);
+            position.setMoveNumber(moveNumber);
             break;
         }
     }

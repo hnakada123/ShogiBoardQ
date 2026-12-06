@@ -187,6 +187,9 @@ private:
         qint64 unacknowledgedMs = 0;
         quint32 savedClaimedTimeoutPly = 0xFFFFFFFFu;
         bool savedMyTimeoutDeclared = false;
+        /// 相手の RESUME が示した期待最新手数と状態ハッシュ（SYNC_CHUNK final 到達時に一致を検証する。L3）
+        quint32 expectedSyncPly = 0;
+        QByteArray expectedSyncHash;
     };
     struct FinishingPhase {
         qint64 agreedAt = 0;

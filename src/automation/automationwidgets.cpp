@@ -95,6 +95,8 @@ QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& obje
     }
     for (QWidget* w : std::as_const(targets)) {
         if (array.size() >= maxWidgets) break;
+        // 別ウィンドウ（子ダイアログやフローティングドック）の部品は対象ウィンドウに混ぜない（A4）
+        if (w->window() != root) continue;
         if (objectName.isEmpty() && !w->isVisible()) continue;
         // 完全禁止（Forbidden）の部品は読み取り・列挙ともに除外する（セキュリティ監査 V26 / S8）
         if (isForbidden(w)) continue;

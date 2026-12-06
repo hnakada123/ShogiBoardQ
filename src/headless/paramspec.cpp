@@ -124,6 +124,7 @@ bool check(const ParamSpec& spec, const QJsonValue& value, QString* error)
     case Type::String: {
         if (!value.isString()) return fail(QStringLiteral("must be a string"));
         const QString text = value.toString();
+        if (text.contains(QChar(u'\0'))) return fail(QStringLiteral("must not contain NUL bytes"));
         if (!spec.choices.isEmpty() && !spec.choices.contains(text))
             return fail(QStringLiteral("must be one of ") + spec.choices.join(QStringLiteral(", ")));
         if (!inRange(spec, text.size())) return fail(QStringLiteral("length must be ") + rangeText(spec));
@@ -140,6 +141,8 @@ bool check(const ParamSpec& spec, const QJsonValue& value, QString* error)
         for (const QJsonValue& item : array) {
             if (spec.type == Type::StringArray && !item.isString())
                 return fail(QStringLiteral("must contain only strings"));
+            if (spec.type == Type::StringArray && item.toString().contains(QChar(u'\0')))
+                return fail(QStringLiteral("must not contain NUL bytes"));
             if (spec.type == Type::StringArray && !matchesPattern(spec, item.toString()))
                 return fail(QStringLiteral("must contain only items matching ") + spec.pattern);
             if (spec.type == Type::IntegerArray
@@ -158,6 +161,8 @@ bool check(const ParamSpec& spec, const QJsonValue& value, QString* error)
         return true;
     }
     case Type::Any:
+        if (value.isString() && value.toString().contains(QChar(u'\0')))
+            return fail(QStringLiteral("must not contain NUL bytes"));
         return (value.isString() || value.isDouble() || value.isBool())
                || fail(QStringLiteral("must be a string, number or boolean"));
     }

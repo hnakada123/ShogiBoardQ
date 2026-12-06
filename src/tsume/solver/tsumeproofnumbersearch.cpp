@@ -9,23 +9,11 @@
 
 namespace {
 
-std::uint64_t keyOf(const shogi::Position& position)
-{
-    const std::uint64_t key = position.position_key();
-    return key == 0 ? 1 : key;
-}
-
 using TsumeProof::saturated;
 
-int handKind(shogi::PieceType type)
-{
-    return static_cast<int>(shogi::unpromote(type)) - 1;
-}
-
-shogi::PieceType handPiece(int kind)
-{
-    return static_cast<shogi::PieceType>(kind + 1);
-}
+std::uint64_t keyOf(const shogi::Position& pos) { const auto k = pos.position_key(); return k == 0 ? 1 : k; }
+int handKind(shogi::PieceType type) { return static_cast<int>(shogi::unpromote(type)) - 1; }
+shogi::PieceType handPiece(int kind) { return static_cast<shogi::PieceType>(kind + 1); }
 
 std::uint64_t tieHash(std::uint64_t key, std::uint64_t seed)
 {
@@ -38,15 +26,9 @@ std::uint64_t tieHash(std::uint64_t key, std::uint64_t seed)
 
 } // namespace
 
-TsumeProofNumberSearch::TsumeProofNumberSearch(TableLimits limits)
-    : m_table(limits.verdictSlots)
-{
-}
+TsumeProofNumberSearch::TsumeProofNumberSearch(TableLimits limits) : m_table(limits.verdictSlots) {}
 
-void TsumeProofNumberSearch::resetConclusions()
-{
-    m_table.beginSearch(false);
-}
+void TsumeProofNumberSearch::resetConclusions() { m_table.beginSearch(false); }
 
 int TsumeProofNumberSearch::seedMainLineProofs(const shogi::Position& startPos, shogi::Color attacker,
                                                const std::vector<shogi::Move>& pv)
@@ -213,7 +195,7 @@ TsumeProofNumberSearch::Settled TsumeProofNumberSearch::settleAttack(int& plies,
         plies = shorter.plies;
         publishBestPlies(plies);
     }
-    if (!findMatingMove(plies, move) && settled == Settled::Exact) settled = Settled::Unverified;
+    if (settled == Settled::Exact) settled = ensureMatingMove(plies, move, deadline);
     return settled;
 }
 
@@ -231,8 +213,16 @@ TsumeProofNumberSearch::Settled TsumeProofNumberSearch::settleDefense(int& plies
     for (const shogi::Move& reply : replies) {
         shogi::MoveUndo undo;
         m_position.make_move(reply, undo);
-        const int length = provenLength(m_position);
+        int length = provenLength(m_position);
+        bool cancelled = false;
+        if (length == TsumeProof::kNoLength && plies > 0) {
+            // 並列探索の共有証明（SharedLemmaHub）によりローカル表に無い応手の子局面を補完する
+            const Result proved = run(plies - 1, deadline, false);
+            cancelled = (proved.status == Status::Cancelled);
+            if (proved.status == Status::Mate) length = proved.plies;
+        }
         m_position.unmake_move(reply, undo);
+        if (cancelled) return Settled::Cancelled;
         if (length == TsumeProof::kNoLength) return Settled::Unverified;
         lengths.push_back(length);
     }
@@ -272,6 +262,16 @@ bool TsumeProofNumberSearch::findMatingMove(int plies, shogi::Move& move)
     return found;
 }
 
+TsumeProofNumberSearch::Settled TsumeProofNumberSearch::ensureMatingMove(
+    int plies, shogi::Move& move, std::chrono::steady_clock::time_point deadline)
+{
+    if (findMatingMove(plies, move)) return Settled::Exact;
+    // 並列探索の共有証明（SharedLemmaHub）で子局面の証明がローカル表に無い場合は再展開して補完する
+    const Result proved = run(plies, deadline, false);
+    if (proved.status == Status::Cancelled) return Settled::Cancelled;
+    return (proved.status == Status::Mate && findMatingMove(plies, move)) ? Settled::Exact : Settled::Unverified;
+}
+
 void TsumeProofNumberSearch::followLine(Result& result, std::chrono::steady_clock::time_point deadline)
 {
     std::vector<shogi::Move> line;
@@ -283,7 +283,9 @@ void TsumeProofNumberSearch::followLine(Result& result, std::chrono::steady_cloc
         m_position.do_move(move);
         if (--plies <= 0) break;
         if (m_position.side_to_move() == m_attacker) {
-            if (!findMatingMove(plies, move)) return;
+            const Settled found = ensureMatingMove(plies, move, deadline);
+            if (found == Settled::Cancelled) result.status = Status::Cancelled;
+            if (found != Settled::Exact) return;
             continue;
         }
         int length = plies;

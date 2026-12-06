@@ -214,11 +214,8 @@ QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
         return key;
     }
 
-    QFile file(enginePath);
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (file.open(QIODevice::ReadOnly)) hash.addData(&file);
-    return QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")
-        + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + absPath;
+    // 通常ファイルでない対象（FIFO・デバイス・ディレクトリ等）は読まずにパスのみでキー化する
+    return QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1::") + absPath;
 }
 
 void TsumeAnalysisService::configure(const QString& enginePath, TsumeEvaluationCache* cache)

@@ -27,14 +27,14 @@ ParamSpec engine()
 {
     return string(QStringLiteral("engine"),
                   QStringLiteral("Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines."))
-        .atLeast(1).require().value(QStringLiteral("name"));
+        .length(1, 256).require().value(QStringLiteral("name"));
 }
 ParamSpec sfen(bool required)
 {
     ParamSpec spec = string(QStringLiteral("sfen"),
                             QStringLiteral("Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' "
                                            "for the initial position. A leading 'position sfen ' is accepted."))
-                         .atLeast(1).value(QStringLiteral("sfen"));
+                         .length(1, 512).value(QStringLiteral("sfen"));
     return required ? spec.require() : spec.withDefault(QStringLiteral("startpos"));
 }
 ParamSpec moves()
@@ -55,7 +55,7 @@ ParamSpec overwrite()
 }
 ParamSpec path(const QString& name, const QString& description)
 {
-    return string(name, description).atLeast(1).value(QStringLiteral("path"));
+    return string(name, description).length(1, 4096).value(QStringLiteral("path"));
 }
 ParamSpec seconds(const QString& description, qint64 defaultValue)
 {
@@ -263,7 +263,7 @@ const QList<OperationSpec>& CliCommandSpecs::all()
               .withDefault(0),
           string(QStringLiteral("seed_sfen"),
                  QStringLiteral("Optional starting SFEN (a 0-ply mate ending or an attacker-to-move position)."))
-              .atLeast(1).value(QStringLiteral("sfen")),
+              .length(1, 512).value(QStringLiteral("sfen")),
           path(QStringLiteral("seed_file"),
                QStringLiteral("Optional seed file containing one SFEN (or '<SFEN> moves <PV>') per line (absolute path).")),
           path(QStringLiteral("donor_file"),

@@ -139,7 +139,7 @@ QStringList TsumeLocalSolver::extractPv(const shogi::Position& start, shogi::Col
     shogi::Position cur = start;
     shogi::Move move = firstMove;
     for (int rem = plies; rem > 0; --rem) {
-        if (stop.load(std::memory_order_relaxed) || !move.is_valid()) return {};
+        if (stop.load(std::memory_order_relaxed) || !move.is_valid() || !cur.is_legal_move(move)) return {};
         pv.append(QString::fromStdString(cur.move_to_usi(move)));
         if (!cur.do_move(move)) return {};
         if (rem > 1) {

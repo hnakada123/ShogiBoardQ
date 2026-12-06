@@ -39,6 +39,10 @@ void configureWal(QSqlDatabase& db)
     QSqlQuery query(db);
     query.exec(QStringLiteral("PRAGMA journal_mode=WAL"));
     query.exec(QStringLiteral("PRAGMA synchronous=NORMAL"));
+    const QString databasePath = db.databaseName();
+    for (const QString& suffix : {QStringLiteral("-wal"), QStringLiteral("-shm")}) {
+        AppPaths::restrictToOwner(databasePath + suffix);
+    }
 }
 
 void ensureSchemaVersion(QSqlDatabase& db, int schemaVersion)

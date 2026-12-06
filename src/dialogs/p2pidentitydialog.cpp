@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <sodium.h>
 
 #include "dialogfontscale.h"
 #include "dialogutils.h"
@@ -155,7 +156,7 @@ void P2pIdentityDialog::wipeText(QLineEdit* edit)
     const QString text = edit->text();
     if (!text.isEmpty()) {
         auto* chars = const_cast<QChar*>(text.constData());
-        std::fill(chars, chars + text.size(), QChar(u'\0'));
+        sodium_memzero(chars, static_cast<size_t>(text.size()) * sizeof(QChar));
     }
     edit->clear();
 }

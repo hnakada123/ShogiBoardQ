@@ -530,7 +530,7 @@ void JosekiWindow::updatePositionSummary()
     else
         positionDesc = tr("%1手目").arg(info.ply);
     m_positionSummaryLabel->setText(tr("%1 (%2番)").arg(positionDesc, turn));
-    m_positionSummaryLabel->setToolTip(m_currentSfen);
+    m_positionSummaryLabel->setToolTip(plainToolTip(m_currentSfen));
 }
 
 void JosekiWindow::showBookPosition(const QString &bookLine, const QString &registeredPlies)

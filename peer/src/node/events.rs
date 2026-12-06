@@ -177,13 +177,13 @@ impl PlayerRuntime {
 
     fn on_identify(&mut self, peer: PeerId, info: identify::Info) {
         let is_node = self.core.bootstrap().contains_key(&peer);
-        if is_node {
-            for a in &info.listen_addrs {
-                self.core.policy().allow_node(peer, a);
-            }
-        }
+        // 協力ノードの直接接続先は利用者が bootstrap に明示指定した宛先だけに限り、
+        // Identify.listen_addrs からの自動追加は行わない（A7: relay_only 迂回・node_addrs 枯渇対策）
         if self.addr_book.contains_key(&peer) || self.game_peer == Some(peer) {
-            let addrs = self.core.policy().filter_addrs(info.listen_addrs.iter().cloned());
+            let addrs = self
+                .core
+                .policy()
+                .filter_addrs_for(peer, info.listen_addrs.iter().cloned());
             self.remember_addrs(peer, &addrs);
         }
         if is_node {

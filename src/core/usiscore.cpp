@@ -3,6 +3,8 @@
 
 #include "usiscore.h"
 
+#include <limits>
+
 QString UsiScore::mateText() const
 {
     if (kind != Kind::Mate) return QString();
@@ -21,7 +23,7 @@ int UsiScore::mateSign() const
 UsiScore UsiScore::negated() const
 {
     UsiScore s = *this;
-    s.value = -value;
+    s.value = (value == std::numeric_limits<int>::min()) ? std::numeric_limits<int>::max() : -value;
     if (bound == Bound::Lower) s.bound = Bound::Upper;
     else if (bound == Bound::Upper) s.bound = Bound::Lower;
     if (kind == Kind::Mate) s.mateWin = !mateWin;

@@ -36,6 +36,7 @@ public:
 
     static constexpr qsizetype kMaxLineBytes = 64 * 1024;
     static constexpr int kMaxLinesPerTurn = 64;
+    static constexpr int kMaxConsecutiveEmptyLines = 1000;
     static constexpr int kDefaultConnectTimeoutMs = 10000;
     static constexpr int kTcpKeepAliveIdleSec = 30;
     static constexpr int kTcpKeepAliveIntervalSec = 10;
@@ -104,6 +105,7 @@ private:
     bool m_processingInput = false;
     bool m_suppressSignals = false;
     int m_connectTimeoutMs = kDefaultConnectTimeoutMs;
+    int m_consecutiveEmptyLines = 0;
 };
 
 #endif // LINESOCKETTRANSPORT_H

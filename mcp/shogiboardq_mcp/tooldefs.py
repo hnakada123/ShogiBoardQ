@@ -588,6 +588,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         {"properties": {}},
         {"type": "object", "properties": {"actions": {"type": "array", "items": {"type": "object"}}}, "required": ["actions"]},
         read_only=True,
+        unrestricted=True,
     ),
     _tool(
         "trigger_action",
@@ -617,6 +618,7 @@ PHASE2_TOOLS: list[types.Tool] = [
                                                         "rank": {"type": "integer"}, "queued": {"type": "boolean"}},
                        "required": ["target", "file", "rank", "queued"]},
         op=("method", "board.click"),
+        unrestricted=True,
         queued=True,
         proxy_template="Queued board click on {target}: file {file}, rank {rank}.",
     ),
@@ -644,6 +646,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         {"properties": {}},
         {"type": "object", "properties": {"docks": {"type": "array", "items": {"type": "object"}}}, "required": ["docks"]},
         read_only=True,
+        unrestricted=True,
     ),
     _tool(
         "configure_dock", "Configure dock panel",
@@ -656,6 +659,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         output_schema={"type": "object", "properties": {"queued": {"type": "boolean"}, "object_name": {"type": "string"}},
                        "required": ["queued", "object_name"]},
         op=("method", "dock.configure"),
+        unrestricted=True,
         queued=True,
         proxy_template="Queued dock operation: {object_name}.",
     ),
@@ -666,6 +670,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         output_schema={"type": "object", "properties": {"queued": {"type": "boolean"}, "object_name": {"type": "string"}},
                        "required": ["queued", "object_name"]},
         op=("method", "widget.showDock"),
+        unrestricted=True,
         queued=True,
         proxy_template="Queued dock display: {object_name}.",
     ),
@@ -745,6 +750,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         override={"output_dir": {"description": "Directory for the PNG. Defaults to SHOGIBOARDQ_OUTPUT_DIR or a temp "
                                                 "directory. " + ABS_PATH_DESC}},
         idempotent=True,
+        unrestricted=True,
     ),
     _tool(
         "list_dialogs",
@@ -754,6 +760,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         {"properties": {}},
         {"type": "object", "properties": {"windows": {"type": "array", "items": {"type": "object"}}}, "required": ["windows"]},
         read_only=True,
+        unrestricted=True,
     ),
     _tool(
         "close_dialog",
@@ -764,6 +771,7 @@ PHASE2_TOOLS: list[types.Tool] = [
                                                         "title": {"type": "string"}}, "required": ["closed"]},
         op=("method", "dialog.close"),
         idempotent=True,
+        unrestricted=True,
         queued=True,
     ),
     _tool(
@@ -777,6 +785,7 @@ PHASE2_TOOLS: list[types.Tool] = [
                        "required": ["widgets"]},
         op=("method", "widget.text"),
         read_only=True,
+        unrestricted=True,
     ),
     _tool(
         "list_menu_actions", "List menu items",
@@ -786,6 +795,7 @@ PHASE2_TOOLS: list[types.Tool] = [
                        "required": ["items"]},
         op=("method", "menu.items"),
         read_only=True,
+        unrestricted=True,
         proxy_template="json",
     ),
     _tool(
@@ -808,6 +818,7 @@ PHASE2_TOOLS: list[types.Tool] = [
                        "required": ["actions", "available_actions"]},
         op=("method", "menu.favorites"),
         override={"actions": {"items": {"type": "string", "minLength": 1}, "uniqueItems": True}},
+        unrestricted=True,
         proxy_template="json",
     ),
     _tool(
@@ -817,6 +828,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         output_schema={"type": "object", "properties": {"queued": {"type": "boolean"}, "id": {"type": "integer"}},
                        "required": ["queued", "id"]},
         op=("method", "branch.click"),
+        unrestricted=True,
         queued=True,
         proxy_template="Queued branch node click: {id}.",
     ),

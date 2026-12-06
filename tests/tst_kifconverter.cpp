@@ -1310,6 +1310,45 @@ private slots:
         QVERIFY2(outcome.success, qPrintable(outcome.warning));
         QVERIFY2(outcome.warning.isEmpty(), qPrintable(outcome.warning));
     }
+
+    /// 空変化の連打が上限（kMaxVariations）で打ち切られる（監査 2026-12-06 A9）
+    void emptyVariationFloodIsCapped()
+    {
+        QString kif = QStringLiteral("手数----指手---------消費時間--\n   1 ７六歩(77)\n");
+        kif.reserve(1024 * 1024);
+        for (int i = 0; i < ParseContext::kMaxVariations + 200; ++i) {
+            kif += QStringLiteral("\n変化：1手\n");
+        }
+        const KifuParseOutcome outcome = KifTextParser::parseKif(kif);
+        QVERIFY(outcome.record.variations.size() <= ParseContext::kMaxVariations);
+    }
+
+    /// BOD 局面図の手数が極端に大きい場合でもオーバーフローせずクランプされる（監査 2026-12-06 M14）
+    void bodHugePlyClampsSafely()
+    {
+        const QString kif = QStringLiteral(
+            "後手の持駒：なし\n"
+            "  ９ ８ ７ ６ ５ ４ ３ ２ １\n"
+            "+---------------------------+\n"
+            "|v香v桂v銀v金v玉v金v銀v桂v香|一\n"
+            "| ・v飛 ・ ・ ・ ・ ・v角 ・|二\n"
+            "|v歩v歩v歩v歩v歩v歩v歩v歩v歩|三\n"
+            "| ・ ・ ・ ・ ・ ・ ・ ・ ・|四\n"
+            "| ・ ・ ・ ・ ・ ・ ・ ・ ・|五\n"
+            "| ・ ・ ・ ・ ・ ・ ・ ・ ・|六\n"
+            "| 歩 歩 歩 歩 歩 歩 歩 歩 歩|七\n"
+            "| ・ 角 ・ ・ ・ ・ ・ 飛 ・|八\n"
+            "| 香 桂 銀 金 玉 金 銀 桂 香|九\n"
+            "+---------------------------+\n"
+            "先手の持駒：なし\n"
+            "手数＝99999999999999999999999999 まで\n"
+            "手数----指手---------消費時間--\n"
+            "   1 ７六歩(77)\n");
+        const KifuParseOutcome outcome = KifTextParser::parseKif(kif);
+        QVERIFY2(outcome.success, qPrintable(outcome.warning));
+        QVERIFY(outcome.record.mainline.startPly >= 0);
+        QVERIFY(outcome.record.mainline.startPly <= 1000000);
+    }
 };
 
 QTEST_MAIN(TestKifConverter)

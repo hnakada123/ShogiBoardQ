@@ -11,7 +11,7 @@ use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 
 use super::conns::{ConnIo, Opened, Outbound, Release};
-use super::internal::Internal;
+use super::internal::{InboundStream, Internal};
 use super::invites::constant_time_eq;
 use super::outbound::{self, Step};
 use super::{unix_now, PlayerRuntime};
@@ -24,7 +24,7 @@ const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(5);
 /// 合言葉でつなぐ側が、招待した側の確認の値を待つ時間（招待した側は、トークンを照合したらすぐ返す）
 const CONFIRM_TIMEOUT: Duration = Duration::from_secs(10);
 /// 最初のフレームを待つ届いたストリームの上限（全体）
-const MAX_PENDING_STREAMS: usize = 16;
+pub(super) const MAX_PENDING_STREAMS: usize = 16;
 /// 最初のフレームを待つ届いたストリームの上限（相手ごと）
 const MAX_PENDING_STREAMS_PER_PEER: usize = 1;
 
@@ -322,12 +322,6 @@ impl PlayerRuntime {
         match event {
             Internal::OutboundOpened { conn, stream } => self.open_outbound(conn, stream),
             Internal::OutboundFailed { conn, reason } => self.conns.fail(conn, reason),
-            Internal::Inbound {
-                peer,
-                stream,
-                header,
-                first,
-            } => self.on_inbound(peer, stream, header, first),
             Internal::InviteReady(ready) => self.on_invite_ready(ready),
             Internal::CodeKey { conn, key } => self.on_code_key(conn, key),
             Internal::MeetFetched(result) => self.on_meet_fetched(result),
@@ -336,6 +330,10 @@ impl PlayerRuntime {
             }
             Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, blobs),
         }
+    }
+
+    pub(super) fn on_inbound_stream(&mut self, inbound: InboundStream) {
+        self.on_inbound(inbound.peer, inbound.stream, inbound.header, inbound.first);
     }
 
     fn on_inbound(&mut self, peer: PeerId, stream: Stream, header: FrameHeader, first: Vec<u8>) {
@@ -414,10 +412,10 @@ impl PlayerRuntime {
     }
 }
 
-/// 届いた対局ストリームの最初のフレームを読み、主ループへ渡す
+/// 届いた対局ストリームの最初のフレームを読み、主ループの着信専用チャンネルへ渡す
 pub(super) async fn accept_task(
     mut incoming: libp2p_stream::IncomingStreams,
-    internal: mpsc::Sender<Internal>,
+    inbound: mpsc::Sender<InboundStream>,
     gate: Arc<AcceptGate>,
 ) {
     let mut workers = JoinSet::new();
@@ -426,20 +424,18 @@ pub(super) async fn accept_task(
         let Some(permit) = gate.enter(peer) else {
             continue;
         };
-        let internal = internal.clone();
+        let inbound = inbound.clone();
         workers.spawn(async move {
+            let _permit = permit;
             let first = tokio::time::timeout(FIRST_FRAME_TIMEOUT, game::read_frame(&mut stream)).await;
-            // 最初のフレーム読み取り完了直後に許可証を解放する（内部チャンネル送信を待たない）
-            drop(permit);
             if let Ok(Ok((bytes, header))) = first {
-                let _ = internal
-                    .send(Internal::Inbound {
-                        peer,
-                        stream,
-                        header,
-                        first: bytes,
-                    })
-                    .await;
+                // 着信キューが満杯なら待たずに破棄し、未認証着信でタスク滞留・内部通知飢餓を起こさない（M8）
+                let _ = inbound.try_send(InboundStream {
+                    peer,
+                    stream,
+                    header,
+                    first: bytes,
+                });
             }
         });
     }

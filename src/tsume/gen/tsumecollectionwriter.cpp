@@ -7,6 +7,13 @@
 #include <QSaveFile>
 #include <QTextStream>
 
+#ifdef Q_OS_UNIX
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace TsumeCollectionWriter {
 
 namespace {
@@ -55,12 +62,45 @@ Appender::~Appender()
 bool Appender::open(const QString& filePath, const QStringList& headerLines, QString* errorMessage)
 {
     close();
-    const bool existingNonEmpty = QFileInfo::exists(filePath) && QFileInfo(filePath).size() > 0;
+#ifdef Q_OS_UNIX
+    // シンボリックリンクをたどらず、通常ファイルだけを追記用に開く（TOCTOU・任意ファイル追記防止）
+    const int fd = ::open(QFile::encodeName(filePath).constData(),
+                          O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        if (errorMessage) *errorMessage = qt_error_string(errno);
+        return false;
+    }
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        const int err = (st.st_mode != 0) ? EINVAL : errno;
+        ::close(fd);
+        if (errorMessage) {
+            *errorMessage = !S_ISREG(st.st_mode)
+                ? QStringLiteral("Output path is not a regular file.")
+                : qt_error_string(err);
+        }
+        return false;
+    }
+    const bool existingNonEmpty = st.st_size > 0;
+    if (!m_file.open(fd, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text,
+                     QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        if (errorMessage) *errorMessage = m_file.errorString();
+        return false;
+    }
+#else
+    const QFileInfo info(filePath);
+    if (info.isSymLink()) {
+        if (errorMessage) *errorMessage = QStringLiteral("Output path is a symbolic link.");
+        return false;
+    }
+    const bool existingNonEmpty = info.exists() && info.size() > 0;
     m_file.setFileName(filePath);
     if (!m_file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
         if (errorMessage) *errorMessage = m_file.errorString();
         return false;
     }
+#endif
     m_headerWritten = existingNonEmpty;
     m_pendingHeader = existingNonEmpty ? QStringList{} : headerLines;
     return true;

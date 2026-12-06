@@ -35,10 +35,11 @@ bool EngineProcessManager::sendCommand(const QString& command)
         qCWarning(lcEngine) << logPrefix() << "プロセス未準備、コマンド無視:" << command;
         return false;
     }
-    // USI のコマンドは1行。改行を含む文字列（設定の値・コンソールへの貼り付け）は、別のコマンドとして
-    // 読まれるので送らない（セキュリティ監査の多層防御）
-    if (command.contains(QLatin1Char('\n')) || command.contains(QLatin1Char('\r'))) {
-        qCWarning(lcEngine) << logPrefix() << "改行を含むコマンドは送らない:" << command;
+    // USI のコマンドは1行。改行や NUL を含む文字列（設定の値・コンソールへの貼り付け）は、
+    // 別のコマンドとして読まれたり切り詰められたりするため送らない（セキュリティ監査の多層防御）
+    if (command.contains(QLatin1Char('\n')) || command.contains(QLatin1Char('\r'))
+        || command.contains(QChar(u'\0'))) {
+        qCWarning(lcEngine) << logPrefix() << "改行またはNULを含むコマンドは送らない:" << command;
         return false;
     }
 

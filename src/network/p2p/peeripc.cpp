@@ -537,19 +537,30 @@ QByteArray encodeRequest(quint64 generation, quint64 requestId, const Request& r
 
 // ---------------------------------------------------------------- 受けたメッセージの外枠
 
-Framing takeMessage(QByteArray& buffer, QByteArray* json)
+Framing takeMessage(const QByteArray& buffer, qsizetype& offset, QByteArray* json)
 {
-    if (buffer.size() < 4) return Framing::Incomplete;
-    const quint32 length = (static_cast<quint32>(static_cast<quint8>(buffer.at(0))) << 24)
-        | (static_cast<quint32>(static_cast<quint8>(buffer.at(1))) << 16)
-        | (static_cast<quint32>(static_cast<quint8>(buffer.at(2))) << 8)
-        | static_cast<quint32>(static_cast<quint8>(buffer.at(3)));
+    const qsizetype remaining = buffer.size() - offset;
+    if (remaining < 4) return Framing::Incomplete;
+    const quint32 length = (static_cast<quint32>(static_cast<quint8>(buffer.at(offset))) << 24)
+        | (static_cast<quint32>(static_cast<quint8>(buffer.at(offset + 1))) << 16)
+        | (static_cast<quint32>(static_cast<quint8>(buffer.at(offset + 2))) << 8)
+        | static_cast<quint32>(static_cast<quint8>(buffer.at(offset + 3)));
     if (length < 2 || length > static_cast<quint32>(kMaxMessageBytes)) return Framing::Violation;
     const auto size = static_cast<qsizetype>(length);
-    if (buffer.size() < size + 4) return Framing::Incomplete;
-    *json = buffer.mid(4, size);
-    buffer.remove(0, size + 4);
+    if (remaining < size + 4) return Framing::Incomplete;
+    *json = buffer.mid(offset + 4, size);
+    offset += size + 4;
     return Framing::Message;
+}
+
+Framing takeMessage(QByteArray& buffer, QByteArray* json)
+{
+    qsizetype offset = 0;
+    const Framing framing = takeMessage(buffer, offset, json);
+    if (framing == Framing::Message) {
+        buffer.remove(0, offset);
+    }
+    return framing;
 }
 
 std::optional<quint64> parseU64(const QJsonValue& value)

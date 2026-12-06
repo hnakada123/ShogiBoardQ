@@ -713,7 +713,8 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
         return acceptProposal(*result);
     case Cause::AgreedDraw:
     case Cause::AgreedAbort:
-        if (terminal) return decline(bodyHash);
+        // 自分の未承認着手がある最中に相手から届く新規申し出は受け付けない（Move-Peek 軽減・M11）
+        if (terminal || m_pending) return decline(bodyHash);
         // 尋ねている申し出と同じ申し出の送り直しは、尋ね直さない（今の答えが両方への答えになる）
         if (m_result.opponentOffer && *m_result.opponentOffer == *result) return;
         // 尋ねる数を超えた申し出は、尋ねずに断る

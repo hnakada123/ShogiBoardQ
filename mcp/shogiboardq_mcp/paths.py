@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import ntpath
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -129,9 +130,36 @@ def _check_suffix(path: Path, raw: str, what: str, suffixes: str) -> None:
         )
 
 
+_WINDOWS_RESERVED_NAMES = frozenset({
+    "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+})
+
+
+def _check_windows_path(raw: str, what: str, windows: bool | None = None) -> None:
+    """Reject Windows NTFS alternate data streams and reserved device names."""
+    is_win = os.name == "nt" if windows is None else windows
+    if is_win:
+        _drive, tail = ntpath.splitdrive(raw)
+        if ":" in tail:
+            raise ToolError("invalid_argument", f"{what} must not contain alternate data streams (':'): {raw}")
+        for segment in tail.replace("\\", "/").split("/"):
+            if not segment:
+                continue
+            stem = segment.split(".", 1)[0].rstrip(" ").upper()
+            if stem in _WINDOWS_RESERVED_NAMES:
+                raise ToolError("invalid_argument", f"{what} uses a reserved Windows device name: {raw}")
+    elif ":" in Path(raw).name:
+        raise ToolError("invalid_argument", f"{what} filename must not contain ':': {raw}")
+
+
 def _require_absolute(raw: str, what: str) -> Path:
     if not raw or not raw.strip():
         raise ToolError("invalid_argument", f"{what} must not be empty")
+    if "\x00" in raw:
+        raise ToolError("invalid_argument", f"{what} must not contain NUL bytes")
+    _check_windows_path(raw, what)
     path = Path(raw)
     if not path.is_absolute():
         raise ToolError("invalid_argument", f"{what} must be an absolute path, got: {raw}")
@@ -206,12 +234,26 @@ def default_output_dir() -> Path:
     global _private_output_dir
     raw = os.environ.get("SHOGIBOARDQ_OUTPUT_DIR")
     if raw:
+        if "\x00" in raw:
+            raise ToolError("not_allowed", "SHOGIBOARDQ_OUTPUT_DIR must not contain NUL bytes")
         path = Path(raw).expanduser()
-        path.mkdir(parents=True, exist_ok=True)
+        if not path.is_absolute():
+            raise ToolError("not_allowed", f"SHOGIBOARDQ_OUTPUT_DIR must be an absolute path, got: {raw!r}")
+        if path.is_symlink():
+            raise ToolError("not_allowed", f"SHOGIBOARDQ_OUTPUT_DIR must not be a symbolic link: {raw!r}")
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
         return path
     if _private_output_dir is None or not _private_output_dir.is_dir():
         _private_output_dir = Path(tempfile.mkdtemp(prefix="shogiboardq-output-"))
     return _private_output_dir
+
+
+def cleanup_private_output_dir() -> None:
+    """Remove the per-server private temporary output directory created by default_output_dir."""
+    global _private_output_dir
+    if _private_output_dir is not None:
+        shutil.rmtree(_private_output_dir, ignore_errors=True)
+        _private_output_dir = None
 
 
 def endpoint_file() -> Path:

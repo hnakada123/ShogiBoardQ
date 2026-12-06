@@ -40,6 +40,8 @@ GlobalToolTip::GlobalToolTip(QWidget* parent)
     // 役割：テキスト表示用のラベルを準備（HTML として読ませない）
     m_label->setFrameStyle(QFrame::NoFrame);
     m_label->setTextFormat(Qt::PlainText);
+    m_label->setWordWrap(true);
+    m_label->setMaximumWidth(600);
     lay->addWidget(m_label);
 
     // 役割：初期フォントサイズを設定（後で setCompact で上書き可能）
@@ -69,8 +71,16 @@ void GlobalToolTip::setPointSizeF(qreal pt)
 // 注意：引数 globalPos はスクリーン座標（グローバル座標）を想定。
 void GlobalToolTip::showText(const QPoint& globalPos, const QString& plainText)
 {
+    constexpr qsizetype kMaxToolTipChars = 2000;
+    QString clipped = plainText;
+    if (clipped.size() > kMaxToolTipChars) {
+        qsizetype end = kMaxToolTipChars;
+        if (clipped.at(end - 1).isHighSurrogate()) --end;
+        clipped.truncate(end);
+        clipped += QChar(u'…');
+    }
     // ラベルは PlainText なので、エスケープせずに渡す（エスケープすると「&amp;」などが見えてしまう）
-    m_label->setText(plainText);
+    m_label->setText(clipped);
     adjustSize();
 
     // カーソルを覆わないよう、少し右下にずらして表示

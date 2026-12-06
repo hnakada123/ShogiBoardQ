@@ -116,9 +116,8 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          BASE_REF="${{ github.base_ref }}"
-
           # Find latest successful run on base branch
           RUN_ID=$(gh run list \
             --workflow ci.yml \
@@ -396,9 +395,11 @@ jobs:
           version: '6.7.*'
           modules: 'qtcharts qtmultimedia'
 
-      # P2P対局は入れない（今までと同じ範囲を調べる。P2P対局のビルドと試験は build-and-test・build-debug・p2p のジョブ）
+      - name: Install libsodium
+        run: sudo apt-get update && sudo apt-get install -y libsodium-dev
+
       - name: Configure with Sanitizers
-        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=OFF
+        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON
 
       - name: Build
         run: cmake --build build --parallel 2
@@ -424,9 +425,11 @@ jobs:
           version: '6.7.*'
           modules: 'qtcharts qtmultimedia'
 
-      # P2P対局は入れない（今までと同じ範囲を調べる。P2P対局のビルドと試験は build-and-test・build-debug・p2p のジョブ）
+      - name: Install libsodium
+        run: sudo apt-get update && sudo apt-get install -y libsodium-dev
+
       - name: Configure with Sanitizers
-        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=OFF
+        run: cmake -B build -S . -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON -DENABLE_P2P_PLAY=ON
 
       - name: Build
         run: cmake --build build --parallel 2
@@ -438,7 +441,7 @@ jobs:
           UBSAN_OPTIONS: "halt_on_error=1:print_stacktrace=1"
         run: |
           cd build
-          ctest -R "tst_shogiboard|tst_shogimove|tst_shogiutils|tst_movevalidator|tst_coredatastructures|tst_usiprotocolhandler|tst_csaprotocol|tst_kifconverter|tst_ki2converter|tst_csaconverter|tst_jkfconverter|tst_usiconverter|tst_usenconverter|tst_wiring_" \
+          ctest -R "tst_shogiboard|tst_shogimove|tst_shogiutils|tst_movevalidator|tst_coredatastructures|tst_usiprotocolhandler|tst_csaprotocol|tst_kifconverter|tst_ki2converter|tst_csaconverter|tst_jkfconverter|tst_usiconverter|tst_usenconverter|tst_wiring_|tst_p2p_" \
             --output-on-failure --timeout 120
 
   coverage:
@@ -573,7 +576,9 @@ jobs:
 
       - name: Translation Sync Check
         if: github.event_name == 'pull_request'
-        run: bash scripts/check-translation-sync.sh origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/check-translation-sync.sh "origin/${BASE_REF}"
 
       - name: Check translation regression
         run: |

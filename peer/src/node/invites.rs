@@ -84,6 +84,15 @@ struct Outstanding {
     expires_at: u64,
 }
 
+impl Drop for Outstanding {
+    fn drop(&mut self) {
+        wipe_bytes(&mut self.token);
+        if let Some(key) = &mut self.code_key {
+            wipe_bytes(key);
+        }
+    }
+}
+
 /// 照合できた招待
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Redeemed {
@@ -240,13 +249,22 @@ impl Invites {
     }
 }
 
-/// 長さが一致した値どうしで、処理時間が中身によらない比較
+/// 最適化で消去されない安全なゼロ化（unsafe なし）
+pub(super) fn wipe_bytes(buf: &mut [u8]) {
+    for b in buf.iter_mut() {
+        *b = std::hint::black_box(0u8);
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    std::hint::black_box(buf);
+}
+
+/// 長さが一致した値どうしで、処理時間が中身によらない比較（black_box で早期脱出最適化を防ぐ）
 pub(super) fn constant_time_eq(a: &[u8; 32], b: &[u8; 32]) -> bool {
     let mut diff = 0u8;
     for (x, y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
+        diff |= std::hint::black_box(*x) ^ std::hint::black_box(*y);
     }
-    diff == 0
+    std::hint::black_box(diff) == 0
 }
 
 #[cfg(test)]

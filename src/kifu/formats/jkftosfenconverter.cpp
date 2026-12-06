@@ -63,6 +63,7 @@ bool readJkfLine(const QJsonArray& moves, bool isMainline, KifLineBuilder& build
                 report.fail(QStringLiteral("JKF: fork must be an array of moves"));
                 return false;
             }
+            if (!report.takeVariation()) return false;
             forks.append(JkfFork{ply, fork.toArray(), builder.totals()});
         }
 

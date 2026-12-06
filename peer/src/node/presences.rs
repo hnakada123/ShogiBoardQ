@@ -4,7 +4,7 @@
 //! 引き取って復号し、中のトークンで対局ストリームを開く。招待と違い、トークンは期限まで何度でも使える
 //! （だれの知らせかは番号で対局・UI側へ知らせ、対局・UI側が、名乗ったプレイヤーID をその友だちと照らす）。
 
-use super::invites::constant_time_eq;
+use super::invites::{constant_time_eq, wipe_bytes};
 
 /// 同時に持つ在席の知らせの上限。対局・UI側は友だち（64 人まで）ごとに 75 秒おきに作り直し、知らせは 300 秒残るので、
 /// ふだんから友だち1人に4件ある。預けられなかったときの作り直し（全員の分）も重なるので、その倍を持つ（上限に
@@ -17,6 +17,12 @@ struct Entry {
     id: u64,
     token: [u8; 32],
     expires_at: u64,
+}
+
+impl Drop for Entry {
+    fn drop(&mut self) {
+        wipe_bytes(&mut self.token);
+    }
 }
 
 /// 作った在席の知らせ

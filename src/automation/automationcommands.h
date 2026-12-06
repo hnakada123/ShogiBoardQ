@@ -14,6 +14,7 @@ class KifuFileController;
 namespace AutomationCommands {
 
 void registerAll(AutomationDispatcher& dispatcher, const AutomationContext& context);
+void registerRestricted(AutomationDispatcher& dispatcher, const AutomationContext& context);
 
 void registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);        ///< app.*
 void registerPositionCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);   ///< position.*

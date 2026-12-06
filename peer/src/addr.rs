@@ -264,8 +264,8 @@ struct PolicyState {
     node_addrs: HashSet<Multiaddr>,
     /// 利用者が指定した協力ノード（relay_only のとき、中継として使ってよいピア）
     node_peers: HashSet<PeerId>,
-    /// 利用者が許可した私設アドレス（internet の招待の allowPrivate。FIFO で上限を保つ）
-    allowed_private: VecDeque<IpAddr>,
+    /// 利用者が許可した私設アドレス（internet の招待の allowPrivate。相手ピアと正確な宛先の組で上限を保つ）
+    allowed_private: VecDeque<(Option<PeerId>, Multiaddr)>,
     /// 失敗した宛先と時刻
     failed: HashMap<Multiaddr, Instant>,
 }
@@ -295,13 +295,26 @@ impl AddrPolicy {
     }
 
     /// IP の区分が、この profile の宛先として使えるか（利用者の許可を含む）
-    fn ip_usable_in(&self, state: &PolicyState, ip: IpAddr) -> bool {
+    fn ip_usable_in(&self, state: &PolicyState, peer: Option<PeerId>, addr: &Multiaddr, ip: IpAddr) -> bool {
         match (self.profile, classify(ip)) {
             (_, IpClass::Forbidden) => false,
             (Profile::Local, IpClass::Loopback | IpClass::Private) => true,
             (Profile::Local, IpClass::Public) => false,
             (Profile::Internet, IpClass::Public) => true,
-            (Profile::Internet, IpClass::Private) => state.allowed_private.contains(&ip),
+            (Profile::Internet, IpClass::Private) => {
+                if self.relay_only {
+                    return false;
+                }
+                let base = without_peer_id(addr);
+                state.allowed_private.iter().any(|(allowed_peer, allowed_addr)| {
+                    *allowed_addr == base
+                        && match (peer, allowed_peer) {
+                            (Some(p), Some(ap)) => p == *ap,
+                            (Some(_), None) => true,
+                            (None, _) => true,
+                        }
+                })
+            }
             (Profile::Internet, IpClass::Loopback) => false,
         }
     }
@@ -314,7 +327,7 @@ impl AddrPolicy {
             return;
         }
         let mut state = lock(&self.state);
-        if !self.profile_allows_in(&state, &base) {
+        if !self.profile_allows_in(&state, Some(peer), &base) {
             return;
         }
         if state.node_addrs.len() < MAX_NODE_ADDRS {
@@ -338,13 +351,13 @@ impl AddrPolicy {
     }
 
     /// この profile の宛先として形と IP の区分が合うか
-    fn profile_allows_in(&self, state: &PolicyState, addr: &Multiaddr) -> bool {
+    fn profile_allows_in(&self, state: &PolicyState, peer: Option<PeerId>, addr: &Multiaddr) -> bool {
         if has_dns(addr) || !has_known_shape(addr) {
             return false;
         }
         match addr.iter().next() {
             Some(Protocol::Ip4(_)) | Some(Protocol::Ip6(_)) => {
-                first_ip(addr).is_some_and(|ip| self.ip_usable_in(state, ip))
+                first_ip(addr).is_some_and(|ip| self.ip_usable_in(state, peer, addr, ip))
             }
             // /p2p/<relay>/p2p-circuit/... は中継のピアへの接続で規則を掛ける
             Some(Protocol::P2p(_)) => is_circuit(addr),
@@ -352,34 +365,47 @@ impl AddrPolicy {
         }
     }
 
-    fn usable_in(&self, state: &PolicyState, addr: &Multiaddr) -> bool {
-        self.profile_allows_in(state, addr) && self.first_hop_allowed_in(state, addr)
+    fn usable_in(&self, state: &PolicyState, peer: Option<PeerId>, addr: &Multiaddr) -> bool {
+        self.profile_allows_in(state, peer, addr) && self.first_hop_allowed_in(state, addr)
     }
 
     /// 招待などで得た宛先を、この profile と設定で使えるか（失敗の待ちは見ない）
     pub fn usable(&self, addr: &Multiaddr) -> bool {
         let state = lock(&self.state);
-        self.usable_in(&state, addr)
+        self.usable_in(&state, peer_id_of(addr), addr)
     }
 
-    /// 私設アドレスか（internet の招待で利用者に見せるもの）
+    /// 特定の相手ピアに対する宛先として使えるか（私設アドレス許可はその相手ピアに限定する）
+    pub fn usable_for(&self, peer: Option<PeerId>, addr: &Multiaddr) -> bool {
+        let state = lock(&self.state);
+        self.usable_in(&state, peer.or_else(|| peer_id_of(addr)), addr)
+    }
+
+    /// 私設アドレスの直接の宛先か（internet の招待で利用者に見せるもの。既知の直接形に限る）
     pub fn is_private(addr: &Multiaddr) -> bool {
-        first_ip(addr).is_some_and(|ip| classify(ip) == IpClass::Private)
+        has_known_shape(addr) && !is_circuit(addr) && first_ip(addr).is_some_and(|ip| classify(ip) == IpClass::Private)
     }
 
-    /// 利用者が許可した私設アドレスを足す（上限超過時は最古を追い出す）
-    pub fn allow_private(&self, addr: &Multiaddr) {
-        if let Some(ip) = first_ip(addr) {
-            if classify(ip) == IpClass::Private {
-                let mut state = lock(&self.state);
-                if !state.allowed_private.contains(&ip) {
-                    if state.allowed_private.len() >= MAX_ALLOWED_PRIVATE {
-                        state.allowed_private.pop_front();
-                    }
-                    state.allowed_private.push_back(ip);
-                }
-            }
+    /// 利用者が許可した私設アドレスを、指定した相手ピアの正確な宛先として足す（上限超過時は最古を追い出す）
+    pub fn allow_private_for(&self, peer: Option<PeerId>, addr: &Multiaddr) {
+        if self.relay_only || !Self::is_private(addr) {
+            return;
         }
+        let base = without_peer_id(addr);
+        let entry = (peer, base);
+        let mut state = lock(&self.state);
+        if !state.allowed_private.contains(&entry) {
+            if state.allowed_private.len() >= MAX_ALLOWED_PRIVATE {
+                state.allowed_private.pop_front();
+            }
+            state.allowed_private.push_back(entry);
+        }
+    }
+
+    /// テスト・互換用: ピア指定なしの私設アドレス許可
+    #[cfg(test)]
+    pub fn allow_private(&self, addr: &Multiaddr) {
+        self.allow_private_for(None, addr);
     }
 
     /// 届いた接続の接続元を受け付けるか。ローカル（同じPC・同じLAN）では、loopback と私設アドレスからだけ受け付ける。
@@ -458,7 +484,7 @@ impl AddrPolicy {
     /// ダイヤルしてよいか（失敗の待ちも見る）
     pub fn allows_dial(&self, addr: &Multiaddr) -> bool {
         let state = lock(&self.state);
-        if !self.usable_in(&state, addr) {
+        if !self.usable_in(&state, peer_id_of(addr), addr) {
             return false;
         }
         let key = without_peer_id(addr);
@@ -479,11 +505,20 @@ impl AddrPolicy {
 
     /// 使える宛先だけを、上限まで残す
     pub fn filter_addrs(&self, addrs: impl IntoIterator<Item = Multiaddr>) -> Vec<Multiaddr> {
+        self.filter_addrs_inner(None, addrs)
+    }
+
+    /// 特定の相手ピアに対して使える宛先だけを、上限まで残す
+    pub fn filter_addrs_for(&self, peer: PeerId, addrs: impl IntoIterator<Item = Multiaddr>) -> Vec<Multiaddr> {
+        self.filter_addrs_inner(Some(peer), addrs)
+    }
+
+    fn filter_addrs_inner(&self, peer: Option<PeerId>, addrs: impl IntoIterator<Item = Multiaddr>) -> Vec<Multiaddr> {
         let state = lock(&self.state);
         let mut out: Vec<Multiaddr> = Vec::new();
         for a in addrs {
             let a = without_peer_id(&a);
-            if self.usable_in(&state, &a) && !out.contains(&a) {
+            if self.usable_in(&state, peer, &a) && !out.contains(&a) {
                 out.push(a);
                 if out.len() >= MAX_ADDRS_PER_PEER {
                     break;
@@ -882,5 +917,29 @@ mod tests {
         assert!(!p.usable(&ma("/ip4/10.0.0.5/tcp/4001")));
         assert!(p.usable(&ma("/ip4/10.0.0.6/tcp/4001")));
         assert!(p.usable(&ma(&format!("/ip4/10.0.0.{}/tcp/4001", MAX_ALLOWED_PRIVATE + 5))));
+    }
+
+    /// allowPrivate は相手ピアと正確なエンドポイント（IP+プロトコル+ポート）に限定され、
+    /// relay_only 時は一切許可しない（監査 2026-12-06 M7）
+    #[test]
+    fn allowed_private_is_scoped_and_blocked_in_relay_only() {
+        let peer_a = PeerId::random();
+        let peer_b = PeerId::random();
+        let allowed = ma("/ip4/10.0.0.1/tcp/4001");
+        let other_port = ma("/ip4/10.0.0.1/tcp/22");
+        let unknown_shape = ma("/ip4/10.0.0.1/tcp/4001/ws");
+
+        assert!(AddrPolicy::is_private(&allowed));
+        assert!(!AddrPolicy::is_private(&unknown_shape));
+
+        let direct = AddrPolicy::new(Profile::Internet, false);
+        direct.allow_private_for(Some(peer_a), &allowed);
+        assert!(direct.usable_for(Some(peer_a), &allowed));
+        assert!(!direct.usable_for(Some(peer_a), &other_port));
+        assert!(!direct.usable_for(Some(peer_b), &allowed));
+
+        let relay_only = AddrPolicy::new(Profile::Internet, true);
+        relay_only.allow_private_for(Some(peer_a), &allowed);
+        assert!(!relay_only.usable_for(Some(peer_a), &allowed));
     }
 }

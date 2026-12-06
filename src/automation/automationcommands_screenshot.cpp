@@ -29,8 +29,16 @@ void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispat
         }
         ScreenshotService service(context.mainWindow);
         if (!outputDir.isEmpty()) {
-            if (!QFileInfo(outputDir).isAbsolute()) {
+            if (outputDir.contains(QChar(u'\0'))) {
+                throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("output_dir must not contain NUL bytes"));
+            }
+            const QFileInfo dirInfo(outputDir);
+            if (!dirInfo.isAbsolute()) {
                 throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("output_dir must be absolute"));
+            }
+            if (dirInfo.isSymLink() || !dirInfo.exists() || !dirInfo.isDir()) {
+                throw AutomationError(ErrorKind::InvalidArgument,
+                                      QStringLiteral("output_dir must be an existing non-symlink directory"));
             }
             service.setOutputDirectory(outputDir);
         }

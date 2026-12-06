@@ -146,7 +146,7 @@ QString PieceSoundPlayer::renderProcessedFile() const
         return {};
     }
     QDir dir(cacheRoot + QLatin1Char('/') + QLatin1String(kCacheSubdir));
-    if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
+    if (!AppPaths::ensurePrivateDirectory(dir.absolutePath())) {
         qCWarning(lcUi) << "PieceSoundPlayer: cannot create cache dir" << dir.absolutePath();
         return {};
     }
@@ -159,7 +159,12 @@ QString PieceSoundPlayer::renderProcessedFile() const
                                  .arg(m_tone.midDb)
                                  .arg(m_tone.highDb);
     const QString path = dir.absoluteFilePath(fileName);
-    if (QFile::exists(path)) {
+    const QFileInfo existing(path);
+    if (existing.isSymLink()) {
+        qCWarning(lcUi) << "PieceSoundPlayer: refusing symbolic link" << path;
+        return {};
+    }
+    if (existing.isFile()) {
         return path;
     }
 
@@ -180,6 +185,7 @@ QString PieceSoundPlayer::renderProcessedFile() const
         qCWarning(lcUi) << "PieceSoundPlayer: cannot commit" << path;
         return {};
     }
+    AppPaths::restrictToOwner(path);
     qCDebug(lcUi) << "PieceSoundPlayer: rendered" << path;
     return path;
 }

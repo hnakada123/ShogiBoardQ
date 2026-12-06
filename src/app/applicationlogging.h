@@ -10,7 +10,7 @@
 class ApplicationLogging final
 {
 public:
-    explicit ApplicationLogging(const QString& filePath = QStringLiteral("debug.log"));
+    explicit ApplicationLogging(const QString& filePath = QString());
     ~ApplicationLogging();
 
     Q_DISABLE_COPY_MOVE(ApplicationLogging)

@@ -66,8 +66,16 @@ pub struct MeetCode {
     pub secret: u64,
 }
 
+fn wipe_bytes(buf: &mut [u8]) {
+    for b in buf.iter_mut() {
+        *b = std::hint::black_box(0u8);
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    std::hint::black_box(buf);
+}
+
 /// 合言葉から作る番号と鍵
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeetKeys {
     /// Argon2id の出力（番号と鍵のもと）
     pub master: [u8; 32],
@@ -75,6 +83,14 @@ pub struct MeetKeys {
     pub slot: [u8; 32],
     /// 預けるものを暗号化する鍵
     pub key: [u8; 32],
+}
+
+impl Drop for MeetKeys {
+    fn drop(&mut self) {
+        wipe_bytes(&mut self.master);
+        wipe_bytes(&mut self.slot);
+        wipe_bytes(&mut self.key);
+    }
 }
 
 impl MeetCode {
@@ -147,9 +163,16 @@ impl MeetCode {
         let params = argon2::Params::new(KDF_MEMORY_KIB, KDF_PASSES, 1, Some(32)).ok()?;
         let kdf = argon2::Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
         let mut master = [0u8; 32];
-        kdf.hash_password_into(&self.secret.to_be_bytes(), &salt, &mut master)
-            .ok()?;
-        Some(keys_from(&master))
+        let mut secret_bytes = self.secret.to_be_bytes();
+        let res = kdf.hash_password_into(&secret_bytes, &salt, &mut master);
+        wipe_bytes(&mut secret_bytes);
+        if res.is_err() {
+            wipe_bytes(&mut master);
+            return None;
+        }
+        let keys = keys_from(&master);
+        wipe_bytes(&mut master);
+        Some(keys)
     }
 }
 

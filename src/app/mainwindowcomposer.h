@@ -50,7 +50,7 @@ public:
     [[nodiscard]] bool confirmClose();
 
     /// 自動化 API のサーバーを作って待ち受けを始める（1回だけ）
-    void startAutomationServer(const QString& socketPath);
+    void startAutomationServer(const QString& socketPath, bool restricted = false);
 
     AppActivityState& activity() { return m_activity; }
     const AppActivityState& activity() const { return m_activity; }

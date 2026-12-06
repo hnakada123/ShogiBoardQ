@@ -20,7 +20,18 @@
 #include <charconv>
 #include <utility>
 
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace {
+
+constexpr qint64 kMaxBookBytes = 512LL * 1024 * 1024;
+constexpr qint64 kMaxBookLineBytes = 1024LL * 1024;
+constexpr qint64 kMaxBookPositions = 4'000'000;
+constexpr qint64 kMaxBookMoves = 16'000'000;
 
 QString translated(const char *source)
 {
@@ -204,8 +215,13 @@ struct YaneuraouBookCodec::Loader {
         pendingMoves.clear();
     }
 
-    void processLine(QByteArrayView line, int lineNumber)
+    qint64 sfenCount = 0;
+    qint64 moveCount = 0;
+    bool limitExceeded = false;
+
+    void processLine(QByteArrayView line, qint64 lineNumber)
     {
+        if (limitExceeded) return;
         if (line.at(0) == '#') {
             if (containsCaseInsensitive(line, "YANEURAOU")) {
                 hasValidHeader = true;
@@ -219,6 +235,10 @@ struct YaneuraouBookCodec::Loader {
         hasContentLine = true;
         if (line.startsWith("sfen ")) {
             flush();
+            if (++sfenCount > kMaxBookPositions) {
+                limitExceeded = true;
+                return;
+            }
             const QString sfen = QString::fromUtf8(trimmedBytes(line.sliced(5)));
             currentKey = JosekiBook::keyOf(sfen);
             currentPly = JosekiBook::plyOf(sfen).value_or(1);
@@ -245,6 +265,10 @@ struct YaneuraouBookCodec::Loader {
         const quint32 code = book.encodeMoveBytes(fields[0]);
         attachComment = !pendingMoves.contains(code);
         if (!attachComment) return;
+        if (++moveCount > kMaxBookMoves) {
+            limitExceeded = true;
+            return;
+        }
         pendingMoves.insert(code);
 
         JosekiBook::PackedMove move;
@@ -280,15 +304,52 @@ JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelF
         return result;
     }
 
-    QFile file(filePath);
-    // 通常のファイルだけを読む（FIFO・デバイスは読み終わらない。セキュリティ監査 S14）
-    if (!QFileInfo(filePath).isFile() || !file.open(QIODevice::ReadOnly)) {
+    QFile file;
+    // 通常のファイルだけをサイズ上限つきで読む（FIFO・デバイス・TOCTOU・巨大ファイルによる OOM を防ぐ）
+#ifdef Q_OS_UNIX
+    const int fd = ::open(QFile::encodeName(filePath).constData(), O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) {
         result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
         return result;
     }
+    struct stat opened {};
+    if (::fstat(fd, &opened) != 0 || !S_ISREG(opened.st_mode)) {
+        ::close(fd);
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+        return result;
+    }
+    if (opened.st_size > kMaxBookBytes) {
+        ::close(fd);
+        result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
+            .arg(kMaxBookBytes / (1024 * 1024)).arg(filePath);
+        return result;
+    }
+    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+        return result;
+    }
+#else
+    const QFileInfo info(filePath);
+    if (!info.isFile()) {
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+        return result;
+    }
+    if (info.size() > kMaxBookBytes) {
+        result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
+            .arg(kMaxBookBytes / (1024 * 1024)).arg(filePath);
+        return result;
+    }
+    file.setFileName(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+        return result;
+    }
+#endif
 
     Loader loader(result.book);
-    int lineNumber = 0;
+    qint64 lineNumber = 0;
+    qint64 totalBytesRead = 0;
     QByteArray rawLine;
     while (!file.atEnd()) {
         if ((lineNumber & 0xFFF) == 0 && isCanceled(cancel)) {
@@ -296,12 +357,31 @@ JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelF
             result.canceled = true;
             return result;
         }
-        rawLine = file.readLine();
+        rawLine = file.readLine(kMaxBookLineBytes + 1);
+        if (rawLine.isEmpty()) break;
+        if (rawLine.size() > kMaxBookLineBytes && !rawLine.endsWith('\n')) {
+            result.book.clear();
+            result.errorMessage = QStringLiteral("Joseki book line exceeds %1 KB: %2")
+                .arg(kMaxBookLineBytes / 1024).arg(filePath);
+            return result;
+        }
+        totalBytesRead += rawLine.size();
+        if (totalBytesRead > kMaxBookBytes) {
+            result.book.clear();
+            result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
+                .arg(kMaxBookBytes / (1024 * 1024)).arg(filePath);
+            return result;
+        }
         ++lineNumber;
         QByteArrayView view(rawLine);
         if (lineNumber == 1 && view.startsWith("\xEF\xBB\xBF")) view = view.sliced(3);
         const QByteArrayView line = trimmedBytes(view);
         if (!line.isEmpty()) loader.processLine(line, lineNumber);
+        if (loader.limitExceeded) {
+            result.book.clear();
+            result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+            return result;
+        }
     }
     loader.finish();
 

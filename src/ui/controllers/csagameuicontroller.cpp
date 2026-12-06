@@ -36,10 +36,15 @@ void CsaGameUiController::openGameDialog()
 {
     if (!m_gameDialog) m_gameDialog = new CsaGameDialog(m_deps.parentWidget);
     m_gameDialog->refreshChoices();
-    if (m_gameDialog->exec() != QDialog::Accepted) return;
+    if (m_gameDialog->exec() != QDialog::Accepted) {
+        m_gameDialog->clearPassword();
+        return;
+    }
+    const CsaGameDialog::Selection selection = m_gameDialog->selection();
+    m_gameDialog->clearPassword();
     if (m_deps.kifuFiles && !m_deps.kifuFiles->confirmDiscardUnsaved()) return;
     // 待機ダイアログを出して対局が始まるまで待つ（始まった後はこのクラスが進める）
-    startGame(m_gameDialog->selection());
+    startGame(selection);
 }
 
 bool CsaGameUiController::startGame(const CsaGameDialog::Selection& selection)

@@ -68,8 +68,13 @@ def find_cli() -> Path | None:
             candidate = Path(exe).parent / name
             if candidate.exists():
                 return candidate
+    search_path: str | None = None
+    if sys.platform.startswith("win"):
+        # Exclude empty/relative PATH entries so Windows does not resolve binaries from the current working directory.
+        abs_dirs = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if entry and os.path.isabs(entry)]
+        search_path = os.pathsep.join(abs_dirs)
     for name in _CLI_NAMES:
-        found = shutil.which(name)
+        found = shutil.which(name, path=search_path)
         if found:
             return Path(found)
     return None
@@ -154,12 +159,13 @@ async def run_cli(args: list[str], timeout: float = 60.0) -> dict:
 
 async def _kill(proc: asyncio.subprocess.Process) -> None:
     if proc.returncode is None:
+        # Kill the process group before reaping proc so the leader PID cannot be reused first.
+        kill_process_group(proc)
         try:
             proc.kill()
         except ProcessLookupError:
             pass
         await asyncio.shield(proc.wait())
-    kill_process_group(proc)
 
 
 def kill_process_group(proc: asyncio.subprocess.Process) -> None:

@@ -1,4 +1,5 @@
 #include "kifuloadparser.h"
+#include "boundedfile.h"
 #include "kifuformatregistry.h"
 #include "kifutextdecoder.h"
 #include "positionvalidator.h"
@@ -116,6 +117,11 @@ KifuLoadResult KifuLoadParser::parseText(const QString& content, const CancelFla
 {
     KifuLoadResult result;
     if (canceled(cancel)) return result;
+    if (content.size() > BoundedFile::kMaxKifuBytes) {
+        result.error = BoundedFile::describe(BoundedFile::Result::TooLarge, QStringLiteral("clipboard"),
+                                             BoundedFile::kMaxKifuBytes);
+        return result;
+    }
     if (content.trimmed().isEmpty()) {
         result.error = QCoreApplication::translate("KifuLoader", "貼り付けるテキストが空です。");
         return result;

@@ -23,9 +23,9 @@ MainWindow::~MainWindow()
     m_composer->shutdown();
 }
 
-void MainWindow::startAutomationServer(const QString& socketPath)
+void MainWindow::startAutomationServer(const QString& socketPath, bool restricted)
 {
-    m_composer->startAutomationServer(socketPath);
+    m_composer->startAutomationServer(socketPath, restricted);
 }
 
 void MainWindow::quitWithoutConfirmation()

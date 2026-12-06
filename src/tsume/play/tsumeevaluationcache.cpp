@@ -125,10 +125,11 @@ std::optional<TsumeEvaluation> TsumeEvaluationCache::cached(const QString& id, c
     result.status = status == 1 ? TsumeEvaluation::Status::Mate : TsumeEvaluation::Status::NoMate;
     result.plies = query.value(1).toInt();
     const QJsonArray pvMoves = QJsonDocument::fromJson(query.value(2).toByteArray()).array();
+    if (pvMoves.size() > kMaxCachedMatePlies) return std::nullopt;
+    result.pv.reserve(pvMoves.size());
     for (const auto& move : pvMoves) result.pv.append(move.toString());
     if (result.status == TsumeEvaluation::Status::Mate
-        && (result.plies < 1 || result.plies > kMaxCachedMatePlies || result.plies % 2 != 1
-            || result.pv.size() > kMaxCachedMatePlies)) {
+        && (result.plies < 1 || result.plies > kMaxCachedMatePlies || result.plies % 2 != 1)) {
         return std::nullopt;
     }
     if (result.status == TsumeEvaluation::Status::Mate && !result.pv.isEmpty()) {

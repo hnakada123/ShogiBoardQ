@@ -190,8 +190,10 @@ void Match::handleResume(const CborValue& body)
     }
     const quint32 myPly = lastState().ply;
     if (resume->latestPly > myPly) {
-        // 自分が古い: 足りない分を求める
+        // 自分が古い: 足りない分を求める（RESUME の最新手数・ハッシュを記憶して final 時に照合する。L3）
         reconnecting->step = Resync::AwaitingSyncChunks;
+        reconnecting->expectedSyncPly = resume->latestPly;
+        reconnecting->expectedSyncHash = resume->latestStateHash;
         send(FrameType::SyncRequest, SyncRequestPayload{myPly + 1, lastState().hash()}.toCbor());
         return;
     }
@@ -251,7 +253,13 @@ void Match::handleSyncChunk(const SyncChunkPayload& chunk)
         commit(s);
         if (std::holds_alternative<FinishedPhase>(m_phase)) return;
     }
-    if (chunk.final) finishResume();
+    if (chunk.final) {
+        if (lastState().ply != reconnecting->expectedSyncPly
+            || lastState().hash() != reconnecting->expectedSyncHash) {
+            return failWithError(ErrorCode::StateConflict, lastState().ply);
+        }
+        finishResume();
+    }
 }
 
 void Match::finishResume()
@@ -280,8 +288,14 @@ void Match::finishResume()
         m_pending->sent = false;
         resendPending();
     }
-    // 結果を提案していたなら送り直す
-    if (m_result.myProposal) {
+    // 同期中に棋譜から終局が決まった局面を取り込んでいた場合は、Playing 遷移後に結果を提案する（L3）
+    if (!m_result.agreed && !m_pending) {
+        if (const std::optional<GameRules::Terminal>& terminal = m_line.terminal()) {
+            proposeResult(terminal->outcome, terminal->cause);
+        }
+    }
+    // 結果を提案していたなら送り直す（未承認着手がある間は古い手数の提案を再送しない）
+    if (!m_result.agreed && !m_pending && m_result.myProposal) {
         const FinalResult proposal = *m_result.myProposal;
         m_result.myProposal.reset();
         proposeResult(proposal.outcome, proposal.cause);

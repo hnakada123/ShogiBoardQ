@@ -215,6 +215,11 @@ private slots:
         QVERIFY(!UsiLineParser::parseOption(QStringLiteral("option name NoType")).has_value());
         QVERIFY(!UsiLineParser::parseOption(QStringLiteral("option name  type spin")).has_value());
         QVERIFY(!UsiLineParser::parseOption(QStringLiteral("id name Engine")).has_value());
+        // spin 型に非数値や min > max が紛れた場合は拒否する（監査 2026-12-06 M6）
+        QVERIFY(!UsiLineParser::parseOption(
+            QStringLiteral("option name X type spin default <b>1</b> min 0 max 10")).has_value());
+        QVERIFY(!UsiLineParser::parseOption(
+            QStringLiteral("option name X type spin default 5 min 10 max 1")).has_value());
     }
 
     void parsesIdName()

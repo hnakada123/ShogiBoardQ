@@ -66,6 +66,9 @@ int CsaGameSummary::consumedUnits(const QString& line)
 
 QString CsaGameSummary::unsupportedReason(bool playedByEngine) const
 {
+    if (!myTurn.has_value()) {
+        return tr("Your_Turn が指定されていません");
+    }
     // Format は Position の書式と指し手表記を決める。将棋以外は解釈できない
     if (!format.isEmpty() && !format.startsWith(QStringLiteral("Shogi"))) {
         return tr("未対応の Format です: %1").arg(format);

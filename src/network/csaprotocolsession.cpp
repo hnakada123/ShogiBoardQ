@@ -61,9 +61,16 @@ bool CsaProtocolSession::isTurnBoundCommand(QStringView command)
 QString CsaProtocolSession::redactSensitiveCommand(const QString& command)
 {
     QString display = command;
-    if (command.startsWith(QLatin1String("LOGIN "))) {
-        static const QRegularExpression kPasswordPattern(QStringLiteral("^(LOGIN\\s+\\S+\\s+)\\S+"));
-        display.replace(kPasswordPattern, QStringLiteral("\\1*****"));
+    static const QRegularExpression kLoginPrefix(
+        QStringLiteral("^\\s*LOGIN\\b"), QRegularExpression::CaseInsensitiveOption);
+    if (kLoginPrefix.match(command).hasMatch()) {
+        static const QRegularExpression kPasswordPattern(
+            QStringLiteral("^(\\s*LOGIN\\s+\\S+)\\s+.*$"), QRegularExpression::CaseInsensitiveOption);
+        if (kPasswordPattern.match(display).hasMatch()) {
+            display.replace(kPasswordPattern, QStringLiteral("\\1 *****"));
+        } else {
+            display = QStringLiteral("LOGIN *****");
+        }
     }
     return display;
 }
@@ -551,11 +558,19 @@ void CsaProtocolSession::processGameReadyLine(const QString& line, Effects& out)
         // 同意を送っていない対局は始めない（セキュリティ監査 V17）
         if (!ready->agreeSent) {
             qCWarning(lcNetwork) << "START received before AGREE";
-            out.push_back(CloseTransport{});
+            out.push_back(AbortTransport{});
+            appendEffects(out, transitionTo(DisconnectedPhase{}));
             out.push_back(ProtocolError{ErrorKind::UnexpectedStartBeforeAgree, {}, 0});
             return;
         }
         const QString gameId = line.mid(6);
+        if (!ready->summary.gameId.isEmpty() && gameId != ready->summary.gameId) {
+            qCWarning(lcNetwork) << "START gameId mismatch:" << gameId << "expected:" << ready->summary.gameId;
+            out.push_back(AbortTransport{});
+            appendEffects(out, transitionTo(DisconnectedPhase{}));
+            out.push_back(ProtocolError{ErrorKind::UnexpectedStartBeforeAgree, {}, 0});
+            return;
+        }
         CsaGameSummary summary = std::move(ready->summary);
         const bool myTurn = summary.movesFirst();
         appendEffects(out, transitionTo(InGamePhase{std::move(summary), myTurn, false, std::nullopt, 0}));

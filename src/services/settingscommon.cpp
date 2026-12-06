@@ -29,7 +29,7 @@ void ensureCurrent(SettingsState& s)
     const QString configDir = AppPaths::configDirectory();
     if (s.configDir == configDir && !s.filePath.isEmpty()) return;
     s.configDir = configDir;
-    QDir().mkpath(configDir);
+    AppPaths::ensurePrivateDirectory(configDir);
     s.filePath = configDir + QLatin1Char('/') + QLatin1String(AppIdentity::kSettingsFileName);
     s.settings.reset();
 }
@@ -48,6 +48,7 @@ QSettings& openSettings()
     ensureCurrent(s);
     if (!s.settings) {
         s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
+        AppPaths::restrictToOwner(s.filePath);
     }
     return *s.settings;
 }
@@ -55,6 +56,7 @@ QSettings& openSettings()
 void sync()
 {
     openSettings().sync();
+    AppPaths::restrictToOwner(state().filePath);
 }
 
 void reload()
@@ -94,6 +96,7 @@ bool resetAllSettings()
     QSettings& settings = openSettings();
     settings.clear();
     settings.sync();
+    AppPaths::restrictToOwner(state().filePath);
     const bool ok = settings.status() == QSettings::NoError;
     SettingsNotifier::instance().notifyAllSettingsReset();
     return ok;

@@ -179,7 +179,13 @@ TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSearch(
     m_hub.clear();
     m_congestion.clear();
     m_sharedBestPlies.store(TsumeProof::kUnlimited, std::memory_order_relaxed);
-    m_localStop.store(false, std::memory_order_relaxed);
+    m_localStop.store(false, std::memory_order_release);
+    if (m_abortedPermanently.load(std::memory_order_acquire)) {
+        m_localStop.store(true, std::memory_order_release);
+        Result cancelled;
+        cancelled.status = Status::Cancelled;
+        return cancelled;
+    }
     m_winner.store(-1, std::memory_order_relaxed);
     m_jobPos = position;
     m_jobAttacker = attacker;

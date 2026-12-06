@@ -18,11 +18,24 @@
 namespace {
 constexpr std::size_t kMaxSavedEvalItems = 256;
 constexpr std::size_t kMaxSavedVisitedHashes = 50000;
+constexpr std::size_t kMaxRestoredFrontierItems = 4096;
+constexpr std::size_t kMaxRestoredRepairItems = 256;
+constexpr std::size_t kMaxRestoredPendingCertify = 4096;
+constexpr std::size_t kMaxRestoredFoundPositions = 10000;
+constexpr std::size_t kMaxRestoredCertifiedSeen = 100000;
+constexpr double kMaxRestoredScore = 1e6;
 /// 途中保存から戻す回数・時間の上限（足していってもあふれないよう、型の上限より十分小さくする）
 constexpr int kMaxRestoredCount = 1000000000;
 constexpr qint64 kMaxRestoredInt64 = 1000000000000000LL;
 /// 余詰の修復を試した回数の上限（優先度の「手数×10 − 回数×15」があふれないように）
 constexpr int kMaxRepairAttempts = 1000000;
+
+double readFiniteScore(const QJsonObject& obj, const QString& key, double fallback = 0.0)
+{
+    const double value = obj.value(key).toDouble(fallback);
+    if (!std::isfinite(value)) return fallback;
+    return std::clamp(value, -kMaxRestoredScore, kMaxRestoredScore);
+}
 
 qint64 readInt64(const QJsonObject& obj, const QString& key)
 {
@@ -98,11 +111,12 @@ TsumeRetrogradeBeam::Node nodeFromJson(const QJsonObject& o, int cvBinCount)
     for (const auto& mv : o.value(QStringLiteral("pv")).toArray()) node.pv.append(mv.toString());
     node.plies = o.value(QStringLiteral("plies")).toInt();
     node.surplusCount = readCount(o, QStringLiteral("surplus"));
-    node.score = o.value(QStringLiteral("score")).toDouble();
+    node.score = readFiniteScore(o, QStringLiteral("score"));
     node.expansions = readCount(o, QStringLiteral("expansions"));
     node.baseScore = o.contains(QStringLiteral("base_score"))
-        ? o.value(QStringLiteral("base_score")).toDouble()
-        : node.score + TsumeLineMetrics::expansionPenalty(node.expansions);
+        ? readFiniteScore(o, QStringLiteral("base_score"), node.score)
+        : std::clamp(node.score + TsumeLineMetrics::expansionPenalty(node.expansions),
+                     -kMaxRestoredScore, kMaxRestoredScore);
     node.firstMoveUnique = o.value(QStringLiteral("first_unique")).toBool();
     node.signature = o.value(QStringLiteral("sig")).toString();
     if (o.contains(QStringLiteral("cv_bin"))) {
@@ -252,7 +266,10 @@ void TsumeRetrogradeBeamSerializer::restoreFrontierFromJson(TsumeRetrogradeBeam&
                                                             int maxPlies)
 {
     const auto isMove = [](const QString& text) { return UsiMove::parse(text).has_value(); };
+    std::size_t restoredFrontier = 0;
     for (const auto& item : root.value(QStringLiteral("frontier")).toArray()) {
+        if (restoredFrontier >= kMaxRestoredFrontierItems) break;
+        ++restoredFrontier;
         TsumeRetrogradeBeam::Node node = nodeFromJson(item.toObject(), TsumeRetrogradeBeam::kCvBinCount);
         node.sfen = TsumePositionOps::canonicalProblemSfen(node.sfen);
         if (node.sfen.isEmpty() || node.plies < 1 || node.plies > maxPlies || node.pv.size() != node.plies
@@ -285,6 +302,7 @@ void TsumeRetrogradeBeamSerializer::restoreQueuesFromJson(TsumeRetrogradeBeam& b
 {
     const auto isMove = [](const QString& text) { return UsiMove::parse(text).has_value(); };
     for (const auto& item : root.value(QStringLiteral("repair_queue")).toArray()) {
+        if (beam.m_repairQueue.size() >= kMaxRestoredRepairItems) break;
         const QJsonObject o = item.toObject();
         const QString sfen = TsumePositionOps::canonicalProblemSfen(o.value(QStringLiteral("sfen")).toString());
         const QString mainMove = o.value(QStringLiteral("main_move")).toString();
@@ -304,6 +322,7 @@ void TsumeRetrogradeBeamSerializer::restoreQueuesFromJson(TsumeRetrogradeBeam& b
             std::clamp(o.value(QStringLiteral("attempts")).toInt(), 0, kMaxRepairAttempts)});
     }
     for (const auto& item : root.value(QStringLiteral("pending_certify")).toArray()) {
+        if (beam.m_pendingCertify.size() >= kMaxRestoredPendingCertify) break;
         const bool isObject = item.isObject();
         const QJsonObject o = item.toObject();
         const QString sfen = TsumePositionOps::canonicalProblemSfen(
@@ -314,6 +333,7 @@ void TsumeRetrogradeBeamSerializer::restoreQueuesFromJson(TsumeRetrogradeBeam& b
         }
     }
     for (const auto& item : root.value(QStringLiteral("eval_queue")).toArray()) {
+        if (beam.m_evalQueue.size() >= kMaxSavedEvalItems) break;
         const QJsonObject o = item.toObject();
         const QString sfen = TsumePositionOps::canonicalProblemSfen(o.value(QStringLiteral("sfen")).toString());
         if (sfen.isEmpty()) continue;
@@ -350,6 +370,7 @@ void TsumeRetrogradeBeamSerializer::readJson(TsumeRetrogradeBeam& beam, const QJ
 
     // 採択した局面は、結果の一覧・出力ファイルに出るので、目標手数の正しい詰み手順のものだけを戻す
     for (const auto& item : root.value(QStringLiteral("found_positions")).toArray()) {
+        if (static_cast<std::size_t>(beam.m_foundPositions.size()) >= kMaxRestoredFoundPositions) break;
         TsumeRetrogradeBeam::FoundPosition fp = foundPositionFromJson(item.toObject());
         fp.sfen = TsumePositionOps::canonicalProblemSfen(fp.sfen);
         if (fp.sfen.isEmpty() || fp.pv.size() != beam.m_config.targetMoves
@@ -359,10 +380,12 @@ void TsumeRetrogradeBeamSerializer::readJson(TsumeRetrogradeBeam& beam, const QJ
         beam.addFound(fp);
     }
     for (const auto& item : root.value(QStringLiteral("certified_seen")).toArray()) {
+        if (static_cast<std::size_t>(beam.m_certifiedQueuedOrDone.size()) >= kMaxRestoredCertifiedSeen) break;
         const QString sfen = TsumePositionOps::canonicalProblemSfen(item.toString());
         if (!sfen.isEmpty()) beam.m_certifiedQueuedOrDone.insert(sfen);
     }
     for (const auto& item : root.value(QStringLiteral("visited_hashes")).toArray()) {
+        if (beam.m_visitedOrder.size() >= kMaxSavedVisitedHashes) break;
         bool ok = false;
         const std::uint64_t h = item.toString().toULongLong(&ok, 16);
         if (ok && beam.m_visitedHashes.insert(h).second) beam.m_visitedOrder.push_back(h);

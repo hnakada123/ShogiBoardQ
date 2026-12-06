@@ -2,6 +2,7 @@
 /// @brief KifuParseCommon ユーティリティのユニットテスト
 
 #include <QTest>
+#include <QElapsedTimer>
 #include <QStringView>
 #include "usimove.h"
 #include "parsecommon.h"
@@ -77,6 +78,7 @@ private slots:
     // ---- table-driven: coordinate parsing boundary ----
     void parseCoordinate_boundary_data();
     void parseCoordinate_boundary();
+    void extractHeaderGameInfo_noColonLongLineIsLinear();
 };
 
 // ==== isKifCommentLine ====
@@ -381,6 +383,20 @@ void TestParseCommon::terminalWords_labelRoundTrip()
         QCOMPARE(TerminalTypes::fromWord(label), type);
     }
     QVERIFY(TerminalTypes::label(TerminalType::None).isEmpty());
+}
+
+void TestParseCommon::extractHeaderGameInfo_noColonLongLineIsLinear()
+{
+    // 監査 2026-12-06 M12: コロン無しの空白混じり長行で ReDoS バックトラックを起こさない
+    const QString pathological = QStringLiteral("a ").repeated(2000);
+    QElapsedTimer timer;
+    timer.start();
+    const auto items = KifuParseCommon::extractHeaderGameInfo(
+        {pathological, QStringLiteral("先手：羽生")}, [](const QString&) { return false; });
+    QVERIFY(timer.elapsed() < 200);
+    QCOMPARE(items.size(), 1);
+    QCOMPARE(items.first().key, QStringLiteral("先手"));
+    QCOMPARE(items.first().value, QStringLiteral("羽生"));
 }
 
 QTEST_MAIN(TestParseCommon)

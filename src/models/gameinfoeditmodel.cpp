@@ -194,8 +194,21 @@ QString GameInfoEditModel::placeholderFor(const QString& key) const
 
 QString GameInfoEditModel::presentedText(int row, int column) const
 {
+    constexpr qsizetype kMaxPresentedChars = 2000;
     const Row& entry = m_rows.at(row);
-    if (column == KeyColumn) return entry.key.isEmpty() ? QString() : KifuPresentation::infoKey(entry.key);
-    if (entry.value.isEmpty()) return placeholderFor(entry.key.trimmed());
-    return KifuPresentation::infoValue(entry.key, entry.value);
+    QString text;
+    if (column == KeyColumn) {
+        text = entry.key.isEmpty() ? QString() : KifuPresentation::infoKey(entry.key);
+    } else if (entry.value.isEmpty()) {
+        text = placeholderFor(entry.key.trimmed());
+    } else {
+        text = KifuPresentation::infoValue(entry.key, entry.value);
+    }
+    if (text.size() > kMaxPresentedChars) {
+        qsizetype end = kMaxPresentedChars;
+        if (text.at(end - 1).isHighSurrogate()) --end;
+        text.truncate(end);
+        text += QChar(u'…');
+    }
+    return text;
 }

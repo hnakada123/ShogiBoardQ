@@ -45,9 +45,7 @@ QString AutomationCommands::currentSfen(const AutomationContext& context)
 
 void AutomationCommands::registerAll(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    registerAppCommands(dispatcher, context);
-    registerPositionCommands(dispatcher, context);
-    registerKifuCommands(dispatcher, context);
+    registerRestricted(dispatcher, context);
     registerBoardCommands(dispatcher, context);
     registerBranchCommands(dispatcher, context);
     registerMenuCommands(dispatcher, context);
@@ -58,4 +56,11 @@ void AutomationCommands::registerAll(AutomationDispatcher& dispatcher, const Aut
     registerScreenshotCommands(dispatcher, context);
     registerClipboardCommands(dispatcher, context);
     registerUiCommands(dispatcher, context);
+}
+
+void AutomationCommands::registerRestricted(AutomationDispatcher& dispatcher, const AutomationContext& context)
+{
+    registerAppCommands(dispatcher, context);
+    registerPositionCommands(dispatcher, context);
+    registerKifuCommands(dispatcher, context);
 }

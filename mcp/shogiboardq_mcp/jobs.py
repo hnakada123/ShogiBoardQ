@@ -29,11 +29,13 @@ from .errors import ToolError
 log = logging.getLogger(__name__)
 
 MAX_CONCURRENT_JOBS = 4
+MAX_RETAINED_JOBS = 64
 RETENTION_SECONDS = 30 * 60
 START_TIMEOUT_SECONDS = 30   # longest wait for the event a job start waits for (the CLI reads its input first)
 STOP_GRACE_SECONDS = 6.0
 KILL_GRACE_SECONDS = 3.0
 MAX_EVENT_LINE_BYTES = 8 * 1024 * 1024
+MAX_STDERR_LINE_CHARS = 4096
 
 
 @dataclass
@@ -122,7 +124,12 @@ class JobManager:
             else:
                 await asyncio.wait_for(self._wait_for_event(job, until), timeout=START_TIMEOUT_SECONDS)
         except asyncio.TimeoutError:
-            pass
+            if until is not None:
+                await self.stop(job.id)
+                raise ToolError("timeout", f"{kind} job did not emit {until!r} within {START_TIMEOUT_SECONDS} s")
+        except asyncio.CancelledError:
+            await self.stop(job.id)
+            raise
         if job.state == "failed" and not job.events:
             raise ToolError("cli_failed", job.error or "job failed to start")
         if job.state == "failed":
@@ -175,10 +182,13 @@ class JobManager:
         except Exception as exc:
             job.error = str(exc)
             job.state = "failed"
-            if proc.returncode is None:
-                proc.kill()
-                await proc.wait()
             kill_process_group(proc)
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                await proc.wait()
         finally:
             await stderr_task
             if job.state in ("running", "stopping"):
@@ -195,14 +205,36 @@ class JobManager:
     async def _drain_stderr(self, job: Job) -> None:
         proc = job.process
         assert proc is not None and proc.stderr is not None
-        try:
+        # Read fixed-size chunks to EOF so a very long line never stalls the pipe or bloats memory.
+        pending = bytearray()
+        truncated = False
+        while True:
+            chunk = await proc.stderr.read(4096)
+            if not chunk:
+                break
+            start = 0
             while True:
-                line = await proc.stderr.readline()
-                if not line:
-                    return
-                job.stderr_tail.append(line.decode("utf-8", "replace").rstrip())
-        except ValueError as exc:
-            job.stderr_tail.append(f"(stderr line exceeded {MAX_EVENT_LINE_BYTES} bytes: {exc})")
+                nl = chunk.find(b"\n", start)
+                piece = chunk[start:] if nl < 0 else chunk[start:nl]
+                remaining = MAX_STDERR_LINE_CHARS - len(pending)
+                if remaining > 0:
+                    pending.extend(piece[:remaining])
+                if len(piece) > remaining:
+                    truncated = True
+                if nl < 0:
+                    break
+                line = pending.decode("utf-8", "replace").rstrip("\r")
+                if truncated:
+                    line += "... (truncated)"
+                job.stderr_tail.append(line)
+                pending.clear()
+                truncated = False
+                start = nl + 1
+        if pending or truncated:
+            line = pending.decode("utf-8", "replace").rstrip("\r")
+            if truncated:
+                line += "... (truncated)"
+            job.stderr_tail.append(line)
 
     def _apply(self, job: Job, event: dict[str, Any]) -> None:
         job.events.append(event)
@@ -253,6 +285,13 @@ class JobManager:
         for job_id, job in list(self._jobs.items()):
             if job.finished_at is not None and now - job.finished_at > RETENTION_SECONDS:
                 del self._jobs[job_id]
+        finished = sorted(
+            (j for j in self._jobs.values() if j.finished_at is not None),
+            key=lambda j: j.finished_at or 0.0,
+        )
+        excess = len(finished) - MAX_RETAINED_JOBS
+        for job in finished[:max(0, excess)]:
+            self._jobs.pop(job.id, None)
 
     # ------------------------------------------------------------------ control
     async def stop(self, job_id: str, expected_kind: str | None = None) -> Job:
@@ -279,11 +318,13 @@ class JobManager:
             except asyncio.TimeoutError:
                 proc = job.process
                 if proc is not None and proc.returncode is None:
-                    proc.kill()
+                    # Kill the process group before reaping the leader to avoid PID-reuse races.
+                    kill_process_group(proc)
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
                 await job.task
-            # The CLI did not stop by itself, so its engine may still run (one that ignores the end of its input)
-            if proc is not None:
-                kill_process_group(proc)
         return job
 
     async def shutdown(self) -> None:

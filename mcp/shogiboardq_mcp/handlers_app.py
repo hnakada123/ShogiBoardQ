@@ -63,7 +63,9 @@ class AppTools:
 
     async def get_clipboard(self, args: dict[str, Any]) -> Result:
         result = await self.client.call("clipboard.get", args)
-        return (result["text"] or f"Clipboard image: {result['image_width']} x {result['image_height']}"), result
+        if result["text"]:
+            return fmt.untrusted(result["text"]), result
+        return f"Clipboard image: {result['image_width']} x {result['image_height']}", result
 
     async def set_position(self, args: dict[str, Any]) -> Result:
         result = await self.client.call("position.set", {"sfen": args["sfen"], "discard_unsaved": bool(args.get("discard_unsaved"))})
@@ -82,7 +84,7 @@ class AppTools:
         text += "."
         # A record cut short at an unreadable move must not read as fully loaded (the structured result has them too).
         if result.get("warnings"):
-            text += "\nWarnings: " + "; ".join(result["warnings"])
+            text += "\nWarnings: " + fmt.untrusted("; ".join(str(w) for w in result["warnings"]))
         return text, result
 
     async def save_kifu(self, args: dict[str, Any]) -> Result:
@@ -189,4 +191,8 @@ class AppTools:
                 lines.append(f"{w.get('class')} {name}: " + json.dumps(w["nodes"], ensure_ascii=False))
             else:
                 lines.append(f"{w.get('class')} {name}: {w.get('text', w.get('value', w.get('color', '')))}")
-        return "\n".join(lines) if lines else "No readable widgets found.", result
+        if not lines:
+            return "No readable widgets found.", result
+        shown, truncated = fmt.truncate_text("\n".join(lines), 30000)
+        suffix = "\n(truncated)" if truncated else ""
+        return fmt.untrusted(shown) + suffix, result

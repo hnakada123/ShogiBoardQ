@@ -166,10 +166,15 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTex
     name->setBuddy(lineEdit);
     layout->addWidget(lineEdit);
 
-    // オプション名に "Dir"・"File"・"Log" を含むときだけ、ファイル・フォルダを選ぶボタンを出す
+    // filename 型またはオプション名に "Dir"・"File"・"Log"・"Path" を含むときは、
+    // 自動化 API からの書き換えを禁止し、ファイル・フォルダ選択ボタンを出す
     const bool directory = option.name.contains(QLatin1String("Dir"), Qt::CaseInsensitive);
-    if (directory || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
-        || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)) {
+    const bool pathOption = option.type == EngineOption::kTypeFilename
+        || directory
+        || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("Path"), Qt::CaseInsensitive);
+    if (pathOption) {
         // 自動化 API から置き場所を変えさせない（エンジンがそこへ書く）
         AutomationMeta::setAccess(lineEdit, AutomationMeta::Access::Forbidden);
         auto* select = new PathSelectButton(
@@ -192,6 +197,7 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createSpi
                                  : tr("%1 から %2 までの値を入力してください。（既定値: %3）")
                                        .arg(option.min, option.max, option.defaultValue),
                              m_parentWidget);
+    range->setTextFormat(Qt::PlainText);
     range->setStyleSheet("QLabel { color: palette(text); background: transparent; }");
     range->setWordWrap(true);
     layout->addWidget(range);

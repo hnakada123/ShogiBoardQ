@@ -84,12 +84,14 @@ signals:
 
 private slots:
     void onReadyReadStdout();
+    void onDrainStdout();
     void onReadyReadStderr();
     void onFinished(int exitCode, QProcess::ExitStatus status);
     void onErrorOccurred(QProcess::ProcessError error);
     void onStopTimeout();
 
 private:
+    void drainStdout();
     quint64 send(const PeerIpc::Request& request);
     void handleMessage(const QByteArray& json);
     void fail(Failure failure, const QString& detail);
@@ -105,6 +107,8 @@ private:
     quint64 m_helloRequestId = 0;
     QHash<quint64, PeerIpc::Method> m_pending;   ///< 応答を待つ要求の番号とメソッド
     QByteArray m_buffer;
+    qsizetype m_bufferOffset = 0;
+    bool m_drainScheduled = false;
     QByteArray m_stderr;                 ///< 標準エラーの先頭（64 KiB まで。保存しない）
     PeerIpc::Sandbox m_sandbox;
     bool m_failed = false;

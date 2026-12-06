@@ -53,7 +53,7 @@ Outcome searchIteratively(shogi::Position position, int milliseconds, DetailLeve
     // FullLine: 攻方の最短手・玉方の最長応手を順に取得する（手順全体で制限時間と中止フラグを共有）
     for (int remaining = search.plies; remaining > 0; --remaining) {
         if (stop.load(std::memory_order_relaxed) || search.status != shogi::TsumeStatus::Mate
-            || search.plies != remaining || !search.move.is_valid()) {
+            || search.plies != remaining || !search.move.is_valid() || !position.is_legal_move(search.move)) {
             return Outcome{TsumeEvaluation{}, false, false};
         }
         eval.pv.append(QString::fromStdString(position.move_to_usi(search.move)));

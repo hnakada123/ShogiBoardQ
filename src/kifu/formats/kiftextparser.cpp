@@ -337,7 +337,8 @@ KifuParseOutcome parse(QStringView text, Dialect dialect, const ParseOptions& op
     }
 
     for (qsizetype b = 0; b + 1 < boundaries.size(); ++b) {
-        if (report.isCanceled()) {
+        if (!report.takeVariation()) {
+            outcome.warning = report.warnings();
             outcome.record = {};
             return outcome;
         }

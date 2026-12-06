@@ -12,7 +12,7 @@ namespace {
 ParamSpec target()
 {
     return string(QStringLiteral("target"), QStringLiteral("'main', or a dialog object name, selector or title substring."))
-        .withDefault(QStringLiteral("main"));
+        .length(0, 1000).withDefault(QStringLiteral("main"));
 }
 ParamSpec dialogTarget()
 {
@@ -73,13 +73,13 @@ const QList<OperationSpec>& AutomationMethodSpecs::all()
          {string(QStringLiteral("sfen"),
                  QStringLiteral("Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the "
                                 "initial position. A leading 'position sfen ' is accepted."))
-              .atLeast(1).require(),
+              .length(1, 512).require(),
           discardUnsaved()}},
         {QStringLiteral("kifu.load"), QStringLiteral("Load a record from a file or text."),
-         {string(QStringLiteral("path"), QStringLiteral("Kifu file (absolute path).")),
+         {string(QStringLiteral("path"), QStringLiteral("Kifu file (absolute path).")).length(1, 4096),
           string(QStringLiteral("text"), QStringLiteral("Kifu text.")).length(1, 2000000), discardUnsaved()}},
         {QStringLiteral("kifu.save"), QStringLiteral("Save the record (format by extension)."),
-         {string(QStringLiteral("path"), QStringLiteral("Destination file (absolute path).")).atLeast(1).require(),
+         {string(QStringLiteral("path"), QStringLiteral("Destination file (absolute path).")).length(1, 4096).require(),
           boolean(QStringLiteral("overwrite"), QStringLiteral("Allow replacing an existing file."))}},
         {QStringLiteral("kifu.get"), QStringLiteral("The record as moves of a line, or as exported text."),
          {choice(QStringLiteral("format"), QString(), QStringList{QStringLiteral("moves")} + KifuFormats::savableNames())
@@ -108,7 +108,7 @@ const QList<OperationSpec>& AutomationMethodSpecs::all()
          {string(QStringLiteral("name"), QStringLiteral("QAction object name (see action.list)."))
               .length(1, 1000).matching(QStringLiteral("^action[A-Za-z0-9_]+$")).require()}},
         {QStringLiteral("screenshot.capture"), QStringLiteral("Save a PNG of the main window or a dialog."),
-         {target(), string(QStringLiteral("output_dir"), QStringLiteral("Directory for the PNG."))}},
+         {target(), string(QStringLiteral("output_dir"), QStringLiteral("Directory for the PNG.")).length(0, 4096)}},
         {QStringLiteral("widget.text"), QStringLiteral("Describe the widgets of a window."),
          {target(),
           string(QStringLiteral("widget"),
@@ -146,8 +146,8 @@ const QList<OperationSpec>& AutomationMethodSpecs::all()
           coordinate(QStringLiteral("x")), coordinate(QStringLiteral("y")),
           object(QStringLiteral("geometry"), QStringLiteral("For operation=float: global client rectangle."),
                  {coordinate(QStringLiteral("x")).require(), coordinate(QStringLiteral("y")).require(),
-                  integer(QStringLiteral("width"), QString(), 1, 16384).require(),
-                  integer(QStringLiteral("height"), QString(), 1, 16384).require()})}},
+                  integer(QStringLiteral("width"), QString(), 1, 4096).require(),
+                  integer(QStringLiteral("height"), QString(), 1, 4096).require()})}},
         {QStringLiteral("menu.items"), QStringLiteral("Items of a menu or menu button."), {target(), widget().require()}},
         {QStringLiteral("menu.select"), QStringLiteral("Trigger a menu item by a path of indices."),
          {target(), widget().require(),

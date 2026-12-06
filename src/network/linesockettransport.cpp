@@ -58,6 +58,7 @@ void LineSocketTransport::connectToHost(const QString& host, quint16 port, bool 
 {
     m_connectTimer->stop();
     m_receiveBuffer.clear();
+    m_consecutiveEmptyLines = 0;
     m_useTls = useTls;
 
     m_connectTimer->start(m_connectTimeoutMs);
@@ -80,6 +81,7 @@ void LineSocketTransport::abortSilently()
 {
     m_connectTimer->stop();
     m_receiveBuffer.clear();
+    m_consecutiveEmptyLines = 0;
     if (m_socket->state() == QAbstractSocket::UnconnectedState) {
         return;
     }
@@ -173,6 +175,7 @@ void LineSocketTransport::onSocketDisconnected()
     }
     m_connectTimer->stop();
     m_receiveBuffer.clear();
+    m_consecutiveEmptyLines = 0;
     emit disconnected();
 }
 
@@ -183,6 +186,7 @@ void LineSocketTransport::onSocketError(QAbstractSocket::SocketError error)
     }
     m_connectTimer->stop();
     m_receiveBuffer.clear();
+    m_consecutiveEmptyLines = 0;
     emit transportError(error, m_socket->errorString());
 }
 
@@ -215,8 +219,18 @@ void LineSocketTransport::onReadyRead()
                 }
             }
             if (bytes.isEmpty()) {
+                // 空行（キープアライブ）の連続連打でイベントループを占有させない
+                if (++m_consecutiveEmptyLines > kMaxConsecutiveEmptyLines) {
+                    rejectOversizedInput();
+                    return;
+                }
+                if (++linesThisTurn >= kMaxLinesPerTurn) {
+                    QMetaObject::invokeMethod(this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
+                    return;
+                }
                 continue;
             }
+            m_consecutiveEmptyLines = 0;
             emit lineReceived(QString::fromUtf8(bytes));
             if (!isConnected()) {
                 return;

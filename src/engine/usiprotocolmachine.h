@@ -282,7 +282,8 @@ public:
     void forceReadyForTesting();
 
 private:
-    static QString formatSetOption(const QString& name, const QString& value);
+    static bool isValidOptionName(QStringView name);
+    static std::optional<QString> formatSetOption(const QString& name, const QString& value);
     static UsiSearchMode modeOf(const UsiGo& go);
     void clearReportedInfo();
     void appendConfiguredOptions(UsiEffects& effects) const;

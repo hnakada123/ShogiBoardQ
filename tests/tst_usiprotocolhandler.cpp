@@ -913,6 +913,17 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(bestmove.count(), 1, 5000);
         QCOMPARE(errors.count(), 0);
     }
+
+    /// 不正なオプション名（" value " や制御文字）や制御文字入りの値は setoption 送信を拒否する（監査 2026-12-06 I2）
+    void rejectsUnsafeSetOptionNameAndValue()
+    {
+        UsiProtocolMachine machine;
+        makeMachineReady(machine);
+        QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("Foo value Bar"), QStringLiteral("1"))).isEmpty());
+        QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("USI_Hash\nquit"), QStringLiteral("16"))).isEmpty());
+        QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("USI_Hash"), QStringLiteral("16\nquit"))).isEmpty());
+        QVERIFY(commandsIn(machine.sendSetOption(QStringLiteral("USI_Hash"), QStringLiteral("16") + QChar(u'\0'))).isEmpty());
+    }
 };
 
 QTEST_MAIN(TestUsiProtocolHandler)

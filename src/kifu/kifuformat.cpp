@@ -246,7 +246,13 @@ KifuFormat detectFile(const QString& filePath, const QString& content)
 {
     if (const auto format = fromPath(filePath)) return *format == KifuFormat::Sfen ? KifuFormat::Usi : *format;
 
-    // JKF は .json で配布されることも多い。拡張子で決まらないときは内容で判定する。
+    // JKF は .json で配布されることも多い。棋譜以外の .json（設定・認証情報等）を他形式として
+    // 誤読しないよう、.json 拡張子は常に JKF として扱う。
+    if (QFileInfo(filePath).suffix().compare(QLatin1String("json"), Qt::CaseInsensitive) == 0) {
+        return KifuFormat::Jkf;
+    }
+
+    // 拡張子で決まらないときは内容で判定する。
     switch (const KifuFormat detected = detect(content)) {
     case KifuFormat::Ki2:
     case KifuFormat::Csa:

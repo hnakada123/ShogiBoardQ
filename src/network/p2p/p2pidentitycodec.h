@@ -36,10 +36,18 @@ inline constexpr quint64 kMaxMemLimitBytes = 1024ULL * 1024 * 1024;
 /// 種から鍵のファイルを作る（passphrase が空なら暗号化しない形。GUI スレッドの外で呼べる）
 QByteArray encryptFile(const P2p::SecureBytes& seed, const QString& passphrase, quint64 opsLimit,
                        quint64 memLimitBytes);
+/// UTF-8 パスフレーズを SecureBytes で受け取る版（暗号化専用。passphraseUtf8 が空なら失敗）
+QByteArray encryptFileWithSecret(const P2p::SecureBytes& seed, const P2p::SecureBytes& passphraseUtf8,
+                                 quint64 opsLimit, quint64 memLimitBytes);
 
 /// 鍵のファイルの中身を読んで鍵を取り出す（GUI スレッドの外で呼べる）
+/// allowPlain が false のときは平文テンプレートを受理しない（Method::Passphrase へのダウングレード防止）
 std::shared_ptr<P2p::SecureBytes> decryptFile(const QByteArray& fileBytes, const QString& passphrase,
-                                              Failure* failure);
+                                              Failure* failure, bool allowPlain = true);
+/// UTF-8 パスフレーズを SecureBytes で受け取る版
+std::shared_ptr<P2p::SecureBytes> decryptFileWithSecret(const QByteArray& fileBytes,
+                                                        const P2p::SecureBytes* passphraseUtf8,
+                                                        Failure* failure, bool allowPlain = true);
 
 } // namespace P2pIdentityCodec
 

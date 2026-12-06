@@ -215,6 +215,25 @@ std::optional<EngineOption> UsiLineParser::parseOption(const QString& line, QStr
         else option.valueList.append(value);
         i = j;
     }
+    if (option.type == QLatin1String(EngineOption::kTypeSpin)) {
+        const auto parseInt = [](const QString& s, qint64* out) -> bool {
+            if (s.isEmpty()) return true;
+            bool ok = false;
+            const qint64 v = s.toLongLong(&ok);
+            if (ok && out) *out = v;
+            return ok;
+        };
+        qint64 defVal = 0;
+        qint64 minVal = 0;
+        qint64 maxVal = 0;
+        if (!parseInt(option.defaultValue, &defVal) || !parseInt(option.min, &minVal)
+            || !parseInt(option.max, &maxVal)) {
+            return fail(QStringLiteral("Spin option attributes must be integers"));
+        }
+        if (!option.min.isEmpty() && !option.max.isEmpty() && minVal > maxVal) {
+            return fail(QStringLiteral("Spin option min exceeds max"));
+        }
+    }
     option.currentValue = option.defaultValue;
     return option;
 }

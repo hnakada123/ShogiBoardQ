@@ -7,6 +7,7 @@
 #include <QDialog>
 #include <QLineEdit>
 #include <QMainWindow>
+#include <QMenu>
 #include <QPushButton>
 #include <QSet>
 #include <QTemporaryDir>
@@ -378,6 +379,72 @@ private slots:
 #endif
         if (saved.isNull()) qunsetenv(AutomationActionPolicy::kP2pDocsLabVariable);
         else qputenv(AutomationActionPolicy::kP2pDocsLabVariable, saved);
+    }
+
+    /// 制限モードの自動化 API は app / position / kifu のみを公開する（監査 2026-12-06 M15）
+    void restrictedRegistrationExposesOnlySafeNamespaces()
+    {
+        AutomationContext context;
+        AutomationDispatcher dispatcher;
+        AutomationCommands::registerRestricted(dispatcher, context);
+        const QStringList methods = dispatcher.methodNames();
+        QVERIFY(methods.contains(QStringLiteral("app.state")));
+        QVERIFY(methods.contains(QStringLiteral("position.get")));
+        QVERIFY(methods.contains(QStringLiteral("kifu.load")));
+        QVERIFY(!methods.contains(QStringLiteral("action.trigger")));
+        QVERIFY(!methods.contains(QStringLiteral("widget.text")));
+        QVERIFY(!methods.contains(QStringLiteral("board.click")));
+        QVERIFY(!methods.contains(QStringLiteral("dock.configure")));
+        QVERIFY(!methods.contains(QStringLiteral("dialog.list")));
+        QVERIFY(!methods.contains(QStringLiteral("screenshot.capture")));
+    }
+
+    /// describeWidgets と menu.items は別ウィンドウ所属のウィジェットを返さない（監査 2026-12-06 A4）
+    void crossWindowSelectorsAreRejected()
+    {
+        QMainWindow main;
+        QDialog other;
+        auto* otherLabel = new QLabel(QStringLiteral("secret-in-other"), &other);
+        otherLabel->setObjectName(QStringLiteral("otherLabel"));
+        auto* otherMenu = new QMenu(&other);
+        otherMenu->addAction(QStringLiteral("OtherAction"));
+        main.show();
+        other.show();
+
+        const QString labelSel = AutomationWidgets::selector(otherLabel);
+        QVERIFY(AutomationWidgets::describeWidgets(&main, labelSel, 10).isEmpty());
+
+        AutomationContext context;
+        context.mainWindow = &main;
+        AutomationDispatcher dispatcher;
+        AutomationCommands::registerMenuCommands(dispatcher, context);
+        const QJsonObject res = call(dispatcher, QStringLiteral("menu.items"),
+                                     {{QStringLiteral("target"), QStringLiteral("main")},
+                                      {QStringLiteral("widget"), AutomationWidgets::selector(otherMenu)}});
+        QVERIFY(res.contains(QStringLiteral("error")));
+    }
+
+    /// CsaGameDialog は reject / refreshChoices / clearPassword でパスワードと表示状態を消去する（監査 2026-12-06 L2）
+    void csaDialogClearsPasswordOnRejectAndRefresh()
+    {
+        CsaGameDialog dialog;
+        auto* password = dialog.findChild<QLineEdit*>(QStringLiteral("lineEditPassword"));
+        auto* reveal = dialog.findChild<QCheckBox*>(QStringLiteral("checkBoxShowPassword"));
+        QVERIFY(password && reveal);
+
+        password->setText(QStringLiteral("secret-1"));
+        reveal->setChecked(true);
+        dialog.reject();
+        QVERIFY(password->text().isEmpty());
+        QVERIFY(!reveal->isChecked());
+        QCOMPARE(password->echoMode(), QLineEdit::Password);
+
+        password->setText(QStringLiteral("secret-2"));
+        reveal->setChecked(true);
+        dialog.refreshChoices();
+        QVERIFY(password->text().isEmpty());
+        QVERIFY(!reveal->isChecked());
+        QCOMPARE(password->echoMode(), QLineEdit::Password);
     }
 };
 

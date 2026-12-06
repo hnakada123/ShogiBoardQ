@@ -5,6 +5,7 @@
 
 #include <QFileInfo>
 #include <QImageWriter>
+#include <QSaveFile>
 
 namespace ImageFileWriter {
 
@@ -38,13 +39,28 @@ bool isFormatAvailable(const QSet<QString>& formats, const QString& formatKey)
 
 bool write(const QImage& image, const QString& filePath, const QString& format, QString* errorOut)
 {
-    const QString fmt = normalizeFormat(format.isEmpty() ? QFileInfo(filePath).suffix() : format);
-    QImageWriter writer(filePath, fmt.toLatin1());
+    const QFileInfo fi(filePath);
+    if (fi.isSymLink()) {
+        if (errorOut) *errorOut = QStringLiteral("Refusing to overwrite symbolic link.");
+        return false;
+    }
+    const QString fmt = normalizeFormat(format.isEmpty() ? fi.suffix() : format);
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (errorOut) *errorOut = file.errorString();
+        return false;
+    }
+    QImageWriter writer(&file, fmt.toLatin1());
     if (fmt == QLatin1String("jpeg") || fmt == QLatin1String("webp")) {
         writer.setQuality(95);
     }
     if (!writer.write(image)) {
         if (errorOut) *errorOut = writer.errorString();
+        file.cancelWriting();
+        return false;
+    }
+    if (!file.commit()) {
+        if (errorOut) *errorOut = file.errorString();
         return false;
     }
     return true;

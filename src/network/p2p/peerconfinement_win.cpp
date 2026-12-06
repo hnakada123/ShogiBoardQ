@@ -416,7 +416,7 @@ bool WindowsConfinement::prepareSecurity(QString* error)
 
 bool WindowsConfinement::addCapability(WELL_KNOWN_SID_TYPE type)
 {
-    if (m_capabilityCount >= m_capabilities.size()) return false;
+    if (m_capabilityCount >= m_capabilitySids.size() || m_capabilityCount >= m_capabilities.size()) return false;
     auto& bytes = m_capabilitySids[m_capabilityCount];
     DWORD size = static_cast<DWORD>(bytes.size());
     if (!CreateWellKnownSid(type, nullptr, bytes.data(), &size)) return false;

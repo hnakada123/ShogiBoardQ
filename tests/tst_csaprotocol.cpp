@@ -1773,6 +1773,61 @@ private slots:
         QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::GameOver);
         QVERIFY(!client.isKeepAliveActive());
     }
+
+    /// 連続空行が上限を超えると切断する（監査 2026-12-06 M2）
+    void csaClient_consecutiveEmptyLinesDisconnect()
+    {
+        LocalServer server;
+        QVERIFY(server.listen());
+        CsaClient client;
+        QVERIFY(bringToWaiting(client, server));
+        QSignalSpy errors(&client, &CsaClient::errorOccurred);
+        const QByteArray emptyFlood(LineSocketTransport::kMaxConsecutiveEmptyLines + 5, '\n');
+        server.peer->write(emptyFlood);
+        server.peer->flush();
+        QTRY_COMPARE(client.connectionState(), CsaClient::ConnectionState::Disconnected);
+        QVERIFY(!errors.isEmpty());
+    }
+
+    /// LOGIN マスクは大小文字・タブ・複数トークン・不正形式でも秘密を伏せる（監査 2026-12-06 L2）
+    void redactSensitiveCommandCoversVariants()
+    {
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("LOGIN user pass")),
+                 QStringLiteral("LOGIN user *****"));
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("login user pass extra")),
+                 QStringLiteral("login user *****"));
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("LOGIN\tuser\tpass")),
+                 QStringLiteral("LOGIN\tuser *****"));
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("  LOGIN  user  secret")),
+                 QStringLiteral("  LOGIN  user *****"));
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("LOGIN onlysecret")),
+                 QStringLiteral("LOGIN *****"));
+        QCOMPARE(CsaProtocolSession::redactSensitiveCommand(QStringLiteral("+7776FU")),
+                 QStringLiteral("+7776FU"));
+    }
+
+    /// 同意前 START や gameId 不一致の START は即座に切断し Disconnected へ移る（監査 2026-12-06 L1）
+    void startBeforeAgreeOrGameIdMismatchAbortsImmediately()
+    {
+        CsaProtocolSession session = makeLoggedInSession();
+        for (const char* line : {"BEGIN Game_Summary", "Game_ID:g1", "Your_Turn:+", "To_Move:+", "END Game_Summary"}) {
+            (void)session.onLineReceived(QString::fromLatin1(line));
+        }
+        QCOMPARE(session.state(), CsaProtocolSession::State::GameReady);
+        const auto fxBefore = session.onLineReceived(QStringLiteral("START:g1"));
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxBefore) != nullptr);
+        QCOMPARE(session.state(), CsaProtocolSession::State::Disconnected);
+
+        CsaProtocolSession session2 = makeLoggedInSession();
+        for (const char* line : {"BEGIN Game_Summary", "Game_ID:g1", "Your_Turn:+", "To_Move:+", "END Game_Summary"}) {
+            (void)session2.onLineReceived(QString::fromLatin1(line));
+        }
+        (void)session2.requestAgree(QStringLiteral("g1"));
+        const auto fxMismatch = session2.onLineReceived(QStringLiteral("START:other"));
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxMismatch) != nullptr);
+        QCOMPARE(countEffects<CsaProtocolSession::GameStarted>(fxMismatch), 0);
+        QCOMPARE(session2.state(), CsaProtocolSession::State::Disconnected);
+    }
 };
 
 QTEST_MAIN(Tst_CsaProtocol)

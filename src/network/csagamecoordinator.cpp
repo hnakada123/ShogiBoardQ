@@ -12,6 +12,21 @@
 #include "shogiboard.h"
 #include "shogiclock.h"
 
+namespace {
+void wipeString(QString& text)
+{
+    if (!text.isEmpty()) {
+        auto* bytes = reinterpret_cast<volatile char*>(text.data());
+        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
+        for (size_t i = 0; i < byteCount; ++i) {
+            bytes[i] = 0;
+        }
+    }
+    text.clear();
+    text.squeeze();
+}
+} // namespace
+
 CsaGameCoordinator::CsaGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
@@ -300,6 +315,9 @@ void CsaGameCoordinator::onCommandRejected(const QString& reason)
 
 void CsaGameCoordinator::onLoginSucceeded()
 {
+    if (!m_options.reconnectAfterGame && m_options.gameLimit == 1) {
+        wipeString(m_options.password);
+    }
     emit logMessage(tr("ログイン成功。対局待ち中..."));
     if (!isHumanPlayer()) startEngine();
 }
@@ -399,9 +417,12 @@ void CsaGameCoordinator::agreeToSummary()
 
 void CsaGameCoordinator::onGameStarted(const QString& gameId)
 {
-    Q_UNUSED(gameId)
     if (m_phase == Phase::Off || m_phase == Phase::Failed) {
         m_client->disconnectFromServer();
+        return;
+    }
+    if (!m_progress.summary.gameId.isEmpty() && gameId != m_progress.summary.gameId) {
+        failGame(tr("対局IDが一致しません（期待: %1, 受信: %2）").arg(m_progress.summary.gameId, gameId));
         return;
     }
 
@@ -494,6 +515,16 @@ bool CsaGameCoordinator::applyConfirmedMove(const QString& move, int consumedTim
                      tr("サーバーからの指し手を盤面に適用できません: %1").arg(move));
         return false;
     }
+    const Piece targetPiece = board->pieceAt(usiMove->to);
+    if (targetPiece == Piece::BlackKing || targetPiece == Piece::WhiteKing) {
+        failGame(tr("サーバーからの指し手を盤面に適用できません: %1").arg(move));
+        return false;
+    }
+    if (!m_driver.isLegalMove(*usiMove)) {
+        deferVerdict(tr("指し手の適用に失敗しました: %1").arg(move),
+                     tr("サーバーからの指し手を盤面に適用できません: %1").arg(move));
+        return false;
+    }
 
     const Turn mover = board->currentPlayer();
     const bool isBlackMove = (mover == Turn::Black);
@@ -503,7 +534,7 @@ bool CsaGameCoordinator::applyConfirmedMove(const QString& move, int consumedTim
     const Turn mySide = next.isBlackSide ? Turn::Black : Turn::White;
     LiveMatchDriver::MirrorMoveParams params;
     params.move = *usiMove;
-    params.validateLegality = false;
+    params.validateLegality = true;
     params.spentMs = consumedTimeMs;
     params.explicitTime = next.moveTime(isBlackMove, consumedTimeMs);
     if (!next.summary.isTimeUnlimited()) {
@@ -724,4 +755,5 @@ void CsaGameCoordinator::cleanup()
     m_client->disconnectFromServer();
     m_driver.reset();
     m_initialRecord = {};
+    wipeString(m_options.password);
 }
