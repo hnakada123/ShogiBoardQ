@@ -71,6 +71,8 @@ RUN pacman -S --needed --noconfirm --disable-download-timeout git patchelf gnutl
 # - Rust は、スナップショットの版（1.79）では通信プロセス shogiboardq-peer をビルドできない（1.85 以上が要る）。
 #   公式の配布物を SHA-256 で確かめ、rustc・cargo・標準ライブラリだけを /usr/local に入れる。
 #   版を上げるときは https://static.rust-lang.org/dist/rust-<版>-x86_64-unknown-linux-gnu.tar.xz.sha256 の値に替える
+# libsodium の PKGBUILD は libsodium.PKGBUILD（RUN の中のヒアドキュメントは BuildKit でしか読めないため、別のファイルにする）
+COPY libsodium.PKGBUILD /tmp/libsodium.PKGBUILD
 ARG LIBSODIUM_VERSION=1.0.22
 ARG LIBSODIUM_SHA256=adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349
 ARG RUST_VERSION=1.99.1
@@ -78,29 +80,9 @@ ARG RUST_SHA256=231fcae47ee950621374725b5fc3b5441d2fbda2955ac45dd7dc816d8876cfe7
 RUN pacman -S --needed --noconfirm --disable-download-timeout qtkeychain-qt6 pkgconf \
  && useradd -m sodiumbuild \
  && install -d -o sodiumbuild /home/sodiumbuild/libsodium \
- && cat <<EOF > /home/sodiumbuild/libsodium/PKGBUILD
-pkgname=libsodium
-pkgver=${LIBSODIUM_VERSION}
-pkgrel=1
-pkgdesc='A modern, portable, easy to use crypto library'
-arch=('x86_64')
-url='https://github.com/jedisct1/libsodium'
-license=('ISC')
-depends=('glibc')
-provides=('libsodium.so')
-source=("https://github.com/jedisct1/libsodium/releases/download/\${pkgver}-RELEASE/libsodium-\${pkgver}.tar.gz")
-sha256sums=('${LIBSODIUM_SHA256}')
-build() {
-  cd "\${srcdir}/libsodium-\${pkgver}"
-  ./configure --prefix=/usr
-  make
-}
-package() {
-  cd "\${srcdir}/libsodium-\${pkgver}"
-  make DESTDIR="\${pkgdir}" install
-  install -Dm644 LICENSE "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
-}
-EOF
+ && sed -e "s/@LIBSODIUM_VERSION@/${LIBSODIUM_VERSION}/" -e "s/@LIBSODIUM_SHA256@/${LIBSODIUM_SHA256}/" \
+      /tmp/libsodium.PKGBUILD > /home/sodiumbuild/libsodium/PKGBUILD \
+ && rm /tmp/libsodium.PKGBUILD \
  && chown -R sodiumbuild /home/sodiumbuild/libsodium \
  && su sodiumbuild -c 'cd ~/libsodium && MAKEFLAGS="-j$(nproc)" makepkg --nocheck --noconfirm' \
  && pacman -U --noconfirm "/home/sodiumbuild/libsodium/libsodium-${LIBSODIUM_VERSION}-1-x86_64.pkg.tar.zst" \
