@@ -32,20 +32,20 @@ Q1: QObject 派生クラスか？
 
 - コンストラクタで `parent` を指定し、親の破棄に連動させる
 - `new MyWidget(this)` — `this` が親となり、`this` の破棄時に自動 delete
-- 合成ルート（`MainWindowComposer`、[composition-root.md](composition-root.md)）が生成する QObject には、親（通常は MainWindow。コード上は `&m_window`）を必ず渡す
+- 合成ルート（`MainWindowComposer`、[composition-root.md](composition-root.md)）が生成する QObject には、親を必ず渡す。盤・モデル・ドックの中身・時計・エンジンの枠などは MainWindow（コード上は `&m_window`）、司令塔・コントローラ・プレゼンタは合成ルートが持つ所有親（`m_ownedCoreControllers`・`m_ownedCoordinators`・`m_ownedPresenters`・`m_ownedUiControllers`。宣言の逆順に破棄され、依存の高い部品から先に消える）
 
 **parent を設定する基準:**
 - `QWidget` 派生 → 必ず親ウィジェットを指定（レイアウト管理のため）
 - `QObject` 派生で MainWindow 寿命と同一 → MainWindow（`&m_window`）または `this` を親に
-- `MainWindowComposer` が生成するオブジェクト → MainWindow（`&m_window`）を親に指定
+- `MainWindowComposer` が生成するオブジェクト → MainWindow（`&m_window`）か、層に合った所有親（`&m_ownedCoordinators` など）を親に指定
 
 ```cpp
 // Good — parent ownership（EngineSlots::acquire()）
 auto* engine = new Usi(this);
 
-// Good — 合成ルートでの生成（mainwindowcomposer_create.cpp、MainWindow を親に指定）
-m_c.clock = new ShogiClock(&m_window);
-m_c.match = new MatchCoordinator(md, &m_window);
+// Good — 合成ルートでの生成（mainwindowcomposer_create.cpp。MainWindow か所有親を親に指定）
+m_c.board.clock = new ShogiClock(&m_window);
+m_c.match.coordinator = new MatchCoordinator(md, &m_ownedCoordinators);
 ```
 
 ### 2. 非QObject クラス — `std::unique_ptr`
@@ -87,9 +87,9 @@ struct Deps {
 QObject 派生クラスで、`new` の直後に parent が設定される場合のみ裸の `new` を許容する:
 
 ```cpp
-// OK — parent 即時設定（mainwindowcomposer_create.cpp）
-m_c.boardSync = new BoardSyncPresenter(bs, &m_window);
-m_c.gameSession = new GameSession(gd, &m_window);
+// OK — parent 即時設定（mainwindowcomposer_create.cpp。所有親が破棄する自己完結の部品はメンバに置かない）
+new BoardSyncPresenter(bs, &m_ownedCoreControllers);
+m_c.match.recordSession = new MatchRecordSession(rsd, &m_ownedUiControllers);
 
 // NG — parent なしで裸の new
 auto* obj = new SomeQObject();  // 誰が破棄するのか不明
@@ -128,26 +128,26 @@ m_dialogs = new DialogLauncher(deps, m_deps.parentWidget);
 
 | オブジェクト | 再生成タイミング | 所有者 |
 |-------------|-----------------|--------|
-| `Usi`（エンジン） | 対局・検討・詰み探索・棋譜解析・通信対局の開始ごと（`EngineSlots::acquire()` で作り、使う側には move-only の `EngineLease` を渡す。リースを手放す・ほかの持ち主が枠を取る・`destroyEngines()` で `destroySeat()` が `deleteLater`） | `EngineSlots` (QObject parent)。使う権利は `EngineLease` の持ち主 |
+| `Usi`（エンジン） | 対局・検討・詰み探索・棋譜解析・通信対局の開始ごと（`EngineSlots::acquire()` で作り、使う側には move-only の `EngineLease` を渡す。リースを手放す・ほかの持ち主が枠を取る・`destroyEngines()` で `destroySlot()` が `deleteLater`） | `EngineSlots` (QObject parent)。使う権利は `EngineLease` の持ち主 |
 | `QProcess` (エンジン) | エンジン起動/停止ごと | `EngineProcessManager`（`std::unique_ptr`。停止時は終了を見届けるオブジェクトへ移す） |
 
-`MatchCoordinator`・`GameSession`・`KifuLoader` は再生成しない。
+`MatchCoordinator`・`MatchRecordSession`・`LocalGameUiController`・`KifuLoader` は再生成しない。
 
 | オブジェクト | 生成タイミング | 所有者 |
 |-------------|---------------|--------|
-| `MatchCoordinator` | 起動時に1回（`MainWindowComposer::createMatchAndAnalysis()`） | MainWindow (QObject parent) |
-| `GameSession` | 起動時に1回（`MainWindowComposer::createSessions()`） | MainWindow (QObject parent) |
-| `KifuLoader` | 起動時に1回（`MainWindowComposer::createSessions()`） | MainWindow (QObject parent) |
+| `MatchCoordinator` | 起動時に1回（`MainWindowComposer::createMatchAndAnalysis()`） | `MainWindowComposer::m_ownedCoordinators` (QObject parent) |
+| `MatchRecordSession`・`LocalGameUiController` | 起動時に1回（`MainWindowComposer::createSessions()`） | `MainWindowComposer::m_ownedUiControllers` (QObject parent) |
+| `KifuLoader` | 起動時に1回（`MainWindowComposer::createSessions()`） | `MainWindowComposer::m_ownedCoreControllers` (QObject parent) |
 
 **寿命コメントの記法:**
 
 ```cpp
 // Lifetime: owned by MainWindow (QObject parent=&m_window)
 // Created: once at startup by MainWindowComposer, never recreated
-m_c.clock = new ShogiClock(&m_window);
+m_c.board.clock = new ShogiClock(&m_window);
 
 // Lifetime: owned by EngineSlots (QObject parent=this)
-// Recreated: per game / consideration / mate search start (deleteLater in destroySeat())
+// Recreated: per game / consideration / mate search start (deleteLater in destroySlot())
 auto* engine = new Usi(this);
 ```
 
@@ -166,10 +166,10 @@ auto* engine = new Usi(this);
 **ヘッダーでの記述例:**
 
 ```cpp
-// Lifecycle: Recreated per session by EngineSlots (deleteLater in destroySeat())
-QPointer<Usi> m_engine;
+// Lifecycle: Recreated per session by EngineSlots (deleteLater in destroySlot())
+std::array<QPointer<Usi>, 2> m_engines;
 
-// Lifecycle: created once at startup by MainWindowComposer (parent=MainWindow), never recreated
+// Lifecycle: created once at startup by MainWindowComposer (parent=m_ownedCoordinators), never recreated
 MatchCoordinator* m_match = nullptr;
 
 // Lifecycle: Created once, destroyed in ~MainWindow via unique_ptr
@@ -191,10 +191,10 @@ std::unique_ptr<MainWindowComposer> m_composer;
 3. **nullptr ガード**: 使用前に必ず nullptr チェック
 
 ```cpp
-// QPointer — 参照先が破棄されると自動的に nullptr になる（DialogLauncher。閉じると破棄される局面集ビューア）
+// QPointer — 参照先が破棄されると自動的に nullptr になる（KifuFileController。閉じると破棄される局面集ビューア）
 QPointer<SfenCollectionDialog> m_sfenCollectionDialog;
 
-// 明示的な nullptr 代入（QPointer でない場合の代替策。EngineSlots::destroySeat()）
+// 明示的な nullptr 代入（QPointer でない場合の代替策。EngineSlots::destroySlot()）
 Usi* engine = std::exchange(target.engine, nullptr);  // 破棄を予約する前にクリア
 engine->deleteLater();
 ```
@@ -211,29 +211,30 @@ engine->deleteLater();
 3. **既に nullptr チェックを行っている箇所**: QPointer の自動 null 化が安全性を向上
 4. **外部管理のオブジェクトへの参照**: 所有者が別にいて、予期しないタイミングで破棄される可能性
 5. **コントローラ/ハンドラが保持する非所有メンバ変数**: セッターで受け取る QObject ポインタで、
-   参照先のライフサイクルが独立しているもの（例: `CsaGameCoordinator::m_gameController`）
+   参照先のライフサイクルが独立しているもの（例: `P2pWindow` の `m_lobby`。`P2pLobbyService` は `P2pGameUiController` が「P2P対局」を開いたときに作る）
 
 ### QPointer を使用しなくてよい場合
 
 1. **Deps/Refs 構造体のメンバ**: 構造体自体が短寿命（関数スコープ）のため不要
 2. **unique_ptr が管理するオブジェクト**: 所有権が明確で、破棄タイミングも制御下
 3. **寿命が参照元と同一の場合**: 同じ親の子オブジェクト間の参照等
-4. **一度だけ作られ、終了まで変わらない参照先**: `MainWindowComponents` の部品（`match`・`gameSession` など）は
-   `MainWindowComposer` が起動時に一度だけ作り（親は MainWindow）、作り直さないので生ポインタで持つ。
+4. **一度だけ作られ、終了まで変わらない参照先**: `MainWindowComponents` の部品（`match.coordinator`・`match.recordSession` など）は
+   `MainWindowComposer` が起動時に一度だけ作り（親は MainWindow か合成ルートの所有親）、作り直さないので生ポインタで持つ。
    受け取る側の部品も同じ寿命なので、`Deps` で生ポインタとして受け取る（「消費側クラスでの QPointer 適用」）
 
 ### 使用例
 
 ```cpp
-// MainWindowComponents — 一度だけ作られる司令塔への参照（親は MainWindow。MainWindowComposer が起動時に作る）
-MatchCoordinator* match = nullptr;
-KifuLoader* kifuLoader = nullptr;  // 親は MainWindow。起動時に作る
+// MainWindowComponents::MatchSubsystem — 一度だけ作られる司令塔への参照（MainWindowComposer が起動時に作る）
+MatchCoordinator* coordinator = nullptr;
+// MainWindowComponents::RecordSubsystem
+KifuLoader* kifuLoader = nullptr;  // 親は m_ownedCoreControllers。起動時に作る
 
-// 再生成されるエンジンへの非所有参照（AnalysisSession。EngineSlots が作り直す）
-QPointer<Usi> m_engine;
+// 再生成されるエンジンへの非所有参照（EngineDisplayPresenter。EngineSlots が作り直す）
+std::array<QPointer<Usi>, 2> m_engines;
 
-// 外部管理オブジェクトへの参照
-QPointer<ShogiBoard> m_board;  // 寿命は外部管理（QPointerで安全）
+// 外部管理オブジェクトへの参照（CandidateArrowPresenter）
+QPointer<ShogiView> m_view;  // 寿命は外部管理（QPointerで安全）
 ```
 
 ## 表のモデルの行
@@ -289,8 +290,8 @@ new RetiringEngineProcess(process);  // プロセスが終わったら自分ご�
 
 1. **Qt の `takeItem()` / `takeWidget()` 系API** — 所有権がコンテナから呼び出し側に移転するため（`std::unique_ptr` で受けられるならそうする）
    ```cpp
-   // engineregistrationdialog.cpp — takeItem で所有権移転
-   std::unique_ptr<QListWidgetItem> takenItem(ui->engineListWidget->takeItem(index));
+   // p2pconnectionpanel.cpp — takeItem で所有権移転
+   const std::unique_ptr<QListWidgetItem> removed(m_nodes->takeItem(m_nodes->currentRow()));
    ```
 
 2. **QLayout のアイテム解放** — レイアウト解体時の手動クリーンアップ
@@ -316,14 +317,14 @@ MainWindow 自身が持つのは `ui` と `m_composer`（`MainWindowComposer`）
 | UI フレームワーク | `std::unique_ptr`（MainWindow） | `ui` (Ui::MainWindow) |
 | 合成ルート | `std::unique_ptr`（MainWindow） | `m_composer` |
 | 非QObject サービス | `std::unique_ptr`（MainWindowComponents） | `operationPolicy`, `sessionReset` |
-| QObject の部品 | QObject parent（MainWindow）+ 生ポインタ | `match`, `gameSession`, `boardSync`, `commentController`, `kifuLoader` |
+| QObject の部品 | QObject parent（合成ルートの所有親 `m_ownedCoreControllers`・`m_ownedCoordinators`・`m_ownedPresenters`・`m_ownedUiControllers`。盤・モデル・時計・エンジンの枠などは MainWindow）+ 生ポインタ | `match.coordinator`, `match.recordSession`, `record.commentController`, `record.kifuLoader`（`BoardSyncPresenter` のように、ほかの部品が使わない部品はメンバに置かず所有親だけが持つ） |
 | ドックの中身 | QObject parent（MainWindow。ドックに置くとドックが親になる）+ 生ポインタ | `thinkingPanel`, `considerationTab`, `gameInfoPane` |
 | UI ウィジェット | QObject parent (レイアウト経由) | `shogiView`, `evalChart`, `recordPane` |
 | 自動化 API のサーバー | QObject parent（MainWindow）+ 生ポインタ。`--automation` 指定時だけ作る | `automationServer` |
 
 ## 消費側クラスでの QPointer 適用
 
-`MainWindowComposer` が起動時に一度だけ作る部品（`MatchCoordinator`・`GameSession` など。親は MainWindow）は作り直さないので、
+`MainWindowComposer` が起動時に一度だけ作る部品（`MatchCoordinator`・`MatchRecordSession` など。親は MainWindow か合成ルートの所有親）は作り直さないので、
 受け取る側（`BoardMoveController`・`NyugyokuDeclarationHandler` など）も同じ寿命として `Deps` やコンストラクタで生ポインタを受け取る
 （「QPointer を使用しなくてよい場合」の 3・4）。
 
@@ -333,11 +334,11 @@ MainWindow 自身が持つのは `ui` と `m_composer`（`MainWindowComposer`）
 
 | クラス | QPointer メンバ | 理由 |
 |--------|----------------|------|
-| `AnalysisSession` | `m_engine`（`Usi`） | エンジンはセッションごとに作り直される |
 | `EngineAnalysisRunner` | `m_session`（`UsiEngineSession`） | 借りたエンジンは枠の持ち主が破棄することがある |
 | `CandidateArrowPresenter`・`EngineDisplayPresenter` | `m_engines`（E1・E2 の `Usi`） | エンジンの枠の中身は対局・検討ごとに作り直される |
-| `DialogLauncher` | `m_sfenCollectionDialog` など | 閉じると破棄されるダイアログ |
-| `KifuFileController` | `m_kifuPasteDialog` | 同上 |
+| `DialogLauncher` | `m_appearanceDialog` | 閉じると破棄されるダイアログ |
+| `KifuFileController` | `m_kifuPasteDialog`・`m_sfenCollectionDialog`・`m_loadProgress` | 同上 |
+| `P2pWindow`・`P2pInvitePanel`・`P2pGamePanel` | `m_lobby`・`m_game` | 「P2P対局」のウィンドウと、P2P対局の窓口（`P2pLobbyService` は開いたときに作る）の寿命が別 |
 
 ## PRレビュー観点
 

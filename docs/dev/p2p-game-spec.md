@@ -16,7 +16,7 @@
 
 | 段階 | 実装したもの | 確かめたこと（自動試験） |
 |---|---|---|
-| P0 | 通信プロセス `peer/`（Rust・rust-libp2p 0.56）、IPC（`PeerProcess`）、Linux の権限の制限（no_new_privs・Landlock・seccomp-bpf・親の終了での終了・コアダンプなし）、Windows の権限の制限（起動する側の `PeerConfinement` が AppContainer・ジョブ・子プロセスの禁止・緩和ポリシーを掛け、通信プロセスが確かめる）、macOS の権限の制限（通信プロセスが自分で掛けるサンドボックス Seatbelt・親の終了の見張り・コアダンプなし・デバッガの接続の拒否） | `--sandbox-self-test` でファイルの読み書き・プログラムの起動・fork・Unix ソケット・親へのシグナルが拒否される。Linux では、loopback への TCP 接続は OS の側では止められない（10.4節の「拒否できない OS」）。Windows では、ファイルの読み書き・プログラムの起動・名前付きパイプへの接続・ほかのプロセスを開くこと・loopback への TCP 接続が拒否され、制限なしで起動した通信プロセスは動かず、ジョブを閉じると終わる（`tst_p2p_sandbox`）。macOS では、ファイルの読み書き・プログラムの起動・fork・Unix ドメインのソケットへの接続・親へのシグナルが拒否され、loopback への TCP 接続は、ローカルのネットワークを使わないとき（`--no-loopback`）に拒否される（`tst_p2p_sandbox`）。IPC の違反で通信プロセスを止める |
+| P0 | 通信プロセス `peer/`（Rust・rust-libp2p 0.56）、IPC（`PeerProcess`）、Linux の権限の制限（no_new_privs・Landlock・seccomp-bpf・親の終了での終了・コアダンプなし）、Windows の権限の制限（起動する側の `PeerConfinement` が AppContainer・ジョブ・子プロセスの禁止・緩和ポリシーを掛け、通信プロセスが確かめる）、macOS の権限の制限（通信プロセスが自分で掛けるサンドボックス Seatbelt・親の終了の見張り・コアダンプなし・デバッガの接続の拒否） | 自己試験（試験専用の `shogiboardq-peer-selftest`。2026.12.01 までは配布する通信プロセスの `--sandbox-self-test`）でファイルの読み書き・プログラムの起動・fork・Unix ソケット・親へのシグナルが拒否される。Linux では、loopback への TCP 接続は OS の側では止められない（10.4節の「拒否できない OS」）。Windows では、ファイルの読み書き・プログラムの起動・名前付きパイプへの接続・ほかのプロセスを開くこと・loopback への TCP 接続が拒否され、制限なしで起動した通信プロセスは動かず、ジョブを閉じると終わる（`tst_p2p_sandbox`）。macOS では、ファイルの読み書き・プログラムの起動・fork・Unix ドメインのソケットへの接続・親へのシグナルが拒否され、loopback への TCP 接続は、ローカルのネットワークを使わないとき（`--no-loopback`）に拒否される（`tst_p2p_sandbox`）。IPC の違反で通信プロセスを止める |
 | P1 | 決定的CBOR・Ed25519（libsodium）・条件と状態の値・証跡・検証（`shogiboardq-cli verify-match`）・プレイヤー鍵の保管（QtKeychain・Argon2id＋XChaCha20-Poly1305・暗号化なし） | RFC 8032 の例、正規の形でない S と位数の小さい点の拒否、ラベルの流用の拒否、C++ と Rust の共通の試験入力（`protocol/testvectors`）の一致、細工した証跡の拒否、記録の3区分 |
 | P2 | 招待、交渉、開始署名、着手の合意、時計の観測、結果の提案と署名、再接続と照合、ジャーナル、証跡の保存、画面 | 本物の通信プロセス2つで、招待から終局・棋譜と証跡の保存まで。回線を切った後の再接続と対局の続行。順序・重複・欠落・ACK の遅れ・保存の失敗を状態機械の試験で |
 | P3 | 「直接接続を使わない」設定での招待対局（第4版までの公開募集は第5版でやめた） | ローカルの協力ノード（`--service --relay`）の中継だけを通って、招待から合意の引き分けまで。相手の直接のアドレスへつながないこと |
@@ -808,8 +808,8 @@ Evidence = ["SBQ-MATCH", 1,
 | 現在の部品 | 組込み方 |
 |---|---|
 | [GameBoard](../../src/game/gameboard.h) | 合法手検証、確定手の適用、着手確定通知 |
-| [GameChannel](../../src/game/gamechannel.h) / [GameChannels](../../src/network/gamechannels.h) | P2P用の操作窓口を追加し、盤操作側に対局種別の分岐を増やさない |
-| [MatchRecordSink](../../src/game/matchrecordsink.h) / GameSession | 開始、着手、終局の既存棋譜記録経路 |
+| [GameChannel](../../src/game/gamechannel.h) / [GameChannels](../../src/game/gamechannels.h) | P2P用の操作窓口を追加し、盤操作側に対局種別の分岐を増やさない |
+| [MatchRecordSink](../../src/game/matchrecordsink.h) / MatchRecordSession | 開始、着手、終局の既存棋譜記録経路（盤・時計・棋譜・動作状態への反映は3つの司令塔で共通の [LiveMatchDriver](../../src/game/livematchdriver.h)） |
 | [AppActivityState](../../src/common/appactivitystate.h) | P2P接続中・対局中のActivityLeaseと操作可否 |
 | UiStatePolicyManager / OperationPolicy | 追加する動作状態ごとの行（メニュー・ボタンの有効/無効、棋譜を移る・変える可否） |
 | [SennichiteDetector](../../src/game/sennichitedetector.h) | ルール固定用テストを追加して千日手評価に利用 |
@@ -823,7 +823,7 @@ Evidence = ["SBQ-MATCH", 1,
 
 実装した部品は次のとおり（2026-11-12 の時点。実装前の案にあった `p2pgameprogress`・`p2pevidencestore`・`p2pgamedialog` は、それぞれ `P2p::Match`・`P2pRecordStore`・`P2pConfirmDialog` になった）。既存規約の小さなクラス、メンバ関数ポインタによるsignal/slot接続を守る。
 
-プロトコルの値・符号化・検証と、交渉・対局の状態機械のうち、ソケットもプロセスも GUI も使わない部分は `src/game/p2p/` に置く。証跡の検証を CLI から使うには headless の部品にする必要があり、headless は network を参照できない（`tests/tst_layer_dependencies.cpp`）ためである。
+プロトコルの値・符号化・検証と、交渉・対局の状態機械のうち、ソケットもプロセスも GUI も使わない部分は `src/game/p2p/` に置く（CMake のライブラリ `sbq_p2p_protocol`）。証跡の検証を使う CLI（`shogiboardq-cli`）は、このライブラリだけをリンクし、通信のライブラリ（`sbq_network`）をリンクしないためである。CLI・自動化 API・MCP が共有する headless は P2P の部品に依存しない（`tests/tst_layer_dependencies.cpp`）ので、証跡の検証のサービスは CLI の側に置く。
 
 | 追加先 | 責務 |
 |---|---|
@@ -849,9 +849,9 @@ Evidence = ["SBQ-MATCH", 1,
 | `src/network/p2p/p2ptransport.h` | 司令塔がフレームを送る先の窓口（通信プロセスを直接知らないため） |
 | `src/network/p2p/p2plobbyservice.h/.cpp` | 通信プロセスの窓口（起動・停止、招待と、開いた接続の振り分け） |
 | `src/network/p2p/p2pbuildexpiry.h/.cpp` | ビルドの使用期限（起点と日数は通信プロセスと同じ値） |
-| `src/network/p2p/p2pgamecoordinator.h/.cpp` | 交渉と対局の状態機械を、盤・時計・棋譜・動作状態・証跡へつなぐ司令塔。自分の手をエンジンに指させるときは、エンジンの席（`MatchEngineSeat`）を持ち、エンジンの持ち時間の出どころ（`MatchTimeSource`）になる（第6版。10.3節） |
+| `src/network/p2p/p2pgamecoordinator.h/.cpp` | 交渉と対局の状態機械を、盤・時計・棋譜・動作状態・証跡へつなぐ司令塔。自分の手をエンジンに指させるときは、`P2pEnginePlayer`（`src/network/p2p/p2pengineplayer.h/.cpp`）を作る。これがエンジンの席（`MatchEngineSeat`）を持ち、エンジンの持ち時間の出どころ（`MatchTimeSource`）になる（第6版。10.3節） |
 | `src/network/p2p/p2pgamechannel.h/.cpp` | GameChannelを実装。送信直後はMoveResult::Sent |
-| `src/headless/matchverificationservice.h/.cpp`・`src/cli/clicommands_p2p.cpp` | 証跡の検証サービスと `verify-match` コマンド |
+| `src/cli/matchverificationservice.h/.cpp`・`src/cli/clicommands_p2p.cpp` | 証跡の検証サービスと `verify-match` コマンド |
 | `src/dialogs/p2pwindow.h/.cpp`・`p2pstatusstrip`・`p2pconnectionpanel`（選択肢の枠は `p2pchoicecard`）・`p2pinvitepanel`・`p2pgamepanel`・`p2phistorypanel`・`p2ppeerspanel`・`p2psettingspanel` | 接続の状態の帯と、接続、招待、対局中、記録、相手、設定のタブ。対局中も開いたまま本体の盤と行き来して使うので、本体の前面に固定しない独立したウィンドウにする（`DialogUtils::makeIndependentWindow`） |
 | `src/dialogs/p2pconfirmdialog.h/.cpp` | 条件、相手の確認、対局記録に残る内容の確認 |
 | `src/dialogs/p2pidentitydialog.h/.cpp` | プレイヤー鍵の作成・読み込み |
@@ -860,7 +860,7 @@ Evidence = ["SBQ-MATCH", 1,
 | `peer/` | Rust。通信プロセス（P2P、招待、識別鍵）と `--service` モード |
 | `protocol/` | スキーマ、C++・Rust 共通の署名・エンコードのテストベクトル、形式検査用の Rust crate |
 
-将棋の合法性と対局進行、署名するかどうかは対局・UI側が決定する。通信プロセスは受信した合法手を独断で盤へ適用せず、署名も行わない。受信した P2P の着手は合法手を確かめる `GameBoard::isLegal()`・`applyMove()` で扱い、サーバ裁定前提の `applyRecordedMove()` を流用しない。
+将棋の合法性と対局進行、署名するかどうかは対局・UI側が決定する。通信プロセスは受信した合法手を独断で盤へ適用せず、署名も行わない。双方が承認した P2P の着手は、`LiveMatchDriver::commitMirrorMove()` に合法手を確かめさせて（`MirrorMoveParams::validateLegality`。盤には `GameBoard::applyMove()` で指す）扱い、サーバ裁定前提の `applyRecordedMove()` を流用しない。
 
 自動化 API（`--automation`）を有効にして起動したときは、P2P 対局の部品を作らない。P2P の QAction を `AutomationActionPolicy` の許可リストに入れない。ローカルのソケットから、招待・対局・署名を始められないようにするためである。
 
@@ -878,7 +878,7 @@ Reconnecting -> Interrupted
 
 AppActivityStateへ `DuringP2pConnection` と `DuringP2pGame` を追加し、GameChannelsがP2pGameChannelを選択する。
 
-部品はMainWindowComposerで生成・配線し、MainWindowへ通信処理を追加しない。MatchRecordSinkだけは既存の構成に従ってGameSession生成後に渡す。[合成ルートの規約](composition-root.md)
+部品はMainWindowComposerで生成・配線し、MainWindowへ通信処理を追加しない。MatchRecordSinkだけは既存の構成に従ってMatchRecordSession生成後に `GameChannels::setRecordSinkAll()` で渡す。[合成ルートの規約](composition-root.md)
 
 対局開始では棋譜を作成してからActivityLeaseを取得する。終局では棋譜を確定してから対局状態を解放する。相手の結果署名の待ちが、通常の棋譜閲覧・次の対局を阻害しないようにする（8.2節の期限で打ち切る）。
 
@@ -893,11 +893,11 @@ AppActivityStateへ `DuringP2pConnection` と `DuringP2pGame` を追加し、Gam
 
 - エンジンは、交渉を始めたとき（申込側は接続を開いたとき、募集側は相手の接続を受けたとき）に枠 E1 で起動する。初期化（usi〜readyok）が済むまで、条件確認画面の「開始」を押せない（開始署名がそろうと、すぐ時計が動く）。交渉が成立しなければ手放す。起動できなければ、交渉を取りやめて利用者に知らせる。
 - 盤の手は受け付けない（`P2pGameChannel::isHumanToMove` が false）。投了、合意の引き分けと中断の申し出、対局をやめる操作は、人ができる。「すぐ指させる」が使える。
-- エンジンに送る局面は、双方が署名した手順である。持ち時間は、双方が署名した最新の状態の残り時間から、自分の今の手番の経過時間を引いて渡す（`MatchTimeSource`。換算はローカル対局・CSA 通信対局と同じ `UsiGoTimeCalculator`）。
+- エンジンに送る局面は、双方が署名した手順である。持ち時間は、双方が署名した最新の状態の残り時間から、自分の今の手番の経過時間を引いて渡す（`P2pEnginePlayer` が `MatchTimeSource` を実装する。換算はローカル対局・CSA 通信対局と同じ `UsiGoTimeCalculator`）。
 - エンジンの手は、人間の手と同じく、相手の承認を受けてから盤と棋譜に入れる。
 - エンジンが指せない手を返したら、相手に送らずに投了する（反則は負け。送ると、相手は不正な手として対局を止め、結果未確定になる）。エンジンの投了（`bestmove resign`）は投了にする。入玉宣言勝ち（`bestmove win`）は扱えないので、合意の引き分けを申し出て、利用者に知らせる。
 - エンジンの異常終了と、ほかの処理による枠の取り上げは、中断（ABORT。結果未確定）にする。持ち時間の間に指し手が返らなかったときは、対局の状態機械が時間切れにする。
-- 終局では、ローカル対局・CSA 通信対局と同じ手順（`MatchEngineSeat::finish`）でエンジンに gameover を知らせ、枠を空ける。
+- 終局では、ローカル対局・CSA 通信対局と同じ手順（`MatchEngineSeat::finishMatch`）でエンジンに gameover を知らせ、枠を空ける。
 - 棋譜の対局者名は、エンジンで指していても表示名にする（CSA 通信対局と同じ）。エンジンの名前は相手に送らず、証跡にも入れない。
 - 検討・詰み探索・棋譜解析・定跡手の表示は、エンジンが指す対局でも止める。
 

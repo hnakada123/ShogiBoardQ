@@ -27,7 +27,7 @@
 
 - Release ビルドでは `QT_NO_DEBUG_OUTPUT` により `qCDebug()` がコンパイル時に除去され、メッセージハンドラも空になる。
   ログを見るには **Debug ビルドが必須**。
-- Debug ビルドは起動時のカレントディレクトリに `debug.log` を**追記**する（`src/app/applicationlogging.cpp`。`main.cpp` で生成。`.gitignore` 済み）。
+- Debug ビルドはキャッシュのフォルダの `ShogiBoardQ/debug.log`（`$XDG_CACHE_HOME/ShogiBoardQ/debug.log`、既定は `~/.cache/ShogiBoardQ/debug.log`。環境変数 `SHOGIBOARDQ_CACHE_HOME` があればその下）に**追記**する（`src/app/applicationlogging.cpp`。`main.cpp` で生成。所有者だけが読み書きでき、16 MiB を超えると書かない）。
   `QT_LOGGING_RULES` は不要（既定で全カテゴリの debug が有効）。
 - 通常の `build/`（Release）とは別に `build-debug/` を作る。テストは不要なので `BUILD_TESTING=OFF` で約3分。
 
@@ -78,7 +78,7 @@ sed -i 's/^mainWindowSize=.*/mainWindowSize=@Size(1920 1080)/' "$S/cfg/ShogiBoar
 Xvfb :99 -screen 0 1920x1080x24 &
 sleep 1
 
-cd /path/to/ShogiBoardQ                # debug.log はこのディレクトリに書かれる
+cd /path/to/ShogiBoardQ                # debug.log は "$S/cache/ShogiBoardQ/debug.log" に書かれる（XDG_CACHE_HOME）
 DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
 XDG_CONFIG_HOME="$S/cfg" XDG_CACHE_HOME="$S/cache" \
 nohup ./build-debug/ShogiBoardQ > "$S/app.log" 2>&1 &
@@ -165,7 +165,7 @@ print("hy", lines(dark.sum(axis=1), 85))        # 10 本
 
 ```bash
 X() { DISPLAY=:99 python3 scripts/x11ctl.py "$@"; }
-L=debug.log
+L="$S/cache/ShogiBoardQ/debug.log"
 
 startgame() { X click 220 12; sleep 1; X click 235 37; sleep 2; X click 1245 764; sleep 7; }
 resign()    { X click 220 12; sleep 1; X click 235 90; sleep 2; X click 1025 527; sleep 2; }
@@ -193,22 +193,24 @@ resign
 | 文字列 | 出所 | 意味・期待値の例 |
 |---|---|---|
 | `[Match] Start HvE` | HumanVsEngineStrategy | 人間対エンジンの対局の開始（エンジンの側は `engineSide=`） |
-| `appendRecord: text=` | GameSession | 記録された手。人間手＋応手＋投了の数と一致すること |
+| `appendRecord: text=` | MatchRecordSession | 記録された手。人間手＋応手＋投了の数と一致すること |
 | `[BranchTreeView] rebuild: rows=` | BranchTreeView | 分岐ツリーの全再構築。対局中は新規ライン発生時のみ（同じ手順の末尾への追加は `nodeAppended` を受けてその手だけを描き足す） |
-| `shogiboard.cpp` かつ `setSfen:` | ShogiBoard | 盤面の SFEN 再設定そのもの（表示中の手の局面が盤と違うとき `BoardSyncPresenter` が呼ぶ）。対局中は 0 |
-| `onGameEnded cause=` | GameSession | 終局の原因（`MatchCoordinator::Cause` の値）と負けた側 |
+| `onGameEnded cause=` | LocalGameUiController | 終局の原因（`MatchCoordinator::Cause` の値）と負けた側 |
 | `[WARN]` | 全般 | 警告の総数 |
+
+盤面の SFEN 再設定（表示中の手の局面が盤と違うとき `BoardSyncPresenter::syncToCurrentNode()` が呼ぶ `ShogiBoard::setSfen()`）は、以前は `shogiboard.cpp` の `setSfen:` の行で数えたが、今は記録しない。数えるときは gdb のブレークポイントなどを使う。
 
 ```bash
 echo "moves=$(grep -c 'appendRecord: text=' "$S/moves.log") \
 rebuild=$(grep -c '\[BranchTreeView\] rebuild: rows=' "$S/moves.log") \
-setSfen=$(grep -c 'shogiboard.cpp.*setSfen:' "$S/moves.log") \
 warn=$(grep -c '\[WARN\]' "$S/moves.log")"
 grep -n '\[WARN\]' "$S/moves.log"
 ```
 
-対局終了（投了など）では `GameSession::onGameEnded` がライブ対局のセッション（`LiveGameSession`）を commit する
-（中断は再開できるよう commit しない）。終局後にナビボタンで戻る・進むときは、棋譜欄・分岐ツリー・盤面が
+対局終了（投了・中断など）では、司令塔が終局の行を書いた後に呼ぶ棋譜の受け手 `MatchRecordSession::finishRecord()` が
+ライブ対局のセッション（`LiveGameSession`）を commit する。中断は自動保存せず、「中断」の行のノードを
+`LocalGameUiController::onGameInterrupted()` が司令塔の中断した対局に結び、再開（`LocalGameUiController::resumeInterruptedGame()`）は
+その行を消して手前のノードからライブ対局のセッションを始め直す。終局後にナビボタンで戻る・進むときは、棋譜欄・分岐ツリー・盤面が
 同じ手に合うことをスクリーンショットで確かめる（表示中の手は `KifuNavigationState` が持ち、
 `KifuDisplayPresenter` と `BoardSyncPresenter` がそれぞれ合わせる）。
 
@@ -236,7 +238,7 @@ pkill -f '^Xvfb :99'
 - `pkill -f "build/ShogiBoardQ"` のようなパターンは呼び出し元のシェル自身に一致して落ちる。プロセス名（`pgrep -x`）か環境変数で絞る。
 - エンジン（Gikou など）はアプリ終了で止まる。残っていれば `pgrep -f '^/path/to/engine'` で確認する。
 - ユーザーの `~/.config/ShogiBoardQ/ShogiBoardQ.ini` は読み取りのみ。作業用コピーはアプリ終了時に更新されるが実設定には影響しない。
-- `debug.log` は肥大するので、検証が終わったら削除してよい（gitignore 済み）。
+- `debug.log`（`$S/cache/ShogiBoardQ/debug.log`）は追記され、16 MiB を超えると書かれなくなるので、検証が終わったら作業用ディレクトリごと削除してよい。
 - 座標は設定（`squareSize`、ドック配置、フォント）に依存する。ダイアログが出ない・手が入らないときは、まずスクリーンショットで位置を確認する。
 
 ## 9. 実績

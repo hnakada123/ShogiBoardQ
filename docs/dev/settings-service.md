@@ -41,7 +41,7 @@ getter と setter の組やキー定数は手で書かない。値の範囲を�
 `settingsFilePath()` は最初に呼ばれたときのパスを覚え、`SettingsCommon::openSettings()` はそのパスで開いた1つの `QSettings` を返し続ける。
 保存先を切り替えるときは、設定に触れる前に環境変数を設定する。
 
-> **前提条件**: `main.cpp` で `QApplication::setApplicationName("ShogiBoardQ")` が設定されていること。
+> **前提条件**: `main.cpp` でアプリ名（`AppIdentity::kApplicationName`。`src/services/appidentity.h`）を `setApplicationName()` に設定していること。
 > これにより `QStandardPaths` がアプリ名ベースのディレクトリを返す。CLI（`src/cli/main.cpp`）も同じ名前を設定している。
 
 > **注意**: `QDir::setCurrent(QApplication::applicationDirPath())` + 相対パスでの `QSettings` 構築は**使用しないこと**。
@@ -169,7 +169,7 @@ const PieceSoundTone tone = AppSettings::pieceSoundTone();
 宣言の既定値を空にしておき、読む側で `valueOr()` に渡す。
 
 ```cpp
-// src/widgets/playersetupwidget.cpp（m_saved は GameSettings::StartGame::player1 か player2）
+// src/dialogs/playersetupwidget.cpp（m_saved は GameSettings::StartGame::player1 か player2）
 m_humanName->setText(m_saved.humanName.valueOr(tr("You")));
 // src/dialogs/startgamedialog.cpp（SettingsFormBinding に既定の文字の関数を渡す。ドキュメントフォルダ）
 m_form.add(ui->lineEditKifuSaveDir, Saved::kifuSaveDir, &defaultKifuSaveDir);
@@ -233,7 +233,7 @@ CLAUDE.md の「Settings Update Guidelines」と同じ手順。
 
 1. ドメイン別ヘッダーに `inline const Setting<T> name{"Group/key", 既定値};` を1行足す
 2. 読むときは `NS::name()`、書くときは `NS::name.set(value)`、既定値は `NS::name.defaultValue()`。既定値が翻訳文や実行時の場所で決まる項目は、宣言の既定値を空にして `NS::name.valueOr(tr("..."))` で読む
-3. ダイアログのコンストラクタで読み込み、デストラクタ・`done()`・`closeEvent` で保存する。ウィンドウサイズは `DialogUtils::restoreDialogSize` / `saveDialogSize`（または `DialogFontScale::Options::size`）、A-/A+ は `DialogFontScale::install(this, 宣言, options)` に宣言をそのまま渡す
+3. ダイアログのウィンドウサイズと A-/A+ は `DialogFontScale::install(this, 文字の大きさの宣言, options)` に渡す（`options.size` に大きさの宣言を入れれば、作るときに戻し、閉じた（Hide の）ときに保存する。デストラクタ・`done()`・`closeEvent` で `DialogUtils::saveDialogSize` を書かない）。`AppDialog`（`src/widgets/appdialog.h`）の派生は `setupFontScale(宣言, options)` で同じことをする。A-/A+ のない窓の大きさは `DialogUtils::rememberDialogSize`（`AppDialog::rememberSize`）。入力欄の値は `SettingsFormBinding` の表に `add()` する
 4. 値の範囲を絞る項目は `BoundedSetting<T>`、構造体を項目ごとのキーに保存する項目は `StructSetting<T>`、配列で保存する項目は `ListSetting<T>`・`StructListSetting<T>` で宣言する（[3章](#範囲付き構造体配列の宣言)）。これらで表せない処理（以前の版の値の引き継ぎ・ほかの項目への代替・独自の保存形式など）が要る項目だけを関数として `.cpp` に書く（[5章](#5-関数として書く項目)）
 
 ### 実装例
@@ -251,26 +251,21 @@ MyDialog::MyDialog(QWidget* parent)
 {
     setupUi();
 
-    // 文字の大きさ（初期値の読み込みと変更のたびの保存）。A-/A+ を渡さなければ決定ボタンの列に作る
+    // 文字の大きさ（初期値の読み込みと変更のたびの保存）。A-/A+ を渡さなければ決定ボタンの列に作る。
+    // 大きさは作るときに戻し、閉じたときに保存する
     DialogFontScale::Options fontOptions;
     fontOptions.decrease = ui->buttonFontDecrease;
     fontOptions.increase = ui->buttonFontIncrease;
+    fontOptions.size = GameSettings::myDialogSize;
     DialogFontScale::install(this, GameSettings::myDialogFontSize, fontOptions);
-
-    DialogUtils::restoreDialogSize(this, GameSettings::myDialogSize);
-}
-
-MyDialog::~MyDialog()
-{
-    DialogUtils::saveDialogSize(this, GameSettings::myDialogSize);
 }
 ```
 
-実際のコードでは `KifuPasteDialog`（`src/dialogs/kifupastedialog.cpp`）が同じ形になっている。
+実際のコードでは `KifuPasteDialog`（`src/dialogs/kifupastedialog.cpp`。`AppDialog` の派生なので `setupFontScale(GameSettings::kifuPasteDialogFontSize, fontOptions)`）が同じ形になっている。
 
 - `DialogFontScale::install(QDialog*, const Setting<int>&, const Options&)`（`src/widgets/dialogfontscale.h`）は、宣言から初期値を読んで `Options` の `minSize`〜`maxSize`（既定 8〜24）に収め、A-/A+ で変わるたびに同じ宣言へ保存する。`Options::size` を渡すと、ダイアログの大きさも開くときに戻し、閉じるときに保存する。文字の大きさの宣言の既定値が 0 なら、未保存のときはダイアログの元の大きさから始める。各部品は元の大きさからの差で拡大・縮小するので、見出しの相対の大きさは作るときに1回決めればよい。大きさに合わせた追加の調整は、返す部品の `fontSize()`（`FontSizeHelper*`）の `fontSizeChanged` につなぐ。ダイアログに `FontSizeHelper` のメンバや `applyFontSize()` は書かない
-- ドックのパネルは `FontSizeHelper(const Setting<int>&, int min = 8, int max = 24, int step = 1)`（`src/widgets/fontsizehelper.h`）を持ち、A-/A+ のボタンを `FontSizeControl`（`src/widgets/fontsizecontrol.h`）で結ぶ。A-/A+ の文字・見た目・説明と、範囲の端で押せなくする処理は `FontSizeControl` だけが決める。文字の反映は `fontSizeChanged` をパネルの表示の作り直しにつなぐ（定跡ウィンドウのようにウィンドウ全体に付けるときは `DialogUtils::applyFontSize(window, helper.fontSize())`）
-- `DialogUtils::restoreDialogSize(QWidget*, const Setting<QSize>&)` は、幅・高さとも 100 を超える保存値だけを適用する。`DialogUtils::saveDialogSize(const QWidget*, const Setting<QSize>&)` は現在のサイズを保存する（`src/widgets/dialogutils.h`）
+- ドックのパネルは `FontSizeHelper(const BoundedSetting<int>&, int step = 1)`（`src/widgets/fontsizehelper.h`。範囲は宣言の `minimum()`〜`maximum()`。宣言を使わないときは `FontSizeHelper::Config`）を持ち、A-/A+ のボタンを `FontSizeControl`（`src/widgets/fontsizecontrol.h`）で結ぶ。A-/A+ の文字・見た目・説明と、範囲の端で押せなくする処理は `FontSizeControl` だけが決める。文字の反映は `fontSizeChanged` をパネルの表示の作り直しにつなぐ（定跡ウィンドウのようにウィンドウ全体に付けるときは、`JosekiWindow::applyFontSize()` のように文字の大きさを変えた `QFont` を `DialogUtils::applyFontToAllChildren(window, font)` で子に配る）
+- `DialogUtils::restoreDialogSize(QWidget*, const Setting<QSize>&)` は、幅・高さとも 100 を超え、ダイアログの最小の大きさ以上の保存値だけを適用する。`DialogUtils::saveDialogSize(const QWidget*, const Setting<QSize>&)` は現在のサイズを保存する。`DialogUtils::rememberDialogSize(QDialog*, const Setting<QSize>&)` は戻したうえで閉じた（Hide の）ときに保存する（`src/widgets/dialogutils.h`）
 
 ### INI キーの命名
 
@@ -281,8 +276,8 @@ INI ファイル内のキーは `グループ名/キー名` の形式で、宣�
 |---|---|
 | ウィンドウサイズ | `SizeRelated/kifuPasteDialogSize`、`JosekiWindow/mergeDialogSize`、`EngineSettings/dialogSize` |
 | フォントサイズ | `FontSize/kifuPasteDialog`、`JosekiWindow/fontSize`、`DialogAppearance/promotion/fontSize`（補助ダイアログ） |
-| 表示状態 | `RecordPane/timeColumnVisible`、`EvalChartDock/visible` |
-| 最後の選択 | `UI/lastSelectedTabIndex`、`MenuWindow/currentTab` |
+| 表示状態 | `RecordPane/timeColumnVisible`、`UI/toolbarVisible`（ドックの表示・位置は `DockRegistry` が `DockSettings` に保存する） |
+| 最後の選択 | `UI/boardColorDialogTab`、`MenuWindow/currentTab` |
 | 最後に使ったフォルダ | `General/lastKifuDirectory`、`SfenCollection/lastDirectory` |
 
 ---
@@ -396,24 +391,24 @@ gui\sendUnreportedPonderOption=true
 `EngineProfileStore::migrateLegacyOptionGroups()` を呼び、登録済みエンジンの配列（`size` と番号付きのキー）と
 `gui/...` の設定だけを `EngineOptions` の下へ移す（同じ名前のグループにあるほかの設定には触れない）。
 
-登録一覧を読むときは `EngineSelectionSettings::loadEngines()`（`EngineProfileStore::loadEngines()` に任せる）を使う。名前とパスの変換は `pathForName()` / `nameForPath()`、一覧の中の位置は `indexOfName()` / `indexOfPath()`。
+登録一覧を読むときは `RegisteredEngines::load()`（`src/services/registeredengines.h`。`EngineProfileStore::loadEngines()` に任せる）を使う。名前・実行ファイルでの検索は `findByName()` / `findByPath()`、一覧の中の位置は `indexOfName()` / `indexOfPath()`（パスは `canonicalPath()` で正規化して比べる）、登録名の規則は `uniqueName()`。
 
 ```cpp
-#include "engineselectionsettings.h"
+#include "registeredengines.h"
 
-const QList<EngineSelectionSettings::EngineEntry> engines = EngineSelectionSettings::loadEngines();
-const int index = EngineSelectionSettings::indexOfName(engines, engineName);
-const QString path = index >= 0 ? engines.at(index).path : QString();
+const RegisteredEngines engines = RegisteredEngines::load();
+const std::optional<EngineEntry> entry = engines.findByName(engineName);
+const QString path = entry ? entry->path : QString();
 ```
 
 ### 利用箇所
 
 | 用途 | ファイル |
 |---|---|
-| 登録一覧の読み込み（`loadEngines()`） | `widgets/engineselector.cpp`（下の「機能ごとに選んだエンジン」）、`considerationuicontroller.cpp`、`engineregistrationhandler.cpp`、`automation/enginecatalog.cpp` |
+| 登録一覧の読み込み（`RegisteredEngines::load()`） | `widgets/engineselector.cpp`（下の「機能ごとに選んだエンジン」）、`considerationuicontroller.cpp`、`engineregistrationhandler.cpp`、`cli/enginecatalog.cpp`、`tsume/solver/tsumemateengineclient.cpp` |
 | 登録一覧とオプションの書き込み・削除 | `engineregistrationhandler.cpp`（エンジン登録ダイアログ。`EngineProfileStore::saveEngines()`・`saveOptions()`・`removeEngine()`） |
 | オプションの読み書き | `enginesettingsoptionhandler.cpp`（エンジン設定ダイアログ。`readEngineOptions()` が `loadOptions()`、`writeEngineOptions()` が一覧全体を `saveOptions()` で書く） |
-| 起動時のオプション送信 | `usienginesession.cpp` の `startAsync()` が `EngineProfileStore::launchOptions()` を `UsiProtocolHandler::setLaunchOptions()` に渡す。`UsiProtocolHandler` は設定ファイルを開かない（`USI_Ponder` は除き、GUI の先読み設定から初期化時に一度だけ送る） |
+| 起動時のオプション送信 | `usienginesession.cpp` の `startAsync()` が `EngineProfileStore::launchOptions()` を `UsiProtocolMachine::setLaunchOptions()` に渡す。`UsiProtocolMachine` は設定ファイルを開かない（`USI_Ponder` は除き、GUI の先読み設定から初期化時に一度だけ送る） |
 
 ### 機能ごとに選んだエンジン
 

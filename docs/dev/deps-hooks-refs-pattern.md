@@ -1,56 +1,54 @@
 # Deps/Hooks/Refs パターン設計ガイド
 
 本プロジェクトでは、依存注入に **3 種の構造体パターン** を使い分けている。
-いずれもクラスの外部依存を明示的に宣言し、テスト容易性と遅延初期化への対応を両立させる。
+いずれもクラスの外部依存を明示的に宣言し、テストで部品を差し替えやすくする。
+
+部品は合成ルート `MainWindowComposer` が起動時に依存順で1回だけ作り、依存はコンストラクタで渡す
+（`docs/dev/composition-root.md`）。以前の、部品を初めて使うときに作る構成（`ensure*()`）と、依存を後から
+足し直す `updateDeps()`・`setHooks()`・`setRefs()` は 2026-10-15 の合成ルートへの置き換えでやめた。
 
 ## 1. 概要
 
-| パターン | 方向 | 用途 | 主な使用層 |
+| パターン | 方向 | 用途 | 主な使用箇所 |
 |---|---|---|---|
-| **Deps** | 外→内 | 外部依存オブジェクト・コールバックの注入 | 全層（`app/`, `ui/`, `services/`, `game/`） |
-| **Hooks** | 内→外 | 下位クラスから上位層への通知コールバック | `game/`, `engine/`, `kifu/`, `network/` |
-| **Refs** | 内→外 | 親の内部状態への読み書きアクセス | `game/`, `kifu/`, `ui/` |
+| **Deps** | 外→内 | 部品が使う別の部品（非所有ポインタ）の注入 | 全層（`app/`・`ui/`・`game/`・`network/`・`analysis/` など。`struct Deps` は約40クラス） |
+| **Hooks** | 内→外 | 下位の部品から上位への同期的な問い合わせ（`std::function`） | `P2pOfferController::Hooks`。同じ役割の `KifuNavigationController::Guards`・`PendingDocumentEditors` |
+| **Refs** | 外→内 | 1回の処理の間だけ使う参照と値の組 | `KifuAnalysisRowPresenter::Refs` |
 
 依存の流れ:
 
 ```
-上位層 (MainWindow / Wiring)
+合成ルート (MainWindowComposer)
   │
-  ├── Deps ──→ サービス / コントローラ / コーディネータ
-  │              │
-  │              ├── Refs ──→ 子ハンドラ（親の状態を読み書き）
-  │              └── Hooks ─→ 子ハンドラ（親やさらに上位層へコールバック）
-  │
-  └── Hooks ─→ MatchCoordinator → 上位層への通知
+  ├── Deps ──→ 司令塔 / セッション / コントローラ / プレゼンタ（コンストラクタで1回）
+  ├── Hooks・Guards ──→ 上位の部品の関数を std::bind で結んで渡す
+  └── 棋譜の受け手 ──→ GameChannels::setRecordSinkAll()（後から渡す例外。composition-root.md の「例外」）
+
+司令塔 (MatchCoordinator / CsaGameCoordinator / P2pGameCoordinator)
+  └── シグナルと MatchRecordSink で上位へ知らせる（Hooks は持たない）
 ```
 
 ## 2. Deps パターン
 
 ### 2.1 いつ使うか
 
-- クラスが外部オブジェクトへの非所有参照を必要とする場合
-- 遅延初期化（`ensure*()` パターン）で依存が段階的に揃う場合
-- 上位層の操作を呼び出す必要がある場合（`std::function` コールバック）
+- クラスが別の部品への非所有参照を必要とする場合
+- 上位の部品へ値を問い合わせる関数が要る場合（`std::function`。部品そのものの取得には使わない）
 
 ### 2.2 基本構造
 
 ```cpp
-class MyService : public QObject {
+class MyController : public QObject {
     Q_OBJECT
 public:
     struct Deps {
-        // 非所有ポインタ（外部オブジェクトへの参照）
-        ShogiGameController* gc = nullptr;
-        ShogiView* view = nullptr;
-
-        // 遅延初期化コールバック（兄弟オブジェクトの生成トリガー）
-        std::function<void()> ensureSomething;
-
-        // アクションコールバック（上位層の操作を呼び出す）
-        std::function<void(int)> updateStatus;
+        KifuDocument* document = nullptr;            ///< 棋譜の文書（必須）
+        const AppActivityState* activity = nullptr;  ///< 動作状態（必須）
+        KifuFileController* files = nullptr;         ///< 自動保存（省略可）
+        std::function<QString()> currentSfen;        ///< 上位への問い合わせ（省略可）
     };
 
-    void updateDeps(const Deps& deps);
+    explicit MyController(const Deps& deps, QObject* parent = nullptr);
 
 private:
     Deps m_deps;
@@ -59,285 +57,197 @@ private:
 
 ### 2.3 ルール
 
-- **全メンバは nullptr / デフォルト初期化**: 部分的にしか依存が揃わない状態を許容する
-- **`updateDeps()` は複数回呼ばれうる**: 起動パイプラインの複数段階で依存が追加される
-- **非所有**: Deps 内のポインタは所有権を持たない（ライフタイムは呼び出し側が管理）
-- **null チェックは使用時に行う**: 遅延初期化により一時的に null になりうるメンバがある
+- **コンストラクタで1回だけ受け取る**: 作った後に `set*` で差し替えない。部品は依存する部品より後に作る
+  （例外は `composition-root.md` の「例外」に挙げたものだけ）
+- **非所有**: Deps 内のポインタは所有権を持たない。寿命は合成ルートの所有の親（`m_owned*`）が管理する
+- **必須か省略可かをコメントに書く**: 必須の依存はコンストラクタで `Q_ASSERT` する（`LocalGameUiController`）。
+  省略可の依存（テストで省く・ビルドの構成で無い）は使うときに null を確かめる（`MatchRecordSession::Deps::channels`）
+- **部品の取得に `std::function` を使わない**: `std::function<X*()>` のゲッターや `ensure*` のコールバックは入れない
+  （`tests/tst_structural_kpi.cpp` の `appLayerHasNoLazyEnsure`）。関数を入れるのは、上位に値を問い合わせるときだけ
+  （`PositionEditSession::Deps::currentSfen`）
+- **状態のコピー・状態へのポインタを入れない**: 動作状態は `AppActivityState*` を渡して `activity()` で読む。
+  棋譜に付く状態は `KifuDocument*` を渡して読む（`PlayMode*`・`int*` のような状態変数へのポインタは使わない）
 
-### 2.4 バリエーション
-
-#### シングルポインタ（安定した依存）
-
-```cpp
-ShogiGameController* gc = nullptr;   // 起動後は変わらない
-```
-
-#### ゲッター（遅延生成される依存・差し替わる依存）
+### 2.4 実例: UiStatePolicyManager（シンプル）
 
 ```cpp
-std::function<GameStartCoordinator*()> gameStart;  // 呼ばれた時点の部品を返す（必要なら ensure*() で作る）
-```
-
-使うときに呼んで、その時点の部品を受け取る。以前は呼び出し側の `T*` メンバへのポインタ（`T**`）を渡していたが、
-今は使わない。受け取った側が相手の変数に書き込む形（生成先の出力引数）にもしない。部品はレジストリが作って渡すか、
-作った部品を返す関数にする。
-
-#### 状態ポインタ（上位層の状態を直接参照）
-
-```cpp
-PlayMode* playMode = nullptr;       // MainWindow の状態変数を直接参照
-int* currentMoveIndex = nullptr;    // 読み書き両用
-```
-
-#### 遅延初期化コールバック
-
-```cpp
-std::function<void()> ensureDialogCoordinator;  // 兄弟クラスの生成を要求
-```
-
-抽出元クラスで `ensure*()` を呼んでいた箇所の代替。循環依存を避けつつ遅延初期化を可能にする。
-
-### 2.5 注入方法
-
-| 方式 | 使用場面 |
-|---|---|
-| `updateDeps()` のみ | 大多数のクラス（段階的に依存が揃う） |
-| コンストラクタ + `updateDeps()` | `ConsiderationWiring` など、初期化時に一部の依存が確定しているクラス |
-| コンストラクタのみ | `MatchCoordinator`（依存が変わるたびに再生成される） |
-
-### 2.6 実例: UiStatePolicyManager（シンプル）
-
-```cpp
-// src/ui/coordinators/uistatepolicymanager.h
+// src/ui/policy/uistatepolicymanager.h
 struct Deps {
     Ui::MainWindow* ui = nullptr;
-    RecordPane* recordPane = nullptr;
-    EngineAnalysisTab* analysisTab = nullptr;
-    BoardInteractionController* boardController = nullptr;
+    RecordPane* recordPane = nullptr;                ///< 棋譜欄・分岐候補欄のクリック
+    EvaluationChartWidget* evalChart = nullptr;      ///< 評価値グラフの局面移動
+    BranchTreeView* branchTree = nullptr;            ///< 分岐ツリーのクリック
+    ConsiderationPanel* consideration = nullptr;     ///< 検討ドックの「検討開始」
+    JosekiWindow* joseki = nullptr;                  ///< 定跡ウィンドウの「定跡を外れた手」・「棋譜に展開...」
+    const OperationPolicy* policy = nullptr;         ///< 能力の算出元（未指定時は空の Context で計算）
+    const AppActivityState* activity = nullptr;      ///< 動作状態（必須）
 };
-void updateDeps(const Deps& deps);
+
+explicit UiStatePolicyManager(const Deps& deps, QObject* parent = nullptr);
 ```
 
-全メンバがシングルポインタで、コールバックなし。最もシンプルな形。
+全メンバが非所有ポインタで、コールバックなし。最もシンプルな形。
 
-### 2.7 実例: BoardLoadService（コールバック付き）
+### 2.5 実例: MatchRecordSession（省略可の依存つき）
 
 ```cpp
-// src/app/boardloadservice.h
+// src/app/matchrecordsession.h
 struct Deps {
-    ShogiGameController* gc = nullptr;
-    ShogiView* view = nullptr;
-    BoardSyncPresenter* boardSync = nullptr;
-    QString* currentSfenStr = nullptr;             // 状態ポインタ
-    std::function<void()> setCurrentTurn;           // アクションコールバック
-    std::function<void()> ensureBoardSyncPresenter; // 遅延初期化コールバック
-    std::function<void()> beginBranchNavGuard;
+    GameChannels* channels = nullptr;                   ///< 投了・中断・即指し・入玉宣言・新規後始末の送り先（記録専用テストでは省略可）
+    SessionResetCoordinator* reset = nullptr;           ///< 棋譜と表示の作り直し（beginRecord で使用）
+    LiveGameSession* liveSession = nullptr;             ///< 対局の手順の書き先（必須）
+    KifuDocument* document = nullptr;                   ///< 棋譜の文書（必須）
+    KifuFileController* kifuFileController = nullptr;   ///< 終局時の自動保存
+    QWidget* parentWidget = nullptr;                    ///< 投了時の案内ダイアログの親
+    NyugyokuDeclarationHandler* nyugyoku = nullptr;     ///< 利用者の入玉宣言
+    const PendingDocumentEditors* pendingEditors = nullptr;  ///< 対局開始前に未確定の画面入力を確定する
 };
 ```
+
+合成ルートは `createSessions()` で各メンバに部品を入れてから作る（`MatchRecordSession::Deps rsd; rsd.channels = ...;`）。
 
 ## 3. Hooks パターン
 
 ### 3.1 いつ使うか
 
-- 下位層のクラスが上位層に **同期的な通知・操作要求** を送る場合
-- シグナル/スロットが使えない場合（非 QObject クラス、または戻り値が必要な呼び出し）
-- 子ハンドラを親クラスの具体型に依存させたくない場合
+- 下位の部品が上位に **同期的な問い合わせ** をする場合（戻り値が要るので、シグナルでは表せない）
+- 問い合わせ先の型を下位の部品に知らせたくない場合（層の境界をまたぐ・どの部品が答えるかを合成ルートが決める）
 
 ### 3.2 基本構造
 
 ```cpp
-class GameEndHandler : public QObject {
+// src/ui/controllers/p2poffercontroller.h
+class P2pOfferController : public QObject {
     Q_OBJECT
 public:
     struct Hooks {
-        std::function<void()> disarmHumanTimerIfNeeded;
-        std::function<Usi*()> primaryEngine;
-        std::function<void(const GameEndInfo&, bool, bool)> setGameOver;
-        // MC::Hooks からのパススルー
-        std::function<void(const QString&, const QString&)> appendKifuLine;
-        std::function<void(const QString&, const QString&)> showGameOverDialog;
-        std::function<void()> autoSaveKifuIfEnabled;
+        /// 箱の親（利用者が使っている側のウィンドウ）
+        std::function<QWidget*()> noticeParent;
     };
 
-    void setHooks(const Hooks& hooks);
+    P2pOfferController(P2pGameCoordinator* game, Hooks hooks, QObject* parent = nullptr);
 
 private:
     Hooks m_hooks;
 };
 ```
 
+同じ役割の構造体には、役割の分かる名前を付ける。
+
+- `KifuNavigationController::Guards`: 利用者の操作で棋譜を移る前の確認（`canBrowse` と、順に聞く `leaveGuards`）。
+  合成ルートは `std::bind(&OperationPolicy::canBrowseRecord, ...)`・`std::bind(&CommentController::confirmLeaveEditingMove, ...)` を入れる
+- `PendingDocumentEditors`（`src/ui/controllers/pendingdocumenteditors.h`）: 文書にまだ書き戻していない入力（対局情報欄のセル・
+  コメント欄の本文）の確定 `commit` と有無 `hasPending` の組を、複数の部品が `add(owner, commit, hasPending)` で足す。
+  持ち主は `QPointer` で見張り、破棄された持ち主の関数は呼ばない。棋譜の保存・コピー・対局の開始の前に `commitAll()` で確定する
+
 ### 3.3 ルール
 
-- **`std::function` のみ**: シグナル/スロットではなくコールバック関数で構成
-- **設定は1回**: `setHooks()` は親の `ensure*()` 内で1回だけ呼ばれる
-- **親が `this` を lambda にキャプチャ**: 子ハンドラは親の具体型を知らない
-- **パススルー可**: 親自身が受け取った Hooks の一部をそのまま子に渡す
+- **コンストラクタで渡す**: 作った後に設定し直さない
+- **合成ルートは部品の関数をそのまま結ぶ**（`std::bind`）: 判断をラムダで合成ルートに書かない。判断が要るなら、
+  それを持つ部品の関数にする（`OperationPolicy::canBrowseRecord()`）
+- **1対1の問い合わせだけ**: 複数の受け手に知らせるときはシグナルを使う（6.2）
+- **ドメインの部品は上位へのフックを持たない**: kifu の `KifuDocument` が持っていた `Hooks`（未確定の入力の確定）は、
+  2026-12-06 に ui の `PendingDocumentEditors` に移した（下の層が UI の都合を知らない）。対局の司令塔（`MatchCoordinator`・
+  `CsaGameCoordinator`・`P2pGameCoordinator`）もフックを持たず、シグナルと棋譜の受け手 `MatchRecordSink` で知らせる
+- **抽象クラスで表せるものは抽象クラスにする**: 対局の進め方（Strategy）が司令塔に頼む操作は、関数の組ではなく
+  インターフェース `MatchStrategyHost`（`src/game/gamemodestrategy.h`）で受け取る
 
-### 3.4 ネストサブ構造体による責務分類
+### 3.4 呼び出しごとのフック
 
-大規模な Hooks は責務ごとにサブ構造体に分類する。
-
-```cpp
-// src/game/matchcoordinator.h
-struct Hooks {
-    struct UI {
-        std::function<void(Player cur)> updateTurnDisplay;
-        std::function<void(const QString& p1, const QString& p2)> setPlayersNames;
-        std::function<void()> renderBoardFromGc;
-        std::function<void(const QString&, const QString&)> showGameOverDialog;
-        std::function<void(const QPoint&, const QPoint&)> showMoveHighlights;
-    };
-    struct Time {
-        std::function<qint64(Player)> remainingMsFor;
-        std::function<qint64(Player)> incrementMsFor;
-        std::function<qint64()> byoyomiMs;
-    };
-    struct Engine { /* ... */ };
-    struct Game   { /* ... */ };
-
-    UI ui;
-    Time time;
-    Engine engine;
-    Game game;
-};
-```
-
-### 3.5 Hooks のパススルー
-
-子ハンドラの Hooks は、親の Hooks を部分的に再公開することが多い。
-
-```
-MatchCoordinator::Hooks::game.appendKifuLine
-         ↓ パススルー
-GameEndHandler::Hooks::appendKifuLine
-```
-
-これにより子ハンドラは自己完結し、`MatchCoordinator::Hooks` の全体構造を知る必要がない。
-
-### 3.6 注入方法
-
-| 方式 | 使用場面 |
-|---|---|
-| `setHooks()` | 大多数（親の `ensure*()` で post-construction 設定） |
-| コンストラクタ経由 | `MatchCoordinator`（`Deps` 構造体の中に `Hooks` を含めて注入） |
-
-### 3.7 Hooks ファクトリ
-
-`MatchCoordinator::Hooks` は複雑なため、専用のファクトリクラス `MatchCoordinatorHooksFactory::buildHooks()` で一括生成される。
+1回の呼び出しの引数に入れる `std::function` は、部品に持たせる Hooks とは別に扱う。例えば対局の共通の土台
+`LiveMatchDriver::finishMatch()` の引数 `EndingParams` は、終局行を足す前・棋譜を確定する前に呼ぶ関数
+（`beforeAppendEnding`・`beforeFinishRecord`）を持ち、各司令塔が終局のたびに自分の後始末を入れる。
 
 ## 4. Refs パターン
 
 ### 4.1 いつ使うか
 
-- 子ハンドラが親の **プライベート状態を直接読み書き** する必要がある場合
-- Hooks（コールバック）では冗長になる単純な状態アクセス
-- 主に `game/` 層の子ハンドラ（`MatchCoordinator` の分割で生まれたクラス）で使用
+- 1回の処理（棋譜解析1回など）の間だけ使う参照と値を、まとめて渡す場合
+- 処理を始めた時点の値を写して持ち、元の部品の状態が後で変わっても影響を受けないようにしたい場合
 
 ### 4.2 基本構造
 
 ```cpp
-class GameStartOrchestrator {
+// src/ui/presenters/kifuanalysisrowpresenter.h
+class KifuAnalysisRowPresenter {
 public:
+    /// 外部参照オブジェクト
     struct Refs {
-        ShogiGameController* gc = nullptr;
-        PlayMode* playMode = nullptr;
-        int* maxMoves = nullptr;
-        Player* currentTurn = nullptr;
-        bool* autoSaveKifu = nullptr;
-        QString* humanName1 = nullptr;
-        // ...
+        KifuAnalysisListModel* analysisModel = nullptr;  ///< 解析結果モデル（非所有）
+        RecordLine line;                                 ///< 解析対象の手順（暗黙共有 CoW 値保持）
+        QSet<int> branchPlies;                           ///< 分岐がある手の手数（表で分岐の印を付ける）
     };
 
-    void setRefs(const Refs& refs);
+    explicit KifuAnalysisRowPresenter(Refs refs);
 
 private:
     Refs m_refs;
 };
 ```
 
+`KifuAnalysisController` が棋譜解析を始めるたびに `Refs` を作り、`std::make_unique` で行の部品を作り直す。
+
 ### 4.3 ルール
 
-- **親の状態を直接指す**: ポインタ先は親のプライベートメンバ
-- **所有権は親**: Refs 内のポインタは借用のみ
-- **読み書き両用**: Deps のポインタと異なり、値の書き換えも行う
-- **設定は1回**: `setRefs()` は親の `ensure*()` 内で1回だけ呼ばれる
+- **処理ごとに作り直す**: 部品の寿命は1回の処理の間だけ。設定し直す関数を持たない
+- **値で持てるものは値で持つ**: 手順（`RecordLine`）や集合は写して持つ（暗黙共有なので写しは安い）。
+  ポインタは、書き先のモデルのような非所有の参照だけにする
+- **親の内部状態を指さない**: 親のメンバ変数へのポインタ（`int*`・`bool*` など）を渡して読み書きさせない
 
-### 4.4 プロバイダ関数（動的に変化するポインタ）
-
-実行時に差し替わるポインタ（エンジン、ストラテジー等）は、生ポインタの代わりにプロバイダ関数を使う。
-
-```cpp
-// src/game/gameendhandler.h
-struct Refs {
-    ShogiGameController* gc = nullptr;            // 安定（変わらない）
-    ShogiClock* clock = nullptr;                   // 安定
-    std::function<Usi*()> usi1Provider;             // 動的（エンジン再生成で変わる）
-    std::function<Usi*()> usi2Provider;
-    std::function<GameModeStrategy*()> strategyProvider; // 動的
-    PlayMode* playMode = nullptr;
-    GameOverState* gameOver = nullptr;
-    QStringList* sfenHistory = nullptr;
-};
-```
-
-### 4.5 Deps との違い
+### 4.4 Deps との違い
 
 | | Deps | Refs |
 |---|---|---|
-| **方向** | 外部（呼び出し側）→ クラス | 親 → 子ハンドラ |
-| **アクセス** | 主に読み取り・メソッド呼び出し | 読み書き両用 |
-| **ポインタ先** | 外部オブジェクト | 親のプライベートメンバ |
-| **更新頻度** | `updateDeps()` で複数回可 | `setRefs()` で1回 |
-| **コールバック** | `std::function` を含む | 通常は含まない（プロバイダ関数を除く） |
+| **寿命** | 部品と同じ（起動から終了まで） | 1回の処理の間 |
+| **作る側** | 合成ルート | 処理を始める部品 |
+| **中身** | 非所有ポインタ（と上位への問い合わせの関数） | 非所有ポインタと、処理を始めた時点の値 |
 
 ## 5. 判断フローチャート
 
 新しいクラスに依存注入パターンを適用する際の判断基準:
 
 ```
-クラスが外部オブジェクトを参照する必要がある？
+クラスが別の部品を参照する必要がある？
   │
-  ├── Yes → 親クラスから分割した子ハンドラか？
+  ├── Yes → 1回の処理の間だけ使う参照と値か？
   │           │
-  │           ├── Yes → 親の内部状態を直接読み書きする？
-  │           │           │
-  │           │           ├── Yes → Refs を使う
-  │           │           └── No  → 操作は必要？
-  │           │                       │
-  │           │                       ├── Yes → Hooks を使う
-  │           │                       └── No  → Deps を使う
-  │           │
-  │           └── No → Deps を使う
+  │           ├── Yes → Refs を使う
+  │           └── No  → 上位に同期的に問い合わせ、戻り値が要る？
+  │                       │
+  │                       ├── Yes → Hooks（役割の名前の構造体）を使う
+  │                       └── No  → Deps を使う（知らせるだけならシグナル）
   │
   └── No → パターン不要
 ```
 
 ### 組み合わせの典型例
 
-| クラスの種類 | Deps | Refs | Hooks | 例 |
+| クラスの種類 | Deps | Hooks | Refs | 例 |
 |---|---|---|---|---|
-| Wiring / Service | ○ | - | - | `UiStatePolicyManager`, `BoardLoadService` |
-| 子ハンドラ（状態操作あり） | - | ○ | ○ | `GameEndHandler`, `GameStartOrchestrator` |
-| 子ハンドラ（通知のみ） | - | - | ○ | `UsiMatchHandler` |
-| 中間コーディネータ | ○ | - | ○ | `MatchCoordinator`（Deps に Hooks を含む） |
+| 司令塔・セッション | ○ | - | - | `MatchCoordinator`・`MatchRecordSession`・`AnalysisSession` |
+| コントローラ・プレゼンタ | ○ | - | - | `LocalGameUiController`・`UiStatePolicyManager`・`EngineDisplayPresenter` |
+| 上位に問い合わせる部品 | ○ | ○ | - | `PositionEditSession`（`Deps::currentSfen`）・`KifuNavigationController`（`Guards`）・`P2pOfferController` |
+| 1回の処理の部品 | - | - | ○ | `KifuAnalysisRowPresenter` |
 
 ## 6. アンチパターン
 
-### 6.1 Deps に Refs 相当のものを入れない
+### 6.1 Deps に状態へのポインタを入れない
 
 ```cpp
-// Bad: Deps に親の内部状態ポインタを入れている（Refs を使うべき）
+// Bad: 親や上位の状態変数を直接指す
 struct Deps {
-    GameOverState* gameOver = nullptr;  // 親の内部状態
+    PlayMode* playMode = nullptr;
+    int* currentMoveIndex = nullptr;
 };
 
-// Good: 親の内部状態は Refs に分離
-struct Refs {
-    GameOverState* gameOver = nullptr;
+// Good: 状態を持つ部品を渡し、その関数で読む
+struct Deps {
+    const AppActivityState* activity = nullptr;   ///< activity() で読む
+    KifuNavigationState* navState = nullptr;      ///< 表示中の手は currentNode() で読む
 };
 ```
 
-ただし、Wiring 層の Deps では MainWindow の状態ポインタ（`PlayMode*`, `int*` 等）を含むことがある。これは Wiring 層が MainWindow の「延長」として機能するためで、親子関係の Refs とは異なる。
+動作状態を変えるのは `AppActivityState::begin()` が返す `ActivityLease` を持つ部品だけにする（`composition-root.md` の規則 3）。
 
 ### 6.2 Hooks でシグナルを代替しすぎない
 
@@ -349,22 +259,21 @@ struct Hooks {
 
 // Good: QObject のシグナルを使う
 signals:
-    void gameEnded(const GameEndInfo& info);
+    void gameEnded(const MatchCoordinator::GameEndInfo& info);
 ```
 
-Hooks は **1対1のコールバック** に適している。複数の受信者がある場合はシグナルを使う。
+Hooks は **1対1の問い合わせ** に適している。複数の受信者がある場合はシグナルを使う。
 
-### 6.3 updateDeps() 後の null 忘れ
+### 6.3 作った後に依存を差し替えない
 
 ```cpp
-// Bad: updateDeps() 後に旧ポインタが残る可能性を考慮していない
-void doSomething() {
-    m_deps.gc->someMethod();  // gc が null かもしれない
-}
+// Bad: 作った後に依存を足し直す（依存が揃う前に呼ばれると null を踏む）
+auto* c = new MyController(parent);
+c->updateDeps(deps);
 
-// Good: null チェックまたは事前条件の確認
-void doSomething() {
-    if (!m_deps.gc) return;
-    m_deps.gc->someMethod();
-}
+// Good: 依存する部品を先に作り、コンストラクタで渡す
+auto* c = new MyController(deps, parent);
 ```
+
+省略可の依存は、コメントに「省略可」と書いたうえで使うときに null を確かめる。必須の依存は `Q_ASSERT` で確かめ、
+使うたびの null の確認は書かない。

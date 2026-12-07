@@ -1,14 +1,15 @@
-# 詰将棋20,000題（3〜41手詰）の生成・検証・再編の記録
+# 詰将棋30,000題（3〜61手詰）の生成・検証・再編の記録
 
-3〜41手詰（3・5・7・9・11・13・15・17・19・21・23・25・27・29・31・33・35・37・39・41手詰）を各1000題、合計20,000題作成した際の試行錯誤と生成・検証・再編の手順をまとめる。
+3〜61手詰（3〜61の奇数手数、30手数）を各1000題、合計30,000題作成した際の試行錯誤と生成・検証・再編の手順をまとめる。
 
 - **3〜13手詰（6,000題）**: 2026年9月26日に初回生成（`20260926`版）、9月27日に不要駒と類似作を整理、10月1日に駒余り検査を追加して2,249題を差し替えた（`tsume_{3,5,7,9,11,13}ply_1000_20261001.txt`）。配布パッケージに同梱している。
 - **15〜31手詰（9,000題）**: 2026年11月27日に `shogiboardq-cli grow-tsume` と並列オーケストレータ `scripts/generate_long_tsume_collections.py` を用いて、詰み局面・種局面からの逆算・盤面編集・標的型余詰リペアと完全厳密証明により生成した（`tsume_{15,17,19,21,23,25,27,29,31}ply_1000_20261127.txt`）。配布パッケージに同梱し、リポジトリの `data/tsumeshogi/` および利用ガイドからも取得できる。監査記録 `validation_long_20261127.json` をアプリ本体に同梱している。
 - **33〜41手詰（5,000題）**: 2026年12月3日に、15〜31手詰と同じ道具・同じ採択条件で、29・31手詰を種にして生成した（`tsume_{33,35,37,39,41}ply_1000_20261203.txt`）。配布パッケージと監査記録 `validation_long_20261203.json` のアプリ本体への同梱は、2026.12.01 より後の版から。
+- **43〜51手詰（5,000題）・53〜61手詰（5,000題）**: 2026年12月4日（`tsume_{43,45,47,49,51}ply_1000_20261204.txt`）と12月6日（`tsume_{53,55,57,59,61}ply_1000_20261206.txt`）に、逆算・盤面編集・長い手順の途中局面の切り出し・既証明作の再検証、12月6日版はさらに手順の接合（エクソン接合）を組み合わせて作り、内蔵の証明数探索でも全題を再検査した（第12節）。AppImage・Windows・macOS の配布物への同梱と、監査記録 `validation_long_20261204.json`・`validation_long_20261206.json` のアプリ本体への同梱は、2026.12.01 より後の版から。
 
 **いずれの段階もPythonからCLIや専用ツールを直接起動しており、ShogiBoardQのMCPサーバーは使用していない。**
 
-成果物は [data/tsumeshogi/](../../data/tsumeshogi/README.md) 配下の全20ファイル（`tsume_{3..13}ply_1000_20261001.txt`・`tsume_{15..31}ply_1000_20261127.txt`・`tsume_{33..41}ply_1000_20261203.txt`）。UTF-8で、`#` 始まりのコメントを除き、1行に1題を `SFEN moves USI指し手…` の形式で保存している。
+成果物は [data/tsumeshogi/](../../data/tsumeshogi/README.md) 配下の全30ファイル（`tsume_{3..13}ply_1000_20261001.txt`・`tsume_{15..31}ply_1000_20261127.txt`・`tsume_{33..41}ply_1000_20261203.txt`・`tsume_{43..51}ply_1000_20261204.txt`・`tsume_{53..61}ply_1000_20261206.txt`）。UTF-8で、`#` 始まりのコメントを除き、1行に1題を `SFEN moves USI指し手…` の形式で保存している。
 
 ## 1. 実行経路と再現できる範囲
 
@@ -18,14 +19,15 @@
 | 初回の長手数生成の調整（2026-09-26） | 候補生成・事前選別を変更した `/tmp` の作業用CLI | 当時の工夫を記録。一時実行版そのものは配布物に含まれない |
 | 不要駒・類似作の整理と補充（2026-09-27） | Python → `tsumeshogi_diversity_sampler` / `tsumeshogi_collection_auditor` | 第4〜7節。現在のリポジトリ内のツールで実行できる |
 | 駒余り検査と差し替え（2026-10-01） | `tsume_surplus.py` + `audit_tsume_collections.py` / `refill_diverse_tsume.py` / `publish_diverse_tsume.py`（`--require-no-surplus`） | 第8節。`validation_20261001.json`・`audit_20261001.jsonl.gz` に記録 |
-| 15〜31手詰の逆算生成と完全厳密証明（2026-11-27） | `scripts/generate_long_tsume_collections.py` → 標準CLIの `grow-tsume`（`TsumeRetrogradeGenerator` / `TsumeStrictCertifier`） | 第9節。`validation_long_20261127.json` に記録。現在のツールで再現可能 |
+| 15〜31手詰の逆算生成と完全厳密証明（2026-11-27） | `scripts/generate_long_tsume_collections.py` → 標準CLIの `grow-tsume`（`TsumeRetrogradeGenerator`。厳密証明は当時の確定証明器で、今の `TsumeCertificationPipeline`） | 第9節。`validation_long_20261127.json` に記録。現在のツールで再現可能 |
 | 33〜41手詰の逆算生成と完全厳密証明（2026-12-03） | 同上（種は20261127版の29・31手詰） | 第10節。`validation_long_20261203.json` に記録。現在のツールで再現可能 |
 | 段階生成の進め方の変更（2026-12-04） | `scripts/generate_long_tsume_collections.py` と `scripts/tsume_generation_plan.py` | 第11節。同梱の問題集は変えていない。第9・10節と同じ進め方にするオプションも第11節 |
-| 最終確認と保存 | 独立した再監査または `TsumeStrictCertifier` 確定証明 → 類似判定・並べ替え → 問題集と検証記録 | 候補収集とは別の完了条件を設ける |
+| 43〜51手詰・53〜61手詰の作成と再検査（2026-12-04・12-06） | 逆算・盤面編集・途中局面の切り出し・既証明作の再検証、12月6日版はエクソン接合も。内蔵の証明数探索（`TsumeProofNumberSearch`）で再検査 | 第12節。`validation_long_20261204.json`・`validation_long_20261206.json` に記録。要点は [data/tsumeshogi/README.md](../../data/tsumeshogi/README.md) |
+| 最終確認と保存 | 独立した再監査または確定証明（今の `TsumeCertificationPipeline`） → 類似判定・並べ替え → 問題集と検証記録 | 候補収集とは別の完了条件を設ける |
 
 標準GUIとCLIはランダム配置で `TsumeshogiGenerator` を、逆算・編集による長手数生成で `TsumeRetrogradeGenerator` を共用する。実装の詳細は [生成機能の開発資料](tsumeshogi-generator.md)、標準CLIの操作方法は [利用ガイド](../guide/tsumeshogi-generator.html#cli-generation) を参照。
 
-以下の比率・時間・並列数は作業中に比較・調整した値であり、全20,000題を一つの固定設定で生成したという意味ではない。
+以下の比率・時間・並列数は作業中に比較・調整した値であり、全30,000題を一つの固定設定で生成したという意味ではない。
 
 ## 2. 初回生成で試したこと
 
@@ -48,7 +50,7 @@
 
 9手詰では玉の盤端からの最短距離を、0マス（盤端のみ）、1マス以内、4マス以内（盤全体）で比較した。候補数だけでなく、重複を除いた採択数、判定不能数、CPU・メモリ使用量を見て条件を調整した。特定の短い制限時間や盤端への限定が常に最適という結果ではない。
 
-この調整は [tsumeshogicandidatescreener.cpp](../../src/analysis/tsumeshogicandidatescreener.cpp) の作業用コピーの `generateBatch()` に加えた。`build/compile_commands.json` とビルドのリンクコマンドを参照し、変更したオブジェクトを既存の静的ライブラリより先にリンクしたCLIを `/tmp` に作成した。種局面の読込・変更処理も作業用ディレクトリに置き、標準CLIやリポジトリのアプリケーションソースを置き換えずに試した。
+この調整は、当時の事前選別のソース（今の `TsumeLocalSolver::screenBatch()`、[tsumelocalsolver.cpp](../../src/tsume/solver/tsumelocalsolver.cpp)）の作業用コピーに加えた。`build/compile_commands.json` とビルドのリンクコマンドを参照し、変更したオブジェクトを既存の静的ライブラリより先にリンクしたCLIを `/tmp` に作成した。種局面の読込・変更処理も作業用ディレクトリに置き、標準CLIやリポジトリのアプリケーションソースを置き換えずに試した。
 
 当時の `SHOGIBOARDQ_BATCH_SCREEN_MS` と `SHOGIBOARDQ_BATCH_KING_EDGE` は、この一時実行版に追加した環境変数である。**標準CLIの設定項目ではなく、標準CLIに設定しても同じ調整は行われない。** 当時の変更をそのまま再現するには実装が必要だが、現在は後述する専用サンプラーで駒変更や逆算を利用できる。
 
@@ -307,7 +309,7 @@ if __name__ == "__main__":
 
 未採択の近傍局面も各系統最大3題まで探索用に保持した。新しい手順に余詰がある候補は各手数300系統まで修正探索用に保存し、種に混ぜるのは各手数50題までにした。これらも合格件数には数えない。
 
-余詰候補には、生成器と共有する `onePieceRemovedPositions()` で1枚除去の修正候補を作り、最大2通りを試した。修正後も最短手数・余詰・不要駒の全検査を要求した。
+余詰候補には、生成器と共有する `TsumePositionOps::onePieceRemovedSfens()` で1枚除去の修正候補を作り、最大2通りを試した。修正後も最短手数・余詰・不要駒の全検査を要求した。
 
 ### 不足数と再開を管理する
 
@@ -414,7 +416,7 @@ python3 scripts/publish_diverse_tsume.py data/tsumeshogi/tsume_*ply_1000_2026100
 1. **最短手数の確定**: KomoringHeights（`PostSearchLevel=MinLength`, `GenerateAllLegalMoves=true`, `RootIsAndNodeIfChecked=false`, `NodesLimit=0`, `MultiPV=1`）へ `go mate infinite` を送り、期限内の自然終了だけで最短手数が目標手数に厳密一致することを確認する（stop後の途中応答は破棄）。
 2. **最終手を含む全主手順の完全一意**: 主手順のすべての攻方手番で余詰がないことに加え、**最終手の複数解も禁止**（`allow_final_move_alternatives=false`）。
 3. **駒余り完全禁止**: すべての最長抵抗応手および最終手で攻方の持駒が空になることを確認（`require_no_surplus=true`）。
-4. **不要駒ゼロ**: `TsumeStrictCertifier` が盤上の玉以外の駒と攻方持駒を1枚ずつ玉方持駒へ移した全候補を調べ、除去可能なら確定して先頭から再走査する。1つでも判定不能（`Unknown`）が残れば局面全体を棄却する。
+4. **不要駒ゼロ**: 確定証明器（当時の確定証明器。今の `TsumeCertificationPipeline` の `Policy::strict()`）が盤上の玉以外の駒と攻方持駒を1枚ずつ玉方持駒へ移した全候補を調べ、除去可能なら確定して先頭から再走査する。1つでも判定不能（`Unknown`）が残れば局面全体を棄却する。
 5. **類似作除外**: ワーカー内の `TsumeLineMetrics::diversityKeys()` とオーケストレータの共有 `tsume_diversity.DiversityIndex` の双方で、平行移動・左右反転・金相当置換・最終手違い・中間手順1手違いを除外する。
 
 ### 並列オーケストレータの設計（`scripts/generate_long_tsume_collections.py`）
@@ -623,3 +625,12 @@ python3 scripts/generate_long_tsume_collections.py \
 - 下の段は、いちばん長い段に大半のワーカーを回すので埋まるのが遅い（45手詰の50題目は86分。変更の前は43〜59手詰の9段が26分）。各段をそろえることが目的なら `--refill-workers` を増やすか、`--min-count` を大きくする。
 - `direct`（A3）は、67手詰で採択のないラウンドが続いて8ラウンド始まったが、実行の終わりまでに採択は無かった（1ラウンドが20〜40分で、始まったのは開始から66分より後）。この実行で行き止まりを越えた採択に `direct` は関わっていない（系統の上限と段の並行のどちらが効いたかは、分けて測っていない）。`direct` が採択につながるかは、まだ確かめられていない。
 - 65手詰より先は、1つの実行で確かめただけである（生成は乱数に左右される）。
+
+## 12. 2026年12月4日版・12月6日版：43〜61手詰（各1000題・計10,000題）の追加
+
+43・45・47・49・51手詰（20261204版）と53・55・57・59・61手詰（20261206版）を各1,000題作成した。採択条件は第9節と同じ（最短手数・最終手を含む主手順の唯一解・駒余りなし・不要駒なし）で、詳しい数は [data/tsumeshogi/README.md](../../data/tsumeshogi/README.md) の12月4日版・12月6日版の節と検証記録にある。
+
+- **作り方**: 20261204版は、逆算で手順を伸ばす方法、駒配置の変更、長い作品の途中局面の切り出し、生成時に残った候補の再検証を組み合わせた。20261206版は、43〜51手詰と [extra/](../../data/tsumeshogi/extra/README.md) の既証明作を種に、手順の接合（De Bruijn グラフを用いたエクソン接合。方式は [生成機能の開発資料](tsumeshogi-generator.md) の「手順接合」）、駒配置の変更、逆算による伸長、より長い手順の途中局面の切り出しを組み合わせた。出どころごとの題数は検証記録の `collection_sources` にある（20261206版では、5,000題のうち2,515題がエクソン接合）。
+- **類似作と系統**: 同じ手数の中で左右反転・平行移動・中間手順の1手違いを含む類似作を除き、最終手の直前の8手を詰め上がりの玉に対する相対位置で比べた系統ごとに、各手数200題までとした。既存の問題集（20261204版では3〜41手詰、20261206版では3〜51手詰）との初形の重複は0件。
+- **再検査**: 20261204版は生成時の KomoringHeights に加え、内蔵の証明数探索（`TsumeProofNumberSearch`）で全5,000題を再検査した。20261206版は内蔵の証明数探索と KomoringHeights 1.1.0（1スレッド）の2系統で全5,000題を検査した。どちらも、玉方の同じ長さの最長応手をすべてたどり、最終手を含めて詰みに至る王手が各局面で1通りであること、最長抵抗の詰め上がりで攻方の持駒が空であること、駒を1枚ずつ玉方の持駒へ移した局面が同じ条件の詰将棋にならないことを確かめた。
+- **同梱**: 2026.12.01 より後の版から、10ファイルを AppImage・Windows・macOS の配布物にも入れ（Arch Linux・Ubuntu のパッケージは追跡している問題集をすべて入れる）、検証記録 `validation_long_20261204.json`・`validation_long_20261206.json` を `resources/tsumeshogi.qrc` と `TsumeCollection` の信頼する監査記録に加えた（[tsume-play.md](tsume-play.md)）。

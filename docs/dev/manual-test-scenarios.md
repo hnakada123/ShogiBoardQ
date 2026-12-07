@@ -37,7 +37,7 @@
 
 **重点確認ポイント:**
 - 対局者の組 `MatchPlayers`（`MatchCoordinator::players()`）が人間同士（`blackIsEngine`・`whiteIsEngine` とも false）になっているか
-- 対局者の記録（`GameSession::startGame()` → `beginMatchRecord()` → `KifuDocument::beginMatch()`。`KifuDocument::players()`）と盤への表示（文書と動作状態の知らせを受ける `PlayerInfoPresenter`）と、動作状態（`AppActivityState::activity()`） が `DuringGame` になるか（`MatchCoordinator::start()`）
+- 対局者の記録（`LocalGameUiController::startGame()` → `MatchRecordSession::beginMatchRecord()` → `KifuDocument::beginMatch()`。`KifuDocument::players()`）と盤への表示（文書と動作状態の知らせを受ける `PlayerInfoPresenter`）と、動作状態（`AppActivityState::activity()`） が `DuringGame` になるか（`MatchCoordinator::start()`）
 - `UiStatePolicyManager` の状態遷移（`Idle` → `DuringGame`）
 - 時計表示の初期化（持ち時間設定がある場合。`TimeDisplayPresenter::showClock()`。以後は `ShogiClock::timeUpdated` を直接受けて更新）
 
@@ -85,8 +85,8 @@
 - 持ち時間がカウントダウンされる（設定時）
 
 **重点確認ポイント:**
-- 人間の手は `BoardMoveController` → `MatchCoordinator::onHumanMove()`、エンジンの手は Strategy → `MatchStrategyHost::applyEngineMove()` を通り、`MatchCoordinator::completeMove()` が対局の手順（`MatchCoordinator::record()`）に積み、`MatchRecordSink::appendRecord` で棋譜の受け手に渡すフロー
-- `GameSession::appendRecord` → `LiveGameSession::appendRecord` による分岐ツリー（棋譜の正本）への指し手の記録（USI 形式の指し手はノードの手 `ShogiMove::move`（`UsiMove`）から作る）
+- 人間の手は `BoardMoveController` → 対局中の窓口 `GameChannels::active()` の `GameChannel::playMove()`（ローカル対局は `LocalGameChannel` → `MatchCoordinator::playHumanMove()` → Strategy → `MatchStrategyHost::completeHumanMove()`）、エンジンの手は Strategy → `MatchStrategyHost::applyEngineMove()` を通り、`MatchCoordinator::completeMove()` が共通の手順 `LiveMatchDriver::commitLocalMove()` で対局の手順（`MatchCoordinator::record()`）に積み、`MatchRecordSink::appendRecord` で棋譜の受け手に渡すフロー
+- `MatchRecordSession::appendRecord` → `LiveGameSession::appendRecord` による分岐ツリー（棋譜の正本）への指し手の記録（USI 形式の指し手はノードの手 `ShogiMove::move`（`UsiMove`）から作る）
 - 表示中の手（`KifuNavigationState::currentNode()`）が最新手に移ること（`LiveGameSession::appendRecord` が移す）。棋譜欄・分岐ツリーは `KifuDisplayPresenter`、盤とハイライトは `BoardSyncPresenter` が `KifuNavigationState::changed` を受けて合わせる
 - 手番表示の切り替え（盤の手番 `ShogiBoard::turnChanged` → `BoardChromeWidget::setActiveSide`）
 - 評価値グラフへのプロット追加（エンジン対局時。`MatchCoordinator::engineMovePlayed` → `EvaluationGraphPresenter::plotEngineScore`）
@@ -162,12 +162,12 @@
 - 対局情報に終了日時が記録される
 
 **重点確認ポイント:**
-- `MatchCoordinator::endGame()` のフロー（時計の停止、エンジンへの通知、終局手の追記、動作状態を `Idle` に戻して `gameEnded`）
-- `MatchCoordinator::appendTerminalRecord()` による終局手追記（`MatchRecordSink::appendRecord` 経由）
-- 司令塔が終局で呼ぶ `GameSession::finishRecord()` で `LiveGameSession::commit()` が呼ばれ（中断も。中断して再開を待つ間も盤で変化を指せ、分岐を編集できるか）、終局日時が記録され（`KifuDocument::recordMatchEnd()`）、自動保存を設定していれば棋譜が保存されるか
+- `MatchCoordinator::endGame()` のフロー（`LiveMatchDriver::finishMatch()` で時計の停止、エンジンへの通知、終局手の追記、棋譜の確定、動作状態を `Idle` に戻してから `gameEnded`）
+- `LiveMatchDriver::finishMatch()` による終局手追記（`MatchEnding::endingOf()` で終局の行を作り、`MatchRecordSink::appendRecord` 経由）
+- 司令塔が終局で呼ぶ `MatchRecordSession::finishRecord()` で `LiveGameSession::commit()` が呼ばれ（中断も。中断して再開を待つ間も盤で変化を指せ、分岐を編集できるか）、終局日時が記録され（`KifuDocument::recordMatchEnd()`）、自動保存を設定していれば棋譜が保存されるか
 - `UiStatePolicyManager` の状態遷移（`DuringGame` → `Idle`）
 - `OperationPolicy::isGameActivelyInProgress()` が `false` を返すか
-- `MatchCoordinator::gameOverState().isOver` の設定
+- 終局の情報（`MatchCoordinator::gameEnd()`）の設定と `MatchCoordinator::isGameOver()` が `true` を返すか
 
 ### 5-B: 連続対局（エンジン vs エンジン）
 
@@ -184,9 +184,9 @@
 - 設定した回数で連続対局が終了する
 
 **重点確認ポイント:**
-- `GameSession::onGameEndProcessed` → `ConsecutiveGameSeries::startNextGame()` → `nextGameReady` → `GameSession::startNextGame` のフロー
+- `LocalGameUiController::onGameEndProcessed` → `ConsecutiveGameSeries::startNextGame()` →（終局処理を抜けてから）`launchPreparedNextGame()` → `nextGameReady` → `LocalGameUiController::startNextGame` のフロー
 - `ConsecutiveGameSeries::shouldStartNextGame()` の判定
-- `GameSession::startNextGame()` が `SessionResetCoordinator::resetToNewRecord()` で新しい棋譜にしてから `startGame()` を呼ぶか
+- `LocalGameUiController::startNextGame()` が呼ぶ `startGame()` で、`SessionResetCoordinator::prepareGameStart()` が新しい棋譜にするか（次局の計画の `GameStartPreparation` は `Mode::NewGame` で、1局目を始めた局面から始める）
 - 1局目の計画（`GameStartPlan`。持ち時間を含む）を `ConsecutiveGameSeries::beginSeries()` で保持し、次局で使い直すか
 - 先後交替時の `MatchPlayers`（エンジン名）・エンジンのパス・持ち時間の入れ替え（`ConsecutiveGameSeries::launchPreparedNextGame()`）
 
@@ -214,12 +214,12 @@
 
 **重点確認ポイント:**
 - `MainWindowActions::startNewRecord()` の実行順序（「新規」は `MainWindowActions::resetToInitialState()` が未保存の確認をしてから呼ぶ）:
-  1. 検討・詰み探索（`AnalysisSession::stop()`。自分のエンジンだけを手放す）を止め、対局の後始末（`GameSession::abandonGame()`。通信対局を `CsaGameCoordinator::stopGame()` で止め、司令塔の終局状態・連続対局・中断した対局を消す）をしてから、対局・棋譜解析のエンジンも `EngineSlots::destroyEngines(false)` で止める（持ち主には `engineRevoked` で知らせる）
-  2. `SessionResetCoordinator::resetToNewRecord()` — 読み込み途中の棋譜を捨て（`KifuLoader::cancelLoad()`）、`KifuDocument::startNew()` で平手の開始局面だけの棋譜にする。文書の置き換え（`KifuDocument::replaced`）を受けて、通信ログ・思考情報・検討・解析結果（`EngineDisplayPresenter::clearAll()`）と評価値グラフが消える。文書の置き換えで対局情報は既定の項目になり、対局者・持ち時間・終局日時・上書き保存先も消え、盤の対局者名は対局情報の初期値（「先手」「後手」）に戻る（`headerReset` → `PlayerInfoPresenter()`）
-  3. 動作状態を `Idle` に戻す
+  1. 検討・詰み探索（`AnalysisSession::stop()`。自分のエンジンだけを手放す）を止め、対局の後始末（`MatchRecordSession::abandonChannels()` が `GameChannels::abandonAll()` で各窓口の `abandon()` を呼び、通信対局を `CsaGameCoordinator::stopGame()` で止め、ローカル対局の司令塔の Strategy・共通の手順・終局状態を `MatchCoordinator::abandon()` で消す。`LocalGameUiController::abandonLocalGame()` が連続対局と中断した対局を消す）をしてから、対局・棋譜解析のエンジンも `EngineSlots::destroyEngines(false)` で止める（持ち主には `engineRevoked` で知らせる）
+  2. `SessionResetCoordinator::resetToNewRecord()` — 読み込み途中の棋譜を捨て（`KifuLoader::cancelLoad()`）、ライブ対局のセッションを破棄し（`LiveGameSession::discard()`）、`KifuDocument::startNew()` で平手の開始局面だけの棋譜にする。文書の置き換え（`KifuDocument::replaced`）を受けて、思考情報・検討・解析結果（`EngineDisplayPresenter::clearAll()`）と評価値グラフ（`EvaluationGraphPresenter::clear()`）が消える（通信ログ（USI・CSA）は消さず、次に対局を始めるときに `EngineDisplayPresenter::clearEngineLogs()` で消す）。文書の置き換えで対局情報は既定の項目になり、対局者・持ち時間・終局日時・上書き保存先も消え、盤の対局者名は対局情報の初期値（「先手」「後手」）に戻る（`headerReset` → `PlayerInfoPresenter()`）
+  3. 動作状態は、止めた検討・通信対局・解析がそれぞれリースを手放して `Idle` に戻る（`startNewRecord()` は動作状態を直接変えない）
 - 動作状態（`AppActivityState::activity()`） が `Idle` に戻り、`KifuDocument::players()` が空・`KifuDocument::filePath()` が空になるか
 - 分岐ツリーの開始局面（`KifuBranchTree::root()`）が平手 SFEN に戻り、表示中の手（`KifuNavigationState::currentSfen()`）も平手になるか
-- 司令塔の終局状態が `MatchCoordinator::clearGameOverState()` で消えるか（対局の手順 `MatchCoordinator::record()` は次の対局の開始で置き換わる）
+- 司令塔の終局状態が `MatchCoordinator::abandon()` で消えるか（`isGameOver()` が `false`。対局の手順 `MatchCoordinator::record()` は次の対局の開始で置き換わる）
 - `LiveGameSession` が破棄（`discard()`）されるか
 - 再対局時に古い接続（signal/slot）が残っていないか
 
@@ -248,7 +248,7 @@
 **重点確認ポイント:**
 - `EvaluationGraphPresenter::plotEngineScore` の呼び出し（`MatchCoordinator::engineMovePlayed` から）
 - `EvaluationGraphPresenter::showCurrentPly` による縦線移動（`KifuNavigationState::changed` を受ける）
-- 待った（`GameSession::undoTwoMoves`）時のプロット削除（`MatchCoordinator::movesUndone` → `EvaluationGraphPresenter::trimToPly`）
+- 待った（`LocalGameUiController::undoTwoMoves`）時のプロット削除（`MatchCoordinator::movesUndone` → `EvaluationGraphPresenter::trimToPly`）
 
 ### 7-B: コメント
 
@@ -265,7 +265,7 @@
 
 **重点確認ポイント:**
 - `CommentController::showCurrentComment` によるコメント表示（`KifuNavigationState::changed`・`KifuDocument::commentChanged` を受ける）
-- `CommentController::confirmLeaveEditingMove()` での未保存コメント確認ロジック（棋譜欄の行・分岐候補・分岐ツリー・ボタン・評価値グラフからの移動は、どれも `KifuNavigationController::setLeaveGuard()` に渡した確認を `confirmLeave()` で通る。移るのをやめたら `navigationRejected` で選択を表示中の手に戻す）
+- `CommentController::confirmLeaveEditingMove()` での未保存コメント確認ロジック（棋譜欄の行・分岐候補・分岐ツリー・ボタン・評価値グラフからの移動は、どれも合成ルートが `KifuNavigationController` を作るときに `Guards::leaveGuards` に入れた確認を `confirmLeave()` で通る。移るのをやめたら `navigationRejected` で選択を表示中の手に戻す）
 - `KifuDocument::commentChanged` シグナル（`KifuRecordListModel::refreshNode()` がその行を描き直す）
 - 分岐ツリーを正本とするコメントと棋譜欄・コメント欄の表示の一致
 

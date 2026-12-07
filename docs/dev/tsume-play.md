@@ -46,8 +46,8 @@ komori-n氏が開発する **[KomoringHeights](https://github.com/komori-n/Komor
 エンジンが制限時間内に手数を確定できることが開始条件であり、あらゆる長編の完了を保証するものではない。
 KomoringHeights未登録時は内蔵Hayanagi（一覧の項目は「Hayanagi（内蔵）」）を選べる。内蔵の判定は、反復深化の探索と証明数探索を
 同時に動かして判定する（「開始局面の内蔵の判定」の節）。手数の決まった上限は無い（2026-11-29 に、初期判定は31手までという
-上限 `TsumePositionAnalyzer::kBuiltInMaxPlies` を外した）。証明数探索が確かめられる詰みは255手までで、手数が長く変化の多い問題は
-判定時間・表の大きさに収まらないことがある。
+当時の判定器の上限を外した）。証明数探索が確かめられる詰みは319手まで（深さの上限 `TsumeProof::kMaxDepth` が 320。
+2026-12-06 までは 256 で、255手まで）で、手数が長く変化の多い問題は判定時間・表の大きさに収まらないことがある。
 技巧・通常のやねうら王を詰将棋の判定用エンジンとしては選択しない。
 KomoringHeights自体は配布物に同梱せず、通常の「エンジン登録」で登録する。
 
@@ -91,7 +91,7 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 
 ### 内蔵の判定: 反復深化の探索と証明数探索
 
-内蔵Hayanagi選択時、攻方が指した後の局面は `TsumeDefenseSearch`（`src/analysis/tsumedefensesearch.{h,cpp}`）が判定する。
+内蔵Hayanagi選択時、攻方が指した後の局面は `TsumeDefenseSearch`（`src/tsume/solver/tsumedefensesearch.{h,cpp}`）が判定する。
 残りの手数の中で詰むか、玉方がいちばん長く粘る応手はどれかを、2つの探索を別々のワーカーで同時に動かして求め、
 結果を `shogi::TsumeResult` で知らせる。
 
@@ -102,7 +102,7 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 
 - 反復深化の探索が結論（`Mate`・`NoMate`・`Limit`）を出せば、それを使う（短い問題は従来どおりの応手と手数になる）。
   ただし、反復深化の探索が調べるのは63手まで（Hayanagi の `TsumeSearch::kMaxPlies`。こちらでは
-  `TsumeSearchLimits::kIterativeMaxPlies`。`src/analysis/tsumesearchlimits.h`）で、それより長い手数を頼んでも63手までしか調べない。
+  `TsumeSearchLimits::kIterativeMaxPlies`。`src/tsume/solver/tsumesearchlimits.h`）で、それより長い手数を頼んでも63手までしか調べない。
   残りの手数が63手より長いときの `Limit` は「残りの手数では詰まない」の結論にせず、証明数探索の結論を待つ
   （飛車1枚で王手が続くだけの局面は、残り100手でも 0.02 秒で `Limit` が返る。結論にすると、64手以上の詰みを見落とす）。
 - 証明数探索の結論が先に出たときは、反復深化の探索の結論を開始から 500 ミリ秒
@@ -110,21 +110,33 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
   詰み（`Mate`。手数と、いちばん長く粘る応手）、残りの手数では詰まない（`Limit` → `Outcome::TooLong`）、
   何手かけても詰まない（`NoMate` → `Outcome::NoMate`）。どれも、玉方が指す応手を付ける。
 - どちらの探索も判定時間内に結論を出せなければ、保留（`Outcome::Inconclusive`）にする。
-- 証明数探索は専用のスレッド（1本）で動かす。共有のスレッドプールが埋まっていても、反復深化の探索と同時に進む。
+- 2つの探索を同時に動かし、先着と待ち時間で結論を決める手順は `DualTsumeSearchRunner`（`src/tsume/solver/dualtsumesearchrunner.{h,cpp}`）が
+  受け持つ（開始局面の判定 `TsumeSolutionSearch` と共通）。証明数探索は、反復深化の探索とは別の、証明数探索だけのスレッドプール
+  （`DualTsumeSearchRunner::sharedProofPool()`）で動かすので、共有のスレッドプールが埋まっていても、反復深化の探索と同時に進む。
+- 証明数探索そのものも並列に動かす（2026-12-05 から）。アプリで1つの常駐のワーカーの組 `TsumeParallelProofSearch`
+  （`src/tsume/solver/tsumeparallelproofsearch.{h,cpp}`。`acquireSharedPool()`。ワーカーは論理スレッドの半分を1〜4本）の各ワーカーが
+  `TsumeProofNumberSearch` を少しずつ違う設定（攻方の手の見積もりの初期値 `AttackPnVariant` など）で動かし、ほかのワーカーが調べている
+  浅い枝に重みを掛けて別の枝へ散らし（`TsumeProof::CongestionTable`）、どの手順から来ても成り立つ詰み・不詰の結論と、
+  見つかった最短の手数を分け合う（`TsumeProof::SharedLemmaHub`。`src/tsume/solver/tsumeproofshared.h`）。1本目のワーカーは
+  標準の設定で動かし、1本だけで動かしたときより遅くならないようにする。
 
-`TsumeProofNumberSearch`（`src/analysis/tsumeproofnumbersearch.{h,cpp}`）の `solve(局面, 攻方, 手数の上限, 判定時間, …)` は
+`TsumeProofNumberSearch`（`src/tsume/solver/tsumeproofnumbersearch.{h,cpp}`。表は `src/tsume/solver/tsumeprooftable.{h,cpp}`）の
+`solve(局面, 攻方, 手数の上限, 判定時間, …)` は
 次の順に調べる。
 
-1. **手数を限らずに調べる**（手数の上限があるときは、判定時間の4分の1まで）。何手かけても詰まないこと（`NoMate`）は、
+1. **手数を限らずに調べる**（手数の上限があるときは、判定時間の4分の1まで。ただし100ミリ秒以上で、判定時間の半分まで。
+   `kUnlimitedShare`・`kUnlimitedMinMs`）。何手かけても詰まないこと（`NoMate`）は、
    こちらが早く分かる。詰みが見つかり、証明した手順が手数の上限に収まっていれば、3へ進む。
 2. **手数の上限までに詰むかを調べる**。詰む（`Mate`）か、その手数では詰まない（`TooLong`）。1の詰み・不詰の結論は引き継ぐ。
    手数の上限が無い指定（`kNoPlyLimit`。開始局面の判定）では、1が判定時間の全部を使う。時間は残っているのに1で結論が
-   出なかったとき（深さの上限で詰みと仮定した局面に頼った）だけ、深さの上限（256手）までの手数で調べ直す。
+   出なかったとき（深さの上限で詰みと仮定した局面に頼った）だけ、深さの上限（320手）までの手数で調べ直す。
+   並列に動かしているときは、ほかのワーカーが見つけた最短の手数を上限にして調べ直すこともある。
 3. **最短の手数と、最初の手を確かめる**。玉方の手番の局面は、証明した手順がいちばん長い応手を選び、その後の局面が
    それより2手短くは詰まないことを確かめる。短く詰んだら、その応手の長さを直して選び直す。確かめられれば、
    手数は最短（`Result::exact`）で、応手は反復深化の探索の「最長に抵抗する応手」と同じ意味になる。
    攻方の手番の局面（開始局面の判定）は、証明した手数より2手短い手数では詰まないことを確かめ、詰んだらその手数から
-   やり直す。
+   やり直す。手数を限って調べ直すときは、前の手数で調べた見積もりの証明数の半分を下限として引き継ぐ
+   （`SearchOptions::useSettlePrevPnPrior`。見積もりの表は手数を変えるたびに新しい世代にするが、直前の世代も引ける）。
 
 `solveLine()` は、最短の手数を確かめられた詰みについて、続けて詰みまでの手順をたどる（次の節）。
 
@@ -141,9 +153,15 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
     証明駒より少ない種類は玉方に増えるが、玉方がもともと持っている種類なら打てる手は同じ。玉方が1枚も持っていない種類は、
     証明で調べていない打つ手ができるので、攻方が今の枚数を持ち続けることを証明駒に入れる（`withDefenderLimits`）。
   - 盤の鍵は探索の中で作る（Hayanagi の局面の鍵は持ち駒を含むので、駒とマスの乱数を自分で持ち、指し手ごとに更新する）。
-  - 不詰の結論は局面ごと（持ち駒も同じ局面だけ）に使う。持ち駒で使い回す実験では、調べる局面は2割減〜3%増で、効果が小さかった。
+  - 不詰の結論も、盤（と手番）と「不詰が保たれる攻方の持ち駒の上限（反証駒）」で覚え、**盤が同じで攻方の持ち駒がそれ以下の局面にも使う**
+    （`TsumeProof::Refutation`。2026-12-05 から。それまでは局面ごと（持ち駒も同じ局面だけ）に使っていた。2026-11-29 の時点の、
+    持ち駒で使い回す実験では、調べる局面は2割減〜3%増で、効果が小さかった）。
 - 玉方の合駒は、攻方に渡して困らない安い駒から調べる（初めて見る合駒の反証数の見積もりを、駒の種類 × 4 だけ大きくする
-  `kDropWeight`。調べる順が変わるだけで、結論は変わらない）。
+  `kDropWeight`。調べる順が変わるだけで、結論は変わらない）。玉方の利きの無いマスへの合駒（無駄合になりやすい）は、
+  さらに2だけ大きくする（`SearchOptions::unguardedDropPenalty`。2026-12-05 から）。
+- 攻方の王手は、詰ませやすそうな手から調べる（初めて見る王手の証明数の見積もりを1〜3にする: 玉の近くへの王手、直前の玉方の
+  玉以外の手（合駒など）が関わったマスを使う王手、成る王手・駒を取る王手を小さく、玉から離れた所へ打つ王手を大きくする。
+  これも調べる順が変わるだけで、結論は変わらない。2026-12-05 から）。
 - 攻方の最後の王手（玉方が応じた後は、攻方はもう指せない）の後の局面は、いま詰んでいるかどうかだけで決まる。手数つきの探索では
   この局面がいちばん多いので、1つずつ訪ねて表を引かずに、王手を指す局面の中でその場で確かめる（`judgeAfterLastCheck`）。
   詰む王手が1つ見つかれば残りの王手は調べない。詰まない王手は手数の上限に頼る不詰として扱い、局面ごとの結論は覚えない。
@@ -159,19 +177,23 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 - 手数の上限に頼った不詰は、残りの手数がそのとき以下の局面でだけ使う。
 - 結論の出ていない見積もり（証明数・反証数）は、深さごとに分けて覚える。手順が輪になる局面で見積もりどうしが
   互いを数え合い、数字だけが際限なく増えて探索が進まなくなるのを防ぐ（残りの手数も深さで決まる）。
-- 深さの上限（256手）に達した局面は詰みと仮定し、手数を「分からない」とする。仮定に頼った詰みは結論にしない。
-  確かめられる詰みは、攻方の手番の局面で255手まで。手数を限って調べるときは仮定を使わない（上限の手数で打ち切る）。
+- 深さの上限（320手。`TsumeProof::kMaxDepth`。2026-12-06 までは256手）に達した局面は詰みと仮定し、手数を「分からない」とする。
+  仮定に頼った詰みは結論にしない。確かめられる詰みは、攻方の手番の局面で319手まで。手数を限って調べるときは仮定を使わない（上限の手数で打ち切る）。
   深さの上限を20手に縮めた検証用のビルドでは、手数を限らない探索だけだと19手詰の300問のうち193問で結論が出ず、
   深さの上限までの手数で調べ直すと全問が確定した。
-- 表は、局面ごとの結論（不詰）・詰みの結論を引く盤の鍵・詰みの結論・見積もりの4つで、16MB・16MB・16MB・32MB まで
-  （合わせて 80MB）。見積もりは一杯になったら捨てて続ける。局面ごとの結論（不詰）は探索を速くするだけ（捨てても、
-  調べ直せば同じ結論になる）なので、一杯になったら、その結論を得るのに調べた局面の数（`Verdict::work`。値の空きの
-  4バイトに入れるので、表は大きくならない）の少ない、調べ直しやすいものから半分ほど捨てて続ける（捨てた数は
-  `Result::discardedVerdicts`）。この表の上限は作るときに `TableLimits` で指定でき（既定は約105万件・16MB）、試験は小さくして
+- 表（`TsumeProof::ProofTable`）は、局面ごとの結論（深さの上限で仮定した詰み）・不詰の結論とそれを引く盤の鍵・詰みの結論とそれを引く
+  盤の鍵・見積もり・手順の途中の局面に頼る不詰の覚えからなる。詰みの結論とその盤の鍵は約105万件（16MB）ずつ、見積もりは
+  世代つきの 4-way の表（`TsumeProof::EstimateTable`）で約105万件（20MB）まで。見積もりと手順の途中の局面に頼る不詰の覚えは、
+  `run()` のたびに世代を進めて一度に空にし、見積もりは一杯になったら同じ組の中で置き換えて続ける。局面ごとの結論と不詰の結論は
+  探索を速くするだけ（捨てても、調べ直せば同じ結論になる）なので、一杯になったら、その結論を得るのに調べた局面の数
+  （`Verdict::work`・`RefutationMeta::work`）の少ない、調べ直しやすいものから半分ほど捨てて続ける（捨てた数は
+  `Result::discardedVerdicts`）。この2つの表の上限は作るときに `TableLimits` で指定でき（既定は約105万件）、試験は小さくして
   一杯になったときの動きを確かめる。詰みの結論は手順をたどるのに要るので、一杯になったら「分からなかった」で終える。
-  表はキャッシュに載らない大きさで、引くたびにメモリを待つ。引く鍵の大半は表に無い（初めて見る局面）ので、表ごとに
-  鍵が表にあるかの印（1件 1 バイト。合わせて 4MB）を持ち、印の無い鍵では表を引かない。
-  最も重い局面（31手詰の第276問で ３二-２二 の後。約600万局面）でも、結論は約16万件・詰みの結論は約4万件しか使わない。
+  表はキャッシュに載らない大きさで、引くたびにメモリを待つ。引く鍵の大半は表に無い（初めて見る局面）ので、盤の鍵で
+  引く表（局面ごとの結論・詰みの結論の盤の鍵・不詰の結論の盤の鍵。`TsumeProof::HashTable`）は、鍵が表にあるかの印（1件 1 バイト）を持ち、
+  印の無い鍵では表を引かない。
+  最も重い局面（31手詰の第276問で ３二-２二 の後。約600万局面）でも、結論は約16万件・詰みの結論は約4万件しか使わない
+  （2026-11-29 の実測）。
 
 同梱の問題集での実測（Release ビルド。2026-11-29。判定時間5秒。15本を同時に動かして測ったので、5秒の境目の局面は
 空いた状態より多く残っている）:
@@ -191,10 +213,11 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 
 ### 開始局面の内蔵の判定
 
-内蔵Hayanagi選択時、問題の開始局面（攻方の手番）は `TsumeSolutionSearch`（`src/analysis/tsumesolutionsearch.{h,cpp}`）が判定する。
+内蔵Hayanagi選択時、問題の開始局面（攻方の手番）は `TsumeSolutionSearch`（`src/tsume/solver/tsumesolutionsearch.{h,cpp}`）が判定する。
 問題一覧のカードの手数、対局を始めるときの手数、「正解手順」の手順は、検証済みの記録にもキャッシュにも無ければここで求める
-（キャッシュ・登録したエンジン・内蔵の判定のどれを使うかは `TsumePositionAnalyzer` が選ぶ）。求めるのは最短の詰み手数
-（攻方が最も短く詰ませ、玉方が最も長く粘ったとき）と、頼まれれば詰みまでの手順で、手数は限らない。
+（キャッシュ・登録したエンジン・内蔵の判定のどれを使うかは `TsumeAnalysisService` が選ぶ。「実装構成」の節）。求めるのは最短の詰み手数
+（攻方が最も短く詰ませ、玉方が最も長く粘ったとき）と、頼まれれば最初の手か詰みまでの手順（`TsumeEvaluation::DetailLevel` の
+`LengthOnly`・`FirstMove`・`FullLine`）で、手数は限らない。
 
 攻方が指した後の局面と同じく、2つの探索を別々のワーカーで同時に動かす。
 
@@ -206,9 +229,9 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
   詰んだらその手数からやり直す。確かめられた詰みだけを結論にする。手順は、攻方の手番の局面では証明してある手を指し、
   玉方の手番の局面ではいちばん長く粘る応手を確かめながらたどる（結論の表を引き継ぐので、局面ごとに調べ直さない）。
 - どちらの結論（詰みと最短の手数・不詰）も同じになるので、先に出たほうを使い、残りの探索は止める。
-  手順を求めるときだけ、証明数探索の詰みの結論が先に出ても、反復深化の探索の結論を開始から 500 ミリ秒
+  最初の手か手順を求めるときだけ、証明数探索の詰みの結論が先に出ても、反復深化の探索の結論を開始から 500 ミリ秒
   （`TsumeSolutionSearch::kExactSearchGraceMs`）まで待つ（最短の手順がいくつもある短い問題で、手順がいつも同じになるようにする）。
-- どちらの探索も、判定時間と探索の上限（証明数探索の表の大きさ・深さの上限の256手）の中で結論を出せなかったときは
+- どちらの探索も、判定時間と探索の上限（証明数探索の表の大きさ・深さの上限の320手）の中で結論を出せなかったときは
   「判定不能」にする。判定時間を増やして再判定できるが、詰みの結論の表と深さの上限に達した問題は、時間を増やしても判定できない
   （知らせの文は「内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。」）。
 - 王手は続くが詰まない局面（同じ局面に戻るだけ）は、反復深化の探索では不詰と言い切れない（63手までに詰まないことしか
@@ -310,8 +333,8 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
 
 - 手は `TsumeHint` が求める。ここまでに指した手が分かっている手順（同梱の検証済みの正解手順・判定器が返した手順）の上なら、
   探さずにその手順の攻方の次の手（`TsumeGameSession::knownNextMove()`）を使う。外れていれば（別解の途中）、対局と同じ判定器
-  （`TsumePositionAnalyzer`。キャッシュ・登録した詰将棋エンジン・内蔵の判定）で今の局面の詰み手順を求め（手順も求める指定）、
-  その1手目を使う。求めている間は「ヒントを探しています…」、判定時間内に求められなければ判定時間を増やして押し直すよう出す。
+  （`TsumeAnalysisService`。キャッシュ・登録した詰将棋エンジン・内蔵の判定）で今の局面の詰みの最初の手を求め
+  （`TsumeEvaluation::DetailLevel::FirstMove`。優先度は `TsumeAnalysisService::Priority::Hint`）、その手を使う。求めている間は「ヒントを探しています…」、判定時間内に求められなければ判定時間を増やして押し直すよう出す。
 - 光らせている間（と求めている間）は、同じ場所のボタンを**「ヒント解除」**にし、押すとやめる（`TsumeHintControl` が2つを
   `QStackedWidget` で切り替える。どちらも、手順の再生の間の「応手の一覧」と同じ場所なので、出し入れで盤は動かず、
   最小の幅も4言語で変わらない。`reviewButtonsKeepMinimumWidth` で確かめる）。
@@ -345,8 +368,8 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
 挑戦回数・正答回数を増やさない。新しい挑戦を始めるには「対局に戻る」の後に「最初から解き直す」を押す。
 文字サイズと「一覧に戻る」は、どちらのモードでも最下段の同じ位置に表示する。
 
-対局と手順の再生（正解手順・対局で指した手順）は `TsumePlayDialog` の `enum class Mode { Playing, Reviewing }` で持ち、
-部品の有効・無効は `controlStates()` の表1か所で決めて `applyControlStates()` で部品に当てる
+対局と手順の再生（正解手順・対局で指した手順）は `TsumePlayCoordinator` の `enum class Mode { Playing, Reviewing }` で持ち、
+部品の有効・無効は `TsumePlayCoordinator::controlStates()` の表1か所で決め、`TsumePlayDialog::applyControlStates()` で部品に当てる
 （切り替える欄の表示もここで合わせる）。
 
 | 部品 | 対局（`Mode::Playing`） | 手順の再生（`Mode::Reviewing`） |
@@ -411,7 +434,8 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
   - 行を押すと、その応手を盤で指したのと同じく変化に入る（表示中の手順の応手なら、その後の局面へ移る）。駒音は鳴らさない（局面送りと同じ）。
     一覧で確かめた結果をそのまま使うので（`TsumeLineReplay::playReplyAt(ply, move, 判定時間, 結果)`。結果があれば `Branched`）、
     確かめ直さず、一覧と盤の手順の手数・持ち駒がそろう。盤で指した応手も、一覧で確かめた結果があれば使う。
-  - 応手の結果は `TsumeReplySurvey`（`src/analysis/tsumereplysurvey.{h,cpp}`）が、対局と同じ判定器で1つずつ順に確かめる。
+  - 応手の結果は `TsumeReplySurvey`（`src/tsume/play/tsumereplysurvey.{h,cpp}`）が、対局と同じ判定器で1つずつ順に確かめる
+    （順に確かめるのは、対局の応手の判定と共通の `TsumeReplyBatchEvaluator`。応手ごとに判定時間を使う `BudgetMode::PerItem`）。
     表示中の手順から分かる応手（正解手順の上の応手と、変化の応手とその後の応手。`TsumeLineReplay::lineResult(ply)`）は確かめずに
     手順の結果を使う。対局の手順の応手は、最短の詰みとは限らないので確かめる。結果は局面ごとに覚え、局面を行き来しても確かめ直さない
     （問題を替えると忘れる）。判定時間内に確かめられなかった応手は「未確認」とし、判定時間を延ばしたら確かめ直す。
@@ -433,7 +457,7 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
   - 変化は、盤で指した応手と「応手の一覧」で選んだ応手で表示した手順（分かれるまでの手＋応手＋詰みまでの手順。詰まなければ応手まで）を
     表示した順に覚える（同じ手順は1つ。問題を替える `configure` で忘れ、「対局に戻る」・解き直しでは忘れない）。表示した手順だけを
     書くので、「応手を調べる」から開いて正解手順を表示していなければ、正解手順は書かない。
-  - 棋譜は `TsumeKifuExport::Record`（`src/analysis/tsumekifuexport.{h,cpp}`）が、手順を1本ずつ分岐ツリー（`KifuBranchTree`）に
+  - 棋譜は `TsumeKifuExport::Record`（`src/tsume/play/tsumekifuexport.{h,cpp}`）が、手順を1本ずつ分岐ツリー（`KifuBranchTree`）に
     入れて（同じ手は1つにまとめる。1本目が本譜）、本体の保存・コピーと同じ `KifuExport::lines` で、選んだ形式・文字コードで書く
     （コピーは KIF。保存の確認に使う失うものは `KifuExport::lossIn`）。変化の応手には
     「この応手の後、あと1手で詰み」（詰まなければ「この応手の後は詰まない」）のコメントを付け、最後の局面で手番の側に指せる手が無ければ
@@ -450,16 +474,17 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
   「再判定」でやり直せる。局面を移れば、やり直す応手は無くなる。
 - 別の応手を調べても、対局の局面・挑戦回数・正答回数は変えない。
 
-手順の持ち主は `TsumeLineReplay`（`src/analysis/tsumelinereplay.{h,cpp}`。`TsumeSolutionReplay` から改名）。
+手順の持ち主は `TsumeLineReplay`（`src/tsume/play/tsumelinereplay.{h,cpp}`。`TsumeSolutionReplay` から改名）。
 元の手順は正解手順（`showSolution`）か対局で指した手順（`showGame`）で、別の応手は `playReply(move, 判定時間, 結果)` が受ける
 （`Rejected`: 指せない、`Shown`: 手順の応手なので1手進めた、`Checking`: 別の応手の後の詰みを確かめ始めた、
 `Branched`: 応手の後の結果を渡されたので、確かめずに変化を出した）。「応手の一覧」で選んだ手は、表示中の局面より前の局面でも
 `playReplyAt(ply, …)` で指せる。
-応手の後の局面は、対局と同じ判定器 `TsumePositionAnalyzer::evaluate(sfen, 判定時間, 手順つき)` に渡す
+応手の後の局面は、対局と同じ判定器 `TsumeAnalysisService::Slot::evaluate(sfen, 判定時間, 手順つき, 受け手)` に渡す
 （キャッシュ・登録したエンジン・内蔵の判定を選ぶ。新しい探索は足していない）。返った手順は `TsumeCollection::validMateLine` で確かめる。
 表示中の手順が元の手順と分かれているときは `variation()` が、分かれた手数・最後に指した応手の手数・詰むか・詰みまでの手数を返す。
 最後に指した応手の後の局面・応手・詰みまでの手順は `replyMate()` が返す（詰まない変化と、別の応手を確かめている間は nullopt）。
-帯の語は `lineRevision()` が変わったときだけ作り直す（`TsumePlayDialog::showReplayLine()`。見出しは `PvMoveStrip::Heading`）。
+帯の語は `lineRevision()` が変わったときだけ作り直す（`TsumePlayDialog::showReplayLine()` が `TsumeReplayPresenter::syncLine()`
+（`src/dialogs/tsumereplaypresenter.{h,cpp}`）に聞く。見出しは `PvMoveStrip::Heading`）。
 
 同梱の15の問題集（15000問）で、正解手順の上の玉方の手番ごとに、手順と違う応手を全部調べた実測
 （Release ビルド。2026-11-28。証明数探索の `solveLine` だけ。判定時間5秒。手数の上限は残りの手数。判定器は、2026-11-29 から
@@ -495,9 +520,10 @@ SQLiteをQt SQLの `QSQLITE` ドライバで利用する。配布スクリプト
 指せる状態になった時点で1回記録する。「最初から解き直す」は新しい挑戦として数え、待った・再判定は同じ挑戦に含める。
 正答は1挑戦につき1回だけ記録し、再挑戦中の失敗や中断で過去の正答済み状態は消さない。
 記録は対局の `TsumeGameSession` が付ける。`setState()` で、`start()` の後に初めて攻め方の手番（`State::Ready`）になったときに
-挑戦（`TsumeProgressStore::recordAttempt()`）、詰ませた（`State::Solved`）ときに正答（`recordSolved()`）を、どちらも `start()` ごとに1回だけ記録する
-（知らせる前に記録するので、受け手は記録後の履歴を読める）。記録先は `configureEngine(path, store)` で渡し、問題の識別子は
-`TsumeCollection::positionId()` で開始局面から作る。`TsumePlayDialog` は履歴を表示するだけで、記録はしない。
+挑戦（`TsumeProgressRepository::recordAttempt()`）、詰ませた（`State::Solved`）ときに正答（`recordSolved()`）を、どちらも `start()` ごとに1回だけ記録する
+（知らせる前に記録するので、受け手は記録後の履歴を読める）。記録先は `configureEngine(path, cache, repository)` で渡し（問題一覧の
+`TsumeCollectionSession` が持つ履歴 `TsumeProgressRepository` と解析キャッシュ `TsumeEvaluationCache` を、`TsumePlayCoordinator::configureProblem()`
+が渡す）、問題の識別子は `TsumeCollection::positionId()` で開始局面から作る。`TsumePlayDialog` は履歴を表示するだけで、記録はしない。
 履歴DBへの保存に失敗した場合は画面に表示する。
 
 一覧上部の「この局面集の履歴を初期化…」は、ページ・絞り込みに関係なく、開いている局面集の
@@ -510,7 +536,7 @@ SQLiteをQt SQLの `QSQLITE` ドライバで利用する。配布スクリプト
 キャッシュの削除・容量制限は挑戦履歴に影響しない。時間切れなどの判定不能は永続キャッシュしない。
 外部エンジンの実行ファイルのSHA-256、絶対パス、判定オプションの版をキーに含め、
 外部エンジンを更新すると以前の結果を再利用しない。内蔵コアを更新する開発者は
-`TsumePositionAnalyzer` の内蔵キャッシュ識別子も更新する。外部エンジンの詰み手順は初期解析・キャッシュ読出し時に
+`TsumeAnalysisService::computeEngineKey()` の内蔵キャッシュ識別子も更新する。外部エンジンの詰み手順は初期解析・キャッシュ読出し時に
 Hayanagiで合法性・連続王手・最終詰みを検証する。確認済みの読出し結果はメモリにも最大1000件保持し、
 同じ問題の一覧・対局開始・正解手順の再生で、ストア読出し時のSQL照会と手順検証を省く。
 更新・削除時にはメモリの対応する結果も無効にする。
@@ -521,18 +547,20 @@ Hayanagiで合法性・連続王手・最終詰みを検証する。確認済み
 
 - `TsumeCollection::parse()` が1行を `PositionCollectionFile::parse()` で読み、SFENの構文検査と同時に正規化した局面識別子を返す。
   一覧はその識別子を使い、履歴照会のために全局面のSFENを再解析しない。
-- `TsumeProgressStore::progress(QStringList)` が重複を除いた識別子を最大500件ずつSQLで照会する。
+- `TsumeProgressRepository::progress(QStringList)` が重複を除いた識別子を最大500件ずつSQLで照会する。
   1000題の異なる局面なら、履歴のSELECTは1000回から2回になる。正答後などの更新時には再取得する。
 - 確定した解析結果を局面とエンジンの識別子で再利用する。一般の問題集は最初の解析が必要で、
   再表示・対局開始などで得られたキャッシュを利用する。参考手順が付いているだけでは検証済みと扱わない。
 
-公開している3〜41手詰・各1000題（計20,000題。すべて配布パッケージに同梱し、リポジトリの `data/tsumeshogi/` および利用ガイドからも取得可能）には、初回の探索も省ける仕組みを設けている。
-`resources/tsumeshogi.qrc` に次の4つの監査記録を埋め込み、いずれかの記録で読込ファイル全体のSHA-256、件数、最短手数の確定件数、不要駒・判定不能0件、監査方式がすべて一致した場合だけ採用する（`TsumeCollection::verifiedMateLength()`）。
+公開している3〜61手詰・各1000題（30ファイル・計30,000題。すべて配布パッケージに同梱し、リポジトリの `data/tsumeshogi/` および利用ガイドからも取得可能）には、初回の探索も省ける仕組みを設けている。
+`resources/tsumeshogi.qrc` に次の6つの監査記録を埋め込み、いずれかの記録で読込ファイル全体のSHA-256、件数、最短手数の確定件数、不要駒・判定不能0件、監査方式がすべて一致した場合だけ採用する（`TsumeCollection::verifiedMateLength()`）。
 
 - `data/tsumeshogi/validation_20260926.json`（3〜13手詰の旧版。ファイル本体はリポジトリ未収録だが旧版ファイルの読み込み互換用に監査記録を保持）
 - `data/tsumeshogi/validation_20261001.json`（3〜13手詰の駒余り検査・差し替え版。Hayanagi独立最短探索＋最終手複数解許容）
 - `data/tsumeshogi/validation_long_20261127.json`（15〜31手詰の9000題。KomoringHeights `MinLength` の `go mate infinite` 自然終了・最終手複数解禁止・駒余り禁止）
 - `data/tsumeshogi/validation_long_20261203.json`（33〜41手詰の5000題。条件は20261127版と同じ。2026.12.01 より後の版から同梱）
+- `data/tsumeshogi/validation_long_20261204.json`（43〜51手詰の5000題。条件は20261127版と同じで、内蔵の証明数探索 `TsumeProofNumberSearch` による独立の再検査も記録。2026.12.01 より後の版から同梱）
+- `data/tsumeshogi/validation_long_20261206.json`（53〜61手詰の5000題。条件は20261127版と同じで、内蔵の証明数探索と KomoringHeights 1.1.0 の2系統の独立の検査も記録。2026.12.01 より後の版から同梱）
 
 新しい版を公開したときは、その版の監査記録を `resources/tsumeshogi.qrc` と `TsumeCollection` の `trustedCollectionReports()` に追加し、`tst_tsume_play` の `verifiedCollections` に版を加える。
 そのファイルの最短手数と手順は選択エンジンに依存しない事前検証結果としてメモリに登録し、
@@ -549,24 +577,31 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 
 ## 実装構成
 
-- `TsumeCollectionDialog`: 問題カード、ページと絞り込み、ページ内の順次解析。
-- `TsumePositionPreview`: 表示中のページにのみ作る、軽量な盤面・持駒表示。
-- `TsumePlayDialog`: 入力と画面の動作（`Mode`）、部品の有効・無効の表（`controlStates()`）、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。
-- `TsumeGameSession`: 対局状態、応手選択（分かっている手順の上では手順の応手、外れた手は探索）、保留・待った、挑戦・正答の記録（`TsumeProgressStore`）。
-- `TsumeDefenseSearch`: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。反復深化の探索と証明数探索を別々のワーカーで動かし、結果を1つにする。止めた探索は終わるのを待たずに捨てる。
-- `TsumeSolutionSearch`: 開始局面の内蔵の判定（最短の詰み手数と、詰みまでの手順）。反復深化の探索と証明数探索を別々のワーカーで動かし、先に出た結論を使う。
-- `TsumeProofNumberSearch`: 証明数探索（df-pn）。指定の手数以内に詰むか・その手数では詰まないか・何手かけても詰まないかと、最短の手数・最初の手（攻方の詰ませる手、玉方のいちばん長く粘る応手）・詰みまでの手順を調べる（Qt を使わない。局面は Hayanagi の `shogi::Position`）。
-- `TsumeHint`（`src/analysis/tsumehint.{h,cpp}`）・`TsumeHintControl`（`src/dialogs/tsumehintcontrol.{h,cpp}`）: 「ヒント」。下の「ヒント」の節。
-- `TsumeLineReplay`: 検証済みの正解手順の取得と、対局状態から独立した手順（正解手順・対局で指した手順）の再生、玉方の別の応手（変化）の確認。
-- `TsumeMateEngine`（`src/analysis/tsumemateengine.{h,cpp}`）・`TsumeEvaluation`（`src/analysis/tsumeevaluation.h`）: ほかの詰み探索と同じ `MateOracle`（`UsiEngineSession` で USI の手順と設定を送る）の `askWithin()` で動かす詰み判定と結果表現。`TsumePositionAnalyzer`: 判定方式（キャッシュ・登録したエンジン・内蔵の判定 `TsumeSolutionSearch`）の選択とキャッシュ。
-- `TsumeProgressStore`: 設定ファイルとは独立したSQLite集計と解析キャッシュ。
-- `TsumeshogiSettings`（`src/services/tsumeshogisettings.h`）: UI設定を保存する。文字サイズは宣言の表の `Setting<int>`（`tsumePlayFontSize`・`tsumeCollectionFontSize`）、盤の大きさ・向きや最後に開いたファイルなど複数のキーをまとめる項目は構造体の宣言 `StructSetting`（`playPreferences` / `collectionPreferences`。読むのは `playPreferences()`、書くのは `playPreferences.set(...)`。保存していない項目は `PlayPreferences`・`CollectionPreferences` の既定値）。最後に開いたファイルは問題一覧だけが持ち、`lastCollectionFile()` が以前の版の `TsumePlay/file` も読む（解く画面の `lastFile`・`problemIndex` は消した）。
+詰将棋の部品は `src/tsume/` の下に、判定の土台 `solver/`、問題一覧と対局 `play/`、局面の生成 `gen/` の3つに分けて置く
+（`play/` と `gen/` は `solver/` だけを使い、互いを使わない）。画面は `src/dialogs/` に置く。
+
+- `TsumeCollectionDialog`（dialogs）: 問題カード、ページと絞り込み、ページ内の順次解析。判定の窓口 `TsumeAnalysisService` を1つ作り、解く画面にも渡す。
+- `TsumeCollectionSession`（`src/tsume/play/tsumecollectionsession.{h,cpp}`）: 開いている局面集（問題と局面の識別子・手数の判定結果）と、挑戦・正答の履歴 `TsumeProgressRepository`・解析キャッシュ `TsumeEvaluationCache` の持ち主。手数の判定は頼まれた問題を待ち行列に積み、1問ずつ判定する（画面は扱わない）。
+- `TsumePositionPreview`（views）: 表示中のページにのみ作る、軽量な盤面・持駒表示。
+- `TsumePlayDialog`（dialogs）: 入力、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示と、部品の有効・無効の反映（`applyControlStates()`）。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。手順の帯・案内の文・棋譜の組み立ての覚えは `TsumeReplayPresenter`（dialogs）。
+- `TsumePlayCoordinator`（`src/tsume/play/tsumeplaycoordinator.{h,cpp}`）: 解く画面の子として、対局 `TsumeGameSession`・手順の再生 `TsumeLineReplay`・応手の一覧の調べ `TsumeReplySurvey`・ヒント `TsumeHint` の4つを持ち、画面の動作（`Mode { Playing, Reviewing }`）と、部品の有効・無効の表（`controlStates()`）を1か所で決める。問題を替えるのは `configureProblem()`。
+- `TsumeGameSession`（play）: 対局状態、応手選択（分かっている手順の上では手順の応手、外れた手は探索）、保留・待った、挑戦・正答の記録（`TsumeProgressRepository`）。外部エンジンの応手の判定は、応手の後の局面を `TsumeReplyBatchEvaluator`（play。1手の判定時間を全部の応手で分け合う `BudgetMode::TotalTurn`）で順に判定する。
+- `TsumeDefenseSearch`（solver）: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、結果を1つにする。止めた探索は終わるのを待たずに捨てる。
+- `TsumeSolutionSearch`（solver）: 開始局面の内蔵の判定（最短の詰み手数と、最初の手か詰みまでの手順）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、先に出た結論を使う。
+- `TsumeProofNumberSearch`（solver）: 証明数探索（df-pn）。指定の手数以内に詰むか・その手数では詰まないか・何手かけても詰まないかと、最短の手数・最初の手（攻方の詰ませる手、玉方のいちばん長く粘る応手）・詰みまでの手順を調べる（Qt を使わない。局面は Hayanagi の `shogi::Position`）。表は `TsumeProof::ProofTable`（`tsumeprooftable`）、並列に動かす常駐のワーカーの組は `TsumeParallelProofSearch`（`tsumeparallelproofsearch`）、ワーカーの間で分け合うものは `tsumeproofshared.h`。
+- `TsumeHint`（`src/tsume/play/tsumehint.{h,cpp}`）・`TsumeHintControl`（`src/dialogs/tsumehintcontrol.{h,cpp}`）: 「ヒント」。上の「ヒント」の節。
+- `TsumeLineReplay`（play）: 検証済みの正解手順の取得と、対局状態から独立した手順（正解手順・対局で指した手順）の再生、玉方の別の応手（変化）の確認。
+- `TsumeAnalysisService`（`src/tsume/play/tsumeanalysisservice.{h,cpp}`）: 判定の窓口。キャッシュ（`TsumeEvaluationCache`）・登録したエンジン・内蔵の判定 `TsumeSolutionSearch` のどれを使うかを選び、確定した結果をキャッシュに書く。外部エンジン1つと内蔵の判定1つを、問題一覧・対局・手順の再生・応手の一覧・ヒントで分け合い、優先度つきの待ち行列（`Priority`: 対局の操作 `Interactive` ＞ ヒント `Hint` ＞ 一覧の判定 `Background`）で順に動かす。呼び出し側は `TsumeAnalysisService::Slot`（`configure`・`evaluate`・`cancel`）を1つずつ持ち、結果は（キャッシュにあった結果も）いつも後のイベントループで受け手の関数に返す。同じエンジンで設定し直しても、外部エンジンのプロセスは止めない。
+- `TsumeMateEngineClient`（`src/tsume/solver/tsumemateengineclient.{h,cpp}`）・`TsumeEvaluation`（`src/tsume/solver/tsumeevaluation.h`）: 登録したエンジンでの詰み判定（ほかの詰み探索と同じ `MateOracle` を、`UsiEngineSession` で USI の手順と設定を送って動かす。詰将棋の生成とも共通）と結果表現（状態・手数・最初の手 `bestMove`・手順と、求める詳しさ `DetailLevel`）。
+- `TsumeProgressRepository`（`src/tsume/play/tsumeprogressrepository.{h,cpp}`）: 設定ファイルとは独立した、挑戦・正答のSQLite集計（`tsume_progress.sqlite`）。`TsumeEvaluationCache`（`src/tsume/play/tsumeevaluationcache.{h,cpp}`）: 解析キャッシュ（`tsume_cache.sqlite`。確かめた結果のメモリの覚え1000件と、同梱の監査済みの問題集の結果も持つ）。
+- `TsumeshogiSettings`（`src/services/tsumeshogisettings.h`）: UI設定を保存する。文字サイズは宣言の表の `Setting<int>`（`tsumePlayFontSize`・`tsumeCollectionFontSize`）、盤の大きさ・向きや最後に開いたファイルなど複数のキーをまとめる項目は構造体の宣言 `StructSetting`（`playPreferences` / `collectionPreferences`。読むのは `playPreferences()`、書くのは `playPreferences.set(...)`。保存していない項目は `PlayPreferences`・`CollectionPreferences` の既定値）。最後に開いたファイルは問題一覧だけが持ち（`CollectionPreferences::lastFile`）、以前の版の `TsumePlay/file` は起動時の設定の引き継ぎ（`SettingsMigrator::migrateAll()`）が移す（解く画面の `lastFile`・`problemIndex` は消した）。
 
 KomoringHeightsは `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、
 `RootIsAndNodeIfChecked=false` を必須とする。エンジンには登録済みの設定（ハッシュなど、
 エンジン設定ダイアログで変えたもの）を送り、そのうえで最短手数の確認に必要な
 `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、
-`NodesLimit=0`、`MultiPV=1`、`Threads=1` を、この接続に限って上書きする（`UsiProtocolHandler::setSessionOptions`）。
+`NodesLimit=0`、`MultiPV=1`、`Threads=1` を、この接続に限って上書きする（`TsumeMateEngineClient` が `MateOracle::setSessionOptions`
+（`UsiEngineSession::setSessionOptions`）で渡す）。
 登録済みの設定そのものは変えない。CLI の `verify-tsume`・`generate-tsume`（MCP の `verify_tsume`・`generate_tsume`）も
 同じ設定を送る（`TsumeMateEngineClient::requiredOptions()`。エンジンが報告したオプションだけを送る。2026-11-30 まで
 送っていなかったので、既定の設定の KomoringHeights では不成を読まず、余詰を見落とすことがあった）。
@@ -662,7 +697,7 @@ env SHOGI_REAL_KOMORING=/path/to/KomoringHeights build/tests/tst_tsume_play exte
 
 `tst_tsume_play` は5問、参考手順あり・なし、別解、不詰、手数超過、後手攻め、打ち歩詰め、
 形式不正、外部USI応答の検証、中止と再判定、永続履歴、キャッシュ分離を検証する。
-読み込みの軽量化については、正規化識別子、1003件の履歴一括取得、収録全20ファイル・20,000題（20261001版の3〜13手詰6000題・20261127版の15〜31手詰9000題・20261203版の33〜41手詰5000題）の同梱監査との照合と手順合法性、
+読み込みの軽量化については、正規化識別子、1003件の履歴一括取得、収録全30ファイル・30,000題（20261001版の3〜13手詰6000題・20261127版の15〜31手詰9000題・20261203版の33〜41手詰5000題・20261204版の43〜51手詰5000題・20261206版の53〜61手詰5000題）の同梱監査との照合と手順合法性、
 ファイル変更時の無効化、起動できないエンジンでも可能な検証済み結果の再利用、明示的な再判定を確認する。
 外部エンジンの異常・遅延応答は専用のテスト用実行ファイルで再現する。
 `tst_tsume_defense_search` は内蔵の判定を検証する: 証明数探索が、31手詰の正解手順の上の局面を残りの手数ちょうどの詰み
@@ -688,7 +723,7 @@ env SHOGI_REAL_KOMORING=/path/to/KomoringHeights build/tests/tst_tsume_play exte
 詰まない問題を手順あり・なしで判定し、飛車1枚で王手が続くだけの局面を不詰と判定すること（反復深化の探索の
 「63手までに詰まない」を結論にしない）、
 どちらの探索も結論を出せなければ時間切れを知らせること、止めた探索の結果を知らせないこと。検証済みの記録もキャッシュも無い
-31・41・59手詰の問題を、判定器（`TsumePositionAnalyzer`）が判定してキャッシュに残し、対局（`TsumeGameSession`）を始めて
+31・41・59手詰の問題を、判定器（`TsumeAnalysisService`）が判定してキャッシュに残し、対局（`TsumeGameSession`）を始めて
 指し進められ、正解手順（`TsumeLineReplay`）を再生できること。
 `tst_tsume_line_replay` は手順の再生と別の応手を検証する: 31手詰の第34問の15手目の後で △１五玉 を指すと、表示中の手順が
 15手＋応手＋▲２六成桂 の合法な詰み手順になること、手順の応手・合法でない手・攻方の手番の扱い、変化の中の別の応手と

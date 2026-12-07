@@ -101,7 +101,7 @@ class ShogiView : public QGraphicsView
  * @brief GUI から使う USI エンジン1台の窓口
  *
  * 対局・検討・棋譜解析・詰み探索の要求を受け、次の部品に頼む:
- * - UsiEngineSession: プロセス・状態機械（UsiProtocolHandler）・探索1回の依頼
+ * - UsiEngineSession: プロセス・状態機械（UsiProtocolMachine）・探索1回の依頼
  * - UsiMatchHandler: 対局の position/go/bestmove（先読みを含む）
  * - ThinkingInfoFormatter: info を思考の表の行と情報欄の値にする
  *
@@ -205,11 +205,11 @@ signals:
 
 ```cpp
 public slots:
-    /// エンジンの "info ..." 出力を受け取る（Usi::infoReceived に接続）
-    void onEngineInfoLine(const QString& line);
+    /// エンジンの info 行を受け取る（UsiEngineSession::infoReceived に接続）
+    void onEngineInfo(const UsiInfo& info);
 
-    /// エンジンの "bestmove ..." を受け取り次の局面へ進む
-    void onEngineBestmoveReceived(const QString& line);
+    /// エンジンの bestmove を受け取り次の局面へ進む（UsiEngineSession::bestMoveReceived に接続）
+    void onEngineBestMoveReceived(const UsiBestMove& result);
 ```
 
 **ポイント**: 接続元のシグナル名を `（... に接続）` で示すと、コードを追わずに接続関係が分かる。
@@ -422,20 +422,20 @@ m_timer->stop();
 ```cpp
 // .h の例
 /**
- * @brief 対局の利用者の操作を受け、対局の司令塔（MatchCoordinator）・通信対局へ頼む
+ * @brief ローカル対局の画面操作コントローラ（対局開始ダイアログ・連続対局・中断と再開・待った・終局表示）
  *
  * @todo remove コメントスタイルガイド適用済み
  */
-class GameSession : public QObject, public MatchRecordSink
+class LocalGameUiController : public QObject
 
 // .cpp の例（ファイルヘッダー）
-/// @file gamesession.cpp
-/// @brief 対局の開始・終局・再開の実装
+/// @file localgameuicontroller.cpp
+/// @brief ローカル対局の画面操作コントローラの実装
 /// @todo remove コメントスタイルガイド適用済み
 
 // .cpp の例（関数定義の直前）
 /// @todo remove コメントスタイルガイド適用済み
-bool GameSession::startGame(const GameStartPlan& plan, bool beginSeries)
+bool LocalGameUiController::startGame(const GameStartPlan& plan, bool beginSeries)
 {
     ...
 }
@@ -527,7 +527,7 @@ signals:
     void finished();
 
 public slots:
-    /// エンジン出力を受け取る（Usi::infoReceived に接続）
+    /// エンジン出力の1行を受け取る（EngineProcessManager::dataReceived に接続）
     void onEngineOutput(const QString& line);
 
 private:

@@ -3,7 +3,8 @@
 ## 概要
 
 アプリの部品は `MainWindowComposer`（`src/app/mainwindowcomposer*.cpp`）が起動時に全部作る。
-部品の一覧は `MainWindowComponents`（`src/app/mainwindowcomponents.h`）、部品どうしで共有する動作状態は
+部品の一覧は `MainWindowComponents`（`src/app/mainwindowcomponents.h`。棋譜 `record`・盤 `board`・対局 `match`・
+解析 `analysis`・定跡 `joseki`・ウィンドウの外殻 `shell` の6つのサブシステムの構造体に分けて持つ）、部品どうしで共有する動作状態は
 `AppActivityState`（`src/common/appactivitystate.h`）に1つだけ置く。MainWindow は `.ui` と閉じるときの確認・終了処理だけを持つ。
 
 2026-10-15 に、それまでのレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・
@@ -27,7 +28,7 @@
 
 | 段階 | ファイル | 内容 |
 |---|---|---|
-| 生成 | `mainwindowcomposer_create.cpp` | 棋譜の正本（分岐ツリー）・棋譜の文書（`KifuDocument`）とモデル・画面の骨格（`createRecordAndModels`）→ 盤・時計（`createBoard`）→ 棋譜欄・ドックの中身と棋譜の表示・編集（`createPanels`）→ 対局・検討・通信対局の司令塔（`createMatchAndAnalysis`）→ 表示とドック（`createPresentersAndDocks`）→ UI 状態・棋譜のファイル・対局のセッション（`createSessions`）→ 利用者の操作（`createControllers`） |
+| 生成 | `mainwindowcomposer_create.cpp` | 棋譜の正本（分岐ツリー）・棋譜の文書（`KifuDocument`）とモデル・画面の骨格（`createRecordAndModels`）→ 盤・時計（`createBoard`）→ 棋譜欄・ドックの中身と棋譜の表示・編集（`createPanels`）→ 対局・検討・通信対局の司令塔（`createMatchAndAnalysis`）→ 表示とドック（`createPresentersAndDocks`。最後に `createDocks` でドックを作る）→ UI 状態・棋譜のファイル・対局の棋譜の受け手（`MatchRecordSession`）と対局の画面（`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`）（`createSessions`）→ 利用者の操作（`createControllers`） |
 | シグナル接続 | `mainwindowcomposer_wire.cpp` | 棋譜（`connectRecord`）→ 盤（`connectBoard`）→ 対局（`connectGame`）→ 検討・思考・メニュー・通知（`connectAnalysisAndUi`。メニュー・ツールバーの項目は `MenuActionsWiring::wire()` でつなぐ） |
 | 初期表示 | `mainwindowcomposer.cpp` | `finalizeUi()` が盤・棋譜欄・対局者名を表示し、ウィンドウの大きさとドックの配置を復元する |
 
@@ -38,18 +39,18 @@
 
 ## 規則
 
-1. 新しい部品は `MainWindowComponents` にメンバを足し、`mainwindowcomposer_create.cpp` の該当する段階（`createSessions()` など）で1回だけ作る。
+1. 新しい部品は `MainWindowComponents` の該当するサブシステム（`MatchSubsystem` など）にメンバを足し、`mainwindowcomposer_create.cpp` の該当する段階（`createSessions()` など）で1回だけ作る。
 2. 依存は部品のポインタで渡す。`std::function<X*()>` のゲッターや `ensure*` コールバックは使わない。
 3. 動作状態は `AppActivityState` に置く。部品のメンバに状態のコピーを持たない（例: アプリが何をしているかは `AppActivityState::activity()` だけ）。
    状態を変えるのは `AppActivityState::begin()` が返す `ActivityLease` を持つ部品だけで、終えられるのも持ち主だけ
    （別の部品が別の動作を始めると、前の持ち主に `revoked(owner)` が届き、受けた部品は自分の処理を終える）。
    棋譜に付く状態は棋譜の文書 `KifuDocument` が持つ（最後に始めた対局の対局者は `KifuDocument::players()`、
    上書き保存先は `KifuDocument::filePath()` だけ）。
-4. `std::function` は、上位へ問い合わせ・操作を委ねる「フック」にだけ使う（例: `UiStatePolicyManager::Deps::canResumeGame`、
-   `KifuDocument::Hooks::commitPendingEdits`）。部品の取得には使わない。フックには部品の関数をそのまま結び
+4. `std::function` は、上位へ問い合わせ・操作を委ねる「フック」にだけ使う（例: `KifuNavigationController::Guards::canBrowse`、
+   未確定の入力を確定する `PendingDocumentEditors::add()` の commit・hasPending）。部品の取得には使わない。フックには部品の関数をそのまま結び
    （`std::bind`）、合成ルートに判断を書かない（判断が要るなら、それを持つ部品の関数にする。例:
    `OperationPolicy::canBrowseRecord()`・`MatchCoordinator::hasHumanPlayer()`）。司令塔（`MatchCoordinator`・
-   `CsaGameCoordinator`）はフックを持たず、シグナルと `MatchRecordSink`（対局の棋譜の受け手。実体は `GameSession`）で
+   `CsaGameCoordinator`）はフックを持たず、シグナルと `MatchRecordSink`（対局の棋譜の受け手。実体は `MatchRecordSession`）で
    知らせる。棋譜を作ってから動作状態を対局中にし、終局では棋譜を確定してから待機に戻すのも司令塔で、シグナルを
    つないだ順には頼らない。
 5. 層の境界をまたぐときだけ関数で受け取る。例: `AutomationContext` は widgets 層の
@@ -61,12 +62,13 @@
 ## 例外
 
 - 司令塔（`MatchCoordinator`・`CsaGameCoordinator`、P2P対局を含むビルドでは `P2pGameCoordinator` も）は棋譜の受け手の
-  `GameSession` より先に作るので、受け手だけは `createSessions()` で `setRecordSink()` によって渡す。
+  `MatchRecordSession` より先に作るので、受け手だけは `createSessions()` で対局の窓口の組の
+  `GameChannels::setRecordSinkAll()` によってすべての司令塔へ渡す（合成ルートを破棄するときは先に `nullptr` に戻す）。
 - P2P対局（`ENABLE_P2P_PLAY`）の通信プロセス・プレイヤー鍵・保存先を持つ `P2pLobbyService` と、そのウィンドウは、
   利用者が「P2P対局」を開いたときに `P2pGameUiController` が作る（使わない利用者の PC で通信プロセスを動かさない）。
   `--automation` で起動したときは `startAutomationServer()` が `P2pGameUiController::disableForAutomation()` を呼び、作らない。
-- 複数の部品が足す口（`KifuNavigationController::addLeaveGuard()`×2・`KifuDocument::addPendingEditor()`×2）と、
-  ドックの表 `DockRegistry` が作ったドックを受け取る部品（`MenuWindowController::attachDock()`・
-  `JosekiWindowController::attachDock()`）、メニューの項目を作る部品（`DockLayoutManager::setSavedLayoutsMenu()`）は、
-  相手ができあがってから渡す。
+- 複数の部品が足す口（未確定の入力の確定。合成ルートが持つ `PendingDocumentEditors` に、対局情報欄とコメント欄を
+  `connectRecord()` で `add()`×2）と、ドックの表 `DockRegistry` が作ったドックを受け取る部品（`MenuWindowController::attachDock()`・
+  `JosekiWindowController::attachDock()`）は、相手ができあがってから渡す。棋譜を移る前の確認
+  （`KifuNavigationController::Guards`）と保存済みレイアウトのメニュー（`DockLayoutManager` のコンストラクタ）は、作るときに渡す。
 - `AutomationServer` は `--automation` 指定時だけ `startAutomationServer()` で作る。

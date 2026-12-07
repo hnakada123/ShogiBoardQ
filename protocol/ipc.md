@@ -12,7 +12,7 @@
 | `shogiboardq-peer-selftest [試す相手...]`（試験専用バイナリ `peer/selftest`、配布物には含めない） | 権限の制限を掛けてから（Windows では掛かっていることを確かめてから）、禁止した操作を試し、結果を JSON 1行で標準出力に書いて終わる（試験用。6章） |
 | `shogiboardq-peer --version` | 版を1行で書いて終わる |
 
-`--no-loopback` は macOS だけの引数で、引数のどこに置いてもよい（IPC と `--sandbox-self-test` に効く）。loopback への
+`--no-loopback` は macOS だけの引数で、引数のどこに置いてもよい（IPC と自己試験 `shogiboardq-peer-selftest` に効く）。loopback への
 発信をサンドボックスでも止める（6.3節）。対局・UI側は、ローカルのネットワーク（`sbq-local-1`）を使わないときに付ける。
 ほかの OS では受け付けない（終了コード 3）。
 
@@ -27,7 +27,7 @@ Windows では受け付けない（終了コード 3。Windows では、起動�
   環境変数は渡さない（Linux と macOS は空の環境。Windows は、無いとプロセスを作れない `SystemRoot` と `LOCALAPPDATA` だけ）。
   標準入出力と標準エラー以外のファイル記述子・ハンドルを引き継がない
   （Unix は `QProcess::UnixProcessFlag::CloseFileDescriptors`、Windows は `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`）。
-  起動のしかたは `PeerConfinement`（`src/network/p2p/peerconfinement.h`・`peerconfinement_unix.cpp`・`peerconfinement_win.cpp`）の1か所で決める。
+  起動のしかたは `PeerConfinement`（`src/network/p2p/peerconfinement.h`・`peerconfinement_posix.cpp`・`peerconfinement_win.cpp`）の1か所で決める。
 - 通信プロセスは、標準入力を読む前に権限の制限（6章）を掛ける（Windows では、起動する側が掛けた制限を確かめる）。
   掛けられなければ、標準エラーに理由を書いて終了コード 3 で終わる。
 - 標準入力が終端に達したら、直ちに終了する（親の終了）。Linux では親の終了で SIGKILL を受ける設定もする。

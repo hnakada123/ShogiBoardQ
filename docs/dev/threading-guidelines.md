@@ -8,16 +8,21 @@ ShogiBoardQ のマルチスレッド化における設計方針と実装ルー�
 メインスレッド (GUI)
 ├── QWidget / QGraphicsScene / QAbstractItemModel 操作
 ├── シグナル/スロット配線・ユーザー操作の受付
-└── QProcessによる非同期USI通信（started / readyRead / finished とタイマー）
+└── QProcessによる非同期の子プロセス通信（USIエンジン・外部詰将棋エンジン・P2P対局の通信プロセス。
+    started / readyRead / finished とタイマー）
 
-ワーカースレッド (QtConcurrent / QThread)
-├── 棋譜ファイルの読み込み・形式解析・SFEN列と指し手の構築
-├── 既存の定跡処理・外部詰将棋エンジン通信
-└── CPU集約処理（詰将棋探索・候補生成）
+ワーカースレッド (QtConcurrent)
+├── 棋譜ファイルの読み込み・形式解析（KifuLoader）
+├── 定跡ファイルの読み書き・マージ・棋譜からの取り込み（JosekiBookSession）
+├── CPU集約処理（内蔵の詰将棋探索 DualTsumeSearchRunner・TsumeLocalSolver、詰将棋の候補生成・接ぎ木、逆算生成の途中経過の保存）
+└── P2P対局のプレイヤー鍵の暗号化・復号（P2pIdentityStore。Argon2id）
+
+内蔵の証明数探索の常駐スレッド (std::thread。TsumeParallelProofSearch の中だけ)
 ```
 
-- ワーカースレッドはメインスレッドから起動し、結果をシグナルで返す
-- ワーカースレッド同士の直接通信は行わない
+- ワーカースレッドはメインスレッドから起動し、結果を `QFutureWatcher` の知らせで返す
+- ワーカースレッド同士の直接通信は行わない（例外は、1つの探索を分け合う `TsumeParallelProofSearch` の常駐スレッドどうし。11節）
+- 子プロセスとの通信はワーカースレッドで行わない（`QProcess` はすべてメインスレッドで作り、イベントで読み書きする）
 
 ## 2. UIアクセスルール
 
@@ -35,8 +40,8 @@ ShogiBoardQ のマルチスレッド化における設計方針と実装ルー�
 `QProcess` は**生成したスレッドでのみ**操作すること。
 
 - `QProcess` を別スレッドに `moveToThread()` してはならない
-- エンジンI/Oワーカースレッドでは `QProcess` をそのスレッド内で生成・操作する
 - メインスレッドで生成した `QProcess` をワーカーから操作してはならない
+- 今の `QProcess` の持ち主（`EngineProcessManager`・`PeerProcess`）はどれもメインスレッドで作り、待機型の API（`waitForReadyRead` など）を使わずにシグナルとタイマーで進める（10節）
 
 ## 4. スレッド間通信
 
@@ -52,9 +57,9 @@ ShogiBoardQ のマルチスレッド化における設計方針と実装ルー�
 
 ### 禁止パターン
 
-- `QMetaObject::invokeMethod` でのスレッド間呼び出し（デバッグ困難）
+- `QMetaObject::invokeMethod` でのスレッド間呼び出し（デバッグ困難）。例外は、ワーカーの中で動く処理の途中経過の知らせ（`TsumeGeneratorRunner` の接ぎ木の進み具合・見つけた局面）で、`QPointer` と世代の番号を添えて `Qt::QueuedConnection` でメインスレッドへ送り、受ける側が古い世代を捨てる
 - 共有ポインタ経由でのミュータブル状態共有（キャンセル用atomicを除く）
-- `std::thread` の直接使用（Qt のイベントループと統合できない）
+- `std::thread` の直接使用（Qt のイベントループと統合できない）。例外は `TsumeParallelProofSearch` の常駐スレッドで、Qt のオブジェクトに触れず、呼び出したワーカーの中で結果を返す
 
 ## 5. データ受け渡し
 
@@ -74,7 +79,7 @@ void loadInWorker(KifuDocument* document);  // 禁止
 
 - `QString`, `QList`, `QMap` 等の暗黙的共有型はコピーコストが低い
 - 結果もシグナル経由で値として返す
-- 通常の共有ミュータブル状態は禁止。キャンセルフラグと探索スレッド予算のatomicのみ例外とする。
+- 通常の共有ミュータブル状態は禁止。キャンセルフラグと探索スレッド予算のatomic、`TsumeParallelProofSearch` の中で常駐スレッドどうしが分け合う表（排他とatomicで守る）のみ例外とする。
 
 ## 6. stale結果の破棄
 
@@ -83,23 +88,25 @@ void loadInWorker(KifuDocument* document);  // 禁止
 ワーカーとの接続を切り、終わったら自分で消えるようにする（ワーカーは値だけを持つので待たなくてよい）。
 
 ```cpp
-// 止める（詰将棋の TsumeDefenseSearch・TsumeSolutionSearch）
-m_stop->store(true);
-disconnect(m_watcher, nullptr, this, nullptr);
-connect(m_watcher, &QFutureWatcherBase::finished, m_watcher, &QObject::deleteLater);
-m_watcher = nullptr;
+// 止める（詰将棋の TsumeDefenseSearch・TsumeSolutionSearch が使う DualTsumeSearchRunner::cancel()）
+if (m_stop) m_stop->store(true, std::memory_order_relaxed);
+m_stop.reset();
+discardWatcher(m_exactWatcher, this);   // 接続を切り、終わっていれば消し、まだなら終わったら自分で消える
 
-// 結果を受ける
-void onFinished()
+// 結果を受ける（DualTsumeSearchRunner::exactSearchFinished）
+void exactSearchFinished()
 {
-    QFutureWatcher<Result>* watcher = m_watcher;
+    QFutureWatcher<Outcome>* watcher = m_exactWatcher;
     if (!watcher || sender() != watcher) return;   // 止めたジョブの結果は捨てる
-    m_watcher = nullptr;
-    const Result result = watcher->result();
+    m_exactWatcher = nullptr;
+    m_exactResult = watcher->result();
     watcher->deleteLater();
-    // 最新の結果を処理
+    decide();   // 最新の結果を処理
 }
 ```
+
+ワーカーの数だけ監視器を持つ部品（`P2pIdentityStore`）や、知らせの途中経過を受ける部品（`TsumeGeneratorRunner`）は、
+監視器の代わりに世代の番号を結果に入れて、今の世代でない結果を捨てる。
 
 ## 7. キャンセル
 
@@ -119,7 +126,7 @@ for (int i = 0; i < total; ++i) {
 cancel->store(true);
 ```
 
-- `CancelFlag` は `std::shared_ptr<std::atomic_bool>` のエイリアス
+- `CancelFlag` は `std::shared_ptr<std::atomic_bool>` のエイリアス（`src/common/threadtypes.h`。作るのは `makeCancelFlag()`、読むのは `isCanceled()`）
 - ワーカーとリクエスト側で共有する
 
 ## 8. connect() ルール
@@ -150,10 +157,10 @@ connect(worker, &Worker::resultReady,
 ## 10. 棋譜読み込みとUSIの非同期経路
 
 - GUIのファイル選択・貼り付けは `KifuLoader::loadFileAsync/loadTextAsync` を使う。
-- `KifuLoadParser` は入力とキャンセルフラグだけを受け取り、値（`KifuLoadResult`）として結果を返す。分岐ツリーの作り直しは `KifuLoader` がGUIスレッドで行い（`KifuBranchTreeBuilder`）、棋譜欄・盤などの表示はツリーの変更を受けて各部品がGUIスレッドで合わせる。
+- `KifuLoadParser` は入力とキャンセルフラグだけを受け取り、値（`KifuLoadResult`）として結果を返す。分岐ツリーの作り直しは `KifuLoader` がGUIスレッドで `KifuDocument::replaceWithRecord()` を呼んで行い（ツリーを組むのは `KifuBranchTreeBuilder`）、棋譜欄・盤などの表示はツリーの変更を受けて各部品がGUIスレッドで合わせる。
 - 読み込みの置換・中止では旧watcherを切り離し、古い結果を反映しない。貼り付けたテキストは一時ファイルを作らず、テキストのまま解析する。変換器内部の解析中は強制停止せず、処理の境界でキャンセルを確認する。
 - 通常のGUI対局・解析とCLI解析ジョブは非同期USI初期化を使う。`usiok` と `readyok` はそれぞれタイマーで監視し、初期化完了まで探索要求を保留する。
-- 対局の着手は `matchMoveReady` で適用する。先読み不一致時は `stop` の応答を回収してから新しい `go` を送る。即指しの `stop` と要求のキャンセルは区別する。
+- 対局の着手は `Usi::matchMoveReady`（`UsiMatchHandler::moveReady`）で適用する。先読み不一致時は `UsiEngineSession::search` に頼み直し、`stop` の応答を回収（結果は捨てる）してから新しい `go` を送る。即指しの `stop` と要求のキャンセルは区別する（`UsiEngineSession::stop()` と `cancelSearch()`）。
 - 終了は `quit → terminate → kill` をタイマーで進める（`EngineProcessManager::stopProcessAsync()`。呼び出し元を破棄した後もイベント駆動で完了させる）。応答を待ってイベントループを止める待機型APIは使用しない。
 
 ## 11. 内蔵詰将棋探索のスレッド予算
@@ -162,7 +169,10 @@ Hayanagiの既存の並列探索を使い、OpenMPは追加しない。
 `TsumeThreadBudget` は同時実行中の探索間で追加スレッドを共有する。追加分の上限は
 `clamp(idealThreadCount / 2, 1, 4) - 1` 本で、各探索の呼出元ワーカー1本は別に存在する。
 候補選別は外部エンジンとの同時実行を考慮して1探索あたり最大2本、局面評価・解答対局は最大4本とする。
-外部USIエンジン自身のThreads設定は変更しない。
+証明数探索（df-pn）は、アプリ全体で1つの常駐プール `TsumeParallelProofSearch::acquireSharedPool()`（`clamp(idealThreadCount / 2, 1, 4)` 本の `std::thread`）を共有する。
+別の探索がプールを使っていれば（15ms 待って空かなければ）、待たずに呼び出したワーカーの中の単独の探索に戻る。
+反復深化と証明数探索を同時に動かす `DualTsumeSearchRunner` は、証明数探索の側を共有の `QThreadPool`（`sharedProofPool()`。`clamp(idealThreadCount / 2, 2, 4)` 本）で動かす。
+対局・検討などで使う外部USIエンジン自身のThreads設定は変更しない。例外は詰将棋の判定・生成・検証で使う詰みエンジンで、最短手数の確認に要るオプションと一緒に Threads=1 を送る（KomoringHeights 1.1.0 は複数スレッドだと同じ局面への答えがぶれるため。`TsumeMateEngineClient::requiredOptions()`。CLI の verify-tsume・generate-tsume も同じ）。
 
 ### 動作確認と計測
 

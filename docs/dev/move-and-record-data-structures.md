@@ -16,10 +16,10 @@ USI の指し手と1対1の値型と、座標・表記の対応表は1か所に�
 | `BoardCoordinates` | `src/core/boardcoordinates.h` | 盤面表示の座標（1始まり、駒台は筋10・11、駒箱は筋12）と駒・`UsiMove` の対応。駒台の段と駒の並びはここだけで決める |
 | `Position::apply()` / `Position::sfenAfter()` | `src/core/shogiposition.cpp` | `UsiMove` を局面の値に適用する（合法性は見ない）。読み筋の漢字化・1手の再生（`sfenAfter()`）・棋譜の読み込み（`KifLineBuilder`）と書き出しが使う。駒打ちの扱いは `DropRule`（`RequireHand`・棋譜の読み込み用の `Lenient`） |
 | `ShogiBoard::replacePosition()` | `src/core/shogiboard.cpp` | 表示の盤の局面を置き換え、変わったマス・駒台・手番だけを知らせる。対局の着手（`GameBoard::commitMove()`）と局面編集の操作（`PositionEditRules`）が、次の局面を `Position` で作って渡す |
-| `MoveRecord::play()` | `src/kifu/moverecord.h` | 局面で手番の側が手を指し、指した手の棋譜の1行（`RecordEntry`。表記は `KifMoveText::format()`）を作る。棋譜の読み込み（`KifLineBuilder::addMove()`）と対局の着手（`GameBoard::commitMove()`）で共通 |
+| `MoveRecord::play()` | `src/kifu/model/moverecord.h` | 局面で手番の側が手を指し、指した手の棋譜の1行（`RecordEntry`。表記は `KifMoveText::format()`）を作る。棋譜の読み込み（`KifLineBuilder::addMove()`）と対局の着手（`GameBoard::commitMove()`）で共通 |
 | `GameBoard::applyMove()` | `src/game/gameboard.cpp` | 対局で指す。エンジンの手は合法手か確かめ、反則手は盤を変えずに断る（`std::nullopt`）。通信対局の手（サーバーが裁定する）は `applyRecordedMove()`、盤のクリック操作は盤の操作の `BoardInteractionController::moveFromClick()` が成りを選ばせて手にしてから `applyMove()` を通る。どれも指した手を `RecordEntry`（4.4）で返す |
 | `ShogiNotation` | `src/core/shoginotation.h` | 全角の筋・漢数字の段、駒の名前（指し手用は成香・成桂・成銀を2文字、局面図用は杏・圭・全）、CSA の駒種 |
-| `KifMoveText::format()` | `src/kifu/formats/kifmovetext.h` | 「▲７六歩(77)」「△同　銀(31)」「▲５五角打」の形の指し手。対局の棋譜・棋譜の読み込み（全形式。`KifLineBuilder` が指し手から作る）・通信対局・定跡・詰将棋の読み筋が使う |
+| `KifMoveText::format()` | `src/kifu/model/kifmovetext.h` | 「▲７六歩(77)」「△同　銀(31)」「▲５五角打」の形の指し手。対局の棋譜・棋譜の読み込み（全形式。`KifLineBuilder` が指し手から作る）・通信対局・定跡・詰将棋の読み筋が使う |
 | `KifLineBuilder` | `src/kifu/formats/kiflinebuilder.h` | 棋譜の読み込みで1本の手順（`RecordLine`）を組み立てる（全形式で共通。9.3）。手を指したその場で局面を進めて `RecordEntry` を作る |
 | `UsiPosition` | `src/core/usiposition.h` | エンジンに探索させる局面（開始局面・指し手の列・指した後の局面・直前の手）。`command()` が position コマンドを作り、`RecordLine::usiPosition()` が手順から作る |
 
@@ -48,11 +48,11 @@ CSA の読み込み（`CsaLexer`）も、開始局面（PI・P1〜P9・P+/P-・0
 読み筋（`PvText::play`）も、思考を始めた局面（`ThinkingInfoFormatter::setSearchPosition` が探索の `UsiPosition` から決める）を
 `Position` にして info 行ごとに指し手を進め、指せた手（指した側・動かした駒）を値で持つ。表記は `KifuPresentation::pv` が `KifMoveText::append` で書く。
 読み筋の最初の手の「同」の基準は、探索の局面に至った手（`UsiPosition::lastMove()`。先読み中は予想した相手の手）の移動先である。
-詰将棋の局面生成（`TsumeshogiPositionGenerator`）と駒を1枚除く処理（`TsumeCandidateJob`）も `Position` で局面を持つ。
+詰将棋の局面生成（`TsumeshogiPositionGenerator`）も `Position` で局面を持つ（候補局面の駒の移動・追加・削除 `TsumePositionEdits` と逆算生成は、探索と同じ Hayanagi の `shogi::Position` を直接使う）。
 
 2つの局面の差分から手を求める処理は無い。読み筋の盤の読み筋の値（`PvLine`、`src/dialogs/pvline.h`）は、開始局面では至った手（`PvLine::setArrival()`。分からなければ強調しない）、読み筋の手を指した後の局面では指した手そのものから強調する（`PvLine::highlight(ply)`。駒打ちの移動元は打った側の駒台）。
 棋譜をたどるときの盤のハイライト（`BoardSyncPresenter`）は、表示中のノードの指し手（`KifuBranchNode::move()`）から求める（6.5.2）。
-対局で次の手の「同」の基準は、対局の手順の最後の手の移動先（`MatchCoordinator::lastMoveDestination()` = `RecordLine::destinationOf(currentPly())`）から決め、指すたびに `GameBoard` に渡す。待った（`MatchCoordinator::undoTwoPlies()`）や中断の再開の後も、手順から導くので写しを直す処理は無い。
+対局で次の手の「同」の基準は、対局の手順の最後の手の移動先（`MatchCoordinator::lastMoveDestination()` = `LiveMatchDriver::lastMoveDestination()` = `RecordLine::destinationOf(currentPly())`）から決め、指すたびに `GameBoard` に渡す。待った（`MatchCoordinator::undoTwoPlies()`）や中断の再開の後も、手順から導くので写しを直す処理は無い。
 
 ---
 
@@ -142,7 +142,7 @@ capturedPiece: Piece::None         // 取った駒なし（打ちなので）
 
 ### 2.1 KifuBranchNode（ノード）
 
-**ファイル**: `src/kifu/kifubranchnode.h`
+**ファイル**: `src/kifu/model/kifubranchnode.h`
 
 棋譜の1手（または開始局面）を表すノード。N 分木の各頂点。
 
@@ -208,7 +208,7 @@ enum class TerminalType {
 
 ### 2.3 KifuBranchTree（ツリー）
 
-**ファイル**: `src/kifu/kifubranchtree.h`
+**ファイル**: `src/kifu/model/kifubranchtree.h`
 
 N 分木全体を管理するデータモデル。ルートノードからの木構造と、`nodeId → ノード` の逆引きハッシュを保持する。
 本体のコードが手を足すのは `addRecord(parent, RecordEntry)` だけである（棋譜の読み込み・対局・盤上の変化）。
@@ -336,15 +336,19 @@ public:
     void refreshAll();                                  // 全行を描き直す（表記の変更・分岐の印の変化）
 
 private:
+    struct Row {
+        int nodeId = -1;                     // 行のノード ID
+        NotationTextCache<1> moveText;       // 表記のキャッシュ（KifuPresentation::revision() ごと）
+    };
     const KifuBranchTree* m_tree = nullptr;
-    QList<int> m_nodeIds;   // 行のノード ID（行0は開始局面）
+    QList<Row> m_rows;      // 行（行0は開始局面）
     int m_currentRow = -1;
 };
 ```
 
 - **行番号**: 行0 = 開始局面、行 n = n 手目（行番号＝手数）。終局の行（投了・中断など）も1行になる
 - `setPath()`: 今の行と先頭が同じ部分は残し、違う部分だけ削って足す（対局で1手指すたびに全行を並べ直さない）
-- 指し手の列は、手数・指し手の表記（`KifuPresentation::moveLabel()`。表記の設定で作り直す）と、
+- 指し手の列は、手数・指し手の表記（`KifuPresentation::numberedLabel()` に `nodeLabel()` を渡して作り、行の `NotationTextCache` に覚える）と、
   分岐のある手（親の子が2つ以上）の印 `+`（`KifuPresentation::branchMark()`）。分岐のある手の行は背景をオレンジ系にする
 - どの手順を出すかは `KifuDisplayPresenter`（6.4）が決める
 
@@ -364,8 +368,12 @@ public:
     void refreshAll();                    // 全行を描き直す（表記の変更）
 
 private:
+    struct Row {
+        int nodeId = -1;
+        NotationTextCache<1> moveText;
+    };
     const KifuBranchTree* m_tree = nullptr;
-    QList<int> m_nodeIds;
+    QList<Row> m_rows;
     bool m_backToMain = false;
     int m_currentRow = -1;
 };
@@ -437,17 +445,17 @@ class KifuNavigationState : public QObject {
 | 対局の開始 | `LiveGameSession::startFromNode()`（対局を始めた局面のノードへ `resetToNode()`） |
 | 対局の着手・終局 | `LiveGameSession::appendRecord()`（足した行のノードへ `setCurrentNode()`） |
 | 待った | `LiveGameSession::undoMoves()`（戻した局面のノードへ） |
-| 待機中に盤で指した変化 | `BranchTreeEditController::recordBoardMove()`（指した手のノードへ `resetToNode()`） |
+| 待機中に盤で指した変化 | `BranchTreeEditController::recordMove()`（指した手のノードへ `resetToNode()`） |
 | 分岐の並べ替え・削除 | `BranchTreeEditController::apply()`（表示中の手のまま。削除する範囲にあれば削除する手の直前へ） |
 | 棋譜の読み込み・新規・局面編集 | ツリーを作り直すと表示中のノードが消えるので、`KifuNavigationState::onTreeChanged()` が開始局面へ戻す |
-| 中断した対局の再開 | `GameSession::resumeInterruptedGame()`（中断した手の直前のノードへ `resetToNode()`） |
+| 中断した対局の再開 | `LocalGameUiController::resumeInterruptedGame()`（中断した手の直前のノードへ `resetToNode()`） |
 
 ### 4.4 棋譜の正本と手順の値（RecordLine / RecordEntry）
 
 棋譜の正本は、分岐ツリー（`KifuBranchTree`）とそのカーソル（`KifuNavigationState`）である。
-ほかの機能が手順を使うときは、局面列や指し手列を別々の一覧から探さずに、`RecordLine`（`src/kifu/recordline.h`、ヘッダーだけ）を受け取る。
+ほかの機能が手順を使うときは、局面列や指し手列を別々の一覧から探さずに、`RecordLine`（`src/kifu/model/recordline.h`、ヘッダーだけ）を受け取る。
 
-棋譜の1行は `RecordEntry`（`src/kifu/recordentry.h`）で表す。指した手と終局の行のどちらにも使い、
+棋譜の1行は `RecordEntry`（`src/kifu/model/recordentry.h`）で表す。指した手と終局の行のどちらにも使い、
 分岐ツリーのノード（2.1）・対局（`MatchCoordinator`）・棋譜の読み込み（`RecordLine`、9.1）が同じ型で受け渡す。
 手順の型は `RecordLine` の1つで、棋譜の読み込みの本譜・変化、書き出し、表示中の手順、対局の手順のすべてに使う（文字列で1行を持つ別の型は無い）。
 
@@ -592,7 +600,7 @@ CommentController::onCommentUpdated(moveIndex, text)
 書き出しは分岐ツリーを直接読む。CSA・USI は本譜（`KifuBranchTree::mainLine()`、USI は `mainRecordLine().usiMoves()`）、
 USEN は本譜と各ライン（`allLines()`）のノードの指し手から書く。
 形式をまたいで共有する部品: KIF・KI2 の先頭（文字コード宣言・対局情報・盤面図）は `KifExporter::appendHeaderLines()`、USEN の符号（指し手の3文字・開始局面・手順）は読み込みと書き出しで `UsenCodec`（`src/kifu/formats/usencodec.h`）、USI の position 文字列は `UsiPosition::commandFor(startSfen, moves)`（`UsiPosition::command()` と共有）。
-「USI形式（現在の指し手まで）」のコピーは、`KifuFileController`（`src/ui/coordinators`）が表示中の手順（`KifuNavigationState::selectedPath()`）を
+「USI形式（現在の指し手まで）」のコピーは、`KifuClipboardController`（`src/ui/controllers`）が表示中の手順（`KifuNavigationState::selectedPath()`）を
 表示中の手数で切り、`KifuBranchTree::toRecordLine()` にして指し手を取る。
 
 ---
@@ -638,7 +646,7 @@ KifuNavigationState::setCurrentNode() / resetToNode() / goToRoot()
              └─→ AnalysisSession::followDisplayedPosition()  検討中のエンジンの局面
 ```
 
-`KifuNavigationController` は表示を更新しない。プログラムからの移動（`goToNode()`・`goToLine()`・`goForward()` など）は確認を通さない。
+`KifuNavigationController` は表示を更新しない。プログラムからの移動（`goToNode()`・`goToPlyOnLine()`・`goForward()` など）は確認を通さない。
 ツリーの変更も同じ経路で届く。`KifuBranchTree` の構造の変更の知らせを受けた `KifuNavigationState::onTreeChanged()` が、
 表示中のノードが消えていれば開始局面へ戻り、構造が変わっていれば `changed()` を出す（4.2）。
 分岐ツリー欄（`BranchTreeView`）と棋譜欄の分岐の印（`KifuDisplayPresenter::refreshBranchMarks()`）は、ツリーの知らせを直接受けて描き直す。
@@ -680,7 +688,7 @@ KifuNavigationState::setCurrentNode() / resetToNode() / goToRoot()
 4. 以降は 6.3.1 の手順4と同じ
 ```
 
-対局中は棋譜欄・ナビゲーションボタン・分岐ツリーのクリックを無効にする（`UiStatePolicyManager` の `WidgetNavigation`・`WidgetBranchTree`。ナビゲーションボタンは `KifuNavigationController::setStepActionsEnabled()` で局面送りの QAction ごと無効にする）。
+対局中は棋譜欄・ナビゲーションボタン・分岐ツリーのクリックを無効にする（`UiStatePolicyManager` の `WidgetNavigation`。棋譜欄・分岐候補欄・評価値グラフ・分岐ツリー欄・定跡を外れた手をまとめて切り替える。ナビゲーションボタンは `KifuNavigationController::setStepActionsEnabled()` で局面送りの QAction ごと無効にする）。
 表示中の手は `LiveGameSession` が最新手に合わせる（8.6）。
 `KifuDisplayPresenter::refresh()` が行を足し削りして選択を合わせる間は選択モデルのシグナルを止めるので、表示の更新が利用者の操作として扱われることはない。
 
@@ -767,7 +775,7 @@ KifuNavigationState::setCurrentNode() / resetToNode() / goToRoot()
 
 `refresh()` は `KifuNavigationState::changed()` と `LiveGameSession::activeChanged()`（対局の開始・終了）で呼ばれ、
 移るのをやめたとき（`KifuNavigationController::navigationRejected`）にも強調を戻すために呼ばれる。
-表記・言語を変えたときは `refreshLabels()` が全行と分岐ツリーの手の表記（`BranchTreeView::refreshLabels()`）を描き直す。
+表記・言語の変更は、アプリを再起動して反映する（`LanguageController::restartNotice()`）。行の表記はモデルが `NotationTextCache` に `KifuPresentation::revision()` ごとに覚える。
 
 ### 6.5 データ一元管理の保証
 
@@ -814,7 +822,7 @@ KifuNavigationState::setCurrentNode() / resetToNode() / goToRoot()
 **読み取り**: 4つのGUI部品はいずれも KifuBranchTree のノードからデータを読み取る。棋譜欄・分岐候補欄のモデルは行のノード ID だけを持ち、表示のたびにノードを読む。分岐ツリー欄は構造が変わったときに描き直し、将棋盤はノードの SFEN を使う。GUI部品が指し手や表記の写しを長期保持することはない。
 
 **書き込み**: コメント・しおりの編集は KifuDocument 経由で行われ、表示中の手のノードに書いたあと、変更シグナルで棋譜欄の行とコメント欄を更新する（セクション5.2）。
-対局の指し手は、`MatchCoordinator` が確定した行（`RecordEntry`）を棋譜の受け手（`MatchRecordSink`。実体は `GameSession`）に渡し、
+対局の指し手は、`MatchCoordinator` が確定した行（`RecordEntry`）を棋譜の受け手（`MatchRecordSink`。実体は `MatchRecordSession`）に渡し、
 `LiveGameSession::appendRecord()` が `KifuBranchTree::addRecord()` でツリーにノードを追加する（8.6）。
 
 **ナビゲーション**: KifuNavigationState が「どのラインのどの手にいるか」を一元管理する。GUI部品は自身の位置状態を持たず、ナビゲーション操作はすべて KifuNavigationController → KifuNavigationState → `changed()` → 各GUI部品の経路で反映される。
@@ -1002,13 +1010,13 @@ URL セーフな短い文字列で棋譜を表現。分岐対応。
 
 ### 8.2 棋譜読み込み後、途中局面から対局した場合
 
-`GameSession::startGameFromDialog()` は、表示中の手順（`KifuNavigationState::currentRecordLine()`）と表示中のノードIDを
+`LocalGameUiController::startGameFromDialog()` は、表示中の手順（`KifuNavigationState::currentRecordLine()`）と表示中のノードIDを
 `GameStartRequest` に入れて `GameStartOptionsBuilder::plan()` に渡す。`plan()` は手順を表示中の手数で切り（`RecordLine::upTo()`）、
 その局面を検証（`validatePosition()`。玉の数と `PositionValidator` の検査）してから、開始の計画（`GameStartPlan`）を返す。
 計画の `preparation` は `GameStartPreparation::Mode::CurrentPosition` と開始ノードIDを持つ。
 検証に失敗した場合は計画を作らず、棋譜・時計・セッションを変更しない。
 
-`GameSession::startGame()` は `SessionResetCoordinator::prepareGameStart()` で棋譜を整える。ツリーは作り直さず、
+`LocalGameUiController::startGame()` は `SessionResetCoordinator::prepareGameStart()` で棋譜を整える。ツリーは作り直さず、
 開始ノードが終局の行なら直前の手から始める（中断の行で子が無ければ消す）。評価値グラフは開始する手数まで残し、
 `LiveGameSession::startFromNode()` でそのノードからライブ対局を始める（表示中の手がそのノードになり、棋譜欄はそこまでの手順になる）。
 開始ノードがもう無いときは何も変えずに失敗する（別の分岐や同じSFENの局面を探し直さない）。
@@ -1025,7 +1033,7 @@ SFENの手数欄とツリー上の手数も混同しない。
 持ち時間は対局の開始で一度だけ時計に設定し（`MatchCoordinator::start()` が `MatchStartOptions::time` から）、
 `KifuDocument::beginMatch()` が対局者を記録し、対局情報に持ち時間・開始日時を書く。`TimeDisplayPresenter` は時計の残り時間を表示するだけにする。
 
-連続対局の次局（`GameSession::startNextGame()`）は、`SessionResetCoordinator::resetToNewRecord()` で独立した棋譜にしてから同じ手順で始める。
+連続対局の次局（`LocalGameUiController::startNextGame()`）は、計画の `preparation` を `GameStartPreparation::Mode::NewGame`（1局目を始めた局面）にしてあるので、同じ `startGame()` の `prepareGameStart()` が独立した棋譜にしてから始める。
 「新規」（`MainWindowActions::startNewRecord()`）は `resetToNewRecord()` で平手の開始局面だけの棋譜にし、ライブ対局を始めない。
 共有SFENや文字列の特殊値から新規対局・途中再開・リセットを推測する処理はない。
 
@@ -1049,19 +1057,20 @@ root → 1手目 → ... → 20手目 → 21手目(前回本譜) → ... → 80�
 ```
 前提: 直接対局（8.3）で6手目まで進んだ後、待った（2手戻し）をして別の手を指した。
 
-1. メニュー「待った」→ GameSession::undoTwoMoves()
-   → MatchCoordinator::undoTwoPlies()
-      ├─ 終局後・手順が2手未満・人間の手番でない・棋譜の受け手が戻せない
-      │  （MatchRecordSink::canUndoRecords(2)）ときは何もしない
-      ├─ 盤を4手目の後の局面（record().sfenAt(4)）に戻し、「同」の基準
-      │  （record().destinationOf(4)）を合わせる。対局の手順の末尾2手を取り除き、時計を戻す
-      ├─ MatchRecordSink::undoRecords(2) → GameSession::undoRecords(2)
+1. メニュー「待った」→ LocalGameUiController::undoTwoMoves()
+   → MatchCoordinator::undoTwoPlies()（終局後・人間の手番でないときは何もしない）
+   → LiveMatchDriver::undoPlies(2)
+      ├─ 手順が2手未満・棋譜の受け手が戻せない（MatchRecordSink::canUndoRecords(2)）ときは何もしない
+      ├─ 盤を4手目の後の局面（record().sfenAt(4)）に戻し、対局の手順の末尾2手を取り除いて
+      │  「同」の基準（lastMoveDestination()）を合わせ、時計を戻す（ShogiClock::undoPlies(2)）
+      ├─ MatchRecordSink::undoRecords(2) → MatchRecordSession::undoRecords(2)
       │    → LiveGameSession::undoMoves(2)
-      │       ├─ m_liveParent を4手目のノードへ戻す（5・6手目のノードは残す）
+      │       ├─ m_liveParentId を4手目のノードへ戻す（5・6手目のノードは残す）
       │       ├─ 5手目のノードを m_undoneNodeIds に記録（このセッションで追加したノードの場合のみ）
       │       └─ KifuNavigationState::setCurrentNode(4手目のノード)
       │            → changed() で棋譜欄（4手目まで）・盤・コメント欄などが合わせる
-      └─ emit movesUndone(4) → EvaluationGraphPresenter::trimToPly(4)
+      └─ （司令塔に戻り）エンジンの先読みを捨てさせ（MatchEngineSeat::forgetPonder()）、
+         emit movesUndone(4) → EvaluationGraphPresenter::trimToPly(4)
    （未保存の印は付けない。取り消した手は対局でツリーに足したノードなので、ツリーの revision が進んでいて未保存になっている）
 
 2. 別の5手目を指す
@@ -1084,9 +1093,9 @@ root → 1手目 → ... → 4手目 → 5手目(指し直し) → ... → 8手�
 
 以前の棋譜から再利用した手（8.2・8.4で既存ノードに合流した手）を取り消した場合は記録しないため、以前の本譜の並びは変わらない。
 棋譜欄は対局中、開始局面から最新手までを表示し、分岐のある手には「+」を付ける（`KifuRecordListModel` がノードの親の子の数から決める）。
-終局すると動作状態は待機中（`AppActivityState::Activity::Idle`）に戻り、盤上で指した手は `OperationPolicy::isHumanTurnNow()`
-（→ `OperationPolicy::canEditRecord()`。ライブ対局が終わっていれば受け付ける）で受け付け、
-`BoardMoveController::playMove()` から `BranchTreeEditController::recordBoardMove()` が表示中の手の次の手（変化）として分岐ツリーに加える。
+終局すると動作状態は待機中（`AppActivityState::Activity::Idle`）に戻り、盤上で指した手は盤の手の行き先 `OperationPolicy::boardInput()` が
+`BoardInput::Variation`（棋譜を変えてよい `canEditRecord`。ライブ対局が終わっていれば受け付ける）のときに受け付け、
+`BoardMoveController::playUsiMove()` から `BranchTreeEditController::recordMove()` が表示中の手の次の手（変化）として分岐ツリーに加える。
 続きを対局として指すときは、8.4 のように「現在の局面」から対局を開始する。
 
 ### 8.6 ツリーへの追加と通知
@@ -1110,7 +1119,7 @@ root → 1手目 → ... → 4手目 → 5手目(指し直し) → ... → 8手�
 
 ### 9.1 KifParseResult / KifVariation / KifuParseOutcome
 
-**ファイル**: `src/kifu/kifparsetypes.h`
+**ファイル**: `src/kifu/model/kifparsetypes.h`
 
 KIF/KI2/CSA 等の棋譜を読み込んだときのパース結果を格納する中間構造。手順は `RecordLine`（4.4）で持ち、読み込み用の別の手順の型は無い。
 
@@ -1159,7 +1168,7 @@ struct KifuParseOutcome {              // 形式ごとの parse() が返す1回�
 
 ### 9.2 KifGameInfoItem
 
-**ファイル**: `src/kifu/kifparsetypes.h`
+**ファイル**: `src/kifu/model/kifparsetypes.h`
 
 KIF ヘッダの「キーワード：内容」ペア。
 

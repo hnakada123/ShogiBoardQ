@@ -36,7 +36,7 @@ shogiboardq_mcp（Python, 公式 mcp SDK）           mcp/shogiboardq_mcp/
 shogiboardq-cli            ShogiBoardQ --automation
 （QApplication offscreen）  （GUI 本体。src/automation/ のサーバーが受け付ける）
    │                        │
-   └── 共通の非 GUI クラス ──┘  src/headless/ の部品、kifu/formats、engine/UsiEngineSession・MateOracle、analysis/Tsume*
+   └── 共通の非 GUI クラス ──┘  src/headless/ の部品、kifu/formats、engine/UsiEngineSession・MateOracle、analysis/、tsume/
 ```
 
 | 層 | 役割 | 実装 |
@@ -80,34 +80,34 @@ shogiboardq-cli            ShogiBoardQ --automation
 
 ### 段階 2（自動化 API 経由）
 
-| ツール | 内容 | 主な引数 | JSON-RPC メソッド |
-|---|---|---|---|
-| `get_app_state` | UI 状態（`idle`・`game`・`analysis`・`consideration`・`tsume_search`・`position_edit`・`csa_connected`・`csa_game`）、プレイモード、現在手数、棋譜ファイル名、未保存の有無、開いているダイアログ | なし | `app.state` |
-| `get_position` | 現在局面の SFEN と開始局面からの USI 手順 | なし | `position.get` |
-| `set_position` | SFEN で局面を設定 | `sfen`、`discard_unsaved` | `position.set` |
-| `load_kifu` | 棋譜ファイル（または文字列）を読み込む | `path` または `text`、`discard_unsaved` | `kifu.load` |
-| `save_kifu` | 棋譜を保存（形式は拡張子で決定） | `path`、`overwrite` | `kifu.save` |
-| `get_kifu` | 現在の棋譜（表示中の手順の構造化リスト、または形式指定のテキスト） | `format`、`line`、`from_ply`、`max_moves`、`max_chars` | `kifu.get` |
-| `goto_ply` | 指定手数へ移動 | `ply` | `kifu.goto` |
-| `list_actions` | `trigger_action` で実行できる動作の一覧（有効・チェック状態付き） | なし | `action.list` |
-| `trigger_action` | `QAction` の objectName を許可リスト内で実行（応答後に実行するのでモーダルダイアログでも返る） | `name` | `action.trigger` |
-| `click_board_square` | 盤面・駒台・駒箱へマウスクリックを送る（回転に依存しない論理座標） | `target`、`file`、`rank`、`button` | `board.click` |
-| `click_dialog_button` | ダイアログのボタンを押す。問題カード・成り選択にも対応 | `target`、`widget` または `text`、`index` | `dialog.clickButton` |
-| `list_docks` | 非表示を含む全ドックの配置・タブ・表示領域・固定状態 | なし | `dock.list` |
-| `configure_dock` | 表示、閉じる、浮動化、四方向配置、タブ化、タイトルバードラッグ | `widget`、`operation`、`area?`、`relative_to?`、`geometry?`、`x?`、`y?` | `dock.configure` |
-| `capture_screenshot` | メインウィンドウまたは指定ダイアログを PNG 保存 | `target`、`output_dir` | `screenshot.capture` |
-| `list_dialogs` | 開いているトップレベルウィンドウ／ダイアログ | なし | `dialog.list` |
-| `close_dialog` | ダイアログを閉じる（`QDialog::reject`）。エラーのメッセージボックスの片付けにも使う | `target` | `dialog.close` |
-| `get_widget_text` | ダイアログ（`target` 省略時はメインウィンドウ）内のラベル・入力欄・テーブル内容 | `target`（既定 `main`）、`widget`、`max_rows`、`max_widgets`、`include_children` | `widget.text` |
-| `set_widget_value` | コンボ・スピン・スライダー・チェック・グループ・リスト・タブ・色・テキスト欄の変更。単一行入力は `submit=true` で Enter も送信 | `target`、`widget`、`value`、`submit?` | `widget.setValue` |
-| `list_menu_actions` / `select_menu_action` | 定跡・局面集の履歴、定跡マージ、保存済みレイアウトの動的メニュー | `target?`、`widget`、選択時 `path` | `menu.items` / `menu.select` |
-| `menu_favorites` | お気に入りの取得、登録・解除・並べ替えと保存 | `actions?`（省略時は取得） | `menu.favorites` |
-| `click_branch_node` | 分岐ツリーのノードへ移動 | `target?`、`widget`、`id` | `branch.click` |
-| `get_clipboard` | クリップボードのテキストと画像の有無・サイズ（ほかのアプリと共有するので、汎用GUI操作と同じく `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` が要る） | `max_chars` | `clipboard.get` |
-| `edit_table_cell` | 編集可能なテーブルセルに入力し、必要に応じて確定 | `target?`、`widget`、`row`、`column`、`text`、`commit?` | `widget.editCell` |
-| `show_dock` | ドックを出して前面にする（別のドックの後ろのタブも） | `widget` | `widget.showDock` |
-| `click_widget` | ボタンを通常のシグナルでクリックする（メインウィンドウ・ダイアログ） | `target?`、`widget` | `widget.click` |
-| `click_table_cell` | 表のセルを通常のマウス入力でクリックする（行・列は0始まり） | `target?`、`widget`、`row`、`column` | `widget.clickCell` |
+| ツール | 内容 | 主な引数 | JSON-RPC メソッド | 制限モード |
+|---|---|---|---|---|
+| `get_app_state` | UI 状態（`idle`・`game`・`analysis`・`consideration`・`tsume_search`・`position_edit`・`csa_connected`・`csa_game`・`p2p_connected`・`p2p_game`）、プレイモード、現在手数、棋譜ファイル名、未保存の有無、開いているダイアログ | なし | `app.state` | 使える |
+| `get_position` | 現在局面の SFEN と開始局面からの USI 手順 | なし | `position.get` | 使える |
+| `set_position` | SFEN で局面を設定 | `sfen`、`discard_unsaved` | `position.set` | 使える |
+| `load_kifu` | 棋譜ファイル（または文字列）を読み込む | `path` または `text`、`discard_unsaved` | `kifu.load` | 使える |
+| `save_kifu` | 棋譜を保存（形式は拡張子で決定） | `path`、`overwrite` | `kifu.save` | 使える |
+| `get_kifu` | 現在の棋譜（表示中の手順の構造化リスト、または形式指定のテキスト） | `format`、`line`、`from_ply`、`max_moves`、`max_chars` | `kifu.get` | 使える |
+| `goto_ply` | 指定手数へ移動 | `ply` | `kifu.goto` | 使える |
+| `list_actions` | `trigger_action` で実行できる動作の一覧（有効・チェック状態付き） | なし | `action.list` | 使えない |
+| `trigger_action` | `QAction` の objectName を許可リスト内で実行（応答後に実行するのでモーダルダイアログでも返る） | `name` | `action.trigger` | 使えない |
+| `click_board_square` | 盤面・駒台・駒箱へマウスクリックを送る（回転に依存しない論理座標） | `target`、`file`、`rank`、`button` | `board.click` | 使えない |
+| `click_dialog_button` | ダイアログのボタンを押す。問題カード・成り選択にも対応 | `target`、`widget` または `text`、`index` | `dialog.clickButton` | 使えない |
+| `list_docks` | 非表示を含む全ドックの配置・タブ・表示領域・固定状態 | なし | `dock.list` | 使えない |
+| `configure_dock` | 表示、閉じる、浮動化、四方向配置、タブ化、タイトルバードラッグ | `widget`、`operation`、`area?`、`relative_to?`、`geometry?`、`x?`、`y?` | `dock.configure` | 使えない |
+| `capture_screenshot` | メインウィンドウまたは指定ダイアログを PNG 保存 | `target`、`output_dir` | `screenshot.capture` | 使えない |
+| `list_dialogs` | 開いているトップレベルウィンドウ／ダイアログ | なし | `dialog.list` | 使えない |
+| `close_dialog` | ダイアログを閉じる（`QDialog::reject`）。エラーのメッセージボックスの片付けにも使う | `target` | `dialog.close` | 使えない |
+| `get_widget_text` | ダイアログ（`target` 省略時はメインウィンドウ）内のラベル・入力欄・テーブル内容 | `target`（既定 `main`）、`widget`、`max_rows`、`max_widgets`、`include_children` | `widget.text` | 使えない |
+| `set_widget_value` | コンボ・スピン・スライダー・チェック・グループ・リスト・タブ・色・テキスト欄の変更。単一行入力は `submit=true` で Enter も送信 | `target`、`widget`、`value`、`submit?` | `widget.setValue` | 使えない |
+| `list_menu_actions` / `select_menu_action` | 定跡・局面集の履歴、定跡マージ、保存済みレイアウトの動的メニュー | `target?`、`widget`、選択時 `path` | `menu.items` / `menu.select` | 使えない |
+| `menu_favorites` | お気に入りの取得、登録・解除・並べ替えと保存 | `actions?`（省略時は取得） | `menu.favorites` | 使えない |
+| `click_branch_node` | 分岐ツリーのノードへ移動 | `target?`、`widget`、`id` | `branch.click` | 使えない |
+| `get_clipboard` | クリップボードのテキストと画像の有無・サイズ（クリップボードはほかのアプリと共有する） | `max_chars` | `clipboard.get` | 使えない |
+| `edit_table_cell` | 編集可能なテーブルセルに入力し、必要に応じて確定 | `target?`、`widget`、`row`、`column`、`text`、`commit?` | `widget.editCell` | 使えない |
+| `show_dock` | ドックを出して前面にする（別のドックの後ろのタブも） | `widget` | `widget.showDock` | 使えない |
+| `click_widget` | ボタンを通常のシグナルでクリックする（メインウィンドウ・ダイアログ） | `target?`、`widget` | `widget.click` | 使えない |
+| `click_table_cell` | 表のセルを通常のマウス入力でクリックする（行・列は0始まり） | `target?`、`widget`、`row`、`column` | `widget.clickCell` | 使えない |
 
 `widget.text` はコンボ／タブの `current_index`、フォントの `font_point_size`、盤面の `arrows`
 （`from_file`, `from_rank`, `to_file`, `to_rank`, `priority`, `drop_piece`）も返す。
@@ -115,12 +115,23 @@ UI操作は非表示・無効・モーダルで遮られた対象を拒否し、
 予約実行時の確認で止まった操作や実行中に失敗した操作は `ui.interaction` に `failed`（分類つきの `error`）として残り、
 MCP のツールはその分類の語のエラーを返す（4 章「応答の後に行う UI 操作」）。
 テキスト入力は読み取り専用欄を拒否する。パスワードは書き込みのみ可能で、表示状態に関係なく
-読み取りを伏せ、APIからの表示切り替えを拒否する。機密欄は `automationSensitive` プロパティで識別する。
-MCPの汎用GUI操作は `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` の明示指定が必要であり、
-有効化時にはGUI操作へのファイル制限を保証しない。専用ファイルツールの制限は常に適用する。`kifuPasteText` は棋譜貼り付け欄、
+読み取りを伏せ、APIからの表示切り替えを拒否する。機密欄は `AutomationMeta::setAccess(部品, AutomationMeta::Access::Sensitive)`
+（`src/common/automationmeta.h`）で印を付ける。任意のファイルの指定・エンジンへのコマンド・実行ファイルの登録などの欄は
+`Access::Forbidden` で、読み書きとも拒否し、部品の一覧にも出さない。
+MCPの汎用GUI操作（上の表で制限モードを「使えない」とした20個のツール）は `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` の明示指定が必要であり、
+有効化時にはGUI操作へのファイル制限を保証しない。専用ファイルツールの制限は常に適用する。
+制限モード（この変数を `1` にしないとき）でアプリについて使えるのは、`get_app_state`・`get_position`・`set_position`・
+`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` の7個（と CLI を使う段階 1 のツール）だけである。
+2026-12-06 のセキュリティ監査（[報告書](reports/security-audit-2026-12-06.md) の A3・A4）までは、
+制限が要るのは操作の8個（`trigger_action`・`click_dialog_button`・`click_widget`・`get_clipboard`・`edit_table_cell`・
+`set_widget_value`・`click_table_cell`・`select_menu_action`）だけだった。監査で `list_actions`・`click_board_square`・
+`list_docks`・`configure_dock`・`show_dock`・`capture_screenshot`・`list_dialogs`・`close_dialog`・`get_widget_text`・
+`list_menu_actions`・`menu_favorites`・`click_branch_node` の12個を足した。操作するツールは対局中の盤のクリック・
+設定の保存（ドックの配置・お気に入り）などができ、読み取りのツールも、隠れたログ・最近使ったファイルの履歴・
+開いているダイアログの中身を読めたためである。`kifuPasteText` は棋譜貼り付け欄、
 `kifuTable` / `kifuBranchTable` は棋譜・分岐候補テーブルを指定する名前。
 `gameInfoTable` は対局情報テーブル。`commit=false` は入力中の状態を維持する。
-`get_widget_text` は省略表示ラベルの `fullText` プロパティにも対応するため、
+`get_widget_text` は省略表示ラベルの省略前の全文（`AutomationMeta::setFullText()`）にも対応するため、
 `blackNameLabel` / `whiteNameLabel` で盤面の対局者名を全文取得できる。
 `get_position` と `get_app_state.total_plies`、`goto_ply` の上限は閲覧中の分岐に従い（スキーマの上限は 100000）、
 `get_kifu` は表示中の手順を返す（`line=main` なら本譜）。`get_kifu.truncated` は指定範囲の続きが省略されている場合に true。
@@ -201,7 +212,7 @@ shogiboardq-cli <command> [options]
 
 - オプションは引数の表 `CliCommandSpecs`（`src/cli/clicommandspecs.{h,cpp}`）に1か所で宣言する。引数名は MCP のツールの引数名と同じで、オプション名は引数名の `_` を `-` にしたもの（`max_positions` → `--max-positions`）。`CliCommands::run()` が表（`main.cpp` の (名前, 実装, 出力の種類) の1行と、同じ名前の `CliCommandSpecs`）からコマンドを選び、コマンドラインを検査済みの JSON（既定値を補ったもの）にしてからコマンドに渡す（使い方の誤りもコマンドの出力の種類で書く。表の片方にしか無いコマンドは `unknown_operation`）。真偽値はフラグ（指定すれば true。既定値が true のものは `--no-<名前>` で false）、文字列の配列（`--moves`）は空白区切りの1つの値。全部の引数を `--params-json '<JSON オブジェクト>'` で渡すこともでき（MCP サーバーはこれを使う）、コマンドラインのオプションが優先する。以前の名前は旧名（`ParamSpec::aliases`。JSON Schema には出さない）として受け付ける。指し手（`moves` の要素・`last_move`）は USI の形の正規表現（`ParamSpecs::usiMovePattern()`。JSON Schema の `pattern`）で検査する。知らないオプション・必須の欠け・範囲外・選択肢外は `invalid_argument`。各コマンドはこの JSON を読み、局面は `CliArgs::resolvePosition(params)`、エンジンは `CliArgs::resolveEngine(params)` で解決する。引数なし・`--help` のときの使い方の文（`CliCommandSpecs::usage()`）も同じ表から作る。範囲と既定値の一覧は `shogiboardq-cli describe` で確かめる。
 - エラーは `CliOutput::fail(ErrorKind, message)` が `{"ok":false,"error":{"code":語,"message":"..."}}` を標準出力に書いて終了コード 1。JSON Lines コマンドでは `CliOutput::failEvent(ErrorKind, message)` が `{"event":"error","code":語,"message":"..."}` を出してから終了する。`code` はエラーの分類（[エラーの分類](#エラーの分類)）の語で、CLI が使うのは `invalid_argument`（引数の誤り・読めない局面）、`unknown_operation`（知らないコマンド）、`engine_not_found`、`engine_error`、`parse_error`（`convert-kifu` の棋譜が読めない・開始局面が不正）、`not_found`（`convert-kifu`・`analyze-kifu` の入力ファイルがない。相対パスと、ディレクトリなど通常のファイルでない入力は `invalid_argument`。`InputPath::check()` が分類を返し、`kifu.load` と MCP の `paths.py` も同じ分類）、`render_error`（盤面を描けない。局面・`--last-move` の誤りは `invalid_argument`）、出力ファイルの問題（`OutputPath::check()` が分類を返す。`kifu.save` と MCP の `paths.py` も同じ分類。相対パスとディレクトリを指すときは `invalid_argument`、既存ファイルで `--overwrite` なしは `file_exists`（`error.hint` に対処）、親ディレクトリがないときは `not_found`、書き込みの失敗は `file_error`）。
-- エンジンは設定ファイル（`SettingsCommon::settingsFilePath()`）の `[Engines]` に登録済みの名前だけを受け付ける（`EngineCatalog::findByName` が `RegisteredEngines::load()` の一覧から引く）。任意パスは受け付けない。エンジンのオプションは GUI と同じく設定ファイルの値を適用する（`UsiEngineSession::startAsync()` が `EngineProfileStore::launchOptions()` で読み、`UsiProtocolHandler::setLaunchOptions()` に渡す）。
+- エンジンは設定ファイル（`SettingsCommon::settingsFilePath()`）の `[Engines]` に登録済みの名前だけを受け付ける（`EngineCatalog::findByName` が `RegisteredEngines::load()` の一覧から引く）。任意パスは受け付けない。エンジンのオプションは GUI と同じく設定ファイルの値を適用する（`UsiEngineSession::startAsync()` が `EngineProfileStore::launchOptions()` で読み、USI の状態機械 `UsiProtocolMachine::setLaunchOptions()` に渡す）。
 - 局面は `--sfen`（`startpos` も可）と `--moves`（USI 手を空白区切り）で指定し、`CliArgs::resolvePosition(params)` が合法手だけを指して探索させる局面（`UsiPosition`。開始局面・手順・最後の局面もこの値から返す）にする（読めない手・指せない手は `invalid_argument`）。エンジンには `UsiPosition::command()`（平手なら `position startpos moves ...`、それ以外は `position sfen ... moves ...`）を送る。
 - `--output-path` の既存ファイルは `--overwrite` が無ければ拒否する。ディレクトリ制限は MCP サーバー側で行う（CLI 単体では行わない）。
 - 長時間コマンドは `SIGTERM`/`SIGINT` でも停止処理（エンジンへの `quit`）を行って終了する（Windows は stdin の `stop` のみ）。
@@ -212,10 +223,11 @@ shogiboardq-cli <command> [options]
 ### 起動
 
 ```
-ShogiBoardQ --automation [--automation-socket PATH]
+ShogiBoardQ --automation [--automation-socket PATH] [--automation-restricted]
 ```
 
 既定では無効。有効時は `QLocalServer` でローカルソケットを開き、所有者だけがアクセスできる（`QLocalServer::UserAccessOption`）。
+`--automation-restricted` を付けると、状態・局面・棋譜のメソッド（`app.*`・`position.*`・`kifu.*`。`AutomationCommands::registerRestricted()`）だけを登録し、汎用GUI操作のメソッドはソケットにも出さない（呼ぶと `-32601`。2026-12-06 のセキュリティ監査の M15）。MCP サーバーは `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でないとき、アプリをこの引数付きで起動する（`AppClient`）。
 
 | 項目 | 値 |
 |---|---|
@@ -353,7 +365,7 @@ mcp/
 - 低レベル `mcp.server.lowlevel.Server` を使い、`CallToolResult` に `content`（要約テキスト）と `structuredContent` を両方入れる。`outputSchema` は SDK が検証する。`structuredContent` を無視するクライアントでもテキストだけで使える。
 - ツール定義は `annotations`（`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`）を付ける。
 - 引数は `inputSchema` で検証され（SDK）、追加で `paths.py` がパス方針を検査する。SDK はスキーマの既定値を補わないので、`server.with_defaults()` が呼び出し前に補い、ハンドラは既定値のリテラルを持たない。
-- 汎用GUI操作のツールは `tooldefs._tool(..., unrestricted=True)` で宣言し（`UNRESTRICTED_TOOLS` に入る）、`dispatch_tool` が `server.require_unrestricted_ui()` でまとめて検査する（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でなければ `not_allowed`）。
+- 汎用GUI操作のツール（段階 2 の表で制限モードを「使えない」とした20個。読み取りだけのツールも含む）は `tooldefs._tool(..., unrestricted=True)` で宣言し（`UNRESTRICTED_TOOLS` に入る）、`dispatch_tool` が `server.require_unrestricted_ui()` でまとめて、アプリにつなぐ前に検査する（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でなければ `not_allowed`）。ツールを足すときは、アプリの状態・局面・棋譜の専用のツールでなければ `unrestricted=True` にする（`mcp/tests/test_security.py` が制限モードで断ることを確かめる）。アプリを自分で起動するときは、制限モードなら `--automation-restricted` を付け、アプリの側でも汎用GUI操作のメソッドを受け付けない（4 章の「起動」）。
 - UI を操作するツール（`trigger_action`・`click_board_square`・`click_dialog_button`・`close_dialog`・`show_dock`・`configure_dock`・`click_widget`・`set_widget_value`・`click_table_cell`・`edit_table_cell`・`select_menu_action`・`click_branch_node`）は `AppClient.call_queued(method, params)` で呼ぶ。応答の `interaction` の番号で `ui.interaction` を引き、操作が実行されるまで最大 `QUEUED_WAIT`（3 秒）待つ。`failed`・`cancelled` ならアプリの分類の語の `AppError` を投げ（実行時の失敗もツールのエラーになる）、`done` か `running`（開いたモーダルダイアログがまだ開いている）か待ち切れなければその `state` を結果に足して返す。出力スキーマに `queued` を持つツールには `tooldefs._tool()` が `interaction`・`state`（`QUEUED_OUTPUT`）と説明の注記（`QUEUED_NOTE`）を足す。
 - 引数を CLI のコマンドや自動化 API のメソッドに渡すツールは、`inputSchema` を C++ の表から作る（`tooldefs._spec(kind, 名前, drop=..., override=..., extra=...)`。表は `shogiboardq-cli describe` の出力を保存した `specs.json`。引数名は表と同じ）。ツールが変えるのは、出さない引数（ジョブが付ける `stdin_control`）、狭めた範囲や MCP の許可ディレクトリに触れる説明、MCP だけの引数（`max_chars` など）だけ。説明の中の自動化 API のメソッド名・CLI のコマンド名はツール名に置き換える。CLI には `--params-json` で引数をそのまま渡し（`CliTools.command()`）、フラグを組み立てない。表を変えたら `python3 -m shogiboardq_mcp.specs <cli>` で `specs.json` を作り直す（`mcp/tests/test_param_specs.py` が古さを検査する）。ジョブの開始で CLI がエラーのイベントを出したら、その語（`invalid_argument` など）をそのまま返す。
 - 環境変数:
@@ -407,8 +419,8 @@ mcp/
 - ファイル引数は絶対パスのみ。`SHOGIBOARDQ_ALLOWED_DIRS`（既定: ホームの下の専用フォルダ `ShogiBoardQ-MCP`）の外は拒否する。Windows のネットワークパスは、開く前に文字列で許可ディレクトリと比べる（開くだけで接続と認証が走るため）。上書きは `overwrite: true` が無ければ拒否する。許可ディレクトリと拡張子の検査は MCP サーバー側（`paths.py`）で行う。CLI/アプリ側は、読むファイルを `InputPath::check`（絶対パス・存在・通常のファイル。CLI の `input_path` と `kifu.load`）、書き出し先を `OutputPath::check`（絶対パス・リンクやディレクトリでない・上書きの許可・置き場所。CLI の `output_path` と `kifu.save`）で確かめ、`paths.py` と同じ分類（`invalid_argument`・`not_found`・`file_exists`）で返す。
 - 許可ディレクトリより下に `.` で始まる名前があるパス（シンボリックリンクをたどった先で判定）は `not_allowed` にする。許可ディレクトリをホーム全体にしたときに、これがないと操られたエージェントが資格情報（`~/.netrc` など）を読み、起動時に実行されるファイル（シェルの起動ファイルなど）に書ける（2026-10-23 のセキュリティ監査の S1・S2）。隠しディレクトリを使うときは、そのディレクトリ自体を許可ディレクトリに入れる。
 - 拡張子は、棋譜の読み込みが `kifu_read_suffixes`、棋譜の変換の書き出しが `kifu_write_suffixes`（読むだけの `.json` を含まない）、アプリの棋譜の保存（`save_kifu`）が `kifu_save_suffixes`（アプリの「名前を付けて保存」と同じ表 `KifuFormats::saveTargets()`。局面だけの `.sfen` を含まない。アプリの `kifu.save` もこの拡張子だけを保存する）、盤面画像が `image_write_suffixes` に限り、それ以外は `invalid_argument` にする。一覧は `shogiboardq-cli environment` から読む（`paths.allowed_suffixes()`）。
-- クリップボードはほかのアプリと共有するので、`get_clipboard` も汎用GUI操作と同じく `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` が要る。
-- エンジンは `[Engines]` に登録済みの名前だけ。実行ファイルパスは受け付けない。汎用GUI操作を許したときも、エンジン登録ダイアログの「追加」（`addEngineButton`。選んだ実行ファイルを起動して確かめる）は `automationSensitive` で押せない（2026-10-23 のセキュリティ監査の S8）。それ以外の GUI 操作（通信対局の接続先の指定など）はアプリと同じ権限で行える。
+- 制限モード（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でないとき）では、アプリについては `get_app_state`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・`get_kifu`・`goto_ply` だけを使える。GUI を操作するツールだけでなく、読み取りだけのツール（`get_widget_text`・`list_menu_actions`・`capture_screenshot`・`list_actions`・`list_docks`・`list_dialogs`・`get_clipboard`）も使えない。読み取りのツールからは、隠れたログ・最近使ったファイルの履歴・開いているダイアログの中身を読めたため（2026-12-06 のセキュリティ監査の A3・A4。それまで制限していたのは操作の8個だけだった）。クリップボードはほかのアプリと共有する。
+- エンジンは `[Engines]` に登録済みの名前だけ。実行ファイルパスは受け付けない。汎用GUI操作を許したときも、エンジン登録ダイアログの「追加」（`addEngineButton`。選んだ実行ファイルを起動して確かめる）・エンジンへコマンドを送る欄・ファイルの置き場所の欄は `AutomationMeta::Access::Forbidden` で、読み書きとも断る（2026-10-23 のセキュリティ監査の S8・V26）。それ以外の GUI 操作（通信対局の接続先の指定など）はアプリと同じ権限で行える。
 - 自動化 API は既定で無効。`--automation` を付けたときだけ有効になり、起動時に標準出力へソケットパスを出す。
 - `trigger_action` は許可リスト方式。終了・上書き保存・Web サイトを開く動作は除外する。動的メニューは作成元が明示的に公開したものだけ操作できる。
 - 出力サイズは既定で抑える（棋譜テキスト 30,000 文字、手順 200 手、`convert_kifu` の手の一覧 2000 手・対局情報と警告 200 件、読み筋 12 手、生成局面 20 件など）。
@@ -417,16 +429,16 @@ mcp/
 
 ## 8. ビルド構成とソース配置
 
-CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` のソースを OBJECT ライブラリ `shogiboardq_objects` にまとめ、`ShogiBoardQ` はこれを直接リンクする（従来と同じく全オブジェクトを含む）。`shogiboardq-cli` は同じオブジェクトから作る静的ライブラリ `shogiboardq_static` をリンクし、参照したオブジェクトだけが取り込まれる。新しいテストもこの静的ライブラリをリンクできる。
+CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` はソースを層ごとの静的ライブラリ（`sbq_core`（common・core・services・kifu・engine・game）・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_play`・`sbq_tsume_gen`・`sbq_p2p_protocol`・`sbq_headless`・`sbq_network`・`sbq_style`・`sbq_widgets`・`sbq_audio`・`sbq_views`・`sbq_gui`）に分け、下の層への一方向の依存だけをリンクする。`ShogiBoardQ` は `sbq_gui` をリンクし、`shogiboardq-cli` は GUI の層を含まない `sbq_core`・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_gen`・`sbq_headless`・`sbq_style`・`sbq_views`（P2P対局を有効にしたビルドでは `sbq_p2p_protocol` も）だけをリンクする。テストは全部を集めた INTERFACE ライブラリ `shogiboardq_static`（`sbq_gui`）か、必要な層のライブラリをリンクする。
 
 | ディレクトリ | 内容 |
 |---|---|
-| `src/headless/` | CLI・自動化 API・MCP が共有する GUI 非依存の部品: 引数の表（`ParamSpec`・`AutomationMethodSpecs`）、エラーの分類の表（`ErrorKind`・`ErrorKinds`・`Failure`）、読むファイルと書き出し先の検査（`InputPath`・`OutputPath`）、自動化 API の接続先（`AutomationEndpoint`）、CLI のコマンドが使うサービス（`KifuConversionService`、`EngineCatalog`、`MateSearchRunner`、`TsumeVerificationRunner`。自動化 API にはエンジンを受け取るメソッドがないので今は CLI だけが使うが、core〜analysis だけを使うので headless に置く。局面の検証は `src/core/` の `SfenValidator`、その JSON は `SfenValidationJson`。局面の列の解析 `EngineAnalysisRunner` は GUI の棋譜解析と共通なので `src/analysis/`） |
+| `src/headless/` | CLI・自動化 API・MCP が共有する GUI 非依存の部品: 引数の表（`ParamSpec`・`AutomationMethodSpecs`）、エラーの分類の表（`ErrorKind`・`ErrorKinds`・`Failure`）、読むファイルと書き出し先の検査（`InputPath`・`OutputPath`）、自動化 API の接続先（`AutomationEndpoint`）、棋譜の変換（`KifuConversionService`）と指し手の JSON（`RecordJson`）。局面の検証は `src/core/` の `SfenValidator`。局面の列の解析 `EngineAnalysisRunner` は GUI の棋譜解析と共通なので `src/analysis/` |
 | `src/automation/` | 自動化 API（`AutomationServer` ほか） |
-| `src/cli/` | `shogiboardq-cli` のエントリーポイントとコマンド実装（`CliCommands*`）、盤面画像（`BoardImageRenderer`）、コマンドの引数の表 `CliCommandSpecs` と引数の解釈 `CliArgs`。JSON 出力と stdin の `stop` 監視 |
+| `src/cli/` | `shogiboardq-cli` のエントリーポイントとコマンド実装（`CliCommands*`）、盤面画像（`BoardImageRenderer`）、コマンドの引数の表 `CliCommandSpecs` と引数の解釈 `CliArgs`。JSON 出力と stdin の `stop` 監視。エンジンを使うコマンドのサービス（`EngineCatalog`・`MateSearchRunner`・`TsumeVerificationRunner`）、局面の検証の JSON（`SfenValidationJson`）、P2P対局の証跡の検証（`MatchVerificationService`）も CLI だけが使うのでここに置く |
 | `mcp/` | Python パッケージとテスト |
 
-`src/headless/` は core〜analysis だけを使い（GUI にも通信対局にも依存しない）、`src/automation/` は `app/`・`dialogs/`・`widgets/` に依存しない（`views/ShogiView` は `board.click` などで盤を探すために使う）。`src/cli/` は GUI の層と `src/automation/` に依存しない（盤面画像の `boardimagerenderer.cpp` だけは盤を描くために `views/` を使う）。どれもレイヤー依存テスト（`tst_layer_dependencies`）が検査する。
+`src/headless/` は core・common・services・kifu・game（P2P を除く）だけを使い（GUI・通信対局・解析・エンジン・詰将棋に依存しない）、`src/automation/` は `app/`・`dialogs/`・`widgets/` に依存しない（`views/ShogiView` は `board.click` などで盤を探すために使う）。`src/cli/` は GUI の層と `src/automation/` に依存しない（盤面画像の `boardimagerenderer.cpp` だけは盤を描くために `views/` を使う）。どれもレイヤー依存テスト（`tst_layer_dependencies`）が検査する。
 
 ## 9. テスト
 
@@ -461,8 +473,8 @@ ShogiHome との相互接続は `SHOGIBOARDQ_TEST_SHOGIHOME_CDP` も指定する
 
 - Streamable HTTP は実装しない（必要になれば localhost 限定・トークン必須で追加する）。
 - CSA 通信対局の専用API、対局開始・USI形式の着手専用API、評価値グラフ画像の取得は未対応。
-  CSA対局は接続ダイアログと盤面のクリックで操作できる。`get_app_state` の `csa` は通信対局を一度始めた後（司令塔 `CsaGameCoordinator` が待機状態でないとき）に返り、
+  CSA対局は接続ダイアログと盤面のクリックで操作できる（汎用GUI操作なので `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` が要る）。`get_app_state` の `csa` は通信対局を一度始めた後（司令塔 `CsaGameCoordinator` が待機状態でないとき）に返り、
   `state`、`is_my_turn`、`is_black`、`is_human`、先後の `remaining_ms`・`consumed_ms` を含む。
   残時間はサーバー確認済みの最新着手時点（開始時を含む）の値で、思考中の経過時間を差し引く表示時計とは異なる。
 - Windows の名前付きパイプ接続は実装済みだが未検証。
-- 拡張候補: 解析結果のグラフ画像専用API、`prompts/list` による定型手順、局面集の一括操作専用API。GUIの画像保存・局面集読込と履歴選択にはUI操作ツールを利用できる。
+- 拡張候補: 解析結果のグラフ画像専用API、`prompts/list` による定型手順、局面集の一括操作専用API。GUIの画像保存・局面集読込と履歴選択にはUI操作ツールを利用できる（制限モードでは使えない）。

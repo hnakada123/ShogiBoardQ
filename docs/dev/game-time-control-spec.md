@@ -155,7 +155,7 @@
 
 - 時計（`ShogiClock`）が時間の決まりと残り時間の両方を持つ。初手の加算も、時計が `setTimeControl()` で与える。
 - エンジンに送る時間は、エンジンにつないだ時間の出どころ（`MatchTimeSource`。ローカル対局は対局時計を読む `ClockTimeSource`）の決まりと残り時間から `UsiGoTimeCalculator` が求める。対局の種類（人間対エンジン、エンジン同士、CSA通信対局）によらず、この計算だけを使う。
-- CSA通信対局は、対局条件（`Game_Summary`）から作った決まりを盤の時計に渡し、着手ごとに `setRemainingTimes()` でサーバーの残り時間に合わせる。盤の時計は表示用の写しで、エンジンへの時間は `CsaGameCoordinator`（`MatchTimeSource` の実装）がサーバーの残り時間（`CsaGameProgress::engineTiming()`）から同じ計算で求める。
+- CSA通信対局は、対局条件（`Game_Summary`）から作った決まりを盤の時計に渡し、着手ごとに `setRemainingTimes()` でサーバーの残り時間に合わせる。盤の時計は表示用の写し（`LiveMatchDriver` の `ClockMode::Mirror`）で、エンジンへの時間は通信対局のエンジン `CsaEnginePlayer`（`MatchTimeSource` の実装）が、司令塔 `CsaGameCoordinator` から渡された関数でサーバーの残り時間（`CsaGameProgress::engineTiming()`）を読み、同じ計算で求める。
 - 時計の表示は、ローカル対局・CSA通信対局とも `TimeDisplayPresenter` が `ShogiClock::timeUpdated` を直接受けて同じ時計から出す（司令塔は中継しない）。
 - 中断した対局の保存には、時計の状態（決まり・残り時間・履歴）をそのまま含める。
 
@@ -171,7 +171,7 @@
 - 続けて「待った」を押すと、押すたびにさらに2手ずつ戻る。対局の開始局面まで戻ると、それ以上は局面も時計も変えない（時計はそのまま進む）。
 - 終局時は時計を停止し、終局行に記録する消費時間を確定する。以後は秒読みのリセットや加算を行わない。
 
-「待った」のために、時計は手番の開始状態を履歴に積む。対局の時間を設定したとき（`setTimeControl()`）に履歴を空にして開始状態を1つ積み、以後は着手を確定するたび（`commitMove()`）に、次の手番の開始状態として積む。`undo()` は末尾の2つを取り除き、新しい末尾の状態に戻す。履歴は中断・再開の保存にも含める。人間の考慮時間を測るタイマー（人間対エンジンは時計自身、人間同士はストラテジーのタイマー）も「待った」で掛け直す。
+「待った」のために、時計は手番の開始状態を履歴に積む。対局の時間を設定したとき（`setTimeControl()`）に履歴を空にして開始状態を1つ積み、以後は着手を確定するたび（`commitMove()`）に、次の手番の開始状態として積む。`undo()` は末尾の2つを取り除き、新しい末尾の状態に戻す。履歴は中断・再開の保存にも含める。人間の考慮時間は、人間対エンジン・人間同士とも対局時計が測るので、時計を戻すことで「待った」の時点から測り直す（盤・棋譜・時計を2手戻すのは `LiveMatchDriver::undoPlies()`）。
 
 「時間切れを負けにする」がオフでも、有限の時間設定が時間無制限の表示へ変わるわけではない。残り時間は0で止まり、消費時間の記録は続く。加算方式で残り0になった後に指しても加算はしない。秒読み方式では、着手確定時に秒読みを再設定する。
 
@@ -199,14 +199,14 @@ CSA通信対局でエンジンが指すときも同じ形で送る。CSA の残�
 - [ダイアログの値の確定](../../src/dialogs/startgamedialog.cpp)：共通設定・先後別設定、秒読みと加算の排他、「対局開始」の処理順（値の取得→時間設定の確認→保存→閉じる）。
 - [開始時の時間設定の確認](../../src/dialogs/startgamedialog.cpp)・[判定](../../src/game/timecontrolvalidator.cpp)：片方だけ時間なしと、エンジンが参加する時間無制限を止める警告。
 - [時間の決まりの値](../../src/core/timecontrol.h)：先後の持ち時間・秒読み・加算と、秒読みと加算の排他の正規化。
-- [時間設定の構築](../../src/game/gamestartoptionsbuilder.cpp)：ダイアログの値から時間の決まりを作る。[時計への初期設定](../../src/game/matchcoordinator.cpp)：対局の開始で、司令塔（`MatchCoordinator::start()` の `applyTimeSettings()`）が時間切れ負けの有無と合わせて時計に渡す。
-- [連続対局](../../src/game/consecutivegameseries.cpp)：手番の入れ替えで、エンジンと一緒に先後の時間設定を入れ替える。2局目以降も各局の開始で時計・持ち時間の記録・対局者名の表示を行う（[対局の開始](../../src/app/gamesession.cpp)の `GameSession::startGame()`）。
+- [時間設定の構築](../../src/game/gamestartoptionsbuilder.cpp)：ダイアログの値から時間の決まりを作る。[時計への初期設定](../../src/game/matchcoordinator.cpp)：対局の開始で、司令塔（`MatchCoordinator::start()`）が正規化した決まりと時間切れ負けの有無を、対局の共通の手順（[`LiveMatchDriver::beginMatch()`](../../src/game/livematchdriver.cpp)）で時計に渡す（CSA通信対局・P2P対局も同じ関数で、時計は写しとして扱う）。
+- [連続対局](../../src/game/consecutivegameseries.cpp)：手番の入れ替えで、エンジンと一緒に先後の時間設定を入れ替える。2局目以降も各局の開始で時計・持ち時間の記録・対局者名の表示を行う（[対局の開始](../../src/app/localgameuicontroller.cpp)の `LocalGameUiController::startGame()`）。
 - [時計本体](../../src/core/shogiclock.cpp)：減算、秒読み、加算（初手の加算を含む）、時間切れ、累積表示の更新、時計と棋譜の消費時間の表記、「待った」用の履歴と巻き戻し、中断・再開用の状態の保存と復元。
 - [待った](../../src/game/matchcoordinator.cpp)（`MatchCoordinator::undoTwoPlies()`）：盤・棋譜を2手戻し、時計を戻して考慮時間を測り直す。
 - [表示の反映](../../src/ui/presenters/timedisplaypresenter.cpp)：時間無制限の「消費」付き累積表示と文字サイズの調整、警告色の段階の判定。
 - [USI時間計算](../../src/engine/usigotime.cpp)：残り時間（加算分を除く）・余裕の差し引きと `btime`/`binc`/`byoyomi` への配分。[エンジン応答管理](../../src/engine/usimatchhandler.cpp)：つないだ時間の出どころから計算の入力を読む。[時間の出どころ](../../src/engine/matchtimesource.cpp)：対局時計から計算の入力を作る（`ClockTimeSource`。先読み中は自分の加算を差し引かない）。
-- [CSA対局のエンジン思考](../../src/network/csagamecoordinator_moves.cpp)・[時間の出どころ](../../src/network/csagamecoordinator.cpp)（`CsaGameCoordinator::snapshot()`・`elapsedThisTurn()`）・[残り時間の計算](../../src/network/csagameprogress.cpp)：CSA の残り時間から自分の加算分を差し引いて送る。盤の時計への対局条件の設定と、着手ごとの残り時間の同期。
-- [対局情報の持ち時間](../../src/kifu/timecontroltext.cpp)・[対局情報の規則](../../src/kifu/gameinfo.cpp)：先後別の持ち時間の書式と「無制限」、駒落ちの対局者の見出し（下手・上手）。[対局情報の設定](../../src/kifu/kifudocument.cpp)（`KifuDocument::beginMatch()`・`recordMatchEnd()`。持ち時間と開始・終了の日時は対局情報にだけ書く）。
+- [CSA対局のエンジン思考](../../src/network/csagamecoordinator.cpp)（`CsaGameCoordinator::elapsedThisTurn()` と残り時間をエンジンに渡す）・[時間の出どころ](../../src/network/csaengineplayer.cpp)（`CsaEnginePlayer::snapshot()`）・[残り時間の計算](../../src/network/csagameprogress.cpp)（`CsaGameProgress::engineTiming()`）：CSA の残り時間から自分の加算分を差し引いて送る。盤の時計への対局条件の設定と、着手ごとの残り時間の同期。
+- [対局情報の持ち時間](../../src/kifu/model/timecontroltext.cpp)・[対局情報の規則](../../src/kifu/model/gameinfo.cpp)：先後別の持ち時間の書式と「無制限」、駒落ちの対局者の見出し（下手・上手）。[対局情報の設定](../../src/kifu/kifudocument.cpp)（`KifuDocument::beginMatch()`・`recordMatchEnd()`。持ち時間と開始・終了の日時は対局情報にだけ書く）。
 - [CSA形式の持ち時間](../../src/kifu/formats/csaformatter.cpp)・[CSA書き出し](../../src/kifu/formats/csaexporter.cpp)：`$TIME`・`$TIME+`・`$TIME-` への変換。
 - [KIF書き出し](../../src/kifu/formats/kifexporter.cpp)・[KI2書き出し](../../src/kifu/formats/ki2exporter.cpp)・[局面図](../../src/kifu/formats/bodtextgenerator.cpp)：駒落ちの局面図と終局行の下手・上手。対局で時間切れになったときの終局語「時間切れ」も終局として扱い、終局行に勝者を書く（USI の `timeout`、USEN の `t`、JKF の `TIME_UP` も同じ）。[局面図の読み込み](../../src/kifu/formats/kiflexer.cpp)・[局面図のコピー](../../src/ui/controllers/kifufilecontroller.cpp)。
 - [終局の知らせ](../../src/game/matchcoordinator.cpp)・[入玉宣言の判定](../../src/game/nyugyokujudgement.cpp)：ダイアログの対局者の呼び名（入玉宣言の確認はローカル対局・CSA 通信対局とも [NyugyokuDeclarationHandler](../../src/ui/controllers/nyugyokudeclarationhandler.cpp) が `KifuDocument::usesHandicapNames()` で決める）。下手・上手と呼ぶかは `MatchCoordinator::usesHandicapNames()` が棋譜の文書から読む（[棋譜の文書](../../src/kifu/kifudocument.cpp)の `KifuDocument::usesHandicapNames()` が、対局情報の表と開始局面から `GameInfo::usesHandicapNames` で決める）。

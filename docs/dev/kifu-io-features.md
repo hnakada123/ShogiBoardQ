@@ -1,6 +1,6 @@
 # 棋譜ファイル読み込み・出力・クリップボード機能
 
-棋譜の形式は `KifuFormat`（`src/kifu/kifuformat.h`）の1つの enum で表し、読み込み・保存・変換で共通に使う。形式の判定と名前は `KifuFormats::detect()`（テキストの内容）・`detectFile()`（拡張子と内容）・`fromName()`・`name()`・`isSavable()` が受け持つ。
+棋譜の形式は `KifuFormat`（`src/kifu/kifuformat.h`）の1つの enum で表し、読み込み・保存・変換で共通に使う。形式の判定と名前は `KifuFormats::detect()`（テキストの内容）・`detectFile()`（拡張子と内容）・`fromName()`・`name()` が受け持つ。保存できる形式・拡張子は `saveTargets()`（保存先の拡張子からは `saveTargetForPath()`）、読める拡張子は `readableSuffixes()` の表から作る。
 
 ## 1. ファイル読み込み
 
@@ -23,7 +23,7 @@
 
 ### 読めない手・指せない手・パス
 
-どの形式も同じ扱いにする。扱いは `ParseOptions`（`src/kifu/kifparsetypes.h`）の1か所で決め、変換器は読み込み中の `ParseReport` に記録する（`rejectMove()`・`rejectPass()`）。
+どの形式も同じ扱いにする。扱いは `ParseOptions`（`src/kifu/model/kifparsetypes.h`）の1か所で決め、変換器は読み込み中の `ParseReport` に記録する（`rejectMove()`・`rejectPass()`）。
 読み込み（`KifuLoadParser`）は既定の `UnreadableMove::TruncateLine` で読む（`FailRecord` にすると、棋譜全体を読めなかったことにする）。
 
 - 表記が読めない手、局面に合わない手、手番と違う符号の手（CSA）、指せない手があれば、その手順はその手の手前で打ち切り、
@@ -59,7 +59,7 @@ USEN Files (*.usen)
   - 棋譜は `KifuDocument::replaceWithRecord(record, startSfen, header)`、局面だけのもの（SFEN・BOD・指し手のない USI）は `KifuDocument::replaceWithPosition(sfen)` で文書を丸ごと置き換える。置き換えると前の棋譜の対局者・持ち時間・上書き保存先は消え、対局情報は文書の `headerReset` で対局情報欄と盤の対局者名に届く
 - **`KifuLoadParser`** (`src/kifu/kifuloadparser.h/.cpp`) — GUI を含まない読み込み口（結果は値 `KifuLoadResult`）
   - `parseFile(path)` — ファイルを1回だけ読み（`KifuTextDecoder::readAllTextAuto()`。文字コードは形式によらず、BOM → 先頭のコメントの行の宣言（KIF・KI2 の `#KIF version=2.0 encoding=…`、CSA の `'CSA encoding=…`・`'encoding=…`。宣言どおりに読めるときだけ従う）→ UTF-8・CP932・EUC-JP の判別の順で決める）、`parseContent()` に渡す
-  - `parseContent(content, format)` — `KifuFormat` から形式ごとの `parse()` を表（`parserFor()`）で選んで呼び、結果（`KifuParseOutcome`）を `KifuLoadResult` に写す。指し手のない USI・SFEN と BOD は局面だけを `positionOnly` に返す
+  - `parseContent(content, format)` — `KifuFormat` から形式ごとの `parse()` を形式の表（`KifuFormatRegistry::codecFor(format).parser`。`src/kifu/kifuformatregistry.h`。書き出しの関数・終局の行を書けるかも同じ表）で選んで呼び、結果（`KifuParseOutcome`）を `KifuLoadResult` に写す。指し手のない USI・SFEN と BOD は局面だけを `positionOnly` に返す
 - 各形式の変換器（`src/kifu/formats/*tosfenconverter` と `kiftextparser`）はテキストを読むだけで、ファイルは読まない。形式ごとに1つの関数 `parse(text, options)` だけを持ち、1回の解析で棋譜（本譜・変化）・開始局面・手合割の名前・対局情報・警告を `KifuParseOutcome` に入れて返す（`KifTextParser::parseKif` / `KifTextParser::parseKi2` / `CsaToSfenConverter::parse` / `JkfToSfenConverter::parse` / `UsenToSfenConverter::parse` / `UsiToSfenConverter::parse`。BOD は `KifTextParser::parseBod`）
   - KIF・KI2 は `KifTextParser::parse(text, Dialect::Kif / Dialect::Ki2)`（`parseKif`・`parseKi2`）が同じ処理で読む（行の分類・「変化：N手」の区切り・コメント・しおり・開始局面・指し手の文法 `KifMoveGrammar`）。KIF の手は「KI2 の手＋移動元 `(xy)`」として読み、移動元が書いてなければ局面の合法手から決める
   - どの形式も、手順は `KifLineBuilder` で組み立てる。手を読んだその場で局面を進めて棋譜の行（`RecordEntry`）を作り、棋譜欄の表記は原文を写さずに指し手から `KifMoveText::format()` で作る（書かれていた修飾語・「不成」は残す）
@@ -96,15 +96,15 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
 
 | 対象 | メニュー | 処理クラス |
 |---|---|---|
-| 盤面画像 | ファイル(F) → 将棋盤の画像をファイルに保存… | `ImageExportController::saveBoardImage()` → `WidgetImageExporter::saveImage()` |
-| 評価値グラフ | ファイル(F) → 評価値グラフの画像をファイルに保存… | `ImageExportController::saveEvalGraphImage()` → `WidgetImageExporter::saveImage()` |
+| 盤面画像 | ファイル(F) → 将棋盤の画像をファイルに保存… | `ImageExportController::saveBoardImage()` → `ImageExportController::saveImage()` → `ImageFileWriter::write()` |
+| 評価値グラフ | ファイル(F) → 評価値グラフの画像をファイルに保存… | `ImageExportController::saveEvalGraphImage()` → `ImageExportController::saveImage()` → `ImageFileWriter::write()` |
 
 ### 主要クラス
 
 - **`KifuFileController`** (`src/ui/controllers/kifufilecontroller.h/.cpp`) — メニューからの保存の窓口
   - `saveKifuToFile()` — 名前を付けて保存（既定のファイル名は文書の対局者と日時から作る）。保存したら `KifuDocument::markSaved(path)` で今の内容を保存済みにし、保存形式を拡張子で決められるファイルなら上書き保存先（`KifuDocument::filePath()`）にする
   - `overwriteKifuFile()` — 上書き保存先へ、拡張子で決めた形式で書く。上書き保存先が無ければ名前を付けて保存する
-  - `autoSaveKifu(saveDir, extension)` — 対局の終局時の自動保存（ローカル対局・通信対局とも、司令塔が終局で呼ぶ `GameSession::finishRecord()` から。保存先と形式は `MatchAutoSave`。ダイアログなし。名前は対局者と日時から作り、同じ名前があれば連番を付ける）
+  - `autoSaveKifu(saveDir, extension)` — 対局の終局時の自動保存（ローカル対局・通信対局とも、司令塔が終局で呼ぶ棋譜の受け手 `MatchRecordSession::finishRecord()` から。保存先と形式は `MatchAutoSave`。ダイアログなし。名前は対局者と日時から作り、同じ名前があれば連番を付ける）
   - `saveKifuToPath(filePath, errorText)` / `exportLines(format)` — 自動化 API 用（ダイアログを出さない）
 - **`KifuDocument`** (`src/kifu/kifudocument.h/.cpp`) — 開いている棋譜の文書。分岐ツリー・対局情報（対局の持ち時間と開始・終了の日時もここに書く）・最後に始めた対局の対局者・上書き保存先を持つ
   - `isModified()` — 未保存かどうか。ツリーの revision・コメントとしおりの変更・対局情報が、最後に保存（または読み込み）した時点と違うか、貼り付けた棋譜などファイルにない内容を読み込んだかで求める（変更のたびに印を付けない）
@@ -115,11 +115,11 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
   - `confirmDiscardUnsaved()` — 未保存の変更の保存・破棄・キャンセルを確かめる
 - **`KifuSaveFile`** (`src/kifu/kifusavefile.h/.cpp`) — 保存形式の判定と書き出し（文字コードの選択を含む）
 - **`KifuExport`** (`src/kifu/kifuexport.h/.cpp`) — 形式ごとの書き出し関数の表（名前空間）
-  - `lines(document, format)` — 文書を `format` の行にする。`metadataOf(document)` で書き出しの文脈（`KifuExportMetadata`：対局情報・開始局面・対局者・持ち時間・開始と終了の日時）を作り、`lines(tree, metadata, format)` に渡す
-  - 表の各関数は `src/kifu/formats/*exporter` の `exportLines(const KifuBranchTree&, const KifuExportMetadata&)`（`KifExporter`・`Ki2Exporter`・`CsaExporter`・`JkfExporter`・`UsenExporter`・`UsiExporter`）。SFEN・BOD は棋譜を書けないので KIF にする
+  - `lines(document, format)` — 文書を `format` の行にする。`metadataOf(document)` で書き出しの文脈（`KifuExportMetadata`：対局情報と開始局面。対局者・持ち時間・開始と終了の日時は対局情報の中にある）を作り、文字コード（`KifuEncoding`。行の先頭の文字コードの宣言に使う）を添えて`lines(tree, metadata, format)` に渡す
+  - 形式ごとの関数は形式の表（`KifuFormatRegistry::codecFor(format).exporter`）から引く。`src/kifu/formats/*exporter` の `exportLines(const KifuBranchTree&, const KifuExportMetadata&)`（`KifExporter`・`Ki2Exporter`・`CsaExporter`・`JkfExporter`・`UsenExporter`・`UsiExporter`）。SFEN・BOD は棋譜を書けないので KIF にする
   - 形式をまたいで共有する部品: KIF・KI2 の先頭は `KifExporter::appendHeaderLines()`、KI2・JKF のノードを局面と一緒にたどる処理は `KifuNodeReplay`、USEN の符号化と復号は `UsenCodec`（`UsenToSfenConverter` と共有）、USI の position 文字列は `UsiPosition::commandFor()`
   - GUI の保存・コピーと CLI の変換（`KifuConversionService`）が同じ表を使う
-- **`WidgetImageExporter`** (`src/ui/controllers/widgetimageexporter.h/.cpp`) — 盤面・グラフの画像保存
+- **`ImageExportController`** (`src/ui/controllers/imageexportcontroller.h/.cpp`) — 盤面・グラフの画像保存（形式を選ぶ保存ダイアログ `saveImage()`）。画像の形式の一覧・書き込みは `ImageFileWriter`（`src/style/imagefilewriter.h/.cpp`。F12 の撮影の `ScreenshotService`・CLI の盤面画像と共有）
 
 ---
 
@@ -145,35 +145,34 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
 
 | フォーマット | 内容 | メソッド |
 |---|---|---|
-| KIF | 棋譜全体をKIF形式でコピー | `KifuFileController::copyKifToClipboard()` |
-| KI2 | 棋譜全体をKI2形式でコピー | `KifuFileController::copyKi2ToClipboard()` |
-| CSA | 棋譜全体をCSA形式でコピー（分岐は書けないので本譜のみ） | `KifuFileController::copyCsaToClipboard()` |
-| USI（現在の指し手まで） | 表示中の手順の、表示中の手までをUSI形式でコピー | `KifuFileController::copyUsiCurrentToClipboard()` |
-| USI（全て） | 棋譜全体をUSI形式でコピー（分岐は書けないので本譜のみ） | `KifuFileController::copyUsiToClipboard()` |
-| JKF | 棋譜全体をJKF形式でコピー | `KifuFileController::copyJkfToClipboard()` |
-| USEN | 棋譜全体をUSEN形式でコピー | `KifuFileController::copyUsenToClipboard()` |
+| KIF | 棋譜全体をKIF形式でコピー | `KifuClipboardController::copyKifToClipboard()` |
+| KI2 | 棋譜全体をKI2形式でコピー | `KifuClipboardController::copyKi2ToClipboard()` |
+| CSA | 棋譜全体をCSA形式でコピー（分岐は書けないので本譜のみ） | `KifuClipboardController::copyCsaToClipboard()` |
+| USI（現在の指し手まで） | 表示中の手順の、表示中の手までをUSI形式でコピー | `KifuClipboardController::copyUsiCurrentToClipboard()` |
+| USI（全て） | 棋譜全体をUSI形式でコピー（分岐は書けないので本譜のみ） | `KifuClipboardController::copyUsiToClipboard()` |
+| JKF | 棋譜全体をJKF形式でコピー | `KifuClipboardController::copyJkfToClipboard()` |
+| USEN | 棋譜全体をUSEN形式でコピー | `KifuClipboardController::copyUsenToClipboard()` |
 
-棋譜のコピーは保存と同じ `KifuFileController::exportLines()`（`KifuExport::lines(document, format)`）で行を作り、クリップボードに書く。
+棋譜のコピー（`KifuClipboardController::copyRecord()`）は、入力中のコメントなどを確定してから（`PendingDocumentEditors::commitAll()`）、保存と同じ `KifuExport::lines(document, format)` で行を作り、クリップボードに書く。その形式で失うもの（変化・コメントなど）は保存の確認と同じ `KifuExport::lossIn()` で決め、ステータスバーの知らせに添える。
 
 ### 局面コピー
 
 | フォーマット | 内容 | メソッド |
 |---|---|---|
-| SFEN | 盤の局面をSFEN文字列でコピー | `KifuFileController::copySfenToClipboard()` |
-| BOD | 盤の局面をBOD（テキスト盤面図）でコピー（`BodTextGenerator`）。駒落ちの棋譜は KIF の局面図と同じく持駒・手番を下手・上手で書く（対局情報の見出しが先手・後手ならそれに合わせる） | `KifuFileController::copyBodToClipboard()` |
+| SFEN | 盤の局面をSFEN文字列でコピー | `KifuClipboardController::copySfenToClipboard()` |
+| BOD | 盤の局面をBOD（テキスト盤面図）でコピー（`BodTextGenerator`）。駒落ちの棋譜は KIF の局面図と同じく持駒・手番を下手・上手で書く（対局情報の見出しが先手・後手ならそれに合わせる） | `KifuClipboardController::copyBodToClipboard()` |
 
 ### 画像コピー
 
 | 内容 | メソッド |
 |---|---|
-| 盤面を画像としてクリップボードにコピー | `ImageExportController::copyBoardToClipboard()` → `WidgetImageExporter::copyToClipboard()` |
-| 評価値グラフを画像としてクリップボードにコピー | `ImageExportController::copyEvalGraphToClipboard()` → `WidgetImageExporter::copyToClipboard()` |
+| 盤面を画像としてクリップボードにコピー | `ImageExportController::copyBoardToClipboard()` → `ImageExportController::copyToClipboard()` |
+| 評価値グラフを画像としてクリップボードにコピー | `ImageExportController::copyEvalGraphToClipboard()` → `ImageExportController::copyToClipboard()` |
 
 ### 主要クラス
 
-- **`KifuFileController`** (`src/ui/controllers/kifufilecontroller.h/.cpp`) — 棋譜・局面のコピー（`KifuExport` で作った行・盤の局面をクリップボードに書き、結果を `statusMessage` でステータスバーに出す）
-- **`ImageExportController`** (`src/ui/controllers/imageexportcontroller.h/.cpp`) — 画像の保存・コピーの窓口
-- **`WidgetImageExporter`** (`src/ui/controllers/widgetimageexporter.h/.cpp`) — 盤面・グラフ画像のクリップボードコピー
+- **`KifuClipboardController`** (`src/ui/controllers/kifuclipboardcontroller.h/.cpp`) — 棋譜・局面のコピー（`KifuExport` で作った行・盤の局面をクリップボードに書き、結果を `statusMessage` でステータスバーに出す）。貼り付けは棋譜を置き換えるので `KifuFileController` が受け持つ
+- **`ImageExportController`** (`src/ui/controllers/imageexportcontroller.h/.cpp`) — 画像の保存・コピーの窓口（コピーは部品を `grab()` した画像をクリップボードに書く）
 
 ---
 
@@ -229,7 +228,7 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
                                          → KifuDocument::markSaved (保存した時点・上書き保存先)
 
 クリップボードコピー:
-  MenuActionsWiring → KifuFileController → KifuExport (各形式への変換)
+  MenuActionsWiring → KifuClipboardController → KifuExport (各形式への変換)
                                          → QClipboard
 
 クリップボード貼り付け:
@@ -237,5 +236,6 @@ CSA・JKF・USI・USEN には付けない（CSA は1行目の `'CSA encoding=UTF
                                          → KifuLoader → KifuLoadParser (形式判定と読み込み)
 
 画像出力:
-  MenuActionsWiring → ImageExportController → WidgetImageExporter (保存/クリップボードコピー)
+  MenuActionsWiring → ImageExportController (クリップボードコピー)
+                    → ImageExportController::saveImage → ImageFileWriter (保存)
 ```
