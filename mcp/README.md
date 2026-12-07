@@ -101,7 +101,7 @@ CSA待機画面の「通信ログ」を開いた後、次の操作でコマン�
 `list_dialogs`、`list_docks`、`list_menu_actions`、`get_widget_text`、`capture_screenshot`）、ほかのアプリと共有する
 クリップボードを読む `get_clipboard` は、起動環境で
 `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` を指定した場合だけ使えます。画面の内容を読むツールは、非表示のログや
-最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07 から制限の対象にしました。
+最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07.1 から制限の対象にしました。
 制限されているときにアプリに使えるのは `get_app_state`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・
 `get_kifu`・`goto_ply` です。通常の棋譜読み書きは `load_kifu` / `save_kifu` を使ってください。この設定をツール呼び出しで変更することはできません。
 CSAパスワードは表示状態に関係なく読み取り時に伏せ字となり、APIから表示を切り替える操作も拒否します。
