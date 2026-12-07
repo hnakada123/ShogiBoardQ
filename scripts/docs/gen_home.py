@@ -97,7 +97,7 @@ T["ja"] = {
         {
             "kicker": "詰将棋",
             "h3": "30,000題の詰将棋を、<br>盤上で解く",
-            "p": "3〜61手詰を各1,000題・計30,000題公開（すべて配布パッケージに同梱）。問題一覧から選び、内蔵エンジンHayanagiが務める玉方を相手に盤上で詰ませます。",
+            "p": "3〜61手詰を各1,000題・計30,000題公開（すべて配布パッケージに同梱）。問題一覧から選び、コンピューターの玉方を相手に盤上で詰ませます。",
             "items": [
                 "初期盤面のカードで問題を選び、挑戦状況で絞り込み",
                 "残り手数以内に詰ませれば正解。成立する別解も正解として判定",
@@ -106,7 +106,7 @@ T["ja"] = {
             ],
             "links": [("tsume-play", "詰将棋対局"), ("tsumeshogi-generator", "詰将棋局面生成"), ("tsumi-search", "詰み探索")],
             "alt": "詰将棋の問題一覧。5手詰の問題が初期盤面のカードで並んでいる",
-            "alt2": "詰将棋対局の画面。攻方のあなたがHayanagiの玉を詰ませる",
+            "alt2": "詰将棋対局の画面。攻方のあなたがコンピューターの玉を詰ませる",
             "cap": "問題一覧（奥）と詰将棋対局の画面（手前）",
         },
     ],
@@ -120,7 +120,7 @@ T["ja"] = {
                "setup": "導入・画面設定", "ai": "AI連携"},
     "cards": {
         "game-play": ("対局機能", "人間対エンジン・エンジン同士・人間同士で対局。駒落ち・持ち時間・エンジンの定跡・連続対局・中断した対局の再開に対応。"),
-        "hayanagi": ("将棋エンジン Hayanagi", "ShogiBoardQと一緒に開発しているUSIエンジン。登録すれば対局・検討・解析に使え、詰将棋対局では玉方を務めます。"),
+        "hayanagi": ("将棋エンジン Hayanagi", "ShogiBoardQと一緒に開発しているUSIエンジン。登録すれば対局・検討・解析に使え、詰将棋対局の内蔵の判定にも使われています。"),
         "csa-game": ("CSA通信対局", "floodgateなどCSAプロトコル対応サーバーに接続し、人間またはエンジンで通信対局できます。TLSの暗号化接続にも対応。"),
         "p2p-game": ("P2P対局", "対局サーバーを使わずに、知り合いと招待でつないで指し、開始と結果を双方で確定した対局記録を残します（Linux・Windows・macOS）。"),
         "nyugyoku": ("入玉宣言", "持将棋の点数を計算し、24点法・27点法に基づく入玉宣言を判定します。"),
@@ -235,7 +235,7 @@ T["en"] = {
         {
             "kicker": "Tsume Shogi",
             "h3": "Solve 30,000 tsume shogi puzzles<br>on the board",
-            "p": "1,000 puzzles each for mates in 3 to 61 plies (30,000 in total, all bundled in release packages). Pick one from the list and checkmate the king while the built-in Hayanagi engine defends.",
+            "p": "1,000 puzzles each for mates in 3 to 61 plies (30,000 in total, all bundled in release packages). Pick one from the list and checkmate the king against a computer defender.",
             "items": [
                 "Browse puzzles as board cards and filter them by progress",
                 "Mate within the remaining moves to solve it; valid alternative solutions count too",
@@ -244,7 +244,7 @@ T["en"] = {
             ],
             "links": [("tsume-play", "Tsume Shogi Play"), ("tsumeshogi-generator", "Tsume Shogi Generator"), ("tsumi-search", "Mate Search")],
             "alt": "Tsume shogi puzzle list showing mate-in-5 puzzles as board cards",
-            "alt2": "Tsume Shogi Play window where you attack the king defended by Hayanagi",
+            "alt2": "Tsume Shogi Play window where you attack the king defended by the computer",
             "cap": "The puzzle list (back) and the Tsume Shogi Play window (front)",
         },
     ],
@@ -258,7 +258,7 @@ T["en"] = {
                "tsume": "Tsume Shogi", "setup": "Setup &amp; Appearance", "ai": "AI Integration"},
     "cards": {
         "game-play": ("Playing Games", "Human vs. engine, engine vs. engine, or human vs. human, with handicaps, clocks, opening books for engines, engine series, and resumable games."),
-        "hayanagi": ("Hayanagi Shogi Engine", "A USI engine developed alongside ShogiBoardQ for play and analysis. It also defends in Tsume Shogi Play."),
+        "hayanagi": ("Hayanagi Shogi Engine", "A USI engine developed alongside ShogiBoardQ for play and analysis. It is also part of the Built-in solver in Tsume Shogi Play."),
         "csa-game": ("CSA Network Play", "Connect to CSA-protocol servers such as floodgate, including over TLS, and play as a human or with an engine."),
         "p2p-game": ("P2P Games", "Play people you know by invitation without a game server, and keep a game record confirmed by both players (Linux, Windows and macOS)."),
         "nyugyoku": ("Entering King Declaration", "Count jishogi points and check declarations under the 24-point and 27-point rules."),
@@ -373,7 +373,7 @@ T["zh-cn"] = {
         {
             "kicker": "诘棋",
             "h3": "在棋盘上挑战<br>30,000 道诘棋",
-            "p": "公开 3～61 手诘各 1,000 道、共 30,000 道（全部随发布包附带）。从题目列表中选题，由内置引擎 Hayanagi 担任守方，在棋盘上将死对方的玉。",
+            "p": "公开 3～61 手诘各 1,000 道、共 30,000 道（全部随发布包附带）。从题目列表中选题，与电脑防守方对弈，在棋盘上将死对方的玉。",
             "items": [
                 "以棋盘卡片浏览题目，并按挑战进度筛选",
                 "在剩余手数内将死即为正解，成立的其他解法同样判为正确",
@@ -382,7 +382,7 @@ T["zh-cn"] = {
             ],
             "links": [("tsume-play", "诘棋练习"), ("tsumeshogi-generator", "诘棋局面生成器"), ("tsumi-search", "将死搜索")],
             "alt": "诘棋题集列表，以棋盘卡片显示 5 手诘题目",
-            "alt2": "诘棋练习窗口，由你作为攻方将死 Hayanagi 防守的玉",
+            "alt2": "诘棋练习窗口，由你作为攻方将死电脑防守的玉",
             "cap": "题目列表（后）与诘棋练习窗口（前）",
         },
     ],
@@ -396,7 +396,7 @@ T["zh-cn"] = {
                "setup": "界面与设置", "ai": "AI 集成"},
     "cards": {
         "game-play": ("对局", "支持人与引擎、引擎与引擎、人与人对局，可设置让子、用时和引擎使用的定跡，还能连续对局或继续中断的对局。"),
-        "hayanagi": ("将棋引擎 Hayanagi", "与 ShogiBoardQ 一同开发的 USI 引擎。注册后即可用于对局、研究和分析，在诘棋练习中担任守方。"),
+        "hayanagi": ("将棋引擎 Hayanagi", "与 ShogiBoardQ 一同开发的 USI 引擎。注册后即可用于对局、研究和分析，也用于诘棋练习的内置判定。"),
         "csa-game": ("CSA 网络对局", "连接 floodgate 等支持 CSA 协议的服务器，由人或引擎进行网络对局。也支持 TLS 加密连接。"),
         "p2p-game": ("P2P对局", "不经过对局服务器，通过邀请与熟人连接下棋，并保存双方确定的对局记录（Linux、Windows、macOS）。"),
         "nyugyoku": ("入玉宣言", "计算持将棋点数，按 24 点法和 27 点法判定入玉宣言。"),
@@ -511,7 +511,7 @@ T["zh-tw"] = {
         {
             "kicker": "詰棋",
             "h3": "在棋盤上挑戰<br>30,000 道詰棋",
-            "p": "公開 3～61 手詰各 1,000 道、共 30,000 道（全部隨發行套件附帶）。從題目列表選題，由內建引擎 Hayanagi 擔任守方，在棋盤上將死對方的玉。",
+            "p": "公開 3～61 手詰各 1,000 道、共 30,000 道（全部隨發行套件附帶）。從題目列表選題，與電腦防守方對弈，在棋盤上將死對方的玉。",
             "items": [
                 "以棋盤卡片瀏覽題目，並依挑戰進度篩選",
                 "在剩餘手數內將死即為正解，成立的其他解法同樣判為正確",
@@ -520,7 +520,7 @@ T["zh-tw"] = {
             ],
             "links": [("tsume-play", "詰棋練習"), ("tsumeshogi-generator", "詰棋局面生成器"), ("tsumi-search", "將死搜尋")],
             "alt": "詰棋題集列表，以棋盤卡片顯示 5 手詰題目",
-            "alt2": "詰棋練習視窗，由你擔任攻方將死 Hayanagi 防守的玉",
+            "alt2": "詰棋練習視窗，由你擔任攻方將死電腦防守的玉",
             "cap": "題目列表（後）與詰棋練習視窗（前）",
         },
     ],
@@ -534,7 +534,7 @@ T["zh-tw"] = {
                "setup": "介面與設定", "ai": "AI 整合"},
     "cards": {
         "game-play": ("對局", "支援人對引擎、引擎對引擎、人對人對局，可設定讓子、用時與引擎使用的定跡，還能連續對局或繼續中斷的對局。"),
-        "hayanagi": ("將棋引擎 Hayanagi", "與 ShogiBoardQ 一同開發的 USI 引擎。註冊後即可用於對局、研究與分析，並在詰棋練習中擔任守方。"),
+        "hayanagi": ("將棋引擎 Hayanagi", "與 ShogiBoardQ 一同開發的 USI 引擎。註冊後即可用於對局、研究與分析，也用於詰棋練習的內建判定。"),
         "csa-game": ("CSA 網路對局", "連線至 floodgate 等支援 CSA 協定的伺服器，由人或引擎進行網路對局。也支援 TLS 加密連線。"),
         "p2p-game": ("P2P對局", "不經過對局伺服器，透過邀請與熟人連線下棋，並保存雙方確定的對局記錄（Linux、Windows、macOS）。"),
         "nyugyoku": ("入玉宣言", "計算持將棋點數，依 24 點法與 27 點法判定入玉宣言。"),

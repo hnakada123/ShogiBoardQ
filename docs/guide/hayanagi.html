@@ -81,7 +81,7 @@
             <thead><tr><th scope="col">利用方法</th><th scope="col">できること・準備</th></tr></thead>
             <tbody>
                 <tr><td>USIエンジンとして登録</td><td>対局、棋譜解析、検討、詰み探索に使えます。実行ファイルを「エンジン登録」で登録します。</td></tr>
-                <tr><td>詰将棋対局で内蔵利用</td><td>問題の詰み判定や玉方の応手に使います。ShogiBoardQ本体に組み込まれているため、エンジン登録は不要です。</td></tr>
+                <tr><td>詰将棋対局で内蔵利用</td><td>ShogiBoardQの証明数探索と同時に動かして、問題の詰み判定や玉方の応手に使います（画面では「内蔵の判定」）。ShogiBoardQ本体に組み込まれているため、エンジン登録は不要です。</td></tr>
             </tbody>
         </table>
         <p class="guide-step-text">ソースコードと詳しい仕様は<a href="https://github.com/hnakada123/Hayanagi">HayanagiのGitHubリポジトリ</a>で公開しています。このページはサブモジュールのHayanagi 1.5.5に基づく説明です。</p>
@@ -127,7 +127,7 @@
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">3</span><h3 class="guide-step-title">対局・解析で選択する</h3></div>
             <p class="guide-step-text"><a href="game-play.html#game-start">対局の設定</a>でHayanagiを対局者に選ぶと、人間との対局やエンジン同士の対局ができます。<a href="consideration.html">検討モード</a>や<a href="kifu-analysis.html">棋譜解析</a>でも、使用するエンジンとして選択してください。</p>
-            <p class="guide-step-text">詰将棋を盤上で解く場合は「対局」→「詰将棋対局…」を開きます。問題一覧の「判定エンジン」で「Hayanagi（内蔵）」を選べば、エンジンを登録しなくても始められます。操作は<a href="tsume-play.html">詰将棋対局のガイド</a>で説明しています。</p>
+            <p class="guide-step-text">詰将棋を盤上で解く場合は「対局」→「詰将棋対局…」を開きます。問題一覧の「判定エンジン」で「内蔵の判定」を選べば、エンジンを登録しなくても始められます。操作は<a href="tsume-play.html">詰将棋対局のガイド</a>で説明しています。</p>
         </div>
     </div>
 </section>
@@ -166,11 +166,11 @@
             <thead><tr><th scope="col">用途</th><th scope="col">動作</th></tr></thead>
             <tbody>
                 <tr><td><a href="tsumi-search.html">詰み探索</a></td><td>登録したHayanagiに標準USIの<code>go mate</code>で探索を依頼します。詰みが見つかると、玉方の最長抵抗を含む全手順を返します。</td></tr>
-                <tr><td><a href="tsume-play.html">詰将棋対局</a></td><td>内蔵Hayanagiで問題を判定し、ユーザーの王手に対して玉方の応手を指します。詰みを逃した場合は逃れの手を示します。</td></tr>
+                <tr><td><a href="tsume-play.html">詰将棋対局</a></td><td>内蔵の判定（Hayanagiの詰み探索とShogiBoardQの証明数探索を同時に動かす）で問題を判定し、ユーザーの王手に対して玉方の応手を指します。詰みを逃した場合は逃れの手を示します。</td></tr>
                 <tr><td><a href="tsumeshogi-generator.html">詰将棋局面生成</a></td><td>内蔵Hayanagiでランダム配置の事前選別や、逆算・編集モードでの高速プレスクリーニング・ローカル余詰枝刈りを行います。詰みを確認するUSIエンジンとして、登録したHayanagiを選ぶこともできます。</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">標準USIの<code>go mate</code>の探索上限は63手です。ShogiBoardQの詰将棋対局で行う<strong>内蔵の判定にはこの上限がありません</strong>（判定できる詰みは255手までです）。時間切れや探索上限への到達は、不詰の証明とは区別して扱います。</p>
+        <p class="guide-step-text">標準USIの<code>go mate</code>の探索上限は63手です。ShogiBoardQの詰将棋対局で行う<strong>内蔵の判定にはこの上限がありません</strong>（判定できる詰みは319手までです）。時間切れや探索上限への到達は、不詰の証明とは区別して扱います。</p>
         <p class="guide-step-text">Hayanagiの詰み探索は深さ優先なので、長手数の詰将棋（おおむね15手以上）は解くのに時間がかかる場合があります。詰将棋対局の内蔵の判定では、ShogiBoardQが証明数探索（df-pn）も同時に動かすので、長手数の問題も判定できます。内蔵の判定では時間のかかる問題には、<a href="tsume-play.html#problems">問題一覧の「判定エンジン」</a>で別途登録したKomoringHeightsを選べます（登録してあれば、初めて開いたときはKomoringHeightsが選ばれます）。その場合も玉方の応手はHayanagiが指し、どの応手を選ぶかはKomoringHeightsの詰み手数で決めます。</p>
     </div>
 </section>

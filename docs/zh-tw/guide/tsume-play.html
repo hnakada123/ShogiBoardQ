@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰棋練習 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，以 Hayanagi 為防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並可下載 3～61 手詰題集（各 1000 題，共 30000 題）。">
+    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，與電腦防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並可下載 3～61 手詰題集（各 1000 題，共 30000 題）。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-play.html">
     <meta property="og:title" content="詰棋練習 - ShogiBoardQ">
-    <meta property="og:description" content="從題集選擇題目，以 Hayanagi 為防守方解詰棋。儲存歷史並回放解答，反覆練習。">
+    <meta property="og:description" content="從題集選擇題目，與電腦防守方對弈解詰棋。儲存歷史並回放解答，反覆練習。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/tsume-play/tsume-play.png">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="詰棋練習 - ShogiBoardQ">
-    <meta name="twitter:description" content="從題集選擇題目，以 Hayanagi 為防守方解詰棋。儲存歷史並回放解答，反覆練習。">
+    <meta name="twitter:description" content="從題集選擇題目，與電腦防守方對弈解詰棋。儲存歷史並回放解答，反覆練習。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/tsume-play/tsume-play.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
@@ -65,7 +65,7 @@
         <p class="hero-subtitle">選擇題目，在棋盤上解題，並回顧解答</p>
         <div class="hero-badges">
             <span class="badge">SFEN 題集</span>
-            <span class="badge">防守方為 Hayanagi</span>
+            <span class="badge">防守方為電腦</span>
             <span class="badge">嘗試與解答歷史</span>
             <span class="badge">解答回放</span>
             <span class="badge">防守方的其他應手</span>
@@ -148,9 +148,9 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">選擇詰棋引擎和搜尋時間</h3>
                 </div>
-                <p class="guide-step-text">使用內建的 Hayanagi 不需額外註冊引擎。詰棋判定也支援長手數題目（包括 33 手以上），不限於公開的題集，都能判定並練習。若想更快地判定內建判定耗時較長的題目，請另行準備 komori-n 開發並公開的詰棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在「設定」→「引擎設定…」中註冊，然後在題集畫面的「詰棋引擎」中選擇。註冊方法請參閱<a href="game-play.html#engine-registration">引擎註冊指南</a>。</p>
-                <p class="guide-step-text">即使選擇 KomoringHeights，作為防守方下應手的仍是 Hayanagi。KomoringHeights 用於判定是否能將死。也可以使用 101 手等長手數的題目，但需要在限定時間內完成判定。判定能否將死時，應用程式會以單一執行緒執行 KomoringHeights（不使用引擎設定中的執行緒數，因為使用多個執行緒時，對同一局面的回答可能會改變）。</p>
-                <p class="guide-step-text">「搜尋時間」可設定為 1～600 秒。如果因逾時等原因顯示「未確定」，請增加時間後按一下「重新驗證此頁」。手數長且變化多的題目，使用內建的 Hayanagi 時即使增加時間也可能無法判定（可判定的詰棋最多 255 手），此時請選擇 KomoringHeights。已確認無詰的題目無法開始練習。</p>
+                <p class="guide-step-text">使用「內建判定」不需額外註冊引擎。內建判定同時執行 Hayanagi 的反覆加深詰棋搜尋與 ShogiBoardQ 的證明數搜尋（df-pn），以判定將死並決定防守方的應手。詰棋判定也支援長手數題目（包括 33 手以上），不限於公開的題集，都能判定並練習。若想更快地判定內建判定耗時較長的題目，請另行準備 komori-n 開發並公開的詰棋引擎<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>，在「設定」→「引擎設定…」中註冊，然後在題集畫面的「詰棋引擎」中選擇。註冊方法請參閱<a href="game-play.html#engine-registration">引擎註冊指南</a>。</p>
+                <p class="guide-step-text">選擇 KomoringHeights 時，由 KomoringHeights 判定是否能將死。防守方的應手是：對 Hayanagi 列出的每個合法應手，用 KomoringHeights 查看走後的將死手數，選擇堅持最久的應手。也可以使用 101 手等長手數的題目，但需要在限定時間內完成判定。判定能否將死時，應用程式會以單一執行緒執行 KomoringHeights（不使用引擎設定中的執行緒數，因為使用多個執行緒時，對同一局面的回答可能會改變）。</p>
+                <p class="guide-step-text">「搜尋時間」可設定為 1～600 秒。如果因逾時等原因顯示「未確定」，請增加時間後按一下「重新驗證此頁」。手數長且變化多的題目，使用內建判定時即使增加時間也可能無法判定（可判定的詰棋最多 319 手），此時請選擇 KomoringHeights。已確認無詰的題目無法開始練習。</p>
             </div>
         </div>
     </div>
@@ -158,7 +158,7 @@
 
 <section id="playing" class="section">
     <div class="section-inner">
-        <h2 class="section-title">以 Hayanagi 為防守方在棋盤上解題</h2>
+        <h2 class="section-title">與電腦防守方在棋盤上解題</h2>
         <p class="section-desc">連續王手，在顯示的手數以內將死</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
@@ -170,7 +170,7 @@
                 <p class="guide-step-text">判定的依據不只是是否與參考變化一致，而是能否在顯示的剩餘手數以內將死。成立的其他解法也會被視為正確。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/tsume-play/tsume-play.png" alt="詰棋練習畫面。5 手詰的棋盤與剩餘手數，以及移動到前後題目、棋盤操作、提示、解答、返回題集的按鈕" width="760" height="982" loading="lazy">
-                    <p class="screenshot-caption">練習畫面：您是攻方，Hayanagi 是防守方。一邊確認剩餘手數一邊走子</p>
+                    <p class="screenshot-caption">練習畫面：您是攻方，電腦是防守方。一邊確認剩餘手數一邊走子</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -242,7 +242,7 @@
     <div class="section-inner">
         <h2 class="section-title">查看防守方的其他應手</h2>
         <p class="section-desc">在棋盤上走出「如果這樣逃會怎樣？」，檢視其後的將死手順</p>
-        <p class="guide-step-text">防守方（Hayanagi）會選擇能堅持最久的應手。想知道其他應手為什麼也會被將死時，請在回放著法的畫面中，在輪到防守方行棋的局面，在棋盤上走動防守方的棋子（合駒可以從防守方的駒台打入）。棋盤下方顯示「輪到防守方行棋。在棋盤上走出其他應手，或從『應手一覽』中選擇，即可顯示其後的將死手順。」的局面都可以這樣操作。</p>
+        <p class="guide-step-text">防守方會選擇能堅持最久的應手。想知道其他應手為什麼也會被將死時，請在回放著法的畫面中，在輪到防守方行棋的局面，在棋盤上走動防守方的棋子（合駒可以從防守方的駒台打入）。棋盤下方顯示「輪到防守方行棋。在棋盤上走出其他應手，或從『應手一覽』中選擇，即可顯示其後的將死手順。」的局面都可以這樣操作。</p>
         <p class="guide-step-text">走出其他應手後，程式會搜尋其後直到將死的著法，並把著法列表替換為「此前的著法 ＋『變化』標題 ＋ 所走的應手 ＋ 直到將死的著法」。棋盤下方會顯示該應手之後再過幾手被將死。在解答上走出其他應手時，還會同時顯示解答中的應手還需幾手，由此可以明白防守方為什麼沒有選擇那個應手。若該應手與解答中的應手同樣手數被將死，還會同時顯示將死時攻方手中剩下的持駒（圖中的 △９五玉 與解答中的 △９三玉 一樣再過 1 手被將死，兩者都沒有剩下持駒）。</p>
         <p class="guide-step-text">僅憑棋盤下方的說明難以理解為什麼會被將死時，請按一下棋盤上方的「查看將死手順」（僅在該應手之後會被將死時，顯示在「應手一覽」的左側）。程式會開啟另一個視窗（主要變化顯示），從所走應手之後的局面開始，逐手重現直到將死的著法。所走的應手會作為上一手標上顏色，按一下「▶」逐手前進，按一下「▶|」前進到將死的局面。視窗標題會像「△９五玉(84) 之後的將死手順」這樣，表明是哪個應手之後的著法。視窗開啟時也可以繼續檢視其他應手，再按一下「查看將死手順」會在相同位置以新的著法重新開啟。按一下「繼續解題」回到練習時，視窗會關閉。視窗的操作詳情請參閱<a href="tsumi-search.html#pv-board">將死搜尋的主要變化顯示</a>。</p>
         <p class="guide-step-text">想一次檢視哪個應手抵抗最久時，請按一下棋盤上方的「應手一覽」（回放著法期間顯示在「繼續解題」的左側）。程式會開啟另一個視窗，從抵抗最久的應手開始，依序列出該局面防守方可走的所有應手。「結果」表示該應手之後再過幾手被將死，「剩餘持駒」表示將死時攻方手中剩下的持駒。例如在題目 36 的第 1 手 ▲９一飛打 之後，若以 △９二歩打 等合駒，會被 ▲同飛 吃掉並一手將死，吃到的棋子留在攻方的持駒中。解答中的 △８二玉 能堅持到 3 手之後，所以防守方選擇它。「備註」中會標出解答中的應手，以及棋盤上正在顯示的其他應手（顯示中）。</p>

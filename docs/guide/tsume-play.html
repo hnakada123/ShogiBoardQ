@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰将棋対局 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、Hayanagiを玉方として盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜61手詰の問題集（各1000題、計30000題）もダウンロードできます。">
+    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、コンピューターの玉方を相手に盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜61手詰の問題集（各1000題、計30000題）もダウンロードできます。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
     <meta property="og:title" content="詰将棋対局 - ShogiBoardQ">
-    <meta property="og:description" content="局面集から問題を選び、Hayanagiを玉方として詰将棋に挑戦。履歴の保存と正解手順の再生で繰り返し練習できます。">
+    <meta property="og:description" content="局面集から問題を選び、コンピューターの玉方を相手に詰将棋に挑戦。履歴の保存と正解手順の再生で繰り返し練習できます。">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-play/tsume-play.png">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="詰将棋対局 - ShogiBoardQ">
-    <meta name="twitter:description" content="局面集から問題を選び、Hayanagiを玉方として詰将棋に挑戦。履歴の保存と正解手順の再生で繰り返し練習できます。">
+    <meta name="twitter:description" content="局面集から問題を選び、コンピューターの玉方を相手に詰将棋に挑戦。履歴の保存と正解手順の再生で繰り返し練習できます。">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-play/tsume-play.png">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
@@ -65,7 +65,7 @@
         <p class="hero-subtitle">問題を選び、盤上で解き、手順を振り返る</p>
         <div class="hero-badges">
             <span class="badge">SFEN局面集</span>
-            <span class="badge">玉方はHayanagi</span>
+            <span class="badge">玉方はコンピューター</span>
             <span class="badge">挑戦・正答履歴</span>
             <span class="badge">正解手順の再生</span>
             <span class="badge">玉方の別の応手</span>
@@ -147,9 +147,9 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">判定エンジンと判定時間を選ぶ</h3>
                 </div>
-                <p class="guide-step-text">内蔵のHayanagiなら、追加のエンジン登録なしで利用できます。詰み判定は長手数の問題（33手以上も含む）にも対応していて、公開している問題集に限らず判定して解けます。内蔵の判定では時間のかかる問題を速く判定したい場合は、komori-n氏が開発・公開している詰将棋エンジン<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>を別途用意し、「設定」→「エンジン設定…」で登録して、問題一覧の「判定エンジン」で選択してください。登録の操作は<a href="game-play.html#engine-registration">エンジン登録のガイド</a>で確認できます。</p>
-                <p class="guide-step-text">KomoringHeightsを選んだ場合も、玉方として応手を指すのはHayanagiです。KomoringHeightsは詰みの判定に使います。101手などの長手数も対象にできますが、制限時間内に判定できることが必要です。詰みの判定では、KomoringHeightsを1スレッドで動かします（エンジン設定のスレッド数は使いません。複数スレッドのままだと、同じ局面への答えが変わることがあるためです）。</p>
-                <p class="guide-step-text">「判定時間」は1〜600秒で指定できます。時間切れなどで「判定不能」になった場合は、時間を増やして「このページを再判定」を押してください。手数が長く変化の多い問題は、内蔵のHayanagiでは時間を増やしても判定できないことがあります（判定できるのは255手までの詰みです）。その場合はKomoringHeightsを選んでください。不詰が確認された問題は対局を開始できません。</p>
+                <p class="guide-step-text">「内蔵の判定」なら、追加のエンジン登録なしで利用できます。内蔵の判定は、Hayanagiの反復深化の詰み探索と、ShogiBoardQの証明数探索（df-pn）を同時に動かして、詰み判定と玉方の応手を決めます。詰み判定は長手数の問題（33手以上も含む）にも対応していて、公開している問題集に限らず判定して解けます。内蔵の判定では時間のかかる問題を速く判定したい場合は、komori-n氏が開発・公開している詰将棋エンジン<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>を別途用意し、「設定」→「エンジン設定…」で登録して、問題一覧の「判定エンジン」で選択してください。登録の操作は<a href="game-play.html#engine-registration">エンジン登録のガイド</a>で確認できます。</p>
+                <p class="guide-step-text">KomoringHeightsを選んだ場合は、詰みの判定にKomoringHeightsを使います。玉方の応手は、Hayanagiが並べた合法手のそれぞれについて指した後の詰み手数をKomoringHeightsで調べ、いちばん長く粘る手を選びます。101手などの長手数も対象にできますが、制限時間内に判定できることが必要です。詰みの判定では、KomoringHeightsを1スレッドで動かします（エンジン設定のスレッド数は使いません。複数スレッドのままだと、同じ局面への答えが変わることがあるためです）。</p>
+                <p class="guide-step-text">「判定時間」は1〜600秒で指定できます。時間切れなどで「判定不能」になった場合は、時間を増やして「このページを再判定」を押してください。手数が長く変化の多い問題は、内蔵の判定では時間を増やしても判定できないことがあります（判定できるのは319手までの詰みです）。その場合はKomoringHeightsを選んでください。不詰が確認された問題は対局を開始できません。</p>
             </div>
         </div>
     </div>
@@ -157,7 +157,7 @@
 
 <section id="playing" class="section">
     <div class="section-inner">
-        <h2 class="section-title">Hayanagiを玉方として盤上で解く</h2>
+        <h2 class="section-title">コンピューターの玉方を相手に盤上で解く</h2>
         <p class="section-desc">王手を続け、表示された手数以内に詰ませます</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
@@ -169,7 +169,7 @@
                 <p class="guide-step-text">参考手順と一致するかだけでなく、表示された残り手数以内に詰ませられるかを判定します。成立する別解も正解として扱います。</p>
                 <div class="screenshot-item">
                     <img src="../images/tsume-play/tsume-play.png" alt="詰将棋対局画面。5手詰の盤面と残り手数、前後の問題への移動、盤面操作、ヒント、正解手順、一覧に戻るボタン" width="760" height="982" loading="lazy">
-                    <p class="screenshot-caption">対局画面：攻方はあなた、玉方はHayanagi。残り手数を確認しながら着手</p>
+                    <p class="screenshot-caption">対局画面：攻方はあなた、玉方はコンピューター。残り手数を確認しながら着手</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -241,7 +241,7 @@
     <div class="section-inner">
         <h2 class="section-title">玉方の別の応手を確かめる</h2>
         <p class="section-desc">「こう逃げたらどうなる？」を盤で指して、その後の詰み手順を見られます</p>
-        <p class="guide-step-text">玉方（Hayanagi）は、いちばん長く粘れる応手を選びます。ほかの応手ではなぜ詰むのかを知りたいときは、手順を再生している画面で、玉方の手番の局面のときに、盤で玉方の駒を動かしてください（合駒は玉方の駒台から打てます）。盤の下に「玉方の手番です。盤で別の応手を指すか『応手の一覧』から選ぶと、その後の詰み手順を表示します。」と出ている局面で指せます。</p>
+        <p class="guide-step-text">玉方は、いちばん長く粘れる応手を選びます。ほかの応手ではなぜ詰むのかを知りたいときは、手順を再生している画面で、玉方の手番の局面のときに、盤で玉方の駒を動かしてください（合駒は玉方の駒台から打てます）。盤の下に「玉方の手番です。盤で別の応手を指すか『応手の一覧』から選ぶと、その後の詰み手順を表示します。」と出ている局面で指せます。</p>
         <p class="guide-step-text">別の応手を指すと、その後の詰みまでの手順を調べて、手の並びを「そこまでの手 ＋『変化』の見出し ＋ 指した応手 ＋ 詰みまでの手」に入れ替えます。盤の下には、その応手のあと何手で詰むかを表示します。正解手順の上で指したときは、正解手順の応手があと何手かも並べて表示するので、玉方がその応手を選ばなかった理由が分かります。正解手順の応手と同じ手数で詰むときは、詰んだときに攻め方の手に残る持ち駒も、正解手順と並べて表示します（画像の △９五玉 は、正解手順の △９三玉 と同じくあと1手で詰み、どちらも持ち駒は残りません）。</p>
         <p class="guide-step-text">盤の下の案内だけではなぜ詰むのかが分かりにくいときは、盤の上の「詰み手順を見る」を押してください（応手の後に詰むときだけ、「応手の一覧」の左に表示されます）。別のウィンドウ（読み筋表示）が開き、指した応手の後の局面から詰みまでの手順を1手ずつ再現できます。指した応手は直前の手として色が付き、「▶」で1手ずつ進め、「▶|」で詰みの局面まで進めます。ウィンドウの題名は「△９五玉(84) の後の詰み手順」のように、どの応手の後の手順かを表します。開いたまま別の応手を調べられ、もう一度押すと、同じ場所に新しい手順で開き直します。「対局に戻る」で対局に戻ると閉じます。ウィンドウの操作の詳細は<a href="tsumi-search.html#pv-board">詰み探索の読み筋表示</a>をご覧ください。</p>
         <p class="guide-step-text">どの応手がいちばん長く粘るのかをまとめて見たいときは、盤の上の「応手の一覧」を押してください（手順を再生している間、「対局に戻る」の左に表示されます）。別のウィンドウが開き、その局面で玉方が指せる応手をすべて、長く粘る順に並べます。「結果」はその応手のあと何手で詰むか、「残る持ち駒」は詰んだときに攻め方の手に残る持ち駒です。たとえば第36問の1手目 ▲９一飛打 に △９二歩打 などと合駒をすると、▲同飛 であと1手で詰み、取った駒が攻め方の持ち駒に残ります。正解手順の △８二玉 はあと3手まで粘るので、玉方はこちらを選びます。「備考」には、正解手順の応手と、盤に表示している別の応手（表示中）の印が付きます。</p>

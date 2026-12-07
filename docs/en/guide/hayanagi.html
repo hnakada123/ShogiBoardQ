@@ -128,7 +128,7 @@
         <div class="guide-step">
             <div class="guide-step-header"><span class="guide-step-number">3</span><h3 class="guide-step-title">Select It for Games and Analysis</h3></div>
             <p class="guide-step-text">Choose Hayanagi as a player in <a href="game-play.html#game-start">game setup</a> for a human vs. engine or engine vs. engine game. Also select it as the engine in <a href="consideration.html">Consideration Mode</a> and <a href="kifu-analysis.html">Game Analysis</a>.</p>
-            <p class="guide-step-text">To solve tsume shogi on the board, choose Game → Play tsume shogi…. Select Hayanagi (built-in) for Mate solver in the problem list to start without registering an engine. See <a href="tsume-play.html">the Tsume Shogi Play guide</a>.</p>
+            <p class="guide-step-text">To solve tsume shogi on the board, choose Game → Play tsume shogi…. Select Built-in solver for Mate solver in the problem list to start without registering an engine. See <a href="tsume-play.html">the Tsume Shogi Play guide</a>.</p>
         </div>
     </div>
 </section>
@@ -167,11 +167,11 @@
             <thead><tr><th scope="col">Use</th><th scope="col">Behavior</th></tr></thead>
             <tbody>
                 <tr><td><a href="tsumi-search.html">Mate Search</a></td><td>Asks the registered Hayanagi to search with standard USI <code>go mate</code>. When a mate is found, it returns the full line including the defender's longest resistance.</td></tr>
-                <tr><td><a href="tsume-play.html">Tsume Shogi Play</a></td><td>The built-in Hayanagi judges the problem and plays the defender's reply to each of your checks. If you miss the mate, it shows the escape.</td></tr>
+                <tr><td><a href="tsume-play.html">Tsume Shogi Play</a></td><td>The Built-in solver, which runs Hayanagi's mate search together with ShogiBoardQ's proof-number search, judges the problem and plays the defender's reply to each of your checks. If you miss the mate, it shows the escape.</td></tr>
                 <tr><td><a href="tsumeshogi-generator.html">Tsume Position Generator</a></td><td>The built-in Hayanagi screens random candidates in advance and performs fast prescreening and local cook pruning in Retrograde &amp; Edit mode. You can also choose a registered Hayanagi as the USI engine that confirms mates.</td></tr>
             </tbody>
         </table>
-        <p class="guide-step-text">Standard USI <code>go mate</code> searches up to 63 plies. The <strong>built-in check in Tsume Shogi Play does not have this limit</strong> (the longest mate it can prove is 255 plies). Timeouts and reaching the search limit are distinguished from proving that there is no mate.</p>
+        <p class="guide-step-text">Standard USI <code>go mate</code> searches up to 63 plies. The <strong>built-in check in Tsume Shogi Play does not have this limit</strong> (the longest mate it can prove is 319 plies). Timeouts and reaching the search limit are distinguished from proving that there is no mate.</p>
         <p class="guide-step-text">Because Hayanagi's mate search is depth-first, long problems (roughly 15 plies or more) can take time. For the built-in check in Tsume Shogi Play, ShogiBoardQ also runs a proof-number search (df-pn) alongside it, so long problems can be evaluated too. For problems the built-in check is slow on, choose a separately registered KomoringHeights for <a href="tsume-play.html#problems">Mate solver in the problem list</a> (when it is registered, it is selected the first time you open the list). Hayanagi still plays the defender's replies, choosing among them by KomoringHeights' mate lengths.</p>
     </div>
 </section>

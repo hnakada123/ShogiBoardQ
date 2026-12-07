@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tsume Shogi Play - ShogiBoardQ</title>
-    <meta name="description" content="Use ShogiBoardQ&#x27;s Tsume Shogi Play to choose puzzles from SFEN collections and solve them against Hayanagi as the defender. Includes paged problem lists, attempt and solve history, solution playback, and downloadable collections of 30,000 puzzles (mates in 3 to 61 plies).">
+    <meta name="description" content="Use ShogiBoardQ&#x27;s Tsume Shogi Play to choose puzzles from SFEN collections and solve them against a computer defender. Includes paged problem lists, attempt and solve history, solution playback, and downloadable collections of 30,000 puzzles (mates in 3 to 61 plies).">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/tsume-play.html">
     <meta property="og:title" content="Tsume Shogi Play - ShogiBoardQ">
-    <meta property="og:description" content="Choose puzzles from a collection, solve them against Hayanagi, track your progress, and replay solutions.">
+    <meta property="og:description" content="Choose puzzles from a collection, solve them against a computer defender, track your progress, and replay solutions.">
     <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/tsume-play/tsume-play.png">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="ShogiBoardQ">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Tsume Shogi Play - ShogiBoardQ">
-    <meta name="twitter:description" content="Choose puzzles from a collection, solve them against Hayanagi, track your progress, and replay solutions.">
+    <meta name="twitter:description" content="Choose puzzles from a collection, solve them against a computer defender, track your progress, and replay solutions.">
     <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/tsume-play/tsume-play.png">
     <link rel="stylesheet" href="../../css/style.css">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
@@ -65,7 +65,7 @@
         <p class="hero-subtitle">Choose a puzzle, solve it on the board, and review the solution</p>
         <div class="hero-badges">
             <span class="badge">SFEN Collections</span>
-            <span class="badge">Hayanagi as Defender</span>
+            <span class="badge">Computer as Defender</span>
             <span class="badge">Progress Tracking</span>
             <span class="badge">Solution Playback</span>
             <span class="badge">Other Defender Replies</span>
@@ -148,9 +148,9 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">Select a mate solver and search time</h3>
                 </div>
-                <p class="guide-step-text">The built-in Hayanagi works without registering an additional engine. Its mate check also handles long puzzles, including those of 33 plies and more, so they can be evaluated and played too, whether or not they come from the published collections. To speed up a puzzle the built-in check is slow on, obtain <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>, a tsume shogi engine developed and published by komori-n. Register it under Settings → Engine Settings…, then choose it under Mate solver in the problem list. See <a href="game-play.html#engine-registration">Registering an Engine</a> for the setup steps.</p>
-                <p class="guide-step-text">Hayanagi still plays the defending moves when KomoringHeights is selected; KomoringHeights determines whether mate is possible. Long puzzles, including mates in 101 plies, can be used if the engine can finish its search within the time limit. For mate checks, the app runs KomoringHeights with one thread; the Threads value in its engine settings is not used, because with several threads its answers for the same position can change.</p>
-                <p class="guide-step-text">Search time can be set from 1 to 600 seconds. If a result is Undetermined, for example after a timeout, increase the time and click Recheck this page. Long puzzles with many variations may stay Undetermined with the built-in Hayanagi even with more time (it can prove mates of up to 255 plies); choose KomoringHeights for them. Problems verified to have no mate cannot be opened for play.</p>
+                <p class="guide-step-text">The Built-in solver works without registering an additional engine. It runs Hayanagi's iterative deepening mate search and ShogiBoardQ's proof-number search (df-pn) at the same time to check for mate and choose the defender's replies. Its mate check also handles long puzzles, including those of 33 plies and more, so they can be evaluated and played too, whether or not they come from the published collections. To speed up a puzzle the built-in check is slow on, obtain <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>, a tsume shogi engine developed and published by komori-n. Register it under Settings → Engine Settings…, then choose it under Mate solver in the problem list. See <a href="game-play.html#engine-registration">Registering an Engine</a> for the setup steps.</p>
+                <p class="guide-step-text">When KomoringHeights is selected, it checks for mate. For the defender's reply, KomoringHeights checks how long mate takes after each legal reply listed by Hayanagi, and the reply that holds out longest is played. Long puzzles, including mates in 101 plies, can be used if the engine can finish its search within the time limit. For mate checks, the app runs KomoringHeights with one thread; the Threads value in its engine settings is not used, because with several threads its answers for the same position can change.</p>
+                <p class="guide-step-text">Search time can be set from 1 to 600 seconds. If a result is Undetermined, for example after a timeout, increase the time and click Recheck this page. Long puzzles with many variations may stay Undetermined with the Built-in solver even with more time (it can prove mates of up to 319 plies); choose KomoringHeights for them. Problems verified to have no mate cannot be opened for play.</p>
             </div>
         </div>
     </div>
@@ -158,7 +158,7 @@
 
 <section id="playing" class="section">
     <div class="section-inner">
-        <h2 class="section-title">Solve on the Board Against Hayanagi</h2>
+        <h2 class="section-title">Solve on the Board Against the Computer</h2>
         <p class="section-desc">Keep giving check and mate within the displayed number of plies</p>
         <div class="screenshot-gallery">
             <div class="guide-step">
@@ -170,7 +170,7 @@
                 <p class="guide-step-text">Moves are judged by whether they lead to mate within the remaining number of plies, rather than just matching a reference line. Valid alternative solutions are accepted.</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/tsume-play/tsume-play.png" alt="Play window with a mate-in-five position, remaining plies, board controls, and Hint and Solution buttons" width="760" height="974" loading="lazy">
-                    <p class="screenshot-caption">You attack and Hayanagi defends; watch the remaining number of plies as you play</p>
+                    <p class="screenshot-caption">You attack and the computer defends; watch the remaining number of plies as you play</p>
                 </div>
             </div>
             <div class="guide-step">
@@ -178,7 +178,7 @@
                     <span class="guide-step-number">6</span>
                     <h3 class="guide-step-title">Inspect the defensive reply and try again</h3>
                 </div>
-                <p class="guide-step-text">If your checking move loses the required mate, Hayanagi plays a defensive reply on the board. The result appears about one second later so you can see the move first. The message distinguishes between no forced mate and no mate within the remaining number of plies.</p>
+                <p class="guide-step-text">If your checking move loses the required mate, the defender plays an escaping reply on the board. The result appears about one second later so you can see the move first. The message distinguishes between no forced mate and no mate within the remaining number of plies.</p>
                 <p class="guide-step-text">Use Undo your last move to return to the position before your move and try another. Illegal moves and moves that do not give check are rejected. A search timeout does not count as an incorrect move; use Retry search to check again.</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/tsume-play/tsume-refutation.png" alt="Defensive reply followed by a message that mate is not possible within the remaining plies" width="760" height="974" loading="lazy">
@@ -242,7 +242,7 @@
     <div class="section-inner">
         <h2 class="section-title">Check the Defender's Other Replies</h2>
         <p class="section-desc">Play “what if the king goes there?” on the board and see the mate that follows</p>
-        <p class="guide-step-text">The defender (Hayanagi) chooses the reply that holds out longest. To see why another reply still loses, replay a line and, at a position where it is the defender's turn, move a defender's piece on the board (interposing drops come from the defender's piece stand). You can do this wherever the message below the board reads: Defender's turn. Play another reply on the board or pick one in All replies to see the mate that follows.</p>
+        <p class="guide-step-text">The defender chooses the reply that holds out longest. To see why another reply still loses, replay a line and, at a position where it is the defender's turn, move a defender's piece on the board (interposing drops come from the defender's piece stand). You can do this wherever the message below the board reads: Defender's turn. Play another reply on the board or pick one in All replies to see the mate that follows.</p>
         <p class="guide-step-text">After you play another reply, ShogiBoardQ finds the mate that follows and replaces the move list with the moves so far, a Variation heading, your reply, and the moves to mate. The message below the board tells you in how many plies it is mate. When you branch off the solution, it also shows how long the solution's own reply lasts, which explains why the defender did not choose your reply. When your reply is mated in the same number of plies as the solution's reply, it also shows the attacker's pieces left in hand at mate for both lines (in the screenshot, △K-9e is mated in 1 just like the solution's △K-9c, and neither leaves any pieces).</p>
         <p class="guide-step-text">If the message below the board does not make it clear why it is mate, click Show mate above the board (it appears to the left of All replies only when the reply is mated). A separate window (Principal Variation Board) opens and replays the mate from the position after your reply, one move at a time. Your reply is highlighted as the last move; use ▶ to step forward and ▶| to jump to the mating position. The window title, such as Mate after △K-9e, tells you which reply the line follows. You can keep the window open while you explore other replies; clicking Show mate again reopens it in the same place with the new line. It closes when you use Resume play. See <a href="tsumi-search.html#pv-board">the principal variation board in Mate Search</a> for details on its controls.</p>
         <p class="guide-step-text">To see at a glance which reply holds out longest, click All replies above the board (it appears to the left of Resume play while you replay a line). A separate window lists every reply the defender can play in that position, longest resistance first. Result shows how many plies remain until mate, and Pieces left shows the pieces that remain in the attacker's hand at mate. For example, after ▲R*9a, the first move of problem 36, an interposition such as △P*9b is captured by the rook with mate in 1, and the captured piece stays in the attacker's hand. The solution's △K-8b holds out for 3 plies, so the defender chooses it. Note marks the solution's reply and, when you show another reply, that reply (Shown).</p>
