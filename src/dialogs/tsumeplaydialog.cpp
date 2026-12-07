@@ -188,7 +188,7 @@ void TsumePlayDialog::onFlipToggled(bool flipped)
 QString TsumePlayDialog::playerName(Turn side) const
 {
     const bool attacker = (side == Turn::Black) == m_coordinator->session()->attackerIsBlack();
-    return attacker ? tr("あなた") : QStringLiteral("Hayanagi");
+    return attacker ? tr("あなた") : tr("コンピューター");
 }
 
 bool TsumePlayDialog::acceptsInput() const

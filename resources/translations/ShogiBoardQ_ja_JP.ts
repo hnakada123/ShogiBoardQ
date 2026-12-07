@@ -17683,46 +17683,45 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">内蔵判定は31手までです。長手数を解く場合はエンジン登録でKomoringHeightsを登録し、ここで選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="117"/>
         <source>玉方はHayanagi、詰み判定はKomoringHeightsです。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
-        <translation>玉方はHayanagi、詰み判定はKomoringHeightsです。参考手順の手数と、確認済みの詰み手数を区別して表示します。</translation>
+        <translation type="vanished">玉方はHayanagi、詰み判定はKomoringHeightsです。参考手順の手数と、確認済みの詰み手数を区別して表示します。</translation>
     </message>
     <message>
         <source>内蔵判定は%1手までです。長手数を解く場合はエンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
         <translation type="vanished">内蔵判定は%1手までです。長手数を解く場合はエンジン登録でKomoringHeightsを登録し、ここで選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="132"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="134"/>
         <source>履歴を保存できません: %1</source>
         <translation>履歴を保存できません: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="137"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="139"/>
         <source>判定中…</source>
         <translation>判定中…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="141"/>
         <source>%1手詰</source>
         <translation>%1手詰</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="140"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="142"/>
         <source>不詰（確認済み）</source>
         <translation>不詰（確認済み）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="141"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="143"/>
         <source>判定不能（再判定できます）</source>
         <translation>判定不能（再判定できます）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="146"/>
         <source>手数未判定</source>
         <translation>手数未判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="146"/>
         <source>参考手順: %1手・未検証</source>
         <translation>参考手順: %1手・未検証</translation>
     </message>
@@ -17735,19 +17734,19 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">挑戦済み・未正答 ／ 挑戦%1回</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="163"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="165"/>
         <source>最終挑戦: %1
 最終正答: %2</source>
         <translation>最終挑戦: %1
 最終正答: %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="164"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="166"/>
         <source>第%1問 / %2 / %3</source>
         <translation>第%1問 / %2 / %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="197"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="199"/>
         <source>詰将棋の局面集を開く</source>
         <translation>詰将棋の局面集を開く</translation>
     </message>
@@ -17762,49 +17761,62 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="60"/>
         <source>Hayanagi（内蔵）</source>
-        <translation>Hayanagi（内蔵）</translation>
+        <translation type="vanished">Hayanagi（内蔵）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="118"/>
         <source>玉方も詰み判定も内蔵のHayanagiです。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
-        <translation>玉方も詰み判定も内蔵のHayanagiです。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</translation>
+        <translation type="vanished">玉方も詰み判定も内蔵のHayanagiです。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="220"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="60"/>
+        <source>内蔵の判定</source>
+        <translation>内蔵の判定</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="117"/>
+        <source>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
+        <translation>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="119"/>
+        <source>詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
+        <translation>詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="222"/>
         <source>局面集を読めませんでした。</source>
         <translation>局面集を読めませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="259"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="261"/>
         <source>有効な詰将棋局面がありません。SFEN形式と玉方の玉を確認してください。</source>
         <translation>有効な詰将棋局面がありません。SFEN形式と玉方の玉を確認してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="276"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="278"/>
         <source> ほか %1 行</source>
         <translation> ほか %1 行</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="277"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="279"/>
         <source>次の行は形式が不正なため読み込めませんでした: %1</source>
         <translation>次の行は形式が不正なため読み込めませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="280"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="282"/>
         <source>行数が多いので、先頭の %1 行だけを読みました。</source>
         <translation>行数が多いので、先頭の %1 行だけを読みました。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="293"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="295"/>
         <source>過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。
 この操作は取り消せません。初期化しますか？</source>
         <translation>過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。
 この操作は取り消せません。初期化しますか？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="294"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="296"/>
         <source>「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。
 表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。
 同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。
@@ -17815,40 +17827,40 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 この操作は取り消せません。初期化しますか？</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="295"/>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="299"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="297"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="301"/>
         <source>履歴の初期化</source>
         <translation>履歴の初期化</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="295"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="297"/>
         <source>初期化する</source>
         <translation>初期化する</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="299"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="301"/>
         <source>履歴を初期化できませんでした。
 %1</source>
         <translation>履歴を初期化できませんでした。
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="328"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="330"/>
         <source>%1問中 %2〜%3問 ／ %4/%5ページ</source>
         <translation>%1問中 %2〜%3問 ／ %4/%5ページ</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="345"/>
         <source>問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。</source>
         <translation>問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="344"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="346"/>
         <source>この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。</source>
         <translation>この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="357"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="359"/>
         <source>第%1問（%2行目）</source>
         <translation>第%1問（%2行目）</translation>
     </message>
@@ -18199,9 +18211,8 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">成らない</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="277"/>
         <source>第%1問 — %2手詰 ／ 玉方: Hayanagi</source>
-        <translation>第%1問 — %2手詰 ／ 玉方: Hayanagi</translation>
+        <translation type="vanished">第%1問 — %2手詰 ／ 玉方: Hayanagi</translation>
     </message>
     <message>
         <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="305"/>
@@ -18224,6 +18235,11 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <source>未正答 ／ 挑戦%1回</source>
         <translation type="vanished">未正答 ／ 挑戦%1回</translation>
+    </message>
+    <message>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="277"/>
+        <source>第%1問 — %2手詰 ／ 玉方: コンピューター</source>
+        <translation>第%1問 — %2手詰 ／ 玉方: コンピューター</translation>
     </message>
     <message>
         <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="291"/>
@@ -18396,6 +18412,11 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/tsumereplaypresenter.cpp" line="178"/>
         <source>玉方</source>
         <translation>玉方</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="191"/>
+        <source>コンピューター</source>
+        <translation>コンピューター</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="408"/>

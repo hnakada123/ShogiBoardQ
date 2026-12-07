@@ -274,7 +274,7 @@ QString TsumePlayCoordinator::hintStatusText() const
 QString TsumePlayCoordinator::headerText() const
 {
     if (m_totalPlies > 0) {
-        return QCoreApplication::translate("TsumePlayDialog", "第%1問 — %2手詰 ／ 玉方: Hayanagi")
+        return QCoreApplication::translate("TsumePlayDialog", "第%1問 — %2手詰 ／ 玉方: コンピューター")
             .arg(m_number).arg(m_totalPlies);
     }
     if (m_number > 0) {

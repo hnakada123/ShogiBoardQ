@@ -6681,7 +6681,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | `KifuAnalysisDialog` | `kifuAnalysisSelection()` | ダイアログ自身 |
 | `TsumeShogiSearchDialog` | `tsumeSearchSelection()` | ダイアログ自身 |
 | `TsumeshogiGeneratorSettingsPanel`（詰将棋局面生成ダイアログの上段の欄） | `tsumeshogiGeneratorSelection()` | 欄の部品自身（設定ダイアログの親は `window()`） |
-| `TsumeCollectionDialog` | `tsumeCollectionSelection()`（内蔵の項目「Hayanagi（内蔵）」と、名前に KomoringHeights を含む登録エンジンだけ） | 「設定」ボタンなし |
+| `TsumeCollectionDialog` | `tsumeCollectionSelection()`（内蔵の項目「内蔵の判定」と、名前に KomoringHeights を含む登録エンジンだけ） | 「設定」ボタンなし |
 | `CsaGameDialog` | `csaGameSelection()` | ダイアログ自身 |
 | `StartGameDialog`（`PlayerSetupWidget` が使う。内蔵の項目を「人間」にする） | `GameSettings::StartGame::player1`・`player2` の `engineName`（以前の版の `engineNumber`・`enginePath` も読む） | `PlayerSetupWidget::engineSettingsRequested(engine)` を出し、ダイアログが開く |
 | `ConsiderationPanel`（検討タブ） | `considerationSelection()` | `engineSettingsRequested(engine)` を出し、`ConsiderationUiController::onEngineSettingsRequested()` が開く |

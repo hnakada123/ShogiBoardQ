@@ -563,7 +563,7 @@ private slots:
         window.show();
         auto* engine = window.findChild<QComboBox*>(QStringLiteral("tsumeMateEngine"));
         QVERIFY(engine);
-        QCOMPARE(engine->currentText(), QStringLiteral("Hayanagi（内蔵）"));
+        QCOMPARE(engine->currentText(), QStringLiteral("内蔵の判定"));
         QVERIFY(window.loadFile(file.fileName()));
         QCOMPARE(cards(window).size(), 4);
         const QStringList expected{QStringLiteral("33手詰"), QStringLiteral("41手詰"), QStringLiteral("51手詰"),

@@ -57,7 +57,7 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     const auto preferences = TsumeshogiSettings::collectionPreferences();
     EngineSelector::Options engineOptions;
     engineOptions.keys = EngineSelectionSettings::tsumeCollectionSelection();
-    engineOptions.builtinLabel = tr("Hayanagi（内蔵）");
+    engineOptions.builtinLabel = tr("内蔵の判定");
     engineOptions.filter = &TsumeCollectionSession::isMateEngine;
     m_engineSelector = new EngineSelector({m_engine, nullptr, nullptr}, engineOptions, this);
     const int pageSizeIndex = m_pageSize->findData(preferences.pageSize);
@@ -114,9 +114,11 @@ void TsumeCollectionDialog::engineChanged()
     const std::optional<EngineEntry> engine = m_engineSelector->selected();
     m_session->setEngine(engine ? engine->path : QString());
     m_notice->setText(m_session->usesEngine()
-        ? tr("玉方はHayanagi、詰み判定はKomoringHeightsです。参考手順の手数と、確認済みの詰み手数を区別して表示します。")
-        : tr("玉方も詰み判定も内蔵のHayanagiです。判定に時間のかかる長手数の問題は、判定時間を増やすか、"
-             "エンジン登録でKomoringHeightsを登録し、ここで選択してください。"));
+        ? tr("詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、"
+             "いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。")
+        : tr("詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。"
+             "判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、"
+             "ここで選択してください。"));
     showStoreError();
     rebuildPage();
 }
