@@ -459,7 +459,8 @@ public slots:
         QTest::mouseClick(open, Qt::LeftButton); QVERIFY(dialogHandled);
         nested.stop();
         QCOMPARE(sv->board()->position().boardSfen(), initial);
-        QVERIFY(next->isEnabled()); QTest::mouseClick(next, Qt::LeftButton);
+        // 局面集はワーカーで読むので、読み終えて「次へ」が押せるようになるまで待つ
+        QTRY_VERIFY_WITH_TIMEOUT(next->isEnabled(), 2000); QTest::mouseClick(next, Qt::LeftButton);
         selectedCollection = sv->board()->position().boardSfen(); QVERIFY(selectedCollection != initial);
         QTest::mouseClick(select, Qt::LeftButton);
         d->close();
