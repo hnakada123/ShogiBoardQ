@@ -919,19 +919,30 @@ private slots:
         QCOMPARE(reopened.findChild<QLineEdit*>(QStringLiteral("p2pDisplayName"))->text(), QStringLiteral("二人目"));
     }
 
+    void inviteCheckResultIsNotClipped_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::newRow("default") << NetworkSettings::p2pWindowSize.defaultValue();
+        // 中身より高いウィンドウ（広げずに、今の高さの中で配置をやり直す）。ここでラベルの高さが前の文のまま残ったことが
+        // ある。既定の大きさで足りる書体（macOS）でだけ起き、広げる書体（Linux）では起きなかった
+        QTest::newRow("tall") << QSize(820, 790);
+    }
+
     /// 招待文字列を確かめた結果は、初めて開いたときの大きさのウィンドウでも欠けない（収まらなければウィンドウを広げる）。
-    /// 折り返すラベルの高さは幅で決まり、ウィンドウの最小の高さには入らないので、Qt は自動では広げない
+    /// 折り返すラベルの高さは幅で決まり、ウィンドウの最小の高さには入らないので、Qt は自動では広げない。
+    /// ウィンドウが中身より高いときも、今の高さの中で欠けずに出す
     void inviteCheckResultIsNotClipped()
     {
+        QFETCH(QSize, size);
         AppActivityState activity;
         GameBoard board;
         ShogiClock clock;
         P2pGameCoordinator game(P2pGameCoordinator::Deps{&board, &clock, &activity});
-        P2pPlayerProfile profile(m_dir.filePath(QStringLiteral("clip")));
+        P2pPlayerProfile profile(m_dir.filePath(QStringLiteral("clip-") + QString::fromLatin1(QTest::currentDataTag())));
         QVERIFY(profile.open());
         P2pLobbyService lobby(P2pLobbyService::Deps{&activity, &game}, &profile);
         P2pWindow window(&lobby, &game);
-        window.resize(NetworkSettings::p2pWindowSize.defaultValue());
+        window.resize(size);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         auto* tabs = window.findChild<QTabWidget*>();

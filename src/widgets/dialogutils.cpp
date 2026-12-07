@@ -175,6 +175,9 @@ void refreshLayouts(QWidget* root)
     for (qsizetype i = hosts.size() - 1; i >= 0; --i) {
         QWidget* host = hosts.at(i);
         if (QLayout* l = host->layout()) l->invalidate();
+        // 親のレイアウトが覚えている、この部品の大きさの覚えも捨てる。捨てないと、親から子の順に配置をやり直すときに
+        // 親は子の前の高さで場所を割り当てる（ウィンドウが広がらないときは、後で直る機会もない。下で知らせを消すため）
+        host->updateGeometry();
         if (QWidget* parent = host->parentWidget(); parent && !parent->layout() && parent->window() == root->window()) {
             QCoreApplication::sendPostedEvents(parent, QEvent::LayoutRequest);
         }
