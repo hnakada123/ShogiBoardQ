@@ -118,7 +118,7 @@ public:
     const Report& report() const { return m_report; }
     /// 今の段階で確かめ終えた局面の数と、確かめる局面の数
     int checkedCount() const { return m_checked; }
-    int totalCount() const { return m_jobs.size(); }
+    int totalCount() const { return static_cast<int>(m_jobs.size()); }
 
     /// 手順 moves の ply 手目まで指した局面の square の駒が、開始局面のどのマスにあった駒か
     /// （打った駒・開始局面から空いたマスは nullopt。開始局面から空いたままのマスはそのマスを返すので、駒の有無は呼び出し側が見る）

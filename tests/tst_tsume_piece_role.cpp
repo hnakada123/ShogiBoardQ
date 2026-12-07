@@ -202,11 +202,11 @@ private slots:
         QVERIFY(start->pieceAt(piece) != Piece::None);
         BoardSquare king;
         BoardSquare empty;
-        for (int file = 1; file <= 9; ++file) {
+        for (int column = 1; column <= 9; ++column) {
             for (int rank = 1; rank <= 9; ++rank) {
-                const Piece at = start->pieceAt(BoardSquare{file, rank});
-                if (at == makePiece(opponent(start->sideToMove()), PieceKind::King)) king = {file, rank};
-                if (at == Piece::None && !empty.isValid()) empty = {file, rank};
+                const Piece at = start->pieceAt(BoardSquare{column, rank});
+                if (at == makePiece(opponent(start->sideToMove()), PieceKind::King)) king = {column, rank};
+                if (at == Piece::None && !empty.isValid()) empty = {column, rank};
             }
         }
         QVERIFY(king.isValid() && empty.isValid());
