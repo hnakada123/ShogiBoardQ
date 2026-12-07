@@ -5,6 +5,7 @@
 #include <QTemporaryDir>
 #include <QFontDatabase>
 #include <QFrame>
+#include <QLabel>
 #include <QPushButton>
 
 #include "elidelabel.h"
@@ -308,6 +309,65 @@ private slots:
             QCOMPARE(view.chrome()->card(side)->nameLabel()->geometry(), fresh.chrome()->card(side)->nameLabel()->geometry());
         }
         QCOMPARE(view.sizeHint(), fresh.sizeHint());
+    }
+
+    /// 時計の文字の大きさは枠に収まる最大の大きさ（PlayerCard の fitLabelFont と同じ求め方。余白は 2px）
+    static double fittedClockSize(QFont font, const QString& text, const QSize& area)
+    {
+        const QSize inner = area - QSize(4, 4);
+        double lo = 1.0;
+        double hi = 200.0;
+        for (int i = 0; i < 18; ++i) {
+            const double mid = (lo + hi) * 0.5;
+            font.setPointSizeF(mid);
+            const QFontMetrics fm(font);
+            if (fm.horizontalAdvance(text) <= inner.width() && fm.height() <= inner.height()) lo = mid;
+            else hi = mid;
+        }
+        return lo;
+    }
+
+    /// 時計の書体が盤の置き直しと別に変わっても、時計の文字を新しい書体で枠に合わせ直す。書体の設定で
+    /// アプリの書体を変えると、スタイルシートの付いた時計のラベルは、盤が置き直した後で新しい書体を
+    /// 受け取ることがあり、前の書体で合わせた大きさのまま、枠からはみ出したり小さく残ったりしていた
+    void clockRefitsWhenItsFontChanges()
+    {
+        ShogiBoard board;
+        board.setSfen(SfenUtils::hirateSfen());
+        ShogiView view;
+        view.setBoard(&board);
+        view.resize(view.sizeHint());
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        QLabel* clock = view.chrome()->card(Turn::Black)->clockLabel();
+        const QSize area = clock->size();
+        const QString text = clock->text();
+        const double before = clock->font().pointSizeF();
+        QVERIFY(qAbs(before - fittedClockSize(clock->font(), text, area)) < 0.01);
+        // 枠に合わせた大きさが1割以上違う書体を探す
+        QFont changed = clock->font();
+        const QStringList families = QFontDatabase::families();
+        double expected = 0;
+        for (const QString& family : families) {
+            QFont candidate = clock->font();
+            candidate.setFamilies({family});
+            const double fitted = fittedClockSize(candidate, text, area);
+            if (qAbs(fitted - before) < before * 0.1) continue;
+            changed = candidate;
+            expected = fitted;
+            break;
+        }
+        if (expected == 0) QSKIP("No installed font family that fits the clock at a different size");
+
+        clock->setFont(changed);
+        QCOMPARE(clock->size(), area);
+        QCOMPARE(clock->font().family(), changed.family());
+        QVERIFY2(qAbs(clock->font().pointSizeF() - expected) < 0.01,
+                 qPrintable(QStringLiteral("%1: %2 (fitted %3, before %4)")
+                                .arg(changed.family())
+                                .arg(clock->font().pointSizeF())
+                                .arg(expected)
+                                .arg(before)));
     }
 
     // 対局者の名前・時計・枠のスタイルシートは色の組ごとに覚えて使い回す。手番・緊急度・

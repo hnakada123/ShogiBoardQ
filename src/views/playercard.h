@@ -83,6 +83,7 @@ private:
     QString m_nameBase;                ///< 装飾（▲▼▽△）を除いた名前
     ElideLabel* m_name = nullptr;
     QLabel* m_clock = nullptr;
+    bool m_fittingClock = false;      ///< 時計の文字の大きさを合わせている間（書体の変更の知らせを受けない）
     QLabel* m_badge = nullptr;
     GlobalToolTip* m_tooltip = nullptr;
     CachedStyleSheet m_nameStyle;

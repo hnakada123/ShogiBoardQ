@@ -140,6 +140,8 @@ PlayerCard::PlayerCard(Turn side, QWidget* parent)
     clockFont.setWeight(QFont::DemiBold);  // 大きさは配置のたびに枠に合わせる（太さはこのまま）
     clockFont.setPointSizeF(qMax(8.0, 50 * 0.45));
     m_clock->setFont(clockFont);
+    // 書体が変わったら合わせ直す（eventFilter）
+    m_clock->installEventFilter(this);
 }
 
 void PlayerCard::place(const QRect& rect, const Metrics& metrics)
@@ -196,6 +198,14 @@ void PlayerCard::setClockText(const QString& text)
 
 bool PlayerCard::eventFilter(QObject* obj, QEvent* ev)
 {
+    // 時計の文字の大きさは、配置のたびに枠に合わせる。書体の設定でアプリの書体を変えると、スタイルシートの
+    // 付いた時計は、盤が置き直した後で新しい書体を受け取ることがあるので、書体が変わったときも合わせ直す
+    // （合わせた大きさを付け直すとまた届くが、同じ書体なので次は何も変わらない）
+    if (obj == m_clock && ev->type() == QEvent::FontChange && !m_fittingClock) {
+        m_fittingClock = true;
+        fitLabelFont(m_clock, m_clock->text());
+        m_fittingClock = false;
+    }
     if (obj == m_name) {
         if (ev->type() == QEvent::ToolTip) {
             if (!m_tooltip) {

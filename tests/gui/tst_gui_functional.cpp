@@ -522,7 +522,8 @@ private slots:
         if (!QFontDatabase::families().contains(chosen)) QSKIP("Noto Serif CJK JP is required.");
         sampleGame();
         const int recordSize = record()->kifuView()->font().pointSize();
-        const int clockSize = board()->chrome()->card(Turn::Black)->clockLabel()->font().pointSize();
+        const QLabel* clock = board()->chrome()->card(Turn::Black)->clockLabel();
+        const QSize clockArea = clock->size();
         const auto* tree = branchTreeView();
         QVERIFY(tree);
         const int current = tree->currentNodeId();
@@ -539,7 +540,17 @@ private slots:
         QCOMPARE(record()->kifuView()->font().family(), chosen);
         QCOMPARE(record()->kifuView()->font().pointSize(), recordSize);
         QCOMPARE(board()->chrome()->card(Turn::Black)->clockLabel()->font().family(), chosen);
-        QCOMPARE(board()->chrome()->card(Turn::Black)->clockLabel()->font().pointSize(), clockSize);
+        // 時計の枠は盤の大きさで決まり、文字は新しい書体で枠に合わせ直す（枠に収まり、1割大きくすると収まらない）
+        QCOMPARE(clock->size(), clockArea);
+        const QSize clockInner = clockArea - QSize(4, 4);
+        const QFontMetrics clockMetrics(clock->font());
+        QVERIFY(clockMetrics.horizontalAdvance(clock->text()) <= clockInner.width());
+        QVERIFY(clockMetrics.height() <= clockInner.height());
+        QFont largerClock = clock->font();
+        largerClock.setPointSizeF(clock->font().pointSizeF() * 1.1);
+        const QFontMetrics largerMetrics(largerClock);
+        QVERIFY(largerMetrics.horizontalAdvance(clock->text()) > clockInner.width()
+                || largerMetrics.height() > clockInner.height());
         QCOMPARE(tree->currentNodeId(), current);
         auto* log = window->findChild<QPlainTextEdit*>(QStringLiteral("usiLogView"));
         QVERIFY(log);
