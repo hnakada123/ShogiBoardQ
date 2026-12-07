@@ -825,12 +825,12 @@ def page(code):
             </figure>
 """)
         else:
-            # 詰将棋を解く画面の高さは言語と撮った版で変わるので、PNG から読む
-            play_h = png_size(m["shots"] + "home/tsume-play.png")[1]
+            # 詰将棋を解く画面の大きさは言語と撮った版で変わるので、PNG から読む
+            play_w, play_h = png_size(m["shots"] + "home/tsume-play.png")
             w(f"""            <figure class="shot">
                 <div class="shot-stack">
                     <a href="{shots}home/tsume-list.png" class="shot-stack__back"><img src="{shots}home/tsume-list.png" alt="{e(h['alt'])}" width="1100" height="800" loading="lazy"></a>
-                    <a href="{shots}home/tsume-play.png" class="shot-stack__front"><img src="{shots}home/tsume-play.png" alt="{e(h['alt2'])}" width="760" height="{play_h}" loading="lazy"></a>
+                    <a href="{shots}home/tsume-play.png" class="shot-stack__front"><img src="{shots}home/tsume-play.png" alt="{e(h['alt2'])}" width="{play_w}" height="{play_h}" loading="lazy"></a>
                 </div>
                 <figcaption>{h['cap']}</figcaption>
             </figure>
