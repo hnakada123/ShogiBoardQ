@@ -202,6 +202,16 @@ QString branchMark()
     return options().notation == Notation::Western ? QStringLiteral(" [+]") : QStringLiteral("+");
 }
 
+QString piece(Piece piece, BoardSquare square)
+{
+    if (piece == Piece::None || !square.isValid()) return {};
+    const QChar side(isBlackPiece(piece) ? u'▲' : u'△');
+    if (options().notation == Notation::Western)
+        return side + pieceSfen(toBlack(piece)) + QString::number(square.file) + rankLabel(square.rank);
+    return side + ShogiNotation::fileZenkaku(square.file) + ShogiNotation::rankKanji(square.rank)
+        + ShogiNotation::movePieceName(piece);
+}
+
 QString hand(const Position& position, Turn side)
 {
     const bool western = options().notation == Notation::Western;

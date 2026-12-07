@@ -17,6 +17,7 @@
 #include "tsumehintcontrol.h"
 #include "tsumekifuexport.h"
 #include "tsumelinereplay.h"
+#include "tsumepiecerolewindow.h"
 #include "tsumeplaycoordinator.h"
 #include "tsumereplylistwindow.h"
 #include "tsumereplysurvey.h"
@@ -26,8 +27,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QCursor>
 #include <QDir>
 #include <QLabel>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScreen>
@@ -343,20 +346,25 @@ void TsumePlayDialog::openReplyList()
         window->setAttribute(Qt::WA_DeleteOnClose);
         connect(window, &TsumeReplyListWindow::replyChosen, this, &TsumePlayDialog::chooseReply);
         connect(window, &QDialog::finished, this, &TsumePlayDialog::replyListClosed);
-        if (const QScreen* currentScreen = this->screen()) {
-            const QRect frame = frameGeometry();
-            const QRect screenRect = currentScreen->availableGeometry();
-            const int width = window->width() + frame.width() - this->width();
-            int x = frame.right() + 1;
-            if (x + width > screenRect.right()) x = frame.left() - width;
-            if (x >= screenRect.left()) window->move(x, frame.top());
-        }
+        placeBesideDialog(window);
         m_replyListWindow = window;
     }
     surveyReplies();
     DialogUtils::showWindow(m_replyListWindow);
     m_replyListWindow->raise();
     m_replyListWindow->activateWindow();
+}
+
+void TsumePlayDialog::placeBesideDialog(QWidget* window) const
+{
+    const QScreen* currentScreen = this->screen();
+    if (!currentScreen) return;
+    const QRect frame = frameGeometry();
+    const QRect screenRect = currentScreen->availableGeometry();
+    const int width = window->width() + frame.width() - this->width();
+    int x = frame.right() + 1;
+    if (x + width > screenRect.right()) x = frame.left() - width;
+    if (x >= screenRect.left()) window->move(x, frame.top());
 }
 
 void TsumePlayDialog::replyListClosed()
@@ -370,6 +378,65 @@ void TsumePlayDialog::replyListClosed()
 void TsumePlayDialog::chooseReply(int ply, const QString& move)
 {
     m_coordinator->chooseReply(ply, move);
+}
+
+void TsumePlayDialog::onBoardRightClicked(const QPoint& square)
+{
+    // つまんだ駒を放す右クリックは、盤の操作（BoardInteractionController）に任せる
+    if (m_interaction->hasPendingInput()) return;
+    const BoardSquare target{square.x(), square.y()};
+    using Check = TsumePlayCoordinator::PieceRoleCheck;
+    const Check check = m_coordinator->pieceRoleCheck(target);
+    if (check == Check::NoPiece) return;
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("tsumePieceMenu"));
+    QAction* examine = menu.addAction(tr("この駒の働きを調べる"));
+    examine->setObjectName(QStringLiteral("tsumeExaminePiece"));
+    QString reason;
+    switch (check) {
+    case Check::NotOnSolution: reason = tr("「正解手順」で手順を再生している間に調べられます"); break;
+    case Check::Loading: reason = tr("正解手順を確かめ終えてから調べられます"); break;
+    case Check::NotInStart: reason = tr("問題の局面に無い駒（打った駒）は調べられません"); break;
+    case Check::DefenderKing: reason = tr("玉方の玉は調べられません"); break;
+    case Check::Available:
+    case Check::NoPiece: break;
+    }
+    if (!reason.isEmpty()) {
+        examine->setEnabled(false);
+        menu.addAction(reason)->setEnabled(false);
+    }
+    // メニューを開いている間に局面が替わることがあるので、調べるときに確かめ直す（openPieceRole）
+    if (menu.exec(QCursor::pos()) != examine) return;
+    openPieceRole(target);
+}
+
+void TsumePlayDialog::openPieceRole(BoardSquare square)
+{
+    if (!m_coordinator->examinePiece(square)) return;
+    if (!m_pieceRoleWindow) {
+        auto* window = new TsumePieceRoleWindow(m_coordinator->pieceRole(), this);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        connect(window, &TsumePieceRoleWindow::findingChosen, this, &TsumePlayDialog::choosePieceRoleFinding);
+        connect(window, &QDialog::finished, this, &TsumePlayDialog::pieceRoleClosed);
+        placeBesideDialog(window);
+        m_pieceRoleWindow = window;
+    }
+    m_pieceRoleWindow->refresh();
+    DialogUtils::showWindow(m_pieceRoleWindow);
+    m_pieceRoleWindow->raise();
+    m_pieceRoleWindow->activateWindow();
+}
+
+void TsumePlayDialog::pieceRoleClosed()
+{
+    // 見せる先の無い調査で、共有の判定器を占めない
+    m_coordinator->cancelPieceRole();
+    m_pieceRoleWindow = nullptr;
+}
+
+void TsumePlayDialog::choosePieceRoleFinding(int ply, const QString& move)
+{
+    m_coordinator->choosePieceRoleFinding(ply, move);
 }
 
 void TsumePlayDialog::surveyReplies()
@@ -388,6 +455,7 @@ void TsumePlayDialog::closeReviewWindows()
 {
     if (m_mateLineWindow) m_mateLineWindow->close();
     if (m_replyListWindow) m_replyListWindow->close();
+    if (m_pieceRoleWindow) m_pieceRoleWindow->close();
 }
 
 void TsumePlayDialog::copyLine()

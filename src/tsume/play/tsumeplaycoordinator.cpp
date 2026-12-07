@@ -1,14 +1,17 @@
 /// @file tsumeplaycoordinator.cpp
-/// @brief 詰将棋対局画面の 4 ドメインサービス統括コーディネータの実装
+/// @brief 詰将棋対局画面のドメインサービス統括コーディネータの実装
 
 #include "tsumeplaycoordinator.h"
 
 #include "boardcoordinates.h"
+#include "shogiposition.h"
 #include "tsumeanalysisservice.h"
 #include "tsumeprogressrepository.h"
 #include "usimove.h"
 
 #include <QCoreApplication>
+
+#include <algorithm>
 
 TsumePlayCoordinator::TsumePlayCoordinator(TsumeAnalysisService* sharedService, QObject* parent)
     : QObject(parent)
@@ -16,6 +19,7 @@ TsumePlayCoordinator::TsumePlayCoordinator(TsumeAnalysisService* sharedService, 
     , m_replay(new TsumeLineReplay(sharedService, this))
     , m_survey(new TsumeReplySurvey(sharedService, this))
     , m_hint(new TsumeHint(sharedService, this))
+    , m_pieceRole(new TsumePieceRole(sharedService, this))
 {
     connect(m_session, &TsumeGameSession::positionChanged, this, &TsumePlayCoordinator::onSessionPositionChanged);
     connect(m_session, &TsumeGameSession::stateChanged, this, &TsumePlayCoordinator::onSessionStateChanged);
@@ -46,6 +50,7 @@ void TsumePlayCoordinator::configureProblem(const TsumeProblem& problem, int num
     m_replay->configure(problem.sfen, enginePath, cache);
     m_survey->configure(enginePath, cache);
     m_hint->configure(enginePath, cache);
+    m_pieceRole->configure(enginePath, cache);
     m_session->cancel();
     m_session->setTimeLimit(timeoutMs);
     m_session->configureEngine(enginePath, cache, repository);
@@ -61,6 +66,7 @@ void TsumePlayCoordinator::restartProblem()
     m_moveRejected = false;
     m_replay->cancel();
     m_survey->cancel();
+    m_pieceRole->cancel();
     m_hint->clear();
     emit reviewWindowsShouldClose();
     // 指せない問題（判定器が読めない局面）は、問題の局面を見せるだけにする（前の問題の盤を残さない）。
@@ -80,6 +86,7 @@ void TsumePlayCoordinator::cancelAll()
 {
     m_replay->cancel();
     m_survey->cancel();
+    m_pieceRole->cancel();
     m_hint->clear();
     m_session->cancel();
 }
@@ -124,6 +131,7 @@ void TsumePlayCoordinator::returnToGame()
     m_mode = Mode::Playing;
     m_replay->cancel();
     m_survey->cancel();
+    m_pieceRole->cancel();
     emit reviewWindowsShouldClose();
     emit boardPositionChanged(m_session->sfen(), {}, false);
     emit stateChanged();
@@ -191,6 +199,54 @@ void TsumePlayCoordinator::surveyCurrentReplies(bool listWindowOpen)
     }
     m_survey->survey(m_replay->positionAt(ply), m_timeLimitMs,
                      m_replay->moves().value(ply), m_replay->lineResult(ply));
+}
+
+TsumePlayCoordinator::PieceRoleCheck TsumePlayCoordinator::pieceRoleCheck(BoardSquare square, BoardSquare* origin) const
+{
+    const std::optional<Position> shown = Position::fromSfen(
+        reviewing() ? m_replay->positionAt(m_replay->currentPly()) : m_session->sfen());
+    if (!shown || !square.isValid() || shown->pieceAt(square) == Piece::None) return PieceRoleCheck::NoPiece;
+    if (!reviewing() || m_replay->base() != TsumeLineReplay::Base::Solution) return PieceRoleCheck::NotOnSolution;
+    if (m_replay->loading() || !m_replay->available()) return PieceRoleCheck::Loading;
+    const std::optional<BoardSquare> from = TsumePieceRole::originOf(m_replay->moves(), m_replay->currentPly(), square);
+    if (!from) return PieceRoleCheck::NotInStart;
+    const std::optional<Position> start = Position::fromSfen(m_replay->positionAt(0));
+    if (!start) return PieceRoleCheck::NoPiece;
+    if (start->pieceAt(*from) == makePiece(opponent(start->sideToMove()), PieceKind::King))
+        return PieceRoleCheck::DefenderKing;
+    if (origin) *origin = *from;
+    return PieceRoleCheck::Available;
+}
+
+bool TsumePlayCoordinator::examinePiece(BoardSquare square)
+{
+    BoardSquare origin;
+    if (pieceRoleCheck(square, &origin) != PieceRoleCheck::Available) return false;
+    return m_pieceRole->start(m_replay->positionAt(0), m_replay->baseMoves(), origin, m_timeLimitMs);
+}
+
+void TsumePlayCoordinator::cancelPieceRole()
+{
+    m_pieceRole->cancel();
+}
+
+bool TsumePlayCoordinator::choosePieceRoleFinding(int ply, const QString& move)
+{
+    if (!reviewing() || m_replay->base() != TsumeLineReplay::Base::Solution || m_replay->loading()) return false;
+    const TsumePieceRole::Report& report = m_pieceRole->report();
+    // 調べた手順と表示中の正解手順が同じときだけ（問題を替えた後の古い結果は使わない）
+    if (report.solution != m_replay->baseMoves() || report.startSfen != m_replay->positionAt(0)) return false;
+    const auto found = std::find_if(report.findings.cbegin(), report.findings.cend(),
+                                    [ply, &move](const TsumePieceRole::Finding& f) { return f.ply == ply && f.move == move; });
+    if (found == report.findings.cend() || found->original.kind == TsumePieceRole::Outcome::Kind::Illegal) return false;
+    const std::optional<TsumeEvaluation> known = found->originalEvaluation();
+    // 分かれた所より後の局面の応手は、元の手順へ戻ってから指す
+    const auto& variation = m_replay->variation();
+    if (variation && ply > variation->firstPly) m_replay->leaveVariation();
+    if (!(m_replay->currentPly() == ply + 1 && m_replay->moves().value(ply) == move))
+        m_replay->playReplyAt(ply, move, m_timeLimitMs, known);
+    emit stateChanged();
+    return true;
 }
 
 TsumePlayCoordinator::ControlStates TsumePlayCoordinator::controlStates() const

@@ -51,6 +51,8 @@ public:
     /// 選択した駒の合法な移動先を表示し、設定を保存する（作ったときは保存した設定から始める）
     void setLegalMovesVisible(bool visible);
     bool legalMovesVisible() const { return m_legalMovesVisible; }
+    /// 駒をつまんで移動先を待っている（右クリックは、つまんだ駒を放すのに使う）
+    bool hasPendingInput() const { return m_waitingSecondClick; }
 
     // --- ハイライト操作 ---
 

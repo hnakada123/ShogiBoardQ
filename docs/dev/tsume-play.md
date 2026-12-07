@@ -500,6 +500,43 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
 - 手数の上限を31手（2026-11-28 までの判定器の値）にしても、時間と未確定の数はほぼ同じだった。
   判定器に上限の引数は足していない。
 
+## 駒の働きを調べる
+
+正解手順を再生している間（「正解手順」。正解手順を取得し終えてから）、盤の駒を右クリックして**「この駒の働きを調べる」**を選ぶと、
+その駒が問題の中で何をしているかを調べ、別のウィンドウ（`TsumePieceRoleWindow`）に出す。表示中の局面の駒は、正解手順をたどって
+開始局面のどのマスの駒かを決める（`TsumePieceRole::originOf`）。打った駒・玉方の玉は調べられない（メニューの項目を押せなくして、
+理由を下に出す）。対局中・対局の手順の再生中も、メニューは出して押せなくする（対局中は手順を見せない）。駒をつまんでいる間の右クリックは、
+今までどおり駒を放すだけでメニューは出さない（`BoardInteractionController::hasPendingInput()`。解く画面は、盤の操作より先に右クリックを受ける）。
+
+調べ方は、開始局面からその駒を除いた局面と、正解手順に沿って比べる（`TsumePieceRole`（`src/tsume/play/tsumepiecerole.{h,cpp}`）。
+判定は対局と同じ判定器 `TsumeReplyBatchEvaluator` で、局面ごとに判定時間を使い（`BudgetMode::PerItem`）、優先度は一覧の判定と同じ
+`Background`。盤で指した応手・手順の再生・応手の一覧を先にする）:
+
+1. 除いた局面の詰み。除いた駒は玉方の持駒にする（詰将棋の「余った駒は玉方の持駒」に合わせる。成駒は元の駒にする）局面と、
+   盤から取り除くだけ（駒箱）の局面の2つを確かめる（攻め方の玉は持駒にできないので駒箱だけ）。除くと玉方の玉に王手がかかる駒
+   （攻め方の駒の利きを止めている）は確かめない。玉方の持駒にしても正解手順と同じ手数で詰むなら、正解手順の手数には効いていない駒なので、
+   ここで終える。
+2. 正解手順の攻め方の手番の局面（0・2・4…手目）を、駒を除いた局面（玉方の持駒にした局面。作れなければ駒箱）でも確かめ、残りの手数で
+   詰まなくなる最後の局面を出す（「この駒が無いと同じ手数で詰まない最後の局面」）。正解手順でこの駒を動かす手の前までしか比べない
+   （除いた局面では指せない）。
+3. 正解手順の玉方の手番の局面ごとに、正解手順以外の応手（駒がある局面で指せる手と、除いた局面で指せる手の両方）の後の詰みを、
+   駒がある局面と除いた局面で確かめ、結果の違う応手を「変化」として並べる。原図の詰み手順が正解手順の局面に合流する応手は、
+   正解手順と同じ所で効いているので並べない（最後の詰みの局面だけが同じなのは合流と数えない）。確かめられなかった応手は比べずに、
+   数だけを出す。
+
+列は「手数」「応手」「この駒あり」「除くと」（あと何手で詰み・詰まない・指せない・未確認）「備考」（この駒で詰む・この駒で手数が変わる・
+この駒が無いときだけ指せる応手・この駒が無いと指せない応手と、詰み手順でこの駒が動くか）。行のツールチップは、駒があるときと除いたときの
+詰み手順。駒がある局面で指せる応手の行を押すと、その変化を盤に出す（`TsumePlayCoordinator::choosePieceRoleFinding`。
+確かめた結果を `TsumeLineReplay::playReplyAt` に渡すので、確かめ直さない。変化を出している間でも、分かれた所より後の局面の応手なら
+元の手順へ戻ってから指す）。駒がある局面では指せない応手（たとえば、駒の利きのために玉で取れない手）は、押せない行として薄く出す。
+
+同梱の5手詰の問題集の先頭40問の、盤上のすべての駒（146個）を判定時間3秒で調べた実測（Release ビルド。2026-12-07）では、
+全部で22秒、確かめられなかった局面は0、1つの駒の変化は0〜9個（多くは、駒が無いときだけ指せる玉の逃げ道と、合駒）。
+
+ウィンドウは1つだけで、解く画面の右（入らなければ左）に置く。閉じると調べるのをやめる。「対局に戻る」・問題の切り替え・解き直し・
+画面を閉じると閉じる。ウィンドウの大きさと文字の大きさは `TsumeshogiSettings::pieceRoleWindowSize`・`tsumePieceRoleFontSize` に保存する。
+試験は `tst_tsume_piece_role`（成香の利きで玉が取れない5手詰・詰みに関わらない歩・正解手順で動かす駒・司令塔から変化を盤に出す流れ）。
+
 ## 履歴とキャッシュ
 
 SQLiteをQt SQLの `QSQLITE` ドライバで利用する。配布スクリプトはQt SQLとSQLiteドライバの
@@ -584,12 +621,13 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 - `TsumeCollectionSession`（`src/tsume/play/tsumecollectionsession.{h,cpp}`）: 開いている局面集（問題と局面の識別子・手数の判定結果）と、挑戦・正答の履歴 `TsumeProgressRepository`・解析キャッシュ `TsumeEvaluationCache` の持ち主。手数の判定は頼まれた問題を待ち行列に積み、1問ずつ判定する（画面は扱わない）。
 - `TsumePositionPreview`（views）: 表示中のページにのみ作る、軽量な盤面・持駒表示。
 - `TsumePlayDialog`（dialogs）: 入力、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示と、部品の有効・無効の反映（`applyControlStates()`）。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。手順の帯・案内の文・棋譜の組み立ての覚えは `TsumeReplayPresenter`（dialogs）。
-- `TsumePlayCoordinator`（`src/tsume/play/tsumeplaycoordinator.{h,cpp}`）: 解く画面の子として、対局 `TsumeGameSession`・手順の再生 `TsumeLineReplay`・応手の一覧の調べ `TsumeReplySurvey`・ヒント `TsumeHint` の4つを持ち、画面の動作（`Mode { Playing, Reviewing }`）と、部品の有効・無効の表（`controlStates()`）を1か所で決める。問題を替えるのは `configureProblem()`。
+- `TsumePlayCoordinator`（`src/tsume/play/tsumeplaycoordinator.{h,cpp}`）: 解く画面の子として、対局 `TsumeGameSession`・手順の再生 `TsumeLineReplay`・応手の一覧の調べ `TsumeReplySurvey`・ヒント `TsumeHint`・駒の働き `TsumePieceRole` の5つを持ち、画面の動作（`Mode { Playing, Reviewing }`）と、部品の有効・無効の表（`controlStates()`）を1か所で決める。問題を替えるのは `configureProblem()`。
 - `TsumeGameSession`（play）: 対局状態、応手選択（分かっている手順の上では手順の応手、外れた手は探索）、保留・待った、挑戦・正答の記録（`TsumeProgressRepository`）。外部エンジンの応手の判定は、応手の後の局面を `TsumeReplyBatchEvaluator`（play。1手の判定時間を全部の応手で分け合う `BudgetMode::TotalTurn`）で順に判定する。
 - `TsumeDefenseSearch`（solver）: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、結果を1つにする。止めた探索は終わるのを待たずに捨てる。
 - `TsumeSolutionSearch`（solver）: 開始局面の内蔵の判定（最短の詰み手数と、最初の手か詰みまでの手順）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、先に出た結論を使う。
 - `TsumeProofNumberSearch`（solver）: 証明数探索（df-pn）。指定の手数以内に詰むか・その手数では詰まないか・何手かけても詰まないかと、最短の手数・最初の手（攻方の詰ませる手、玉方のいちばん長く粘る応手）・詰みまでの手順を調べる（Qt を使わない。局面は Hayanagi の `shogi::Position`）。表は `TsumeProof::ProofTable`（`tsumeprooftable`）、並列に動かす常駐のワーカーの組は `TsumeParallelProofSearch`（`tsumeparallelproofsearch`）、ワーカーの間で分け合うものは `tsumeproofshared.h`。
 - `TsumeHint`（`src/tsume/play/tsumehint.{h,cpp}`）・`TsumeHintControl`（`src/dialogs/tsumehintcontrol.{h,cpp}`）: 「ヒント」。上の「ヒント」の節。
+- `TsumePieceRole`（play）・`TsumePieceRoleWindow`（dialogs）・`TsumePieceRoleModel`（models）: 「この駒の働きを調べる」。上の「駒の働きを調べる」の節。
 - `TsumeLineReplay`（play）: 検証済みの正解手順の取得と、対局状態から独立した手順（正解手順・対局で指した手順）の再生、玉方の別の応手（変化）の確認。
 - `TsumeAnalysisService`（`src/tsume/play/tsumeanalysisservice.{h,cpp}`）: 判定の窓口。キャッシュ（`TsumeEvaluationCache`）・登録したエンジン・内蔵の判定 `TsumeSolutionSearch` のどれを使うかを選び、確定した結果をキャッシュに書く。外部エンジン1つと内蔵の判定1つを、問題一覧・対局・手順の再生・応手の一覧・ヒントで分け合い、優先度つきの待ち行列（`Priority`: 対局の操作 `Interactive` ＞ ヒント `Hint` ＞ 一覧の判定 `Background`）で順に動かす。呼び出し側は `TsumeAnalysisService::Slot`（`configure`・`evaluate`・`cancel`）を1つずつ持ち、結果は（キャッシュにあった結果も）いつも後のイベントループで受け手の関数に返す。同じエンジンで設定し直しても、外部エンジンのプロセスは止めない。
 - `TsumeMateEngineClient`（`src/tsume/solver/tsumemateengineclient.{h,cpp}`）・`TsumeEvaluation`（`src/tsume/solver/tsumeevaluation.h`）: 登録したエンジンでの詰み判定（ほかの詰み探索と同じ `MateOracle` を、`UsiEngineSession` で USI の手順と設定を送って動かす。詰将棋の生成とも共通）と結果表現（状態・手数・最初の手 `bestMove`・手順と、求める詳しさ `DetailLevel`）。

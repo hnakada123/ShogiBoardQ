@@ -1085,6 +1085,10 @@ target_link_libraries(tst_tsume_line_replay PRIVATE shogiboardq_static hayanagi_
 target_compile_definitions(tst_tsume_line_replay PRIVATE MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
 add_dependencies(tst_tsume_line_replay mock_tsume_engine)
 
+# 詰将棋対局の「この駒の働きを調べる」（開始局面の駒1枚を除いた局面と、正解手順に沿って比べる）
+add_shogi_test(tst_tsume_piece_role tst_tsume_piece_role.cpp)
+target_link_libraries(tst_tsume_piece_role PRIVATE shogiboardq_static hayanagi_tsume Qt6::Sql)
+
 # 生成時の唯一解検査と、通常・停止・エラー経路の採択条件
 # MateOracle はスタブの接続でつなぐ。ソースの隣の本物のヘッダーを拾わないよう、写しを作ってから組み込む
 configure_file(${SRC}/engine/mateoracle.cpp ${CMAKE_CURRENT_BINARY_DIR}/tsumeshogi_stubbed/mateoracle.cpp COPYONLY)

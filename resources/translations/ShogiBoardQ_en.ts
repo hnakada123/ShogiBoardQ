@@ -11047,22 +11047,22 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation type="vanished">Error</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="216"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="226"/>
         <source>なし</source>
         <translation>none</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="222"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="232"/>
         <source>（定跡）</source>
         <translation>(Book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="227"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="237"/>
         <source>%1（定跡）</source>
         <translation>%1 (book)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="228"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="238"/>
         <source>%1（定跡 %2%）</source>
         <translation>%1 (book %2%)</translation>
     </message>
@@ -11197,7 +11197,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Left Five-Piece Handicap</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="247"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="257"/>
         <source>局面指定</source>
         <translation>Custom position</translation>
     </message>
@@ -11237,7 +11237,7 @@ Positions: SFEN / BOD (board diagram)</translation>
         <translation>Unlimited</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifupresentation.cpp" line="258"/>
+        <location filename="../../src/kifu/kifupresentation.cpp" line="268"/>
         <source>%1+%2秒加算</source>
         <translation>%1 + %2 s increment</translation>
     </message>
@@ -19530,12 +19530,12 @@ Last solved: %2</translation>
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="117"/>
         <source>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
-        <translation>The selected engine checks for mate and decides the defender's replies (the defender uses this engine to check how long mate takes after each reply, and picks the one that holds out longest). Reference line lengths are shown separately from verified mate lengths.</translation>
+        <translation>The selected engine checks for mate and decides the defender&apos;s replies (the defender uses this engine to check how long mate takes after each reply, and picks the one that holds out longest). Reference line lengths are shown separately from verified mate lengths.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="119"/>
         <source>詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
-        <translation>The built-in solver checks for mate and decides the defender's replies (it runs Hayanagi's iterative deepening search and ShogiBoardQ's proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
+        <translation>The built-in solver checks for mate and decides the defender&apos;s replies (it runs Hayanagi&apos;s iterative deepening search and ShogiBoardQ&apos;s proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumecollectiondialog.cpp" line="222"/>
@@ -19704,22 +19704,22 @@ This cannot be undone. Reset history?</translation>
         <translation>Makes the piece to move for the mate from the current position glow. The glow stops when you make a move.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="255"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="311"/>
         <source>ヒントを探しています…</source>
         <translation>Looking for a hint…</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="259"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="315"/>
         <source>ヒント: 光っている持ち駒を打ちます。</source>
         <translation>Hint: drop the glowing piece in hand.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="260"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="316"/>
         <source>ヒント: 光っている駒を動かします。</source>
         <translation>Hint: move the glowing piece.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="264"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="320"/>
         <source>ヒントを見つけられませんでした。判定時間を増やして、もう一度「ヒント」を押してください。</source>
         <translation>Could not find a hint. Increase the search time and select Hint again.</translation>
     </message>
@@ -19789,6 +19789,268 @@ This cannot be undone. Reset history?</translation>
     </message>
 </context>
 <context>
+    <name>TsumePieceRoleModel</name>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="84"/>
+        <source>玉方が応手を指す手数</source>
+        <translation>The move number of the defender&apos;s reply</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="85"/>
+        <source>問題の局面のまま、この応手を指した後の結果</source>
+        <translation>Result after this reply in the problem position as is</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="87"/>
+        <source>この駒を除いて玉方の持駒にした局面（玉方の持駒にできない駒は、盤から除いただけの局面）で、この応手を指した後の結果</source>
+        <translation>Result after this reply when this piece is removed and given to the defender as a piece in hand (a piece that cannot be held in hand is just taken off the board)</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="94"/>
+        <source>手数</source>
+        <translation>Ply</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="95"/>
+        <source>応手</source>
+        <translation>Reply</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="96"/>
+        <source>この駒あり</source>
+        <translation>With piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="97"/>
+        <source>除くと</source>
+        <translation>Without</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="98"/>
+        <source>備考</source>
+        <translation>Notes</translation>
+    </message>
+</context>
+<context>
+    <name>TsumePieceRoleWindow</name>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="48"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="63"/>
+        <source>確認中…</source>
+        <translation>Checking…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="49"/>
+        <source>あと%1手で詰み</source>
+        <translation>Mate in %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="50"/>
+        <source>詰まない</source>
+        <translation>No mate</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="51"/>
+        <source>未確認</source>
+        <translation>Unverified</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="52"/>
+        <source>指せない</source>
+        <translation>Not legal</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="61"/>
+        <source>玉方の玉に王手がかかります（攻め方の駒の利きを止めています）。この局面は調べません。</source>
+        <translation>The defending king would be in check (this piece blocks an attacking line). This position is not examined.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="64"/>
+        <source>%1手で詰みます。</source>
+        <translation>Mate in %1 plies.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="65"/>
+        <source>詰みません。</source>
+        <translation>No mate.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="69"/>
+        <source>判定時間内に確かめられませんでした。</source>
+        <translation>Could not be verified within the search time.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="75"/>
+        <source>この駒が無いときだけ指せる応手</source>
+        <translation>Reply legal only without this piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="76"/>
+        <source>この駒が無いと指せない応手</source>
+        <translation>Reply legal only with this piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="79"/>
+        <source>この駒で詰む</source>
+        <translation>Mates thanks to this piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="81"/>
+        <source>この駒で手数が変わる</source>
+        <translation>This piece changes the length</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="83"/>
+        <source>この駒があると詰まない</source>
+        <translation>No mate with this piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="84"/>
+        <source>（詰み手順でこの駒が動く）</source>
+        <translation> (this piece moves in the mate)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="99"/>
+        <source>この駒の働き</source>
+        <translation>Role of This Piece</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="144"/>
+        <source>閉じる</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="166"/>
+        <source>%1 の働き</source>
+        <translation>Role of %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="187"/>
+        <source>正解手順では動きません。</source>
+        <translation>It does not move in the solution.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="190"/>
+        <source>%1手目 %2</source>
+        <translation>Move %1 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="191"/>
+        <source>正解手順で動かす手: %1</source>
+        <translation>Moves in the solution: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="191"/>
+        <source>、</source>
+        <translation>, </translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="193"/>
+        <source>正解手順の%1手目 %2 で取られます。</source>
+        <translation>It is captured by move %1, %2, in the solution.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="198"/>
+        <source>除いて玉方の持駒にすると: %1</source>
+        <translation>Removed and given to the defender in hand: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="200"/>
+        <source>除いて駒箱に入れると: %1</source>
+        <translation>Removed to the piece box: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="203"/>
+        <source>この駒を除いて玉方の持駒にしても、正解手順と同じ%1手で詰みます。正解手順の手数には効いていない駒です（その先の変化は調べていません）。</source>
+        <translation>Even when this piece is removed and given to the defender in hand, mate takes the same %1 plies as the solution. This piece does not affect the length of the solution (variations beyond that were not examined).</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="211"/>
+        <source>正解手順の局面のうち、この駒が無いと同じ手数で詰まないのは開始局面だけです。</source>
+        <translation>Among the positions of the solution, only the starting position fails to mate in the same number of plies without this piece.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="213"/>
+        <source>正解手順で、この駒が無いと同じ手数で詰まない最後の局面: %1手目 %2 の後</source>
+        <translation>Last position of the solution that fails to mate in the same number of plies without this piece: after move %1, %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="217"/>
+        <source>正解手順の局面では、この駒が無くても同じ手数で詰みます。</source>
+        <translation>In the positions of the solution, mate takes the same number of plies even without this piece.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="220"/>
+        <source>除いた局面では正解手順の%1手目を指せないので、その後の局面は比べていません。</source>
+        <translation>Move %1 of the solution cannot be played without this piece, so later positions were not compared.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="228"/>
+        <source>正解手順の玉方の手番の局面に、この駒の有無で結果の変わる応手（変化）はありませんでした。</source>
+        <translation>In the solution&apos;s positions with the defender to move, no reply (variation) changes its result depending on this piece.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="234"/>
+        <source>この駒の有無で結果の変わる応手（変化）: %1通り。</source>
+        <translation>Replies (variations) whose result depends on this piece: %1. </translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="235"/>
+        <source>行を押すと、その変化を盤に出します。</source>
+        <translation>Click a row to show that variation on the board. </translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="237"/>
+        <source>薄い行は、この駒があると指せない応手なので、盤には出せません。</source>
+        <translation>Faded rows are replies that are not legal with this piece, so they cannot be shown on the board.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="242"/>
+        <source>判定時間内に確かめられなかった局面: %1（判定時間を増やすと確かめられることがあります）</source>
+        <translation>Positions not verified within the search time: %1 (a longer search time may verify them)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="254"/>
+        <source>駒を除いた局面の詰みを確かめています… %1</source>
+        <translation>Checking mate without the piece… %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="255"/>
+        <source>正解手順の局面を、駒を除いて確かめています… %1</source>
+        <translation>Checking the solution&apos;s positions without the piece… %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="256"/>
+        <source>玉方の応手の後の詰みを、駒の有無で比べています… %1</source>
+        <translation>Comparing mate after the defender&apos;s replies with and without the piece… %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="257"/>
+        <source>調べ終えました。</source>
+        <translation>Done.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="258"/>
+        <source>中止しました。</source>
+        <translation>Stopped.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="272"/>
+        <source>%1手目</source>
+        <translation>Move %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="288"/>
+        <source>この駒ありの詰み手順: %1</source>
+        <translation>Mate with this piece: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="293"/>
+        <source>除いたときの詰み手順: %1</source>
+        <translation>Mate without this piece: %1</translation>
+    </message>
+</context>
+<context>
     <name>TsumePlayDialog</name>
     <message>
         <source>詰将棋対局 — Hayanagi</source>
@@ -19807,7 +20069,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Problem:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="51"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="54"/>
         <source>詰将棋対局</source>
         <translation>Tsume Shogi Play</translation>
     </message>
@@ -19837,7 +20099,7 @@ This cannot be undone. Reset history?</translation>
         <translation>Keep giving check and mate within the displayed number of plies. Alternative solutions are accepted.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="169"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="172"/>
         <source>正解手順</source>
         <translation>Solution</translation>
     </message>
@@ -19854,27 +20116,27 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Restart</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="198"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="201"/>
         <source>一手戻す</source>
         <translation>Undo your last move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="216"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="219"/>
         <source>探索中止</source>
         <translation>Stop search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="217"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="220"/>
         <source>再判定</source>
         <translation>Retry search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="296"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="299"/>
         <source>一覧に戻る</source>
         <translation>Back to problems</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="197"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="200"/>
         <source>最初から解き直す</source>
         <translation>Restart puzzle</translation>
     </message>
@@ -19891,17 +20153,17 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Flip board</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="281"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="337"/>
         <source>第%1問 — 詰み手数を確認しています…</source>
         <translation>Problem %1 — Checking the mate length…</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="308"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="364"/>
         <source>詰みと玉方の応手を確認しています…</source>
         <translation>Checking for mate and the defending move…</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="336"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="392"/>
         <source>判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。</source>
         <translation>The search is incomplete. Your move has not been marked incorrect. Increase the time and retry.</translation>
     </message>
@@ -19936,7 +20198,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">These lines could not be loaded because their format is invalid: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="194"/>
         <source>あなた</source>
         <translation>You</translation>
     </message>
@@ -19969,7 +20231,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Problem %1 — Mate in %2 plies / Defender: Hayanagi</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="305"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="361"/>
         <source>あなたの手番です。残り%1手以内で詰ませてください。</source>
         <translation>Your turn. Mate within the remaining %1 plies.</translation>
     </message>
@@ -19978,7 +20240,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Hayanagi is searching…</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="312"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="368"/>
         <source>判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。</source>
         <translation>Search paused. Increase the search time and retry, or undo your last move.</translation>
     </message>
@@ -19991,27 +20253,27 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Unsolved / Attempts: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="277"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="333"/>
         <source>第%1問 — %2手詰 ／ 玉方: コンピューター</source>
         <translation>Problem %1 — Mate in %2 plies / Defender: Computer</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="291"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="347"/>
         <source>履歴を保存できません: %1</source>
         <translation>Could not save progress: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="328"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="384"/>
         <source>正解です。玉方を詰ませました！</source>
         <translation>Correct! You have checkmated the defending king.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="330"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="386"/>
         <source>この応手で詰みを防がれました。王手を続けても詰みません。</source>
         <translation>This reply prevents mate. No sequence of checks can force mate.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="332"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="388"/>
         <source>この応手により、残り%1手以内では詰みません。一手戻して考え直してください。</source>
         <translation>This reply prevents mate within the remaining %1 plies. Undo your last move and try again.</translation>
     </message>
@@ -20020,17 +20282,17 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">The time or depth limit (31 plies) was reached. This does not mean your move is wrong.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="342"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="398"/>
         <source>この局面は王手の連続で詰ませられません。別の問題を選んでください。</source>
         <translation>There is no forced mate by consecutive checks in this position. Choose another problem.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="302"/>
+        <location filename="../../src/tsume/play/tsumeplaycoordinator.cpp" line="358"/>
         <source>王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。</source>
         <translation>Make a legal checking move. Double pawns, pawn-drop mate, and leaving your own king in check are not allowed.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="496"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="564"/>
         <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="107"/>
         <source>正解手順:</source>
         <translation>Solution:</translation>
@@ -20040,22 +20302,22 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">First</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="244"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="247"/>
         <source>1手戻る</source>
         <translation>Previous move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="245"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="248"/>
         <source>1手進む</source>
         <translation>Next move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="246"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="249"/>
         <source>詰み局面へ</source>
         <translation>Final mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="175"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="178"/>
         <source>対局に戻る</source>
         <translation>Resume play</translation>
     </message>
@@ -20065,78 +20327,78 @@ This cannot be undone. Reset history?</translation>
         <translation>Moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="508"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="576"/>
         <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="118"/>
         <source>正解手順をコピー</source>
         <translation>Copy solution</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="147"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="150"/>
         <source>詰み手順を見る</source>
         <translation>Show mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="149"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="152"/>
         <source>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</source>
         <translation>Step through the mate after this reply one move at a time on a board in a separate window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="243"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="246"/>
         <source>開始局面へ</source>
         <translation>Initial position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="251"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="254"/>
         <source>元の手順に戻る</source>
         <translation>Back to original line</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="253"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="256"/>
         <source>別の応手の手順をやめて、分かれる前の局面に戻ります。</source>
         <translation>Leave the line after the other reply and return to the position where it branched off.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="153"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="156"/>
         <source>応手の一覧</source>
         <translation>All replies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="280"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="283"/>
         <source>棋譜をコピー</source>
         <translation>Copy game record</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="283"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="286"/>
         <source>表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。</source>
         <translation>Copies the line shown and the variations you examined in this problem as a game record with variations (KIF format). Open it with Paste Game Record… in the main window to step through the variations or analyze them.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="288"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="291"/>
         <source>棋譜を保存…</source>
         <translation>Save game record…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="291"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="294"/>
         <source>同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、ファイルの種類（拡張子）で選べます。</source>
         <translation>Saves the same game record to a file without closing the tsume shogi screen. As with Save As… in the main window, the file type (extension) you choose decides the format.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="155"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="158"/>
         <source>玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。</source>
         <translation>Lists every reply the defender can play and the moves to mate after each, in a separate window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="199"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="202"/>
         <source>応手を調べる</source>
         <translation>Try other replies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="203"/>
+        <location filename="../../src/dialogs/tsumeplaydialog_ui.cpp" line="206"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
         <translation>Shows the moves played so far. On the defender&apos;s turn, play another reply on the board to see the mate that follows.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="324"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="327"/>
         <source>%1 の後の詰み手順</source>
         <translation>Mate after %1</translation>
     </message>
@@ -20168,42 +20430,67 @@ This cannot be undone. Reset history?</translation>
         <translation>Defender</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="194"/>
         <source>コンピューター</source>
         <translation>Computer</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="408"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="393"/>
+        <source>この駒の働きを調べる</source>
+        <translation>Examine this piece&apos;s role</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="397"/>
+        <source>「正解手順」で手順を再生している間に調べられます</source>
+        <translation>Available while replaying the Solution</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="398"/>
+        <source>正解手順を確かめ終えてから調べられます</source>
+        <translation>Available once the solution has been verified</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="399"/>
+        <source>問題の局面に無い駒（打った駒）は調べられません</source>
+        <translation>Pieces not in the problem position (dropped pieces) cannot be examined</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="400"/>
+        <source>玉方の玉は調べられません</source>
+        <translation>The defending king cannot be examined</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="476"/>
         <source>棋譜をコピーしました（調べた変化: %1）。詰将棋の画面と問題一覧を閉じてから、本体の「編集」→「棋譜貼り付け…」で開けます。</source>
         <translation>Copied the game record (examined variations: %1). Close the tsume screen and the problem list, then open it with Edit → Paste Game Record… in the main window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="424"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="492"/>
         <source>詰将棋_第%1問_%2手詰</source>
         <translation>tsume_problem_%1_mate_in_%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="427"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="495"/>
         <source>棋譜の保存</source>
         <translation>Save Game Record</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="430"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="498"/>
         <source>棋譜を保存しました（調べた変化: %1）: %2</source>
         <translation>Saved the game record (examined variations: %1): %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="501"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="569"/>
         <source>正解手順を確認中…</source>
         <translation>Checking solution…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="502"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="570"/>
         <source>正解手順を取得しています。探索中止または対局に戻る操作で中断できます。</source>
         <translation>Finding a solution. Use Stop or Resume play to cancel.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="508"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="576"/>
         <source>表示中の手順をコピー</source>
         <translation>Copy displayed line</translation>
     </message>
@@ -20287,7 +20574,7 @@ This cannot be undone. Reset history?</translation>
         <translation>Viewing the moves played so far. On the defender&apos;s turn you can play another reply on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="501"/>
+        <location filename="../../src/dialogs/tsumeplaydialog.cpp" line="569"/>
         <source>正解手順: 未確認</source>
         <translation>Solution: unverified</translation>
     </message>

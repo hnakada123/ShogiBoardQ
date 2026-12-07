@@ -141,6 +141,9 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
 
     m_interaction = new BoardInteractionController(m_view, m_board, std::bind(&PromoteDialog::ask, this), this);
     connect(m_view, &ShogiView::clicked, m_interaction, &BoardInteractionController::onLeftClick);
+    // 駒の右クリックのメニュー（「この駒の働きを調べる」）は、つまんだ駒を放す右クリックと分けるため、
+    // 盤の操作が右クリックを受ける前に見る
+    connect(m_view, &ShogiView::rightClicked, this, &TsumePlayDialog::onBoardRightClicked);
     connect(m_view, &ShogiView::rightClicked, m_interaction, &BoardInteractionController::onRightClick);
     m_interaction->setInputRoute(this);
 

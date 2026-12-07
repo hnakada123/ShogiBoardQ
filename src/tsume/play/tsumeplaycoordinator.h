@@ -2,12 +2,13 @@
 #define TSUMEPLAYCOORDINATOR_H
 
 /// @file tsumeplaycoordinator.h
-/// @brief 詰将棋対局画面の 4 ドメインサービス（対局・手順再生・応手一覧調査・ヒント）を統括するコーディネータ
+/// @brief 詰将棋対局画面のドメインサービス（対局・手順再生・応手一覧調査・ヒント・駒の働き）を統括するコーディネータ
 
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
 #include "tsumehint.h"
 #include "tsumelinereplay.h"
+#include "tsumepiecerole.h"
 #include "tsumereplysurvey.h"
 
 #include <QList>
@@ -20,7 +21,7 @@ class TsumeEvaluationCache;
 class TsumeProgressRepository;
 
 /**
- * @brief TsumeGameSession / TsumeLineReplay / TsumeReplySurvey / TsumeHint を子 QObject として統括する
+ * @brief TsumeGameSession / TsumeLineReplay / TsumeReplySurvey / TsumeHint / TsumePieceRole を子 QObject として統括する
  *
  * TsumePlayDialog の子 QObject として配置されるため、GUI テストの findChild<TsumeGameSession*>() 等は
  * そのまま互換。4 サービスの単一 cancelAll()、モード遷移、ヒントのハイライト座標計算、構造化状態からの
@@ -48,6 +49,15 @@ public:
         bool returnToGame = false;
         bool hint = false;
     };
+    /// 表示中の局面の駒の働きを調べられるか（「この駒の働きを調べる」）
+    enum class PieceRoleCheck {
+        Available,     ///< 調べられる
+        NoPiece,       ///< 駒の無いマス
+        NotOnSolution, ///< 正解手順を再生していない（対局中・対局の手順の再生中）
+        Loading,       ///< 正解手順を取得している・応手を確かめている
+        NotInStart,    ///< 開始局面に無い駒（打った駒）
+        DefenderKing,  ///< 玉方の玉
+    };
 
     explicit TsumePlayCoordinator(TsumeAnalysisService* sharedService, QObject* parent = nullptr);
     ~TsumePlayCoordinator() override;
@@ -56,6 +66,7 @@ public:
     TsumeLineReplay* replay() const { return m_replay; }
     TsumeReplySurvey* survey() const { return m_survey; }
     TsumeHint* hint() const { return m_hint; }
+    TsumePieceRole* pieceRole() const { return m_pieceRole; }
 
     void configureProblem(const TsumeProblem& problem, int number, const QString& enginePath,
                           TsumeEvaluationCache* cache, TsumeProgressRepository* repository, int timeoutMs);
@@ -76,6 +87,13 @@ public:
     void requestHint();
     void clearHint();
     void surveyCurrentReplies(bool listWindowOpen);
+    /// 表示中の局面の square（盤のマス）の駒を調べられるか。調べられるなら origin に開始局面のマスを入れる
+    PieceRoleCheck pieceRoleCheck(BoardSquare square, BoardSquare* origin = nullptr) const;
+    /// 表示中の局面の square の駒の働きを、正解手順に沿って調べ始める
+    bool examinePiece(BoardSquare square);
+    void cancelPieceRole();
+    /// 「この駒の働きを調べる」で見つけた変化（正解手順の ply 手目の局面で玉方が move を指す）を盤に出す
+    bool choosePieceRoleFinding(int ply, const QString& move);
 
     Mode mode() const { return m_mode; }
     bool reviewing() const { return m_mode == Mode::Reviewing; }
@@ -118,6 +136,7 @@ private:
     TsumeLineReplay* m_replay = nullptr;
     TsumeReplySurvey* m_survey = nullptr;
     TsumeHint* m_hint = nullptr;
+    TsumePieceRole* m_pieceRole = nullptr;
 
     Mode m_mode = Mode::Playing;
     TsumeProblem m_problem;

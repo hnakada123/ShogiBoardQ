@@ -13,6 +13,7 @@
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
 #include "tsumereplaypresenter.h"
+#include "usimove.h"
 
 class BoardInteractionController;
 class BoardViewerWidget;
@@ -31,6 +32,7 @@ class ShogiView;
 class TsumeAnalysisService;
 class TsumeEvaluationCache;
 class TsumeHintControl;
+class TsumePieceRoleWindow;
 class TsumePlayCoordinator;
 class TsumeProgressRepository;
 class TsumeReplyListWindow;
@@ -38,7 +40,7 @@ class TsumeReplyListWindow;
 /**
  * @brief 一覧で選んだ1問を既存の ShogiView で解く画面
  *
- * 4 ドメインサービス（対局・手順再生・応手一覧調査・ヒント）のライフサイクルと状態導出は
+ * ドメインサービス（対局・手順再生・応手一覧調査・ヒント・駒の働き）のライフサイクルと状態導出は
  * 子 QObject の TsumePlayCoordinator へ、手順帯・案内文・棋譜生成のメモ化は TsumeReplayPresenter へ委譲する。
  */
 class TsumePlayDialog : public AppDialog, private BoardInputRoute
@@ -90,6 +92,9 @@ private slots:
     void openReplyList();
     void replyListClosed();
     void chooseReply(int ply, const QString& move);
+    void onBoardRightClicked(const QPoint& square);
+    void pieceRoleClosed();
+    void choosePieceRoleFinding(int ply, const QString& move);
     void copyLine();
     void copyKifu();
     void saveKifu();
@@ -114,6 +119,10 @@ private:
     void applyBoardOrientation();
     QString playerName(Turn side) const;
     void surveyReplies();
+    /// 盤の square の駒の「この駒の働きを調べる」の窓を開いて調べ始める
+    void openPieceRole(BoardSquare square);
+    /// 窓を本体の右（入らなければ左）に置く
+    void placeBesideDialog(QWidget* window) const;
     void applyControlStates();
     void updateReplayInfo();
     void showReplayLine();
@@ -191,6 +200,7 @@ private:
     BoardInteractionController* m_interaction = nullptr;
     QPointer<PvBoardDialog> m_mateLineWindow;
     QPointer<TsumeReplyListWindow> m_replyListWindow;
+    QPointer<TsumePieceRoleWindow> m_pieceRoleWindow;
 
     ProblemBar m_problemUi;
     InfoPanel m_infoUi;

@@ -599,6 +599,8 @@ set(SRC_TSUME_PLAY
     src/tsume/play/tsumekifuexport.h
     src/tsume/play/tsumelinereplay.cpp
     src/tsume/play/tsumelinereplay.h
+    src/tsume/play/tsumepiecerole.cpp
+    src/tsume/play/tsumepiecerole.h
     src/tsume/play/tsumeplaycoordinator.cpp
     src/tsume/play/tsumeplaycoordinator.h
     src/tsume/play/tsumeprogressrepository.cpp
@@ -761,6 +763,8 @@ set(SRC_MODELS
     src/models/shogienginethinkingmodel.h
     src/models/shogiinforecord.cpp
     src/models/shogiinforecord.h
+    src/models/tsumepiecerolemodel.cpp
+    src/models/tsumepiecerolemodel.h
     src/models/tsumereplylistmodel.cpp
     src/models/tsumereplylistmodel.h
     src/models/uisettingsmigrator.cpp
@@ -1009,6 +1013,8 @@ set(SRC_DIALOGS
     src/dialogs/tsumeplaydialog_ui.cpp
     src/dialogs/tsumereplaypresenter.cpp
     src/dialogs/tsumereplaypresenter.h
+    src/dialogs/tsumepiecerolewindow.cpp
+    src/dialogs/tsumepiecerolewindow.h
     src/dialogs/tsumereplylistwindow.cpp
     src/dialogs/tsumereplylistwindow.h
     src/dialogs/tsumeshogigeneratordialog.cpp
