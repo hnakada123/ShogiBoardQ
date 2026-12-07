@@ -9,6 +9,7 @@
 #include <QMenuBar>
 #include <QPointer>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -298,6 +299,43 @@ private slots:
         QCOMPARE(cards(restored).first()->property("problemIndex").toInt(), 10);
         QCOMPARE(restored.font().pointSize(), 11);
         QCOMPARE(TsumeshogiSettings::tsumePlayFontSize(), 10);
+    }
+    /// カードは同じ幅の列に並び、列は一覧の幅いっぱいまで広がる（右に空きを残さない）。幅を変えると列の数が変わる
+    void cardsFillTheRow()
+    {
+        TsumeCollectionDialog window;
+        QVERIFY(window.loadFile(collectionPath()));
+        window.resize(1100, 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* scroll = window.findChild<QScrollArea*>();
+        QVERIFY(scroll);
+        // 並んだ列の数を返す。列はすべて同じ幅で、入るだけの数（カードの推奨の幅と間隔 8px から）に分ける
+        const auto checkRows = [this, &window, scroll]() {
+            const QList<QPushButton*> shown = cards(window);
+            if (shown.size() != 10) return -1;
+            const QWidget* contents = scroll->widget();
+            const int top = shown.first()->y();
+            int columns = 0;
+            for (const QPushButton* card : shown) {
+                if (card->y() == top) ++columns;
+                if (card->width() != shown.first()->width()) return -2;
+            }
+            const int hint = shown.first()->sizeHint().width();
+            if (columns != qMax(1, (contents->width() - 16 + 8) / (hint + 8))) return -3;
+            // 行の右端のカードは、入れ物の右の余白（8px）の手前まで届く（割り切れない端数だけ手前になる）
+            const int gap = contents->width() - 8 - (shown.at(columns - 1)->geometry().right() + 1);
+            if (gap < 0 || gap >= columns) return -4;
+            return columns;
+        };
+        QTRY_VERIFY(scroll->widget()->width() > 0);
+        QCoreApplication::processEvents();
+        const int narrow = checkRows();
+        QVERIFY2(narrow >= 2, qPrintable(QString::number(narrow)));
+        window.resize(1600, 800);
+        QTRY_VERIFY(cards(window).at(narrow)->y() == cards(window).first()->y());
+        const int wide = checkRows();
+        QVERIFY2(wide > narrow, qPrintable(QStringLiteral("%1 -> %2").arg(narrow).arg(wide)));
     }
     void progressFilters()
     {

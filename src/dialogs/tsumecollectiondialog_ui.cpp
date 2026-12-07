@@ -115,6 +115,8 @@ void TsumeCollectionDialog::buildContentArea(QVBoxLayout* layout)
     m_scroll->setWidgetResizable(true);
     auto* cards = new QWidget(m_scroll);
     m_flow = new FlowLayout(cards, 8, 8, 8);
+    // カードは同じ幅の列に並べ、列を一覧の幅いっぱいまで広げる（右に空きを残さない）
+    m_flow->setUniformColumns(true);
     m_scroll->setWidget(cards);
     m_contentStack->addWidget(m_scroll);
 

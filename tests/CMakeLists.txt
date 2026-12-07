@@ -1381,6 +1381,9 @@ add_shogi_test(tst_table_header_view tst_table_header_view.cpp)
 target_link_libraries(tst_table_header_view PRIVATE shogiboardq_static)
 add_shogi_test(tst_layout_boundary_widget tst_layout_boundary_widget.cpp)
 target_link_libraries(tst_layout_boundary_widget PRIVATE shogiboardq_static)
+# 折り返して並べる FlowLayout（既定は推奨の幅のまま、同じ幅の列では行いっぱいに広げる。詰将棋問題一覧のカード）
+add_shogi_test(tst_flow_layout tst_flow_layout.cpp)
+target_link_libraries(tst_flow_layout PRIVATE shogiboardq_static)
 # ドックのドラッグの知らせと、ドラッグの間の主画面の横幅（切り離したドックを盤の横へ戻せる）
 add_shogi_test(tst_dock_drag tst_dock_drag.cpp)
 target_link_libraries(tst_dock_drag PRIVATE shogiboardq_static)

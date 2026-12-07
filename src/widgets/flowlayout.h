@@ -33,13 +33,20 @@ public:
     QSize sizeHint() const override;
     QLayoutItem *takeAt(int index) override;
 
+    /// 項目を同じ幅の列に並べ、列の幅を行の幅いっぱいまで広げる（列の数は、いちばん広い項目が入るだけ）。
+    /// 既定（false）は項目を推奨の幅のまま左から詰める。同じ大きさの項目の一覧（詰将棋問題一覧のカード）に使う
+    void setUniformColumns(bool uniform);
+    bool uniformColumns() const { return m_uniformColumns; }
+
 private:
     int doLayout(const QRect &rect, bool testOnly) const;
+    int doUniformLayout(const QRect &rect, bool testOnly) const;
     int smartSpacing(QStyle::PixelMetric pm) const;
 
     QList<QLayoutItem *> m_itemList;
     int m_hSpace;
     int m_vSpace;
+    bool m_uniformColumns = false;
 };
 
 #endif // FLOWLAYOUT_H

@@ -103,8 +103,16 @@ QSize FlowLayout::minimumSize() const
     return size;
 }
 
+void FlowLayout::setUniformColumns(bool uniform)
+{
+    if (m_uniformColumns == uniform) return;
+    m_uniformColumns = uniform;
+    invalidate();
+}
+
 int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
 {
+    if (m_uniformColumns) return doUniformLayout(rect, testOnly);
     int left, top, right, bottom;
     getContentsMargins(&left, &top, &right, &bottom);
     QRect effectiveRect = rect.adjusted(+left, +top, -right, -bottom);
@@ -137,6 +145,49 @@ int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
 
         x = nextX;
         lineHeight = qMax(lineHeight, item->sizeHint().height());
+    }
+    return y + lineHeight - rect.y() + bottom;
+}
+
+int FlowLayout::doUniformLayout(const QRect &rect, bool testOnly) const
+{
+    int left, top, right, bottom;
+    getContentsMargins(&left, &top, &right, &bottom);
+    const QRect effectiveRect = rect.adjusted(+left, +top, -right, -bottom);
+    QList<QLayoutItem *> items;
+    int itemWidth = 0;
+    for (QLayoutItem *item : std::as_const(m_itemList)) {
+        if (item->isEmpty()) continue;
+        items.append(item);
+        itemWidth = qMax(itemWidth, item->sizeHint().width());
+    }
+    if (items.isEmpty()) return top + bottom;
+    const QWidget *first = items.constFirst()->widget();
+    int spaceX = horizontalSpacing();
+    if (spaceX == -1 && first)
+        spaceX = first->style()->layoutSpacing(QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Horizontal);
+    int spaceY = verticalSpacing();
+    if (spaceY == -1 && first)
+        spaceY = first->style()->layoutSpacing(QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Vertical);
+    spaceX = qMax(0, spaceX);
+    spaceY = qMax(0, spaceY);
+
+    // 入るだけの列に分け、余った幅は列に等しく配る（1列に入らない幅では、項目の幅のままはみ出す）
+    const int columns = qMax(1, (effectiveRect.width() + spaceX) / (itemWidth + spaceX));
+    const int columnWidth = qMax(itemWidth, (effectiveRect.width() - (columns - 1) * spaceX) / columns);
+    int y = effectiveRect.y();
+    int lineHeight = 0;
+    for (qsizetype index = 0; index < items.size(); ++index) {
+        const int column = static_cast<int>(index % columns);
+        if (column == 0 && index > 0) {
+            y += lineHeight + spaceY;
+            lineHeight = 0;
+        }
+        QLayoutItem *item = items.at(index);
+        const int height = item->sizeHint().height();
+        if (!testOnly)
+            item->setGeometry(QRect(effectiveRect.x() + column * (columnWidth + spaceX), y, columnWidth, height));
+        lineHeight = qMax(lineHeight, height);
     }
     return y + lineHeight - rect.y() + bottom;
 }
