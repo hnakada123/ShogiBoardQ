@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """詰将棋対局のガイド（tsume-play）とホームの、詰将棋対局の画像を1言語ぶん撮る。
 
-usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list]
+usage: shoot_tsume_play.py <ja_JP|en|zh_CN|zh_TW> <出力フォルダ> [ディスプレイ番号] [play|list|piece]
 
 play（既定）: 同梱の5手詰の問題集の第1問と第36問を開き、次の8枚を <出力フォルダ>/<言語>/ に書き出す:
   tsume-play.png        開始局面（攻め方の手番）
@@ -17,6 +17,11 @@ list: 問題一覧とホームの3枚を書き出す:
   tsume-list.png        開いた直後（どの問題も未挑戦。ホームの docs/images/…/home/ に写す）
   tsume-collection.png  第1問を解き、第2問を開いて戻った後（正答済み・挑戦済みの問題がある）
   tsume-play-home.png   第1問を解いた後に開いた第2問（挑戦済み・未正答。ホームの …/home/tsume-play.png に写す）
+piece: 「この駒の働きを調べる」の2枚を書き出す（同梱の5手詰の第15問。正解手順の開始局面で８一の角を調べる）:
+  tsume-piece-menu.png  盤の８一の角を右クリックして開いたメニュー（盤の上の4段とメニューの範囲）
+  tsume-piece-role.png  調べ終えた「この駒の働き」のウィンドウ（駒の有無で結果の変わる応手 △７一玉・△７三玉）
+  メニューは自動化 API の合成のクリックではカーソルの位置に出るので、X の本物の右クリック（../x11ctl.py）で開き、
+  画面から切り抜く。マスの位置は盤の画像の罫線から求める。
 アプリは launch.sh で起動する（設定・履歴は作業フォルダに隔離する）。撮った画像を
 docs/images/{,en/,zh-cn/,zh-tw/}tsume-play/（tsume-list.png と tsume-play-home.png は …/home/）に写す。
 """
@@ -44,7 +49,7 @@ def main():
     language, out = sys.argv[1], Path(sys.argv[2]).resolve() / FOLDERS[sys.argv[1]]
     display = sys.argv[3] if len(sys.argv) > 3 else "93"
     mode = sys.argv[4] if len(sys.argv) > 4 else "play"
-    if mode not in ("play", "list"):
+    if mode not in ("play", "list", "piece"):
         sys.exit(__doc__)
     name = "tsume-" + language
     out.mkdir(parents=True, exist_ok=True)
@@ -123,12 +128,106 @@ def main():
         back_to_list()
         shoot("tsume-collection.png", LIST)
 
+    def x11(*args):
+        result = subprocess.run([sys.executable, str(REPO / "scripts/x11ctl.py"), *map(str, args)], check=True,
+                                capture_output=True, text=True, env=dict(os.environ, DISPLAY=":" + display))
+        return result.stdout
+
+    def board_squares(image_path, view):
+        """盤の画像の罫線から、筋ごと・段ごとのマスの中心（画面の左から・上から）を求める"""
+        from PIL import Image
+        image = Image.open(image_path).convert("L")
+        x0, y0, width, height = (view["geometry"][k] for k in ("x", "y", "width", "height"))
+        pixels = image.load()
+
+        def lines(length, other, at):
+            # 罫線は盤の端から端まで続く暗い線。暗い画素の多い列（行）を集め、等間隔に並ぶ10本を選ぶ
+            dark = [sum(1 for j in range(other) if at(i, j) < 90) for i in range(length)]
+            peak = max(dark)
+            centers, run = [], []
+            for i, count in enumerate(dark + [0]):
+                if count >= peak * 0.6:
+                    run.append(i)
+                elif run:
+                    centers.append(sum(run) / len(run))
+                    run = []
+            for start in range(len(centers) - 9):
+                pick = centers[start:start + 10]
+                gaps = [b - a for a, b in zip(pick, pick[1:])]
+                if max(gaps) - min(gaps) <= 2:
+                    return pick
+            raise RuntimeError(f"board lines not found: {centers}")
+
+        columns = lines(width, height, lambda i, j: pixels[x0 + i, y0 + j])
+        rows = lines(height, width, lambda i, j: pixels[x0 + j, y0 + i])
+        # 先手が下（反転しない）の盤は、左端が９筋、上端が一段
+        file_x = {9 - n: x0 + (columns[n] + columns[n + 1]) / 2 for n in range(9)}
+        rank_y = {n + 1: y0 + (rows[n] + rows[n + 1]) / 2 for n in range(9)}
+        return file_x, rank_y, (columns[1] - columns[0]), (x0 + columns[0], x0 + columns[9])
+
+    def shoot_piece():
+        # 第15問（50問ずつの一覧の15枚目）の正解手順を開始局面で表示し、８一の角を右クリックする
+        call("widget.setValue", target=LIST, widget="tsumePageSize", value="50")
+        time.sleep(0.5)
+        open_problem(14)
+        click("tsumeShowSolution")
+        wait(lambda: widget("tsumeSolutionNext")["enabled"], "the solution of problem 15")
+        time.sleep(0.5)
+        play = window(PLAY)
+        view = next(w for w in call("widget.text", target=PLAY)["widgets"] if w.get("class") == "ShogiView")
+        shot = call("screenshot.capture", target=PLAY, output_dir=str(out))
+        file_x, rank_y, square, (grid_left, grid_right) = board_squares(shot["path"], view)
+        Path(shot["path"]).unlink()
+        # Xvfb にはウィンドウマネージャがないので、X のウィンドウの位置がそのまま画面の座標
+        top = next(line.split("\t") for line in x11("list").splitlines() if repr(play["title"]) in line)
+        left_x, top_y = map(int, top[2].split()[:2])
+        x11("focus", top[0])
+        x, y = round(left_x + file_x[8]), round(top_y + rank_y[1])
+        x11("click", x, y, 3)
+        popup = None
+        for _ in range(50):
+            popup = next((line.split("\t") for line in x11("list").splitlines() if line.endswith("or=1")), None)
+            if popup:
+                break
+            time.sleep(0.1)
+        if not popup:
+            raise RuntimeError("the piece menu did not open")
+        # 先頭の項目（この駒の働きを調べる）を選んだところを撮る
+        x11("key", "Down")
+        time.sleep(0.5)
+        menu_x, menu_y, menu_w, menu_h = map(int, popup[2].split())
+        # 盤（筋・段の文字を含む木の部分と、その周りの少しの背景）の上の4段とメニューの範囲。駒台は入れない
+        crop_left = round(left_x + grid_left - square / 2) - 10
+        crop_top = top_y + view["geometry"]["y"]
+        crop_right = max(round(left_x + grid_right + square / 2) + 10, menu_x + menu_w + 16)
+        crop_bottom = max(round(top_y + rank_y[4] + square / 2) + 8, menu_y + menu_h + 16)
+        menu_png = out / "tsume-piece-menu.png"
+        subprocess.run(["import", "-display", ":" + display, "-window", "root", "-crop",
+                        f"{crop_right - crop_left}x{crop_bottom - crop_top}+{crop_left}+{crop_top}", "+repage",
+                        str(menu_png)], check=True)
+        subprocess.run(["magick", str(menu_png), "-alpha", "off", str(menu_png)], check=True)
+        print(out / "tsume-piece-menu.png")
+        x11("key", "Return")
+        role = "tsumePieceRoleWindow"
+        wait(lambda: window(role) is not None, "the piece role window")
+        # 調べている間は「… 3 / 9」のように数を出す
+        for _ in range(600):
+            if " / " not in widget("tsumePieceRoleStatus", role)["text"] and widget("tsumePieceRoleStatus", role)["text"]:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("timed out: checking the piece")
+        shoot("tsume-piece-role.png", role)
+
     try:
         call("action.trigger", name="actionTsumePlay")
         wait(lambda: window(LIST) is not None, "the problem list")
         time.sleep(1.0)
         if mode == "list":
             shoot_list()
+            return
+        if mode == "piece":
+            shoot_piece()
             return
         open_problem(0)
         shoot("tsume-play.png")
