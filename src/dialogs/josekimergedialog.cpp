@@ -81,8 +81,8 @@ public:
             switch (index.column()) {
             case ColPly: return QString::number(row.ply);
             case ColMove: return row.moveText;
-            case ColRegister: return row.registered ? mergeTr("登録済") : mergeTr("登録");
-            case ColStatus: return row.registered ? mergeTr("✓登録済") : QString();
+            case ColRegister: return row.registered ? mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "登録済")) : mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "登録"));
+            case ColStatus: return row.registered ? mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "✓登録済")) : QString();
             default: return {};
             }
         case Qt::TextAlignmentRole:
@@ -103,10 +103,10 @@ public:
     {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
         switch (section) {
-        case ColPly: return mergeTr("手数");
-        case ColMove: return mergeTr("指し手");
-        case ColRegister: return mergeTr("登録");
-        case ColStatus: return mergeTr("状態");
+        case ColPly: return mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "手数"));
+        case ColMove: return mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "指し手"));
+        case ColRegister: return mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "登録"));
+        case ColStatus: return mergeTr(QT_TRANSLATE_NOOP("JosekiMergeDialog", "状態"));
         default: return {};
         }
     }

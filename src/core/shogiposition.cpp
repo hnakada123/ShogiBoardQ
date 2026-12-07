@@ -65,13 +65,13 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, Sfe
         start = space + 1;
     }
     const QString shown = sfen.left(80).toString();
-    if (count != 4) return fail(SfenError::FieldCount, translated("SFEN board parse error: %1").arg(shown));
+    if (count != 4) return fail(SfenError::FieldCount, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
     if (fields[1] != u"b" && fields[1] != u"w")
-        return fail(SfenError::InvalidTurn, translated("SFEN board parse error: %1").arg(shown));
+        return fail(SfenError::InvalidTurn, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
     bool ok = false;
     const int moveNumber = fields[3].toInt(&ok);
     if (!ok || moveNumber <= 0 || moveNumber > kMaxMoveNumber)
-        return fail(SfenError::InvalidMoveNumber, translated("SFEN board parse error: %1").arg(shown));
+        return fail(SfenError::InvalidMoveNumber, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
 
     Position position;
     position.m_sideToMove = fields[1] == u"b" ? Turn::Black : Turn::White;
@@ -83,7 +83,7 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, Sfe
     for (int rank = 1; rank <= kRanks; ++rank) {
         if (rank > 1) {
             if (pos >= board.size() || board.at(pos) != QLatin1Char('/'))
-                return fail(SfenError::InvalidBoard, translated("SFEN board parse error: %1").arg(shown));
+                return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
             ++pos;
         }
         int file = kFiles;
@@ -92,20 +92,20 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, Sfe
             if (ch >= u'1' && ch <= u'9') {
                 const int empty = ch - u'0';
                 if (empty > file)
-                    return fail(SfenError::InvalidBoard, translated("SFEN board parse error: %1").arg(shown));
+                    return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
                 file -= empty;
                 ++pos;
                 continue;
             }
             const Piece piece = readBoardPiece(board, pos);
             if (piece == Piece::None || file < 1 || PieceRules::isDeadSquare(piece, rank))
-                return fail(SfenError::InvalidBoard, translated("SFEN board parse error: %1").arg(shown));
+                return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
             position.setPieceAt({file, rank}, piece);
             --file;
         }
-        if (file != 0) return fail(SfenError::InvalidBoard, translated("SFEN board parse error: %1").arg(shown));
+        if (file != 0) return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
     }
-    if (pos != board.size()) return fail(SfenError::InvalidBoard, translated("SFEN board parse error: %1").arg(shown));
+    if (pos != board.size()) return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
 
     // 持ち駒（"-" はなし。駒の前の1〜2桁の数字は枚数で、同じ駒が何度出ても足す）。
     // 枚数は ASCII の数字で、0 から始まらない（全角の数字・「0P」「01P」は読まない。詰将棋の判定器と同じ規則にして、
@@ -117,17 +117,17 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, Sfe
             int number = 1;
             if (isAsciiDigit(hands.at(i))) {
                 if (hands.at(i) == u'0')
-                    return fail(SfenError::InvalidHands, translated("SFEN piece stand parse error: %1").arg(shown));
+                    return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
                 number = hands.at(i++).unicode() - u'0';
                 if (i < hands.size() && isAsciiDigit(hands.at(i))) number = number * 10 + (hands.at(i++).unicode() - u'0');
             }
             const Piece piece = i < hands.size() ? charToPiece(hands.at(i)) : Piece::None;
             // 持駒に玉は書けない（handsSfen は書かず、局面編集でも持ち駒にできない）
             if (piece == Piece::None || pieceKind(piece) == PieceKind::King)
-                return fail(SfenError::InvalidHands, translated("SFEN piece stand parse error: %1").arg(shown));
+                return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
             // 同じ駒を何度書いても、SFEN に書き戻せる枚数まで（それより多い局面は読み直せない）
             if (position.handCount(piece) + number > kMaxHandCount)
-                return fail(SfenError::InvalidHands, translated("SFEN piece stand parse error: %1").arg(shown));
+                return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
             position.addToHand(piece, number);
             ++i;
         }

@@ -6324,40 +6324,48 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
 <context>
     <name>JosekiEditController</name>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="239"/>
         <source>定跡手追加</source>
-        <translation type="vanished">新增定跡著法</translation>
+        <translation>新增定跡著法</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="240"/>
         <source>局面が設定されていません。
 将棋盤で局面を表示してから定跡手を追加してください。</source>
-        <translation type="vanished">尚未設定局面。
+        <translation>尚未設定局面。
 請先在棋盤上顯示局面，再新增定跡著法。</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="250"/>
         <source>確認</source>
-        <translation type="vanished">確認</translation>
+        <translation>確認</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="251"/>
         <source>指し手「%1」は既に登録されています。
 上書きしますか？</source>
-        <translation type="vanished">著法「%1」已註冊。
+        <translation>著法「%1」已註冊。
 覆寫嗎？</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="253"/>
         <source>上書きする</source>
-        <translation type="vanished">覆寫</translation>
+        <translation>覆寫</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="278"/>
         <source>削除確認</source>
-        <translation type="vanished">確認刪除</translation>
+        <translation>確認刪除</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="279"/>
         <source>定跡手「%1」を削除しますか？</source>
-        <translation type="vanished">刪除定跡著法「%1」嗎？</translation>
+        <translation>刪除定跡著法「%1」嗎？</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="281"/>
         <source>削除する</source>
-        <translation type="vanished">刪除</translation>
+        <translation>刪除</translation>
     </message>
 </context>
 <context>
@@ -6420,20 +6428,27 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
         <translation type="vanished">定跡檔案 (*.db);;所有檔案 (*)</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="100"/>
         <source>定跡ファイルを開く</source>
-        <translation type="vanished">開啟定跡檔案</translation>
+        <translation>開啟定跡檔案</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="132"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="174"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="180"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="185"/>
         <source>エラー</source>
-        <translation type="vanished">錯誤</translation>
+        <translation>錯誤</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="132"/>
         <source>ファイルが見つかりません: %1</source>
-        <translation type="vanished">找不到檔案：%1</translation>
+        <translation>找不到檔案：%1</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="144"/>
         <source>最近使ったファイル履歴をクリアしました</source>
-        <translation type="vanished">已清除最近使用的檔案歷史</translation>
+        <translation>已清除最近使用的檔案歷史</translation>
     </message>
     <message>
         <source>読み込み中...</source>
@@ -6444,12 +6459,14 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
         <translation type="vanished">正在儲存...</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="198"/>
         <source>処理中</source>
-        <translation type="vanished">處理中</translation>
+        <translation>處理中</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="199"/>
         <source>ファイルの読み込み/保存が完了するまでお待ちください。</source>
-        <translation type="vanished">請等待檔案載入或儲存完成。</translation>
+        <translation>請等待檔案載入或儲存完成。</translation>
     </message>
     <message>
         <source>確認</source>
@@ -6462,20 +6479,24 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
 是否儲存？</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="207"/>
         <source>未保存の定跡</source>
-        <translation type="vanished">未儲存的定跡</translation>
+        <translation>未儲存的定跡</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="208"/>
         <source>定跡に未保存の変更があります。保存しますか？</source>
-        <translation type="vanished">定跡有尚未儲存的修改。是否儲存？</translation>
+        <translation>定跡有尚未儲存的修改。是否儲存？</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="205"/>
         <source>新しい定跡（まだファイルに保存していません）</source>
-        <translation type="vanished">新定跡（尚未儲存到檔案）</translation>
+        <translation>新定跡（尚未儲存到檔案）</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="206"/>
         <source>定跡ファイル: %1</source>
-        <translation type="vanished">定跡檔案：%1</translation>
+        <translation>定跡檔案：%1</translation>
     </message>
     <message>
         <source>保存</source>
@@ -6504,8 +6525,9 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">指定定跡儲存位置</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="227"/>
         <source>定跡ファイルを保存</source>
-        <translation type="vanished">儲存定跡</translation>
+        <translation>儲存定跡</translation>
     </message>
 </context>
 <context>
@@ -6678,53 +6700,65 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiMergeController</name>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="346"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="375"/>
         <source>情報</source>
-        <translation type="vanished">資訊</translation>
+        <translation>資訊</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="375"/>
         <source>棋譜に指し手がありません。</source>
-        <translation type="vanished">棋譜中沒有著法。</translation>
+        <translation>棋譜中沒有著法。</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="315"/>
         <source>棋譜ファイルを選択</source>
-        <translation type="vanished">選擇棋譜檔案</translation>
+        <translation>選擇棋譜檔案</translation>
     </message>
     <message>
         <source>棋譜ファイル (*.kif *.kifu *.ki2 *.ki2u *.csa *.jkf *.json *.usi *.sfen *.usen);;すべてのファイル (*)</source>
         <translation type="vanished">棋譜檔案 (*.kif *.kifu *.ki2 *.ki2u *.csa *.jkf *.json *.usi *.sfen *.usen);;所有檔案 (*)</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="321"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="368"/>
         <source>エラー</source>
-        <translation type="vanished">錯誤</translation>
+        <translation>錯誤</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="322"/>
         <source>棋譜ファイルの読み込みに失敗しました。
 %1</source>
-        <translation type="vanished">載入棋譜檔案失敗。
+        <translation>載入棋譜檔案失敗。
 %1</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="327"/>
         <source>棋譜から定跡にマージ - %1</source>
-        <translation type="vanished">將棋譜合併到定跡庫 - %1</translation>
+        <translation>將棋譜合併到定跡庫 - %1</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="347"/>
         <source>開いている定跡ファイルと同じファイルは足せません。</source>
-        <translation type="vanished">不能合併與目前開啟的定跡檔案相同的檔案。</translation>
+        <translation>不能合併與目前開啟的定跡檔案相同的檔案。</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="356"/>
         <source>定跡ファイルを足す</source>
-        <translation type="vanished">合併定跡檔案</translation>
+        <translation>合併定跡檔案</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="357"/>
         <source>「%1」から、局面を %2 つと定跡手を %3 手足し、同じ指し手 %4 手を合わせました。
 定跡ウィンドウで保存してください。</source>
-        <translation type="vanished">從「%1」新增了 %2 個局面與 %3 個定跡著法，並合併了 %4 個相同的著法。
+        <translation>從「%1」新增了 %2 個局面與 %3 個定跡著法，並合併了 %4 個相同的著法。
 請在定跡視窗中儲存。</translation>
     </message>
     <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="369"/>
         <source>定跡ファイルを足せませんでした。
 %1</source>
-        <translation type="vanished">無法合併定跡檔案。
+        <translation>無法合併定跡檔案。
 %1</translation>
     </message>
     <message>
@@ -6762,20 +6796,25 @@ OKを選択すると保存先が指定できます。</source>
         <translation>※ 註冊的著法評價值為 0、深度為 0。讓 YaneuraOu 使用此定跡時，請在引擎設定中將 BookDepthLimit 設為 0（預設值 16 時不會使用這些著法）。</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="106"/>
         <source>手数</source>
-        <translation type="vanished">手數</translation>
+        <translation>手數</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="107"/>
         <source>指し手</source>
-        <translation type="vanished">著法</translation>
+        <translation>著法</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="84"/>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="108"/>
         <source>登録</source>
-        <translation type="vanished">註冊</translation>
+        <translation>註冊</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="109"/>
         <source>状態</source>
-        <translation type="vanished">狀態</translation>
+        <translation>狀態</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/josekimergedialog.cpp" line="218"/>
@@ -6813,12 +6852,14 @@ OKを選択すると保存先が指定できます。</source>
         <translation>目標：%1</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="84"/>
         <source>登録済</source>
-        <translation type="vanished">已註冊</translation>
+        <translation>已註冊</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/josekimergedialog.cpp" line="85"/>
         <source>✓登録済</source>
-        <translation type="vanished">✓已註冊</translation>
+        <translation>✓已註冊</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/josekimergedialog.cpp" line="301"/>
@@ -12639,32 +12680,37 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>「記錄類別」是驗證憑證的結果。只有雙方都確定的記錄才表示雙方同意同一結果。記錄不能證明思考時間是否正確、實際由誰下棋（人類還是引擎是雙方的申報）或對局日期。</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2phistorypanel.cpp" line="110"/>
         <source>終わった日時</source>
-        <translation type="vanished">結束時間</translation>
+        <translation>結束時間</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2phistorypanel.cpp" line="111"/>
         <source>相手（表示名）</source>
-        <translation type="vanished">對手（顯示名稱）</translation>
+        <translation>對手（顯示名稱）</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2phistorypanel.cpp" line="112"/>
         <source>あなた</source>
-        <translation type="vanished">您</translation>
+        <translation>您</translation>
     </message>
     <message>
         <source>終わり方</source>
         <translation type="vanished">結束方式</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2phistorypanel.cpp" line="114"/>
         <source>記録の区分</source>
-        <translation type="vanished">記錄類別</translation>
+        <translation>記錄類別</translation>
     </message>
     <message>
         <source>結果</source>
         <translation type="vanished">結果</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2phistorypanel.cpp" line="113"/>
         <source>あなたの結果</source>
-        <translation type="vanished">您的結果</translation>
+        <translation>您的結果</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2phistorypanel.cpp" line="161"/>
@@ -13418,23 +13464,28 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>用玩家ID確認對手是否為同一人；任何人都可以使用相同的顯示名稱。請透過電話或當面等其他途徑核對確認碼，一致後設為「已確認」。對手的玩家ID和對局記錄也是保存在您這裡的他人資訊。</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="103"/>
         <source>プレイヤーID</source>
-        <translation type="vanished">玩家ID</translation>
+        <translation>玩家ID</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="101"/>
         <source>手元の名前</source>
-        <translation type="vanished">本機備註名稱</translation>
+        <translation>本機備註名稱</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="102"/>
         <source>最後の表示名</source>
-        <translation type="vanished">最近的顯示名稱</translation>
+        <translation>最近的顯示名稱</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="105"/>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="258"/>
         <source>確認済み</source>
         <translation>已確認</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="104"/>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="182"/>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="257"/>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="314"/>
@@ -13442,17 +13493,20 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>好友</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="106"/>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="290"/>
         <source>ブロック</source>
         <translation>封鎖</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="107"/>
         <source>対局数</source>
-        <translation type="vanished">對局數</translation>
+        <translation>對局數</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="108"/>
         <source>未確定</source>
-        <translation type="vanished">未確定</translation>
+        <translation>未確定</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2ppeerspanel.cpp" line="155"/>
@@ -16400,12 +16454,23 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>ShogiBoard</name>
     <message>
+        <location filename="../../src/core/shogiposition.cpp" line="68"/>
+        <location filename="../../src/core/shogiposition.cpp" line="70"/>
+        <location filename="../../src/core/shogiposition.cpp" line="74"/>
+        <location filename="../../src/core/shogiposition.cpp" line="86"/>
+        <location filename="../../src/core/shogiposition.cpp" line="95"/>
+        <location filename="../../src/core/shogiposition.cpp" line="102"/>
+        <location filename="../../src/core/shogiposition.cpp" line="106"/>
+        <location filename="../../src/core/shogiposition.cpp" line="108"/>
         <source>SFEN board parse error: %1</source>
-        <translation type="vanished">SFEN 棋盤解析錯誤：%1</translation>
+        <translation>SFEN 棋盤解析錯誤：%1</translation>
     </message>
     <message>
+        <location filename="../../src/core/shogiposition.cpp" line="120"/>
+        <location filename="../../src/core/shogiposition.cpp" line="127"/>
+        <location filename="../../src/core/shogiposition.cpp" line="130"/>
         <source>SFEN piece stand parse error: %1</source>
-        <translation type="vanished">SFEN 持駒解析錯誤：%1</translation>
+        <translation>SFEN 持駒解析錯誤：%1</translation>
     </message>
 </context>
 <context>
@@ -18581,20 +18646,24 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>結果</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="137"/>
         <source>#</source>
-        <translation type="vanished">#</translation>
+        <translation>#</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="138"/>
         <source>SFEN</source>
-        <translation type="vanished">SFEN</translation>
+        <translation>SFEN</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="140"/>
         <source>手数</source>
-        <translation type="vanished">手數</translation>
+        <translation>手數</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="139"/>
         <source>盤面</source>
-        <translation type="vanished">棋盤</translation>
+        <translation>棋盤</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="729"/>
@@ -18684,12 +18753,14 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>正在啟動引擎</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="115"/>
         <source>表示</source>
-        <translation type="vanished">顯示</translation>
+        <translation>顯示</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="122"/>
         <source>盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。</source>
-        <translation type="vanished">顯示棋盤與解答。也可按兩下一行或按 Enter。</translation>
+        <translation>顯示棋盤與解答。也可按兩下一行或按 Enter。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="362"/>

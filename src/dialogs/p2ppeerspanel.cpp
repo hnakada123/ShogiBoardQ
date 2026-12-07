@@ -98,14 +98,14 @@ public:
     {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
         switch (section) {
-        case LocalName: return peersTr("手元の名前");
-        case DisplayName: return peersTr("最後の表示名");
-        case PlayerId: return peersTr("プレイヤーID");
-        case Friend: return peersTr("友だち");
-        case Verified: return peersTr("確認済み");
-        case Blocked: return peersTr("ブロック");
-        case Games: return peersTr("対局数");
-        case Unconfirmed: return peersTr("未確定");
+        case LocalName: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "手元の名前"));
+        case DisplayName: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "最後の表示名"));
+        case PlayerId: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "プレイヤーID"));
+        case Friend: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "友だち"));
+        case Verified: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "確認済み"));
+        case Blocked: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "ブロック"));
+        case Games: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "対局数"));
+        case Unconfirmed: return peersTr(QT_TRANSLATE_NOOP("P2pPeersPanel", "未確定"));
         default: return {};
         }
     }

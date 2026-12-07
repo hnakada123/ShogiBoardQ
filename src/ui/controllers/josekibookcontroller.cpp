@@ -97,7 +97,7 @@ void JosekiBookController::open()
     const QString current = m_deps.session->filePath();
     const QString startDir = current.isEmpty() ? QString() : QFileInfo(current).absolutePath();
     const QString filePath =
-        QFileDialog::getOpenFileName(m_deps.window, trFile("定跡ファイルを開く"), startDir, JosekiBookFile::fileFilter());
+        QFileDialog::getOpenFileName(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "定跡ファイルを開く")), startDir, JosekiBookFile::fileFilter());
     if (!filePath.isEmpty()) openFile(filePath);
 }
 
@@ -129,7 +129,7 @@ void JosekiBookController::openRecent(const QString &filePath)
     if (isBusy()) return;
     if (filePath.isEmpty() || !confirmClose()) return;
     if (!QFileInfo::exists(filePath)) {
-        NotificationPresenter::warning(m_deps.window, trFile("エラー"), trFile("ファイルが見つかりません: %1").arg(filePath));
+        NotificationPresenter::warning(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "エラー")), trFile(QT_TRANSLATE_NOOP("JosekiFileController", "ファイルが見つかりません: %1")).arg(filePath));
         m_deps.session->removeRecentFile(filePath);
         return;
     }
@@ -141,7 +141,7 @@ void JosekiBookController::clearRecentFiles()
     if (isBusy()) return;
     // 最近使ったファイルだけを消す。編集中のデータ（未保存の変更を含む）は残す
     m_deps.session->clearRecentFiles();
-    m_deps.window->showTransientStatus(trFile("最近使ったファイル履歴をクリアしました"));
+    m_deps.window->showTransientStatus(trFile(QT_TRANSLATE_NOOP("JosekiFileController", "最近使ったファイル履歴をクリアしました")));
 }
 
 void JosekiBookController::revertChanges()
@@ -171,18 +171,18 @@ bool JosekiBookController::saveNow(const QString &filePath)
 {
     QString errorMessage;
     if (m_deps.session->save(filePath, &errorMessage)) return true;
-    NotificationPresenter::warning(m_deps.window, trFile("エラー"), errorMessage);
+    NotificationPresenter::warning(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "エラー")), errorMessage);
     return false;
 }
 
 void JosekiBookController::onLoadFailed(const QString &errorMessage)
 {
-    if (!errorMessage.isEmpty()) NotificationPresenter::warning(m_deps.window, trFile("エラー"), errorMessage);
+    if (!errorMessage.isEmpty()) NotificationPresenter::warning(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "エラー")), errorMessage);
 }
 
 void JosekiBookController::onSaveFailed(const QString &errorMessage)
 {
-    NotificationPresenter::warning(m_deps.window, trFile("エラー"), errorMessage);
+    NotificationPresenter::warning(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "エラー")), errorMessage);
 }
 
 void JosekiBookController::onBusyChanged(bool busy)
@@ -195,17 +195,17 @@ void JosekiBookController::onBusyChanged(bool busy)
 bool JosekiBookController::confirmClose()
 {
     if (isBusy()) {
-        NotificationPresenter::information(m_deps.window, trFile("処理中"),
-                                           trFile("ファイルの読み込み/保存が完了するまでお待ちください。"));
+        NotificationPresenter::information(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "処理中")),
+                                           trFile(QT_TRANSLATE_NOOP("JosekiFileController", "ファイルの読み込み/保存が完了するまでお待ちください。")));
         return false;
     }
     if (!m_deps.session->isModified()) return true;
     // 棋譜の未保存の確認と同じ見た目にし、どの定跡かを添える
     const QString current = m_deps.session->filePath();
-    const QString detail = current.isEmpty() ? trFile("新しい定跡（まだファイルに保存していません）")
-                                             : trFile("定跡ファイル: %1").arg(QFileInfo(current).fileName());
-    switch (UnsavedChangesPrompt::ask(m_deps.window, trFile("未保存の定跡"),
-                                      trFile("定跡に未保存の変更があります。保存しますか？"), detail)) {
+    const QString detail = current.isEmpty() ? trFile(QT_TRANSLATE_NOOP("JosekiFileController", "新しい定跡（まだファイルに保存していません）"))
+                                             : trFile(QT_TRANSLATE_NOOP("JosekiFileController", "定跡ファイル: %1")).arg(QFileInfo(current).fileName());
+    switch (UnsavedChangesPrompt::ask(m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "未保存の定跡")),
+                                      trFile(QT_TRANSLATE_NOOP("JosekiFileController", "定跡に未保存の変更があります。保存しますか？")), detail)) {
     case UnsavedChangesPrompt::Choice::Save: {
         const QString filePath = current.isEmpty() ? selectSaveFilePath() : current;
         // 確認の応答の流れの中なので、保存が終わるまで待つ
@@ -224,7 +224,7 @@ QString JosekiBookController::selectSaveFilePath()
     const QString current = m_deps.session->filePath();
     const QString startDir = current.isEmpty() ? QString() : QFileInfo(current).absolutePath();
     return JosekiBookFile::withBookSuffix(QFileDialog::getSaveFileName(
-        m_deps.window, trFile("定跡ファイルを保存"), startDir, JosekiBookFile::fileFilter()));
+        m_deps.window, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "定跡ファイルを保存")), startDir, JosekiBookFile::fileFilter()));
 }
 
 // ============================================================
@@ -236,8 +236,8 @@ bool JosekiBookController::addMove(const QString &targetSfen)
     const QString sfen = targetSfen;
     if (!canEdit()) return false;
     if (sfen.isEmpty()) {
-        NotificationPresenter::warning(m_deps.window, trEdit("定跡手追加"),
-            trEdit("局面が設定されていません。\n将棋盤で局面を表示してから定跡手を追加してください。"));
+        NotificationPresenter::warning(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手追加")),
+            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "局面が設定されていません。\n将棋盤で局面を表示してから定跡手を追加してください。")));
         return false;
     }
 
@@ -247,10 +247,10 @@ bool JosekiBookController::addMove(const QString &targetSfen)
 
     const JosekiMove newMove = dialog.entry();
     if (m_deps.session->hasMove(sfen, newMove.move)
-        && !DialogUtils::confirmAction(m_deps.window, trEdit("確認"),
-                trEdit("指し手「%1」は既に登録されています。\n上書きしますか？")
+        && !DialogUtils::confirmAction(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "確認")),
+                trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "指し手「%1」は既に登録されています。\n上書きしますか？"))
                     .arg(JosekiTableModel::moveText(newMove.move, sfen)),
-                trEdit("上書きする"))) {
+                trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "上書きする")))) {
         return false;
     }
     m_deps.session->addMove(sfen, newMove);
@@ -275,10 +275,10 @@ bool JosekiBookController::deleteMove(const QString &targetSfen, const QString &
     const QString sfen = targetSfen;
     const QString usiMove = targetMove;
     if (!canEdit()) return false;
-    if (!DialogUtils::confirmAction(m_deps.window, trEdit("削除確認"),
-                                    trEdit("定跡手「%1」を削除しますか？")
+    if (!DialogUtils::confirmAction(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除確認")),
+                                    trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手「%1」を削除しますか？"))
                                         .arg(JosekiTableModel::moveText(usiMove, sfen)),
-                                    trEdit("削除する"))
+                                    trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除する")))
         || !canEdit()) {
         return false;
     }
@@ -312,19 +312,19 @@ void JosekiBookController::mergeFromKifuFile()
 {
     if (!canEdit()) return;
     const QString kifuFilePath = QFileDialog::getOpenFileName(
-        m_deps.window, trMerge("棋譜ファイルを選択"), GameSettings::lastKifuDirectory(), KifuFileFilter::forOpening());
+        m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "棋譜ファイルを選択")), GameSettings::lastKifuDirectory(), KifuFileFilter::forOpening());
     if (kifuFilePath.isEmpty()) return;
     GameSettings::lastKifuDirectory.set(QFileInfo(kifuFilePath).absolutePath());
 
     const KifuLoadResult loaded = KifuLoadParser::parseFile(kifuFilePath);
     if (!loaded.success) {
-        NotificationPresenter::warning(m_deps.window, trMerge("エラー"),
-                                       trMerge("棋譜ファイルの読み込みに失敗しました。\n%1").arg(loaded.error));
+        NotificationPresenter::warning(m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "エラー")),
+                                       trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "棋譜ファイルの読み込みに失敗しました。\n%1")).arg(loaded.error));
         return;
     }
     if (!canEdit()) return;
     openMergeDialog(loaded.record.mainline,
-                    trMerge("棋譜から定跡にマージ - %1").arg(QFileInfo(kifuFilePath).fileName()));
+                    trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "棋譜から定跡にマージ - %1")).arg(QFileInfo(kifuFilePath).fileName()));
 }
 
 void JosekiBookController::importPaths(const QStringList &paths)
@@ -343,8 +343,8 @@ void JosekiBookController::mergeFromBookFile()
     if (dialog.exec() != QDialog::Accepted || !canEdit()) return;
     const QString filePath = dialog.filePath();
     if (!current.isEmpty() && QFileInfo(filePath) == QFileInfo(current)) {
-        NotificationPresenter::information(m_deps.window, trMerge("情報"),
-                                           trMerge("開いている定跡ファイルと同じファイルは足せません。"));
+        NotificationPresenter::information(m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "情報")),
+                                           trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "開いている定跡ファイルと同じファイルは足せません。")));
         return;
     }
     m_deps.session->startMergeBook(filePath, dialog.options());
@@ -353,9 +353,10 @@ void JosekiBookController::mergeFromBookFile()
 void JosekiBookController::onBookMerged(const QString &filePath, const JosekiBook::MergeStats &stats)
 {
     NotificationPresenter::information(
-        m_deps.window, trMerge("定跡ファイルを足す"),
-        trMerge("「%1」から、局面を %2 つと定跡手を %3 手足し、同じ指し手 %4 手を合わせました。\n"
-                "定跡ウィンドウで保存してください。")
+        m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "定跡ファイルを足す")),
+        trMerge(QT_TRANSLATE_NOOP("JosekiMergeController",
+                                  "「%1」から、局面を %2 つと定跡手を %3 手足し、同じ指し手 %4 手を合わせました。\n"
+                                  "定跡ウィンドウで保存してください。"))
             .arg(QFileInfo(filePath).fileName())
             .arg(stats.addedPositions)
             .arg(stats.addedMoves)
@@ -364,14 +365,14 @@ void JosekiBookController::onBookMerged(const QString &filePath, const JosekiBoo
 
 void JosekiBookController::onBookMergeFailed(const QString &errorMessage)
 {
-    NotificationPresenter::warning(m_deps.window, trMerge("エラー"),
-                                   trMerge("定跡ファイルを足せませんでした。\n%1").arg(errorMessage));
+    NotificationPresenter::warning(m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "エラー")),
+                                   trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "定跡ファイルを足せませんでした。\n%1")).arg(errorMessage));
 }
 
 void JosekiBookController::openMergeDialog(const RecordLine &line, const QString &title)
 {
     if (line.moveCount() == 0) {
-        NotificationPresenter::information(m_deps.window, trMerge("情報"), trMerge("棋譜に指し手がありません。"));
+        NotificationPresenter::information(m_deps.window, trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "情報")), trMerge(QT_TRANSLATE_NOOP("JosekiMergeController", "棋譜に指し手がありません。")));
         return;
     }
     auto *dialog = new JosekiMergeDialog(m_deps.session, line, m_deps.window);

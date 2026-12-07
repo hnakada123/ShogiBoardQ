@@ -112,14 +112,14 @@ public:
             switch (index.column()) {
             case ColIndex: return QString::number(index.row() + 1);
             case ColSfen: return row.sfen;
-            case ColBoard: return genTr("表示");
+            case ColBoard: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "表示"));
             case ColMoves: return QString::number(row.pv.size());
             default: return {};
             }
         case Qt::ToolTipRole:
             if (index.column() == ColSfen) return plainToolTip(row.sfen);
             if (index.column() == ColBoard) {
-                return genTr("盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。");
+                return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。"));
             }
             return {};
         case Qt::TextAlignmentRole:
@@ -134,10 +134,10 @@ public:
     {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
         switch (section) {
-        case ColIndex: return genTr("#");
-        case ColSfen: return genTr("SFEN");
-        case ColBoard: return genTr("盤面");
-        case ColMoves: return genTr("手数");
+        case ColIndex: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "#"));
+        case ColSfen: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "SFEN"));
+        case ColBoard: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "盤面"));
+        case ColMoves: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "手数"));
         default: return {};
         }
     }

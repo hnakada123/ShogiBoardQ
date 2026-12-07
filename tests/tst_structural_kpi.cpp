@@ -541,6 +541,44 @@ private slots:
     }
 
     // ================================================================
+    // i3) QCoreApplication::translate を包む補助関数には、文を QT_TRANSLATE_NOOP で渡す
+    //     lupdate は tr()・translate() の呼び出ししか読まないので、genTr("盤面") のように直書きした文は
+    //     翻訳ファイルに載らない（以前の訳は vanished になり、英語・中国語の画面でも日本語のまま出る。
+    //     2026-12-06 の作り替えで、結果の表の見出しや定跡のダイアログの53件がそうなった）
+    // ================================================================
+    void translationHelpersReceiveNoopStrings()
+    {
+        // QString name(const char* text) { [// …] return QCoreApplication::translate("Ctx", text); } と、
+        // auto name = [](const char* text) { return QCoreApplication::translate("Ctx", text); }
+        // moc は生文字列の中の引用符を読めないので、通常の文字列で書く
+        const QRegularExpression helperPattern(QStringLiteral(
+            "(?:QString|auto)\\s+(\\w+)\\s*(?:=\\s*\\[\\]\\s*)?\\(\\s*const\\s+char\\s*\\*\\s*(\\w+)\\s*\\)[^{;]*\\{\\s*"
+            "(?://[^\\n]*\\n\\s*)*return\\s+QCoreApplication::translate\\(\\s*\"\\w+\"\\s*,\\s*\\2\\s*\\)"));
+        QStringList offenders;
+        QDirIterator it(QStringLiteral(SOURCE_DIR) + QStringLiteral("/src"), {QStringLiteral("*.cpp"), QStringLiteral("*.h")},
+                        QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString path = it.next();
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
+            const QString text = QString::fromUtf8(file.readAll());
+            auto helpers = helperPattern.globalMatch(text);
+            while (helpers.hasNext()) {
+                const QString name = helpers.next().captured(1);
+                // tr という名前なら lupdate がそのまま読む
+                if (name == QLatin1String("tr")) continue;
+                const QRegularExpression literalCall(QStringLiteral("\\b%1\\(\\s*\"").arg(name));
+                int count = 0;
+                for (auto calls = literalCall.globalMatch(text); calls.hasNext(); calls.next()) ++count;
+                if (count > 0) {
+                    offenders.append(QStringLiteral("%1: %2(\"…\") x%3").arg(QFileInfo(path).fileName(), name).arg(count));
+                }
+            }
+        }
+        QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral(", "))));
+    }
+
+    // ================================================================
     // j) テストは非公開メンバを覗かない
     //    `#define private public` を使わず、MainWindow::composer() などの公開 API で検証する
     // ================================================================

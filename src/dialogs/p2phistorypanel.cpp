@@ -107,11 +107,11 @@ public:
     {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
         switch (section) {
-        case Date: return historyTr("終わった日時");
-        case Opponent: return historyTr("相手（表示名）");
-        case Side: return historyTr("あなた");
-        case Result: return historyTr("あなたの結果");
-        case Category: return historyTr("記録の区分");
+        case Date: return historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "終わった日時"));
+        case Opponent: return historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "相手（表示名）"));
+        case Side: return historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "あなた"));
+        case Result: return historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "あなたの結果"));
+        case Category: return historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "記録の区分"));
         default: return {};
         }
     }
