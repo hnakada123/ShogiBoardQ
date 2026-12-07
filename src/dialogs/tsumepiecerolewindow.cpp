@@ -127,6 +127,9 @@ TsumePieceRoleWindow::TsumePieceRoleWindow(const TsumePieceRole* role, QWidget* 
     ApplicationFonts::useJapaneseFont(m_table, MoveFont::usesJapaneseFont());
     connect(m_table, &QTableView::clicked, this, &TsumePieceRoleWindow::rowActivated);
     connect(m_table, &QTableView::activated, this, &TsumePieceRoleWindow::rowActivated);
+    // 見出しの ResizeToContents は、列の追加・リセットでは測り直すが、行の追加では測り直さない。開いた後に
+    // 見つかった行の応手・結果が見出しの幅で切れないよう、行を足したら測り直す
+    connect(m_model, &QAbstractItemModel::rowsInserted, this, &TsumePieceRoleWindow::fitColumnsToRows);
     layout->addWidget(m_table, 1);
 
     m_status->setObjectName(QStringLiteral("tsumePieceRoleStatus"));
@@ -297,6 +300,14 @@ QList<TsumePieceRoleModel::Row> TsumePieceRoleWindow::rows() const
         rows.append(std::move(row));
     }
     return rows;
+}
+
+void TsumePieceRoleWindow::fitColumnsToRows()
+{
+    // 最後の列（備考）は残りの幅まで伸ばすので測らない（resizeColumnToContents は伸びを外す）。ほかの列の
+    // 幅を変えると、見出しが伸ばす列も含めて測り直す
+    for (int column = 0; column < TsumePieceRoleModel::ColumnCount - 1; ++column)
+        m_table->resizeColumnToContents(column);
 }
 
 void TsumePieceRoleWindow::rowActivated(const QModelIndex& index)

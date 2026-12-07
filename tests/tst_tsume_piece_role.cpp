@@ -183,6 +183,37 @@ private slots:
         QVERIFY(chosen.isEmpty());
     }
 
+    /// 結果のウィンドウを開いてから見つかった行も、列が中身の幅に広がる（行を足しても、見出しの幅のまま
+    /// 「△…」と切れない）
+    void windowFitsColumnsToRowsAddedWhileShown()
+    {
+        TsumePieceRole role;
+        role.configure({}, nullptr);
+        TsumePieceRoleWindow window(&role);
+        auto* table = window.findChild<QTableView*>(QStringLiteral("tsumePieceRoleTable"));
+        QVERIFY(table);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QCOMPARE(table->model()->rowCount(), 0);
+
+        QVERIFY(role.start(kLanceProblem, kSolution, BoardSquare{6, 1}, kAmpleMs));
+        WAIT_DONE(role);
+        QCOMPARE(table->model()->rowCount(), 1);
+        // 最後の列（備考）は残りの幅まで伸ばす
+        for (int column = 0; column < TsumePieceRoleModel::ColumnCount - 1; ++column) {
+            const QString text = table->model()->index(0, column).data().toString();
+            const int needed = table->fontMetrics().horizontalAdvance(text);
+            QTRY_VERIFY2(table->columnWidth(column) > needed,
+                         qPrintable(QStringLiteral("column %1 (%2): %3 <= %4")
+                                        .arg(column)
+                                        .arg(text)
+                                        .arg(table->columnWidth(column))
+                                        .arg(needed)));
+        }
+        const int last = TsumePieceRoleModel::ColumnCount - 1;
+        QCOMPARE(table->columnViewportPosition(last) + table->columnWidth(last), table->viewport()->width());
+    }
+
     /// 解く画面の司令塔: 正解手順を再生している間だけ調べ、見つけた変化を盤に出す
     void coordinatorShowsFinding()
     {

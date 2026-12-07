@@ -35,6 +35,8 @@ signals:
 
 private slots:
     void rowActivated(const QModelIndex& index);
+    /// 行を足したら、列を中身の幅に合わせ直す
+    void fitColumnsToRows();
 
 private:
     QString summaryText() const;
