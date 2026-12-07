@@ -68,7 +68,7 @@
 
 <div class="section">
 <article class="section-inner build-document" aria-label="Linux Build and Release">
-<p>This guide builds ShogiBoardQ on Linux, creates <code>ShogiBoardQ-linux.zip</code>, and publishes it on GitHub Releases. The ZIP contains the AppImage (the application), tsume shogi collections for 3 to 41 moves to mate (3, 5, 7, …, 39, and 41 moves; 1,000 puzzles each, 20,000 in total), and the Hayanagi USI engine for regular games. <strong>This ZIP is the only Linux file attached to a release.</strong></p>
+<p>This guide builds ShogiBoardQ on Linux, creates <code>ShogiBoardQ-linux.zip</code>, and publishes it on GitHub Releases. The ZIP contains the AppImage (the application), tsume shogi collections for 3 to 61 moves to mate (3, 5, 7, …, 59, and 61 moves; 1,000 puzzles each, 30,000 in total), and the Hayanagi USI engine for regular games. <strong>This ZIP is the only Linux file attached to a release.</strong></p>
 <blockquote>
 <p><strong>Packaging is supported only on Arch Linux.</strong> The license notices of the libraries bundled in the AppImage are collected with pacman, so the package is built with Arch's Qt packages. Release packages are built in an older Arch Linux container (<a href="#package-run">5.1</a>). You can build and develop the application itself on other distributions.</p>
 </blockquote>
@@ -245,7 +245,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <ol>
 <li>Check the required tools (cmake, python3, cargo, pkg-config and libsodium; ninja recommended)</li>
 <li>Configure CMake and build in Release mode (ShogiBoardQ, the P2P communication process <code>shogiboardq-peer</code>, and Hayanagi)</li>
-<li>Check the executable, translation files, and the 3- to 41-move collections (one file per move count)</li>
+<li>Check the executable, translation files, and the 3- to 61-move collections (one file per move count)</li>
 <li>Download linuxdeploy, its Qt plugin, appimagetool, and the AppImage runtime (first time only; saved in the build directory). Before using them, check them against the SHA-256 values in <code>build-linux.sh</code>. They are continuous builds that upstream replaces, so a replacement makes the check fail and stop; then review the upstream release digest and changes before updating the values</li>
 <li>Create the AppDir and generate the AppImage (files needed to run, plus Qt and bundled library license notices)</li>
 <li>Create the ZIP with the AppImage, puzzle collections, and Hayanagi</li>
@@ -309,7 +309,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <tr><td><code>build/Hayanagi/hayanagi</code></td><td><code>ShogiBoardQ-linux/Hayanagi/hayanagi</code></td></tr>
 <tr><td><code>build/Hayanagi/book/hayanagi_book.db</code></td><td><code>ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db</code></td></tr>
 <tr><td><code>Hayanagi/README.md</code></td><td><code>ShogiBoardQ-linux/Hayanagi/README.md</code></td></tr>
-<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,39,41}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
+<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -323,11 +323,11 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
     │   ├── book/hayanagi_book.db   ← Hayanagi opening book
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,…,39,41}ply_1000_*.txt   ← 20 files (1,000 puzzles each)
+        ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30 files (1,000 puzzles each)
         └── README.md</code></pre>
 <ul>
 <li>The puzzle collections are copied unchanged. Their hashes match the audit records built into the application, so verified move counts and solutions are reused when a collection is opened.</li>
-<li>Keep exactly one collection per move count in <code>data/tsumeshogi/</code> (the repository tracks the current 20261001 files for 3–13 plies, 20261127 files for 15–31 plies, and 20261203 files for 33–41 plies; release ZIPs bundle all twenty files). The script stops with an error if two files exist for the same move count.</li>
+<li>Keep exactly one collection per move count in <code>data/tsumeshogi/</code> (the repository tracks the current 20261001 files for 3–13 plies, 20261127 files for 15–31 plies, 20261203 files for 33–41 plies, 20261204 files for 43–51 plies, and 20261206 files for 53–61 plies; release ZIPs bundle all thirty files). The script stops with an error if two files exist for the same move count.</li>
 <li>Hayanagi is stripped before it is added. Its opening book <code>hayanagi_book.db</code>, which the build copies to <code>build/Hayanagi/book/</code>, goes to <code>Hayanagi/book/</code>; Hayanagi reads the book from <code>book/</code> next to its executable. The ZIP has no <code>docs/</code>, <code>validation_*.json</code>, or <code>licenses/</code> outside the AppImage; the license notices are inside the AppImage.</li>
 </ul>
 <p>Users start the application as follows. In tsume play, they choose a collection in <code>data/tsumeshogi/</code> with “Open collection…”; to register the engine for regular games, they choose <code>Hayanagi/hayanagi</code>.</p>

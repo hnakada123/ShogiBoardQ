@@ -22,7 +22,7 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 | `SHOGIBOARDQ_CLI` | `shogiboardq-cli` のパス。未指定なら `SHOGIBOARDQ_EXECUTABLE` と同じディレクトリ、次に `PATH` を探します |
 | `SHOGIBOARDQ_EXECUTABLE` | `ShogiBoardQ` のパス。アプリ操作系ツールで起動中のアプリが無いとき `--automation` 付きで起動します |
 | `SHOGIBOARDQ_AUTOMATION_SOCKET` | 自動化ソケットのパス（アプリ側の `--automation-socket` と共通） |
-| `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI` | `1` のとき汎用GUI操作を許可します。既定は無効。GUI経由のファイル操作にはディレクトリ制限が適用されないため、**任意のコードの実行に等しい権限を与える設定です**（エンジンの登録、USI コンソールの送信、エンジン設定のファイルの置き場所の欄は、この設定でも操作できません） |
+| `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI` | `1` のとき、画面を操作するツールと画面の内容を読むツール（「ツール一覧」の節に一覧）を許可します。既定は無効。GUI経由のファイル操作にはディレクトリ制限が適用されないため、**任意のコードの実行に等しい権限を与える設定です**（エンジンの登録、USI コンソールの送信、エンジン設定のファイルの置き場所の欄は、この設定でも操作できません） |
 | `SHOGIBOARDQ_ALLOWED_DIRS` | 読み書きを許可するディレクトリ（絶対パスを `:` 区切り、Windows は `;`）。既定はホームの下の専用フォルダ `ShogiBoardQ-MCP`（無ければ作ります。ホーム全体には `AppData`・`Library` など設定や資格情報の置き場所があるためです）。その下の `.` で始まるファイル・ディレクトリは使えません（使うときはそのディレクトリ自体を指定します）。空の値や相対パスはエラーにします |
 | `SHOGIBOARDQ_ALLOW_IMAGE_OVERWRITE` | `1` のとき `render_board_image` の `overwrite` で既存の画像を置き換えられます。既定では、このサーバーが書いた画像だけを置き換えます（`overwrite` はエージェントが渡す引数で、運用者の許可ではないため） |
 | `SHOGIBOARDQ_OUTPUT_DIR` | スクリーンショットなど出力先未指定時のディレクトリ。既定はサーバーごとに一時ディレクトリに作る、自分だけが開けるフォルダ（`shogiboardq-output-*`） |
@@ -95,11 +95,15 @@ UIを操作するツール（`click_board_square`・`click_dialog_button`・`clo
 
 CSA待機画面の「通信ログ」を開いた後、次の操作でコマンドを送信できます。
 `submit=true` は単一行のテキスト入力欄だけに対応し、通常の Enter キー入力として処理します。
-汎用GUI操作（`trigger_action`、`click_widget`、`set_widget_value`、`click_table_cell`、
-`edit_table_cell`、`click_dialog_button`、`select_menu_action`）と、ほかのアプリと共有するクリップボードを読む
-`get_clipboard` は、起動環境で
-`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` を指定した場合だけ使えます。通常の棋譜読み書きは
-`load_kifu` / `save_kifu` を使ってください。この設定をツール呼び出しで変更することはできません。
+画面を操作するツール（`trigger_action`、`click_board_square`、`click_widget`、`set_widget_value`、
+`click_table_cell`、`edit_table_cell`、`click_dialog_button`、`click_branch_node`、`select_menu_action`、
+`menu_favorites`、`show_dock`、`configure_dock`、`close_dialog`）と、画面の内容を読むツール（`list_actions`、
+`list_dialogs`、`list_docks`、`list_menu_actions`、`get_widget_text`、`capture_screenshot`）、ほかのアプリと共有する
+クリップボードを読む `get_clipboard` は、起動環境で
+`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` を指定した場合だけ使えます。画面の内容を読むツールは、非表示のログや
+最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07 から制限の対象にしました。
+制限されているときにアプリに使えるのは `get_app_state`・`get_position`・`set_position`・`load_kifu`・`save_kifu`・
+`get_kifu`・`goto_ply` です。通常の棋譜読み書きは `load_kifu` / `save_kifu` を使ってください。この設定をツール呼び出しで変更することはできません。
 CSAパスワードは表示状態に関係なく読み取り時に伏せ字となり、APIから表示を切り替える操作も拒否します。
 入力は `set_widget_value` で直接指定でき、応答には値を含めません。利用者が手動でパスワードを表示中は
 スクリーンショットを拒否します。
@@ -381,7 +385,7 @@ MCP サーバーだけの失敗には `app_unavailable`・`cli_not_found`・`tim
 - 許可ディレクトリの下でも、`.` で始まる名前のファイル・ディレクトリ（設定・資格情報・起動スクリプトの置き場所）は読み書きしません。
 - 読み書きできるのは棋譜の拡張子（読み込みは `.kif` `.kifu` `.ki2` `.ki2u` `.csa` `.jkf` `.json` `.usi` `.usen` `.sfen`、書き出しは `.json` を除く同じ拡張子）と、盤面画像の `.png` `.jpg` `.jpeg` `.bmp` `.webp` のファイルだけです。一覧は `shogiboardq-cli environment` の `kifu_read_suffixes`・`kifu_write_suffixes`・`image_write_suffixes` です。
 - エンジンは ShogiBoardQ に登録済みの名前だけを受け付け、任意の実行ファイルパスは受け付けません。汎用GUI操作を有効にしても、エンジン登録ダイアログの「追加」（選んだ実行ファイルを起動する）は操作できません。
-- 汎用GUI操作は既定で無効です。有効化するとGUI経由ではファイル制限を保証しません。ローカル自動化ソケットも同一OSユーザーの信頼された操作用であり、MCPのファイル制限とは別です。
+- 画面を操作するツールと画面の内容を読むツール（「ツール一覧」の節）は既定で無効です。有効化するとGUI経由ではファイル制限を保証しません。ローカル自動化ソケットも同一OSユーザーの信頼された操作用であり、MCPのファイル制限とは別です。
 - `trigger_action` は汎用GUI操作を有効化した場合も許可リスト方式で、終了・上書き保存・Webサイトを開く動作は実行しません。言語切替と名前付きレイアウト管理には対応しています。
 
 ## CSA接続の安全性

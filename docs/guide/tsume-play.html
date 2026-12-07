@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰将棋対局 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、Hayanagiを玉方として盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜41手詰の問題集（各1000題、計20000題）もダウンロードできます。">
+    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、Hayanagiを玉方として盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜61手詰の問題集（各1000題、計30000題）もダウンロードできます。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -85,14 +85,14 @@
                 </div>
                 <p class="guide-step-text">メニューの「対局」→「詰将棋対局…」を選ぶと、「詰将棋の問題一覧」が開きます。「局面集を開く…」で、1行に1局面のSFENが書かれたテキストファイルを選択してください。</p>
                 <p class="guide-step-text"><a href="tsumeshogi-generator.html">詰将棋局面生成</a>で保存した局面集を利用できます。初期局面だけのファイルにも、参考手順付きのファイルにも対応しています。詰み手数には確認済みの解析結果を使い、ファイル名や参考手順の長さだけで決めることはありません。</p>
-                <p class="guide-step-text">読み込みと履歴取得の軽量化、解析結果の再利用は、すべての対応する局面集で有効です。公開している3〜41手詰・各1000題（計20000題）の問題集は、アプリに記録した検証済みの内容と一致すれば、初回も手数確認の探索を省略します。改名・移動しても利用でき、内容を編集すると通常の解析に戻ります。「このページを再判定」を押すと改めて探索します。</p>
+                <p class="guide-step-text">読み込みと履歴取得の軽量化、解析結果の再利用は、すべての対応する局面集で有効です。公開している3〜61手詰・各1000題（計30000題）の問題集は、アプリに記録した検証済みの内容と一致すれば、初回も手数確認の探索を省略します。改名・移動しても利用でき、内容を編集すると通常の解析に戻ります。「このページを再判定」を押すと改めて探索します。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
                     <h3 class="guide-step-title">問題集をダウンロードする</h3>
                 </div>
-                <p class="guide-step-text">3〜41手詰（3・5・7・9・11・13・15・17・19・21・23・25・27・29・31・33・35・37・39・41手詰）の問題集（各1000題、計20000題）を公開しています。Windows・macOS・Linux版の配布物には、すべての問題集を data/tsumeshogi フォルダに同梱しています（Arch Linux・Ubuntu のパッケージでは /usr/share/shogiboardq/tsumeshogi）。問題集だけを入手するときは、次のリンクを右クリックしてファイルを保存してください。</p>
+                <p class="guide-step-text">3〜61手詰（3・5・7・9・11・13・15・17・19・21・23・25・27・29・31・33・35・37・39・41・43・45・47・49・51・53・55・57・59・61手詰）の問題集（各1000題、計30000題）を公開しています。Windows・macOS・Linux版の配布物には、すべての問題集を data/tsumeshogi フォルダに同梱しています（Arch Linux・Ubuntu のパッケージでは /usr/share/shogiboardq/tsumeshogi）。問題集だけを入手するときは、次のリンクを右クリックしてファイルを保存してください。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">手数</th><th scope="col">問題数</th><th scope="col">ファイル</th></tr></thead>
                     <tbody>
@@ -116,9 +116,19 @@
                         <tr><td>37手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_37ply_1000_20261203.txt">tsume_37ply_1000_20261203.txt</a>（252 KB）</td></tr>
                         <tr><td>39手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_39ply_1000_20261203.txt">tsume_39ply_1000_20261203.txt</a>（263 KB）</td></tr>
                         <tr><td>41手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_41ply_1000_20261203.txt">tsume_41ply_1000_20261203.txt</a>（273 KB）</td></tr>
+                        <tr><td>43手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_43ply_1000_20261204.txt">tsume_43ply_1000_20261204.txt</a>（284 KB）</td></tr>
+                        <tr><td>45手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_45ply_1000_20261204.txt">tsume_45ply_1000_20261204.txt</a>（295 KB）</td></tr>
+                        <tr><td>47手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_47ply_1000_20261204.txt">tsume_47ply_1000_20261204.txt</a>（305 KB）</td></tr>
+                        <tr><td>49手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_49ply_1000_20261204.txt">tsume_49ply_1000_20261204.txt</a>（315 KB）</td></tr>
+                        <tr><td>51手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_51ply_1000_20261204.txt">tsume_51ply_1000_20261204.txt</a>（325 KB）</td></tr>
+                        <tr><td>53手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_53ply_1000_20261206.txt">tsume_53ply_1000_20261206.txt</a>（336 KB）</td></tr>
+                        <tr><td>55手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_55ply_1000_20261206.txt">tsume_55ply_1000_20261206.txt</a>（346 KB）</td></tr>
+                        <tr><td>57手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_57ply_1000_20261206.txt">tsume_57ply_1000_20261206.txt</a>（357 KB）</td></tr>
+                        <tr><td>59手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_59ply_1000_20261206.txt">tsume_59ply_1000_20261206.txt</a>（367 KB）</td></tr>
+                        <tr><td>61手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_61ply_1000_20261206.txt">tsume_61ply_1000_20261206.txt</a>（378 KB）</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">3〜13手詰は2026年10月1日版（駒余りの検査を加えて問題を差し替えた新版）、15〜31手詰は2026年11月27日版（逆算・編集による生成で、最終手を含む全主手順一意・駒余りなし・不要駒ゼロを厳密検証した新版）、33〜41手詰は2026年12月3日版（15〜31手詰と同じ方法で生成・検証した追加分）で、いずれもUTF-8のテキストファイルです。作り方と検証の詳細は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集の説明（README）</a>をご覧ください。</p>
+                <p class="guide-step-text">3〜13手詰は2026年10月1日版（駒余りの検査を加えて問題を差し替えた新版）、15〜31手詰は2026年11月27日版（逆算・編集による生成で、最終手を含む全主手順一意・駒余りなし・不要駒ゼロを厳密検証した新版）、33〜41手詰は2026年12月3日版（15〜31手詰と同じ方法で生成・検証した追加分）、43〜51手詰は2026年12月4日版、53〜61手詰は2026年12月6日版（逆算・駒配置の変更・手順の接合などで生成し、KomoringHeights と内蔵の詰み探索の2系統で検証した追加分）で、いずれもUTF-8のテキストファイルです。作り方と検証の詳細は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集の説明（README）</a>をご覧ください。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">

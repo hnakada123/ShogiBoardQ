@@ -68,7 +68,7 @@
 
 <div class="section">
 <article class="section-inner build-document" aria-label="Linux 建置與發行">
-<p>本文說明如何在 Linux 上建置 ShogiBoardQ，製作 <code>ShogiBoardQ-linux.zip</code> 並在 GitHub Releases 上發行。ZIP 中包含 AppImage（應用程式本體）、3～41 手詰（3、5、7、…、39、41 手詰）的詰棋題集（各 1,000 題，共 20,000 題），以及用於一般對局的 USI 引擎 Hayanagi。<strong>發行時 Linux 只附加這一個 ZIP。</strong></p>
+<p>本文說明如何在 Linux 上建置 ShogiBoardQ，製作 <code>ShogiBoardQ-linux.zip</code> 並在 GitHub Releases 上發行。ZIP 中包含 AppImage（應用程式本體）、3～61 手詰（3、5、7、…、59、61 手詰）的詰棋題集（各 1,000 題，共 30,000 題），以及用於一般對局的 USI 引擎 Hayanagi。<strong>發行時 Linux 只附加這一個 ZIP。</strong></p>
 <blockquote>
 <p><strong>目前只能在 Arch Linux 上製作發行套件。</strong> AppImage 中隨附的程式庫的授權文件要透過 pacman 收集，因此使用 Arch Linux 的 Qt 套件製作。用於發行的發行套件在較舊的 Arch Linux 容器中製作（<a href="#package-run">5.1</a>）。應用程式本身的建置與開發也可以在其他發行版上進行。</p>
 </blockquote>
@@ -245,7 +245,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <ol>
 <li>檢查所需工具（cmake、python3、cargo、pkg-config 和 libsodium；建議使用 ninja）</li>
 <li>設定 CMake 並以 Release 方式建置（ShogiBoardQ、P2P對局的通訊程序 <code>shogiboardq-peer</code>、Hayanagi）</li>
-<li>檢查執行檔、翻譯檔，以及 3～41 手詰的題集（每種手數各 1 個檔案）</li>
+<li>檢查執行檔、翻譯檔，以及 3～61 手詰的題集（每種手數各 1 個檔案）</li>
 <li>下載 linuxdeploy、其 Qt 外掛程式、appimagetool 和 AppImage 執行階段（僅第一次；儲存在建置目錄中）。使用前與 <code>build-linux.sh</code> 中記錄的 SHA-256 核對。它們都是上游會替換的 continuous 版本，被替換後核對不一致就會停止；此時先確認上游發行的 digest 和變更，再更新這些值</li>
 <li>建立 AppDir 並產生 AppImage（執行所需的檔案，以及 Qt 與隨附程式庫的授權文件）</li>
 <li>製作包含 AppImage、題集和 Hayanagi 的 ZIP</li>
@@ -309,7 +309,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <tr><td><code>build/Hayanagi/hayanagi</code></td><td><code>ShogiBoardQ-linux/Hayanagi/hayanagi</code></td></tr>
 <tr><td><code>build/Hayanagi/book/hayanagi_book.db</code></td><td><code>ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db</code></td></tr>
 <tr><td><code>Hayanagi/README.md</code></td><td><code>ShogiBoardQ-linux/Hayanagi/README.md</code></td></tr>
-<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,39,41}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
+<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -323,11 +323,11 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
     │   ├── book/hayanagi_book.db   ← Hayanagi 的定跡
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,…,39,41}ply_1000_*.txt   ← 20 個檔案（各 1,000 題）
+        ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30 個檔案（各 1,000 題）
         └── README.md</code></pre>
 <ul>
 <li>題集原樣複製。其雜湊值與應用程式內建的稽核紀錄一致，因此讀取時可以沿用已驗證的手數和手順。</li>
-<li><code>data/tsumeshogi/</code> 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版與 33～41 手詰的 20261203 版；發行 ZIP 附帶全部 20 個檔案）。同一手數有多個檔案時，指令碼會報錯並停止。</li>
+<li><code>data/tsumeshogi/</code> 中每種手數只放 1 個題集檔案（儲存庫追蹤 3～13 手詰的 20261001 版、15～31 手詰的 20261127 版、33～41 手詰的 20261203 版、43～51 手詰的 20261204 版與 53～61 手詰的 20261206 版；發行 ZIP 附帶全部 30 個檔案）。同一手數有多個檔案時，指令碼會報錯並停止。</li>
 <li>Hayanagi 經 <code>strip</code> 後放入。定跡檔案 <code>hayanagi_book.db</code> 由建置複製到 <code>build/Hayanagi/book/</code>，放入 <code>Hayanagi/book/</code>；Hayanagi 從執行檔旁邊的 <code>book/</code> 讀取定跡。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，授權文件位於 AppImage 內。</li>
 </ul>
 <p>使用者依以下方式啟動。在練習詰棋的「開啟題集…」中選擇 <code>data/tsumeshogi/</code> 中的題集；登錄一般對局用的引擎時選擇 <code>Hayanagi/hayanagi</code>。</p>

@@ -3,7 +3,7 @@
 ShogiBoardQ を Windows でビルドし、ZIP ファイルとして GitHub で公開する手順。
 
 Windows ZIP にはアプリ（`ShogiBoardQ.exe`・`shogiboardq-cli.exe`）、実行用 DLL、翻訳、
-詰将棋問題集20ファイル、Hayanagi 実行ファイルとその定跡、ルートの LICENSE を収録します。
+詰将棋問題集30ファイル、Hayanagi 実行ファイルとその定跡、ルートの LICENSE を収録します。
 README は収録しません。`Hayanagi/source/` と外部の `licenses/` は
 今後の Windows リリースでも収録しません。アプリ内蔵のライセンス表示はそのまま利用します。
 詳細は [Qt 文書とリリース添付の方針](qt-licensing.md) を参照してください。
@@ -234,7 +234,7 @@ ctest --test-dir build -R tst_p2p --output-on-failure
 
 P2P対局なしでビルドするとき（Rust と libsodium が要らない）は、構成に `-DENABLE_P2P_PLAY=OFF` を付ける（配布スクリプトは `-NoP2p`）。以前に P2P対局なしで構成した build ディレクトリは、その設定が残って無効のままになる。有効にするには `-DENABLE_P2P_PLAY=ON` を付けて構成し直す。
 
-通信プロセスは、アプリが AppContainer・ジョブ・子プロセスの禁止を付けて起動する（`src/network/p2p/peerconfinement.cpp`、
+通信プロセスは、アプリが AppContainer・ジョブ・子プロセスの禁止を付けて起動する（`src/network/p2p/peerconfinement_win.cpp`、
 `protocol/ipc.md` 6.2節）。次の点が Linux と違う。
 
 - 初めて「接続」したときに、AppContainer のプロファイル `io.github.hnakada123.ShogiBoardQ.peer` を利用者ごとに1回登録する
@@ -270,11 +270,11 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
 copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
-foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\
 ```
 
-詰将棋問題集は 3〜41手詰（3・5・7・…・39・41手詰）を1ファイルずつ、合計20ファイル収録する
+詰将棋問題集は 3〜61手詰（3・5・7・…・59・61手詰）を1ファイルずつ、合計30ファイル収録する
 （`data/tsumeshogi/` に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。
 README（ルート・`Hayanagi/`・`data/tsumeshogi/`）は収録しない。
 Hayanagi の定跡 `hayanagi_book.db` は、ビルドで `build/Hayanagi/book/` にコピーされたものを `Hayanagi/book/` に置く。
@@ -357,7 +357,7 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi・定跡と問題集（20ファイル）
+# Hayanagi・定跡と問題集（30ファイル）
 dir deploy\Hayanagi
 dir deploy\Hayanagi\book\hayanagi_book.db
 dir deploy\data\tsumeshogi
@@ -398,9 +398,9 @@ deploy/
 │   ├── msvcp140.dll
 │   └── book/hayanagi_book.db      ← Hayanagi の定跡
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜41手詰、各1,000題）
+│   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜61手詰、各1,000題）
 │   ├── ...
-│   └── tsume_41ply_1000_*.txt
+│   └── tsume_61ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows プラットフォームプラグイン
 │   └── qoffscreen.dll             ← shogiboardq-cli の盤面描画用

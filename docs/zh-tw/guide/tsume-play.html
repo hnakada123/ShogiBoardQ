@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰棋練習 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，以 Hayanagi 為防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並可下載 3～41 手詰題集（各 1000 題，共 20000 題）。">
+    <meta name="description" content="ShogiBoardQ 詰棋練習指南：從 SFEN 題集選擇題目，以 Hayanagi 為防守方在棋盤上解題。支援分頁瀏覽題目、記錄嘗試與解答歷史、回放解答，並可下載 3～61 手詰題集（各 1000 題，共 30000 題）。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -86,14 +86,14 @@
                 </div>
                 <p class="guide-step-text">選擇選單「對局」→「練習詰棋…」，會開啟「詰棋題集」。按一下「開啟題集…」，選擇每行寫有一個 SFEN 局面的文字檔案。</p>
                 <p class="guide-step-text">可以使用<a href="tsumeshogi-generator.html">詰棋局面生成器</a>儲存的題集。只含初始局面的檔案和附有參考變化的檔案都可以使用。詰棋手數採用已驗證的分析結果，不會只根據檔名或參考變化的長度來決定。</p>
-                <p class="guide-step-text">所有支援的題集都可以更快地讀取和取得歷史記錄，並重複利用分析結果。公開的 3～41 手詰、各 1000 題（共 20000 題）的題集，只要內容與應用程式中記錄的已驗證內容一致，首次開啟時也會省略詰棋手數的確認搜尋。改名或移動檔案後仍然有效，編輯內容後會恢復為一般分析。按一下「重新驗證此頁」會重新搜尋。</p>
+                <p class="guide-step-text">所有支援的題集都可以更快地讀取和取得歷史記錄，並重複利用分析結果。公開的 3～61 手詰、各 1000 題（共 30000 題）的題集，只要內容與應用程式中記錄的已驗證內容一致，首次開啟時也會省略詰棋手數的確認搜尋。改名或移動檔案後仍然有效，編輯內容後會恢復為一般分析。按一下「重新驗證此頁」會重新搜尋。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
                     <h3 class="guide-step-title">下載題集</h3>
                 </div>
-                <p class="guide-step-text">我們公開了 3～41 手詰（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41 手詰）的題集（各 1000 題，共 20000 題）。Windows、macOS、Linux 版的發行套件已在 data/tsumeshogi 資料夾中附帶全部題集（Arch Linux 和 Ubuntu 的套件中為 /usr/share/shogiboardq/tsumeshogi）。如需單獨取得題集，請以右鍵按一下下面的連結儲存檔案。</p>
+                <p class="guide-step-text">我們公開了 3～61 手詰（3、5、7、9、11、13、15、17、19、21、23、25、27、29、31、33、35、37、39、41、43、45、47、49、51、53、55、57、59、61 手詰）的題集（各 1000 題，共 30000 題）。Windows、macOS、Linux 版的發行套件已在 data/tsumeshogi 資料夾中附帶全部題集（Arch Linux 和 Ubuntu 的套件中為 /usr/share/shogiboardq/tsumeshogi）。如需單獨取得題集，請以右鍵按一下下面的連結儲存檔案。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">手數</th><th scope="col">題數</th><th scope="col">檔案</th></tr></thead>
                     <tbody>
@@ -117,9 +117,19 @@
                         <tr><td>37 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_37ply_1000_20261203.txt">tsume_37ply_1000_20261203.txt</a>（252 KB）</td></tr>
                         <tr><td>39 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_39ply_1000_20261203.txt">tsume_39ply_1000_20261203.txt</a>（263 KB）</td></tr>
                         <tr><td>41 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_41ply_1000_20261203.txt">tsume_41ply_1000_20261203.txt</a>（273 KB）</td></tr>
+                        <tr><td>43 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_43ply_1000_20261204.txt">tsume_43ply_1000_20261204.txt</a>（284 KB）</td></tr>
+                        <tr><td>45 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_45ply_1000_20261204.txt">tsume_45ply_1000_20261204.txt</a>（295 KB）</td></tr>
+                        <tr><td>47 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_47ply_1000_20261204.txt">tsume_47ply_1000_20261204.txt</a>（305 KB）</td></tr>
+                        <tr><td>49 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_49ply_1000_20261204.txt">tsume_49ply_1000_20261204.txt</a>（315 KB）</td></tr>
+                        <tr><td>51 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_51ply_1000_20261204.txt">tsume_51ply_1000_20261204.txt</a>（325 KB）</td></tr>
+                        <tr><td>53 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_53ply_1000_20261206.txt">tsume_53ply_1000_20261206.txt</a>（336 KB）</td></tr>
+                        <tr><td>55 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_55ply_1000_20261206.txt">tsume_55ply_1000_20261206.txt</a>（346 KB）</td></tr>
+                        <tr><td>57 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_57ply_1000_20261206.txt">tsume_57ply_1000_20261206.txt</a>（357 KB）</td></tr>
+                        <tr><td>59 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_59ply_1000_20261206.txt">tsume_59ply_1000_20261206.txt</a>（367 KB）</td></tr>
+                        <tr><td>61 手詰</td><td>1000 題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_61ply_1000_20261206.txt">tsume_61ply_1000_20261206.txt</a>（378 KB）</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">3～13 手詰為 2026 年 10 月 1 日版（增加了持駒剩餘檢查並替換題目的新版），15～31 手詰為 2026 年 11 月 27 日版（透過逆推／編輯產生，並嚴格驗證主線含最終手全程唯一、無餘子、無多餘棋子的新版），33～41 手詰為 2026 年 12 月 3 日版（以與 15～31 手詰相同的方法產生並驗證的追加部分），均為 UTF-8 文字檔案。製作和驗證的詳情請參閱<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">題集說明（README，日文）</a>。</p>
+                <p class="guide-step-text">3～13 手詰為 2026 年 10 月 1 日版（增加了持駒剩餘檢查並替換題目的新版），15～31 手詰為 2026 年 11 月 27 日版（透過逆推／編輯產生，並嚴格驗證主線含最終手全程唯一、無餘子、無多餘棋子的新版），33～41 手詰為 2026 年 12 月 3 日版（以與 15～31 手詰相同的方法產生並驗證的追加部分），43～51 手詰為 2026 年 12 月 4 日版，53～61 手詰為 2026 年 12 月 6 日版（透過逆推、調整棋子配置、手順拼接等方法產生，並以 KomoringHeights 與內建將死搜尋兩套方法驗證的追加部分），均為 UTF-8 文字檔案。製作和驗證的詳情請參閱<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">題集說明（README，日文）</a>。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">

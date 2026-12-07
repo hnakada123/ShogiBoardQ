@@ -23,7 +23,7 @@
   <code>日本語 / English / 简体中文 / 繁體中文</code>
 </p>
 
-ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、20,000題の詰将棋、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linux で動作します。
+ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、30,000題の詰将棋、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linux で動作します。
 
 ## 画面イメージ
 
@@ -65,9 +65,9 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、20,000�
 
 ### 詰将棋
 
-- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜41手詰（20種類）を各1,000題収録した問題集から選び、Hayanagi が務める玉方を相手に盤上で解きます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
+- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜61手詰（30種類）を各1,000題収録した問題集から選び、Hayanagi が務める玉方を相手に盤上で解きます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
 - **[詰み探索](https://hnakada123.github.io/ShogiBoardQ/guide/tsumi-search.html)** - USI エンジンで詰みを探し、詰み手順を表示します。
-- **[詰将棋局面生成](https://hnakada123.github.io/ShogiBoardQ/guide/tsumeshogi-generator.html)** - 条件に合う詰将棋を GUI や CLI で自動生成し、余詰を検査して保存します。詰み探索には KomoringHeights も利用できます。
+- **[詰将棋局面生成](https://hnakada123.github.io/ShogiBoardQ/guide/tsumeshogi-generator.html)** - 条件に合う詰将棋を GUI や CLI で自動生成し、余詰を検査して保存します。短手数向けのランダム配置のほか、長手数向けに逆算・編集と手順接合の方式があります。詰み探索はアプリに内蔵したものだけで動き、KomoringHeights などの詰将棋エンジンも利用できます。
 
 ### 導入・画面設定
 
@@ -95,7 +95,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、20,000�
 | macOS | `ShogiBoardQ-macos.zip` | Apple Silicon 搭載の Mac | ZIP を展開して DMG を開き、`ShogiBoardQ.app` をアプリケーションフォルダへ。初回起動が止められたら「システム設定」→「プライバシーとセキュリティ」で許可 |
 | Linux | `ShogiBoardQ-linux.zip` | x86_64、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など） | ZIP を展開し、AppImage に実行権限を付けて起動（下記） |
 
-各パッケージには、詰将棋問題集（3〜41手詰・20,000題）と将棋エンジン Hayanagi（定跡を含む）を同梱しています。
+各パッケージには、詰将棋問題集（3〜61手詰・30,000題）と将棋エンジン Hayanagi（定跡を含む）を同梱しています。
 
 ```bash
 unzip ShogiBoardQ-linux.zip

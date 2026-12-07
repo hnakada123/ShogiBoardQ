@@ -122,7 +122,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">Tools that drive the running window</span>
                 </div>
-                <p class="guide-step-text">When ShogiBoardQ is started with <code>--automation</code>, these tools read and change what the window shows.</p>
+                <p class="guide-step-text">When ShogiBoardQ is started with <code>--automation</code>, these tools read and change what the window shows. Apart from get_app_state, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply, they operate the window or read its contents, including hidden parts, so they work only with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> (see the environment variables table below).</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>Tool</th><th>What it does</th></tr>
@@ -140,7 +140,7 @@
                         <tr><td><strong>click_board_square</strong> / click_dialog_button</td><td>Click board squares or hand pieces, select problems and answer promotion dialogs. Coordinates follow board rotation and size</td></tr>
                         <tr><td><strong>show_dock</strong> / click_widget / set_widget_value / click_table_cell</td><td>Show docks, operate buttons, settings and record/PV tables, and enter text in editable fields</td></tr>
                         <tr><td><strong>edit_table_cell</strong></td><td>Edit writable table cells, including game information. Can leave the editor open to inspect an uncommitted edit</td></tr>
-                        <tr><td><strong>get_clipboard</strong></td><td>Read clipboard text and image presence and dimensions (the clipboard is shared with other apps, so this works only with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code>)</td></tr>
+                        <tr><td><strong>get_clipboard</strong></td><td>Read clipboard text and image presence and dimensions (the clipboard is shared with other apps)</td></tr>
                         <tr><td><strong>list_docks</strong> / configure_dock</td><td>Inspect dock state, float, dock to any side, tabify, show/hide, and drag docked title bars</td></tr>
                     </tbody>
                 </table>
@@ -216,7 +216,7 @@ pip install -e mcp</code></pre>
                         <tr><td><code>SHOGIBOARDQ_OUTPUT_DIR</code></td><td>Default folder for screenshots and other outputs. Default: a folder only you can open, created in the temp directory for each server (<code>shogiboardq-output-*</code>)</td></tr>
                         <tr><td><code>SHOGIBOARDQ_AUTOMATION_SOCKET</code></td><td>Automation socket path (shared with the app's <code>--automation-socket</code>)</td></tr>
                         <tr><td><code>SHOGIBOARDQ_QUIT_APP_ON_EXIT</code></td><td>Set to <code>1</code> to close an app the server launched when the server exits (default: keep it running)</td></tr>
-                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>Set to <code>1</code> to enable the generic GUI tools (trigger_action, click_widget, set_widget_value, click_table_cell, edit_table_cell, click_dialog_button, select_menu_action) and get_clipboard, which reads the clipboard shared with other apps. Disabled by default. File operations and engine registration done through the GUI are not limited to the allowed directories, so this grants the same permissions as the app itself</td></tr>
+                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td>Set to <code>1</code> to enable the tools that operate the window (trigger_action, click_board_square, click_widget, set_widget_value, click_table_cell, edit_table_cell, click_dialog_button, click_branch_node, select_menu_action, menu_favorites, show_dock, configure_dock, close_dialog), the tools that read what the window shows (list_actions, list_dialogs, list_docks, list_menu_actions, get_widget_text, capture_screenshot), and get_clipboard, which reads the clipboard shared with other apps. Disabled by default; the app tools then available are only get_app_state, get_position / set_position and load_kifu / save_kifu / get_kifu / goto_ply (since 2026.12.07 the tools that read the window are restricted too, because they could read hidden logs, the recent-file history and the contents of open dialogs). File operations and engine registration done through the GUI are not limited to the allowed directories, so this grants the same permissions as the app itself</td></tr>
                         <tr><td><code>PYTHONPATH</code></td><td>The repository's <code>mcp</code> directory unless you ran <code>pip install -e mcp</code></td></tr>
                     </tbody>
                 </table>
@@ -504,7 +504,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                 </div>
                 <ul class="guide-step-text">
                     <li>The automation socket is accessible only to your user and is never exposed on the network. It exists only when <code>--automation</code> is given</li>
-                    <li>The generic GUI tools (trigger_action, click_widget, set_widget_value and so on) are disabled by default and work only when the server is started with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code>. Use load_kifu / save_kifu for ordinary record reading and writing</li>
+                    <li>The tools that operate the window (trigger_action, click_widget, set_widget_value and so on) and the tools that read what it shows (get_widget_text, capture_screenshot, list_dialogs and so on) are disabled by default and work only when the server is started with <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code>. Use load_kifu / save_kifu for ordinary record reading and writing</li>
                     <li>The CSA password is masked when read, and screenshots are refused while the user has the password shown</li>
                     <li>File arguments must be absolute paths inside <code>SHOGIBOARDQ_ALLOWED_DIRS</code> (default: the dedicated folder <code>ShogiBoardQ-MCP</code> in your home directory; images are only replaced when this server wrote them). Existing files are replaced only with an explicit <code>overwrite</code></li>
                     <li>Even inside the allowed directories, files and folders whose names start with <code>.</code> (where settings, credentials and start-up scripts live) are never read or written. Only game records (.kif, .kifu, .ki2, .ki2u, .csa, .jkf, .usi, .usen, .sfen, and .json for reading) and board images (.png, .jpg, .jpeg, .bmp, .webp) can be read or written</li>

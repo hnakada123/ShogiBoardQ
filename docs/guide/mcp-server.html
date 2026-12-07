@@ -122,7 +122,7 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">起動中のアプリを操作する機能</span>
                 </div>
-                <p class="guide-step-text">ShogiBoardQ を <code>--automation</code> オプション付きで起動すると、次のツールで画面上の局面や棋譜を読み書きできます。</p>
+                <p class="guide-step-text">ShogiBoardQ を <code>--automation</code> オプション付きで起動すると、次のツールで画面上の局面や棋譜を読み書きできます。get_app_state・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply のほかは、画面の操作か、非表示の部分を含む画面の内容の読み取りなので、<code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> のときだけ使えます（下の「環境変数」の表）。</p>
                 <table class="info-table">
                     <thead>
                         <tr><th>ツール</th><th>内容</th></tr>
@@ -140,7 +140,7 @@
                         <tr><td><strong>click_board_square</strong> / click_dialog_button</td><td>盤面・駒台のクリック、問題選択・成り選択などのボタン操作。盤の回転や大きさに追従します</td></tr>
                         <tr><td><strong>show_dock</strong> / click_widget / set_widget_value / click_table_cell</td><td>ドック表示、ボタン・設定・棋譜と読み筋テーブルの操作、貼り付け欄などへの文字入力</td></tr>
                         <tr><td><strong>edit_table_cell</strong></td><td>対局情報などの編集可能なセルへの文字入力。入力を確定せずに保持する操作にも対応</td></tr>
-                        <tr><td><strong>get_clipboard</strong></td><td>クリップボードのテキスト、画像の有無とサイズを取得（ほかのアプリと共有するので、<code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> のときだけ使えます）</td></tr>
+                        <tr><td><strong>get_clipboard</strong></td><td>クリップボードのテキスト、画像の有無とサイズを取得（クリップボードはほかのアプリと共有しています）</td></tr>
                         <tr><td><strong>list_docks</strong> / configure_dock</td><td>ドックの状態確認、切り離し、上下左右への配置、タブ化、表示・非表示、タイトルバーのドラッグ</td></tr>
                     </tbody>
                 </table>
@@ -216,7 +216,7 @@ pip install -e mcp</code></pre>
                         <tr><td><code>SHOGIBOARDQ_OUTPUT_DIR</code></td><td>スクリーンショットなどの既定の出力先。既定はサーバーごとに一時ディレクトリに作る、自分だけが開けるフォルダ（<code>shogiboardq-output-*</code>）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_AUTOMATION_SOCKET</code></td><td>自動化ソケットのパス（アプリ側の <code>--automation-socket</code> と共通）</td></tr>
                         <tr><td><code>SHOGIBOARDQ_QUIT_APP_ON_EXIT</code></td><td><code>1</code> にすると、サーバーが起動したアプリをサーバー終了時に閉じます（既定は残す）</td></tr>
-                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td><code>1</code> にすると、汎用の GUI 操作ツール（trigger_action・click_widget・set_widget_value・click_table_cell・edit_table_cell・click_dialog_button・select_menu_action）と、ほかのアプリと共有するクリップボードを読む get_clipboard を使えます。既定は無効です。GUI 経由のファイル操作やエンジン登録にはディレクトリ制限が及ばないため、アプリと同じ権限を与える設定です</td></tr>
+                        <tr><td><code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI</code></td><td><code>1</code> にすると、画面を操作するツール（trigger_action・click_board_square・click_widget・set_widget_value・click_table_cell・edit_table_cell・click_dialog_button・click_branch_node・select_menu_action・menu_favorites・show_dock・configure_dock・close_dialog）と、画面の内容を読むツール（list_actions・list_dialogs・list_docks・list_menu_actions・get_widget_text・capture_screenshot）、ほかのアプリと共有するクリップボードを読む get_clipboard を使えます。既定は無効で、そのときにアプリに使えるのは get_app_state・get_position / set_position・load_kifu / save_kifu / get_kifu / goto_ply だけです（画面の内容を読むツールも、非表示のログや最近使ったファイルの履歴、開いているダイアログの中身を読めるので、2026.12.07 から制限の対象にしました）。GUI 経由のファイル操作やエンジン登録にはディレクトリ制限が及ばないため、アプリと同じ権限を与える設定です</td></tr>
                         <tr><td><code>PYTHONPATH</code></td><td><code>pip install -e mcp</code> をしていない場合、リポジトリの <code>mcp</code> ディレクトリを指定します</td></tr>
                     </tbody>
                 </table>
@@ -504,7 +504,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                 </div>
                 <ul class="guide-step-text">
                     <li>自動化ソケットは所有者だけがアクセスでき、ネットワークには公開しません。<code>--automation</code> を付けたときだけ有効です</li>
-                    <li>汎用の GUI 操作（trigger_action・click_widget・set_widget_value など）は既定で無効で、サーバーの環境変数に <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> を指定したときだけ使えます。通常の棋譜の読み書きには load_kifu / save_kifu を使います</li>
+                    <li>画面を操作するツール（trigger_action・click_widget・set_widget_value など）と、画面の内容を読むツール（get_widget_text・capture_screenshot・list_dialogs など）は既定で無効で、サーバーの環境変数に <code>SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1</code> を指定したときだけ使えます。通常の棋譜の読み書きには load_kifu / save_kifu を使います</li>
                     <li>通信対局のパスワードは読み取り時に伏せ字になり、利用者がパスワードを表示している間はスクリーンショットを拒否します</li>
                     <li>ファイルは絶対パスのみ受け付け、<code>SHOGIBOARDQ_ALLOWED_DIRS</code>（既定はホームの下の専用フォルダ <code>ShogiBoardQ-MCP</code>）の外は拒否します。既存ファイルは <code>overwrite</code> の明示が無ければ上書きしません。画像はこのサーバーが書いたものだけを置き換えます</li>
                     <li>棋譜のコメントや対局者名は他人が書いた文字列で、AI への指示が混ざることがあります。読み書きの範囲は専用のフォルダに絞り、書き込みのツールを自動で承認しないでください</li>

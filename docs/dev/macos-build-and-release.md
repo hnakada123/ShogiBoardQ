@@ -243,7 +243,7 @@ P2P対局なしでビルドするとき（Rust と libsodium が要らない）�
 
 通信プロセスはアプリのバンドルの中（`ShogiBoardQ.app/Contents/MacOS/shogiboardq-peer`）に作られ、アプリがそこから起動する。次の点が Linux・Windows と違う。
 
-- 通信プロセスは、起動の直後に自分でサンドボックス（Seatbelt）を掛ける（`peer/src/sandbox.rs`・`peer/macos`、`protocol/ipc.md` 6.3節）。ファイルの読み書き・プログラムの起動・Unix ドメインのソケットへの接続などは拒否され、拒否は「コンソール」アプリのログ（送信元 `Sandbox`）に残る
+- 通信プロセスは、起動の直後に自分でサンドボックス（Seatbelt）を掛ける（`peer/sandbox/src/macos.rs`・`peer/macos`、`protocol/ipc.md` 6.3節）。ファイルの読み書き・プログラムの起動・Unix ドメインのソケットへの接続などは拒否され、拒否は「コンソール」アプリのログ（送信元 `Sandbox`）に残る
 - ローカルのネットワーク（同じ PC・同じ LAN）を使わないときは、アプリが `--no-loopback` を付けて起動し、loopback への発信もサンドボックスが止める
 - デバッガ（lldb）は通信プロセスに接続できない（`PT_DENY_ATTACH`）
 - `CMAKE_OSX_DEPLOYMENT_TARGET` を指定すると、通信プロセスも同じ最小の macOS の版でビルドする。Universal Binary（`CMAKE_OSX_ARCHITECTURES` に2つ）には対応していない（通信プロセスと Homebrew の libsodium が、ビルドした Mac のアーキテクチャだけのため）。`scripts/build-macos.sh --universal` は、P2P対局なしでビルドする
@@ -447,7 +447,7 @@ ShogiBoardQ-macos/
 │   ├── book/hayanagi_book.db      ← Hayanagi の定跡
 │   └── README.md
 └── data/tsumeshogi/
-    ├── tsume_{3,5,7,…,39,41}ply_1000_YYYYMMDD.txt   ← 20ファイル（各1,000題）
+    ├── tsume_{3,5,7,…,59,61}ply_1000_YYYYMMDD.txt   ← 30ファイル（各1,000題）
     └── README.md
 ```
 
