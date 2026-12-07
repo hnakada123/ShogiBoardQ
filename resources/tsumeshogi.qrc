@@ -4,5 +4,7 @@
         <file alias="validated-collections-20261001.json">../data/tsumeshogi/validation_20261001.json</file>
         <file alias="validated-collections-20261127.json">../data/tsumeshogi/validation_long_20261127.json</file>
         <file alias="validated-collections-20261203.json">../data/tsumeshogi/validation_long_20261203.json</file>
+        <file alias="validated-collections-20261204.json">../data/tsumeshogi/validation_long_20261204.json</file>
+        <file alias="validated-collections-20261206.json">../data/tsumeshogi/validation_long_20261206.json</file>
     </qresource>
 </RCC>

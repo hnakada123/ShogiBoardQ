@@ -12,7 +12,8 @@
 #include <algorithm>
 
 // Q_INIT_RESOURCE は名前空間の外で宣言し、静的ライブラリからもリソースをリンクする。
-// 公開した版ごとの監査記録（20260926版・20261001版・15〜31手詰の20261127版・33〜41手詰の20261203版）を同梱する。
+// 公開した版ごとの監査記録（20260926版・20261001版・15〜31手詰の20261127版・33〜41手詰の20261203版・
+// 43〜51手詰の20261204版・53〜61手詰の20261206版）を同梱する。
 static const QList<QJsonObject>& trustedCollectionReports()
 {
     static const QList<QJsonObject> reports = []() {
@@ -21,7 +22,9 @@ static const QList<QJsonObject>& trustedCollectionReports()
         for (const auto* name : {"validated-collections-20260926.json",
                                  "validated-collections-20261001.json",
                                  "validated-collections-20261127.json",
-                                 "validated-collections-20261203.json"}) {
+                                 "validated-collections-20261203.json",
+                                 "validated-collections-20261204.json",
+                                 "validated-collections-20261206.json"}) {
             QFile file(QStringLiteral(":/tsumeshogi/") + QLatin1String(name));
             if (file.open(QIODevice::ReadOnly)) loaded.append(QJsonDocument::fromJson(file.readAll()).object());
         }

@@ -1,7 +1,7 @@
 # ShogiBoardQ Ubuntu パッケージのインストール手順
 
 Ubuntu の apt でインストールできる ShogiBoardQ のパッケージです。アプリ本体に加えて、CLI（`shogiboardq-cli`）、
-USI エンジン Hayanagi とその定跡、詰将棋問題集（3〜41手詰の20種類、各1,000題）が入ります。
+USI エンジン Hayanagi とその定跡、詰将棋問題集（3〜61手詰の30種類、各1,000題）が入ります。
 
 Qt は Ubuntu のものを使います。AppImage 版のように Qt を同梱していないので、Qt は Ubuntu の更新で新しくなります。
 
