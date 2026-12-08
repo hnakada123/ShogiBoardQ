@@ -83,13 +83,13 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">打开引擎注册对话框</span>
                 </div>
-                <p class="guide-step-text">从菜单“设置”→“引擎设置…”打开引擎注册对话框。首次使用时尚未注册任何引擎。</p>
+                <p class="guide-step-text">从菜单“设置”→“引擎设置…”打开引擎注册对话框。左侧是已注册引擎的列表，右侧显示所选引擎的详细信息。首次使用时尚未注册任何引擎，右侧会显示添加方法。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/game-play/engine-00-main-screen.png" alt="ShogiBoardQ 主窗口">
                     <p class="screenshot-caption">主窗口：选择菜单“设置”→“引擎设置…”</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/game-play/engine-01-registration-empty.png" alt="引擎注册对话框（未注册引擎）">
+                    <img src="../../images/zh-cn/game-play/engine-01-registration-empty.png" alt="引擎注册对话框（未注册引擎）。左侧列表为空，右侧显示添加方法">
                     <p class="screenshot-caption">引擎注册对话框：初始状态</p>
                 </div>
             </div>
@@ -99,7 +99,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">选择引擎可执行文件</span>
                 </div>
-                <p class="guide-step-text">点击“添加”按钮，选择 USI 引擎的可执行文件。</p>
+                <p class="guide-step-text">点击“添加…”按钮，选择 USI 引擎的可执行文件。也可以将可执行文件拖放到对话框中注册。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/game-play/engine-02-file-selection.png" alt="引擎可执行文件选择对话框">
                     <p class="screenshot-caption">文件选择对话框：选择 Hayanagi 的可执行文件（hayanagi）</p>
@@ -111,10 +111,11 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">完成引擎注册</span>
                 </div>
-                <p class="guide-step-text">引擎被正确识别后，会添加到列表中。</p>
+                <p class="guide-step-text">引擎被正确识别后，会添加到列表中。列表的每一行显示引擎报告的名称，其下方显示作者。</p>
+                <p class="guide-step-text">右侧显示所选引擎的名称、作者和可执行文件的路径，可执行文件存在时显示“✓ 可执行文件存在”。点击“复制路径”可将可执行文件的路径复制到剪贴板。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/game-play/engine-03-registration-added.png" alt="已注册引擎的列表">
-                    <p class="screenshot-caption">注册完成：引擎已添加到列表</p>
+                    <img src="../../images/zh-cn/game-play/engine-03-registration-added.png" alt="注册了 Hayanagi 的引擎注册对话框。右侧显示名称、作者、可执行文件的路径以及“可执行文件存在”">
+                    <p class="screenshot-caption">注册完成：引擎已添加到列表，右侧显示详细信息</p>
                 </div>
             </div>
 
@@ -123,7 +124,7 @@
                     <span class="guide-step-number">4</span>
                     <span class="guide-step-title">引擎设置（选项）</span>
                 </div>
-                <p class="guide-step-text">点击“设置”按钮，可以更改引擎的各项选项（哈希大小、线程数等）。</p>
+                <p class="guide-step-text">点击“打开搜索设置…”按钮（或双击列表中的引擎），可以更改引擎的各项选项（哈希大小、线程数等）。</p>
                 <p class="guide-step-text">在“后台思考”中启用“在对手行棋时思考”后，支持该功能的引擎会利用预测的应着，在对手行棋时继续思考。对于 Gikou 2 等未在选项列表中显示 USI_Ponder 的引擎也可以设置。原有的 USI_Ponder 设置值会被沿用；没有设置时从禁用后台思考开始。</p>
                 <p class="guide-step-text">“即使引擎未报告该选项，也发送 USI_Ponder”通常保持启用。若引擎报告不支持该选项的错误，请将其禁用。即使禁用此通知，对于支持后台思考的引擎，GUI 仍可开始后台思考。设置按引擎分别保存，并在下次启动引擎时生效。</p>
                 <div class="screenshot-item screenshot-item--compact">
@@ -138,9 +139,22 @@
                     <span class="guide-step-title">注册多个引擎</span>
                 </div>
                 <p class="guide-step-text">可以注册多个引擎，在对局或引擎对引擎时分别使用。注册与已有引擎同名的引擎时，会加上编号（如“名称 (2)”）以示区别。</p>
+                <p class="guide-step-text">用列表下方的 ↑ ↓ 按钮可以调整所选引擎的顺序。对局对话框、研究等其他画面的引擎列表也按此顺序排列。不再使用的引擎，选中后点击“取消注册”即可从列表中移除（不会删除可执行文件，但会删除该引擎的搜索设置）。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/game-play/engine-05-registration-multiple.png" alt="已注册多个引擎的列表">
+                    <img src="../../images/zh-cn/game-play/engine-05-registration-multiple.png" alt="注册了 5 个引擎的引擎注册对话框。选中了 YaneuraOu">
                     <p class="screenshot-caption">注册多个引擎：按用途选择使用</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
+                    <span class="guide-step-title">找不到可执行文件时</span>
+                </div>
+                <p class="guide-step-text">移动或删除已注册引擎的可执行文件后，列表中该行的右侧会显示警告标记。选中该引擎后会显示“找不到可执行文件。如果已移动或删除，请重新指定位置。”，请点击“重新指定位置…”选择新位置的可执行文件。注册名称和搜索设置保持不变，只更改路径。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/zh-cn/game-play/engine-06-registration-missing.png" alt="选中找不到可执行文件的引擎时的引擎注册对话框。显示“重新指定位置…”按钮">
+                    <p class="screenshot-caption">找不到可执行文件时：用“重新指定位置…”重新选择</p>
                 </div>
             </div>
 

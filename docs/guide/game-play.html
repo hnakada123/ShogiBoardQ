@@ -82,13 +82,13 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">エンジン登録ダイアログを開く</span>
                 </div>
-                <p class="guide-step-text">メニューの「設定」→「エンジン設定」からエンジン登録ダイアログを開きます。初回はエンジンが登録されていない状態です。</p>
+                <p class="guide-step-text">メニューの「設定」→「エンジン設定」からエンジン登録ダイアログを開きます。左に登録済みのエンジンの一覧、右に選んだエンジンの詳細が出ます。初回はエンジンが登録されていないので、右に追加のしかたが出ます。</p>
                 <div class="screenshot-item">
                     <img src="../images/game-play/engine-00-main-screen.png" alt="ShogiBoardQ メイン画面">
                     <p class="screenshot-caption">メイン画面：メニューの「設定」→「エンジン設定」を選択</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-01-registration-empty.png" alt="エンジン登録ダイアログ（空の状態）">
+                    <img src="../images/game-play/engine-01-registration-empty.png" alt="エンジン登録ダイアログ（空の状態）。左の一覧は空で、右に追加のしかたが出ている">
                     <p class="screenshot-caption">エンジン登録ダイアログ：初期状態</p>
                 </div>
             </div>
@@ -98,7 +98,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">エンジンの実行ファイルを選択</span>
                 </div>
-                <p class="guide-step-text">「追加」ボタンをクリックし、USIエンジンの実行ファイルを選択します。</p>
+                <p class="guide-step-text">「追加…」ボタンをクリックし、USIエンジンの実行ファイルを選択します。実行ファイルをダイアログにドロップしても登録できます。</p>
                 <div class="screenshot-item">
                     <img src="../images/game-play/engine-02-file-selection.png" alt="エンジン実行ファイルの選択ダイアログ">
                     <p class="screenshot-caption">ファイル選択ダイアログ：Hayanagiの実行ファイル（hayanagi）を選択</p>
@@ -110,10 +110,11 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">エンジンの登録完了</span>
                 </div>
-                <p class="guide-step-text">エンジンが正常に認識されると、一覧に追加されます。</p>
+                <p class="guide-step-text">エンジンが正常に認識されると、一覧に追加されます。一覧の行には、エンジンが報告した名前と、その下に作者が出ます。</p>
+                <p class="guide-step-text">右には選んだエンジンの名前・作者・実行ファイルの場所が出て、実行ファイルがあれば「✓ 実行ファイルがあります」と出ます。「場所をコピー」で実行ファイルの場所をクリップボードに入れられます。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-03-registration-added.png" alt="エンジンが登録された状態">
-                    <p class="screenshot-caption">エンジン登録完了：一覧にエンジンが追加された</p>
+                    <img src="../images/game-play/engine-03-registration-added.png" alt="Hayanagiを登録したエンジン登録ダイアログ。右に名前・作者・実行ファイルの場所と「実行ファイルがあります」が出ている">
+                    <p class="screenshot-caption">エンジン登録完了：一覧にエンジンが追加され、右に詳細が出る</p>
                 </div>
             </div>
 
@@ -122,7 +123,7 @@
                     <span class="guide-step-number">4</span>
                     <span class="guide-step-title">エンジン設定（オプション）</span>
                 </div>
-                <p class="guide-step-text">「設定」ボタンからエンジンの各種オプション（ハッシュサイズ、スレッド数など）を変更できます。</p>
+                <p class="guide-step-text">「思考設定を開く…」ボタン（または一覧の行のダブルクリック）で、エンジンの各種オプション（ハッシュサイズ、スレッド数など）を変更できます。</p>
                 <p class="guide-step-text">「先読み」の「相手の手番中に先読みする」を有効にすると、対応エンジンが返す予測応手を使って相手の手番中にも思考します。Gikou 2など、USI_Ponderをオプション一覧に表示しないエンジンでも設定できます。従来のUSI_Ponderの設定値は引き継がれ、設定がない場合は先読み無効から始まります。</p>
                 <p class="guide-step-text">「未報告のUSI_Ponderにも設定を送信する」は通常有効にします。未対応オプションのエラーが出るエンジンでは無効にしてください。この通知を無効にしても、先読みに対応するエンジンではGUIから先読みを開始できます。設定はエンジンごとに保存され、次回のエンジン起動から適用されます。</p>
                 <div class="screenshot-item screenshot-item--compact">
@@ -137,9 +138,22 @@
                     <span class="guide-step-title">複数エンジンの登録</span>
                 </div>
                 <p class="guide-step-text">複数のエンジンを登録できます。対局時やエンジン同士の対局で使い分けられます。すでに登録したものと同じ名前のエンジンを登録すると、「名前 (2)」のように番号を付けて区別します。</p>
+                <p class="guide-step-text">一覧の下の↑↓のボタンで、選んだエンジンの順を変えられます。対局ダイアログや検討などのエンジンの一覧も、この順に並びます。使わなくなったエンジンは、選んで「登録を削除」を押すと一覧から消えます（実行ファイルは消えません。そのエンジンの思考設定は消えます）。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-05-registration-multiple.png" alt="複数エンジンが登録された状態">
+                    <img src="../images/game-play/engine-05-registration-multiple.png" alt="5つのエンジンを登録したエンジン登録ダイアログ。YaneuraOuを選んでいる">
                     <p class="screenshot-caption">複数エンジンの登録：用途に応じて使い分け可能</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
+                    <span class="guide-step-title">実行ファイルが見つからないとき</span>
+                </div>
+                <p class="guide-step-text">登録したエンジンの実行ファイルを移動・削除すると、一覧の行の右に注意の印が出ます。そのエンジンを選ぶと「実行ファイルが見つかりません。移動・削除した場合は場所を指定し直してください。」と出るので、「場所を指定し直す…」で新しい場所の実行ファイルを選びます。登録名と思考設定はそのままで、場所だけが変わります。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../images/game-play/engine-06-registration-missing.png" alt="実行ファイルが見つからないエンジンを選んだエンジン登録ダイアログ。「場所を指定し直す…」のボタンがある">
+                    <p class="screenshot-caption">実行ファイルが見つからないとき：「場所を指定し直す…」で選び直す</p>
                 </div>
             </div>
 

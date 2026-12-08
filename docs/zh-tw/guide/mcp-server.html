@@ -508,7 +508,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <li>網路對局的密碼在讀取時會被遮蓋；使用者正在顯示密碼時，會拒絕擷取畫面</li>
                     <li>檔案只接受絕對路徑，<code>SHOGIBOARDQ_ALLOWED_DIRS</code>（預設是家目錄下的專用資料夾 <code>ShogiBoardQ-MCP</code>，圖片只覆寫本伺服器寫入的檔案）以外的路徑會被拒絕。沒有明確指定 <code>overwrite</code> 時不會覆寫既有檔案</li>
                     <li>即使在允許的目錄下，也不會讀寫名稱以 <code>.</code> 開頭的檔案和資料夾（存放設定、認證資訊和啟動指令碼的位置）。只能讀寫棋譜（.kif、.kifu、.ki2、.ki2u、.csa、.jkf、.usi、.usen、.sfen，讀取時還包括 .json）和棋盤圖片（.png、.jpg、.jpeg、.bmp、.webp）檔案</li>
-                    <li>引擎只接受在 ShogiBoardQ 中註冊的名稱。即使啟用通用的 GUI 操作，也無法操作引擎註冊中的「新增」（會啟動所選的執行檔）</li>
+                    <li>引擎只接受在 ShogiBoardQ 中註冊的名稱。即使啟用通用的 GUI 操作，也無法操作引擎註冊中的「新增…」（會啟動所選的執行檔）和「重新指定位置…」（決定下次啟動的執行檔）</li>
                     <li>選單操作採用允許清單，不執行結束和覆寫儲存。可以切換語言和管理已命名的面板佈局</li>
                     <li>通常用戶端也會在執行工具前要求確認（取決於用戶端的設定）</li>
                 </ul>

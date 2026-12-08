@@ -78,14 +78,14 @@
 <span class="guide-step-number">1</span>
 <span class="guide-step-title">Open the Engine Registration Dialog</span>
 </div>
-<p class="guide-step-text">Choose Settings → Engine Settings to open the engine registration dialog. The list is empty until you register your first engine.</p>
+<p class="guide-step-text">Choose Settings → Engine Settings to open the engine registration dialog. The left side lists the registered engines, and the right side shows details of the selected engine. Until you register your first engine, the list is empty and the right side explains how to add one.</p>
 <p class="guide-step-text">You can register <a href="hayanagi.html">Hayanagi</a>, the USI engine included as a ShogiBoardQ submodule. Its guide explains where to find the executable and how to adjust playing strength and other settings.</p>
 <div class="screenshot-item">
 <img alt="ShogiBoardQ main window" src="../../images/en/game-play/engine-00-main-screen.png"/>
 <p class="screenshot-caption">Main window: choose Settings → Engine Settings</p>
 </div>
 <div class="screenshot-item screenshot-item--compact">
-<img alt="Empty engine registration dialog" src="../../images/en/game-play/engine-01-registration-empty.png"/>
+<img alt="Empty engine registration dialog. The list on the left is empty, and the right side explains how to add an engine" src="../../images/en/game-play/engine-01-registration-empty.png"/>
 <p class="screenshot-caption">Engine registration dialog: initial state</p>
 </div>
 </div>
@@ -94,7 +94,7 @@
 <span class="guide-step-number">2</span>
 <span class="guide-step-title">Select the Engine Executable</span>
 </div>
-<p class="guide-step-text">Click Add and select the executable file for a USI engine.</p>
+<p class="guide-step-text">Click Add… and select the executable file for a USI engine. You can also register an engine by dropping its executable onto the dialog.</p>
 <div class="screenshot-item">
 <img alt="Engine executable selection dialog" src="../../images/en/game-play/engine-02-file-selection.png"/>
 <p class="screenshot-caption">File selection dialog: select the Hayanagi executable (hayanagi)</p>
@@ -105,10 +105,11 @@
 <span class="guide-step-number">3</span>
 <span class="guide-step-title">Complete Engine Registration</span>
 </div>
-<p class="guide-step-text">Once the engine is recognized successfully, it is added to the list.</p>
+<p class="guide-step-text">Once the engine is recognized successfully, it is added to the list. Each row shows the name the engine reports, with its author below.</p>
+<p class="guide-step-text">The right side shows the selected engine's name, author, and executable path, and shows “✓ Executable found” when the file exists. Copy Path copies the executable path to the clipboard.</p>
 <div class="screenshot-item screenshot-item--compact">
-<img alt="An engine registered in the list" src="../../images/en/game-play/engine-03-registration-added.png"/>
-<p class="screenshot-caption">Engine registered: the engine now appears in the list</p>
+<img alt="Engine registration dialog with Hayanagi registered. The right side shows its name, author, executable path, and Executable found" src="../../images/en/game-play/engine-03-registration-added.png"/>
+<p class="screenshot-caption">Engine registered: the engine appears in the list, with its details on the right</p>
 </div>
 </div>
 <div class="guide-step">
@@ -116,7 +117,7 @@
 <span class="guide-step-number">4</span>
 <span class="guide-step-title">Engine Options</span>
 </div>
-<p class="guide-step-text">Click Settings to adjust engine options such as hash size and thread count.</p>
+<p class="guide-step-text">Click Open Engine Settings… (or double-click the engine in the list) to adjust engine options such as hash size and thread count.</p>
 <p class="guide-step-text">Under Pondering, enable Think during the opponent's turn to let a compatible engine think ahead using its predicted reply. This also works with engines such as Gikou 2 that do not list USI_Ponder in their options. Existing USI_Ponder preferences are preserved; engines without a saved setting start with pondering disabled.</p>
 <p class="guide-step-text">Normally leave Send USI_Ponder even if the engine does not report it enabled. Disable it for engines that report an unsupported option error. The GUI can still start pondering for compatible engines when this notification is disabled. Settings are saved per engine and apply the next time the engine starts.</p>
 <div class="screenshot-item screenshot-item--compact">
@@ -130,9 +131,21 @@
 <span class="guide-step-title">Register Multiple Engines</span>
 </div>
 <p class="guide-step-text">You can register multiple engines and choose between them for games, including engine vs. engine matches. An engine registered with the same name as an existing one gets a number, such as “Name (2)”, to tell them apart.</p>
+<p class="guide-step-text">Use the ↑ and ↓ buttons below the list to change the order of the selected engine. Engine lists elsewhere, such as in the game dialog and the Consideration tab, follow this order. To remove an engine you no longer use, select it and click Unregister. This does not delete the executable, but it does delete the engine's options.</p>
 <div class="screenshot-item screenshot-item--compact">
-<img alt="Multiple registered engines" src="../../images/en/game-play/engine-05-registration-multiple.png"/>
+<img alt="Engine registration dialog with five engines registered. YaneuraOu is selected" src="../../images/en/game-play/engine-05-registration-multiple.png"/>
 <p class="screenshot-caption">Multiple registered engines: choose the right one for each task</p>
+</div>
+</div>
+<div class="guide-step">
+<div class="guide-step-header">
+<span class="guide-step-number">6</span>
+<span class="guide-step-title">When an Executable Is Missing</span>
+</div>
+<p class="guide-step-text">If you move or delete a registered engine's executable, a warning mark appears at the right of its row. Select the engine to see “The executable was not found. If you moved or deleted it, specify its new location.” Click Locate… and choose the executable at its new location. Only the path changes; the registered name and engine options are kept.</p>
+<div class="screenshot-item screenshot-item--compact">
+<img alt="Engine registration dialog with an engine whose executable is missing selected. A Locate… button is shown" src="../../images/en/game-play/engine-06-registration-missing.png"/>
+<p class="screenshot-caption">Missing executable: choose it again with Locate…</p>
 </div>
 </div>
 </div>

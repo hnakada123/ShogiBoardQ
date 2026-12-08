@@ -83,13 +83,13 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">開啟引擎註冊對話方塊</span>
                 </div>
-                <p class="guide-step-text">從選單「設定」→「引擎設定…」開啟引擎註冊對話方塊。初次使用時尚未註冊任何引擎。</p>
+                <p class="guide-step-text">從選單「設定」→「引擎設定…」開啟引擎註冊對話方塊。左側是已註冊引擎的清單，右側顯示所選引擎的詳細資訊。初次使用時尚未註冊任何引擎，右側會顯示新增方法。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/game-play/engine-00-main-screen.png" alt="ShogiBoardQ 主視窗">
                     <p class="screenshot-caption">主視窗：選擇選單「設定」→「引擎設定…」</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-tw/game-play/engine-01-registration-empty.png" alt="引擎註冊對話方塊（未註冊引擎）">
+                    <img src="../../images/zh-tw/game-play/engine-01-registration-empty.png" alt="引擎註冊對話方塊（未註冊引擎）。左側清單為空，右側顯示新增方法">
                     <p class="screenshot-caption">引擎註冊對話方塊：初始狀態</p>
                 </div>
             </div>
@@ -99,7 +99,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">選擇引擎執行檔</span>
                 </div>
-                <p class="guide-step-text">點選「新增」按鈕，選擇 USI 引擎的執行檔。</p>
+                <p class="guide-step-text">點選「新增…」按鈕，選擇 USI 引擎的執行檔。也可以將執行檔拖放到對話方塊中註冊。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/game-play/engine-02-file-selection.png" alt="引擎執行檔選擇對話方塊">
                     <p class="screenshot-caption">檔案選擇對話方塊：選擇 Hayanagi 的執行檔（hayanagi）</p>
@@ -111,10 +111,11 @@
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">完成引擎註冊</span>
                 </div>
-                <p class="guide-step-text">引擎被正確識別後，會加入列表中。</p>
+                <p class="guide-step-text">引擎被正確識別後，會加入清單中。清單的每一列顯示引擎回報的名稱，其下方顯示作者。</p>
+                <p class="guide-step-text">右側顯示所選引擎的名稱、作者與執行檔的路徑，執行檔存在時顯示「✓ 執行檔存在」。按一下「複製路徑」可將執行檔的路徑複製到剪貼簿。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-tw/game-play/engine-03-registration-added.png" alt="已註冊引擎的列表">
-                    <p class="screenshot-caption">註冊完成：引擎已加入列表</p>
+                    <img src="../../images/zh-tw/game-play/engine-03-registration-added.png" alt="註冊了 Hayanagi 的引擎註冊對話方塊。右側顯示名稱、作者、執行檔的路徑以及「執行檔存在」">
+                    <p class="screenshot-caption">註冊完成：引擎已加入清單，右側顯示詳細資訊</p>
                 </div>
             </div>
 
@@ -123,7 +124,7 @@
                     <span class="guide-step-number">4</span>
                     <span class="guide-step-title">引擎設定（選項）</span>
                 </div>
-                <p class="guide-step-text">點選「設定」按鈕，可以變更引擎的各項選項（雜湊大小、執行緒數等）。</p>
+                <p class="guide-step-text">點選「開啟搜尋設定…」按鈕（或按兩下清單中的引擎），可以變更引擎的各項選項（雜湊大小、執行緒數等）。</p>
                 <p class="guide-step-text">在「背景思考」中啟用「在對手行棋時思考」後，支援此功能的引擎會利用預測的應著，在對手行棋時繼續思考。對於 Gikou 2 等未在選項列表中顯示 USI_Ponder 的引擎也可以設定。原有的 USI_Ponder 設定值會沿用；沒有設定時從停用背景思考開始。</p>
                 <p class="guide-step-text">「即使引擎未報告該選項，也傳送 USI_Ponder」通常保持啟用。若引擎回報不支援該選項的錯誤，請將其停用。即使停用此通知，對於支援背景思考的引擎，GUI 仍可開始背景思考。設定依引擎分別儲存，並於下次啟動引擎時生效。</p>
                 <div class="screenshot-item screenshot-item--compact">
@@ -138,9 +139,22 @@
                     <span class="guide-step-title">註冊多個引擎</span>
                 </div>
                 <p class="guide-step-text">可以註冊多個引擎，於對局或引擎對引擎時分別使用。註冊與既有引擎同名的引擎時，會加上編號（如「名稱 (2)」）以示區別。</p>
+                <p class="guide-step-text">用清單下方的 ↑ ↓ 按鈕可以調整所選引擎的順序。對局對話方塊、研究等其他畫面的引擎清單也依此順序排列。不再使用的引擎，選取後按一下「取消註冊」即可從清單中移除（不會刪除執行檔，但會刪除該引擎的搜尋設定）。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-tw/game-play/engine-05-registration-multiple.png" alt="已註冊多個引擎的列表">
+                    <img src="../../images/zh-tw/game-play/engine-05-registration-multiple.png" alt="註冊了 5 個引擎的引擎註冊對話方塊。選取了 YaneuraOu">
                     <p class="screenshot-caption">註冊多個引擎：依用途選擇使用</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">6</span>
+                    <span class="guide-step-title">找不到執行檔時</span>
+                </div>
+                <p class="guide-step-text">移動或刪除已註冊引擎的執行檔後，清單中該列的右側會顯示警告標記。選取該引擎後會顯示「找不到執行檔。如果已移動或刪除，請重新指定位置。」，請按一下「重新指定位置…」選擇新位置的執行檔。註冊名稱與搜尋設定保持不變，只變更路徑。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/zh-tw/game-play/engine-06-registration-missing.png" alt="選取找不到執行檔的引擎時的引擎註冊對話方塊。顯示「重新指定位置…」按鈕">
+                    <p class="screenshot-caption">找不到執行檔時：用「重新指定位置…」重新選擇</p>
                 </div>
             </div>
 

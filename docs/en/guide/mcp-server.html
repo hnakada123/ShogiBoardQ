@@ -508,7 +508,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <li>The CSA password is masked when read, and screenshots are refused while the user has the password shown</li>
                     <li>File arguments must be absolute paths inside <code>SHOGIBOARDQ_ALLOWED_DIRS</code> (default: the dedicated folder <code>ShogiBoardQ-MCP</code> in your home directory; images are only replaced when this server wrote them). Existing files are replaced only with an explicit <code>overwrite</code></li>
                     <li>Even inside the allowed directories, files and folders whose names start with <code>.</code> (where settings, credentials and start-up scripts live) are never read or written. Only game records (.kif, .kifu, .ki2, .ki2u, .csa, .jkf, .usi, .usen, .sfen, and .json for reading) and board images (.png, .jpg, .jpeg, .bmp, .webp) can be read or written</li>
-                    <li>Engines are referenced only by the names registered in ShogiBoardQ. Even with the generic GUI tools enabled, the Add button of the engine registration (which starts the chosen executable) cannot be operated</li>
+                    <li>Engines are referenced only by the names registered in ShogiBoardQ. Even with the generic GUI tools enabled, the Add… button of the engine registration (which starts the chosen executable) and its Locate… button (which decides the executable to start next time) cannot be operated</li>
                     <li>Menu actions are allow-listed; quitting and overwriting are excluded. Language changes and saved dock layouts are supported</li>
                     <li>Clients normally ask you to confirm each tool call as well (subject to the client's settings)</li>
                 </ul>
