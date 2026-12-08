@@ -132,8 +132,10 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     // ハンドラにオプションウィジェットの生成を委譲する。
     m_optionHandler->buildOptionWidgets(optionWidgetsLayout);
 
-    // レイアウトを上部に配置するためにスペーサーを追加（setAlignmentは水平方向の拡張を制限するため使用しない）
-    optionWidgetsLayout->addStretch();
+    // レイアウトを上部に配置するためにスペーサーを追加（setAlignmentは水平方向の拡張を制限するため使用しない）。
+    // 余った高さはこの余白だけが受ける（伸縮の係数が0だと、縦に伸びる部品（おすすめ設定の枠・オプションの囲み）と
+    // 分け合い、オプションの少ないエンジンでは CPU・メモリの囲みやオプションの囲みが縦に伸びる）
+    optionWidgetsLayout->addStretch(1);
 
     // ダイアログのスクロールアリアのウィジェットにレイアウトをセットする。
     ui->scrollAreaWidgetContents->setLayout(optionWidgetsLayout);

@@ -828,6 +828,55 @@ private slots:
         QVERIFY(!dialog.findChild<QPushButton*>(QStringLiteral("applyRecommendedButton")));
     }
 
+    void dialogWithFewOptionsKeepsBoxesAtNaturalHeight_data()
+    {
+        QTest::addColumn<bool>("withOption");
+        QTest::newRow("no options") << false;
+        QTest::newRow("one option") << true;
+    }
+
+    void dialogWithFewOptionsKeepsBoxesAtNaturalHeight()
+    {
+        // オプションの少ないエンジンでは中身がダイアログより低い。余った高さを、縦に伸びる部品（おすすめ設定の枠・
+        // オプションの囲み）が末尾の余白と分け合うと、CPU・メモリの囲みやオプションの囲みが空のまま縦に伸びる
+        QFETCH(bool, withOption);
+        QList<EngineOption> options;
+        if (withOption) {
+            options.append(makeSpin(QStringLiteral("MultiPV"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("10")));
+        }
+        EngineProfileStore::saveOptions(m_engineName, options);
+
+        const SystemSpec spec{8, 16, 32768, 22000, QStringLiteral("AMD Ryzen 7 2700X Eight-Core Processor"), true};
+        ChangeEngineSettingsDialog dialog(engine(), spec);
+        dialog.resize(800, 800);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(50);
+
+        auto* panel = dialog.findChild<QWidget*>(QStringLiteral("pcSpecAdvisorGroupBox"));
+        auto* area = dialog.findChild<QScrollArea*>(QStringLiteral("scrollArea"));
+        QVERIFY(panel && area);
+        QWidget* content = area->widget();
+
+        // 中身の下に余りがある（余った高さの受け手を確かめる状況になっている）
+        QList<QWidget*> boxes{panel};
+        const auto groups = content->findChildren<CollapsibleGroupBox*>();
+        for (CollapsibleGroupBox* group : groups) boxes.append(group);
+        QCOMPARE(boxes.size(), withOption ? 2 : 1);
+        int bottom = 0;
+        const auto children = content->findChildren<QWidget*>(Qt::FindDirectChildrenOnly);
+        for (QWidget* child : children) {
+            if (child->isVisible()) bottom = qMax(bottom, child->geometry().bottom());
+        }
+        QVERIFY2(bottom < area->viewport()->height() - 100, qPrintable(QString::number(bottom)));
+
+        for (QWidget* box : std::as_const(boxes)) {
+            const int natural = box->hasHeightForWidth() ? box->heightForWidth(box->width()) : box->sizeHint().height();
+            QVERIFY2(box->height() == natural, qPrintable(QStringLiteral("%1: %2 (natural %3)")
+                                                              .arg(box->objectName()).arg(box->height()).arg(natural)));
+        }
+    }
+
     void collapsibleGroupBoxReleasesHeightAfterExpand()
     {
         CollapsibleGroupBox box(QStringLiteral("基本設定"));
