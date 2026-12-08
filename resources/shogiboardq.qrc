@@ -954,6 +954,10 @@
         <file>images/actions/actionCancelTsumeShogiSearch.svg</file>
         <file>images/actions/actionChangeTurn.svg</file>
         <file>images/actions/swapSides.svg</file>
+        <file>images/actions/moveUp.svg</file>
+        <file>images/actions/moveDown.svg</file>
+        <file>images/actions/engineAdd.svg</file>
+        <file>images/actions/engineMissing.svg</file>
         <file>images/actions/actionCopyBOD.svg</file>
         <file>images/actions/actionCopyBoardToClipboard.svg</file>
         <file>images/actions/actionCopyCSA.svg</file>

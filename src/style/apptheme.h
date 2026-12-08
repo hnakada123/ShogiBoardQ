@@ -129,7 +129,7 @@ enum class Role {
     MenuAdd,           ///< メニューウィンドウの + 追加ボタン
     MenuRemove,        ///< メニューウィンドウの × 削除ボタン
     InfoBanner,        ///< ダイアログ内の案内バナー（淡い青背景）
-    WarningBanner,     ///< ダイアログ内の注意バナー（淡い橙背景）
+    WarningBanner,     ///< ダイアログ内の注意バナー（淡い橙背景。QLabel のほか、文と操作を並べる QFrame にも付ける）
     ErrorBanner,       ///< ダイアログ内の警告・エラーバナー（淡い赤背景）
     MutedText,         ///< 補助・説明テキスト（グレー）
     BoldText,          ///< 太字テキスト

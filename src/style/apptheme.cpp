@@ -273,7 +273,11 @@ void appendMenuAndLabelRules(QString& css)
              QLatin1String(kMenuMainDisabledText))
         .arg(QLatin1String(kMenuCheckedText));
 
+    // 文と操作を並べる囲み（QFrame）にも付けられる。余白は囲みの配置で決め、QLabel だけ padding を付ける
     css += QStringLiteral(
+        "QFrame[sbqRole=\"warningBanner\"] {"
+        "  background: %1; color: %2; border: 1px solid %3; border-radius: 4px;"
+        "}"
         "QLabel[sbqRole=\"warningBanner\"] {"
         "  background: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 10px;"
         "}"

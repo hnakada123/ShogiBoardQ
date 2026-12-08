@@ -48,6 +48,10 @@ public:
     void append(const EngineEntry& entry) { m_entries.append(entry); }
     /// 位置 index の登録を消す（範囲外なら何もしない）
     void removeAt(int index);
+    /// 位置 from の登録を位置 to へ動かす（どちらかが範囲外なら何もしない）
+    void move(int from, int to);
+    /// 位置 index の登録の実行ファイルを替える（名前・作者・保存した設定はそのまま。範囲外なら何もしない）
+    void setPath(int index, const QString& path);
 
 private:
     QList<EngineEntry> m_entries;

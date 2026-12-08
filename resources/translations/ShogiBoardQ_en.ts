@@ -5568,33 +5568,101 @@ Discard changes and move?</translation>
         <translation>Engine Registration</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="76"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="204"/>
         <source>追加</source>
-        <translation>Add</translation>
+        <translation type="vanished">Add</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="83"/>
         <source>削除</source>
-        <translation>Delete</translation>
+        <translation type="vanished">Delete</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="90"/>
         <source>設定</source>
-        <translation>Settings</translation>
+        <translation type="vanished">Settings</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="37"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="73"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="405"/>
+        <source>追加…</source>
+        <translation>Add…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="106"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="165"/>
+        <source>上へ移動</source>
+        <translation>Move Up</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="113"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="166"/>
+        <source>下へ移動</source>
+        <translation>Move Down</translation>
+    </message>
+    <message>
+        <source>この順に各画面の一覧に並びます</source>
+        <translation type="vanished">Engines are listed in this order on every screen</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="126"/>
+        <source>各画面でもこの順に並びます</source>
+        <translation>Engines are listed in this order on every screen</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="218"/>
+        <source>実行ファイル</source>
+        <translation>Executable</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="237"/>
+        <source>場所をコピー</source>
+        <translation>Copy Path</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="246"/>
+        <source>✓ 実行ファイルがあります</source>
+        <translation>✓ Executable found</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="283"/>
+        <source>実行ファイルが見つかりません。移動・削除した場合は場所を指定し直してください。</source>
+        <translation>The executable was not found. If you moved or deleted it, specify its new location.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="293"/>
+        <source>場所を指定し直す…</source>
+        <translation>Locate…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="310"/>
+        <source>思考設定</source>
+        <translation>Engine options</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="317"/>
+        <source>ハッシュの大きさ・スレッド数など、エンジンの USI オプションを変更します。一覧の行をダブルクリックしても開けます。</source>
+        <translation>Change the engine&apos;s USI options, such as hash size and number of threads. You can also double-click an engine in the list.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="329"/>
+        <source>思考設定を開く…</source>
+        <translation>Open Engine Settings…</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="391"/>
+        <source>登録を削除</source>
+        <translation>Unregister</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="454"/>
         <source>A-</source>
         <translation>A-</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="50"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="461"/>
         <source>A+</source>
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="97"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="481"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
@@ -5627,12 +5695,13 @@ Discard changes and move?</translation>
         <translation type="vanished">An error occurred in EngineRegistrationDialog::onProcessError. An unknown error occurred.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="51"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.ui" line="50"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="164"/>
         <source>登録済みエンジン</source>
         <translation>Registered engines</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="107"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="273"/>
         <source>ファイルの選択</source>
         <translation>Select File</translation>
     </message>
@@ -5641,24 +5710,66 @@ Discard changes and move?</translation>
         <translation type="vanished">The selected file is not an executable engine: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="202"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="346"/>
+        <source>実行ファイルの場所をコピーしました。</source>
+        <translation>Copied the executable path.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="359"/>
+        <source>%1 の実行ファイルの選択</source>
+        <translation>Select the Executable for %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="379"/>
+        <source>%1件</source>
+        <translation>(%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="405"/>
         <source>登録中...</source>
         <translation>Registering...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="420"/>
         <source>エンジンの情報を取得しています…</source>
         <translation>Retrieving engine information…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="217"/>
-        <source>エンジンが登録されていません。「追加」からエンジンの実行ファイルを選んでください。</source>
-        <translation>No engines registered. Choose Add and select an engine executable.</translation>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="421"/>
+        <source>実行ファイルをこの画面にドロップしても追加できます。</source>
+        <translation>You can also add an engine by dropping its executable here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="430"/>
+        <source>エンジンが登録されていません。
+「追加…」でエンジンの実行ファイルを選ぶか、
+実行ファイルをこの画面にドロップしてください。</source>
+        <translation>No engines registered.
+Choose Add… and select an engine executable, or drop the executable here.</translation>
+    </message>
+    <message>
+        <source>エンジンが登録されていません。
+「追加…」でエンジンの実行ファイルを選ぶか、実行ファイルをこの画面にドロップしてください。</source>
+        <translation type="vanished">No engines registered.
+Choose Add… and select an engine executable, or drop the executable here.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="432"/>
+        <source>左の一覧からエンジンを選んでください。</source>
+        <translation>Select an engine from the list on the left.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="445"/>
+        <source>作者&#x3000;%1</source>
+        <translation>Author: %1</translation>
+    </message>
+    <message>
+        <source>エンジンが登録されていません。「追加」からエンジンの実行ファイルを選んでください。</source>
+        <translation type="vanished">No engines registered. Choose Add and select an engine executable.</translation>
+    </message>
+    <message>
         <source>エンジンを選んで「設定」を押すと、思考設定を変更できます。ダブルクリックでも開けます。</source>
-        <translation>Select an engine and choose Settings to configure it, or double-click the engine.</translation>
+        <translation type="vanished">Select an engine and choose Settings to configure it, or double-click the engine.</translation>
     </message>
     <message>
         <source>An error occurred in EngineRegistrationDialog::addEngineFromFileSelection. Could not move to %1. Failed to add shogi engine.</source>
@@ -5713,9 +5824,9 @@ Discard changes and move?</translation>
         <translation type="vanished">An unknown error occurred.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="137"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="155"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="299"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="314"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="398"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -5740,8 +5851,8 @@ Discard changes and move?</translation>
         <translation type="vanished">This shogi engine is already registered. Please delete the existing registration first.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="137"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="299"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="314"/>
         <source>将棋エンジンを1つ選択してください。</source>
         <translation>Please select one shogi engine.</translation>
     </message>
@@ -5785,7 +5896,7 @@ Discard changes and move?</translation>
         <translation type="vanished">The specified engine file does not exist: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="114"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="113"/>
         <source>エンジンの起動に失敗しました: %1</source>
         <translation>Failed to start the engine: %1</translation>
     </message>
@@ -5822,7 +5933,7 @@ Discard changes and move?</translation>
         <translation type="vanished">This shogi engine is already registered. Please delete the existing registration first.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="64"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="63"/>
         <source>エンジンファイルが見つかりません: %1</source>
         <translation>Engine file not found: %1</translation>
     </message>
@@ -5835,37 +5946,39 @@ Discard changes and move?</translation>
         <translation type="vanished">Connecting via USI...</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="69"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="68"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="183"/>
         <source>エンジン %1 は既に追加されています。</source>
         <translation>Engine %1 is already added.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="73"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="72"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="177"/>
         <source>指定したファイルは実行可能なエンジンではありません: %1</source>
         <translation>The selected file is not an executable engine: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="101"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="100"/>
         <source>エンジン名(id name)を取得できませんでした</source>
         <translation>Failed to retrieve engine name (id name)</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="113"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="112"/>
         <source>エンジンからの応答がタイムアウトしました</source>
         <translation>The engine response timed out</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="184"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="212"/>
         <source>USI_Hash option added.</source>
         <translation>USI_Hash option added.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="198"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="226"/>
         <source>オプション行の形式が無効です。</source>
         <translation>Invalid option line format.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="211"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="239"/>
         <source>重複したエンジンオプションが見つかりました。</source>
         <translation>Duplicate engine option found.</translation>
     </message>

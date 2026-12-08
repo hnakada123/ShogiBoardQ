@@ -43,6 +43,16 @@ public:
     /// 指定インデックスのエンジンを削除し設定を更新する
     void removeEngineAt(int index);
 
+    /// 位置 from のエンジンを位置 to へ動かして保存する（各画面のエンジンの一覧はこの順に並ぶ）
+    void moveEngine(int from, int to);
+
+    /// 位置 index のエンジンの実行ファイルを指定し直して保存する（移動・削除した実行ファイルの場所を直す。
+    /// 名前・作者・思考設定はそのまま）。ファイルが実行できない・別の登録と同じ実行ファイルなら errorOccurred で断る
+    bool relocateEngine(int index, const QString& filePath);
+
+    /// 実行ファイルがあり、実行できるか（登録・指定し直しの検査と、画面の「見つかりません」の印で共通）
+    static bool isRunnableFile(const QString& filePath);
+
     /// 登録処理が進行中かどうかを返す
     bool isRegistrationInProgress() const;
 
@@ -75,8 +85,6 @@ private:
 
     // エラー設定＋シグナル送出
     void setError(const QString& message);
-    /// エンジンパスが有効かどうかを検証する
-    bool validateEnginePath(const QString& filePath) const;
 
     UsiEngineSession* m_probe = nullptr;   ///< 登録するエンジンへの接続（QObject parent 所有）
     bool m_registrationInProgress = false;

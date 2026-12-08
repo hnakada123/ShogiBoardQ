@@ -71,3 +71,15 @@ void RegisteredEngines::removeAt(int index)
 {
     if (index >= 0 && index < m_entries.size()) m_entries.removeAt(index);
 }
+
+void RegisteredEngines::move(int from, int to)
+{
+    const auto size = m_entries.size();
+    if (from < 0 || from >= size || to < 0 || to >= size) return;
+    m_entries.move(from, to);
+}
+
+void RegisteredEngines::setPath(int index, const QString& path)
+{
+    if (index >= 0 && index < m_entries.size()) m_entries[index].path = path;
+}

@@ -25,8 +25,8 @@ inline const Setting<QString> engineResourceProfile{"EngineSettings/resourceProf
 /// エンジン登録ダイアログのフォントサイズ（デフォルト: 12）
 inline const Setting<int> engineRegistrationFontSize{"FontSize/engineRegistration", 12};
 
-/// エンジン登録ダイアログのウィンドウサイズ（デフォルト: 647x421）
-inline const Setting<QSize> engineRegistrationDialogSize{"EngineRegistration/dialogSize", QSize(647, 421)};
+/// エンジン登録ダイアログのウィンドウサイズ（デフォルト: 880x620）
+inline const Setting<QSize> engineRegistrationDialogSize{"EngineRegistration/dialogSize", QSize(880, 620)};
 
 } // namespace EngineDialogSettings
 

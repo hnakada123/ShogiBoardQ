@@ -162,7 +162,7 @@ private slots:
         QVERIFY(AutomationSelectorRegistry::instance().existingSelector(target).isEmpty());
     }
 
-    /// エンジン追加ボタンは Sensitive ではなく Forbidden として保護される（S8）
+    /// エンジン追加ボタン・実行ファイルの場所の指定し直しは Sensitive ではなく Forbidden として保護される（S8）
     void engineAddButtonIsForbidden()
     {
         EngineRegistrationDialog dialog;
@@ -171,6 +171,10 @@ private slots:
         QVERIFY(addButton);
         QCOMPARE(AutomationMeta::access(addButton), AutomationMeta::Access::Forbidden);
         QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(addButton, false, true));
+        // 実行ファイルの場所の指定し直しも、次に使うときに起動するファイルを決めるので同じく断る
+        auto* relocate = dialog.findChild<QPushButton*>(QStringLiteral("relocateButton"));
+        QVERIFY(relocate);
+        QCOMPARE(AutomationMeta::access(relocate), AutomationMeta::Access::Forbidden);
     }
 
     /// AutomationSelectorRegistry は検索時に QObject を変更せず、破棄時に自動掃除する

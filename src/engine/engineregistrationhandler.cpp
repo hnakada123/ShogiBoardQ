@@ -36,8 +36,7 @@ void EngineRegistrationHandler::loadEnginesFromSettings()
     emit enginesChanged();
 }
 
-// ファイルのパスが有効かどうかを検証する。
-bool EngineRegistrationHandler::validateEnginePath(const QString& filePath) const
+bool EngineRegistrationHandler::isRunnableFile(const QString& filePath)
 {
     QFileInfo fi(filePath);
     return fi.exists() && fi.isFile() && fi.isExecutable();
@@ -69,7 +68,7 @@ void EngineRegistrationHandler::startRegistration(const QString& filePath)
         setError(tr("エンジン %1 は既に追加されています。").arg(existing->name));
         return;
     }
-    if (!validateEnginePath(filePath)) {
+    if (!isRunnableFile(filePath)) {
         setError(tr("指定したファイルは実行可能なエンジンではありません: %1").arg(filePath));
         return;
     }
@@ -159,6 +158,35 @@ void EngineRegistrationHandler::removeEngineAt(int index)
     EngineProfileStore::saveEngines(m_engines.entries());
     EngineProfileStore::removeEngine(removeEngineName);
     emit enginesChanged();
+}
+
+void EngineRegistrationHandler::moveEngine(int from, int to)
+{
+    const auto size = m_engines.entries().size();
+    if (from == to || from < 0 || from >= size || to < 0 || to >= size) return;
+    m_engines.move(from, to);
+    // 思考設定は登録名で保存しているので、順を変えても一覧の保存だけでよい
+    EngineProfileStore::saveEngines(m_engines.entries());
+    emit enginesChanged();
+}
+
+bool EngineRegistrationHandler::relocateEngine(int index, const QString& filePath)
+{
+    if (index < 0 || index >= m_engines.entries().size()) return false;
+    if (!isRunnableFile(filePath)) {
+        setError(tr("指定したファイルは実行可能なエンジンではありません: %1").arg(filePath));
+        return false;
+    }
+    // 別の登録と同じ実行ファイルにはしない（同じ登録の同じ場所は、そのまま保存し直すだけ）
+    const int existing = m_engines.indexOfPath(filePath);
+    if (existing >= 0 && existing != index) {
+        setError(tr("エンジン %1 は既に追加されています。").arg(m_engines.entries().at(existing).name));
+        return false;
+    }
+    m_engines.setPath(index, RegisteredEngines::canonicalPath(filePath));
+    EngineProfileStore::saveEngines(m_engines.entries());
+    emit enginesChanged();
+    return true;
 }
 
 // --- USIプロトコル解析 ---

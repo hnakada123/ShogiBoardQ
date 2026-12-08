@@ -9,6 +9,10 @@
 #include <QLabel>
 #include <QLibraryInfo>
 #include <QListWidget>
+#include <QLineEdit>
+#include <QClipboard>
+#include <QMimeData>
+#include <QStackedWidget>
 #include <QComboBox>
 #include <QMessageBox>
 #include <QPushButton>
@@ -46,6 +50,8 @@
 #include "networksettings.h"
 #include "csawaitingdialog.h"
 #include "engineregistrationdialog.h"
+#include "engineprofilestore.h"
+#include "registeredengines.h"
 #include "fontsettingsdialog.h"
 #include "jishogiscoredialog.h"
 #include "josekibooksession.h"
@@ -766,13 +772,18 @@ private slots:
     {
         EngineRegistrationDialog registration;
         auto* list = registration.findChild<QListWidget*>();
-        auto* hint = registration.findChild<QLabel*>(QStringLiteral("engineHintLabel"));
-        QVERIFY(list && hint);
-        QVERIFY(hint->text().contains(QStringLiteral("追加")));
+        auto* guide = registration.findChild<QLabel*>(QStringLiteral("emptyGuideLabel"));
+        auto* stack = registration.findChild<QStackedWidget*>(QStringLiteral("detailStack"));
+        QVERIFY(list && guide && stack);
+        // 登録が無ければ、右のカードに追加のしかたを出す
+        QCOMPARE(stack->currentWidget()->objectName(), QStringLiteral("emptyPage"));
+        QVERIFY(guide->text().contains(QStringLiteral("追加")));
         list->addItem(QStringLiteral("Test engine"));
-        QVERIFY(hint->text().contains(QStringLiteral("ダブルクリック")));
+        list->setCurrentRow(0);
+        QCOMPARE(stack->currentWidget()->objectName(), QStringLiteral("engineDetailPage"));
         list->clear();
-        QVERIFY(hint->text().contains(QStringLiteral("追加")));
+        QCOMPARE(stack->currentWidget()->objectName(), QStringLiteral("emptyPage"));
+        QVERIFY(guide->text().contains(QStringLiteral("追加")));
 
         // マージ: 指し手が無ければ「全て登録」を押せない。登録済みかは定跡の中身で決まる
         JosekiBookSession josekiBook;
@@ -811,6 +822,115 @@ private slots:
         auto* file = collection.findChild<QLabel*>(QStringLiteral("collectionFileLabel"));
         QVERIFY(file);
         QVERIFY(file->text().contains(QStringLiteral("ファイルを開く")));
+    }
+
+    /// 選んだエンジンの詳細（名前・作者・実行ファイルの有無）・並べ替え・場所のコピー・ドロップ
+    void engineRegistrationDetail()
+    {
+#ifdef Q_OS_WIN
+        const QString suffix = QStringLiteral(".exe");
+#else
+        const QString suffix;
+#endif
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString runnable = dir.filePath(QStringLiteral("engine") + suffix);
+        {
+            QFile file(runnable);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(QFile::setPermissions(runnable, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        const QString missing = dir.filePath(QStringLiteral("moved/engine") + suffix);
+        EngineProfileStore::saveEngines({{QStringLiteral("Alpha"), runnable, QStringLiteral("Author A")},
+                                         {QStringLiteral("Beta"), missing, QString()}});
+        const auto cleanup = qScopeGuard([] { EngineProfileStore::saveEngines({}); });
+
+        EngineRegistrationDialog registration;
+        registration.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&registration));
+        auto* list = registration.findChild<QListWidget*>(QStringLiteral("engineListWidget"));
+        auto* stack = registration.findChild<QStackedWidget*>(QStringLiteral("detailStack"));
+        auto* name = registration.findChild<QLabel*>(QStringLiteral("engineNameLabel"));
+        auto* author = registration.findChild<QLabel*>(QStringLiteral("engineAuthorLabel"));
+        auto* path = registration.findChild<QLineEdit*>(QStringLiteral("enginePathEdit"));
+        auto* found = registration.findChild<QLabel*>(QStringLiteral("pathFoundLabel"));
+        auto* banner = registration.findChild<QFrame*>(QStringLiteral("missingBanner"));
+        auto* up = registration.findChild<QPushButton*>(QStringLiteral("moveUpButton"));
+        auto* down = registration.findChild<QPushButton*>(QStringLiteral("moveDownButton"));
+        auto* copy = registration.findChild<QPushButton*>(QStringLiteral("copyPathButton"));
+        auto* count = registration.findChild<QLabel*>(QStringLiteral("engineCountLabel"));
+        QVERIFY(list && stack && name && author && path && found && banner && up && down && copy && count);
+
+        QCOMPARE(list->count(), 2);
+        QVERIFY(count->text().contains(QLatin1Char('2')));
+        QCOMPARE(list->currentRow(), 0);
+        QCOMPARE(stack->currentWidget()->objectName(), QStringLiteral("engineDetailPage"));
+        QCOMPARE(name->text(), QStringLiteral("Alpha"));
+        QVERIFY(author->isVisible() && author->text().contains(QStringLiteral("Author A")));
+        QCOMPARE(path->text(), runnable);
+        QVERIFY(found->isVisible());
+        QVERIFY(!banner->isVisible());
+        QVERIFY(!up->isEnabled());
+        QVERIFY(down->isEnabled());
+        // 2行の行（登録名と作者）は1行の文字より高い
+        QVERIFY(list->visualItemRect(list->item(0)).height() > 2 * list->fontMetrics().height());
+
+        // 実行ファイルが無いエンジンは、詳細に指定し直しの案内を出す（作者を報告しないエンジンは作者の行を出さない）
+        list->setCurrentRow(1);
+        QCOMPARE(name->text(), QStringLiteral("Beta"));
+        QVERIFY(!author->isVisible());
+        QVERIFY(banner->isVisible());
+        QVERIFY(!found->isVisible());
+        QVERIFY(up->isEnabled());
+        QVERIFY(!down->isEnabled());
+
+        // 上へ動かすと保存した順が変わり、動かしたエンジンを選んだまま
+        QTest::mouseClick(up, Qt::LeftButton);
+        QCOMPARE(RegisteredEngines::load().names(), QStringList({QStringLiteral("Beta"), QStringLiteral("Alpha")}));
+        QCOMPARE(list->currentRow(), 0);
+        QCOMPARE(list->currentItem()->text(), QStringLiteral("Beta"));
+        QVERIFY(!up->isEnabled());
+
+        list->setCurrentRow(1);
+        QTest::mouseClick(copy, Qt::LeftButton);
+        QCOMPARE(QGuiApplication::clipboard()->text(), runnable);
+
+        // 実行ファイルを1つだけドロップしたときに受ける（2つ以上・フォルダは受けない）
+        const auto accepts = [&registration](const QList<QUrl>& urls) {
+            QMimeData mime;
+            mime.setUrls(urls);
+            QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(&registration, &enter);
+            return enter.isAccepted();
+        };
+        QVERIFY(registration.acceptDrops());
+        QVERIFY(accepts({QUrl::fromLocalFile(runnable)}));
+        QVERIFY(!accepts({QUrl::fromLocalFile(runnable), QUrl::fromLocalFile(runnable)}));
+        QVERIFY(!accepts({QUrl::fromLocalFile(dir.path())}));
+
+        // 実行ファイルの無いエンジンを選んで、最小の幅まで縮めても切れない（日本語と英語）
+        list->setCurrentRow(0);
+        for (bool english : {false, true}) {
+            QTranslator translator;
+            if (english) {
+                QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_en.qm")));
+                qApp->installTranslator(&translator);
+            }
+            EngineRegistrationDialog narrow;
+            narrow.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&narrow));
+            narrow.findChild<QListWidget*>()->setCurrentRow(0);
+            narrow.resize(narrow.minimumWidth(), narrow.height());
+            QTest::qWait(50);
+            QVERIFY(narrow.findChild<QFrame*>(QStringLiteral("missingBanner"))->isVisible());
+            const QString problem = narrowWidthProblem(&narrow);
+            QVERIFY2(problem.isEmpty(), qPrintable(problem));
+            snapshot(&narrow, english ? QStringLiteral("engine-registration-detail-en")
+                                      : QStringLiteral("engine-registration-detail-ja"));
+            narrow.reject();
+            if (english) qApp->removeTranslator(&translator);
+        }
+        registration.reject();
     }
 
     void engineSelectionAndKeyboard()

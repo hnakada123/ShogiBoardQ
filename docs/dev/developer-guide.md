@@ -4194,7 +4194,16 @@ updateByMultipv(row, maxMultiPV)
 
 **ソース**: `src/dialogs/engineregistrationdialog.h/.cpp`（画面）、`src/engine/engineregistrationhandler.h/.cpp`（登録の処理）
 
-エンジンの追加・削除・設定変更を行うダイアログ。登録の処理は `EngineRegistrationHandler` に任せ、エンジンとの通信は `UsiEngineSession::probeAsync()`（起動して usi〜usiok だけ行う）で非同期に行う。以下のフローでエンジンを登録する。
+エンジンの追加・削除・並べ替え・設定変更を行うダイアログ。登録の処理は `EngineRegistrationHandler` に任せ、エンジンとの通信は `UsiEngineSession::probeAsync()`（起動して usi〜usiok だけ行う）で非同期に行う。
+
+画面は左に「登録済みエンジン」の一覧（`engineListWidget`。行は登録名と、その下に小さく作者。実行ファイルが無ければ右に注意の印）と「追加…」・並べ替え（`moveUpButton`・`moveDownButton`）、右に選んだエンジンの白地のカード（`detailStack`。名前・作者・実行ファイルの場所と「場所をコピー」・実行ファイルの有無・「思考設定を開く…」（`configureEngineButton`。行のダブルクリックでも開く）・「登録を削除」（`removeEngineButton`））を置く。登録が無いとき・選んでいないときは、カードに追加のしかたの案内（`emptyPage`）を出す。
+
+- **並べ替え**: `EngineRegistrationHandler::moveEngine` が一覧の順だけを保存する。各画面のエンジンの一覧（`EngineSelector`・対局者の欄）はこの順に並ぶ。選択は登録名で覚えているので、並べ替えても各画面で選んだエンジンは変わらない
+- **実行ファイルが見つからない**: 実行できるファイルかは `EngineRegistrationHandler::isRunnableFile`（登録の検査と共通）。無ければ詳細に注意の囲み（`missingBanner`）を出し、「場所を指定し直す…」（`relocateButton`）で選んだファイルを `relocateEngine` が登録し直す（名前・作者・思考設定はそのまま。実行できないファイルと、別の登録と同じ実行ファイルは断る）
+- **ドロップ**: 実行ファイルを1つだけダイアログにドロップすると、「追加…」と同じく `startRegistration` で登録する
+- **自動化 API**: 「追加…」と「場所を指定し直す…」は、次に起動するプログラムを決めるので `AutomationMeta::Access::Forbidden`（セキュリティ監査 S8）
+
+以下のフローでエンジンを登録する。
 
 ```
 エンジン追加フロー:

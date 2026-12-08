@@ -12,11 +12,128 @@
 #include "changeenginesettingsdialog.h"
 #include "apptheme.h"
 #include <memory>
+#include <QApplication>
+#include <QClipboard>
 #include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QAbstractItemModel>
+#include <QPainter>
+#include <QStyledItemDelegate>
 #include <utility>
+
+namespace {
+
+/// 一覧の行に持たせる値（表示の文字はエンジンの登録名）
+constexpr int kAuthorRole = Qt::UserRole;
+constexpr int kPathRole = Qt::UserRole + 1;
+constexpr int kMissingRole = Qt::UserRole + 2;
+
+/// 実行ファイルが見つからない印（アプリのリソースを含めないテストでは Qt の注意のアイコン）
+QIcon missingIcon(const QWidget* widget)
+{
+    const QString path = QStringLiteral(":/images/actions/engineMissing.svg");
+    if (QFile::exists(path)) return QIcon(path);
+    return (widget ? widget->style() : QApplication::style())->standardIcon(QStyle::SP_MessageBoxWarning);
+}
+
+/**
+ * @brief 登録エンジンの一覧の1行（登録名と、その下に小さく作者。実行ファイルが無ければ右に印）
+ *
+ * 文字は行の font から決めるので、A-/A+ で一覧の文字の大きさが変わると行の高さも変わる。
+ */
+class EngineListDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const QWidget* widget = opt.widget;
+        const QStyle* style = widget ? widget->style() : QApplication::style();
+        // 背景（選択・ホバー）だけを描き、文字は2行で描く
+        const QString name = opt.text;
+        opt.text.clear();
+        opt.icon = QIcon();
+        style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
+
+        const QRect area = opt.rect.adjusted(kPaddingX, kPaddingY, -kPaddingX, -kPaddingY);
+        int textRight = area.right();
+        if (index.data(kMissingRole).toBool()) {
+            const int size = opt.fontMetrics.height();
+            const QRect iconRect(area.right() - size + 1, area.center().y() - size / 2, size, size);
+            missingIcon(widget).paint(painter, iconRect);
+            textRight = iconRect.left() - kIconGap;
+        }
+        const int width = qMax(0, textRight - area.left() + 1);
+
+        const bool selected = opt.state & QStyle::State_Selected;
+        // 背景を描いたスタイルと同じ色の組（前面にないウィンドウは Inactive）で文字を描く
+        QPalette::ColorGroup group = (opt.state & QStyle::State_Enabled) ? QPalette::Normal : QPalette::Disabled;
+        if (group == QPalette::Normal && !(opt.state & QStyle::State_Active)) group = QPalette::Inactive;
+        const QColor textColor = opt.palette.color(group, selected ? QPalette::HighlightedText : QPalette::Text);
+        QColor authorColor = textColor;
+        authorColor.setAlphaF(selected ? 0.85F : 0.68F);
+
+        painter->save();
+        const QFont nameFont = this->nameFont(opt.font, selected);
+        const QFontMetrics nameMetrics(nameFont);
+        painter->setFont(nameFont);
+        painter->setPen(textColor);
+        const QRect nameRect(area.left(), area.top(), width, nameMetrics.height());
+        painter->drawText(nameRect, Qt::AlignLeft | Qt::AlignVCenter,
+                          nameMetrics.elidedText(name, Qt::ElideRight, width));
+
+        const QString author = index.data(kAuthorRole).toString();
+        if (!author.isEmpty()) {
+            const QFont font = authorFont(opt.font);
+            const QFontMetrics metrics(font);
+            painter->setFont(font);
+            painter->setPen(authorColor);
+            const QRect authorRect(area.left(), nameRect.bottom() + 1 + kLineGap, width, metrics.height());
+            painter->drawText(authorRect, Qt::AlignLeft | Qt::AlignVCenter,
+                              metrics.elidedText(author, Qt::ElideRight, width));
+        }
+        painter->restore();
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const int height = QFontMetrics(nameFont(opt.font, true)).height() + kLineGap
+                           + QFontMetrics(authorFont(opt.font)).height() + 2 * kPaddingY;
+        return {QFontMetrics(opt.font).horizontalAdvance(opt.text) + 2 * kPaddingX, height};
+    }
+
+private:
+    static constexpr int kPaddingX = 10;
+    static constexpr int kPaddingY = 7;
+    static constexpr int kLineGap = 2;
+    static constexpr int kIconGap = 6;
+
+    /// 選んだ行の登録名は太字
+    static QFont nameFont(QFont font, bool bold)
+    {
+        font.setBold(bold);
+        return font;
+    }
+
+    /// 作者は登録名より一回り小さく
+    static QFont authorFont(QFont font)
+    {
+        if (font.pointSizeF() > 0) font.setPointSizeF(qMax(6.0, font.pointSizeF() * 0.88));
+        return font;
+    }
+};
+
+} // namespace
 
 // 将棋エンジン登録ダイアログを表示する。
 EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
@@ -26,18 +143,14 @@ EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
 {
     // Qt Designerで作成されたUIをプログラムのウィンドウに読み込み、初期化する。
     ui->setupUi(this);
+    ui->engineListWidget->setItemDelegate(new EngineListDelegate(ui->engineListWidget));
+    applyAppearance();
 
     // シグナル・スロットの接続を行う。
     initializeSignals();
 
     // 設定ファイルから登録エンジンを読み込む（画面の一覧は enginesChanged で作る）
     m_handler->loadEnginesFromSettings();
-
-    // ボタン役割を適用
-    AppTheme::setRole(ui->addEngineButton, AppTheme::Role::PrimaryAction);
-    AppTheme::setRole(ui->removeEngineButton, AppTheme::Role::SecondaryAction);
-    AppTheme::setRole(ui->configureEngineButton, AppTheme::Role::SecondaryAction);
-    AppTheme::setRole(ui->closeButton, AppTheme::Role::SecondaryAction);
 
     // 文字の大きさ（A-/A+ は .ui に置いたボタン）
     DialogFontScale::Options fontOptions;
@@ -49,12 +162,20 @@ EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
 
     if (ui->engineListWidget->count() > 0) ui->engineListWidget->setCurrentRow(0);
     ui->engineListWidget->setAccessibleName(tr("登録済みエンジン"));
+    ui->moveUpButton->setAccessibleName(tr("上へ移動"));
+    ui->moveDownButton->setAccessibleName(tr("下へ移動"));
     ui->addEngineButton->setAutoDefault(false);
     // 追加は選んだ実行ファイルを起動するので、自動化 API からは一切操作させない（GUI の操作を許した MCP でも
-    // 任意のプログラムを実行させない。セキュリティ監査 S8）
+    // 任意のプログラムを実行させない。セキュリティ監査 S8）。場所の指定し直しも、次に使うときに起動する
+    // ファイルを決めるので同じく断る
     AutomationMeta::setAccess(ui->addEngineButton, AutomationMeta::Access::Forbidden);
-    ui->removeEngineButton->setAutoDefault(false);
-    ui->configureEngineButton->setAutoDefault(false);
+    AutomationMeta::setAccess(ui->relocateButton, AutomationMeta::Access::Forbidden);
+    for (QPushButton* button : {ui->removeEngineButton, ui->configureEngineButton, ui->moveUpButton,
+                                ui->moveDownButton, ui->copyPathButton, ui->relocateButton}) {
+        button->setAutoDefault(false);
+    }
+    // 実行ファイルをドロップしても登録できる
+    setAcceptDrops(true);
     updateSelectionState();
 }
 
@@ -65,6 +186,54 @@ EngineRegistrationDialog::~EngineRegistrationDialog()
     disconnect(ui->engineListWidget, nullptr, this, nullptr);
     // 進行中の登録処理をキャンセルする
     m_handler->cancelRegistration();
+}
+
+void EngineRegistrationDialog::applyAppearance()
+{
+    AppTheme::setRole(ui->detailCard, AppTheme::Role::PlainBox);
+    AppTheme::setRole(ui->missingBanner, AppTheme::Role::WarningBanner);
+    for (QLabel* heading : {ui->listHeadingLabel, ui->pathHeadingLabel, ui->settingsHeadingLabel}) {
+        AppTheme::setRole(heading, AppTheme::Role::BoldText);
+    }
+    for (QLabel* note : {ui->engineCountLabel, ui->orderHintLabel, ui->engineAuthorLabel,
+                         ui->settingsDescriptionLabel, ui->engineHintLabel, ui->emptyGuideLabel}) {
+        AppTheme::setRole(note, AppTheme::Role::MutedText);
+    }
+    AppTheme::setRole(ui->pathFoundLabel, AppTheme::Role::SuccessBoldText);
+
+    // 選んだエンジンの名前は大きな太字（A-/A+ はこの大きさからの差で変わる）
+    QFont nameFont = ui->engineNameLabel->font();
+    if (nameFont.pointSizeF() > 0) nameFont.setPointSizeF(nameFont.pointSizeF() * 1.45);
+    nameFont.setBold(true);
+    ui->engineNameLabel->setFont(nameFont);
+    // 実行ファイルの場所は等幅
+    QFont pathFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    if (ui->enginePathEdit->font().pointSizeF() > 0) pathFont.setPointSizeF(ui->enginePathEdit->font().pointSizeF());
+    ui->enginePathEdit->setFont(pathFont);
+
+    AppTheme::setRole(ui->addEngineButton, AppTheme::Role::PrimaryAction);
+    AppTheme::setRole(ui->removeEngineButton, AppTheme::Role::DangerAction);
+    for (QPushButton* button : {ui->configureEngineButton, ui->closeButton, ui->copyPathButton, ui->relocateButton,
+                                ui->moveUpButton, ui->moveDownButton}) {
+        AppTheme::setRole(button, AppTheme::Role::SecondaryAction);
+    }
+
+    // アイコンはアプリのリソースにある（リソースを含めないテストでは文字にする）
+    const auto setIcon = [](QPushButton* button, const QString& path, const QString& fallback) {
+        if (QFile::exists(path)) {
+            button->setIcon(QIcon(path));
+            button->setIconSize(QSize(16, 16));
+        } else if (!fallback.isEmpty()) {
+            button->setText(fallback);
+        }
+    };
+    setIcon(ui->addEngineButton, QStringLiteral(":/images/actions/engineAdd.svg"), QString());
+    setIcon(ui->moveUpButton, QStringLiteral(":/images/actions/moveUp.svg"), QStringLiteral("↑"));
+    setIcon(ui->moveDownButton, QStringLiteral(":/images/actions/moveDown.svg"), QStringLiteral("↓"));
+    setIcon(ui->copyPathButton, QStringLiteral(":/images/actions/editCopy.svg"), QString());
+    setIcon(ui->configureEngineButton, QStringLiteral(":/images/actions/actionEngineSettings.svg"), QString());
+    ui->missingIconLabel->setPixmap(missingIcon(this).pixmap(QSize(18, 18)));
+    ui->missingIconLabel->setAlignment(Qt::AlignTop);
 }
 
 // シグナル・スロットの接続を行う。
@@ -80,16 +249,13 @@ void EngineRegistrationDialog::initializeSignals() const
             this, &EngineRegistrationDialog::updateSelectionState);
     connect(ui->engineListWidget, &QListWidget::itemDoubleClicked,
             this, &EngineRegistrationDialog::configureEngine);
-    // 追加ボタンが押されたときの処理を接続
     connect(ui->addEngineButton, &QPushButton::clicked, this, &EngineRegistrationDialog::addEngineFromFileSelection);
-
-    // 削除ボタンが押されたときの処理を接続
     connect(ui->removeEngineButton, &QPushButton::clicked, this, &EngineRegistrationDialog::removeEngine);
-
-    // 設定ボタンが押されたときの処理を接続
     connect(ui->configureEngineButton, &QPushButton::clicked, this, &EngineRegistrationDialog::configureEngine);
-
-    // 閉じるボタンが押されたときの処理を接続
+    connect(ui->moveUpButton, &QPushButton::clicked, this, &EngineRegistrationDialog::moveSelectedUp);
+    connect(ui->moveDownButton, &QPushButton::clicked, this, &EngineRegistrationDialog::moveSelectedDown);
+    connect(ui->copyPathButton, &QPushButton::clicked, this, &EngineRegistrationDialog::copyEnginePath);
+    connect(ui->relocateButton, &QPushButton::clicked, this, &EngineRegistrationDialog::relocateSelectedEngine);
     connect(ui->closeButton, &QPushButton::clicked, this, &QDialog::accept);
 
     // ハンドラシグナルの接続
@@ -103,14 +269,8 @@ void EngineRegistrationDialog::initializeSignals() const
 // エンジン登録ダイアログで選択したエンジンを追加する。
 void EngineRegistrationDialog::addEngineFromFileSelection()
 {
-    // ファイルの選択ダイアログのタイトル
-    const QString fileSelectionDialogTitle = tr("ファイルの選択");
-
-    // ホームディレクトリの取得
-    QString homeDir = QDir::homePath();
-
     // ファイルの選択ダイアログを表示し、選択されたファイル名を取得する。
-    QString fileName = QFileDialog::getOpenFileName(this, fileSelectionDialogTitle, homeDir);
+    QString fileName = QFileDialog::getOpenFileName(this, tr("ファイルの選択"), QDir::homePath());
 
     // fileNameのパス区切りを、実行環境のネイティブな形式に変換する。
     fileName = QDir::toNativeSeparators(fileName);
@@ -124,22 +284,24 @@ void EngineRegistrationDialog::addEngineFromFileSelection()
     m_handler->startRegistration(fileName);
 }
 
+int EngineRegistrationDialog::selectedRow() const
+{
+    const QList<QListWidgetItem*> items = ui->engineListWidget->selectedItems();
+    return items.size() == 1 ? ui->engineListWidget->row(items.first()) : -1;
+}
+
 // 削除ボタンが押されたときに呼び出されるスロット
 // 選択した登録エンジンを削除する。
 void EngineRegistrationDialog::removeEngine()
 {
-    // 選択したエンジン
-    QList<QListWidgetItem *> items = ui->engineListWidget->selectedItems();
-
-    // 選択したエンジンが正確に一つであるかをチェックする。
-    if (items.count() != 1) {
-        // エラーが発生したことを通知する。
+    const int row = selectedRow();
+    if (row < 0) {
         DialogUtils::critical(this, tr("エラー"), tr("将棋エンジンを1つ選択してください。"));
         return;
     }
 
     // ハンドラの一覧から消す（画面の一覧は enginesChanged で作り直す）
-    m_handler->removeEngineAt(ui->engineListWidget->row(items.first()));
+    m_handler->removeEngineAt(row);
 }
 
 // 設定ボタンが押されたときに呼び出されるスロット
@@ -147,18 +309,58 @@ void EngineRegistrationDialog::removeEngine()
 void EngineRegistrationDialog::configureEngine()
 {
     if (m_handler->isRegistrationInProgress()) return;
-    QList<QListWidgetItem *> items = ui->engineListWidget->selectedItems();
-
-    // 選択されたアイテムが正確に一つであるかをチェックする。
-    if (items.count() != 1) {
-        // エラーメッセージを通知する。
+    const int row = selectedRow();
+    if (row < 0 || row >= m_handler->engines().entries().size()) {
         DialogUtils::critical(this, tr("エラー"), tr("将棋エンジンを1つ選択してください。"));
         return;
     }
 
     // 選択されたエンジンの設定変更ダイアログを表示する（見出しに作者名も出す）
-    ChangeEngineSettingsDialog::showFor(m_handler->engines().entries().at(ui->engineListWidget->row(items.first())),
-                                        this);
+    ChangeEngineSettingsDialog::showFor(m_handler->engines().entries().at(row), this);
+}
+
+void EngineRegistrationDialog::moveSelectedUp()
+{
+    moveSelected(-1);
+}
+
+void EngineRegistrationDialog::moveSelectedDown()
+{
+    moveSelected(1);
+}
+
+void EngineRegistrationDialog::moveSelected(int offset)
+{
+    if (m_handler->isRegistrationInProgress()) return;
+    const int row = selectedRow();
+    if (row < 0) return;
+    // 一覧は enginesChanged で作り直し、動かしたエンジンを名前で選び直す
+    m_handler->moveEngine(row, row + offset);
+}
+
+void EngineRegistrationDialog::copyEnginePath()
+{
+    const QString path = ui->enginePathEdit->text();
+    if (path.isEmpty()) return;
+    QApplication::clipboard()->setText(path);
+    ui->engineHintLabel->setText(tr("実行ファイルの場所をコピーしました。"));
+}
+
+void EngineRegistrationDialog::relocateSelectedEngine()
+{
+    if (m_handler->isRegistrationInProgress()) return;
+    const int row = selectedRow();
+    if (row < 0 || row >= m_handler->engines().entries().size()) return;
+    const EngineEntry engine = m_handler->engines().entries().at(row);
+    // 元のフォルダが残っていればそこから、無ければホームから選ぶ
+    const QString folder = QFileInfo(engine.path).absolutePath();
+    const QString start = QFileInfo(folder).isDir() ? folder : QDir::homePath();
+    const QString fileName = QDir::toNativeSeparators(
+        QFileDialog::getOpenFileName(this, tr("%1 の実行ファイルの選択").arg(engine.name), start));
+    if (fileName.isEmpty()) return;
+    // ファイルを選ぶ間に一覧が変わっても、同じ登録名のエンジンを直す
+    const int index = m_handler->engines().indexOfName(engine.name);
+    if (index >= 0) m_handler->relocateEngine(index, fileName);
 }
 
 void EngineRegistrationDialog::rebuildEngineList()
@@ -169,8 +371,12 @@ void EngineRegistrationDialog::rebuildEngineList()
     ui->engineListWidget->clear();
     for (const EngineEntry& engine : m_handler->engines().entries()) {
         auto* item = new QListWidgetItem(engine.name, ui->engineListWidget);
+        item->setData(kAuthorRole, engine.author);
+        item->setData(kPathRole, engine.path);
+        item->setData(kMissingRole, !EngineRegistrationHandler::isRunnableFile(engine.path));
         item->setToolTip(plainToolTip(engine.path));
     }
+    ui->engineCountLabel->setText(tr("%1件").arg(ui->engineListWidget->count()));
     const QList<QListWidgetItem*> same = ui->engineListWidget->findItems(selectedName, Qt::MatchExactly);
     if (!same.isEmpty()) ui->engineListWidget->setCurrentItem(same.constFirst());
     else if (ui->engineListWidget->count() > 0)
@@ -196,25 +402,75 @@ void EngineRegistrationDialog::onHandlerError(const QString& errorMessage)
 void EngineRegistrationDialog::onRegistrationInProgressChanged(bool inProgress)
 {
     ui->addEngineButton->setEnabled(!inProgress);
+    ui->addEngineButton->setText(inProgress ? tr("登録中...") : tr("追加…"));
     updateSelectionState();
-
-    if (inProgress) {
-        ui->addEngineButton->setText(tr("登録中..."));
-    } else {
-        ui->addEngineButton->setText(tr("追加"));
-    }
 }
 
 void EngineRegistrationDialog::updateSelectionState()
 {
-    const bool available = !m_handler->isRegistrationInProgress()
-        && ui->engineListWidget->selectedItems().size() == 1;
+    const bool registering = m_handler->isRegistrationInProgress();
+    const int count = ui->engineListWidget->count();
+    const int row = selectedRow();
+    const bool available = !registering && row >= 0;
     ui->removeEngineButton->setEnabled(available);
     ui->configureEngineButton->setEnabled(available);
-    ui->engineHintLabel->setText(m_handler->isRegistrationInProgress()
-        ? tr("エンジンの情報を取得しています…")
-        : ui->engineListWidget->count() == 0
-            ? tr("エンジンが登録されていません。「追加」からエンジンの実行ファイルを選んでください。")
-            : tr("エンジンを選んで「設定」を押すと、思考設定を変更できます。ダブルクリックでも開けます。"));
+    ui->relocateButton->setEnabled(available);
+    ui->moveUpButton->setEnabled(available && row > 0);
+    ui->moveDownButton->setEnabled(available && row < count - 1);
+    ui->engineHintLabel->setText(registering ? tr("エンジンの情報を取得しています…")
+                                             : tr("実行ファイルをこの画面にドロップしても追加できます。"));
+    showDetail(row);
 }
 
+void EngineRegistrationDialog::showDetail(int row)
+{
+    const QListWidgetItem* item = row >= 0 ? ui->engineListWidget->item(row) : nullptr;
+    if (!item) {
+        ui->emptyGuideLabel->setText(ui->engineListWidget->count() == 0
+            ? tr("エンジンが登録されていません。\n「追加…」でエンジンの実行ファイルを選ぶか、\n"
+                 "実行ファイルをこの画面にドロップしてください。")
+            : tr("左の一覧からエンジンを選んでください。"));
+        ui->detailStack->setCurrentWidget(ui->emptyPage);
+        return;
+    }
+    const QString path = item->data(kPathRole).toString();
+    const QString author = item->data(kAuthorRole).toString();
+    // ファイルを動かした後に選び直したときも、今の有無で出す
+    const bool missing = !EngineRegistrationHandler::isRunnableFile(path);
+    if (item->data(kMissingRole).toBool() != missing) {
+        ui->engineListWidget->item(row)->setData(kMissingRole, missing);
+    }
+    ui->engineNameLabel->setText(item->text());
+    // 作者（id author）を報告しないエンジンもある
+    ui->engineAuthorLabel->setText(tr("作者　%1").arg(author));
+    ui->engineAuthorLabel->setVisible(!author.isEmpty());
+    ui->enginePathEdit->setText(path);
+    ui->enginePathEdit->setCursorPosition(0);
+    ui->enginePathEdit->setToolTip(plainToolTip(path));
+    ui->copyPathButton->setEnabled(!path.isEmpty());
+    ui->pathFoundLabel->setVisible(!missing);
+    ui->missingBanner->setVisible(missing);
+    ui->detailStack->setCurrentWidget(ui->engineDetailPage);
+}
+
+QString EngineRegistrationDialog::droppedEnginePath(const QMimeData* mimeData) const
+{
+    if (m_handler->isRegistrationInProgress()) return {};
+    const QStringList paths = DialogUtils::localPaths(mimeData);
+    if (paths.size() != 1 || !QFileInfo(paths.first()).isFile()) return {};
+    return QDir::toNativeSeparators(paths.first());
+}
+
+void EngineRegistrationDialog::dragEnterEvent(QDragEnterEvent* event)
+{
+    if (!droppedEnginePath(event->mimeData()).isEmpty()) event->acceptProposedAction();
+}
+
+void EngineRegistrationDialog::dropEvent(QDropEvent* event)
+{
+    const QString path = droppedEnginePath(event->mimeData());
+    if (path.isEmpty()) return;
+    event->acceptProposedAction();
+    // 登録できないファイルの理由は、「追加…」と同じく errorOccurred で届く
+    m_handler->startRegistration(path);
+}

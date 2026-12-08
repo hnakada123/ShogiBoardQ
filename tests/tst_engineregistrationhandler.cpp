@@ -227,6 +227,66 @@ private slots:
         QCOMPARE(RegisteredEngines::load().entries().size(), before.size());
     }
 
+    /// 並べ替えは一覧の順を保存する。場所の指定し直しは、実行できて別の登録と重ならないファイルだけを受け、
+    /// 名前・作者はそのまま残す
+    void moveAndRelocate_saveTheList()
+    {
+#ifdef Q_OS_WIN
+        const QString suffix = QStringLiteral(".exe");
+#else
+        const QString suffix;
+#endif
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString plain = dir.filePath(QStringLiteral("plain") + suffix);
+        const QString moved = dir.filePath(QStringLiteral("moved") + suffix);
+        for (const QString& path : {plain, moved}) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(QFile::setPermissions(moved, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        QVERIFY(QFile::setPermissions(plain, QFile::ReadOwner | QFile::WriteOwner));
+
+        EngineRegistrationHandler handler;
+        handler.m_engines = RegisteredEngines({{QStringLiteral("First"), QStringLiteral("/engines/first"), QStringLiteral("a")},
+                                               {QStringLiteral("Second"), QStringLiteral("/engines/second"), QStringLiteral("b")}});
+        QSignalSpy changed(&handler, &EngineRegistrationHandler::enginesChanged);
+        QSignalSpy errors(&handler, &EngineRegistrationHandler::errorOccurred);
+
+        handler.moveEngine(1, 0);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(RegisteredEngines::load().names(), QStringList({QStringLiteral("Second"), QStringLiteral("First")}));
+        handler.moveEngine(0, 2);   // 範囲外は何もしない
+        handler.moveEngine(1, 1);
+        QCOMPARE(changed.count(), 1);
+
+#ifndef Q_OS_WIN
+        // Windows は拡張子で実行できるかを決めるので、実行の許可の無いファイルは Linux・macOS だけで試す
+        QVERIFY(!handler.relocateEngine(0, plain));
+        QCOMPARE(errors.count(), 1);
+        QVERIFY(errors.takeFirst().first().toString().contains(QStringLiteral("実行可能なエンジンではありません")));
+#endif
+        QVERIFY(!handler.relocateEngine(0, dir.filePath(QStringLiteral("absent"))));
+        QCOMPARE(errors.count(), 1);
+        errors.clear();
+
+        QVERIFY(handler.relocateEngine(1, moved));
+        QCOMPARE(changed.count(), 2);
+        const EngineEntry first = RegisteredEngines::load().entries().at(1);
+        QCOMPARE(first.name, QStringLiteral("First"));
+        QCOMPARE(first.author, QStringLiteral("a"));
+        QCOMPARE(first.path, RegisteredEngines::canonicalPath(moved));
+        // 別の登録と同じ実行ファイルにはしない。同じ登録の同じ場所は受ける
+        QVERIFY(!handler.relocateEngine(0, moved));
+        QCOMPARE(errors.count(), 1);
+        QVERIFY(errors.first().first().toString().contains(QStringLiteral("既に追加されています")));
+        QVERIFY(handler.relocateEngine(1, moved));
+        QVERIFY(EngineRegistrationHandler::isRunnableFile(moved));
+        QVERIFY(!EngineRegistrationHandler::isRunnableFile(dir.path()));
+
+        EngineProfileStore::saveEngines({});
+    }
+
     void parseOptionLine_multiWordName_parsesSpinOption()
     {
         EngineRegistrationHandler handler;
