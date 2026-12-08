@@ -162,8 +162,10 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     // 決定ボタンは、文字の大きさが変わったら幅を決め直す（「適用」は件数を足すと長くなる）
     const auto dialogButtons = ui->buttonBox->buttons();
     for (QAbstractButton* button : dialogButtons) button->installEventFilter(this);
-    // スクロールの領域は中身の最小の幅を数えないので、中身の配置が変わるたびに最小の幅を合わせる
+    // スクロールの領域は中身の最小の幅を数えないので、中身の配置が変わるたびに最小の幅を合わせる。
+    // 中身の大きさの変化はビューポートに知らされる（隠した行を出し直したときは、中身には知らせが来ない）
     ui->scrollAreaWidgetContents->installEventFilter(this);
+    ui->scrollArea->viewport()->installEventFilter(this);
 
     updateChangeState();
     fitScrollAreaWidth();
@@ -286,7 +288,7 @@ bool ChangeEngineSettingsDialog::eventFilter(QObject* watched, QEvent* event)
         QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitDialogButtons);
     }
     // 表示するときはスタイルが部品の大きさを決め直すが、配置は知らせ（LayoutRequest）を通さずに決まるので、表示でも測る
-    if (watched == ui->scrollAreaWidgetContents
+    if ((watched == ui->scrollAreaWidgetContents || watched == ui->scrollArea->viewport())
         && (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show) && !m_scrollWidthPending) {
         m_scrollWidthPending = true;
         QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitScrollAreaWidth);

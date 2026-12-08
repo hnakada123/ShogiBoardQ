@@ -753,6 +753,41 @@ private slots:
         QTRY_COMPARE(warning->height(), wideWarning);
     }
 
+    void dialogWidensWhenHiddenRowsReturn()
+    {
+        // 変えないオプションの名前（切れない1語）がいちばん広い行を作る。「変更した項目だけ表示」で隠れる
+        const QString wideName = QStringLiteral("UnchangedOptionWithAVeryLongNameThatDecidesTheMinimumWidthOfTheDialog");
+        const QList<EngineOption> options = {
+            makeSpin(QStringLiteral("Threads"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("1")),
+            makeSpin(wideName, QStringLiteral("0"), QStringLiteral("0"), QStringLiteral("10")),
+        };
+        EngineProfileStore::saveOptions(m_engineName, options);
+        const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("Ryzen Test"), true};
+        ChangeEngineSettingsDialog dialog(engine(), spec);
+        dialog.resize(1000, 800);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* area = dialog.findChild<QScrollArea*>(QStringLiteral("scrollArea"));
+        auto* onlyChanged = dialog.findChild<QCheckBox*>(QStringLiteral("onlyChangedCheckBox"));
+        QVERIFY(area && onlyChanged);
+        dialog.findChild<LongLongSpinBox*>(QStringLiteral("Threads"))->setSpinBoxValue(2);
+        QTest::qWait(50);
+        const int allRowsMinimum = area->widget()->minimumSizeHint().width();
+
+        // 変えた項目だけを出すと、名前の長い行が隠れた分だけ狭くできる
+        onlyChanged->click();
+        QTRY_VERIFY(area->minimumWidth() < allRowsMinimum);
+        dialog.resize(300, 800);
+        QTRY_VERIFY(area->viewport()->width() < allRowsMinimum);
+        QTest::qWait(50);
+
+        // 隠れていた行を出し直すと、行が切れずに横にスクロールしない幅まで広がる
+        onlyChanged->click();
+        QTRY_VERIFY(area->viewport()->width() >= area->widget()->minimumSizeHint().width());
+        QVERIFY(area->widget()->minimumSizeHint().width() >= allRowsMinimum);
+        QTRY_VERIFY(!area->horizontalScrollBar()->isVisible());
+    }
+
     void dialogWithoutManagedOptionsShowsGuidance()
     {
         const QList<EngineOption> options = {
