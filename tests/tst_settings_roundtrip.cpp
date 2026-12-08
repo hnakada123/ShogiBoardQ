@@ -847,6 +847,9 @@ private slots:
         EngineDialogSettings::engineSettingsDialogSize.set(settingsSize);
         QCOMPARE(EngineDialogSettings::engineSettingsDialogSize(), settingsSize);
 
+        EngineDialogSettings::engineResourceProfile.set(QStringLiteral("performance"));
+        QCOMPARE(EngineDialogSettings::engineResourceProfile(), QStringLiteral("performance"));
+
         EngineDialogSettings::engineRegistrationFontSize.set(11);
         QCOMPARE(EngineDialogSettings::engineRegistrationFontSize(), 11);
 

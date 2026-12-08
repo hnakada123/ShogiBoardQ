@@ -23,6 +23,13 @@ public:
     // スピンボックスの範囲を設定する。
     void setSpinBoxRange(qlonglong min, qlonglong max);
 
+    // 入力中のテキストを検証し、現在の値として確定する。
+    void commitEditing();
+
+signals:
+    // 値が変更されたときに通知する。
+    void valueChanged(qlonglong value);
+
 public slots:
     // スピンボックスに値を設定する。
     void setSpinBoxValue(qlonglong value);
@@ -42,6 +49,10 @@ protected:
 
     // 入力された値を検証する。
     QValidator::State validate(QString& input, int& pos) const override;
+
+private slots:
+    // テキスト編集中の有効な数値変化をリアルタイムで反映する。
+    void onTextChanged(const QString& text);
 
 private:
     // スピンボックスに入力した値を確定させ、その値が有効であれば内部の値に反映させる。

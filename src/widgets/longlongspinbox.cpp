@@ -5,6 +5,7 @@
 #include <QtWidgets/QLineEdit>
 #include <QEvent>
 #include <QKeyEvent>
+#include <QSignalBlocker>
 
 // Qtには、long long型の値を直接扱うためのQSpinBoxは存在しない。
 // このため、QAbstractSpinBoxを継承して、long long型の値を扱うクラス
@@ -25,6 +26,7 @@ LongLongSpinBox::LongLongSpinBox(QWidget *parent) :
 {
     // 初期値をスピンボックスに設定する。
     setSpinBoxValue(m_currentValue);
+    connect(lineEdit(), &QLineEdit::textChanged, this, &LongLongSpinBox::onTextChanged);
 }
 
 // 現在の値を返す。
@@ -40,13 +42,32 @@ void LongLongSpinBox::setSpinBoxValue(qlonglong newValue)
     const qlonglong boundedValue = qBound(m_minValue, newValue, m_maxValue);
     const QString boundedValueString = QString::number(boundedValue);
 
-    // テキストを設定する。
-    lineEdit()->setText(boundedValueString);
+    // テキストを設定する（setText による onTextChanged の二重通知を防ぐ）。
+    {
+        const QSignalBlocker blocker(lineEdit());
+        lineEdit()->setText(boundedValueString);
+    }
 
     // 値が変更された場合
     if (m_currentValue != boundedValue) {
         // スピンボックスの値を現在の値に設定する。
         m_currentValue = boundedValue;
+        emit valueChanged(m_currentValue);
+    }
+}
+
+void LongLongSpinBox::commitEditing()
+{
+    finalizeEditing();
+}
+
+void LongLongSpinBox::onTextChanged(const QString& text)
+{
+    bool ok = false;
+    const qlonglong parsed = text.toLongLong(&ok);
+    if (ok && parsed >= m_minValue && parsed <= m_maxValue && parsed != m_currentValue) {
+        m_currentValue = parsed;
+        emit valueChanged(m_currentValue);
     }
 }
 

@@ -121,7 +121,9 @@ private slots:
     {
         QFETCH(bool, enabled);
         saveLegacyOption(enabled, !enabled);
-        ChangeEngineSettingsDialog dialog(engine());
+        // テスト実行環境のコア数に依存して上限超過の確認ダイアログが開かないよう、十分な仮想スペックを注入する
+        const SystemSpec roomySpec{8, 16, 32768, 24576, QStringLiteral("TestCPU"), true};
+        ChangeEngineSettingsDialog dialog(engine(), roomySpec);
         auto* ponder = widget<QCheckBox>(dialog, "ponderEnabledCheckBox");
         QCOMPARE(ponder->isChecked(), enabled);
         QCOMPARE(EngineProfileStore::loadPonder(m_engine).defaultEnabled, !enabled);

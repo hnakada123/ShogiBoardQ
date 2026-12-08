@@ -471,6 +471,8 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/dialogs/changeenginesettingsdialog.ui
     ${SRC}/dialogs/enginesettingsoptionhandler.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
+    ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/common/systemspec.cpp
     ${SRC}/widgets/engineselector.cpp
     ${SRC}/style/plaintooltip.cpp
     ${SRC}/dialogs/playersetupwidget.cpp
@@ -512,6 +514,8 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/dialogs/changeenginesettingsdialog.ui
     ${SRC}/dialogs/enginesettingsoptionhandler.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
+    ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/common/systemspec.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
     ${SRC}/widgets/longlongspinbox.cpp
     ${SRC}/widgets/appdialog.cpp
@@ -532,6 +536,10 @@ set_target_properties(tst_engineprofilestore PROPERTIES
     AUTOUIC ON
     AUTOUIC_SEARCH_PATHS "${SRC}/dialogs"
 )
+
+# PC スペック検出・おすすめエンジン設定提案・上限超過警告
+add_shogi_test(tst_engine_resource_advisor tst_engine_resource_advisor.cpp)
+target_link_libraries(tst_engine_resource_advisor PRIVATE shogiboardq_static)
 
 # ============================================================
 # Unit 18: 終局の判定・記録・知らせ（MatchCoordinator）

@@ -30,6 +30,8 @@ public:
 private slots:
     // トグルボタンがクリックされた時の処理
     void onToggleClicked();
+    // 展開アニメーション完了後に最大高さ制限を解除する
+    void onExpandAnimationFinished();
     // 折りたたみアニメーション完了後にコンテンツを非表示にする
     void onCollapseAnimationFinished();
 

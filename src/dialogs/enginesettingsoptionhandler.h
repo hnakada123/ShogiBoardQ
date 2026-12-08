@@ -10,12 +10,14 @@
 #include <QLineEdit>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QHash>
 #include <QList>
 #include <functional>
 
 #include "longlongspinbox.h"
 #include "engineoption.h"
 #include "engineoptiondescriptions.h"
+#include "engineresourceadvisor.h"
 #include "collapsiblegroupbox.h"
 
 namespace EngineSettings {
@@ -42,14 +44,39 @@ public:
     // 設定ファイルからエンジンオプションを読み込む
     void readEngineOptions();
 
+    /// 読み込んだエンジンオプション一覧を返す
+    const QList<EngineOption>& options() const { return m_optionList; }
+
     // オプションウィジェットを生成してレイアウトに追加する
     void buildOptionWidgets(QVBoxLayout* layout);
+
+    /// 現在の spin 型オプションの入力値を取得する
+    QHash<QString, qint64> currentSpinValues() const;
+
+    /// 指定したオプション名→値のマップを対応するウィジェットへ反映する（保存はしない）
+    void applyOptionValues(const QHash<QString, QString>& values);
+
+    /// 未確定の数値入力をすべて確定する
+    void commitPendingEdits();
+
+    /// オプションごとのインライン警告表示を更新する（変化があれば true）
+    bool setOptionWarnings(const QHash<QString, ResourceFinding>& warnings);
+
+    /// フォーカス未取得時のホイール操作抑止をウィジェットへ付与する
+    void installWheelGuard(QWidget* widget);
 
     // エンジンオプションを既定値に戻す
     void restoreDefaultOptions();
 
     // ウィジェットの現在値を読み取り設定ファイルに保存する
     void writeEngineOptions();
+
+signals:
+    /// スピンボックスなどの値が変わったときに通知する
+    void optionValuesChanged();
+
+private slots:
+    void onSpinValueChanged(qlonglong value);
 
 private:
     /// オプション1つの入力欄。型ごとの値の読み書きを持つ（型で分けるのは作るときだけ）
@@ -64,6 +91,9 @@ private:
     QList<EngineOption> m_optionList;
     /// m_optionList と同じ並びの入力欄（GUI 共通の USI_Ponder は空）
     QList<OptionEditor> m_editors;
+    QHash<QString, LongLongSpinBox*> m_spinBoxes;
+    QHash<QString, QLabel*> m_warningLabels;
+    bool m_suppressChangeSignal = false;
 
 
     /// オプションの型に合った入力欄を作ってレイアウトに足す

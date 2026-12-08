@@ -69,7 +69,8 @@ void CollapsibleGroupBox::setExpanded(bool expanded)
     m_toggleButton->setChecked(expanded);
     updateToggleButtonText(m_title);
 
-    // アニメーションを停止
+    // アニメーションを停止し、前回の終了ハンドラを解除
+    disconnect(m_animationGroup, &QParallelAnimationGroup::finished, this, nullptr);
     m_animationGroup->stop();
 
     if (expanded) {
@@ -84,6 +85,9 @@ void CollapsibleGroupBox::setExpanded(bool expanded)
 
         m_contentAnimation->setStartValue(0);
         m_contentAnimation->setEndValue(contentHeight);
+        connect(m_animationGroup, &QParallelAnimationGroup::finished,
+                this, &CollapsibleGroupBox::onExpandAnimationFinished,
+                Qt::SingleShotConnection);
         m_animationGroup->start();
     } else {
         // 折りたたみアニメーション
@@ -103,6 +107,13 @@ void CollapsibleGroupBox::setExpanded(bool expanded)
 void CollapsibleGroupBox::onToggleClicked()
 {
     setExpanded(!m_expanded);
+}
+
+void CollapsibleGroupBox::onExpandAnimationFinished()
+{
+    if (m_expanded) {
+        m_contentFrame->setMaximumHeight(QWIDGETSIZE_MAX);
+    }
 }
 
 void CollapsibleGroupBox::onCollapseAnimationFinished()

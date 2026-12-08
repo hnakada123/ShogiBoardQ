@@ -7,10 +7,15 @@
 #include "appdialog.h"
 #include <memory>
 
+#include "engineresourceadvisor.h"
 #include "registeredengines.h"
+#include "systemspec.h"
 
 class EngineSettingsOptionHandler;
 class QCheckBox;
+class QComboBox;
+class QLabel;
+class QPushButton;
 class QVBoxLayout;
 
 namespace Ui {
@@ -26,6 +31,9 @@ public:
     /// engine のオプションと先読みの設定を読み、変更する画面を作る（作者名は見出しに出す）
     explicit ChangeEngineSettingsDialog(const EngineEntry& engine, QWidget* parent = nullptr);
 
+    /// テストや特定環境検証用に PC スペックを明示指定して画面を作る
+    ChangeEngineSettingsDialog(const EngineEntry& engine, const SystemSpec& systemSpec, QWidget* parent = nullptr);
+
     // デストラクタ
     ~ChangeEngineSettingsDialog() override;
 
@@ -40,11 +48,23 @@ private:
     // オプション管理ハンドラ
     std::unique_ptr<EngineSettingsOptionHandler> m_optionHandler;
 
+    SystemSpec m_systemSpec;
+
+    QLabel* m_detectedSpecLabel = nullptr;
+    QComboBox* m_resourceProfileCombo = nullptr;
+    QPushButton* m_applyRecommendedButton = nullptr;
+    QLabel* m_recommendationPreviewLabel = nullptr;
+    QLabel* m_resourceWarningBanner = nullptr;
+
     QCheckBox* m_ponderEnabled = nullptr;
     QCheckBox* m_sendUnreportedPonder = nullptr;
     bool m_defaultPonderEnabled = false;
 
+    void createResourceAdvisorWidgets(QVBoxLayout* layout);
     void createPonderWidgets(QVBoxLayout* layout);
+    EngineResourceProfile selectedResourceProfile() const;
+    void updateRecommendationPreview();
+    void updateResourceWarnings();
 
     // エンジンオプションに基づいてUIコンポーネントを作成して配置する。
     void createOptionWidgets();
@@ -52,6 +72,9 @@ private:
 private slots:
     void saveEngineSettings();
     void restoreDefaultSettings();
+    void onResourceProfileChanged();
+    void applyRecommendedSettings();
+    void onOptionValuesChanged();
 };
 
 #endif // CHANGEENGINESETTINGSDIALOG_H

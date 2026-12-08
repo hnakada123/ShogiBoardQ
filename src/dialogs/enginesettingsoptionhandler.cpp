@@ -3,6 +3,7 @@
 
 #include "enginesettingsoptionhandler.h"
 #include "automationmeta.h"
+#include "dialogutils.h"
 #include "engineoptiondescriptions.h"
 #include "engineprofilestore.h"
 #include "apptheme.h"
@@ -90,6 +91,8 @@ void EngineSettingsOptionHandler::buildOptionWidgets(QVBoxLayout* layout)
     // 入力欄は m_optionList と同じ並びで持つ
     m_editors.clear();
     m_editors.resize(m_optionList.size());
+    m_spinBoxes.clear();
+    m_warningLabels.clear();
 
     // 定義された順序でカテゴリを処理
     QList<EngineOptionCategory> categoryOrder = EngineOptionDescriptions::allCategories();
@@ -212,6 +215,17 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createSpi
     spinBox->setAccessibleName(option.name);
     name->setBuddy(spinBox);
     layout->addWidget(spinBox);
+    m_spinBoxes.insert(option.name, spinBox);
+    connect(spinBox, &LongLongSpinBox::valueChanged, this, &EngineSettingsOptionHandler::onSpinValueChanged);
+
+    if (EngineResourceAdvisor::classifyOption(option) != OptionResourceKind::None) {
+        QLabel* warningLabel = DialogUtils::wrappedLabel(QString(), m_parentWidget);
+        warningLabel->setObjectName(option.name + QStringLiteral("_warningLabel"));
+        warningLabel->setVisible(false);
+        layout->addWidget(warningLabel);
+        m_warningLabels.insert(option.name, warningLabel);
+    }
+
     return {[spinBox](const QString& value) { spinBox->setSpinBoxValue(value.toLongLong()); },
             [spinBox]() { return QString::number(spinBox->value()); }};
 }
@@ -272,11 +286,98 @@ CollapsibleGroupBox* EngineSettingsOptionHandler::createCategoryGroupBox(EngineO
     return new CollapsibleGroupBox(categoryName, m_parentWidget);
 }
 
+QHash<QString, qint64> EngineSettingsOptionHandler::currentSpinValues() const
+{
+    QHash<QString, qint64> values;
+    values.reserve(m_spinBoxes.size());
+    for (auto it = m_spinBoxes.cbegin(); it != m_spinBoxes.cend(); ++it) {
+        if (it.value()) values.insert(it.key(), it.value()->value());
+    }
+    return values;
+}
+
+void EngineSettingsOptionHandler::applyOptionValues(const QHash<QString, QString>& values)
+{
+    m_suppressChangeSignal = true;
+    for (qsizetype i = 0; i < m_optionList.size() && i < m_editors.size(); ++i) {
+        const auto it = values.constFind(m_optionList.at(i).name);
+        if (it != values.cend() && m_editors.at(i).setValue) {
+            m_editors.at(i).setValue(it.value());
+        }
+    }
+    m_suppressChangeSignal = false;
+    emit optionValuesChanged();
+}
+
+void EngineSettingsOptionHandler::commitPendingEdits()
+{
+    for (auto it = m_spinBoxes.cbegin(); it != m_spinBoxes.cend(); ++it) {
+        if (it.value()) it.value()->commitEditing();
+    }
+}
+
+bool EngineSettingsOptionHandler::setOptionWarnings(const QHash<QString, ResourceFinding>& warnings)
+{
+    bool changed = false;
+    for (auto it = m_warningLabels.cbegin(); it != m_warningLabels.cend(); ++it) {
+        QLabel* label = it.value();
+        if (!label) continue;
+        const auto found = warnings.constFind(it.key());
+        const bool hasWarning = (found != warnings.cend()
+                                 && found->severity != ResourceSeverity::Ok
+                                 && !found->message.isEmpty());
+        if (hasWarning) {
+            const AppTheme::Role role = (found->severity == ResourceSeverity::Danger)
+                ? AppTheme::Role::ErrorBoldText
+                : AppTheme::Role::WarningBoldText;
+            if (AppTheme::roleOf(label) != role) {
+                AppTheme::setRole(label, role);
+                changed = true;
+            }
+            if (label->text() != found->message) {
+                DialogUtils::setWrappedText(label, found->message);
+                changed = true;
+            }
+            if (!label->isVisible()) {
+                label->setVisible(true);
+                changed = true;
+            }
+        } else {
+            if (!label->text().isEmpty()) {
+                DialogUtils::setWrappedText(label, QString());
+                changed = true;
+            }
+            if (label->isVisible()) {
+                label->setVisible(false);
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+
+void EngineSettingsOptionHandler::installWheelGuard(QWidget* widget)
+{
+    if (!widget) return;
+    widget->setFocusPolicy(Qt::StrongFocus);
+    widget->installEventFilter(this);
+}
+
 // エンジンオプションを既定値に戻す。
 void EngineSettingsOptionHandler::restoreDefaultOptions()
 {
+    m_suppressChangeSignal = true;
     for (qsizetype i = 0; i < m_optionList.size() && i < m_editors.size(); ++i) {
         if (m_editors.at(i).setValue) m_editors.at(i).setValue(m_optionList.at(i).defaultValue);
+    }
+    m_suppressChangeSignal = false;
+    emit optionValuesChanged();
+}
+
+void EngineSettingsOptionHandler::onSpinValueChanged(qlonglong /*value*/)
+{
+    if (!m_suppressChangeSignal) {
+        emit optionValuesChanged();
     }
 }
 

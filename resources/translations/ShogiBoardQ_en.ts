@@ -2110,41 +2110,86 @@ This cannot be undone.</translation>
         <translation type="vanished">Please enter a value between %1 and %2. (Default: %3)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="61"/>
         <source>
 作者: %1</source>
         <translation>
 Author: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="71"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="94"/>
         <source>適用</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="101"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="122"/>
+        <source>PCスペックとおすすめ設定</source>
+        <translation>PC Specs and Recommended Settings</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="134"/>
+        <source>このエンジンには自動提案の対象となるCPU・メモリ設定オプションがありません。</source>
+        <translation>This engine has no CPU or memory options supported by automatic recommendations.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="143"/>
+        <source>用途:</source>
+        <translation>Profile:</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="148"/>
+        <source>おすすめ設定の用途</source>
+        <translation>Recommendation profile</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="167"/>
+        <source>おすすめ設定を適用</source>
+        <translation>Apply Recommended</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="199"/>
         <source>先読み</source>
         <translation>Pondering</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="103"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="201"/>
         <source>相手の手番中に先読みする</source>
         <translation>Think during the opponent&apos;s turn</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="106"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="204"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>Allow engines that support pondering to think ahead using the predicted opponent move.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="109"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="207"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>Send USI_Ponder even if the engine does not report it</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="112"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="210"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>Normally leave this enabled. Disable it if the engine reports an unsupported option error. The GUI can still start pondering when this is disabled.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="233"/>
+        <source>PCスペックを取得できなかったため、おすすめ設定を算出できません。</source>
+        <translation>Could not calculate recommended settings because PC specifications could not be detected.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="270"/>
+        <source>・%1</source>
+        <translation>- %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="322"/>
+        <source>PCスペック上限の超過警告</source>
+        <translation>PC Specification Limit Exceeded</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="323"/>
+        <source>このまま適用</source>
+        <translation>Apply Anyway</translation>
     </message>
 </context>
 <context>
@@ -5699,6 +5744,135 @@ Discard changes and move?</translation>
     </message>
 </context>
 <context>
+    <name>EngineResourceAdvisor</name>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="201"/>
+        <source>%1 の設定値 (%2) がこのPCの論理CPUスレッド数 (%3) を超えています。探索効率の低下やPC全体の動作が不安定になる原因になります。</source>
+        <translation>%1 (%2) exceeds the logical CPU thread count (%3) of this PC. This may reduce search efficiency or make the system unstable.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="212"/>
+        <source>%1 が論理CPUスレッド数 (%2) をすべて使用し、さらに先読みも有効です。操作が重くなったり、エンジン同士の対局時に負荷が過大になる場合があります。</source>
+        <translation>%1 uses all logical CPU threads (%2) while pondering is also enabled. The UI may become sluggish, or engine-vs-engine matches may overload the PC.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="217"/>
+        <source>%1 が論理CPUスレッド数 (%2) をすべて使用します。他の作業や画面操作が重くなったり、エンジン同士の対局時に負荷が過大になる場合があります。</source>
+        <translation>%1 uses all logical CPU threads (%2). Other apps or UI responsiveness may slow down, and engine-vs-engine matches may overload the PC.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="252"/>
+        <source>%1 (%2) と %3 (%4) の値が異なります。意図した置換表サイズになるよう同じ値に揃えることをおすすめします。</source>
+        <translation>%1 (%2) and %3 (%4) have different values. Setting them to the same value is recommended to ensure the intended transposition table size.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="275"/>
+        <source>ハッシュ設定 (%1) が 32bit 環境で安全に確保できるメモリ上限 (%2) を超えています。メモリ確保に失敗してエンジンが起動できない恐れがあります。</source>
+        <translation>Hash size (%1) exceeds the safe memory limit (%2) for a 32-bit environment. Memory allocation may fail and prevent the engine from starting.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="282"/>
+        <source>ハッシュ設定 (%1) がこのPCの搭載メモリ (%2) 以上です。メモリ不足によりエンジンが起動できないか、PCが極端に重くなる恐れがあります。</source>
+        <translation>Hash size (%1) is equal to or greater than total system memory (%2). The engine may fail to start or make the PC extremely sluggish due to out-of-memory conditions.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="289"/>
+        <source>ハッシュ設定 (%1) が搭載メモリ (%2) の75%を超えています。メモリ不足やスワップ発生により動作が不安定になる恐れがあります。</source>
+        <translation>Hash size (%1) exceeds 75% of total system memory (%2). Out-of-memory errors or heavy swapping may cause instability.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="296"/>
+        <source>ハッシュ設定 (%1) が搭載メモリ (%2) の半分を超えています。他のアプリや2エンジン同時起動時にメモリ不足になる場合があります。</source>
+        <translation>Hash size (%1) exceeds half of total system memory (%2). Running other apps or two engines simultaneously may cause memory shortage.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="305"/>
+        <source>ハッシュ設定 (%1) が現在の空きメモリ目安 (%2) に近い、または超えています。他のアプリを閉じるか値を下げることを検討してください。</source>
+        <translation>Hash size (%1) is close to or exceeds currently available memory (%2). Consider closing other apps or lowering this value.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="386"/>
+        <source>性能重視（検討・解析向け）</source>
+        <translation>Performance (Analysis / Review)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="388"/>
+        <source>軽め（エンジン同士対局・省負荷）</source>
+        <translation>Light (Engine vs Engine / Low Load)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="391"/>
+        <source>標準（バランス）</source>
+        <translation>Balanced (Recommended)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="475"/>
+        <source>%1 MB (%2 GB)</source>
+        <translation>%1 MB (%2 GB)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="477"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="486"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="484"/>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="492"/>
+        <source>PCスペックを検出できませんでした。</source>
+        <translation>Could not detect PC specifications.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="499"/>
+        <source>CPU: %1コア / %2スレッド</source>
+        <translation>CPU: %1 cores / %2 threads</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="501"/>
+        <source>CPU: %1スレッド</source>
+        <translation>CPU: %1 threads</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="504"/>
+        <source>（%1）</source>
+        <translation> (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="510"/>
+        <source>メモリ: %1</source>
+        <translation>Memory: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="512"/>
+        <source>（空き目安: %1）</source>
+        <translation> (Available: %1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="533"/>
+        <source>おすすめ設定: %1</source>
+        <translation>Recommended: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="539"/>
+        <source>現在の設定は、このPCのスペック上限を超えています。</source>
+        <translation>The current settings exceed the hardware limits of this PC.</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="543"/>
+        <source>・%1</source>
+        <translation>- %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="547"/>
+        <source>このまま設定を適用すると、動作が不安定になったりメモリ不足で終了する可能性があります。続行しますか？</source>
+        <translation>Applying these settings may cause system instability or terminate the engine due to insufficient memory. Do you want to continue?</translation>
+    </message>
+</context>
+<context>
     <name>EngineSelector</name>
     <message>
         <source>エラー</source>
@@ -5712,21 +5886,21 @@ Discard changes and move?</translation>
 <context>
     <name>EngineSettingsOptionHandler</name>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="159"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="222"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="246"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="162"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="236"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="260"/>
         <source>%1（既定値 %2）</source>
         <translation>%1 (Default: %2)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="44"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="53"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="45"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="54"/>
         <source>フォルダ・ディレクトリの選択</source>
         <translation>Select Folder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="45"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="54"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="46"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="55"/>
         <source>ファイルの選択</source>
         <translation>Select File</translation>
     </message>
@@ -5735,12 +5909,12 @@ Discard changes and move?</translation>
         <translation type="vanished">%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="196"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="199"/>
         <source>%1 以上の値を入力してください。（既定値: %2）</source>
         <translation>Please enter a value of %1 or more. (Default: %2)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="197"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="200"/>
         <source>%1 から %2 までの値を入力してください。（既定値: %3）</source>
         <translation>Please enter a value between %1 and %2. (Default: %3)</translation>
     </message>
@@ -19408,27 +19582,27 @@ The engine would treat its available time as 0 seconds and move almost without t
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="135"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="137"/>
         <source>最初</source>
         <translation>First</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="136"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="138"/>
         <source>前ページ</source>
         <translation>Previous</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="137"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="139"/>
         <source>次ページ</source>
         <translation>Next</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="138"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="140"/>
         <source>最後</source>
         <translation>Last</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="145"/>
+        <location filename="../../src/dialogs/tsumecollectiondialog_ui.cpp" line="147"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
@@ -19915,137 +20089,137 @@ This cannot be undone. Reset history?</translation>
         <translation>Role of This Piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="144"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="147"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="166"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="169"/>
         <source>%1 の働き</source>
         <translation>Role of %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="187"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="190"/>
         <source>正解手順では動きません。</source>
         <translation>It does not move in the solution.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="190"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="193"/>
         <source>%1手目 %2</source>
         <translation>Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="194"/>
         <source>正解手順で動かす手: %1</source>
         <translation>Moves in the solution: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="194"/>
         <source>、</source>
         <translation>, </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="193"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="196"/>
         <source>正解手順の%1手目 %2 で取られます。</source>
         <translation>It is captured by move %1, %2, in the solution.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="198"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="201"/>
         <source>除いて玉方の持駒にすると: %1</source>
         <translation>Removed and given to the defender in hand: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="200"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="203"/>
         <source>除いて駒箱に入れると: %1</source>
         <translation>Removed to the piece box: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="203"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="206"/>
         <source>この駒を除いて玉方の持駒にしても、正解手順と同じ%1手で詰みます。正解手順の手数には効いていない駒です（その先の変化は調べていません）。</source>
         <translation>Even when this piece is removed and given to the defender in hand, mate takes the same %1 plies as the solution. This piece does not affect the length of the solution (variations beyond that were not examined).</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="211"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="214"/>
         <source>正解手順の局面のうち、この駒が無いと同じ手数で詰まないのは開始局面だけです。</source>
         <translation>Among the positions of the solution, only the starting position fails to mate in the same number of plies without this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="213"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="216"/>
         <source>正解手順で、この駒が無いと同じ手数で詰まない最後の局面: %1手目 %2 の後</source>
         <translation>Last position of the solution that fails to mate in the same number of plies without this piece: after move %1, %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="217"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="220"/>
         <source>正解手順の局面では、この駒が無くても同じ手数で詰みます。</source>
         <translation>In the positions of the solution, mate takes the same number of plies even without this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="220"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="223"/>
         <source>除いた局面では正解手順の%1手目を指せないので、その後の局面は比べていません。</source>
         <translation>Move %1 of the solution cannot be played without this piece, so later positions were not compared.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="228"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="231"/>
         <source>正解手順の玉方の手番の局面に、この駒の有無で結果の変わる応手（変化）はありませんでした。</source>
         <translation>In the solution&apos;s positions with the defender to move, no reply (variation) changes its result depending on this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="234"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="237"/>
         <source>この駒の有無で結果の変わる応手（変化）: %1通り。</source>
         <translation>Replies (variations) whose result depends on this piece: %1. </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="235"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="238"/>
         <source>行を押すと、その変化を盤に出します。</source>
         <translation>Click a row to show that variation on the board. </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="237"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="240"/>
         <source>薄い行は、この駒があると指せない応手なので、盤には出せません。</source>
         <translation>Faded rows are replies that are not legal with this piece, so they cannot be shown on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="242"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="245"/>
         <source>判定時間内に確かめられなかった局面: %1（判定時間を増やすと確かめられることがあります）</source>
         <translation>Positions not verified within the search time: %1 (a longer search time may verify them)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="254"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="257"/>
         <source>駒を除いた局面の詰みを確かめています… %1</source>
         <translation>Checking mate without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="255"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="258"/>
         <source>正解手順の局面を、駒を除いて確かめています… %1</source>
         <translation>Checking the solution&apos;s positions without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="256"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="259"/>
         <source>玉方の応手の後の詰みを、駒の有無で比べています… %1</source>
         <translation>Comparing mate after the defender&apos;s replies with and without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="257"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="260"/>
         <source>調べ終えました。</source>
         <translation>Done.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="258"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="261"/>
         <source>中止しました。</source>
         <translation>Stopped.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="272"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="275"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="288"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="291"/>
         <source>この駒ありの詰み手順: %1</source>
         <translation>Mate with this piece: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="293"/>
+        <location filename="../../src/dialogs/tsumepiecerolewindow.cpp" line="296"/>
         <source>除いたときの詰み手順: %1</source>
         <translation>Mate without this piece: %1</translation>
     </message>

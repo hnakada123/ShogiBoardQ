@@ -251,6 +251,8 @@ set(SRC_COMMON
     src/common/logcategories.cpp
     src/common/logcategories.h
     src/common/recentfilelist.h
+    src/common/systemspec.cpp
+    src/common/systemspec.h
     src/common/threadtypes.h
     src/common/tsumegeneratorlimits.h
 )
@@ -470,6 +472,8 @@ set(SRC_ENGINE
     src/engine/engineprocessmanager.h
     src/engine/engineregistrationhandler.cpp
     src/engine/engineregistrationhandler.h
+    src/engine/engineresourceadvisor.cpp
+    src/engine/engineresourceadvisor.h
     src/engine/enginesearchstatus.h
     src/engine/engineslots.cpp
     src/engine/engineslots.h

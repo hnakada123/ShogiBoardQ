@@ -35,6 +35,8 @@ constexpr RoleEntry kRoleTable[] = {
     {Role::MenuAdd, QLatin1StringView("menuAdd")},
     {Role::MenuRemove, QLatin1StringView("menuRemove")},
     {Role::InfoBanner, QLatin1StringView("infoBanner")},
+    {Role::WarningBanner, QLatin1StringView("warningBanner")},
+    {Role::ErrorBanner, QLatin1StringView("errorBanner")},
     {Role::MutedText, QLatin1StringView("muted")},
     {Role::BoldText, QLatin1StringView("bold")},
     {Role::AccentText, QLatin1StringView("accent")},
@@ -254,6 +256,16 @@ void appendMenuAndLabelRules(QString& css)
              QLatin1String(kErrorText), QLatin1String(kSecondaryText),
              QLatin1String(kMenuMainDisabledText))
         .arg(QLatin1String(kMenuCheckedText));
+
+    css += QStringLiteral(
+        "QLabel[sbqRole=\"warningBanner\"] {"
+        "  background: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 10px;"
+        "}"
+        "QLabel[sbqRole=\"errorBanner\"] {"
+        "  background: %4; color: %5; border: 1px solid %6; border-radius: 4px; padding: 10px;"
+        "}")
+        .arg(QLatin1String(kWarningBannerBg), QLatin1String(kWarningBannerText), QLatin1String(kWarningBannerBorder),
+             QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder));
 }
 
 QString buildStyleSheet()
