@@ -4932,17 +4932,17 @@
     <message>
         <location filename="../../src/dialogs/engineoptionrow.cpp" line="165"/>
         <source>変更前: %1</source>
-        <translation>變更前: %1</translation>
+        <translation>變更前：%1</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
         <source>危険: %1</source>
-        <translation>危險: %1</translation>
+        <translation>危險：%1</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
         <source>注意: %1</source>
-        <translation>注意: %1</translation>
+        <translation>注意：%1</translation>
     </message>
 </context>
 <context>

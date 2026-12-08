@@ -6,7 +6,9 @@
 #include "apptheme.h"
 #include "dialogutils.h"
 #include "elidelabel.h"
+#include "flowlayout.h"
 
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -14,8 +16,12 @@
 
 namespace {
 
-/// 右の列（入力欄）の最小の幅。左の列の説明が長くても入力欄が細くなりすぎない
+/// 右の列（入力欄）の最小の幅。左の列の説明が長くても入力欄が細くなりすぎない。
+/// 部品の最小の幅（setMinimumWidth）にすると中の部品の最小の幅より優先されるので、列の配置の下限にする
 constexpr int kEditorMinWidth = 200;
+
+/// 「変更前: …」を省略せずに見せる幅の上限。数値（「変更前: 1024 MB」）は全部見せ、長いパスだけを省く
+constexpr int kPreviousFullWidthLimit = 140;
 
 QString badgeText(EngineOptionRow::ChangeOrigin origin)
 {
@@ -52,8 +58,10 @@ EngineOptionRow::EngineOptionRow(const QString& optionName, QWidget* parent)
     // 左の列: 名前と変わった理由の札・説明・範囲
     auto* left = new QVBoxLayout;
     left->setSpacing(2);
-    auto* titleLine = new QHBoxLayout;
-    titleLine->setSpacing(8);
+    // 名前と札（狭いときは札を名前の下へ折り返す）
+    auto* titleLine = new QWidget(this);
+    auto* titleFlow = new FlowLayout(titleLine, 0, 8, 4);
+    titleFlow->setCenterLines(true);
     AppTheme::setRole(m_title, AppTheme::Role::BoldText);
     m_badge->setObjectName(optionName + QStringLiteral("_changeBadge"));
     m_badge->setTextFormat(Qt::PlainText);
@@ -63,10 +71,9 @@ EngineOptionRow::EngineOptionRow(const QString& optionName, QWidget* parent)
         m_badge->setFont(small);
     }
     m_badge->setVisible(false);
-    titleLine->addWidget(m_title, 0);
-    titleLine->addWidget(m_badge, 0, Qt::AlignVCenter);
-    titleLine->addStretch(1);
-    left->addLayout(titleLine);
+    titleFlow->addWidget(m_title);
+    titleFlow->addWidget(m_badge);
+    left->addWidget(titleLine);
     m_description->setVisible(false);
     left->addWidget(m_description);
     AppTheme::setRole(m_hint, AppTheme::Role::MutedText);
@@ -76,8 +83,8 @@ EngineOptionRow::EngineOptionRow(const QString& optionName, QWidget* parent)
 
     // 右の列: 入力欄と、変わったときの「変更前: …」「元に戻す」
     auto* editorPane = new QWidget(this);
-    editorPane->setMinimumWidth(kEditorMinWidth);
     m_editorColumn = new QVBoxLayout(editorPane);
+    m_editorColumn->addStrut(kEditorMinWidth);
     m_editorColumn->setContentsMargins(0, 0, 0, 0);
     m_editorColumn->setSpacing(6);
 
@@ -89,6 +96,8 @@ EngineOptionRow::EngineOptionRow(const QString& optionName, QWidget* parent)
     m_previous->setObjectName(optionName + QStringLiteral("_previousValue"));
     m_previous->setElideMode(Qt::ElideMiddle);
     AppTheme::setRole(m_previous, AppTheme::Role::AccentText);
+    // 文字の大きさが変わったら、省略しない幅を測り直す
+    m_previous->installEventFilter(this);
     m_revert = new QPushButton(tr("元に戻す"), m_changeLine);
     m_revert->setObjectName(optionName + QStringLiteral("_revertButton"));
     m_revert->setAccessibleName(tr("%1 を変更前の値に戻す").arg(optionName));
@@ -163,6 +172,7 @@ bool EngineOptionRow::setChange(ChangeOrigin origin, const QString& previousText
                                                                        : AppTheme::Role::ChangeBadgeOutline);
         m_badge->setText(badgeText(origin));
         m_previous->setFullText(tr("変更前: %1").arg(previous));
+        fitPreviousWidth();
     }
     m_badge->setVisible(changed);
     m_changeLine->setVisible(changed);
@@ -194,6 +204,22 @@ bool EngineOptionRow::setWarning(ResourceSeverity severity, const QString& messa
         changed = true;
     }
     return changed;
+}
+
+void EngineOptionRow::fitPreviousWidth()
+{
+    // ElideLabel は全文を QLabel の文に入れないので、最小の幅は文の幅を数えない。
+    // 狭いときに「元に戻す」と並べて値が「変更前:…4 MB」と切れないよう、短い値の幅を最小の幅にする
+    const QMargins margins = m_previous->contentsMargins();
+    const int textWidth = m_previous->fontMetrics().horizontalAdvance(m_previous->fullText())
+        + margins.left() + margins.right() + 2 * m_previous->margin();
+    m_previous->setMinimumWidth(qMin(textWidth, kPreviousFullWidthLimit));
+}
+
+bool EngineOptionRow::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_previous && event->type() == QEvent::FontChange) fitPreviousWidth();
+    return QFrame::eventFilter(watched, event);
 }
 
 void EngineOptionRow::onRevertClicked()

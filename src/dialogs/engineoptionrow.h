@@ -62,10 +62,16 @@ signals:
     /// 「元に戻す」が押された
     void revertRequested(const QString& optionName);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private slots:
     void onRevertClicked();
 
 private:
+    /// 「変更前: …」の短い値は省略せずに見せる（長い値だけを省く）
+    void fitPreviousWidth();
+
     QString m_optionName;
     QLabel* m_title = nullptr;
     QLabel* m_badge = nullptr;

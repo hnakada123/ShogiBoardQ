@@ -159,10 +159,14 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
 
     // ボタンスタイルを適用
     AppTheme::setRole(ui->restoreButton, AppTheme::Role::SecondaryAction);
-    // 「適用」は件数を足すと長くなるので、文字の大きさが変わったら幅を決め直す
-    ui->buttonBox->button(QDialogButtonBox::Ok)->installEventFilter(this);
+    // 決定ボタンは、文字の大きさが変わったら幅を決め直す（「適用」は件数を足すと長くなる）
+    const auto dialogButtons = ui->buttonBox->buttons();
+    for (QAbstractButton* button : dialogButtons) button->installEventFilter(this);
+    // スクロールの領域は中身の最小の幅を数えないので、中身の配置が変わるたびに最小の幅を合わせる
+    ui->scrollAreaWidgetContents->installEventFilter(this);
 
     updateChangeState();
+    fitScrollAreaWidth();
 
     // ダイアログの最小サイズを設定（リサイズ可能にする）
     this->setMinimumSize(kMinimumSize);
@@ -252,24 +256,40 @@ void ChangeEngineSettingsDialog::updateChangeState()
 
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(
         changes.isEmpty() ? tr("適用") : tr("適用（%1件）").arg(changes.size()));
-    fitApplyButton();
+    fitDialogButtons();
 
     DialogUtils::fitWrappedLabels(this);
 }
 
-void ChangeEngineSettingsDialog::fitApplyButton()
+void ChangeEngineSettingsDialog::fitDialogButtons()
 {
     // ボタンのスタイルシートの min-width は部品の最小の幅として入り、配置はそれより文の幅を優先しない。
-    // 件数を足した文がダイアログを縮めたときに切れないよう、文に要る幅を最小の幅にする
-    QPushButton* ok = ui->buttonBox->button(QDialogButtonBox::Ok);
-    ok->setMinimumWidth(ok->sizeHint().width());
+    // 長い文（件数を足した「適用」・日本語の「キャンセル(C)」）がダイアログを縮めたときに切れないよう、
+    // 文に要る幅を最小の幅にする
+    const auto buttons = ui->buttonBox->buttons();
+    for (QAbstractButton* button : buttons) button->setMinimumWidth(button->sizeHint().width());
+}
+
+void ChangeEngineSettingsDialog::fitScrollAreaWidth()
+{
+    // 横にスクロールさせず、入力欄の右端が切れないよう、ダイアログの最小の幅に中身の最小の幅を数えさせる
+    m_scrollWidthPending = false;
+    const int needed = ui->scrollAreaWidgetContents->minimumSizeHint().width()
+        + ui->scrollArea->verticalScrollBar()->sizeHint().width() + 2 * ui->scrollArea->frameWidth();
+    if (ui->scrollArea->minimumWidth() != needed) ui->scrollArea->setMinimumWidth(needed);
 }
 
 bool ChangeEngineSettingsDialog::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == ui->buttonBox->button(QDialogButtonBox::Ok) && event->type() == QEvent::FontChange) {
+    if (event->type() == QEvent::FontChange && watched->parent() == ui->buttonBox) {
         // ボタンが新しい書体で大きさを測り直した後に決める
-        QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitApplyButton);
+        QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitDialogButtons);
+    }
+    // 表示するときはスタイルが部品の大きさを決め直すが、配置は知らせ（LayoutRequest）を通さずに決まるので、表示でも測る
+    if (watched == ui->scrollAreaWidgetContents
+        && (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Show) && !m_scrollWidthPending) {
+        m_scrollWidthPending = true;
+        QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitScrollAreaWidth);
     }
     return AppDialog::eventFilter(watched, event);
 }

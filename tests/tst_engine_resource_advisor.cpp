@@ -12,6 +12,8 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -53,6 +55,16 @@ EngineOption makeCheck(const QString& name, bool value)
     opt.type = QString::fromLatin1(EngineOption::kTypeCheck);
     opt.defaultValue = value ? QStringLiteral("true") : QStringLiteral("false");
     opt.currentValue = opt.defaultValue;
+    return opt;
+}
+
+EngineOption makeString(const QString& name, const QString& value)
+{
+    EngineOption opt;
+    opt.name = name;
+    opt.type = QString::fromLatin1(EngineOption::kTypeString);
+    opt.defaultValue = value;
+    opt.currentValue = value;
     return opt;
 }
 
@@ -671,9 +683,14 @@ private slots:
 
     void dialogFitsTextAfterNarrowingAndWidening()
     {
+        const QString longName = QStringLiteral("BookEvalBlackLimitForNarrowDialogTest");
         const QList<EngineOption> options = {
             makeSpin(QStringLiteral("Threads"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("1")),
             makeSpin(QStringLiteral("USI_Hash"), QStringLiteral("16"), QStringLiteral("1"), QStringLiteral("65536"), QStringLiteral("16")),
+            // 名前の長いオプション（名前と札を1行に並べると、入力欄と並べた行がダイアログより広くなる）
+            makeSpin(longName, QStringLiteral("0"), QStringLiteral("-99999"), QStringLiteral("99999"), QStringLiteral("-88888")),
+            // フォルダを選ぶボタンの文は長い（入力欄の列の下限の幅より広い）
+            makeString(QStringLiteral("EvalDir"), QStringLiteral("eval")),
         };
         EngineProfileStore::saveOptions(m_engineName, options);
         const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("Ryzen Test"), true};
@@ -684,6 +701,7 @@ private slots:
 
         // 危険の文と帯の案内が出て、「適用」に件数が付く
         dialog.findChild<LongLongSpinBox*>(QStringLiteral("Threads"))->setSpinBoxValue(16);
+        dialog.findChild<LongLongSpinBox*>(longName)->setSpinBoxValue(5);
         auto* warning = dialog.findChild<QLabel*>(QStringLiteral("Threads_warningLabel"));
         auto* message = dialog.findChild<QLabel*>(QStringLiteral("changesMessage"));
         QPushButton* okButton = dialog.findChild<QDialogButtonBox*>(QStringLiteral("buttonBox"))->button(QDialogButtonBox::Ok);
@@ -697,7 +715,37 @@ private slots:
         dialog.resize(400, 800);
         QTRY_VERIFY(message->height() > wideMessage);
         QVERIFY(warning->height() > wideWarning);
-        QVERIFY(okButton->width() >= okButton->sizeHint().width());
+        const auto dialogButtons = dialog.findChild<QDialogButtonBox*>(QStringLiteral("buttonBox"))->buttons();
+        for (QAbstractButton* button : dialogButtons) QVERIFY2(button->width() >= button->sizeHint().width(), qPrintable(button->text()));
+        const auto evalDirButtons = dialog.findChild<QWidget*>(QStringLiteral("EvalDir_row"))->findChildren<QPushButton*>();
+        int pathButtons = 0;
+        for (QPushButton* button : evalDirButtons) {
+            if (!button->isVisible()) continue;
+            ++pathButtons;
+            QVERIFY2(button->width() >= button->sizeHint().width(), qPrintable(button->text()));
+        }
+        QCOMPARE(pathButtons, 1);
+
+        // 狭くしても入力欄の右端は切れず、横にスクロールしない。名前の長い行は札を名前の下へ折り返す
+        auto* area = dialog.findChild<QScrollArea*>(QStringLiteral("scrollArea"));
+        QVERIFY(area);
+        QTRY_VERIFY(area->widget()->width() >= area->widget()->minimumSizeHint().width());
+        QVERIFY(!area->horizontalScrollBar()->isVisible());
+        auto* longRow = dialog.findChild<QWidget*>(longName + QStringLiteral("_row"));
+        auto* longBadge = dialog.findChild<QLabel*>(longName + QStringLiteral("_changeBadge"));
+        QVERIFY(longRow && longBadge && longBadge->isVisible());
+        QLabel* longTitle = nullptr;
+        const auto rowLabels = longRow->findChildren<QLabel*>();
+        for (QLabel* label : rowLabels) {
+            if (label->text() == longName) longTitle = label;
+        }
+        QVERIFY(longTitle);
+        QVERIFY(longBadge->mapTo(longRow, QPoint()).y() > longTitle->mapTo(longRow, QPoint()).y());
+        QVERIFY(longBadge->width() >= longBadge->sizeHint().width());
+        // 「元に戻す」と並べても、短い変更前の値は省略しない
+        auto* previous = dialog.findChild<ElideLabel*>(longName + QStringLiteral("_previousValue"));
+        QVERIFY(previous && previous->isVisible());
+        QVERIFY(previous->width() >= previous->fontMetrics().horizontalAdvance(previous->fullText()));
 
         // 広げ直すと、折り返しで増えた高さが残らない（QLabel::heightForWidth は最小の高さより低い値を返さない）
         dialog.resize(800, 800);
