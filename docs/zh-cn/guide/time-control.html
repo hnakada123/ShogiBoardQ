@@ -86,17 +86,24 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">用时设置的项目</span>
                 </div>
-                <p class="guide-step-text">从菜单“对局”→“对局…”打开对局对话框，用时设置位于对话框中部。所有时间都是每位对局者各自的时间。</p>
+                <p class="guide-step-text">从菜单“对局”→“对局…”打开对局对话框，在左侧的“用时规则”卡片中设置用时。所有时间都是每位对局者各自的时间。</p>
                 <ul class="guide-step-text">
-                    <li><strong>用时规则（持时）</strong>：整局可以使用的基本时间，以小时和分钟指定。</li>
-                    <li><strong>读秒</strong>：持时用完后，每一手可以使用的秒数。未用完的秒数不会留到下一手。</li>
-                    <li><strong>每手加时</strong>：费舍尔制的加时。第一手以及之后每走一步，都会把这个秒数加到剩余时间中。未用完的时间会累积。</li>
-                    <li><strong>单独设置后手／上手用时</strong>：不勾选时，左侧的数值同时用于先后双方（标题为“双方共用用时规则”）。勾选后，可以在右侧单独设置后手／上手的用时，左侧标题变为“先手／下手用时规则”。</li>
-                    <li><strong>超时判负（位于“对局选项”中）</strong>：勾选时，用完可用时间的一方超时判负。不勾选时，即使时间用完也可以继续对局。</li>
+                    <li><strong>持时</strong>：整局可以使用的基本时间，以小时和分钟指定。</li>
+                    <li><strong>基本时间用完后</strong>：从“无”“读秒”“每手加时”中选择持时用完后的方式。持时旁边只显示所选方式的秒数输入框。
+                        <ul>
+                            <li><strong>无</strong>：没有读秒和加时。持时用完即超时。</li>
+                            <li><strong>读秒</strong>：持时用完后，每一手可以使用的秒数。未用完的秒数不会留到下一手。</li>
+                            <li><strong>每手加时</strong>：费舍尔制的加时。第一手以及之后每走一步，都会把这个秒数加到剩余时间中。未用完的时间会累积。</li>
+                        </ul>
+                    </li>
+                    <li><strong>单独设置后手／上手用时</strong>：不勾选时只显示“双方”一行，其数值同时用于先后双方。勾选后变为“先手／下手”和“后手／上手”两行，可以分别设置各自的用时。</li>
+                    <li><strong>常用设置</strong>：点击“10分钟（超时判负）”“10分钟＋读秒30秒”“30分钟＋读秒60秒”“每手30秒”“5分钟＋加时5秒”按钮，可一次填入双方的用时和方式。点击后会取消勾选“单独设置后手／上手用时”，并勾选“超时判负”。</li>
+                    <li><strong>超时判负</strong>：勾选时，用完可用时间的一方超时判负。不勾选时，即使时间用完也可以继续对局。</li>
                 </ul>
+                <p class="guide-step-text">设置的用时也会显示在对话框下方“将以此条件开始”的提示栏中，例如“用时 10分钟＋读秒30秒”。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <a href="../../images/zh-cn/time-control/time-settings.png"><img src="../../images/zh-cn/time-control/time-settings.png" alt="对局对话框中的用时设置：先后共用持时 10 分钟、读秒 30 秒，并勾选了“超时判负”" width="958" height="344" loading="lazy"></a>
-                    <p class="screenshot-caption">用时设置：持时 10 分钟＋读秒 30 秒（双方共用）</p>
+                    <a href="../../images/zh-cn/time-control/time-settings.png"><img src="../../images/zh-cn/time-control/time-settings.png" alt="对局对话框的“用时规则”卡片：点击“10分钟＋读秒30秒”后，双方填入持时 10 分钟、读秒 30 秒，并勾选了“超时判负”" width="557" height="264" loading="lazy"></a>
+                    <p class="screenshot-caption">“用时规则”卡片：点击“10分钟＋读秒30秒”后（双方共用）</p>
                 </div>
             </div>
 
@@ -105,7 +112,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">读秒与加时只能选其一</span>
                 </div>
-                <p class="guide-step-text">先后双方使用同一种方式。在任一方的读秒中输入数值，双方的加时都会变为 0；输入加时，双方的读秒都会变为 0。对话框中的提示“双方使用相同的计时模式。设置读秒或加时会清除双方另一模式的数值。”就是这个意思。不能设置为先手读秒、后手加时。</p>
+                <p class="guide-step-text">先后双方使用同一种方式。方式在“基本时间用完后”中只能选一种；切换方式后，原方式的秒数对双方都会变为 0。不能设置为先手读秒、后手加时。</p>
                 <p class="guide-step-text">为先后设置不同的用时时，可以分别设置的也只是持时、读秒长度和加时长度，方式仍然相同。</p>
                 <p class="guide-step-text">先后用时不同的对局，对局信息和棋谱的“用时规则”会同时记录双方，例如“先手 10:00+30 / 后手 05:00+30”（让子对局为下手、上手）。引擎之间的连续对局中勾选“每局后交换先后手”时，用时也随引擎一起交换，各引擎每局都使用相同的用时。</p>
             </div>
@@ -223,7 +230,7 @@
                     <a href="../../images/zh-cn/time-control/engine-warning.png"><img src="../../images/zh-cn/time-control/engine-warning.png" alt="“用时规则”警告，说明有引擎参加的对局不能设为不限时及其原因" width="500" height="120" loading="lazy"></a>
                     <p class="screenshot-caption">有引擎参加的对局设为不限时并开始时显示的警告</p>
                 </div>
-                <p class="guide-step-text">第一次打开对局对话框时，时间全部为 0 秒；如果已注册引擎，后手／上手会设为该引擎。直接点击“开始对局”会显示这个警告，请先设置持时或读秒。设置的时间下次也会沿用。</p>
+                <p class="guide-step-text">第一次打开对局对话框时，时间全部为 0 秒；如果已注册引擎，后手／上手会设为该引擎。直接点击“开始对局”会显示这个警告，请先设置持时或读秒（点击“常用设置”中的按钮可一次填入）。设置的时间下次也会沿用。</p>
             </div>
 
         </div>

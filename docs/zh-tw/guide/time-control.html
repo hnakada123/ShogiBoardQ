@@ -86,17 +86,24 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">用時設定的項目</span>
                 </div>
-                <p class="guide-step-text">從選單「對局」→「對局…」開啟對局對話方塊，用時設定位於對話方塊中段。所有時間都是每位對局者各自的時間。</p>
+                <p class="guide-step-text">從選單「對局」→「對局…」開啟對局對話方塊，在左側的「用時規則」卡片中設定用時。所有時間都是每位對局者各自的時間。</p>
                 <ul class="guide-step-text">
-                    <li><strong>用時規則（持時）</strong>：整局可以使用的基本時間，以小時與分鐘指定。</li>
-                    <li><strong>讀秒</strong>：持時用完後，每一手可以使用的秒數。未用完的秒數不會留到下一手。</li>
-                    <li><strong>每手加時</strong>：費雪制的加時。第一手以及之後每走一步，都會把這個秒數加到剩餘時間中。未用完的時間會累積。</li>
-                    <li><strong>單獨設定後手／上手用時</strong>：不勾選時，左側的數值同時用於先後雙方（標題為「雙方共用用時規則」）。勾選後，可以在右側單獨設定後手／上手的用時，左側標題會變為「先手／下手用時規則」。</li>
-                    <li><strong>超時判負（位於「對局選項」中）</strong>：勾選時，用完可用時間的一方超時判負。不勾選時，即使時間用完也可以繼續對局。</li>
+                    <li><strong>持時</strong>：整局可以使用的基本時間，以小時與分鐘指定。</li>
+                    <li><strong>基本時間用完後</strong>：從「無」「讀秒」「每手加時」中選擇持時用完後的方式。持時旁邊只會顯示所選方式的秒數欄位。
+                        <ul>
+                            <li><strong>無</strong>：沒有讀秒與加時。持時用完即超時。</li>
+                            <li><strong>讀秒</strong>：持時用完後，每一手可以使用的秒數。未用完的秒數不會留到下一手。</li>
+                            <li><strong>每手加時</strong>：費雪制的加時。第一手以及之後每走一步，都會把這個秒數加到剩餘時間中。未用完的時間會累積。</li>
+                        </ul>
+                    </li>
+                    <li><strong>單獨設定後手／上手用時</strong>：不勾選時只顯示「雙方」一列，其數值同時用於先後雙方。勾選後會變成「先手／下手」與「後手／上手」兩列，可以分別設定各自的用時。</li>
+                    <li><strong>常用設定</strong>：按下「10分鐘（超時判負）」「10分鐘＋讀秒30秒」「30分鐘＋讀秒60秒」「每手30秒」「5分鐘＋加時5秒」按鈕，可一次填入雙方的用時與方式。按下後會取消勾選「單獨設定後手／上手用時」，並勾選「超時判負」。</li>
+                    <li><strong>超時判負</strong>：勾選時，用完可用時間的一方超時判負。不勾選時，即使時間用完也可以繼續對局。</li>
                 </ul>
+                <p class="guide-step-text">設定的用時也會顯示在對話方塊下方「將以此條件開始」的提示列中，例如「用時 10分鐘＋讀秒30秒」。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <a href="../../images/zh-tw/time-control/time-settings.png"><img src="../../images/zh-tw/time-control/time-settings.png" alt="對局對話方塊中的用時設定：先後共用持時 10 分鐘、讀秒 30 秒，並勾選了「超時判負」" width="958" height="344" loading="lazy"></a>
-                    <p class="screenshot-caption">用時設定：持時 10 分鐘＋讀秒 30 秒（雙方共用）</p>
+                    <a href="../../images/zh-tw/time-control/time-settings.png"><img src="../../images/zh-tw/time-control/time-settings.png" alt="對局對話方塊的「用時規則」卡片：按下「10分鐘＋讀秒30秒」後，雙方填入持時 10 分鐘、讀秒 30 秒，並勾選了「超時判負」" width="557" height="264" loading="lazy"></a>
+                    <p class="screenshot-caption">「用時規則」卡片：按下「10分鐘＋讀秒30秒」後（雙方共用）</p>
                 </div>
             </div>
 
@@ -105,7 +112,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">讀秒與加時只能擇一</span>
                 </div>
-                <p class="guide-step-text">先後雙方使用同一種方式。在任一方的讀秒中輸入數值，雙方的加時都會變為 0；輸入加時，雙方的讀秒都會變為 0。對話方塊中的提示「雙方使用相同的計時模式。設定讀秒或加時會清除雙方另一模式的數值。」就是這個意思。不能設定為先手讀秒、後手加時。</p>
+                <p class="guide-step-text">先後雙方使用同一種方式。方式在「基本時間用完後」中只能選一種；切換方式後，原方式的秒數對雙方都會變為 0。不能設定為先手讀秒、後手加時。</p>
                 <p class="guide-step-text">為先後設定不同的用時時，可以分別設定的也只是持時、讀秒長度與加時長度，方式仍然相同。</p>
                 <p class="guide-step-text">先後用時不同的對局，對局資訊和棋譜的「用時規則」會同時記錄雙方，例如「先手 10:00+30 / 後手 05:00+30」（讓子對局為下手、上手）。引擎之間的連續對局中勾選「每局後交換先後手」時，用時也會隨引擎一起交換，各引擎每局都使用相同的用時。</p>
             </div>
@@ -223,7 +230,7 @@
                     <a href="../../images/zh-tw/time-control/engine-warning.png"><img src="../../images/zh-tw/time-control/engine-warning.png" alt="「用時規則」警告，說明有引擎參加的對局不能設為不限時及其原因" width="500" height="120" loading="lazy"></a>
                     <p class="screenshot-caption">有引擎參加的對局設為不限時並開始時顯示的警告</p>
                 </div>
-                <p class="guide-step-text">第一次開啟對局對話方塊時，時間全部為 0 秒；如果已註冊引擎，後手／上手會設為該引擎。直接按下「開始對局」會顯示這個警告，請先設定持時或讀秒。設定的時間下次也會沿用。</p>
+                <p class="guide-step-text">第一次開啟對局對話方塊時，時間全部為 0 秒；如果已註冊引擎，後手／上手會設為該引擎。直接按下「開始對局」會顯示這個警告，請先設定持時或讀秒（按下「常用設定」中的按鈕可一次填入）。設定的時間下次也會沿用。</p>
             </div>
 
         </div>
