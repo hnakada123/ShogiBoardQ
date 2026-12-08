@@ -159,6 +159,8 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
 
     // ボタンスタイルを適用
     AppTheme::setRole(ui->restoreButton, AppTheme::Role::SecondaryAction);
+    // 「適用」は件数を足すと長くなるので、文字の大きさが変わったら幅を決め直す
+    ui->buttonBox->button(QDialogButtonBox::Ok)->installEventFilter(this);
 
     updateChangeState();
 
@@ -250,8 +252,26 @@ void ChangeEngineSettingsDialog::updateChangeState()
 
     ui->buttonBox->button(QDialogButtonBox::Ok)->setText(
         changes.isEmpty() ? tr("適用") : tr("適用（%1件）").arg(changes.size()));
+    fitApplyButton();
 
     DialogUtils::fitWrappedLabels(this);
+}
+
+void ChangeEngineSettingsDialog::fitApplyButton()
+{
+    // ボタンのスタイルシートの min-width は部品の最小の幅として入り、配置はそれより文の幅を優先しない。
+    // 件数を足した文がダイアログを縮めたときに切れないよう、文に要る幅を最小の幅にする
+    QPushButton* ok = ui->buttonBox->button(QDialogButtonBox::Ok);
+    ok->setMinimumWidth(ok->sizeHint().width());
+}
+
+bool ChangeEngineSettingsDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == ui->buttonBox->button(QDialogButtonBox::Ok) && event->type() == QEvent::FontChange) {
+        // ボタンが新しい書体で大きさを測り直した後に決める
+        QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::fitApplyButton);
+    }
+    return AppDialog::eventFilter(watched, event);
 }
 
 void ChangeEngineSettingsDialog::onOptionValuesChanged()

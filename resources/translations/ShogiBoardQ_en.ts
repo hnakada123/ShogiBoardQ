@@ -2154,12 +2154,12 @@ Author: %1</translation>
     <message>
         <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="68"/>
         <source>「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。</source>
-        <translation>These options were changed by the “%1” recommendation. Press Apply to save them.</translation>
+        <translation>Changed by the “%1” recommendation. Press Apply to save.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="72"/>
         <source>既定値に戻した項目です。「適用」を押すと保存されます。</source>
-        <translation>These options were reset to their defaults. Press Apply to save them.</translation>
+        <translation>Reset to the defaults. Press Apply to save.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="74"/>
@@ -5492,12 +5492,12 @@ Discard changes and move?</translation>
     <message>
         <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="107"/>
         <source>%1コア / %2スレッド</source>
-        <translation>%1 cores / %2 threads</translation>
+        <translation>Cores: %1 / Threads: %2</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="108"/>
         <source>%1スレッド</source>
-        <translation>%1 threads</translation>
+        <translation>Threads: %1</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="109"/>
@@ -5557,7 +5557,7 @@ Discard changes and move?</translation>
     <message>
         <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="255"/>
         <source>「%1」を適用（%2項目を変更）</source>
-        <translation>Apply “%1” (changes %2 options)</translation>
+        <translation>Apply “%1” (changes: %2)</translation>
     </message>
 </context>
 <context>

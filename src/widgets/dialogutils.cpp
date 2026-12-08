@@ -186,6 +186,22 @@ void refreshLayouts(QWidget* root)
     for (QWidget* host : hosts) QCoreApplication::removePostedEvents(host, QEvent::LayoutRequest);
 }
 
+namespace {
+/// fitWrappedLabels が最小の高さを決めたときのラベルの幅
+constexpr const char* kFittedWidthProperty = "sbqFittedWidth";
+
+/// 今の幅で文に要る高さ。QLabel::heightForWidth は最小の高さより低い値を返さないので、前に最小の高さを
+/// 決めたときから幅が変わったラベルは、決めた最小の高さをいったん外して測る（広げたときに、狭い幅で
+/// 増えた行の分の高さが残らない）。ほかで最小の高さを決めたラベルは外さない
+int wrappedHeightForWidth(QLabel* label)
+{
+    const QVariant fittedWidth = label->property(kFittedWidthProperty);
+    if (label->minimumHeight() > 0 && fittedWidth.isValid() && fittedWidth.toInt() != label->width())
+        label->setMinimumHeight(0);
+    return qMax(0, label->heightForWidth(label->width()));
+}
+} // namespace
+
 void fitWrappedLabels(QWidget* dialog)
 {
     // 表示前の仮の幅で折り返しを計算すると、不要な最小高さが残る。
@@ -198,11 +214,15 @@ void fitWrappedLabels(QWidget* dialog)
     const auto labels = dialog->findChildren<QLabel*>();
     for (auto* label : labels) {
         if (label->window() != dialog->window() || !label->wordWrap() || !label->isVisibleTo(dialog)) continue;
-        const int needed = qMax(0, label->heightForWidth(label->width()));
-        if (label->minimumHeight() != needed) {
-            label->setMinimumHeight(needed);
-            changedLabels.append(label);
+        const int previous = label->minimumHeight();
+        const int needed = wrappedHeightForWidth(label);
+        label->setProperty(kFittedWidthProperty, label->width());
+        if (needed == previous) {
+            if (label->minimumHeight() != previous) label->setMinimumHeight(previous);   // 測るために外した高さを戻す
+            continue;
         }
+        label->setMinimumHeight(needed);
+        changedLabels.append(label);
     }
     if (changedLabels.isEmpty()) return;
     // 高さが変わったラベルの祖先を子→親で同期更新し（QTabWidget 等の独自コンテナも含む）、最小サイズを確定する

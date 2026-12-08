@@ -55,9 +55,12 @@ EngineSettingsChangesBar::EngineSettingsChangesBar(const QStringList& optionName
     layout->setContentsMargins(12, 8, 12, 8);
     layout->setSpacing(6);
 
-    // 1行目: 件数・注意と危険の件数・操作
+    // 1行目: 件数・注意と危険の件数（狭いときは件数の札を折り返す）と、右端の操作
     auto* header = new QHBoxLayout;
     header->setSpacing(8);
+    auto* summary = new QWidget(this);
+    auto* summaryFlow = new FlowLayout(summary, 0, 8, 4);
+    summaryFlow->setCenterLines(true);
     m_title->setObjectName(QStringLiteral("changesTitle"));
     m_title->setTextFormat(Qt::PlainText);
     AppTheme::setRole(m_title, AppTheme::Role::AccentBoldText);
@@ -71,12 +74,12 @@ EngineSettingsChangesBar::EngineSettingsChangesBar(const QStringList& optionName
     m_revertAll->setObjectName(QStringLiteral("revertAllChangesButton"));
     m_revertAll->setAutoDefault(false);
     AppTheme::setRole(m_revertAll, AppTheme::Role::PanelToolPadded);
-    header->addWidget(m_title);
-    header->addWidget(m_danger);
-    header->addWidget(m_caution);
-    header->addStretch(1);
-    header->addWidget(m_onlyChanged);
-    header->addWidget(m_revertAll);
+    summaryFlow->addWidget(m_title);
+    summaryFlow->addWidget(m_danger);
+    summaryFlow->addWidget(m_caution);
+    header->addWidget(summary, 1, Qt::AlignVCenter);
+    header->addWidget(m_onlyChanged, 0, Qt::AlignVCenter);
+    header->addWidget(m_revertAll, 0, Qt::AlignVCenter);
     layout->addLayout(header);
 
     // 2行目: 案内の文

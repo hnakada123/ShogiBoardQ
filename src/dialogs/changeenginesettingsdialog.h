@@ -69,6 +69,8 @@ private:
     /// 行がスクロールの領域に見えていなければ、区分の見出しも見える位置まで送る
     void scrollToRow(QWidget* row);
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
     // エンジンオプションに基づいてUIコンポーネントを作成して配置する。
     void createOptionWidgets();
 
@@ -81,6 +83,7 @@ private slots:
     void onRevertAll();
     void onOnlyChangedToggled(bool checked);
     void onShowOption(const QString& optionName);
+    void fitApplyButton();
 };
 
 #endif // CHANGEENGINESETTINGSDIALOG_H

@@ -4,6 +4,8 @@
 #include "flowlayout.h"
 #include <QWidget>
 
+#include <utility>
+
 FlowLayout::FlowLayout(QWidget *parent, int margin, int hSpacing, int vSpacing)
     : QLayout(parent), m_hSpace(hSpacing), m_vSpace(vSpacing)
 {
@@ -110,6 +112,13 @@ void FlowLayout::setUniformColumns(bool uniform)
     invalidate();
 }
 
+void FlowLayout::setCenterLines(bool center)
+{
+    if (m_centerLines == center) return;
+    m_centerLines = center;
+    invalidate();
+}
+
 int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
 {
     if (m_uniformColumns) return doUniformLayout(rect, testOnly);
@@ -119,6 +128,19 @@ int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
     int x = effectiveRect.x();
     int y = effectiveRect.y();
     int lineHeight = 0;
+
+    // 行の高さが決まってから置く（縦の中央にそろえるときは行の高さが要る）
+    QList<std::pair<QLayoutItem *, int>> line;
+    const auto placeLine = [this, testOnly, &line](int lineY, int height) {
+        if (!testOnly) {
+            for (const auto &[lineItem, itemX] : std::as_const(line)) {
+                const QSize size = lineItem->sizeHint();
+                const int offset = m_centerLines ? (height - size.height()) / 2 : 0;
+                lineItem->setGeometry(QRect(QPoint(itemX, lineY + offset), size));
+            }
+        }
+        line.clear();
+    };
 
     for (QLayoutItem *item : std::as_const(m_itemList)) {
         if (item->isEmpty()) continue;
@@ -134,18 +156,18 @@ int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
 
         int nextX = x + item->sizeHint().width() + spaceX;
         if (nextX - spaceX > effectiveRect.right() && lineHeight > 0) {
+            placeLine(y, lineHeight);
             x = effectiveRect.x();
             y = y + lineHeight + spaceY;
             nextX = x + item->sizeHint().width() + spaceX;
             lineHeight = 0;
         }
 
-        if (!testOnly)
-            item->setGeometry(QRect(QPoint(x, y), item->sizeHint()));
-
+        line.append({item, x});
         x = nextX;
         lineHeight = qMax(lineHeight, item->sizeHint().height());
     }
+    placeLine(y, lineHeight);
     return y + lineHeight - rect.y() + bottom;
 }
 

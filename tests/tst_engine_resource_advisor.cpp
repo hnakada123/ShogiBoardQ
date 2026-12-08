@@ -669,6 +669,42 @@ private slots:
         QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("recommendationPreviewLabel"))->isVisible());
     }
 
+    void dialogFitsTextAfterNarrowingAndWidening()
+    {
+        const QList<EngineOption> options = {
+            makeSpin(QStringLiteral("Threads"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("1")),
+            makeSpin(QStringLiteral("USI_Hash"), QStringLiteral("16"), QStringLiteral("1"), QStringLiteral("65536"), QStringLiteral("16")),
+        };
+        EngineProfileStore::saveOptions(m_engineName, options);
+        const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("Ryzen Test"), true};
+        ChangeEngineSettingsDialog dialog(engine(), spec);
+        dialog.resize(800, 800);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        // 危険の文と帯の案内が出て、「適用」に件数が付く
+        dialog.findChild<LongLongSpinBox*>(QStringLiteral("Threads"))->setSpinBoxValue(16);
+        auto* warning = dialog.findChild<QLabel*>(QStringLiteral("Threads_warningLabel"));
+        auto* message = dialog.findChild<QLabel*>(QStringLiteral("changesMessage"));
+        QPushButton* okButton = dialog.findChild<QDialogButtonBox*>(QStringLiteral("buttonBox"))->button(QDialogButtonBox::Ok);
+        QVERIFY(warning && message && okButton);
+        QTest::qWait(50);
+        const int wideWarning = warning->height();
+        const int wideMessage = message->height();
+
+        // 狭くすると文が折り返して高くなり、件数を足した「適用」は切れない
+        // （ボタンのスタイルシートの min-width が部品の最小の幅になり、文の幅より優先される）
+        dialog.resize(400, 800);
+        QTRY_VERIFY(message->height() > wideMessage);
+        QVERIFY(warning->height() > wideWarning);
+        QVERIFY(okButton->width() >= okButton->sizeHint().width());
+
+        // 広げ直すと、折り返しで増えた高さが残らない（QLabel::heightForWidth は最小の高さより低い値を返さない）
+        dialog.resize(800, 800);
+        QTRY_COMPARE(message->height(), wideMessage);
+        QTRY_COMPARE(warning->height(), wideWarning);
+    }
+
     void dialogWithoutManagedOptionsShowsGuidance()
     {
         const QList<EngineOption> options = {

@@ -38,6 +38,10 @@ public:
     void setUniformColumns(bool uniform);
     bool uniformColumns() const { return m_uniformColumns; }
 
+    /// 1行の中で、高さの違う項目を縦の中央にそろえる（既定の false は上端にそろえる）。
+    /// 文字のラベルと余白の付いた札を同じ行に並べるときに使う
+    void setCenterLines(bool center);
+
 private:
     int doLayout(const QRect &rect, bool testOnly) const;
     int doUniformLayout(const QRect &rect, bool testOnly) const;
@@ -47,6 +51,7 @@ private:
     int m_hSpace;
     int m_vSpace;
     bool m_uniformColumns = false;
+    bool m_centerLines = false;
 };
 
 #endif // FLOWLAYOUT_H
