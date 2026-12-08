@@ -11,9 +11,11 @@
 #include "josekiplayoptionsdialog.h"
 #include "matchautosave.h"
 #include "playersetupwidget.h"
-#include "timecontroleditor.h"
+#include "timecontrolpanel.h"
 #include <QCoreApplication>
+#include <QFile>
 #include <QFileDialog>
+#include <QIcon>
 #include <QStandardPaths>
 #include <QTimer>
 #include <utility>
@@ -39,6 +41,14 @@ std::optional<JishogiCalculator::Rule> jishogiRuleAt(int index)
     default: return std::nullopt;
     }
 }
+
+/// 見出しのラベルを太字にする
+void makeBold(QLabel* label)
+{
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+}
 } // namespace
 
 // ============================================================
@@ -50,26 +60,14 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     , ui(std::make_unique<Ui::StartGameDialog>())
 {
     ui->setupUi(this);
-    // スクロール位置にかかわらず文字サイズを戻せるよう、操作を固定フッターへ移す。
-    ui->utilityLayout->removeWidget(ui->pushButtonFontSizeDown);
-    ui->utilityLayout->removeWidget(ui->pushButtonFontSizeUp);
-    ui->pushButtonFontSizeDown->setParent(this);
-    ui->pushButtonFontSizeUp->setParent(this);
-    ui->buttonLayout->insertWidget(0, ui->pushButtonFontSizeUp);
-    ui->buttonLayout->insertWidget(0, ui->pushButtonFontSizeDown);
 
     buildPlayerSections();
     populateStartingPositions();
     bindSettings();
+    applyAppearance();
     // 縮めたときに右の列（後手の対局者・定跡の欄）を横のスクロールの裏に隠さず、ダイアログの最小の幅に欄の最小の
     // 幅を数えさせる（縦は、小さな画面でも決定ボタンが見えるようスクロールさせる）
     DialogUtils::fitScrollAreaWidth(ui->scrollArea);
-
-    // ボタンの役割を設定
-    AppTheme::setRole(ui->pushButtonSwapSides, AppTheme::Role::SecondaryAction);
-    AppTheme::setRole(ui->pushButtonSaveSettingsOnly, AppTheme::Role::SecondaryAction);
-    AppTheme::setRole(ui->pushButtonResetToDefault, AppTheme::Role::DangerAction);
-    AppTheme::setRole(ui->pushButtonSelectKifuDir, AppTheme::Role::SecondaryAction);
 
     // 補助操作でEnterの既定動作が変わらないよう、開始ボタンを明示する。
     const auto buttons = findChildren<QPushButton*>();
@@ -92,29 +90,61 @@ StartGameDialog::StartGameDialog(QWidget *parent)
 
     loadGameSettings();
     connectSignalsAndSlots();
-    updateTimeSettingsTitle();
     updateKifuSaveEnabled();
+    updatePlayerKinds();
+    updateSummary();
 }
 
 StartGameDialog::~StartGameDialog() = default;
 
 void StartGameDialog::buildPlayerSections()
 {
-    const std::array<QGroupBox*, 2> playerGroups{ui->groupBox, ui->groupBox_2};
-    const std::array<QGroupBox*, 2> timeGroups{ui->groupBox_7, ui->groupBoxSecondPlayerTimeSettings};
+    const std::array<QFrame*, 2> playerCards{ui->frameFirstPlayer, ui->frameSecondPlayer};
     const std::array<const Saved::Player*, 2> saved{&Saved::player1, &Saved::player2};
     for (std::size_t i = 0; i < 2; ++i) {
         const int side = static_cast<int>(i) + 1;
-        m_players[i] = new PlayerSetupWidget(side, *saved[i], playerGroups[i]);
-        playerGroups[i]->layout()->addWidget(m_players[i]);
-        m_times[i] = new TimeControlEditor(side, timeGroups[i]);
-        timeGroups[i]->layout()->addWidget(m_times[i]);
+        m_players[i] = new PlayerSetupWidget(side, *saved[i], playerCards[i]);
+        playerCards[i]->layout()->addWidget(m_players[i]);
     }
-    // 対局者・時間の欄は .ui の後の部品より前に Tab で回る
-    QWidget::setTabOrder(m_players[1], m_times[0]);
-    QWidget::setTabOrder(m_times[0], ui->groupBoxSecondPlayerTimeSettings);
-    QWidget::setTabOrder(ui->groupBoxSecondPlayerTimeSettings, m_times[1]);
-    QWidget::setTabOrder(m_times[1], ui->comboBoxStartingPosition);
+    m_timePanel = new TimeControlPanel(ui->frameTime);
+    ui->frameTime->layout()->addWidget(m_timePanel);
+    // 先手の欄・入れ替え・後手の欄・持ち時間の順に Tab で回り、その後は .ui の順
+    QWidget::setTabOrder(m_players[0], ui->pushButtonSwapSides);
+    QWidget::setTabOrder(ui->pushButtonSwapSides, m_players[1]);
+    QWidget::setTabOrder(m_players[1], m_timePanel);
+    QWidget::setTabOrder(m_timePanel, ui->comboBoxStartingPosition);
+}
+
+void StartGameDialog::applyAppearance()
+{
+    // 対局者・持ち時間・対局条件・棋譜の保存は白地のカードにする
+    for (QFrame* card : {ui->frameFirstPlayer, ui->frameSecondPlayer, ui->frameTime, ui->frameConditions,
+                         ui->frameKifuSave}) {
+        AppTheme::setRole(card, AppTheme::Role::PlainBox);
+    }
+    for (QLabel* heading : {ui->labelPlayersHeading, ui->labelFirstPlayerTitle, ui->labelSecondPlayerTitle,
+                            ui->labelConditionsHeading, ui->labelKifuSaveHeading, ui->labelConsecutiveGames}) {
+        makeBold(heading);
+    }
+    AppTheme::setRole(ui->labelSwapSides, AppTheme::Role::MutedText);
+    AppTheme::setRole(ui->labelConsecutiveHint, AppTheme::Role::MutedText);
+
+    // 先後の入れ替えは、2人の対局者の欄の間に置く
+    // アイコンはアプリのリソースにある（リソースを含めないテストでは読まない）
+    const QString swapIcon = QStringLiteral(":/images/actions/swapSides.svg");
+    if (QFile::exists(swapIcon)) ui->pushButtonSwapSides->setIcon(QIcon(swapIcon));
+    ui->pushButtonSwapSides->setIconSize(QSize(20, 20));
+    ui->labelSwapSides->setBuddy(ui->pushButtonSwapSides);
+
+    // 「初期設定に戻す」は欄を戻すだけ（保存は「対局開始」・「設定のみ保存」）なので目立たせない
+    AppTheme::setRole(ui->pushButtonSwapSides, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->pushButtonSaveSettingsOnly, AppTheme::Role::SecondaryAction);
+    AppTheme::setRole(ui->pushButtonResetToDefault, AppTheme::Role::LinkAction);
+    AppTheme::setRole(ui->pushButtonSelectKifuDir, AppTheme::Role::SecondaryAction);
+
+    // 対局者名・エンジン名は外から来た文字列なので、帯の文は HTML を逃がしてから入れる（updateSummary）
+    ui->labelStartSummary->setTextFormat(Qt::RichText);
+    AppTheme::setRole(ui->labelStartSummary, AppTheme::Role::InfoBanner);
 }
 
 void StartGameDialog::populateStartingPositions()
@@ -129,13 +159,13 @@ void StartGameDialog::populateStartingPositions()
 
 void StartGameDialog::bindSettings()
 {
-    m_form.add(ui->groupBoxSecondPlayerTimeSettings, Saved::separateSecondPlayerTime);
+    m_form.add(m_timePanel->separateBox(), Saved::separateSecondPlayerTime);
     m_form.add(ui->spinBoxMaxMoves, Saved::maxMoves);
     m_form.add(ui->spinBoxConsecutiveGames, Saved::consecutiveGames);
     m_form.add(ui->checkBoxShowHumanInFront, Saved::showHumanInFront);
     m_form.add(ui->checkBoxAutoSaveKifu, Saved::autoSaveKifu);
     m_form.add(ui->lineEditKifuSaveDir, Saved::kifuSaveDir, &defaultKifuSaveDir);
-    m_form.add(ui->checkBoxLoseOnTimeOut, Saved::loseOnTimeout);
+    m_form.add(m_timePanel->loseOnTimeoutBox(), Saved::loseOnTimeout);
     m_form.add(ui->checkBoxSwitchTurnEachGame, Saved::switchTurnEachGame);
     m_form.add(ui->comboBoxJishogi, Saved::jishogiRule);
 }
@@ -150,6 +180,8 @@ void StartGameDialog::connectSignalsAndSlots()
     for (PlayerSetupWidget* player : m_players) {
         connect(player, &PlayerSetupWidget::engineSettingsRequested, this, &StartGameDialog::showEngineSettingsDialog);
         connect(player, &PlayerSetupWidget::kindChanged, this, &StartGameDialog::updateConsecutiveGamesEnabled);
+        connect(player, &PlayerSetupWidget::kindChanged, this, &StartGameDialog::updatePlayerKinds);
+        connect(player, &PlayerSetupWidget::choiceChanged, this, &StartGameDialog::updateSummary);
         connect(player, &PlayerSetupWidget::josekiConditionsRequested,
                 this, &StartGameDialog::showJosekiConditionsDialog);
     }
@@ -161,19 +193,14 @@ void StartGameDialog::connectSignalsAndSlots()
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &StartGameDialog::onStartRequested);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &StartGameDialog::reject);
 
-    // 秒読みと加算は両者で同じ方式にする（一方に値が入ると、両者のもう一方を0にする）
-    TimeControlEditor* firstTime = m_times.front();
-    TimeControlEditor* secondTime = m_times.back();
-    connect(firstTime, &TimeControlEditor::byoyomiEntered, secondTime, &TimeControlEditor::clearIncrement);
-    connect(secondTime, &TimeControlEditor::byoyomiEntered, firstTime, &TimeControlEditor::clearIncrement);
-    connect(firstTime, &TimeControlEditor::incrementEntered, secondTime, &TimeControlEditor::clearByoyomi);
-    connect(secondTime, &TimeControlEditor::incrementEntered, firstTime, &TimeControlEditor::clearByoyomi);
+    // 下の帯の文は、対局者・持ち時間・開始局面・最大手数が変わるたびに合わせる
+    connect(m_timePanel, &TimeControlPanel::changed, this, &StartGameDialog::updateSummary);
+    connect(ui->comboBoxStartingPosition, &QComboBox::currentIndexChanged, this, &StartGameDialog::updateSummary);
+    connect(ui->spinBoxMaxMoves, &QSpinBox::valueChanged, this, &StartGameDialog::updateSummary);
 
     // 棋譜保存先ディレクトリ選択
     connect(ui->pushButtonSelectKifuDir, &QPushButton::clicked, this, &StartGameDialog::onSelectKifuDirClicked);
     connect(ui->checkBoxAutoSaveKifu, &QCheckBox::toggled, this, &StartGameDialog::updateKifuSaveEnabled);
-    connect(ui->groupBoxSecondPlayerTimeSettings, &QGroupBox::toggled,
-            this, &StartGameDialog::updateTimeSettingsTitle);
     connect(ui->spinBoxConsecutiveGames, QOverload<int>::of(&QSpinBox::valueChanged),
             this, &StartGameDialog::updateConsecutiveGamesEnabled);
 }
@@ -192,12 +219,8 @@ void StartGameDialog::swapSides()
     m_players[0]->setJosekiOptions(m_players[1]->josekiOptions());
     m_players[1]->setJosekiOptions(firstJoseki);
 
-    // 「後手に異なる時間を設定」が有効な場合のみ持ち時間も入れ替え
-    if (ui->groupBoxSecondPlayerTimeSettings->isChecked()) {
-        const TimeControlSide firstTime = m_times[0]->value();
-        m_times[0]->setValue(m_times[1]->value());
-        m_times[1]->setValue(firstTime);
-    }
+    // 「後手に別の時間」がある場合のみ持ち時間も入れ替え
+    m_timePanel->swapSides();
 }
 
 // ============================================================
@@ -213,8 +236,8 @@ void StartGameDialog::showJosekiConditionsDialog(int side)
 {
     PlayerSetupWidget* player = m_players.at(side == 2 ? 1 : 0);
     // 題名は対局者の欄の見出し（先手・後手、駒落ちなら下手・上手）を使う
-    const QGroupBox* group = side == 2 ? ui->groupBox_2 : ui->groupBox;
-    JosekiPlayOptionsDialog dialog(player->josekiOptions(), tr("%1の定跡の条件").arg(group->title()), this);
+    const QLabel* title = side == 2 ? ui->labelSecondPlayerTitle : ui->labelFirstPlayerTitle;
+    JosekiPlayOptionsDialog dialog(player->josekiOptions(), tr("%1の定跡の条件").arg(title->text()), this);
     if (dialog.exec() == QDialog::Accepted) player->setJosekiOptions(dialog.options());
 }
 
@@ -235,13 +258,12 @@ void StartGameDialog::forceCurrentPositionSelection()
 StartGameDialogData StartGameDialog::data() const
 {
     StartGameDialogData data;
-    const bool separate = ui->groupBoxSecondPlayerTimeSettings->isChecked();
     for (std::size_t i = 0; i < 2; ++i) {
         data.players[i] = m_players[i]->choice();
-        // 「後手に異なる時間を設定」がなければ先手と同じ
-        data.players[i].time = m_times[separate ? i : std::size_t{0}]->value();
+        // 「後手に別の時間」がなければ先手と同じ
+        data.players[i].time = m_timePanel->value(static_cast<int>(i));
     }
-    data.isLoseOnTimeout = ui->checkBoxLoseOnTimeOut->isChecked();
+    data.isLoseOnTimeout = m_timePanel->loseOnTimeoutBox()->isChecked();
 
     const int position = ui->comboBoxStartingPosition->currentData().toInt();
     data.startingHandicap = position == kCurrentPosition ? nullptr : &Handicaps::kAll[position];
@@ -283,7 +305,9 @@ void StartGameDialog::updateConsecutiveGamesEnabled()
     const bool enableConsecutive = m_players[0]->isEngine() && m_players[1]->isEngine();
 
     ui->spinBoxConsecutiveGames->setEnabled(enableConsecutive);
-    ui->label_19->setEnabled(enableConsecutive);
+    ui->labelConsecutiveGames->setEnabled(enableConsecutive);
+    // 使えないときは、使える条件を見出しの横に出す
+    ui->labelConsecutiveHint->setVisible(!enableConsecutive);
 
     // 人間が含まれる場合は連続対局数を1に固定
     if (!enableConsecutive) {
@@ -300,10 +324,54 @@ void StartGameDialog::updateKifuSaveEnabled()
     ui->pushButtonSelectKifuDir->setEnabled(enabled);
 }
 
-void StartGameDialog::updateTimeSettingsTitle()
+void StartGameDialog::updatePlayerKinds()
 {
-    ui->groupBox_7->setTitle(ui->groupBoxSecondPlayerTimeSettings->isChecked()
-                                ? tr("先手／下手の時間設定") : tr("共通の時間設定"));
+    const std::array<QLabel*, 2> badges{ui->labelFirstPlayerKind, ui->labelSecondPlayerKind};
+    for (std::size_t i = 0; i < 2; ++i) {
+        const bool engine = m_players[i]->isEngine();
+        badges[i]->setText(engine ? tr("エンジン") : tr("人間"));
+        AppTheme::setRole(badges[i], engine ? AppTheme::Role::EnginePill : AppTheme::Role::HumanPill);
+    }
+}
+
+void StartGameDialog::updateSummary()
+{
+    // 駒落ちの開始局面なら下手・上手と呼ぶ（「現在の局面」と平手は先手・後手）
+    const int position = ui->comboBoxStartingPosition->currentData().toInt();
+    const bool handicap = position > 0;
+    const std::array<QString, 2> sides{handicap ? tr("下手") : tr("先手"), handicap ? tr("上手") : tr("後手")};
+
+    std::array<QString, 2> players;
+    for (std::size_t i = 0; i < 2; ++i) {
+        const PlayerChoice choice = m_players[i]->choice();
+        const QString name = choice.isEngine() ? choice.engine.name : choice.humanName.trimmed();
+        const QString kind = choice.isEngine() ? tr("エンジン") : tr("人間");
+        players[i] = name.isEmpty()
+            ? tr("%1（%2）").arg(sides[i], kind)
+            : tr("%1 <b>%2</b>（%3）").arg(sides[i], name.toHtmlEscaped(), kind);
+    }
+
+    QString time;
+    const TimeControlSide first = m_timePanel->value(0);
+    const TimeControlSide second = m_timePanel->value(1);
+    if (!first.hasLimit() && !second.hasLimit()) {
+        time = tr("時間無制限");
+    } else if (m_timePanel->isSeparate()) {
+        time = tr("持ち時間 %1 %2 ／ %3 %4")
+                   .arg(sides[0], TimeControlPanel::describe(first), sides[1], TimeControlPanel::describe(second));
+    } else {
+        time = tr("持ち時間 %1").arg(TimeControlPanel::describe(first));
+    }
+
+    const int maxMoves = ui->spinBoxMaxMoves->value();
+    const QStringList parts{
+        tr("%1 対 %2").arg(players[0], players[1]),
+        time.toHtmlEscaped(),
+        ui->comboBoxStartingPosition->currentText().toHtmlEscaped(),
+        maxMoves > 0 ? tr("最大%1手").arg(maxMoves) : tr("手数の上限なし"),
+    };
+    DialogUtils::setWrappedText(ui->labelStartSummary,
+                                tr("<b>この条件で始めます</b>　%1").arg(parts.join(tr("　・　"))));
 }
 
 void StartGameDialog::saveSettingsOnly()
@@ -342,7 +410,8 @@ void StartGameDialog::saveGameSettings()
     const std::array<const Saved::Player*, 2> saved{&Saved::player1, &Saved::player2};
     for (std::size_t i = 0; i < 2; ++i) {
         m_players[i]->save();
-        saved[i]->setTime(m_times[i]->value());
+        // 隠れている後手の行も、その行の値を保存する（「後手に別の時間」を付け直したときに戻る）
+        saved[i]->setTime(m_timePanel->rowValue(static_cast<int>(i)));
     }
     // 開始局面は手合割の名前で保存する（「現在の局面」は空）
     const int position = ui->comboBoxStartingPosition->currentData().toInt();
@@ -352,9 +421,9 @@ void StartGameDialog::saveGameSettings()
 
 void StartGameDialog::loadGameSettings()
 {
-    const std::array<const Saved::Player*, 2> saved{&Saved::player1, &Saved::player2};
-    for (std::size_t i = 0; i < 2; ++i) m_times[i]->setValue(saved[i]->time());
+    // 「後手に別の時間」を読んでから時間を入れる（方式は、隠れている後手の行の値では決めない）
     m_form.load();
+    m_timePanel->setValues(Saved::player1.time(), Saved::player2.time());
 
     // 開始局面: 手合割（nullptr は現在の局面）
     const Handicaps::Handicap* handicap = Saved::startingPosition();
@@ -369,9 +438,8 @@ void StartGameDialog::resetSettingsToDefault()
     // 先手は人間、後手は先頭の登録エンジン（無ければ人間）
     m_players[0]->reset(false);
     m_players[1]->reset(true);
-    m_times[0]->setValue(Saved::player1.defaultTime());
-    m_times[1]->setValue(Saved::player2.defaultTime());
     m_form.reset();
+    m_timePanel->setValues(Saved::player1.defaultTime(), Saved::player2.defaultTime());
     // 開始局面は平手
     ui->comboBoxStartingPosition->setCurrentIndex(1);
 }

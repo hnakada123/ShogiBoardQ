@@ -132,11 +132,14 @@ async def test_colors_sound_groups_and_language(coverage_env):
         await ui.click("OK", sound)
 
         game = await ui.open("actionStartGame", "StartGameDialog")
-        await ui.call("set_widget_value", target=game, widget="groupBoxSecondPlayerTimeSettings", value=True)
+        await ui.call("set_widget_value", target=game, widget="checkBoxSeparateSecondPlayerTime", value=True)
+        # 秒読みの欄は「持ち時間の後」で秒読みを選んだときだけ出る
+        await ui.error("set_widget_value", target=game, widget="byoyomiSec2", value=17)
+        await ui.call("click_widget", target=game, widget="timeMethodByoyomi")
         await ui.call("set_widget_value", target=game, widget="byoyomiSec2", value=17)
-        assert (await ui.read("groupBoxSecondPlayerTimeSettings", game))["checked"]
+        assert (await ui.read("checkBoxSeparateSecondPlayerTime", game))["checked"]
         assert (await ui.read("byoyomiSec2", game))["value"] == 17
-        await ui.call("set_widget_value", target=game, widget="groupBoxSecondPlayerTimeSettings", value=False)
+        await ui.call("set_widget_value", target=game, widget="checkBoxSeparateSecondPlayerTime", value=False)
         await ui.error("set_widget_value", target=game, widget="byoyomiSec2", value=19)
         await ui.close(game)
         await ui.call("trigger_action", name="actionLanguageEnglish")

@@ -110,7 +110,7 @@ Windows・macOS の PC で、次の順に行う。2台の作業は別々の日�
    widget.setValue {"target":"StartGameDialog","widget":"comboBoxPlayer2","value":1}    後手は Hayanagi
    widget.setValue {"target":"StartGameDialog","widget":"basicTimeHour1","value":0}
    widget.setValue {"target":"StartGameDialog","widget":"basicTimeMinutes1","value":10}
-   widget.setValue {"target":"StartGameDialog","widget":"byoyomiSec1","value":0}
+   widget.click    {"target":"StartGameDialog","widget":"timeMethodNone"}             持ち時間の後は「なし」（秒読み・加算は0）
    dialog.clickButton {"target":"StartGameDialog","text":"対局開始"}
    ```
 

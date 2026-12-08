@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1000</width>
-    <height>580</height>
+    <height>700</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -49,12 +49,12 @@
         <x>0</x>
         <y>0</y>
         <width>980</width>
-        <height>520</height>
+        <height>640</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="scrollLayout">
        <property name="spacing">
-        <number>8</number>
+        <number>10</number>
        </property>
        <property name="leftMargin">
         <number>0</number>
@@ -69,231 +69,431 @@
         <number>0</number>
        </property>
        <item>
-        <layout class="QHBoxLayout" name="playerLayout" stretch="1,1">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <item>
-          <widget class="QGroupBox" name="groupBox">
-           <property name="title">
-            <string>先手／下手</string>
-           </property>
-           <layout class="QVBoxLayout" name="playerSetupLayout1" />
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="groupBox_2">
-           <property name="title">
-            <string>後手／上手</string>
-           </property>
-           <layout class="QVBoxLayout" name="playerSetupLayout2" />
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="timeSettingsLayout" stretch="1,1">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <item>
-          <widget class="QGroupBox" name="groupBox_7">
-           <layout class="QVBoxLayout" name="timeEditorLayout1" />
-           <property name="title">
-            <string>共通の時間設定</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="groupBoxSecondPlayerTimeSettings">
-           <property name="checkable">
-            <bool>true</bool>
-           </property>
-           <property name="checked">
-            <bool>false</bool>
-           </property>
-           <layout class="QVBoxLayout" name="timeEditorLayout2" />
-           <property name="title">
-            <string>後手／上手に異なる時間を設定</string>
-           </property>
-           <property name="toolTip">
-            <string>チェックを外すと、両者に共通の時間設定を使います。</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <widget class="QLabel" name="labelTimeNote">
+        <widget class="QLabel" name="labelPlayersHeading">
          <property name="text">
-          <string>秒読みと加算は両者とも同じ方式です。一方を設定すると、もう一方は両者とも0になります。</string>
-         </property>
-         <property name="wordWrap">
-          <bool>true</bool>
+          <string>対局者</string>
          </property>
         </widget>
        </item>
        <item>
-        <widget class="QGroupBox" name="groupBox_5">
-         <property name="title">
-          <string>対局条件</string>
+        <layout class="QHBoxLayout" name="playerLayout" stretch="1,0,1">
+         <property name="spacing">
+          <number>8</number>
          </property>
-         <layout class="QGridLayout" name="gameConditionsGrid" columnstretch="0,1,2">
-          <property name="horizontalSpacing">
+         <item>
+          <widget class="QFrame" name="frameFirstPlayer">
+           <layout class="QVBoxLayout" name="firstPlayerLayout">
+            <property name="spacing">
+             <number>8</number>
+            </property>
+            <property name="leftMargin">
+             <number>12</number>
+            </property>
+            <property name="topMargin">
+             <number>10</number>
+            </property>
+            <property name="rightMargin">
+             <number>12</number>
+            </property>
+            <property name="bottomMargin">
+             <number>12</number>
+            </property>
+            <item>
+             <layout class="QHBoxLayout" name="firstPlayerHeader">
+              <property name="spacing">
+               <number>6</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="labelFirstPlayerMark">
+                <property name="text">
+                 <string notr="true">▲</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="labelFirstPlayerTitle">
+                <property name="text">
+                 <string>先手／下手</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="firstPlayerHeaderSpacer">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="labelFirstPlayerKind"/>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <layout class="QVBoxLayout" name="swapLayout">
+           <property name="spacing">
+            <number>4</number>
+           </property>
+           <item>
+            <spacer name="swapTopSpacer">
+             <property name="orientation">
+              <enum>Qt::Orientation::Vertical</enum>
+             </property>
+            </spacer>
+           </item>
+           <item alignment="Qt::AlignmentFlag::AlignHCenter">
+            <widget class="QPushButton" name="pushButtonSwapSides">
+             <property name="toolTip">
+              <string>先手と後手の対局者を入れ替えます。</string>
+             </property>
+             <property name="accessibleName">
+              <string>先後入れ替え</string>
+             </property>
+            </widget>
+           </item>
+           <item alignment="Qt::AlignmentFlag::AlignHCenter">
+            <widget class="QLabel" name="labelSwapSides">
+             <property name="text">
+              <string>入れ替え</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="swapBottomSpacer">
+             <property name="orientation">
+              <enum>Qt::Orientation::Vertical</enum>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <widget class="QFrame" name="frameSecondPlayer">
+           <layout class="QVBoxLayout" name="secondPlayerLayout">
+            <property name="spacing">
+             <number>8</number>
+            </property>
+            <property name="leftMargin">
+             <number>12</number>
+            </property>
+            <property name="topMargin">
+             <number>10</number>
+            </property>
+            <property name="rightMargin">
+             <number>12</number>
+            </property>
+            <property name="bottomMargin">
+             <number>12</number>
+            </property>
+            <item>
+             <layout class="QHBoxLayout" name="secondPlayerHeader">
+              <property name="spacing">
+               <number>6</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="labelSecondPlayerMark">
+                <property name="text">
+                 <string notr="true">△</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="labelSecondPlayerTitle">
+                <property name="text">
+                 <string>後手／上手</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="secondPlayerHeaderSpacer">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="labelSecondPlayerKind"/>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="conditionsRowLayout" stretch="13,10">
+         <property name="spacing">
+          <number>10</number>
+         </property>
+         <item>
+          <widget class="QFrame" name="frameTime">
+           <layout class="QVBoxLayout" name="timeCardLayout">
+            <property name="leftMargin">
+             <number>12</number>
+            </property>
+            <property name="topMargin">
+             <number>10</number>
+            </property>
+            <property name="rightMargin">
+             <number>12</number>
+            </property>
+            <property name="bottomMargin">
+             <number>12</number>
+            </property>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QFrame" name="frameConditions">
+           <layout class="QVBoxLayout" name="conditionsLayout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <property name="leftMargin">
+             <number>12</number>
+            </property>
+            <property name="topMargin">
+             <number>10</number>
+            </property>
+            <property name="rightMargin">
+             <number>12</number>
+            </property>
+            <property name="bottomMargin">
+             <number>12</number>
+            </property>
+            <item>
+             <widget class="QLabel" name="labelConditionsHeading">
+              <property name="text">
+               <string>対局条件</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="labelStartingPosition">
+              <property name="text">
+               <string>開始局面</string>
+              </property>
+              <property name="buddy">
+               <cstring>comboBoxStartingPosition</cstring>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="comboBoxStartingPosition"/>
+            </item>
+            <item>
+             <layout class="QGridLayout" name="conditionsGrid" columnstretch="1,1">
+              <property name="horizontalSpacing">
+               <number>12</number>
+              </property>
+              <property name="verticalSpacing">
+               <number>6</number>
+              </property>
+              <item row="0" column="0">
+               <widget class="QLabel" name="labelMaxMoves">
+                <property name="text">
+                 <string>最大手数</string>
+                </property>
+                <property name="buddy">
+                 <cstring>spinBoxMaxMoves</cstring>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <widget class="QLabel" name="labelJishogi">
+                <property name="text">
+                 <string>持将棋</string>
+                </property>
+                <property name="buddy">
+                 <cstring>comboBoxJishogi</cstring>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0">
+               <widget class="QSpinBox" name="spinBoxMaxMoves">
+                <property name="minimumSize">
+                 <size>
+                  <width>80</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="maximum">
+                 <number>9999</number>
+                </property>
+                <property name="suffix">
+                 <string> 手</string>
+                </property>
+                <property name="specialValueText">
+                 <string>無制限</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="1">
+               <widget class="QComboBox" name="comboBoxJishogi">
+                <property name="minimumSize">
+                 <size>
+                  <width>80</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <item>
+                 <property name="text">
+                  <string>なし</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>24点法</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>27点法</string>
+                 </property>
+                </item>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="checkBoxShowHumanInFront">
+              <property name="text">
+               <string>人を手前に表示する</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QFrame" name="lineConsecutive">
+              <property name="frameShape">
+               <enum>QFrame::Shape::HLine</enum>
+              </property>
+              <property name="frameShadow">
+               <enum>QFrame::Shadow::Sunken</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="consecutiveHeaderLayout">
+              <property name="spacing">
+               <number>8</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="labelConsecutiveGames">
+                <property name="text">
+                 <string>連続対局</string>
+                </property>
+                <property name="buddy">
+                 <cstring>spinBoxConsecutiveGames</cstring>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="labelConsecutiveHint">
+                <property name="text">
+                 <string>両方をエンジンにすると使えます</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="consecutiveHeaderSpacer">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="consecutiveLayout">
+              <property name="spacing">
+               <number>12</number>
+              </property>
+              <item>
+               <widget class="QSpinBox" name="spinBoxConsecutiveGames">
+                <property name="minimumSize">
+                 <size>
+                  <width>80</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="maximum">
+                 <number>9999</number>
+                </property>
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="suffix">
+                 <string> 局</string>
+                </property>
+                <property name="toolTip">
+                 <string>エンジン同士の対局で利用できます。</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QCheckBox" name="checkBoxSwitchTurnEachGame">
+                <property name="text">
+                 <string>1局ごとに手番を入れ替える</string>
+                </property>
+                <property name="toolTip">
+                 <string>エンジン同士で2局以上対局する場合に利用できます。</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="consecutiveSpacer">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <spacer name="conditionsBottomSpacer">
+              <property name="orientation">
+               <enum>Qt::Orientation::Vertical</enum>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QFrame" name="frameKifuSave">
+         <layout class="QHBoxLayout" name="kifuSaveLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
            <number>12</number>
           </property>
-          <property name="verticalSpacing">
-           <number>8</number>
+          <property name="topMargin">
+           <number>10</number>
           </property>
-          <item row="0" column="0">
-           <widget class="QLabel" name="label_9">
-            <property name="text">
-             <string>開始局面</string>
-            </property>
-            <property name="buddy">
-             <cstring>comboBoxStartingPosition</cstring>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QComboBox" name="comboBoxStartingPosition"/>
-          </item>
-          <item row="1" column="0">
-           <widget class="QLabel" name="label_17">
-            <property name="text">
-             <string>最大手数</string>
-            </property>
-            <property name="buddy">
-             <cstring>spinBoxMaxMoves</cstring>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="1">
-           <widget class="QSpinBox" name="spinBoxMaxMoves">
-            <property name="minimumSize">
-             <size>
-              <width>80</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="maximum">
-             <number>9999</number>
-            </property>
-            <property name="suffix">
-             <string> 手</string>
-            </property>
-            <property name="specialValueText">
-             <string>無制限</string>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="0">
-           <widget class="QLabel" name="label_19">
-            <property name="text">
-             <string>連続対局</string>
-            </property>
-            <property name="buddy">
-             <cstring>spinBoxConsecutiveGames</cstring>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="1">
-           <widget class="QSpinBox" name="spinBoxConsecutiveGames">
-            <property name="minimumSize">
-             <size>
-              <width>80</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="maximum">
-             <number>9999</number>
-            </property>
-            <property name="minimum">
-             <number>1</number>
-            </property>
-            <property name="suffix">
-             <string> 局</string>
-            </property>
-            <property name="toolTip">
-             <string>エンジン同士の対局で利用できます。</string>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="0">
-           <widget class="QLabel" name="labelJishogi">
-            <property name="text">
-             <string>持将棋</string>
-            </property>
-            <property name="buddy">
-             <cstring>comboBoxJishogi</cstring>
-            </property>
-           </widget>
-          </item>
-          <item row="3" column="1">
-           <widget class="QComboBox" name="comboBoxJishogi">
-            <property name="minimumSize">
-             <size>
-              <width>80</width>
-              <height>0</height>
-             </size>
-            </property>
-            <item>
-             <property name="text">
-              <string>なし</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>24点法</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>27点法</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-          <item row="0" column="2">
-           <widget class="QCheckBox" name="checkBoxShowHumanInFront">
-            <property name="text">
-             <string>人を手前に表示する</string>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="2">
-           <widget class="QCheckBox" name="checkBoxLoseOnTimeOut">
-            <property name="text">
-             <string>時間切れを負けにする</string>
-            </property>
-           </widget>
-          </item>
-          <item row="2" column="2">
-           <widget class="QCheckBox" name="checkBoxSwitchTurnEachGame">
-            <property name="text">
-             <string>1局ごとに手番を入れ替える</string>
-            </property>
-            <property name="toolTip">
-             <string>エンジン同士で2局以上対局する場合に利用できます。</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-       </item>
-       <item>
-        <widget class="QGroupBox" name="groupBoxKifuSave">
-         <property name="title">
-          <string>棋譜の保存</string>
-         </property>
-         <layout class="QHBoxLayout" name="horizontalLayoutAutoSaveKifu">
-          <property name="spacing">
-           <number>6</number>
+          <property name="rightMargin">
+           <number>12</number>
           </property>
+          <property name="bottomMargin">
+           <number>10</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="labelKifuSaveHeading">
+            <property name="text">
+             <string>棋譜の保存</string>
+            </property>
+           </widget>
+          </item>
           <item>
            <widget class="QCheckBox" name="checkBoxAutoSaveKifu">
             <property name="text">
-             <string>自動保存する</string>
+             <string>終局したら自動保存する</string>
             </property>
            </widget>
           </item>
@@ -307,7 +507,7 @@
             </property>
             <property name="minimumSize">
              <size>
-              <width>200</width>
+              <width>160</width>
               <height>0</height>
              </size>
             </property>
@@ -336,74 +536,76 @@
         </widget>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="utilityLayout">
-         <item>
-          <widget class="QPushButton" name="pushButtonSwapSides">
-           <property name="text">
-            <string>↔ 先後入れ替え</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="pushButtonResetToDefault">
-           <property name="text">
-            <string>初期設定に戻す</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="pushButtonFontSizeDown">
-           <property name="minimumSize">
-            <size>
-             <width>40</width>
-             <height>28</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>A-</string>
-           </property>
-           <property name="toolTip">
-            <string>文字を小さくする</string>
-           </property>
-           <property name="accessibleName">
-            <string>文字を小さくする</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="pushButtonFontSizeUp">
-           <property name="minimumSize">
-            <size>
-             <width>40</width>
-             <height>28</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>A+</string>
-           </property>
-           <property name="toolTip">
-            <string>文字を大きくする</string>
-           </property>
-           <property name="accessibleName">
-            <string>文字を大きくする</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <spacer name="utilitySpacer">
-           <property name="orientation">
-            <enum>Qt::Orientation::Horizontal</enum>
-           </property>
-          </spacer>
-         </item>
-        </layout>
+        <spacer name="scrollBottomSpacer">
+         <property name="orientation">
+          <enum>Qt::Orientation::Vertical</enum>
+         </property>
+        </spacer>
        </item>
       </layout>
      </widget>
     </widget>
    </item>
    <item>
+    <widget class="QLabel" name="labelStartSummary">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="accessibleName">
+      <string>この条件で始めます</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout" name="buttonLayout">
+     <item>
+      <widget class="QPushButton" name="pushButtonFontSizeDown">
+       <property name="minimumSize">
+        <size>
+         <width>40</width>
+         <height>28</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>A-</string>
+       </property>
+       <property name="toolTip">
+        <string>文字を小さくする</string>
+       </property>
+       <property name="accessibleName">
+        <string>文字を小さくする</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pushButtonFontSizeUp">
+       <property name="minimumSize">
+        <size>
+         <width>40</width>
+         <height>28</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>A+</string>
+       </property>
+       <property name="toolTip">
+        <string>文字を大きくする</string>
+       </property>
+       <property name="accessibleName">
+        <string>文字を大きくする</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pushButtonResetToDefault">
+       <property name="text">
+        <string>初期設定に戻す</string>
+       </property>
+       <property name="toolTip">
+        <string>この画面の条件を初期設定に戻します（保存するのは「対局開始」か「設定のみ保存」を押したときです）。</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <widget class="QPushButton" name="pushButtonSaveSettingsOnly">
        <property name="text">
@@ -414,7 +616,7 @@
      <item>
       <widget class="QLabel" name="labelSaveStatus">
        <property name="text">
-        <string />
+        <string/>
        </property>
       </widget>
      </item>
@@ -437,24 +639,22 @@
   </layout>
  </widget>
  <tabstops>
-  <tabstop>groupBoxSecondPlayerTimeSettings</tabstop>
+  <tabstop>pushButtonSwapSides</tabstop>
   <tabstop>comboBoxStartingPosition</tabstop>
   <tabstop>spinBoxMaxMoves</tabstop>
-  <tabstop>spinBoxConsecutiveGames</tabstop>
   <tabstop>comboBoxJishogi</tabstop>
   <tabstop>checkBoxShowHumanInFront</tabstop>
-  <tabstop>checkBoxLoseOnTimeOut</tabstop>
+  <tabstop>spinBoxConsecutiveGames</tabstop>
   <tabstop>checkBoxSwitchTurnEachGame</tabstop>
   <tabstop>checkBoxAutoSaveKifu</tabstop>
   <tabstop>lineEditKifuSaveDir</tabstop>
   <tabstop>pushButtonSelectKifuDir</tabstop>
-  <tabstop>pushButtonSwapSides</tabstop>
-  <tabstop>pushButtonResetToDefault</tabstop>
   <tabstop>pushButtonFontSizeDown</tabstop>
   <tabstop>pushButtonFontSizeUp</tabstop>
+  <tabstop>pushButtonResetToDefault</tabstop>
   <tabstop>pushButtonSaveSettingsOnly</tabstop>
   <tabstop>buttonBox</tabstop>
  </tabstops>
- <resources />
- <connections />
+ <resources/>
+ <connections/>
 </ui>

@@ -1925,14 +1925,14 @@
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="116"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="117"/>
         <source>
 作者: %1</source>
         <translation>
 作者：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="251"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="254"/>
         <source>適用</source>
         <translation>应用</translation>
     </message>
@@ -1957,57 +1957,57 @@
         <translation type="vanished">应用推荐设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="52"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="53"/>
         <source>PCの上限を超える値があります。このまま「適用」を押すと確認のダイアログが出ます。</source>
         <translation>有数值超出了本机的上限。现在按“应用”时会弹出确认对话框。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="57"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="58"/>
         <source>PCの余力が少なくなる値があります。該当する項目の注意を確認してください。</source>
         <translation>有数值会使本机的余力不足。请查看相应选项下的注意事项。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="68"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="69"/>
         <source>「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。</source>
         <translation>这些选项由“%1”推荐设置更改。按“应用”即可保存。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="72"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="73"/>
         <source>既定値に戻した項目です。「適用」を押すと保存されます。</source>
         <translation>这些选项已恢复为默认值。按“应用”即可保存。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="74"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="75"/>
         <source>「適用」を押すと保存されます。キャンセルすると変更は破棄されます。</source>
         <translation>按“应用”即可保存。按“取消”将放弃更改。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="201"/>
         <source>先読み</source>
         <translation>后台思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="203"/>
         <source>相手の手番中に先読みする</source>
         <translation>在对手行棋时思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="206"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>允许支持后台思考的引擎根据预测的对手着法提前思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="206"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="209"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>即使引擎未报告该选项，也发送 USI_Ponder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="209"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="212"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>通常应启用。若引擎报告不支持此选项，请关闭。关闭后，界面仍可启动后台思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="251"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="254"/>
         <source>適用（%1件）</source>
         <translation>应用（%1项）</translation>
     </message>
@@ -2020,12 +2020,12 @@
         <translation type="vanished">· %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="319"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="324"/>
         <source>PCスペック上限の超過警告</source>
         <translation>超出电脑性能上限警告</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="320"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="325"/>
         <source>このまま適用</source>
         <translation>仍要应用</translation>
     </message>
@@ -4905,42 +4905,42 @@
 <context>
     <name>EngineOptionRow</name>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="24"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="30"/>
         <source>おすすめで変更</source>
         <translation>按推荐更改</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="26"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="32"/>
         <source>既定値に戻した</source>
         <translation>已恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="28"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="34"/>
         <source>手入力で変更</source>
         <translation>手动更改</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="92"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="101"/>
         <source>元に戻す</source>
         <translation>还原</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="94"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="103"/>
         <source>%1 を変更前の値に戻す</source>
         <translation>将 %1 还原为更改前的值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="165"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="174"/>
         <source>変更前: %1</source>
         <translation>更改前：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="193"/>
         <source>危険: %1</source>
         <translation>危险：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="193"/>
         <source>注意: %1</source>
         <translation>注意：%1</translation>
     </message>
@@ -5440,32 +5440,32 @@
         <translation>全部还原</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="93"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="96"/>
         <source>%1 の行へ移る</source>
         <translation>转到 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="119"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="122"/>
         <source>未保存の変更 %1件</source>
         <translation>未保存的更改：%1 项</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="120"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="123"/>
         <source>危険 %1</source>
         <translation>危险 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="121"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="124"/>
         <source>注意 %1</source>
         <translation>注意 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="136"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="139"/>
         <source>%1: %2 → %3</source>
         <translation>%1: %2 → %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="158"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="161"/>
         <source>ほか %1件</source>
         <translation>另有 %1 项</translation>
     </message>
@@ -5477,65 +5477,65 @@
         <translation type="vanished">%1（默认：%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="44"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="53"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="49"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="58"/>
         <source>フォルダ・ディレクトリの選択</source>
         <translation>选择文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="45"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="54"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="50"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="59"/>
         <source>ファイルの選択</source>
         <translation>选择文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="152"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="157"/>
         <source>既定値なし</source>
         <translation>无默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="152"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="257"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="157"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="232"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="262"/>
         <source>既定値 %1</source>
         <translation>默认值 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="191"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="196"/>
         <source>%1 以上（既定値 %2）</source>
         <translation>%1 以上（默认值 %2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="192"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="197"/>
         <source>%1〜%2（既定値 %3）</source>
         <translation>%1～%2（默认值 %3）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="305"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="306"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="232"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="310"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="311"/>
         <source>オン</source>
         <translation>开</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="305"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="306"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="232"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="310"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="311"/>
         <source>オフ</source>
         <translation>关</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="228"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="233"/>
         <source>有効にする</source>
         <translation>启用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="307"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="312"/>
         <source>（空）</source>
         <translation>（空）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="395"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="400"/>
         <source>変更 %1</source>
         <translation>已更改 %1</translation>
     </message>
@@ -6392,54 +6392,54 @@ ABC abc 0123456789</translation>
 <context>
     <name>JishogiScoreDialog</name>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="32"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="33"/>
         <source>持将棋の点数</source>
         <translation>持将棋点数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="49"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="53"/>
         <source>表示中の局面で、各側が入玉宣言した場合の判定です。</source>
         <translation>当前局面下双方作出入玉宣言的结果。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="64"/>
         <source>点数・宣言条件</source>
         <translation>点数／条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="64"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="64"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="61"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="65"/>
         <source>宣言点数
 敵陣の駒 ＋ 持ち駒</source>
         <translation>宣言点数
 敌阵＋持驹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="62"/>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="63"/>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="65"/>
         <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="67"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="69"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="70"/>
         <source>%1点</source>
         <translation>%1 点</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="64"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="68"/>
         <source>総点数
 盤上の全駒 ＋ 持ち駒</source>
         <translation>总点数
 全盘＋持驹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="67"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="71"/>
         <source>玉が敵陣にいる</source>
         <translation>玉将在敌阵</translation>
     </message>
@@ -6454,17 +6454,17 @@ ABC abc 0123456789</translation>
 %2 / 10 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="80"/>
         <source>王手がかかっていない</source>
         <translation>未被王手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="79"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="83"/>
         <source>24点法</source>
         <translation>24 点法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="81"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="85"/>
         <source>27点法</source>
         <translation>27 点法</translation>
     </message>
@@ -6497,20 +6497,20 @@ ABC abc 0123456789</translation>
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="71"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="75"/>
         <source>敵陣に玉以外の駒が%1枚以上</source>
         <translation>敌阵内至少有 %1 枚棋子（不含玉将）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="72"/>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="74"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="78"/>
         <source>%1
 %2 / %3枚</source>
         <translation>%1
 %2 / %3 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="87"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="91"/>
         <source>点数：飛・角（龍・馬）は%1点、その他は%2点。玉は数えません。
 敵陣：先手は一〜三段、後手は七〜九段。
 24点法：%3〜%4点で引き分け、%5点以上で勝ち。
@@ -6523,53 +6523,53 @@ ABC abc 0123456789</translation>
 两种规则都需满足以上三个条件，且只能在己方回合宣言。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="138"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="143"/>
         <source>結果をコピー</source>
         <translation>复制结果</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="148"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="192"/>
         <source>○ 達成</source>
         <translation>○ 满足</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="192"/>
         <source>× 未達</source>
         <translation>× 不满足</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="197"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="202"/>
         <source>条件未達</source>
         <translation>条件未满足</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="203"/>
         <source>点数不足</source>
         <translation>点数不足</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="199"/>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="205"/>
         <source>宣言時：%1</source>
         <translation>若宣言：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="199"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="204"/>
         <source>引き分け</source>
         <translation>和棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="205"/>
         <source>勝ち</source>
         <translation>胜</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/jishogiscoredialog.cpp" line="208"/>
         <source>あと%1点</source>
         <translation>还需 %1 点</translation>
     </message>
@@ -8963,152 +8963,152 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisHelpDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="35"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="36"/>
         <source>形勢のものさし</source>
         <translation>形势标尺</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="65"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="126"/>
         <source>◀ 後手が有利</source>
         <translation>◀ 后手有利</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="68"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="127"/>
         <source>先手が有利 ▶</source>
         <translation>先手有利 ▶</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="169"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="202"/>
         <source>判定の基準と用語</source>
         <translation>判定标准与用语</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="175"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="208"/>
         <source>数値は、使ったエンジンと1局面あたりの解析時間で変わります。</source>
         <translation>数值会随所用引擎和每个局面的分析时间而变化。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="179"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="212"/>
         <source>評価値</source>
         <translation>评价值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="213"/>
         <source>先手から見た点数です。＋なら先手、−なら後手が有利です。目安として、歩1枚の得がおよそ 100 点です（エンジンによって違います）。</source>
         <translation>以先手为基准的分数。正值先手有利，负值后手有利。大致上，多一枚步约为 100 点（因引擎而异）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="185"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="218"/>
         <source>形勢</source>
         <translation>形势</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="186"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="219"/>
         <source>評価値の大きさで5段階に分けます。棒は中央から有利な側へ伸びます。</source>
         <translation>按评价值的大小分为 5 个等级。条形从中央向有利的一方延伸。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="224"/>
         <source>-%1 〜 +%1 点</source>
         <translation>-%1 〜 +%1 点</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="194"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="227"/>
         <source>%1 〜 %2 点</source>
         <translation>%1 〜 %2 点</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="197"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="230"/>
         <source>%1 点以上</source>
         <translation>%1 点以上</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="231"/>
         <source>勝ち</source>
         <translation>胜</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="198"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="231"/>
         <source>詰みまでの手順が見えている（先手勝ち・後手勝ち）</source>
         <translation>已看到将死的手顺（先手胜・后手胜）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="236"/>
         <source>損失</source>
         <translation>损失</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="237"/>
         <source>その手を指した側から見て、指す前より評価値が何点下がったかです。大きいほど悪い手です。評価値が上がった手と、エンジンの最善手と同じ手は 0 とします。</source>
         <translation>从走这步的一方来看，评价值比着手前下降了多少点。数值越大，着法越差。评价值上升的着法和与引擎最善手相同的着法计为 0。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="212"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="245"/>
         <source>例：後手の手</source>
         <translation>例：后手的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="213"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="246"/>
         <source>指す前 +64（互角）→ 指した後 +422（先手：やや有利）</source>
         <translation>着手前 +64（均势）→ 着手后 +422（先手：稍有利）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="214"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="247"/>
         <source>後手から見て 358 点の損失なので、疑問手です。</source>
         <translation>后手方损失 358 点，因此是疑问手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="219"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="252"/>
         <source>判定</source>
         <translation>判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="226"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="259"/>
         <source>%1。少し損をした手</source>
         <translation>%1。略有损失的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="227"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="260"/>
         <source>%1。はっきり損をした手</source>
         <translation>%1。明显损失的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="228"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="261"/>
         <source>%1。形勢を大きく損ねた手</source>
         <translation>%1。严重损害形势的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="229"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="262"/>
         <source>%1。判定はしません</source>
         <translation>%1。不作判定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="235"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="268"/>
         <source>損失が %1 点未満の手には判定を付けません。</source>
         <translation>损失不足 %1 点的着法不作判定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="239"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="272"/>
         <source>まとめの数値</source>
         <translation>汇总数值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="241"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="274"/>
         <source>一致率</source>
         <translation>一致率</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="242"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="275"/>
         <source>エンジンの最善手と同じ手を指した割合。定跡の手と、比べられない手は数えません。</source>
         <translation>与引擎最善手相同的着法所占比例。定跡着法和无法比较的着法不计入。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="243"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="276"/>
         <source>平均損失</source>
         <translation>平均损失</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="244"/>
+        <location filename="../../src/dialogs/kifuanalysishelpdialog.cpp" line="277"/>
         <source>1手あたりの損失の平均。小さいほどエンジンに近い指し回しです。</source>
         <translation>每手损失的平均值。越小越接近引擎的着法。</translation>
     </message>
@@ -15898,7 +15898,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/playersetupwidget.cpp" line="72"/>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="152"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="154"/>
         <source>定跡を使う</source>
         <translation>使用定跡</translation>
     </message>
@@ -15913,23 +15913,23 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="152"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="154"/>
         <source>定跡を使う（%1）</source>
         <translation>使用定跡（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="154"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="156"/>
         <source>定跡ウィンドウで開いている定跡の手を、エンジンに探索させずに指します</source>
         <translation>不让引擎搜索，直接走定跡窗口中打开的定跡里的着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="155"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="157"/>
         <source>定跡ウィンドウで定跡ファイルを開くと使えます</source>
         <translation>在定跡窗口中打开定跡文件后可用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="172"/>
-        <location filename="../../src/dialogs/playersetupwidget.cpp" line="196"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="174"/>
+        <location filename="../../src/dialogs/playersetupwidget.cpp" line="198"/>
         <source>You</source>
         <translation>您</translation>
     </message>
@@ -17085,30 +17085,41 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="363"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="496"/>
+        <source>終局したら自動保存する</source>
+        <translation>终局后自动保存</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="555"/>
+        <source>この条件で始めます</source>
+        <translation>将以这些条件开始对局</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="570"/>
         <source>A-</source>
         <translation>A-</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="366"/>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="369"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="573"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="576"/>
         <source>文字を小さくする</source>
         <translation>缩小字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="382"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="589"/>
         <source>A+</source>
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="79"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="393"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="116"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="464"/>
         <source>先手／下手</source>
         <translation>先手／下手</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="74"/>
         <source>対局者</source>
-        <translation type="vanished">对局者</translation>
+        <translation>对局者</translation>
     </message>
     <message>
         <source>名前</source>
@@ -17123,8 +17134,8 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">引擎设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="87"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="393"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="206"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="464"/>
         <source>後手／上手</source>
         <translation>后手／上手</translation>
     </message>
@@ -17137,9 +17148,8 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">读秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="117"/>
         <source>後手／上手に異なる時間を設定</source>
-        <translation>单独设置后手／上手用时</translation>
+        <translation type="vanished">单独设置后手／上手用时</translation>
     </message>
     <message>
         <source> 時間</source>
@@ -17166,33 +17176,29 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">每手加时</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="103"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="303"/>
         <source>共通の時間設定</source>
-        <translation>双方共用用时规则</translation>
+        <translation type="vanished">双方共用用时规则</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="120"/>
         <source>チェックを外すと、両者に共通の時間設定を使います。</source>
-        <translation>取消选中后，双方将共用用时规则。</translation>
+        <translation type="vanished">取消选中后，双方将共用用时规则。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="129"/>
         <source>秒読みと加算は両者とも同じ方式です。一方を設定すると、もう一方は両者とも0になります。</source>
-        <translation>双方使用相同的计时模式。设置读秒或加时会清除双方另一模式的数值。</translation>
+        <translation type="vanished">双方使用相同的计时模式。设置读秒或加时会清除双方另一模式的数值。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="139"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="271"/>
         <source>対局条件</source>
         <translation>对局选项</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="151"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="278"/>
         <source>開始局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="120"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="153"/>
         <source>現在の局面</source>
         <translation>当前局面</translation>
     </message>
@@ -17253,178 +17259,278 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">去十枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="164"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="299"/>
         <source>最大手数</source>
         <translation>最大手数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="183"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="328"/>
         <source> 手</source>
         <translation> 手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="186"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="331"/>
         <source>無制限</source>
         <translation>不限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="193"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="387"/>
         <source>連続対局</source>
         <translation>连续对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="215"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="397"/>
+        <source>両方をエンジンにすると使えます</source>
+        <translation>双方均为引擎时可用</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="430"/>
         <source> 局</source>
         <translation> 局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="218"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="433"/>
         <source>エンジン同士の対局で利用できます。</source>
         <translation>仅适用于引擎之间的对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="225"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="309"/>
         <source>持将棋</source>
         <translation>持将棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="242"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="150"/>
+        <source>先手と後手の対局者を入れ替えます。</source>
+        <translation>交换先手与后手的对局者。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="153"/>
+        <source>先後入れ替え</source>
+        <translation>交换先后手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="160"/>
+        <source>入れ替え</source>
+        <translation>交换</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="345"/>
         <source>なし</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="247"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="350"/>
         <source>24点法</source>
         <translation>24 点法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="252"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="355"/>
         <source>27点法</source>
         <translation>27 点法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="260"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="365"/>
         <source>人を手前に表示する</source>
         <translation>将人类对局者显示在下方</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="267"/>
         <source>時間切れを負けにする</source>
-        <translation>超时判负</translation>
+        <translation type="vanished">超时判负</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="274"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="440"/>
         <source>1局ごとに手番を入れ替える</source>
         <translation>每局后交换先后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="277"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="443"/>
         <source>エンジン同士で2局以上対局する場合に利用できます。</source>
         <translation>适用于两局以上的引擎连续对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="287"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="489"/>
         <source>棋譜の保存</source>
         <translation>棋谱保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="296"/>
         <source>自動保存する</source>
-        <translation>自动保存</translation>
+        <translation type="vanished">自动保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="321"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="521"/>
         <source>棋譜の保存先</source>
         <translation>棋谱文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="328"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="528"/>
         <source>参照...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="331"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="531"/>
         <source>棋譜の保存先フォルダを選択します。</source>
         <translation>选择棋谱保存文件夹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="318"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="518"/>
         <source>保存先を選択...</source>
         <translation>选择保存位置...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="343"/>
         <source>↔ 先後入れ替え</source>
-        <translation>↔ 交换先后手</translation>
+        <translation type="vanished">↔ 交换先后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="385"/>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="388"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="592"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="595"/>
         <source>文字を大きくする</source>
         <translation>放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="410"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="605"/>
+        <source>この画面の条件を初期設定に戻します（保存するのは「対局開始」か「設定のみ保存」を押したときです）。</source>
+        <translation>将此画面的条件恢复为默认值（按下“开始对局”或“仅保存设置”时才会保存）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="612"/>
         <source>設定のみ保存</source>
         <translation>仅保存设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.ui" line="350"/>
+        <location filename="../../src/dialogs/startgamedialog.ui" line="602"/>
         <source>初期設定に戻す</source>
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="77"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="78"/>
         <source>対局開始</source>
         <translation>开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="79"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="80"/>
         <source>設定を保存して対局を開始します。</source>
         <translation>保存设置并开始对局。</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="332"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="348"/>
         <source>人間</source>
-        <translation type="vanished">人类</translation>
+        <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="214"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="240"/>
         <source>%1の定跡の条件</source>
         <translation>%1的定跡条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="266"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="291"/>
         <source>棋譜の自動保存</source>
         <translation>自动保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="266"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="291"/>
         <source>棋譜の自動保存先フォルダを指定してください。</source>
         <translation>请指定自动保存棋谱的文件夹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="332"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="348"/>
+        <source>エンジン</source>
+        <translation>引擎</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <source>下手</source>
+        <translation>下手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <source>先手</source>
+        <translation>先手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <source>上手</source>
+        <translation>上手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <source>後手</source>
+        <translation>后手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="350"/>
+        <source>%1（%2）</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="351"/>
+        <source>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</source>
+        <translation>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="358"/>
+        <source>時間無制限</source>
+        <translation>不限时</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="360"/>
+        <source>持ち時間 %1 %2 ／ %3 %4</source>
+        <translation>用时 %1 %2 ／ %3 %4</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="363"/>
+        <source>持ち時間 %1</source>
+        <translation>用时 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="368"/>
+        <source>%1 対 %2</source>
+        <translation>%1 对 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="371"/>
+        <source>最大%1手</source>
+        <translation>最多%1手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="371"/>
+        <source>手数の上限なし</source>
+        <translation>不限手数</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="374"/>
+        <source>&lt;b&gt;この条件で始めます&lt;/b&gt;&#x3000;%1</source>
+        <translation>&lt;b&gt;将以此条件开始&lt;/b&gt;&#x3000;%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="374"/>
+        <source>&#x3000;・&#x3000;</source>
+        <translation>&#x3000;·&#x3000;</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="466"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定してください。</source>
         <translation>%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="398"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="469"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。</source>
         <translation>%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时；若要不限时对局，请将双方都设为0秒。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="404"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="475"/>
         <source>エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。
 エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。持ち時間・秒読み・加算のいずれかを設定してください。</source>
         <translation>有引擎参加的对局不能设为不限时（持时、读秒和每手加时均为0秒）。
 引擎会把可用时间当作0秒，几乎不加思考就落子。请设置持时、读秒或每手加时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="409"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="480"/>
         <source>時間設定</source>
         <translation>用时规则</translation>
     </message>
@@ -17445,17 +17551,16 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">尚未选择将棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="303"/>
         <source>先手／下手の時間設定</source>
-        <translation>先手／下手用时规则</translation>
+        <translation type="vanished">先手／下手用时规则</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="309"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="380"/>
         <source>設定を保存しました</source>
         <translation>设置已保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="394"/>
         <source>棋譜保存先を選択</source>
         <translation>选择棋谱保存位置</translation>
     </message>
@@ -17603,47 +17708,193 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TimeControlEditor</name>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="39"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="36"/>
         <source> 時間</source>
         <translation> 小时</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="39"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="36"/>
         <source>持ち時間（時間）</source>
         <translation>持时（小时）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="40"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="37"/>
         <source> 分</source>
         <translation> 分</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="40"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="37"/>
         <source>持ち時間（分）</source>
         <translation>持时（分钟）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="41"/>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="42"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="38"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="39"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="38"/>
         <location filename="../../src/widgets/timecontroleditor.cpp" line="41"/>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="49"/>
         <source>秒読み</source>
         <translation>读秒</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="42"/>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="50"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="39"/>
         <source>1手ごとの加算</source>
         <translation>每手加时</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/timecontroleditor.cpp" line="48"/>
+        <location filename="../../src/widgets/timecontroleditor.cpp" line="44"/>
+        <source>加算</source>
+        <translation>加时</translation>
+    </message>
+    <message>
+        <source>持ち時間</source>
+        <translation type="vanished">用时规则</translation>
+    </message>
+</context>
+<context>
+    <name>TimeControlPanel</name>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="32"/>
+        <source>10分切れ負け</source>
+        <translation>10分钟（超时判负）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="33"/>
+        <source>10分＋秒読み30秒</source>
+        <translation>10分钟＋读秒30秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="34"/>
+        <source>30分＋秒読み60秒</source>
+        <translation>30分钟＋读秒60秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="35"/>
+        <source>1手30秒</source>
+        <translation>每手30秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="36"/>
+        <source>5分＋加算5秒</source>
+        <translation>5分钟＋加时5秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="51"/>
+        <source>後手／上手に別の時間を設定</source>
+        <translation>单独设置后手／上手用时</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="52"/>
+        <source>時間切れを負けにする</source>
+        <translation>超时判负</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="61"/>
         <source>持ち時間</source>
         <translation>用时规则</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="64"/>
+        <source>チェックを外すと、両者に同じ時間を使います。</source>
+        <translation>取消选中后，双方使用相同的用时。</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="92"/>
+        <source>後手／上手</source>
+        <translation>后手／上手</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="111"/>
+        <source>よく使う設定</source>
+        <translation>常用设置</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="123"/>
+        <source>両者の時間を「%1」にします</source>
+        <translation>将双方的用时设为“%1”</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="137"/>
+        <source>持ち時間の後</source>
+        <translation>基本时间用完后</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="149"/>
+        <source>なし</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="149"/>
+        <source>持ち時間を使い切ったら時間切れです</source>
+        <translation>基本时间用完即超时</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="150"/>
+        <source>秒読み</source>
+        <translation>读秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="151"/>
+        <source>持ち時間を使い切った後、1手ごとに決まった秒数で指します</source>
+        <translation>基本时间用完后，每一手须在固定秒数内完成</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="152"/>
+        <source>1手ごとの加算</source>
+        <translation>每手加时</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="153"/>
+        <source>手番が来るたびに、決まった秒数を持ち時間に足します</source>
+        <translation>每次轮到己方时，将固定秒数加到用时中</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="209"/>
+        <source>%1時間%2分</source>
+        <translation>%1小时%2分钟</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="210"/>
+        <source>%1時間</source>
+        <translation>%1小时</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="211"/>
+        <source>%1分</source>
+        <translation>%1分钟</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="214"/>
+        <source>秒読み%1秒</source>
+        <translation>读秒%1秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="215"/>
+        <source>加算%1秒</source>
+        <translation>加时%1秒</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="217"/>
+        <source>時間無制限</source>
+        <translation>不限时</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="220"/>
+        <source>%1＋%2</source>
+        <translation>%1＋%2</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="240"/>
+        <source>先手／下手</source>
+        <translation>先手／下手</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/timecontrolpanel.cpp" line="240"/>
+        <source>両者</source>
+        <translation>双方</translation>
     </message>
 </context>
 <context>
@@ -19387,17 +19638,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>诘棋局面生成器</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="727"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="729"/>
         <source>開始</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="731"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="733"/>
         <source>停止</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="763"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="765"/>
         <source>結果一覧</source>
         <translation>结果</translation>
     </message>
@@ -19422,52 +19673,52 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="729"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="731"/>
         <source>現在の結果をクリアして、新しく生成を開始します。</source>
         <translation>清空当前结果并开始新的生成任务。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="733"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="735"/>
         <source>生成を停止します。採択済みの局面は保存・コピーできます。</source>
         <translation>停止生成。已接受的局面仍可保存或复制。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="746"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="748"/>
         <source>生成上限に対する採択局面数</source>
         <translation>已接受局面数与生成上限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="771"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="773"/>
         <source>生成した詰将棋局面</source>
         <translation>已生成的诘棋局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="796"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="798"/>
         <source>手順も出力</source>
         <translation>附加着法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="798"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="800"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
         <translation>保存或复制时，在 SFEN 后附加 USI 格式的将死手顺 (moves ...)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="803"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="805"/>
         <source>選択した局面をコピー（Ctrl+C）。Ctrl・Shift キーで複数選択できます。</source>
         <translation>复制所选局面 (Ctrl+C)。按住 Ctrl 或 Shift 可选择多行。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="808"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="810"/>
         <source>ファイル保存</source>
         <translation>保存到文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="801"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="803"/>
         <source>選択コピー</source>
         <translation>复制所选</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="805"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="807"/>
         <source>全コピー</source>
         <translation>复制全部</translation>
     </message>
@@ -19480,7 +19731,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">放大字号</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="825"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="827"/>
         <source>閉じる</source>
         <translation>关闭</translation>
     </message>
@@ -19638,7 +19889,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="574"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="788"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratordialog.cpp" line="790"/>
         <source>生成した局面がここに表示されます。
 設定を確認して「開始」を押してください。</source>
         <translation>生成的局面将在此显示。

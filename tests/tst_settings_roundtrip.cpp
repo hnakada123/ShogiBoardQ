@@ -148,7 +148,7 @@ private slots:
         QCOMPARE(AppSettings::toolbarVisible(), true);
         QCOMPARE(AppSettings::menuWindowFavorites(), QStringList());
         QCOMPARE(GameSettings::kifuPaneFontSize(), 10);
-        QCOMPARE(GameSettings::startGameDialogSize(), QSize(1000, 580));
+        QCOMPARE(GameSettings::startGameDialogSize(), QSize(1000, 640));
         QCOMPARE(GameSettings::lastKifuDirectory(), QString());
     }
 

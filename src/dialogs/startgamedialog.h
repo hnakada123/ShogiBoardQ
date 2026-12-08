@@ -17,13 +17,14 @@ class StartGameDialog;
 }
 
 class PlayerSetupWidget;
-class TimeControlEditor;
+class TimeControlPanel;
 
 /**
  * @brief 対局開始時の条件を選ぶダイアログ
  *
- * 先手・後手それぞれの対局者（PlayerSetupWidget）と時間（TimeControlEditor）、開始局面・最大手数・
- * 連続対局・棋譜の自動保存を選ぶ。選んだ条件は data() で値として渡す。
+ * 先手・後手それぞれの対局者（PlayerSetupWidget。カードの見出しに人間かエンジンかの札）と持ち時間
+ * （TimeControlPanel）、開始局面・最大手数・連続対局・棋譜の自動保存を選ぶ。選んだ条件は下の帯に1行で
+ * まとめて見せ、data() で値として渡す。
  */
 class StartGameDialog : public AppDialog
 {
@@ -45,11 +46,13 @@ private:
     std::unique_ptr<Ui::StartGameDialog> ui; ///< UIオブジェクト
 
     std::array<PlayerSetupWidget*, 2> m_players{};  ///< 先手／下手・後手／上手の対局者（親が所有）
-    std::array<TimeControlEditor*, 2> m_times{};    ///< 先手／下手・後手／上手の時間（親が所有）
+    TimeControlPanel* m_timePanel = nullptr;        ///< 持ち時間の欄（親が所有）
     SettingsFormBinding m_form;                     ///< 対局者・時間・開始局面以外の欄と設定の対応
 
-    /// 対局者・時間の欄を作り、グループに入れる
+    /// 対局者・時間の欄を作り、カードに入れる
     void buildPlayerSections();
+    /// 見出し・カード・ボタンの見た目を決める
+    void applyAppearance();
     /// 開始局面の一覧（「現在の局面」と手合割の表）
     void populateStartingPositions();
     /// 入力欄と設定の対応を作る
@@ -93,7 +96,10 @@ private slots:
     void updateConsecutiveGamesEnabled();
 
     void updateKifuSaveEnabled();
-    void updateTimeSettingsTitle();
+    /// 対局者のカードの札（人間・エンジン）を今の選択に合わせる
+    void updatePlayerKinds();
+    /// 下の帯の「この条件で始めます」の文を今の条件に合わせる
+    void updateSummary();
 
 private:
     // --- フォント設定 ---

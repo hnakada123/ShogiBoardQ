@@ -53,6 +53,8 @@ public:
 signals:
     /// 人間かエンジンかが変わった
     void kindChanged();
+    /// 対局者（人間の名前・エンジンの選択）が変わった
+    void choiceChanged();
     /// 「エンジン設定」が押された
     void engineSettingsRequested(const EngineEntry& engine);
     /// 定跡の「条件…」が押された（side はコンストラクタに渡した番号）

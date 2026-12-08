@@ -6,7 +6,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
-#include <QGroupBox>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -350,7 +349,7 @@ private slots:
 
     void screenshotValuesRoundtrip() {
         StartGameDialog d;
-        child<QGroupBox>(d,"groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        child<QCheckBox>(d,"checkBoxSeparateSecondPlayerTime")->setChecked(true);
         child<QSpinBox>(d,"basicTimeMinutes1")->setValue(5);
         child<QSpinBox>(d,"byoyomiSec1")->setValue(10);
         child<QSpinBox>(d,"basicTimeMinutes2")->setValue(0);
@@ -360,7 +359,7 @@ private slots:
         QCOMPARE(d.data().players[1].time.mainMs,0); QCOMPARE(d.data().players[1].time.byoyomiMs,3000);
         StartGameDialog reopened;
         QCOMPARE(child<QSpinBox>(reopened,"byoyomiSec2")->value(),3);
-        QVERIFY(child<QGroupBox>(reopened,"groupBoxSecondPlayerTimeSettings")->isChecked());
+        QVERIFY(child<QCheckBox>(reopened,"checkBoxSeparateSecondPlayerTime")->isChecked());
     }
     void dialogPresentation_data() {
         QTest::addColumn<bool>("english");
@@ -388,7 +387,7 @@ private slots:
         GameSettings::startGameDialogFontSize.set(12);
         StartGameDialog dialog;
         child<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(1);
-        child<QGroupBox>(dialog, "groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        child<QCheckBox>(dialog,"checkBoxSeparateSecondPlayerTime")->setChecked(true);
         child<QSpinBox>(dialog, "byoyomiSec1")->setValue(10);
         child<QSpinBox>(dialog, "byoyomiSec2")->setValue(4);
         dialog.resize(1000, 800);
@@ -413,7 +412,7 @@ private slots:
     }
     void sameTimeCopiesFirstPlayer() {
         StartGameDialog d;
-        child<QGroupBox>(d,"groupBoxSecondPlayerTimeSettings")->setChecked(false);
+        child<QCheckBox>(d,"checkBoxSeparateSecondPlayerTime")->setChecked(false);
         child<QSpinBox>(d,"byoyomiSec1")->setValue(10);
         child<QSpinBox>(d,"byoyomiSec2")->setValue(3);
         accept(d);
@@ -421,7 +420,7 @@ private slots:
     }
     void swapTimesAndNames() {
         StartGameDialog d;
-        child<QGroupBox>(d,"groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        child<QCheckBox>(d,"checkBoxSeparateSecondPlayerTime")->setChecked(true);
         child<QLineEdit>(d,"lineEditHumanName1")->setText("A");
         child<QLineEdit>(d,"lineEditHumanName2")->setText("B");
         child<QSpinBox>(d,"byoyomiSec1")->setValue(10);
@@ -458,9 +457,9 @@ private slots:
     }
     void resetClearsSeparateTimeFlag() {
         StartGameDialog d;
-        child<QGroupBox>(d,"groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        child<QCheckBox>(d,"checkBoxSeparateSecondPlayerTime")->setChecked(true);
         child<QPushButton>(d,"pushButtonResetToDefault")->click();
-        QVERIFY(!child<QGroupBox>(d,"groupBoxSecondPlayerTimeSettings")->isChecked());
+        QVERIFY(!child<QCheckBox>(d,"checkBoxSeparateSecondPlayerTime")->isChecked());
     }
     void oneMinuteByoyomi() {
         StartGameDialog d;

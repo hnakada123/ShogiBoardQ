@@ -4,6 +4,7 @@
 #include "apptheme.h"
 
 #include <QApplication>
+#include <QEvent>
 #include <QStyle>
 #include <QVariant>
 #include <QWidget>
@@ -59,6 +60,10 @@ constexpr RoleEntry kRoleTable[] = {
     {Role::DangerPill, QLatin1StringView("dangerPill")},
     {Role::ChangeChip, QLatin1StringView("changeChip")},
     {Role::ChangesBar, QLatin1StringView("changesBar")},
+    {Role::ChoiceChip, QLatin1StringView("choiceChip")},
+    {Role::LinkAction, QLatin1StringView("linkAction")},
+    {Role::HumanPill, QLatin1StringView("humanPill")},
+    {Role::EnginePill, QLatin1StringView("enginePill")},
 };
 
 void appendDialogButtonBoxRules(QString& css)
@@ -337,6 +342,41 @@ void appendChangeMarkRules(QString& css)
              QLatin1String(kChangedHoverBg), QLatin1String(kChangedBorder));
 }
 
+/// 対局開始ダイアログの部品（よく使う設定の丸いボタン・目立たせない補助操作・対局者の種類の札）
+void appendChoiceRules(QString& css)
+{
+    using namespace Colors;
+    css += QStringLiteral(
+        "QPushButton[sbqRole=\"choiceChip\"] {"
+        "  background-color: palette(base); color: %1; border: 1px solid %2; border-radius: 14px; padding: 3px 12px;"
+        "}"
+        "QPushButton[sbqRole=\"choiceChip\"]:hover { background-color: %3; border-color: %4; }"
+        "QPushButton[sbqRole=\"choiceChip\"]:pressed { background-color: %5; }"
+        "QPushButton[sbqRole=\"choiceChip\"]:focus { border: 1px solid %6; }"
+        "QPushButton[sbqRole=\"choiceChip\"]:disabled { background-color: %7; color: %8; border: 1px solid %9; }")
+        .arg(QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder), QLatin1String(kMenuMainHoverBg),
+             QLatin1String(kMenuMainHoverBorder), QLatin1String(kSecondaryPressedBg),
+             QLatin1String(kSecondaryFocusBorder), QLatin1String(kSecondaryDisabledBg),
+             QLatin1String(kSecondaryDisabledText), QLatin1String(kSecondaryDisabledBorder));
+
+    css += QStringLiteral(
+        "QPushButton[sbqRole=\"linkAction\"] {"
+        "  background-color: transparent; color: %1; border: 1px solid transparent; border-radius: 3px; padding: 5px 8px;"
+        "}"
+        "QPushButton[sbqRole=\"linkAction\"]:hover { background-color: %2; }"
+        "QPushButton[sbqRole=\"linkAction\"]:pressed { background-color: %3; }"
+        "QPushButton[sbqRole=\"linkAction\"]:focus { border: 1px solid %4; }"
+        "QPushButton[sbqRole=\"linkAction\"]:disabled { color: %5; }")
+        .arg(QLatin1String(kAccentText), QLatin1String(kSecondaryHoverBg), QLatin1String(kSecondaryPressedBg),
+             QLatin1String(kSecondaryFocusBorder), QLatin1String(kSecondaryDisabledText));
+
+    css += QStringLiteral(
+        "QLabel[sbqRole=\"humanPill\"] { background: %1; color: %2; border-radius: 8px; padding: 1px 8px; }"
+        "QLabel[sbqRole=\"enginePill\"] { background: %3; color: %4; border-radius: 8px; padding: 1px 8px; }")
+        .arg(QLatin1String(kInfoBannerBg), QLatin1String(kMenuCheckedText),
+             QLatin1String(kDangerBg), QLatin1String(kDangerText));
+}
+
 QString buildStyleSheet()
 {
     QString css;
@@ -346,6 +386,7 @@ QString buildStyleSheet()
     appendPanelToolRules(css);
     appendMenuAndLabelRules(css);
     appendChangeMarkRules(css);
+    appendChoiceRules(css);
     return css;
 }
 
@@ -395,8 +436,22 @@ void setRole(QWidget* widget, Role role)
         widget->setProperty(kRoleProperty, QString(target));
     }
     if (widget->testAttribute(Qt::WA_WState_Polished)) {
+        // スタイルシートは前に磨いたときの書体を覚えていて、磨き直すとそれに戻す。後から付けた大きさ
+        // （ダイアログの A-/A+ の DialogFontScale など）を失わないよう、磨き直した後で前の大きさにする
+        const bool ownFont = widget->testAttribute(Qt::WA_SetFont);
+        const qreal pointSize = widget->font().pointSizeF();
         widget->style()->unpolish(widget);
         widget->style()->polish(widget);
+        if (ownFont && pointSize > 0 && widget->font().pointSizeF() != pointSize) {
+            QFont font = widget->font();
+            font.setPointSizeF(pointSize);
+            widget->setFont(font);
+        }
+        // QWidget::setStyleSheet と同じく StyleChange も送る。磨き直すだけでは、ラベルなど QFrame の枠の幅
+        // （役割の padding・border）と大きさの見積もりが前の役割のまま残る（スクロール領域の中の部品は
+        // setupUi の時点で磨かれるので、作った直後に役割を付けても同じ）
+        QEvent styleChange(QEvent::StyleChange);
+        QCoreApplication::sendEvent(widget, &styleChange);
         widget->update();
     }
 }

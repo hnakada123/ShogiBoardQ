@@ -483,6 +483,7 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/dialogs/playersetupwidget.cpp
     ${SRC}/widgets/settingsformbinding.cpp
     ${SRC}/widgets/timecontroleditor.cpp
+    ${SRC}/widgets/timecontrolpanel.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
     ${SRC}/widgets/longlongspinbox.cpp
     ${SRC}/widgets/appdialog.cpp

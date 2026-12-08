@@ -3,7 +3,6 @@
 
 #include "timecontroleditor.h"
 
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QSpinBox>
@@ -30,37 +29,34 @@ TimeControlEditor::TimeControlEditor(int side, QWidget* parent)
     : QWidget(parent)
 {
     const QString n = QString::number(side);
-    auto* grid = new QGridLayout(this);
-    grid->setContentsMargins(0, 0, 0, 0);
-    grid->setHorizontalSpacing(8);
-    grid->setVerticalSpacing(8);
-    grid->setColumnStretch(2, 1);
+    auto* row = new QHBoxLayout(this);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(6);
 
     m_hours = makeSpinBox(this, QStringLiteral("basicTimeHour") + n, 99, tr(" 時間"), tr("持ち時間（時間）"));
     m_minutes = makeSpinBox(this, QStringLiteral("basicTimeMinutes") + n, 59, tr(" 分"), tr("持ち時間（分）"));
     m_byoyomi = makeSpinBox(this, QStringLiteral("byoyomiSec") + n, 3600, tr(" 秒"), tr("秒読み"));
     m_increment = makeSpinBox(this, QStringLiteral("addEachMoveSec") + n, 3600, tr(" 秒"), tr("1手ごとの加算"));
+    // 秒数の前に方式の名前を出す（方式は両者で同じだが、行ごとに読めるようにする）
+    m_byoyomiLabel = new QLabel(tr("秒読み"), this);
+    m_byoyomiLabel->setObjectName(QStringLiteral("byoyomiLabel") + n);
+    m_byoyomiLabel->setBuddy(m_byoyomi);
+    m_incrementLabel = new QLabel(tr("加算"), this);
+    m_incrementLabel->setObjectName(QStringLiteral("incrementLabel") + n);
+    m_incrementLabel->setBuddy(m_increment);
 
-    const struct {
-        QString label;
-        QList<QSpinBox*> boxes;
-    } rows[] = {
-        {tr("持ち時間"), {m_hours, m_minutes}},
-        {tr("秒読み"), {m_byoyomi}},
-        {tr("1手ごとの加算"), {m_increment}},
-    };
-    int row = 0;
-    for (const auto& entry : rows) {
-        auto* label = new QLabel(entry.label, this);
-        label->setObjectName(QStringLiteral("timeLabel%1_%2").arg(n).arg(row));
-        label->setBuddy(entry.boxes.first());
-        auto* boxes = new QHBoxLayout;
-        for (QSpinBox* box : entry.boxes) boxes->addWidget(box);
-        grid->addWidget(label, row, 0);
-        grid->addLayout(boxes, row, 1);
-        ++row;
-    }
+    row->addWidget(m_hours);
+    row->addWidget(m_minutes);
+    row->addSpacing(12);
+    row->addWidget(m_byoyomiLabel);
+    row->addWidget(m_byoyomi);
+    row->addWidget(m_incrementLabel);
+    row->addWidget(m_increment);
+    row->addStretch(1);
+    setMethod(Method::None);
 
+    connect(m_hours, &QSpinBox::valueChanged, this, &TimeControlEditor::valueChanged);
+    connect(m_minutes, &QSpinBox::valueChanged, this, &TimeControlEditor::valueChanged);
     connect(m_byoyomi, &QSpinBox::valueChanged, this, &TimeControlEditor::onByoyomiChanged);
     connect(m_increment, &QSpinBox::valueChanged, this, &TimeControlEditor::onIncrementChanged);
 }
@@ -82,26 +78,35 @@ void TimeControlEditor::setValue(const TimeControlSide& time)
     m_increment->setValue(static_cast<int>(time.incrementMs / kSecondMs));
 }
 
-void TimeControlEditor::clearIncrement()
+TimeControlEditor::Method TimeControlEditor::methodOf(const TimeControlSide& time)
 {
-    m_increment->setValue(0);
+    if (time.byoyomiMs > 0) return Method::Byoyomi;
+    if (time.incrementMs > 0) return Method::Increment;
+    return Method::None;
 }
 
-void TimeControlEditor::clearByoyomi()
+void TimeControlEditor::setMethod(TimeControlEditor::Method method)
 {
-    m_byoyomi->setValue(0);
+    m_method = method;
+    const bool byoyomi = method == Method::Byoyomi;
+    const bool increment = method == Method::Increment;
+    // 方式を先に替えてから0にする（0は値を入れた知らせにならない）
+    if (!byoyomi) m_byoyomi->setValue(0);
+    if (!increment) m_increment->setValue(0);
+    m_byoyomiLabel->setVisible(byoyomi);
+    m_byoyomi->setVisible(byoyomi);
+    m_incrementLabel->setVisible(increment);
+    m_increment->setVisible(increment);
 }
 
 void TimeControlEditor::onByoyomiChanged(int value)
 {
-    if (value <= 0) return;
-    clearIncrement();
-    emit byoyomiEntered();
+    emit valueChanged();
+    if (value > 0 && m_method != Method::Byoyomi) emit byoyomiEntered();
 }
 
 void TimeControlEditor::onIncrementChanged(int value)
 {
-    if (value <= 0) return;
-    clearByoyomi();
-    emit incrementEntered();
+    emit valueChanged();
+    if (value > 0 && m_method != Method::Increment) emit incrementEntered();
 }

@@ -6689,11 +6689,11 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 `KifuAnalysisDialog`・`TsumeShogiSearchDialog` は選んだエンジンを `engine()`（`std::optional<EngineEntry>`）で返す。`KifuAnalysisController`・`TsumeSearchController` はそこからパスと名前を取る。
 テストは `tests/tst_engineselector.cpp`（名前での保存と復元、以前の版の番号、未登録、内蔵の項目と絞り込み、詰将棋問題一覧の以前の版の保存値、「設定」と読み直し）。
 
-#### PlayerSetupWidget・TimeControlEditor — 対局開始ダイアログの先手・後手の欄
+#### PlayerSetupWidget・TimeControlPanel・TimeControlEditor — 対局開始ダイアログの対局者と持ち時間の欄
 
-**ソース**: `src/dialogs/playersetupwidget.h/.cpp`, `src/widgets/timecontroleditor.h/.cpp`
+**ソース**: `src/dialogs/playersetupwidget.h/.cpp`, `src/widgets/timecontrolpanel.h/.cpp`, `src/widgets/timecontroleditor.h/.cpp`
 
-対局開始ダイアログ（`StartGameDialog`）は、先手／下手と後手／上手に同じ部品を1つずつ作る。`.ui` には入れ物のグループ（`groupBox`・`groupBox_2`・`groupBox_7`・`groupBoxSecondPlayerTimeSettings`）だけを置き、中身はダイアログがコードで入れる。部品の objectName は以前の `.ui` と同じで、末尾に番号（1=先手／下手、2=後手／上手）が付く（`comboBoxPlayer1`・`lineEditHumanName1`・`pushButtonEngineSettings1`・`stackedWidgetPlayer1`・`basicTimeHour1`・`basicTimeMinutes1`・`byoyomiSec1`・`addEachMoveSec1` など）。
+対局開始ダイアログ（`StartGameDialog`）は、上段に先手／下手と後手／上手の対局者のカード（`frameFirstPlayer`・`frameSecondPlayer`。見出しは ▲・△ の印と、人間かエンジンかの札 `labelFirstPlayerKind`・`labelSecondPlayerKind`（役割 `HumanPill`・`EnginePill`））を並べ、その間に先後の入れ替え（`pushButtonSwapSides`）を置く。中段は左に持ち時間のカード（`frameTime`）、右に対局条件のカード（`frameConditions`。開始局面・最大手数・持将棋・人を手前に表示・連続対局）、下段に棋譜の保存（`frameKifuSave`）。スクロールの外、決定ボタンの上に、始める条件をまとめた帯（`labelStartSummary`。役割 `InfoBanner`。対局者名とエンジン名は HTML を逃がして入れる）を置く。`.ui` には入れ物のカードだけを置き、対局者の欄と持ち時間の欄はダイアログがコードで入れる。部品の objectName は以前の `.ui` と同じで、末尾に番号（1=先手／下手、2=後手／上手）が付く（`comboBoxPlayer1`・`lineEditHumanName1`・`pushButtonEngineSettings1`・`stackedWidgetPlayer1`・`basicTimeHour1`・`basicTimeMinutes1`・`byoyomiSec1`・`addEachMoveSec1` など）。
 
 `PlayerSetupWidget(side, saved, parent)` は対局者1人の欄である。`saved` はその対局者の保存先（`GameSettings::StartGame::Player`）。
 
@@ -6706,9 +6706,22 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | `save()` | 選択を保存する。人間を選んでいるときは、前に選んだエンジンを残す |
 | `reset(engine)` | 既定値に戻す（`engine` なら先頭の登録エンジン。無ければ人間） |
 | `kindChanged()` | 人間かエンジンかが変わった |
+| `choiceChanged()` | 選んだ対局者・名前が変わった（ダイアログの帯を合わせる） |
 | `engineSettingsRequested(engine)` | 「エンジン設定」が押された。設定ダイアログは受け手（ダイアログ）が開く |
 
-`TimeControlEditor(side, parent)` は片方の対局者の時間の欄である。`value()`・`setValue()` で `TimeControlSide` を読み書きする（秒より細かい値は持たない）。秒読みと加算は排他で、一方に値を入れるともう一方を0にする。相手側の欄にも同じことをするよう、値を入れたことを `byoyomiEntered`・`incrementEntered` で知らせる。相手側の欄は `clearIncrement`・`clearByoyomi` で受ける。
+`TimeControlPanel(parent)` は持ち時間のカードの中身で、両者の時間をまとめて扱う。
+
+| 部品・操作 | 内容 |
+|---|---|
+| 「後手／上手に別の時間を設定」（`checkBoxSeparateSecondPlayerTime`） | オフなら「両者」の1行だけを出し、その値を両者に使う。オンなら「先手／下手」「後手／上手」の2行。隠した後手の行の値は残し、保存もする（`rowValue`） |
+| よく使う設定（`timePreset0`〜`timePreset4`） | 10分切れ負け・10分＋秒読み30秒・30分＋秒読み60秒・1手30秒・5分＋加算5秒。押すと「別の時間」を外し、両者の時間・方式を入れ、時間切れ負けを付ける |
+| 持ち時間の後（`timeMethodNone`・`timeMethodByoyomi`・`timeMethodIncrement`） | 方式は両者で1つ。選んだ方式の秒数の欄だけを出し、ほかの方式の秒数は両者とも0にする。読み込んだ値・入力した値からも決まる（`TimeControlEditor::methodOf`） |
+| 「時間切れを負けにする」（`checkBoxLoseOnTimeOut`） | 持ち時間のカードの中に置く |
+| `value(index)`・`rowValue(index)`・`setValues(first, second)`・`swapSides()` | 対局に使う時間（「別の時間」がなければ1行目）・その行の値・両者の値を入れる・先後の入れ替え（「別の時間」があるときだけ） |
+| `describe(side)` | 帯に出す時間の表記（「10分＋秒読み30秒」など） |
+| `changed()` | 時間・方式・「別の時間」が変わった |
+
+`TimeControlEditor(side, parent)` は1行分の時間の欄（時間・分と、方式に合わせた秒読みか加算の秒数）である。`value()`・`setValue()` で `TimeControlSide` を読み書きする（秒より細かい値は持たない）。`setMethod()` で出す秒数の欄を決める。今の方式と違う秒数が入ったら `byoyomiEntered`・`incrementEntered` で知らせ、パネルが方式を切り替える。
 
 開始局面の一覧は `Handicaps::kAll` から作る（「現在の局面」の次に手合割の表の順。左七枚落ち・右七枚落ちも選べる）。選んだ手合割は `StartGameDialogData::startingHandicap` に入る。時間設定の検証は `TimeControlValidator::validate(p1, p2, hasEngine)`（`TimeControlSide` を2つ受け取る）。
 

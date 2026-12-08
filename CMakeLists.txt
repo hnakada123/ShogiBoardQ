@@ -896,6 +896,8 @@ set(SRC_WIDGETS
     src/widgets/thinkingtableview.h
     src/widgets/timecontroleditor.cpp
     src/widgets/timecontroleditor.h
+    src/widgets/timecontrolpanel.cpp
+    src/widgets/timecontrolpanel.h
     src/widgets/toolbarwidth.h
     src/widgets/unsavedchangesprompt.cpp
     src/widgets/unsavedchangesprompt.h

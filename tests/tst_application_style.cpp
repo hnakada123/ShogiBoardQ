@@ -178,6 +178,30 @@ private slots:
         QCOMPARE(AppTheme::roleOf(&button), AppTheme::Role::None);
         QVERIFY(!AppTheme::hasRole(&button));
     }
+
+    // 磨いた後で役割を替えても、役割の枠（padding）が大きさに入り、後から付けた文字の大きさ（A-/A+）も残る
+    void roleChangeAfterPolishKeepsFontSizeAndUpdatesFrame()
+    {
+        QLabel label(QStringLiteral("abc"));
+        AppTheme::setRole(&label, AppTheme::Role::None);  // スタイルシートを当てる
+        label.ensurePolished();
+        QFont font = label.font();
+        font.setPointSize(20);
+        label.setFont(font);
+
+        AppTheme::setRole(&label, AppTheme::Role::InfoBanner);
+        QCOMPARE(label.frameWidth(), 10);
+        QCOMPARE(label.font().pointSize(), 20);
+
+        AppTheme::setRole(&label, AppTheme::Role::BoldText);
+        QCOMPARE(label.frameWidth(), 0);
+        QVERIFY(label.font().bold());
+        QCOMPARE(label.font().pointSize(), 20);
+
+        AppTheme::setRole(&label, AppTheme::Role::None);
+        QVERIFY(!label.font().bold());
+        QCOMPARE(label.font().pointSize(), 20);
+    }
 };
 
 QTEST_MAIN(TestApplicationStyle)

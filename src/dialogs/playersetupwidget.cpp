@@ -109,6 +109,8 @@ PlayerSetupWidget::PlayerSetupWidget(int side, const GameSettings::StartGame::Pl
     m_selector = new EngineSelector({combo, m_engineSettings, nullptr}, options, this);
     connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::updatePages);
     connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::kindChanged);
+    connect(m_selector, &EngineSelector::selectionChanged, this, &PlayerSetupWidget::choiceChanged);
+    connect(m_humanName, &QLineEdit::textChanged, this, &PlayerSetupWidget::choiceChanged);
     connect(m_selector, &EngineSelector::settingsRequested, this, &PlayerSetupWidget::engineSettingsRequested);
     load();
 }

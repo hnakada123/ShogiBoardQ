@@ -36,7 +36,7 @@
 | Focus | — | — | `#52799c` |
 | Disabled | `#f3f4f5` | `#919ba5` | `#e0e5eb` |
 
-`padding: 5px 12px`。**用途**: 閉じる・キャンセル・設定・先後入れ替えなどの補助操作、読み筋盤・局面集の盤の操作（`BoardViewerWidget` の拡大/縮小・回転・局面送り）。ダイアログの中の役割のないボタンは `DialogUtils::standardizeDialog()` がこの役割にする
+`padding: 5px 12px`。**用途**: 閉じる・キャンセル・設定・先後入れ替え・対局開始ダイアログの「設定のみ保存」などの補助操作、読み筋盤・局面集の盤の操作（`BoardViewerWidget` の拡大/縮小・回転・局面送り）。ダイアログの中の役割のないボタンは `DialogUtils::standardizeDialog()` がこの役割にする
 
 ### DangerAction（`danger`）— 中止・注意（ライトオレンジ）
 
@@ -48,7 +48,7 @@
 | Focus | — | — | `#e65100` |
 | Disabled | `#f5f5f5` | `#9e9e9e` | `#e0e0e0` |
 
-`padding: 4px 12px`。**用途**: 棋譜解析の中止（`AnalysisResultsPanel`）、通信対局の待機のキャンセル（`CsaWaitingDialog`）、詰将棋生成の停止、対局開始ダイアログの「既定に戻す」、P2P対局の退出（`P2pGamePanel`）
+`padding: 4px 12px`。**用途**: 棋譜解析の中止（`AnalysisResultsPanel`）、通信対局の待機のキャンセル（`CsaWaitingDialog`）、詰将棋生成の停止、P2P対局の退出（`P2pGamePanel`）
 
 ### PanelTool 系 — ドック・パネルの補助ツール（淡いグレー）
 
@@ -118,13 +118,37 @@ A-/A+ の見た目・大きさはパネル・ダイアログで決めず、`Font
 
 **用途**: メニューウィンドウのカスタマイズの「×」ボタン
 
+### ChoiceChip（`choiceChip`）— 値をまとめて入れる丸いボタン（白）
+
+| 状態 | 背景色 | 文字色 | ボーダー |
+|------|--------|--------|----------|
+| Normal | `palette(base)` | `#344351` | `#cbd3dc` |
+| Hover | `#eef4f9` | — | `#9bb5cb` |
+| Pressed | `#dce7f1` | — | — |
+| Focus | — | — | `#52799c` |
+| Disabled | `#f3f4f5` | `#919ba5` | `#e0e5eb` |
+
+角丸 14px・`padding: 3px 12px`。**用途**: 対局開始ダイアログの持ち時間の「よく使う設定」（`TimeControlPanel`）
+
+### LinkAction（`linkAction`）— 目立たせない補助操作（枠のない青い文字）
+
+| 状態 | 背景色 | 文字色 | ボーダー |
+|------|--------|--------|----------|
+| Normal | 透明 | `#0066cc` | 透明 |
+| Hover | `#edf2f7` | — | — |
+| Pressed | `#dce7f1` | — | — |
+| Focus | — | — | `#52799c` |
+| Disabled | — | `#919ba5` | — |
+
+`padding: 5px 8px`。**用途**: 対局開始ダイアログの「初期設定に戻す」（欄を戻すだけで、保存は「対局開始」か「設定のみ保存」）
+
 ## ラベルの役割
 
 ラベル（`QLabel`）にも同じ仕組みで役割を付ける。
 
 | 役割 | プロパティ値 | 見た目 |
 |------|--------------|--------|
-| `InfoBanner` | `infoBanner` | 背景 `#e7f0f8`・文字 `#243b53`・角丸 4px・`padding: 10px`（ダイアログの中の案内。棋譜解析・詰み探索のダイアログ） |
+| `InfoBanner` | `infoBanner` | 背景 `#e7f0f8`・文字 `#243b53`・角丸 4px・`padding: 10px`（ダイアログの中の案内。棋譜解析・詰み探索のダイアログ、対局開始ダイアログの「この条件で始めます」） |
 | `MutedText` | `muted` | `#596773`（補助・説明） |
 | `BoldText` | `bold` | 太字 |
 | `AccentText` / `AccentBoldText` | `accent` / `accentBold` | `#0066cc`（強調。太字あり） |
@@ -132,6 +156,7 @@ A-/A+ の見た目・大きさはパネル・ダイアログで決めず、`Font
 | `SuccessBoldText` | `successBold` | `#1b7a3d` の太字（正常・読み込み済み） |
 | `ErrorText` / `ErrorBoldText` | `error` / `errorBold` | `#b71c1c`（エラー。コメント欄の「修正中」など） |
 | `MenuText` / `MenuChecked` | `menuText` / `menuChecked` | メニューウィンドウのボタンの文字とチェックの印 |
+| `HumanPill` / `EnginePill` | `humanPill` / `enginePill` | 角丸 8px・`padding: 1px 8px` の札。人間は背景 `#e7f0f8`・文字 `#245d87`、エンジンは背景 `#fff3e0`・文字 `#4e342e`（対局開始ダイアログの対局者のカード） |
 
 ## QDialogButtonBox の既定のスタイル
 
@@ -165,7 +190,7 @@ A-/A+ の見た目・大きさはパネル・ダイアログで決めず、`Font
 ```cpp
 #include "apptheme.h"
 
-// ボタンに役割を付ける
+// ボタンに役割を付ける（表示した後に替えてもよい。枠の幅と、A-/A+ で替えた文字の大きさはそのまま）
 AppTheme::setRole(myButton, AppTheme::Role::PrimaryAction);
 
 // パネルの小さなボタンは PanelButton で整える（役割は PanelTool）

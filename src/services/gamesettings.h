@@ -54,8 +54,8 @@ ListSetting<int> gameInfoColumnWidths();
 
 // --- 対局開始 ---
 
-/// 対局開始ダイアログのウィンドウサイズ（デフォルト: 1000x580）
-inline const Setting<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 580)};
+/// 対局開始ダイアログのウィンドウサイズ（デフォルト: 1000x640）
+inline const Setting<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 640)};
 
 /// 対局開始ダイアログのフォントサイズ（デフォルト: 9）
 inline const Setting<int> startGameDialogFontSize{"FontSize/startGameDialog", 9};

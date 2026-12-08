@@ -4,7 +4,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
-#include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -194,9 +193,9 @@ private slots:
     void resetRestoresCommonTime()
     {
         StartGameDialog dialog;
-        widget<QGroupBox>(dialog, "groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
         widget<QPushButton>(dialog, "pushButtonResetToDefault")->click();
-        QVERIFY(!widget<QGroupBox>(dialog, "groupBoxSecondPlayerTimeSettings")->isChecked());
+        QVERIFY(!widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->isChecked());
         widget<QSpinBox>(dialog, "basicTimeMinutes1")->setValue(5);
         accept(dialog);
         QCOMPARE(dialog.data().players[1].time.mainMs, 5 * 60 * 1000);
@@ -216,7 +215,7 @@ private slots:
         const char* second = increment ? "addEachMoveSec2" : "byoyomiSec2";
         {
             StartGameDialog dialog;
-            widget<QGroupBox>(dialog, "groupBoxSecondPlayerTimeSettings")->setChecked(true);
+            widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
             widget<QSpinBox>(dialog, first)->setValue(60);
             widget<QSpinBox>(dialog, second)->setValue(120);
             widget<QCheckBox>(dialog, "checkBoxLoseOnTimeOut")->setChecked(false);
@@ -421,7 +420,7 @@ private slots:
             values << widget<QComboBox>(d, "comboBoxPlayer1")->currentIndex()
                    << widget<QComboBox>(d, "comboBoxPlayer2")->currentIndex()
                    << widget<QComboBox>(d, "comboBoxStartingPosition")->currentIndex()
-                   << int(widget<QGroupBox>(d, "groupBoxSecondPlayerTimeSettings")->isChecked());
+                   << int(widget<QCheckBox>(d, "checkBoxSeparateSecondPlayerTime")->isChecked());
             return values;
         };
         const QList<int> firstLoad = snapshot(fresh);
@@ -463,10 +462,158 @@ private slots:
         QVERIFY(!dialog.data().players[0].time.hasLimit());
     }
 
+    /// 持ち時間の後の方式は両者で1つ。選んだ方式の秒数の欄だけを出し、ほかの方式の秒数は0にする
+    void methodButtonsChooseOneMethodForBoth()
+    {
+        StartGameDialog dialog;
+        widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
+        QVERIFY(widget<QPushButton>(dialog, "timeMethodNone")->isChecked());
+        QVERIFY(!widget<QSpinBox>(dialog, "byoyomiSec1")->isVisibleTo(&dialog));
+        QVERIFY(!widget<QSpinBox>(dialog, "addEachMoveSec1")->isVisibleTo(&dialog));
+
+        widget<QPushButton>(dialog, "timeMethodIncrement")->click();
+        QVERIFY(widget<QSpinBox>(dialog, "addEachMoveSec1")->isVisibleTo(&dialog));
+        QVERIFY(widget<QSpinBox>(dialog, "addEachMoveSec2")->isVisibleTo(&dialog));
+        QVERIFY(!widget<QSpinBox>(dialog, "byoyomiSec2")->isVisibleTo(&dialog));
+        setTime(dialog, 1, 3, 0, 2);
+        setTime(dialog, 2, 5, 0, 4);
+        QCOMPARE(dialog.data().players[0].time.incrementMs, 2 * 1000);
+        QCOMPARE(dialog.data().players[1].time.incrementMs, 4 * 1000);
+
+        // 方式を替えると、前の方式の秒数は両者とも0になる
+        widget<QPushButton>(dialog, "timeMethodByoyomi")->click();
+        QCOMPARE(widget<QSpinBox>(dialog, "addEachMoveSec1")->value(), 0);
+        QCOMPARE(widget<QSpinBox>(dialog, "addEachMoveSec2")->value(), 0);
+        QVERIFY(widget<QSpinBox>(dialog, "byoyomiSec1")->isVisibleTo(&dialog));
+        widget<QPushButton>(dialog, "timeMethodNone")->click();
+        QCOMPARE(dialog.data().players[0].time.mainMs, 3 * 60 * 1000);
+        QCOMPARE(dialog.data().players[0].time.byoyomiMs, 0);
+        QCOMPARE(dialog.data().players[1].time.incrementMs, 0);
+    }
+
+    /// 秒読みの欄に値を入れると（保存した値を読んだときも）、方式が秒読みになる
+    void enteringSecondsSelectsMethod()
+    {
+        {
+            StartGameDialog dialog;
+            widget<QSpinBox>(dialog, "byoyomiSec1")->setValue(10);
+            QVERIFY(widget<QPushButton>(dialog, "timeMethodByoyomi")->isChecked());
+            accept(dialog);
+            QCOMPARE(dialog.data().players[1].time.byoyomiMs, 10 * 1000);
+        }
+        StartGameDialog reopened;
+        QVERIFY(reopened.findChild<QPushButton*>(QStringLiteral("timeMethodByoyomi"))->isChecked());
+        QCOMPARE(widget<QSpinBox>(reopened, "byoyomiSec1")->value(), 10);
+    }
+
+    /// 「後手に別の時間」がなければ「両者」の1行だけを出す。隠した後手の行の値は残す
+    void sharedTimeShowsOneRow()
+    {
+        StartGameDialog dialog;
+        auto* separate = widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime");
+        QVERIFY(!separate->isChecked());
+        QCOMPARE(widget<QLabel>(dialog, "timeRowLabel1")->text(), QStringLiteral("両者"));
+        QVERIFY(!widget<QLabel>(dialog, "timeRowLabel2")->isVisibleTo(&dialog));
+        QVERIFY(!widget<QSpinBox>(dialog, "basicTimeMinutes2")->isVisibleTo(&dialog));
+        separate->setChecked(true);
+        QCOMPARE(widget<QLabel>(dialog, "timeRowLabel1")->text(), QStringLiteral("先手／下手"));
+        QVERIFY(widget<QSpinBox>(dialog, "basicTimeMinutes2")->isVisibleTo(&dialog));
+        setTime(dialog, 1, 10, 0, 0);
+        setTime(dialog, 2, 3, 0, 0);
+        separate->setChecked(false);
+        QCOMPARE(dialog.data().players[1].time.mainMs, 10 * 60 * 1000);
+        separate->setChecked(true);
+        QCOMPARE(dialog.data().players[1].time.mainMs, 3 * 60 * 1000);
+    }
+
+    /// よく使う設定は、両者の時間・方式・時間切れ負けをまとめて入れる
+    void presetFillsTimeForBothPlayers()
+    {
+        StartGameDialog dialog;
+        widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
+        widget<QCheckBox>(dialog, "checkBoxLoseOnTimeOut")->setChecked(false);
+        setTime(dialog, 2, 1, 0, 3);
+        auto* preset = widget<QPushButton>(dialog, "timePreset1");
+        QCOMPARE(preset->text(), QStringLiteral("10分＋秒読み30秒"));
+        preset->click();
+        QVERIFY(!widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->isChecked());
+        QVERIFY(widget<QCheckBox>(dialog, "checkBoxLoseOnTimeOut")->isChecked());
+        QVERIFY(widget<QPushButton>(dialog, "timeMethodByoyomi")->isChecked());
+        for (const PlayerChoice& player : dialog.data().players) {
+            QCOMPARE(player.time.mainMs, 10 * 60 * 1000);
+            QCOMPARE(player.time.byoyomiMs, 30 * 1000);
+            QCOMPARE(player.time.incrementMs, 0);
+        }
+        QVERIFY(dialog.data().isLoseOnTimeout);
+
+        widget<QPushButton>(dialog, "timePreset4")->click();
+        QVERIFY(widget<QPushButton>(dialog, "timeMethodIncrement")->isChecked());
+        QCOMPARE(dialog.data().players[1].time.mainMs, 5 * 60 * 1000);
+        QCOMPARE(dialog.data().players[1].time.incrementMs, 5 * 1000);
+        QCOMPARE(dialog.data().players[1].time.byoyomiMs, 0);
+    }
+
+    /// 下の帯に、対局者（名前は HTML として読ませない）・持ち時間・開始局面・最大手数をまとめる
+    void summaryFollowsConditions()
+    {
+        setEngines({QStringLiteral("engine")});
+        StartGameDialog dialog;
+        auto* summary = widget<QLabel>(dialog, "labelStartSummary");
+        widget<QLineEdit>(dialog, "lineEditHumanName1")->setText(QStringLiteral("<i>Taro</i>"));
+        widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(1);
+        widget<QPushButton>(dialog, "timePreset1")->click();
+        widget<QSpinBox>(dialog, "spinBoxMaxMoves")->setValue(256);
+        QVERIFY2(summary->text().contains(QStringLiteral("&lt;i&gt;Taro&lt;/i&gt;")), qPrintable(summary->text()));
+        QVERIFY(!summary->text().contains(QStringLiteral("<i>")));
+        QVERIFY2(summary->text().contains(QStringLiteral("engine")), qPrintable(summary->text()));
+        QVERIFY2(summary->text().contains(QStringLiteral("10分＋秒読み30秒")), qPrintable(summary->text()));
+        QVERIFY2(summary->text().contains(QStringLiteral("最大256手")), qPrintable(summary->text()));
+
+        widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
+        setTime(dialog, 2, 0, 5, 0);
+        QVERIFY2(summary->text().contains(QStringLiteral("後手 秒読み5秒")), qPrintable(summary->text()));
+        // 駒落ちでは下手・上手と呼ぶ
+        widget<QComboBox>(dialog, "comboBoxStartingPosition")->setCurrentIndex(2);
+        QVERIFY2(summary->text().contains(QStringLiteral("上手 秒読み5秒")), qPrintable(summary->text()));
+    }
+
+    /// 対局者のカードの札は、人間かエンジンかに合わせる
+    void kindBadgeFollowsPlayer()
+    {
+        setEngines({QStringLiteral("engine")});
+        StartGameDialog dialog;
+        // 後手の既定は先頭の登録エンジン
+        auto* badge = widget<QLabel>(dialog, "labelSecondPlayerKind");
+        QCOMPARE(badge->text(), QStringLiteral("エンジン"));
+        widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(0);
+        QCOMPARE(badge->text(), QStringLiteral("人間"));
+        widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(1);
+        QCOMPARE(badge->text(), QStringLiteral("エンジン"));
+        QCOMPARE(widget<QLabel>(dialog, "labelFirstPlayerKind")->text(), QStringLiteral("人間"));
+    }
+
+    /// 札の役割を替えても、ダイアログの文字の大きさ（A-/A+）に合わせた書体のまま
+    void kindBadgeKeepsDialogFontSize()
+    {
+        setEngines({QStringLiteral("engine")});
+        GameSettings::startGameDialogFontSize.set(14);
+        StartGameDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* badge = widget<QLabel>(dialog, "labelSecondPlayerKind");
+        const int expected = widget<QLabel>(dialog, "labelSecondPlayerTitle")->font().pointSize();
+        QCOMPARE(badge->font().pointSize(), expected);
+        widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(0);
+        QCOMPARE(badge->text(), QStringLiteral("人間"));
+        QCOMPARE(badge->font().pointSize(), expected);
+        widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(1);
+        QCOMPARE(badge->font().pointSize(), expected);
+    }
+
     void oneSideWithoutTimeIsNotStarted()
     {
         StartGameDialog dialog;
-        widget<QGroupBox>(dialog, "groupBoxSecondPlayerTimeSettings")->setChecked(true);
+        widget<QCheckBox>(dialog, "checkBoxSeparateSecondPlayerTime")->setChecked(true);
         setTime(dialog, 1, 0, 5, 0);
         setTime(dialog, 2, 0, 0, 0);
         const QString warning = acceptExpectingWarning(dialog);

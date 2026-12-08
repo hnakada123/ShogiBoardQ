@@ -42,6 +42,7 @@ async def test_manual_usi_command_reaches_running_engine(server_env, tmp_path):
         await wait_for(lambda: _has_dialog(session, "StartGameDialog"))
         await call(session, "set_widget_value", target="StartGameDialog", widget="comboBoxPlayer1", value=0)
         await call(session, "set_widget_value", target="StartGameDialog", widget="comboBoxPlayer2", value=1)
+        await call(session, "click_widget", target="StartGameDialog", widget="timeMethodByoyomi")
         await call(session, "set_widget_value", target="StartGameDialog", widget="byoyomiSec1", value=30)
         await call(session, "click_dialog_button", target="StartGameDialog", text="対局開始")
 

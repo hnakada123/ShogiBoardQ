@@ -283,8 +283,11 @@ def scenario_game():
     time.sleep(1.5)
     # 先手が人間、後手がやねうら王、持ち時間5分（後手の時間の欄は同じ設定のとき隠れている）
     for key, value in [("comboBoxPlayer1", 0), ("comboBoxPlayer2", 1), ("basicTimeHour1", 0),
-                       ("basicTimeMinutes1", 5), ("byoyomiSec1", 0)]:
+                       ("basicTimeMinutes1", 5)]:
         rpc("widget.setValue", {"target": "StartGameDialog", "widget": key, "value": value})
+    # 「持ち時間の後」を「なし」にする（秒読み・加算は0になる）
+    rpc("widget.click", {"target": "StartGameDialog", "widget": "timeMethodNone"})
+    time.sleep(0.5)
     rpc("dialog.clickButton", {"target": "StartGameDialog", "text": GAME_START})
     time.sleep(2)
     env = dict(os.environ, SBQ_HAYANAGI=HAYANAGI_PATH)
@@ -310,8 +313,12 @@ def scenario_info():
     time.sleep(1.5)
     # 先手が人間、後手がやねうら王、持ち時間5分・1手ごとに10秒加算（後手は同じ設定）
     for key, value in [("comboBoxPlayer1", 0), ("comboBoxPlayer2", 1), ("basicTimeHour1", 0),
-                       ("basicTimeMinutes1", 5), ("byoyomiSec1", 0), ("addEachMoveSec1", 10)]:
+                       ("basicTimeMinutes1", 5)]:
         rpc("widget.setValue", {"target": "StartGameDialog", "widget": key, "value": value})
+    # 加算の欄は「持ち時間の後」で「1手ごとの加算」を選んだときだけ出る（押す操作は応答の後に行われる）
+    rpc("widget.click", {"target": "StartGameDialog", "widget": "timeMethodIncrement"})
+    time.sleep(0.5)
+    rpc("widget.setValue", {"target": "StartGameDialog", "widget": "addEachMoveSec1", "value": 10})
     rpc("dialog.clickButton", {"target": "StartGameDialog", "text": GAME_START})
     time.sleep(2)
     env = dict(os.environ, SBQ_HAYANAGI=HAYANAGI_PATH)
