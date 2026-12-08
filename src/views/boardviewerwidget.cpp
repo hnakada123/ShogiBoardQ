@@ -343,7 +343,12 @@ bool BoardViewerWidget::eventFilter(QObject* watched, QEvent* event)
         // 次の変化を待つ。収まっていれば（広げられなければ）、待たせていた盤の大きさを合わせる
         const QSize boardSize = m_pendingBoardSize.isValid() ? m_pendingBoardSize : m_view->size();
         const bool grown = m_fitRetryAllowed && growToShow(boardSize);
-        if (!grown && m_pendingBoardSize.isValid()) finishFit(m_pendingBoardSize);
+        if (!grown && m_pendingBoardSize.isValid()) {
+            finishFit(m_pendingBoardSize);
+            // 広げ直せるのは、この合わせ直しの間だけ（finishFit が待ちの時計を止めるので、締める時計をかけ直す。
+            // かけ直さないと、利用者が後でウィンドウを縮めたときに盤の大きさまで広げ直す）
+            if (m_fitRetryAllowed) m_fitTimer->start();
+        }
     }
     return QWidget::eventFilter(watched, event);
 }

@@ -756,7 +756,8 @@ private slots:
     void dialogWidensWhenHiddenRowsReturn()
     {
         // 変えないオプションの名前（切れない1語）がいちばん広い行を作る。「変更した項目だけ表示」で隠れる
-        const QString wideName = QStringLiteral("UnchangedOptionWithAVeryLongNameThatDecidesTheMinimumWidthOfTheDialog");
+        // テストの画面（offscreen は幅800）に収まる幅にする（画面より広い中身は、画面に収まる幅で横にスクロールする）
+        const QString wideName = QStringLiteral("UnchangedOptionWithALongNameForTheWidth");
         const QList<EngineOption> options = {
             makeSpin(QStringLiteral("Threads"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("1")),
             makeSpin(wideName, QStringLiteral("0"), QStringLiteral("0"), QStringLiteral("10")),
@@ -786,6 +787,28 @@ private slots:
         QTRY_VERIFY(area->viewport()->width() >= area->widget()->minimumSizeHint().width());
         QVERIFY(area->widget()->minimumSizeHint().width() >= allRowsMinimum);
         QTRY_VERIFY(!area->horizontalScrollBar()->isVisible());
+    }
+
+    void dialogStaysOnScreenWhenOptionsAreWiderThanScreen()
+    {
+        // 画面より広い行（切れない1語の長い名前）は、ダイアログを画面からはみ出させず、横にスクロールして見せる
+        const QString hugeName = QStringLiteral("OptionNameWiderThanTheScreen").repeated(6);
+        const QList<EngineOption> options = {
+            makeSpin(hugeName, QStringLiteral("0"), QStringLiteral("0"), QStringLiteral("10")),
+        };
+        EngineProfileStore::saveOptions(m_engineName, options);
+        const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("Ryzen Test"), true};
+        ChangeEngineSettingsDialog dialog(engine(), spec);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* area = dialog.findChild<QScrollArea*>(QStringLiteral("scrollArea"));
+        QVERIFY(area);
+        const int screenWidth = dialog.screen()->availableGeometry().width();
+        QVERIFY(area->widget()->minimumSizeHint().width() > screenWidth);
+        QTRY_VERIFY(dialog.minimumWidth() <= screenWidth);
+        dialog.resize(1, dialog.height());
+        QTRY_VERIFY(area->horizontalScrollBar()->isVisible());
+        QVERIFY(dialog.width() <= screenWidth);
     }
 
     void dialogWithoutManagedOptionsShowsGuidance()

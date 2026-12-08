@@ -7,6 +7,10 @@
 #include <QLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTimer>
 #include <QCoreApplication>
 #include <QComboBox>
 #include <QMenu>
@@ -108,6 +112,77 @@ void standardizeDialog(QWidget* dialog)
                 AppTheme::setRole(button, AppTheme::Role::PrimaryAction);
         }
     }
+}
+
+void fitButtonBoxes(QWidget* dialog)
+{
+    if (!dialog) return;
+    const auto boxes = dialog->findChildren<QDialogButtonBox*>();
+    for (auto* box : boxes) {
+        if (box->window() != dialog->window()) continue;
+        const auto buttons = box->buttons();
+        for (QAbstractButton* button : buttons) {
+            const int needed = button->sizeHint().width();
+            if (button->minimumWidth() != needed) button->setMinimumWidth(needed);
+        }
+    }
+}
+
+namespace {
+/// スクロールの領域の最小の幅を中身の最小の幅に合わせ続ける（fitScrollAreaWidth）。領域の子なので一緒に消える
+class ScrollAreaWidthKeeper : public QObject
+{
+public:
+    explicit ScrollAreaWidthKeeper(QScrollArea* area)
+        : QObject(area)
+        , m_area(area)
+    {
+        area->viewport()->installEventFilter(this);
+        if (area->widget()) area->widget()->installEventFilter(this);
+    }
+
+    void fit()
+    {
+        m_pending = false;
+        const QWidget* content = m_area->widget();
+        if (!content) return;
+        int needed = content->minimumSizeHint().expandedTo(content->minimumSize()).width() + 2 * m_area->frameWidth();
+        if (m_area->verticalScrollBarPolicy() != Qt::ScrollBarAlwaysOff)
+            needed += m_area->verticalScrollBar()->sizeHint().width();
+        // 大きな文字で中身が画面より広くなったら、ウィンドウを画面からはみ出させず、横にスクロールさせる
+        QWidget* window = m_area->window();
+        if (const QScreen* screen = window->screen()) {
+            const int outside = window->width() - m_area->width();   // ウィンドウのうちスクロールの領域の外の幅
+            needed = qMin(needed, qMax(0, screen->availableGeometry().width() - outside - kScreenMargin));
+        }
+        if (m_area->minimumWidth() != needed) m_area->setMinimumWidth(needed);
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // 表示するときはスタイルが部品の大きさを決め直すが、配置は知らせを通さずに決まるので、中身の表示でも測る
+        const bool changed = event->type() == QEvent::LayoutRequest
+            || (event->type() == QEvent::Show && watched == m_area->widget());
+        if (changed && !m_pending) {
+            m_pending = true;
+            QTimer::singleShot(0, this, &ScrollAreaWidthKeeper::fit);
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    static constexpr int kScreenMargin = 40;   ///< ウィンドウの枠と、画面の端との間に残す幅
+    QScrollArea* m_area;
+    bool m_pending = false;
+};
+} // namespace
+
+void fitScrollAreaWidth(QScrollArea* area)
+{
+    if (!area) return;
+    auto* keeper = new ScrollAreaWidthKeeper(area);
+    keeper->fit();
 }
 
 QLabel* wrappedLabel(const QString& text, QWidget* parent)

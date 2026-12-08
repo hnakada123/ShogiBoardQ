@@ -61,6 +61,9 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     buildPlayerSections();
     populateStartingPositions();
     bindSettings();
+    // 縮めたときに右の列（後手の対局者・定跡の欄）を横のスクロールの裏に隠さず、ダイアログの最小の幅に欄の最小の
+    // 幅を数えさせる（縦は、小さな画面でも決定ボタンが見えるようスクロールさせる）
+    DialogUtils::fitScrollAreaWidth(ui->scrollArea);
 
     // ボタンの役割を設定
     AppTheme::setRole(ui->pushButtonSwapSides, AppTheme::Role::SecondaryAction);

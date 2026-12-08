@@ -103,6 +103,52 @@ QString labelLayoutProblem(QWidget* dialog)
     }
     return QString();
 }
+/// スクロールの領域のビューポートの中の部品か（中身はスクロールして見る）
+bool isInsideScrollViewport(const QWidget* widget, const QWidget* window)
+{
+    for (const QWidget* p = widget->parentWidget(); p && p != window; p = p->parentWidget()) {
+        if (qobject_cast<const QAbstractScrollArea*>(p->parentWidget())
+            && static_cast<const QAbstractScrollArea*>(p->parentWidget())->viewport() == p)
+            return true;
+    }
+    return false;
+}
+
+/// 最小の幅まで縮めたダイアログで、文の切れた決定ボタン・横にはみ出したスクロールの領域の中身・ダイアログの
+/// 右端の外へ出た部品があれば、その説明を返す（盤のスクロールの領域は、盤を縮めずにスクロールさせる作りなので除く）
+QString narrowWidthProblem(QDialog* dialog)
+{
+    const auto boxes = dialog->findChildren<QDialogButtonBox*>();
+    for (auto* box : boxes) {
+        if (box->window() != dialog || !box->isVisible()) continue;
+        for (QAbstractButton* button : box->buttons()) {
+            if (button->isVisible() && button->width() < button->sizeHint().width())
+                return QStringLiteral("button narrower than its text: %1 (%2 < %3)")
+                    .arg(button->text()).arg(button->width()).arg(button->sizeHint().width());
+        }
+    }
+    // 中身が画面より広いときは、画面に収まる幅で横にスクロールさせる（テストの画面は幅800と狭い）
+    const bool screenLimited = dialog->minimumWidth() >= dialog->screen()->availableGeometry().width() - 42;
+    const auto areas = dialog->findChildren<QScrollArea*>();
+    for (auto* area : areas) {
+        if (area->window() != dialog || !area->isVisible() || !area->widget()) continue;
+        if (area->objectName() == QLatin1String("boardScrollArea") || screenLimited) continue;
+        if (area->horizontalScrollBar()->isVisible()
+            || area->viewport()->width() < area->widget()->minimumSizeHint().width())
+            return QStringLiteral("scroll area narrower than its content: %1 (%2 < %3)")
+                .arg(area->objectName()).arg(area->viewport()->width()).arg(area->widget()->minimumSizeHint().width());
+    }
+    const auto widgets = dialog->findChildren<QWidget*>();
+    for (QWidget* widget : widgets) {
+        if (widget->window() != dialog || !widget->isVisible() || isInsideScrollViewport(widget, dialog)) continue;
+        const QRect rect(widget->mapTo(dialog, QPoint()), widget->size());
+        if (rect.right() > dialog->width())
+            return QStringLiteral("outside the dialog: %1 %2 (right %3 > %4)")
+                .arg(QString::fromLatin1(widget->metaObject()->className()), widget->objectName())
+                .arg(rect.right()).arg(dialog->width());
+    }
+    return QString();
+}
 } // namespace
 
 class TestDialogAppearance : public QObject
@@ -263,6 +309,45 @@ private slots:
         }
         QVERIFY(!buttons[0]->isEnabled());
         if (name != QLatin1String("jishogi")) QVERIFY(dialog->font().pointSize() <= initial);
+        dialog->reject();
+    }
+
+    void dialogsAtMinimumWidth_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("english");
+        // QMessageBox は大きさを自分で決めて固定するので除く
+        for (const auto* name : {"boardColors", "engineOptions", "csaGame", "csaWaiting", "engines",
+             "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "promotion",
+             "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input"}) {
+            for (bool english : {false, true})
+                QTest::newRow(qPrintable(QString::fromLatin1(name) + (english ? "-en" : "-ja"))) << QString::fromLatin1(name) << english;
+        }
+    }
+
+    /// 最小の幅まで縮めても、決定ボタンの文・スクロールの領域の中身・部品の右端が切れない。最小の幅は配置に要る
+    /// 幅で、縮めた後に広げ直さない（ウィンドウマネージャーに中身の切れる幅まで縮めさせない）
+    void dialogsAtMinimumWidth()
+    {
+        QFETCH(QString, name);
+        QFETCH(bool, english);
+        QTranslator translator;
+        if (english) {
+            QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_en.qm")));
+            qApp->installTranslator(&translator);
+        }
+        ApplicationFonts::initialize({}, english ? QStringLiteral("en") : QStringLiteral("ja_JP"));
+        auto dialog = create(name);
+        dialog->show();
+        QVERIFY(QTest::qWaitForWindowExposed(dialog.get()));
+        // 盤のビューアがウィンドウを盤に合わせ終える（合わせ直しの間は、縮めても盤の大きさまで広げ直す）
+        QTest::qWait(400);
+        dialog->resize(1, dialog->height());
+        QTest::qWait(100);
+        const int narrowed = dialog->width();
+        QCOMPARE(narrowed, dialog->minimumWidth());
+        const QString problem = narrowWidthProblem(dialog.get());
+        QVERIFY2(problem.isEmpty(), qPrintable(problem));
         dialog->reject();
     }
 

@@ -87,6 +87,8 @@ private:
     bool m_ownButtons = true;   ///< A-/A+ をこの部品が作って操作列に置いた
     bool m_attached = false;
     bool m_layoutUpdatePending = false;   ///< updateLayout を予約してある
+    QSize m_minimumFloor;      ///< ダイアログが明示した最小の大きさ（配置に要る大きさがそれより大きければそちらにする）
+    QSize m_appliedMinimum;    ///< この部品が最後に入れた最小の大きさ（違えば、ダイアログが決め直した）
 };
 
 #endif // DIALOGFONTSCALE_H

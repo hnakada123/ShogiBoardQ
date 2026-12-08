@@ -14,6 +14,7 @@
 
 #include "analysissettings.h"
 #include "dialogfontscale.h"
+#include "dialogutils.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 
@@ -38,9 +39,28 @@ public:
     QSize sizeHint() const override
     {
         const QFontMetrics fm(font());
-        return QSize(fm.horizontalAdvance(QStringLiteral("やや有利")) * 9, 14 + 6 + fm.height() * 3 + 6);
+        const int width = qMax(fm.horizontalAdvance(QStringLiteral("やや有利")) * kSegments, minimumSizeHint().width());
+        return QSize(width, 14 + 6 + fm.height() * 3 + 6);
     }
-    QSize minimumSizeHint() const override { return QSize(240, sizeHint().height()); }
+
+    /// 段の名前を省略せず、境目の評価値どうしと左右の見出しどうしが重ならない幅（文字の大きさで決まる）
+    QSize minimumSizeHint() const override
+    {
+        const QFontMetrics fm(font());
+        const int gap = fm.horizontalAdvance(QLatin1Char(' '));
+        int step = 0;
+        for (int level = 0; level <= kSegments / 2; ++level)
+            step = qMax(step, fm.horizontalAdvance(KifuAnalysisListModel::advantageName(level)) + gap);
+        // 境目の評価値は境目を中心に書くので、隣どうしの幅の半分ずつが段の幅に収まればよい
+        for (int i = 1; i + 1 < kSegments; ++i) {
+            const int pair = fm.horizontalAdvance(tickText(i)) + fm.horizontalAdvance(tickText(i + 1));
+            step = qMax(step, (pair + 1) / 2 + gap);
+        }
+        const QFontMetrics boldMetrics(boldFont());
+        const int side = qMax(boldMetrics.horizontalAdvance(whiteSideText()),
+                              boldMetrics.horizontalAdvance(blackSideText())) + gap;
+        return QSize(qMax(step * kSegments, 2 * side), 14 + 6 + fm.height() * 3 + 6);
+    }
 
 protected:
     void paintEvent(QPaintEvent*) override
@@ -50,27 +70,23 @@ protected:
             QColor(0xDD, 0xE1, 0xE6), QColor(0xBF, 0xD3, 0xFB), QColor(0x7F, 0xA6, 0xF5), QColor(0x25, 0x63, 0xEB),
             QColor(0x1A, 0x43, 0xA8),
         };
-        constexpr int segments = 9;
         QPainter painter(this);
         const QFontMetrics fm(font());
         const int lineHeight = fm.height();
-        const qreal step = static_cast<qreal>(width()) / segments;
+        const qreal step = static_cast<qreal>(width()) / kSegments;
 
         // 左右の見出し
-        QFont bold = font();
-        bold.setBold(true);
-        painter.setFont(bold);
+        painter.setFont(boldFont());
         painter.setPen(KifuAnalysisStyle::sideColor(Turn::White));
-        painter.drawText(QRect(0, 0, width() / 2, lineHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                         KifuAnalysisHelpDialog::tr("◀ 後手が有利"));
+        painter.drawText(QRect(0, 0, width() / 2, lineHeight), Qt::AlignLeft | Qt::AlignVCenter, whiteSideText());
         painter.setPen(KifuAnalysisStyle::sideColor(Turn::Black));
         painter.drawText(QRect(width() / 2, 0, width() / 2, lineHeight), Qt::AlignRight | Qt::AlignVCenter,
-                         KifuAnalysisHelpDialog::tr("先手が有利 ▶"));
+                         blackSideText());
 
         // 段
         const int barTop = lineHeight + 4;
         painter.setPen(Qt::NoPen);
-        for (int i = 0; i < segments; ++i) {
+        for (int i = 0; i < kSegments; ++i) {
             painter.setBrush(colors[i]);
             painter.drawRect(QRectF(i * step + (i > 0 ? 1 : 0), barTop, step - (i > 0 ? 1 : 0), 14));
         }
@@ -79,8 +95,8 @@ protected:
         painter.setFont(font());
         painter.setPen(QColor(0x37, 0x41, 0x51));
         const int labelTop = barTop + 14 + 3;
-        for (int i = 0; i < segments; ++i) {
-            const int level = std::abs(i - segments / 2);
+        for (int i = 0; i < kSegments; ++i) {
+            const int level = std::abs(i - kSegments / 2);
             const QRectF cell(i * step, labelTop, step, lineHeight);
             painter.drawText(cell, Qt::AlignCenter, fm.elidedText(KifuAnalysisListModel::advantageName(level),
                                                                   Qt::ElideRight, qRound(step)));
@@ -89,14 +105,31 @@ protected:
         // 境目の評価値（段の境目の下）
         painter.setPen(KifuAnalysisStyle::mutedText());
         const int tickTop = labelTop + lineHeight + 2;
-        for (int i = 1; i < segments; ++i) {
-            const int level = i <= segments / 2 ? segments / 2 - i : i - segments / 2 - 1;
-            const int limit = KifuAnalysisListModel::kAdvantageLimits[level];
-            const QString text = (i <= segments / 2 ? QStringLiteral("-") : QStringLiteral("+")) + number(limit);
+        for (int i = 1; i < kSegments; ++i) {
+            const QString text = tickText(i);
             const int textWidth = fm.horizontalAdvance(text);
             const qreal x = qBound<qreal>(0, i * step - textWidth / 2.0, width() - textWidth);
             painter.drawText(QPointF(x, tickTop + fm.ascent()), text);
         }
+    }
+
+private:
+    static constexpr int kSegments = 9;
+
+    /// 左から i 番目の境目の評価値（後手側は負、先手側は正）
+    static QString tickText(int i)
+    {
+        const int level = i <= kSegments / 2 ? kSegments / 2 - i : i - kSegments / 2 - 1;
+        const int limit = KifuAnalysisListModel::kAdvantageLimits[level];
+        return (i <= kSegments / 2 ? QStringLiteral("-") : QStringLiteral("+")) + number(limit);
+    }
+    static QString whiteSideText() { return KifuAnalysisHelpDialog::tr("◀ 後手が有利"); }
+    static QString blackSideText() { return KifuAnalysisHelpDialog::tr("先手が有利 ▶"); }
+    QFont boldFont() const
+    {
+        QFont bold = font();
+        bold.setBold(true);
+        return bold;
     }
 };
 
@@ -251,6 +284,8 @@ KifuAnalysisHelpDialog::KifuAnalysisHelpDialog(QWidget* parent)
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setWidget(page);
+    // 横にはスクロールしないので、縮めても表と凡例の右端が切れないよう、ダイアログの最小の幅に中身の最小の幅を数えさせる
+    DialogUtils::fitScrollAreaWidth(scroll);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);

@@ -307,6 +307,8 @@ void DialogFontScale::scheduleLayoutUpdate()
 void DialogFontScale::updateLayout()
 {
     m_layoutUpdatePending = false;
+    // 文や文字の大きさが変わった決定ボタンを切らさない
+    DialogUtils::fitButtonBoxes(m_dialog);
     // QMessageBox は文の折り返しと大きさ（固定サイズ）を自分で計算し直す
     if (qobject_cast<QMessageBox*>(m_dialog)) return;
     DialogUtils::fitWrappedLabels(m_dialog);
@@ -321,6 +323,21 @@ void DialogFontScale::ensureContentFits()
     if (!layout) return;
     layout->activate();
     const QSize minimum = m_dialog->minimumSizeHint();
+    // ダイアログが最小の大きさを明示すると、Qt は配置に要る大きさをウィンドウの最小の大きさにしないので、ウィンドウ
+    // マネージャーは中身の切れる大きさまで縮めさせる（縮めるたびに下で広げ直すことになる）。明示した大きさを下限に
+    // 残して、配置に要る大きさのほうが大きければそれを最小の大きさにする
+    if (!qobject_cast<QMessageBox*>(m_dialog)) {
+        const QSize current = m_dialog->minimumSize();
+        // ダイアログか Qt が最小の大きさを決め直した。配置の最小と同じ向きは Qt が配置に合わせている（明示して
+        // いない）ので、下限にせず配置に任せる（下限にすると、文字を小さくしても縮められなくなる）
+        if (current != m_appliedMinimum) {
+            m_minimumFloor = QSize(current.width() == minimum.width() ? 0 : current.width(),
+                                   current.height() == minimum.height() ? 0 : current.height());
+        }
+        const QSize wanted = m_minimumFloor.expandedTo(minimum);
+        if (wanted != current) m_dialog->setMinimumSize(wanted);
+        m_appliedMinimum = m_dialog->minimumSize();
+    }
     QSize size = m_dialog->size().expandedTo(minimum);
     if (m_footer && m_footer->geometry().width() > 0) {
         const int wrapped = m_footer->heightForWidth(m_footer->geometry().width()) - m_footer->minimumSize().height();
@@ -349,6 +366,8 @@ bool DialogFontScale::eventFilter(QObject* watched, QEvent* event)
     }
     if (watched == m_dialog && event->type() == QEvent::Hide && m_sizeSetting)
         DialogUtils::saveDialogSize(m_dialog, *m_sizeSetting);
+    // 表示の直前に決定ボタンの幅を決めておくと、表示した最初の大きさから切れない
+    if (watched == m_dialog && event->type() == QEvent::Show) DialogUtils::fitButtonBoxes(m_dialog);
     // 折り返すラベルの高さは今の文で決めてあるので、表示・大きさの変更のほか、文が替わったとき（配置のやり直しの
     // 知らせが届く）にも決め直す。決め直さないと、増えた行が欠けるか下の部品に重なる（最小の高さの計算は、折り返す
     // ラベルを1行として数えるので、ダイアログは広がらない）

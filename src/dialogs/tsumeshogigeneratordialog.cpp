@@ -711,6 +711,8 @@ void TsumeshogiGeneratorDialog::setupUi()
     m_settingsScroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     m_settingsPanel = new TsumeshogiGeneratorSettingsPanel(m_settingsScroll);
     m_settingsScroll->setWidget(m_settingsPanel);
+    // 縮めたときに欄の右端を横のスクロールの裏に隠さず、ダイアログの最小の幅に欄の最小の幅を数えさせる
+    DialogUtils::fitScrollAreaWidth(m_settingsScroll);
     m_settingsScroll->setMinimumHeight(180);
     mainLayout->addWidget(m_settingsScroll);
     buildProgressSection(mainLayout);

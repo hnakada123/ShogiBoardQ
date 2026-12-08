@@ -2,6 +2,7 @@
 /// @brief 持将棋点数・入玉宣言条件の比較表示
 
 #include "jishogiscoredialog.h"
+#include "dialogutils.h"
 #include "enginemovevalidator.h"
 #include "shogiposition.h"
 #include "dialogfontscale.h"
@@ -30,12 +31,15 @@ JishogiScoreDialog::JishogiScoreDialog(const JishogiCalculator::JishogiResult& r
 {
     setObjectName(QStringLiteral("jishogiScoreDialog"));
     setWindowTitle(tr("持将棋の点数"));
-    setMinimumSize(GameSettings::kJishogiScoreDialogMinimumSize);
+    // 幅の下限は配置に決めさせる（中身の幅が広い言語・大きな文字では、表と説明の右端が切れないように広げる）。
+    // 下限の幅は、中身の幅が狭くても保つ
+    setMinimumHeight(GameSettings::kJishogiScoreDialogMinimumSize.height());
     resize(GameSettings::jishogiScoreDialogSize.defaultValue());
 
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(16, 16, 16, 16);
     mainLayout->setSpacing(12);
+    mainLayout->addStrut(GameSettings::kJishogiScoreDialogMinimumSize.width() - 32);
 
     auto* scroll = new QScrollArea(this);
     scroll->setObjectName(QStringLiteral("scoreScrollArea"));
@@ -103,6 +107,7 @@ JishogiScoreDialog::JishogiScoreDialog(const JishogiCalculator::JishogiResult& r
     contentLayout->addStretch();
     m_report << QString() << notes;
     scroll->setWidget(m_content);
+    DialogUtils::fitScrollAreaWidth(scroll);
     mainLayout->addWidget(scroll, 1);
     mainLayout->addLayout(createButtons());
 
@@ -207,7 +212,7 @@ QString JishogiScoreDialog::ruleText(const JishogiCalculator::PlayerScore& score
 
 void JishogiScoreDialog::fitValueCells()
 {
-    // 拡大時も判定語・点数を途中で折り返さず、必要なら横スクロールする
+    // 拡大時も判定語・点数を途中で折り返さない（ダイアログは中身の幅まで広がり、画面に収まらなければ横にスクロールする）
     const auto labels = m_content->findChildren<QLabel*>();
     for (auto* label : labels) {
         if (!label->property("valueCell").toBool() && label->objectName() != QLatin1String("label_header")) continue;

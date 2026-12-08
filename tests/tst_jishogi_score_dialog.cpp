@@ -130,7 +130,10 @@ private slots:
             QVERIFY(increase && decrease && scroll && close);
             QVERIFY(!increase->isEnabled());
             QTRY_VERIFY(scroll->verticalScrollBar()->maximum() > 0);
-            QTRY_VERIFY(scroll->horizontalScrollBar()->maximum() > 0);
+            // 大きな文字では、中身の幅まで広がる（画面に収まる間は横にスクロールさせない）
+            QTRY_VERIFY(scroll->viewport()->width() >= scroll->widget()->minimumSizeHint().width());
+            QVERIFY(scroll->horizontalScrollBar()->maximum() == 0);
+            QVERIFY(dialog.width() > 480);
             QVERIFY(dialog.rect().contains(close->geometry()));
             scroll->ensureWidgetVisible(dialog.findChild<QLabel*>(QStringLiteral("gote_rule27")));
             capture(dialog, QStringLiteral("jishogi-score-large"));
