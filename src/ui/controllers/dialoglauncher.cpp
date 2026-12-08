@@ -94,8 +94,11 @@ void DialogLauncher::displayByoyomiSoundSettingsDialog()
     auto* player = m_deps.byoyomiSoundPlayer;
     if (!player) return;
 
-    ByoyomiSoundSettingsDialog dialog(player->volume(), player->voiceDirectory(), m_deps.parentWidget);
+    // 変えた値はすぐに秒読み音声に反映する（キャンセルでは開いたときの値が届く）
+    ByoyomiSoundSettingsDialog dialog(player->volume(), player->equalizer(), player->voiceDirectory(),
+                                      m_deps.parentWidget);
     connect(&dialog, &ByoyomiSoundSettingsDialog::volumeChanged, player, &ByoyomiSoundPlayer::setVolume);
+    connect(&dialog, &ByoyomiSoundSettingsDialog::equalizerChanged, player, &ByoyomiSoundPlayer::setEqualizer);
     connect(&dialog, &ByoyomiSoundSettingsDialog::voiceDirectoryChanged, player, &ByoyomiSoundPlayer::setVoiceDirectory);
     connect(&dialog, &ByoyomiSoundSettingsDialog::previewRequested, player, &ByoyomiSoundPlayer::preview);
     dialog.exec();

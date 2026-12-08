@@ -5,10 +5,13 @@
 
 #include "apppaths.h"
 #include "appsettings.h"
+#include "boundedfile.h"
 #include "logcategories.h"
 #include "shogiclock.h"
 
 #include <QAudio>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -22,6 +25,10 @@ namespace {
 constexpr int kSampleRate = 44100;
 constexpr double kTwoPi = 6.28318530717958647692;
 constexpr char kCacheSubdir[] = "byoyomi-sound";
+/// イコライザーを掛けたファイルの名前の頭（内蔵の音のキャッシュと分ける）
+constexpr char kEqualizedPrefix[] = "eq_";
+/// イコライザーを掛けるカスタム音声の大きさの上限（44.1 kHz ステレオ 16bit で約1分半）
+constexpr qint64 kMaxVoiceWavBytes = 16LL * 1024 * 1024;
 
 /// 滑らかな立ち上がりと指数減衰を持つ単音を加算する
 void addTone(QVector<float>& samples, double startSec, double durationSec, double freqHz, double amplitude,
@@ -81,6 +88,7 @@ ByoyomiSoundPlayer::ByoyomiSoundPlayer(const ShogiClock* clock, QObject* parent)
     , m_enabled(AppSettings::byoyomiSoundEnabled())
     , m_volume(AppSettings::byoyomiSoundVolume())
     , m_voiceDir(AppSettings::byoyomiSoundVoiceDir())
+    , m_equalizer(AppSettings::byoyomiSoundEqualizer())
 {
     if (m_clock) {
         connect(m_clock, &ShogiClock::timeUpdated, this, &ByoyomiSoundPlayer::onTimeUpdated);
@@ -205,6 +213,18 @@ void ByoyomiSoundPlayer::setVoiceDirectory(const QString& directory)
     if (m_voiceDir == trimmed) return;
     m_voiceDir = trimmed;
     AppSettings::byoyomiSoundVoiceDir.set(trimmed);
+    m_unequalizable.clear();
+}
+
+void ByoyomiSoundPlayer::setEqualizer(const SoundEqualizer& equalizer)
+{
+    const SoundEqualizer clamped = equalizer.clamped();
+    if (m_equalizer == clamped) return;
+    m_equalizer = clamped;
+    AppSettings::byoyomiSoundEqualizer.set(clamped);
+    m_unequalizable.clear();
+    // 前の値で加工したファイルの効果音は使わない（ファイルは次に加工するときに消す）
+    dropEqualizedEffects();
 }
 
 void ByoyomiSoundPlayer::preview(Cue cue)
@@ -262,15 +282,22 @@ void ByoyomiSoundPlayer::applyVolumeToAll()
     }
 }
 
+QString ByoyomiSoundPlayer::cacheDirectory() const
+{
+    const QString cacheRoot = AppPaths::cacheDirectory();
+    if (cacheRoot.isEmpty()) return {};
+    const QString path = cacheRoot + QLatin1Char('/') + QLatin1String(kCacheSubdir);
+    if (!AppPaths::ensurePrivateDirectory(path)) return {};
+    return path;
+}
+
 QString ByoyomiSoundPlayer::builtInWavPath(Cue cue) const
 {
     const QString name = cueFileName(cue);
     if (name.isEmpty()) return {};
-    const QString cacheRoot = AppPaths::cacheDirectory();
-    if (cacheRoot.isEmpty()) return {};
-    QDir dir(cacheRoot + QLatin1Char('/') + QLatin1String(kCacheSubdir));
-    if (!AppPaths::ensurePrivateDirectory(dir.absolutePath())) return {};
-    const QString path = dir.absoluteFilePath(name);
+    const QString cacheDir = cacheDirectory();
+    if (cacheDir.isEmpty()) return {};
+    const QString path = QDir(cacheDir).absoluteFilePath(name);
     const QFileInfo existing(path);
     if (existing.isSymLink()) {
         qCWarning(lcUi) << "ByoyomiSoundPlayer: refusing symbolic link" << path;
@@ -294,11 +321,94 @@ QString ByoyomiSoundPlayer::builtInWavPath(Cue cue) const
     return path;
 }
 
+QString ByoyomiSoundPlayer::equalizedWavPath(const QString& sourcePath, const SoundEqualizer& eqIn,
+                                             const QString& cacheDir)
+{
+    const SoundEqualizer eq = eqIn.clamped();
+    if (sourcePath.isEmpty() || cacheDir.isEmpty() || eq.isDefault()) return {};
+
+    // 名前は元のファイルとイコライザーの値で決める（QSoundEffect は URL ごとに波形を覚えるので、
+    // 中身と URL を1対1にする。差し替えた元のファイルは大きさか更新時刻が変わって別の名前になる）
+    const QFileInfo source(sourcePath);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(source.absoluteFilePath().toUtf8());
+    hash.addData(QByteArray::number(source.size()));
+    hash.addData(QByteArray::number(source.lastModified().toMSecsSinceEpoch()));
+    const QString suffix = QStringLiteral("_l%1_m%2_h%3.wav").arg(eq.lowDb).arg(eq.midDb).arg(eq.highDb);
+    const QString fileName = QLatin1String(kEqualizedPrefix) + QString::fromLatin1(hash.result().toHex().left(16)) + suffix;
+    const QDir dir(cacheDir);
+    const QString path = dir.absoluteFilePath(fileName);
+    const QFileInfo existing(path);
+    if (existing.isSymLink()) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: refusing symbolic link" << path;
+        return {};
+    }
+    if (existing.isFile()) return path;
+
+    // ほかのイコライザーの値で作ったファイルを片付ける
+    const QStringList stale = dir.entryList({QLatin1String(kEqualizedPrefix) + QStringLiteral("*.wav")}, QDir::Files);
+    for (const QString& name : stale) {
+        if (!name.endsWith(suffix)) QFile::remove(dir.absoluteFilePath(name));
+    }
+
+    QByteArray bytes;
+    const BoundedFile::Result read = BoundedFile::read(sourcePath, kMaxVoiceWavBytes, bytes);
+    if (read != BoundedFile::Result::Ok) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot equalize," << BoundedFile::describe(read, sourcePath, kMaxVoiceWavBytes);
+        return {};
+    }
+    const PieceSoundProcessor::Pcm pcm = PieceSoundProcessor::decodeWav(bytes);
+    if (!pcm.isValid()) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot equalize, unsupported WAV format:" << sourcePath;
+        return {};
+    }
+    const PieceSoundProcessor::Pcm processed =
+        PieceSoundProcessor::equalize(pcm, eq, PieceSoundProcessor::kVoiceBands);
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot write" << path;
+        return {};
+    }
+    file.write(PieceSoundProcessor::encodeWav(processed));
+    if (!file.commit()) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot commit" << path;
+        return {};
+    }
+    AppPaths::restrictToOwner(path);
+    return path;
+}
+
+QString ByoyomiSoundPlayer::playablePath(const QString& sourcePath)
+{
+    if (m_equalizer.isDefault() || m_unequalizable.contains(sourcePath)) return sourcePath;
+    const QString equalized = equalizedWavPath(sourcePath, m_equalizer, cacheDirectory());
+    if (equalized.isEmpty()) {
+        // 加工できない WAV はそのまま鳴らし、毎秒読み直さない
+        m_unequalizable.insert(sourcePath);
+        return sourcePath;
+    }
+    return equalized;
+}
+
+void ByoyomiSoundPlayer::dropEqualizedEffects()
+{
+    for (auto it = m_effects.begin(); it != m_effects.end();) {
+        const QString fileName = QFileInfo(QUrl(it.key()).toLocalFile()).fileName();
+        if (fileName.startsWith(QLatin1String(kEqualizedPrefix))) {
+            it.value()->deleteLater();
+            it = m_effects.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 void ByoyomiSoundPlayer::playCue(Cue cue, int seconds)
 {
     QString path = resolveCustomWav(m_voiceDir, cue, seconds);
     if (path.isEmpty()) path = builtInWavPath(cue);
     if (path.isEmpty()) return;
+    path = playablePath(path);
 
     QSoundEffect* effect = effectForUrl(QUrl::fromLocalFile(path));
     if (effect->status() == QSoundEffect::Error) {

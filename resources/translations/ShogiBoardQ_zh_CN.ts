@@ -1817,67 +1817,72 @@
 <context>
     <name>ByoyomiSoundSettingsDialog</name>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="26"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="30"/>
         <source>秒読み音声の設定</source>
         <translation>读秒语音设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="42"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="53"/>
         <source>（内蔵の対局時計音を使用）</source>
         <translation>（使用内置对局钟提示音）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="44"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="55"/>
         <source>参照…</source>
         <translation>浏览…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="46"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="57"/>
         <source>クリア</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="57"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="68"/>
         <source>音量</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="60"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="75"/>
         <source>音声フォルダ</source>
         <translation>语音文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="65"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="80"/>
         <source>空欄のときは内蔵の対局時計音（予告・カウント・ラスト5秒・時間切れ）を鳴らします。音声フォルダを指定すると、フォルダ内の 1.wav〜10.wav・20.wav・30.wav・timeout.wav を優先して再生します。</source>
         <translation>留空时播放内置对局钟提示音（预告・读秒・最后5秒・超时）。指定语音文件夹后，将优先播放其中的 1.wav〜10.wav、20.wav、30.wav、timeout.wav。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="88"/>
+        <source>スライダーを動かすと「カウント」の音が鳴ります。</source>
+        <translation>移动滑块时会播放“读秒”音。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="91"/>
         <source>試聴: 予告</source>
         <translation>试听: 预告</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="71"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="92"/>
         <source>試聴: カウント</source>
         <translation>试听: 读秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="72"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="93"/>
         <source>試聴: ラスト5秒</source>
         <translation>试听: 最后5秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="73"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="94"/>
         <source>試聴: 時間切れ</source>
         <translation>试听: 超时</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="86"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="107"/>
         <source>既定に戻す</source>
         <translation>恢复默认</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="132"/>
+        <location filename="../../src/dialogs/byoyomisoundsettingsdialog.cpp" line="179"/>
         <source>秒読み音声のフォルダを選択</source>
         <translation>选择读秒语音文件夹</translation>
     </message>
@@ -15605,68 +15610,61 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>PieceSoundSettingsDialog</name>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="29"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="26"/>
         <source> 半音</source>
         <comment>1 のとき</comment>
         <translation> 半音</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="34"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="28"/>
         <source>駒音の設定</source>
         <translation>走子音效设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="59"/>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="113"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="50"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="83"/>
         <source>音量</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="60"/>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="114"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="51"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="84"/>
         <source>音の高さ</source>
         <translation>音高</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="73"/>
         <source>イコライザー</source>
-        <translation>均衡器</translation>
+        <translation type="vanished">均衡器</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="80"/>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="115"/>
         <source>低音</source>
-        <translation>低频</translation>
+        <translation type="vanished">低频</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="81"/>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="116"/>
         <source>中音</source>
-        <translation>中频</translation>
+        <translation type="vanished">中频</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="82"/>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="117"/>
         <source>高音</source>
-        <translation>高频</translation>
+        <translation type="vanished">高频</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="97"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="67"/>
         <source>スライダーを動かすと駒音が鳴ります。</source>
         <translation>移动滑块时会播放走子音效。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="103"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="73"/>
         <source>標準に戻す</source>
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="104"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="74"/>
         <source>試聴</source>
         <translation>试听</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="29"/>
+        <location filename="../../src/dialogs/piecesoundsettingsdialog.cpp" line="26"/>
         <source> 半音</source>
         <translation> 半音</translation>
     </message>
@@ -17188,6 +17186,29 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/views/shogiview.cpp" line="743"/>
         <source>駒箱</source>
         <translation>棋子盒</translation>
+    </message>
+</context>
+<context>
+    <name>SoundEqualizerBox</name>
+    <message>
+        <location filename="../../src/widgets/soundequalizerbox.cpp" line="14"/>
+        <source>イコライザー</source>
+        <translation>均衡器</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/soundequalizerbox.cpp" line="20"/>
+        <source>低音</source>
+        <translation>低频</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/soundequalizerbox.cpp" line="21"/>
+        <source>中音</source>
+        <translation>中频</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/soundequalizerbox.cpp" line="22"/>
+        <source>高音</source>
+        <translation>高频</translation>
     </message>
 </context>
 <context>

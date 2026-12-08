@@ -10,6 +10,7 @@
 
 class QSlider;
 class QSpinBox;
+class SoundEqualizerBox;
 
 /**
  * @brief 駒音の音量・音の高さ・3バンドイコライザーをスライダーで調整するダイアログ
@@ -42,7 +43,7 @@ private slots:
     /// 音量スライダーの変更を知らせ、ドラッグ中でなければ試聴を頼む
     void onVolumeChanged(int value);
 
-    /// 音の高さ / EQ スライダーの変更を知らせ、ドラッグ中でなければ試聴を頼む
+    /// 音の高さ / イコライザーの変更を知らせ、ドラッグ中でなければ試聴を頼む
     void onToneSliderChanged();
 
     /// ドラッグ終了時に試聴する
@@ -55,7 +56,6 @@ private slots:
     void restoreDefaults();
 
 private:
-    QSlider* makeGainSlider(int maxAbs, QWidget* parent);
     PieceSoundTone toneFromSliders() const;
     void applySliders(int volume, const PieceSoundTone& tone);
     void updateLabels();
@@ -67,14 +67,9 @@ private:
 
     QSlider* m_volumeSlider;
     QSlider* m_pitchSlider;
-    QSlider* m_lowSlider;
-    QSlider* m_midSlider;
-    QSlider* m_highSlider;
+    SoundEqualizerBox* m_equalizer;
     QSpinBox* m_volumeValue;
     QSpinBox* m_pitchValue;
-    QSpinBox* m_lowValue;
-    QSpinBox* m_midValue;
-    QSpinBox* m_highValue;
 };
 
 #endif // PIECESOUNDSETTINGSDIALOG_H

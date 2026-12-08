@@ -59,6 +59,7 @@
 #include "josekimovedialog.h"
 #include "kifuanalysisdialog.h"
 #include "kifupastedialog.h"
+#include "byoyomisoundsettingsdialog.h"
 #include "piecesoundsettingsdialog.h"
 #include "promotedialog.h"
 #include "pvboarddialog.h"
@@ -201,6 +202,8 @@ class TestDialogAppearance : public QObject
         if (name == QLatin1String("analysis")) return std::make_unique<KifuAnalysisDialog>();
         if (name == QLatin1String("paste")) return std::make_unique<KifuPasteDialog>();
         if (name == QLatin1String("sound")) return std::make_unique<PieceSoundSettingsDialog>(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+        if (name == QLatin1String("byoyomiSound"))
+            return std::make_unique<ByoyomiSoundSettingsDialog>(AppSettings::byoyomiSoundVolume.defaultValue(), SoundEqualizer{}, QString());
         if (name == QLatin1String("promotion")) return std::make_unique<PromoteDialog>();
         if (name == QLatin1String("pv"))
             return std::make_unique<PvBoardDialog>(PvText::play(SfenUtils::hirateSfen(), QStringList{QStringLiteral("7g7f")}));
@@ -263,7 +266,7 @@ private slots:
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("english");
         for (const auto* name : {"boardColors", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "promotion",
+             "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input",
              "messageBox", "messageBoxChoices"}) {
             for (bool english : {false, true})
@@ -324,7 +327,7 @@ private slots:
         QTest::addColumn<bool>("english");
         // QMessageBox は大きさを自分で決めて固定するので除く
         for (const auto* name : {"boardColors", "engineOptions", "csaGame", "csaWaiting", "engines",
-             "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "promotion",
+             "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input"}) {
             for (bool english : {false, true})
                 QTest::newRow(qPrintable(QString::fromLatin1(name) + (english ? "-en" : "-ja"))) << QString::fromLatin1(name) << english;

@@ -5,6 +5,7 @@
 
 #include <QtEndian>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -12,10 +13,46 @@ namespace {
 
 constexpr int kWavHeaderSize = 44;
 constexpr quint16 kPcmFormat = 1;
+constexpr quint16 kFloatFormat = 3;
+constexpr quint16 kExtensibleFormat = 0xFFFE;
 constexpr quint16 kBitsPerSample = 16;
+constexpr quint16 kMaxChannels = 8;
+constexpr quint32 kMaxSampleRate = 384000;
 
 quint32 readU32(const char* p) { return qFromLittleEndian<quint32>(p); }
 quint16 readU16(const char* p) { return qFromLittleEndian<quint16>(p); }
+
+/// 読める標本の形か（整数 PCM 8/16/24/32bit・浮動小数 32bit）
+bool isReadableSample(quint16 format, quint16 bits)
+{
+    if (format == kFloatFormat) return bits == 32;
+    return format == kPcmFormat && (bits == 8 || bits == 16 || bits == 24 || bits == 32);
+}
+
+/// 1標本を -1.0〜1.0 にする（p は bits / 8 バイトの標本の先頭）
+float readSample(const char* p, quint16 format, quint16 bits)
+{
+    if (format == kFloatFormat) {
+        const float v = qFromLittleEndian<float>(p);
+        return std::isfinite(v) ? std::clamp(v, -1.0f, 1.0f) : 0.0f;
+    }
+    switch (bits) {
+    case 8:  // 8bit は符号なし（128 が無音）
+        return (static_cast<float>(static_cast<quint8>(p[0])) - 128.0f) / 128.0f;
+    case 16:
+        return static_cast<float>(static_cast<qint16>(readU16(p))) / 32768.0f;
+    case 24: {
+        const qint32 v = static_cast<qint32>(static_cast<quint8>(p[0]))
+                         + static_cast<qint32>(static_cast<quint8>(p[1])) * 256
+                         + static_cast<qint32>(static_cast<qint8>(p[2])) * 65536;
+        return static_cast<float>(v) / 8388608.0f;
+    }
+    case 32:
+        return static_cast<float>(static_cast<double>(static_cast<qint32>(readU32(p))) / 2147483648.0);
+    default:
+        return 0.0f;
+    }
+}
 
 void appendU32(QByteArray& out, quint32 v)
 {
@@ -44,6 +81,7 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
         return pcm;
     }
 
+    quint16 format = 0;
     quint16 channels = 0;
     quint16 bits = 0;
     quint32 sampleRate = 0;
@@ -58,18 +96,30 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
             return Pcm{};
         }
         if (id == "fmt " && chunkSize >= 16) {
-            const quint16 format = readU16(data + body);
+            format = readU16(data + body);
             channels = readU16(data + body + 2);
             sampleRate = readU32(data + body + 4);
             bits = readU16(data + body + 14);
-            formatOk = (format == kPcmFormat && channels == 1 && bits == kBitsPerSample && sampleRate > 0);
+            // WAVE_FORMAT_EXTENSIBLE は SubFormat（GUID）の先頭2バイトが形式の番号
+            if (format == kExtensibleFormat && chunkSize >= 40) {
+                format = readU16(data + body + 24);
+            }
+            formatOk = isReadableSample(format, bits) && channels >= 1 && channels <= kMaxChannels
+                       && sampleRate > 0 && sampleRate <= kMaxSampleRate;
         } else if (id == "data") {
             if (!formatOk) return Pcm{};
-            const qsizetype frames = static_cast<qsizetype>(chunkSize) / 2;
+            // 多チャンネルは平均してモノラルにする
+            const qsizetype sampleBytes = bits / 8;
+            const qsizetype frameBytes = sampleBytes * channels;
+            const qsizetype frames = static_cast<qsizetype>(chunkSize) / frameBytes;
             pcm.samples.resize(frames);
             for (qsizetype i = 0; i < frames; ++i) {
-                const auto v = static_cast<qint16>(readU16(data + body + i * 2));
-                pcm.samples[i] = static_cast<float>(v) / 32768.0f;
+                const char* frame = data + body + i * frameBytes;
+                float sum = 0.0f;
+                for (quint16 c = 0; c < channels; ++c) {
+                    sum += readSample(frame + c * sampleBytes, format, bits);
+                }
+                pcm.samples[i] = sum / static_cast<float>(channels);
             }
             pcm.sampleRate = static_cast<int>(sampleRate);
             return pcm;
@@ -139,18 +189,51 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::apply(const Pcm& input, const Piec
     }
 
     // 2. 3バンドEQ
-    if (tone.lowDb != 0) run(out.samples, lowShelf(sr, kLowShelfHz, tone.lowDb));
-    if (tone.midDb != 0) run(out.samples, peaking(sr, kMidPeakHz, kMidPeakQ, tone.midDb));
-    if (tone.highDb != 0) run(out.samples, highShelf(sr, kHighShelfHz, tone.highDb));
+    equalizeInPlace(out.samples, sr, tone.equalizer(), kPieceBands);
 
-    // 3. クリップ防止（上限を超えたときだけ全体を下げる）
+    // 3. クリップ防止
+    limitPeak(out.samples);
+    return out;
+}
+
+PieceSoundProcessor::Pcm PieceSoundProcessor::equalize(const Pcm& input, const SoundEqualizer& eqIn,
+                                                       const EqualizerBands& bands)
+{
+    const SoundEqualizer eq = eqIn.clamped();
+    if (!input.isValid() || eq.isDefault()) {
+        return input;
+    }
+    Pcm out = input;
+    equalizeInPlace(out.samples, input.sampleRate, eq, bands);
+    limitPeak(out.samples);
+    return out;
+}
+
+void PieceSoundProcessor::equalizeInPlace(QVector<float>& samples, double sampleRate, const SoundEqualizer& eq,
+                                          const EqualizerBands& bands)
+{
+    // ナイキスト周波数に近い帯域は双二次フィルタが成り立たないので掛けない
+    const double highest = 0.45 * sampleRate;
+    if (eq.lowDb != 0 && bands.lowShelfHz < highest) {
+        run(samples, lowShelf(sampleRate, bands.lowShelfHz, eq.lowDb));
+    }
+    if (eq.midDb != 0 && bands.midPeakHz < highest) {
+        run(samples, peaking(sampleRate, bands.midPeakHz, bands.midPeakQ, eq.midDb));
+    }
+    if (eq.highDb != 0 && bands.highShelfHz < highest) {
+        run(samples, highShelf(sampleRate, bands.highShelfHz, eq.highDb));
+    }
+}
+
+void PieceSoundProcessor::limitPeak(QVector<float>& samples)
+{
+    // 上限を超えたときだけ全体を下げる
     float peak = 0.0f;
-    for (const float s : std::as_const(out.samples)) peak = std::max(peak, std::fabs(s));
+    for (const float s : std::as_const(samples)) peak = std::max(peak, std::fabs(s));
     if (peak > kPeakLimit) {
         const float gain = kPeakLimit / peak;
-        for (float& s : out.samples) s *= gain;
+        for (float& s : samples) s *= gain;
     }
-    return out;
 }
 
 QVector<float> PieceSoundProcessor::resample(const QVector<float>& in, double ratio)

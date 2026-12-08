@@ -347,6 +347,7 @@ set(SRC_SERVICES
     src/services/settingsmigrator.h
     src/services/settingsnotifier.cpp
     src/services/settingsnotifier.h
+    src/services/soundequalizer.h
     src/services/tsumeshogisettings.cpp
     src/services/tsumeshogisettings.h
 )
@@ -884,6 +885,8 @@ set(SRC_WIDGETS
     src/widgets/recordpane.h
     src/widgets/settingsformbinding.cpp
     src/widgets/settingsformbinding.h
+    src/widgets/soundequalizerbox.cpp
+    src/widgets/soundequalizerbox.h
     src/widgets/stepbuttons.cpp
     src/widgets/stepbuttons.h
     src/widgets/tablebuttondelegate.h

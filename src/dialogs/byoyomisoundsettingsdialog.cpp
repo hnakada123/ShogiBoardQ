@@ -1,11 +1,12 @@
 /// @file byoyomisoundsettingsdialog.cpp
-/// @brief 秒読み音声設定ダイアログ（音量・カスタム音声フォルダ・試聴）の実装
+/// @brief 秒読み音声設定ダイアログ（音量・カスタム音声フォルダ・イコライザー・試聴）の実装
 
 #include "byoyomisoundsettingsdialog.h"
 
 #include "appsettings.h"
 #include "automationmeta.h"
 #include "dialogfontscale.h"
+#include "soundequalizerbox.h"
 
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -16,26 +17,36 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
-ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString& voiceDir, QWidget* parent)
+ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const SoundEqualizer& equalizer,
+                                                       const QString& voiceDir, QWidget* parent)
     : AppDialog(parent)
     , m_initialVolume(volume)
+    , m_initialEqualizer(equalizer.clamped())
     , m_initialVoiceDir(voiceDir)
 {
     setWindowTitle(tr("秒読み音声の設定"));
     setModal(true);
+    setSizeGripEnabled(true);
 
+    // --- 音量（横スライダーと数値の欄。駒音の設定と同じ） ---
     m_volumeSlider = new QSlider(Qt::Horizontal, this);
     m_volumeSlider->setObjectName(QStringLiteral("byoyomiSoundVolume"));
     m_volumeSlider->setRange(AppSettings::byoyomiSoundVolume.minimum(), AppSettings::byoyomiSoundVolume.maximum());
+    m_volumeSlider->setPageStep(10);
+    m_volumeSlider->setTickInterval(10);
+    m_volumeSlider->setTickPosition(QSlider::TicksBelow);
+    m_volumeSlider->setMinimumWidth(280);
     m_volumeSlider->setValue(volume);
-    m_volumeSlider->setMinimumWidth(200);
 
-    m_volumeValue = new QLabel(this);
-    m_volumeValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_volumeValue->setMinimumWidth(44);
-    updateVolumeLabel();
+    m_volumeValue = new QSpinBox(this);
+    m_volumeValue->setObjectName(QStringLiteral("byoyomiSoundVolumeValue"));
+    m_volumeValue->setRange(m_volumeSlider->minimum(), m_volumeSlider->maximum());
+    m_volumeValue->setSuffix(QStringLiteral(" %"));
+    m_volumeValue->setKeyboardTracking(false);
+    updateVolumeValue();
 
     m_voiceDirEdit = new QLineEdit(voiceDir, this);
     m_voiceDirEdit->setObjectName(QStringLiteral("byoyomiVoiceDir"));
@@ -54,7 +65,11 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
     auto* grid = new QGridLayout;
     grid->setHorizontalSpacing(10);
     grid->setVerticalSpacing(8);
-    grid->addWidget(new QLabel(tr("音量"), this), 0, 0);
+    auto* volumeTitle = new QLabel(tr("音量"), this);
+    volumeTitle->setBuddy(m_volumeValue);
+    m_volumeSlider->setAccessibleName(volumeTitle->text());
+    m_volumeValue->setAccessibleName(volumeTitle->text());
+    grid->addWidget(volumeTitle, 0, 0);
     grid->addWidget(m_volumeSlider, 0, 1);
     grid->addWidget(m_volumeValue, 0, 2);
     grid->addWidget(new QLabel(tr("音声フォルダ"), this), 1, 0);
@@ -66,6 +81,12 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
            "音声フォルダを指定すると、フォルダ内の 1.wav〜10.wav・20.wav・30.wav・timeout.wav を優先して再生します。"),
         this);
     note->setWordWrap(true);
+
+    // --- イコライザー（縦スライダー。駒音の設定と同じ部品） ---
+    m_equalizer = new SoundEqualizerBox(QStringLiteral("byoyomiSound"), this);
+    m_equalizer->setValue(m_initialEqualizer);
+    auto* hint = new QLabel(tr("スライダーを動かすと「カウント」の音が鳴ります。"), this);
+    hint->setWordWrap(true);
 
     auto* previewNoticeBtn = new QPushButton(tr("試聴: 予告"), this);
     auto* previewTickBtn = new QPushButton(tr("試聴: カウント"), this);
@@ -95,12 +116,18 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
     layout->setSpacing(10);
     layout->addLayout(grid);
     layout->addWidget(note);
+    layout->addWidget(m_equalizer);
+    layout->addWidget(hint);
     layout->addLayout(previewRow);
     layout->addLayout(bottomRow);
 
     setupFontScale(AppSettings::byoyomiSoundDialogFontSize, {AppSettings::byoyomiSoundDialogSize});
 
+    connect(m_volumeValue, &QSpinBox::valueChanged, m_volumeSlider, &QSlider::setValue);
     connect(m_volumeSlider, &QSlider::valueChanged, this, &ByoyomiSoundSettingsDialog::onVolumeChanged);
+    connect(m_volumeSlider, &QSlider::sliderReleased, this, &ByoyomiSoundSettingsDialog::onSliderReleased);
+    connect(m_equalizer, &SoundEqualizerBox::changed, this, &ByoyomiSoundSettingsDialog::onEqualizerChanged);
+    connect(m_equalizer, &SoundEqualizerBox::sliderReleased, this, &ByoyomiSoundSettingsDialog::onSliderReleased);
     connect(browseButton, &QPushButton::clicked, this, &ByoyomiSoundSettingsDialog::onBrowseVoiceDir);
     connect(clearButton, &QPushButton::clicked, this, &ByoyomiSoundSettingsDialog::onClearVoiceDir);
     connect(m_voiceDirEdit, &QLineEdit::editingFinished, this, &ByoyomiSoundSettingsDialog::onVoiceDirEdited);
@@ -116,14 +143,34 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const QString
 void ByoyomiSoundSettingsDialog::reject()
 {
     emit volumeChanged(m_initialVolume);
+    emit equalizerChanged(m_initialEqualizer);
     emit voiceDirectoryChanged(m_initialVoiceDir);
     QDialog::reject();
 }
 
 void ByoyomiSoundSettingsDialog::onVolumeChanged(int value)
 {
-    updateVolumeLabel();
+    updateVolumeValue();
     emit volumeChanged(value);
+    previewUnlessDragging();
+}
+
+void ByoyomiSoundSettingsDialog::onEqualizerChanged(const SoundEqualizer& equalizer)
+{
+    emit equalizerChanged(equalizer);
+    previewUnlessDragging();
+}
+
+void ByoyomiSoundSettingsDialog::onSliderReleased()
+{
+    emit previewRequested(ByoyomiSoundCue::Tick);
+}
+
+void ByoyomiSoundSettingsDialog::previewUnlessDragging()
+{
+    // ドラッグ中は連続して鳴らさず、放したとき（onSliderReleased）に試聴する
+    if (m_volumeSlider->isSliderDown() || m_equalizer->isSliderDown()) return;
+    emit previewRequested(ByoyomiSoundCue::Tick);
 }
 
 void ByoyomiSoundSettingsDialog::onBrowseVoiceDir()
@@ -174,13 +221,17 @@ void ByoyomiSoundSettingsDialog::restoreDefaults()
         const QSignalBlocker blockVol(m_volumeSlider);
         m_volumeSlider->setValue(defaultVolume);
     }
+    m_equalizer->setValue(SoundEqualizer{});
     m_voiceDirEdit->clear();
-    updateVolumeLabel();
+    updateVolumeValue();
     emit volumeChanged(defaultVolume);
+    emit equalizerChanged(SoundEqualizer{});
     emit voiceDirectoryChanged(QString());
 }
 
-void ByoyomiSoundSettingsDialog::updateVolumeLabel()
+void ByoyomiSoundSettingsDialog::updateVolumeValue()
 {
-    m_volumeValue->setText(QStringLiteral("%1%").arg(m_volumeSlider->value()));
+    // 欄からスライダーへは同じ値が戻るだけなので往復しない
+    const QSignalBlocker blocker(m_volumeValue);
+    m_volumeValue->setValue(m_volumeSlider->value());
 }

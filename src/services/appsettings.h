@@ -13,6 +13,7 @@
 #include "boardsquaresize.h"
 #include "piecesoundtone.h"
 #include "setting.h"
+#include "soundequalizer.h"
 
 namespace AppSettings {
 
@@ -83,6 +84,13 @@ inline const BoundedSetting<int> byoyomiSoundVolume{"Sound/byoyomiSoundVolume", 
 
 /// 秒読み音声のカスタム WAV フォルダ（空なら内蔵の対局時計音を使用）
 inline const Setting<QString> byoyomiSoundVoiceDir{"Sound/byoyomiSoundVoiceDir", QString()};
+
+/// 秒読み音声の3バンドEQ（内蔵の対局時計音・カスタム音声の両方に掛ける。デフォルト: すべて 0。範囲外の値は丸める）
+inline const StructSetting<SoundEqualizer> byoyomiSoundEqualizer{
+    {SettingField<SoundEqualizer>::of("Sound/byoyomiSoundEqLow", &SoundEqualizer::lowDb),
+     SettingField<SoundEqualizer>::of("Sound/byoyomiSoundEqMid", &SoundEqualizer::midDb),
+     SettingField<SoundEqualizer>::of("Sound/byoyomiSoundEqHigh", &SoundEqualizer::highDb)},
+    &SoundEqualizer::clamped};
 
 // --- メニューウィンドウ ---
 
