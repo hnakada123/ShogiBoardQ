@@ -6,23 +6,24 @@
 
 #include "appdialog.h"
 #include <memory>
+#include <optional>
 
 #include "engineresourceadvisor.h"
 #include "registeredengines.h"
 #include "systemspec.h"
 
+class EngineRecommendationPanel;
+class EngineSettingsChangesBar;
 class EngineSettingsOptionHandler;
 class QCheckBox;
-class QComboBox;
-class QLabel;
-class QPushButton;
 class QVBoxLayout;
 
 namespace Ui {
 class ChangeEngineSettingsDialog;
 }
 
-/// 将棋エンジン設定を変更するダイアログ
+/// 将棋エンジン設定を変更するダイアログ。
+/// 画面を開いてから変わったオプションは行に印を付け、下の帯（EngineSettingsChangesBar）に一覧を出す
 class ChangeEngineSettingsDialog : public AppDialog
 {
     Q_OBJECT
@@ -50,21 +51,23 @@ private:
 
     SystemSpec m_systemSpec;
 
-    QLabel* m_detectedSpecLabel = nullptr;
-    QComboBox* m_resourceProfileCombo = nullptr;
-    QPushButton* m_applyRecommendedButton = nullptr;
-    QLabel* m_recommendationPreviewLabel = nullptr;
-    QLabel* m_resourceWarningBanner = nullptr;
+    EngineRecommendationPanel* m_recommendationPanel = nullptr;
+    EngineSettingsChangesBar* m_changesBar = nullptr;
 
     QCheckBox* m_ponderEnabled = nullptr;
     QCheckBox* m_sendUnreportedPonder = nullptr;
     bool m_defaultPonderEnabled = false;
 
-    void createResourceAdvisorWidgets(QVBoxLayout* layout);
+    /// 最後に適用したおすすめ設定の用途（変わった項目がすべてそれによるとき、帯に名前を出す）
+    std::optional<EngineResourceProfile> m_appliedProfile;
+
     void createPonderWidgets(QVBoxLayout* layout);
-    EngineResourceProfile selectedResourceProfile() const;
-    void updateRecommendationPreview();
-    void updateResourceWarnings();
+    void createChangesBar();
+    ResourceAssessment currentAssessment() const;
+    /// 注意・危険、おすすめ設定の表、変更の帯、「適用」の件数を今の値に合わせる
+    void updateChangeState();
+    /// 行がスクロールの領域に見えていなければ、区分の見出しも見える位置まで送る
+    void scrollToRow(QWidget* row);
 
     // エンジンオプションに基づいてUIコンポーネントを作成して配置する。
     void createOptionWidgets();
@@ -72,9 +75,12 @@ private:
 private slots:
     void saveEngineSettings();
     void restoreDefaultSettings();
-    void onResourceProfileChanged();
-    void applyRecommendedSettings();
     void onOptionValuesChanged();
+    void onApplyRecommended(EngineResourceProfile profile, const QHash<QString, QString>& values);
+    void scrollToFirstChange();
+    void onRevertAll();
+    void onOnlyChangedToggled(bool checked);
+    void onShowOption(const QString& optionName);
 };
 
 #endif // CHANGEENGINESETTINGSDIALOG_H

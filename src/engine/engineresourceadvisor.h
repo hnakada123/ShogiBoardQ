@@ -16,7 +16,8 @@
 enum class EngineResourceProfile {
     Balanced,     ///< 標準（バランス）: 通常対局・日常利用向け
     Performance,  ///< 性能重視: 検討・棋譜解析向け
-    Light         ///< 軽め（省負荷）: エンジン同士の対局・他作業併用向け
+    Light,        ///< 軽め（省負荷）: エンジン同士の対局・他作業併用向け
+    Default       ///< デフォルト: エンジンが報告する既定値に戻す（PC スペックを使わない）
 };
 
 /// PC リソースと直接結びつく USI オプションの種別
@@ -78,10 +79,17 @@ public:
     static QString profileKey(EngineResourceProfile profile);
     static EngineResourceProfile profileFromKey(const QString& key);
 
-    /// プリセットの表示名
+    /// 画面に並べる順のプリセット（負荷の軽い順: デフォルト・軽め・標準・性能重視）
+    static QList<EngineResourceProfile> profiles();
+
+    /// プリセットの表示名（短い名前。用途のボタンに出す）
     static QString profileDisplayName(EngineResourceProfile profile);
 
-    /// PC スペックと用途プリセットから、対象オプションの推奨値を算出する
+    /// プリセットの説明（用途のボタンの下に出す）
+    static QString profileDescription(EngineResourceProfile profile);
+
+    /// PC スペックと用途プリセットから、対象オプションの推奨値を算出する。
+    /// Default はエンジンが報告した既定値を返す（PC スペックが分からなくても返す）
     static QList<OptionRecommendation> recommend(const SystemSpec& spec,
                                                  const QList<EngineOption>& options,
                                                  EngineResourceProfile profile);
@@ -98,11 +106,8 @@ public:
     /// PC メモリ容量 (MB) を GB 中心で表示する（例: "16.0 GB" / "512 MB"）
     static QString formatSystemMemoryMb(qint64 memoryMb);
 
-    /// 検出した PC スペックの要約文を整形する
-    static QString formatSpecSummary(const SystemSpec& spec);
-
-    /// おすすめ設定一覧のプレビュー文を整形する
-    static QString formatRecommendationSummary(const QList<OptionRecommendation>& recommendations);
+    /// 対象オプションの値を短く表記する（ハッシュは "4096 MB"、スレッド数は数のまま）
+    static QString formatOptionValue(OptionResourceKind kind, qint64 value);
 
     /// Danger 超過時の保存前確認ダイアログ本文を整形する
     static QString formatConfirmMessage(const ResourceAssessment& assessment);

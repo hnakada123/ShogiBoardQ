@@ -1925,84 +1925,107 @@
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="61"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="116"/>
         <source>
 作者: %1</source>
         <translation>
 作者：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="94"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="251"/>
         <source>適用</source>
         <translation>套用</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="122"/>
         <source>PCスペックとおすすめ設定</source>
-        <translation>電腦規格與建議設定</translation>
+        <translation type="vanished">電腦規格與建議設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="134"/>
         <source>このエンジンには自動提案の対象となるCPU・メモリ設定オプションがありません。</source>
-        <translation>此引擎沒有可供自動建議的 CPU 或記憶體設定選項。</translation>
+        <translation type="vanished">此引擎沒有可供自動建議的 CPU 或記憶體設定選項。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="143"/>
         <source>用途:</source>
-        <translation>用途:</translation>
+        <translation type="vanished">用途:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="148"/>
         <source>おすすめ設定の用途</source>
-        <translation>建議設定用途</translation>
+        <translation type="vanished">建議設定用途</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="167"/>
         <source>おすすめ設定を適用</source>
-        <translation>套用建議設定</translation>
+        <translation type="vanished">套用建議設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="199"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="52"/>
+        <source>PCの上限を超える値があります。このまま「適用」を押すと確認のダイアログが出ます。</source>
+        <translation>有數值超出本機的上限。現在按「套用」時會出現確認對話方塊。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="57"/>
+        <source>PCの余力が少なくなる値があります。該当する項目の注意を確認してください。</source>
+        <translation>有數值會使本機的餘力不足。請查看相應選項下的注意事項。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="68"/>
+        <source>「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。</source>
+        <translation>這些選項由「%1」建議設定變更。按「套用」即可儲存。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="72"/>
+        <source>既定値に戻した項目です。「適用」を押すと保存されます。</source>
+        <translation>這些選項已恢復為預設值。按「套用」即可儲存。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="74"/>
+        <source>「適用」を押すと保存されます。キャンセルすると変更は破棄されます。</source>
+        <translation>按「套用」即可儲存。按「取消」將放棄變更。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="198"/>
         <source>先読み</source>
         <translation>背景思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="200"/>
         <source>相手の手番中に先読みする</source>
         <translation>在對手行棋時思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="204"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="203"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>允許支援背景思考的引擎根據預測的對手著法提前思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="207"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="206"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>即使引擎未報告該選項，也傳送 USI_Ponder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="210"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="209"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>通常應啟用。若引擎報告不支援此選項，請關閉。關閉後，介面仍可啟動背景思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="233"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="251"/>
+        <source>適用（%1件）</source>
+        <translation>套用（%1項）</translation>
+    </message>
+    <message>
         <source>PCスペックを取得できなかったため、おすすめ設定を算出できません。</source>
-        <translation>無法偵測電腦規格，因此無法計算建議設定。</translation>
+        <translation type="vanished">無法偵測電腦規格，因此無法計算建議設定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="270"/>
         <source>・%1</source>
-        <translation>・%1</translation>
+        <translation type="vanished">・%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="322"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="319"/>
         <source>PCスペック上限の超過警告</source>
         <translation>超出電腦規格上限警告</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="320"/>
         <source>このまま適用</source>
         <translation>仍要套用</translation>
     </message>
@@ -4880,6 +4903,49 @@
     </message>
 </context>
 <context>
+    <name>EngineOptionRow</name>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="24"/>
+        <source>おすすめで変更</source>
+        <translation>依建議變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="26"/>
+        <source>既定値に戻した</source>
+        <translation>已恢復預設值</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="28"/>
+        <source>手入力で変更</source>
+        <translation>手動變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="92"/>
+        <source>元に戻す</source>
+        <translation>還原</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="94"/>
+        <source>%1 を変更前の値に戻す</source>
+        <translation>將 %1 還原為變更前的值</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="165"/>
+        <source>変更前: %1</source>
+        <translation>變更前: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
+        <source>危険: %1</source>
+        <translation>危險: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptionrow.cpp" line="183"/>
+        <source>注意: %1</source>
+        <translation>注意: %1</translation>
+    </message>
+</context>
+<context>
     <name>EngineProcessManager</name>
     <message>
         <source>Engine transition is already in progress.</source>
@@ -4923,6 +4989,94 @@
         <location filename="../../src/engine/engineprocessmanager.cpp" line="149"/>
         <source>An unknown error occurred.</source>
         <translation>發生未知錯誤。</translation>
+    </message>
+</context>
+<context>
+    <name>EngineRecommendationPanel</name>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="60"/>
+        <source>PCスペックとおすすめ設定</source>
+        <translation>電腦規格與建議設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="73"/>
+        <source>このエンジンには自動提案の対象となるCPU・メモリ設定オプションがありません。</source>
+        <translation>此引擎沒有可自動建議的 CPU 或記憶體設定選項。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="96"/>
+        <source>PCスペックを検出できませんでした。</source>
+        <translation>無法偵測電腦規格。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="107"/>
+        <source>%1コア / %2スレッド</source>
+        <translation>%1 核心 / %2 執行緒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="108"/>
+        <source>%1スレッド</source>
+        <translation>%1 執行緒</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="109"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="113"/>
+        <source>空き目安 %1</source>
+        <translation>可用約 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="115"/>
+        <source>メモリ</source>
+        <translation>記憶體</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="124"/>
+        <source>用途</source>
+        <translation>用途</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="163"/>
+        <source>オプション</source>
+        <translation>選項</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="164"/>
+        <source>現在</source>
+        <translation>目前</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="165"/>
+        <source>適用後</source>
+        <translation>套用後</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="234"/>
+        <source>変更なし</source>
+        <translation>無變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="246"/>
+        <source>PCスペックを取得できなかったため、おすすめ設定を算出できません。</source>
+        <translation>無法偵測電腦規格，因此無法計算建議設定。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="251"/>
+        <source>おすすめ設定を適用</source>
+        <translation>套用建議設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="253"/>
+        <source>現在の設定と同じです</source>
+        <translation>與目前設定相同</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginerecommendationpanel.cpp" line="255"/>
+        <source>「%1」を適用（%2項目を変更）</source>
+        <translation>套用「%1」（變更 %2 項）</translation>
     </message>
 </context>
 <context>
@@ -5105,128 +5259,159 @@
 <context>
     <name>EngineResourceAdvisor</name>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="201"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="218"/>
         <source>%1 の設定値 (%2) がこのPCの論理CPUスレッド数 (%3) を超えています。探索効率の低下やPC全体の動作が不安定になる原因になります。</source>
         <translation>%1 的設定值 (%2) 超過本機邏輯 CPU 執行緒數 (%3)。這可能導致搜尋效率下降或系統運作不穩定。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="212"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="229"/>
         <source>%1 が論理CPUスレッド数 (%2) をすべて使用し、さらに先読みも有効です。操作が重くなったり、エンジン同士の対局時に負荷が過大になる場合があります。</source>
         <translation>%1 使用了全部邏輯 CPU 執行緒 (%2)，且已啟用預讀思考。畫面操作可能變慢，或在引擎對戰時造成過高負載。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="217"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="234"/>
         <source>%1 が論理CPUスレッド数 (%2) をすべて使用します。他の作業や画面操作が重くなったり、エンジン同士の対局時に負荷が過大になる場合があります。</source>
         <translation>%1 使用了全部邏輯 CPU 執行緒 (%2)。其他程式或畫面操作可能變慢，或在引擎對戰時造成過高負載。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="252"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="269"/>
         <source>%1 (%2) と %3 (%4) の値が異なります。意図した置換表サイズになるよう同じ値に揃えることをおすすめします。</source>
         <translation>%1 (%2) 與 %3 (%4) 的數值不同。建議將兩者設為相同值，以確保置換表大小符合預期。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="275"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="292"/>
         <source>ハッシュ設定 (%1) が 32bit 環境で安全に確保できるメモリ上限 (%2) を超えています。メモリ確保に失敗してエンジンが起動できない恐れがあります。</source>
         <translation>雜湊表設定 (%1) 超過 32 位元環境可安全配置的記憶體上限 (%2)。可能因記憶體配置失敗而無法啟動引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="282"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="299"/>
         <source>ハッシュ設定 (%1) がこのPCの搭載メモリ (%2) 以上です。メモリ不足によりエンジンが起動できないか、PCが極端に重くなる恐れがあります。</source>
         <translation>雜湊表設定 (%1) 已達或超過本機實體記憶體 (%2)。可能因記憶體不足導致引擎無法啟動或電腦極度遲緩。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="289"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="306"/>
         <source>ハッシュ設定 (%1) が搭載メモリ (%2) の75%を超えています。メモリ不足やスワップ発生により動作が不安定になる恐れがあります。</source>
         <translation>雜湊表設定 (%1) 超過總記憶體 (%2) 的 75%。可能因記憶體不足或頻繁置換導致運作不穩定。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="296"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="313"/>
         <source>ハッシュ設定 (%1) が搭載メモリ (%2) の半分を超えています。他のアプリや2エンジン同時起動時にメモリ不足になる場合があります。</source>
         <translation>雜湊表設定 (%1) 超過總記憶體 (%2) 的一半。同時執行其他程式或雙引擎對局時可能出現記憶體不足。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="305"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="322"/>
         <source>ハッシュ設定 (%1) が現在の空きメモリ目安 (%2) に近い、または超えています。他のアプリを閉じるか値を下げることを検討してください。</source>
         <translation>雜湊表設定 (%1) 接近或超過目前可用記憶體 (%2)。請考慮關閉其他程式或調降該數值。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="386"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="414"/>
+        <source>性能重視</source>
+        <translation>效能優先</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="416"/>
+        <source>軽め</source>
+        <translation>輕量</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="418"/>
+        <source>デフォルト</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="421"/>
+        <source>標準</source>
+        <translation>標準</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="429"/>
+        <source>検討・棋譜解析向けです。PCの余力を多く使います。</source>
+        <translation>適合檢討與棋譜分析。會使用較多電腦資源。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="431"/>
+        <source>エンジン同士の対局や、ほかの作業と並行するとき向けです。</source>
+        <translation>適合引擎對戰，或同時進行其他工作時。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="433"/>
+        <source>エンジンが報告する既定値に戻します。</source>
+        <translation>恢復為引擎回報的預設值。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="436"/>
+        <source>通常の対局・日常の利用向けです。</source>
+        <translation>適合一般對局與日常使用。</translation>
+    </message>
+    <message>
         <source>性能重視（検討・解析向け）</source>
-        <translation>效能優先（檢討與分析）</translation>
+        <translation type="vanished">效能優先（檢討與分析）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="388"/>
         <source>軽め（エンジン同士対局・省負荷）</source>
-        <translation>輕量（引擎對戰與低負載）</translation>
+        <translation type="vanished">輕量（引擎對戰與低負載）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="391"/>
         <source>標準（バランス）</source>
-        <translation>標準（平衡）</translation>
+        <translation type="vanished">標準（平衡）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="475"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="522"/>
         <source>%1 MB (%2 GB)</source>
         <translation>%1 MB (%2 GB)</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="477"/>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="486"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="524"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="533"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="539"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="484"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="531"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="492"/>
         <source>PCスペックを検出できませんでした。</source>
-        <translation>無法偵測電腦規格。</translation>
+        <translation type="vanished">無法偵測電腦規格。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="499"/>
         <source>CPU: %1コア / %2スレッド</source>
-        <translation>CPU: %1 核心 / %2 執行緒</translation>
+        <translation type="vanished">CPU: %1 核心 / %2 執行緒</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="501"/>
         <source>CPU: %1スレッド</source>
-        <translation>CPU: %1 執行緒</translation>
+        <translation type="vanished">CPU: %1 執行緒</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="504"/>
         <source>（%1）</source>
-        <translation>（%1）</translation>
+        <translation type="vanished">（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="510"/>
         <source>メモリ: %1</source>
-        <translation>記憶體: %1</translation>
+        <translation type="vanished">記憶體: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="512"/>
         <source>（空き目安: %1）</source>
-        <translation>（可用約: %1）</translation>
+        <translation type="vanished">（可用約: %1）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="533"/>
         <source>おすすめ設定: %1</source>
-        <translation>建議設定: %1</translation>
+        <translation type="vanished">建議設定: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="539"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="547"/>
         <source>現在の設定は、このPCのスペック上限を超えています。</source>
         <translation>目前的設定已超出本機硬體規格上限。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="543"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="551"/>
         <source>・%1</source>
         <translation>・%1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineresourceadvisor.cpp" line="547"/>
+        <location filename="../../src/engine/engineresourceadvisor.cpp" line="555"/>
         <source>このまま設定を適用すると、動作が不安定になったりメモリ不足で終了する可能性があります。続行しますか？</source>
         <translation>繼續套用這些設定可能會導致運作不穩定或因記憶體不足而異常結束。確定要繼續嗎？</translation>
     </message>
@@ -5243,39 +5428,128 @@
     </message>
 </context>
 <context>
-    <name>EngineSettingsOptionHandler</name>
+    <name>EngineSettingsChangesBar</name>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="162"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="236"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="260"/>
-        <source>%1（既定値 %2）</source>
-        <translation>%1（預設：%2）</translation>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="45"/>
+        <source>変更した項目だけ表示</source>
+        <translation>僅顯示已變更的選項</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="45"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="54"/>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="46"/>
+        <source>すべて元に戻す</source>
+        <translation>全部還原</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="93"/>
+        <source>%1 の行へ移る</source>
+        <translation>移至 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="119"/>
+        <source>未保存の変更 %1件</source>
+        <translation>未儲存的變更：%1 項</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="120"/>
+        <source>危険 %1</source>
+        <translation>危險 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="121"/>
+        <source>注意 %1</source>
+        <translation>注意 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="136"/>
+        <source>%1: %2 → %3</source>
+        <translation>%1: %2 → %3</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingschangesbar.cpp" line="158"/>
+        <source>ほか %1件</source>
+        <translation>另有 %1 項</translation>
+    </message>
+</context>
+<context>
+    <name>EngineSettingsOptionHandler</name>
+    <message>
+        <source>%1（既定値 %2）</source>
+        <translation type="vanished">%1（預設：%2）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="44"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="53"/>
         <source>フォルダ・ディレクトリの選択</source>
         <translation>選擇資料夾</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="46"/>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="55"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="45"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="54"/>
         <source>ファイルの選択</source>
         <translation>選擇檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="152"/>
+        <source>既定値なし</source>
+        <translation>無預設值</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="152"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="257"/>
+        <source>既定値 %1</source>
+        <translation>預設值 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="191"/>
+        <source>%1 以上（既定値 %2）</source>
+        <translation>%1 以上（預設值 %2）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="192"/>
+        <source>%1〜%2（既定値 %3）</source>
+        <translation>%1～%2（預設值 %3）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="305"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="306"/>
+        <source>オン</source>
+        <translation>開</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="227"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="305"/>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="306"/>
+        <source>オフ</source>
+        <translation>關</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="228"/>
+        <source>有効にする</source>
+        <translation>啟用</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="307"/>
+        <source>（空）</source>
+        <translation>（空）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="395"/>
+        <source>変更 %1</source>
+        <translation>已變更 %1</translation>
     </message>
     <message>
         <source>%1</source>
         <translation type="vanished">%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="199"/>
         <source>%1 以上の値を入力してください。（既定値: %2）</source>
-        <translation>請輸入大於或等於 %1 的值。（預設：%2）</translation>
+        <translation type="vanished">請輸入大於或等於 %1 的值。（預設：%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/enginesettingsoptionhandler.cpp" line="200"/>
         <source>%1 から %2 までの値を入力してください。（既定値: %3）</source>
-        <translation>請輸入 %1 至 %2 之間的值。（預設：%3）</translation>
+        <translation type="vanished">請輸入 %1 至 %2 之間的值。（預設：%3）</translation>
     </message>
 </context>
 <context>

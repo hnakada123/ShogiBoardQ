@@ -470,8 +470,13 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/dialogs/josekiplayoptionsdialog.cpp
     ${SRC}/dialogs/changeenginesettingsdialog.ui
     ${SRC}/dialogs/enginesettingsoptionhandler.cpp
+    ${SRC}/dialogs/enginesettingschangesbar.cpp
+    ${SRC}/dialogs/engineoptionrow.cpp
+    ${SRC}/dialogs/enginerecommendationpanel.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/widgets/elidelabel.cpp
+    ${SRC}/widgets/flowlayout.cpp
     ${SRC}/common/systemspec.cpp
     ${SRC}/widgets/engineselector.cpp
     ${SRC}/style/plaintooltip.cpp
@@ -513,8 +518,13 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/dialogs/changeenginesettingsdialog.cpp
     ${SRC}/dialogs/changeenginesettingsdialog.ui
     ${SRC}/dialogs/enginesettingsoptionhandler.cpp
+    ${SRC}/dialogs/enginesettingschangesbar.cpp
+    ${SRC}/dialogs/engineoptionrow.cpp
+    ${SRC}/dialogs/enginerecommendationpanel.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/widgets/elidelabel.cpp
+    ${SRC}/widgets/flowlayout.cpp
     ${SRC}/common/systemspec.cpp
     ${SRC}/widgets/collapsiblegroupbox.cpp
     ${SRC}/widgets/longlongspinbox.cpp
@@ -525,6 +535,7 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/style/apptheme.cpp
+    ${SRC}/style/plaintooltip.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp

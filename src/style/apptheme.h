@@ -96,6 +96,20 @@ inline constexpr char kErrorText[] = "#b71c1c";
 inline constexpr char kWarningText[] = "#cc6600";
 inline constexpr char kSuccessText[] = "#1b7a3d";
 inline constexpr char kAccentText[] = "#0066cc";
+
+// 画面を開いてから変わった値（エンジン設定の変更の印・未保存の変更の帯）
+inline constexpr char kChangedBg[] = "#eaf2fd";
+inline constexpr char kChangedBorder[] = "#1976d2";
+inline constexpr char kChangedSoftBorder[] = "#a9c4ec";
+inline constexpr char kChangedText[] = "#1d4f99";
+inline constexpr char kChangedHoverBg[] = "#f3f8fe";
+inline constexpr char kCautionPillBg[] = "#f5c451";
+inline constexpr char kCautionPillText[] = "#5c3b00";
+inline constexpr char kDangerPillBg[] = "#b3261e";
+inline constexpr char kDangerPillText[] = "#ffffff";
+inline constexpr char kSubtleBoxBg[] = "#f6f8fa";
+inline constexpr char kSubtleBoxBorder[] = "#e1e4e8";
+inline constexpr char kRowSeparator[] = "#e6e9ed";
 } // namespace Colors
 
 /// ウィジェットの意味論的スタイル役割
@@ -128,6 +142,17 @@ enum class Role {
     ErrorBoldText,     ///< エラー太字テキスト（赤太字）
     MenuText,          ///< メニューボタンのキャプション（disabled 色付き）
     MenuChecked,       ///< メニューボタンのチェックマーク
+    SegmentButton,     ///< 並べて1つを選ぶボタン（:checked を選択中として青く出す）
+    SubtleBox,         ///< 淡い灰色の囲み（PC スペックの欄など）
+    PlainBox,          ///< 白地に細い枠の囲み（変わる値の表など）
+    OptionRow,         ///< エンジン設定のオプション1行（左に透明の帯の幅を取る）
+    OptionRowChanged,  ///< 画面を開いてから値が変わったオプションの行（青い帯と淡い青の背景）
+    ChangeBadge,       ///< 変わった理由の札（青地に白文字）
+    ChangeBadgeOutline,///< 変わった理由の札（白地に青い枠）
+    CautionPill,       ///< 注意の件数の札（黄）
+    DangerPill,        ///< 危険の件数の札（赤）
+    ChangeChip,        ///< 変わった項目へ移る丸いボタン
+    ChangesBar,        ///< 未保存の変更の帯（淡い青）
 };
 
 /// アプリ全体へ共通スタイルシートを適用する（main.cpp から 1 回呼び出す）

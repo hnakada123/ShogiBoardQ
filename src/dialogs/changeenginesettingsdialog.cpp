@@ -4,21 +4,77 @@
 #include "changeenginesettingsdialog.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
+#include "enginerecommendationpanel.h"
+#include "enginesettingschangesbar.h"
 #include "enginesettingsoptionhandler.h"
 #include "enginedialogsettings.h"
 #include "engineprofilestore.h"
 #include "apptheme.h"
 #include "ui_changeenginesettingsdialog.h"
 
-#include <QComboBox>
+#include <QCheckBox>
 #include <QGroupBox>
-#include <QHBoxLayout>
-#include <QLabel>
 #include <QPushButton>
-#include <QSignalBlocker>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QTimer>
+#include <QVBoxLayout>
 
 namespace {
 constexpr QSize kMinimumSize{400, 300};
+
+/// 行へ送るとき、行の上に残す高さ（区分の見出しも見えるように）
+constexpr int kRevealMargin = 56;
+
+/// 帯の札に入れる値の長さの上限（長いパスは中を省く）
+constexpr qsizetype kChipValueMaxLength = 24;
+
+QString shortValue(const QString& text)
+{
+    if (text.size() <= kChipValueMaxLength) return text;
+    const qsizetype half = (kChipValueMaxLength - 1) / 2;
+    return text.left(half) + QStringLiteral("…") + text.right(kChipValueMaxLength - 1 - half);
+}
+
+int countFindings(const ResourceAssessment& assessment, ResourceSeverity severity)
+{
+    int count = 0;
+    for (const ResourceFinding& finding : assessment.summaryFindings) {
+        if (finding.severity == severity) ++count;
+    }
+    return count;
+}
+
+/// 帯の案内の文（危険があれば確認のダイアログ、なければ変わった理由と保存のしかた）
+QString changesMessage(const QList<EngineSettingsOptionHandler::OptionChange>& changes,
+                       const std::optional<EngineResourceProfile>& appliedProfile, int dangerCount, int cautionCount)
+{
+    if (dangerCount > 0) {
+        return ChangeEngineSettingsDialog::tr(
+            "PCの上限を超える値があります。このまま「適用」を押すと確認のダイアログが出ます。");
+    }
+    if (changes.isEmpty()) {
+        return cautionCount > 0
+            ? ChangeEngineSettingsDialog::tr("PCの余力が少なくなる値があります。該当する項目の注意を確認してください。")
+            : QString();
+    }
+    const auto allFrom = [&changes](EngineSettingsOptionHandler::ChangeOrigin origin) {
+        for (const auto& change : changes) {
+            if (change.origin != origin) return false;
+        }
+        return true;
+    };
+    if (appliedProfile && *appliedProfile != EngineResourceProfile::Default
+        && allFrom(EngineSettingsOptionHandler::ChangeOrigin::Recommended)) {
+        return ChangeEngineSettingsDialog::tr("「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。")
+            .arg(EngineResourceAdvisor::profileDisplayName(*appliedProfile));
+    }
+    if (allFrom(EngineSettingsOptionHandler::ChangeOrigin::Defaults)) {
+        return ChangeEngineSettingsDialog::tr("既定値に戻した項目です。「適用」を押すと保存されます。");
+    }
+    return ChangeEngineSettingsDialog::tr("「適用」を押すと保存されます。キャンセルすると変更は破棄されます。");
+}
+
 } // namespace
 
 // 将棋エンジンの設定を変更するダイアログ
@@ -69,19 +125,12 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     // 画面レイアウトを作成する。
     QVBoxLayout* optionWidgetsLayout = new QVBoxLayout;
 
-    createResourceAdvisorWidgets(optionWidgetsLayout);
+    m_recommendationPanel = new EngineRecommendationPanel(m_systemSpec, m_optionHandler->options(), this);
+    optionWidgetsLayout->addWidget(m_recommendationPanel);
     createPonderWidgets(optionWidgetsLayout);
 
     // ハンドラにオプションウィジェットの生成を委譲する。
     m_optionHandler->buildOptionWidgets(optionWidgetsLayout);
-
-    connect(m_optionHandler.get(), &EngineSettingsOptionHandler::optionValuesChanged,
-            this, &ChangeEngineSettingsDialog::onOptionValuesChanged);
-    connect(m_ponderEnabled, &QCheckBox::toggled,
-            this, &ChangeEngineSettingsDialog::onOptionValuesChanged);
-
-    updateRecommendationPreview();
-    updateResourceWarnings();
 
     // レイアウトを上部に配置するためにスペーサーを追加（setAlignmentは水平方向の拡張を制限するため使用しない）
     optionWidgetsLayout->addStretch();
@@ -90,8 +139,14 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     ui->scrollAreaWidgetContents->setLayout(optionWidgetsLayout);
     ui->scrollArea->setWidget(ui->scrollAreaWidgetContents);
 
-    // ダイアログの最後に適用ボタンを表示する。
-    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("適用"));
+    createChangesBar();
+
+    connect(m_optionHandler.get(), &EngineSettingsOptionHandler::optionValuesChanged,
+            this, &ChangeEngineSettingsDialog::onOptionValuesChanged);
+    connect(m_ponderEnabled, &QCheckBox::toggled,
+            this, &ChangeEngineSettingsDialog::onOptionValuesChanged);
+    connect(m_recommendationPanel, &EngineRecommendationPanel::applyRequested,
+            this, &ChangeEngineSettingsDialog::onApplyRecommended);
 
     // "既定値に戻す"ボタンが押された場合、全てのオプションを既定値に戻す。
     connect(ui->restoreButton, &QPushButton::clicked, this, &ChangeEngineSettingsDialog::restoreDefaultSettings);
@@ -105,6 +160,8 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     // ボタンスタイルを適用
     AppTheme::setRole(ui->restoreButton, AppTheme::Role::SecondaryAction);
 
+    updateChangeState();
+
     // ダイアログの最小サイズを設定（リサイズ可能にする）
     this->setMinimumSize(kMinimumSize);
 
@@ -117,81 +174,22 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
     setupFontScale(EngineDialogSettings::engineSettingsFontSize, fontOptions);
 }
 
-void ChangeEngineSettingsDialog::createResourceAdvisorWidgets(QVBoxLayout* layout)
+void ChangeEngineSettingsDialog::createChangesBar()
 {
-    auto* group = new QGroupBox(tr("PCスペックとおすすめ設定"), this);
-    group->setObjectName(QStringLiteral("pcSpecAdvisorGroupBox"));
-    auto* groupLayout = new QVBoxLayout(group);
-
-    m_detectedSpecLabel = DialogUtils::wrappedLabel(EngineResourceAdvisor::formatSpecSummary(m_systemSpec), group);
-    m_detectedSpecLabel->setObjectName(QStringLiteral("detectedSpecLabel"));
-    AppTheme::setRole(m_detectedSpecLabel, AppTheme::Role::InfoBanner);
-    groupLayout->addWidget(m_detectedSpecLabel);
-
-    const bool hasManaged = EngineResourceAdvisor::hasManagedOptions(m_optionHandler->options());
-    if (!hasManaged) {
-        QLabel* notice = DialogUtils::wrappedLabel(
-            tr("このエンジンには自動提案の対象となるCPU・メモリ設定オプションがありません。"), group);
-        notice->setObjectName(QStringLiteral("noManagedOptionsLabel"));
-        AppTheme::setRole(notice, AppTheme::Role::MutedText);
-        groupLayout->addWidget(notice);
-        layout->addWidget(group);
-        return;
+    // 未保存の変更の帯は、スクロールの領域の外（決定ボタンの上）に置き、変わった行が画面の外でも見えるようにする
+    QStringList names;
+    for (const EngineOption& option : m_optionHandler->options()) {
+        if (!EngineProfileStore::isPonderOption(option.name)) names.append(option.name);
     }
+    m_changesBar = new EngineSettingsChangesBar(names, this);
+    ui->mainDialogLayout->insertWidget(ui->mainDialogLayout->indexOf(ui->scrollArea) + 1, m_changesBar);
 
-    auto* controlRow = new QHBoxLayout;
-    auto* profileLabel = new QLabel(tr("用途:"), group);
-    profileLabel->setTextFormat(Qt::PlainText);
-
-    m_resourceProfileCombo = new QComboBox(group);
-    m_resourceProfileCombo->setObjectName(QStringLiteral("resourceProfileComboBox"));
-    m_resourceProfileCombo->setAccessibleName(tr("おすすめ設定の用途"));
-    m_resourceProfileCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    m_resourceProfileCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_resourceProfileCombo->setMinimumContentsLength(14);
-    m_optionHandler->installWheelGuard(m_resourceProfileCombo);
-    for (const EngineResourceProfile profile :
-         {EngineResourceProfile::Balanced, EngineResourceProfile::Performance, EngineResourceProfile::Light}) {
-        m_resourceProfileCombo->addItem(EngineResourceAdvisor::profileDisplayName(profile),
-                                        EngineResourceAdvisor::profileKey(profile));
-    }
-    const QString savedKey = EngineResourceAdvisor::profileKey(
-        EngineResourceAdvisor::profileFromKey(EngineDialogSettings::engineResourceProfile()));
-    const int savedIndex = m_resourceProfileCombo->findData(savedKey);
-    if (savedIndex >= 0) {
-        const QSignalBlocker blocker(m_resourceProfileCombo);
-        m_resourceProfileCombo->setCurrentIndex(savedIndex);
-    }
-    profileLabel->setBuddy(m_resourceProfileCombo);
-
-    m_applyRecommendedButton = new QPushButton(tr("おすすめ設定を適用"), group);
-    m_applyRecommendedButton->setObjectName(QStringLiteral("applyRecommendedButton"));
-    m_applyRecommendedButton->setAutoDefault(false);
-    AppTheme::setRole(m_applyRecommendedButton, AppTheme::Role::SecondaryAction);
-
-    controlRow->addWidget(profileLabel);
-    controlRow->addWidget(m_resourceProfileCombo, 1);
-    controlRow->addWidget(m_applyRecommendedButton);
-    groupLayout->addLayout(controlRow);
-
-    m_recommendationPreviewLabel = DialogUtils::wrappedLabel(QString(), group);
-    m_recommendationPreviewLabel->setObjectName(QStringLiteral("recommendationPreviewLabel"));
-    AppTheme::setRole(m_recommendationPreviewLabel, AppTheme::Role::MutedText);
-    groupLayout->addWidget(m_recommendationPreviewLabel);
-
-    m_resourceWarningBanner = DialogUtils::wrappedLabel(QString(), group);
-    m_resourceWarningBanner->setObjectName(QStringLiteral("resourceWarningBanner"));
-    // 初回ポリッシュ時にバナーの padding を確定させるため、非表示のうちにバナー役割を付与しておく
-    AppTheme::setRole(m_resourceWarningBanner, AppTheme::Role::WarningBanner);
-    m_resourceWarningBanner->setVisible(false);
-    groupLayout->addWidget(m_resourceWarningBanner);
-
-    connect(m_resourceProfileCombo, &QComboBox::currentIndexChanged,
-            this, &ChangeEngineSettingsDialog::onResourceProfileChanged);
-    connect(m_applyRecommendedButton, &QPushButton::clicked,
-            this, &ChangeEngineSettingsDialog::applyRecommendedSettings);
-
-    layout->addWidget(group);
+    connect(m_changesBar, &EngineSettingsChangesBar::revertAllRequested,
+            this, &ChangeEngineSettingsDialog::onRevertAll);
+    connect(m_changesBar, &EngineSettingsChangesBar::onlyChangedToggled,
+            this, &ChangeEngineSettingsDialog::onOnlyChangedToggled);
+    connect(m_changesBar, &EngineSettingsChangesBar::optionRequested,
+            this, &ChangeEngineSettingsDialog::onShowOption);
 }
 
 void ChangeEngineSettingsDialog::createPonderWidgets(QVBoxLayout* layout)
@@ -214,111 +212,109 @@ void ChangeEngineSettingsDialog::createPonderWidgets(QVBoxLayout* layout)
     layout->addWidget(group);
 }
 
-EngineResourceProfile ChangeEngineSettingsDialog::selectedResourceProfile() const
+ResourceAssessment ChangeEngineSettingsDialog::currentAssessment() const
 {
-    if (!m_resourceProfileCombo) return EngineResourceProfile::Balanced;
-    return EngineResourceAdvisor::profileFromKey(m_resourceProfileCombo->currentData().toString());
-}
-
-void ChangeEngineSettingsDialog::updateRecommendationPreview()
-{
-    if (!m_recommendationPreviewLabel || !m_applyRecommendedButton) return;
-
-    const QList<OptionRecommendation> recommendations =
-        EngineResourceAdvisor::recommend(m_systemSpec, m_optionHandler->options(), selectedResourceProfile());
-    const bool hasRecommendations = !recommendations.isEmpty();
-    m_applyRecommendedButton->setEnabled(hasRecommendations);
-    if (m_resourceProfileCombo) m_resourceProfileCombo->setEnabled(hasRecommendations);
-
-    const QString text = hasRecommendations
-        ? EngineResourceAdvisor::formatRecommendationSummary(recommendations)
-        : tr("PCスペックを取得できなかったため、おすすめ設定を算出できません。");
-    DialogUtils::setWrappedText(m_recommendationPreviewLabel, text);
-    DialogUtils::fitWrappedLabels(this);
-}
-
-void ChangeEngineSettingsDialog::updateResourceWarnings()
-{
-    if (!m_resourceWarningBanner) return;
-
     const bool ponder = m_ponderEnabled && m_ponderEnabled->isChecked();
-    const ResourceAssessment assessment = EngineResourceAdvisor::evaluate(
+    return EngineResourceAdvisor::evaluate(
         m_systemSpec, m_optionHandler->options(), m_optionHandler->currentSpinValues(), ponder);
-
-    bool changed = m_optionHandler->setOptionWarnings(assessment.optionFindings);
-
-    if (assessment.maxSeverity == ResourceSeverity::Ok || assessment.summaryFindings.isEmpty()) {
-        if (!m_resourceWarningBanner->text().isEmpty()) {
-            DialogUtils::setWrappedText(m_resourceWarningBanner, QString());
-            changed = true;
-        }
-        if (m_resourceWarningBanner->isVisible()) {
-            m_resourceWarningBanner->setVisible(false);
-            changed = true;
-        }
-    } else {
-        const AppTheme::Role role = (assessment.maxSeverity == ResourceSeverity::Danger)
-            ? AppTheme::Role::ErrorBanner
-            : AppTheme::Role::WarningBanner;
-        if (AppTheme::roleOf(m_resourceWarningBanner) != role) {
-            AppTheme::setRole(m_resourceWarningBanner, role);
-            changed = true;
-        }
-
-        QStringList lines;
-        lines.reserve(assessment.summaryFindings.size());
-        const bool bullet = assessment.summaryFindings.size() > 1;
-        for (const ResourceFinding& finding : assessment.summaryFindings) {
-            lines.append(bullet ? tr("・%1").arg(finding.message) : finding.message);
-        }
-        const QString bannerText = lines.join(QLatin1Char('\n'));
-        if (m_resourceWarningBanner->text() != bannerText) {
-            DialogUtils::setWrappedText(m_resourceWarningBanner, bannerText);
-            changed = true;
-        }
-        if (!m_resourceWarningBanner->isVisible()) {
-            m_resourceWarningBanner->setVisible(true);
-            changed = true;
-        }
-    }
-
-    if (changed) DialogUtils::fitWrappedLabels(this);
 }
 
-void ChangeEngineSettingsDialog::onResourceProfileChanged()
+void ChangeEngineSettingsDialog::updateChangeState()
 {
-    EngineDialogSettings::engineResourceProfile.set(
-        EngineResourceAdvisor::profileKey(selectedResourceProfile()));
-    updateRecommendationPreview();
-}
+    const ResourceAssessment assessment = currentAssessment();
+    m_optionHandler->setOptionWarnings(assessment.optionFindings);
+    m_recommendationPanel->setCurrentValues(m_optionHandler->currentSpinValues());
 
-void ChangeEngineSettingsDialog::applyRecommendedSettings()
-{
-    const QList<OptionRecommendation> recommendations =
-        EngineResourceAdvisor::recommend(m_systemSpec, m_optionHandler->options(), selectedResourceProfile());
-    if (recommendations.isEmpty()) return;
-
-    QHash<QString, QString> values;
-    values.reserve(recommendations.size());
-    for (const OptionRecommendation& rec : recommendations) {
-        values.insert(rec.optionName, QString::number(rec.recommendedValue));
+    const QList<EngineSettingsOptionHandler::OptionChange> changes = m_optionHandler->changes();
+    if (changes.isEmpty()) {
+        m_appliedProfile.reset();
+        // 変わった項目がなくなったら、すべての項目を出す
+        if (m_changesBar->onlyChangedShown()) m_changesBar->setOnlyChangedShown(false);
     }
-    m_optionHandler->applyOptionValues(values);
+
+    EngineSettingsChangesBar::State state;
+    QStringList changedNames;
+    for (const auto& change : changes) {
+        state.changes.append({change.optionName, shortValue(change.previousText), shortValue(change.currentText)});
+        changedNames.append(change.optionName);
+    }
+    for (const EngineOption& option : m_optionHandler->options()) {
+        if (assessment.optionFindings.contains(option.name) && !changedNames.contains(option.name)) {
+            state.warnedOptions.append(option.name);
+        }
+    }
+    state.dangerCount = countFindings(assessment, ResourceSeverity::Danger);
+    state.cautionCount = countFindings(assessment, ResourceSeverity::Caution);
+    state.message = changesMessage(changes, m_appliedProfile, state.dangerCount, state.cautionCount);
+    m_changesBar->setState(state);
+
+    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(
+        changes.isEmpty() ? tr("適用") : tr("適用（%1件）").arg(changes.size()));
+
+    DialogUtils::fitWrappedLabels(this);
 }
 
 void ChangeEngineSettingsDialog::onOptionValuesChanged()
 {
-    updateResourceWarnings();
+    updateChangeState();
+}
+
+void ChangeEngineSettingsDialog::onApplyRecommended(EngineResourceProfile profile,
+                                                    const QHash<QString, QString>& values)
+{
+    m_appliedProfile = profile;
+    m_optionHandler->applyOptionValues(values, profile == EngineResourceProfile::Default
+                                                   ? EngineSettingsOptionHandler::ChangeOrigin::Defaults
+                                                   : EngineSettingsOptionHandler::ChangeOrigin::Recommended);
+    // 変わった行が画面の外にあれば、配置が決まってから見える位置まで送る
+    QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::scrollToFirstChange);
+}
+
+void ChangeEngineSettingsDialog::scrollToFirstChange()
+{
+    const QList<EngineSettingsOptionHandler::OptionChange> changes = m_optionHandler->changes();
+    if (changes.isEmpty()) return;
+    scrollToRow(m_optionHandler->revealOption(changes.first().optionName));
+}
+
+void ChangeEngineSettingsDialog::scrollToRow(QWidget* row)
+{
+    if (!row) return;
+    DialogUtils::refreshLayouts(ui->scrollAreaWidgetContents);
+    QScrollBar* bar = ui->scrollArea->verticalScrollBar();
+    const int rowTop = row->mapTo(ui->scrollAreaWidgetContents, QPoint(0, 0)).y();
+    const int viewTop = bar->value();
+    const int viewHeight = ui->scrollArea->viewport()->height();
+    if (rowTop >= viewTop && rowTop + row->height() <= viewTop + viewHeight) return;
+    bar->setValue(qMax(0, rowTop - kRevealMargin));
+}
+
+void ChangeEngineSettingsDialog::onRevertAll()
+{
+    m_optionHandler->revertAllOptions();
+}
+
+void ChangeEngineSettingsDialog::onOnlyChangedToggled(bool checked)
+{
+    m_optionHandler->setOnlyChangedVisible(checked);
+    DialogUtils::fitWrappedLabels(this);
+    if (checked) QTimer::singleShot(0, this, &ChangeEngineSettingsDialog::scrollToFirstChange);
+}
+
+void ChangeEngineSettingsDialog::onShowOption(const QString& optionName)
+{
+    EngineOptionRow* row = m_optionHandler->revealOption(optionName);
+    if (!row) return;
+    scrollToRow(row);
+    row->focusEditor();
 }
 
 void ChangeEngineSettingsDialog::saveEngineSettings()
 {
     m_optionHandler->commitPendingEdits();
-    updateResourceWarnings();
+    updateChangeState();
 
-    const bool ponder = m_ponderEnabled && m_ponderEnabled->isChecked();
-    const ResourceAssessment assessment = EngineResourceAdvisor::evaluate(
-        m_systemSpec, m_optionHandler->options(), m_optionHandler->currentSpinValues(), ponder);
+    const ResourceAssessment assessment = currentAssessment();
     if (assessment.maxSeverity == ResourceSeverity::Danger) {
         const QString message = EngineResourceAdvisor::formatConfirmMessage(assessment);
         if (!DialogUtils::confirmAction(this, tr("PCスペック上限の超過警告"), message,
@@ -338,5 +334,4 @@ void ChangeEngineSettingsDialog::restoreDefaultSettings()
     m_optionHandler->restoreDefaultOptions();
     m_ponderEnabled->setChecked(m_defaultPonderEnabled);
     m_sendUnreportedPonder->setChecked(EngineProfileStore::PonderPreferences{}.sendUnreportedOption);
-    updateResourceWarnings();
 }

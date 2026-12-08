@@ -6,7 +6,6 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QLabel>
@@ -24,6 +23,7 @@
 #include "enginedialogsettings.h"
 #include "engineprofilestore.h"
 #include "engineresourceadvisor.h"
+#include "elidelabel.h"
 #include "longlongspinbox.h"
 #include "settingscommon.h"
 #include "systemspec.h"
@@ -298,6 +298,40 @@ private slots:
                  ResourceSeverity::Ok);
     }
 
+    void defaultProfileReturnsEngineDefaults()
+    {
+        EngineOption textDefault = makeSpin(QStringLiteral("EvalHash"), QStringLiteral("auto"), QStringLiteral("16"),
+                                            QStringLiteral("4096"), QStringLiteral("256"));
+        const QList<EngineOption> options = {
+            makeSpin(QStringLiteral("Threads"), QStringLiteral("4"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("16")),
+            makeSpin(QStringLiteral("USI_Hash"), QStringLiteral("1024"), QStringLiteral("1"), QStringLiteral("65536"), QStringLiteral("8192")),
+            makeSpin(QStringLiteral("MultiPV"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("10"), QStringLiteral("3")),
+            textDefault,
+        };
+        // PC スペックが分からなくても、エンジンが報告した既定値を返す（数でない既定値と対象外の項目は除く）
+        const QList<SystemSpec> specs = {SystemSpec{8, 16, 32768, 24000, QStringLiteral("CPU"), true},
+                                         SystemSpec{0, 0, 0, 0, QString(), true}};
+        for (const SystemSpec& spec : specs) {
+            const auto recs = EngineResourceAdvisor::recommend(spec, options, EngineResourceProfile::Default);
+            QCOMPARE(recs.size(), 2);
+            QCOMPARE(findRecommended(recs, QStringLiteral("Threads")), 4);
+            QCOMPARE(findRecommended(recs, QStringLiteral("USI_Hash")), 1024);
+            QCOMPARE(findRecommended(recs, QStringLiteral("MultiPV")), -1);
+        }
+
+        // 画面に並べる順と保存の語
+        const auto profiles = EngineResourceAdvisor::profiles();
+        QCOMPARE(profiles.size(), 4);
+        QCOMPARE(profiles.first(), EngineResourceProfile::Default);
+        QCOMPARE(profiles.last(), EngineResourceProfile::Performance);
+        for (const auto profile : profiles) {
+            QCOMPARE(EngineResourceAdvisor::profileFromKey(EngineResourceAdvisor::profileKey(profile)), profile);
+            QVERIFY(!EngineResourceAdvisor::profileDescription(profile).isEmpty());
+        }
+        QCOMPARE(EngineResourceAdvisor::formatOptionValue(OptionResourceKind::MainHash, 4096), QStringLiteral("4096 MB"));
+        QCOMPARE(EngineResourceAdvisor::formatOptionValue(OptionResourceKind::Threads, 8), QStringLiteral("8"));
+    }
+
     // ============================================================
     // 3. EngineResourceAdvisor: 上限超過・注意警告の診断
     // ============================================================
@@ -455,63 +489,120 @@ private slots:
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
-        auto* specLabel = dialog.findChild<QLabel*>(QStringLiteral("detectedSpecLabel"));
-        auto* profileCombo = dialog.findChild<QComboBox*>(QStringLiteral("resourceProfileComboBox"));
+        auto* cpuValue = dialog.findChild<QLabel*>(QStringLiteral("cpuSpecValue"));
+        auto* cpuDetail = dialog.findChild<QLabel*>(QStringLiteral("cpuSpecDetail"));
+        auto* perfButton = dialog.findChild<QPushButton*>(QStringLiteral("resourceProfileButton_performance"));
         auto* applyRecBtn = dialog.findChild<QPushButton*>(QStringLiteral("applyRecommendedButton"));
-        auto* previewLabel = dialog.findChild<QLabel*>(QStringLiteral("recommendationPreviewLabel"));
-        auto* banner = dialog.findChild<QLabel*>(QStringLiteral("resourceWarningBanner"));
+        auto* threadsNext = dialog.findChild<QLabel*>(QStringLiteral("Threads_recommendationNext"));
+        auto* hashNext = dialog.findChild<QLabel*>(QStringLiteral("USI_Hash_recommendationNext"));
+        auto* bar = dialog.findChild<QFrame*>(QStringLiteral("engineSettingsChangesBar"));
+        auto* dangerPill = dialog.findChild<QLabel*>(QStringLiteral("dangerCountPill"));
+        auto* cautionPill = dialog.findChild<QLabel*>(QStringLiteral("cautionCountPill"));
         auto* threadsSpin = dialog.findChild<LongLongSpinBox*>(QStringLiteral("Threads"));
         auto* usiHashSpin = dialog.findChild<LongLongSpinBox*>(QStringLiteral("USI_Hash"));
         auto* hashSpin = dialog.findChild<LongLongSpinBox*>(QStringLiteral("Hash"));
+        auto* threadsRow = dialog.findChild<QFrame*>(QStringLiteral("Threads_row"));
+        auto* threadsBadge = dialog.findChild<QLabel*>(QStringLiteral("Threads_changeBadge"));
         auto* threadsWarn = dialog.findChild<QLabel*>(QStringLiteral("Threads_warningLabel"));
         auto* buttonBox = dialog.findChild<QDialogButtonBox*>(QStringLiteral("buttonBox"));
 
-        QVERIFY(specLabel && profileCombo && applyRecBtn && previewLabel && banner);
-        QVERIFY(threadsSpin && usiHashSpin && hashSpin && threadsWarn && buttonBox);
+        QVERIFY(cpuValue && cpuDetail && perfButton && applyRecBtn && threadsNext && hashNext && bar);
+        QVERIFY(dangerPill && cautionPill && threadsSpin && usiHashSpin && hashSpin);
+        QVERIFY(threadsRow && threadsBadge && threadsWarn && buttonBox);
+        QPushButton* okButton = buttonBox->button(QDialogButtonBox::Ok);
 
-        // PC スペック表示
-        QVERIFY(specLabel->text().contains(QStringLiteral("Ryzen Test")));
-        QVERIFY(specLabel->text().contains(QStringLiteral("4")));
-        QVERIFY(specLabel->text().contains(QStringLiteral("8")));
-        QVERIFY(!banner->isVisible());
+        // PC スペック表示と、変わった項目のない初めの状態
+        QVERIFY(cpuValue->text().contains(QStringLiteral("4")));
+        QVERIFY(cpuValue->text().contains(QStringLiteral("8")));
+        QCOMPARE(cpuDetail->text(), QStringLiteral("Ryzen Test"));
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(AppTheme::roleOf(threadsRow), AppTheme::Role::OptionRow);
+        QCOMPARE(okButton->text(), QStringLiteral("適用"));
 
-        // 用途プリセットを「性能重視」へ切替 → 設定に記憶されプレビューが更新される
-        const int perfIndex = profileCombo->findData(QStringLiteral("performance"));
-        QVERIFY(perfIndex >= 0);
-        profileCombo->setCurrentIndex(perfIndex);
+        // 用途を「性能重視」へ切り替える → 設定に記憶され、表が「現在 → 適用後」を出す
+        perfButton->click();
+        QVERIFY(perfButton->isChecked());
         QCOMPARE(EngineDialogSettings::engineResourceProfile(), QStringLiteral("performance"));
-        QVERIFY(previewLabel->text().contains(QStringLiteral("Threads = 6")));
-        QVERIFY(previewLabel->text().contains(QStringLiteral("8192")));
+        QCOMPARE(threadsNext->text(), QStringLiteral("6"));
+        QCOMPARE(hashNext->text(), QStringLiteral("8192 MB"));
+        QVERIFY(applyRecBtn->isEnabled());
+        QVERIFY(applyRecBtn->text().contains(QStringLiteral("3")));
+        if (const QString shotDir = qEnvironmentVariable("SHOGIBOARDQ_DIALOG_SCREENSHOTS"); !shotDir.isEmpty()) {
+            QDir().mkpath(shotDir);
+            QTest::qWait(30);
+            QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/advisor-preview.png")));
+        }
 
-        // 「おすすめ設定を適用」クリック → 全対象欄に反映（まだ保存はされない）
+        // 「適用」→ 対象欄に入り、変わった行に印が付き、帯に一覧が出る（まだ保存はされない）
         applyRecBtn->click();
         QCOMPARE(threadsSpin->value(), 6LL);
         QCOMPARE(usiHashSpin->value(), 8192LL);
         QCOMPARE(hashSpin->value(), 8192LL);
-        QVERIFY(!banner->isVisible());
+        QCOMPARE(AppTheme::roleOf(threadsRow), AppTheme::Role::OptionRowChanged);
+        QVERIFY(threadsBadge->isVisible());
+        QCOMPARE(threadsBadge->text(), QStringLiteral("おすすめで変更"));
+        QCOMPARE(AppTheme::roleOf(threadsBadge), AppTheme::Role::ChangeBadge);
+        auto* threadsPrevious = dialog.findChild<ElideLabel*>(QStringLiteral("Threads_previousValue"));
+        QVERIFY(threadsPrevious && threadsPrevious->isVisible());
+        QCOMPARE(threadsPrevious->fullText(), QStringLiteral("変更前: 1"));
+        QVERIFY(bar->isVisible());
+        QVERIFY(dialog.findChild<QPushButton*>(QStringLiteral("Threads_changeChip"))->isVisible());
+        QCOMPARE(okButton->text(), QStringLiteral("適用（3件）"));
+        QVERIFY(!applyRecBtn->isEnabled());   // 現在の設定と同じ
+        QCOMPARE(threadsNext->text(), QStringLiteral("変更なし"));
+        QVERIFY(!dangerPill->isVisible());
         QCOMPARE(EngineProfileStore::loadOptions(m_engineName).at(0).currentValue, QStringLiteral("1"));
-
-        // 論理スレッド数を超過させるとリアルタイムで Danger バナー＋インライン警告が出る
-        threadsSpin->setSpinBoxValue(16);
-        QVERIFY(banner->isVisible());
-        QCOMPARE(AppTheme::roleOf(banner), AppTheme::Role::ErrorBanner);
-        QVERIFY(threadsWarn->isVisible());
-        QCOMPARE(AppTheme::roleOf(threadsWarn), AppTheme::Role::ErrorBoldText);
         if (const QString shotDir = qEnvironmentVariable("SHOGIBOARDQ_DIALOG_SCREENSHOTS"); !shotDir.isEmpty()) {
             QDir().mkpath(shotDir);
+            QTest::qWait(30);
+            QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/advisor-applied.png")));
+        }
+
+        // 行の「元に戻す」→ その行だけ開いたときの値に戻る
+        dialog.findChild<QPushButton*>(QStringLiteral("Threads_revertButton"))->click();
+        QCOMPARE(threadsSpin->value(), 1LL);
+        QCOMPARE(AppTheme::roleOf(threadsRow), AppTheme::Role::OptionRow);
+        QVERIFY(!threadsBadge->isVisible());
+        QCOMPARE(okButton->text(), QStringLiteral("適用（2件）"));
+
+        // 「変更した項目だけ表示」→ 変わっていない行を隠す
+        auto* onlyChanged = dialog.findChild<QCheckBox*>(QStringLiteral("onlyChangedCheckBox"));
+        auto* hashRow = dialog.findChild<QFrame*>(QStringLiteral("USI_Hash_row"));
+        QVERIFY(onlyChanged && hashRow);
+        onlyChanged->setChecked(true);
+        QVERIFY(!threadsRow->isVisible());
+        QVERIFY(hashRow->isVisible());
+        onlyChanged->setChecked(false);
+        QVERIFY(threadsRow->isVisible());
+
+        // 手で入力した行は「手入力で変更」
+        threadsSpin->setSpinBoxValue(2);
+        QCOMPARE(threadsBadge->text(), QStringLiteral("手入力で変更"));
+        QCOMPARE(AppTheme::roleOf(threadsBadge), AppTheme::Role::ChangeBadgeOutline);
+
+        // 「すべて元に戻す」→ 変わった項目がなくなり、帯が隠れる
+        dialog.findChild<QPushButton*>(QStringLiteral("revertAllChangesButton"))->click();
+        QCOMPARE(threadsSpin->value(), 1LL);
+        QCOMPARE(usiHashSpin->value(), 16LL);
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(okButton->text(), QStringLiteral("適用"));
+
+        // 論理スレッド数を超過させるとリアルタイムで行の下に危険の文、帯に件数が出る
+        threadsSpin->setSpinBoxValue(16);
+        QVERIFY(threadsWarn->isVisible());
+        QCOMPARE(AppTheme::roleOf(threadsWarn), AppTheme::Role::ErrorBanner);
+        QVERIFY(bar->isVisible());
+        QVERIFY(dangerPill->isVisible());
+        if (const QString shotDir = qEnvironmentVariable("SHOGIBOARDQ_DIALOG_SCREENSHOTS"); !shotDir.isEmpty()) {
             QTest::qWait(30);
             QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/advisor-danger.png")));
         }
 
         // Caution 状態（論理スレッド数と同数）の表示確認
         threadsSpin->setSpinBoxValue(8);
-        QVERIFY(banner->isVisible());
-        QCOMPARE(AppTheme::roleOf(banner), AppTheme::Role::WarningBanner);
-        QCOMPARE(AppTheme::roleOf(threadsWarn), AppTheme::Role::WarningBoldText);
-        if (const QString shotDir = qEnvironmentVariable("SHOGIBOARDQ_DIALOG_SCREENSHOTS"); !shotDir.isEmpty()) {
-            QTest::qWait(30);
-            QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/advisor-caution.png")));
-        }
+        QCOMPARE(AppTheme::roleOf(threadsWarn), AppTheme::Role::WarningBanner);
+        QVERIFY(!dangerPill->isVisible());
+        QVERIFY(cautionPill->isVisible());
         threadsSpin->setSpinBoxValue(16);
 
         // Danger 超過のまま「適用」→ 確認ダイアログで「キャンセル」すると保存されない
@@ -522,7 +613,7 @@ private slots:
                 if (auto* cancelBtn = box->button(QMessageBox::Cancel)) cancelBtn->click();
             }
         });
-        buttonBox->button(QDialogButtonBox::Ok)->click();
+        okButton->click();
         QVERIFY(sawCancelConfirm);
         QVERIFY(dialog.isVisible());
         QCOMPARE(EngineProfileStore::loadOptions(m_engineName).at(0).currentValue, QStringLiteral("1"));
@@ -535,10 +626,47 @@ private slots:
                 if (auto* yesBtn = box->button(QMessageBox::Yes)) yesBtn->click();
             }
         });
-        buttonBox->button(QDialogButtonBox::Ok)->click();
+        okButton->click();
         QVERIFY(sawProceedConfirm);
         QCOMPARE(dialog.result(), static_cast<int>(QDialog::Accepted));
         QCOMPARE(EngineProfileStore::loadOptions(m_engineName).at(0).currentValue, QStringLiteral("16"));
+    }
+
+    void dialogDefaultProfileRestoresEngineDefaults()
+    {
+        const QList<EngineOption> options = {
+            makeSpin(QStringLiteral("Threads"), QStringLiteral("4"), QStringLiteral("1"), QStringLiteral("128"), QStringLiteral("6")),
+            makeSpin(QStringLiteral("USI_Hash"), QStringLiteral("1024"), QStringLiteral("1"), QStringLiteral("65536"), QStringLiteral("4096")),
+        };
+        EngineProfileStore::saveOptions(m_engineName, options);
+        EngineDialogSettings::engineResourceProfile.set(QStringLiteral("default"));
+
+        // PC スペックが分からなくても「デフォルト」は使える
+        const SystemSpec unknown{0, 0, 0, 0, QString(), true};
+        ChangeEngineSettingsDialog dialog(engine(), unknown);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        auto* defaultButton = dialog.findChild<QPushButton*>(QStringLiteral("resourceProfileButton_default"));
+        auto* applyRecBtn = dialog.findChild<QPushButton*>(QStringLiteral("applyRecommendedButton"));
+        auto* threadsBadge = dialog.findChild<QLabel*>(QStringLiteral("Threads_changeBadge"));
+        auto* message = dialog.findChild<QLabel*>(QStringLiteral("changesMessage"));
+        QVERIFY(defaultButton && applyRecBtn && threadsBadge && message);
+        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("detectedSpecLabel")));
+        QVERIFY(defaultButton->isChecked());
+        QVERIFY(applyRecBtn->isEnabled());
+
+        applyRecBtn->click();
+        QCOMPARE(dialog.findChild<LongLongSpinBox*>(QStringLiteral("Threads"))->value(), 4LL);
+        QCOMPARE(dialog.findChild<LongLongSpinBox*>(QStringLiteral("USI_Hash"))->value(), 1024LL);
+        QCOMPARE(threadsBadge->text(), QStringLiteral("既定値に戻した"));
+        QVERIFY(message->text().contains(QStringLiteral("既定値")));
+        QVERIFY(!applyRecBtn->isEnabled());
+
+        // ほかの用途は PC スペックが分からないので算出できない
+        dialog.findChild<QPushButton*>(QStringLiteral("resourceProfileButton_balanced"))->click();
+        QVERIFY(!applyRecBtn->isEnabled());
+        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("recommendationPreviewLabel"))->isVisible());
     }
 
     void dialogWithoutManagedOptionsShowsGuidance()
@@ -551,9 +679,10 @@ private slots:
         const SystemSpec spec{4, 8, 16384, 12000, QStringLiteral("SimpleCPU"), true};
         ChangeEngineSettingsDialog dialog(engine(), spec);
 
-        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("detectedSpecLabel")));
+        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("cpuSpecValue")));
+        QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("memorySpecValue")));
         QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("noManagedOptionsLabel")));
-        QVERIFY(!dialog.findChild<QComboBox*>(QStringLiteral("resourceProfileComboBox")));
+        QVERIFY(!dialog.findChild<QPushButton*>(QStringLiteral("resourceProfileButton_balanced")));
         QVERIFY(!dialog.findChild<QPushButton*>(QStringLiteral("applyRecommendedButton")));
     }
 

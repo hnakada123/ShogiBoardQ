@@ -48,6 +48,17 @@ constexpr RoleEntry kRoleTable[] = {
     {Role::ErrorBoldText, QLatin1StringView("errorBold")},
     {Role::MenuText, QLatin1StringView("menuText")},
     {Role::MenuChecked, QLatin1StringView("menuChecked")},
+    {Role::SegmentButton, QLatin1StringView("segment")},
+    {Role::SubtleBox, QLatin1StringView("subtleBox")},
+    {Role::PlainBox, QLatin1StringView("plainBox")},
+    {Role::OptionRow, QLatin1StringView("optionRow")},
+    {Role::OptionRowChanged, QLatin1StringView("optionRowChanged")},
+    {Role::ChangeBadge, QLatin1StringView("changeBadge")},
+    {Role::ChangeBadgeOutline, QLatin1StringView("changeBadgeOutline")},
+    {Role::CautionPill, QLatin1StringView("cautionPill")},
+    {Role::DangerPill, QLatin1StringView("dangerPill")},
+    {Role::ChangeChip, QLatin1StringView("changeChip")},
+    {Role::ChangesBar, QLatin1StringView("changesBar")},
 };
 
 void appendDialogButtonBoxRules(QString& css)
@@ -268,14 +279,73 @@ void appendMenuAndLabelRules(QString& css)
              QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder));
 }
 
+/// 値の変更を示す部品（エンジン設定の変わった行・札・未保存の変更の帯・用途のボタン）
+void appendChangeMarkRules(QString& css)
+{
+    using namespace Colors;
+    css += QStringLiteral(
+        "QPushButton[sbqRole=\"segment\"] {"
+        "  background-color: %1; color: %2; border: 1px solid %3; border-radius: 4px; padding: 6px 10px;"
+        "}"
+        "QPushButton[sbqRole=\"segment\"]:hover { background-color: %4; }"
+        "QPushButton[sbqRole=\"segment\"]:focus { border: 1px solid %5; }"
+        "QPushButton[sbqRole=\"segment\"]:checked {"
+        "  background-color: %6; color: %7; border: 1px solid %8; font-weight: bold;"
+        "}"
+        "QPushButton[sbqRole=\"segment\"]:disabled { background-color: %9; color: %10; border: 1px solid %11; }")
+        .arg(QLatin1String(kSecondaryBg), QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder),
+             QLatin1String(kSecondaryHoverBg), QLatin1String(kSecondaryFocusBorder),
+             QLatin1String(kChangedBg), QLatin1String(kChangedText), QLatin1String(kChangedBorder),
+             QLatin1String(kSecondaryDisabledBg))
+        .arg(QLatin1String(kSecondaryDisabledText), QLatin1String(kSecondaryDisabledBorder));
+
+    css += QStringLiteral(
+        "QFrame[sbqRole=\"subtleBox\"] { background: %1; border: 1px solid %2; border-radius: 6px; }"
+        "QFrame[sbqRole=\"plainBox\"] { background: palette(base); border: 1px solid %2; border-radius: 6px; }"
+        "QFrame[sbqRole=\"optionRow\"] {"
+        "  background: transparent; border: none; border-top: 1px solid %3; border-left: 4px solid transparent;"
+        "}"
+        "QFrame[sbqRole=\"optionRowChanged\"] {"
+        "  background: %4; border: none; border-top: 1px solid %3; border-left: 4px solid %5;"
+        "}"
+        "QLabel[sbqRole=\"changeBadge\"] {"
+        "  background: %5; color: #ffffff; border: 1px solid %5; border-radius: 3px; padding: 2px 6px; font-weight: bold;"
+        "}"
+        "QLabel[sbqRole=\"changeBadgeOutline\"] {"
+        "  background: palette(base); color: %6; border: 1px solid %5; border-radius: 3px; padding: 2px 6px;"
+        "  font-weight: bold;"
+        "}")
+        .arg(QLatin1String(kSubtleBoxBg), QLatin1String(kSubtleBoxBorder), QLatin1String(kRowSeparator),
+             QLatin1String(kChangedBg), QLatin1String(kChangedBorder), QLatin1String(kChangedText));
+
+    css += QStringLiteral(
+        "QLabel[sbqRole=\"cautionPill\"] {"
+        "  background: %1; color: %2; border-radius: 8px; padding: 2px 8px; font-weight: bold;"
+        "}"
+        "QLabel[sbqRole=\"dangerPill\"] {"
+        "  background: %3; color: %4; border-radius: 8px; padding: 2px 8px; font-weight: bold;"
+        "}"
+        "QFrame[sbqRole=\"changesBar\"] { background: %5; border: 1px solid %6; border-radius: 6px; }"
+        "QPushButton[sbqRole=\"changeChip\"] {"
+        "  background-color: palette(base); color: %7; border: 1px solid %6; border-radius: 10px; padding: 2px 10px;"
+        "}"
+        "QPushButton[sbqRole=\"changeChip\"]:hover { background-color: %8; }"
+        "QPushButton[sbqRole=\"changeChip\"]:focus { border: 1px solid %9; }")
+        .arg(QLatin1String(kCautionPillBg), QLatin1String(kCautionPillText),
+             QLatin1String(kDangerPillBg), QLatin1String(kDangerPillText),
+             QLatin1String(kChangedBg), QLatin1String(kChangedSoftBorder), QLatin1String(kChangedText),
+             QLatin1String(kChangedHoverBg), QLatin1String(kChangedBorder));
+}
+
 QString buildStyleSheet()
 {
     QString css;
-    css.reserve(4096);
+    css.reserve(8192);
     appendDialogButtonBoxRules(css);
     appendActionButtonRules(css);
     appendPanelToolRules(css);
     appendMenuAndLabelRules(css);
+    appendChangeMarkRules(css);
     return css;
 }
 

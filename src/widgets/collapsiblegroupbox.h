@@ -12,6 +12,8 @@
 #include <QParallelAnimationGroup>
 #include <QPropertyAnimation>
 
+class QLabel;
+
 // 折りたたみ可能なグループボックスウィジェット
 // クリックで展開/折りたたみを切り替えられる
 class CollapsibleGroupBox : public QWidget
@@ -24,8 +26,14 @@ public:
     // コンテンツエリアのレイアウトを取得
     QVBoxLayout* contentLayout() const { return m_contentLayout; }
 
-    // 展開/折りたたみ状態を設定
-    void setExpanded(bool expanded);
+    // 展開/折りたたみ状態を設定（animated が false ならすぐに切り替える）
+    void setExpanded(bool expanded, bool animated = true);
+
+    /// 展開しているか
+    bool isExpanded() const { return m_expanded; }
+
+    /// 見出しの右端に出す札（折りたたんでいても見える。空の文で消す）
+    void setBadgeText(const QString& text);
 
 private slots:
     // トグルボタンがクリックされた時の処理
@@ -38,6 +46,9 @@ private slots:
 private:
     // ヘッダーボタン（タイトルと矢印を表示）
     QPushButton* m_toggleButton;
+
+    // 見出しの右端の札
+    QLabel* m_badge = nullptr;
 
     // コンテンツを格納するフレーム
     QFrame* m_contentFrame;

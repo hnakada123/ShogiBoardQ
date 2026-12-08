@@ -178,6 +178,23 @@ void addSummaryFinding(ResourceAssessment& assessment, const ResourceFinding& fi
     assessment.summaryFindings.append(finding);
 }
 
+/// エンジンが報告した既定値を、対象オプションの推奨値として返す（既定値が数でない項目は除く）
+QList<OptionRecommendation> recommendDefaults(const QList<EngineOption>& options)
+{
+    QList<OptionRecommendation> recommendations;
+    for (const EngineOption& option : options) {
+        const OptionResourceKind kind = EngineResourceAdvisor::classifyOption(option);
+        if (kind == OptionResourceKind::None) continue;
+        bool hasDefault = false;
+        const qint64 defaultValue = option.defaultValue.toLongLong(&hasDefault);
+        if (!hasDefault) continue;
+        bool ok = false;
+        const qint64 current = option.currentValue.toLongLong(&ok);
+        recommendations.append({option.name, kind, ok ? current : 0, clampToOptionRange(option, defaultValue)});
+    }
+    return recommendations;
+}
+
 qint64 resolveOptionValue(const EngineOption& option, const QHash<QString, qint64>& currentValues)
 {
     const auto it = currentValues.constFind(option.name);
@@ -362,6 +379,8 @@ QString EngineResourceAdvisor::profileKey(EngineResourceProfile profile)
         return QStringLiteral("performance");
     case EngineResourceProfile::Light:
         return QStringLiteral("light");
+    case EngineResourceProfile::Default:
+        return QStringLiteral("default");
     case EngineResourceProfile::Balanced:
     default:
         return QStringLiteral("balanced");
@@ -376,19 +395,45 @@ EngineResourceProfile EngineResourceAdvisor::profileFromKey(const QString& key)
     if (key.compare(QLatin1String("light"), Qt::CaseInsensitive) == 0) {
         return EngineResourceProfile::Light;
     }
+    if (key.compare(QLatin1String("default"), Qt::CaseInsensitive) == 0) {
+        return EngineResourceProfile::Default;
+    }
     return EngineResourceProfile::Balanced;
+}
+
+QList<EngineResourceProfile> EngineResourceAdvisor::profiles()
+{
+    return {EngineResourceProfile::Default, EngineResourceProfile::Light,
+            EngineResourceProfile::Balanced, EngineResourceProfile::Performance};
 }
 
 QString EngineResourceAdvisor::profileDisplayName(EngineResourceProfile profile)
 {
     switch (profile) {
     case EngineResourceProfile::Performance:
-        return tr("性能重視（検討・解析向け）");
+        return tr("性能重視");
     case EngineResourceProfile::Light:
-        return tr("軽め（エンジン同士対局・省負荷）");
+        return tr("軽め");
+    case EngineResourceProfile::Default:
+        return tr("デフォルト");
     case EngineResourceProfile::Balanced:
     default:
-        return tr("標準（バランス）");
+        return tr("標準");
+    }
+}
+
+QString EngineResourceAdvisor::profileDescription(EngineResourceProfile profile)
+{
+    switch (profile) {
+    case EngineResourceProfile::Performance:
+        return tr("検討・棋譜解析向けです。PCの余力を多く使います。");
+    case EngineResourceProfile::Light:
+        return tr("エンジン同士の対局や、ほかの作業と並行するとき向けです。");
+    case EngineResourceProfile::Default:
+        return tr("エンジンが報告する既定値に戻します。");
+    case EngineResourceProfile::Balanced:
+    default:
+        return tr("通常の対局・日常の利用向けです。");
     }
 }
 
@@ -396,6 +441,8 @@ QList<OptionRecommendation> EngineResourceAdvisor::recommend(const SystemSpec& s
                                                              const QList<EngineOption>& options,
                                                              EngineResourceProfile profile)
 {
+    if (profile == EngineResourceProfile::Default) return recommendDefaults(options);
+
     QList<OptionRecommendation> recommendations;
 
     const int recommendedThreads = spec.hasCpuInfo() ? recommendThreadsCount(spec, profile) : 0;
@@ -486,51 +533,12 @@ QString EngineResourceAdvisor::formatSystemMemoryMb(qint64 memoryMb)
     return tr("%1 MB").arg(memoryMb);
 }
 
-QString EngineResourceAdvisor::formatSpecSummary(const SystemSpec& spec)
+QString EngineResourceAdvisor::formatOptionValue(OptionResourceKind kind, qint64 value)
 {
-    if (!spec.hasAnyInfo()) {
-        return tr("PCスペックを検出できませんでした。");
+    if (kind == OptionResourceKind::MainHash || kind == OptionResourceKind::AuxHash) {
+        return tr("%1 MB").arg(value);
     }
-
-    QStringList parts;
-    if (spec.hasCpuInfo()) {
-        QString cpuPart;
-        if (spec.physicalCores > 0) {
-            cpuPart = tr("CPU: %1コア / %2スレッド").arg(spec.physicalCores).arg(spec.logicalThreads);
-        } else {
-            cpuPart = tr("CPU: %1スレッド").arg(spec.logicalThreads);
-        }
-        if (!spec.cpuModel.isEmpty()) {
-            cpuPart += tr("（%1）").arg(spec.cpuModel);
-        }
-        parts.append(cpuPart);
-    }
-
-    if (spec.hasMemoryInfo()) {
-        QString memPart = tr("メモリ: %1").arg(formatSystemMemoryMb(spec.totalMemoryMb));
-        if (spec.availableMemoryMb > 0) {
-            memPart += tr("（空き目安: %1）").arg(formatSystemMemoryMb(spec.availableMemoryMb));
-        }
-        parts.append(memPart);
-    }
-
-    return parts.join(QLatin1Char('\n'));
-}
-
-QString EngineResourceAdvisor::formatRecommendationSummary(const QList<OptionRecommendation>& recommendations)
-{
-    if (recommendations.isEmpty()) return {};
-
-    QStringList items;
-    items.reserve(recommendations.size());
-    for (const OptionRecommendation& rec : recommendations) {
-        if (rec.kind == OptionResourceKind::MainHash || rec.kind == OptionResourceKind::AuxHash) {
-            items.append(QStringLiteral("%1 = %2").arg(rec.optionName, formatMemoryMb(rec.recommendedValue)));
-        } else {
-            items.append(QStringLiteral("%1 = %2").arg(rec.optionName).arg(rec.recommendedValue));
-        }
-    }
-    return tr("おすすめ設定: %1").arg(items.join(QStringLiteral(" / ")));
+    return QString::number(value);
 }
 
 QString EngineResourceAdvisor::formatConfirmMessage(const ResourceAssessment& assessment)

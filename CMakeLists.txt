@@ -957,8 +957,14 @@ set(SRC_DIALOGS
     src/dialogs/csawaitingdialog.h
     src/dialogs/engineoptiondescriptions.cpp
     src/dialogs/engineoptiondescriptions.h
+    src/dialogs/engineoptionrow.cpp
+    src/dialogs/engineoptionrow.h
+    src/dialogs/enginerecommendationpanel.cpp
+    src/dialogs/enginerecommendationpanel.h
     src/dialogs/engineregistrationdialog.cpp
     src/dialogs/engineregistrationdialog.h
+    src/dialogs/enginesettingschangesbar.cpp
+    src/dialogs/enginesettingschangesbar.h
     src/dialogs/enginesettingsoptionhandler.cpp
     src/dialogs/enginesettingsoptionhandler.h
     src/dialogs/evaluationchartsettingsdialog.cpp

@@ -3,6 +3,8 @@
 
 #include "collapsiblegroupbox.h"
 #include "apptheme.h"
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QStyle>
 
 CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
@@ -27,6 +29,17 @@ CollapsibleGroupBox::CollapsibleGroupBox(const QString& title, QWidget* parent)
     m_toggleButton->setAutoDefault(false);
     AppTheme::setRole(m_toggleButton, AppTheme::Role::CollapsibleToggle);
     updateToggleButtonText(title);
+
+    // 見出しの右端の札（押しても見出しのボタンが受ける）
+    auto* badgeLayout = new QHBoxLayout(m_toggleButton);
+    badgeLayout->setContentsMargins(0, 0, 12, 0);
+    badgeLayout->addStretch();
+    m_badge = new QLabel(m_toggleButton);
+    m_badge->setTextFormat(Qt::PlainText);
+    m_badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+    AppTheme::setRole(m_badge, AppTheme::Role::ChangeBadge);
+    m_badge->setVisible(false);
+    badgeLayout->addWidget(m_badge, 0, Qt::AlignVCenter);
 
     // コンテンツフレームの設定
     m_contentFrame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -59,7 +72,13 @@ void CollapsibleGroupBox::updateToggleButtonText(const QString& title)
     m_toggleButton->setText(arrow + title);
 }
 
-void CollapsibleGroupBox::setExpanded(bool expanded)
+void CollapsibleGroupBox::setBadgeText(const QString& text)
+{
+    if (m_badge->text() != text) m_badge->setText(text);
+    m_badge->setVisible(!text.isEmpty());
+}
+
+void CollapsibleGroupBox::setExpanded(bool expanded, bool animated)
 {
     if (m_expanded == expanded) {
         return;
@@ -72,6 +91,12 @@ void CollapsibleGroupBox::setExpanded(bool expanded)
     // アニメーションを停止し、前回の終了ハンドラを解除
     disconnect(m_animationGroup, &QParallelAnimationGroup::finished, this, nullptr);
     m_animationGroup->stop();
+
+    if (!animated) {
+        m_contentFrame->setMaximumHeight(QWIDGETSIZE_MAX);
+        m_contentFrame->setVisible(expanded);
+        return;
+    }
 
     if (expanded) {
         // 展開アニメーション
