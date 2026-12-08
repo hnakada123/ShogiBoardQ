@@ -118,11 +118,19 @@
 <span class="guide-step-title">Engine Options</span>
 </div>
 <p class="guide-step-text">Click Open Engine Settings… (or double-click the engine in the list) to adjust engine options such as hash size and thread count.</p>
+<p class="guide-step-text">PC Specs and Recommended Settings at the top shows this PC's CPU and memory. Choose a Profile (Default, Light, Balanced, or Performance) to see the current and recommended values for threads and hash size, then click the button below them to fill the recommended values in. Choose Default to return to the defaults the engine reports. Values are not saved until you click Apply.</p>
 <p class="guide-step-text">Under Pondering, enable Think during the opponent's turn to let a compatible engine think ahead using its predicted reply. This also works with engines such as Gikou 2 that do not list USI_Ponder in their options. Existing USI_Ponder preferences are preserved; engines without a saved setting start with pondering disabled.</p>
 <p class="guide-step-text">Normally leave Send USI_Ponder even if the engine does not report it enabled. Disable it for engines that report an unsupported option error. The GUI can still start pondering for compatible engines when this notification is disabled. Settings are saved per engine and apply the next time the engine starts.</p>
 <div class="screenshot-item screenshot-item--compact">
-<img alt="Engine settings dialog" src="../../images/en/game-play/engine-04-settings.png"/>
-<p class="screenshot-caption">Engine settings: adjust hash size, thread count, and other options</p>
+<img alt="Engine settings dialog for Hayanagi. PC specs and recommended values for each profile at the top, with Pondering and the option fields below" src="../../images/en/game-play/engine-04-settings.png"/>
+<p class="screenshot-caption">Engine settings: recommended values for your use, and options such as hash size and thread count</p>
+</div>
+<p class="guide-step-text">Changed options are highlighted with the reason for the change (Recommended, Reset to default, or Edited) and the value before the change. Click Revert to return an option to the value it had when the dialog opened.</p>
+<p class="guide-step-text">The bar at the bottom of the dialog shows the number of unsaved changes and each change as “before → after”. Click a change to jump to that option. Show changed only shows just the changed options, and Revert All returns every option to the value it had when the dialog opened. The Apply button also shows the number of changes.</p>
+<p class="guide-step-text">Values that are too large for this PC's CPU threads or memory show a Caution or Danger message under the option. If you click Apply while a value is at the Danger level, a confirmation dialog appears.</p>
+<div class="screenshot-item screenshot-item--compact">
+<img alt="Engine settings dialog after applying the Balanced recommendation. Threads, Hash, and USI_Hash are marked Recommended with their previous values, and the bar at the bottom lists 3 unsaved changes" src="../../images/en/game-play/engine-04-settings-applied.png"/>
+<p class="screenshot-caption">After applying a recommendation: changed options are marked, and the bar at the bottom lists the unsaved changes</p>
 </div>
 </div>
 <div class="guide-step">

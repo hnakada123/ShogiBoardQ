@@ -125,11 +125,19 @@
                     <span class="guide-step-title">引擎設定（選項）</span>
                 </div>
                 <p class="guide-step-text">點選「開啟搜尋設定…」按鈕（或按兩下清單中的引擎），可以變更引擎的各項選項（雜湊大小、執行緒數等）。</p>
+                <p class="guide-step-text">上方的「電腦規格與建議設定」顯示這台電腦的 CPU 與記憶體。選擇「用途」（預設、輕量、標準、效能優先）後，會列出執行緒數、雜湊大小等的目前值與套用後的值，按一下下方的按鈕即可將套用後的值填入輸入欄。選擇「預設」可恢復為引擎回報的預設值。輸入欄的值在按下「套用」之前不會儲存。</p>
                 <p class="guide-step-text">在「背景思考」中啟用「在對手行棋時思考」後，支援此功能的引擎會利用預測的應著，在對手行棋時繼續思考。對於 Gikou 2 等未在選項列表中顯示 USI_Ponder 的引擎也可以設定。原有的 USI_Ponder 設定值會沿用；沒有設定時從停用背景思考開始。</p>
                 <p class="guide-step-text">「即使引擎未報告該選項，也傳送 USI_Ponder」通常保持啟用。若引擎回報不支援該選項的錯誤，請將其停用。即使停用此通知，對於支援背景思考的引擎，GUI 仍可開始背景思考。設定依引擎分別儲存，並於下次啟動引擎時生效。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-tw/game-play/engine-04-settings.png" alt="引擎設定對話方塊">
-                    <p class="screenshot-caption">引擎設定：調整雜湊大小、執行緒數等</p>
+                    <img src="../../images/zh-tw/game-play/engine-04-settings.png" alt="Hayanagi 的引擎設定對話方塊。上方是電腦規格與各用途的建議值，下方是背景思考與選項的輸入欄">
+                    <p class="screenshot-caption">引擎設定：依用途的建議值，以及雜湊大小、執行緒數等選項</p>
+                </div>
+                <p class="guide-step-text">已變更的選項會以顏色標示，並顯示變更的原因（「依建議變更」「已恢復預設值」「手動變更」）與變更前的值。按一下「還原」可將該選項恢復為開啟對話方塊時的值。</p>
+                <p class="guide-step-text">對話方塊下方的區域會列出未儲存的變更數量，以及各選項的「變更前 → 變更後」，按一下即可跳到該選項所在的列。勾選「僅顯示已變更的選項」後只顯示已變更的選項，按一下「全部還原」可將所有選項恢復為開啟對話方塊時的值。「套用」按鈕上也會顯示變更的項數。</p>
+                <p class="guide-step-text">對這台電腦的 CPU 執行緒數或記憶體而言過大的值，會在選項下方顯示「注意」或「危險」的提示。在有「危險」值的狀態下按下「套用」，會出現確認對話方塊。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/zh-tw/game-play/engine-04-settings-applied.png" alt="填入「標準」建議設定後的引擎設定對話方塊。Threads、Hash、USI_Hash 標示「依建議變更」與變更前的值，下方區域列出 3 項未儲存的變更">
+                    <p class="screenshot-caption">填入建議設定後：已變更的選項會加上標記，下方區域列出未儲存的變更</p>
                 </div>
             </div>
 

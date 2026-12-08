@@ -137,13 +137,13 @@
         <h2 class="section-title">主なエンジン設定</h2>
         <p class="section-desc">登録したUSIエンジンの設定を、用途に合わせて調整できます</p>
         <div class="screenshot-item screenshot-item--compact">
-            <img src="../images/hayanagi/hayanagi-02-settings.png" alt="Hayanagiのエンジン設定画面">
-            <p class="screenshot-caption">エンジン設定：「先読み」と、Hayanagiが報告したオプションの値を変更できる</p>
+            <img src="../images/hayanagi/hayanagi-02-settings.png" alt="Hayanagiのエンジン設定画面。上にPCスペックと用途ごとのおすすめ値、その下に先読みとオプションの入力欄が並ぶ">
+            <p class="screenshot-caption">エンジン設定：PCスペックに合わせたおすすめ値と「先読み」、Hayanagiが報告したオプションの値を変更できる</p>
         </div>
         <table class="info-table">
             <thead><tr><th scope="col">オプション</th><th scope="col">内容</th></tr></thead>
             <tbody>
-                <tr><td><code>Threads</code></td><td>探索に使うスレッド数。既定値は1、範囲は1〜128です。PCのCPUと他の作業に合わせて指定します。</td></tr>
+                <tr><td><code>Threads</code></td><td>探索に使うスレッド数。既定値は1、範囲は1〜128です。PCのCPUと他の作業に合わせて指定します。エンジン設定の「PCスペックとおすすめ設定」で用途を選ぶと、このPCに合わせた値（<code>Hash</code>・<code>USI_Hash</code>も）を入れられます。</td></tr>
                 <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>通常探索の局面を記憶するメモリ量（MB）。どちらも同じ設定で、既定値は16 MBです。</td></tr>
                 <tr><td><code>MultiPV</code></td><td>出力する候補手の数。エンジンは1〜32に対応します。ShogiBoardQの検討では「候補手の数」の設定が使われます。</td></tr>
                 <tr><td><code>USI_Ponder</code></td><td>相手の手番中の先読み。既定は無効です。エンジン設定の「先読み」にある「相手の手番中に先読みする」で切り替えます。</td></tr>

@@ -125,11 +125,19 @@
                     <span class="guide-step-title">引擎设置（选项）</span>
                 </div>
                 <p class="guide-step-text">点击“打开搜索设置…”按钮（或双击列表中的引擎），可以更改引擎的各项选项（哈希大小、线程数等）。</p>
+                <p class="guide-step-text">上方的“电脑配置与推荐设置”显示这台电脑的 CPU 和内存。选择“用途”（默认、轻量、标准、性能优先）后，会列出线程数、哈希大小等的当前值和应用后的值，点击下方的按钮即可将应用后的值填入输入框。选择“默认”可恢复为引擎报告的默认值。输入框中的值在点击“应用”之前不会保存。</p>
                 <p class="guide-step-text">在“后台思考”中启用“在对手行棋时思考”后，支持该功能的引擎会利用预测的应着，在对手行棋时继续思考。对于 Gikou 2 等未在选项列表中显示 USI_Ponder 的引擎也可以设置。原有的 USI_Ponder 设置值会被沿用；没有设置时从禁用后台思考开始。</p>
                 <p class="guide-step-text">“即使引擎未报告该选项，也发送 USI_Ponder”通常保持启用。若引擎报告不支持该选项的错误，请将其禁用。即使禁用此通知，对于支持后台思考的引擎，GUI 仍可开始后台思考。设置按引擎分别保存，并在下次启动引擎时生效。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/game-play/engine-04-settings.png" alt="引擎设置对话框">
-                    <p class="screenshot-caption">引擎设置：调整哈希大小、线程数等</p>
+                    <img src="../../images/zh-cn/game-play/engine-04-settings.png" alt="Hayanagi 的引擎设置对话框。上方是电脑配置和各用途的推荐值，下方是后台思考和选项的输入框">
+                    <p class="screenshot-caption">引擎设置：按用途的推荐值，以及哈希大小、线程数等选项</p>
+                </div>
+                <p class="guide-step-text">已更改的选项会以颜色标出，并显示更改的原因（“按推荐更改”“已恢复默认值”“手动更改”）和更改前的值。点击“还原”可将该选项恢复为打开对话框时的值。</p>
+                <p class="guide-step-text">对话框下方的区域会列出未保存的更改数量，以及各选项的“更改前 → 更改后”，点击即可跳到该选项所在的行。勾选“仅显示已更改的选项”后只显示已更改的选项，点击“全部还原”可将所有选项恢复为打开对话框时的值。“应用”按钮上也会显示更改的项数。</p>
+                <p class="guide-step-text">对于这台电脑的 CPU 线程数或内存来说过大的值，会在选项下方显示“注意”或“危险”的提示。在有“危险”值的状态下点击“应用”，会弹出确认对话框。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <img src="../../images/zh-cn/game-play/engine-04-settings-applied.png" alt="填入“标准”推荐设置后的引擎设置对话框。Threads、Hash、USI_Hash 标有“按推荐更改”和更改前的值，下方区域列出 3 项未保存的更改">
+                    <p class="screenshot-caption">填入推荐设置后：已更改的选项带有标记，下方区域列出未保存的更改</p>
                 </div>
             </div>
 

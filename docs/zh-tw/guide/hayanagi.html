@@ -138,13 +138,13 @@
         <h2 class="section-title">主要引擎設定</h2>
         <p class="section-desc">可依用途調整已註冊 USI 引擎的設定</p>
         <div class="screenshot-item screenshot-item--compact">
-            <img src="../../images/zh-tw/hayanagi/hayanagi-02-settings.png" alt="Hayanagi 的引擎設定畫面">
-            <p class="screenshot-caption">引擎設定：可變更「背景思考」以及 Hayanagi 回報的選項值</p>
+            <img src="../../images/zh-tw/hayanagi/hayanagi-02-settings.png" alt="Hayanagi 的引擎設定畫面。上方是電腦規格與各用途的建議值，下方是背景思考與選項的輸入欄">
+            <p class="screenshot-caption">引擎設定：可使用依電腦規格的建議值，並變更「背景思考」以及 Hayanagi 回報的選項值</p>
         </div>
         <table class="info-table">
             <thead><tr><th scope="col">選項</th><th scope="col">內容</th></tr></thead>
             <tbody>
-                <tr><td><code>Threads</code></td><td>搜尋使用的執行緒數。預設值為 1，範圍為 1～128。請依電腦的 CPU 與其他工作設定。</td></tr>
+                <tr><td><code>Threads</code></td><td>搜尋使用的執行緒數。預設值為 1，範圍為 1～128。請依電腦的 CPU 與其他工作設定。在引擎設定的「電腦規格與建議設定」中選擇用途，即可填入適合這台電腦的值（<code>Hash</code>、<code>USI_Hash</code> 也一樣）。</td></tr>
                 <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>一般搜尋中記憶局面的記憶體量（MB）。兩者設定的是同一個表，預設值為 16 MB。</td></tr>
                 <tr><td><code>MultiPV</code></td><td>輸出的候選著法數。引擎支援 1～32。ShogiBoardQ 的研究中使用「候選著法」的設定。</td></tr>
                 <tr><td><code>USI_Ponder</code></td><td>對手回合中的背景思考。預設關閉。在引擎設定的「背景思考」中，以「在對手行棋時思考」切換。</td></tr>
