@@ -111,6 +111,8 @@ signals:
 
     /// 「棋譜に展開...」を押した（表示中の局面から定跡を棋譜の変化に展開する）
     void expandRequested();
+    /// 「定跡ツリー」を押した（定跡ツリードックを開いて前面へ出す）
+    void treeRequested();
     /// 定跡を外れた手（の表示）を押した（その手数へ移る）
     void deviationPlyRequested(int ply);
 
@@ -205,6 +207,7 @@ private:
     /// 盤で指した手を登録する（保存しない。起動するとオフ）
     QCheckBox    *m_recordBoardMovesCheckBox = nullptr;
     QPushButton  *m_expandButton = nullptr;
+    QPushButton  *m_treeButton = nullptr;
     /// 表示中の手順が定跡を外れた手（押すとその手へ移る）
     QPushButton  *m_deviationButton = nullptr;
     int           m_deviationPly = -1;

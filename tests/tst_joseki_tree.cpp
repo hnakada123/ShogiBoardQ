@@ -1,0 +1,447 @@
+/// @file tst_joseki_tree.cpp
+/// @brief 定跡ツリー構築（BFS・合流・循環・上限・オンザフライ・キャンセル）および UI/コントローラ統合テスト
+
+#include <QtTest>
+
+#include "appactivitystate.h"
+#include "boardinteractioncontroller.h"
+#include "boardmovecontroller.h"
+#include "branchtreeeditcontroller.h"
+#include "gamechannels.h"
+#include "gameboard.h"
+#include "josekibook.h"
+#include "josekibooksession.h"
+#include "josekisettings.h"
+#include "josekitree.h"
+#include "josekitreenodeitem.h"
+#include "josekitreeview.h"
+#include "josekitreewindow.h"
+#include "josekitreewindowcontroller.h"
+#include "kifubranchtree.h"
+#include "kifunavigationcontroller.h"
+#include "kifunavigationstate.h"
+#include "operationpolicy.h"
+#include "sfenutils.h"
+#include "shogiposition.h"
+#include "shogiview.h"
+
+#include <QAction>
+#include <QDockWidget>
+#include <QFile>
+#include <QGraphicsScene>
+#include <QMainWindow>
+#include <QScrollArea>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+
+namespace {
+
+JosekiMove makeMove(const QString &usi, int frequency, int value = 0, int depth = 0,
+                    const QString &comment = QString(), const std::optional<QString> &nextMove = std::nullopt)
+{
+    JosekiMove m;
+    m.move = usi;
+    m.nextMove = nextMove;
+    m.frequency = frequency;
+    m.value = value;
+    m.depth = depth;
+    m.comment = comment;
+    return m;
+}
+
+QString sfenAfterMoves(const QString &startSfen, const QStringList &moves)
+{
+    QString sfen = startSfen;
+    for (const QString &m : moves) sfen = Position::sfenAfter(sfen, m);
+    return sfen;
+}
+
+} // namespace
+
+class TestJosekiTree : public QObject
+{
+    Q_OBJECT
+
+private:
+    static QString hirate() { return SfenUtils::hirateSfen(); }
+
+    /// 合流を含む標準的な定跡
+    /// ▲7六歩(60,+40) / ▲2六歩(30,+20) / ▲5六歩(10,-10) / 非合法 ▲5四歩(5)
+    /// ▲7六歩→△3四歩→▲2六歩 と ▲2六歩→△3四歩→▲7六歩 が同一局面へ合流し、その後に △8四歩
+    static JosekiBook sampleBook()
+    {
+        JosekiBook book;
+        book.putMove(hirate(), makeMove(QStringLiteral("7g7f"), 60, 40, 20, QStringLiteral("角道を開ける"), QStringLiteral("3c3d")));
+        book.putMove(hirate(), makeMove(QStringLiteral("2g2f"), 30, 20, 18, QStringLiteral("飛車先を突く")));
+        book.putMove(hirate(), makeMove(QStringLiteral("5g5f"), 10, -10, 14));
+        book.putMove(hirate(), makeMove(QStringLiteral("5e5d"), 5, 0, 0)); // 非合法手
+
+        book.putMove(sfenAfterMoves(hirate(), {"7g7f"}), makeMove(QStringLiteral("3c3d"), 50, -30, 20));
+        book.putMove(sfenAfterMoves(hirate(), {"2g2f"}), makeMove(QStringLiteral("3c3d"), 25, -15, 18));
+        book.putMove(sfenAfterMoves(hirate(), {"5g5f"}), makeMove(QStringLiteral("3c3d"), 8, 15, 14));
+
+        book.putMove(sfenAfterMoves(hirate(), {"7g7f", "3c3d"}), makeMove(QStringLiteral("2g2f"), 40, 35, 22));
+        book.putMove(sfenAfterMoves(hirate(), {"2g2f", "3c3d"}), makeMove(QStringLiteral("7g7f"), 20, 35, 22));
+        book.putMove(sfenAfterMoves(hirate(), {"7g7f", "3c3d", "2g2f"}), makeMove(QStringLiteral("8c8d"), 35, -25, 22));
+        book.putMove(sfenAfterMoves(hirate(), {"7g7f", "3c3d", "2g2f", "8c8d"}), makeMove(QStringLiteral("2f2e"), 30, 30, 24));
+        return book;
+    }
+
+private slots:
+    /// 合流検出と明示展開、および循環（千日手ループ）の安全な停止
+    void build_transpositionsAndCycles()
+    {
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 6;
+        opt.maxMovesPerPosition = 5;
+
+        const JosekiTree::Snapshot snap = JosekiTree::build(sampleBook(), opt);
+        QVERIFY(!snap.canceled);
+        QVERIFY(!snap.truncated);
+        QCOMPARE(snap.transpositionCount, 1);
+        QCOMPARE(snap.cycleCount, 0);
+
+        // 非合法手 5e5d は除外され、1手目は3手
+        QCOMPARE(snap.nodes.constFirst().children.size(), 3);
+
+        const int canonicalId = snap.findByPathKey(QStringLiteral("7g7f 3c3d 2g2f"));
+        const int transId = snap.findByPathKey(QStringLiteral("2g2f 3c3d 7g7f"));
+        QVERIFY(canonicalId > 0);
+        QVERIFY(transId > 0);
+        QVERIFY(!snap.nodes.at(canonicalId).isTransposition);
+        QVERIFY(snap.nodes.at(transId).isTransposition);
+        QCOMPARE(snap.nodes.at(transId).transpositionTargetId, canonicalId);
+        // 既定では合流先の重複展開を行わない
+        QVERIFY(snap.nodes.at(transId).children.isEmpty());
+        QCOMPARE(snap.nodes.at(canonicalId).children.size(), 1);
+
+        // expandTranspositionPaths を指定すると合流ノードの先も明示展開できる
+        opt.expandTranspositionPaths.insert(QStringLiteral("2g2f 3c3d 7g7f"));
+        const JosekiTree::Snapshot expanded = JosekiTree::build(sampleBook(), opt);
+        const int expandedTransId = expanded.findByPathKey(QStringLiteral("2g2f 3c3d 7g7f"));
+        QVERIFY(expandedTransId > 0);
+        QCOMPARE(expanded.nodes.at(expandedTransId).children.size(), 1);
+
+        // 循環（2h3h -> 8b7b -> 3h2h -> 7b8b で初期局面へ戻る）が安全に止まること
+        JosekiBook cyclicBook;
+        cyclicBook.putMove(hirate(), makeMove(QStringLiteral("2h3h"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h"}), makeMove(QStringLiteral("8b7b"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h", "8b7b"}), makeMove(QStringLiteral("3h2h"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h", "8b7b", "3h2h"}), makeMove(QStringLiteral("7b8b"), 10));
+
+        JosekiTree::Options cycOpt;
+        cycOpt.rootSfen = hirate();
+        cycOpt.maxDepth = 12;
+        const JosekiTree::Snapshot cycSnap = JosekiTree::build(cyclicBook, cycOpt);
+        QCOMPARE(cycSnap.cycleCount, 1);
+        const int backId = cycSnap.findByPathKey(QStringLiteral("2h3h 8b7b 3h2h 7b8b"));
+        QVERIFY(backId > 0);
+        QVERIFY(cycSnap.nodes.at(backId).isCycle);
+        QVERIFY(cycSnap.nodes.at(backId).children.isEmpty());
+    }
+
+    /// 幅優先（BFS）展開＋ハード上限でルート近傍の主要分岐が欠落しないこと
+    void build_bfsOrderAndNodeLimit()
+    {
+        // 初期局面から3分岐し、各枝が深い定跡を作る
+        JosekiBook book;
+        const QStringList firstMoves = {QStringLiteral("7g7f"), QStringLiteral("2g2f"), QStringLiteral("5g5f")};
+        for (const QString &m1 : firstMoves) {
+            book.putMove(hirate(), makeMove(m1, 10));
+            const QString s1 = Position::sfenAfter(hirate(), m1);
+            // 各枝の下に多数の手をぶら下げる
+            const QStringList replies = {QStringLiteral("3c3d"), QStringLiteral("8c8d"), QStringLiteral("4c4d"),
+                                         QStringLiteral("5c5d"), QStringLiteral("6c6d"), QStringLiteral("7c7d"),
+                                         QStringLiteral("9c9d"), QStringLiteral("1c1d")};
+            for (const QString &r : replies) {
+                book.putMove(s1, makeMove(r, 10));
+                const QString s2 = Position::sfenAfter(s1, r);
+                const QStringList thirds = {QStringLiteral("1g1f"), QStringLiteral("3g3f"), QStringLiteral("4g4f"),
+                                            QStringLiteral("6g6f"), QStringLiteral("9g9f"), QStringLiteral("8g8f")};
+                for (const QString &t : thirds) {
+                    book.putMove(s2, makeMove(t, 10));
+                }
+            }
+        }
+
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 6;
+        opt.maxMovesPerPosition = 10;
+        opt.maxNodes = 50; // ハード下限の 50 ノードで打ち切り
+
+        const JosekiTree::Snapshot snap = JosekiTree::build(book, opt);
+        QVERIFY(snap.truncated);
+        QCOMPARE(snap.moveNodeCount(), 50);
+        // BFS なので、深さ1の3分岐は必ずすべて含まれる
+        QCOMPARE(snap.nodes.constFirst().children.size(), 3);
+        // 深さ2（3×8 = 24手）もすべて含まれる
+        int depth2Count = 0;
+        for (const JosekiTree::Node &n : snap.nodes) {
+            if (n.depth == 2) ++depth2Count;
+        }
+        QCOMPARE(depth2Count, 24);
+    }
+
+    /// 絞り込み（分岐数・比率・ソート順）と showAllMovesPaths による省略解除
+    void build_filtersSortAndShowAll()
+    {
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 1;
+        opt.maxMovesPerPosition = 1;
+        opt.sortOrder = JosekiTree::SortOrder::Value;
+
+        const JosekiTree::Snapshot limited = JosekiTree::build(sampleBook(), opt);
+        QCOMPARE(limited.nodes.constFirst().children.size(), 1);
+        QCOMPARE(limited.nodes.at(limited.nodes.constFirst().children.constFirst()).bookMove.move, QStringLiteral("7g7f"));
+        QCOMPARE(limited.nodes.constFirst().omittedChildCount, 2);
+
+        // showAllMovesPaths でルートの省略を解除すると3手すべて出る
+        opt.showAllMovesPaths.insert(QString());
+        const JosekiTree::Snapshot all = JosekiTree::build(sampleBook(), opt);
+        QCOMPARE(all.nodes.constFirst().children.size(), 3);
+        QCOMPARE(all.nodes.constFirst().omittedChildCount, 0);
+
+        // 比率の下限（合計頻度 = 60+30+10+5 = 105 → 5g5f は 9.5% なので 15% 指定で除外）
+        JosekiTree::Options ratioOpt;
+        ratioOpt.rootSfen = hirate();
+        ratioOpt.maxDepth = 1;
+        ratioOpt.maxMovesPerPosition = 10;
+        ratioOpt.minRatioPercent = 15.0;
+        const JosekiTree::Snapshot byRatio = JosekiTree::build(sampleBook(), ratioOpt);
+        QCOMPARE(byRatio.nodes.constFirst().children.size(), 2);
+        QCOMPARE(byRatio.nodes.constFirst().omittedChildCount, 1);
+    }
+
+    /// オンデマンド段階展開（extraDepthByPath）と葉の先読み制御
+    void build_extraDepthLazyExpansion()
+    {
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 2;
+        opt.maxMovesPerPosition = 5;
+        opt.checkLeafContinuation = true;
+
+        const JosekiTree::Snapshot shallow = JosekiTree::build(sampleBook(), opt);
+        const int leaf1 = shallow.findByPathKey(QStringLiteral("7g7f 3c3d"));
+        const int leaf2 = shallow.findByPathKey(QStringLiteral("5g5f 3c3d"));
+        QVERIFY(leaf1 > 0 && leaf2 > 0);
+        // 7g7f 3c3d の先には 2g2f があるので hasUnexpandedChildren == true
+        QVERIFY(shallow.nodes.at(leaf1).reachedDepthLimit);
+        QVERIFY(shallow.nodes.at(leaf1).hasUnexpandedChildren);
+        QVERIFY(shallow.nodes.at(leaf1).continuationKnown);
+        // 5g5f 3c3d の先には手が無いので hasUnexpandedChildren == false
+        QVERIFY(shallow.nodes.at(leaf2).reachedDepthLimit);
+        QVERIFY(!shallow.nodes.at(leaf2).hasUnexpandedChildren);
+        QVERIFY(shallow.nodes.at(leaf2).continuationKnown);
+
+        // leaf1 だけ深さ 5 まで個別展開
+        opt.extraDepthByPath.insert(QStringLiteral("7g7f 3c3d"), 5);
+        const JosekiTree::Snapshot deep = JosekiTree::build(sampleBook(), opt);
+        QVERIFY(deep.findByPathKey(QStringLiteral("7g7f 3c3d 2g2f 8c8d 2f2e")) > 0);
+        // 別の枝（2g2f 3c3d）は深さ2のまま保たれる
+        const int otherLeaf = deep.findByPathKey(QStringLiteral("2g2f 3c3d"));
+        QVERIFY(otherLeaf > 0);
+        QVERIFY(deep.nodes.at(otherLeaf).children.isEmpty());
+    }
+
+    /// オンザフライ（読取専用）定跡で葉の先読みを省きつつ安全に構築できること
+    void build_onTheFlyReadOnlySource()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("sorted_book.db"));
+        const JosekiSaveResult saved = JosekiBookFile::save(dbPath, sampleBook());
+        QVERIFY2(saved.success, qPrintable(saved.errorMessage));
+
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
+        const JosekiLoadResult loaded = JosekiBookFile::load(dbPath);
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+
+        QVERIFY2(loaded.success, qPrintable(loaded.errorMessage));
+        QVERIFY(loaded.isReadOnly());
+
+        const JosekiBookView view(loaded.readOnlySource);
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 2;
+        opt.checkLeafContinuation = false;
+
+        const JosekiTree::Snapshot snap = JosekiTree::build(view, opt);
+        QVERIFY(snap.bookReadOnly);
+        const int leaf = snap.findByPathKey(QStringLiteral("7g7f 3c3d"));
+        QVERIFY(leaf > 0);
+        // オンザフライ先読み抑制時は continuationKnown == false で推定 true
+        QVERIFY(snap.nodes.at(leaf).hasUnexpandedChildren);
+        QVERIFY(!snap.nodes.at(leaf).continuationKnown);
+    }
+
+    /// キャンセルフラグ・現在棋譜ハイライト・棋譜部分木変換
+    void build_cancelHighlightAndSubtreeExport()
+    {
+        CancelFlag canceled = makeCancelFlag();
+        canceled->store(true, std::memory_order_relaxed);
+        const JosekiTree::Snapshot cSnap = JosekiTree::build(sampleBook(), {}, canceled);
+        QVERIFY(cSnap.canceled);
+
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 5;
+        opt.kifuHighlightMoves = {QStringLiteral("7g7f"), QStringLiteral("3c3d")};
+        const JosekiTree::Snapshot snap = JosekiTree::build(sampleBook(), opt);
+        const int n1 = snap.findByPathKey(QStringLiteral("7g7f"));
+        const int n2 = snap.findByPathKey(QStringLiteral("7g7f 3c3d"));
+        const int nOther = snap.findByPathKey(QStringLiteral("2g2f"));
+        QVERIFY(snap.nodes.at(n1).onCurrentKifuPath);
+        QVERIFY(snap.nodes.at(n2).onCurrentKifuPath);
+        QVERIFY(!snap.nodes.at(nOther).onCurrentKifuPath);
+
+        const int target = snap.findByPathKey(QStringLiteral("7g7f 3c3d 2g2f"));
+        const QList<KifuBranchTree::SubtreeEntry> lineEntries = snap.toSubtreeEntries(target, false);
+        QCOMPARE(lineEntries.size(), 3);
+        QCOMPARE(lineEntries.at(0).entry.comment, QStringLiteral("角道を開ける"));
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        QCOMPARE(kifuTree.mergeSubtree(kifuTree.root(), lineEntries), 3);
+        QCOMPARE(kifuTree.mergeSubtree(kifuTree.root(), lineEntries), 0);
+    }
+
+    /// JosekiTreeView の描画・省略チップ・検索フィルタ・折りたたみ動作
+    void view_renderSearchAndCollapse()
+    {
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 4;
+        opt.maxMovesPerPosition = 2; // 1手目で 5g5f が省略される
+
+        const JosekiTree::Snapshot snap = JosekiTree::build(sampleBook(), opt);
+        int omittedParents = 0;
+        for (const JosekiTree::Node &n : snap.nodes) {
+            if (n.omittedChildCount > 0) ++omittedParents;
+        }
+        QCOMPARE(omittedParents, 1);
+
+        JosekiTreeView view;
+        // 長い起点ラベルでも左端（x = 0）で見切れないこと
+        view.setSnapshot(snap, QStringLiteral("5手目 ▲７七銀(68)"));
+        bool foundRoot = false;
+        for (QGraphicsItem *gi : view.scene()->items()) {
+            if (auto *ni = dynamic_cast<JosekiTreeNodeItem *>(gi)) {
+                if (ni->nodeId() == 0) {
+                    QVERIFY2(ni->frame().left() >= 0.0,
+                             qPrintable(QStringLiteral("root clipped left: %1").arg(ni->frame().left())));
+                    foundRoot = true;
+                    break;
+                }
+            }
+        }
+        QVERIFY(foundRoot);
+
+        view.setSnapshot(snap, QStringLiteral("開始局面"));
+
+        QCOMPARE(view.drawnNodeCount(), snap.nodes.size());
+        QCOMPARE(view.drawnOmittedChipCount(), 1);
+
+        // コメント文字列で検索一致
+        view.setSearchFilter(QStringLiteral("角道"));
+        QCOMPARE(view.searchMatchCount(), 1);
+        QCOMPARE(view.selectedNodeId(), snap.findByPathKey(QStringLiteral("7g7f")));
+
+        // 変化の折りたたみ（2手目の変化 2g2f）
+        const int varHead = snap.findByPathKey(QStringLiteral("2g2f"));
+        QVERIFY(varHead > 0);
+        QVERIFY(view.isCollapsible(varHead));
+        view.setCollapsed(varHead, true);
+        QVERIFY(view.isCollapsed(varHead));
+        QVERIFY(!view.isNodeDrawn(snap.findByPathKey(QStringLiteral("2g2f 3c3d"))));
+        view.expandAllCollapsed();
+        QVERIFY(view.isNodeDrawn(snap.findByPathKey(QStringLiteral("2g2f 3c3d"))));
+    }
+
+    /// コントローラの非同期構築・ドック可視性制御・棋譜反映移動・助言禁止ガード
+    void controller_asyncDockAndKifuActivation()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("ctrl_book.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, sampleBook()).success);
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+        QVERIFY(!bookSession.isEmpty());
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+        QAction displayAction(QStringLiteral("定跡を表示"));
+        displayAction.setCheckable(true);
+        displayAction.setChecked(true);
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.josekiDisplay = &displayAction;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        dock->setVisible(false);
+        controller.attachDock(dock);
+
+        // ミニ盤面の objectName がメイン盤面の対局者名ラベル等と衝突しないこと・スクロール枠を持たない自動フィット構成であること
+        QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("blackNameLabel")), nullptr);
+        QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("whiteNameLabel")), nullptr);
+        QVERIFY(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("scaledPreview_blackNameLabel"))
+                != nullptr);
+        QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("scaledBoardPreview"))
+                     ->findChild<QScrollArea *>(),
+                 nullptr);
+
+        // 非表示中は構築しない
+        QTest::qWait(150);
+        QVERIFY(controller.treeWindow()->treeView()->snapshot().isEmpty());
+
+        // 表示すると非同期構築が走ってツリーが描画される
+        mainWindow.show();
+        controller.showAndRaiseDock();
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
+
+        // ツリー上の 3手目ノードを activate すると、棋譜に手順が追加されてそこへ移動する
+        const JosekiTree::Snapshot snap = controller.treeWindow()->treeView()->snapshot();
+        const int targetId = snap.findByPathKey(QStringLiteral("7g7f 3c3d 2g2f"));
+        QVERIFY(targetId > 0);
+        controller.treeWindow()->treeView()->selectNode(targetId);
+        emit controller.treeWindow()->treeView()->nodeActivated(targetId);
+        QCOMPARE(navState.currentPly(), 3);
+        QCOMPARE(navState.currentNode()->move().move.toString(), QStringLiteral("2g2f"));
+
+        // 定跡表示停止時はツリーが空表示になる
+        displayAction.setChecked(false);
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().isEmpty());
+    }
+};
+
+QTEST_MAIN(TestJosekiTree)
+#include "tst_joseki_tree.moc"

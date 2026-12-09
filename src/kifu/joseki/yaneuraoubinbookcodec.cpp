@@ -37,7 +37,7 @@ constexpr qint64 kMaxBookBytes = 512LL * 1024 * 1024;
 constexpr std::uint64_t kMaxBookPositions = 4'000'000;
 constexpr std::uint64_t kMaxBookMoves = 16'000'000;
 constexpr std::uint64_t kIndexChunkRecords = 4096;
-constexpr std::size_t kOnTheFlyCacheCapacity = 256;
+constexpr std::size_t kOnTheFlyCacheCapacity = 1024;
 
 QString translated(const char *source)
 {

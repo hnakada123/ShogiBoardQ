@@ -26,7 +26,7 @@ constexpr qint64 kAperyEntrySize = 16;
 constexpr qint64 kValidateHeadEntries = 4096;
 constexpr int kValidateSamplePoints = 16;
 constexpr int kMaxMovesPerKey = 1024;
-constexpr std::size_t kCacheCapacity = 256;
+constexpr std::size_t kCacheCapacity = 1024;
 
 /// Apery 本家と同じ Piece 番号（0=Empty, 1..14=先手駒, 17..30=後手駒）
 /// ※ ShogiBoardQ の PieceKind とは金・角・飛の順が異なる（Apery: B=5, R=6, G=7）

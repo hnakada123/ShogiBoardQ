@@ -102,6 +102,9 @@ const std::array<DockRegistry::DockSpec, DockRegistry::kDockCount>& DockRegistry
         // 定跡ウィンドウは1手ごとに表と局面のラベルが変わる
         {DockId::Joseki, "JosekiWindowDock", QT_TRANSLATE_NOOP("DockRegistry", "定跡"), kBottom,
          false, false, true, true, 0, 0, "JosekiWindowDock"},
+        // 定跡ツリー（独立ドック。初期は非表示、前面に出ている間だけ非同期更新）
+        {DockId::JosekiTree, "JosekiTreeDock", QT_TRANSLATE_NOOP("DockRegistry", "定跡ツリー"), kBottom,
+         false, false, true, true, 120, 0, "JosekiTreeDock"},
         // 棋譜解析の結果は1局面ごとに表・進み具合・状況の文が変わる
         {DockId::AnalysisResults, "AnalysisResultsDock", QT_TRANSLATE_NOOP("DockRegistry", "棋譜解析"), kBottom,
          false, false, true, true, 0, 0, "KifuAnalysisResultsDock"},

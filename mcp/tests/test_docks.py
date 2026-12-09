@@ -60,8 +60,9 @@ async def test_dock_float_move_tab_close_and_reopen(dock_env, tmp_path):
     async with mcp_session(dock_env) as session:
         ui = Docks(session)
         docks = await ui.list()
-        assert len(docks) == 12
+        assert len(docks) == 13
         assert docks["AnalysisResultsDock"]["hidden"]
+        assert docks["JosekiTreeDock"]["hidden"]
         assert docks["ThinkingDock"]["exposed"]
         assert not docks["ConsiderationDock"]["hidden"]
         assert not docks["ConsiderationDock"]["exposed"]
@@ -110,7 +111,7 @@ async def test_reset_includes_analysis_results(dock_env):
         assert docks["RecordPaneDock"]["area"] == "right"
         assert docks["ThinkingDock"]["exposed"]
         for name, dock in docks.items():
-            assert dock["hidden"] == (name in {"MenuWindowDock", "JosekiWindowDock", "AnalysisResultsDock"})
+            assert dock["hidden"] == (name in {"MenuWindowDock", "JosekiWindowDock", "JosekiTreeDock", "AnalysisResultsDock"})
         # Repeated resets must not accumulate stale tab groups.
         await ui.call("trigger_action", name="actionResetDockLayout")
         await ui.wait("ThinkingDock", exposed=True)

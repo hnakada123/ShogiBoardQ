@@ -75,6 +75,7 @@ class UsiLogPanel;
 // 定跡
 class JosekiBookSession;
 class JosekiRegistrationController;
+class JosekiTreeWindowController;
 class JosekiWindowController;
 
 // ウィンドウ外殻・ドック・メニュー・自動化
@@ -179,6 +180,7 @@ struct MainWindowComponents {
     struct JosekiSubsystem {
         JosekiBookSession* book = nullptr;                  ///< 開いている定跡ファイル
         JosekiWindowController* windowController = nullptr;
+        JosekiTreeWindowController* treeController = nullptr; ///< 定跡ツリードック制御
         JosekiRegistrationController* registration = nullptr; ///< 思考の表・棋譜解析の結果から定跡に登録
     };
 

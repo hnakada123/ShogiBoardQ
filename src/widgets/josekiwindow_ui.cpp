@@ -104,6 +104,8 @@ QWidget *JosekiWindow::buildOperationGroup()
     connect(mergeMenu, &QMenu::triggered, this, &JosekiWindow::onMergeMenuTriggered);
     m_expandButton = makeToolButton(tr("棋譜に展開..."), tr("表示中の局面から定跡手をたどり、棋譜の変化として足す"), this);
     m_expandButton->setObjectName(QStringLiteral("josekiExpand"));
+    m_treeButton = makeToolButton(tr("定跡ツリー"), tr("定跡ツリードックを表示する"), this);
+    m_treeButton->setObjectName(QStringLiteral("josekiTree"));
     m_recordBoardMovesCheckBox = new QCheckBox(tr("盤の手を登録"), this);
     m_recordBoardMovesCheckBox->setObjectName(QStringLiteral("josekiRecordBoardMoves"));
     m_recordBoardMovesCheckBox->setToolTip(tr("盤で指した手と対局で指された手（人間・エンジンとも）を、指す前の局面の定跡手として"
@@ -114,10 +116,12 @@ QWidget *JosekiWindow::buildOperationGroup()
     operationGroupLayout->addWidget(m_addMoveButton);
     operationGroupLayout->addWidget(m_mergeButton);
     operationGroupLayout->addWidget(m_expandButton);
+    operationGroupLayout->addWidget(m_treeButton);
     operationGroupLayout->addWidget(m_recordBoardMovesCheckBox);
     operationGroupLayout->addWidget(m_stopButton);
     connect(m_addMoveButton, &QPushButton::clicked, this, &JosekiWindow::onAddMoveButtonClicked);
     connect(m_expandButton, &QPushButton::clicked, this, &JosekiWindow::onExpandButtonClicked);
+    connect(m_treeButton, &QPushButton::clicked, this, &JosekiWindow::treeRequested);
     ActionBinding::bindCheckable(m_recordBoardMovesCheckBox, m_actions.recordBoardMoves);
     connect(m_actions.recordBoardMoves, &QAction::toggled, this, &JosekiWindow::updateStatusDisplay);
     connect(m_stopButton, &QPushButton::clicked, this, &JosekiWindow::onStopButtonClicked);

@@ -865,6 +865,8 @@ add_shogi_test(tst_joseki_import tst_joseki_import.cpp)
 target_link_libraries(tst_joseki_import PRIVATE shogiboardq_static)
 add_shogi_test(tst_joseki_lines tst_joseki_lines.cpp)
 target_link_libraries(tst_joseki_lines PRIVATE shogiboardq_static)
+add_shogi_test(tst_joseki_tree tst_joseki_tree.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+target_link_libraries(tst_joseki_tree PRIVATE shogiboardq_static)
 
 # ============================================================
 # Unit: TsumeshogiPositionGenerator + MateSearchPosition テスト

@@ -511,8 +511,8 @@ void TestDockLayout::resetToDefault_matchesStartupArrangement()
     QCOMPARE(setup.window.dockWidgetArea(record), Qt::RightDockWidgetArea);
     QCOMPARE(setup.window.dockWidgetArea(menu), Qt::RightDockWidgetArea);
     QVERIFY(menu->isHidden());
-    // 下: 定跡と棋譜解析も同じタブにまとめて非表示
-    for (Id id : {Id::Joseki, Id::AnalysisResults}) {
+    // 下: 定跡・定跡ツリー・棋譜解析も同じタブにまとめて非表示
+    for (Id id : {Id::Joseki, Id::JosekiTree, Id::AnalysisResults}) {
         QCOMPARE(setup.window.dockWidgetArea(setup.registry->dock(id)), Qt::BottomDockWidgetArea);
         QVERIFY(setup.registry->dock(id)->isHidden());
     }
@@ -521,7 +521,7 @@ void TestDockLayout::resetToDefault_matchesStartupArrangement()
     QCOMPARE(current, DockRegistry::title(Id::Thinking));
 
     // 非表示のドックも表示すると起動時と同じタブに戻る（非表示のドックはタブの一覧に含まれない）
-    for (Id id : {Id::Menu, Id::Joseki, Id::AnalysisResults}) setup.registry->dock(id)->show();
+    for (Id id : {Id::Menu, Id::Joseki, Id::JosekiTree, Id::AnalysisResults}) setup.registry->dock(id)->show();
     QCoreApplication::processEvents();
     QVERIFY(setup.window.tabifiedDockWidgets(record).contains(menu));
     QCOMPARE(setup.bottomTabs(), bottomTitles(true));

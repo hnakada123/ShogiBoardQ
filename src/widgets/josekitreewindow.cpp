@@ -1,0 +1,504 @@
+/// @file josekitreewindow.cpp
+/// @brief 定跡ツリードックのパネル UI 実装
+
+#include "josekitreewindow.h"
+
+#include "apptheme.h"
+#include "elidelabel.h"
+#include "flowlayout.h"
+#include "josekisettings.h"
+
+#include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QSplitter>
+#include <QVBoxLayout>
+
+namespace {
+
+constexpr int kMaxVisibleBreadcrumbs = 6;
+
+QPushButton *makeCompactButton(const QString &text, const QString &toolTip, QWidget *parent)
+{
+    auto *button = new QPushButton(text, parent);
+    button->setToolTip(toolTip);
+    AppTheme::setRole(button, AppTheme::Role::PanelToolCompact);
+    button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    return button;
+}
+
+QWidget *makeLabeledPair(const QString &labelText, QWidget *control, QWidget *parent)
+{
+    auto *box = new QWidget(parent);
+    auto *layout = new QHBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(4);
+    auto *label = new QLabel(labelText, box);
+    layout->addWidget(label);
+    layout->addWidget(control);
+    return box;
+}
+
+} // namespace
+
+JosekiTreeWindow::JosekiTreeWindow(QWidget *parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("josekiTreeWindow"));
+    setupUi();
+    loadSettings();
+}
+
+JosekiTreeWindow::~JosekiTreeWindow() = default;
+
+void JosekiTreeWindow::setupUi()
+{
+    auto *rootLayout = new QVBoxLayout(this);
+    rootLayout->setContentsMargins(6, 6, 6, 4);
+    rootLayout->setSpacing(4);
+
+    rootLayout->addWidget(buildToolbar());
+
+    // パンくずバー（現在局面へ至る棋譜手順）
+    m_breadcrumbBar = new QWidget(this);
+    m_breadcrumbLayout = new QHBoxLayout(m_breadcrumbBar);
+    m_breadcrumbLayout->setContentsMargins(2, 0, 2, 0);
+    m_breadcrumbLayout->setSpacing(2);
+    m_breadcrumbBar->setVisible(false);
+    rootLayout->addWidget(m_breadcrumbBar);
+
+    // メイン領域（左: 定跡ツリー図 / 右: ミニ盤面プレビュー）
+    m_splitter = new QSplitter(Qt::Horizontal, this);
+    m_treeView = new JosekiTreeView(m_splitter);
+    m_splitter->addWidget(m_treeView);
+    m_splitter->addWidget(buildPreviewPane());
+    m_splitter->setStretchFactor(0, 3);
+    m_splitter->setStretchFactor(1, 1);
+    rootLayout->addWidget(m_splitter, 1);
+
+    // 選択中ノードの詳細1行サマリ
+    m_detailLabel = new ElideLabel(this);
+    m_detailLabel->setObjectName(QStringLiteral("josekiTreeDetail"));
+    AppTheme::setRole(m_detailLabel, AppTheme::Role::MutedText);
+    rootLayout->addWidget(m_detailLabel);
+
+    // ステータスバー
+    auto *statusFrame = new QFrame(this);
+    statusFrame->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
+    auto *statusLayout = new QHBoxLayout(statusFrame);
+    statusLayout->setContentsMargins(8, 2, 8, 2);
+    statusLayout->setSpacing(8);
+    m_statusLabel = new QLabel(this);
+    m_statusLabel->setObjectName(QStringLiteral("josekiTreeStatus"));
+    m_statusLabel->setTextFormat(Qt::PlainText);
+    m_buildingLabel = new QLabel(tr("構築中..."), this);
+    AppTheme::setRole(m_buildingLabel, AppTheme::Role::AccentBoldText);
+    m_buildingLabel->setVisible(false);
+    statusLayout->addWidget(m_statusLabel, 1);
+    statusLayout->addWidget(m_buildingLabel);
+    rootLayout->addWidget(statusFrame);
+
+    connect(m_splitter, &QSplitter::splitterMoved, this, &JosekiTreeWindow::onSplitterMoved);
+}
+
+QWidget *JosekiTreeWindow::buildToolbar()
+{
+    auto *toolbar = new QWidget(this);
+    auto *flow = new FlowLayout(toolbar, 0, 8, 4);
+
+    m_rootModeCombo = new QComboBox(toolbar);
+    m_rootModeCombo->setObjectName(QStringLiteral("josekiTreeRootMode"));
+    m_rootModeCombo->addItem(tr("現在局面から"), static_cast<int>(RootMode::FollowCurrent));
+    m_rootModeCombo->addItem(tr("開始局面から"), static_cast<int>(RootMode::StartPosition));
+    m_rootModeCombo->setToolTip(tr("定跡ツリーの起点にする局面を選びます"));
+    flow->addWidget(m_rootModeCombo);
+
+    m_pinButton = makeCompactButton(tr("起点固定"), tr("現在の起点局面を固定し、棋譜を動かしても起点を変えない"), toolbar);
+    m_pinButton->setObjectName(QStringLiteral("josekiTreePin"));
+    m_pinButton->setCheckable(true);
+    flow->addWidget(m_pinButton);
+
+    addFilterControls(toolbar, flow);
+    addDisplayControls(toolbar, flow);
+
+    connect(m_rootModeCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onRootModeChanged);
+    connect(m_pinButton, &QPushButton::toggled, this, &JosekiTreeWindow::onPinButtonToggled);
+    return toolbar;
+}
+
+void JosekiTreeWindow::addFilterControls(QWidget *toolbar, QLayout *flow)
+{
+    m_depthSpin = new QSpinBox(toolbar);
+    m_depthSpin->setObjectName(QStringLiteral("josekiTreeDepth"));
+    m_depthSpin->setRange(JosekiTree::Options::kMinDepth, JosekiTree::Options::kMaxDepth);
+    m_depthSpin->setToolTip(tr("起点局面から何手先まで自動で展開するか"));
+    flow->addWidget(makeLabeledPair(tr("深さ:"), m_depthSpin, toolbar));
+
+    m_movesSpin = new QSpinBox(toolbar);
+    m_movesSpin->setObjectName(QStringLiteral("josekiTreeMovesPerPos"));
+    m_movesSpin->setRange(1, JosekiTree::Options::kMaxMovesPerPosition);
+    m_movesSpin->setToolTip(tr("1つの局面から展開する定跡手の最大数"));
+    flow->addWidget(makeLabeledPair(tr("分岐:"), m_movesSpin, toolbar));
+
+    m_minRatioSpin = new QDoubleSpinBox(toolbar);
+    m_minRatioSpin->setObjectName(QStringLiteral("josekiTreeMinRatio"));
+    m_minRatioSpin->setRange(0.0, 100.0);
+    m_minRatioSpin->setDecimals(1);
+    m_minRatioSpin->setSingleStep(1.0);
+    m_minRatioSpin->setSuffix(QStringLiteral("%"));
+    m_minRatioSpin->setToolTip(tr("出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）"));
+    flow->addWidget(makeLabeledPair(tr("比率:"), m_minRatioSpin, toolbar));
+
+    m_maxNodesSpin = new QSpinBox(toolbar);
+    m_maxNodesSpin->setObjectName(QStringLiteral("josekiTreeMaxNodes"));
+    m_maxNodesSpin->setRange(JosekiTree::Options::kMinMaxNodes, JosekiTree::Options::kHardMaxNodes);
+    m_maxNodesSpin->setSingleStep(50);
+    m_maxNodesSpin->setToolTip(tr("同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）"));
+    flow->addWidget(makeLabeledPair(tr("上限:"), m_maxNodesSpin, toolbar));
+
+    m_sortCombo = new QComboBox(toolbar);
+    m_sortCombo->setObjectName(QStringLiteral("josekiTreeSort"));
+    m_sortCombo->addItem(tr("ファイル順"), static_cast<int>(JosekiTree::SortOrder::BookOrder));
+    m_sortCombo->addItem(tr("出現頻度順"), static_cast<int>(JosekiTree::SortOrder::Frequency));
+    m_sortCombo->addItem(tr("評価値順"), static_cast<int>(JosekiTree::SortOrder::Value));
+    m_sortCombo->setToolTip(tr("各局面の定跡手の優先順"));
+    flow->addWidget(makeLabeledPair(tr("順:"), m_sortCombo, toolbar));
+
+    connect(m_depthSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_movesSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_minRatioSpin, &QDoubleSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_maxNodesSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_sortCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onSortOrderChanged);
+}
+
+void JosekiTreeWindow::addDisplayControls(QWidget *toolbar, QLayout *flow)
+{
+    m_subLabelCombo = new QComboBox(toolbar);
+    m_subLabelCombo->setObjectName(QStringLiteral("josekiTreeSubLabel"));
+    m_subLabelCombo->addItem(tr("1行（コンパクト）"), static_cast<int>(JosekiTreeView::SubLabelMode::None));
+    m_subLabelCombo->addItem(tr("比率・評価値"), static_cast<int>(JosekiTreeView::SubLabelMode::RatioAndValue));
+    m_subLabelCombo->addItem(tr("評価値・深さ"), static_cast<int>(JosekiTreeView::SubLabelMode::ValueAndDepth));
+    m_subLabelCombo->addItem(tr("出現頻度"), static_cast<int>(JosekiTreeView::SubLabelMode::Frequency));
+    m_subLabelCombo->setToolTip(tr("各ノードの2行目に表示する情報"));
+    flow->addWidget(makeLabeledPair(tr("表示:"), m_subLabelCombo, toolbar));
+
+    m_searchEdit = new QLineEdit(toolbar);
+    m_searchEdit->setObjectName(QStringLiteral("josekiTreeSearch"));
+    m_searchEdit->setPlaceholderText(tr("指し手・コメント検索"));
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setMinimumWidth(155);
+    m_searchEdit->setMaximumWidth(190);
+    m_searchCountLabel = new QLabel(toolbar);
+    AppTheme::setRole(m_searchCountLabel, AppTheme::Role::MutedText);
+    m_searchCountLabel->setVisible(false);
+    auto *searchBox = new QWidget(toolbar);
+    auto *searchLayout = new QHBoxLayout(searchBox);
+    searchLayout->setContentsMargins(0, 0, 0, 0);
+    searchLayout->setSpacing(4);
+    searchLayout->addWidget(m_searchEdit);
+    searchLayout->addWidget(m_searchCountLabel);
+    flow->addWidget(searchBox);
+
+    m_previewButton = makeCompactButton(tr("盤面"), tr("選択中ノードのミニ盤面プレビューを表示/非表示"), toolbar);
+    m_previewButton->setObjectName(QStringLiteral("josekiTreePreviewToggle"));
+    m_previewButton->setCheckable(true);
+    flow->addWidget(m_previewButton);
+
+    m_resetButton = makeCompactButton(tr("展開リセット"), tr("個別に追加展開・全表示した枝を初期状態に戻す"), toolbar);
+    m_resetButton->setObjectName(QStringLiteral("josekiTreeResetExpansions"));
+    flow->addWidget(m_resetButton);
+
+    connect(m_subLabelCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onSubLabelModeChanged);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, &JosekiTreeWindow::onSearchTextChanged);
+    connect(m_searchEdit, &QLineEdit::returnPressed, this, &JosekiTreeWindow::onSearchReturnPressed);
+    connect(m_previewButton, &QPushButton::toggled, this, &JosekiTreeWindow::onPreviewToggled);
+    connect(m_resetButton, &QPushButton::clicked, this, &JosekiTreeWindow::resetExpansionsRequested);
+}
+
+QWidget *JosekiTreeWindow::buildPreviewPane()
+{
+    m_previewContainer = new QWidget(m_splitter);
+    m_previewContainer->setMinimumWidth(200);
+    auto *layout = new QVBoxLayout(m_previewContainer);
+    layout->setContentsMargins(4, 2, 2, 2);
+    layout->setSpacing(4);
+
+    // 見出し・盤面反転・局面移動を1行にまとめ、ミニ盤面の縦スペースを最大化する
+    auto *headerLayout = new QHBoxLayout();
+    headerLayout->setContentsMargins(0, 0, 0, 0);
+    headerLayout->setSpacing(4);
+
+    m_previewHeadingLabel = new ElideLabel(m_previewContainer);
+    m_previewHeadingLabel->setText(tr("局面プレビュー"));
+    AppTheme::setRole(m_previewHeadingLabel, AppTheme::Role::AccentBoldText);
+    headerLayout->addWidget(m_previewHeadingLabel, 1);
+
+    m_flipPreviewButton = makeCompactButton(tr("反転"), tr("プレビュー盤面を回転する"), m_previewContainer);
+    m_flipPreviewButton->setObjectName(QStringLiteral("josekiTreePreviewFlip"));
+    connect(m_flipPreviewButton, &QPushButton::clicked, this, &JosekiTreeWindow::previewFlipRequested);
+    headerLayout->addWidget(m_flipPreviewButton);
+
+    m_activateButton = makeCompactButton(tr("この局面へ移動"), tr("選択中の局面へ移動する"), m_previewContainer);
+    m_activateButton->setObjectName(QStringLiteral("josekiTreeActivate"));
+    m_activateButton->setEnabled(false);
+    connect(m_activateButton, &QPushButton::clicked, this, &JosekiTreeWindow::activateSelectedRequested);
+    headerLayout->addWidget(m_activateButton);
+
+    layout->addLayout(headerLayout);
+
+    m_previewHostLayout = new QVBoxLayout();
+    m_previewHostLayout->setContentsMargins(0, 0, 0, 0);
+    layout->addLayout(m_previewHostLayout, 1);
+
+    return m_previewContainer;
+}
+
+void JosekiTreeWindow::setPreviewWidget(QWidget *widget)
+{
+    if (!widget || !m_previewHostLayout) return;
+    widget->setParent(m_previewContainer);
+    m_previewHostLayout->addWidget(widget, 1);
+}
+
+void JosekiTreeWindow::loadSettings()
+{
+    m_loadingSettings = true;
+
+    const int rootIdx = m_rootModeCombo->findData(JosekiSettings::josekiTreeRootMode());
+    if (rootIdx >= 0) m_rootModeCombo->setCurrentIndex(rootIdx);
+
+    m_depthSpin->setValue(JosekiSettings::josekiTreeMaxDepth());
+    m_movesSpin->setValue(JosekiSettings::josekiTreeMovesPerPosition());
+    m_minRatioSpin->setValue(JosekiSettings::josekiTreeMinRatioPercent());
+    m_maxNodesSpin->setValue(JosekiSettings::josekiTreeMaxNodes());
+
+    const int sortIdx = m_sortCombo->findData(JosekiSettings::josekiTreeSortOrder());
+    if (sortIdx >= 0) m_sortCombo->setCurrentIndex(sortIdx);
+
+    const int subIdx = m_subLabelCombo->findData(JosekiSettings::josekiTreeSubLabelMode());
+    if (subIdx >= 0) m_subLabelCombo->setCurrentIndex(subIdx);
+
+    const bool previewVisible = JosekiSettings::josekiTreePreviewVisible();
+    m_previewButton->setChecked(previewVisible);
+    applyPreviewVisibility(previewVisible);
+
+    const QByteArray splitterState = JosekiSettings::josekiTreeSplitterState();
+    if (!splitterState.isEmpty()) {
+        m_splitter->restoreState(splitterState);
+    } else {
+        m_splitter->setSizes({720, 320});
+    }
+
+    m_loadingSettings = false;
+}
+
+void JosekiTreeWindow::saveFilterSettings() const
+{
+    JosekiSettings::josekiTreeRootMode.set(m_rootModeCombo->currentData().toInt());
+    JosekiSettings::josekiTreeMaxDepth.set(m_depthSpin->value());
+    JosekiSettings::josekiTreeMovesPerPosition.set(m_movesSpin->value());
+    JosekiSettings::josekiTreeMinRatioPercent.set(m_minRatioSpin->value());
+    JosekiSettings::josekiTreeMaxNodes.set(m_maxNodesSpin->value());
+    JosekiSettings::josekiTreeSortOrder.set(m_sortCombo->currentData().toInt());
+}
+
+JosekiTreeWindow::FilterSettings JosekiTreeWindow::filterSettings() const
+{
+    FilterSettings s;
+    s.rootMode = static_cast<RootMode>(m_rootModeCombo->currentData().toInt());
+    s.maxDepth = m_depthSpin->value();
+    s.maxMovesPerPosition = m_movesSpin->value();
+    s.minRatioPercent = m_minRatioSpin->value();
+    s.maxNodes = m_maxNodesSpin->value();
+    s.sortOrder = static_cast<JosekiTree::SortOrder>(m_sortCombo->currentData().toInt());
+    return s;
+}
+
+void JosekiTreeWindow::setPinned(bool pinned, const QString &pinDescription)
+{
+    m_pinned = pinned;
+    const bool prev = m_pinButton->blockSignals(true);
+    m_pinButton->setChecked(pinned);
+    m_pinButton->blockSignals(prev);
+    m_pinButton->setText(pinned ? tr("固定中") : tr("起点固定"));
+    m_pinButton->setToolTip(pinned && !pinDescription.isEmpty()
+                                ? tr("固定中の起点: %1（クリックで解除）").arg(pinDescription)
+                                : tr("現在の起点局面を固定し、棋譜を動かしても起点を変えない"));
+    m_rootModeCombo->setEnabled(!pinned);
+}
+
+void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
+{
+    // 既存のパンくずボタンを破棄（delete を使わず deleteLater で管理）
+    const QList<QWidget *> oldWidgets = m_breadcrumbBar->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QWidget *w : oldWidgets) {
+        m_breadcrumbLayout->removeWidget(w);
+        w->deleteLater();
+    }
+
+    if (items.size() <= 1) {
+        m_breadcrumbBar->setVisible(false);
+        return;
+    }
+
+    const qsizetype startIdx = (items.size() > kMaxVisibleBreadcrumbs)
+        ? (items.size() - kMaxVisibleBreadcrumbs)
+        : 0;
+    if (startIdx > 0) {
+        auto *firstBtn = new QPushButton(items.constFirst().label, m_breadcrumbBar);
+        firstBtn->setFlat(true);
+        firstBtn->setCursor(Qt::PointingHandCursor);
+        firstBtn->setProperty("breadcrumbPly", items.constFirst().ply);
+        connect(firstBtn, &QPushButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
+        m_breadcrumbLayout->addWidget(firstBtn);
+        m_breadcrumbLayout->addWidget(new QLabel(QStringLiteral("› … ›"), m_breadcrumbBar));
+    }
+
+    for (qsizetype i = startIdx; i < items.size(); ++i) {
+        if (i > startIdx) m_breadcrumbLayout->addWidget(new QLabel(QStringLiteral("›"), m_breadcrumbBar));
+        const BreadcrumbItem &item = items.at(i);
+        const bool isLast = (i == items.size() - 1);
+        if (isLast) {
+            auto *cur = new QLabel(item.label, m_breadcrumbBar);
+            AppTheme::setRole(cur, AppTheme::Role::AccentBoldText);
+            m_breadcrumbLayout->addWidget(cur);
+        } else {
+            auto *btn = new QPushButton(item.label, m_breadcrumbBar);
+            btn->setFlat(true);
+            btn->setCursor(Qt::PointingHandCursor);
+            btn->setProperty("breadcrumbPly", item.ply);
+            connect(btn, &QPushButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
+            m_breadcrumbLayout->addWidget(btn);
+        }
+    }
+    auto *spacer = new QWidget(m_breadcrumbBar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_breadcrumbLayout->addWidget(spacer, 1);
+    m_breadcrumbBar->setVisible(true);
+}
+
+void JosekiTreeWindow::setBuilding(bool building)
+{
+    m_buildingLabel->setVisible(building);
+}
+
+void JosekiTreeWindow::setSnapshot(const JosekiTree::Snapshot &snapshot, const QString &rootLabel,
+                                   const QString &statusText, const QString &emptyMessage)
+{
+    m_buildingLabel->setVisible(false);
+    m_treeView->setSnapshot(snapshot, rootLabel, emptyMessage);
+    m_statusLabel->setText(statusText);
+    const QString query = m_searchEdit->text().trimmed();
+    m_searchCountLabel->setVisible(!query.isEmpty());
+    if (!query.isEmpty()) {
+        m_searchCountLabel->setText(tr("%1件").arg(m_treeView->searchMatchCount()));
+    }
+}
+
+void JosekiTreeWindow::setSelectionDetail(const QString &detailText, const QString &previewHeading,
+                                          bool canActivateSelected, const QString &activateButtonText)
+{
+    m_detailLabel->setText(detailText);
+    m_previewHeadingLabel->setText(previewHeading);
+    m_activateButton->setEnabled(canActivateSelected);
+    m_activateButton->setText(activateButtonText.isEmpty() ? tr("この局面へ移動") : activateButtonText);
+}
+
+void JosekiTreeWindow::setMaxDepth(int depth)
+{
+    const bool prev = m_depthSpin->blockSignals(true);
+    m_depthSpin->setValue(depth);
+    m_depthSpin->blockSignals(prev);
+}
+
+bool JosekiTreeWindow::isPreviewVisible() const
+{
+    return m_previewContainer && m_previewContainer->isVisible();
+}
+
+void JosekiTreeWindow::applyPreviewVisibility(bool visible)
+{
+    m_previewContainer->setVisible(visible);
+}
+
+void JosekiTreeWindow::onRootModeChanged(int index)
+{
+    Q_UNUSED(index)
+    if (m_loadingSettings) return;
+    saveFilterSettings();
+    emit filterSettingsChanged();
+}
+
+void JosekiTreeWindow::onFilterControlChanged()
+{
+    if (m_loadingSettings) return;
+    saveFilterSettings();
+    emit filterSettingsChanged();
+}
+
+void JosekiTreeWindow::onSortOrderChanged(int index)
+{
+    Q_UNUSED(index)
+    if (m_loadingSettings) return;
+    saveFilterSettings();
+    emit filterSettingsChanged();
+}
+
+void JosekiTreeWindow::onSubLabelModeChanged(int index)
+{
+    Q_UNUSED(index)
+    if (m_loadingSettings) return;
+    const auto mode = static_cast<JosekiTreeView::SubLabelMode>(m_subLabelCombo->currentData().toInt());
+    m_treeView->setSubLabelMode(mode);
+}
+
+void JosekiTreeWindow::onPinButtonToggled(bool checked)
+{
+    if (m_loadingSettings) return;
+    emit pinToggled(checked);
+}
+
+void JosekiTreeWindow::onSearchTextChanged(const QString &text)
+{
+    m_treeView->setSearchFilter(text);
+    const QString trimmed = text.trimmed();
+    m_searchCountLabel->setVisible(!trimmed.isEmpty());
+    if (!trimmed.isEmpty()) {
+        m_searchCountLabel->setText(tr("%1件").arg(m_treeView->searchMatchCount()));
+    }
+}
+
+void JosekiTreeWindow::onSearchReturnPressed()
+{
+    m_treeView->jumpToNextSearchMatch();
+}
+
+void JosekiTreeWindow::onPreviewToggled(bool checked)
+{
+    if (m_loadingSettings) return;
+    JosekiSettings::josekiTreePreviewVisible.set(checked);
+    applyPreviewVisibility(checked);
+    emit previewVisibilityChanged(checked);
+}
+
+void JosekiTreeWindow::onSplitterMoved(int pos, int index)
+{
+    Q_UNUSED(pos)
+    Q_UNUSED(index)
+    if (m_loadingSettings || !isPreviewVisible()) return;
+    JosekiSettings::josekiTreeSplitterState.set(m_splitter->saveState());
+}
+
+void JosekiTreeWindow::onBreadcrumbButtonClicked()
+{
+    auto *btn = qobject_cast<QPushButton *>(sender());
+    if (!btn) return;
+    bool ok = false;
+    const int ply = btn->property("breadcrumbPly").toInt(&ok);
+    if (ok) emit breadcrumbPlyRequested(ply);
+}

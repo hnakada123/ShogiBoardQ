@@ -46,6 +46,8 @@
 #include "josekibooksession.h"
 #include "josekiwindow.h"
 #include "josekiregistrationcontroller.h"
+#include "josekitreewindow.h"
+#include "josekitreewindowcontroller.h"
 #include "josekiwindowcontroller.h"
 #include "kifuanalysiscontroller.h"
 #include "kifuanalysissession.h"
@@ -347,6 +349,19 @@ void MainWindowComposer::createPresentersAndDocks()
     jd.navController = m_c.record.kifuNavController;
     m_c.joseki.windowController = new JosekiWindowController(jd, &m_ownedPresenters);
 
+    // 定跡ツリードック（JosekiBookSession を共有し、前面表示中のみ非同期構築）
+    JosekiTreeWindowController::Deps jtd;
+    jtd.parentWidget = &m_window;
+    jtd.book = m_c.joseki.book;
+    jtd.josekiDisplay = m_c.joseki.windowController->displayAction();
+    jtd.navState = m_c.record.navState;
+    jtd.operationPolicy = m_c.match.operationPolicy.get();
+    jtd.activity = &m_activity;
+    jtd.boardMoves = m_c.board.boardMoves;
+    jtd.branchEdit = m_c.record.branchEdit;
+    jtd.navController = m_c.record.kifuNavController;
+    m_c.joseki.treeController = new JosekiTreeWindowController(jtd, &m_ownedPresenters);
+
     CandidateArrowPresenter::Deps ad;
     ad.view = m_c.board.shogiView;
     ad.engines = m_c.match.engines;
@@ -400,6 +415,7 @@ void MainWindowComposer::createDocks()
     put(Id::EvalChart, m_c.analysis.evalChart);
     put(Id::Menu, m_c.shell.menuWindowController->menuWindow());
     put(Id::Joseki, m_c.joseki.windowController->josekiWindow());
+    put(Id::JosekiTree, m_c.joseki.treeController->treeWindow());
     put(Id::AnalysisResults, m_c.analysis.analysisResults);
     m_c.shell.dockRegistry = new DockRegistry(&m_window, m_ui.Display, &m_ownedPresenters);
     DockRegistry* docks = m_c.shell.dockRegistry;
@@ -410,6 +426,7 @@ void MainWindowComposer::createDocks()
 
     // 定跡ウィンドウはドックが前面に出ている間だけ更新する（閉じるときは未保存の変更を確かめる）
     m_c.joseki.windowController->attachDock(docks->dock(Id::Joseki));
+    m_c.joseki.treeController->attachDock(docks->dock(Id::JosekiTree));
 
     // 保存した固定の状態にし、保存済みレイアウトメニューもコンストラクタで初期化する
     m_c.shell.dockLayoutManager = new DockLayoutManager(&m_window, docks, m_ui.menuSavedLayouts, &m_ownedPresenters);

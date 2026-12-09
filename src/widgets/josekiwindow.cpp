@@ -146,7 +146,7 @@ void JosekiWindow::applyFontSize()
     // 文字・枠・余白を含む sizeHint に幅を任せ、文字を拡大しても欠けないようにする。
     // QPushButton と QToolButton は標準の高さが違うため、このウィンドウ内でそろえる。
     const QList<QAbstractButton *> buttons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
-        m_recentButton, m_addMoveButton, m_mergeButton, m_stopButton,
+        m_recentButton, m_addMoveButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
         m_fontDecreaseButton, m_fontIncreaseButton, m_copySfenButton};
     int buttonHeight = qMax(32, fm.height() + 12);
     for (QAbstractButton *button : buttons) buttonHeight = qMax(buttonHeight, button->sizeHint().height());

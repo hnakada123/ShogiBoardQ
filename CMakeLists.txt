@@ -423,6 +423,8 @@ set(SRC_KIFU
     src/kifu/joseki/josekilines.h
     src/kifu/joseki/josekimovepicker.cpp
     src/kifu/joseki/josekimovepicker.h
+    src/kifu/joseki/josekitree.cpp
+    src/kifu/joseki/josekitree.h
     src/kifu/joseki/josekitypes.h
     src/kifu/joseki/packedsfen.cpp
     src/kifu/joseki/packedsfen.h
@@ -857,6 +859,12 @@ set(SRC_WIDGETS
     src/widgets/itemtextpainter.h
     src/widgets/josekitableview.cpp
     src/widgets/josekitableview.h
+    src/widgets/josekitreenodeitem.cpp
+    src/widgets/josekitreenodeitem.h
+    src/widgets/josekitreeview.cpp
+    src/widgets/josekitreeview.h
+    src/widgets/josekitreewindow.cpp
+    src/widgets/josekitreewindow.h
     src/widgets/josekiwindow.cpp
     src/widgets/josekiwindow.h
     src/widgets/josekiwindow_ui.cpp
@@ -937,6 +945,8 @@ set(SRC_VIEWS
     src/views/piecepainter.h
     src/views/playercard.cpp
     src/views/playercard.h
+    src/views/scaledboardpreviewwidget.cpp
+    src/views/scaledboardpreviewwidget.h
     src/views/shogiview.cpp
     src/views/shogiview.h
     src/views/shogiviewhighlighting.cpp
@@ -1086,6 +1096,8 @@ set(SRC_UI
     src/ui/controllers/josekibookcontroller.h
     src/ui/controllers/josekiregistrationcontroller.cpp
     src/ui/controllers/josekiregistrationcontroller.h
+    src/ui/controllers/josekitreewindowcontroller.cpp
+    src/ui/controllers/josekitreewindowcontroller.h
     src/ui/controllers/josekiwindowcontroller.cpp
     src/ui/controllers/josekiwindowcontroller.h
     src/ui/controllers/kifuanalysiscontroller.cpp

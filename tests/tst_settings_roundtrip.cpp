@@ -918,6 +918,43 @@ private slots:
         QCOMPARE(JosekiSettings::josekiMergeDialogSize(), mergeSize);
     }
 
+    void josekiSettings_tree()
+    {
+        JosekiSettings::josekiTreeRootMode.set(1);
+        QCOMPARE(JosekiSettings::josekiTreeRootMode(), 1);
+        JosekiSettings::josekiTreeMaxDepth.set(9);
+        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 9);
+        JosekiSettings::josekiTreeMovesPerPosition.set(6);
+        QCOMPARE(JosekiSettings::josekiTreeMovesPerPosition(), 6);
+        JosekiSettings::josekiTreeMinRatioPercent.set(5.5);
+        QCOMPARE(JosekiSettings::josekiTreeMinRatioPercent(), 5.5);
+        JosekiSettings::josekiTreeMinFrequency.set(12);
+        QCOMPARE(JosekiSettings::josekiTreeMinFrequency(), 12);
+        JosekiSettings::josekiTreeMaxNodes.set(800);
+        QCOMPARE(JosekiSettings::josekiTreeMaxNodes(), 800);
+        JosekiSettings::josekiTreeSortOrder.set(2);
+        QCOMPARE(JosekiSettings::josekiTreeSortOrder(), 2);
+        JosekiSettings::josekiTreeSubLabelMode.set(3);
+        QCOMPARE(JosekiSettings::josekiTreeSubLabelMode(), 3);
+        JosekiSettings::josekiTreeCompactLayout.set(false);
+        QCOMPARE(JosekiSettings::josekiTreeCompactLayout(), false);
+        JosekiSettings::josekiTreeZoomPercent.set(130);
+        QCOMPARE(JosekiSettings::josekiTreeZoomPercent(), 130);
+        JosekiSettings::josekiTreeEdgeWeightEnabled.set(false);
+        QCOMPARE(JosekiSettings::josekiTreeEdgeWeightEnabled(), false);
+        JosekiSettings::josekiTreeEvalAccentEnabled.set(false);
+        QCOMPARE(JosekiSettings::josekiTreeEvalAccentEnabled(), false);
+        JosekiSettings::josekiTreePreviewVisible.set(false);
+        QCOMPARE(JosekiSettings::josekiTreePreviewVisible(), false);
+        JosekiSettings::josekiTreePreviewSquareSize.set(44);
+        QCOMPARE(JosekiSettings::josekiTreePreviewSquareSize(), 44);
+        JosekiSettings::josekiTreePreviewFlipped.set(true);
+        QCOMPARE(JosekiSettings::josekiTreePreviewFlipped(), true);
+        const QByteArray splitter("splitter-bytes");
+        JosekiSettings::josekiTreeSplitterState.set(splitter);
+        QCOMPARE(JosekiSettings::josekiTreeSplitterState(), splitter);
+    }
+
     // ========================================
     // TsumeshogiSettings: 詰将棋設定
     // ========================================

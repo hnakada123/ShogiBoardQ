@@ -31,7 +31,7 @@ public:
     /// ドック（並びは表の並びと同じにする）
     enum class DockId {
         Record, GameInfo, Thinking, Consideration, UsiLog, CsaLog, Comment, BranchTree, EvalChart,
-        Menu, Joseki, AnalysisResults, Count
+        Menu, Joseki, JosekiTree, AnalysisResults, Count
     };
     static constexpr std::size_t kDockCount = static_cast<std::size_t>(DockId::Count);
 

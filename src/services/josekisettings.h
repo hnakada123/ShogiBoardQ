@@ -6,6 +6,7 @@
 ///
 /// 定跡ウィンドウ・定跡手編集・定跡マージに関する設定を提供します。
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <QSize>
@@ -125,6 +126,57 @@ inline const Setting<double> josekiExpandMinRatio{"JosekiExpand/minRatioPercent"
 
 /// 盤に定跡手の矢印を出す（「表示」メニュー・定跡ウィンドウ。デフォルト: false）
 inline const Setting<bool> boardArrowsVisible{"JosekiWindow/boardArrowsVisible", false};
+
+// --- 定跡ツリー ---
+
+/// 定跡ツリーのルートモード（0=現在局面に追従、1=開始局面から。デフォルト: 0）
+inline const BoundedSetting<int> josekiTreeRootMode{"JosekiTree/rootMode", 0, 0, 1};
+
+/// 定跡ツリーの前方展開深さ（手数。デフォルト: 6、範囲 1〜20）
+inline const BoundedSetting<int> josekiTreeMaxDepth{"JosekiTree/maxDepth", 6, 1, 20};
+
+/// 定跡ツリーの1局面あたり最大分岐数（デフォルト: 4、範囲 1〜20）
+inline const BoundedSetting<int> josekiTreeMovesPerPosition{"JosekiTree/movesPerPosition", 4, 1, 20};
+
+/// 定跡ツリーの最小出現比率（%。デフォルト: 0.0、範囲 0.0〜100.0）
+inline const BoundedSetting<double> josekiTreeMinRatioPercent{"JosekiTree/minRatioPercent", 0.0, 0.0, 100.0};
+
+/// 定跡ツリーの最小出現頻度（デフォルト: 0）
+inline const BoundedSetting<int> josekiTreeMinFrequency{"JosekiTree/minFrequency", 0, 0, 100000000};
+
+/// 定跡ツリーの同時表示ノード上限（デフォルト: 500、範囲 50〜2000）
+inline const BoundedSetting<int> josekiTreeMaxNodes{"JosekiTree/maxNodes", 500, 50, 2000};
+
+/// 定跡ツリーの分岐の並び順（0=定跡ファイル順、1=出現頻度順、2=評価値順。デフォルト: 0）
+inline const BoundedSetting<int> josekiTreeSortOrder{"JosekiTree/sortOrder", 0, 0, 2};
+
+/// 定跡ツリーのノード内サブ情報表示（0=なし、1=比率+評価値、2=評価値+深さ、3=出現頻度。デフォルト: 1）
+inline const BoundedSetting<int> josekiTreeSubLabelMode{"JosekiTree/subLabelMode", 1, 0, 3};
+
+/// 定跡ツリーの変化を空いた段に詰めて表示するか（デフォルト: true）
+inline const Setting<bool> josekiTreeCompactLayout{"JosekiTree/compactLayout", true};
+
+/// 定跡ツリーの表示倍率（%。デフォルト: 100、範囲 50〜200）
+inline const BoundedSetting<int> josekiTreeZoomPercent{"JosekiTree/zoomPercent", 100, 50, 200};
+
+/// 定跡ツリーの枝の太さに出現比率を反映するか（デフォルト: true）
+inline const Setting<bool> josekiTreeEdgeWeightEnabled{"JosekiTree/edgeWeightEnabled", true};
+
+/// 定跡ツリーのノードに評価値カラーアクセントを付けるか（デフォルト: true）
+inline const Setting<bool> josekiTreeEvalAccentEnabled{"JosekiTree/evalAccentEnabled", true};
+
+/// 定跡ツリーのミニ盤面プレビューを表示するか（デフォルト: true）
+inline const Setting<bool> josekiTreePreviewVisible{"JosekiTree/previewVisible", true};
+
+/// 定跡ツリーのミニ盤面のマス幅（デフォルト: 34）
+inline const BoundedSetting<int> josekiTreePreviewSquareSize{"JosekiTree/previewSquareSize", 34,
+                                                              BoardSquareSize::kMin, BoardSquareSize::kMax};
+
+/// 定跡ツリーのミニ盤面を反転するか（デフォルト: false）
+inline const Setting<bool> josekiTreePreviewFlipped{"JosekiTree/previewFlipped", false};
+
+/// 定跡ツリーとミニ盤面プレビューのスプリッタ比率（QSplitter::saveState）
+inline const Setting<QByteArray> josekiTreeSplitterState{"JosekiTree/splitterState", QByteArray()};
 
 /// 対局者が定跡を使う条件を、グループ group の項目に保存する設定
 inline StructSetting<JosekiPlayOptions> playOptionsSetting(const char* group)

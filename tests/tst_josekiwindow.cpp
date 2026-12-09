@@ -1586,6 +1586,9 @@ void TestJosekiWindow::testExpandAndDeviation()
     QSignalSpy expand(&window, &JosekiWindow::expandRequested);
     window.m_expandButton->click();
     QCOMPARE(expand.count(), 1);
+    QSignalSpy tree(&window, &JosekiWindow::treeRequested);
+    window.m_treeButton->click();
+    QCOMPARE(tree.count(), 1);
     // 条件のダイアログで選んだ値は、次に開いたときも使う
     {
         JosekiExpandDialog dialog(&window);

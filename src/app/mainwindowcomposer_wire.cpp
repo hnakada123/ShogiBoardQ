@@ -33,6 +33,8 @@
 #include "boardmovecontroller.h"
 #include "analysisresultspanel.h"
 #include "josekiregistrationcontroller.h"
+#include "josekitreewindowcontroller.h"
+#include "josekiwindow.h"
 #include "josekiwindowcontroller.h"
 #include "kifudisplaypresenter.h"
 #include "kifudocument.h"
@@ -219,6 +221,8 @@ void MainWindowComposer::connectAnalysisAndUi()
     connect(m_c.board.arrows, &CandidateArrowPresenter::displayStateChanged,
             thinking, &ThinkingPanel::setArrowDisplayState);
     // 盤で指した手と対局で指された手（定跡ウィンドウの「盤の手を登録」がオンなら定跡に登録する）
+    connect(m_c.joseki.windowController->josekiWindow(), &JosekiWindow::treeRequested,
+            m_c.joseki.treeController, &JosekiTreeWindowController::showAndRaiseDock);
     JosekiRegistrationController* registration = m_c.joseki.registration;
     connect(m_c.record.branchEdit, &BranchTreeEditController::boardMoveRecorded,
             registration, &JosekiRegistrationController::recordBoardMove);
