@@ -46,6 +46,13 @@ public:
 
     /// 登録の順の最後に足す
     void append(const EngineEntry& entry) { m_entries.append(entry); }
+    /// 位置 index に挿入する（範囲外は端に丸める）
+    void insert(int index, const EngineEntry& entry);
+    /// ユーザー登録エンジンのみ（内蔵エンジンを除いたもの）のパス検索
+    int indexOfUserPath(const QString& path) const;
+    std::optional<EngineEntry> findUserByPath(const QString& path) const;
+    /// ユーザー登録エンジンの件数（先頭から続く非内蔵エンジンの数）
+    int userEngineCount() const;
     /// 位置 index の登録を消す（範囲外なら何もしない）
     void removeAt(int index);
     /// 位置 from の登録を位置 to へ動かす（どちらかが範囲外なら何もしない）

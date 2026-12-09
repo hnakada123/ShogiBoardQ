@@ -3,6 +3,8 @@
 
 #include "engineprofilestore.h"
 
+#include "builtinengines.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -90,14 +92,16 @@ QList<EngineEntry> loadEngines()
 void saveEngines(const QList<EngineEntry>& engines)
 {
     QSettings& settings = SettingsCommon::openSettings();
-    // 前の一覧の要素を残さない
+    // 前の一覧の要素を残さない（内蔵エンジンは設定ファイルに保存しない）
     settings.remove(QLatin1String(EnginesGroupName));
     settings.beginWriteArray(EnginesGroupName);
-    for (qsizetype i = 0; i < engines.size(); ++i) {
-        settings.setArrayIndex(static_cast<int>(i));
-        settings.setValue(EngineNameKey, engines.at(i).name);
-        settings.setValue(EnginePathKey, engines.at(i).path);
-        settings.setValue(EngineAuthorKey, engines.at(i).author);
+    int written = 0;
+    for (const EngineEntry& engine : engines) {
+        if (engine.builtin) continue;
+        settings.setArrayIndex(written++);
+        settings.setValue(EngineNameKey, engine.name);
+        settings.setValue(EnginePathKey, engine.path);
+        settings.setValue(EngineAuthorKey, engine.author);
     }
     settings.endArray();
     SettingsCommon::sync();
@@ -127,6 +131,9 @@ QList<EngineOption> loadOptions(const QString& engineName)
         options.append(option);
     }
     settings.endArray();
+    if (BuiltinEngines::isBuiltinName(engineName)) {
+        return BuiltinEngines::mergeSavedOptions(engineName, options);
+    }
     return options;
 }
 

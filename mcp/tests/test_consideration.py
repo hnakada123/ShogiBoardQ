@@ -359,15 +359,11 @@ async def test_white_drop_arrows(consideration_env):
             await ui.stop()
 
 
-@pytest.mark.parametrize("missing_executable", [False, True])
-async def test_unavailable_engine_recovers(consideration_env, missing_executable):
+async def test_unavailable_engine_recovers(consideration_env):
     config = Path(consideration_env["XDG_CONFIG_HOME"]) / "ShogiBoardQ" / "ShogiBoardQ.ini"
-    if missing_executable:
-        engine = os.environ["SHOGIBOARDQ_TEST_USI_ENGINE"]
-        config.write_text(config.read_text(encoding="utf-8").replace(
-            ini_path(engine), ini_path(config.parent / "missing-engine")), encoding="utf-8")
-    else:
-        config.write_text("[Engines]\nsize=0\n")
+    engine = os.environ["SHOGIBOARDQ_TEST_USI_ENGINE"]
+    config.write_text(config.read_text(encoding="utf-8").replace(
+        ini_path(engine), ini_path(config.parent / "missing-engine")), encoding="utf-8")
     async with mcp_session(consideration_env) as session:
         ui = UI(session)
         await ui.call("get_app_state")
@@ -384,6 +380,19 @@ async def test_unavailable_engine_recovers(consideration_env, missing_executable
         for dialog in errors:
             await ui.call("close_dialog", target=dialog["selector"])
         await ui.wait("considerationStartStop", "text", "検討開始")
+        assert (await ui.call("get_app_state"))["ui_state"] == "idle"
+
+
+async def test_unregistered_config_uses_builtin_hayanagi(consideration_env):
+    config = Path(consideration_env["XDG_CONFIG_HOME"]) / "ShogiBoardQ" / "ShogiBoardQ.ini"
+    config.write_text("[Engines]\nsize=0\n", encoding="utf-8")
+    async with mcp_session(consideration_env) as session:
+        ui = UI(session)
+        await ui.call("get_app_state")
+        await ui.call("show_dock", widget="ConsiderationDock")
+        await ui.click("considerationStartStop")
+        await ui.wait("considerationStartStop", "text", "検討中止")
+        await ui.stop()
         assert (await ui.call("get_app_state"))["ui_state"] == "idle"
 
 

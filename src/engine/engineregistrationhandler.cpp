@@ -63,8 +63,8 @@ void EngineRegistrationHandler::startRegistration(const QString& filePath)
         setError(tr("エンジンファイルが見つかりません: %1").arg(filePath));
         return;
     }
-    // 同じ実行ファイル（パスを正規化して比べる）は二重に登録しない
-    if (const std::optional<EngineEntry> existing = m_engines.findByPath(filePath)) {
+    // 同じ実行ファイル（パスを正規化して比べる）は二重に登録しない（内蔵エンジンは別枠）
+    if (const std::optional<EngineEntry> existing = m_engines.findUserByPath(filePath)) {
         setError(tr("エンジン %1 は既に追加されています。").arg(existing->name));
         return;
     }
@@ -134,7 +134,8 @@ void EngineRegistrationHandler::registerEngine(const QString& engineName, const 
     engine.name = m_engineIdName;
     engine.path = m_fileName;
     engine.author = m_engineIdAuthor;
-    m_engines.append(engine);
+    // ユーザー登録エンジンは内蔵エンジンの前（ユーザー登録の末尾）に追加する
+    m_engines.insert(m_engines.userEngineCount(), engine);
 
     EngineProfileStore::saveEngines(m_engines.entries());
     EngineProfileStore::saveOptions(m_engineIdName, m_engineOptions);
@@ -151,6 +152,7 @@ void EngineRegistrationHandler::removeEngineAt(int index)
         qCWarning(lcEngine) << "removeEngineAt: invalid index" << index;
         return;
     }
+    if (m_engines.entries().at(index).builtin) return;
 
     const QString removeEngineName = m_engines.entries().at(index).name;
     m_engines.removeAt(index);
@@ -164,6 +166,7 @@ void EngineRegistrationHandler::moveEngine(int from, int to)
 {
     const auto size = m_engines.entries().size();
     if (from == to || from < 0 || from >= size || to < 0 || to >= size) return;
+    if (m_engines.entries().at(from).builtin || m_engines.entries().at(to).builtin) return;
     m_engines.move(from, to);
     // 思考設定は登録名で保存しているので、順を変えても一覧の保存だけでよい
     EngineProfileStore::saveEngines(m_engines.entries());
@@ -173,12 +176,13 @@ void EngineRegistrationHandler::moveEngine(int from, int to)
 bool EngineRegistrationHandler::relocateEngine(int index, const QString& filePath)
 {
     if (index < 0 || index >= m_engines.entries().size()) return false;
+    if (m_engines.entries().at(index).builtin) return false;
     if (!isRunnableFile(filePath)) {
         setError(tr("指定したファイルは実行可能なエンジンではありません: %1").arg(filePath));
         return false;
     }
     // 別の登録と同じ実行ファイルにはしない（同じ登録の同じ場所は、そのまま保存し直すだけ）
-    const int existing = m_engines.indexOfPath(filePath);
+    const int existing = m_engines.indexOfUserPath(filePath);
     if (existing >= 0 && existing != index) {
         setError(tr("エンジン %1 は既に追加されています。").arg(m_engines.entries().at(existing).name));
         return false;

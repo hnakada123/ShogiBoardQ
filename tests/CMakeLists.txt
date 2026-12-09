@@ -78,9 +78,11 @@ set(SETTINGS_SOURCES
     ${SRC}/services/josekisettings.cpp
     ${SRC}/services/tsumeshogisettings.cpp
     ${SRC}/services/engineselectionsettings.cpp
+    ${SRC}/services/builtinengines.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/settingsmigrator.cpp
+    ${SRC}/common/executabledirectory.cpp
 )
 
 # Copy fixtures to build directory
@@ -135,7 +137,7 @@ endif()
 macro(add_shogi_test NAME)
     add_executable(${NAME} ${ARGN} ${CMAKE_CURRENT_SOURCE_DIR}/offscreen_test_font.cpp)
     target_include_directories(${NAME} PRIVATE ${TEST_INCLUDES})
-    target_compile_definitions(${NAME} PRIVATE SHOGIBOARDQ_TESTING=1)
+    target_compile_definitions(${NAME} PRIVATE SHOGIBOARDQ_TESTING=1 SBQ_HAYANAGI_VERSION="${HAYANAGI_VERSION}")
     target_link_libraries(${NAME} PRIVATE ${TEST_LIBS} kifupresentation_test applicationfonts_test position_test)
     set_target_properties(${NAME} PROPERTIES AUTOMOC ON)
     add_test(NAME ${NAME} COMMAND ${NAME})
@@ -493,7 +495,9 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/style/apptheme.cpp
+    ${SRC}/common/executabledirectory.cpp
     ${SRC}/common/logcategories.cpp
+    ${SRC}/services/builtinengines.cpp
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
@@ -537,7 +541,9 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/style/plaintooltip.cpp
+    ${SRC}/common/executabledirectory.cpp
     ${SRC}/common/logcategories.cpp
+    ${SRC}/services/builtinengines.cpp
     ${SRC}/services/engineselectionsettings.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
@@ -1130,10 +1136,12 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/engine/mateoracle.h
     ${SRC}/engine/matequeryloop.cpp
     ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
+    ${SRC}/services/builtinengines.cpp
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/settingscommon.cpp
     ${SRC}/services/settingsnotifier.cpp
+    ${SRC}/common/executabledirectory.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
@@ -1568,3 +1576,43 @@ if(ENABLE_P2P_PLAY)
     add_shogi_test(tst_p2p_identity tst_p2p_identity.cpp)
     target_link_libraries(tst_p2p_identity PRIVATE shogiboardq_static)
 endif()
+
+# 内蔵 USI エンジン（Hayanagi）の検出・オプション整合・対局ウィンドウ・エンジン設定・実対局
+# 他のテスト（build/tests/）へ内蔵 Hayanagi が見えないよう、専用出力フォルダに Hayanagi と定跡を配置して検証する
+add_shogi_test(tst_builtin_engine tst_builtin_engine.cpp)
+target_link_libraries(tst_builtin_engine PRIVATE shogiboardq_static)
+set_target_properties(tst_builtin_engine PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_CURRENT_BINARY_DIR}/builtin_engine_env>"
+)
+add_dependencies(tst_builtin_engine hayanagi)
+if(TARGET hayanagi_book)
+    add_dependencies(tst_builtin_engine hayanagi_book)
+endif()
+add_custom_target(tst_builtin_engine_stage ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/book"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:hayanagi>
+        "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/$<TARGET_FILE_NAME:hayanagi>"
+    VERBATIM
+)
+if(TARGET hayanagi_book)
+    add_custom_command(TARGET tst_builtin_engine_stage POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db"
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/book/hayanagi_book.db"
+        VERBATIM
+    )
+endif()
+if(ENABLE_P2P_PLAY AND MSVC)
+    add_custom_command(TARGET tst_builtin_engine_stage POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${SODIUM_RUNTIME_DLL} $<TARGET_FILE_DIR:tst_builtin_engine>
+        VERBATIM
+    )
+endif()
+add_dependencies(tst_builtin_engine_stage tst_builtin_engine hayanagi)
+if(TARGET hayanagi_book)
+    add_dependencies(tst_builtin_engine_stage hayanagi_book)
+endif()
+set_tests_properties(tst_builtin_engine PROPERTIES TIMEOUT 60)

@@ -3,6 +3,7 @@
 
 #include "engineregistrationdialog.h"
 #include "automationmeta.h"
+#include "builtinengines.h"
 #include "dialogutils.h"
 #include "dialogfontscale.h"
 #include "plaintooltip.h"
@@ -28,10 +29,12 @@
 
 namespace {
 
-/// 一覧の行に持たせる値（表示の文字はエンジンの登録名）
+/// 一覧の行に持たせる値（表示の文字はエンジンの登録名。内蔵は「（内蔵）」を添える）
 constexpr int kAuthorRole = Qt::UserRole;
 constexpr int kPathRole = Qt::UserRole + 1;
 constexpr int kMissingRole = Qt::UserRole + 2;
+constexpr int kBuiltinRole = Qt::UserRole + 3;
+constexpr int kEngineNameRole = Qt::UserRole + 4;
 
 /// 実行ファイルが見つからない印（アプリのリソースを含めないテストでは Qt の注意のアイコン）
 QIcon missingIcon(const QWidget* widget)
@@ -366,19 +369,25 @@ void EngineRegistrationDialog::relocateSelectedEngine()
 void EngineRegistrationDialog::rebuildEngineList()
 {
     const QListWidgetItem* current = ui->engineListWidget->currentItem();
-    const QString selectedName = current ? current->text() : QString();
+    const QString selectedName = current ? current->data(kEngineNameRole).toString() : QString();
     const int selectedRow = ui->engineListWidget->currentRow();
     ui->engineListWidget->clear();
-    for (const EngineEntry& engine : m_handler->engines().entries()) {
-        auto* item = new QListWidgetItem(engine.name, ui->engineListWidget);
+    int restoreRow = -1;
+    const auto& entries = m_handler->engines().entries();
+    for (qsizetype i = 0; i < entries.size(); ++i) {
+        const EngineEntry& engine = entries.at(i);
+        const QString displayName = engine.builtin ? tr("%1（内蔵）").arg(engine.name) : engine.name;
+        auto* item = new QListWidgetItem(displayName, ui->engineListWidget);
         item->setData(kAuthorRole, engine.author);
         item->setData(kPathRole, engine.path);
         item->setData(kMissingRole, !EngineRegistrationHandler::isRunnableFile(engine.path));
+        item->setData(kBuiltinRole, engine.builtin);
+        item->setData(kEngineNameRole, engine.name);
         item->setToolTip(plainToolTip(engine.path));
+        if (!selectedName.isEmpty() && engine.name == selectedName) restoreRow = static_cast<int>(i);
     }
     ui->engineCountLabel->setText(tr("%1件").arg(ui->engineListWidget->count()));
-    const QList<QListWidgetItem*> same = ui->engineListWidget->findItems(selectedName, Qt::MatchExactly);
-    if (!same.isEmpty()) ui->engineListWidget->setCurrentItem(same.constFirst());
+    if (restoreRow >= 0) ui->engineListWidget->setCurrentRow(restoreRow);
     else if (ui->engineListWidget->count() > 0)
         ui->engineListWidget->setCurrentRow(qBound(0, selectedRow, ui->engineListWidget->count() - 1));
     updateSelectionState();
@@ -387,8 +396,12 @@ void EngineRegistrationDialog::rebuildEngineList()
 // エンジン登録完了時のスロット（登録したエンジンを選ぶ）
 void EngineRegistrationDialog::onEngineRegistered(const QString& engineName)
 {
-    const QList<QListWidgetItem*> items = ui->engineListWidget->findItems(engineName, Qt::MatchExactly);
-    if (!items.isEmpty()) ui->engineListWidget->setCurrentItem(items.constFirst());
+    for (int i = 0; i < ui->engineListWidget->count(); ++i) {
+        if (ui->engineListWidget->item(i)->data(kEngineNameRole).toString() == engineName) {
+            ui->engineListWidget->setCurrentRow(i);
+            return;
+        }
+    }
 }
 
 // ハンドラエラー時のスロット
@@ -411,14 +424,24 @@ void EngineRegistrationDialog::updateSelectionState()
     const bool registering = m_handler->isRegistrationInProgress();
     const int count = ui->engineListWidget->count();
     const int row = selectedRow();
-    const bool available = !registering && row >= 0;
-    ui->removeEngineButton->setEnabled(available);
+    const QListWidgetItem* item = row >= 0 ? ui->engineListWidget->item(row) : nullptr;
+    const bool available = !registering && item != nullptr;
+    const bool builtin = available && item->data(kBuiltinRole).toBool();
+    const bool prevBuiltin = row > 0 && ui->engineListWidget->item(row - 1)->data(kBuiltinRole).toBool();
+    const bool nextBuiltin = row + 1 < count && ui->engineListWidget->item(row + 1)->data(kBuiltinRole).toBool();
+    ui->removeEngineButton->setEnabled(available && !builtin);
     ui->configureEngineButton->setEnabled(available);
-    ui->relocateButton->setEnabled(available);
-    ui->moveUpButton->setEnabled(available && row > 0);
-    ui->moveDownButton->setEnabled(available && row < count - 1);
-    ui->engineHintLabel->setText(registering ? tr("エンジンの情報を取得しています…")
-                                             : tr("実行ファイルをこの画面にドロップしても追加できます。"));
+    ui->relocateButton->setEnabled(available && !builtin);
+    ui->moveUpButton->setEnabled(available && !builtin && row > 0 && !prevBuiltin);
+    ui->moveDownButton->setEnabled(available && !builtin && row + 1 < count && !nextBuiltin);
+    if (registering) {
+        ui->engineHintLabel->setText(tr("エンジンの情報を取得しています…"));
+    } else if (builtin) {
+        ui->engineHintLabel->setText(
+            tr("内蔵エンジンは登録せずにそのまま対局・検討・解析に使えます。「思考設定を開く…」で強さやスレッド数を変更できます。"));
+    } else {
+        ui->engineHintLabel->setText(tr("実行ファイルをこの画面にドロップしても追加できます。"));
+    }
     showDetail(row);
 }
 
@@ -435,12 +458,21 @@ void EngineRegistrationDialog::showDetail(int row)
     }
     const QString path = item->data(kPathRole).toString();
     const QString author = item->data(kAuthorRole).toString();
+    const bool builtin = item->data(kBuiltinRole).toBool();
+    const QString engineName = item->data(kEngineNameRole).toString();
     // ファイルを動かした後に選び直したときも、今の有無で出す
     const bool missing = !EngineRegistrationHandler::isRunnableFile(path);
     if (item->data(kMissingRole).toBool() != missing) {
         ui->engineListWidget->item(row)->setData(kMissingRole, missing);
     }
-    ui->engineNameLabel->setText(item->text());
+    if (builtin) {
+        const QString version = BuiltinEngines::hayanagiVersion();
+        ui->engineNameLabel->setText(version.isEmpty()
+            ? tr("%1（内蔵）").arg(engineName)
+            : tr("%1 %2（内蔵）").arg(engineName, version));
+    } else {
+        ui->engineNameLabel->setText(item->text());
+    }
     // 作者（id author）を報告しないエンジンもある
     ui->engineAuthorLabel->setText(tr("作者　%1").arg(author));
     ui->engineAuthorLabel->setVisible(!author.isEmpty());

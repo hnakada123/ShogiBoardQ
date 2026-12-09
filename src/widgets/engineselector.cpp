@@ -64,9 +64,10 @@ void EngineSelector::populate(const QString& selectName, bool builtin)
         m_combo->clear();
         if (!m_options.builtinLabel.isEmpty()) m_combo->addItem(m_options.builtinLabel);
         for (const EngineEntry& engine : m_engines.entries()) {
-            m_combo->addItem(engine.name, engine.path);
+            const QString label = engine.builtin ? tr("%1（内蔵）").arg(engine.name) : engine.name;
+            m_combo->addItem(label, engine.path);
             // エンジン名は登録したエンジンが名乗る名前なので、文字のまま出す
-            m_combo->setItemData(m_combo->count() - 1, plainToolTip(engine.name), Qt::ToolTipRole);
+            m_combo->setItemData(m_combo->count() - 1, plainToolTip(label), Qt::ToolTipRole);
         }
         const int offset = m_options.builtinLabel.isEmpty() ? 0 : 1;
         const int index = m_engines.indexOfName(selectName);

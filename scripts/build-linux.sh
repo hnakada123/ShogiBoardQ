@@ -390,8 +390,8 @@ fi
 # .qm ファイルを実行ファイルと同じ場所にデプロイするため、
 # まず AppDir/usr/bin/ に手動コピーしてから linuxdeploy を実行
 # Qt プラグインは遅延コピー前に翻訳リンクを作るため、配置先も先に作る。
-# AppImage にはアプリの実行に必要なファイルだけを入れる。問題集・Hayanagi・説明書は
-# AppImage 内からはファイル選択できないため、ZIP の外部ファイルとしてのみ配布する。
+# 内蔵 Hayanagi と定跡は AppImage 内（usr/bin/Hayanagi/）に同梱して登録不要で対局できるようにし、
+# 問題集・外部利用向け Hayanagi・説明書は ZIP の外部ファイルとしても配布する。
 mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/translations"
 cp "$EXE_PATH" "${APPDIR}/usr/bin/"
 # P2P対局の通信プロセスは、アプリが実行ファイルと同じフォルダから起動する
@@ -441,6 +441,11 @@ info "ライブラリ削減: ${BEFORE_SIZE}MB → ${AFTER_SIZE}MB（$((BEFORE_SI
 # は使わない。標準ダイアログの訳は実行ファイルのリソースに内蔵し、アプリの訳は usr/bin から読む。
 rm -rf "${APPDIR}/usr/translations"
 
+# 内蔵 USI エンジン Hayanagi と定跡（アプリが実行ファイルと同じフォルダの Hayanagi/ から起動する）
+mkdir -p "${APPDIR}/usr/bin/Hayanagi/book"
+install -m755 "$HAYANAGI_EXE" "${APPDIR}/usr/bin/Hayanagi/hayanagi"
+cp "$HAYANAGI_BOOK" "${APPDIR}/usr/bin/Hayanagi/book/"
+
 # Step 8d: システムの strip で AppDir 内のバイナリをストリップ
 info "AppDir 内のバイナリをストリップ中..."
 find "$APPDIR" -type f \( -name '*.so*' -o -executable \) -print0 | \
@@ -486,6 +491,10 @@ info "Qt・同梱ライブラリのライセンスと対応ソース情報を同
 [[ -x "${APPDIR}/usr/bin/${PEER_NAME}" ]] || die "P2P対局の通信プロセスが配布物にありません。"
 "${APPDIR}/usr/bin/${PEER_NAME}" --version >/dev/null || die "配布物の通信プロセスを起動できません。"
 compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配布物にありません。"
+# 内蔵 Hayanagi: ストリップした後も起動できることと定跡があることを確かめる
+[[ -x "${APPDIR}/usr/bin/Hayanagi/hayanagi" ]] || die "内蔵 Hayanagi が配布物にありません。"
+"${APPDIR}/usr/bin/Hayanagi/hayanagi" --version >/dev/null || die "配布物の内蔵 Hayanagi を起動できません。"
+[[ -f "${APPDIR}/usr/bin/Hayanagi/book/hayanagi_book.db" ]] || die "内蔵 Hayanagi の定跡が配布物にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。

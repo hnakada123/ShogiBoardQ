@@ -3,9 +3,12 @@
 
 #include "registeredengines.h"
 
+#include "builtinengines.h"
 #include "engineprofilestore.h"
 
 #include <QFileInfo>
+
+#include <algorithm>
 
 QString RegisteredEngines::canonicalPath(const QString& path)
 {
@@ -15,7 +18,12 @@ QString RegisteredEngines::canonicalPath(const QString& path)
 
 RegisteredEngines RegisteredEngines::load()
 {
-    return RegisteredEngines(EngineProfileStore::loadEngines());
+    QList<EngineEntry> entries = EngineProfileStore::loadEngines();
+    RegisteredEngines result(entries);
+    for (const EngineEntry& builtin : BuiltinEngines::entries()) {
+        if (result.indexOfName(builtin.name) < 0) result.append(builtin);
+    }
+    return result;
 }
 
 QStringList RegisteredEngines::names() const
@@ -65,6 +73,38 @@ QString RegisteredEngines::uniqueName(const QString& name) const
         const QString candidate = QStringLiteral("%1 (%2)").arg(name).arg(number);
         if (indexOfName(candidate) < 0) return candidate;
     }
+}
+
+int RegisteredEngines::indexOfUserPath(const QString& path) const
+{
+    if (path.isEmpty()) return -1;
+    const QString wanted = canonicalPath(path);
+    for (qsizetype i = 0; i < m_entries.size(); ++i) {
+        if (!m_entries.at(i).builtin && canonicalPath(m_entries.at(i).path) == wanted) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+std::optional<EngineEntry> RegisteredEngines::findUserByPath(const QString& path) const
+{
+    const int index = indexOfUserPath(path);
+    if (index < 0) return std::nullopt;
+    return m_entries.at(index);
+}
+
+int RegisteredEngines::userEngineCount() const
+{
+    int count = 0;
+    for (const EngineEntry& entry : m_entries) {
+        if (!entry.builtin) ++count;
+    }
+    return count;
+}
+
+void RegisteredEngines::insert(int index, const EngineEntry& entry)
+{
+    const qsizetype pos = std::clamp(static_cast<qsizetype>(index), qsizetype{0}, m_entries.size());
+    m_entries.insert(pos, entry);
 }
 
 void RegisteredEngines::removeAt(int index)

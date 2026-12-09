@@ -34,6 +34,7 @@ QJsonArray EngineCatalog::toJson()
         obj[QStringLiteral("path")] = entry.path;
         obj[QStringLiteral("author")] = entry.author;
         obj[QStringLiteral("exists")] = QFileInfo::exists(entry.path);
+        obj[QStringLiteral("builtin")] = entry.builtin;
         array.append(obj);
     }
     return array;

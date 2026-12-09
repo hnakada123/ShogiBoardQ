@@ -320,6 +320,8 @@ set(SRC_SERVICES
     src/services/applicationtranslations.h
     src/services/apppaths.h
     src/services/appsettings.h
+    src/services/builtinengines.cpp
+    src/services/builtinengines.h
     src/services/byoyomisoundcue.h
     src/services/docksettings.cpp
     src/services/docksettings.h
@@ -1438,6 +1440,7 @@ endif()
 set(SBQ_COMPILE_DEFINITIONS
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
     APP_VERSION="${APP_VERSION}"
+    SBQ_HAYANAGI_VERSION="${HAYANAGI_VERSION}"
 )
 if(ENABLE_P2P_PLAY)
     list(APPEND SBQ_COMPILE_DEFINITIONS SBQ_ENABLE_P2P=1)
@@ -1648,6 +1651,46 @@ qt_add_executable(ShogiBoardQ
     ${APP_ICON_MACOS}
 )
 target_link_libraries(ShogiBoardQ PRIVATE sbq_gui)
+# 内蔵 USI エンジン Hayanagi と定跡をアプリと同時にビルドし、実行ファイルの隣から登録不要で使えるようにする
+add_dependencies(ShogiBoardQ hayanagi)
+if(TARGET hayanagi_book)
+    add_dependencies(ShogiBoardQ hayanagi_book)
+endif()
+if(APPLE)
+    # macOS .app バンドルでは実行ファイルを Contents/MacOS/、定跡を Contents/Resources/Hayanagi/book/ に置く
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:hayanagi> $<TARGET_FILE_DIR:ShogiBoardQ>/hayanagi
+        VERBATIM
+    )
+    if(TARGET hayanagi_book)
+        add_custom_command(TARGET ShogiBoardQ POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Hayanagi/book
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Hayanagi/book/hayanagi_book.db
+            VERBATIM
+        )
+    endif()
+elseif(CMAKE_CONFIGURATION_TYPES)
+    # Visual Studio 等のマルチ構成ビルドでは ShogiBoardQ と hayanagi の出力フォルダが分かれるため配置を揃える
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:hayanagi> $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/$<TARGET_FILE_NAME:hayanagi>
+        VERBATIM
+    )
+    if(TARGET hayanagi_book)
+        add_custom_command(TARGET ShogiBoardQ POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/book
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
+                $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/book/hayanagi_book.db
+            VERBATIM
+        )
+    endif()
+endif()
 
 # ==== CLI ====
 # MCP サーバー（mcp/）から使う CLI 実行ファイル（app / dialogs / ui / automation / network / tsume_play / Multimedia 非依存）
@@ -1668,6 +1711,10 @@ target_link_libraries(shogiboardq-cli PRIVATE
 )
 if(ENABLE_P2P_PLAY)
     target_link_libraries(shogiboardq-cli PRIVATE sbq_p2p_protocol)
+endif()
+add_dependencies(shogiboardq-cli hayanagi)
+if(TARGET hayanagi_book)
+    add_dependencies(shogiboardq-cli hayanagi_book)
 endif()
 
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
@@ -1800,6 +1847,15 @@ install(TARGETS ShogiBoardQ
 install(TARGETS shogiboardq-cli
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+# 内蔵 USI エンジン Hayanagi（macOS ではバンドル内へ POST_BUILD で同梱済み）
+if(NOT APPLE)
+    install(TARGETS hayanagi RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/Hayanagi)
+    if(TARGET hayanagi_book)
+        install(FILES $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
+            DESTINATION ${CMAKE_INSTALL_BINDIR}/Hayanagi/book
+        )
+    endif()
+endif()
 # P2P対局の通信プロセス（アプリと同じフォルダから起動する）
 # macOS ではアプリのバンドルの中（Contents/MacOS）に作ってあるので、バンドルと一緒に入る
 if(ENABLE_P2P_PLAY AND NOT APPLE)

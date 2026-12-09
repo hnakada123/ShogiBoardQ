@@ -52,6 +52,8 @@ TsumeshogiGeneratorSettingsPanel::TsumeshogiGeneratorSettingsPanel(QWidget* pare
     EngineSelector::Options engineOptions;
     engineOptions.keys = EngineSelectionSettings::tsumeshogiGeneratorSelection();
     engineOptions.builtinLabel = tr("内蔵詰み探索（外部エンジン不要）");
+    // 詰将棋生成の外部エンジンには最短手数証明オプションが要るため、内蔵通常対局エンジンは出さない
+    engineOptions.filter = [](const EngineEntry& engine) { return !engine.builtin; };
     m_engineSelector = new EngineSelector({m_ui.engine, m_ui.engineSettings, nullptr}, engineOptions, this);
     connect(m_engineSelector, &EngineSelector::settingsRequested,
             this, &TsumeshogiGeneratorSettingsPanel::showEngineSettingsDialog);

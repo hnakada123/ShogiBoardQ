@@ -1930,14 +1930,14 @@
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="117"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="124"/>
         <source>
 作者: %1</source>
         <translation>
 作者：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="254"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="263"/>
         <source>適用</source>
         <translation>套用</translation>
     </message>
@@ -1962,57 +1962,67 @@
         <translation type="vanished">套用建議設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="53"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="54"/>
         <source>PCの上限を超える値があります。このまま「適用」を押すと確認のダイアログが出ます。</source>
         <translation>有數值超出本機的上限。現在按「套用」時會出現確認對話方塊。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="58"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="59"/>
         <source>PCの余力が少なくなる値があります。該当する項目の注意を確認してください。</source>
         <translation>有數值會使本機的餘力不足。請查看相應選項下的注意事項。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="69"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="70"/>
         <source>「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。</source>
         <translation>這些選項由「%1」建議設定變更。按「套用」即可儲存。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="73"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="74"/>
         <source>既定値に戻した項目です。「適用」を押すと保存されます。</source>
         <translation>這些選項已恢復為預設值。按「套用」即可儲存。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="75"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="76"/>
         <source>「適用」を押すと保存されます。キャンセルすると変更は破棄されます。</source>
         <translation>按「套用」即可儲存。按「取消」將放棄變更。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="120"/>
+        <source>%1（内蔵）</source>
+        <translation>%1（內建）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="121"/>
+        <source>%1 %2（内蔵）</source>
+        <translation>%1 %2（內建）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="210"/>
         <source>先読み</source>
         <translation>背景思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="212"/>
         <source>相手の手番中に先読みする</source>
         <translation>在對手行棋時思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="206"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="215"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>允許支援背景思考的引擎根據預測的對手著法提前思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="209"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="218"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>即使引擎未報告該選項，也傳送 USI_Ponder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="212"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="221"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>通常應啟用。若引擎報告不支援此選項，請關閉。關閉後，介面仍可啟動背景思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="254"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="263"/>
         <source>適用（%1件）</source>
         <translation>套用（%1項）</translation>
     </message>
@@ -2025,12 +2035,12 @@
         <translation type="vanished">・%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="324"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="333"/>
         <source>PCスペック上限の超過警告</source>
         <translation>超出電腦規格上限警告</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="325"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="334"/>
         <source>このまま適用</source>
         <translation>仍要套用</translation>
     </message>
@@ -4615,296 +4625,342 @@
 <context>
     <name>EngineOptionDescriptions</name>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="77"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="92"/>
         <source>基本設定</source>
         <translation>基本設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="79"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="94"/>
         <source>思考設定</source>
         <translation>搜尋設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="81"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="96"/>
         <source>時間制御</source>
         <translation>時間控制</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="83"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="98"/>
         <source>定跡設定</source>
         <translation>定跡設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="85"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="100"/>
         <source>対局ルール</source>
         <translation>對局規則</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="88"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="103"/>
         <source>その他</source>
         <translation>其他</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="112"/>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="248"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="127"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="263"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="307"/>
         <source>探索に使用するスレッド数</source>
         <translation>搜尋執行緒數</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="115"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="130"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="308"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="309"/>
         <source>置換表サイズ(MB)</source>
         <translation>置換表大小 (MB)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="118"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="133"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="310"/>
         <source>出力する候補手の数</source>
         <translation>輸出候選著法的數量</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="121"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="136"/>
         <source>評価関数フォルダのパス</source>
         <translation>評價函數資料夾路徑</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="126"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="141"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="311"/>
         <source>相手の手番中の先読み</source>
         <translation>在對手行棋時思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="129"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="144"/>
         <source>Ponder時の確率的な応手予測</source>
         <translation>背景思考時按機率預測應手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="134"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="149"/>
         <source>探索の最大深さ(0で無制限)</source>
         <translation>最大搜尋深度（0 表示不限）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="137"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="152"/>
         <source>探索ノード数の上限(0で無制限)</source>
         <translation>最大搜尋節點數（0 表示不限）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="142"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="157"/>
         <source>検討モードの有効化</source>
         <translation>啟用研究模式</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="145"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="160"/>
         <source>fail-low/fail-high時の読み筋出力</source>
         <translation>在 fail-low/fail-high 時輸出主要變化</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="150"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="165"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="320"/>
         <source>通信遅延補正(ミリ秒)</source>
         <translation>通訊延遲補償（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="153"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="168"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="321"/>
         <source>秒読み時の最大遅延補正(ミリ秒)</source>
         <translation>讀秒時的最大延遲補償（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="156"/>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="272"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="171"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="287"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="319"/>
         <source>最小思考時間(ミリ秒)</source>
         <translation>最短思考時間（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="159"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="174"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="322"/>
         <source>序盤の時間配分調整(100が標準)</source>
         <translation>開局時間分配調整（100 為標準）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="162"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="177"/>
         <source>消費時間の秒単位切り上げ</source>
         <translation>將用時向上取整為秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="167"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="182"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="323"/>
         <source>エンジン内蔵定跡の使用</source>
         <translation>使用引擎內建定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="170"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="185"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="325"/>
         <source>使用する定跡ファイル</source>
         <translation>定跡檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="173"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="188"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="324"/>
         <source>定跡フォルダのパス</source>
         <translation>定跡資料夾路徑</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="176"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="191"/>
         <source>定跡を使用する手数の上限</source>
         <translation>使用定跡的最大手數</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="179"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="194"/>
         <source>定跡を無視する確率(%)</source>
         <translation>忽略定跡的機率 (%)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="182"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="197"/>
         <source>定跡の部分読み込み</source>
         <translation>部分載入定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="185"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="200"/>
         <source>最善手に近い定跡手のみの選択</source>
         <translation>只選擇接近最佳著法的定跡著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="188"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="203"/>
         <source>定跡の評価値差の許容範囲</source>
         <translation>定跡著法允許的評價值差</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="191"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="206"/>
         <source>先手番での定跡採用の評価値下限</source>
         <translation>先手採用定跡的最低評價值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="194"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="209"/>
         <source>後手番での定跡採用の評価値下限</source>
         <translation>後手採用定跡的最低評價值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="197"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="212"/>
         <source>定跡として採用する最小探索深さ（0で深さを問わない）</source>
         <translation>採用定跡的最低搜尋深度（0 表示不限深度）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="200"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="215"/>
         <source>定跡選択時の出現頻度考慮</source>
         <translation>選擇定跡時考慮出現頻率</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="203"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="218"/>
         <source>定跡の読み筋出力手数</source>
         <translation>定跡主要變化輸出手數</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="206"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="221"/>
         <source>定跡の局面の手数を無視（手数違いの同じ局面にも定跡を使う）</source>
         <translation>忽略定跡局面的手數（手數不同的相同局面也使用定跡）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="209"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="224"/>
         <source>後手定跡の先手定跡からの反転生成</source>
         <translation>翻轉先手定跡以生成後手定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="214"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="229"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="326"/>
         <source>入玉時の勝敗判定ルール</source>
         <translation>入玉判定規則</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="217"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="232"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="327"/>
         <source>引き分けとなる手数(0で無効)</source>
         <translation>和棋手數限制（0 表示停用）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="220"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="235"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="328"/>
         <source>投了する評価値</source>
         <translation>認輸評價值閾值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="223"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="238"/>
         <source>先手番での引き分けの評価値</source>
         <translation>先手的和棋評價值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="226"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="241"/>
         <source>後手番での引き分けの評価値</source>
         <translation>後手的和棋評價值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="231"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="246"/>
         <source>NUMAメモリ割り当てポリシー</source>
         <translation>NUMA 記憶體分配策略</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="234"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="249"/>
         <source>デバッグログの出力先ファイル</source>
         <translation>偵錯記錄檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="237"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="252"/>
         <source>読み筋の出力間隔(ミリ秒)</source>
         <translation>主要變化輸出間隔（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="240"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="255"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="317"/>
         <source>すべての合法手の生成</source>
         <translation>生成所有合法著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="243"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="258"/>
         <source>評価関数のスケーリング係数</source>
         <translation>評價函數縮放系數</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="251"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="266"/>
         <source>候補手の数</source>
         <translation>候選著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="254"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="269"/>
         <source>読みの深さ（強さのレベル調節用）</source>
         <translation>搜尋深度（棋力調節）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="257"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="272"/>
         <source>定跡の使用</source>
         <translation>使用定跡</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="260"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="275"/>
         <source>定跡ファイル(戦型選択用)</source>
         <translation>定跡檔案（戰型選擇）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="263"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="278"/>
         <source>定跡使用の手数上限</source>
         <translation>定跡使用手數上限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="266"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="281"/>
         <source>低勝率の定跡手の除外</source>
         <translation>排除勝率低的定跡著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="269"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="284"/>
         <source>低出現頻度の定跡手の除外</source>
         <translation>排除出現頻率低的定跡著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="275"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="290"/>
         <source>秒読み時の余裕(ミリ秒)</source>
         <translation>讀秒時的時間餘量（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="278"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="293"/>
         <source>切れ負けルール時の余裕(秒)</source>
         <translation>超時判負規則的時間餘量（秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="281"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="296"/>
         <source>フィッシャールール時の余裕(ミリ秒)</source>
         <translation>菲捨爾規則的時間餘量（毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="284"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="299"/>
         <source>技巧が投了する評価値</source>
         <translation>技巧引擎的認輸評價值閾值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="287"/>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="302"/>
         <source>千日手の評価値</source>
         <translation>千日手評價值</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="312"/>
+        <source>強さ制限の有効化</source>
+        <translation>啟用棋力限制</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="313"/>
+        <source>強さレベル（-15〜6。大きいほど強い）</source>
+        <translation>棋力等級（-15〜6，數值越大越強）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="314"/>
+        <source>検討・解析モードの有効化</source>
+        <translation>啟用研究與分析模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="315"/>
+        <source>現在探索中の読み筋の出力</source>
+        <translation>輸出目前搜尋的變化路線</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="316"/>
+        <source>反証手の出力</source>
+        <translation>輸出反證手</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineoptiondescriptions.cpp" line="318"/>
+        <source>詰将棋モードの有効化</source>
+        <translation>啟用詰棋模式</translation>
     </message>
 </context>
 <context>
@@ -5105,19 +5161,19 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.ui" line="73"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="405"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="418"/>
         <source>追加…</source>
         <translation>新增…</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.ui" line="106"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="165"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="168"/>
         <source>上へ移動</source>
         <translation>上移</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.ui" line="113"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="166"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="169"/>
         <source>下へ移動</source>
         <translation>下移</translation>
     </message>
@@ -5192,12 +5248,12 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.ui" line="50"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="164"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="167"/>
         <source>登録済みエンジン</source>
         <translation>已註冊引擎</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="273"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="276"/>
         <source>ファイルの選択</source>
         <translation>選擇檔案</translation>
     </message>
@@ -5206,37 +5262,48 @@
         <translation type="vanished">所選檔案不是可執行的引擎：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="346"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="349"/>
         <source>実行ファイルの場所をコピーしました。</source>
         <translation>已複製執行檔路徑。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="359"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="362"/>
         <source>%1 の実行ファイルの選択</source>
         <translation>選擇 %1 的執行檔</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="379"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="472"/>
+        <source>%1（内蔵）</source>
+        <translation>%1（內建）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="389"/>
         <source>%1件</source>
         <translation>%1 個</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="405"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="418"/>
         <source>登録中...</source>
         <translation>正在註冊...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="420"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="439"/>
         <source>エンジンの情報を取得しています…</source>
         <translation>正在取得引擎資訊…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="421"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="442"/>
+        <source>内蔵エンジンは登録せずにそのまま対局・検討・解析に使えます。「思考設定を開く…」で強さやスレッド数を変更できます。</source>
+        <translation>內建引擎無需登錄即可直接用於對局、研究和分析。點擊「開啟搜尋設定…」可變更棋力和執行緒數。</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="444"/>
         <source>実行ファイルをこの画面にドロップしても追加できます。</source>
         <translation>也可以將執行檔拖放到此視窗來新增。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="430"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="454"/>
         <source>エンジンが登録されていません。
 「追加…」でエンジンの実行ファイルを選ぶか、
 実行ファイルをこの画面にドロップしてください。</source>
@@ -5250,12 +5317,17 @@
 請按「新增…」選擇引擎執行檔，或將執行檔拖放到此視窗。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="432"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="456"/>
         <source>左の一覧からエンジンを選んでください。</source>
         <translation>請從左側清單中選擇引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="445"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="473"/>
+        <source>%1 %2（内蔵）</source>
+        <translation>%1 %2（內建）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="478"/>
         <source>作者&#x3000;%1</source>
         <translation>作者&#x3000;%1</translation>
     </message>
@@ -5268,9 +5340,9 @@
         <translation type="vanished">選擇引擎後按一下「設定」進行設定，或按兩下引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="299"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="314"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="398"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="302"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="317"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="411"/>
         <source>エラー</source>
         <translation>錯誤</translation>
     </message>
@@ -5279,8 +5351,8 @@
         <translation type="vanished">引擎 %1 已新增。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="299"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="314"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="302"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="317"/>
         <source>将棋エンジンを1つ選択してください。</source>
         <translation>請選擇一個將棋引擎。</translation>
     </message>
@@ -5311,13 +5383,13 @@
     </message>
     <message>
         <location filename="../../src/engine/engineregistrationhandler.cpp" line="68"/>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="183"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="187"/>
         <source>エンジン %1 は既に追加されています。</source>
         <translation>引擎 %1 已新增。</translation>
     </message>
     <message>
         <location filename="../../src/engine/engineregistrationhandler.cpp" line="72"/>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="177"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="181"/>
         <source>指定したファイルは実行可能なエンジンではありません: %1</source>
         <translation>所選檔案不是可執行的引擎：%1</translation>
     </message>
@@ -5332,17 +5404,17 @@
         <translation>引擎回應逾時</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="212"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="216"/>
         <source>USI_Hash option added.</source>
         <translation>已新增 USI_Hash 選項。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="226"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="230"/>
         <source>オプション行の形式が無効です。</source>
         <translation>選項行格式無效。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineregistrationhandler.cpp" line="239"/>
+        <location filename="../../src/engine/engineregistrationhandler.cpp" line="243"/>
         <source>重複したエンジンオプションが見つかりました。</source>
         <translation>發現重複的引擎選項。</translation>
     </message>
@@ -5543,6 +5615,11 @@
     <message>
         <source>将棋エンジンが選択されていません。</source>
         <translation type="vanished">尚未選擇將棋引擎。</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/engineselector.cpp" line="67"/>
+        <source>%1（内蔵）</source>
+        <translation>%1（內建）</translation>
     </message>
 </context>
 <context>
@@ -20094,28 +20171,28 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>TsumeshogiGeneratorSettingsPanel</name>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="69"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="71"/>
         <source>エンジン設定</source>
         <translation>引擎設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="72"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="74"/>
         <source>エンジン:</source>
         <translation>引擎：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="80"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="82"/>
         <source>設定...</source>
         <translation>設定...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="84"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="532"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="86"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="534"/>
         <source>最短手順を返す詰将棋エンジンを使用してください。</source>
         <translation>請使用已設定為傳回最短解法的詰棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="91"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="93"/>
         <source>エンジン設定・採択条件について</source>
         <translation>關於引擎設定與接受條件</translation>
     </message>
@@ -20124,7 +20201,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">注意：請設定引擎以傳回最短手順（KomoringHeights：PostSearchLevel = MinLength）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="101"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="103"/>
         <source>主手順の攻手が一意な局面だけを出力します（成・不成も区別）。玉方が早く詰む変化での別の詰め方は許容し、判定不能の局面は出力しません。</source>
         <translation>僅輸出主線每一步進攻著法均唯一的局面（成與不成視為不同著法）。允許在更短手數將死的變化中存在餘詰；無法確定的局面會被排除。</translation>
     </message>
@@ -20133,22 +20210,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">「從將死局面逆推／編輯」方式從將死形或種子局面透過逆推、變異與餘詰修復培育長手數局面，支援全單子移除嚴格證明以及中斷點儲存與續傳。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="112"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="114"/>
         <source>生成設定</source>
         <translation>生成設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="117"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="119"/>
         <source>生成方式:</source>
         <translation>產生方式：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="120"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="122"/>
         <source>ランダム配置</source>
         <translation>隨機布子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="121"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="123"/>
         <source>詰み局面から逆算・編集（長手数向け）</source>
         <translation>從將死局面逆推／編輯（長手數）</translation>
     </message>
@@ -20157,211 +20234,211 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">短手數請選擇「隨機布子」，15手以上的長手數詰將棋或需要中斷點儲存／續傳時請選擇「從將死局面逆推／編輯」。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="145"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="147"/>
         <source>最終手の複数解を許容する</source>
         <translation>允許最後一手有多種將死著法</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="148"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="150"/>
         <source>オンにすると、主手順の最終手に複数の詰手があっても採択します（1手詰の初手は除く）。オフにすると最終手も一意な局面だけを出力します。</source>
         <translation>啟用後，即使主線最後一手有多種將死著法，也會接受該局面（但一手詰的首手除外）。關閉後，最後一手也必須唯一。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="151"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="153"/>
         <source>既定値に戻す</source>
         <translation>恢復預設值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="153"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="155"/>
         <source>生成設定を既定値に戻します。</source>
         <translation>恢復預設生成設定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="167"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="169"/>
         <source> 手詰</source>
         <translation>手詰</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="168"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
         <source>目標手数:</source>
         <translation>目標手數：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="178"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="183"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="176"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="180"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="185"/>
         <source> 枚</source>
         <comment>1 のとき</comment>
         <translation> 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="170"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="178"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="183"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="176"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="180"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="185"/>
         <source> 枚</source>
         <translation> 枚</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="171"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="173"/>
         <source>攻方の盤上の駒と持駒の合計枚数の上限です。</source>
         <translation>進攻方盤上棋子與持駒的總數上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="172"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="181"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="174"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="183"/>
         <source>攻め駒上限:</source>
         <translation>進攻棋子上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="175"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="177"/>
         <source>玉を除く、玉方の盤上の駒の枚数の上限です。</source>
         <translation>防守方盤上棋子的數量上限，不含玉將。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="176"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="186"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="178"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="188"/>
         <source>守り駒上限:</source>
         <translation>防守棋子上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="180"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="182"/>
         <source>逆算・編集モードでの攻方駒（盤上＋持駒）の上限です。</source>
         <translation>逆推／編輯模式下攻方棋子（盤面＋持駒）的數量上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="185"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="187"/>
         <source>逆算・編集モードでの玉方盤上駒（玉除く）の上限です。</source>
         <translation>逆推／編輯模式下玉方盤面棋子（不含玉）的數量上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="190"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="192"/>
         <source>各手数層に保持する有望局面の最大数です。大きいほど多様性が増します。</source>
         <translation>每個手數層保留的有望局面最大數量。越大則多樣性越高。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="191"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
         <source>ビーム幅:</source>
         <translation>束寬：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="195"/>
         <source> 段</source>
         <comment>1 のとき</comment>
         <translation> 輪</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="193"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="195"/>
         <source> 段</source>
         <translation> 輪</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="196"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="198"/>
         <source>接合と厳密証明を何段繰り返すか（1段で直接届かない目標手数へ段階的に伸ばせます）。</source>
         <translation>重複執行拼接與嚴格證明的輪數（可分階段延伸至單輪無法直接達到的目標手數）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="197"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
         <source>反復段数:</source>
         <translation>迭代輪數：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="201"/>
         <source> 局面</source>
         <comment>1 のとき</comment>
-        <translation> 個局面</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="199"/>
-        <source> 局面</source>
         <translation> 個局面</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="201"/>
+        <source> 局面</source>
+        <translation> 個局面</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="203"/>
         <source>無制限</source>
         <translation>不限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="202"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="204"/>
         <source>採択した局面がこの件数に達すると終了します。0 は停止するまで生成を続けます。</source>
         <translation>達到此接受局面數後結束。設為 0 則持續生成，直到手動停止。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="203"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="205"/>
         <source>生成上限:</source>
         <translation>局面數上限：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="205"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="576"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="207"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="578"/>
         <source>探索時間/局面:</source>
         <translation>每局面搜尋時間：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="207"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="221"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="209"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="223"/>
         <source> 秒</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="211"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="213"/>
         <source> マス（玉中心）</source>
         <comment>1 のとき</comment>
         <translation> 格（距玉將）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="211"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="213"/>
         <source> マス（玉中心）</source>
         <translation> 格（距玉將）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="212"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="214"/>
         <source>配置範囲:</source>
         <translation>放置範圍：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="216"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="218"/>
         <source>1回の展開で逆算・盤面変異から作る候補局面数です。</source>
         <translation>每次展開透過逆推和盤面變異產生的候選局面數量。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="217"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="219"/>
         <source>分岐数:</source>
         <translation>分支數：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="222"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="224"/>
         <source>1候補の厳密証明と全1枚除去トリミングに使える最大時間です。</source>
         <translation>單個候選局面用於嚴格證明和全單子移除修剪的最大時間預算。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="223"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="225"/>
         <source>検証予算:</source>
         <translation>驗證預算：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="235"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="237"/>
         <source>駒余りを禁止する</source>
         <translation>禁止餘子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="238"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="240"/>
         <source>オンにすると、全最長応手および最終手で攻方持駒が0枚になる局面だけを採択します。</source>
         <translation>啟用後，僅採納在所有最長應手和最終手中攻方持駒為0枚的局面。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="240"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="242"/>
         <source>類似作を除外する</source>
         <translation>排除相似作品</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="243"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="245"/>
         <source>オンにすると、平行移動・左右反転・中間手順1手違いの類似作を除外します。</source>
         <translation>啟用後，排除平移、左右鏡像以及中間著法僅差1手的相似作品。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="245"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="247"/>
         <source>駒効率を優先する</source>
         <translation>優先棋子效率</translation>
     </message>
@@ -20370,64 +20447,64 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">啟用後，優先拼接減少持駒消耗的高棋子效率手順。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="268"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="270"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
         <source>未指定（0手詰み局面から自動生成）</source>
         <translation>未指定（從0手將死局面自動產生）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="432"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="454"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="434"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="456"/>
         <source>内蔵詰み探索（df-pn）</source>
         <translation>內建將死搜尋（df-pn）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="528"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="530"/>
         <source>手順接合モードでは内蔵詰み探索（df-pn）を使用して厳密証明します。</source>
         <translation>手順拼接模式使用內建將死搜尋（df-pn）進行嚴格證明。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="530"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="532"/>
         <source>内蔵詰み探索（df-pn）を使用します。外部エンジンなしですぐに生成できます。</source>
         <translation>使用內建將死搜尋（df-pn）。無需外部引擎即可立即產生。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
         <source>種問題集ファイル（必須）:</source>
         <translation>種子題集檔案（必填）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
         <source>手順付き問題集（SFEN moves ...）を指定</source>
         <translation>請指定帶解法的題集（SFEN moves ...）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="563"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="565"/>
         <source>手順接合の土台となる手順付き問題集ファイル（SFEN moves ... 形式）を指定します。</source>
         <translation>指定作為手順拼接基礎的帶解法題集檔案（SFEN moves ... 格式）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="564"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="566"/>
         <source>成長の出発点となる種局面ファイルです（SFEN または SFEN moves ...）。手順付きの行は自動的にエクソン辞書にも登録されます。</source>
         <translation>作為培育起點的種子局面檔案（SFEN 或 SFEN moves ...）。帶解法的行也會自動註冊到外顯子詞典中。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="567"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="569"/>
         <source>未指定（種局面の手順付き行を部品辞書に利用）</source>
         <translation>未指定（使用種子檔案中帶解法的行作為部件詞典）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="570"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="572"/>
         <source>検証時間/問:</source>
         <translation>驗證時間/查詢：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="571"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="573"/>
         <source>手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。</source>
         <translation>手順拼接後的嚴格證明與多餘棋子檢查中，內建 df-pn 單次查詢的時間上限。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="259"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="261"/>
         <source>参照...</source>
         <translation>瀏覽...</translation>
     </message>
@@ -20437,7 +20514,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>內建將死搜尋（無需外部引擎）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="99"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="101"/>
         <source>※ 外部エンジンを使う場合は最短手順を返す設定にしてください（KomoringHeights の場合: PostSearchLevel = MinLength）。外部エンジン未登録でも内蔵詰み探索（df-pn）で生成できます。</source>
         <translation>注意：使用外部引擎時請設定為回傳最短手順（KomoringHeights：PostSearchLevel = MinLength）。即使未註冊外部引擎，也可使用內建將死搜尋（df-pn）產生。</translation>
     </message>
@@ -20446,79 +20523,79 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">「從將死局面逆推／編輯」透過逆推、變異與餘詰修復培育長手數；「手順拼接（外顯子拼接）」組合現有帶解法的題集，並用內建將死搜尋產生經過嚴格證明的長手數題目。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="122"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="124"/>
         <source>手順接合（エクソン接合・長手数向け）</source>
         <translation>手順拼接（外顯子拼接・長手數）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="124"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="126"/>
         <source>短手数向けは「ランダム配置」、0手または種局面から育てる場合は「詰み局面から逆算・編集」、既存の手順付き問題集を組み合わせて長手数を生成する場合は「手順接合（エクソン接合）」を選んでください。</source>
         <translation>短手數請選擇「隨機布子」，從0手或種子局面培育請選擇「從將死局面逆推／編輯」，組合現有帶解法的題集產生長手數請選擇「手順拼接（外顯子拼接）」。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="248"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="250"/>
         <source>オンにすると、持ち駒の消費を抑えた高駒効率（ゼロロス）な手順の育成・接合を優先します。</source>
         <translation>啟用後，優先培育和拼接減少持駒消耗的高棋子效率（零損耗）手順。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="260"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="262"/>
         <source>クリア</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="274"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="559"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="276"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="561"/>
         <source>種局面ファイル（任意）:</source>
         <translation>種子局面檔案（選填）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="279"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="281"/>
         <source>ドナー問題集ファイルを選択</source>
         <translation>選擇供體題集檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="282"/>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="566"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="284"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="568"/>
         <source>未指定（種問題集を部品辞書として共用）</source>
         <translation>未指定（共用種子題集作為部件詞典）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="283"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="285"/>
         <source>接合用の部品（エクソン）を抽出する手順付き問題集ファイルです。未指定なら種問題集から抽出します。</source>
         <translation>用於提取拼接部件（外顯子）的帶解法題集檔案。未指定時將從種子題集提取。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="290"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="292"/>
         <source>ドナー問題集（任意）:</source>
         <translation>供體題集（選填）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="296"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="298"/>
         <source>未指定（既出の除外ファイルを使わない）</source>
         <translation>未指定（不使用排除檔案）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="297"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="299"/>
         <source>既存の詰将棋問題集などを指定すると、収録済みの局面や類似手順を除外して新作を生成します。</source>
         <translation>指定現有的詰棋題集後，將在產生新題時排除已收錄的局面與相似手順。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="304"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="306"/>
         <source>除外ファイル（任意）:</source>
         <translation>排除檔案（選填）：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="312"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="314"/>
         <source>未指定（途中保存しない）</source>
         <translation>未指定（不儲存檢查點）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="319"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="321"/>
         <source>途中保存から再開</source>
         <translation>從檢查點繼續</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="322"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="324"/>
         <source>チェックポイント（任意）:</source>
         <translation>檢查點（選填）：</translation>
     </message>
@@ -20535,52 +20612,52 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">無法開啟排除檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="573"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="575"/>
         <source>探索時間/手:</source>
         <translation>搜尋時間/步：</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="574"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="576"/>
         <source>逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。</source>
         <translation>逆推成長階段檢查每個局面的時間上限（嚴格驗證時自動延長至最多3倍）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="577"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="579"/>
         <source>候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。</source>
         <translation>每次將死搜尋及完整餘詰檢查的時限，包括移除棋子後的檢查。超出驗證時限的局面會被排除。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="265"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="267"/>
         <source>種局面ファイルを選択</source>
         <translation>選擇種子局面檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="103"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="105"/>
         <source>「詰み局面から逆算・編集」は逆算・変異・余詰修復で長手数を育て、手順付きの種局面やドナー問題集を指定すると De Bruijn エクソン接合・CFG 中割りも自動で併用します。「手順接合（エクソン接合）」は既存の手順付き問題集を組み合わせて内蔵詰み探索で厳密証明済みの長手数を生成します。</source>
         <translation>「從將死局面逆推／編輯」透過逆推、變異與餘詰修復培育長手數；若指定帶解法的種子局面或供體題集，還會自動結合 De Bruijn 外顯子拼接與 CFG 中綴拼接。「手順拼接（外顯子拼接）」組合現有帶解法的題集，並用內建將死搜尋產生經過嚴格證明的長手數題目。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="261"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="263"/>
         <source>テキストファイル (*.txt *.sfen);;すべてのファイル (*)</source>
         <translation>文字檔案 (*.txt *.sfen);;所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="293"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="295"/>
         <source>除外ファイルを選択</source>
         <translation>選擇排除檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="307"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="309"/>
         <source>再開するチェックポイントファイルを選択</source>
         <translation>選擇要繼續的檢查點檔案</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="262"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="264"/>
         <source>JSON ファイル (*.json);;すべてのファイル (*)</source>
         <translation>JSON 檔案 (*.json);;所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="308"/>
+        <location filename="../../src/dialogs/tsumeshogigeneratorsettingspanel.cpp" line="310"/>
         <source>チェックポイントの保存先を選択</source>
         <translation>選擇檢查點儲存位置</translation>
     </message>

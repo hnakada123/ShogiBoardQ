@@ -2,6 +2,7 @@
 /// @brief エンジン設定変更ダイアログクラスの実装
 
 #include "changeenginesettingsdialog.h"
+#include "builtinengines.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "enginerecommendationpanel.h"
@@ -113,6 +114,12 @@ void ChangeEngineSettingsDialog::createOptionWidgets()
 {
     // 設定画面の上部にエンジン名と作者名を表示する。
     QString headerText = m_optionHandler->engineName();
+    if (BuiltinEngines::isBuiltinName(headerText)) {
+        const QString version = BuiltinEngines::hayanagiVersion();
+        headerText = version.isEmpty()
+            ? tr("%1（内蔵）").arg(headerText)
+            : tr("%1 %2（内蔵）").arg(headerText, version);
+    }
     if (!m_optionHandler->engineAuthor().isEmpty()) {
         headerText += tr("\n作者: %1").arg(m_optionHandler->engineAuthor());
     }

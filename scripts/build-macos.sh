@@ -38,6 +38,9 @@ HAYANAGI_EXE="${BUILD_DIR}/Hayanagi/hayanagi"
 # Hayanagi の定跡（ビルド時に hayanagi の横の book/ にコピーされる）
 HAYANAGI_BOOK="${BUILD_DIR}/Hayanagi/book/hayanagi_book.db"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
+# 内蔵 USI エンジン Hayanagi（CMake がバンドルの Contents/MacOS と Contents/Resources/Hayanagi/book に置く）
+BUNDLED_HAYANAGI_EXE="${APP_BUNDLE}/Contents/MacOS/hayanagi"
+BUNDLED_HAYANAGI_BOOK="${APP_BUNDLE}/Contents/Resources/Hayanagi/book/hayanagi_book.db"
 # P2P対局の通信プロセス（Rust。CMake が cargo でビルドしてバンドルの Contents/MacOS に置く）
 PEER_NAME="shogiboardq-peer"
 PEER_EXE="${APP_BUNDLE}/Contents/MacOS/${PEER_NAME}"
@@ -330,6 +333,15 @@ if [[ -z "$BINARY_MINOS" \
 fi
 info "最小 macOS: ${BINARY_MINOS}"
 
+# 内蔵 USI エンジン Hayanagi（アプリが Contents/MacOS から起動し、定跡は Contents/Resources/Hayanagi/book から読む）
+[[ -x "$BUNDLED_HAYANAGI_EXE" ]] || die "バンドル内の Hayanagi が見つかりません: $BUNDLED_HAYANAGI_EXE"
+[[ -f "$BUNDLED_HAYANAGI_BOOK" ]] || die "バンドル内の Hayanagi 定跡が見つかりません: $BUNDLED_HAYANAGI_BOOK"
+BUNDLED_HAYANAGI_MINOS=$(vtool -show-build "$BUNDLED_HAYANAGI_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
+if [[ "$(normalize_version "${BUNDLED_HAYANAGI_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
+    die "バンドル内 Hayanagi の最小 macOS が ${BUNDLED_HAYANAGI_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
+fi
+info "内蔵 Hayanagi: $("$BUNDLED_HAYANAGI_EXE" --version)（最小 macOS ${BUNDLED_HAYANAGI_MINOS}）"
+
 # P2P対局の通信プロセス（アプリが Contents/MacOS から起動する）。最小 macOS はアプリと同じにしてある
 if [[ "$ENABLE_P2P" = true ]]; then
     [[ -x "$PEER_EXE" ]] || die "P2P対局の通信プロセス ${PEER_EXE} が見つかりません。"
@@ -484,19 +496,23 @@ if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
     CODESIGN_ARGS+=(--options runtime --timestamp)
 fi
 
-# P2P対局の通信プロセスは、バンドルより先に単独で署名する（アプリとは別の実行ファイルとして起動され、
+# P2P対局の通信プロセスと内蔵 Hayanagi は、バンドルより先に単独で署名する（アプリとは別の実行ファイルとして起動され、
 # 公証では Hardened Runtime とタイムスタンプ付きの署名が要る）。権限（entitlements）は付けない
+HELPER_SIGN_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
+if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
+    HELPER_SIGN_ARGS+=(--options runtime --timestamp)
+fi
+strip -x "$BUNDLED_HAYANAGI_EXE"
+codesign "${HELPER_SIGN_ARGS[@]}" "$BUNDLED_HAYANAGI_EXE"
 if [[ "$ENABLE_P2P" = true ]]; then
-    PEER_SIGN_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
-    if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
-        PEER_SIGN_ARGS+=(--options runtime --timestamp)
-    fi
-    codesign "${PEER_SIGN_ARGS[@]}" "$PEER_EXE"
+    codesign "${HELPER_SIGN_ARGS[@]}" "$PEER_EXE"
 fi
 
 codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" \
     || die "コード署名の検証に失敗しました。"
+codesign --verify --strict "$BUNDLED_HAYANAGI_EXE" || die "内蔵 Hayanagi のコード署名の検証に失敗しました。"
+"$BUNDLED_HAYANAGI_EXE" --version >/dev/null || die "署名した内蔵 Hayanagi を起動できません。"
 if [[ "$ENABLE_P2P" = true ]]; then
     codesign --verify --strict "$PEER_EXE" || die "通信プロセスのコード署名の検証に失敗しました。"
     "$PEER_EXE" --version >/dev/null || die "署名した通信プロセスを起動できません。"

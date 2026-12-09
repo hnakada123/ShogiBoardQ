@@ -11,6 +11,8 @@ QHash<QString, QString> EngineOptionDescriptions::s_yaneuraouDescriptions;
 QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_yaneuraouCategories;
 QHash<QString, QString> EngineOptionDescriptions::s_gikouDescriptions;
 QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_gikouCategories;
+QHash<QString, QString> EngineOptionDescriptions::s_hayanagiDescriptions;
+QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_hayanagiCategories;
 bool EngineOptionDescriptions::s_initialized = false;
 
 // ============================================================
@@ -28,6 +30,11 @@ bool EngineOptionDescriptions::isGikouEngine(const QString& engineName)
 {
     return engineName.contains(QStringLiteral("Gikou"), Qt::CaseInsensitive) ||
            engineName.contains(QStringLiteral("技巧"), Qt::CaseInsensitive);
+}
+
+bool EngineOptionDescriptions::isHayanagiEngine(const QString& engineName)
+{
+    return engineName.contains(QStringLiteral("Hayanagi"), Qt::CaseInsensitive);
 }
 
 // ============================================================
@@ -49,6 +56,10 @@ QString EngineOptionDescriptions::description(const QString& engineName, const Q
         return s_gikouDescriptions.value(optionName, QString());
     }
 
+    if (isHayanagiEngine(engineName)) {
+        return s_hayanagiDescriptions.value(optionName, QString());
+    }
+
     return QString();
 }
 
@@ -65,6 +76,10 @@ EngineOptionCategory EngineOptionDescriptions::category(const QString& engineNam
 
     if (isGikouEngine(engineName)) {
         return s_gikouCategories.value(optionName, EngineOptionCategory::Other);
+    }
+
+    if (isHayanagiEngine(engineName)) {
+        return s_hayanagiCategories.value(optionName, EngineOptionCategory::Other);
     }
 
     return EngineOptionCategory::Other;
@@ -286,6 +301,31 @@ void EngineOptionDescriptions::initializeDescriptions()
 
     s_gikouDescriptions["DrawScore"] = tr(
         "千日手の評価値");
+
+    // --- Hayanagi ---
+
+    s_hayanagiDescriptions["Threads"] = tr("探索に使用するスレッド数");
+    s_hayanagiDescriptions["USI_Hash"] = tr("置換表サイズ(MB)");
+    s_hayanagiDescriptions["Hash"] = tr("置換表サイズ(MB)");
+    s_hayanagiDescriptions["MultiPV"] = tr("出力する候補手の数");
+    s_hayanagiDescriptions["USI_Ponder"] = tr("相手の手番中の先読み");
+    s_hayanagiDescriptions["USI_LimitStrength"] = tr("強さ制限の有効化");
+    s_hayanagiDescriptions["USI_Strength"] = tr("強さレベル（-15〜6。大きいほど強い）");
+    s_hayanagiDescriptions["USI_AnalyseMode"] = tr("検討・解析モードの有効化");
+    s_hayanagiDescriptions["USI_ShowCurrLine"] = tr("現在探索中の読み筋の出力");
+    s_hayanagiDescriptions["USI_ShowRefutations"] = tr("反証手の出力");
+    s_hayanagiDescriptions["GenerateAllLegalMoves"] = tr("すべての合法手の生成");
+    s_hayanagiDescriptions["TsumeMode"] = tr("詰将棋モードの有効化");
+    s_hayanagiDescriptions["MinimumThinkingTime"] = tr("最小思考時間(ミリ秒)");
+    s_hayanagiDescriptions["NetworkDelay"] = tr("通信遅延補正(ミリ秒)");
+    s_hayanagiDescriptions["NetworkDelay2"] = tr("秒読み時の最大遅延補正(ミリ秒)");
+    s_hayanagiDescriptions["SlowMover"] = tr("序盤の時間配分調整(100が標準)");
+    s_hayanagiDescriptions["USI_OwnBook"] = tr("エンジン内蔵定跡の使用");
+    s_hayanagiDescriptions["BookDir"] = tr("定跡フォルダのパス");
+    s_hayanagiDescriptions["BookFile"] = tr("使用する定跡ファイル");
+    s_hayanagiDescriptions["EnteringKingRule"] = tr("入玉時の勝敗判定ルール");
+    s_hayanagiDescriptions["MaxMovesToDraw"] = tr("引き分けとなる手数(0で無効)");
+    s_hayanagiDescriptions["ResignValue"] = tr("投了する評価値");
 }
 
 // ============================================================
@@ -368,6 +408,34 @@ void EngineOptionDescriptions::initializeCategories()
     // --- Gikou: 対局ルール ---
     s_gikouCategories["ResignScore"] = EngineOptionCategory::GameRule;
     s_gikouCategories["DrawScore"] = EngineOptionCategory::GameRule;
+
+    // --- Hayanagi ---
+    s_hayanagiCategories["Threads"] = EngineOptionCategory::Basic;
+    s_hayanagiCategories["USI_Hash"] = EngineOptionCategory::Basic;
+    s_hayanagiCategories["Hash"] = EngineOptionCategory::Basic;
+    s_hayanagiCategories["MultiPV"] = EngineOptionCategory::Basic;
+    s_hayanagiCategories["USI_LimitStrength"] = EngineOptionCategory::Basic;
+    s_hayanagiCategories["USI_Strength"] = EngineOptionCategory::Basic;
+
+    s_hayanagiCategories["USI_Ponder"] = EngineOptionCategory::Thinking;
+    s_hayanagiCategories["USI_AnalyseMode"] = EngineOptionCategory::Thinking;
+    s_hayanagiCategories["USI_ShowCurrLine"] = EngineOptionCategory::Thinking;
+    s_hayanagiCategories["USI_ShowRefutations"] = EngineOptionCategory::Thinking;
+    s_hayanagiCategories["GenerateAllLegalMoves"] = EngineOptionCategory::Thinking;
+    s_hayanagiCategories["TsumeMode"] = EngineOptionCategory::Thinking;
+
+    s_hayanagiCategories["MinimumThinkingTime"] = EngineOptionCategory::TimeControl;
+    s_hayanagiCategories["NetworkDelay"] = EngineOptionCategory::TimeControl;
+    s_hayanagiCategories["NetworkDelay2"] = EngineOptionCategory::TimeControl;
+    s_hayanagiCategories["SlowMover"] = EngineOptionCategory::TimeControl;
+
+    s_hayanagiCategories["USI_OwnBook"] = EngineOptionCategory::Book;
+    s_hayanagiCategories["BookDir"] = EngineOptionCategory::Book;
+    s_hayanagiCategories["BookFile"] = EngineOptionCategory::Book;
+
+    s_hayanagiCategories["EnteringKingRule"] = EngineOptionCategory::GameRule;
+    s_hayanagiCategories["MaxMovesToDraw"] = EngineOptionCategory::GameRule;
+    s_hayanagiCategories["ResignValue"] = EngineOptionCategory::GameRule;
 
     s_initialized = true;
 }
