@@ -4,9 +4,12 @@
 #include <QtTest>
 
 #include "appactivitystate.h"
+#include "aperybookcodec.h"
 #include "boardinteractioncontroller.h"
 #include "boardmovecontroller.h"
 #include "branchtreeeditcontroller.h"
+#include "enginemovevalidator.h"
+#include "gamechannel.h"
 #include "gamechannels.h"
 #include "gameboard.h"
 #include "josekibook.h"
@@ -20,6 +23,7 @@
 #include "kifubranchtree.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
+#include "notificationpresenter.h"
 #include "operationpolicy.h"
 #include "sfenutils.h"
 #include "shogiposition.h"
@@ -27,10 +31,21 @@
 
 #include <QAction>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QGraphicsScene>
+#include <QLabel>
 #include <QMainWindow>
+#include <QMenu>
+#include <QPushButton>
 #include <QScrollArea>
+#include <QSpinBox>
+#include <QStandardPaths>
+#include <QtEndian>
+
+#include <algorithm>
+#include <deque>
+#include <memory>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 
@@ -54,6 +69,62 @@ QString sfenAfterMoves(const QString &startSfen, const QStringList &moves)
     QString sfen = startSfen;
     for (const QString &m : moves) sfen = Position::sfenAfter(sfen, m);
     return sfen;
+}
+
+struct AperyRecordSpec {
+    quint64 key = 0;
+    quint16 move16 = 0;
+    quint16 count = 0;
+    qint32 score = 0;
+};
+
+QByteArray buildAperyBinBytes(QList<AperyRecordSpec> records)
+{
+    std::stable_sort(records.begin(), records.end(), [](const AperyRecordSpec &a, const AperyRecordSpec &b) {
+        return a.key < b.key;
+    });
+    QByteArray out(records.size() * 16, Qt::Uninitialized);
+    for (qsizetype i = 0; i < records.size(); ++i) {
+        uchar *p = reinterpret_cast<uchar *>(out.data()) + i * 16;
+        qToLittleEndian<quint64>(records[i].key, p + 0);
+        qToLittleEndian<quint16>(records[i].move16, p + 8);
+        qToLittleEndian<quint16>(records[i].count, p + 10);
+        qToLittleEndian<qint32>(records[i].score, p + 12);
+    }
+    return out;
+}
+
+/// 対局中の人間手番 1 手先着手テスト用の最小フェイク対局窓口
+class FakeLocalChannel final : public GameChannel
+{
+public:
+    MoveResult playMove(const UsiMove &move) override
+    {
+        playedMoves.append(move.toString());
+        return MoveResult::Played;
+    }
+    void resign() override {}
+    void breakOff() override {}
+    void moveNow() override {}
+    bool isInProgress() const override { return inProgress; }
+    bool isHumanToMove() const override { return humanToMove; }
+    bool canResign() const override { return humanToMove; }
+    Turn sideToMove() const override { return Turn::Black; }
+    bool acceptsDeclaration() const override { return false; }
+    std::optional<NyugyokuJudgement::Result> declareNyugyoku() override { return std::nullopt; }
+    bool hasHumanPlayer() const override { return true; }
+
+    bool inProgress = true;
+    bool humanToMove = true;
+    QStringList playedMoves;
+};
+
+QAction *findMenuActionContaining(QMenu &menu, const QString &needle)
+{
+    for (QAction *action : menu.actions()) {
+        if (action->text().contains(needle)) return action;
+    }
+    return nullptr;
 }
 
 } // namespace
@@ -88,6 +159,11 @@ private:
     }
 
 private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+    }
+
     /// 合流検出と明示展開、および循環（千日手ループ）の安全な停止
     void build_transpositionsAndCycles()
     {
@@ -462,6 +538,340 @@ private slots:
         // 定跡表示停止時はツリーが空表示になる
         displayAction.setChecked(false);
         QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().isEmpty());
+    }
+
+    /// 巨大擬似定跡（1,500局面・10,000手超）でもノード上限500で安全・高速に打ち切れること
+    void build_largeSyntheticBookStressAndCap()
+    {
+        JosekiBook book;
+        struct Frame {
+            Position pos;
+            int depth = 0;
+        };
+        std::deque<Frame> queue;
+        queue.push_back(Frame{Position::hirate(), 0});
+        QSet<QString> visited;
+        visited.insert(Position::hirate().positionKey());
+        int totalMoves = 0;
+
+        while (!queue.empty() && visited.size() < 2200) {
+            const Frame cur = std::move(queue.front());
+            queue.pop_front();
+            const QString sfen = cur.pos.toSfen();
+            const QList<UsiMove> legals = EngineMoveValidator::legalMoves(cur.pos, cur.pos.sideToMove());
+            const int branchCap = qMin(static_cast<int>(legals.size()), 8);
+            for (int i = 0; i < branchCap; ++i) {
+                const UsiMove &mv = legals.at(i);
+                book.putMove(sfen, makeMove(mv.toString(), 100 - i * 5, 10 - i));
+                ++totalMoves;
+                if (cur.depth < 4 && visited.size() < 2200) {
+                    Position next = cur.pos;
+                    if (next.apply(mv)) {
+                        const QString key = next.positionKey();
+                        if (!visited.contains(key)) {
+                            visited.insert(key);
+                            queue.push_back(Frame{std::move(next), cur.depth + 1});
+                        }
+                    }
+                }
+            }
+        }
+        QVERIFY2(book.positionCount() >= 1500, qPrintable(QString::number(book.positionCount())));
+        QVERIFY2(totalMoves >= 10000, qPrintable(QString::number(totalMoves)));
+
+        JosekiTree::Options opt;
+        opt.rootSfen = hirate();
+        opt.maxDepth = 8;
+        opt.maxMovesPerPosition = 8;
+        opt.maxNodes = 500;
+
+        QElapsedTimer timer;
+        timer.start();
+        const JosekiTree::Snapshot snap = JosekiTree::build(book, opt);
+        QVERIFY(snap.truncated);
+        QCOMPARE(snap.moveNodeCount(), 500);
+        // BFS のため深さ1の全8分岐が必ず残る
+        QCOMPARE(snap.nodes.constFirst().children.size(), 8);
+        QVERIFY2(timer.elapsed() < 2000, qPrintable(QStringLiteral("elapsed=%1ms").arg(timer.elapsed())));
+    }
+
+    /// P2P対局中の助言禁止ガード（allowsMoveAdvice==false）と対局中の自分手番1手先着手
+    void controller_p2pBlocksAdviceAndHumanTurnPlaysOnePly()
+    {
+        JosekiSettings::josekiTreeMaxDepth.set(6);
+        JosekiSettings::josekiTreeMinFrequency.set(0);
+        JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("advice_and_play.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, sampleBook()).success);
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        auto fakeChannel = std::make_unique<FakeLocalChannel>();
+        FakeLocalChannel *channelPtr = fakeChannel.get();
+        GameChannels channels(&activity, std::move(fakeChannel));
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        gameBoard.newGame(hirate());
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        controller.attachDock(dock);
+        mainWindow.show();
+        controller.showAndRaiseDock();
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
+
+        // 1) P2P 対局中は allowsMoveAdvice == false のためツリーが空表示・制限ステータスになる
+        ActivityLease p2pLease = activity.begin(AppActivityState::Activity::DuringP2pGame, &mainWindow);
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().isEmpty());
+        auto *statusLabel = controller.treeWindow()->findChild<QLabel *>(QStringLiteral("josekiTreeStatus"));
+        QVERIFY(statusLabel != nullptr);
+        QCOMPARE(statusLabel->text(), QStringLiteral("表示制限中"));
+
+        // 待機へ戻るとツリーが復帰する
+        p2pLease.reset();
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
+
+        // 2) ローカル対局中の自分の手番: 1手先ノードのみ「この手を指す」で着手可能
+        ActivityLease gameLease = activity.begin(AppActivityState::Activity::DuringGame, &mainWindow);
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
+        const JosekiTree::Snapshot snap = controller.treeWindow()->treeView()->snapshot();
+        const int onePlyId = snap.findByPathKey(QStringLiteral("7g7f"));
+        const int twoPlyId = snap.findByPathKey(QStringLiteral("7g7f 3c3d"));
+        QVERIFY(onePlyId > 0);
+        QVERIFY(twoPlyId > 0);
+
+        auto *activateBtn = controller.treeWindow()->findChild<QPushButton *>(QStringLiteral("josekiTreeActivate"));
+        QVERIFY(activateBtn != nullptr);
+
+        controller.treeWindow()->treeView()->selectNode(onePlyId);
+        QVERIFY(activateBtn->isEnabled());
+        QCOMPARE(activateBtn->text(), QStringLiteral("この手を指す"));
+        emit controller.treeWindow()->treeView()->nodeActivated(onePlyId);
+        QCOMPARE(channelPtr->playedMoves, QStringList{QStringLiteral("7g7f")});
+
+        // 2手先ノードは対局中に移動・着手できず、通知のみ出てチャネルへは渡らない
+        NotificationPresenter::ScopedCapture capture;
+        controller.treeWindow()->treeView()->selectNode(twoPlyId);
+        QVERIFY(!activateBtn->isEnabled());
+        emit controller.treeWindow()->treeView()->nodeActivated(twoPlyId);
+        QCOMPARE(channelPtr->playedMoves.size(), 1);
+        QVERIFY(!capture.notices().isEmpty());
+    }
+
+    /// オンザフライ定跡の既定深さ自動切替（6→4→6復帰）と最小出現頻度フィルタ UI 連動
+    void controller_onTheFlyAutoDepthAndMinFrequencyFilter()
+    {
+        JosekiSettings::josekiTreeMaxDepth.set(6);
+        JosekiSettings::josekiTreeMinFrequency.set(0);
+        JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
+        JosekiSettings::josekiTreeMovesPerPosition.set(4);
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("normal.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, sampleBook()).success);
+
+        const QString s0 = hirate();
+        const QString s7g = Position::sfenAfter(s0, QStringLiteral("7g7f"));
+        const QList<AperyRecordSpec> specs = {
+            {*AperyBookCodec::hashFromSfen(s0), *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 120, 40},
+            {*AperyBookCodec::hashFromSfen(s0), *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 10, 20},
+            {*AperyBookCodec::hashFromSfen(s7g), *AperyBookCodec::encodeMove16(QStringLiteral("3c3d")), 90, -20},
+        };
+        const QString binPath = dir.filePath(QStringLiteral("on_the_fly.bin"));
+        {
+            QFile f(binPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(buildAperyBinBytes(specs)), specs.size() * 16);
+        }
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        controller.attachDock(dock);
+        mainWindow.show();
+        controller.showAndRaiseDock();
+
+        // 1) オンザフライ (.bin) 読込時に深さが 4 へ一時的に切り替わり、保存済み設定(6)は壊さない
+        bookSession.startLoad(binPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
+        QCOMPARE(controller.treeWindow()->filterSettings().maxDepth, JosekiTree::Options::kDefaultOnTheFlyMaxDepth);
+        QVERIFY(controller.treeWindow()->isDepthTemporarilyOverridden());
+        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 6);
+
+        // 他のフィルタ（分岐数）を変えても、保存済み深さ(6)は上書きされない
+        auto *movesSpin = controller.treeWindow()->findChild<QSpinBox *>(QStringLiteral("josekiTreeMovesPerPos"));
+        QVERIFY(movesSpin != nullptr);
+        movesSpin->setValue(5);
+        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 6);
+
+        // 2) 通常のメモリ読込定跡 (.db) へ切り替えると保存済み深さ(6)へ復帰する
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+        QTRY_COMPARE(controller.treeWindow()->filterSettings().maxDepth, 6);
+        QVERIFY(!controller.treeWindow()->isDepthTemporarilyOverridden());
+
+        // 3) 最小出現頻度スピンボックスで低頻度手（2g2f=30, 5g5f=10）が絞り込まれる
+        auto *minFreqSpin = controller.treeWindow()->findChild<QSpinBox *>(QStringLiteral("josekiTreeMinFreq"));
+        QVERIFY(minFreqSpin != nullptr);
+        minFreqSpin->setValue(40);
+        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().findByPathKey(QStringLiteral("7g7f")) > 0
+                    && controller.treeWindow()->treeView()->snapshot().findByPathKey(QStringLiteral("2g2f")) < 0);
+        QCOMPARE(JosekiSettings::josekiTreeMinFrequency(), 40);
+
+        minFreqSpin->setValue(0);
+        movesSpin->setValue(4);
+    }
+
+    /// 合流先ジャンプおよび右クリックメニューからの定跡手並べ替え操作
+    void controller_transpositionJumpAndContextBookEdits()
+    {
+        JosekiSettings::josekiTreeMaxDepth.set(6);
+        JosekiSettings::josekiTreeMinFrequency.set(0);
+        JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
+        JosekiSettings::josekiTreeSortOrder.set(static_cast<int>(JosekiTree::SortOrder::BookOrder));
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("ctx_edit.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, sampleBook()).success);
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        controller.attachDock(dock);
+        mainWindow.show();
+        controller.showAndRaiseDock();
+
+        JosekiTreeView *view = controller.treeWindow()->treeView();
+        QTRY_VERIFY(view->snapshot().transpositionCount >= 1);
+
+        // 1) 合流ノードの右クリックメニューから「合流先の局面へジャンプ」を実行
+        const JosekiTree::Snapshot snap = view->snapshot();
+        const int transId = snap.findByPathKey(QStringLiteral("2g2f 3c3d 7g7f"));
+        QVERIFY(transId > 0);
+        const JosekiTree::Node *transNode = snap.nodeAt(transId);
+        QVERIFY(transNode && transNode->isTransposition && transNode->transpositionTargetId > 0);
+        {
+            QMenu menu;
+            emit view->nodeContextMenuAboutToShow(transId, &menu);
+            QAction *jumpAct = findMenuActionContaining(menu, QStringLiteral("合流先の局面へジャンプ"));
+            QVERIFY(jumpAct != nullptr);
+            jumpAct->trigger();
+            QCOMPARE(view->selectedNodeId(), transNode->transpositionTargetId);
+        }
+
+        // 2) 右クリックメニューから「この手を先頭へ移動」を実行し定跡順が更新される
+        const int move2gId = snap.findByPathKey(QStringLiteral("2g2f"));
+        QVERIFY(move2gId > 0);
+        {
+            QMenu menu;
+            emit view->nodeContextMenuAboutToShow(move2gId, &menu);
+            QAction *topAct = findMenuActionContaining(menu, QStringLiteral("先頭へ移動"));
+            QVERIFY(topAct != nullptr);
+            topAct->trigger();
+        }
+        QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("2g2f"));
+        QTRY_COMPARE(view->snapshot().nodes.at(view->snapshot().nodes.constFirst().children.constFirst()).bookMove.move,
+                     QStringLiteral("2g2f"));
+
+        // 3) 右クリックメニューから「親局面を評価値順に並べる」を実行（7g7f が評価値+40 で先頭に戻る）
+        {
+            const int cur2gId = view->snapshot().findByPathKey(QStringLiteral("2g2f"));
+            QVERIFY(cur2gId > 0);
+            QMenu menu;
+            emit view->nodeContextMenuAboutToShow(cur2gId, &menu);
+            QAction *sortValAct = findMenuActionContaining(menu, QStringLiteral("評価値順に並べる"));
+            QVERIFY(sortValAct != nullptr);
+            sortValAct->trigger();
+        }
+        QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("7g7f"));
     }
 };
 

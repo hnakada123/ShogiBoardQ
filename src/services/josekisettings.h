@@ -168,10 +168,6 @@ inline const Setting<bool> josekiTreeEvalAccentEnabled{"JosekiTree/evalAccentEna
 /// 定跡ツリーのミニ盤面プレビューを表示するか（デフォルト: true）
 inline const Setting<bool> josekiTreePreviewVisible{"JosekiTree/previewVisible", true};
 
-/// 定跡ツリーのミニ盤面のマス幅（デフォルト: 34）
-inline const BoundedSetting<int> josekiTreePreviewSquareSize{"JosekiTree/previewSquareSize", 34,
-                                                              BoardSquareSize::kMin, BoardSquareSize::kMax};
-
 /// 定跡ツリーのミニ盤面を反転するか（デフォルト: false）
 inline const Setting<bool> josekiTreePreviewFlipped{"JosekiTree/previewFlipped", false};
 

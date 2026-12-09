@@ -383,6 +383,25 @@ void JosekiTreeWindowController::showEmptyState(const QString &message, const QS
     if (m_previewBoard) m_previewBoard->clearPosition();
 }
 
+void JosekiTreeWindowController::syncAutoDepthForBook()
+{
+    if (!m_window || !m_deps.book) return;
+    const bool readOnly = m_deps.book->isReadOnly();
+    const QString sourceKey = m_deps.book->filePath() + (readOnly ? QStringLiteral("|ro") : QStringLiteral("|rw"));
+    if (sourceKey == m_lastBookSourceKey) return;
+    m_lastBookSourceKey = sourceKey;
+
+    if (readOnly) {
+        // 巨大定跡のオンザフライ参照では初回展開を浅め（4手）に抑え、保存済みの既定深さは上書きしない
+        if (m_window->filterSettings().maxDepth > JosekiTree::Options::kDefaultOnTheFlyMaxDepth) {
+            m_window->setMaxDepth(JosekiTree::Options::kDefaultOnTheFlyMaxDepth, true);
+        }
+    } else if (m_window->isDepthTemporarilyOverridden()) {
+        // 通常のメモリ読込定跡へ戻したときは利用者の保存済み深さへ復帰する
+        m_window->setMaxDepth(JosekiSettings::josekiTreeMaxDepth(), false);
+    }
+}
+
 void JosekiTreeWindowController::startBuild()
 {
     if (!m_window) return;
@@ -399,10 +418,13 @@ void JosekiTreeWindowController::startBuild()
         return;
     }
     if (m_deps.book->isEmpty()) {
+        m_lastBookSourceKey.clear();
         showEmptyState(tr("定跡ファイルが開かれていません。\n定跡ウィンドウから定跡ファイル(.db / .ybb / .sbk / .bin)を開いてください。"),
                        tr("定跡未読込"));
         return;
     }
+
+    syncAutoDepthForBook();
 
     const RootSpec root = resolveRootSpec();
     const QString anchorKey = SfenUtils::normalizeSfenKey(root.sfen) + QLatin1Char('#') + QString::number(root.ply);
@@ -426,6 +448,7 @@ void JosekiTreeWindowController::startBuild()
     options.maxDepth = fs.maxDepth;
     options.maxMovesPerPosition = fs.maxMovesPerPosition;
     options.minRatioPercent = fs.minRatioPercent;
+    options.minFrequency = fs.minFrequency;
     options.maxNodes = fs.maxNodes;
     options.sortOrder = fs.sortOrder;
     // オンザフライ時は深さ上限葉での追加ディスク I/O を避け、クリック展開時に初めて参照する

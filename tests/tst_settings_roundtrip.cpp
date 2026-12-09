@@ -946,8 +946,6 @@ private slots:
         QCOMPARE(JosekiSettings::josekiTreeEvalAccentEnabled(), false);
         JosekiSettings::josekiTreePreviewVisible.set(false);
         QCOMPARE(JosekiSettings::josekiTreePreviewVisible(), false);
-        JosekiSettings::josekiTreePreviewSquareSize.set(44);
-        QCOMPARE(JosekiSettings::josekiTreePreviewSquareSize(), 44);
         JosekiSettings::josekiTreePreviewFlipped.set(true);
         QCOMPARE(JosekiSettings::josekiTreePreviewFlipped(), true);
         const QByteArray splitter("splitter-bytes");

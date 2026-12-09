@@ -126,6 +126,7 @@ private:
     bool isDisplayEnabled() const;
     RootSpec resolveRootSpec() const;
     void updateBreadcrumbs();
+    void syncAutoDepthForBook();
     void startBuild();
     void showEmptyState(const QString &message, const QString &status);
     QString buildStatusText(const JosekiTree::Snapshot &snapshot) const;
@@ -165,6 +166,7 @@ private:
     int m_pinnedKifuNodeId = -1;
 
     // オンデマンド展開状態（ルートが変わるとリセット）
+    QString m_lastBookSourceKey;
     QString m_expansionAnchorKey;
     QHash<QString, int> m_extraDepthByPath;
     QSet<QString> m_showAllMovesPaths;

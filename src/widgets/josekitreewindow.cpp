@@ -154,6 +154,14 @@ void JosekiTreeWindow::addFilterControls(QWidget *toolbar, QLayout *flow)
     m_minRatioSpin->setToolTip(tr("出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）"));
     flow->addWidget(makeLabeledPair(tr("比率:"), m_minRatioSpin, toolbar));
 
+    m_minFreqSpin = new QSpinBox(toolbar);
+    m_minFreqSpin->setObjectName(QStringLiteral("josekiTreeMinFreq"));
+    m_minFreqSpin->setRange(0, JosekiSettings::josekiTreeMinFrequency.maximum());
+    m_minFreqSpin->setSpecialValueText(tr("なし"));
+    m_minFreqSpin->setMaximumWidth(80);
+    m_minFreqSpin->setToolTip(tr("出現頻度がこの値未満の手を省略します（0で制限なし）"));
+    flow->addWidget(makeLabeledPair(tr("頻度:"), m_minFreqSpin, toolbar));
+
     m_maxNodesSpin = new QSpinBox(toolbar);
     m_maxNodesSpin->setObjectName(QStringLiteral("josekiTreeMaxNodes"));
     m_maxNodesSpin->setRange(JosekiTree::Options::kMinMaxNodes, JosekiTree::Options::kHardMaxNodes);
@@ -169,9 +177,10 @@ void JosekiTreeWindow::addFilterControls(QWidget *toolbar, QLayout *flow)
     m_sortCombo->setToolTip(tr("各局面の定跡手の優先順"));
     flow->addWidget(makeLabeledPair(tr("順:"), m_sortCombo, toolbar));
 
-    connect(m_depthSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_depthSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onDepthSpinChanged);
     connect(m_movesSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
     connect(m_minRatioSpin, &QDoubleSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
+    connect(m_minFreqSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
     connect(m_maxNodesSpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onFilterControlChanged);
     connect(m_sortCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onSortOrderChanged);
 }
@@ -275,6 +284,7 @@ void JosekiTreeWindow::loadSettings()
     m_depthSpin->setValue(JosekiSettings::josekiTreeMaxDepth());
     m_movesSpin->setValue(JosekiSettings::josekiTreeMovesPerPosition());
     m_minRatioSpin->setValue(JosekiSettings::josekiTreeMinRatioPercent());
+    m_minFreqSpin->setValue(JosekiSettings::josekiTreeMinFrequency());
     m_maxNodesSpin->setValue(JosekiSettings::josekiTreeMaxNodes());
 
     const int sortIdx = m_sortCombo->findData(JosekiSettings::josekiTreeSortOrder());
@@ -300,9 +310,10 @@ void JosekiTreeWindow::loadSettings()
 void JosekiTreeWindow::saveFilterSettings() const
 {
     JosekiSettings::josekiTreeRootMode.set(m_rootModeCombo->currentData().toInt());
-    JosekiSettings::josekiTreeMaxDepth.set(m_depthSpin->value());
+    if (!m_depthAutoOverridden) JosekiSettings::josekiTreeMaxDepth.set(m_depthSpin->value());
     JosekiSettings::josekiTreeMovesPerPosition.set(m_movesSpin->value());
     JosekiSettings::josekiTreeMinRatioPercent.set(m_minRatioSpin->value());
+    JosekiSettings::josekiTreeMinFrequency.set(m_minFreqSpin->value());
     JosekiSettings::josekiTreeMaxNodes.set(m_maxNodesSpin->value());
     JosekiSettings::josekiTreeSortOrder.set(m_sortCombo->currentData().toInt());
 }
@@ -314,6 +325,7 @@ JosekiTreeWindow::FilterSettings JosekiTreeWindow::filterSettings() const
     s.maxDepth = m_depthSpin->value();
     s.maxMovesPerPosition = m_movesSpin->value();
     s.minRatioPercent = m_minRatioSpin->value();
+    s.minFrequency = m_minFreqSpin->value();
     s.maxNodes = m_maxNodesSpin->value();
     s.sortOrder = static_cast<JosekiTree::SortOrder>(m_sortCombo->currentData().toInt());
     return s;
@@ -409,8 +421,9 @@ void JosekiTreeWindow::setSelectionDetail(const QString &detailText, const QStri
     m_activateButton->setText(activateButtonText.isEmpty() ? tr("この局面へ移動") : activateButtonText);
 }
 
-void JosekiTreeWindow::setMaxDepth(int depth)
+void JosekiTreeWindow::setMaxDepth(int depth, bool temporaryOverride)
 {
+    m_depthAutoOverridden = temporaryOverride;
     const bool prev = m_depthSpin->blockSignals(true);
     m_depthSpin->setValue(depth);
     m_depthSpin->blockSignals(prev);
@@ -430,6 +443,14 @@ void JosekiTreeWindow::onRootModeChanged(int index)
 {
     Q_UNUSED(index)
     if (m_loadingSettings) return;
+    saveFilterSettings();
+    emit filterSettingsChanged();
+}
+
+void JosekiTreeWindow::onDepthSpinChanged()
+{
+    if (m_loadingSettings) return;
+    m_depthAutoOverridden = false;
     saveFilterSettings();
     emit filterSettingsChanged();
 }

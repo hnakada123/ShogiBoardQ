@@ -53,6 +53,7 @@ public:
         int maxDepth = JosekiTree::Options::kDefaultMaxDepth;
         int maxMovesPerPosition = JosekiTree::Options::kDefaultMovesPerPosition;
         double minRatioPercent = 0.0;
+        int minFrequency = 0;
         int maxNodes = JosekiTree::Options::kDefaultMaxNodes;
         JosekiTree::SortOrder sortOrder = JosekiTree::SortOrder::BookOrder;
     };
@@ -86,8 +87,9 @@ public:
     void setSelectionDetail(const QString &detailText, const QString &previewHeading,
                             bool canActivateSelected, const QString &activateButtonText);
 
-    /// オンザフライ定跡切替時などに、未編集の既定深さを反映する
-    void setMaxDepth(int depth);
+    /// オンザフライ定跡切替時などに深さを反映する（temporaryOverride=true の間は設定ファイルへ上書き保存しない）
+    void setMaxDepth(int depth, bool temporaryOverride = false);
+    bool isDepthTemporarilyOverridden() const { return m_depthAutoOverridden; }
 
     /// ミニ盤面プレビューが開いているか
     bool isPreviewVisible() const;
@@ -110,6 +112,7 @@ signals:
 
 private slots:
     void onRootModeChanged(int index);
+    void onDepthSpinChanged();
     void onFilterControlChanged();
     void onSortOrderChanged(int index);
     void onSubLabelModeChanged(int index);
@@ -135,6 +138,7 @@ private:
     QSpinBox *m_depthSpin = nullptr;
     QSpinBox *m_movesSpin = nullptr;
     QDoubleSpinBox *m_minRatioSpin = nullptr;
+    QSpinBox *m_minFreqSpin = nullptr;
     QSpinBox *m_maxNodesSpin = nullptr;
     QComboBox *m_sortCombo = nullptr;
     QComboBox *m_subLabelCombo = nullptr;
@@ -159,6 +163,7 @@ private:
     QLabel *m_buildingLabel = nullptr;
 
     bool m_loadingSettings = false;
+    bool m_depthAutoOverridden = false;
     bool m_pinned = false;
 };
 
