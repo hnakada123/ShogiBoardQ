@@ -3,6 +3,7 @@
 
 #include "automationcommands.h"
 #include "automationdispatcher.h"
+#include "automationmethodspecs.h"
 #include "kifufilecontroller.h"
 #include "kifuloadparser.h"
 #include "sfenutils.h"
@@ -12,7 +13,8 @@
 
 void AutomationCommands::registerPositionCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("position.get"), [context](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("position.get")),
+                              [context](const QJsonObject&) {
         QJsonObject result;
         const QStringList record = currentLinePositions(context);
         const int ply = context.currentPly();
@@ -26,7 +28,8 @@ void AutomationCommands::registerPositionCommands(AutomationDispatcher& dispatch
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("position.set"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("position.set")),
+                              [context](const QJsonObject& params) {
         const QString sfen = params.value(QStringLiteral("sfen")).toString();
         const bool discard = params.value(QStringLiteral("discard_unsaved")).toBool();
         // GUI の局面の貼り付けと同じ読み方・同じ規則（KifuLoader::loadPositionFromSfen）。玉の無い図と、手番でない側に

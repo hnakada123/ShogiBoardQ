@@ -5,7 +5,6 @@
 #include "panelbutton.h"
 #include "stepbuttons.h"
 #include "fontsizecontrol.h"
-#include "incrementaltableview.h"
 #include "tablemodelutils.h"
 #include "kifurecordlistmodel.h"
 #include "kifubranchlistmodel.h"
@@ -123,8 +122,7 @@ void RecordPane::buildUi()
 
 void RecordPane::buildKifuTable()
 {
-    // 1手ごとに末尾へ行を足すので、追加した行だけを描き直す表を使う
-    m_kifu = new IncrementalTableView(this);
+    m_kifu = new QTableView(this);
     m_kifu->setObjectName(QStringLiteral("kifuTable"));
     m_kifu->setItemDelegate(new RecordHighlightDelegate(m_kifu));
     m_kifu->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -208,9 +206,7 @@ void RecordPane::buildNavigationPanel()
 
 void RecordPane::buildBranchPanel()
 {
-    // 候補が替わるたびにモデルをリセットする。棋譜欄と同じ表にして、リセットの描き直しを1回にまとめ、
-    // 表示領域を不透明にして下の親（表・入れ物・分割・パネル）まで描き直さない
-    m_branch = new IncrementalTableView(this);
+    m_branch = new QTableView(this);
     m_branch->setObjectName(QStringLiteral("kifuBranchTable"));
     m_branch->setItemDelegate(new RecordHighlightDelegate(m_branch));
     m_branch->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -319,16 +315,12 @@ void RecordPane::updateKifuTableWidth()
 
     const int paneWidth = tableWidth + m_navButtons->width() + m_branchContainer->width()
         + m_lr->handleWidth() * (m_lr->count() - 1);
-    if (hasStretchColumn) {
-        // しおり・コメントを広げる場合も指し手・消費時間の幅は確保する。
-        m_kifu->setMaximumWidth(QWIDGETSIZE_MAX);
-        m_kifu->setMinimumWidth(tableWidth);
-        setMaximumWidth(QWIDGETSIZE_MAX);
-        setMinimumWidth(paneWidth);
-    } else {
-        m_kifu->setFixedWidth(tableWidth);
-        setFixedWidth(paneWidth);
-    }
+    Q_UNUSED(hasStretchColumn)
+    // ウィンドウを通常リサイズできるよう固定幅は使わず、内容が欠けない最小幅のみを保証する
+    m_kifu->setMaximumWidth(QWIDGETSIZE_MAX);
+    m_kifu->setMinimumWidth(tableWidth);
+    setMaximumWidth(QWIDGETSIZE_MAX);
+    setMinimumWidth(paneWidth);
 }
 
 void RecordPane::setModels(KifuRecordListModel* recModel, KifuBranchListModel* brModel)

@@ -14,7 +14,6 @@
 #include "josekitablemodel.h"
 #include "josekitableview.h"
 #include "recentfilesmenu.h"
-#include "tableheaderview.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -121,7 +120,7 @@ QWidget *JosekiWindow::buildOperationGroup()
     connect(m_expandButton, &QPushButton::clicked, this, &JosekiWindow::onExpandButtonClicked);
     connect(m_treeButton, &QPushButton::clicked, this, &JosekiWindow::treeRequested);
     ActionBinding::bindCheckable(m_recordBoardMovesCheckBox, m_actions.recordBoardMoves);
-    connect(m_actions.recordBoardMoves, &QAction::toggled, this, &JosekiWindow::updateStatusDisplay);
+    connect(m_actions.recordBoardMoves, &QAction::toggled, this, &JosekiWindow::onSessionStateChanged);
     connect(m_stopButton, &QPushButton::clicked, this, &JosekiWindow::onStopButtonClicked);
     connect(m_actions.display, &QAction::toggled, this, &JosekiWindow::onDisplayToggled);
     return operationGroup;
@@ -211,7 +210,7 @@ void JosekiWindow::setupUi()
                                                  std::placeholders::_1, std::placeholders::_2));
     mainLayout->addWidget(m_tableView, 1);
     // 列幅は利用者がドラッグした列だけ保存する（文字の大きさに合わせた幅は保存しない。最後の列は残りの幅に伸ばす）
-    auto *header = static_cast<TableHeaderView *>(m_tableView->horizontalHeader());
+    QHeaderView *header = m_tableView->horizontalHeader();
     m_columnWidths = new ColumnWidthMemory(header, JosekiSettings::josekiWindowColumnWidths(), JosekiTableModel::ColumnCount);
 
     // --- 状態表示（ファイルパス・件数サマリ・読込/未保存バッジを1行に集約） ---
@@ -246,5 +245,5 @@ void JosekiWindow::setupUi()
     connect(m_tableView, &JosekiTableView::rowActionRequested, this, &JosekiWindow::onRowActionRequested);
 
     updateRecentFilesMenu();
-    updateStatusDisplay();
+    syncUiState();
 }

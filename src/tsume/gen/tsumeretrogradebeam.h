@@ -4,6 +4,7 @@
 /// @file tsumeretrogradebeam.h
 /// @brief 逆算生成の探索の状態（手数の層ごとのビーム・待ち行列・既出の記録・統計）と、候補の供給・保存と復元
 
+#include "tsumediversityregistry.h"
 #include "tsumeedittypes.h"
 #include "tsumeexonsplicer.h"
 #include "tsumelinemetrics.h"
@@ -117,6 +118,18 @@ public:
         int batchesSinceProgress = 0;
     };
 
+    /// 展開回数ペナルティの統一ポリシー（フロンティア保持スコア・親選択の両方で単一式を使用）
+    struct ExpansionPenaltyPolicy {
+        /// フロンティア順位付けおよび親選択で用いる統一展開ペナルティ
+        static double layerPenalty(int expansions) { return TsumeLineMetrics::expansionPenalty(expansions); }
+        /// 親選択時の過展開抑制ペナルティ（同一ポリシー上で探索モード倍率のみ切替）
+        static double selectionPenalty(int expansions, bool focusTop)
+        {
+            return layerPenalty(expansions) * (focusTop ? 3.5 : 3.0)
+                + static_cast<double>(std::max(0, expansions)) * (focusTop ? 24.0 : 20.0);
+        }
+    };
+
     /// すべて空にして、条件を入れる
     void reset(const Config& config);
     const Config& config() const { return m_config; }
@@ -151,7 +164,9 @@ public:
 
     // --- 評価待ち ---
     bool hasEvalItems() const { return !m_evalQueue.empty(); }
+    const EvalItem& peekEvalItem() const { return m_evalQueue.front(); }
     EvalItem takeEvalItem();
+    void prependEvalItems(const QList<EvalItem>& items);
     /// 余詰の修復・ビームの展開・0手の詰み局面の注入のどれかで、評価待ちを補充する
     void expandNextBatch();
     /// sfen から1枚除いた局面を、評価待ちの先頭へ maxCount 件まで足す（足した件数を返す）
@@ -175,7 +190,7 @@ public:
     // --- 厳密証明待ち・採択 ---
     /// 採択済みか、厳密証明に回したことがあるか
     bool isKnown(const QString& sfen) const;
-    bool isFound(const QString& sfen) const { return m_foundSfens.contains(sfen); }
+    bool isFound(const QString& sfen) const { return m_diversity.containsSfen(sfen); }
     bool isSimilarToAccepted(const QString& sfen, const QStringList& pv) const;
     void enqueueForCertification(const QString& sfen, const QStringList& pv, bool allowTrimOnReject = true);
     /// 次に厳密証明する候補（採択済みのものは飛ばす）
@@ -198,7 +213,6 @@ private:
     int enqueueSpliceCandidates(const Node& chosen, int chosenLayer);
     void expandNode(Node& chosen, int chosenLayer);
     void depositCvBias(int cvBin);
-    void registerDiversityKeys(const QString& sfen, const QStringList& pv);
     static std::uint64_t hashSfen(const QString& sfen);
 
     Config m_config;
@@ -215,9 +229,8 @@ private:
 
     std::unordered_set<std::uint64_t> m_visitedHashes;
     std::deque<std::uint64_t> m_visitedOrder;
-    QSet<QString> m_foundSfens;
+    TsumeDiversityRegistry m_diversity;
     QSet<QString> m_certifiedQueuedOrDone;
-    QSet<QString> m_diversityKeys;
     QList<FoundPosition> m_foundPositions;
     TsumeExonSplicer::ExonIndex m_exonIndex;
     std::unordered_map<int, double> m_cvBias; ///< Well-Tempered CV メタダイナミクスのビン別バイアス

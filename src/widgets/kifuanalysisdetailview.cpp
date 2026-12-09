@@ -15,7 +15,6 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 #include "movefont.h"
-#include "opaquebackground.h"
 #include "panelbutton.h"
 
 namespace {
@@ -108,10 +107,6 @@ KifuAnalysisDetailView::KifuAnalysisDetailView(QWidget* parent)
     layout->addWidget(m_placeholder);
     layout->addWidget(m_content);
 
-    // 選ぶ行が替わるたびに文が替わる。下のパネルまで同じ範囲を描き直さない
-    for (QWidget* widget : {static_cast<QWidget*>(m_heading), static_cast<QWidget*>(m_move),
-                            static_cast<QWidget*>(m_transition), static_cast<QWidget*>(m_bestNote)})
-        OpaqueBackground::keep(widget);
     applyFonts();
     refresh();
 }

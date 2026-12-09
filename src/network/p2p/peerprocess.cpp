@@ -190,20 +190,28 @@ void PeerProcess::onStopTimeout()
     }
 }
 
-quint64 PeerProcess::request(const PeerIpc::Request& request)
+quint64 PeerProcess::request(const PeerIpc::Request& request, ReplyCallback onReply, ErrorCallback onError)
 {
     if (m_state != State::Ready) return 0;
-    return send(request);
+    return send(request, std::move(onReply), std::move(onError));
 }
 
-quint64 PeerProcess::send(const PeerIpc::Request& request)
+void PeerProcess::clearCallbacks()
+{
+    for (auto it = m_pending.begin(); it != m_pending.end(); ++it) {
+        it.value().onReply = {};
+        it.value().onError = {};
+    }
+}
+
+quint64 PeerProcess::send(const PeerIpc::Request& request, ReplyCallback onReply, ErrorCallback onError)
 {
     if (!m_process) return 0;
     const quint64 id = m_nextRequestId++;
     const QByteArray bytes = PeerIpc::encodeRequest(m_generation, id, request);
     // 上限を超える要求は送らない
     if (bytes.isEmpty()) return 0;
-    m_pending.insert(id, request.method);
+    m_pending.insert(id, PendingRequest{request.method, std::move(onReply), std::move(onError)});
     m_process->write(bytes);
     return id;
 }
@@ -299,7 +307,7 @@ void PeerProcess::handleMessage(const QByteArray& json)
         fail(Failure::ProtocolViolation, QStringLiteral("duplicate response for request %1").arg(in->requestId));
         return;
     }
-    const PeerIpc::Method method = it.value();
+    PendingRequest pending = std::move(it.value());
     m_pending.erase(it);
 
     if (in->kind == PeerIpc::Incoming::Kind::Error) {
@@ -307,12 +315,18 @@ void PeerProcess::handleMessage(const QByteArray& json)
             fail(Failure::HelloMismatch, in->errorCode);
             return;
         }
-        emit requestFailed(in->requestId, method, in->errorCode);
+        qCInfo(lcGame) << "P2P request failed:" << PeerIpc::methodName(pending.method) << in->errorCode;
+        if (pending.onError) {
+            pending.onError(in->errorCode);
+        } else {
+            emit requestFailed(in->requestId, pending.method, in->errorCode);
+        }
         return;
     }
-    const std::optional<PeerIpc::Reply> reply = PeerIpc::readReply(method, in->body);
+    const std::optional<PeerIpc::Reply> reply = PeerIpc::readReply(pending.method, in->body);
     if (!reply) {
-        fail(Failure::ProtocolViolation, QStringLiteral("malformed result of %1").arg(PeerIpc::methodName(method)));
+        fail(Failure::ProtocolViolation,
+             QStringLiteral("malformed result of %1").arg(PeerIpc::methodName(pending.method)));
         return;
     }
     if (const auto* hello = std::get_if<PeerIpc::Hello>(&*reply)) {
@@ -327,7 +341,11 @@ void PeerProcess::handleMessage(const QByteArray& json)
         emit ready();
         return;
     }
-    emit replied(in->requestId, *reply);
+    if (pending.onReply) {
+        pending.onReply(*reply);
+    } else {
+        emit replied(in->requestId, *reply);
+    }
 }
 
 void PeerProcess::onReadyReadStderr()

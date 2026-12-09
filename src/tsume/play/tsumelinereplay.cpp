@@ -102,7 +102,7 @@ void TsumeLineReplay::setLine(const QStringList& moves)
     m_steps.append(Step{QString::fromStdString(position.to_sfen()), false});
     for (const QString& move : moves) {
         // 正解手順は検証済み、対局の手順は対局で指した手。指せない手があれば、その手前までを出す
-        if (!position.apply_usi_move(move.toStdString())) break;
+        if (!TsumePositionOps::tryApplyUsiMove(position, move)) break;
         m_moves.append(move);
         const int ply = static_cast<int>(m_moves.size());
         const bool hasReplies = (ply % 2 == 1) && position.has_legal_move();
@@ -229,15 +229,7 @@ TsumeLineReplay::Reply TsumeLineReplay::playReplyAt(int ply, const QString& move
     if (loading() || !available() || !defenderCanReplyAt(ply)) return Reply::Rejected;
     shogi::Position position;
     if (!position.set_sfen(m_steps.at(ply).sfen.toStdString(), true)) return Reply::Rejected;
-    const std::string text = move.toStdString();
-    bool legal = false;
-    for (const auto& candidate : position.generate_legal_moves()) {
-        if (position.move_to_usi(candidate) != text) continue;
-        position.do_move(candidate);
-        legal = true;
-        break;
-    }
-    if (!legal) return Reply::Rejected;
+    if (!TsumePositionOps::tryApplyUsiMove(position, move)) return Reply::Rejected;
     forgetFailure();
     // 表示中の手順の応手は、探索せずに1手進める
     if (ply < totalPlies() && m_moves.at(ply) == move) {

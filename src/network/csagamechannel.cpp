@@ -9,6 +9,8 @@ CsaGameChannel::CsaGameChannel(CsaGameCoordinator* coordinator)
     : m_coordinator(coordinator)
 {
     Q_ASSERT(m_coordinator);
+    connect(m_coordinator, &CsaGameCoordinator::engineMovePlayed, this, &GameChannel::engineMovePlayed);
+    connect(m_coordinator, &CsaGameCoordinator::matchEngineStarted, this, &GameChannel::matchEngineStarted);
 }
 
 GameChannel::MoveResult CsaGameChannel::playMove(const UsiMove& move)

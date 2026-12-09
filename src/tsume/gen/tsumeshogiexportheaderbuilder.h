@@ -4,6 +4,7 @@
 /// @file tsumeshogiexportheaderbuilder.h
 /// @brief 詰将棋局面生成のファイル保存に付けるコメントヘッダの生成
 
+#include "tsumegenerationrequest.h"
 #include "tsumeretrogradesettings.h"
 #include "tsumeshogigenerator.h"
 #include "tsumesplicerunner.h"
@@ -47,6 +48,13 @@ public:
     static QStringList build(const QString& appVersion,
                              const QDateTime& generatedAt,
                              const TsumeSpliceRunner::Config& config);
+
+    /**
+     * @brief 統一リクエスト（ランダム・逆算・手順接合）からコメントヘッダ行を返す
+     */
+    static QStringList build(const QString& appVersion,
+                             const QDateTime& generatedAt,
+                             const TsumeGenerationRequest& request);
 };
 
 #endif // TSUMESHOGIEXPORTHEADERBUILDER_H

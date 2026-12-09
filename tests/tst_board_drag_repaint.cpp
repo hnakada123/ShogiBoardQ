@@ -20,6 +20,7 @@
 #include "boardappearance.h"
 #include "boardappearancecatalog.h"
 #include "boardconstants.h"
+#include "boardcoordinates.h"
 #include "boardinputroute.h"
 #include "boardinteractioncontroller.h"
 #include "gamesettings.h"
@@ -41,7 +42,7 @@
 /// 読み筋ウィンドウ・局面集ビューアで局面を替えても、変わった所だけを描き直すこと。
 /// 盤のクリック（移動元・移動先）の手を指す（主画面と同じく盤の操作の moveFromClick で決めてから指す）。指せなければ nullopt
 static std::optional<RecordEntry> clickMove(const BoardInteractionController& interaction, GameBoard& gameBoard,
-                                            const QPoint& from, const QPoint& to)
+                                            const BoardLocation& from, const BoardLocation& to)
 {
     const std::optional<UsiMove> move = interaction.moveFromClick(from, to);
     return move ? gameBoard.applyRecordedMove(*move, {}) : std::nullopt;
@@ -75,14 +76,14 @@ class TestBoardDragRepaint : public QObject
     struct TestRoute : BoardInputRoute {
         bool editing = false;
         /// 行き先が決まったときの処理（無ければ何もしない）
-        std::function<void(const QPoint&, const QPoint&)> onSubmit;
+        std::function<void(const BoardLocation&, const BoardLocation&)> onSubmit;
         bool acceptsInput() const override { return true; }
         bool isEditing() const override { return editing; }
-        void submit(const QPoint& from, const QPoint& to) override
+        void submit(const BoardLocation& from, const BoardLocation& to) override
         {
             if (onSubmit) onSubmit(from, to);
         }
-        void cycle(const QPoint&) override {}
+        void cycle(BoardSquare) override {}
     };
 
     struct BoardUi {
@@ -105,7 +106,7 @@ class TestBoardDragRepaint : public QObject
             view.chrome()->card(Turn::White)->setName(QStringLiteral("後手"));
             view.chrome()->card(Turn::Black)->setClockText(QStringLiteral("00:08:31"));
             view.chrome()->card(Turn::White)->setClockText(QStringLiteral("00:07:12"));
-            controller->showMoveHighlights(QPoint(3, 3), QPoint(3, 4));
+            controller->showMoveHighlights(BoardLocation::board(3, 3), BoardLocation::board(3, 4));
             view.show();
         }
 
@@ -205,13 +206,14 @@ class TestBoardDragRepaint : public QObject
         view.setBoard(gc.board());
         const BoardInteractionController interaction(&view, gc.board());
         QStringList history{validSfen()};
-        const QList<QPair<QPoint, QPoint>> game = {
-            {QPoint(10, 6), QPoint(5, 5)}, {QPoint(8, 5), QPoint(8, 6)},
-            {QPoint(8, 7), QPoint(8, 6)}, {QPoint(11, 9), QPoint(8, 5)},
+        const QList<QPair<BoardLocation, BoardLocation>> game = {
+            {BoardLocation::stand(Piece::BlackBishop), BoardLocation::board(5, 5)},
+            {BoardLocation::board(8, 5), BoardLocation::board(8, 6)},
+            {BoardLocation::board(8, 7), BoardLocation::board(8, 6)},
+            {BoardLocation::stand(Piece::WhitePawn), BoardLocation::board(8, 5)},
         };
         for (const auto& [from, to] : game) {
-            QPoint f = from, t = to;
-            const std::optional<RecordEntry> played = clickMove(interaction, gc, f, t);
+            const std::optional<RecordEntry> played = clickMove(interaction, gc, from, to);
             if (!played) return {};
             history.append(played->sfen);
         }
@@ -323,7 +325,7 @@ private slots:
         // 7七の銀をつまみ、盤の上を少しずつ動かす。
         // クリックを直接送っているため、つまんだ位置はマウスカーソルの位置と一致しない。
         // 最初の移動は計測から外す。
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
         QVERIFY(ui.highlightCount() > 0);
         const QPointF start(ui.view.width() * 0.4, ui.view.height() * 0.5);
         ui.moveTo(start);
@@ -341,7 +343,7 @@ private slots:
                      qPrintable(QStringLiteral("repaint rect %1x%2 is larger than the dragged piece")
                                     .arg(rect.width()).arg(rect.height())));
         }
-        ui.controller->onRightClick(QPoint(7, 7));
+        ui.controller->onRightClick(BoardLocation::board(7, 7));
     }
 
     // 駒をつまむと、選択・合法な移動先・つまんだマス・持ち上げた駒のマスだけを描き直す
@@ -353,7 +355,7 @@ private slots:
 
         PaintSpy spy;
         ui.view.installEventFilter(&spy);
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
         QCoreApplication::processEvents();
         ui.view.removeEventFilter(&spy);
         QVERIFY(ui.highlightCount() > 2);
@@ -368,7 +370,7 @@ private slots:
         QVERIFY2(area < qint64(fs.width()) * fs.height() * 10,
                  qPrintable(QStringLiteral("repainted %1 px for %2 px squares")
                                 .arg(area).arg(fs.width() * fs.height())));
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
     }
 
     // 変わらない部分の画像を使い回しても、新しく作った盤面と同じ絵になる
@@ -422,7 +424,7 @@ private slots:
         BoardUi ui(sfen(), flipped);
         QVERIFY(QTest::qWaitForWindowExposed(&ui.view));
 
-        ui.controller->onLeftClick(from);
+        ui.controller->onLeftClick(BoardCoordinates::locationFromSquare(from));
         QCoreApplication::processEvents();
         // 速さを変えながら盤・駒台・座標・対局者情報の上を動かす
         const QPointF center(ui.view.width() / 2.0, ui.view.height() / 2.0);
@@ -433,7 +435,7 @@ private slots:
                                        qSin(angle * 1.3) * radius));
         }
         QCOMPARE(stalePixels(ui), 0);
-        ui.controller->onRightClick(from);
+        ui.controller->onRightClick(BoardCoordinates::locationFromSquare(from));
     }
 
     // setBoard は同じ盤なら何もせず（盤を描き直さない）、別の盤を渡したときは全体を描き直す
@@ -504,7 +506,7 @@ private slots:
         QCOMPARE(stalePixels(ui), 0);
 
         // 駒を持ち上げている途中で局面が替わる
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
         QCoreApplication::processEvents();
         ui.gc.board()->setSfen(after);
         QCoreApplication::processEvents();
@@ -531,10 +533,11 @@ private slots:
             {QPoint(8, 7), QPoint(8, 6)}, {QPoint(11, 9), QPoint(8, 5)},
         };
         for (const auto& [from, to] : game) {
-            ui.controller->onLeftClick(from);
+            const BoardLocation f = BoardCoordinates::locationFromSquare(from);
+            const BoardLocation t = BoardCoordinates::locationFromSquare(to);
+            ui.controller->onLeftClick(f);
             QCoreApplication::processEvents();
-            ui.controller->onLeftClick(to);
-            QPoint f = from, t = to;
+            ui.controller->onLeftClick(t);
             const bool ok = clickMove(*ui.controller, ui.gc, f, t).has_value();
             QVERIFY(ok);
             ui.controller->onMoveApplied(f, t, ok);
@@ -551,7 +554,7 @@ private slots:
         // 5五に打った角を駒箱へ入れてから、別のマスへ出す
         int bishopRank = 0;
         for (int rank = 1; rank <= 8 && bishopRank == 0; ++rank) {
-            if (ui.gc.board()->pieceCharacter(BoardConstants::kPieceBoxFile, rank) == Piece::BlackBishop)
+            if (ui.gc.board()->pieceAt(BoardCoordinates::locationFromSquare(BoardConstants::kPieceBoxFile, rank)) == Piece::BlackBishop)
                 bishopRank = rank;
         }
         QVERIFY(bishopRank > 0);
@@ -561,8 +564,10 @@ private slots:
             {QPoint(5, 5), box}, {box, QPoint(5, 4)},
         };
         for (const auto& [from, to] : edits) {
-            ui.view.startDrag(from);
-            QVERIFY2(PositionEditRules::apply(*ui.gc.board(), from, to, ui.view.pieceBoxSide()),
+            const BoardLocation f = BoardCoordinates::locationFromSquare(from);
+            const BoardLocation t = BoardCoordinates::locationFromSquare(to);
+            ui.view.startDrag(f);
+            QVERIFY2(PositionEditRules::apply(*ui.gc.board(), f, t, ui.view.pieceBoxSide()),
                      qPrintable(QStringLiteral("edit %1,%2 -> %3,%4").arg(from.x()).arg(from.y())
                                     .arg(to.x()).arg(to.y())));
             ui.view.endDrag();
@@ -584,7 +589,7 @@ private slots:
         settle();
         // 行き先は主画面の通信対局と同じく、クリックを手にして「送った」と盤の操作へ返す
         std::optional<UsiMove> sent;
-        ui.route.onSubmit = [&ui, &sent](const QPoint& from, const QPoint& to) {
+        ui.route.onSubmit = [&ui, &sent](const BoardLocation& from, const BoardLocation& to) {
             sent = ui.controller->moveFromClick(from, to);
             if (sent) ui.controller->showSentMove(*sent);
         };
@@ -598,15 +603,17 @@ private slots:
         for (const auto& [from, to] : game) {
             const QString label = QStringLiteral("%1,%2 -> %3,%4").arg(from.x()).arg(from.y()).arg(to.x()).arg(to.y());
             const QString before = ui.gc.board()->toSfen();
-            ui.controller->onLeftClick(from);
+            const BoardLocation f = BoardCoordinates::locationFromSquare(from);
+            const BoardLocation t = BoardCoordinates::locationFromSquare(to);
+            ui.controller->onLeftClick(f);
             settle();
-            if (from.x() >= BoardConstants::kBlackStandFile) {
+            if (f.isOffBoard()) {
                 // 駒打ちは、合法な移動先（空きマスのほとんど）のハイライトも消すので描き直す範囲が広い
-                ui.controller->onLeftClick(to);
+                ui.controller->onLeftClick(t);
                 settle();
                 QVERIFY2(stalePixels(ui) == 0, qPrintable(label));
             } else {
-                verifyPartialStep(ui.view, [&ui, target = to] { ui.controller->onLeftClick(target); },
+                verifyPartialStep(ui.view, [&ui, target = t] { ui.controller->onLeftClick(target); },
                                   QStringLiteral("sent ") + label);
             }
             QVERIFY2(sent.has_value(), qPrintable(label));
@@ -626,9 +633,9 @@ private slots:
 
         // 確認が届かないままやめる（終局・切断）: 駒が移動元へ戻る
         const QString before = ui.gc.board()->toSfen();
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
         settle();
-        verifyPartialStep(ui.view, [&ui] { ui.controller->onLeftClick(QPoint(6, 6)); }, QStringLiteral("sent 7,7 -> 6,6"));
+        verifyPartialStep(ui.view, [&ui] { ui.controller->onLeftClick(BoardLocation::board(6, 6)); }, QStringLiteral("sent 7,7 -> 6,6"));
         QVERIFY(ui.view.hasPendingPosition());
         verifyPartialStep(ui.view, [&ui] { ui.controller->cancelPendingClick(); }, QStringLiteral("cancelled"));
         QVERIFY(!ui.view.hasPendingPosition());
@@ -971,7 +978,7 @@ private slots:
 
         // 前の行で動かした局面から始めても同じになるよう、局面と表示を戻してから外観を変える
         ui.gc.board()->setSfen(sfen());
-        ui.controller->showMoveHighlights(QPoint(3, 3), QPoint(3, 4));
+        ui.controller->showMoveHighlights(BoardLocation::board(3, 3), BoardLocation::board(3, 4));
         ui.view.chrome()->card(Turn::Black)->setClockText(QStringLiteral("00:08:31"));
         ui.view.chrome()->card(Turn::White)->setClockText(QStringLiteral("00:07:12"));
         applyAppearance(kind, index);
@@ -988,10 +995,11 @@ private slots:
             {QPoint(8, 7), QPoint(8, 6)}, {QPoint(11, 9), QPoint(8, 5)},
         };
         for (const auto& [from, to] : game) {
-            ui.controller->onLeftClick(from);
+            const BoardLocation f = BoardCoordinates::locationFromSquare(from);
+            const BoardLocation t = BoardCoordinates::locationFromSquare(to);
+            ui.controller->onLeftClick(f);
             settle();
-            ui.controller->onLeftClick(to);
-            QPoint f = from, t = to;
+            ui.controller->onLeftClick(t);
             const bool ok = clickMove(*ui.controller, ui.gc, f, t).has_value();
             QVERIFY(ok);
             ++ply;
@@ -1014,7 +1022,7 @@ private slots:
         QCOMPARE(stalePixels(ui), 0);
 
         // 盤・駒台・座標・対局者情報の上をドラッグしてから取り消す
-        ui.controller->onLeftClick(QPoint(7, 7));
+        ui.controller->onLeftClick(BoardLocation::board(7, 7));
         settle();
         const QPointF center(ui.view.width() / 2.0, ui.view.height() / 2.0);
         const qreal radius = qMin(ui.view.width(), ui.view.height()) * 0.45;
@@ -1025,7 +1033,7 @@ private slots:
         }
         settle();
         QCOMPARE(stalePixels(ui), 0);
-        ui.controller->onRightClick(QPoint(7, 7));
+        ui.controller->onRightClick(BoardLocation::board(7, 7));
         settle();
         QCOMPARE(stalePixels(ui), 0);
     }

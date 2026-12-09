@@ -31,6 +31,14 @@ public:
         QString resultText;
         QString resultToolTip;
         QString categoryText;
+
+        bool operator==(const DisplayRow& other) const
+        {
+            return dateText == other.dateText && evidencePath == other.evidencePath && gameId == other.gameId
+                && opponentText == other.opponentText && opponentToolTip == other.opponentToolTip
+                && sideText == other.sideText && resultText == other.resultText
+                && resultToolTip == other.resultToolTip && categoryText == other.categoryText;
+        }
     };
 
     P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeers, QWidget* parent = nullptr);

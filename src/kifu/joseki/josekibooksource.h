@@ -2,12 +2,12 @@
 #define JOSEKIBOOKSOURCE_H
 
 /// @file josekibooksource.h
-/// @brief 定跡の読み取り専用／オンザフライ参照インターフェースと安全な通常ファイル読み込みヘルパ
+/// @brief 定跡の読み取り専用／オンザフライ参照インターフェース
 
+#include "josekibookio.h"
 #include "josekitypes.h"
 #include "shogiposition.h"
 
-#include <QFile>
 #include <QList>
 #include <QString>
 #include <optional>
@@ -39,6 +39,8 @@ public:
     virtual QList<JosekiMove> movesAt(const QString &sfen) const = 0;
     /// Position 値からの定跡手取得（無ければ空）
     virtual QList<JosekiMove> movesAt(const Position &position) const = 0;
+    /// 1 回の探索で局面の登録情報と定跡手をまとめて取得する
+    virtual JosekiPositionLookup lookupPosition(const QString &sfen) const;
     /// 局面に usiMove が登録されているか
     virtual bool hasMove(const QString &sfen, const QString &usiMove) const;
     /// 局面の定跡手のうち、出現頻度・評価値が最も高い手（無ければ空）
@@ -49,20 +51,5 @@ public:
     /// moves の中に usiMove が含まれるか
     static bool hasMoveIn(const QList<JosekiMove> &moves, const QString &usiMove);
 };
-
-/// 通常のファイルだけを安全に読み取り専用で開くヘルパ（FIFO・デバイス・TOCTOU 対策）
-namespace JosekiRegularFile {
-
-/// 通常ファイルを読み取り専用で開く。maxBytes > 0 のときはサイズ上限を強制し、maxBytes <= 0 は上限なし
-bool openReadOnly(const QString &filePath, qint64 maxBytes, QFile &file, qint64 &outSize,
-                  QString *errorMessage = nullptr);
-
-/// ファイル先頭から offset バイト目の位置から正確に length バイト読み込む
-bool readExactAt(QFile &file, qint64 offset, char *dest, qint64 length);
-
-/// ファイルサイズを調べる（通常ファイルでない・開けない場合は std::nullopt）
-std::optional<qint64> regularFileSize(const QString &filePath);
-
-} // namespace JosekiRegularFile
 
 #endif // JOSEKIBOOKSOURCE_H

@@ -63,6 +63,16 @@ public:
         bool resetBoardWithNewGame = true;
         /// 中断再開時の時計スナップショット（指定時は timeControl 設定の代わりに restoreSnapshot を使う）
         std::optional<ShogiClock::Snapshot> restoreClock;
+
+        /// ローカル対局（Authoritative 時計）向けの開始条件を組み立てる
+        static StartParams forLocal(RecordLine record, const TimeControl& tc, bool enforceTimeout,
+                                    std::optional<ShogiClock::Snapshot> clockSnapshot = std::nullopt);
+        /// 通信・P2P 対局（Mirror 時計）向けの開始条件を組み立てる
+        static StartParams forMirror(AppActivityState::Activity matchActivity, RecordLine record,
+                                     MatchRecordStart startRecord, const TimeControl& tc,
+                                     bool startClockNow, bool useNewGameReset,
+                                     std::optional<std::pair<qint64, qint64>> remainingMs = std::nullopt,
+                                     std::optional<Turn> turn = std::nullopt);
     };
 
     struct MirrorClockUpdate {
@@ -95,6 +105,15 @@ public:
         std::function<void()> beforeAppendEnding;
         /// 終局行追記後・finishRecord 前に呼ぶフック（CSA/P2P のエンジン終局・解放等）
         std::function<void()> beforeFinishRecord;
+
+        /// ローカル対局向けの終局条件を組み立てる（時計の終局記録・消費時間確定・追記可否確認・リース解放）
+        static EndingParams forLocal(const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave,
+                                     std::function<void()> beforeAppend = {});
+        /// 通信・P2P 対局向けの終局条件を組み立てる
+        static EndingParams forMirror(const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave,
+                                      bool shouldReleaseActivity,
+                                      std::optional<RecordEntry> endingEntry = std::nullopt,
+                                      std::function<void()> beforeFinish = {});
     };
 
     LiveMatchDriver() = default;

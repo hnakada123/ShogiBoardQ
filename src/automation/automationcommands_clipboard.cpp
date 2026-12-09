@@ -3,6 +3,7 @@
 
 #include "automationcommands.h"
 #include "automationdispatcher.h"
+#include "automationmethodspecs.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -10,7 +11,8 @@
 
 void AutomationCommands::registerClipboardCommands(AutomationDispatcher& dispatcher, const AutomationContext& /*context*/)
 {
-    dispatcher.registerMethod(QStringLiteral("clipboard.get"), [](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("clipboard.get")),
+                              [](const QJsonObject& params) {
         const int maxChars = params.value(QStringLiteral("max_chars")).toInt();
         const auto* clipboard = QApplication::clipboard();
         const QString text = clipboard->text();

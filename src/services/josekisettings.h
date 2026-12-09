@@ -18,161 +18,161 @@
 namespace JosekiSettings {
 
 /// 定跡ウィンドウのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> josekiWindowFontSize{"JosekiWindow/fontSize", 10, 6, 24};
+inline constexpr BoundedSettingKey<int> josekiWindowFontSize{"JosekiWindow/fontSize", 10, 6, 24};
 
 /// 定跡ウィンドウの最後に開いた定跡ファイルパス（JosekiBookSession が保存する）
-inline const Setting<QString> josekiWindowLastFilePath{"JosekiWindow/lastFilePath", QString()};
+inline constexpr SettingKey<QString> josekiWindowLastFilePath{"JosekiWindow/lastFilePath"};
 
 /// 定跡ファイル自動読込（デフォルト: true。JosekiBookSession が読み書きする）
-inline const Setting<bool> josekiWindowAutoLoadEnabled{"JosekiWindow/autoLoadEnabled", true};
+inline constexpr SettingKey<bool> josekiWindowAutoLoadEnabled{"JosekiWindow/autoLoadEnabled", true};
 
 /// 定跡ウィンドウの最近使ったファイルリスト（最大5件。JosekiBookSession が保存する）
-inline const Setting<QStringList> josekiWindowRecentFiles{"JosekiWindow/recentFiles", QStringList()};
+inline constexpr SettingKey<QStringList> josekiWindowRecentFiles{"JosekiWindow/recentFiles"};
 
 /// 定跡ウィンドウの表示停止状態（デフォルト: true＝表示有効）
-inline const Setting<bool> josekiWindowDisplayEnabled{"JosekiWindow/displayEnabled", true};
+inline constexpr SettingKey<bool> josekiWindowDisplayEnabled{"JosekiWindow/displayEnabled", true};
 
 /// 定跡ウィンドウのテーブル列幅（利用者が列幅を変えたときに保存する。旧版の列幅移行は起動時の UiSettingsMigrator が行う）
 ListSetting<int> josekiWindowColumnWidths();
 
 /// 定跡手編集ダイアログのフォントサイズ（デフォルト: 10）
-inline const Setting<int> josekiMoveDialogFontSize{"JosekiWindow/moveDialogFontSize", 10};
+inline constexpr SettingKey<int> josekiMoveDialogFontSize{"JosekiWindow/moveDialogFontSize", 10};
 
 /// 定跡手編集ダイアログのウィンドウサイズ（未保存なら盤と入力欄が収まる大きさで開く。
 /// 盤のなかった版の幅の狭い大きさは使わないので、キーを分けた）
-inline const Setting<QSize> josekiMoveDialogSize{"SizeRelated/josekiMoveBoardDialogSize", QSize()};
+inline constexpr SettingKey<QSize> josekiMoveDialogSize{"SizeRelated/josekiMoveBoardDialogSize", QSize()};
 
 /// 定跡手編集ダイアログの盤のマスの幅
-inline const BoundedSetting<int> josekiMoveBoardSquareSize{"JosekiWindow/moveBoardSquareSize", 42,
-                                                           BoardSquareSize::kMin, BoardSquareSize::kMax};
+inline constexpr BoundedSettingKey<int> josekiMoveBoardSquareSize{"JosekiWindow/moveBoardSquareSize", 42,
+                                                                  BoardSquareSize::kMin, BoardSquareSize::kMax};
 
 /// 定跡手編集ダイアログの盤の向き（true なら後手を手前にする）
-inline const Setting<bool> josekiMoveBoardFlipped{"JosekiWindow/moveBoardFlipped", false};
+inline constexpr SettingKey<bool> josekiMoveBoardFlipped{"JosekiWindow/moveBoardFlipped", false};
 
 /// 定跡マージダイアログのフォントサイズ（デフォルト: 10）
-inline const Setting<int> josekiMergeDialogFontSize{"JosekiWindow/mergeDialogFontSize", 10};
+inline constexpr SettingKey<int> josekiMergeDialogFontSize{"JosekiWindow/mergeDialogFontSize", 10};
 
 /// 定跡マージダイアログのウィンドウサイズ（デフォルト: 600x500）
-inline const Setting<QSize> josekiMergeDialogSize{"JosekiWindow/mergeDialogSize", QSize(600, 500)};
+inline constexpr SettingKey<QSize> josekiMergeDialogSize{"JosekiWindow/mergeDialogSize", QSize(600, 500)};
 
 /// 定跡を使う条件のダイアログのフォントサイズ（0 ならダイアログの元の大きさから始める）
-inline const Setting<int> josekiPlayOptionsDialogFontSize{"JosekiWindow/playOptionsDialogFontSize", 0};
+inline constexpr SettingKey<int> josekiPlayOptionsDialogFontSize{"JosekiWindow/playOptionsDialogFontSize", 0};
 
 /// 定跡を使う条件のダイアログのウィンドウサイズ（デフォルト: 460x440）
-inline const Setting<QSize> josekiPlayOptionsDialogSize{"SizeRelated/josekiPlayOptionsDialogSize", QSize(460, 440)};
+inline constexpr SettingKey<QSize> josekiPlayOptionsDialogSize{"SizeRelated/josekiPlayOptionsDialogSize", QSize(460, 440)};
 
 /// 棋譜解析の結果をまとめて定跡に登録するダイアログのフォントサイズ（0 ならダイアログの元の大きさから始める）
-inline const Setting<int> josekiAnalysisRegisterDialogFontSize{"JosekiWindow/analysisRegisterDialogFontSize", 0};
+inline constexpr SettingKey<int> josekiAnalysisRegisterDialogFontSize{"JosekiWindow/analysisRegisterDialogFontSize", 0};
 
 /// 棋譜解析の結果をまとめて定跡に登録するダイアログのウィンドウサイズ（デフォルト: 460x280）
-inline const Setting<QSize> josekiAnalysisRegisterDialogSize{"SizeRelated/josekiAnalysisRegisterDialogSize", QSize(460, 280)};
+inline constexpr SettingKey<QSize> josekiAnalysisRegisterDialogSize{"SizeRelated/josekiAnalysisRegisterDialogSize", QSize(460, 280)};
 
 /// 棋譜解析の結果をまとめて定跡に登録するとき、先手の手番の局面を登録する（デフォルト: true）
-inline const Setting<bool> josekiAnalysisRegisterBlack{"JosekiWindow/analysisRegisterBlack", true};
+inline constexpr SettingKey<bool> josekiAnalysisRegisterBlack{"JosekiWindow/analysisRegisterBlack", true};
 
 /// 棋譜解析の結果をまとめて定跡に登録するとき、後手の手番の局面を登録する（デフォルト: true）
-inline const Setting<bool> josekiAnalysisRegisterWhite{"JosekiWindow/analysisRegisterWhite", true};
+inline constexpr SettingKey<bool> josekiAnalysisRegisterWhite{"JosekiWindow/analysisRegisterWhite", true};
 
 /// 複数の棋譜から定跡に登録するダイアログのフォントサイズ（0 ならダイアログの元の大きさから始める）
-inline const Setting<int> josekiImportDialogFontSize{"JosekiWindow/importDialogFontSize", 0};
+inline constexpr SettingKey<int> josekiImportDialogFontSize{"JosekiWindow/importDialogFontSize", 0};
 
 /// 複数の棋譜から定跡に登録するダイアログのウィンドウサイズ（デフォルト: 600x560）
-inline const Setting<QSize> josekiImportDialogSize{"SizeRelated/josekiImportDialogSize", QSize(600, 560)};
+inline constexpr SettingKey<QSize> josekiImportDialogSize{"SizeRelated/josekiImportDialogSize", QSize(600, 560)};
 
 /// 複数の棋譜から登録する: この手数までの手を登録する（デフォルト: 60）
-inline const Setting<int> josekiImportMaxPly{"JosekiImport/maxPly", 60};
+inline constexpr SettingKey<int> josekiImportMaxPly{"JosekiImport/maxPly", 60};
 
 /// 複数の棋譜から登録する: 登録する手（0=両方, 1=先手だけ, 2=後手だけ, 3=勝った側だけ。デフォルト: 0）
-inline const Setting<int> josekiImportSides{"JosekiImport/sides", 0};
+inline constexpr SettingKey<int> josekiImportSides{"JosekiImport/sides", 0};
 
 /// 複数の棋譜から登録する: 変化の手も登録する（デフォルト: false）
-inline const Setting<bool> josekiImportVariations{"JosekiImport/includeVariations", false};
+inline constexpr SettingKey<bool> josekiImportVariations{"JosekiImport/includeVariations", false};
 
 /// 複数の棋譜から登録する: この局数以上で指された手だけ登録する（デフォルト: 1）
-inline const Setting<int> josekiImportMinCount{"JosekiImport/minCount", 1};
+inline constexpr SettingKey<int> josekiImportMinCount{"JosekiImport/minCount", 1};
 
 /// 複数の棋譜から登録する: 棋譜のコメントを定跡のコメントにする（デフォルト: false）
-inline const Setting<bool> josekiImportComments{"JosekiImport/useComments", false};
+inline constexpr SettingKey<bool> josekiImportComments{"JosekiImport/useComments", false};
 
 /// 複数の棋譜から登録する: 最後にファイル・フォルダを選んだフォルダ
-inline const Setting<QString> josekiImportLastDirectory{"JosekiImport/lastDirectory", QString()};
+inline constexpr SettingKey<QString> josekiImportLastDirectory{"JosekiImport/lastDirectory"};
 
 /// 定跡ファイルを足すダイアログのフォントサイズ（0 ならダイアログの元の大きさから始める）
-inline const Setting<int> josekiBookMergeDialogFontSize{"JosekiWindow/bookMergeDialogFontSize", 0};
+inline constexpr SettingKey<int> josekiBookMergeDialogFontSize{"JosekiWindow/bookMergeDialogFontSize", 0};
 
 /// 定跡ファイルを足すダイアログのウィンドウサイズ（デフォルト: 600x300）
-inline const Setting<QSize> josekiBookMergeDialogSize{"SizeRelated/josekiBookMergeDialogSize", QSize(600, 300)};
+inline constexpr SettingKey<QSize> josekiBookMergeDialogSize{"SizeRelated/josekiBookMergeDialogSize", QSize(600, 300)};
 
 /// 定跡ファイルを足す: 同じ指し手は足す定跡の予想応手・評価値・深さ・コメントにする（デフォルト: false）
-inline const Setting<bool> josekiBookMergePreferIncoming{"JosekiBookMerge/preferIncoming", false};
+inline constexpr SettingKey<bool> josekiBookMergePreferIncoming{"JosekiBookMerge/preferIncoming", false};
 
 /// 定跡ファイルを足す: 同じ指し手の出現頻度を足し合わせる（デフォルト: true）
-inline const Setting<bool> josekiBookMergeSumFrequency{"JosekiBookMerge/sumFrequency", true};
+inline constexpr SettingKey<bool> josekiBookMergeSumFrequency{"JosekiBookMerge/sumFrequency", true};
 
 /// 定跡を棋譜に展開するダイアログのフォントサイズ（0 ならダイアログの元の大きさから始める）
-inline const Setting<int> josekiExpandDialogFontSize{"JosekiWindow/expandDialogFontSize", 0};
+inline constexpr SettingKey<int> josekiExpandDialogFontSize{"JosekiWindow/expandDialogFontSize", 0};
 
 /// 定跡を棋譜に展開するダイアログのウィンドウサイズ（デフォルト: 460x300）
-inline const Setting<QSize> josekiExpandDialogSize{"SizeRelated/josekiExpandDialogSize", QSize(460, 300)};
+inline constexpr SettingKey<QSize> josekiExpandDialogSize{"SizeRelated/josekiExpandDialogSize", QSize(460, 300)};
 
 /// 定跡を棋譜に展開する: 表示中の局面から何手先まで（デフォルト: 8）
-inline const Setting<int> josekiExpandMaxPlies{"JosekiExpand/maxPlies", 8};
+inline constexpr SettingKey<int> josekiExpandMaxPlies{"JosekiExpand/maxPlies", 8};
 
 /// 定跡を棋譜に展開する: 1局面から展開する定跡手の数（デフォルト: 3）
-inline const Setting<int> josekiExpandMovesPerPosition{"JosekiExpand/movesPerPosition", 3};
+inline constexpr SettingKey<int> josekiExpandMovesPerPosition{"JosekiExpand/movesPerPosition", 3};
 
 /// 定跡を棋譜に展開する: 比率の下限（%。デフォルト: 0）
-inline const Setting<double> josekiExpandMinRatio{"JosekiExpand/minRatioPercent", 0.0};
+inline constexpr SettingKey<double> josekiExpandMinRatio{"JosekiExpand/minRatioPercent", 0.0};
 
 /// 盤に定跡手の矢印を出す（「表示」メニュー・定跡ウィンドウ。デフォルト: false）
-inline const Setting<bool> boardArrowsVisible{"JosekiWindow/boardArrowsVisible", false};
+inline constexpr SettingKey<bool> boardArrowsVisible{"JosekiWindow/boardArrowsVisible", false};
 
 // --- 定跡ツリー ---
 
 /// 定跡ツリーのルートモード（0=現在局面に追従、1=開始局面から。デフォルト: 0）
-inline const BoundedSetting<int> josekiTreeRootMode{"JosekiTree/rootMode", 0, 0, 1};
+inline constexpr BoundedSettingKey<int> josekiTreeRootMode{"JosekiTree/rootMode", 0, 0, 1};
 
 /// 定跡ツリーの前方展開深さ（手数。デフォルト: 6、範囲 1〜20）
-inline const BoundedSetting<int> josekiTreeMaxDepth{"JosekiTree/maxDepth", 6, 1, 20};
+inline constexpr BoundedSettingKey<int> josekiTreeMaxDepth{"JosekiTree/maxDepth", 6, 1, 20};
 
 /// 定跡ツリーの1局面あたり最大分岐数（デフォルト: 4、範囲 1〜20）
-inline const BoundedSetting<int> josekiTreeMovesPerPosition{"JosekiTree/movesPerPosition", 4, 1, 20};
+inline constexpr BoundedSettingKey<int> josekiTreeMovesPerPosition{"JosekiTree/movesPerPosition", 4, 1, 20};
 
 /// 定跡ツリーの最小出現比率（%。デフォルト: 0.0、範囲 0.0〜100.0）
-inline const BoundedSetting<double> josekiTreeMinRatioPercent{"JosekiTree/minRatioPercent", 0.0, 0.0, 100.0};
+inline constexpr BoundedSettingKey<double> josekiTreeMinRatioPercent{"JosekiTree/minRatioPercent", 0.0, 0.0, 100.0};
 
 /// 定跡ツリーの最小出現頻度（デフォルト: 0）
-inline const BoundedSetting<int> josekiTreeMinFrequency{"JosekiTree/minFrequency", 0, 0, 100000000};
+inline constexpr BoundedSettingKey<int> josekiTreeMinFrequency{"JosekiTree/minFrequency", 0, 0, 100000000};
 
 /// 定跡ツリーの同時表示ノード上限（デフォルト: 500、範囲 50〜2000）
-inline const BoundedSetting<int> josekiTreeMaxNodes{"JosekiTree/maxNodes", 500, 50, 2000};
+inline constexpr BoundedSettingKey<int> josekiTreeMaxNodes{"JosekiTree/maxNodes", 500, 50, 2000};
 
 /// 定跡ツリーの分岐の並び順（0=定跡ファイル順、1=出現頻度順、2=評価値順。デフォルト: 0）
-inline const BoundedSetting<int> josekiTreeSortOrder{"JosekiTree/sortOrder", 0, 0, 2};
+inline constexpr BoundedSettingKey<int> josekiTreeSortOrder{"JosekiTree/sortOrder", 0, 0, 2};
 
 /// 定跡ツリーのノード内サブ情報表示（0=なし、1=比率+評価値、2=評価値+深さ、3=出現頻度。デフォルト: 1）
-inline const BoundedSetting<int> josekiTreeSubLabelMode{"JosekiTree/subLabelMode", 1, 0, 3};
+inline constexpr BoundedSettingKey<int> josekiTreeSubLabelMode{"JosekiTree/subLabelMode", 1, 0, 3};
 
 /// 定跡ツリーの変化を空いた段に詰めて表示するか（デフォルト: true）
-inline const Setting<bool> josekiTreeCompactLayout{"JosekiTree/compactLayout", true};
+inline constexpr SettingKey<bool> josekiTreeCompactLayout{"JosekiTree/compactLayout", true};
 
 /// 定跡ツリーの表示倍率（%。デフォルト: 100、範囲 50〜200）
-inline const BoundedSetting<int> josekiTreeZoomPercent{"JosekiTree/zoomPercent", 100, 50, 200};
+inline constexpr BoundedSettingKey<int> josekiTreeZoomPercent{"JosekiTree/zoomPercent", 100, 50, 200};
 
 /// 定跡ツリーの枝の太さに出現比率を反映するか（デフォルト: true）
-inline const Setting<bool> josekiTreeEdgeWeightEnabled{"JosekiTree/edgeWeightEnabled", true};
+inline constexpr SettingKey<bool> josekiTreeEdgeWeightEnabled{"JosekiTree/edgeWeightEnabled", true};
 
 /// 定跡ツリーのノードに評価値カラーアクセントを付けるか（デフォルト: true）
-inline const Setting<bool> josekiTreeEvalAccentEnabled{"JosekiTree/evalAccentEnabled", true};
+inline constexpr SettingKey<bool> josekiTreeEvalAccentEnabled{"JosekiTree/evalAccentEnabled", true};
 
 /// 定跡ツリーのミニ盤面プレビューを表示するか（デフォルト: true）
-inline const Setting<bool> josekiTreePreviewVisible{"JosekiTree/previewVisible", true};
+inline constexpr SettingKey<bool> josekiTreePreviewVisible{"JosekiTree/previewVisible", true};
 
 /// 定跡ツリーのミニ盤面を反転するか（デフォルト: false）
-inline const Setting<bool> josekiTreePreviewFlipped{"JosekiTree/previewFlipped", false};
+inline constexpr SettingKey<bool> josekiTreePreviewFlipped{"JosekiTree/previewFlipped", false};
 
 /// 定跡ツリーとミニ盤面プレビューのスプリッタ比率（QSplitter::saveState）
-inline const Setting<QByteArray> josekiTreeSplitterState{"JosekiTree/splitterState", QByteArray()};
+inline constexpr SettingKey<QByteArray> josekiTreeSplitterState{"JosekiTree/splitterState"};
 
 /// 対局者が定跡を使う条件を、グループ group の項目に保存する設定
 inline StructSetting<JosekiPlayOptions> playOptionsSetting(const char* group)

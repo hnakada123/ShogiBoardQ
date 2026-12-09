@@ -2,66 +2,29 @@
 /// @brief 設定サービスの共通インフラストラクチャ実装
 
 #include "settingscommon.h"
-#include <QSettings>
-#include <QDir>
-#include <memory>
-#include "appidentity.h"
-#include "apppaths.h"
-#include "settingsnotifier.h"
+
+#include "settingsstore.h"
 
 namespace SettingsCommon {
 
-namespace {
-struct SettingsState {
-    QString configDir;
-    QString filePath;
-    std::unique_ptr<QSettings> settings;
-};
-
-SettingsState& state()
-{
-    static SettingsState s;
-    return s;
-}
-
-void ensureCurrent(SettingsState& s)
-{
-    const QString configDir = AppPaths::configDirectory();
-    if (s.configDir == configDir && !s.filePath.isEmpty()) return;
-    s.configDir = configDir;
-    AppPaths::ensurePrivateDirectory(configDir);
-    s.filePath = configDir + QLatin1Char('/') + QLatin1String(AppIdentity::kSettingsFileName);
-    s.settings.reset();
-}
-} // namespace
-
 QString settingsFilePath()
 {
-    SettingsState& s = state();
-    ensureCurrent(s);
-    return s.filePath;
+    return SettingsStore::settingsFilePath();
 }
 
 QSettings& openSettings()
 {
-    SettingsState& s = state();
-    ensureCurrent(s);
-    if (!s.settings) {
-        s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
-        AppPaths::restrictToOwner(s.filePath);
-    }
-    return *s.settings;
+    return SettingsStore::open();
 }
 
 void sync()
 {
-    openSettings().sync();
-    AppPaths::restrictToOwner(state().filePath);
+    SettingsStore::sync();
 }
 
 void reload()
 {
-    state().settings.reset();
+    SettingsStore::reload();
 }
 
 QString escapeKey(const QString& name)
@@ -93,13 +56,7 @@ QString unescapeKey(const QString& key)
 
 bool resetAllSettings()
 {
-    QSettings& settings = openSettings();
-    settings.clear();
-    settings.sync();
-    AppPaths::restrictToOwner(state().filePath);
-    const bool ok = settings.status() == QSettings::NoError;
-    SettingsNotifier::instance().notifyAllSettingsReset();
-    return ok;
+    return SettingsStore::resetAll();
 }
 
 } // namespace SettingsCommon

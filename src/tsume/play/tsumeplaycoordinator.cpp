@@ -6,10 +6,7 @@
 #include "boardcoordinates.h"
 #include "shogiposition.h"
 #include "tsumeanalysisservice.h"
-#include "tsumeprogressrepository.h"
 #include "usimove.h"
-
-#include <QCoreApplication>
 
 #include <algorithm>
 
@@ -44,7 +41,8 @@ void TsumePlayCoordinator::configureProblem(const TsumeProblem& problem, int num
     m_number = number;
     m_repository = repository;
     m_timeLimitMs = timeoutMs;
-    m_lastOutcomeMessage.clear();
+    m_lastOutcome.reset();
+    m_lastOutcomeRemaining = 0;
     m_moveRejected = false;
 
     m_replay->configure(problem.sfen, enginePath, cache);
@@ -62,7 +60,8 @@ void TsumePlayCoordinator::restartProblem()
     if (m_problem.sfen.isEmpty()) return;
     m_mode = Mode::Playing;
     m_totalPlies = 0;
-    m_lastOutcomeMessage.clear();
+    m_lastOutcome.reset();
+    m_lastOutcomeRemaining = 0;
     m_moveRejected = false;
     m_replay->cancel();
     m_survey->cancel();
@@ -285,119 +284,22 @@ TsumePlayCoordinator::ControlStates TsumePlayCoordinator::controlStates() const
     return controls;
 }
 
-QList<QPoint> TsumePlayCoordinator::hintHighlightSquares() const
+QList<BoardLocation> TsumePlayCoordinator::hintHighlightLocations() const
 {
-    QList<QPoint> squares;
+    QList<BoardLocation> locations;
     if (m_hint->state() == TsumeHint::State::Shown) {
         if (const std::optional<UsiMove> move = UsiMove::parse(m_hint->move())) {
-            squares.append(BoardCoordinates::fromSquare(
+            locations.append(BoardCoordinates::fromLocation(
                 *move, m_session->attackerIsBlack() ? Turn::Black : Turn::White));
         }
     }
-    return squares;
+    return locations;
 }
 
 bool TsumePlayCoordinator::hintShowingClear() const
 {
     const TsumeHint::State state = m_hint->state();
     return state == TsumeHint::State::Searching || state == TsumeHint::State::Shown;
-}
-
-QString TsumePlayCoordinator::hintStatusText() const
-{
-    switch (m_hint->state()) {
-    case TsumeHint::State::Idle: return {};
-    case TsumeHint::State::Searching:
-        return QLatin1Char('\n') + QCoreApplication::translate("TsumeHintControl", "ヒントを探しています…");
-    case TsumeHint::State::Shown: {
-        const std::optional<UsiMove> move = UsiMove::parse(m_hint->move());
-        return QLatin1Char('\n') + (move && move->isDrop()
-            ? QCoreApplication::translate("TsumeHintControl", "ヒント: 光っている持ち駒を打ちます。")
-            : QCoreApplication::translate("TsumeHintControl", "ヒント: 光っている駒を動かします。"));
-    }
-    case TsumeHint::State::Failed: {
-        QString text = QLatin1Char('\n')
-            + QCoreApplication::translate(
-                  "TsumeHintControl",
-                  "ヒントを見つけられませんでした。判定時間を増やして、もう一度「ヒント」を押してください。");
-        if (!m_hint->detail().isEmpty()) text += QLatin1Char('\n') + m_hint->detail();
-        return text;
-    }
-    }
-    return {};
-}
-
-QString TsumePlayCoordinator::headerText() const
-{
-    if (m_totalPlies > 0) {
-        return QCoreApplication::translate("TsumePlayDialog", "第%1問 — %2手詰 ／ 玉方: コンピューター")
-            .arg(m_number).arg(m_totalPlies);
-    }
-    if (m_number > 0) {
-        return QCoreApplication::translate("TsumePlayDialog", "第%1問 — 詰み手数を確認しています…").arg(m_number);
-    }
-    return {};
-}
-
-QString TsumePlayCoordinator::historyText() const
-{
-    if (!m_repository || m_problem.sfen.isEmpty()) return {};
-    const auto progress = m_repository->progress(TsumeCollection::positionId(m_problem.sfen));
-    if (!m_repository->error().isEmpty()) {
-        return QCoreApplication::translate("TsumePlayDialog", "履歴を保存できません: %1").arg(m_repository->error());
-    }
-    return progress.text();
-}
-
-QString TsumePlayCoordinator::gameStatusText() const
-{
-    using State = TsumeGameSession::State;
-    switch (m_session->state()) {
-    case State::Ready:
-        if (m_moveRejected) {
-            return QCoreApplication::translate(
-                "TsumePlayDialog", "王手になる合法手を指してください。二歩・打ち歩詰め・自玉の王手放置はできません。");
-        }
-        return QCoreApplication::translate("TsumePlayDialog", "あなたの手番です。残り%1手以内で詰ませてください。")
-                   .arg(m_session->remainingPlies()) + hintStatusText();
-    case State::Thinking:
-        return QCoreApplication::translate("TsumePlayDialog", "詰みと玉方の応手を確認しています…");
-    case State::Paused:
-        return !m_lastOutcomeMessage.isEmpty()
-            ? m_lastOutcomeMessage
-            : QCoreApplication::translate(
-                  "TsumePlayDialog", "判定を中断しました。判定時間を増やして「再判定」するか、一手戻してください。");
-    case State::Solved:
-    case State::Failed:
-        return m_lastOutcomeMessage;
-    case State::Empty:
-        return {};
-    }
-    return {};
-}
-
-QString TsumePlayCoordinator::formatOutcomeMessage(TsumeGameSession::Outcome outcome, int remaining) const
-{
-    using Outcome = TsumeGameSession::Outcome;
-    switch (outcome) {
-    case Outcome::Solved:
-        return QCoreApplication::translate("TsumePlayDialog", "正解です。玉方を詰ませました！");
-    case Outcome::NoMate:
-        return QCoreApplication::translate("TsumePlayDialog", "この応手で詰みを防がれました。王手を続けても詰みません。");
-    case Outcome::TooLong:
-        return QCoreApplication::translate(
-                   "TsumePlayDialog", "この応手により、残り%1手以内では詰みません。一手戻して考え直してください。")
-            .arg(remaining);
-    case Outcome::Inconclusive: {
-        QString msg = QCoreApplication::translate(
-            "TsumePlayDialog", "判定が完了していません。不正解とは判定していません。時間を増やして再判定してください。");
-        if (!m_session->detail().isEmpty()) msg += QLatin1Char('\n') + m_session->detail();
-        return msg;
-    }
-    case Outcome::InvalidProblem:
-        return QCoreApplication::translate("TsumePlayDialog", "この局面は王手の連続で詰ませられません。別の問題を選んでください。");
-    }
-    return {};
 }
 
 void TsumePlayCoordinator::onSessionPositionChanged(const QString& sfen, const QString& move)
@@ -412,7 +314,8 @@ void TsumePlayCoordinator::onSessionStateChanged()
     using State = TsumeGameSession::State;
     const State state = m_session->state();
     if (state == State::Ready || state == State::Thinking) {
-        m_lastOutcomeMessage.clear();
+        m_lastOutcome.reset();
+        m_lastOutcomeRemaining = 0;
         m_moveRejected = false;
     }
     if (!reviewing() && state == State::Ready && m_totalPlies == 0) {
@@ -423,10 +326,11 @@ void TsumePlayCoordinator::onSessionStateChanged()
 
 void TsumePlayCoordinator::onSessionFinished(TsumeGameSession::Outcome outcome, int remaining)
 {
-    m_lastOutcomeMessage = formatOutcomeMessage(outcome, remaining);
+    m_lastOutcome = outcome;
+    m_lastOutcomeRemaining = remaining;
     m_moveRejected = false;
     emit stateChanged();
-    emit outcomeReady(outcome, remaining, m_lastOutcomeMessage);
+    emit outcomeReady(outcome, remaining);
 }
 
 void TsumePlayCoordinator::onSessionMoveRejected()
@@ -448,6 +352,6 @@ void TsumePlayCoordinator::onReplayStateChanged()
 void TsumePlayCoordinator::onHintChanged()
 {
     m_moveRejected = false;
-    emit hintHighlightsChanged(hintHighlightSquares());
+    emit hintHighlightsChanged(hintHighlightLocations());
     emit stateChanged();
 }

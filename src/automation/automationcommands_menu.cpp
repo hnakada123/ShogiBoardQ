@@ -5,6 +5,7 @@
 #include "automationinteractions.h"
 #include "automationactionpolicy.h"
 #include "automationmeta.h"
+#include "automationmethodspecs.h"
 #include "automationparams.h"
 #include "automationwidgets.h"
 
@@ -88,7 +89,8 @@ void requireMenuInteractive(QWidget* window, QWidget* source, QMenu* menu)
 
 void AutomationCommands::registerMenuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("menu.items"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("menu.items")),
+                              [context](const QJsonObject& params) {
         QWidget* window = AutomationWidgets::requireWindow(context, params.value(QStringLiteral("target")).toString());
         auto* source = AutomationWidgets::requireWidget(context, params, false);
         if (menuOwningWindow(source) != window)
@@ -97,7 +99,8 @@ void AutomationCommands::registerMenuCommands(AutomationDispatcher& dispatcher, 
         return QJsonObject{{QStringLiteral("items"), menuItems(menu)}};
     });
 
-    dispatcher.registerMethod(QStringLiteral("menu.select"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("menu.select")),
+                              [context](const QJsonObject& params) {
         QWidget* window = AutomationWidgets::requireWindow(context, params.value(QStringLiteral("target")).toString());
         auto* source = AutomationWidgets::requireWidget(context, params, false);
         if (menuOwningWindow(source) != window)
@@ -141,11 +144,12 @@ void AutomationCommands::registerMenuCommands(AutomationDispatcher& dispatcher, 
             guardedMenu->hide();
             guarded->trigger();
         };
-        return AutomationInteractions::queue({source, check, perform},
+        return AutomationInteractions::queue(context.interactions, {source, check, perform},
                                              QJsonObject{{QStringLiteral("text"), action->text()}});
     });
 
-    dispatcher.registerMethod(QStringLiteral("menu.favorites"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("menu.favorites")),
+                              [context](const QJsonObject& params) {
         if (!context.menuFavorites || !context.availableMenuActions || !context.setMenuFavorites)
             throw AutomationError(ErrorKind::NotFound, QStringLiteral("Menu window is not available"));
         const QStringList available = context.availableMenuActions();

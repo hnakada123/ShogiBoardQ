@@ -6,6 +6,7 @@
 
 #include "mateoracle.h"
 #include "threadtypes.h"
+#include "tsumemateoutcome.h"
 
 #include <position.h>
 #include <tsume.h>
@@ -53,12 +54,8 @@ public:
         int unknown = 0;            ///< 時間切れで候補として通した局面数
     };
 
-    /// 主手順の上で見つけた余詰
-    struct MainLineCook {
-        int ply = -1;       ///< 余詰のある攻方の手番（0 が初手）。無ければ -1
-        QString mainMove;   ///< その手番の主手順の手
-        QString cookMove;   ///< 余詰の手（無ければ空）
-    };
+    /// 主手順の上で見つけた余詰（統一 TsumeCookInfo の別名）
+    using MainLineCook = TsumeCookInfo;
 
     TsumeLocalSolver();
     ~TsumeLocalSolver();

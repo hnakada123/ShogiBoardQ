@@ -3,6 +3,7 @@
 
 #include "automationcommands.h"
 #include "automationdispatcher.h"
+#include "automationmethodspecs.h"
 #include "inputpath.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
@@ -243,12 +244,12 @@ KifuFileController* AutomationCommands::requireReplaceableRecord(const Automatio
 
 void AutomationCommands::registerKifuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("kifu.load"),
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.load")),
                               [context](const QJsonObject& params) { return handleKifuLoad(context, params); });
-    dispatcher.registerMethod(QStringLiteral("kifu.save"),
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.save")),
                               [context](const QJsonObject& params) { return handleKifuSave(context, params); });
-    dispatcher.registerMethod(QStringLiteral("kifu.get"),
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.get")),
                               [context](const QJsonObject& params) { return handleKifuGet(context, params); });
-    dispatcher.registerMethod(QStringLiteral("kifu.goto"),
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.goto")),
                               [context](const QJsonObject& params) { return handleKifuGoto(context, params); });
 }

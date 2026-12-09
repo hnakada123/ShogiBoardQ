@@ -508,14 +508,13 @@ private slots:
         dock->setVisible(false);
         controller.attachDock(dock);
 
-        // ミニ盤面の objectName がメイン盤面の対局者名ラベル等と衝突しないこと・スクロール枠を持たない自動フィット構成であること
+        // ミニ盤面は BoardRenderer で直接描画し、隠し ShogiView や対局者名ラベル等の子ウィジェット・スクロール枠を持たないこと
         QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("blackNameLabel")), nullptr);
         QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("whiteNameLabel")), nullptr);
-        QVERIFY(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("scaledPreview_blackNameLabel"))
-                != nullptr);
-        QCOMPARE(controller.treeWindow()->findChild<QWidget *>(QStringLiteral("scaledBoardPreview"))
-                     ->findChild<QScrollArea *>(),
-                 nullptr);
+        auto *scaledPreview = controller.treeWindow()->findChild<QWidget *>(QStringLiteral("scaledBoardPreview"));
+        QVERIFY(scaledPreview != nullptr);
+        QCOMPARE(scaledPreview->findChild<ShogiView *>(), nullptr);
+        QCOMPARE(scaledPreview->findChild<QScrollArea *>(), nullptr);
 
         // 非表示中は構築しない
         QTest::qWait(150);

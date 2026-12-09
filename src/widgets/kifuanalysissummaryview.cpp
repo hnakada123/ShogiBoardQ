@@ -17,7 +17,6 @@
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 #include "movefont.h"
-#include "opaquebackground.h"
 #include "tablestyles.h"
 
 namespace {
@@ -356,9 +355,6 @@ void KifuAnalysisSummaryView::buildSide(SideRow& row, Turn side, int gridRow)
     }
     chipLayout->addStretch(1);
     grid->addWidget(chips, gridRow, 3);
-    for (QWidget* widget : {static_cast<QWidget*>(row.rate), static_cast<QWidget*>(row.loss),
-                            static_cast<QWidget*>(row.rateDetail)})
-        OpaqueBackground::keep(widget);
 }
 
 void KifuAnalysisSummaryView::refresh(const KifuAnalysisListModel* model)

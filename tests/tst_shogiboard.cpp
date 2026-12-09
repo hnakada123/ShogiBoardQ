@@ -362,43 +362,43 @@ private slots:
         QVERIFY(stand.contains(QLatin1Char('P')));
     }
 
-    // === getPieceCharacter ===
+    // === pieceAt ===
 
-    void getPieceCharacter_boardSquare()
+    void pieceAt_boardSquare()
     {
         ShogiBoard board;
         board.setSfen(kHirateSfen);
         // file=5, rank=1 should be white King (5a in SFEN terms)
-        QCOMPARE(board.pieceCharacter(5, 1), Piece::WhiteKing);
+        QCOMPARE(board.pieceAt({5, 1}), Piece::WhiteKing);
         // file=5, rank=9 should be black King
-        QCOMPARE(board.pieceCharacter(5, 9), Piece::BlackKing);
+        QCOMPARE(board.pieceAt({5, 9}), Piece::BlackKing);
     }
 
-    // === isPieceAvailableOnStand ===
+    // === isPieceAvailable ===
 
-    void isPieceAvailableOnStand_boardSquare()
+    void isPieceAvailable_boardSquare()
     {
         ShogiBoard board;
         board.setSfen(kHirateSfen);
         // For board squares (file 1-9), should always return true
-        QVERIFY(board.isPieceAvailableOnStand(Piece::BlackPawn, 5));
+        QVERIFY(board.isPieceAvailable(BoardLocation::board(5, 7)));
     }
 
-    void isPieceAvailableOnStand_emptyStand()
+    void isPieceAvailable_emptyStand()
     {
         ShogiBoard board;
         board.setSfen(kHirateSfen);
         // No pieces on stand initially
-        QVERIFY(!board.isPieceAvailableOnStand(Piece::BlackPawn, 10));
+        QVERIFY(!board.isPieceAvailable(BoardLocation::stand(Turn::Black, Piece::BlackPawn)));
     }
 
-    void isPieceAvailableOnStand_withPieces()
+    void isPieceAvailable_withPieces()
     {
         // 歩が駒台にある
         QString sfen = QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b P 1");
         ShogiBoard board;
         board.setSfen(sfen);
-        QVERIFY(board.isPieceAvailableOnStand(Piece::BlackPawn, 10));
+        QVERIFY(board.isPieceAvailable(BoardLocation::stand(Turn::Black, Piece::BlackPawn)));
     }
 
     // === toSfen ===

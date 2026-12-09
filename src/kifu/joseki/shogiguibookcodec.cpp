@@ -3,16 +3,14 @@
 
 #include "shogiguibookcodec.h"
 
+#include "josekibookio.h"
 #include "logcategories.h"
 #include "sbkmove.h"
 #include "usimove.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
-#include <QFile>
-#include <QFileInfo>
 #include <QHash>
-#include <QSaveFile>
 #include <QSet>
 
 #include <algorithm>
@@ -22,18 +20,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef Q_OS_UNIX
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
-
 namespace {
-
-constexpr qint64 kMaxBookBytes = 512LL * 1024 * 1024;
-constexpr qint64 kReadChunkBytes = 4LL * 1024 * 1024;
-constexpr qint64 kMaxBookPositions = 4'000'000;
-constexpr qint64 kMaxBookMoves = 16'000'000;
 
 constexpr std::uint32_t kWireVarint = 0u;
 constexpr std::uint32_t kWireFixed64 = 1u;
@@ -46,100 +33,12 @@ QString translated(const char *source)
 }
 
 // ============================================================
-// 安全な通常ファイル読み込み（上限・キャンセル対応）
+// ProtobufWire: 軽量 Protobuf ワイヤーリーダー / ライター
 // ============================================================
 
-bool readRegularFileBounded(const QString &filePath, qint64 maxBytes, const CancelFlag &cancel,
-                            QByteArray &out, bool &canceled, QString &errorMessage)
-{
-    out.clear();
-    canceled = false;
+namespace ProtobufWire {
 
-    QFile file;
-    qint64 fileSize = 0;
-#ifdef Q_OS_UNIX
-    const int fd = ::open(QFile::encodeName(filePath).constData(), O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
-    if (fd < 0) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return false;
-    }
-    struct stat opened {};
-    if (::fstat(fd, &opened) != 0 || !S_ISREG(opened.st_mode)) {
-        ::close(fd);
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return false;
-    }
-    if (opened.st_size < 0 || opened.st_size > maxBytes) {
-        ::close(fd);
-        errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                           .arg(maxBytes / (1024 * 1024))
-                           .arg(filePath);
-        return false;
-    }
-    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-        ::close(fd);
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return false;
-    }
-    fileSize = static_cast<qint64>(opened.st_size);
-#else
-    const QFileInfo info(filePath);
-    if (!info.isFile()) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return false;
-    }
-    fileSize = info.size();
-    if (fileSize < 0 || fileSize > maxBytes) {
-        errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                           .arg(maxBytes / (1024 * 1024))
-                           .arg(filePath);
-        return false;
-    }
-    file.setFileName(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return false;
-    }
-#endif
-
-    out.reserve(static_cast<qsizetype>(fileSize));
-    qint64 totalRead = 0;
-    while (!file.atEnd()) {
-        if (isCanceled(cancel)) {
-            out.clear();
-            canceled = true;
-            return false;
-        }
-        const qint64 remainingAllowance = (maxBytes - totalRead) + 1;
-        const qint64 toRead = std::min(kReadChunkBytes, remainingAllowance);
-        const QByteArray chunk = file.read(toRead);
-        if (chunk.isEmpty()) {
-            if (file.error() != QFileDevice::NoError) {
-                out.clear();
-                errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "ShogiGUI定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-                return false;
-            }
-            break;
-        }
-        totalRead += chunk.size();
-        if (totalRead > maxBytes) {
-            out.clear();
-            errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                               .arg(maxBytes / (1024 * 1024))
-                               .arg(filePath);
-            return false;
-        }
-        out.append(chunk);
-    }
-    return true;
-}
-
-// ============================================================
-// 軽量 Protobuf ワイヤーリーダー / ライター
-// ============================================================
-
-struct ProtoReader {
+struct Reader {
     const std::uint8_t *data = nullptr;
     qsizetype size = 0;
     qsizetype pos = 0;
@@ -180,7 +79,7 @@ struct ProtoReader {
         return true;
     }
 
-    bool readLengthDelimited(ProtoReader &sub)
+    bool readLengthDelimited(Reader &sub)
     {
         std::uint64_t len = 0;
         if (!readVarint(len)) return false;
@@ -205,7 +104,7 @@ struct ProtoReader {
             pos += 8;
             return true;
         case kWireLengthDelimited: {
-            ProtoReader sub;
+            Reader sub;
             return readLengthDelimited(sub);
         }
         case kWireFixed32:
@@ -229,7 +128,6 @@ void appendVarintU64(QByteArray &out, std::uint64_t value)
 
 void appendVarintI32(QByteArray &out, std::int32_t value)
 {
-    // Protobuf の int32 負数は 64bit 符号拡張の 2 の補数 varint（10 バイト）で表現する
     appendVarintU64(out, static_cast<std::uint64_t>(static_cast<std::int64_t>(value)));
 }
 
@@ -257,22 +155,46 @@ void appendLengthDelimitedField(QByteArray &out, std::uint32_t fieldNumber, cons
     out.append(payload);
 }
 
+} // namespace ProtobufWire
+
 // ============================================================
-// .sbk メッセージ中間構造（読み込み用）
+// SbkGraphCodec: .sbk メッセージ解析・グラフ復元・グラフ構築
 // ============================================================
 
-struct RawSbkMove {
+namespace SbkGraphCodec {
+
+struct RawMove {
     std::int32_t move = 0;
     std::int32_t weight = 0;
-    std::int32_t nextStateId = 0; // Protobuf の既定値は 0（ShogiHome は 0 を省略する場合がある）
+    std::int32_t nextStateId = 0;
 };
 
-struct RawSbkState {
+struct RawState {
     QByteArray positionUtf8;
-    std::vector<RawSbkMove> moves;
+    std::vector<RawMove> moves;
 };
 
-bool parseSbkMove(ProtoReader &reader, RawSbkMove &out)
+struct EncodedEdge {
+    std::int32_t rawMove = 0;
+    std::int32_t weight = 0;
+    QByteArray nextKey;
+};
+
+struct BookNode {
+    QByteArray key;
+    int ply = 1;
+    std::vector<EncodedEdge> edges;
+};
+
+struct SaveGraph {
+    std::vector<BookNode> nodes;
+    QList<QByteArray> leafKeys;
+    std::vector<std::uint8_t> isRoot;
+    std::vector<size_t> emitBookOrder;
+    QHash<QByteArray, std::int32_t> keyToStateId;
+};
+
+bool parseMove(ProtobufWire::Reader &reader, RawMove &out)
 {
     while (!reader.atEnd()) {
         std::uint32_t field = 0;
@@ -282,9 +204,8 @@ bool parseSbkMove(ProtoReader &reader, RawSbkMove &out)
         case 1u: // Move
             if (wire != kWireVarint || !reader.readInt32(out.move)) return false;
             break;
-        case 2u: // Evaluation (enum)
-            if (wire != kWireVarint) return false;
-            if (!reader.skipField(wire)) return false;
+        case 2u: // Evaluation
+            if (wire != kWireVarint || !reader.skipField(wire)) return false;
             break;
         case 3u: // Weight
             if (wire != kWireVarint || !reader.readInt32(out.weight)) return false;
@@ -300,42 +221,36 @@ bool parseSbkMove(ProtoReader &reader, RawSbkMove &out)
     return true;
 }
 
-bool parseSbkState(ProtoReader &reader, RawSbkState &out, qint64 &totalMoves, bool &limitExceeded)
+bool parseState(ProtobufWire::Reader &reader, RawState &out, qint64 &totalMoves, bool &limitExceeded)
 {
     while (!reader.atEnd()) {
         std::uint32_t field = 0;
         std::uint32_t wire = 0;
         if (!reader.readTag(field, wire)) return false;
         switch (field) {
-        case 1u: // Id
-        case 2u: // BoardKey
-        case 3u: // HandKey
-        case 4u: // Games
-        case 5u: // WonBlack
-        case 6u: // WonWhite
+        case 1u: case 2u: case 3u: case 4u: case 5u: case 6u:
             if (wire != kWireVarint || !reader.skipField(wire)) return false;
             break;
-        case 7u: { // Position
+        case 7u: {
             if (wire != kWireLengthDelimited) return false;
-            ProtoReader sub;
+            ProtobufWire::Reader sub;
             if (!reader.readLengthDelimited(sub)) return false;
             out.positionUtf8 = QByteArray(reinterpret_cast<const char *>(sub.data), sub.size);
             break;
         }
-        case 8u: // Comment
-        case 10u: // Evals
+        case 8u: case 10u:
             if (wire != kWireLengthDelimited || !reader.skipField(wire)) return false;
             break;
-        case 9u: { // Moves
+        case 9u: {
             if (wire != kWireLengthDelimited) return false;
-            ProtoReader sub;
+            ProtobufWire::Reader sub;
             if (!reader.readLengthDelimited(sub)) return false;
-            if (++totalMoves > kMaxBookMoves) {
+            if (++totalMoves > JosekiBookLimits::kMaxBookMoves) {
                 limitExceeded = true;
                 return false;
             }
-            RawSbkMove move;
-            if (!parseSbkMove(sub, move)) return false;
+            RawMove move;
+            if (!parseMove(sub, move)) return false;
             out.moves.push_back(move);
             break;
         }
@@ -347,20 +262,351 @@ bool parseSbkState(ProtoReader &reader, RawSbkState &out, qint64 &totalMoves, bo
     return true;
 }
 
-std::optional<Position> parseSbkPositionSfen(const QByteArray &positionUtf8)
+bool parseRootStates(const QByteArray &rawData, const QString &filePath, const CancelFlag &cancel,
+                     std::vector<RawState> &states, bool &canceled, QString &errorMessage)
+{
+    ProtobufWire::Reader root;
+    root.data = reinterpret_cast<const std::uint8_t *>(rawData.constData());
+    root.size = rawData.size();
+
+    qint64 totalMoves = 0;
+    bool hasKnownField = false;
+    bool limitExceeded = false;
+
+    const auto failFormat = [&]() {
+        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+            "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
+        return false;
+    };
+
+    while (!root.atEnd()) {
+        if ((states.size() & 0x3FFu) == 0u && isCanceled(cancel)) {
+            canceled = true;
+            return false;
+        }
+        std::uint32_t field = 0;
+        std::uint32_t wire = 0;
+        if (!root.readTag(field, wire)) return failFormat();
+        switch (field) {
+        case 1u:
+        case 2u:
+            if (wire != kWireLengthDelimited || !root.skipField(wire)) return failFormat();
+            hasKnownField = true;
+            break;
+        case 3u: {
+            if (wire != kWireLengthDelimited) return failFormat();
+            hasKnownField = true;
+            if (static_cast<qint64>(states.size()) >= JosekiBookLimits::kMaxBookPositions) {
+                errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+                return false;
+            }
+            ProtobufWire::Reader stateReader;
+            if (!root.readLengthDelimited(stateReader)) {
+                errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                    "ShogiGUI定跡ファイルのデータが破損しています。\nファイル: %1")).arg(filePath);
+                return false;
+            }
+            RawState state;
+            if (!parseState(stateReader, state, totalMoves, limitExceeded)) {
+                errorMessage = limitExceeded
+                    ? QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath)
+                    : translated(QT_TRANSLATE_NOOP("JosekiBook",
+                        "ShogiGUI定跡ファイルのデータが破損しています。\nファイル: %1")).arg(filePath);
+                return false;
+            }
+            states.push_back(std::move(state));
+            break;
+        }
+        default:
+            if (!root.skipField(wire)) return failFormat();
+            break;
+        }
+    }
+
+    return hasKnownField ? true : failFormat();
+}
+
+std::optional<Position> parsePositionSfen(const QByteArray &positionUtf8)
 {
     QString sfen = QString::fromUtf8(positionUtf8).trimmed();
     if (sfen.isEmpty()) return std::nullopt;
     if (sfen.startsWith(QLatin1String("sfen "))) sfen = sfen.mid(5).trimmed();
     if (const std::optional<Position> parsed = Position::fromSfen(sfen)) return parsed;
-    // 手数が省略された 3 フィールド SFEN にも対応する
     return Position::fromSfen(sfen + QStringLiteral(" 1"));
 }
+
+bool buildBookFromStates(std::vector<RawState> &states, const QString &filePath, const CancelFlag &cancel,
+                         JosekiBook &book, bool &canceled, QString &errorMessage)
+{
+    const size_t stateCount = states.size();
+    for (const RawState &state : states) {
+        for (const RawMove &move : state.moves) {
+            if (move.nextStateId < -1
+                || (move.nextStateId >= 0 && static_cast<size_t>(move.nextStateId) >= stateCount)) {
+                errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                    "ShogiGUI定跡ファイルの遷移先局面IDが不正です。\nファイル: %1")).arg(filePath);
+                return false;
+            }
+        }
+    }
+
+    if (states[0].positionUtf8.isEmpty()) states[0].positionUtf8 = QByteArray(Position::kHirateSfen);
+
+    JosekiBook::Builder builder(book);
+    builder.reservePositions(static_cast<qsizetype>(stateCount));
+    std::vector<std::uint8_t> visited(stateCount, 0u);
+    struct QueueFrame {
+        size_t stateIndex = 0;
+        Position pos;
+    };
+    std::deque<QueueFrame> queue;
+    size_t visitedCount = 0;
+
+    for (size_t rootIndex = 0; rootIndex < stateCount; ++rootIndex) {
+        if (visited[rootIndex] != 0u || states[rootIndex].positionUtf8.isEmpty()) continue;
+        const std::optional<Position> rootPos = parsePositionSfen(states[rootIndex].positionUtf8);
+        if (!rootPos) {
+            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                "ShogiGUI定跡ファイルの局面データが破損しています。\nファイル: %1")).arg(filePath);
+            return false;
+        }
+        visited[rootIndex] = 1u;
+        queue.push_back(QueueFrame{rootIndex, *rootPos});
+
+        while (!queue.empty()) {
+            if ((++visitedCount & 0x3FFu) == 0u && isCanceled(cancel)) {
+                canceled = true;
+                return false;
+            }
+            QueueFrame frame = std::move(queue.front());
+            queue.pop_front();
+            const RawState &state = states[frame.stateIndex];
+            if (state.moves.empty()) continue;
+
+            const QByteArray posKey = JosekiBook::positionKeyOf(frame.pos);
+            JosekiBook::MoveList moveList;
+            moveList.reserve(static_cast<qsizetype>(state.moves.size()));
+            QSet<quint32> seen;
+
+            for (const RawMove &rawMove : state.moves) {
+                const std::optional<UsiMove> usiMove = SbkMove::decode(rawMove.move, frame.pos.sideToMove());
+                if (!usiMove) {
+                    errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                        "ShogiGUI定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
+                    return false;
+                }
+                const quint32 code = builder.encodeMoveBytes(usiMove->toString().toLatin1());
+                if (!seen.contains(code)) {
+                    seen.insert(code);
+                    JosekiBook::StoredMove stored;
+                    stored.move = code;
+                    stored.frequency = rawMove.weight;
+                    moveList.append(stored);
+                }
+                if (rawMove.nextStateId >= 0) {
+                    const size_t nextIdx = static_cast<size_t>(rawMove.nextStateId);
+                    if (visited[nextIdx] == 0u) {
+                        Position nextPos = frame.pos;
+                        if (!nextPos.apply(*usiMove, Position::DropRule::Lenient)) {
+                            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                                "ShogiGUI定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
+                            return false;
+                        }
+                        visited[nextIdx] = 1u;
+                        queue.push_back(QueueFrame{nextIdx, std::move(nextPos)});
+                    }
+                }
+            }
+            builder.mergeIntoPrimary(posKey, frame.pos.moveNumber(), moveList);
+        }
+    }
+    return true;
+}
+
+bool encodeNodeMoves(const JosekiBook &book, const Position &pos, const JosekiBook::MoveList &moves,
+                     QByteArray &moveText, QSet<quint32> &seenMoveCodes, BookNode &node, QString &errorMessage)
+{
+    for (const JosekiBook::StoredMove &packedMove : moves) {
+        if (seenMoveCodes.contains(packedMove.move)) continue;
+        seenMoveCodes.insert(packedMove.move);
+
+        moveText.clear();
+        book.appendMoveText(moveText, packedMove.move);
+        const std::optional<UsiMove> usiMove = UsiMove::parseBytes(moveText);
+        const std::optional<std::int32_t> rawMove = usiMove ? SbkMove::encode(pos, *usiMove) : std::nullopt;
+        Position nextPos = pos;
+        if (!usiMove || !rawMove || !nextPos.apply(*usiMove, Position::DropRule::Lenient)) {
+            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                ".sbk 形式で表せない指し手が含まれています: %1")).arg(QString::fromUtf8(moveText));
+            return false;
+        }
+        node.edges.push_back(EncodedEdge{*rawMove, packedMove.frequency, JosekiBook::positionKeyOf(nextPos)});
+    }
+    return true;
+}
+
+bool buildSaveGraph(const JosekiBook &book, const QString &filePath, const CancelFlag &cancel,
+                    SaveGraph &graph, bool &canceled, QString &errorMessage)
+{
+    graph.nodes.reserve(static_cast<size_t>(book.positionCount()));
+    QHash<QByteArray, size_t> keyToNodeIndex;
+    keyToNodeIndex.reserve(book.positionCount());
+    QByteArray moveText;
+    moveText.reserve(16);
+    QSet<quint32> seenMoveCodes;
+    int processed = 0;
+    bool ok = true;
+
+    book.forEachPositionSorted([&](const QByteArray &key, const JosekiBook::PositionRecord &entries) -> bool {
+        if ((++processed & 0x3FF) == 0 && isCanceled(cancel)) {
+            canceled = true;
+            ok = false;
+            return false;
+        }
+        const int ply = std::max(1, entries.ply);
+        const std::optional<Position> posOpt = Position::fromSfenKeyBytes(key);
+        if (!posOpt) {
+            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                ".sbk 形式に変換できない局面が含まれています。\n局面: %1")).arg(QString::fromUtf8(key));
+            ok = false;
+            return false;
+        }
+        Position pos = *posOpt;
+        pos.setMoveNumber(ply);
+
+        BookNode node;
+        node.key = key;
+        node.ply = ply;
+        seenMoveCodes.clear();
+        if (!encodeNodeMoves(book, pos, entries.moves, moveText, seenMoveCodes, node, errorMessage)) {
+            ok = false;
+            return false;
+        }
+        for (const JosekiBook::PlyEntry &extra : entries.extra) {
+            if (!encodeNodeMoves(book, pos, extra.moves, moveText, seenMoveCodes, node, errorMessage)) {
+                ok = false;
+                return false;
+            }
+        }
+        if (!node.edges.empty()) {
+            keyToNodeIndex.insert(node.key, graph.nodes.size());
+            graph.nodes.push_back(std::move(node));
+        }
+        return true;
+    });
+    if (!ok) return false;
+    if (isCanceled(cancel)) {
+        canceled = true;
+        return false;
+    }
+
+    const size_t bookNodeCount = graph.nodes.size();
+    std::vector<std::uint8_t> hasIncoming(bookNodeCount, 0u);
+    QSet<QByteArray> leafKeySet;
+    for (const BookNode &node : graph.nodes) {
+        for (const EncodedEdge &edge : node.edges) {
+            const auto targetIt = keyToNodeIndex.constFind(edge.nextKey);
+            if (targetIt != keyToNodeIndex.constEnd()) hasIncoming[*targetIt] = 1u;
+            else leafKeySet.insert(edge.nextKey);
+        }
+    }
+    graph.leafKeys = leafKeySet.values();
+    std::sort(graph.leafKeys.begin(), graph.leafKeys.end());
+
+    graph.isRoot.assign(bookNodeCount, 0u);
+    std::vector<std::uint8_t> reached(bookNodeCount, 0u);
+    std::vector<size_t> dfsStack;
+    const auto markReachableFrom = [&](size_t startIdx) {
+        if (reached[startIdx] != 0u) return;
+        reached[startIdx] = 1u;
+        dfsStack.push_back(startIdx);
+        while (!dfsStack.empty()) {
+            const size_t curr = dfsStack.back();
+            dfsStack.pop_back();
+            for (const EncodedEdge &edge : graph.nodes[curr].edges) {
+                const auto targetIt = keyToNodeIndex.constFind(edge.nextKey);
+                if (targetIt != keyToNodeIndex.constEnd() && reached[*targetIt] == 0u) {
+                    reached[*targetIt] = 1u;
+                    dfsStack.push_back(*targetIt);
+                }
+            }
+        }
+    };
+
+    const QByteArray hirateKey = JosekiBook::positionKeyOf(Position::hirate());
+    const auto hirateIt = keyToNodeIndex.constFind(hirateKey);
+    const bool hasHirate = (hirateIt != keyToNodeIndex.constEnd());
+    if (hasHirate) {
+        graph.isRoot[*hirateIt] = 1u;
+        markReachableFrom(*hirateIt);
+    }
+    for (size_t i = 0; i < bookNodeCount; ++i) {
+        if (hasIncoming[i] == 0u) {
+            graph.isRoot[i] = 1u;
+            markReachableFrom(i);
+        }
+    }
+    for (size_t i = 0; i < bookNodeCount; ++i) {
+        if (reached[i] == 0u) {
+            graph.isRoot[i] = 1u;
+            markReachableFrom(i);
+        }
+    }
+
+    const size_t totalStates = bookNodeCount + static_cast<size_t>(graph.leafKeys.size());
+    if (totalStates > static_cast<size_t>(std::numeric_limits<std::int32_t>::max())) {
+        errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+        return false;
+    }
+
+    graph.emitBookOrder.reserve(bookNodeCount);
+    if (hasHirate) graph.emitBookOrder.push_back(*hirateIt);
+    for (size_t i = 0; i < bookNodeCount; ++i) {
+        if (graph.isRoot[i] != 0u && (!hasHirate || i != *hirateIt)) graph.emitBookOrder.push_back(i);
+    }
+    for (size_t i = 0; i < bookNodeCount; ++i) {
+        if (graph.isRoot[i] == 0u) graph.emitBookOrder.push_back(i);
+    }
+
+    graph.keyToStateId.reserve(static_cast<qsizetype>(totalStates));
+    std::int32_t nextId = 0;
+    for (const size_t nodeIdx : graph.emitBookOrder) graph.keyToStateId.insert(graph.nodes[nodeIdx].key, nextId++);
+    for (const QByteArray &leafKey : std::as_const(graph.leafKeys)) graph.keyToStateId.insert(leafKey, nextId++);
+    return true;
+}
+
+void appendSerializedState(QByteArray &out, QByteArray &stateBuf, QByteArray &moveBuf,
+                           const QHash<QByteArray, std::int32_t> &keyToStateId, std::int32_t id,
+                           const QByteArray &positionSfen, const std::vector<EncodedEdge> *edges)
+{
+    using namespace ProtobufWire;
+    stateBuf.clear();
+    appendInt32Field(stateBuf, 1u, id);
+    appendUInt64Field(stateBuf, 2u, 0u);
+    appendUInt64Field(stateBuf, 3u, 0u);
+    appendInt32Field(stateBuf, 4u, 0);
+    appendInt32Field(stateBuf, 5u, 0);
+    appendInt32Field(stateBuf, 6u, 0);
+    if (!positionSfen.isEmpty()) appendLengthDelimitedField(stateBuf, 7u, positionSfen);
+    if (edges != nullptr) {
+        for (const EncodedEdge &edge : *edges) {
+            moveBuf.clear();
+            appendInt32Field(moveBuf, 1u, edge.rawMove);
+            appendInt32Field(moveBuf, 2u, 0);
+            appendInt32Field(moveBuf, 3u, edge.weight);
+            appendInt32Field(moveBuf, 4u, keyToStateId.value(edge.nextKey, -1));
+            appendLengthDelimitedField(stateBuf, 9u, moveBuf);
+        }
+    }
+    appendLengthDelimitedField(out, 3u, stateBuf);
+}
+
+} // namespace SbkGraphCodec
 
 } // namespace
 
 // ============================================================
-// ShogiGuiBookCodec::load
+// ShogiGuiBookCodec
 // ============================================================
 
 JosekiLoadResult ShogiGuiBookCodec::load(const QString &filePath, const CancelFlag &cancel)
@@ -372,231 +618,38 @@ JosekiLoadResult ShogiGuiBookCodec::load(const QString &filePath, const CancelFl
     }
 
     QByteArray rawData;
-    bool canceled = false;
-    if (!readRegularFileBounded(filePath, kMaxBookBytes, cancel, rawData, canceled, result.errorMessage)) {
-        result.canceled = canceled;
+    const QString readErr = translated(QT_TRANSLATE_NOOP("JosekiBook",
+        "ShogiGUI定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
+    if (!JosekiRegularFile::readBounded(filePath, JosekiBookLimits::kMaxBookBytes, cancel,
+                                        rawData, result.canceled, result.errorMessage, readErr)) {
         return result;
     }
-
     if (rawData.isEmpty()) {
         result.success = true;
         return result;
     }
 
-    ProtoReader root;
-    root.data = reinterpret_cast<const std::uint8_t *>(rawData.constData());
-    root.size = rawData.size();
-    root.pos = 0;
-
-    std::vector<RawSbkState> states;
-    qint64 totalMoves = 0;
-    bool hasKnownField = false;
-    bool limitExceeded = false;
-
-    while (!root.atEnd()) {
-        if ((states.size() & 0x3FFu) == 0u && isCanceled(cancel)) {
-            result.canceled = true;
-            return result;
-        }
-        std::uint32_t field = 0;
-        std::uint32_t wire = 0;
-        if (!root.readTag(field, wire)) {
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
-            return result;
-        }
-        switch (field) {
-        case 1u: // Author
-        case 2u: // Description
-            if (wire != kWireLengthDelimited || !root.skipField(wire)) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            hasKnownField = true;
-            break;
-        case 3u: { // BookStates
-            if (wire != kWireLengthDelimited) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            hasKnownField = true;
-            if (static_cast<qint64>(states.size()) >= kMaxBookPositions) {
-                result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
-                return result;
-            }
-            ProtoReader stateReader;
-            if (!root.readLengthDelimited(stateReader)) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "ShogiGUI定跡ファイルのデータが破損しています。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            RawSbkState state;
-            if (!parseSbkState(stateReader, state, totalMoves, limitExceeded)) {
-                if (limitExceeded) {
-                    result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
-                } else {
-                    result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                        "ShogiGUI定跡ファイルのデータが破損しています。\nファイル: %1")).arg(filePath);
-                }
-                return result;
-            }
-            states.push_back(std::move(state));
-            break;
-        }
-        default:
-            if (!root.skipField(wire)) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-            break;
-        }
-    }
-
-    if (!hasKnownField) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。\nファイル: %1")).arg(filePath);
+    std::vector<SbkGraphCodec::RawState> states;
+    if (!SbkGraphCodec::parseRootStates(rawData, filePath, cancel, states, result.canceled, result.errorMessage)) {
         return result;
     }
-
-    // パース後は生データを解放してメモリ使用量を抑える
     rawData.clear();
     rawData.squeeze();
 
-    const size_t stateCount = states.size();
-    if (stateCount == 0) {
+    if (states.empty()) {
         result.success = true;
         return result;
     }
-
-    // 遷移先 ID の範囲チェック（-1 は遷移先なし、0..stateCount-1 が有効）
-    for (const RawSbkState &state : states) {
-        for (const RawSbkMove &move : state.moves) {
-            if (move.nextStateId < -1
-                || (move.nextStateId >= 0 && static_cast<size_t>(move.nextStateId) >= stateCount)) {
-                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                    "ShogiGUI定跡ファイルの遷移先局面IDが不正です。\nファイル: %1")).arg(filePath);
-                return result;
-            }
-        }
-    }
-
-    // BookConv / ShogiHome と同様、先頭状態の Position が空なら平手初期局面とみなす
-    if (states[0].positionUtf8.isEmpty()) {
-        states[0].positionUtf8 = QByteArray(Position::kHirateSfen);
-    }
-
-    std::vector<std::uint8_t> visited(stateCount, 0u);
-    struct QueueFrame {
-        size_t stateIndex = 0;
-        Position pos;
-    };
-    std::deque<QueueFrame> queue;
-    result.book.m_positions.reserve(static_cast<qsizetype>(stateCount));
-    QSet<quint32> seenMoveCodes;
-    size_t visitedCount = 0;
-
-    for (size_t rootIndex = 0; rootIndex < stateCount; ++rootIndex) {
-        if (visited[rootIndex] != 0u || states[rootIndex].positionUtf8.isEmpty()) continue;
-
-        const std::optional<Position> rootPos = parseSbkPositionSfen(states[rootIndex].positionUtf8);
-        if (!rootPos) {
-            result.book.clear();
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "ShogiGUI定跡ファイルの局面データが破損しています。\nファイル: %1")).arg(filePath);
-            return result;
-        }
-
-        visited[rootIndex] = 1u;
-        queue.push_back(QueueFrame{rootIndex, *rootPos});
-
-        while (!queue.empty()) {
-            if ((++visitedCount & 0x3FFu) == 0u && isCanceled(cancel)) {
-                result.book.clear();
-                result.canceled = true;
-                return result;
-            }
-
-            QueueFrame frame = std::move(queue.front());
-            queue.pop_front();
-            const RawSbkState &state = states[frame.stateIndex];
-            if (state.moves.empty()) continue;
-
-            const QByteArray posKey = JosekiBook::keyOf(frame.pos);
-            JosekiBook::MoveList moveList;
-            moveList.reserve(static_cast<qsizetype>(state.moves.size()));
-            seenMoveCodes.clear();
-
-            // 既存の同一局面があれば重複指し手を避けて追記できるようにする
-            const auto existingIt = result.book.m_positions.find(posKey);
-            if (existingIt != result.book.m_positions.end()) {
-                for (const JosekiBook::PackedMove &existing : std::as_const(existingIt->moves)) {
-                    seenMoveCodes.insert(existing.move);
-                }
-            }
-
-            for (const RawSbkMove &rawMove : state.moves) {
-                const std::optional<UsiMove> usiMove = SbkMove::decode(rawMove.move, frame.pos.sideToMove());
-                if (!usiMove) {
-                    result.book.clear();
-                    result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                        "ShogiGUI定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
-                    return result;
-                }
-
-                const QByteArray usiBytes = usiMove->toString().toLatin1();
-                const quint32 code = result.book.encodeMoveBytes(usiBytes);
-                if (!seenMoveCodes.contains(code)) {
-                    seenMoveCodes.insert(code);
-                    JosekiBook::PackedMove packedMove;
-                    packedMove.move = code;
-                    packedMove.next = 0;
-                    packedMove.value = 0;
-                    packedMove.depth = 0;
-                    packedMove.frequency = rawMove.weight;
-                    packedMove.comment = 0;
-                    moveList.append(packedMove);
-                }
-
-                if (rawMove.nextStateId >= 0) {
-                    const size_t nextIdx = static_cast<size_t>(rawMove.nextStateId);
-                    if (visited[nextIdx] == 0u) {
-                        Position nextPos = frame.pos;
-                        if (!nextPos.apply(*usiMove, Position::DropRule::Lenient)) {
-                            result.book.clear();
-                            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                                "ShogiGUI定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
-                            return result;
-                        }
-                        visited[nextIdx] = 1u;
-                        queue.push_back(QueueFrame{nextIdx, std::move(nextPos)});
-                    }
-                }
-            }
-
-            if (!moveList.isEmpty()) {
-                if (existingIt != result.book.m_positions.end()) {
-                    existingIt->moves.append(moveList);
-                } else {
-                    JosekiBook::PositionEntries entries;
-                    entries.ply = frame.pos.moveNumber();
-                    entries.moves = std::move(moveList);
-                    result.book.m_positions.insert(posKey, std::move(entries));
-                }
-            }
-        }
+    if (!SbkGraphCodec::buildBookFromStates(states, filePath, cancel, result.book,
+                                            result.canceled, result.errorMessage)) {
+        result.book.clear();
+        return result;
     }
 
     result.success = true;
     qCInfo(lcKifu) << "Parsed" << result.book.positionCount() << "positions from SBK" << filePath;
     return result;
 }
-
-// ============================================================
-// ShogiGuiBookCodec::save
-// ============================================================
 
 JosekiSaveResult ShogiGuiBookCodec::save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
 {
@@ -606,300 +659,67 @@ JosekiSaveResult ShogiGuiBookCodec::save(const QString &filePath, const JosekiBo
         return result;
     }
 
-    struct EncodedEdge {
-        std::int32_t rawMove = 0;
-        std::int32_t weight = 0;
-        QByteArray nextKey;
-    };
-    struct BookNode {
-        QByteArray key;
-        int ply = 1;
-        std::vector<EncodedEdge> edges;
-    };
-
-    QList<QByteArray> keys = book.m_positions.keys();
-    std::sort(keys.begin(), keys.end());
-
-    std::vector<BookNode> nodes;
-    nodes.reserve(static_cast<size_t>(keys.size()));
-    QHash<QByteArray, size_t> keyToNodeIndex;
-    keyToNodeIndex.reserve(keys.size());
-
-    QByteArray moveText;
-    moveText.reserve(16);
-    QSet<quint32> seenMoveCodes;
-    int processed = 0;
-
-    for (const QByteArray &key : std::as_const(keys)) {
-        if ((++processed & 0x3FF) == 0 && isCanceled(cancel)) {
-            result.canceled = true;
-            return result;
-        }
-
-        const JosekiBook::PositionEntries &entries = *book.m_positions.constFind(key);
-        const int ply = std::max(1, entries.ply);
-        const QString fullSfen = QString::fromUtf8(key) + QLatin1Char(' ') + QString::number(ply);
-        const std::optional<Position> posOpt = Position::fromSfen(fullSfen);
-        if (!posOpt) {
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                ".sbk 形式に変換できない局面が含まれています。\n局面: %1")).arg(QString::fromUtf8(key));
-            return result;
-        }
-
-        BookNode node;
-        node.key = key;
-        node.ply = ply;
-        seenMoveCodes.clear();
-
-        const auto appendMoves = [&](const JosekiBook::MoveList &moves) -> bool {
-            for (const JosekiBook::PackedMove &packedMove : moves) {
-                if (seenMoveCodes.contains(packedMove.move)) continue;
-                seenMoveCodes.insert(packedMove.move);
-
-                moveText.clear();
-                book.appendMoveText(moveText, packedMove.move);
-                const std::optional<UsiMove> usiMove = UsiMove::parse(QString::fromUtf8(moveText));
-                if (!usiMove) {
-                    result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                        ".sbk 形式で表せない指し手が含まれています: %1")).arg(QString::fromUtf8(moveText));
-                    return false;
-                }
-                const std::optional<std::int32_t> rawMove = SbkMove::encode(*posOpt, *usiMove);
-                if (!rawMove) {
-                    result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                        ".sbk 形式で表せない指し手が含まれています: %1")).arg(QString::fromUtf8(moveText));
-                    return false;
-                }
-                Position nextPos = *posOpt;
-                if (!nextPos.apply(*usiMove, Position::DropRule::Lenient)) {
-                    result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                        ".sbk 形式で表せない指し手が含まれています: %1")).arg(QString::fromUtf8(moveText));
-                    return false;
-                }
-
-                EncodedEdge edge;
-                edge.rawMove = *rawMove;
-                edge.weight = packedMove.frequency;
-                edge.nextKey = JosekiBook::keyOf(nextPos);
-                node.edges.push_back(std::move(edge));
-            }
-            return true;
-        };
-
-        if (!appendMoves(entries.moves)) return result;
-        for (const JosekiBook::PlyEntry &extra : entries.extra) {
-            if (!appendMoves(extra.moves)) return result;
-        }
-        if (node.edges.empty()) continue;
-
-        keyToNodeIndex.insert(node.key, nodes.size());
-        nodes.push_back(std::move(node));
-    }
-
-    if (isCanceled(cancel)) {
-        result.canceled = true;
+    SbkGraphCodec::SaveGraph graph;
+    if (!SbkGraphCodec::buildSaveGraph(book, filePath, cancel, graph, result.canceled, result.errorMessage)) {
         return result;
     }
 
-    // リーフ局面（遷移先が book に存在しない局面）と入次数を収集する
-    const size_t bookNodeCount = nodes.size();
-    std::vector<std::uint8_t> hasIncoming(bookNodeCount, 0u);
-    QSet<QByteArray> leafKeySet;
-
-    for (const BookNode &node : nodes) {
-        for (const EncodedEdge &edge : node.edges) {
-            const auto targetIt = keyToNodeIndex.constFind(edge.nextKey);
-            if (targetIt != keyToNodeIndex.constEnd()) {
-                hasIncoming[*targetIt] = 1u;
-            } else {
-                leafKeySet.insert(edge.nextKey);
-            }
-        }
-    }
-
-    QList<QByteArray> leafKeys = leafKeySet.values();
-    std::sort(leafKeys.begin(), leafKeys.end());
-
-    // ルート局面の選定:
-    // 1. 平手初期局面が存在すれば必ずルートかつ先頭 (Id = 0) にする
-    // 2. 遷移元の無い局面をすべてルートにする
-    // 3. 閉ループのみで孤立した連結成分があれば、未到達の最初の局面をルートに追加して到達可能性を保証する
-    const QByteArray hirateKey = Position::hirate().positionKey().toUtf8();
-    std::vector<std::uint8_t> isRoot(bookNodeCount, 0u);
-    std::vector<std::uint8_t> reached(bookNodeCount, 0u);
-    std::vector<size_t> dfsStack;
-
-    const auto markReachableFrom = [&](size_t startIdx) {
-        if (reached[startIdx] != 0u) return;
-        reached[startIdx] = 1u;
-        dfsStack.push_back(startIdx);
-        while (!dfsStack.empty()) {
-            const size_t curr = dfsStack.back();
-            dfsStack.pop_back();
-            for (const EncodedEdge &edge : nodes[curr].edges) {
-                const auto targetIt = keyToNodeIndex.constFind(edge.nextKey);
-                if (targetIt != keyToNodeIndex.constEnd() && reached[*targetIt] == 0u) {
-                    reached[*targetIt] = 1u;
-                    dfsStack.push_back(*targetIt);
-                }
-            }
-        }
-    };
-
-    const auto hirateIt = keyToNodeIndex.constFind(hirateKey);
-    const bool hasHirate = (hirateIt != keyToNodeIndex.constEnd());
-    if (hasHirate) {
-        isRoot[*hirateIt] = 1u;
-        markReachableFrom(*hirateIt);
-    }
-
-    for (size_t i = 0; i < bookNodeCount; ++i) {
-        if (hasIncoming[i] == 0u) {
-            isRoot[i] = 1u;
-            markReachableFrom(i);
-        }
-    }
-
-    for (size_t i = 0; i < bookNodeCount; ++i) {
-        if (reached[i] == 0u) {
-            isRoot[i] = 1u;
-            markReachableFrom(i);
-        }
-    }
-
-    // 書き出し順を決定（ルート局面を先頭群、平手があれば Id = 0、次に非ルート、最後にリーフ）
-    const size_t totalStates = bookNodeCount + static_cast<size_t>(leafKeys.size());
-    if (totalStates > static_cast<size_t>(std::numeric_limits<std::int32_t>::max())) {
-        result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+    ChunkedSaveFileWriter writer(filePath, cancel);
+    if (!writer.open(QIODevice::WriteOnly)) {
+        result.canceled = writer.isCanceled();
+        result.errorMessage = writer.errorMessage();
         return result;
     }
 
-    std::vector<size_t> emitBookOrder;
-    emitBookOrder.reserve(bookNodeCount);
-    if (hasHirate) emitBookOrder.push_back(*hirateIt);
-    for (size_t i = 0; i < bookNodeCount; ++i) {
-        if (isRoot[i] != 0u && (!hasHirate || i != *hirateIt)) emitBookOrder.push_back(i);
-    }
-    for (size_t i = 0; i < bookNodeCount; ++i) {
-        if (isRoot[i] == 0u) emitBookOrder.push_back(i);
-    }
-
-    QHash<QByteArray, std::int32_t> keyToStateId;
-    keyToStateId.reserve(static_cast<qsizetype>(totalStates));
-    std::int32_t nextId = 0;
-    for (const size_t nodeIdx : emitBookOrder) {
-        keyToStateId.insert(nodes[nodeIdx].key, nextId++);
-    }
-    for (const QByteArray &leafKey : std::as_const(leafKeys)) {
-        keyToStateId.insert(leafKey, nextId++);
-    }
-
-    // QSaveFile でアトミックに書き出す
-    QSaveFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(filePath);
-        return result;
-    }
-
-    constexpr qsizetype kChunkSize = 1 << 20;
-    QByteArray out;
-    out.reserve(kChunkSize + 4096);
+    QByteArray &out = writer.buffer();
     QByteArray stateBuf;
     QByteArray moveBuf;
 
-    const auto flushChunk = [&]() -> bool {
-        if (out.isEmpty()) return true;
-        if (isCanceled(cancel)) {
-            file.cancelWriting();
-            result.canceled = true;
-            return false;
-        }
-        const bool ok = (file.write(out) == out.size());
-        out.clear();
-        if (!ok) {
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "ファイル書き込み中にエラーが発生しました: %1")).arg(filePath);
-            file.cancelWriting();
-            return false;
-        }
-        return true;
-    };
-
-    // proto2 の required フィールド（Author = 1, Description = 2）を明示出力して厳密な proto2 互換性を保つ
-    appendLengthDelimitedField(out, 1u, QByteArray());
-    appendLengthDelimitedField(out, 2u, QByteArray());
-
-    const auto appendState = [&](std::int32_t id, const QByteArray &positionSfen,
-                                 const std::vector<EncodedEdge> *edges) -> bool {
-        stateBuf.clear();
-        // required フィールド (Id, BoardKey=0, HandKey=0, Games=0, WonBlack=0, WonWhite=0)
-        appendInt32Field(stateBuf, 1u, id);
-        appendUInt64Field(stateBuf, 2u, 0u);
-        appendUInt64Field(stateBuf, 3u, 0u);
-        appendInt32Field(stateBuf, 4u, 0);
-        appendInt32Field(stateBuf, 5u, 0);
-        appendInt32Field(stateBuf, 6u, 0);
-
-        if (!positionSfen.isEmpty()) {
-            appendLengthDelimitedField(stateBuf, 7u, positionSfen);
-        }
-
-        if (edges != nullptr) {
-            for (const EncodedEdge &edge : *edges) {
-                moveBuf.clear();
-                appendInt32Field(moveBuf, 1u, edge.rawMove);
-                appendInt32Field(moveBuf, 2u, 0); // SBookMoveEvaluation::None
-                appendInt32Field(moveBuf, 3u, edge.weight);
-                const std::int32_t targetId = keyToStateId.value(edge.nextKey, -1);
-                appendInt32Field(moveBuf, 4u, targetId);
-                appendLengthDelimitedField(stateBuf, 9u, moveBuf);
-            }
-        }
-
-        appendLengthDelimitedField(out, 3u, stateBuf);
-        if (out.size() >= kChunkSize) {
-            return flushChunk();
-        }
-        return true;
-    };
+    // proto2 の required フィールド（Author = 1, Description = 2）を明示出力
+    ProtobufWire::appendLengthDelimitedField(out, 1u, QByteArray());
+    ProtobufWire::appendLengthDelimitedField(out, 2u, QByteArray());
 
     std::int32_t stateId = 0;
-    for (const size_t nodeIdx : emitBookOrder) {
+    for (const size_t nodeIdx : graph.emitBookOrder) {
         if ((stateId & 0x3FF) == 0 && isCanceled(cancel)) {
-            file.cancelWriting();
+            writer.cancel();
             result.canceled = true;
             return result;
         }
-        const BookNode &node = nodes[nodeIdx];
+        const SbkGraphCodec::BookNode &node = graph.nodes[nodeIdx];
         QByteArray positionSfen;
-        if (isRoot[nodeIdx] != 0u) {
-            positionSfen = node.key + ' ' + QByteArray::number(node.ply);
+        if (graph.isRoot[nodeIdx] != 0u) positionSfen = node.key + ' ' + QByteArray::number(node.ply);
+        SbkGraphCodec::appendSerializedState(out, stateBuf, moveBuf, graph.keyToStateId, stateId++,
+                                             positionSfen, &node.edges);
+        if (!writer.flushIfNeeded()) {
+            result.canceled = writer.isCanceled();
+            result.errorMessage = writer.errorMessage();
+            return result;
         }
-        if (!appendState(stateId++, positionSfen, &node.edges)) return result;
     }
 
-    for (qsizetype i = 0; i < leafKeys.size(); ++i) {
+    for (qsizetype i = 0; i < graph.leafKeys.size(); ++i) {
         if ((stateId & 0x3FF) == 0 && isCanceled(cancel)) {
-            file.cancelWriting();
+            writer.cancel();
             result.canceled = true;
             return result;
         }
-        if (!appendState(stateId++, QByteArray(), nullptr)) return result;
+        SbkGraphCodec::appendSerializedState(out, stateBuf, moveBuf, graph.keyToStateId, stateId++,
+                                             QByteArray(), nullptr);
+        if (!writer.flushIfNeeded()) {
+            result.canceled = writer.isCanceled();
+            result.errorMessage = writer.errorMessage();
+            return result;
+        }
     }
 
-    if (!flushChunk()) return result;
-    if (isCanceled(cancel)) {
-        file.cancelWriting();
-        result.canceled = true;
-        return result;
-    }
-
-    if (!file.commit()) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(filePath);
+    if (!writer.commit()) {
+        result.canceled = writer.isCanceled();
+        result.errorMessage = writer.errorMessage();
         return result;
     }
 
     result.success = true;
-    result.savedCount = static_cast<int>(bookNodeCount);
+    result.savedCount = static_cast<int>(graph.nodes.size());
     return result;
 }

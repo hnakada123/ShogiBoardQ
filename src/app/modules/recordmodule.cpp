@@ -1,0 +1,177 @@
+/// @file recordmodule.cpp
+/// @brief 棋譜サブシステムモジュールの実装
+
+#include "recordmodule.h"
+#include "ui_mainwindow.h"
+
+#include <QMainWindow>
+#include <QStatusBar>
+#include <functional>
+
+#include "branchtreeeditcontroller.h"
+#include "branchtreeview.h"
+#include "commentcontroller.h"
+#include "commenteditorpanel.h"
+#include "gameinfopane.h"
+#include "kifubranchlistmodel.h"
+#include "kifubranchtree.h"
+#include "kifuclipboardcontroller.h"
+#include "kifudisplaypresenter.h"
+#include "kifudocument.h"
+#include "kifufilecontroller.h"
+#include "kifuloader.h"
+#include "kifunavigationcontroller.h"
+#include "kifunavigationstate.h"
+#include "kifurecordlistmodel.h"
+#include "livegamesession.h"
+#include "operationpolicy.h"
+#include "pendingdocumenteditors.h"
+#include "recordpane.h"
+
+RecordModule::RecordModule(QMainWindow& window, QStatusBar* statusBar)
+    : QObject(nullptr)
+{
+    m_document = std::make_unique<KifuDocument>();
+    m_branchTree = m_document->tree();
+    m_navState = std::make_unique<KifuNavigationState>(m_branchTree);
+    m_liveGameSession = std::make_unique<LiveGameSession>(m_branchTree, m_navState.get());
+
+    m_kifuRecord = std::make_unique<KifuRecordListModel>(m_branchTree);
+    m_kifuBranch = std::make_unique<KifuBranchListModel>(m_branchTree);
+
+    m_recordPane = new RecordPane(&window);
+    m_recordPane->setModels(m_kifuRecord.get(), m_kifuBranch.get());
+    m_commentEditor = new CommentEditorPanel(&window);
+    m_branchTreeView = new BranchTreeView(&window);
+    m_gameInfoPane = new GameInfoPane(&window);
+
+    KifuDisplayPresenter::Deps dd;
+    dd.navState = m_navState.get();
+    dd.liveSession = m_liveGameSession.get();
+    dd.recordModel = m_kifuRecord.get();
+    dd.branchModel = m_kifuBranch.get();
+    dd.recordView = m_recordPane->kifuView();
+    dd.treeView = m_branchTreeView;
+    m_kifuDisplay = std::make_unique<KifuDisplayPresenter>(dd);
+
+    CommentController::Deps cd;
+    cd.editor = m_commentEditor;
+    cd.navState = m_navState.get();
+    cd.document = m_document.get();
+    cd.parentWidget = &window;
+    cd.statusBar = statusBar;
+    m_commentController = std::make_unique<CommentController>(cd);
+
+    m_kifuLoader = std::make_unique<KifuLoader>(m_document.get());
+}
+
+RecordModule::~RecordModule()
+{
+    if (m_branchTreeView) m_branchTreeView->setTree(nullptr);
+}
+
+void RecordModule::setupControllers(QMainWindow& window, OperationPolicy* policy, AppActivityState* activity,
+                                    PendingDocumentEditors* pendingEditors, ShogiBoard* board)
+{
+    KifuNavigationController::Guards navGuards;
+    navGuards.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, policy);
+    navGuards.leaveGuards.append(std::bind(&CommentController::confirmLeaveEditingMove, m_commentController.get()));
+    m_kifuNavController = std::make_unique<KifuNavigationController>(m_navState.get(), std::move(navGuards));
+
+    BranchTreeEditController::Deps ed;
+    ed.tree = m_branchTree;
+    ed.navState = m_navState.get();
+    ed.navController = m_kifuNavController.get();
+    ed.policy = policy;
+    ed.parentWidget = &window;
+    m_branchEdit = std::make_unique<BranchTreeEditController>(ed);
+
+    KifuFileController::Deps fd;
+    fd.parentWidget = &window;
+    fd.document = m_document.get();
+    fd.loader = m_kifuLoader.get();
+    fd.activity = activity;
+    fd.operationPolicy = policy;
+    fd.pendingEditors = pendingEditors;
+    m_kifuFileController = std::make_unique<KifuFileController>(fd);
+
+    m_kifuClipboard = std::make_unique<KifuClipboardController>(
+        KifuClipboardController::Deps{m_document.get(), board, m_navState.get(), pendingEditors});
+}
+
+void RecordModule::wireInternal(PendingDocumentEditors& pendingEditors, QStatusBar* statusBar)
+{
+    KifuNavigationController* nav = m_kifuNavController.get();
+    nav->bindButtons(m_recordPane->stepButtons());
+    connect(m_recordPane, &RecordPane::mainRowChanged, nav, &KifuNavigationController::selectRecordRow);
+    connect(m_recordPane, &RecordPane::branchRowActivated, nav, &KifuNavigationController::selectBranchCandidateRow);
+    connect(m_branchTreeView, &BranchTreeView::nodeActivated, nav, &KifuNavigationController::selectBranchTreeNode);
+    connect(nav, &KifuNavigationController::navigationRejected,
+            m_kifuDisplay.get(), &KifuDisplayPresenter::refresh, Qt::QueuedConnection);
+
+    connect(m_branchTreeView, &BranchTreeView::nodeContextMenuAboutToShow,
+            m_branchEdit.get(), &BranchTreeEditController::onNodeContextMenuAboutToShow);
+    connect(m_recordPane, &RecordPane::branchContextMenuRequested,
+            m_branchEdit.get(), &BranchTreeEditController::onCandidateContextMenuRequested);
+
+    connect(m_commentEditor, &CommentEditorPanel::commentUpdated,
+            m_commentController.get(), &CommentController::onCommentUpdated);
+    connect(m_recordPane, &RecordPane::bookmarkEditRequested,
+            m_commentController.get(), &CommentController::onBookmarkEditRequested);
+
+    KifuDocument* doc = m_document.get();
+    connect(doc, &KifuDocument::commentChanged, m_kifuRecord.get(), &KifuRecordListModel::refreshNode);
+    connect(doc, &KifuDocument::commentChanged, m_branchTreeView, &BranchTreeView::refreshNode);
+    connect(doc, &KifuDocument::bookmarkChanged, m_kifuRecord.get(), &KifuRecordListModel::refreshNode);
+
+    GameInfoPane* gameInfo = m_gameInfoPane;
+    pendingEditors.add(gameInfo, std::bind(&GameInfoPane::commitPendingEditor, gameInfo),
+                       std::bind(&GameInfoPane::hasPendingEditor, gameInfo));
+    pendingEditors.add(m_commentController.get(),
+                       std::bind(&CommentController::commitPendingComment, m_commentController.get()),
+                       std::bind(&CommentController::hasPendingComment, m_commentController.get()));
+
+    connect(doc, &KifuDocument::headerReset, gameInfo, &GameInfoPane::setGameInfo);
+    connect(doc, &KifuDocument::headerValueSet, gameInfo, &GameInfoPane::updateGameInfoValue);
+    connect(gameInfo, &GameInfoPane::gameInfoEdited, doc, &KifuDocument::editHeader);
+
+    connect(m_kifuFileController.get(), &KifuFileController::statusMessage, statusBar, &QStatusBar::showMessage);
+    connect(m_kifuClipboard.get(), &KifuClipboardController::statusMessage, statusBar, &QStatusBar::showMessage);
+}
+
+void RecordModule::wireMenuActions(Ui::MainWindow& ui)
+{
+    KifuFileController* files = m_kifuFileController.get();
+    connect(ui.actionOpenKifuFile, &QAction::triggered, files, &KifuFileController::chooseAndLoadKifuFile);
+    connect(ui.actionSave, &QAction::triggered, files, &KifuFileController::overwriteKifuFile);
+    connect(ui.actionSaveAs, &QAction::triggered, files, &KifuFileController::saveKifuToFile);
+    connect(ui.actionPasteKifu, &QAction::triggered, files, &KifuFileController::pasteKifuFromClipboard);
+    connect(ui.actionSfenCollectionViewer, &QAction::triggered, files, &KifuFileController::openSfenCollection);
+
+    KifuClipboardController* copy = m_kifuClipboard.get();
+    connect(ui.actionCopyKIF, &QAction::triggered, copy, &KifuClipboardController::copyKifToClipboard);
+    connect(ui.actionCopyKI2, &QAction::triggered, copy, &KifuClipboardController::copyKi2ToClipboard);
+    connect(ui.actionCopyCSA, &QAction::triggered, copy, &KifuClipboardController::copyCsaToClipboard);
+    connect(ui.actionCopyUSICurrent, &QAction::triggered, copy, &KifuClipboardController::copyUsiCurrentToClipboard);
+    connect(ui.actionCopyUSIAll, &QAction::triggered, copy, &KifuClipboardController::copyUsiToClipboard);
+    connect(ui.actionCopyJKF, &QAction::triggered, copy, &KifuClipboardController::copyJkfToClipboard);
+    connect(ui.actionCopyUSEN, &QAction::triggered, copy, &KifuClipboardController::copyUsenToClipboard);
+    connect(ui.actionCopySFEN, &QAction::triggered, copy, &KifuClipboardController::copySfenToClipboard);
+    connect(ui.actionCopyBOD, &QAction::triggered, copy, &KifuClipboardController::copyBodToClipboard);
+}
+
+void RecordModule::initializeDisplay()
+{
+    m_gameInfoPane->setGameInfo(m_document->header(), true);
+    m_kifuDisplay->refresh();
+}
+
+bool RecordModule::confirmClose()
+{
+    return !m_kifuFileController || m_kifuFileController->confirmDiscardUnsaved();
+}
+
+RecordPane* RecordModule::recordPane() const { return m_recordPane; }
+BranchTreeView* RecordModule::branchTreeView() const { return m_branchTreeView; }
+CommentEditorPanel* RecordModule::commentEditor() const { return m_commentEditor; }
+GameInfoPane* RecordModule::gameInfoPane() const { return m_gameInfoPane; }

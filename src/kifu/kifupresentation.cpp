@@ -187,8 +187,24 @@ QString entryLabel(const RecordEntry& entry, const QString& beforeSfen, bool ful
 
 QString nodeLabel(const KifuBranchNode& node, bool fullOrigin)
 {
+    if (node.isTerminal()) {
+        return QChar(node.mover() == Turn::Black ? u'▲' : u'△') + node.terminalLabel(true);
+    }
+    const ShogiMove mv = node.move();
+    if (mv.movingPiece == Piece::None) return node.displayText();
+    if (options().notation == Notation::Japanese) {
+        if (!node.displayText().isEmpty()) return node.displayText();
+        return KifMoveText::format(node.mover(), mv.movingPiece, mv.move);
+    }
     const KifuBranchNode* parent = node.parent();
-    return entryLabel(node.record(), parent ? parent->sfen() : QString(), fullOrigin);
+    if (parent) {
+        if (const std::optional<Position> before = parent->position()) {
+            Options style = options();
+            style.alwaysOrigin = fullOrigin || style.alwaysOrigin;
+            return move(*before, mv.move, style);
+        }
+    }
+    return moveLabel(node.displayText(), parent ? parent->sfen() : QString(), mv.move.toString(), fullOrigin);
 }
 
 QString numberedLabel(int ply, const QString& label, bool branch)

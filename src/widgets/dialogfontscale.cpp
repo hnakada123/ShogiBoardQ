@@ -102,36 +102,21 @@ private:
     bool m_preferSingleRow = false;
 };
 
-void collectFonts(QWidget* root, QList<QPair<QWidget*, QFont>>& fonts)
+void walkDirectChildren(QWidget* root, const std::function<void(QWidget*)>& visitor)
 {
-    fonts.append({root, root->font()});
     const auto children = root->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
-    for (auto* child : children) {
-        // 別ウィンドウ（子ダイアログなど）には伝えない。ダイアログのボタンから開くメニューは同じ文字で出す
-        if ((child->isWindow() && !qobject_cast<QMenu*>(child)) || DialogFontScale::isExcluded(child))
+    for (QWidget* child : children) {
+        if (child->isWindow() && !qobject_cast<QMenu*>(child)) continue;
+        if (DialogFontScale::isExcluded(child)) {
+            // 除外対象は自身のフォントを明示固定して親からのサイズ継承を止める
+            child->setFont(child->font());
             continue;
-        collectFonts(child, fonts);
-    }
-}
-
-// QMessageBox の静的関数で出すボックスには呼び出し側から触れないため、ポリッシュ時（表示の直前）に付ける
-class MessageBoxFontScaleInstaller final : public QObject
-{
-public:
-    using QObject::QObject;
-
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override
-    {
-        if (event->type() == QEvent::Polish) {
-            auto* box = qobject_cast<QMessageBox*>(watched);
-            if (box && !box->findChild<QWidget*>(QStringLiteral("dialogFontScale"), Qt::FindDirectChildrenOnly))
-                DialogFontScale::install(box, AppSettings::messageBoxFontSize);
         }
-        return QObject::eventFilter(watched, event);
+        visitor(child);
+        walkDirectChildren(child, visitor);
     }
-};
 }
+} // namespace
 
 DialogFontScale* DialogFontScale::install(QDialog* dialog, const Setting<int>& fontSize, const Options& options)
 {
@@ -149,11 +134,6 @@ DialogFontScale* DialogFontScale::install(QDialog* dialog, const BoundedSetting<
     boundedOptions.maxSize = fontSize.maximum();
     const int initial = fontSize.defaultValue() > 0 ? fontSize() : fontSize.valueOr(baseSize);
     return new DialogFontScale(dialog, initial, boundedOptions, [fontSize](int size) { fontSize.set(size); });
-}
-
-void DialogFontScale::installForMessageBoxes(QCoreApplication* app)
-{
-    app->installEventFilter(new MessageBoxFontScaleInstaller(app));
 }
 
 QFont DialogFontScale::messageBoxFont(const QFont& font)
@@ -248,31 +228,59 @@ bool DialogFontScale::attachToLayout()
     return true;
 }
 
+void DialogFontScale::prepareFontInheritance()
+{
+    if (m_fontInheritancePrepared) return;
+    m_fontInheritancePrepared = true;
+    walkDirectChildren(m_dialog, [this](QWidget* child) {
+        if (!child->testAttribute(Qt::WA_SetFont)) return;
+        QFont f = child->font();
+        const int pt = f.pointSize();
+        if (pt > 0 && pt != m_baseSize) {
+            m_customSizes.append({child, pt - m_baseSize});
+        } else if (f.resolveMask() & QFont::SizeResolved) {
+            // 等幅・太字等で既定サイズだけコピーしてしまった部品は SizeResolved を外し、親のフォント継承に乗せる
+            f.setResolveMask(f.resolveMask() & ~static_cast<uint>(QFont::SizeResolved));
+            child->setFont(f);
+        }
+    });
+}
+
 void DialogFontScale::applySize(int size)
 {
-    // 先に収集してから適用し、親からの伝播による二重拡大を防ぐ。
-    QList<QPair<QWidget*, QFont>> fonts;
-    collectFonts(m_dialog, fonts);
-    QHash<const QWidget*, int> collectedSize;
-    for (const auto& entry : std::as_const(fonts)) collectedSize.insert(entry.first, entry.second.pointSize());
-    for (const auto& entry : std::as_const(fonts)) {
-        QWidget* widget = entry.first;
-        QFont font = entry.second;
-        if (!widget->property("dialogFontBaseSize").isValid()) {
-            // 後から作られた部品は、親の今の文字を受け継いでいれば親の元の大きさを元にする
-            // （そのまま差を足すと二重に拡大する）。受け継いでいなければ自分の大きさを元にする
-            const QWidget* parent = widget->parentWidget();
-            const bool inherited = parent && parent->property("dialogFontBaseSize").isValid()
-                && collectedSize.value(parent, -1) == font.pointSize();
-            widget->setProperty("dialogFontBaseSize",
-                                inherited ? parent->property("dialogFontBaseSize").toInt() : font.pointSize());
+    prepareFontInheritance();
+
+    // ダイアログ自身のフォントを変更し、標準ウィジェットは Qt の標準フォント継承に任せる
+    QFont dialogFont = m_dialog->font();
+    dialogFont.setPointSize(size);
+    m_dialog->setFont(dialogFont);
+
+    // 独立ポップアップ（QMenu・QComboBox のドロップダウン）や、styleSheet / プラットフォーム個別フォントにより
+    // 親フォントの pointSize を自動継承できなかった部品だけ個別に同期する
+    walkDirectChildren(m_dialog, [size](QWidget* child) {
+        if (auto* menu = qobject_cast<QMenu*>(child)) {
+            QFont f = menu->font();
+            f.setPointSize(size);
+            menu->setFont(f);
+        } else if (auto* combo = qobject_cast<QComboBox*>(child)) {
+            QFont f = combo->font();
+            f.setPointSize(size);
+            combo->view()->setFont(f);
+        } else if (child->font().pointSize() != size) {
+            QFont f = child->font();
+            f.setPointSize(size);
+            child->setFont(f);
         }
-        const int baseSize = widget->property("dialogFontBaseSize").toInt();
-        // 見出しなどの小さい文字も 8pt（範囲の下限がそれより小さければ下限）より小さくしない
-        font.setPointSize(qMax(qMin(8, m_fontSize->minSize()), baseSize + size - m_baseSize));
-        widget->setFont(font);
-        if (auto* combo = qobject_cast<QComboBox*>(widget)) combo->view()->setFont(font);
+    });
+    const int minPt = qMin(8, m_fontSize->minSize());
+    // 独自の相対ポイントサイズを持っていた部品だけ差分を保つ（styleSheet 付き部品の差分も上書き維持）
+    for (const CustomSizeEntry& entry : std::as_const(m_customSizes)) {
+        if (!entry.widget) continue;
+        QFont f = entry.widget->font();
+        f.setPointSize(qMax(minPt, size + entry.deltaFromBase));
+        entry.widget->setFont(f);
     }
+
     if (m_sizeLabel) m_sizeLabel->setText(QStringLiteral("%1 pt").arg(size));
     // A-/A+ の寸法は付け替えた文字で決め直してから、操作列の高さを測る
     m_buttons->refresh();

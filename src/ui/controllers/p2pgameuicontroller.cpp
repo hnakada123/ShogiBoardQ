@@ -3,7 +3,6 @@
 
 #include "p2pgameuicontroller.h"
 
-#include <QAction>
 #include <QApplication>
 #include <QMessageBox>
 #include <QStringList>
@@ -147,11 +146,9 @@ void P2pGameUiController::openWindow()
         connect(m_window, &P2pWindow::connectInviteRequested, this, &P2pGameUiController::onConnectInviteRequested);
         connect(m_window, &P2pWindow::applyToFriendRequested, this, &P2pGameUiController::onApplyToFriendRequested);
         m_window->setFriendPresence(m_presence);
-        // 投了と合意中断は、メニュー・ツールバーと同じ操作にする
-        if (m_deps.resignAction) connect(m_window, &P2pWindow::resignRequested, m_deps.resignAction, &QAction::trigger);
-        if (m_deps.breakOffAction) {
-            connect(m_window, &P2pWindow::offerAbortRequested, m_deps.breakOffAction, &QAction::trigger);
-        }
+        // 投了と合意中断は直接シグナルで上位セッションへ転送する（QAction::trigger 経由を避ける）
+        connect(m_window, &P2pWindow::resignRequested, this, &P2pGameUiController::resignRequested);
+        connect(m_window, &P2pWindow::offerAbortRequested, this, &P2pGameUiController::offerAbortRequested);
         connect(m_window, &P2pWindow::offerDrawRequested, this, &P2pGameUiController::onOfferDrawRequested);
         connect(m_window, &P2pWindow::leaveGameRequested, this, &P2pGameUiController::onLeaveGameRequested);
     }

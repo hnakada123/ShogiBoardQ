@@ -3,15 +3,20 @@
 
 #include "columnwidthmemory.h"
 
-#include "tableheaderview.h"
+#include <QEvent>
+#include <QHeaderView>
+#include <QMouseEvent>
 
-ColumnWidthMemory::ColumnWidthMemory(TableHeaderView* header, const ListSetting<int>& setting, int columns)
+ColumnWidthMemory::ColumnWidthMemory(QHeaderView* header, const ListSetting<int>& setting, int columns)
     : QObject(header)
     , m_header(header)
+    , m_viewport(header->viewport())
     , m_setting(setting)
 {
     load(columns);
-    connect(header, &TableHeaderView::sectionResizedByUser, this, &ColumnWidthMemory::onSectionResizedByUser);
+    header->installEventFilter(this);
+    if (m_viewport) m_viewport->installEventFilter(this);
+    connect(header, &QHeaderView::sectionResized, this, &ColumnWidthMemory::onSectionResized);
 }
 
 void ColumnWidthMemory::load(int columns)
@@ -32,8 +37,31 @@ int ColumnWidthMemory::widthOr(int column, int automatic) const
     return width > 0 ? width : automatic;
 }
 
-void ColumnWidthMemory::onSectionResizedByUser(int column, int, int newSize)
+bool ColumnWidthMemory::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_header || (m_viewport && watched == m_viewport)) {
+        switch (event->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick:
+            if (static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) m_mouseOperating = true;
+            break;
+        case QEvent::MouseMove:
+            if (static_cast<QMouseEvent*>(event)->buttons() & Qt::LeftButton) m_mouseOperating = true;
+            break;
+        case QEvent::MouseButtonRelease:
+        case QEvent::FocusOut:
+            m_mouseOperating = false;
+            break;
+        default:
+            break;
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void ColumnWidthMemory::onSectionResized(int column, int, int newSize)
+{
+    if (!m_mouseOperating) return;
     if (column < 0 || column >= m_widths.size() || newSize <= 0) return;
     // 伸び縮みする最後の列は、境目のドラッグで隣の列と一緒に変わるだけなので覚えない
     if (m_header->stretchLastSection() && column == m_header->count() - 1) return;

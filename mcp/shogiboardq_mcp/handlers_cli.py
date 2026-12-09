@@ -187,6 +187,7 @@ class CliTools:
             "multiple": "Not unique: another attacking move also mates on the main line (a cook).",
             "nomate": "No mate: the engine proved the position cannot be mated.",
             "wrong_length": "The shortest mate has a different length than target_moves.",
+            "surplus": "Attacker has unused pieces in hand at the end of the main line.",
             "unknown": "Undecided within the time budget; raise timeout_seconds or use a faster engine.",
             "invalid": "The position is not a valid tsume position.",
         }

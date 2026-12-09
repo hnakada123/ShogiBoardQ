@@ -96,10 +96,10 @@ namespace AnalysisSettings {
 // --- 分岐ツリー ---
 
 /// 分岐ツリーの表示倍率（%、デフォルト: 100。50〜200）
-inline const BoundedSetting<int> branchTreeZoomPercent{"BranchTree/zoomPercent", 100, 50, 200};
+inline constexpr BoundedSettingKey<int> branchTreeZoomPercent{"BranchTree/zoomPercent", 100, 50, 200};
 
 /// 変化を空いた段に詰めて表示するか（デフォルト: true）
-inline const Setting<bool> branchTreeCompactLayout{"BranchTree/compactLayout", true};
+inline constexpr SettingKey<bool> branchTreeCompactLayout{"BranchTree/compactLayout", true};
 
 // --- 評価値グラフ ---
 
@@ -114,7 +114,7 @@ inline const StructSetting<EvaluationChartSettings> evalChart{
      SettingField<EvaluationChartSettings>::of("EvalChart/labelFontSize", &EvaluationChartSettings::labelFontSize)},
     &EvaluationChartSettings::normalizedOf};
 /// 表示設定ダイアログの大きさ
-inline const Setting<QSize> evalChartSettingsSize{"EvalChart/settingsSize", QSize(420, 320)};
+inline constexpr SettingKey<QSize> evalChartSettingsSize{"EvalChart/settingsSize", QSize(420, 320)};
 
 // --- 解析タブ ---
 
@@ -126,54 +126,54 @@ enum class ThinkingTable { Match = 0, Consideration = 2 };
 ListSetting<int> thinkingViewColumnWidths(ThinkingTable table);
 
 /// USI通信ログタブのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> usiLogFontSize{"FontSize/usiLog", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> usiLogFontSize{"FontSize/usiLog", 10, 8, 24};
 
-inline const Setting<bool> usiLogWrapLines{"UsiLog/wrapLines", false};
+inline constexpr SettingKey<bool> usiLogWrapLines{"UsiLog/wrapLines", false};
 /// コマンド送信先（0=E1、1=E2、2=両方）
-inline const BoundedSetting<int> usiLogCommandTarget{"UsiLog/commandTarget", 0, 0, 2};
+inline constexpr BoundedSettingKey<int> usiLogCommandTarget{"UsiLog/commandTarget", 0, 0, 2};
 
 /// 思考タブのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> thinkingFontSize{"FontSize/thinking", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> thinkingFontSize{"FontSize/thinking", 10, 8, 24};
 
 /// 対局のエンジンの手番側の読みを盤に矢印で出す（思考タブの「対局中の矢印表示」。デフォルト: false）
-inline const Setting<bool> matchArrowsVisible{"ThinkingView/matchArrowsVisible", false};
+inline constexpr SettingKey<bool> matchArrowsVisible{"ThinkingView/matchArrowsVisible", false};
 /// 対局のエンジンの先読み側の読みも盤に矢印で出す（思考タブの「先読み側も表示」。デフォルト: false）
-inline const Setting<bool> ponderArrowsVisible{"ThinkingView/ponderArrowsVisible", false};
+inline constexpr SettingKey<bool> ponderArrowsVisible{"ThinkingView/ponderArrowsVisible", false};
 
 // --- 棋譜解析 ---
 
 /// 棋譜解析ダイアログのフォントサイズ（0 は未保存。ダイアログの元の大きさから始める）
-inline const Setting<int> kifuAnalysisDialogFontSize{"KifuAnalysis/dialogFontSize", 0};
+inline constexpr SettingKey<int> kifuAnalysisDialogFontSize{"KifuAnalysis/dialogFontSize", 0};
 /// 棋譜解析の結果ドックのフォントサイズ（デフォルト: 10）。以前の版はダイアログと結果ドックがこのキーを共有して
 /// いたので、保存してある値は結果ドックが引き継ぐ（ダイアログは kifuAnalysisDialogFontSize から始め直す）
-inline const BoundedSetting<int> kifuAnalysisResultsFontSize{"KifuAnalysis/fontSize", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> kifuAnalysisResultsFontSize{"KifuAnalysis/fontSize", 10, 8, 24};
 
 /// 解析結果の表の読み筋より前の列の幅（列ごと。0 は内容に合わせる。旧版の列幅移行は起動時の UiSettingsMigrator が行う）
 ListSetting<int> kifuAnalysisColumnWidths();
 
 /// 解析結果の表と選んだ手の説明の境目（QSplitter::saveState。空なら既定の配分）
-inline const Setting<QByteArray> kifuAnalysisSplitterState{"KifuAnalysis/splitterState", QByteArray()};
+inline constexpr SettingKey<QByteArray> kifuAnalysisSplitterState{"KifuAnalysis/splitterState"};
 
 /// 1手あたりの思考時間・秒（デフォルト: 3）
-inline const Setting<int> kifuAnalysisByoyomiSec{"KifuAnalysis/byoyomiSec", 3};
+inline constexpr SettingKey<int> kifuAnalysisByoyomiSec{"KifuAnalysis/byoyomiSec", 3};
 
 
 /// 解析範囲: 全局面解析（デフォルト: true）
-inline const Setting<bool> kifuAnalysisFullRange{"KifuAnalysis/fullRange", true};
+inline constexpr SettingKey<bool> kifuAnalysisFullRange{"KifuAnalysis/fullRange", true};
 
 /// 解析範囲: 開始手数（デフォルト: 0）
-inline const Setting<int> kifuAnalysisStartPly{"KifuAnalysis/startPly", 0};
+inline constexpr SettingKey<int> kifuAnalysisStartPly{"KifuAnalysis/startPly", 0};
 
 /// 解析範囲: 終了手数（デフォルト: -1 = 最終局面）
-inline const Setting<int> kifuAnalysisEndPly{"KifuAnalysis/endPly", -1};
+inline constexpr SettingKey<int> kifuAnalysisEndPly{"KifuAnalysis/endPly", -1};
 
 /// 棋譜解析ダイアログのウィンドウサイズ（デフォルト: 560x380）
-inline const Setting<QSize> kifuAnalysisDialogSize{"SizeRelated/kifuAnalysisDialogSize", QSize(560, 380)};
+inline constexpr SettingKey<QSize> kifuAnalysisDialogSize{"SizeRelated/kifuAnalysisDialogSize", QSize(560, 380)};
 
 /// 「判定の基準と用語」ダイアログのウィンドウサイズ（デフォルト: 560x680）
-inline const Setting<QSize> kifuAnalysisHelpDialogSize{"SizeRelated/kifuAnalysisHelpDialogSize", QSize(560, 680)};
+inline constexpr SettingKey<QSize> kifuAnalysisHelpDialogSize{"SizeRelated/kifuAnalysisHelpDialogSize", QSize(560, 680)};
 /// 「判定の基準と用語」ダイアログのフォントサイズ（0 は未保存。ダイアログの元の大きさから始める）
-inline const Setting<int> kifuAnalysisHelpDialogFontSize{"KifuAnalysis/helpDialogFontSize", 0};
+inline constexpr SettingKey<int> kifuAnalysisHelpDialogFontSize{"KifuAnalysis/helpDialogFontSize", 0};
 
 // --- 検討モード ---
 
@@ -186,17 +186,17 @@ inline const StructSetting<ConsiderationSettings> consideration{
     &ConsiderationSettings::normalizedOf};
 
 /// 検討の候補手を盤に矢印で出す（検討タブの「矢印表示」。デフォルト: true）
-inline const Setting<bool> considerationArrowsVisible{"Consideration/arrowsVisible", true};
+inline constexpr SettingKey<bool> considerationArrowsVisible{"Consideration/arrowsVisible", true};
 
 /// 検討タブのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> considerationFontSize{"ConsiderationTab/fontSize", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> considerationFontSize{"ConsiderationTab/fontSize", 10, 8, 24};
 
 // --- 詰み探索（検討とは独立して保存） ---
 
 
 /// 探索時間（デフォルト: 時間制限あり・20秒）
-inline const Setting<bool> tsumeSearchUnlimitedTime{"TsumeSearch/unlimitedTime", false};
-inline const BoundedSetting<int> tsumeSearchTimeLimitSec{"TsumeSearch/timeLimitSec", 20, 1, 999999};
+inline constexpr SettingKey<bool> tsumeSearchUnlimitedTime{"TsumeSearch/unlimitedTime", false};
+inline constexpr BoundedSettingKey<int> tsumeSearchTimeLimitSec{"TsumeSearch/timeLimitSec", 20, 1, 999999};
 
 /// 0 はアプリケーションの文字サイズを使用
 inline const Setting<int> tsumeSearchFontSize{"TsumeSearch/fontSize", 0};

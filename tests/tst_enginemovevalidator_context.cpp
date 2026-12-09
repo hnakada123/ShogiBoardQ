@@ -330,18 +330,20 @@ private slots:
         QVERIFY(!pos.hasPawnOnFile(Turn::Black, 7, 7));
 
         EngineMoveValidator::Context ctx = EngineMoveValidator::load(pos);
-        // 敵陣外での成り指定は拒否し、局面も Context も変えない
-        QVERIFY(!EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"7g7f+")));
+        // 敵陣外での成り指定は拒否し、Context を変えない
+        QVERIFY(!EngineMoveValidator::applyIfLegal(ctx, UsiMove::fromString(u"7g7f+")));
         QCOMPARE(ctx.turn, Turn::Black);
-        QCOMPARE(pos, Position::hirate());
+        QCOMPARE(EngineMoveValidator::toPosition(ctx), Position::hirate());
 
         // 連続増分適用（ビットボード再構築なし）
-        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"7g7f")));
-        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, pos, UsiMove::fromString(u"3c3d")));
+        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, UsiMove::fromString(u"7g7f")));
+        QVERIFY(EngineMoveValidator::applyIfLegal(ctx, UsiMove::fromString(u"3c3d")));
         QCOMPARE(ctx.turn, Turn::Black);
-        QCOMPARE(pos.sideToMove(), Turn::Black);
-        QCOMPARE(pos.pieceAt(7, 6), Piece::BlackPawn);
-        QCOMPARE(pos.pieceAt(3, 4), Piece::WhitePawn);
+        const Position after = EngineMoveValidator::toPosition(ctx);
+        QCOMPARE(after.sideToMove(), Turn::Black);
+        QCOMPARE(after.moveNumber(), 3);
+        QCOMPARE(after.pieceAt(7, 6), Piece::BlackPawn);
+        QCOMPARE(after.pieceAt(3, 4), Piece::WhitePawn);
 
         // 同一 Context で両玉の王手を判定できる
         const Position checked = *Position::fromSfen(u"4k4/4G4/9/9/9/9/9/9/4K4 w - 1");

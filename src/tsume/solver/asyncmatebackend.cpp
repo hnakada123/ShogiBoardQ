@@ -1,0 +1,142 @@
+/// @file asyncmatebackend.cpp
+/// @brief 詰将棋探索の非同期バックエンド抽象と共通ドライバの実装
+
+#include "asyncmatebackend.h"
+
+#include "tsumemateengineclient.h"
+
+ExternalUsiBackend::ExternalUsiBackend(TsumeMateEngineClient* client, bool forceStrictInfinite, QObject* parent)
+    : IAsyncMateBackend(parent)
+    , m_client(client)
+    , m_forceStrictInfinite(forceStrictInfinite)
+{
+    Q_ASSERT(m_client);
+    connect(m_client, &TsumeMateEngineClient::answered, this, &ExternalUsiBackend::onClientAnswered);
+    connect(m_client, &TsumeMateEngineClient::unsupported, this, &ExternalUsiBackend::onClientUnsupported);
+    connect(m_client, &TsumeMateEngineClient::timedOut, this, &ExternalUsiBackend::onClientTimedOut);
+    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &ExternalUsiBackend::onClientError);
+}
+
+bool ExternalUsiBackend::ask(const MateQuery& query)
+{
+    const bool strictInfinite = m_forceStrictInfinite || query.strictInfinite;
+    return m_client->ask(query.sfen, query.limitMs, strictInfinite, query.resetHashBefore, query.maxPlies)
+        == TsumeMateEngineClient::AskResult::Sent;
+}
+
+void ExternalUsiBackend::abortQuery()
+{
+    if (m_client && m_client->isQuerying()) m_client->softAbortQuery();
+}
+
+void ExternalUsiBackend::onClientAnswered(const MateAnswer& answer, qint64 elapsedMs)
+{
+    emit answered(answer, elapsedMs);
+}
+
+void ExternalUsiBackend::onClientUnsupported()
+{
+    emit unsupported();
+}
+
+void ExternalUsiBackend::onClientTimedOut()
+{
+    emit timedOut();
+}
+
+void ExternalUsiBackend::onClientError(const QString& message, bool /*duringStartup*/)
+{
+    emit errorOccurred(message);
+}
+
+AsyncMateQueryDriver::AsyncMateQueryDriver(IAsyncMateBackend* backend, QObject* parent)
+    : QObject(parent)
+    , m_backend(backend)
+{
+    Q_ASSERT(m_backend);
+    m_stepTimer.setSingleShot(true);
+    connect(&m_stepTimer, &QTimer::timeout, this, &AsyncMateQueryDriver::step);
+    connect(m_backend, &IAsyncMateBackend::answered, this, &AsyncMateQueryDriver::onAnswered);
+    connect(m_backend, &IAsyncMateBackend::unsupported, this, &AsyncMateQueryDriver::onUnsupported);
+    connect(m_backend, &IAsyncMateBackend::timedOut, this, &AsyncMateQueryDriver::onTimedOut);
+    connect(m_backend, &IAsyncMateBackend::errorOccurred, this, &AsyncMateQueryDriver::onError);
+}
+
+void AsyncMateQueryDriver::run(MateQuerySource* source)
+{
+    if (m_source || m_awaiting) cancel();
+    m_source = source;
+    m_awaiting = false;
+    m_stepTimer.start(0);
+}
+
+void AsyncMateQueryDriver::cancel()
+{
+    m_source = nullptr;
+    m_stepTimer.stop();
+    if (m_awaiting) {
+        m_awaiting = false;
+        m_backend->abortQuery();
+    }
+}
+
+void AsyncMateQueryDriver::step()
+{
+    if (!m_source || m_awaiting) return;
+    const std::optional<MateQuery> query = m_source->nextQuery();
+    if (m_source->isDone()) {
+        m_source = nullptr;
+        emit finished();
+        return;
+    }
+    if (!query) {
+        m_stepTimer.start(0);
+        return;
+    }
+    m_awaiting = true;
+    m_queryTimer.start();
+    emit queryStarted(*query);
+    if (!m_source || !m_awaiting) return;
+    if (!m_backend->ask(*query)) {
+        onAnswered(MateAnswer{MateAnswer::Kind::Unknown, {}}, 0);
+    }
+}
+
+void AsyncMateQueryDriver::onAnswered(const MateAnswer& answer, qint64 elapsedMs)
+{
+    if (!m_source || !m_awaiting) return;
+    m_awaiting = false;
+    if (answer.kind == MateAnswer::Kind::Unsupported) {
+        m_source = nullptr;
+        emit unsupported();
+        return;
+    }
+    const qint64 elapsed = elapsedMs > 0 ? elapsedMs : m_queryTimer.elapsed();
+    m_source->submit(answer, elapsed);
+    m_stepTimer.start(0);
+}
+
+void AsyncMateQueryDriver::onUnsupported()
+{
+    if (!m_source && !m_awaiting) return;
+    m_source = nullptr;
+    m_awaiting = false;
+    m_stepTimer.stop();
+    emit unsupported();
+}
+
+void AsyncMateQueryDriver::onTimedOut()
+{
+    if (!m_source || !m_awaiting) return;
+    m_awaiting = false;
+    m_source->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, m_queryTimer.elapsed());
+    m_stepTimer.start(0);
+}
+
+void AsyncMateQueryDriver::onError(const QString& /*message*/)
+{
+    if (!m_source && !m_awaiting) return;
+    m_source = nullptr;
+    m_awaiting = false;
+    m_stepTimer.stop();
+}

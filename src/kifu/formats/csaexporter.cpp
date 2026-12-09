@@ -113,7 +113,7 @@ QStringList CsaExporter::exportLines(const KifuBranchTree& recordTree, const Kif
             qCDebug(lcKifu).noquote() << "toCsaLines: skipped a move without the moved piece at ply" << node->ply();
             continue;
         }
-        const QString sign = node->record().mover == Turn::Black ? QStringLiteral("+") : QStringLiteral("-");
+        const QString sign = node->mover() == Turn::Black ? QStringLiteral("+") : QStringLiteral("-");
         const QString from = move.isDrop() ? QStringLiteral("00")
                                            : QStringLiteral("%1%2").arg(move.move.from.file).arg(move.move.from.rank);
         out << QStringLiteral("%1%2%3%4%5").arg(sign, from, QString::number(move.move.to.file),

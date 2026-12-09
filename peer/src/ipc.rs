@@ -2,20 +2,24 @@
 //!
 //! 4バイトのネットワークバイト順の長さ＋UTF-8 の JSON。外枠（版・世代・知らないメソッド・上限）の違反は
 //! 終了コード 2 で終わる。引数の形の違いはエラーの応答（invalid_request）で返す。
+//! 入力は `RawValue` で 1 パス・ゼロ DOM 復号し、出力は `Serialize` で 4 バイト長付きバッファへ直接書き出す。
 
 use std::collections::VecDeque;
 
-use base64::engine::general_purpose::STANDARD as B64;
-use base64::Engine;
 use sbq_protocol::invite::InviteError;
 use sbq_protocol::schema_generated::ipc as schema;
-use serde::de::DeserializeOwned;
-use serde::Deserialize;
-use serde_json::{json, Value};
+use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
 
 use crate::game::PendingBytesGuard;
+pub use crate::ipc_types_generated::{
+    parse_command, CloseConnectionParams, CloseReason, Command, ConnectInviteParams, ConnectPeerParams,
+    ConnectPresenceParams, Direction, ErrorCode, InspectInviteParams, InviteKind, MeetGetParams, MeetPutParams, Method,
+    NetworkState, NetworkStatus, Notification, Origin, Reachability, Response, Route, SendFrameParams,
+    SetGamePeerParams, StartParams,
+};
 
 /// 1メッセージの上限（バイト）
 pub const MAX_MESSAGE_BYTES: usize = schema::MAX_MESSAGE_BYTES;
@@ -53,16 +57,16 @@ pub async fn read_message<R: AsyncRead + Unpin>(reader: &mut R) -> Result<Vec<u8
     }
 }
 
-/// 長さを前に付けたバイト列（上限を超えれば None）
-pub fn frame_message(value: &Value) -> Option<Vec<u8>> {
-    let body = serde_json::to_vec(value).ok()?;
-    if body.len() > MAX_MESSAGE_BYTES || body.len() < 2 {
+/// 任意の `Serialize` 値を先頭 4 バイト長付きフレームへ 1 パスで直接書き出す（Value DOM 不要）
+pub fn frame_serialize<T: Serialize>(value: &T) -> Option<Vec<u8>> {
+    let mut out = vec![0u8; 4];
+    serde_json::to_writer(&mut out, value).ok()?;
+    let body_len = out.len().saturating_sub(4);
+    if !(2..=MAX_MESSAGE_BYTES).contains(&body_len) {
         return None;
     }
-    let len = u32::try_from(body.len()).ok()?;
-    let mut out = Vec::with_capacity(body.len().saturating_add(4));
-    out.extend_from_slice(&len.to_be_bytes());
-    out.extend_from_slice(&body);
+    let len = u32::try_from(body_len).ok()?;
+    out.get_mut(..4)?.copy_from_slice(&len.to_be_bytes());
     Some(out)
 }
 
@@ -77,75 +81,31 @@ pub fn parse_u64(s: &str) -> Option<u64> {
     s.parse().ok()
 }
 
-/// 受けた要求の外枠
+/// 受けた要求の外枠（params を RawValue として借用し、中間 Value DOM を作らない）
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct RawRequest {
+struct RawEnvelope<'a> {
     protocol_version: u64,
     process_generation: String,
     request_id: String,
-    method: String,
-    params: Value,
+    method: &'a str,
+    #[serde(borrow)]
+    params: &'a RawValue,
 }
 
-/// 外枠を確かめた要求
-#[derive(Debug, Clone)]
+/// 外枠と引数を 1 パスで検証済みの要求
+#[derive(Debug)]
 pub struct Request {
     pub generation: String,
     pub request_id: String,
     pub method: Method,
-    pub params: Value,
+    /// 引数の型検証結果（外枠は正しいため、不正引数は invalid_request 応答として返す）
+    pub command: Result<Command, IpcError>,
 }
 
-/// 要求のメソッド
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    Hello,
-    Start,
-    CreateInvite,
-    CancelInvites,
-    InspectInvite,
-    ConnectInvite,
-    SetGamePeer,
-    ConnectPeer,
-    SendFrame,
-    CloseConnection,
-    CreatePresence,
-    CancelPresence,
-    ConnectPresence,
-    MeetPut,
-    MeetGet,
-    Shutdown,
-}
-
-impl Method {
-    fn parse(name: &str) -> Option<Method> {
-        use schema::methods as m;
-        Some(match name {
-            m::HELLO => Method::Hello,
-            m::START => Method::Start,
-            m::CREATE_INVITE => Method::CreateInvite,
-            m::CANCEL_INVITES => Method::CancelInvites,
-            m::INSPECT_INVITE => Method::InspectInvite,
-            m::CONNECT_INVITE => Method::ConnectInvite,
-            m::SET_GAME_PEER => Method::SetGamePeer,
-            m::CONNECT_PEER => Method::ConnectPeer,
-            m::SEND_FRAME => Method::SendFrame,
-            m::CLOSE_CONNECTION => Method::CloseConnection,
-            m::CREATE_PRESENCE => Method::CreatePresence,
-            m::CANCEL_PRESENCE => Method::CancelPresence,
-            m::CONNECT_PRESENCE => Method::ConnectPresence,
-            m::MEET_PUT => Method::MeetPut,
-            m::MEET_GET => Method::MeetGet,
-            m::SHUTDOWN => Method::Shutdown,
-            _ => return None,
-        })
-    }
-}
-
-/// 要求の外枠を確かめる。違反なら理由（呼び出し側は終了コード 2 で終わる）
+/// 要求の外枠と引数を 1 パスで確かめる。外枠の違反なら Err（呼び出し側は終了コード 2 で終わる）
 pub fn parse_request(body: &[u8], expected_generation: Option<&str>) -> Result<Request, String> {
-    let raw: RawRequest = serde_json::from_slice(body).map_err(|e| format!("invalid request envelope: {e}"))?;
+    let raw: RawEnvelope<'_> = serde_json::from_slice(body).map_err(|e| format!("invalid request envelope: {e}"))?;
     if raw.protocol_version != IPC_VERSION {
         return Err(format!("unsupported protocolVersion {}", raw.protocol_version));
     }
@@ -160,196 +120,18 @@ pub fn parse_request(body: &[u8], expected_generation: Option<&str>) -> Result<R
     if parse_u64(&raw.request_id).is_none() {
         return Err("invalid requestId".into());
     }
-    let method = Method::parse(&raw.method).ok_or_else(|| format!("unknown method {}", raw.method))?;
-    if !raw.params.is_object() {
+    let method = Method::parse(raw.method).ok_or_else(|| format!("unknown method {}", raw.method))?;
+    let raw_params = raw.params.get().trim_start();
+    if !raw_params.starts_with('{') {
         return Err("params is not an object".into());
     }
+    let command = parse_command(method, raw_params).map_err(|e| IpcError::invalid_request(format!("invalid params: {e}")));
     Ok(Request {
         generation: raw.process_generation,
         request_id: raw.request_id,
         method,
-        params: raw.params,
+        command,
     })
-}
-
-/// 引数を型に読む（知らないフィールドは拒否する型を使う）。形が違えば invalid_request
-pub fn params<T: DeserializeOwned>(request: &Request) -> Result<T, IpcError> {
-    serde_json::from_value(request.params.clone())
-        .map_err(|e| IpcError::invalid_request(format!("invalid params: {e}")))
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Empty {}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct HelloParams {
-    #[allow(dead_code)]
-    pub ui_version: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct StartParams {
-    pub network_name: String,
-    pub bootstrap: Vec<String>,
-    pub relay_only: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct InviteParams {
-    pub invite: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ConnectInviteParams {
-    pub invite: String,
-    pub allow_private: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct PeerIdParams {
-    pub peer_id: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SendFrameParams {
-    pub connection: String,
-    pub frame: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ConnectionParams {
-    pub connection: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ConnectPresenceParams {
-    /// createPresence が返した在席の知らせ（base64。相手が協力ノードから引き取って復号したもの）
-    pub presence: String,
-    pub allow_private: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct MeetPutParams {
-    /// 番号（16進 64 文字）
-    pub slot: String,
-    /// 預けるもの（base64）
-    pub blob: String,
-    pub ttl_seconds: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct MeetGetParams {
-    pub slot: String,
-}
-
-// ---------------------------------------------------------------- 通知（ipc.md 4章）
-
-/// 語の値（ipc.md の語はこの enum の as_str だけが決める）
-macro_rules! words {
-    ($(#[$doc:meta])* $name:ident { $($variant:ident => $word:expr),+ $(,)? }) => {
-        $(#[$doc])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub enum $name {
-            $($variant),+
-        }
-
-        impl $name {
-            pub fn as_str(self) -> &'static str {
-                match self {
-                    $($name::$variant => $word),+
-                }
-            }
-        }
-    };
-}
-
-words! {
-    /// 対局ストリームの経路
-    Route { Direct => schema::routes::DIRECT, Relay => schema::routes::RELAY }
-}
-
-words! {
-    /// 接続を開いた向き
-    Direction { Inbound => schema::directions::INBOUND, Outbound => schema::directions::OUTBOUND }
-}
-
-words! {
-    /// 接続の由来（招待か、友だちの申し込み（在席の知らせのトークン）か、対局の相手のつなぎ直しか）
-    Origin { Invite => schema::origins::INVITE, Friend => schema::origins::FRIEND, Game => schema::origins::GAME }
-}
-
-words! {
-    /// 接続が閉じた理由
-    CloseReason {
-        Closed => schema::close_reasons::CLOSED,
-        Reset => schema::close_reasons::RESET,
-        Timeout => schema::close_reasons::TIMEOUT,
-        Unreachable => schema::close_reasons::UNREACHABLE,
-        NoRelayRoute => schema::close_reasons::NO_RELAY_ROUTE,
-        InvalidFrame => schema::close_reasons::INVALID_FRAME,
-        RateLimited => schema::close_reasons::RATE_LIMITED,
-        Limit => schema::close_reasons::LIMIT,
-        Refused => schema::close_reasons::REFUSED,
-    }
-}
-
-words! {
-    /// ネットワークの状態
-    NetworkState {
-        Connecting => schema::network_states::CONNECTING,
-        Online => schema::network_states::ONLINE,
-        Offline => schema::network_states::OFFLINE,
-    }
-}
-
-words! {
-    /// インターネットから届くか（AutoNAT）
-    Reachability {
-        Unknown => schema::reachabilities::UNKNOWN,
-        Public => schema::reachabilities::PUBLIC,
-        Private => schema::reachabilities::PRIVATE,
-    }
-}
-
-words! {
-    /// 招待の種類（inspectInvite の応答の kind）
-    InviteKind {
-        Invite => schema::invite_kinds::INVITE,
-        LanCode => schema::invite_kinds::LAN_CODE,
-        NodeCode => schema::invite_kinds::NODE_CODE,
-    }
-}
-
-words! {
-    /// エラーの応答の code（ipc.md 2章の表）
-    ErrorCode {
-        InvalidRequest => schema::error_codes::INVALID_REQUEST,
-        InvalidState => schema::error_codes::INVALID_STATE,
-        NetworkNotAllowed => schema::error_codes::NETWORK_NOT_ALLOWED,
-        BuildExpired => schema::error_codes::BUILD_EXPIRED,
-        InviteInvalid => schema::error_codes::INVITE_INVALID,
-        InviteExpired => schema::error_codes::INVITE_EXPIRED,
-        InviteWrongNetwork => schema::error_codes::INVITE_WRONG_NETWORK,
-        InviteOwn => schema::error_codes::INVITE_OWN,
-        InviteNotFound => schema::error_codes::INVITE_NOT_FOUND,
-        InviteNoNode => schema::error_codes::INVITE_NO_NODE,
-        UnknownConnection => schema::error_codes::UNKNOWN_CONNECTION,
-        InvalidFrame => schema::error_codes::INVALID_FRAME,
-        RateLimited => schema::error_codes::RATE_LIMITED,
-        Limit => schema::error_codes::LIMIT,
-        Internal => schema::error_codes::INTERNAL,
-    }
 }
 
 /// エラーの応答（code は対局・UI側が見分ける語、message は記録に残す文）
@@ -385,121 +167,6 @@ impl From<InviteError> for IpcError {
     }
 }
 
-/// 要求の成功応答（フィールド名と JSON 化はここだけ）
-#[derive(Clone, Debug)]
-pub enum Response {
-    Empty,
-    Hello {
-        peer_version: &'static str,
-        ipc_version: u64,
-        sandbox: Value,
-    },
-    Start {
-        peer_id: String,
-        peer_id_bytes: Vec<u8>,
-        network_id: [u8; 32],
-        profile: &'static str,
-    },
-    InviteCreated {
-        invite: String,
-        code: String,
-        expires_at: u64,
-        address_count: usize,
-    },
-    InviteInspected {
-        kind: InviteKind,
-        peer_id: String,
-        expires_at: u64,
-        address_count: usize,
-        usable_address_count: usize,
-        private_addresses: Vec<String>,
-    },
-    Connection(u64),
-    PresenceCreated {
-        presence: Vec<u8>,
-        id: u64,
-        expires_at: u64,
-        address_count: usize,
-    },
-    MeetStored {
-        stored: usize,
-    },
-    MeetBlobs {
-        blobs: Vec<Vec<u8>>,
-    },
-}
-
-impl Response {
-    pub fn to_json(&self) -> Value {
-        match self {
-            Response::Empty => json!({}),
-            Response::Hello {
-                peer_version,
-                ipc_version,
-                sandbox,
-            } => json!({
-                "peerVersion": peer_version,
-                "ipcVersion": ipc_version,
-                "sandbox": sandbox,
-            }),
-            Response::Start {
-                peer_id,
-                peer_id_bytes,
-                network_id,
-                profile,
-            } => json!({
-                "peerId": peer_id,
-                "peerIdBytes": B64.encode(peer_id_bytes),
-                "networkId": sbq_protocol::hash::hex(network_id),
-                "profile": profile,
-            }),
-            Response::InviteCreated {
-                invite,
-                code,
-                expires_at,
-                address_count,
-            } => json!({
-                "invite": invite,
-                "code": code,
-                "expiresAt": expires_at.to_string(),
-                "addressCount": address_count,
-            }),
-            Response::InviteInspected {
-                kind,
-                peer_id,
-                expires_at,
-                address_count,
-                usable_address_count,
-                private_addresses,
-            } => json!({
-                "kind": kind.as_str(),
-                "peerId": peer_id,
-                "expiresAt": expires_at.to_string(),
-                "addressCount": address_count,
-                "usableAddressCount": usable_address_count,
-                "privateAddresses": private_addresses,
-            }),
-            Response::Connection(conn) => json!({ "connection": conn.to_string() }),
-            Response::PresenceCreated {
-                presence,
-                id,
-                expires_at,
-                address_count,
-            } => json!({
-                "presence": B64.encode(presence),
-                "id": id.to_string(),
-                "expiresAt": expires_at.to_string(),
-                "addressCount": address_count,
-            }),
-            Response::MeetStored { stored } => json!({ "stored": stored }),
-            Response::MeetBlobs { blobs } => {
-                let encoded: Vec<String> = blobs.iter().map(|b| B64.encode(b)).collect();
-                json!({ "blobs": encoded })
-            }
-        }
-    }
-}
-
 /// 要求の処理の結果（エラーでないとき）
 #[derive(Debug)]
 pub enum Reply {
@@ -507,95 +174,6 @@ pub enum Reply {
     Now(Response),
     /// 応答は、主ループの外の処理（鍵の導出・協力ノードとのやり取り）を終えてから返す
     Later,
-}
-
-/// networkStatus の中身（変わったときにだけ知らせるので比べられる）
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NetworkStatus {
-    pub state: NetworkState,
-    pub connected_peers: usize,
-    pub reachability: Reachability,
-    pub relay_reservations: usize,
-    /// つながっている、待ち合わせに対応した協力ノードの数（0 なら、協力ノードを使う合言葉と友だち一覧は使えない）
-    pub meet_nodes: usize,
-}
-
-/// 通知（名前とフィールドの名前はここだけ）
-pub enum Notification<'a> {
-    NetworkStatus(NetworkStatus),
-    ConnectionOpened {
-        connection: u64,
-        peer_id: &'a str,
-        peer_id_bytes: &'a [u8],
-        route: Route,
-        direction: Direction,
-        origin: Origin,
-        /// 友だちの申し込みで使われた在席の知らせの番号（createPresence の id。ほかは 0）
-        presence: u64,
-    },
-    ConnectionRoute {
-        connection: u64,
-        route: Route,
-    },
-    FrameReceived {
-        connection: u64,
-        frame: &'a [u8],
-    },
-    ConnectionClosed {
-        connection: u64,
-        reason: CloseReason,
-    },
-}
-
-impl Notification<'_> {
-    fn name(&self) -> &'static str {
-        use schema::notifications as n;
-        match self {
-            Notification::NetworkStatus(_) => n::NETWORK_STATUS,
-            Notification::ConnectionOpened { .. } => n::CONNECTION_OPENED,
-            Notification::ConnectionRoute { .. } => n::CONNECTION_ROUTE,
-            Notification::FrameReceived { .. } => n::FRAME_RECEIVED,
-            Notification::ConnectionClosed { .. } => n::CONNECTION_CLOSED,
-        }
-    }
-
-    fn params(&self) -> Value {
-        match self {
-            Notification::NetworkStatus(s) => json!({
-                "state": s.state.as_str(),
-                "connectedPeers": s.connected_peers,
-                "reachability": s.reachability.as_str(),
-                "relayReservations": s.relay_reservations,
-                "meetNodes": s.meet_nodes,
-            }),
-            Notification::ConnectionOpened {
-                connection,
-                peer_id,
-                peer_id_bytes,
-                route,
-                direction,
-                origin,
-                presence,
-            } => json!({
-                "connection": connection.to_string(),
-                "peerId": peer_id,
-                "peerIdBytes": B64.encode(peer_id_bytes),
-                "route": route.as_str(),
-                "direction": direction.as_str(),
-                "origin": origin.as_str(),
-                "presence": presence.to_string(),
-            }),
-            Notification::ConnectionRoute { connection, route } => {
-                json!({ "connection": connection.to_string(), "route": route.as_str() })
-            }
-            Notification::FrameReceived { connection, frame } => {
-                json!({ "connection": connection.to_string(), "frame": B64.encode(frame) })
-            }
-            Notification::ConnectionClosed { connection, reason } => {
-                json!({ "connection": connection.to_string(), "reason": reason.as_str() })
-            }
-        }
-    }
 }
 
 /// 標準入力読み取りタスクから主ループへ送る出来事（タスク内で std::process::exit しない）
@@ -619,7 +197,40 @@ pub struct OutMessage {
     pub _guard: Option<PendingBytesGuard>,
 }
 
-/// 標準出力への書き手（プレイヤー通信プロセスの主ループ専用。Out::discard() を持たない）
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ResultEnvelope<'a> {
+    protocol_version: u64,
+    process_generation: &'a str,
+    request_id: &'a str,
+    result: &'a Response,
+}
+
+#[derive(Serialize)]
+struct ErrorBody<'a> {
+    code: ErrorCode,
+    message: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ErrorEnvelope<'a> {
+    protocol_version: u64,
+    process_generation: &'a str,
+    request_id: &'a str,
+    error: ErrorBody<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NotificationEnvelope<'a> {
+    protocol_version: u64,
+    process_generation: &'a str,
+    notification: &'static str,
+    params: &'a Notification<'a>,
+}
+
+/// 標準出力への書き手（プレイヤー通信プロセスの主ループ専用）
 pub struct Out {
     generation: String,
     tx: mpsc::Sender<OutMessage>,
@@ -628,6 +239,27 @@ pub struct Out {
     /// 満杯・未送出の networkStatus は最新値1件にコアレスする
     pending_status: Option<NetworkStatus>,
     closed: bool,
+}
+
+/// IPC エラー文を C++ 側（PeerIpc::parse の印字可能 ASCII かつ 512 文字以内）の契約へ正規化する
+pub fn sanitize_error_message(message: &str) -> String {
+    const MAX_ERROR_MESSAGE_LEN: usize = 512;
+    let mut out = String::with_capacity(message.len().min(MAX_ERROR_MESSAGE_LEN));
+    for ch in message.chars() {
+        if out.len() >= MAX_ERROR_MESSAGE_LEN {
+            break;
+        }
+        let ascii = if ch.is_ascii() && (0x20u8..=0x7Eu8).contains(&(ch as u8)) {
+            ch
+        } else {
+            ' '
+        };
+        out.push(ascii);
+    }
+    if out.is_empty() {
+        out.push_str("internal error");
+    }
+    out
 }
 
 impl Out {
@@ -655,11 +287,11 @@ impl Out {
         !self.closed && self.overflow.is_empty() && self.tx.capacity() > OUT_CONTROL_RESERVE
     }
 
-    fn send_value(&mut self, value: &Value, guard: Option<PendingBytesGuard>) {
+    fn send_framed(&mut self, bytes: Option<Vec<u8>>, guard: Option<PendingBytesGuard>) {
         if self.closed {
             return;
         }
-        let Some(bytes) = frame_message(value) else {
+        let Some(bytes) = bytes else {
             // guard はここで Drop され pending が自動減算される
             eprintln!("shogiboardq-peer: dropped an oversized IPC message");
             return;
@@ -676,24 +308,40 @@ impl Out {
         }
     }
 
+    fn encode_notification(&self, notification: &Notification<'_>) -> Option<Vec<u8>> {
+        let env = NotificationEnvelope {
+            protocol_version: IPC_VERSION,
+            process_generation: &self.generation,
+            notification: notification.name(),
+            params: notification,
+        };
+        frame_serialize(&env)
+    }
+
     pub fn result(&mut self, request_id: &str, result: Response) {
-        let v = json!({
-            "protocolVersion": IPC_VERSION,
-            "processGeneration": &self.generation,
-            "requestId": request_id,
-            "result": result.to_json(),
-        });
-        self.send_value(&v, None);
+        let env = ResultEnvelope {
+            protocol_version: IPC_VERSION,
+            process_generation: &self.generation,
+            request_id,
+            result: &result,
+        };
+        let bytes = frame_serialize(&env);
+        self.send_framed(bytes, None);
     }
 
     pub fn error(&mut self, request_id: &str, error: &IpcError) {
-        let v = json!({
-            "protocolVersion": IPC_VERSION,
-            "processGeneration": &self.generation,
-            "requestId": request_id,
-            "error": { "code": error.code.as_str(), "message": error.message },
-        });
-        self.send_value(&v, None);
+        let message = sanitize_error_message(&error.message);
+        let env = ErrorEnvelope {
+            protocol_version: IPC_VERSION,
+            process_generation: &self.generation,
+            request_id,
+            error: ErrorBody {
+                code: error.code,
+                message: &message,
+            },
+        };
+        let bytes = frame_serialize(&env);
+        self.send_framed(bytes, None);
     }
 
     pub fn notify(&mut self, notification: Notification<'_>) {
@@ -702,13 +350,8 @@ impl Out {
 
     /// 書き出した後に guard の Drop で受信キューの保留量を戻す（frameReceived）
     pub fn notify_with_guard(&mut self, notification: Notification<'_>, guard: Option<PendingBytesGuard>) {
-        let v = json!({
-            "protocolVersion": IPC_VERSION,
-            "processGeneration": &self.generation,
-            "notification": notification.name(),
-            "params": notification.params(),
-        });
-        self.send_value(&v, guard);
+        let bytes = self.encode_notification(&notification);
+        self.send_framed(bytes, guard);
     }
 
     /// networkStatus は高負荷時に最新1件へコアレスする
@@ -736,13 +379,8 @@ impl Out {
             }
         }
         if let Some(status) = self.pending_status.take() {
-            let v = json!({
-                "protocolVersion": IPC_VERSION,
-                "processGeneration": &self.generation,
-                "notification": Notification::NetworkStatus(status).name(),
-                "params": Notification::NetworkStatus(status).params(),
-            });
-            if let Some(bytes) = frame_message(&v) {
+            let notification = Notification::NetworkStatus(status);
+            if let Some(bytes) = self.encode_notification(&notification) {
                 if self.tx.send(OutMessage { bytes, _guard: None }).await.is_err() {
                     self.closed = true;
                     return false;
@@ -768,12 +406,17 @@ pub async fn writer_task<W: AsyncWrite + Unpin>(mut writer: W, mut rx: mpsc::Rec
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
+    use serde_json::{json, Value};
 
-    fn req(json: &str) -> Vec<u8> {
-        json.as_bytes().to_vec()
+    fn req(json_text: &str) -> Vec<u8> {
+        json_text.as_bytes().to_vec()
     }
 
-    /// 通知の名前とフィールドは ipc.md 4章のとおり（対局・UI側の PeerIpc::checkNotification が検査する形）
+    fn to_value<T: Serialize>(v: &T) -> Value {
+        serde_json::to_value(v).unwrap()
+    }
+
+    /// 通知の名前とフィールドは ipc.md 4章のとおり（対局・UI側の PeerIpc::readNotification が検査する形）
     #[test]
     fn notifications_have_the_documented_names_and_fields() {
         let closed = Notification::ConnectionClosed {
@@ -782,7 +425,7 @@ mod tests {
         };
         assert_eq!(closed.name(), "connectionClosed");
         assert_eq!(
-            closed.params(),
+            to_value(&closed),
             json!({ "connection": "7", "reason": "no_relay_route" })
         );
         let frame = Notification::FrameReceived {
@@ -790,7 +433,7 @@ mod tests {
             frame: b"ab",
         };
         assert_eq!(frame.name(), "frameReceived");
-        assert_eq!(frame.params(), json!({ "connection": "3", "frame": "YWI=" }));
+        assert_eq!(to_value(&frame), json!({ "connection": "3", "frame": "YWI=" }));
         let opened = Notification::ConnectionOpened {
             connection: 5,
             peer_id: "12D3KooWabc",
@@ -801,7 +444,7 @@ mod tests {
             presence: 7,
         };
         assert_eq!(
-            opened.params(),
+            to_value(&opened),
             json!({ "connection": "5", "peerId": "12D3KooWabc", "peerIdBytes": "AAEC", "route": "relay",
                     "direction": "inbound", "origin": "friend", "presence": "7" })
         );
@@ -814,7 +457,7 @@ mod tests {
         });
         assert_eq!(status.name(), "networkStatus");
         assert_eq!(
-            status.params(),
+            to_value(&status),
             json!({ "state": "online", "connectedPeers": 2, "reachability": "private", "relayReservations": 1,
                     "meetNodes": 1 })
         );
@@ -891,7 +534,6 @@ mod tests {
                 "internal"
             ]
         );
-        // 招待の誤りは、種類ごとの語になる。文は招待の誤りの文のまま
         for (invite, code) in [
             (InviteError::Invalid, ErrorCode::InviteInvalid),
             (InviteError::Expired, ErrorCode::InviteExpired),
@@ -904,15 +546,14 @@ mod tests {
     }
 
     #[test]
-    fn parses_valid_request() {
+    fn parses_valid_request_in_one_pass() {
         let r = parse_request(
             &req(r#"{"protocolVersion":6,"processGeneration":"3","requestId":"1","method":"hello","params":{"uiVersion":"x"}}"#),
             None,
         )
         .unwrap();
         assert_eq!(r.method, Method::Hello);
-        let p: HelloParams = params(&r).unwrap();
-        assert_eq!(p.ui_version, "x");
+        assert!(matches!(r.command, Ok(Command::Hello(p)) if p.ui_version == "x"));
     }
 
     #[test]
@@ -945,16 +586,13 @@ mod tests {
             None,
         )
         .unwrap();
-        assert_eq!(
-            params::<HelloParams>(&r).err().map(|e| e.code),
-            Some(ErrorCode::InvalidRequest)
-        );
+        assert_eq!(r.command.err().map(|e| e.code), Some(ErrorCode::InvalidRequest));
         let r = parse_request(
             &req(r#"{"protocolVersion":6,"processGeneration":"3","requestId":"1","method":"cancelInvites","params":{"a":1}}"#),
             None,
         )
         .unwrap();
-        assert!(params::<Empty>(&r).is_err());
+        assert_eq!(r.command.err().map(|e| e.code), Some(ErrorCode::InvalidRequest));
     }
 
     #[tokio::test]
@@ -977,5 +615,14 @@ mod tests {
         assert_eq!(parse_u64("01"), None);
         assert_eq!(parse_u64("-1"), None);
         assert_eq!(parse_u64(""), None);
+    }
+
+    #[test]
+    fn error_message_is_sanitized_to_printable_ascii_within_limit() {
+        let dirty = format!("bad\n\t日本語{}", "a".repeat(600));
+        let clean = sanitize_error_message(&dirty);
+        assert!(clean.len() <= 512);
+        assert!(clean.bytes().all(|b| (0x20..=0x7E).contains(&b)));
+        assert_eq!(sanitize_error_message(""), "internal error");
     }
 }

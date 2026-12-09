@@ -57,11 +57,11 @@ bool verifyForwardRoundtrip(const shogi::Position& prevPos, const QString& attac
     if (prevPos.find_king(Color::White) < 0 || prevPos.is_in_check(Color::White)) return false;
 
     shogi::Position pos = prevPos;
-    if (!pos.apply_usi_move(attackUsi.toStdString())) return false;
+    if (!TsumePositionOps::tryApplyUsiMove(pos, attackUsi)) return false;
     if (!pos.is_in_check(Color::White)) return false;
 
     if (!defenseUsi.isEmpty()) {
-        if (!pos.apply_usi_move(defenseUsi.toStdString())) return false;
+        if (!TsumePositionOps::tryApplyUsiMove(pos, defenseUsi)) return false;
         if (pos.is_in_check(Color::White)) return false;
     }
     return samePosition(pos, targetPos);
@@ -70,25 +70,8 @@ bool verifyForwardRoundtrip(const shogi::Position& prevPos, const QString& attac
 /// 攻方の盤上王手 attackUsi が成・不成両方王手かつ玉方の利き先（即捕獲ゼロモード）か O(1) で判定する
 bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const QString& attackUsi)
 {
-    const std::optional<UsiMove> parsed = UsiMove::parse(attackUsi);
-    if (!parsed || parsed->isDrop()) return false;
-    const int fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
-    const int toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
-    const int piece = prevPos.piece_at(fromSq);
-    if (piece <= 0) return false;
-    const PieceType pt = shogi::piece_type(piece);
-    if (!canPromoteMove(Color::Black, pt, fromSq, toSq)) return false;
-    if (shogi::must_promote(pt, Color::Black, shogi::square_row(toSq))) return false;
-
-    std::string altUsi = attackUsi.toStdString();
-    if (parsed->promote) {
-        if (!altUsi.empty() && altUsi.back() == '+') altUsi.pop_back();
-    } else {
-        altUsi.push_back('+');
-    }
-    shogi::Position altPos = prevPos;
-    if (!altPos.apply_usi_move(altUsi) || !altPos.is_in_check(Color::White)) return false;
-    return altPos.is_square_attacked(toSq, Color::White);
+    const std::optional<shogi::Move> parsed = TsumePositionOps::parseUsiMove(prevPos, attackUsi);
+    return parsed && TsumePositionOps::isImmediatePromotionZeroMode(prevPos, *parsed);
 }
 
 /// 盤面位置 prevPos を検証・正規化し、一意な候補なら out へ追加する
@@ -648,7 +631,7 @@ std::optional<SuffixSlice> sliceToTargetLength(const QString& sfen, const QStrin
 
     for (int i = 0; i < skip; ++i) {
         const bool isAttack = (i % 2 == 0);
-        if (!pos.apply_usi_move(pv.at(i).toStdString())) return std::nullopt;
+        if (!TsumePositionOps::tryApplyUsiMove(pos, pv.at(i))) return std::nullopt;
         if (isAttack && !pos.is_in_check(Color::White)) return std::nullopt;
         if (!isAttack && pos.is_in_check(Color::White)) return std::nullopt;
     }

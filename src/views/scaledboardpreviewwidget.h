@@ -4,6 +4,8 @@
 /// @file scaledboardpreviewwidget.h
 /// @brief 領域サイズに合わせて盤面全体を自動縮小表示するプレビュー部品
 
+#include "boardstaticlayer.h"
+#include "shogiposition.h"
 #include "shogitypes.h"
 #include "usimove.h"
 
@@ -12,14 +14,10 @@
 
 #include <optional>
 
-class ShogiBoard;
-class ShogiView;
-
 /**
  * @brief 定跡ツリー等の狭い領域に盤面全体（9×9・駒台・最終手ハイライト）を収める自動フィット盤面
  *
- * 非表示の ShogiView に高解像度で描画した結果を縦横比を保って滑らかに縮小描画するため、
- * スクロールバーや見切れを出さずに任意のドック高さ・スプリッタ幅へ追従できる。
+ * ステートレスな BoardRenderer でオフスクリーン QImage を直接生成して縮小描画する（隠し ShogiView 不要）。
  */
 class ScaledBoardPreviewWidget : public QWidget
 {
@@ -34,7 +32,7 @@ public:
     void clearPosition();
 
     void setFlipped(bool flipped);
-    bool isFlipped() const;
+    bool isFlipped() const { return m_flipped; }
 
     QSize sizeHint() const override;
 
@@ -54,13 +52,15 @@ private slots:
 
 private:
     void renderImage();
-    void prefixInternalObjectNames();
 
-    ShogiBoard *m_board = nullptr;
-    ShogiView *m_view = nullptr;
-    QImage m_image;
+    Position m_position;
+    std::optional<UsiMove> m_lastMove;
+    Turn m_lastMover = Turn::Black;
+    bool m_flipped = false;
     bool m_hasPosition = false;
     bool m_dirty = false;
+    BoardStaticLayer m_staticLayer;
+    QImage m_image;
 };
 
 #endif // SCALEDBOARDPREVIEWWIDGET_H

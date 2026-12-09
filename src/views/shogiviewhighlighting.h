@@ -7,11 +7,11 @@
 #include <QColor>
 #include <QList>
 #include <QObject>
-#include <QPoint>
 #include <QRect>
 #include <array>
 #include <functional>
 
+#include "boardlocation.h"
 #include "shogitypes.h"
 
 class BoardGeometry;
@@ -63,7 +63,7 @@ public:
     struct Host {
         std::function<bool()> hasBoard;
         std::function<const BoardGeometry&()> geometry;
-        std::function<QRect(QPoint)> fieldRect;
+        std::function<QRect(const BoardLocation&)> locationRect;
         std::function<void()> updateAll;
         std::function<void(const QRect&)> updateRect;
         std::function<void(const QRegion&)> updateRegion;
@@ -73,8 +73,9 @@ public:
 
     // ──────────────── ハイライト ────────────────
     /// 層のマスを置き換える（変わったマスだけ描き直す）
-    void setHighlights(BoardHighlightLayer layer, const QList<QPoint>& squares);
-    const QList<QPoint>& highlights(BoardHighlightLayer layer) const;
+    void setHighlights(BoardHighlightLayer layer, const QList<BoardLocation>& locations);
+    const QList<BoardLocation>& highlights(BoardHighlightLayer layer) const;
+    qreal hintGlow() const { return m_hintGlow; }
 
     // ──────────────── 矢印管理 ────────────────
     void setArrows(const QList<Arrow>& arrows);
@@ -96,13 +97,13 @@ private:
     QRegion arrowsPaintRegion(const QList<Arrow>& arrows) const;
     /// 前後に共通の矢印の見た目が変わらないか（変わらなければ、消える矢印と新しい矢印の範囲だけを描き直せる）
     static bool keepsCommonArrows(const QList<Arrow>& before, const QList<Arrow>& after);
-    /// マスを描き直す（座標が盤の外なら盤全体）
-    void updateSquares(const QList<QPoint>& squares);
+    /// 位置を描き直す（範囲外なら盤全体）
+    void updateLocations(const QList<BoardLocation>& locations);
 
     Host m_host;
 
     // ハイライト/矢印データ
-    std::array<QList<QPoint>, kLayerCount> m_layers;
+    std::array<QList<BoardLocation>, kLayerCount> m_layers;
     QList<Arrow> m_arrows;
     /// ヒントの光の往復（ヒントを出している間だけ動かす）と、今の明るさ（0〜1）
     QVariantAnimation* m_hintPulse = nullptr;

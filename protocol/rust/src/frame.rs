@@ -1,8 +1,8 @@
 //! 対局フレームの外枠（protocol/README.md 2章）
 //!
-//! 通信プロセスは外枠だけを確かめ、payload の意味は読まない。例外は INVITE_TOKEN。
+//! 通信プロセスは外枠だけをゼロアロケーションで確かめ、payload の意味は読まない。例外は INVITE_TOKEN。
 
-use crate::cbor::{decode, encode, Value};
+use crate::cbor::{encode, validate, Cursor, Value};
 use crate::schema_generated::frame as schema;
 
 /// 対局フレームの libp2p プロトコル
@@ -24,13 +24,13 @@ pub const TYPE_RESULT_SIGNATURE: u16 = schema::TYPE_RESULT_SIGNATURE;
 pub const TYPE_REJECT: u16 = schema::TYPE_REJECT;
 pub const TYPE_INVITE_TOKEN: u16 = schema::TYPE_INVITE_TOKEN;
 
-/// 外枠を確かめたフレーム
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 外枠を確かめたフレーム（ゼロアロケーション・Copy）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FrameHeader {
     pub frame_type: u16,
     pub request_id: u64,
     pub game_id: [u8; 32],
-    pub payload: Value,
+    invite_token: Option<[u8; 32]>,
 }
 
 /// 外枠の誤り
@@ -62,7 +62,7 @@ impl std::fmt::Display for FrameError {
 
 impl std::error::Error for FrameError {}
 
-/// フレームの外枠を確かめる
+/// フレームの外枠をゼロアロケーションで確かめる
 pub fn check(bytes: &[u8]) -> Result<FrameHeader, FrameError> {
     if bytes.is_empty() {
         return Err(FrameError::Empty);
@@ -70,35 +70,41 @@ pub fn check(bytes: &[u8]) -> Result<FrameHeader, FrameError> {
     if bytes.len() > MAX_FRAME_BYTES {
         return Err(FrameError::TooLarge);
     }
-    let value = decode(bytes).map_err(|_| FrameError::NotCbor)?;
-    let items = value.as_array().ok_or(FrameError::BadShape)?;
-    if items.len() != 5 {
+    validate(bytes).map_err(|_| FrameError::NotCbor)?;
+
+    let mut cur = Cursor::new(bytes);
+    if cur.next_array_len() != Some(5) {
         return Err(FrameError::BadShape);
     }
-    let version = items.first().and_then(Value::as_uint).ok_or(FrameError::BadShape)?;
+    let version = cur.next_uint().ok_or(FrameError::BadShape)?;
     if version != FRAME_VERSION {
         return Err(FrameError::BadVersion);
     }
-    let frame_type = items.get(1).and_then(Value::as_uint).ok_or(FrameError::BadShape)?;
+    let frame_type = cur.next_uint().ok_or(FrameError::BadShape)?;
     let frame_type = u16::try_from(frame_type).map_err(|_| FrameError::BadType)?;
     if !(TYPE_HELLO..=TYPE_INVITE_TOKEN).contains(&frame_type) {
         return Err(FrameError::BadType);
     }
-    let request_id = items.get(2).and_then(Value::as_uint).ok_or(FrameError::BadShape)?;
-    let game_id_value = items.get(3).ok_or(FrameError::BadShape)?;
-    if game_id_value.as_bytes().is_none() {
-        return Err(FrameError::BadShape);
-    }
-    let game_id = game_id_value.as_fixed_bytes::<32>().ok_or(FrameError::BadGameId)?;
-    let payload = items.get(4).ok_or(FrameError::BadShape)?;
-    if payload.as_array().is_none() {
-        return Err(FrameError::BadShape);
-    }
+    let request_id = cur.next_uint().ok_or(FrameError::BadShape)?;
+    let game_id_slice = cur.next_bytes().ok_or(FrameError::BadShape)?;
+    let game_id = <[u8; 32]>::try_from(game_id_slice).map_err(|_| FrameError::BadGameId)?;
+    let payload_len = cur.next_array_len().ok_or(FrameError::BadShape)?;
+
+    let invite_token = if frame_type == TYPE_INVITE_TOKEN
+        && request_id == 0
+        && game_id == [0u8; 32]
+        && payload_len == 1
+    {
+        cur.next_bytes().and_then(|b| <[u8; 32]>::try_from(b).ok())
+    } else {
+        None
+    };
+
     Ok(FrameHeader {
         frame_type,
         request_id,
         game_id,
-        payload: payload.clone(),
+        invite_token,
     })
 }
 
@@ -120,14 +126,7 @@ pub fn invite_token_frame(token: &[u8; 32]) -> Vec<u8> {
 
 /// INVITE_TOKEN のフレームならトークンを返す（形が違えば None）
 pub fn invite_token(header: &FrameHeader) -> Option<[u8; 32]> {
-    if header.frame_type != TYPE_INVITE_TOKEN || header.request_id != 0 || header.game_id != [0u8; 32] {
-        return None;
-    }
-    let items = header.payload.as_array()?;
-    if items.len() != 1 {
-        return None;
-    }
-    items.first()?.as_fixed_bytes::<32>()
+    header.invite_token
 }
 
 #[cfg(test)]

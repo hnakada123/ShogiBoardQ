@@ -40,6 +40,7 @@
 #include "appsettings.h"
 #include "settingscommon.h"
 #include "appdialog.h"
+#include "appnotice.h"
 #include "dialogfontscale.h"
 #include "fontsizecontrol.h"
 #include "boardappearancedialog.h"
@@ -215,15 +216,19 @@ class TestDialogAppearance : public QObject
         if (name == QLatin1String("tsumeSearch")) return std::make_unique<TsumeShogiSearchDialog>();
         if (name == QLatin1String("version")) return std::make_unique<VersionDialog>();
         if (name == QLatin1String("messageBox")) {
-            return std::make_unique<QMessageBox>(QMessageBox::Warning, QStringLiteral("時間設定"),
+            auto box = std::make_unique<QMessageBox>(QMessageBox::Warning, QStringLiteral("時間設定"),
                 QStringLiteral("エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。\n"
                                "エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。"
                                "持ち時間・秒読み・加算のいずれかを設定してください。"));
+            DialogFontScale::install(box.get(), AppSettings::messageBoxFontSize);
+            return box;
         }
         if (name == QLatin1String("messageBoxChoices")) {
-            return std::make_unique<QMessageBox>(QMessageBox::Warning, QStringLiteral("未保存の棋譜"),
+            auto box = std::make_unique<QMessageBox>(QMessageBox::Warning, QStringLiteral("未保存の棋譜"),
                 QStringLiteral("棋譜が保存されていません。保存しますか？"),
                 QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+            DialogFontScale::install(box.get(), AppSettings::messageBoxFontSize);
+            return box;
         }
         auto dialog = std::make_unique<QInputDialog>();
         dialog->setLabelText(QStringLiteral("しおり名:"));
@@ -1022,7 +1027,7 @@ private slots:
         QCOMPARE(reopened.findChild<BoardViewerWidget*>()->view()->squareSize(), saved);
     }
 
-    /// 静的関数で出すメッセージボックスにも文字サイズ操作が付き、決定ボタンと同じ段に並ぶ
+    /// AppNotice で出すメッセージボックスに文字サイズ操作が付き、決定ボタンと同じ段に並ぶ
     void messageBoxFontControls()
     {
         bool inspected = false;
@@ -1049,17 +1054,19 @@ private slots:
             enlarged = label->font().pointSize();
             inspected = true;
         });
-        QMessageBox::warning(nullptr, QStringLiteral("時間設定"), QStringLiteral("人間が選択されています。"));
+        AppNotice::show(nullptr, AppNotice::Kind::Warning, QStringLiteral("時間設定"), QStringLiteral("人間が選択されています。"));
         QVERIFY(inspected);
         QCOMPARE(AppSettings::messageBoxFontSize(), enlarged);
 
         // 文字サイズはメッセージボックス全体で共有する
-        QMessageBox next(QMessageBox::Information, QStringLiteral("情報"), QStringLiteral("登録する指し手がありません。"));
-        QCOMPARE(DialogFontScale::messageBoxFont(next.font()).pointSize(), enlarged);
-        next.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&next));
-        QCOMPARE(next.findChild<QLabel*>(QStringLiteral("qt_msgbox_label"))->font().pointSize(), enlarged);
-        next.reject();
+        QMessageBox* next = AppNotice::createModeless(nullptr, QMessageBox::Information,
+                                                      QStringLiteral("情報"), QStringLiteral("登録する指し手がありません。"));
+        QVERIFY(next);
+        QCOMPARE(DialogFontScale::messageBoxFont(next->font()).pointSize(), enlarged);
+        next->show();
+        QVERIFY(QTest::qWaitForWindowExposed(next));
+        QCOMPARE(next->findChild<QLabel*>(QStringLiteral("qt_msgbox_label"))->font().pointSize(), enlarged);
+        next->reject();
     }
 
     /// QMessageBox がレイアウトを作り直しても、文字サイズ操作を決定ボタンの横に入れ直す
@@ -1067,6 +1074,7 @@ private slots:
     {
         QMessageBox box(QMessageBox::Warning, QStringLiteral("履歴の初期化"), QStringLiteral("初期化しますか？"),
                         QMessageBox::Yes | QMessageBox::Cancel);
+        DialogFontScale::install(&box, AppSettings::messageBoxFontSize);
         box.show();
         QVERIFY(QTest::qWaitForWindowExposed(&box));
         auto* scale = box.findChild<QWidget*>(QStringLiteral("dialogFontScale"));
@@ -1162,7 +1170,6 @@ int main(int argc, char** argv)
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("DialogAppearanceTest"));
     ApplicationFonts::initialize();
-    DialogFontScale::installForMessageBoxes(&app);
     TestDialogAppearance test;
     return QTest::qExec(&test, argc, argv);
 }

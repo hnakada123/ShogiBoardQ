@@ -4,6 +4,7 @@
 #include "automationcommands.h"
 #include "automationinput.h"
 #include "automationinteractions.h"
+#include "automationmethodspecs.h"
 #include "automationparams.h"
 #include "automationwidgets.h"
 
@@ -14,6 +15,8 @@
 #include <QJsonArray>
 #include <QMainWindow>
 #include <QPointer>
+#include <QStyle>
+#include <QStyleOptionDockWidget>
 
 namespace {
 
@@ -95,11 +98,36 @@ void requireOperation(QMainWindow* window, QDockWidget* dock, DockOperation oper
                               QStringLiteral("Dock operation is locked, disallowed or has no visible docked relative"));
 }
 
+QPoint titleBarDragStartGlobal(QDockWidget* dock)
+{
+    if (QWidget* customTitle = dock->titleBarWidget(); customTitle && customTitle->isVisible()) {
+        return customTitle->mapToGlobal(customTitle->rect().center());
+    }
+    const bool vertical = dock->features().testFlag(QDockWidget::DockWidgetVerticalTitleBar);
+    const QRect contentGeom = dock->widget()->geometry();
+    const QRect titleArea = vertical
+        ? QRect(0, 0, qMax(1, contentGeom.left()), dock->height())
+        : QRect(0, 0, dock->width(), qMax(1, contentGeom.top()));
+    QStyleOptionDockWidget opt;
+    opt.initFrom(dock);
+    opt.rect = titleArea;
+    opt.title = dock->windowTitle();
+    opt.closable = dock->features().testFlag(QDockWidget::DockWidgetClosable);
+    opt.movable = dock->features().testFlag(QDockWidget::DockWidgetMovable);
+    opt.floatable = dock->features().testFlag(QDockWidget::DockWidgetFloatable);
+    opt.verticalTitleBar = vertical;
+    const QRect titleRect = dock->style()->subElementRect(QStyle::SE_DockWidgetTitleBarText, &opt, dock);
+    if (!titleRect.isEmpty() && titleArea.contains(titleRect.center())) {
+        return dock->mapToGlobal(titleRect.center());
+    }
+    return dock->mapToGlobal(titleArea.center());
+}
+
 void dragTitleBar(QDockWidget* dock, const QPoint& destination)
 {
     // ドッキング中の Qt タイトルバーへ通常のマウス入力を送る。
     // フローティング後のOSネイティブ装飾はこの操作の対象外。
-    const QPoint start = dock->mapToGlobal(QPoint(dock->width() / 2, dock->widget()->geometry().top() / 2));
+    const QPoint start = titleBarDragStartGlobal(dock);
     AutomationInput::sendDrag(dock, {start, start + QPoint(QApplication::startDragDistance() + 10, 0), destination});
 }
 
@@ -140,6 +168,7 @@ QJsonObject configureDock(const AutomationContext& context, const QJsonObject& p
         throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Unexpected parameter for dock operation"));
     }
     return AutomationInteractions::queue(
+        context.interactions,
         {dock, [window, dock, operation, area, relative]() { requireOperation(window, dock, operation, area, relative); },
          [window, dock, operation, area, relative, geometry, destination]() {
             switch (operation) {
@@ -170,7 +199,8 @@ QJsonObject configureDock(const AutomationContext& context, const QJsonObject& p
 
 void AutomationCommands::registerDockCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("dock.list"), [context](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("dock.list")),
+                              [context](const QJsonObject&) {
         QJsonArray docks;
         auto* window = context.mainWindow;
         if (!window) throw AutomationError(ErrorKind::InvalidState, QStringLiteral("No main window"));
@@ -206,7 +236,8 @@ void AutomationCommands::registerDockCommands(AutomationDispatcher& dispatcher, 
         return QJsonObject{{QStringLiteral("docks"), docks}};
     });
 
-    dispatcher.registerMethod(QStringLiteral("dock.configure"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("dock.configure")),
+                              [context](const QJsonObject& params) {
         return configureDock(context, params);
     });
 }

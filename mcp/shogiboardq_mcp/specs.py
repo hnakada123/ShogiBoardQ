@@ -36,6 +36,17 @@ def operation(kind: str, name: str) -> dict[str, Any]:
     return copy.deepcopy(_load()[kind][name])
 
 
+def output_schema(kind: str, name: str) -> dict[str, Any] | None:
+    """Output JSON Schema of a CLI command or automation method, when declared in specs.json."""
+    raw = _load().get("output", {}).get(kind, {}).get(name)
+    return copy.deepcopy(raw) if raw is not None else None
+
+
+def metadata(kind: str, name: str) -> dict[str, Any]:
+    """Metadata (read_only, queued, unrestricted) of a CLI command or automation method."""
+    return dict(_load().get("meta", {}).get(kind, {}).get(name, {}))
+
+
 def schema(
     kind: str,
     name: str,
@@ -75,15 +86,25 @@ def passed_on(kind: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in args.items() if key in known}
 
 
-def generate(cli: str) -> dict[str, dict[str, dict[str, Any]]]:
+def generate(cli: str) -> dict[str, Any]:
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     out = subprocess.run([cli, "describe"], capture_output=True, text=True, timeout=60, env=env, check=True)
     data = json.loads(out.stdout)
     if not data.get("ok"):
         raise RuntimeError("shogiboardq-cli describe failed")
+    commands = [c for c in data["commands"] if c["name"] not in EXCLUDED_COMMANDS]
+    methods = data["methods"]
     return {
-        "command": {c["name"]: c["input_schema"] for c in data["commands"] if c["name"] not in EXCLUDED_COMMANDS},
-        "method": {m["name"]: m["input_schema"] for m in data["methods"]},
+        "command": {c["name"]: c["input_schema"] for c in commands},
+        "method": {m["name"]: m["input_schema"] for m in methods},
+        "output": {
+            "command": {c["name"]: c["output_schema"] for c in commands if "output_schema" in c},
+            "method": {m["name"]: m["output_schema"] for m in methods if "output_schema" in m},
+        },
+        "meta": {
+            "command": {c["name"]: c["metadata"] for c in commands if "metadata" in c},
+            "method": {m["name"]: m["metadata"] for m in methods if "metadata" in m},
+        },
     }
 
 

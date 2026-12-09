@@ -15,16 +15,18 @@
 
 /// テストでノードの行の値を直接置く（アプリで書き換えるのはツリー・組み立て・文書だけ。KifuBranchNode の friend）
 struct KifuBranchNodeTestAccess {
-    static RecordEntry& record(KifuBranchNode* node) { return node->mutableRecord(); }
+    static void setComment(KifuBranchNode* node, const QString& comment) { node->setComment(comment); }
+    static void setBookmark(KifuBranchNode* node, const QString& bookmark) { node->setBookmark(bookmark); }
+    static void setDisplayText(KifuBranchNode* node, const QString& text) { node->setDisplayText(text); }
+    static void setTime(KifuBranchNode* node, const RecordTime& time) { node->setTime(time); }
 };
 
 namespace TestTree {
 
-/// ノードの行を書き換える（コメント・表記・消費時間を後から置くテスト用）
-inline RecordEntry& record(KifuBranchNode* node)
-{
-    return KifuBranchNodeTestAccess::record(node);
-}
+inline void setComment(KifuBranchNode* node, const QString& comment) { KifuBranchNodeTestAccess::setComment(node, comment); }
+inline void setBookmark(KifuBranchNode* node, const QString& bookmark) { KifuBranchNodeTestAccess::setBookmark(node, bookmark); }
+inline void setDisplayText(KifuBranchNode* node, const QString& text) { KifuBranchNodeTestAccess::setDisplayText(node, text); }
+inline void setTime(KifuBranchNode* node, const RecordTime& time) { KifuBranchNodeTestAccess::setTime(node, time); }
 
 /// 指した手を足す（表記と局面はそのまま使う）
 inline KifuBranchNode* addMove(KifuBranchTree& tree, KifuBranchNode* parent, const ShogiMove& move,

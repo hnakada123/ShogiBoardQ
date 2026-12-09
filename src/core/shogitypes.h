@@ -172,31 +172,50 @@ constexpr Piece flipSide(Piece p)
 /// 取った駒を持ち駒にしたときの駒（相手の色の生駒）
 constexpr Piece capturedToHand(Piece captured) { return flipSide(demote(captured)); }
 
+/// ASCII の SFEN 駒文字（PLNSGBRK / plnsgbrk）を生駒にする。それ以外は None
+constexpr Piece asciiToPiece(char ch) noexcept
+{
+    switch (ch) {
+    case 'P': return Piece::BlackPawn;
+    case 'L': return Piece::BlackLance;
+    case 'N': return Piece::BlackKnight;
+    case 'S': return Piece::BlackSilver;
+    case 'G': return Piece::BlackGold;
+    case 'B': return Piece::BlackBishop;
+    case 'R': return Piece::BlackRook;
+    case 'K': return Piece::BlackKing;
+    case 'p': return Piece::WhitePawn;
+    case 'l': return Piece::WhiteLance;
+    case 'n': return Piece::WhiteKnight;
+    case 's': return Piece::WhiteSilver;
+    case 'g': return Piece::WhiteGold;
+    case 'b': return Piece::WhiteBishop;
+    case 'r': return Piece::WhiteRook;
+    case 'k': return Piece::WhiteKing;
+    default: return Piece::None;
+    }
+}
+
+/// 駒の SFEN ASCII 文字（成駒は元の駒の文字。大文字は先手、小文字は後手。None は空白）
+constexpr char pieceAsciiLetter(Piece p) noexcept
+{
+    if (p == Piece::None) return ' ';
+    constexpr char kLetters[] = "PLNSGBRK";
+    const char letter = kLetters[static_cast<int>(pieceKind(demote(p)))];
+    return isWhitePiece(p) ? static_cast<char>(letter - 'A' + 'a') : letter;
+}
+
 /// SFEN の駒の文字（PLNSGBRK。大文字は先手、小文字は後手）を生駒にする。それ以外は None
 inline Piece charToPiece(QChar ch)
 {
-    PieceKind kind;
-    switch (ch.toUpper().unicode()) {
-    case u'P': kind = PieceKind::Pawn; break;
-    case u'L': kind = PieceKind::Lance; break;
-    case u'N': kind = PieceKind::Knight; break;
-    case u'S': kind = PieceKind::Silver; break;
-    case u'G': kind = PieceKind::Gold; break;
-    case u'B': kind = PieceKind::Bishop; break;
-    case u'R': kind = PieceKind::Rook; break;
-    case u'K': kind = PieceKind::King; break;
-    default: return Piece::None;
-    }
-    return makePiece(ch.isLower() ? Turn::White : Turn::Black, kind);
+    const char16_t u = ch.unicode();
+    return u <= 0x7Fu ? asciiToPiece(static_cast<char>(u)) : Piece::None;
 }
 
 /// 駒の SFEN の文字（成駒は元の駒の文字。大文字は先手、小文字は後手。None は空白）
 inline QChar pieceLetter(Piece p)
 {
-    if (p == Piece::None) return QLatin1Char(' ');
-    static constexpr char kLetters[] = "PLNSGBRK";
-    const char letter = kLetters[static_cast<int>(pieceKind(demote(p)))];
-    return QLatin1Char(isWhitePiece(p) ? static_cast<char>(letter - 'A' + 'a') : letter);
+    return QLatin1Char(pieceAsciiLetter(p));
 }
 
 /// 駒の SFEN の表記（成駒は "+P" の形。None は空）

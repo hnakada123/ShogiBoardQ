@@ -17,39 +17,57 @@ struct TsumeGeneratorLimits {
     // --- 共通・ランダム配置モード ---
     static constexpr int kMinTargetMoves = 1;
     static constexpr int kMaxTargetMoves = 301;
+    static constexpr int kDefaultTargetMoves = 3;
     static constexpr int kMinAttackPieces = 1;
     static constexpr int kMaxAttackPieces = 10;
+    static constexpr int kDefaultAttackPieces = 4;
     static constexpr int kMaxDefendPieces = 10;       ///< 下限は 0
+    static constexpr int kDefaultDefendPieces = 1;
     static constexpr int kMinAttackRange = 1;
     static constexpr int kMaxAttackRange = 8;
+    static constexpr int kDefaultAttackRange = 3;
     static constexpr int kMinTimeoutSec = 1;
     static constexpr int kMaxTimeoutSec = 300;
+    static constexpr int kDefaultTimeoutSec = 5;
     static constexpr int kMaxPositions = 10000;       ///< 下限の 0 は無制限（GUI のみ）
+    static constexpr int kDefaultMaxPositions = 10;
 
     // --- 逆算・編集モード ---
+    static constexpr int kDefaultRetroTargetMoves = 101;
     static constexpr int kMaxRetroCliPositions = 1000;
+    static constexpr int kDefaultRetroMaxPositions = 1;
     static constexpr int kMaxRetroAttackPieces = 38;
+    static constexpr int kDefaultRetroAttackPieces = 20;
     static constexpr int kMaxRetroDefendPieces = 38;
+    static constexpr int kDefaultRetroDefendPieces = 14;
     static constexpr int kMinTotalBoardPieces = 2;
     static constexpr int kMaxTotalBoardPieces = 39;
+    static constexpr int kDefaultTotalBoardPieces = 30;
     static constexpr int kMinBeamWidth = 1;
     static constexpr int kMaxBeamWidth = 2000;
+    static constexpr int kDefaultBeamWidth = 12;
     static constexpr int kMinBranchFactor = 4;
     static constexpr int kMaxBranchFactor = 200;
+    static constexpr int kDefaultBranchFactor = 24;
     static constexpr int kMinStepTimeoutMs = 100;
     static constexpr int kMaxStepTimeoutMs = 600000;
+    static constexpr int kDefaultStepTimeoutMs = 5000;
     static constexpr int kMinVerifyQueryTimeoutMs = 500;
     static constexpr int kMaxVerifyQueryTimeoutMs = 600000;
+    static constexpr int kDefaultVerifyQueryTimeoutMs = 15000;
     static constexpr int kMinVerifyBudgetSec = 5;
     static constexpr int kMaxVerifyBudgetSec = 86400;
+    static constexpr int kDefaultVerifyBudgetSec = 1800;
     static constexpr int kMaxEngineHashMb = 65536;
     static constexpr int kMaxEngineThreads = 256;
     static constexpr int kMinCheckpointIntervalSec = 5;
     static constexpr int kMaxCheckpointIntervalSec = 3600;
+    static constexpr int kDefaultCheckpointIntervalSec = 30;
 
     // --- 手順接合（エクソン接合）モード ---
     static constexpr int kMinSpliceIterations = 1;
     static constexpr int kMaxSpliceIterations = 10;
+    static constexpr int kDefaultSpliceIterations = 2;
 
     // --- 逆算・編集モードの種局面・除外のファイル（1つのファイルごと） ---
     static constexpr int kMaxInputLines = 200000;      ///< 局面の行の数（局面集と同じ）

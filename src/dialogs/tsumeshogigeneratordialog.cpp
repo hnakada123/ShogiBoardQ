@@ -14,15 +14,14 @@
 #include "tablebuttondelegate.h"
 #include "tablestyles.h"
 #include "tsumecollectionwriter.h"
+#include "tsumegeneratorresultsmodel.h"
 #include "tsumeshogiexportheaderbuilder.h"
 #include "tsumeshogigeneratorsettingspanel.h"
 #include "tsumeshogisettings.h"
 
-#include <QAbstractTableModel>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
-#include <QCoreApplication>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -44,107 +43,6 @@
 
 #include <algorithm>
 #include <utility>
-
-namespace {
-QString genTr(const char* text)
-{
-    return QCoreApplication::translate("TsumeshogiGeneratorDialog", text);
-}
-} // namespace
-
-/// 詰将棋局面生成の結果一覧モデル（QTableView 用）
-class TsumeGeneratorResultsModel final : public QAbstractTableModel
-{
-public:
-    enum Column { ColIndex = 0, ColSfen, ColBoard, ColMoves, ColCount };
-
-    explicit TsumeGeneratorResultsModel(QObject* parent = nullptr)
-        : QAbstractTableModel(parent)
-    {
-    }
-
-    void clear()
-    {
-        beginResetModel();
-        m_rows.clear();
-        endResetModel();
-    }
-
-    void appendRow(const TsumeshogiGeneratorDialog::Result& row)
-    {
-        const int pos = static_cast<int>(m_rows.size());
-        beginInsertRows(QModelIndex(), pos, pos);
-        m_rows.append(row);
-        endInsertRows();
-    }
-
-    void appendRows(const QList<TsumeshogiGeneratorDialog::Result>& rows)
-    {
-        if (rows.isEmpty()) return;
-        const int first = static_cast<int>(m_rows.size());
-        const int last = first + static_cast<int>(rows.size()) - 1;
-        beginInsertRows(QModelIndex(), first, last);
-        m_rows.append(rows);
-        endInsertRows();
-    }
-
-    const QList<TsumeshogiGeneratorDialog::Result>& results() const { return m_rows; }
-    const TsumeshogiGeneratorDialog::Result& resultAt(qsizetype row) const { return m_rows.at(row); }
-    qsizetype resultCount() const { return m_rows.size(); }
-    bool isEmpty() const { return m_rows.isEmpty(); }
-
-    int rowCount(const QModelIndex& parent = QModelIndex()) const override
-    {
-        return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
-    }
-
-    int columnCount(const QModelIndex& parent = QModelIndex()) const override
-    {
-        return parent.isValid() ? 0 : ColCount;
-    }
-
-    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
-    {
-        if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
-        const TsumeshogiGeneratorDialog::Result& row = m_rows.at(index.row());
-        switch (role) {
-        case Qt::DisplayRole:
-            switch (index.column()) {
-            case ColIndex: return QString::number(index.row() + 1);
-            case ColSfen: return row.sfen;
-            case ColBoard: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "表示"));
-            case ColMoves: return QString::number(row.pv.size());
-            default: return {};
-            }
-        case Qt::ToolTipRole:
-            if (index.column() == ColSfen) return plainToolTip(row.sfen);
-            if (index.column() == ColBoard) {
-                return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "盤面と詰み手順を表示します。行のダブルクリック、または Enter キーでも開けます。"));
-            }
-            return {};
-        case Qt::TextAlignmentRole:
-            if (index.column() == ColIndex || index.column() == ColMoves) return static_cast<int>(Qt::AlignCenter);
-            return {};
-        default:
-            return {};
-        }
-    }
-
-    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override
-    {
-        if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
-        switch (section) {
-        case ColIndex: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "#"));
-        case ColSfen: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "SFEN"));
-        case ColBoard: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "盤面"));
-        case ColMoves: return genTr(QT_TRANSLATE_NOOP("TsumeshogiGeneratorDialog", "手数"));
-        default: return {};
-        }
-    }
-
-private:
-    QList<TsumeshogiGeneratorDialog::Result> m_rows;
-};
 
 TsumeshogiGeneratorDialog::TsumeshogiGeneratorDialog(QWidget* parent)
     : AppDialog(parent)
@@ -204,26 +102,8 @@ void TsumeshogiGeneratorDialog::connectDialogSignals()
             this, &TsumeshogiGeneratorDialog::onSettingsHeightChanged);
 
     connect(m_runner, &TsumeGeneratorRunner::positionFound, this, &TsumeshogiGeneratorDialog::onPositionFound);
-    connect(m_runner, &TsumeGeneratorRunner::randomProgressUpdated, this, &TsumeshogiGeneratorDialog::onProgressUpdated);
-    connect(m_runner, &TsumeGeneratorRunner::randomFinished, this, &TsumeshogiGeneratorDialog::onGeneratorFinished);
-    connect(m_runner, &TsumeGeneratorRunner::searchPhaseStarted, this, &TsumeshogiGeneratorDialog::onSearchPhaseStarted);
-    connect(m_runner, &TsumeGeneratorRunner::trimmingProgress, this, &TsumeshogiGeneratorDialog::onTrimmingProgress);
-    connect(m_runner, &TsumeGeneratorRunner::verificationProgress,
-            this, &TsumeshogiGeneratorDialog::onVerificationProgress);
-    connect(m_runner, &TsumeGeneratorRunner::verificationStatsUpdated,
-            this, &TsumeshogiGeneratorDialog::onVerificationStatsUpdated);
-    connect(m_runner, &TsumeGeneratorRunner::retroPositionFound,
-            this, &TsumeshogiGeneratorDialog::onRetroPositionFound);
-    connect(m_runner, &TsumeGeneratorRunner::retroProgressUpdated,
-            this, &TsumeshogiGeneratorDialog::onRetroProgressUpdated);
-    connect(m_runner, &TsumeGeneratorRunner::retroCheckpointSaved,
-            this, &TsumeshogiGeneratorDialog::onRetroCheckpointSaved);
-    connect(m_runner, &TsumeGeneratorRunner::retroFinished, this, &TsumeshogiGeneratorDialog::onRetroFinished);
-    connect(m_runner, &TsumeGeneratorRunner::splicePositionFound,
-            this, &TsumeshogiGeneratorDialog::onSplicePositionFound);
-    connect(m_runner, &TsumeGeneratorRunner::spliceProgressUpdated,
-            this, &TsumeshogiGeneratorDialog::onSpliceProgressUpdated);
-    connect(m_runner, &TsumeGeneratorRunner::spliceFinished, this, &TsumeshogiGeneratorDialog::onSpliceFinished);
+    connect(m_runner, &TsumeGeneratorRunner::progressUpdated, this, &TsumeshogiGeneratorDialog::onProgressUpdated);
+    connect(m_runner, &TsumeGeneratorRunner::finished, this, &TsumeshogiGeneratorDialog::onRunnerFinished);
     connect(m_runner, &TsumeGeneratorRunner::errorOccurred, this, &TsumeshogiGeneratorDialog::onGeneratorError);
 }
 
@@ -265,8 +145,7 @@ void TsumeshogiGeneratorDialog::beginRun(const QString& initialStatus)
     m_progressUi.status->setToolTip({});
     m_progressUi.verification->setToolTip({});
     setRunState(RunState::Running);
-    onProgressUpdated(0, 0, 0);
-    onVerificationStatsUpdated(0, 0);
+    applyRandomProgress(TsumeRandomProgress{});
     setStatusText(initialStatus);
 }
 
@@ -297,7 +176,7 @@ void TsumeshogiGeneratorDialog::startRetrograde(const std::optional<EngineEntry>
     const auto& restored = m_runner->retroFoundPositions();
     if (!restored.isEmpty()) {
         appendRestoredResults(restored);
-        onRetroProgressUpdated(m_runner->retroProgress());
+        applyRetroProgress(m_runner->retroProgress());
         setStatusText(initialStatus);
     }
 }
@@ -347,25 +226,55 @@ void TsumeshogiGeneratorDialog::appendRestoredResults(const QList<TsumeRetrograd
     updateProgressBar();
 }
 
-void TsumeshogiGeneratorDialog::onPositionFound(const QString& sfen, const QStringList& pv)
+void TsumeshogiGeneratorDialog::onPositionFound(const TsumeGenerationFound& found)
 {
     const auto* scroll = m_resultsUi.table->verticalScrollBar();
     const bool followResults = scroll->value() == scroll->maximum();
-    appendResultRow(sfen, pv);
+    appendResultRow(found.sfen, found.pv);
     if (followResults) m_resultsUi.table->scrollToBottom();
     updateResultActions();
     updateProgressBar();
 }
 
-void TsumeshogiGeneratorDialog::onProgressUpdated(int tried, int found, qint64 elapsedMs)
+void TsumeshogiGeneratorDialog::onProgressUpdated(const TsumeGenerationProgress& progress)
 {
-    m_progressUi.counts->setText(tr("探索済み: %1 局面 / 採択: %2 局面").arg(tried).arg(found));
-    m_progressUi.elapsed->setText(tr("経過時間: %1").arg(formatElapsedTime(elapsedMs)));
+    if (!progress.checkpointSavedPath.isEmpty()) {
+        m_progressUi.status->setToolTip(plainToolTip(tr("最新の途中保存: %1").arg(progress.checkpointSavedPath)));
+    }
+    if (const auto* random = std::get_if<TsumeRandomProgress>(&progress.payload)) {
+        applyRandomProgress(*random);
+    } else if (const auto* retro = std::get_if<TsumeRetrogradeProgress>(&progress.payload)) {
+        applyRetroProgress(*retro);
+    } else if (const auto* splice = std::get_if<TsumeSpliceRunner::Stats>(&progress.payload)) {
+        applySpliceProgress(*splice);
+    }
 }
 
-void TsumeshogiGeneratorDialog::onGeneratorFinished()
+void TsumeshogiGeneratorDialog::applyRandomProgress(const TsumeRandomProgress& progress)
+{
+    m_progressUi.counts->setText(tr("探索済み: %1 局面 / 採択: %2 局面").arg(progress.tried).arg(progress.found));
+    m_progressUi.elapsed->setText(tr("経過時間: %1").arg(formatElapsedTime(progress.elapsedMs)));
+    m_progressUi.verification->setText(tr("検査で除外: %1 局面（うち判定不能: %2 局面）")
+                                           .arg(progress.rejected)
+                                           .arg(progress.inconclusive));
+    if (!isRunning()) return;
+    switch (progress.phase) {
+    case TsumeRandomProgress::Phase::Searching:
+        setStatusText(tr("探索中"));
+        break;
+    case TsumeRandomProgress::Phase::Trimming:
+        setStatusText(tr("トリミング中（候補 %1/%2）").arg(progress.trimCandidate).arg(progress.trimTotal));
+        break;
+    case TsumeRandomProgress::Phase::Verifying:
+        setStatusText(tr("余詰検査中（問い合わせ %1 回）").arg(progress.verificationQueries));
+        break;
+    }
+}
+
+void TsumeshogiGeneratorDialog::onRunnerFinished(bool stopped)
 {
     if (m_state == RunState::Failed) return;
+    if (stopped) m_state = RunState::Stopping;
     setRunState(m_state == RunState::Stopping ? RunState::Stopped : RunState::Finished);
     const qsizetype count = m_resultsUi.model->resultCount();
     setStatusText(m_state == RunState::Stopped ? tr("停止しました（%1 局面を採択）").arg(count)
@@ -379,13 +288,7 @@ void TsumeshogiGeneratorDialog::onGeneratorError(const QString& message)
     DialogUtils::warning(this, tr("エラー"), message);
 }
 
-void TsumeshogiGeneratorDialog::onRetroPositionFound(const QString& sfen, const QStringList& pv,
-                                                     int /*removedPieces*/, int /*verifyQueries*/)
-{
-    onPositionFound(sfen, pv);
-}
-
-void TsumeshogiGeneratorDialog::onRetroProgressUpdated(const TsumeRetrogradeGenerator::Progress& progress)
+void TsumeshogiGeneratorDialog::applyRetroProgress(const TsumeRetrogradeGenerator::Progress& progress)
 {
     m_progressUi.counts->setText(
         tr("候補生成: %1 局面 / 最大到達: %2 手 / 採択: %3 局面")
@@ -409,25 +312,7 @@ void TsumeshogiGeneratorDialog::onRetroProgressUpdated(const TsumeRetrogradeGene
     }
 }
 
-void TsumeshogiGeneratorDialog::onRetroCheckpointSaved(const QString& path)
-{
-    m_progressUi.status->setToolTip(plainToolTip(tr("最新の途中保存: %1").arg(path)));
-}
-
-void TsumeshogiGeneratorDialog::onRetroFinished(bool stopped)
-{
-    if (m_state == RunState::Failed) return;
-    if (stopped) m_state = RunState::Stopping;
-    onGeneratorFinished();
-}
-
-void TsumeshogiGeneratorDialog::onSplicePositionFound(const QString& sfen, const QStringList& pv,
-                                                     int /*removedPieces*/, int /*verifyQueries*/)
-{
-    onPositionFound(sfen, pv);
-}
-
-void TsumeshogiGeneratorDialog::onSpliceProgressUpdated(const TsumeSpliceRunner::Stats& stats)
+void TsumeshogiGeneratorDialog::applySpliceProgress(const TsumeSpliceRunner::Stats& stats)
 {
     m_progressUi.counts->setText(
         tr("候補生成: %1 局面 / 採択: %2 局面 / 部品数: %3")
@@ -445,11 +330,6 @@ void TsumeshogiGeneratorDialog::onSpliceProgressUpdated(const TsumeSpliceRunner:
                           .arg(qMax(1, stats.currentRound))
                           .arg(qMax(1, stats.totalRounds)));
     }
-}
-
-void TsumeshogiGeneratorDialog::onSpliceFinished(bool stopped)
-{
-    onRetroFinished(stopped);
 }
 
 QString TsumeshogiGeneratorDialog::formatRetroPhase(const TsumeRetrogradeGenerator::Progress& progress) const
@@ -491,21 +371,8 @@ void TsumeshogiGeneratorDialog::onSaveToFile()
 
     TsumeshogiSettings::tsumeshogiGeneratorLastSaveDirectory.set(QFileInfo(filePath).absolutePath());
 
-    QStringList header;
-    switch (m_runner->activeMode()) {
-    case TsumeGeneratorRunner::Mode::Retrograde:
-        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
-                                                      m_runner->lastRetroSettings());
-        break;
-    case TsumeGeneratorRunner::Mode::Splice:
-        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
-                                                      m_runner->lastSpliceConfig());
-        break;
-    case TsumeGeneratorRunner::Mode::Random:
-        header = TsumeshogiExportHeaderBuilder::build(QStringLiteral(APP_VERSION), m_runner->lastStartedAt(),
-                                                      m_runner->lastRandomSettings());
-        break;
-    }
+    const QStringList header = TsumeshogiExportHeaderBuilder::build(
+        QStringLiteral(APP_VERSION), m_runner->lastStartedAt(), m_runner->lastRequest());
     QStringList lines;
     lines.reserve(results.size());
     for (const Result& result : results) lines.append(exportLine(result));
@@ -629,27 +496,6 @@ void TsumeshogiGeneratorDialog::setRunState(RunState state)
     updateProgressBar();
 }
 
-void TsumeshogiGeneratorDialog::onSearchPhaseStarted()
-{
-    setStatusText(tr("探索中"));
-}
-
-void TsumeshogiGeneratorDialog::onTrimmingProgress(int candidate, int total)
-{
-    setStatusText(tr("トリミング中（候補 %1/%2）").arg(candidate).arg(total));
-}
-
-void TsumeshogiGeneratorDialog::onVerificationProgress(int queries)
-{
-    setStatusText(tr("余詰検査中（問い合わせ %1 回）").arg(queries));
-}
-
-void TsumeshogiGeneratorDialog::onVerificationStatsUpdated(int rejected, int inconclusive)
-{
-    m_progressUi.verification->setText(tr("検査で除外: %1 局面（うち判定不能: %2 局面）")
-                                    .arg(rejected).arg(inconclusive));
-}
-
 void TsumeshogiGeneratorDialog::setStatusText(const QString& status)
 {
     m_progressUi.status->setText(tr("状態: %1").arg(status));
@@ -750,13 +596,12 @@ void TsumeshogiGeneratorDialog::buildProgressSection(QVBoxLayout* mainLayout)
     auto* progressLayout = new QHBoxLayout;
     m_progressUi.counts = new QLabel(this);
     m_progressUi.elapsed = new QLabel(this);
-    onProgressUpdated(0, 0, 0);
     progressLayout->addWidget(m_progressUi.counts, 1);
     progressLayout->addWidget(m_progressUi.elapsed);
     mainLayout->addLayout(progressLayout);
     m_progressUi.verification = new QLabel(this);
     m_progressUi.verification->setWordWrap(true);
-    onVerificationStatsUpdated(0, 0);
+    applyRandomProgress(TsumeRandomProgress{});
     mainLayout->addWidget(m_progressUi.verification);
 }
 

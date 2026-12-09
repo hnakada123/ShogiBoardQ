@@ -6,7 +6,6 @@
 #include "josekitablemodel.h"
 #include "kifumovedelegate.h"
 #include "tablebuttondelegate.h"
-#include "tableheaderview.h"
 
 #include <QAction>
 #include <QHeaderView>
@@ -21,11 +20,10 @@ int JosekiTableView::minimumColumnWidth(int column)
 }
 
 JosekiTableView::JosekiTableView(JosekiTableModel *model, QWidget *parent)
-    : IncrementalTableView(parent)
+    : QTableView(parent)
     , m_model(model)
 {
     setObjectName(QStringLiteral("josekiTable"));
-    // 見出しは基底が入れる TableHeaderView（利用者が列幅を変えたときだけ sectionResizedByUser を出す）
     setModel(m_model);
     auto *moveDelegate = new KifuMoveDelegate(this);
     setItemDelegateForColumn(JosekiTableModel::Move, moveDelegate);

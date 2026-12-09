@@ -13,6 +13,8 @@ workspace = true
 [dependencies]
 sha2 = "0.10"
 base64 = "0.22"
+subtle = { version = "2", default-features = false }
+zeroize = { version = "1", default-features = false }
 # 合言葉から鍵を作る（Argon2id。protocol/README.md 3.1節）
 argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
 # 協力ノードに預ける招待を暗号化する（XChaCha20-Poly1305。protocol/README.md 3.2節）

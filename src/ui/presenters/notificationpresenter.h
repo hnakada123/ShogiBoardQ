@@ -4,6 +4,7 @@
 /// @file notificationpresenter.h
 /// @brief エラー・情報の知らせをダイアログで出す NotificationPresenter の定義
 
+#include "appnotice.h"
 #include "errorbus.h"
 #include <QMessageBox>
 #include <QObject>
@@ -35,31 +36,8 @@ public:
      * 入れ子のイベントループで次の要求が処理されてしまう。
      * 呼び出し側は記録した内容をエラー応答として返す。入れ子にできる。
      */
-    class ScopedCapture
-    {
-    public:
-        ScopedCapture();
-        ~ScopedCapture();
-        ScopedCapture(const ScopedCapture&) = delete;
-        ScopedCapture& operator=(const ScopedCapture&) = delete;
-
-        /// エラー・重大エラーの内容
-        const QStringList& errors() const { return m_errors; }
-        /// 情報・警告の内容
-        const QStringList& notices() const { return m_notices; }
-
-    private:
-        friend class NotificationPresenter;
-        QStringList m_errors;
-        QStringList m_notices;
-        ScopedCapture* m_previous = nullptr;
-    };
-
-    /// 知らせを閉じるまで待つか
-    enum class Wait {
-        UntilClosed,  ///< 閉じるまで待つ（モーダル）
-        No,           ///< 出したらすぐ戻る（続けて対局するときの結果の表示は、次の対局の開始を止めない）
-    };
+    using ScopedCapture = AppNotice::ScopedCapture;
+    using Wait = AppNotice::Wait;
 
     explicit NotificationPresenter(const Deps& deps, QObject* parent = nullptr);
 
@@ -94,10 +72,6 @@ public slots:
     void showInformation(const QString& title, const QString& message);
 
 private:
-    enum class Kind { Information, Warning, Critical };
-    /// 知らせを出す（自動化 API の呼び出し中は記録だけ）。文は HTML として読まない
-    static QMessageBox* show(QWidget* parent, Kind kind, const QString& title, const QString& message, Wait wait);
-
     Deps m_deps;
 };
 

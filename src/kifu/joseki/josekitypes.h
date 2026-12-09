@@ -1,9 +1,10 @@
 /// @file josekitypes.h
-/// @brief 定跡データの値型（定跡手）
+/// @brief 定跡データの値型（定跡手・機能フラグ・局面照会結果）
 
 #ifndef JOSEKITYPES_H
 #define JOSEKITYPES_H
 
+#include <QFlags>
 #include <QList>
 #include <QString>
 #include <QtGlobal>
@@ -14,12 +15,34 @@
  * @brief 定跡エントリの指し手情報
  */
 struct JosekiMove {
-    QString move;       ///< 指し手（USI形式）
+    QString move;                      ///< 指し手（USI形式）
     std::optional<QString> nextMove;   ///< 予想応手（USI形式。無ければ nullopt。定跡ファイルには "none" と書く）
-    int value = 0;      ///< 評価値
-    int depth = 0;      ///< 深さ
-    int frequency = 0;  ///< 出現頻度
-    QString comment;    ///< コメント
+    int value = 0;                     ///< 評価値
+    int depth = 0;                     ///< 深さ
+    int frequency = 0;                 ///< 出現頻度
+    QString comment;                   ///< コメント
+};
+
+/// 定跡形式が保持できる（または定跡データが使用している）情報項目のフラグ
+enum class JosekiCapability : quint32 {
+    None          = 0u,
+    NextMove      = 1u << 0, ///< 予想応手
+    Value         = 1u << 1, ///< 評価値
+    Depth         = 1u << 2, ///< 探索深さ
+    Frequency     = 1u << 3, ///< 出現頻度
+    Comment       = 1u << 4, ///< コメント
+    MultiplePlies = 1u << 5, ///< 手数違いの同一局面登録
+    All           = NextMove | Value | Depth | Frequency | Comment | MultiplePlies,
+};
+Q_DECLARE_FLAGS(JosekiCapabilities, JosekiCapability)
+Q_DECLARE_OPERATORS_FOR_FLAGS(JosekiCapabilities)
+
+/// 1 回の局面照会で得られる定跡情報（存在・登録 SFEN・登録手数一覧・定跡手一覧）
+struct JosekiPositionLookup {
+    bool found = false;
+    QString registeredSfen;
+    QList<int> registeredPlies;
+    QList<JosekiMove> moves;
 };
 
 /// 局面の定跡手の出現頻度の合計（負の値は0とみなす）

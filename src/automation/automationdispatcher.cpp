@@ -2,7 +2,6 @@
 /// @brief 自動化 API の JSON-RPC 2.0 解析とメソッド表の実装
 
 #include "automationdispatcher.h"
-#include "automationmethodspecs.h"
 #include "logcategories.h"
 
 #include <QScopedValueRollback>
@@ -11,10 +10,14 @@
 #include <QJsonParseError>
 
 #include <exception>
+#include <stdexcept>
 
-void AutomationDispatcher::registerMethod(const QString& name, Handler handler)
+void AutomationDispatcher::registerMethod(const OperationSpec& spec, Handler handler)
 {
-    m_handlers.insert(name, std::move(handler));
+    if (spec.name.isEmpty()) {
+        throw std::invalid_argument("AutomationDispatcher::registerMethod requires a non-empty OperationSpec name");
+    }
+    m_handlers.insert(spec.name, Entry{spec, std::move(handler)});
 }
 
 QStringList AutomationDispatcher::methodNames() const
@@ -111,11 +114,11 @@ QJsonObject AutomationDispatcher::handleRequest(const QJsonObject& request) cons
 
     const QScopedValueRollback<int> activeGuard(m_activeHandlers, m_activeHandlers + 1);
 
-    // 表にあるメソッドは、呼ぶ前に引数を検査し（知らない引数は拒否する）、既定値を補う
+    // すべての登録メソッドは OperationSpec を保持しており、必ず呼ぶ前に引数を検査して既定値を補う
     QJsonObject params = paramsValue.toObject();
-    if (const OperationSpec* spec = AutomationMethodSpecs::find(method)) {
+    {
         QString error;
-        const std::optional<QJsonObject> validated = ParamSpecs::validate(*spec, params, &error);
+        const std::optional<QJsonObject> validated = ParamSpecs::validate(it.value().spec, params, &error);
         if (!validated) {
             if (isNotification) return {};
             return makeError(id, ErrorKind::InvalidArgument, error,
@@ -126,7 +129,7 @@ QJsonObject AutomationDispatcher::handleRequest(const QJsonObject& request) cons
 
     QJsonObject response;
     try {
-        const QJsonValue result = it.value()(params);
+        const QJsonValue result = it.value().handler(params);
         response = makeResult(id, result);
     } catch (const AutomationError& error) {
         qCDebug(lcApp) << "automation" << method << "failed:" << error.code() << error.message();

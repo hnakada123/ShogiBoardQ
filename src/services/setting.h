@@ -14,8 +14,10 @@
 #include <initializer_list>
 #include <utility>
 
+#include "settingkey.h"
 #include "settingscommon.h"
 #include "settingsnotifier.h"
+#include "settingsstore.h"
 
 /**
  * @brief 設定ファイル（ShogiBoardQ.ini）の1項目
@@ -42,6 +44,11 @@ public:
     {
     }
 
+    Setting(const SettingKey<T>& staticKey)
+        : m_key(staticKey.key()), m_default(staticKey.defaultValue())
+    {
+    }
+
     /// 保存した値（未保存なら既定値）
     T value() const { return valueOr(m_default); }
     T operator()() const { return value(); }
@@ -49,24 +56,24 @@ public:
     /// 保存した値（未保存なら fallback）。既定値が翻訳文や実行時の場所で決まる項目に使う
     T valueOr(const T& fallback) const
     {
-        return SettingsCommon::openSettings().value(QLatin1String(m_key), QVariant::fromValue(fallback)).template value<T>();
+        return SettingsStore::readVariant(QLatin1StringView(m_key.constData(), m_key.size()),
+                                          QVariant::fromValue(fallback))
+            .template value<T>();
     }
 
     /// 値を保存する
     void set(const T& v) const
     {
-        SettingsCommon::openSettings().setValue(QLatin1String(m_key), QVariant::fromValue(v));
-        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_key));
+        SettingsStore::writeVariant(QLatin1StringView(m_key.constData(), m_key.size()), QVariant::fromValue(v));
     }
 
     /// 値を保存しているか
-    bool isSaved() const { return SettingsCommon::openSettings().contains(QLatin1String(m_key)); }
+    bool isSaved() const { return SettingsStore::contains(QLatin1StringView(m_key.constData(), m_key.size())); }
 
     /// 保存した値を消す（以後は既定値を返す）
     void remove() const
     {
-        SettingsCommon::openSettings().remove(QLatin1String(m_key));
-        SettingsNotifier::instance().notifySettingChanged(QString::fromLatin1(m_key));
+        SettingsStore::remove(QLatin1StringView(m_key.constData(), m_key.size()));
     }
 
     const char* key() const { return m_key.constData(); }
@@ -89,6 +96,11 @@ class BoundedSetting final
 public:
     BoundedSetting(QByteArray key, T defaultValue, T minimum, T maximum)
         : m_inner(std::move(key), std::move(defaultValue)), m_min(std::move(minimum)), m_max(std::move(maximum))
+    {
+    }
+
+    BoundedSetting(const BoundedSettingKey<T>& staticKey)
+        : m_inner(staticKey.key(), staticKey.defaultValue()), m_min(staticKey.minimum()), m_max(staticKey.maximum())
     {
     }
 

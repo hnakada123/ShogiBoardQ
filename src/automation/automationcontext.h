@@ -21,6 +21,8 @@ class KifuDocument;
 class CsaGameCoordinator;
 class OperationPolicy;
 class AnalysisSession;
+class AutomationInteractionTracker;
+class AutomationSelectorRegistry;
 
 /**
  * @brief 自動化 API が参照するアプリの状態と部品（すべて非所有）
@@ -41,6 +43,8 @@ struct AutomationContext {
     const OperationPolicy* operationPolicy = nullptr;              ///< 棋譜を移ってよいか・保存してよいか（kifu.goto・kifu.save。GUI の入口と同じ規則）
     KifuFileController* kifuFileController = nullptr;
     const CsaGameCoordinator* csaGame = nullptr;              ///< 通信対局の司令塔
+    AutomationInteractionTracker* interactions = nullptr;     ///< サーバー所有の遅延 UI 操作トラッカー
+    AutomationSelectorRegistry* selectorRegistry = nullptr;   ///< サーバー所有のセレクタレジストリ
 
     // メニューウィンドウ（widgets 層）の操作。automation 層からは直接触れないので関数で受け取る
     std::function<QStringList()> menuFavorites;

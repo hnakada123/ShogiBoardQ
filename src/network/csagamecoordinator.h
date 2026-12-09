@@ -15,14 +15,15 @@
 #include "csagameseries.h"
 #include "livematchdriver.h"
 #include "matchautosave.h"
+#include "matchtimesource.h"
 #include "recordline.h"
 #include "usimatchhandler.h"
 #include "usimove.h"
 
-class CsaEnginePlayer;
 class GameBoard;
 class ShogiClock;
 class EngineSlots;
+class MatchEngineSeat;
 class CsaVerdictWait;
 class MatchRecordSink;
 struct MatchRecordStart;
@@ -32,7 +33,7 @@ struct MatchRecordStart;
  *
  * CSAプロトコルを使用した通信対局の進行を管理するクラス。
  * CsaClient を通じてサーバーと通信し、共通ランタイム LiveMatchDriver（盤・手順・時計・棋譜・動作状態）と
- * CsaEnginePlayer（エンジン席・持ち時間供給）を連携して対局を進行させる。
+ * MatchEngineSeat + CallbackTimeSource（エンジン席・持ち時間供給）を連携して対局を進行させる。
  *
  * 1局ぶんの持ち時間・消費時間は値型 CsaGameProgress（m_progress）が持ち、
  * 時間の計算や終局行の組み立てはその関数が値で返す。指し手列（RecordLine）の正本は LiveMatchDriver が持つ。
@@ -130,8 +131,8 @@ public:
     const RecordLine& record() const { return m_driver.record(); }
     /// この接続でまだ対局を続けるか（対局数の上限に達していない。CsaGameSeries）
     bool moreGamesWanted() const { return m_series->moreGamesWanted(); }
-    /// 自分の手を指すエンジン（エンジンで指す対局を始めるまで nullptr）
-    const CsaEnginePlayer* enginePlayer() const { return m_engine; }
+    /// 自分の手を指すエンジンの持ち時間供給源（エンジンで指す対局を始めるまで nullptr）
+    const MatchTimeSource* engineTimeSource() const { return m_engineSeat ? &m_engineTimeSource : nullptr; }
 
     /// 裁定が届かないときに中断とみなすまでの時間
     static constexpr int kVerdictTimeoutMs = 5000;
@@ -181,8 +182,8 @@ private slots:
     void reconnectForNextGame();
     void onRawMessageReceived(const QString& message);
     void onRawMessageSent(const QString& message);
-    void onEngineResigned();
-    void onEngineDeclaredWin();
+    void onEngineResigned(Turn side);
+    void onEngineDeclaredWin(Turn side);
     void onEngineInitialized();
     void onEngineError(const QString& message);
     void onEngineMoveReady(const UsiMatchMove& move);
@@ -205,7 +206,8 @@ private:
     void failGame(const QString& message);
     void cleanup();
     void agreeToSummary();
-    void startEngine();
+    /// エンジン対局で未起動・未準備なら枠 E1 でエンジンを起動する（ログイン時・対局条件受信時の共通経路）
+    void ensureEngineStarted();
     void connectForGame();
     void handleGameCountAfterEnd();
     void startEngineThinking();
@@ -215,7 +217,8 @@ private:
 
     LiveMatchDriver m_driver;
     CsaClient* m_client;
-    CsaEnginePlayer* m_engine = nullptr;       ///< 自分の手を指すエンジン（枠 E1）
+    MatchEngineSeat* m_engineSeat = nullptr;   ///< 自分の手を指すエンジン席（枠 E1）
+    CallbackTimeSource m_engineTimeSource;     ///< サーバー管理の残り時間を返す時間供給源
     EngineSlots* m_engines = nullptr;          ///< 非所有
 
     Phase m_phase = Phase::Off;

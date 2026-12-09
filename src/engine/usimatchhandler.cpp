@@ -13,19 +13,17 @@ UsiMatchHandler::UsiMatchHandler(UsiEngineSession* session, QObject* parent)
     : QObject(parent)
     , m_session(session)
 {
-    m_responseTimer.setSingleShot(true);
-    m_responseTimer.setTimerType(Qt::PreciseTimer);
-    connect(&m_responseTimer, &QTimer::timeout, this, &UsiMatchHandler::onSearchTimeout);
     m_bookTimer.setSingleShot(true);
     m_bookTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_bookTimer, &QTimer::timeout, this, &UsiMatchHandler::onBookMoveTimer);
     connect(m_session, &UsiEngineSession::ready, this, &UsiMatchHandler::onSessionReady);
+    connect(m_session, &UsiEngineSession::searchEnded, this, &UsiMatchHandler::onSessionSearchEnded);
     connect(m_session, &UsiEngineSession::bestMoveReceived, this, &UsiMatchHandler::onBestMoveReceived);
+    connect(m_session, &UsiEngineSession::searchTimedOut, this, &UsiMatchHandler::onSearchTimeout);
 }
 
 void UsiMatchHandler::cancelAsync()
 {
-    m_responseTimer.stop();
     m_bookTimer.stop();
     m_pending = Pending::None;
     m_ponder = {};
@@ -49,13 +47,17 @@ void UsiMatchHandler::requestMove(const UsiPosition& position)
     const SearchTiming timing = searchTiming(m_position.sideToMove());
     if (timing.expired) return;
 
-    // 先読みの予想が当たれば ponderhit で続ける
-    if (!prevPonder.isEmpty() && position == prevPonder && m_session->sendPonderHit()) {
+    // 先読みの予想が当たれば ponderhit で続ける（応答期限は UsiEngineSession 単一タイマーへ一元化）
+    if (!prevPonder.isEmpty() && position == prevPonder && m_session->sendPonderHit(timing.timeoutMs)) {
         m_pending = Pending::Move;
-        m_responseTimer.start(timing.timeoutMs);
         return;
     }
-    // 外れた先読みは、探索の部品が stop で回収して結果を捨ててから探し直す
+    // 外れた先読み等の探索中なら、先に回収して searchEnded 時点で最新の残り時間から go を送る
+    if (m_session->isSearching()) {
+        m_pending = Pending::WaitingPonderStop;
+        m_session->cancelSearch();
+        return;
+    }
     startAsyncSearch();
 }
 
@@ -97,11 +99,19 @@ bool UsiMatchHandler::playBookMoveNow()
 void UsiMatchHandler::requestImmediateMove()
 {
     if (playBookMoveNow()) return;
-    if (m_pendingInit != PendingInit::None) {
+    if (m_pendingInit != PendingInit::None || m_pending == Pending::WaitingPonderStop) {
         m_immediateRequested = true;
         return;
     }
     m_session->stop();
+}
+
+void UsiMatchHandler::onSessionSearchEnded()
+{
+    if (m_pending != Pending::WaitingPonderStop) return;
+    const bool immediate = std::exchange(m_immediateRequested, false);
+    startAsyncSearch();
+    if (immediate && m_pending == Pending::Move) m_session->stop();
 }
 
 void UsiMatchHandler::onSessionReady()
@@ -148,19 +158,10 @@ void UsiMatchHandler::startAsyncSearch()
         return;
     }
     m_pending = Pending::Move;
-    // 持ち時間は依頼したときから数える（先読みの停止を待つ間も時計は進む）
-    m_responseTimer.start(timing.timeoutMs);
     UsiSearchRequest request;
     request.position = m_position;
-    // go の時間は送るときの残り時間で決める（先読み停止待ちの間に切れた場合は送らない）
-    request.goAtStart = [this, side]() -> std::optional<UsiGo> {
-        const SearchTiming current = searchTiming(side);
-        if (current.expired) {
-            cancelAsync();
-            return std::nullopt;
-        }
-        return UsiGo::clock(UsiGoTimeCalculator::compute(current.input));
-    };
+    request.go = UsiGo::clock(UsiGoTimeCalculator::compute(timing.input));
+    request.replyTimeoutMs = timing.timeoutMs;
     if (!m_session->search(request)) cancelAsync();
 }
 
@@ -168,7 +169,6 @@ void UsiMatchHandler::onBestMoveReceived(const UsiBestMove& result)
 {
     if (m_pending != Pending::Move || result.pondering) return;
     m_pending = Pending::None;
-    m_responseTimer.stop();
     const Turn side = m_position.sideToMove();
     // 投了・宣言勝ちは時計を確定する前に知らせる（終局の処理が時計を止める）
     if (result.special == SpecialMove::Resign) {
@@ -229,6 +229,7 @@ UsiMatchHandler::SearchTiming UsiMatchHandler::searchTiming(Turn side, bool pond
 
 void UsiMatchHandler::onSearchTimeout()
 {
+    if (m_pending != Pending::Move) return;
     cancelAsync();
     if (searchTiming(m_position.sideToMove()).expired) return;
     emit timedOut();

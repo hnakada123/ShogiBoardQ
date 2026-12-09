@@ -109,8 +109,8 @@ int main(int argc, char* argv[])
     // 設定ファイル（登録エンジン・盤面配色・駒画像）の場所を GUI と揃える
     app->setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
     app->setApplicationVersion(QStringLiteral(APP_VERSION));
-    // 以前の版の設定形式を起動時に1回だけ冪等に移行する（GUI と同じ）
-    SettingsMigrator::migrateAll();
+    // 以前の版の設定形式を起動時にスキーマ版で管理しつつ移行する（GUI と同じ）
+    SettingsMigrator::migrateIfNeeded();
     if (needsGui) AppearanceSettings::migrateLegacy();
 
     const int exitCode = CliCommands::run(app->arguments());

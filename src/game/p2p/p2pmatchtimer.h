@@ -65,14 +65,26 @@ public:
         return m_disconnectedTotal + (m_disconnectStart >= 0 ? now - m_disconnectStart : 0);
     }
 
+    /// 1回の切断上限を超える期限（切断中でなければ nullopt）
+    std::optional<qint64> reconnectWaitDeadline(quint64 reconnectWaitMs) const
+    {
+        if (m_disconnectStart < 0) return std::nullopt;
+        return m_disconnectStart + static_cast<qint64>(reconnectWaitMs) + 1;
+    }
+    /// 1局の切断合計上限を超える期限（切断中でなければ nullopt）
+    std::optional<qint64> disconnectTotalDeadline(quint64 disconnectTotalMs) const
+    {
+        if (m_disconnectStart < 0) return std::nullopt;
+        const qint64 totalRemaining = qMax<qint64>(0, static_cast<qint64>(disconnectTotalMs) - m_disconnectedTotal);
+        return m_disconnectStart + totalRemaining + 1;
+    }
     /// 再接続待ち（1回の切断上限・1局の切断合計上限）の次の期限（切断中でなければ nullopt）
     std::optional<qint64> reconnectDeadline(quint64 reconnectWaitMs, quint64 disconnectTotalMs) const
     {
-        if (m_disconnectStart < 0) return std::nullopt;
-        const qint64 waitAt = m_disconnectStart + static_cast<qint64>(reconnectWaitMs) + 1;
-        const qint64 totalRemaining = qMax<qint64>(0, static_cast<qint64>(disconnectTotalMs) - m_disconnectedTotal);
-        const qint64 totalAt = m_disconnectStart + totalRemaining + 1;
-        return qMin(waitAt, totalAt);
+        const std::optional<qint64> waitAt = reconnectWaitDeadline(reconnectWaitMs);
+        const std::optional<qint64> totalAt = disconnectTotalDeadline(disconnectTotalMs);
+        if (!waitAt || !totalAt) return std::nullopt;
+        return qMin(*waitAt, *totalAt);
     }
     /// 送信した手の確認待ちから切断検知へ移る期限
     qint64 disconnectDetectDeadline(quint64 detectMs) const { return m_observeStart + static_cast<qint64>(detectMs) + 1; }

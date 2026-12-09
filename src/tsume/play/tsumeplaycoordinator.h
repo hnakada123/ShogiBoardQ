@@ -4,6 +4,7 @@
 /// @file tsumeplaycoordinator.h
 /// @brief 詰将棋対局画面のドメインサービス（対局・手順再生・応手一覧調査・ヒント・駒の働き）を統括するコーディネータ
 
+#include "boardlocation.h"
 #include "tsumecollection.h"
 #include "tsumegamesession.h"
 #include "tsumehint.h"
@@ -13,7 +14,6 @@
 
 #include <QList>
 #include <QObject>
-#include <QPoint>
 #include <QString>
 
 class TsumeAnalysisService;
@@ -105,18 +105,17 @@ public:
     TsumeProgressRepository* repository() const { return m_repository; }
 
     ControlStates controlStates() const;
-    QList<QPoint> hintHighlightSquares() const;
+    QList<BoardLocation> hintHighlightLocations() const;
     bool hintShowingClear() const;
-    QString gameStatusText() const;
-    QString headerText() const;
-    QString historyText() const;
-    QString formatOutcomeMessage(TsumeGameSession::Outcome outcome, int remaining) const;
+    bool moveRejected() const { return m_moveRejected; }
+    std::optional<TsumeGameSession::Outcome> lastOutcome() const { return m_lastOutcome; }
+    int lastOutcomeRemaining() const { return m_lastOutcomeRemaining; }
 
 signals:
     void stateChanged();
     void boardPositionChanged(const QString& sfen, const QString& move, bool playSound);
-    void hintHighlightsChanged(const QList<QPoint>& squares);
-    void outcomeReady(TsumeGameSession::Outcome outcome, int remaining, const QString& message);
+    void hintHighlightsChanged(const QList<BoardLocation>& locations);
+    void outcomeReady(TsumeGameSession::Outcome outcome, int remaining);
     void reviewWindowsShouldClose();
 
 private slots:
@@ -129,7 +128,6 @@ private slots:
     void onHintChanged();
 
 private:
-    QString hintStatusText() const;
     void beginReviewMode();
 
     TsumeGameSession* m_session = nullptr;
@@ -144,7 +142,8 @@ private:
     int m_totalPlies = 0;
     int m_timeLimitMs = 5000;
     TsumeProgressRepository* m_repository = nullptr;
-    QString m_lastOutcomeMessage;
+    std::optional<TsumeGameSession::Outcome> m_lastOutcome;
+    int m_lastOutcomeRemaining = 0;
     bool m_moveRejected = false;
 };
 

@@ -14,6 +14,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 /// 詰将棋モジュール全体で共有する純粋局面演算（Hayanagi の shogi::Position を単一表現として使用）。
@@ -30,6 +31,32 @@ struct MateLineCheck {
     shogi::Position terminalPosition;    ///< 詰み上がり局面
     std::vector<shogi::Move> moves;      ///< 検証済み Move 列
 };
+
+/// USI 文字列を現在の局面 pos に基づいて O(1) で shogi::Move へ変換する（合法手生成なし）
+std::optional<shogi::Move> parseUsiMove(const shogi::Position& pos, std::string_view usi) noexcept;
+inline std::optional<shogi::Move> parseUsiMove(const shogi::Position& pos, const QString& usi)
+{
+    const QByteArray bytes = usi.toLatin1();
+    return parseUsiMove(pos, std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())));
+}
+
+/// shogi::Move の合法性を O(1) 検査し、合法なら履歴ノード確保なしで pos へ適用する（make_move 使用）
+[[nodiscard]] bool tryApplyLegalMove(shogi::Position& pos, const shogi::Move& move, shogi::MoveUndo& undo);
+
+/// USI 文字列を O(1) でパース・合法性検証し、履歴ノード確保なしで pos へ適用する
+[[nodiscard]] bool tryApplyUsiMove(shogi::Position& pos, std::string_view usi, shogi::Move* appliedOut = nullptr);
+[[nodiscard]] inline bool tryApplyUsiMove(shogi::Position& pos, const QString& usi, shogi::Move* appliedOut = nullptr)
+{
+    const QByteArray bytes = usi.toLatin1();
+    return tryApplyUsiMove(pos, std::string_view(bytes.constData(), static_cast<std::size_t>(bytes.size())),
+                           appliedOut);
+}
+
+/// 攻方の盤上王手（成り／不成の別版）が合法かつ王手になるか O(1) で判定する
+bool isAlternatePromotionCheck(const shogi::Position& prevPos, const shogi::Move& move);
+
+/// 攻方の盤上王手 move が成・不成両方王手かつ玉方の利き先（即捕獲ゼロモード）か O(1) で判定する
+bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const shogi::Move& move);
 
 /// 1パスで合法性・連続王手・終端詰み・終端局面・攻方駒余り枚数を一括検証する（先後対称）
 MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& usiMoves);
@@ -63,14 +90,26 @@ bool isMateEnding(const QString& sfen);
 std::vector<shogi::Position> onePieceRemoved(const shogi::Position& pos);
 QStringList onePieceRemovedSfens(const QString& sfen);
 
-/// Core（BoardSquare / PieceKind）から Hayanagi への境界変換
+/// Core（BoardSquare / PieceKind）と Hayanagi の境界変換
 inline int toHayanagiSquare(BoardSquare square) noexcept
 {
     return square.isValid() ? shogi::make_square(square.rank - 1, 9 - square.file) : -1;
 }
+inline BoardSquare fromHayanagiSquare(int sq) noexcept
+{
+    if (sq < 0 || sq >= kBoardSquares) return {};
+    return BoardSquare{9 - shogi::square_col(sq), shogi::square_row(sq) + 1};
+}
 inline shogi::PieceType toHayanagiPieceKind(PieceKind kind) noexcept
 {
     return static_cast<shogi::PieceType>(static_cast<int>(kind) + 1);
+}
+inline Piece fromHayanagiPiece(int encoded) noexcept
+{
+    if (shogi::is_empty(encoded)) return Piece::None;
+    const Turn side = shogi::piece_color(encoded) == shogi::Color::Black ? Turn::Black : Turn::White;
+    const auto kind = static_cast<PieceKind>(static_cast<int>(shogi::piece_type(encoded)) - 1);
+    return makePiece(side, kind);
 }
 
 /// 盤面・駒ユーティリティ

@@ -232,7 +232,7 @@ ResourceAssessment ChangeEngineSettingsDialog::currentAssessment() const
 void ChangeEngineSettingsDialog::updateChangeState()
 {
     const ResourceAssessment assessment = currentAssessment();
-    m_optionHandler->setOptionWarnings(assessment.optionFindings);
+    const bool warningsChanged = m_optionHandler->setOptionWarnings(assessment.optionFindings);
     m_recommendationPanel->setCurrentValues(m_optionHandler->currentSpinValues());
 
     const QList<EngineSettingsOptionHandler::OptionChange> changes = m_optionHandler->changes();
@@ -258,12 +258,16 @@ void ChangeEngineSettingsDialog::updateChangeState()
     state.message = changesMessage(changes, m_appliedProfile, state.dangerCount, state.cautionCount);
     m_changesBar->setState(state);
 
-    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(
-        changes.isEmpty() ? tr("適用") : tr("適用（%1件）").arg(changes.size()));
-    // 件数を足して長くなった「適用」を、ダイアログを縮めたときに切らさない
-    DialogUtils::fitButtonBoxes(this);
-
-    DialogUtils::fitWrappedLabels(this);
+    QPushButton* okButton = ui->buttonBox->button(QDialogButtonBox::Ok);
+    const QString okText = changes.isEmpty() ? tr("適用") : tr("適用（%1件）").arg(changes.size());
+    if (okButton->text() != okText) {
+        okButton->setText(okText);
+        // 件数を足して長くなった「適用」を、ダイアログを縮めたときに切らさない
+        DialogUtils::fitButtonBoxes(this);
+    }
+    if (warningsChanged || !state.message.isEmpty() || !changes.isEmpty()) {
+        DialogUtils::fitWrappedLabels(this);
+    }
 }
 
 void ChangeEngineSettingsDialog::onOptionValuesChanged()

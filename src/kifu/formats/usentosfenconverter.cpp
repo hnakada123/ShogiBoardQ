@@ -24,14 +24,9 @@ void readMoves(const UsenLine& line, KifLineBuilder& builder, ParseReport& repor
 {
     for (const UsiMove& move : line.moves) {
         if (report.isCanceled()) return;
-        const int ply = builder.nextPly();
-        if (!builder.addMove(move)) {
-            if (report.isCanceled()) return;
-            report.rejectMove(ply, builder.cannotRestore(QStringLiteral("USEN"), ply));
-            builder.stop();
+        if (builder.tryAddMove(report, QStringLiteral("USEN"), move) != KifLineBuilder::MoveApplyOutcome::Applied) {
             return;
         }
-        builder.warnIrregularity(report, QStringLiteral("USEN"), ply);
     }
     if (!line.unreadableMove.isEmpty()) {
         const int ply = builder.nextPly();

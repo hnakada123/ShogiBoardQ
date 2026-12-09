@@ -75,11 +75,11 @@ private:
     void humanMove()
     {
         auto* board = m_window.findChild<ShogiView*>();
-        for (const auto target : {QPoint(7, 7), QPoint(7, 6)}) {
+        for (const auto target : {BoardLocation::board(7, 7), BoardLocation::board(7, 6)}) {
             bool clicked = false;
             for (int y = 0; y < board->height() && !clicked; y += 4) {
                 for (int x = 0; x < board->width(); x += 4) {
-                    if (board->clickedSquare(QPoint(x, y)) != target) continue;
+                    if (board->locationAt(QPoint(x, y)) != target) continue;
                     QTest::mouseClick(board, Qt::LeftButton, Qt::NoModifier,
                         QPoint(x, y) + QPoint(board->fieldSize().width() / 3, board->fieldSize().height() / 3));
                     clicked = true;
@@ -151,7 +151,7 @@ private slots:
         if (m_stage == 5) {
             if (m_elapsed.elapsed() - m_gameEndTime >= 1500) {
                 if (m_scenario.contains("resume-")) {
-                    auto* match = m_window.composer().parts().match.coordinator;
+                    auto* match = m_window.composer().match().coordinator();
                     if (!match || !match->interruptedGame()) {
                         qCritical() << "MISSING_INTERRUPTED_GAME";
                         QCoreApplication::exit(5);
@@ -161,7 +161,7 @@ private slots:
                     m_stage = 3;
                     m_searches = m_info = 0;
                     trigger("actionResumeGame");
-                    auto* clock = m_window.composer().parts().board.clock;
+                    auto* clock = m_window.composer().board().clock();
                     if (match->isGameOver() || match->record().sfens() != saved.record.sfens()
                         || qAbs(clock->remainingMs(Turn::Black) - saved.clock.of(Turn::Black).remainingMs) > 100
                         || qAbs(clock->remainingMs(Turn::White) - saved.clock.of(Turn::White).remainingMs) > 100) {

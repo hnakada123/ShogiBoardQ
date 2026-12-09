@@ -3,40 +3,27 @@
 
 #include "scaledboardpreviewwidget.h"
 
-#include "apptheme.h"
 #include "boardappearance.h"
 #include "boardcoordinates.h"
-#include "shogiboard.h"
-#include "shogiview.h"
-#include "shogiviewhighlighting.h"
+#include "boardgeometry.h"
+#include "boardrenderer.h"
+#include "sfenutils.h"
 
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSizePolicy>
 
 namespace {
-/// オフスクリーン描画時の1マス幅（縮小描画時も駒文字・罫線が鮮明になる解像度）
 constexpr int kRenderSquareSize = 56;
 constexpr int kOuterMargin = 4;
 } // namespace
 
 ScaledBoardPreviewWidget::ScaledBoardPreviewWidget(QWidget *parent)
     : QWidget(parent)
-    , m_board(new ShogiBoard(this))
-    , m_view(new ShogiView(this))
 {
     setObjectName(QStringLiteral("scaledBoardPreview"));
     setMinimumSize(140, 120);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
-    m_view->hide();
-    m_view->setProperty(AppTheme::kFontScaleExcludedProperty, true);
-    m_view->setSquareSize(kRenderSquareSize);
-    m_view->setBoard(m_board);
-    m_view->chrome()->setClockEnabled(false);
-    m_view->chrome()->card(Turn::Black)->setName(tr("先手"));
-    m_view->chrome()->card(Turn::White)->setName(tr("後手"));
-    prefixInternalObjectNames();
 
     connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged,
             this, &ScaledBoardPreviewWidget::onAppearanceChanged);
@@ -48,37 +35,20 @@ ScaledBoardPreviewWidget::ScaledBoardPreviewWidget(QWidget *parent)
 
 ScaledBoardPreviewWidget::~ScaledBoardPreviewWidget() = default;
 
-void ScaledBoardPreviewWidget::prefixInternalObjectNames()
-{
-    // MainWindow 内のメイン盤面（blackNameLabel 等）と objectName が衝突しないよう接頭辞を付ける
-    m_view->setObjectName(QStringLiteral("scaledPreview_shogiView"));
-    const QList<QObject *> children = m_view->findChildren<QObject *>();
-    for (QObject *child : children) {
-        const QString name = child->objectName();
-        if (!name.isEmpty() && !name.startsWith(QLatin1String("qt_"))
-            && !name.startsWith(QLatin1String("scaledPreview_"))) {
-            child->setObjectName(QStringLiteral("scaledPreview_") + name);
-        }
-    }
-}
-
 void ScaledBoardPreviewWidget::setPosition(const QString &sfen, const std::optional<UsiMove> &lastMove, Turn mover)
 {
     if (sfen.isEmpty()) {
         clearPosition();
         return;
     }
-    m_board->setSfen(sfen);
-    ShogiViewHighlighting *hl = m_view->highlighting();
-    if (lastMove) {
-        hl->setHighlights(BoardHighlightLayer::LastMoveFrom,
-                          lastMove->isDrop() ? QList<QPoint>{}
-                                             : QList<QPoint>{BoardCoordinates::fromSquare(*lastMove, mover)});
-        hl->setHighlights(BoardHighlightLayer::LastMoveTo, {BoardCoordinates::toSquare(*lastMove)});
-    } else {
-        hl->setHighlights(BoardHighlightLayer::LastMoveFrom, {});
-        hl->setHighlights(BoardHighlightLayer::LastMoveTo, {});
+    const auto parsed = SfenUtils::positionFromSfenLike(sfen);
+    if (!parsed) {
+        clearPosition();
+        return;
     }
+    m_position = *parsed;
+    m_lastMove = lastMove;
+    m_lastMover = mover;
     m_hasPosition = true;
     m_dirty = true;
     update();
@@ -88,29 +58,25 @@ void ScaledBoardPreviewWidget::clearPosition()
 {
     m_hasPosition = false;
     m_dirty = false;
+    m_lastMove.reset();
     m_image = QImage();
     update();
 }
 
 void ScaledBoardPreviewWidget::setFlipped(bool flipped)
 {
-    if (m_view->flipMode() == flipped) return;
-    m_view->setFlipMode(flipped);
+    if (m_flipped == flipped) return;
+    m_flipped = flipped;
     if (m_hasPosition) {
         m_dirty = true;
         update();
     }
 }
 
-bool ScaledBoardPreviewWidget::isFlipped() const
-{
-    return m_view->flipMode();
-}
-
 void ScaledBoardPreviewWidget::toggleFlip()
 {
-    setFlipped(!isFlipped());
-    emit flipToggled(isFlipped());
+    setFlipped(!m_flipped);
+    emit flipToggled(m_flipped);
 }
 
 QSize ScaledBoardPreviewWidget::sizeHint() const
@@ -132,9 +98,33 @@ void ScaledBoardPreviewWidget::renderImage()
         m_image = QImage();
         return;
     }
-    const QSize targetSize = m_view->sizeHint();
-    if (m_view->size() != targetSize) m_view->resize(targetSize);
-    m_image = m_view->toImage();
+    BoardGeometry::Params params;
+    params.squareSize = kRenderSquareSize;
+    params.flipped = m_flipped;
+    params.font = font();
+
+    BoardRenderState state;
+    state.position = m_position;
+    state.geometry = BoardGeometry(params);
+    state.colors = BoardAppearance::instance().colors();
+    state.visuals = BoardAppearance::instance().visuals();
+    state.baseFont = font();
+    state.cards.enabled = true;
+    state.cards.showClocks = false;
+    state.cards.showTurnBadge = true;
+    state.cards.activeSide = m_position.sideToMove();
+    state.cards.blackName = tr("先手");
+    state.cards.whiteName = tr("後手");
+
+    if (m_lastMove) {
+        if (!m_lastMove->isDrop()) {
+            state.highlights.append({BoardHighlightLayer::LastMoveFrom,
+                                     {BoardCoordinates::fromLocation(*m_lastMove, m_lastMover)}, 1.0});
+        }
+        state.highlights.append({BoardHighlightLayer::LastMoveTo,
+                                 {BoardCoordinates::toLocation(*m_lastMove)}, 1.0});
+    }
+    m_image = BoardRenderer::renderToImage(state, m_staticLayer);
 }
 
 void ScaledBoardPreviewWidget::paintEvent(QPaintEvent *event)

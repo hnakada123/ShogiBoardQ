@@ -66,15 +66,7 @@ void MatchCoordinator::start(const StartOptions& opt)
         << " P1{mainMs=" << rules.black.mainMs << " byoMs=" << rules.black.byoyomiMs << " incMs=" << rules.black.incrementMs << "}"
         << " P2{mainMs=" << rules.white.mainMs << " byoMs=" << rules.white.byoyomiMs << " incMs=" << rules.white.incrementMs << "}";
 
-    LiveMatchDriver::StartParams params;
-    params.activity = AppActivityState::Activity::DuringGame;
-    params.clockMode = LiveMatchDriver::ClockMode::Authoritative;
-    params.initialRecord = resolved.recordLine;
-    params.timeControl = rules;
-    params.loseOnTimeout = resolved.time.loseOnTimeout;
-    params.startClockImmediately = false;
-    params.resetBoardWithNewGame = true;
-    m_driver.beginMatch(params);
+    m_driver.beginMatch(LiveMatchDriver::StartParams::forLocal(resolved.recordLine, rules, resolved.time.loseOnTimeout));
 
     m_playing = false;
     m_waitingForEngines = false;
@@ -362,20 +354,13 @@ void MatchCoordinator::endGame(const GameEndInfo& info, Notice notice)
     m_playing = false;
     m_waitingForEngines = false;
 
-    LiveMatchDriver::EndingParams ending;
-    ending.info = info;
-    ending.sideToMove = sideToMove();
-    ending.autoSave = (info.cause != Cause::BreakOff);
-    ending.markClockGameOver = true;
-    ending.commitClockForEnding = true;
-    ending.requireCanAppendForEnding = true;
-    ending.releaseActivity = true;
-    ending.beforeAppendEnding = [this, &info]() {
-        for (const Turn side : {Turn::Black, Turn::White}) {
-            if (MatchEngineSeat* seat = engineSeatFor(side)) seat->finishMatch(info, side);
-        }
-    };
-    m_driver.finishMatch(ending);
+    m_driver.finishMatch(LiveMatchDriver::EndingParams::forLocal(
+        info, sideToMove(), /*shouldAutoSave=*/info.cause != Cause::BreakOff,
+        [this, &info]() {
+            for (const Turn side : {Turn::Black, Turn::White}) {
+                if (MatchEngineSeat* seat = engineSeatFor(side)) seat->finishMatch(info, side);
+            }
+        }));
     emit gameEnded(info);
 
     switch (notice) {
@@ -479,12 +464,9 @@ bool MatchCoordinator::resumeInterruptedGame()
     clearGameEnd();
     m_session.begin(state->options);
 
-    LiveMatchDriver::StartParams params;
-    params.activity = AppActivityState::Activity::DuringGame;
-    params.clockMode = LiveMatchDriver::ClockMode::Authoritative;
-    params.initialRecord = state->record;
+    LiveMatchDriver::StartParams params =
+        LiveMatchDriver::StartParams::forLocal(state->record, {}, false, state->clock);
     params.resetBoardWithNewGame = false;
-    params.restoreClock = state->clock;
     m_driver.beginMatch(params);
 
     m_playing = false;

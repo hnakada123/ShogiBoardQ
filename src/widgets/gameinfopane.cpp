@@ -13,7 +13,6 @@
 #include "gameinfokeys.h"
 #include "gamesettings.h"
 #include "logcategories.h"
-#include "tableheaderview.h"
 #include "tablestyles.h"
 
 #include <QAbstractItemDelegate>
@@ -77,7 +76,9 @@ GameInfoPane::GameInfoPane(QWidget* parent)
 
     m_table = new QTableView(this);
     m_table->setObjectName(QStringLiteral("gameInfoTable"));
-    auto* header = TableHeaderView::install(m_table);
+    QHeaderView* header = m_table->horizontalHeader();
+    header->setSectionsClickable(true);
+    header->setHighlightSections(true);
     m_table->setModel(m_model);
     header->setStretchLastSection(true);
     header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);

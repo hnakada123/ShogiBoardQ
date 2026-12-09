@@ -6,8 +6,7 @@
 #include "sfenutils.h"
 
 #include "boardappearance.h"
-#include "pieceimageprovider.h"
-#include "piecepainter.h"
+#include "boardrenderer.h"
 
 #include <QEvent>
 #include <QFontMetrics>
@@ -92,46 +91,16 @@ void TsumePositionPreview::paintEvent(QPaintEvent*)
                      tr("攻方"));
     painter.translate(0, hdrHeight);
 
-    // 盤・駒台は盤と同じ配色と木目。周りは盤の背景色で塗らず、カードの地のままにする
-    BoardColors colors = BoardAppearance::instance().colors();
-    colors.background = Qt::transparent;
-    const BoardVisuals visuals = BoardAppearance::instance().visuals();
-    m_staticLayer.draw(painter, view, m_geometry, colors, visuals, m_sharedCache);
-
-    const bool flipped = m_geometry.flipped();
-    for (int rank = 1; rank <= Position::kRanks; ++rank) {
-        for (int file = 1; file <= Position::kFiles; ++file) {
-            const Piece piece = m_position.pieceAt(file, rank);
-            if (piece != Piece::None)
-                PiecePainter::draw(painter, PieceImageProvider::instance().icon(piece, flipped),
-                                   m_geometry.square(file, rank), visuals);
-        }
-    }
-    for (const Turn side : {Turn::Black, Turn::White}) drawHand(painter, side, colors, visuals);
-
-    // 筋・段の文字（盤と同じ帯・同じ描き方）
-    BoardStaticLayer::drawCoordinates(painter, m_geometry, colors.grid);
-}
-
-void TsumePositionPreview::drawHand(QPainter& painter, Turn side, const BoardColors& colors, const BoardVisuals& visuals)
-{
-    const QRect stand = m_geometry.stand(side);
-    const QSize field = m_geometry.fieldSize();
-    QFont font = painter.font();
-    font.setPixelSize(qRound(field.width() * 0.58));
-    font.setBold(true);
-    painter.setFont(font);
-    painter.setPen(colors.grid);
-    int row = 0;
-    for (const Piece piece : BoardGeometry::standPieces(side)) {
-        const int count = m_position.handCount(piece);
-        if (count <= 0) continue;
-        const QRect line(stand.left(), stand.top() + row * field.height(), stand.width(), field.height());
-        const QRect pieceRect(line.left(), line.top(), field.width(), field.height());
-        PiecePainter::draw(painter, PieceImageProvider::instance().icon(piece, m_geometry.flipped()),
-                           pieceRect.adjusted(1, 1, -1, -1), visuals);
-        painter.drawText(line.adjusted(field.width(), 0, -1, 0), Qt::AlignCenter, QString::number(count));
-        ++row;
-    }
-    if (row == 0) painter.drawText(QRect(stand.topLeft(), QSize(stand.width(), field.height())), Qt::AlignCenter, tr("なし"));
+    // 盤・駒台・駒・持ち駒・座標の描画は BoardRenderer に委譲（カードの背景が透けるよう透明背景）
+    BoardRenderState state;
+    state.position = m_position;
+    state.geometry = m_geometry;
+    state.colors = BoardAppearance::instance().colors();
+    state.colors.background = Qt::transparent;
+    state.visuals = BoardAppearance::instance().visuals();
+    state.targetSize = view;
+    state.baseFont = font();
+    state.compactStand = true;
+    state.emptyStandText = tr("なし");
+    BoardRenderer::paint(painter, state, {}, m_staticLayer, m_sharedCache);
 }

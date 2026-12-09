@@ -58,7 +58,7 @@ public:
         if (cook.path.size() % 2 != 0) return;
         for (qsizetype i = 0; i < cook.path.size(); ++i) {
             const QString& move = cook.path.at(i);
-            if (!m_cookPosition.apply_usi_move(move.toStdString())) return;
+            if (!TsumePositionOps::tryApplyUsiMove(m_cookPosition, move)) return;
             if (i % 2 == 0 && !m_cookPosition.is_in_check(Color::White)) return;
             const int to = move.size() >= 4 ? parseSquare(move.mid(2, 2)) : -1;
             if (to < 0) return;
@@ -151,12 +151,12 @@ private:
         if (m_seen.contains(candSfen)) return;
         shogi::Position probe = start;
         for (std::size_t i = 0; i < m_path.size(); ++i) {
-            if (!probe.apply_usi_move(m_path[i])) return;
+            if (!TsumePositionOps::tryApplyUsiMove(probe, m_path[i])) return;
             if (i % 2 == 0 && !probe.is_in_check(Color::White)) return;
         }
         if (expected && !sameBoardAndAttackerHand(probe, *expected)) return;
         if (!mainMove.isEmpty()) {
-            if (!probe.apply_usi_move(mainMove.toStdString()) || !probe.is_in_check(Color::White)) return;
+            if (!TsumePositionOps::tryApplyUsiMove(probe, mainMove) || !probe.is_in_check(Color::White)) return;
         }
         m_seen.insert(candSfen);
         m_out.append(Candidate{candSfen, tag, m_path.empty() ? mainMove : m_firstMove});

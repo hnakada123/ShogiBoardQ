@@ -81,6 +81,7 @@ signals:
 
 private slots:
     void onSessionReady();
+    void onSessionSearchEnded();
     void onBestMoveReceived(const UsiBestMove& result);
     void onSearchTimeout();
     /// 定跡手の待つ時間が過ぎた
@@ -94,13 +95,12 @@ private:
     /// 手番の時間を精算する。時間切れなら false
     bool finishTurn();
 
-    enum class Pending { None, Move, BookMove };
+    enum class Pending { None, Move, WaitingPonderStop, BookMove };
     enum class PendingInit { None, Move, BookMove };
 
     Pending m_pending = Pending::None;
     UsiPosition m_position;
     UsiPosition m_ponder;
-    QTimer m_responseTimer;
     UsiMove m_bookMove;            ///< 待っている定跡手
     QTimer m_bookTimer;            ///< 定跡手を指すまでの待ち
     QElapsedTimer m_bookElapsed;   ///< 定跡手を頼まれてからの時間（考えた時間として知らせる）

@@ -964,11 +964,11 @@ private slots:
 
         QVERIFY(gc.board() != nullptr);
 
-        const Piece before = gc.board()->pieceCharacter(5, 5);
+        const Piece before = gc.board()->pieceAt({5, 5});
         QVERIFY(before == Piece::None);
 
         QVERIFY(!CsaMoveConverter::toUsi(QStringLiteral("+0055FU"), gc.board()->position()));
-        QCOMPARE(gc.board()->pieceCharacter(5, 5), Piece::None);
+        QCOMPARE(gc.board()->pieceAt({5, 5}), Piece::None);
         QCOMPARE(gc.board()->toSfen(), startSfen);
     }
 

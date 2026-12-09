@@ -40,19 +40,18 @@ bool BoardMoveController::isEditing() const
     return m_deps.operationPolicy->boardInput() == Input::Edit;
 }
 
-void BoardMoveController::submit(const QPoint& from, const QPoint& to)
+void BoardMoveController::submit(const BoardLocation& from, const BoardLocation& to)
 {
     (void)playMove(from, to);
 }
 
-void BoardMoveController::cycle(const QPoint& square)
+void BoardMoveController::cycle(BoardSquare square)
 {
     if (m_deps.operationPolicy->boardInput() == Input::Edit) (void)m_deps.positionEdit->cycleEditPiece(square);
 }
 
-bool BoardMoveController::playMove(const QPoint& from, const QPoint& to)
+bool BoardMoveController::playMove(const BoardLocation& from, const BoardLocation& to)
 {
-    qCDebug(lcUi) << "playMove from=" << from << " to=" << to;
     const Input input = m_deps.operationPolicy->boardInput();
     if (input == Input::Edit) return m_deps.positionEdit->applyEditMove(from, to);
     // クリックの移動元・移動先を手にする（成り・不成の両方が合法なら利用者に選ばせる。盤の操作が尋ねる）
@@ -96,5 +95,5 @@ void BoardMoveController::reportResult(const UsiMove& move, bool ok)
     // 指した後は手番が替わっているので、移動元の駒台は指した側（指せなければ今の手番）から決める
     const Turn current = m_deps.gameBoard->board()->currentPlayer();
     const Turn mover = ok ? (current == Turn::Black ? Turn::White : Turn::Black) : current;
-    m_deps.board->onMoveApplied(BoardCoordinates::fromSquare(move, mover), BoardCoordinates::toSquare(move), ok);
+    m_deps.board->onMoveApplied(BoardCoordinates::fromLocation(move, mover), BoardCoordinates::toLocation(move), ok);
 }

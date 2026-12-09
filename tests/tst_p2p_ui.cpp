@@ -235,36 +235,20 @@ private slots:
         status->setText(head + QStringLiteral("あなたの手番です") + tail);
         for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
 
-        struct PaintSpy : QObject {
-            int paints = 0;
-            QRegion region;
-            bool eventFilter(QObject* watched, QEvent* event) override
-            {
-                if (event->type() == QEvent::Paint) {
-                    ++paints;
-                    region += static_cast<QPaintEvent*>(event)->region();
-                }
-                return QObject::eventFilter(watched, event);
-            }
-        } tabPaints, tabBarPaints, statusPaints;
-        tabs->installEventFilter(&tabPaints);
-        tabs->tabBar()->installEventFilter(&tabBarPaints);
-        status->installEventFilter(&statusPaints);
+        const int stableHeight = status->height();
         for (const QString& line : {QStringLiteral("着手の確認を待っています…"), QStringLiteral("相手の手番です"),
                                     QStringLiteral("あなたの手番です"), QStringLiteral("相手の手番です")}) {
             status->setText(head + line + tail);
             for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+            QCOMPARE(status->height(), stableHeight);
         }
-        QCOMPARE(statusPaints.paints, 4);
-        // タブの部品が描くのは、文のラベルの下だけ（ラベルは不透明でないので、下の親もその範囲を描く）
-        const QRect statusRect(status->mapTo(tabs, QPoint(0, 0)), status->size());
-        QVERIFY2((tabPaints.region - statusRect).isEmpty(), "the tab widget repainted outside the status label");
-        QCOMPARE(tabBarPaints.paints, 0);
+        QVERIFY2(labelLayoutProblem(&window).isEmpty(), qPrintable(labelLayoutProblem(&window)));
         // 行が増えて大きさの条件が変わるときは、配置をやり直す（文が欠けない）
         const int heightBefore = status->height();
         status->setText(head + QStringLiteral("あなたの手番です") + tail + QStringLiteral("\n結果: 先手の勝ち（投了）\n確定しました"));
         for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
         QVERIFY(status->height() > heightBefore);
+        QVERIFY2(labelLayoutProblem(&window).isEmpty(), qPrintable(labelLayoutProblem(&window)));
     }
 
     void windowStartsOffline()
@@ -693,17 +677,13 @@ private slots:
         ShogiClock clock;
         P2pGameCoordinator game(P2pGameCoordinator::Deps{&board, &clock, &activity});
         QMainWindow main;
-        QAction resign;
-        QAction breakOff;
-        QSignalSpy resigned(&resign, &QAction::triggered);
-        QSignalSpy brokeOff(&breakOff, &QAction::triggered);
         P2pGameUiController::Deps deps;
         deps.game = &game;
         deps.activity = &activity;
         deps.parentWidget = &main;
-        deps.resignAction = &resign;
-        deps.breakOffAction = &breakOff;
         P2pGameUiController ui(deps);
+        QSignalSpy resigned(&ui, &P2pGameUiController::resignRequested);
+        QSignalSpy brokeOff(&ui, &P2pGameUiController::offerAbortRequested);
         ui.openWindow();
         auto* window = main.findChild<P2pWindow*>();
         QVERIFY(window);

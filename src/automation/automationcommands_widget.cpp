@@ -4,6 +4,7 @@
 #include "automationcommands.h"
 #include "automationinput.h"
 #include "automationinteractions.h"
+#include "automationmethodspecs.h"
 #include "automationparams.h"
 #include "automationwidgetadapters.h"
 #include "automationwidgets.h"
@@ -38,6 +39,25 @@ void requireCell(QTableView* table, const QPersistentModelIndex& index, bool edi
                                                                 : QStringLiteral("Cell is hidden or disabled"));
 }
 
+/// セルのデリゲート編集欄（QLineEdit）を正規の indexWidget / visualRect 経由で取得する
+QLineEdit* cellLineEditor(QTableView* table, const QPersistentModelIndex& index)
+{
+    if (auto* direct = qobject_cast<QLineEdit*>(table->indexWidget(index))) return direct;
+    if (QWidget* viewport = table->viewport()) {
+        const QRect cellRect = table->visualRect(index);
+        if (!cellRect.isEmpty()) {
+            for (QWidget* w = viewport->childAt(cellRect.center()); w && w != viewport; w = w->parentWidget()) {
+                if (auto* edit = qobject_cast<QLineEdit*>(w)) return edit;
+            }
+        }
+        if (auto* focused = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+            focused && viewport->isAncestorOf(focused)) {
+            return focused;
+        }
+    }
+    return nullptr;
+}
+
 /// table のセルの入力欄を開いて text を入れる（commit なら Enter で確定する）
 void editCell(QTableView* table, const QPersistentModelIndex& index, const QString& text, bool commit)
 {
@@ -45,16 +65,7 @@ void editCell(QTableView* table, const QPersistentModelIndex& index, const QStri
     table->setCurrentIndex(index);
     table->setFocus();
     table->edit(index);
-    auto* editor = qobject_cast<QLineEdit*>(QApplication::focusWidget());
-    // ダイアログを閉じた直後など、ウィンドウが非アクティブだと
-    // 生成済みのdelegate入力欄にもフォーカスが移らないことがある。
-    if (!editor || !table->isAncestorOf(editor)) {
-        editor = nullptr;
-        const auto edits = table->findChildren<QLineEdit*>();
-        for (auto* candidate : edits) {
-            if (candidate->isVisibleTo(table)) { editor = candidate; break; }
-        }
-    }
+    QLineEdit* editor = cellLineEditor(table, index);
     if (!editor || !table->isAncestorOf(editor) || editor->isReadOnly())
         throw AutomationError(ErrorKind::InvalidState, QStringLiteral("The cell did not open a text editor"));
     if (AutomationWidgets::isForbidden(editor))
@@ -96,7 +107,8 @@ QPersistentModelIndex requireIndex(QTableView* table, const QJsonObject& params)
 
 void AutomationCommands::registerWidgetCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("widget.text"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.text")),
+                              [context](const QJsonObject& params) {
         const QString target = params.value(QStringLiteral("target")).toString();
         const QString widget = params.value(QStringLiteral("widget")).toString();
         const int maxRows = params.value(QStringLiteral("max_rows")).toInt();
@@ -104,39 +116,47 @@ void AutomationCommands::registerWidgetCommands(AutomationDispatcher& dispatcher
         const bool children = params.value(QStringLiteral("include_children")).toBool();
         QWidget* window = AutomationWidgets::requireWindow(context, target);
         QJsonObject result;
-        result[QStringLiteral("window")] = AutomationWidgets::describeWindow(window, window == context.mainWindow);
-        result[QStringLiteral("widgets")] = AutomationWidgets::describeWidgets(window, widget, maxRows, maxWidgets, children);
+        result[QStringLiteral("window")] =
+            AutomationWidgets::describeWindow(window, window == context.mainWindow, context.selectorRegistry);
+        result[QStringLiteral("widgets")] =
+            AutomationWidgets::describeWidgets(window, widget, maxRows, maxWidgets, children, context.selectorRegistry);
         if (!widget.isEmpty() && result.value(QStringLiteral("widgets")).toArray().isEmpty()) {
             throw AutomationError(ErrorKind::NotFound, QStringLiteral("No readable widget named \"%1\"").arg(widget));
         }
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("widget.editCell"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.editCell")),
+                              [context](const QJsonObject& params) {
         auto* table = requireTable(context, params);
         const QPersistentModelIndex index = requireIndex(table, params);
         const QString text = params.value(QStringLiteral("text")).toString();
         const bool commit = params.value(QStringLiteral("commit")).toBool();
         return AutomationInteractions::queue(
+            context.interactions,
             {table, [table, index]() { requireCell(table, index, true); },
              [table, index, text, commit]() { editCell(table, index, text, commit); }},
             named(table));
     });
 
     // dock.configure の operation=show と同じ（引数1つで選びやすいので名前を残す）
-    dispatcher.registerMethod(QStringLiteral("widget.showDock"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.showDock")),
+                              [context](const QJsonObject& params) {
         return AutomationCommands::showDock(context, params.value(QStringLiteral("widget")).toString());
     });
 
-    dispatcher.registerMethod(QStringLiteral("widget.click"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.click")),
+                              [context](const QJsonObject& params) {
         auto* button = qobject_cast<QAbstractButton*>(targetWidget(context, params));
         if (!button) throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Widget must be a button"));
         return AutomationInteractions::queue(
+            context.interactions,
             {button, [button]() { AutomationWidgets::requireInteractive(button); }, [button]() { button->click(); }},
             named(button));
     });
 
-    dispatcher.registerMethod(QStringLiteral("widget.setValue"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.setValue")),
+                              [context](const QJsonObject& params) {
         QWidget* widget = targetWidget(context, params, false);
         if (widget->window() != AutomationWidgets::requireWindow(context,
                 params.value(QStringLiteral("target")).toString()))
@@ -148,13 +168,16 @@ void AutomationCommands::registerWidgetCommands(AutomationDispatcher& dispatcher
         // 型ごとの検査と書き方は AutomationWidgetAdapters の表
         const std::function<void()> write = AutomationWidgetAdapters::writer(widget, params);
         return AutomationInteractions::queue(
+            context.interactions,
             {widget, [widget]() { AutomationWidgets::requireInteractive(widget, false, true); }, write}, named(widget));
     });
 
-    dispatcher.registerMethod(QStringLiteral("widget.clickCell"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("widget.clickCell")),
+                              [context](const QJsonObject& params) {
         auto* table = requireTable(context, params);
         const QPersistentModelIndex index = requireIndex(table, params);
         return AutomationInteractions::queue(
+            context.interactions,
             {table, [table, index]() { requireCell(table, index, false); },
              [table, index]() { clickCell(table, index); }},
             named(table));

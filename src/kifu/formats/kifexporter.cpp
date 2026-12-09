@@ -131,7 +131,7 @@ static void outputMoveNodes(const QList<KifuBranchNode*>& nodes, int fromPly, QS
         if (node->ply() < fromPly) continue;
 
         QString moveText = node->isTerminal()
-            ? KifuExportCommon::singleLine(node->record().terminalLabel())
+            ? KifuExportCommon::singleLine(node->terminalLabel())
             : kifMoveText(node);
         if (node->terminalType() == TerminalType::Timeout) moveText = QStringLiteral("切れ負け");
         if (moveText.isEmpty()) continue;
@@ -183,20 +183,13 @@ QStringList KifExporter::exportLines(const KifuBranchTree& recordTree, const Kif
     // 6) 終了行（本譜のみ）
     out << buildEndingLine(lastActualMoveNo, terminalMove ? terminalMove->terminalType() : TerminalType::None,
                            terminalMove ? terminalMove->terminalSide() : Turn::Black,
-                           handicapNames, terminalMove ? terminalMove->record().terminalText : QString());
+                           handicapNames, terminalMove ? terminalMove->terminalText() : QString());
 
     // 8) 変化（分岐）を出力（KifuBranchTree から）
-    if (!recordTree.isEmpty()) {
-        QList<BranchLine> lines = recordTree.allLines();
-        // lineIndex = 0 は本譜なのでスキップ、1以降が分岐
-        for (int lineIdx = 1; lineIdx < lines.size(); ++lineIdx) {
-            const BranchLine& line = lines.at(lineIdx);
-            // 変化ヘッダ（空行 + 変化：N手）と、分岐点以降の指し手
-            out << QString();
-            out << QStringLiteral("変化：%1手").arg(line.branchPly);
-            outputMoveNodes(line.nodesFrom(line.branchPly), line.branchPly, out);
-        }
-    }
+    KifuExportCommon::appendVariationBlocks(
+        recordTree, out, [&out](const BranchLine& line, const QList<KifuBranchNode*>& nodes) {
+            outputMoveNodes(nodes, line.branchPly, out);
+        });
 
     qCDebug(lcKifu).noquote() << "toKifLines (WITH VARIATIONS): generated"
                               << out.size() << "lines,"

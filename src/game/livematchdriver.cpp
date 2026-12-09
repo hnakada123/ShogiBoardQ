@@ -10,6 +10,73 @@
 #include "logcategories.h"
 #include "shogiboard.h"
 
+LiveMatchDriver::StartParams LiveMatchDriver::StartParams::forLocal(
+    RecordLine record, const TimeControl& tc, bool enforceTimeout,
+    std::optional<ShogiClock::Snapshot> clockSnapshot)
+{
+    StartParams p;
+    p.activity = AppActivityState::Activity::DuringGame;
+    p.clockMode = ClockMode::Authoritative;
+    p.initialRecord = std::move(record);
+    p.timeControl = tc;
+    p.loseOnTimeout = enforceTimeout;
+    p.startClockImmediately = false;
+    p.resetBoardWithNewGame = true;
+    p.restoreClock = std::move(clockSnapshot);
+    return p;
+}
+
+LiveMatchDriver::StartParams LiveMatchDriver::StartParams::forMirror(
+    AppActivityState::Activity matchActivity, RecordLine record, MatchRecordStart startRecord,
+    const TimeControl& tc, bool startClockNow, bool useNewGameReset,
+    std::optional<std::pair<qint64, qint64>> remainingMs, std::optional<Turn> turn)
+{
+    StartParams p;
+    p.activity = matchActivity;
+    p.clockMode = ClockMode::Mirror;
+    p.initialRecord = std::move(record);
+    p.recordStart = std::move(startRecord);
+    p.timeControl = tc;
+    p.loseOnTimeout = false;
+    p.initialRemainingMs = std::move(remainingMs);
+    p.initialTurn = turn;
+    p.startClockImmediately = startClockNow;
+    p.resetBoardWithNewGame = useNewGameReset;
+    return p;
+}
+
+LiveMatchDriver::EndingParams LiveMatchDriver::EndingParams::forLocal(
+    const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave, std::function<void()> beforeAppend)
+{
+    EndingParams p;
+    p.info = endInfo;
+    p.sideToMove = mover;
+    p.autoSave = shouldAutoSave;
+    p.markClockGameOver = true;
+    p.commitClockForEnding = true;
+    p.requireCanAppendForEnding = true;
+    p.releaseActivity = true;
+    p.beforeAppendEnding = std::move(beforeAppend);
+    return p;
+}
+
+LiveMatchDriver::EndingParams LiveMatchDriver::EndingParams::forMirror(
+    const MatchGameEndInfo& endInfo, Turn mover, bool shouldAutoSave, bool shouldReleaseActivity,
+    std::optional<RecordEntry> endingEntry, std::function<void()> beforeFinish)
+{
+    EndingParams p;
+    p.info = endInfo;
+    p.sideToMove = mover;
+    p.autoSave = shouldAutoSave;
+    p.markClockGameOver = false;
+    p.commitClockForEnding = false;
+    p.requireCanAppendForEnding = false;
+    p.releaseActivity = shouldReleaseActivity;
+    p.explicitEndingEntry = std::move(endingEntry);
+    p.beforeFinishRecord = std::move(beforeFinish);
+    return p;
+}
+
 LiveMatchDriver::LiveMatchDriver(const Deps& deps)
     : m_gameBoard(deps.gameBoard)
     , m_clock(deps.clock)

@@ -5,9 +5,9 @@
 /// @brief 盤上で指した手を、動作状態に合わせて処理する（局面編集・棋譜の変化の記録・通信対局・対局）
 
 #include <QObject>
-#include <QPoint>
 
 #include "boardinputroute.h"
+#include "boardlocation.h"
 #include "operationpolicy.h"
 #include "usimove.h"
 
@@ -52,15 +52,15 @@ public:
     // --- BoardInputRoute ---
     bool acceptsInput() const override;
     bool isEditing() const override;
-    void submit(const QPoint& from, const QPoint& to) override;
+    void submit(const BoardLocation& from, const BoardLocation& to) override;
     /// 局面編集中の右クリックを局面編集（PositionEditSession）へ渡す
-    void cycle(const QPoint& square) override;
+    void cycle(BoardSquare square) override;
 
     /**
-     * @brief 盤の座標で手を指す（今の動作状態に合った処理をする）
+     * @brief 型安全位置（BoardLocation）で手を指す（今の動作状態に合った処理をする）
      * @return 手を受け付けた（通信対局ではサーバーへ送った）
      */
-    bool playMove(const QPoint& from, const QPoint& to);
+    bool playMove(const BoardLocation& from, const BoardLocation& to);
     /**
      * @brief 成り・不成まで決まった手（定跡の手）を、盤で指した手と同じ行き先で指す（局面編集中は指さない）
      * @return 手を受け付けた（通信対局ではサーバーへ送った）

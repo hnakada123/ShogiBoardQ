@@ -294,6 +294,37 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
     m_sections->setObjectName(QStringLiteral("appearanceSections"));
     m_sections->setMinimumWidth(382);
     m_sections->setMaximumWidth(490);
+    createPieceGalleryPage();
+    createComponentGalleryPages();
+
+    auto* details = new QScrollArea(m_sections);
+    details->setWidgetResizable(true);
+    details->setFrameShape(QFrame::NoFrame);
+    details->setWidget(m_tabs);
+    addSection(QStringLiteral("details"), details, tr("詳細"));
+    // 英語など見出しが長い言語でも、既定の文字サイズでは6つのタブを切らずに並べる
+    const int tabsWidth = m_sections->tabBar()->sizeHint().width() + 4;
+    m_sections->setMinimumWidth(qMax(m_sections->minimumWidth(), tabsWidth));
+    m_sections->setMaximumWidth(qMax(m_sections->maximumWidth(), tabsWidth));
+    content->addWidget(m_sections, 2);
+
+    createPreviewPane(content);
+    layout->addLayout(content, 1);
+
+    connect(m_pieceList, &QListWidget::currentRowChanged, this, &BoardAppearanceDialog::selectPiece);
+    connect(m_pieceFilter, &QComboBox::currentIndexChanged, this, &BoardAppearanceDialog::filterPieces);
+    connect(m_combinations, &QComboBox::activated, this, &BoardAppearanceDialog::applyCombination);
+    connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged, this, &BoardAppearanceDialog::syncCatalog);
+    connect(&BoardAppearance::instance(), &BoardAppearance::visualsChanged, this, &BoardAppearanceDialog::syncCatalog);
+    connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
+            this, &BoardAppearanceDialog::refreshCatalogIcons);
+    m_sections->setCurrentIndex(qMax(0, static_cast<int>(m_sectionIds.indexOf(AppearanceSettings::appearanceSection()))));
+    m_pieceFilter->setCurrentIndex(AppearanceSettings::appearancePieceFilter());
+    syncCatalog();
+}
+
+void BoardAppearanceDialog::createPieceGalleryPage()
+{
     auto* piecePage = new QWidget(m_sections);
     auto* pieceLayout = new QVBoxLayout(piecePage);
     m_pieceFilter = new QComboBox(piecePage);
@@ -318,7 +349,10 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
         item->setToolTip(item->text());
     }
     addSection(QStringLiteral("pieces"), piecePage, tr("駒"));
-    // 部品の見本のタブ（タブの並び。id は開いていたタブの保存に使う）
+}
+
+void BoardAppearanceDialog::createComponentGalleryPages()
+{
     struct ComponentSection {
         const char* id;
         Component component;
@@ -337,6 +371,7 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
         {"information", Component::Information, tr("対局者情報"),
          tr("手番・対局者名・持ち時間の見本（%1種類）").arg(count(Component::Information)), "appearanceInformation"},
     };
+    const QIcon placeholder = Samples::placeholder();
     for (const auto& section : componentSections) {
         const Component component = section.component;
         auto* page = new QWidget(m_sections);
@@ -346,7 +381,6 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
         column->addWidget(note);
         auto* list = Samples::createGallery(page, QString::fromLatin1(section.listName));
         list->viewport()->installEventFilter(this);
-        list->setProperty("component", static_cast<int>(component));
         list->setItemDelegate(new Samples::LazySampleDelegate([component](const QModelIndex& index) {
             return Samples::componentSample(component, BoardAppearanceCatalog::samples(component).at(index.row()),
                                             BoardAppearance::instance().pieceStyle());
@@ -359,18 +393,10 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
         addSection(QString::fromLatin1(section.id), page, section.title);
         connect(list, &QListWidget::currentRowChanged, this, &BoardAppearanceDialog::selectComponent);
     }
-    auto* details = new QScrollArea(m_sections);
-    details->setWidgetResizable(true);
-    details->setFrameShape(QFrame::NoFrame);
-    details->setWidget(m_tabs);
-    addSection(QStringLiteral("details"), details, tr("詳細"));
-    // 英語など見出しが長い言語でも、既定の文字サイズでは6つのタブを切らずに並べる
-    // （文字を大きくしたときは、従来どおりスクロールボタンで切り替える）
-    const int tabsWidth = m_sections->tabBar()->sizeHint().width() + 4;
-    m_sections->setMinimumWidth(qMax(m_sections->minimumWidth(), tabsWidth));
-    m_sections->setMaximumWidth(qMax(m_sections->maximumWidth(), tabsWidth));
-    content->addWidget(m_sections, 2);
+}
 
+void BoardAppearanceDialog::createPreviewPane(QHBoxLayout* content)
+{
     auto* right = new QVBoxLayout;
     auto* recommendations = new QHBoxLayout;
     recommendations->addWidget(new QLabel(tr("おすすめの組み合わせ"), this));
@@ -381,6 +407,7 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
         m_combinations->addItem(BoardAppearanceCatalog::combinationName(combination));
     recommendations->addWidget(m_combinations, 1);
     right->addLayout(recommendations);
+
     auto* toolbar = new QHBoxLayout;
     toolbar->addWidget(new QLabel(tr("プレビュー"), this));
     toolbar->addStretch();
@@ -394,6 +421,7 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
     flip->setAutoDefault(false);
     toolbar->addWidget(flip);
     right->addLayout(toolbar);
+
     m_preview = new BoardAppearancePreview(this);
     DialogFontScale::exclude(m_preview);
     right->addWidget(m_preview, 1);
@@ -403,20 +431,9 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
     m_selectionSummary->setMinimumHeight(64);
     right->addWidget(m_selectionSummary);
     content->addLayout(right, 3);
-    layout->addLayout(content, 1);
 
     connect(position, &QComboBox::currentIndexChanged, m_preview, &BoardAppearancePreview::setPosition);
     connect(flip, &QPushButton::toggled, m_preview, &BoardAppearancePreview::setFlipped);
-    connect(m_pieceList, &QListWidget::currentRowChanged, this, &BoardAppearanceDialog::selectPiece);
-    connect(m_pieceFilter, &QComboBox::currentIndexChanged, this, &BoardAppearanceDialog::filterPieces);
-    connect(m_combinations, &QComboBox::activated, this, &BoardAppearanceDialog::applyCombination);
-    connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged, this, &BoardAppearanceDialog::syncCatalog);
-    connect(&BoardAppearance::instance(), &BoardAppearance::visualsChanged, this, &BoardAppearanceDialog::syncCatalog);
-    connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
-            this, &BoardAppearanceDialog::refreshCatalogIcons);
-    m_sections->setCurrentIndex(qMax(0, static_cast<int>(m_sectionIds.indexOf(AppearanceSettings::appearanceSection()))));
-    m_pieceFilter->setCurrentIndex(AppearanceSettings::appearancePieceFilter());
-    syncCatalog();
 }
 
 void BoardAppearanceDialog::selectPiece(int row)
@@ -428,14 +445,17 @@ void BoardAppearanceDialog::selectPiece(int row)
 void BoardAppearanceDialog::selectComponent(int row)
 {
     if (row < 0) return;
-    auto* list = qobject_cast<QListWidget*>(sender());
-    if (!list) return;
-    const auto component = static_cast<Component>(list->property("component").toInt());
-    const auto samples = BoardAppearanceCatalog::samples(component);
-    if (row >= samples.size()) return;
-    AppearanceState state = BoardAppearance::instance().state();
-    BoardAppearanceCatalog::apply(component, samples.at(row), state.colors, state.visuals);
-    BoardAppearance::instance().apply(state);
+    const QObject* source = sender();
+    for (std::size_t i = 0; i < m_componentLists.size(); ++i) {
+        if (m_componentLists.at(i) != source) continue;
+        const auto component = static_cast<Component>(i);
+        const auto samples = BoardAppearanceCatalog::samples(component);
+        if (row >= samples.size()) return;
+        AppearanceState state = BoardAppearance::instance().state();
+        BoardAppearanceCatalog::apply(component, samples.at(row), state.colors, state.visuals);
+        BoardAppearance::instance().apply(state);
+        return;
+    }
 }
 
 void BoardAppearanceDialog::filterPieces(int index)
@@ -507,7 +527,8 @@ bool BoardAppearanceDialog::eventFilter(QObject* watched, QEvent* event)
         auto* viewport = qobject_cast<QWidget*>(watched);
         auto* list = viewport ? qobject_cast<QListWidget*>(viewport->parentWidget()) : nullptr;
         if (list) {
-            const int cellWidth = qMax(164, list->fontMetrics().horizontalAdvance(QStringLiteral("対局者情報")) + 32);
+            // 言語に依存しないセル最小幅（既定サイズでは 164px、文字拡大時は行高に比例して広げる）
+            const int cellWidth = qMax(164, list->fontMetrics().height() * 8 + 32);
             const int columns = qMax(1, viewport->width() / cellWidth);
             const int cellHeight = list->iconSize().height() + list->fontMetrics().lineSpacing() * 2 + 24;
             list->setGridSize(QSize(viewport->width() / columns - 2 * list->spacing(), cellHeight));

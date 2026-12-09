@@ -14,7 +14,7 @@ import mcp.types as types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-from . import __version__, formatting as fmt, paths
+from . import __version__, environment as env_mod, formatting as fmt, paths
 from .app_client import AppClient
 from .cli_backend import run_cli
 from .errors import ToolError
@@ -99,39 +99,18 @@ def build_server() -> tuple[Server, JobManager, AppClient]:
 
     handlers: dict[str, Handler] = {
         **app_tools.proxy_handlers(),
-        "convert_kifu": cli_tools.convert_kifu,
-        "validate_sfen": cli_tools.validate_sfen,
-        "list_engines": cli_tools.list_engines,
-        "analyze_position": cli_tools.analyze_position,
-        "analysis_status": cli_tools.analysis_status,
-        "analysis_result": cli_tools.analysis_result,
         "analyze_kifu": kifu_analysis.analyze_kifu,
         "kifu_analysis_status": kifu_analysis.status,
         "kifu_analysis_result": kifu_analysis.status,
-        "search_mate": cli_tools.search_mate,
-        "mate_status": cli_tools.mate_status,
-        "generate_tsume": cli_tools.generate_tsume,
-        "tsume_generation_status": cli_tools.tsume_generation_status,
-        "stop_tsume_generation": cli_tools.stop_tsume_generation,
-        "verify_tsume": cli_tools.verify_tsume,
-        "render_board_image": cli_tools.render_board_image,
-        "list_jobs": cli_tools.list_jobs,
-        "cancel_job": cli_tools.cancel_job,
-        "get_app_state": app_tools.get_app_state,
-        "get_position": app_tools.get_position,
-        "get_clipboard": app_tools.get_clipboard,
-        "set_position": app_tools.set_position,
-        "load_kifu": app_tools.load_kifu,
-        "save_kifu": app_tools.save_kifu,
-        "get_kifu": app_tools.get_kifu,
-        "goto_ply": app_tools.goto_ply,
-        "list_actions": app_tools.list_actions,
-        "list_docks": app_tools.list_docks,
-        "capture_screenshot": app_tools.capture_screenshot,
-        "list_dialogs": app_tools.list_dialogs,
-        "close_dialog": app_tools.close_dialog,
-        "get_widget_text": app_tools.get_widget_text,
     }
+    for tool in ALL_TOOLS:
+        if tool.name in handlers:
+            continue
+        for owner in (cli_tools, app_tools):
+            method = getattr(owner, tool.name, None)
+            if callable(method):
+                handlers[tool.name] = method
+                break
     missing = {t.name for t in ALL_TOOLS} ^ set(handlers)
     assert not missing, f"tool/handler mismatch: {missing}"
 
@@ -216,6 +195,7 @@ def _error_result(code: str, message: str, data: dict | None = None) -> types.Ca
 
 
 async def run() -> None:
+    await env_mod.ensure_loaded()
     server, jobs, client = build_server()
     try:
         async with stdio_server() as (read_stream, write_stream):

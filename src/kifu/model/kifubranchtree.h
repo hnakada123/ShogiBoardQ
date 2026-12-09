@@ -226,6 +226,11 @@ public:
      */
     RecordLine exportLine(int lineIndex) const;
 
+    /// 指定ノードの局面 Position をチェックポイントからオンデマンド復元する
+    std::optional<Position> positionAt(const KifuBranchNode* node) const;
+    /// 指定ノードの局面 SFEN をチェックポイントからオンデマンド復元する
+    QString sfenAt(const KifuBranchNode* node) const;
+
     /**
      * @brief 指定ラインのSFENリストを取得
      * @param lineIndex ラインインデックス（0=本譜）
@@ -272,6 +277,8 @@ private:
     mutable QList<BranchLine> m_linesCache;
     mutable QHash<const KifuBranchNode*, int> m_lineIndexByLeaf;   ///< 終端のノード → 手順の番号
     mutable bool m_linesCacheDirty = true;
+    const KifuBranchNode* m_lastPosNode = nullptr;   ///< 連続追記時の直前ノード局面キャッシュ（非所有）
+    Position m_lastPos;
     quint64 m_revision = 0;               ///< 構造変更の回数（revision() 参照）
 };
 

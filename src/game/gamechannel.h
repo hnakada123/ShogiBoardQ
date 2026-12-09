@@ -4,11 +4,15 @@
 /// @file gamechannel.h
 /// @brief 対局相手への窓口（ローカル対局と通信対局で同じ操作）
 
+#include <QObject>
+#include <QString>
+
 #include <optional>
 
 #include "nyugyokujudgement.h"
 #include "shogitypes.h"
 #include "usimove.h"
+#include "usiscore.h"
 
 class MatchCoordinator;
 class MatchRecordSink;
@@ -18,11 +22,12 @@ class MatchRecordSink;
  *
  * ローカル対局（MatchCoordinator）と通信対局（CsaGameCoordinator）・P2P対局（P2pGameCoordinator）の違いは
  * この型の実装に閉じ込め、盤の手・投了・中断・即指し・入玉宣言を受ける側（BoardMoveController・MatchRecordSession・
- * NyugyokuDeclarationHandler）と、人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。
+ * MatchRecordSession）と、人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。
  * 今の窓口は GameChannels が決める。
  */
-class GameChannel
+class GameChannel : public QObject
 {
+    Q_OBJECT
 public:
     /// 盤で選んだ手を渡した結果
     enum class MoveResult {
@@ -31,7 +36,8 @@ public:
         Sent,       ///< 相手・サーバーへ送った（盤は確認を受けてから動かす。それまでは表示だけを指した後にする。通信対局・P2P対局）
     };
 
-    virtual ~GameChannel() = default;
+    explicit GameChannel(QObject* parent = nullptr) : QObject(parent) {}
+    ~GameChannel() override = default;
 
     /// 手番の人間が盤で選んだ手を指す（合法手かはここで確かめる）
     virtual MoveResult playMove(const UsiMove& move) = 0;
@@ -72,6 +78,14 @@ public:
     virtual bool canResume() const { return false; }
     /// エンジンが対局に参加しているか（「すぐ指させる」などの可否）
     virtual bool usesEnginePlayer() const { return false; }
+
+signals:
+    /// エンジンが指し手を完了した（評価値グラフへ中継する）
+    void engineMovePlayed(Turn side, int ply, const UsiScore& score);
+    /// 対局用エンジンが開始された（思考パネル表示へ中継する）
+    void matchEngineStarted(Turn side, const QString& engineName);
+    /// 対局エンジンの起動開始（ログ初期化へ中継する）
+    void engineStarting();
 };
 
 /// ローカル対局（人間・エンジン）の窓口

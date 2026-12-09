@@ -6,11 +6,11 @@
 #include "dialogutils.h"
 #include "gamesettings.h"
 #include "josekibookmergedialog.h"
+#include "josekibookregistry.h"
 #include "josekibooksession.h"
 #include "josekiimportdialog.h"
 #include "josekimergedialog.h"
-#include "josekimovedialog.h"
-#include "josekitablemodel.h"
+#include "josekimoveeditservice.h"
 #include "kifufilefilter.h"
 #include "kifuloadparser.h"
 #include "kifunavigationstate.h"
@@ -30,11 +30,6 @@ namespace {
 QString trFile(const char *source)
 {
     return QCoreApplication::translate("JosekiFileController", source);
-}
-
-QString trEdit(const char *source)
-{
-    return QCoreApplication::translate("JosekiEditController", source);
 }
 
 QString trMerge(const char *source)
@@ -164,54 +159,33 @@ void JosekiBookController::openFile(const QString &filePath)
 
 bool JosekiBookController::confirmFormatLossSave(const QString &filePath)
 {
-    if (JosekiBookFile::isYbbSuffix(filePath)) {
-        const JosekiBook::YbbLossSummary loss = m_deps.session->ybbLossSummary();
-        if (!loss.any()) return true;
+    const JosekiBookCodec &codec = JosekiBookFormatRegistry::instance().codecForSave(filePath);
+    if (!codec.canSave()) return true;
 
-        QStringList lostItems;
-        if (loss.hasNextMove) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
-        if (loss.hasFrequency) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "出現頻度"));
-        if (loss.hasComment) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
-        if (loss.hasMultiplePlies) {
-            lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
-        }
+    const JosekiCapabilities lost = m_deps.session->usedCapabilities() & ~codec.capabilities();
+    if (lost == JosekiCapability::None) return true;
 
-        const QString message = trFile(QT_TRANSLATE_NOOP(
-            "JosekiFileController",
-            ".ybb 形式では次の情報は保存されません:\n・%1\n\n"
-            "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
-                                    .arg(lostItems.join(QStringLiteral("\n・")));
-        return DialogUtils::confirmAction(m_deps.window,
-                                          trFile(QT_TRANSLATE_NOOP("JosekiFileController", "バイナリ定跡形式で保存")),
-                                          message, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
-                                          QMessageBox::Warning);
+    QStringList lostItems;
+    if (lost.testFlag(JosekiCapability::NextMove)) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
+    if (lost.testFlag(JosekiCapability::Value)) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "評価値"));
+    if (lost.testFlag(JosekiCapability::Depth)) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "探索深さ"));
+    if (lost.testFlag(JosekiCapability::Frequency)) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "出現頻度"));
+    if (lost.testFlag(JosekiCapability::Comment)) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
+    if (lost.testFlag(JosekiCapability::MultiplePlies)) {
+        lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
     }
 
-    if (JosekiBookFile::isSbkSuffix(filePath)) {
-        const JosekiBook::SbkLossSummary loss = m_deps.session->sbkLossSummary();
-        if (!loss.any()) return true;
-
-        QStringList lostItems;
-        if (loss.hasNextMove) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
-        if (loss.hasValue) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "評価値"));
-        if (loss.hasDepth) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "探索深さ"));
-        if (loss.hasComment) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
-        if (loss.hasMultiplePlies) {
-            lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
-        }
-
-        const QString message = trFile(QT_TRANSLATE_NOOP(
-            "JosekiFileController",
-            ".sbk 形式では次の情報は保存されません:\n・%1\n\n"
-            "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
-                                    .arg(lostItems.join(QStringLiteral("\n・")));
-        return DialogUtils::confirmAction(m_deps.window,
-                                          trFile(QT_TRANSLATE_NOOP("JosekiFileController", "ShogiGUI定跡形式で保存")),
-                                          message, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
-                                          QMessageBox::Warning);
-    }
-
-    return true;
+    const QString message = trFile(QT_TRANSLATE_NOOP(
+        "JosekiFileController",
+        "%1 形式では次の情報は保存されません:\n・%2\n\n"
+        "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
+                                .arg(codec.suffix(), lostItems.join(QStringLiteral("\n・")));
+    const QString title = codec.saveLossDialogTitle().isEmpty()
+        ? trFile(QT_TRANSLATE_NOOP("JosekiFileController", "定跡ファイルを保存"))
+        : codec.saveLossDialogTitle();
+    return DialogUtils::confirmAction(m_deps.window, title, message,
+                                      trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
+                                      QMessageBox::Warning);
 }
 
 void JosekiBookController::saveTo(const QString &filePath)
@@ -289,56 +263,17 @@ QString JosekiBookController::selectSaveFilePath()
 
 bool JosekiBookController::addMove(const QString &targetSfen)
 {
-    const QString sfen = targetSfen;
-    if (!canEdit()) return false;
-    if (sfen.isEmpty()) {
-        NotificationPresenter::warning(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手追加")),
-            trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "局面が設定されていません。\n将棋盤で局面を表示してから定跡手を追加してください。")));
-        return false;
-    }
-
-    JosekiMoveDialog dialog(m_deps.window, false);
-    dialog.setCurrentSfen(sfen);
-    if (dialog.exec() != QDialog::Accepted || !canEdit()) return false;
-
-    const JosekiMove newMove = dialog.entry();
-    if (m_deps.session->hasMove(sfen, newMove.move)
-        && !DialogUtils::confirmAction(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "確認")),
-                trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "指し手「%1」は既に登録されています。\n上書きしますか？"))
-                    .arg(JosekiTableModel::moveText(newMove.move, sfen)),
-                trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "上書きする")))) {
-        return false;
-    }
-    m_deps.session->addMove(sfen, newMove);
-    return true;
+    return JosekiMoveEditService::addMove(m_deps.session, m_deps.window, targetSfen, true);
 }
 
 bool JosekiBookController::editMove(const QString &targetSfen, const JosekiMove &target)
 {
-    const QString sfen = targetSfen;
-    const JosekiMove current = target;
-    if (!canEdit()) return false;
-    JosekiMoveDialog dialog(m_deps.window, true);
-    dialog.setCurrentSfen(sfen);
-    dialog.setEntry(current);
-    dialog.setEditMoveDisplay(JosekiTableModel::moveText(current.move, sfen));
-    if (dialog.exec() != QDialog::Accepted || !canEdit()) return false;
-    return m_deps.session->updateMove(sfen, dialog.entry());
+    return JosekiMoveEditService::editMove(m_deps.session, m_deps.window, targetSfen, target);
 }
 
 bool JosekiBookController::deleteMove(const QString &targetSfen, const QString &targetMove)
 {
-    const QString sfen = targetSfen;
-    const QString usiMove = targetMove;
-    if (!canEdit()) return false;
-    if (!DialogUtils::confirmAction(m_deps.window, trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除確認")),
-                                    trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "定跡手「%1」を削除しますか？"))
-                                        .arg(JosekiTableModel::moveText(usiMove, sfen)),
-                                    trEdit(QT_TRANSLATE_NOOP("JosekiEditController", "削除する")))
-        || !canEdit()) {
-        return false;
-    }
-    return m_deps.session->removeMove(sfen, usiMove);
+    return JosekiMoveEditService::deleteMove(m_deps.session, m_deps.window, targetSfen, targetMove);
 }
 
 // ============================================================

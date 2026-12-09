@@ -6,6 +6,7 @@
 
 #include <QString>
 #include <QStringList>
+#include "kifubranchtree.h"
 #include "terminaltype.h"
 #include "shogitypes.h"
 
@@ -47,6 +48,20 @@ void appendKifComments(const QString& comment, QStringList& out);
  */
 QString buildEndingLine(int lastActualMoveNo, TerminalType terminal, Turn side,
                         bool handicapNames, const QString& terminalText = {});
+
+/// KIF/KI2 共通の変化ブロック出力（lineIdx = 1..N について空行と「変化：N手」を書き出し、fn(line, nodes) を呼ぶ）
+template <typename Fn>
+void appendVariationBlocks(const KifuBranchTree& recordTree, QStringList& out, Fn&& writeVariation)
+{
+    if (recordTree.isEmpty()) return;
+    const QList<BranchLine> lines = recordTree.allLines();
+    for (qsizetype lineIdx = 1; lineIdx < lines.size(); ++lineIdx) {
+        const BranchLine& line = lines.at(lineIdx);
+        out << QString();
+        out << QStringLiteral("変化：%1手").arg(line.branchPly);
+        writeVariation(line, line.nodesFrom(line.branchPly));
+    }
+}
 
 } // namespace KifuExportCommon
 

@@ -21,3 +21,4 @@ pub mod meet;
 pub mod network;
 pub mod peerid;
 pub mod schema_generated;
+pub mod secret;

@@ -7,40 +7,11 @@
 
 namespace P2p {
 
-namespace {
-
-/// 相手の引き分け・中断の申し出を利用者に尋ねる数の上限（監査 2026-11-21 S7）
-constexpr int kMaxOffersBeforeAnswer = 2;
-constexpr int kMaxOffersAskedPerPly = 8;
-
-} // namespace
-
 QByteArray Match::connectionIdFor(const QByteArray& gameId, Turn me, const QByteArray& myRandom,
                                   const QByteArray& opponentRandom)
 {
     const auto [black, white] = inSideOrder(me, myRandom, opponentRandom);
     return connectionId(gameId, black, white);
-}
-
-void Match::ResultExchange::clearProposals()
-{
-    myProposal.reset();
-    opponentOffer.reset();
-    drawOffer.reset();
-    abortOffer.reset();
-}
-
-bool Match::ResultExchange::countOfferAsked(quint32 ply)
-{
-    if (ply != offersAskedPly) {
-        offersAskedPly = ply;
-        offersAsked = 0;
-        offersBeforeAnswer = 0;
-    }
-    if (offersAsked >= kMaxOffersAskedPerPly || offersBeforeAnswer >= kMaxOffersBeforeAnswer) return false;
-    ++offersAsked;
-    ++offersBeforeAnswer;
-    return true;
 }
 
 Match::Match(MatchSetup setup, SigningKey sessionKey, const SigningKey* playerKey, MonotonicClock clock, Persist persist)
@@ -151,7 +122,7 @@ void Match::finish(Settlement ending, std::optional<ErrorCode> error)
     if (std::holds_alternative<FinishedPhase>(m_phase)) return;
     m_phase = FinishedPhase{ending, error};
     persist(RecordKinds::ending(ending));
-    emitEvent(MatchEvent{MatchEvent::Type::Finished, {}, 0, m_result.agreed});
+    emitEvent(MatchEvent{MatchEvent::Type::Finished, {}, 0, m_result.agreed()});
 }
 
 void Match::failWithError(ErrorCode code, quint32 relatedPly)
@@ -175,10 +146,10 @@ Evidence Match::evidence() const
     e.states = m_line.states();
     // 相手の承認のない自分の最後の状態も残す（片方の署名だけの状態として）
     if (m_pending) e.states.push_back(m_pending->state);
-    if (m_result.agreed) {
-        e.result = m_result.agreed;
-        e.resultSignature(me()) = m_result.mySignature;
-        e.resultSignature(them()) = m_result.opponentSignature;
+    if (m_result.hasAgreed()) {
+        e.result = m_result.agreed();
+        e.resultSignature(me()) = m_result.mySignature();
+        e.resultSignature(them()) = m_result.opponentSignature();
     }
     return e;
 }
@@ -259,7 +230,7 @@ void Match::receive(const Frame& frame)
     }
     // 結果が一致した後の着手と承認は取り込まない。申し出た側の着手と相手の承諾が行き違うと、結果の指す手数より後の
     // 状態が届く。それを承認すると、双方の証跡が「結果が最後の状態を指す」検査に通らなくなる
-    if (m_result.agreed && (frame.type == FrameType::StatePropose || frame.type == FrameType::StateAccept)) return;
+    if (m_result.hasAgreed() && (frame.type == FrameType::StatePropose || frame.type == FrameType::StateAccept)) return;
     switch (frame.type) {
     case FrameType::StatePropose: {
         const std::optional<StateProposePayload> payload = StateProposePayload::fromCbor(frame.payload);
@@ -424,7 +395,7 @@ void Match::commit(const SignedState& state)
 Match::MoveError Match::playMove(const UsiMove& move)
 {
     if (std::holds_alternative<FinishedPhase>(m_phase) || std::holds_alternative<FinishingPhase>(m_phase)
-        || m_result.agreed) {
+        || m_result.hasAgreed()) {
         return MoveError::Finished;
     }
     if (std::holds_alternative<OpeningPhase>(m_phase) || !isMyTurn()) return MoveError::NotMyTurn;
@@ -451,7 +422,7 @@ Match::MoveError Match::playMove(const UsiMove& move)
     frame.payload = StateProposePayload{*next, myApproval(mine)}.toCbor();
     m_pending = PendingMove{mine, frame, false, 0};
     // 申し出への答えを待っている間に指したら、申し出は断ったことにする
-    if (m_result.opponentOffer) answerOffer(false);
+    if (m_result.hasPendingOffer()) answerOffer(false);
     if (std::holds_alternative<PlayingPhase>(m_phase)) resendPending();
     return MoveError::None;
 }
@@ -498,7 +469,7 @@ void Match::handleControl(const ControlPayload& payload)
     // ジャーナルに残すのは、中身の形が合う制御メッセージだけ（bodyHash が合えば body は任意の配列なので、形を確かめずに
     // 書くと、相手が大きな body でジャーナルの上限を使わせられる）。書けなければ続けない（実装仕様4章 STORAGE_ERROR。
     // 監査 2026-11-13 P18）
-    if (kind != ControlKind::Ready && kind != ControlKind::Resume && hasKnownShape(kind, payload.body)
+    if (kind != ControlKind::Ready && kind != ControlKind::Resume && payload.hasKnownBodyShape()
         && !persist(RecordKinds::control(false, payload.toCbor()))) {
         return failWithError(ErrorCode::StorageError, lastState().ply);
     }
@@ -507,13 +478,13 @@ void Match::handleControl(const ControlPayload& payload)
 
     switch (kind) {
     case ControlKind::Ready:
-        handleReady(payload.body);
+        handleReady(std::get_if<ControlBody::Ready>(&payload.parsedBody));
         return;
     case ControlKind::Resume:
-        handleResume(payload.body);
+        handleResume(std::get_if<ControlBody::Resume>(&payload.parsedBody));
         return;
     case ControlKind::ResultPropose:
-        handleResultPropose(payload.body, payload.control.bodyHash);
+        handleResultPropose(std::get_if<FinalResult>(&payload.parsedBody), payload.control.bodyHash);
         return;
     case ControlKind::Abort:
     case ControlKind::Error:
@@ -522,27 +493,16 @@ void Match::handleControl(const ControlPayload& payload)
             finish(Settlement::SignatureMissing, std::nullopt);
         } else if (kind == ControlKind::Abort) {
             // ABORT は一方的な離脱の通知で、合意中断ではない。対局を止め、結果未確定として閉じる
-            finish(Settlement::Aborted, ControlBody::parseAbort(payload.body).value_or(ErrorCode::Cancelled));
+            const auto* parsed = std::get_if<ControlBody::Abort>(&payload.parsedBody);
+            finish(Settlement::Aborted, parsed ? parsed->reason : ErrorCode::Cancelled);
         } else {
-            finish(Settlement::Error, ControlBody::parseError(payload.body).value_or(ErrorCode::ConditionMismatch));
+            const auto* parsed = std::get_if<ControlBody::Error>(&payload.parsedBody);
+            finish(Settlement::Error, parsed ? parsed->code : ErrorCode::ConditionMismatch);
         }
         return;
     case ControlKind::ResultDecline: {
-        const std::optional<QByteArray> declined = ControlBody::parseDecline(payload.body);
-        if (!declined) return;
-        if (m_result.myProposal && *declined == m_result.myProposal->digest()) {
-            // 最新の提案を相手が断った（同じ手数でももう一度申し出られる）
-            m_result.myProposal.reset();
-            m_result.drawOffer.reset();
-            m_result.abortOffer.reset();
-            emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
-        } else if (m_result.drawOffer && *declined == m_result.drawOffer->digest()) {
-            // 先に送っていた引き分け申し出への入れ違いの拒否を反映する
-            m_result.drawOffer.reset();
-            emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
-        } else if (m_result.abortOffer && *declined == m_result.abortOffer->digest()) {
-            // 先に送っていた中断申し出への入れ違いの拒否を反映する
-            m_result.abortOffer.reset();
+        const auto* parsed = std::get_if<ControlBody::Decline>(&payload.parsedBody);
+        if (parsed && m_result.applyDecline(parsed->proposalBodyHash)) {
             emitEvent(MatchEvent{MatchEvent::Type::ProposalDeclined, {}, 0, std::nullopt});
         }
         return;
@@ -550,25 +510,11 @@ void Match::handleControl(const ControlPayload& payload)
     }
 }
 
-bool Match::hasKnownShape(ControlKind kind, const CborValue& body)
+void Match::handleReady(const ControlBody::Ready* ready)
 {
-    switch (kind) {
-    case ControlKind::Ready: return ControlBody::parseReady(body).has_value();
-    case ControlKind::Resume: return ControlBody::parseResume(body).has_value();
-    case ControlKind::ResultPropose: return FinalResult::fromCbor(body).has_value();
-    case ControlKind::Abort: return ControlBody::parseAbort(body).has_value();
-    case ControlKind::Error: return ControlBody::parseError(body).has_value();
-    case ControlKind::ResultDecline: return ControlBody::parseDecline(body).has_value();
-    }
-    return false;
-}
-
-void Match::handleReady(const CborValue& body)
-{
-    const std::optional<QByteArray> state0Hash = ControlBody::parseReady(body);
     // READY は後手が送る。先手は受けた時点で初手の計時を始める（再送の READY で時計を初期化し直さない）
     if (!m_setup.iAmBlack || !std::holds_alternative<OpeningPhase>(m_phase)) return;
-    if (!state0Hash || m_line.size() != 1 || *state0Hash != m_line.at(0).state.hash()) {
+    if (!ready || m_line.size() != 1 || ready->state0Hash != m_line.at(0).state.hash()) {
         return failWithError(ErrorCode::StateConflict, 0);
     }
     m_phase = PlayingPhase{};
@@ -580,7 +526,7 @@ void Match::handleReady(const CborValue& body)
 
 bool Match::proposeResult(Outcome outcome, Cause cause)
 {
-    if (!std::holds_alternative<PlayingPhase>(m_phase) || m_result.agreed || m_line.isEmpty()) return false;
+    if (!std::holds_alternative<PlayingPhase>(m_phase) || m_result.hasAgreed() || m_line.isEmpty()) return false;
     // 自分の未確認の着手がある間は提案しない
     if (m_pending) return false;
     // 棋譜から終局が決まっていれば、その結果のほかは提案しない（投了・時間切れ・合意の申し出で、棋譜と食い違う結果に
@@ -590,12 +536,10 @@ bool Match::proposeResult(Outcome outcome, Cause cause)
         return false;
     }
     const FinalResult result = m_line.resultFor(outcome, cause);
-    if (m_result.myProposal && *m_result.myProposal == result) return true;
-    m_result.myProposal = result;
+    if (!m_result.setMyProposal(result)) return true;
     sendControl(ControlKind::ResultPropose, result.toCbor());
     // 相手の同じ提案をすでに受けていれば、これで一致
-    if (m_result.opponentOffer && *m_result.opponentOffer == result) {
-        m_result.opponentOffer.reset();
+    if (m_result.consumeMatchingOpponentOffer(result)) {
         agree(result);
     }
     return true;
@@ -603,7 +547,7 @@ bool Match::proposeResult(Outcome outcome, Cause cause)
 
 void Match::acceptProposal(const FinalResult& result)
 {
-    m_result.myProposal = result;
+    m_result.setMyProposal(result);
     sendControl(ControlKind::ResultPropose, result.toCbor());
     agree(result);
 }
@@ -625,11 +569,10 @@ Match::OfferResult Match::offer(Cause cause)
     if (cause != Cause::AgreedDraw && cause != Cause::AgreedAbort) return OfferResult::Unavailable;
     // 相手が答えるまでの間に申し出られるのは、引き分け・中断それぞれ1回まで（答えを待たずに送り直して、相手に何度も
     // 尋ねない）。相手が断れば、同じ手数でももう一度申し出られる（手数が進んだときも。commit）
-    std::optional<FinalResult>& slot = cause == Cause::AgreedDraw ? m_result.drawOffer : m_result.abortOffer;
-    if (slot) return OfferResult::AwaitingAnswer;
+    if (m_result.hasPendingOfferSlot(cause)) return OfferResult::AwaitingAnswer;
     const Outcome outcome = cause == Cause::AgreedDraw ? Outcome::Draw : Outcome::Aborted;
     if (!proposeResult(outcome, cause)) return OfferResult::Unavailable;
-    slot = m_result.myProposal;
+    if (m_result.myProposal()) m_result.setOfferSlot(cause, *m_result.myProposal());
     return OfferResult::Sent;
 }
 
@@ -637,44 +580,34 @@ std::optional<Cause> Match::offerAwaitingAnswer() const
 {
     // 自分の提案は1つだけ持つ（申し出の後で時間切れなどを提案したら、申し出はもう待っていない）。再接続の間は、
     // つなぎ直した後に送り直すので、待っているものとして扱う
-    if ((!std::holds_alternative<PlayingPhase>(m_phase) && !std::holds_alternative<ReconnectingPhase>(m_phase))
-        || m_result.agreed || !m_result.myProposal) {
+    if (!std::holds_alternative<PlayingPhase>(m_phase) && !std::holds_alternative<ReconnectingPhase>(m_phase)) {
         return std::nullopt;
     }
-    const Cause cause = m_result.myProposal->cause;
-    if (cause != Cause::AgreedDraw && cause != Cause::AgreedAbort) return std::nullopt;
-    return cause;
+    return m_result.awaitingOfferCause();
 }
 
 void Match::answerOffer(bool accept)
 {
-    if (!m_result.opponentOffer) return;
-    const FinalResult offered = *m_result.opponentOffer;
-    m_result.opponentOffer.reset();
-    m_result.offersBeforeAnswer = 0;
+    const std::optional<FinalResult> offered = m_result.takeOpponentOffer();
+    if (!offered) return;
     // 回線が切れている間は承諾を送れないので、一致させない（つなぎ直した後に相手が申し出を送り直し、もう一度尋ねる）
-    if (accept && std::holds_alternative<PlayingPhase>(m_phase) && m_line.isCurrent(offered) && !m_pending) {
-        acceptProposal(offered);
+    if (accept && std::holds_alternative<PlayingPhase>(m_phase) && m_line.isCurrent(*offered) && !m_pending) {
+        acceptProposal(*offered);
         return;
     }
-    decline(offered.digest());
+    decline(offered->digest());
 }
 
-void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHash)
+void Match::handleResultPropose(const FinalResult* result, const QByteArray& bodyHash)
 {
-    if (m_result.agreed) return;   // 結果の一致の後は、別の結果に同意しない
+    if (m_result.hasAgreed()) return;   // 結果の一致の後は、別の結果に同意しない
     // 結果の提案を受けるのは、READY を交わして対局が始まった後だけ。開始の手続きの途中の提案（先手が READY を待つ
     // 間の「先手の時間切れ」など）には同意しない
     if (!std::holds_alternative<PlayingPhase>(m_phase)) return decline(bodyHash);
-    const std::optional<FinalResult> result = FinalResult::fromCbor(body);
     // 古い手数の提案・形の合わない提案には同意しない（対局は続く）
     if (!result || m_line.isEmpty() || !m_line.isCurrent(*result)) return decline(bodyHash);
     // 自分の提案（入れ違いで残っている引き分け・中断の申し出を含む）と同じなら一致
-    if ((m_result.myProposal && *m_result.myProposal == *result)
-        || (m_result.drawOffer && *m_result.drawOffer == *result)
-        || (m_result.abortOffer && *m_result.abortOffer == *result)) {
-        return agree(*result);
-    }
+    if (m_result.matchesMyProposalOrOffer(*result)) return agree(*result);
 
     const bool opponentToMove = !isMyTurn();
     const Outcome iWin = GameRules::winnerOutcome(me());
@@ -715,13 +648,15 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
     case Cause::AgreedAbort:
         // 自分の未承認着手がある最中に相手から届く新規申し出は受け付けない（Move-Peek 軽減・M11）
         if (terminal || m_pending) return decline(bodyHash);
-        // 尋ねている申し出と同じ申し出の送り直しは、尋ね直さない（今の答えが両方への答えになる）
-        if (m_result.opponentOffer && *m_result.opponentOffer == *result) return;
-        // 尋ねる数を超えた申し出は、尋ねずに断る
-        if (!m_result.countOfferAsked(result->ply)) return decline(bodyHash);
-        // 利用者に尋ねる（答えるまでに手数が進めば無効）
-        m_result.opponentOffer = result;
-        emitEvent(MatchEvent{MatchEvent::Type::OfferReceived, {}, 0, *result});
+        switch (m_result.receiveOpponentOffer(*result)) {
+        case ResultNegotiator::OpponentOfferStatus::Duplicate:
+            return;
+        case ResultNegotiator::OpponentOfferStatus::RateLimited:
+            return decline(bodyHash);
+        case ResultNegotiator::OpponentOfferStatus::Accepted:
+            emitEvent(MatchEvent{MatchEvent::Type::OfferReceived, {}, 0, *result});
+            return;
+        }
         return;
     }
 }
@@ -729,22 +664,23 @@ void Match::handleResultPropose(const CborValue& body, const QByteArray& bodyHas
 void Match::agree(const FinalResult& result)
 {
     // 結果に署名するのは、対局が始まった後に1回だけ（呼ぶ側も確かめている）
-    if (m_result.agreed || !std::holds_alternative<PlayingPhase>(m_phase)) return;
+    if (m_result.hasAgreed() || !std::holds_alternative<PlayingPhase>(m_phase)) return;
     // 1. gameId -> resultDigest を永続化する（以後、この対局で別の結果に署名しない）
     if (!persist(RecordKinds::resultDigest(result))) return failWithError(ErrorCode::StorageError, result.ply);
-    m_result.agreed = result;
+    m_result.setAgreed(result);
     m_phase = FinishingPhase{now()};
     emitEvent(MatchEvent{MatchEvent::Type::ResultAgreed, {}, 0, result});
     // 2. プレイヤー鍵で FinalResult に署名し、RESULT_SIGNATURE を送る
-    m_result.mySignature = m_playerKey ? m_playerKey->sign(result.toCbor()) : QByteArray();
-    persist(RecordKinds::resultSignature(sideCode(me()), m_result.mySignature));
+    const QByteArray mySig = m_playerKey ? m_playerKey->sign(result.toCbor()) : QByteArray();
+    m_result.setMySignature(mySig);
+    persist(RecordKinds::resultSignature(sideCode(me()), mySig));
     ResultSignaturePayload payload;
     payload.result = result;
     payload.signature.side = sideCode(me());
-    payload.signature.signature = m_result.mySignature;
+    payload.signature.signature = mySig;
     send(FrameType::ResultSignature, payload.toCbor());
     // 相手の署名が先に届いていれば、ここでそろう
-    if (!m_result.opponentSignature.isEmpty()) finish(Settlement::MutuallySigned, std::nullopt);
+    if (m_result.hasOpponentSignature()) finish(Settlement::MutuallySigned, std::nullopt);
 }
 
 void Match::handleResultSignature(const ResultSignaturePayload& payload)
@@ -752,16 +688,16 @@ void Match::handleResultSignature(const ResultSignaturePayload& payload)
     if (payload.signature.side != sideCode(them())) return failWithError(ErrorCode::InvalidSignature, 0);
     // 相手の提案より先に署名は届かない（フレームは順に届く）。結果が一致する前の署名は、確かめずに捨てる（件数に
     // 数えないので、確かめると相手が署名の検証を何度でもさせられる。監査 2026-11-21 I-18）
-    if (!m_result.agreed) return;
+    if (!m_result.hasAgreed()) return;
     // 同じ内容の署名の再送は許す（確かめ直さない）
-    if (!m_result.opponentSignature.isEmpty() && payload.signature.signature == m_result.opponentSignature) return;
+    if (m_result.hasOpponentSignature() && payload.signature.signature == m_result.opponentSignature()) return;
     if (!Crypto::verify(opponentPlayerKey(), payload.result.toCbor(), payload.signature.signature)) {
         return failWithError(ErrorCode::InvalidSignature, 0);
     }
-    if (payload.result != *m_result.agreed) return failWithError(ErrorCode::StateConflict, 0);
-    if (!m_result.opponentSignature.isEmpty()) return;
-    m_result.opponentSignature = payload.signature.signature;
-    persist(RecordKinds::resultSignature(sideCode(them()), m_result.opponentSignature));
+    if (payload.result != *m_result.agreed()) return failWithError(ErrorCode::StateConflict, 0);
+    if (m_result.hasOpponentSignature()) return;
+    m_result.setOpponentSignature(payload.signature.signature);
+    persist(RecordKinds::resultSignature(sideCode(them()), m_result.opponentSignature()));
     finish(Settlement::MutuallySigned, std::nullopt);
 }
 

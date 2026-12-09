@@ -16,15 +16,149 @@ QString translated(const char* text)
     return QCoreApplication::translate("ShogiBoard", text);
 }
 
-/// 盤の欄の1駒（"+P" などの成駒を含む）。駒でない文字は None
-Piece readBoardPiece(QStringView field, qsizetype& pos)
+/// 1 文字を ASCII 範囲の値として取り出す（ASCII 外は -1）
+constexpr int asciiCode(QChar ch) noexcept
 {
-    const QChar ch = field.at(pos++);
-    if (ch != QLatin1Char('+')) return charToPiece(ch);
+    const char16_t u = ch.unicode();
+    return u <= 0x7Fu ? static_cast<int>(u) : -1;
+}
+
+constexpr int asciiCode(char ch) noexcept
+{
+    const auto u = static_cast<unsigned char>(ch);
+    return u <= 0x7Fu ? static_cast<int>(u) : -1;
+}
+
+/// 盤の欄の1駒（"+P" などの成駒を含む）。駒でない文字は None
+template <typename View>
+Piece readBoardPiece(View field, qsizetype& pos) noexcept
+{
+    const int c = asciiCode(field.at(pos++));
+    if (c < 0) return Piece::None;
+    if (c != '+') return asciiToPiece(static_cast<char>(c));
     if (pos >= field.size()) return Piece::None;
     // 成れる駒（歩・香・桂・銀・角・飛）だけに "+" を付けられる
-    const Piece base = charToPiece(field.at(pos++));
+    const int next = asciiCode(field.at(pos++));
+    if (next < 0) return Piece::None;
+    const Piece base = asciiToPiece(static_cast<char>(next));
     return isPromotable(base) ? promote(base) : Piece::None;
+}
+
+template <typename View>
+bool parseBoardAndHands(View board, View turn, View hands, int moveNumber,
+                        Position& out, Position::SfenError& errorKind) noexcept
+{
+    if (turn.size() != 1) {
+        errorKind = Position::SfenError::InvalidTurn;
+        return false;
+    }
+    const int turnCode = asciiCode(turn.at(0));
+    if (turnCode != 'b' && turnCode != 'w') {
+        errorKind = Position::SfenError::InvalidTurn;
+        return false;
+    }
+
+    Position position;
+    position.setSideToMove(turnCode == 'b' ? Turn::Black : Turn::White);
+    position.setMoveNumber(moveNumber);
+
+    // 盤（9段を "/" で区切り、各段は9筋から1筋へ。数字は空きマスの数）
+    qsizetype pos = 0;
+    for (int rank = 1; rank <= Position::kRanks; ++rank) {
+        if (rank > 1) {
+            if (pos >= board.size() || asciiCode(board.at(pos)) != '/') {
+                errorKind = Position::SfenError::InvalidBoard;
+                return false;
+            }
+            ++pos;
+        }
+        int file = Position::kFiles;
+        while (pos < board.size() && asciiCode(board.at(pos)) != '/') {
+            const int ch = asciiCode(board.at(pos));
+            if (ch >= '1' && ch <= '9') {
+                const int empty = ch - '0';
+                if (empty > file) {
+                    errorKind = Position::SfenError::InvalidBoard;
+                    return false;
+                }
+                file -= empty;
+                ++pos;
+                continue;
+            }
+            const Piece piece = readBoardPiece(board, pos);
+            if (piece == Piece::None || file < 1 || PieceRules::isDeadSquare(piece, rank)) {
+                errorKind = Position::SfenError::InvalidBoard;
+                return false;
+            }
+            position.setPieceAt({file, rank}, piece);
+            --file;
+        }
+        if (file != 0) {
+            errorKind = Position::SfenError::InvalidBoard;
+            return false;
+        }
+    }
+    if (pos != board.size()) {
+        errorKind = Position::SfenError::InvalidBoard;
+        return false;
+    }
+
+    // 持ち駒（"-" はなし。駒の前の1〜2桁の数字は枚数で、同じ駒が何度出ても足す）。
+    // 枚数は ASCII の数字で、0 から始まらない（全角の数字・「0P」「01P」は読まない。詰将棋の判定器と同じ規則にして、
+    // 問題一覧が読めて対局が読めない局面を作らない）
+    const auto isAsciiDigit = [](int code) noexcept { return code >= '0' && code <= '9'; };
+    const bool isDash = (hands.size() == 1 && asciiCode(hands.at(0)) == '-');
+    if (!isDash) {
+        if (hands.isEmpty()) {
+            errorKind = Position::SfenError::InvalidHands;
+            return false;
+        }
+        for (qsizetype i = 0; i < hands.size();) {
+            int number = 1;
+            const int c0 = asciiCode(hands.at(i));
+            if (isAsciiDigit(c0)) {
+                if (c0 == '0') {
+                    errorKind = Position::SfenError::InvalidHands;
+                    return false;
+                }
+                number = c0 - '0';
+                ++i;
+                if (i < hands.size()) {
+                    const int c1 = asciiCode(hands.at(i));
+                    if (isAsciiDigit(c1)) {
+                        number = number * 10 + (c1 - '0');
+                        ++i;
+                    }
+                }
+            }
+            const int pcCode = i < hands.size() ? asciiCode(hands.at(i)) : -1;
+            const Piece piece = pcCode >= 0 ? asciiToPiece(static_cast<char>(pcCode)) : Piece::None;
+            // 持駒に玉は書けない（handsSfen は書かず、局面編集でも持ち駒にできない）
+            if (piece == Piece::None || pieceKind(piece) == PieceKind::King) {
+                errorKind = Position::SfenError::InvalidHands;
+                return false;
+            }
+            // 同じ駒を何度書いても、SFEN に書き戻せる枚数まで（それより多い局面は読み直せない）
+            if (position.handCount(piece) + number > Position::kMaxHandCount) {
+                errorKind = Position::SfenError::InvalidHands;
+                return false;
+            }
+            position.addToHand(piece, number);
+            ++i;
+        }
+    }
+
+    out = position;
+    errorKind = Position::SfenError::None;
+    return true;
+}
+
+QString sfenErrorMessage(Position::SfenError kind, const QString& shown)
+{
+    if (kind == Position::SfenError::InvalidHands) {
+        return translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown);
+    }
+    return translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown);
 }
 
 } // namespace
@@ -46,9 +180,9 @@ Position Position::hirate()
 std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, SfenError* errorKind)
 {
     if (errorKind) *errorKind = SfenError::None;
-    const auto fail = [&](SfenError kind, const QString& message) -> std::optional<Position> {
+    const auto fail = [&](SfenError kind) -> std::optional<Position> {
         if (errorKind) *errorKind = kind;
-        if (error) *error = message;
+        if (error) *error = sfenErrorMessage(kind, sfen.left(80).toString());
         return std::nullopt;
     };
 
@@ -64,73 +198,50 @@ std::optional<Position> Position::fromSfen(QStringView sfen, QString* error, Sfe
         if (space < 0) break;
         start = space + 1;
     }
-    const QString shown = sfen.left(80).toString();
-    if (count != 4) return fail(SfenError::FieldCount, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
-    if (fields[1] != u"b" && fields[1] != u"w")
-        return fail(SfenError::InvalidTurn, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
+    if (count != 4) return fail(SfenError::FieldCount);
+    if (fields[1] != u"b" && fields[1] != u"w") return fail(SfenError::InvalidTurn);
     bool ok = false;
     const int moveNumber = fields[3].toInt(&ok);
-    if (!ok || moveNumber <= 0 || moveNumber > kMaxMoveNumber)
-        return fail(SfenError::InvalidMoveNumber, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
+    if (!ok || moveNumber <= 0 || moveNumber > kMaxMoveNumber) return fail(SfenError::InvalidMoveNumber);
 
     Position position;
-    position.m_sideToMove = fields[1] == u"b" ? Turn::Black : Turn::White;
-    position.m_moveNumber = moveNumber;
-
-    // 盤（9段を "/" で区切り、各段は9筋から1筋へ。数字は空きマスの数）
-    const QStringView board = fields[0];
-    qsizetype pos = 0;
-    for (int rank = 1; rank <= kRanks; ++rank) {
-        if (rank > 1) {
-            if (pos >= board.size() || board.at(pos) != QLatin1Char('/'))
-                return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
-            ++pos;
-        }
-        int file = kFiles;
-        while (pos < board.size() && board.at(pos) != QLatin1Char('/')) {
-            const char16_t ch = board.at(pos).unicode();
-            if (ch >= u'1' && ch <= u'9') {
-                const int empty = ch - u'0';
-                if (empty > file)
-                    return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
-                file -= empty;
-                ++pos;
-                continue;
-            }
-            const Piece piece = readBoardPiece(board, pos);
-            if (piece == Piece::None || file < 1 || PieceRules::isDeadSquare(piece, rank))
-                return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
-            position.setPieceAt({file, rank}, piece);
-            --file;
-        }
-        if (file != 0) return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
+    SfenError kind = SfenError::None;
+    if (!parseBoardAndHands(fields[0], fields[1], fields[2], moveNumber, position, kind)) {
+        return fail(kind);
     }
-    if (pos != board.size()) return fail(SfenError::InvalidBoard, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN board parse error: %1")).arg(shown));
+    return position;
+}
 
-    // 持ち駒（"-" はなし。駒の前の1〜2桁の数字は枚数で、同じ駒が何度出ても足す）。
-    // 枚数は ASCII の数字で、0 から始まらない（全角の数字・「0P」「01P」は読まない。詰将棋の判定器と同じ規則にして、
-    // 問題一覧が読めて対局が読めない局面を作らない）
-    const auto isAsciiDigit = [](QChar ch) { return ch >= u'0' && ch <= u'9'; };
-    const QStringView hands = fields[2];
-    if (hands != u"-") {
-        for (qsizetype i = 0; i < hands.size();) {
-            int number = 1;
-            if (isAsciiDigit(hands.at(i))) {
-                if (hands.at(i) == u'0')
-                    return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
-                number = hands.at(i++).unicode() - u'0';
-                if (i < hands.size() && isAsciiDigit(hands.at(i))) number = number * 10 + (hands.at(i++).unicode() - u'0');
-            }
-            const Piece piece = i < hands.size() ? charToPiece(hands.at(i)) : Piece::None;
-            // 持駒に玉は書けない（handsSfen は書かず、局面編集でも持ち駒にできない）
-            if (piece == Piece::None || pieceKind(piece) == PieceKind::King)
-                return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
-            // 同じ駒を何度書いても、SFEN に書き戻せる枚数まで（それより多い局面は読み直せない）
-            if (position.handCount(piece) + number > kMaxHandCount)
-                return fail(SfenError::InvalidHands, translated(QT_TRANSLATE_NOOP("ShogiBoard", "SFEN piece stand parse error: %1")).arg(shown));
-            position.addToHand(piece, number);
-            ++i;
+std::optional<Position> Position::fromSfenKeyBytes(QByteArrayView sfenKey, QString* error, SfenError* errorKind)
+{
+    if (errorKind) *errorKind = SfenError::None;
+    const auto fail = [&](SfenError kind) -> std::optional<Position> {
+        if (errorKind) *errorKind = kind;
+        if (error) {
+            *error = sfenErrorMessage(kind, QString::fromUtf8(sfenKey.left(80)));
         }
+        return std::nullopt;
+    };
+
+    qsizetype i = 0;
+    const qsizetype n = sfenKey.size();
+    const auto nextToken = [&]() -> QByteArrayView {
+        while (i < n && sfenKey.at(i) == ' ') ++i;
+        const qsizetype start = i;
+        while (i < n && sfenKey.at(i) != ' ') ++i;
+        return sfenKey.sliced(start, i - start);
+    };
+    const QByteArrayView boardToken = nextToken();
+    const QByteArrayView turnToken = nextToken();
+    const QByteArrayView handToken = nextToken();
+    if (boardToken.isEmpty() || turnToken.isEmpty() || handToken.isEmpty()) {
+        return fail(SfenError::FieldCount);
+    }
+
+    Position position;
+    SfenError kind = SfenError::None;
+    if (!parseBoardAndHands(boardToken, turnToken, handToken, 1, position, kind)) {
+        return fail(kind);
     }
     return position;
 }
@@ -208,6 +319,45 @@ QString Position::toSfen(Turn side, int moveNumber) const
 QString Position::positionKey() const
 {
     return boardSfen() + (m_sideToMove == Turn::Black ? QStringLiteral(" b ") : QStringLiteral(" w ")) + handsSfen();
+}
+
+void Position::appendPositionKeyUtf8(QByteArray& out) const
+{
+    out.reserve(out.size() + 104);
+    for (int rank = 1; rank <= kRanks; ++rank) {
+        if (rank > 1) out += '/';
+        int empty = 0;
+        for (int file = kFiles; file >= 1; --file) {
+            const Piece piece = pieceAt(file, rank);
+            if (piece == Piece::None) {
+                ++empty;
+                continue;
+            }
+            if (empty > 0) {
+                out += static_cast<char>('0' + empty);
+                empty = 0;
+            }
+            if (isPromoted(piece)) out += '+';
+            out += pieceAsciiLetter(piece);
+        }
+        if (empty > 0) out += static_cast<char>('0' + empty);
+    }
+
+    out += (m_sideToMove == Turn::Black) ? " b " : " w ";
+
+    bool anyHand = false;
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        for (const PieceKind kind : PieceRules::kHandOrder) {
+            const Piece piece = makePiece(side, kind);
+            const int count = handCount(piece);
+            if (count <= 0) continue;
+            anyHand = true;
+            if (count >= 10) out += static_cast<char>('0' + (count / 10));
+            if (count > 1) out += static_cast<char>('0' + (count % 10));
+            out += pieceAsciiLetter(piece);
+        }
+    }
+    if (!anyHand) out += '-';
 }
 
 // ============================================================

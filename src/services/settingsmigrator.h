@@ -6,7 +6,13 @@
 
 namespace SettingsMigrator {
 
-/// 旧バージョンの設定キー・値を現行形式へ移行する（起動時に1回呼ぶ。何度呼んでも安全）。
+/// 現行のコア設定スキーマバージョン
+inline constexpr int kCurrentSchemaVersion = 2;
+
+/// 現在のスキーマバージョンが古い場合のみ移行を実行する（アプリ・CLI 起動時の高速経路）
+void migrateIfNeeded();
+
+/// 旧バージョンの設定キー・値を現行形式へ移行する（何度呼んでも安全な冪等マイグレータ）
 void migrateAll();
 
 } // namespace SettingsMigrator

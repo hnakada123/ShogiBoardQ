@@ -303,11 +303,12 @@ private slots:
         prog.immuneSkipped = 7;
         prog.immuneEpitopes = 3;
         prog.elapsedMs = 42000;
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onRetroPositionFound",
-                                          Q_ARG(QString, sfen), Q_ARG(QStringList, pv),
-                                          Q_ARG(int, 1), Q_ARG(int, 30)));
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onRetroProgressUpdated",
-                                          Q_ARG(TsumeRetrogradeGenerator::Progress, prog)));
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onPositionFound",
+                                          Q_ARG(TsumeGenerationFound, TsumeGenerationFound{sfen, pv, 1, 30})));
+        QVERIFY(QMetaObject::invokeMethod(
+            &dialog, "onProgressUpdated",
+            Q_ARG(TsumeGenerationProgress,
+                  TsumeGenerationProgress{TsumeGenerationMode::Retrograde, prog, {}})));
         QCOMPARE(dialog.findChild<QTableView*>(QStringLiteral("generatorResults"))->model()->rowCount(), 1);
         bool sawImmuneLabel = false;
         for (auto* label : dialog.findChildren<QLabel*>()) {

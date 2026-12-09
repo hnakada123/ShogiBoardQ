@@ -32,6 +32,13 @@
 namespace {
 constexpr int kLineSpacing = 4;
 constexpr int kLineRows = 3;
+
+void retainSpaceWhenHidden(QWidget* widget)
+{
+    QSizePolicy policy = widget->sizePolicy();
+    policy.setRetainSizeWhenHidden(true);
+    widget->setSizePolicy(policy);
+}
 } // namespace
 
 void TsumePlayDialog::buildUi()
@@ -151,7 +158,7 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     m_replayUi.mateLine->setObjectName(QStringLiteral("tsumeShowMateLine"));
     m_replayUi.mateLine->setToolTip(tr("この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。"));
     connect(m_replayUi.mateLine, &QPushButton::clicked, this, &TsumePlayDialog::openMateLine);
-    m_replayUi.mateLineSlot = addReviewSlot(m_replayUi.mateLine, &m_replayUi.mateLineIdle, m_viewer->toolbarLayout());
+    addReviewButton(m_replayUi.mateLine, m_viewer->toolbarLayout());
 
     m_replayUi.replyList = new QPushButton(tr("応手の一覧"), this);
     m_replayUi.replyList->setObjectName(QStringLiteral("tsumeReplyList"));
@@ -225,12 +232,12 @@ void TsumePlayDialog::buildActionControls(QVBoxLayout* layout)
 
     m_actionUi.search = new QStackedWidget(this);
     m_actionUi.search->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    m_actionUi.searchIdle = new QWidget(this);
-    m_actionUi.search->addWidget(m_actionUi.searchIdle);
+    retainSpaceWhenHidden(m_actionUi.search);
     for (auto* button : {m_actionUi.stop, m_actionUi.retry}) {
         button->setAutoDefault(false);
         m_actionUi.search->addWidget(button);
     }
+    m_actionUi.search->setVisible(false);
     actions->addWidget(m_actionUi.search);
     layout->addLayout(actions);
 }
@@ -286,7 +293,7 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
         tr("表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。"
            "本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。"));
     connect(m_replayUi.copyKifu, &QPushButton::clicked, this, &TsumePlayDialog::copyKifu);
-    m_replayUi.copyKifuSlot = addReviewSlot(m_replayUi.copyKifu, &m_replayUi.copyKifuIdle, buttons);
+    addReviewButton(m_replayUi.copyKifu, buttons);
 
     m_replayUi.saveKifu = new QPushButton(tr("棋譜を保存…"), this);
     m_replayUi.saveKifu->setObjectName(QStringLiteral("tsumeSaveKifu"));
@@ -294,7 +301,7 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
         tr("同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、"
            "ファイルの種類（拡張子）で選べます。"));
     connect(m_replayUi.saveKifu, &QPushButton::clicked, this, &TsumePlayDialog::saveKifu);
-    m_replayUi.saveKifuSlot = addReviewSlot(m_replayUi.saveKifu, &m_replayUi.saveKifuIdle, buttons);
+    addReviewButton(m_replayUi.saveKifu, buttons);
 
     auto* close = new QPushButton(tr("一覧に戻る"), this);
     close->setObjectName(QStringLiteral("tsumeBackToCollection"));
@@ -313,16 +320,13 @@ void TsumePlayDialog::buildBottomBar(QVBoxLayout* layout)
     connect(fontScale->fontSize(), &FontSizeHelper::fontSizeChanged, this, &TsumePlayDialog::fitInfoToFont);
 }
 
-QStackedWidget* TsumePlayDialog::addReviewSlot(QPushButton* button, QWidget** idle, QHBoxLayout* row)
+void TsumePlayDialog::addReviewButton(QPushButton* button, QHBoxLayout* row)
 {
-    auto* slot = new QStackedWidget(this);
-    slot->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    *idle = new QWidget(this);
-    slot->addWidget(*idle);
     button->setAutoDefault(false);
-    slot->addWidget(button);
-    row->addWidget(slot);
-    return slot;
+    button->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    retainSpaceWhenHidden(button);
+    button->setVisible(false);
+    row->addWidget(button);
 }
 
 void TsumePlayDialog::fitInfoToFont()

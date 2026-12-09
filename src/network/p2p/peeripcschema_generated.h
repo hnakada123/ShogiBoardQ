@@ -115,6 +115,7 @@ inline constexpr std::array<const char*, 5> kLinuxMechanisms = {{
     "parent_death_signal",
     "no_core_dump",
 }};
+inline constexpr char kLinuxOptionalScope[] = "landlock_scope";
 inline constexpr std::array<const char*, 4> kMacosMechanisms = {{
     "seatbelt",
     "parent_death_watch",

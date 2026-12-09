@@ -5,6 +5,7 @@
 /// @brief 上限付き汎用キャッシュ（FIFO / LRU・Qt 非依存ヘッダオンリー）
 
 #include <cstddef>
+#include <functional>
 #include <list>
 #include <unordered_map>
 #include <utility>
@@ -21,7 +22,7 @@ enum class CacheEvictionPolicy {
  * - std::unordered_map のノード安定性を利用し、順序リストにはキーへのポインタのみを保持する。
  * - ポインタ参照を維持するためコピー禁止・ムーブ許可。
  */
-template <typename K, typename V, CacheEvictionPolicy Policy = CacheEvictionPolicy::Lru>
+template <typename K, typename V, CacheEvictionPolicy Policy = CacheEvictionPolicy::Lru, typename Hash = std::hash<K>>
 class BoundedCache
 {
 public:
@@ -144,7 +145,7 @@ private:
         }
     }
 
-    std::unordered_map<K, Entry> m_entries;
+    std::unordered_map<K, Entry, Hash> m_entries;
     mutable std::list<const K*> m_order;
     std::size_t m_maxEntries = 0;
 };

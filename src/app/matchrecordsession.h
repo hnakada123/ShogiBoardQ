@@ -14,7 +14,6 @@ class GameChannels;
 class KifuDocument;
 class KifuFileController;
 class LiveGameSession;
-class NyugyokuDeclarationHandler;
 class PendingDocumentEditors;
 class QWidget;
 class SessionResetCoordinator;
@@ -41,8 +40,7 @@ public:
         LiveGameSession* liveSession = nullptr;             ///< 対局の手順の書き先（必須）
         KifuDocument* document = nullptr;                   ///< 棋譜の文書（必須）
         KifuFileController* kifuFileController = nullptr;   ///< 終局時の自動保存
-        QWidget* parentWidget = nullptr;                    ///< 投了時の案内ダイアログの親
-        NyugyokuDeclarationHandler* nyugyoku = nullptr;     ///< 利用者の入玉宣言
+        QWidget* parentWidget = nullptr;                    ///< 投了・入玉宣言の案内ダイアログの親
         const PendingDocumentEditors* pendingEditors = nullptr;  ///< 対局開始前に未確定の画面入力を確定する
     };
 

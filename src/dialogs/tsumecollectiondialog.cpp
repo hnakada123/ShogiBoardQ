@@ -14,9 +14,11 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
+#include <QMetaObject>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -27,11 +29,6 @@
 #include <algorithm>
 #include <memory>
 #include <utility>
-
-namespace {
-/// 読み終えた局面集を、開いているダイアログが閉じるのを待って入れ替えるときの確かめ直しの間隔
-constexpr int kDeferredLoadRetryMs = 200;
-} // namespace
 
 TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     : AppDialog(parent)
@@ -198,18 +195,56 @@ void TsumeCollectionDialog::openFile()
 {
     const auto path = QFileDialog::getOpenFileName(this, tr("詰将棋の局面集を開く"), m_session->filePath(),
                                                    PositionCollectionFile::fileFilter());
-    if (!path.isEmpty()) loadFileAsync(path, 0);
+    if (!path.isEmpty()) {
+        loadFileAsync(path, 0);
+        return;
+    }
+    flushDeferredLoad();
 }
 
 void TsumeCollectionDialog::cancelPendingLoad()
 {
+    m_deferredLoadPending = false;
+    clearBlockingModal();
     m_loadRunner.cancel();
+}
+
+void TsumeCollectionDialog::clearBlockingModal()
+{
+    if (m_blockingModal) {
+        m_blockingModal->removeEventFilter(this);
+        m_blockingModal.clear();
+    }
+}
+
+void TsumeCollectionDialog::watchBlockingModal(QWidget* modal)
+{
+    if (!modal || modal == this || modal == m_blockingModal) return;
+    clearBlockingModal();
+    m_blockingModal = modal;
+    m_blockingModal->installEventFilter(this);
+}
+
+bool TsumeCollectionDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_blockingModal) {
+        const QEvent::Type type = event->type();
+        if (type == QEvent::Hide || type == QEvent::Close || type == QEvent::DeferredDelete) {
+            clearBlockingModal();
+            if (m_deferredLoadPending) {
+                QMetaObject::invokeMethod(this, &TsumeCollectionDialog::flushDeferredLoad, Qt::QueuedConnection);
+            }
+        }
+    }
+    return AppDialog::eventFilter(watched, event);
 }
 
 void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
 {
     // 読込開始時に旧解析を即停止し、前の読み込みをやめさせ、世代番号を進めて古い非同期結果を破棄する
     m_session->cancelEvaluation();
+    m_deferredLoadPending = false;
+    clearBlockingModal();
     m_pendingLoadPath = path;
     m_pendingRestorePage = restorePage;
     m_loadRunner.start(
@@ -227,20 +262,30 @@ void TsumeCollectionDialog::loadFileAsync(const QString& path, int restorePage)
 void TsumeCollectionDialog::onAsyncFileLoaded()
 {
     if (!m_loadRunner.isReady()) return;
+    m_deferredLoadPending = true;
+    flushDeferredLoad();
+}
+
+bool TsumeCollectionDialog::flushDeferredLoad()
+{
+    if (!m_deferredLoadPending || !m_loadRunner.isReady()) return false;
     // 対局・確認・ファイルの選択などのダイアログを開いている間は局面集を入れ替えない。開いたときの局面集への
     // 操作（履歴の初期化・次の問題）が、入れ替えた後の局面集に効いてしまう。閉じてから入れ替える
-    const QWidget* modal = QApplication::activeModalWidget();
+    QWidget* modal = QApplication::activeModalWidget();
     if (m_playing || (modal && modal != this)) {
-        QTimer::singleShot(kDeferredLoadRetryMs, this, &TsumeCollectionDialog::onAsyncFileLoaded);
-        return;
+        if (modal && modal != this) watchBlockingModal(modal);
+        return false;
     }
+    m_deferredLoadPending = false;
+    clearBlockingModal();
     const std::optional<TsumeCollectionSession::ReadFile> read = m_loadRunner.takeResult();
-    if (!read) return;
+    if (!read) return false;
     const QString path = m_pendingLoadPath;
     const int restorePage = m_pendingRestorePage;
     if (applyLoadedFile(path, *read) && restorePage > 1) {
         m_pagination->setPage(restorePage);
     }
+    return true;
 }
 
 bool TsumeCollectionDialog::loadFile(const QString& path)
@@ -295,13 +340,15 @@ void TsumeCollectionDialog::resetProgress(bool allCollections)
         ? tr("過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。\nこの操作は取り消せません。初期化しますか？")
         : tr("「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。\n表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。\n同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。\nこの操作は取り消せません。初期化しますか？").arg(QFileInfo(m_session->filePath()).fileName());
     if (!DialogUtils::confirmAction(this, tr("履歴の初期化"), message, tr("初期化する"), QMessageBox::Warning)) {
+        flushDeferredLoad();
         return;
     }
     if (!m_session->resetProgress(allCollections)) {
         DialogUtils::warning(this, tr("履歴の初期化"), tr("履歴を初期化できませんでした。\n%1").arg(m_session->repository()->error()));
+        flushDeferredLoad();
         return;
     }
-    rebuildPage();
+    if (!flushDeferredLoad()) rebuildPage();
 }
 
 void TsumeCollectionDialog::filterChanged()
@@ -406,11 +453,13 @@ void TsumeCollectionDialog::startProblem()
         m_play = nullptr;
     }
     m_playing = false;
-    m_session->forgetResults(m_played);
-    m_session->refreshProgress();
     m_session->setPaused(false);
-    refreshPageAfterPlay();
-    m_scroll->verticalScrollBar()->setValue(scroll);
+    if (!flushDeferredLoad()) {
+        m_session->forgetResults(m_played);
+        m_session->refreshProgress();
+        refreshPageAfterPlay();
+        m_scroll->verticalScrollBar()->setValue(scroll);
+    }
     raise();
     activateWindow();
 }

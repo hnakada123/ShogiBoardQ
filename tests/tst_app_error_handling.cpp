@@ -113,8 +113,15 @@ private slots:
         const QString body = bodyText(lines, range.first, range.second);
         QVERIFY2(body.contains(QStringLiteral("if (m_shutdownDone) return;")),
                  "shutdown must return on the second call");
-        QVERIFY2(body.contains(QStringLiteral("if (m_c.match.engines)")),
-                 "shutdown should check the engine seats before stopping the engines");
+        QVERIFY2(body.contains(QStringLiteral("if (m_match) m_match->shutdown();")),
+                 "shutdown should delegate engine/match shutdown to MatchModule");
+
+        const QStringList matchLines = readSourceLines(QStringLiteral("src/app/modules/matchmodule.cpp"));
+        const auto matchRange = findFunctionBody(matchLines, QStringLiteral("MatchModule::shutdown()"));
+        QVERIFY2(matchRange.first >= 0, "MatchModule::shutdown() function not found");
+        const QString matchBody = bodyText(matchLines, matchRange.first, matchRange.second);
+        QVERIFY2(matchBody.contains(QStringLiteral("if (m_engines)")),
+                 "MatchModule::shutdown should check the engine seats before stopping the engines");
 
         const QString header = readSourceFile(QStringLiteral("src/app/mainwindowcomposer.h"));
         QVERIFY2(header.contains(QStringLiteral("bool m_shutdownDone = false;")),

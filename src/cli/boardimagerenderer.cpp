@@ -3,18 +3,20 @@
 
 #include "boardimagerenderer.h"
 
+#include "boardappearance.h"
+#include "boardgeometry.h"
+#include "boardrenderer.h"
 #include "boardsquaresize.h"
+#include "boardstaticlayer.h"
 #include "imagefilewriter.h"
+#include "sfenutils.h"
 #include "sfenvalidator.h"
-#include "shogiboard.h"
-#include "shogiview.h"
-#include "shogiviewhighlighting.h"
 #include "usimove.h"
 
 #include <QApplication>
 #include <QColor>
+#include <QGuiApplication>
 
-#include <memory>
 #include <optional>
 
 QImage BoardImageRenderer::render(const QString& sfen, const Options& options, Failure* failure)
@@ -45,27 +47,39 @@ QImage BoardImageRenderer::render(const QString& sfen, const Options& options, F
         }
     }
 
-    ShogiBoard board;
-    board.setSfen(validation.normalizedSfen);
-
-    ShogiView view;
-    view.setFlipMode(options.flip);
-    view.chrome()->setClockEnabled(false);
-    view.chrome()->card(Turn::Black)->setName(options.blackName);
-    view.chrome()->card(Turn::White)->setName(options.whiteName);
-    view.setSquareSize(options.squareSize);
-    view.setBoard(&board);
-    view.resize(view.sizeHint());
-
-    if (lastMove) {
-        view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveTo, {QPoint(lastMove->to.file, lastMove->to.rank)});
-        // 駒打ちは移動元を強調しない
-        if (!lastMove->isDrop())
-            view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveFrom,
-                                               {QPoint(lastMove->from.file, lastMove->from.rank)});
+    const std::optional<Position> parsed = SfenUtils::positionFromSfenLike(validation.normalizedSfen);
+    if (!parsed) {
+        return fail(ErrorKind::InvalidArgument, QStringLiteral("Invalid SFEN: %1").arg(sfen));
     }
 
-    QImage image = view.toImage();
+    BoardGeometry::Params params;
+    params.squareSize = options.squareSize;
+    params.flipped = options.flip;
+    params.font = QGuiApplication::font();
+
+    BoardRenderState state;
+    state.position = *parsed;
+    state.geometry = BoardGeometry(params);
+    state.colors = BoardAppearance::instance().colors();
+    state.visuals = BoardAppearance::instance().visuals();
+    state.baseFont = params.font;
+    state.cards.enabled = true;
+    state.cards.showClocks = false;
+    state.cards.showTurnBadge = true;
+    state.cards.activeSide = parsed->sideToMove();
+    state.cards.blackName = options.blackName;
+    state.cards.whiteName = options.whiteName;
+
+    if (lastMove) {
+        state.highlights.append({BoardHighlightLayer::LastMoveTo, {BoardLocation::board(lastMove->to)}, 1.0});
+        // 駒打ちは移動元を強調しない
+        if (!lastMove->isDrop()) {
+            state.highlights.append({BoardHighlightLayer::LastMoveFrom, {BoardLocation::board(lastMove->from)}, 1.0});
+        }
+    }
+
+    BoardStaticLayer staticLayer;
+    QImage image = BoardRenderer::renderToImage(state, staticLayer);
     if (image.isNull()) return fail(ErrorKind::RenderError, QStringLiteral("Rendering produced an empty image"));
     return image;
 }

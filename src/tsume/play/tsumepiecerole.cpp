@@ -4,8 +4,8 @@
 #include "tsumepiecerole.h"
 
 #include "position.h"
-#include "shogiposition.h"
 #include "tsumematecache.h"
+#include "tsumepositionops.h"
 
 #include <QMap>
 
@@ -23,12 +23,7 @@ bool readPosition(const QString& sfen, shogi::Position* out)
 /// 局面 position で手 usi を指す（合法手でなければ false。局面は変えない）
 bool playMove(shogi::Position& position, const QString& usi)
 {
-    const std::string text = usi.toStdString();
-    for (const auto& move : position.generate_legal_moves()) {
-        if (position.move_to_usi(move) != text) continue;
-        return position.do_move(move);
-    }
-    return false;
+    return TsumePositionOps::tryApplyUsiMove(position, usi);
 }
 
 /// 局面 sfen の合法手と、指した後の局面
@@ -48,19 +43,26 @@ QMap<QString, QString> legalReplies(const QString& sfen)
 }
 
 /// 駒を除いた局面（攻め方の手番）。toHand なら玉方の持駒にする（成駒は元の駒）
-TsumePieceRole::Removal makeRemoval(const Position& start, BoardSquare square, bool toHand)
+TsumePieceRole::Removal makeRemoval(const shogi::Position& start, int sq, bool toHand)
 {
     TsumePieceRole::Removal removal;
-    const Piece piece = start.pieceAt(square);
-    if (piece == Piece::None || (toHand && pieceKind(piece) == PieceKind::King)) return removal;
-    Position edited = start;
-    edited.setPieceAt(square, Piece::None);
-    if (toHand) edited.addToHand(makePiece(opponent(start.sideToMove()), demotedKind(pieceKind(piece))));
+    if (sq < 0 || sq >= shogi::kSquareCount) return removal;
+    const int encoded = start.piece_at(sq);
+    if (shogi::is_empty(encoded)) return removal;
+    const shogi::PieceType pt = shogi::piece_type(encoded);
+    if (toHand && pt == shogi::PieceType::King) return removal;
+    shogi::Position edited = start;
+    edited.set_piece(sq, shogi::Color::Black, shogi::PieceType::Empty);
+    if (toHand) {
+        const shogi::Color defender = shogi::opposite(start.side_to_move());
+        const shogi::PieceType base = shogi::unpromote(pt);
+        if (!edited.set_hand_count(defender, base, edited.hand_count(defender, base) + 1)) {
+            return removal;
+        }
+    }
     removal.applicable = true;
-    removal.sfen = edited.toSfen();
-    shogi::Position position;
-    removal.exposesKing = !readPosition(removal.sfen, &position)
-        || position.is_in_check(shogi::opposite(position.side_to_move()));
+    removal.sfen = QString::fromStdString(edited.to_sfen());
+    removal.exposesKing = edited.is_in_check(shogi::opposite(edited.side_to_move()));
     return removal;
 }
 
@@ -139,15 +141,16 @@ std::optional<BoardSquare> TsumePieceRole::originOf(const QStringList& moves, in
 bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution, BoardSquare square, int milliseconds)
 {
     cancel();
-    const std::optional<Position> start = Position::fromSfen(startSfen);
-    if (!start || !square.isValid() || solution.isEmpty()) return false;
-    const Piece piece = start->pieceAt(square);
-    const Turn defender = opponent(start->sideToMove());
+    shogi::Position start;
+    if (!readPosition(startSfen, &start) || !square.isValid() || solution.isEmpty()) return false;
+    const int sq = TsumePositionOps::toHayanagiSquare(square);
+    const int encoded = start.piece_at(sq);
+    const Piece piece = TsumePositionOps::fromHayanagiPiece(encoded);
+    const Turn defender = start.side_to_move() == shogi::Color::Black ? Turn::White : Turn::Black;
     if (piece == Piece::None || piece == makePiece(defender, PieceKind::King)) return false;
 
     // 正解手順の局面
-    shogi::Position position;
-    if (!readPosition(startSfen, &position)) return false;
+    shogi::Position position = start;
     QStringList positions{QString::fromStdString(position.to_sfen())};
     for (const QString& move : solution) {
         if (!playMove(position, move)) return false;
@@ -170,8 +173,8 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
             break;
         }
     }
-    m_report.toDefenderHand = makeRemoval(*start, square, true);
-    m_report.removed = makeRemoval(*start, square, false);
+    m_report.toDefenderHand = makeRemoval(start, sq, true);
+    m_report.removed = makeRemoval(start, sq, false);
 
     m_milliseconds = milliseconds;
     m_originalPositions = positions;

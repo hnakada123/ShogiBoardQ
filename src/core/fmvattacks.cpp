@@ -112,13 +112,19 @@ Bitboard81 stepAttackersTo(const EnginePosition& pos, Square sq, Turn attacker) 
 }
 
 template<bool StopAfterFirst>
-Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Turn attacker) noexcept
+Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Turn attacker,
+                            const Bitboard81& occupied, Square ignoreSq) noexcept
 {
     if (sq >= kSquareNb || turnIndex(attacker) >= 2) {
         return {};
     }
 
-    Bitboard81 result = stepAttackersTo(pos, sq, attacker);
+    Bitboard81 ignoreMask = ~Bitboard81{};
+    if (ignoreSq < kSquareNb) {
+        ignoreMask.clear(ignoreSq);
+    }
+
+    Bitboard81 result = stepAttackersTo(pos, sq, attacker) & ignoreMask;
     if constexpr (StopAfterFirst) {
         if (result.any()) {
             return result;
@@ -126,17 +132,18 @@ Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Turn attacker)
     }
 
     const auto& pieces = pos.pieceOcc[turnIndex(attacker)];
-    Bitboard81 sliders = (kAttackTables.rook[sq]
-                          & (pieces[static_cast<std::size_t>(PieceKind::Rook)]
-                             | pieces[static_cast<std::size_t>(PieceKind::Dragon)]))
-                         | (kAttackTables.bishop[sq]
-                            & (pieces[static_cast<std::size_t>(PieceKind::Bishop)]
-                               | pieces[static_cast<std::size_t>(PieceKind::Horse)]))
-                         | (kAttackTables.lance[turnIndex(opponent(attacker))][sq]
-                            & pieces[static_cast<std::size_t>(PieceKind::Lance)]);
+    Bitboard81 sliders = ((kAttackTables.rook[sq]
+                           & (pieces[static_cast<std::size_t>(PieceKind::Rook)]
+                              | pieces[static_cast<std::size_t>(PieceKind::Dragon)]))
+                          | (kAttackTables.bishop[sq]
+                             & (pieces[static_cast<std::size_t>(PieceKind::Bishop)]
+                                | pieces[static_cast<std::size_t>(PieceKind::Horse)]))
+                          | (kAttackTables.lance[turnIndex(opponent(attacker))][sq]
+                             & pieces[static_cast<std::size_t>(PieceKind::Lance)]))
+                         & ignoreMask;
     while (sliders.any()) {
         const Square from = sliders.popFirst();
-        if ((kAttackTables.between[sq][from] & pos.occupied).none()) {
+        if ((kAttackTables.between[sq][from] & occupied).none()) {
             result.set(from);
             if constexpr (StopAfterFirst) {
                 return result;
@@ -146,20 +153,8 @@ Bitboard81 collectAttackers(const EnginePosition& pos, Square sq, Turn attacker)
     return result;
 }
 
-} // namespace
-
-Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Turn attacker) noexcept
-{
-    return collectAttackers<false>(pos, sq, attacker);
-}
-
-bool isSquareAttacked(const EnginePosition& pos, Square sq, Turn attacker) noexcept
-{
-    return collectAttackers<true>(pos, sq, attacker).any();
-}
-
-bool pieceAttacksSquare(const EnginePosition& pos, Turn side, PieceKind piece,
-                        Square from, Square to) noexcept
+bool pieceAttacksSquareImpl(Turn side, PieceKind piece, Square from, Square to,
+                            const Bitboard81* occupied) noexcept
 {
     if (from >= kSquareNb || to >= kSquareNb || turnIndex(side) >= 2) {
         return false;
@@ -203,7 +198,93 @@ bool pieceAttacksSquare(const EnginePosition& pos, Turn side, PieceKind piece,
     default:
         return false;
     }
-    return rays.test(to) && (kAttackTables.between[from][to] & pos.occupied).none();
+    if (!rays.test(to)) {
+        return false;
+    }
+    return occupied == nullptr || (kAttackTables.between[from][to] & *occupied).none();
+}
+
+} // namespace
+
+Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Turn attacker) noexcept
+{
+    return collectAttackers<false>(pos, sq, attacker, pos.occupied, kInvalidSquare);
+}
+
+Bitboard81 attackersTo(const EnginePosition& pos, Square sq, Turn attacker,
+                       const Bitboard81& occupied, Square ignoreSq) noexcept
+{
+    return collectAttackers<false>(pos, sq, attacker, occupied, ignoreSq);
+}
+
+bool isSquareAttacked(const EnginePosition& pos, Square sq, Turn attacker) noexcept
+{
+    return collectAttackers<true>(pos, sq, attacker, pos.occupied, kInvalidSquare).any();
+}
+
+bool isSquareAttacked(const EnginePosition& pos, Square sq, Turn attacker,
+                      const Bitboard81& occupied, Square ignoreSq) noexcept
+{
+    return collectAttackers<true>(pos, sq, attacker, occupied, ignoreSq).any();
+}
+
+bool pieceAttacksSquare(const EnginePosition& pos, Turn side, PieceKind piece,
+                        Square from, Square to) noexcept
+{
+    return pieceAttacksSquareImpl(side, piece, from, to, &pos.occupied);
+}
+
+bool pieceAttacksSquareUnblocked(Turn side, PieceKind piece,
+                                 Square from, Square to) noexcept
+{
+    return pieceAttacksSquareImpl(side, piece, from, to, nullptr);
+}
+
+Bitboard81 kingStepTargets(Square sq) noexcept
+{
+    if (sq >= kSquareNb) {
+        return {};
+    }
+    return kAttackTables.step[0][sq][KingStep];
+}
+
+Bitboard81 betweenSquares(Square a, Square b) noexcept
+{
+    if (a >= kSquareNb || b >= kSquareNb) {
+        return {};
+    }
+    return kAttackTables.between[a][b];
+}
+
+Bitboard81 pinnedPieces(const EnginePosition& pos, Turn side) noexcept
+{
+    const std::size_t ci = turnIndex(side);
+    if (ci >= 2) {
+        return {};
+    }
+    const Square king = pos.kingSq[ci];
+    if (king == kInvalidSquare) {
+        return {};
+    }
+
+    const auto& oppPieces = pos.pieceOcc[turnIndex(opponent(side))];
+    Bitboard81 snipers = (kAttackTables.rook[king]
+                          & (oppPieces[static_cast<std::size_t>(PieceKind::Rook)]
+                             | oppPieces[static_cast<std::size_t>(PieceKind::Dragon)]))
+                         | (kAttackTables.bishop[king]
+                            & (oppPieces[static_cast<std::size_t>(PieceKind::Bishop)]
+                               | oppPieces[static_cast<std::size_t>(PieceKind::Horse)]))
+                         | (kAttackTables.lance[ci][king]
+                            & oppPieces[static_cast<std::size_t>(PieceKind::Lance)]);
+    Bitboard81 pinned;
+    while (snipers.any()) {
+        const Square sniper = snipers.popFirst();
+        const Bitboard81 between = kAttackTables.between[king][sniper] & pos.occupied;
+        if (between.count() == 1) {
+            pinned |= (between & pos.colorOcc[ci]);
+        }
+    }
+    return pinned;
 }
 
 } // namespace fmv

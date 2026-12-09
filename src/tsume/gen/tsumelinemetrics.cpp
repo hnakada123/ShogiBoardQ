@@ -61,25 +61,11 @@ bool isCapturedPromotionZeroMode(const shogi::Position& pos, const QString& move
                                  int fromSq, int toSq, const QStringList& pv, int plyIndex)
 {
     if (parsed.isDrop() || fromSq < 0 || plyIndex + 1 >= pv.size()) return false;
-    const int piece = pos.piece_at(fromSq);
-    if (piece <= 0) return false;
-    const PieceType pt = shogi::piece_type(piece);
-    if (!TsumePositionOps::canPromoteMove(Color::Black, pt, fromSq, toSq)) return false;
-    if (shogi::must_promote(pt, Color::Black, shogi::square_row(toSq))) return false;
-
     const std::optional<UsiMove> nextParsed = UsiMove::parse(pv.at(plyIndex + 1));
     if (!nextParsed || nextParsed->isDrop()) return false;
-    const int nextToSq = shogi::make_square(nextParsed->to.rank - 1, 9 - nextParsed->to.file);
-    if (nextToSq != toSq) return false;
-
-    std::string altUsi = moveStr.toStdString();
-    if (parsed.promote) {
-        if (!altUsi.empty() && altUsi.back() == '+') altUsi.pop_back();
-    } else {
-        altUsi.push_back('+');
-    }
-    shogi::Position altPos = pos;
-    return altPos.apply_usi_move(altUsi) && altPos.is_in_check(Color::White);
+    if (TsumePositionOps::toHayanagiSquare(nextParsed->to) != toSq) return false;
+    const std::optional<shogi::Move> move = TsumePositionOps::parseUsiMove(pos, moveStr);
+    return move && TsumePositionOps::isAlternatePromotionCheck(pos, *move);
 }
 
 /// scripts/tsume_diversity.py の canonical() と厳密に同一順序を持つ整数タプル表現
@@ -405,7 +391,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
             }
         }
 
-        if (!pos.apply_usi_move(moveStr.toStdString())) return std::nullopt;
+        if (!TsumePositionOps::tryApplyUsiMove(pos, moveStr)) return std::nullopt;
 
         if (isAttack) {
             if (!pos.is_in_check(Color::White)) return std::nullopt;
@@ -616,7 +602,7 @@ QStringList diversityKeys(const QString& sfen, const QStringList& pv)
 
     if (n >= 9) {
         shogi::Position after2 = pos;
-        if (after2.apply_usi_move(pv.at(0).toStdString()) && after2.apply_usi_move(pv.at(1).toStdString())) {
+        if (TsumePositionOps::tryApplyUsiMove(after2, pv.at(0)) && TsumePositionOps::tryApplyUsiMove(after2, pv.at(1))) {
             const int k2 = after2.find_king(Color::White);
             if (k2 >= 0) {
                 const int k2f = 9 - shogi::square_col(k2);

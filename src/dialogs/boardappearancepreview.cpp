@@ -1,25 +1,24 @@
 #include "boardappearancepreview.h"
+
 #include "boardappearance.h"
-#include "boardviewerwidget.h"
-#include "shogiboard.h"
-#include "shogiview.h"
+#include "boardgeometry.h"
+#include "boardrenderer.h"
 #include "sfenutils.h"
 
 #include <QPainter>
 
+namespace {
+constexpr int kPreviewSquareSize = 70;
+} // namespace
+
 BoardAppearancePreview::BoardAppearancePreview(QWidget* parent)
-    : QWidget(parent), m_viewer(new BoardViewerWidget(BoardViewerWidget::NoFeatures,
-                                                      BoardViewerWidget::ButtonLabels::Symbols, nullptr, this))
+    : QWidget(parent)
 {
     setObjectName(QStringLiteral("appearancePreview"));
     setAccessibleName(tr("選択した組み合わせのプレビュー"));
     setMinimumSize(300, 280);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    m_viewer->hide();
-    m_viewer->view()->setSquareSize(70);
-    m_viewer->view()->setBoard(m_viewer->board());
-    m_viewer->view()->chrome()->setClockEnabled(true);
-    // ShogiView の更新後に画像を取得する（同じ通知先への接続順を維持）。
+
     connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged, this, &BoardAppearancePreview::refresh);
     connect(&BoardAppearance::instance(), &BoardAppearance::visualsChanged, this, &BoardAppearancePreview::refresh);
     connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged, this, &BoardAppearancePreview::refresh);
@@ -33,23 +32,43 @@ QSize BoardAppearancePreview::sizeHint() const
 
 void BoardAppearancePreview::setPosition(int index)
 {
-    if (index == 0) m_viewer->board()->setSfen(SfenUtils::hirateSfen());
-    else m_viewer->board()->setSfen(QStringLiteral("4k4/9/3+r+b+s+n+l+p/9/9/9/+P+L+N+S+B+R3/9/4K4 b 2GSNL8P2gsnl8p 1"));
-    m_viewer->view()->chrome()->card(Turn::Black)->setClockText(QStringLiteral("09:58"));
-    m_viewer->view()->chrome()->card(Turn::White)->setClockText(QStringLiteral("10:00"));
-    m_viewer->view()->resize(m_viewer->view()->sizeHint());
+    const QString sfen = (index == 0)
+        ? SfenUtils::hirateSfen()
+        : QStringLiteral("4k4/9/3+r+b+s+n+l+p/9/9/9/+P+L+N+S+B+R3/9/4K4 b 2GSNL8P2gsnl8p 1");
+    m_position = SfenUtils::positionFromSfenLike(sfen).value_or(Position{});
     refresh();
 }
 
 void BoardAppearancePreview::setFlipped(bool flipped)
 {
-    m_viewer->view()->setFlipMode(flipped);
+    if (m_flipped == flipped) return;
+    m_flipped = flipped;
     refresh();
 }
 
 void BoardAppearancePreview::refresh()
 {
-    m_image = m_viewer->view()->toImage();
+    BoardGeometry::Params params;
+    params.squareSize = kPreviewSquareSize;
+    params.flipped = m_flipped;
+    params.font = font();
+
+    BoardRenderState state;
+    state.position = m_position;
+    state.geometry = BoardGeometry(params);
+    state.colors = BoardAppearance::instance().colors();
+    state.visuals = BoardAppearance::instance().visuals();
+    state.baseFont = font();
+    state.cards.enabled = true;
+    state.cards.showClocks = true;
+    state.cards.showTurnBadge = true;
+    state.cards.activeSide = m_position.sideToMove();
+    state.cards.blackName = tr("先手");
+    state.cards.whiteName = tr("後手");
+    state.cards.blackClock = QStringLiteral("09:58");
+    state.cards.whiteClock = QStringLiteral("10:00");
+
+    m_image = BoardRenderer::renderToImage(state, m_staticLayer);
     update();
 }
 

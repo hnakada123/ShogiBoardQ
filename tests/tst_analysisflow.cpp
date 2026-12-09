@@ -747,7 +747,7 @@ private slots:
         QCOMPARE(h.nav.currentPly(), 2);
 
         auto* view = h.resultsPanel.view();
-        const QModelIndex board = h.analysisModel.index(0, KifuAnalysisListModel::BoardColumn);
+        const QModelIndex board = view->model()->index(0, KifuAnalysisListModel::BoardColumn);
         view->scrollTo(board);
         QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->visualRect(board).center());
         auto* dialog = h.resultsPanel.findChild<PvBoardDialog*>();
@@ -817,7 +817,7 @@ private slots:
         QCOMPARE(changed.count(), 2);
 
         // 解析結果から棋譜・グラフへの移動も維持する。
-        view->setCurrentIndex(h.analysisModel.index(0, 0));
+        view->setCurrentIndex(view->model()->index(0, 0));
         QCOMPARE(h.nav.currentPly(), startPly);
         QCOMPARE(h.evalChart.currentPly(), startPly);
         QCOMPARE(selected.count(), 1);
@@ -902,7 +902,7 @@ private slots:
         QVERIFY(h.tree.moveChild(branch, 0));
         QCOMPARE(h.evalGraph.series()->analysisLineName(), QStringLiteral("本譜"));
         h.navController.goToPlyOnLine(h.lineEnd(1), 2);   // 元の本譜（今は1番）へ
-        h.resultsPanel.view()->setCurrentIndex(h.analysisModel.index(2, 0));
+        h.resultsPanel.view()->setCurrentIndex(h.resultsPanel.view()->model()->index(2, 0));
         QCOMPARE(h.nav.currentNode(), branch);
         h.navController.goToPlyOnLine(h.lineEnd(1), 2);
         emit h.evalChart.analysisPlyClicked(h.evalGraph.series()->analysisLineEnd(), 1);

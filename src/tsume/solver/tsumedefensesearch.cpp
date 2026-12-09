@@ -3,6 +3,7 @@
 
 #include "tsumedefensesearch.h"
 
+#include "tsumecomputescheduler.h"
 #include "tsumeparallelproofsearch.h"
 #include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
@@ -30,11 +31,11 @@ Outcome runExactDefense(shogi::Position position, shogi::Color attacker, int rem
     return Outcome{result, false, false};
 }
 
-Outcome runProofDefense(shogi::Position position, shogi::Color attacker, int maxPlies,
-                        int timeLimitMs, const std::atomic_bool& stop)
+Outcome runProofDefense(std::shared_ptr<TsumeParallelProofSearch> pool, shogi::Position position,
+                        shogi::Color attacker, int maxPlies, int timeLimitMs, const std::atomic_bool& stop)
 {
-    const auto pool = TsumeParallelProofSearch::acquireSharedPool();
-    const TsumeParallelProofSearch::Result proof = pool->solve(position, attacker, maxPlies, timeLimitMs, stop);
+    const TsumeParallelProofSearch::Result proof =
+        TsumeComputeScheduler::runProofOn(*pool, position, attacker, maxPlies, timeLimitMs, false, stop);
 
     using Status = TsumeParallelProofSearch::Status;
     shogi::TsumeResult result;
@@ -84,12 +85,13 @@ void TsumeDefenseSearch::start(const shogi::Position& position, shogi::Color att
     const bool exactLimitConcludes = TsumeSearchLimits::iterativeLimitIsConclusive(remainingPlies);
     const int maxPlies = std::max(remainingPlies, 0);
 
+    const auto proofPool = TsumeComputeScheduler::shared()->proofPool();
     auto exactTask = [position, attacker, remainingPlies, exactLimitConcludes](int limitMs,
                                                                                const std::atomic_bool& stop) {
         return runExactDefense(position, attacker, remainingPlies, exactLimitConcludes, limitMs, stop);
     };
-    auto proofTask = [position, attacker, maxPlies](int limitMs, const std::atomic_bool& stop) {
-        return runProofDefense(position, attacker, maxPlies, limitMs, stop);
+    auto proofTask = [proofPool, position, attacker, maxPlies](int limitMs, const std::atomic_bool& stop) {
+        return runProofDefense(proofPool, position, attacker, maxPlies, limitMs, stop);
     };
 
     shogi::TsumeResult timeoutFallback;

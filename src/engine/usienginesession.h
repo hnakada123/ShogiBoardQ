@@ -86,8 +86,8 @@ public:
     void cancelSearch();
     /// 探索・初期化の結果を待つのをやめる（遅れて届いた結果は知らせない）
     void cancelCurrentOperation();
-    /// 先読み中に予想が当たったときに ponderhit を送る
-    bool sendPonderHit();
+    /// 先読み中に予想が当たったときに ponderhit を送る（replyTimeoutMs > 0 で応答期限タイマーを張る）
+    bool sendPonderHit(int replyTimeoutMs = 0);
     /// Ready 状態から isready を送り readyok を待つ（成否は readySynced(bool)）
     bool requestReadySync(int timeoutMs = 3000);
     /// タイムアウト後にプロセスを生かしたままソフト復旧する（成否は recoveryFinished(bool)）
@@ -105,6 +105,7 @@ public:
     {
         m_launchFailurePending = false;
         m_recoveryFailurePending = false;
+        m_pendingInit = {};
         m_phaseTimer.stop();
         m_machine.forceReadyForTesting();
     }
@@ -146,6 +147,13 @@ private slots:
     void reportRecoveryFailure();
 
 private:
+    /// 初期化中に依頼された操作（状態機械の外側で保持し、ready 時に消化する）
+    struct PendingInitOps {
+        QList<QPair<QString, QString>> options;
+        QStringList consoleCommands;
+        std::optional<UsiQueuedSearch> search;
+    };
+
     void launch(const QString& enginePath, bool probeOnly);
     void executeEffects(UsiEffects effects);
     void executeEffect(UsiEffect&& effect, const QPointer<UsiEngineSession>& guard);
@@ -153,6 +161,7 @@ private:
 
     EngineProcessManager* m_process = nullptr; ///< QObject parent 所有
     UsiProtocolMachine m_machine;
+    PendingInitOps m_pendingInit;
     QTimer m_phaseTimer;
     QElapsedTimer m_clock;
     int m_initializationTimeoutMs = 5000;

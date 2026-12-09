@@ -20,6 +20,12 @@ class AutomationSelectorRegistry : public QObject
     Q_OBJECT
 
 public:
+    explicit AutomationSelectorRegistry(QObject* parent = nullptr);
+    ~AutomationSelectorRegistry() override = default;
+    AutomationSelectorRegistry(const AutomationSelectorRegistry&) = delete;
+    AutomationSelectorRegistry& operator=(const AutomationSelectorRegistry&) = delete;
+
+    /// コンテキスト未指定時・単体テスト向けのフォールバック用既定インスタンス
     static AutomationSelectorRegistry& instance();
 
     /// 文字列が本レジストリのセレクタ形式（@widget-...）かどうかを返す
@@ -38,11 +44,6 @@ private slots:
     void onObjectDestroyed(QObject* object);
 
 private:
-    AutomationSelectorRegistry() = default;
-    ~AutomationSelectorRegistry() override = default;
-    AutomationSelectorRegistry(const AutomationSelectorRegistry&) = delete;
-    AutomationSelectorRegistry& operator=(const AutomationSelectorRegistry&) = delete;
-
     QHash<const QObject*, QString> m_objectToId;
     QHash<QString, QObject*> m_idToObject;
     quint64 m_nextId = 0;

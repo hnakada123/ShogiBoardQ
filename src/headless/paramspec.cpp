@@ -224,6 +224,36 @@ ParamSpec any(const QString& name, const QString& description)
     return make(name, Type::Any, description);
 }
 
+QJsonObject outField(const QString& type, const QString& description)
+{
+    QJsonObject obj{{QStringLiteral("type"), type}};
+    if (!description.isEmpty()) obj[QStringLiteral("description")] = description;
+    return obj;
+}
+
+QJsonObject outEnum(const QStringList& values, const QString& description)
+{
+    QJsonObject obj{{QStringLiteral("type"), QStringLiteral("string")},
+                    {QStringLiteral("enum"), QJsonArray::fromStringList(values)}};
+    if (!description.isEmpty()) obj[QStringLiteral("description")] = description;
+    return obj;
+}
+
+QJsonObject outArray(const QString& itemType)
+{
+    QJsonObject obj{{QStringLiteral("type"), QStringLiteral("array")}};
+    if (!itemType.isEmpty()) obj[QStringLiteral("items")] = QJsonObject{{QStringLiteral("type"), itemType}};
+    return obj;
+}
+
+QJsonObject outObject(const QJsonObject& properties, const QStringList& required)
+{
+    QJsonObject obj{{QStringLiteral("type"), QStringLiteral("object")},
+                    {QStringLiteral("properties"), properties}};
+    if (!required.isEmpty()) obj[QStringLiteral("required")] = QJsonArray::fromStringList(required);
+    return obj;
+}
+
 QString usiMovePattern()
 {
     return QStringLiteral("^(?:[1-9][a-i][1-9][a-i]\\+?|[PLNSGBR]\\*[1-9][a-i])$");
@@ -246,9 +276,20 @@ QJsonObject inputSchema(const OperationSpec& operation)
 
 QJsonObject toJson(const OperationSpec& operation)
 {
-    return {{QStringLiteral("name"), operation.name},
-            {QStringLiteral("summary"), operation.summary},
-            {QStringLiteral("input_schema"), inputSchema(operation)}};
+    QJsonObject obj{{QStringLiteral("name"), operation.name},
+                    {QStringLiteral("summary"), operation.summary},
+                    {QStringLiteral("input_schema"), inputSchema(operation)}};
+    if (!operation.outputSchema.isEmpty()) {
+        obj[QStringLiteral("output_schema")] = operation.outputSchema;
+    }
+    if (!operation.meta.isEmpty()) {
+        QJsonObject meta;
+        if (operation.meta.readOnly) meta[QStringLiteral("read_only")] = *operation.meta.readOnly;
+        if (operation.meta.queued) meta[QStringLiteral("queued")] = *operation.meta.queued;
+        if (operation.meta.unrestricted) meta[QStringLiteral("unrestricted")] = *operation.meta.unrestricted;
+        obj[QStringLiteral("metadata")] = meta;
+    }
+    return obj;
 }
 
 std::optional<QJsonObject> validate(const OperationSpec& operation, const QJsonObject& params, QString* error)

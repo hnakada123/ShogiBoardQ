@@ -5,6 +5,7 @@
 #include "automationcommands.h"
 #include "automationdispatcher.h"
 #include "automationinteractions.h"
+#include "automationmethodspecs.h"
 #include "automationwidgets.h"
 
 #include <QAction>
@@ -24,7 +25,8 @@ using AutomationWidgets::requireInteractive;
 
 void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("action.list"), [context](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("action.list")),
+                              [context](const QJsonObject&) {
         QJsonArray actions;
         const QStringList& allowed = AutomationActionPolicy::allowedActions();
         for (const QString& name : allowed) {
@@ -44,7 +46,8 @@ void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("action.trigger"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("action.trigger")),
+                              [context](const QJsonObject& params) {
         const QString name = params.value(QStringLiteral("name")).toString();
         if (!AutomationActionPolicy::isAllowed(name)) {
             throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("Action \"%1\" is not allowed").arg(name),
@@ -57,6 +60,7 @@ void AutomationCommands::registerActionCommands(AutomationDispatcher& dispatcher
         // モーダルダイアログを開く動作でも応答が返るように、次のイベントループ反復で実行する
         QWidget* mainWindow = context.mainWindow;
         return AutomationInteractions::queue(
+            context.interactions,
             {action,
              [action, mainWindow, name]() {
                  requireInteractive(mainWindow);

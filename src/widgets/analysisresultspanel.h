@@ -12,6 +12,7 @@
 #include "kifuanalysisfilter.h"
 class QAbstractItemModel;
 class QButtonGroup;
+class QHBoxLayout;
 class QTimer;
 class QPushButton;
 class QLabel;
@@ -22,6 +23,7 @@ class QToolButton;
 class ElideLabel;
 class QProgressBar;
 class KifuAnalysisDetailView;
+class KifuAnalysisFilterProxyModel;
 class KifuAnalysisListModel;
 class KifuAnalysisSummaryView;
 class ColumnWidthMemory;
@@ -29,10 +31,9 @@ class ColumnWidthMemory;
 /**
  * @brief 棋譜解析の結果ドックの中身を作り、結果の表を表示する
  *
- * 先手・後手のまとめ（KifuAnalysisSummaryView）・表に出す手の絞り込み・結果の表・選んだ手の説明
- * （KifuAnalysisDetailView）・進み具合・停止ボタン・文字の大きさの操作を持つ。部品はコンストラクタで作る。
- * 絞り込みは表の行を隠すだけなので、行の番号はモデルの行のまま。行の選択・盤面の表示・停止・判定の基準の
- * 表示はシグナルで KifuAnalysisController に知らせる。ドックの表示は受け手が行う。
+ * 先手・後手のまとめ（KifuAnalysisSummaryView）・表に出す手の絞り込み（KifuAnalysisFilterProxyModel）・
+ * 結果の表・選んだ手の説明（KifuAnalysisDetailView）・進み具合・停止ボタン・文字の大きさの操作を持つ。
+ * 外部へ通知する行番号は常にソースモデル（KifuAnalysisListModel）の行番号に変換して渡す。
  */
 class AnalysisResultsPanel : public QWidget
 {
@@ -60,24 +61,24 @@ public:
     void finishAnalysis(bool completed);
     RunState runState() const { return m_runState; }
 
-    /// 表示中の局面に合わせて行を選ぶ（通知しない。範囲外なら選択解除、解析中は変更しない）
+    /// 表示中の局面に合わせて行を選ぶ（ソース行番号。通知しない。範囲外や絞り込み除外時は選択解除、解析中は変更しない）
     void selectRow(int row);
 
-    /// 表に出す手の条件（出さない行は隠す）
-    KifuAnalysisFilter filter() const { return m_filter; }
+    /// 表に出す手の条件（プロキシモデルで絞り込む）
+    KifuAnalysisFilter filter() const;
     void setFilter(const KifuAnalysisFilter& filter);
 
 signals:
     /// 中止ボタン押下時に発行（→ KifuAnalysisController::stop）
     void stopRequested();
-    
-    /// 盤面列クリック時に発行（→ KifuAnalysisController が読み筋の盤を出す）
+
+    /// 盤面列クリック時に発行（ソース行番号 → KifuAnalysisController が読み筋の盤を出す）
     void boardRequested(int row);
-    
-    /// 行選択時に発行（KifuAnalysisController が棋譜をその手へ移す）
+
+    /// 行選択時に発行（ソース行番号 → KifuAnalysisController が棋譜をその手へ移す）
     void rowSelected(int row);
 
-    /// 行を右クリックした（受け手が menu に項目を足す）
+    /// 行を右クリックした（ソース行番号 → 受け手が menu に項目を足す）
     void rowContextMenuAboutToShow(int row, QMenu* menu);
 
     /// 「判定の基準」・まとめの「?」が押された（→ KifuAnalysisController が判定の基準と用語を開く）
@@ -99,8 +100,14 @@ private slots:
     /// レイアウト変更時に再配置を行う
     void onLayoutChanged();
 
-    /// 「盤面」が押された（解析中も boardRequested で知らせる）
-    void onBoardRequested(int row);
+    /// 「盤面」が押された（ビューの行番号をソース行番号に変換して通知）
+    void onViewBoardRequested(int proxyRow);
+
+    /// 行のコンテキストメニュー要求（ビューの行番号をソース行番号に変換して通知）
+    void onViewRowContextMenu(int proxyRow, QMenu* menu);
+
+    /// 選んだ手の説明から「盤面」が押された（すでにソース行番号）
+    void onDetailBoardRequested(int sourceRow);
 
     /// 選択行変更時に通知を行う
     void onTableSelectionChanged(const QModelIndex& current, const QModelIndex& previous);
@@ -111,7 +118,7 @@ private slots:
     /// まとめの判定の数が押された（その手番のその判定の手だけを出す）
     void onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality);
     /// まとめの損失の大きかった手が押された（絞り込みを解いてその行を選ぶ）
-    void onLargestLossRequested(int row);
+    void onLargestLossRequested(int sourceRow);
     /// 絞り込みを解く
     void clearFilter();
     /// 表と説明の境目を動かした（保存する）
@@ -123,13 +130,21 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    void buildTableView();
+    QHBoxLayout* buildControlBar();
+    void buildSplitterArea();
+    QWidget* createFilterBar();
+
+    int mapToSourceRow(int proxyRow) const;
+    QModelIndex mapFromSourceRow(int sourceRow, int column = 0) const;
+
     /// 表と説明の高さを決め直す（次のイベントループで1回）
     void scheduleSplitterFit();
     /// ヘッダー列設定を適用する
     void setupHeaderConfiguration();
 
     /// モデル更新シグナルを接続する
-    void connectModelSignals(KifuAnalysisListModel* model);
+    void connectSourceModelSignals(KifuAnalysisListModel* model);
 
     /// 表の文字の大きさを変える（A-/A+）
     void applyFontSize(int size);
@@ -137,10 +152,9 @@ private:
     void updateSummary();
     /// 絞り込みの帯（ボタンの押下・解除の札）を今の条件に合わせる
     void updateFilterBar();
-    /// first 行目から最後の行まで、条件に合わない行を隠す
-    void applyFilter(int first = 0);
-    QWidget* createFilterBar();
 
+    KifuAnalysisFilterProxyModel* m_proxyModel = nullptr;
+    KifuAnalysisListModel* m_sourceModel = nullptr;
     PvTableView* m_view = nullptr;          ///< 解析結果テーブル（読み筋の表）
     QHeaderView* m_header = nullptr;        ///< テーブルヘッダー
     QPushButton* m_stopButton = nullptr;    ///< 中止ボタン
@@ -159,7 +173,7 @@ private:
     KifuAnalysisDetailView* m_detail = nullptr;
     bool m_splitterAuto = true;             ///< 境目を保存していない（領域の高さから配分する）
     bool m_splitterFitPending = false;
-    KifuAnalysisFilter m_filter;
+    bool m_suppressSelectionSignal = false; ///< 同期選択中は rowSelected を再通知しない
     ElideLabel* m_engineLabel = nullptr;
     QProgressBar* m_progressBar = nullptr;
     QTimer* m_reflowTimer;              ///< 再レイアウト遅延実行タイマー（thisが所有）
@@ -167,7 +181,7 @@ private:
 
     ColumnWidthMemory* m_columnWidths = nullptr;   ///< 利用者が決めた列幅（0 は自動。見出しが親）
     bool m_reflowAllRows = true;   ///< 次の列幅合わせで全行を測り直す（リセット・書体の変更）
-    int m_reflowFromRow = -1;      ///< 次の列幅合わせで測り始める行（足した・変わった行。-1 は無し）
+    int m_reflowFromRow = -1;      ///< 次の列幅合わせで測り始めるプロキシ行（足した・変わった行。-1 は無し）
     int m_totalPositions = 0;
 
     RunState m_runState = RunState::Idle;   ///< 解析中は最後に確定した行を選び、行選択による棋譜の移動は通知しない

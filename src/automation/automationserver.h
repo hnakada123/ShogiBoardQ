@@ -6,6 +6,8 @@
 
 #include "automationdispatcher.h"
 #include "automationendpoint.h"
+#include "automationinteractions.h"
+#include "automationselectorregistry.h"
 
 #include <QByteArray>
 #include <QHash>
@@ -33,6 +35,8 @@ public:
     ~AutomationServer() override;
 
     AutomationDispatcher& dispatcher() { return m_dispatcher; }
+    AutomationInteractionTracker& interactions() { return m_interactions; }
+    AutomationSelectorRegistry& selectorRegistry() { return m_selectorRegistry; }
 
     /**
      * @brief 待ち受けを開始する。socketPath が空なら既定のパス（AutomationEndpoint::defaultSocketPath）を使う
@@ -63,6 +67,8 @@ private:
 
     QLocalServer* m_server = nullptr;      ///< QObject parent 所有
     AutomationDispatcher m_dispatcher;
+    AutomationInteractionTracker m_interactions;
+    AutomationSelectorRegistry m_selectorRegistry;
     QHash<QLocalSocket*, ClientBuffer> m_buffers;
     /// 要求を処理中（readyRead の通知中）のソケットごとの再入深さ。
     /// 入れ子イベントループ中で切断されても、最外層の処理が戻るまで削除を遅らせる。

@@ -57,11 +57,13 @@ public:
     // ──────────────── 時計 ────────────────
     /// 時計を出すか（出さなければカードを低くする）
     void setClockEnabled(bool enabled);
+    bool isClockEnabled() const { return m_clockEnabled; }
 
     // ──────────────── 手番・緊急度 ────────────────
     /// 手番の側を強調する。手番の側が替わったら時計の警告を消す（同じ側なら残す）
     void setActiveSide(Turn side);
     Turn activeSide() const { return m_activeSide; }
+    bool isTurnHighlightActive() const { return m_turnHighlightActive; }
     /// 手番の側の時計の警告
     void setUrgency(Urgency u);
     Urgency urgency() const { return m_urgency; }

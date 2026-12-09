@@ -2,6 +2,8 @@
 /// @brief 未保存の変更の確認の実装
 
 #include "unsavedchangesprompt.h"
+#include "appsettings.h"
+#include "dialogfontscale.h"
 
 #include <QAbstractButton>
 #include <QMessageBox>
@@ -19,6 +21,7 @@ UnsavedChangesPrompt::Choice UnsavedChangesPrompt::ask(QWidget* parent, const QS
     box.button(QMessageBox::Cancel)->setText(tr("キャンセル"));
     box.setDefaultButton(QMessageBox::Save);
     box.setEscapeButton(QMessageBox::Cancel);
+    DialogFontScale::install(&box, AppSettings::messageBoxFontSize);
     switch (box.exec()) {
     case QMessageBox::Save:
         return Choice::Save;

@@ -124,6 +124,37 @@ private:
     bool m_ok = true;
 };
 
+/// 配列の先頭から順に消費しながら型と範囲を検証する逐次カーソル（末尾まで読み切らないと ok() が false）
+class CborCursor
+{
+public:
+    /// value が count 個の配列で、label が非 null なら先頭が [label, expectedVersion] であることを確かめる
+    CborCursor(const CborValue& value, const char* label, std::size_t count, quint64 expectedVersion = 1);
+
+    /// すべての消費が成功し、かつ配列末尾まで余りなく読み切ったか
+    bool ok() const { return m_ok && m_index == m_size; }
+    bool hasError() const { return !m_ok; }
+    bool atEnd() const { return m_index == m_size; }
+    void fail() { m_ok = false; }
+
+    quint64 nextUInt(quint64 maximum);
+    QByteArray nextBytes(int exactLength);
+    QByteArray nextBytesUpTo(int maxLength);
+    QByteArray nextAscii(int maxLength);
+    QString nextUtf8(int maxBytes);
+    const std::vector<CborValue>& nextArray(std::size_t maxCount);
+    const CborValue& nextItem();
+    bool expectText(const char* label);
+
+private:
+    const CborValue* advance();
+
+    const std::vector<CborValue>* m_items = nullptr;
+    std::size_t m_index = 0;
+    std::size_t m_size = 0;
+    bool m_ok = true;
+};
+
 } // namespace P2p
 
 #endif // P2PCBOR_H

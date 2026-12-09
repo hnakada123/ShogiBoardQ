@@ -34,22 +34,22 @@ private slots:
     void recordSaveResetAndRestart()
     {
         MainWindow window;
-        auto& parts = window.composer().parts();
-        auto* service = parts.match.recordSession;
-        auto* session = parts.record.liveGameSession;
-        auto* tree = parts.record.branchTree;
-        auto* rows = parts.record.kifuRecord;
-        auto* document = parts.record.document;
+        auto& parts = window.composer();
+        auto* service = parts.match().recordSession();
+        auto* session = parts.record().liveGameSession();
+        auto* tree = parts.record().branchTree();
+        auto* rows = parts.record().kifuRecord();
+        auto* document = parts.record().document();
         QVERIFY(service);
         QVERIFY(session);
         QVERIFY(document);
-        parts.shell.actions->startNewRecord();
+        parts.shell().actions()->startNewRecord();
         const QString initial = SfenUtils::hirateSfen();
         const QStringList usi{"7g7f", "3c3d"};
         const auto moves = TestReplay::buildGameMoves(initial, usi);
         const auto positions = TestReplay::buildSfenRecord(initial, usi, false);
         for (int game = 0; game < 2; ++game) {
-            QVERIFY(parts.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, initial, -1}));
+            QVERIFY(parts.match().sessionReset()->prepareGameStart({GameStartPreparation::Mode::NewGame, initial, -1}));
             QVERIFY(session->canAddMove());
             QSignalSpy inserted(rows, &QAbstractItemModel::rowsInserted);
             QSignalSpy changed(tree, &KifuBranchTree::nodeAppended);
@@ -62,7 +62,7 @@ private slots:
                 entry.time = RecordTime::fromMilliseconds(1250, 1250);
                 service->appendRecord(entry);
                 QCOMPARE(session->liveNode()->ply(), i + 1);
-                QCOMPARE(parts.record.navState->currentNode(), session->liveNode());
+                QCOMPARE(parts.record().navState()->currentNode(), session->liveNode());
                 QCOMPARE(rows->rowCount(), i + 2);
                 QCOMPARE(session->liveNode()->sfen(), positions.at(i + 1));
             }
@@ -89,10 +89,10 @@ private slots:
             QVERIFY(!csa.contains(QStringLiteral("T1.250")));
             QVERIFY(jkf.contains("TORYO"));
             document->markSaved(QString());
-            parts.shell.actions->startNewRecord();
+            parts.shell().actions()->startNewRecord();
             QCOMPARE(rows->rowCount(), 1);
             QCOMPARE(tree->nodeCount(), 1);
-            QCOMPARE(parts.match.recordSession, service);
+            QCOMPARE(parts.match().recordSession(), service);
         }
         document->markSaved(QString());
     }
@@ -100,26 +100,26 @@ private slots:
     void gameMovesAreRecordedToJoseki()
     {
         MainWindow window;
-        auto& parts = window.composer().parts();
-        parts.shell.actions->startNewRecord();
-        auto* recordMoves = parts.joseki.windowController->josekiWindow()->findChild<QCheckBox*>(QStringLiteral("josekiRecordBoardMoves"));
+        auto& parts = window.composer();
+        parts.shell().actions()->startNewRecord();
+        auto* recordMoves = parts.joseki().windowController()->josekiWindow()->findChild<QCheckBox*>(QStringLiteral("josekiRecordBoardMoves"));
         QVERIFY(recordMoves);
         const QString initial = SfenUtils::hirateSfen();
         const QStringList usi{"7g7f", "3c3d"};
         const auto moves = TestReplay::buildGameMoves(initial, usi);
         const auto positions = TestReplay::buildSfenRecord(initial, usi, false);
-        QSignalSpy recorded(parts.match.recordSession, &MatchRecordSession::gameMoveRecorded);
+        QSignalSpy recorded(parts.match().recordSession(), &MatchRecordSession::gameMoveRecorded);
         const auto playGame = [&]() {
-            QVERIFY(parts.match.sessionReset->prepareGameStart({GameStartPreparation::Mode::NewGame, initial, -1}));
+            QVERIFY(parts.match().sessionReset()->prepareGameStart({GameStartPreparation::Mode::NewGame, initial, -1}));
             for (int i = 0; i < usi.size(); ++i) {
                 RecordEntry entry;
                 entry.move = moves.at(i);
                 entry.displayText = i == 0 ? QStringLiteral("▲７六歩(77)") : QStringLiteral("△３四歩(33)");
                 entry.sfen = positions.at(i + 1);
                 entry.mover = i == 0 ? Turn::Black : Turn::White;
-                parts.match.recordSession->appendRecord(entry);
+                parts.match().recordSession()->appendRecord(entry);
             }
-            parts.match.recordSession->appendRecord(RecordEntry::ending(TerminalType::Resign, Turn::Black));
+            parts.match().recordSession()->appendRecord(RecordEntry::ending(TerminalType::Resign, Turn::Black));
         };
 
         // オフ（起動したとき）なら登録しない。手は指す前の局面と一緒に知らせる（終局の行は知らせない）
@@ -127,33 +127,33 @@ private slots:
         QCOMPARE(recorded.count(), 2);
         QCOMPARE(recorded.at(0).at(0).toString(), positions.at(0));
         QCOMPARE(recorded.at(1).at(1).toString(), QStringLiteral("3c3d"));
-        QVERIFY(parts.joseki.book->isEmpty());
+        QVERIFY(parts.joseki().book()->isEmpty());
 
-        parts.record.document->markSaved(QString());
-        parts.shell.actions->startNewRecord();
+        parts.record().document()->markSaved(QString());
+        parts.shell().actions()->startNewRecord();
         recordMoves->setChecked(true);
         playGame();
-        QCOMPARE(parts.joseki.book->movesAt(positions.at(0)).size(), 1);
-        QCOMPARE(parts.joseki.book->movesAt(positions.at(1)).size(), 1);
-        QCOMPARE(parts.joseki.book->movesAt(positions.at(0)).constFirst().move, QStringLiteral("7g7f"));
-        QCOMPARE(parts.joseki.book->movesAt(positions.at(1)).constFirst().move, QStringLiteral("3c3d"));
-        QVERIFY(parts.joseki.book->isModified());
-        parts.joseki.book->setModified(false);
-        parts.record.document->markSaved(QString());
+        QCOMPARE(parts.joseki().book()->movesAt(positions.at(0)).size(), 1);
+        QCOMPARE(parts.joseki().book()->movesAt(positions.at(1)).size(), 1);
+        QCOMPARE(parts.joseki().book()->movesAt(positions.at(0)).constFirst().move, QStringLiteral("7g7f"));
+        QCOMPARE(parts.joseki().book()->movesAt(positions.at(1)).constFirst().move, QStringLiteral("3c3d"));
+        QVERIFY(parts.joseki().book()->isModified());
+        parts.joseki().book()->setModified(false);
+        parts.record().document()->markSaved(QString());
     }
 
     void recordCannotStartSession()
     {
         MainWindow window;
-        auto& parts = window.composer().parts();
-        parts.shell.actions->startNewRecord();
-        parts.record.document->markSaved(QString());
-        parts.match.recordSession->appendRecord(
+        auto& parts = window.composer();
+        parts.shell().actions()->startNewRecord();
+        parts.record().document()->markSaved(QString());
+        parts.match().recordSession()->appendRecord(
             RecordEntry::ending(TerminalType::Resign, Turn::Black));
-        QVERIFY(!parts.record.liveGameSession->isActive());
-        QVERIFY(!parts.record.document->isModified());
-        QCOMPARE(parts.record.branchTree->nodeCount(), 1);
-        QCOMPARE(parts.record.kifuRecord->rowCount(), 1);
+        QVERIFY(!parts.record().liveGameSession()->isActive());
+        QVERIFY(!parts.record().document()->isModified());
+        QCOMPARE(parts.record().branchTree()->nodeCount(), 1);
+        QCOMPARE(parts.record().kifuRecord()->rowCount(), 1);
     }
 };
 QTEST_MAIN(TestLifecycleScenario)

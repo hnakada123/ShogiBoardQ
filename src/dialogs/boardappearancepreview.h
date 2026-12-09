@@ -1,12 +1,13 @@
 #ifndef BOARDAPPEARANCEPREVIEW_H
 #define BOARDAPPEARANCEPREVIEW_H
 
+#include "boardstaticlayer.h"
+#include "shogiposition.h"
+
 #include <QImage>
 #include <QWidget>
 
-class BoardViewerWidget;
-
-/// 実際の対局画面と同じ描画を使う、操作できない独立した見本盤。
+/// 実際の対局画面と同じステートレス描画器（BoardRenderer）を使う、操作できない独立した見本盤。
 class BoardAppearancePreview : public QWidget
 {
     Q_OBJECT
@@ -14,6 +15,8 @@ public:
     explicit BoardAppearancePreview(QWidget* parent = nullptr);
     QSize sizeHint() const override;
     const QImage& image() const { return m_image; }
+    const Position& position() const { return m_position; }
+    bool isFlipped() const { return m_flipped; }
 
 public slots:
     void setPosition(int index);
@@ -24,7 +27,9 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
-    BoardViewerWidget* m_viewer;  ///< 画面に出さない盤（描いた画像だけを表示する）
+    Position m_position;
+    bool m_flipped = false;
+    BoardStaticLayer m_staticLayer;
     QImage m_image;
 };
 

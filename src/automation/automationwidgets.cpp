@@ -30,6 +30,11 @@ QString widgetActionName(QWidget* widget)
     return AutomationMeta::actionName(widget);
 }
 
+AutomationSelectorRegistry& resolveRegistry(AutomationSelectorRegistry* registry)
+{
+    return registry ? *registry : AutomationSelectorRegistry::instance();
+}
+
 } // namespace
 
 QList<QWidget*> AutomationWidgets::visibleWindows()
@@ -47,11 +52,11 @@ QList<QWidget*> AutomationWidgets::visibleWindows()
     return result;
 }
 
-QWidget* AutomationWidgets::findWindow(const QString& nameOrTitle)
+QWidget* AutomationWidgets::findWindow(const QString& nameOrTitle, AutomationSelectorRegistry* registry)
 {
     const QList<QWidget*> windows = visibleWindows();
     if (AutomationSelectorRegistry::isSelector(nameOrTitle)) {
-        auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrTitle));
+        auto* candidate = qobject_cast<QWidget*>(resolveRegistry(registry).lookup(nameOrTitle));
         if (candidate && windows.contains(candidate)) return candidate;
     }
     for (QWidget* w : windows) {
@@ -63,11 +68,11 @@ QWidget* AutomationWidgets::findWindow(const QString& nameOrTitle)
     return nullptr;
 }
 
-QJsonObject AutomationWidgets::describeWindow(QWidget* window, bool isMain)
+QJsonObject AutomationWidgets::describeWindow(QWidget* window, bool isMain, AutomationSelectorRegistry* registry)
 {
     QJsonObject obj;
     obj[QStringLiteral("object_name")] = window->objectName();
-    obj[QStringLiteral("selector")] = selector(window);
+    obj[QStringLiteral("selector")] = selector(window, registry);
     obj[QStringLiteral("class")] = QString::fromLatin1(window->metaObject()->className());
     obj[QStringLiteral("title")] = window->windowTitle();
     obj[QStringLiteral("visible")] = window->isVisible();
@@ -80,13 +85,13 @@ QJsonObject AutomationWidgets::describeWindow(QWidget* window, bool isMain)
 }
 
 QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& objectName, int maxRows, int maxWidgets,
-                                             bool includeChildren)
+                                             bool includeChildren, AutomationSelectorRegistry* registry)
 {
     QJsonArray array;
     if (!root) return array;
     QList<QWidget*> targets;
     if (!objectName.isEmpty()) {
-        if (auto* child = findWidget(root, objectName)) {
+        if (auto* child = findWidget(root, objectName, registry)) {
             targets.append(child);
             if (includeChildren) targets.append(child->findChildren<QWidget*>());
         }
@@ -103,8 +108,8 @@ QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& obje
         QJsonObject obj;
         if (!AutomationWidgetAdapters::describe(w, maxRows, obj)) continue;
         obj[QStringLiteral("object_name")] = w->objectName();
-        obj[QStringLiteral("selector")] = selector(w);
-        obj[QStringLiteral("parent_selector")] = w->parent() ? selector(w->parent()) : QString();
+        obj[QStringLiteral("selector")] = selector(w, registry);
+        obj[QStringLiteral("parent_selector")] = w->parent() ? selector(w->parent(), registry) : QString();
         obj[QStringLiteral("tooltip")] = shownToolTipText(w->toolTip());   // HTML で包んだツールチップも見える文字で返す
         obj[QStringLiteral("accessible_name")] = w->accessibleName();
         const QString actionName = widgetActionName(w);
@@ -121,16 +126,16 @@ QJsonArray AutomationWidgets::describeWidgets(QWidget* root, const QString& obje
     return array;
 }
 
-QString AutomationWidgets::selector(QObject* object)
+QString AutomationWidgets::selector(QObject* object, AutomationSelectorRegistry* registry)
 {
-    return AutomationSelectorRegistry::instance().selectorFor(object);
+    return resolveRegistry(registry).selectorFor(object);
 }
 
-QWidget* AutomationWidgets::findWidget(QWidget* root, const QString& nameOrSelector)
+QWidget* AutomationWidgets::findWidget(QWidget* root, const QString& nameOrSelector, AutomationSelectorRegistry* registry)
 {
     if (!root) return nullptr;
     if (AutomationSelectorRegistry::isSelector(nameOrSelector)) {
-        auto* candidate = qobject_cast<QWidget*>(AutomationSelectorRegistry::instance().lookup(nameOrSelector));
+        auto* candidate = qobject_cast<QWidget*>(resolveRegistry(registry).lookup(nameOrSelector));
         if (candidate && (candidate == root || root->isAncestorOf(candidate))) return candidate;
         return nullptr;
     }
@@ -150,7 +155,7 @@ QWidget* AutomationWidgets::requireWidget(const AutomationContext& context, cons
 {
     QWidget* window = requireWindow(context, params.value(QStringLiteral("target")).toString());
     const QString name = AutomationParams::requireString(params, QStringLiteral("widget"));
-    QWidget* widget = findWidget(window, name);
+    QWidget* widget = findWidget(window, name, context.selectorRegistry);
     if (!widget || (interactive && widget->window() != window))
         throw AutomationError(ErrorKind::NotFound, QStringLiteral("No widget in target window: %1").arg(name));
     if (interactive) requireInteractive(widget);
@@ -160,7 +165,7 @@ QWidget* AutomationWidgets::requireWidget(const AutomationContext& context, cons
 QWidget* AutomationWidgets::requireWindow(const AutomationContext& context, const QString& target)
 {
     if (target.isEmpty() || target == QLatin1String("main")) return context.mainWindow;
-    QWidget* window = AutomationWidgets::findWindow(target);
+    QWidget* window = AutomationWidgets::findWindow(target, context.selectorRegistry);
     if (!window) {
         throw AutomationError(ErrorKind::NotFound, QStringLiteral("No open window matches \"%1\"").arg(target),
                               QStringLiteral("Use dialog.list to see the open windows"));

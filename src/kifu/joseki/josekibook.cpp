@@ -106,19 +106,144 @@ void appendUsiMove(QByteArray &out, quint32 code)
 } // namespace
 
 // ============================================================
+// JosekiBook::Builder
+// ============================================================
+
+JosekiBook::Builder::Builder(JosekiBook &book)
+    : m_book(book)
+{
+}
+
+void JosekiBook::Builder::reservePositions(qsizetype count)
+{
+    m_book.m_positions.reserve(count);
+}
+
+quint32 JosekiBook::Builder::encodeMoveBytes(QByteArrayView text)
+{
+    return m_book.encodeMoveBytes(text);
+}
+
+quint32 JosekiBook::Builder::storeComment(const QString &comment)
+{
+    return m_book.storeComment(comment);
+}
+
+void JosekiBook::Builder::appendCommentLine(quint32 &commentIndex, const QString &text)
+{
+    m_book.appendCommentLine(commentIndex, text);
+}
+
+bool JosekiBook::Builder::hasPositionKey(const QByteArray &key) const
+{
+    return m_book.m_positions.contains(key);
+}
+
+bool JosekiBook::Builder::insertUniquePosition(QByteArray key, int ply, MoveList moves)
+{
+    if (moves.isEmpty()) return true;
+    key.squeeze();
+    if (m_book.m_positions.contains(key)) return false;
+    PositionRecord record;
+    record.ply = ply < 1 ? 1 : ply;
+    record.moves = std::move(moves);
+    m_book.m_positions.insert(std::move(key), std::move(record));
+    return true;
+}
+
+void JosekiBook::Builder::addGroupedMoves(const QByteArray &key, int ply, MoveList moves, QSet<quint32> moveCodes)
+{
+    if (moves.isEmpty()) return;
+    const auto it = m_book.m_positions.find(key);
+    if (it == m_book.m_positions.end()) {
+        PositionRecord record;
+        record.ply = ply < 1 ? 1 : ply;
+        record.moves = std::move(moves);
+        m_book.m_positions.insert(key, std::move(record));
+        return;
+    }
+
+    RepeatedPosition &position = m_repeated[key];
+    if (position.registrations.isEmpty()) {
+        const auto pushExisting = [&position](int existingPly, const MoveList &existingMoves) {
+            Registration reg;
+            reg.ply = existingPly;
+            reg.moves = existingMoves;
+            for (const auto &m : existingMoves) reg.codes.insert(m.move);
+            position.byPly.insert(existingPly, position.registrations.size());
+            position.registrations.append(std::move(reg));
+        };
+        pushExisting(it->ply, it->moves);
+        for (const auto &extra : it->extra) pushExisting(extra.ply, extra.moves);
+    }
+
+    const int normalizedPly = ply < 1 ? 1 : ply;
+    const auto same = position.byPly.constFind(normalizedPly);
+    if (same == position.byPly.constEnd()) {
+        position.byPly.insert(normalizedPly, position.registrations.size());
+        position.registrations.append(Registration{normalizedPly, std::move(moves), std::move(moveCodes)});
+        return;
+    }
+    Registration &reg = position.registrations[*same];
+    for (const StoredMove &move : std::as_const(moves)) {
+        if (reg.codes.contains(move.move)) continue;
+        reg.moves.append(move);
+        reg.codes.insert(move.move);
+    }
+}
+
+void JosekiBook::Builder::mergeIntoPrimary(const QByteArray &key, int ply, const MoveList &moves)
+{
+    if (moves.isEmpty()) return;
+    const auto it = m_book.m_positions.find(key);
+    if (it == m_book.m_positions.end()) {
+        PositionRecord record;
+        record.ply = ply < 1 ? 1 : ply;
+        record.moves = moves;
+        m_book.m_positions.insert(key, std::move(record));
+        return;
+    }
+    QSet<quint32> seen;
+    seen.reserve(it->moves.size());
+    for (const StoredMove &existing : std::as_const(it->moves)) seen.insert(existing.move);
+    for (const StoredMove &incoming : moves) {
+        if (seen.contains(incoming.move)) continue;
+        seen.insert(incoming.move);
+        it->moves.append(incoming);
+    }
+}
+
+void JosekiBook::Builder::finish()
+{
+    for (auto it = m_repeated.begin(); it != m_repeated.end(); ++it) {
+        if (it->registrations.isEmpty()) continue;
+        PositionRecord record;
+        record.ply = it->registrations.first().ply;
+        record.moves = std::move(it->registrations.first().moves);
+        for (qsizetype i = 1; i < it->registrations.size(); ++i) {
+            record.extra.append({it->registrations.at(i).ply, std::move(it->registrations[i].moves)});
+        }
+        m_book.m_positions.insert(it.key(), std::move(record));
+    }
+    m_repeated.clear();
+}
+
+// ============================================================
 // 詰めた形との変換
 // ============================================================
 
-QByteArray JosekiBook::keyOf(const QString &sfen)
+QByteArray JosekiBook::positionKeyOf(const QString &sfen)
 {
     QByteArray key = SfenUtils::normalizeSfenKey(sfen).toUtf8();
     key.squeeze();
     return key;
 }
 
-QByteArray JosekiBook::keyOf(const Position &position)
+QByteArray JosekiBook::positionKeyOf(const Position &position)
 {
-    QByteArray key = position.positionKey().toUtf8();
+    QByteArray key;
+    key.reserve(104);
+    position.appendPositionKeyUtf8(key);
     key.squeeze();
     return key;
 }
@@ -132,7 +257,7 @@ std::optional<int> JosekiBook::plyOf(const QString &sfen)
     return ply;
 }
 
-const JosekiBook::MoveList *JosekiBook::resolveMoves(const PositionEntries &entries, std::optional<int> ply, int *outPly)
+const JosekiBook::MoveList *JosekiBook::resolveMoves(const PositionRecord &entries, std::optional<int> ply, int *outPly)
 {
     if (ply && entries.ply != *ply) {
         for (const PlyEntry &extra : entries.extra) {
@@ -146,7 +271,7 @@ const JosekiBook::MoveList *JosekiBook::resolveMoves(const PositionEntries &entr
     return &entries.moves;
 }
 
-JosekiBook::MoveList *JosekiBook::resolveMoves(PositionEntries &entries, std::optional<int> ply, int *outExtraIndex)
+JosekiBook::MoveList *JosekiBook::resolveMoves(PositionRecord &entries, std::optional<int> ply, int *outExtraIndex)
 {
     if (ply && entries.ply != *ply) {
         for (qsizetype i = 0; i < entries.extra.size(); ++i) {
@@ -206,6 +331,29 @@ void JosekiBook::appendMoveText(QByteArray &out, quint32 code) const
     else appendUsiMove(out, code);
 }
 
+QString JosekiBook::commentAt(quint32 commentIndex) const
+{
+    return m_comments.value(static_cast<qsizetype>(commentIndex));
+}
+
+void JosekiBook::forEachPosition(
+    const std::function<bool(const QByteArray &key, const PositionRecord &record)> &visitor) const
+{
+    for (auto it = m_positions.constBegin(); it != m_positions.constEnd(); ++it) {
+        if (!visitor(it.key(), it.value())) return;
+    }
+}
+
+void JosekiBook::forEachPositionSorted(
+    const std::function<bool(const QByteArray &key, const PositionRecord &record)> &visitor) const
+{
+    QList<QByteArray> keys = m_positions.keys();
+    std::sort(keys.begin(), keys.end());
+    for (const QByteArray &key : std::as_const(keys)) {
+        if (!visitor(key, *m_positions.constFind(key))) return;
+    }
+}
+
 QString JosekiBook::decodeMove(quint32 code) const
 {
     if (code >= kTokenBase) return m_tokens.value(static_cast<qsizetype>(code - kTokenBase));
@@ -246,7 +394,7 @@ void JosekiBook::appendCommentLine(quint32 &index, const QString &text)
     else m_comments[static_cast<qsizetype>(index)] += QLatin1Char(' ') + text;
 }
 
-void JosekiBook::assign(PackedMove &target, const JosekiMove &move)
+void JosekiBook::assign(StoredMove &target, const JosekiMove &move)
 {
     target.next = move.nextMove ? encodeMove(*move.nextMove) : kNoMove;
     target.value = move.value;
@@ -255,7 +403,7 @@ void JosekiBook::assign(PackedMove &target, const JosekiMove &move)
     target.comment = storeComment(move.comment, target.comment);
 }
 
-JosekiMove JosekiBook::unpack(const PackedMove &packed) const
+JosekiMove JosekiBook::unpack(const StoredMove &packed) const
 {
     JosekiMove move;
     move.move = decodeMove(packed.move);
@@ -263,7 +411,7 @@ JosekiMove JosekiBook::unpack(const PackedMove &packed) const
     move.value = packed.value;
     move.depth = packed.depth;
     move.frequency = packed.frequency;
-    move.comment = m_comments.value(static_cast<qsizetype>(packed.comment));
+    move.comment = commentAt(packed.comment);
     return move;
 }
 
@@ -271,7 +419,7 @@ QList<JosekiMove> JosekiBook::unpackMoves(const MoveList &moves) const
 {
     QList<JosekiMove> result;
     result.reserve(moves.size());
-    for (const PackedMove &packed : moves) result.append(unpack(packed));
+    for (const StoredMove &packed : moves) result.append(unpack(packed));
     return result;
 }
 
@@ -279,7 +427,7 @@ JosekiBook::MoveList &JosekiBook::findOrCreateMoves(const QByteArray &key, const
 {
     const auto it = m_positions.find(key);
     if (it != m_positions.end()) return *resolveMoves(*it, plyOf(sfen));
-    PositionEntries created;
+    PositionRecord created;
     created.ply = plyOf(sfen).value_or(1);
     return m_positions.insert(key, std::move(created))->moves;
 }
@@ -290,12 +438,12 @@ JosekiBook::MoveList &JosekiBook::findOrCreateMoves(const QByteArray &key, const
 
 bool JosekiBook::contains(const QString &sfen) const
 {
-    return m_positions.contains(keyOf(sfen));
+    return m_positions.contains(positionKeyOf(sfen));
 }
 
 QString JosekiBook::registeredSfen(const QString &sfen) const
 {
-    const QByteArray key = keyOf(sfen);
+    const QByteArray key = positionKeyOf(sfen);
     const auto it = m_positions.constFind(key);
     if (it == m_positions.constEnd()) return QString();
     int resolvedPly = it->ply;
@@ -306,7 +454,7 @@ QString JosekiBook::registeredSfen(const QString &sfen) const
 QList<int> JosekiBook::registeredPlies(const QString &sfen) const
 {
     QList<int> plies;
-    const auto it = m_positions.constFind(keyOf(sfen));
+    const auto it = m_positions.constFind(positionKeyOf(sfen));
     if (it == m_positions.constEnd()) return plies;
     plies.reserve(1 + it->extra.size());
     plies.append(it->ply);
@@ -316,25 +464,43 @@ QList<int> JosekiBook::registeredPlies(const QString &sfen) const
 
 QList<JosekiMove> JosekiBook::movesAt(const QString &sfen) const
 {
-    const auto it = m_positions.constFind(keyOf(sfen));
+    const auto it = m_positions.constFind(positionKeyOf(sfen));
     if (it == m_positions.constEnd()) return {};
     return unpackMoves(*resolveMoves(*it, plyOf(sfen)));
 }
 
 QList<JosekiMove> JosekiBook::movesAt(const Position &position) const
 {
-    const auto it = m_positions.constFind(keyOf(position));
+    const auto it = m_positions.constFind(positionKeyOf(position));
     if (it == m_positions.constEnd()) return {};
     return unpackMoves(*resolveMoves(*it, position.moveNumber()));
 }
 
+JosekiPositionLookup JosekiBook::lookupPosition(const QString &sfen) const
+{
+    JosekiPositionLookup result;
+    const QByteArray key = positionKeyOf(sfen);
+    const auto it = m_positions.constFind(key);
+    if (it == m_positions.constEnd()) return result;
+
+    result.found = true;
+    int resolvedPly = it->ply;
+    const MoveList *moves = resolveMoves(*it, plyOf(sfen), &resolvedPly);
+    result.registeredSfen = QString::fromUtf8(key) + QLatin1Char(' ') + QString::number(resolvedPly);
+    result.registeredPlies.reserve(1 + it->extra.size());
+    result.registeredPlies.append(it->ply);
+    for (const PlyEntry &extra : it->extra) result.registeredPlies.append(extra.ply);
+    result.moves = unpackMoves(*moves);
+    return result;
+}
+
 QString JosekiBook::leadingMove(const QString &sfen) const
 {
-    const auto it = m_positions.constFind(keyOf(sfen));
+    const auto it = m_positions.constFind(positionKeyOf(sfen));
     if (it == m_positions.constEnd()) return QString();
     const MoveList &moves = *resolveMoves(*it, plyOf(sfen));
-    const PackedMove *best = nullptr;
-    for (const PackedMove &move : moves) {
+    const StoredMove *best = nullptr;
+    for (const StoredMove &move : moves) {
         if (!best || move.frequency > best->frequency
             || (move.frequency == best->frequency && move.value > best->value)) {
             best = &move;
@@ -345,21 +511,21 @@ QString JosekiBook::leadingMove(const QString &sfen) const
 
 bool JosekiBook::hasMove(const QString &sfen, const QString &usiMove) const
 {
-    const auto it = m_positions.constFind(keyOf(sfen));
+    const auto it = m_positions.constFind(positionKeyOf(sfen));
     const std::optional<quint32> code = findMoveCode(usiMove);
     return it != m_positions.constEnd() && code && indexOf(*resolveMoves(*it, plyOf(sfen)), *code) >= 0;
 }
 
 void JosekiBook::putMove(const QString &sfen, const JosekiMove &move)
 {
-    MoveList &moves = findOrCreateMoves(keyOf(sfen), sfen);
+    MoveList &moves = findOrCreateMoves(positionKeyOf(sfen), sfen);
     const quint32 code = encodeMove(move.move);
     const qsizetype index = indexOf(moves, code);
     if (index >= 0) {
         assign(moves[index], move);
         return;
     }
-    PackedMove added;
+    StoredMove added;
     added.move = code;
     assign(added, move);
     moves.append(added);
@@ -367,13 +533,13 @@ void JosekiBook::putMove(const QString &sfen, const JosekiMove &move)
 
 bool JosekiBook::updateMove(const QString &sfen, const JosekiMove &move, NextMoveUpdate next)
 {
-    const auto it = m_positions.find(keyOf(sfen));
+    const auto it = m_positions.find(positionKeyOf(sfen));
     const std::optional<quint32> code = findMoveCode(move.move);
     if (it == m_positions.end() || !code) return false;
     MoveList &moves = *resolveMoves(*it, plyOf(sfen));
     const qsizetype index = indexOf(moves, *code);
     if (index < 0) return false;
-    PackedMove &existing = moves[index];
+    StoredMove &existing = moves[index];
     if (next == NextMoveUpdate::Replace) existing.next = move.nextMove ? encodeMove(*move.nextMove) : kNoMove;
     existing.value = move.value;
     existing.depth = move.depth;
@@ -384,7 +550,7 @@ bool JosekiBook::updateMove(const QString &sfen, const JosekiMove &move, NextMov
 
 bool JosekiBook::moveTo(const QString &sfen, const QString &usiMove, int index)
 {
-    const auto it = m_positions.find(keyOf(sfen));
+    const auto it = m_positions.find(positionKeyOf(sfen));
     const std::optional<quint32> code = findMoveCode(usiMove);
     if (it == m_positions.end() || !code) return false;
     MoveList &moves = *resolveMoves(*it, plyOf(sfen));
@@ -398,11 +564,11 @@ bool JosekiBook::moveTo(const QString &sfen, const QString &usiMove, int index)
 
 bool JosekiBook::sortMoves(const QString &sfen, SortKey key)
 {
-    const auto it = m_positions.find(keyOf(sfen));
+    const auto it = m_positions.find(positionKeyOf(sfen));
     if (it == m_positions.end()) return false;
     MoveList &moves = *resolveMoves(*it, plyOf(sfen));
-    const auto higher = [key](const PackedMove &a, const PackedMove &b) {
-        const auto rank = [key](const PackedMove &m) {
+    const auto higher = [key](const StoredMove &a, const StoredMove &b) {
+        const auto rank = [key](const StoredMove &m) {
             return key == SortKey::Frequency ? std::pair<qint32, qint32>{m.frequency, m.value}
                                              : std::pair<qint32, qint32>{m.value, m.frequency};
         };
@@ -415,7 +581,7 @@ bool JosekiBook::sortMoves(const QString &sfen, SortKey key)
 
 bool JosekiBook::removeMove(const QString &sfen, const QString &usiMove)
 {
-    const auto it = m_positions.find(keyOf(sfen));
+    const auto it = m_positions.find(positionKeyOf(sfen));
     const std::optional<quint32> code = findMoveCode(usiMove);
     if (it == m_positions.end() || !code) return false;
     int extraIndex = -1;
@@ -440,16 +606,16 @@ bool JosekiBook::removeMove(const QString &sfen, const QString &usiMove)
 
 bool JosekiBook::addPlayedMove(const QString &sfen, const QString &usiMove, int count, const QString &comment)
 {
-    MoveList &moves = findOrCreateMoves(keyOf(sfen), sfen);
+    MoveList &moves = findOrCreateMoves(positionKeyOf(sfen), sfen);
     const quint32 code = encodeMove(usiMove);
     const qsizetype index = indexOf(moves, code);
     if (index >= 0) {
-        PackedMove &existing = moves[index];
+        StoredMove &existing = moves[index];
         existing.frequency = saturatedSum(existing.frequency, count);
         if (existing.comment == 0) existing.comment = storeComment(comment);
         return false;
     }
-    PackedMove added;
+    StoredMove added;
     added.move = code;
     added.next = kNoMove;
     added.frequency = count;
@@ -468,12 +634,12 @@ void JosekiBook::mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves
     indexByCode.reserve(targetMoves.size());
     for (qsizetype i = targetMoves.size() - 1; i >= 0; --i) indexByCode.insert(targetMoves.at(i).move, i);
 
-    for (const PackedMove &packed : incomingMoves) {
+    for (const StoredMove &packed : incomingMoves) {
         const quint32 code = remap(packed.move);
-        const QString comment = other.m_comments.value(static_cast<qsizetype>(packed.comment));
+        const QString comment = other.commentAt(packed.comment);
         const auto found = indexByCode.constFind(code);
         if (found == indexByCode.constEnd()) {
-            PackedMove move = packed;
+            StoredMove move = packed;
             move.move = code;
             move.next = remap(packed.next);
             move.comment = storeComment(comment);
@@ -482,7 +648,7 @@ void JosekiBook::mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves
             ++stats.addedMoves;
             continue;
         }
-        PackedMove &target = targetMoves[*found];
+        StoredMove &target = targetMoves[*found];
         const qint32 frequency = options.sumFrequency ? saturatedSum(target.frequency, packed.frequency)
                                  : options.preferIncoming ? packed.frequency
                                                           : target.frequency;
@@ -507,11 +673,11 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
     const auto copyList = [&](const MoveList &src) {
         MoveList dst;
         dst.reserve(src.size());
-        for (const PackedMove &packed : src) {
-            PackedMove move = packed;
+        for (const StoredMove &packed : src) {
+            StoredMove move = packed;
             move.move = remap(packed.move);
             move.next = remap(packed.next);
-            move.comment = storeComment(other.m_comments.value(static_cast<qsizetype>(packed.comment)));
+            move.comment = storeComment(other.commentAt(packed.comment));
             dst.append(move);
             ++stats.addedMoves;
         }
@@ -521,10 +687,10 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
     int processed = 0;
     for (auto it = other.m_positions.constBegin(); it != other.m_positions.constEnd(); ++it) {
         if ((++processed & 0x3FF) == 0 && isCanceled(cancel)) return stats;
-        const PositionEntries &incoming = it.value();
+        const PositionRecord &incoming = it.value();
         const auto existing = m_positions.find(it.key());
         if (existing == m_positions.end()) {
-            PositionEntries copied;
+            PositionRecord copied;
             copied.ply = incoming.ply;
             copied.moves = copyList(incoming.moves);
             copied.extra.reserve(incoming.extra.size());
@@ -547,50 +713,32 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
     return stats;
 }
 
-JosekiBook::YbbLossSummary JosekiBook::ybbLossSummary() const
+JosekiCapabilities JosekiBook::usedCapabilities() const
 {
-    YbbLossSummary summary;
-    const auto inspectMoves = [&summary](const MoveList &moves) {
-        for (const PackedMove &move : moves) {
-            if (move.next != kNoMove) summary.hasNextMove = true;
-            if (move.frequency != 0) summary.hasFrequency = true;
-            if (move.comment != 0) summary.hasComment = true;
-            if (summary.hasNextMove && summary.hasFrequency && summary.hasComment) return;
+    JosekiCapabilities used;
+    const auto inspectMoves = [&used](const MoveList &moves) {
+        for (const StoredMove &move : moves) {
+            if (move.next != kNoMove) used |= JosekiCapability::NextMove;
+            if (move.value != 0) used |= JosekiCapability::Value;
+            if (move.depth != 0) used |= JosekiCapability::Depth;
+            if (move.frequency != 0) used |= JosekiCapability::Frequency;
+            if (move.comment != 0) used |= JosekiCapability::Comment;
+            if ((used & (JosekiCapability::NextMove | JosekiCapability::Value | JosekiCapability::Depth
+                         | JosekiCapability::Frequency | JosekiCapability::Comment))
+                == (JosekiCapability::NextMove | JosekiCapability::Value | JosekiCapability::Depth
+                    | JosekiCapability::Frequency | JosekiCapability::Comment)) {
+                return;
+            }
         }
     };
     for (auto it = m_positions.constBegin(); it != m_positions.constEnd(); ++it) {
-        const PositionEntries &entries = it.value();
-        if (!entries.extra.isEmpty()) summary.hasMultiplePlies = true;
+        const PositionRecord &entries = it.value();
+        if (!entries.extra.isEmpty()) used |= JosekiCapability::MultiplePlies;
         inspectMoves(entries.moves);
         for (const PlyEntry &extra : entries.extra) inspectMoves(extra.moves);
-        if (summary.hasNextMove && summary.hasFrequency && summary.hasComment && summary.hasMultiplePlies) break;
+        if (used == JosekiCapability::All) break;
     }
-    return summary;
-}
-
-JosekiBook::SbkLossSummary JosekiBook::sbkLossSummary() const
-{
-    SbkLossSummary summary;
-    const auto inspectMoves = [&summary](const MoveList &moves) {
-        for (const PackedMove &move : moves) {
-            if (move.next != kNoMove) summary.hasNextMove = true;
-            if (move.value != 0) summary.hasValue = true;
-            if (move.depth != 0) summary.hasDepth = true;
-            if (move.comment != 0) summary.hasComment = true;
-            if (summary.hasNextMove && summary.hasValue && summary.hasDepth && summary.hasComment) return;
-        }
-    };
-    for (auto it = m_positions.constBegin(); it != m_positions.constEnd(); ++it) {
-        const PositionEntries &entries = it.value();
-        if (!entries.extra.isEmpty()) summary.hasMultiplePlies = true;
-        inspectMoves(entries.moves);
-        for (const PlyEntry &extra : entries.extra) inspectMoves(extra.moves);
-        if (summary.hasNextMove && summary.hasValue && summary.hasDepth && summary.hasComment
-            && summary.hasMultiplePlies) {
-            break;
-        }
-    }
-    return summary;
+    return used;
 }
 
 void JosekiBook::clear()
@@ -673,6 +821,14 @@ QList<JosekiMove> JosekiBookView::movesAt(const Position &position) const
     return std::get<JosekiBook>(m_storage).movesAt(position);
 }
 
+JosekiPositionLookup JosekiBookView::lookupPosition(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->lookupPosition(sfen) : JosekiPositionLookup{};
+    }
+    return std::get<JosekiBook>(m_storage).lookupPosition(sfen);
+}
+
 bool JosekiBookView::hasMove(const QString &sfen, const QString &usiMove) const
 {
     if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
@@ -690,7 +846,7 @@ QString JosekiBookView::leadingMove(const QString &sfen) const
 }
 
 // ============================================================
-// ファイル（互換ファサード → 各コーデックへ委譲）
+// ファイル拡張子・フィルタ補助（読込・保存本体は josekibookregistry.cpp）
 // ============================================================
 
 namespace JosekiBookFile {

@@ -11,7 +11,6 @@
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
-#include <QThreadPool>
 #include <QTimer>
 
 #include <atomic>
@@ -41,9 +40,6 @@ public:
 
     /// ワーカー関数（effectiveTimeLimitMs == 0 は時間無制限。stop が true になったら中断する）
     using Task = std::function<Outcome(int effectiveTimeLimitMs, const std::atomic_bool& stop)>;
-
-    /// 証明数探索用の共有スレッドプール（各インスタンス破棄時のメインスレッドブロックを避ける）
-    static QThreadPool* sharedProofPool();
 
     explicit DualTsumeSearchRunner(QObject* parent = nullptr);
     ~DualTsumeSearchRunner() override;

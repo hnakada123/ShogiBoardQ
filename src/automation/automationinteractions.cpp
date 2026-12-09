@@ -7,7 +7,6 @@
 
 #include <QTimer>
 #include <exception>
-#include <map>
 
 AutomationDeferredCall::AutomationDeferredCall(std::function<void()> callback, QObject* parent)
     : QObject(parent)
@@ -30,30 +29,18 @@ void AutomationDeferredCall::run()
     deleteLater();
 }
 
-namespace {
-
-enum class State { Pending, Running, Done, Failed, Cancelled };
-
-struct Record {
-    State state = State::Pending;
-    QPointer<QObject> target;
-    QJsonObject error;
-};
-
-// 自動化 API はメインスレッドだけで使う
-std::map<int, Record>& records()
+AutomationInteractionTracker::AutomationInteractionTracker(QObject* parent)
+    : QObject(parent)
 {
-    static std::map<int, Record> instance;
+}
+
+AutomationInteractionTracker& AutomationInteractionTracker::defaultInstance()
+{
+    static AutomationInteractionTracker instance;
     return instance;
 }
 
-int& nextId()
-{
-    static int id = 0;
-    return id;
-}
-
-QString stateName(State state)
+QString AutomationInteractionTracker::stateName(State state)
 {
     switch (state) {
     case State::Pending: return QStringLiteral("pending");
@@ -65,26 +52,26 @@ QString stateName(State state)
     return {};
 }
 
-void setState(int id, State state, const QJsonObject& error = {})
+QJsonObject AutomationInteractionTracker::errorJson(int kindInt, const QString& message, const QString& hint)
 {
-    const auto found = records().find(id);
-    if (found == records().end()) return;
+    return AutomationDispatcher::makeError(QJsonValue(), static_cast<ErrorKind>(kindInt), message, hint)
+        .value(QStringLiteral("error")).toObject();
+}
+
+void AutomationInteractionTracker::setState(int id, State state, const QJsonObject& error)
+{
+    const auto found = m_records.find(id);
+    if (found == m_records.end()) return;
     found->second.state = state;
     found->second.error = error;
 }
 
-QJsonObject errorJson(ErrorKind kind, const QString& message, const QString& hint = QString())
-{
-    QJsonObject error = AutomationDispatcher::makeError(QJsonValue(), kind, message, hint)
-                            .value(QStringLiteral("error")).toObject();
-    return error;
-}
-
-void run(int id, const QueuedInteraction& interaction)
+void AutomationInteractionTracker::execute(int id, const QueuedInteraction& interaction)
 {
     if (!interaction.target) {
         setState(id, State::Cancelled,
-                 errorJson(ErrorKind::InvalidState, QStringLiteral("The target was closed before the operation ran")));
+                 errorJson(static_cast<int>(ErrorKind::InvalidState),
+                           QStringLiteral("The target was closed before the operation ran")));
         return;
     }
     try {
@@ -93,43 +80,73 @@ void run(int id, const QueuedInteraction& interaction)
         interaction.perform();
         setState(id, State::Done);
     } catch (const AutomationError& error) {
-        setState(id, State::Failed, errorJson(error.kind(), error.message(), error.hint()));
+        setState(id, State::Failed, errorJson(static_cast<int>(error.kind()), error.message(), error.hint()));
     } catch (const std::exception& error) {
-        setState(id, State::Failed, errorJson(ErrorKind::InternalError, QString::fromUtf8(error.what())));
+        setState(id, State::Failed,
+                 errorJson(static_cast<int>(ErrorKind::InternalError), QString::fromUtf8(error.what())));
     }
 }
 
-} // namespace
-
-QJsonObject AutomationInteractions::queue(QueuedInteraction interaction, QJsonObject response)
+QJsonObject AutomationInteractionTracker::queue(QueuedInteraction interaction, QJsonObject response)
 {
-    // 予約の時点の検査（失敗すれば予約しない）。実行の直前にも run() でもう一度確かめる
+    // 予約の時点の検査（失敗すれば予約しない）。実行の直前にも execute() でもう一度確かめる
     if (interaction.check) interaction.check();
-    const int id = ++nextId();
-    auto& all = records();
-    all[id].target = interaction.target;
-    while (all.size() > static_cast<std::size_t>(kHistoryLimit)) all.erase(all.begin());
+    const int id = ++m_nextId;
+    m_records[id].target = interaction.target;
+    while (m_records.size() > static_cast<std::size_t>(kHistoryLimit)) {
+        m_records.erase(m_records.begin());
+    }
 
     QObject* parent = interaction.target.data();
+    const QPointer<AutomationInteractionTracker> guard(this);
     // 対象が消えると予約も消える（実行しない）。その場合の状態は status() が cancelled にする
-    AutomationDeferredCall::schedule([id, interaction = std::move(interaction)]() { run(id, interaction); }, parent);
+    AutomationDeferredCall::schedule(
+        [guard, id, interaction = std::move(interaction)]() {
+            if (guard) guard->execute(id, interaction);
+        },
+        parent);
     response[QStringLiteral("queued")] = true;
     response[QStringLiteral("interaction")] = id;
     return response;
 }
 
-QJsonObject AutomationInteractions::status(int id)
+QJsonObject AutomationInteractionTracker::status(int id)
 {
-    const auto found = records().find(id);
-    if (found == records().end())
+    const auto found = m_records.find(id);
+    if (found == m_records.end()) {
         throw AutomationError(ErrorKind::NotFound, QStringLiteral("No queued operation %1").arg(id),
                               QStringLiteral("Only the latest %1 operations are kept").arg(kHistoryLimit));
+    }
     Record& record = found->second;
     if (record.state == State::Pending && !record.target) {
         record.state = State::Cancelled;
-        record.error = errorJson(ErrorKind::InvalidState, QStringLiteral("The target was closed before the operation ran"));
+        record.error = errorJson(static_cast<int>(ErrorKind::InvalidState),
+                                 QStringLiteral("The target was closed before the operation ran"));
     }
     QJsonObject result{{QStringLiteral("interaction"), id}, {QStringLiteral("state"), stateName(record.state)}};
     if (!record.error.isEmpty()) result[QStringLiteral("error")] = record.error;
     return result;
+}
+
+QJsonObject AutomationInteractions::queue(AutomationInteractionTracker* tracker,
+                                          QueuedInteraction interaction, QJsonObject response)
+{
+    auto& target = tracker ? *tracker : AutomationInteractionTracker::defaultInstance();
+    return target.queue(std::move(interaction), std::move(response));
+}
+
+QJsonObject AutomationInteractions::status(AutomationInteractionTracker* tracker, int id)
+{
+    auto& target = tracker ? *tracker : AutomationInteractionTracker::defaultInstance();
+    return target.status(id);
+}
+
+QJsonObject AutomationInteractions::queue(QueuedInteraction interaction, QJsonObject response)
+{
+    return AutomationInteractionTracker::defaultInstance().queue(std::move(interaction), std::move(response));
+}
+
+QJsonObject AutomationInteractions::status(int id)
+{
+    return AutomationInteractionTracker::defaultInstance().status(id);
 }

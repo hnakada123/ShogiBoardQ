@@ -102,14 +102,10 @@ bool readJkfLine(const QJsonArray& moves, bool isMainline, KifLineBuilder& build
         written.piece = ShogiNotation::pieceFromCsaCode(moveObject[QStringLiteral("piece")].toString());
         const RecordTime recordTime = hasTime ? builder.timeFor(builder.sideToMove(), time.elapsedMs, time.totalMs)
                                               : KifLineBuilder::zeroTime();
-        if (!builder.addMove(*move, recordTime, JkfCodec::notesOf(moveObject), written)) {
-            if (report.isCanceled()) return false;
-            if (!report.rejectMove(ply, builder.cannotRestore(QStringLiteral("JKF"), ply)))
-                return false;
-            builder.stop();
-            break;
-        }
-        builder.warnIrregularity(report, QStringLiteral("JKF"), ply);
+        const auto outcome = builder.tryAddMove(
+            report, QStringLiteral("JKF"), *move, recordTime, JkfCodec::notesOf(moveObject), written);
+        if (outcome == KifLineBuilder::MoveApplyOutcome::Aborted) return false;
+        if (outcome == KifLineBuilder::MoveApplyOutcome::Rejected) break;
         if (!comment.isEmpty()) builder.appendComment(comment);
     }
     return true;

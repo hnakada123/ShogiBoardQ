@@ -114,7 +114,7 @@ private:
         req.position = pos;
         req.go = go;
         UsiEffects effects;
-        const bool ok = machine.startResolvedSearch(req, go, false, nowMs, effects);
+        const bool ok = machine.startSearch(req, false, nowMs, effects);
         Q_ASSERT(ok);
         return effects;
     }
@@ -174,7 +174,7 @@ private slots:
         QCOMPARE(commandsIn(e5), QStringList({QStringLiteral("position startpos"), QStringLiteral("go infinite")}));
 
         auto e6 = machine.stop();
-        QVERIFY(std::holds_alternative<UsiStateStopping>(machine.state()));
+        QVERIFY(std::holds_alternative<UsiStateStoppingUser>(machine.state()));
         QCOMPARE(commandsIn(e6), QStringList({QStringLiteral("stop")}));
 
         auto e7 = machine.onLineReceived(QStringLiteral("bestmove 7g7f"), 150);
@@ -317,7 +317,7 @@ private slots:
         startSearchOnMachine(machine, usiPosition("position startpos"), UsiGo::ponder({}));
         const UsiEffects stop1 = machine.stop();
         QCOMPARE(commandsIn(stop1), QStringList({QStringLiteral("stop")}));
-        QVERIFY(std::holds_alternative<UsiStateStopping>(machine.state()));
+        QVERIFY(std::holds_alternative<UsiStateStoppingUser>(machine.state()));
 
         UsiEffects hitEffects;
         QVERIFY(!machine.sendPonderHit(150, hitEffects));
@@ -454,7 +454,7 @@ private slots:
         UsiProtocolMachine machine;
         makeMachineReady(machine);
         UsiEffects effects;
-        QVERIFY(!machine.requestSearch(UsiSearchRequest{}, effects));
+        QVERIFY(!machine.requestSearch(UsiSearchRequest{}, 0, effects));
         QVERIFY(effects.empty());
         QVERIFY(!machine.isSearching());
 
@@ -669,7 +669,7 @@ private slots:
         startSearchOnMachine(machine, usiPosition("position startpos"), UsiGo::infinite());
 
         const UsiEffects e1 = machine.cancelCurrentOperation();
-        QVERIFY(std::holds_alternative<UsiStateStopping>(machine.state()));
+        QVERIFY(std::holds_alternative<UsiStateStoppingCancel>(machine.state()));
         QCOMPARE(commandsIn(e1), QStringList({QStringLiteral("stop")}));
         QCOMPARE(firstEffect<UsiEffectArmTimer>(e1)->timeoutMs, UsiSearchRequest::kStopReplyMs);
         QCOMPARE(countEffect<UsiEffectEmitSearchDiscarded>(e1), 1);
@@ -730,8 +730,9 @@ private slots:
 
         UsiEffects reqEffects;
         QVERIFY(machine.requestSearch(UsiSearchRequest::mate(usiPosition("position startpos moves 7g7f"), 1000, true),
-                                      reqEffects));
+                                      150, reqEffects));
         // 前の探索が止まるまでは usinewgame を送らない
+        QVERIFY(std::holds_alternative<UsiStateStoppingForNext>(machine.state()));
         QCOMPARE(commandsIn(reqEffects), QStringList({QStringLiteral("stop")}));
 
         const UsiEffects finEffects = machine.onLineReceived(QStringLiteral("checkmate nomate"), 200);
@@ -740,25 +741,27 @@ private slots:
         QVERIFY(queued->queued.request.sendUsiNewGameBefore);
 
         UsiEffects startEffects;
-        QVERIFY(machine.startResolvedSearch(queued->queued.request, queued->queued.request.go, false, 210, startEffects));
+        QVERIFY(machine.startSearch(queued->queued.request, false, 210, startEffects));
         QCOMPARE(commandsIn(startEffects),
                  QStringList({QStringLiteral("usinewgame"), QStringLiteral("position startpos moves 7g7f"),
                               QStringLiteral("go mate 1000")}));
     }
 
-    /// goAtStart が std::nullopt を返したら探索を開始しない（先読み停止待ちの間に時間切れしたケース）
-    void goAtStartReturningNulloptAbortsSearch()
+    /// ponderhit に応答期限を渡すと単一フェーズタイマーが張られ、無応答時は searchTimedOut が通知される
+    void ponderHitArmsSinglePhaseTimer()
     {
-        UsiEngineSession session;
-        session.simulateReadyForTesting();
-        QSignalSpy started(&session, &UsiEngineSession::searchStarted);
-        UsiSearchRequest req;
-        req.position = usiPosition("position startpos");
-        req.goAtStart = []() -> std::optional<UsiGo> { return std::nullopt; };
-        QVERIFY(session.search(req));
-        QCOMPARE(started.count(), 0);
-        QVERIFY(session.isReady());
-        QVERIFY(!session.isSearching());
+        UsiProtocolMachine machine;
+        makeMachineReady(machine);
+        startSearchOnMachine(machine, usiPosition("position startpos"), UsiGo::ponder({}), 100);
+        UsiEffects hitEffects;
+        QVERIFY(machine.sendPonderHit(150, hitEffects, 2500));
+        QCOMPARE(commandsIn(hitEffects), QStringList({QStringLiteral("ponderhit")}));
+        const auto* arm = firstEffect<UsiEffectArmTimer>(hitEffects);
+        QVERIFY(arm);
+        QCOMPARE(arm->timeoutMs, 2500);
+
+        const UsiEffects timeoutEffects = machine.onPhaseTimerFired(QStringLiteral("mock"));
+        QCOMPARE(countEffect<UsiEffectEmitSearchTimedOut>(timeoutEffects), 1);
     }
 
     // ================================================================

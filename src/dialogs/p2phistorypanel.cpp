@@ -58,9 +58,17 @@ public:
             resetRows(std::move(rows));
             return;
         }
-        m_rows = std::move(rows);
-        if (!m_rows.isEmpty()) {
-            emit dataChanged(index(0, 0), index(static_cast<int>(m_rows.size()) - 1, ColumnCount - 1));
+        int firstChanged = -1;
+        int lastChanged = -1;
+        for (qsizetype i = 0; i < rows.size(); ++i) {
+            if (!(rows.at(i) == m_rows.at(i))) {
+                if (firstChanged < 0) firstChanged = static_cast<int>(i);
+                lastChanged = static_cast<int>(i);
+                m_rows[i] = std::move(rows[i]);
+            }
+        }
+        if (firstChanged >= 0) {
+            emit dataChanged(index(firstChanged, 0), index(lastChanged, ColumnCount - 1));
         }
     }
 

@@ -4,51 +4,39 @@
 /// @file shogiview.h
 /// @brief 将棋盤面描画ビュークラスの定義
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ShogiView
-// 盤（9x9）と駒台を描画・操作する Qt ウィジェット。
-// - 反転表示、局面編集モード、ドラッグ＆ドロップ、ハイライト表示などを提供
-// - ShogiBoard（局面モデル）と接続して動作
-// 設計メモ：
-//  * QPainter の state 汚染を最小化するため、描画ヘルパは極力ローカルで save/restore する方針
-//  * 駒台の疑似座標として file=10/11 を使用（左/右のスタンド列）
-//  * 盤・駒台・座標の文字の位置は BoardGeometry（ウィジェット座標の値）を1度だけ計算して読む
-//  * 対局者カード（名前・時計・手番の札）と編集用ボタンは BoardChromeWidget が持つ。
-//    本クラスは盤・駒台の位置を渡すだけで、名前・時計・手番は呼び出し側が chrome()->card(Turn) で触る
-// ─────────────────────────────────────────────────────────────────────────────
-
 #include "boardchromewidget.h"
-#include "boardgeometry.h"
-#include "boardstaticlayer.h"
-#include "shogiviewinteraction.h"
 #include "boardcolors.h"
+#include "boardgeometry.h"
+#include "boardlocation.h"
+#include "boardrenderer.h"
+#include "boardstaticlayer.h"
 #include "boardvisuals.h"
 #include "shogiposition.h"
 
 #include <QIcon>
-#include <QMap>
-#include <QPixmap>
+#include <QImage>
 #include <QPointer>
-#include <QRegion>
 #include <QWidget>
 
 #include <optional>
 
-// 前方宣言（ヘッダ依存を軽減）
 class ShogiBoard;
 class ShogiViewHighlighting;
-class QLabel;
-class QPainter;
 class QEvent;
 class QMouseEvent;
+class QPaintEvent;
 class QResizeEvent;
-class QColor;
+class QWheelEvent;
 class QPoint;
 class QRect;
 class QSize;
-class QString;
 
+/**
+ * @brief 将棋盤（9x9）・駒台・駒箱を描画し、型安全な BoardLocation 入力を提供する Qt ウィジェット
+ *
+ * 描画実体はステートレスな BoardRenderer に委譲し、駒画像は PieceImageProvider を直接参照する。
+ * 対局者カード・時計・手番表示・編集用ボタンは子ウィジェットの BoardChromeWidget が担う。
+ */
 class ShogiView : public QWidget
 {
     Q_OBJECT
@@ -61,195 +49,116 @@ class ShogiView : public QWidget
     Q_PROPERTY(QSize fieldSize READ fieldSize NOTIFY fieldSizeChanged)
 
 public:
-    // ───────────────────────────── コンストラクタ ─────────────────────────────
     explicit ShogiView(QWidget *parent = nullptr);
+
     const BoardColors& boardColors() const { return m_boardColors; }
     const BoardVisuals& boardVisuals() const { return m_boardVisuals; }
 
     // ───────────────────────────── ボード接続 ────────────────────────────────
-    void setBoard(ShogiBoard* board);   // モデル（局面）を差し替え、別の盤なら全体を描き直す
-    ShogiBoard* board() const;          // 現在のモデル
+    void setBoard(ShogiBoard* board);
+    ShogiBoard* board() const;
 
-    // ───────────────────────────── 盤サイズ系 ────────────────────────────────
-    QSize fieldSize() const { return m_geometry.fieldSize(); }   // 1マスの大きさ（縦長）
-    QSize sizeHint() const override;        // レイアウト用の推奨サイズ
-    QSize minimumSizeHint() const override;  // 最小サイズ
-
-    /// 盤・駒台・座標の文字の位置（ウィジェット座標）
+    // ───────────────────────────── 盤サイズ・幾何 ────────────────────────────
+    QSize fieldSize() const { return m_geometry.fieldSize(); }
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
     const BoardGeometry& boardGeometry() const { return m_geometry; }
 
-    // 駒（成駒は生駒）を置く駒台セルのウィジェット座標
     QRect standPieceRect(Piece piece) const { return m_geometry.standCell(piece); }
-
-    // 盤・駒台・駒箱の位置（BoardLocation）のウィジェット座標。該当しなければ空
+    /// 盤・駒台・駒箱の型安全位置（BoardLocation）のウィジェット座標。該当しなければ空
     QRect locationRect(const BoardLocation& loc) const;
 
-    // 盤・駒台（疑似座標 file=10/11）・駒箱（file=12）のマスのウィジェット座標。該当しなければ空
-    QRect fieldRect(const QPoint& field) const;
-
     // ───────────────────────────── 駒画像管理 ────────────────────────────────
-    QIcon piece(Piece piece) const;               // 駒 → アイコン取得（盤の向きに合わせた画像）
+    QIcon piece(Piece piece) const;
 
     // ───────────────────────────── 入力座標変換 ──────────────────────────────
-    /// ウィジェット座標の点がある盤・駒台・駒箱の型安全位置。どこでもなければ BoardLocation::none()。
-    /// 局面編集中に駒をドラッグしているときは、駒台のどこに落としてもその駒の置き場所を返す
+    /// ウィジェット座標の点がある盤・駒台・駒箱の型安全位置。どこでもなければ BoardLocation::none()
     BoardLocation locationAt(const QPoint& clickPosition) const;
 
-    /// ウィジェット座標の点がある盤・駒台（筋10/11）・駒箱（筋12）のマス。どこでもなければ QPoint()。
-    /// 局面編集中に駒をドラッグしているときは、駒台のどこに落としてもその駒の置き場所を返す
-    QPoint clickedSquare(const QPoint& clickPosition) const;
-
     // ───────────────────────────── 操作/状態切替 ────────────────────────────
+    int squareSize() const { return m_geometry.squareSize(); }
+    void setSquareSize(int size);
+    void setPositionEditMode(bool positionEditMode);
+    bool positionEditMode() const { return m_positionEditMode; }
 
-    int  squareSize() const { return m_geometry.squareSize(); }   // マスの幅（px）
-    void setSquareSize(int size);                // マスの幅を変えて盤の位置を計算し直す（範囲の外は端に寄せる）
-    void setPositionEditMode(bool positionEditMode); // 局面編集モードON/OFF
-    bool positionEditMode() const;
-
-    QRect pieceBoxRect() const;                  // 編集中のみ有効な、左下の駒箱
+    QRect pieceBoxRect() const;
     QRect pieceBoxCellRect(int rank) const;
-    /// 駒箱の駒をどちらの駒として出すか（表示だけ。正本は局面編集の PositionEditSession。
-    /// 先後の切り替えのボタンは BoardChromeWidget::pieceBoxSideClicked で編集の持ち主に知らせる）
     Turn pieceBoxSide() const { return m_pieceBoxSide; }
     void setPieceBoxSide(Turn side);
 
-    bool flipMode() const { return m_geometry.flipped(); }       // 反転表示か
-    void setFlipMode(bool newFlipMode);          // 反転表示の切替（駒の画像も向きを合わせる）
+    bool flipMode() const { return m_geometry.flipped(); }
+    void setFlipMode(bool newFlipMode);
 
-    // ドラッグ操作
+    // ドラッグ表示（状態管理の正本は BoardInteractionController）
     void startDrag(const BoardLocation& from);
-    void startDrag(const QPoint& from);
     void endDrag();
+    bool isDragging() const { return m_drag.has_value(); }
 
     // ───────────────────────────── 確認待ちの手の表示 ────────────────────────
-    /**
-     * @brief 相手・サーバーへ送って確認を待っている手を指した後の局面を出す（表示だけ。盤 ShogiBoard は変えない）
-     *
-     * 通信対局・P2P対局は確認を受けてから盤を動かすので、その間も駒を移動先に出しておく（移動元へ戻して
-     * 見せない）。対局者カードの手番の印も、その局面の手番にする。盤の局面が変わったら（確認を受けて指した・
-     * 局面を置き換えた）自分でやめる。
-     */
     void showPendingPosition(const Position& position);
     bool hasPendingPosition() const { return m_pendingPosition.has_value(); }
 
-
-    // 対局者カード・時計・手番の札・編集用ボタン
     BoardChromeWidget* chrome() const { return m_chrome; }
-
-    QImage toImage(qreal scale = 1.0);
-
-    // ── 状態管理
-    using Urgency = BoardChromeWidget::Urgency;
-
-    // ハイライト/矢印の管理クラスへのアクセサ
-    ShogiViewHighlighting* highlighting() const;
-
-    /// 「編集終了」ボタンを出す・隠す（押すと chrome()->editExitRequested）
+    ShogiViewHighlighting* highlighting() const { return m_highlighting; }
     void setEditExitButtonVisible(bool visible);
 
+    /// 盤面をオフスクリーン画像として取得する（BoardRenderer 経由）
+    QImage toImage(qreal scale = 1.0);
+
+    using Urgency = BoardChromeWidget::Urgency;
+
 public slots:
-    /// 盤を拡大・縮小する（マスの幅を ±1。Ctrl+ホイールもここ）。変わったら fieldSizeChanged で知らせる
     void enlargeBoard();
     void reduceBoard();
-    /// 確認待ちの手の表示をやめ、盤の局面を出す（表示が違うマス・駒台のセルだけを描き直す）
     void clearPendingPosition();
 
 signals:
     void positionChanged();
-    void fieldSizeChanged(QSize fieldSize);  // 利用者が盤を拡大・縮小した（setSquareSize では出さない）
-    void clicked(const QPoint&);             // 左クリック
-    void rightClicked(const QPoint&);        // 右クリック
+    void fieldSizeChanged(QSize fieldSize);
+    void clicked(const BoardLocation& loc);
+    void rightClicked(const BoardLocation& loc);
 
 protected:
-    // ───────────────────────────── QWidget オーバライド ─────────────────────
     void paintEvent(QPaintEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void resizeEvent(QResizeEvent* e) override;
-    void wheelEvent(QWheelEvent* e) override;  // Ctrl+ホイールで拡大縮小
-    void changeEvent(QEvent* event) override;   // 書体が変わったら盤の位置とカードを置き直す
+    void wheelEvent(QWheelEvent* e) override;
+    void changeEvent(QEvent* event) override;
 
 private:
-    // ───────────────────────────── 描画ヘルパ（盤/駒/ラベル） ────────────────
-
-    void drawPieces(QPainter* painter);                        // 盤の全駒
-    void drawPiece(QPainter* painter, int file, int rank);
-
-    // 駒台の持駒と枚数、局面編集中の駒箱
-    void drawStandPieces(QPainter* painter);
-    void drawStandPieceIcon(QPainter* painter, const QRect& cell, Piece piece) const;
-    void drawPieceBoxBackground(QPainter* painter);
-    void drawPieceBoxPieces(QPainter* painter);
-    void relayoutPieceBoxSideSelector();
-
-    // ───────────────────────────── 対局者カードの配置 ──────────────────────
-    /// 盤・駒台の位置を BoardChromeWidget に渡して、カード・駒箱の切り替えを置き直す
+    BoardRenderState buildRenderState(bool includeCards) const;
+    QRect locationPaintRect(const BoardLocation& loc) const;
     void relayoutChrome();
-
-    /// 盤の位置を計算し直す（マスの大きさ・反転・盤を変えたとき）
-    void  rebuildGeometry(int squareSize, bool flipped);
-    void  applyBoardScaleChange(int squareSize);
-    /// 拡大・縮小する（つまんでいる駒は放す）。変えたら fieldSizeChanged
-    void  zoomTo(int squareSize);
-
-private:
-    // ───────────────────────────── 内部状態（モデル/描画/入力） ────────────────
-    void loadPieceImages(bool flipped);
+    void relayoutPieceBoxSideSelector();
+    void rebuildGeometry(int squareSize, bool flipped);
+    void applyBoardScaleChange(int squareSize);
+    void zoomTo(int squareSize);
     void refreshPieceImages();
     void refreshBoardColors();
     void refreshBoardVisuals();
+
+    void onBoardSquareChanged(int file, int rank);
+    void onBoardStandChanged(Piece piece);
+    void onBoardReset();
+    void diffAndUpdatePosition();
+    const Position& shownPosition() const;
+
     BoardColors m_boardColors;
     BoardVisuals m_boardVisuals;
 
-    // モデル
-    QPointer<ShogiBoard> m_board;       // 局面。寿命は外部管理（QPointerで安全）
-
-    // 盤・駒台・座標の文字の位置
+    QPointer<ShogiBoard> m_board;
     BoardGeometry m_geometry;
-
-    // リソース（駒アイコン）
-    QMap<Piece, QIcon>  m_pieces;       // 駒 → QIcon
-
-    // paintEvent が描き直す範囲。ドラッグ中は駒の移動前後の周囲だけになるため、
-    // 範囲に掛からない盤・駒・ラベルは描画命令ごと省く。
-    QRegion m_paintRegion;
-    bool intersectsPaintRegion(const QRectF& rect) const { return m_paintRegion.intersects(rect.toAlignedRect()); }
-    // マスに描くもの（はみ出す駒の影を含む）を覆う範囲。部分的な再描画に使う
-    QRect fieldPaintRect(const QPoint& field) const;
-    // 盤のマス・駒台の枚数が変わったときに、その部分（局面編集中は駒箱も）だけを描き直す。
-    // もう同じ駒・枚数を出しているマス・セルは描き直さない（確認待ちの手の表示の後に盤が動いたとき）
-    void onBoardSquareChanged(int file, int rank);
-    void onBoardStandChanged(Piece piece);
-    // 局面を丸ごと替えたとき（棋譜をたどる・待った・読み込みなど）は、画面に出ている駒と
-    // 違うマス・駒台のセルだけを描き直す
-    void onBoardReset();
-    // 画面に出ている駒が shownPosition() と違うマス・駒台のセルだけを描き直す
-    void updateStaleCells();
-    // マス・駒台のセルに、shownPosition() と同じ駒・枚数がもう描いてあるか（分からなければ false）
-    bool showsSquare(int file, int rank) const;
-    bool showsStandCount(Piece piece) const;
-
-    // 画面に出す局面（確認待ちの手があればそれを指した後の局面、無ければ盤の局面）
-    const Position& shownPosition() const;
-    std::optional<Position> m_pendingPosition;   ///< 確認待ちの手を指した後の局面（表示だけ）
-
-    // 画面に出ている駒（盤はマスごと、駒台は駒ごとの枚数）。描いたときに記録し、
-    // 描き直しの範囲に一部しか入らず記録と違う駒になったマスは不明（nullopt / 記録なし）にする。
-    mutable QList<std::optional<Piece>> m_shownSquares;
-    mutable QMap<Piece, int> m_shownStandCounts;
-    bool paintRegionCovers(const QRect& rect) const;
-
-    // 背景・木肌と縁・影・罫線・駒台・星（局面によらない部分）を描いた画像
     BoardStaticLayer m_staticLayer;
 
-    // 入力/ドラッグ（ShogiViewInteraction に委譲）
-    ShogiViewInteraction m_interaction;
+    std::optional<Position> m_pendingPosition;
+    std::optional<Position> m_displayedPosition;
+    std::optional<BoardDragOverlay> m_drag;
 
-    // ハイライト/矢印の管理クラス
+    bool m_positionEditMode = false;
+    Turn m_pieceBoxSide = Turn::Black;
+
     ShogiViewHighlighting* m_highlighting = nullptr;
-    Turn m_pieceBoxSide = Turn::Black;   ///< 駒箱の駒を出す側（表示だけ）
-
-    // 対局者カード・時計・手番の札・編集用ボタン（子ウィジェットとして盤に重ねる）
     BoardChromeWidget* m_chrome = nullptr;
 };
 

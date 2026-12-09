@@ -9,6 +9,9 @@ P2pGameChannel::P2pGameChannel(P2pGameCoordinator* coordinator)
     : m_coordinator(coordinator)
 {
     Q_ASSERT(m_coordinator);
+    connect(m_coordinator, &P2pGameCoordinator::engineMovePlayed, this, &GameChannel::engineMovePlayed);
+    connect(m_coordinator, &P2pGameCoordinator::matchEngineStarted, this, &GameChannel::matchEngineStarted);
+    connect(m_coordinator, &P2pGameCoordinator::engineStarting, this, &GameChannel::engineStarting);
 }
 
 GameChannel::MoveResult P2pGameChannel::playMove(const UsiMove& move)

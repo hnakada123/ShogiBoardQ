@@ -11,6 +11,7 @@ use crate::cbor::{decode, encode, labeled, Value};
 use crate::code::{labeled_check_char, read_symbols, symbols_text, ALPHABET, KDF_MEMORY_KIB, KDF_PASSES};
 use crate::hash::h;
 use crate::schema_generated::meet as schema;
+use crate::secret::wipe_slice;
 
 /// 待ち合わせのプロトコル（協力ノードが受け付けるストリーム）
 pub const MEET_PROTOCOL: &str = schema::PROTOCOL;
@@ -66,14 +67,6 @@ pub struct MeetCode {
     pub secret: u64,
 }
 
-fn wipe_bytes(buf: &mut [u8]) {
-    for b in buf.iter_mut() {
-        *b = std::hint::black_box(0u8);
-    }
-    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
-    std::hint::black_box(buf);
-}
-
 /// 合言葉から作る番号と鍵
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeetKeys {
@@ -87,9 +80,9 @@ pub struct MeetKeys {
 
 impl Drop for MeetKeys {
     fn drop(&mut self) {
-        wipe_bytes(&mut self.master);
-        wipe_bytes(&mut self.slot);
-        wipe_bytes(&mut self.key);
+        wipe_slice(&mut self.master);
+        wipe_slice(&mut self.slot);
+        wipe_slice(&mut self.key);
     }
 }
 
@@ -165,13 +158,13 @@ impl MeetCode {
         let mut master = [0u8; 32];
         let mut secret_bytes = self.secret.to_be_bytes();
         let res = kdf.hash_password_into(&secret_bytes, &salt, &mut master);
-        wipe_bytes(&mut secret_bytes);
+        wipe_slice(&mut secret_bytes);
         if res.is_err() {
-            wipe_bytes(&mut master);
+            wipe_slice(&mut master);
             return None;
         }
         let keys = keys_from(&master);
-        wipe_bytes(&mut master);
+        wipe_slice(&mut master);
         Some(keys)
     }
 }

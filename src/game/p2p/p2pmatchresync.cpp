@@ -1,5 +1,5 @@
 /// @file p2pmatchresync.cpp
-/// @brief P2p::Match の期限判定（tick / nextDeadline）と再接続・状態照合の実装
+/// @brief P2p::Match の単一期限テーブル（tick / nextDeadline）と再接続・状態照合の実装
 
 #include "p2pmatch.h"
 
@@ -7,121 +7,125 @@
 
 namespace P2p {
 
-namespace {
+// ---------------------------------------------------------------- 期限（単一テーブル）
 
-void considerDeadline(std::optional<qint64>& best, qint64 candidate)
+std::vector<Match::MatchDeadline> Match::collectDeadlines(qint64 t) const
 {
-    best = best ? qMin(*best, candidate) : candidate;
+    std::vector<MatchDeadline> deadlines;
+    const NetworkPolicy policy = NetworkPolicy::v1();
+
+    if (std::holds_alternative<FinishedPhase>(m_phase)) return deadlines;
+    if (const auto* opening = std::get_if<OpeningPhase>(&m_phase)) {
+        deadlines.push_back({opening->deadline + 1, DeadlineKind::OpeningExpired});
+        return deadlines;
+    }
+    if (const auto* finishing = std::get_if<FinishingPhase>(&m_phase)) {
+        deadlines.push_back({finishing->agreedAt + kResultSignatureWaitMs + 1, DeadlineKind::ResultSignatureExpired});
+        return deadlines;
+    }
+    if (std::holds_alternative<ReconnectingPhase>(m_phase)) {
+        if (const std::optional<qint64> waitAt = m_timer.reconnectWaitDeadline(policy.reconnectWaitMs)) {
+            deadlines.push_back({*waitAt, DeadlineKind::ReconnectWaitExpired});
+        }
+        if (const std::optional<qint64> totalAt = m_timer.disconnectTotalDeadline(policy.disconnectTotalMs)) {
+            deadlines.push_back({*totalAt, DeadlineKind::DisconnectTotalExpired});
+        }
+        return deadlines;
+    }
+
+    const auto* playing = std::get_if<PlayingPhase>(&m_phase);
+    if (!playing) return deadlines;
+
+    if (m_control.isOverLimit()) {
+        deadlines.push_back({t, DeadlineKind::ControlOverLimit});
+        return deadlines;
+    }
+
+    // 1局の実時間の上限: 合意中断を提案する（合意できなければ未確定で終える）
+    const qint64 limitDeadline = m_startedAt + static_cast<qint64>(policy.gameLimitMs) + 1;
+    const qint64 hardLimitDeadline = m_startedAt + static_cast<qint64>(policy.gameLimitMs + policy.reconnectWaitMs) + 1;
+    if (t >= limitDeadline) {
+        if (!m_result.myProposal()) deadlines.push_back({t, DeadlineKind::GameLimitSoft});
+        deadlines.push_back({hardLimitDeadline, DeadlineKind::GameLimitHard});
+        return deadlines;
+    }
+    if (!m_result.myProposal()) deadlines.push_back({limitDeadline, DeadlineKind::GameLimitSoft});
+    deadlines.push_back({hardLimitDeadline, DeadlineKind::GameLimitHard});
+
+    // 着手の確認: 5秒で同じメッセージを再送し、30秒で接続の復旧へ移る
+    if (m_pending && m_pending->sent) {
+        deadlines.push_back({m_timer.disconnectDetectDeadline(policy.disconnectDetectMs), DeadlineKind::DisconnectDetect});
+        deadlines.push_back({m_pending->sentAt + static_cast<qint64>(policy.resendMs), DeadlineKind::ResendPending});
+    }
+
+    if (!m_result.hasAgreed()) {
+        const quint64 byoyomi = m_setup.terms.byoyomiMs;
+        if (isMyTurn() && !m_pending && !playing->myTimeoutDeclared && m_timer.myTurnStarted()) {
+            deadlines.push_back({m_timer.myTurnDeadline(myMainMs() + byoyomi), DeadlineKind::MyTimeout});
+        } else if (!isMyTurn() && playing->claimedTimeoutPly != lastState().ply) {
+            deadlines.push_back(
+                {m_timer.opponentTimeoutDeadline(opponentMainMs() + byoyomi + policy.toleranceMs),
+                 DeadlineKind::OpponentTimeout});
+        }
+    }
+    return deadlines;
 }
-
-} // namespace
-
-// ---------------------------------------------------------------- 期限
 
 void Match::tick()
 {
     const qint64 t = now();
-    const NetworkPolicy policy = NetworkPolicy::v1();
-
-    if (std::holds_alternative<FinishedPhase>(m_phase)) {
-        return;
-    }
-    if (const auto* opening = std::get_if<OpeningPhase>(&m_phase)) {
-        if (t > opening->deadline) finish(Settlement::Error, ErrorCode::Expired);
-        return;
-    }
-    if (const auto* finishing = std::get_if<FinishingPhase>(&m_phase)) {
-        if (t - finishing->agreedAt > kResultSignatureWaitMs) finish(Settlement::SignatureMissing, std::nullopt);
-        return;
-    }
-    if (std::holds_alternative<ReconnectingPhase>(m_phase)) {
-        if (m_timer.currentDisconnectMs(t) > static_cast<qint64>(policy.reconnectWaitMs)) {
+    for (const MatchDeadline& d : collectDeadlines(t)) {
+        if (t < d.at) continue;
+        switch (d.kind) {
+        case DeadlineKind::OpeningExpired:
+            finish(Settlement::Error, ErrorCode::Expired);
+            return;
+        case DeadlineKind::ResultSignatureExpired:
+            finish(Settlement::SignatureMissing, std::nullopt);
+            return;
+        case DeadlineKind::ReconnectWaitExpired:
             finish(Settlement::Disconnected, std::nullopt);
-        } else if (m_timer.disconnectedTotalMs(t) > static_cast<qint64>(policy.disconnectTotalMs)) {
+            return;
+        case DeadlineKind::DisconnectTotalExpired:
             finish(Settlement::Aborted, ErrorCode::DisconnectLimit);
-        }
-        return;
-    }
-
-    auto* playing = std::get_if<PlayingPhase>(&m_phase);
-    if (!playing) return;
-
-    if (m_control.isOverLimit()) return failWithError(ErrorCode::LimitExceeded, lastState().ply);
-    // 1局の実時間の上限: 合意中断を提案する（合意できなければ未確定で終える）
-    if (t - m_startedAt > static_cast<qint64>(policy.gameLimitMs)) {
-        if (!m_result.myProposal) proposeResult(Outcome::Aborted, Cause::AgreedAbort);
-        if (t - m_startedAt > static_cast<qint64>(policy.gameLimitMs + policy.reconnectWaitMs)) {
+            return;
+        case DeadlineKind::ControlOverLimit:
+            failWithError(ErrorCode::LimitExceeded, lastState().ply);
+            return;
+        case DeadlineKind::GameLimitSoft:
+            proposeResult(Outcome::Aborted, Cause::AgreedAbort);
+            break;
+        case DeadlineKind::GameLimitHard:
             abort(ErrorCode::GameTimeLimit);
-        }
-        return;
-    }
-    // 着手の確認: 5秒で同じメッセージを再送し、30秒で接続の復旧へ移る
-    if (m_pending && m_pending->sent) {
-        if (m_timer.observedMs(t) > static_cast<qint64>(policy.disconnectDetectMs)) {
+            return;
+        case DeadlineKind::DisconnectDetect:
             connectionLost();
             return;
-        }
-        if (t - m_pending->sentAt >= static_cast<qint64>(policy.resendMs)) resendPending();
-    }
-    if (m_result.agreed) return;
-    const quint64 byoyomi = m_setup.terms.byoyomiMs;
-    if (isMyTurn() && !m_pending) {
-        // 自分の時計が切れたら、負けを申告する
-        if (!playing->myTimeoutDeclared
-            && !GameRules::canMoveWithin(myMainMs(), byoyomi, static_cast<quint64>(m_timer.mySpentMs(t)))) {
-            playing->myTimeoutDeclared = true;
-            proposeResult(GameRules::winnerOutcome(them()), Cause::Timeout);
-        }
-    } else if (!isMyTurn() && playing->claimedTimeoutPly != lastState().ply) {
-        // 相手の着手が届かないまま、相手の R + B に許容差を足した時間を超えたら、時間切れの勝ちを主張できる
-        const qint64 observed = m_timer.observedMs(t) - m_timer.disconnectedSinceObservingMs(t);
-        if (observed > static_cast<qint64>(opponentMainMs() + byoyomi + policy.toleranceMs)) {
-            playing->claimedTimeoutPly = lastState().ply;
-            proposeResult(GameRules::winnerOutcome(me()), Cause::Timeout);
+        case DeadlineKind::ResendPending:
+            resendPending();
+            break;
+        case DeadlineKind::MyTimeout:
+            if (auto* playing = std::get_if<PlayingPhase>(&m_phase)) {
+                playing->myTimeoutDeclared = true;
+                proposeResult(GameRules::winnerOutcome(them()), Cause::Timeout);
+            }
+            break;
+        case DeadlineKind::OpponentTimeout:
+            if (auto* playing = std::get_if<PlayingPhase>(&m_phase)) {
+                playing->claimedTimeoutPly = lastState().ply;
+                proposeResult(GameRules::winnerOutcome(me()), Cause::Timeout);
+            }
+            break;
         }
     }
 }
 
 std::optional<qint64> Match::nextDeadline() const
 {
-    const NetworkPolicy policy = NetworkPolicy::v1();
-
-    if (std::holds_alternative<FinishedPhase>(m_phase)) {
-        return std::nullopt;
-    }
-    if (const auto* opening = std::get_if<OpeningPhase>(&m_phase)) {
-        return opening->deadline + 1;
-    }
-    if (const auto* finishing = std::get_if<FinishingPhase>(&m_phase)) {
-        return finishing->agreedAt + kResultSignatureWaitMs + 1;
-    }
-    if (std::holds_alternative<ReconnectingPhase>(m_phase)) {
-        return m_timer.reconnectDeadline(policy.reconnectWaitMs, policy.disconnectTotalMs);
-    }
-
-    const auto* playing = std::get_if<PlayingPhase>(&m_phase);
-    if (!playing) return std::nullopt;
-    if (m_control.isOverLimit()) return now();
-
-    std::optional<qint64> best;
-    if (!m_result.myProposal) {
-        considerDeadline(best, m_startedAt + static_cast<qint64>(policy.gameLimitMs) + 1);
-    }
-    considerDeadline(best, m_startedAt + static_cast<qint64>(policy.gameLimitMs + policy.reconnectWaitMs) + 1);
-
-    if (m_pending && m_pending->sent) {
-        considerDeadline(best, m_timer.disconnectDetectDeadline(policy.disconnectDetectMs));
-        considerDeadline(best, m_pending->sentAt + static_cast<qint64>(policy.resendMs));
-    }
-
-    if (!m_result.agreed) {
-        const quint64 byoyomi = m_setup.terms.byoyomiMs;
-        if (isMyTurn() && !m_pending && !playing->myTimeoutDeclared && m_timer.myTurnStarted()) {
-            considerDeadline(best, m_timer.myTurnDeadline(myMainMs() + byoyomi));
-        } else if (!isMyTurn() && playing->claimedTimeoutPly != lastState().ply) {
-            considerDeadline(best, m_timer.opponentTimeoutDeadline(opponentMainMs() + byoyomi + policy.toleranceMs));
-        }
-    }
+    const std::vector<MatchDeadline> deadlines = collectDeadlines(now());
+    if (deadlines.empty()) return std::nullopt;
+    qint64 best = deadlines.front().at;
+    for (const MatchDeadline& d : deadlines) best = qMin(best, d.at);
     return best;
 }
 
@@ -148,7 +152,7 @@ void Match::connectionLost()
                              ? m_timer.observedMs(now()) - m_timer.disconnectedSinceObservingMs(now())
                              : 0;
     ReconnectingPhase reconnecting;
-    reconnecting.step = Resync::AwaitingConnection;
+    reconnecting.resync = ResyncAwaitingConnection{};
     reconnecting.unacknowledgedMs = unack;
     reconnecting.savedClaimedTimeoutPly = playing.claimedTimeoutPly;
     reconnecting.savedMyTimeoutDeclared = playing.myTimeoutDeclared;
@@ -162,38 +166,36 @@ void Match::connectionEstablished()
     auto* reconnecting = std::get_if<ReconnectingPhase>(&m_phase);
     if (!reconnecting) return;
     // 接続ごとに新しい乱数で connectionId を決め直し、制御メッセージの番号を数え直す
-    reconnecting->myRandom = Crypto::randomBytes(kNonceSize);
+    const QByteArray myRandom = Crypto::randomBytes(kNonceSize);
     m_control.restart();
-    reconnecting->step = Resync::AwaitingHello;
-    send(FrameType::Hello, ReconnectHello{sideCode(me()), reconnecting->myRandom}.toCbor());
+    reconnecting->resync = ResyncAwaitingHello{myRandom};
+    send(FrameType::Hello, ReconnectHello{sideCode(me()), myRandom}.toCbor());
 }
 
 void Match::handleReconnectHello(const ReconnectHello& hello)
 {
     auto* reconnecting = std::get_if<ReconnectingPhase>(&m_phase);
-    if (!reconnecting || reconnecting->step != Resync::AwaitingHello || hello.side != sideCode(them())
-        || hello.connectionRandom == reconnecting->myRandom) {
+    if (!reconnecting) return;
+    const auto* awaitingHello = std::get_if<ResyncAwaitingHello>(&reconnecting->resync);
+    if (!awaitingHello || hello.side != sideCode(them()) || hello.connectionRandom == awaitingHello->myRandom) {
         return;
     }
-    m_control.setConnectionId(connectionIdFor(m_gameId, me(), reconnecting->myRandom, hello.connectionRandom));
+    m_control.setConnectionId(connectionIdFor(m_gameId, me(), awaitingHello->myRandom, hello.connectionRandom));
     // 新しい connectionId に対する RESUME の一局用鍵の署名で、相手を確かめ直す
-    reconnecting->step = Resync::AwaitingResume;
+    reconnecting->resync = ResyncAwaitingResume{};
     sendControl(ControlKind::Resume, ControlBody::resume(lastState().ply, lastState().hash()));
 }
 
-void Match::handleResume(const CborValue& body)
+void Match::handleResume(const ControlBody::Resume* resume)
 {
     auto* reconnecting = std::get_if<ReconnectingPhase>(&m_phase);
-    const std::optional<ControlBody::Resume> resume = ControlBody::parseResume(body);
-    if (!resume || !reconnecting || reconnecting->step != Resync::AwaitingResume) {
+    if (!resume || !reconnecting || !std::holds_alternative<ResyncAwaitingResume>(reconnecting->resync)) {
         return failWithError(ErrorCode::StateConflict, 0);
     }
     const quint32 myPly = lastState().ply;
     if (resume->latestPly > myPly) {
         // 自分が古い: 足りない分を求める（RESUME の最新手数・ハッシュを記憶して final 時に照合する。L3）
-        reconnecting->step = Resync::AwaitingSyncChunks;
-        reconnecting->expectedSyncPly = resume->latestPly;
-        reconnecting->expectedSyncHash = resume->latestStateHash;
+        reconnecting->resync = ResyncAwaitingSyncChunks{resume->latestPly, resume->latestStateHash};
         send(FrameType::SyncRequest, SyncRequestPayload{myPly + 1, lastState().hash()}.toCbor());
         return;
     }
@@ -203,14 +205,14 @@ void Match::handleResume(const CborValue& body)
     }
     // 同じなら照合は終わり。相手が古ければ、相手の SYNC_REQUEST に応えてから終える
     if (resume->latestPly == myPly) finishResume();
-    else reconnecting->step = Resync::AwaitingSyncRequest;
+    else reconnecting->resync = ResyncAwaitingSyncRequest{};
 }
 
 void Match::handleSyncRequest(const SyncRequestPayload& request)
 {
     // 応えるのは、再接続の照合で相手の要求を待っている間の1回だけ（監査 2026-11-13 P17）
     const auto* reconnecting = std::get_if<ReconnectingPhase>(&m_phase);
-    if (!reconnecting || reconnecting->step != Resync::AwaitingSyncRequest) return;
+    if (!reconnecting || !std::holds_alternative<ResyncAwaitingSyncRequest>(reconnecting->resync)) return;
     if (request.fromPly == 0 || request.fromPly > lastState().ply
         || m_line.at(request.fromPly - 1).state.hash() != request.previousStateHash) {
         return failWithError(ErrorCode::StateConflict, request.fromPly);
@@ -230,9 +232,13 @@ void Match::handleSyncRequest(const SyncRequestPayload& request)
 void Match::handleSyncChunk(const SyncChunkPayload& chunk)
 {
     const auto* reconnecting = std::get_if<ReconnectingPhase>(&m_phase);
-    if (!reconnecting || reconnecting->step != Resync::AwaitingSyncChunks) {
-        return failWithError(ErrorCode::StateConflict, 0);
-    }
+    if (!reconnecting) return failWithError(ErrorCode::StateConflict, 0);
+    const auto* awaitingChunks = std::get_if<ResyncAwaitingSyncChunks>(&reconnecting->resync);
+    if (!awaitingChunks) return failWithError(ErrorCode::StateConflict, 0);
+    // commit() 等で m_phase が変わり得るため、検証用の期待値を先に値コピーしておく
+    const quint32 expectedPly = awaitingChunks->expectedPly;
+    const QByteArray expectedHash = awaitingChunks->expectedHash;
+
     for (const SignedState& s : chunk.states) {
         // 棋譜から終局が決まった局面の後の状態は取り込まない（着手の提案と同じ）
         if (isDecidedByRecord()) return failWithError(ErrorCode::StateConflict, s.state.ply);
@@ -254,8 +260,7 @@ void Match::handleSyncChunk(const SyncChunkPayload& chunk)
         if (std::holds_alternative<FinishedPhase>(m_phase)) return;
     }
     if (chunk.final) {
-        if (lastState().ply != reconnecting->expectedSyncPly
-            || lastState().hash() != reconnecting->expectedSyncHash) {
+        if (lastState().ply != expectedPly || lastState().hash() != expectedHash) {
             return failWithError(ErrorCode::StateConflict, lastState().ply);
         }
         finishResume();
@@ -289,16 +294,16 @@ void Match::finishResume()
         resendPending();
     }
     // 同期中に棋譜から終局が決まった局面を取り込んでいた場合は、Playing 遷移後に結果を提案する（L3）
-    if (!m_result.agreed && !m_pending) {
+    if (!m_result.hasAgreed() && !m_pending) {
         if (const std::optional<GameRules::Terminal>& terminal = m_line.terminal()) {
             proposeResult(terminal->outcome, terminal->cause);
         }
     }
     // 結果を提案していたなら送り直す（未承認着手がある間は古い手数の提案を再送しない）
-    if (!m_result.agreed && !m_pending && m_result.myProposal) {
-        const FinalResult proposal = *m_result.myProposal;
-        m_result.myProposal.reset();
-        proposeResult(proposal.outcome, proposal.cause);
+    if (!m_result.hasAgreed() && !m_pending) {
+        if (const std::optional<FinalResult> proposal = m_result.takeProposalForResend()) {
+            proposeResult(proposal->outcome, proposal->cause);
+        }
     }
 }
 

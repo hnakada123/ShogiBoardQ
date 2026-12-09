@@ -392,6 +392,11 @@ private slots:
         QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17",)"
                                      R"("error":{"code":"c","message":"m","extra":"e"}})")));
         QVERIFY(!PeerIpc::parse(json(R"([1,2])")));
+        // 重複キーは外枠・ネストともに厳格に拒否する
+        QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{}})")));
+        QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a":1,"a":2}})")));
+        QVERIFY(!PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a\u0062":1,"ab":2}})")));
+        QVERIFY(PeerIpc::parse(json(R"({"protocolVersion":6,"processGeneration":"3","requestId":"17","result":{"a":{"k":1},"b":{"k":2}}})")));
         QCOMPARE(PeerIpc::parseU64(QJsonValue(QStringLiteral("18446744073709551615"))), std::optional<quint64>(~0ULL));
         QVERIFY(!PeerIpc::parseU64(QJsonValue(QStringLiteral("18446744073709551616"))));
 

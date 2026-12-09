@@ -76,6 +76,7 @@ P2pLobbyService::StartFailure P2pLobbyService::begin(const QString& networkName,
     if (m_peer) {
         PeerProcess* previous = m_peer;
         m_peer = nullptr;
+        previous->clearCallbacks();
         previous->disconnect(this);
         if (previous->isRunning()) {
             connect(previous, &PeerProcess::stopped, previous, &QObject::deleteLater);
@@ -86,8 +87,6 @@ P2pLobbyService::StartFailure P2pLobbyService::begin(const QString& networkName,
     }
     m_peer = new PeerProcess(this);
     connect(m_peer, &PeerProcess::ready, this, &P2pLobbyService::onPeerReady);
-    connect(m_peer, &PeerProcess::replied, this, &P2pLobbyService::onPeerReplied);
-    connect(m_peer, &PeerProcess::requestFailed, this, &P2pLobbyService::onPeerRequestFailed);
     connect(m_peer, &PeerProcess::notified, this, &P2pLobbyService::onPeerNotified);
     connect(m_peer, &PeerProcess::failed, this, &P2pLobbyService::onPeerFailed);
     connect(m_peer, &PeerProcess::stopped, this, &P2pLobbyService::onPeerStopped);
@@ -104,7 +103,6 @@ void P2pLobbyService::resetTransientState()
 {
     m_inviteActive = false;
     m_pendingConnections.clear();
-    m_connectRequests.clear();
     m_negotiatingAttempt.reset();
     if (m_networkStatusTimer) m_networkStatusTimer->stop();
 }
@@ -112,6 +110,7 @@ void P2pLobbyService::resetTransientState()
 void P2pLobbyService::end()
 {
     if (m_deps.game) m_deps.game->leaveGame();
+    if (m_peer) m_peer->clearCallbacks();
     if (m_peer && m_peer->isReady()) m_peer->request(PeerIpc::Requests::cancelInvites());
     resetTransientState();
     if (m_peer) m_peer->stop();
@@ -167,98 +166,23 @@ void P2pLobbyService::onGameReleased()
 
 void P2pLobbyService::onPeerReady()
 {
-    m_peer->request(PeerIpc::Requests::start(m_networkName, m_bootstrap, m_relayOnly));
-}
-
-void P2pLobbyService::onPeerReplied(quint64 requestId, const PeerIpc::Reply& reply)
-{
-    std::visit([this, requestId](const auto& value) { handleReply(requestId, value); }, reply);
-}
-
-void P2pLobbyService::handleReply(quint64, const PeerIpc::Hello&)
-{
-    // hello は PeerProcess が受ける（ここには届かない）
-}
-
-void P2pLobbyService::handleReply(quint64, const PeerIpc::StartResult& started)
-{
-    m_peerIdBytes = started.peerIdBytes;
-    m_networkId = started.networkId;
-    // 通信プロセスが返した networkId を、こちらで計算した値と比べる
-    if (m_networkId != P2p::networkId(m_networkName.toLatin1())) {
-        // 食い違う通信プロセスは使わない（ネットワークに参加したまま残さない）
-        m_peer->stop();
-        onPeerFailed(PeerProcess::Failure::HelloMismatch, QStringLiteral("networkId mismatch"));
-        return;
-    }
-    m_status = Status::Online;
-    emit statusChanged();
-}
-
-void P2pLobbyService::handleReply(quint64, const PeerIpc::CreatedInvite& created)
-{
-    m_inviteActive = true;
-    emit inviteCreated(created.invite, created.code, created.expiresAt, created.addressCount);
-}
-
-void P2pLobbyService::handleReply(quint64, const PeerIpc::InspectedInvite& inspected)
-{
-    emit inviteInspected(inspected);
-}
-
-void P2pLobbyService::handleReply(quint64 requestId, const PeerIpc::ConnectionStarted& connecting)
-{
-    // 招待・友だちへの申し込みで接続を始めた（接続し直しの connectPeer は振り分けない）。開いたら交渉を始める
-    const auto it = m_connectRequests.find(requestId);
-    if (it == m_connectRequests.end()) return;
-    PendingConnect pending = it.value();
-    m_connectRequests.erase(it);
-    pending.request.connection = connecting.connection;
-    m_pendingConnections.insert(connecting.connection, pending);
-}
-
-void P2pLobbyService::handleReply(quint64, const PeerIpc::Done&)
-{
-}
-
-void P2pLobbyService::handleReply(quint64 requestId, const PeerIpc::CreatedPresence& presence)
-{
-    emit presenceCreated(requestId, presence);
-}
-
-void P2pLobbyService::handleReply(quint64 requestId, const PeerIpc::MeetStored& stored)
-{
-    emit meetStored(requestId, stored.stored);
-}
-
-void P2pLobbyService::handleReply(quint64 requestId, const PeerIpc::MeetFetched& fetched)
-{
-    emit meetFetched(requestId, fetched.blobs);
-}
-
-void P2pLobbyService::onPeerRequestFailed(quint64 requestId, PeerIpc::Method method, const QString& errorCode)
-{
-    qCInfo(lcGame) << "P2P request failed:" << PeerIpc::methodName(method) << errorCode;
-    const std::optional<PendingConnect> pending =
-        m_connectRequests.contains(requestId) ? std::optional<PendingConnect>(m_connectRequests.take(requestId)) : std::nullopt;
-    const std::optional<PeerIpc::InviteRejection> rejection = PeerIpc::inviteRejection(method, errorCode);
-    if (pending && rejection) {
-        failAttempt(pending->attempt, ConnectFailure::Stage::Rejected, *rejection, PeerIpc::CloseReason::Closed);
-        return;
-    }
-    if (method == PeerIpc::Method::InspectInvite && rejection) {
-        emit inspectRejected(*rejection);
-        return;
-    }
-    switch (method) {
-    case PeerIpc::Method::CreatePresence:
-    case PeerIpc::Method::MeetPut:
-    case PeerIpc::Method::MeetGet:
-        emit presenceRequestFailed(requestId);
-        return;
-    default:
-        return;
-    }
+    const QPointer<P2pLobbyService> self(this);
+    m_peer->requestTyped<PeerIpc::StartResult>(
+        PeerIpc::Requests::start(m_networkName, m_bootstrap, m_relayOnly),
+        [self](const PeerIpc::StartResult& started) {
+            if (!self) return;
+            self->m_peerIdBytes = started.peerIdBytes;
+            self->m_networkId = started.networkId;
+            // 通信プロセスが返した networkId を、こちらで計算した値と比べる
+            if (self->m_networkId != P2p::networkId(self->m_networkName.toLatin1())) {
+                // 食い違う通信プロセスは使わない（ネットワークに参加したまま残さない）
+                if (self->m_peer) self->m_peer->stop();
+                self->onPeerFailed(PeerProcess::Failure::HelloMismatch, QStringLiteral("networkId mismatch"));
+                return;
+            }
+            self->m_status = Status::Online;
+            emit self->statusChanged();
+        });
 }
 
 void P2pLobbyService::onPeerFailed(PeerProcess::Failure failure, const QString& detail)
@@ -411,13 +335,32 @@ void P2pLobbyService::createInvite(const P2pGameCoordinator::Conditions& mine)
 {
     if (!m_peer || m_status != Status::Online) return;
     m_inviteConditions = mine;
-    m_peer->request(PeerIpc::Requests::createInvite());
+    const QPointer<P2pLobbyService> self(this);
+    m_peer->requestTyped<PeerIpc::CreatedInvite>(
+        PeerIpc::Requests::createInvite(),
+        [self](const PeerIpc::CreatedInvite& created) {
+            if (!self) return;
+            self->m_inviteActive = true;
+            emit self->inviteCreated(created.invite, created.code, created.expiresAt, created.addressCount);
+        });
 }
 
 void P2pLobbyService::inspectInvite(const QString& invite)
 {
     if (!m_peer || m_status != Status::Online) return;
-    m_peer->request(PeerIpc::Requests::inspectInvite(invite));
+    const QPointer<P2pLobbyService> self(this);
+    m_peer->requestTyped<PeerIpc::InspectedInvite>(
+        PeerIpc::Requests::inspectInvite(invite),
+        [self](const PeerIpc::InspectedInvite& inspected) {
+            if (self) emit self->inviteInspected(inspected);
+        },
+        [self](const QString& errorCode) {
+            if (!self) return;
+            if (const std::optional<PeerIpc::InviteRejection> rejection =
+                    PeerIpc::inviteRejection(PeerIpc::Method::InspectInvite, errorCode)) {
+                emit self->inspectRejected(*rejection);
+            }
+        });
 }
 
 void P2pLobbyService::connectInvite(const QString& invite, ConnectAttempt attempt, bool allowPrivate,
@@ -431,10 +374,17 @@ void P2pLobbyService::connectInvite(const QString& invite, ConnectAttempt attemp
 
 // ---------------------------------------------------------------- 友だち一覧
 
-quint64 P2pLobbyService::createPresence()
+bool P2pLobbyService::createPresence(std::function<void(const PeerIpc::CreatedPresence&)> onReply,
+                                     std::function<void()> onError)
 {
-    if (!m_peer || m_status != Status::Online) return 0;
-    return m_peer->request(PeerIpc::Requests::createPresence());
+    if (!m_peer || m_status != Status::Online) return false;
+    return m_peer->requestTyped<PeerIpc::CreatedPresence>(
+               PeerIpc::Requests::createPresence(),
+               std::move(onReply),
+               [cb = std::move(onError)](const QString&) {
+                   if (cb) cb();
+               })
+           != 0;
 }
 
 void P2pLobbyService::cancelPresence()
@@ -442,16 +392,34 @@ void P2pLobbyService::cancelPresence()
     if (m_peer && m_peer->isReady() && m_status == Status::Online) m_peer->request(PeerIpc::Requests::cancelPresence());
 }
 
-quint64 P2pLobbyService::meetPut(const QByteArray& slot, const QByteArray& blob, int ttlSeconds)
+bool P2pLobbyService::meetPut(const QByteArray& slot, const QByteArray& blob, int ttlSeconds,
+                              std::function<void(int stored)> onReply, std::function<void()> onError)
 {
-    if (!m_peer || m_status != Status::Online) return 0;
-    return m_peer->request(PeerIpc::Requests::meetPut(slot, blob, ttlSeconds));
+    if (!m_peer || m_status != Status::Online) return false;
+    return m_peer->requestTyped<PeerIpc::MeetStored>(
+               PeerIpc::Requests::meetPut(slot, blob, ttlSeconds),
+               [cb = std::move(onReply)](const PeerIpc::MeetStored& stored) {
+                   if (cb) cb(stored.stored);
+               },
+               [cb = std::move(onError)](const QString&) {
+                   if (cb) cb();
+               })
+           != 0;
 }
 
-quint64 P2pLobbyService::meetGet(const QByteArray& slot)
+bool P2pLobbyService::meetGet(const QByteArray& slot, std::function<void(const QList<QByteArray>& blobs)> onReply,
+                              std::function<void()> onError)
 {
-    if (!m_peer || m_status != Status::Online) return 0;
-    return m_peer->request(PeerIpc::Requests::meetGet(slot));
+    if (!m_peer || m_status != Status::Online) return false;
+    return m_peer->requestTyped<PeerIpc::MeetFetched>(
+               PeerIpc::Requests::meetGet(slot),
+               [cb = std::move(onReply)](const PeerIpc::MeetFetched& fetched) {
+                   if (cb) cb(fetched.blobs);
+               },
+               [cb = std::move(onError)](const QString&) {
+                   if (cb) cb();
+               })
+           != 0;
 }
 
 bool P2pLobbyService::connectPresence(const QByteArray& presence, const P2pGameCoordinator::NegotiationRequest& request)
@@ -470,10 +438,25 @@ bool P2pLobbyService::startConnect(const PeerIpc::Request& ipcRequest, const Pen
     applicant.request.role = P2p::kRoleApplicant;
     // 先後の希望は「指定なし」にし、条件は相手（招待した側・友だち）の HELLO の応答で初めて知る
     applicant.request.mine = applicant.request.mine.asApplicant();
-    const quint64 id = m_peer->request(ipcRequest);
-    if (id == 0) return false;
-    m_connectRequests.insert(id, applicant);
-    return true;
+    const QPointer<P2pLobbyService> self(this);
+    const PeerIpc::Method method = ipcRequest.method;
+    const ConnectAttempt attempt = applicant.attempt;
+    return m_peer->requestTyped<PeerIpc::ConnectionStarted>(
+               ipcRequest,
+               [self, applicant = std::move(applicant)](const PeerIpc::ConnectionStarted& connecting) mutable {
+                   if (!self) return;
+                   applicant.request.connection = connecting.connection;
+                   self->m_pendingConnections.insert(connecting.connection, std::move(applicant));
+               },
+               [self, method, attempt](const QString& errorCode) {
+                   if (!self) return;
+                   if (const std::optional<PeerIpc::InviteRejection> rejection =
+                           PeerIpc::inviteRejection(method, errorCode)) {
+                       self->failAttempt(attempt, ConnectFailure::Stage::Rejected, *rejection,
+                                         PeerIpc::CloseReason::Closed);
+                   }
+               })
+           != 0;
 }
 
 void P2pLobbyService::failAttempt(ConnectAttempt attempt, ConnectFailure::Stage stage, PeerIpc::InviteRejection rejection,

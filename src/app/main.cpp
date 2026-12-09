@@ -11,7 +11,6 @@
 #include "applicationstyle.h"
 #include "applicationtranslations.h"
 #include "apptheme.h"
-#include "dialogfontscale.h"
 #include "settingsmigrator.h"
 #include "settingsresetcontroller.h"
 #include "uisettingsmigrator.h"
@@ -45,9 +44,6 @@ static void configureApplicationAppearance(QApplication& app, const QString& lan
 
     // 全ダイアログ・パネル共通テーマ（意味論的 sbqRole セレクタ + QDialogButtonBox 既定）
     AppTheme::apply(&app);
-
-    // 確認・警告などのメッセージボックスにも、ほかのダイアログと同じ文字サイズ操作（A-/A+）を付ける
-    DialogFontScale::installForMessageBoxes(&app);
 }
 
 int main(int argc, char *argv[])
@@ -64,10 +60,10 @@ int main(int argc, char *argv[])
     ApplicationFonts::useOffscreenSystemFont();
     a.setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
     a.setApplicationVersion(QStringLiteral(APP_VERSION));
-    // 以前の版の設定形式（エンジン設定・列幅・旧キー・外観）を起動時に1回だけ冪等に移行する
-    SettingsMigrator::migrateAll();
+    // 以前の版の設定形式（エンジン設定・列幅・旧キー・外観）を起動時にスキーマ版で管理しつつ移行する
+    SettingsMigrator::migrateIfNeeded();
     AppearanceSettings::migrateLegacy();
-    UiSettingsMigrator::migrateAll();
+    UiSettingsMigrator::migrateIfNeeded();
     // 2倍表示の大きな盤でも駒画像がキャッシュに収まるようにする。
     ApplicationRendering::reservePixmapCacheForPieces();
 

@@ -49,7 +49,7 @@ private slots:
 private:
     // --- BoardInputRoute（盤で指した手） ---
     bool acceptsInput() const override { return m_acceptsInput; }
-    void submit(const QPoint& from, const QPoint& to) override;
+    void submit(const BoardLocation& from, const BoardLocation& to) override;
 
     BoardViewerWidget* m_viewer = nullptr;
     BoardInteractionController* m_interaction = nullptr;

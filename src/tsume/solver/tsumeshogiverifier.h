@@ -2,6 +2,7 @@
 #define TSUMESHOGIVERIFIER_H
 
 #include "tsumematecache.h"
+#include "tsumemateoutcome.h"
 
 #include <QString>
 #include <QStringList>
@@ -34,6 +35,12 @@ public:
         QString cookMove; ///< 余詰検出時の、もう一方の詰む攻手
         int cookPly = -1; ///< 余詰を検出した手数（0 = 初手）
         QStringList cookPath; ///< 余詰を検出した局面までの手順（根から cookPly 手。主手順か、同じ長さの変化）
+
+        /// 統一余詰情報（TsumeCookInfo）として取り出す
+        TsumeCookInfo cookInfo() const
+        {
+            return TsumeCookInfo::atPly(cookPly, mainMove, cookMove, cookPath);
+        }
     };
     struct Options {
         bool allowFinalMoveAlternatives = true; ///< 主手順の最終手（根を除く）の複数解を許容する

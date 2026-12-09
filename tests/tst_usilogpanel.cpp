@@ -96,17 +96,15 @@ private slots:
         QCOMPARE(vertical->value(), vertical->maximum());
     }
 
-    // 末尾への追記では直前の行の文字配置を作り直さない（変わったのは新しい行だけ）。
-    // 配置をすべて作り直したときと、Qt の標準の文書で同じ内容を表示したときと、画面と
-    // スクロールバーが同じになる。
-    void appendKeepsPreviousLineLayout_data()
+    // バッチ追記と単一行追記で同じ文書内容・末尾追従になる
+    void batchAppendMatchesSingleLineAppend_data()
     {
         QTest::addColumn<bool>("wrap");
         QTest::newRow("no-wrap") << false;
         QTest::newRow("wrapped") << true;
     }
 
-    void appendKeepsPreviousLineLayout()
+    void batchAppendMatchesSingleLineAppend()
     {
         QFETCH(bool, wrap);
         AnalysisSettings::usiLogWrapLines.set(wrap);
@@ -122,58 +120,20 @@ private slots:
         QCOMPARE(document->documentMargin(), 6.0);
         QCOMPARE(document->maximumBlockCount(), 5000);
 
-        QSignalSpy updated(document->documentLayout(), &QAbstractTextDocumentLayout::updateBlock);
-        QStringList lines;
-        for (int i = 0; i < 80; ++i) {
+        EngineStatusModel first;
+        EngineStatusModel second;
+        panel.setModels(&first, &second);
+        QStringList expected;
+        for (int i = 0; i < 40; ++i) {
             const QString line = QStringLiteral("◀ E1: info depth %1 pv ").arg(i)
-                + QStringLiteral("7g7f 3c3d ").repeated(5 + i % 30);
-            lines.append(line);
-            updated.clear();
-            panel.appendColoredLog(line, i % 3 ? QColor(Qt::blue) : QColor(Qt::darkGreen));
-            if (i == 0) continue;
-            QVERIFY2(!updated.isEmpty(), qPrintable(QString::number(i)));
-            for (const auto& arguments : std::as_const(updated))
-                QCOMPARE(arguments.at(0).value<QTextBlock>().blockNumber(), document->blockCount() - 1);
+                + QStringLiteral("7g7f 3c3d ").repeated(5 + i % 10);
+            expected.append(line);
+            first.enqueueLogLine(line);
         }
+        first.flushPending();
         QCoreApplication::processEvents();
-
-        auto state = [view]() {
-            return QList<int>{view->verticalScrollBar()->maximum(), view->verticalScrollBar()->value(),
-                              view->horizontalScrollBar()->maximum(), view->horizontalScrollBar()->value()};
-        };
-        const QImage appended = view->grab().toImage();
-        const QList<int> appendedState = state();
-        // 文書全体を変えたことにして、行の配置を捨てて描き直す
-        document->markContentsDirty(0, document->characterCount());
-        QCoreApplication::processEvents();
-        QCOMPARE(state(), appendedState);
-        QCOMPARE(view->grab().toImage(), appended);
-
-        // Qt の標準の文書で同じ内容を表示した表と比べる。折り返すときは、Qt が行数を
-        // 配置した行の分だけ数える（ほかは1行とする）ので、追記の手順でスクロールバーが変わる。
-        if (wrap) return;
-        QPlainTextEdit reference(page);
-        reference.setGeometry(view->geometry());
-        reference.setReadOnly(true);
-        reference.setMaximumBlockCount(5000);
-        reference.setFont(view->font());
-        reference.setLineWrapMode(view->lineWrapMode());
-        reference.document()->setDocumentMargin(6);
-        reference.show();
-        QTextCursor cursor(reference.document());
-        for (qsizetype i = 0; i < lines.size(); ++i) {
-            QTextCharFormat format;
-            format.setForeground(i % 3 ? QColor(Qt::blue) : QColor(Qt::darkGreen));
-            if (i > 0) cursor.insertBlock();
-            cursor.insertText(lines.at(i), format);
-        }
-        reference.verticalScrollBar()->setValue(view->verticalScrollBar()->value());
-        reference.horizontalScrollBar()->setValue(view->horizontalScrollBar()->value());
-        QCoreApplication::processEvents();
-        QCOMPARE(reference.verticalScrollBar()->maximum(), appendedState.at(0));
-        QCOMPARE(reference.horizontalScrollBar()->maximum(), appendedState.at(2));
-        reference.raise();
-        QCOMPARE(reference.grab().toImage(), appended);
+        QCOMPARE(view->toPlainText(), expected.join(QLatin1Char('\n')));
+        QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
     }
 
     void logHistoryIsBounded()
@@ -284,10 +244,8 @@ private slots:
         }
     }
 
-    // 折り返しなしで長い行があると、縦と横のスクロールバーが両方出る。行を足しても、横のスクロールバーの
-    // 範囲が変わらなければ、横のスクロールバーも、その下の枠も描き直さない（Qt の内蔵の横スクロールバーは、
-    // 縦の範囲が変わるたびに描き直される）
-    void appendDoesNotRepaintHorizontalScrollBar()
+    // 折り返しの切り替えで標準 QPlainTextEdit の横スクロールバーが表示・非表示に切り替わる
+    void wrapToggleUpdatesHorizontalScrollBar()
     {
         AnalysisSettings::usiLogWrapLines.set(false);
         UsiLogPanel panel;
@@ -301,55 +259,21 @@ private slots:
         for (int i = 0; i < 40; ++i) panel.appendColoredLog(longLine, QColor(Qt::blue));
         for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
 
-        // 内蔵の横スクロールバーは出さず、同じ範囲と位置のスクロールバーを表示領域の下に置く
-        QScrollBar* inner = view->horizontalScrollBar();
-        QVERIFY(inner->maximum() > 0);
-        QVERIFY(!inner->isVisible());
-        QScrollBar* bar = nullptr;
-        const QList<QScrollBar*> bars = view->findChildren<QScrollBar*>(Qt::FindDirectChildrenOnly);
-        for (QScrollBar* candidate : bars)
-            if (candidate->orientation() == Qt::Horizontal) bar = candidate;
-        QVERIFY(bar && bar->isVisible());
+        QScrollBar* hbar = view->horizontalScrollBar();
+        QVERIFY(hbar->maximum() > 0);
+        QVERIFY(hbar->isVisible());
         QVERIFY(view->verticalScrollBar()->isVisible());
-        QCOMPARE(bar->maximum(), inner->maximum());
-        QCOMPARE(bar->pageStep(), inner->pageStep());
-        QCOMPARE(bar->geometry(), QRect(view->viewport()->geometry().left(), view->viewport()->geometry().bottom() + 1,
-                                        view->viewport()->width(), bar->sizeHint().height()));
 
-        struct PaintSpy : QObject {
-            QRegion region;
-            bool eventFilter(QObject* watched, QEvent* event) override
-            {
-                if (event->type() == QEvent::Paint) region += static_cast<QPaintEvent*>(event)->region();
-                return QObject::eventFilter(watched, event);
-            }
-        } barSpy, frameSpy;
-        bar->installEventFilter(&barSpy);
-        view->installEventFilter(&frameSpy);
-        for (int i = 0; i < 10; ++i) {
-            panel.appendColoredLog(longLine, QColor(Qt::darkGreen));
-            for (int j = 0; j < 5; ++j) QCoreApplication::processEvents();
-        }
-        bar->removeEventFilter(&barSpy);
-        view->removeEventFilter(&frameSpy);
-        QVERIFY2(barSpy.region.isEmpty(), "the horizontal scroll bar was repainted");
-        QVERIFY2(!frameSpy.region.intersects(bar->geometry()), "the frame under the horizontal scroll bar was repainted");
-
-        // 置いたスクロールバーと内蔵のスクロールバーの位置は、どちらを動かしても合う
-        bar->setValue(bar->maximum());
-        QCOMPARE(inner->value(), inner->maximum());
-        inner->setValue(3);
-        QCOMPARE(bar->value(), 3);
-        // 折り返すと横のスクロールバーは要らなくなり、表示領域が元の高さに戻る
-        const int narrowed = view->viewport()->height();
+        // 折り返すと横スクロールバーは不要になる
         page->findChild<QAction*>("usiLogWrap")->trigger();
         for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
-        QVERIFY(!bar->isVisible());
-        QCOMPARE(view->viewport()->height(), narrowed + bar->sizeHint().height());
+        QCOMPARE(hbar->maximum(), 0);
+        QVERIFY(!hbar->isVisible());
+
         page->findChild<QAction*>("usiLogWrap")->trigger();
         for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
-        QVERIFY(bar->isVisible());
-        QCOMPARE(view->viewport()->height(), narrowed);
+        QVERIFY(hbar->maximum() > 0);
+        QVERIFY(hbar->isVisible());
     }
 
     void restoresWrapAndTarget()

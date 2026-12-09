@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QtConcurrentRun>
 
+#include "asyncmatebackend.h"
 #include "mateoracle.h"
 #include "logcategories.h"
 #include "matequeryloop.h"
@@ -87,8 +88,12 @@ void TsumeshogiGenerator::start(const Settings& settings)
 void TsumeshogiGenerator::createBuiltinClient()
 {
     m_builtinClient = new TsumeMateEngineClient(this);
+    m_builtinBackend = new ExternalUsiBackend(m_builtinClient, true, m_builtinClient);
+    m_builtinDriver = new AsyncMateQueryDriver(m_builtinBackend, m_builtinClient);
     connect(m_builtinClient, &TsumeMateEngineClient::ready, this, &TsumeshogiGenerator::onEngineReady);
-    connect(m_builtinClient, &TsumeMateEngineClient::answered, this, &TsumeshogiGenerator::onBuiltinAnswered);
+    connect(m_builtinDriver, &AsyncMateQueryDriver::queryStarted, this, &TsumeshogiGenerator::onQueryStarted);
+    connect(m_builtinDriver, &AsyncMateQueryDriver::finished, this, &TsumeshogiGenerator::onCandidateFinished);
+    connect(m_builtinDriver, &AsyncMateQueryDriver::unsupported, this, &TsumeshogiGenerator::onUnsupported);
 }
 
 void TsumeshogiGenerator::createOracle()
@@ -153,56 +158,17 @@ void TsumeshogiGenerator::startNextCandidate()
     TsumeCertificationPipeline::Policy policy = TsumeCertificationPipeline::Policy::candidate(
         m_settings.targetMoves, m_settings.timeoutMs, m_settings.allowFinalMoveAlternatives);
     if (m_useBuiltin) {
-        policy.baseSearchMaxPlies = m_settings.targetMoves;
-        policy.boundTrimProbePlies = true;
-        policy.skipLocalTrimPreScreen = true;
-        policy.strictMinLength = true;
-        policy.trimPreScreenSliceMs = 0;
+        policy.withBuiltinDriver(m_settings.targetMoves);
+        policy.rules.strictMinLength = true;
     }
     m_job = std::make_unique<TsumeCertificationPipeline>(sfen, policy);
     m_jobRejectedReported = 0;
     m_jobInconclusiveReported = 0;
     if (m_useBuiltin) {
-        stepBuiltinCandidate();
+        m_builtinDriver->run(m_job.get());
     } else {
         m_loop->run(m_job.get());
     }
-}
-
-void TsumeshogiGenerator::stepBuiltinCandidate()
-{
-    if (!m_running || !m_useBuiltin || !m_job || !m_builtinClient) return;
-    const std::optional<MateQuery> query = m_job->nextQuery();
-    if (m_job->isDone()) {
-        onCandidateFinished();
-        return;
-    }
-    if (!query) {
-        QTimer::singleShot(0, this, &TsumeshogiGenerator::stepBuiltinCandidate);
-        return;
-    }
-    onQueryStarted();
-    const TsumeMateEngineClient::AskResult res =
-        m_builtinClient->ask(query->sfen, query->limitMs, true, false, query->maxPlies);
-    if (res != TsumeMateEngineClient::AskResult::Sent) {
-        m_job->submit(MateAnswer{MateAnswer::Kind::Unknown, {}}, 0);
-        if (m_job->isDone()) {
-            onCandidateFinished();
-            return;
-        }
-        QTimer::singleShot(0, this, &TsumeshogiGenerator::stepBuiltinCandidate);
-    }
-}
-
-void TsumeshogiGenerator::onBuiltinAnswered(const MateAnswer& answer, qint64 elapsedMs)
-{
-    if (!m_running || !m_useBuiltin || !m_job) return;
-    m_job->submit(answer, elapsedMs);
-    if (m_job->isDone()) {
-        onCandidateFinished();
-        return;
-    }
-    stepBuiltinCandidate();
 }
 
 void TsumeshogiGenerator::onQueryStarted()
@@ -317,12 +283,16 @@ void TsumeshogiGenerator::cleanup()
     m_progressTimer.stop();
 
     if (m_loop) m_loop->cancel();
+    if (m_builtinDriver) m_builtinDriver->cancel();
     m_job.reset();
     if (m_builtinClient) {
         m_builtinClient->shutdown();
         disconnect(m_builtinClient, nullptr, this, nullptr);
+        if (m_builtinDriver) disconnect(m_builtinDriver, nullptr, this, nullptr);
         m_builtinClient->deleteLater();
         m_builtinClient = nullptr;
+        m_builtinBackend = nullptr;
+        m_builtinDriver = nullptr;
     }
     if (m_oracle) {
         m_oracle->quit();

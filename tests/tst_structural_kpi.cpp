@@ -602,7 +602,7 @@ private slots:
     // ================================================================
     void mainWindowIncludeCount()
     {
-        constexpr int kMaxIncludes = 14; // 実測値: 12 (2026-10-13、CompositionRoot / RuntimeRefs を削除)
+        constexpr int kMaxIncludes = 6; // 実測値: 5 (2026-12-10、6モジュール分割完了)
 
         const QString filePath =
             QStringLiteral(SOURCE_DIR) + QStringLiteral("/src/app/mainwindow.cpp");
@@ -631,7 +631,7 @@ private slots:
     void longFunctionMonitor()
     {
         constexpr int kFunctionLengthWarning = 100;
-        constexpr int kMaxLongFunctionsOver100 = 25; // 実測値: 19 (2026-11-07)
+        constexpr int kMaxLongFunctionsOver100 = 12; // 実測値: 12 (2026-12-10、抜本リファクタリング後)
 
         const QString sourceDir = QStringLiteral(SOURCE_DIR);
         const QString srcPath = sourceDir + QStringLiteral("/src");

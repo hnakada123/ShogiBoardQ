@@ -70,14 +70,14 @@ protected:
 private:
     // --- BoardInputRoute（盤で指した手） ---
     bool acceptsInput() const override;
-    void submit(const QPoint& from, const QPoint& to) override;
+    void submit(const BoardLocation& from, const BoardLocation& to) override;
 
 private slots:
     void selectProblem();
     void onBoardPositionChanged(const QString& sfen, const QString& move, bool playSound);
-    void onHintHighlightsChanged(const QList<QPoint>& squares);
+    void onHintHighlightsChanged(const QList<BoardLocation>& locations);
     void updateState();
-    void showOutcome(TsumeGameSession::Outcome outcome, int remaining, const QString& message);
+    void showOutcome(TsumeGameSession::Outcome outcome, int remaining);
     void showPendingOutcome();
     void updateTimeLimit();
     void openSolution();
@@ -92,7 +92,7 @@ private slots:
     void openReplyList();
     void replyListClosed();
     void chooseReply(int ply, const QString& move);
-    void onBoardRightClicked(const QPoint& square);
+    void onBoardRightClicked(const BoardLocation& loc);
     void pieceRoleClosed();
     void choosePieceRoleFinding(int ply, const QString& move);
     void copyLine();
@@ -113,7 +113,7 @@ private:
     void buildActionControls(QVBoxLayout* layout);
     void buildReplayUi();
     void buildBottomBar(QVBoxLayout* layout);
-    QStackedWidget* addReviewSlot(QPushButton* button, QWidget** idle, QHBoxLayout* row);
+    void addReviewButton(QPushButton* button, QHBoxLayout* row);
 
     void syncBoardChrome();
     void applyBoardOrientation();
@@ -157,7 +157,6 @@ private:
         QPushButton* undo = nullptr;
         QPushButton* examine = nullptr;
         QStackedWidget* search = nullptr;
-        QWidget* searchIdle = nullptr;
         QPushButton* stop = nullptr;
         QPushButton* retry = nullptr;
     };
@@ -169,16 +168,10 @@ private:
         QPushButton* next = nullptr;
         QPushButton* last = nullptr;
         QPushButton* leaveVariation = nullptr;
-        QStackedWidget* mateLineSlot = nullptr;
-        QWidget* mateLineIdle = nullptr;
         QPushButton* mateLine = nullptr;
         QStackedWidget* replyListSlot = nullptr; ///< 再生中は「応手の一覧」、対局中は m_hintControl
         QPushButton* replyList = nullptr;
-        QStackedWidget* copyKifuSlot = nullptr;
-        QWidget* copyKifuIdle = nullptr;
         QPushButton* copyKifu = nullptr;
-        QStackedWidget* saveKifuSlot = nullptr;
-        QWidget* saveKifuIdle = nullptr;
         QPushButton* saveKifu = nullptr;
         QStackedWidget* modeButton = nullptr;
         QPushButton* showSolution = nullptr;

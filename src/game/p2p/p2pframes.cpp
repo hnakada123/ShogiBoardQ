@@ -48,14 +48,14 @@ std::optional<Frame> readEnvelope(QByteArrayView bytes, QString* error)
     QString cborError;
     const std::optional<CborValue> root = Cbor::decode(bytes, &cborError);
     if (!root) return fail(QStringLiteral("frame is not deterministic CBOR: %1").arg(cborError));
-    CborReader r(*root, nullptr, 5);
-    const quint64 version = r.uint(0, 0xFFFF);
-    const quint64 type = r.uint(1, 0xFFFF);
+    CborCursor c(*root, nullptr, 5);
+    const quint64 version = c.nextUInt(0xFFFF);
+    const quint64 type = c.nextUInt(0xFFFF);
     Frame frame;
-    frame.requestId = r.uint(2, 0xFFFFFFFFFFFFFFFFULL);
-    frame.gameId = r.bytes(3, kHashSize);
-    const CborValue& payload = r.item(4);
-    if (!r.ok() || !payload.isArray()) return fail(QStringLiteral("malformed frame envelope"));
+    frame.requestId = c.nextUInt(0xFFFFFFFFFFFFFFFFULL);
+    frame.gameId = c.nextBytes(kHashSize);
+    const CborValue& payload = c.nextItem();
+    if (!c.ok() || !payload.isArray()) return fail(QStringLiteral("malformed frame envelope"));
     if (version != Schema::Frame::kFrameVersion) return fail(QStringLiteral("unsupported frame version"));
     if (type < 1 || type > static_cast<quint64>(FrameType::InviteToken)) return fail(QStringLiteral("unknown frame type"));
     frame.type = static_cast<FrameType>(type);
@@ -106,24 +106,28 @@ std::optional<HelloPayload> HelloPayload::fromCbor(const CborValue& value)
     // 2番目の要素がこの値の版。版 1 は 14 要素、版 2 は末尾に対局者の種別を足した 15 要素
     const bool withKind = value.isArray() && value.items().size() == 15 && value.items()[1].isUInt()
         && value.items()[1].toUInt() == kVersionPlayerKinds;
-    CborReader r(value, withKind ? nullptr : "SBQ-HELLO", withKind ? 15 : 14);
-    if (withKind) r.expectText(0, "SBQ-HELLO");
+    CborCursor c(value, "SBQ-HELLO", withKind ? 15 : 14, withKind ? kVersionPlayerKinds : kVersionBase);
     HelloPayload h;
-    h.role = static_cast<quint8>(r.uint(2, 2));
-    h.networkId = r.bytes(3, kHashSize);
-    const std::vector<CborValue>& versions = r.array(4, 8);
-    h.peerId = r.bytesUpTo(5, kMaxPeerIdBytes);
-    h.connectionRandom = r.bytes(6, kNonceSize);
-    h.playerKey = r.bytes(7, kPublicKeySize);
-    h.sessionKey = r.bytes(8, kPublicKeySize);
-    h.displayName = r.utf8(9, DisplayName::kMaxBytes);
-    const quint64 side = r.uint(10, 2);
-    h.offerId = r.bytes(11, kHashSize);
-    h.coin = r.bytes(12, kHashSize);
-    const std::vector<CborValue>& conditions = r.array(13, 3);
+    h.role = static_cast<quint8>(c.nextUInt(2));
+    h.networkId = c.nextBytes(kHashSize);
+    const std::vector<CborValue>& versions = c.nextArray(8);
+    h.peerId = c.nextBytesUpTo(kMaxPeerIdBytes);
+    h.connectionRandom = c.nextBytes(kNonceSize);
+    h.playerKey = c.nextBytes(kPublicKeySize);
+    h.sessionKey = c.nextBytes(kPublicKeySize);
+    const CborValue& displayNameRaw = c.nextItem();
+    if (!displayNameRaw.isText() || displayNameRaw.data().size() > DisplayName::kMaxBytes) {
+        c.fail();
+    } else {
+        h.displayName = displayNameRaw.toText();
+    }
+    const quint64 side = c.nextUInt(2);
+    h.offerId = c.nextBytes(kHashSize);
+    h.coin = c.nextBytes(kHashSize);
+    const std::vector<CborValue>& conditions = c.nextArray(3);
     const std::optional<PlayerKind> kind =
-        withKind ? playerKindFromLabel(r.ascii(14, 16)) : std::optional<PlayerKind>(PlayerKind::Human);
-    if (!r.ok() || h.role < kRoleApplicant || h.peerId.isEmpty() || !kind) return std::nullopt;
+        withKind ? playerKindFromLabel(c.nextAscii(16)) : std::optional<PlayerKind>(PlayerKind::Human);
+    if (!c.ok() || h.role < kRoleApplicant || h.peerId.isEmpty() || !kind) return std::nullopt;
     bool supportsV1 = false;
     h.supportsPlayerKinds = false;
     for (const CborValue& v : versions) {
@@ -131,7 +135,7 @@ std::optional<HelloPayload> HelloPayload::fromCbor(const CborValue& value)
         h.supportsPlayerKinds = h.supportsPlayerKinds || (v.isUInt() && v.toUInt() == kVersionPlayerKinds);
     }
     // 表示名は受け取ったバイト列のまま判定する（QString にすると先頭の BOM が消える）
-    if (!supportsV1 || !DisplayName::isValidUtf8(r.item(9).data())) return std::nullopt;
+    if (!supportsV1 || !DisplayName::isValidUtf8(displayNameRaw.data())) return std::nullopt;
     // 版 2 の形を送れるのは、一覧に版 2 を入れた募集側だけ
     if (withKind && (h.role != kRoleHost || !h.supportsPlayerKinds)) return std::nullopt;
     h.playerKind = *kind;
@@ -155,11 +159,11 @@ CborValue ReconnectHello::toCbor() const
 
 std::optional<ReconnectHello> ReconnectHello::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-RECONNECT", 4);
+    CborCursor c(value, "SBQ-RECONNECT", 4);
     ReconnectHello h;
-    const quint64 side = r.uint(2, 2);
-    h.connectionRandom = r.bytes(3, kNonceSize);
-    if (!r.ok() || !isSide(side)) return std::nullopt;
+    const quint64 side = c.nextUInt(2);
+    h.connectionRandom = c.nextBytes(kNonceSize);
+    if (!c.ok() || !isSide(side)) return std::nullopt;
     h.side = static_cast<quint8>(side);
     return h;
 }
@@ -173,12 +177,12 @@ CborValue StartAgreementPayload::toCbor() const
 
 std::optional<StartAgreementPayload> StartAgreementPayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 4);
-    if (!r.ok()) return std::nullopt;
-    const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(r.item(0));
-    const std::optional<RulesTerms> rules = RulesTerms::fromCbor(r.item(1));
-    const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(r.item(2));
-    if (!agreement || !rules || !terms || !NetworkPolicy::fromCbor(r.item(3))) return std::nullopt;
+    CborCursor c(value, nullptr, 4);
+    const std::optional<StartAgreement> agreement = StartAgreement::fromCbor(c.nextItem());
+    const std::optional<RulesTerms> rules = RulesTerms::fromCbor(c.nextItem());
+    const std::optional<TimeControlTerms> terms = TimeControlTerms::fromCbor(c.nextItem());
+    const std::optional<NetworkPolicy> policy = NetworkPolicy::fromCbor(c.nextItem());
+    if (!c.ok() || !agreement || !rules || !terms || !policy) return std::nullopt;
     StartAgreementPayload p;
     p.agreement = *agreement;
     p.rules = *rules;
@@ -198,11 +202,11 @@ CborValue startSignaturePayload(const SideSignature& s)
 
 std::optional<SideSignature> parseStartSignature(const CborValue& value)
 {
-    CborReader r(value, nullptr, 2);
+    CborCursor c(value, nullptr, 2);
     SideSignature s;
-    const quint64 side = r.uint(0, 2);
-    s.signature = r.bytes(1, kSignatureSize);
-    if (!r.ok() || !isSide(side)) return std::nullopt;
+    const quint64 side = c.nextUInt(2);
+    s.signature = c.nextBytes(kSignatureSize);
+    if (!c.ok() || !isSide(side)) return std::nullopt;
     s.side = static_cast<quint8>(side);
     return s;
 }
@@ -216,12 +220,11 @@ CborValue StateProposePayload::toCbor() const
 
 std::optional<StateProposePayload> StateProposePayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 2);
-    if (!r.ok()) return std::nullopt;
-    const std::optional<GameState> state = GameState::fromCbor(r.item(0));
+    CborCursor c(value, nullptr, 2);
+    const std::optional<GameState> state = GameState::fromCbor(c.nextItem());
     StateProposePayload p;
-    p.signature = r.bytes(1, kSignatureSize);
-    if (!r.ok() || !state) return std::nullopt;
+    p.signature = c.nextBytes(kSignatureSize);
+    if (!c.ok() || !state) return std::nullopt;
     p.state = *state;
     return p;
 }
@@ -233,12 +236,12 @@ CborValue StateAcceptPayload::toCbor() const
 
 std::optional<StateAcceptPayload> StateAcceptPayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 3);
+    CborCursor c(value, nullptr, 3);
     StateAcceptPayload p;
-    p.ply = static_cast<quint32>(r.uint(0, kMaxPly));
-    p.stateHash = r.bytes(1, kHashSize);
-    p.signature = r.bytes(2, kSignatureSize);
-    if (!r.ok()) return std::nullopt;
+    p.ply = static_cast<quint32>(c.nextUInt(kMaxPly));
+    p.stateHash = c.nextBytes(kHashSize);
+    p.signature = c.nextBytes(kSignatureSize);
+    if (!c.ok()) return std::nullopt;
     return p;
 }
 
@@ -251,14 +254,14 @@ CborValue ControlPayload::toCbor() const
 
 std::optional<ControlPayload> ControlPayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 3);
-    if (!r.ok()) return std::nullopt;
-    const std::optional<Control> control = Control::fromCbor(r.item(0));
+    CborCursor c(value, nullptr, 3);
+    const std::optional<Control> control = Control::fromCbor(c.nextItem());
     ControlPayload p;
-    p.body = r.item(1);
-    p.signature = r.bytes(2, kSignatureSize);
-    if (!r.ok() || !control || !p.body.isArray() || Cbor::hash(p.body) != control->bodyHash) return std::nullopt;
+    p.body = c.nextItem();
+    p.signature = c.nextBytes(kSignatureSize);
+    if (!c.ok() || !control || !p.body.isArray() || Cbor::hash(p.body) != control->bodyHash) return std::nullopt;
     p.control = *control;
+    p.parsedBody = ControlBody::parse(p.control.kind, p.body);
     return p;
 }
 
@@ -269,11 +272,11 @@ CborValue SyncRequestPayload::toCbor() const
 
 std::optional<SyncRequestPayload> SyncRequestPayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 2);
+    CborCursor c(value, nullptr, 2);
     SyncRequestPayload p;
-    p.fromPly = static_cast<quint32>(r.uint(0, kMaxPly));
-    p.previousStateHash = r.bytes(1, kHashSize);
-    if (!r.ok() || p.fromPly < 1) return std::nullopt;
+    p.fromPly = static_cast<quint32>(c.nextUInt(kMaxPly));
+    p.previousStateHash = c.nextBytes(kHashSize);
+    if (!c.ok() || p.fromPly < 1) return std::nullopt;
     return p;
 }
 
@@ -287,10 +290,10 @@ CborValue SyncChunkPayload::toCbor() const
 
 std::optional<SyncChunkPayload> SyncChunkPayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 2);
-    const std::vector<CborValue>& items = r.array(0, kMaxSyncChunkStates);
-    const quint64 final = r.uint(1, 1);
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(value, nullptr, 2);
+    const std::vector<CborValue>& items = c.nextArray(kMaxSyncChunkStates);
+    const quint64 final = c.nextUInt(1);
+    if (!c.ok()) return std::nullopt;
     SyncChunkPayload p;
     p.final = final == 1;
     for (const CborValue& item : items) {
@@ -311,13 +314,12 @@ CborValue ResultSignaturePayload::toCbor() const
 
 std::optional<ResultSignaturePayload> ResultSignaturePayload::fromCbor(const CborValue& value)
 {
-    CborReader r(value, nullptr, 3);
-    if (!r.ok()) return std::nullopt;
-    const std::optional<FinalResult> result = FinalResult::fromCbor(r.item(0));
+    CborCursor c(value, nullptr, 3);
+    const std::optional<FinalResult> result = FinalResult::fromCbor(c.nextItem());
     ResultSignaturePayload p;
-    const quint64 side = r.uint(1, 2);
-    p.signature.signature = r.bytes(2, kSignatureSize);
-    if (!r.ok() || !result || !isSide(side)) return std::nullopt;
+    const quint64 side = c.nextUInt(2);
+    p.signature.signature = c.nextBytes(kSignatureSize);
+    if (!c.ok() || !result || !isSide(side)) return std::nullopt;
     p.result = *result;
     p.signature.side = static_cast<quint8>(side);
     return p;
@@ -330,9 +332,9 @@ CborValue rejectPayload(ErrorCode code)
 
 std::optional<ErrorCode> parseReject(const CborValue& value)
 {
-    CborReader r(value, nullptr, 1);
-    const quint64 code = r.uint(0, 0xFF);
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(value, nullptr, 1);
+    const quint64 code = c.nextUInt(0xFF);
+    if (!c.ok()) return std::nullopt;
     return errorCodeOf(code);
 }
 
@@ -363,47 +365,72 @@ CborValue ControlBody::error(ErrorCode code, quint32 relatedPly)
 }
 CborValue ControlBody::decline(const QByteArray& proposalBodyHash) { return CborValue::array({b(proposalBodyHash)}); }
 
+ControlBody::Parsed ControlBody::parse(ControlKind kind, const CborValue& body)
+{
+    switch (kind) {
+    case ControlKind::Ready:
+        if (auto hash = parseReady(body)) return Ready{std::move(*hash)};
+        return std::monostate{};
+    case ControlKind::Resume:
+        if (auto r = parseResume(body)) return std::move(*r);
+        return std::monostate{};
+    case ControlKind::ResultPropose:
+        if (auto res = FinalResult::fromCbor(body)) return std::move(*res);
+        return std::monostate{};
+    case ControlKind::Abort:
+        if (auto reason = parseAbort(body)) return Abort{*reason};
+        return std::monostate{};
+    case ControlKind::Error:
+        if (auto code = parseError(body)) return Error{*code};
+        return std::monostate{};
+    case ControlKind::ResultDecline:
+        if (auto hash = parseDecline(body)) return Decline{std::move(*hash)};
+        return std::monostate{};
+    }
+    return std::monostate{};
+}
+
 std::optional<QByteArray> ControlBody::parseReady(const CborValue& body)
 {
-    CborReader r(body, nullptr, 1);
-    QByteArray hash = r.bytes(0, kHashSize);
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(body, nullptr, 1);
+    QByteArray hash = c.nextBytes(kHashSize);
+    if (!c.ok()) return std::nullopt;
     return hash;
 }
 
 std::optional<ControlBody::Resume> ControlBody::parseResume(const CborValue& body)
 {
-    CborReader r(body, nullptr, 2);
+    CborCursor c(body, nullptr, 2);
     Resume resume;
-    resume.latestPly = static_cast<quint32>(r.uint(0, kMaxPly));
-    resume.latestStateHash = r.bytes(1, kHashSize);
-    if (!r.ok()) return std::nullopt;
+    resume.latestPly = static_cast<quint32>(c.nextUInt(kMaxPly));
+    resume.latestStateHash = c.nextBytes(kHashSize);
+    if (!c.ok()) return std::nullopt;
     return resume;
 }
 
 std::optional<ErrorCode> ControlBody::parseAbort(const CborValue& body)
 {
-    CborReader r(body, nullptr, 2);
-    r.bytes(0, kHashSize);   // latestStateHash
-    const std::optional<ErrorCode> reason = errorCodeOf(r.uint(1, 0xFF));
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(body, nullptr, 2);
+    c.nextBytes(kHashSize);   // latestStateHash
+    const std::optional<ErrorCode> reason = errorCodeOf(c.nextUInt(0xFF));
+    if (!c.ok()) return std::nullopt;
     return reason;
 }
 
 std::optional<ErrorCode> ControlBody::parseError(const CborValue& body)
 {
-    CborReader r(body, nullptr, 2);
-    const std::optional<ErrorCode> code = errorCodeOf(r.uint(0, 0xFF));
-    r.uint(1, kMaxPly);   // relatedPly
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(body, nullptr, 2);
+    const std::optional<ErrorCode> code = errorCodeOf(c.nextUInt(0xFF));
+    c.nextUInt(kMaxPly);   // relatedPly
+    if (!c.ok()) return std::nullopt;
     return code;
 }
 
 std::optional<QByteArray> ControlBody::parseDecline(const CborValue& body)
 {
-    CborReader r(body, nullptr, 1);
-    QByteArray hash = r.bytes(0, kHashSize);
-    if (!r.ok()) return std::nullopt;
+    CborCursor c(body, nullptr, 1);
+    QByteArray hash = c.nextBytes(kHashSize);
+    if (!c.ok()) return std::nullopt;
     return hash;
 }
 

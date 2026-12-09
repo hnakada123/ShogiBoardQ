@@ -69,6 +69,7 @@ endif()
 # Settings sources (全ドメイン設定ファイル)
 set(SETTINGS_SOURCES
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/style/appearancesettings.cpp
@@ -106,6 +107,7 @@ target_link_libraries(position_test PRIVATE Qt6::Core)
 
 add_library(kifupresentation_test STATIC
     ${SRC}/kifu/model/gameinfo.cpp
+    ${SRC}/kifu/model/kifubranchnode.cpp
     ${SRC}/kifu/kifupresentation.cpp
     ${SRC}/kifu/model/timecontroltext.cpp
     ${SRC}/kifu/formats/ki2movenotation.cpp
@@ -279,6 +281,7 @@ add_shogi_test(tst_kifutextdecoder
 add_shogi_test(tst_app_paths
     tst_app_paths.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 
@@ -288,6 +291,7 @@ add_shogi_test(tst_kifuformat
     ${SRC}/kifu/formats/parsecommon.cpp
     ${SRC}/kifu/model/kifutextdecoder.cpp
     ${SRC}/kifu/model/shiftjiscodec.cpp
+    ${SRC}/kifu/formats/bodcodec.cpp
     ${SRC}/kifu/formats/bodtextgenerator.cpp
     ${SRC}/kifu/formats/terminalcodes.cpp
     ${SRC}/kifu/formats/usencodec.cpp
@@ -370,10 +374,17 @@ add_shogi_test(tst_kifusavedialogs
     ${SRC}/dialogs/kifusavedialogs.cpp
     ${SRC}/widgets/unsavedchangesprompt.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
+    ${SRC}/widgets/dialogfontscale.cpp
+    ${SRC}/widgets/fontsizecontrol.cpp
+    ${SRC}/widgets/panelbutton.cpp
+    ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/kifu/kifufilefilter.cpp
     ${SRC}/kifu/model/shiftjiscodec.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 
@@ -477,6 +488,8 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/dialogs/enginerecommendationpanel.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/engine/engineresourcepolicy.cpp
+    ${SRC}/engine/engineresourcetext.cpp
     ${SRC}/widgets/elidelabel.cpp
     ${SRC}/widgets/flowlayout.cpp
     ${SRC}/common/systemspec.cpp
@@ -490,6 +503,8 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/widgets/longlongspinbox.cpp
     ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
@@ -503,6 +518,7 @@ add_shogi_test(tst_startgamedialog
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/gamesettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 set_target_properties(tst_startgamedialog PROPERTIES
@@ -528,6 +544,8 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/dialogs/enginerecommendationpanel.cpp
     ${SRC}/dialogs/engineoptiondescriptions.cpp
     ${SRC}/engine/engineresourceadvisor.cpp
+    ${SRC}/engine/engineresourcepolicy.cpp
+    ${SRC}/engine/engineresourcetext.cpp
     ${SRC}/widgets/elidelabel.cpp
     ${SRC}/widgets/flowlayout.cpp
     ${SRC}/common/systemspec.cpp
@@ -535,6 +553,8 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/widgets/longlongspinbox.cpp
     ${SRC}/widgets/appdialog.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
@@ -548,6 +568,7 @@ add_shogi_test(tst_engineprofilestore
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 set_target_properties(tst_engineprofilestore PROPERTIES
@@ -741,8 +762,15 @@ add_shogi_test(tst_settings_reset
     ${SRC}/ui/presenters/notificationpresenter.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
+    ${SRC}/widgets/dialogfontscale.cpp
+    ${SRC}/widgets/fontsizecontrol.cpp
+    ${SRC}/widgets/panelbutton.cpp
+    ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 set_tests_properties(tst_settings_reset PROPERTIES TIMEOUT 20)
@@ -874,6 +902,7 @@ target_link_libraries(tst_joseki_tree PRIVATE shogiboardq_static)
 add_shogi_test(tst_tsumeshogi_generator
     tst_tsumeshogi_generator.cpp
     ${SRC}/common/logcategories.cpp
+    ${SRC}/tsume/solver/tsumepositionops.cpp
     ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/core/shogiboard.cpp
     ${SRC}/core/shogimove.cpp
@@ -881,6 +910,7 @@ add_shogi_test(tst_tsumeshogi_generator
     ${SRC}/common/errorbus.cpp
     ${EMV_SOURCES}
 )
+target_link_libraries(tst_tsumeshogi_generator PRIVATE hayanagi_tsume)
 
 # 詰将棋局面生成のファイル保存に付けるコメントヘッダ（バージョン・生成日時・生成設定）
 add_shogi_test(tst_tsumeshogi_export_header
@@ -937,17 +967,16 @@ add_shogi_test(tst_dock_layout
     tst_dock_layout.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/ui/docks/docklayoutmanager.cpp
-    ${SRC}/ui/docks/dockdragtracker.cpp
     ${SRC}/ui/docks/dockregistry.cpp
     ${SRC}/ui/presenters/notificationpresenter.cpp
     ${SRC}/common/errorbus.cpp
-    ${SRC}/widgets/layoutboundarywidget.cpp
-    ${SRC}/widgets/opaquebackground.cpp
     ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/style/apptheme.cpp
     ${SETTINGS_SOURCES}
 )
@@ -962,6 +991,7 @@ add_shogi_test(tst_piece_images
     ${SRC}/style/appearancesettings.cpp
     ${SRC}/style/piecestylecatalog.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../resources/shogiboardq.qrc
 )
@@ -976,10 +1006,13 @@ add_shogi_test(tst_menu_window
     ${SRC}/widgets/menubuttonwidget.cpp
     ${SRC}/style/plaintooltip.cpp
     ${SRC}/widgets/flowlayout.cpp
+    ${SRC}/widgets/dialogfontscale.cpp
     ${SRC}/widgets/fontsizecontrol.cpp
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/style/apptheme.cpp
     ${SETTINGS_SOURCES}
 )
@@ -994,6 +1027,8 @@ add_shogi_test(tst_language_controller
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/ui/controllers/languagecontroller.cpp
@@ -1022,8 +1057,11 @@ add_shogi_test(tst_jishogi_score_dialog
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/style/applicationfonts.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 # 局面から点数と王手を求める JishogiScoreDialog::showFor の依存（合法手生成）
@@ -1134,6 +1172,8 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/tsume/solver/tsumeshogiverifier.cpp
     ${SRC}/tsume/solver/tsumeverificationjob.cpp
     ${SRC}/tsume/solver/tsumecertificationpipeline.cpp
+    ${SRC}/tsume/solver/tsumecertificationserializer.cpp
+    ${SRC}/tsume/solver/asyncmatebackend.cpp
     ${SRC}/tsume/gen/tsumeshogigenerator.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/tsumeshogi_stubbed/mateoracle.cpp
     ${SRC}/engine/mateoracle.h
@@ -1143,6 +1183,7 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/services/engineprofilestore.cpp
     ${SRC}/services/registeredengines.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
     ${SRC}/common/executabledirectory.cpp
     ${SRC}/common/logcategories.cpp
@@ -1331,9 +1372,12 @@ add_shogi_test(tst_evaluationchart
     ${SRC}/widgets/panelbutton.cpp
     ${SRC}/widgets/fontsizehelper.cpp
     ${SRC}/widgets/dialogutils.cpp
+    ${SRC}/widgets/wrappedlabel.cpp
+    ${SRC}/widgets/appnotice.cpp
     ${SRC}/style/apptheme.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 
@@ -1348,6 +1392,7 @@ add_shogi_test(tst_csalogpanel
     ${SRC}/style/apptheme.cpp
     ${SRC}/style/applicationfonts.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 
@@ -1367,6 +1412,7 @@ add_shogi_test(tst_usilogpanel
     ${SRC}/common/logcategories.cpp
     ${SRC}/services/analysissettings.cpp
     ${SRC}/services/settingscommon.cpp
+    ${SRC}/services/settingsstore.cpp
     ${SRC}/services/settingsnotifier.cpp
 )
 
@@ -1408,22 +1454,12 @@ add_shogi_test(tst_application_style tst_application_style.cpp)
 target_link_libraries(tst_application_style PRIVATE shogiboardq_static)
 add_shogi_test(tst_application_rendering tst_application_rendering.cpp)
 target_link_libraries(tst_application_rendering PRIVATE shogiboardq_static)
-add_shogi_test(tst_table_header_view tst_table_header_view.cpp)
-target_link_libraries(tst_table_header_view PRIVATE shogiboardq_static)
-add_shogi_test(tst_layout_boundary_widget tst_layout_boundary_widget.cpp)
-target_link_libraries(tst_layout_boundary_widget PRIVATE shogiboardq_static)
 # 折り返して並べる FlowLayout（既定は推奨の幅のまま、同じ幅の列では行いっぱいに広げる。詰将棋問題一覧のカード）
 add_shogi_test(tst_flow_layout tst_flow_layout.cpp)
 target_link_libraries(tst_flow_layout PRIVATE shogiboardq_static)
 # ドックのドラッグの知らせと、ドラッグの間の主画面の横幅（切り離したドックを盤の横へ戻せる）
 add_shogi_test(tst_dock_drag tst_dock_drag.cpp)
 target_link_libraries(tst_dock_drag PRIVATE shogiboardq_static)
-add_shogi_test(tst_incremental_table_view tst_incremental_table_view.cpp)
-target_link_libraries(tst_incremental_table_view PRIVATE shogiboardq_static)
-# 小数倍率では表示領域を不透明にせず、全体を描き直す経路を使う。その場合も画面が正しいことを確かめる
-add_test(NAME tst_incremental_table_view_scaled COMMAND tst_incremental_table_view)
-set_tests_properties(tst_incremental_table_view_scaled PROPERTIES
-    ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};QT_SCALE_FACTOR=1.25")
 add_shogi_test(tst_candidate_arrows tst_candidate_arrows.cpp)
 target_link_libraries(tst_candidate_arrows PRIVATE shogiboardq_static)
 add_shogi_test(tst_plain_tooltip tst_plain_tooltip.cpp)
@@ -1459,7 +1495,7 @@ target_link_libraries(tst_position_collection_file PRIVATE shogiboardq_static)
 add_shogi_test(tst_settings_form_binding tst_settings_form_binding.cpp)
 target_link_libraries(tst_settings_form_binding PRIVATE shogiboardq_static)
 
-add_shogi_test(tst_param_specs tst_param_specs.cpp ${SRC}/cli/clicommandspecs.cpp)
+add_shogi_test(tst_param_specs tst_param_specs.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_param_specs PRIVATE shogiboardq_static)
 target_include_directories(tst_param_specs PRIVATE ${SRC}/cli)
 target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
@@ -1468,7 +1504,7 @@ target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DI
 add_executable(mock_retro_engine mock_retro_engine.cpp)
 target_link_libraries(mock_retro_engine PRIVATE hayanagi_tsume)
 
-add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp)
+add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_tsumeshogi_retrograde PRIVATE shogiboardq_static hayanagi_tsume)
 target_include_directories(tst_tsumeshogi_retrograde PRIVATE ${SRC}/cli)
 target_compile_definitions(tst_tsumeshogi_retrograde PRIVATE SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")

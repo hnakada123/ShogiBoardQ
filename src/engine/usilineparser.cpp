@@ -37,31 +37,61 @@ QJsonObject UsiInfo::toJson() const
 
 namespace {
 
-/// tokens[i+1] を整数として out に入れ、i を進める。数でなければ値を変えずに語だけ飛ばす
-void takeInt(const QList<QStringView>& tokens, qsizetype& i, int& out)
+bool isUsiSpace(QChar ch)
 {
-    if (i + 1 >= tokens.size()) return;
-    bool ok = false;
-    const int v = tokens.at(i + 1).toInt(&ok);
-    if (ok) out = v;
-    ++i;
+    return ch.isSpace();
 }
 
-void takeLongLong(const QList<QStringView>& tokens, qsizetype& i, qint64& out)
+/// rest の先頭から空白を飛ばして次の1トークンを切り出し、rest を残りの位置へ進める
+QStringView nextToken(QStringView& rest)
 {
-    if (i + 1 >= tokens.size()) return;
-    bool ok = false;
-    const qint64 v = tokens.at(i + 1).toLongLong(&ok);
-    if (ok) out = v;
-    ++i;
+    qsizetype start = 0;
+    const qsizetype len = rest.size();
+    while (start < len && isUsiSpace(rest.at(start))) ++start;
+    if (start >= len) {
+        rest = {};
+        return {};
+    }
+    qsizetype end = start;
+    while (end < len && !isUsiSpace(rest.at(end))) ++end;
+    const QStringView token = rest.sliced(start, end - start);
+    rest = rest.sliced(end);
+    return token;
 }
 
-/// "score cp <v> [lowerbound|upperbound]" / "score mate <v|+|-> [bound]" を読む。i は score の位置
-void takeScore(const QList<QStringView>& tokens, qsizetype& i, UsiScore& out)
+/// 次の1トークンを整数として out に入れ、rest を進める。数でなければ値を変えずに語だけ飛ばす
+void takeInt(QStringView& rest, int& out)
 {
-    if (i + 2 >= tokens.size()) { i = tokens.size(); return; }
-    const QStringView kind = tokens.at(i + 1);
-    const QStringView value = tokens.at(i + 2);
+    const QStringView tok = nextToken(rest);
+    if (tok.isEmpty()) return;
+    bool ok = false;
+    const int v = tok.toInt(&ok);
+    if (ok) out = v;
+}
+
+void takeLongLong(QStringView& rest, qint64& out)
+{
+    const QStringView tok = nextToken(rest);
+    if (tok.isEmpty()) return;
+    bool ok = false;
+    const qint64 v = tok.toLongLong(&ok);
+    if (ok) out = v;
+}
+
+/// "score cp <v> [lowerbound|upperbound]" / "score mate <v|+|-> [bound]" を読む
+void takeScore(QStringView& rest, UsiScore& out)
+{
+    QStringView cursor = rest;
+    const QStringView kind = nextToken(cursor);
+    if (kind.isEmpty()) {
+        rest = {};
+        return;
+    }
+    const QStringView value = nextToken(cursor);
+    if (value.isEmpty()) {
+        rest = {};
+        return;
+    }
     bool ok = false;
     const int v = value.toInt(&ok);
 
@@ -82,63 +112,76 @@ void takeScore(const QList<QStringView>& tokens, qsizetype& i, UsiScore& out)
         }
     }
     if (score.kind == UsiScore::Kind::None) {
-        // 読めない score は飛ばす（"score cp" だけなら kind の語まで）
-        i += 1;
+        // 読めない score は飛ばす（"score cp" の kind だけ消費し、次の語から通常解析へ戻す）
+        nextToken(rest);
         return;
     }
-    i += 2;
-    if (i + 1 < tokens.size()) {
-        if (tokens.at(i + 1) == u"lowerbound") { score.bound = UsiScore::Bound::Lower; ++i; }
-        else if (tokens.at(i + 1) == u"upperbound") { score.bound = UsiScore::Bound::Upper; ++i; }
+    rest = cursor;
+    QStringView peek = rest;
+    const QStringView boundTok = nextToken(peek);
+    if (boundTok == u"lowerbound") {
+        score.bound = UsiScore::Bound::Lower;
+        rest = peek;
+    } else if (boundTok == u"upperbound") {
+        score.bound = UsiScore::Bound::Upper;
+        rest = peek;
     }
     out = score;
 }
 
-QStringList toStringList(const QList<QStringView>& tokens, qsizetype first)
-{
-    QStringList list;
-    list.reserve(tokens.size() - first);
-    for (qsizetype j = first; j < tokens.size(); ++j) list.append(tokens.at(j).toString());
-    return list;
-}
-
 } // namespace
+
+QStringView UsiLineParser::firstToken(QStringView line)
+{
+    return nextToken(line);
+}
 
 std::optional<UsiInfo> UsiLineParser::parseInfo(const QString& line)
 {
-    // 改行・タブ・連続する空白をまとめ、元の行を指すだけの区切りにする（読み筋の手ごとに文字列を作らない）
-    const QString normalized = line.simplified();
-    const QList<QStringView> tokens = QStringView(normalized).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    if (tokens.isEmpty() || tokens.first() != u"info") return std::nullopt;
+    QStringView rest(line);
+    if (nextToken(rest) != u"info") return std::nullopt;
 
     UsiInfo info;
-    for (qsizetype i = 1; i < tokens.size(); ++i) {
-        const QStringView key = tokens.at(i);
+    while (true) {
+        const QStringView key = nextToken(rest);
+        if (key.isEmpty()) break;
         if (key == u"depth") {
-            takeInt(tokens, i, info.depth);
+            takeInt(rest, info.depth);
         } else if (key == u"seldepth") {
-            takeInt(tokens, i, info.seldepth);
+            takeInt(rest, info.seldepth);
         } else if (key == u"multipv") {
-            takeInt(tokens, i, info.multipv);
+            takeInt(rest, info.multipv);
         } else if (key == u"nodes") {
-            takeLongLong(tokens, i, info.nodes);
+            takeLongLong(rest, info.nodes);
         } else if (key == u"nps") {
-            takeLongLong(tokens, i, info.nps);
+            takeLongLong(rest, info.nps);
         } else if (key == u"time") {
-            takeLongLong(tokens, i, info.timeMs);
+            takeLongLong(rest, info.timeMs);
         } else if (key == u"hashfull") {
-            takeInt(tokens, i, info.hashfull);
+            takeInt(rest, info.hashfull);
         } else if (key == u"currmove") {
-            if (i + 1 < tokens.size()) info.currmove = tokens.at(++i).toString();
+            const QStringView mv = nextToken(rest);
+            if (!mv.isEmpty()) info.currmove = mv.toString();
         } else if (key == u"score") {
-            takeScore(tokens, i, info.score);
+            takeScore(rest, info.score);
         } else if (key == u"pv") {
             // pv より後ろはすべて読み筋
-            info.pv = toStringList(tokens, i + 1);
+            while (true) {
+                const QStringView mv = nextToken(rest);
+                if (mv.isEmpty()) break;
+                info.pv.append(mv.toString());
+            }
             break;
         } else if (key == u"string") {
             // string より後ろは行末までが本文（中に pv などの語があっても読まない）
-            info.string = toStringList(tokens, i + 1).join(QLatin1Char(' '));
+            QString text;
+            while (true) {
+                const QStringView word = nextToken(rest);
+                if (word.isEmpty()) break;
+                if (!text.isEmpty()) text.append(QLatin1Char(' '));
+                text.append(word);
+            }
+            info.string = std::move(text);
             break;
         }
         // currmovenumber など知らない語は飛ばす
@@ -169,6 +212,7 @@ bool isOptionAttribute(const QString& type, const QString& key)
 
 std::optional<QString> parseIdField(const QString& line, QLatin1String field)
 {
+    if (UsiLineParser::firstToken(line) != u"id") return std::nullopt;
     const QStringList tokens = words(line);
     if (tokens.size() < 3 || tokens.at(0) != u"id" || tokens.at(1) != field) return std::nullopt;
     return tokens.mid(2).join(QLatin1Char(' '));
@@ -250,12 +294,12 @@ std::optional<QString> UsiLineParser::parseIdAuthor(const QString& line)
 
 bool UsiLineParser::isBestMoveLine(const QString& line)
 {
-    const QStringList tokens = words(line);
-    return !tokens.isEmpty() && tokens.first() == u"bestmove";
+    return firstToken(line) == u"bestmove";
 }
 
 std::optional<UsiBestMove> UsiLineParser::parseBestMove(const QString& line)
 {
+    if (firstToken(line) != u"bestmove") return std::nullopt;
     const QStringList tokens = words(line);
     if (tokens.size() < 2 || tokens.at(0) != u"bestmove") return std::nullopt;
     UsiBestMove result;
@@ -268,6 +312,7 @@ std::optional<UsiBestMove> UsiLineParser::parseBestMove(const QString& line)
 
 std::optional<UsiCheckmate> UsiLineParser::parseCheckmate(const QString& line)
 {
+    if (firstToken(line) != u"checkmate") return std::nullopt;
     const QStringList tokens = words(line);
     if (tokens.isEmpty() || tokens.at(0) != u"checkmate") return std::nullopt;
     UsiCheckmate result;

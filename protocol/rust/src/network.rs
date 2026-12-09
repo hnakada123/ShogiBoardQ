@@ -15,9 +15,10 @@ pub enum Profile {
 
 impl Profile {
     pub fn name(self) -> &'static str {
+        use crate::schema_generated::ipc::profiles;
         match self {
-            Profile::Local => "local",
-            Profile::Internet => "internet",
+            Profile::Local => profiles::LOCAL,
+            Profile::Internet => profiles::INTERNET,
         }
     }
 }

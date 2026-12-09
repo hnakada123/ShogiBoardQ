@@ -17,6 +17,7 @@ UsiEngineSession::UsiEngineSession(QObject* parent)
 {
     m_clock.start();
     m_phaseTimer.setSingleShot(true);
+    m_phaseTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_phaseTimer, &QTimer::timeout, this, &UsiEngineSession::onPhaseTimerTimeout);
     connect(m_process, &EngineProcessManager::processStarted, this, &UsiEngineSession::onProcessStarted);
     connect(m_process, &EngineProcessManager::dataReceived, this, &UsiEngineSession::onDataReceived);
@@ -49,6 +50,7 @@ void UsiEngineSession::probeAsync(const QString& enginePath)
 void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
 {
     m_launchErrorMessage.clear();
+    m_pendingInit = {};
     if (enginePath.isEmpty()) {
         executeEffects(m_machine.onLaunchFailed(
             UsiErrorKind::LaunchFailed,
@@ -72,6 +74,7 @@ void UsiEngineSession::quit()
 {
     m_launchFailurePending = false;
     m_recoveryFailurePending = false;
+    m_pendingInit = {};
     executeEffects(m_machine.quit());
 }
 
@@ -79,6 +82,7 @@ void UsiEngineSession::finishGame(GameOverResult result)
 {
     m_launchFailurePending = false;
     m_recoveryFailurePending = false;
+    m_pendingInit = {};
     executeEffects(m_machine.finishGame(result));
 }
 
@@ -93,19 +97,35 @@ bool UsiEngineSession::isRunning() const
 
 bool UsiEngineSession::search(const UsiSearchRequest& request)
 {
+    if (request.position.isEmpty()) {
+        qCWarning(lcEngine) << "search rejected: no position";
+        return false;
+    }
+    if (m_machine.isInitializing()) {
+        m_pendingInit.search = UsiQueuedSearch{request, false};
+        return true;
+    }
     UsiEffects effects;
-    if (!m_machine.requestSearch(request, effects)) return false;
+    if (!m_machine.requestSearch(request, m_clock.elapsed(), effects)) return false;
     executeEffects(std::move(effects));
     return true;
 }
 
 void UsiEngineSession::stop()
 {
+    if (m_machine.isInitializing()) {
+        if (m_pendingInit.search) m_pendingInit.search->stopImmediately = true;
+        return;
+    }
     executeEffects(m_machine.stop());
 }
 
 void UsiEngineSession::cancelSearch()
 {
+    if (m_machine.isInitializing()) {
+        m_pendingInit.search.reset();
+        return;
+    }
     executeEffects(m_machine.cancelSearch());
 }
 
@@ -113,13 +133,14 @@ void UsiEngineSession::cancelCurrentOperation()
 {
     m_launchFailurePending = false;
     m_recoveryFailurePending = false;
+    m_pendingInit = {};
     executeEffects(m_machine.cancelCurrentOperation());
 }
 
-bool UsiEngineSession::sendPonderHit()
+bool UsiEngineSession::sendPonderHit(int replyTimeoutMs)
 {
     UsiEffects effects;
-    if (!m_machine.sendPonderHit(m_clock.elapsed(), effects)) return false;
+    if (!m_machine.sendPonderHit(m_clock.elapsed(), effects, replyTimeoutMs)) return false;
     executeEffects(std::move(effects));
     return true;
 }
@@ -140,11 +161,21 @@ void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTime
 
 void UsiEngineSession::sendSetOption(const QString& name, const QString& value)
 {
+    if (m_machine.isInitializing()) {
+        if (UsiProtocolMachine::formatSetOption(name, value)) {
+            m_pendingInit.options.append({name, value});
+        }
+        return;
+    }
     executeEffects(m_machine.sendSetOption(name, value));
 }
 
 void UsiEngineSession::sendConsoleCommand(const QString& command)
 {
+    if (m_machine.isInitializing()) {
+        m_pendingInit.consoleCommands.append(command);
+        return;
+    }
     executeEffects(m_machine.sendConsoleCommand(command));
 }
 
@@ -235,7 +266,19 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
             m_recoveryFailurePending = true;
             QMetaObject::invokeMethod(this, &UsiEngineSession::reportRecoveryFailure, Qt::QueuedConnection);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitReady>) {
+            PendingInitOps pending = std::exchange(m_pendingInit, {});
+            for (const auto& opt : std::as_const(pending.options)) {
+                if (const auto cmd = UsiProtocolMachine::formatSetOption(opt.first, opt.second)) {
+                    m_process->sendCommand(*cmd);
+                }
+            }
+            for (const QString& cmd : std::as_const(pending.consoleCommands)) {
+                m_process->sendCommand(cmd);
+            }
             emit ready();
+            if (guard && m_machine.isReady() && pending.search) {
+                startQueuedSearch(std::move(*pending.search));
+            }
         } else if constexpr (std::is_same_v<T, UsiEffectEmitPositionChanged>) {
             emit positionChanged(e.position);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchStarted>) {
@@ -257,6 +300,7 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
         } else if constexpr (std::is_same_v<T, UsiEffectEmitRecoveryFinished>) {
             emit recoveryFinished(e.ok);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitError>) {
+            m_pendingInit = {};
             qCWarning(lcEngine) << "UsiEngineSession error:" << e.message;
             emit errorOccurred(e.message);
         } else if constexpr (std::is_same_v<T, UsiEffectStartQueuedSearch>) {
@@ -267,15 +311,8 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
 
 void UsiEngineSession::startQueuedSearch(UsiQueuedSearch&& queued)
 {
-    UsiGo resolvedGo = queued.request.go;
-    if (queued.request.goAtStart) {
-        const QPointer<UsiEngineSession> guard(this);
-        const std::optional<UsiGo> computed = queued.request.goAtStart();
-        if (!guard || !m_machine.isReady() || !computed) return;
-        resolvedGo = *computed;
-    }
     UsiEffects effects;
-    if (m_machine.startResolvedSearch(queued.request, resolvedGo, queued.stopImmediately, m_clock.elapsed(), effects)) {
+    if (m_machine.startSearch(queued.request, queued.stopImmediately, m_clock.elapsed(), effects)) {
         executeEffects(std::move(effects));
     }
 }

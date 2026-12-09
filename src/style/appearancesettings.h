@@ -36,19 +36,19 @@ void setBoardVisuals(const BoardVisuals& visuals);
 // --- 外観ダイアログ ---
 
 /// 外観ダイアログの文字の大きさ（0 は元の大きさ）
-inline const Setting<int> boardColorsDialogFontSize{"DialogAppearance/boardColors/fontSize", 0};
+inline constexpr SettingKey<int> boardColorsDialogFontSize{"DialogAppearance/boardColors/fontSize", 0};
 /// 色の選択ダイアログの文字の大きさ（0 は元の大きさ）
-inline const Setting<int> colorPickerDialogFontSize{"DialogAppearance/colorPicker/fontSize", 0};
+inline constexpr SettingKey<int> colorPickerDialogFontSize{"DialogAppearance/colorPicker/fontSize", 0};
 /// 「詳細」の中で開いていたタブの番号
-inline const Setting<int> boardColorDialogTab{"UI/boardColorDialogTab", 5};
+inline constexpr SettingKey<int> boardColorDialogTab{"UI/boardColorDialogTab", 5};
 /// 外観ダイアログで開いていたタブの id（外観ダイアログが決める。旧版のタブの番号は id に読み替える）
 QString appearanceSection();
 void setAppearanceSection(const QString& id);
 /// 外観ダイアログの駒の絞り込み（PieceStyleCatalog::Family の値。0 は「すべて」）
-inline const BoundedSetting<int> appearancePieceFilter{
+inline constexpr BoundedSettingKey<int> appearancePieceFilter{
     "UI/appearancePieceFilter", 0, 0, static_cast<int>(PieceStyleCatalog::Family::Count) - 1};
-inline const Setting<QSize> boardColorDialogSize{"SizeRelated/boardColorDialogSize", QSize(1180, 800)};
-inline const Setting<QSize> boardColorPickerSize{"SizeRelated/boardColorPickerSize", QSize()};
+inline constexpr SettingKey<QSize> boardColorDialogSize{"SizeRelated/boardColorDialogSize", QSize(1180, 800)};
+inline constexpr SettingKey<QSize> boardColorPickerSize{"SizeRelated/boardColorPickerSize", QSize()};
 
 } // namespace AppearanceSettings
 

@@ -16,6 +16,8 @@ namespace UiSettingsMigrator {
 
 namespace {
 
+inline constexpr SettingKey<int> kUiSchemaVersionKey{"Meta/uiSchemaVersion", 0};
+
 /// 以前の版が2つ目のエンジンの表の列幅を別に保存していた配列のキー
 constexpr char kLegacySecondEngineColumnWidths[] = "ThinkingView/columnWidths1";
 
@@ -87,11 +89,20 @@ void migrateJosekiWindowColumnWidths()
 
 } // namespace
 
+void migrateIfNeeded()
+{
+    if (kUiSchemaVersionKey() >= kCurrentSchemaVersion) return;
+    migrateAll();
+}
+
 void migrateAll()
 {
     migrateThinkingViewColumnWidths();
     migrateKifuAnalysisColumnWidths();
     migrateJosekiWindowColumnWidths();
+    if (kUiSchemaVersionKey() < kCurrentSchemaVersion) {
+        kUiSchemaVersionKey.set(kCurrentSchemaVersion);
+    }
     SettingsCommon::sync();
 }
 

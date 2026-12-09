@@ -97,7 +97,7 @@ void PositionEditSession::resetInteraction()
 // 編集中の着手
 // ============================================================
 
-bool PositionEditSession::applyEditMove(const QPoint& from, const QPoint& to)
+bool PositionEditSession::applyEditMove(const BoardLocation& from, const BoardLocation& to)
 {
     if (!isEditing()) return false;
     const bool ok = PositionEditRules::apply(*m_deps.view->board(), from, to, m_pieceBoxSide);
@@ -107,10 +107,10 @@ bool PositionEditSession::applyEditMove(const QPoint& from, const QPoint& to)
     return ok;
 }
 
-bool PositionEditSession::cycleEditPiece(const QPoint& square)
+bool PositionEditSession::cycleEditPiece(BoardSquare square)
 {
     if (!isEditing()) return false;
-    return PositionEditRules::cyclePiece(*m_deps.view->board(), BoardSquare{square.x(), square.y()});
+    return PositionEditRules::cyclePiece(*m_deps.view->board(), square);
 }
 
 // ============================================================

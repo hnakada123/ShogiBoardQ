@@ -8,6 +8,7 @@
 #include "shogimove.h"
 #include "shogitypes.h"
 #include "shogiboard.h"
+#include "boardcoordinates.h"
 #include "gameboard.h"
 #include "boardinteractioncontroller.h"
 #include "shogiview.h"
@@ -22,7 +23,8 @@ static std::optional<RecordEntry> clickMove(GameBoard& gameBoard, const QPoint& 
     ShogiView view;
     view.setBoard(gameBoard.board());
     const BoardInteractionController interaction(&view, gameBoard.board(), chooser);
-    const std::optional<UsiMove> move = interaction.moveFromClick(from, to);
+    const std::optional<UsiMove> move = interaction.moveFromClick(
+        BoardCoordinates::locationFromSquare(from), BoardCoordinates::locationFromSquare(to));
     return move ? gameBoard.applyRecordedMove(*move, {}) : std::nullopt;
 }
 
@@ -489,7 +491,9 @@ private slots:
         QFETCH(QPoint, from);
         QFETCH(QPoint, to);
         QFETCH(Piece, placed);
-        const std::optional<Position> next = PositionEditRules::moved(*Position::fromSfen(sfen), from, to);
+        const std::optional<Position> next = PositionEditRules::moved(
+            *Position::fromSfen(sfen), BoardCoordinates::locationFromSquare(from),
+            BoardCoordinates::locationFromSquare(to));
         QVERIFY(next);
         QCOMPARE(next->pieceAt(to.x(), to.y()), placed);
         QCOMPARE(next->pieceAt(from.x(), from.y()), Piece::None);
@@ -502,8 +506,8 @@ private slots:
         board.setSfen(QStringLiteral("4k4/9/4+p4/9/9/9/9/4R4/4K4 b - 1"));
         QSignalSpy data(&board, &ShogiBoard::dataChanged);
         QSignalSpy stand(&board, &ShogiBoard::standChanged);
-        QVERIFY(PositionEditRules::apply(board, QPoint(5, 8), QPoint(5, 3)));
-        QCOMPARE(board.pieceCharacter(5, 3), Piece::BlackRook);
+        QVERIFY(PositionEditRules::apply(board, BoardLocation::board(5, 8), BoardLocation::board(5, 3)));
+        QCOMPARE(board.pieceAt({5, 3}), Piece::BlackRook);
         QCOMPARE(board.pieceStandCount(Piece::BlackPawn), 1);
         QCOMPARE(data.count(), 2);
         QCOMPARE(stand.count(), 1);
@@ -526,31 +530,32 @@ private slots:
         gc.newGame(empty);
         auto* board = gc.board();
         const auto initialBox = board->pieceBox();
-        const Piece piece = board->pieceCharacter(12, rank);
+        const Piece piece = board->pieceAt(BoardCoordinates::locationFromSquare(12, rank));
         const int states = rank == 5 || rank == 8 ? 2 : 4;
         // 全駒種・先後・成駒を駒箱へ戻すと、生駒・先手向きに統一される。
+        const auto loc = [](int file, int r) { return BoardCoordinates::locationFromSquare(file, r); };
         for (int state = 0; state < states; ++state) {
-            QVERIFY(PositionEditRules::apply(*gc.board(), {12, rank}, {5, 5}));
-            QCOMPARE(board->pieceCharacter(5, 5), piece);
+            QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(5, 5)));
+            QCOMPARE(board->pieceAt({5, 5}), piece);
             QCOMPARE(board->pieceBoxCount(piece), initialBox.value(piece) - 1);
             for (int step = 0; step < state; ++step)
                 PositionEditRules::cyclePiece(*gc.board(), BoardSquare{5, 5});
             const Piece expected = state < 2 ? piece : toWhite(piece);
             if (states == 4)
-                QCOMPARE(board->pieceCharacter(5, 5), state % 2 ? promote(expected) : expected);
+                QCOMPARE(board->pieceAt({5, 5}), state % 2 ? promote(expected) : expected);
             else
-                QCOMPARE(board->pieceCharacter(5, 5), state ? toWhite(piece) : piece);
-            QVERIFY(PositionEditRules::apply(*gc.board(), {5, 5}, {12, rank}));
+                QCOMPARE(board->pieceAt({5, 5}), state ? toWhite(piece) : piece);
+            QVERIFY(PositionEditRules::apply(*gc.board(), loc(5, 5), loc(12, rank)));
             QCOMPARE(board->pieceBox(), initialBox);
             QCOMPARE(board->position().handsSfen(), QStringLiteral("-"));
         }
         // 駒箱と両駒台との往復。王・玉の持ち駒化は引き続き拒否する。
         for (int stand : {10, 11}) {
             const int standRank = stand == 10 ? rank : 10 - rank;
-            QCOMPARE(PositionEditRules::apply(*gc.board(), {12, rank}, {stand, standRank}), rank != 8);
+            QCOMPARE(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(stand, standRank)), rank != 8);
             if (rank != 8) {
                 QCOMPARE(board->pieceStandCount(stand == 10 ? piece : toWhite(piece)), 1);
-                QVERIFY(PositionEditRules::apply(*gc.board(), {stand, standRank}, {12, rank}));
+                QVERIFY(PositionEditRules::apply(*gc.board(), loc(stand, standRank), loc(12, rank)));
             }
             QCOMPARE(board->pieceBox(), initialBox);
         }
@@ -567,22 +572,23 @@ private slots:
         gc.newGame(empty);
         auto* board = gc.board();
         const auto initialBox = board->pieceBox();
-        const Piece piece = toWhite(board->pieceCharacter(12, rank));
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, rank}, {5, 1}, Turn::White));
-        QCOMPARE(board->pieceCharacter(5, 1), piece);
+        const auto loc = [](int file, int r) { return BoardCoordinates::locationFromSquare(file, r); };
+        const Piece piece = toWhite(board->pieceAt(loc(12, rank)));
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(5, 1), Turn::White));
+        QCOMPARE(board->pieceAt({5, 1}), piece);
         QCOMPARE(board->pieceBoxCount(piece), initialBox.value(toBlack(piece)) - 1);
-        QVERIFY(PositionEditRules::apply(*gc.board(), {5, 1}, {12, rank}, Turn::White));
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(5, 1), loc(12, rank), Turn::White));
         QCOMPARE(board->pieceBox(), initialBox);
         // 行き所のない駒の自動成りも、選択した先後で判定する。
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, rank}, {5, 9}, Turn::White));
-        QCOMPARE(board->pieceCharacter(5, 9), rank <= 3 ? promote(piece) : piece);
-        QVERIFY(PositionEditRules::apply(*gc.board(), {5, 9}, {12, rank}, Turn::White));
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(5, 9), Turn::White));
+        QCOMPARE(board->pieceAt({5, 9}), rank <= 3 ? promote(piece) : piece);
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(5, 9), loc(12, rank), Turn::White));
         for (int stand : {10, 11}) {
             const int standRank = stand == 10 ? rank : 10 - rank;
-            QCOMPARE(PositionEditRules::apply(*gc.board(), {12, rank}, {stand, standRank}, Turn::White), rank != 8);
+            QCOMPARE(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(stand, standRank), Turn::White), rank != 8);
             if (rank != 8) {
                 QCOMPARE(board->pieceStandCount(stand == 10 ? toBlack(piece) : piece), 1);
-                QVERIFY(PositionEditRules::apply(*gc.board(), {stand, standRank}, {12, rank}, Turn::White));
+                QVERIFY(PositionEditRules::apply(*gc.board(), loc(stand, standRank), loc(12, rank), Turn::White));
             }
             QCOMPARE(board->pieceBox(), initialBox);
         }
@@ -595,12 +601,13 @@ private slots:
         GameBoard gc;
         QString empty = QStringLiteral("9/9/9/9/9/9/9/9/9 w - 1");
         gc.newGame(empty);
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, 1}, {5, 7}, Turn::Black));
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {12, 1}, {5, 3}, Turn::Black));
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, 1}, {5, 3}, Turn::White));
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {12, 1}, {5, 5}, Turn::White));
-        QCOMPARE(gc.board()->pieceCharacter(5, 7), Piece::BlackPawn);
-        QCOMPARE(gc.board()->pieceCharacter(5, 3), Piece::WhitePawn);
+        const auto loc = [](int file, int r) { return BoardCoordinates::locationFromSquare(file, r); };
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, 1), loc(5, 7), Turn::Black));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 1), loc(5, 3), Turn::Black));
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, 1), loc(5, 3), Turn::White));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 1), loc(5, 5), Turn::White));
+        QCOMPARE(gc.board()->pieceAt({5, 7}), Piece::BlackPawn);
+        QCOMPARE(gc.board()->pieceAt({5, 3}), Piece::WhitePawn);
         QCOMPARE(gc.board()->pieceBoxCount(Piece::BlackPawn), 16);
         QCOMPARE(gc.board()->pieceBoxCount(Piece::WhitePawn), 16);
         QCOMPARE(gc.board()->currentPlayer(), Turn::White);
@@ -612,15 +619,16 @@ private slots:
         GameBoard gc;
         QString empty = QStringLiteral("9/9/9/9/9/9/9/9/9 b - 1");
         gc.newGame(empty);
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, 8}, {5, 1}));
+        const auto loc = [](int file, int r) { return BoardCoordinates::locationFromSquare(file, r); };
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, 8), loc(5, 1)));
         PositionEditRules::cyclePiece(*gc.board(), BoardSquare{5, 1});
-        QVERIFY(PositionEditRules::apply(*gc.board(), {12, 8}, {5, 9}));
+        QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, 8), loc(5, 9)));
         const Position before = gc.board()->position();
         const auto box = gc.board()->pieceBox();
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {12, 8}, {5, 5}));
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {5, 1}, {12, 1}));
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {12, 1}, {12, 1}));
-        QVERIFY(!PositionEditRules::apply(*gc.board(), {12, 0}, {5, 5}));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 8), loc(5, 5)));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(5, 1), loc(12, 1)));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 1), loc(12, 1)));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 0), loc(5, 5)));
         QCOMPARE(gc.board()->position(), before);
         QCOMPARE(gc.board()->pieceBox(), box);
     }
@@ -643,7 +651,8 @@ private slots:
         QString initial = QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1");
         gc.newGame(initial);
         const Position before = gc.board()->position();
-        QVERIFY(!PositionEditRules::apply(*gc.board(), from, to));
+        QVERIFY(!PositionEditRules::apply(*gc.board(), BoardCoordinates::locationFromSquare(from),
+                                          BoardCoordinates::locationFromSquare(to)));
         QCOMPARE(gc.board()->position(), before);
         QCOMPARE(gc.board()->currentPlayer(), Turn::White);
         QCOMPARE(gc.board()->currentPlayer(), Turn::White);
@@ -696,7 +705,7 @@ private slots:
         gc.newGame(initial);
         const std::optional<RecordEntry> played = gc.applyMove(*UsiMove::parse(u"P*5e"), {});
         QVERIFY(played);
-        QCOMPARE(gc.board()->pieceCharacter(5, 5), black ? Piece::BlackPawn : Piece::WhitePawn);
+        QCOMPARE(gc.board()->pieceAt({5, 5}), black ? Piece::BlackPawn : Piece::WhitePawn);
         QCOMPARE(gc.board()->position().handsSfen(), QStringLiteral("-"));
         QCOMPARE(played->move.move, *UsiMove::parse(u"P*5e"));
         QCOMPARE(played->mover, black ? Turn::Black : Turn::White);
@@ -749,7 +758,7 @@ private slots:
             const UsiMove move = *UsiMove::parse(promote ? u"8h2b+" : u"8h2b");
             const std::optional<RecordEntry> played = gc.applyMove(move, {});
             QVERIFY(played);
-            QCOMPARE(gc.board()->pieceCharacter(2, 2), promote ? Piece::BlackHorse : Piece::BlackBishop);
+            QCOMPARE(gc.board()->pieceAt({2, 2}), promote ? Piece::BlackHorse : Piece::BlackBishop);
             QCOMPARE(played->move.isPromotion(), promote);
             QCOMPARE(played->displayText, promote ? QStringLiteral("▲２二角成(88)") : QStringLiteral("▲２二角(88)"));
         }
@@ -815,7 +824,7 @@ private slots:
             const std::optional<RecordEntry> played = clickMove(gc, QPoint(8, 8), QPoint(2, 2), [choice] { return choice; });
             QVERIFY(played);
             QCOMPARE(played->move.isPromotion(), choice);
-            QCOMPARE(gc.board()->pieceCharacter(2, 2), choice ? Piece::BlackHorse : Piece::BlackBishop);
+            QCOMPARE(gc.board()->pieceAt({2, 2}), choice ? Piece::BlackHorse : Piece::BlackBishop);
         }
     }
 };

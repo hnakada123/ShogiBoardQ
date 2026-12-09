@@ -20,7 +20,7 @@ use libp2p::{autonat, connection_limits, dcutr, identify, noise, ping, quic, rel
 use sbq_protocol::network::{Profile, IDENTIFY_PROTOCOL};
 
 use crate::addr::{AddrPolicy, FilteredTransport};
-use crate::behaviours::{MeetSources, PendingPerSource, PublicAutonatClient};
+use crate::behaviours::{MeetSources, OutboundAddrGuard, PendingPerSource, PublicAutonatClient};
 use crate::limits::TierLimits;
 use crate::meet::MeetService;
 
@@ -52,6 +52,7 @@ pub const RELAY_HOP_PROTOCOL: &str = "/libp2p/circuit/relay/0.2.0/hop";
 #[derive(NetworkBehaviour)]
 pub struct PlayerBehaviour {
     pub limits: connection_limits::Behaviour,
+    pub outbound_addr_guard: OutboundAddrGuard,
     pub pending_per_source: PendingPerSource,
     pub identify: identify::Behaviour,
     pub ping: ping::Behaviour,
@@ -66,6 +67,7 @@ pub struct PlayerBehaviour {
 #[derive(NetworkBehaviour)]
 pub struct ServiceBehaviour {
     pub limits: connection_limits::Behaviour,
+    pub outbound_addr_guard: OutboundAddrGuard,
     pub pending_per_source: PendingPerSource,
     /// 待ち合わせの要求の接続元（--meet 時だけ）
     pub meet_sources: Toggle<MeetSources>,
@@ -219,10 +221,11 @@ pub fn build_player(options: PlayerSwarmOptions) -> Result<Swarm<PlayerBehaviour
             Either::Right((peer, muxer)) => (peer, StreamMuxerBox::new(muxer)),
         })
         .boxed();
-    let transport = wrap_transport(combined, options.policy);
+    let transport = wrap_transport(combined, Arc::clone(&options.policy));
 
     let behaviour = PlayerBehaviour {
         limits: connection_limits::Behaviour::new(connection_limits_config(role_limits)),
+        outbound_addr_guard: OutboundAddrGuard::new(options.policy),
         pending_per_source: PendingPerSource::new(role_limits.pending_per_source, options.profile),
         identify: identify_behaviour(&keypair),
         ping: ping_behaviour(),
@@ -258,7 +261,7 @@ pub fn build_service(options: ServiceSwarmOptions) -> Result<Swarm<ServiceBehavi
             Either::Right((peer, muxer)) => (peer, StreamMuxerBox::new(muxer)),
         })
         .boxed();
-    let transport = wrap_transport(combined, options.policy);
+    let transport = wrap_transport(combined, Arc::clone(&options.policy));
 
     let relay_server = if options.relay {
         let config = relay::Config {
@@ -277,6 +280,7 @@ pub fn build_service(options: ServiceSwarmOptions) -> Result<Swarm<ServiceBehavi
 
     let behaviour = ServiceBehaviour {
         limits: connection_limits::Behaviour::new(connection_limits_config(role_limits)),
+        outbound_addr_guard: OutboundAddrGuard::new(options.policy),
         pending_per_source: PendingPerSource::new(role_limits.pending_per_source, options.profile),
         meet_sources: Toggle::from(options.meet.map(|service| MeetSources::new(service, options.profile))),
         identify: identify_behaviour(&keypair),

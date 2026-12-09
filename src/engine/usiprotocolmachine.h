@@ -9,7 +9,7 @@
 #include <QPair>
 #include <QString>
 #include <QStringList>
-#include <functional>
+#include <QStringView>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -33,19 +33,17 @@ enum class UsiErrorKind {
     ProtocolError,     ///< bestmove フォーマット不正等
 };
 
-/// 探索の種類（Searching / Stopping 中のみ有効）
+/// 探索の種類（Searching / Stopping* 中のみ有効）
 enum class UsiSearchMode {
     Main,
     Ponder,
     Mate,
 };
 
-/// 探索1回の依頼
+/// 探索1回の依頼（解決済みの UsiGo のみを保持する純粋データ）
 struct UsiSearchRequest {
     UsiPosition position;      ///< 探索する局面（空の依頼は受け付けない）
-    UsiGo go;                  ///< go の種類と時間
-    /// 始める直前に go を決める（あれば go の代わりに使う。nullopt を返した場合は時間切れ等として開始しない）
-    std::function<std::optional<UsiGo>()> goAtStart;
+    UsiGo go;                  ///< 解決済みの go の種類と時間
     /// position の前に送るオプション（検討の候補手の数など。前の探索を止めた後に送る）
     QList<QPair<QString, QString>> options;
     /// position の前に usinewgame を送る（置換表をリセットする詰み探索など）
@@ -81,11 +79,9 @@ struct UsiQueuedSearch {
     bool stopImmediately = false;
 };
 
-/// 初期化完了後に順に送る保留操作
-struct UsiPendingInitOps {
-    QList<QPair<QString, QString>> options;
-    QStringList consoleCommands;
-    std::optional<UsiQueuedSearch> search;
+/// 初期化済み生存状態でのみ持ち回すプロトコル文脈（未消費の遅延 readyok 件数）
+struct UsiLiveContext {
+    int staleReadyOk = 0;
 };
 
 // ============================================================
@@ -102,7 +98,6 @@ struct UsiStateLaunchFailed {
 struct UsiStateStartingProcess {
     bool probeOnly = false;
     int timeoutMs = 5000;
-    UsiPendingInitOps pending;
 };
 
 struct UsiStateHandshaking {
@@ -110,19 +105,21 @@ struct UsiStateHandshaking {
     Step step = Step::WaitingUsiOk;
     bool probeOnly = false;
     int timeoutMs = 5000;
-    UsiPendingInitOps pending;
 };
 
-struct UsiStateReady {};
+struct UsiStateReady {
+    UsiLiveContext live;
+};
 
 struct UsiStateSyncing {
     enum class Purpose { Explicit, Recovery };
+    UsiLiveContext live;
     Purpose purpose = Purpose::Explicit;
     int timeoutMs = 3000;
     std::optional<UsiQueuedSearch> nextSearch;
 };
 
-/// 実行中または停止待ちの探索コンテキスト（UsiStateSearching / UsiStateStopping で共有）
+/// 実行中または停止待ちの探索コンテキスト（UsiStateSearching / UsiStateStopping* で共有）
 struct UsiActiveSearch {
     UsiSearchMode mode = UsiSearchMode::Main;
     UsiPosition position;
@@ -133,18 +130,33 @@ struct UsiActiveSearch {
 };
 
 struct UsiStateSearching {
+    UsiLiveContext live;
     UsiActiveSearch search;
     int stopAfterMs = 0;
 };
 
-struct UsiStateStopping {
-    enum class Reason {
-        UserStop,        ///< stop() / stopAfterMs 満了 → 結果を通知 (stopped=true)
-        AbandonForNext,  ///< 次探索切替 → 結果を破棄し回収後に nextSearch を開始
-        CancelOnly,      ///< cancelSearch / cancelCurrentOperation → 結果を破棄し Ready へ
-        Recovering,      ///< recoverAfterTimeoutAsync → 結果を破棄し Syncing(Recovery) へ
-    };
-    Reason reason = Reason::UserStop;
+/// stop() / stopAfterMs 満了により停止待ち（結果を stopped=true で通知し Ready へ）
+struct UsiStateStoppingUser {
+    UsiLiveContext live;
+    UsiActiveSearch search;
+};
+
+/// 次探索への切替のため旧探索の回収待ち（結果を破棄して nextSearch を開始）
+struct UsiStateStoppingForNext {
+    UsiLiveContext live;
+    UsiActiveSearch search;
+    UsiQueuedSearch nextSearch;
+};
+
+/// cancelSearch / cancelCurrentOperation による回収待ち（結果を破棄して Ready へ）
+struct UsiStateStoppingCancel {
+    UsiLiveContext live;
+    UsiActiveSearch search;
+};
+
+/// recoverAfterTimeout による回収待ち（結果を破棄して Syncing(Recovery) へ）
+struct UsiStateStoppingRecover {
+    UsiLiveContext live;
     UsiActiveSearch search;
     std::optional<UsiQueuedSearch> nextSearch;
     int recoveryReadyTimeoutMs = 3000;
@@ -164,7 +176,10 @@ using UsiState = std::variant<
     UsiStateReady,
     UsiStateSyncing,
     UsiStateSearching,
-    UsiStateStopping,
+    UsiStateStoppingUser,
+    UsiStateStoppingForNext,
+    UsiStateStoppingCancel,
+    UsiStateStoppingRecover,
     UsiStateFailed>;
 
 // ============================================================
@@ -215,9 +230,8 @@ using UsiEffects = std::vector<UsiEffect>;
 /**
  * @brief USI エンジン1台の純粋状態機械
  *
- * QObject・QTimer・QProcess を持たず、型付きイベントを受け取って状態遷移を確定し、
- * 実行すべきエフェクト列（送信コマンド・単一タイマー更新・シグナル発火）を返す。
- * これにより全遷移の不変条件（単一タイマー、state-first/emit-last、不正遷移拒否）を構造的に保証する。
+ * QObject・QTimer・QProcess・クロージャ・初期化前キューを持たず、解決済み UsiGo のみを扱う。
+ * 全遷移を std::visit で網羅実装し、単一タイマー・state-first/emit-last・不正遷移拒否を構造的に保証する。
  */
 class UsiProtocolMachine
 {
@@ -246,6 +260,7 @@ public:
     QString reportedEngineAuthor() const { return m_reportedEngineAuthor; }
     QStringList reportedOptionLines() const { return m_reportedOptionLines; }
     std::optional<EngineOption> reportedOption(const QString& name) const;
+    static std::optional<QString> formatSetOption(const QString& name, const QString& value);
 
     // --- 起動・終了・エラーイベント ---
     UsiEffects beginStartup(int timeoutMs, bool probeOnly);
@@ -258,15 +273,14 @@ public:
     UsiEffects finishGame(GameOverResult result);
 
     // --- 探索・同期・キャンセル・復旧イベント ---
-    /// 探索を受け付けた場合は true。即開始すべき場合は effects に UsiEffectStartQueuedSearch が入る
-    bool requestSearch(const UsiSearchRequest& request, UsiEffects& effects);
-    /// Ready 状態で解決済みの go を使って探索を開始する（goAtStart 評価後に呼ぶ）
-    bool startResolvedSearch(const UsiSearchRequest& request, const UsiGo& resolvedGo,
-                             bool stopImmediately, qint64 nowMs, UsiEffects& effects);
+    /// 初期化済み状態で探索を依頼する。Ready なら即開始、探索中/同期中なら回収後に開始
+    bool requestSearch(const UsiSearchRequest& request, qint64 nowMs, UsiEffects& effects);
+    /// Ready 状態で解決済み探索を直ちに開始する（stopImmediately=true なら直後に stop を送る）
+    bool startSearch(const UsiSearchRequest& request, bool stopImmediately, qint64 nowMs, UsiEffects& effects);
     UsiEffects stop();
     UsiEffects cancelSearch();
     UsiEffects cancelCurrentOperation();
-    bool sendPonderHit(qint64 nowMs, UsiEffects& effects);
+    bool sendPonderHit(qint64 nowMs, UsiEffects& effects, int replyTimeoutMs = 0);
     bool requestReadySync(int timeoutMs, UsiEffects& effects);
     UsiEffects recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame);
     UsiEffects sendSetOption(const QString& name, const QString& value);
@@ -283,24 +297,19 @@ public:
 
 private:
     static bool isValidOptionName(QStringView name);
-    static std::optional<QString> formatSetOption(const QString& name, const QString& value);
     static UsiSearchMode modeOf(const UsiGo& go);
     void clearReportedInfo();
     void appendConfiguredOptions(UsiEffects& effects) const;
     void failTo(UsiErrorKind kind, const QString& message, UsiEffects& effects);
+    void startSearchFromReady(UsiLiveContext live, const UsiSearchRequest& request, bool stopImmediately,
+                              qint64 nowMs, UsiEffects& effects);
     void handleUsiOk(UsiEffects& effects);
     void handleReadyOk(UsiEffects& effects);
     void handleBestMove(const QString& line, qint64 nowMs, UsiEffects& effects);
     void handleCheckmate(const UsiCheckmate& checkmate, UsiEffects& effects);
     void handleInfo(const UsiInfo& info, UsiEffects& effects);
-    void transitionToStopping(UsiStateSearching& searching, UsiStateStopping::Reason reason,
-                              int timerMs, UsiEffects& effects, bool emitDiscarded,
-                              std::optional<UsiQueuedSearch> nextSearch = std::nullopt,
-                              int recoveryReadyTimeoutMs = 3000, bool recoverySendUsiNewGame = true);
-    void finishDiscardedSearch(UsiStateStopping&& stopping, UsiEffects& effects);
 
     UsiState m_state = UsiStateIdle{};
-    int m_unmatchedReadyOk = 0;
 
     UsiErrorKind m_lastErrorKind = UsiErrorKind::None;
     QString m_lastErrorMessage;

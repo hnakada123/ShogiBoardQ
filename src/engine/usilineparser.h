@@ -19,6 +19,9 @@
  */
 namespace UsiLineParser {
 
+/// 行の先頭トークン（空白区切り）をコピー無しで切り出す。空白のみの行は空
+QStringView firstToken(QStringView line);
+
 /// info 行。"info" だけの行は既定値の UsiInfo
 std::optional<UsiInfo> parseInfo(const QString& line);
 

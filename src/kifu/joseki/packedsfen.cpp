@@ -3,37 +3,27 @@
 
 #include "packedsfen.h"
 
+#include "enginebookencoding.h"
+#include "usimove.h"
+
 #include <QString>
 
-#include <algorithm>
 #include <array>
 #include <cstring>
 
 namespace YaneuraouPacked {
 namespace {
 
-constexpr int kSquareCount = 81;
-constexpr int kNoKingSquare = 81;
+using namespace EngineBookEncoding;
 
-/// やねうら王 PieceType 値（BISHOP=5, ROOK=6, GOLD=7 の順。ShogiBoardQ の PieceKind とは金・角・飛の順が異なる）
-enum YanePieceType : std::uint8_t {
-    YaneNoPiece = 0,
-    YanePawn = 1,
-    YaneLance = 2,
-    YaneKnight = 3,
-    YaneSilver = 4,
-    YaneBishop = 5,
-    YaneRook = 6,
-    YaneGold = 7,
-    YaneKing = 8,
-};
+constexpr int kNoKingSquare = 81;
 
 struct HuffmanCode {
     int code;
     int bits;
 };
 
-/// 盤上マスのハフマン符号テーブル（添字は YanePieceType 0..7。やねうら王 sfen_packer.cpp と同一）
+/// 盤上マスのハフマン符号テーブル（添字は PieceType 0..7。やねうら王 sfen_packer.cpp と同一）
 constexpr std::array<HuffmanCode, 8> kBoardHuffman = {{
     {0x00, 1}, // NoPiece
     {0x01, 2}, // Pawn
@@ -57,79 +47,49 @@ constexpr std::array<HuffmanCode, 8> kPieceBoxHuffman = {{
     {0x1b, 5}, // Gold（後手成銀と同じ 5 bit 表現）
 }};
 
-/// 駒種ごとの標準枚数上限（添字は YanePieceType 0..7）
-constexpr std::array<int, 8> kPieceLimits = {0, 18, 4, 4, 4, 2, 2, 4};
-
-/// 手駒・駒箱の出力順（Apery / cshogi / やねうら王 sfen_packer.cpp の to_apery_pieces 順: 歩香桂銀金角飛）
-constexpr std::array<YanePieceType, 7> kHandOrder = {
-    YanePawn, YaneLance, YaneKnight, YaneSilver, YaneGold, YaneBishop, YaneRook,
+struct HuffmanDecodeEntry {
+    PieceType type = NoPiece;
+    std::uint8_t bits = 0;
 };
 
-/// SFEN 持ち駒文字列の出力順（飛角金銀桂香歩）
-constexpr std::array<YanePieceType, 7> kSfenHandOrder = {
-    YaneRook, YaneBishop, YaneGold, YaneSilver, YaneKnight, YaneLance, YanePawn,
-};
-
-/// YanePieceType (1..8) → SFEN 大文字駒文字
-constexpr char kYaneUpperLetters[] = " PLNSBRGK";
-
-/// やねうら王 Square（0..80, 筋優先: SQ_11=0, SQ_12=1, ..., SQ_99=80）
-constexpr int yaneSquare(int file, int rank)
+/// 盤上マスの O(1) ハフマン復号テーブル（LSB 優先 6bit 参照）
+constexpr std::array<HuffmanDecodeEntry, 64> makeBoardDecodeTable()
 {
-    return (file - 1) * 9 + (rank - 1);
-}
-
-/// ShogiBoardQ の PieceKind（生駒 0..7）→ YanePieceType（1..8）
-constexpr YanePieceType kindToYane(PieceKind kind)
-{
-    switch (kind) {
-    case PieceKind::Pawn:
-    case PieceKind::ProPawn: return YanePawn;
-    case PieceKind::Lance:
-    case PieceKind::ProLance: return YaneLance;
-    case PieceKind::Knight:
-    case PieceKind::ProKnight: return YaneKnight;
-    case PieceKind::Silver:
-    case PieceKind::ProSilver: return YaneSilver;
-    case PieceKind::Gold: return YaneGold;
-    case PieceKind::Bishop:
-    case PieceKind::Horse: return YaneBishop;
-    case PieceKind::Rook:
-    case PieceKind::Dragon: return YaneRook;
-    case PieceKind::King: return YaneKing;
+    std::array<HuffmanDecodeEntry, 64> table{};
+    for (int pattern = 0; pattern < 64; ++pattern) {
+        for (int pt = 0; pt < King; ++pt) {
+            const HuffmanCode hc = kBoardHuffman[static_cast<size_t>(pt)];
+            const int mask = (1 << hc.bits) - 1;
+            if ((pattern & mask) == hc.code) {
+                table[static_cast<size_t>(pattern)] = {static_cast<PieceType>(pt), static_cast<std::uint8_t>(hc.bits)};
+                break;
+            }
+        }
     }
-    return YaneNoPiece;
+    return table;
 }
 
-constexpr PieceKind yaneToKind(YanePieceType pt, bool promoted)
+/// 持ち駒・駒箱の O(1) ハフマン復号テーブル（LSB 優先 5bit 参照）
+constexpr std::array<HuffmanDecodeEntry, 32> makeHandDecodeTable()
 {
-    switch (pt) {
-    case YanePawn: return promoted ? PieceKind::ProPawn : PieceKind::Pawn;
-    case YaneLance: return promoted ? PieceKind::ProLance : PieceKind::Lance;
-    case YaneKnight: return promoted ? PieceKind::ProKnight : PieceKind::Knight;
-    case YaneSilver: return promoted ? PieceKind::ProSilver : PieceKind::Silver;
-    case YaneBishop: return promoted ? PieceKind::Horse : PieceKind::Bishop;
-    case YaneRook: return promoted ? PieceKind::Dragon : PieceKind::Rook;
-    case YaneGold: return PieceKind::Gold;
-    case YaneKing: return PieceKind::King;
-    case YaneNoPiece: break;
+    std::array<HuffmanDecodeEntry, 32> table{};
+    for (int pattern = 0; pattern < 32; ++pattern) {
+        for (int pt = Pawn; pt < King; ++pt) {
+            const HuffmanCode hc = kBoardHuffman[static_cast<size_t>(pt)];
+            const int code = hc.code >> 1;
+            const int bits = hc.bits - 1;
+            const int mask = (1 << bits) - 1;
+            if ((pattern & mask) == code) {
+                table[static_cast<size_t>(pattern)] = {static_cast<PieceType>(pt), static_cast<std::uint8_t>(bits)};
+                break;
+            }
+        }
     }
-    return PieceKind::Pawn;
+    return table;
 }
 
-constexpr YanePieceType dropLetterToYane(char ch)
-{
-    switch (ch) {
-    case 'P': return YanePawn;
-    case 'L': return YaneLance;
-    case 'N': return YaneKnight;
-    case 'S': return YaneSilver;
-    case 'B': return YaneBishop;
-    case 'R': return YaneRook;
-    case 'G': return YaneGold;
-    default: return YaneNoPiece;
-    }
-}
+constexpr std::array<HuffmanDecodeEntry, 64> kBoardHuffmanDecode = makeBoardDecodeTable();
+constexpr std::array<HuffmanDecodeEntry, 32> kHandHuffmanDecode = makeHandDecodeTable();
 
 /// LSB 優先の固定長ビットストリーム（やねうら王 BitStream と同じビット順）
 class BitStream
@@ -180,6 +140,27 @@ public:
         return result;
     }
 
+    /// 現在位置から最大 count ビット先読みする（終端を超えた上位ビットは 0 埋め）
+    int peekBits(int count) const
+    {
+        int result = 0;
+        for (int i = 0; i < count && (m_cursor + i) < m_limit; ++i) {
+            const int pos = m_cursor + i;
+            result |= ((m_data[pos / 8] >> (pos & 7)) & 1) << i;
+        }
+        return result;
+    }
+
+    bool consumeBits(int count)
+    {
+        if (count <= 0 || m_cursor + count > m_limit) {
+            m_failed = true;
+            return false;
+        }
+        m_cursor += count;
+        return true;
+    }
+
 private:
     std::uint8_t *m_data = nullptr;
     int m_limit = 0;
@@ -211,143 +192,97 @@ void writeKingField(std::uint8_t *data, int offset, int value)
     for (int i = 0; i < 7; ++i) setBitAt(data, offset + i, (value >> i) & 1);
 }
 
-/// 盤・持ち駒・手番の生表現（board の添字はやねうら王 Square = (file-1)*9 + (rank-1)）
-struct RawPosition {
-    std::array<Piece, kSquareCount> board{};
-    std::array<std::array<int, 8>, 2> hands{}; ///< [Turn][YanePieceType 1..7]
-    Turn sideToMove = Turn::Black;
-
-    RawPosition() { board.fill(Piece::None); }
-};
-
 void writeBoardPiece(BitStream &stream, Piece pc)
 {
     if (pc == Piece::None) {
-        stream.writeBits(kBoardHuffman[YaneNoPiece].code, kBoardHuffman[YaneNoPiece].bits);
+        stream.writeBits(kBoardHuffman[NoPiece].code, kBoardHuffman[NoPiece].bits);
         return;
     }
-    const YanePieceType pt = kindToYane(pieceKind(pc));
+    const PieceType pt = pieceKindToEngineType(pieceKind(pc));
     stream.writeBits(kBoardHuffman[pt].code, kBoardHuffman[pt].bits);
-    if (pt != YaneGold) stream.writeBit(isPromoted(pc) ? 1 : 0);
+    if (pt != Gold) stream.writeBit(isPromoted(pc) ? 1 : 0);
     stream.writeBit(isWhitePiece(pc) ? 1 : 0);
 }
 
-void writeHandPiece(BitStream &stream, Turn side, YanePieceType pt)
+void writeHandPiece(BitStream &stream, Turn side, PieceType pt)
 {
     const HuffmanCode hc = kBoardHuffman[pt];
     stream.writeBits(hc.code >> 1, hc.bits - 1);
-    if (pt != YaneGold) stream.writeBit(0);
+    if (pt != Gold) stream.writeBit(0);
     stream.writeBit(side == Turn::White ? 1 : 0);
 }
 
-void writePieceBoxPiece(BitStream &stream, YanePieceType pt)
+void writePieceBoxPiece(BitStream &stream, PieceType pt)
 {
     const HuffmanCode hc = kPieceBoxHuffman[pt];
     stream.writeBits(hc.code, hc.bits);
-    if (pt != YaneGold) stream.writeBit(0);
+    if (pt != Gold) stream.writeBit(0);
 }
 
 Piece readBoardPiece(BitStream &stream)
 {
-    int code = 0;
-    int bits = 0;
-    YanePieceType found = YaneNoPiece;
-    bool matched = false;
-    while (bits < 6) {
-        code |= stream.readBit() << bits;
-        if (stream.error()) return Piece::None;
-        ++bits;
-        for (int pt = 0; pt < YaneKing; ++pt) {
-            if (kBoardHuffman[static_cast<size_t>(pt)].code == code
-                && kBoardHuffman[static_cast<size_t>(pt)].bits == bits) {
-                found = static_cast<YanePieceType>(pt);
-                matched = true;
-                break;
-            }
-        }
-        if (matched) break;
-    }
-    if (!matched) {
-        stream.invalidate();
-        return Piece::None;
-    }
-    if (found == YaneNoPiece) return Piece::None;
+    const HuffmanDecodeEntry entry = kBoardHuffmanDecode[static_cast<size_t>(stream.peekBits(6))];
+    if (!stream.consumeBits(entry.bits)) return Piece::None;
+    if (entry.type == NoPiece) return Piece::None;
 
-    const bool promoted = (found != YaneGold) && (stream.readBit() != 0);
+    const bool promoted = (entry.type != Gold) && (stream.readBit() != 0);
     const Turn side = (stream.readBit() != 0) ? Turn::White : Turn::Black;
     if (stream.error()) return Piece::None;
-    return makePiece(side, yaneToKind(found, promoted));
+    return makePiece(side, engineTypeToPieceKind(entry.type, promoted));
 }
 
 struct DecodedHandPiece {
-    YanePieceType type = YaneNoPiece;
+    PieceType type = NoPiece;
     Turn side = Turn::Black;
     bool inPieceBox = false;
 };
 
 DecodedHandPiece readHandPiece(BitStream &stream)
 {
-    int code = 0;
-    int bits = 0;
-    YanePieceType found = YaneNoPiece;
-    bool matched = false;
-    while (bits < 5) {
-        code |= stream.readBit() << bits;
-        if (stream.error()) return {};
-        ++bits;
-        for (int pt = YanePawn; pt < YaneKing; ++pt) {
-            if ((kBoardHuffman[static_cast<size_t>(pt)].code >> 1) == code
-                && (kBoardHuffman[static_cast<size_t>(pt)].bits - 1) == bits) {
-                found = static_cast<YanePieceType>(pt);
-                matched = true;
-                break;
-            }
-        }
-        if (matched) break;
-    }
-    if (!matched) {
-        stream.invalidate();
-        return {};
-    }
+    const HuffmanDecodeEntry entry = kHandHuffmanDecode[static_cast<size_t>(stream.peekBits(5))];
+    if (!stream.consumeBits(entry.bits)) return {};
 
     DecodedHandPiece result;
-    result.type = found;
-    if (found != YaneGold) result.inPieceBox = (stream.readBit() != 0);
+    result.type = entry.type;
+    if (entry.type != Gold) result.inPieceBox = (stream.readBit() != 0);
     result.side = (stream.readBit() != 0) ? Turn::White : Turn::Black;
     return result;
 }
 
-std::optional<PackedSfen> packRaw(const RawPosition &raw, QString *error)
+} // namespace
+
+std::optional<PackedSfen> pack(const Position &position, QString *error)
 {
     std::array<int, 2> kingSq = {kNoKingSquare, kNoKingSquare};
     std::array<int, 8> boxCount = kPieceLimits;
 
     for (int sq = 0; sq < kSquareCount; ++sq) {
-        const Piece pc = raw.board[static_cast<size_t>(sq)];
+        const Piece pc = position.pieceAt(fromFileMajorSquare(sq));
         if (pc == Piece::None) continue;
-        const YanePieceType pt = kindToYane(pieceKind(pc));
-        if (pt == YaneKing) {
+        const PieceType pt = pieceKindToEngineType(pieceKind(pc));
+        if (pt == King) {
             const size_t sideIdx = isWhitePiece(pc) ? 1u : 0u;
             if (kingSq[sideIdx] != kNoKingSquare) {
                 if (error) *error = QStringLiteral("Multiple kings of the same side cannot be packed.");
                 return std::nullopt;
             }
             kingSq[sideIdx] = sq;
-        } else {
-            if (--boxCount[pt] < 0) {
-                if (error) *error = QStringLiteral("Piece count exceeds standard Shogi limits.");
-                return std::nullopt;
-            }
+        } else if (--boxCount[pt] < 0) {
+            if (error) *error = QStringLiteral("Piece count exceeds standard Shogi limits.");
+            return std::nullopt;
         }
     }
 
+    std::array<std::array<int, 8>, 2> hands{};
     for (size_t sideIdx = 0; sideIdx < 2; ++sideIdx) {
-        for (const YanePieceType pt : kHandOrder) {
-            const int count = raw.hands[sideIdx][pt];
+        const Turn side = (sideIdx == 0) ? Turn::Black : Turn::White;
+        for (const PieceType pt : kHandOrder) {
+            const int count = position.handCount(makePiece(side, engineTypeToPieceKind(pt, false)));
             if (count < 0 || (boxCount[pt] -= count) < 0) {
                 if (error) *error = QStringLiteral("Hand piece count exceeds standard Shogi limits.");
                 return std::nullopt;
             }
+            hands[sideIdx][pt] = count;
         }
     }
 
@@ -356,28 +291,26 @@ std::optional<PackedSfen> packRaw(const RawPosition &raw, QString *error)
     stream.reset(expanded.data(), 258);
 
     // 1. 手番 (1 bit)
-    stream.writeBit(raw.sideToMove == Turn::White ? 1 : 0);
+    stream.writeBit(position.sideToMove() == Turn::White ? 1 : 0);
     // 2. 先手玉・後手玉の位置 (各 7 bits。不在なら 81)
     stream.writeBits(kingSq[0], 7);
     stream.writeBits(kingSq[1], 7);
     // 3. 盤上（玉を除く 79〜81 マス）
     for (int sq = 0; sq < kSquareCount; ++sq) {
-        const Piece pc = raw.board[static_cast<size_t>(sq)];
+        const Piece pc = position.pieceAt(fromFileMajorSquare(sq));
         if (pc != Piece::None && pieceKind(pc) == PieceKind::King) continue;
         writeBoardPiece(stream, pc);
     }
     // 4. 手駒（先手→後手、歩香桂銀金角飛の順）
     for (size_t sideIdx = 0; sideIdx < 2; ++sideIdx) {
         const Turn side = (sideIdx == 0) ? Turn::Black : Turn::White;
-        for (const YanePieceType pt : kHandOrder) {
-            const int count = raw.hands[sideIdx][pt];
-            for (int i = 0; i < count; ++i) writeHandPiece(stream, side, pt);
+        for (const PieceType pt : kHandOrder) {
+            for (int i = 0; i < hands[sideIdx][pt]; ++i) writeHandPiece(stream, side, pt);
         }
     }
     // 5. 駒箱（余った駒を歩香桂銀金角飛の順で出力）
-    for (const YanePieceType pt : kHandOrder) {
-        const int count = boxCount[pt];
-        for (int i = 0; i < count; ++i) writePieceBoxPiece(stream, pt);
+    for (const PieceType pt : kHandOrder) {
+        for (int i = 0; i < boxCount[pt]; ++i) writePieceBoxPiece(stream, pt);
     }
 
     const int missing = (kingSq[0] == kNoKingSquare ? 1 : 0) + (kingSq[1] == kNoKingSquare ? 1 : 0);
@@ -402,13 +335,20 @@ std::optional<PackedSfen> packRaw(const RawPosition &raw, QString *error)
     return out;
 }
 
-bool unpackRaw(const PackedSfen &packed, RawPosition &raw, QString *error)
+std::optional<PackedSfen> packFromSfenKey(QByteArrayView sfenKey, QString *error)
+{
+    const std::optional<Position> pos = Position::fromSfenKeyBytes(sfenKey, error);
+    if (!pos) return std::nullopt;
+    return pack(*pos, error);
+}
+
+std::optional<Position> unpack(const PackedSfen &packed, int ply, QString *error)
 {
     const int k0 = readKingField(packed.data(), 1);
     const int k1 = readKingField(packed.data(), 8);
     if (k0 > kNoKingSquare + 1 || k1 > kNoKingSquare + 1 || (k0 < kNoKingSquare && k0 == k1)) {
         if (error) *error = QStringLiteral("Invalid king coordinates in packed SFEN.");
-        return false;
+        return std::nullopt;
     }
 
     const int missing = (k0 >= kNoKingSquare ? 1 : 0) + (k1 >= kNoKingSquare ? 1 : 0);
@@ -432,277 +372,68 @@ bool unpackRaw(const PackedSfen &packed, RawPosition &raw, QString *error)
     BitStream stream;
     stream.reset(expanded.data(), bitLimit);
 
-    raw = RawPosition{};
+    Position pos;
+    pos.setSideToMove((stream.readBit() != 0) ? Turn::White : Turn::Black);
+    pos.setMoveNumber(ply < 1 ? 1 : ply);
+
     std::array<int, 8> pieceCounts{};
 
-    // 1. 手番
-    raw.sideToMove = (stream.readBit() != 0) ? Turn::White : Turn::Black;
-
-    // 2. 先手玉・後手玉
+    // 先手玉・後手玉
     for (int sideIdx = 0; sideIdx < 2; ++sideIdx) {
         const int sq = stream.readBits(7);
         if (sq < kSquareCount) {
-            raw.board[static_cast<size_t>(sq)] = makePiece(sideIdx == 0 ? Turn::Black : Turn::White, PieceKind::King);
+            pos.setPieceAt(fromFileMajorSquare(sq), makePiece(sideIdx == 0 ? Turn::Black : Turn::White, PieceKind::King));
         }
     }
 
-    // 3. 盤上の駒
+    // 盤上の駒
     for (int sq = 0; sq < kSquareCount; ++sq) {
-        if (raw.board[static_cast<size_t>(sq)] != Piece::None) continue;
+        const BoardSquare square = fromFileMajorSquare(sq);
+        if (pos.pieceAt(square) != Piece::None) continue;
         const Piece pc = readBoardPiece(stream);
         if (stream.error()) {
             if (error) *error = QStringLiteral("Truncated or invalid board stream in packed SFEN.");
-            return false;
+            return std::nullopt;
         }
-        raw.board[static_cast<size_t>(sq)] = pc;
         if (pc != Piece::None) {
-            const YanePieceType pt = kindToYane(pieceKind(pc));
+            const PieceType pt = pieceKindToEngineType(pieceKind(pc));
             if (++pieceCounts[pt] > kPieceLimits[pt]) {
                 if (error) *error = QStringLiteral("Piece count exceeds limit in packed SFEN.");
-                return false;
+                return std::nullopt;
             }
+            pos.setPieceAt(square, pc);
         }
     }
 
-    // 4. 手駒および駒箱
+    // 手駒および駒箱
     while (stream.cursor() < bitLimit) {
         const DecodedHandPiece hp = readHandPiece(stream);
         if (stream.error()) {
             if (error) *error = QStringLiteral("Truncated or invalid hand stream in packed SFEN.");
-            return false;
+            return std::nullopt;
         }
         if (hp.inPieceBox) continue;
         if (++pieceCounts[hp.type] > kPieceLimits[hp.type]) {
             if (error) *error = QStringLiteral("Hand piece count exceeds limit in packed SFEN.");
-            return false;
+            return std::nullopt;
         }
-        ++raw.hands[hp.side == Turn::White ? 1u : 0u][hp.type];
+        pos.addToHand(makePiece(hp.side, engineTypeToPieceKind(hp.type, false)), 1);
     }
 
     if (stream.error() || stream.cursor() != bitLimit) {
         if (error) *error = QStringLiteral("Packed SFEN bit length mismatch.");
-        return false;
-    }
-    return true;
-}
-
-bool parseSfenKeyToRaw(QByteArrayView key, RawPosition &raw, QString *error)
-{
-    // 空白区切りで 3 フィールド（盤・手番・持ち駒）を取り出す（余分な手数フィールドがあっても無視）
-    qsizetype i = 0;
-    const qsizetype n = key.size();
-    const auto nextToken = [&]() -> QByteArrayView {
-        while (i < n && key.at(i) == ' ') ++i;
-        const qsizetype start = i;
-        while (i < n && key.at(i) != ' ') ++i;
-        return key.sliced(start, i - start);
-    };
-    const QByteArrayView boardToken = nextToken();
-    const QByteArrayView turnToken = nextToken();
-    const QByteArrayView handToken = nextToken();
-    if (boardToken.isEmpty() || turnToken.isEmpty() || handToken.isEmpty()) {
-        if (error) *error = QStringLiteral("Incomplete SFEN key.");
-        return false;
-    }
-
-    raw = RawPosition{};
-    if (turnToken == "b") raw.sideToMove = Turn::Black;
-    else if (turnToken == "w") raw.sideToMove = Turn::White;
-    else {
-        if (error) *error = QStringLiteral("Invalid side to move in SFEN key.");
-        return false;
-    }
-
-    // 盤面パース（1段目→9段目、各段は9筋→1筋）
-    int rank = 1;
-    int file = 9;
-    bool promoted = false;
-    for (qsizetype pos = 0; pos < boardToken.size(); ++pos) {
-        const char ch = boardToken.at(pos);
-        if (ch == '/') {
-            if (promoted || file != 0 || rank >= 9) {
-                if (error) *error = QStringLiteral("Invalid rank separator in SFEN board.");
-                return false;
-            }
-            ++rank;
-            file = 9;
-            continue;
-        }
-        if (ch >= '1' && ch <= '9') {
-            if (promoted) {
-                if (error) *error = QStringLiteral("Promotion marker before empty count in SFEN board.");
-                return false;
-            }
-            file -= (ch - '0');
-            if (file < 0) {
-                if (error) *error = QStringLiteral("Rank width overflow in SFEN board.");
-                return false;
-            }
-            continue;
-        }
-        if (ch == '+') {
-            if (promoted) {
-                if (error) *error = QStringLiteral("Duplicate promotion marker in SFEN board.");
-                return false;
-            }
-            promoted = true;
-            continue;
-        }
-        if (file < 1) {
-            if (error) *error = QStringLiteral("Too many pieces in SFEN rank.");
-            return false;
-        }
-        Piece pc = charToPiece(QLatin1Char(ch));
-        if (pc == Piece::None) {
-            if (error) *error = QStringLiteral("Unknown piece character in SFEN board.");
-            return false;
-        }
-        if (promoted) {
-            if (!isPromotable(pc)) {
-                if (error) *error = QStringLiteral("Non-promotable piece marked promoted in SFEN board.");
-                return false;
-            }
-            pc = promote(pc);
-            promoted = false;
-        }
-        raw.board[static_cast<size_t>(yaneSquare(file, rank))] = pc;
-        --file;
-    }
-    if (promoted || rank != 9 || file != 0) {
-        if (error) *error = QStringLiteral("Incomplete SFEN board.");
-        return false;
-    }
-
-    // 持ち駒パース
-    if (handToken != "-") {
-        int count = 0;
-        for (qsizetype pos = 0; pos < handToken.size(); ++pos) {
-            const char ch = handToken.at(pos);
-            if (ch >= '0' && ch <= '9') {
-                count = count * 10 + (ch - '0');
-                if (count > 99) {
-                    if (error) *error = QStringLiteral("Hand piece count overflow in SFEN.");
-                    return false;
-                }
-                continue;
-            }
-            const bool isWhite = (ch >= 'a' && ch <= 'z');
-            const char upper = isWhite ? static_cast<char>(ch - 'a' + 'A') : ch;
-            const YanePieceType pt = dropLetterToYane(upper);
-            if (pt == YaneNoPiece) {
-                if (error) *error = QStringLiteral("Invalid hand piece in SFEN.");
-                return false;
-            }
-            const int nPieces = (count == 0) ? 1 : count;
-            raw.hands[isWhite ? 1u : 0u][pt] += nPieces;
-            count = 0;
-        }
-        if (count != 0) {
-            if (error) *error = QStringLiteral("Trailing digits in SFEN hands.");
-            return false;
-        }
-    }
-    return true;
-}
-
-} // namespace
-
-std::optional<PackedSfen> pack(const Position &position, QString *error)
-{
-    RawPosition raw;
-    raw.sideToMove = position.sideToMove();
-    for (int file = 1; file <= 9; ++file) {
-        for (int rank = 1; rank <= 9; ++rank) {
-            raw.board[static_cast<size_t>(yaneSquare(file, rank))] = position.pieceAt(file, rank);
-        }
-    }
-    for (size_t sideIdx = 0; sideIdx < 2; ++sideIdx) {
-        const Turn side = (sideIdx == 0) ? Turn::Black : Turn::White;
-        for (const YanePieceType pt : kHandOrder) {
-            raw.hands[sideIdx][pt] = position.handCount(makePiece(side, yaneToKind(pt, false)));
-        }
-    }
-    return packRaw(raw, error);
-}
-
-std::optional<PackedSfen> packFromSfenKey(QByteArrayView sfenKey, QString *error)
-{
-    RawPosition raw;
-    if (!parseSfenKeyToRaw(sfenKey, raw, error)) return std::nullopt;
-    return packRaw(raw, error);
-}
-
-std::optional<Position> unpack(const PackedSfen &packed, int ply, QString *error)
-{
-    RawPosition raw;
-    if (!unpackRaw(packed, raw, error)) return std::nullopt;
-
-    Position pos;
-    pos.setSideToMove(raw.sideToMove);
-    pos.setMoveNumber(ply < 1 ? 1 : ply);
-    for (int file = 1; file <= 9; ++file) {
-        for (int rank = 1; rank <= 9; ++rank) {
-            const Piece pc = raw.board[static_cast<size_t>(yaneSquare(file, rank))];
-            if (pc != Piece::None) pos.setPieceAt(BoardSquare{file, rank}, pc);
-        }
-    }
-    for (size_t sideIdx = 0; sideIdx < 2; ++sideIdx) {
-        const Turn side = (sideIdx == 0) ? Turn::Black : Turn::White;
-        for (const YanePieceType pt : kHandOrder) {
-            const int count = raw.hands[sideIdx][pt];
-            if (count > 0) pos.setHandCount(makePiece(side, yaneToKind(pt, false)), count);
-        }
+        return std::nullopt;
     }
     return pos;
 }
 
 bool unpackToSfenKey(const PackedSfen &packed, QByteArray &outKey, QString *error)
 {
-    RawPosition raw;
-    if (!unpackRaw(packed, raw, error)) return false;
-
+    const std::optional<Position> pos = unpack(packed, 1, error);
+    if (!pos) return false;
     outKey.clear();
     outKey.reserve(104);
-
-    // 盤面（1段目→9段目、各段は9筋→1筋）
-    for (int rank = 1; rank <= 9; ++rank) {
-        if (rank > 1) outKey += '/';
-        int emptyRun = 0;
-        for (int file = 9; file >= 1; --file) {
-            const Piece pc = raw.board[static_cast<size_t>(yaneSquare(file, rank))];
-            if (pc == Piece::None) {
-                ++emptyRun;
-                continue;
-            }
-            if (emptyRun > 0) {
-                outKey += static_cast<char>('0' + emptyRun);
-                emptyRun = 0;
-            }
-            if (isPromoted(pc)) outKey += '+';
-            const YanePieceType pt = kindToYane(pieceKind(pc));
-            char ch = kYaneUpperLetters[pt];
-            if (isWhitePiece(pc)) ch = static_cast<char>(ch - 'A' + 'a');
-            outKey += ch;
-        }
-        if (emptyRun > 0) outKey += static_cast<char>('0' + emptyRun);
-    }
-
-    // 手番
-    outKey += (raw.sideToMove == Turn::White) ? " w " : " b ";
-
-    // 持ち駒（先手→後手、飛角金銀桂香歩の正規化順）
-    const qsizetype handStart = outKey.size();
-    for (size_t sideIdx = 0; sideIdx < 2; ++sideIdx) {
-        for (const YanePieceType pt : kSfenHandOrder) {
-            const int count = raw.hands[sideIdx][pt];
-            if (count <= 0) continue;
-            if (count > 1) outKey += QByteArray::number(count);
-            char ch = kYaneUpperLetters[pt];
-            if (sideIdx == 1) ch = static_cast<char>(ch - 'A' + 'a');
-            outKey += ch;
-        }
-    }
-    if (outKey.size() == handStart) outKey += '-';
+    pos->appendPositionKeyUtf8(outKey);
     return true;
 }
 
@@ -713,31 +444,20 @@ std::optional<std::uint16_t> encodeMove16Bytes(QByteArrayView text)
     if (text == "resign") return kMoveResign;
     if (text == "win") return kMoveWin;
 
-    const qsizetype n = text.size();
-    if (n != 4 && n != 5) return std::nullopt;
-    const bool promote = (n == 5);
-    if (promote && text.at(4) != '+') return std::nullopt;
+    const std::optional<UsiMove> move = UsiMove::parseBytes(text);
+    if (!move || !move->isValid()) return std::nullopt;
+    if (text.size() != (move->promote ? 5 : 4)) return std::nullopt;
 
-    const char toFile = text.at(2);
-    const char toRank = text.at(3);
-    if (toFile < '1' || toFile > '9' || toRank < 'a' || toRank > 'i') return std::nullopt;
-    const int toSq = yaneSquare(toFile - '0', toRank - 'a' + 1);
-
-    if (text.at(1) == '*') {
-        if (promote) return std::nullopt;
-        const YanePieceType pt = dropLetterToYane(text.at(0));
-        if (pt == YaneNoPiece) return std::nullopt;
-        return static_cast<std::uint16_t>(static_cast<unsigned>(toSq) | (static_cast<unsigned>(pt) << 7) | kMoveDropBit);
+    const unsigned toSq = static_cast<unsigned>(fileMajorSquare(move->to));
+    if (move->isDrop()) {
+        if (text.at(0) < 'A' || text.at(0) > 'Z') return std::nullopt;
+        const PieceType pt = pieceKindToEngineType(pieceKind(move->drop));
+        if (pt == NoPiece || pt == King) return std::nullopt;
+        return static_cast<std::uint16_t>(toSq | (static_cast<unsigned>(pt) << 7) | kMoveDropBit);
     }
 
-    const char fromFile = text.at(0);
-    const char fromRank = text.at(1);
-    if (fromFile < '1' || fromFile > '9' || fromRank < 'a' || fromRank > 'i') return std::nullopt;
-    const int fromSq = yaneSquare(fromFile - '0', fromRank - 'a' + 1);
-    if (fromSq == toSq) return std::nullopt;
-
-    return static_cast<std::uint16_t>(static_cast<unsigned>(toSq) | (static_cast<unsigned>(fromSq) << 7)
-                                      | (promote ? kMovePromoteBit : 0u));
+    const unsigned fromSq = static_cast<unsigned>(fileMajorSquare(move->from));
+    return static_cast<std::uint16_t>(toSq | (fromSq << 7) | (move->promote ? kMovePromoteBit : 0u));
 }
 
 std::optional<std::uint16_t> encodeMove16(QStringView text)
@@ -772,8 +492,8 @@ bool appendDecodedMove16(std::uint16_t move16, QByteArray &out)
     if (toSq >= static_cast<unsigned>(kSquareCount)) return false;
 
     if (isDrop) {
-        if (isPromote || fromField < YanePawn || fromField > YaneGold) return false;
-        out += kYaneUpperLetters[fromField];
+        if (isPromote || fromField < Pawn || fromField > Gold) return false;
+        out += kUpperLetters[fromField];
         out += '*';
     } else {
         if (fromField >= static_cast<unsigned>(kSquareCount) || fromField == toSq) return false;

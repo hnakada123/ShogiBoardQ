@@ -22,14 +22,16 @@ class QGroupBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+class QStackedWidget;
 class QToolButton;
 class QVBoxLayout;
 
 /**
  * @brief 詰将棋局面生成ダイアログの上段（エンジンの選択と生成設定）
  *
- * 生成方式（ランダム配置／詰み局面から逆算・編集／手順接合）ごとの欄の出し分け、欄の値と設定の保存・復元、
- * FilePickerRow によるファイル指定欄を受け持つ。ディスク I/O は行わず、純粋な入力構造体を返す。
+ * 生成方式（ランダム配置／詰み局面から逆算・編集／手順接合）ごとの固有欄は 3 ページの
+ * QStackedWidget で切り替え、方式別のタイムアウト・ファイル指定欄・設定の保存と復元を受け持つ。
+ * ディスク I/O は行わず、純粋な入力構造体を返す。
  */
 class TsumeshogiGeneratorSettingsPanel : public QWidget
 {
@@ -86,8 +88,13 @@ private slots:
 private:
     void buildEngineGroup(QVBoxLayout* mainLayout);
     void buildConditionsGroup(QVBoxLayout* mainLayout);
-    void buildConditionRows();
+    QWidget* buildCommonRow();
+    QWidget* buildRandomPage();
+    QWidget* buildRetrogradePage();
+    QWidget* buildSplicePage();
+    QWidget* buildLongModePieceRow();
     QWidget* buildRetrogradeExtras();
+    void buildExtraFilePickers(QFormLayout* filesForm);
     void connectSignals();
     void bindSettings();
     void applyModeUi();
@@ -99,21 +106,22 @@ private:
         QLabel* engineNote = nullptr;
         QGroupBox* conditionsGroup = nullptr;
         QComboBox* mode = nullptr;
-        QFormLayout* leftForm = nullptr;
-        QFormLayout* rightForm = nullptr;
+        QStackedWidget* modeStack = nullptr;
+        QWidget* longModePieceRow = nullptr;
         QSpinBox* targetMoves = nullptr;
+        QSpinBox* maxPositions = nullptr;
         QSpinBox* maxAttack = nullptr;
         QSpinBox* maxDefend = nullptr;
         QSpinBox* attackRange = nullptr;
+        QSpinBox* timeout = nullptr;
         QSpinBox* retroMaxAttack = nullptr;
         QSpinBox* retroMaxDefend = nullptr;
         QSpinBox* beamWidth = nullptr;
-        QSpinBox* spliceIterations = nullptr;
         QSpinBox* branchFactor = nullptr;
         QSpinBox* verifyBudget = nullptr;
-        QLabel* timeoutLabel = nullptr;
-        QSpinBox* timeout = nullptr;
-        QSpinBox* maxPositions = nullptr;
+        QSpinBox* retroTimeout = nullptr;
+        QSpinBox* spliceIterations = nullptr;
+        QSpinBox* spliceTimeout = nullptr;
         QCheckBox* allowFinalAlternatives = nullptr;
         QCheckBox* requireNoSurplus = nullptr;
         QCheckBox* excludeSimilar = nullptr;

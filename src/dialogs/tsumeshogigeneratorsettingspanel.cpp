@@ -19,6 +19,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -38,6 +39,40 @@ protected:
                                                                                         : QValidator::Intermediate;
     }
 };
+
+/// 表示中ページの高さに合わせて縮む QStackedWidget（他ページの高さに引きずられない）
+class AdaptiveStackedWidget final : public QStackedWidget
+{
+public:
+    using QStackedWidget::QStackedWidget;
+
+    QSize sizeHint() const override
+    {
+        return currentWidget() ? currentWidget()->sizeHint() : QStackedWidget::sizeHint();
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return currentWidget() ? currentWidget()->minimumSizeHint() : QStackedWidget::minimumSizeHint();
+    }
+};
+
+std::pair<QFormLayout*, QFormLayout*> makeTwoColumnForms(QWidget* container)
+{
+    auto* columns = new QHBoxLayout(container);
+    columns->setContentsMargins(0, 0, 0, 0);
+    columns->setSpacing(24);
+    auto* left = new QFormLayout;
+    auto* right = new QFormLayout;
+    left->setVerticalSpacing(6);
+    right->setVerticalSpacing(6);
+    left->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    right->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    columns->addLayout(left, 1);
+    columns->addLayout(right, 1);
+    return {left, right};
+}
+
 } // namespace
 
 TsumeshogiGeneratorSettingsPanel::TsumeshogiGeneratorSettingsPanel(QWidget* parent)
@@ -113,7 +148,7 @@ void TsumeshogiGeneratorSettingsPanel::buildConditionsGroup(QVBoxLayout* mainLay
 {
     m_ui.conditionsGroup = new QGroupBox(tr("生成設定"), this);
     auto* settingsLayout = new QVBoxLayout(m_ui.conditionsGroup);
-    settingsLayout->setSpacing(4);
+    settingsLayout->setSpacing(6);
 
     auto* modeRow = new QHBoxLayout;
     auto* modeLabel = new QLabel(tr("生成方式:"), this);
@@ -129,19 +164,15 @@ void TsumeshogiGeneratorSettingsPanel::buildConditionsGroup(QVBoxLayout* mainLay
     modeRow->addWidget(m_ui.mode, 1);
     settingsLayout->addLayout(modeRow);
 
-    auto* columns = new QHBoxLayout;
-    columns->setSpacing(24);
-    m_ui.leftForm = new QFormLayout;
-    m_ui.rightForm = new QFormLayout;
-    m_ui.leftForm->setVerticalSpacing(6);
-    m_ui.rightForm->setVerticalSpacing(6);
-    m_ui.leftForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    m_ui.rightForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    columns->addLayout(m_ui.leftForm, 1);
-    columns->addLayout(m_ui.rightForm, 1);
-    settingsLayout->addLayout(columns);
+    settingsLayout->addWidget(buildCommonRow());
+    settingsLayout->addWidget(buildLongModePieceRow());
 
-    buildConditionRows();
+    m_ui.modeStack = new AdaptiveStackedWidget(this);
+    m_ui.modeStack->setObjectName(QStringLiteral("generatorModeStack"));
+    m_ui.modeStack->addWidget(buildRandomPage());
+    m_ui.modeStack->addWidget(buildRetrogradePage());
+    m_ui.modeStack->addWidget(buildSplicePage());
+    settingsLayout->addWidget(m_ui.modeStack);
 
     auto* options = new QHBoxLayout;
     m_ui.allowFinalAlternatives = new QCheckBox(tr("最終手の複数解を許容する"), this);
@@ -160,69 +191,115 @@ void TsumeshogiGeneratorSettingsPanel::buildConditionsGroup(QVBoxLayout* mainLay
     mainLayout->addWidget(m_ui.conditionsGroup);
 }
 
-void TsumeshogiGeneratorSettingsPanel::buildConditionRows()
+QWidget* TsumeshogiGeneratorSettingsPanel::buildCommonRow()
 {
-    // 各 SpinBox の上下限は bindSettings() の BoundedSetting<int> 登録時に自動同期される
-    m_ui.targetMoves = new OddSpinBox(this);
+    auto* row = new QWidget(this);
+    auto [left, right] = makeTwoColumnForms(row);
+
+    m_ui.targetMoves = new OddSpinBox(row);
     m_ui.targetMoves->setObjectName(QStringLiteral("generatorTargetMoves"));
     m_ui.targetMoves->setSingleStep(2);
     m_ui.targetMoves->setSuffix(tr(" 手詰"));
-    m_ui.leftForm->addRow(tr("目標手数:"), m_ui.targetMoves);
+    left->addRow(tr("目標手数:"), m_ui.targetMoves);
 
-    m_ui.maxAttack = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), this);
-    m_ui.maxAttack->setToolTip(tr("攻方の盤上の駒と持駒の合計枚数の上限です。"));
-    m_ui.leftForm->addRow(tr("攻め駒上限:"), m_ui.maxAttack);
-
-    m_ui.maxDefend = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), this);
-    m_ui.maxDefend->setToolTip(tr("玉を除く、玉方の盤上の駒の枚数の上限です。"));
-    m_ui.leftForm->addRow(tr("守り駒上限:"), m_ui.maxDefend);
-
-    m_ui.retroMaxAttack = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), this);
-    m_ui.retroMaxAttack->setObjectName(QStringLiteral("generatorRetroMaxAttack"));
-    m_ui.retroMaxAttack->setToolTip(tr("逆算・編集モードでの攻方駒（盤上＋持駒）の上限です。"));
-    m_ui.leftForm->addRow(tr("攻め駒上限:"), m_ui.retroMaxAttack);
-
-    m_ui.retroMaxDefend = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), this);
-    m_ui.retroMaxDefend->setObjectName(QStringLiteral("generatorRetroMaxDefend"));
-    m_ui.retroMaxDefend->setToolTip(tr("逆算・編集モードでの玉方盤上駒（玉除く）の上限です。"));
-    m_ui.leftForm->addRow(tr("守り駒上限:"), m_ui.retroMaxDefend);
-
-    m_ui.beamWidth = new QSpinBox(this);
-    m_ui.beamWidth->setObjectName(QStringLiteral("generatorBeamWidth"));
-    m_ui.beamWidth->setToolTip(tr("各手数層に保持する有望局面の最大数です。大きいほど多様性が増します。"));
-    m_ui.leftForm->addRow(tr("ビーム幅:"), m_ui.beamWidth);
-
-    m_ui.spliceIterations = new CountSpinBox(tr(" 段", "1 のとき"), tr(" 段"), this);
-    m_ui.spliceIterations->setObjectName(QStringLiteral("generatorSpliceIterations"));
-    m_ui.spliceIterations->setToolTip(
-        tr("接合と厳密証明を何段繰り返すか（1段で直接届かない目標手数へ段階的に伸ばせます）。"));
-    m_ui.leftForm->addRow(tr("反復段数:"), m_ui.spliceIterations);
-
-    m_ui.maxPositions = new CountSpinBox(tr(" 局面", "1 のとき"), tr(" 局面"), this);
+    m_ui.maxPositions = new CountSpinBox(tr(" 局面", "1 のとき"), tr(" 局面"), row);
     m_ui.maxPositions->setObjectName(QStringLiteral("generatorMaxPositions"));
     m_ui.maxPositions->setSpecialValueText(tr("無制限"));
     m_ui.maxPositions->setToolTip(tr("採択した局面がこの件数に達すると終了します。0 は停止するまで生成を続けます。"));
-    m_ui.rightForm->addRow(tr("生成上限:"), m_ui.maxPositions);
+    right->addRow(tr("生成上限:"), m_ui.maxPositions);
+    return row;
+}
 
-    m_ui.timeoutLabel = new QLabel(tr("探索時間/局面:"), this);
-    m_ui.timeout = new QSpinBox(this);
+QWidget* TsumeshogiGeneratorSettingsPanel::buildLongModePieceRow()
+{
+    m_ui.longModePieceRow = new QWidget(this);
+    auto [left, right] = makeTwoColumnForms(m_ui.longModePieceRow);
+
+    m_ui.retroMaxAttack = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), m_ui.longModePieceRow);
+    m_ui.retroMaxAttack->setObjectName(QStringLiteral("generatorRetroMaxAttack"));
+    m_ui.retroMaxAttack->setToolTip(tr("逆算・編集モードでの攻方駒（盤上＋持駒）の上限です。"));
+    left->addRow(tr("攻め駒上限:"), m_ui.retroMaxAttack);
+
+    m_ui.retroMaxDefend = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), m_ui.longModePieceRow);
+    m_ui.retroMaxDefend->setObjectName(QStringLiteral("generatorRetroMaxDefend"));
+    m_ui.retroMaxDefend->setToolTip(tr("逆算・編集モードでの玉方盤上駒（玉除く）の上限です。"));
+    right->addRow(tr("守り駒上限:"), m_ui.retroMaxDefend);
+    return m_ui.longModePieceRow;
+}
+
+QWidget* TsumeshogiGeneratorSettingsPanel::buildRandomPage()
+{
+    auto* page = new QWidget(this);
+    auto [left, right] = makeTwoColumnForms(page);
+
+    m_ui.maxAttack = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), page);
+    m_ui.maxAttack->setToolTip(tr("攻方の盤上の駒と持駒の合計枚数の上限です。"));
+    left->addRow(tr("攻め駒上限:"), m_ui.maxAttack);
+
+    m_ui.maxDefend = new CountSpinBox(tr(" 枚", "1 のとき"), tr(" 枚"), page);
+    m_ui.maxDefend->setToolTip(tr("玉を除く、玉方の盤上の駒の枚数の上限です。"));
+    left->addRow(tr("守り駒上限:"), m_ui.maxDefend);
+
+    m_ui.timeout = new QSpinBox(page);
+    m_ui.timeout->setObjectName(QStringLiteral("generatorTimeout"));
     m_ui.timeout->setSuffix(tr(" 秒"));
-    m_ui.timeoutLabel->setBuddy(m_ui.timeout);
-    m_ui.rightForm->addRow(m_ui.timeoutLabel, m_ui.timeout);
+    m_ui.timeout->setToolTip(
+        tr("候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。"));
+    right->addRow(tr("探索時間/局面:"), m_ui.timeout);
 
-    m_ui.attackRange = new CountSpinBox(tr(" マス（玉中心）", "1 のとき"), tr(" マス（玉中心）"), this);
-    m_ui.rightForm->addRow(tr("配置範囲:"), m_ui.attackRange);
+    m_ui.attackRange = new CountSpinBox(tr(" マス（玉中心）", "1 のとき"), tr(" マス（玉中心）"), page);
+    right->addRow(tr("配置範囲:"), m_ui.attackRange);
+    return page;
+}
 
-    m_ui.branchFactor = new QSpinBox(this);
+QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradePage()
+{
+    auto* page = new QWidget(this);
+    auto [left, right] = makeTwoColumnForms(page);
+
+    m_ui.beamWidth = new QSpinBox(page);
+    m_ui.beamWidth->setObjectName(QStringLiteral("generatorBeamWidth"));
+    m_ui.beamWidth->setToolTip(tr("各手数層に保持する有望局面の最大数です。大きいほど多様性が増します。"));
+    left->addRow(tr("ビーム幅:"), m_ui.beamWidth);
+
+    m_ui.branchFactor = new QSpinBox(page);
     m_ui.branchFactor->setObjectName(QStringLiteral("generatorBranchFactor"));
     m_ui.branchFactor->setToolTip(tr("1回の展開で逆算・盤面変異から作る候補局面数です。"));
-    m_ui.rightForm->addRow(tr("分岐数:"), m_ui.branchFactor);
+    left->addRow(tr("分岐数:"), m_ui.branchFactor);
 
-    m_ui.verifyBudget = new QSpinBox(this);
+    m_ui.retroTimeout = new QSpinBox(page);
+    m_ui.retroTimeout->setObjectName(QStringLiteral("generatorRetroTimeout"));
+    m_ui.retroTimeout->setSuffix(tr(" 秒"));
+    m_ui.retroTimeout->setToolTip(
+        tr("逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。"));
+    right->addRow(tr("探索時間/手:"), m_ui.retroTimeout);
+
+    m_ui.verifyBudget = new QSpinBox(page);
     m_ui.verifyBudget->setObjectName(QStringLiteral("generatorVerifyBudget"));
     m_ui.verifyBudget->setSuffix(tr(" 秒"));
     m_ui.verifyBudget->setToolTip(tr("1候補の厳密証明と全1枚除去トリミングに使える最大時間です。"));
-    m_ui.rightForm->addRow(tr("検証予算:"), m_ui.verifyBudget);
+    right->addRow(tr("検証予算:"), m_ui.verifyBudget);
+    return page;
+}
+
+QWidget* TsumeshogiGeneratorSettingsPanel::buildSplicePage()
+{
+    auto* page = new QWidget(this);
+    auto [left, right] = makeTwoColumnForms(page);
+
+    m_ui.spliceIterations = new CountSpinBox(tr(" 段", "1 のとき"), tr(" 段"), page);
+    m_ui.spliceIterations->setObjectName(QStringLiteral("generatorSpliceIterations"));
+    m_ui.spliceIterations->setToolTip(
+        tr("接合と厳密証明を何段繰り返すか（1段で直接届かない目標手数へ段階的に伸ばせます）。"));
+    left->addRow(tr("反復段数:"), m_ui.spliceIterations);
+
+    m_ui.spliceTimeout = new QSpinBox(page);
+    m_ui.spliceTimeout->setObjectName(QStringLiteral("generatorSpliceTimeout"));
+    m_ui.spliceTimeout->setSuffix(tr(" 秒"));
+    m_ui.spliceTimeout->setToolTip(
+        tr("手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。"));
+    right->addRow(tr("検証時間/問:"), m_ui.spliceTimeout);
+    return page;
 }
 
 QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
@@ -256,75 +333,65 @@ QWidget* TsumeshogiGeneratorSettingsPanel::buildRetrogradeExtras()
     m_ui.filesForm->setContentsMargins(0, 0, 0, 0);
     m_ui.filesForm->setVerticalSpacing(6);
     m_ui.filesForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    buildExtraFilePickers(m_ui.filesForm);
+    retroExtraLayout->addLayout(m_ui.filesForm);
+    return m_ui.retroFilesWidget;
+}
 
+void TsumeshogiGeneratorSettingsPanel::buildExtraFilePickers(QFormLayout* filesForm)
+{
     const auto defaultDir = []() { return TsumeshogiSettings::tsumeshogiGeneratorLastSaveDirectory(); };
     const QString browseText = tr("参照...");
     const QString clearText = tr("クリア");
     const QString textFilter = tr("テキストファイル (*.txt *.sfen);;すべてのファイル (*)");
     const QString jsonFilter = tr("JSON ファイル (*.json);;すべてのファイル (*)");
 
-    FilePickerRow::Config seedCfg;
-    seedCfg.dialogTitle = tr("種局面ファイルを選択");
-    seedCfg.filter = textFilter;
-    seedCfg.defaultDir = defaultDir;
-    seedCfg.placeholder = tr("未指定（0手詰み局面から自動生成）");
-    seedCfg.editObjectName = QStringLiteral("generatorSeedFile");
-    seedCfg.browseObjectName = QStringLiteral("generatorBrowseSeed");
-    seedCfg.clearObjectName = QStringLiteral("generatorClearSeed");
-    seedCfg.browseLabel = browseText;
-    seedCfg.clearLabel = clearText;
+    const auto makeConfig = [&](const QString& title, const QString& filter, const QString& placeholder,
+                                const char* editName, const char* browseName, const char* clearName) {
+        FilePickerRow::Config cfg;
+        cfg.dialogTitle = title;
+        cfg.filter = filter;
+        cfg.defaultDir = defaultDir;
+        cfg.placeholder = placeholder;
+        cfg.editObjectName = QString::fromLatin1(editName);
+        cfg.browseObjectName = QString::fromLatin1(browseName);
+        cfg.clearObjectName = QString::fromLatin1(clearName);
+        cfg.browseLabel = browseText;
+        cfg.clearLabel = clearText;
+        return cfg;
+    };
+
     m_ui.seedFileLabel = new QLabel(tr("種局面ファイル（任意）:"), m_ui.retroFilesWidget);
-    m_ui.seedFileRow = new FilePickerRow(seedCfg, m_ui.retroFilesWidget);
-    m_ui.filesForm->addRow(m_ui.seedFileLabel, m_ui.seedFileRow);
+    m_ui.seedFileRow = new FilePickerRow(
+        makeConfig(tr("種局面ファイルを選択"), textFilter, tr("未指定（0手詰み局面から自動生成）"),
+                   "generatorSeedFile", "generatorBrowseSeed", "generatorClearSeed"),
+        m_ui.retroFilesWidget);
+    filesForm->addRow(m_ui.seedFileLabel, m_ui.seedFileRow);
 
-    FilePickerRow::Config donorCfg;
-    donorCfg.dialogTitle = tr("ドナー問題集ファイルを選択");
-    donorCfg.filter = textFilter;
-    donorCfg.defaultDir = defaultDir;
-    donorCfg.placeholder = tr("未指定（種問題集を部品辞書として共用）");
+    auto donorCfg = makeConfig(tr("ドナー問題集ファイルを選択"), textFilter,
+                               tr("未指定（種問題集を部品辞書として共用）"),
+                               "generatorSpliceDonorFile", "generatorBrowseSpliceDonor", "generatorClearSpliceDonor");
     donorCfg.toolTip = tr("接合用の部品（エクソン）を抽出する手順付き問題集ファイルです。未指定なら種問題集から抽出します。");
-    donorCfg.editObjectName = QStringLiteral("generatorSpliceDonorFile");
-    donorCfg.browseObjectName = QStringLiteral("generatorBrowseSpliceDonor");
-    donorCfg.clearObjectName = QStringLiteral("generatorClearSpliceDonor");
-    donorCfg.browseLabel = browseText;
-    donorCfg.clearLabel = clearText;
     m_ui.spliceDonorFileRow = new FilePickerRow(donorCfg, m_ui.retroFilesWidget);
-    m_ui.filesForm->addRow(tr("ドナー問題集（任意）:"), m_ui.spliceDonorFileRow);
+    filesForm->addRow(tr("ドナー問題集（任意）:"), m_ui.spliceDonorFileRow);
 
-    FilePickerRow::Config excludeCfg;
-    excludeCfg.dialogTitle = tr("除外ファイルを選択");
-    excludeCfg.filter = textFilter;
-    excludeCfg.defaultDir = defaultDir;
-    excludeCfg.placeholder = tr("未指定（既出の除外ファイルを使わない）");
+    auto excludeCfg = makeConfig(tr("除外ファイルを選択"), textFilter,
+                                 tr("未指定（既出の除外ファイルを使わない）"),
+                                 "generatorExcludeFile", "generatorBrowseExclude", "generatorClearExclude");
     excludeCfg.toolTip = tr("既存の詰将棋問題集などを指定すると、収録済みの局面や類似手順を除外して新作を生成します。");
-    excludeCfg.editObjectName = QStringLiteral("generatorExcludeFile");
-    excludeCfg.browseObjectName = QStringLiteral("generatorBrowseExclude");
-    excludeCfg.clearObjectName = QStringLiteral("generatorClearExclude");
-    excludeCfg.browseLabel = browseText;
-    excludeCfg.clearLabel = clearText;
     m_ui.excludeFileRow = new FilePickerRow(excludeCfg, m_ui.retroFilesWidget);
-    m_ui.filesForm->addRow(tr("除外ファイル（任意）:"), m_ui.excludeFileRow);
+    filesForm->addRow(tr("除外ファイル（任意）:"), m_ui.excludeFileRow);
 
-    FilePickerRow::Config cpCfg;
-    cpCfg.dialogTitle = tr("再開するチェックポイントファイルを選択");
+    auto cpCfg = makeConfig(tr("再開するチェックポイントファイルを選択"), jsonFilter,
+                            tr("未指定（途中保存しない）"),
+                            "generatorCheckpointFile", "generatorBrowseCheckpoint", "generatorClearCheckpoint");
     cpCfg.saveDialogTitle = tr("チェックポイントの保存先を選択");
-    cpCfg.filter = jsonFilter;
     cpCfg.saveMode = true;
-    cpCfg.defaultDir = defaultDir;
-    cpCfg.placeholder = tr("未指定（途中保存しない）");
-    cpCfg.editObjectName = QStringLiteral("generatorCheckpointFile");
-    cpCfg.browseObjectName = QStringLiteral("generatorBrowseCheckpoint");
-    cpCfg.clearObjectName = QStringLiteral("generatorClearCheckpoint");
-    cpCfg.browseLabel = browseText;
-    cpCfg.clearLabel = clearText;
     m_ui.checkpointFileRow = new FilePickerRow(cpCfg, m_ui.retroFilesWidget);
     m_ui.resumeCheckpoint = new QCheckBox(tr("途中保存から再開"), m_ui.checkpointFileRow);
     m_ui.resumeCheckpoint->setObjectName(QStringLiteral("generatorResumeCheckpoint"));
     m_ui.checkpointFileRow->addTrailingWidget(m_ui.resumeCheckpoint);
-    m_ui.filesForm->addRow(tr("チェックポイント（任意）:"), m_ui.checkpointFileRow);
-
-    retroExtraLayout->addLayout(m_ui.filesForm);
-    return m_ui.retroFilesWidget;
+    filesForm->addRow(tr("チェックポイント（任意）:"), m_ui.checkpointFileRow);
 }
 
 void TsumeshogiGeneratorSettingsPanel::connectSignals()
@@ -357,6 +424,8 @@ void TsumeshogiGeneratorSettingsPanel::bindSettings()
     m_conditionsForm.add(m_ui.branchFactor, TsumeshogiSettings::tsumeshogiGeneratorBranchFactor);
     m_conditionsForm.add(m_ui.verifyBudget, TsumeshogiSettings::tsumeshogiGeneratorVerifyBudgetSec);
     m_conditionsForm.add(m_ui.timeout, TsumeshogiSettings::tsumeshogiGeneratorTimeoutSec);
+    m_conditionsForm.add(m_ui.retroTimeout, TsumeshogiSettings::tsumeshogiGeneratorRetroTimeoutSec);
+    m_conditionsForm.add(m_ui.spliceTimeout, TsumeshogiSettings::tsumeshogiGeneratorSpliceTimeoutSec);
     m_conditionsForm.add(m_ui.maxPositions, TsumeshogiSettings::tsumeshogiGeneratorMaxPositions);
     m_conditionsForm.add(m_ui.allowFinalAlternatives,
                          TsumeshogiSettings::tsumeshogiGeneratorAllowFinalMoveAlternatives);
@@ -461,7 +530,7 @@ TsumeGeneratorRunner::RetrogradeInput TsumeshogiGeneratorSettingsPanel::retrogra
     settings.maxDefendPieces = m_ui.retroMaxDefend->value();
     settings.beamWidth = m_ui.beamWidth->value();
     settings.branchFactor = m_ui.branchFactor->value();
-    settings.stepTimeoutMs = m_ui.timeout->value() * 1000;
+    settings.stepTimeoutMs = m_ui.retroTimeout->value() * 1000;
     settings.verifyBudgetMs = static_cast<qint64>(m_ui.verifyBudget->value()) * 1000LL;
     settings.allowFinalMoveAlternatives = m_ui.allowFinalAlternatives->isChecked();
     settings.requireNoSurplus = m_ui.requireNoSurplus->isChecked();
@@ -482,7 +551,7 @@ TsumeGeneratorRunner::SpliceInput TsumeshogiGeneratorSettingsPanel::spliceInput(
     config.targetMoves = m_ui.targetMoves->value();
     config.maxPositions = m_ui.maxPositions->value();
     config.iterations = m_ui.spliceIterations->value();
-    config.verifyTimeoutMs = m_ui.timeout->value() * 1000;
+    config.verifyTimeoutMs = m_ui.spliceTimeout->value() * 1000;
     config.limits.maxAttackPieces = m_ui.retroMaxAttack->value();
     config.limits.maxDefendPieces = m_ui.retroMaxDefend->value();
     config.allowFinalMoveAlternatives = m_ui.allowFinalAlternatives->isChecked();
@@ -519,6 +588,7 @@ void TsumeshogiGeneratorSettingsPanel::refreshLayout()
         }
     };
     if (m_ui.helpText) invalidateUpToSelf(m_ui.helpText->parentWidget());
+    if (m_ui.modeStack) invalidateUpToSelf(m_ui.modeStack);
     if (m_ui.conditionsGroup) invalidateUpToSelf(m_ui.conditionsGroup);
 }
 
@@ -538,20 +608,13 @@ void TsumeshogiGeneratorSettingsPanel::updateEngineUi()
 void TsumeshogiGeneratorSettingsPanel::applyModeUi()
 {
     const Mode current = mode();
-    const bool isRandom = (current == Mode::Random);
     const bool isRetro = (current == Mode::Retrograde);
     const bool isSplice = (current == Mode::Splice);
     const bool isLong = isRetro || isSplice;
 
-    m_ui.leftForm->setRowVisible(m_ui.maxAttack, isRandom);
-    m_ui.leftForm->setRowVisible(m_ui.maxDefend, isRandom);
-    m_ui.rightForm->setRowVisible(m_ui.attackRange, isRandom);
-    m_ui.leftForm->setRowVisible(m_ui.retroMaxAttack, isLong);
-    m_ui.leftForm->setRowVisible(m_ui.retroMaxDefend, isLong);
-    m_ui.leftForm->setRowVisible(m_ui.beamWidth, isRetro);
-    m_ui.leftForm->setRowVisible(m_ui.spliceIterations, isSplice);
-    m_ui.rightForm->setRowVisible(m_ui.branchFactor, isRetro);
-    m_ui.rightForm->setRowVisible(m_ui.verifyBudget, isRetro);
+    m_ui.modeStack->setCurrentIndex(static_cast<int>(current));
+    m_ui.modeStack->updateGeometry();
+    m_ui.longModePieceRow->setVisible(isLong);
     m_ui.requireNoSurplus->setVisible(isLong);
     m_ui.excludeSimilar->setVisible(isLong);
     m_ui.splicePreferZeroLoss->setVisible(isLong);
@@ -568,16 +631,6 @@ void TsumeshogiGeneratorSettingsPanel::applyModeUi()
         isSplice ? tr("未指定（種問題集を部品辞書として共用）")
                  : tr("未指定（種局面の手順付き行を部品辞書に利用）"));
 
-    if (isSplice) {
-        m_ui.timeoutLabel->setText(tr("検証時間/問:"));
-        m_ui.timeout->setToolTip(tr("手順接合後の厳密証明・不要駒検査で、内蔵 df-pn の1問い合わせに使う上限時間です。"));
-    } else if (isRetro) {
-        m_ui.timeoutLabel->setText(tr("探索時間/手:"));
-        m_ui.timeout->setToolTip(tr("逆算・成長フェーズで1局面を調べる上限時間です（厳密検証では最大3倍まで自動延長）。"));
-    } else {
-        m_ui.timeoutLabel->setText(tr("探索時間/局面:"));
-        m_ui.timeout->setToolTip(tr("候補・駒除去後の詰み探索と、それぞれの余詰検査全体に使う時間です。検査時間を超えた局面は採択しません。"));
-    }
     updateEngineUi();
     onResumeCheckpointToggled(m_ui.resumeCheckpoint->isChecked());
 }

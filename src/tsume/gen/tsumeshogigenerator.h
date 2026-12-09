@@ -19,6 +19,8 @@
 
 #include "threadtypes.h"
 
+class AsyncMateQueryDriver;
+class ExternalUsiBackend;
 class MateOracle;
 class MateQueryLoop;
 class TsumeMateEngineClient;
@@ -70,13 +72,11 @@ private slots:
     void onEngineReady();
     void onQueryStarted();
     void onCandidateFinished();
-    void onBuiltinAnswered(const MateAnswer& answer, qint64 elapsedMs);
     void onUnsupported();
     void onNoResponse();
     void onEngineError(const QString& message);
     void onProgressTimerTimeout();
     void onBatchReady();
-    void stepBuiltinCandidate();
 
 private:
     friend class TestTsumeshogiVerification;
@@ -101,6 +101,8 @@ private:
     MateOracle* m_oracle = nullptr;      ///< parent ownership。後始末は cleanup() の deleteLater
     MateQueryLoop* m_loop = nullptr;     ///< m_oracle の子
     TsumeMateEngineClient* m_builtinClient = nullptr; ///< 内蔵 df-pn 利用時の非同期クライアント
+    ExternalUsiBackend* m_builtinBackend = nullptr;   ///< m_builtinClient の子
+    AsyncMateQueryDriver* m_builtinDriver = nullptr;  ///< m_builtinClient の子
     std::unique_ptr<TsumeCertificationPipeline> m_job; ///< 調べている候補
     int m_jobRejectedReported = 0;       ///< m_job の棄却のうち集計に足した数
     int m_jobInconclusiveReported = 0;

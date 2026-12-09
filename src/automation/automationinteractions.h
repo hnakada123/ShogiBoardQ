@@ -8,12 +8,13 @@
 #include <QObject>
 #include <QPointer>
 #include <functional>
+#include <map>
 
 /**
  * @brief 応答を返した後にメインスレッドで実行する遅延呼び出し
  *
  * モーダルダイアログを開く動作や終了処理を、JSON-RPC の応答送信後に実行するために使う。
- * `run()` の後に自身を削除する。UI 操作は AutomationInteractions::queue で予約し、
+ * `run()` の後に自身を削除する。UI 操作は AutomationInteractionTracker::queue で予約し、
  * これを直接使うのは app.quit だけ。
  */
 class AutomationDeferredCall : public QObject
@@ -45,21 +46,56 @@ struct QueuedInteraction {
 };
 
 /**
- * @brief 予約した UI 操作と、その結果の記録
+ * @brief 予約した UI 操作とその結果をサーバー単位で保持するトラッカー
  *
- * 結果は `ui.interaction` で引ける: state は pending（未実行）・running（実行中。開いたモーダルダイアログが
- * 閉じるまで）・done・failed（error に分類・内容）・cancelled（実行前に対象が消えた）。
- * 実行時の失敗は握りつぶさず、ここに記録する。記録は新しいものから kHistoryLimit 件まで残す。
+ * AutomationServer が所有し、AutomationContext 経由でメソッドへ渡す。
+ * 結果は `ui.interaction` で引ける: state は pending / running / done / failed / cancelled。
  */
+class AutomationInteractionTracker : public QObject
+{
+    Q_OBJECT
+public:
+    static constexpr int kHistoryLimit = 256;
+
+    explicit AutomationInteractionTracker(QObject* parent = nullptr);
+
+    /// interaction の check を走らせてから予約し、response に "queued": true と "interaction"（番号）を足して返す。
+    QJsonObject queue(QueuedInteraction interaction, QJsonObject response);
+
+    /// 番号の操作の状態 {interaction, state, error?}。知らない番号・古くて消えた番号は AutomationError（NotFound）
+    QJsonObject status(int id);
+
+    /// テストやコンテキスト未指定時のフォールバック用既定インスタンス
+    static AutomationInteractionTracker& defaultInstance();
+
+private:
+    enum class State { Pending, Running, Done, Failed, Cancelled };
+
+    struct Record {
+        State state = State::Pending;
+        QPointer<QObject> target;
+        QJsonObject error;
+    };
+
+    static QString stateName(State state);
+    static QJsonObject errorJson(int kindInt, const QString& message, const QString& hint = QString());
+    void setState(int id, State state, const QJsonObject& error = {});
+    void execute(int id, const QueuedInteraction& interaction);
+
+    std::map<int, Record> m_records;
+    int m_nextId = 0;
+};
+
 namespace AutomationInteractions {
 
-inline constexpr int kHistoryLimit = 256;
+inline constexpr int kHistoryLimit = AutomationInteractionTracker::kHistoryLimit;
 
-/// interaction の check を走らせてから予約し、response に "queued": true と "interaction"（番号）を足して返す。
-/// check が失敗すれば予約せずに AutomationError を投げる
+/// tracker が指定されていればそのトラッカーへ、nullptr なら既定インスタンスへ委譲する
+QJsonObject queue(AutomationInteractionTracker* tracker, QueuedInteraction interaction, QJsonObject response);
+QJsonObject status(AutomationInteractionTracker* tracker, int id);
+
+/// 既定インスタンス向け簡易ラッパ
 QJsonObject queue(QueuedInteraction interaction, QJsonObject response);
-
-/// 番号の操作の状態 {interaction, state, error?}。知らない番号・古くて消えた番号は AutomationError（NotFound）
 QJsonObject status(int id);
 
 } // namespace AutomationInteractions

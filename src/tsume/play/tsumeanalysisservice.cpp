@@ -1,10 +1,11 @@
 /// @file tsumeanalysisservice.cpp
-/// @brief 詰将棋局面判定の共有サービスの実装
+/// @brief 詰将棋局面判定・玉方応手探索の共有サービスの実装
 
 #include "tsumeanalysisservice.h"
 
 #include "position.h"
 #include "tsumecollection.h"
+#include "tsumedefensesearch.h"
 #include "tsumeevaluationcache.h"
 #include "tsumemateengineclient.h"
 #include "tsumepositionops.h"
@@ -53,19 +54,17 @@ QHash<QString, CachedBinaryKey>& keyCache()
 } // namespace
 
 // ============================================================
-// TsumeAnalysisService::Slot
+// TsumeAnalysisService::Slot（AnalysisHandle ベースの薄いラッパ）
 // ============================================================
 
 TsumeAnalysisService::Slot::Slot(TsumeAnalysisService* sharedService)
     : m_sharedService(sharedService)
-    , m_alive(std::make_shared<bool>(true))
 {
     if (!m_sharedService) m_ownedService = std::make_unique<TsumeAnalysisService>();
 }
 
 TsumeAnalysisService::Slot::~Slot()
 {
-    *m_alive = false;
     cancel();
 }
 
@@ -111,34 +110,41 @@ void TsumeAnalysisService::Slot::evaluate(const QString& sfen, int milliseconds,
                                           TsumeEvaluation::DetailLevel detailLevel,
                                           Priority priority, Callback onFinished)
 {
-    if (m_requestId != 0) cancel();
+    m_handle.cancel();
     TsumeAnalysisService* service = activeService();
     if (!service) return;
 
-    const auto idHolder = std::make_shared<RequestId>(0);
-    const RequestId id = service->submit(
+    m_handle = service->submitHandled(
         sfen, milliseconds, detailLevel, priority,
-        [this, alive = m_alive, idHolder, cb = std::move(onFinished)](const TsumeEvaluation& result) {
-            if (!*alive) return;
-            if (*idHolder == 0 || m_requestId != *idHolder) return;
-            m_requestId = 0;
+        [this, cb = std::move(onFinished)](const TsumeEvaluation& result) {
+            // コールバック実行時点でこのリクエストは完了済みのため、再入キャンセルしないよう先に切り離す
+            m_handle.detach();
             if (cb) cb(result);
         });
-    *idHolder = id;
-    m_requestId = id;
+}
+
+void TsumeAnalysisService::Slot::evaluateDefense(const shogi::Position& position, shogi::Color attacker,
+                                                 int remainingPlies, int milliseconds, Priority priority,
+                                                 DefenseCallback onFinished)
+{
+    m_handle.cancel();
+    TsumeAnalysisService* service = activeService();
+    if (!service) return;
+
+    m_handle = service->submitDefenseHandled(
+        position, attacker, remainingPlies, milliseconds, priority,
+        [this, cb = std::move(onFinished)](const shogi::TsumeResult& result) {
+            m_handle.detach();
+            if (cb) cb(result);
+        });
 }
 
 void TsumeAnalysisService::Slot::cancel()
 {
-    const RequestId id = m_requestId;
-    m_requestId = 0;
-    if (TsumeAnalysisService* service = activeService()) {
-        if (!m_sharedService) {
-            // 独立モードでは既存の cancel() 契約に従いエンジンプロセスも確実に停止する
-            service->cancelAll();
-        } else if (id != 0) {
-            service->cancel(id);
-        }
+    m_handle.cancel();
+    if (!m_sharedService && m_ownedService) {
+        // 独立モードでは既存の cancel() 契約に従いエンジンプロセスも確実に停止する
+        m_ownedService->cancelAll();
     }
 }
 
@@ -162,6 +168,7 @@ TsumeAnalysisService::TsumeAnalysisService(QObject* parent)
     : QObject(parent)
     , m_client(new TsumeMateEngineClient(this))
     , m_search(new TsumeSolutionSearch(this))
+    , m_defense(new TsumeDefenseSearch(this))
 {
     connect(m_client, &TsumeMateEngineClient::ready, this, &TsumeAnalysisService::onClientReady);
     connect(m_client, &TsumeMateEngineClient::answered, this, &TsumeAnalysisService::onClientAnswered);
@@ -171,6 +178,7 @@ TsumeAnalysisService::TsumeAnalysisService(QObject* parent)
     connect(m_client, &TsumeMateEngineClient::timedOut, this, &TsumeAnalysisService::onClientTimedOut);
     connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &TsumeAnalysisService::onClientError);
     connect(m_search, &TsumeSolutionSearch::finished, this, &TsumeAnalysisService::onInternalFinished);
+    connect(m_defense, &TsumeDefenseSearch::finished, this, &TsumeAnalysisService::onDefenseFinished);
     m_deliveryTimer.setSingleShot(true);
     connect(&m_deliveryTimer, &QTimer::timeout, this, &TsumeAnalysisService::flushDeliveries);
     configure({}, nullptr);
@@ -183,9 +191,6 @@ TsumeAnalysisService::~TsumeAnalysisService()
 
 QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
 {
-    // 内蔵判定の結果は Hayanagi の版ごとに保存する。サブモジュールを更新すると版が変わり、
-    // 以前の判定結果は使わない。ShogiBoardQ 側の判定方式を変えたときは末尾の版（v4）を上げる
-    // （v3: 反復深化の探索と証明数探索を同時に動かす。v4: 手数の上限（31手）を外した）。
     if (enginePath.isEmpty()) {
         return QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION));
     }
@@ -214,7 +219,6 @@ QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
         return key;
     }
 
-    // 通常ファイルでない対象（FIFO・デバイス・ディレクトリ等）は読まずにパスのみでキー化する
     return QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1::") + absPath;
 }
 
@@ -238,7 +242,6 @@ TsumeAnalysisService::RequestId TsumeAnalysisService::submit(const QString& sfen
     const RequestId id = m_nextId++;
     const QString posId = TsumeCollection::positionId(sfen);
 
-    // 確定キャッシュの確認（FirstMove / FullLine または外部エンジン時は手順付きキャッシュを要求）
     if (m_cache && !posId.isEmpty()) {
         const bool needCachedLine = (detailLevel != TsumeEvaluation::DetailLevel::LengthOnly)
             || !m_enginePath.isEmpty();
@@ -247,36 +250,71 @@ TsumeAnalysisService::RequestId TsumeAnalysisService::submit(const QString& sfen
                 && cached->bestMove.isEmpty() && !cached->pv.isEmpty()) {
                 cached->bestMove = cached->pv.first();
             }
-            enqueueDelivery(id, std::move(*cached), std::move(onFinished));
+            enqueueEvalDelivery(id, std::move(*cached), std::move(onFinished));
             return id;
         }
     }
 
-    Request req;
-    req.id = id;
-    req.sfen = sfen;
-    req.positionId = posId;
-    req.milliseconds = milliseconds;
-    req.detailLevel = detailLevel;
-    req.priority = priority;
-    req.callback = std::move(onFinished);
+    Request req{id, milliseconds, priority, EvalPayload{sfen, posId, detailLevel, std::move(onFinished)}};
 
-    // より優先度の高い要求が来たら、低優先度の進行中探索を中断して先頭へ戻す
     if (m_active && static_cast<int>(priority) > static_cast<int>(m_active->priority)) {
         Request preempted = std::move(*m_active);
         m_active.reset();
-        if (!m_enginePath.isEmpty()) {
-            m_externalSearching = false;
-            m_client->softAbortQuery();
-        } else {
-            m_search->cancel();
-        }
+        stopActiveBackend(preempted);
         enqueueRequest(std::move(preempted));
     }
 
     enqueueRequest(std::move(req));
     if (!m_active) startNext();
     return id;
+}
+
+TsumeAnalysisService::AnalysisHandle TsumeAnalysisService::submitHandled(
+    const QString& sfen, int milliseconds, TsumeEvaluation::DetailLevel detailLevel,
+    Priority priority, Callback onFinished)
+{
+    return AnalysisHandle(this, submit(sfen, milliseconds, detailLevel, priority, std::move(onFinished)));
+}
+
+TsumeAnalysisService::RequestId TsumeAnalysisService::submitDefense(
+    const shogi::Position& position, shogi::Color attacker, int remainingPlies,
+    int milliseconds, Priority priority, DefenseCallback onFinished)
+{
+    const RequestId id = m_nextId++;
+    Request req{id, milliseconds, priority, DefensePayload{position, attacker, remainingPlies, std::move(onFinished)}};
+
+    if (m_active && static_cast<int>(priority) > static_cast<int>(m_active->priority)) {
+        Request preempted = std::move(*m_active);
+        m_active.reset();
+        stopActiveBackend(preempted);
+        enqueueRequest(std::move(preempted));
+    }
+
+    enqueueRequest(std::move(req));
+    if (!m_active) startNext();
+    return id;
+}
+
+TsumeAnalysisService::AnalysisHandle TsumeAnalysisService::submitDefenseHandled(
+    const shogi::Position& position, shogi::Color attacker, int remainingPlies,
+    int milliseconds, Priority priority, DefenseCallback onFinished)
+{
+    return AnalysisHandle(
+        this, submitDefense(position, attacker, remainingPlies, milliseconds, priority, std::move(onFinished)));
+}
+
+void TsumeAnalysisService::stopActiveBackend(const Request& active)
+{
+    if (std::holds_alternative<DefensePayload>(active.payload)) {
+        m_defense->cancel();
+        return;
+    }
+    if (!m_enginePath.isEmpty()) {
+        m_externalSearching = false;
+        m_client->softAbortQuery();
+    } else {
+        m_search->cancel();
+    }
 }
 
 void TsumeAnalysisService::cancel(RequestId id)
@@ -289,13 +327,9 @@ void TsumeAnalysisService::cancel(RequestId id)
         if (m_queue.at(i).id == id) m_queue.removeAt(i);
     }
     if (m_active && m_active->id == id) {
+        Request cancelled = std::move(*m_active);
         m_active.reset();
-        if (!m_enginePath.isEmpty()) {
-            m_externalSearching = false;
-            m_client->softAbortQuery();
-        } else {
-            m_search->cancel();
-        }
+        stopActiveBackend(cancelled);
         if (!m_queue.isEmpty()) startNext();
     }
 }
@@ -309,11 +343,11 @@ void TsumeAnalysisService::cancelAll()
     m_externalSearching = false;
     m_client->shutdown();
     m_search->cancel();
+    m_defense->cancel();
 }
 
 void TsumeAnalysisService::enqueueRequest(Request request)
 {
-    // 同一優先度は FIFO、より高い優先度は先頭側へ挿入する
     qsizetype insertPos = m_queue.size();
     for (qsizetype i = 0; i < m_queue.size(); ++i) {
         if (static_cast<int>(request.priority) > static_cast<int>(m_queue.at(i).priority)) {
@@ -324,9 +358,9 @@ void TsumeAnalysisService::enqueueRequest(Request request)
     m_queue.insert(insertPos, std::move(request));
 }
 
-void TsumeAnalysisService::enqueueDelivery(RequestId id, TsumeEvaluation result, Callback callback)
+void TsumeAnalysisService::enqueueEvalDelivery(RequestId id, TsumeEvaluation result, Callback callback)
 {
-    m_deliveries.append(PendingDelivery{id, std::move(result), std::move(callback)});
+    m_deliveries.append(PendingDelivery{id, EvalDelivery{std::move(result), std::move(callback)}});
     if (!m_deliveryTimer.isActive()) m_deliveryTimer.start(0);
 }
 
@@ -336,7 +370,11 @@ void TsumeAnalysisService::flushDeliveries()
     while (guard && !m_deliveries.isEmpty()) {
         PendingDelivery delivery = std::move(m_deliveries.front());
         m_deliveries.removeFirst();
-        if (delivery.callback) delivery.callback(delivery.result);
+        if (auto* eval = std::get_if<EvalDelivery>(&delivery.payload)) {
+            if (eval->callback) eval->callback(eval->result);
+        } else if (auto* def = std::get_if<DefenseDelivery>(&delivery.payload)) {
+            if (def->callback) def->callback(def->result);
+        }
     }
 }
 
@@ -346,38 +384,44 @@ void TsumeAnalysisService::startNext()
         Request req = std::move(m_queue.front());
         m_queue.removeFirst();
 
+        if (std::holds_alternative<DefensePayload>(req.payload)) {
+            m_active = std::move(req);
+            const auto& def = std::get<DefensePayload>(m_active->payload);
+            m_defense->start(def.position, def.attacker, def.remainingPlies, m_active->milliseconds);
+            return;
+        }
+
         if (!m_enginePath.isEmpty()) {
             m_active = std::move(req);
             startExternalSearch();
             return;
         }
 
-        // 手番でない側（玉方）に王手がかかった局面は詰将棋の局面でない。内蔵の探索に渡さない
-        // （Hayanagi の合法手生成は、この局面を前提にしていない）
+        auto& eval = std::get<EvalPayload>(req.payload);
         shogi::Position position;
-        if (!position.set_sfen(req.sfen.toStdString(), true) || TsumePositionOps::isDefenderKingInCheck(position)) {
+        if (!position.set_sfen(eval.sfen.toStdString(), true) || TsumePositionOps::isDefenderKingInCheck(position)) {
             TsumeEvaluation invalid;
             invalid.failure = TsumeEvaluation::FailureKind::InvalidPosition;
-            enqueueDelivery(req.id, std::move(invalid), std::move(req.callback));
+            enqueueEvalDelivery(req.id, std::move(invalid), std::move(eval.callback));
             continue;
         }
 
         m_active = std::move(req);
-        m_search->start(position, m_active->milliseconds, m_active->detailLevel);
+        const auto& activeEval = std::get<EvalPayload>(m_active->payload);
+        m_search->start(position, m_active->milliseconds, activeEval.detailLevel);
         return;
     }
 }
 
 void TsumeAnalysisService::startExternalSearch()
 {
-    if (!m_active) return;
+    if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
     m_externalSearching = true;
     const auto state = m_client->state();
     if (state == TsumeMateEngineClient::State::Ready) {
         sendExternalQuery();
         return;
     }
-    // タイムアウト後のソフト復旧中または起動中なら、ready 到着後にすぐ探索を開始する
     if (state == TsumeMateEngineClient::State::Recovering
         || state == TsumeMateEngineClient::State::Starting) {
         return;
@@ -394,8 +438,9 @@ void TsumeAnalysisService::startExternalSearch()
 void TsumeAnalysisService::sendExternalQuery()
 {
     if (!m_active || !m_externalSearching) return;
-    if (!UsiPosition::parse(m_active->sfen)) {
-        // 読めない局面はエンジンに送らず非同期に完了させる
+    const auto* eval = std::get_if<EvalPayload>(&m_active->payload);
+    if (!eval) return;
+    if (!UsiPosition::parse(eval->sfen)) {
         m_externalSearching = false;
         TsumeEvaluation invalid{
             TsumeEvaluation::Status::Unknown, 0, {},
@@ -403,14 +448,13 @@ void TsumeAnalysisService::sendExternalQuery()
             {}, TsumeEvaluation::FailureKind::EngineError};
         Request req = std::move(*m_active);
         m_active.reset();
-        enqueueDelivery(req.id, std::move(invalid), std::move(req.callback));
+        auto& reqEval = std::get<EvalPayload>(req.payload);
+        enqueueEvalDelivery(req.id, std::move(invalid), std::move(reqEval.callback));
         if (!m_queue.isEmpty()) startNext();
         return;
     }
-    // Komoring 1.1.0 は時間制限で最短化を打ち切っても既発見の PV を返す場合がある。
-    // go mate infinite で探させ、制限時間までに自然に終わった MinLength の結果だけを確定扱いにする
     const int clampedMs = std::clamp(m_active->milliseconds, 1, 600000);
-    const auto res = m_client->ask(m_active->sfen, clampedMs, true, true);
+    const auto res = m_client->ask(eval->sfen, clampedMs, true, true);
     if (res != TsumeMateEngineClient::AskResult::Sent) {
         failExternal(QCoreApplication::translate("TsumeMateEngine",
                                                  "判定エンジンが終了しました。実行ファイルを確認してください。"));
@@ -467,7 +511,6 @@ void TsumeAnalysisService::onClientShortestMateUnsupported()
 void TsumeAnalysisService::onClientTimedOut()
 {
     if (!m_externalSearching || !m_active) return;
-    // タイムアウト時はプロセスを生かしたままソフト復旧をバックグラウンドで進め、次の判定でハッシュを再利用する
     m_externalSearching = false;
     m_client->recoverAfterTimeout();
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
@@ -497,7 +540,7 @@ void TsumeAnalysisService::failExternal(const QString& message)
 
 void TsumeAnalysisService::onInternalFinished(const TsumeEvaluation& evaluation)
 {
-    if (!m_active) return;
+    if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
     TsumeEvaluation result = evaluation;
     if (result.status == TsumeEvaluation::Status::Mate) {
         if (result.bestMove.isEmpty() && !result.pv.isEmpty()) result.bestMove = result.pv.first();
@@ -509,14 +552,28 @@ void TsumeAnalysisService::onInternalFinished(const TsumeEvaluation& evaluation)
             "内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。");
         result.failure = TsumeEvaluation::FailureKind::TimeoutOrLimit;
     }
-    completeActive(std::move(result));
+    completeActiveEval(std::move(result));
+}
+
+void TsumeAnalysisService::onDefenseFinished(const shogi::TsumeResult& result)
+{
+    if (!m_active || !std::holds_alternative<DefensePayload>(m_active->payload)) return;
+    Request completed = std::move(*m_active);
+    m_active.reset();
+
+    auto& def = std::get<DefensePayload>(completed.payload);
+    const QPointer<TsumeAnalysisService> guard(this);
+    if (def.callback) def.callback(result);
+    if (guard && !m_active && !m_queue.isEmpty()) startNext();
 }
 
 void TsumeAnalysisService::finishExternal(TsumeEvaluation result)
 {
     if (!m_active) return;
+    const auto* eval = std::get_if<EvalPayload>(&m_active->payload);
+    if (!eval) return;
     if (result.status == TsumeEvaluation::Status::Mate) {
-        const auto check = TsumePositionOps::validateMateLine(m_active->sfen, result.pv);
+        const auto check = TsumePositionOps::validateMateLine(eval->sfen, result.pv);
         if (!check.valid) {
             result = TsumeEvaluation{
                 TsumeEvaluation::Status::Unknown,
@@ -536,20 +593,21 @@ void TsumeAnalysisService::finishExternal(TsumeEvaluation result)
     } else if (result.failure == TsumeEvaluation::FailureKind::None) {
         result.failure = TsumeEvaluation::FailureKind::EngineError;
     }
-    completeActive(std::move(result));
+    completeActiveEval(std::move(result));
 }
 
-void TsumeAnalysisService::completeActive(TsumeEvaluation result)
+void TsumeAnalysisService::completeActiveEval(TsumeEvaluation result)
 {
-    if (!m_active) return;
+    if (!m_active || !std::holds_alternative<EvalPayload>(m_active->payload)) return;
     Request completed = std::move(*m_active);
     m_active.reset();
 
-    if (m_cache && !completed.positionId.isEmpty()) {
-        m_cache->cache(completed.positionId, m_engineKey, result);
+    auto& eval = std::get<EvalPayload>(completed.payload);
+    if (m_cache && !eval.positionId.isEmpty()) {
+        m_cache->cache(eval.positionId, m_engineKey, result);
     }
 
     const QPointer<TsumeAnalysisService> guard(this);
-    if (completed.callback) completed.callback(result);
+    if (eval.callback) eval.callback(result);
     if (guard && !m_active && !m_queue.isEmpty()) startNext();
 }

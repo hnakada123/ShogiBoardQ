@@ -58,7 +58,7 @@ void JosekiMoveBoard::showPosition(const QString& sfen, const QString& lastMove,
     m_interaction->showLastMove(lastMove);
 }
 
-void JosekiMoveBoard::submit(const QPoint& from, const QPoint& to)
+void JosekiMoveBoard::submit(const BoardLocation& from, const BoardLocation& to)
 {
     // ドラッグの表示は盤の操作が終える（成りを尋ねている間は保つ）
     const std::optional<UsiMove> move = m_interaction->moveFromClick(from, to);

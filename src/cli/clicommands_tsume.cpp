@@ -7,10 +7,12 @@
 #include "cliasyncjobloop.h"
 #include "clioutput.h"
 #include "clistopwatcher.h"
+#include "fieldspec.h"
 #include "inputpath.h"
 #include "matesearchposition.h"
 #include "outputpath.h"
 #include "sfenvalidator.h"
+#include "tsumeclifields.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumelinemetrics.h"
@@ -327,62 +329,23 @@ std::optional<int> checkGrowPaths(const QString& checkpointPath, bool resume, co
     return std::nullopt;
 }
 
-/// grow-tsume の引数（範囲と既定値は CliCommandSpecs の表）を生成器の設定にする。
+/// grow-tsume の引数（範囲と既定値は TsumeCliFields::growFields の単一表）を生成器の設定にする。
 /// 種局面・除外・途中保存は呼び出し側が入れる
 TsumeRetrogradeGenerator::Settings growSettings(const QJsonObject& params, const EngineEntry& engine)
 {
     TsumeRetrogradeGenerator::Settings settings;
     settings.enginePath = engine.path;
     settings.engineName = engine.name;
-    settings.targetMoves = params.value(QStringLiteral("target_moves")).toInt();
-    settings.maxPositionsToFind = params.value(QStringLiteral("max_positions")).toInt();
-    settings.beamWidth = params.value(QStringLiteral("beam_width")).toInt();
-    settings.branchFactor = params.value(QStringLiteral("branch_factor")).toInt();
-    settings.maxAttackPieces = params.value(QStringLiteral("max_attack_pieces")).toInt();
-    settings.maxDefendPieces = params.value(QStringLiteral("max_defend_pieces")).toInt();
-    settings.maxTotalBoardPieces = params.value(QStringLiteral("max_total_board_pieces")).toInt();
-    settings.stepTimeoutMs = params.value(QStringLiteral("step_timeout_ms")).toInt();
-    settings.verifyQueryTimeoutMs = params.value(QStringLiteral("verify_query_timeout_ms")).toInt();
-    settings.verifyBudgetMs = static_cast<qint64>(params.value(QStringLiteral("verify_budget_seconds")).toInt()) * 1000LL;
-    settings.engineHashMb = params.value(QStringLiteral("hash_mb")).toInt();
-    settings.engineThreads = params.value(QStringLiteral("threads")).toInt();
-    settings.addRemainingToDefenderHand = params.value(QStringLiteral("add_remaining_to_defender_hand")).toBool();
-    settings.allowFinalMoveAlternatives = params.value(QStringLiteral("allow_final_move_alternatives")).toBool();
-    settings.requireNoSurplus = params.value(QStringLiteral("require_no_surplus")).toBool();
-    settings.strictMinLength = params.value(QStringLiteral("strict_min_length")).toBool();
-    settings.excludeSimilar = params.value(QStringLiteral("exclude_similar")).toBool();
-    settings.preferZeroLoss = params.value(QStringLiteral("prefer_zero_loss")).toBool();
-    settings.enableWellTemperedCv = params.value(QStringLiteral("cv_metadynamics")).toBool();
-    settings.enablePortfolioEconomics = params.value(QStringLiteral("portfolio_economics")).toBool();
-    settings.enableImmuneFilter = params.value(QStringLiteral("immune_filter")).toBool();
-    settings.checkpointIntervalSec = params.value(QStringLiteral("checkpoint_interval_seconds")).toInt();
-    settings.rngSeed = static_cast<std::uint64_t>(std::max(0, params.value(QStringLiteral("rng_seed")).toInt()));
+    FieldSpecs::unpack(TsumeCliFields::growFields(), params, settings);
     return settings;
 }
 
 /// grow-tsume の started イベントの中身
-QJsonObject growStartedEvent(const TsumeRetrogradeGenerator::Settings& settings, const QJsonObject& params,
-                             const QString& outputPath)
+QJsonObject growStartedEvent(const TsumeRetrogradeGenerator::Settings& settings, const QString& outputPath)
 {
     QJsonObject started;
     started[QStringLiteral("engine")] = settings.engineName;
-    started[QStringLiteral("target_moves")] = settings.targetMoves;
-    started[QStringLiteral("max_positions")] = settings.maxPositionsToFind;
-    started[QStringLiteral("beam_width")] = settings.beamWidth;
-    started[QStringLiteral("branch_factor")] = settings.branchFactor;
-    started[QStringLiteral("max_attack_pieces")] = settings.maxAttackPieces;
-    started[QStringLiteral("max_defend_pieces")] = settings.maxDefendPieces;
-    started[QStringLiteral("max_total_board_pieces")] = settings.maxTotalBoardPieces;
-    started[QStringLiteral("step_timeout_ms")] = settings.stepTimeoutMs;
-    started[QStringLiteral("verify_query_timeout_ms")] = settings.verifyQueryTimeoutMs;
-    started[QStringLiteral("verify_budget_seconds")] = params.value(QStringLiteral("verify_budget_seconds")).toInt();
-    started[QStringLiteral("allow_final_move_alternatives")] = settings.allowFinalMoveAlternatives;
-    started[QStringLiteral("require_no_surplus")] = settings.requireNoSurplus;
-    started[QStringLiteral("strict_min_length")] = settings.strictMinLength;
-    started[QStringLiteral("prefer_zero_loss")] = settings.preferZeroLoss;
-    started[QStringLiteral("cv_metadynamics")] = settings.enableWellTemperedCv;
-    started[QStringLiteral("portfolio_economics")] = settings.enablePortfolioEconomics;
-    started[QStringLiteral("immune_filter")] = settings.enableImmuneFilter;
+    FieldSpecs::writeStarted(TsumeCliFields::growFields(), settings, started);
     started[QStringLiteral("resume")] = settings.resumeFromCheckpoint;
     if (!settings.checkpointPath.isEmpty()) started[QStringLiteral("checkpoint_path")] = settings.checkpointPath;
     if (!outputPath.isEmpty()) started[QStringLiteral("output_path")] = outputPath;
@@ -396,28 +359,14 @@ int CliCommands::generateTsume(const QJsonObject& params)
     QString error;
     const auto engine = CliArgs::resolveEngine(params, &error);
     if (!engine) return CliOutput::failEvent(ErrorKind::EngineNotFound, error);
-    // 範囲と既定値は CliCommandSpecs の表で決まる
-    const int targetMoves = params.value(QStringLiteral("target_moves")).toInt();
-    if (!TsumeGeneratorLimits::isTargetMoves(targetMoves)) {
-        return CliOutput::failEvent(ErrorKind::InvalidArgument, QStringLiteral("target_moves must be odd"));
-    }
-    const int maxPositions = params.value(QStringLiteral("max_positions")).toInt();
-    const int timeoutMs = params.value(QStringLiteral("timeout_ms")).toInt();
-    const int maxAttack = params.value(QStringLiteral("max_attack_pieces")).toInt();
-    const int maxDefend = params.value(QStringLiteral("max_defend_pieces")).toInt();
-    const int attackRange = params.value(QStringLiteral("attack_range")).toInt();
-
+    // 範囲と既定値は TsumeCliFields::generateFields の単一表で決まる
     TsumeshogiGenerator::Settings settings;
     settings.enginePath = engine->path;
     settings.engineName = engine->name;
-    settings.targetMoves = targetMoves;
-    settings.timeoutMs = timeoutMs;
-    settings.maxPositionsToFind = maxPositions;
-    settings.allowFinalMoveAlternatives = params.value(QStringLiteral("allow_final_move_alternatives")).toBool();
-    settings.posGenSettings.maxAttackPieces = maxAttack;
-    settings.posGenSettings.maxDefendPieces = maxDefend;
-    settings.posGenSettings.attackRange = attackRange;
-    settings.posGenSettings.addRemainingToDefenderHand = params.value(QStringLiteral("add_remaining_to_defender_hand")).toBool();
+    FieldSpecs::unpack(TsumeCliFields::generateFields(), params, settings);
+    if (!TsumeGeneratorLimits::isTargetMoves(settings.targetMoves)) {
+        return CliOutput::failEvent(ErrorKind::InvalidArgument, QStringLiteral("target_moves must be odd"));
+    }
 
     TsumeshogiGenerator generator;
     CliAsyncJobLoop job(params.value(QStringLiteral("stdin_control")).toBool());
@@ -431,14 +380,7 @@ int CliCommands::generateTsume(const QJsonObject& params)
 
     QJsonObject started;
     started[QStringLiteral("engine")] = engine->name;
-    started[QStringLiteral("target_moves")] = targetMoves;
-    started[QStringLiteral("max_positions")] = maxPositions;
-    started[QStringLiteral("timeout_ms")] = timeoutMs;
-    started[QStringLiteral("max_attack_pieces")] = maxAttack;
-    started[QStringLiteral("max_defend_pieces")] = maxDefend;
-    started[QStringLiteral("attack_range")] = attackRange;
-    started[QStringLiteral("add_remaining_to_defender_hand")] = settings.posGenSettings.addRemainingToDefenderHand;
-    started[QStringLiteral("allow_final_move_alternatives")] = settings.allowFinalMoveAlternatives;
+    FieldSpecs::writeStarted(TsumeCliFields::generateFields(), settings, started);
     CliOutput::printEvent(QStringLiteral("started"), started);
 
     generator.start(settings);
@@ -514,7 +456,7 @@ int CliCommands::growTsume(const QJsonObject& params)
     QObject::connect(&job.watcher(), &CliStopWatcher::stopRequested, &reporter, &GrowReporter::onStopRequested);
     QObject::connect(&job.watcher(), &CliStopWatcher::lineReceived, &reporter, &GrowReporter::onControlLine);
 
-    CliOutput::printEvent(QStringLiteral("started"), growStartedEvent(settings, params, outputPath));
+    CliOutput::printEvent(QStringLiteral("started"), growStartedEvent(settings, outputPath));
 
     if (!generator.start(settings)) {
         return job.exitCode() != 0 ? job.exitCode() : 1;
@@ -558,6 +500,7 @@ int CliCommands::verifyTsume(const QJsonObject& params)
     request.targetMoves = targetMoves;
     request.timeoutMs = timeoutMs;
     request.allowFinalMoveAlternatives = params.value(QStringLiteral("allow_final_move_alternatives")).toBool();
+    request.requireNoSurplus = params.value(QStringLiteral("require_no_surplus")).toBool();
 
     // 詰将棋の局面でなければ（受方の玉がない・王手がかかっているなど）、エンジンを起動せずに status invalid を返す
     if (!runner.start(request)) {

@@ -17,6 +17,7 @@
 
 #include "aperybookcodec.h"
 #include "josekibook.h"
+#include "josekibookregistry.h"
 #include "josekilines.h"
 #include "josekimovepicker.h"
 #include "packedsfen.h"
@@ -1537,27 +1538,29 @@ void TestJosekiBook::ybb_loadsWithoutDepthFlagAndAutoDetectsFormat()
     QVERIFY2(disguised.success, qPrintable(disguised.errorMessage));
     QCOMPARE(disguised.book.movesAt(kHirateSfen).constFirst().value, -250);
 
-    // YbbLossSummary の検出検証
+    // .ybb 形式との能力差（usedCapabilities & ~codec.capabilities()）の検証
+    const JosekiCapabilities ybbCaps = JosekiBookFormatRegistry::instance().codecForSave(QStringLiteral("book.ybb")).capabilities();
     JosekiBook lossless;
     lossless.putMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 20, 0));
-    QVERIFY(!lossless.ybbLossSummary().any());
+    QCOMPARE(lossless.usedCapabilities() & ~ybbCaps, JosekiCapabilities{});
 
     JosekiBook withNext = lossless;
     JosekiMove mNext = makeMove(QStringLiteral("7g7f"), 10, 20, 0);
     mNext.nextMove = QStringLiteral("3c3d");
     withNext.putMove(kHirateSfenWithPly, mNext);
-    QVERIFY(withNext.ybbLossSummary().hasNextMove);
-    QVERIFY(!withNext.ybbLossSummary().hasFrequency);
-    QVERIFY(!withNext.ybbLossSummary().hasComment);
-    QVERIFY(!withNext.ybbLossSummary().hasMultiplePlies);
+    const JosekiCapabilities nextLoss = withNext.usedCapabilities() & ~ybbCaps;
+    QVERIFY(nextLoss.testFlag(JosekiCapability::NextMove));
+    QVERIFY(!nextLoss.testFlag(JosekiCapability::Frequency));
+    QVERIFY(!nextLoss.testFlag(JosekiCapability::Comment));
+    QVERIFY(!nextLoss.testFlag(JosekiCapability::MultiplePlies));
 
     JosekiBook withFreq = lossless;
     withFreq.putMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 20, 5));
-    QVERIFY(withFreq.ybbLossSummary().hasFrequency);
+    QVERIFY((withFreq.usedCapabilities() & ~ybbCaps).testFlag(JosekiCapability::Frequency));
 
     JosekiBook withComment = lossless;
     withComment.putMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 20, 0, QStringLiteral("メモ")));
-    QVERIFY(withComment.ybbLossSummary().hasComment);
+    QVERIFY((withComment.usedCapabilities() & ~ybbCaps).testFlag(JosekiCapability::Comment));
 
     // 手数違いの同一局面登録を含む .db を読み込んだあと、.ybb に保存すると1レコードに統合される
     const QString multiPlyDb = tmpDir.filePath(QStringLiteral("multiply.db"));
@@ -1572,8 +1575,16 @@ void TestJosekiBook::ybb_loadsWithoutDepthFlagAndAutoDetectsFormat()
     }
     const JosekiLoadResult multiLoaded = JosekiBookFile::load(multiPlyDb);
     QVERIFY(multiLoaded.success);
-    QVERIFY(multiLoaded.book.ybbLossSummary().hasMultiplePlies);
-    QVERIFY(multiLoaded.book.ybbLossSummary().hasNextMove);
+    const JosekiCapabilities multiYbbLoss = multiLoaded.book.usedCapabilities() & ~ybbCaps;
+    QVERIFY(multiYbbLoss.testFlag(JosekiCapability::MultiplePlies));
+    QVERIFY(multiYbbLoss.testFlag(JosekiCapability::NextMove));
+
+    const JosekiPositionLookup multiLookup = multiLoaded.book.lookupPosition(kHirateSfen + QStringLiteral(" 3"));
+    QVERIFY(multiLookup.found);
+    QCOMPARE(multiLookup.registeredSfen, kHirateSfen + QStringLiteral(" 3"));
+    QCOMPARE(multiLookup.registeredPlies, (QList<int>{1, 3}));
+    QCOMPARE(multiLookup.moves.size(), 1);
+    QCOMPARE(multiLookup.moves.constFirst().move, QStringLiteral("2g2f"));
 
     const QString mergedYbb = tmpDir.filePath(QStringLiteral("merged.ybb"));
     QVERIFY(JosekiBookFile::save(mergedYbb, multiLoaded.book).success);
@@ -1965,32 +1976,34 @@ void TestJosekiBook::sbk_saveAndLoad_roundTripAndGraphStructures()
     QVERIFY(zeroLoaded.success);
     QVERIFY(zeroLoaded.book.isEmpty());
 
-    // 4. SbkLossSummary の検証と手数違い重複登録の統合
+    // 4. .sbk 形式との能力差の検証と手数違い重複登録の統合
+    const JosekiCapabilities sbkCaps = JosekiBookFormatRegistry::instance().codecForSave(QStringLiteral("book.sbk")).capabilities();
     JosekiBook lossless;
     lossless.putMove(s0, makeMove(QStringLiteral("7g7f"), 0, 0, 5));
-    QVERIFY(!lossless.sbkLossSummary().any());
+    QCOMPARE(lossless.usedCapabilities() & ~sbkCaps, JosekiCapabilities{});
 
     JosekiBook withValue = lossless;
     withValue.putMove(s0, makeMove(QStringLiteral("7g7f"), -15, 0, 5));
-    QVERIFY(withValue.sbkLossSummary().hasValue);
-    QVERIFY(!withValue.sbkLossSummary().hasDepth);
-    QVERIFY(!withValue.sbkLossSummary().hasNextMove);
-    QVERIFY(!withValue.sbkLossSummary().hasComment);
-    QVERIFY(!withValue.sbkLossSummary().hasMultiplePlies);
+    const JosekiCapabilities valueLoss = withValue.usedCapabilities() & ~sbkCaps;
+    QVERIFY(valueLoss.testFlag(JosekiCapability::Value));
+    QVERIFY(!valueLoss.testFlag(JosekiCapability::Depth));
+    QVERIFY(!valueLoss.testFlag(JosekiCapability::NextMove));
+    QVERIFY(!valueLoss.testFlag(JosekiCapability::Comment));
+    QVERIFY(!valueLoss.testFlag(JosekiCapability::MultiplePlies));
 
     JosekiBook withDepth = lossless;
     withDepth.putMove(s0, makeMove(QStringLiteral("7g7f"), 0, 18, 5));
-    QVERIFY(withDepth.sbkLossSummary().hasDepth);
+    QVERIFY((withDepth.usedCapabilities() & ~sbkCaps).testFlag(JosekiCapability::Depth));
 
     JosekiBook withNext = lossless;
     JosekiMove mNext = makeMove(QStringLiteral("7g7f"), 0, 0, 5);
     mNext.nextMove = QStringLiteral("3c3d");
     withNext.putMove(s0, mNext);
-    QVERIFY(withNext.sbkLossSummary().hasNextMove);
+    QVERIFY((withNext.usedCapabilities() & ~sbkCaps).testFlag(JosekiCapability::NextMove));
 
     JosekiBook withComment = lossless;
     withComment.putMove(s0, makeMove(QStringLiteral("7g7f"), 0, 0, 5, QStringLiteral("メモ")));
-    QVERIFY(withComment.sbkLossSummary().hasComment);
+    QVERIFY((withComment.usedCapabilities() & ~sbkCaps).testFlag(JosekiCapability::Comment));
 
     const QString multiPlyDb = tmpDir.filePath(QStringLiteral("multiply_sbk.db"));
     {
@@ -2004,7 +2017,7 @@ void TestJosekiBook::sbk_saveAndLoad_roundTripAndGraphStructures()
     }
     const JosekiLoadResult multiLoaded = JosekiBookFile::load(multiPlyDb);
     QVERIFY(multiLoaded.success);
-    QVERIFY(multiLoaded.book.sbkLossSummary().hasMultiplePlies);
+    QVERIFY((multiLoaded.book.usedCapabilities() & ~sbkCaps).testFlag(JosekiCapability::MultiplePlies));
 
     const QString mergedSbk = tmpDir.filePath(QStringLiteral("merged.sbk"));
     QVERIFY(JosekiBookFile::save(mergedSbk, multiLoaded.book).success);

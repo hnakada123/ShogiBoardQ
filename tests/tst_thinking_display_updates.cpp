@@ -21,7 +21,6 @@
 #include "kifurecordlistmodel.h"
 #include "movefont.h"
 #include "numericrightaligncommadelegate.h"
-#include "opaquebackground.h"
 #include "tablebuttondelegate.h"
 #include "pvtextdelegate.h"
 #include "recordhighlightdelegate.h"
@@ -204,57 +203,67 @@ private slots:
         ApplicationFonts::initialize();
     }
 
-    // ドックの中身を不透明にしておけば、中の部品の更新でドックやメインウィンドウは描き直さない
-    void updatesInsideOpaqueContentDoNotRepaintParent()
+    // 思考モデルのバッチ更新は 40ms 間隔でまとまり、高頻度 info 受信時の通知回数を抑える
+    void thinkingModelCoalescesPrependAndMultipvUpdates()
     {
-        QMainWindow window;
-        window.setCentralWidget(new QWidget(&window));
-        auto* dock = new QDockWidget(QStringLiteral("思考"), &window);
-        auto* content = new QWidget(dock);
-        auto* contentLayout = new QVBoxLayout(content);
-        auto* label = new QLabel(QStringLiteral("12,345"), content);
-        label->setFixedSize(120, 30);
-        contentLayout->addWidget(label);
-        dock->setWidget(content);
-        window.addDockWidget(Qt::BottomDockWidgetArea, dock);
-        OpaqueBackground::keep(content);
-        window.resize(400, 300);
-        window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QVERIFY(content->autoFillBackground());
-        for (int i = 0; i < 3; ++i) QCoreApplication::processEvents();
+        ShogiEngineThinkingModel thinkingModel;
+        QSignalSpy inserted(&thinkingModel, &QAbstractItemModel::rowsInserted);
+        for (int i = 1; i <= 10; ++i) {
+            thinkingModel.enqueuePrependRow(thinkingRow(i * 10, i, i * 100, UsiScore::cp(i * 10), QStringLiteral("7g7f")),
+                                            kUnlimitedRows);
+        }
+        QCOMPARE(thinkingModel.rowCount(), 0);
+        QCOMPARE(inserted.count(), 0);
+        thinkingModel.flushPending();
+        QCOMPARE(thinkingModel.rowCount(), 10);
+        QCOMPARE(inserted.count(), 1);
+        QCOMPARE(thinkingModel.recordAt(0)->depth(), 10);
+        QCOMPARE(thinkingModel.recordAt(9)->depth(), 1);
 
-        EventCounter windowPaints(QEvent::Paint);
-        EventCounter dockPaints(QEvent::Paint);
-        EventCounter contentPaints(QEvent::Paint);
-        window.installEventFilter(&windowPaints);
-        dock->installEventFilter(&dockPaints);
-        content->installEventFilter(&contentPaints);
-        label->setText(QStringLiteral("123,456"));
-        QTRY_VERIFY(contentPaints.count > 0);
-        QCOMPARE(dockPaints.count, 0);
-        QCOMPARE(windowPaints.count, 0);
-
-        // 切り離したドックは枠が別の色で背景を描くので、その間は塗らない
-        dock->setFloating(true);
-        QTRY_VERIFY(!content->autoFillBackground());
-        dock->setFloating(false);
-        QTRY_VERIFY(content->autoFillBackground());
+        ShogiEngineThinkingModel multipvModel;
+        QSignalSpy mpInserted(&multipvModel, &QAbstractItemModel::rowsInserted);
+        QSignalSpy mpChanged(&multipvModel, &QAbstractItemModel::dataChanged);
+        for (int d = 1; d <= 5; ++d) {
+            ThinkingInfoRow row = thinkingRow(d * 10, d, d * 100, UsiScore::cp(d * 20), QStringLiteral("7g7f"));
+            row.multipv = 1;
+            multipvModel.enqueueMultipvUpdate(row, 3);
+        }
+        QTRY_COMPARE(multipvModel.rowCount(), 1);
+        QCOMPARE(mpInserted.count(), 1);
+        QCOMPARE(mpChanged.count(), 0);
+        QCOMPARE(multipvModel.recordAt(0)->depth(), 5);
     }
 
-    // 親と違う背景色の中身（枠付きの表示領域など）は塗らない。塗ると枠の角の色が変わる
-    void contentWithDifferentBackgroundIsNotFilled()
+    // EngineStatusModel のバッチ更新は探索状況・通信ログをまとめて通知する
+    void engineStatusModelCoalescesStatusAndLogLines()
     {
-        QMainWindow window;
-        auto* dock = new QDockWidget(QStringLiteral("分岐ツリー"), &window);
-        auto* view = new QGraphicsView(dock);
-        dock->setWidget(view);
-        window.addDockWidget(Qt::BottomDockWidgetArea, dock);
-        OpaqueBackground::keep(view);
-        window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QVERIFY(view->palette().brush(view->backgroundRole()) != dock->palette().brush(dock->backgroundRole()));
-        QVERIFY(!view->autoFillBackground());
+        EngineStatusModel model;
+        QSignalSpy statusSpy(&model, &EngineStatusModel::statusChanged);
+        QSignalSpy linesSpy(&model, &EngineStatusModel::logLinesAppended);
+
+        EngineSearchStatus first;
+        first.depth = 10;
+        first.nodes = 1000;
+        first.nps = 50000;
+        EngineSearchStatus second;
+        second.depth = 12;
+        second.seldepth = 16;
+        second.nodes = 2500;
+        model.enqueueStatusUpdate(first);
+        model.enqueueStatusUpdate(second);
+        model.enqueueLogLine(QStringLiteral("◀ E1: info depth 10"));
+        model.enqueueLogLine(QStringLiteral("◀ E1: info depth 11"));
+
+        QCOMPARE(statusSpy.count(), 0);
+        QCOMPARE(linesSpy.count(), 0);
+        QTRY_COMPARE(statusSpy.count(), 1);
+        QCOMPARE(linesSpy.count(), 1);
+        QCOMPARE(model.status().depth, 12);
+        QCOMPARE(model.status().seldepth, 16);
+        QCOMPARE(model.status().nodes, 2500);
+        QCOMPARE(model.status().nps, 50000);
+        QCOMPARE(linesSpy.at(0).at(0).toStringList(),
+                 QStringList({QStringLiteral("◀ E1: info depth 10"), QStringLiteral("◀ E1: info depth 11")}));
     }
 
     // 読み筋は表示幅より十分先で切って描く。短い文字列や改行を含む文字列はそのまま

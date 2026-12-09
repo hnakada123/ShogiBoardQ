@@ -14,13 +14,12 @@ using detail::isPromotionZone;
 
 // ---- LegalCore public ----
 
-LegalMoveStatus LegalCore::checkMove(EnginePosition& pos, Turn side, const Move& candidate)
+LegalMoveStatus LegalCore::checkMove(const EnginePosition& pos, Turn side, const Move& candidate)
 {
-    const bool ok = isLegalAfterDoUndo(pos, side, candidate);
-    return LegalMoveStatus(ok, false);
+    return LegalMoveStatus(isLegalMove(pos, side, candidate), false);
 }
 
-LegalMoveStatus LegalCore::checkMoveVariants(EnginePosition& pos, Turn side, const Move& candidate)
+LegalMoveStatus LegalCore::checkMoveVariants(const EnginePosition& pos, Turn side, const Move& candidate)
 {
     if (candidate.to >= kSquareNb) {
         return {};
@@ -30,7 +29,7 @@ LegalMoveStatus LegalCore::checkMoveVariants(EnginePosition& pos, Turn side, con
     const int toRank = squareRank(probe.to);
     // 強制成りでは成った手を、それ以外では不成の手を代表として検証する。
     probe.promote = probe.kind == MoveKind::Board && isDeadSquare(side, probe.piece, toRank);
-    if (!isLegalAfterDoUndo(pos, side, probe)) {
+    if (!isLegalMove(pos, side, probe)) {
         return {};
     }
 
@@ -51,19 +50,28 @@ int LegalCore::countChecksToKing(const EnginePosition& pos, Turn side)
     return attackersTo(pos, king, opponent(side)).count();
 }
 
-bool LegalCore::tryApplyLegalMove(EnginePosition& pos, Turn side, const Move& m, UndoState& undo)
+bool LegalCore::isLegalMove(const EnginePosition& pos, Turn side, const Move& m)
 {
-    if (!isPseudoLegal(pos, side, m)) {
+    return isPseudoLegal(pos, side, m) && isPseudoLegalMoveLegal(pos, side, m);
+}
+
+bool LegalCore::isPseudoLegalMoveLegal(const EnginePosition& pos, Turn side, const Move& m)
+{
+    if (leavesOwnKingInCheck(pos, side, m)) {
         return false;
     }
-    if (!pos.doMove(m, side, undo)) {
-        return false;
-    }
-    if (ownKingInCheck(pos, side) || isPawnDropMate(pos, side, m)) {
-        pos.undoMove(undo, side);
-        return false;
+    if (m.kind == MoveKind::Drop && m.piece == PieceKind::Pawn) {
+        return !isPawnDropMate(pos, side, m.to);
     }
     return true;
+}
+
+bool LegalCore::tryApplyLegalMove(EnginePosition& pos, Turn side, const Move& m, UndoState& undo)
+{
+    if (!isLegalMove(pos, side, m)) {
+        return false;
+    }
+    return pos.doMove(m, side, undo);
 }
 
 void LegalCore::undoAppliedMove(EnginePosition& pos, Turn side, const UndoState& undo)
@@ -151,38 +159,66 @@ bool LegalCore::isPseudoLegal(const EnginePosition& pos, Turn side, const Move& 
     return true;
 }
 
-bool LegalCore::ownKingInCheck(const EnginePosition& pos, Turn side)
+bool LegalCore::leavesOwnKingInCheck(const EnginePosition& pos, Turn side, const Move& m)
 {
     const Square king = pos.kingSq[turnIndex(side)];
     if (king == kInvalidSquare) {
         return false;
     }
-    return isSquareAttacked(pos, king, opponent(side));
+
+    Bitboard81 occAfter = pos.occupied;
+    occAfter.set(m.to);
+    if (m.kind == MoveKind::Drop) {
+        return isSquareAttacked(pos, king, opponent(side), occAfter, kInvalidSquare);
+    }
+
+    occAfter.clear(m.from);
+    const Square newKing = (m.piece == PieceKind::King) ? m.to : king;
+    return isSquareAttacked(pos, newKing, opponent(side), occAfter, m.to);
 }
 
-bool LegalCore::isLegalAfterDoUndo(EnginePosition& pos, Turn side, const Move& m)
+bool LegalCore::isPawnDropMate(const EnginePosition& pos, Turn side, Square pawnSq)
 {
-    UndoState undo;
-    if (!tryApplyLegalMove(pos, side, m, undo)) {
+    Move drop;
+    drop.kind = MoveKind::Drop;
+    drop.to = pawnSq;
+    drop.piece = PieceKind::Pawn;
+    if (!givesDirectPawnCheck(pos, side, drop)) {
         return false;
     }
-    pos.undoMove(undo, side);
+
+    const Turn opp = opponent(side);
+    const std::size_t oi = turnIndex(opp);
+    const Square oppKing = pos.kingSq[oi];
+
+    Bitboard81 occAfterDrop = pos.occupied;
+    occAfterDrop.set(pawnSq);
+
+    // 1. 相手玉以外の相手駒で打った歩を取れるか（ピンされていなければ可）
+    Bitboard81 defenders = attackersTo(pos, pawnSq, opp);
+    defenders.clear(oppKing);
+    while (defenders.any()) {
+        const Square from = defenders.popFirst();
+        Bitboard81 occAfterCap = occAfterDrop;
+        occAfterCap.clear(from);
+        if (!isSquareAttacked(pos, oppKing, side, occAfterCap, kInvalidSquare)) {
+            return false;
+        }
+    }
+
+    // 2. 相手玉が打った歩を取るか隣接マスへ逃げられるか
+    Bitboard81 kingTargets = kingStepTargets(oppKing) & ~pos.colorOcc[oi];
+    while (kingTargets.any()) {
+        const Square esc = kingTargets.popFirst();
+        Bitboard81 occAfterKing = occAfterDrop;
+        occAfterKing.clear(oppKing);
+        occAfterKing.set(esc);
+        if (!isSquareAttacked(pos, esc, side, occAfterKing, esc)) {
+            return false;
+        }
+    }
+
     return true;
-}
-
-bool LegalCore::isPawnDropMate(EnginePosition& pos, Turn side, const Move& m)
-{
-    if (m.kind != MoveKind::Drop || m.piece != PieceKind::Pawn) {
-        return false;
-    }
-
-    // doMoveした後の状態で呼ばれる想定
-    if (!givesDirectPawnCheck(pos, side, m)) {
-        return false;
-    }
-
-    // 歩の直接王手は合駒で防げないため、応手に駒打ちはなく、この判定は再帰しない。
-    return !hasAnyLegalMove(pos, opponent(side));
 }
 
 } // namespace fmv

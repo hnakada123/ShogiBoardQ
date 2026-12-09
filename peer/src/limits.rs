@@ -1,60 +1,43 @@
 //! 数と頻度の上限の小さな部品（相手ごとにも数える同時の処理の枠・接続元の2段の上限・トークンバケット）
 //!
-//! 届いた対局ストリームの最初のフレームを待つ枠（node/streams）、協力ノードが待ち合わせの要求を処理する枠
-//! （meet）、対局ストリームのフレームの頻度（game）、協力ノードが接続元ごとに数える要求の頻度（meetstore）、
-//! 接続元ごとの接続の数（behaviours・node/peerlinks）で使う。
+//! Copy 値型の `PrefixKey` と `Entry` API により 0 アロケーション・O(1) で数える。
 
+use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::time::Instant;
 
 use libp2p::PeerId;
 
-use crate::addr::SourceKey;
+use crate::addr::{PrefixKey, SourceKey};
 
-/// 接続元ごとの上限（2段。addr::SourceKey）。per_source は1つの接続元（strict）、per_prefix は同じアドレス帯（wide）
-/// から、いくつまで数に入れるか
+/// 接続元ごとの上限（2段。addr::SourceKey）
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TierLimits {
     pub per_source: usize,
     pub per_prefix: usize,
 }
 
-impl TierLimits {
-    /// 数えてある接続元（counted）に key をもう1つ足しても、どちらの段も上限の内か
-    pub fn admits<'a>(self, counted: impl IntoIterator<Item = &'a SourceKey>, key: &SourceKey) -> bool {
-        let mut same_source: usize = 0;
-        let mut same_prefix: usize = 0;
-        for k in counted {
-            if k.strict == key.strict {
-                same_source = same_source.saturating_add(1);
-            }
-            if k.wide == key.wide {
-                same_prefix = same_prefix.saturating_add(1);
-            }
+fn count_up(map: &mut HashMap<PrefixKey, usize>, key: PrefixKey) {
+    let entry = map.entry(key).or_insert(0);
+    *entry = entry.saturating_add(1);
+}
+
+fn count_down(map: &mut HashMap<PrefixKey, usize>, key: PrefixKey) {
+    if let Entry::Occupied(mut occ) = map.entry(key) {
+        let next = occ.get().saturating_sub(1);
+        if next == 0 {
+            occ.remove();
+        } else {
+            *occ.get_mut() = next;
         }
-        same_source < self.per_source && same_prefix < self.per_prefix
     }
 }
 
-fn count_up(map: &mut HashMap<Vec<u8>, usize>, key: &[u8]) {
-    let n = map.get(key).copied().unwrap_or(0).saturating_add(1);
-    map.insert(key.to_vec(), n);
-}
-
-fn count_down(map: &mut HashMap<Vec<u8>, usize>, key: &[u8]) {
-    let left = map.get(key).copied().unwrap_or(0).saturating_sub(1);
-    if left == 0 {
-        map.remove(key);
-    } else {
-        map.insert(key.to_vec(), left);
-    }
-}
-
-/// 接続元の2段ごとの数（数えたものが無くなった値は消す）
+/// 接続元の2段ごとの数（0 アロケーション・O(1) 判定。数が 0 になった項目は消す）
 #[derive(Default)]
 pub struct TierCounts {
-    per_source: HashMap<Vec<u8>, usize>,
-    per_prefix: HashMap<Vec<u8>, usize>,
+    per_source: HashMap<PrefixKey, usize>,
+    per_prefix: HashMap<PrefixKey, usize>,
 }
 
 impl TierCounts {
@@ -73,13 +56,13 @@ impl TierCounts {
     }
 
     pub fn up(&mut self, key: &SourceKey) {
-        count_up(&mut self.per_source, &key.strict);
-        count_up(&mut self.per_prefix, &key.wide);
+        count_up(&mut self.per_source, key.strict);
+        count_up(&mut self.per_prefix, key.wide);
     }
 
     pub fn down(&mut self, key: &SourceKey) {
-        count_down(&mut self.per_source, &key.strict);
-        count_down(&mut self.per_prefix, &key.wide);
+        count_down(&mut self.per_source, key.strict);
+        count_down(&mut self.per_prefix, key.wide);
     }
 }
 
@@ -130,17 +113,18 @@ impl PeerSlots {
     /// 使った枠を1つ戻す
     pub fn leave(&mut self, peer: &PeerId) {
         self.total = self.total.saturating_sub(1);
-        let left = self.per_peer.get(peer).copied().unwrap_or(0).saturating_sub(1);
-        if left == 0 {
-            self.per_peer.remove(peer);
-        } else {
-            self.per_peer.insert(*peer, left);
+        if let Entry::Occupied(mut occ) = self.per_peer.entry(*peer) {
+            let left = occ.get().saturating_sub(1);
+            if left == 0 {
+                occ.remove();
+            } else {
+                *occ.get_mut() = left;
+            }
         }
     }
 }
 
-/// 頻度の上限（トークンバケット。値はミリ単位のトークン）。rate は1秒あたりに戻る件数、burst は続けて使える件数
-/// （呼ぶたびに渡すので、途中で上限を変えられる）
+/// 頻度の上限（トークンバケット。値はミリ単位のトークン）
 pub struct TokenBucket {
     tokens_milli: u64,
     last: Instant,
@@ -175,7 +159,7 @@ impl TokenBucket {
         true
     }
 
-    /// 1件分が残っているか（戻すのは refill。いくつかのバケットから同時に使うときに、先に全部を確かめる）
+    /// 1件分が残っているか
     pub fn has_one(&self) -> bool {
         self.tokens_milli >= 1000
     }
@@ -185,7 +169,7 @@ impl TokenBucket {
         self.tokens_milli = self.tokens_milli.saturating_sub(1000);
     }
 
-    /// burst 件分まで戻っているか（戻っていれば、捨てて満杯から始め直しても同じ）
+    /// burst 件分まで戻っているか
     pub fn is_full(&self, burst: u64) -> bool {
         self.tokens_milli >= burst.saturating_mul(1000)
     }
@@ -207,7 +191,6 @@ mod tests {
         assert!(!slots.enter(&c, 3, 2));
         slots.leave(&a);
         assert!(slots.enter(&c, 3, 2));
-        // 使っていない枠を戻しても、数は負にならない
         let mut empty = PeerSlots::default();
         empty.leave(&a);
         assert!(empty.enter(&a, 1, 1));
@@ -216,14 +199,13 @@ mod tests {
 
     fn source(strict: &[u8], wide: &[u8]) -> SourceKey {
         SourceKey {
-            strict: strict.to_vec(),
-            wide: wide.to_vec(),
+            strict: PrefixKey::from_slice(strict),
+            wide: PrefixKey::from_slice(wide),
         }
     }
 
-    /// 2段の上限: 1つの接続元は per_source まで、同じアドレス帯は（接続元が違っても）per_prefix まで
     #[test]
-    fn tier_limits_count_both_tiers() {
+    fn tier_counts_track_both_tiers_in_o1() {
         let limits = TierLimits {
             per_source: 2,
             per_prefix: 3,
@@ -231,18 +213,19 @@ mod tests {
         let a = source(&[1, 2, 3, 4], &[1, 2, 3]);
         let b = source(&[1, 2, 3, 5], &[1, 2, 3]);
         let other = source(&[9, 9, 9, 9], &[9, 9, 9]);
-        let mut counted: Vec<SourceKey> = Vec::new();
-        for key in [&a, &a] {
-            assert!(limits.admits(&counted, key));
-            counted.push(key.clone());
+        let mut counts = TierCounts::default();
+        for _ in 0..2 {
+            assert!(counts.admits(&a, limits));
+            counts.up(&a);
         }
-        // 同じ接続元は2つまで
-        assert!(!limits.admits(&counted, &a));
-        // 同じアドレス帯の別の接続元は、帯の上限（3）まで
-        assert!(limits.admits(&counted, &b));
-        counted.push(b.clone());
-        assert!(!limits.admits(&counted, &b));
-        assert!(limits.admits(&counted, &other));
+        assert!(!counts.admits(&a, limits));
+        assert!(counts.admits(&b, limits));
+        counts.up(&b);
+        assert!(!counts.admits(&b, limits));
+        assert!(counts.admits(&other, limits));
+        counts.down(&a);
+        assert!(counts.admits(&a, limits));
+        assert!(counts.admits(&b, limits));
     }
 
     #[test]
@@ -259,14 +242,11 @@ mod tests {
         assert!(slots.enter(&a, 4, limits));
         assert!(!slots.enter(&a, 4, limits));
         assert!(slots.enter(&b, 4, limits));
-        // 同じアドレス帯は3つまで（b の接続元にはまだ空きがある）
         assert!(!slots.enter(&b, 4, limits));
         assert!(slots.enter(&c, 4, limits));
-        // 全体の上限
         assert!(!slots.enter(&source(&[7, 7, 7, 7], &[7, 7, 7]), 4, limits));
         slots.leave(&a);
         assert!(slots.enter(&b, 4, limits));
-        // 使っていない枠を戻しても、数は負にならない
         let mut empty = SourceSlots::default();
         empty.leave(&a);
         assert!(empty.enter(&a, 1, limits));
@@ -279,11 +259,9 @@ mod tests {
         let allowed = (0..20).filter(|_| bucket.take(t0, 5, 10)).count();
         assert_eq!(allowed, 10);
         assert!(!bucket.is_full(10));
-        // 1秒で rate 件分戻る
         let t1 = t0.checked_add(Duration::from_secs(1)).unwrap_or(t0);
         let allowed = (0..20).filter(|_| bucket.take(t1, 5, 10)).count();
         assert_eq!(allowed, 5);
-        // burst 件分より多くは戻らない
         let later = t0.checked_add(Duration::from_secs(60)).unwrap_or(t0);
         bucket.refill(later, 5, 10);
         assert!(bucket.is_full(10));

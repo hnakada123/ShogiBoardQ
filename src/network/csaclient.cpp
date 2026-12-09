@@ -237,8 +237,10 @@ bool CsaClient::executeWriteLine(const QString& line, bool emitErrorOnSocketFail
 bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
 {
     bool allWritesSucceeded = true;
+    bool abortedByWriteFailure = false;
     for (const auto& effect : effects) {
-        std::visit([this, &allWritesSucceeded](const auto& e) {
+        if (abortedByWriteFailure) break;
+        std::visit([this, &allWritesSucceeded, &abortedByWriteFailure](const auto& e) {
             using T = std::decay_t<decltype(e)>;
             if constexpr (std::is_same_v<T, CsaProtocolSession::ConnectTransport>) {
                 qCInfo(lcNetwork) << "Connecting to" << e.host << ":" << e.port;
@@ -255,6 +257,7 @@ bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
                     qCDebug(lcNetwork).noquote() << "Sent:" << e.display;
                 } else {
                     allWritesSucceeded = false;
+                    abortedByWriteFailure = true;
                     applyEffects(m_session.onWriteFailed(e.kind));
                 }
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendKeepAlive>) {

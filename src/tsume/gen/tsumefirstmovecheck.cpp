@@ -58,9 +58,11 @@ std::optional<TsumeFirstMoveCheck> TsumeFirstMoveCheck::begin(const QString& sfe
     for (const auto& move : pos.generate_checking_moves()) {
         const QString usi = QString::fromStdString(pos.move_to_usi(move));
         if (usi == pv.first()) continue;
-        shogi::Position child = pos;
-        child.do_move(move);
-        if (!child.has_legal_move()) {
+        shogi::MoveUndo undo;
+        pos.make_move(move, undo);
+        const bool immediateMate = !pos.has_legal_move();
+        pos.unmake_move(move, undo);
+        if (immediateMate) {
             // 別の即詰がある＝即座に初手余詰確定
             check.m_verdict = Verdict{false, usi};
             return check;
@@ -74,19 +76,21 @@ bool TsumeFirstMoveCheck::expandDefenses()
 {
     shogi::Position pos;
     if (!pos.set_sfen(m_sfen.toStdString(), true)
-        || !pos.apply_usi_move(m_altMoves.at(m_altMoveIndex).toStdString())) {
+        || !TsumePositionOps::tryApplyUsiMove(pos, m_altMoves.at(m_altMoveIndex))) {
         return false;
     }
     const auto legals = pos.generate_legal_moves();
     std::vector<std::pair<int, QString>> ordered;
     ordered.reserve(legals.size());
     for (const auto& def : legals) {
-        shogi::Position after = pos;
-        after.do_move(def);
+        const int prio = TsumePositionOps::defenseRefutationPriority(pos, def);
+        shogi::MoveUndo undo;
+        pos.make_move(def, undo);
         // 1手詰の応手は反駁にならないので外部に聞く必要がない
-        if (TsumePositionOps::hasImmediateMate(after)) continue;
-        ordered.push_back({TsumePositionOps::defenseRefutationPriority(pos, def),
-                           TsumePositionOps::toSfenMoveOne(after)});
+        const bool mateIn1 = TsumePositionOps::hasImmediateMate(pos);
+        const QString afterSfen = mateIn1 ? QString() : TsumePositionOps::toSfenMoveOne(pos);
+        pos.unmake_move(def, undo);
+        if (!mateIn1) ordered.push_back({prio, afterSfen});
     }
     std::stable_sort(ordered.begin(), ordered.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });

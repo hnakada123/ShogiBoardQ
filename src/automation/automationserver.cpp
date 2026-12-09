@@ -3,6 +3,7 @@
 
 #include "automationserver.h"
 #include "logcategories.h"
+#include "privatefileio.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -14,13 +15,8 @@
 #include <QLocalSocket>
 #include <QMetaObject>
 #include <QPointer>
-#include <QRandomGenerator>
-#include <QSaveFile>
 
 #ifndef Q_OS_WIN
-#include <cerrno>
-#include <cstdio>
-#include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -34,49 +30,6 @@ constexpr qint64 kMaxPendingWriteBytes = 16 * 1024 * 1024;
 constexpr qsizetype kCompactThreshold = 64 * 1024;
 
 #ifndef Q_OS_WIN
-/// 親ディレクトリから順に 0700 で作成し、既存時は所有者と他者書込禁止を確認する。
-bool mkdirPrivateRecursive(const QString& dirPath)
-{
-    const QString cleaned = QDir::cleanPath(dirPath);
-    if (cleaned.isEmpty()) return false;
-    const QByteArray native = QFile::encodeName(cleaned);
-    struct stat info {};
-    if (::lstat(native.constData(), &info) == 0) {
-        return S_ISDIR(info.st_mode);
-    }
-    const QString parent = QFileInfo(cleaned).path();
-    if (parent != cleaned && !parent.isEmpty()) {
-        if (!mkdirPrivateRecursive(parent)) return false;
-    }
-    if (::mkdir(native.constData(), 0700) == 0) return true;
-    if (errno == EEXIST) {
-        return ::lstat(native.constData(), &info) == 0 && S_ISDIR(info.st_mode);
-    }
-    return false;
-}
-
-/// ソケットのフォルダを用意する。無ければ所有者専用（0700）で作り、あれば自分の持ち物でほかの利用者が書けないことを確かめる
-/// （既にあるフォルダの権限は変えない。別の利用者が先に作ったフォルダでは、待ち受けを差し替えられる。セキュリティ監査 S10）
-bool preparePrivateDirectory(const QString& dirPath, QString* error)
-{
-    const QByteArray native = QFile::encodeName(dirPath);
-    struct stat info {};
-    if (::lstat(native.constData(), &info) != 0) {
-        if (!mkdirPrivateRecursive(dirPath) || ::lstat(native.constData(), &info) != 0) {
-            if (error) *error = QStringLiteral("Cannot create directory %1").arg(dirPath);
-            return false;
-        }
-    }
-    if (!S_ISDIR(info.st_mode) || info.st_uid != ::geteuid() || (info.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
-        if (error) {
-            *error = QStringLiteral("The socket directory %1 must be a directory owned by you that others cannot write to")
-                         .arg(dirPath);
-        }
-        return false;
-    }
-    return true;
-}
-
 bool verifyPeerOwner(QLocalSocket* socket)
 {
     const qintptr descriptor = socket->socketDescriptor();
@@ -157,7 +110,10 @@ bool AutomationServer::listen(const QString& socketPath, QString* error)
         }
         return false;
     }
-    if (!preparePrivateDirectory(QFileInfo(path).absolutePath(), error) || !removeStaleSocket(path, error)) return false;
+    if (!PrivateFileIO::preparePrivateDirectory(QFileInfo(path).absolutePath(), error)
+        || !removeStaleSocket(path, error)) {
+        return false;
+    }
 #endif
     if (!m_server->listen(path)) {
         if (error) *error = QStringLiteral("Cannot listen on %1: %2").arg(path, m_server->errorString());
@@ -190,103 +146,19 @@ void AutomationServer::writeEndpointFile()
     info[QStringLiteral("version")] = QCoreApplication::applicationVersion();
     const QByteArray payload = QJsonDocument(info).toJson(QJsonDocument::Compact);
     const QString targetPath = AutomationEndpoint::endpointFilePath();
-#ifndef Q_OS_WIN
-    QString dirError;
-    if (!preparePrivateDirectory(QFileInfo(targetPath).absolutePath(), &dirError)) {
-        qCWarning(lcApp) << "automation: cannot prepare endpoint directory:" << dirError;
-        return;
+    QString error;
+    if (!PrivateFileIO::writeAtomic(targetPath, payload, &error)) {
+        qCWarning(lcApp) << "automation: cannot write endpoint file:" << error;
     }
-    const QByteArray targetNative = QFile::encodeName(targetPath);
-    QByteArray tmpNative;
-    int fd = -1;
-    for (int attempt = 0; attempt < 8; ++attempt) {
-        const QString tmpPath = QStringLiteral("%1.tmp.%2.%3")
-                                    .arg(targetPath)
-                                    .arg(QCoreApplication::applicationPid())
-                                    .arg(QRandomGenerator::global()->generate());
-        tmpNative = QFile::encodeName(tmpPath);
-        fd = ::open(tmpNative.constData(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
-        if (fd >= 0 || errno != EEXIST) break;
-    }
-    if (fd < 0) {
-        qCWarning(lcApp) << "automation: cannot create endpoint temp file for" << targetPath;
-        return;
-    }
-    qsizetype written = 0;
-    while (written < payload.size()) {
-        const ssize_t n = ::write(fd, payload.constData() + written,
-                                  static_cast<size_t>(payload.size() - written));
-        if (n < 0) {
-            if (errno == EINTR) continue;
-            ::close(fd);
-            ::unlink(tmpNative.constData());
-            qCWarning(lcApp) << "automation: failed writing endpoint file" << targetPath;
-            return;
-        }
-        written += static_cast<qsizetype>(n);
-    }
-    ::close(fd);
-    if (::rename(tmpNative.constData(), targetNative.constData()) != 0) {
-        ::unlink(tmpNative.constData());
-        qCWarning(lcApp) << "automation: cannot replace endpoint file" << targetPath;
-    }
-#else
-    if (QFileInfo(targetPath).isSymLink()) {
-        qCWarning(lcApp) << "automation: refusing to write endpoint symlink" << targetPath;
-        return;
-    }
-    QDir().mkpath(QFileInfo(targetPath).absolutePath());
-    QSaveFile file(targetPath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        qCWarning(lcApp) << "automation: cannot write endpoint file" << targetPath;
-        return;
-    }
-    file.write(payload);
-    if (!file.commit()) {
-        qCWarning(lcApp) << "automation: cannot commit endpoint file" << targetPath;
-        return;
-    }
-    QFile::setPermissions(targetPath, QFile::ReadOwner | QFile::WriteOwner);
-#endif
 }
 
 void AutomationServer::removeEndpointFile()
 {
     // 後から起動したほかのアプリの情報は消さない
     const QString targetPath = AutomationEndpoint::endpointFilePath();
-    QByteArray content;
-#ifndef Q_OS_WIN
-    const QByteArray native = QFile::encodeName(targetPath);
-    const int fd = ::open(native.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0) return;
-    struct stat st {};
-    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > 4096) {
-        ::close(fd);
-        return;
-    }
-    content.resize(static_cast<qsizetype>(st.st_size));
-    qsizetype total = 0;
-    while (total < content.size()) {
-        const ssize_t n = ::read(fd, content.data() + total,
-                                 static_cast<size_t>(content.size() - total));
-        if (n < 0) {
-            if (errno == EINTR) continue;
-            ::close(fd);
-            return;
-        }
-        if (n == 0) break;
-        total += static_cast<qsizetype>(n);
-    }
-    ::close(fd);
-    content.truncate(total);
-#else
-    if (QFileInfo(targetPath).isSymLink()) return;
-    QFile file(targetPath);
-    if (!file.open(QIODevice::ReadOnly)) return;
-    content = file.read(4096);
-    file.close();
-#endif
-    const QJsonObject info = QJsonDocument::fromJson(content).object();
+    const std::optional<QByteArray> content = PrivateFileIO::readSmallRegularFile(targetPath, 4096);
+    if (!content) return;
+    const QJsonObject info = QJsonDocument::fromJson(*content).object();
     if (info.value(QStringLiteral("pid")).toInteger() != QCoreApplication::applicationPid()) return;
     QFile::remove(targetPath);
 }

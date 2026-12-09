@@ -103,14 +103,15 @@ KifuParseOutcome UsiToSfenConverter::parse(QStringView text, const ParseOptions&
         }
         const int ply = builder.nextPly();
         const std::optional<UsiMove> move = UsiMove::parse(token);
-        if (!move || !builder.addMove(*move)) {
+        if (!move) {
             if (report.isCanceled()) return outcome;
-            report.rejectMove(ply, move ? builder.cannotRestore(QStringLiteral("USI"), ply)
-                                        : QStringLiteral("USI: Invalid USI move %1: %2").arg(ply).arg(token));
+            report.rejectMove(ply, QStringLiteral("USI: Invalid USI move %1: %2").arg(ply).arg(token));
             builder.stop();
             break;
         }
-        builder.warnIrregularity(report, QStringLiteral("USI"), ply);
+        const auto applied = builder.tryAddMove(report, QStringLiteral("USI"), *move);
+        if (applied == KifLineBuilder::MoveApplyOutcome::Aborted && report.isCanceled()) return outcome;
+        if (applied != KifLineBuilder::MoveApplyOutcome::Applied) break;
     }
     outcome.warning = report.warnings();
     if (report.isCanceled() || report.failed()) return outcome;

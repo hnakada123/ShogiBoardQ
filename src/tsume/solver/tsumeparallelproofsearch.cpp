@@ -3,34 +3,22 @@
 
 #include "tsumeparallelproofsearch.h"
 
-#include <QCoreApplication>
+#include "tsumecomputescheduler.h"
+
 #include <QThread>
 
 #include <algorithm>
 #include <array>
-#include <chrono>
+#include <utility>
 
 namespace {
 
-constexpr int kBusyWaitMs = 15;
 constexpr std::uint32_t kDefaultMinShareWork = 16;
 constexpr std::uint64_t kDefaultSyncIntervalMask = 511;
 constexpr int kDefaultPigouDepthLimit = 12;
 constexpr std::uint32_t kDefaultPigouMult = 2;
 constexpr std::uint32_t kDefaultPigouAdd = 4;
-
-std::mutex s_sharedPoolMutex;
-std::shared_ptr<TsumeParallelProofSearch> s_sharedPool;
-
-void cleanupSharedParallelPool()
-{
-    std::shared_ptr<TsumeParallelProofSearch> old;
-    {
-        std::lock_guard<std::mutex> lock(s_sharedPoolMutex);
-        old = std::move(s_sharedPool);
-    }
-    if (old) old->requestAbort();
-}
+constexpr std::size_t kMaxFallbackCache = 2;
 
 bool isDecisive(const TsumeProofNumberSearch::Result& res, bool wantLine)
 {
@@ -52,14 +40,7 @@ int TsumeParallelProofSearch::defaultThreadCount()
 
 std::shared_ptr<TsumeParallelProofSearch> TsumeParallelProofSearch::acquireSharedPool()
 {
-    std::lock_guard<std::mutex> lock(s_sharedPoolMutex);
-    if (!s_sharedPool) {
-        s_sharedPool = std::make_shared<TsumeParallelProofSearch>(defaultThreadCount());
-        if (QCoreApplication::instance()) {
-            qAddPostRoutine(cleanupSharedParallelPool);
-        }
-    }
-    return s_sharedPool;
+    return TsumeComputeScheduler::shared()->proofPool();
 }
 
 TsumeParallelProofSearch::TsumeParallelProofSearch(int threads)
@@ -147,13 +128,30 @@ TsumeParallelProofSearch::Result TsumeParallelProofSearch::solveLine(
     return runSearch(position, attacker, maxPlies, timeLimitMs, stop, alsoStop, true);
 }
 
-TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSingleFallback(
+TsumeParallelProofSearch::Result TsumeParallelProofSearch::runPooledSingle(
     const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
-    const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine) const
+    const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine)
 {
-    TsumeProofNumberSearch single;
-    return wantLine ? single.solveLine(position, attacker, maxPlies, timeLimitMs, stop, alsoStop)
-                    : single.solve(position, attacker, maxPlies, timeLimitMs, stop, alsoStop);
+    std::unique_ptr<TsumeProofNumberSearch> solver;
+    {
+        std::lock_guard<std::mutex> lock(m_fallbackMutex);
+        if (!m_fallbackIdle.empty()) {
+            solver = std::move(m_fallbackIdle.back());
+            m_fallbackIdle.pop_back();
+        }
+    }
+    if (!solver) solver = std::make_unique<TsumeProofNumberSearch>();
+
+    const TsumeProof::StopGroup stops{{{&m_abortedPermanently, &stop, alsoStop}}};
+    const Result result = solver->solveWithStops(position, attacker, maxPlies, timeLimitMs, stops, wantLine);
+
+    {
+        std::lock_guard<std::mutex> lock(m_fallbackMutex);
+        if (m_fallbackIdle.size() < kMaxFallbackCache) {
+            m_fallbackIdle.push_back(std::move(solver));
+        }
+    }
+    return result;
 }
 
 TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSearch(
@@ -161,12 +159,12 @@ TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSearch(
     const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine)
 {
     if (m_threadCount <= 1) {
-        return runSingleFallback(position, attacker, maxPlies, timeLimitMs, stop, alsoStop, wantLine);
+        return runPooledSingle(position, attacker, maxPlies, timeLimitMs, stop, alsoStop, wantLine);
     }
-    std::unique_lock<std::timed_mutex> busyLock(m_busyMutex, std::chrono::milliseconds(kBusyWaitMs));
+    std::unique_lock<std::mutex> busyLock(m_busyMutex, std::try_to_lock);
     if (!busyLock.owns_lock()) {
-        // 別の重い探索が共有プールを使用中なら、競合待機やコア過負荷を避けて単スレッドへフォールバックする
-        return runSingleFallback(position, attacker, maxPlies, timeLimitMs, stop, alsoStop, wantLine);
+        // 別の重い探索が常駐並列プールを使用中なら、再利用単一ソルバスロットで即座に処理する
+        return runPooledSingle(position, attacker, maxPlies, timeLimitMs, stop, alsoStop, wantLine);
     }
     if (m_abortedPermanently.load(std::memory_order_acquire)
         || stop.load(std::memory_order_relaxed)
@@ -193,6 +191,7 @@ TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSearch(
     m_jobTimeLimitMs = timeLimitMs;
     m_jobWantLine = wantLine;
     m_jobStop = &stop;
+    m_jobAlsoStop = alsoStop;
 
     {
         std::lock_guard<std::mutex> lock(m_syncMutex);
@@ -203,17 +202,7 @@ TsumeParallelProofSearch::Result TsumeParallelProofSearch::runSearch(
 
     {
         std::unique_lock<std::mutex> lock(m_syncMutex);
-        if (alsoStop == nullptr) {
-            m_cvDone.wait(lock, [this]() { return m_activeWorkers == 0; });
-        } else {
-            while (m_activeWorkers > 0) {
-                if (alsoStop->load(std::memory_order_relaxed)) {
-                    m_localStop.store(true, std::memory_order_release);
-                }
-                m_cvDone.wait_for(lock, std::chrono::milliseconds(2),
-                                  [this]() { return m_activeWorkers == 0; });
-            }
-        }
+        m_cvDone.wait(lock, [this]() { return m_activeWorkers == 0; });
     }
 
     const bool externallyStopped = stop.load(std::memory_order_relaxed)
@@ -266,11 +255,9 @@ void TsumeParallelProofSearch::workerLoop(int workerIndex)
             seenEpoch = m_epoch;
             if (m_shutdown) return;
         }
-        const Result res = m_jobWantLine
-            ? m_solvers[idx].solveLine(m_jobPos, m_jobAttacker, m_jobMaxPlies, m_jobTimeLimitMs,
-                                       m_localStop, m_jobStop)
-            : m_solvers[idx].solve(m_jobPos, m_jobAttacker, m_jobMaxPlies, m_jobTimeLimitMs,
-                                   m_localStop, m_jobStop);
+        const TsumeProof::StopGroup stops{{{&m_localStop, m_jobStop, m_jobAlsoStop}}};
+        const Result res = m_solvers[idx].solveWithStops(
+            m_jobPos, m_jobAttacker, m_jobMaxPlies, m_jobTimeLimitMs, stops, m_jobWantLine);
         m_results[idx] = res;
         if (isDecisive(res, m_jobWantLine)) {
             int expected = -1;

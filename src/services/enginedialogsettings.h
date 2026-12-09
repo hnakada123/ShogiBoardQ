@@ -13,20 +13,19 @@
 namespace EngineDialogSettings {
 
 /// エンジン設定ダイアログのフォントサイズ（デフォルト: 12）
-inline const Setting<int> engineSettingsFontSize{"FontSize/engineSettings", 12};
+inline constexpr SettingKey<int> engineSettingsFontSize{"FontSize/engineSettings", 12};
 
 /// エンジン設定ダイアログのウィンドウサイズ（デフォルト: 800x800）
-inline const Setting<QSize> engineSettingsDialogSize{"EngineSettings/dialogSize", QSize(800, 800)};
+inline constexpr SettingKey<QSize> engineSettingsDialogSize{"EngineSettings/dialogSize", QSize(800, 800)};
 
 /// エンジン設定ダイアログのおすすめ用途プリセット（"balanced" / "performance" / "light"）
-inline const Setting<QString> engineResourceProfile{"EngineSettings/resourceProfile",
-                                                    QStringLiteral("balanced")};
+inline constexpr SettingKey<QString> engineResourceProfile{"EngineSettings/resourceProfile", "balanced"};
 
 /// エンジン登録ダイアログのフォントサイズ（デフォルト: 12）
-inline const Setting<int> engineRegistrationFontSize{"FontSize/engineRegistration", 12};
+inline constexpr SettingKey<int> engineRegistrationFontSize{"FontSize/engineRegistration", 12};
 
 /// エンジン登録ダイアログのウィンドウサイズ（デフォルト: 880x620）
-inline const Setting<QSize> engineRegistrationDialogSize{"EngineRegistration/dialogSize", QSize(880, 620)};
+inline constexpr SettingKey<QSize> engineRegistrationDialogSize{"EngineRegistration/dialogSize", QSize(880, 620)};
 
 } // namespace EngineDialogSettings
 

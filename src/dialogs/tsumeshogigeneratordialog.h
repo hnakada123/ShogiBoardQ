@@ -6,6 +6,7 @@
 
 #include "engineselectionsettings.h"
 #include "settingsformbinding.h"
+#include "tsumegeneratorresultsmodel.h"
 #include "tsumegeneratorrunner.h"
 
 #include "appdialog.h"
@@ -19,7 +20,6 @@ class QScrollArea;
 class QTableView;
 class QToolButton;
 class QVBoxLayout;
-class TsumeGeneratorResultsModel;
 class TsumeshogiGeneratorSettingsPanel;
 
 /**
@@ -35,10 +35,7 @@ class TsumeshogiGeneratorDialog : public AppDialog
 
 public:
     /// 採択した局面（結果の表の行と同じ順。保存・コピー・盤の表示はここから読む）
-    struct Result {
-        QString sfen;
-        QStringList pv;
-    };
+    using Result = TsumeGeneratorResult;
 
     explicit TsumeshogiGeneratorDialog(QWidget* parent = nullptr);
     ~TsumeshogiGeneratorDialog() override;
@@ -50,21 +47,10 @@ protected:
 private slots:
     void onStartClicked();
     void onStopClicked();
-    void onPositionFound(const QString& sfen, const QStringList& pv);
-    void onProgressUpdated(int tried, int found, qint64 elapsedMs);
-    void onGeneratorFinished();
+    void onPositionFound(const TsumeGenerationFound& found);
+    void onProgressUpdated(const TsumeGenerationProgress& progress);
+    void onRunnerFinished(bool stopped);
     void onGeneratorError(const QString& message);
-    void onSearchPhaseStarted();
-    void onTrimmingProgress(int candidate, int total);
-    void onVerificationProgress(int queries);
-    void onVerificationStatsUpdated(int rejected, int inconclusive);
-    void onRetroPositionFound(const QString& sfen, const QStringList& pv, int removedPieces, int verifyQueries);
-    void onRetroProgressUpdated(const TsumeRetrogradeGenerator::Progress& progress);
-    void onRetroCheckpointSaved(const QString& path);
-    void onRetroFinished(bool stopped);
-    void onSplicePositionFound(const QString& sfen, const QStringList& pv, int removedPieces, int verifyQueries);
-    void onSpliceProgressUpdated(const TsumeSpliceRunner::Stats& stats);
-    void onSpliceFinished(bool stopped);
     void onSettingsHeightChanged();
     void onSaveToFile();
     void onCopySelected();
@@ -108,6 +94,9 @@ private:
     void startSplice();
     void appendResultRow(const QString& sfen, const QStringList& pv);
     void appendRestoredResults(const QList<TsumeRetrogradeGenerator::FoundPosition>& restored);
+    void applyRandomProgress(const TsumeRandomProgress& progress);
+    void applyRetroProgress(const TsumeRetrogradeGenerator::Progress& progress);
+    void applySpliceProgress(const TsumeSpliceRunner::Stats& stats);
     void setRunState(RunState state);
     bool isRunning() const { return m_state == RunState::Running || m_state == RunState::Stopping; }
     void setStatusText(const QString& status);

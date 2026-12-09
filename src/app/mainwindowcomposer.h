@@ -2,35 +2,35 @@
 #define MAINWINDOWCOMPOSER_H
 
 /// @file mainwindowcomposer.h
-/// @brief MainWindow の部品を依存順に組み立てる合成ルート
+/// @brief MainWindow の 6 モジュールを依存順に組み立てる合成ルート
 
 #include <QObject>
 #include <functional>
+#include <memory>
 
+#include "analysismodule.h"
 #include "appactivitystate.h"
-#include "mainwindowcomponents.h"
+#include "boardmodule.h"
+#include "josekimodule.h"
+#include "matchmodule.h"
 #include "pendingdocumenteditors.h"
+#include "recordmodule.h"
+#include "shellmodule.h"
 
+class EngineSlots;
 class QMainWindow;
 class QString;
+
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 /**
- * @brief 部品の生成・依存の注入・起動時の初期表示を一か所で行う
+ * @brief 6 つのドメインモジュール（Record / Board / Match / Analysis / Joseki / Shell）を組み立てる合成ルート
  *
- * 部品は compose() で全部作る。遅延生成も、作られていない部品を後から探すゲッターもない。
- * 部品は依存する部品が先にできている順に作り、依存はコンストラクタの Deps で渡す
- * （作った後に set* で注入しない）。部品どうしのシグナルは全部作ってからつなぐ。
- * 動作状態は AppActivityState に1つだけ置き、部品はそこへのポインタを受け取る（変えるのは begin で
- * リースを受け取った部品だけ）。
- *
- * 実装は次のファイルに分けている:
- * - mainwindowcomposer.cpp            起動・終了の手順、初期表示、終了確認
- * - mainwindowcomposer_create.cpp     部品の生成（棋譜とモデル → 盤 → 画面部品 → 司令塔 → 表示とドック → セッション → 操作）
- * - mainwindowcomposer_wire.cpp       部品どうしのシグナル接続
- * - mainwindowcomposer_automation.cpp 自動化 API（--automation）
+ * 各モジュールは自身のサブシステム部品を std::unique_ptr で所有し、内部配線・メニュー配線を自己完結させる。
+ * MainWindowComposer は宣言順（構築順）の逆順（LIFO）でモジュールを破棄することで、
+ * ダミー QObject 親に頼らずコンパイル時に破棄順序を保証する。
  */
 class MainWindowComposer : public QObject
 {
@@ -54,42 +54,45 @@ public:
 
     AppActivityState& activity() { return m_activity; }
     const AppActivityState& activity() const { return m_activity; }
-    MainWindowComponents& parts() { return m_c; }
-    const MainWindowComponents& parts() const { return m_c; }
+
+    RecordModule& record() { return *m_record; }
+    const RecordModule& record() const { return *m_record; }
+    BoardModule& board() { return *m_board; }
+    const BoardModule& board() const { return *m_board; }
+    MatchModule& match() { return *m_match; }
+    const MatchModule& match() const { return *m_match; }
+    AnalysisModule& analysis() { return *m_analysis; }
+    const AnalysisModule& analysis() const { return *m_analysis; }
+    JosekiModule& joseki() { return *m_joseki; }
+    const JosekiModule& joseki() const { return *m_joseki; }
+    ShellModule& shell() { return *m_shell; }
+    const ShellModule& shell() const { return *m_shell; }
 
 private:
-    // ===== 生成（mainwindowcomposer_create.cpp） =====
-    void createRecordAndModels();
-    void createBoard();
-    void createPanels();
-    void createMatchAndAnalysis();
-    void createPresentersAndDocks();
-    void createDocks();
-    void createSessions();
-    void createControllers();
-
-    // ===== シグナル接続（mainwindowcomposer_wire.cpp） =====
-    void connectRecord();
-    void connectBoard();
-    void connectGame();
-    void connectAnalysisAndUi();
-
-    /// 盤・棋譜欄・対局者名の初期表示と、保存したウィンドウの大きさ・ドックの配置の復元
-    void finalizeUi();
+    /// 6 モジュール本体とドックを生成する
+    void buildModules();
+    /// 各モジュールの UI コントローラと内部・メニュー配線を仕上げる
+    void finishModuleSetup();
+    /// モジュール間をまたぐシグナル接続のみを記述する
+    void wireCrossModule();
 
     QMainWindow& m_window;
     Ui::MainWindow& m_ui;
     std::function<void()> m_quitWithoutConfirmation;
+
+    // 共有基盤（最も長く生存し、全モジュール破棄後に解放される）
     AppActivityState m_activity;
     PendingDocumentEditors m_pendingEditors;
-    MainWindowComponents m_c;
-    // 共有基盤（m_activity・operationPolicy・gameChannels・sessionReset）を参照する非 QWidget 部品の所有親。
-    // QObject::deleteChildren は生成順（FIFO）で子を破棄するため、依存の低い層から高い層へメンバを分け、
-    // 宣言の逆順（LIFO）で上位コントローラ → プレゼンタ → 司令塔 → 土台 → 共有基盤の順に破棄させる
-    QObject m_ownedCoreControllers;
-    QObject m_ownedCoordinators;
-    QObject m_ownedPresenters;
-    QObject m_ownedUiControllers;
+    std::unique_ptr<EngineSlots> m_engines;
+
+    // 6 ドメインモジュール（構築順 = 依存の低い順、破棄順 = 逆順 LIFO: Shell -> Joseki -> Analysis -> Match -> Board -> Record）
+    std::unique_ptr<RecordModule> m_record;
+    std::unique_ptr<BoardModule> m_board;
+    std::unique_ptr<MatchModule> m_match;
+    std::unique_ptr<AnalysisModule> m_analysis;
+    std::unique_ptr<JosekiModule> m_joseki;
+    std::unique_ptr<ShellModule> m_shell;
+
     bool m_shutdownDone = false;
 };
 

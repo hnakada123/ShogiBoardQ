@@ -83,6 +83,8 @@ void UsiLogPanel::setModels(EngineStatusModel* log1, EngineStatusModel* log2)
     if (m_log1) {
         connect(m_log1, &EngineStatusModel::logLineAppended,
                 this, &UsiLogPanel::onLog1Line, Qt::UniqueConnection);
+        connect(m_log1, &EngineStatusModel::logLinesAppended,
+                this, &UsiLogPanel::onLog1Lines, Qt::UniqueConnection);
         connect(m_log1, &EngineStatusModel::engineNameChanged,
                 this, &UsiLogPanel::onEngine1NameChanged, Qt::UniqueConnection);
         onEngine1NameChanged();
@@ -90,6 +92,8 @@ void UsiLogPanel::setModels(EngineStatusModel* log1, EngineStatusModel* log2)
     if (m_log2) {
         connect(m_log2, &EngineStatusModel::logLineAppended,
                 this, &UsiLogPanel::onLog2Line, Qt::UniqueConnection);
+        connect(m_log2, &EngineStatusModel::logLinesAppended,
+                this, &UsiLogPanel::onLog2Lines, Qt::UniqueConnection);
         connect(m_log2, &EngineStatusModel::engineNameChanged,
                 this, &UsiLogPanel::onEngine2NameChanged, Qt::UniqueConnection);
         onEngine2NameChanged();
@@ -133,6 +137,16 @@ void UsiLogPanel::onLog1Line(const QString& line)
 void UsiLogPanel::onLog2Line(const QString& line)
 {
     appendLine(line, kEngine2Color);
+}
+
+void UsiLogPanel::onLog1Lines(const QStringList& lines)
+{
+    appendLines(lines, kEngine1Color);
+}
+
+void UsiLogPanel::onLog2Lines(const QStringList& lines)
+{
+    appendLines(lines, kEngine2Color);
 }
 
 void UsiLogPanel::onTargetChanged(int index)

@@ -1,6 +1,7 @@
 /// @file tst_kifu_analysis_panel.cpp
 /// @brief 棋譜解析の結果ドック（まとめ・絞り込み・選んだ手の説明・列幅の引き継ぎ）のテスト
 
+#include <QAbstractProxyModel>
 #include <QTest>
 #include <QLabel>
 #include <QPushButton>
@@ -64,9 +65,22 @@ public:
 QList<int> visibleRows(const AnalysisResultsPanel& panel)
 {
     QList<int> rows;
-    for (int row = 0; row < panel.view()->model()->rowCount(); ++row)
-        if (!panel.view()->isRowHidden(row)) rows.append(row);
+    QAbstractItemModel* model = panel.view()->model();
+    const auto* proxy = qobject_cast<const QAbstractProxyModel*>(model);
+    for (int row = 0; row < model->rowCount(); ++row) {
+        if (panel.view()->isRowHidden(row)) continue;
+        rows.append(proxy ? proxy->mapToSource(proxy->index(row, 0)).row() : row);
+    }
     return rows;
+}
+
+QModelIndex viewIndexForSourceRow(const AnalysisResultsPanel& panel, int sourceRow, int column = 0)
+{
+    QAbstractItemModel* model = panel.view()->model();
+    if (const auto* proxy = qobject_cast<const QAbstractProxyModel*>(model)) {
+        return proxy->mapFromSource(proxy->sourceModel()->index(sourceRow, column));
+    }
+    return model->index(sourceRow, column);
 }
 } // namespace
 
@@ -166,11 +180,11 @@ private slots:
         KifuAnalysisFilter blackOnly;
         blackOnly.side = KifuAnalysisFilter::Side::Black;
         panel.setFilter(blackOnly);
-        QVERIFY(panel.view()->isRowHidden(2));
+        QVERIFY(!viewIndexForSourceRow(panel, 2).isValid());
         QSignalSpy selected(&panel, &AnalysisResultsPanel::rowSelected);
         item->click();
         QVERIFY(panel.filter().isAll());
-        QVERIFY(!panel.view()->isRowHidden(2));
+        QVERIFY(viewIndexForSourceRow(panel, 2).isValid());
         QCOMPARE(panel.view()->currentIndex().row(), 2);
         QCOMPARE(selected.count(), 1);
         QCOMPARE(selected.constFirst().constFirst().toInt(), 2);
@@ -188,7 +202,7 @@ private slots:
         auto* detail = panel.findChild<KifuAnalysisDetailView*>();
         QVERIFY(detail);
 
-        panel.view()->selectionModel()->setCurrentIndex(f.model.index(2, 0),
+        panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 2),
                                                         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         QCOMPARE(detail->row(), 2);
         QCOMPARE(panel.findChild<QLabel*>(QStringLiteral("analysisDetailHeading"))->text(), QStringLiteral("2手目・後手の手"));
@@ -217,7 +231,7 @@ private slots:
         QCOMPARE(boards.at(1).constFirst().toInt(), 2);
 
         // 最善手と同じ手は、最善の進行の代わりに「同じ」と書く
-        panel.view()->selectionModel()->setCurrentIndex(f.model.index(3, 0),
+        panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 3),
                                                         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         QVERIFY(!panel.findChild<QFrame*>(QStringLiteral("analysisDetailBest"))->isVisible());
         QVERIFY(panel.findChild<QLabel*>(QStringLiteral("analysisDetailBestNote"))->text().contains(QStringLiteral("同じ")));
@@ -237,7 +251,7 @@ private slots:
         panel.resize(1200, 700);
         panel.show();
         QVERIFY(QTest::qWaitForWindowExposed(&panel));
-        panel.view()->selectionModel()->setCurrentIndex(f.model.index(2, 0),
+        panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 2),
                                                         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         auto* splitter = panel.findChild<QSplitter*>(QStringLiteral("analysisResultsSplitter"));
         QVERIFY(splitter);
@@ -258,7 +272,7 @@ private slots:
         panel.resize(1200, 900);
         panel.show();
         QVERIFY(QTest::qWaitForWindowExposed(&panel));
-        panel.view()->selectionModel()->setCurrentIndex(f.model.index(2, 0),
+        panel.view()->selectionModel()->setCurrentIndex(viewIndexForSourceRow(panel, 2),
                                                         QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         auto* splitter = panel.findChild<QSplitter*>(QStringLiteral("analysisResultsSplitter"));
         QVERIFY(splitter);

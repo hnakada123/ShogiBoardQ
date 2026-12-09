@@ -10,7 +10,9 @@
 #include <QProcess>
 #include <QString>
 
+#include <functional>
 #include <memory>
+#include <variant>
 
 #include "peerconfinement.h"
 #include "peeripc.h"
@@ -46,6 +48,9 @@ public:
     };
     Q_ENUM(Failure)
 
+    using ReplyCallback = std::function<void(const PeerIpc::Reply&)>;
+    using ErrorCallback = std::function<void(const QString& errorCode)>;
+
     explicit PeerProcess(QObject* parent = nullptr);
     ~PeerProcess() override;
 
@@ -67,8 +72,25 @@ public:
     /// 待つ（通信プロセスは親の終了で止まるので、待たないと相手に中断が届かない。ふだんは待たずに非同期で止める）
     void waitForExit(int msecs);
 
-    /// 要求を送る（Ready のときだけ。0 は送れなかった）。結果は replied・requestFailed
-    quint64 request(const PeerIpc::Request& request);
+    /// 要求を送る（Ready のときだけ。0 は送れなかった）。コールバック指定時はそこへ返し、未指定時は replied・requestFailed
+    quint64 request(const PeerIpc::Request& request, ReplyCallback onReply = {}, ErrorCallback onError = {});
+
+    /// 期待する応答型 ExpectedReply を型安全に取り出してコールバックへ渡す要求ヘルパ
+    template <typename ExpectedReply>
+    quint64 requestTyped(const PeerIpc::Request& req,
+                         std::function<void(const ExpectedReply&)> onReply,
+                         ErrorCallback onError = {})
+    {
+        return request(
+            req,
+            [cb = std::move(onReply)](const PeerIpc::Reply& reply) {
+                if (const auto* typed = std::get_if<ExpectedReply>(&reply); typed && cb) cb(*typed);
+            },
+            std::move(onError));
+    }
+
+    /// 未完了要求に紐付けたコールバックをすべて解除する（停止・世代切替時に古いコールバックを呼ばない）
+    void clearCallbacks();
 
 signals:
     void ready();
@@ -91,8 +113,14 @@ private slots:
     void onStopTimeout();
 
 private:
+    struct PendingRequest {
+        PeerIpc::Method method = PeerIpc::Method::Hello;
+        ReplyCallback onReply;
+        ErrorCallback onError;
+    };
+
     void drainStdout();
-    quint64 send(const PeerIpc::Request& request);
+    quint64 send(const PeerIpc::Request& request, ReplyCallback onReply = {}, ErrorCallback onError = {});
     void handleMessage(const QByteArray& json);
     void fail(Failure failure, const QString& detail);
     void resetProcess();
@@ -105,7 +133,7 @@ private:
     quint64 m_generation = 0;
     quint64 m_nextRequestId = 1;
     quint64 m_helloRequestId = 0;
-    QHash<quint64, PeerIpc::Method> m_pending;   ///< 応答を待つ要求の番号とメソッド
+    QHash<quint64, PendingRequest> m_pending;   ///< 応答を待つ要求の番号とメソッド・コールバック
     QByteArray m_buffer;
     qsizetype m_bufferOffset = 0;
     bool m_drainScheduled = false;

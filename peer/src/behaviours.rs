@@ -16,8 +16,8 @@ use libp2p::swarm::{
 use libp2p::{Multiaddr, PeerId};
 use sbq_protocol::network::Profile;
 
-use crate::addr::{self, SourceKey};
-use crate::limits::TierLimits;
+use crate::addr::{self, AddrPolicy, SourceKey};
+use crate::limits::{TierCounts, TierLimits};
 use crate::meet::{MeetService, MeetSourceGuard};
 
 /// 到達性の確認（AutoNAT v2）のクライアント。確かめてもらう自分のアドレスの候補を、インターネット上の直接の
@@ -128,6 +128,7 @@ pub struct PendingPerSource {
     limits: TierLimits,
     profile: Profile,
     pending: HashMap<ConnectionId, SourceKey>,
+    counts: TierCounts,
 }
 
 /// 数えておく確立前の接続の上限（全体の上限より十分大きい。知らせが届かずに残ったものを溜め続けない）
@@ -139,15 +140,25 @@ impl PendingPerSource {
             limits,
             profile,
             pending: HashMap::new(),
+            counts: TierCounts::default(),
         }
     }
 
     fn admit(&mut self, connection_id: ConnectionId, key: SourceKey) -> bool {
-        if !self.limits.admits(self.pending.values(), &key) || self.pending.len() >= MAX_TRACKED {
+        if !self.counts.admits(&key, self.limits) || self.pending.len() >= MAX_TRACKED {
             return false;
         }
-        self.pending.insert(connection_id, key);
+        if let Some(prev) = self.pending.insert(connection_id, key) {
+            self.counts.down(&prev);
+        }
+        self.counts.up(&key);
         true
+    }
+
+    fn release(&mut self, connection_id: &ConnectionId) {
+        if let Some(key) = self.pending.remove(connection_id) {
+            self.counts.down(&key);
+        }
     }
 }
 
@@ -179,7 +190,7 @@ impl NetworkBehaviour for PendingPerSource {
         _local_addr: &Multiaddr,
         _remote_addr: &Multiaddr,
     ) -> Result<THandler<Self>, ConnectionDenied> {
-        self.pending.remove(&connection_id);
+        self.release(&connection_id);
         Ok(dummy::ConnectionHandler)
     }
 
@@ -197,13 +208,13 @@ impl NetworkBehaviour for PendingPerSource {
     fn on_swarm_event(&mut self, event: FromSwarm) {
         match event {
             FromSwarm::ListenFailure(failure) => {
-                self.pending.remove(&failure.connection_id);
+                self.release(&failure.connection_id);
             }
             FromSwarm::ConnectionClosed(closed) => {
-                self.pending.remove(&closed.connection_id);
+                self.release(&closed.connection_id);
             }
             FromSwarm::ConnectionEstablished(established) => {
-                self.pending.remove(&established.connection_id);
+                self.release(&established.connection_id);
             }
             _ => {}
         }
@@ -302,6 +313,89 @@ impl NetworkBehaviour for MeetSources {
     }
 }
 
+/// 発信接続の宛先を相手ピア単位で検証する振る舞い。
+/// Transport::dial では libp2p が /p2p/<PeerId> を剥がすため、handle_pending_outbound_connection と
+/// handle_established_outbound_connection の両方で maybe_peer / peer と宛先の組を AddrPolicy で厳格検査する。
+#[derive(Debug)]
+struct DisallowedOutboundAddr;
+
+impl std::fmt::Display for DisallowedOutboundAddr {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("outbound address is not allowed for this peer")
+    }
+}
+
+impl std::error::Error for DisallowedOutboundAddr {}
+
+pub struct OutboundAddrGuard {
+    policy: Arc<AddrPolicy>,
+}
+
+impl OutboundAddrGuard {
+    pub fn new(policy: Arc<AddrPolicy>) -> OutboundAddrGuard {
+        OutboundAddrGuard { policy }
+    }
+}
+
+impl NetworkBehaviour for OutboundAddrGuard {
+    type ConnectionHandler = dummy::ConnectionHandler;
+    type ToSwarm = Infallible;
+
+    fn handle_pending_outbound_connection(
+        &mut self,
+        _connection_id: ConnectionId,
+        maybe_peer: Option<PeerId>,
+        addresses: &[Multiaddr],
+        _effective_role: Endpoint,
+    ) -> Result<Vec<Multiaddr>, ConnectionDenied> {
+        for addr in addresses {
+            if !self.policy.allows_dial_for(maybe_peer, addr) {
+                return Err(ConnectionDenied::new(DisallowedOutboundAddr));
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    fn handle_established_inbound_connection(
+        &mut self,
+        _connection_id: ConnectionId,
+        _peer: PeerId,
+        _local_addr: &Multiaddr,
+        _remote_addr: &Multiaddr,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        Ok(dummy::ConnectionHandler)
+    }
+
+    fn handle_established_outbound_connection(
+        &mut self,
+        _connection_id: ConnectionId,
+        peer: PeerId,
+        addr: &Multiaddr,
+        _role_override: Endpoint,
+        _port_use: PortUse,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        if !self.policy.usable_for(Some(peer), addr) {
+            return Err(ConnectionDenied::new(DisallowedOutboundAddr));
+        }
+        Ok(dummy::ConnectionHandler)
+    }
+
+    fn on_swarm_event(&mut self, _event: FromSwarm) {}
+
+    fn on_connection_handler_event(
+        &mut self,
+        _peer_id: PeerId,
+        _connection_id: ConnectionId,
+        event: THandlerOutEvent<Self>,
+    ) {
+        match event {}
+    }
+
+    fn poll(&mut self, _cx: &mut Context<'_>) -> Poll<ToSwarm<Self::ToSwarm, THandlerInEvent<Self>>> {
+        Poll::Pending
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,15 +416,15 @@ mod tests {
         let b = key([203, 0, 114, 3]);
         let c = key([198, 51, 101, 3]);
         let id = ConnectionId::new_unchecked;
-        assert!(limit.admit(id(1), a.clone()));
-        assert!(limit.admit(id(2), a.clone()));
-        assert!(!limit.admit(id(3), a.clone()));
-        assert!(limit.admit(id(4), b.clone()));
+        assert!(limit.admit(id(1), a));
+        assert!(limit.admit(id(2), a));
+        assert!(!limit.admit(id(3), a));
+        assert!(limit.admit(id(4), b));
         // 同じ /24 は3つまで
         assert!(!limit.admit(id(5), b));
         assert!(limit.admit(id(6), c));
         // 確立した（または失敗した）ものは数えない
-        limit.pending.remove(&id(1));
+        limit.release(&id(1));
         assert!(limit.admit(id(3), a));
     }
 
@@ -354,5 +448,30 @@ mod tests {
         assert!(limit.admit(id(2), v6("2400:4050:1:2::2")));
         assert!(!limit.admit(id(3), v6("2400:4050:1:2:ffff::3")));
         assert!(limit.admit(id(4), v6("2400:4050:1:3::1")));
+    }
+
+    /// OutboundAddrGuard は peer_a に許可した私設アドレスへの peer_b 宛て・ピア不明ダイヤルを拒否する
+    #[test]
+    fn outbound_addr_guard_blocks_cross_peer_private_addr() {
+        let policy = Arc::new(AddrPolicy::new(Profile::Internet, false));
+        let peer_a = PeerId::random();
+        let peer_b = PeerId::random();
+        let private_addr: Multiaddr = "/ip4/10.0.0.1/tcp/4001".parse().unwrap_or_else(|_| Multiaddr::empty());
+        policy.allow_private_for(Some(peer_a), &private_addr);
+
+        let mut guard = OutboundAddrGuard::new(policy);
+        let id = ConnectionId::new_unchecked(1);
+        assert!(guard
+            .handle_pending_outbound_connection(id, Some(peer_a), std::slice::from_ref(&private_addr), Endpoint::Dialer)
+            .is_ok());
+        assert!(guard
+            .handle_pending_outbound_connection(id, Some(peer_b), std::slice::from_ref(&private_addr), Endpoint::Dialer)
+            .is_err());
+        assert!(guard
+            .handle_pending_outbound_connection(id, None, std::slice::from_ref(&private_addr), Endpoint::Dialer)
+            .is_err());
+        assert!(guard
+            .handle_established_outbound_connection(id, peer_b, &private_addr, Endpoint::Dialer, PortUse::New)
+            .is_err());
     }
 }

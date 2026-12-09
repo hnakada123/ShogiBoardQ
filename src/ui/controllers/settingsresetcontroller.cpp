@@ -10,8 +10,8 @@
 #include <QMessageBox>
 #include <QWidget>
 
-SettingsResetController::SettingsResetController(QWidget* parentWindow)
-    : QObject(parentWindow)
+SettingsResetController::SettingsResetController(QWidget* parentWindow, QObject* parent)
+    : QObject(parent)
     , m_parentWindow(parentWindow)
 {
 }

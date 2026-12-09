@@ -14,6 +14,7 @@
 
 #include "appactivitystate.h"
 #include "applicationfonts.h"
+#include "boardcoordinates.h"
 #include "boardinteractioncontroller.h"
 #include "boardmovecontroller.h"
 #include "branchtreeeditcontroller.h"
@@ -149,21 +150,28 @@ struct Harness {
         route = std::make_unique<BoardMoveController>(routeDeps);
 
         // 直前の手（相手の△8五歩）を示した対局中の盤から始める
-        interaction->showMoveHighlights(QPoint(8, 4), QPoint(8, 5));
+        interaction->showMoveHighlights(BoardLocation::board(8, 4), BoardLocation::board(8, 5));
         lease = activity.begin(AppActivityState::Activity::DuringP2pGame, &owner);
         view.show();
     }
 
     ShogiBoard* board() const { return gameBoard.board(); }
-    QList<QPoint> highlights(BoardHighlightLayer layer) const { return view.highlighting()->highlights(layer); }
+    QList<QPoint> highlights(BoardHighlightLayer layer) const
+    {
+        QList<QPoint> result;
+        for (const BoardLocation& loc : view.highlighting()->highlights(layer)) {
+            result.append(BoardCoordinates::squareFromLocation(loc));
+        }
+        return result;
+    }
     QImage image() { return view.grab().toImage(); }
 
     /// 盤のクリック2回（移動元・移動先）で手を指す
     void click(const QPoint& from, const QPoint& to)
     {
-        interaction->onLeftClick(from);
+        interaction->onLeftClick(BoardCoordinates::locationFromSquare(from));
         QCoreApplication::processEvents();
-        interaction->onLeftClick(to);
+        interaction->onLeftClick(BoardCoordinates::locationFromSquare(to));
         QCoreApplication::processEvents();
     }
 };
@@ -177,8 +185,8 @@ QImage referenceImage(const Position& position, const QPoint& from, const QPoint
     view.setBoard(&board);
     view.setFlipMode(flipped);
     view.setFixedSize(view.sizeHint());
-    view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveFrom, {from});
-    view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveTo, {to});
+    view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveFrom, {BoardCoordinates::locationFromSquare(from)});
+    view.highlighting()->setHighlights(BoardHighlightLayer::LastMoveTo, {BoardCoordinates::locationFromSquare(to)});
     return view.grab().toImage();
 }
 
@@ -328,12 +336,12 @@ private slots:
 
         // 確認を待たずに手を受け付ける状態になった（窓口が確認待ちをやめた）
         h.channel->sent.reset();
-        h.interaction->onLeftClick(QPoint(7, 6));
+        h.interaction->onLeftClick(BoardLocation::board(7, 6));
         QVERIFY(!h.view.hasPendingPosition());
         QCOMPARE(h.highlights(BoardHighlightLayer::Selection), QList<QPoint>{QPoint(7, 6)});
         QCOMPARE(h.highlights(BoardHighlightLayer::LastMoveTo), QList<QPoint>{QPoint(8, 5)});
         // つまむのをやめれば、指す前の表示に戻る
-        h.interaction->onLeftClick(QPoint(7, 6));
+        h.interaction->onLeftClick(BoardLocation::board(7, 6));
         QCoreApplication::processEvents();
         QVERIFY(h.image() == beforeImage);
     }

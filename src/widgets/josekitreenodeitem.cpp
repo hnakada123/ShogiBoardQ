@@ -3,26 +3,20 @@
 
 #include "josekitreenodeitem.h"
 
-#include "movefont.h"
 #include "plaintooltip.h"
+#include "treenodedrawing.h"
 
-#include <QApplication>
 #include <QBrush>
 #include <QCoreApplication>
 #include <QFontMetrics>
 #include <QFontMetricsF>
-#include <QGraphicsEllipseItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsSimpleTextItem>
 #include <QLocale>
-#include <QPainterPath>
 
 namespace {
-constexpr qreal kRadius = 8.0;
 constexpr qreal kMarkerSize = 7.5;
 constexpr qreal kAccentWidth = 4.0;
-constexpr int kTooltipCommentChars = 400;
-const QColor kSelectedFill(255, 235, 80);
 const QColor kSearchFill(210, 245, 210);
 const QColor kTranspositionPenColor(125, 70, 200);
 const QColor kSearchPenColor(35, 145, 70);
@@ -78,9 +72,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     const qreal height = qMax<qreal>(minH, textH + padY * 2.0);
     m_frame = QRectF(center.x() - width / 2.0, center.y() - height / 2.0, width, height);
 
-    QPainterPath path;
-    path.addRoundedRect(m_frame, kRadius, kRadius);
-    setPath(path);
+    setPath(TreeNodeDrawing::roundedNodePath(m_frame));
 
     const qreal textCenterX = m_frame.center().x() + leftAccentPad * 0.35;
     if (subItem) {
@@ -108,10 +100,7 @@ void JosekiTreeNodeItem::buildDecorations(const Content &content)
     }
 
     if (content.hasComment) {
-        auto *marker = new QGraphicsEllipseItem(m_frame.right() - kMarkerSize - 3.0, m_frame.top() + 3.0,
-                                                kMarkerSize, kMarkerSize, this);
-        marker->setBrush(QColor(60, 130, 220));
-        marker->setPen(QPen(Qt::white, 1.0));
+        (void)TreeNodeDrawing::createCommentMarker(m_frame, this, kMarkerSize);
     }
 
     if (content.isTransposition || content.isCycle) {
@@ -126,11 +115,8 @@ void JosekiTreeNodeItem::buildDecorations(const Content &content)
     }
 
     if (!content.rightBadge.isEmpty()) {
-        auto *badge = new QGraphicsSimpleTextItem(content.rightBadge, this);
-        badge->setFont(content.subFont);
-        badge->setBrush(content.badgeTextColor);
-        const QRectF br = badge->boundingRect();
-        badge->setPos(m_frame.right() + 5.0, m_frame.center().y() - br.height() / 2.0);
+        (void)TreeNodeDrawing::createRightBadge(m_frame, content.rightBadge, content.subFont,
+                                                content.badgeTextColor, 5.0, this);
     }
 }
 
@@ -174,7 +160,7 @@ void JosekiTreeNodeItem::applyStyle()
         z = 18.0;
     }
     if (m_selected) {
-        fill = kSelectedFill;
+        fill = TreeNodeDrawing::selectedFillColor();
         pen.setWidthF(2.0);
         z = 22.0;
     }
@@ -190,18 +176,17 @@ void JosekiTreeNodeItem::applyStyle()
 
 QFont JosekiTreeNodeItem::baseFont(int pointSize)
 {
-    return QFont(QApplication::font().family(), pointSize);
+    return TreeNodeDrawing::baseFont(pointSize);
 }
 
 QFont JosekiTreeNodeItem::labelFont(bool isMove)
 {
-    const QFont f = baseFont(10);
-    return isMove ? MoveFont::font(f) : f;
+    return TreeNodeDrawing::moveLabelFont(isMove);
 }
 
 QFont JosekiTreeNodeItem::subFont()
 {
-    return baseFont(8);
+    return TreeNodeDrawing::subLabelFont();
 }
 
 QString JosekiTreeNodeItem::formatSubLabel(const JosekiTree::Node &node, SubLabelMode mode)
@@ -275,12 +260,8 @@ QString JosekiTreeNodeItem::buildTooltip(const JosekiTree::Snapshot &snapshot, c
     QStringList sections{head.join(QLatin1Char('\n'))};
     if (!stats.isEmpty()) sections.append(stats.join(QLatin1Char('\n')));
 
-    const QString comment = node.bookMove.comment.trimmed();
-    if (!comment.isEmpty()) {
-        QString shown = comment.left(kTooltipCommentChars);
-        if (comment.size() > kTooltipCommentChars) shown += QStringLiteral("…");
-        sections.append(shown);
-    }
+    const QString comment = TreeNodeDrawing::truncateTooltipComment(node.bookMove.comment);
+    if (!comment.isEmpty()) sections.append(comment);
 
     QStringList hints;
     if (node.isTransposition) {

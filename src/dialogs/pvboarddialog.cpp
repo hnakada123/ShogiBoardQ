@@ -4,6 +4,7 @@
 #include "pvboarddialog.h"
 #include "applicationfonts.h"
 #include "plaintooltip.h"
+#include "boardcoordinates.h"
 #include "boardviewerwidget.h"
 #include "movefont.h"
 #include "pvline.h"
@@ -121,10 +122,14 @@ void PvBoardDialog::updatePlyDisplay()
     // 直前の手のハイライト（開始局面では、その局面に至った手）
     const PvLine::Highlight highlight = m_line->highlight(ply);
     ShogiViewHighlighting* highlighting = m_viewer->view()->highlighting();
-    highlighting->setHighlights(BoardHighlightLayer::LastMoveFrom,
-                                highlight.from ? QList<QPoint>{*highlight.from} : QList<QPoint>{});
-    highlighting->setHighlights(BoardHighlightLayer::LastMoveTo,
-                                highlight.to ? QList<QPoint>{*highlight.to} : QList<QPoint>{});
+    highlighting->setHighlights(
+        BoardHighlightLayer::LastMoveFrom,
+        highlight.from ? QList<BoardLocation>{BoardCoordinates::locationFromSquare(*highlight.from)}
+                       : QList<BoardLocation>{});
+    highlighting->setHighlights(
+        BoardHighlightLayer::LastMoveTo,
+        highlight.to ? QList<BoardLocation>{BoardCoordinates::locationFromSquare(*highlight.to)}
+                     : QList<BoardLocation>{});
 
     QString plyText = tr("手数: %1 / %2").arg(ply).arg(m_line->moveCount());
     if (ply == 0) {

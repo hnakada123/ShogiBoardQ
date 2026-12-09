@@ -11,7 +11,7 @@
 #include "engineslots.h"
 #include "gameboard.h"
 #include "matchrecordsink.h"
-#include "p2pengineplayer.h"
+#include "p2pclockmonitor.h"
 #include "p2pevidenceverifier.h"
 #include "p2pgamecoordinator.h"
 #include "p2pknownpeers.h"
@@ -346,8 +346,8 @@ private slots:
         QVERIFY(!host.coordinator.isHumanToMove());
 
         // エンジンの持ち時間は、双方が署名した残り時間（秒読みは決まりのとおり）
-        QVERIFY(host.coordinator.enginePlayer());
-        const MatchSearchTiming timing = host.coordinator.enginePlayer()->snapshot(Turn::White, false);
+        QVERIFY(host.coordinator.engineTimeSource());
+        const MatchSearchTiming timing = host.coordinator.engineTimeSource()->snapshot(Turn::White, false);
         const GameState& last = host.coordinator.match()->lastState();
         QCOMPARE(timing.input.wtimeMs, static_cast<qint64>(last.whiteMainMs));
         QCOMPARE(timing.input.btimeMs, static_cast<qint64>(last.blackMainMs));

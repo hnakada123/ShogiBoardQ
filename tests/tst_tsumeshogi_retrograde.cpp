@@ -2389,17 +2389,16 @@ private slots:
         QVERIFY(prepared->verify);
 
         TsumeGeneratorRunner runner;
-        QSignalSpy foundSpy(&runner, &TsumeGeneratorRunner::splicePositionFound);
-        QSignalSpy finishedSpy(&runner, &TsumeGeneratorRunner::spliceFinished);
+        QSignalSpy foundSpy(&runner, &TsumeGeneratorRunner::positionFound);
+        QSignalSpy finishedSpy(&runner, &TsumeGeneratorRunner::finished);
         QVERIFY(runner.startSplice(*prepared));
         QVERIFY(runner.isRunning());
         QTRY_VERIFY_WITH_TIMEOUT(finishedSpy.size() == 1, 30000);
         QVERIFY(!runner.isRunning());
         QVERIFY(foundSpy.size() >= 1);
-        const QString foundSfen = foundSpy.at(0).at(0).toString();
-        const QStringList foundPv = foundSpy.at(0).at(1).toStringList();
-        QCOMPARE(foundPv.size(), 9);
-        QVERIFY(TsumeCollection::validMateLine(foundSfen, foundPv));
+        const auto found = foundSpy.at(0).at(0).value<TsumeGenerationFound>();
+        QCOMPARE(found.pv.size(), 9);
+        QVERIFY(TsumeCollection::validMateLine(found.sfen, found.pv));
     }
 
     void prepareRetrogradeLoadsDonorFileAndRejectsNoMovesDonor()

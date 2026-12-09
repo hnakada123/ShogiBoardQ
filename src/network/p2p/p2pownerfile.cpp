@@ -4,8 +4,11 @@
 #include "p2pownerfile.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
+
+#include <sodium.h>
 
 #ifdef Q_OS_UNIX
 #include <cerrno>
@@ -86,6 +89,87 @@ bool writeAtomically(const QString& path, const QByteArray& bytes)
         return false;
     }
     return file.commit();
+}
+
+std::optional<QByteArray> readRegularOwnerFile(const QString& path, qint64 maxBytes)
+{
+#ifdef Q_OS_UNIX
+    const QByteArray native = QFile::encodeName(path);
+    const int fd = ::open(native.constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return std::nullopt;
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        ::close(fd);
+        return std::nullopt;
+    }
+    QByteArray out;
+    const qint64 limit = maxBytes + 1;
+    out.reserve(static_cast<qsizetype>(qMin<qint64>(st.st_size, limit)));
+    char buf[1024];
+    while (out.size() < limit) {
+        const size_t want = static_cast<size_t>(qMin<qint64>(static_cast<qint64>(sizeof(buf)), limit - out.size()));
+        const ssize_t n = ::read(fd, buf, want);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            sodium_memzero(buf, sizeof(buf));
+            if (!out.isEmpty()) sodium_memzero(out.data(), static_cast<size_t>(out.size()));
+            out.clear();
+            ::close(fd);
+            return std::nullopt;
+        }
+        if (n == 0) break;
+        out.append(buf, static_cast<qsizetype>(n));
+    }
+    sodium_memzero(buf, sizeof(buf));
+    ::close(fd);
+    return out;
+#else
+    const QFileInfo info(path);
+    if (info.isSymLink() || !info.isFile()) return std::nullopt;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+    return file.read(maxBytes + 1);
+#endif
+}
+
+void scrubAndRemove(const QString& path)
+{
+#ifdef Q_OS_UNIX
+    const QByteArray native = QFile::encodeName(path);
+    const int fd = ::open(native.constData(), O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd >= 0) {
+        struct stat st {};
+        if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+            const qint64 size = qMin<qint64>(static_cast<qint64>(st.st_size), 64 * 1024);
+            const QByteArray zeros(static_cast<qsizetype>(size), '\0');
+            qsizetype written = 0;
+            while (written < zeros.size()) {
+                const ssize_t n = ::write(fd, zeros.constData() + written,
+                                          static_cast<size_t>(zeros.size() - written));
+                if (n < 0) {
+                    if (errno == EINTR) continue;
+                    break;
+                }
+                written += static_cast<qsizetype>(n);
+            }
+            ::fsync(fd);
+        }
+        ::close(fd);
+    }
+    ::unlink(native.constData());
+#else
+    const QFileInfo info(path);
+    if (!info.isSymLink() && info.isFile()) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadWrite)) {
+            const qint64 size = qMin<qint64>(file.size(), 64 * 1024);
+            file.write(QByteArray(static_cast<qsizetype>(size), '\0'));
+            file.flush();
+            file.close();
+        }
+    }
+    QFile::remove(path);
+#endif
 }
 
 } // namespace P2pOwnerFile

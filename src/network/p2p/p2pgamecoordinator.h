@@ -4,7 +4,6 @@
 /// @file p2pgamecoordinator.h
 /// @brief P2P対局の司令塔（交渉・着手の合意・再接続・終局を、盤・時計・棋譜・動作状態・証跡へつなぐ。実装仕様 10.2節）
 
-#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -15,6 +14,8 @@
 #include "appactivitystate.h"
 #include "gamechannel.h"
 #include "livematchdriver.h"
+#include "matchtimesource.h"
+#include "p2pclockmonitor.h"
 #include "p2pmatch.h"
 #include "p2pnegotiation.h"
 #include "usimatchhandler.h"
@@ -22,14 +23,13 @@
 
 class EngineSlots;
 class GameBoard;
+class MatchEngineSeat;
 class MatchRecordSink;
-class P2pEnginePlayer;
 class P2pJournal;
 class P2pKnownPeers;
 class P2pRecordStore;
 class P2pTransport;
 class ShogiClock;
-class QTimer;
 
 /**
  * @brief 1つの交渉と1局を受け持つ司令塔
@@ -179,8 +179,8 @@ public:
         return m_phase == Phase::Negotiating ? qMax<qint64>(0, m_confirmationDeadline - now()) : 0;
     }
 
-    /// 自分の手を指すエンジン（エンジンで指す交渉を始めるまで nullptr）
-    const P2pEnginePlayer* enginePlayer() const { return m_engine; }
+    /// 自分の手を指すエンジンの持ち時間供給源（エンジンで指す交渉を始めるまで nullptr）
+    const MatchTimeSource* engineTimeSource() const { return m_engineSeat ? &m_engineTimeSource : nullptr; }
 
 signals:
     /// 交渉の段階が変わった（条件確認画面を出す・更新する。エンジンの初期化が済んだときも）
@@ -222,20 +222,21 @@ private slots:
     /// 既知の相手の記録が変わった（交渉の相手をブロックした・友だちから外したら、交渉をやめる）
     void onKnownPeersChanged();
     void onDeadline();
-    void onClockWatch();
+    void onClockDiscontinuity();
     void onEngineInitialized();
     void onEngineError(const QString& message);
     void onEngineMoveReady(const UsiMatchMove& move);
-    void onEngineResigned();
-    void onEngineDeclaredWin();
+    void onEngineResigned(Turn side);
+    void onEngineDeclaredWin(Turn side);
 
 private:
-    qint64 now() const { return m_elapsed.elapsed(); }
+    qint64 now() const { return m_clockMonitor->now(); }
     /// 合意引き分け・合意中断を申し出て、申し出た側に結果（答えを待っている・送れなかった）を知らせる
     void offer(P2p::Cause cause);
     void flushNegotiation();
     /// 相手の HELLO を受け入れたら、自分の手を指すエンジンを起動する（エンジンで指す交渉だけ。1回だけ）
     void launchEngine();
+    MatchSearchTiming engineTimingSnapshot(Turn side, bool pondering) const;
     void flushMatch();
     void sendFrames(const std::vector<P2p::Frame>& frames);
     void endNegotiation(bool started);
@@ -261,8 +262,6 @@ private:
     /// 次の締切時刻に合わせて単発タイマーを再武装する
     void armNextDeadline();
     void stopTimers();
-    /// 計時の連続性を失った（スリープ・時計の飛び）なら true（実装仕様 7.3節）
-    bool clockDiscontinuity();
 
     LiveMatchDriver m_driver;
     EngineSlots* m_engines = nullptr;
@@ -270,14 +269,14 @@ private:
     P2pRecordStore* m_store = nullptr;
     P2pKnownPeers* m_knownPeers = nullptr;
     const P2p::SigningKey* m_playerKey = nullptr;
-    P2pEnginePlayer* m_engine = nullptr;   ///< 自分の手を指すエンジン（枠 E1。エンジンで指すときに作る）
-    bool m_engineLaunched = false;          ///< 今の交渉でエンジンを起動したか
-    PlayerSetup m_player;                  ///< 今の交渉・対局の自分の対局者
+    MatchEngineSeat* m_engineSeat = nullptr;   ///< 自分の手を指すエンジン席（枠 E1。エンジンで指すときに作る）
+    CallbackTimeSource m_engineTimeSource;     ///< 双方が署名した持ち時間から USI 思考時間を返す供給源
+    qint64 m_engineRequestedPly = -1;          ///< 指し手を頼んだ局面の手数（同じ局面で2回頼まない）
+    bool m_engineLaunched = false;             ///< 今の交渉でエンジンを起動したか
+    PlayerSetup m_player;                      ///< 今の交渉・対局の自分の対局者
 
     Phase m_phase = Phase::Idle;
-    QElapsedTimer m_elapsed;
-    QTimer* m_deadlineTimer = nullptr;     ///< 交渉期限・Match::nextDeadline()・再接続試行用の単発タイマー
-    QTimer* m_clockWatchTimer = nullptr;   ///< スリープ・OS 時計飛び監視専用の低頻度タイマー（5秒間隔）
+    P2pClockMonitor* m_clockMonitor = nullptr; ///< 単調時計・締切タイマー・スリープ/時計飛び監視
     quint64 m_connection = 0;
     QString m_opponentPeerId;
     QString m_opponentDisplayName;
@@ -286,8 +285,6 @@ private:
     bool m_viaRelay = false;
     bool m_friendNegotiation = false;   ///< 今の交渉が友だちの申し込みか
     qint64 m_confirmationDeadline = 0;  ///< 条件の確認と開始署名の期限（交渉を始めてから60秒）
-    qint64 m_lastTickMono = -1;         ///< 前の確認の単調増加時計（スリープの検出）
-    qint64 m_lastTickWallMs = 0;        ///< 前の確認の OS の時刻
     qint64 m_nextReconnectAt = 0;
 
     std::unique_ptr<P2p::Negotiation> m_negotiation;

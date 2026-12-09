@@ -4,6 +4,8 @@
 /// @file matchtimesource.h
 /// @brief 対局中のエンジンの思考に使う時間の出どころ（ローカル対局は対局時計、通信対局はサーバーの残り時間）
 
+#include <functional>
+
 #include "shogitypes.h"
 #include "usigotime.h"
 
@@ -61,6 +63,23 @@ public:
 
 private:
     ShogiClock* m_clock = nullptr;   ///< 非所有
+};
+
+/// 呼び出し側が供給するラムダ/関数から思考時間を返す出どころ（CSA/P2P 等の外部管理時計用）
+class CallbackTimeSource final : public MatchTimeSource
+{
+public:
+    using SnapshotFn = std::function<MatchSearchTiming(Turn side, bool pondering)>;
+
+    CallbackTimeSource() = default;
+    explicit CallbackTimeSource(SnapshotFn fn) : m_snapshot(std::move(fn)) {}
+
+    void setSnapshot(SnapshotFn fn) { m_snapshot = std::move(fn); }
+
+    MatchSearchTiming snapshot(Turn side, bool pondering) const override;
+
+private:
+    SnapshotFn m_snapshot;
 };
 
 #endif // MATCHTIMESOURCE_H

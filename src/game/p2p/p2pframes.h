@@ -9,6 +9,7 @@
 #include <QString>
 
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "p2pprotocol.h"
@@ -151,13 +152,43 @@ struct StateAcceptPayload {
     static std::optional<StateAcceptPayload> fromCbor(const CborValue& value);
 };
 
+/// CONTROL の body の型付き表現（ControlPayload::fromCbor で1回だけパースされる）
+namespace ControlBody {
+struct Ready { QByteArray state0Hash; };
+struct Resume { quint32 latestPly = 0; QByteArray latestStateHash; };
+struct Abort { ErrorCode reason = ErrorCode::Cancelled; };
+struct Error { ErrorCode code = ErrorCode::ConditionMismatch; };
+struct Decline { QByteArray proposalBodyHash; };
+using Parsed = std::variant<std::monostate, Ready, Resume, FinalResult, Abort, Error, Decline>;
+
+CborValue ready(const QByteArray& state0Hash);
+CborValue resume(quint32 latestPly, const QByteArray& latestStateHash);
+CborValue abort(const QByteArray& latestStateHash, ErrorCode reason);
+CborValue error(ErrorCode code, quint32 relatedPly);
+CborValue decline(const QByteArray& proposalBodyHash);
+
+/// ControlKind に応じた body の1回パース（形が合わなければ std::monostate）
+Parsed parse(ControlKind kind, const CborValue& body);
+
+std::optional<QByteArray> parseReady(const CborValue& body);
+std::optional<Resume> parseResume(const CborValue& body);
+/// ABORT の reasonCode（latestStateHash は形だけ確かめる。受けた側は使わない）
+std::optional<ErrorCode> parseAbort(const CborValue& body);
+/// ERROR の errorCode（relatedPly は形だけ確かめる。受けた側は使わない）
+std::optional<ErrorCode> parseError(const CborValue& body);
+std::optional<QByteArray> parseDecline(const CborValue& body);
+} // namespace ControlBody
+
 struct ControlPayload {
     Control control;
     CborValue body;
+    ControlBody::Parsed parsedBody;
     QByteArray signature;
 
+    bool hasKnownBodyShape() const { return !std::holds_alternative<std::monostate>(parsedBody); }
+
     CborValue toCbor() const;
-    /// 形と bodyHash の一致を確かめて読む（署名は呼ぶ側が確かめる）
+    /// 形と bodyHash の一致を確かめ、body を1回だけ型付きパースして読む（署名は呼ぶ側が確かめる）
     static std::optional<ControlPayload> fromCbor(const CborValue& value);
 };
 
@@ -190,24 +221,6 @@ std::optional<ErrorCode> parseReject(const CborValue& value);
 /// 交渉を始める前の接続を断るフレーム（REJECT。対局ID が決まる前なのでゼロの gameId、その接続で最初のフレームなので
 /// requestId は 1）
 Frame rejectFrame(ErrorCode code);
-
-/// CONTROL の body
-namespace ControlBody {
-CborValue ready(const QByteArray& state0Hash);
-CborValue resume(quint32 latestPly, const QByteArray& latestStateHash);
-CborValue abort(const QByteArray& latestStateHash, ErrorCode reason);
-CborValue error(ErrorCode code, quint32 relatedPly);
-CborValue decline(const QByteArray& proposalBodyHash);
-
-std::optional<QByteArray> parseReady(const CborValue& body);
-struct Resume { quint32 latestPly = 0; QByteArray latestStateHash; };
-std::optional<Resume> parseResume(const CborValue& body);
-/// ABORT の reasonCode（latestStateHash は形だけ確かめる。受けた側は使わない）
-std::optional<ErrorCode> parseAbort(const CborValue& body);
-/// ERROR の errorCode（relatedPly は形だけ確かめる。受けた側は使わない）
-std::optional<ErrorCode> parseError(const CborValue& body);
-std::optional<QByteArray> parseDecline(const CborValue& body);
-} // namespace ControlBody
 
 } // namespace P2p
 

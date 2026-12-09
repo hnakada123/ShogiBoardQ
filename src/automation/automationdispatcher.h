@@ -13,6 +13,7 @@
 #include <functional>
 
 #include "errorkinds.h"
+#include "paramspec.h"
 
 /// メソッド実装が投げるエラー。分類（ErrorKind）が JSON-RPC のコードと `data.slug` を決め、`data.hint` に対処方法を入れる
 class AutomationError
@@ -46,7 +47,7 @@ class AutomationDispatcher
 public:
     using Handler = std::function<QJsonValue(const QJsonObject& params)>;
 
-    void registerMethod(const QString& name, Handler handler);
+    void registerMethod(const OperationSpec& spec, Handler handler);
     QStringList methodNames() const;
 
     /// 1 行（1 メッセージ）を処理して応答（改行付き）を返す。通知なら空
@@ -60,7 +61,12 @@ public:
                                  const QString& hint = QString());
 
 private:
-    QHash<QString, Handler> m_handlers;
+    struct Entry {
+        OperationSpec spec;
+        Handler handler;
+    };
+
+    QHash<QString, Entry> m_handlers;
     /// 実行中のハンドラ数。ハンドラ内の入れ子のイベントループで次の要求が届いたときの判定に使う
     mutable int m_activeHandlers = 0;
 };

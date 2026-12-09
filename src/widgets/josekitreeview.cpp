@@ -4,26 +4,18 @@
 #include "josekitreeview.h"
 
 #include "josekisettings.h"
-#include "opaquebackground.h"
 #include "plaintooltip.h"
+#include "treenodedrawing.h"
 
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QFontMetricsF>
 #include <QGraphicsPathItem>
-#include <QGraphicsRectItem>
-#include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
-#include <QNativeGestureEvent>
-#include <QPainterPath>
 #include <QScopedValueRollback>
-#include <QScrollBar>
-#include <QTimer>
-#include <QTransform>
-#include <QWheelEvent>
 
 #include <climits>
 
@@ -34,7 +26,6 @@ constexpr qreal kBaseY = 44.0;
 constexpr qreal kStepYCompact = 52.0;
 constexpr qreal kStepYTwoLine = 64.0;
 constexpr qreal kHeaderHeight = 22.0;
-constexpr int kZoomStep = 10;
 } // namespace
 
 // ============================================================
@@ -42,27 +33,19 @@ constexpr int kZoomStep = 10;
 // ============================================================
 
 JosekiTreeView::JosekiTreeView(QWidget *parent)
-    : QGraphicsView(parent)
-    , m_scene(new QGraphicsScene(this))
+    : ShogiTreeGraphicsView(parent)
 {
     setObjectName(QStringLiteral("josekiTreeView"));
-    setRenderHint(QPainter::Antialiasing, true);
-    setRenderHint(QPainter::TextAntialiasing, true);
-    setRenderHint(QPainter::SmoothPixmapTransform, true);
-    setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    setAlignment(Qt::AlignLeft | Qt::AlignTop);
     setMouseTracking(true);
-    setFocusPolicy(Qt::StrongFocus);
-    setScene(m_scene);
-    OpaqueBackground::keepScrollBars(this);
 
     m_subLabelMode = static_cast<SubLabelMode>(JosekiSettings::josekiTreeSubLabelMode());
     m_compactLayout = JosekiSettings::josekiTreeCompactLayout();
     m_edgeWeightEnabled = JosekiSettings::josekiTreeEdgeWeightEnabled();
     m_evalAccentEnabled = JosekiSettings::josekiTreeEvalAccentEnabled();
-    m_zoomPercent = JosekiSettings::josekiTreeZoomPercent();
-    applyZoom();
+    configureZoom(JosekiSettings::josekiTreeZoomPercent.minimum(),
+                  JosekiSettings::josekiTreeZoomPercent.maximum(),
+                  JosekiSettings::josekiTreeZoomPercent.defaultValue(),
+                  JosekiSettings::josekiTreeZoomPercent());
 }
 
 JosekiTreeView::~JosekiTreeView() = default;
@@ -75,12 +58,8 @@ void JosekiTreeView::setSnapshot(const JosekiTree::Snapshot &snapshot, const QSt
     m_emptyMessage = emptyMessage;
 
     int preservedId = -1;
-    if (!m_selectedPathKey.isEmpty()) {
-        preservedId = m_snapshot.findByPathKey(m_selectedPathKey);
-    }
-    if (preservedId < 0 && !m_snapshot.isEmpty()) {
-        preservedId = 0;
-    }
+    if (!m_selectedPathKey.isEmpty()) preservedId = m_snapshot.findByPathKey(m_selectedPathKey);
+    if (preservedId < 0 && !m_snapshot.isEmpty()) preservedId = 0;
     m_selectedNodeId = preservedId;
     m_selectedPathKey = (preservedId >= 0) ? m_snapshot.nodes.at(preservedId).pathKey : QString();
 
@@ -116,8 +95,8 @@ void JosekiTreeView::collectLinesDfs(int nodeId, int rowIdx, int startDepth)
 {
     Q_UNUSED(startDepth)
     int currentId = nodeId;
-    QList<QPair<int, int>> deferredBranches;   // (parentNodeId, childNodeId)
-    QList<QPair<int, int>> deferredOmitted;    // (parentNodeId, omittedCount)
+    QList<QPair<int, int>> deferredBranches;
+    QList<QPair<int, int>> deferredOmitted;
 
     while (currentId >= 0 && currentId < m_snapshot.nodes.size()) {
         m_visualRows[rowIdx].nodeIds.append(currentId);
@@ -127,9 +106,7 @@ void JosekiTreeView::collectLinesDfs(int nodeId, int rowIdx, int startDepth)
         for (qsizetype i = 1; i < node.children.size(); ++i) {
             deferredBranches.append(qMakePair(currentId, node.children.at(i)));
         }
-        if (node.omittedChildCount > 0) {
-            deferredOmitted.append(qMakePair(currentId, node.omittedChildCount));
-        }
+        if (node.omittedChildCount > 0) deferredOmitted.append(qMakePair(currentId, node.omittedChildCount));
         currentId = node.children.isEmpty() ? -1 : node.children.constFirst();
     }
 
@@ -207,7 +184,7 @@ void JosekiTreeView::rebuild()
         const QString msg = m_emptyMessage.isEmpty()
             ? tr("定跡ファイルを開くと、ここに定跡ツリーが表示されます。")
             : m_emptyMessage;
-        auto *placeholder = m_scene->addSimpleText(msg, JosekiTreeNodeItem::baseFont(10));
+        auto *placeholder = m_scene->addSimpleText(msg, TreeNodeDrawing::baseFont(10));
         placeholder->setBrush(palette().color(QPalette::PlaceholderText));
         placeholder->setPos(24.0, 24.0);
         m_scene->setSceneRect(QRectF(0, 0, qMax<qreal>(360.0, placeholder->boundingRect().width() + 48.0), 120.0));
@@ -230,16 +207,14 @@ void JosekiTreeView::rebuild()
         m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(node.label, sub, true));
     }
 
-    const QFontMetricsF headerMetrics(JosekiTreeNodeItem::baseFont(9));
+    const QFontMetricsF headerMetrics(TreeNodeDrawing::baseFont(9));
     m_headerHeight = qMax<qreal>(kHeaderHeight, headerMetrics.height() + 4.0);
     const bool twoLine = (m_subLabelMode != SubLabelMode::None);
     const qreal nodeH = JosekiTreeNodeItem::estimatedHeight(twoLine);
-    // 1段目ノードの上端枠線が手数見出し帯（Z=40）の下に確実に収まるよう余白を確保する
     m_baseY = qMax<qreal>(kBaseY, m_headerHeight + nodeH / 2.0 + 10.0);
     m_rowStepY = qMax<qreal>(twoLine ? kStepYTwoLine : kStepYCompact, nodeH + 14.0);
 
-    m_headerBand = m_scene->addRect(QRectF(0, 0, 1, m_headerHeight), Qt::NoPen, palette().color(QPalette::Base));
-    m_headerBand->setZValue(40);
+    (void)createHeaderBand(m_headerHeight);
 
     drawSceneContents();
     updateSceneRect();
@@ -291,8 +266,7 @@ JosekiTreeNodeItem *JosekiTreeView::addTreeNode(int row, const JosekiTree::Node 
     content.tooltip = JosekiTreeNodeItem::buildTooltip(m_snapshot, node);
     content.labelFont = JosekiTreeNodeItem::labelFont(!isRoot);
     content.subFont = JosekiTreeNodeItem::subFont();
-    content.fill = isRoot ? QColor(235, 235, 235)
-                          : (node.mover == Turn::Black ? QColor(196, 230, 255) : QColor(255, 223, 196));
+    content.fill = isRoot ? TreeNodeDrawing::rootFillColor() : TreeNodeDrawing::moverFillColor(node.mover);
     if (m_evalAccentEnabled) content.evalAccent = JosekiTreeNodeItem::evalAccentColor(node);
     content.isRoot = isRoot;
     content.isTransposition = node.isTransposition;
@@ -319,7 +293,7 @@ JosekiTreeNodeItem *JosekiTreeView::addOmittedChip(int row, int parentNodeId, in
     JosekiTreeNodeItem::Content content;
     content.label = tr("…他 %1 手").arg(omittedCount);
     content.tooltip = plainToolTip({tr("絞り込みで省略された定跡手が %1 手あります。\nクリックするとすべて表示します。").arg(omittedCount)});
-    content.labelFont = JosekiTreeNodeItem::baseFont(9);
+    content.labelFont = TreeNodeDrawing::baseFont(9);
     content.subFont = JosekiTreeNodeItem::subFont();
     content.fill = QColor(242, 245, 248);
     content.isOmittedChip = true;
@@ -336,29 +310,7 @@ void JosekiTreeView::addEdge(const JosekiTreeNodeItem *from, const JosekiTreeNod
                              const JosekiTree::Node *toNode, bool omitted)
 {
     if (!from || !to) return;
-    const QRectF fromRect = from->frame();
-    const QRectF toRect = to->frame();
-    const qreal ay = fromRect.center().y();
-    const qreal by = toRect.center().y();
-
-    QPainterPath path;
-    if (qFuzzyCompare(ay, by)) {
-        const QPointF a(fromRect.right(), ay);
-        const QPointF b(toRect.left(), by);
-        path.moveTo(a);
-        path.cubicTo(QPointF(a.x() + 8.0, a.y()), QPointF(b.x() - 8.0, b.y()), b);
-    } else {
-        const qreal xm = (fromRect.center().x() + toRect.center().x()) / 2.0;
-        const qreal r = qMin<qreal>(8.0, qMax<qreal>(1.0, (toRect.left() - fromRect.right()) / 4.0));
-        const qreal dir = (by > ay) ? 1.0 : -1.0;
-        path.moveTo(fromRect.right(), ay);
-        path.lineTo(xm - r, ay);
-        path.quadTo(QPointF(xm, ay), QPointF(xm, ay + dir * r));
-        path.lineTo(xm, by - dir * r);
-        path.quadTo(QPointF(xm, by), QPointF(xm + r, by));
-        path.lineTo(toRect.left(), by);
-    }
-
+    const QPainterPath path = TreeNodeDrawing::buildElbowEdgePath(from->frame(), to->frame(), false);
     auto *edge = m_scene->addPath(path, JosekiTreeNodeItem::edgePenFor(toNode, omitted, m_edgeWeightEnabled));
     edge->setZValue((toNode && toNode->onCurrentKifuPath) ? 2.0 : 0.0);
 }
@@ -369,7 +321,7 @@ void JosekiTreeView::addDepthHeaderLabel(int depth)
     const int ply = m_snapshot.nodes.constFirst().ply + depth;
     if (ply <= 0) return;
     auto *label = new QGraphicsSimpleTextItem(tr("%1手目").arg(ply), m_headerBand);
-    label->setFont(JosekiTreeNodeItem::baseFont(9));
+    label->setFont(TreeNodeDrawing::baseFont(9));
     label->setBrush(palette().color(QPalette::Text));
     const QRectF rect = label->boundingRect();
     label->setPos(columnX(depth) - rect.width() / 2.0, m_headerHeight - rect.height() - 1.0);
@@ -383,45 +335,16 @@ void JosekiTreeView::updateSceneRect()
         if (const JosekiTree::Node *n = m_snapshot.nodeAt(item->nodeId())) maxDepth = qMax(maxDepth, n->depth);
     }
     for (const JosekiTreeNodeItem *chip : std::as_const(m_omittedChips)) {
-        if (const JosekiTree::Node *p = m_snapshot.nodeAt(chip->parentNodeId())) {
-            maxDepth = qMax(maxDepth, p->depth + 1);
-        }
+        if (const JosekiTree::Node *p = m_snapshot.nodeAt(chip->parentNodeId())) maxDepth = qMax(maxDepth, p->depth + 1);
     }
     const qreal width = m_rootCenterX + m_columnSpacing * static_cast<qreal>(qMax(4, maxDepth + 1)) + 80.0;
     const qreal height = m_baseY + rowStepY() * static_cast<qreal>(qMax(1, m_layout.laneCount())) + 16.0;
-    m_scene->setSceneRect(QRectF(0, 0, width, height));
-    if (m_headerBand) m_headerBand->setRect(QRectF(0, 0, width, m_headerHeight));
-    updateStickyHeader();
+    updateSceneRectAndHeader(width, height, m_headerHeight);
 }
 
-void JosekiTreeView::updateStickyHeader()
-{
-    if (!m_headerBand) return;
-    const qreal visibleTop = mapToScene(QPoint(0, 0)).y();
-    m_headerBand->setY(qMax<qreal>(0.0, visibleTop));
-}
-
-void JosekiTreeView::applyZoom()
-{
-    const qreal scale = static_cast<qreal>(m_zoomPercent) / 100.0;
-    setTransform(QTransform::fromScale(scale, scale));
-    updateStickyHeader();
-}
-
-qreal JosekiTreeView::columnX(int depth) const
-{
-    return m_rootCenterX + static_cast<qreal>(depth) * m_columnSpacing;
-}
-
-qreal JosekiTreeView::rowStepY() const
-{
-    return m_rowStepY;
-}
-
-qreal JosekiTreeView::laneY(int lane) const
-{
-    return m_baseY + static_cast<qreal>(qMax(0, lane)) * rowStepY();
-}
+qreal JosekiTreeView::columnX(int depth) const { return m_rootCenterX + static_cast<qreal>(depth) * m_columnSpacing; }
+qreal JosekiTreeView::rowStepY() const { return m_rowStepY; }
+qreal JosekiTreeView::laneY(int lane) const { return m_baseY + static_cast<qreal>(qMax(0, lane)) * rowStepY(); }
 
 // ============================================================
 // 選択・スクロール・合流ホバー・検索
@@ -437,7 +360,6 @@ void JosekiTreeView::selectNode(int nodeId, bool center, bool emitSignal)
 
     const int row = rowOf(nodeId);
     if (row >= 0 && m_layout.reveal(row, node->depth)) {
-        // 折りたたみを解除したので記憶からも外して再描画
         m_collapsedPathKeys.clear();
         for (const int headId : std::as_const(m_layout.collapsedHeads)) {
             if (const JosekiTree::Node *h = m_snapshot.nodeAt(headId)) m_collapsedPathKeys.insert(h->pathKey);
@@ -450,10 +372,7 @@ void JosekiTreeView::selectNode(int nodeId, bool center, bool emitSignal)
     if (emitSignal) emit nodeSelected(nodeId);
 }
 
-void JosekiTreeView::jumpToNode(int nodeId)
-{
-    selectNode(nodeId, true, true);
-}
+void JosekiTreeView::jumpToNode(int nodeId) { selectNode(nodeId, true, true); }
 
 void JosekiTreeView::applySelection(bool center)
 {
@@ -462,31 +381,17 @@ void JosekiTreeView::applySelection(bool center)
     m_selectedItem = item;
     if (!item) return;
     item->setSelectedNode(true);
-    scrollToNode(item, center);
+    scrollToGraphicsItem(item, center, true);
 }
 
-void JosekiTreeView::scrollToNode(const JosekiTreeNodeItem *item, bool center)
+void JosekiTreeView::scrollToFocusItem()
 {
-    if (!item || !isVisible()) return;
-    QRectF area = item->mapRectToScene(item->boundingRect() | item->childrenBoundingRect());
-    const qreal scale = static_cast<qreal>(m_zoomPercent) / 100.0;
-    if ((area.bottom() + 8.0) * scale <= static_cast<qreal>(viewport()->height())) {
-        area.setTop(m_scene->sceneRect().top());
-    }
-    if ((area.right() + 16.0) * scale <= static_cast<qreal>(viewport()->width())) {
-        area.setLeft(m_scene->sceneRect().left());
-    }
-    const QRectF visible = mapToScene(viewport()->rect()).boundingRect();
-    if (center || !visible.contains(area)) {
-        centerOn(area.center());
-        ensureVisible(area, 40, 8);
-    }
-    updateStickyHeader();
+    scrollToGraphicsItem(m_selectedItem, false, true);
 }
 
-void JosekiTreeView::scrollToSelectedNode()
+void JosekiTreeView::rebuildForFontChange()
 {
-    scrollToNode(m_selectedItem, false);
+    rebuild();
 }
 
 void JosekiTreeView::updateTranspositionHover(int hoveredNodeId)
@@ -496,11 +401,8 @@ void JosekiTreeView::updateTranspositionHover(int hoveredNodeId)
     if (!node) return;
 
     int canonicalId = -1;
-    if (node->isTransposition && node->transpositionTargetId >= 0) {
-        canonicalId = node->transpositionTargetId;
-    } else if (m_transpositionSources.contains(node->id)) {
-        canonicalId = node->id;
-    }
+    if (node->isTransposition && node->transpositionTargetId >= 0) canonicalId = node->transpositionTargetId;
+    else if (m_transpositionSources.contains(node->id)) canonicalId = node->id;
     if (canonicalId < 0) return;
 
     QList<int> ids{canonicalId};
@@ -516,9 +418,7 @@ void JosekiTreeView::updateTranspositionHover(int hoveredNodeId)
 void JosekiTreeView::clearTranspositionHover()
 {
     for (const int id : std::as_const(m_highlightedTranspositions)) {
-        if (JosekiTreeNodeItem *item = m_items.value(id, nullptr)) {
-            item->setTranspositionHighlight(false);
-        }
+        if (JosekiTreeNodeItem *item = m_items.value(id, nullptr)) item->setTranspositionHighlight(false);
     }
     m_highlightedTranspositions.clear();
 }
@@ -607,24 +507,13 @@ void JosekiTreeView::setEvalAccentEnabled(bool enabled)
 
 void JosekiTreeView::setZoomPercent(int percent)
 {
-    const int clamped = qBound(JosekiSettings::josekiTreeZoomPercent.minimum(), percent,
-                               JosekiSettings::josekiTreeZoomPercent.maximum());
-    if (clamped == m_zoomPercent) return;
-    m_zoomPercent = clamped;
-    JosekiSettings::josekiTreeZoomPercent.set(clamped);
-    applyZoom();
-    scrollToSelectedNode();
+    if (!setZoomClamped(percent)) return;
+    JosekiSettings::josekiTreeZoomPercent.set(m_zoomPercent);
+    scrollToFocusItem();
 }
 
-bool JosekiTreeView::isCollapsed(int nodeId) const
-{
-    return m_layout.isCollapsed(rowOf(nodeId));
-}
-
-bool JosekiTreeView::isCollapsible(int nodeId) const
-{
-    return m_layout.isCollapsible(rowOf(nodeId));
-}
+bool JosekiTreeView::isCollapsed(int nodeId) const { return m_layout.isCollapsed(rowOf(nodeId)); }
+bool JosekiTreeView::isCollapsible(int nodeId) const { return m_layout.isCollapsible(rowOf(nodeId)); }
 
 void JosekiTreeView::setCollapsed(int nodeId, bool collapsed)
 {
@@ -657,19 +546,6 @@ void JosekiTreeView::clearCollapsedState()
 // キー・マウス・コンテキストメニュー
 // ============================================================
 
-JosekiTreeNodeItem *JosekiTreeView::nodeItemAt(const QPoint &viewportPos) const
-{
-    const QPointF scenePt = mapToScene(viewportPos);
-    if (m_headerBand && m_headerBand->sceneBoundingRect().contains(scenePt)) return nullptr;
-    const QList<QGraphicsItem *> hits = m_scene->items(scenePt);
-    for (QGraphicsItem *hit : hits) {
-        for (; hit; hit = hit->parentItem()) {
-            if (auto *item = qgraphicsitem_cast<JosekiTreeNodeItem *>(hit)) return item;
-        }
-    }
-    return nullptr;
-}
-
 const JosekiTreeNodeItem *JosekiTreeView::keyTarget(int key) const
 {
     const JosekiTreeNodeItem *current = m_selectedItem;
@@ -699,8 +575,7 @@ const JosekiTreeNodeItem *JosekiTreeView::keyTarget(int key) const
         }
         return best;
     }
-    case Qt::Key_Home:
-        return m_items.value(0, nullptr);
+    case Qt::Key_Home: return m_items.value(0, nullptr);
     case Qt::Key_End: {
         const JosekiTreeNodeItem *last = current;
         const JosekiTree::Node *cur = node;
@@ -712,8 +587,7 @@ const JosekiTreeNodeItem *JosekiTreeView::keyTarget(int key) const
         }
         return last;
     }
-    default:
-        return nullptr;
+    default: return nullptr;
     }
 }
 
@@ -722,9 +596,8 @@ void JosekiTreeView::keyPressEvent(QKeyEvent *event)
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         if (const JosekiTree::Node *node = m_snapshot.nodeAt(m_selectedNodeId)) {
             event->accept();
-            if (isCollapsed(node->id)) {
-                setCollapsed(node->id, false);
-            } else if (node->hasUnexpandedChildren && !node->isTransposition && !node->isCycle) {
+            if (isCollapsed(node->id)) setCollapsed(node->id, false);
+            else if (node->hasUnexpandedChildren && !node->isTransposition && !node->isCycle) {
                 emit expandBranchRequested(node->id);
             } else {
                 emit nodeActivated(node->id);
@@ -733,10 +606,8 @@ void JosekiTreeView::keyPressEvent(QKeyEvent *event)
         }
     }
 
-    static const QList<int> kNavKeys{Qt::Key_Right, Qt::Key_Left, Qt::Key_Up, Qt::Key_Down,
-                                     Qt::Key_Home, Qt::Key_End};
-    if (!m_selectedItem || !kNavKeys.contains(event->key())) {
-        QGraphicsView::keyPressEvent(event);
+    if (!m_selectedItem || !isNavigationKey(event->key())) {
+        ShogiTreeGraphicsView::keyPressEvent(event);
         return;
     }
     event->accept();
@@ -746,41 +617,35 @@ void JosekiTreeView::keyPressEvent(QKeyEvent *event)
 
 void JosekiTreeView::mouseMoveEvent(QMouseEvent *event)
 {
-    const JosekiTreeNodeItem *hit = nodeItemAt(event->pos());
-    if (hit && !hit->isOmittedChip()) {
-        updateTranspositionHover(hit->nodeId());
-    } else {
-        clearTranspositionHover();
-    }
-    QGraphicsView::mouseMoveEvent(event);
+    const JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(event->pos());
+    if (hit && !hit->isOmittedChip()) updateTranspositionHover(hit->nodeId());
+    else clearTranspositionHover();
+    ShogiTreeGraphicsView::mouseMoveEvent(event);
 }
 
 void JosekiTreeView::leaveEvent(QEvent *event)
 {
     clearTranspositionHover();
-    QGraphicsView::leaveEvent(event);
+    ShogiTreeGraphicsView::leaveEvent(event);
 }
 
 void JosekiTreeView::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() & Qt::LeftButton) {
-        if (const JosekiTreeNodeItem *hit = nodeItemAt(event->pos())) {
+        if (const JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(event->pos())) {
             event->accept();
-            if (hit->isOmittedChip()) {
-                emit showAllMovesRequested(hit->parentNodeId());
-            } else {
-                selectNode(hit->nodeId(), false, true);
-            }
+            if (hit->isOmittedChip()) emit showAllMovesRequested(hit->parentNodeId());
+            else selectNode(hit->nodeId(), false, true);
             return;
         }
     }
-    QGraphicsView::mouseReleaseEvent(event);
+    ShogiTreeGraphicsView::mouseReleaseEvent(event);
 }
 
 void JosekiTreeView::mouseDoubleClickEvent(QMouseEvent *event)
 {
     if (event->button() & Qt::LeftButton) {
-        if (const JosekiTreeNodeItem *hit = nodeItemAt(event->pos())) {
+        if (const JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(event->pos())) {
             event->accept();
             if (hit->isOmittedChip()) {
                 emit showAllMovesRequested(hit->parentNodeId());
@@ -800,7 +665,7 @@ void JosekiTreeView::mouseDoubleClickEvent(QMouseEvent *event)
             return;
         }
     }
-    QGraphicsView::mouseDoubleClickEvent(event);
+    ShogiTreeGraphicsView::mouseDoubleClickEvent(event);
 }
 
 void JosekiTreeView::contextMenuEvent(QContextMenuEvent *event)
@@ -811,7 +676,7 @@ void JosekiTreeView::contextMenuEvent(QContextMenuEvent *event)
 
 void JosekiTreeView::showContextMenu(const QPoint &viewportPos, const QPoint &globalPos)
 {
-    const JosekiTreeNodeItem *hit = nodeItemAt(viewportPos);
+    const JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(viewportPos);
     const int nodeId = (hit && !hit->isOmittedChip()) ? hit->nodeId() : -1;
     if (nodeId >= 0 && nodeId != m_selectedNodeId) selectNode(nodeId, false, true);
 
@@ -839,12 +704,7 @@ void JosekiTreeView::showContextMenu(const QPoint &viewportPos, const QPoint &gl
     evalAccentAction->setChecked(m_evalAccentEnabled);
 
     menu.addSeparator();
-    QAction *zoomInAction = menu.addAction(tr("拡大"));
-    zoomInAction->setEnabled(m_zoomPercent < JosekiSettings::josekiTreeZoomPercent.maximum());
-    QAction *zoomOutAction = menu.addAction(tr("縮小"));
-    zoomOutAction->setEnabled(m_zoomPercent > JosekiSettings::josekiTreeZoomPercent.minimum());
-    QAction *zoomResetAction = menu.addAction(tr("標準の大きさ（100%）"));
-    zoomResetAction->setEnabled(m_zoomPercent != JosekiSettings::josekiTreeZoomPercent.defaultValue());
+    const ZoomMenuActions zoomActions = appendZoomMenuActions(menu);
 
     QAction *chosen = menu.exec(globalPos);
     if (!chosen) return;
@@ -853,59 +713,5 @@ void JosekiTreeView::showContextMenu(const QPoint &viewportPos, const QPoint &gl
     else if (chosen == compactAction) setCompactLayout(compactAction->isChecked());
     else if (chosen == edgeWeightAction) setEdgeWeightEnabled(edgeWeightAction->isChecked());
     else if (chosen == evalAccentAction) setEvalAccentEnabled(evalAccentAction->isChecked());
-    else if (chosen == zoomInAction) setZoomPercent(m_zoomPercent + kZoomStep);
-    else if (chosen == zoomOutAction) setZoomPercent(m_zoomPercent - kZoomStep);
-    else if (chosen == zoomResetAction) setZoomPercent(100);
-}
-
-void JosekiTreeView::wheelEvent(QWheelEvent *event)
-{
-    if (event->modifiers() & Qt::ControlModifier) {
-        const int delta = event->angleDelta().y();
-        if (delta != 0) setZoomPercent(m_zoomPercent + (delta > 0 ? kZoomStep : -kZoomStep));
-        event->accept();
-        return;
-    }
-    QGraphicsView::wheelEvent(event);
-}
-
-bool JosekiTreeView::viewportEvent(QEvent *event)
-{
-    if (event->type() == QEvent::NativeGesture) {
-        auto *gesture = static_cast<QNativeGestureEvent *>(event);
-        if (gesture->gestureType() == Qt::ZoomNativeGesture) {
-            setZoomPercent(m_zoomPercent + qRound(gesture->value() * 100.0));
-            return true;
-        }
-    }
-    return QGraphicsView::viewportEvent(event);
-}
-
-void JosekiTreeView::showEvent(QShowEvent *event)
-{
-    QGraphicsView::showEvent(event);
-    QTimer::singleShot(0, this, &JosekiTreeView::scrollToSelectedNode);
-}
-
-void JosekiTreeView::resizeEvent(QResizeEvent *event)
-{
-    QGraphicsView::resizeEvent(event);
-    QTimer::singleShot(0, this, &JosekiTreeView::scrollToSelectedNode);
-}
-
-void JosekiTreeView::changeEvent(QEvent *event)
-{
-    QGraphicsView::changeEvent(event);
-    if (event->type() != QEvent::FontChange || !m_scene || m_rebuilding) return;
-    const int x = horizontalScrollBar()->value();
-    const int y = verticalScrollBar()->value();
-    rebuild();
-    horizontalScrollBar()->setValue(x);
-    verticalScrollBar()->setValue(y);
-}
-
-void JosekiTreeView::scrollContentsBy(int dx, int dy)
-{
-    QGraphicsView::scrollContentsBy(dx, dy);
-    updateStickyHeader();
+    else (void)handleZoomMenuAction(chosen, zoomActions);
 }

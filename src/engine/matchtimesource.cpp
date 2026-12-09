@@ -54,3 +54,8 @@ bool ClockTimeSource::finishTurn()
     m_clock->finishTurn();
     return !m_clock->isGameOver();
 }
+
+MatchSearchTiming CallbackTimeSource::snapshot(Turn side, bool pondering) const
+{
+    return m_snapshot ? m_snapshot(side, pondering) : MatchSearchTiming::fromInput(UsiGoTimeInput{});
+}

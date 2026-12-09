@@ -35,6 +35,7 @@
 #include "boardcoordinates.h"
 #include "boardviewerwidget.h"
 #include "elidelabel.h"
+#include "boardcoordinates.h"
 #include "josekimoveboard.h"
 #include "josekimovedialog.h"
 #include "josekimoveinputwidget.h"
@@ -108,8 +109,8 @@ ShogiView *boardViewOf(const JosekiMoveDialog &dialog)
 void playOnBoard(const JosekiMoveDialog &dialog, const QPoint &from, const QPoint &to)
 {
     ShogiView *view = boardViewOf(dialog);
-    emit view->clicked(from);
-    emit view->clicked(to);
+    emit view->clicked(BoardCoordinates::locationFromSquare(from));
+    emit view->clicked(BoardCoordinates::locationFromSquare(to));
 }
 
 /// 定跡手ダイアログの「指し直す」を押す（name は入力欄のオブジェクト名）

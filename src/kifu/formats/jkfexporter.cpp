@@ -148,7 +148,7 @@ static QJsonArray buildJkfMoves(const KifuBranchNode* first, KifuNodeReplay init
         QJsonObject entry;
         if (node->isTerminal()) {
             QString special = TerminalCodes::csaSpecial(node->terminalType(), node->terminalSide(), true);
-            if (special.isEmpty()) special = node->record().terminalLabel();
+            if (special.isEmpty()) special = node->terminalLabel();
             if (!special.isEmpty()) entry[QStringLiteral("special")] = special;
         } else {
             const UsiMove move = node->move().move;

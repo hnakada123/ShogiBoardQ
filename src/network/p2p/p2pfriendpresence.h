@@ -103,10 +103,6 @@ private slots:
     void startWatchRound();
     void step();
     void expire();
-    void onPresenceCreated(quint64 requestId, const PeerIpc::CreatedPresence& presence);
-    void onMeetStored(quint64 requestId, int stored);
-    void onMeetFetched(quint64 requestId, const QList<QByteArray>& blobs);
-    void onRequestFailed(quint64 requestId);
 
 private:
     struct Online {
@@ -126,6 +122,10 @@ private:
     QByteArray myPlayerKey() const;
     bool canDeposit() const;
     bool canWatch() const;
+    void handlePresenceCreated(const QByteArray& playerKey, const PeerIpc::CreatedPresence& presence,
+                               quint64 depositGeneration);
+    void handleMeetStored(int stored);
+    void handleMeetFetched(PendingGet get, const QList<QByteArray>& blobs, quint64 watchGeneration);
     void fetch(const PendingGet& get);
     /// 答えを待っている要求が上限に達したか
     bool tooManyPending() const;
@@ -151,9 +151,10 @@ private:
     std::map<QByteArray, P2p::SecureBytes> m_pairSecrets; ///< プレイヤーID → 2人だけの秘密（保護付きメモリ）
     QList<QByteArray> m_depositQueue;                  ///< この回に知らせを預ける友だち
     QList<QByteArray> m_watchQueue;                    ///< この回に在席を調べる友だち
-    QHash<quint64, QByteArray> m_pendingCreates;       ///< createPresence の要求 → 友だち
-    QHash<quint64, PendingGet> m_pendingGets;          ///< meetGet の要求 → 友だちと期間
-    QList<quint64> m_pendingPuts;                      ///< 結果を待っている meetPut の要求
+    quint64 m_depositGeneration = 0;                   ///< 預け直し・共有解除時に古い応答を捨てる世代番号
+    quint64 m_watchGeneration = 0;                     ///< 共有解除時に古い meetGet 応答を捨てる世代番号
+    int m_pendingDeposits = 0;                         ///< 現世代で応答待ちの createPresence / meetPut 件数
+    int m_pendingGets = 0;                             ///< 現世代で応答待ちの meetGet 件数
     QHash<quint64, Created> m_created;                 ///< 在席の知らせの番号 → 預けた友だちと期限
     QHash<QByteArray, Online> m_online;                ///< 在席を知らせている友だち
     QHash<QByteArray, quint64> m_lastApplication;      ///< 友だち → 最後に申し込みを受けた時刻（秒）

@@ -3,13 +3,12 @@
 
 #include "dualtsumesearchrunner.h"
 
-#include <QCoreApplication>
-#include <QThread>
+#include "tsumecomputescheduler.h"
+
 #include <QtConcurrentRun>
 
 #include <algorithm>
 #include <chrono>
-#include <memory>
 #include <utility>
 
 namespace {
@@ -42,29 +41,7 @@ void discardWatcher(QFutureWatcher<DualTsumeSearchRunner::Outcome>*& watcher, QO
     }
 }
 
-std::unique_ptr<QThreadPool> s_sharedProofPool;
-
-void cleanupSharedProofPool()
-{
-    if (!s_sharedProofPool) return;
-    s_sharedProofPool->waitForDone();
-    s_sharedProofPool.reset();
-}
-
 } // namespace
-
-QThreadPool* DualTsumeSearchRunner::sharedProofPool()
-{
-    if (!s_sharedProofPool) {
-        s_sharedProofPool = std::make_unique<QThreadPool>();
-        const int ideal = QThread::idealThreadCount();
-        s_sharedProofPool->setMaxThreadCount(std::clamp(ideal > 0 ? ideal / 2 : 2, 2, 4));
-        if (QCoreApplication::instance()) {
-            qAddPostRoutine(cleanupSharedProofPool);
-        }
-    }
-    return s_sharedProofPool.get();
-}
 
 DualTsumeSearchRunner::DualTsumeSearchRunner(QObject* parent)
     : QObject(parent)
@@ -104,10 +81,11 @@ void DualTsumeSearchRunner::start(Task exactTask, Task proofTask, int timeLimitM
     const int normalizedLimitMs = timeLimitMs > 0 ? timeLimitMs : 0;
     const Payload expiredFallback = m_fallbackOnNeither;
 
+    QThreadPool* taskPool = TsumeComputeScheduler::shared()->taskPool();
     m_exactWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_exactWatcher, &QFutureWatcherBase::finished, this, &DualTsumeSearchRunner::exactSearchFinished);
     m_exactWatcher->setFuture(
-        QtConcurrent::run([task = std::move(exactTask), normalizedLimitMs, stop, expiredFallback]() {
+        QtConcurrent::run(taskPool, [task = std::move(exactTask), normalizedLimitMs, stop, expiredFallback]() {
             return runGuarded([&task, normalizedLimitMs, &stop]() { return task(normalizedLimitMs, *stop); },
                               expiredFallback);
         }));
@@ -119,7 +97,7 @@ void DualTsumeSearchRunner::start(Task exactTask, Task proofTask, int timeLimitM
     m_proofWatcher = new QFutureWatcher<Outcome>(this);
     connect(m_proofWatcher, &QFutureWatcherBase::finished, this, &DualTsumeSearchRunner::proofSearchFinished);
     m_proofWatcher->setFuture(QtConcurrent::run(
-        sharedProofPool(),
+        taskPool,
         [task = std::move(proofTask), normalizedLimitMs, deadline, stop, expiredFallback]() {
             int limit = 0;
             if (deadline) {

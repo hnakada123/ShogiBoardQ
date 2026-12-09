@@ -611,7 +611,7 @@ private slots:
             return QString();
         };
         QVERIFY(!tipOf(f.a5->nodeId()).contains(QStringLiteral("注目の一手")));
-        TestTree::record(f.a5).comment = QStringLiteral("注目の一手");
+        TestTree::setComment(f.a5, QStringLiteral("注目の一手"));
         view.refreshNode(f.a5->nodeId());
         QVERIFY(tipOf(f.a5->nodeId()).contains(QStringLiteral("注目の一手")));
     }

@@ -22,6 +22,9 @@
  *  1) 空間ピグー混雑課金（CongestionTable）: 浅層で他ワーカー探索中の枝へ課税し自動で別枝へ散開
  *  2) 獲得免疫結論共有（SharedLemmaHub）: 経路非依存の確定 Proof / Refutation を低頻度バッチ同期
  *  3) ポートフォリオ多様化＋暫定最短手数共有（sharedBestPlies）: Worker 0 は標準設定で下限性能を保証
+ *
+ * 3 本の停止フラグを StopGroup で全ワーカーへ直接伝播することで 2ms ポーリングを撤廃し、
+ * 競合時も再利用可能な単一ソルバスロットから貸し出すことで巨大表の都度確保を排除する。
  */
 class TsumeParallelProofSearch
 {
@@ -33,7 +36,7 @@ public:
     /// 既定スレッド数（論理スレッドの半分を [1, 4] に収める）
     static int defaultThreadCount();
 
-    /// アプリ全体で共有する常駐並列プールを取得する（shared_ptr によりアプリ終了時も生存保証）
+    /// アプリ全体で共有する常駐並列プールを取得する（TsumeComputeScheduler 経由で単一管理）
     static std::shared_ptr<TsumeParallelProofSearch> acquireSharedPool();
 
     explicit TsumeParallelProofSearch(int threads = defaultThreadCount());
@@ -57,14 +60,14 @@ public:
 private:
     Result runSearch(const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
                      const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine);
-    Result runSingleFallback(const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
-                             const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine) const;
+    Result runPooledSingle(const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs,
+                           const std::atomic_bool& stop, const std::atomic_bool* alsoStop, bool wantLine);
     Result collectResult(bool wantLine, bool externallyStopped) const;
     void configureWorkers();
     void workerLoop(int workerIndex);
 
     int m_threadCount = 1;
-    std::timed_mutex m_busyMutex;
+    std::mutex m_busyMutex;
 
     TsumeProof::SharedLemmaHub m_hub;
     TsumeProof::CongestionTable m_congestion;
@@ -77,6 +80,10 @@ private:
     std::vector<Result> m_results;
     std::vector<std::thread> m_threads;
 
+    // 競合時・単スレッド時の再利用ソルバプール（都度の巨大表確保を回避）
+    std::mutex m_fallbackMutex;
+    std::vector<std::unique_ptr<TsumeProofNumberSearch>> m_fallbackIdle;
+
     // 現在のジョブ引数（m_busyMutex 保持中のみ更新）
     shogi::Position m_jobPos;
     shogi::Color m_jobAttacker = shogi::Color::Black;
@@ -84,6 +91,7 @@ private:
     int m_jobTimeLimitMs = 0;
     bool m_jobWantLine = false;
     const std::atomic_bool* m_jobStop = nullptr;
+    const std::atomic_bool* m_jobAlsoStop = nullptr;
 
     std::mutex m_syncMutex;
     std::condition_variable m_cvStart;

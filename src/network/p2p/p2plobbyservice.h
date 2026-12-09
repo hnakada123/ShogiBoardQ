@@ -124,13 +124,15 @@ public:
                        const P2pGameCoordinator::Conditions& mine);
 
     // --- 友だち一覧（在席の知らせ。中身の暗号化と復号は P2pFriendPresence が行い、ここは通信プロセスへ運ぶだけ） ---
-    /// 在席の知らせを作らせる（応答は presenceCreated）。送れなければ 0
-    quint64 createPresence();
+    /// 在席の知らせを作らせる（応答はコールバックへ）。送れなければ false
+    bool createPresence(std::function<void(const PeerIpc::CreatedPresence&)> onReply, std::function<void()> onError);
     /// 作らせた在席の知らせをすべて無効にする
     void cancelPresence();
-    /// 番号と暗号化したものを、協力ノードに預ける（応答は meetStored）・引き取る（応答は meetFetched）。送れなければ 0
-    quint64 meetPut(const QByteArray& slot, const QByteArray& blob, int ttlSeconds);
-    quint64 meetGet(const QByteArray& slot);
+    /// 番号と暗号化したものを、協力ノードに預ける・引き取る（応答はコールバックへ）。送れなければ false
+    bool meetPut(const QByteArray& slot, const QByteArray& blob, int ttlSeconds,
+                 std::function<void(int stored)> onReply, std::function<void()> onError);
+    bool meetGet(const QByteArray& slot, std::function<void(const QList<QByteArray>& blobs)> onReply,
+                 std::function<void()> onError);
     /// 友だちの在席の知らせ（復号したもの）の相手に、対局を申し込む。request は自分の表示名・対局者と、
     /// 相手が名乗るべきプレイヤーID（friendPlayerKey）。始められなければ false
     bool connectPresence(const QByteArray& presence, const P2pGameCoordinator::NegotiationRequest& request);
@@ -160,17 +162,9 @@ signals:
     void connectAttemptFailed(const P2pLobbyService::ConnectFailure& failure);
     /// 通信プロセスが使えなくなった
     void peerFailed(PeerProcess::Failure failure, const QString& detail);
-    /// 友だち一覧の要求の応答（requestId は createPresence・meetPut・meetGet が返した番号）
-    void presenceCreated(quint64 requestId, const PeerIpc::CreatedPresence& presence);
-    void meetStored(quint64 requestId, int stored);
-    void meetFetched(quint64 requestId, const QList<QByteArray>& blobs);
-    /// 友だち一覧の要求（createPresence・meetPut・meetGet）を、通信プロセスが断った
-    void presenceRequestFailed(quint64 requestId);
 
 private slots:
     void onPeerReady();
-    void onPeerReplied(quint64 requestId, const PeerIpc::Reply& reply);
-    void onPeerRequestFailed(quint64 requestId, PeerIpc::Method method, const QString& errorCode);
     void onPeerNotified(const PeerIpc::Notification& notification);
     void onPeerFailed(PeerProcess::Failure failure, const QString& detail);
     void onPeerStopped();
@@ -191,16 +185,6 @@ private:
     void resetTransientState();
     /// 動作状態を「P2P接続中」にする（対局中は司令塔が持つ）
     void holdConnectionActivity();
-    // 応答（種類ごと。足りない種類があればコンパイルできない）
-    void handleReply(quint64 requestId, const PeerIpc::Hello& hello);
-    void handleReply(quint64 requestId, const PeerIpc::StartResult& started);
-    void handleReply(quint64 requestId, const PeerIpc::CreatedInvite& created);
-    void handleReply(quint64 requestId, const PeerIpc::InspectedInvite& inspected);
-    void handleReply(quint64 requestId, const PeerIpc::ConnectionStarted& connecting);
-    void handleReply(quint64 requestId, const PeerIpc::Done& done);
-    void handleReply(quint64 requestId, const PeerIpc::CreatedPresence& presence);
-    void handleReply(quint64 requestId, const PeerIpc::MeetStored& stored);
-    void handleReply(quint64 requestId, const PeerIpc::MeetFetched& fetched);
     // 通知（種類ごと）
     void handleNotification(const PeerIpc::NetworkStatus& status);
     void handleNotification(const PeerIpc::ConnectionOpened& opened);
@@ -238,8 +222,7 @@ private:
     // 招待（招待した側の条件。文字列は持たない）
     P2pGameCoordinator::Conditions m_inviteConditions;
     bool m_inviteActive = false;
-    // 自分から接続を開く要求（要求番号 → 試み）と、開こうとしている接続（接続の番号 → 試み）
-    QHash<quint64, PendingConnect> m_connectRequests;
+    // 開こうとしている接続（接続の番号 → 試み）
     QHash<quint64, PendingConnect> m_pendingConnections;
     /// 自分がつないだ接続で、司令塔が交渉している試み（相手が何も返さずに閉じたときに、どの試みかを知らせる）
     std::optional<ConnectAttempt> m_negotiatingAttempt;

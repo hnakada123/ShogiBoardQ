@@ -4,6 +4,8 @@
 /// @file shogiposition.h
 /// @brief 局面の値（盤・持ち駒・手番・手数）。SFEN の読み書きと指し手の適用はここだけで行う
 
+#include <QByteArray>
+#include <QByteArrayView>
 #include <QMap>
 #include <QString>
 #include <QStringView>
@@ -56,6 +58,9 @@ public:
      */
     static std::optional<Position> fromSfen(QStringView sfen, QString* error = nullptr,
                                             SfenError* errorKind = nullptr);
+    /// SFEN キー（"盤 手番 持ち駒"。末尾に手数欄があっても可）を ASCII バイト列から読む（手数は 1）
+    static std::optional<Position> fromSfenKeyBytes(QByteArrayView sfenKey, QString* error = nullptr,
+                                                    SfenError* errorKind = nullptr);
     /// 平手初期配置（手番・持ち駒・手数を含む完全SFEN・C文字列）
     static constexpr const char* kHirateSfen =
         "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1";
@@ -77,6 +82,8 @@ public:
     QString handsSfen() const;
     /// 局面を比べるキー（"盤 手番 持ち駒"。手数を含めない）
     QString positionKey() const;
+    /// 局面キー（"盤 手番 持ち駒"）を UTF-8 / ASCII バイト列として末尾に追記する
+    void appendPositionKeyUtf8(QByteArray& out) const;
 
     // --- 盤 ---
     /// マスの駒（盤外は None）

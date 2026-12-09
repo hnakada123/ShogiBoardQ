@@ -49,25 +49,25 @@ private slots:
     void branchAndCommentSignalsUpdateRecord()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        p.shell.actions->startNewRecord();
+        auto& p = window.composer();
+        p.shell().actions()->startNewRecord();
         const QStringList usi{"7g7f"};
         const auto moves = TestReplay::buildGameMoves(SfenUtils::hirateSfen(), usi);
         const auto sfens = TestReplay::buildSfenRecord(SfenUtils::hirateSfen(), usi, false);
-        auto* node = TestTree::addMove(*p.record.branchTree, p.record.branchTree->root(), moves.first(), QStringLiteral("▲７六歩"), sfens.last());
+        auto* node = TestTree::addMove(*p.record().branchTree(), p.record().branchTree()->root(), moves.first(), QStringLiteral("▲７六歩"), sfens.last());
         QVERIFY(node);
-        emit p.record.branchTreeView->nodeActivated(node->nodeId());
-        QCOMPARE(p.record.navState->currentNode(), node);
-        emit p.record.commentEditor->commentUpdated(QStringLiteral("実物の配線によるコメント"));
+        emit p.record().branchTreeView()->nodeActivated(node->nodeId());
+        QCOMPARE(p.record().navState()->currentNode(), node);
+        emit p.record().commentEditor()->commentUpdated(QStringLiteral("実物の配線によるコメント"));
         QCOMPARE(node->comment(), QStringLiteral("実物の配線によるコメント"));
-        QVERIFY(p.record.document->isModified());
-        p.record.document->markSaved(QString());
+        QVERIFY(p.record().document()->isModified());
+        p.record().document()->markSaved(QString());
     }
     void usiCommandReportsUnavailableEngine()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        emit p.analysis.usiLog->usiCommandRequested(2, QStringLiteral("isready"));
+        auto& p = window.composer();
+        emit p.analysis().usiLog()->usiCommandRequested(2, QStringLiteral("isready"));
         QString logs;
         const auto editors = window.findChildren<QPlainTextEdit*>();
         for (auto* editor : editors) logs += editor->toPlainText();
@@ -77,11 +77,11 @@ private slots:
     void pvClickOpensActualBoard()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         ThinkingInfoRow row;
         row.pv = PvText::play(SfenUtils::hirateSfen(), QStringLiteral("7g7f"));
-        p.analysis.thinking1->prependRow(row, 10);
-        emit p.analysis.thinkingPanel->pvRowClicked(p.analysis.thinking1, 0);
+        p.analysis().thinking1()->prependRow(row, 10);
+        emit p.analysis().thinkingPanel()->pvRowClicked(p.analysis().thinking1(), 0);
         PvBoardDialog* board = nullptr;
         const auto widgets = QApplication::topLevelWidgets();
         for (auto* widget : widgets) {
@@ -96,21 +96,21 @@ private slots:
         MainWindow window;
         m_seenDialog.clear();
         QTimer::singleShot(0, this, &TestWiringAnalysisTab::rejectModal);
-        emit window.composer().parts().analysis.considerationTab->engineSettingsRequested({QStringLiteral("TestEngine"), QString(), QString()});
+        emit window.composer().analysis().considerationTab()->engineSettingsRequested({QStringLiteral("TestEngine"), QString(), QString()});
         QCOMPARE(m_seenDialog, QStringLiteral("ChangeEngineSettingsDialog"));
     }
     /// エンジン登録ダイアログを閉じたら、検討タブのエンジンの一覧を読み直す（再起動しなくても選べる）
     void engineRegistrationReloadsConsiderationEngines()
     {
         MainWindow window;
-        auto* tab = window.composer().parts().analysis.considerationTab;
+        auto* tab = window.composer().analysis().considerationTab();
         QVERIFY(tab->settings().engineName.isEmpty());
         EngineEntry engine;
         engine.name = QStringLiteral("NewEngine");
         engine.path = QStringLiteral("/engines/new/engine");
         EngineProfileStore::saveEngines({engine});
         QTimer::singleShot(0, this, &TestWiringAnalysisTab::rejectModal);
-        window.composer().parts().shell.dialogLauncher->displayEngineSettingsDialog();
+        window.composer().shell().dialogLauncher()->displayEngineSettingsDialog();
         QCOMPARE(tab->settings().engineName, QStringLiteral("NewEngine"));
         EngineProfileStore::saveEngines({});
     }
@@ -121,7 +121,7 @@ private slots:
         m_seenMessage.clear();
         const auto previousActivity = window.composer().activity().activity();
         QTimer::singleShot(0, this, &TestWiringAnalysisTab::rejectModal);
-        emit window.composer().parts().analysis.considerationTab->startConsiderationRequested();
+        emit window.composer().analysis().considerationTab()->startConsiderationRequested();
         QCOMPARE(m_seenDialog, QStringLiteral("QMessageBox"));
         QCOMPARE(m_seenMessage, QStringLiteral("将棋エンジンが選択されていません。"));
         QCOMPARE(window.composer().activity().activity(), previousActivity);

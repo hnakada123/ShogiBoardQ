@@ -9,6 +9,7 @@ LocalGameChannel::LocalGameChannel(MatchCoordinator* match)
     : m_match(match)
 {
     Q_ASSERT(m_match);
+    connect(m_match, &MatchCoordinator::engineMovePlayed, this, &GameChannel::engineMovePlayed);
 }
 
 GameChannel::MoveResult LocalGameChannel::playMove(const UsiMove& move)
@@ -53,7 +54,7 @@ bool LocalGameChannel::acceptsDeclaration() const
 
 std::optional<NyugyokuJudgement::Result> LocalGameChannel::declareNyugyoku()
 {
-    // 持将棋ルールが「なし」なら宣言の前に止めている（NyugyokuDeclarationHandler が acceptsDeclaration で確かめる）
+    // 持将棋ルールが「なし」なら宣言の前に止めている（MatchRecordSession が acceptsDeclaration で確かめる）
     return m_match->declareNyugyoku(m_match->sideToMove());
 }
 

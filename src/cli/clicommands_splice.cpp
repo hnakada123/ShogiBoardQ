@@ -6,7 +6,9 @@
 #include "cliargs.h"
 #include "clioutput.h"
 #include "clistopwatcher.h"
+#include "fieldspec.h"
 #include "outputpath.h"
+#include "tsumeclifields.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumesplicerunner.h"
@@ -54,19 +56,15 @@ private:
 std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunner::Config& config,
                                      QString& outputPathOut)
 {
-    config.targetMoves = params.value(QStringLiteral("target_moves")).toInt();
+    FieldSpecs::unpack(TsumeCliFields::spliceFields(), params, config);
     if (config.targetMoves != 0 && !TsumeGeneratorLimits::isTargetMoves(config.targetMoves)) {
         return CliOutput::failEvent(ErrorKind::InvalidArgument,
                                     QStringLiteral("target_moves must be 0 or an odd number"));
     }
-    config.minTargetMoves = params.value(QStringLiteral("min_target_moves")).toInt();
-    config.maxTargetMoves = params.value(QStringLiteral("max_target_moves")).toInt();
     if (config.minTargetMoves > config.maxTargetMoves) {
         return CliOutput::failEvent(ErrorKind::InvalidArgument,
                                     QStringLiteral("min_target_moves must be <= max_target_moves"));
     }
-    config.minPrefixPlies = params.value(QStringLiteral("min_prefix_plies")).toInt();
-    config.maxPrefixPlies = params.value(QStringLiteral("max_prefix_plies")).toInt();
     if (config.minPrefixPlies > config.maxPrefixPlies) {
         return CliOutput::failEvent(ErrorKind::InvalidArgument,
                                     QStringLiteral("min_prefix_plies must be <= max_prefix_plies"));
@@ -93,28 +91,6 @@ std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunne
                                                       QStringLiteral("exclude_file"), config.excludeLines)) {
         return *failed;
     }
-
-    config.maxPositions = params.value(QStringLiteral("max_positions")).toInt();
-    config.verify = params.value(QStringLiteral("verify")).toBool();
-    config.iterations = params.value(QStringLiteral("iterations")).toInt();
-    config.maxPerSuffix = params.value(QStringLiteral("max_per_suffix")).toInt();
-    config.minEfficiencyX10 = params.value(QStringLiteral("min_efficiency_x10")).toInt();
-    config.verifyTimeoutMs = params.value(QStringLiteral("verify_timeout_ms")).toInt();
-    config.allowFinalMoveAlternatives = params.value(QStringLiteral("allow_final_move_alternatives")).toBool();
-    config.requireNoSurplus = params.value(QStringLiteral("require_no_surplus")).toBool();
-    config.preferZeroLoss = params.value(QStringLiteral("prefer_zero_loss")).toBool();
-    config.mirrorDonors = params.value(QStringLiteral("mirror_donors")).toBool();
-    config.enableInfix = params.value(QStringLiteral("enable_infix")).toBool();
-    config.enableFbaMultihop = params.value(QStringLiteral("enable_fba_multihop")).toBool();
-    config.enableImmuneFilter = params.value(QStringLiteral("immune_filter")).toBool();
-    config.excludeSimilar = params.value(QStringLiteral("exclude_similar")).toBool();
-    config.useWideJunction = params.value(QStringLiteral("wide_junction")).toBool();
-    config.limits.maxAttackPieces = params.value(QStringLiteral("max_attack_pieces")).toInt();
-    config.limits.maxDefendPieces = params.value(QStringLiteral("max_defend_pieces")).toInt();
-    config.limits.maxTotalBoardPieces = params.value(QStringLiteral("max_total_board_pieces")).toInt();
-    config.limits.addRemainingToDefenderHand = params.value(QStringLiteral("add_remaining_to_defender_hand")).toBool();
-    const int rngSeedParam = params.value(QStringLiteral("rng_seed")).toInt();
-    config.rngSeed = rngSeedParam > 0 ? static_cast<std::uint64_t>(rngSeedParam) : 0;
     return std::nullopt;
 }
 
@@ -128,18 +104,8 @@ QJsonObject buildStartedJson(const TsumeSpliceRunner::Config& meta, const TsumeS
     started[QStringLiteral("zero_loss_exons")] = s.zeroLossExons;
     started[QStringLiteral("introns")] = s.introns;
     started[QStringLiteral("junction_keys")] = s.junctionKeys;
-    started[QStringLiteral("target_moves")] = meta.targetMoves;
-    started[QStringLiteral("min_target_moves")] = meta.minTargetMoves;
-    started[QStringLiteral("max_target_moves")] = meta.maxTargetMoves;
-    started[QStringLiteral("max_positions")] = meta.maxPositions;
+    FieldSpecs::writeStarted(TsumeCliFields::spliceFields(), meta, started);
     started[QStringLiteral("iterations")] = s.effectiveIterations;
-    started[QStringLiteral("prefer_zero_loss")] = meta.preferZeroLoss;
-    started[QStringLiteral("mirror_donors")] = meta.mirrorDonors;
-    started[QStringLiteral("enable_infix")] = meta.enableInfix;
-    started[QStringLiteral("enable_fba_multihop")] = meta.enableFbaMultihop;
-    started[QStringLiteral("immune_filter")] = meta.enableImmuneFilter;
-    started[QStringLiteral("verify")] = meta.verify;
-    started[QStringLiteral("wide_junction")] = meta.useWideJunction;
     if (!outputPath.isEmpty()) started[QStringLiteral("output_path")] = outputPath;
     return started;
 }

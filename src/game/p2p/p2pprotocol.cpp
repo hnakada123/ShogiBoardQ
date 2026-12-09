@@ -88,13 +88,13 @@ bool TimeControlTerms::isValid() const
 
 std::optional<TimeControlTerms> TimeControlTerms::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-TIME", 6);
+    CborCursor c(value, "SBQ-TIME", 6);
     TimeControlTerms terms;
-    terms.mainMs = r.uint(2, kMaxMainMs);
-    terms.byoyomiMs = r.uint(3, kMaxByoyomiMs);
-    r.uint(4, 0);
-    r.uint(5, 0);
-    if (!r.ok() || !terms.isValid()) return std::nullopt;
+    terms.mainMs = c.nextUInt(kMaxMainMs);
+    terms.byoyomiMs = c.nextUInt(kMaxByoyomiMs);
+    c.nextUInt(0);
+    c.nextUInt(0);
+    if (!c.ok() || !terms.isValid()) return std::nullopt;
     return terms;
 }
 
@@ -120,17 +120,17 @@ CborValue GameState::toCbor() const
 
 std::optional<GameState> GameState::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-STATE", 10);
+    CborCursor c(value, "SBQ-STATE", 10);
     GameState s;
-    s.gameId = r.bytes(2, kHashSize);
-    s.ply = static_cast<quint32>(r.uint(3, kMaxPly));
-    s.previousStateHash = r.bytes(4, kHashSize);
-    s.moveUsi = r.ascii(5, 5);
-    s.sfen = r.ascii(6, kMaxSfenBytes);
-    s.spentMs = r.uint(7, kMaxMainMs + kMaxByoyomiMs);
-    s.blackMainMs = r.uint(8, kMaxMainMs);
-    s.whiteMainMs = r.uint(9, kMaxMainMs);
-    if (!r.ok()) return std::nullopt;
+    s.gameId = c.nextBytes(kHashSize);
+    s.ply = static_cast<quint32>(c.nextUInt(kMaxPly));
+    s.previousStateHash = c.nextBytes(kHashSize);
+    s.moveUsi = c.nextAscii(5);
+    s.sfen = c.nextAscii(kMaxSfenBytes);
+    s.spentMs = c.nextUInt(kMaxMainMs + kMaxByoyomiMs);
+    s.blackMainMs = c.nextUInt(kMaxMainMs);
+    s.whiteMainMs = c.nextUInt(kMaxMainMs);
+    if (!c.ok()) return std::nullopt;
     // State0 だけは指し手が空。以後は USI の4〜5文字
     if (s.ply == 0 ? !s.moveUsi.isEmpty() : (s.moveUsi.size() < 4 || s.moveUsi.size() > 5)) return std::nullopt;
     if (s.sfen.isEmpty()) return std::nullopt;
@@ -144,18 +144,18 @@ CborValue SignedState::toCbor() const
 
 std::optional<SignedState> SignedState::fromCbor(const CborValue& value, Approvals approvals)
 {
-    CborReader r(value, nullptr, 3);
-    const std::optional<GameState> state = GameState::fromCbor(r.item(0));
-    const auto approval = [&r, approvals](std::size_t index) {
-        if (approvals == Approvals::Both) return r.bytes(index, kSignatureSize);
-        const QByteArray signature = r.bytesUpTo(index, kSignatureSize);
-        if (!signature.isEmpty() && signature.size() != kSignatureSize) r.fail();
+    CborCursor c(value, nullptr, 3);
+    const std::optional<GameState> state = GameState::fromCbor(c.nextItem());
+    const auto approval = [&c, approvals]() {
+        if (approvals == Approvals::Both) return c.nextBytes(kSignatureSize);
+        const QByteArray signature = c.nextBytesUpTo(kSignatureSize);
+        if (!signature.isEmpty() && signature.size() != kSignatureSize) c.fail();
         return signature;
     };
     SignedState s;
-    s.blackApproval = approval(1);
-    s.whiteApproval = approval(2);
-    if (!r.ok() || !state) return std::nullopt;
+    s.blackApproval = approval();
+    s.whiteApproval = approval();
+    if (!c.ok() || !state) return std::nullopt;
     s.state = *state;
     return s;
 }
@@ -191,22 +191,22 @@ bool StartAgreement::hasDistinctKeys() const
 
 std::optional<StartAgreement> StartAgreement::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-START", 15);
+    CborCursor c(value, "SBQ-START", 15);
     StartAgreement a;
-    a.networkId = r.bytes(2, kHashSize);
-    a.blackNonce = r.bytes(3, kNonceSize);
-    a.whiteNonce = r.bytes(4, kNonceSize);
-    a.blackPlayerKey = r.bytes(5, kPublicKeySize);
-    a.whitePlayerKey = r.bytes(6, kPublicKeySize);
-    a.blackSessionKey = r.bytes(7, kPublicKeySize);
-    a.whiteSessionKey = r.bytes(8, kPublicKeySize);
-    a.blackPeerIdHash = r.bytes(9, kHashSize);
-    a.whitePeerIdHash = r.bytes(10, kHashSize);
-    a.rulesHash = r.bytes(11, kHashSize);
-    a.timeControlHash = r.bytes(12, kHashSize);
-    a.networkPolicyHash = r.bytes(13, kHashSize);
-    a.startBefore = r.uint(14, 0xFFFFFFFFFFFFFFFFULL);
-    if (!r.ok() || !a.hasDistinctKeys()) return std::nullopt;
+    a.networkId = c.nextBytes(kHashSize);
+    a.blackNonce = c.nextBytes(kNonceSize);
+    a.whiteNonce = c.nextBytes(kNonceSize);
+    a.blackPlayerKey = c.nextBytes(kPublicKeySize);
+    a.whitePlayerKey = c.nextBytes(kPublicKeySize);
+    a.blackSessionKey = c.nextBytes(kPublicKeySize);
+    a.whiteSessionKey = c.nextBytes(kPublicKeySize);
+    a.blackPeerIdHash = c.nextBytes(kHashSize);
+    a.whitePeerIdHash = c.nextBytes(kHashSize);
+    a.rulesHash = c.nextBytes(kHashSize);
+    a.timeControlHash = c.nextBytes(kHashSize);
+    a.networkPolicyHash = c.nextBytes(kHashSize);
+    a.startBefore = c.nextUInt(0xFFFFFFFFFFFFFFFFULL);
+    if (!c.ok() || !a.hasDistinctKeys()) return std::nullopt;
     return a;
 }
 
@@ -225,16 +225,16 @@ CborValue Control::toCbor() const
 
 std::optional<Control> Control::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-CONTROL", 7);
-    Control c;
-    c.gameId = r.bytes(2, kHashSize);
-    c.connectionId = r.bytes(3, kHashSize);
-    c.sequence = r.uint(4, 0xFFFFFFFFFFFFFFFFULL);
-    const quint64 kind = r.uint(5, 6);
-    c.bodyHash = r.bytes(6, kHashSize);
-    if (!r.ok() || kind < 1 || c.sequence == 0) return std::nullopt;
-    c.kind = static_cast<ControlKind>(kind);
-    return c;
+    CborCursor c(value, "SBQ-CONTROL", 7);
+    Control ctrl;
+    ctrl.gameId = c.nextBytes(kHashSize);
+    ctrl.connectionId = c.nextBytes(kHashSize);
+    ctrl.sequence = c.nextUInt(0xFFFFFFFFFFFFFFFFULL);
+    const quint64 kind = c.nextUInt(6);
+    ctrl.bodyHash = c.nextBytes(kHashSize);
+    if (!c.ok() || kind < 1 || ctrl.sequence == 0) return std::nullopt;
+    ctrl.kind = static_cast<ControlKind>(kind);
+    return ctrl;
 }
 
 bool isAllowedOutcome(Cause cause, Outcome outcome)
@@ -263,15 +263,15 @@ CborValue FinalResult::toCbor() const
 
 std::optional<FinalResult> FinalResult::fromCbor(const CborValue& value)
 {
-    CborReader r(value, "SBQ-RESULT", 8);
+    CborCursor c(value, "SBQ-RESULT", 8);
     FinalResult f;
-    f.gameId = r.bytes(2, kHashSize);
-    f.finalStateHash = r.bytes(3, kHashSize);
-    f.transcriptHash = r.bytes(4, kHashSize);
-    f.ply = static_cast<quint32>(r.uint(5, kMaxPly));
-    const quint64 outcome = r.uint(6, 4);
-    const quint64 cause = r.uint(7, 8);
-    if (!r.ok() || outcome < 1 || cause < 1) return std::nullopt;
+    f.gameId = c.nextBytes(kHashSize);
+    f.finalStateHash = c.nextBytes(kHashSize);
+    f.transcriptHash = c.nextBytes(kHashSize);
+    f.ply = static_cast<quint32>(c.nextUInt(kMaxPly));
+    const quint64 outcome = c.nextUInt(4);
+    const quint64 cause = c.nextUInt(8);
+    if (!c.ok() || outcome < 1 || cause < 1) return std::nullopt;
     f.outcome = static_cast<Outcome>(outcome);
     f.cause = static_cast<Cause>(cause);
     if (!isAllowedOutcome(f.cause, f.outcome)) return std::nullopt;

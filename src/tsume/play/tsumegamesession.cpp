@@ -1,10 +1,11 @@
 #include "tsumegamesession.h"
 
 #include "tsumecollection.h"
-#include "tsumedefensesearch.h"
+#include "tsumepositionops.h"
 #include "tsumeprogressrepository.h"
 
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 TsumeGameSession::TsumeGameSession(QObject* parent)
@@ -21,8 +22,6 @@ TsumeGameSession::TsumeGameSession(TsumeAnalysisService* sharedService, QObject*
             this, &TsumeGameSession::onDefenseEvaluated);
     connect(m_replyEvaluator, &TsumeReplyBatchEvaluator::finished,
             this, &TsumeGameSession::onDefenseBatchFinished);
-    m_defenseSearch = new TsumeDefenseSearch(this);
-    connect(m_defenseSearch, &TsumeDefenseSearch::finished, this, &TsumeGameSession::searchFinished);
     m_knownReplyTimer.setSingleShot(true);
     connect(&m_knownReplyTimer, &QTimer::timeout, this, &TsumeGameSession::playKnownReply);
 }
@@ -32,19 +31,36 @@ TsumeGameSession::~TsumeGameSession()
     stopWorker();
 }
 
+TsumeGameSession::State TsumeGameSession::state() const
+{
+    return std::visit(
+        [](const auto& phase) -> State {
+            using T = std::decay_t<decltype(phase)>;
+            if constexpr (std::is_same_v<T, PhaseIdle>) {
+                return State::Empty;
+            } else if constexpr (std::is_same_v<T, PhaseInitializing> || std::is_same_v<T, PhaseEvaluatingDefense>) {
+                return State::Thinking;
+            } else if constexpr (std::is_same_v<T, PhaseAwaitingMove>) {
+                return State::Ready;
+            } else if constexpr (std::is_same_v<T, PhasePaused>) {
+                return State::Paused;
+            } else {
+                return phase.solved ? State::Solved : State::Failed;
+            }
+        },
+        m_phase);
+}
+
 void TsumeGameSession::setSharedService(TsumeAnalysisService* sharedService)
 {
-    const bool wasThinking = (m_state == State::Thinking);
+    const bool wasThinking = (state() == State::Thinking);
     const bool wasInitializing = std::holds_alternative<PhaseInitializing>(m_phase);
     stopWorker();
     m_slot.setSharedService(sharedService);
     m_slot.configure(m_enginePath, m_cache);
     m_replyEvaluator->setSharedService(sharedService);
     m_replyEvaluator->configure(m_enginePath, m_cache);
-    if (wasThinking) {
-        m_phase = PhasePaused{wasInitializing};
-        setState(State::Paused);
-    }
+    if (wasThinking) transitionTo(PhasePaused{wasInitializing});
 }
 
 void TsumeGameSession::stopWorker()
@@ -52,13 +68,12 @@ void TsumeGameSession::stopWorker()
     m_knownReplyTimer.stop();
     m_slot.cancel();
     if (m_replyEvaluator) m_replyEvaluator->stop();
-    if (m_defenseSearch) m_defenseSearch->cancel();
 }
 
 void TsumeGameSession::configureEngine(const QString& path, TsumeEvaluationCache* cache,
                                        TsumeProgressRepository* repository)
 {
-    const bool wasThinking = (m_state == State::Thinking);
+    const bool wasThinking = (state() == State::Thinking);
     const bool wasInitializing = std::holds_alternative<PhaseInitializing>(m_phase);
     stopWorker();
     m_enginePath = path;
@@ -66,19 +81,17 @@ void TsumeGameSession::configureEngine(const QString& path, TsumeEvaluationCache
     m_repository = repository;
     m_slot.configure(path, cache);
     m_replyEvaluator->configure(path, cache);
-    if (wasThinking) {
-        m_phase = PhasePaused{wasInitializing};
-        setState(State::Paused);
-    }
+    if (wasThinking) transitionTo(PhasePaused{wasInitializing});
 }
 
-void TsumeGameSession::setState(State state)
+void TsumeGameSession::transitionTo(Phase nextPhase)
 {
-    m_state = state;
+    m_phase = std::move(nextPhase);
+    const State current = state();
     // 記録は知らせる前に付ける（受け手が履歴を読み直すため）。DB 記録失敗時は確定扱いにしない。
-    if (state == State::Ready && !m_attemptRecorded) {
+    if (current == State::Ready && !m_attemptRecorded) {
         if (!m_repository || m_repository->recordAttempt(m_problemId)) m_attemptRecorded = true;
-    } else if (state == State::Solved && !m_solvedRecorded) {
+    } else if (current == State::Solved && !m_solvedRecorded) {
         if (!m_repository || m_repository->recordSolved(m_problemId)) m_solvedRecorded = true;
     }
     emit stateChanged();
@@ -105,7 +118,6 @@ bool TsumeGameSession::start(const QString& sfenText)
 {
     shogi::Position position;
     if (!readProblem(sfenText, &position)) {
-        // 指せない問題では、前の問題の局面・手順のまま続けない（指せる状態を残すと、前の問題を新しい問題として指せる）
         stopWorker();
         m_problemId.clear();
         m_history.clear();
@@ -113,8 +125,7 @@ bool TsumeGameSession::start(const QString& sfenText)
         m_moves.clear();
         m_remaining = 0;
         m_detail.clear();
-        m_phase = PhaseFinished{false};
-        setState(State::Failed);
+        transitionTo(PhaseFinished{false});
         emit finished(Outcome::InvalidProblem, 0);
         return false;
     }
@@ -143,25 +154,28 @@ QString TsumeGameSession::sfen() const
 void TsumeGameSession::apply(const shogi::Move& move)
 {
     const QString usi = QString::fromStdString(m_position.move_to_usi(move));
-    m_position.do_move(move);
+    shogi::MoveUndo undo;
+    m_position.make_move(move, undo);
     m_moves.append(usi);
     emit positionChanged(sfen(), usi);
 }
 
 bool TsumeGameSession::play(const QString& text)
 {
-    if (m_state != State::Ready) return false;
-    for (const auto& move : m_position.generate_legal_moves()) {
-        if (m_position.move_to_usi(move) != text.toStdString()) continue;
-        // 詰将棋では攻め方は必ず王手。打ち歩詰め等は合法手生成で除外済み。
-        if (!m_position.gives_check(move)) break;
-        m_history.push_back({m_position, m_remaining, m_moves.size(), m_knownLine});
-        --m_remaining;
-        m_phase = PhaseEvaluatingDefense{};
-        setState(State::Thinking);
-        apply(move);
-        search();
-        return true;
+    if (state() != State::Ready) return false;
+    const std::optional<shogi::Move> move = TsumePositionOps::parseUsiMove(m_position, text);
+    if (move) {
+        shogi::Position probe = m_position;
+        shogi::MoveUndo undo;
+        const shogi::Color defender = shogi::opposite(m_position.side_to_move());
+        if (TsumePositionOps::tryApplyLegalMove(probe, *move, undo) && probe.is_in_check(defender)) {
+            m_history.push_back({m_position, m_remaining, m_moves.size(), m_knownLine});
+            --m_remaining;
+            transitionTo(PhaseEvaluatingDefense{});
+            apply(*move);
+            search();
+            return true;
+        }
     }
     emit moveRejected();
     return false;
@@ -171,14 +185,13 @@ void TsumeGameSession::search()
 {
     stopWorker();
     m_detail.clear();
-    setState(State::Thinking);
+    emit stateChanged();
     if (std::holds_alternative<PhaseInitializing>(m_phase)) {
         m_slot.evaluate(sfen(), m_timeLimit, false,
                         [this](const TsumeEvaluation& result) { evaluationFinished(result); });
         return;
     }
     if (knownReply()) {
-        // 応手が分かっている間は探索しない。盤は着手の処理の後で直前の手を示すので、応手は play() から戻った後に指す
         m_knownReplyTimer.start(0);
         return;
     }
@@ -187,7 +200,6 @@ void TsumeGameSession::search()
 
 std::optional<shogi::Move> TsumeGameSession::knownReply() const
 {
-    // 玉方の手番で、ここまでに指した手がすべて手順と同じで、手順に続きがあるときだけ
     const qsizetype played = m_moves.size();
     if (m_position.side_to_move() == m_attacker || played >= m_knownLine.size()
         || !std::equal(m_moves.cbegin(), m_moves.cend(), m_knownLine.cbegin())) return std::nullopt;
@@ -201,18 +213,17 @@ std::optional<shogi::Move> TsumeGameSession::knownReply() const
 std::optional<QString> TsumeGameSession::knownNextMove() const
 {
     const qsizetype played = m_moves.size();
-    if (m_state != State::Ready || m_position.side_to_move() != m_attacker || played >= m_knownLine.size()
+    if (state() != State::Ready || m_position.side_to_move() != m_attacker || played >= m_knownLine.size()
         || !std::equal(m_moves.cbegin(), m_moves.cend(), m_knownLine.cbegin())) return std::nullopt;
     return m_knownLine.at(played);
 }
 
 void TsumeGameSession::playKnownReply()
 {
-    if (m_state != State::Thinking || std::holds_alternative<PhaseInitializing>(m_phase)) return;
+    if (state() != State::Thinking || std::holds_alternative<PhaseInitializing>(m_phase)) return;
     if (!m_position.has_legal_move()) {
         m_remaining = 0;
-        m_phase = PhaseFinished{true};
-        setState(State::Solved);
+        transitionTo(PhaseFinished{true});
         emit finished(Outcome::Solved, 0);
         return;
     }
@@ -223,19 +234,15 @@ void TsumeGameSession::playKnownReply()
     }
     apply(*reply);
     m_remaining = static_cast<int>(m_knownLine.size() - m_moves.size());
-    m_phase = PhaseAwaitingMove{};
-    setState(State::Ready);
+    transitionTo(PhaseAwaitingMove{});
 }
 
 void TsumeGameSession::searchDefense()
 {
-    // 応手ゼロ（即詰み）は探索せず Solved へ遷移する。
-    // 内蔵判定では play() 呼出し元（タイマーやクリック処理）へ一度戻してから通知する。
     if (!m_position.has_legal_move()) {
         if (!m_enginePath.isEmpty()) {
             m_remaining = 0;
-            m_phase = PhaseFinished{true};
-            setState(State::Solved);
+            transitionTo(PhaseFinished{true});
             emit finished(Outcome::Solved, 0);
             return;
         }
@@ -247,17 +254,17 @@ void TsumeGameSession::searchDefense()
         return;
     }
     m_phase = PhaseEvaluatingDefense{};
-    m_defenseSearch->start(m_position, m_attacker, m_remaining, m_timeLimit);
+    m_slot.evaluateDefense(
+        m_position, m_attacker, m_remaining, m_timeLimit, TsumeAnalysisService::Priority::Interactive,
+        [this](const shogi::TsumeResult& result) { defenseSearchFinished(result); });
 }
 
 void TsumeGameSession::beginDefenseEvaluation()
 {
-    // 応手生成・適用には Hayanagi を使用。外部判定には各応手後の攻方手番だけを送る。
     std::vector<shogi::Move> defenses = m_position.generate_legal_moves();
     if (defenses.empty()) {
         m_remaining = 0;
-        m_phase = PhaseFinished{true};
-        setState(State::Solved);
+        transitionTo(PhaseFinished{true});
         emit finished(Outcome::Solved, 0);
         return;
     }
@@ -281,7 +288,7 @@ void TsumeGameSession::onDefenseEvaluated(int index, const TsumeReplyBatchEvalua
                                           const TsumeEvaluation& result, int /*triedMs*/)
 {
     auto* eval = std::get_if<PhaseEvaluatingDefense>(&m_phase);
-    if (m_state != State::Thinking || !eval) return;
+    if (!eval) return;
     if (index < 0 || static_cast<std::size_t>(index) >= eval->defenses.size()) return;
     m_detail = result.detail;
 
@@ -290,8 +297,7 @@ void TsumeGameSession::onDefenseEvaluated(int index, const TsumeReplyBatchEvalua
     if (result.status == Status::NoMate || (result.status == Status::Mate && result.plies > m_remaining - 1)) {
         m_replyEvaluator->stop();
         apply(move);
-        m_phase = PhaseFinished{false};
-        setState(State::Failed);
+        transitionTo(PhaseFinished{false});
         emit finished(result.status == Status::NoMate ? Outcome::NoMate : Outcome::TooLong,
                       std::max(0, m_remaining - 1));
         return;
@@ -307,26 +313,22 @@ void TsumeGameSession::onDefenseEvaluated(int index, const TsumeReplyBatchEvalua
 void TsumeGameSession::onDefenseBatchFinished(bool timedOut)
 {
     auto* eval = std::get_if<PhaseEvaluatingDefense>(&m_phase);
-    if (m_state != State::Thinking || !eval) return;
+    if (!eval) return;
 
     if (m_remaining <= 0) {
-        // 残り 0 手で合法応手があるため詰み不能は確定（NoMate 未確認なら手数超過扱い）
         if (!eval->defenses.empty()) apply(eval->defenses.front());
-        m_phase = PhaseFinished{false};
-        setState(State::Failed);
+        transitionTo(PhaseFinished{false});
         emit finished(Outcome::TooLong, 0);
         return;
     }
     if (timedOut) {
         m_detail = tr("すべての応手を時間内に確認できませんでした。時間を増やして再判定できます。");
-        m_phase = PhasePaused{false};
-        setState(State::Paused);
+        transitionTo(PhasePaused{false});
         emit finished(Outcome::Inconclusive, m_remaining);
         return;
     }
     if (eval->unresolved || !eval->bestDefense.is_valid()) {
-        m_phase = PhasePaused{false};
-        setState(State::Paused);
+        transitionTo(PhasePaused{false});
         emit finished(Outcome::Inconclusive, m_remaining);
         return;
     }
@@ -334,60 +336,51 @@ void TsumeGameSession::onDefenseBatchFinished(bool timedOut)
     const int longest = eval->longest;
     const QStringList bestPv = std::move(eval->bestPv);
     apply(bestDefense);
-    // 外部エンジンが返した最長応手後の詰み手順を既知手順へ引き継ぎ、以降のヒント・応手を即時化
     if (longest > 0 && bestPv.size() == longest) {
         m_knownLine = m_moves + bestPv;
     }
     m_remaining = longest;
-    m_phase = PhaseAwaitingMove{};
-    setState(State::Ready);
+    transitionTo(PhaseAwaitingMove{});
 }
 
 void TsumeGameSession::evaluationFinished(const TsumeEvaluation& result)
 {
-    if (m_state != State::Thinking || !std::holds_alternative<PhaseInitializing>(m_phase)) return;
+    if (!std::holds_alternative<PhaseInitializing>(m_phase)) return;
     m_detail = result.detail;
     using Status = TsumeEvaluation::Status;
     if (result.status == Status::Mate) {
         m_remaining = result.plies;
-        // 詰みまでの手順が付いていれば覚える（同梱の検証済みの正解手順か、判定器が返した最短の手順）
         if (result.plies > 0 && result.pv.size() == result.plies) m_knownLine = result.pv;
-        m_phase = PhaseAwaitingMove{};
-        setState(State::Ready);
+        transitionTo(PhaseAwaitingMove{});
     } else if (result.status == Status::NoMate) {
-        m_phase = PhaseFinished{false};
-        setState(State::Failed);
+        transitionTo(PhaseFinished{false});
         emit finished(Outcome::InvalidProblem, 0);
     } else {
-        m_phase = PhasePaused{true};
-        setState(State::Paused);
+        transitionTo(PhasePaused{true});
         emit finished(Outcome::Inconclusive, 0);
     }
 }
 
-void TsumeGameSession::searchFinished(const shogi::TsumeResult& result)
+void TsumeGameSession::defenseSearchFinished(const shogi::TsumeResult& result)
 {
-    if (m_state != State::Thinking || !std::holds_alternative<PhaseEvaluatingDefense>(m_phase)) return;
+    if (!std::holds_alternative<PhaseEvaluatingDefense>(m_phase)) return;
     using Status = shogi::TsumeStatus;
     if (result.status == Status::Timeout || result.status == Status::Cancelled) {
         if (result.status == Status::Timeout) {
             m_detail = tr("内蔵判定の制限時間に達しました。判定時間を増やすか、問題一覧でKomoringHeightsを選択して再判定できます。");
         }
-        m_phase = PhasePaused{false};
-        setState(State::Paused);
+        transitionTo(PhasePaused{false});
         emit finished(Outcome::Inconclusive, m_remaining);
         return;
     }
     if (result.status == Status::Mate && result.plies == 0) {
         m_remaining = 0;
-        m_phase = PhaseFinished{true};
-        setState(State::Solved);
+        transitionTo(PhaseFinished{true});
         emit finished(Outcome::Solved, 0);
         return;
     }
     auto reply = result.move;
     if (!reply.is_valid() || !m_position.is_legal_move(reply)) {
-        // 最終手でまだ応手がある場合（残り0手）や置換表不一致時は盤上の合法手から選ぶ。
         reply = shogi::Move{};
         const auto legal = m_position.generate_legal_moves();
         if (!legal.empty()) reply = legal.front();
@@ -395,11 +388,9 @@ void TsumeGameSession::searchFinished(const shogi::TsumeResult& result)
     if (reply.is_valid()) apply(reply);
     if (result.status == Status::Mate) {
         m_remaining = result.plies - 1;
-        m_phase = PhaseAwaitingMove{};
-        setState(State::Ready);
+        transitionTo(PhaseAwaitingMove{});
     } else {
-        m_phase = PhaseFinished{false};
-        setState(State::Failed);
+        transitionTo(PhaseFinished{false});
         emit finished(result.status == Status::NoMate ? Outcome::NoMate : Outcome::TooLong,
                       std::max(0, m_remaining - 1));
     }
@@ -418,13 +409,13 @@ void TsumeGameSession::undo()
     m_detail.clear();
     m_phase = PhaseAwaitingMove{};
     emit positionChanged(sfen(), {});
-    setState(State::Ready);
+    transitionTo(PhaseAwaitingMove{});
 }
 
 void TsumeGameSession::retry()
 {
     const auto* paused = std::get_if<PhasePaused>(&m_phase);
-    if (m_state != State::Paused || !paused) return;
+    if (!paused) return;
     if (paused->wasInitializing) {
         m_phase = PhaseInitializing{};
     } else {
@@ -435,9 +426,8 @@ void TsumeGameSession::retry()
 
 void TsumeGameSession::cancel()
 {
-    if (m_state != State::Thinking) return;
+    if (state() != State::Thinking) return;
     const bool wasInit = std::holds_alternative<PhaseInitializing>(m_phase);
     stopWorker();
-    m_phase = PhasePaused{wasInit};
-    setState(State::Paused);
+    transitionTo(PhasePaused{wasInit});
 }

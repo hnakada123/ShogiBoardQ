@@ -3,6 +3,7 @@
 
 #include "tsumelocalsolver.h"
 
+#include "matebackend.h"
 #include "matequeryloop.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
@@ -104,29 +105,9 @@ MateAnswer TsumeLocalSolver::queryMate(const QString& sfen, int maxPlies, int ti
 void TsumeLocalSolver::driveCertifier(MateQuerySource& source, int perQueryTimeoutMs,
                                       const std::atomic_bool& stop)
 {
-    while (!source.isDone()) {
-        if (stop.load(std::memory_order_relaxed)) {
-            source.abort();
-            return;
-        }
-        const std::optional<MateQuery> query = source.nextQuery();
-        if (!query) {
-            if (source.isDone()) break;
-            continue;
-        }
-        const auto t0 = std::chrono::steady_clock::now();
-        const int timeoutMs = query->limitMs > 0
-            ? (perQueryTimeoutMs > 0 ? std::min(perQueryTimeoutMs, query->limitMs) : query->limitMs)
-            : perQueryTimeoutMs;
-        const MateAnswer answer = queryMate(query->sfen, query->maxPlies, timeoutMs, stop);
-        if (stop.load(std::memory_order_relaxed)) {
-            source.abort();
-            return;
-        }
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - t0).count();
-        source.submit(answer, elapsed);
-    }
+    LocalDfpnBackend backend(*this, perQueryTimeoutMs);
+    SyncMateQueryDriver driver(backend);
+    driver.drive(source, stop);
 }
 
 QStringList TsumeLocalSolver::extractPv(const shogi::Position& start, shogi::Color attacker, int plies,
@@ -301,7 +282,7 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
     if (n >= 15) {
         const TsumeImmuneFilter::ConfluenceCook conf = TsumeImmuneFilter::detectSoundConfluence(sfen, pv, true, true);
         if (conf.ply >= 0 && !conf.cookMove.isEmpty()) {
-            return {conf.ply, conf.mainMove, conf.cookMove};
+            return conf;
         }
     }
 
@@ -339,9 +320,9 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
                     const QString usi = QString::fromStdString(pos.move_to_usi(move));
                     shogi::Position child = pos;
                     child.do_move(move);
-                    if (!child.has_legal_move()) return {i, mainMove, usi};
+                    if (!child.has_legal_move()) return MainLineCook::atPly(i, mainMove, usi);
                     const auto res = m_search.solve(child, attacker, depth, perMoveBudgetMs, stop, 1);
-                    if (res.status == shogi::TsumeStatus::Mate) return {i, mainMove, usi};
+                    if (res.status == shogi::TsumeStatus::Mate) return MainLineCook::atPly(i, mainMove, usi);
                 }
             } else {
                 const int depth = std::min(TsumeProof::kMaxDepth, remaining);
@@ -350,14 +331,14 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
                     const QString usi = QString::fromStdString(pos.move_to_usi(move));
                     shogi::Position child = pos;
                     child.do_move(move);
-                    if (!child.has_legal_move()) return {i, mainMove, usi};
+                    if (!child.has_legal_move()) return MainLineCook::atPly(i, mainMove, usi);
                     if (std::chrono::steady_clock::now() >= dfpnDeadline) continue;
                     const auto res = proofSearch().solve(child, attacker, depth, dfpnMoveMs, stop);
-                    if (res.status == TsumeProofNumberSearch::Status::Mate) return {i, mainMove, usi};
+                    if (res.status == TsumeProofNumberSearch::Status::Mate) return MainLineCook::atPly(i, mainMove, usi);
                 }
             }
         }
-        if (!pos.apply_usi_move(pv.at(i).toStdString())) break;
+        if (!TsumePositionOps::tryApplyUsiMove(pos, pv.at(i))) break;
     }
     return {};
 }

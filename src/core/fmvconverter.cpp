@@ -29,6 +29,31 @@ bool Converter::toEnginePosition(EnginePosition& out, const Position& position)
     return true;
 }
 
+Position Converter::toPosition(const EnginePosition& pos, Turn turn, int moveNumber)
+{
+    Position out;
+    out.setSideToMove(turn);
+    out.setMoveNumber(moveNumber);
+    for (int sq = 0; sq < kSquareNb; ++sq) {
+        const Piece piece = pos.board[static_cast<std::size_t>(sq)];
+        if (piece != Piece::None) {
+            out.setPieceAt(BoardSquare{squareFile(static_cast<Square>(sq)) + 1,
+                                       squareRank(static_cast<Square>(sq)) + 1},
+                           piece);
+        }
+    }
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        const std::size_t ci = turnIndex(side);
+        for (int ht = 0; ht < kDropKindCount; ++ht) {
+            const int count = pos.hand[ci][static_cast<std::size_t>(ht)];
+            if (count > 0) {
+                out.setHandCount(makePiece(side, static_cast<PieceKind>(ht)), count);
+            }
+        }
+    }
+    return out;
+}
+
 bool Converter::toEngineMove(ConvertedMove& out,
                              Turn turn,
                              const EnginePosition& pos,

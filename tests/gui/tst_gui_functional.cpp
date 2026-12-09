@@ -61,6 +61,7 @@
 #include "boardinteractioncontroller.h"
 #include "elidelabel.h"
 #include "shogiboard.h"
+#include "boardcoordinates.h"
 #include "recordpane.h"
 #include "stepbuttons.h"
 #include "tablestyles.h"
@@ -158,14 +159,14 @@ class GuiAudit : public QObject
     /// 分岐ツリーで目立たせている手（手数と段）
     int treePly() const
     {
-        const KifuBranchNode* node = window->composer().parts().record.branchTree->nodeAt(branchTreeView()->currentNodeId());
+        const KifuBranchNode* node = window->composer().record().branchTree()->nodeAt(branchTreeView()->currentNodeId());
         return node ? node->ply() : -1;
     }
     int treeLane() const { return branchTreeView()->laneOf(branchTreeView()->currentNodeId()); }
     /// ライン line の ply 手目の ID
     int lineNodeId(int line, int ply) const
     {
-        return window->composer().parts().record.branchTree->allLines().at(line).nodes().at(ply)->nodeId();
+        return window->composer().record().branchTree()->allLines().at(line).nodes().at(ply)->nodeId();
     }
     bool hasKifuPasteDialog() const
     {
@@ -176,10 +177,10 @@ class GuiAudit : public QObject
     }
     QPoint squarePoint(int file, int rank) const
     {
-        const QPoint wanted(file, rank);
+        const BoardLocation wanted = BoardCoordinates::locationFromSquare(file, rank);
         for (int y = 0; y < board()->height(); y += 8)
             for (int x = 0; x < board()->width(); x += 8)
-                if (board()->clickedSquare(QPoint(x, y)) == wanted)
+                if (board()->locationAt(QPoint(x, y)) == wanted)
                     return QPoint(x, y) + QPoint(board()->fieldSize().width()/3, board()->fieldSize().height()/3);
         return {};
     }
@@ -1409,7 +1410,8 @@ private slots:
                 for (int file = 1; file <= 9; ++file) {
                     for (int rank = 1; rank <= 9; ++rank) {
                         const QPoint point = normalLayout.square(file, rank).center();
-                        QCOMPARE(board()->clickedSquare(point), flipped ? QPoint(10 - file, 10 - rank) : QPoint(file, rank));
+                        QCOMPARE(board()->locationAt(point),
+                                 flipped ? BoardLocation::board(10 - file, 10 - rank) : BoardLocation::board(file, rank));
                     }
                 }
                 QCOMPARE(boardSfen(), initial);
@@ -1895,18 +1897,18 @@ private slots:
                           view->visualRect(selected).center());
         QTRY_COMPARE(view->currentIndex().row(), selectedRow);
 
-        KifuDocument* document = window->composer().parts().record.document; QVERIFY(document);
+        KifuDocument* document = window->composer().record().document(); QVERIFY(document);
         document->setComment(document->tree()->root(), QStringLiteral("Previous opening comment"));
         document->setBookmark(document->tree()->root(), QStringLiteral("Previous opening bookmark"));
         const QString beforeBoard = boardSfen();
         const QString beforeHand = board()->board()->position().handsSfen();
         const Turn beforeTurn = board()->board()->currentPlayer();
 
-        auto* evalChart = window->composer().parts().analysis.evalChart; QVERIFY(evalChart);
+        auto* evalChart = window->composer().analysis().evalChart(); QVERIFY(evalChart);
         const int xAxisLimit = evalChart->axes().xLimit;
         const int yAxisLimit = evalChart->axes().yLimit;
         // 対局のエンジンの手の点と、描画待ちの点（棋譜解析と同じく少し待ってから描く点）を足す
-        EvaluationGraphPresenter* evalGraph = window->composer().parts().analysis.evalGraph; QVERIFY(evalGraph);
+        EvaluationGraphPresenter* evalGraph = window->composer().analysis().evalGraph(); QVERIFY(evalGraph);
         evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(150));
         evalGraph->plotEngineScore(Turn::White, 2, UsiScore::cp(200));
         evalGraph->plotAnalysisScore(3, UsiScore::cp(250));
@@ -1984,7 +1986,7 @@ private slots:
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(3, 3));
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier,
                               squarePoint(operation == "move" ? 3 : 4, 4));
-            QCOMPARE(board()->board()->pieceCharacter(3, operation == "move" ? 4 : 3), Piece::WhitePawn);
+            QCOMPARE(board()->board()->pieceAt({3, operation == "move" ? 4 : 3}), Piece::WhitePawn);
             QCOMPARE(gc->board()->currentPlayer(), Turn::Black);
         } else if (operation == "stands") {
             click("actionReturnAllPiecesToStand");
@@ -2037,7 +2039,7 @@ private slots:
         click("actionSetHiratePosition");
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(7, 7));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(7, 5));
-        QCOMPARE(board()->board()->pieceCharacter(7, 5), Piece::BlackPawn);
+        QCOMPARE(board()->board()->pieceAt({7, 5}), Piece::BlackPawn);
         click("actionEndEditPosition");
     }
     void boardEditingPieceTransfers_data()
@@ -2060,19 +2062,19 @@ private slots:
             for (int type = 1; type <= 7; ++type) {
                 const int rank = side == 10 ? type : 10 - type;
                 const int otherSide = side == 10 ? 11 : 10;
-                const Piece piece = model->pieceCharacter(side, rank);
-                const Piece otherPiece = model->pieceCharacter(otherSide, 10 - rank);
+                const Piece piece = model->pieceAt(BoardCoordinates::locationFromSquare(side, rank));
+                const Piece otherPiece = model->pieceAt(BoardCoordinates::locationFromSquare(otherSide, 10 - rank));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(12, type));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, rank));
                 QCOMPARE(model->pieceStandCount(piece), 1);
                 QCOMPARE(model->pieceBoxCount(piece), originalBox.value(toBlack(piece)) - 1);
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, rank));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, 5));
-                QCOMPARE(model->pieceCharacter(5, 5), piece);
+                QCOMPARE(model->pieceAt({5, 5}), piece);
                 QCOMPARE(model->pieceStandCount(piece), 0);
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, 5));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(otherSide, 10 - rank));
-                QCOMPARE(model->pieceCharacter(5, 5), Piece::None);
+                QCOMPARE(model->pieceAt({5, 5}), Piece::None);
                 QCOMPARE(model->pieceStandCount(otherPiece), 1);
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(otherSide, 10 - rank));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, rank));
@@ -2111,22 +2113,22 @@ private slots:
         QCOMPARE(model->position().handsSfen(), QStringLiteral("-"));
         // 王を2枚とも先手向きで取り出し、右クリックで片方を後手の玉にする。
         editMove({12, 8}, {5, 1});
-        QCOMPARE(model->pieceCharacter(5, 1), Piece::BlackKing);
+        QCOMPARE(model->pieceAt({5, 1}), Piece::BlackKing);
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(5, 1));
-        QCOMPARE(model->pieceCharacter(5, 1), Piece::WhiteKing);
+        QCOMPARE(model->pieceAt({5, 1}), Piece::WhiteKing);
         editMove({12, 8}, {5, 9});
-        QCOMPARE(model->pieceCharacter(5, 9), Piece::BlackKing);
+        QCOMPARE(model->pieceAt({5, 9}), Piece::BlackKing);
         editMove({12, 8}, {5, 5});
-        QCOMPARE(model->pieceCharacter(5, 5), Piece::None);
+        QCOMPARE(model->pieceAt({5, 5}), Piece::None);
         editMove({5, 9}, {12, 8});
         QCOMPARE(model->pieceBoxCount(Piece::BlackKing), 1);
         // 詰将棋用の片玉局面。成りと金の先後変更、通常の持ち駒も保持する。
         editMove({12, 7}, {5, 5});
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(5, 5));
-        QCOMPARE(model->pieceCharacter(5, 5), Piece::BlackDragon);
+        QCOMPARE(model->pieceAt({5, 5}), Piece::BlackDragon);
         editMove({12, 5}, {4, 5});
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(4, 5));
-        QCOMPARE(model->pieceCharacter(4, 5), Piece::WhiteGold);
+        QCOMPARE(model->pieceAt({4, 5}), Piece::WhiteGold);
         editMove({12, 6}, {10, 6});
         QCOMPARE(model->pieceStandCount(Piece::BlackBishop), 1);
         const auto box = model->pieceBox();
@@ -2138,7 +2140,7 @@ private slots:
         auto* finish = board()->findChild<QPushButton*>("editExitButton"); QVERIFY(finish);
         QTest::mouseClick(finish, Qt::LeftButton);
         QVERIFY(board()->pieceBoxRect().isEmpty());
-        QCOMPARE(board()->clickedSquare(oldBoxCenter), QPoint());
+        QCOMPARE(board()->locationAt(oldBoxCenter), BoardLocation::none());
         QCOMPARE(model->pieceBox(), box);
         startPositionEdit();
         QVERIFY(!board()->pieceBoxRect().isEmpty());
@@ -2156,7 +2158,7 @@ private slots:
         QCOMPARE(board()->board()->position().handsSfen(), hand);
         // 保存・再読込後も、駒箱に残していた玉を取り出せる。
         editMove({12, 8}, {5, 9});
-        QCOMPARE(board()->board()->pieceCharacter(5, 9), Piece::BlackKing);
+        QCOMPARE(board()->board()->pieceAt({5, 9}), Piece::BlackKing);
         QCOMPARE(board()->board()->pieceBoxCount(Piece::BlackKing), 0);
         click("actionEndEditPosition");
     }
@@ -2178,9 +2180,9 @@ private slots:
         QCOMPARE(model->pieceBoxCount(Piece::BlackPawn), 2);
 
         editMove({12, 1}, {5, 7});
-        QCOMPARE(model->pieceCharacter(5, 7), Piece::BlackPawn);
+        QCOMPARE(model->pieceAt({5, 7}), Piece::BlackPawn);
         editMove({12, 1}, {5, 3}); // 先手のままなら二歩として拒否。
-        QCOMPARE(model->pieceCharacter(5, 3), Piece::None);
+        QCOMPARE(model->pieceAt({5, 3}), Piece::None);
         QCOMPARE(model->pieceBoxCount(Piece::BlackPawn), 1);
 
         // 持ち上げてからの切替でも表示と配置が同じ先後になる。
@@ -2191,7 +2193,7 @@ private slots:
         QTest::mouseMove(board(), editPoint(5, 3));
         snapshot(flipped ? "board-edit-box-white-drag-flipped" : "board-edit-box-white-drag");
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, 3));
-        QCOMPARE(model->pieceCharacter(5, 3), Piece::WhitePawn);
+        QCOMPARE(model->pieceAt({5, 3}), Piece::WhitePawn);
         QCOMPARE(model->pieceBoxCount(Piece::WhitePawn), 0);
         QCOMPARE(model->currentPlayer(), turn);
         QCOMPARE(boardSfen(), initial);
@@ -2216,7 +2218,7 @@ private slots:
         // 選択を戻したあとも、既存の盤上の駒の所属は変わらない。
         QTest::mouseClick(black, Qt::LeftButton);
         QCOMPARE(board()->pieceBoxSide(), Turn::Black);
-        QCOMPARE(model->pieceCharacter(5, 7), Piece::BlackPawn);
+        QCOMPARE(model->pieceAt({5, 7}), Piece::BlackPawn);
         QCOMPARE(model->currentPlayer(), turn);
         click("actionEndEditPosition");
     }
@@ -2253,16 +2255,16 @@ private slots:
         QVERIFY(black && white);
         QVERIFY(box.contains(black->geometry()) && box.contains(white->geometry()));
         QVERIFY(!black->geometry().intersects(white->geometry()));
-        QCOMPARE(board()->clickedSquare(black->geometry().center()), QPoint());
-        QCOMPARE(board()->clickedSquare(white->geometry().center()), QPoint());
+        QCOMPARE(board()->locationAt(black->geometry().center()), BoardLocation::none());
+        QCOMPARE(board()->locationAt(white->geometry().center()), BoardLocation::none());
         for (int rank = 1; rank <= 8; ++rank) {
             const QRect cell = board()->pieceBoxCellRect(rank);
             QVERIFY(box.contains(cell));
             QVERIFY(!cell.intersects(black->geometry()) && !cell.intersects(white->geometry()));
-            QCOMPARE(board()->clickedSquare(cell.center()), QPoint(12, rank));
+            QCOMPARE(board()->locationAt(cell.center()), BoardCoordinates::locationFromSquare(12, rank));
         }
         editMove({12, 8}, {5, 5});
-        QCOMPARE(board()->board()->pieceCharacter(5, 5), Piece::BlackKing);
+        QCOMPARE(board()->board()->pieceAt({5, 5}), Piece::BlackKing);
         editMove({5, 5}, {12, 8});
         QCOMPARE(board()->board()->pieceBoxCount(Piece::BlackKing), 2);
         click("actionEndEditPosition");
@@ -2307,8 +2309,8 @@ private slots:
         const int destinationRank = blackKing ? 8 : 2;
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, rank));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, destinationRank));
-        QCOMPARE(model->pieceCharacter(5, rank), Piece::None);
-        QCOMPARE(model->pieceCharacter(5, destinationRank), blackKing ? Piece::BlackKing : Piece::WhiteKing);
+        QCOMPARE(model->pieceAt({5, rank}), Piece::None);
+        QCOMPARE(model->pieceAt({5, destinationRank}), blackKing ? Piece::BlackKing : Piece::WhiteKing);
         const auto expected = model->position().squares();
         auto* finish = board()->findChild<QPushButton*>("editExitButton"); QVERIFY(finish);
         QTest::mouseClick(finish, Qt::LeftButton);
@@ -2327,7 +2329,7 @@ private slots:
         click("actionReturnAllPiecesToStand");
         auto* model = board()->board();
         for (int type : {1, 2, 3, 4, 6, 7}) {
-            const Piece piece = model->pieceCharacter(12, type);
+            const Piece piece = model->pieceAt(BoardCoordinates::locationFromSquare(12, type));
             const int count = model->pieceBoxCount(piece);
             const QPoint stand = editPoint(12, type);
             const QPoint center = squarePoint(5, 5);
@@ -2335,12 +2337,12 @@ private slots:
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, center);
             for (Piece expected : {promote(piece), toWhite(piece), promote(toWhite(piece)), piece}) {
                 QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, center);
-                QCOMPARE(model->pieceCharacter(5, 5), expected);
+                QCOMPARE(model->pieceAt({5, 5}), expected);
             }
             QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, center);
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, center);
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, stand);
-            QCOMPARE(model->pieceCharacter(5, 5), Piece::None);
+            QCOMPARE(model->pieceAt({5, 5}), Piece::None);
             QCOMPARE(model->pieceBoxCount(piece), count);
         }
         click("actionSetHiratePosition");
@@ -2348,7 +2350,7 @@ private slots:
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, squarePoint(3, 3));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(2, 8));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(3, 3));
-        QCOMPARE(model->pieceCharacter(3, 3), Piece::BlackRook);
+        QCOMPARE(model->pieceAt({3, 3}), Piece::BlackRook);
         QCOMPARE(model->pieceStandCount(Piece::BlackPawn), 1);
         // 同じマス、右クリック、空きマス・空の駒台で状態を壊さない。
         const QString before = boardSfen();
@@ -2378,7 +2380,7 @@ private slots:
                 QPoint(stand.right() + 1, stand.center().y()),
                 QPoint(stand.center().x(), stand.top() - 1),
                 QPoint(stand.center().x(), stand.bottom() + 1)};
-            for (const QPoint& point : outside) QCOMPARE(board()->clickedSquare(point), QPoint());
+            for (const QPoint& point : outside) QCOMPARE(board()->locationAt(point), BoardLocation::none());
         }
         click("actionEndEditPosition");
     }
@@ -2403,16 +2405,17 @@ private slots:
         click("actionReturnAllPiecesToStand");
         auto* model = board()->board();
         const int standRank = side == 10 ? type : 10 - type;
-        const Piece piece = model->pieceCharacter(side, standRank);
+        const Piece piece = model->pieceAt(BoardCoordinates::locationFromSquare(side, standRank));
         auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
-        QVERIFY(PositionEditRules::apply(*gc->board(), {12, type}, {side, standRank}));
+        QVERIFY(PositionEditRules::apply(*gc->board(), BoardCoordinates::locationFromSquare(12, type),
+                                         BoardCoordinates::locationFromSquare(side, standRank)));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, standRank));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(4, destinationRank));
-        QCOMPARE(model->pieceCharacter(4, destinationRank), promote(piece));
+        QCOMPARE(model->pieceAt({4, destinationRank}), promote(piece));
         // 右クリックの巡回でも、行き所のない不成駒には戻らない。
         for (int i = 0; i < 4; ++i) {
             QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(4, destinationRank));
-            QVERIFY(model->pieceCharacter(4, destinationRank) != piece);
+            QVERIFY(model->pieceAt({4, destinationRank}) != piece);
         }
         click("actionEndEditPosition");
     }
@@ -2439,15 +2442,16 @@ private slots:
             {{7, 7}, {13, 1}}, {{7, 7}, {10, 9}}, {{7, 7}, {11, 1}},
             {{7, 7}, {10, 7}}, {{7, 7}, {7, 7}}};
         for (const auto& move : invalid) {
-            QVERIFY(!PositionEditRules::apply(*gc->board(), move.first, move.second));
+            QVERIFY(!PositionEditRules::apply(*gc->board(), BoardCoordinates::locationFromSquare(move.first),
+                                              BoardCoordinates::locationFromSquare(move.second)));
             QCOMPARE(boardSfen(), before);
             QCOMPARE(model->position().handsSfen(), hand);
         }
         // 二歩になる先後変更は右クリックでもスキップする。
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(7, 7));
-        QCOMPARE(model->pieceCharacter(7, 7), Piece::BlackPromotedPawn);
+        QCOMPARE(model->pieceAt({7, 7}), Piece::BlackPromotedPawn);
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(7, 7));
-        QCOMPARE(model->pieceCharacter(7, 7), Piece::WhitePromotedPawn);
+        QCOMPARE(model->pieceAt({7, 7}), Piece::WhitePromotedPawn);
         click("actionEndEditPosition");
     }
     void boardEditingFromBranch()
@@ -2491,11 +2495,11 @@ private slots:
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(3, 3));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(3, 4));
         QTRY_COMPARE(record()->kifuView()->model()->rowCount(), 2);
-        QCOMPARE(board()->board()->pieceCharacter(3, 4), Piece::WhitePawn);
+        QCOMPARE(board()->board()->pieceAt({3, 4}), Piece::WhitePawn);
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(10, 1));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(7, 6));
         QTRY_COMPARE(record()->kifuView()->model()->rowCount(), 3);
-        QCOMPARE(board()->board()->pieceCharacter(7, 6), Piece::BlackPawn);
+        QCOMPARE(board()->board()->pieceAt({7, 6}), Piece::BlackPawn);
         armDialog("auto"); click("actionResign");
         QTRY_VERIFY(!record()->isNavigationDisabled());
         QTest::mouseClick(record()->stepButtons()->firstButton(), Qt::LeftButton);
@@ -2505,7 +2509,7 @@ private slots:
         armDialog("messages");
         paste(savedKif);
         QVERIFY2(dialogMessages.isEmpty(), qPrintable(dialogMessages.join('\n')));
-        QCOMPARE(window->composer().parts().record.branchTree->root()->sfen(), edited);
+        QCOMPARE(window->composer().record().branchTree()->root()->sfen(), edited);
         QVERIFY(copy("actionCopyUSIAll").contains(edited));
         QCOMPARE(copy("actionCopySFEN").trimmed(), edited);
         auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
@@ -2635,7 +2639,7 @@ private slots:
     }
     void evaluationGraphNavigation()
     {
-        auto* graph = window->composer().parts().analysis.evalChart;
+        auto* graph = window->composer().analysis().evalChart();
         QVERIFY(graph);
         for (auto* dock : window->findChildren<QDockWidget*>()) {
             if (dock->widget() == graph) { dock->show(); dock->raise(); }
@@ -3061,7 +3065,7 @@ private slots:
     {
         auto* jw = window->findChild<JosekiWindow*>();
         QVERIFY(jw);
-        // 定跡ウィンドウはドックとの間に入れ物（LayoutBoundaryWidget）を挟んでいる
+        // 定跡ウィンドウはドックに直接配置されている
         auto* dock = window->findChild<QDockWidget*>("JosekiWindowDock");
         QVERIFY(dock);
         dock->show();
@@ -3383,17 +3387,17 @@ private slots:
     void evaluationGraphAppearance()
     {
         sampleGame();
-        auto* graph = window->composer().parts().analysis.evalChart;
+        auto* graph = window->composer().analysis().evalChart();
         QVERIFY(graph);
         graph->setChartSettings(EvaluationChartSettings{});   // 自動の範囲・10pt
-        window->composer().parts().analysis.evalGraph->setEngine1Name(QStringLiteral("Hayanagi 1.5.0"));
-        window->composer().parts().analysis.evalGraph->setEngine2Name(QStringLiteral("YaneuraOu"));
+        window->composer().analysis().evalGraph()->setEngine1Name(QStringLiteral("Hayanagi 1.5.0"));
+        window->composer().analysis().evalGraph()->setEngine2Name(QStringLiteral("YaneuraOu"));
         for (int ply = 1; ply <= 40; ++ply) {
             const int score = (ply < 20 ? ply * 45 : (40 - ply) * 75 - 850);
-            if (ply % 2 == 1) window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::Black, ply, UsiScore::cp(score));
-            else window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, ply, UsiScore::cp(score - 70).negated());
+            if (ply % 2 == 1) window->composer().analysis().evalGraph()->plotEngineScore(Turn::Black, ply, UsiScore::cp(score));
+            else window->composer().analysis().evalGraph()->plotEngineScore(Turn::White, ply, UsiScore::cp(score - 70).negated());
         }
-        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, 42, UsiScore::mate(-7).negated());
+        window->composer().analysis().evalGraph()->plotEngineScore(Turn::White, 42, UsiScore::mate(-7).negated());
         graph->setCurrentPly(42);
         for (auto* dock : window->findChildren<QDockWidget*>()) {
             if (dock->widget() == graph) { dock->show(); dock->raise(); }
@@ -3439,7 +3443,7 @@ private slots:
         QStringList moves = {QStringLiteral("7g7f"), QStringLiteral("3c3d")};
         if (!humanIsBlack) moves.append(QStringLiteral("2g2f"));
         const auto sfens = TestReplay::buildSfenRecord(initial + QStringLiteral(" b - 1"), moves, false);
-        auto* graph = window->composer().parts().analysis.evalChart;
+        auto* graph = window->composer().analysis().evalChart();
         QVERIFY(graph && branchTreeView());
         if (realAnalysis) {
             auto& settings = SettingsCommon::openSettings();
@@ -3495,7 +3499,7 @@ private slots:
         }
         QGraphicsItem* startNode = nullptr;
         for (auto* item : treeView->scene()->items()) {
-            if (item->data(BranchTreeItemRoles::NodeId).toInt() == window->composer().parts().record.branchTree->root()->nodeId())
+            if (item->data(BranchTreeItemRoles::NodeId).toInt() == window->composer().record().branchTree()->root()->nodeId())
                 startNode = item;
         }
         QVERIFY(startNode);
@@ -3560,13 +3564,13 @@ private slots:
         QTest::qWait(150);
         QCOMPARE(record()->kifuView()->currentIndex().row(), 3);
         QCOMPARE(tree->currentNodeId(), lineNodeId(1, 3));
-        QCOMPARE(window->composer().parts().analysis.evalChart->currentPly(), 3);
+        QCOMPARE(window->composer().analysis().evalChart()->currentPly(), 3);
         QCOMPARE(boardSfen(), branchBoard);
         // 本譜を表示して条件ダイアログをキャンセルしても、結果の分岐を保持する。
         emit tree->nodeActivated(lineNodeId(0, 4));
         armDialog("auto");
         click("actionAnalyzeKifu");
-        auto* graph = window->composer().parts().analysis.evalChart;
+        auto* graph = window->composer().analysis().evalChart();
         QTRY_COMPARE(graph->series()->count(0), 2);
         auto* chartView = static_cast<EvaluationChartView*>(graph->chartViewWidget());
         for (auto* dock : window->findChildren<QDockWidget*>()) {
@@ -3585,9 +3589,9 @@ private slots:
     void engineAnalysisCancelPreservesGraph()
     {
         sampleGame();
-        auto* graph = window->composer().parts().analysis.evalChart;
-        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::Black, 1, UsiScore::cp(75));
-        window->composer().parts().analysis.evalGraph->plotEngineScore(Turn::White, 2, UsiScore::cp(-120).negated());
+        auto* graph = window->composer().analysis().evalChart();
+        window->composer().analysis().evalGraph()->plotEngineScore(Turn::Black, 1, UsiScore::cp(75));
+        window->composer().analysis().evalGraph()->plotEngineScore(Turn::White, 2, UsiScore::cp(-120).negated());
         graph->setCurrentPly(2);
         armDialog("auto");
         click("actionAnalyzeKifu");

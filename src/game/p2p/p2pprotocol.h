@@ -149,7 +149,12 @@ struct GameState {
     QByteArray hash() const { return Cbor::hash(toCbor()); }
     static std::optional<GameState> fromCbor(const CborValue& value);
 
-    friend bool operator==(const GameState& a, const GameState& b) { return a.toCbor() == b.toCbor(); }
+    friend bool operator==(const GameState& a, const GameState& b)
+    {
+        return a.gameId == b.gameId && a.ply == b.ply && a.previousStateHash == b.previousStateHash
+            && a.moveUsi == b.moveUsi && a.sfen == b.sfen && a.spentMs == b.spentMs
+            && a.blackMainMs == b.blackMainMs && a.whiteMainMs == b.whiteMainMs;
+    }
     friend bool operator!=(const GameState& a, const GameState& b) { return !(a == b); }
 };
 
@@ -250,7 +255,11 @@ struct FinalResult {
     QByteArray digest() const { return Cbor::hash(toCbor()); }
     static std::optional<FinalResult> fromCbor(const CborValue& value);
 
-    friend bool operator==(const FinalResult& a, const FinalResult& b) { return a.toCbor() == b.toCbor(); }
+    friend bool operator==(const FinalResult& a, const FinalResult& b)
+    {
+        return a.gameId == b.gameId && a.finalStateHash == b.finalStateHash && a.transcriptHash == b.transcriptHash
+            && a.ply == b.ply && a.outcome == b.outcome && a.cause == b.cause;
+    }
     friend bool operator!=(const FinalResult& a, const FinalResult& b) { return !(a == b); }
 };
 

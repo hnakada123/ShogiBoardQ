@@ -5,12 +5,12 @@
 /// @brief 局面編集（開始・終了・編集メニューの操作・編集中の着手）
 
 #include <QObject>
-#include <QPoint>
 #include <QString>
 
 #include <functional>
 
 #include "appactivitystate.h"
+#include "boardlocation.h"
 #include "shogitypes.h"
 
 class BoardInteractionController;
@@ -44,10 +44,10 @@ public:
     bool isEditing() const;
     /// 編集中の着手（盤の操作で決まった駒の移動）を盤に反映する。駒箱の駒は pieceBoxSide() の駒として置く。
     /// 動かせたら true
-    bool applyEditMove(const QPoint& from, const QPoint& to);
-    /// 編集中の右クリック（square は表示の座標）: 盤上の駒を、先手の生駒 → 成駒 → 後手の生駒 → 成駒の順に
+    bool applyEditMove(const BoardLocation& from, const BoardLocation& to);
+    /// 編集中の右クリック: 盤上の駒を、先手の生駒 → 成駒 → 後手の生駒 → 成駒の順に
     /// 巡らせる（行き所のない段・二歩になる形は飛ばす）。駒が無い・盤外・編集中でなければ何もせず false
-    bool cycleEditPiece(const QPoint& square);
+    bool cycleEditPiece(BoardSquare square);
     /// 駒箱の駒をどちらの駒として置くか（正本。盤は表示するだけ）
     Turn pieceBoxSide() const { return m_pieceBoxSide; }
 

@@ -7,6 +7,11 @@ namespace {
 constexpr QLatin1StringView kSelectorPrefix("@widget-");
 } // namespace
 
+AutomationSelectorRegistry::AutomationSelectorRegistry(QObject* parent)
+    : QObject(parent)
+{
+}
+
 AutomationSelectorRegistry& AutomationSelectorRegistry::instance()
 {
     static AutomationSelectorRegistry inst;

@@ -172,5 +172,135 @@
       "no_non_system_fonts"
     ],
     "windows_internet_extra": "no_private_network"
+  },
+  "ipc_messages": {
+    "sandbox": {
+      "fields": [
+        {"name": "applied", "type": "bool", "cpp_member": "applied"},
+        {"name": "os", "type": "enum", "group": "sandbox_os", "cpp_member": null},
+        {"name": "mechanisms", "type": "ascii_array", "max_count": 16, "max_len": 32, "cpp_member": "mechanisms"},
+        {"name": "landlockAbi", "type": "int", "min": 0, "max": 1000, "cpp_member": null}
+      ]
+    },
+    "requests": [
+      {"method": "HELLO", "cpp_fn": "hello", "reply": "Hello", "params": [
+        {"name": "uiVersion", "type": "string", "cpp_arg": "uiVersion"}
+      ]},
+      {"method": "START", "cpp_fn": "start", "reply": "Start", "params": [
+        {"name": "networkName", "type": "string", "cpp_arg": "networkName"},
+        {"name": "bootstrap", "type": "string_array", "cpp_arg": "bootstrap"},
+        {"name": "relayOnly", "type": "bool", "cpp_arg": "relayOnly"}
+      ]},
+      {"method": "CREATE_INVITE", "cpp_fn": "createInvite", "reply": "InviteCreated", "params": []},
+      {"method": "CANCEL_INVITES", "cpp_fn": "cancelInvites", "reply": "Empty", "params": []},
+      {"method": "INSPECT_INVITE", "cpp_fn": "inspectInvite", "reply": "InviteInspected", "params": [
+        {"name": "invite", "type": "string", "cpp_arg": "invite"}
+      ]},
+      {"method": "CONNECT_INVITE", "cpp_fn": "connectInvite", "reply": "Connection", "params": [
+        {"name": "invite", "type": "string", "cpp_arg": "invite"},
+        {"name": "allowPrivate", "type": "bool", "cpp_arg": "allowPrivate"}
+      ]},
+      {"method": "SET_GAME_PEER", "cpp_fn": "setGamePeer", "reply": "Empty", "params": [
+        {"name": "peerId", "type": "string", "cpp_arg": "peerId"}
+      ]},
+      {"method": "CONNECT_PEER", "cpp_fn": "connectPeer", "reply": "Connection", "params": [
+        {"name": "peerId", "type": "string", "cpp_arg": "peerId"}
+      ]},
+      {"method": "SEND_FRAME", "cpp_fn": "sendFrame", "reply": "Empty", "params": [
+        {"name": "connection", "type": "u64_str", "cpp_arg": "connection"},
+        {"name": "frame", "type": "base64", "cpp_arg": "frame"}
+      ]},
+      {"method": "CLOSE_CONNECTION", "cpp_fn": "closeConnection", "reply": "Empty", "params": [
+        {"name": "connection", "type": "u64_str", "cpp_arg": "connection"}
+      ]},
+      {"method": "CREATE_PRESENCE", "cpp_fn": "createPresence", "reply": "PresenceCreated", "params": []},
+      {"method": "CANCEL_PRESENCE", "cpp_fn": "cancelPresence", "reply": "Empty", "params": []},
+      {"method": "CONNECT_PRESENCE", "cpp_fn": "connectPresence", "reply": "Connection", "params": [
+        {"name": "presence", "type": "base64", "cpp_arg": "presence"},
+        {"name": "allowPrivate", "type": "bool", "cpp_arg": "allowPrivate"}
+      ]},
+      {"method": "MEET_PUT", "cpp_fn": "meetPut", "reply": "MeetStored", "params": [
+        {"name": "slot", "type": "hex32", "cpp_arg": "slot"},
+        {"name": "blob", "type": "base64", "cpp_arg": "blob"},
+        {"name": "ttlSeconds", "type": "u64_int", "cpp_arg": "ttlSeconds"}
+      ]},
+      {"method": "MEET_GET", "cpp_fn": "meetGet", "reply": "MeetBlobs", "params": [
+        {"name": "slot", "type": "hex32", "cpp_arg": "slot"}
+      ]},
+      {"method": "SHUTDOWN", "cpp_fn": "shutdown", "reply": "Empty", "params": []}
+    ],
+    "replies": {
+      "Empty": {"cpp_type": "Done", "fields": []},
+      "Hello": {"cpp_type": "Hello", "fields": [
+        {"name": "peerVersion", "type": "ascii", "max_len": 64, "cpp_member": null},
+        {"name": "ipcVersion", "type": "int", "min": "IPC_VERSION", "max": "IPC_VERSION", "cpp_member": null},
+        {"name": "sandbox", "type": "sandbox", "cpp_member": "sandbox"}
+      ]},
+      "Start": {"cpp_type": "StartResult", "fields": [
+        {"name": "peerId", "type": "peer_id", "cpp_member": null},
+        {"name": "peerIdBytes", "type": "base64", "max_len": 128, "cpp_member": "peerIdBytes"},
+        {"name": "networkId", "type": "hex32", "cpp_member": "networkId"},
+        {"name": "profile", "type": "enum", "group": "profiles", "cpp_member": null}
+      ]},
+      "InviteCreated": {"cpp_type": "CreatedInvite", "fields": [
+        {"name": "invite", "type": "ascii", "max_len": "INVITE_MAX_STRING_BYTES", "cpp_member": "invite"},
+        {"name": "code", "type": "ascii", "max_len": 64, "cpp_member": "code"},
+        {"name": "expiresAt", "type": "u64_str", "cpp_member": "expiresAt"},
+        {"name": "addressCount", "type": "int", "min": 0, "max": "INVITE_MAX_ADDRS", "cpp_member": "addressCount"}
+      ]},
+      "InviteInspected": {"cpp_type": "InspectedInvite", "check": "inspected_invite", "fields": [
+        {"name": "kind", "type": "enum", "group": "invite_kinds", "cpp_member": "kind"},
+        {"name": "peerId", "type": "ascii", "max_len": 128, "cpp_member": "peerId"},
+        {"name": "expiresAt", "type": "u64_str", "cpp_member": "expiresAt"},
+        {"name": "addressCount", "type": "int", "min": 0, "max": "INVITE_MAX_ADDRS", "cpp_member": "addressCount"},
+        {"name": "usableAddressCount", "type": "int", "min": 0, "max": "INVITE_MAX_ADDRS", "cpp_member": "usableAddressCount"},
+        {"name": "privateAddresses", "type": "ascii_array", "max_count": "INVITE_MAX_ADDRS", "max_len": 256, "cpp_member": "privateAddresses"}
+      ]},
+      "Connection": {"cpp_type": "ConnectionStarted", "fields": [
+        {"name": "connection", "type": "u64_str", "cpp_member": "connection"}
+      ]},
+      "PresenceCreated": {"cpp_type": "CreatedPresence", "fields": [
+        {"name": "presence", "type": "base64", "max_len": "MAX_BLOB_BASE64", "non_empty": true, "cpp_member": "body"},
+        {"name": "id", "type": "u64_str", "cpp_member": "id"},
+        {"name": "expiresAt", "type": "u64_str", "cpp_member": "expiresAt"},
+        {"name": "addressCount", "type": "int", "min": 0, "max": "INVITE_MAX_ADDRS", "cpp_member": "addressCount"}
+      ]},
+      "MeetStored": {"cpp_type": "MeetStored", "fields": [
+        {"name": "stored", "type": "int", "min": 0, "max": "MAX_BOOTSTRAP", "cpp_member": "stored"}
+      ]},
+      "MeetBlobs": {"cpp_type": "MeetFetched", "fields": [
+        {"name": "blobs", "type": "base64_array", "max_count": "MAX_BOOTSTRAP", "max_len": "MAX_BLOB_BASE64", "cpp_member": "blobs"}
+      ]}
+    },
+    "notifications": [
+      {"name": "NETWORK_STATUS", "cpp_type": "NetworkStatus", "fields": [
+        {"name": "state", "type": "enum", "group": "network_states", "cpp_member": null},
+        {"name": "connectedPeers", "type": "int", "min": 0, "max": 100000, "cpp_member": "connectedPeers"},
+        {"name": "reachability", "type": "enum", "group": "reachabilities", "cpp_member": "reachability"},
+        {"name": "relayReservations", "type": "int", "min": 0, "max": 1000, "cpp_member": "relayReservations"},
+        {"name": "meetNodes", "type": "int", "min": 0, "max": "MAX_BOOTSTRAP", "cpp_member": "meetNodes"}
+      ]},
+      {"name": "CONNECTION_OPENED", "cpp_type": "ConnectionOpened", "check": "connection_opened_presence", "fields": [
+        {"name": "connection", "type": "u64_str", "cpp_member": "connection"},
+        {"name": "peerId", "type": "peer_id", "cpp_member": "peerId"},
+        {"name": "peerIdBytes", "type": "base64", "max_len": 128, "cpp_member": "peerIdBytes"},
+        {"name": "route", "type": "enum_bool", "group": "routes", "true_key": "RELAY", "cpp_member": "viaRelay"},
+        {"name": "direction", "type": "enum_bool", "group": "directions", "true_key": "OUTBOUND", "cpp_member": "outbound"},
+        {"name": "origin", "type": "enum", "group": "origins", "cpp_member": "origin"},
+        {"name": "presence", "type": "u64_str", "cpp_member": "presence"}
+      ]},
+      {"name": "CONNECTION_ROUTE", "cpp_type": "ConnectionRoute", "fields": [
+        {"name": "connection", "type": "u64_str", "cpp_member": "connection"},
+        {"name": "route", "type": "enum_bool", "group": "routes", "true_key": "RELAY", "cpp_member": "viaRelay"}
+      ]},
+      {"name": "FRAME_RECEIVED", "cpp_type": "FrameReceived", "fields": [
+        {"name": "connection", "type": "u64_str", "cpp_member": "connection"},
+        {"name": "frame", "type": "base64", "max_len": "MAX_FRAME_BASE64", "cpp_member": "frame"}
+      ]},
+      {"name": "CONNECTION_CLOSED", "cpp_type": "ConnectionClosed", "fields": [
+        {"name": "connection", "type": "u64_str", "cpp_member": "connection"},
+        {"name": "reason", "type": "enum", "group": "close_reasons", "cpp_member": "reason"}
+      ]}
+    ]
   }
 }

@@ -175,56 +175,16 @@ void pushBoardAttackersTo(const EnginePosition& pos, Turn side, Square king, Squ
     }
 }
 
-} // namespace
-
-void LegalCore::generatePiecePseudoMoves(const EnginePosition& pos, Turn side, Square from, PieceKind pt, MoveList& out)
+Bitboard81 ownKingCheckers(const EnginePosition& pos, Turn side) noexcept
 {
-    generatePieceMoves(pos, side, from, pt, /*allowDeadNonPromote=*/true, out);
+    const Square king = pos.kingSq[turnIndex(side)];
+    if (king == kInvalidSquare) {
+        return {};
+    }
+    return attackersTo(pos, king, opponent(side));
 }
 
-void LegalCore::generateLegalMoves(EnginePosition& pos, Turn side, MoveList& out)
-{
-    MoveList pseudo;
-    pseudo.clear();
-
-    if (ownKingInCheck(pos, side)) {
-        generateEvasionMoves(pos, side, pseudo);
-    } else {
-        generateNonEvasionMoves(pos, side, pseudo);
-        generateDropMoves(pos, side, pseudo);
-    }
-
-    for (int i = 0; i < pseudo.size; ++i) {
-        const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
-        if (isLegalAfterDoUndo(pos, side, m)) {
-            out.push(m);
-        }
-    }
-}
-
-int LegalCore::countLegalMoves(EnginePosition& pos, Turn side)
-{
-    MoveList pseudo;
-    pseudo.clear();
-
-    if (ownKingInCheck(pos, side)) {
-        generateEvasionMoves(pos, side, pseudo);
-    } else {
-        generateNonEvasionMoves(pos, side, pseudo);
-        generateDropMoves(pos, side, pseudo);
-    }
-
-    int legalCount = 0;
-    for (int i = 0; i < pseudo.size; ++i) {
-        const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
-        if (isLegalAfterDoUndo(pos, side, m)) {
-            ++legalCount;
-        }
-    }
-    return legalCount;
-}
-
-void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out)
+void generateEvasionMoves(const EnginePosition& pos, Turn side, Bitboard81 checkers, MoveList& out) noexcept
 {
     const std::size_t ci = turnIndex(side);
     const Square king = pos.kingSq[ci];
@@ -233,7 +193,6 @@ void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveL
     }
 
     generatePieceMoves(pos, side, king, PieceKind::King, /*allowDeadNonPromote=*/false, out);
-    Bitboard81 checkers = attackersTo(pos, king, opponent(side));
     if (checkers.count() != 1) {
         return; // 両王手は玉逃げのみ
     }
@@ -241,30 +200,14 @@ void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveL
     const Square checkerSq = checkers.popFirst();
     pushBoardAttackersTo(pos, side, king, checkerSq, out);
 
-    const Piece checkerPiece = pos.board[checkerSq];
-    if (checkerPiece == Piece::None) {
-        return;
-    }
-    const PieceKind checkerKind = pieceKind(checkerPiece);
-    const bool isSlider = (checkerKind == PieceKind::Lance || checkerKind == PieceKind::Bishop
-                           || checkerKind == PieceKind::Rook || checkerKind == PieceKind::Horse
-                           || checkerKind == PieceKind::Dragon);
-    if (!isSlider) {
-        return;
-    }
+    Bitboard81 between = betweenSquares(king, checkerSq);
+    while (between.any()) {
+        const Square sq = between.popFirst();
+        const int f = squareFile(sq);
+        const int r = squareRank(sq);
 
-    const int kf = squareFile(king);
-    const int kr = squareRank(king);
-    const int cf = squareFile(checkerSq);
-    const int cr = squareRank(checkerSq);
-    const int stepF = (cf < kf) ? 1 : ((cf > kf) ? -1 : 0);
-    const int stepR = (cr < kr) ? 1 : ((cr > kr) ? -1 : 0);
-
-    for (int f = cf + stepF, r = cr + stepR; f != kf || r != kr; f += stepF, r += stepR) {
-        const Square between = toSquare(f, r);
-
-        // 盤上駒で合駒（between に利きがある玉以外の味方駒だけ）
-        pushBoardAttackersTo(pos, side, king, between, out);
+        // 盤上駒で合駒（sq に利きがある玉以外の味方駒だけ）
+        pushBoardAttackersTo(pos, side, king, sq, out);
 
         // 打ちで合駒
         for (int hti = 0; hti < kDropKindCount; ++hti) {
@@ -282,7 +225,7 @@ void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveL
             Move drop;
             drop.kind = MoveKind::Drop;
             drop.from = kInvalidSquare;
-            drop.to = between;
+            drop.to = sq;
             drop.piece = pt;
             drop.promote = false;
             out.push(drop);
@@ -290,7 +233,7 @@ void LegalCore::generateEvasionMoves(const EnginePosition& pos, Turn side, MoveL
     }
 }
 
-void LegalCore::generateNonEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out)
+void generateNonEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out) noexcept
 {
     Bitboard81 myPieces = pos.colorOcc[turnIndex(side)];
     while (myPieces.any()) {
@@ -303,7 +246,7 @@ void LegalCore::generateNonEvasionMoves(const EnginePosition& pos, Turn side, Mo
     }
 }
 
-void LegalCore::generateDropMoves(const EnginePosition& pos, Turn side, MoveList& out)
+void generateDropMoves(const EnginePosition& pos, Turn side, MoveList& out) noexcept
 {
     const std::size_t ci = turnIndex(side);
 
@@ -339,25 +282,84 @@ void LegalCore::generateDropMoves(const EnginePosition& pos, Turn side, MoveList
     }
 }
 
-bool LegalCore::hasAnyLegalMove(EnginePosition& pos, Turn side)
+template <typename Visitor>
+void forEachLegalMove(const EnginePosition& pos, Turn side, Visitor&& visit)
 {
     MoveList pseudo;
     pseudo.clear();
 
-    if (ownKingInCheck(pos, side)) {
-        generateEvasionMoves(pos, side, pseudo);
-    } else {
-        generateNonEvasionMoves(pos, side, pseudo);
-        generateDropMoves(pos, side, pseudo);
+    const Bitboard81 checkers = ownKingCheckers(pos, side);
+    if (checkers.any()) {
+        generateEvasionMoves(pos, side, checkers, pseudo);
+        for (int i = 0; i < pseudo.size; ++i) {
+            const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
+            if (LegalCore::isPseudoLegalMoveLegal(pos, side, m)) {
+                if (!visit(m)) {
+                    return;
+                }
+            }
+        }
+        return;
     }
 
+    // 非王手時: 駒打ちは歩の打ち歩詰めのみ検査、盤上移動は玉とピン駒のみ自玉安全を検査
+    const Bitboard81 pinned = pinnedPieces(pos, side);
+    generateNonEvasionMoves(pos, side, pseudo);
     for (int i = 0; i < pseudo.size; ++i) {
         const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
-        if (isLegalAfterDoUndo(pos, side, m)) {
-            return true;
+        const bool needsSafetyCheck = (m.piece == PieceKind::King) || pinned.test(m.from);
+        if (!needsSafetyCheck || LegalCore::isPseudoLegalMoveLegal(pos, side, m)) {
+            if (!visit(m)) {
+                return;
+            }
         }
     }
-    return false;
+
+    pseudo.clear();
+    generateDropMoves(pos, side, pseudo);
+    for (int i = 0; i < pseudo.size; ++i) {
+        const Move& m = pseudo.moves[static_cast<std::size_t>(i)];
+        if (m.piece != PieceKind::Pawn || !LegalCore::isPawnDropMate(pos, side, m.to)) {
+            if (!visit(m)) {
+                return;
+            }
+        }
+    }
+}
+
+} // namespace
+
+void LegalCore::generatePiecePseudoMoves(const EnginePosition& pos, Turn side, Square from, PieceKind pt, MoveList& out)
+{
+    generatePieceMoves(pos, side, from, pt, /*allowDeadNonPromote=*/true, out);
+}
+
+void LegalCore::generateLegalMoves(const EnginePosition& pos, Turn side, MoveList& out)
+{
+    forEachLegalMove(pos, side, [&out](const Move& m) {
+        out.push(m);
+        return true;
+    });
+}
+
+int LegalCore::countLegalMoves(const EnginePosition& pos, Turn side)
+{
+    int legalCount = 0;
+    forEachLegalMove(pos, side, [&legalCount](const Move&) {
+        ++legalCount;
+        return true;
+    });
+    return legalCount;
+}
+
+bool LegalCore::hasAnyLegalMove(const EnginePosition& pos, Turn side)
+{
+    bool found = false;
+    forEachLegalMove(pos, side, [&found](const Move&) {
+        found = true;
+        return false;
+    });
+    return found;
 }
 
 } // namespace fmv

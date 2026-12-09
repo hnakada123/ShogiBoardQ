@@ -3,17 +3,19 @@
 
 #include "automationcommands.h"
 #include "automationdispatcher.h"
+#include "automationmethodspecs.h"
 #include "automationwidgets.h"
+#include "pathpolicy.h"
 #include "screenshotservice.h"
 
-#include <QFileInfo>
 #include <QImage>
 #include <QLineEdit>
 #include <QMainWindow>
 
 void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("screenshot.capture"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("screenshot.capture")),
+                              [context](const QJsonObject& params) {
         const QString target = params.value(QStringLiteral("target")).toString();
         const QString outputDir = params.value(QStringLiteral("output_dir")).toString();
         QWidget* window = AutomationWidgets::requireWindow(context, target);
@@ -29,16 +31,9 @@ void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispat
         }
         ScreenshotService service(context.mainWindow);
         if (!outputDir.isEmpty()) {
-            if (outputDir.contains(QChar(u'\0'))) {
-                throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("output_dir must not contain NUL bytes"));
-            }
-            const QFileInfo dirInfo(outputDir);
-            if (!dirInfo.isAbsolute()) {
-                throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("output_dir must be absolute"));
-            }
-            if (dirInfo.isSymLink() || !dirInfo.exists() || !dirInfo.isDir()) {
-                throw AutomationError(ErrorKind::InvalidArgument,
-                                      QStringLiteral("output_dir must be an existing non-symlink directory"));
+            if (const std::optional<Failure> problem =
+                    PathPolicy::checkExistingDirectory(outputDir, QStringLiteral("output_dir"))) {
+                throw AutomationError(*problem);
             }
             service.setOutputDirectory(outputDir);
         }

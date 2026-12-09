@@ -73,7 +73,7 @@ class TestPonderFlow : public QObject
     {
         for (int y = 0; y < view()->height(); y += 8)
             for (int x = 0; x < view()->width(); x += 8)
-                if (view()->clickedSquare(QPoint(x, y)) == QPoint(file, rank))
+                if (view()->locationAt(QPoint(x, y)) == BoardLocation::board(file, rank))
                     return QPoint(x, y) + QPoint(view()->fieldSize().width()/3, view()->fieldSize().height()/3);
         return {};
     }

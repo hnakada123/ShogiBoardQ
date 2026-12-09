@@ -2,28 +2,28 @@
 #define BOARDINTERACTIONCONTROLLER_H
 
 /// @file boardinteractioncontroller.h
-/// @brief 盤面上のクリック・ドラッグ操作とハイライト管理を担うコントローラ
+/// @brief 盤面上のクリック・ドラッグ操作とハイライト管理を担うコントローラ（単一状態機械・BoardLocation 統一）
 
+#include <QList>
 #include <QObject>
-#include <QPoint>
 #include <functional>
 #include <optional>
-#include "boardlocation.h"
-#include "shogiview.h"
-#include "shogiposition.h"
-#include "usimove.h"
+#include <variant>
+
 #include "appsettings.h"
+#include "boardlocation.h"
+#include "shogiposition.h"
+#include "shogiview.h"
+#include "usimove.h"
 
 class BoardInputRoute;
 class ShogiBoard;
 
 /**
- * @brief 盤面上のマウス操作（駒選択・移動先の指定・成/不成トグル）とハイライトを制御する
+ * @brief 盤面上のマウス操作（駒選択・ドラッグ・移動先指定・送信待ち表示）とハイライトを制御する
  *
- * 2クリック方式で移動元・移動先を決め、行き先（BoardInputRoute）へ渡す。つまめるか・局面編集中かは
- * 行き先に問い合わせる。選択・直前の手・合法な移動先のハイライトは盤の層（BoardHighlightLayer）に出す。
- * 移動元・移動先を手番の側の手にする処理（成り・不成の尋ね方を含む）もここに置き、主画面・詰将棋を
- * 解く画面・定跡手のダイアログの行き先が使う（moveFromClick）。
+ * 選択・ドラッグ・送信確認待ちを単一の排他的状態（std::variant）で管理し、
+ * 入力検証を通過した駒のみドラッグを開始する。位置表現はすべて型安全な BoardLocation。
  */
 class BoardInteractionController : public QObject
 {
@@ -32,50 +32,31 @@ public:
     /// 成り・不成を対局者に選ばせる関数（成るなら true）。無ければ成らない
     using PromotionChooser = std::function<bool()>;
 
-    /// board は view が表示する盤（起動から終了まで同じ1つ）。chooser は成り・不成の選び方（作るときに決める）
     BoardInteractionController(ShogiView* view, ShogiBoard* board, PromotionChooser chooser = {},
                                QObject* parent = nullptr);
 
     /// 盤で指した手の行き先（非所有。無ければクリックを受け付けない）
     void setInputRoute(BoardInputRoute* route);
 
-    /**
-     * @brief 盤のクリック（表示の座標の移動元・移動先）を、手番の側の手にする（盤は変えない）
-     *
-     * 移動元は盤上の駒か、手番の側の駒台の駒（玉は打てない）。成り・不成のどちらが合法かで決め、
-     * 両方とも合法なら成りの選び方で尋ねる（尋ねている間もドラッグの表示は保つ。終えるのは submit から
-     * 戻った後）。指せない操作は nullopt。行き先（BoardInputRoute::submit）から呼ぶ
-     */
-    std::optional<UsiMove> moveFromClick(const QPoint& from, const QPoint& to) const;
+    /// 盤のクリック（型安全位置の移動元・移動先）を手番の側の手にする（盤は変えない）
+    std::optional<UsiMove> moveFromClick(const BoardLocation& from, const BoardLocation& to) const;
 
-    /// 選択した駒の合法な移動先を表示し、設定を保存する（作ったときは保存した設定から始める）
+    /// 選択した駒の合法な移動先を表示し、設定を保存する
     void setLegalMovesVisible(bool visible);
     bool legalMovesVisible() const { return m_legalMovesVisible; }
     /// 駒をつまんで移動先を待っている（右クリックは、つまんだ駒を放すのに使う）
-    bool hasPendingInput() const { return m_waitingSecondClick; }
+    bool hasPendingInput() const { return std::holds_alternative<StateSelected>(m_state); }
 
     // --- ハイライト操作 ---
-
-    /// 選択中のみを消し、直前手のハイライトは残す
     void clearSelectionHighlight();
-
-    /// 局面移動等で直前手ハイライトだけを反映する
-    void showMoveHighlights(const QPoint& from, const QPoint& to);
-
-    /// すべてのハイライトを削除する
+    void showMoveHighlights(const BoardLocation& from, const BoardLocation& to);
     void clearAllHighlights();
 
-    /**
-     * @brief 相手・サーバーへ送って確認を待つ手を、指した後の表示にする（盤は変えない）
-     *
-     * 通信対局・P2P対局は確認を受けてから盤を動かす。その間も駒を移動先に出し、直前の手として示す
-     * （移動元へ戻して見せない）。確認を受けて盤が動くか、入力の取り消し（cancelPendingClick。終局・動作状態の
-     * 変化）でやめる。盤が動かないままやめたときは、直前の手の表示を元に戻す。
-     */
+    /// 相手・サーバーへ送って確認を待つ手を、指した後の表示にする（盤は変えない）
     void showSentMove(const UsiMove& move);
 
 public slots:
-    /// 2クリック入力の途中状態と、確認待ちの手の表示をやめる（新規・動作状態や手番が変わったとき）
+    /// 2クリック入力の途中状態と、確認待ちの手の表示をやめる
     void cancelPendingClick();
     /// つまんでいた駒を放し、選択を消す（盤の拡大・縮小・回転のとき）
     void cancelInput();
@@ -83,41 +64,39 @@ public slots:
     void showLastMove(const QString& usiMove);
 
     /// 左クリック: 駒選択→移動先指定の2クリック処理
-    void onLeftClick(const QPoint& pt);
-
-    /// 右クリック: 駒をつまんでいればやめる。局面編集中は行き先へ渡す（成・不成・先後の巡回は行き先が行う）
-    void onRightClick(const QPoint& pt);
-
+    void onLeftClick(const BoardLocation& loc);
+    /// 右クリック: 駒をつまんでいればやめる。局面編集中は行き先へ渡す
+    void onRightClick(const BoardLocation& loc);
     /// 着手適用結果の通知を受けてハイライトを更新する
-    void onMoveApplied(const QPoint& from, const QPoint& to, bool success);
+    void onMoveApplied(const BoardLocation& from, const BoardLocation& to, bool success);
 
 private:
+    struct StateIdle {};
+    struct StateSelected {
+        BoardLocation from;
+    };
+    struct StateAwaitingConfirm {
+        Position next;
+        QList<BoardLocation> previousFrom;
+        QList<BoardLocation> previousTo;
+    };
+    using InteractionState = std::variant<StateIdle, StateSelected, StateAwaitingConfirm>;
+
     bool acceptsInput() const;
     bool isEditing() const;
-    void selectPieceAndHighlight(const BoardLocation& loc);
+    bool canSelect(const BoardLocation& loc) const;
     void finalizeDrag();
     void refreshLegalMoveHighlights();
     void clearLegalMoveHighlights();
     void clearSentMove();
 
-    /// 確認待ちの手の表示（指した後の局面と、表示する前の直前の手のハイライト）
-    struct SentMove {
-        Position next;
-        QList<QPoint> previousFrom;
-        QList<QPoint> previousTo;
-    };
-
-    // --- メンバ変数 ---
-    ShogiView* m_view = nullptr; ///< 盤面ビュー（非所有）
+    ShogiView* m_view = nullptr;         ///< 盤面ビュー（非所有）
     ShogiBoard* m_board = nullptr;       ///< 表示している盤（非所有）
     BoardInputRoute* m_route = nullptr;  ///< 指した手の行き先（非所有）
     PromotionChooser m_promotionChooser; ///< 成り・不成の選び方
-    bool m_legalMovesVisible = AppSettings::legalMovesVisible();  ///< 合法な移動先の表示
+    bool m_legalMovesVisible = AppSettings::legalMovesVisible();
 
-    // --- クリック状態 ---
-    BoardLocation m_selectedLocation;    ///< 現在選択中の位置（盤・駒台・駒箱）
-    bool   m_waitingSecondClick = false; ///< 2クリック目待ちフラグ
-    std::optional<SentMove> m_sentMove;  ///< 送って確認を待っている手の表示（無ければ nullopt）
+    InteractionState m_state = StateIdle{};
 };
 
 #endif // BOARDINTERACTIONCONTROLLER_H

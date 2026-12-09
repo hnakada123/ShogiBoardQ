@@ -3,6 +3,7 @@
 
 #include "tsumecertificationpipeline.h"
 
+#include "tsumecertificationserializer.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
 #include "tsumelocalsolver.h"
@@ -14,10 +15,10 @@
 #include <algorithm>
 
 namespace {
+
 constexpr TsumeLocalSolver::ScreenLimits kTrimScreenLimits{20, 5, 2};
 
 /// エンジンの詰みの答えは、手順が sfen からの詰み手順として正しいときだけ使う。正しくなければ判定不能にする
-/// （誤った答えを返すエンジンで、手数を根拠にした判定（その駒は要る）と共有のキャッシュを汚さない）
 MateAnswer checkedAnswer(const QString& sfen, const MateAnswer& answer)
 {
     if (answer.kind != MateAnswer::Kind::Mate || TsumePositionOps::validateMateLine(sfen, answer.pv).valid) {
@@ -27,6 +28,7 @@ MateAnswer checkedAnswer(const QString& sfen, const MateAnswer& answer)
     unknown.kind = MateAnswer::Kind::Unknown;
     return unknown;
 }
+
 } // namespace
 
 TsumeCertificationPipeline::TsumeCertificationPipeline()
@@ -37,15 +39,15 @@ TsumeCertificationPipeline::TsumeCertificationPipeline()
 TsumeCertificationPipeline::TsumeCertificationPipeline(const QString& sfen, const Policy& policy)
     : m_policy(policy)
     , m_candidateSfen(sfen)
-    , m_ownedCache(policy.maxCacheEntries > 0 ? static_cast<std::size_t>(policy.maxCacheEntries) : 0)
+    , m_ownedCache(policy.rules.maxCacheEntries > 0 ? static_cast<std::size_t>(policy.rules.maxCacheEntries) : 0)
     , m_cancelFlag(makeCancelFlag())
-    , m_resolvedTarget(policy.targetMoves > 0 ? policy.targetMoves : 0)
+    , m_resolvedTarget(policy.target.targetMoves > 0 ? policy.target.targetMoves : 0)
 {
-    const bool targetValid = (m_policy.targetMoves > 0)
-        ? TsumeGeneratorLimits::isTargetMoves(m_policy.targetMoves)
-        : (m_policy.minTargetMoves >= 1 && m_policy.minTargetMoves <= m_policy.maxTargetMoves
-           && m_policy.maxTargetMoves <= TsumeGeneratorLimits::kMaxTargetMoves);
-    if (m_policy.validateInputOnStart
+    const bool targetValid = (m_policy.target.targetMoves > 0)
+        ? TsumeGeneratorLimits::isTargetMoves(m_policy.target.targetMoves)
+        : (m_policy.target.minTargetMoves >= 1 && m_policy.target.minTargetMoves <= m_policy.target.maxTargetMoves
+           && m_policy.target.maxTargetMoves <= TsumeGeneratorLimits::kMaxTargetMoves);
+    if (m_policy.rules.validateInputOnStart
         && (!targetValid
             || m_candidateSfen.isEmpty()
             || TsumePositionOps::isDefenderKingInCheck(m_candidateSfen))) {
@@ -57,8 +59,9 @@ TsumeCertificationPipeline::~TsumeCertificationPipeline() = default;
 
 TsumeLocalSolver& TsumeCertificationPipeline::localSolver()
 {
-    if (!m_localSolver) m_localSolver = std::make_unique<TsumeLocalSolver>();
-    return *m_localSolver;
+    if (m_sharedSolver) return *m_sharedSolver;
+    if (!m_ownedSolver) m_ownedSolver = std::make_unique<TsumeLocalSolver>();
+    return *m_ownedSolver;
 }
 
 QString TsumeCertificationPipeline::stageName(Stage stage)
@@ -95,6 +98,11 @@ void TsumeCertificationPipeline::attachSharedCache(TsumeMateCache* cache)
     if (m_verification) m_verification->verifier().attachSharedCache(&activeCache());
 }
 
+void TsumeCertificationPipeline::attachLocalSolver(TsumeLocalSolver* solver)
+{
+    m_sharedSolver = solver;
+}
+
 void TsumeCertificationPipeline::seedVerifiedCache(const std::map<std::string, TsumeMateCache::Entry>& entries)
 {
     activeCache().importFromMap(entries);
@@ -103,21 +111,21 @@ void TsumeCertificationPipeline::seedVerifiedCache(const std::map<std::string, T
 
 bool TsumeCertificationPipeline::budgetExhausted() const
 {
-    return m_policy.totalBudgetMs > 0 && m_spentMs >= m_policy.totalBudgetMs;
+    return m_policy.budget.totalBudgetMs > 0 && m_spentMs >= m_policy.budget.totalBudgetMs;
 }
 
 qint64 TsumeCertificationPipeline::remainingBudgetMs() const
 {
-    if (m_policy.totalBudgetMs <= 0) return m_policy.verifyBudgetMs;
-    return std::max<qint64>(0, m_policy.totalBudgetMs - m_spentMs);
+    if (m_policy.budget.totalBudgetMs <= 0) return m_policy.budget.verifyBudgetMs;
+    return std::max<qint64>(0, m_policy.budget.totalBudgetMs - m_spentMs);
 }
 
 int TsumeCertificationPipeline::queryLimitMs() const
 {
-    if (m_policy.totalBudgetMs <= 0) return std::max(1, m_policy.queryMaxMs);
+    if (m_policy.budget.totalBudgetMs <= 0) return std::max(1, m_policy.budget.queryMaxMs);
     const qint64 rem = remainingBudgetMs();
     if (rem <= 0) return 0;
-    return static_cast<int>(std::min<qint64>(std::max(1, m_policy.queryMaxMs), rem));
+    return static_cast<int>(std::min<qint64>(std::max(1, m_policy.budget.queryMaxMs), rem));
 }
 
 void TsumeCertificationPipeline::abort()
@@ -129,12 +137,12 @@ void TsumeCertificationPipeline::abort()
     if (m_rejectionReason == RejectionReason::None) m_rejectionReason = RejectionReason::Inconclusive;
 }
 
-std::optional<MateQuery> TsumeCertificationPipeline::nextQuery()
+TsumeCertificationPipeline::StepResult TsumeCertificationPipeline::step()
 {
-    if (isDone()) return std::nullopt;
+    if (isDone()) return Finished{};
     if (budgetExhausted()) {
         reject(RejectionReason::Inconclusive);
-        return std::nullopt;
+        return Finished{};
     }
 
     switch (m_stage) {
@@ -142,29 +150,38 @@ std::optional<MateQuery> TsumeCertificationPipeline::nextQuery()
         const int limit = queryLimitMs();
         if (limit <= 0) {
             reject(RejectionReason::Inconclusive);
-            return std::nullopt;
+            return Finished{};
         }
-        return MateQuery{m_candidateSfen, limit, m_policy.strictMinLength, false, m_policy.baseSearchMaxPlies};
+        return MateQuery{m_candidateSfen, limit, m_policy.rules.strictMinLength, false,
+                         m_policy.driver.baseSearchMaxPlies};
     }
     case Stage::VerifyBase:
     case Stage::VerifyTrimmed: {
         if (!m_verification) {
             reject(RejectionReason::Inconclusive);
-            return std::nullopt;
+            return Finished{};
         }
         const std::optional<MateQuery> query = m_verification->nextQuery();
         if (m_verification->isDone()) {
             finishVerification();
-            return isDone() ? std::nullopt : nextQuery();
+            return isDone() ? StepResult{Finished{}} : step();
         }
-        return query;
+        if (query) return *query;
+        return YieldSlice{};
     }
     case Stage::TrimProbe:
-        return nextTrimQuery();
+        return stepTrimQuery();
     case Stage::Certified:
     case Stage::Rejected:
         break;
     }
+    return Finished{};
+}
+
+std::optional<MateQuery> TsumeCertificationPipeline::nextQuery()
+{
+    const StepResult res = step();
+    if (const auto* query = std::get_if<MateQuery>(&res)) return *query;
     return std::nullopt;
 }
 
@@ -216,25 +233,25 @@ void TsumeCertificationPipeline::recordCache(const QString& sfen, const MateAnsw
 
 void TsumeCertificationPipeline::onCheckBaseAnswer(const MateAnswer& answer)
 {
-    const bool countStat = m_policy.countCheckBaseFailureAsRejected;
+    const bool countStat = m_policy.rules.countCheckBaseFailureAsRejected;
     switch (answer.kind) {
     case MateAnswer::Kind::Mate: {
         const int plies = static_cast<int>(answer.pv.size());
-        const bool lengthOk = (m_policy.targetMoves > 0)
-            ? (plies == m_policy.targetMoves)
+        const bool lengthOk = (m_policy.target.targetMoves > 0)
+            ? (plies == m_policy.target.targetMoves)
             : (TsumeGeneratorLimits::isTargetMoves(plies)
-               && plies >= m_policy.minTargetMoves && plies <= m_policy.maxTargetMoves);
+               && plies >= m_policy.target.minTargetMoves && plies <= m_policy.target.maxTargetMoves);
         if (!lengthOk) {
             reject(RejectionReason::WrongLength, countStat);
             return;
         }
         m_resolvedTarget = plies;
-        if (m_policy.immuneLibrary != nullptr) {
+        if (m_policy.driver.immuneLibrary != nullptr) {
             const auto conf = TsumeImmuneFilter::detectSoundConfluence(
-                m_candidateSfen, answer.pv, true, m_policy.allowFinalMoveAlternatives);
-            if ((conf.ply >= 0 && !conf.cookMove.isEmpty())
-                || m_policy.immuneLibrary->matchesLine(m_candidateSfen, answer.pv,
-                                                       m_policy.allowFinalMoveAlternatives)) {
+                m_candidateSfen, answer.pv, true, m_policy.rules.allowFinalMoveAlternatives);
+            if (conf.isValid()
+                || m_policy.driver.immuneLibrary->matchesLine(m_candidateSfen, answer.pv,
+                                                              m_policy.rules.allowFinalMoveAlternatives)) {
                 reject(RejectionReason::ImmuneFiltered, false);
                 return;
             }
@@ -260,16 +277,16 @@ void TsumeCertificationPipeline::startVerification(const QString& sfen, Stage st
 {
     m_stage = stage;
     TsumeshogiVerifier::Options opts;
-    opts.allowFinalMoveAlternatives = m_policy.allowFinalMoveAlternatives;
-    opts.requireNoSurplus = m_policy.requireNoSurplus;
-    opts.maxVisitedNodes = m_policy.maxVisitedNodes;
-    opts.maxCacheEntries = m_policy.maxCacheEntries;
+    opts.allowFinalMoveAlternatives = m_policy.rules.allowFinalMoveAlternatives;
+    opts.requireNoSurplus = m_policy.rules.requireNoSurplus;
+    opts.maxVisitedNodes = m_policy.rules.maxVisitedNodes;
+    opts.maxCacheEntries = m_policy.rules.maxCacheEntries;
     opts.skipImmediateMateQueries = true;
 
     const qint64 verifyBudget = remainingBudgetMs();
-    const int perQueryMax = m_policy.totalBudgetMs > 0
-        ? std::max(1, m_policy.queryMaxMs)
-        : std::max(1, m_policy.verifyQueryMaxMs);
+    const int perQueryMax = m_policy.budget.totalBudgetMs > 0
+        ? std::max(1, m_policy.budget.queryMaxMs)
+        : std::max(1, m_policy.budget.verifyQueryMaxMs);
     m_verification = std::make_unique<TsumeVerificationJob>(sfen, m_resolvedTarget, opts, verifyBudget, perQueryMax);
     m_verification->verifier().attachSharedCache(&activeCache());
 }
@@ -290,9 +307,7 @@ void TsumeCertificationPipeline::finishVerification()
     if (!trimmed) {
         switch (result.status) {
         case Status::Multiple:
-            if (!result.cookMove.isEmpty()) {
-                m_cookInfo = CookInfo{result.mainMove, result.cookMove, result.cookPly, result.cookPath};
-            }
+            if (!result.cookMove.isEmpty()) m_cookInfo = result.cookInfo();
             reject(RejectionReason::Multiple);
             return;
         case Status::Surplus:
@@ -315,13 +330,11 @@ void TsumeCertificationPipeline::finishVerification()
         }
     }
 
-    // 1 枚除去後の検証：判定不能・不整合は「その駒が必要である証明」にならないため全体を棄却
     if (result.status == Status::Unknown || result.status == Status::Invalid || result.status == Status::WrongLength
         || (result.status == Status::NoMate && m_trimProvenInTarget)) {
         reject(RejectionReason::Inconclusive);
         return;
     }
-    // 余詰・駒余り・不詰になる除去は採らない（その駒は必要駒と確定）
     ++m_rejectedCount;
     ++m_trimIndex;
     m_stage = Stage::TrimProbe;
@@ -339,15 +352,15 @@ void TsumeCertificationPipeline::startTrimming(const QString& sfen, const QStrin
     m_trimProvenInTarget = false;
 }
 
-std::optional<MateQuery> TsumeCertificationPipeline::nextTrimQuery()
+TsumeCertificationPipeline::StepResult TsumeCertificationPipeline::stepTrimQuery()
 {
     QElapsedTimer sliceTimer;
-    if (m_policy.trimPreScreenSliceMs > 0) sliceTimer.start();
+    if (m_policy.budget.trimPreScreenSliceMs > 0) sliceTimer.start();
 
     while (m_trimIndex < m_trimPositions.size()) {
         if (m_cancelFlag && m_cancelFlag->load(std::memory_order_relaxed)) {
             reject(RejectionReason::Inconclusive);
-            return std::nullopt;
+            return Finished{};
         }
         const QString sfen = m_trimPositions.at(m_trimIndex);
         if (TsumePositionOps::isDefenderKingInCheck(sfen)) {
@@ -355,7 +368,6 @@ std::optional<MateQuery> TsumeCertificationPipeline::nextTrimQuery()
             continue;
         }
 
-        // 共有キャッシュで既に不詰が確定していれば外部問い合わせを省略
         if (const TsumeMateCache::Entry* cached = activeCache().find(sfen.toStdString())) {
             if (cached->reply == TsumeMateCache::Reply::NoMate) {
                 ++m_trimIndex;
@@ -364,20 +376,22 @@ std::optional<MateQuery> TsumeCertificationPipeline::nextTrimQuery()
         }
 
         auto verdict = TsumeLocalSolver::ScreenVerdict::Unknown;
-        if (!m_policy.skipLocalTrimPreScreen) {
+        if (!m_policy.driver.skipLocalTrimPreScreen) {
             verdict = localSolver().screenForTarget(sfen, m_resolvedTarget, kTrimScreenLimits, *m_cancelFlag, 1);
             if (verdict == TsumeLocalSolver::ScreenVerdict::NotMateInTarget) {
                 ++m_trimIndex;
-                if (m_policy.trimPreScreenSliceMs > 0 && sliceTimer.elapsed() >= m_policy.trimPreScreenSliceMs) {
-                    return std::nullopt;
+                if (m_policy.budget.trimPreScreenSliceMs > 0
+                    && sliceTimer.elapsed() >= m_policy.budget.trimPreScreenSliceMs) {
+                    return YieldSlice{};
                 }
                 continue;
             }
             if (verdict == TsumeLocalSolver::ScreenVerdict::MultipleFirstMoves) {
                 ++m_rejectedCount;
                 ++m_trimIndex;
-                if (m_policy.trimPreScreenSliceMs > 0 && sliceTimer.elapsed() >= m_policy.trimPreScreenSliceMs) {
-                    return std::nullopt;
+                if (m_policy.budget.trimPreScreenSliceMs > 0
+                    && sliceTimer.elapsed() >= m_policy.budget.trimPreScreenSliceMs) {
+                    return YieldSlice{};
                 }
                 continue;
             }
@@ -385,18 +399,17 @@ std::optional<MateQuery> TsumeCertificationPipeline::nextTrimQuery()
         const int limit = queryLimitMs();
         if (limit <= 0) {
             reject(RejectionReason::Inconclusive);
-            return std::nullopt;
+            return Finished{};
         }
         m_trimSfen = sfen;
         m_trimProvenInTarget = (verdict == TsumeLocalSolver::ScreenVerdict::Candidate);
-        return MateQuery{sfen, limit, m_policy.strictMinLength, false,
-                         m_policy.boundTrimProbePlies ? m_resolvedTarget : 0};
+        return MateQuery{sfen, limit, m_policy.rules.strictMinLength, false,
+                         m_policy.driver.boundTrimProbePlies ? m_resolvedTarget : 0};
     }
 
-    // すべての 1 枚除去で確定判定を終えた局面だけを採択
     m_outcome = Outcome{m_baseSfen, m_basePv, m_removedPieces, m_queries, m_spentMs};
     m_stage = Stage::Certified;
-    return std::nullopt;
+    return Finished{};
 }
 
 void TsumeCertificationPipeline::onTrimProbeAnswer(const MateAnswer& answer)
@@ -404,12 +417,10 @@ void TsumeCertificationPipeline::onTrimProbeAnswer(const MateAnswer& answer)
     switch (answer.kind) {
     case MateAnswer::Kind::Mate:
         if (answer.pv.size() != m_resolvedTarget) {
-            if (m_policy.strictMinLength) {
-                // 自然終了した MinLength で目標手数未満または超過と確定 → 目標手数では成立しない（必要駒）
+            if (m_policy.rules.strictMinLength) {
                 ++m_trimIndex;
                 return;
             }
-            // 時間打ち切りありの通常探索では長さ違いは最短手数変更の証明にならないため棄却
             reject(RejectionReason::Inconclusive);
             return;
         }
@@ -423,8 +434,6 @@ void TsumeCertificationPipeline::onTrimProbeAnswer(const MateAnswer& answer)
         ++m_trimIndex;
         return;
     case MateAnswer::Kind::TooLong:
-        // boundTrimProbePlies により m_resolvedTarget 手以内の詰みが無いと証明された（必要駒）。
-        // 絶対不詰ではないため recordCache でキャッシュ登録せず次候補へ進む。
         if (m_trimProvenInTarget) {
             reject(RejectionReason::Inconclusive);
             return;
@@ -451,100 +460,113 @@ void TsumeCertificationPipeline::reject(RejectionReason reason, bool countStat)
 
 QJsonObject TsumeCertificationPipeline::toJson() const
 {
-    QJsonObject obj;
-    obj[QStringLiteral("stage")] = stageName(m_stage);
-    obj[QStringLiteral("candidate_sfen")] = m_candidateSfen;
-    obj[QStringLiteral("base_sfen")] = m_baseSfen;
-    obj[QStringLiteral("base_pv")] = QJsonArray::fromStringList(m_basePv);
-    obj[QStringLiteral("trim_positions")] = QJsonArray::fromStringList(m_trimPositions);
-    obj[QStringLiteral("trim_index")] = m_trimIndex;
-    obj[QStringLiteral("trim_sfen")] = m_trimSfen;
-    obj[QStringLiteral("trim_proven_in_target")] = m_trimProvenInTarget;
-    obj[QStringLiteral("removed_pieces")] = m_removedPieces;
-    obj[QStringLiteral("queries")] = m_queries;
-    obj[QStringLiteral("spent_ms")] = QString::number(m_spentMs);
-    // 非共有キャッシュのみ埋め込む（共有キャッシュ利用時はジェネレータ側トップレベル strict_cache へ一括保存）
-    if (!m_sharedCache) {
-        obj[QStringLiteral("verified_cache")] = m_ownedCache.toJson();
-    }
-    return obj;
+    return TsumeCertificationSerializer::toJson(*this);
 }
 
 std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson(
     const QJsonObject& json, const Policy& policy, TsumeMateCache* sharedCache)
 {
-    // 途中保存は人から受け取ることもあるので、局面と手順を確かめてから戻す
-    const QString candidate = TsumePositionOps::canonicalProblemSfen(json.value(QStringLiteral("candidate_sfen")).toString());
-    if (candidate.isEmpty()) return nullptr;
+    return TsumeCertificationSerializer::fromJson(json, policy, sharedCache);
+}
 
+TsumeCertificationPipeline::Snapshot TsumeCertificationPipeline::exportSnapshot() const
+{
+    Snapshot snap;
+    snap.stage = m_stage;
+    snap.candidateSfen = m_candidateSfen;
+    snap.resolvedTarget = m_resolvedTarget;
+    snap.baseSfen = m_baseSfen;
+    snap.basePv = m_basePv;
+    snap.trimIndex = m_trimIndex;
+    snap.trimSfen = m_trimSfen;
+    snap.trimProvenInTarget = m_trimProvenInTarget;
+    snap.removedPieces = m_removedPieces;
+    snap.queries = m_queries;
+    snap.spentMs = m_spentMs;
+    if (!m_sharedCache) {
+        snap.includeOwnedCache = true;
+        snap.ownedCacheJson = m_ownedCache.toJson();
+    }
+    return snap;
+}
+
+std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::restoreSnapshot(
+    const Snapshot& snap, const Policy& policy, TsumeMateCache* sharedCache,
+    bool hasVerifiedCacheJson, const QJsonArray& verifiedCacheJson)
+{
     std::unique_ptr<TsumeCertificationPipeline> job(new TsumeCertificationPipeline());
     job->m_policy = policy;
-    job->m_resolvedTarget = policy.targetMoves > 0 ? policy.targetMoves : 0;
-    job->m_ownedCache.setMaxEntries(policy.maxCacheEntries > 0 ? static_cast<std::size_t>(policy.maxCacheEntries) : 0);
-    job->m_sharedCache = sharedCache;
-    job->m_candidateSfen = candidate;
-    job->m_queries = std::clamp(json.value(QStringLiteral("queries")).toInt(), 0, 1000000000);
-    const QJsonValue spentVal = json.value(QStringLiteral("spent_ms"));
-    if (spentVal.isString()) {
-        bool ok = false;
-        const qint64 parsed = spentVal.toString().toLongLong(&ok);
-        job->m_spentMs = ok ? std::clamp<qint64>(parsed, 0, 86400000) : 0;
+    if (policy.target.targetMoves > 0) {
+        job->m_resolvedTarget = policy.target.targetMoves;
+    } else if (TsumeGeneratorLimits::isTargetMoves(snap.resolvedTarget)
+               && snap.resolvedTarget >= policy.target.minTargetMoves
+               && snap.resolvedTarget <= policy.target.maxTargetMoves) {
+        job->m_resolvedTarget = snap.resolvedTarget;
     } else {
-        // 範囲外の小数を整数へ変換すると未定義動作なので、変換の前に範囲に収める（予算は1日まで）
-        job->m_spentMs = static_cast<qint64>(std::clamp(spentVal.toDouble(), 0.0, 86400000.0));
+        job->m_resolvedTarget = 0;
     }
-    if (json.contains(QStringLiteral("verified_cache"))) {
-        job->activeCache().loadJson(json.value(QStringLiteral("verified_cache")).toArray());
-    }
+    job->m_ownedCache.setMaxEntries(
+        policy.rules.maxCacheEntries > 0 ? static_cast<std::size_t>(policy.rules.maxCacheEntries) : 0);
+    job->m_sharedCache = sharedCache;
+    job->m_candidateSfen = snap.candidateSfen;
+    job->m_queries = snap.queries;
+    job->m_spentMs = snap.spentMs;
+    if (hasVerifiedCacheJson) job->activeCache().loadJson(verifiedCacheJson);
 
-    // 不要駒の検査の途中から続けるのは、確かめ済みの基の局面と目標手数の詰み手順が読めたときだけ。
-    // 1枚除いた候補は途中保存の一覧を使わず、基の局面から作り直す（空の一覧ですぐ採択させない）
-    QStringList basePv;
-    for (const auto& v : json.value(QStringLiteral("base_pv")).toArray()) basePv.append(v.toString());
-    const QString baseSfen = TsumePositionOps::canonicalProblemSfen(json.value(QStringLiteral("base_sfen")).toString());
-    const int basePlies = static_cast<int>(basePv.size());
-    const bool baseLengthOk = (policy.targetMoves > 0)
-        ? (basePlies == policy.targetMoves)
+    const int basePlies = static_cast<int>(snap.basePv.size());
+    const bool baseLengthOk = (policy.target.targetMoves > 0)
+        ? (basePlies == policy.target.targetMoves)
         : (TsumeGeneratorLimits::isTargetMoves(basePlies)
-           && basePlies >= policy.minTargetMoves && basePlies <= policy.maxTargetMoves);
-    const bool baseUsable = !baseSfen.isEmpty() && baseLengthOk
-        && TsumePositionOps::validateMateLine(baseSfen, basePv).valid;
+           && basePlies >= policy.target.minTargetMoves && basePlies <= policy.target.maxTargetMoves);
+    const bool baseUsable = !snap.baseSfen.isEmpty() && baseLengthOk
+        && TsumePositionOps::validateMateLine(snap.baseSfen, snap.basePv).valid;
     if (baseUsable) {
         job->m_resolvedTarget = basePlies;
-        job->m_baseSfen = baseSfen;
-        job->m_basePv = basePv;
-        job->m_trimPositions = TsumePositionOps::onePieceRemovedSfens(baseSfen);
-        job->m_trimIndex = std::clamp(json.value(QStringLiteral("trim_index")).toInt(),
-                                      0, static_cast<int>(job->m_trimPositions.size()));
-        job->m_trimProvenInTarget = json.value(QStringLiteral("trim_proven_in_target")).toBool();
-        job->m_removedPieces = std::clamp(json.value(QStringLiteral("removed_pieces")).toInt(), 0,
-                                          static_cast<int>(TsumePositionOps::kBoardSquares));
+        job->m_baseSfen = snap.baseSfen;
+        job->m_basePv = snap.basePv;
+        job->m_trimPositions = TsumePositionOps::onePieceRemovedSfens(snap.baseSfen);
+        job->m_trimIndex = std::clamp(snap.trimIndex, 0, static_cast<int>(job->m_trimPositions.size()));
+        job->m_trimProvenInTarget = snap.trimProvenInTarget;
+        job->m_removedPieces = snap.removedPieces;
     }
-    const QString trimSfen = json.value(QStringLiteral("trim_sfen")).toString();
 
-    const QString stageStr = json.value(QStringLiteral("stage")).toString();
-    if (stageStr == QLatin1String("check_base")) {
+    switch (snap.stage) {
+    case Stage::CheckBase:
         job->m_stage = Stage::CheckBase;
-    } else if (stageStr == QLatin1String("verify_base")) {
-        job->m_passedLengthCheck = true;
-        job->startVerification(job->m_candidateSfen, Stage::VerifyBase);
-    } else if (stageStr == QLatin1String("trim_probe") && baseUsable) {
-        job->m_passedLengthCheck = true;
-        job->m_stage = Stage::TrimProbe;
-    } else if (stageStr == QLatin1String("verify_trimmed") && baseUsable && !trimSfen.isEmpty()
-               && trimSfen == job->m_trimPositions.value(job->m_trimIndex)) {
-        job->m_trimSfen = trimSfen;
-        job->m_passedLengthCheck = true;
-        job->startVerification(job->m_trimSfen, Stage::VerifyTrimmed);
-    } else if (stageStr == QLatin1String("trim_probe") || stageStr == QLatin1String("verify_trimmed")) {
-        // 基の局面・手順が確かめられなければ、候補の局面から証明をやり直す
-        job->m_baseSfen.clear();
-        job->m_basePv.clear();
-        job->m_trimPositions.clear();
-        job->m_trimIndex = 0;
-        job->m_removedPieces = 0;
-        job->m_stage = Stage::CheckBase;
-    } else {
+        break;
+    case Stage::VerifyBase:
+        if (job->m_resolvedTarget > 0) {
+            job->m_passedLengthCheck = true;
+            job->startVerification(job->m_candidateSfen, Stage::VerifyBase);
+        } else {
+            job->m_stage = Stage::CheckBase;
+        }
+        break;
+    case Stage::TrimProbe:
+        if (baseUsable) {
+            job->m_passedLengthCheck = true;
+            job->m_stage = Stage::TrimProbe;
+        } else {
+            job->m_stage = Stage::CheckBase;
+        }
+        break;
+    case Stage::VerifyTrimmed:
+        if (baseUsable && !snap.trimSfen.isEmpty()
+            && snap.trimSfen == job->m_trimPositions.value(job->m_trimIndex)) {
+            job->m_trimSfen = snap.trimSfen;
+            job->m_passedLengthCheck = true;
+            job->startVerification(job->m_trimSfen, Stage::VerifyTrimmed);
+        } else {
+            job->m_baseSfen.clear();
+            job->m_basePv.clear();
+            job->m_trimPositions.clear();
+            job->m_trimIndex = 0;
+            job->m_removedPieces = 0;
+            job->m_stage = Stage::CheckBase;
+        }
+        break;
+    case Stage::Certified:
+    case Stage::Rejected:
         return nullptr;
     }
     return job;

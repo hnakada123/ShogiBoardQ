@@ -5,7 +5,9 @@
 /// @brief エンジン思考結果の表示用リストモデルの定義
 
 #include <QAbstractTableModel>
+#include <QHash>
 #include <QList>
+#include <QTimer>
 #include <QVariant>
 #include <optional>
 #include "shogiinforecord.h"
@@ -45,6 +47,9 @@ public:
     /// 思考の表: 先頭に行を足す（先頭と同じ内容なら足さない）。maxRows を超えた古い行は消す
     void prependRow(const ThinkingInfoRow& row, int maxRows);
 
+    /// 思考の表（バッチ更新）: 40ms 間隔でまとめて先頭挿入する（高頻度 info 受信時の UI 再描画負荷を抑える）
+    void enqueuePrependRow(const ThinkingInfoRow& row, int maxRows);
+
     /**
      * @brief 検討の表: multipv の行を更新するか、multipv 順の位置に足す
      * @param maxMultiPV 表示する最大行数（1〜10）。超えた行は末尾から消す
@@ -53,14 +58,32 @@ public:
      */
     void updateByMultipv(const ThinkingInfoRow& row, int maxMultiPV);
 
+    /// 検討の表（バッチ更新）: 40ms 間隔で multipv ごとに最新状態へまとめて反映する
+    void enqueueMultipvUpdate(const ThinkingInfoRow& row, int maxMultiPV);
+
+    /// キューに溜まったバッチ更新を即時反映する
+    void flushPending();
+
     /// 指定行数を超えた古い行（末尾）を削除する
     void trimToMaxRows(int maxRows);
 
     /// すべての行を消す
     void clear();
 
+private slots:
+    void onFlushTimeout();
+
 private:
+    static constexpr int kBatchIntervalMs = 40;
+
+    void scheduleFlush();
+
     QList<ShogiInfoRecord> m_rows;
+    QTimer m_flushTimer;
+    QList<ThinkingInfoRow> m_pendingPrepends;
+    int m_pendingPrependMaxRows = 0;
+    QHash<int, ThinkingInfoRow> m_pendingMultipv;
+    int m_pendingMaxMultiPV = 0;
 };
 
 #endif // SHOGIENGINETHINKINGMODEL_H

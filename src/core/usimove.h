@@ -4,6 +4,8 @@
 /// @file usimove.h
 /// @brief USI 形式と1対1に対応する指し手の値型（ヘッダーだけで完結する。盤・棋譜・エンジンの各層で使う）
 
+#include <QByteArray>
+#include <QByteArrayView>
 #include <QString>
 #include <QStringView>
 #include <optional>
@@ -43,6 +45,8 @@ struct UsiMove {
 
     /// USI 文字列を読む。前後の空白は無視する。形式が違えば nullopt
     static inline std::optional<UsiMove> parse(QStringView text);
+    /// USI の ASCII バイト列を読む。前後の ASCII 空白は無視する。形式が違えば nullopt
+    static inline std::optional<UsiMove> parseBytes(QByteArrayView text);
     /// 正しいと分かっている USI の文字列から作る（読めなければ無効な指し手）
     static UsiMove fromString(QStringView text) { return parse(text).value_or(UsiMove{}); }
     /// USI の指し手の書き方どおりの文字列か（前後の空白・小文字の駒打ちを認めない。受信行や局面集の語を見分ける）
@@ -50,6 +54,8 @@ struct UsiMove {
 
     /// USI 文字列にする（無効な指し手は空文字列）
     inline QString toString() const;
+    /// USI の ASCII バイト列として out 末尾に追記する（無効な指し手は何もしない）
+    inline void appendBytes(QByteArray& out) const;
 
     friend bool operator==(const UsiMove& a, const UsiMove& b)
     {
@@ -77,11 +83,28 @@ inline QString squareText(BoardSquare square)
     return QString(QChar(u'0' + square.file)) + QChar(u'a' + square.rank - 1);
 }
 
+/// USI のマス（"7g" など）を ASCII バイト列から読む
+inline std::optional<BoardSquare> parseSquareBytes(QByteArrayView text) noexcept
+{
+    if (text.size() != 2) return std::nullopt;
+    const char file = text.at(0);
+    const char rank = text.at(1);
+    if (file < '1' || file > '9' || rank < 'a' || rank > 'i') return std::nullopt;
+    return BoardSquare{file - '0', rank - 'a' + 1};
+}
+
+/// USI の駒打ちの ASCII 駒文字（PLNSGBR、大小文字を問わない）を先手の生駒にする
+constexpr Piece dropPieceFromAscii(char ch) noexcept
+{
+    const Piece piece = toBlack(asciiToPiece(ch));
+    return (piece == Piece::None || pieceKind(piece) == PieceKind::King) ? Piece::None : piece;
+}
+
 /// USI の駒打ちの駒文字（PLNSGBR、大小文字を問わない）を先手の生駒にする
 inline Piece dropPieceFromChar(QChar ch)
 {
-    const Piece piece = toBlack(charToPiece(ch));
-    return (piece == Piece::None || pieceKind(piece) == PieceKind::King) ? Piece::None : piece;
+    const char16_t u = ch.unicode();
+    return u <= 0x7Fu ? dropPieceFromAscii(static_cast<char>(u)) : Piece::None;
 }
 
 } // namespace UsiNotation
@@ -115,6 +138,28 @@ std::optional<UsiMove> UsiMove::parse(QStringView text)
     return move;
 }
 
+std::optional<UsiMove> UsiMove::parseBytes(QByteArrayView text)
+{
+    text = text.trimmed();
+    UsiMove move;
+    if (text.size() == 4 && text.at(1) == '*') {
+        move.drop = UsiNotation::dropPieceFromAscii(text.at(0));
+        const auto to = UsiNotation::parseSquareBytes(text.sliced(2, 2));
+        if (move.drop == Piece::None || !to) return std::nullopt;
+        move.to = *to;
+        return move;
+    }
+    if (text.size() != 4 && text.size() != 5) return std::nullopt;
+    if (text.size() == 5 && text.at(4) != '+') return std::nullopt;
+    const auto from = UsiNotation::parseSquareBytes(text.sliced(0, 2));
+    const auto to = UsiNotation::parseSquareBytes(text.sliced(2, 2));
+    if (!from || !to || *from == *to) return std::nullopt;
+    move.from = *from;
+    move.to = *to;
+    move.promote = (text.size() == 5);
+    return move;
+}
+
 bool UsiMove::isExact(QStringView text)
 {
     const std::optional<UsiMove> move = parse(text);
@@ -128,6 +173,21 @@ QString UsiMove::toString() const
     QString text = UsiNotation::squareText(from) + UsiNotation::squareText(to);
     if (promote) text += QLatin1Char('+');
     return text;
+}
+
+void UsiMove::appendBytes(QByteArray& out) const
+{
+    if (!isValid()) return;
+    if (isDrop()) {
+        out += pieceAsciiLetter(drop);
+        out += '*';
+    } else {
+        out += static_cast<char>('0' + from.file);
+        out += static_cast<char>('a' + from.rank - 1);
+    }
+    out += static_cast<char>('0' + to.file);
+    out += static_cast<char>('a' + to.rank - 1);
+    if (promote) out += '+';
 }
 
 #endif // USIMOVE_H

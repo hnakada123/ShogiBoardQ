@@ -41,8 +41,6 @@ private:
     int headerHeight() const;
     void rebuildGeometry();
     void appearanceChanged();
-    /// side の持ち駒を駒台に1列に並べ、枚数を駒の横に書く
-    void drawHand(QPainter& painter, Turn side, const BoardColors& colors, const BoardVisuals& visuals);
 
     Position m_position;
     BoardGeometry m_geometry;

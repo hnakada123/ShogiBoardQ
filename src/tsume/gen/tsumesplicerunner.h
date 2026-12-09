@@ -4,6 +4,7 @@
 /// @file tsumesplicerunner.h
 /// @brief De Bruijn エクソン接合・反復連鎖・内蔵 df-pn 厳密検証を駆動するドメインランナー
 
+#include "tsumediversityregistry.h"
 #include "tsumeedittypes.h"
 #include "tsumeexonsplicer.h"
 #include "tsumegeneratorlimits.h"
@@ -152,8 +153,7 @@ private:
     TsumeImmuneFilter::EpitopeLibrary m_immuneLib;
     TsumeMateCache m_sharedCache{200000};
     TsumeLocalSolver m_solver;
-    QSet<QString> m_seenSfens;
-    QSet<QString> m_diversityKeys;
+    TsumeDiversityRegistry m_diversity;
     std::mt19937_64 m_rng;
     QElapsedTimer m_timer;
     Stats m_stats;

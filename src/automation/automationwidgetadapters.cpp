@@ -4,6 +4,7 @@
 #include "automationwidgetadapters.h"
 
 #include "automationdispatcher.h"
+#include "automationinput.h"
 #include "automationmeta.h"
 #include "automationparams.h"
 #include "branchtreeitemroles.h"
@@ -13,6 +14,7 @@
 
 #include <QAbstractButton>
 #include <QAbstractItemModel>
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QColorDialog>
 #include <QComboBox>
@@ -310,11 +312,24 @@ Write writeCombo(QWidget* w, const QJsonObject& params)
     return [combo, index]() {
         if (index >= combo->count()) fail(ErrorKind::InvalidState, QStringLiteral("The combo item was removed"));
         QPointer<QComboBox> guard(combo);
-        const QString text = combo->itemText(index);
-        combo->setCurrentIndex(index);
+        // 正規のポップアップ項目クリック経由で選択し、外部 Q_EMIT に頼らず activated / currentIndexChanged を自然に発火させる
+        const QModelIndex modelIndex = combo->model()->index(index, combo->modelColumn(), combo->rootModelIndex());
+        combo->showPopup();
         if (!guard) return;
-        Q_EMIT combo->activated(index);
-        if (guard) Q_EMIT combo->textActivated(text);
+        bool clickedPopup = false;
+        if (QAbstractItemView* view = combo->view(); view && view->isVisible() && modelIndex.isValid()) {
+            view->scrollTo(modelIndex);
+            const QRect rect = view->visualRect(modelIndex);
+            if (!rect.isEmpty() && view->viewport()) {
+                AutomationInput::sendClick(view->viewport(), rect.center());
+                clickedPopup = true;
+            }
+        }
+        if (!guard) return;
+        if (combo->view() && combo->view()->isVisible()) combo->hidePopup();
+        if (guard && (!clickedPopup || combo->currentIndex() != index)) {
+            combo->setCurrentIndex(index);
+        }
     };
 }
 
@@ -403,9 +418,13 @@ Write writeListView(QWidget* w, const QJsonObject& params)
     if (!usable(index)) fail(ErrorKind::InvalidState, QStringLiteral("List item is hidden or disabled"));
     return [list, index, usable]() {
         if (!usable(index)) fail(ErrorKind::InvalidState, QStringLiteral("List item became hidden or disabled"));
+        QPointer<QListView> guard(list);
         list->setCurrentIndex(index);
-        list->selectionModel()->select(index, QItemSelectionModel::ClearAndSelect);
-        list->scrollTo(index);
+        if (!guard) return;
+        if (QItemSelectionModel* sel = list->selectionModel()) {
+            sel->select(index, QItemSelectionModel::ClearAndSelect);
+        }
+        if (guard) list->scrollTo(index);
     };
 }
 

@@ -6,6 +6,9 @@
 #include "kifmovetext.h"
 
 #include "enginemovevalidator.h"
+#include "fmvattacks.h"
+#include "fmvlegalcore.h"
+#include "piecerules.h"
 #include "shogiposition.h"
 #include "shoginotation.h"
 
@@ -126,6 +129,69 @@ std::optional<UsiMove> resolveAmong(const QList<UsiMove>& moves, const KifMoveGr
     return std::nullopt;
 }
 
+/// 指定局面で移動先 to へ動かせる同じ駒種（盤上駒）の移動元を O(1) 逆引き利きで列挙する
+QList<BoardSquare> findCandidateSources(const fmv::EnginePosition& pos, Turn mover,
+                                        BoardSquare to, PieceKind movingKind, bool legalOnly)
+{
+    QList<BoardSquare> sources;
+    if (!to.isValid()) return sources;
+    const fmv::Square toSq = fmv::toSquare(to.file - 1, to.rank - 1);
+    if (pos.colorOcc[turnIndex(mover)].test(toSq)) return sources;
+
+    fmv::Bitboard81 attackers = fmv::attackersTo(pos, toSq, mover);
+    while (attackers.any()) {
+        const fmv::Square fromSq = attackers.popFirst();
+        const Piece piece = pos.board[fromSq];
+        if (piece == Piece::None || pieceKind(piece) != movingKind) continue;
+        if (legalOnly) {
+            fmv::Move cand;
+            cand.kind = fmv::MoveKind::Board;
+            cand.from = fromSq;
+            cand.to = toSq;
+            cand.piece = movingKind;
+            cand.promote = false;
+            const LegalMoveStatus st = fmv::LegalCore::checkMoveVariants(pos, mover, cand);
+            if (!st.nonPromotingMoveExists && !st.promotingMoveExists) continue;
+        }
+        sources.append(BoardSquare{fmv::squareFile(fromSq) + 1, fmv::squareRank(fromSq) + 1});
+    }
+    return sources;
+}
+
+/// EngineMoveValidator::pseudoLegalMoves に含まれる手か O(1) で判定する（全生成なし）
+bool isPseudoLegalMove(const fmv::EnginePosition& pos, Turn mover, const UsiMove& move)
+{
+    if (!move.isValid()) return false;
+    const std::size_t ci = turnIndex(mover);
+    const fmv::Square toSq = fmv::toSquare(move.to.file - 1, move.to.rank - 1);
+    if (move.isDrop()) {
+        const PieceKind kind = pieceKind(move.drop);
+        return !move.promote && isDropKind(kind)
+               && pos.hand[ci][static_cast<std::size_t>(kind)] > 0
+               && !pos.occupied.test(toSq);
+    }
+    const fmv::Square fromSq = fmv::toSquare(move.from.file - 1, move.from.rank - 1);
+    if (pos.colorOcc[ci].test(toSq) || !pos.colorOcc[ci].test(fromSq)) return false;
+    const Piece boardPiece = pos.board[fromSq];
+    if (boardPiece == Piece::None) return false;
+    if (!fmv::pieceAttacksSquare(pos, mover, pieceKind(boardPiece), fromSq, toSq)) return false;
+    if (move.promote && !PieceRules::couldPromote(boardPiece, move.from.rank, move.to.rank)) return false;
+    return true;
+}
+
+Ki2MoveNotation::Annotation buildAnnotation(const QList<BoardSquare>& sources, Turn mover,
+                                            const UsiMove& move, Piece moving)
+{
+    Ki2MoveNotation::Annotation annotation;
+    annotation.sources = sources;
+    if (move.isDrop()) {
+        if (!sources.isEmpty()) annotation.modifiers = QStringLiteral("打");
+    } else {
+        annotation.modifiers = modifierFor(sources, move.from, move.to, moving, mover);
+    }
+    return annotation;
+}
+
 } // namespace
 
 namespace Ki2MoveNotation {
@@ -148,17 +214,25 @@ std::optional<UsiMove> resolve(const KifMoveGrammar::MoveText& text, const Posit
             return std::nullopt;
     }
 
-    // 飛び越しの反則手も、駒の動く向きと修飾語から移動元が1つなら再現する。
+    // 飛び越しの反則手も、駒の動く向きと修飾語から移動元が1つなら再現する（O(1) 非遮蔽利き表）。
+    const fmv::Square toSq = fmv::toSquare(to.file - 1, to.rank - 1);
     QList<UsiMove> unblocked;
     for (int rank = 1; rank <= 9; ++rank) {
         for (int file = 1; file <= 9; ++file) {
             const BoardSquare from{file, rank};
+            if (from == to) continue;
             const Piece piece = board.pieceAt(from);
             if (piece == Piece::None || pieceSide(piece) != mover || toBlack(piece) != text.piece) continue;
-            Position isolated;
-            isolated.setPieceAt(from, piece);
-            for (const UsiMove& move : EngineMoveValidator::pseudoLegalMoves(isolated, mover)) {
-                if (move.to == to) unblocked.append(move);
+            const fmv::Square fromSq = fmv::toSquare(file - 1, rank - 1);
+            if (!fmv::pieceAttacksSquareUnblocked(mover, pieceKind(piece), fromSq, toSq)) continue;
+            UsiMove base;
+            base.from = from;
+            base.to = to;
+            base.promote = false;
+            unblocked.append(base);
+            if (PieceRules::couldPromote(piece, from.rank, to.rank)) {
+                base.promote = true;
+                unblocked.append(base);
             }
         }
     }
@@ -176,36 +250,17 @@ std::optional<UsiMove> resolve(const KifMoveGrammar::MoveText& text, const Posit
     return std::nullopt;
 }
 
-static Annotation annotateAmong(const Position& board, Turn mover, const UsiMove& move,
-                                 const QList<UsiMove>& moves)
-{
-    const Piece moving = move.isDrop() ? move.drop : toBlack(board.pieceAt(move.from));
-
-    // 同じ駒で同じマスへ動ける移動元（成り・不成は区別しない）
-    QList<BoardSquare> sources;
-    Annotation annotation;
-    for (const UsiMove& candidate : std::as_const(moves)) {
-        if (candidate.isDrop() || candidate.to != move.to) continue;
-        if (toBlack(board.pieceAt(candidate.from)) != moving) continue;
-        if (!sources.contains(candidate.from)) sources.append(candidate.from);
-    }
-
-    annotation.sources = sources;
-    if (move.isDrop()) {
-        if (!sources.isEmpty()) annotation.modifiers = QStringLiteral("打");
-    } else {
-        annotation.modifiers = modifierFor(sources, move.from, move.to, moving, mover);
-    }
-    return annotation;
-}
-
 Annotation annotate(const Position& board, Turn mover, const UsiMove& move)
 {
-    // 表示用の候補は合法手から選び、反則手は駒の動きだけで区別する。
+    const Piece moving = move.isDrop() ? move.drop : toBlack(board.pieceAt(move.from));
+    if (moving == Piece::None || !move.to.isValid()) return {};
+
+    // 表示用の候補は合法手から選び、反則手は駒の動きだけで区別する（O(1) 逆引き利き）。
     const auto position = EngineMoveValidator::load(board, mover);
-    QList<UsiMove> moves = EngineMoveValidator::legalMoves(position);
-    if (!moves.contains(move)) moves = EngineMoveValidator::pseudoLegalMoves(position);
-    return annotateAmong(board, mover, move, moves);
+    const bool legalOnly = EngineMoveValidator::isLegal(position, move);
+    const QList<BoardSquare> sources =
+        findCandidateSources(position.pos, mover, move.to, pieceKind(moving), legalOnly);
+    return buildAnnotation(sources, mover, move, moving);
 }
 
 QString format(const Position& board, Turn mover, const UsiMove& move, BoardSquare previousTo)
@@ -215,12 +270,16 @@ QString format(const Position& board, Turn mover, const UsiMove& move, BoardSqua
     // ファイルには、ピンの合法性を判定しない読み手でも移動元が一意になる修飾語を付ける。
     // 特に駒打ちは「打」を省くと、ピンされた盤上の駒を動かした手と誤読される。
     const auto position = EngineMoveValidator::load(board, mover);
-    const QList<UsiMove> moves = EngineMoveValidator::pseudoLegalMoves(position);
-    notes.modifier = annotateAmong(board, mover, move, moves).modifiers;
+    const Piece blackMoving = toBlack(moving);
+    const QList<BoardSquare> sources =
+        (blackMoving != Piece::None && move.to.isValid())
+            ? findCandidateSources(position.pos, mover, move.to, pieceKind(blackMoving), /*legalOnly=*/false)
+            : QList<BoardSquare>{};
+    notes.modifier = buildAnnotation(sources, mover, move, blackMoving).modifiers;
     notes.declinedPromotion = KifMoveText::couldPromote(moving, move);
     notes.withoutSource = true;
     notes.dropMarkFromModifier = true;
-    if (!moves.contains(move)) {
+    if (!isPseudoLegalMove(position.pos, mover, move)) {
         // 持駒不足・駒の飛び越しなど、反則手を局面から逆算できないときは移動元や「打」を残す。
         notes.withoutSource = false;
         notes.dropMarkFromModifier = false;

@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 
 #include "fontsizehelper.h"
@@ -52,6 +53,8 @@ public:
 
     /// 1行足す（色を指定しなければ文字の既定の色）
     void appendLine(const QString& line, const QColor& color = QColor());
+    /// 複数行を1回の編集トランザクションでまとめて足す（高頻度ログのバッチ追記用）
+    void appendLines(const QStringList& lines, const QColor& color = QColor());
     /// ログを消す
     void clear();
 

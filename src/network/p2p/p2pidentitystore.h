@@ -5,15 +5,15 @@
 /// @brief プレイヤー鍵の生成・保管・読み込み・作り直し（OS の鍵の保管庫か、暗号化したファイル。実装仕様 5.2節）
 
 #include <QByteArray>
-#include <QFutureWatcherBase>
-#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 
 #include <memory>
 #include <optional>
+#include <variant>
 
+#include "asynctaskrunner.h"
 #include "p2pidentitycodec.h"
 #include "p2psignature.h"
 
@@ -108,8 +108,7 @@ signals:
     void finished(P2pIdentityStore::Failure failure);
 
 private slots:
-    void onCreateFinished();
-    void onUnlockFinished();
+    void onAsyncTaskFinished();
 #ifdef SBQ_HAVE_QTKEYCHAIN
     void onKeychainWriteFinished(QKeychain::Job* job);
     void onKeychainReadFinished(QKeychain::Job* job);
@@ -121,16 +120,34 @@ private:
         QByteArray publicKey;
     };
 
+    struct CreateTaskResult {
+        std::shared_ptr<P2p::SecureBytes> seed;
+        QByteArray fileBytes;
+        Failure failure = Failure::None;
+    };
+
+    struct UnlockTaskResult {
+        std::shared_ptr<P2p::SecureBytes> seed;
+        Failure failure = Failure::None;
+    };
+
+    using AsyncTaskResult = std::variant<CreateTaskResult, UnlockTaskResult>;
+
     const Info& cachedInfo() const;
     void finish(Failure failure);
     void finishCreate(Method method, const std::shared_ptr<P2p::SecureBytes>& seed, const QByteArray& fileBytes,
                       Failure failure);
+    void completeUnlock(const P2p::SecureBytes& seed);
     void adoptSeed(const P2p::SecureBytes& seed);
     bool writeInfo(Method method, const QByteArray& publicKey);
     QString infoPath() const;
     QString keyFilePath() const;
 
-    /// この保存先の鍵の保管庫の項目のキー
+    // --- ファイル保管バックエンド ---
+    void createInFile(Method method, const std::shared_ptr<P2p::SecureBytes>& seed, const QString& passphrase);
+    void unlockFromFile(Method method, const QString& passphrase);
+
+    // --- OS 鍵保管庫バックエンド ---
     QString keychainItemKey() const;
     void storeInKeychain(const std::shared_ptr<P2p::SecureBytes>& seed);
     void readFromKeychain();
@@ -141,7 +158,11 @@ private:
     std::unique_ptr<P2p::SigningKey> m_key;
     std::shared_ptr<P2p::SecureBytes> m_pendingSeed;   ///< 保管庫へ書いている間の種
     QByteArray m_pendingRaw;   ///< 鍵の保管庫のジョブに渡した種（書き終えたらジョブ側参照を外して消す）
-    QList<QPointer<QFutureWatcherBase>> m_watchers;    ///< 実行中の非同期ワーカー（破棄時に安全待機）
+    AsyncTaskRunner<AsyncTaskResult> m_taskRunner;     ///< Argon2id 鍵導出・復号用の単一非同期ランナー
+#ifdef SBQ_HAVE_QTKEYCHAIN
+    QPointer<QKeychain::Job> m_activeKeychainJob;      ///< 実行中の Keychain ジョブ（古いジョブの識別に使用）
+    quint64 m_keychainJobGen = 0;                      ///< m_activeKeychainJob の発行世代
+#endif
     quint64 m_generation = 0;        ///< 操作の世代（remove() で進めて古い非同期結果を無効化する）
     quint64 m_activeGeneration = 0;  ///< 現在の処理の世代
     bool m_busy = false;

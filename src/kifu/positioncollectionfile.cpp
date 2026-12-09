@@ -116,17 +116,17 @@ ParsedContents parseWithPositions(const QString& text, const std::atomic_bool* c
         ParsedLine parsed;
         parsed.line = std::move(line);
         if (parsed.line.movesPlayed && !parsed.line.moves.isEmpty()) {
-            Position pos = *validation.position;
             bool ok = true;
-            EngineMoveValidator::Context ctx = EngineMoveValidator::load(pos);
+            EngineMoveValidator::Context ctx = EngineMoveValidator::load(*validation.position);
             for (const QString& moveStr : std::as_const(parsed.line.moves)) {
                 const std::optional<UsiMove> mv = UsiMove::parse(moveStr);
-                if (!mv || !EngineMoveValidator::applyIfLegal(ctx, pos, *mv)) {
+                if (!mv || !EngineMoveValidator::applyIfLegal(ctx, *mv)) {
                     ok = false;
                     break;
                 }
             }
             if (ok) {
+                Position pos = EngineMoveValidator::toPosition(ctx);
                 const PositionValidator::Report report = PositionValidator::check(pos);
                 parsed.positionValid = report.isValid();
                 parsed.blackKing = report.blackKing;

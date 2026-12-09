@@ -16,16 +16,16 @@
 struct TsumeRetrogradeSettings {
     QString enginePath;
     QString engineName;
-    int targetMoves = 101;                    ///< 目標手数（奇数、1..301）
-    int maxPositionsToFind = 1;               ///< 発見上限（0 = 無制限）
-    int beamWidth = 12;                       ///< 各手数層に保持する最大ノード数
-    int branchFactor = 24;                    ///< 1展開あたりに生成する逆算/編集候補数
-    int maxAttackPieces = 20;                 ///< 攻め駒上限（盤上+持駒、玉除く）
-    int maxDefendPieces = 14;                 ///< 玉以外の玉方盤上駒上限
-    int maxTotalBoardPieces = 30;             ///< 盤上総駒数上限（玉含む）
-    int stepTimeoutMs = 5000;                 ///< 成長フェーズの1問い合わせ上限(ms)
-    int verifyQueryTimeoutMs = 15000;         ///< 厳密検証・トリミングの1問い合わせ上限(ms)
-    qint64 verifyBudgetMs = 1800000;          ///< 1候補の厳密検証・トリミング総予算(ms)
+    int targetMoves = TsumeGeneratorLimits::kDefaultRetroTargetMoves;          ///< 目標手数（奇数、1..301）
+    int maxPositionsToFind = TsumeGeneratorLimits::kDefaultRetroMaxPositions;  ///< 発見上限（0 = 無制限）
+    int beamWidth = TsumeGeneratorLimits::kDefaultBeamWidth;                   ///< 各手数層に保持する最大ノード数
+    int branchFactor = TsumeGeneratorLimits::kDefaultBranchFactor;             ///< 1展開あたりに生成する逆算/編集候補数
+    int maxAttackPieces = TsumeGeneratorLimits::kDefaultRetroAttackPieces;     ///< 攻め駒上限（盤上+持駒、玉除く）
+    int maxDefendPieces = TsumeGeneratorLimits::kDefaultRetroDefendPieces;     ///< 玉以外の玉方盤上駒上限
+    int maxTotalBoardPieces = TsumeGeneratorLimits::kDefaultTotalBoardPieces;  ///< 盤上総駒数上限（玉含む）
+    int stepTimeoutMs = TsumeGeneratorLimits::kDefaultStepTimeoutMs;           ///< 成長フェーズの1問い合わせ上限(ms)
+    int verifyQueryTimeoutMs = TsumeGeneratorLimits::kDefaultVerifyQueryTimeoutMs; ///< 厳密検証・トリミングの1問い合わせ上限(ms)
+    qint64 verifyBudgetMs = static_cast<qint64>(TsumeGeneratorLimits::kDefaultVerifyBudgetSec) * 1000LL; ///< 1候補の厳密検証・トリミング総予算(ms)
     int engineHashMb = 0;                     ///< USI_Hash の上書き(MiB、0 は登録設定のまま)
     int engineThreads = 0;                    ///< Threads の指定(0 は1スレッド)
     bool addRemainingToDefenderHand = true;   ///< 未使用駒をすべて玉方持駒へ入れる

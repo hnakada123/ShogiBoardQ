@@ -15,6 +15,7 @@
 #include "engineresourceadvisor.h"
 #include "collapsiblegroupbox.h"
 
+class QTimer;
 class QVBoxLayout;
 
 namespace EngineSettings {
@@ -26,7 +27,8 @@ enum class FileType {
 }
 
 /// エンジン設定オプションのウィジェット生成・データ管理を担当するハンドラ。
-/// オプションごとに行（EngineOptionRow）を作り、画面を開いたときの値と比べて変わった項目に印を付ける
+/// オプションごとに行（EngineOptionRow）と状態（OptionEntry）を 1 箇所で持ち、
+/// 名前→番号のハッシュ引き（O(1)）と単一行の差分更新を行う。
 class EngineSettingsOptionHandler : public QObject
 {
     Q_OBJECT
@@ -65,7 +67,7 @@ public:
     /// 値が変わった項目には origin を変わった理由として付ける
     void applyOptionValues(const QHash<QString, QString>& values, ChangeOrigin origin);
 
-    /// 未確定の数値入力をすべて確定する
+    /// 未確定の数値入力・遅延中の変更通知をすべて確定する
     void commitPendingEdits();
 
     /// オプションごとの注意・危険を行の下に出す（表示が変わったら true）
@@ -97,6 +99,8 @@ signals:
 
 private slots:
     void onEditorChanged();
+    void onTextEditorChanged();
+    void onPendingTextChangeTimeout();
     void onRevertRequested(const QString& optionName);
 
 private:
@@ -104,6 +108,15 @@ private:
     struct OptionEditor {
         std::function<void(const QString&)> setValue;  ///< 値を入力欄に出す
         std::function<QString()> value;                ///< 入力欄の値（設定ファイルに書く形）
+    };
+
+    /// オプション1つ分のウィジェット・元値・変更元・所属区分をまとめたレコード
+    struct OptionEntry {
+        OptionEditor editor;
+        EngineOptionRow* row = nullptr;
+        QString originalValue;
+        ChangeOrigin origin = ChangeOrigin::None;
+        qsizetype groupIndex = -1;
     };
 
     /// 区分（基本設定など）の囲みと、その中のオプションの番号
@@ -116,25 +129,23 @@ private:
     QString m_engineName;
     QString m_engineAuthor;
     QList<EngineOption> m_optionList;
-    /// 以下は m_optionList と同じ並び（GUI 共通の USI_Ponder は入力欄も行もない）
-    QList<OptionEditor> m_editors;
-    QList<EngineOptionRow*> m_rows;
-    QList<QString> m_originalValues;
-    QList<ChangeOrigin> m_origins;
+    QList<OptionEntry> m_entries;              ///< m_optionList と同じ並び（USI_Ponder は row == nullptr）
+    QHash<QString, qsizetype> m_nameToIndex;   ///< オプション名 → m_optionList / m_entries の番号（O(1)）
 
     QList<CategoryGroup> m_groups;
     QHash<const QObject*, qsizetype> m_editorIndexes;
     QHash<QString, LongLongSpinBox*> m_spinBoxes;
+    QTimer* m_textChangeTimer = nullptr;
     bool m_suppressChangeSignal = false;
     bool m_onlyChanged = false;
 
     /// オプションの型に合った入力欄を作って行に足す
-    OptionEditor createEditor(const EngineOption& option, EngineOptionRow* row);
-    OptionEditor createTextBox(const EngineOption& option, EngineOptionRow* row);
-    OptionEditor createSpinBox(const EngineOption& option, EngineOptionRow* row);
-    OptionEditor createCheckBox(const EngineOption& option, EngineOptionRow* row);
-    OptionEditor createButton(const EngineOption& option, EngineOptionRow* row);
-    OptionEditor createComboBox(const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createEditor(qsizetype index, const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createTextBox(qsizetype index, const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createSpinBox(qsizetype index, const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createCheckBox(qsizetype index, const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createButton(qsizetype index, const EngineOption& option, EngineOptionRow* row);
+    OptionEditor createComboBox(qsizetype index, const EngineOption& option, EngineOptionRow* row);
 
     /// 入力欄の変更を受けるようにする（どの項目かは index で覚える）
     void watchEditor(QObject* editor, qsizetype index);
@@ -142,10 +153,15 @@ private:
     /// 値を画面の表記にする（チェックはオン・オフ、ハッシュは MB を付ける）
     QString displayValue(qsizetype index, const QString& value) const;
 
-    /// 名前の項目の番号（無ければ -1）
+    /// 名前の項目の番号（無ければ -1。O(1)）
     qsizetype indexOf(const QString& optionName) const;
 
-    /// 変わった印（行と区分の見出しの札）を今の値に合わせ、変わった項目だけの表示を付け直す
+    /// 単一行と所属区分の変更印だけを更新する（O(1)）
+    void refreshEntryMark(qsizetype index);
+    void refreshGroupBadge(qsizetype groupIndex);
+    void applyGroupVisibility(const CategoryGroup& group);
+
+    /// 変わった印（全行と全区分の見出しの札）を今の値に合わせ、変わった項目だけの表示を付け直す
     void refreshChangeMarks();
     void applyRowVisibility();
 

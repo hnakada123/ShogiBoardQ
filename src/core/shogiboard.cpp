@@ -79,32 +79,9 @@ Piece ShogiBoard::pieceAt(const BoardLocation& loc) const
     return BoardCoordinates::pieceAt(m_position, loc);
 }
 
-// 指定した位置の駒を返す。
-// file: 筋（1〜9は盤上、10と11は先手と後手の駒台、12は駒箱）
-// rank: 駒台・駒箱の段の並びは BoardCoordinates::standPieceAt
-Piece ShogiBoard::pieceCharacter(const int file, const int rank) const
-{
-    const BoardLocation loc = BoardCoordinates::locationFromSquare(file, rank);
-    if (!loc.isValid()) {
-        if (file >= 1 && file <= Position::kFiles) {
-            qCWarning(lcCore, "Invalid rank for board access: file=%d rank=%d", file, rank);
-        } else {
-            qCWarning(lcCore, "Invalid stand coordinates: file=%d rank=%d", file, rank);
-        }
-        return Piece::None;
-    }
-    return pieceAt(loc);
-}
-
 bool ShogiBoard::isPieceAvailable(const BoardLocation& loc) const
 {
     return BoardCoordinates::isAvailable(m_position, loc);
-}
-
-// 駒台・駒箱から動かそうとした場合、その駒の枚数が0なら動かせない。
-bool ShogiBoard::isPieceAvailableOnStand(const Piece source, const int fileFrom) const
-{
-    return BoardCoordinates::isAvailable(m_position, source, fileFrom);
 }
 
 QMap<Piece, int> ShogiBoard::pieceBox() const

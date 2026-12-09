@@ -5,6 +5,7 @@
 #include "analysissession.h"
 #include "automationdispatcher.h"
 #include "automationinteractions.h"
+#include "automationmethodspecs.h"
 #include "automationwidgets.h"
 #include "csagamecoordinator.h"
 #include "kifudocument.h"
@@ -64,13 +65,14 @@ QString playModeName(const AppActivityState& state, const MatchPlayers& players,
 
 void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("app.ping"), [](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.ping")), [](const QJsonObject&) {
         QJsonObject result;
         result[QStringLiteral("pong")] = true;
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("app.version"), [&dispatcher](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.version")),
+                              [&dispatcher](const QJsonObject&) {
         QJsonObject result;
         result[QStringLiteral("version")] = QCoreApplication::applicationVersion();
         result[QStringLiteral("qt")] = QString::fromLatin1(qVersion());
@@ -79,7 +81,8 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("app.state"), [context](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.state")),
+                              [context](const QJsonObject&) {
         QJsonObject result;
         result[QStringLiteral("ui_state")] = context.activity ? uiStateName(context.activity->activity())
                                                               : QStringLiteral("unknown");
@@ -125,13 +128,14 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
         const QList<QWidget*> windows = AutomationWidgets::visibleWindows();
         for (QWidget* w : windows) {
             if (w == context.mainWindow) continue;
-            dialogs.append(AutomationWidgets::describeWindow(w, false));
+            dialogs.append(AutomationWidgets::describeWindow(w, false, context.selectorRegistry));
         }
         result[QStringLiteral("dialogs")] = dialogs;
         return result;
     });
 
-    dispatcher.registerMethod(QStringLiteral("app.quit"), [context](const QJsonObject&) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.quit")),
+                              [context](const QJsonObject&) {
         if (!context.quitApplication) {
             throw AutomationError(ErrorKind::InvalidState, QStringLiteral("Quit is not available"));
         }

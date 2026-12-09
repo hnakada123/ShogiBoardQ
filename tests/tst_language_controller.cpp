@@ -122,7 +122,6 @@ private slots:
         const int saved = QApplication::font().pointSize() - 1;
         if (saved < 8) QSKIP("既定の文字が最小の大きさのため確かめられない");
         AppSettings::messageBoxFontSize.set(saved);
-        DialogFontScale::installForMessageBoxes(qApp);
         QAction automatic, japanese, western;
         LanguageController::Deps deps;
         deps.notationAuto = &automatic;

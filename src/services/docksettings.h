@@ -25,7 +25,7 @@ DockState dockState(const QString& group, bool defaultVisible);
 void setDockState(const QString& group, const DockState& state);
 
 /// 全ドックの固定設定
-inline const Setting<bool> docksLocked{"Dock/docksLocked", false};
+inline constexpr SettingKey<bool> docksLocked{"Dock/docksLocked", false};
 
 /// カスタムドックレイアウトの保存・読み込み
 /// 保存されているレイアウト名のリストを取得
@@ -39,7 +39,7 @@ void deleteDockLayout(const QString& name);
 
 /// 起動時に使用するレイアウト名
 /// 空文字列の場合はデフォルトレイアウトを使用
-inline const Setting<QString> startupDockLayoutName{"DockLayout/startupLayoutName", QString()};
+inline constexpr SettingKey<QString> startupDockLayoutName{"DockLayout/startupLayoutName"};
 
 } // namespace DockSettings
 

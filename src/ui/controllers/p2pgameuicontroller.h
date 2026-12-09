@@ -26,7 +26,6 @@ class P2pLobbyService;
 class P2pOfferController;
 class P2pPlayerProfile;
 class P2pWindow;
-class QAction;
 class QMessageBox;
 class QWidget;
 
@@ -46,10 +45,6 @@ public:
         AppActivityState* activity = nullptr;
         QWidget* parentWidget = nullptr;
         MainWindowAppearanceController* appearance = nullptr;  ///< 後手のとき盤を反転する（通信対局と同じ）
-        /// メニューの「投了」「中断」。ウィンドウのボタンもこれを起こし、メニューと同じ入口を通す（GameSession が
-        /// 対局中の窓口 P2pGameChannel へ送る）
-        QAction* resignAction = nullptr;
-        QAction* breakOffAction = nullptr;
         KifuFileController* kifuFiles = nullptr;   ///< 始める前の未保存の棋譜の確認
     };
 
@@ -60,6 +55,12 @@ public:
     void disableForAutomation();
     /// アプリの終了（招待を無効にし、対局中なら中断を知らせ、通信プロセスを止める）
     void shutdown();
+
+signals:
+    /// P2Pウィンドウの「投了」操作（MatchRecordSession::resign へ接続する）
+    void resignRequested();
+    /// P2Pウィンドウの「中断を申し出る」操作（MatchRecordSession::breakOff へ接続する）
+    void offerAbortRequested();
 
 public slots:
     /// 「P2P対局」のウィンドウを開く（初めてならロックを取り、部品を作る）

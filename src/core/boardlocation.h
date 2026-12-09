@@ -7,6 +7,8 @@
 #include "shogitypes.h"
 #include "usimove.h"
 
+#include <QMetaType>
+
 /**
  * @brief 盤上マス・両駒台・駒箱を区別して表す位置型
  *
@@ -95,5 +97,7 @@ struct BoardLocation {
 
     constexpr bool operator!=(const BoardLocation& other) const { return !(*this == other); }
 };
+
+Q_DECLARE_METATYPE(BoardLocation)
 
 #endif // BOARDLOCATION_H

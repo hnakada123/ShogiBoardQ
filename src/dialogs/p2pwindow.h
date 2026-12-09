@@ -20,6 +20,7 @@ class P2pSettingsPanel;
 class P2pStatusStrip;
 class QMessageBox;
 class QTabWidget;
+class QTimer;
 
 /**
  * @brief P2P対局のウィンドウ（モードレス）
@@ -116,6 +117,7 @@ private slots:
     void onCopyPlayerId();
     void saveSettings();
     void onTabChanged(int index);
+    void onGameStatusUpdated();
     /// 文が増えて今の高さに収まらなくなったら、収まる高さまでウィンドウを広げる（画面の高さまで）。折り返すラベルの
     /// 高さは幅で決まり、ウィンドウの最小の高さには入らないので、Qt は自動では広げず、足りない分だけ文が欠ける
     void growToFit();
@@ -126,6 +128,7 @@ private:
     /// 「招待の経路」の文を決める、ロビーの今の状態
     RouteState routeState() const;
     void loadSettings();
+    void updateGameTimer();
 
     QPointer<P2pLobbyService> m_lobby;
     QPointer<P2pGameCoordinator> m_game;
@@ -146,6 +149,7 @@ private:
     P2pHistoryPanel* m_history = nullptr;
     P2pPeersPanel* m_peers = nullptr;
     QPointer<P2pFriendPresence> m_presence;      ///< 非所有
+    QTimer* m_gameTimer = nullptr;               ///< 対局・交渉中の表示更新タイマー（表示中かつ対局系稼働中のみ稼働）
 };
 
 #endif // P2PWINDOW_H

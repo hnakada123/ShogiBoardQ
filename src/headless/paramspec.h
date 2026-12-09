@@ -55,11 +55,22 @@ struct ParamSpec {
     ParamSpec& aliasFlag(const QString& option, bool flag) { aliases.append({option, QJsonValue(flag), 1.0}); return *this; }
 };
 
+/// describe / MCP 向けの操作メタデータ（省略時は未指定）
+struct OperationMeta {
+    std::optional<bool> readOnly;
+    std::optional<bool> queued;
+    std::optional<bool> unrestricted;
+
+    bool isEmpty() const { return !readOnly && !queued && !unrestricted; }
+};
+
 /// 操作1つ（CLI のコマンド・自動化 API のメソッド）の仕様
 struct OperationSpec {
     QString name;
     QString summary;
     QList<ParamSpec> params;
+    QJsonObject outputSchema;  ///< 出力の JSON Schema（describe に出力。空なら省略）
+    OperationMeta meta;        ///< MCP / 自動化向けメタデータ（空なら省略）
 
     /// 名前の引数（無ければ nullptr）
     const ParamSpec* param(const QString& paramName) const;
@@ -77,12 +88,18 @@ ParamSpec integerArray(const QString& name, const QString& description, qint64 i
 ParamSpec object(const QString& name, const QString& description, const QList<ParamSpec>& properties);
 ParamSpec any(const QString& name, const QString& description);
 
+// --- 出力スキーマ（output_schema）を書くための部品 ---
+QJsonObject outField(const QString& type, const QString& description = {});
+QJsonObject outEnum(const QStringList& values, const QString& description = {});
+QJsonObject outArray(const QString& itemType = {});
+QJsonObject outObject(const QJsonObject& properties, const QStringList& required = {});
+
 /// USI の指し手1つ（7g7f・7g7f+・P*5e）の正規表現（moves・last_move の pattern）
 QString usiMovePattern();
 
 /// 引数全体の JSON Schema（type object・properties・required・additionalProperties false）
 QJsonObject inputSchema(const OperationSpec& operation);
-/// describe に出す形（name・summary・input_schema）
+/// describe に出す形（name・summary・input_schema・任意の output_schema・metadata）
 QJsonObject toJson(const OperationSpec& operation);
 
 /**

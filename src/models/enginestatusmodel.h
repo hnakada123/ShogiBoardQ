@@ -6,6 +6,8 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QTimer>
 
 #include "enginesearchstatus.h"
 
@@ -32,11 +34,17 @@ public:
     void setEngineName(const QString& engineName);
     /// info 1行の探索状況を重ねる（含まれなかった項目は前の値を残す）
     void updateStatus(const EngineSearchStatus& status);
+    /// info の探索状況を 40ms 間隔でまとめて反映する
+    void enqueueStatusUpdate(const EngineSearchStatus& status);
     /// 探索状況を置き換える
     void setStatus(const EngineSearchStatus& status);
     void setPredictedMove(const QString& move);
-    /// 通信ログの行を知らせる
+    /// 通信ログの行を即時知らせる
     void appendLogLine(const QString& line);
+    /// 通信ログの行を 40ms 間隔でまとめて知らせる
+    void enqueueLogLine(const QString& line);
+    /// キューに溜まった探索状況・通信ログを即時反映する
+    void flushPending();
     /// 探索状況・予想手を消す（エンジン名は残す。エンジンを結んだまま前の探索の表示だけを消す）
     void clearStatus();
     /// エンジン名・探索状況・予想手を消す（エンジンを結んでいないとき）
@@ -46,13 +54,26 @@ signals:
     void engineNameChanged();
     /// 探索状況・予想手が変わった
     void statusChanged();
-    /// 通信ログの行が届いた（→ UsiLogPanel）
+    /// 通信ログの行が届いた（単一行・即時通知 → UsiLogPanel）
     void logLineAppended(const QString& line);
+    /// 通信ログの複数行がバッチで届いた（→ UsiLogPanel）
+    void logLinesAppended(const QStringList& lines);
+
+private slots:
+    void onFlushTimeout();
 
 private:
+    static constexpr int kBatchIntervalMs = 40;
+
+    void scheduleFlush();
+
     QString m_engineName;
     EngineSearchStatus m_status;
     QString m_predictedMove;
+    QTimer m_flushTimer;
+    EngineSearchStatus m_pendingStatus;
+    bool m_statusPending = false;
+    QStringList m_pendingLogLines;
 };
 
 #endif // ENGINESTATUSMODEL_H

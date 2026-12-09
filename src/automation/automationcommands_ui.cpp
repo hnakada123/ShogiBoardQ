@@ -4,10 +4,12 @@
 #include "automationcommands.h"
 #include "automationdispatcher.h"
 #include "automationinteractions.h"
+#include "automationmethodspecs.h"
 
-void AutomationCommands::registerUiCommands(AutomationDispatcher& dispatcher, const AutomationContext& /*context*/)
+void AutomationCommands::registerUiCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("ui.interaction"), [](const QJsonObject& params) {
-        return AutomationInteractions::status(params.value(QStringLiteral("id")).toInt());
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("ui.interaction")),
+                              [context](const QJsonObject& params) {
+        return AutomationInteractions::status(context.interactions, params.value(QStringLiteral("id")).toInt());
     });
 }

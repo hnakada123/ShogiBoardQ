@@ -16,20 +16,160 @@ static_assert(static_cast<int>(PieceType::Rook) == static_cast<int>(PieceKind::R
 static_assert(static_cast<int>(PieceType::King) == static_cast<int>(PieceKind::King) + 1);
 static_assert(static_cast<int>(PieceType::Dragon) == static_cast<int>(PieceKind::Dragon) + 1);
 
-/// 1手を USI 文字列から生成済み合法手の中から探す（生成済みベクタを使い回す）
-bool findMoveByUsi(const shogi::Position& pos, const std::vector<shogi::Move>& moves,
-                   const std::string& usi, shogi::Move& out)
+inline int parseUsiSquareView(std::string_view sv) noexcept
 {
-    for (const shogi::Move& mv : moves) {
-        if (pos.move_to_usi(mv) == usi) {
-            out = mv;
-            return true;
-        }
+    if (sv.size() != 2) return -1;
+    const char file = sv[0];
+    const char rank = sv[1];
+    if (file < '1' || file > '9' || rank < 'a' || rank > 'i') return -1;
+    return shogi::make_square(rank - 'a', '9' - file);
+}
+
+inline PieceType dropPieceFromChar(char ch) noexcept
+{
+    switch (ch) {
+    case 'P': return PieceType::Pawn;
+    case 'L': return PieceType::Lance;
+    case 'N': return PieceType::Knight;
+    case 'S': return PieceType::Silver;
+    case 'G': return PieceType::Gold;
+    case 'B': return PieceType::Bishop;
+    case 'R': return PieceType::Rook;
+    default: return PieceType::Empty;
     }
-    return false;
+}
+
+bool isPseudoLegal(const shogi::Position& pos, const shogi::Move& move) noexcept
+{
+    if (!move.is_valid()) return false;
+    const Color mover = pos.side_to_move();
+
+    if (move.drop) {
+        if (move.promote) return false;
+        if (!shogi::is_empty(pos.piece_at(move.to))) return false;
+        const int kind = static_cast<int>(move.piece);
+        if (kind < 1 || kind > 7) return false;
+        if (pos.hand_count(mover, move.piece) <= 0) return false;
+        if (shogi::must_promote(move.piece, mover, shogi::square_row(move.to))) return false;
+        if (move.piece == PieceType::Pawn && pos.has_pawn_on_file(mover, shogi::square_col(move.to))) {
+            return false;
+        }
+        return true;
+    }
+
+    if (move.from < 0 || move.from >= kBoardSquares || move.from == move.to) return false;
+    const int src = pos.piece_at(move.from);
+    if (shogi::is_empty(src) || shogi::piece_color(src) != mover || shogi::piece_type(src) != move.piece) {
+        return false;
+    }
+    const int dst = pos.piece_at(move.to);
+    if (!shogi::is_empty(dst) && shogi::piece_color(dst) == mover) return false;
+    if (!pos.piece_attacks_square(move.from, move.to, move.piece, mover)) return false;
+
+    if (move.promote) {
+        return canPromoteMove(mover, move.piece, move.from, move.to);
+    }
+    return !shogi::must_promote(move.piece, mover, shogi::square_row(move.to));
 }
 
 } // namespace
+
+std::optional<shogi::Move> parseUsiMove(const shogi::Position& pos, std::string_view usi) noexcept
+{
+    if (usi.size() == 4 && usi[1] == '*') {
+        const PieceType pt = dropPieceFromChar(usi[0]);
+        const int to = parseUsiSquareView(usi.substr(2, 2));
+        if (pt == PieceType::Empty || to < 0) return std::nullopt;
+        shogi::Move move;
+        move.from = -1;
+        move.to = to;
+        move.piece = pt;
+        move.promote = false;
+        move.drop = true;
+        return move;
+    }
+
+    if (usi.size() != 4 && usi.size() != 5) return std::nullopt;
+    if (usi.size() == 5 && usi[4] != '+') return std::nullopt;
+    const int from = parseUsiSquareView(usi.substr(0, 2));
+    const int to = parseUsiSquareView(usi.substr(2, 2));
+    if (from < 0 || to < 0 || from == to) return std::nullopt;
+    const int src = pos.piece_at(from);
+    if (shogi::is_empty(src) || shogi::piece_color(src) != pos.side_to_move()) return std::nullopt;
+
+    shogi::Move move;
+    move.from = from;
+    move.to = to;
+    move.piece = shogi::piece_type(src);
+    move.promote = (usi.size() == 5);
+    move.drop = false;
+    return move;
+}
+
+bool tryApplyLegalMove(shogi::Position& pos, const shogi::Move& move, shogi::MoveUndo& undo)
+{
+    if (!isPseudoLegal(pos, move)) return false;
+
+    const Color mover = pos.side_to_move();
+    const Color defender = shogi::opposite(mover);
+    pos.make_move(move, undo);
+
+    if (pos.find_king(mover) >= 0 && pos.is_in_check(mover)) {
+        pos.unmake_move(move, undo);
+        return false;
+    }
+
+    if (move.drop && move.piece == PieceType::Pawn) {
+        const int defKing = pos.find_king(defender);
+        if (defKing >= 0) {
+            const int forward = (mover == Color::Black) ? -1 : 1;
+            const bool directPawnCheck = (shogi::square_col(defKing) == shogi::square_col(move.to))
+                                         && (shogi::square_row(defKing) == shogi::square_row(move.to) + forward);
+            if (directPawnCheck && !pos.has_legal_move()) {
+                pos.unmake_move(move, undo);
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+bool tryApplyUsiMove(shogi::Position& pos, std::string_view usi, shogi::Move* appliedOut)
+{
+    const std::optional<shogi::Move> parsed = parseUsiMove(pos, usi);
+    if (!parsed) return false;
+    shogi::MoveUndo undo;
+    if (!tryApplyLegalMove(pos, *parsed, undo)) return false;
+    if (appliedOut) *appliedOut = *parsed;
+    return true;
+}
+
+bool isAlternatePromotionCheck(const shogi::Position& prevPos, const shogi::Move& move)
+{
+    if (move.drop || move.from < 0 || move.to < 0) return false;
+    const Color mover = prevPos.side_to_move();
+    const Color defender = shogi::opposite(mover);
+    if (!canPromoteMove(mover, move.piece, move.from, move.to)) return false;
+    if (shogi::must_promote(move.piece, mover, shogi::square_row(move.to))) return false;
+
+    shogi::Move alt = move;
+    alt.promote = !move.promote;
+    shogi::Position probe = prevPos;
+    shogi::MoveUndo undo;
+    return tryApplyLegalMove(probe, alt, undo) && probe.is_in_check(defender);
+}
+
+bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const shogi::Move& move)
+{
+    if (!isAlternatePromotionCheck(prevPos, move)) return false;
+    shogi::Move alt = move;
+    alt.promote = !move.promote;
+    shogi::Position probe = prevPos;
+    shogi::MoveUndo undo;
+    if (!tryApplyLegalMove(probe, alt, undo)) return false;
+    return probe.is_square_attacked(move.to, shogi::opposite(prevPos.side_to_move()));
+}
 
 MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& usiMoves)
 {
@@ -42,15 +182,10 @@ MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& 
 
     shogi::Position pos = start;
     out.moves.reserve(static_cast<std::size_t>(usiMoves.size()));
-    std::vector<shogi::Move> legal;
     for (qsizetype i = 0; i < usiMoves.size(); ++i) {
         const bool isAttack = (pos.side_to_move() == attacker);
-        if (isAttack) pos.generate_checking_moves(legal);
-        else pos.generate_legal_moves(legal);
-
         shogi::Move chosen{};
-        if (!findMoveByUsi(pos, legal, usiMoves.at(i).toStdString(), chosen)) return {};
-        pos.do_move(chosen);
+        if (!tryApplyUsiMove(pos, usiMoves.at(i), &chosen)) return {};
         if (isAttack && !pos.is_in_check(defender)) return {};
         if (!isAttack && pos.is_in_check(defender)) return {};
         out.moves.push_back(chosen);

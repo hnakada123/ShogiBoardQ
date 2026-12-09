@@ -58,7 +58,8 @@ private:
                  choice(QStringLiteral("mode"), QString(), {QStringLiteral("a"), QStringLiteral("b")}).require(),
                  boolean(QStringLiteral("flag"), QString()),
                  stringArray(QStringLiteral("names"), QString()).atMost(2),
-                 object(QStringLiteral("rect"), QString(), {integer(QStringLiteral("w"), QString(), 1, 5).require()})}};
+                 object(QStringLiteral("rect"), QString(), {integer(QStringLiteral("w"), QString(), 1, 5).require()})},
+                {}, {}};
     }
 
 private slots:
@@ -364,7 +365,8 @@ private slots:
     {
         AutomationDispatcher dispatcher;
         QJsonObject received;
-        dispatcher.registerMethod(QStringLiteral("clipboard.get"), [&received](const QJsonObject& params) {
+        dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("clipboard.get")),
+                                  [&received](const QJsonObject& params) {
             received = params;
             return QJsonValue(true);
         });
@@ -395,7 +397,7 @@ private slots:
         QCOMPARE(OutputPath::check(withColon, true, QStringLiteral("--overwrite"))->kind, ErrorKind::InvalidArgument);
 
         const OperationSpec op{QStringLiteral("test.op"), QString(),
-                               {ParamSpecs::string(QStringLiteral("sfen"), QString()).require()}};
+                               {ParamSpecs::string(QStringLiteral("sfen"), QString()).require()}, {}, {}};
         QString err;
         QVERIFY(!ParamSpecs::validate(
             op, {{QStringLiteral("sfen"), QStringLiteral("a") + QChar(u'\0') + QStringLiteral("b")}}, &err));

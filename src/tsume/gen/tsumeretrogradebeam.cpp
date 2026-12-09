@@ -31,9 +31,8 @@ void TsumeRetrogradeBeam::reset(const Config& config)
     m_pendingCertify.clear();
     m_visitedHashes.clear();
     m_visitedOrder.clear();
-    m_foundSfens.clear();
+    m_diversity.clear();
     m_certifiedQueuedOrDone.clear();
-    m_diversityKeys.clear();
     m_foundPositions.clear();
     m_exonIndex.clear();
     m_cvBias.clear();
@@ -121,21 +120,12 @@ bool TsumeRetrogradeBeam::markVisited(const QString& sfen)
 
 void TsumeRetrogradeBeam::addExcludeLine(const QString& raw)
 {
-    const QString line = raw.trimmed();
-    if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) return;
-    const qsizetype movesIdx = line.indexOf(QLatin1String(" moves "));
-    const QString sfenPart = movesIdx >= 0 ? line.left(movesIdx).trimmed() : line;
-    const QString norm = TsumeRetrogradeOps::normalizeProblemSfen(sfenPart, m_config.limits.addRemainingToDefenderHand);
+    QStringList pv;
+    const QString norm = m_diversity.registerLine(
+        raw, m_config.limits.addRemainingToDefenderHand, m_config.excludeSimilar, &pv);
     if (!norm.isEmpty()) {
-        m_foundSfens.insert(norm);
         m_certifiedQueuedOrDone.insert(norm);
-    }
-    if (movesIdx >= 0 && m_config.excludeSimilar) {
-        const QStringList pv = line.mid(movesIdx + 7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-        if (!norm.isEmpty() && !pv.isEmpty()) {
-            registerDiversityKeys(norm, pv);
-            if (pv.size() >= 9) removeParentOf(norm, pv);
-        }
+        if (m_config.excludeSimilar && pv.size() >= 9) removeParentOf(norm, pv);
     }
 }
 
@@ -223,9 +213,16 @@ void TsumeRetrogradeBeam::enqueueEndingSeeds(int count)
 
 TsumeRetrogradeBeam::EvalItem TsumeRetrogradeBeam::takeEvalItem()
 {
-    EvalItem item = m_evalQueue.front();
+    EvalItem item = std::move(m_evalQueue.front());
     m_evalQueue.pop_front();
     return item;
+}
+
+void TsumeRetrogradeBeam::prependEvalItems(const QList<EvalItem>& items)
+{
+    for (qsizetype i = items.size(); i > 0; --i) {
+        m_evalQueue.push_front(items.at(i - 1));
+    }
 }
 
 int TsumeRetrogradeBeam::enqueueTrims(const QString& sfen, const QString& tag, int maxCount)
@@ -304,8 +301,8 @@ TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int*
         std::uniform_real_distribution<double> jitter(0.0, 28.0);
         for (auto rit = m_frontier.rbegin(); rit != m_frontier.rend() && inspectedLayers < 3; ++rit, ++inspectedLayers) {
             for (Node& node : rit->second) {
-                // baseScore から単一の展開回数ペナルティと Well-Tempered CV バイアスを適用
-                const double effective = node.baseScore - static_cast<double>(node.expansions) * 45.0
+                // 統一 ExpansionPenaltyPolicy＋Well-Tempered CV バイアス＋ポートフォリオ補正を適用
+                const double effective = node.baseScore - ExpansionPenaltyPolicy::selectionPenalty(node.expansions, true)
                     - cvBiasFor(node.cvBin) + portfolioAdjustmentFor(node) + jitter(m_rng);
                 ++m_rngDraws;
                 if (effective > bestScore) {
@@ -329,7 +326,7 @@ TsumeRetrogradeBeam::Node* TsumeRetrogradeBeam::chooseParent(bool focusTop, int*
         const auto [plies, idx] = allRefs[pick(m_rng)];
         ++m_rngDraws;
         Node& cand = m_frontier[plies][idx];
-        const double effective = cand.baseScore - static_cast<double>(cand.expansions) * 40.0
+        const double effective = cand.baseScore - ExpansionPenaltyPolicy::selectionPenalty(cand.expansions, false)
             - cvBiasFor(cand.cvBin) + portfolioAdjustmentFor(cand);
         if (effective > bestScore) {
             bestScore = effective;
@@ -395,8 +392,8 @@ int TsumeRetrogradeBeam::enqueueSpliceCandidates(const Node& chosen, int chosenL
 void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
 {
     ++chosen.expansions;
-    // キャッシュ済みの baseScore から O(1) でスコア更新（PV フルリプレイを廃止）
-    chosen.score = chosen.baseScore - TsumeLineMetrics::expansionPenalty(chosen.expansions);
+    // 統一 ExpansionPenaltyPolicy から O(1) でスコア更新（PV フルリプレイを廃止）
+    chosen.score = chosen.baseScore - ExpansionPenaltyPolicy::layerPenalty(chosen.expansions);
     depositCvBias(chosen.cvBin);
     if (m_config.enablePortfolioEconomics) {
         m_portfolio.recordExpansion(chosen.lineage, chosen.initialKingFile);
@@ -588,24 +585,12 @@ void TsumeRetrogradeBeam::addToRepairQueue(const QString& sfen, const TsumeEditB
 
 bool TsumeRetrogradeBeam::isKnown(const QString& sfen) const
 {
-    return m_foundSfens.contains(sfen) || m_certifiedQueuedOrDone.contains(sfen);
+    return m_diversity.containsSfen(sfen) || m_certifiedQueuedOrDone.contains(sfen);
 }
 
 bool TsumeRetrogradeBeam::isSimilarToAccepted(const QString& sfen, const QStringList& pv) const
 {
-    if (!m_config.excludeSimilar || pv.isEmpty()) return false;
-    for (const QString& key : TsumeLineMetrics::diversityKeys(sfen, pv)) {
-        if (m_diversityKeys.contains(key)) return true;
-    }
-    return false;
-}
-
-void TsumeRetrogradeBeam::registerDiversityKeys(const QString& sfen, const QStringList& pv)
-{
-    if (!m_config.excludeSimilar || pv.isEmpty()) return;
-    for (const QString& key : TsumeLineMetrics::diversityKeys(sfen, pv)) {
-        m_diversityKeys.insert(key);
-    }
+    return m_diversity.isSimilar(sfen, pv, m_config.excludeSimilar);
 }
 
 void TsumeRetrogradeBeam::enqueueForCertification(const QString& sfen, const QStringList& pv,
@@ -622,7 +607,7 @@ std::optional<TsumeRetrogradeBeam::PendingCertifyItem> TsumeRetrogradeBeam::take
     while (!m_pendingCertify.empty()) {
         PendingCertifyItem item = m_pendingCertify.front();
         m_pendingCertify.pop_front();
-        if (m_foundSfens.contains(item.sfen)) continue;
+        if (m_diversity.containsSfen(item.sfen)) continue;
         return item;
     }
     return std::nullopt;
@@ -630,7 +615,6 @@ std::optional<TsumeRetrogradeBeam::PendingCertifyItem> TsumeRetrogradeBeam::take
 
 void TsumeRetrogradeBeam::addFound(const FoundPosition& found)
 {
-    m_foundSfens.insert(found.sfen);
-    registerDiversityKeys(found.sfen, found.pv);
+    m_diversity.registerAccepted(found.sfen, found.pv, m_config.excludeSimilar);
     m_foundPositions.append(found);
 }

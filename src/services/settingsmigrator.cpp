@@ -15,6 +15,8 @@ namespace SettingsMigrator {
 
 namespace {
 
+inline constexpr SettingKey<int> kSchemaVersionKey{"Meta/schemaVersion", 0};
+
 void migrateGameInfoColumnWidths()
 {
     const Setting<int> legacy{"GameInfo/keyColumnWidth", 0};
@@ -28,7 +30,7 @@ void migrateGameInfoColumnWidths()
 
 void migrateJishogiScoreDialogSize()
 {
-    const Setting<QSize>& size = GameSettings::jishogiScoreDialogSize;
+    const auto& size = GameSettings::jishogiScoreDialogSize;
     if (!size.isSaved()) return;
     const QSize saved = size();
     if (saved.width() < GameSettings::kJishogiScoreDialogMinimumSize.width()
@@ -59,7 +61,25 @@ void migrateTsumeCollectionLastFile()
     legacy.remove();
 }
 
+void migrateTsumeGeneratorModeTimeouts()
+{
+    if (!TsumeshogiSettings::tsumeshogiGeneratorTimeoutSec.isSaved()) return;
+    const int legacyTimeout = TsumeshogiSettings::tsumeshogiGeneratorTimeoutSec();
+    if (!TsumeshogiSettings::tsumeshogiGeneratorRetroTimeoutSec.isSaved()) {
+        TsumeshogiSettings::tsumeshogiGeneratorRetroTimeoutSec.set(legacyTimeout);
+    }
+    if (!TsumeshogiSettings::tsumeshogiGeneratorSpliceTimeoutSec.isSaved()) {
+        TsumeshogiSettings::tsumeshogiGeneratorSpliceTimeoutSec.set(legacyTimeout);
+    }
+}
+
 } // namespace
+
+void migrateIfNeeded()
+{
+    if (kSchemaVersionKey() >= kCurrentSchemaVersion) return;
+    migrateAll();
+}
 
 void migrateAll()
 {
@@ -71,7 +91,11 @@ void migrateAll()
     migrateJishogiScoreDialogSize();
     migrateStartingPosition();
     TsumeshogiSettings::upgradeLegacyGeneratorTargetMoves();
+    migrateTsumeGeneratorModeTimeouts();
     migrateTsumeCollectionLastFile();
+    if (kSchemaVersionKey() < kCurrentSchemaVersion) {
+        kSchemaVersionKey.set(kCurrentSchemaVersion);
+    }
     SettingsCommon::sync();
 }
 

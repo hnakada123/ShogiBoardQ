@@ -80,23 +80,23 @@ private slots:
         QFETCH(QString, file);
         QFETCH(QString, firstMove);
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(file)));
-        const QStringList moves = p.record.branchTree->mainRecordLine().usiMoves();
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(file)));
+        const QStringList moves = p.record().branchTree()->mainRecordLine().usiMoves();
         QVERIFY2(!moves.isEmpty(), qPrintable(file));
         QCOMPARE(moves.first(), firstMove);
-        QCOMPARE(p.record.document->filePath(), fixture(file));
-        QVERIFY(!p.record.document->isModified());
+        QCOMPARE(p.record().document()->filePath(), fixture(file));
+        QVERIFY(!p.record().document()->isModified());
         // 読み込んだら開始局面を表示し、棋譜欄は本譜を出す
-        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
-        QCOMPARE(p.record.kifuRecord->rowCount(), static_cast<int>(p.record.branchTree->mainLine().size()));
+        QCOMPARE(p.record().navState()->currentNode(), p.record().branchTree()->root());
+        QCOMPARE(p.record().kifuRecord()->rowCount(), static_cast<int>(p.record().branchTree()->mainLine().size()));
     }
 
     /// 対局の後に別の棋譜を読み込んだら、前の対局の対局者・持ち時間・開始日時を書き出しに使わない（B6・B7）
     void loadedKifuForgetsPreviousMatch()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         // 時間のある対局を終えた状態（対局者と持ち時間・開始日時の記録が残っている）
         MatchPlayers players;
         players.seat(Turn::Black).humanName = QStringLiteral("前の先手");
@@ -104,20 +104,20 @@ private slots:
         TimeControl timeControl;
         timeControl.black.mainMs = timeControl.white.mainMs = 600000;
         timeControl.black.incrementMs = timeControl.white.incrementMs = 10000;
-        p.record.document->beginMatch(players, timeControl, false);
-        p.record.document->recordMatchEnd();
+        p.record().document()->beginMatch(players, timeControl, false);
+        p.record().document()->recordMatchEnd();
 
         // 対局者名も開始日時もない棋譜
-        QVERIFY(p.record.kifuFileController->loadKifuText(QStringLiteral("V2.2\nPI\n+\n+7776FU\n-3334FU\n")));
-        QVERIFY(p.record.document->players().seat(Turn::Black).humanName.isEmpty());
+        QVERIFY(p.record().kifuFileController()->loadKifuText(QStringLiteral("V2.2\nPI\n+\n+7776FU\n-3334FU\n")));
+        QVERIFY(p.record().document()->players().seat(Turn::Black).humanName.isEmpty());
         // 前の対局の持ち時間・開始と終了の日時は、対局情報に書いたものだけで、置き換えで消える
-        for (const KifGameInfoItem& item : p.record.document->header()) {
+        for (const KifGameInfoItem& item : p.record().document()->header()) {
             QVERIFY2(item.key != GameInfoKeys::kTimeControl && item.key != GameInfoKeys::kStartDateTime
                          && item.key != GameInfoKeys::kEndDateTime,
                      qPrintable(item.key));
         }
 
-        const QString csa = KifuExport::lines(*p.record.document, KifuFormat::Csa).join(QLatin1Char('\n'));
+        const QString csa = KifuExport::lines(*p.record().document(), KifuFormat::Csa).join(QLatin1Char('\n'));
         QVERIFY2(!csa.contains(QStringLiteral("$TIME")), qPrintable(csa));
         QVERIFY2(!csa.contains(QStringLiteral("$START_TIME")), qPrintable(csa));
         QVERIFY2(!csa.contains(QStringLiteral("前の先手")), qPrintable(csa));
@@ -128,12 +128,12 @@ private slots:
     void branchesAndCommentsAreLoaded()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_branch.kif"))));
-        QVERIFY(p.record.branchTree->lineCount() > 1);
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_comments.kif"))));
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_branch.kif"))));
+        QVERIFY(p.record().branchTree()->lineCount() > 1);
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_comments.kif"))));
         bool hasComment = false;
-        const QList<KifuBranchNode*> line = p.record.branchTree->mainLine();
+        const QList<KifuBranchNode*> line = p.record().branchTree()->mainLine();
         for (const KifuBranchNode* node : line) hasComment = hasComment || !node->comment().isEmpty();
         QVERIFY(hasComment);
     }
@@ -142,17 +142,17 @@ private slots:
     void pastedTextIsDetectedAndClearsOverwriteTarget()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        QVERIFY(!p.record.document->filePath().isEmpty());
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        QVERIFY(!p.record().document()->filePath().isEmpty());
 
-        QVERIFY(p.record.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 2g2f 8c8d")));
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), (QStringList{QStringLiteral("2g2f"), QStringLiteral("8c8d")}));
-        QVERIFY(p.record.document->filePath().isEmpty());
+        QVERIFY(p.record().kifuFileController()->loadKifuText(QStringLiteral("position startpos moves 2g2f 8c8d")));
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), (QStringList{QStringLiteral("2g2f"), QStringLiteral("8c8d")}));
+        QVERIFY(p.record().document()->filePath().isEmpty());
 
         const QString csa = QStringLiteral("V2.2\nPI\n+\n+7776FU\n-3334FU\n");
-        QVERIFY(p.record.kifuFileController->loadKifuText(csa));
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), (QStringList{QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
+        QVERIFY(p.record().kifuFileController()->loadKifuText(csa));
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), (QStringList{QStringLiteral("7g7f"), QStringLiteral("3c3d")}));
     }
 
     /// SFEN・BOD の局面だけのテキストは、その局面だけの棋譜にする
@@ -175,11 +175,11 @@ private slots:
         file.close();
 
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(path));
-        QCOMPARE(p.record.document->filePath(), path);
-        p.record.document->setComment(p.record.branchTree->mainLine().last(), QStringLiteral("USI に書けないコメント"));
-        QVERIFY(p.record.document->isModified());
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(path));
+        QCOMPARE(p.record().document()->filePath(), path);
+        p.record().document()->setComment(p.record().branchTree()->mainLine().last(), QStringLiteral("USI に書けないコメント"));
+        QVERIFY(p.record().document()->isModified());
 
         QString asked;
         QTimer::singleShot(0, this, [&] {
@@ -188,9 +188,9 @@ private slots:
             asked = box->text();
             box->button(agree ? QMessageBox::Ok : QMessageBox::Cancel)->click();
         });
-        p.record.kifuFileController->overwriteKifuFile();
+        p.record().kifuFileController()->overwriteKifuFile();
         QVERIFY2(asked.contains(QStringLiteral("コメント")), qPrintable(asked));
-        QCOMPARE(p.record.document->isModified(), !agree);
+        QCOMPARE(p.record().document()->isModified(), !agree);
         if (!agree) return;
 
         // 保存した後に変更が無ければ、失うものは増えないので聞かない
@@ -201,7 +201,7 @@ private slots:
                 box->button(QMessageBox::Cancel)->click();
             }
         });
-        p.record.kifuFileController->overwriteKifuFile();
+        p.record().kifuFileController()->overwriteKifuFile();
         QCoreApplication::processEvents();
         QVERIFY(!askedAgain);
     }
@@ -209,28 +209,28 @@ private slots:
     void positionOnlyTextBecomesTheStartPosition()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         const QString position = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G 1");
-        QVERIFY(p.record.kifuFileController->loadKifuText(QStringLiteral("sfen ") + position));
-        QCOMPARE(p.record.branchTree->root()->sfen(), position);
-        QCOMPARE(p.record.branchTree->nodeCount(), 1);
+        QVERIFY(p.record().kifuFileController()->loadKifuText(QStringLiteral("sfen ") + position));
+        QCOMPARE(p.record().branchTree()->root()->sfen(), position);
+        QCOMPARE(p.record().branchTree()->nodeCount(), 1);
         // 指し手のない USI ファイルも局面として読む
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_sfen.usi"))));
-        QVERIFY(!p.record.branchTree->root()->sfen().isEmpty());
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_sfen.usi"))));
+        QVERIFY(!p.record().branchTree()->root()->sfen().isEmpty());
     }
 
     /// 局面集から選んだ局面は、未保存の印を付けず、上書き保存先を消す
     void sfenCollectionSelectionIsNotDirty()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
         const QString position = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 w - 1");
-        p.record.kifuFileController->onSfenCollectionPositionSelected(position);
-        QCOMPARE(p.record.branchTree->root()->sfen(), position);
-        QCOMPARE(p.record.navState->currentSfen(), position);
-        QVERIFY(!p.record.document->isModified());
-        QVERIFY(p.record.document->filePath().isEmpty());
+        p.record().kifuFileController()->onSfenCollectionPositionSelected(position);
+        QCOMPARE(p.record().branchTree()->root()->sfen(), position);
+        QCOMPARE(p.record().navState()->currentSfen(), position);
+        QVERIFY(!p.record().document()->isModified());
+        QVERIFY(p.record().document()->filePath().isEmpty());
     }
 
     /// 局面編集の後に0手のまま保存した棋譜は、どの形式でも開ける（開始局面が書かれていれば指し手は要らない）
@@ -246,16 +246,16 @@ private slots:
     {
         QFETCH(int, format);
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         const QString position = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G 1");
-        p.record.document->replaceWithPosition(position);
-        const QString text = KifuExport::lines(*p.record.document, static_cast<KifuFormat>(format)).join(QLatin1Char('\n'));
-        p.record.document->replaceWithPosition(SfenUtils::hirateSfen());
-        p.record.document->markSaved(QString());
+        p.record().document()->replaceWithPosition(position);
+        const QString text = KifuExport::lines(*p.record().document(), static_cast<KifuFormat>(format)).join(QLatin1Char('\n'));
+        p.record().document()->replaceWithPosition(SfenUtils::hirateSfen());
+        p.record().document()->markSaved(QString());
         NotificationPresenter::ScopedCapture shown;
-        QVERIFY2(p.record.kifuFileController->loadKifuText(text), qPrintable(text + shown.errors().join(QLatin1Char('\n'))));
-        QCOMPARE(p.record.branchTree->root()->sfen(), position);
-        p.record.document->markSaved(QString());
+        QVERIFY2(p.record().kifuFileController()->loadKifuText(text), qPrintable(text + shown.errors().join(QLatin1Char('\n'))));
+        QCOMPARE(p.record().branchTree()->root()->sfen(), position);
+        p.record().document()->markSaved(QString());
     }
 
     void hirateRecordWithoutMovesOpensInEveryFormat_data() { positionOnlyRecordsOpenInEveryFormat_data(); }
@@ -265,17 +265,17 @@ private slots:
     {
         QFETCH(int, format);
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        p.record.document->replaceWithPosition(SfenUtils::hirateSfen());
-        const QString text = KifuExport::lines(*p.record.document, static_cast<KifuFormat>(format)).join(QLatin1Char('\n'));
-        p.record.document->markSaved(QString());
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        p.record().document()->replaceWithPosition(SfenUtils::hirateSfen());
+        const QString text = KifuExport::lines(*p.record().document(), static_cast<KifuFormat>(format)).join(QLatin1Char('\n'));
+        p.record().document()->markSaved(QString());
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
         NotificationPresenter::ScopedCapture shown;
-        QVERIFY2(p.record.kifuFileController->loadKifuText(text), qPrintable(text + shown.errors().join(QLatin1Char('\n'))));
-        QCOMPARE(p.record.branchTree->root()->sfen(), SfenUtils::hirateSfen());
-        QCOMPARE(p.record.branchTree->nodeCount(), 1);
-        p.record.document->markSaved(QString());
+        QVERIFY2(p.record().kifuFileController()->loadKifuText(text), qPrintable(text + shown.errors().join(QLatin1Char('\n'))));
+        QCOMPARE(p.record().branchTree()->root()->sfen(), SfenUtils::hirateSfen());
+        QCOMPARE(p.record().branchTree()->nodeCount(), 1);
+        p.record().document()->markSaved(QString());
     }
 
     void emptyHirateRecordsLoad_data()
@@ -292,32 +292,32 @@ private slots:
     {
         QFETCH(QString, text);
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
         NotificationPresenter::ScopedCapture shown;
-        QVERIFY2(p.record.kifuFileController->loadKifuText(text), qPrintable(shown.errors().join(QLatin1Char('\n'))));
+        QVERIFY2(p.record().kifuFileController()->loadKifuText(text), qPrintable(shown.errors().join(QLatin1Char('\n'))));
         QVERIFY(shown.errors().isEmpty());
-        QCOMPARE(p.record.branchTree->root()->sfen(), SfenUtils::hirateSfen());
-        QCOMPARE(p.record.branchTree->nodeCount(), 1);
-        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
+        QCOMPARE(p.record().branchTree()->root()->sfen(), SfenUtils::hirateSfen());
+        QCOMPARE(p.record().branchTree()->nodeCount(), 1);
+        QCOMPARE(p.record().navState()->currentNode(), p.record().branchTree()->root());
         // 貼り付けた棋譜は0手でも保存できるよう、未保存の棋譜として扱う。
-        QVERIFY(p.record.document->isModified());
-        QVERIFY(p.record.document->filePath().isEmpty());
-        p.record.document->markSaved(QString());
+        QVERIFY(p.record().document()->isModified());
+        QVERIFY(p.record().document()->filePath().isEmpty());
+        p.record().document()->markSaved(QString());
     }
 
     void emptyRecordNeedsRecognizableContent()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         NotificationPresenter::ScopedCapture shown;
         const QString header = QStringLiteral("手数----指手---------消費時間--\n");
-        QVERIFY(!p.record.kifuFileController->loadKifuText(QStringLiteral("this is not a kifu")));
+        QVERIFY(!p.record().kifuFileController()->loadKifuText(QStringLiteral("this is not a kifu")));
         QVERIFY(shown.errors().join(QLatin1Char('\n')).contains(QStringLiteral("指し手を取得できませんでした")));
-        QVERIFY2(p.record.kifuFileController->loadKifuText(QStringLiteral("手合割：香落ち\n") + header),
+        QVERIFY2(p.record().kifuFileController()->loadKifuText(QStringLiteral("手合割：香落ち\n") + header),
                  qPrintable(shown.errors().join(QLatin1Char('\n'))));
-        QCOMPARE(p.record.branchTree->root()->sfen(), QStringLiteral("lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1"));
-        p.record.document->markSaved(QString());
+        QCOMPARE(p.record().branchTree()->root()->sfen(), QStringLiteral("lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1"));
+        p.record().document()->markSaved(QString());
     }
 
     /// 文字で渡した棋譜の読み込み（自動化 API の kifu.load）も、貼り付けと同じ後始末をする
@@ -325,13 +325,13 @@ private slots:
     void textLoadFinishesLikePaste()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        QVERIFY(!p.record.document->isModified());
-        QSignalSpy messages(p.record.kifuFileController, &KifuFileController::statusMessage);
-        QVERIFY(p.record.kifuFileController->loadKifuText(QStringLiteral("position startpos moves 2g2f 8c8d")));
-        QVERIFY(p.record.document->isModified());
-        QVERIFY(p.record.document->filePath().isEmpty());
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        QVERIFY(!p.record().document()->isModified());
+        QSignalSpy messages(p.record().kifuFileController(), &KifuFileController::statusMessage);
+        QVERIFY(p.record().kifuFileController()->loadKifuText(QStringLiteral("position startpos moves 2g2f 8c8d")));
+        QVERIFY(p.record().document()->isModified());
+        QVERIFY(p.record().document()->filePath().isEmpty());
         QCOMPARE(messages.count(), 1);
         QCOMPARE(messages.first().first().toString(), KifuFileController::tr("棋譜を取り込みました"));
     }
@@ -340,62 +340,62 @@ private slots:
     void recordIsNotReplacedOutsideIdle()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        const QString root = p.record.branchTree->root()->sfen();
-        const QStringList before = p.record.branchTree->mainRecordLine().usiMoves();
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        const QString root = p.record().branchTree()->root()->sfen();
+        const QStringList before = p.record().branchTree()->mainRecordLine().usiMoves();
         ActivityLease consideration = window.composer().activity().begin(AppActivityState::Activity::DuringConsideration, nullptr);
-        QVERIFY(!p.record.kifuFileController->canReplaceRecord());
-        QSignalSpy messages(p.record.kifuFileController, &KifuFileController::statusMessage);
+        QVERIFY(!p.record().kifuFileController()->canReplaceRecord());
+        QSignalSpy messages(p.record().kifuFileController(), &KifuFileController::statusMessage);
 
-        p.record.kifuFileController->onSfenCollectionPositionSelected(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 w - 1"));
-        p.record.kifuFileController->onKifuPasteImportRequested(QStringLiteral("position startpos moves 2g2f"));
+        p.record().kifuFileController()->onSfenCollectionPositionSelected(QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 w - 1"));
+        p.record().kifuFileController()->onKifuPasteImportRequested(QStringLiteral("position startpos moves 2g2f"));
         QCOMPARE(messages.count(), 2);
-        QCOMPARE(p.record.branchTree->root()->sfen(), root);
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), before);
+        QCOMPARE(p.record().branchTree()->root()->sfen(), root);
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), before);
 
         consideration.reset();
-        QVERIFY(p.record.kifuFileController->canReplaceRecord());
+        QVERIFY(p.record().kifuFileController()->canReplaceRecord());
     }
 
     /// 読めないファイル・壊れたテキストは、元の棋譜と上書き保存先を残してエラーを知らせる
     void failedLoadKeepsTheRecord()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        const QStringList before = p.record.branchTree->mainRecordLine().usiMoves();
-        const QString target = p.record.document->filePath();
-        QSignalSpy errors(p.record.kifuLoader, &KifuLoader::errorOccurred);
+        auto& p = window.composer();
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        const QStringList before = p.record().branchTree()->mainRecordLine().usiMoves();
+        const QString target = p.record().document()->filePath();
+        QSignalSpy errors(p.record().kifuLoader(), &KifuLoader::errorOccurred);
         // 知らせはダイアログにせず記録する（自動化 API と同じ）
         NotificationPresenter::ScopedCapture shown;
 
-        QVERIFY(!p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("missing.kif"))));
-        QVERIFY(!p.record.kifuFileController->loadKifuText(QStringLiteral("this is not a kifu")));
+        QVERIFY(!p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("missing.kif"))));
+        QVERIFY(!p.record().kifuFileController()->loadKifuText(QStringLiteral("this is not a kifu")));
         QVERIFY(errors.count() >= 2);
         QVERIFY(shown.errors().size() >= 2);
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), before);
-        QCOMPARE(p.record.document->filePath(), target);
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), before);
+        QCOMPARE(p.record().document()->filePath(), target);
     }
 
     /// 警告のある棋譜は読み込み、知らせはエラーでなく警告にする（自動化 API の kifu.load は warnings で返す）
     void warningIsNotReportedAsError()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QSignalSpy errors(p.record.kifuLoader, &KifuLoader::errorOccurred);
-        QSignalSpy warnings(p.record.kifuLoader, &KifuLoader::warningOccurred);
+        auto& p = window.composer();
+        QSignalSpy errors(p.record().kifuLoader(), &KifuLoader::errorOccurred);
+        QSignalSpy warnings(p.record().kifuLoader(), &KifuLoader::warningOccurred);
         NotificationPresenter::ScopedCapture shown;
         // 終局の後ろの指し手は読み飛ばして警告する
         const QString text = QStringLiteral("手合割：平手\n手数----指手---------消費時間--\n"
                                             "   1 ７六歩(77)\n   2 投了\n   3 ２六歩(27)\n");
-        QVERIFY(p.record.kifuFileController->loadKifuText(text));
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), QStringList{QStringLiteral("7g7f")});
+        QVERIFY(p.record().kifuFileController()->loadKifuText(text));
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), QStringList{QStringLiteral("7g7f")});
         QCOMPARE(errors.count(), 0);
         QCOMPARE(warnings.count(), 1);
         QVERIFY(shown.errors().isEmpty());
         QCOMPARE(shown.notices().size(), 1);
-        p.record.document->markSaved(QString());
+        p.record().document()->markSaved(QString());
     }
 
     /// USI の読めない語は、後の手を詰めて読まずに手前で打ち切り、指し手が残らなくても警告を出す（監査 2026-11-01 F2）
@@ -413,24 +413,24 @@ private slots:
         QFETCH(QString, text);
         QFETCH(QStringList, moves);
         MainWindow window;
-        auto& p = window.composer().parts();
-        QSignalSpy warnings(p.record.kifuLoader, &KifuLoader::warningOccurred);
+        auto& p = window.composer();
+        QSignalSpy warnings(p.record().kifuLoader(), &KifuLoader::warningOccurred);
         NotificationPresenter::ScopedCapture shown;
-        QVERIFY2(p.record.kifuFileController->loadKifuText(text), qPrintable(shown.errors().join(QLatin1Char('\n'))));
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), moves);
+        QVERIFY2(p.record().kifuFileController()->loadKifuText(text), qPrintable(shown.errors().join(QLatin1Char('\n'))));
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), moves);
         QCOMPARE(warnings.count(), 1);
         QVERIFY2(warnings.first().first().toString().contains(QStringLiteral("7g7x")),
                  qPrintable(warnings.first().first().toString()));
         QVERIFY(shown.errors().isEmpty());
-        p.record.document->markSaved(QString());
+        p.record().document()->markSaved(QString());
     }
 
     /// 盤と持駒として成り立たない開始局面（持駒に金五枚）の棋譜は、CLI と同じく開かずにエラーにする
     void invalidStartPositionIsRejected()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QSignalSpy errors(p.record.kifuLoader, &KifuLoader::errorOccurred);
+        auto& p = window.composer();
+        QSignalSpy errors(p.record().kifuLoader(), &KifuLoader::errorOccurred);
         NotificationPresenter::ScopedCapture shown;
         const QString text = QStringLiteral(
             "後手の持駒：なし\n"
@@ -449,38 +449,38 @@ private slots:
             "先手の持駒：金五\n"
             "手数----指手---------消費時間--\n"
             "   1 ７六歩(77)\n");
-        QVERIFY(!p.record.kifuFileController->loadKifuText(text));
+        QVERIFY(!p.record().kifuFileController()->loadKifuText(text));
         QCOMPARE(errors.count(), 1);
         QVERIFY(errors.at(0).at(0).toString().contains(QStringLiteral("駒の数が上限を超えています")));
-        QVERIFY(p.record.branchTree->mainRecordLine().usiMoves().isEmpty());
+        QVERIFY(p.record().branchTree()->mainRecordLine().usiMoves().isEmpty());
     }
 
     /// 棋譜を置き換えると、文書の置き換えの知らせを受けて前の評価値グラフが消える。読めなかったときは残す
     void replacingRecordClearsEvaluationGraph()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        p.analysis.evalGraph->beginAnalysis(QStringLiteral("Engine"), 0);
-        p.analysis.evalGraph->plotAnalysisScore(1, UsiScore::cp(120));
-        QCOMPARE(p.analysis.evalGraph->series()->count(0), 1);
+        auto& p = window.composer();
+        p.analysis().evalGraph()->beginAnalysis(QStringLiteral("Engine"), 0);
+        p.analysis().evalGraph()->plotAnalysisScore(1, UsiScore::cp(120));
+        QCOMPARE(p.analysis().evalGraph()->series()->count(0), 1);
         NotificationPresenter::ScopedCapture shown;
-        QVERIFY(!p.record.kifuFileController->loadKifuText(QStringLiteral("this is not a kifu")));
-        QCOMPARE(p.analysis.evalGraph->series()->count(0), 1);
-        QVERIFY(p.record.kifuFileController->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
-        QCOMPARE(p.analysis.evalGraph->series()->count(0), 0);
+        QVERIFY(!p.record().kifuFileController()->loadKifuText(QStringLiteral("this is not a kifu")));
+        QCOMPARE(p.analysis().evalGraph()->series()->count(0), 1);
+        QVERIFY(p.record().kifuFileController()->loadKifuFile(fixture(QStringLiteral("test_basic.kif"))));
+        QCOMPARE(p.analysis().evalGraph()->series()->count(0), 0);
     }
 
     /// 非同期の読み込みも同じ経路で入り、後から始めた読み込みが残る
     void asyncLoadUsesTheSamePath()
     {
         MainWindow window;
-        auto& p = window.composer().parts();
-        QSignalSpy finished(p.record.kifuLoader, &KifuLoader::loadFinished);
-        p.record.kifuLoader->loadFileAsync(fixture(QStringLiteral("test_branch.kif")));
-        p.record.kifuLoader->loadTextAsync(QStringLiteral("position startpos moves 9g9f"));
+        auto& p = window.composer();
+        QSignalSpy finished(p.record().kifuLoader(), &KifuLoader::loadFinished);
+        p.record().kifuLoader()->loadFileAsync(fixture(QStringLiteral("test_branch.kif")));
+        p.record().kifuLoader()->loadTextAsync(QStringLiteral("position startpos moves 9g9f"));
         QTRY_COMPARE(finished.count(), 1);
         QVERIFY(finished.last().first().toBool());
-        QCOMPARE(p.record.branchTree->mainRecordLine().usiMoves(), QStringList{QStringLiteral("9g9f")});
+        QCOMPARE(p.record().branchTree()->mainRecordLine().usiMoves(), QStringList{QStringLiteral("9g9f")});
     }
 };
 

@@ -16,7 +16,6 @@
 #include "apptheme.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
-#include "layoutboundarywidget.h"
 #include "networksettings.h"
 #include "p2pbuildexpiry.h"
 #include "p2pconnectionpanel.h"
@@ -75,7 +74,7 @@ P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* 
     connect(m_gamePanel, &P2pGamePanel::offerDrawRequested, this, &P2pWindow::offerDrawRequested);
     connect(m_gamePanel, &P2pGamePanel::offerAbortRequested, this, &P2pWindow::offerAbortRequested);
     connect(m_gamePanel, &P2pGamePanel::leaveGameRequested, this, &P2pWindow::leaveGameRequested);
-    m_gameTab = new LayoutBoundaryWidget(m_gamePanel, this);
+    m_gameTab = m_gamePanel;
     m_tabs->addTab(m_gameTab, tr("対局中"));
     const P2pPlayerProfile* profile = lobby ? lobby->profile() : nullptr;
     m_history = new P2pHistoryPanel(profile ? profile->records() : nullptr, profile ? profile->knownPeers() : nullptr, this);
@@ -104,10 +103,10 @@ P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* 
     connect(m_settings, &P2pSettingsPanel::hideUnknownNamesToggled, this, &P2pWindow::saveSettings);
     connect(m_tabs, &QTabWidget::currentChanged, this, &P2pWindow::onTabChanged);
     connectSources();
-    // 再接続の残り時間などは、知らせがなくても進む
-    auto* timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, m_gamePanel, &P2pGamePanel::refresh);
-    timer->start(1000);
+    // 再接続の残り時間などは、知らせがなくても進む（ウィンドウ表示中かつ対局・交渉中だけ稼働）
+    m_gameTimer = new QTimer(this);
+    m_gameTimer->setInterval(1000);
+    connect(m_gameTimer, &QTimer::timeout, m_gamePanel, &P2pGamePanel::refresh);
 
     DialogFontScale::Options options;
     options.size = NetworkSettings::p2pWindowSize;
@@ -129,8 +128,8 @@ void P2pWindow::connectSources()
         connect(m_lobby, &P2pLobbyService::connectAttemptFailed, this, &P2pWindow::onConnectAttemptFailed);
     }
     if (m_game) {
-        connect(m_game, &P2pGameCoordinator::statusChanged, m_gamePanel, &P2pGamePanel::refresh);
-        connect(m_game, &P2pGameCoordinator::gameStarted, m_gamePanel, &P2pGamePanel::refresh);
+        connect(m_game, &P2pGameCoordinator::statusChanged, this, &P2pWindow::onGameStatusUpdated);
+        connect(m_game, &P2pGameCoordinator::gameStarted, this, &P2pWindow::onGameStatusUpdated);
         connect(m_game, &P2pGameCoordinator::gameFinished, this, &P2pWindow::refresh);
         connect(m_game, &P2pGameCoordinator::gameFinished, this, &P2pWindow::reloadRecords);
         connect(m_game, &P2pGameCoordinator::negotiationEnded, this, &P2pWindow::refresh);
@@ -215,6 +214,24 @@ void P2pWindow::setVisible(bool visible)
     // 閉じている間にエンジンの登録が変わっていれば合わせる（交渉・対局の間は、選んだ対局者を変えない）
     if (visible && !isVisible() && m_invite && !(m_game && m_game->isBusy())) m_invite->reloadEngines();
     QDialog::setVisible(visible);
+    updateGameTimer();
+}
+
+void P2pWindow::onGameStatusUpdated()
+{
+    if (m_gamePanel) m_gamePanel->refresh();
+    updateGameTimer();
+}
+
+void P2pWindow::updateGameTimer()
+{
+    if (!m_gameTimer) return;
+    const bool needTick = isVisible() && m_game && m_game->isBusy();
+    if (needTick && !m_gameTimer->isActive()) {
+        m_gameTimer->start();
+    } else if (!needTick && m_gameTimer->isActive()) {
+        m_gameTimer->stop();
+    }
 }
 
 void P2pWindow::refresh()
@@ -284,6 +301,7 @@ void P2pWindow::refresh()
     m_settings->setBuildInfo(tr("このビルドの使用期限: %1（期限後は「インターネット」に参加しません。「同じPC・同じLAN」は期限後も使えます）")
                                  .arg(P2pWindowText::dateTimeText(static_cast<quint64>(P2pBuildExpiry::expiresAt()))));
     m_gamePanel->refresh();
+    updateGameTimer();
 }
 
 P2pWindow::RouteState P2pWindow::routeState() const
@@ -385,7 +403,7 @@ void P2pWindow::onConnectAttemptFailed(const P2pLobbyService::ConnectFailure& fa
     if (m_connectFailedBox) m_connectFailedBox->close();
     m_connectFailedBox = DialogUtils::createNoticeBox(this, notOpened ? QMessageBox::Warning : QMessageBox::Information,
                                                       notOpened ? tr("接続") : tr("対局の申し込み"), text);
-    m_connectFailedBox->show();
+    if (m_connectFailedBox) m_connectFailedBox->show();
 }
 
 void P2pWindow::onCopyPlayerId()

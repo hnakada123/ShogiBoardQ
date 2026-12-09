@@ -6,6 +6,7 @@
 #include "automationinput.h"
 #include "automationinteractions.h"
 #include "automationmeta.h"
+#include "automationmethodspecs.h"
 #include "automationwidgets.h"
 #include "branchtreeitemroles.h"
 
@@ -31,13 +32,15 @@ QGraphicsItem* branchNode(QGraphicsView* view, int id)
 
 void AutomationCommands::registerBranchCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
-    dispatcher.registerMethod(QStringLiteral("branch.click"), [context](const QJsonObject& params) {
+    dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("branch.click")),
+                              [context](const QJsonObject& params) {
         auto* view = qobject_cast<QGraphicsView*>(AutomationWidgets::requireWidget(context, params));
         if (!view || !AutomationMeta::isBranchTreeView(view))
             throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Widget must be a branch graphics view"));
         const int id = params.value(QStringLiteral("id")).toInt();
         branchNode(view, id);
         return AutomationInteractions::queue(
+            context.interactions,
             {view, [view]() { AutomationWidgets::requireInteractive(view); },
              [view, id]() {
                  auto* item = branchNode(view, id);

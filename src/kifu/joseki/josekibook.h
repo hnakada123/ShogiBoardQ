@@ -8,9 +8,11 @@
 #include <QByteArrayView>
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QStringView>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <variant>
@@ -22,9 +24,6 @@
 
 class JosekiBook;
 class JosekiBookView;
-class ShogiGuiBookCodec;
-class YaneuraouBinBookCodec;
-class YaneuraouBookCodec;
 struct JosekiLoadResult;
 struct JosekiSaveResult;
 
@@ -73,13 +72,73 @@ void setOnTheFlyThresholdBytesForTesting(qint64 bytes);
  * 局面は手数を区別せずに引く（局面は手数付きの SFEN のままで渡してよい）。
  *
  * やねうら王の定跡ファイルには、同じ局面が手数違いで別々に登録されていることがある。
- * 99% 以上を占める単一手数登録は PositionEntries の主配列に直接置き、2件目以降の手数違い登録のみ
+ * 99% 以上を占める単一手数登録は PositionRecord の主配列に直接置き、2件目以降の手数違い登録のみ
  * extra に並べる型安全構造とする（ヘッダセンチネル混在配列を使わない）。
  * 定跡手のない登録は持たない（最後の定跡手を消すと登録も消える）。
  */
 class JosekiBook
 {
 public:
+    /// 詰めた形の定跡手 1 件（コーデックの読取り・Builder 構築の両方で共有する）
+    struct StoredMove {
+        quint32 move = 0;      ///< 0=none, 1..0x7FFFFFFF=USI, >=0x80000000=m_tokens
+        quint32 next = 0;      ///< 予想応手の番号
+        qint32 value = 0;
+        qint32 depth = 0;
+        qint32 frequency = 0;
+        quint32 comment = 0;   ///< m_comments の番号（0 は無し）
+    };
+    using MoveList = QList<StoredMove>;
+
+    /// 手数ごとの定跡手登録（2件目以降用）
+    struct PlyEntry {
+        int ply = 1;
+        MoveList moves;
+    };
+
+    /// 1 局面の登録（単一手数登録は主配列へ直接格納し、手数違い登録のみ extra へ置く）
+    struct PositionRecord {
+        int ply = 1;
+        MoveList moves;
+        QList<PlyEntry> extra;
+    };
+
+    /// コーデックから不変条件を保ったまま高速に JosekiBook を構築する公開ビルダー
+    class Builder
+    {
+    public:
+        explicit Builder(JosekiBook &book);
+
+        void reservePositions(qsizetype count);
+        quint32 encodeMoveBytes(QByteArrayView text);
+        quint32 storeComment(const QString &comment);
+        void appendCommentLine(quint32 &commentIndex, const QString &text);
+        bool hasPositionKey(const QByteArray &key) const;
+
+        /// 新規局面としてそのまま登録する（重複キーは false）
+        bool insertUniquePosition(QByteArray key, int ply, MoveList moves);
+        /// .db 形式向け: 同一キー・同一手数なら重複指し手を除いて追記、異手数なら別グループとして追加する
+        void addGroupedMoves(const QByteArray &key, int ply, MoveList moves, QSet<quint32> moveCodes);
+        /// .sbk 形式向け: 既存局面があれば主配列へ重複指し手を除いて追記する
+        void mergeIntoPrimary(const QByteArray &key, int ply, const MoveList &moves);
+        /// 重複局面バッファを確定反映する
+        void finish();
+
+    private:
+        struct Registration {
+            int ply = 1;
+            MoveList moves;
+            QSet<quint32> codes;
+        };
+        struct RepeatedPosition {
+            QList<Registration> registrations;
+            QHash<int, qsizetype> byPly;
+        };
+
+        JosekiBook &m_book;
+        QHash<QByteArray, RepeatedPosition> m_repeated;
+    };
+
     bool isEmpty() const { return m_positions.isEmpty(); }
     /// 局面の数（同じ局面を手数違いで登録していても1つと数える）
     int positionCount() const { return static_cast<int>(m_positions.size()); }
@@ -94,6 +153,8 @@ public:
     QList<JosekiMove> movesAt(const QString &sfen) const;
     /// 局面の値の定跡手（手順をたどるときに、局面を文字列にせずに引く）
     QList<JosekiMove> movesAt(const Position &position) const;
+    /// 1 回のハッシュ探索で存在・登録 SFEN・登録手数一覧・定跡手一覧をまとめて返す
+    JosekiPositionLookup lookupPosition(const QString &sfen) const;
     bool hasMove(const QString &sfen, const QString &usiMove) const;
     /// 局面の定跡手のうち、出現頻度が、同じなら評価値が最も高い手（それも同じならファイルで先の手。局面が無ければ空）。
     QString leadingMove(const QString &sfen) const;
@@ -131,28 +192,20 @@ public:
     /// other の局面と定跡手を足す。今の定跡に無い局面は手数違いの登録もそのまま写す
     MergeStats mergeFrom(const JosekiBook &other, const MergeOptions &options, const CancelFlag &cancel = {});
 
-    /// .ybb 形式で保存すると失われる情報（予想応手・出現頻度・コメント・手数違いの重複登録）の有無
-    struct YbbLossSummary {
-        bool hasNextMove = false;
-        bool hasFrequency = false;
-        bool hasComment = false;
-        bool hasMultiplePlies = false;
-        bool any() const { return hasNextMove || hasFrequency || hasComment || hasMultiplePlies; }
-    };
-    /// .ybb 形式で保存した場合に失われる情報の有無を調べる
-    YbbLossSummary ybbLossSummary() const;
+    /// この定跡データが使用している情報項目の集合を返す（保存形式の対応機能との差分で欠落判定する）
+    JosekiCapabilities usedCapabilities() const;
 
-    /// .sbk 形式で保存すると失われる情報（予想応手・評価値・探索深さ・コメント・手数違いの重複登録）の有無
-    struct SbkLossSummary {
-        bool hasNextMove = false;
-        bool hasValue = false;
-        bool hasDepth = false;
-        bool hasComment = false;
-        bool hasMultiplePlies = false;
-        bool any() const { return hasNextMove || hasValue || hasDepth || hasComment || hasMultiplePlies; }
-    };
-    /// .sbk 形式で保存した場合に失われる情報の有無を調べる
-    SbkLossSummary sbkLossSummary() const;
+    // --- コーデック向け読み取り専用シリアライズ API ---
+    static QByteArray positionKeyOf(const QString &sfen);
+    static QByteArray positionKeyOf(const Position &position);
+    static std::optional<int> plyOf(const QString &sfen);
+
+    void appendMoveText(QByteArray &out, quint32 code) const;
+    QString commentAt(quint32 commentIndex) const;
+    /// 全局面を不定順で走査する（visitor が false を返したら中断）
+    void forEachPosition(const std::function<bool(const QByteArray &key, const PositionRecord &record)> &visitor) const;
+    /// 全局面を SFEN キー昇順で走査する（visitor が false を返したら中断）
+    void forEachPositionSorted(const std::function<bool(const QByteArray &key, const PositionRecord &record)> &visitor) const;
 
     void clear();
 
@@ -162,39 +215,8 @@ public:
 #endif
 
 private:
-    friend class ShogiGuiBookCodec;
-    friend class YaneuraouBinBookCodec;
-    friend class YaneuraouBookCodec;
-
-    /// 定跡手1つ（詰めた形。32bit 符号により非 USI トークン数の 32K 制限を撤廃）
-    struct PackedMove {
-        quint32 move = 0;      ///< 0=none, 1..0x7FFFFFFF=USI, >=0x80000000=m_tokens
-        quint32 next = 0;      ///< 予想応手の番号
-        qint32 value = 0;
-        qint32 depth = 0;
-        qint32 frequency = 0;
-        quint32 comment = 0;   ///< m_comments の番号（0 は無し）
-    };
-    using MoveList = QList<PackedMove>;
-
-    /// 手数ごとの定跡手登録（2件目以降用）
-    struct PlyEntry {
-        int ply = 1;
-        MoveList moves;
-    };
-
-    /// 1局面の登録（単一手数登録は主配列へ直接格納し、手数違い登録のみ extra へ置く）
-    struct PositionEntries {
-        int ply = 1;
-        MoveList moves;
-        QList<PlyEntry> extra;
-    };
-
-    static QByteArray keyOf(const QString &sfen);
-    static QByteArray keyOf(const Position &position);
-    static std::optional<int> plyOf(const QString &sfen);
-    static const MoveList *resolveMoves(const PositionEntries &entries, std::optional<int> ply, int *outPly = nullptr);
-    static MoveList *resolveMoves(PositionEntries &entries, std::optional<int> ply, int *outExtraIndex = nullptr);
+    static const MoveList *resolveMoves(const PositionRecord &entries, std::optional<int> ply, int *outPly = nullptr);
+    static MoveList *resolveMoves(PositionRecord &entries, std::optional<int> ply, int *outExtraIndex = nullptr);
     static qsizetype indexOf(const MoveList &moves, quint32 moveCode);
 
     QList<JosekiMove> unpackMoves(const MoveList &moves) const;
@@ -202,17 +224,16 @@ private:
     quint32 encodeMoveBytes(QByteArrayView text);
     std::optional<quint32> findMoveCode(QStringView text) const;
     QString decodeMove(quint32 code) const;
-    void appendMoveText(QByteArray &out, quint32 code) const;
     quint32 storeComment(const QString &comment, quint32 index = 0);
     void releaseComment(quint32 index);
     void appendCommentLine(quint32 &index, const QString &text);
-    void assign(PackedMove &target, const JosekiMove &move);
-    JosekiMove unpack(const PackedMove &packed) const;
+    void assign(StoredMove &target, const JosekiMove &move);
+    JosekiMove unpack(const StoredMove &packed) const;
     MoveList &findOrCreateMoves(const QByteArray &key, const QString &sfen);
     void mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves, const JosekiBook &other,
                     const MergeOptions &options, MergeStats &stats);
 
-    QHash<QByteArray, PositionEntries> m_positions;
+    QHash<QByteArray, PositionRecord> m_positions;
     QStringList m_tokens;                  ///< USI として読めない指し手の文字列（番号は kTokenBase から）
     QHash<QString, quint32> m_tokenCodes;  ///< m_tokens の逆引き
     QStringList m_comments{QString()};     ///< コメント（[0] は空）
@@ -245,6 +266,7 @@ public:
     QList<int> registeredPlies(const QString &sfen) const;
     QList<JosekiMove> movesAt(const QString &sfen) const;
     QList<JosekiMove> movesAt(const Position &position) const;
+    JosekiPositionLookup lookupPosition(const QString &sfen) const;
     bool hasMove(const QString &sfen, const QString &usiMove) const;
     QString leadingMove(const QString &sfen) const;
 

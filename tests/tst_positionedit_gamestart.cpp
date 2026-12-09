@@ -33,30 +33,30 @@ private slots:
     {
         QFETCH(int, preset);
         MainWindow window;
-        auto& p = window.composer().parts();
+        auto& p = window.composer();
         const QString edited = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 w - 37");
-        p.record.branchTree->setRootSfen(edited);
-        p.record.navState->goToRoot();
+        p.record().branchTree()->setRootSfen(edited);
+        p.record().navState()->goToRoot();
         GameStartRequest request;
         // 0 は現在の局面、1 は平手
         request.dialogData.startingHandicap = preset == 0 ? nullptr : &Handicaps::kAll[0];
-        request.recordLine = p.record.navState->currentRecordLine();
-        request.startNodeId = p.record.branchTree->root()->nodeId();
+        request.recordLine = p.record().navState()->currentRecordLine();
+        request.startNodeId = p.record().branchTree()->root()->nodeId();
         QString error;
         const std::optional<GameStartPlan> plan = GameStartOptionsBuilder::plan(request, &error);
         QVERIFY2(plan.has_value(), qPrintable(error));
-        QVERIFY(p.match.localGameUi->startGame(*plan, /*beginSeries=*/false));
+        QVERIFY(p.match().localGameUi()->startGame(*plan, /*beginSeries=*/false));
         const QString expected = preset == 0 ? edited : SfenUtils::hirateSfen();
-        QCOMPARE(p.record.branchTree->root()->sfen(), expected);
-        QCOMPARE(p.match.coordinator->record().startSfen, expected);
-        QCOMPARE(p.board.gameBoard->board()->currentPlayer(), preset == 0 ? Turn::White : Turn::Black);
+        QCOMPARE(p.record().branchTree()->root()->sfen(), expected);
+        QCOMPARE(p.match().coordinator()->record().startSfen, expected);
+        QCOMPARE(p.board().gameBoard()->board()->currentPlayer(), preset == 0 ? Turn::White : Turn::Black);
         // 終局の知らせ（ダイアログ）を出さずに対局を終える
-        p.match.coordinator->handleBreakOff();
-        QVERIFY(p.match.coordinator->isGameOver());
-        p.record.kifuNavController->goToFirst();
-        QCOMPARE(p.record.navState->currentNode(), p.record.branchTree->root());
-        QCOMPARE(p.record.navState->currentSfen(), expected);
-        p.record.document->markSaved(QString());
+        p.match().coordinator()->handleBreakOff();
+        QVERIFY(p.match().coordinator()->isGameOver());
+        p.record().kifuNavController()->goToFirst();
+        QCOMPARE(p.record().navState()->currentNode(), p.record().branchTree()->root());
+        QCOMPARE(p.record().navState()->currentSfen(), expected);
+        p.record().document()->markSaved(QString());
     }
 };
 QTEST_MAIN(TestPositionEditGameStart)

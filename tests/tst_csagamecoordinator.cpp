@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <functional>
 
-#include "csaengineplayer.h"
 #include "csagamecoordinator.h"
 #include "engineslots.h"
 #include "engineprocessmanager.h"
@@ -243,14 +242,14 @@ private slots:
         QCOMPARE(committed.size(), 1);
         QCOMPARE(h.moveCount(), 1);
         QCOMPARE(h.moveCount(), 1);
-        QCOMPARE(h.gc.board()->pieceCharacter(8, 3), Piece::WhitePawn);
+        QCOMPARE(h.gc.board()->pieceAt({8, 3}), Piece::WhitePawn);
         QCOMPARE(h.coordinator.turnState(), CsaGameCoordinator::TurnState::AwaitingConfirmation);
         h.server.send("-8384FU,T2");
         QTRY_COMPARE(h.sink.records.size(), 2);
         QCOMPARE(committed.size(), 2);
         QCOMPARE(h.moveCount(), 2);
         QCOMPARE(h.moveCount(), 2);
-        QCOMPARE(h.gc.board()->pieceCharacter(8, 4), Piece::WhitePawn);
+        QCOMPARE(h.gc.board()->pieceAt({8, 4}), Piece::WhitePawn);
         QCOMPARE(h.sink.records.at(1).move.move.toString(), QStringLiteral("8c8d"));
     }
 
@@ -299,8 +298,8 @@ private slots:
         QVERIFY(h.start("-", {}, true));
         QVERIFY(h.engines.engineInSlot(1));
         // 時間の出どころは対局の残り時間（加算を含まない）・決まり
-        QVERIFY(h.coordinator.enginePlayer() != nullptr);
-        const MatchSearchTiming timing = h.coordinator.enginePlayer()->snapshot(Turn::White, false);
+        QVERIFY(h.coordinator.engineTimeSource() != nullptr);
+        const MatchSearchTiming timing = h.coordinator.engineTimeSource()->snapshot(Turn::White, false);
         const UsiGoTimeInput expected = h.coordinator.progress().engineTiming(
             false, h.coordinator.elapsedThisTurn(Turn::Black), 1000);
         QCOMPARE(timing.input.wtimeMs, expected.wtimeMs);
@@ -591,7 +590,7 @@ private slots:
         QVERIFY(h.sink.records.at(0).isTerminal());
         QCOMPARE(h.line().lastSfen(), initial);
         QCOMPARE(h.moveCount(), 0);
-        QCOMPARE(h.gc.board()->pieceCharacter(7, 7), Piece::BlackPawn);
+        QCOMPARE(h.gc.board()->pieceAt({7, 7}), Piece::BlackPawn);
     }
 
     /// 対局中の1手ごとの進行（手番・送受信の行・指し手の確認）は、ログの文として知らせない。
@@ -647,7 +646,7 @@ private slots:
         QVERIFY(!policy.isHumanTurnNow());
         QCOMPARE(h.moveCount(), 0);
         QCOMPARE(h.gc.board()->currentPlayer(), Turn::Black);
-        QCOMPARE(h.gc.board()->pieceCharacter(7, 7), Piece::BlackPawn);
+        QCOMPARE(h.gc.board()->pieceAt({7, 7}), Piece::BlackPawn);
         // UI の許可判定を通らない追加要求も、履歴や盤面を変更しない。
         h.coordinator.sendHumanMove(*UsiMove::parse(u"2g2f"));
         h.coordinator.sendHumanMove(*UsiMove::parse(u"3c3d"));
@@ -655,7 +654,7 @@ private slots:
         h.server.send("+7776FU,T5");
         QTRY_COMPARE(h.coordinator.record().moveCount(), 1);
         QCOMPARE(h.moveCount(), 1);
-        QCOMPARE(h.gc.board()->pieceCharacter(7, 6), Piece::BlackPawn);
+        QCOMPARE(h.gc.board()->pieceAt({7, 6}), Piece::BlackPawn);
         QCOMPARE(h.coordinator.turnState(), CsaGameCoordinator::TurnState::OpponentTurn);
         h.server.send("-3334FU,T2");
         QTRY_VERIFY(policy.isHumanTurnNow());

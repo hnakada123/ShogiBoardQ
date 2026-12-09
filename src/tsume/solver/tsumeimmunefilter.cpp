@@ -92,7 +92,8 @@ bool checkTwoPlyConfluence(const std::vector<Position>& afterDefs1, const std::s
         }
         for (const Move& a2 : followChecks) {
             Position q2 = r1;
-            if (!q2.do_move(a2)) continue;
+            shogi::MoveUndo undoA2;
+            q2.make_move(a2, undoA2);
             const auto defs2 = q2.generate_legal_moves();
             if (defs2.empty()) {
                 r1Confluent = true;
@@ -100,8 +101,11 @@ bool checkTwoPlyConfluence(const std::vector<Position>& afterDefs1, const std::s
             }
             bool allD2 = true;
             for (const Move& d2 : defs2) {
-                Position r2 = q2;
-                if (!r2.do_move(d2) || !dominatesFuturePv(pvMap, r2, minFuturePly)) {
+                shogi::MoveUndo undoD2;
+                q2.make_move(d2, undoD2);
+                const bool dominates = dominatesFuturePv(pvMap, q2, minFuturePly);
+                q2.unmake_move(d2, undoD2);
+                if (!dominates) {
                     allD2 = false;
                     break;
                 }
@@ -117,26 +121,6 @@ bool checkTwoPlyConfluence(const std::vector<Position>& afterDefs1, const std::s
 }
 
 } // namespace
-
-AttackerHand AttackerHand::fromPosition(const Position& pos)
-{
-    AttackerHand h;
-    for (int k = 1; k <= 7; ++k) {
-        h.counts[static_cast<std::size_t>(k)] =
-            static_cast<std::uint8_t>(pos.hand_count(Color::Black, static_cast<PieceType>(k)));
-    }
-    return h;
-}
-
-bool AttackerHand::covers(const AttackerHand& required) const
-{
-    for (int k = 1; k <= 7; ++k) {
-        if (counts[static_cast<std::size_t>(k)] < required.counts[static_cast<std::size_t>(k)]) {
-            return false;
-        }
-    }
-    return true;
-}
 
 ConfluenceCook detectSoundConfluence(const QString& sfen, const QStringList& pv,
                                      bool checkTwoPly, bool allowFinalMoveAlternatives)
@@ -161,7 +145,7 @@ ConfluenceCook detectSoundConfluence(const QString& sfen, const QStringList& pv,
         if (i % 2 == 0) {
             pvBoardMap[cur.board_key()].push_back({i, AttackerHand::fromPosition(cur)});
         }
-        if (!cur.apply_usi_move(pv.at(i).toStdString())) return result;
+        if (!TsumePositionOps::tryApplyUsiMove(cur, pv.at(i))) return result;
         states.push_back(cur);
     }
 
@@ -174,10 +158,11 @@ ConfluenceCook detectSoundConfluence(const QString& sfen, const QStringList& pv,
             if (altUsi == mainUsi) continue;
 
             Position q1 = pK;
-            if (!q1.do_move(alt)) continue;
+            shogi::MoveUndo undoAlt;
+            q1.make_move(alt, undoAlt);
             const auto defs1 = q1.generate_legal_moves();
             if (defs1.empty()) {
-                return ConfluenceCook{k, pv.at(k), QString::fromStdString(altUsi), false};
+                return ConfluenceCook::atPly(k, pv.at(k), QString::fromStdString(altUsi), {}, false);
             }
 
             bool allOnePly = true;
@@ -185,21 +170,19 @@ ConfluenceCook detectSoundConfluence(const QString& sfen, const QStringList& pv,
             afterDefs1.reserve(defs1.size());
             for (const Move& d1 : defs1) {
                 Position r1 = q1;
-                if (!r1.do_move(d1)) {
-                    allOnePly = false;
-                    break;
-                }
+                shogi::MoveUndo undoD1;
+                r1.make_move(d1, undoD1);
                 if (!dominatesFuturePv(pvBoardMap, r1, k + 2)) {
                     allOnePly = false;
                 }
                 afterDefs1.push_back(std::move(r1));
             }
             if (allOnePly) {
-                return ConfluenceCook{k, pv.at(k), QString::fromStdString(altUsi), false};
+                return ConfluenceCook::atPly(k, pv.at(k), QString::fromStdString(altUsi), {}, false);
             }
             if (checkTwoPly && k + 2 < nPlies && afterDefs1.size() <= 6
                 && checkTwoPlyConfluence(afterDefs1, mainUsi, alt, k + 2, pvBoardMap)) {
-                return ConfluenceCook{k, pv.at(k), QString::fromStdString(altUsi), true};
+                return ConfluenceCook::atPly(k, pv.at(k), QString::fromStdString(altUsi), {}, true);
             }
         }
     }
@@ -220,7 +203,7 @@ void EpitopeLibrary::clear()
 bool EpitopeLibrary::isLegalCheck(const Position& pos, const std::string& usi)
 {
     Position tmp = pos;
-    return tmp.apply_usi_move(usi) && tmp.is_in_check(Color::White);
+    return TsumePositionOps::tryApplyUsiMove(tmp, usi) && tmp.is_in_check(Color::White);
 }
 
 QString EpitopeLibrary::formatToken(const std::string& boardSfen, const AttackerHand& reqHand,
@@ -228,8 +211,8 @@ QString EpitopeLibrary::formatToken(const std::string& boardSfen, const Attacker
 {
     std::string handHex;
     handHex.reserve(14);
-    for (int k = 1; k <= 7; ++k) {
-        appendHexByte(handHex, reqHand.counts[static_cast<std::size_t>(k)]);
+    for (int k = 0; k < AttackerHand::kKinds; ++k) {
+        appendHexByte(handHex, static_cast<std::uint8_t>(reqHand.count(k)));
     }
     std::string out = boardSfen;
     out.push_back('|');
@@ -287,7 +270,7 @@ QString EpitopeLibrary::learnFromLine(const QString& startSfen, const QStringLis
     Position pos;
     if (!TsumePositionOps::loadSingleKingProblem(startSfen, pos)) return {};
     for (const QString& mv : cookPath) {
-        if (!pos.apply_usi_move(mv.toStdString())) return {};
+        if (!TsumePositionOps::tryApplyUsiMove(pos, mv)) return {};
     }
     return learn(pos, mainMove, cookMove);
 }
@@ -305,13 +288,13 @@ bool EpitopeLibrary::addSerialized(const QString& token)
     if (!TsumePositionOps::loadSingleKingProblem(boardPart + QStringLiteral(" b - 1"), boardCheck)) return false;
     if (handHex.size() != 14) return false;
     AttackerHand reqHand;
-    for (int k = 1; k <= 7; ++k) {
+    for (int k = 0; k < AttackerHand::kKinds; ++k) {
         std::uint8_t v = 0;
-        const int maxHand = PieceRules::setCount(static_cast<PieceKind>(k - 1));
-        if (!decodeHexByte(handHex, static_cast<std::size_t>((k - 1) * 2), v) || v > maxHand) {
+        const int maxHand = PieceRules::setCount(static_cast<PieceKind>(k));
+        if (!decodeHexByte(handHex, static_cast<std::size_t>(k * 2), v) || v > maxHand) {
             return false;
         }
-        reqHand.counts[static_cast<std::size_t>(k)] = v;
+        reqHand.set(k, v);
     }
     if (!UsiMove::parse(mvA) || !UsiMove::parse(mvB) || mvA == mvB) return false;
     std::string a = mvA.toStdString();
@@ -344,7 +327,7 @@ bool EpitopeLibrary::matchesLine(const QString& sfen, const QStringList& pv, boo
     const qsizetype limit = allowFinalMoveAlternatives ? (pv.size() - 1) : pv.size();
     for (qsizetype i = 0; i < limit; ++i) {
         if (cur.side_to_move() == Color::Black && matchesPosition(cur)) return true;
-        if (!cur.apply_usi_move(pv.at(i).toStdString())) break;
+        if (!TsumePositionOps::tryApplyUsiMove(cur, pv.at(i))) break;
     }
     return false;
 }

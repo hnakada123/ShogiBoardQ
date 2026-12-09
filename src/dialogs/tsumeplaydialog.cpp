@@ -19,6 +19,7 @@
 #include "tsumelinereplay.h"
 #include "tsumepiecerolewindow.h"
 #include "tsumeplaycoordinator.h"
+#include "tsumeplaystatuspresenter.h"
 #include "tsumereplylistwindow.h"
 #include "tsumereplysurvey.h"
 #include "tsumeshogisettings.h"
@@ -199,7 +200,7 @@ bool TsumePlayDialog::acceptsInput() const
     return m_coordinator->acceptsBoardInput();
 }
 
-void TsumePlayDialog::submit(const QPoint& from, const QPoint& to)
+void TsumePlayDialog::submit(const BoardLocation& from, const BoardLocation& to)
 {
     const std::optional<UsiMove> move = m_interaction->moveFromClick(from, to);
     bool accepted = false;
@@ -221,9 +222,9 @@ void TsumePlayDialog::onBoardPositionChanged(const QString& sfen, const QString&
     if (playSound) emit movePlayed();
 }
 
-void TsumePlayDialog::onHintHighlightsChanged(const QList<QPoint>& squares)
+void TsumePlayDialog::onHintHighlightsChanged(const QList<BoardLocation>& locations)
 {
-    m_view->highlighting()->setHighlights(BoardHighlightLayer::Hint, squares);
+    m_view->highlighting()->setHighlights(BoardHighlightLayer::Hint, locations);
 }
 
 void TsumePlayDialog::updateState()
@@ -231,22 +232,23 @@ void TsumePlayDialog::updateState()
     cancelPendingOutcome();
     if (!acceptsInput()) m_interaction->cancelPendingClick();
 
-    const QString header = m_coordinator->headerText();
+    const QString header = TsumePlayStatusPresenter::headerText(*m_coordinator);
     if (!header.isEmpty()) m_problemUi.header->setText(header);
     if (m_coordinator->repository() && !m_coordinator->problem().sfen.isEmpty()) {
-        m_problemUi.history->setText(m_coordinator->historyText());
+        m_problemUi.history->setText(TsumePlayStatusPresenter::historyText(*m_coordinator));
     }
     if (!m_coordinator->reviewing()) {
-        m_infoUi.status->setText(m_coordinator->gameStatusText());
+        m_infoUi.status->setText(TsumePlayStatusPresenter::gameStatusText(*m_coordinator));
     }
     applyControlStates();
     updateReplayInfo();
     surveyReplies();
 }
 
-void TsumePlayDialog::showOutcome(TsumeGameSession::Outcome outcome, int /*remaining*/, const QString& message)
+void TsumePlayDialog::showOutcome(TsumeGameSession::Outcome outcome, int remaining)
 {
     cancelPendingOutcome();
+    const QString message = TsumePlayStatusPresenter::formatOutcomeMessage(*m_coordinator, outcome, remaining);
     m_infoUi.status->setText(message);
     if (outcome == TsumeGameSession::Outcome::NoMate || outcome == TsumeGameSession::Outcome::TooLong) {
         // 玉方の応手を描いた盤面を1秒間確認できるようにしてから通知する
@@ -274,6 +276,7 @@ void TsumePlayDialog::showAsyncNotice(const QString& message)
 {
     closeNoticeBox();
     QMessageBox* box = DialogUtils::createNoticeBox(this, QMessageBox::Information, windowTitle(), message);
+    if (!box) return;
     box->setWindowModality(Qt::ApplicationModal);
     m_noticeBox = box;
     box->show();
@@ -380,11 +383,11 @@ void TsumePlayDialog::chooseReply(int ply, const QString& move)
     m_coordinator->chooseReply(ply, move);
 }
 
-void TsumePlayDialog::onBoardRightClicked(const QPoint& square)
+void TsumePlayDialog::onBoardRightClicked(const BoardLocation& loc)
 {
     // つまんだ駒を放す右クリックは、盤の操作（BoardInteractionController）に任せる
-    if (m_interaction->hasPendingInput()) return;
-    const BoardSquare target{square.x(), square.y()};
+    if (m_interaction->hasPendingInput() || !loc.isBoard()) return;
+    const BoardSquare target = loc.square;
     using Check = TsumePlayCoordinator::PieceRoleCheck;
     const Check check = m_coordinator->pieceRoleCheck(target);
     if (check == Check::NoPiece) return;
@@ -522,8 +525,11 @@ void TsumePlayDialog::applyControlStates()
     m_actionUi.examine->setEnabled(controls.examine);
     m_actionUi.stop->setEnabled(controls.stop);
     m_actionUi.retry->setEnabled(controls.retry);
-    m_actionUi.search->setCurrentWidget(controls.stop ? m_actionUi.stop
-                                        : controls.retry ? m_actionUi.retry : m_actionUi.searchIdle);
+    const bool showSearchAction = controls.stop || controls.retry;
+    m_actionUi.search->setVisible(showSearchAction);
+    if (showSearchAction) {
+        m_actionUi.search->setCurrentWidget(controls.stop ? m_actionUi.stop : m_actionUi.retry);
+    }
 
     m_replayUi.showSolution->setEnabled(controls.showSolution);
     m_replayUi.first->setEnabled(controls.replayBack);
@@ -539,10 +545,10 @@ void TsumePlayDialog::applyControlStates()
     m_hintControl->setShowingClear(m_coordinator->hintShowingClear());
 
     m_replayUi.copyKifu->setEnabled(controls.copyKifu);
-    m_replayUi.copyKifuSlot->setCurrentWidget(reviewing ? m_replayUi.copyKifu : m_replayUi.copyKifuIdle);
+    m_replayUi.copyKifu->setVisible(reviewing);
     m_replayUi.saveKifu->setEnabled(controls.copyKifu);
-    m_replayUi.saveKifuSlot->setCurrentWidget(reviewing ? m_replayUi.saveKifu : m_replayUi.saveKifuIdle);
-    m_replayUi.mateLineSlot->setCurrentWidget(controls.mateLine ? m_replayUi.mateLine : m_replayUi.mateLineIdle);
+    m_replayUi.saveKifu->setVisible(reviewing);
+    m_replayUi.mateLine->setVisible(controls.mateLine);
     m_replayUi.returnToGame->setEnabled(controls.returnToGame);
 
     m_replayUi.modeButton->setCurrentWidget(reviewing ? m_replayUi.returnToGame : m_replayUi.showSolution);

@@ -96,14 +96,13 @@ QString SfenValidator::applyUsiMoves(const QString& sfenLike, const QStringList&
         if (error) *error = base.errors.join(QStringLiteral("; "));
         return {};
     }
-    Position position = *base.position;
-    EngineMoveValidator::Context context = EngineMoveValidator::load(position);
+    EngineMoveValidator::Context context = EngineMoveValidator::load(*base.position);
     for (const QString& text : moves) {
         const std::optional<UsiMove> move = UsiMove::parse(text);
-        if (!move || !EngineMoveValidator::applyIfLegal(context, position, *move)) {
+        if (!move || !EngineMoveValidator::applyIfLegal(context, *move)) {
             if (error) *error = QStringLiteral("Illegal or malformed USI move: %1").arg(text);
             return {};
         }
     }
-    return position.toSfen();
+    return EngineMoveValidator::toPosition(context).toSfen();
 }

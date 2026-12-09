@@ -97,6 +97,41 @@ std::optional<std::vector<PrefixStep>> shiftPrefixSteps(const std::vector<Prefix
     return out;
 }
 
+/// 1 手の USI 指し手を PrefixStep へ展開し cur を進める共通ヘルパ
+bool parseAndApplyPrefixStep(shogi::Position& cur, const QString& mv, bool requireCheckAlternation,
+                             PrefixStep& stepOut, bool* isSacrificeOut = nullptr)
+{
+    const std::optional<UsiMove> parsed = UsiMove::parse(mv);
+    if (!parsed) return false;
+    PrefixStep step;
+    step.usi = mv.toStdString();
+    step.isBlack = (cur.side_to_move() == Color::Black);
+    step.isDrop = parsed->isDrop();
+    step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
+    step.promoted = parsed->promote;
+    bool sacrifice = false;
+    if (step.isDrop) {
+        const PieceKind dropKind = pieceKind(parsed->drop);
+        if (!isDropKind(dropKind)) return false;
+        step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
+    } else {
+        step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
+        const int piece = cur.piece_at(step.fromSq);
+        if (shogi::is_empty(piece)) return false;
+        step.movedOrigPt = shogi::piece_type(piece);
+        step.capturedPiece = cur.piece_at(step.toSq);
+        if (!step.isBlack && step.capturedPiece > 0) sacrifice = true;
+    }
+    if (!TsumePositionOps::tryApplyUsiMove(cur, step.usi)) return false;
+    if (requireCheckAlternation) {
+        if (step.isBlack && !cur.is_in_check(Color::White)) return false;
+        if (!step.isBlack && cur.is_in_check(Color::White)) return false;
+    }
+    stepOut = std::move(step);
+    if (isSacrificeOut) *isSacrificeOut = sacrifice;
+    return true;
+}
+
 bool extractPrefixStates(const shogi::Position& startPos, const QStringList& pv, int maxSteps,
                          std::vector<shogi::Position>& statesOut, std::vector<PrefixStep>& stepsOut)
 {
@@ -107,28 +142,9 @@ bool extractPrefixStates(const shogi::Position& startPos, const QStringList& pv,
     shogi::Position cur = startPos;
     statesOut.push_back(cur);
     for (int i = 0; i < maxSteps; ++i) {
-        const QString& mv = pv.at(i);
-        const std::optional<UsiMove> parsed = UsiMove::parse(mv);
-        if (!parsed) return false;
         PrefixStep step;
-        step.usi = mv.toStdString();
-        step.isBlack = (cur.side_to_move() == Color::Black);
-        step.isDrop = parsed->isDrop();
-        step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
-        step.promoted = parsed->promote;
-        if (step.isDrop) {
-            const PieceKind dropKind = pieceKind(parsed->drop);
-            if (!isDropKind(dropKind)) return false;
-            step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
-        } else {
-            step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
-            const int piece = cur.piece_at(step.fromSq);
-            if (shogi::is_empty(piece)) return false;
-            step.movedOrigPt = shogi::piece_type(piece);
-            step.capturedPiece = cur.piece_at(step.toSq);
-        }
-        if (!cur.apply_usi_move(step.usi)) return false;
-        stepsOut.push_back(step);
+        if (!parseAndApplyPrefixStep(cur, pv.at(i), false, step)) return false;
+        stepsOut.push_back(std::move(step));
         statesOut.push_back(cur);
     }
     return true;
@@ -145,27 +161,22 @@ int countBoardDiffSquares(const shogi::Position& a, const shogi::Position& b)
 
 } // namespace
 
-std::string kmer3x3WithKing(const shogi::Position& pos)
+std::uint64_t kmer3x3WithKing(const shogi::Position& pos)
 {
     const int ksq = pos.find_king(Color::White);
-    if (ksq < 0) return {};
+    if (ksq < 0) return 0;
     const int kr = shogi::square_row(ksq);
     const int kc = shogi::square_col(ksq);
-    std::string key;
-    key.reserve(12);
-    key.push_back(static_cast<char>('0' + kr));
-    key.push_back(static_cast<char>('0' + kc));
-    key.push_back(':');
+    // 上位 7bit に (ksq + 1) ∈ [1, 81]（必ず非 0）、下位 45bit に 3x3×5bit（[-14,+14]+14 ∈ [0,28], 盤外=31）を詰める
+    std::uint64_t key = static_cast<std::uint64_t>(ksq + 1);
     for (int dr = -1; dr <= 1; ++dr) {
         for (int dc = -1; dc <= 1; ++dc) {
             const int r = kr + dr;
             const int c = kc + dc;
-            if (!shogi::is_on_board(r, c)) {
-                key.push_back('#');
-            } else {
-                const int piece = pos.piece_at(shogi::make_square(r, c));
-                key.push_back(static_cast<char>(piece + 64));
-            }
+            const std::uint64_t cell = shogi::is_on_board(r, c)
+                ? static_cast<std::uint64_t>(pos.piece_at(shogi::make_square(r, c)) + 14)
+                : std::uint64_t{31};
+            key = (key << 5) | (cell & std::uint64_t{31});
         }
     }
     return key;
@@ -215,7 +226,7 @@ QString lineageKeyTail8(const QString& sfen, const QStringList& pv)
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     for (const QString& mv : pv) {
-        if (!pos.apply_usi_move(mv.toStdString())) return {};
+        if (!TsumePositionOps::tryApplyUsiMove(pos, mv)) return {};
     }
     return lineageKeyTail8FromKing(pos.find_king(Color::White), pv);
 }
@@ -270,7 +281,7 @@ std::optional<shogi::Position> unwindLeftSweep(const shogi::Position& targetPos,
     // 順方向ラウンドトリップ厳密検証：連続王手で targetPos と盤面・攻方持駒が厳密一致すること
     shogi::Position probe = cur;
     for (std::size_t i = 0; i < steps.size(); ++i) {
-        if (!probe.apply_usi_move(steps[i].usi)) return std::nullopt;
+        if (!TsumePositionOps::tryApplyUsiMove(probe, steps[i].usi)) return std::nullopt;
         const bool isAttack = (i % 2 == 0);
         if (isAttack && !probe.is_in_check(Color::White)) return std::nullopt;
         if (!isAttack && probe.is_in_check(Color::White)) return std::nullopt;
@@ -322,12 +333,12 @@ void ExonIndex::indexCompactIntrons(const std::vector<shogi::Position>& states,
             if (dAtk > 1) continue;
             if (countBoardDiffSquares(pA, pB) > 4) continue;
 
-            const std::string endK = kmer3x3WithKing(pB);
-            if (endK.empty()) continue;
+            const std::uint64_t endK = kmer3x3WithKing(pB);
+            if (endK == 0) continue;
             auto& bucket = m_byIntronEndKmer[endK];
             if (static_cast<int>(bucket.size()) >= kMaxBucketIntrons) continue;
 
-            const std::string sig = endK + "|" + std::to_string(len) + "|"
+            const std::string sig = std::to_string(endK) + "|" + std::to_string(len) + "|"
                 + steps[static_cast<std::size_t>(t)].usi + "|"
                 + steps[static_cast<std::size_t>(t + len - 1)].usi;
             if (!m_seenIntronSigs.insert(sig).second) continue;
@@ -369,32 +380,10 @@ bool ExonIndex::indexDonorSequence(const shogi::Position& startPos, const QStrin
     bool addedAny = false;
 
     for (int i = 0; i < clampedMax; ++i) {
-        const QString& mv = pv.at(i);
-        const std::optional<UsiMove> parsed = UsiMove::parse(mv);
-        if (!parsed) break;
-
         PrefixStep step;
-        step.usi = mv.toStdString();
-        step.isBlack = (pos.side_to_move() == Color::Black);
-        step.isDrop = parsed->isDrop();
-        step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
-        step.promoted = parsed->promote;
-        if (step.isDrop) {
-            const PieceKind dropKind = pieceKind(parsed->drop);
-            if (!isDropKind(dropKind)) break;
-            step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
-        } else {
-            step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
-            const int piece = pos.piece_at(step.fromSq);
-            if (shogi::is_empty(piece)) break;
-            step.movedOrigPt = shogi::piece_type(piece);
-            step.capturedPiece = pos.piece_at(step.toSq);
-            if (!step.isBlack && step.capturedPiece > 0) ++sacrifices;
-        }
-
-        if (!pos.apply_usi_move(step.usi)) break;
-        if (step.isBlack && !pos.is_in_check(Color::White)) break;
-        if (!step.isBlack && pos.is_in_check(Color::White)) break;
+        bool isSacrifice = false;
+        if (!parseAndApplyPrefixStep(pos, pv.at(i), true, step, &isSacrifice)) break;
+        if (isSacrifice) ++sacrifices;
 
         accSteps.push_back(step);
         states.push_back(pos);
@@ -405,10 +394,10 @@ bool ExonIndex::indexDonorSequence(const shogi::Position& startPos, const QStrin
         if (len < clampedMin || len % 2 != 0) continue;
         const int endKingSq = pos.find_king(Color::White);
         if (endKingSq < 0) break;
-        const std::string kmer = kmer3x3WithKing(pos);
-        if (kmer.empty()) continue;
+        const std::uint64_t kmer = kmer3x3WithKing(pos);
+        if (kmer == 0) continue;
 
-        std::string exonSig = kmer;
+        std::string exonSig = std::to_string(kmer);
         exonSig.push_back('|');
         exonSig += moveSig;
         if (!m_seenExonSigs.insert(exonSig).second) continue;

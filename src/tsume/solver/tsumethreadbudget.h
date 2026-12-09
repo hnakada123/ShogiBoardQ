@@ -1,33 +1,29 @@
 #ifndef TSUMETHREADBUDGET_H
 #define TSUMETHREADBUDGET_H
 
-#include <QThread>
-#include <algorithm>
-#include <atomic>
+/// @file tsumethreadbudget.h
+/// @brief 内蔵探索の追加スレッド予算 RAII ガード（TsumeComputeBudget へ委譲）
 
-/// 内蔵探索の追加スレッドを共有する。呼出元の QtConcurrent ワーカーも1本に数える。
-/// 複数のダイアログで同時探索しても、それぞれが全コアを使用しないようにする。
+#include "tsumecomputescheduler.h"
+
+/// 内蔵探索の追加スレッドを共有する。呼出元のワーカーも 1 本に数える。
+/// 複数のダイアログや並列 df-pn との同時探索でも CPU コアを過負荷にしない。
 class TsumeThreadBudget
 {
 public:
-    explicit TsumeThreadBudget(int maximum = 4)
+    explicit TsumeThreadBudget(int maximum = 4) noexcept
+        : m_grant(TsumeComputeBudget::acquire(maximum))
     {
-        const int limit = std::clamp(QThread::idealThreadCount() / 2, 1, 4) - 1;
-        int used = s_extraThreads.load();
-        do {
-            m_extra = std::clamp(limit - used, 0, std::max(0, maximum - 1));
-        } while (!s_extraThreads.compare_exchange_weak(used, used + m_extra));
     }
 
-    ~TsumeThreadBudget() { s_extraThreads.fetch_sub(m_extra); }
+    ~TsumeThreadBudget() = default;
     TsumeThreadBudget(const TsumeThreadBudget&) = delete;
     TsumeThreadBudget& operator=(const TsumeThreadBudget&) = delete;
 
-    int threads() const { return 1 + m_extra; }
+    int threads() const noexcept { return m_grant.totalThreads(); }
 
 private:
-    inline static std::atomic_int s_extraThreads{0};
-    int m_extra = 0;
+    TsumeComputeBudget::Grant m_grant;
 };
 
 #endif // TSUMETHREADBUDGET_H

@@ -399,6 +399,11 @@
      "minLength": 1,
      "type": "string"
     },
+    "require_no_surplus": {
+     "default": false,
+     "description": "Reject positions where the attacker has unused pieces in hand at mate.",
+     "type": "boolean"
+    },
     "sfen": {
      "description": "Position in SFEN (board, side to move b/w, hands, move number), or 'startpos' for the initial position. A leading 'position sfen ' is accepted.",
      "maxLength": 512,
@@ -430,6 +435,108 @@
    "additionalProperties": false,
    "properties": {},
    "type": "object"
+  }
+ },
+ "meta": {
+  "command": {
+   "list-engines": {
+    "read_only": true
+   },
+   "validate-sfen": {
+    "read_only": true
+   },
+   "verify-tsume": {
+    "read_only": true
+   }
+  },
+  "method": {
+   "action.list": {
+    "read_only": true,
+    "unrestricted": true
+   },
+   "action.trigger": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "app.state": {
+    "read_only": true
+   },
+   "board.click": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "branch.click": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "clipboard.get": {
+    "read_only": true,
+    "unrestricted": true
+   },
+   "dialog.clickButton": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "dialog.close": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "dialog.list": {
+    "read_only": true,
+    "unrestricted": true
+   },
+   "dock.configure": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "dock.list": {
+    "read_only": true,
+    "unrestricted": true
+   },
+   "kifu.get": {
+    "read_only": true
+   },
+   "menu.favorites": {
+    "unrestricted": true
+   },
+   "menu.items": {
+    "read_only": true,
+    "unrestricted": true
+   },
+   "menu.select": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "position.get": {
+    "read_only": true
+   },
+   "screenshot.capture": {
+    "unrestricted": true
+   },
+   "widget.click": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "widget.clickCell": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "widget.editCell": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "widget.setValue": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "widget.showDock": {
+    "queued": true,
+    "unrestricted": true
+   },
+   "widget.text": {
+    "read_only": true,
+    "unrestricted": true
+   }
   }
  },
  "method": {
@@ -1110,6 +1217,727 @@
     }
    },
    "type": "object"
+  }
+ },
+ "output": {
+  "command": {
+   "convert-kifu": {
+    "properties": {
+     "free_text_truncated": {
+      "description": "Comments, game information or warnings were cut to max_chars.",
+      "type": "boolean"
+     },
+     "game_info": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "has_branches": {
+      "type": "boolean"
+     },
+     "initial_sfen": {
+      "type": "string"
+     },
+     "input_format": {
+      "type": "string"
+     },
+     "is_hirate": {
+      "type": "boolean"
+     },
+     "lost": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "moves": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "moves_truncated": {
+      "type": "boolean"
+     },
+     "opening_bookmark": {
+      "type": "string"
+     },
+     "opening_comment": {
+      "type": "string"
+     },
+     "output_format": {
+      "type": "string"
+     },
+     "output_path": {
+      "type": "string"
+     },
+     "ply_count": {
+      "type": "integer"
+     },
+     "sfens": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "text": {
+      "type": "string"
+     },
+     "truncated": {
+      "type": "boolean"
+     },
+     "usi_moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "variations_dropped": {
+      "type": "boolean"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "input_format",
+     "output_format",
+     "initial_sfen",
+     "ply_count",
+     "usi_moves"
+    ],
+    "type": "object"
+   },
+   "list-engines": {
+    "properties": {
+     "engines": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "engines"
+    ],
+    "type": "object"
+   },
+   "render-board": {
+    "properties": {
+     "height": {
+      "type": "integer"
+     },
+     "output_path": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "output_path",
+     "width",
+     "height"
+    ],
+    "type": "object"
+   },
+   "validate-sfen": {
+    "properties": {
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "hands": {
+      "type": "object"
+     },
+     "in_check": {
+      "type": "boolean"
+     },
+     "kings": {
+      "type": "object"
+     },
+     "legal_move_count": {
+      "type": "integer"
+     },
+     "move_number": {
+      "type": "integer"
+     },
+     "normalized_sfen": {
+      "type": "string"
+     },
+     "opponent_in_check": {
+      "type": "boolean"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "turn": {
+      "enum": [
+       "b",
+       "w"
+      ],
+      "type": "string"
+     },
+     "valid": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sfen",
+     "valid",
+     "errors"
+    ],
+    "type": "object"
+   },
+   "verify-tsume": {
+    "properties": {
+     "elapsed_ms": {
+      "type": "number"
+     },
+     "pv": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "queries": {
+      "type": "integer"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "unique",
+       "multiple",
+       "nomate",
+       "wrong_length",
+       "surplus",
+       "unknown",
+       "invalid"
+      ],
+      "type": "string"
+     },
+     "target_moves": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "status",
+     "pv",
+     "sfen",
+     "target_moves"
+    ],
+    "type": "object"
+   }
+  },
+  "method": {
+   "action.list": {
+    "properties": {
+     "actions": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "actions"
+    ],
+    "type": "object"
+   },
+   "action.trigger": {
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "triggered": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "triggered"
+    ],
+    "type": "object"
+   },
+   "app.state": {
+    "properties": {
+     "board_flipped": {
+      "type": "boolean"
+     },
+     "csa": {
+      "type": "object"
+     },
+     "current_ply": {
+      "type": "integer"
+     },
+     "dialogs": {
+      "type": "array"
+     },
+     "dirty": {
+      "type": "boolean"
+     },
+     "engines": {
+      "type": "object"
+     },
+     "kifu_file": {
+      "type": "string"
+     },
+     "play_mode": {
+      "type": "string"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "total_plies": {
+      "type": "integer"
+     },
+     "ui_state": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ui_state"
+    ],
+    "type": "object"
+   },
+   "board.click": {
+    "properties": {
+     "file": {
+      "type": "integer"
+     },
+     "queued": {
+      "type": "boolean"
+     },
+     "rank": {
+      "type": "integer"
+     },
+     "target": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "target",
+     "file",
+     "rank",
+     "queued"
+    ],
+    "type": "object"
+   },
+   "branch.click": {
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "id"
+    ],
+    "type": "object"
+   },
+   "clipboard.get": {
+    "properties": {
+     "has_image": {
+      "type": "boolean"
+     },
+     "image_height": {
+      "type": "integer"
+     },
+     "image_width": {
+      "type": "integer"
+     },
+     "text": {
+      "type": "string"
+     },
+     "truncated": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "text",
+     "truncated",
+     "has_image",
+     "image_width",
+     "image_height"
+    ],
+    "type": "object"
+   },
+   "dialog.clickButton": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name",
+     "text"
+    ],
+    "type": "object"
+   },
+   "dialog.close": {
+    "properties": {
+     "closed": {
+      "type": "boolean"
+     },
+     "object_name": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "closed"
+    ],
+    "type": "object"
+   },
+   "dialog.list": {
+    "properties": {
+     "windows": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "windows"
+    ],
+    "type": "object"
+   },
+   "dock.configure": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "dock.list": {
+    "properties": {
+     "docks": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "docks"
+    ],
+    "type": "object"
+   },
+   "kifu.get": {
+    "properties": {
+     "format": {
+      "type": "string"
+     },
+     "free_text_truncated": {
+      "type": "boolean"
+     },
+     "moves": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "opening_bookmark": {
+      "type": "string"
+     },
+     "opening_comment": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "total_plies": {
+      "type": "integer"
+     },
+     "truncated": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "format",
+     "total_plies"
+    ],
+    "type": "object"
+   },
+   "kifu.goto": {
+    "properties": {
+     "ply": {
+      "type": "integer"
+     },
+     "sfen": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ply"
+    ],
+    "type": "object"
+   },
+   "kifu.load": {
+    "properties": {
+     "kifu_file": {
+      "type": "string"
+     },
+     "start_sfen": {
+      "type": "string"
+     },
+     "total_plies": {
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "total_plies"
+    ],
+    "type": "object"
+   },
+   "kifu.save": {
+    "properties": {
+     "format": {
+      "type": "string"
+     },
+     "lost": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "menu.favorites": {
+    "properties": {
+     "actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "available_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "actions",
+     "available_actions"
+    ],
+    "type": "object"
+   },
+   "menu.items": {
+    "properties": {
+     "items": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "type": "object"
+   },
+   "menu.select": {
+    "properties": {
+     "queued": {
+      "type": "boolean"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "queued",
+     "text"
+    ],
+    "type": "object"
+   },
+   "position.get": {
+    "properties": {
+     "moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ply": {
+      "type": "integer"
+     },
+     "sfen": {
+      "type": "string"
+     },
+     "start_sfen": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen"
+    ],
+    "type": "object"
+   },
+   "position.set": {
+    "properties": {
+     "sfen": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "sfen"
+    ],
+    "type": "object"
+   },
+   "screenshot.capture": {
+    "properties": {
+     "height": {
+      "type": "integer"
+     },
+     "path": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "widget.click": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "widget.clickCell": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "widget.editCell": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "widget.setValue": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "widget.showDock": {
+    "properties": {
+     "object_name": {
+      "type": "string"
+     },
+     "queued": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "queued",
+     "object_name"
+    ],
+    "type": "object"
+   },
+   "widget.text": {
+    "properties": {
+     "widgets": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "widgets"
+    ],
+    "type": "object"
+   }
   }
  }
 }

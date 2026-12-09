@@ -37,6 +37,7 @@ signals:
 
 protected:
     void done(int result) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void openFile();
@@ -64,6 +65,9 @@ private:
     void loadFileAsync(const QString& path, int restorePage);
     /// 読みかけ・読み終えて入れていない読み込みを捨てる
     void cancelPendingLoad();
+    bool flushDeferredLoad();
+    void watchBlockingModal(QWidget* modal);
+    void clearBlockingModal();
     bool applyLoadedFile(const QString& path, const TsumeCollectionSession::ReadFile& read);
     void playProblemAt(int position, int timeoutSec);
     void showStoreError();
@@ -84,6 +88,8 @@ private:
     AsyncTaskRunner<TsumeCollectionSession::ReadFile> m_loadRunner;
     QString m_pendingLoadPath;
     int m_pendingRestorePage = 0;
+    bool m_deferredLoadPending = false;
+    QPointer<QWidget> m_blockingModal;
 
     QList<int> m_filtered;             // 絞り込んだ問題の添字（表示の並び）
     QList<TsumeProblemCard*> m_cards;

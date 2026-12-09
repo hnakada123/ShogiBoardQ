@@ -11,6 +11,7 @@
 
 class QWidget;
 class QObject;
+class AutomationSelectorRegistry;
 struct AutomationContext;
 
 namespace AutomationWidgets {
@@ -20,22 +21,22 @@ bool isForbidden(const QWidget* widget);
 bool isSensitive(const QWidget* widget);
 void requireInteractive(QWidget* widget, bool allowPopup = false, bool allowSensitiveWrite = false);
 /// 名前がない／重複するQObjectにも、寿命中変わらない識別子を割り当てる。
-QString selector(QObject* object);
-QWidget* findWidget(QWidget* root, const QString& nameOrSelector);
+QString selector(QObject* object, AutomationSelectorRegistry* registry = nullptr);
+QWidget* findWidget(QWidget* root, const QString& nameOrSelector, AutomationSelectorRegistry* registry = nullptr);
 QWidget* requireWidget(const AutomationContext& context, const QJsonObject& params, bool interactive = true);
 
 /// 表示中のトップレベルウィンドウ（メインウィンドウ・ダイアログ・メッセージボックス）
 QList<QWidget*> visibleWindows();
 
 /// objectName の完全一致、次にウィンドウタイトルの部分一致で探す。無ければ nullptr
-QWidget* findWindow(const QString& nameOrTitle);
+QWidget* findWindow(const QString& nameOrTitle, AutomationSelectorRegistry* registry = nullptr);
 
 /// ウィンドウの概要（object_name, class, title, visible, modal, active, width, height）
-QJsonObject describeWindow(QWidget* window, bool isMain);
+QJsonObject describeWindow(QWidget* window, bool isMain, AutomationSelectorRegistry* registry = nullptr);
 
 /// root 配下（objectName 指定時はその 1 つ）の読み取れるウィジェットを列挙する
 QJsonArray describeWidgets(QWidget* root, const QString& objectName, int maxRows, int maxWidgets = 300,
-                           bool includeChildren = false);
+                           bool includeChildren = false, AutomationSelectorRegistry* registry = nullptr);
 
 } // namespace AutomationWidgets
 

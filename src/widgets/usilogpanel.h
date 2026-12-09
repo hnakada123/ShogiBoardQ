@@ -44,6 +44,8 @@ private slots:
     void onEngine2NameChanged();
     void onLog1Line(const QString& line);
     void onLog2Line(const QString& line);
+    void onLog1Lines(const QStringList& lines);
+    void onLog2Lines(const QStringList& lines);
     void onTargetChanged(int index);
     void sendToTarget(const QString& command);
 

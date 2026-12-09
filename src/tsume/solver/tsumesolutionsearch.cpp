@@ -4,6 +4,7 @@
 #include "tsumesolutionsearch.h"
 
 #include "tsume.h"
+#include "tsumecomputescheduler.h"
 #include "tsumeparallelproofsearch.h"
 #include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
@@ -74,15 +75,14 @@ Outcome searchIteratively(shogi::Position position, int milliseconds, DetailLeve
 
 /// 並列証明数探索（空間ピグー混雑課金＋獲得免疫結論共有＋ポートフォリオ）で判定する（手数は限らない）。
 /// 最短の手数だと確かめられた詰みだけを結論にする
-Outcome searchByProofNumbers(shogi::Position position, int milliseconds, DetailLevel detailLevel,
-                             const std::atomic_bool& stop)
+Outcome searchByProofNumbers(std::shared_ptr<TsumeParallelProofSearch> pool, shogi::Position position,
+                             int milliseconds, DetailLevel detailLevel, const std::atomic_bool& stop)
 {
-    const auto pool = TsumeParallelProofSearch::acquireSharedPool();
     const auto attacker = position.side_to_move();
     const int maxPlies = TsumeParallelProofSearch::kNoPlyLimit;
     const bool wantFullLine = (detailLevel == DetailLevel::FullLine);
-    const auto search = wantFullLine ? pool->solveLine(position, attacker, maxPlies, milliseconds, stop)
-                                     : pool->solve(position, attacker, maxPlies, milliseconds, stop);
+    const auto search =
+        TsumeComputeScheduler::runProofOn(*pool, position, attacker, maxPlies, milliseconds, wantFullLine, stop);
     using Status = TsumeParallelProofSearch::Status;
     if (search.status == Status::NoMate) {
         return concludedEvaluation(TsumeEvaluation{TsumeEvaluation::Status::NoMate, 0, {}, {}}, false);
@@ -131,11 +131,12 @@ void TsumeSolutionSearch::cancel()
 
 void TsumeSolutionSearch::start(const shogi::Position& position, int timeLimitMs, DetailLevel detailLevel)
 {
+    const auto proofPool = TsumeComputeScheduler::shared()->proofPool();
     auto exactTask = [position, detailLevel](int limitMs, const std::atomic_bool& stop) {
         return searchIteratively(position, limitMs, detailLevel, stop);
     };
-    auto proofTask = [position, detailLevel](int limitMs, const std::atomic_bool& stop) {
-        return searchByProofNumbers(position, limitMs, detailLevel, stop);
+    auto proofTask = [proofPool, position, detailLevel](int limitMs, const std::atomic_bool& stop) {
+        return searchByProofNumbers(proofPool, position, limitMs, detailLevel, stop);
     };
     m_runner->start(std::move(exactTask), std::move(proofTask), timeLimitMs, kExactSearchGraceMs, TsumeEvaluation{});
 }

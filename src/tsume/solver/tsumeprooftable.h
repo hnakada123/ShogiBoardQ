@@ -5,6 +5,7 @@
 /// @brief 証明数探索（df-pn）の置換表・証明駒表・世代管理見積もり表・フラット経路不詰表
 
 #include "tsumegeneratorlimits.h"
+#include "tsumehand.h"
 
 #include <algorithm>
 #include <array>
@@ -46,28 +47,7 @@ struct Numbers {
 };
 
 /// 攻め方の持ち駒（歩・香・桂・銀・金・角・飛の枚数）。詰みの証明に要る持ち駒（証明駒）にも使う
-struct Hand {
-    static constexpr int kKinds = 7;
-    std::uint64_t counts = 0;         ///< 駒の種類ごとに1バイト（歩が下位）
-
-    int count(int kind) const { return static_cast<int>((counts >> (8 * kind)) & 0x7F); }
-    void set(int kind, int count)
-    {
-        counts = (counts & ~(std::uint64_t{0xFF} << (8 * kind))) | (static_cast<std::uint64_t>(count) << (8 * kind));
-    }
-    void add(int kind) { counts += std::uint64_t{1} << (8 * kind); }
-    /// 1枚減らす（持っていなければそのまま）
-    void remove(int kind) { if (count(kind) > 0) counts -= std::uint64_t{1} << (8 * kind); }
-    /// どの種類も other 以上持っている
-    bool covers(Hand other) const
-    {
-        // 種類ごとに最上位ビットを立ててから引くと、足りない種類のビットだけが落ちる（隣の種類から借りない）
-        constexpr std::uint64_t guard = 0x0080808080808080ULL;
-        return (((counts | guard) - other.counts) & guard) == guard;
-    }
-    /// 種類ごとに、other の枚数に足りなければ増やす
-    void raise(Hand other);
-};
+using Hand = TsumeHand;
 
 /// 詰みの結論を引くための局面の見方: 盤（と手番）の鍵と、攻め方の持ち駒
 struct Site {
@@ -233,9 +213,24 @@ public:
     }
     void pop(std::uint64_t key)
     {
-        std::size_t i = static_cast<std::size_t>(key) & kMask;
-        while (m_slots[i].key != key) i = (i + 1) & kMask;
-        m_slots[i] = Slot{};
+        std::size_t hole = static_cast<std::size_t>(key) & kMask;
+        while (m_slots[hole].key != key) {
+            if (m_slots[hole].key == 0) return;
+            hole = (hole + 1) & kMask;
+        }
+        // Backward-shift deletion: 後続プローブ連鎖の距離不変条件を保ち、ハッシュ衝突時の探索漏れを防ぐ
+        std::size_t cur = (hole + 1) & kMask;
+        while (m_slots[cur].key != 0) {
+            const std::size_t ideal = static_cast<std::size_t>(m_slots[cur].key) & kMask;
+            const std::size_t distToHole = (hole - ideal) & kMask;
+            const std::size_t distToCur = (cur - ideal) & kMask;
+            if (distToHole < distToCur) {
+                m_slots[hole] = m_slots[cur];
+                hole = cur;
+            }
+            cur = (cur + 1) & kMask;
+        }
+        m_slots[hole] = Slot{};
     }
     const int* find(std::uint64_t key) const
     {
@@ -346,11 +341,13 @@ public:
 
 private:
     static std::uint64_t estimateKey(std::uint64_t key, int depth);
+    void pruneProofs();
     void pruneRefutations();
 
     HashTable<Verdict> m_verdicts;
     HashTable<std::uint32_t> m_proofHeads;
     std::vector<Proof> m_proofs;
+    std::vector<std::uint64_t> m_proofBoards;
     HashTable<std::uint32_t> m_refutationHeads;
     std::vector<Refutation> m_refutations;
     std::vector<RefutationMeta> m_refutationMeta;

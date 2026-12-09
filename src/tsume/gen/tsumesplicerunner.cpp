@@ -73,16 +73,7 @@ TsumeSpliceRunner::TsumeSpliceRunner(Config config)
 
 void TsumeSpliceRunner::registerExisting(const QString& raw)
 {
-    const auto parsed = TsumeLineIo::parseSfenMovesLine(raw);
-    if (!parsed) return;
-    const QString norm = TsumeRetrogradeOps::normalizeProblemSfen(
-        parsed->sfen, m_config.limits.addRemainingToDefenderHand);
-    if (!norm.isEmpty()) m_seenSfens.insert(norm);
-    if (parsed->hasMoves && m_config.excludeSimilar && !norm.isEmpty()) {
-        for (const QString& key : TsumeLineMetrics::diversityKeys(norm, parsed->pv)) {
-            m_diversityKeys.insert(key);
-        }
-    }
+    m_diversity.registerLine(raw, m_config.limits.addRemainingToDefenderHand, m_config.excludeSimilar);
 }
 
 std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffixes(
@@ -142,22 +133,15 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
                                               QStringList& roundNewLines, bool countAsFinal,
                                               const Callbacks& callbacks)
 {
-    if (sfen != cand.sfen && m_seenSfens.contains(sfen)) {
+    if (sfen != cand.sfen && m_diversity.containsSfen(sfen)) {
         ++m_stats.skippedSimilar;
         return false;
     }
-    QStringList keys;
-    if (m_config.excludeSimilar) {
-        keys = TsumeLineMetrics::diversityKeys(sfen, pv);
-        for (const QString& key : keys) {
-            if (m_diversityKeys.contains(key)) {
-                ++m_stats.skippedSimilar;
-                return false;
-            }
-        }
+    if (m_diversity.isSimilar(sfen, pv, m_config.excludeSimilar)) {
+        ++m_stats.skippedSimilar;
+        return false;
     }
-    m_seenSfens.insert(sfen);
-    for (const QString& key : keys) m_diversityKeys.insert(key);
+    m_diversity.registerAccepted(sfen, pv, m_config.excludeSimilar);
 
     const QString fullLine = sfen + QStringLiteral(" moves ") + pv.join(QLatin1Char(' '));
     roundNewLines.append(fullLine);
@@ -215,18 +199,18 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
             opts.maxTargetMoves = m_config.targetMoves;
         }
         const QList<TsumeExonSplicer::SplicedCandidate> prefixCands =
-            m_index.spliceOntoLine(suf.line, opts, m_rng, &m_seenSfens);
+            m_index.spliceOntoLine(suf.line, opts, m_rng, &m_diversity.seenSfens());
         QList<TsumeExonSplicer::SplicedCandidate> fbaCands;
         if (m_config.enableFbaMultihop) {
             TsumeExonSplicer::Options fbaOpts = opts;
             fbaOpts.maxCandidates = std::max(1, opts.maxCandidates / 5);
-            fbaCands = m_index.spliceFbaTwoHopOntoLine(suf.line, fbaOpts, m_rng, &m_seenSfens);
+            fbaCands = m_index.spliceFbaTwoHopOntoLine(suf.line, fbaOpts, m_rng, &m_diversity.seenSfens());
         }
         QList<TsumeExonSplicer::SplicedCandidate> infixCands;
         if (m_config.enableInfix && m_index.intronCount() > 0) {
             TsumeExonSplicer::Options inOpts = opts;
             inOpts.maxCandidates = std::max(2, opts.maxCandidates / 4);
-            infixCands = m_index.spliceInfixOntoLine(suf.line, inOpts, m_rng, &m_seenSfens);
+            infixCands = m_index.spliceInfixOntoLine(suf.line, inOpts, m_rng, &m_diversity.seenSfens());
         }
         const QList<TsumeExonSplicer::SplicedCandidate> candidates =
             interleaveCandidates(prefixCands, infixCands, fbaCands);
@@ -286,8 +270,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
     m_stats.totalRounds = m_config.iterations;
     m_lastProgressMs = 0;
     m_index.clear();
-    m_seenSfens.clear();
-    m_diversityKeys.clear();
+    m_diversity.clear();
     m_sharedCache.clear();
     m_timer.start();
 

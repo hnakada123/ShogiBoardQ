@@ -22,6 +22,7 @@ class QTabWidget;
 class QCheckBox;
 class QSpinBox;
 class QListWidget;
+class QHBoxLayout;
 class QVBoxLayout;
 class BoardAppearancePreview;
 
@@ -86,6 +87,9 @@ private:
     BoardAppearancePreview* m_preview = nullptr;
     AppearanceState m_opening;  ///< 開いたときの外観（「開いたときの外観に戻す」）
     void createWorkspace(QVBoxLayout* layout);
+    void createPieceGalleryPage();
+    void createComponentGalleryPages();
+    void createPreviewPane(QHBoxLayout* content);
     void createColorPages();
     void createAppearancePage();
     void addSection(const QString& id, QWidget* page, const QString& title);

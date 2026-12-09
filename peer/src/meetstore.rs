@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use libp2p::PeerId;
 use sbq_protocol::meet::{Request, Response, Status};
 
-use crate::addr::SourceKey;
+use crate::addr::{PrefixKey, SourceKey};
 use crate::limits::{TierCounts, TierLimits, TokenBucket};
 
 /// 預かる件数の上限（全体。1件 1 KiB ほどなので、全部で 20 MiB ほど）
@@ -54,25 +54,25 @@ struct Entry {
     one_time: bool,
 }
 
-/// 頻度の記録（1つの段）
+/// 頻度の記録（1つの段。Copy 値型 PrefixKey で 0 アロケーション）
 #[derive(Default)]
 struct Buckets {
-    map: HashMap<Vec<u8>, TokenBucket>,
+    map: HashMap<PrefixKey, TokenBucket>,
 }
 
 impl Buckets {
     /// key の記録（無ければ満杯から始める。上限到達時は満杯まで戻った記録を掃除してから再確認する）
-    fn get(&mut self, key: &[u8], rate: u64, burst: u64, now: Instant) -> Option<&mut TokenBucket> {
-        if !self.map.contains_key(key) {
+    fn get(&mut self, key: PrefixKey, rate: u64, burst: u64, now: Instant) -> Option<&mut TokenBucket> {
+        if !self.map.contains_key(&key) {
             if self.map.len() >= MAX_SOURCES {
                 self.prune(now, rate, burst);
                 if self.map.len() >= MAX_SOURCES {
                     return None;
                 }
             }
-            self.map.insert(key.to_vec(), TokenBucket::full(burst, now));
+            self.map.insert(key, TokenBucket::full(burst, now));
         }
-        self.map.get_mut(key)
+        self.map.get_mut(&key)
     }
 
     /// 満杯まで戻った記録を消す（消しても、次の要求で満杯から始まるので同じ）
@@ -104,7 +104,7 @@ impl MeetStore {
     /// 要求を受け付けてよい頻度か（先にアドレス帯 wide を検証し、枯渇時の source_buckets 枠消費を防ぐ。M9）
     fn allow(&mut self, source: &SourceKey, now: Instant) -> bool {
         let l = REQUEST_LIMITS;
-        let Some(wide) = self.prefix_buckets.get(&source.wide, l.prefix_rate, l.prefix_burst, now) else {
+        let Some(wide) = self.prefix_buckets.get(source.wide, l.prefix_rate, l.prefix_burst, now) else {
             return false;
         };
         wide.refill(now, l.prefix_rate, l.prefix_burst);
@@ -113,7 +113,7 @@ impl MeetStore {
         }
         let Some(strict) = self
             .source_buckets
-            .get(&source.strict, l.source_rate, l.source_burst, now)
+            .get(source.strict, l.source_rate, l.source_burst, now)
         else {
             return false;
         };
@@ -159,7 +159,7 @@ impl MeetStore {
                 // からなら、その接続元の件数も増やさない）
                 let replaced_source = match self.live(&slot, now) {
                     Some(existing) if &existing.owner != peer => return Response::status(Status::Refused),
-                    Some(existing) => Some(existing.source.clone()),
+                    Some(existing) => Some(existing.source),
                     None => None,
                 };
                 let total = self
@@ -190,7 +190,7 @@ impl MeetStore {
                     Entry {
                         blob,
                         owner: *peer,
-                        source: source.clone(),
+                        source: *source,
                         expires,
                         one_time,
                     },
@@ -564,8 +564,8 @@ mod tests {
             let hi = ((subnet >> 8) & 0xff) as u8;
             let lo = (subnet & 0xff) as u8;
             let from = SourceKey {
-                strict: vec![0x24, 0x00, 0x40, 0x50, 0x00, 0x01, hi, lo],
-                wide: vec![0x24, 0x00, 0x40, 0x50, 0x00, 0x01],
+                strict: crate::addr::PrefixKey::from_slice(&[0x24, 0x00, 0x40, 0x50, 0x00, 0x01, hi, lo]),
+                wide: crate::addr::PrefixKey::from_slice(&[0x24, 0x00, 0x40, 0x50, 0x00, 0x01]),
             };
             let _ = store.handle(&peer, &from, get(1), t0);
         }

@@ -13,6 +13,7 @@ EngineMoveValidator::Context EngineMoveValidator::load(const Position& position,
 {
     Context ctx;
     ctx.turn = turn;
+    ctx.moveNumber = position.moveNumber();
     ctx.synced = fmv::Converter::toEnginePosition(ctx.pos, position);
     return ctx;
 }
@@ -22,9 +23,14 @@ EngineMoveValidator::Context EngineMoveValidator::load(const Position& position)
     return load(position, position.sideToMove());
 }
 
+Position EngineMoveValidator::toPosition(const Context& ctx)
+{
+    return fmv::Converter::toPosition(ctx.pos, ctx.turn, ctx.moveNumber);
+}
+
 // ---- 読み込んだ局面への問い合わせ ----
 
-LegalMoveStatus EngineMoveValidator::legalStatus(Context& ctx, const UsiMove& move)
+LegalMoveStatus EngineMoveValidator::legalStatus(const Context& ctx, const UsiMove& move)
 {
     if (!ctx.synced) {
         return LegalMoveStatus(false, false);
@@ -39,33 +45,10 @@ LegalMoveStatus EngineMoveValidator::legalStatus(Context& ctx, const UsiMove& mo
     return fmv::LegalCore::checkMove(ctx.pos, ctx.turn, cm.nonPromote);
 }
 
-LegalMoveStatus EngineMoveValidator::legalStatus(const Context& ctx, const UsiMove& move)
-{
-    if (!ctx.synced) {
-        return LegalMoveStatus(false, false);
-    }
-    Context work = ctx;
-    return legalStatus(work, move);
-}
-
-bool EngineMoveValidator::isLegal(Context& ctx, const UsiMove& move)
-{
-    const LegalMoveStatus status = legalStatus(ctx, move);
-    return move.promote ? status.promotingMoveExists : status.nonPromotingMoveExists;
-}
-
 bool EngineMoveValidator::isLegal(const Context& ctx, const UsiMove& move)
 {
     const LegalMoveStatus status = legalStatus(ctx, move);
     return move.promote ? status.promotingMoveExists : status.nonPromotingMoveExists;
-}
-
-int EngineMoveValidator::legalMoveCount(Context& ctx)
-{
-    if (!ctx.synced) {
-        return 0;
-    }
-    return fmv::LegalCore::countLegalMoves(ctx.pos, ctx.turn);
 }
 
 int EngineMoveValidator::legalMoveCount(const Context& ctx)
@@ -73,11 +56,10 @@ int EngineMoveValidator::legalMoveCount(const Context& ctx)
     if (!ctx.synced) {
         return 0;
     }
-    Context work = ctx;
-    return legalMoveCount(work);
+    return fmv::LegalCore::countLegalMoves(ctx.pos, ctx.turn);
 }
 
-QList<UsiMove> EngineMoveValidator::legalMoves(Context& ctx)
+QList<UsiMove> EngineMoveValidator::legalMoves(const Context& ctx)
 {
     QList<UsiMove> out;
     if (!ctx.synced) {
@@ -90,15 +72,6 @@ QList<UsiMove> EngineMoveValidator::legalMoves(Context& ctx)
         out.append(fmv::Converter::toUsiMove(list.moves[static_cast<std::size_t>(i)]));
     }
     return out;
-}
-
-QList<UsiMove> EngineMoveValidator::legalMoves(const Context& ctx)
-{
-    if (!ctx.synced) {
-        return {};
-    }
-    Context work = ctx;
-    return legalMoves(work);
 }
 
 QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Context& ctx)
@@ -155,9 +128,9 @@ int EngineMoveValidator::checkCount(const Context& ctx, Turn side)
     return fmv::LegalCore::countChecksToKing(ctx.pos, side);
 }
 
-bool EngineMoveValidator::applyIfLegal(Context& ctx, Position& position, const UsiMove& move)
+bool EngineMoveValidator::applyIfLegal(Context& ctx, const UsiMove& move)
 {
-    if (!ctx.synced || ctx.turn != position.sideToMove()) {
+    if (!ctx.synced) {
         return false;
     }
     fmv::ConvertedMove cm;
@@ -172,11 +145,10 @@ bool EngineMoveValidator::applyIfLegal(Context& ctx, Position& position, const U
     if (!fmv::LegalCore::tryApplyLegalMove(ctx.pos, ctx.turn, selected, undo)) {
         return false;
     }
-    if (!position.apply(move)) {
-        fmv::LegalCore::undoAppliedMove(ctx.pos, ctx.turn, undo);
-        return false;
-    }
     ctx.turn = opponent(ctx.turn);
+    if (ctx.moveNumber < Position::kMaxMoveNumber) {
+        ++ctx.moveNumber;
+    }
     return true;
 }
 
@@ -184,14 +156,12 @@ bool EngineMoveValidator::applyIfLegal(Context& ctx, Position& position, const U
 
 LegalMoveStatus EngineMoveValidator::legalStatus(const Position& position, Turn turn, const UsiMove& move)
 {
-    Context ctx = load(position, turn);
-    return legalStatus(ctx, move);
+    return legalStatus(load(position, turn), move);
 }
 
 QList<UsiMove> EngineMoveValidator::legalMoves(const Position& position, Turn turn)
 {
-    Context ctx = load(position, turn);
-    return legalMoves(ctx);
+    return legalMoves(load(position, turn));
 }
 
 QList<UsiMove> EngineMoveValidator::pseudoLegalMoves(const Position& position, Turn turn)
@@ -206,8 +176,11 @@ bool EngineMoveValidator::isInCheck(const Position& position, Turn turn)
 
 bool EngineMoveValidator::applyIfLegal(Position& position, const UsiMove& move)
 {
-    Context ctx = load(position);
-    return applyIfLegal(ctx, position, move);
+    const Context ctx = load(position);
+    if (!isLegal(ctx, move)) {
+        return false;
+    }
+    return position.apply(move);
 }
 
 #ifdef SHOGIBOARDQ_TESTING

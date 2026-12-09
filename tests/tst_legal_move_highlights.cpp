@@ -3,6 +3,7 @@
 #include <QTemporaryDir>
 
 #include "appsettings.h"
+#include "boardcoordinates.h"
 #include "boardinputroute.h"
 #include "boardinteractioncontroller.h"
 #include "settingscommon.h"
@@ -24,8 +25,8 @@ class TestLegalMoveHighlights : public QObject
         QList<QPoint> cycled;
         bool acceptsInput() const override { return accepting; }
         bool isEditing() const override { return editing; }
-        void submit(const QPoint&, const QPoint&) override {}
-        void cycle(const QPoint& square) override { cycled.append(square); }
+        void submit(const BoardLocation&, const BoardLocation&) override {}
+        void cycle(BoardSquare square) override { cycled.append(QPoint(square.file, square.rank)); }
     };
 
     struct BoardUi {
@@ -52,15 +53,20 @@ class TestLegalMoveHighlights : public QObject
 
         QList<QPoint> destinations() const
         {
-            return view.highlighting()->highlights(BoardHighlightLayer::LegalDestinations);
+            QList<QPoint> result;
+            for (const BoardLocation& loc : view.highlighting()->highlights(BoardHighlightLayer::LegalDestinations)) {
+                result.append(BoardCoordinates::squareFromLocation(loc));
+            }
+            return result;
         }
 
         void click(const QPoint& square, Qt::MouseButton button = Qt::LeftButton)
         {
+            const BoardLocation target = BoardCoordinates::locationFromSquare(square);
             // 実際の盤・駒台のヒットテストを通してクリックする（反転にも対応）。
             for (int y = 0; y < view.height(); y += 4) {
                 for (int x = 0; x < view.width(); x += 4) {
-                    if (view.clickedSquare(QPoint(x, y)) == square) {
+                    if (view.locationAt(QPoint(x, y)) == target) {
                         QTest::mouseClick(&view, button, Qt::NoModifier, QPoint(x, y));
                         return;
                     }
@@ -175,7 +181,7 @@ private slots:
     void toggleAndCancel()
     {
         BoardUi ui(SfenUtils::hirateSfen());
-        ui.controller->showMoveHighlights(QPoint(3, 3), QPoint(3, 4));
+        ui.controller->showMoveHighlights(BoardLocation::board(3, 3), BoardLocation::board(3, 4));
         ui.click(QPoint(7, 7));
         QCOMPARE(ui.destinations().size(), 1);
         ui.controller->setLegalMovesVisible(false);
@@ -188,8 +194,10 @@ private slots:
         QVERIFY(ui.destinations().isEmpty());
         // 直前手のハイライトは残す
         QVERIFY(ui.view.highlighting()->highlights(BoardHighlightLayer::Selection).isEmpty());
-        QCOMPARE(ui.view.highlighting()->highlights(BoardHighlightLayer::LastMoveFrom), QList<QPoint>{QPoint(3, 3)});
-        QCOMPARE(ui.view.highlighting()->highlights(BoardHighlightLayer::LastMoveTo), QList<QPoint>{QPoint(3, 4)});
+        QCOMPARE(ui.view.highlighting()->highlights(BoardHighlightLayer::LastMoveFrom),
+                 QList<BoardLocation>{BoardLocation::board(3, 3)});
+        QCOMPARE(ui.view.highlighting()->highlights(BoardHighlightLayer::LastMoveTo),
+                 QList<BoardLocation>{BoardLocation::board(3, 4)});
         ui.click(QPoint(7, 7));
         ui.click(QPoint(5, 5), Qt::RightButton);
         QVERIFY(ui.destinations().isEmpty());
@@ -209,7 +217,7 @@ private slots:
         ui.click(QPoint(7, 7));
         QCOMPARE(ui.destinations().size(), 1);
         if (operation == "applied" || operation == "rejected")
-            ui.controller->onMoveApplied(QPoint(7, 7), QPoint(7, 6), operation == "applied");
+            ui.controller->onMoveApplied(BoardLocation::board(7, 7), BoardLocation::board(7, 6), operation == "applied");
         else if (operation == "clear") ui.controller->clearAllHighlights();
         else if (operation == "reset") ui.gc.board()->setSfen(SfenUtils::hirateSfen());
         else if (operation == "turn") ui.gc.board()->setCurrentPlayer(Turn::White);

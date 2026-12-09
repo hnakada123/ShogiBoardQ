@@ -49,21 +49,21 @@ struct PrefixExon {
     int netAttackDelta = 0;        ///< 左掃引時の攻方総駒数増減（<= 0 ならゼロロス・エクソン）
     int sacrifices = 0;            ///< この前半エクソン内の捨て駒回数
     bool mirrored = false;         ///< 元ドナーの左右鏡像反転から抽出したか
-    std::string kmer3x3King;       ///< 終了時点の「玉座標＋玉中心 3x3」局所キー
+    std::uint64_t kmer3x3King = 0; ///< 終了時点の「玉座標＋玉中心 3x3」52bit 局所キー
     QString donorLineage;          ///< ドナー作品の末尾8手系統キー
     std::vector<PrefixStep> steps; ///< 前半手順のステップ列
 };
 
 /// 索引化されるコンパクト中割りイントロン（CFG 中間埋め込み用）
 struct IntronExon {
-    int plies = 0;                 ///< 偶数手数（2, 4, 6, 8）
-    int netAttackDelta = 0;        ///< 左掃引時の攻方総駒数増減（<= 1）
-    int kingDr = 0;                ///< endKingRow - startKingRow（-1..+1）
-    int kingDc = 0;                ///< endKingCol - startKingCol（-1..+1）
-    bool mirrored = false;         ///< 左右鏡像ドナーから抽出したか
-    std::string endKmer3x3King;    ///< 終了時点の 3x3+玉座標キー
-    QString donorLineage;          ///< ドナー作品の末尾8手系統キー
-    std::vector<PrefixStep> steps; ///< 中割り手順のステップ列
+    int plies = 0;                     ///< 偶数手数（2, 4, 6, 8）
+    int netAttackDelta = 0;            ///< 左掃引時の攻方総駒数増減（<= 1）
+    int kingDr = 0;                    ///< endKingRow - startKingRow（-1..+1）
+    int kingDc = 0;                    ///< endKingCol - startKingCol（-1..+1）
+    bool mirrored = false;             ///< 左右鏡像ドナーから抽出したか
+    std::uint64_t endKmer3x3King = 0;  ///< 終了時点の 3x3+玉座標 52bit キー
+    QString donorLineage;              ///< ドナー作品の末尾8手系統キー
+    std::vector<PrefixStep> steps;     ///< 中割り手順のステップ列
 };
 
 /// スプライス設定
@@ -94,8 +94,8 @@ struct SplicedCandidate {
     QStringList expectedPrefix;                    ///< 検証済みの先頭 prefixPlies 手（USI）
 };
 
-/// 後手玉の座標と玉周囲 3x3 マスの局所パターン（De Bruijn 3x3+king k-mer）を返す
-std::string kmer3x3WithKing(const shogi::Position& pos);
+/// 後手玉の座標と玉周囲 3x3 マスの局所パターン（52bit パック済み De Bruijn 3x3+king k-mer、玉不在時は 0）
+std::uint64_t kmer3x3WithKing(const shogi::Position& pos);
 
 /// 末尾8手（最終手除く）を詰め上がり玉座標基準＋左右反転で正規化した系統キーを返す
 QString lineageKeyTail8FromKing(int terminalKingSq, const QStringList& pv);
@@ -161,11 +161,11 @@ private:
     int m_donorCount = 0;
     int m_zeroLossExonCount = 0;
     std::vector<PrefixExon> m_exons;
-    std::unordered_map<std::string, std::vector<std::size_t>> m_byKmer3x3;
+    std::unordered_map<std::uint64_t, std::vector<std::size_t>> m_byKmer3x3;
     std::unordered_map<std::uint64_t, std::vector<std::size_t>> m_byWideKey;
     std::unordered_set<std::string> m_seenExonSigs;
     std::vector<IntronExon> m_introns;
-    std::unordered_map<std::string, std::vector<std::size_t>> m_byIntronEndKmer;
+    std::unordered_map<std::uint64_t, std::vector<std::size_t>> m_byIntronEndKmer;
     std::unordered_set<std::string> m_seenIntronSigs;
 };
 

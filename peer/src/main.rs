@@ -10,13 +10,15 @@ use sbq_peer_sandbox as sandbox;
 
 mod addr;
 mod behaviours;
+mod core;
 mod game;
 mod ipc;
+mod ipc_types_generated;
 mod limits;
 mod listen;
 mod meet;
 mod meetstore;
-mod node;
+mod player;
 mod service;
 mod swarm;
 mod wire;
@@ -46,7 +48,7 @@ fn run_ipc(initial_ppid: i32, no_loopback: bool) -> ExitCode {
     let Some(runtime) = runtime() else {
         return ExitCode::from(1);
     };
-    let code = runtime.block_on(node::run(report));
+    let code = runtime.block_on(player::run(report));
     // stdin_task のブロッキング読み取りが開いたままでもハングせず安全にランタイムを閉じる
     runtime.shutdown_timeout(Duration::from_millis(50));
     code

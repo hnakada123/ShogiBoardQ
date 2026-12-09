@@ -8,8 +8,6 @@
 //!
 //! macOS: Linux と同じく、標準入力を読む前に通信プロセスが自分で掛ける（サンドボックス Seatbelt。プロセス全体に効く）。
 
-use serde_json::{json, Value};
-
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -28,17 +26,6 @@ pub struct SandboxReport {
     pub os: &'static str,
     pub mechanisms: Vec<&'static str>,
     pub landlock_abi: i32,
-}
-
-impl SandboxReport {
-    pub fn to_json(&self) -> Value {
-        json!({
-            "applied": self.applied,
-            "os": self.os,
-            "mechanisms": self.mechanisms,
-            "landlockAbi": self.landlock_abi,
-        })
-    }
 }
 
 /// 起動した側の PID（`--parent-pid <pid>`）を引数から取り除いて読む（引数のどこに置いてもよい）。無ければ None。

@@ -121,7 +121,7 @@ static Ki2Written appendKi2Moves(const QList<KifuBranchNode*>& nodes, const QStr
             if (!inlineEnding) continue;
             // 終局手は「まで…」の結果行で表す（KI2 では指し手として書かない）
             out << buildEndingLine(node->ply() - 1, node->terminalType(), node->terminalSide(), handicapNames,
-                                   node->record().terminalText);
+                                   node->terminalText());
         } else {
             written.lastMovePly = node->ply();
             if (!hasNote && !lastMoveHadNote) {
@@ -167,23 +167,17 @@ QStringList Ki2Exporter::exportLines(const KifuBranchTree& recordTree, const Kif
     if (terminal) {
         // 未終局の「までN手」を未知の終局として読む実装があるため、結果は終局したときだけ書く。
         out << buildEndingLine(written.lastMovePly, terminal->terminalType(), terminal->terminalSide(), handicapNames,
-                               terminal->record().terminalText);
+                               terminal->terminalText());
         appendKifBookmarks(terminal->bookmark(), out);
         appendKifComments(terminal->comment(), out);
     }
 
     // 4) 変化（lineIndex = 0 は本譜なので 1 から）。分岐点より前の手は局面を進めるだけ
-    if (!recordTree.isEmpty()) {
-        const QList<BranchLine> lines = recordTree.allLines();
-        for (qsizetype lineIdx = 1; lineIdx < lines.size(); ++lineIdx) {
-            const BranchLine& line = lines.at(lineIdx);
-            out << QString();
-            out << QStringLiteral("変化：%1手").arg(line.branchPly);
-            const QList<KifuBranchNode*> nodes = line.nodesFrom(line.branchPly);
+    KifuExportCommon::appendVariationBlocks(
+        recordTree, out, [&ctx, handicapNames, &out](const BranchLine& line, const QList<KifuBranchNode*>& nodes) {
             appendKi2Moves(nodes, ki2MoveTexts(nodes, replayAtBranch(line, ctx.startSfen), line.branchPly),
                            line.branchPly, true, handicapNames, out);
-        }
-    }
+        });
 
     qCDebug(lcKifu).noquote() << "toKi2Lines: generated" << out.size() << "lines," << written.lastMovePly
                               << "moves";

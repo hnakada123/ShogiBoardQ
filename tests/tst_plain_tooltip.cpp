@@ -96,7 +96,7 @@ private slots:
     {
         KifuBranchTree tree;
         tree.setRootSfen(SfenUtils::hirateSfen());
-        TestTree::record(tree.root()).comment = kExternal;
+        TestTree::setComment(tree.root(), kExternal);
         KifuRecordListModel rows(&tree);
         rows.setPath(tree.mainLine());
         QCOMPARE(shownText(rows.data(rows.index(0, KifuRecordListModel::CommentColumn), Qt::ToolTipRole).toString()),

@@ -46,8 +46,8 @@ void UsiModelBinding::onThinkingRow(const ThinkingInfoRow& row)
     // 読み筋のない行（詰み探索の途中や、停止時の time・nodes だけの行）は表に出さない。
     // 検討の表では multipv 1 扱いになり、最善手の行を空の読み筋で上書きしてしまう
     if (!row.pv.isDisplayable()) return;
-    if (m_thinking) m_thinking->prependRow(row, kMaxThinkingRows);
-    if (m_consideration) m_consideration->updateByMultipv(row, m_considerationMaxMultiPV);
+    if (m_thinking) m_thinking->enqueuePrependRow(row, kMaxThinkingRows);
+    if (m_consideration) m_consideration->enqueueMultipvUpdate(row, m_considerationMaxMultiPV);
 }
 
 void UsiModelBinding::onThinkingCleared()
@@ -57,12 +57,12 @@ void UsiModelBinding::onThinkingCleared()
 
 void UsiModelBinding::onSearchStatus(const EngineSearchStatus& status)
 {
-    if (m_commLog) m_commLog->updateStatus(status);
+    if (m_commLog) m_commLog->enqueueStatusUpdate(status);
 }
 
 void UsiModelBinding::appendLog(const QString& mark, const QString& text)
 {
-    if (m_commLog) m_commLog->appendLogLine(mark + QLatin1Char(' ') + m_engineTag + QStringLiteral(": ") + text);
+    if (m_commLog) m_commLog->enqueueLogLine(mark + QLatin1Char(' ') + m_engineTag + QStringLiteral(": ") + text);
 }
 
 void UsiModelBinding::onCommandSent(const QString& command)
@@ -82,6 +82,9 @@ void UsiModelBinding::onStderrReceived(const QString& line)
 
 void UsiModelBinding::onBestMove(const UsiBestMove& result)
 {
+    if (m_thinking) m_thinking->flushPending();
+    if (m_consideration) m_consideration->flushPending();
+    if (m_commLog) m_commLog->flushPending();
     if (!m_commLog || result.pondering) return;
     // 予想手（相手の手の予想）を、指した後の局面の表記で出す
     QString prediction;

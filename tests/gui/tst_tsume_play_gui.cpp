@@ -118,10 +118,11 @@ class TestTsumePlayGui : public QObject
 
     QRect squareRect(ShogiView* view, const QPoint& square) const
     {
+        const BoardLocation target = BoardCoordinates::locationFromSquare(square);
         QRect rect;
         for (int y = 0; y < view->height(); y += 4) {
             for (int x = 0; x < view->width(); x += 4) {
-                if (view->clickedSquare({x, y}) == square) rect |= QRect(x, y, 1, 1);
+                if (view->locationAt({x, y}) == target) rect |= QRect(x, y, 1, 1);
             }
         }
         return rect;
@@ -134,12 +135,12 @@ class TestTsumePlayGui : public QObject
         const auto parsed = UsiMove::parse(move);
         QVERIFY(parsed);
         // 描画のマス矩形は盤の原点相対。入力変換を使って駒台も含む実座標を探す。
-        for (const QPoint square : {BoardCoordinates::fromSquare(*parsed, mover),
-                                    BoardCoordinates::toSquare(*parsed)}) {
+        for (const BoardLocation& target : {BoardCoordinates::fromLocation(*parsed, mover),
+                                            BoardCoordinates::toLocation(*parsed)}) {
             QPoint pixel(-1, -1);
             for (int y = 0; y < view->height() && pixel.x() < 0; y += 4) {
                 for (int x = 0; x < view->width(); x += 4) {
-                    if (view->clickedSquare({x, y}) == square) { pixel = {x, y}; break; }
+                    if (view->locationAt({x, y}) == target) { pixel = {x, y}; break; }
                 }
             }
             QVERIFY(pixel.x() >= 0);
@@ -1315,7 +1316,13 @@ private slots:
         auto* status = window.findChild<QLabel*>(QStringLiteral("tsumeStatus"));
         auto* hint = window.findChild<QPushButton*>(QStringLiteral("tsumeHint"));
         auto* clear = window.findChild<QPushButton*>(QStringLiteral("tsumeHintClear"));
-        const auto glowing = [view] { return view->highlighting()->highlights(BoardHighlightLayer::Hint); };
+        const auto glowing = [view] {
+            QList<QPoint> result;
+            for (const BoardLocation& loc : view->highlighting()->highlights(BoardHighlightLayer::Hint)) {
+                result.append(BoardCoordinates::squareFromLocation(loc));
+            }
+            return result;
+        };
         QTRY_COMPARE(session->state(), TsumeGameSession::State::Ready);
         QVERIFY(hint->isVisible() && hint->isEnabled() && !clear->isVisible());
         QTest::qWait(50);
@@ -1329,7 +1336,7 @@ private slots:
         QVERIFY2(status->text().contains(QStringLiteral("ヒント: 光っている駒を動かします")), qPrintable(status->text()));
         // 光っている間は明るさを往復させるが、描き直すのは光っているマスだけ
         view->installEventFilter(this);
-        const QRect hintSquare = view->fieldRect(QPoint(3, 3));
+        const QRect hintSquare = view->locationRect(BoardLocation::board(3, 3));
         largestBoardRepaint = 0;
         trackBoardRepaint = true;
         QTest::qWait(400);

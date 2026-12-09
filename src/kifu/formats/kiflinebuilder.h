@@ -71,6 +71,19 @@ public:
      */
     bool addMove(const UsiMove& move, const RecordTime& time = zeroTime(), const KifMoveText::Notes& notes = {},
                  const WrittenMove& written = {}, Position::DropRule rule = Position::DropRule::Lenient);
+    /// tryAddMove の結果（適用済 / 警告の上で手順打切り / キャンセルまたは厳密失敗で即時中断）
+    enum class MoveApplyOutcome {
+        Applied,
+        Rejected,
+        Aborted,
+    };
+
+    /// addMove + キャンセル判定 + rejectMove + stop + warnIrregularity を 1 箇所で行う共通ヘルパ
+    MoveApplyOutcome tryAddMove(ParseReport& report, const QString& format, const UsiMove& move,
+                                const RecordTime& time = zeroTime(), const KifMoveText::Notes& notes = {},
+                                const WrittenMove& written = {},
+                                Position::DropRule rule = Position::DropRule::Lenient);
+
     /// 直前の addMove で指せなかった理由（"Source square is empty: 7g7e" など）
     const QString& lastError() const { return m_lastError; }
     /// 指せなかった手の警告（"KIF: Cannot restore move 3: Source square is empty: 7g7e"。全形式で同じ文面）

@@ -15,14 +15,17 @@
 #include <QPushButton>
 #include <QDir>
 #include <QFileDialog>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <utility>
-
 
 namespace {
 
 /// 値の入力欄の最大の幅（広いダイアログで入力欄だけが横に伸びすぎない）
 constexpr int kNumberEditorMaxWidth = 260;
+
+/// テキスト入力の連続打鍵をまとめるデバウンス時間（ミリ秒）
+constexpr int kTextDebounceMs = 60;
 
 /// 押すと入る・切れるボタン（USI の button 型）。:checked の見た目切替は AppTheme 側で行う
 class OptionToggleButton : public QPushButton
@@ -69,13 +72,22 @@ private:
 EngineSettingsOptionHandler::EngineSettingsOptionHandler(QWidget* parentWidget, QObject* parent)
     : QObject(parent)
     , m_parentWidget(parentWidget)
+    , m_textChangeTimer(new QTimer(this))
 {
+    m_textChangeTimer->setSingleShot(true);
+    m_textChangeTimer->setInterval(kTextDebounceMs);
+    connect(m_textChangeTimer, &QTimer::timeout, this, &EngineSettingsOptionHandler::onPendingTextChangeTimeout);
 }
 
 // 選択したエンジンの保存したオプションを読み込む。
 void EngineSettingsOptionHandler::readEngineOptions()
 {
     m_optionList = EngineProfileStore::loadOptions(m_engineName);
+    m_nameToIndex.clear();
+    m_nameToIndex.reserve(m_optionList.size());
+    for (qsizetype i = 0; i < m_optionList.size(); ++i) {
+        m_nameToIndex.insert(m_optionList.at(i).name, i);
+    }
 }
 
 // オプションウィジェットを生成してレイアウトに追加する。
@@ -89,24 +101,19 @@ void EngineSettingsOptionHandler::buildOptionWidgets(QVBoxLayout* layout)
         categoryIndexes[EngineOptionDescriptions::category(m_engineName, option.name)].append(i);
     }
 
-    // 入力欄・行・開いたときの値は m_optionList と同じ並びで持つ
-    m_editors.clear();
-    m_editors.resize(m_optionList.size());
-    m_rows.clear();
-    m_rows.resize(m_optionList.size());
-    m_originalValues.clear();
-    m_originalValues.resize(m_optionList.size());
-    m_origins.clear();
-    m_origins.resize(m_optionList.size());
+    m_entries.clear();
+    m_entries.resize(m_optionList.size());
     m_groups.clear();
     m_editorIndexes.clear();
     m_spinBoxes.clear();
+    m_textChangeTimer->stop();
 
     const QList<EngineOptionCategory> categoryOrder = EngineOptionDescriptions::allCategories();
     for (const EngineOptionCategory category : categoryOrder) {
         const QList<qsizetype> indexes = categoryIndexes.value(category);
         if (indexes.isEmpty()) continue;
 
+        const qsizetype groupIndex = m_groups.size();
         CategoryGroup group;
         group.box = new CollapsibleGroupBox(EngineOptionDescriptions::categoryDisplayName(category), m_parentWidget);
         group.indexes = indexes;
@@ -116,9 +123,11 @@ void EngineSettingsOptionHandler::buildOptionWidgets(QVBoxLayout* layout)
         for (const qsizetype index : indexes) {
             const EngineOption& option = m_optionList.at(index);
             auto* row = new EngineOptionRow(option.name, m_parentWidget);
-            m_editors[index] = createEditor(option, row);
-            m_rows[index] = row;
-            m_originalValues[index] = m_editors.at(index).value ? m_editors.at(index).value() : option.currentValue;
+            OptionEntry& entry = m_entries[index];
+            entry.editor = createEditor(index, option, row);
+            entry.row = row;
+            entry.originalValue = entry.editor.value ? entry.editor.value() : option.currentValue;
+            entry.groupIndex = groupIndex;
             group.box->contentLayout()->addWidget(row);
             connect(row, &EngineOptionRow::revertRequested, this, &EngineSettingsOptionHandler::onRevertRequested);
         }
@@ -131,16 +140,17 @@ void EngineSettingsOptionHandler::buildOptionWidgets(QVBoxLayout* layout)
 // 入力欄
 // ============================================================
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createEditor(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createEditor(qsizetype index,
+                                                                                    const EngineOption& option,
                                                                                     EngineOptionRow* row)
 {
     row->setDescription(EngineOptionDescriptions::description(m_engineName, option.name));
     if (option.type == EngineOption::kTypeFilename || option.type == EngineOption::kTypeString)
-        return createTextBox(option, row);
-    if (option.type == EngineOption::kTypeSpin) return createSpinBox(option, row);
-    if (option.type == EngineOption::kTypeCheck) return createCheckBox(option, row);
-    if (option.type == EngineOption::kTypeButton) return createButton(option, row);
-    if (option.type == EngineOption::kTypeCombo) return createComboBox(option, row);
+        return createTextBox(index, option, row);
+    if (option.type == EngineOption::kTypeSpin) return createSpinBox(index, option, row);
+    if (option.type == EngineOption::kTypeCheck) return createCheckBox(index, option, row);
+    if (option.type == EngineOption::kTypeButton) return createButton(index, option, row);
+    if (option.type == EngineOption::kTypeCombo) return createComboBox(index, option, row);
     row->setTitle(option.name);
     return {};
 }
@@ -150,7 +160,8 @@ void EngineSettingsOptionHandler::watchEditor(QObject* editor, qsizetype index)
     m_editorIndexes.insert(editor, index);
 }
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTextBox(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTextBox(qsizetype index,
+                                                                                     const EngineOption& option,
                                                                                      EngineOptionRow* row)
 {
     QLabel* name = row->setTitle(option.name);
@@ -162,8 +173,8 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTex
     lineEdit->setAccessibleName(option.name);
     name->setBuddy(lineEdit);
     row->addEditor(lineEdit);
-    watchEditor(lineEdit, indexOf(option.name));
-    connect(lineEdit, &QLineEdit::textChanged, this, &EngineSettingsOptionHandler::onEditorChanged);
+    watchEditor(lineEdit, index);
+    connect(lineEdit, &QLineEdit::textChanged, this, &EngineSettingsOptionHandler::onTextEditorChanged);
 
     // filename 型またはオプション名に "Dir"・"File"・"Log"・"Path" を含むときは、
     // 自動化 API からの書き換えを禁止し、ファイル・フォルダ選択ボタンを出す
@@ -184,7 +195,8 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTex
     return {std::bind(&QLineEdit::setText, lineEdit, std::placeholders::_1), std::bind(&QLineEdit::text, lineEdit)};
 }
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createSpinBox(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createSpinBox(qsizetype index,
+                                                                                     const EngineOption& option,
                                                                                      EngineOptionRow* row)
 {
     QLabel* name = row->setTitle(option.name);
@@ -218,14 +230,15 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createSpi
     }
     row->addEditor(field);
     m_spinBoxes.insert(option.name, spinBox);
-    watchEditor(spinBox, indexOf(option.name));
+    watchEditor(spinBox, index);
     connect(spinBox, &LongLongSpinBox::valueChanged, this, &EngineSettingsOptionHandler::onEditorChanged);
 
     return {[spinBox](const QString& value) { spinBox->setSpinBoxValue(value.toLongLong()); },
             [spinBox] { return QString::number(spinBox->value()); }};
 }
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createCheckBox(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createCheckBox(qsizetype index,
+                                                                                      const EngineOption& option,
                                                                                       EngineOptionRow* row)
 {
     row->setTitle(option.name);
@@ -235,13 +248,14 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createChe
     checkBox->setObjectName(option.name);
     checkBox->setAccessibleName(option.name);
     row->addEditor(checkBox);
-    watchEditor(checkBox, indexOf(option.name));
+    watchEditor(checkBox, index);
     connect(checkBox, &QCheckBox::toggled, this, &EngineSettingsOptionHandler::onEditorChanged);
     return {[checkBox](const QString& value) { checkBox->setChecked(value == QLatin1String("true")); },
             [checkBox] { return checkBox->isChecked() ? QStringLiteral("true") : QStringLiteral("false"); }};
 }
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createButton(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createButton(qsizetype index,
+                                                                                    const EngineOption& option,
                                                                                     EngineOptionRow* row)
 {
     row->setTitle(option.name);
@@ -249,13 +263,14 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createBut
     button->setChecked(option.currentValue == QLatin1String("on"));
     button->setObjectName(option.name);
     row->addEditor(button);
-    watchEditor(button, indexOf(option.name));
+    watchEditor(button, index);
     connect(button, &QPushButton::toggled, this, &EngineSettingsOptionHandler::onEditorChanged);
     return {[button](const QString& value) { button->setChecked(value == QLatin1String("on")); },
             [button] { return button->isChecked() ? QStringLiteral("on") : QString(); }};
 }
 
-EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createComboBox(const EngineOption& option,
+EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createComboBox(qsizetype index,
+                                                                                      const EngineOption& option,
                                                                                       EngineOptionRow* row)
 {
     QLabel* name = row->setTitle(option.name);
@@ -273,11 +288,11 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createCom
     comboBox->setAccessibleName(option.name);
     name->setBuddy(comboBox);
     row->addEditor(comboBox);
-    watchEditor(comboBox, indexOf(option.name));
+    watchEditor(comboBox, index);
     connect(comboBox, &QComboBox::currentIndexChanged, this, &EngineSettingsOptionHandler::onEditorChanged);
     return {[comboBox](const QString& value) {
-                const int index = comboBox->findText(value);
-                if (index != -1) comboBox->setCurrentIndex(index);
+                const int found = comboBox->findText(value);
+                if (found != -1) comboBox->setCurrentIndex(found);
             },
             std::bind(&QComboBox::currentText, comboBox)};
 }
@@ -298,10 +313,7 @@ QHash<QString, qint64> EngineSettingsOptionHandler::currentSpinValues() const
 
 qsizetype EngineSettingsOptionHandler::indexOf(const QString& optionName) const
 {
-    for (qsizetype i = 0; i < m_optionList.size(); ++i) {
-        if (m_optionList.at(i).name == optionName) return i;
-    }
-    return -1;
+    return m_nameToIndex.value(optionName, -1);
 }
 
 QString EngineSettingsOptionHandler::displayValue(qsizetype index, const QString& value) const
@@ -319,13 +331,14 @@ QString EngineSettingsOptionHandler::displayValue(qsizetype index, const QString
 
 void EngineSettingsOptionHandler::setValues(const QHash<qsizetype, QString>& values, ChangeOrigin origin)
 {
+    m_textChangeTimer->stop();
     m_suppressChangeSignal = true;
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
-        const OptionEditor& editor = m_editors.at(it.key());
-        if (!editor.setValue || !editor.value) continue;
-        if (editor.value() == it.value()) continue;   // 値の変わらない項目の変わった理由は替えない
-        editor.setValue(it.value());
-        m_origins[it.key()] = origin;
+        OptionEntry& entry = m_entries[it.key()];
+        if (!entry.editor.setValue || !entry.editor.value) continue;
+        if (entry.editor.value() == it.value()) continue;   // 値の変わらない項目の変わった理由は替えない
+        entry.editor.setValue(it.value());
+        entry.origin = origin;
     }
     m_suppressChangeSignal = false;
     refreshChangeMarks();
@@ -335,9 +348,10 @@ void EngineSettingsOptionHandler::setValues(const QHash<qsizetype, QString>& val
 void EngineSettingsOptionHandler::applyOptionValues(const QHash<QString, QString>& values, ChangeOrigin origin)
 {
     QHash<qsizetype, QString> byIndex;
+    byIndex.reserve(values.size());
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         const qsizetype index = indexOf(it.key());
-        if (index >= 0 && index < m_editors.size()) byIndex.insert(index, it.value());
+        if (index >= 0 && index < m_entries.size()) byIndex.insert(index, it.value());
     }
     setValues(byIndex, origin);
 }
@@ -346,7 +360,8 @@ void EngineSettingsOptionHandler::applyOptionValues(const QHash<QString, QString
 void EngineSettingsOptionHandler::restoreDefaultOptions()
 {
     QHash<qsizetype, QString> values;
-    for (qsizetype i = 0; i < m_optionList.size() && i < m_editors.size(); ++i) {
+    values.reserve(m_optionList.size());
+    for (qsizetype i = 0; i < m_optionList.size() && i < m_entries.size(); ++i) {
         values.insert(i, m_optionList.at(i).defaultValue);
     }
     setValues(values, ChangeOrigin::Defaults);
@@ -355,49 +370,79 @@ void EngineSettingsOptionHandler::restoreDefaultOptions()
 void EngineSettingsOptionHandler::revertOption(const QString& optionName)
 {
     const qsizetype index = indexOf(optionName);
-    if (index < 0 || index >= m_originalValues.size()) return;
-    setValues({{index, m_originalValues.at(index)}}, ChangeOrigin::None);
+    if (index < 0 || index >= m_entries.size()) return;
+    setValues({{index, m_entries.at(index).originalValue}}, ChangeOrigin::None);
 }
 
 void EngineSettingsOptionHandler::revertAllOptions()
 {
     QHash<qsizetype, QString> values;
-    for (qsizetype i = 0; i < m_originalValues.size(); ++i) values.insert(i, m_originalValues.at(i));
+    values.reserve(m_entries.size());
+    for (qsizetype i = 0; i < m_entries.size(); ++i) values.insert(i, m_entries.at(i).originalValue);
     setValues(values, ChangeOrigin::None);
 }
 
 QList<EngineSettingsOptionHandler::OptionChange> EngineSettingsOptionHandler::changes() const
 {
     QList<OptionChange> list;
-    for (qsizetype i = 0; i < m_rows.size(); ++i) {
-        if (!m_rows.at(i) || !m_editors.at(i).value) continue;
-        const QString current = m_editors.at(i).value();
-        if (current == m_originalValues.at(i)) continue;
-        list.append({m_optionList.at(i).name, displayValue(i, m_originalValues.at(i)), displayValue(i, current),
-                     m_origins.at(i) == ChangeOrigin::None ? ChangeOrigin::Manual : m_origins.at(i)});
+    for (qsizetype i = 0; i < m_entries.size(); ++i) {
+        const OptionEntry& entry = m_entries.at(i);
+        if (!entry.row || !entry.editor.value) continue;
+        const QString current = entry.editor.value();
+        if (current == entry.originalValue) continue;
+        list.append({m_optionList.at(i).name, displayValue(i, entry.originalValue), displayValue(i, current),
+                     entry.origin == ChangeOrigin::None ? ChangeOrigin::Manual : entry.origin});
     }
     return list;
 }
 
+void EngineSettingsOptionHandler::refreshEntryMark(qsizetype index)
+{
+    if (index < 0 || index >= m_entries.size()) return;
+    OptionEntry& entry = m_entries[index];
+    if (!entry.row || !entry.editor.value) return;
+    const bool differs = entry.editor.value() != entry.originalValue;
+    if (!differs) {
+        entry.origin = ChangeOrigin::None;
+    } else if (entry.origin == ChangeOrigin::None) {
+        entry.origin = ChangeOrigin::Manual;
+    }
+    entry.row->setChange(entry.origin, displayValue(index, entry.originalValue));
+}
+
+void EngineSettingsOptionHandler::refreshGroupBadge(qsizetype groupIndex)
+{
+    if (groupIndex < 0 || groupIndex >= m_groups.size()) return;
+    const CategoryGroup& group = m_groups.at(groupIndex);
+    qsizetype count = 0;
+    for (const qsizetype index : group.indexes) {
+        if (m_entries.at(index).row && m_entries.at(index).row->isChanged()) ++count;
+    }
+    group.box->setBadgeText(count > 0 ? tr("変更 %1").arg(count) : QString());
+}
+
+void EngineSettingsOptionHandler::applyGroupVisibility(const CategoryGroup& group)
+{
+    bool anyShown = false;
+    for (const qsizetype index : group.indexes) {
+        EngineOptionRow* row = m_entries.at(index).row;
+        if (!row) continue;
+        const bool shown = !m_onlyChanged || row->isChanged();
+        if (row->isVisibleTo(group.box) != shown) row->setVisible(shown);
+        anyShown = anyShown || shown;
+    }
+    if (group.box->isVisibleTo(m_parentWidget) != anyShown) group.box->setVisible(anyShown);
+    // 変わった項目だけを出すときは、たたんだ区分も開いて見せる
+    if (m_onlyChanged && anyShown) group.box->setExpanded(true, false);
+}
+
 void EngineSettingsOptionHandler::refreshChangeMarks()
 {
-    for (qsizetype i = 0; i < m_rows.size(); ++i) {
-        EngineOptionRow* row = m_rows.at(i);
-        if (!row || !m_editors.at(i).value) continue;
-        const bool differs = m_editors.at(i).value() != m_originalValues.at(i);
-        if (!differs) {
-            m_origins[i] = ChangeOrigin::None;
-        } else if (m_origins.at(i) == ChangeOrigin::None) {
-            m_origins[i] = ChangeOrigin::Manual;
-        }
-        row->setChange(m_origins.at(i), displayValue(i, m_originalValues.at(i)));
+    for (qsizetype i = 0; i < m_entries.size(); ++i) {
+        refreshEntryMark(i);
     }
-    for (const CategoryGroup& group : std::as_const(m_groups)) {
-        qsizetype count = 0;
-        for (const qsizetype index : group.indexes) {
-            if (m_rows.at(index) && m_rows.at(index)->isChanged()) ++count;
-        }
-        group.box->setBadgeText(count > 0 ? tr("変更 %1").arg(count) : QString());
+    for (qsizetype g = 0; g < m_groups.size(); ++g) {
+        refreshGroupBadge(g);
     }
     if (m_onlyChanged) applyRowVisibility();
 }
@@ -412,28 +457,19 @@ void EngineSettingsOptionHandler::setOnlyChangedVisible(bool onlyChanged)
 void EngineSettingsOptionHandler::applyRowVisibility()
 {
     for (const CategoryGroup& group : std::as_const(m_groups)) {
-        bool anyShown = false;
-        for (const qsizetype index : group.indexes) {
-            EngineOptionRow* row = m_rows.at(index);
-            if (!row) continue;
-            const bool shown = !m_onlyChanged || row->isChanged();
-            if (row->isVisibleTo(group.box) != shown) row->setVisible(shown);
-            anyShown = anyShown || shown;
-        }
-        if (group.box->isVisibleTo(m_parentWidget) != anyShown) group.box->setVisible(anyShown);
-        // 変わった項目だけを出すときは、たたんだ区分も開いて見せる
-        if (m_onlyChanged && anyShown) group.box->setExpanded(true, false);
+        applyGroupVisibility(group);
     }
 }
 
 EngineOptionRow* EngineSettingsOptionHandler::revealOption(const QString& optionName)
 {
     const qsizetype index = indexOf(optionName);
-    if (index < 0 || index >= m_rows.size() || !m_rows.at(index)) return nullptr;
-    for (const CategoryGroup& group : std::as_const(m_groups)) {
-        if (group.indexes.contains(index)) group.box->setExpanded(true, false);
+    if (index < 0 || index >= m_entries.size() || !m_entries.at(index).row) return nullptr;
+    const qsizetype groupIndex = m_entries.at(index).groupIndex;
+    if (groupIndex >= 0 && groupIndex < m_groups.size()) {
+        m_groups.at(groupIndex).box->setExpanded(true, false);
     }
-    return m_rows.at(index);
+    return m_entries.at(index).row;
 }
 
 void EngineSettingsOptionHandler::commitPendingEdits()
@@ -441,16 +477,20 @@ void EngineSettingsOptionHandler::commitPendingEdits()
     for (auto it = m_spinBoxes.cbegin(); it != m_spinBoxes.cend(); ++it) {
         if (it.value()) it.value()->commitEditing();
     }
+    if (m_textChangeTimer->isActive()) {
+        m_textChangeTimer->stop();
+        emit optionValuesChanged();
+    }
 }
 
 bool EngineSettingsOptionHandler::setOptionWarnings(const QHash<QString, ResourceFinding>& warnings)
 {
     bool changed = false;
-    for (EngineOptionRow* row : std::as_const(m_rows)) {
-        if (!row) continue;
-        const auto found = warnings.constFind(row->optionName());
-        changed |= found != warnings.cend() ? row->setWarning(found->severity, found->message)
-                                            : row->setWarning(ResourceSeverity::Ok, QString());
+    for (const OptionEntry& entry : std::as_const(m_entries)) {
+        if (!entry.row) continue;
+        const auto found = warnings.constFind(entry.row->optionName());
+        changed |= found != warnings.cend() ? entry.row->setWarning(found->severity, found->message)
+                                            : entry.row->setWarning(ResourceSeverity::Ok, QString());
     }
     return changed;
 }
@@ -458,10 +498,40 @@ bool EngineSettingsOptionHandler::setOptionWarnings(const QHash<QString, Resourc
 void EngineSettingsOptionHandler::onEditorChanged()
 {
     if (m_suppressChangeSignal) return;
-    // 利用者が入力欄を変えた（印は値が開いたときと違えば「手入力で変更」）
     const qsizetype index = m_editorIndexes.value(sender(), -1);
-    if (index >= 0 && index < m_origins.size()) m_origins[index] = ChangeOrigin::Manual;
-    refreshChangeMarks();
+    if (index >= 0 && index < m_entries.size()) {
+        m_entries[index].origin = ChangeOrigin::Manual;
+        refreshEntryMark(index);
+        const qsizetype groupIndex = m_entries.at(index).groupIndex;
+        refreshGroupBadge(groupIndex);
+        if (m_onlyChanged && groupIndex >= 0 && groupIndex < m_groups.size()) {
+            applyGroupVisibility(m_groups.at(groupIndex));
+        }
+    } else {
+        refreshChangeMarks();
+    }
+    emit optionValuesChanged();
+}
+
+void EngineSettingsOptionHandler::onTextEditorChanged()
+{
+    if (m_suppressChangeSignal) return;
+    const qsizetype index = m_editorIndexes.value(sender(), -1);
+    if (index >= 0 && index < m_entries.size()) {
+        m_entries[index].origin = ChangeOrigin::Manual;
+        refreshEntryMark(index);
+        const qsizetype groupIndex = m_entries.at(index).groupIndex;
+        refreshGroupBadge(groupIndex);
+        if (m_onlyChanged && groupIndex >= 0 && groupIndex < m_groups.size()) {
+            applyGroupVisibility(m_groups.at(groupIndex));
+        }
+    }
+    // テキスト打鍵は連続発生しやすいため、帯とレイアウトの再計算をまとめて発火する
+    m_textChangeTimer->start();
+}
+
+void EngineSettingsOptionHandler::onPendingTextChangeTimeout()
+{
     emit optionValuesChanged();
 }
 
@@ -473,14 +543,14 @@ void EngineSettingsOptionHandler::onRevertRequested(const QString& optionName)
 // ウィジェットの現在値を読み取り設定ファイルに保存する。
 void EngineSettingsOptionHandler::writeEngineOptions()
 {
-    if (m_optionList.size() != m_editors.size()) {
+    if (m_optionList.size() != m_entries.size()) {
         qWarning() << "writeEngineOptions: リストサイズ不一致 - m_optionList:" << m_optionList.size()
-                   << "m_editors:" << m_editors.size();
+                   << "m_entries:" << m_entries.size();
         return;
     }
     // 入力欄のないオプション（GUI 共通の USI_Ponder）は読んだ値のまま書く
     for (qsizetype i = 0; i < m_optionList.size(); ++i) {
-        if (m_editors.at(i).value) m_optionList[i].currentValue = m_editors.at(i).value();
+        if (m_entries.at(i).editor.value) m_optionList[i].currentValue = m_entries.at(i).editor.value();
     }
     // 名前・型・選択肢も含めて全体を書き戻す（読み込んだときの並びに頼らない）
     EngineProfileStore::saveOptions(m_engineName, m_optionList);

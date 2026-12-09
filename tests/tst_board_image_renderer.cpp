@@ -24,6 +24,7 @@
 #include "boardimagerenderer.h"
 #include "boardappearance.h"
 #include "boardappearancedialog.h"
+#include "boardcoordinates.h"
 #include "boardsurfacepainter.h"
 #include "piecepainter.h"
 #include "pieceimageprovider.h"
@@ -336,7 +337,7 @@ private slots:
                          icon.pixmap(142, 86, QIcon::Selected).toImage());
             }
         }
-        QCOMPARE(preview->findChild<ShogiBoard*>()->position().boardSfen(),
+        QCOMPARE(preview->position().boardSfen(),
                  QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL"));
         const auto original = preview->image();
         QVERIFY(QMetaObject::invokeMethod(combination, "activated", Q_ARG(int, 4)));  // 黒檀・月白
@@ -348,7 +349,7 @@ private slots:
         const auto middle = preview->image();
         preview->setFlipped(true);
         QVERIFY(preview->image() != middle);
-        QCOMPARE(preview->findChild<ShogiView*>()->piece(Piece::BlackKing).pixmap(90).toImage(),
+        QCOMPARE(PieceImageProvider::instance().icon(Piece::BlackKing, preview->isFlipped()).pixmap(90).toImage(),
                  QIcon(":/pieces/deep_ebony/Gote_ou45.svg").pixmap(90).toImage());
         QCOMPARE(model.position().boardSfen(), position);
         QCOMPARE(live.chrome()->card(Turn::Black)->clockLabel()->text(), QStringLiteral("03:21"));
@@ -494,10 +495,9 @@ private slots:
         QCOMPARE(viewer.view()->fieldSize(), bare.fieldSize());
         QCOMPARE(nameSize(*viewer.view()), nameSize(bare));
 
-        BoardAppearancePreview preview;  // 外観ダイアログの見本
-        const ShogiView* sample = preview.findChild<ShogiView*>();
-        QVERIFY(sample);
-        QCOMPARE(nameSize(*sample), expected(*sample));
+        BoardAppearancePreview preview;  // 外観ダイアログの見本（ステートレス BoardRenderer で隠し ShogiView を持たない）
+        QVERIFY(!preview.image().isNull());
+        QVERIFY(preview.findChild<ShogiView*>() == nullptr);
     }
 
     /// マスの幅は範囲（BoardSquareSize）の外を端に寄せる（CLI・外観の見本・本体の盤で同じ入口）
@@ -572,7 +572,7 @@ private slots:
                 for (int file = 1; file <= 9; ++file) {
                     for (int rank = 1; rank <= 9; ++rank) {
                         const QRect cell = layout.square(file, rank);
-                        QCOMPARE(view.clickedSquare(cell.center()), QPoint(file, rank));
+                        QCOMPARE(view.locationAt(cell.center()), BoardLocation::board(file, rank));
                     }
                 }
             }
@@ -631,8 +631,10 @@ private slots:
                                                                   bottom ? 3 * h + h / 2 : h / 2);
                     const QPoint bishop = stand.topLeft() + QPoint(bottom ? w + w / 2 : w / 2,
                                                                     bottom ? h + h / 2 : 2 * h + h / 2);
-                    QCOMPARE(view.clickedSquare(pawn), black ? QPoint(10, 1) : QPoint(11, 9));
-                    QCOMPARE(view.clickedSquare(bishop), black ? QPoint(10, 6) : QPoint(11, 4));
+                    QCOMPARE(BoardCoordinates::squareFromLocation(view.locationAt(pawn)),
+                             black ? QPoint(10, 1) : QPoint(11, 9));
+                    QCOMPARE(BoardCoordinates::squareFromLocation(view.locationAt(bishop)),
+                             black ? QPoint(10, 6) : QPoint(11, 4));
                 }
             }
         }
@@ -705,7 +707,8 @@ private slots:
         const QRect source = view.standPieceRect(arrow->dropPiece);
         QVERIFY(!source.isEmpty());
         // 描画とは独立した駒台のヒットテストで、先後・反転・駒種の対応を確認する。
-        QCOMPARE(view.clickedSquare(source.center()), QPoint(black ? 10 : 11, standRank));
+        QCOMPARE(BoardCoordinates::squareFromLocation(view.locationAt(source.center())),
+                 QPoint(black ? 10 : 11, standRank));
         const auto layout = viewLayout(view);
         const QPointF from(source.center());
         const QPointF to(layout.square(5, 5).center());

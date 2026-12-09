@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QWidget>
 
+#include "dialogutils.h"
 #include "gamechannels.h"
 #include "gameinfo.h"
 #include "gameinfokeys.h"
@@ -17,7 +18,7 @@
 #include "livegamesession.h"
 #include "logcategories.h"
 #include "notificationpresenter.h"
-#include "nyugyokudeclarationhandler.h"
+#include "nyugyokujudgement.h"
 #include "pendingdocumenteditors.h"
 #include "sessionresetcoordinator.h"
 #include "timecontroltext.h"
@@ -138,7 +139,43 @@ void MatchRecordSession::makeEngineMoveNow()
 
 void MatchRecordSession::declareNyugyoku()
 {
-    if (m_deps.nyugyoku && m_deps.channels) m_deps.nyugyoku->handleDeclaration(m_deps.channels->active());
+    GameChannel* channel = m_deps.channels ? m_deps.channels->active() : nullptr;
+    if (!channel) {
+        NotificationPresenter::warning(m_deps.parentWidget, tr("入玉宣言"), tr("対局中ではありません。"));
+        return;
+    }
+
+    // 宣言できるのは手番の人間だけ。エンジンの手番で押してもエンジンの代わりには宣言しない
+    if (!channel->isHumanToMove()) {
+        NotificationPresenter::information(m_deps.parentWidget, tr("入玉宣言"), tr("入玉宣言は自分の手番で行います。"));
+        return;
+    }
+
+    // ローカル対局は、対局を始めたときに対局ダイアログで選んだ持将棋ルールが要る
+    if (!channel->acceptsDeclaration()) {
+        NotificationPresenter::warning(
+            m_deps.parentWidget, tr("入玉宣言"),
+            tr("持将棋ルールが「なし」に設定されています。\n"
+               "対局ダイアログで「24点法」または「27点法」を選択してください。"));
+        return;
+    }
+
+    // 誤操作で負けないよう確認する。駒落ちは対局情報の見出しに合わせて下手・上手と呼ぶ
+    const bool handicapNames = m_deps.document && m_deps.document->usesHandicapNames();
+    const QString declarerName = NyugyokuJudgement::declarerName(channel->sideToMove() == Turn::Black, handicapNames);
+    if (!DialogUtils::confirmAction(
+            m_deps.parentWidget,
+            tr("入玉宣言確認"),
+            tr("%1が入玉宣言を行います。\n\n"
+               "宣言条件を満たさない場合は宣言側の負けとなります。\n"
+               "本当に宣言しますか？").arg(declarerName),
+            tr("宣言する"))) {
+        return;
+    }
+
+    // ローカル対局は盤面から判定して終局した結果を知らせる（棋譜は終局の行まで更新済み）
+    if (const std::optional<NyugyokuJudgement::Result> result = channel->declareNyugyoku())
+        NotificationPresenter::information(m_deps.parentWidget, NyugyokuJudgement::resultTitle(), result->message);
 }
 
 void MatchRecordSession::abandonChannels()

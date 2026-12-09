@@ -138,7 +138,7 @@ private slots:
         auto* node = TestTree::addMove(tree, tree.root(), ShogiMove(), QStringLiteral("m1"), QStringLiteral("s1"));
         QVERIFY(tree.revision() > last);
         last = tree.revision();
-        TestTree::record(node).comment = QStringLiteral("comment");
+        TestTree::setComment(node, QStringLiteral("comment"));
         QCOMPARE(tree.revision(), last); // コメントは構造変更ではない
         QVERIFY(tree.removeLeaf(node));
         QVERIFY(tree.revision() > last);
@@ -582,6 +582,70 @@ private slots:
         QVERIFY(tree.findMatchingChild(n1, RecordEntry::played(dummyMove, QStringLiteral("△３四歩"), QStringLiteral("board w - 3"))) == nullptr);
         // 親が nullptr なら nullptr
         QVERIFY(tree.findMatchingChild(nullptr, RecordEntry::played(dummyMove, QStringLiteral("△投了"), QStringLiteral("board w - 3"))) == nullptr);
+    }
+
+    void checkpointReconstructionAndSparseAnnotations()
+    {
+        // チェックポイント間隔(64手)をまたぐ実際の手順で、各ノードの position()/sfen()・
+        // sfenListForLine()・分岐・疎なコメント/しおりが完全に整合することを検証する
+        KifuBranchTree tree;
+        tree.setRootSfen(kHirateSfen);
+
+        const auto initPos = Position::fromSfen(kHirateSfen);
+        QVERIFY(initPos.has_value());
+        Position pos = *initPos;
+        QStringList expectedSfens;
+        expectedSfens.append(pos.toSfen());
+
+        // 先手飛車(2h<->3h)と後手飛車(8b<->7b)の往復で 135 手（チェックポイント2回超）を進める
+        const UsiMove cycle[4] = {
+            UsiMove::fromString(u"2h3h"),
+            UsiMove::fromString(u"8b7b"),
+            UsiMove::fromString(u"3h2h"),
+            UsiMove::fromString(u"7b8b"),
+        };
+        KifuBranchNode* cur = tree.root();
+        QList<KifuBranchNode*> nodes{cur};
+        for (int ply = 1; ply <= 135; ++ply) {
+            const UsiMove u = cycle[(ply - 1) % 4];
+            const Piece moved = pos.pieceAt(u.from);
+            const Piece captured = pos.pieceAt(u.to);
+            const ShogiMove sm(u, moved, captured);
+            QVERIFY(pos.apply(u));
+            const QString sfen = pos.toSfen();
+            expectedSfens.append(sfen);
+            cur = TestTree::addMove(tree, cur, sm, QStringLiteral("m%1").arg(ply), sfen);
+            QVERIFY(cur != nullptr);
+            nodes.append(cur);
+        }
+
+        // チェックポイント境界の前後・末尾・分岐すべてが厳密に一致する
+        for (int idx : {0, 1, 63, 64, 65, 127, 128, 129, 135}) {
+            QCOMPARE(nodes.at(idx)->sfen(), expectedSfens.at(idx));
+            QCOMPARE(tree.sfenAt(nodes.at(idx)), expectedSfens.at(idx));
+            QCOMPARE(tree.positionAt(nodes.at(idx))->toSfen(), expectedSfens.at(idx));
+        }
+        QCOMPARE(tree.sfenListForLine(0), expectedSfens);
+
+        // 65手目から別分岐を生やしてもチェックポイントと差分再生が正しい
+        Position branchPos = *tree.positionAt(nodes.at(64));
+        const UsiMove alt = UsiMove::fromString(u"7g7f");
+        const ShogiMove altMove(alt, branchPos.pieceAt(alt.from), Piece::None);
+        QVERIFY(branchPos.apply(alt));
+        auto* altNode = TestTree::addMove(tree, nodes.at(64), altMove, QStringLiteral("▲７六歩"), branchPos.toSfen());
+        QCOMPARE(altNode->sfen(), branchPos.toSfen());
+
+        // 疎な注釈: 設定→空文字クリア後も正常に動作する
+        QVERIFY(altNode->comment().isEmpty());
+        QVERIFY(altNode->bookmark().isEmpty());
+        TestTree::setComment(altNode, QStringLiteral("好手"));
+        TestTree::setBookmark(altNode, QStringLiteral("分岐点"));
+        QCOMPARE(altNode->comment(), QStringLiteral("好手"));
+        QCOMPARE(altNode->bookmark(), QStringLiteral("分岐点"));
+        TestTree::setComment(altNode, QString());
+        TestTree::setBookmark(altNode, QString());
+        QVERIFY(altNode->comment().isEmpty());
+        QVERIFY(altNode->bookmark().isEmpty());
     }
 };
 

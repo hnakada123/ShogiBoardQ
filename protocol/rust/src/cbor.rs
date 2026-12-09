@@ -266,6 +266,90 @@ impl<'a> Reader<'a> {
             _ => Err(CborError::UnsupportedType),
         }
     }
+    fn validate_value(&mut self, depth: usize) -> Result<(), CborError> {
+        if depth > MAX_DEPTH {
+            return Err(CborError::TooDeep);
+        }
+        self.values = self.values.saturating_add(1);
+        if self.values > MAX_VALUES {
+            return Err(CborError::TooManyValues);
+        }
+        let (major, n) = self.head()?;
+        match major {
+            0 => Ok(()),
+            2 | 3 => {
+                let len = usize::try_from(n).map_err(|_| CborError::Truncated)?;
+                if len > self.remaining() {
+                    return Err(CborError::Truncated);
+                }
+                let data = self.take(len)?;
+                if major == 3 && std::str::from_utf8(data).is_err() {
+                    return Err(CborError::InvalidUtf8);
+                }
+                Ok(())
+            }
+            4 => {
+                let len = usize::try_from(n).map_err(|_| CborError::Truncated)?;
+                if len > self.remaining() {
+                    return Err(CborError::Truncated);
+                }
+                let next_depth = depth.checked_add(1).ok_or(CborError::TooDeep)?;
+                for _ in 0..len {
+                    self.validate_value(next_depth)?;
+                }
+                Ok(())
+            }
+            _ => Err(CborError::UnsupportedType),
+        }
+    }
+}
+
+/// ゼロアロケーションで決定的CBORを検証する（値1つ、余りのバイトなし）
+pub fn validate(input: &[u8]) -> Result<(), CborError> {
+    let mut reader = Reader { input, pos: 0, values: 0 };
+    reader.validate_value(1)?;
+    if reader.remaining() != 0 {
+        return Err(CborError::TrailingBytes);
+    }
+    Ok(())
+}
+
+/// 検証済み決定的CBORバイト列からヒープ確保なしで先頭要素を順に読み取るカーソル
+pub(crate) struct Cursor<'a> {
+    reader: Reader<'a>,
+}
+
+impl<'a> Cursor<'a> {
+    pub(crate) fn new(input: &'a [u8]) -> Self {
+        Self {
+            reader: Reader { input, pos: 0, values: 0 },
+        }
+    }
+
+    pub(crate) fn next_array_len(&mut self) -> Option<usize> {
+        let (major, n) = self.reader.head().ok()?;
+        if major != 4 {
+            return None;
+        }
+        usize::try_from(n).ok()
+    }
+
+    pub(crate) fn next_uint(&mut self) -> Option<u64> {
+        let (major, n) = self.reader.head().ok()?;
+        if major != 0 {
+            return None;
+        }
+        Some(n)
+    }
+
+    pub(crate) fn next_bytes(&mut self) -> Option<&'a [u8]> {
+        let (major, n) = self.reader.head().ok()?;
+        if major != 2 {
+            return None;
+        }
+        let len = usize::try_from(n).ok()?;
+        self.reader.take(len).ok()
+    }
 }
 
 /// 決定的CBORとして読む（値1つ、余りのバイトなし）

@@ -68,6 +68,21 @@ bool KifLineBuilder::addMove(const UsiMove& move, const RecordTime& time, const 
     return true;
 }
 
+KifLineBuilder::MoveApplyOutcome KifLineBuilder::tryAddMove(
+    ParseReport& report, const QString& format, const UsiMove& move, const RecordTime& time,
+    const KifMoveText::Notes& notes, const WrittenMove& written, Position::DropRule rule)
+{
+    const int ply = nextPly();
+    if (addMove(move, time, notes, written, rule)) {
+        warnIrregularity(report, format, ply);
+        return MoveApplyOutcome::Applied;
+    }
+    if (report.isCanceled()) return MoveApplyOutcome::Aborted;
+    const bool keepGoing = report.rejectMove(ply, cannotRestore(format, ply));
+    stop();
+    return keepGoing ? MoveApplyOutcome::Rejected : MoveApplyOutcome::Aborted;
+}
+
 bool KifLineBuilder::correctStartTurn(Turn side)
 {
     if (!m_line.entries.isEmpty()) return false;

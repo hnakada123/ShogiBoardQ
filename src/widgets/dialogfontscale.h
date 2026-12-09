@@ -13,7 +13,6 @@
 class FontSizeControl;
 class FontSizeHelper;
 class QAbstractButton;
-class QCoreApplication;
 class QDialog;
 class QLabel;
 class QLayout;
@@ -51,16 +50,12 @@ public:
     /// 文字の大きさ（範囲と保存）
     FontSizeHelper* fontSize() const { return m_fontSize; }
 
-    /// 以後に表示するすべての QMessageBox（静的関数で出すものを含む）に文字サイズ操作を付ける。
-    /// 文字サイズはメッセージボックス全体で共有して保存する。
-    static void installForMessageBoxes(QCoreApplication* app);
-
     /// 独自描画の盤面など、文字サイズの自動スケーリングから除外するウィジェットに印を付ける
     static void exclude(QWidget* widget);
     /// exclude() で対象外にされているか
     static bool isExcluded(const QWidget* widget);
 
-    /// installForMessageBoxes で付けた操作が、表示時にメッセージボックスへ適用する文字（保存済みの大きさ）を返す。
+    /// AppNotice / 確認ボックスがメッセージボックスへ適用する文字（保存済みの大きさ）を返す。
     /// 表示前に本文の幅を測るときに使う。
     static QFont messageBoxFont(const QFont& font);
 
@@ -70,11 +65,17 @@ protected:
 private:
     DialogFontScale(QDialog* dialog, int initialSize, const Options& options, std::function<void(int)> saveFn);
     void applySize(int size);
+    void prepareFontInheritance();
     /// 折り返すラベルの高さと大きさの決め直しを、次のイベントループで1回だけ行う
     void scheduleLayoutUpdate();
     void updateLayout();
     bool attachToLayout();
     void ensureContentFits();
+
+    struct CustomSizeEntry {
+        QPointer<QWidget> widget;
+        int deltaFromBase = 0;
+    };
 
     QDialog* m_dialog;
     QLabel* m_sizeLabel = nullptr;
@@ -86,7 +87,9 @@ private:
     std::optional<Setting<QSize>> m_sizeSetting;
     bool m_ownButtons = true;   ///< A-/A+ をこの部品が作って操作列に置いた
     bool m_attached = false;
+    bool m_fontInheritancePrepared = false;
     bool m_layoutUpdatePending = false;   ///< updateLayout を予約してある
+    QList<CustomSizeEntry> m_customSizes; ///< 元の文字サイズを基準から変えていた子部品だけの差分記録
     QSize m_minimumFloor;      ///< ダイアログが明示した最小の大きさ（配置に要る大きさがそれより大きければそちらにする）
     QSize m_appliedMinimum;    ///< この部品が最後に入れた最小の大きさ（違えば、ダイアログが決め直した）
 };

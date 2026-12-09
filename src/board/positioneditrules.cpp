@@ -112,25 +112,12 @@ std::optional<Position> PositionEditRules::moved(const Position& position, const
     return next;
 }
 
-std::optional<Position> PositionEditRules::moved(const Position& position, const QPoint& from, const QPoint& to,
-                                                 Turn pieceBoxSide)
-{
-    return moved(position, BoardCoordinates::locationFromSquare(from), BoardCoordinates::locationFromSquare(to),
-                 pieceBoxSide);
-}
-
 bool PositionEditRules::apply(ShogiBoard& board, const BoardLocation& from, const BoardLocation& to, Turn pieceBoxSide)
 {
     const std::optional<Position> next = moved(board.position(), from, to, pieceBoxSide);
     if (!next) return false;
     board.replacePosition(*next);
     return true;
-}
-
-bool PositionEditRules::apply(ShogiBoard& board, const QPoint& from, const QPoint& to, Turn pieceBoxSide)
-{
-    return apply(board, BoardCoordinates::locationFromSquare(from), BoardCoordinates::locationFromSquare(to),
-                 pieceBoxSide);
 }
 
 bool PositionEditRules::cyclePiece(ShogiBoard& board, BoardSquare square)

@@ -1,5 +1,9 @@
 #include "dialogutils.h"
+#include "appnotice.h"
+#include "appsettings.h"
 #include "apptheme.h"
+#include "dialogfontscale.h"
+#include "wrappedlabel.h"
 #include <QAbstractButton>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -155,7 +159,17 @@ public:
             const int outside = window->width() - m_area->width();   // ウィンドウのうちスクロールの領域の外の幅
             needed = qMin(needed, qMax(0, screen->availableGeometry().width() - outside - kScreenMargin));
         }
-        if (m_area->minimumWidth() != needed) m_area->setMinimumWidth(needed);
+        if (m_area->minimumWidth() != needed) {
+            m_area->setMinimumWidth(needed);
+            if (window->isVisible() && window->layout()) {
+                window->layout()->invalidate();
+                window->layout()->activate();
+                const QSize minHint = window->minimumSizeHint();
+                if (window->width() < minHint.width()) {
+                    window->resize(minHint.width(), window->height());
+                }
+            }
+        }
     }
 
 protected:
@@ -187,17 +201,14 @@ void fitScrollAreaWidth(QScrollArea* area)
 
 QLabel* wrappedLabel(const QString& text, QWidget* parent)
 {
-    auto* label = new QLabel(text, parent);
-    label->setTextFormat(Qt::PlainText);
-    label->setWordWrap(true);
-    return label;
+    return new WrappedLabel(text, parent);
 }
 
 QLabel* headingLabel(const QString& text, QWidget* parent)
 {
     auto* label = new QLabel(text, parent);
     label->setTextFormat(Qt::PlainText);
-    QFont bold = label->font();
+    QFont bold;
     bold.setBold(true);
     label->setFont(bold);
     return label;
@@ -206,8 +217,8 @@ QLabel* headingLabel(const QString& text, QWidget* parent)
 void setWrappedText(QLabel* label, const QString& text)
 {
     if (label->text() == text) return;
-    label->setMinimumHeight(0);
     label->setText(text);
+    label->updateGeometry();
 }
 
 namespace {
@@ -227,19 +238,6 @@ void activateLayoutsTopDown(const QList<QWidget*>& hosts)
         if (QLayout* l = host->layout()) l->activate();
     }
 }
-
-/// 変更された子から root までの全祖先（QTabWidget など独自レイアウト処理を持つコンテナを含む）を下から上へ集める
-QList<QWidget*> collectAncestorsBottomUp(QWidget* root, const QList<QWidget*>& sources)
-{
-    QList<QWidget*> ancestors;
-    for (QWidget* src : sources) {
-        for (QWidget* p = src->parentWidget(); p; p = p->parentWidget()) {
-            if (!ancestors.contains(p)) ancestors.append(p);
-            if (p == root) break;
-        }
-    }
-    return ancestors;
-}
 } // namespace
 
 void refreshLayouts(QWidget* root)
@@ -250,72 +248,93 @@ void refreshLayouts(QWidget* root)
     for (qsizetype i = hosts.size() - 1; i >= 0; --i) {
         QWidget* host = hosts.at(i);
         if (QLayout* l = host->layout()) l->invalidate();
-        // 親のレイアウトが覚えている、この部品の大きさの覚えも捨てる。捨てないと、親から子の順に配置をやり直すときに
-        // 親は子の前の高さで場所を割り当てる（ウィンドウが広がらないときは、後で直る機会もない。下で知らせを消すため）
         host->updateGeometry();
-        if (QWidget* parent = host->parentWidget(); parent && !parent->layout() && parent->window() == root->window()) {
-            QCoreApplication::sendPostedEvents(parent, QEvent::LayoutRequest);
-        }
     }
     activateLayoutsTopDown(hosts);
-    for (QWidget* host : hosts) QCoreApplication::removePostedEvents(host, QEvent::LayoutRequest);
 }
-
-namespace {
-/// fitWrappedLabels が最小の高さを決めたときのラベルの幅
-constexpr const char* kFittedWidthProperty = "sbqFittedWidth";
-
-/// 今の幅で文に要る高さ。QLabel::heightForWidth は最小の高さより低い値を返さないので、前に最小の高さを
-/// 決めたときから幅が変わったラベルは、決めた最小の高さをいったん外して測る（広げたときに、狭い幅で
-/// 増えた行の分の高さが残らない）。ほかで最小の高さを決めたラベルは外さない
-int wrappedHeightForWidth(QLabel* label)
-{
-    const QVariant fittedWidth = label->property(kFittedWidthProperty);
-    if (label->minimumHeight() > 0 && fittedWidth.isValid() && fittedWidth.toInt() != label->width())
-        label->setMinimumHeight(0);
-    return qMax(0, label->heightForWidth(label->width()));
-}
-} // namespace
 
 void fitWrappedLabels(QWidget* dialog)
 {
-    // 表示前の仮の幅で折り返しを計算すると、不要な最小高さが残る。
+    // 表示前の仮の幅で折り返しを計算すると、不要なサイズ変更が起きる
     if (!dialog || !dialog->isVisible()) return;
+    bool needsRelayout = false;
+    const auto labels = dialog->findChildren<QLabel*>();
+    for (QLabel* label : labels) {
+        if (label->window() != dialog || !label->wordWrap() || !label->isVisibleTo(dialog)) continue;
+        const int w = label->width();
+        if (w <= 0) continue;
+        if (qobject_cast<WrappedLabel*>(label)) {
+            const int neededHeight = label->heightForWidth(w);
+            if (neededHeight > 0 && label->height() < neededHeight) {
+                needsRelayout = true;
+            }
+        } else {
+            // WrappedLabel 以外の標準 QLabel (wordWrap=true) は minimumSizeHint が 1 行高のままになるため補正する
+            constexpr const char* kPlainFittedWidthProp = "sbqPlainWrappedWidth";
+            const QVariant prevW = label->property(kPlainFittedWidthProp);
+            if (label->minimumHeight() > 0 && prevW.isValid() && prevW.toInt() != w) {
+                label->setMinimumHeight(0);
+            }
+            const int neededHeight = qMax(0, label->heightForWidth(w));
+            if (neededHeight != label->minimumHeight()) {
+                label->setProperty(kPlainFittedWidthProp, w);
+                label->setMinimumHeight(neededHeight);
+                needsRelayout = true;
+            } else if (neededHeight > 0 && label->height() < neededHeight) {
+                needsRelayout = true;
+            }
+        }
+    }
+    const auto scrollAreas = dialog->findChildren<QScrollArea*>();
+    if (!needsRelayout) {
+        for (QScrollArea* area : scrollAreas) {
+            if (area->window() != dialog || !area->isVisibleTo(dialog) || !area->widgetResizable()) continue;
+            QWidget* content = area->widget();
+            if (!content || !content->layout()) continue;
+            const int vw = area->viewport()->width();
+            if (vw <= 0) continue;
+            const int neededH = content->hasHeightForWidth()
+                ? content->heightForWidth(vw)
+                : content->sizeHint().height();
+            if (neededH > content->height()) {
+                needsRelayout = true;
+                break;
+            }
+        }
+    }
+    if (!needsRelayout) return;
+
     QList<QWidget*> hosts;
     collectVisibleLayoutHosts(dialog, dialog, hosts);
-    // すでに変更された配下レイアウトだけ確定させて最新の幅を得る（無関係なレイアウトは無効化しない）
-    activateLayoutsTopDown(hosts);
-    QList<QWidget*> changedLabels;
-    const auto labels = dialog->findChildren<QLabel*>();
-    for (auto* label : labels) {
-        if (label->window() != dialog->window() || !label->wordWrap() || !label->isVisibleTo(dialog)) continue;
-        const int previous = label->minimumHeight();
-        const int needed = wrappedHeightForWidth(label);
-        label->setProperty(kFittedWidthProperty, label->width());
-        if (needed == previous) {
-            if (label->minimumHeight() != previous) label->setMinimumHeight(previous);   // 測るために外した高さを戻す
-            continue;
+    for (qsizetype i = hosts.size() - 1; i >= 0; --i) {
+        QWidget* host = hosts.at(i);
+        if (QLayout* l = host->layout()) l->invalidate();
+        host->updateGeometry();
+    }
+    for (QScrollArea* area : scrollAreas) {
+        if (area->window() != dialog || !area->isVisibleTo(dialog) || !area->widgetResizable()) continue;
+        QWidget* content = area->widget();
+        if (!content || !content->layout()) continue;
+        const int vw = area->viewport()->width();
+        if (vw <= 0) continue;
+        content->layout()->invalidate();
+        const int neededH = qMax(area->viewport()->height(),
+                                 qMax(content->minimumSizeHint().height(),
+                                      content->hasHeightForWidth() ? content->heightForWidth(vw)
+                                                                   : content->sizeHint().height()));
+        if (content->width() != vw || content->height() != neededH) {
+            content->resize(vw, neededH);
         }
-        label->setMinimumHeight(needed);
-        changedLabels.append(label);
-    }
-    if (changedLabels.isEmpty()) return;
-    // 高さが変わったラベルの祖先を子→親で同期更新し（QTabWidget 等の独自コンテナも含む）、最小サイズを確定する
-    const QList<QWidget*> ancestors = collectAncestorsBottomUp(dialog, changedLabels);
-    for (QWidget* ancestor : ancestors) {
-        if (QLayout* l = ancestor->layout()) l->invalidate();
-        else QCoreApplication::sendPostedEvents(ancestor, QEvent::LayoutRequest);
-    }
-    if (dialog->layout()) dialog->layout()->activate();
-    dialog->resize(dialog->size().expandedTo(dialog->minimumSizeHint()));
-    // 広げたサイズで配下レイアウトを即時確定し、重複 LayoutRequest を取り除く
-    for (qsizetype i = ancestors.size() - 1; i >= 0; --i) {
-        QWidget* ancestor = ancestors.at(i);
-        if (QLayout* l = ancestor->layout()) l->activate();
-        else QCoreApplication::sendPostedEvents(ancestor, QEvent::LayoutRequest);
     }
     activateLayoutsTopDown(hosts);
-    for (QWidget* ancestor : ancestors) QCoreApplication::removePostedEvents(ancestor, QEvent::LayoutRequest);
+    QLayout* rootLayout = dialog->layout();
+    if (!rootLayout) return;
+    const QSize needed = dialog->minimumSizeHint();
+    const QSize target = dialog->size().expandedTo(needed);
+    if (target != dialog->size()) {
+        dialog->resize(target);
+        activateLayoutsTopDown(hosts);
+    }
 }
 
 namespace {
@@ -327,6 +346,7 @@ void setUpConfirmBox(QMessageBox& box, const QString& actionText)
     box.button(QMessageBox::Yes)->setText(actionText);
     box.setDefaultButton(QMessageBox::Cancel);
     box.setEscapeButton(QMessageBox::Cancel);
+    DialogFontScale::install(&box, AppSettings::messageBoxFontSize);
 }
 } // namespace
 
@@ -348,37 +368,24 @@ QMessageBox* createConfirmBox(QWidget* parent, const QString& title, const QStri
     return box;
 }
 
-namespace {
-void showPlainBox(QWidget* parent, QMessageBox::Icon icon, const QString& title, const QString& text)
-{
-    QMessageBox box(icon, title, text, QMessageBox::Ok, parent);
-    box.setTextFormat(Qt::PlainText);
-    box.exec();
-}
-} // namespace
-
 void warning(QWidget* parent, const QString& title, const QString& text)
 {
-    showPlainBox(parent, QMessageBox::Warning, title, text);
+    AppNotice::show(parent, AppNotice::Kind::Warning, title, text);
 }
 
 void critical(QWidget* parent, const QString& title, const QString& text)
 {
-    showPlainBox(parent, QMessageBox::Critical, title, text);
+    AppNotice::show(parent, AppNotice::Kind::Critical, title, text);
 }
 
 void information(QWidget* parent, const QString& title, const QString& text)
 {
-    showPlainBox(parent, QMessageBox::Information, title, text);
+    AppNotice::show(parent, AppNotice::Kind::Information, title, text);
 }
 
 QMessageBox* createNoticeBox(QWidget* parent, QMessageBox::Icon icon, const QString& title, const QString& text)
 {
-    auto* box = new QMessageBox(icon, title, text, QMessageBox::Ok, parent);
-    box->setTextFormat(Qt::PlainText);
-    box->setAttribute(Qt::WA_DeleteOnClose);
-    box->setModal(false);
-    return box;
+    return AppNotice::createModeless(parent, icon, title, text);
 }
 
 } // namespace DialogUtils

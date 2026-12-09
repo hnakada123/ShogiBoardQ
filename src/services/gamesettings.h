@@ -19,35 +19,35 @@ namespace GameSettings {
 // --- 棋譜ファイルI/O ---
 
 /// 最後に開いた棋譜ファイルのディレクトリ
-inline const Setting<QString> lastKifuDirectory{"General/lastKifuDirectory", QString()};
+inline constexpr SettingKey<QString> lastKifuDirectory{"General/lastKifuDirectory"};
 
 /// 最後に保存した棋譜ファイルのディレクトリ
-inline const Setting<QString> lastKifuSaveDirectory{"General/lastKifuSaveDirectory", QString()};
+inline constexpr SettingKey<QString> lastKifuSaveDirectory{"General/lastKifuSaveDirectory"};
 
 // --- 棋譜欄 ---
 
 /// 棋譜欄・分岐候補欄のフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> kifuPaneFontSize{"FontSize/kifuPane", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> kifuPaneFontSize{"FontSize/kifuPane", 10, 8, 24};
 
 /// 棋譜欄の消費時間列の表示状態（デフォルト: true）
-inline const Setting<bool> kifuTimeColumnVisible{"RecordPane/timeColumnVisible", true};
+inline constexpr SettingKey<bool> kifuTimeColumnVisible{"RecordPane/timeColumnVisible", true};
 
 /// 棋譜欄のしおり列の表示状態（デフォルト: true）
-inline const Setting<bool> kifuBookmarkColumnVisible{"RecordPane/bookmarkColumnVisible", true};
+inline constexpr SettingKey<bool> kifuBookmarkColumnVisible{"RecordPane/bookmarkColumnVisible", true};
 
 /// 棋譜欄のコメント列の表示状態（デフォルト: true）
-inline const Setting<bool> kifuCommentColumnVisible{"RecordPane/commentColumnVisible", true};
+inline constexpr SettingKey<bool> kifuCommentColumnVisible{"RecordPane/commentColumnVisible", true};
 
 /// 分岐候補欄の開閉状態（デフォルト: 展開）
-inline const Setting<bool> kifuBranchExpanded{"RecordPane/branchExpanded", true};
+inline constexpr SettingKey<bool> kifuBranchExpanded{"RecordPane/branchExpanded", true};
 
 // --- メインタブ（コメント・対局情報） ---
 
 /// 棋譜コメントタブのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> commentFontSize{"FontSize/comment", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> commentFontSize{"FontSize/comment", 10, 8, 24};
 
 /// 対局情報タブのフォントサイズ（デフォルト: 10）
-inline const BoundedSetting<int> gameInfoFontSize{"FontSize/gameInfo", 10, 8, 24};
+inline constexpr BoundedSettingKey<int> gameInfoFontSize{"FontSize/gameInfo", 10, 8, 24};
 
 /// 対局情報の表の列幅（項目名の列だけ。0 は内容に合わせる。旧キーからの移行は起動時の SettingsMigrator が行う）
 ListSetting<int> gameInfoColumnWidths();
@@ -55,10 +55,10 @@ ListSetting<int> gameInfoColumnWidths();
 // --- 対局開始 ---
 
 /// 対局開始ダイアログのウィンドウサイズ（デフォルト: 1000x640）
-inline const Setting<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 640)};
+inline constexpr SettingKey<QSize> startGameDialogSize{"SizeRelated/startGameDialogSize", QSize(1000, 640)};
 
 /// 対局開始ダイアログのフォントサイズ（デフォルト: 9）
-inline const Setting<int> startGameDialogFontSize{"FontSize/startGameDialog", 9};
+inline constexpr SettingKey<int> startGameDialogFontSize{"FontSize/startGameDialog", 9};
 
 // --- 対局開始ダイアログの対局条件（前回の条件を次の対局で復元する） ---
 
@@ -100,12 +100,12 @@ inline const Player player1 = playerSettings('1', true);
 inline const Player player2 = playerSettings('2', false);
 
 /// 後手／上手の持ち時間を先手と別に設定するか
-inline const Setting<bool> separateSecondPlayerTime{"GameSettings/isGroupBoxSecondPlayerTimeSettingsChecked", false};
+inline constexpr SettingKey<bool> separateSecondPlayerTime{"GameSettings/isGroupBoxSecondPlayerTimeSettingsChecked", false};
 
 /// 開始局面の手合割の名前（Handicaps の名前。空なら現在の局面。デフォルト: 平手）。読み書きは startingPosition()
-inline const Setting<QString> startingPositionName{"GameSettings/startingPositionName", QStringLiteral("平手")};
+inline constexpr SettingKey<QString> startingPositionName{"GameSettings/startingPositionName", "平手"};
 /// 以前の版の開始局面の番号（0=現在の局面、1..14=以前の一覧の並び）。読むだけで、保存すると消す
-inline const Setting<int> startingPositionNumber{"GameSettings/startingPositionNumber", 1};
+inline constexpr SettingKey<int> startingPositionNumber{"GameSettings/startingPositionNumber", 1};
 
 /// 保存した開始局面の手合割（nullptr は現在の局面。知らない名前は平手）。
 /// 以前の版が番号で保存していれば、以前の一覧の並びで読む
@@ -114,62 +114,62 @@ const Handicaps::Handicap* startingPosition();
 void setStartingPosition(const Handicaps::Handicap* handicap);
 
 /// 最大手数（デフォルト: 1000）
-inline const Setting<int> maxMoves{"GameSettings/maxMoves", 1000};
+inline constexpr SettingKey<int> maxMoves{"GameSettings/maxMoves", 1000};
 
 /// 連続対局数（エンジン同士のとき。デフォルト: 1）
-inline const Setting<int> consecutiveGames{"GameSettings/consecutiveGames", 1};
+inline constexpr SettingKey<int> consecutiveGames{"GameSettings/consecutiveGames", 1};
 
 /// 人間を手前に表示するか（デフォルト: true）
-inline const Setting<bool> showHumanInFront{"GameSettings/isShowHumanInFront", true};
+inline constexpr SettingKey<bool> showHumanInFront{"GameSettings/isShowHumanInFront", true};
 
 /// 終局時に棋譜を自動保存するか（デフォルト: false）
-inline const Setting<bool> autoSaveKifu{"GameSettings/isAutoSaveKifu", false};
+inline constexpr SettingKey<bool> autoSaveKifu{"GameSettings/isAutoSaveKifu", false};
 
 /// 自動保存先。未保存なら読む側でドキュメントフォルダを補う
-inline const Setting<QString> kifuSaveDir{"GameSettings/kifuSaveDir", QString()};
+inline constexpr SettingKey<QString> kifuSaveDir{"GameSettings/kifuSaveDir"};
 
 /// 時間切れを負けにするか（デフォルト: true）
-inline const Setting<bool> loseOnTimeout{"GameSettings/isLoseOnTimeout", true};
+inline constexpr SettingKey<bool> loseOnTimeout{"GameSettings/isLoseOnTimeout", true};
 
 /// 連続対局で1局ごとに手番を入れ替えるか（デフォルト: false）
-inline const Setting<bool> switchTurnEachGame{"GameSettings/isSwitchTurnEachGame", false};
+inline constexpr SettingKey<bool> switchTurnEachGame{"GameSettings/isSwitchTurnEachGame", false};
 
 /// 持将棋ルール（対局ダイアログのコンボの位置。0 = なし・1 = 24点法・2 = 27点法。デフォルト: 0 = なし）。
 /// 対局ダイアログだけが読み書きし、対局は MatchStartOptions::jishogiRule で受け取る
-inline const Setting<int> jishogiRule{"GameSettings/jishogiRule", 0};
+inline constexpr SettingKey<int> jishogiRule{"GameSettings/jishogiRule", 0};
 
 } // namespace StartGame
 
 // --- 棋譜貼り付け ---
 
 /// 棋譜貼り付けダイアログのウィンドウサイズ（デフォルト: 600x500）
-inline const Setting<QSize> kifuPasteDialogSize{"SizeRelated/kifuPasteDialogSize", QSize(600, 500)};
+inline constexpr SettingKey<QSize> kifuPasteDialogSize{"SizeRelated/kifuPasteDialogSize", QSize(600, 500)};
 
 /// 棋譜貼り付けダイアログのフォントサイズ（デフォルト: 10）
-inline const Setting<int> kifuPasteDialogFontSize{"FontSize/kifuPasteDialog", 10};
+inline constexpr SettingKey<int> kifuPasteDialogFontSize{"FontSize/kifuPasteDialog", 10};
 
 // --- 局面集 ---
 
 /// 局面集ビューアの最近使ったファイルリスト（最大5件）
-inline const Setting<QStringList> sfenCollectionRecentFiles{"SfenCollection/recentFiles", QStringList()};
+inline constexpr SettingKey<QStringList> sfenCollectionRecentFiles{"SfenCollection/recentFiles"};
 
 /// 局面集ビューアの将棋盤マスサイズ（デフォルト: 50。範囲は BoardSquareSize）
-inline const BoundedSetting<int> sfenCollectionSquareSize{"SfenCollection/squareSize", BoardSquareSize::kDefault,
-                                                          BoardSquareSize::kMin, BoardSquareSize::kMax};
+inline constexpr BoundedSettingKey<int> sfenCollectionSquareSize{"SfenCollection/squareSize", BoardSquareSize::kDefault,
+                                                                 BoardSquareSize::kMin, BoardSquareSize::kMax};
 
 /// 局面集ビューアの最後に開いたディレクトリ
-inline const Setting<QString> sfenCollectionLastDirectory{"SfenCollection/lastDirectory", QString()};
+inline constexpr SettingKey<QString> sfenCollectionLastDirectory{"SfenCollection/lastDirectory"};
 
 // --- 持将棋 ---
 
 /// 持将棋の点数ダイアログのフォントサイズ（デフォルト: 10）
-inline const Setting<int> jishogiScoreFontSize{"FontSize/jishogiScore", 10};
+inline constexpr SettingKey<int> jishogiScoreFontSize{"FontSize/jishogiScore", 10};
 
 /// 持将棋の点数ダイアログの最小の大きさ
 inline constexpr QSize kJishogiScoreDialogMinimumSize{480, 360};
 
 /// 持将棋の点数ダイアログのウィンドウサイズ（デフォルト: 660x640。最小サイズ未満の旧保存は起動時の SettingsMigrator が除去する）
-inline const Setting<QSize> jishogiScoreDialogSize{"JishogiScore/dialogSize", QSize(660, 640)};
+inline constexpr SettingKey<QSize> jishogiScoreDialogSize{"JishogiScore/dialogSize", QSize(660, 640)};
 
 } // namespace GameSettings
 

@@ -46,6 +46,7 @@ public:
     PlayerCard(Turn side, QWidget* parent = nullptr);
 
     Turn side() const { return m_side; }
+    QString baseName() const { return m_nameBase; }
     ElideLabel* nameLabel() const { return m_name; }
     QLabel* clockLabel() const { return m_clock; }
 

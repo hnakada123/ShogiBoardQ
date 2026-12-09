@@ -21,6 +21,8 @@ namespace AutomationMethodSpecs {
 const QList<OperationSpec>& all();
 /// 名前のメソッド（無ければ nullptr）
 const OperationSpec* find(const QString& name);
+/// 名前のメソッド（未登録なら std::logic_error を送出。registerMethod の構造的強制用）
+const OperationSpec& require(const QString& name);
 
 } // namespace AutomationMethodSpecs
 

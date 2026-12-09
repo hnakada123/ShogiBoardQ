@@ -5,8 +5,7 @@
 /// @brief 読み筋の表（思考・検討の表と棋譜解析の結果の表で共通の部分）
 
 #include <QList>
-
-#include "incrementaltableview.h"
+#include <QTableView>
 
 class QMenu;
 
@@ -17,7 +16,7 @@ class QMenu;
  * 幅に合わせて短くして描く。行の右クリックのメニューの項目は受け手が足す（rowContextMenuAboutToShow）。行は1行ずつ選び、編集はしない。文字の大きさは setFontPointSize で変え、
  * 行の高さを合わせる。列幅の決め方は使う側（ThinkingTableView・棋譜解析の結果の表）が決める。
  */
-class PvTableView : public IncrementalTableView
+class PvTableView : public QTableView
 {
     Q_OBJECT
 

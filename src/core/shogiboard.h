@@ -62,9 +62,6 @@ public:
     /// 盤上・駒台・駒箱の駒を返す（盤上はマスの駒、駒台・駒箱はセルの駒種。無効なら None）
     Piece pieceAt(const BoardLocation& loc) const;
 
-    /// 指定マスの駒を返す（盤上は筋1〜9。駒台の筋10・11は、そのセルに置く駒の種類）
-    Piece pieceCharacter(const int file, const int rank) const;
-
     /// 盤上のマスの駒（盤外のマスは None）
     Piece pieceAt(BoardSquare square) const { return m_position.pieceAt(square); }
 
@@ -88,9 +85,6 @@ public:
 
     /// 指定位置の駒台・駒箱に在庫があるか（盤上は常に true）
     bool isPieceAvailable(const BoardLocation& loc) const;
-
-    /// 駒台・駒箱の座標 fileFrom に source の駒があるか（盤上の筋は常に true）
-    bool isPieceAvailableOnStand(const Piece source, const int fileFrom) const;
 
 signals:
     /// 盤面全体リセット通知（→ ShogiView::repaint）

@@ -4,22 +4,20 @@
 #include "p2pgamecoordinator.h"
 
 #include <QDateTime>
-#include <QTimer>
-
-#include <limits>
 
 #include "builtinengines.h"
 #include "gameboard.h"
 #include "gameinfokeys.h"
 #include "logcategories.h"
 #include "matchending.h"
+#include "matchengineseat.h"
 #include "matchrecordsink.h"
 #include "p2pdisplayname.h"
-#include "p2pengineplayer.h"
 #include "p2pknownpeers.h"
 #include "p2precordstore.h"
 #include "p2ptransport.h"
 #include "shogiclock.h"
+#include "usigotime.h"
 
 namespace {
 
@@ -29,8 +27,6 @@ using P2p::Cause;
 constexpr qint64 kConfirmationMs = 60'000;
 /// 再接続の間隔
 constexpr qint64 kReconnectIntervalMs = 5'000;
-/// スリープ・OS 時計の飛び（許容 15秒）を監視する間隔
-constexpr int kClockWatchIntervalMs = 5'000;
 
 using P2p::turnOf;
 
@@ -40,14 +36,11 @@ P2pGameCoordinator::P2pGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
     , m_engines(deps.engines)
-    , m_deadlineTimer(new QTimer(this))
-    , m_clockWatchTimer(new QTimer(this))
+    , m_clockMonitor(new P2pClockMonitor(this))
 {
-    m_elapsed.start();
-    m_deadlineTimer->setSingleShot(true);
-    connect(m_deadlineTimer, &QTimer::timeout, this, &P2pGameCoordinator::onDeadline);
-    m_clockWatchTimer->setInterval(kClockWatchIntervalMs);
-    connect(m_clockWatchTimer, &QTimer::timeout, this, &P2pGameCoordinator::onClockWatch);
+    connect(m_clockMonitor, &P2pClockMonitor::deadlineReached, this, &P2pGameCoordinator::onDeadline);
+    connect(m_clockMonitor, &P2pClockMonitor::clockDiscontinuityDetected,
+            this, &P2pGameCoordinator::onClockDiscontinuity);
 }
 
 P2pGameCoordinator::~P2pGameCoordinator() = default;
@@ -139,16 +132,50 @@ void P2pGameCoordinator::launchEngine()
     // だけの相手に、エンジンを起動させない（監査 2026-11-21 S9）
     if (!m_player.isEngine() || m_engineLaunched || !m_negotiation || !m_negotiation->opponent()) return;
     m_engineLaunched = true;
-    if (!m_engine) {
-        m_engine = new P2pEnginePlayer(m_engines, this);
-        connect(m_engine, &P2pEnginePlayer::initialized, this, &P2pGameCoordinator::onEngineInitialized);
-        connect(m_engine, &P2pEnginePlayer::errorOccurred, this, &P2pGameCoordinator::onEngineError);
-        connect(m_engine, &P2pEnginePlayer::moveReady, this, &P2pGameCoordinator::onEngineMoveReady);
-        connect(m_engine, &P2pEnginePlayer::resigned, this, &P2pGameCoordinator::onEngineResigned);
-        connect(m_engine, &P2pEnginePlayer::declaredWin, this, &P2pGameCoordinator::onEngineDeclaredWin);
+    m_engineRequestedPly = -1;
+    if (!m_engineSeat) {
+        m_engineSeat = new MatchEngineSeat(m_engines, this);
+        connect(m_engineSeat, &MatchEngineSeat::initialized, this, &P2pGameCoordinator::onEngineInitialized);
+        connect(m_engineSeat, &MatchEngineSeat::errorOccurred, this, &P2pGameCoordinator::onEngineError);
+        connect(m_engineSeat, &MatchEngineSeat::moveReady, this, &P2pGameCoordinator::onEngineMoveReady);
+        connect(m_engineSeat, &MatchEngineSeat::resigned, this, &P2pGameCoordinator::onEngineResigned);
+        connect(m_engineSeat, &MatchEngineSeat::declaredWin, this, &P2pGameCoordinator::onEngineDeclaredWin);
     }
+    m_engineTimeSource.setSnapshot([this](Turn side, bool pondering) { return engineTimingSnapshot(side, pondering); });
+    MatchEngineSeat::Params params;
+    params.slot = 1;
+    params.enginePath = m_player.enginePath;
+    params.engineName = BuiltinEngines::displayName(m_player.engineName);
+    params.profileName = m_player.engineName;
+    params.role = QStringLiteral("P2P");
+    params.timeSource = &m_engineTimeSource;
     emit engineStarting();
-    m_engine->start(m_player.enginePath, m_player.engineName);
+    m_engineSeat->start(params);
+}
+
+MatchSearchTiming P2pGameCoordinator::engineTimingSnapshot(Turn side, bool pondering) const
+{
+    if (!m_match) return MatchSearchTiming::fromInput(UsiGoTimeInput{});
+    const P2p::TimeControlTerms terms = m_match->terms();
+    // 残り時間は、双方が署名した最新の状態のもの。自分の手を送って承認を待つ間は、その手の消費を引いた残り
+    const P2p::GameState* pending = m_match->pendingState();
+    const P2p::GameState& state = pending ? *pending : m_match->lastState();
+    const Turn mine = turnOf(m_match->iAmBlack());
+    // 自分の今の手番の経過時間は、まだ残りから引いていない（先読みを始めるのは、指し手を送る直前。その手の消費を
+    // 引いた残りが、次の自分の手番の持ち時間になる）。相手の手番の経過時間は、相手の申告が届くまで分からない
+    const qint64 unsettled = !pending && m_match->isMyTurn() ? m_match->myTurnSpentMs() : 0;
+    const auto remainingOf = [&state](Turn player) { return static_cast<qint64>(state.mainMs(player)); };
+    const auto clockSide = [&](Turn player) {
+        return UsiClockSide{remainingOf(player), false, player == mine ? unsettled : 0};
+    };
+    UsiGoTimeInput input = UsiGoTimeCalculator::fromClock(P2p::GameRules::timeControl(terms), side, pondering,
+                                                          clockSide(Turn::Black), clockSide(Turn::White));
+    // 基本の持ち時間を使い切った後は、秒読みの残りだけを使える
+    const qint64 byoyomi = static_cast<qint64>(terms.byoyomiMs);
+    if (!pondering && side == mine && byoyomi > 0) {
+        input.moverByoyomiMs = qMax<qint64>(0, byoyomi - qMax<qint64>(0, unsettled - remainingOf(mine)));
+    }
+    return MatchSearchTiming::fromInput(input);
 }
 
 void P2pGameCoordinator::flushNegotiation()
@@ -223,7 +250,7 @@ void P2pGameCoordinator::startMatch()
     m_match = std::make_unique<P2p::Match>(setup, n.takeSessionKey(), m_playerKey, [this]() { return now(); }, persist);
     m_negotiation.reset();
     m_phase = Phase::Playing;
-    if (m_player.isEngine() && m_engine) m_engine->beginMatch(m_match.get());
+    m_engineRequestedPly = -1;
     if (m_transport) m_transport->setGamePeer(m_opponentPeerId);
 
     // 相手の開始署名を確かめたので、プレイヤーID を既知の相手として数える
@@ -239,17 +266,11 @@ void P2pGameCoordinator::startMatch()
     start.timeControl = timeControl;
     start.extraInfo.append({GameInfoKeys::kP2pGameId, QString::fromLatin1(gameId.toHex())});
 
-    LiveMatchDriver::StartParams params;
-    params.activity = AppActivityState::Activity::DuringP2pGame;
-    params.clockMode = LiveMatchDriver::ClockMode::Mirror;
-    params.initialRecord.startSfen = initialSfen;
-    params.recordStart = std::move(start);
-    params.timeControl = timeControl;
-    params.loseOnTimeout = false;
-    params.initialTurn = Turn::Black;
-    params.startClockImmediately = false;
-    params.resetBoardWithNewGame = true;
-    m_driver.beginMatch(params);
+    RecordLine initialRecord;
+    initialRecord.startSfen = initialSfen;
+    m_driver.beginMatch(LiveMatchDriver::StartParams::forMirror(
+        AppActivityState::Activity::DuringP2pGame, std::move(initialRecord), std::move(start), timeControl,
+        /*startClockNow=*/false, /*useNewGameReset=*/true, std::nullopt, Turn::Black));
 
     emit negotiationEnded(true, std::nullopt, false);
     emit gameStarted();
@@ -257,7 +278,7 @@ void P2pGameCoordinator::startMatch()
         emit matchEngineStarted(turnOf(setup.iAmBlack), BuiltinEngines::displayName(m_player.engineName));
     }
 
-    m_clockWatchTimer->start();
+    m_clockMonitor->startDiscontinuityWatch();
     m_match->begin();
     flushMatch();
 }
@@ -334,8 +355,7 @@ void P2pGameCoordinator::onRouteChanged(quint64 connection, bool viaRelay)
 
 void P2pGameCoordinator::stopTimers()
 {
-    m_deadlineTimer->stop();
-    m_clockWatchTimer->stop();
+    m_clockMonitor->stop();
 }
 
 void P2pGameCoordinator::armNextDeadline()
@@ -350,21 +370,16 @@ void P2pGameCoordinator::armNextDeadline()
             nextAt = nextAt ? qMin(*nextAt, m_nextReconnectAt) : m_nextReconnectAt;
         }
     }
-    if (!nextAt) {
-        m_deadlineTimer->stop();
-        return;
-    }
-    const qint64 delayMs = qMax<qint64>(0, *nextAt - now());
-    m_deadlineTimer->start(static_cast<int>(qMin<qint64>(delayMs, std::numeric_limits<int>::max())));
+    m_clockMonitor->armDeadline(nextAt);
 }
 
-void P2pGameCoordinator::onClockWatch()
+void P2pGameCoordinator::onClockDiscontinuity()
 {
     if (m_phase != Phase::Playing || !m_match) {
-        m_clockWatchTimer->stop();
+        m_clockMonitor->stop();
         return;
     }
-    if (clockDiscontinuity() && m_match->phase() != P2p::Match::Phase::Finished) {
+    if (m_match->phase() != P2p::Match::Phase::Finished) {
         qCWarning(lcGame) << "P2P: clock discontinuity (sleep?), aborting the game";
         m_match->abort(P2p::ErrorCode::ClockDiscontinuity);
         flushMatch();
@@ -388,7 +403,7 @@ void P2pGameCoordinator::onDeadline()
         return;
     }
     // スリープ・時計の飛びで計時の連続性を確かめられなくなったら、対局を中断する（結果未確定）
-    if (clockDiscontinuity() && m_match->phase() != P2p::Match::Phase::Finished) {
+    if (m_clockMonitor->checkDiscontinuity() && m_match->phase() != P2p::Match::Phase::Finished) {
         qCWarning(lcGame) << "P2P: clock discontinuity (sleep?), aborting the game";
         m_match->abort(P2p::ErrorCode::ClockDiscontinuity);
         flushMatch();
@@ -516,13 +531,10 @@ void P2pGameCoordinator::syncClock()
 void P2pGameCoordinator::finishMatchRuntime(const P2p::FinalResult* result)
 {
     const quint32 ply = result ? result->ply : (m_match ? m_match->lastState().ply : 0);
-    LiveMatchDriver::EndingParams ending;
-    ending.info = result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
-    ending.sideToMove = P2p::GameRules::sideToMove(ply);
-    ending.autoSave = false;
-    ending.releaseActivity = true;
-    ending.beforeFinishRecord = [this, result]() { finishEngine(result); };
-    m_driver.finishMatch(ending);
+    m_driver.finishMatch(LiveMatchDriver::EndingParams::forMirror(
+        result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black},
+        P2p::GameRules::sideToMove(ply), /*shouldAutoSave=*/false, /*shouldReleaseActivity=*/true,
+        std::nullopt, [this, result]() { finishEngine(result); }));
 }
 
 void P2pGameCoordinator::saveEvidence()
@@ -539,24 +551,11 @@ void P2pGameCoordinator::saveEvidence()
     m_journal.reset();
 }
 
-bool P2pGameCoordinator::clockDiscontinuity()
-{
-    // 単調増加時計はスリープの間に進まない（Linux の CLOCK_MONOTONIC）。OS の時刻だけが大きく進んだらスリープ
-    constexpr qint64 kAllowedDriftMs = 15'000;
-    const qint64 mono = now();
-    const qint64 wall = QDateTime::currentMSecsSinceEpoch();
-    const bool jumped = m_lastTickMono >= 0
-        && qAbs((wall - m_lastTickWallMs) - (mono - m_lastTickMono)) > kAllowedDriftMs;
-    m_lastTickMono = mono;
-    m_lastTickWallMs = wall;
-    return jumped;
-}
-
 void P2pGameCoordinator::resetMatch()
 {
     stopTimers();
     releaseEngine();
-    m_lastTickMono = -1;
+    m_clockMonitor->resetWatchBaseline();
     m_match.reset();
     m_negotiation.reset();
     m_journal.reset();
@@ -602,7 +601,7 @@ void P2pGameCoordinator::resign()
 {
     if (!m_match || !m_match->resign()) return;
     // エンジンに指させている対局で人が投了したら、考えているエンジンの指し手はもう受けない（投了を送った後に指さない）
-    if (m_engine) m_engine->cancelThinking();
+    if (m_engineSeat) m_engineSeat->cancelThinking();
     flushMatch();
 }
 
@@ -688,30 +687,39 @@ std::optional<P2p::PlayerKind> P2pGameCoordinator::opponentKind() const
 
 bool P2pGameCoordinator::isEngineStarting() const
 {
-    return m_phase == Phase::Negotiating && m_player.isEngine() && !(m_engine && m_engine->isReady());
+    return m_phase == Phase::Negotiating && m_player.isEngine() && !(m_engineSeat && m_engineSeat->isReady());
 }
 
 void P2pGameCoordinator::releaseEngine()
 {
-    if (m_engine) m_engine->release();
+    if (m_engineSeat) m_engineSeat->release();
+    m_engineRequestedPly = -1;
 }
 
 void P2pGameCoordinator::finishEngine(const P2p::FinalResult* result)
 {
-    if (m_engine) m_engine->finish(result);
+    if (m_engineSeat) {
+        const MatchGameEndInfo info =
+            result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
+        m_engineSeat->finishMatch(info, turnOf(!m_match || m_match->iAmBlack()), /*releaseSeat=*/true);
+    }
+    m_engineRequestedPly = -1;
 }
 
 void P2pGameCoordinator::requestEngineMove()
 {
-    if (!m_player.isEngine() || !m_engine || !isMyMoveExpected()) return;
+    if (!m_player.isEngine() || !m_engineSeat || !m_engineSeat->isReady() || !isMyMoveExpected()) return;
+    const qint64 ply = static_cast<qint64>(m_match->lastState().ply);
+    if (ply == m_engineRequestedPly) return;
     const std::optional<UsiPosition> position = m_driver.usiPosition();
-    if (!position) return;
-    m_engine->requestMove(*position, static_cast<qint64>(m_match->lastState().ply));
+    if (!position || position->isEmpty()) return;
+    m_engineRequestedPly = ply;
+    m_engineSeat->requestMove(*position);
 }
 
 void P2pGameCoordinator::forceImmediateMove()
 {
-    if (m_player.isEngine() && m_engine && isMyMoveExpected()) m_engine->moveNow();
+    if (m_player.isEngine() && m_engineSeat && isMyMoveExpected()) m_engineSeat->moveNow();
 }
 
 void P2pGameCoordinator::onEngineInitialized()
@@ -763,13 +771,13 @@ void P2pGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
     if (illegalMove) emit engineNotice(EngineNoticeKind::IllegalMove, result.move.toString());
 }
 
-void P2pGameCoordinator::onEngineResigned()
+void P2pGameCoordinator::onEngineResigned(Turn /*side*/)
 {
     if (!m_player.isEngine() || !isMyMoveExpected()) return;
     if (m_match->resign()) flushMatch();
 }
 
-void P2pGameCoordinator::onEngineDeclaredWin()
+void P2pGameCoordinator::onEngineDeclaredWin(Turn /*side*/)
 {
     if (!m_player.isEngine() || !isMyMoveExpected()) return;
     // P2P対局は入玉宣言を扱わない（実装仕様 1.1節。双方の合意による引き分けはできる）

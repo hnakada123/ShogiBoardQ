@@ -2,53 +2,58 @@
 /// @brief 棋譜解析の結果ドックの中身の実装
 
 #include "analysisresultspanel.h"
-#include "opaquebackground.h"
+#include "analysissettings.h"
+#include "apptheme.h"
 #include "columnwidthmemory.h"
+#include "elidelabel.h"
 #include "fontsizecontrol.h"
 #include "kifuanalysisdelegates.h"
 #include "kifuanalysisdetailview.h"
+#include "kifuanalysisfilterproxymodel.h"
+#include "kifuanalysislistmodel.h"
 #include "kifuanalysissummaryview.h"
+#include "logcategories.h"
 #include "panelbutton.h"
-#include "tableheaderview.h"
 #include "tablemodelutils.h"
 #include "tablestyles.h"
-#include "logcategories.h"
-#include "apptheme.h"
+
 #include <QButtonGroup>
 #include <QEvent>
-#include <QTableView>
-#include <QHeaderView>
-#include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QTimer>
-#include <QPushButton>
+#include <QHeaderView>
 #include <QLabel>
 #include <QProgressBar>
-#include <QSignalBlocker>
+#include <QPushButton>
+#include <QScopedValueRollback>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QSplitter>
+#include <QTableView>
+#include <QTimer>
 #include <QToolButton>
-#include "elidelabel.h"
-#include "analysissettings.h"
-#include "kifuanalysislistmodel.h"
+#include <QVBoxLayout>
 
 namespace {
 /// 幅を内容に合わせ、利用者が変えた幅を保存する列（読み筋より前の列）
 constexpr int kSizedColumns = KifuAnalysisListModel::PvColumn;
 
-/// 絞り込みのボタンの組（くっつけて並べ、押しているボタンを濃く塗る）
+/// 絞り込みのボタンの組（AppTheme トークンで統一し、押しているボタンを濃く塗る）
 QString segmentStyle(bool first, bool last)
 {
+    using namespace AppTheme::Colors;
     const QString radius = first && last ? QStringLiteral("5px")
         : first ? QStringLiteral("0px; border-top-left-radius: 5px; border-bottom-left-radius: 5px")
         : last ? QStringLiteral("0px; border-top-right-radius: 5px; border-bottom-right-radius: 5px")
                : QStringLiteral("0px");
     return QStringLiteral(
-               "QToolButton { background: #FFFFFF; color: #374151; border: 1px solid #C9D0D9; padding: 2px 10px;"
-               "  border-radius: %1; %2 }"
-               "QToolButton:hover { background: #F3F5F8; }"
-               "QToolButton:checked { background: #1F2937; color: #FFFFFF; border-color: #1F2937; }")
-        .arg(radius, first ? QString() : QStringLiteral("margin-left: -1px;"));
+               "QToolButton { background: %1; color: %2; border: 1px solid %3; padding: 2px 10px;"
+               "  border-radius: %4; %5 }"
+               "QToolButton:hover { background: %6; }"
+               "QToolButton:checked { background: %7; color: %8; border-color: %9; }")
+        .arg(QLatin1String(kSecondaryBg), QLatin1String(kSecondaryText), QLatin1String(kSecondaryBorder),
+             radius, first ? QString() : QStringLiteral("margin-left: -1px;"),
+             QLatin1String(kSecondaryHoverBg), QLatin1String(kToolCheckedText),
+             QLatin1String(kPrimaryText), QLatin1String(kToolCheckedText));
 }
 
 QString sideName(KifuAnalysisFilter::Side side)
@@ -61,6 +66,7 @@ QString sideName(KifuAnalysisFilter::Side side)
 
 AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     : QWidget(parent)
+    , m_proxyModel(new KifuAnalysisFilterProxyModel(this))
     , m_reflowTimer(new QTimer(this))
     // 未保存なら 10pt から始める（棋譜解析ダイアログの文字の大きさとは別に保存する）
     , m_fontSize(AnalysisSettings::kifuAnalysisResultsFontSize)
@@ -70,6 +76,34 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     m_reflowTimer->setInterval(0);
     connect(m_reflowTimer, &QTimer::timeout, this, &AnalysisResultsPanel::reflowNow);
 
+    buildTableView();
+    QHBoxLayout* buttonLayout = buildControlBar();
+
+    m_summary = new KifuAnalysisSummaryView(this);
+    m_summary->setObjectName(QStringLiteral("analysisSummaryView"));
+    m_summary->setVisible(false);
+    connect(m_summary, &KifuAnalysisSummaryView::qualityRequested, this, &AnalysisResultsPanel::onQualityRequested);
+    connect(m_summary, &KifuAnalysisSummaryView::rowRequested, this, &AnalysisResultsPanel::onLargestLossRequested);
+    connect(m_summary, &KifuAnalysisSummaryView::helpRequested, this, &AnalysisResultsPanel::helpRequested);
+
+    QWidget* filterBar = createFilterBar();
+    buildSplitterArea();
+
+    auto* lay = new QVBoxLayout(this);
+    lay->setContentsMargins(8, 5, 8, 5);
+    lay->setSpacing(4);
+    lay->addLayout(buttonLayout);
+    lay->addWidget(m_summary);
+    lay->addWidget(filterBar);
+    lay->addWidget(m_splitter, 1);
+
+    // 保存されたフォントサイズを復元
+    applyFontSize(m_fontSize.fontSize());
+    updateFilterBar();
+}
+
+void AnalysisResultsPanel::buildTableView()
+{
     // 読み筋の表（思考の表と共通）。判定・損失・形勢は札と棒で描き、盤面のボタンは盤の印にする
     PvTableView::Columns columns;
     columns.board = KifuAnalysisListModel::BoardColumn;
@@ -81,30 +115,32 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     m_view->setItemDelegateForColumn(KifuAnalysisListModel::LossColumn, new KifuAnalysisLossDelegate(m_view));
     m_view->setItemDelegateForColumn(KifuAnalysisListModel::EvaluationColumn, new KifuAnalysisBalanceDelegate(m_view));
 
-    // ヘッダー表示用に空のモデルを作成（起動時からヘッダーを表示するため）
+    // ヘッダー表示用に空のモデルを作成し、プロキシ経由でビューへ接続する
     auto* emptyModel = new KifuAnalysisListModel(m_view);
-    TableModelUtils::setModel(m_view, emptyModel);
+    m_sourceModel = emptyModel;
+    m_proxyModel->setSourceModel(emptyModel);
+    TableModelUtils::setModel(m_view, m_proxyModel);
+    connect(m_view->selectionModel(), &QItemSelectionModel::currentRowChanged,
+            this, &AnalysisResultsPanel::onTableSelectionChanged);
 
     m_view->setAlternatingRowColors(true);
     m_view->setTextElideMode(Qt::ElideRight);
     m_view->setAccessibleName(tr("棋譜解析結果"));
-    // 盤面列のクリック・Enter で読み筋表示ウィンドウを開く
-    connect(m_view, &PvTableView::boardRequested, this, &AnalysisResultsPanel::onBoardRequested);
-    connect(m_view, &PvTableView::rowContextMenuAboutToShow, this, &AnalysisResultsPanel::rowContextMenuAboutToShow);
+    connect(m_view, &PvTableView::boardRequested, this, &AnalysisResultsPanel::onViewBoardRequested);
+    connect(m_view, &PvTableView::rowContextMenuAboutToShow, this, &AnalysisResultsPanel::onViewRowContextMenu);
 
-    auto* header = static_cast<TableHeaderView*>(m_view->horizontalHeader());
-    m_header = header;
+    m_header = m_view->horizontalHeader();
     m_header->setMinimumSectionSize(30);
     m_header->setDefaultSectionSize(30);
-    // 見出しは列の中身と同じく左から読む
     m_header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-
-    // 空のモデルが設定されているのでヘッダー設定を適用
     setupHeaderConfiguration();
 
     // 利用者が見出しの境目をドラッグした列だけ保存する（内容に合わせた自動の幅は保存しない）
-    m_columnWidths = new ColumnWidthMemory(header, AnalysisSettings::kifuAnalysisColumnWidths(), kSizedColumns);
+    m_columnWidths = new ColumnWidthMemory(m_header, AnalysisSettings::kifuAnalysisColumnWidths(), kSizedColumns);
+}
 
+QHBoxLayout* AnalysisResultsPanel::buildControlBar()
+{
     m_fontDecrease = new QPushButton(this);
     m_fontIncrease = new QPushButton(this);
     m_fontDecrease->setObjectName(QStringLiteral("analysisFontDecrease"));
@@ -128,11 +164,9 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     m_engineLabel->setTextFormat(Qt::PlainText);
 
     m_statusLabel = new QLabel(tr("解析条件を設定して、棋譜解析を開始してください。"), this);
-    // 解析中は1局面ごとに文が替わる。下にあるパネルまで同じ範囲を描き直さない
-    OpaqueBackground::keep(m_statusLabel);
     m_statusLabel->setObjectName(QStringLiteral("analysisStatusLabel"));
-    // 操作の列に置く（行を分けるとドックの高さを食う）。狭いときは文の端が切れるに任せ、ドックの幅を広げさせない
     m_statusLabel->setMinimumWidth(1);
+
     m_progressBar = new QProgressBar(this);
     m_progressBar->setObjectName(QStringLiteral("analysisProgressBar"));
     m_progressBar->setAccessibleName(tr("解析の進捗"));
@@ -154,20 +188,13 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     buttonLayout->addSpacing(4);
     buttonLayout->addWidget(m_fontDecrease);
     buttonLayout->addWidget(m_fontIncrease);
+    return buttonLayout;
+}
 
-    m_summary = new KifuAnalysisSummaryView(this);
-    m_summary->setObjectName(QStringLiteral("analysisSummaryView"));
-    m_summary->setVisible(false);
-    connect(m_summary, &KifuAnalysisSummaryView::qualityRequested, this, &AnalysisResultsPanel::onQualityRequested);
-    connect(m_summary, &KifuAnalysisSummaryView::rowRequested, this, &AnalysisResultsPanel::onLargestLossRequested);
-    connect(m_summary, &KifuAnalysisSummaryView::helpRequested, this, &AnalysisResultsPanel::helpRequested);
-
-    QWidget* filterBar = createFilterBar();
-
-    // 結果の表と、選んだ手の説明（境目は利用者が動かせ、説明は畳める）。説明はスクロールする領域に入れ、
-    // 下段のドックの高さが足りなくても主画面を高くさせない
+void AnalysisResultsPanel::buildSplitterArea()
+{
     m_detail = new KifuAnalysisDetailView;
-    connect(m_detail, &KifuAnalysisDetailView::boardRequested, this, &AnalysisResultsPanel::onBoardRequested);
+    connect(m_detail, &KifuAnalysisDetailView::boardRequested, this, &AnalysisResultsPanel::onDetailBoardRequested);
     m_detailArea = new QScrollArea(this);
     m_detailArea->setObjectName(QStringLiteral("analysisDetailArea"));
     m_detailArea->setFrameShape(QFrame::NoFrame);
@@ -176,8 +203,8 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     m_detailArea->setBackgroundRole(QPalette::Window);
     m_detailArea->viewport()->setBackgroundRole(QPalette::Window);
     m_detailArea->setWidget(m_detail);
-    // 畳んだ説明の最小の高さも QSplitter は数えるので、最小の高さを持たせない（高さは fitSplitter と利用者が決める）
     m_detailArea->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+
     m_splitter = new QSplitter(Qt::Vertical, this);
     m_splitter->setObjectName(QStringLiteral("analysisResultsSplitter"));
     m_splitter->setChildrenCollapsible(true);
@@ -190,25 +217,13 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
         m_splitterAuto = !m_splitter->restoreState(state);
     connect(m_splitter, &QSplitter::splitterMoved, this, &AnalysisResultsPanel::onSplitterMoved);
     m_splitter->installEventFilter(this);
-
-    auto* lay = new QVBoxLayout(this);
-    lay->setContentsMargins(8, 5, 8, 5);
-    lay->setSpacing(4);
-    lay->addLayout(buttonLayout);
-    lay->addWidget(m_summary);
-    lay->addWidget(filterBar);
-    lay->addWidget(m_splitter, 1);
-
-    // 保存されたフォントサイズを復元
-    applyFontSize(m_fontSize.fontSize());
-    updateFilterBar();
 }
 
 QWidget* AnalysisResultsPanel::createFilterBar()
 {
+    using namespace AppTheme::Colors;
     auto* bar = new QWidget(this);
     bar->setObjectName(QStringLiteral("analysisFilterBar"));
-    // 狭いドックでは右端が切れるに任せる（主画面の幅を広げさせない）
     bar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     auto* layout = new QHBoxLayout(bar);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -217,9 +232,7 @@ QWidget* AnalysisResultsPanel::createFilterBar()
     const auto addGroup = [bar, layout](const QString& caption, QButtonGroup* group,
                                         const QList<std::pair<QString, QString>>& buttons) {
         auto* label = new QLabel(caption, bar);
-        QPalette palette = label->palette();
-        palette.setColor(QPalette::WindowText, QColor(0x57, 0x60, 0x6A));
-        label->setPalette(palette);
+        AppTheme::setRole(label, AppTheme::Role::MutedText);
         layout->addWidget(label);
         layout->addSpacing(6);
         for (int i = 0; i < buttons.size(); ++i) {
@@ -259,14 +272,16 @@ QWidget* AnalysisResultsPanel::createFilterBar()
     m_filterPillBox = new QWidget(bar);
     m_filterPillBox->setObjectName(QStringLiteral("analysisFilterPillBox"));
     m_filterPillBox->setStyleSheet(QStringLiteral(
-        "QWidget#analysisFilterPillBox { background: #FDF2F1; border: 1px solid #F3C7C2; border-radius: 12px; }"));
+        "QWidget#analysisFilterPillBox { background: %1; border: 1px solid %2; border-radius: 12px; }")
+                                       .arg(QLatin1String(kErrorBannerBg), QLatin1String(kErrorBannerBorder)));
     m_filterPillBox->setAttribute(Qt::WA_StyledBackground);
     auto* pillLayout = new QHBoxLayout(m_filterPillBox);
     pillLayout->setContentsMargins(10, 1, 2, 1);
     pillLayout->setSpacing(2);
     m_filterPill = new QLabel(m_filterPillBox);
     m_filterPill->setObjectName(QStringLiteral("analysisFilterPill"));
-    m_filterPill->setStyleSheet(QStringLiteral("QLabel { color: #8A2D25; background: transparent; }"));
+    m_filterPill->setStyleSheet(QStringLiteral("QLabel { color: %1; background: transparent; }")
+                                    .arg(QLatin1String(kErrorBannerText)));
     m_clearFilter = new QToolButton(m_filterPillBox);
     m_clearFilter->setObjectName(QStringLiteral("analysisFilterClear"));
     m_clearFilter->setText(QStringLiteral("×"));
@@ -274,8 +289,9 @@ QWidget* AnalysisResultsPanel::createFilterBar()
     m_clearFilter->setToolTip(tr("絞り込みを解除して、すべての手を表示します"));
     m_clearFilter->setAccessibleName(tr("絞り込みを解除"));
     m_clearFilter->setStyleSheet(QStringLiteral(
-        "QToolButton { color: #8A2D25; border: none; padding: 0px 6px; background: transparent; }"
-        "QToolButton:hover { background: #F6D5D1; border-radius: 9px; }"));
+        "QToolButton { color: %1; border: none; padding: 0px 6px; background: transparent; }"
+        "QToolButton:hover { background: %2; border-radius: 9px; }")
+                                     .arg(QLatin1String(kErrorBannerText), QLatin1String(kErrorBannerBorder)));
     connect(m_clearFilter, &QToolButton::clicked, this, &AnalysisResultsPanel::clearFilter);
     pillLayout->addWidget(m_filterPill);
     pillLayout->addWidget(m_clearFilter);
@@ -284,47 +300,60 @@ QWidget* AnalysisResultsPanel::createFilterBar()
     return bar;
 }
 
+int AnalysisResultsPanel::mapToSourceRow(int proxyRow) const
+{
+    if (proxyRow < 0) return -1;
+    const QModelIndex proxyIndex = m_proxyModel->index(proxyRow, 0);
+    if (!proxyIndex.isValid()) return -1;
+    const QModelIndex sourceIndex = m_proxyModel->mapToSource(proxyIndex);
+    return sourceIndex.isValid() ? sourceIndex.row() : -1;
+}
+
+QModelIndex AnalysisResultsPanel::mapFromSourceRow(int sourceRow, int column) const
+{
+    if (!m_sourceModel || sourceRow < 0 || sourceRow >= m_sourceModel->rowCount()) return {};
+    return m_proxyModel->mapFromSource(m_sourceModel->index(sourceRow, column));
+}
+
 void AnalysisResultsPanel::setModel(KifuAnalysisListModel* model)
 {
-    if (!model || m_view->model() == model) return;
-    // 前のモデル（初めは見出しを出すための空のモデル）の通知を切ってから替える
-    disconnect(m_view->model(), nullptr, this, nullptr);
-    disconnect(m_view->selectionModel(), nullptr, this, nullptr);
-    TableModelUtils::setModel(m_view, model);
-    connectModelSignals(model);
+    if (!model || m_sourceModel == model) return;
+    if (m_sourceModel) disconnect(m_sourceModel, nullptr, this, nullptr);
+    m_sourceModel = model;
+    m_proxyModel->setSourceModel(model);
+    connectSourceModelSignals(model);
     setupHeaderConfiguration();
-    connect(m_view->selectionModel(), &QItemSelectionModel::currentRowChanged,
-            this, &AnalysisResultsPanel::onTableSelectionChanged);
     m_detail->setModel(model);
-    applyFilter();
     updateSummary();
     m_reflowAllRows = true;
     m_reflowTimer->start();
 }
 
-void AnalysisResultsPanel::selectRow(int row)
+void AnalysisResultsPanel::selectRow(int sourceRow)
 {
     if (m_runState == RunState::Running) return;
     // 表示の同期を利用者の選択として通知しない。ビューには選択変更を伝えて再描画させる。
-    const QSignalBlocker blocker(this);
-    const QModelIndex index = m_view->model()->index(row, 0);
-    if (!index.isValid()) {
+    const QScopedValueRollback<bool> suppress(m_suppressSelectionSignal, true);
+    const QModelIndex proxyIndex = mapFromSourceRow(sourceRow, 0);
+    if (!proxyIndex.isValid()) {
         m_view->clearRowSelection();
+        m_detail->showRow(-1);
         return;
     }
-    if (m_view->currentIndex().row() != row) {
-        m_view->selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    if (m_view->currentIndex().row() != proxyIndex.row()) {
+        m_view->selectionModel()->setCurrentIndex(
+            proxyIndex, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     }
-    m_view->scrollTo(index);
+    m_view->scrollTo(proxyIndex);
 }
 
-void AnalysisResultsPanel::connectModelSignals(KifuAnalysisListModel* model)
+void AnalysisResultsPanel::connectSourceModelSignals(KifuAnalysisListModel* model)
 {
     if (!model) return;
-    connect(model, &QAbstractItemModel::modelReset,   this, &AnalysisResultsPanel::onModelReset);
+    connect(model, &QAbstractItemModel::modelReset, this, &AnalysisResultsPanel::onModelReset);
     connect(model, &QAbstractItemModel::rowsInserted, this, &AnalysisResultsPanel::onRowsInserted);
-    connect(model, &QAbstractItemModel::dataChanged,  this, &AnalysisResultsPanel::onDataChanged);
-    connect(model, &QAbstractItemModel::layoutChanged,this, &AnalysisResultsPanel::onLayoutChanged);
+    connect(model, &QAbstractItemModel::dataChanged, this, &AnalysisResultsPanel::onDataChanged);
+    connect(model, &QAbstractItemModel::layoutChanged, this, &AnalysisResultsPanel::onLayoutChanged);
 }
 
 void AnalysisResultsPanel::setupHeaderConfiguration()
@@ -337,13 +366,9 @@ void AnalysisResultsPanel::setupHeaderConfiguration()
 void AnalysisResultsPanel::reflowNow()
 {
     // ユーザーが調整した列幅を保ち、自動列だけを内容に合わせる。
-    // 読み筋より前の列の最小幅（指し手・判定・損失・形勢・最善手・盤面。読み筋の列は残りの幅に伸ばす）
     static constexpr int minWidths[kSizedColumns] = {140, 70, 100, 190, 120, 40};
     QAbstractItemModel* model = m_view->model();
     const int rowCount = model ? model->rowCount() : 0;
-    // 全行を測り直す（文字の大きさ・結果の置き換え・並べ替え）と、内容に合わせて縮みもする。
-    // 行を足した・変えただけなら、その行だけを測って今の幅から広げる（足しただけなら全行を測り直した結果と同じ）。
-    // 解析中は1局面ごとに行が増え、全行を測り直すと1行あたりの処理が行数に比例して伸びていた。
     const bool measureAll = m_reflowAllRows || m_reflowFromRow < 0 || rowCount == 0;
     for (int col = 0; col < kSizedColumns; ++col) {
         int width = m_columnWidths->userWidth(col);
@@ -371,27 +396,33 @@ void AnalysisResultsPanel::onModelReset()
     m_reflowAllRows = true;
     m_reflowTimer->start();
     // 結果を消した（別の棋譜を開いた）ら、解析中でなければ初めの案内に戻す
-    if (m_runState != RunState::Running && m_view->model()->rowCount() == 0) m_runState = RunState::Idle;
+    if (m_runState != RunState::Running && m_sourceModel && m_sourceModel->rowCount() == 0) {
+        m_runState = RunState::Idle;
+    }
     m_detail->showRow(-1);
-    applyFilter();
     updateProgress();
     updateSummary();
 }
 
-void AnalysisResultsPanel::onRowsInserted(const QModelIndex&, int first, int)
+void AnalysisResultsPanel::onRowsInserted(const QModelIndex&, int first, int last)
 {
-    m_reflowFromRow = m_reflowFromRow < 0 ? first : qMin(m_reflowFromRow, first);
+    for (int srcRow = first; srcRow <= last; ++srcRow) {
+        const QModelIndex proxyIdx = mapFromSourceRow(srcRow, 0);
+        if (proxyIdx.isValid()) {
+            m_reflowFromRow = m_reflowFromRow < 0 ? proxyIdx.row() : qMin(m_reflowFromRow, proxyIdx.row());
+            break;
+        }
+    }
     m_reflowTimer->start();
 
-    applyFilter(first);
     updateProgress();
     updateSummary();
 
-    // 解析中は最後に確定した行を選んで見せる（解析中の選択の通知は onTableSelectionChanged が無視する）
+    // 解析中は最後に確定した表示行を選んで見せる（解析中の選択の通知は onTableSelectionChanged が無視する）
     if (m_runState == RunState::Running) {
-        const int lastRow = m_view->model()->rowCount() - 1;
-        if (lastRow >= 0) {
-            const QModelIndex index = m_view->model()->index(lastRow, 0);
+        const int lastProxyRow = m_proxyModel->rowCount() - 1;
+        if (lastProxyRow >= 0) {
+            const QModelIndex index = m_proxyModel->index(lastProxyRow, 0);
             m_view->setCurrentIndex(index);
             m_view->scrollTo(index);
         }
@@ -400,39 +431,59 @@ void AnalysisResultsPanel::onRowsInserted(const QModelIndex&, int first, int)
 
 void AnalysisResultsPanel::onDataChanged(const QModelIndex& topLeft, const QModelIndex&, const QList<int>&)
 {
-    if (topLeft.isValid()) m_reflowFromRow = m_reflowFromRow < 0 ? topLeft.row() : qMin(m_reflowFromRow, topLeft.row());
-    else m_reflowAllRows = true;
+    if (topLeft.isValid()) {
+        const QModelIndex proxyIdx = m_proxyModel->mapFromSource(topLeft);
+        if (proxyIdx.isValid()) {
+            m_reflowFromRow = m_reflowFromRow < 0 ? proxyIdx.row() : qMin(m_reflowFromRow, proxyIdx.row());
+        }
+    } else {
+        m_reflowAllRows = true;
+    }
     m_reflowTimer->start();
     updateSummary();
 }
+
 void AnalysisResultsPanel::onLayoutChanged()
 {
     m_reflowAllRows = true;
     m_reflowTimer->start();
 }
 
-void AnalysisResultsPanel::onBoardRequested(int row)
+void AnalysisResultsPanel::onViewBoardRequested(int proxyRow)
 {
-    // 確定済みの読み筋は別の盤に出すため、解析中も開ける。
-    qCDebug(lcAnalysis).noquote() << "onBoardRequested: row=" << row;
-    Q_EMIT boardRequested(row);
+    const int sourceRow = mapToSourceRow(proxyRow);
+    if (sourceRow < 0) return;
+    qCDebug(lcAnalysis).noquote() << "onViewBoardRequested: row=" << sourceRow;
+    Q_EMIT boardRequested(sourceRow);
+}
+
+void AnalysisResultsPanel::onViewRowContextMenu(int proxyRow, QMenu* menu)
+{
+    const int sourceRow = mapToSourceRow(proxyRow);
+    if (sourceRow < 0) return;
+    Q_EMIT rowContextMenuAboutToShow(sourceRow, menu);
+}
+
+void AnalysisResultsPanel::onDetailBoardRequested(int sourceRow)
+{
+    if (sourceRow < 0) return;
+    qCDebug(lcAnalysis).noquote() << "onDetailBoardRequested: row=" << sourceRow;
+    Q_EMIT boardRequested(sourceRow);
 }
 
 void AnalysisResultsPanel::onTableSelectionChanged(const QModelIndex& current, const QModelIndex& /*previous*/)
 {
+    const int sourceRow = current.isValid() ? mapToSourceRow(current.row()) : -1;
     // 選んだ手の説明は、解析中（最後に確定した行）も表示中の局面に合わせたときも出す
-    m_detail->showRow(current.isValid() ? current.row() : -1);
+    m_detail->showRow(sourceRow);
     scheduleSplitterFit();   // 案内の文から説明に替わると、要る高さが変わる
-    if (!current.isValid()) return;
+    if (sourceRow < 0 || m_suppressSelectionSignal) return;
 
     // 解析中の選択（最後に確定した行を選んだとき）は知らせない。棋譜は解析の進み具合で移している
-    if (m_runState == RunState::Running) {
-        return;
-    }
+    if (m_runState == RunState::Running) return;
 
-    int row = current.row();
-    qCDebug(lcAnalysis).noquote() << "onTableSelectionChanged: row=" << row;
-    Q_EMIT rowSelected(row);
+    qCDebug(lcAnalysis).noquote() << "onTableSelectionChanged: row=" << sourceRow;
+    Q_EMIT rowSelected(sourceRow);
 }
 
 void AnalysisResultsPanel::beginAnalysis(int totalPositions, const QString& engineName)
@@ -456,7 +507,7 @@ void AnalysisResultsPanel::finishAnalysis(bool completed)
 
 void AnalysisResultsPanel::updateProgress()
 {
-    const int count = m_view->model()->rowCount();
+    const int count = m_sourceModel ? m_sourceModel->rowCount() : 0;
     m_progressBar->setValue(qMin(count, m_totalPositions));
     switch (m_runState) {
     case RunState::Running:
@@ -479,7 +530,7 @@ void AnalysisResultsPanel::updateProgress()
 
 void AnalysisResultsPanel::updateSummary()
 {
-    m_summary->refresh(qobject_cast<KifuAnalysisListModel*>(m_view->model()));
+    m_summary->refresh(m_sourceModel);
     m_summary->setVisible(!m_summary->isEmpty());
     updateFilterBar();
 }
@@ -488,11 +539,15 @@ void AnalysisResultsPanel::updateSummary()
 // 表に出す手の絞り込み
 // ============================================================
 
+KifuAnalysisFilter AnalysisResultsPanel::filter() const
+{
+    return m_proxyModel->filter();
+}
+
 void AnalysisResultsPanel::setFilter(const KifuAnalysisFilter& filter)
 {
-    if (m_filter == filter) return;
-    m_filter = filter;
-    applyFilter();
+    if (m_proxyModel->filter() == filter) return;
+    m_proxyModel->setFilter(filter);
     updateFilterBar();
 }
 
@@ -501,20 +556,9 @@ void AnalysisResultsPanel::clearFilter()
     setFilter(KifuAnalysisFilter{});
 }
 
-void AnalysisResultsPanel::applyFilter(int first)
-{
-    auto* model = qobject_cast<KifuAnalysisListModel*>(m_view->model());
-    if (!model) return;
-    const int rows = model->rowCount();
-    for (int row = qMax(0, first); row < rows; ++row) {
-        const KifuAnalysisRow* item = model->row(row);
-        const bool hidden = item && !m_filter.accepts(*item);
-        if (m_view->isRowHidden(row) != hidden) m_view->setRowHidden(row, hidden);
-    }
-}
-
 void AnalysisResultsPanel::updateFilterBar()
 {
+    const KifuAnalysisFilter currentFilter = m_proxyModel->filter();
     // 押しているボタン（判定の数から選んだときは「表示する手」のどれも押さない）
     const auto check = [](QButtonGroup* group, int id) {
         const QSignalBlocker blocker(group);
@@ -523,23 +567,21 @@ void AnalysisResultsPanel::updateFilterBar()
         for (QAbstractButton* button : buttons) button->setChecked(group->id(button) == id);
         group->setExclusive(true);
     };
-    check(m_movesGroup, m_filter.moves == KifuAnalysisFilter::Moves::Quality ? -1 : static_cast<int>(m_filter.moves));
-    check(m_sideGroup, static_cast<int>(m_filter.side));
+    check(m_movesGroup,
+          currentFilter.moves == KifuAnalysisFilter::Moves::Quality ? -1 : static_cast<int>(currentFilter.moves));
+    check(m_sideGroup, static_cast<int>(currentFilter.side));
 
-    if (m_filter.isAll()) {
+    if (currentFilter.isAll()) {
         m_filterPillBox->setVisible(false);
         return;
     }
-    int shown = 0;
-    const int rows = m_view->model() ? m_view->model()->rowCount() : 0;
-    for (int row = 0; row < rows; ++row)
-        if (!m_view->isRowHidden(row)) ++shown;
+    const int shown = m_proxyModel->rowCount();
     QString text;
-    if (m_filter.moves == KifuAnalysisFilter::Moves::Quality) {
-        const QString quality = KifuAnalysisListModel::qualityName(m_filter.quality);
-        text = m_filter.side == KifuAnalysisFilter::Side::Both
+    if (currentFilter.moves == KifuAnalysisFilter::Moves::Quality) {
+        const QString quality = KifuAnalysisListModel::qualityName(currentFilter.quality);
+        text = currentFilter.side == KifuAnalysisFilter::Side::Both
             ? tr("%1だけを表示（%2手）").arg(quality).arg(shown)
-            : tr("%1の%2だけを表示（%3手）").arg(sideName(m_filter.side), quality).arg(shown);
+            : tr("%1の%2だけを表示（%3手）").arg(sideName(currentFilter.side), quality).arg(shown);
     } else {
         text = tr("%1手を表示").arg(shown);
     }
@@ -549,17 +591,17 @@ void AnalysisResultsPanel::updateFilterBar()
 
 void AnalysisResultsPanel::onMovesFilterChosen(int id)
 {
-    KifuAnalysisFilter filter = m_filter;
-    filter.moves = static_cast<KifuAnalysisFilter::Moves>(id);
-    filter.quality = KifuAnalysisRow::MoveQuality::None;
-    setFilter(filter);
+    KifuAnalysisFilter next = filter();
+    next.moves = static_cast<KifuAnalysisFilter::Moves>(id);
+    next.quality = KifuAnalysisRow::MoveQuality::None;
+    setFilter(next);
 }
 
 void AnalysisResultsPanel::onSideFilterChosen(int id)
 {
-    KifuAnalysisFilter filter = m_filter;
-    filter.side = static_cast<KifuAnalysisFilter::Side>(id);
-    setFilter(filter);
+    KifuAnalysisFilter next = filter();
+    next.side = static_cast<KifuAnalysisFilter::Side>(id);
+    setFilter(next);
 }
 
 void AnalysisResultsPanel::onQualityRequested(Turn side, KifuAnalysisRow::MoveQuality quality)
@@ -568,14 +610,16 @@ void AnalysisResultsPanel::onQualityRequested(Turn side, KifuAnalysisRow::MoveQu
         side == Turn::Black ? KifuAnalysisFilter::Side::Black : KifuAnalysisFilter::Side::White, quality));
 }
 
-void AnalysisResultsPanel::onLargestLossRequested(int row)
+void AnalysisResultsPanel::onLargestLossRequested(int sourceRow)
 {
-    const QModelIndex index = m_view->model()->index(row, 0);
-    if (!index.isValid()) return;
-    // 隠れている行なら絞り込みを解いてから選ぶ（選ぶと棋譜がその手へ移る）
-    if (m_view->isRowHidden(row)) clearFilter();
-    m_view->selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-    m_view->scrollTo(index, QAbstractItemView::PositionAtCenter);
+    if (!m_sourceModel || sourceRow < 0 || sourceRow >= m_sourceModel->rowCount()) return;
+    // 絞り込みで隠れている行なら解除してから選ぶ（選ぶと棋譜がその手へ移る）
+    if (!mapFromSourceRow(sourceRow, 0).isValid()) clearFilter();
+    const QModelIndex proxyIndex = mapFromSourceRow(sourceRow, 0);
+    if (!proxyIndex.isValid()) return;
+    m_view->selectionModel()->setCurrentIndex(
+        proxyIndex, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    m_view->scrollTo(proxyIndex, QAbstractItemView::PositionAtCenter);
 }
 
 void AnalysisResultsPanel::onSplitterMoved()
@@ -625,5 +669,3 @@ void AnalysisResultsPanel::applyFontSize(int size)
     m_reflowAllRows = true;
     m_reflowTimer->start();
 }
-
-

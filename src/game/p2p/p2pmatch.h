@@ -17,6 +17,7 @@
 #include "p2pframes.h"
 #include "p2pgamerules.h"
 #include "p2pmatchtimer.h"
+#include "p2presultnegotiator.h"
 #include "p2psettlement.h"
 #include "p2psignature.h"
 #include "p2psignedline.h"
@@ -125,7 +126,7 @@ public:
     Settlement settlement() const;
     std::optional<ErrorCode> endingError() const;
     /// 合意した結果
-    const std::optional<FinalResult>& agreedResult() const { return m_result.agreed; }
+    const std::optional<FinalResult>& agreedResult() const { return m_result.agreed(); }
     /// 自分の手番か（最新の両署名付きの状態の手番）
     bool isMyTurn() const;
     /// 確認待ちの自分の手があるか
@@ -145,7 +146,7 @@ public:
     /// 再接続の待ちの残り（ミリ秒。Reconnecting でなければ -1）
     qint64 reconnectRemainingMs() const;
     /// 相手の申し出に答える前か
-    bool hasPendingOffer() const { return m_result.opponentOffer.has_value(); }
+    bool hasPendingOffer() const { return m_result.hasPendingOffer(); }
     /// 相手の答えを待っている自分の申し出（合意引き分けか合意中断。続けて申し出たときは、相手が尋ねられている最後の
     /// もの。相手が答えた・手数が進んだ・結果が決まった・対局が終わった後は nullopt）
     std::optional<Cause> offerAwaitingAnswer() const;
@@ -164,14 +165,20 @@ private:
         qint64 sentAt = 0;    ///< 最後に送った時刻（再送の間隔）
     };
 
-    /// 再接続の照合の段階（ReconnectingPhase の間だけ存在する。実装仕様 7.2節）
-    enum class Resync {
-        AwaitingConnection,   ///< 新しい接続を待っている
-        AwaitingHello,        ///< 再接続の HELLO を送り、相手の HELLO を待っている
-        AwaitingResume,       ///< RESUME を送り、相手の RESUME を待っている
-        AwaitingSyncRequest,  ///< 相手の手順が古いので、相手の SYNC_REQUEST を待っている（応えたら照合は終わり）
-        AwaitingSyncChunks,   ///< 自分の手順が古いので、SYNC_CHUNK を待っている
+    /// 再接続の照合の段階（ReconnectingPhase の間だけ存在する。段階固有のデータは各状態型に閉じる。実装仕様 7.2節）
+    struct ResyncAwaitingConnection {};
+    struct ResyncAwaitingHello {
+        QByteArray myRandom;   ///< 今の接続の自分の乱数（再接続の HELLO で送り、connectionId を求める）
     };
+    struct ResyncAwaitingResume {};
+    struct ResyncAwaitingSyncRequest {};
+    struct ResyncAwaitingSyncChunks {
+        /// 相手の RESUME が示した期待最新手数と状態ハッシュ（SYNC_CHUNK final 到達時に一致を検証する。L3）
+        quint32 expectedPly = 0;
+        QByteArray expectedHash;
+    };
+    using ResyncState = std::variant<ResyncAwaitingConnection, ResyncAwaitingHello, ResyncAwaitingResume,
+                                     ResyncAwaitingSyncRequest, ResyncAwaitingSyncChunks>;
 
     struct OpeningPhase {
         qint64 deadline = 0;
@@ -181,15 +188,11 @@ private:
         bool myTimeoutDeclared = false;
     };
     struct ReconnectingPhase {
-        Resync step = Resync::AwaitingConnection;
-        QByteArray myRandom;   ///< 今の接続の自分の乱数（再接続の HELLO で送り、connectionId を求める）
+        ResyncState resync = ResyncAwaitingConnection{};
         /// 回線が切れたときに承認のない自分の手を送ってから待っていた時間（照合の後に切断時間へ算入する）
         qint64 unacknowledgedMs = 0;
         quint32 savedClaimedTimeoutPly = 0xFFFFFFFFu;
         bool savedMyTimeoutDeclared = false;
-        /// 相手の RESUME が示した期待最新手数と状態ハッシュ（SYNC_CHUNK final 到達時に一致を検証する。L3）
-        quint32 expectedSyncPly = 0;
-        QByteArray expectedSyncHash;
     };
     struct FinishingPhase {
         qint64 agreedAt = 0;
@@ -200,25 +203,23 @@ private:
     };
     using PhaseState = std::variant<OpeningPhase, PlayingPhase, ReconnectingPhase, FinishingPhase, FinishedPhase>;
 
-    /// 結果の提案と申し出（手数が進むと無効）、一致した結果と、最終結果への署名
-    struct ResultExchange {
-        std::optional<FinalResult> myProposal;      ///< 自分の最新の提案（相手の答えを待つ）
-        std::optional<FinalResult> opponentOffer;   ///< 相手の申し出（利用者の答え待ち）
-        /// 自分の申し出の送信済み内容（引き分け・中断それぞれ1回まで。入れ違いの ResultDecline / 承諾とも照合する）
-        std::optional<FinalResult> drawOffer;
-        std::optional<FinalResult> abortOffer;
-        std::optional<FinalResult> agreed;
-        QByteArray mySignature;
-        QByteArray opponentSignature;
-        /// 利用者に尋ねた相手の申し出の数（その手数で・利用者が最後に答えてから）と、その手数
-        quint32 offersAskedPly = 0;
-        int offersAsked = 0;
-        int offersBeforeAnswer = 0;
-
-        /// 手数が進んだ・相手が断った（それまでの提案と申し出は無効）
-        void clearProposals();
-        /// ply の手数で相手の申し出を利用者に尋ねてよいか（よければ数える）
-        bool countOfferAsked(quint32 ply);
+    /// tick() と nextDeadline() で共有する単一の期限エントリ
+    enum class DeadlineKind {
+        OpeningExpired,
+        ResultSignatureExpired,
+        ReconnectWaitExpired,
+        DisconnectTotalExpired,
+        ControlOverLimit,
+        GameLimitSoft,
+        GameLimitHard,
+        DisconnectDetect,
+        ResendPending,
+        MyTimeout,
+        OpponentTimeout,
+    };
+    struct MatchDeadline {
+        qint64 at = 0;
+        DeadlineKind kind = DeadlineKind::OpeningExpired;
     };
 
     static constexpr qint64 kOpeningTimeoutMs = 30'000;
@@ -259,12 +260,10 @@ private:
     // --- 制御メッセージ ---
     void sendControl(ControlKind kind, const CborValue& body, bool allowDuringResume = false);
     void handleControl(const ControlPayload& payload);
-    void handleReady(const CborValue& body);
-    /// 制御メッセージの中身の形が、種類に合うか
-    static bool hasKnownShape(ControlKind kind, const CborValue& body);
+    void handleReady(const ControlBody::Ready* ready);
 
     // --- 結果 ---
-    void handleResultPropose(const CborValue& body, const QByteArray& bodyHash);
+    void handleResultPropose(const FinalResult* result, const QByteArray& bodyHash);
     void handleResultSignature(const ResultSignaturePayload& payload);
     bool proposeResult(Outcome outcome, Cause cause);
     /// 相手の提案（申し出）をそのまま自分の提案として返し、一致させる
@@ -272,9 +271,10 @@ private:
     void agree(const FinalResult& result);
     void decline(const QByteArray& resultHash);
 
-    // --- 再接続 ---
+    // --- 再接続・期限 ---
+    std::vector<MatchDeadline> collectDeadlines(qint64 t) const;
     void handleReconnectHello(const ReconnectHello& hello);
-    void handleResume(const CborValue& body);
+    void handleResume(const ControlBody::Resume* resume);
     void handleSyncRequest(const SyncRequestPayload& request);
     void handleSyncChunk(const SyncChunkPayload& chunk);
     void finishResume();
@@ -304,7 +304,7 @@ private:
     MatchTimer m_timer;              ///< 自分の消費時間・相手の手番の観測・切断の時間
 
     // 結果
-    ResultExchange m_result;
+    ResultNegotiator m_result;
 };
 
 } // namespace P2p

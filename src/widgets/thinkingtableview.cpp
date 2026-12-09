@@ -7,7 +7,6 @@
 
 #include "shogienginethinkingmodel.h"
 #include "tablemodelutils.h"
-#include "tableheaderview.h"
 
 #include <QFontMetrics>
 #include <QHeaderView>
@@ -33,7 +32,7 @@ ThinkingTableView::ThinkingTableView(AnalysisSettings::ThinkingTable table, QWid
     // 表示領域と最後の列の幅が変わって、表と見出しの全体を描き直していた。常に出しておく。
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
 
-    auto* header = static_cast<TableHeaderView*>(horizontalHeader());
+    QHeaderView* header = horizontalHeader();
     header->setDefaultSectionSize(100);
     header->setMinimumSectionSize(24);
     header->setStretchLastSection(true);

@@ -4,10 +4,12 @@
 /// @file tsumeimmunefilter.h
 /// @brief 自然免疫（数学的健全な局所合流余詰検出）と獲得免疫（余詰エピトープ抗体ライブラリ）
 
+#include "tsumehand.h"
+#include "tsumemateoutcome.h"
+
 #include <QString>
 #include <QStringList>
 
-#include <array>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -19,21 +21,11 @@ class Position;
 
 namespace TsumeImmuneFilter {
 
-/// 自然免疫（局所合流検出器）が見つけた数学的健全な余詰
-struct ConfluenceCook {
-    int ply = -1;       ///< 余詰を検出した攻方手番の手数（0 = 初手）
-    QString mainMove;   ///< 主手順の攻手（USI）
-    QString cookMove;   ///< 数学的に詰みが保証された別王手（USI）
-    bool isTwoPly = false; ///< true: 2手手順前後・大駒遠回り合流 / false: 1手非限定・成不成合流・即詰み
-};
+/// 自然免疫（局所合流検出器）が見つけた数学的健全な余詰（統一 TsumeCookInfo の別名）
+using ConfluenceCook = TsumeCookInfo;
 
-/// 攻方持駒（歩..飛の7種）の単調支配比較用ベクトル
-struct AttackerHand {
-    std::array<std::uint8_t, 8> counts{};
-
-    static AttackerHand fromPosition(const shogi::Position& pos);
-    bool covers(const AttackerHand& required) const;
-};
+/// 攻方持駒（歩..飛の7種）の単調支配比較用（64bit SWAR TsumeHand を共有）
+using AttackerHand = TsumeHand;
 
 /// 数学的 100% 健全な局所合流検出器（自然免疫・約 0.5ms/候補、偽陽性理論上 0%）。
 /// 主手順 pv が詰み手順であることを前提に、各攻手局面 P_k で主手順以外の合法王手 alt を試し、

@@ -264,14 +264,8 @@ private:
             if (const Piece piece = m_builder.position().pieceAt(move->from); piece != Piece::None)
                 correctStartTurn(pieceSide(piece), source);
         }
-        if (!m_builder.addMove(*move, time, notes, written)) {
-            if (m_report.isCanceled()) return false;
-            m_report.rejectMove(ply, m_builder.cannotRestore(m_tag, ply));
-            m_builder.stop();
-            return false;
-        }
-        m_builder.warnIrregularity(m_report, m_tag, ply);
-        return true;
+        return m_builder.tryAddMove(m_report, m_tag, *move, time, notes, written)
+            == KifLineBuilder::MoveApplyOutcome::Applied;
     }
 
     /**

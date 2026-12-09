@@ -15,7 +15,7 @@
 #include "tablestyles.h"
 
 PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QWidget* parent)
-    : IncrementalTableView(parent)
+    : QTableView(parent)
     , m_columns(columns)
     , m_rowPadding(rowPadding)
 {

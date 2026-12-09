@@ -33,21 +33,33 @@ private:
         return response.value(QStringLiteral("error")).toObject().value(QStringLiteral("code")).toInt();
     }
 
+    static OperationSpec emptySpec(const QString& name)
+    {
+        return {name, QString(), {}, {}, {}};
+    }
+
     static AutomationDispatcher makeDispatcher()
     {
         AutomationDispatcher dispatcher;
-        dispatcher.registerMethod(QStringLiteral("echo"), [](const QJsonObject& params) {
-            return QJsonValue(params);
-        });
-        dispatcher.registerMethod(QStringLiteral("add"), [](const QJsonObject& params) {
-            const int a = AutomationParams::requireInt(params, QStringLiteral("a"), -1000, 1000);
-            const int b = AutomationParams::optionalInt(params, QStringLiteral("b"), 0, -1000, 1000);
-            return QJsonValue(a + b);
-        });
-        dispatcher.registerMethod(QStringLiteral("fail"), [](const QJsonObject&) -> QJsonValue {
+        dispatcher.registerMethod(
+            {QStringLiteral("echo"), QString(), {ParamSpecs::string(QStringLiteral("k"), QString())}, {}, {}},
+            [](const QJsonObject& params) {
+                return QJsonValue(params);
+            });
+        dispatcher.registerMethod(
+            {QStringLiteral("add"), QString(),
+             {ParamSpecs::integer(QStringLiteral("a"), QString(), -1000, 1000).require(),
+              ParamSpecs::integer(QStringLiteral("b"), QString(), -1000, 1000).withDefault(0)},
+             {}, {}},
+            [](const QJsonObject& params) {
+                const int a = AutomationParams::requireInt(params, QStringLiteral("a"), -1000, 1000);
+                const int b = AutomationParams::optionalInt(params, QStringLiteral("b"), 0, -1000, 1000);
+                return QJsonValue(a + b);
+            });
+        dispatcher.registerMethod(emptySpec(QStringLiteral("fail")), [](const QJsonObject&) -> QJsonValue {
             throw AutomationError(ErrorKind::NotAllowed, QStringLiteral("nope"), QStringLiteral("try something else"));
         });
-        dispatcher.registerMethod(QStringLiteral("crash"), [](const QJsonObject&) -> QJsonValue {
+        dispatcher.registerMethod(emptySpec(QStringLiteral("crash")), [](const QJsonObject&) -> QJsonValue {
             throw std::runtime_error("boom");
         });
         return dispatcher;
@@ -93,11 +105,11 @@ private slots:
         AutomationDispatcher dispatcher;
         QByteArray nestedResponse;
         bool pingRan = false;
-        dispatcher.registerMethod(QStringLiteral("ping"), [&](const QJsonObject&) {
+        dispatcher.registerMethod(emptySpec(QStringLiteral("ping")), [&](const QJsonObject&) {
             pingRan = true;
             return QJsonValue(QStringLiteral("pong"));
         });
-        dispatcher.registerMethod(QStringLiteral("outer"), [&](const QJsonObject&) {
+        dispatcher.registerMethod(emptySpec(QStringLiteral("outer")), [&](const QJsonObject&) {
             nestedResponse = dispatcher.handleLine(R"({"jsonrpc":"2.0","id":2,"method":"ping"})");
             return QJsonValue(true);
         });
@@ -124,7 +136,7 @@ private slots:
         QPointer<QLocalSocket> client = new QLocalSocket(this);
         bool handled = false;
         bool socketKeptDuringHandler = false;
-        server.dispatcher().registerMethod(QStringLiteral("nested"), [&](const QJsonObject&) {
+        server.dispatcher().registerMethod(emptySpec(QStringLiteral("nested")), [&](const QJsonObject&) {
             client->abort();
             // 切断を受け取るまで入れ子のイベントループを回す（削除の予約も処理させる）
             QElapsedTimer timer;
@@ -137,7 +149,7 @@ private slots:
             handled = true;
             return QJsonValue(true);
         });
-        server.dispatcher().registerMethod(QStringLiteral("ping"), [](const QJsonObject&) {
+        server.dispatcher().registerMethod(emptySpec(QStringLiteral("ping")), [](const QJsonObject&) {
             return QJsonValue(QStringLiteral("pong"));
         });
         QString error;
@@ -237,8 +249,11 @@ private slots:
     /// 応答の後に行う操作の結果は握りつぶさず、番号で引ける（実行・失敗・実行前の取り消し）
     void queuedInteractionsRecordTheirOutcome()
     {
-        using AutomationInteractions::queue;
-        using AutomationInteractions::status;
+        AutomationInteractionTracker tracker;
+        const auto queue = [&](QueuedInteraction interaction, QJsonObject response) {
+            return tracker.queue(std::move(interaction), std::move(response));
+        };
+        const auto status = [&](int id) { return tracker.status(id); };
         auto* target = new QObject;
         bool performed = false;
         const QJsonObject done = queue({target, {}, [&performed]() { performed = true; }},

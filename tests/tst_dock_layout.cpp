@@ -11,7 +11,6 @@
 
 #include "docklayoutmanager.h"
 #include "dockregistry.h"
-#include "layoutboundarywidget.h"
 #include "docksettings.h"
 #include "settingscommon.h"
 #include <QSettings>
@@ -151,9 +150,9 @@ void TestDockLayout::createAll_createsOnlyGivenDocks()
     QCOMPARE(setup.dock2->windowTitle(), DockRegistry::title(Id::Thinking));
     QCOMPARE(setup.mainWindow.dockWidgetArea(setup.dock1), Qt::RightDockWidgetArea);
     QCOMPARE(setup.mainWindow.dockWidgetArea(setup.dock3), Qt::BottomDockWidgetArea);
-    // 中身の大きさが頻繁に変わる思考のドックは、配置の計算を区切る部品で包む
-    QVERIFY(qobject_cast<LayoutBoundaryWidget*>(setup.dock2->widget()));
-    QVERIFY(!qobject_cast<LayoutBoundaryWidget*>(setup.dock3->widget()));
+    // ドックの中身は直接配置される
+    QVERIFY(setup.dock2->widget() != nullptr);
+    QVERIFY(setup.dock3->widget() != nullptr);
 
     // ロック操作は作ったドックすべてに効く
     setup.manager->setDocksLocked(true);

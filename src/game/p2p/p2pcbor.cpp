@@ -435,4 +435,106 @@ bool CborReader::expectText(std::size_t index, const char* label)
     return true;
 }
 
+// ---------------------------------------------------------------- CborCursor
+
+CborCursor::CborCursor(const CborValue& value, const char* label, std::size_t count, quint64 expectedVersion)
+{
+    if (!value.isArray() || value.items().size() != count) {
+        m_ok = false;
+        return;
+    }
+    m_items = &value.items();
+    m_size = count;
+    if (label) {
+        if (count < 2 || !expectText(label) || nextUInt(expectedVersion) != expectedVersion) {
+            m_ok = false;
+        }
+    }
+}
+
+const CborValue* CborCursor::advance()
+{
+    if (!m_ok || !m_items || m_index >= m_size) {
+        m_ok = false;
+        return nullptr;
+    }
+    return &(*m_items)[m_index++];
+}
+
+quint64 CborCursor::nextUInt(quint64 maximum)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isUInt() || v->toUInt() > maximum) {
+        m_ok = false;
+        return 0;
+    }
+    return v->toUInt();
+}
+
+QByteArray CborCursor::nextBytes(int exactLength)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isBytes() || v->data().size() != exactLength) {
+        m_ok = false;
+        return {};
+    }
+    return v->data();
+}
+
+QByteArray CborCursor::nextBytesUpTo(int maxLength)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isBytes() || v->data().size() > maxLength) {
+        m_ok = false;
+        return {};
+    }
+    return v->data();
+}
+
+QByteArray CborCursor::nextAscii(int maxLength)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isText() || v->data().size() > maxLength || !isPrintableAscii(v->data())) {
+        m_ok = false;
+        return {};
+    }
+    return v->data();
+}
+
+QString CborCursor::nextUtf8(int maxBytes)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isText() || v->data().size() > maxBytes) {
+        m_ok = false;
+        return {};
+    }
+    return v->toText();
+}
+
+const std::vector<CborValue>& CborCursor::nextArray(std::size_t maxCount)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isArray() || v->items().size() > maxCount) {
+        m_ok = false;
+        return emptyItems();
+    }
+    return v->items();
+}
+
+const CborValue& CborCursor::nextItem()
+{
+    const CborValue* v = advance();
+    return v ? *v : emptyValue();
+}
+
+bool CborCursor::expectText(const char* label)
+{
+    const CborValue* v = advance();
+    if (!v || !v->isText() || v->data() != QByteArrayView(label)) {
+        m_ok = false;
+        return false;
+    }
+    return true;
+}
+
 } // namespace P2p

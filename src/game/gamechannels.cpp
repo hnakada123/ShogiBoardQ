@@ -8,12 +8,25 @@
 GameChannels::GameChannels(const AppActivityState* activity,
                            std::unique_ptr<GameChannel> localChannel,
                            std::unique_ptr<GameChannel> csaChannel,
-                           std::unique_ptr<GameChannel> p2pChannel)
-    : m_activity(activity)
+                           std::unique_ptr<GameChannel> p2pChannel,
+                           QObject* parent)
+    : QObject(parent)
+    , m_activity(activity)
     , m_local(std::move(localChannel))
     , m_csa(std::move(csaChannel))
     , m_p2p(std::move(p2pChannel))
 {
+    forwardChannelSignals(m_local.get());
+    forwardChannelSignals(m_csa.get());
+    forwardChannelSignals(m_p2p.get());
+}
+
+void GameChannels::forwardChannelSignals(GameChannel* channel)
+{
+    if (!channel) return;
+    connect(channel, &GameChannel::engineMovePlayed, this, &GameChannels::engineMovePlayed);
+    connect(channel, &GameChannel::matchEngineStarted, this, &GameChannels::matchEngineStarted);
+    connect(channel, &GameChannel::engineStarting, this, &GameChannels::engineStarting);
 }
 
 GameChannel* GameChannels::active() const

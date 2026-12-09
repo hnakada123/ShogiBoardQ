@@ -12,6 +12,8 @@
 #include <QFileInfo>
 #include <QMessageBox>
 
+#include "appsettings.h"
+#include "dialogfontscale.h"
 #include "gamesettings.h"
 
 bool KifuSaveDialogs::confirmUtf8Fallback(QWidget* parent, const QString& characters)
@@ -27,6 +29,7 @@ bool KifuSaveDialogs::confirmUtf8Fallback(QWidget* parent, const QString& charac
     box.button(QMessageBox::Cancel)->setText(tr("キャンセル"));
     box.setDefaultButton(QMessageBox::Save);
     box.setEscapeButton(QMessageBox::Cancel);
+    DialogFontScale::install(&box, AppSettings::messageBoxFontSize);
     return box.exec() == QMessageBox::Save;
 }
 
@@ -62,6 +65,7 @@ bool KifuSaveDialogs::confirmLossySave(QWidget* parent, KifuFormat format, const
                     QMessageBox::Ok | QMessageBox::Cancel, parent);
     box.setTextFormat(Qt::PlainText);
     box.setDefaultButton(QMessageBox::Ok);
+    DialogFontScale::install(&box, AppSettings::messageBoxFontSize);
     return box.exec() == QMessageBox::Ok;
 }
 

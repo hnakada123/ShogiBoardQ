@@ -13,7 +13,7 @@ class SettingsResetController : public QObject
     Q_OBJECT
 
 public:
-    explicit SettingsResetController(QWidget* parentWindow);
+    explicit SettingsResetController(QWidget* parentWindow, QObject* parent = nullptr);
 
     /// 全ウィンドウの破棄後に呼び、初期化要求があれば設定を消去する。
     /// 通常の終了コードはそのまま返し、初期化時は成功なら0、失敗なら1を返す。

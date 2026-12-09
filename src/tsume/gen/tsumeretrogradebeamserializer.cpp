@@ -294,6 +294,10 @@ void TsumeRetrogradeBeamSerializer::restoreFrontierFromJson(TsumeRetrogradeBeam&
             node.lineage = TsumeExonSplicer::lineageKeyTail8(node.sfen, node.pv);
         }
         beam.addToFrontier(node);
+        // 再開時にフロンティア由来の PV からエクソン辞書も復元し、再開後の接合力を保つ
+        if (node.pv.size() >= 5 && node.pv.size() % 2 == 1) {
+            beam.addDonorLine(node.sfen + QStringLiteral(" moves ") + node.pv.join(QLatin1Char(' ')));
+        }
     }
 }
 
