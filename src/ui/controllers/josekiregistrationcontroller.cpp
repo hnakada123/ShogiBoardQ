@@ -33,7 +33,9 @@ void JosekiRegistrationController::recordBoardMove(const QString& sfen, const QS
 {
     if (!m_deps.recordBoardMoves || !m_deps.recordBoardMoves->isChecked() || sfen.isEmpty() || usiMove.isEmpty()) return;
     if (!canRegister()) {
-        showStatus(tr("定跡の読み書き中のため、盤の手を登録できませんでした"));
+        showStatus(m_deps.book->isReadOnly()
+                       ? tr("読み取り専用のため、盤の手を登録できませんでした")
+                       : tr("定跡の読み書き中のため、盤の手を登録できませんでした"));
         return;
     }
     if (m_deps.book->hasMove(sfen, usiMove)) return;
@@ -70,6 +72,8 @@ void JosekiRegistrationController::addRegisterAction(QMenu* menu, const Target& 
     action->setEnabled(target.isValid() && canRegister());
     if (!target.isValid()) {
         action->setToolTip(tr("この行には局面に合った読み筋がありません"));
+    } else if (m_deps.book->isReadOnly()) {
+        action->setToolTip(tr("読み取り専用の定跡には登録できません"));
     } else if (!canRegister()) {
         action->setToolTip(tr("定跡ウィンドウで定跡を開くと登録できます（読み書き中は登録できません）"));
     } else {
@@ -98,6 +102,9 @@ void JosekiRegistrationController::onAnalysisRowContextMenu(int row, QMenu* menu
     QAction* all = menu->addAction(tr("結果をまとめて定跡に登録..."));
     all->setObjectName(QStringLiteral("josekiRegisterAnalysis"));
     all->setEnabled(canRegister());
+    if (m_deps.book->isReadOnly()) {
+        all->setToolTip(tr("読み取り専用の定跡には登録できません"));
+    }
     connect(all, &QAction::triggered, this, &JosekiRegistrationController::registerAnalysisResults);
 }
 

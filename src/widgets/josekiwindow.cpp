@@ -9,6 +9,7 @@
 #include "recentfilesmenu.h"
 #include "gameinfokeys.h"
 #include "handicaps.h"
+#include "josekibook.h"
 #include "josekibooksession.h"
 #include "josekisettings.h"
 #include "josekitablemodel.h"
@@ -70,6 +71,7 @@ JosekiWindow::JosekiWindow(JosekiBookSession *session, const Actions &actions, Q
     DialogUtils::standardizeDialog(this);
     connect(m_session, &JosekiBookSession::modifiedChanged, this, &JosekiWindow::onModifiedChanged);
     connect(m_session, &JosekiBookSession::busyChanged, this, &JosekiWindow::onEditableChanged);
+    connect(m_session, &JosekiBookSession::readOnlyChanged, this, &JosekiWindow::onEditableChanged);
     connect(m_session, &JosekiBookSession::deferredLoadChanged, this, &JosekiWindow::onEditableChanged);
     connect(m_session, &JosekiBookSession::recentFilesChanged, this, &JosekiWindow::onRecentFilesChanged);
     connect(m_session, &JosekiBookSession::filePathChanged, this, &JosekiWindow::onFilePathChanged);
@@ -87,13 +89,20 @@ JosekiWindow::~JosekiWindow() = default;
 
 void JosekiWindow::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (canEdit() && !DialogUtils::localPaths(event->mimeData()).isEmpty()) event->acceptProposedAction();
+    const QStringList paths = DialogUtils::localPaths(event->mimeData());
+    if (paths.isEmpty()) return;
+    const bool singleBook = paths.size() == 1 && JosekiBookFile::hasBookSuffix(paths.constFirst());
+    if (canEdit() || (singleBook && !m_session->isBusy() && m_session->deferredLoadPath().isEmpty())) {
+        event->acceptProposedAction();
+    }
 }
 
 void JosekiWindow::dropEvent(QDropEvent *event)
 {
     const QStringList paths = DialogUtils::localPaths(event->mimeData());
-    if (!canEdit() || paths.isEmpty()) return;
+    if (paths.isEmpty()) return;
+    const bool singleBook = paths.size() == 1 && JosekiBookFile::hasBookSuffix(paths.constFirst());
+    if (!canEdit() && !(singleBook && !m_session->isBusy() && m_session->deferredLoadPath().isEmpty())) return;
     event->acceptProposedAction();
     emit pathsDropped(paths);
 }
@@ -160,7 +169,7 @@ void JosekiWindow::loadSettings()
 {
     applyFontSize();   // 利用者が決めた列幅もここで付ける
     m_autoLoadCheckBox->setChecked(m_session->autoLoadEnabled());
-    showFilePath();
+    onEditableChanged();
     onDisplayToggled(isDisplayEnabled());
 }
 
@@ -186,20 +195,22 @@ void JosekiWindow::onRecentFilesChanged()
 void JosekiWindow::onEditableChanged()
 {
     const bool busy = m_session->isBusy();
+    const bool readOnly = m_session->isReadOnly();
     m_openButton->setEnabled(!busy);
     m_newButton->setEnabled(!busy);
-    m_saveButton->setEnabled(!busy && m_session->isModified());
-    m_saveAsButton->setEnabled(!busy);
+    m_saveButton->setEnabled(!busy && !readOnly && m_session->isModified());
+    m_saveAsButton->setEnabled(!busy && !readOnly);
     m_recentButton->setEnabled(!busy);
     m_mergeButton->setEnabled(canEdit());
     m_tableView->setEnabled(!busy);
+    m_model->setEditable(!readOnly);
     showFilePath();
     updateStatusDisplay();
 }
 
 void JosekiWindow::onModifiedChanged(bool modified)
 {
-    m_saveButton->setEnabled(!m_session->isBusy() && modified);
+    m_saveButton->setEnabled(!m_session->isBusy() && !m_session->isReadOnly() && modified);
     updateStatusDisplay();
 }
 
@@ -457,6 +468,7 @@ void JosekiWindow::updateStatusDisplay()
 {
     const QString &filePath = m_session->filePath();
     const bool modified = m_session->isModified();
+    const bool readOnly = m_session->isReadOnly();
     const bool hasData = !m_session->isEmpty();
     m_addMoveButton->setEnabled(canEdit() && !m_currentSfen.isEmpty());
     m_expandButton->setEnabled(m_expandEnabled && !m_session->isBusy() && !m_model->moves().isEmpty());
@@ -468,6 +480,9 @@ void JosekiWindow::updateStatusDisplay()
     if (modified) {
         text = tr("未保存");
         role = AppTheme::Role::WarningBoldText;
+    } else if (readOnly) {
+        text = tr("読取専用");
+        role = AppTheme::Role::AccentBoldText;
     } else if (hasData) {
         text = tr("✓読込済");
         role = AppTheme::Role::SuccessBoldText;
@@ -486,7 +501,10 @@ void JosekiWindow::updateStatusDisplay()
     else if (activity == JosekiBookSession::Activity::Merging) statusParts << tr("定跡ファイルを足しています...");
     else if (activity == JosekiBookSession::Activity::Importing) statusParts << tr("棋譜から定跡手を集めています...");
     statusParts << (filePath.isEmpty() ? tr("ファイル: 未選択") : tr("ファイル: %1").arg(QFileInfo(filePath).fileName()));
-    statusParts << tr("局面数: %1").arg(QLocale().toString(m_session->positionCount()));
+    if (readOnly) statusParts << tr("読取専用（オンザフライ）");
+    if (const std::optional<int> positions = m_session->knownPositionCount()) {
+        statusParts << tr("局面数: %1").arg(QLocale().toString(*positions));
+    }
     statusParts << (isDisplayEnabled() ? tr("定跡: %1件").arg(moveCount) : tr("【停止中】"));
     if (m_actions.recordBoardMoves->isChecked()) statusParts << tr("盤の手を登録中");
     m_statusLabel->setText(statusParts.join(QStringLiteral("  |  ")));
@@ -503,6 +521,9 @@ void JosekiWindow::updateStatusDisplay()
     else if (filePath.isEmpty() && !hasData)
         guide = tr("「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。\n"
                    "「新規」で新しい定跡ファイルを作ることもできます。");
+    else if (readOnly)
+        guide = tr("この局面には定跡が登録されていません。\n"
+                   "（読み取り専用モードのため編集できません）");
     else
         guide = tr("この局面には定跡が登録されていません。\n"
                    "「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。");

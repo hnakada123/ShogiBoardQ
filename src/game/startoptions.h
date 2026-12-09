@@ -53,8 +53,8 @@ struct MatchStartOptions {
 
     MatchAutoSave autoSave;                ///< 終局した棋譜の自動保存
 
-    /// 対局で使う定跡（対局を始めたときに定跡ウィンドウで開いていた定跡の写し。中身は共有する）
-    JosekiBook josekiBook;
+    /// 対局で使う定跡（対局を始めたときに定跡ウィンドウで開いていた定跡の写し。全件メモリ型・オンザフライ型とも共有）
+    JosekiBookView josekiBook;
 
     /// 先手（下手）か後手（上手）のエンジンの設定（人間の側は使わない）
     struct EngineSeat {

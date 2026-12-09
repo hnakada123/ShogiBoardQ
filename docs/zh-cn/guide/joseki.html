@@ -60,9 +60,9 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>定跡</h1>
-        <p class="hero-subtitle">查看和编辑 YaneuraOu / ShogiGUI 格式的定跡文件</p>
+        <p class="hero-subtitle">查看和编辑 YaneuraOu / ShogiGUI / Apery 格式的定跡文件</p>
         <div class="hero-badges">
-            <span class="badge">YaneuraOu / ShogiGUI 格式（.db / .ybb / .sbk）</span>
+            <span class="badge">YaneuraOu / ShogiGUI / Apery 格式（.db / .ybb / .sbk / .bin）</span>
             <span class="badge">定跡着法</span>
             <span class="badge">添加・编辑・删除</span>
             <span class="badge">从棋谱和引擎注册</span>
@@ -85,7 +85,7 @@
                     <span class="guide-step-title">打开定跡窗口</span>
                 </div>
                 <p class="guide-step-text">选择“视图”→“定跡”显示定跡窗口。一开始它位于主窗口下方的标签页中。表格较窄时，可以扩大面板或让它成为独立窗口（参见面板布局指南）。</p>
-                <p class="guide-step-text">点击“打开”，选择 YaneuraOu 格式（#YANEURAOU-DB2016）的定跡文件（.db）、YaneuraOu 二进制定跡格式（YANE-BINBOOK-V1）文件（.ybb）或 ShogiGUI 定跡文件（.sbk），例如 YaneuraOu 附带的 standard_book.db。点击“新建”可以创建空的定跡，“历史记录”可以打开最近使用的文件。勾选“自动载入”后，下次显示定跡窗口时会自动读取上次的文件。</p>
+                <p class="guide-step-text">点击“打开”，选择 YaneuraOu 格式（#YANEURAOU-DB2016）的定跡文件（.db）、YaneuraOu 二进制定跡格式（YANE-BINBOOK-V1）文件（.ybb）、ShogiGUI 定跡文件（.sbk）或 Apery 定跡文件（.bin），例如 YaneuraOu 附带的 standard_book.db。Apery 格式（.bin）以及超过 64 MB 的大型 .ybb 或已排序 .db 文件会自动以“只读（按需读取）”模式打开，直接检索文件而无需将全部局面加载到内存（编辑、保存和合并将被禁用，但查看、棋盘箭头、执行着法、引擎对局、展开到棋谱和脱离定跡检测仍可正常使用）。点击“新建”可以创建空的定跡，“历史记录”可以打开最近使用的文件。勾选“自动载入”后，下次显示定跡窗口时会自动读取上次的文件。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/joseki/joseki-01-window.png" alt="定跡窗口">
                     <p class="screenshot-caption">定跡窗口：打开 standard_book.db 时的初始局面</p>

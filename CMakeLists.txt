@@ -409,10 +409,14 @@ set(SRC_KIFU
     src/kifu/formats/usiexporter.h
     src/kifu/formats/usitosfenconverter.cpp
     src/kifu/formats/usitosfenconverter.h
+    src/kifu/joseki/aperybookcodec.cpp
+    src/kifu/joseki/aperybookcodec.h
     src/kifu/joseki/josekibook.cpp
     src/kifu/joseki/josekibook.h
     src/kifu/joseki/josekibooksession.cpp
     src/kifu/joseki/josekibooksession.h
+    src/kifu/joseki/josekibooksource.cpp
+    src/kifu/joseki/josekibooksource.h
     src/kifu/joseki/josekiimport.cpp
     src/kifu/joseki/josekiimport.h
     src/kifu/joseki/josekilines.cpp

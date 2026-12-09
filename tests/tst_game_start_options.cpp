@@ -89,8 +89,10 @@ private slots:
         line.currentPly = 1;
         MatchStartOptions options;
         options.recordLine = line;
-        options.josekiBook.putMove(line.sfenAt(1), {QStringLiteral("8c8d"), QStringLiteral("none"), 0, 0, 1, {}});
-        options.josekiBook.putMove(line.sfenAt(1), {QStringLiteral("3c3d"), QStringLiteral("none"), 0, 0, 2, {}});
+        JosekiBook book;
+        book.putMove(line.sfenAt(1), {QStringLiteral("8c8d"), QStringLiteral("none"), 0, 0, 1, {}});
+        book.putMove(line.sfenAt(1), {QStringLiteral("3c3d"), QStringLiteral("none"), 0, 0, 2, {}});
+        options.josekiBook = std::move(book);
         options.engine(Turn::White).joseki.enabled = true;
         options.engine(Turn::White).joseki.method = JosekiPlayOptions::FirstMove;
         useWhiteEngine(options, QStringLiteral("BookTest"));

@@ -75,6 +75,15 @@ void JosekiTableModel::setMoves(const QString &sfen, const QList<JosekiMove> &mo
     if (kept > 0) emit dataChanged(index(0, 0), index(kept - 1, ColumnCount - 1));
 }
 
+void JosekiTableModel::setEditable(bool editable)
+{
+    if (m_editable == editable) return;
+    m_editable = editable;
+    if (!m_moves.isEmpty()) {
+        emit dataChanged(index(0, Edit), index(static_cast<int>(m_moves.size()) - 1, Delete), {Qt::DisplayRole});
+    }
+}
+
 int JosekiTableModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : static_cast<int>(m_moves.size());
@@ -129,8 +138,8 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
         if (!derivedReply.isEmpty()) return derivedReplyText(moveText(derivedReply, after));
         return move.nextMove ? moveText(*move.nextMove, after) : tr("なし");
     }
-    case Edit: return tr("編集");
-    case Delete: return tr("削除");
+    case Edit: return m_editable ? tr("編集") : QString();
+    case Delete: return m_editable ? tr("削除") : QString();
     case Value: return locale.toString(move.value);
     case Depth: return locale.toString(move.depth);
     case Frequency: return locale.toString(move.frequency);
@@ -153,8 +162,8 @@ QVariant JosekiTableModel::headerData(int section, Qt::Orientation orientation, 
     case Play: return tr("着手");
     case Move: return tr("定跡手");
     case NextMove: return tr("予想応手");
-    case Edit: return tr("編集");
-    case Delete: return tr("削除");
+    case Edit: return m_editable ? tr("編集") : QString();
+    case Delete: return m_editable ? tr("削除") : QString();
     case Value: return tr("評価値");
     case Depth: return tr("深さ");
     case Frequency: return tr("出現頻度");

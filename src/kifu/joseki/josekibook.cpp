@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <atomic>
 #include <limits>
 #include <utility>
 
@@ -29,6 +30,9 @@ constexpr char kDropLetters[] = "PLNSGBR";
 constexpr char kDbSuffix[] = ".db";
 constexpr char kYbbSuffix[] = ".ybb";
 constexpr char kSbkSuffix[] = ".sbk";
+constexpr char kBinSuffix[] = ".bin";
+
+std::atomic<qint64> g_onTheFlyThresholdBytes{JosekiBookFile::kDefaultOnTheFlyThresholdBytes};
 
 int squareIndex(BoardSquare square)
 {
@@ -599,6 +603,93 @@ void JosekiBook::clear()
 }
 
 // ============================================================
+// JosekiBookView
+// ============================================================
+
+JosekiBookView::JosekiBookView(std::shared_ptr<const JosekiBookSource> source)
+    : m_storage(source ? std::variant<JosekiBook, std::shared_ptr<const JosekiBookSource>>(std::move(source))
+                       : std::variant<JosekiBook, std::shared_ptr<const JosekiBookSource>>(JosekiBook{}))
+{
+}
+
+bool JosekiBookView::isReadOnly() const
+{
+    return std::holds_alternative<std::shared_ptr<const JosekiBookSource>>(m_storage);
+}
+
+bool JosekiBookView::isEmpty() const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return !(*src) || (*src)->isEmpty();
+    }
+    return std::get<JosekiBook>(m_storage).isEmpty();
+}
+
+std::optional<int> JosekiBookView::knownPositionCount() const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->positionCount() : std::optional<int>(0);
+    }
+    return std::get<JosekiBook>(m_storage).positionCount();
+}
+
+bool JosekiBookView::contains(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) && (*src)->contains(sfen);
+    }
+    return std::get<JosekiBook>(m_storage).contains(sfen);
+}
+
+QString JosekiBookView::registeredSfen(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->registeredSfen(sfen) : QString();
+    }
+    return std::get<JosekiBook>(m_storage).registeredSfen(sfen);
+}
+
+QList<int> JosekiBookView::registeredPlies(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->registeredPlies(sfen) : QList<int>{};
+    }
+    return std::get<JosekiBook>(m_storage).registeredPlies(sfen);
+}
+
+QList<JosekiMove> JosekiBookView::movesAt(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->movesAt(sfen) : QList<JosekiMove>{};
+    }
+    return std::get<JosekiBook>(m_storage).movesAt(sfen);
+}
+
+QList<JosekiMove> JosekiBookView::movesAt(const Position &position) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->movesAt(position) : QList<JosekiMove>{};
+    }
+    return std::get<JosekiBook>(m_storage).movesAt(position);
+}
+
+bool JosekiBookView::hasMove(const QString &sfen, const QString &usiMove) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) && (*src)->hasMove(sfen, usiMove);
+    }
+    return std::get<JosekiBook>(m_storage).hasMove(sfen, usiMove);
+}
+
+QString JosekiBookView::leadingMove(const QString &sfen) const
+{
+    if (const auto *src = std::get_if<std::shared_ptr<const JosekiBookSource>>(&m_storage)) {
+        return (*src) ? (*src)->leadingMove(sfen) : QString();
+    }
+    return std::get<JosekiBook>(m_storage).leadingMove(sfen);
+}
+
+// ============================================================
 // ファイル（互換ファサード → 各コーデックへ委譲）
 // ============================================================
 
@@ -614,11 +705,17 @@ bool isSbkSuffix(const QString &filePath)
     return filePath.endsWith(QLatin1String(kSbkSuffix), Qt::CaseInsensitive);
 }
 
+bool isBinSuffix(const QString &filePath)
+{
+    return filePath.endsWith(QLatin1String(kBinSuffix), Qt::CaseInsensitive);
+}
+
 bool hasBookSuffix(const QString &filePath)
 {
     return filePath.endsWith(QLatin1String(kDbSuffix), Qt::CaseInsensitive)
            || isYbbSuffix(filePath)
-           || isSbkSuffix(filePath);
+           || isSbkSuffix(filePath)
+           || isBinSuffix(filePath);
 }
 
 QString withBookSuffix(const QString &filePath)
@@ -636,6 +733,13 @@ QString pathForSaving(const QString &filePath, const QString &selectedFilter)
 }
 
 QString fileFilter()
+{
+    return QCoreApplication::translate(
+        "JosekiBookFile",
+        "定跡ファイル (*.db *.ybb *.sbk *.bin);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;Apery定跡ファイル (*.bin);;すべてのファイル (*)");
+}
+
+QString mergeFileFilter()
 {
     return QCoreApplication::translate(
         "JosekiBookFile",
@@ -658,6 +762,16 @@ QString saveFilterFor(const QString &currentPath)
         return QCoreApplication::translate("JosekiBookFile", "ShogiGUI定跡ファイル (*.sbk)");
     }
     return QCoreApplication::translate("JosekiBookFile", "やねうら王定跡ファイル (*.db)");
+}
+
+qint64 onTheFlyThresholdBytes()
+{
+    return g_onTheFlyThresholdBytes.load(std::memory_order_relaxed);
+}
+
+void setOnTheFlyThresholdBytesForTesting(qint64 bytes)
+{
+    g_onTheFlyThresholdBytes.store(bytes > 0 ? bytes : kDefaultOnTheFlyThresholdBytes, std::memory_order_relaxed);
 }
 
 } // namespace JosekiBookFile

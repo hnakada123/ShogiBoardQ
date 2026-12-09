@@ -109,7 +109,7 @@ void JosekiBookController::newBook()
 
 void JosekiBookController::save()
 {
-    if (isBusy()) return;
+    if (isBusy() || m_deps.session->isReadOnly()) return;
     const QString filePath = m_deps.session->filePath();
     if (filePath.isEmpty()) {
         saveAs();
@@ -120,7 +120,7 @@ void JosekiBookController::save()
 
 void JosekiBookController::saveAs()
 {
-    if (isBusy()) return;
+    if (isBusy() || m_deps.session->isReadOnly()) return;
     const QString filePath = selectSaveFilePath();
     if (!filePath.isEmpty() && confirmFormatLossSave(filePath)) saveTo(filePath);
 }
@@ -216,7 +216,7 @@ bool JosekiBookController::confirmFormatLossSave(const QString &filePath)
 
 void JosekiBookController::saveTo(const QString &filePath)
 {
-    if (isBusy()) return;
+    if (isBusy() || m_deps.session->isReadOnly()) return;
     m_deps.session->startSave(filePath);
 }
 

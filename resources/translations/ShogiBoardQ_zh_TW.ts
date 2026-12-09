@@ -6816,26 +6816,22 @@ ABC abc 0123456789</translation>
 <context>
     <name>JosekiBook</name>
     <message>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="72"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="80"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="96"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="106"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="122"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="63"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="69"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="81"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="88"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="100"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="92"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="100"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="116"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="126"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="142"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="314"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="320"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="331"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="337"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="347"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>無法開啟檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="126"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="132"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="691"/>
         <source>このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。
 ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。
 
@@ -6846,7 +6842,7 @@ ABC abc 0123456789</translation>
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="132"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="138"/>
         <source>定跡ファイルにSFEN行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは「sfen 」で始まる局面行が必要です。
@@ -6859,7 +6855,7 @@ YaneuraOu 定跡格式需要以「sfen 」開頭的局面行。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="138"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="144"/>
         <source>定跡ファイルに有効な指し手行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは指し手行に少なくとも5つのフィールド
@@ -6874,100 +6870,130 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="194"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="202"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="721"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="746"/>
+        <source>巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。
+ファイル: %1</source>
+        <translation>要即時讀取大型定跡檔案，局面（sfen 行）必須依升冪排列。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="939"/>
+        <source>Apery定跡ファイル（.bin）は読み取り専用形式のため、他の定跡へ足すことはできません。
+ファイル: %1</source>
+        <translation>Apery 定跡檔案（.bin）為唯讀格式，無法合併到其他定跡。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="957"/>
+        <source>Apery定跡ファイル（.bin）形式での保存には対応していません（読み取り専用）。
+ファイル: %1</source>
+        <translation>不支援以 Apery 定跡格式（.bin）儲存（唯讀）。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="274"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="284"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="372"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="380"/>
         <source>このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。
 ファイル: %1</source>
         <translation>此檔案不是 YaneuraOu 二進位定跡格式（YANE-BINBOOK-V1）。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="211"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="293"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="389"/>
         <source>未対応のフラグ（0x%1）を含むバイナリ定跡ファイルです。
 ファイル: %2</source>
         <translation>此二進位定跡檔案包含不支援的旗標（0x%1）。
 檔案：%2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="221"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="228"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="299"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="306"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="399"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="406"/>
         <source>バイナリ定跡ファイルのインデックス領域が破損しています。
 ファイル: %1</source>
         <translation>二進位定跡檔案的索引區域已損毀。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="263"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="313"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="320"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="333"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="441"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="491"/>
         <source>バイナリ定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>讀取二進位定跡檔案時發生錯誤。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="285"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="338"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="463"/>
         <source>バイナリ定跡ファイルのインデックスが昇順に並んでいません。
 ファイル: %1</source>
         <translation>二進位定跡檔案的索引未依遞增順序排列。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="295"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="473"/>
         <source>バイナリ定跡ファイルの指し手データの位置が不正です。
 ファイル: %1</source>
         <translation>二進位定跡檔案的著法資料位置無效。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="302"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="480"/>
         <source>バイナリ定跡ファイルの局面データが破損しています。
 ファイル: %1</source>
         <translation>二進位定跡檔案的局面資料已損毀。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="332"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="510"/>
         <source>バイナリ定跡ファイルの指し手データが破損しています。
 ファイル: %1</source>
         <translation>二進位定跡檔案的著法資料已損毀。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="363"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="541"/>
         <source>バイナリ定跡ファイルに重複する局面が含まれています。
 ファイル: %1</source>
         <translation>二進位定跡檔案包含重複的局面。
 檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="415"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="593"/>
         <source>.ybb 形式に変換できない局面が含まれています。
 局面: %1</source>
         <translation>包含無法轉換為 .ybb 格式的局面。
 局面：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="431"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="609"/>
         <source>.ybb 形式で表せない指し手が含まれています: %1</source>
         <translation>包含無法以 .ybb 格式表示的著法：%1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="440"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="618"/>
         <source>.ybb 形式では評価値は -32768〜32767 の範囲である必要があります（値: %1）。</source>
         <translation>在 .ybb 格式中，評價值必須在 -32768 至 32767 的範圍內（值：%1）。</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="446"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="624"/>
         <source>.ybb 形式では探索深さは 0〜65535 の範囲である必要があります（値: %1）。</source>
         <translation>在 .ybb 格式中，搜尋深度必須在 0 至 65535 的範圍內（值：%1）。</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="452"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="630"/>
         <source>1局面の指し手数が .ybb 形式の上限（65535手）を超えています。</source>
         <translation>單一局面的著法數量超過了 .ybb 格式的上限（65535 步）。</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="484"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="662"/>
         <source>重複する局面が含まれているため .ybb 形式で保存できませんでした。</source>
         <translation>由於包含重複局面，無法以 .ybb 格式儲存。</translation>
     </message>
@@ -7036,19 +7062,50 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
     <message>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="800"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="898"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="492"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="548"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="413"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="470"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="670"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="726"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="836"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="893"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>無法儲存檔案：%1</translation>
     </message>
     <message>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="820"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="510"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="465"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="688"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="888"/>
         <source>ファイル書き込み中にエラーが発生しました: %1</source>
         <translation>寫入檔案時發生錯誤：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="389"/>
+        <source>このファイルはApery定跡フォーマット(.bin)ではありません（サイズが16バイトの倍数ではありません）。
+ファイル: %1</source>
+        <translation>此檔案不是 Apery 定跡格式 (.bin)（檔案大小不是 16 位元組的倍數）。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="401"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="442"/>
+        <source>Apery定跡ファイルの読み込み中にエラーが発生しました。
+ファイル: %1</source>
+        <translation>讀取 Apery 定跡檔案時發生錯誤。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="417"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="449"/>
+        <source>Apery定跡ファイルのキーが昇順に並んでいません。
+ファイル: %1</source>
+        <translation>Apery 定跡檔案中的鍵值未依升冪排列。
+檔案: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="422"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="454"/>
+        <source>このファイルはApery定跡フォーマット(.bin)ではありません（指し手データが不正です）。
+ファイル: %1</source>
+        <translation>此檔案不是 Apery 定跡格式 (.bin)（著法資料無效）。
+檔案: %1</translation>
     </message>
 </context>
 <context>
@@ -7066,27 +7123,32 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
         <translation type="vanished">YaneuraOu 定跡檔案 (*.db);;YaneuraOu 二進位定跡檔案 (*.ybb);;所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="640"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="737"/>
+        <source>定跡ファイル (*.db *.ybb *.sbk *.bin);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;Apery定跡ファイル (*.bin);;すべてのファイル (*)</source>
+        <translation>定跡檔案 (*.db *.ybb *.sbk *.bin);;YaneuraOu 定跡檔案 (*.db);;YaneuraOu 二進位定跡檔案 (*.ybb);;ShogiGUI 定跡檔案 (*.sbk);;Apery 定跡檔案 (*.bin);;所有檔案 (*)</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="744"/>
         <source>定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
         <translation>定跡檔案 (*.db *.ybb *.sbk);;YaneuraOu 定跡檔案 (*.db);;YaneuraOu 二進位定跡檔案 (*.ybb);;ShogiGUI 定跡檔案 (*.sbk);;所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="647"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="751"/>
         <source>やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
         <translation>YaneuraOu 定跡檔案 (*.db);;YaneuraOu 二進位定跡檔案 (*.ybb);;ShogiGUI 定跡檔案 (*.sbk);;所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="655"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="759"/>
         <source>やねうら王バイナリ定跡ファイル (*.ybb)</source>
         <translation>YaneuraOu 二進位定跡檔案 (*.ybb)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="658"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="762"/>
         <source>ShogiGUI定跡ファイル (*.sbk)</source>
         <translation>ShogiGUI 定跡檔案 (*.sbk)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="660"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="764"/>
         <source>やねうら王定跡ファイル (*.db)</source>
         <translation>YaneuraOu 定跡檔案 (*.db)</translation>
     </message>
@@ -7167,6 +7229,14 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
     <message>
         <source>定跡ファイル (*.db);;すべてのファイル (*)</source>
         <translation type="vanished">定跡檔案 (*.db);;所有檔案 (*)</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiBookSession</name>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibooksession.cpp" line="323"/>
+        <source>読み取り専用の定跡ファイルは保存できません。</source>
+        <translation>無法儲存唯讀的定跡檔案。</translation>
     </message>
 </context>
 <context>
@@ -8163,63 +8233,74 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>JosekiRegistrationController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="63"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
         <source>読み筋の最初の手を定跡に登録</source>
         <translation>將主要變化的第一手註冊到定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="67"/>
         <source>読み筋の最初の手（%1）を定跡に登録</source>
         <translation>將主要變化的第一手（%1）註冊到定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="72"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="74"/>
         <source>この行には局面に合った読み筋がありません</source>
         <translation>此列沒有與局面相符的主要變化</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="74"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="78"/>
         <source>定跡ウィンドウで定跡を開くと登録できます（読み書き中は登録できません）</source>
         <translation>在定跡視窗中開啟定跡後即可註冊（讀寫期間無法註冊）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="76"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="80"/>
         <source>読み筋の2手目を予想応手にします。登録済みの手は評価値・深さ・予想応手だけを書き換えます</source>
         <translation>主要變化的第二手作為預期應手。已註冊的著法只改寫評價值、深度與預期應手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="98"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="102"/>
         <source>結果をまとめて定跡に登録...</source>
         <translation>將結果批次註冊到定跡...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="41"/>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="111"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="43"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="118"/>
         <source>%1 を定跡に登録しました</source>
         <translation>已將 %1 註冊到定跡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="36"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="37"/>
+        <source>読み取り専用のため、盤の手を登録できませんでした</source>
+        <translation>定跡為唯讀模式，無法註冊棋盤著法</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="38"/>
         <source>定跡の読み書き中のため、盤の手を登録できませんでした</source>
         <translation>定跡正在讀寫，無法註冊棋盤著法</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="114"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="76"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="106"/>
+        <source>読み取り専用の定跡には登録できません</source>
+        <translation>無法註冊到唯讀的定跡</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="121"/>
         <source>定跡の %1 の評価値・深さ・予想応手を書き換えました</source>
         <translation>已改寫定跡中 %1 的評價值、深度與預期應手</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="159"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="166"/>
         <source>定跡に %1 手を登録し、%2 手を書き換えました（定跡ウィンドウで保存してください）</source>
         <translation>已向定跡註冊 %1 個著法，並改寫了 %2 個著法（請在定跡視窗中儲存）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="160"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="167"/>
         <source>定跡に %1 手を登録しました（定跡ウィンドウで保存してください）</source>
         <translation>已向定跡註冊 %1 個著法（請在定跡視窗中儲存）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="162"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="169"/>
         <source>結果をまとめて定跡に登録</source>
         <translation>將結果批次註冊到定跡</translation>
     </message>
@@ -8278,7 +8359,7 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
 <context>
     <name>JosekiTableModel</name>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="130"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="139"/>
         <source>なし</source>
         <translation>無</translation>
     </message>
@@ -8288,12 +8369,12 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
         <translation>（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="106"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="115"/>
         <source>ダブルクリックで着手</source>
         <translation>按兩下執行著法</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="109"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="118"/>
         <source>予想応手は「なし」です。
 次の局面の定跡手で出現頻度（同じなら評価値）が最も高い手を表示しています。
 やねうら王はこの手を先読みに使います。</source>
@@ -8302,65 +8383,65 @@ YaneuraOu 定跡格式的著法行至少需要 5 個欄位
 YaneuraOu 會以此著法進行背景思考。</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="125"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="153"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="134"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="162"/>
         <source>着手</source>
         <translation>執行</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="132"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="156"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="141"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="165"/>
         <source>編集</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="133"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="157"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="142"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
         <source>削除</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="149"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="158"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>佔此局面定跡著法次數合計的比例</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="152"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="161"/>
         <source>No.</source>
         <translation>序號</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="154"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="163"/>
         <source>定跡手</source>
         <translation>定跡著法</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="155"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="164"/>
         <source>予想応手</source>
         <translation>預期應手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="158"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
         <source>評価値</source>
         <translation>評價值</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="159"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
         <source>深さ</source>
         <translation>深度</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="160"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
         <source>出現頻度</source>
         <translation>次數</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="161"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
         <source>比率</source>
         <translation>比例</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="162"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="171"/>
         <source>コメント</source>
         <translation>註解</translation>
     </message>
@@ -8444,9 +8525,13 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">開啟定跡檔案 (.db)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
         <source>定跡ファイル(.db / .ybb / .sbk)を開く</source>
-        <translation>開啟定跡檔案 (.db / .ybb / .sbk)</translation>
+        <translation type="vanished">開啟定跡檔案 (.db / .ybb / .sbk)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
+        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
+        <translation>開啟定跡檔案 (.db / .ybb / .sbk / .bin)</translation>
     </message>
     <message>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="64"/>
@@ -8592,7 +8677,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation>將在棋盤上走的著法與對局中走的著法（人與引擎都包括）註冊為走子前局面的定跡著法（不變更已註冊的著法；局面編輯中的著法不註冊；重新啟動應用程式後恢復為關閉）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="351"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="362"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="112"/>
         <source>■ 停止</source>
         <translation>■ 停止</translation>
@@ -8618,7 +8703,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation>檔案：</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="555"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="576"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="178"/>
         <source>未選択</source>
         <translation>未選擇</translation>
@@ -8629,7 +8714,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation>局面：</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="519"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="540"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="191"/>
         <source>(未設定)</source>
         <translation>（未設定）</translation>
@@ -8691,7 +8776,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">複製著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="550"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="571"/>
         <source> (未読込)</source>
         <translation>（未載入）</translation>
     </message>
@@ -8716,12 +8801,12 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">錯誤</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="435"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="446"/>
         <source>定跡: (該当なし)</source>
         <translation>定跡：（無符合）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="426"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="437"/>
         <source>定跡SFEN: %1</source>
         <translation>定跡 SFEN：%1</translation>
     </message>
@@ -8730,7 +8815,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">按兩下執行著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="351"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="362"/>
         <source>▶ 再開</source>
         <translation>▶ 恢復</translation>
     </message>
@@ -8743,62 +8828,72 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">已將 %1 註冊到定跡</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="383"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="394"/>
         <source>%1手目の%2で定跡を外れています</source>
         <translation>在第 %1 手的%2脫離定跡</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="384"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="395"/>
         <source>押すとその手へ移ります</source>
         <translation>按一下即可移動到該著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="386"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="397"/>
         <source>表示中の手順はすべて定跡にあります</source>
         <translation>目前手順全部在定跡中</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="432"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="443"/>
         <source>（手数違いの登録: %1）</source>
         <translation>（以不同手數分別註冊：%1）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="472"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="484"/>
+        <source>読取専用</source>
+        <translation>唯讀</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="487"/>
         <source>✓読込済</source>
         <translation>✓已載入</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="486"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="501"/>
         <source>定跡ファイルを足しています...</source>
         <translation>正在合併定跡檔案...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="487"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="502"/>
         <source>棋譜から定跡手を集めています...</source>
         <translation>正在從棋譜收集定跡著法...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="488"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="503"/>
         <source>ファイル: %1</source>
         <translation>檔案：%1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="488"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="503"/>
         <source>ファイル: 未選択</source>
         <translation>檔案：未選擇</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="489"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="504"/>
+        <source>読取専用（オンザフライ）</source>
+        <translation>唯讀（即時讀取）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="506"/>
         <source>局面数: %1</source>
         <translation>局面數：%1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="490"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="508"/>
         <source>【停止中】</source>
         <translation>[已停止]</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="490"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="508"/>
         <source>定跡: %1件</source>
         <translation>定跡：%1 條</translation>
     </message>
@@ -8817,7 +8912,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
 定跡資料可能存在錯誤。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="560"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="581"/>
         <source>新規ファイル（未保存）</source>
         <translation>新檔案（未儲存）</translation>
     </message>
@@ -8830,7 +8925,7 @@ YaneuraOu 會以此著法進行背景思考。</translation>
         <translation type="vanished">定跡</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="469"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="481"/>
         <source>未保存</source>
         <translation>未儲存</translation>
     </message>
@@ -8919,12 +9014,12 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">指定定跡儲存位置</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="484"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="499"/>
         <source>読み込み中...</source>
         <translation>正在載入...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="485"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="500"/>
         <source>保存中...</source>
         <translation>正在儲存...</translation>
     </message>
@@ -8963,12 +9058,12 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">將棋譜合併到定跡庫 - %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="500"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="518"/>
         <source>定跡表示を停止しています。「再開」で表示を再開します。</source>
         <translation>定跡顯示已暫停。按一下「恢復」重新顯示定跡著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="498"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="516"/>
         <source>定跡ファイルを読み込んでいます...</source>
         <translation>正在載入定跡檔案...</translation>
     </message>
@@ -8983,41 +9078,48 @@ OKを選択すると保存先が指定できます。</source>
         <translation>複製局面的 SFEN</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="491"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="509"/>
         <source>盤の手を登録中</source>
         <translation>正在註冊棋盤著法</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="502"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="520"/>
         <source>将棋盤で局面を表示すると、その局面の定跡を確認できます。</source>
         <translation>在棋盤上顯示局面，即可查看其定跡著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="504"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="522"/>
         <source>「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。
 「新規」で新しい定跡ファイルを作ることもできます。</source>
         <translation>按一下「開啟」讀取定跡檔案後，會顯示目前局面的定跡著法。
 也可以按一下「新建」建立新的定跡檔案。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="507"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="525"/>
+        <source>この局面には定跡が登録されていません。
+（読み取り専用モードのため編集できません）</source>
+        <translation>此局面沒有定跡著法。
+（唯讀模式下無法編輯）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="528"/>
         <source>この局面には定跡が登録されていません。
 「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。</source>
         <translation>此局面沒有定跡著法。
 可透過「新增」輸入著法，或透過「合併」匯入棋譜。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="523"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="544"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="523"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="544"/>
         <source>後手</source>
         <translation>後手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="527"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="548"/>
         <source>初期配置</source>
         <translation>初始局面</translation>
     </message>
@@ -9026,17 +9128,17 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">讓子</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="531"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="552"/>
         <source>%1手目</source>
         <translation>第 %1 手</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="532"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="553"/>
         <source>%1 (%2番)</source>
         <translation>%1（%2行棋）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="540"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="561"/>
         <source>局面SFEN: %1</source>
         <translation>局面 SFEN：%1</translation>
     </message>
@@ -9051,7 +9153,7 @@ OKを選択すると保存先が指定できます。</source>
         <translation type="vanished">目前輪到引擎行棋，無法執行著法。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="304"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="315"/>
         <source>「%1」をコピーしました</source>
         <translation>已複製「%1」</translation>
     </message>

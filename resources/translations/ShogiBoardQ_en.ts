@@ -7626,26 +7626,22 @@ White
 <context>
     <name>JosekiBook</name>
     <message>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="72"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="80"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="96"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="106"/>
+        <location filename="../../src/kifu/joseki/josekibooksource.cpp" line="122"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="63"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="69"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="81"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="88"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="100"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="92"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="100"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="116"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="126"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="142"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="314"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="320"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="331"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="337"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="347"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>Could not open the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="126"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="132"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="691"/>
         <source>このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。
 ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。
 
@@ -7656,7 +7652,7 @@ No header line (such as #YANEURAOU-DB2016) was found.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="132"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="138"/>
         <source>定跡ファイルにSFEN行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは「sfen 」で始まる局面行が必要です。
@@ -7669,7 +7665,7 @@ The YaneuraOu book format needs position lines that start with &quot;sfen &quot;
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="138"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="144"/>
         <source>定跡ファイルに有効な指し手行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは指し手行に少なくとも5つのフィールド
@@ -7684,100 +7680,130 @@ In the YaneuraOu book format, a move line needs at least five fields
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="194"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="202"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="721"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="746"/>
+        <source>巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。
+ファイル: %1</source>
+        <translation>To open a large book file on the fly, positions (sfen lines) must be sorted in ascending order.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="939"/>
+        <source>Apery定跡ファイル（.bin）は読み取り専用形式のため、他の定跡へ足すことはできません。
+ファイル: %1</source>
+        <translation>Apery book files (.bin) are read-only and cannot be merged into another book.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="957"/>
+        <source>Apery定跡ファイル（.bin）形式での保存には対応していません（読み取り専用）。
+ファイル: %1</source>
+        <translation>Saving in the Apery book format (.bin) is not supported (read-only).
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="274"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="284"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="372"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="380"/>
         <source>このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。
 ファイル: %1</source>
         <translation>This file is not in the YaneuraOu binary book format (YANE-BINBOOK-V1).
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="211"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="293"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="389"/>
         <source>未対応のフラグ（0x%1）を含むバイナリ定跡ファイルです。
 ファイル: %2</source>
         <translation>This binary book file contains unsupported flags (0x%1).
 File: %2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="221"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="228"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="299"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="306"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="399"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="406"/>
         <source>バイナリ定跡ファイルのインデックス領域が破損しています。
 ファイル: %1</source>
         <translation>The index section of the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="263"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="313"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="320"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="333"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="441"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="491"/>
         <source>バイナリ定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>An error occurred while reading the binary book file.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="285"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="338"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="463"/>
         <source>バイナリ定跡ファイルのインデックスが昇順に並んでいません。
 ファイル: %1</source>
         <translation>The index in the binary book file is not sorted in ascending order.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="295"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="473"/>
         <source>バイナリ定跡ファイルの指し手データの位置が不正です。
 ファイル: %1</source>
         <translation>The move data offset in the binary book file is invalid.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="302"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="480"/>
         <source>バイナリ定跡ファイルの局面データが破損しています。
 ファイル: %1</source>
         <translation>The position data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="332"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="510"/>
         <source>バイナリ定跡ファイルの指し手データが破損しています。
 ファイル: %1</source>
         <translation>The move data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="363"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="541"/>
         <source>バイナリ定跡ファイルに重複する局面が含まれています。
 ファイル: %1</source>
         <translation>The binary book file contains duplicate positions.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="415"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="593"/>
         <source>.ybb 形式に変換できない局面が含まれています。
 局面: %1</source>
         <translation>A position cannot be converted to .ybb format.
 Position: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="431"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="609"/>
         <source>.ybb 形式で表せない指し手が含まれています: %1</source>
         <translation>A move cannot be represented in .ybb format: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="440"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="618"/>
         <source>.ybb 形式では評価値は -32768〜32767 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, scores must be in the range -32768 to 32767 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="446"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="624"/>
         <source>.ybb 形式では探索深さは 0〜65535 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, depths must be in the range 0 to 65535 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="452"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="630"/>
         <source>1局面の指し手数が .ybb 形式の上限（65535手）を超えています。</source>
         <translation>The number of moves in a single position exceeds the .ybb limit (65535).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="484"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="662"/>
         <source>重複する局面が含まれているため .ybb 形式で保存できませんでした。</source>
         <translation>Could not save in .ybb format because duplicate positions are present.</translation>
     </message>
@@ -7846,19 +7872,50 @@ Position: %1</translation>
     <message>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="800"/>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="898"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="492"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="548"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="413"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="470"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="670"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="726"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="836"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="893"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>Could not save the file: %1</translation>
     </message>
     <message>
         <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="820"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="510"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="465"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="688"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="888"/>
         <source>ファイル書き込み中にエラーが発生しました: %1</source>
         <translation>An error occurred while writing the file: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="389"/>
+        <source>このファイルはApery定跡フォーマット(.bin)ではありません（サイズが16バイトの倍数ではありません）。
+ファイル: %1</source>
+        <translation>This file is not in the Apery book format (.bin) (size is not a multiple of 16 bytes).
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="401"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="442"/>
+        <source>Apery定跡ファイルの読み込み中にエラーが発生しました。
+ファイル: %1</source>
+        <translation>An error occurred while reading the Apery book file.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="417"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="449"/>
+        <source>Apery定跡ファイルのキーが昇順に並んでいません。
+ファイル: %1</source>
+        <translation>The keys in the Apery book file are not sorted in ascending order.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="422"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="454"/>
+        <source>このファイルはApery定跡フォーマット(.bin)ではありません（指し手データが不正です）。
+ファイル: %1</source>
+        <translation>This file is not in the Apery book format (.bin) (invalid move data).
+File: %1</translation>
     </message>
 </context>
 <context>
@@ -7876,27 +7933,32 @@ Position: %1</translation>
         <translation type="vanished">YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="640"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="737"/>
+        <source>定跡ファイル (*.db *.ybb *.sbk *.bin);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;Apery定跡ファイル (*.bin);;すべてのファイル (*)</source>
+        <translation>Opening Book Files (*.db *.ybb *.sbk *.bin);;YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;ShogiGUI Book Files (*.sbk);;Apery Book Files (*.bin);;All Files (*)</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="744"/>
         <source>定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
         <translation>Opening Book Files (*.db *.ybb *.sbk);;YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;ShogiGUI Book Files (*.sbk);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="647"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="751"/>
         <source>やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
         <translation>YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;ShogiGUI Book Files (*.sbk);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="655"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="759"/>
         <source>やねうら王バイナリ定跡ファイル (*.ybb)</source>
         <translation>YaneuraOu Binary Book Files (*.ybb)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="658"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="762"/>
         <source>ShogiGUI定跡ファイル (*.sbk)</source>
         <translation>ShogiGUI Book Files (*.sbk)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="660"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="764"/>
         <source>やねうら王定跡ファイル (*.db)</source>
         <translation>YaneuraOu Book Files (*.db)</translation>
     </message>
@@ -7977,6 +8039,14 @@ Position: %1</translation>
     <message>
         <source>定跡ファイル (*.db);;すべてのファイル (*)</source>
         <translation type="vanished">Opening Book Files (*.db);;All Files (*)</translation>
+    </message>
+</context>
+<context>
+    <name>JosekiBookSession</name>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibooksession.cpp" line="323"/>
+        <source>読み取り専用の定跡ファイルは保存できません。</source>
+        <translation>Read-only book files cannot be saved.</translation>
     </message>
 </context>
 <context>
@@ -9033,63 +9103,74 @@ Positive values favor the side to move, negative values are unfavorable.</transl
 <context>
     <name>JosekiRegistrationController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="63"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
         <source>読み筋の最初の手を定跡に登録</source>
         <translation>Register the First PV Move in the Book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="65"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="67"/>
         <source>読み筋の最初の手（%1）を定跡に登録</source>
         <translation>Register the First PV Move (%1) in the Book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="72"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="74"/>
         <source>この行には局面に合った読み筋がありません</source>
         <translation>This row has no PV that matches the position</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="74"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="78"/>
         <source>定跡ウィンドウで定跡を開くと登録できます（読み書き中は登録できません）</source>
         <translation>Available after opening a book in the Joseki window (not while it is being loaded or saved)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="76"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="80"/>
         <source>読み筋の2手目を予想応手にします。登録済みの手は評価値・深さ・予想応手だけを書き換えます</source>
         <translation>The second PV move becomes the expected response. A move already in the book only gets its score, depth and expected response updated</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="98"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="102"/>
         <source>結果をまとめて定跡に登録...</source>
         <translation>Register Results in the Book...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="41"/>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="111"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="43"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="118"/>
         <source>%1 を定跡に登録しました</source>
         <translation>Registered %1 in the book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="36"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="37"/>
+        <source>読み取り専用のため、盤の手を登録できませんでした</source>
+        <translation>Could not register the board move because the book is read-only</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="38"/>
         <source>定跡の読み書き中のため、盤の手を登録できませんでした</source>
         <translation>Could not register the board move because the book is being loaded or saved</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="114"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="76"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="106"/>
+        <source>読み取り専用の定跡には登録できません</source>
+        <translation>Cannot register moves in a read-only book</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="121"/>
         <source>定跡の %1 の評価値・深さ・予想応手を書き換えました</source>
         <translation>Updated the score, depth and expected response of %1 in the book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="159"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="166"/>
         <source>定跡に %1 手を登録し、%2 手を書き換えました（定跡ウィンドウで保存してください）</source>
         <translation>Registered %1 moves and updated %2 moves in the book (save the book in the Joseki window)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="160"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="167"/>
         <source>定跡に %1 手を登録しました（定跡ウィンドウで保存してください）</source>
         <translation>Registered %1 moves in the book (save the book in the Joseki window)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="162"/>
+        <location filename="../../src/ui/controllers/josekiregistrationcontroller.cpp" line="169"/>
         <source>結果をまとめて定跡に登録</source>
         <translation>Register Results in the Book</translation>
     </message>
@@ -9148,7 +9229,7 @@ File: %1</translation>
 <context>
     <name>JosekiTableModel</name>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="130"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="139"/>
         <source>なし</source>
         <translation>None</translation>
     </message>
@@ -9158,12 +9239,12 @@ File: %1</translation>
         <translation>(%1)</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="106"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="115"/>
         <source>ダブルクリックで着手</source>
         <translation>Double-click to play</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="109"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="118"/>
         <source>予想応手は「なし」です。
 次の局面の定跡手で出現頻度（同じなら評価値）が最も高い手を表示しています。
 やねうら王はこの手を先読みに使います。</source>
@@ -9172,65 +9253,65 @@ Showing the book move with the highest frequency (or score, if tied) in the next
 YaneuraOu ponders on this move.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="125"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="153"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="134"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="162"/>
         <source>着手</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="132"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="156"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="141"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="165"/>
         <source>編集</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="133"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="157"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="142"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="149"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="158"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>Share of the total frequency of the book moves in this position</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="152"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="161"/>
         <source>No.</source>
         <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="154"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="163"/>
         <source>定跡手</source>
         <translation>Book Move</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="155"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="164"/>
         <source>予想応手</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="158"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="159"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
         <source>深さ</source>
         <translation>Depth</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="160"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="161"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
         <source>比率</source>
         <translation>Share</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="162"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="171"/>
         <source>コメント</source>
         <translation>Comment</translation>
     </message>
@@ -9314,9 +9395,13 @@ YaneuraOu ponders on this move.</translation>
         <translation type="vanished">Open opening book file (.db)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
         <source>定跡ファイル(.db / .ybb / .sbk)を開く</source>
-        <translation>Open opening book file (.db / .ybb / .sbk)</translation>
+        <translation type="vanished">Open opening book file (.db / .ybb / .sbk)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
+        <source>定跡ファイル(.db / .ybb / .sbk / .bin)を開く</source>
+        <translation>Open an opening book file (.db / .ybb / .sbk / .bin)</translation>
     </message>
     <message>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="64"/>
@@ -9467,7 +9552,7 @@ YaneuraOu ponders on this move.</translation>
         <translation>From game file</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="351"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="362"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="112"/>
         <source>■ 停止</source>
         <translation>■ Stop</translation>
@@ -9491,7 +9576,7 @@ YaneuraOu ponders on this move.</translation>
         <translation>File:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="555"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="576"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="178"/>
         <source>未選択</source>
         <translation>Not selected</translation>
@@ -9502,7 +9587,7 @@ YaneuraOu ponders on this move.</translation>
         <translation>Position:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="519"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="540"/>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="191"/>
         <source>(未設定)</source>
         <translation>(Not set)</translation>
@@ -9572,7 +9657,7 @@ YaneuraOu ponders on this move.</translation>
         <translation type="vanished">Copy Move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="550"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="571"/>
         <source> (未読込)</source>
         <translation> (Not loaded)</translation>
     </message>
@@ -9641,12 +9726,12 @@ YaneuraOu opening book format requires at least 5 fields per move line
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="435"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="446"/>
         <source>定跡: (該当なし)</source>
         <translation>Book: (No match)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="426"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="437"/>
         <source>定跡SFEN: %1</source>
         <translation>Book SFEN: %1</translation>
     </message>
@@ -9655,42 +9740,42 @@ File: %1</translation>
         <translation type="vanished">Double-click to play</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="351"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="362"/>
         <source>▶ 再開</source>
         <translation>▶ Resume</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="432"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="443"/>
         <source>（手数違いの登録: %1）</source>
         <translation>(registered separately at moves %1)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="472"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="487"/>
         <source>✓読込済</source>
         <translation>✓Loaded</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="488"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="503"/>
         <source>ファイル: %1</source>
         <translation>File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="488"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="503"/>
         <source>ファイル: 未選択</source>
         <translation>File: Not selected</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="489"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="506"/>
         <source>局面数: %1</source>
         <translation>Positions: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="490"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="508"/>
         <source>【停止中】</source>
         <translation>[Stopped]</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="490"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="508"/>
         <source>定跡: %1件</source>
         <translation>Book: %1 entries</translation>
     </message>
@@ -9709,7 +9794,7 @@ This book move may not be legal in the current position.
 There may be an error in the opening book data.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="560"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="581"/>
         <source>新規ファイル（未保存）</source>
         <translation>New File (Unsaved)</translation>
     </message>
@@ -9730,7 +9815,7 @@ There may be an error in the opening book data.</translation>
         <translation type="vanished">Joseki</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="469"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="481"/>
         <source>未保存</source>
         <translation>Unsaved</translation>
     </message>
@@ -9819,12 +9904,12 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Specify Opening Book Save Location</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="484"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="499"/>
         <source>読み込み中...</source>
         <translation>Loading...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="485"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="500"/>
         <source>保存中...</source>
         <translation>Saving...</translation>
     </message>
@@ -9867,12 +9952,12 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Merge Game Record to Book - %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="500"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="518"/>
         <source>定跡表示を停止しています。「再開」で表示を再開します。</source>
         <translation>Book display is paused. Click Resume to show book moves again.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="498"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="516"/>
         <source>定跡ファイルを読み込んでいます...</source>
         <translation>Loading the opening book file...</translation>
     </message>
@@ -9900,66 +9985,83 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Registered %1 in the book</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="383"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="394"/>
         <source>%1手目の%2で定跡を外れています</source>
         <translation>Left the book at move %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="384"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="395"/>
         <source>押すとその手へ移ります</source>
         <translation>Click to go to that move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="386"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="397"/>
         <source>表示中の手順はすべて定跡にあります</source>
         <translation>All moves of the displayed line are in the book</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="486"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="484"/>
+        <source>読取専用</source>
+        <translation>Read-only</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="501"/>
         <source>定跡ファイルを足しています...</source>
         <translation>Adding book file...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="487"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="502"/>
         <source>棋譜から定跡手を集めています...</source>
         <translation>Collecting book moves from the records...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="491"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="504"/>
+        <source>読取専用（オンザフライ）</source>
+        <translation>Read-only (on-the-fly)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="509"/>
         <source>盤の手を登録中</source>
         <translation>Registering board moves</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="502"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="520"/>
         <source>将棋盤で局面を表示すると、その局面の定跡を確認できます。</source>
         <translation>Display a position on the board to see its book moves.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="504"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="522"/>
         <source>「開く」で定跡ファイルを読み込むと、表示中の局面の定跡手が表示されます。
 「新規」で新しい定跡ファイルを作ることもできます。</source>
         <translation>Open a book file with &quot;Open&quot; to see the book moves for the displayed position.
 You can also create a new book file with &quot;New&quot;.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="507"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="525"/>
+        <source>この局面には定跡が登録されていません。
+（読み取り専用モードのため編集できません）</source>
+        <translation>There are no book moves for this position.
+(Editing is disabled in read-only mode.)</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="528"/>
         <source>この局面には定跡が登録されていません。
 「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。</source>
         <translation>There are no book moves for this position.
 Use Add to enter a move or Merge to import a game record.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="523"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="544"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="523"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="544"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="527"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="548"/>
         <source>初期配置</source>
         <translation>Initial Position</translation>
     </message>
@@ -9968,17 +10070,17 @@ Use Add to enter a move or Merge to import a game record.</translation>
         <translation type="vanished">Handicap</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="531"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="552"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="532"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="553"/>
         <source>%1 (%2番)</source>
         <translation>%1 (%2 to move)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="540"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="561"/>
         <source>局面SFEN: %1</source>
         <translation>Position SFEN: %1</translation>
     </message>
@@ -9993,7 +10095,7 @@ Do you want to save them?</translation>
         <translation type="vanished">Cannot play move because it is the engine&apos;s turn.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow.cpp" line="304"/>
+        <location filename="../../src/widgets/josekiwindow.cpp" line="315"/>
         <source>「%1」をコピーしました</source>
         <translation>Copied &quot;%1&quot;</translation>
     </message>

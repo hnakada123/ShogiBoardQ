@@ -16,6 +16,10 @@ class YaneuraouBookCodec
 {
 public:
     [[nodiscard]] static JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel = {});
+    /// 巨大なソート済み .db ファイルを全件展開せず読み取り専用オンザフライ二分探索で開く（ファイルサイズ上限なし）
+    /// SFEN 昇順でない場合は *outNotSorted = true を設定して失敗を返す
+    [[nodiscard]] static JosekiLoadResult openOnTheFly(const QString &filePath, const CancelFlag &cancel = {},
+                                                       bool *outNotSorted = nullptr);
     [[nodiscard]] static JosekiSaveResult save(const QString &filePath, const JosekiBook &book,
                                                const CancelFlag &cancel = {});
 

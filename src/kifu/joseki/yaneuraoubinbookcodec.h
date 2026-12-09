@@ -19,6 +19,8 @@ public:
     [[nodiscard]] static bool hasYbbMagic(const QString &filePath);
 
     [[nodiscard]] static JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel = {});
+    /// 巨大な .ybb ファイルを全件展開せず読み取り専用オンザフライ二分探索で開く（ファイルサイズ上限なし）
+    [[nodiscard]] static JosekiLoadResult openOnTheFly(const QString &filePath, const CancelFlag &cancel = {});
     [[nodiscard]] static JosekiSaveResult save(const QString &filePath, const JosekiBook &book,
                                                const CancelFlag &cancel = {});
 };

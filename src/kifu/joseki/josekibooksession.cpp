@@ -22,7 +22,7 @@ SessionJobResult runMergeBookFile(JosekiBook book, const QString &filePath, Jose
                                   CancelFlag cancel)
 {
     JosekiBookMergeResult result;
-    const JosekiLoadResult loaded = JosekiBookFile::load(filePath, cancel);
+    const JosekiLoadResult loaded = JosekiBookFile::loadInMemory(filePath, cancel);
     if (loaded.canceled) {
         result.canceled = true;
         return std::make_shared<SessionJobPayload>(std::move(result));
@@ -90,7 +90,7 @@ JosekiBookSession::~JosekiBookSession()
 
 QString JosekiBookSession::registeredSfen(const QString &sfen) const
 {
-    return m_book.registeredSfen(sfen);
+    return m_readOnlySource ? m_readOnlySource->registeredSfen(sfen) : m_book.registeredSfen(sfen);
 }
 
 // ============================================================
@@ -282,10 +282,13 @@ void JosekiBookSession::newBook()
 {
     if (isBusy()) return;
     cancelDeferredLoad();
+    const bool wasReadOnly = isReadOnly();
+    m_readOnlySource.reset();
     m_book.clear();
     m_filePath.clear();
     setModified(false);
     saveHistory();
+    if (wasReadOnly) emit readOnlyChanged(false);
     emit filePathChanged();
     emit contentChanged();
 }
@@ -315,7 +318,12 @@ void JosekiBookSession::setActivity(Activity activity)
 
 bool JosekiBookSession::save(const QString &filePath, QString *errorMessage)
 {
-    if (isBusy()) return false;
+    if (isBusy() || isReadOnly()) {
+        if (isReadOnly() && errorMessage) {
+            *errorMessage = tr("読み取り専用の定跡ファイルは保存できません。");
+        }
+        return false;
+    }
     const JosekiSaveResult result = JosekiBookFile::save(filePath, m_book);
     if (!result.success) {
         if (errorMessage) *errorMessage = result.errorMessage;
@@ -378,7 +386,7 @@ bool JosekiBookSession::startLoad(const QString &filePath)
 
 bool JosekiBookSession::startSave(const QString &filePath)
 {
-    if (isBusy()) return false;
+    if (isBusy() || isReadOnly()) return false;
     m_pendingFilePath = filePath;
     m_cancel = makeCancelFlag();
     m_activeGeneration = ++m_generation;
@@ -445,11 +453,14 @@ void JosekiBookSession::finishLoad(JosekiLoadResult result, const QString &fileP
         emit loadFailed(result.errorMessage);
         return;
     }
+    const bool wasReadOnly = isReadOnly();
+    m_readOnlySource = std::move(result.readOnlySource);
     m_book = std::move(result.book);
     m_filePath = filePath;
     // 読み込めたファイルだけを履歴に入れる
     addRecentFile(filePath);
     setModified(false);
+    if (wasReadOnly != isReadOnly()) emit readOnlyChanged(isReadOnly());
     emit filePathChanged();
     emit loaded(filePath);
     emit contentChanged();

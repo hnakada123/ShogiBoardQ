@@ -10,6 +10,7 @@
 #include <QString>
 #include <QStringList>
 #include <memory>
+#include <optional>
 #include <variant>
 
 #include "josekibook.h"
@@ -65,27 +66,51 @@ public:
 
     const QString &filePath() const { return m_filePath; }
     bool isModified() const { return m_modified; }
+    bool isReadOnly() const { return m_readOnlySource != nullptr; }
     bool isBusy() const { return m_activity != Activity::Idle; }
     Activity activity() const { return m_activity; }
-    /// 定跡を変えられるか（読み書き中でなく、前回のファイルの読み込みを待っていない）
-    bool canEdit() const { return !isBusy() && m_deferredLoadPath.isEmpty(); }
+    /// 定跡を変えられるか（読み書き中・読み取り専用でなく、前回のファイルの読み込みを待っていない）
+    bool canEdit() const { return !isBusy() && !isReadOnly() && m_deferredLoadPath.isEmpty(); }
 
     // --- 定跡データの読み取り ---
 
-    bool isEmpty() const { return m_book.isEmpty(); }
-    int positionCount() const { return m_book.positionCount(); }
+    bool isEmpty() const { return m_readOnlySource ? m_readOnlySource->isEmpty() : m_book.isEmpty(); }
+    /// 総局面数（オンザフライ形式で事前に分からない場合は std::nullopt）
+    std::optional<int> knownPositionCount() const
+    {
+        return m_readOnlySource ? m_readOnlySource->positionCount() : std::optional<int>(m_book.positionCount());
+    }
+    int positionCount() const { return knownPositionCount().value_or(0); }
     /// 局面の定跡手（無ければ空）
-    QList<JosekiMove> movesAt(const QString &sfen) const { return m_book.movesAt(sfen); }
+    QList<JosekiMove> movesAt(const QString &sfen) const
+    {
+        return m_readOnlySource ? m_readOnlySource->movesAt(sfen) : m_book.movesAt(sfen);
+    }
     /// 局面の登録の手数付きの SFEN（手数違いの登録があれば sfen と同じ手数のもの、無ければ最初のもの。無ければ空）
     QString registeredSfen(const QString &sfen) const;
     /// 局面を登録した手数（ファイルの順。手数違いで別々に登録していれば複数。無ければ空）
-    QList<int> registeredPlies(const QString &sfen) const { return m_book.registeredPlies(sfen); }
-    bool hasPosition(const QString &sfen) const { return m_book.contains(sfen); }
-    bool hasMove(const QString &sfen, const QString &usiMove) const { return m_book.hasMove(sfen, usiMove); }
+    QList<int> registeredPlies(const QString &sfen) const
+    {
+        return m_readOnlySource ? m_readOnlySource->registeredPlies(sfen) : m_book.registeredPlies(sfen);
+    }
+    bool hasPosition(const QString &sfen) const
+    {
+        return m_readOnlySource ? m_readOnlySource->contains(sfen) : m_book.contains(sfen);
+    }
+    bool hasMove(const QString &sfen, const QString &usiMove) const
+    {
+        return m_readOnlySource ? m_readOnlySource->hasMove(sfen, usiMove) : m_book.hasMove(sfen, usiMove);
+    }
     /// 局面の定跡手のうち、やねうら王が先頭に並べる手（JosekiBook::leadingMove。無ければ空）
-    QString leadingMove(const QString &sfen) const { return m_book.leadingMove(sfen); }
-    /// 今の定跡の写し（対局で使う。中身は共有するので、大きな定跡でも写しを作るのは軽い）
-    JosekiBook snapshot() const { return m_book; }
+    QString leadingMove(const QString &sfen) const
+    {
+        return m_readOnlySource ? m_readOnlySource->leadingMove(sfen) : m_book.leadingMove(sfen);
+    }
+    /// 今の定跡の読み取りスナップショット（対局・棋譜展開で使う。全件メモリ型・オンザフライ型とも共有）
+    JosekiBookView snapshot() const
+    {
+        return m_readOnlySource ? JosekiBookView(m_readOnlySource) : JosekiBookView(m_book);
+    }
     /// .ybb 形式で保存した場合に失われる情報の有無
     JosekiBook::YbbLossSummary ybbLossSummary() const { return m_book.ybbLossSummary(); }
     /// .sbk 形式で保存した場合に失われる情報の有無
@@ -182,6 +207,8 @@ signals:
     /// 開いているファイルが替わった（新規・読み込み・別の名前で保存）
     void filePathChanged();
     void busyChanged(bool busy);
+    /// 読み取り専用（オンザフライ）かが変わった（canEdit が変わる）
+    void readOnlyChanged(bool readOnly);
     void recentFilesChanged();
     /// 読み込んだデータを適用した（ファイルパス・最近使ったファイルも更新済み）
     void loaded(const QString &filePath);
@@ -225,6 +252,7 @@ private:
     void finishImport(JosekiImport::Result result, bool watcherCanceled);
 
     JosekiBook m_book;
+    std::shared_ptr<const JosekiBookSource> m_readOnlySource;
     QString m_filePath;
     bool m_modified = false;
     RecentFileList m_recentFiles{kMaxRecentFiles};

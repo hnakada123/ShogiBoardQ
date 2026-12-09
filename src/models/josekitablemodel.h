@@ -43,6 +43,9 @@ public:
                   const LeadingMove &leadingMoveAt = {});
     const QList<JosekiMove> &moves() const { return m_moves; }
     bool humanCanPlay() const { return m_humanCanPlay; }
+    bool isEditable() const { return m_editable; }
+    /// 編集可否を切り替える（false のときは「編集」「削除」列のボタン表示を隠す）
+    void setEditable(bool editable);
 
     /**
      * @brief 定跡手の表記（KifuPresentation::move。表示言語と表記の設定に合わせる）
@@ -75,6 +78,7 @@ private:
     QList<RowMeta> m_rowMeta;     ///< m_moves と常に同数で原子的に入れ替える行ごとの派生情報
     qint64 m_frequencyTotal = 0;  ///< 定跡手の出現頻度の合計（比率の分母）
     bool m_humanCanPlay = true;
+    bool m_editable = true;
 };
 
 #endif // JOSEKITABLEMODEL_H

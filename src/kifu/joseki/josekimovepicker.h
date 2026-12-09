@@ -8,10 +8,10 @@
 #include <QString>
 #include <optional>
 
+#include "josekibook.h"
 #include "josekiplayoptions.h"
 #include "josekitypes.h"
 
-class JosekiBook;
 class QRandomGenerator;
 
 /// 対局で選んだ定跡手
@@ -31,7 +31,7 @@ QList<JosekiMove> candidates(const QList<JosekiMove> &moves, const QString &sfen
  * 定跡を使わない・SFEN の手数が条件の手数を超えた・条件に合う手が無いときは nullopt。
  * 選び方は options.method（出現頻度に比例・評価値で選ぶ・先頭の手）。
  */
-std::optional<JosekiPick> pick(const JosekiBook &book, const QString &sfen, const JosekiPlayOptions &options,
+std::optional<JosekiPick> pick(const JosekiBookView &book, const QString &sfen, const JosekiPlayOptions &options,
                                QRandomGenerator &random);
 
 } // namespace JosekiMovePicker

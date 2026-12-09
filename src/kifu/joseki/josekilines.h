@@ -10,11 +10,10 @@
 #include <QStringList>
 #include <optional>
 
+#include "josekibook.h"
 #include "kifubranchtree.h"
 #include "recordline.h"
 #include "usimove.h"
-
-class JosekiBook;
 
 namespace JosekiLines {
 
@@ -48,7 +47,7 @@ struct ExpandResult {
  * 局面の定跡手を表の順にたどり、局面で指せない手と比率が下限より低い手は使わない（出現頻度の合計が0の局面では
  * 比率で絞らない）。別の手順で同じ局面（手数を除く）に着いたら、その手までで止める。
  */
-ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
+ExpandResult expand(const JosekiBookView &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
                     const ExpandOptions &options);
 
 /**
@@ -57,7 +56,7 @@ ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startP
  * @param usiMoves 手順の指し手
  * @return 外れた手の位置（0 始まり）。すべて定跡にあれば nullopt
  */
-std::optional<int> firstDeviation(const JosekiBook &book, const QStringList &sfens, const QStringList &usiMoves);
+std::optional<int> firstDeviation(const JosekiBookView &book, const QStringList &sfens, const QStringList &usiMoves);
 
 } // namespace JosekiLines
 

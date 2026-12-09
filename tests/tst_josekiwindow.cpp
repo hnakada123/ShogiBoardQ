@@ -12,9 +12,14 @@
 #include <QtWidgets>
 #include <QAction>
 #include <QFutureWatcher>
+#include <QMimeData>
+#include <QScopeGuard>
 #include <QSignalSpy>
+#include <QtEndian>
+#include <QUrl>
 #include <memory>
 
+#include "aperybookcodec.h"
 #include "settingscommon.h"
 #include "josekisettings.h"
 #include "plaintooltip.h"
@@ -198,6 +203,7 @@ private slots:
     void testMoveBoardKeepsSizeAndDirection();
     void testYbbDropMergeAndSaveLossWarning();
     void testSbkDropMergeAndSaveLossWarning();
+    void testReadOnlyOnTheFlyBookUiAndDropSwitch();
 
 private:
     static QString initialSfen();
@@ -2050,6 +2056,152 @@ void TestJosekiWindow::testSbkDropMergeAndSaveLossWarning()
     QTRY_VERIFY(m_messageSeen);
     QCOMPARE(session.movesAt(initialSfen()).size(), 2);
     QVERIFY(session.hasMove(initialSfen(), QStringLiteral("2g2f")));
+}
+
+void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
+{
+    JosekiSettings::josekiWindowAutoLoadEnabled.set(false);
+    const auto restoreThreshold = qScopeGuard([] {
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+    });
+
+    const QString s0 = initialSfen();
+    const QString s7g = Position::sfenAfter(s0, QStringLiteral("7g7f"));
+    const auto k0 = AperyBookCodec::hashFromSfen(s0);
+    const auto k7g = AperyBookCodec::hashFromSfen(s7g);
+    QVERIFY(k0 && k7g);
+
+    // 1. Apery .bin ファイルを用意（初期局面 2 手＋7g7f 後 1 手 → 導いた応手表示も検証）
+    const QString binPath = m_tempDir.filePath(QStringLiteral("apery_ui.bin"));
+    {
+        struct Rec {
+            quint64 key;
+            quint16 move;
+            quint16 count;
+            qint32 score;
+        };
+        QList<Rec> recs = {
+            {*k0, *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 100, 40},
+            {*k0, *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 50, 20},
+            {*k7g, *AperyBookCodec::encodeMove16(QStringLiteral("3c3d")), 80, -10},
+        };
+        std::stable_sort(recs.begin(), recs.end(), [](const Rec &a, const Rec &b) { return a.key < b.key; });
+        QByteArray raw(recs.size() * 16, Qt::Uninitialized);
+        for (qsizetype i = 0; i < recs.size(); ++i) {
+            uchar *p = reinterpret_cast<uchar *>(raw.data()) + i * 16;
+            qToLittleEndian<quint64>(recs[i].key, p + 0);
+            qToLittleEndian<quint16>(recs[i].move, p + 8);
+            qToLittleEndian<quint16>(recs[i].count, p + 10);
+            qToLittleEndian<qint32>(recs[i].score, p + 12);
+        }
+        QFile f(binPath);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        QCOMPARE(f.write(raw), raw.size());
+    }
+
+    // 2. .ybb と .db ファイルも用意
+    const QString ybbPath = m_tempDir.filePath(QStringLiteral("otf_ui.ybb"));
+    const QString dbPath = m_tempDir.filePath(QStringLiteral("editable_ui.db"));
+    {
+        JosekiBook seed;
+        seed.putMove(s0, {QStringLiteral("7g7f"), std::nullopt, 30, 20, 10, {}});
+        seed.putMove(s7g, {QStringLiteral("3c3d"), std::nullopt, -15, 18, 5, {}});
+        QVERIFY(JosekiBookFile::save(ybbPath, seed).success);
+        QVERIFY(JosekiBookFile::save(dbPath, seed).success);
+    }
+
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+    JosekiWindow &window = panel.window;
+    window.setCurrentSfen(s0);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    // .bin 単体ドロップで開ける
+    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
+    panel.controller.openDroppedPaths({binPath});
+    QVERIFY(loaded.wait(5000));
+    QVERIFY(session.isReadOnly());
+    QVERIFY(!session.canEdit());
+    QVERIFY(!session.isModified());
+    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("読取専用"));
+    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
+    QVERIFY(!window.m_statusLabel->text().contains(QStringLiteral("局面数:")));
+
+    // 編集・保存・マージ系ボタンは無効、開く・新規・履歴・展開は有効
+    QVERIFY(!window.m_addMoveButton->isEnabled());
+    QVERIFY(!window.m_mergeButton->isEnabled());
+    QVERIFY(!window.m_saveButton->isEnabled());
+    QVERIFY(!window.m_saveAsButton->isEnabled());
+    QVERIFY(window.m_openButton->isEnabled());
+    QVERIFY(window.m_newButton->isEnabled());
+    QVERIFY(window.m_recentButton->isEnabled());
+    QVERIFY(window.m_expandButton->isEnabled());
+
+    // 表には 2 手表示され、編集/削除列のボタンは非表示、着手・コピーは可、導いた応手も表示される
+    QCOMPARE(window.m_model->rowCount(), 2);
+    QVERIFY(!window.m_model->isEditable());
+    QVERIFY(window.m_model->data(window.m_model->index(0, JosekiTableModel::Edit)).toString().isEmpty());
+    QVERIFY(window.m_model->data(window.m_model->index(0, JosekiTableModel::Delete)).toString().isEmpty());
+    QVERIFY(window.m_model->data(window.m_model->index(0, JosekiTableModel::NextMove)).toString().contains(QStringLiteral("３四歩")));
+    QVERIFY(window.isRowActionAvailable(JosekiTableView::RowAction::Play, 0));
+    QVERIFY(window.isRowActionAvailable(JosekiTableView::RowAction::CopyMove, 0));
+    QVERIFY(!window.isRowActionAvailable(JosekiTableView::RowAction::Edit, 0));
+    QVERIFY(!window.isRowActionAvailable(JosekiTableView::RowAction::Delete, 0));
+    QVERIFY(!window.isRowActionAvailable(JosekiTableView::RowAction::MoveDown, 0));
+    QVERIFY(!window.isRowActionAvailable(JosekiTableView::RowAction::SortByFrequency, 0));
+
+    // セッション直接変更・保存もすべて拒否される
+    QVERIFY(!session.addMove(s0, {QStringLiteral("5g5f"), std::nullopt, 0, 0, 1, {}}));
+    QVERIFY(!session.removeMove(s0, QStringLiteral("7g7f")));
+    QVERIFY(!session.save(dbPath));
+    QVERIFY(!session.startSave(dbPath));
+    QVERIFY(!session.startMergeBook(dbPath, {}));
+
+    // 読み取り専用中のドラッグ&ドロップ: 棋譜は拒否、単一の定跡ファイル切替は受理
+    {
+        QMimeData kifuMime;
+        kifuMime.setUrls({QUrl::fromLocalFile(m_tempDir.filePath(QStringLiteral("sample.kif")))});
+        QDragEnterEvent dragKifu(QPointF(10, 10), Qt::CopyAction, &kifuMime, Qt::LeftButton, Qt::NoModifier);
+        window.dragEnterEvent(&dragKifu);
+        QVERIFY(!dragKifu.isAccepted());
+
+        QMimeData bookMime;
+        bookMime.setUrls({QUrl::fromLocalFile(ybbPath)});
+        QDragEnterEvent dragBook(QPointF(10, 10), Qt::CopyAction, &bookMime, Qt::LeftButton, Qt::NoModifier);
+        window.dragEnterEvent(&dragBook);
+        QVERIFY(dragBook.isAccepted());
+    }
+
+    // 未登録局面では読み取り専用案内が出る
+    window.setCurrentSfen(Position::sfenAfter(s0, QStringLiteral("5g5f")));
+    auto *emptyGuide = window.m_tableView->findChild<QLabel *>(QStringLiteral("josekiEmptyGuide"));
+    QVERIFY(emptyGuide);
+    QVERIFY(emptyGuide->text().contains(QStringLiteral("読み取り専用")));
+    window.setCurrentSfen(s0);
+
+    // 閾値=1 で .ybb を開くとオンザフライ読み取り専用＋正確な局面数表示
+    JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
+    loaded.clear();
+    panel.controller.openDroppedPaths({ybbPath});
+    QVERIFY(loaded.wait(5000));
+    QVERIFY(session.isReadOnly());
+    QCOMPARE(session.knownPositionCount(), std::optional<int>(2));
+    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
+    QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("局面数: 2")));
+
+    // 閾値を既定に戻して .db をドロップすると編集可能モードへ復帰する
+    JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+    loaded.clear();
+    panel.controller.openDroppedPaths({dbPath});
+    QVERIFY(loaded.wait(5000));
+    QVERIFY(!session.isReadOnly());
+    QVERIFY(session.canEdit());
+    QVERIFY(window.m_model->isEditable());
+    QVERIFY(window.m_addMoveButton->isEnabled());
+    QVERIFY(window.m_mergeButton->isEnabled());
+    QVERIFY(window.m_saveAsButton->isEnabled());
+    QCOMPARE(window.m_fileStatusLabel->text(), QStringLiteral("✓読込済"));
 }
 
 QTEST_MAIN(TestJosekiWindow)

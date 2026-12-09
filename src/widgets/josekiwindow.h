@@ -117,7 +117,7 @@ signals:
 protected:
     /// 初めて表示したときに前回のファイルを読み込む
     void showEvent(QShowEvent *event) override;
-    /// 定跡を変えられるときだけ、ファイル・フォルダのドロップを受ける
+    /// ファイル・フォルダのドロップを受ける（読み取り専用中は単一の定跡ファイルの切替ドロップのみ可）
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
 

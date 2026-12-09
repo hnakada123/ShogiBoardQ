@@ -3,30 +3,32 @@
 
 #include "yaneuraoubookcodec.h"
 
+#include "aperybookcodec.h"
+#include "boundedcache.h"
 #include "kifutextdecoder.h"
 #include "logcategories.h"
+#include "sfenutils.h"
 #include "shogiguibookcodec.h"
 #include "usimove.h"
+#include "usiposition.h"
 #include "yaneuraoubinbookcodec.h"
 
 #include <QByteArrayView>
 #include <QCoreApplication>
 #include <QFile>
-#include <QFileInfo>
 #include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSaveFile>
 #include <QSet>
 
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstring>
+#include <memory>
+#include <string>
 #include <utility>
-
-#ifdef Q_OS_UNIX
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
 
 namespace {
 
@@ -34,6 +36,10 @@ constexpr qint64 kMaxBookBytes = 512LL * 1024 * 1024;
 constexpr qint64 kMaxBookLineBytes = 1024LL * 1024;
 constexpr qint64 kMaxBookPositions = 4'000'000;
 constexpr qint64 kMaxBookMoves = 16'000'000;
+constexpr std::size_t kOnTheFlyCacheCapacity = 256;
+constexpr int kValidateHeadSfenCount = 2000;
+constexpr int kValidateSamplePoints = 16;
+constexpr int kMaxOnTheFlyBlockLines = 10'000;
 
 QString translated(const char *source)
 {
@@ -143,6 +149,351 @@ QString validateLoadFlags(const QString &filePath, bool hasValidHeader, bool has
     }
     return {};
 }
+
+// ============================================================
+// ソート済み .db オンザフライ二分探索ヘルパ
+// ============================================================
+
+std::optional<int> parseSfenPly(const QString &sfen)
+{
+    const QString field = UsiPosition::sfenOf(sfen).section(QLatin1Char(' '), 3, 3, QString::SectionSkipEmpty);
+    bool ok = false;
+    const int ply = field.toInt(&ok);
+    if (!ok || ply < 1) return std::nullopt;
+    return ply;
+}
+
+/// offset から改行または EOF までを 1 行読み込む（改行文字は outLine に含めない）
+bool readLineAt(QFile &file, qint64 fileSize, qint64 offset, QByteArray &outLine, qint64 &outNextOffset)
+{
+    outLine.clear();
+    outNextOffset = fileSize;
+    if (offset < 0 || offset >= fileSize) return false;
+
+    constexpr qint64 kInitialChunk = 512;
+    qint64 pos = offset;
+    while (pos < fileSize && outLine.size() < kMaxBookLineBytes) {
+        const qint64 remaining = std::min(fileSize - pos, kMaxBookLineBytes - outLine.size());
+        const qint64 toRead = std::min(outLine.isEmpty() ? kInitialChunk : qint64(4096), remaining);
+        if (toRead <= 0) break;
+        const qsizetype prevSize = outLine.size();
+        outLine.resize(prevSize + static_cast<qsizetype>(toRead));
+        if (!JosekiRegularFile::readExactAt(file, pos, outLine.data() + prevSize, toRead)) {
+            outLine.clear();
+            return false;
+        }
+        for (qsizetype i = prevSize; i < outLine.size(); ++i) {
+            const char ch = outLine.at(i);
+            if (ch == '\n' || ch == '\r') {
+                const qint64 lineEnd = offset + static_cast<qint64>(i);
+                outNextOffset = lineEnd + 1;
+                if (ch == '\r' && outNextOffset < fileSize) {
+                    char nextCh = 0;
+                    if (i + 1 < outLine.size()) {
+                        nextCh = outLine.at(i + 1);
+                    } else {
+                        (void)JosekiRegularFile::readExactAt(file, outNextOffset, &nextCh, 1);
+                    }
+                    if (nextCh == '\n') ++outNextOffset;
+                }
+                outLine.truncate(i);
+                return true;
+            }
+        }
+        pos += toRead;
+    }
+    outNextOffset = pos;
+    return true;
+}
+
+/// [loOffset, hiOffset) 内で最初に行頭が "sfen " で始まるバイト位置を返す（無ければ -1）
+qint64 findFirstSfenLineIn(QFile &file, qint64 fileSize, qint64 loOffset, qint64 hiOffset)
+{
+    const qint64 limit = std::min(hiOffset, fileSize);
+    if (loOffset < 0 || loOffset >= limit) return -1;
+
+    constexpr qint64 kChunkBytes = 8192;
+    constexpr qint64 kMarkerLen = 5; // "sfen "
+    QByteArray buf(static_cast<qsizetype>(kChunkBytes), Qt::Uninitialized);
+
+    qint64 readStart = (loOffset > 0) ? (loOffset - 1) : 0;
+    const bool checkFileHead = (loOffset == 0);
+    bool firstChunk = true;
+
+    while (readStart < limit) {
+        const qint64 maxEnd = std::min(fileSize, limit + kMarkerLen);
+        const qint64 toRead = std::min(kChunkBytes, maxEnd - readStart);
+        if (toRead < kMarkerLen) break;
+        if (!JosekiRegularFile::readExactAt(file, readStart, buf.data(), toRead)) return -1;
+
+        if (firstChunk && checkFileHead) {
+            if (std::memcmp(buf.constData(), "sfen ", kMarkerLen) == 0 && 0 < limit) {
+                return 0;
+            }
+            if (toRead >= 3 + kMarkerLen
+                && static_cast<unsigned char>(buf.at(0)) == 0xEFu
+                && static_cast<unsigned char>(buf.at(1)) == 0xBBu
+                && static_cast<unsigned char>(buf.at(2)) == 0xBFu
+                && std::memcmp(buf.constData() + 3, "sfen ", kMarkerLen) == 0
+                && 3 < limit) {
+                return 3;
+            }
+        }
+
+        const qint64 checkEnd = std::min(toRead - kMarkerLen, limit - 1 - readStart);
+        for (qint64 i = 1; i <= checkEnd; ++i) {
+            const char prev = buf.at(i - 1);
+            if ((prev == '\n' || prev == '\r')
+                && std::memcmp(buf.constData() + i, "sfen ", kMarkerLen) == 0) {
+                return readStart + i;
+            }
+        }
+
+        firstChunk = false;
+        if (readStart + toRead >= maxEnd || toRead <= kMarkerLen) break;
+        // 末尾の改行＋"sfen " が境界をまたがないよう 5 バイト重複して前進する
+        readStart += (toRead - kMarkerLen);
+    }
+    return -1;
+}
+
+bool parseSfenHeaderLine(QByteArrayView line, QByteArray &outKey, int &outPly)
+{
+    const QByteArrayView trimmed = trimmedBytes(line);
+    if (!trimmed.startsWith("sfen ")) return false;
+    const QString sfen = QString::fromUtf8(trimmedBytes(trimmed.sliced(5)));
+    outKey = SfenUtils::normalizeSfenKey(sfen).toUtf8();
+    outPly = parseSfenPly(sfen).value_or(1);
+    return !outKey.isEmpty();
+}
+
+class YaneuraouDbOnTheFlyBookSource final : public JosekiBookSource
+{
+public:
+    YaneuraouDbOnTheFlyBookSource(std::unique_ptr<QFile> file, qint64 fileSize, bool hasAnySfen)
+        : m_file(std::move(file))
+        , m_fileSize(fileSize)
+        , m_hasAnySfen(hasAnySfen)
+        , m_cache(kOnTheFlyCacheCapacity)
+    {
+    }
+
+    bool isEmpty() const override { return !m_hasAnySfen; }
+    std::optional<int> positionCount() const override { return std::nullopt; }
+
+    bool contains(const QString &sfen) const override
+    {
+        return !lookup(sfenKeyOf(sfen)).groups.isEmpty();
+    }
+
+    QString registeredSfen(const QString &sfen) const override
+    {
+        const QByteArray key = sfenKeyOf(sfen);
+        const CachedPosition pos = lookup(key);
+        if (pos.groups.isEmpty()) return QString();
+        int resolvedPly = pos.groups.constFirst().ply;
+        (void)resolveGroup(pos, parseSfenPly(sfen), &resolvedPly);
+        return QString::fromUtf8(key) + QLatin1Char(' ') + QString::number(resolvedPly);
+    }
+
+    QList<int> registeredPlies(const QString &sfen) const override
+    {
+        const CachedPosition pos = lookup(sfenKeyOf(sfen));
+        QList<int> plies;
+        plies.reserve(pos.groups.size());
+        for (const PlyGroup &group : pos.groups) plies.append(group.ply);
+        return plies;
+    }
+
+    QList<JosekiMove> movesAt(const QString &sfen) const override
+    {
+        const CachedPosition pos = lookup(sfenKeyOf(sfen));
+        const PlyGroup *group = resolveGroup(pos, parseSfenPly(sfen));
+        return group ? group->moves : QList<JosekiMove>{};
+    }
+
+    QList<JosekiMove> movesAt(const Position &position) const override
+    {
+        const CachedPosition pos = lookup(position.positionKey().toUtf8());
+        const PlyGroup *group = resolveGroup(pos, position.moveNumber());
+        return group ? group->moves : QList<JosekiMove>{};
+    }
+
+private:
+    struct PlyGroup {
+        int ply = 1;
+        QList<JosekiMove> moves;
+    };
+    struct CachedPosition {
+        QList<PlyGroup> groups;
+    };
+
+    static QByteArray sfenKeyOf(const QString &sfen)
+    {
+        return SfenUtils::normalizeSfenKey(sfen).toUtf8();
+    }
+
+    static const PlyGroup *resolveGroup(const CachedPosition &pos, std::optional<int> ply, int *outPly = nullptr)
+    {
+        if (pos.groups.isEmpty()) return nullptr;
+        if (ply) {
+            for (const PlyGroup &group : pos.groups) {
+                if (group.ply == *ply) {
+                    if (outPly) *outPly = group.ply;
+                    return &group;
+                }
+            }
+        }
+        if (outPly) *outPly = pos.groups.constFirst().ply;
+        return &pos.groups.constFirst();
+    }
+
+    /// sfenOffset の sfen ブロック 1 つを読み込み、次の sfen 行の位置（無ければ m_fileSize）を返す
+    qint64 readBlockAt(qint64 sfenOffset, QByteArray &outKey, int &outPly, QList<JosekiMove> &outMoves) const
+    {
+        outKey.clear();
+        outPly = 1;
+        outMoves.clear();
+
+        QByteArray line;
+        qint64 nextPos = m_fileSize;
+        if (!readLineAt(*m_file, m_fileSize, sfenOffset, line, nextPos)) return m_fileSize;
+        if (!parseSfenHeaderLine(line, outKey, outPly)) return nextPos;
+
+        QSet<QString> seenMoves;
+        bool attachComment = false;
+        qint64 cursor = nextPos;
+        int lineCount = 0;
+
+        while (cursor < m_fileSize && lineCount < kMaxOnTheFlyBlockLines) {
+            const qint64 lineStart = cursor;
+            if (!readLineAt(*m_file, m_fileSize, cursor, line, nextPos)) break;
+            cursor = nextPos;
+            ++lineCount;
+
+            const QByteArrayView trimmed = trimmedBytes(line);
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.startsWith("sfen ")) {
+                return lineStart;
+            }
+            if (trimmed.at(0) == '#') {
+                if (containsCaseInsensitive(trimmed, "YANEURAOU")) continue;
+                if (attachComment && !outMoves.isEmpty()) {
+                    const QString extra = QString::fromUtf8(trimmed.sliced(1));
+                    if (!extra.isEmpty()) {
+                        QString &comment = outMoves.last().comment;
+                        if (comment.isEmpty()) comment = extra;
+                        else comment += QLatin1Char(' ') + extra;
+                    }
+                }
+                continue;
+            }
+
+            std::array<QByteArrayView, 5> fields;
+            QByteArrayView rest;
+            if (splitMoveFields(trimmed, fields, rest) < 5) continue;
+
+            const QString moveStr = QString::fromUtf8(fields[0]);
+            attachComment = !seenMoves.contains(moveStr);
+            if (!attachComment) continue;
+            seenMoves.insert(moveStr);
+
+            JosekiMove move;
+            move.move = moveStr;
+            if (!fields[1].isEmpty() && fields[1] != "none") {
+                move.nextMove = QString::fromUtf8(fields[1]);
+            }
+            move.value = parseInt32OrZero(fields[2]);
+            move.depth = parseInt32OrZero(fields[3]);
+            move.frequency = parseInt32OrZero(fields[4]);
+            if (!rest.isEmpty()) move.comment = normalizeInlineComment(rest);
+            outMoves.append(std::move(move));
+        }
+
+        return cursor;
+    }
+
+    CachedPosition lookup(const QByteArray &targetKey) const
+    {
+        if (!m_hasAnySfen || !m_file || targetKey.isEmpty()) return {};
+
+        const std::string cacheKey(targetKey.constData(), static_cast<size_t>(targetKey.size()));
+        QMutexLocker locker(&m_mutex);
+        if (const CachedPosition *cached = m_cache.find(cacheKey)) {
+            return *cached;
+        }
+
+        // lower_bound 二分探索（key >= targetKey となる最初の "sfen " 行の先頭オフセットを求める）
+        qint64 lo = 0;
+        qint64 hi = m_fileSize;
+        qint64 bestPos = -1;
+        QByteArray line;
+        QByteArray midKey;
+        int midPly = 1;
+
+        while (lo < hi) {
+            const qint64 mid = lo + (hi - lo) / 2;
+            const qint64 sfenPos = findFirstSfenLineIn(*m_file, m_fileSize, mid, hi);
+            if (sfenPos < 0) {
+                hi = mid;
+                continue;
+            }
+            qint64 nextLinePos = m_fileSize;
+            if (!readLineAt(*m_file, m_fileSize, sfenPos, line, nextLinePos)
+                || !parseSfenHeaderLine(line, midKey, midPly)) {
+                hi = mid;
+                continue;
+            }
+            if (midKey < targetKey) {
+                lo = nextLinePos;
+            } else {
+                bestPos = sfenPos;
+                hi = mid;
+            }
+        }
+
+        CachedPosition found;
+        if (bestPos >= 0) {
+            qint64 cursor = bestPos;
+            QByteArray blockKey;
+            int blockPly = 1;
+            QList<JosekiMove> blockMoves;
+            QHash<int, qsizetype> groupByPly;
+
+            while (cursor < m_fileSize) {
+                const qint64 nextSfen = readBlockAt(cursor, blockKey, blockPly, blockMoves);
+                if (blockKey != targetKey) break;
+                if (!blockMoves.isEmpty()) {
+                    const auto it = groupByPly.constFind(blockPly);
+                    if (it == groupByPly.constEnd()) {
+                        groupByPly.insert(blockPly, found.groups.size());
+                        found.groups.append(PlyGroup{blockPly, std::move(blockMoves)});
+                    } else {
+                        PlyGroup &existing = found.groups[*it];
+                        QSet<QString> existingSet;
+                        for (const JosekiMove &m : std::as_const(existing.moves)) existingSet.insert(m.move);
+                        for (const JosekiMove &m : std::as_const(blockMoves)) {
+                            if (existingSet.contains(m.move)) continue;
+                            existingSet.insert(m.move);
+                            existing.moves.append(m);
+                        }
+                    }
+                }
+                if (nextSfen <= cursor) break;
+                cursor = nextSfen;
+            }
+        }
+
+        m_cache.put(cacheKey, found);
+        return found;
+    }
+
+    mutable QMutex m_mutex;
+    mutable std::unique_ptr<QFile> m_file;
+    qint64 m_fileSize = 0;
+    bool m_hasAnySfen = false;
+    mutable BoundedCache<std::string, CachedPosition, CacheEvictionPolicy::Lru> m_cache;
+};
 
 } // namespace
 
@@ -298,6 +649,115 @@ struct YaneuraouBookCodec::Loader {
     }
 };
 
+JosekiLoadResult YaneuraouBookCodec::openOnTheFly(const QString &filePath, const CancelFlag &cancel,
+                                                    bool *outNotSorted)
+{
+    if (outNotSorted) *outNotSorted = false;
+    JosekiLoadResult result;
+    if (isCanceled(cancel)) {
+        result.canceled = true;
+        return result;
+    }
+
+    auto file = std::make_unique<QFile>();
+    qint64 fileSize = 0;
+    if (!JosekiRegularFile::openReadOnly(filePath, 0, *file, fileSize, &result.errorMessage)) {
+        return result;
+    }
+
+    // 1. 先頭付近のヘッダー行 (#YANEURAOU...) を確認
+    bool hasValidHeader = false;
+    qint64 cursor = 0;
+    QByteArray line;
+    for (int lineNo = 0; lineNo < 64 && cursor < fileSize; ++lineNo) {
+        qint64 nextPos = fileSize;
+        if (!readLineAt(*file, fileSize, cursor, line, nextPos)) break;
+        cursor = nextPos;
+        QByteArrayView view(line);
+        if (lineNo == 0 && view.startsWith("\xEF\xBB\xBF")) view = view.sliced(3);
+        const QByteArrayView trimmed = trimmedBytes(view);
+        if (trimmed.isEmpty()) continue;
+        if (trimmed.at(0) == '#') {
+            if (containsCaseInsensitive(trimmed, "YANEURAOU")) {
+                hasValidHeader = true;
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+
+    if (!hasValidHeader) {
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+            "このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。\n"
+            "ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。\n\n"
+            "ファイル: %1")).arg(filePath);
+        return result;
+    }
+
+    // 2. 先頭最大 kValidateHeadSfenCount 個の sfen 行が昇順か検証する
+    bool hasAnySfen = false;
+    QByteArray prevKey;
+    QByteArray currKey;
+    int currPly = 1;
+    qint64 sfenCursor = 0;
+    int checked = 0;
+
+    while (checked < kValidateHeadSfenCount && sfenCursor < fileSize) {
+        if ((checked & 0xFF) == 0 && isCanceled(cancel)) {
+            result.canceled = true;
+            return result;
+        }
+        const qint64 sfenPos = findFirstSfenLineIn(*file, fileSize, sfenCursor, fileSize);
+        if (sfenPos < 0) break;
+        qint64 nextPos = fileSize;
+        if (!readLineAt(*file, fileSize, sfenPos, line, nextPos)) break;
+        sfenCursor = nextPos;
+        if (!parseSfenHeaderLine(line, currKey, currPly)) continue;
+
+        hasAnySfen = true;
+        if (!prevKey.isEmpty() && currKey < prevKey) {
+            if (outNotSorted) *outNotSorted = true;
+            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                "巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。\n"
+                "ファイル: %1")).arg(filePath);
+            return result;
+        }
+        prevKey = currKey;
+        ++checked;
+    }
+
+    // 3. さらにファイル全体から等間隔サンプリングして後半のソート崩れも検出する
+    if (hasAnySfen && sfenCursor < fileSize) {
+        QByteArray samplePrev = prevKey;
+        for (int s = 1; s <= kValidateSamplePoints; ++s) {
+            if (isCanceled(cancel)) {
+                result.canceled = true;
+                return result;
+            }
+            const qint64 probeOffset = sfenCursor + ((fileSize - sfenCursor) * s) / (kValidateSamplePoints + 1);
+            const qint64 sfenPos = findFirstSfenLineIn(*file, fileSize, probeOffset, fileSize);
+            if (sfenPos < 0) break;
+            qint64 nextPos = fileSize;
+            if (!readLineAt(*file, fileSize, sfenPos, line, nextPos)) break;
+            if (!parseSfenHeaderLine(line, currKey, currPly)) continue;
+            if (currKey < samplePrev) {
+                if (outNotSorted) *outNotSorted = true;
+                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                    "巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。\n"
+                    "ファイル: %1")).arg(filePath);
+                return result;
+            }
+            samplePrev = currKey;
+        }
+    }
+
+    result.readOnlySource = std::make_shared<YaneuraouDbOnTheFlyBookSource>(std::move(file), fileSize, hasAnySfen);
+    result.success = true;
+    qCInfo(lcKifu) << "Opened YaneuraOu .db on-the-fly:" << filePath;
+    return result;
+}
+
 JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelFlag &cancel)
 {
     JosekiLoadResult result;
@@ -307,47 +767,10 @@ JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelF
     }
 
     QFile file;
-    // 通常のファイルだけをサイズ上限つきで読む（FIFO・デバイス・TOCTOU・巨大ファイルによる OOM を防ぐ）
-#ifdef Q_OS_UNIX
-    const int fd = ::open(QFile::encodeName(filePath).constData(), O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
-    if (fd < 0) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+    qint64 fileSize = 0;
+    if (!JosekiRegularFile::openReadOnly(filePath, kMaxBookBytes, file, fileSize, &result.errorMessage)) {
         return result;
     }
-    struct stat opened {};
-    if (::fstat(fd, &opened) != 0 || !S_ISREG(opened.st_mode)) {
-        ::close(fd);
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return result;
-    }
-    if (opened.st_size > kMaxBookBytes) {
-        ::close(fd);
-        result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-            .arg(kMaxBookBytes / (1024 * 1024)).arg(filePath);
-        return result;
-    }
-    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-        ::close(fd);
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return result;
-    }
-#else
-    const QFileInfo info(filePath);
-    if (!info.isFile()) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return result;
-    }
-    if (info.size() > kMaxBookBytes) {
-        result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-            .arg(kMaxBookBytes / (1024 * 1024)).arg(filePath);
-        return result;
-    }
-    file.setFileName(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
-        return result;
-    }
-#endif
 
     Loader loader(result.book);
     qint64 lineNumber = 0;
@@ -479,6 +902,45 @@ namespace JosekiBookFile {
 
 JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
 {
+    if (isBinSuffix(filePath)) {
+        return AperyBookCodec::openOnTheFly(filePath, cancel);
+    }
+
+    const std::optional<qint64> fileSize = JosekiRegularFile::regularFileSize(filePath);
+    const qint64 threshold = onTheFlyThresholdBytes();
+    const bool overThreshold = fileSize.has_value() && *fileSize > threshold;
+
+    if (isYbbSuffix(filePath) || YaneuraouBinBookCodec::hasYbbMagic(filePath)) {
+        if (overThreshold) {
+            return YaneuraouBinBookCodec::openOnTheFly(filePath, cancel);
+        }
+        return YaneuraouBinBookCodec::load(filePath, cancel);
+    }
+    if (isSbkSuffix(filePath)) {
+        return ShogiGuiBookCodec::load(filePath, cancel);
+    }
+    if (overThreshold) {
+        bool notSorted = false;
+        JosekiLoadResult onTheFly = YaneuraouBookCodec::openOnTheFly(filePath, cancel, &notSorted);
+        if (onTheFly.success || onTheFly.canceled) return onTheFly;
+        // 512MB 以下かつ非ソートの .db は全件メモリ読み込み（編集可能）へフォールバックする
+        if (notSorted && *fileSize <= kMaxBookBytes) {
+            return YaneuraouBookCodec::load(filePath, cancel);
+        }
+        return onTheFly;
+    }
+    return YaneuraouBookCodec::load(filePath, cancel);
+}
+
+JosekiLoadResult loadInMemory(const QString &filePath, const CancelFlag &cancel)
+{
+    if (isBinSuffix(filePath)) {
+        JosekiLoadResult result;
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+            "Apery定跡ファイル（.bin）は読み取り専用形式のため、他の定跡へ足すことはできません。\nファイル: %1"))
+                                  .arg(filePath);
+        return result;
+    }
     if (isYbbSuffix(filePath) || YaneuraouBinBookCodec::hasYbbMagic(filePath)) {
         return YaneuraouBinBookCodec::load(filePath, cancel);
     }
@@ -490,6 +952,13 @@ JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
 
 JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
 {
+    if (isBinSuffix(filePath)) {
+        JosekiSaveResult result;
+        result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+            "Apery定跡ファイル（.bin）形式での保存には対応していません（読み取り専用）。\nファイル: %1"))
+                                  .arg(filePath);
+        return result;
+    }
     if (isYbbSuffix(filePath)) {
         return YaneuraouBinBookCodec::save(filePath, book, cancel);
     }

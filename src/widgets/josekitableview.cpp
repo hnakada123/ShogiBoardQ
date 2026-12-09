@@ -125,8 +125,12 @@ void JosekiTableView::onClicked(const QModelIndex &index)
         // 人間が指せないときは「着手」のボタンを描かない
         if (m_model->humanCanPlay()) emit rowActionRequested(RowAction::Play, index.row());
         break;
-    case JosekiTableModel::Edit: emit rowActionRequested(RowAction::Edit, index.row()); break;
-    case JosekiTableModel::Delete: emit rowActionRequested(RowAction::Delete, index.row()); break;
+    case JosekiTableModel::Edit:
+        if (m_model->isEditable()) emit rowActionRequested(RowAction::Edit, index.row());
+        break;
+    case JosekiTableModel::Delete:
+        if (m_model->isEditable()) emit rowActionRequested(RowAction::Delete, index.row());
+        break;
     default: break;
     }
 }

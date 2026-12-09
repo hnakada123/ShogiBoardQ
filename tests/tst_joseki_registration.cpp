@@ -7,7 +7,9 @@
 #include <QScopeGuard>
 #include <QStatusBar>
 #include <QTemporaryDir>
+#include <QtEndian>
 
+#include "aperybookcodec.h"
 #include "josekibooksession.h"
 #include "josekiregistrationcontroller.h"
 #include "josekitablemodel.h"
@@ -248,6 +250,61 @@ private slots:
         waitForDeferredLoad(book);
         controller.recordBoardMove(afterBlack(), QStringLiteral("8c8d"));
         QVERIFY(!book.hasMove(afterBlack(), QStringLiteral("8c8d")));
+    }
+
+    /// 読み取り専用（オンザフライ）定跡を開いている間は盤の手・読み筋・解析結果の登録をすべて抑止する
+    void readOnlyBook_blocksRegistrationAndShowsStatus()
+    {
+        const QString binPath = m_dir.filePath(QStringLiteral("ro.bin"));
+        {
+            const auto key = AperyBookCodec::hashFromSfen(hirate());
+            const auto move16 = AperyBookCodec::encodeMove16(QStringLiteral("7g7f"));
+            QVERIFY(key && move16);
+            QByteArray raw(16, Qt::Uninitialized);
+            uchar *p = reinterpret_cast<uchar *>(raw.data());
+            qToLittleEndian<quint64>(*key, p + 0);
+            qToLittleEndian<quint16>(*move16, p + 8);
+            qToLittleEndian<quint16>(10, p + 10);
+            qToLittleEndian<qint32>(20, p + 12);
+            QFile f(binPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            QCOMPARE(f.write(raw), 16);
+        }
+
+        JosekiBookSession book;
+        QSignalSpy loaded(&book, &JosekiBookSession::loaded);
+        QVERIFY(book.startLoad(binPath));
+        QVERIFY(loaded.wait(5000));
+        QVERIFY(book.isReadOnly());
+        QVERIFY(!book.canEdit());
+
+        KifuAnalysisListModel analysis;
+        fillAnalysis(analysis);
+        QAction record;
+        record.setCheckable(true);
+        record.setChecked(true);
+        QStatusBar statusBar;
+        JosekiRegistrationController::Deps d = deps(&book, &analysis, &record);
+        d.statusBar = &statusBar;
+        JosekiRegistrationController controller(d);
+
+        controller.recordBoardMove(afterBlack(), QStringLiteral("3c3d"));
+        QVERIFY(!book.hasMove(afterBlack(), QStringLiteral("3c3d")));
+        QVERIFY(statusBar.currentMessage().contains(QStringLiteral("読み取り専用")));
+
+        QMenu analysisMenu;
+        controller.onAnalysisRowContextMenu(0, &analysisMenu);
+        auto *pvAct = analysisMenu.findChild<QAction *>(QStringLiteral("josekiRegisterPv"));
+        auto *allAct = analysisMenu.findChild<QAction *>(QStringLiteral("josekiRegisterAnalysis"));
+        QVERIFY(pvAct && allAct);
+        QVERIFY(!pvAct->isEnabled());
+        QVERIFY(!allAct->isEnabled());
+        QVERIFY(pvAct->toolTip().contains(QStringLiteral("読み取り専用")));
+        QVERIFY(allAct->toolTip().contains(QStringLiteral("読み取り専用")));
+
+        const auto batch = controller.registerAnalysisRows(0, 2, true, true);
+        QCOMPARE(batch.added, 0);
+        QCOMPARE(batch.updated, 0);
     }
 };
 

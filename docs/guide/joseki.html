@@ -60,9 +60,9 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>定跡機能</h1>
-        <p class="hero-subtitle">やねうら王・ShogiGUI 形式の定跡ファイルを表示・編集</p>
+        <p class="hero-subtitle">やねうら王・ShogiGUI・Apery 形式の定跡ファイルを表示・編集</p>
         <div class="hero-badges">
-            <span class="badge">やねうら王・ShogiGUI 形式（.db / .ybb / .sbk）</span>
+            <span class="badge">やねうら王・ShogiGUI・Apery 形式（.db / .ybb / .sbk / .bin）</span>
             <span class="badge">定跡手の表示</span>
             <span class="badge">追加・編集・削除</span>
             <span class="badge">棋譜・エンジンから登録</span>
@@ -84,7 +84,7 @@
                     <span class="guide-step-title">定跡ウィンドウを開く</span>
                 </div>
                 <p class="guide-step-text">「表示」→「定跡」で定跡ウィンドウを表示します。最初は画面下部のタブに入ります。表が狭いときは、パネルを広げるか別ウィンドウにすると見やすくなります（ドック機能のガイドを参照）。</p>
-                <p class="guide-step-text">「開く」で、やねうら王形式（#YANEURAOU-DB2016）の定跡ファイル（.db）、やねうら王バイナリ定跡形式（YANE-BINBOOK-V1）のファイル（.ybb）、または ShogiGUI 定跡形式のファイル（.sbk）を選びます。やねうら王に付属の standard_book.db なども読み込めます。「新規」で空の定跡を作ることもできます。「履歴」からは最近使ったファイルを開けます。「自動読込」にチェックを付けておくと、次から定跡ウィンドウを表示したときに前回のファイルを読み込みます。</p>
+                <p class="guide-step-text">「開く」で、やねうら王形式（#YANEURAOU-DB2016）の定跡ファイル（.db）、やねうら王バイナリ定跡形式（YANE-BINBOOK-V1）のファイル（.ybb）、ShogiGUI 定跡形式のファイル（.sbk）、または Apery 定跡形式のファイル（.bin）を選びます。やねうら王に付属の standard_book.db なども読み込めます。Apery 形式（.bin）および 64MB を超える巨大な .ybb・ソート済み .db ファイルは、全件をメモリに展開せずファイルから直接検索する「読取専用（オンザフライ）」モードで開かれます（編集・保存・マージは無効になりますが、表示・盤の矢印・着手・エンジン対局・棋譜への展開・定跡外れ表示はそのまま使えます）。「新規」で空の定跡を作ることもできます。「履歴」からは最近使ったファイルを開けます。「自動読込」にチェックを付けておくと、次から定跡ウィンドウを表示したときに前回のファイルを読み込みます。</p>
                 <div class="screenshot-item">
                     <img src="../images/joseki/joseki-01-window.png" alt="定跡ウィンドウ">
                     <p class="screenshot-caption">定跡ウィンドウ：standard_book.db を開いた初期局面</p>

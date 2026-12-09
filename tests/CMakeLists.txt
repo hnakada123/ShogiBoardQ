@@ -856,6 +856,7 @@ target_link_libraries(tst_lifecycle_runtime PRIVATE shogiboardq_static)
 # ============================================================
 add_shogi_test(tst_joseki_book tst_joseki_book.cpp)
 target_link_libraries(tst_joseki_book PRIVATE shogiboardq_static)
+target_compile_definitions(tst_joseki_book PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_shogi_test(tst_joseki_move_picker tst_joseki_move_picker.cpp)
 target_link_libraries(tst_joseki_move_picker PRIVATE shogiboardq_static)
 add_shogi_test(tst_joseki_registration tst_joseki_registration.cpp)

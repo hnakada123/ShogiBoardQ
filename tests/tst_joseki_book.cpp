@@ -2,6 +2,9 @@
 /// @brief 定跡のデータ（JosekiBook）とファイルの読み書き、定跡ウィンドウの表記のテスト
 
 #include <QtTest>
+#include <QtEndian>
+#include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QProcess>
@@ -12,7 +15,10 @@
 #include <sys/resource.h>
 #endif
 
+#include "aperybookcodec.h"
 #include "josekibook.h"
+#include "josekilines.h"
+#include "josekimovepicker.h"
 #include "packedsfen.h"
 #include "sbkmove.h"
 #include "shogiguibookcodec.h"
@@ -22,6 +28,7 @@
 #include "josekitypes.h"
 #include "plaintooltip.h"
 #include "yaneuraoubinbookcodec.h"
+#include "yaneuraoubookcodec.h"
 
 class TestJosekiBook : public QObject
 {
@@ -93,6 +100,12 @@ private slots:
     void sbk_saveAndLoad_roundTripAndGraphStructures();
     void sbk_loadsShogiGuiAndShogiHomeWireVariants();
     void sbk_rejectsCorruptFilesAndRespectsCancel();
+
+    // --- On-The-Fly Read-Only & Apery (.bin / .ybb / .db) ---
+    void apery_zobristHashMatchesGoldenVectors();
+    void apery_onTheFlyLoadSearchPickAndExpand();
+    void ybb_onTheFlyMatchesInMemoryAndRespectsThreshold();
+    void db_onTheFlyMatchesInMemoryAndHandlesMultiPlyAndUnsorted();
 
     // --- Merge ---
     void addPlayedMove_newEntry_addsWithFrequency1();
@@ -1680,12 +1693,19 @@ void TestJosekiBook::bookFileHelpers_supportDbYbbAndSbk()
     QVERIFY(!JosekiBookFile::isSbkSuffix(QStringLiteral("book.db")));
     QVERIFY(!JosekiBookFile::isSbkSuffix(QStringLiteral("book.ybb")));
 
+    QVERIFY(JosekiBookFile::isBinSuffix(QStringLiteral("book.bin")));
+    QVERIFY(JosekiBookFile::isBinSuffix(QStringLiteral("BOOK.BIN")));
+    QVERIFY(!JosekiBookFile::isBinSuffix(QStringLiteral("book.db")));
+    QVERIFY(!JosekiBookFile::isBinSuffix(QStringLiteral("book.ybb")));
+
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.db")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.DB")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.ybb")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.YBB")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.sbk")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.SBK")));
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.bin")));
+    QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.BIN")));
     QVERIFY(!JosekiBookFile::hasBookSuffix(QStringLiteral("game.kif")));
 
     QCOMPARE(JosekiBookFile::withBookSuffix(QStringLiteral("book")), QStringLiteral("book.db"));
@@ -1708,9 +1728,23 @@ void TestJosekiBook::bookFileHelpers_supportDbYbbAndSbk()
     QVERIFY(JosekiBookFile::fileFilter().contains(QStringLiteral("*.db")));
     QVERIFY(JosekiBookFile::fileFilter().contains(QStringLiteral("*.ybb")));
     QVERIFY(JosekiBookFile::fileFilter().contains(QStringLiteral("*.sbk")));
+    QVERIFY(JosekiBookFile::fileFilter().contains(QStringLiteral("*.bin")));
+    QVERIFY(JosekiBookFile::mergeFileFilter().contains(QStringLiteral("*.db")));
+    QVERIFY(JosekiBookFile::mergeFileFilter().contains(QStringLiteral("*.ybb")));
+    QVERIFY(JosekiBookFile::mergeFileFilter().contains(QStringLiteral("*.sbk")));
+    QVERIFY(!JosekiBookFile::mergeFileFilter().contains(QStringLiteral("*.bin")));
     QVERIFY(JosekiBookFile::saveFileFilter().contains(QStringLiteral("*.db")));
     QVERIFY(JosekiBookFile::saveFileFilter().contains(QStringLiteral("*.ybb")));
     QVERIFY(JosekiBookFile::saveFileFilter().contains(QStringLiteral("*.sbk")));
+    QVERIFY(!JosekiBookFile::saveFileFilter().contains(QStringLiteral("*.bin")));
+
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    JosekiBook dummy;
+    dummy.putMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 12, 3));
+    const JosekiSaveResult binSave = JosekiBookFile::save(tmpDir.filePath(QStringLiteral("readonly.bin")), dummy);
+    QVERIFY(!binSave.success);
+    QVERIFY(!binSave.errorMessage.isEmpty());
 }
 
 // =============================================================
@@ -2271,6 +2305,509 @@ void TestJosekiBook::sbk_rejectsCorruptFilesAndRespectsCancel()
     const JosekiSaveResult saveRes = JosekiBookFile::save(tmpDir.filePath(QStringLiteral("cancel_out.sbk")), valid, canceled);
     QVERIFY(!saveRes.success);
     QVERIFY(saveRes.canceled);
+}
+
+// =============================================================
+// 読み取り専用・オンザフライ参照 & Apery (.bin) テスト
+// =============================================================
+
+namespace {
+
+bool movesEqual(const QList<JosekiMove> &a, const QList<JosekiMove> &b)
+{
+    if (a.size() != b.size()) return false;
+    for (qsizetype i = 0; i < a.size(); ++i) {
+        if (a[i].move != b[i].move || a[i].nextMove != b[i].nextMove || a[i].value != b[i].value
+            || a[i].depth != b[i].depth || a[i].frequency != b[i].frequency || a[i].comment != b[i].comment) {
+            return false;
+        }
+    }
+    return true;
+}
+
+struct AperyRecordSpec {
+    std::uint64_t key = 0;
+    std::uint16_t move16 = 0;
+    std::uint16_t count = 0;
+    std::int32_t score = 0;
+};
+
+QByteArray buildAperyBinBytes(QList<AperyRecordSpec> records, bool sortByKey = true)
+{
+    if (sortByKey) {
+        std::stable_sort(records.begin(), records.end(), [](const AperyRecordSpec &a, const AperyRecordSpec &b) {
+            return a.key < b.key;
+        });
+    }
+    QByteArray out(records.size() * 16, Qt::Uninitialized);
+    for (qsizetype i = 0; i < records.size(); ++i) {
+        uchar *p = reinterpret_cast<uchar *>(out.data()) + i * 16;
+        qToLittleEndian<quint64>(records[i].key, p + 0);
+        qToLittleEndian<quint16>(records[i].move16, p + 8);
+        qToLittleEndian<quint16>(records[i].count, p + 10);
+        qToLittleEndian<qint32>(records[i].score, p + 12);
+    }
+    return out;
+}
+
+} // namespace
+
+void TestJosekiBook::apery_zobristHashMatchesGoldenVectors()
+{
+    // 上流 HiraokaTakuya/apery の mt19937_64(5489) 定義と照合済みのゴールデンベクタ
+    const Position hirate = Position::hirate();
+    QCOMPARE(AperyBookCodec::hash(hirate), static_cast<std::uint64_t>(0xeebe8ee7e1ad7e15ULL));
+    QCOMPARE(AperyBookCodec::hashFromSfen(kHirateSfenWithPly),
+             std::optional<std::uint64_t>(0xeebe8ee7e1ad7e15ULL));
+
+    const QString after7g7f = Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("7g7f"));
+    QCOMPARE(AperyBookCodec::hashFromSfen(after7g7f),
+             std::optional<std::uint64_t>(0x3e7b1f82567220d5ULL));
+
+    const QString handsBlack = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b 2R1B3G2S2N2L5Prb 1");
+    QCOMPARE(AperyBookCodec::hashFromSfen(handsBlack),
+             std::optional<std::uint64_t>(0x2d8f4eba89a1c2aeULL));
+
+    const QString handsWhiteProm =
+        QStringLiteral("+P+L+N+Sk+B+R1G/9/9/9/9/9/9/9/+p+l+n+sKg3 w RBGSNL8P2g1s3n4l10p 50");
+    QCOMPARE(AperyBookCodec::hashFromSfen(handsWhiteProm),
+             std::optional<std::uint64_t>(0x2f600df4299d00c2ULL));
+
+    // 不正 SFEN は nullopt
+    QVERIFY(!AperyBookCodec::hashFromSfen(QStringLiteral("invalid-sfen")).has_value());
+
+    // 16bit 指し手の往復変換（通常・成り・全7種駒打ち）
+    const QStringList normalMoves = {
+        QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("1a9i"), QStringLiteral("9i1a"),
+        QStringLiteral("8h2b+"), QStringLiteral("2c2b+"),
+    };
+    for (const QString &usi : normalMoves) {
+        const auto enc = AperyBookCodec::encodeMove16(usi);
+        QVERIFY2(enc.has_value(), qPrintable(usi));
+        QCOMPARE(AperyBookCodec::decodeMove16(*enc), std::optional<QString>(usi));
+    }
+
+    // Apery 駒打ち順序: P=81, L=82, N=83, S=84, B=85, R=86, G=87（YBB/PieceKind の G/B/R 順と異なる点を確認）
+    const struct {
+        const char *usi;
+        std::uint16_t expectedFrom;
+    } dropCases[] = {
+        {"P*5e", 81}, {"L*5e", 82}, {"N*5e", 83}, {"S*5e", 84},
+        {"B*5e", 85}, {"R*5e", 86}, {"G*5e", 87},
+    };
+    const std::uint16_t to5e = (5 - 1) * 9 + (5 - 1); // 40
+    for (const auto &dc : dropCases) {
+        const auto enc = AperyBookCodec::encodeMove16(QString::fromLatin1(dc.usi));
+        QVERIFY2(enc.has_value(), dc.usi);
+        QCOMPARE(*enc, static_cast<std::uint16_t>((dc.expectedFrom << 7) | to5e));
+        QCOMPARE(AperyBookCodec::decodeMove16(*enc), std::optional<QString>(QString::fromLatin1(dc.usi)));
+    }
+
+    // 不正指し手の拒否
+    QVERIFY(!AperyBookCodec::encodeMove16(QStringLiteral("P*5e+")).has_value());
+    QVERIFY(!AperyBookCodec::encodeMove16(QStringLiteral("resign")).has_value());
+    QVERIFY(!AperyBookCodec::decodeMove16(static_cast<std::uint16_t>(0x8000u)).has_value());             // bit 15 立
+    QVERIFY(!AperyBookCodec::decodeMove16(static_cast<std::uint16_t>((88u << 7) | to5e)).has_value());    // from 範囲外
+    QVERIFY(!AperyBookCodec::decodeMove16(static_cast<std::uint16_t>((10u << 7) | 81u)).has_value());     // to 範囲外
+    QVERIFY(!AperyBookCodec::decodeMove16(static_cast<std::uint16_t>((1u << 14) | (81u << 7) | to5e)).has_value()); // 打ち成り
+}
+
+void TestJosekiBook::apery_onTheFlyLoadSearchPickAndExpand()
+{
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+
+    const QString s0 = kHirateSfenWithPly;
+    const QString s7g = Position::sfenAfter(s0, QStringLiteral("7g7f"));
+    const QString s7g3c = Position::sfenAfter(s7g, QStringLiteral("3c3d"));
+    const QString sDrop = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b G 1");
+
+    const auto k0 = AperyBookCodec::hashFromSfen(s0);
+    const auto k7g = AperyBookCodec::hashFromSfen(s7g);
+    const auto k7g3c = AperyBookCodec::hashFromSfen(s7g3c);
+    const auto kDrop = AperyBookCodec::hashFromSfen(sDrop);
+    QVERIFY(k0 && k7g && k7g3c && kDrop);
+
+    const QList<AperyRecordSpec> specs = {
+        {*k0, *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 120, 45},
+        {*k0, *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 80, 60},
+        {*k7g, *AperyBookCodec::encodeMove16(QStringLiteral("3c3d")), 90, -25},
+        {*k7g, *AperyBookCodec::encodeMove16(QStringLiteral("8c8d")), 90, -10}, // 同頻度で評価値が高い方が leadingMove
+        {*k7g3c, *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 50, 30},
+        {*kDrop, *AperyBookCodec::encodeMove16(QStringLiteral("G*5e")), 15, 250},
+    };
+    const QString binPath = tmpDir.filePath(QStringLiteral("apery_sample.bin"));
+    {
+        QFile f(binPath);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        QCOMPARE(f.write(buildAperyBinBytes(specs)), specs.size() * 16);
+    }
+
+    const JosekiLoadResult loaded = JosekiBookFile::load(binPath);
+    QVERIFY2(loaded.success, qPrintable(loaded.errorMessage));
+    QVERIFY(loaded.isReadOnly());
+    QVERIFY(loaded.book.isEmpty());
+    QVERIFY(loaded.readOnlySource != nullptr);
+    QVERIFY(!loaded.readOnlySource->isEmpty());
+    QVERIFY(!loaded.readOnlySource->positionCount().has_value());
+
+    // 局面照合（SFEN / Position 両方）
+    QVERIFY(loaded.readOnlySource->contains(s0));
+    const QList<JosekiMove> m0 = loaded.readOnlySource->movesAt(s0);
+    QCOMPARE(m0.size(), 2);
+    QCOMPARE(m0[0].move, QStringLiteral("7g7f"));
+    QCOMPARE(m0[0].frequency, 120);
+    QCOMPARE(m0[0].value, 45);
+    QCOMPARE(m0[0].depth, 0);
+    QCOMPARE(m0[0].nextMove, std::nullopt);
+    QVERIFY(m0[0].comment.isEmpty());
+    QCOMPARE(m0[1].move, QStringLiteral("2g2f"));
+    QCOMPARE(m0[1].frequency, 80);
+    QCOMPARE(m0[1].value, 60);
+    QVERIFY(movesEqual(loaded.readOnlySource->movesAt(Position::hirate()), m0));
+
+    // leadingMove（頻度優先、同頻度なら評価値優先）
+    QCOMPARE(loaded.readOnlySource->leadingMove(s0), QStringLiteral("7g7f"));
+    QCOMPARE(loaded.readOnlySource->leadingMove(s7g), QStringLiteral("8c8d"));
+    QVERIFY(loaded.readOnlySource->hasMove(sDrop, QStringLiteral("G*5e")));
+    QCOMPARE(loaded.readOnlySource->movesAt(sDrop).constFirst().value, 250);
+    QVERIFY(!loaded.readOnlySource->contains(Position::sfenAfter(s0, QStringLiteral("5g5f"))));
+    QVERIFY(loaded.readOnlySource->movesAt(Position::sfenAfter(s0, QStringLiteral("5g5f"))).isEmpty());
+
+    // JosekiBookView 経由で JosekiMovePicker / JosekiLines が透過動作する
+    const JosekiBookView view(loaded.readOnlySource);
+    QVERIFY(view.isReadOnly());
+    QVERIFY(!view.isEmpty());
+
+    JosekiPlayOptions playOpts;
+    playOpts.enabled = true;
+    playOpts.method = JosekiPlayOptions::FirstMove;
+    playOpts.maxPly = 20;
+    QRandomGenerator rng(12345u);
+    const auto picked = JosekiMovePicker::pick(view, s0, playOpts, rng);
+    QVERIFY(picked.has_value());
+    QCOMPARE(picked->move.move, QStringLiteral("7g7f"));
+    QCOMPARE(qRound(picked->ratioPercent), 60);
+
+    JosekiLines::ExpandOptions expOpts;
+    expOpts.maxPlies = 4;
+    expOpts.maxMovesPerPosition = 2;
+    const JosekiLines::ExpandResult expanded = JosekiLines::expand(view, s0, 1, std::nullopt, expOpts);
+    QCOMPARE(expanded.moveCount, 5); // 7g7f, 3c3d, 2g2f, 8c8d, 2g2f(from s0)
+
+    const QStringList sfens = {s0, s7g, s7g3c};
+    QCOMPARE(JosekiLines::firstDeviation(view, sfens, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("2g2f")}),
+             std::nullopt);
+    QCOMPARE(JosekiLines::firstDeviation(view, sfens, {QStringLiteral("7g7f"), QStringLiteral("3c3d"), QStringLiteral("5g5f")}),
+             std::optional<int>(2));
+
+    // loadInMemory（マージ用）は .bin を明示拒否する
+    const JosekiLoadResult inMem = JosekiBookFile::loadInMemory(binPath);
+    QVERIFY(!inMem.success);
+    QVERIFY(!inMem.errorMessage.isEmpty());
+
+    // 0 バイトの空 .bin は空の読み取り専用定跡として開ける
+    const QString emptyBin = tmpDir.filePath(QStringLiteral("empty.bin"));
+    {
+        QFile f(emptyBin);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+    }
+    const JosekiLoadResult emptyRes = JosekiBookFile::load(emptyBin);
+    QVERIFY(emptyRes.success);
+    QVERIFY(emptyRes.isReadOnly());
+    QVERIFY(emptyRes.readOnlySource->isEmpty());
+
+    // 破損・非ソート・不正指し手・CancelFlag の検証
+    const QString badSize = tmpDir.filePath(QStringLiteral("bad_size.bin"));
+    {
+        QFile f(badSize);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray(15, '\0'));
+    }
+    QVERIFY(!JosekiBookFile::load(badSize).success);
+
+    const QString unsortedBin = tmpDir.filePath(QStringLiteral("unsorted.bin"));
+    {
+        QFile f(unsortedBin);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        const QList<AperyRecordSpec> badOrder = {
+            {0x2000ULL, *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 10, 0},
+            {0x1000ULL, *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 10, 0},
+        };
+        f.write(buildAperyBinBytes(badOrder, false));
+    }
+    QVERIFY(!JosekiBookFile::load(unsortedBin).success);
+
+    const QString badMoveBin = tmpDir.filePath(QStringLiteral("bad_move.bin"));
+    {
+        QFile f(badMoveBin);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        const QList<AperyRecordSpec> badMove = {
+            {0x1000ULL, static_cast<std::uint16_t>(0x8000u), 10, 0},
+        };
+        f.write(buildAperyBinBytes(badMove, false));
+    }
+    QVERIFY(!JosekiBookFile::load(badMoveBin).success);
+
+    CancelFlag canceled = makeCancelFlag();
+    canceled->store(true, std::memory_order_relaxed);
+    const JosekiLoadResult cancelRes = JosekiBookFile::load(binPath, canceled);
+    QVERIFY(!cancelRes.success);
+    QVERIFY(cancelRes.canceled);
+}
+
+void TestJosekiBook::ybb_onTheFlyMatchesInMemoryAndRespectsThreshold()
+{
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const auto restoreThreshold = qScopeGuard([] {
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+    });
+
+    const QString s0 = kHirateSfenWithPly;
+    const QString s7g = Position::sfenAfter(s0, QStringLiteral("7g7f"));
+    const QString s7g3c = Position::sfenAfter(s7g, QStringLiteral("3c3d"));
+    const QString s2g = Position::sfenAfter(s0, QStringLiteral("2g2f"));
+    const QString sDrop = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4 b P 1");
+    const QStringList allSfens = {s0, s7g, s7g3c, s2g, sDrop};
+
+    JosekiBook seed;
+    seed.putMove(s0, makeMove(QStringLiteral("7g7f"), 55, 22, 0));
+    seed.putMove(s0, makeMove(QStringLiteral("2g2f"), 40, 20, 0));
+    seed.putMove(s7g, makeMove(QStringLiteral("3c3d"), -15, 18, 0));
+    seed.putMove(s7g, makeMove(QStringLiteral("8c8d"), -5, 19, 0));
+    seed.putMove(s7g3c, makeMove(QStringLiteral("2g2f"), 30, 21, 0));
+    seed.putMove(s2g, makeMove(QStringLiteral("8c8d"), -10, 16, 0));
+    seed.putMove(sDrop, makeMove(QStringLiteral("P*5e"), 120, 14, 0));
+
+    const QString ybbPath = tmpDir.filePath(QStringLiteral("sample_otf.ybb"));
+    QVERIFY2(JosekiBookFile::save(ybbPath, seed).success, "save ybb failed");
+
+    // 既定閾値（64MB）以下は通常の編集可能インメモリ読み込み
+    const JosekiLoadResult memLoaded = JosekiBookFile::load(ybbPath);
+    QVERIFY(memLoaded.success);
+    QVERIFY(!memLoaded.isReadOnly());
+
+    // 閾値を 1 バイトにすると自動でオンザフライ読み取り専用へ切り替わる
+    JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
+    const JosekiLoadResult otfLoaded = JosekiBookFile::load(ybbPath);
+    QVERIFY2(otfLoaded.success, qPrintable(otfLoaded.errorMessage));
+    QVERIFY(otfLoaded.isReadOnly());
+    QVERIFY(otfLoaded.book.isEmpty());
+    QVERIFY(otfLoaded.readOnlySource != nullptr);
+    QCOMPARE(otfLoaded.readOnlySource->positionCount(), std::optional<int>(memLoaded.book.positionCount()));
+
+    // 全局面でインメモリと完全一致
+    for (const QString &sfen : allSfens) {
+        QCOMPARE(otfLoaded.readOnlySource->contains(sfen), memLoaded.book.contains(sfen));
+        QVERIFY2(movesEqual(otfLoaded.readOnlySource->movesAt(sfen), memLoaded.book.movesAt(sfen)), qPrintable(sfen));
+        const auto pos = Position::fromSfen(sfen);
+        QVERIFY(pos.has_value());
+        QVERIFY(movesEqual(otfLoaded.readOnlySource->movesAt(*pos), memLoaded.book.movesAt(*pos)));
+        QCOMPARE(otfLoaded.readOnlySource->registeredSfen(sfen), memLoaded.book.registeredSfen(sfen));
+        QCOMPARE(otfLoaded.readOnlySource->registeredPlies(sfen), memLoaded.book.registeredPlies(sfen));
+        QCOMPARE(otfLoaded.readOnlySource->leadingMove(sfen), memLoaded.book.leadingMove(sfen));
+    }
+    const QString absent = Position::sfenAfter(s0, QStringLiteral("5g5f"));
+    QVERIFY(!otfLoaded.readOnlySource->contains(absent));
+    QVERIFY(otfLoaded.readOnlySource->movesAt(absent).isEmpty());
+
+    // loadInMemory は閾値を超えていても編集可能インメモリで読む（マージ用）
+    const JosekiLoadResult inMemOverThreshold = JosekiBookFile::loadInMemory(ybbPath);
+    QVERIFY(inMemOverThreshold.success);
+    QVERIFY(!inMemOverThreshold.isReadOnly());
+    QCOMPARE(inMemOverThreshold.book.positionCount(), memLoaded.book.positionCount());
+
+    // JosekiBookView 経由で MovePicker / JosekiLines が動作
+    const JosekiBookView view(otfLoaded.readOnlySource);
+    JosekiPlayOptions playOpts;
+    playOpts.enabled = true;
+    playOpts.method = JosekiPlayOptions::ByValue;
+    playOpts.valueDiff = 0;
+    QRandomGenerator rng(7u);
+    const auto picked = JosekiMovePicker::pick(view, s0, playOpts, rng);
+    QVERIFY(picked.has_value());
+    QCOMPARE(picked->move.move, QStringLiteral("7g7f"));
+
+    JosekiLines::ExpandOptions expOpts;
+    expOpts.maxPlies = 3;
+    expOpts.maxMovesPerPosition = 2;
+    QCOMPARE(JosekiLines::expand(view, s0, 1, std::nullopt, expOpts).moveCount,
+             JosekiLines::expand(memLoaded.book, s0, 1, std::nullopt, expOpts).moveCount);
+
+    // flags = 0（深さなし 4B Move レコード）の .ybb もオンザフライで正しく読める
+    const QString noDepthPath = tmpDir.filePath(QStringLiteral("nodepth_otf.ybb"));
+    {
+        const auto packed = YaneuraouPacked::packFromSfenKey(kHirateSfen.toUtf8());
+        const auto move16 = YaneuraouPacked::encodeMove16(QStringLiteral("7g7f"));
+        QVERIFY(packed.has_value() && move16.has_value());
+        QByteArray raw;
+        raw.append("YANE-BINBOOK-V1\0", 16);
+        const auto appendU64 = [&raw](std::uint64_t v) {
+            for (int i = 0; i < 8; ++i) raw.append(static_cast<char>((v >> (i * 8)) & 0xFFu));
+        };
+        const auto appendU16 = [&raw](std::uint16_t v) {
+            raw.append(static_cast<char>(v & 0xFFu));
+            raw.append(static_cast<char>((v >> 8) & 0xFFu));
+        };
+        appendU64(1); // record_count
+        appendU64(0); // flags = 0 (no depth)
+        raw.append(reinterpret_cast<const char *>(packed->data()), 32);
+        appendU64(0); // moves_offset
+        appendU16(1); // ply
+        appendU16(1); // move_count
+        appendU16(*move16);
+        appendU16(static_cast<std::uint16_t>(static_cast<std::int16_t>(55)));
+
+        QFile dst(noDepthPath);
+        QVERIFY(dst.open(QIODevice::WriteOnly));
+        QCOMPARE(dst.write(raw), raw.size());
+    }
+    const JosekiLoadResult noDepthOtf = YaneuraouBinBookCodec::openOnTheFly(noDepthPath);
+    QVERIFY2(noDepthOtf.success, qPrintable(noDepthOtf.errorMessage));
+    QVERIFY(noDepthOtf.isReadOnly());
+    QCOMPARE(noDepthOtf.readOnlySource->movesAt(s0).constFirst().move, QStringLiteral("7g7f"));
+    QCOMPARE(noDepthOtf.readOnlySource->movesAt(s0).constFirst().value, 55);
+    QCOMPARE(noDepthOtf.readOnlySource->movesAt(s0).constFirst().depth, 0);
+
+    // 破損 .ybb とキャンセルの拒否
+    const QString badYbb = tmpDir.filePath(QStringLiteral("bad.ybb"));
+    {
+        QFile f(badYbb);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("NOT-YBB-HEADER");
+    }
+    QVERIFY(!YaneuraouBinBookCodec::openOnTheFly(badYbb).success);
+
+    CancelFlag canceled = makeCancelFlag();
+    canceled->store(true, std::memory_order_relaxed);
+    const JosekiLoadResult cancelRes = YaneuraouBinBookCodec::openOnTheFly(ybbPath, canceled);
+    QVERIFY(!cancelRes.success);
+    QVERIFY(cancelRes.canceled);
+}
+
+void TestJosekiBook::db_onTheFlyMatchesInMemoryAndHandlesMultiPlyAndUnsorted()
+{
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const auto restoreThreshold = qScopeGuard([] {
+        JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
+    });
+
+    // 1. BOM + CRLF + 連続手数違いブロック + コメント行 + インラインコメントを含む昇順ソート済み .db
+    const QString sHirate = kHirateSfen;
+    const QString sAfter7g = SfenUtils::normalizeSfenKey(Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("7g7f")));
+    const QString sAfter2g = SfenUtils::normalizeSfenKey(Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("2g2f")));
+    const QString sAfter7g3c = SfenUtils::normalizeSfenKey(
+        Position::sfenAfter(Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("7g7f")), QStringLiteral("3c3d")));
+
+    struct Block {
+        QString key;
+        QByteArray body;
+    };
+    QList<Block> blocks = {
+        {sHirate,
+         "sfen " + sHirate.toUtf8() + " 1\r\n"
+         "7g7f 3c3d 40 20 100 角道\r\n"
+         "#補足行1\r\n"
+         "2g2f none 25 18 50\r\n"
+         "sfen " + sHirate.toUtf8() + " 3\r\n"
+         "5g5f none 10 15 20 3手目の登録\r\n"
+         "sfen " + sHirate.toUtf8() + " 1\r\n"
+         "7g7f 8c8d 999 99 999 重複は無視\r\n"
+         "6g6f none 5 12 10\r\n"},
+        {sAfter7g,
+         "sfen " + sAfter7g.toUtf8() + " 2\r\n"
+         "3c3d 2g2f -10 19 80\r\n"
+         "8c8d none -5 19 80\r\n"},
+        {sAfter2g,
+         "sfen " + sAfter2g.toUtf8() + " 2\r\n"
+         "8c8d 2f2e -12 17 60\r\n"},
+        {sAfter7g3c,
+         "sfen " + sAfter7g3c.toUtf8() + " 3\r\n"
+         "2g2f 8c8d 35 21 70\r\n"},
+    };
+    std::sort(blocks.begin(), blocks.end(), [](const Block &a, const Block &b) { return a.key < b.key; });
+
+    const QString sortedDb = tmpDir.filePath(QStringLiteral("sorted_otf.db"));
+    {
+        QFile f(sortedDb);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("\xEF\xBB\xBF#YANEURAOU-DB2016 1.00\r\n");
+        for (const Block &b : blocks) f.write(b.body);
+    }
+
+    const JosekiLoadResult memRes = YaneuraouBookCodec::load(sortedDb);
+    QVERIFY2(memRes.success, qPrintable(memRes.errorMessage));
+
+    JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
+    const JosekiLoadResult otfRes = JosekiBookFile::load(sortedDb);
+    QVERIFY2(otfRes.success, qPrintable(otfRes.errorMessage));
+    QVERIFY(otfRes.isReadOnly());
+    QVERIFY(otfRes.readOnlySource != nullptr);
+    QVERIFY(!otfRes.readOnlySource->positionCount().has_value());
+
+    const QStringList queries = {
+        sHirate + QStringLiteral(" 1"),
+        sHirate + QStringLiteral(" 3"),
+        sHirate + QStringLiteral(" 9"), // 該当手数なし -> 最初の登録（ply 1）を返す
+        sAfter7g + QStringLiteral(" 2"),
+        sAfter2g + QStringLiteral(" 2"),
+        sAfter7g3c + QStringLiteral(" 3"),
+        Position::sfenAfter(kHirateSfenWithPly, QStringLiteral("5g5f")), // 未登録
+    };
+    for (const QString &q : queries) {
+        QCOMPARE(otfRes.readOnlySource->contains(q), memRes.book.contains(q));
+        QCOMPARE(otfRes.readOnlySource->registeredPlies(q), memRes.book.registeredPlies(q));
+        QCOMPARE(otfRes.readOnlySource->registeredSfen(q), memRes.book.registeredSfen(q));
+        QVERIFY2(movesEqual(otfRes.readOnlySource->movesAt(q), memRes.book.movesAt(q)), qPrintable(q));
+        QCOMPARE(otfRes.readOnlySource->leadingMove(q), memRes.book.leadingMove(q));
+    }
+
+    // 2. 非ソート .db は openOnTheFly が notSorted=true で拒否し、512MB 以下なら load() が自動でインメモリへフォールバックする
+    const QString unsortedDb = tmpDir.filePath(QStringLiteral("unsorted.db"));
+    {
+        QFile f(unsortedDb);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("#YANEURAOU-DB2016 1.00\n");
+        // 逆順（blocks.last() -> blocks.first()）
+        f.write(blocks.constLast().body);
+        f.write(blocks.constFirst().body);
+    }
+    bool notSorted = false;
+    const JosekiLoadResult directUnsorted = YaneuraouBookCodec::openOnTheFly(unsortedDb, {}, &notSorted);
+    QVERIFY(!directUnsorted.success);
+    QVERIFY(notSorted);
+
+    const JosekiLoadResult fallbackRes = JosekiBookFile::load(unsortedDb);
+    QVERIFY2(fallbackRes.success, qPrintable(fallbackRes.errorMessage));
+    QVERIFY(!fallbackRes.isReadOnly());
+    QVERIFY(fallbackRes.book.contains(sHirate + QStringLiteral(" 1")));
+
+    // 3. 実データ（Hayanagi/book/hayanagi_book.db、4,710 局面）が存在すれば全件オンザフライ vs インメモリ完全一致照合
+    const QString realBookPath = QStringLiteral(SOURCE_DIR "/Hayanagi/book/hayanagi_book.db");
+    if (QFileInfo::exists(realBookPath)) {
+        const JosekiLoadResult realMem = YaneuraouBookCodec::load(realBookPath);
+        QVERIFY2(realMem.success, qPrintable(realMem.errorMessage));
+        const JosekiLoadResult realOtf = YaneuraouBookCodec::openOnTheFly(realBookPath);
+        QVERIFY2(realOtf.success, qPrintable(realOtf.errorMessage));
+        QVERIFY(realOtf.isReadOnly());
+
+        QFile rf(realBookPath);
+        QVERIFY(rf.open(QIODevice::ReadOnly));
+        int verifiedCount = 0;
+        while (!rf.atEnd()) {
+            const QByteArray raw = rf.readLine().trimmed();
+            if (!raw.startsWith("sfen ")) continue;
+            const QString sfen = QString::fromUtf8(raw.mid(5).trimmed());
+            QVERIFY2(realOtf.readOnlySource->contains(sfen), qPrintable(sfen));
+            QVERIFY2(movesEqual(realOtf.readOnlySource->movesAt(sfen), realMem.book.movesAt(sfen)), qPrintable(sfen));
+            QCOMPARE(realOtf.readOnlySource->registeredPlies(sfen), realMem.book.registeredPlies(sfen));
+            QCOMPARE(realOtf.readOnlySource->leadingMove(sfen), realMem.book.leadingMove(sfen));
+            ++verifiedCount;
+        }
+        QVERIFY(verifiedCount >= 4000);
+    }
 }
 
 QTEST_MAIN(TestJosekiBook)

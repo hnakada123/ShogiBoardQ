@@ -103,7 +103,7 @@ void JosekiBookMergeDialog::browse()
 {
     const QString start = filePath().isEmpty() ? m_directory : QFileInfo(filePath()).absolutePath();
     const QString file = QFileDialog::getOpenFileName(this, tr("足す定跡ファイルを選択"), start,
-                                                      JosekiBookFile::fileFilter());
+                                                      JosekiBookFile::mergeFileFilter());
     if (!file.isEmpty()) m_path->setText(file);
 }
 

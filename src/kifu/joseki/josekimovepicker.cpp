@@ -65,7 +65,7 @@ QList<JosekiMove> candidates(const QList<JosekiMove> &moves, const QString &sfen
     return result;
 }
 
-std::optional<JosekiPick> pick(const JosekiBook &book, const QString &sfen, const JosekiPlayOptions &options,
+std::optional<JosekiPick> pick(const JosekiBookView &book, const QString &sfen, const JosekiPlayOptions &options,
                                QRandomGenerator &random)
 {
     const JosekiPlayOptions conditions = options.normalized();

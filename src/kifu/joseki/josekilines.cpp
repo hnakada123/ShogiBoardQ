@@ -21,7 +21,7 @@ namespace {
 class Expander
 {
 public:
-    Expander(const JosekiBook &book, const Position &start, int startPly, std::optional<UsiMove> previous,
+    Expander(const JosekiBookView &book, const Position &start, int startPly, std::optional<UsiMove> previous,
              const ExpandOptions &options)
         : m_book(book)
         , m_start(start)
@@ -84,7 +84,7 @@ private:
         }
     }
 
-    const JosekiBook &m_book;
+    const JosekiBookView &m_book;
     Position m_start;
     BoardSquare m_previousTo;
     ExpandOptions m_options;
@@ -116,7 +116,7 @@ QList<RecordLine> ExpandResult::toLines() const
     return lines;
 }
 
-ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
+ExpandResult expand(const JosekiBookView &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
                     const ExpandOptions &options)
 {
     const std::optional<Position> start = SfenUtils::positionFromSfenLike(startSfen);
@@ -124,7 +124,7 @@ ExpandResult expand(const JosekiBook &book, const QString &startSfen, int startP
     return Expander(book, *start, startPly, previous, options).run();
 }
 
-std::optional<int> firstDeviation(const JosekiBook &book, const QStringList &sfens, const QStringList &usiMoves)
+std::optional<int> firstDeviation(const JosekiBookView &book, const QStringList &sfens, const QStringList &usiMoves)
 {
     for (int i = 0; i < usiMoves.size() && i < sfens.size(); ++i) {
         if (!book.hasMove(sfens.at(i), usiMoves.at(i))) return i;
