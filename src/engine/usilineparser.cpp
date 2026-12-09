@@ -292,11 +292,6 @@ std::optional<QString> UsiLineParser::parseIdAuthor(const QString& line)
     return parseIdField(line, QLatin1String("author"));
 }
 
-bool UsiLineParser::isBestMoveLine(const QString& line)
-{
-    return firstToken(line) == u"bestmove";
-}
-
 std::optional<UsiBestMove> UsiLineParser::parseBestMove(const QString& line)
 {
     if (firstToken(line) != u"bestmove") return std::nullopt;

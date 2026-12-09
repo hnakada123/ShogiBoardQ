@@ -78,7 +78,7 @@ bool UsiProtocolMachine::isRecovering() const
 {
     return std::visit(Overloaded{
         [](const UsiStateStoppingRecover&) { return true; },
-        [](const UsiStateSyncing& s) { return s.purpose == UsiStateSyncing::Purpose::Recovery; },
+        [](const UsiStateSyncing&) { return true; },
         [](const auto&) { return false; },
     }, m_state);
 }
@@ -198,7 +198,6 @@ void UsiProtocolMachine::failTo(UsiErrorKind kind, const QString& message, UsiEf
 {
     const bool wasRecovering = isRecovering();
     m_lastErrorKind = kind;
-    m_lastErrorMessage = message;
     m_state = UsiStateFailed{kind, message};
     effects.push_back(UsiEffectArmTimer{0});
     effects.push_back(UsiEffectStopProcess{});
@@ -254,7 +253,6 @@ UsiEffects UsiProtocolMachine::beginStartup(int timeoutMs, bool probeOnly)
     UsiEffects effects;
     clearReportedInfo();
     m_lastErrorKind = UsiErrorKind::None;
-    m_lastErrorMessage.clear();
 
     const int clamped = qMax(1, timeoutMs);
     m_state = UsiStateStartingProcess{probeOnly, clamped};
@@ -266,7 +264,6 @@ UsiEffects UsiProtocolMachine::onLaunchFailed(UsiErrorKind kind, const QString& 
 {
     UsiEffects effects;
     m_lastErrorKind = kind;
-    m_lastErrorMessage = message;
     m_state = UsiStateLaunchFailed{kind, message};
     effects.push_back(UsiEffectArmTimer{0});
     effects.push_back(UsiEffectStopProcess{});
@@ -574,17 +571,6 @@ bool UsiProtocolMachine::sendPonderHit(qint64 nowMs, UsiEffects& effects, int re
     return true;
 }
 
-bool UsiProtocolMachine::requestReadySync(int timeoutMs, UsiEffects& effects)
-{
-    auto* ready = std::get_if<UsiStateReady>(&m_state);
-    if (!ready) return false;
-    const int clamped = qMax(1, timeoutMs);
-    m_state = UsiStateSyncing{ready->live, UsiStateSyncing::Purpose::Explicit, clamped, std::nullopt};
-    effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
-    effects.push_back(UsiEffectArmTimer{clamped});
-    return true;
-}
-
 UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
 {
     UsiEffects effects;
@@ -593,7 +579,7 @@ UsiEffects UsiProtocolMachine::recoverAfterTimeout(int stopTimeoutMs, int readyT
 
     std::visit(Overloaded{
         [&](UsiStateReady& s) {
-            m_state = UsiStateSyncing{s.live, UsiStateSyncing::Purpose::Recovery, clampedReady, std::nullopt};
+            m_state = UsiStateSyncing{s.live, clampedReady, std::nullopt};
             if (sendUsiNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
             effects.push_back(UsiEffectArmTimer{clampedReady});
@@ -759,16 +745,11 @@ void UsiProtocolMachine::handleReadyOk(UsiEffects& effects)
 
     std::visit(Overloaded{
         [&](UsiStateSyncing& syncing) {
-            const auto purpose = syncing.purpose;
             const UsiLiveContext live = syncing.live;
             std::optional<UsiQueuedSearch> next = std::move(syncing.nextSearch);
             m_state = UsiStateReady{live};
             effects.push_back(UsiEffectArmTimer{0});
-            if (purpose == UsiStateSyncing::Purpose::Recovery) {
-                effects.push_back(UsiEffectEmitRecoveryFinished{true});
-            } else {
-                effects.push_back(UsiEffectEmitReadySynced{true});
-            }
+            effects.push_back(UsiEffectEmitRecoveryFinished{true});
             if (next) effects.push_back(UsiEffectStartQueuedSearch{std::move(*next)});
         },
         [&](UsiStateHandshaking& hs) {
@@ -835,7 +816,7 @@ void UsiProtocolMachine::handleBestMove(const QString& line, qint64 nowMs, UsiEf
             const int readyMs = s.recoveryReadyTimeoutMs;
             const bool sendNewGame = s.recoverySendUsiNewGame;
             std::optional<UsiQueuedSearch> next = std::move(s.nextSearch);
-            m_state = UsiStateSyncing{live, UsiStateSyncing::Purpose::Recovery, readyMs, std::move(next)};
+            m_state = UsiStateSyncing{live, readyMs, std::move(next)};
             if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
             effects.push_back(UsiEffectArmTimer{readyMs});
@@ -887,7 +868,7 @@ void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffec
             const int readyMs = s.recoveryReadyTimeoutMs;
             const bool sendNewGame = s.recoverySendUsiNewGame;
             std::optional<UsiQueuedSearch> next = std::move(s.nextSearch);
-            m_state = UsiStateSyncing{live, UsiStateSyncing::Purpose::Recovery, readyMs, std::move(next)};
+            m_state = UsiStateSyncing{live, readyMs, std::move(next)};
             if (sendNewGame) effects.push_back(UsiEffectSendCommand{QStringLiteral("usinewgame")});
             effects.push_back(UsiEffectSendCommand{QStringLiteral("isready")});
             effects.push_back(UsiEffectArmTimer{readyMs});
@@ -931,16 +912,11 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
                    effects);
         },
         [&](UsiStateSyncing& syncing) {
-            const auto purpose = syncing.purpose;
             UsiLiveContext live = syncing.live;
             ++live.staleReadyOk;
             m_state = UsiStateReady{live};
             effects.push_back(UsiEffectArmTimer{0});
-            if (purpose == UsiStateSyncing::Purpose::Recovery) {
-                effects.push_back(UsiEffectEmitRecoveryFinished{false});
-            } else {
-                effects.push_back(UsiEffectEmitReadySynced{false});
-            }
+            effects.push_back(UsiEffectEmitRecoveryFinished{false});
         },
         [&](UsiStateSearching& searching) {
             if (searching.stopAfterMs > 0) {

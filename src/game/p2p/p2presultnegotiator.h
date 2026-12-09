@@ -59,7 +59,6 @@ public:
     std::optional<FinalResult> takeProposalForResend();
 
     const std::optional<FinalResult>& myProposal() const { return m_myProposal; }
-    const std::optional<FinalResult>& opponentOffer() const { return m_opponentOffer; }
     const std::optional<FinalResult>& agreed() const { return m_agreed; }
     bool hasAgreed() const { return m_agreed.has_value(); }
     bool hasPendingOffer() const { return m_opponentOffer.has_value(); }

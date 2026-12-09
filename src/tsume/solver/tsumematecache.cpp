@@ -73,23 +73,6 @@ bool TsumeMateCache::insert(std::string_view keyOrSfen, Entry entry)
     return true;
 }
 
-void TsumeMateCache::importFromMap(const std::map<std::string, Entry>& entries)
-{
-    for (const auto& [k, v] : entries) {
-        if (isFull()) break;
-        insert(k, v);
-    }
-}
-
-std::map<std::string, TsumeMateCache::Entry> TsumeMateCache::exportToMap() const
-{
-    std::map<std::string, Entry> out;
-    m_cache.forEach([&out](const std::string& k, const Entry& v) {
-        if (v.reply != Reply::Unknown) out.emplace(k, v);
-    });
-    return out;
-}
-
 QJsonArray TsumeMateCache::toJson() const
 {
     QJsonArray arr;

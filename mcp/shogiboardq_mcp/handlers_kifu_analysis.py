@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from .errors import ToolError
 from .formatting import format_lines
 from .handlers_cli import CliTools
 from .jobs import JobManager

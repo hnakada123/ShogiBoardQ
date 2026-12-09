@@ -88,8 +88,6 @@ public:
     void cancelCurrentOperation();
     /// 先読み中に予想が当たったときに ponderhit を送る（replyTimeoutMs > 0 で応答期限タイマーを張る）
     bool sendPonderHit(int replyTimeoutMs = 0);
-    /// Ready 状態から isready を送り readyok を待つ（成否は readySynced(bool)）
-    bool requestReadySync(int timeoutMs = 3000);
     /// タイムアウト後にプロセスを生かしたままソフト復旧する（成否は recoveryFinished(bool)）
     void recoverAfterTimeoutAsync(int stopTimeoutMs = 3000, int readyTimeoutMs = 3000, bool sendUsiNewGame = true);
     void sendSetOption(const QString& name, const QString& value);
@@ -123,8 +121,6 @@ signals:
     void searchTimedOut();
     /// recoverAfterTimeoutAsync() の完了（true ならプロセスを維持したまま次探索可能）
     void recoveryFinished(bool ok);
-    /// requestReadySync() の完了
-    void readySynced(bool ok);
     /// 探索の局面が決まった（position を送る直前）
     void positionChanged(const UsiPosition& position);
     /// 探索を始める（go を送る直前）

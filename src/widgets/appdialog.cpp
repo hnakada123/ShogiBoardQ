@@ -23,21 +23,6 @@ QVBoxLayout* AppDialog::contentLayout()
     return box;
 }
 
-void AppDialog::setContentWidget(QWidget* widget, int stretch)
-{
-    if (!widget) return;
-    contentLayout()->addWidget(widget, stretch);
-}
-
-QDialogButtonBox* AppDialog::addStandardButtons(QDialogButtonBox::StandardButtons buttons)
-{
-    auto* box = new QDialogButtonBox(buttons, this);
-    connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    contentLayout()->addWidget(box);
-    return box;
-}
-
 DialogFontScale* AppDialog::setupFontScale(const Setting<int>& fontSize,
                                            const DialogFontScale::Options& options)
 {

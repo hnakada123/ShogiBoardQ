@@ -316,11 +316,7 @@ void PeerProcess::handleMessage(const QByteArray& json)
             return;
         }
         qCInfo(lcGame) << "P2P request failed:" << PeerIpc::methodName(pending.method) << in->errorCode;
-        if (pending.onError) {
-            pending.onError(in->errorCode);
-        } else {
-            emit requestFailed(in->requestId, pending.method, in->errorCode);
-        }
+        if (pending.onError) pending.onError(in->errorCode);
         return;
     }
     const std::optional<PeerIpc::Reply> reply = PeerIpc::readReply(pending.method, in->body);
@@ -341,11 +337,7 @@ void PeerProcess::handleMessage(const QByteArray& json)
         emit ready();
         return;
     }
-    if (pending.onReply) {
-        pending.onReply(*reply);
-    } else {
-        emit replied(in->requestId, *reply);
-    }
+    if (pending.onReply) pending.onReply(*reply);
 }
 
 void PeerProcess::onReadyReadStderr()

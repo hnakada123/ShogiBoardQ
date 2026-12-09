@@ -71,13 +71,13 @@ private slots:
         QVERIFY(win->score.isMate());
         QCOMPARE(win->score.value, 3);
         QVERIFY(win->score.mateCountKnown);
-        QCOMPARE(win->score.mateText(), QStringLiteral("3"));
         QCOMPARE(win->score.mateSign(), 1);
         QCOMPARE(win->pv.size(), 3);
 
         const auto lose = UsiLineParser::parseInfo(QStringLiteral("info score mate -4 pv 5a4a"));
+        QVERIFY(lose->score.isMate());
+        QVERIFY(lose->score.mateCountKnown);
         QCOMPARE(lose->score.value, -4);
-        QCOMPARE(lose->score.mateText(), QStringLiteral("-4"));
         QCOMPARE(lose->score.mateSign(), -1);
 
         // 手数を省く "mate +" / "mate -"
@@ -85,12 +85,13 @@ private slots:
         QVERIFY(plus->score.isMate());
         QVERIFY(!plus->score.mateCountKnown);
         QCOMPARE(plus->score.value, 0);
-        QCOMPARE(plus->score.mateText(), QStringLiteral("+"));
         QCOMPARE(plus->score.mateSign(), 1);
         QCOMPARE(plus->pv, QStringList({QStringLiteral("2b3c")}));
 
         const auto minus = UsiLineParser::parseInfo(QStringLiteral("info score mate - pv resign"));
-        QCOMPARE(minus->score.mateText(), QStringLiteral("-"));
+        QVERIFY(minus->score.isMate());
+        QVERIFY(!minus->score.mateCountKnown);
+        QCOMPARE(minus->score.value, 0);
         QCOMPARE(minus->score.mateSign(), -1);
         QCOMPARE(minus->pv, QStringList({QStringLiteral("resign")}));
     }

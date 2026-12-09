@@ -80,8 +80,3 @@ def environment() -> dict:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ToolError("cli_failed", f"shogiboardq-cli environment failed: {exc}") from exc
     return _store(key, _parse_environment_output(out.stdout, out.returncode))
-
-
-def clear_cache() -> None:
-    """Clear cached environment results (primarily for tests)."""
-    _CACHE.clear()

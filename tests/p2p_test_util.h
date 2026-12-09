@@ -38,7 +38,7 @@ inline P2p::StartAgreement makeAgreement(const Player& black, const Player& whit
     a.whiteSessionKey = white.sessionKey.publicKey();
     a.blackPeerIdHash = P2p::Cbor::sha256("peer-black");
     a.whitePeerIdHash = P2p::Cbor::sha256("peer-white");
-    a.rulesHash = P2p::Rules::v1Hash();
+    a.rulesHash = P2p::RulesTerms{}.hash();
     a.timeControlHash = terms.hash();
     a.networkPolicyHash = P2p::NetworkPolicy::v1().hash();
     a.startBefore = startBefore;

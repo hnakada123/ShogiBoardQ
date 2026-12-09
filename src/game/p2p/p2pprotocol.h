@@ -88,7 +88,6 @@ struct RulesTerms {
 /// 人間どうしの Rules（版 1 で使える唯一の値）と、どの Rules でも同じ開始局面
 namespace Rules {
 CborValue v1();
-QByteArray v1Hash();
 bool isV1(const CborValue& value);
 /// 平手の初期局面（State0 の SFEN）
 QByteArray initialSfen();

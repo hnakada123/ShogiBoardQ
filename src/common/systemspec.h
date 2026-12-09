@@ -21,9 +21,6 @@ struct SystemSpec
     bool hasCpuInfo() const { return logicalThreads > 0; }
     bool hasMemoryInfo() const { return totalMemoryMb > 0; }
     bool hasAnyInfo() const { return hasCpuInfo() || hasMemoryInfo(); }
-
-    /// 物理コア数が不明なときは論理スレッド数にフォールバックする
-    int effectivePhysicalCores() const { return physicalCores > 0 ? physicalCores : logicalThreads; }
 };
 
 namespace SystemSpecDetector {

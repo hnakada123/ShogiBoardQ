@@ -4,7 +4,6 @@
 /// @file shogimove.h
 /// @brief 指した手の記録（USI の指し手と、動かした駒・取った駒）
 
-#include <QDebug>
 #include "shogitypes.h"
 #include "usimove.h"
 
@@ -35,7 +34,5 @@ struct ShogiMove {
     }
     friend bool operator!=(const ShogiMove& a, const ShogiMove& b) { return !(a == b); }
 };
-
-QDebug operator<<(QDebug dbg, const ShogiMove& move);
 
 #endif // SHOGIMOVE_H

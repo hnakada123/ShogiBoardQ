@@ -33,7 +33,6 @@ constexpr int kExternalInitTimeoutMs = 15000;
 constexpr int kExternalSoftStopTimeoutMs = 3000;
 
 struct CachedBinaryKey {
-    QString absolutePath;
     qint64 size = -1;
     qint64 mtimeMs = 0;
     QString engineKey;
@@ -214,7 +213,7 @@ QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
             + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + absPath;
         {
             const QMutexLocker lock(&keyCacheMutex());
-            keyCache().insert(absPath, CachedBinaryKey{absPath, size, mtimeMs, key});
+            keyCache().insert(absPath, CachedBinaryKey{size, mtimeMs, key});
         }
         return key;
     }

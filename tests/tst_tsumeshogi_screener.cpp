@@ -34,6 +34,12 @@ Limits generous(int extraPlies = 0)
     limits.alternativeExtraPlies = extraPlies;
     return limits;
 }
+
+Verdict screenOne(const QString& sfen, int targetMoves, const Limits& limits, const std::atomic_bool& stop)
+{
+    TsumeLocalSolver solver;
+    return solver.screenForTarget(sfen, targetMoves, limits, stop, 2);
+}
 }
 
 class TestTsumeshogiScreener : public QObject
@@ -43,43 +49,43 @@ class TestTsumeshogiScreener : public QObject
 private slots:
     void acceptsExactLengthUniqueFirstMove()
     {
-        QCOMPARE(TsumeLocalSolver::screenOnce(kUnique, 1, generous(), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(), kNoStop), Verdict::Candidate);
+        QCOMPARE(screenOne(kUnique, 1, generous(), kNoStop), Verdict::Candidate);
+        QCOMPARE(screenOne(kFinalTwo, 3, generous(), kNoStop), Verdict::Candidate);
         // 最終手の複数解は初手の一意性に影響しない（採否は TsumeshogiVerifier が決める）
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(2), kNoStop), Verdict::Candidate);
+        QCOMPARE(screenOne(kFinalTwo, 3, generous(2), kNoStop), Verdict::Candidate);
     }
     void rejectsShorterOrMissingMate()
     {
         // 1手で詰む局面は3手詰の候補にしない（エンジンも1手のPVを返す）
-        QCOMPARE(TsumeLocalSolver::screenOnce(kUnique, 3, generous(), kNoStop), Verdict::NotMateInTarget);
-        QCOMPARE(TsumeLocalSolver::screenOnce(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1"), 1, generous(), kNoStop),
+        QCOMPARE(screenOne(kUnique, 3, generous(), kNoStop), Verdict::NotMateInTarget);
+        QCOMPARE(screenOne(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1"), 1, generous(), kNoStop),
                  Verdict::NotMateInTarget);
         // 目標手数以内に詰みがない
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 1, generous(), kNoStop), Verdict::NotMateInTarget);
+        QCOMPARE(screenOne(kFinalTwo, 1, generous(), kNoStop), Verdict::NotMateInTarget);
     }
     void rejectsMultipleFirstMoves()
     {
-        QCOMPARE(TsumeLocalSolver::screenOnce(kTwoMates, 1, generous(), kNoStop), Verdict::MultipleFirstMoves);
+        QCOMPARE(screenOne(kTwoMates, 1, generous(), kNoStop), Verdict::MultipleFirstMoves);
     }
     void longerAlternativesFollowExtraPlies()
     {
         // 上乗せなしでは5手の別初手を見つけないので候補のまま。2手上乗せで余詰として除外する
-        QCOMPARE(TsumeLocalSolver::screenOnce(kLongerAlternative, 3, generous(0), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeLocalSolver::screenOnce(kLongerAlternative, 3, generous(2), kNoStop),
+        QCOMPARE(screenOne(kLongerAlternative, 3, generous(0), kNoStop), Verdict::Candidate);
+        QCOMPARE(screenOne(kLongerAlternative, 3, generous(2), kNoStop),
                  Verdict::MultipleFirstMoves);
         // 7手の別初手は2手上乗せでは届かず、4手上乗せで見つかる
-        QCOMPARE(TsumeLocalSolver::screenOnce(kMuchLongerAlternative, 3, generous(2), kNoStop), Verdict::Candidate);
-        QCOMPARE(TsumeLocalSolver::screenOnce(kMuchLongerAlternative, 3, generous(4), kNoStop),
+        QCOMPARE(screenOne(kMuchLongerAlternative, 3, generous(2), kNoStop), Verdict::Candidate);
+        QCOMPARE(screenOne(kMuchLongerAlternative, 3, generous(4), kNoStop),
                  Verdict::MultipleFirstMoves);
     }
     void unknownForInvalidInputAndTimeouts()
     {
-        QCOMPARE(TsumeLocalSolver::screenOnce(QStringLiteral("invalid"), 3, generous(), kNoStop), Verdict::Unknown);
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 2, generous(), kNoStop), Verdict::Unknown);
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 65, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(screenOne(QStringLiteral("invalid"), 3, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(screenOne(kFinalTwo, 2, generous(), kNoStop), Verdict::Unknown);
+        QCOMPARE(screenOne(kFinalTwo, 65, generous(), kNoStop), Verdict::Unknown);
         // 中断フラグが立っていれば探索せずに Unknown
         const std::atomic_bool stop{true};
-        QCOMPARE(TsumeLocalSolver::screenOnce(kFinalTwo, 3, generous(), stop), Verdict::Unknown);
+        QCOMPARE(screenOne(kFinalTwo, 3, generous(), stop), Verdict::Unknown);
     }
     void batchReturnsOnlyScreenedCandidates()
     {
@@ -103,7 +109,7 @@ private slots:
         // 実行環境の速さに依存しないよう、食い違いは Unknown で通した数までに限る。
         QStringList rejected;
         for (const QString& sfen : batch.candidates) {
-            const auto verdict = TsumeLocalSolver::screenOnce(sfen, 3, generous(2), kNoStop);
+            const auto verdict = screenOne(sfen, 3, generous(2), kNoStop);
             if (verdict != Verdict::Candidate && verdict != Verdict::Unknown) rejected.append(sfen);
         }
         QVERIFY2(rejected.size() <= batch.unknown, qPrintable(rejected.join(QStringLiteral(", "))));

@@ -70,7 +70,6 @@ public:
 
     /// 盤上・両駒台にない未使用駒を、生駒・先手向きで数える（標準40枚との差分）。
     QMap<Piece, int> pieceBox() const;
-    int pieceBoxCount(Piece piece) const;
 
     int ranks() const { return Position::kRanks; }
     int files() const { return Position::kFiles; }

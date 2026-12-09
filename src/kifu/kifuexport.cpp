@@ -54,11 +54,6 @@ Capabilities capabilities(KifuFormat format)
     return KifuFormats::descriptor(format).exportCapabilities;
 }
 
-bool writesVariations(KifuFormat format)
-{
-    return capabilities(format).variations;
-}
-
 bool writesTerminal(KifuFormat format, TerminalType type)
 {
     return KifuFormatRegistry::codecFor(format).writesTerminal(type);

@@ -1137,16 +1137,15 @@ private slots:
         dialog.reject();
     }
 
-    /// AppDialog 基底が標準レイアウト・標準ボタン・文字サイズ操作を統合提供すること
+    /// AppDialog 基底が標準レイアウト・文字サイズ操作を統合提供すること
     void appDialogProvidesStandardChromeAndFontScale()
     {
         AppDialog dialog;
         auto* content = new QLabel(QStringLiteral("本文"), &dialog);
-        dialog.setContentWidget(content);
-        QVERIFY(dialog.contentLayout() != nullptr);
+        dialog.contentLayout()->addWidget(content, 1);
         QCOMPARE(dialog.contentLayout()->contentsMargins(), QMargins(16, 16, 16, 16));
-        auto* buttons = dialog.addStandardButtons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-        QVERIFY(buttons != nullptr);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        dialog.contentLayout()->addWidget(buttons);
         DialogFontScale* scale = dialog.setupFontScale(kFooterTestFontSize);
         QVERIFY(scale != nullptr);
         QCOMPARE(dialog.fontScale(), scale);

@@ -80,16 +80,19 @@ private slots:
         infiniteReq.position = *UsiPosition::fromSfen(hirate);
         infiniteReq.go = UsiGo::infinite();
         QVERIFY(session->search(infiniteReq));
-        thinking1.prependRow(row(hirate, QStringLiteral("7g7f 3c3d")), 100);
+        thinking1.enqueuePrependRow(row(hirate, QStringLiteral("7g7f 3c3d")), 100);
+        thinking1.flushPending();
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
         QCOMPARE(view.highlighting()->arrows().first().toFile, 7);
         QCOMPARE(view.highlighting()->arrows().first().penStyle, Qt::SolidLine);
         QVERIFY(view.highlighting()->arrows().first().color.red() > view.highlighting()->arrows().first().color.blue());
-        thinking1.prependRow(row(hirate, QStringLiteral("2g2f 8c8d")), 100);
+        thinking1.enqueuePrependRow(row(hirate, QStringLiteral("2g2f 8c8d")), 100);
+        thinking1.flushPending();
         QTRY_COMPARE(view.highlighting()->arrows().first().toFile, 2);
         // 2番目以降の候補手と、最初の手を指せない読み筋は使わない
-        thinking1.prependRow(row(hirate, QStringLiteral("9g9f"), 2), 100);
-        thinking1.prependRow(row(hirate, QStringLiteral("resign")), 100);
+        thinking1.enqueuePrependRow(row(hirate, QStringLiteral("9g9f"), 2), 100);
+        thinking1.enqueuePrependRow(row(hirate, QStringLiteral("resign")), 100);
+        thinking1.flushPending();
         presenter.refresh();
         QCOMPARE(view.highlighting()->arrows().size(), 1);
         QCOMPARE(view.highlighting()->arrows().first().toFile, 2);
@@ -112,7 +115,8 @@ private slots:
 
         // 対局中でなければ描かない
         QVERIFY(session->search(infiniteReq));
-        thinking1.prependRow(row(hirate, QStringLiteral("5g5f")), 100);
+        thinking1.enqueuePrependRow(row(hirate, QStringLiteral("5g5f")), 100);
+        thinking1.flushPending();
         QTRY_COMPARE(view.highlighting()->arrows().size(), 1);
         game.reset();
         QTRY_VERIFY(view.highlighting()->arrows().isEmpty());
@@ -152,7 +156,8 @@ private slots:
         nonPonderReq.position = predicted;
         nonPonderReq.go = UsiGo::infinite();
         QVERIFY(session->search(nonPonderReq));
-        thinking2.prependRow(row(predicted.sfen(), QStringLiteral("3c3d"), 1, QStringLiteral("7g7f")), 100);
+        thinking2.enqueuePrependRow(row(predicted.sfen(), QStringLiteral("3c3d"), 1, QStringLiteral("7g7f")), 100);
+        thinking2.flushPending();
         toggles.ponder()->setChecked(true);
         presenter.refresh();
         QVERIFY(view.highlighting()->arrows().isEmpty());
@@ -165,7 +170,8 @@ private slots:
         ponderReq.go = UsiGo::ponder({});
         QVERIFY(session->search(ponderReq));
         thinking2.clear();
-        thinking2.prependRow(row(predicted.sfen(), QStringLiteral("3c3d 2g2f"), 1, QStringLiteral("7g7f")), 100);
+        thinking2.enqueuePrependRow(row(predicted.sfen(), QStringLiteral("3c3d 2g2f"), 1, QStringLiteral("7g7f")), 100);
+        thinking2.flushPending();
         presenter.refresh();
         QVERIFY(view.highlighting()->arrows().isEmpty());
         toggles.ponder()->setChecked(true);

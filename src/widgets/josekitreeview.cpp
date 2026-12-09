@@ -484,7 +484,6 @@ void JosekiTreeView::setCompactLayout(bool compact)
     m_compactLayout = compact;
     JosekiSettings::josekiTreeCompactLayout.set(compact);
     rebuild();
-    emit viewOptionsChanged();
 }
 
 void JosekiTreeView::setEdgeWeightEnabled(bool enabled)
@@ -493,7 +492,6 @@ void JosekiTreeView::setEdgeWeightEnabled(bool enabled)
     m_edgeWeightEnabled = enabled;
     JosekiSettings::josekiTreeEdgeWeightEnabled.set(enabled);
     rebuild();
-    emit viewOptionsChanged();
 }
 
 void JosekiTreeView::setEvalAccentEnabled(bool enabled)
@@ -502,7 +500,6 @@ void JosekiTreeView::setEvalAccentEnabled(bool enabled)
     m_evalAccentEnabled = enabled;
     JosekiSettings::josekiTreeEvalAccentEnabled.set(enabled);
     rebuild();
-    emit viewOptionsChanged();
 }
 
 void JosekiTreeView::setZoomPercent(int percent)

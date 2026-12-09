@@ -112,9 +112,7 @@ struct UsiStateReady {
 };
 
 struct UsiStateSyncing {
-    enum class Purpose { Explicit, Recovery };
     UsiLiveContext live;
-    Purpose purpose = Purpose::Explicit;
     int timeoutMs = 3000;
     std::optional<UsiQueuedSearch> nextSearch;
 };
@@ -200,7 +198,6 @@ struct UsiEffectEmitSearchEnded {};
 struct UsiEffectEmitInfo { UsiInfo info; };
 struct UsiEffectEmitSearchDiscarded {};
 struct UsiEffectEmitSearchTimedOut {};
-struct UsiEffectEmitReadySynced { bool ok = false; };
 struct UsiEffectEmitRecoveryFinished { bool ok = false; };
 struct UsiEffectEmitError { UsiErrorKind kind = UsiErrorKind::ProtocolError; QString message; };
 struct UsiEffectStartQueuedSearch { UsiQueuedSearch queued; };
@@ -220,7 +217,6 @@ using UsiEffect = std::variant<
     UsiEffectEmitInfo,
     UsiEffectEmitSearchDiscarded,
     UsiEffectEmitSearchTimedOut,
-    UsiEffectEmitReadySynced,
     UsiEffectEmitRecoveryFinished,
     UsiEffectEmitError,
     UsiEffectStartQueuedSearch>;
@@ -250,7 +246,6 @@ public:
     bool isPondering() const;
     std::optional<UsiSearchMode> searchMode() const;
     UsiErrorKind lastErrorKind() const { return m_lastErrorKind; }
-    QString lastErrorMessage() const { return m_lastErrorMessage; }
 
     // --- オプション設定とエンジンの報告 ---
     void setLaunchOptions(const EngineProfileStore::LaunchOptions& options) { m_launchOptions = options; }
@@ -281,7 +276,6 @@ public:
     UsiEffects cancelSearch();
     UsiEffects cancelCurrentOperation();
     bool sendPonderHit(qint64 nowMs, UsiEffects& effects, int replyTimeoutMs = 0);
-    bool requestReadySync(int timeoutMs, UsiEffects& effects);
     UsiEffects recoverAfterTimeout(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame);
     UsiEffects sendSetOption(const QString& name, const QString& value);
     UsiEffects sendConsoleCommand(const QString& command);
@@ -312,7 +306,6 @@ private:
     UsiState m_state = UsiStateIdle{};
 
     UsiErrorKind m_lastErrorKind = UsiErrorKind::None;
-    QString m_lastErrorMessage;
 
     EngineProfileStore::LaunchOptions m_launchOptions;
     QList<QPair<QString, QString>> m_sessionOptions;

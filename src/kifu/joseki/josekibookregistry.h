@@ -64,7 +64,6 @@ class JosekiBookFormatRegistry
 public:
     static const JosekiBookFormatRegistry &instance();
 
-    const QList<const JosekiBookCodec *> &codecs() const { return m_codecs; }
     /// 読み込み対象ファイルに適したコーデックを返す（拡張子→マジックバイトの順で判別し、既定は .db）
     const JosekiBookCodec &codecForLoad(const QString &filePath) const;
     /// 保存対象ファイルパスに適したコーデックを返す（拡張子で判別し、既定は .db）

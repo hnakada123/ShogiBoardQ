@@ -149,7 +149,6 @@ public:
     static constexpr int kMaxPort = 65535;
     static constexpr int kKeepAliveMinIntervalMs = 30000;
 
-    static bool isWaitingState(State state);
     static bool isTurnBoundCommand(QStringView command);
     static QString redactSensitiveCommand(const QString& command);
 
@@ -158,7 +157,6 @@ public:
     const CsaGameSummary& gameSummary() const;
     bool isMyTurn() const;
     bool awaitingMoveConfirmation() const;
-    bool isLogoutPending() const;
 
     // --- クライアント操作入力 ---
     Effects requestConnect(const QString& host, int port, bool useTls, bool sslSupported);

@@ -13,8 +13,3 @@ void SettingsNotifier::notifySettingChanged(const QString& key)
 {
     emit settingChanged(key);
 }
-
-void SettingsNotifier::notifyAllSettingsReset()
-{
-    emit allSettingsReset();
-}

@@ -105,7 +105,6 @@ void AnalysisSession::stop()
     // 自分の動作状態のときだけ待機中に戻す（ほかの部品が始めた動作は変えない）
     m_activityLease.reset();
     if (previous == Mode::Consideration) emit considerationModeEnded();
-    if (previous == Mode::Tsume) emit tsumeSearchModeEnded();
 }
 
 void AnalysisSession::onEngineRevoked(QObject* owner)

@@ -613,52 +613,47 @@ private slots:
     // Phase 2B 欠陥修正のリグレッションテスト
     // ================================================================
 
-    /// 初期化後の requestReadySync は Syncing へ移り、readyok で usinewgame を送らず Ready へ戻る。
+    /// 初期化後の recoverAfterTimeout(sendUsiNewGame=false) は Syncing へ移り、readyok で Ready へ戻る。
     /// タイムアウト・キャンセル後の遅延 readyok は全生存状態で消費される
     void readySyncAndUniversalStaleReadyOkConsumption()
     {
         UsiProtocolMachine machine;
         makeMachineReady(machine);
 
-        UsiEffects e1;
-        QVERIFY(machine.requestReadySync(500, e1));
+        const UsiEffects e1 = machine.recoverAfterTimeout(500, 500, false);
         QVERIFY(machine.isSyncing());
         QCOMPARE(commandsIn(e1), QStringList({QStringLiteral("isready")}));
         const UsiEffects e2 = machine.onLineReceived(QStringLiteral("readyok"), 0);
         QVERIFY(machine.isReady());
-        QCOMPARE(countEffect<UsiEffectEmitReadySynced>(e2), 1);
-        QVERIFY(firstEffect<UsiEffectEmitReadySynced>(e2)->ok);
+        QCOMPARE(countEffect<UsiEffectEmitRecoveryFinished>(e2), 1);
+        QVERIFY(firstEffect<UsiEffectEmitRecoveryFinished>(e2)->ok);
         QVERIFY(commandsIn(e2).isEmpty());
 
-        // タイムアウト時は errorOccurred を出さず readySynced(false) で Ready へ戻る
-        UsiEffects e3;
-        QVERIFY(machine.requestReadySync(30, e3));
+        // タイムアウト時は errorOccurred を出さず recoveryFinished(false) で Ready へ戻る
+        (void)machine.recoverAfterTimeout(30, 30, false);
         const UsiEffects e4 = machine.onPhaseTimerFired(QStringLiteral("mock"));
         QVERIFY(machine.isReady());
         QCOMPARE(countEffect<UsiEffectEmitError>(e4), 0);
-        QCOMPARE(countEffect<UsiEffectEmitReadySynced>(e4), 1);
-        QVERIFY(!firstEffect<UsiEffectEmitReadySynced>(e4)->ok);
+        QCOMPARE(countEffect<UsiEffectEmitRecoveryFinished>(e4), 1);
+        QVERIFY(!firstEffect<UsiEffectEmitRecoveryFinished>(e4)->ok);
 
         // Ready 状態（あるいは探索中）で届いた遅延 readyok を消費し、次の Syncing を誤完了させない
         QVERIFY(machine.onLineReceived(QStringLiteral("readyok"), 0).empty());
-        UsiEffects e5;
-        QVERIFY(machine.requestReadySync(500, e5));
+        (void)machine.recoverAfterTimeout(500, 500, false);
         const UsiEffects e6 = machine.onLineReceived(QStringLiteral("readyok"), 0);
         QVERIFY(machine.isReady());
-        QVERIFY(firstEffect<UsiEffectEmitReadySynced>(e6)->ok);
+        QVERIFY(firstEffect<UsiEffectEmitRecoveryFinished>(e6)->ok);
 
         // Syncing 中の cancelCurrentOperation → 直後の次回 Syncing で 1つ目の readyok が消費される
-        UsiEffects e7;
-        QVERIFY(machine.requestReadySync(500, e7));
+        (void)machine.recoverAfterTimeout(500, 500, false);
         machine.cancelCurrentOperation();
         QVERIFY(machine.isReady());
-        UsiEffects e8;
-        QVERIFY(machine.requestReadySync(500, e8));
+        (void)machine.recoverAfterTimeout(500, 500, false);
         QVERIFY(machine.onLineReceived(QStringLiteral("readyok"), 0).empty());
         QVERIFY(machine.isSyncing());
         const UsiEffects e9 = machine.onLineReceived(QStringLiteral("readyok"), 0);
         QVERIFY(machine.isReady());
-        QVERIFY(firstEffect<UsiEffectEmitReadySynced>(e9)->ok);
+        QVERIFY(firstEffect<UsiEffectEmitRecoveryFinished>(e9)->ok);
     }
 
     /// cancelCurrentOperation() が探索中なら stop を1回だけ送り、kStopReplyMs タイマーを張る（ハング防止）

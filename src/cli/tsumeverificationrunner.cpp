@@ -16,7 +16,6 @@ TsumeVerificationRunner::TsumeVerificationRunner(QObject* parent)
     connect(m_oracle, &MateOracle::ready, this, &TsumeVerificationRunner::onReady);
     connect(m_oracle, &MateOracle::errorOccurred, this, &TsumeVerificationRunner::onEngineError);
     connect(m_oracle, &MateOracle::timedOut, this, &TsumeVerificationRunner::onNoResponse);
-    connect(m_loop, &MateQueryLoop::queryStarted, this, &TsumeVerificationRunner::onQueryStarted);
     connect(m_loop, &MateQueryLoop::finished, this, &TsumeVerificationRunner::onFinished);
     connect(m_loop, &MateQueryLoop::unsupported, this, &TsumeVerificationRunner::onUnsupported);
 }
@@ -82,11 +81,6 @@ void TsumeVerificationRunner::abort()
         return;
     }
     m_oracle->stop();
-}
-
-void TsumeVerificationRunner::onQueryStarted()
-{
-    if (m_job) emit progress(m_job->queries());
 }
 
 void TsumeVerificationRunner::onFinished()

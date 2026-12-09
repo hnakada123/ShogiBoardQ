@@ -242,8 +242,3 @@ void TsumeEvaluationCache::removeCached(const QString& id, const QString& engine
     query.addBindValue(engine);
     query.exec();
 }
-
-void TsumeEvaluationCache::clearCertifiedBypass(const QString& id, const QString& engine)
-{
-    m_bypassCertified.remove(compositeKey(id, engine));
-}

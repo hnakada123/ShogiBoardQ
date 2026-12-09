@@ -240,20 +240,29 @@ private slots:
         collector.addInfo(info("info score mate 5 pv 3c3d"));
         const PlyAnalysis mated = collector.finish(bestMove(UsiScore::mate(5)));
         QVERIFY(mated.blackScore.isMate());
-        QCOMPARE(mated.blackScore.mateText(), QStringLiteral("-5"));
+        QVERIFY(mated.blackScore.mateCountKnown);
+        QCOMPARE(mated.blackScore.value, -5);
+        QCOMPARE(mated.blackScore.mateSign(), -1);
         // 後手番で手番側（後手）が詰まされる（手数の分からない詰み）は、先手の勝ち
         collector.begin(3, position("position startpos moves 7g7f 3c3d 2g2f"));
         collector.addInfo(info("info score mate - pv 8c8d"));
         const PlyAnalysis winning = collector.finish(bestMove(info("info score mate -").score));
-        QCOMPARE(winning.blackScore.mateText(), QStringLiteral("+"));
+        QVERIFY(winning.blackScore.isMate());
+        QVERIFY(!winning.blackScore.mateCountKnown);
+        QCOMPARE(winning.blackScore.mateSign(), 1);
 
         KifuAnalysisListModel model;
         KifuAnalysisRowPresenter::Refs refs;
         refs.analysisModel = &model;
         KifuAnalysisRowPresenter handler(refs);
-        QCOMPARE(handler.append(mated).mateText(), QStringLiteral("-5"));
+        const UsiScore appendedMated = handler.append(mated);
+        QVERIFY(appendedMated.isMate());
+        QCOMPARE(appendedMated.value, -5);
         QVERIFY(handler.append(result(2, UsiScore::cp(120))).isCp());
-        QCOMPARE(handler.append(winning).mateText(), QStringLiteral("+"));
+        const UsiScore appendedWinning = handler.append(winning);
+        QVERIFY(appendedWinning.isMate());
+        QVERIFY(!appendedWinning.mateCountKnown);
+        QCOMPARE(appendedWinning.mateSign(), 1);
     }
 
     void missingEvaluationAndDifferences()

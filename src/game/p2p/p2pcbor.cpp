@@ -501,16 +501,6 @@ QByteArray CborCursor::nextAscii(int maxLength)
     return v->data();
 }
 
-QString CborCursor::nextUtf8(int maxBytes)
-{
-    const CborValue* v = advance();
-    if (!v || !v->isText() || v->data().size() > maxBytes) {
-        m_ok = false;
-        return {};
-    }
-    return v->toText();
-}
-
 const std::vector<CborValue>& CborCursor::nextArray(std::size_t maxCount)
 {
     const CborValue* v = advance();

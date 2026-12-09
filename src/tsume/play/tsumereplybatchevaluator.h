@@ -50,7 +50,6 @@ public:
 
     bool isRunning() const { return m_running; }
     int currentIndex() const { return m_index; }
-    int currentQueryMs() const { return m_currentQueryMs; }
 
 signals:
     void itemEvaluated(int index, const TsumeReplyBatchEvaluator::Item& item,

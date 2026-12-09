@@ -92,7 +92,6 @@ public:
     /// 検討: 候補手の数を送って position + go infinite を送り、byoyomiMilliSec 後に stop を送る（0 なら送らない）
     bool startConsideration(const UsiPosition& position, int byoyomiMilliSec, int multiPV);
     /// setoption name <name> value <value> を送る（初期化中なら完了後に送る）
-    void sendSetOptionCommand(const QString& name, const QString& value);
     /// 利用者が USI コンソールに入力したコマンドをそのまま送る。アプリの処理は型付きの送信メソッドを使う
     void sendConsoleCommand(const QString& command);
 

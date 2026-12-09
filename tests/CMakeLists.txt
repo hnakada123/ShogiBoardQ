@@ -114,7 +114,6 @@ add_library(kifupresentation_test STATIC
     ${SRC}/services/notationstyle.cpp
     ${EMV_SOURCES}
     ${SRC}/core/pvtext.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp)
 target_include_directories(kifupresentation_test PRIVATE ${TEST_INCLUDES})
 target_link_libraries(kifupresentation_test PRIVATE Qt6::Core position_test)
@@ -179,7 +178,6 @@ add_shogi_test(tst_shogiboard
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -190,7 +188,6 @@ add_shogi_test(tst_shogimove
     tst_shogimove.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/shogiboard.cpp
 )
@@ -202,7 +199,6 @@ add_shogi_test(tst_usimove
     tst_usimove.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/shogiboard.cpp
 )
@@ -214,7 +210,6 @@ add_shogi_test(tst_shoginotation
     tst_shoginotation.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/shogiboard.cpp
 )
@@ -228,7 +223,6 @@ add_shogi_test(tst_movevalidator
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -237,7 +231,6 @@ add_shogi_test(tst_movevalidator
 # ============================================================
 add_shogi_test(tst_sfenreplay
     tst_sfenreplay.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
@@ -247,7 +240,6 @@ add_shogi_test(tst_sfenreplay
 # エンジンに探索させる局面（UsiPosition）
 add_shogi_test(tst_usiposition
     tst_usiposition.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -329,7 +321,6 @@ add_shogi_test(tst_kifubranchtree
     tst_kifubranchtree.cpp
     ${SRC}/kifu/model/kifubranchtree.cpp
     ${SRC}/kifu/model/kifubranchnode.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/common/logcategories.cpp
@@ -593,7 +584,6 @@ add_shogi_test(tst_sennichite_detector
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/game/sennichitedetector.cpp
 )
@@ -632,7 +622,6 @@ add_shogi_test(tst_fmvconverter
     ${SRC}/core/fmvconverter.cpp
     ${SRC}/core/fmvposition.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/enginemovevalidator.cpp
     ${SRC}/core/fmvattacks.cpp
@@ -649,7 +638,6 @@ add_shogi_test(tst_fmvposition
     ${SRC}/core/fmvconverter.cpp
     ${SRC}/core/fmvposition.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/core/enginemovevalidator.cpp
     ${SRC}/core/fmvattacks.cpp
@@ -664,7 +652,6 @@ add_shogi_test(tst_fmvlegalcore
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -675,7 +662,6 @@ add_shogi_test(tst_enginemovevalidator_board
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -686,7 +672,6 @@ add_shogi_test(tst_enginemovevalidator_context
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -697,7 +682,6 @@ add_shogi_test(tst_fmv_perft
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -708,7 +692,6 @@ add_shogi_test(tst_enginemovevalidator_crosscheck
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 
@@ -905,7 +888,6 @@ add_shogi_test(tst_tsumeshogi_generator
     ${SRC}/tsume/solver/tsumepositionops.cpp
     ${SRC}/tsume/gen/tsumeshogipositiongenerator.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${SRC}/common/errorbus.cpp
     ${EMV_SOURCES}
@@ -1119,7 +1101,6 @@ add_executable(bench_movevalidator
     ${SRC}/common/logcategories.cpp
     ${EMV_SOURCES}
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
 )
 target_include_directories(bench_movevalidator PRIVATE ${TEST_INCLUDES})
@@ -1189,7 +1170,6 @@ add_shogi_test(tst_tsumeshogi_verification
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${EMV_SOURCES}
 )
@@ -1208,7 +1188,6 @@ add_shogi_test(tst_tsumeshogi_screener
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${EMV_SOURCES}
 )
@@ -1228,7 +1207,6 @@ add_executable(tsumeshogi_generation_harness
     ${SRC}/common/logcategories.cpp
     ${SRC}/common/errorbus.cpp
     ${SRC}/core/shogiboard.cpp
-    ${SRC}/core/shogimove.cpp
     ${SRC}/core/terminaltype.cpp
     ${EMV_SOURCES}
 )

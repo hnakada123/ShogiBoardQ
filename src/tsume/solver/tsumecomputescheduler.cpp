@@ -54,13 +54,6 @@ TsumeComputeScheduler::~TsumeComputeScheduler()
     m_taskPool.waitForDone();
 }
 
-TsumeProofNumberSearch::Result TsumeComputeScheduler::runProofSearch(
-    const shogi::Position& position, shogi::Color attacker, int maxPlies, int timeLimitMs, bool wantLine,
-    const std::atomic_bool& stop, const std::atomic_bool* alsoStop)
-{
-    return runProofOn(*m_proofPool, position, attacker, maxPlies, timeLimitMs, wantLine, stop, alsoStop);
-}
-
 TsumeProofNumberSearch::Result TsumeComputeScheduler::runProofOn(
     TsumeParallelProofSearch& pool, const shogi::Position& position, shogi::Color attacker, int maxPlies,
     int timeLimitMs, bool wantLine, const std::atomic_bool& stop, const std::atomic_bool* alsoStop)

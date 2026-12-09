@@ -78,14 +78,6 @@ public:
         const qint64 totalRemaining = qMax<qint64>(0, static_cast<qint64>(disconnectTotalMs) - m_disconnectedTotal);
         return m_disconnectStart + totalRemaining + 1;
     }
-    /// 再接続待ち（1回の切断上限・1局の切断合計上限）の次の期限（切断中でなければ nullopt）
-    std::optional<qint64> reconnectDeadline(quint64 reconnectWaitMs, quint64 disconnectTotalMs) const
-    {
-        const std::optional<qint64> waitAt = reconnectWaitDeadline(reconnectWaitMs);
-        const std::optional<qint64> totalAt = disconnectTotalDeadline(disconnectTotalMs);
-        if (!waitAt || !totalAt) return std::nullopt;
-        return qMin(*waitAt, *totalAt);
-    }
     /// 送信した手の確認待ちから切断検知へ移る期限
     qint64 disconnectDetectDeadline(quint64 detectMs) const { return m_observeStart + static_cast<qint64>(detectMs) + 1; }
     /// 自分の手番が持ち時間 budgetMs に達する期限

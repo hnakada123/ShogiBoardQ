@@ -537,7 +537,7 @@ private slots:
         for (int state = 0; state < states; ++state) {
             QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(5, 5)));
             QCOMPARE(board->pieceAt({5, 5}), piece);
-            QCOMPARE(board->pieceBoxCount(piece), initialBox.value(piece) - 1);
+            QCOMPARE(board->pieceBox().value(toBlack(demote(piece)), 0), initialBox.value(piece) - 1);
             for (int step = 0; step < state; ++step)
                 PositionEditRules::cyclePiece(*gc.board(), BoardSquare{5, 5});
             const Piece expected = state < 2 ? piece : toWhite(piece);
@@ -576,7 +576,7 @@ private slots:
         const Piece piece = toWhite(board->pieceAt(loc(12, rank)));
         QVERIFY(PositionEditRules::apply(*gc.board(), loc(12, rank), loc(5, 1), Turn::White));
         QCOMPARE(board->pieceAt({5, 1}), piece);
-        QCOMPARE(board->pieceBoxCount(piece), initialBox.value(toBlack(piece)) - 1);
+        QCOMPARE(board->pieceBox().value(toBlack(demote(piece)), 0), initialBox.value(toBlack(piece)) - 1);
         QVERIFY(PositionEditRules::apply(*gc.board(), loc(5, 1), loc(12, rank), Turn::White));
         QCOMPARE(board->pieceBox(), initialBox);
         // 行き所のない駒の自動成りも、選択した先後で判定する。
@@ -608,8 +608,7 @@ private slots:
         QVERIFY(!PositionEditRules::apply(*gc.board(), loc(12, 1), loc(5, 5), Turn::White));
         QCOMPARE(gc.board()->pieceAt({5, 7}), Piece::BlackPawn);
         QCOMPARE(gc.board()->pieceAt({5, 3}), Piece::WhitePawn);
-        QCOMPARE(gc.board()->pieceBoxCount(Piece::BlackPawn), 16);
-        QCOMPARE(gc.board()->pieceBoxCount(Piece::WhitePawn), 16);
+        QCOMPARE(gc.board()->pieceBox().value(Piece::BlackPawn, 0), 16);
         QCOMPARE(gc.board()->currentPlayer(), Turn::White);
         QCOMPARE(gc.board()->currentPlayer(), Turn::White);
     }

@@ -16,6 +16,8 @@
 namespace PositionCollectionFile {
 namespace {
 
+enum class LineKind { Skipped, Position, Invalid };
+
 LineKind parseLineCore(QStringView rawView, int lineNumber, Line* outLine, SfenValidation* outValidation)
 {
     QStringView trimmedView = rawView.trimmed();
@@ -74,11 +76,6 @@ qsizetype forEachLineView(const QString& text, Visitor&& visitor)
 }
 
 } // namespace
-
-LineKind parseLine(const QString& text, int lineNumber, Line* line)
-{
-    return parseLineCore(QStringView(text), lineNumber, line, nullptr);
-}
 
 Contents parse(const QString& text)
 {

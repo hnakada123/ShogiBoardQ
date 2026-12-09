@@ -6,7 +6,6 @@
 
 #include <QString>
 #include <QStringList>
-#include <map>
 #include <memory>
 #include <string>
 
@@ -58,10 +57,6 @@ public:
     void start(const QString& sfen, int targetMoves) { start(sfen, targetMoves, Options()); }
     /// 外部の共有キャッシュを参照注入する（コピー不要。start() 後に呼ぶ）
     void attachSharedCache(TsumeMateCache* cache);
-    /// 確定済みの問い合わせキャッシュ（Mate / NoMate）を注入する（start() 後に呼ぶ）
-    void seedCache(const std::map<std::string, CacheEntry>& entries);
-    /// 現在の確定済み問い合わせキャッシュ（Mate / NoMate）を取り出す
-    std::map<std::string, CacheEntry> exportCache() const;
     /// 次に go mate で調べる攻方手番のSFEN。
     /// 空文字列でもRunningなら、イベントループに戻ってから再度呼び出す。
     QString nextPosition();

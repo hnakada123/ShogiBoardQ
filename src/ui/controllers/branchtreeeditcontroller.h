@@ -27,7 +27,7 @@ class GameBoard;
  * - 分岐の編集（本譜にする・並べ替え・削除）: 分岐ツリーと分岐候補欄の右クリックのメニューに操作を足し、
  *   選ばれた操作を KifuBranchTree に適用する
  * - 盤の手の記録: 待機中に盤で指した手を、表示中の手の次の手（変化）として足す（recordMove）
- * - 定跡の展開: 定跡の手順をまとめて変化として足す（addVariationLines）
+ * - 定跡の展開: 定跡の手順をまとめて変化として足す（addVariationSubtree）
  *
  * 変えてよいかは OperationPolicy::canEditRecord だけで決める（対局中・棋譜解析中・局面編集中は変えない。
  * 検討中・詰み探索中は変えてよい）。未保存の印は棋譜の文書がツリーの変更から決める。
@@ -73,15 +73,6 @@ public:
      * 同じ手が既にあればそのノードへ移るだけで、新しい変化は作らない。
      */
     bool recordMove(const UsiMove& move, GameBoard* gameBoard);
-
-    /**
-     * @brief 手順をまとめて parent の後の変化として足す（定跡の展開）
-     * @param lines parent の局面から始まる手順（先の手順ほど前の変化になる）
-     * @return 新しく足した手の数（同じ手が既にあればその手をたどり、足さない）
-     *
-     * 表示中の手は変えない。棋譜を変えられないとき（canEdit が false）は足さない。
-     */
-    int addVariationLines(KifuBranchNode* parent, const QList<RecordLine>& lines);
 
     /**
      * @brief コンパクト部分木をまとめて parent の後の変化として足す（定跡の展開）

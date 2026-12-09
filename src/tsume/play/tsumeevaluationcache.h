@@ -45,8 +45,6 @@ public:
     void setVerifiedCollection(const QByteArray& contents, const TsumeCollection::Result& parsed);
     void cache(const QString& id, const QString& engine, const TsumeEvaluation& result);
     void removeCached(const QString& id, const QString& engine);
-    /// removeCached() による同梱監査バイパスを解除する（再判定で Unknown に終わった場合の復帰用）
-    void clearCertifiedBypass(const QString& id, const QString& engine);
     /// 遅延バッチ更新中のアクセス時刻を即時 DB へ反映する
     void flushPendingTouches();
 

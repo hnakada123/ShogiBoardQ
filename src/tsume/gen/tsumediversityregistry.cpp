@@ -13,11 +13,6 @@ void TsumeDiversityRegistry::clear()
     m_diversityKeys.clear();
 }
 
-void TsumeDiversityRegistry::markSfen(const QString& sfen)
-{
-    if (!sfen.isEmpty()) m_seenSfens.insert(sfen);
-}
-
 bool TsumeDiversityRegistry::isSimilar(const QString& sfen, const QStringList& pv, bool enabled) const
 {
     if (!enabled || sfen.isEmpty() || pv.isEmpty()) return false;

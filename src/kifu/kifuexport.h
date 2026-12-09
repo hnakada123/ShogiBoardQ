@@ -36,10 +36,6 @@ using Capabilities = KifuFormats::ExportCapabilities;
 /// USEN は消費時間・コメント・しおり、USI は全部を書けない。SFEN・BOD は局面だけの形式なので何も書けない）
 Capabilities capabilities(KifuFormat format);
 
-/// format の書き出しが変化を書けるか（KIF・KI2・JKF・USEN）。CSA・USI は本譜だけを書き、
-/// SFEN・BOD は局面だけの形式なので false（CLI の変換の SFEN の出力は本譜の局面列）
-bool writesVariations(KifuFormat format);
-
 /// format の書き出しが type の終局の行を書けるか（CSA・USI・USEN は終局の符号のある種類だけ。
 /// KIF・KI2・JKF は終局語で書けるので全部）
 bool writesTerminal(KifuFormat format, TerminalType type);

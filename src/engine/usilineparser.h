@@ -38,13 +38,10 @@ std::optional<QString> parseIdName(const QString& line);
 /// "id author <author>" の作者。作者がなければ nullopt
 std::optional<QString> parseIdAuthor(const QString& line);
 
-/// bestmove 行かどうか（形式が正しくなくても先頭の語が bestmove なら true）
-bool isBestMoveLine(const QString& line);
-
 /**
  * @brief bestmove 行（"bestmove <move> [ponder <move>]"）
  *
- * 指し手の語がなければ nullopt（isBestMoveLine で bestmove 行かどうかを見分ける）。
+ * 指し手の語がなければ nullopt。
  * 指し手の形式はここでは確かめない。ponder の後の語がなければ ponder は空。
  */
 std::optional<UsiBestMove> parseBestMove(const QString& line);

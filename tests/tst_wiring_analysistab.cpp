@@ -80,7 +80,8 @@ private slots:
         auto& p = window.composer();
         ThinkingInfoRow row;
         row.pv = PvText::play(SfenUtils::hirateSfen(), QStringLiteral("7g7f"));
-        p.analysis().thinking1()->prependRow(row, 10);
+        p.analysis().thinking1()->enqueuePrependRow(row, 10);
+        p.analysis().thinking1()->flushPending();
         emit p.analysis().thinkingPanel()->pvRowClicked(p.analysis().thinking1(), 0);
         PvBoardDialog* board = nullptr;
         const auto widgets = QApplication::topLevelWidgets();

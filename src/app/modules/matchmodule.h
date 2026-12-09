@@ -87,7 +87,6 @@ public:
     MatchCoordinator* coordinator() const { return m_coordinator.get(); }
     ConsecutiveGameSeries* consecutiveGames() const { return m_consecutiveGames.get(); }
     CsaGameCoordinator* csaGame() const { return m_csaGame.get(); }
-    P2pGameCoordinator* p2pGame() const;
     MatchRecordSession* recordSession() const { return m_recordSession.get(); }
     LocalGameUiController* localGameUi() const { return m_localGameUi.get(); }
     CsaGameUiController* csaUi() const { return m_csaUi.get(); }

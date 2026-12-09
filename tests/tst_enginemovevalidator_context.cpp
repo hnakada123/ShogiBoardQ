@@ -324,8 +324,8 @@ private slots:
     void incrementalApplyIfLegal_andDualSideCheckCount()
     {
         Position pos = Position::hirate();
-        QCOMPARE(pos.kingSquare(Turn::Black), (BoardSquare{5, 9}));
-        QCOMPARE(pos.kingSquare(Turn::White), (BoardSquare{5, 1}));
+        QCOMPARE(pos.pieceAt(5, 9), Piece::BlackKing);
+        QCOMPARE(pos.pieceAt(5, 1), Piece::WhiteKing);
         QVERIFY(pos.hasPawnOnFile(Turn::Black, 7));
         QVERIFY(!pos.hasPawnOnFile(Turn::Black, 7, 7));
 

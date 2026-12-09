@@ -1043,11 +1043,10 @@ private slots:
         QVERIFY(deleted.isEmpty());
     }
 
-    /// SettingsCommon は SHOGIBOARDQ_CONFIG_HOME の切り替えに追従し、SettingsNotifier は変更とリセットを通知する
+    /// SettingsCommon は SHOGIBOARDQ_CONFIG_HOME の切り替えに追従し、SettingsNotifier は変更を通知する
     void settingsCommonFollowsConfigHomeAndNotifies()
     {
         QSignalSpy changedSpy(&SettingsNotifier::instance(), &SettingsNotifier::settingChanged);
-        QSignalSpy resetSpy(&SettingsNotifier::instance(), &SettingsNotifier::allSettingsReset);
 
         const QByteArray previousHome = qgetenv("SHOGIBOARDQ_CONFIG_HOME");
         QTemporaryDir dirA;
@@ -1074,7 +1073,6 @@ private slots:
         QCOMPARE(GameSettings::jishogiScoreFontSize(), 17);
 
         QVERIFY(SettingsCommon::resetAllSettings());
-        QCOMPARE(resetSpy.count(), 1);
         QCOMPARE(GameSettings::jishogiScoreFontSize(), GameSettings::jishogiScoreFontSize.defaultValue());
 
         if (previousHome.isEmpty()) qunsetenv("SHOGIBOARDQ_CONFIG_HOME");

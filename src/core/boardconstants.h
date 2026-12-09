@@ -22,7 +22,6 @@
 namespace BoardConstants {
 
 constexpr int kBoardSize = 9;           ///< 盤面の1辺のマス数
-constexpr int kNumBoardSquares = 81;    ///< 将棋盤の総マス数（kBoardSize * kBoardSize）
 constexpr int kBlackStandFile = 10;     ///< 先手駒台のファイル番号（1-indexed）
 constexpr int kWhiteStandFile = 11;     ///< 後手駒台のファイル番号（1-indexed）
 constexpr int kPieceBoxFile = 12;       ///< 駒箱（段は先手駒台と同じ1〜8）

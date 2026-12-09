@@ -126,9 +126,7 @@ bool resetAll()
     settings.clear();
     settings.sync();
     AppPaths::restrictToOwner(state().filePath);
-    const bool ok = settings.status() == QSettings::NoError;
-    SettingsNotifier::instance().notifyAllSettingsReset();
-    return ok;
+    return settings.status() == QSettings::NoError;
 }
 
 } // namespace SettingsStore

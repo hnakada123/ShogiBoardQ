@@ -77,21 +77,6 @@ QString TsumeCertificationPipeline::stageName(Stage stage)
     return QStringLiteral("unknown");
 }
 
-QString TsumeCertificationPipeline::rejectionReasonName(RejectionReason reason)
-{
-    switch (reason) {
-    case RejectionReason::None: return QStringLiteral("none");
-    case RejectionReason::Invalid: return QStringLiteral("invalid");
-    case RejectionReason::WrongLength: return QStringLiteral("wrong_length");
-    case RejectionReason::NoMate: return QStringLiteral("nomate");
-    case RejectionReason::Multiple: return QStringLiteral("multiple");
-    case RejectionReason::Surplus: return QStringLiteral("surplus");
-    case RejectionReason::ImmuneFiltered: return QStringLiteral("immune_filtered");
-    case RejectionReason::Inconclusive: return QStringLiteral("inconclusive");
-    }
-    return QStringLiteral("unknown");
-}
-
 void TsumeCertificationPipeline::attachSharedCache(TsumeMateCache* cache)
 {
     m_sharedCache = cache;
@@ -101,12 +86,6 @@ void TsumeCertificationPipeline::attachSharedCache(TsumeMateCache* cache)
 void TsumeCertificationPipeline::attachLocalSolver(TsumeLocalSolver* solver)
 {
     m_sharedSolver = solver;
-}
-
-void TsumeCertificationPipeline::seedVerifiedCache(const std::map<std::string, TsumeMateCache::Entry>& entries)
-{
-    activeCache().importFromMap(entries);
-    if (m_verification) m_verification->verifier().attachSharedCache(&activeCache());
 }
 
 bool TsumeCertificationPipeline::budgetExhausted() const

@@ -685,7 +685,9 @@ private slots:
 
         // キャッシュ注入で問い合わせ数が削減されること
         TsumeshogiVerifier v1;
+        TsumeMateCache sharedCache;
         v1.start(kFinalTwo3, 3, {true, true, 10000, 10000, true});
+        v1.attachSharedCache(&sharedCache);
         int queriesFirst = 0;
         while (v1.result().status == TsumeshogiVerifier::Status::Running) {
             const QString q = v1.nextPosition();
@@ -698,12 +700,11 @@ private slots:
         }
         QCOMPARE(v1.result().status, TsumeshogiVerifier::Status::Unique);
         QVERIFY(queriesFirst > 0);
-        const auto exported = v1.exportCache();
-        QVERIFY(!exported.empty());
+        QVERIFY(!sharedCache.empty());
 
         TsumeshogiVerifier v2;
         v2.start(kFinalTwo3, 3, {true, true, 10000, 10000, true});
-        v2.seedCache(exported);
+        v2.attachSharedCache(&sharedCache);
         int queriesSecond = 0;
         while (v2.result().status == TsumeshogiVerifier::Status::Running) {
             const QString q = v2.nextPosition();

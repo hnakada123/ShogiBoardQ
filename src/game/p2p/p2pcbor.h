@@ -141,7 +141,6 @@ public:
     QByteArray nextBytes(int exactLength);
     QByteArray nextBytesUpTo(int maxLength);
     QByteArray nextAscii(int maxLength);
-    QString nextUtf8(int maxBytes);
     const std::vector<CborValue>& nextArray(std::size_t maxCount);
     const CborValue& nextItem();
     bool expectText(const char* label);

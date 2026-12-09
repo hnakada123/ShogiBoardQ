@@ -81,8 +81,6 @@ void UsiLogPanel::setModels(EngineStatusModel* log1, EngineStatusModel* log2)
     m_log2 = log2;
 
     if (m_log1) {
-        connect(m_log1, &EngineStatusModel::logLineAppended,
-                this, &UsiLogPanel::onLog1Line, Qt::UniqueConnection);
         connect(m_log1, &EngineStatusModel::logLinesAppended,
                 this, &UsiLogPanel::onLog1Lines, Qt::UniqueConnection);
         connect(m_log1, &EngineStatusModel::engineNameChanged,
@@ -90,8 +88,6 @@ void UsiLogPanel::setModels(EngineStatusModel* log1, EngineStatusModel* log2)
         onEngine1NameChanged();
     }
     if (m_log2) {
-        connect(m_log2, &EngineStatusModel::logLineAppended,
-                this, &UsiLogPanel::onLog2Line, Qt::UniqueConnection);
         connect(m_log2, &EngineStatusModel::logLinesAppended,
                 this, &UsiLogPanel::onLog2Lines, Qt::UniqueConnection);
         connect(m_log2, &EngineStatusModel::engineNameChanged,
@@ -127,16 +123,6 @@ void UsiLogPanel::onEngine2NameChanged()
         if (name.isEmpty()) name = QStringLiteral("---");
         m_engine2Label->setFullText(QStringLiteral("E2: %1").arg(name));
     }
-}
-
-void UsiLogPanel::onLog1Line(const QString& line)
-{
-    appendLine(line, kEngine1Color);
-}
-
-void UsiLogPanel::onLog2Line(const QString& line)
-{
-    appendLine(line, kEngine2Color);
 }
 
 void UsiLogPanel::onLog1Lines(const QStringList& lines)

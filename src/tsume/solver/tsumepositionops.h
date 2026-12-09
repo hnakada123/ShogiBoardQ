@@ -95,11 +95,6 @@ inline int toHayanagiSquare(BoardSquare square) noexcept
 {
     return square.isValid() ? shogi::make_square(square.rank - 1, 9 - square.file) : -1;
 }
-inline BoardSquare fromHayanagiSquare(int sq) noexcept
-{
-    if (sq < 0 || sq >= kBoardSquares) return {};
-    return BoardSquare{9 - shogi::square_col(sq), shogi::square_row(sq) + 1};
-}
 inline shogi::PieceType toHayanagiPieceKind(PieceKind kind) noexcept
 {
     return static_cast<shogi::PieceType>(static_cast<int>(kind) + 1);

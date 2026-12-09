@@ -476,19 +476,22 @@ private slots:
 
         auto* chartView = qobject_cast<EvaluationChartView*>(chart.chartViewWidget());
         QVERIFY(chartView);
-        QSignalSpy axis(chartView, &EvaluationChartView::xAxisLimitChanged);
-        for (int ply = 1; ply <= 120; ++ply) nav.setCurrentNode(TestTree::findByPlyOnMainLine(tree, ply));
-
-        QVERIFY(!axis.isEmpty());
-        int previous = 0;
-        for (const auto& arguments : std::as_const(axis)) {
-            const int limit = arguments.at(0).toInt();
-            QVERIFY2(limit >= previous, qPrintable(QStringLiteral("x axis shrank from %1 to %2")
-                                                       .arg(previous).arg(limit)));
-            previous = limit;
+        int previous = chart.axes().xLimit;
+        int changeCount = 0;
+        for (int ply = 1; ply <= 120; ++ply) {
+            nav.setCurrentNode(TestTree::findByPlyOnMainLine(tree, ply));
+            const int limit = chart.axes().xLimit;
+            if (limit != previous) {
+                QVERIFY2(limit >= previous, qPrintable(QStringLiteral("x axis shrank from %1 to %2")
+                                                           .arg(previous).arg(limit)));
+                previous = limit;
+                ++changeCount;
+            }
         }
+
+        QVERIFY(changeCount > 0);
         QCOMPARE(previous, 120);
-        QVERIFY2(axis.count() <= 20, qPrintable(QStringLiteral("x axis changed %1 times").arg(axis.count())));
+        QVERIFY2(changeCount <= 20, qPrintable(QStringLiteral("x axis changed %1 times").arg(changeCount)));
     }
 
     // 対局中に1手足したとき、棋譜欄は足した行と現在行の強調が移る行だけを描き直す。

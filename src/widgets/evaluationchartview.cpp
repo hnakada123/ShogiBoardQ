@@ -35,14 +35,12 @@ EvaluationChartView::EvaluationChartView(QWidget* parent)
 
 void EvaluationChartView::setAxes(const EvaluationChartAxes& axes, bool winRateMode)
 {
-    const bool xLimitChanged = axes.xLimit != m_axes.xLimit;
     if (axes == m_axes && winRateMode == m_winRateMode) return;
     m_axes = axes;
     m_winRateMode = winRateMode;
     m_baseDirty = true;
     updatePlotArea();
     update();
-    if (xLimitChanged) emit xAxisLimitChanged(m_axes.xLimit);
 }
 
 void EvaluationChartView::setSeriesPoints(int side, const QList<QPointF>& points)

@@ -85,11 +85,6 @@ struct BoardLocation {
     constexpr bool isPieceBox() const { return zone == Zone::PieceBox && piece != Piece::None; }
     constexpr bool isOffBoard() const { return isStand() || isPieceBox(); }
 
-    constexpr Turn standSide() const
-    {
-        return zone == Zone::WhiteStand ? Turn::White : Turn::Black;
-    }
-
     constexpr bool operator==(const BoardLocation& other) const
     {
         return zone == other.zone && square == other.square && piece == other.piece;

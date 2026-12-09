@@ -295,9 +295,10 @@ private slots:
     {
         ShogiEngineThinkingModel model;
         for (int row = 0; row < 12; ++row) {
-            model.prependRow(thinkingRow(row * 13, row, row * 12345, UsiScore::cp(row * 37 - 200),
-                                          longPv(2 + row * 3)), kUnlimitedRows);
+            model.enqueuePrependRow(thinkingRow(row * 13, row, row * 12345, UsiScore::cp(row * 37 - 200),
+                                                longPv(2 + row * 3)), kUnlimitedRows);
         }
+        model.flushPending();
         for (const int pvWidth : {60, 180, 420, 900}) {
             QTableView plain;
             QTableView cut;
@@ -336,8 +337,9 @@ private slots:
                                      QStringLiteral("△N-3c ▲R-2f △P*2e ▲R-2h △K-6b ")};
         for (int row = 0; row < 14; ++row) {
             const QString pv = row % 3 == 2 ? western.at(row % 2).repeated(1 + row % 4) : longPv(1 + row * 3);
-            model.prependRow(thinkingRow(row * 13, row, row * 12345, UsiScore::cp(row * 37 - 200), pv), kUnlimitedRows);
+            model.enqueuePrependRow(thinkingRow(row * 13, row, row * 12345, UsiScore::cp(row * 37 - 200), pv), kUnlimitedRows);
         }
+        model.flushPending();
         enum State { Plain, Hover, Focus, Disabled, Active };
         for (const State state : {Plain, Hover, Focus, Disabled, Active}) {
             for (const int pvWidth : {50, 230, 700}) {
@@ -392,8 +394,9 @@ private slots:
                 ShogiEngineThinkingModel thinking;
                 for (int row = 0; row < 12; ++row) {
                     const UsiScore score = row == 5 ? UsiScore::mate(15) : UsiScore::cp(row * 397 - 1800);
-                    thinking.prependRow(thinkingRow(row * 1370, row * 3, qint64(row) * 98765432, score, longPv(3)), kUnlimitedRows);
+                    thinking.enqueuePrependRow(thinkingRow(row * 1370, row * 3, qint64(row) * 98765432, score, longPv(3)), kUnlimitedRows);
                 }
+                thinking.flushPending();
                 const auto renderThinking = [&](bool qtNumeric) {
                     QTableView view;
                     setUpThinkingView(view, &thinking, true);
@@ -467,7 +470,8 @@ private slots:
         nodes->installEventFilter(&resizes);
         nodes->installEventFilter(&paints);
 
-        log.updateStatus(fullStatus());
+        log.enqueueStatusUpdate(fullStatus());
+        log.flushPending();
         QCoreApplication::processEvents();
         QCOMPARE(paints.count, 0);
 

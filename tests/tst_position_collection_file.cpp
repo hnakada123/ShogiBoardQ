@@ -14,6 +14,19 @@
 namespace {
 const QString kHirate = QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1");
 const QString kTsume = QStringLiteral("9/9/6R1+R/5k3/9/7+S1/9/9/9 b 2b4g3s4n4l18p 1");
+
+enum class ParsedKind { Skipped, Position, Invalid };
+
+ParsedKind parseSingleLine(const QString& text, PositionCollectionFile::Line* out = nullptr)
+{
+    const PositionCollectionFile::Contents c = PositionCollectionFile::parse(text);
+    if (!c.invalidLines.isEmpty()) return ParsedKind::Invalid;
+    if (!c.lines.isEmpty()) {
+        if (out) *out = c.lines.constFirst();
+        return ParsedKind::Position;
+    }
+    return ParsedKind::Skipped;
+}
 } // namespace
 
 class TestPositionCollectionFile : public QObject
@@ -31,20 +44,18 @@ private slots:
 
     void skipsBlankAndCommentLines()
     {
-        using PositionCollectionFile::LineKind;
-        QCOMPARE(PositionCollectionFile::parseLine(QString(), 1, nullptr), LineKind::Skipped);
-        QCOMPARE(PositionCollectionFile::parseLine(QStringLiteral("  \r"), 1, nullptr), LineKind::Skipped);
-        QCOMPARE(PositionCollectionFile::parseLine(QStringLiteral("# 詰将棋"), 1, nullptr), LineKind::Skipped);
-        QCOMPARE(PositionCollectionFile::parseLine(QChar(0xfeff) + QStringLiteral("#x"), 1, nullptr),
-                 LineKind::Skipped);
+        QCOMPARE(parseSingleLine(QString()), ParsedKind::Skipped);
+        QCOMPARE(parseSingleLine(QStringLiteral("  \r")), ParsedKind::Skipped);
+        QCOMPARE(parseSingleLine(QStringLiteral("# 詰将棋")), ParsedKind::Skipped);
+        QCOMPARE(parseSingleLine(QChar(0xfeff) + QStringLiteral("#x")), ParsedKind::Skipped);
     }
 
     void positionCommandMovesArePlayed()
     {
         PositionCollectionFile::Line line;
-        QCOMPARE(PositionCollectionFile::parseLine(QStringLiteral("position startpos moves 7g7f 3c3d"), 4, &line),
-                 PositionCollectionFile::LineKind::Position);
-        QCOMPARE(line.lineNumber, 4);
+        QCOMPARE(parseSingleLine(QStringLiteral("position startpos moves 7g7f 3c3d"), &line),
+                 ParsedKind::Position);
+        QCOMPARE(line.lineNumber, 1);
         QCOMPARE(line.startSfen, SfenUtils::hirateSfen());
         QVERIFY(line.movesPlayed);
         QVERIFY(line.referenceMoves().isEmpty());
@@ -55,9 +66,8 @@ private slots:
     void sfenMovesAreReference()
     {
         PositionCollectionFile::Line line;
-        QCOMPARE(PositionCollectionFile::parseLine(QStringLiteral("sfen\t") + kHirate + QStringLiteral(" moves 2g2f"),
-                                                   1, &line),
-                 PositionCollectionFile::LineKind::Position);
+        QCOMPARE(parseSingleLine(QStringLiteral("sfen\t") + kHirate + QStringLiteral(" moves 2g2f"), &line),
+                 ParsedKind::Position);
         QVERIFY(!line.movesPlayed);
         QCOMPARE(line.referenceMoves(), QStringList{QStringLiteral("2g2f")});
         QCOMPARE(line.position(), kHirate);
@@ -69,17 +79,14 @@ private slots:
         PositionCollectionFile::Line line;
         const QString board = QStringLiteral("4k4/9/9/9/9/9/9/9/4K4");
         // 手数を省いた SFEN は手数 1
-        QCOMPARE(PositionCollectionFile::parseLine(board + QStringLiteral(" b G"), 1, &line),
-                 PositionCollectionFile::LineKind::Position);
+        QCOMPARE(parseSingleLine(board + QStringLiteral(" b G"), &line), ParsedKind::Position);
         QCOMPARE(line.startSfen, board + QStringLiteral(" b G 1"));
         QVERIFY(line.moves.isEmpty());
         // "moves" を省いた手も読む（SFEN だけの行の手は参考手順、position コマンドの行の手は指す）
-        QCOMPARE(PositionCollectionFile::parseLine(board + QStringLiteral(" b G 1 5i4h"), 2, &line),
-                 PositionCollectionFile::LineKind::Position);
+        QCOMPARE(parseSingleLine(board + QStringLiteral(" b G 1 5i4h"), &line), ParsedKind::Position);
         QCOMPARE(line.referenceMoves(), QStringList{QStringLiteral("5i4h")});
-        QCOMPARE(PositionCollectionFile::parseLine(QStringLiteral("position sfen ") + board + QStringLiteral(" b G 5i4h"),
-                                                   3, &line),
-                 PositionCollectionFile::LineKind::Position);
+        QCOMPARE(parseSingleLine(QStringLiteral("position sfen ") + board + QStringLiteral(" b G 5i4h"), &line),
+                 ParsedKind::Position);
         QVERIFY(line.movesPlayed);
         QCOMPARE(line.position(), QStringLiteral("4k4/9/9/9/9/9/9/5K3/9 w G 2"));
     }
@@ -97,7 +104,7 @@ private slots:
     void rejectsMalformedLines()
     {
         QFETCH(QString, text);
-        QCOMPARE(PositionCollectionFile::parseLine(text, 1, nullptr), PositionCollectionFile::LineKind::Invalid);
+        QCOMPARE(parseSingleLine(text), ParsedKind::Invalid);
     }
 
     void parseKeepsOrderAndInvalidLineNumbers()

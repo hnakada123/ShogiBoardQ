@@ -20,10 +20,6 @@ struct UsiScore {
     enum class Kind { None, Cp, Mate };
     enum class Bound { None, Lower, Upper };
 
-    /// 詰みをグラフ・並べ替えで数として扱うときの値（やねうら王系の優等局面の値 28000 を
-    /// 歩 90 点で centi-pawn に直した約 31111）
-    static constexpr int kMateValue = 31111;
-
     Kind kind = Kind::None;
     Bound bound = Bound::None;
     /// Cp なら評価値（centipawn）。Mate なら詰みまでの手数（正が見ている側の勝ち、負が負け）。
@@ -57,9 +53,6 @@ struct UsiScore {
     bool isCp() const { return kind == Kind::Cp; }
     bool isMate() const { return kind == Kind::Mate; }
 
-    /// 詰みの表記。"3" / "-3" / "0" / "+0" / "+" / "-"。Mate 以外は空
-    QString mateText() const;
-
     /// 詰みの勝ち負け。+1 が見ている側の勝ち、-1 が負け。Mate 以外は 0
     int mateSign() const;
 
@@ -70,9 +63,6 @@ struct UsiScore {
     UsiScore blackView(Turn viewpoint) const { return viewpoint == Turn::White ? negated() : *this; }
     /// 先手から見たこの値を、side の側から見た値にする（blackView の逆）
     UsiScore viewedBy(Turn side) const { return blackView(side); }
-
-    /// グラフ・並べ替えに使う数（Cp は評価値、Mate は ±kMateValue、None は 0）
-    int chartValue() const;
 
     bool operator==(const UsiScore& other) const
     {

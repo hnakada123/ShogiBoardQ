@@ -94,28 +94,6 @@ private:
 
 } // namespace
 
-QList<RecordLine> ExpandResult::toLines() const
-{
-    QList<RecordLine> lines;
-    if (subtree.isEmpty()) return lines;
-
-    QList<bool> hasChild(subtree.size(), false);
-    for (const auto &node : subtree) {
-        if (node.parentIndex >= 0 && node.parentIndex < hasChild.size()) hasChild[node.parentIndex] = true;
-    }
-    for (qsizetype i = 0; i < subtree.size(); ++i) {
-        if (hasChild.at(i)) continue;
-        RecordLine line;
-        line.startSfen = startSfen;
-        line.startPly = startPly;
-        for (qsizetype cur = i; cur >= 0; cur = subtree.at(cur).parentIndex)
-            line.entries.append(subtree.at(cur).entry);
-        std::reverse(line.entries.begin(), line.entries.end());
-        lines.append(std::move(line));
-    }
-    return lines;
-}
-
 ExpandResult expand(const JosekiBookView &book, const QString &startSfen, int startPly, std::optional<UsiMove> previous,
                     const ExpandOptions &options)
 {

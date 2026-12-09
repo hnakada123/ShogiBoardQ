@@ -33,9 +33,6 @@ class EngineRecommendationPanel : public QGroupBox
 public:
     EngineRecommendationPanel(SystemSpec spec, QList<EngineOption> options, QWidget* parent);
 
-    /// 選んでいる用途
-    EngineResourceProfile selectedProfile() const { return m_profile; }
-
     /// 入力欄の今の値（spin 型のオプション）で「現在」の列と適用のボタンを更新する
     void setCurrentValues(const QHash<QString, qint64>& values);
 

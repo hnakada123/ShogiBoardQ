@@ -48,13 +48,11 @@ public:
     static QString statusName(TsumeshogiVerifier::Status status);
 
 signals:
-    void progress(int queries);
     void finished(TsumeshogiVerifier::Status status, const QStringList& pv, int queries, qint64 elapsedMs);
     void errorOccurred(const QString& message);
 
 private slots:
     void onReady();
-    void onQueryStarted();
     void onFinished();
     void onUnsupported();
     void onNoResponse();

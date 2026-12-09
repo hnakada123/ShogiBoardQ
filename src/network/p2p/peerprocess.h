@@ -72,7 +72,7 @@ public:
     /// 待つ（通信プロセスは親の終了で止まるので、待たないと相手に中断が届かない。ふだんは待たずに非同期で止める）
     void waitForExit(int msecs);
 
-    /// 要求を送る（Ready のときだけ。0 は送れなかった）。コールバック指定時はそこへ返し、未指定時は replied・requestFailed
+    /// 要求を送る（Ready のときだけ。0 は送れなかった）。応答・失敗を受け取る場合はコールバックを指定する
     quint64 request(const PeerIpc::Request& request, ReplyCallback onReply = {}, ErrorCallback onError = {});
 
     /// 期待する応答型 ExpectedReply を型安全に取り出してコールバックへ渡す要求ヘルパ
@@ -94,10 +94,6 @@ public:
 
 signals:
     void ready();
-    /// 要求の応答（形を確かめて読んだもの）
-    void replied(quint64 requestId, const PeerIpc::Reply& reply);
-    /// 要求が断られた（errorCode は protocol/ipc.md のエラーの code）
-    void requestFailed(quint64 requestId, PeerIpc::Method method, const QString& errorCode);
     void notified(const PeerIpc::Notification& notification);
     /// 使えなくなった（起動の失敗・異常終了・IPC の違反）。detail は診断用（利用者に見せるなら PlainText）
     void failed(PeerProcess::Failure failure, const QString& detail);

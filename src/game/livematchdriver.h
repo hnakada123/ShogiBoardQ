@@ -120,7 +120,6 @@ public:
     explicit LiveMatchDriver(const Deps& deps);
 
     void setRecordSink(MatchRecordSink* sink) { m_sink = sink; }
-    MatchRecordSink* recordSink() const { return m_sink; }
 
     GameBoard* gameBoard() const { return m_gameBoard.data(); }
     ShogiClock* clock() const { return m_clock.data(); }

@@ -176,15 +176,6 @@ void MatchModule::shutdown()
     if (m_operationPolicy) m_operationPolicy->disable();
 }
 
-P2pGameCoordinator* MatchModule::p2pGame() const
-{
-#ifdef SBQ_ENABLE_P2P
-    return m_p2pGame.get();
-#else
-    return nullptr;
-#endif
-}
-
 P2pGameUiController* MatchModule::p2pUi() const
 {
 #ifdef SBQ_ENABLE_P2P

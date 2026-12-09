@@ -134,11 +134,6 @@ void JosekiBook::Builder::appendCommentLine(quint32 &commentIndex, const QString
     m_book.appendCommentLine(commentIndex, text);
 }
 
-bool JosekiBook::Builder::hasPositionKey(const QByteArray &key) const
-{
-    return m_book.m_positions.contains(key);
-}
-
 bool JosekiBook::Builder::insertUniquePosition(QByteArray key, int ply, MoveList moves)
 {
     if (moves.isEmpty()) return true;
@@ -872,12 +867,6 @@ bool hasBookSuffix(const QString &filePath)
            || isYbbSuffix(filePath)
            || isSbkSuffix(filePath)
            || isBinSuffix(filePath);
-}
-
-QString withBookSuffix(const QString &filePath)
-{
-    if (filePath.isEmpty() || hasBookSuffix(filePath)) return filePath;
-    return filePath + QLatin1String(kDbSuffix);
 }
 
 QString pathForSaving(const QString &filePath, const QString &selectedFilter)

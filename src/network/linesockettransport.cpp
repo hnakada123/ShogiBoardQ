@@ -123,11 +123,6 @@ bool LineSocketTransport::isEncrypted() const
     return m_socket->isEncrypted();
 }
 
-bool LineSocketTransport::isUnconnected() const
-{
-    return m_socket->state() == QAbstractSocket::UnconnectedState;
-}
-
 void LineSocketTransport::setConnectTimeoutMs(int timeoutMs)
 {
     m_connectTimeoutMs = qMax(1, timeoutMs);

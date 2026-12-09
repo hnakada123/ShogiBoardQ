@@ -113,21 +113,6 @@ constexpr int pieceToAperyBoardIndex(Piece piece) noexcept
     return pieceKindToAperyBoardIndex(pieceKind(piece)) + (isWhitePiece(piece) ? 16 : 0);
 }
 
-/// 大文字打ち駒 ASCII 文字（P/L/N/S/B/R/G）→ PieceType（1..7。不正文字は NoPiece）
-constexpr PieceType dropLetterToEngineType(char ch) noexcept
-{
-    switch (ch) {
-    case 'P': return Pawn;
-    case 'L': return Lance;
-    case 'N': return Knight;
-    case 'S': return Silver;
-    case 'B': return Bishop;
-    case 'R': return Rook;
-    case 'G': return Gold;
-    default: return NoPiece;
-    }
-}
-
 } // namespace EngineBookEncoding
 
 #endif // ENGINEBOOKENCODING_H

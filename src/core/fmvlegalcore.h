@@ -17,7 +17,6 @@ public:
     /// candidate.promote によらず成り・不成の可否をまとめて判定する（局面非破壊）。
     static LegalMoveStatus checkMoveVariants(const EnginePosition& pos, Turn side, const Move& candidate);
     static int countLegalMoves(const EnginePosition& pos, Turn side);
-    static bool hasAnyLegalMove(const EnginePosition& pos, Turn side);
     static int countChecksToKing(const EnginePosition& pos, Turn side);
 
     /// 局面非破壊の合法性判定（疑似合法性・自玉の安全・打ち歩詰めを含む）

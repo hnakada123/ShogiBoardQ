@@ -62,10 +62,6 @@ public:
     TsumeLocalSolver(const TsumeLocalSolver&) = delete;
     TsumeLocalSolver& operator=(const TsumeLocalSolver&) = delete;
 
-    /// 単発の事前選別（内部で TsumeThreadBudget(2) + TsumeLocalSolver を構築）
-    static ScreenVerdict screenOnce(const QString& sfen, int targetMoves, const ScreenLimits& limits,
-                                    const std::atomic_bool& stop);
-
     /// nextSfen() から候補局面を逐次取得し、単一の TsumeLocalSolver を再利用してバッチ選別する
     static ScreenBatch screenBatch(const std::function<QString()>& nextSfen, int targetMoves,
                                    int count, int maxGenerated, const ScreenLimits& limits,

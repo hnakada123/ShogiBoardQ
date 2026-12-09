@@ -3,8 +3,6 @@
 
 #include "tsumeparallelproofsearch.h"
 
-#include "tsumecomputescheduler.h"
-
 #include <QThread>
 
 #include <algorithm>
@@ -36,11 +34,6 @@ int TsumeParallelProofSearch::defaultThreadCount()
 {
     const int ideal = QThread::idealThreadCount();
     return std::clamp(ideal > 0 ? ideal / 2 : 2, 1, 4);
-}
-
-std::shared_ptr<TsumeParallelProofSearch> TsumeParallelProofSearch::acquireSharedPool()
-{
-    return TsumeComputeScheduler::shared()->proofPool();
 }
 
 TsumeParallelProofSearch::TsumeParallelProofSearch(int threads)

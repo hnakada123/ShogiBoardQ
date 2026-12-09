@@ -203,12 +203,6 @@ void SfenCollectionDialog::onAsyncFileLoaded()
     applyLoadedFile(*loaded);
 }
 
-bool SfenCollectionDialog::loadFromFile(const QString& filePath)
-{
-    m_loadRunner.cancel();
-    return applyLoadedFile(readAndParseFile(filePath));
-}
-
 bool SfenCollectionDialog::applyLoadedFile(const LoadedFile& loaded)
 {
     const QFileInfo fi(loaded.filePath);

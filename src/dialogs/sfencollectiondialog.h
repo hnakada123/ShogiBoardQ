@@ -66,8 +66,6 @@ private:
     void buildUi();
     /// ファイルを非同期に読み込む（UI操作から使用）
     void loadFromFileAsync(const QString& filePath);
-    /// ファイルを同期に読み込み、行ごとにパースして盤に渡す（テスト等から直接呼ばれる）
-    bool loadFromFile(const QString& filePath);
     /// 読み込み結果を盤・ラベル・履歴に反映する
     bool applyLoadedFile(const LoadedFile& loaded);
     /// ファイルを読み込んでパースする（スレッドセーフ）

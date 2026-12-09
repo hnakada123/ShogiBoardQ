@@ -44,9 +44,6 @@ public:
     /// 指定multipv値を持つ行のインデックスを返す（見つからなければstd::nullopt）
     std::optional<int> findRowByMultipv(int multipv) const;
 
-    /// 思考の表: 先頭に行を足す（先頭と同じ内容なら足さない）。maxRows を超えた古い行は消す
-    void prependRow(const ThinkingInfoRow& row, int maxRows);
-
     /// 思考の表（バッチ更新）: 40ms 間隔でまとめて先頭挿入する（高頻度 info 受信時の UI 再描画負荷を抑える）
     void enqueuePrependRow(const ThinkingInfoRow& row, int maxRows);
 

@@ -39,7 +39,8 @@ private:
         out << text;
         out.flush();
         tmp.close();
-        return dlg.loadFromFile(tmp.fileName());
+        dlg.m_loadRunner.cancel();
+        return dlg.applyLoadedFile(SfenCollectionDialog::readAndParseFile(tmp.fileName()));
     }
 
     /// loadFromFile が出すエラーのメッセージボックスを記録して閉じる

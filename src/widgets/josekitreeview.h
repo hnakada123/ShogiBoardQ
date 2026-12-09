@@ -43,16 +43,9 @@ public:
 
     // --- 表示設定 ---
     void setSubLabelMode(SubLabelMode mode);
-    SubLabelMode subLabelMode() const { return m_subLabelMode; }
-
     void setCompactLayout(bool compact);
-    bool isCompactLayout() const { return m_compactLayout; }
-
     void setEdgeWeightEnabled(bool enabled);
-    bool isEdgeWeightEnabled() const { return m_edgeWeightEnabled; }
-
     void setEvalAccentEnabled(bool enabled);
-    bool isEvalAccentEnabled() const { return m_evalAccentEnabled; }
 
     void setZoomPercent(int percent) override;
 
@@ -78,7 +71,6 @@ signals:
     void expandBranchRequested(int nodeId);
     void showAllMovesRequested(int parentNodeId);
     void nodeContextMenuAboutToShow(int nodeId, QMenu *menu);
-    void viewOptionsChanged();
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;

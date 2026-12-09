@@ -252,23 +252,3 @@ bool TsumeshogiPositionGenerator::isDefenderKingInCheck(const QString& sfen)
     if (!pos.set_sfen(sfen.toStdString(), true)) return false;
     return pos.find_king(shogi::Color::White) >= 0 && pos.is_in_check(shogi::Color::White);
 }
-
-QStringList TsumeshogiPositionGenerator::generateBatch(
-    const Settings& settings, int count, const CancelFlag& cancelFlag)
-{
-    QStringList result;
-    result.reserve(count);
-
-    TsumeshogiPositionGenerator generator;
-    generator.setSettings(settings);
-
-    for (int i = 0; i < count; ++i) {
-        if (cancelFlag && cancelFlag->load()) break;
-
-        const QString sfen = generator.generate();
-        if (!sfen.isEmpty()) {
-            result.append(sfen);
-        }
-    }
-    return result;
-}

@@ -66,8 +66,7 @@ private:
         ColIndex = 0,
         ColSfen,
         ColBoard,
-        ColMoves,
-        ColCount
+        ColMoves
     };
 
     /// 生成の進み

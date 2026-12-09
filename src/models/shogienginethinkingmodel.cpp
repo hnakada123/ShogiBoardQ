@@ -174,16 +174,6 @@ std::optional<int> ShogiEngineThinkingModel::findRowByMultipv(int multipv) const
 // MultiPV対応
 // ============================================================
 
-void ShogiEngineThinkingModel::prependRow(const ThinkingInfoRow& row, int maxRows)
-{
-    if (!m_pendingPrepends.isEmpty() || !m_pendingMultipv.isEmpty()) flushPending();
-    if (!m_rows.isEmpty() && m_rows.first().hasSameContent(row)) return;
-    beginInsertRows(QModelIndex(), 0, 0);
-    m_rows.prepend(ShogiInfoRecord(row));
-    endInsertRows();
-    trimToMaxRows(maxRows);
-}
-
 void ShogiEngineThinkingModel::enqueuePrependRow(const ThinkingInfoRow& row, int maxRows)
 {
     if (maxRows <= 0) return;

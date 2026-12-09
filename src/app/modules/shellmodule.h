@@ -107,9 +107,7 @@ public:
     MainWindowActions* actions() const { return m_actions.get(); }
     DialogLauncher* dialogLauncher() const { return m_dialogLauncher.get(); }
     MenuWindowController* menuWindowController() const { return m_menuWindowController.get(); }
-    LanguageController* languageController() const { return m_languageController.get(); }
     ImageExportController* images() const { return m_images.get(); }
-    SettingsResetController* settingsReset() const { return m_settingsReset.get(); }
     AutomationServer* automationServer() const { return m_automationServer.get(); }
 
 private:

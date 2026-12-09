@@ -18,14 +18,6 @@ void EngineStatusModel::setEngineName(const QString& engineName)
     emit engineNameChanged();
 }
 
-void EngineStatusModel::updateStatus(const EngineSearchStatus& status)
-{
-    EngineSearchStatus merged = m_statusPending ? m_pendingStatus : m_status;
-    m_statusPending = false;
-    merged.merge(status);
-    setStatus(merged);
-}
-
 void EngineStatusModel::enqueueStatusUpdate(const EngineSearchStatus& status)
 {
     if (!m_statusPending) {
@@ -49,12 +41,6 @@ void EngineStatusModel::setPredictedMove(const QString& move)
     if (m_predictedMove == move) return;
     m_predictedMove = move;
     emit statusChanged();
-}
-
-void EngineStatusModel::appendLogLine(const QString& line)
-{
-    if (!m_pendingLogLines.isEmpty()) flushPending();
-    emit logLineAppended(line);
 }
 
 void EngineStatusModel::enqueueLogLine(const QString& line)

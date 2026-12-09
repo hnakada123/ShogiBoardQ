@@ -264,7 +264,6 @@ void KifuDocument::markSaved(const QString& filePath)
     // 保存形式を拡張子で決められるファイルだけを上書き保存先にする。
     // それ以外（.sfen や不明な拡張子）は「上書き保存」で名前を付けて保存へ誘導する
     m_filePath = KifuSaveFile::hasKnownSaveExtension(filePath) ? filePath : QString();
-    emit saved();
 }
 
 void KifuDocument::markUnsavedContent()

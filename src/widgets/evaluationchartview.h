@@ -74,7 +74,6 @@ public:
 signals:
     void plotAreaChanged(const QRectF& area);
     void seriesPointsReplaced(int side);
-    void xAxisLimitChanged(int limit);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

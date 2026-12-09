@@ -157,10 +157,12 @@ private slots:
             QVERIFY2(parts.size() >= 2, line.constData());
             const bool expected = parts.at(0) == "valid";
             const QByteArray bytes = QByteArray::fromHex(parts.at(1));
-            QVERIFY2(Frame::isWellFormedEnvelope(bytes) == expected, line.constData());
-            // 本番の読み取りも同じ外枠の規則で読む。正しい外枠で断るのは、対局・UI側に届かない INVITE_TOKEN だけ
-            // （監査 2026-11-12 5.4）
-            const std::optional<Frame> frame = Frame::decode(bytes);
+            // 正しい外枠で断るのは、対局・UI側に届かない INVITE_TOKEN だけ（監査 2026-11-12 5.4）
+            QString decodeError;
+            const std::optional<Frame> frame = Frame::decode(bytes, &decodeError);
+            const bool wellFormed = frame.has_value()
+                || decodeError == QStringLiteral("INVITE_TOKEN is not for the game");
+            QVERIFY2(wellFormed == expected, line.constData());
             if (!expected) {
                 QVERIFY2(!frame, line.constData());
             } else if (!frame) {
@@ -496,7 +498,7 @@ private slots:
             QCOMPARE(parts.size(), 3);
             const QByteArray id = networkId(parts.at(0));
             QCOMPARE(id.toHex(), parts.at(1));
-            QCOMPARE(Rules::v1Hash().toHex(), parts.at(2));
+            QCOMPARE(RulesTerms{}.hash().toHex(), parts.at(2));
             QVERIFY(findNetwork(QString::fromLatin1(parts.at(0))));
         }
     }
@@ -596,7 +598,7 @@ private slots:
             QVERIFY(value);
             QCOMPARE(RulesTerms::fromCbor(*value), std::optional<RulesTerms>(rules));
             QCOMPARE(Rules::isV1(*value), rules.isHumanOnly());
-            QCOMPARE(rules.hash() == Rules::v1Hash(), rules.isHumanOnly());
+            QCOMPARE(rules.hash() == RulesTerms{}.hash(), rules.isHumanOnly());
         }
         // 自分の側と種別から作る（先手・後手の順に入る）
         QCOMPARE(RulesTerms::forSides(true, PlayerKind::Engine, PlayerKind::Human),
@@ -1210,8 +1212,9 @@ private slots:
         token.type = FrameType::InviteToken;
         token.gameId = zeroHash();
         token.payload = CborValue::array({CborValue::bytes(QByteArray(32, 'x'))});
-        QVERIFY(Frame::isWellFormedEnvelope(token.encode()));
-        QVERIFY(!Frame::decode(token.encode()));
+        QString tokenError;
+        QVERIFY(!Frame::decode(token.encode(), &tokenError));
+        QCOMPARE(tokenError, QStringLiteral("INVITE_TOKEN is not for the game"));
 
         // CONTROL の bodyHash の不一致
         ControlPayload control;

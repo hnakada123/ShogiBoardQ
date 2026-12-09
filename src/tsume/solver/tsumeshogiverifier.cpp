@@ -236,16 +236,6 @@ void TsumeshogiVerifier::attachSharedCache(TsumeMateCache* cache)
     m_impl->sharedCache = cache;
 }
 
-void TsumeshogiVerifier::seedCache(const std::map<std::string, CacheEntry>& entries)
-{
-    m_impl->activeCache().importFromMap(entries);
-}
-
-std::map<std::string, TsumeshogiVerifier::CacheEntry> TsumeshogiVerifier::exportCache() const
-{
-    return m_impl->activeCache().exportToMap();
-}
-
 QString TsumeshogiVerifier::nextPosition()
 {
     auto& state = *m_impl;

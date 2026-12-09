@@ -194,13 +194,14 @@ private slots:
         for (int count : board.pieceBox()) QCOMPARE(count, 0);
         // 成駒・先後・持ち駒を同じ駒種として数える。
         board.setSfen(QStringLiteral("4k4/9/9/4+p4/9/4+R4/9/9/4K4 w 2Pr 1"));
-        QCOMPARE(board.pieceBoxCount(Piece::BlackPawn), 15);
-        QCOMPARE(board.pieceBoxCount(Piece::WhitePromotedPawn), 15);
-        QCOMPARE(board.pieceBoxCount(Piece::BlackRook), 0);
-        QCOMPARE(board.pieceBoxCount(Piece::BlackKing), 0);
+        const auto boxCount = [](const ShogiBoard& b, Piece p) { return b.pieceBox().value(toBlack(demote(p)), 0); };
+        QCOMPARE(boxCount(board, Piece::BlackPawn), 15);
+        QCOMPARE(boxCount(board, Piece::WhitePromotedPawn), 15);
+        QCOMPARE(boxCount(board, Piece::BlackRook), 0);
+        QCOMPARE(boxCount(board, Piece::BlackKing), 0);
         // SFENの往復でも未使用の玉を復元できる。
         board.setSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/9 b R 1"));
-        QCOMPARE(board.pieceBoxCount(Piece::BlackKing), 1);
+        QCOMPARE(boxCount(board, Piece::BlackKing), 1);
     }
 
     // === Signals ===

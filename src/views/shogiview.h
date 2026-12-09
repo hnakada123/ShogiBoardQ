@@ -92,7 +92,6 @@ public:
     // ドラッグ表示（状態管理の正本は BoardInteractionController）
     void startDrag(const BoardLocation& from);
     void endDrag();
-    bool isDragging() const { return m_drag.has_value(); }
 
     // ───────────────────────────── 確認待ちの手の表示 ────────────────────────
     void showPendingPosition(const Position& position);

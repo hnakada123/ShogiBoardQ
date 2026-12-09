@@ -33,11 +33,6 @@ CborValue v1()
     return RulesTerms{}.toCbor();
 }
 
-QByteArray v1Hash()
-{
-    return Cbor::hash(v1());
-}
-
 bool isV1(const CborValue& value)
 {
     return value == v1();

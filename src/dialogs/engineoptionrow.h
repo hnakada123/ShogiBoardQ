@@ -52,7 +52,6 @@ public:
 
     /// 変わった印を付ける・外す（origin が None なら外す）。表示が変わったら true
     bool setChange(ChangeOrigin origin, const QString& previousText);
-    ChangeOrigin changeOrigin() const { return m_origin; }
     bool isChanged() const { return m_origin != ChangeOrigin::None; }
 
     /// 行の下の注意・危険（Ok か空の文で消す）。表示が変わったら true

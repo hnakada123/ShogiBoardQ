@@ -43,13 +43,6 @@ void appendEffects(CsaProtocolSession::Effects& dst, CsaProtocolSession::Effects
 
 } // namespace
 
-bool CsaProtocolSession::isWaitingState(State state)
-{
-    return state == State::LoggedIn
-        || state == State::WaitingForGame
-        || state == State::GameOver;
-}
-
 bool CsaProtocolSession::isTurnBoundCommand(QStringView command)
 {
     if (command.startsWith(QLatin1Char('+')) || command.startsWith(QLatin1Char('-'))) {
@@ -121,12 +114,6 @@ bool CsaProtocolSession::awaitingMoveConfirmation() const
 {
     const auto* inGame = std::get_if<InGamePhase>(&m_phase);
     return inGame != nullptr && inGame->awaitingMoveConfirmation;
-}
-
-bool CsaProtocolSession::isLogoutPending() const
-{
-    const auto* loggingOut = std::get_if<LoggingOutPhase>(&m_phase);
-    return loggingOut != nullptr && !loggingOut->completed;
 }
 
 CsaProtocolSession::Effects CsaProtocolSession::transitionTo(Phase next, bool emitStateChange)

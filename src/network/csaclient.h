@@ -34,7 +34,6 @@ public:
     enum class Transport { Tls, Plain };
 
     static constexpr qsizetype kMaxLineBytes = LineSocketTransport::kMaxLineBytes;
-    static constexpr int kConnectionTimeoutMs = LineSocketTransport::kDefaultConnectTimeoutMs;
     static constexpr int kLogoutTimeoutMs = 3000;
     static constexpr int kKeepAliveIntervalMs = 40000;
     static constexpr int kKeepAliveMinIntervalMs = CsaProtocolSession::kKeepAliveMinIntervalMs;
@@ -58,7 +57,6 @@ public:
 
     // --- ログイン/ログアウト ---
     void login(const QString& username, const QString& password);
-    void logout();
 
     // --- 対局制御 ---
     void agree(const QString& gameId = QString());

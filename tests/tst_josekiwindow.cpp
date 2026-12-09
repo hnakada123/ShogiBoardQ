@@ -1494,9 +1494,8 @@ void TestJosekiWindow::testMergeMenuAndDroppedBook()
         other.addMove(initialSfen(), {QStringLiteral("7g7f"), QStringLiteral("none"), 0, 0, 3, {}});
         QVERIFY(other.save(path));
     }
-    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
     panel.controller.openDroppedPaths({path});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QCOMPARE(session.filePath(), path);
 
     // 足し終えたら結果のメッセージを出す（ここでは閉じる）
@@ -1563,9 +1562,8 @@ void TestJosekiWindow::testReorderRows()
     // 並びはファイルに書く順なので、保存して読み直しても同じ
     QVERIFY(session.save(m_tempDir.filePath(QStringLiteral("reorder.db"))));
     JosekiBookSession reloaded;
-    QSignalSpy loaded(&reloaded, &JosekiBookSession::loaded);
     QVERIFY(reloaded.startLoad(m_tempDir.filePath(QStringLiteral("reorder.db"))));
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!reloaded.isBusy(), 5000);
     QCOMPARE(reloaded.movesAt(initialSfen()).constFirst().move, QStringLiteral("2g2f"));
     QCOMPARE(reloaded.movesAt(initialSfen()).constLast().move, QStringLiteral("5g5f"));
 }
@@ -1709,9 +1707,8 @@ void TestJosekiWindow::testSfenRowKeepsTablePosition()
                    "sfen " + position + " 1\n7g7f none 0 32 1\n"
                    "sfen " + position + " 3\n2g2f none 0 32 1\n");
     }
-    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
     QVERIFY(session.startLoad(path));
-    QVERIFY(loaded.count() > 0 || loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
 
     window.setCurrentSfen(QString());
     window.resize(1100, 500);
@@ -1919,9 +1916,8 @@ void TestJosekiWindow::testYbbDropMergeAndSaveLossWarning()
     }
 
     // .ybb 単体ドロップでそのまま開ける
-    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
     panel.controller.openDroppedPaths({ybbPath});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QCOMPARE(session.filePath(), ybbPath);
     QCOMPARE(session.movesAt(initialSfen()).constFirst().value, 25);
     QCOMPARE(session.movesAt(initialSfen()).constFirst().depth, 20);
@@ -1929,9 +1925,8 @@ void TestJosekiWindow::testYbbDropMergeAndSaveLossWarning()
     // 欠落する情報（予想応手・頻度・コメント）が無ければ確認ダイアログを出さずに上書き保存できる
     QVERIFY(session.updateMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 40, 28, 0, {}}));
     m_messageSeen = false;
-    QSignalSpy savedNoPrompt(&session, &JosekiBookSession::saved);
     panel.controller.save();
-    QVERIFY(savedNoPrompt.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(!m_messageSeen);
     QCOMPARE(JosekiBookFile::load(ybbPath).book.movesAt(initialSfen()).constFirst().value, 40);
 
@@ -1954,11 +1949,10 @@ void TestJosekiWindow::testYbbDropMergeAndSaveLossWarning()
     // 確認ダイアログで「保存する」を選ぶと保存される（confirmAction の Yes ボタンは YesRole）
     m_messageSeen = false;
     m_responseRole = QMessageBox::YesRole;
-    QSignalSpy savedWithConfirm(&session, &JosekiBookSession::saved);
     QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
     panel.controller.save();
     QVERIFY(m_messageSeen);
-    QVERIFY(savedWithConfirm.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(!session.isModified());
     const auto reloaded = JosekiBookFile::load(ybbPath);
     QVERIFY(reloaded.success);
@@ -1997,18 +1991,16 @@ void TestJosekiWindow::testSbkDropMergeAndSaveLossWarning()
     }
 
     // .sbk 単体ドロップでそのまま開ける
-    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
     panel.controller.openDroppedPaths({sbkPath});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QCOMPARE(session.filePath(), sbkPath);
     QCOMPARE(session.movesAt(initialSfen()).constFirst().frequency, 12);
 
     // 欠落する情報（予想応手・評価値・深さ・コメント）が無ければ確認ダイアログを出さずに上書き保存できる
     QVERIFY(session.updateMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 0, 0, 25, {}}));
     m_messageSeen = false;
-    QSignalSpy savedNoPrompt(&session, &JosekiBookSession::saved);
     panel.controller.save();
-    QVERIFY(savedNoPrompt.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(!m_messageSeen);
     QCOMPARE(JosekiBookFile::load(sbkPath).book.movesAt(initialSfen()).constFirst().frequency, 25);
 
@@ -2032,11 +2024,10 @@ void TestJosekiWindow::testSbkDropMergeAndSaveLossWarning()
     // 確認ダイアログで「保存する」を選ぶと保存され、出現頻度のみが保たれる
     m_messageSeen = false;
     m_responseRole = QMessageBox::YesRole;
-    QSignalSpy savedWithConfirm(&session, &JosekiBookSession::saved);
     QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
     panel.controller.save();
     QVERIFY(m_messageSeen);
-    QVERIFY(savedWithConfirm.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(!session.isModified());
     const auto reloaded = JosekiBookFile::load(sbkPath);
     QVERIFY(reloaded.success);
@@ -2124,9 +2115,8 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     // .bin 単体ドロップで開ける
-    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
     panel.controller.openDroppedPaths({binPath});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(session.isReadOnly());
     QVERIFY(!session.canEdit());
     QVERIFY(!session.isModified());
@@ -2188,9 +2178,8 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
 
     // 閾値=1 で .ybb を開くとオンザフライ読み取り専用＋正確な局面数表示
     JosekiBookFile::setOnTheFlyThresholdBytesForTesting(1);
-    loaded.clear();
     panel.controller.openDroppedPaths({ybbPath});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(session.isReadOnly());
     QCOMPARE(session.knownPositionCount(), std::optional<int>(2));
     QVERIFY(window.m_statusLabel->text().contains(QStringLiteral("読取専用（オンザフライ）")));
@@ -2198,9 +2187,8 @@ void TestJosekiWindow::testReadOnlyOnTheFlyBookUiAndDropSwitch()
 
     // 閾値を既定に戻して .db をドロップすると編集可能モードへ復帰する
     JosekiBookFile::setOnTheFlyThresholdBytesForTesting(0);
-    loaded.clear();
     panel.controller.openDroppedPaths({dbPath});
-    QVERIFY(loaded.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(!session.isReadOnly());
     QVERIFY(session.canEdit());
     QVERIFY(window.m_model->isEditable());

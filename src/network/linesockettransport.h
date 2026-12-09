@@ -54,14 +54,11 @@ public:
 
     bool isConnected() const;
     bool isEncrypted() const;
-    bool isUnconnected() const;
-    bool usesTls() const { return m_useTls; }
 
     void setTcpKeepAliveEnabled(bool enabled) { m_tcpKeepAliveEnabled = enabled; }
     bool isTcpKeepAliveEnabled() const { return m_tcpKeepAliveEnabled; }
 
     void setConnectTimeoutMs(int timeoutMs);
-    int connectTimeoutMs() const { return m_connectTimeoutMs; }
 
     QSslConfiguration sslConfiguration() const;
     void setSslConfiguration(const QSslConfiguration& config);

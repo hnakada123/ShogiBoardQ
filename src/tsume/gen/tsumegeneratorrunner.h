@@ -65,7 +65,6 @@ public:
     void stop();
 
     bool isRunning() const;
-    Mode activeMode() const { return m_lastRequest.mode(); }
     const TsumeGenerationRequest& lastRequest() const { return m_lastRequest; }
     const QDateTime& lastStartedAt() const { return m_lastStartedAt; }
     int lastMaxPositions() const;

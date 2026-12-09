@@ -348,8 +348,14 @@ int main(int argc, char** argv)
                   << " 複数初手で除外=" << multiple << " 時間切れ通過=" << unknown << "\n";
             out().flush();
         } else {
-            all = TsumeshogiPositionGenerator::generateBatch(
-                settings, parser.value(QStringLiteral("count")).toInt(), CancelFlag{});
+            TsumeshogiPositionGenerator generator;
+            generator.setSettings(settings);
+            const int count = parser.value(QStringLiteral("count")).toInt();
+            all.reserve(count);
+            for (int i = 0; i < count; ++i) {
+                const QString sfen = generator.generate();
+                if (!sfen.isEmpty()) all.append(sfen);
+            }
         }
         int nomate = 0, mateOther = 0, timeouts = 0, errors = 0;
         qint64 ms = 0;
@@ -363,7 +369,8 @@ int main(int argc, char** argv)
                     const std::atomic_bool stop{false};
                     TsumeLocalSolver::ScreenLimits slow;
                     slow.timeLimitMs = slow.alternativeTimeLimitMs = 500;
-                    const auto verdict = TsumeLocalSolver::screenOnce(sfen, target, slow, stop);
+                    TsumeLocalSolver solver;
+                    const auto verdict = solver.screenForTarget(sfen, target, slow, stop, 2);
                     out() << "  [engine nomate] " << sfen << "\n    local verdict(500ms)="
                           << static_cast<int>(verdict) << " local pv=" << localMatePv(sfen, target, 500).join(QLatin1Char(' ')) << "\n";
                 }

@@ -145,14 +145,6 @@ bool UsiEngineSession::sendPonderHit(int replyTimeoutMs)
     return true;
 }
 
-bool UsiEngineSession::requestReadySync(int timeoutMs)
-{
-    UsiEffects effects;
-    if (!m_machine.requestReadySync(timeoutMs, effects)) return false;
-    executeEffects(std::move(effects));
-    return true;
-}
-
 void UsiEngineSession::recoverAfterTimeoutAsync(int stopTimeoutMs, int readyTimeoutMs, bool sendUsiNewGame)
 {
     m_recoveryFailurePending = false;
@@ -295,8 +287,6 @@ void UsiEngineSession::executeEffect(UsiEffect&& effect, const QPointer<UsiEngin
             emit searchResultsDiscarded();
         } else if constexpr (std::is_same_v<T, UsiEffectEmitSearchTimedOut>) {
             emit searchTimedOut();
-        } else if constexpr (std::is_same_v<T, UsiEffectEmitReadySynced>) {
-            emit readySynced(e.ok);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitRecoveryFinished>) {
             emit recoveryFinished(e.ok);
         } else if constexpr (std::is_same_v<T, UsiEffectEmitError>) {

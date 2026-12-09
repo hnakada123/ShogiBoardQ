@@ -36,7 +36,6 @@ public:
     /// 項目を同じ幅の列に並べ、列の幅を行の幅いっぱいまで広げる（列の数は、いちばん広い項目が入るだけ）。
     /// 既定（false）は項目を推奨の幅のまま左から詰める。同じ大きさの項目の一覧（詰将棋問題一覧のカード）に使う
     void setUniformColumns(bool uniform);
-    bool uniformColumns() const { return m_uniformColumns; }
 
     /// 1行の中で、高さの違う項目を縦の中央にそろえる（既定の false は上端にそろえる）。
     /// 文字のラベルと余白の付いた札を同じ行に並べるときに使う

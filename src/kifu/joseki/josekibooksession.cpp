@@ -542,7 +542,6 @@ void JosekiBookSession::finishLoad(JosekiLoadResult result, const QString &fileP
     setModified(false);
     if (wasReadOnly != isReadOnly()) emit readOnlyChanged(isReadOnly());
     emit filePathChanged();
-    emit loaded(filePath);
     emit contentChanged();
 }
 
@@ -554,5 +553,4 @@ void JosekiBookSession::finishSave(const JosekiSaveResult &result, const QString
         return;
     }
     markSaved(filePath);
-    emit saved(filePath);
 }

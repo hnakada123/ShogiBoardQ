@@ -32,12 +32,6 @@ public:
     /// 標準の縦方向レイアウト（余白 16px・間隔 10px）を遅延生成して返す
     QVBoxLayout* contentLayout();
 
-    /// 標準レイアウトへ本体ウィジェットを追加する
-    void setContentWidget(QWidget* widget, int stretch = 1);
-
-    /// 標準ボタン群（QDialogButtonBox）を作成して標準レイアウト末尾に追加し、accept/reject を配線する
-    QDialogButtonBox* addStandardButtons(QDialogButtonBox::StandardButtons buttons);
-
     /// A-/A+ 文字サイズ操作とオプションのサイズ永続化を設定する
     DialogFontScale* setupFontScale(const Setting<int>& fontSize,
                                     const DialogFontScale::Options& options = {});

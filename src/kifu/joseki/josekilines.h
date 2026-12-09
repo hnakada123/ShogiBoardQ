@@ -33,9 +33,6 @@ struct ExpandResult {
     int moveCount = 0;                               ///< 展開した手の数（手順どうしで重なる手は1つと数える）
     int transpositions = 0;                          ///< 別の手順で同じ局面に着いたので止めた数
     bool truncated = false;                          ///< 手の数の上限に達して止めた
-
-    /// 各葉までの手順列へ展開する（検査・テスト用）
-    QList<RecordLine> toLines() const;
 };
 
 /**

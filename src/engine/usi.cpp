@@ -159,11 +159,6 @@ bool Usi::startConsideration(const UsiPosition& position, int byoyomiMilliSec, i
     return m_session->search(request);
 }
 
-void Usi::sendSetOptionCommand(const QString& name, const QString& value)
-{
-    m_session->sendSetOption(name, value);
-}
-
 void Usi::sendConsoleCommand(const QString& command)
 {
     m_session->sendConsoleCommand(command);

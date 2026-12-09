@@ -401,13 +401,11 @@ private slots:
         options.position = *UsiPosition::parse(QStringLiteral("position sfen 7k1/9/9/9/9/9/9/9/K8 b RS 1"));
         options.byoyomiMs = 100;
         QSignalSpy messages(&h.session, &AnalysisSession::messageRequested);
-        QSignalSpy ended(&h.session, &AnalysisSession::tsumeSearchModeEnded);
         QVERIFY(h.session.start(options));
         const int limitMs = 100 + UsiSearchRequest::kMateStopMarginMs + UsiSearchRequest::kStopReplyMs;
         QTRY_VERIFY_WITH_TIMEOUT(messages.count() == 1, limitMs + 4000);
         qunsetenv("SBQ_MATCH_IGNORE_MATE");
         QVERIFY(messages.last().at(1).toString().contains(QStringLiteral("応答")));
-        QCOMPARE(ended.count(), 1);
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::Idle);
     }
 
@@ -439,12 +437,10 @@ private slots:
         options.position = position;
         options.byoyomiMs = 60000;
         QSignalSpy messages(&h.session, &AnalysisSession::messageRequested);
-        QSignalSpy ended(&h.session, &AnalysisSession::tsumeSearchModeEnded);
         QVERIFY(h.session.start(options));
         QVERIFY(h.session.isTsumeSearching());
         QTRY_VERIFY_WITH_TIMEOUT(messages.count() == 1, 5000);
         QVERIFY(messages.last().at(1).toString().contains(QStringLiteral("判定できません")));
-        QCOMPARE(ended.count(), 1);
         QCOMPARE(h.activity.activity(), AppActivityState::Activity::Idle);
         // 詰み探索を終えるとエンジンの枠を空ける
         QVERIFY(!h.session.engine());

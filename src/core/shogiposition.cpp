@@ -383,16 +383,6 @@ int Position::countOnBoard(Piece piece) const
     return count;
 }
 
-BoardSquare Position::kingSquare(Turn side) const
-{
-    const Piece king = makePiece(side, PieceKind::King);
-    for (int i = 0; i < kSquareCount; ++i) {
-        if (m_squares[static_cast<size_t>(i)] == king)
-            return BoardSquare{(i % kFiles) + 1, (i / kFiles) + 1};
-    }
-    return {};
-}
-
 bool Position::hasPawnOnFile(Turn side, int file, int exceptRank) const
 {
     if (file < 1 || file > kFiles) return false;

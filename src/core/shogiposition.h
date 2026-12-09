@@ -95,8 +95,6 @@ public:
     const std::array<Piece, kSquareCount>& squares() const { return m_squares; }
     /// 盤上の駒を数える
     int countOnBoard(Piece piece) const;
-    /// 盤上の指定側の玉のマス（なければ無効なマス）
-    BoardSquare kingSquare(Turn side) const;
     /// 指定筋（1〜9）に指定側の生歩があるか（exceptRank > 0 の段は除外）
     bool hasPawnOnFile(Turn side, int file, int exceptRank = 0) const;
 

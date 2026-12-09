@@ -39,7 +39,7 @@ public:
         connect(&m_poll, &QTimer::timeout, this, &ShutdownScenario::poll);
         connect(&m_dialogs, &QTimer::timeout, this, &ShutdownScenario::handleDialogs);
         for (auto* model : window.findChildren<EngineStatusModel*>())
-            connect(model, &EngineStatusModel::logLineAppended, this, &ShutdownScenario::logLine);
+            connect(model, &EngineStatusModel::logLinesAppended, this, &ShutdownScenario::logLines);
         m_elapsed.start();
         m_poll.start(20);
         m_dialogs.start(10);
@@ -97,6 +97,10 @@ private:
     }
 
 private slots:
+    void logLines(const QStringList& lines)
+    {
+        for (const QString& line : lines) logLine(line);
+    }
     void logLine(const QString& line)
     {
         qInfo().noquote() << "USI" << line;

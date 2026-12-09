@@ -36,9 +36,6 @@ public:
     /// 既定スレッド数（論理スレッドの半分を [1, 4] に収める）
     static int defaultThreadCount();
 
-    /// アプリ全体で共有する常駐並列プールを取得する（TsumeComputeScheduler 経由で単一管理）
-    static std::shared_ptr<TsumeParallelProofSearch> acquireSharedPool();
-
     explicit TsumeParallelProofSearch(int threads = defaultThreadCount());
     ~TsumeParallelProofSearch();
     TsumeParallelProofSearch(const TsumeParallelProofSearch&) = delete;

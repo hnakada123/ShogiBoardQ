@@ -16,7 +16,7 @@
  *
  * - 情報欄: エンジン名（engineNameChanged）と、探索状況・予想手（statusChanged）。探索状況は数値で持ち、
  *   書式は表示する側（EngineInfoWidget）が決める
- * - 通信ログ: 行を溜めずに logLineAppended で知らせる（UsiLogPanel が表示する）
+ * - 通信ログ: 行を溜めずに logLinesAppended で知らせる（UsiLogPanel が表示する）
  */
 class EngineStatusModel : public QObject
 {
@@ -32,15 +32,11 @@ public:
     QString predictedMove() const { return m_predictedMove; }
 
     void setEngineName(const QString& engineName);
-    /// info 1行の探索状況を重ねる（含まれなかった項目は前の値を残す）
-    void updateStatus(const EngineSearchStatus& status);
     /// info の探索状況を 40ms 間隔でまとめて反映する
     void enqueueStatusUpdate(const EngineSearchStatus& status);
     /// 探索状況を置き換える
     void setStatus(const EngineSearchStatus& status);
     void setPredictedMove(const QString& move);
-    /// 通信ログの行を即時知らせる
-    void appendLogLine(const QString& line);
     /// 通信ログの行を 40ms 間隔でまとめて知らせる
     void enqueueLogLine(const QString& line);
     /// キューに溜まった探索状況・通信ログを即時反映する
@@ -54,8 +50,6 @@ signals:
     void engineNameChanged();
     /// 探索状況・予想手が変わった
     void statusChanged();
-    /// 通信ログの行が届いた（単一行・即時通知 → UsiLogPanel）
-    void logLineAppended(const QString& line);
     /// 通信ログの複数行がバッチで届いた（→ UsiLogPanel）
     void logLinesAppended(const QStringList& lines);
 

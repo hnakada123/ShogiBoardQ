@@ -82,7 +82,6 @@ public:
     CommentController* commentController() const { return m_commentController.get(); }
     KifuLoader* kifuLoader() const { return m_kifuLoader.get(); }
     KifuFileController* kifuFileController() const { return m_kifuFileController.get(); }
-    KifuClipboardController* kifuClipboard() const { return m_kifuClipboard.get(); }
 
 private:
     // パネル（QMainWindow / ドックが所有）

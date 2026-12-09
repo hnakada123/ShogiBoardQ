@@ -44,7 +44,6 @@ struct ParamSpec {
     ParamSpec& require() { required = true; return *this; }
     ParamSpec& withDefault(const QJsonValue& value) { defaultValue = value; return *this; }
     ParamSpec& range(qint64 low, qint64 high) { minimum = low; maximum = high; return *this; }
-    ParamSpec& atLeast(qint64 low) { minimum = low; return *this; }
     ParamSpec& atMost(qint64 high) { maximum = high; return *this; }
     ParamSpec& length(qint64 low, qint64 high) { minimum = low; maximum = high; return *this; }
     ParamSpec& value(const QString& cliValueName) { valueName = cliValueName; return *this; }

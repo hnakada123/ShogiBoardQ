@@ -360,7 +360,7 @@ private slots:
         QElapsedTimer elapsed;
         elapsed.start();
         engine.startEngine(QStringLiteral(MOCK_USI_EXECUTABLE), engineName);
-        engine.sendSetOptionCommand(QStringLiteral("ReplyDelay"), QStringLiteral("250"));
+        engine.session()->sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("250"));
         FixedTimeSource matchTime(TestTime::byoyomiTiming(5000, 300000, 0));
         engine.setMatchTimeSource(&matchTime);
         engine.requestMatchMove(*UsiPosition::parse(u"position startpos moves 7g7f"));
@@ -440,7 +440,7 @@ private slots:
         QSignalSpy moves(&engine, &Usi::matchMoveReady);
         engine.startEngine(QStringLiteral(MOCK_USI_EXECUTABLE), engineName);
         QTRY_COMPARE(ready.size(), 1);
-        engine.sendSetOptionCommand(QStringLiteral("ReplyDelay"), QStringLiteral("300"));
+        engine.session()->sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("300"));
         FixedTimeSource matchTime(TestTime::byoyomiTiming(5000, 300000, 0));
         engine.setMatchTimeSource(&matchTime);
         engine.requestMatchMove(*UsiPosition::parse(u"position startpos moves 7g7f"));
@@ -560,7 +560,7 @@ private slots:
         QTRY_COMPARE(ponderingMoves.size(), 1);
         QVERIFY(pondering->isSearching());
         QVERIFY(pondering->isPondering());
-        thinking->sendSetOptionCommand(QStringLiteral("ReplyDelay"), QStringLiteral("300"));
+        thinking->session()->sendSetOption(QStringLiteral("ReplyDelay"), QStringLiteral("300"));
         thinking->requestMatchMove(position);
         QTest::qWait(30);
         const auto existing = qApp->findChildren<QProcess*>();

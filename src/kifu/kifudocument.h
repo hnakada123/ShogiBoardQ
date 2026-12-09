@@ -119,8 +119,6 @@ signals:
     void headerEdited();
     /// 対局情報に自動で値を書いた（終了日時など。未保存に数えない）
     void headerValueSet(const QString& key, const QString& value);
-    /// 保存した・ファイルから読み込んだ
-    void saved();
     /// 対局者が変わった（対局の開始・棋譜の置き換え）
     void playersChanged();
     /// ノードのコメントが変わった

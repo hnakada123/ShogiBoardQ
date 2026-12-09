@@ -132,15 +132,6 @@ QStringList TsumeLocalSolver::extractPv(const shogi::Position& start, shogi::Col
     return pv.size() == plies ? pv : QStringList{};
 }
 
-TsumeLocalSolver::ScreenVerdict TsumeLocalSolver::screenOnce(
-    const QString& sfen, int targetMoves, const ScreenLimits& limits, const std::atomic_bool& stop)
-{
-    // 外部エンジンでの検証と並行するため、候補選別は最大 2 本に制限する
-    const TsumeThreadBudget budget(2);
-    TsumeLocalSolver solver;
-    return solver.screenForTarget(sfen, targetMoves, limits, stop, budget.threads());
-}
-
 TsumeLocalSolver::ScreenBatch TsumeLocalSolver::screenBatch(
     const std::function<QString()>& nextSfen, int targetMoves, int count, int maxGenerated,
     const ScreenLimits& limits, const CancelFlag& cancelFlag)

@@ -73,10 +73,6 @@ struct ParsedContents {
     qsizetype unreadLines = 0;
 };
 
-enum class LineKind { Skipped, Position, Invalid };
-
-/// 1行を読む。読めた行なら Position を返して *line に書く
-LineKind parseLine(const QString& text, int lineNumber, Line* line);
 /// テキスト全体を読む（QStringView による 1 パス行走査）
 Contents parse(const QString& text);
 /// テキスト全体を 1 パスで読み、検証済み Position を保持した結果を返す。

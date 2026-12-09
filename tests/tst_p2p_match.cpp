@@ -494,7 +494,7 @@ private slots:
         QCOMPARE(a.agreement()->rulesHash, expected.hash());
         QCOMPARE(a.gameId(), h.gameId());
         // 双方人間の対局の開始合意は、版 1 と同じ rulesHash
-        QCOMPARE(expected.hash() == Rules::v1Hash(), !applicantEngine && !hostEngine);
+        QCOMPARE(expected.hash() == RulesTerms{}.hash(), !applicantEngine && !hostEngine);
 
         // 対局して、証跡に同じ種別が残る
         pair.host.negotiation->confirm();
@@ -528,7 +528,7 @@ private slots:
             QCOMPARE(pair.host.negotiation->stage(), Negotiation::Stage::Confirming);
             QCOMPARE(pair.applicant.negotiation->stage(), Negotiation::Stage::Confirming);
             QVERIFY(!pair.host.negotiation->opponent()->supportsPlayerKinds);
-            QCOMPARE(pair.host.negotiation->agreement()->rulesHash, Rules::v1Hash());
+            QCOMPARE(pair.host.negotiation->agreement()->rulesHash, RulesTerms{}.hash());
         }
         {
             // 募集側が版 1 だけ
@@ -538,7 +538,7 @@ private slots:
             pair.pump();
             QCOMPARE(pair.applicant.negotiation->stage(), Negotiation::Stage::Confirming);
             QVERIFY(!pair.applicant.negotiation->opponent()->supportsPlayerKinds);
-            QCOMPARE(pair.applicant.negotiation->agreement()->rulesHash, Rules::v1Hash());
+            QCOMPARE(pair.applicant.negotiation->agreement()->rulesHash, RulesTerms{}.hash());
         }
         {
             // エンジンで指す募集側は、版 1 だけの申込側を、自分の HELLO を返さずに断る（UNSUPPORTED_VERSION）

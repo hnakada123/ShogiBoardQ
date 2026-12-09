@@ -296,7 +296,6 @@ set(SRC_CORE
     src/core/shogiboard.h
     src/core/shogiclock.cpp
     src/core/shogiclock.h
-    src/core/shogimove.cpp
     src/core/shogimove.h
     src/core/shoginotation.h
     src/core/shogiposition.cpp

@@ -191,8 +191,10 @@ private slots:
         EngineStatusModel first;
         EngineStatusModel second;
         panel.setModels(&first, &second);
-        first.appendLogLine(QStringLiteral("▶ E1: position startpos moves 7g7f"));
-        second.appendLogLine(QStringLiteral("◀ E2: info string <test> & ready"));
+        first.enqueueLogLine(QStringLiteral("▶ E1: position startpos moves 7g7f"));
+        first.flushPending();
+        second.enqueueLogLine(QStringLiteral("◀ E2: info string <test> & ready"));
+        second.flushPending();
         const QString expected = QStringLiteral("▶ E1: position startpos moves 7g7f\n"
                                                 "◀ E2: info string <test> & ready");
         QCOMPARE(view->toPlainText(), expected);
@@ -204,15 +206,18 @@ private slots:
         QVERIFY(!copy->isEnabled());
         QVERIFY(!clear->isEnabled());
         // 表示の消去後もエンジンからの追記が継続する。
-        first.appendLogLine(QStringLiteral("◀ E1: readyok"));
+        first.enqueueLogLine(QStringLiteral("◀ E1: readyok"));
+        first.flushPending();
         QCOMPARE(view->toPlainText(), QStringLiteral("◀ E1: readyok"));
 
         // 長い行は先頭だけを表示する（行数の上限だけではメモリを使い切る）
         clear->trigger();
-        first.appendLogLine(QString(20000, QLatin1Char('x')));
+        first.enqueueLogLine(QString(20000, QLatin1Char('x')));
+        first.flushPending();
         QVERIFY(view->toPlainText().size() < 4200);
         // 文字数の合計でも古い行から捨てる
-        for (int i = 0; i < 1000; ++i) first.appendLogLine(QString(4000, QLatin1Char('y')));
+        for (int i = 0; i < 1000; ++i) first.enqueueLogLine(QString(4000, QLatin1Char('y')));
+        first.flushPending();
         QVERIFY(view->toPlainText().size() <= 1000000);
         QVERIFY(view->toPlainText().endsWith(QLatin1Char('y')));
     }

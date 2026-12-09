@@ -50,7 +50,6 @@ public:
             return *this;
         }
 
-        int extraThreads() const noexcept { return m_extra; }
         int totalThreads() const noexcept { return 1 + m_extra; }
 
         void release() noexcept
@@ -113,12 +112,6 @@ public:
 
     /// 共有の常駐並列 df-pn プール
     std::shared_ptr<TsumeParallelProofSearch> proofPool() const { return m_proofPool; }
-
-    /// 並列 df-pn 探索を実行する（スレッド予算協調＋再利用フォールバック付き）
-    TsumeProofNumberSearch::Result runProofSearch(const shogi::Position& position, shogi::Color attacker,
-                                                  int maxPlies, int timeLimitMs, bool wantLine,
-                                                  const std::atomic_bool& stop,
-                                                  const std::atomic_bool* alsoStop = nullptr);
 
     /// 取得済み proofPool 上でスレッド予算と協調しながら並列 df-pn を実行する（ワーカースレッド安全）
     static TsumeProofNumberSearch::Result runProofOn(TsumeParallelProofSearch& pool,

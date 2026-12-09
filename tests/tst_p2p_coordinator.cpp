@@ -598,7 +598,7 @@ private slots:
         a.whiteSessionKey = Crypto::randomBytes(32);
         a.blackPeerIdHash = Cbor::sha256("x");
         a.whitePeerIdHash = Cbor::sha256("y");
-        a.rulesHash = Rules::v1Hash();
+        a.rulesHash = RulesTerms{}.hash();
         a.timeControlHash = TimeControlTerms{}.hash();
         a.networkPolicyHash = NetworkPolicy::v1().hash();
         a.startBefore = 1;

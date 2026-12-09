@@ -352,14 +352,4 @@ int LegalCore::countLegalMoves(const EnginePosition& pos, Turn side)
     return legalCount;
 }
 
-bool LegalCore::hasAnyLegalMove(const EnginePosition& pos, Turn side)
-{
-    bool found = false;
-    forEachLegalMove(pos, side, [&found](const Move&) {
-        found = true;
-        return false;
-    });
-    return found;
-}
-
 } // namespace fmv

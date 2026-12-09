@@ -63,11 +63,6 @@ inline std::int16_t readI16Le(const unsigned char *p) noexcept
     return qFromLittleEndian<qint16>(p);
 }
 
-inline std::uint32_t readU32Le(const unsigned char *p) noexcept
-{
-    return qFromLittleEndian<quint32>(p);
-}
-
 inline std::int32_t readI32Le(const unsigned char *p) noexcept
 {
     return qFromLittleEndian<qint32>(p);
@@ -89,13 +84,6 @@ inline void appendI16Le(QByteArray &out, std::int16_t value)
 {
     char buf[2];
     qToLittleEndian<qint16>(value, buf);
-    out.append(buf, sizeof(buf));
-}
-
-inline void appendU32Le(QByteArray &out, std::uint32_t value)
-{
-    char buf[4];
-    qToLittleEndian<quint32>(value, buf);
     out.append(buf, sizeof(buf));
 }
 

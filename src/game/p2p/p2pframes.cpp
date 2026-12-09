@@ -65,11 +65,6 @@ std::optional<Frame> readEnvelope(QByteArrayView bytes, QString* error)
 
 } // namespace
 
-bool Frame::isWellFormedEnvelope(QByteArrayView bytes)
-{
-    return readEnvelope(bytes, nullptr).has_value();
-}
-
 std::optional<Frame> Frame::decode(QByteArrayView bytes, QString* error)
 {
     std::optional<Frame> frame = readEnvelope(bytes, error);

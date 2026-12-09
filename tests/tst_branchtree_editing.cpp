@@ -371,7 +371,7 @@ private slots:
     }
 
     // 定跡の展開: 手順をまとめて変化として足す。同じ手はたどるだけで、表示中の手は変えない。対局中は足さない
-    void controller_addsVariationLines()
+    void controller_addsVariationSubtree()
     {
         KifuBranchTree tree;
         tree.setRootSfen(kHirateSfen);
@@ -387,11 +387,19 @@ private slots:
             for (const QString& move : moves) builder.addMove(*UsiMove::parse(move));
             return builder.take();
         };
-        const QList<RecordLine> lines{lineOf({"7g7f", "3c3d"}), lineOf({"7g7f", "8c8d"}), lineOf({"2g2f"})};
+        const RecordLine l1 = lineOf({"7g7f", "3c3d"});
+        const RecordLine l2 = lineOf({"7g7f", "8c8d"});
+        const RecordLine l3 = lineOf({"2g2f"});
+        const QList<KifuBranchTree::SubtreeEntry> subtree{
+            {-1, l1.entries.at(0)},
+            {0,  l1.entries.at(1)},
+            {0,  l2.entries.at(1)},
+            {-1, l3.entries.at(0)},
+        };
         BranchTreeView view;
         view.setTree(&tree);
         const int rebuildsBefore = view.rebuildCount();
-        QCOMPARE(h.controller.addVariationLines(tree.root(), lines), 3);
+        QCOMPARE(h.controller.addVariationSubtree(tree.root(), subtree), 3);
         // 複数分岐を一括追加しても BranchTreeView の再描画は1回だけ
         QCOMPARE(view.rebuildCount(), rebuildsBefore + 1);
         QCOMPARE(tree.root()->childCount(), 2);
@@ -399,11 +407,11 @@ private slots:
         QCOMPARE(h.state.currentNode(), current);
         QVERIFY(h.document.isModified());
         // もう一度足しても増えない
-        QCOMPARE(h.controller.addVariationLines(tree.root(), lines), 0);
+        QCOMPARE(h.controller.addVariationSubtree(tree.root(), subtree), 0);
         QCOMPARE(view.rebuildCount(), rebuildsBefore + 1);
 
         h.live.startFromRoot();
-        QCOMPARE(h.controller.addVariationLines(tree.root(), {lineOf({"5g5f"})}), 0);
+        QCOMPARE(h.controller.addVariationSubtree(tree.root(), {{-1, lineOf({"5g5f"}).entries.at(0)}}), 0);
         h.live.discard();
     }
 

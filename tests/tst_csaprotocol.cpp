@@ -173,18 +173,18 @@ private slots:
     void csaProtocolSession_invalidConnectWhileLogoutPendingPreservesSession()
     {
         CsaProtocolSession s = makeLoggedInSession();
-        (void)s.requestLogout();
-        QVERIFY(s.isLogoutPending());
+        QVERIFY(!s.requestLogout().empty());
 
         const auto badPort = s.requestConnect(QStringLiteral("127.0.0.1"), -1, false, true);
         QCOMPARE(countEffects<CsaProtocolSession::AbortTransport>(badPort), 0);
         QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(badPort) != nullptr);
-        QVERIFY(s.isLogoutPending());
+        QVERIFY(s.requestLogout().empty());
 
         const auto noTls = s.requestConnect(QStringLiteral("127.0.0.1"), 4081, true, false);
         QCOMPARE(countEffects<CsaProtocolSession::AbortTransport>(noTls), 0);
         QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(noTls) != nullptr);
-        QVERIFY(s.isLogoutPending());
+        const auto done = s.onLineReceived(QStringLiteral("LOGOUT:completed"));
+        QCOMPARE(countEffects<CsaProtocolSession::LogoutCompleted>(done), 1);
     }
 
     /// TLS 未暗号化での login 拒否時に Disconnected 遷移が必ず発行される
@@ -779,17 +779,6 @@ private slots:
         QCOMPARE(spyError.count(), 0);
     }
 
-    void csaClient_logoutWhenDisconnected()
-    {
-        // Disconnected 状態で logout → 何も起きない（静かに無視）
-        CsaClient client;
-        QSignalSpy spyError(&client, &CsaClient::errorOccurred);
-
-        client.logout();
-
-        QCOMPARE(spyError.count(), 0);
-    }
-
     void csaClient_disconnectFromServerWhenAlreadyDisconnected()
     {
         // Disconnected 状態で disconnectFromServer → 安全に無視される
@@ -1138,7 +1127,6 @@ private slots:
         QCOMPARE(ended1->consumedTimeMs, 4000);
         QCOMPARE(session.state(), CsaProtocolSession::State::GameOver);
         QVERIFY(!session.awaitingMoveConfirmation());
-        QVERIFY(CsaProtocolSession::isWaitingState(session.state()));
 
         int summaryCount = 0;
         for (const char* line : {"BEGIN Game_Summary", "Game_ID:second", "Name+:A", "Name-:B",

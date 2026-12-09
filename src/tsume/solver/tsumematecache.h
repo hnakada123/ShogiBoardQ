@@ -10,7 +10,6 @@
 #include <QString>
 
 #include <cstddef>
-#include <map>
 #include <string>
 #include <string_view>
 
@@ -60,11 +59,6 @@ public:
     bool empty() const { return m_cache.empty(); }
     bool isFull() const { return m_cache.isFull(); }
     void clear() { m_cache.clear(); }
-
-    /// 既存の std::map キャッシュから取り込む（Unknown は無視、キーは正規化）
-    void importFromMap(const std::map<std::string, Entry>& entries);
-    /// 確定済みキャッシュを std::map として書き出す（互換 API 用）
-    std::map<std::string, Entry> exportToMap() const;
 
     /// チェックポイント JSON 配列へ書き出し／読み込み
     QJsonArray toJson() const;

@@ -31,10 +31,6 @@ public:
     /// SFEN局面で守方（後手）玉に王手がかかっているか（攻方玉がなくても判定できる）
     static bool isDefenderKingInCheck(const QString& sfen);
 
-    /// count 個の候補局面を生成する（cancelFlag が立てられた時点で中断し、生成済み分だけ返す）
-    /// 局面生成はエンジン探索に比べ十分軽いため逐次で行う。呼び出し側がワーカースレッドで実行する想定
-    static QStringList generateBatch(const Settings& settings, int count, const CancelFlag& cancelFlag);
-
 private:
     Settings m_settings;
 

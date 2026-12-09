@@ -75,7 +75,6 @@ signals:
     /// 検討の表の候補手が古くなった（局面・候補手の数を変えた。表を消す）
     void considerationResultsCleared();
     void considerationModeEnded();
-    void tsumeSearchModeEnded();
     /// 検討の探索が終わり、次の局面を待っている（経過時間の表示を止める）
     void considerationWaitingStarted();
     /// 枠 E1・E2 のエンジン名が変わった（検討・詰み探索は E1 だけ使う。エンジン名の表示を合わせる）

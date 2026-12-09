@@ -144,9 +144,7 @@ signals:
     void busyChanged(bool busy);
     void readOnlyChanged(bool readOnly);
     void recentFilesChanged();
-    void loaded(const QString &filePath);
     void loadFailed(const QString &errorMessage);
-    void saved(const QString &filePath);
     void saveFailed(const QString &errorMessage);
     void deferredLoadChanged();
     void contentChanged();

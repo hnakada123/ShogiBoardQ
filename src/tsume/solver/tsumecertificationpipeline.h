@@ -16,7 +16,6 @@
 #include <QStringList>
 
 #include <algorithm>
-#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -227,8 +226,6 @@ public:
     void attachSharedCache(TsumeMateCache* cache);
     /// 外部の再利用可能な TsumeLocalSolver を非所有注入する（未注入時は遅延生成）
     void attachLocalSolver(TsumeLocalSolver* solver);
-    void seedVerifiedCache(const std::map<std::string, TsumeMateCache::Entry>& entries);
-    const TsumeMateCache& verifiedCache() const { return activeCache(); }
 
     /// 次のステップを明示的なバリアントで返す（MateQuery / YieldSlice / Finished）
     StepResult step();
@@ -257,13 +254,11 @@ public:
     int verificationQueries() const { return m_verification ? m_verification->queries() : 0; }
 
     static QString stageName(Stage stage);
-    static QString rejectionReasonName(RejectionReason reason);
 
 private:
     TsumeCertificationPipeline();
 
     TsumeMateCache& activeCache() { return m_sharedCache ? *m_sharedCache : m_ownedCache; }
-    const TsumeMateCache& activeCache() const { return m_sharedCache ? *m_sharedCache : m_ownedCache; }
     TsumeLocalSolver& localSolver();
 
     bool budgetExhausted() const;

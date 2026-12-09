@@ -46,8 +46,6 @@ bool isSbkSuffix(const QString &filePath);
 bool isBinSuffix(const QString &filePath);
 /// 定跡ファイルの拡張子（.db / .ybb / .sbk / .bin。大文字小文字を区別しない）のファイルか
 bool hasBookSuffix(const QString &filePath);
-/// 定跡ファイルの拡張子が無ければ .db を付ける（空なら空のまま）
-QString withBookSuffix(const QString &filePath);
 /// 保存ダイアログで選んだパスに拡張子が無ければ、選んだ絞り込みに応じて .db / .ybb / .sbk を付ける
 QString pathForSaving(const QString &filePath, const QString &selectedFilter);
 /// 定跡ファイルを開くダイアログの絞り込み（定跡ファイル .db/.ybb/.sbk/.bin・個別形式・すべてのファイル）
@@ -113,7 +111,6 @@ public:
         quint32 encodeMoveBytes(QByteArrayView text);
         quint32 storeComment(const QString &comment);
         void appendCommentLine(quint32 &commentIndex, const QString &text);
-        bool hasPositionKey(const QByteArray &key) const;
 
         /// 新規局面としてそのまま登録する（重複キーは false）
         bool insertUniquePosition(QByteArray key, int ply, MoveList moves);

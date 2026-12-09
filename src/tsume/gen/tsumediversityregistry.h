@@ -20,7 +20,6 @@ public:
     void clear();
 
     bool containsSfen(const QString& sfen) const { return m_seenSfens.contains(sfen); }
-    void markSfen(const QString& sfen);
 
     /// ExonIndex::splice* へ外部既出集合として渡すための参照
     QSet<QString>& seenSfens() { return m_seenSfens; }

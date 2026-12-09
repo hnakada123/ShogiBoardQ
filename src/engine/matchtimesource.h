@@ -44,7 +44,6 @@ class FixedTimeSource final : public MatchTimeSource
 public:
     /// timing の手番（sideToMove）は使わず、思考する側にする
     explicit FixedTimeSource(const UsiGoTimeInput& timing = {}) : m_timing(timing) {}
-    void setTiming(const UsiGoTimeInput& timing) { m_timing = timing; }
 
     MatchSearchTiming snapshot(Turn side, bool pondering) const override;
 

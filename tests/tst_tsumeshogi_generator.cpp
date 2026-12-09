@@ -161,8 +161,6 @@ private slots:
     void isDefenderKingInCheck_blockedByPawn();
     void isDefenderKingInCheck_promotedPawn();
     void isDefenderKingInCheck_noAttacker();
-    void generateBatch_returnsRequestedCount();
-    void generateBatch_cancellation();
     void generate_multipleCalls_produceDifferentResults();
 };
 
@@ -423,40 +421,6 @@ void TestTsumeshogiGenerator::isDefenderKingInCheck_noAttacker()
         QStringLiteral("4k4/9/9/9/9/9/9/9/9 b - 1")));
     // 不正なSFEN（段数不足）は王手なし扱い
     QVERIFY(!TsumeshogiPositionGenerator::isDefenderKingInCheck(QStringLiteral("4k4/9 b - 1")));
-}
-
-void TestTsumeshogiGenerator::generateBatch_returnsRequestedCount()
-{
-    TsumeshogiPositionGenerator::Settings settings;
-    settings.maxAttackPieces = 4;
-    settings.maxDefendPieces = 1;
-
-    auto cancelFlag = makeCancelFlag();
-    const int count = 10;
-
-    const QStringList results = TsumeshogiPositionGenerator::generateBatch(settings, count, cancelFlag);
-    QCOMPARE(results.size(), count);
-
-    // 全結果が有効なSFEN形式であることを確認
-    for (const QString& sfen : std::as_const(results)) {
-        QVERIFY2(isValidSfenFormat(sfen), qPrintable(QStringLiteral("Invalid SFEN in batch: %1").arg(sfen)));
-    }
-}
-
-void TestTsumeshogiGenerator::generateBatch_cancellation()
-{
-    TsumeshogiPositionGenerator::Settings settings;
-    settings.maxAttackPieces = 4;
-    settings.maxDefendPieces = 1;
-
-    auto cancelFlag = makeCancelFlag();
-    // 即座にキャンセル
-    cancelFlag->store(true);
-
-    const QStringList results = TsumeshogiPositionGenerator::generateBatch(settings, 100, cancelFlag);
-    // キャンセルにより全数未満になる（0も許容）
-    QVERIFY2(results.size() < 100,
-             qPrintable(QStringLiteral("Expected fewer than 100 results after cancel, got %1").arg(results.size())));
 }
 
 void TestTsumeshogiGenerator::generate_multipleCalls_produceDifferentResults()

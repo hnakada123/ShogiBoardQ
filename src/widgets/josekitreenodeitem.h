@@ -63,7 +63,6 @@ public:
 
     /// 選択中のノードとして目立たせるか
     void setSelectedNode(bool selected);
-    bool isSelectedNode() const { return m_selected; }
 
     /// 合流関係（ホバー中の合流ノードおよびその合流元）を強調するか
     void setTranspositionHighlight(bool highlighted);

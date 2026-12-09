@@ -8,7 +8,7 @@
 #include <QString>
 
 /**
- * @brief 設定キーの変更と全設定リセットを通知するシングルトン
+ * @brief 設定キーの変更を通知するシングルトン
  *
  * 同じ設定キーを共有する複数ウィジェット（例: CSA 通信ログのドックと待機ダイアログ）が、
  * 静的生ポインタリストを使わず Qt シグナル/スロットで疎結合に同期するために使用する。
@@ -21,11 +21,9 @@ public:
     static SettingsNotifier& instance();
 
     void notifySettingChanged(const QString& key);
-    void notifyAllSettingsReset();
 
 signals:
     void settingChanged(const QString& key);
-    void allSettingsReset();
 
 private:
     SettingsNotifier() = default;

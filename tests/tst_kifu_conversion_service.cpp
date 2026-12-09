@@ -658,13 +658,13 @@ private slots:
         QTest::newRow("sfen") << Format::Sfen << false;
     }
 
-    /// 変化を書けるかの表（KifuExport::writesVariations）は、書き出しが実際に変化を書くかと合う。
+    /// 変化を書けるかの表（KifuExport::capabilities）は、書き出しが実際に変化を書くかと合う。
     /// MCP の convert_kifu の要約はこの結果（variations_dropped）で「本譜だけ」と出す
     void variationsAreDroppedOnlyByFormatsThatCannotHoldThem()
     {
         QFETCH(Format, output);
         QFETCH(bool, writesVariations);
-        QCOMPARE(KifuExport::writesVariations(output), writesVariations);
+        QCOMPARE(KifuExport::capabilities(output).variations, writesVariations);
 
         const auto result = convertFile(QStringLiteral("test_branch.kif"), output);
         QVERIFY2(result.ok, qPrintable(result.failure.message));

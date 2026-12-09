@@ -86,7 +86,6 @@ public:
     EvaluationChartWidget* evalChart() const;
     AnalysisResultsPanel* analysisResults() const;
     AnalysisSession* analysisSession() const { return m_analysisSession.get(); }
-    KifuAnalysisSession* kifuAnalysisSession() const { return m_kifuAnalysisSession.get(); }
     EngineDisplayPresenter* engineDisplay() const { return m_engineDisplay.get(); }
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }

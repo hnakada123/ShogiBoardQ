@@ -96,11 +96,6 @@ void CsaClient::login(const QString& username, const QString& password)
     applyEffects(m_session.requestLogin(username, password, m_transport->isEncrypted()));
 }
 
-void CsaClient::logout()
-{
-    applyEffects(m_session.requestLogout());
-}
-
 void CsaClient::agree(const QString& gameId)
 {
     applyEffects(m_session.requestAgree(gameId));

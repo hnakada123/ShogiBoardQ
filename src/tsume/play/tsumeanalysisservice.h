@@ -164,7 +164,6 @@ public:
 
     QString enginePath() const { return m_enginePath; }
     QString engineKey() const { return m_engineKey; }
-    bool hasPendingWork() const { return m_active.has_value() || !m_queue.isEmpty(); }
 
 private slots:
     void onClientReady();

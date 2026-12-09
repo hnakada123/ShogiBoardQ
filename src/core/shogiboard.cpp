@@ -88,8 +88,3 @@ QMap<Piece, int> ShogiBoard::pieceBox() const
 {
     return m_position.pieceBox();
 }
-
-int ShogiBoard::pieceBoxCount(Piece piece) const
-{
-    return pieceBox().value(toBlack(demote(piece)), 0);
-}

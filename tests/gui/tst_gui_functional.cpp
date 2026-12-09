@@ -614,14 +614,16 @@ private slots:
         first.setEngineName(QStringLiteral("Hayanagi 1.5.0"));
         second.setEngineName(QStringLiteral("Engine 2"));
         panel->setModels(&first, &second);
-        first.appendLogLine(QStringLiteral("▶ E1: position startpos moves 7g7f 3c3d 2g2f 8c8d"));
-        first.appendLogLine(QStringLiteral("▶ E1: go btime 278000 wtime 280000 byoyomi 3000"));
+        first.enqueueLogLine(QStringLiteral("▶ E1: position startpos moves 7g7f 3c3d 2g2f 8c8d"));
+        first.enqueueLogLine(QStringLiteral("▶ E1: go btime 278000 wtime 280000 byoyomi 3000"));
         for (int i = 1; i <= 9; ++i) {
-            first.appendLogLine(QStringLiteral("◀ E1: info depth %1 seldepth %2 score cp -16 nodes %3 time %4 nps 313918 hashfull 45 pv 2h5h 3a4b 2g2f 8c8d 7g7f")
+            first.enqueueLogLine(QStringLiteral("◀ E1: info depth %1 seldepth %2 score cp -16 nodes %3 time %4 nps 313918 hashfull 45 pv 2h5h 3a4b 2g2f 8c8d 7g7f")
                 .arg(i).arg(i + 3).arg(i * 35801).arg(i * 100));
         }
-        first.appendLogLine(QStringLiteral("◀ E1: bestmove 2h5h"));
-        second.appendLogLine(QStringLiteral("◀ E2: readyok"));
+        first.enqueueLogLine(QStringLiteral("◀ E1: bestmove 2h5h"));
+        first.flushPending();
+        second.enqueueLogLine(QStringLiteral("◀ E2: readyok"));
+        second.flushPending();
         QTest::qWait(50);
         auto* view = dock->findChild<QPlainTextEdit*>("usiLogView");
         auto* input = dock->findChild<QLineEdit*>("usiCommandInput");
@@ -1827,7 +1829,7 @@ private slots:
         startPositionEdit(); QVERIFY(board()->positionEditMode());
         click("actionReturnAllPiecesToStand"); QCOMPARE(boardSfen(), QString("9/9/9/9/9/9/9/9/9"));
         QCOMPARE(board()->board()->position().handsSfen(), QStringLiteral("-"));
-        QCOMPARE(board()->board()->pieceBoxCount(Piece::BlackKing), 2);
+        QCOMPARE(board()->board()->pieceBox().value(Piece::BlackKing, 0), 2);
         click("actionSetTsumePosition"); QVERIFY(boardSfen().contains('k'));
         click("actionSetHiratePosition"); QCOMPARE(boardSfen(), initial);
         auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
@@ -2067,7 +2069,7 @@ private slots:
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(12, type));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, rank));
                 QCOMPARE(model->pieceStandCount(piece), 1);
-                QCOMPARE(model->pieceBoxCount(piece), originalBox.value(toBlack(piece)) - 1);
+                QCOMPARE(model->pieceBox().value(toBlack(demote(piece)), 0), originalBox.value(toBlack(piece)) - 1);
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, rank));
                 QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, 5));
                 QCOMPARE(model->pieceAt({5, 5}), piece);
@@ -2109,7 +2111,7 @@ private slots:
         editMove({12, 8}, {5, 5});
         QCOMPARE(boardSfen(), initial);
         click("actionReturnAllPiecesToStand");
-        QCOMPARE(model->pieceBoxCount(Piece::BlackKing), 2);
+        QCOMPARE(model->pieceBox().value(Piece::BlackKing, 0), 2);
         QCOMPARE(model->position().handsSfen(), QStringLiteral("-"));
         // 王を2枚とも先手向きで取り出し、右クリックで片方を後手の玉にする。
         editMove({12, 8}, {5, 1});
@@ -2121,7 +2123,7 @@ private slots:
         editMove({12, 8}, {5, 5});
         QCOMPARE(model->pieceAt({5, 5}), Piece::None);
         editMove({5, 9}, {12, 8});
-        QCOMPARE(model->pieceBoxCount(Piece::BlackKing), 1);
+        QCOMPARE(model->pieceBox().value(Piece::BlackKing, 0), 1);
         // 詰将棋用の片玉局面。成りと金の先後変更、通常の持ち駒も保持する。
         editMove({12, 7}, {5, 5});
         QTest::mouseClick(board(), Qt::RightButton, Qt::NoModifier, editPoint(5, 5));
@@ -2159,7 +2161,7 @@ private slots:
         // 保存・再読込後も、駒箱に残していた玉を取り出せる。
         editMove({12, 8}, {5, 9});
         QCOMPARE(board()->board()->pieceAt({5, 9}), Piece::BlackKing);
-        QCOMPARE(board()->board()->pieceBoxCount(Piece::BlackKing), 0);
+        QCOMPARE(board()->board()->pieceBox().value(Piece::BlackKing, 0), 0);
         click("actionEndEditPosition");
     }
     void boardEditingPieceBoxSide_data() { boardEditingPieceTransfers_data(); }
@@ -2177,13 +2179,13 @@ private slots:
         const auto turn = model->currentPlayer();
         editMove({5, 7}, {12, 1});
         editMove({5, 3}, {12, 1});
-        QCOMPARE(model->pieceBoxCount(Piece::BlackPawn), 2);
+        QCOMPARE(model->pieceBox().value(Piece::BlackPawn, 0), 2);
 
         editMove({12, 1}, {5, 7});
         QCOMPARE(model->pieceAt({5, 7}), Piece::BlackPawn);
         editMove({12, 1}, {5, 3}); // 先手のままなら二歩として拒否。
         QCOMPARE(model->pieceAt({5, 3}), Piece::None);
-        QCOMPARE(model->pieceBoxCount(Piece::BlackPawn), 1);
+        QCOMPARE(model->pieceBox().value(Piece::BlackPawn, 0), 1);
 
         // 持ち上げてからの切替でも表示と配置が同じ先後になる。
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(12, 1));
@@ -2194,7 +2196,7 @@ private slots:
         snapshot(flipped ? "board-edit-box-white-drag-flipped" : "board-edit-box-white-drag");
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(5, 3));
         QCOMPARE(model->pieceAt({5, 3}), Piece::WhitePawn);
-        QCOMPARE(model->pieceBoxCount(Piece::WhitePawn), 0);
+        QCOMPARE(model->pieceBox().value(Piece::BlackPawn, 0), 0);
         QCOMPARE(model->currentPlayer(), turn);
         QCOMPARE(boardSfen(), initial);
 
@@ -2266,7 +2268,7 @@ private slots:
         editMove({12, 8}, {5, 5});
         QCOMPARE(board()->board()->pieceAt({5, 5}), Piece::BlackKing);
         editMove({5, 5}, {12, 8});
-        QCOMPARE(board()->board()->pieceBoxCount(Piece::BlackKing), 2);
+        QCOMPARE(board()->board()->pieceBox().value(Piece::BlackKing, 0), 2);
         click("actionEndEditPosition");
     }
     void boardEditingKingsStayOnBoard_data()
@@ -2330,7 +2332,7 @@ private slots:
         auto* model = board()->board();
         for (int type : {1, 2, 3, 4, 6, 7}) {
             const Piece piece = model->pieceAt(BoardCoordinates::locationFromSquare(12, type));
-            const int count = model->pieceBoxCount(piece);
+            const int count = model->pieceBox().value(toBlack(demote(piece)), 0);
             const QPoint stand = editPoint(12, type);
             const QPoint center = squarePoint(5, 5);
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, stand);
@@ -2343,7 +2345,7 @@ private slots:
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, center);
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, stand);
             QCOMPARE(model->pieceAt({5, 5}), Piece::None);
-            QCOMPARE(model->pieceBoxCount(piece), count);
+            QCOMPARE(model->pieceBox().value(toBlack(demote(piece)), 0), count);
         }
         click("actionSetHiratePosition");
         // 相手の成駒を取ると、生駒として持ち駒に加わる。
@@ -3010,7 +3012,8 @@ private slots:
             row.nodes = 10000;
             row.score = UsiScore::cp(35);
             row.pv = PvText::play(initial + QStringLiteral(" b - 1"), QStringLiteral("7g7f 3c3d 8h2b+"));
-            thinking->prependRow(row, 10);
+            thinking->enqueuePrependRow(row, 10);
+            thinking->flushPending();
         }
         QTest::qWait(100);
         snapshot(QStringLiteral("i18n-%1-%2").arg(language, notation));

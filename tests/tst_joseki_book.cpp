@@ -933,12 +933,11 @@ void TestJosekiBook::session_rejectsEditsWhileBusyOrWaiting()
     QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 30, 10, 5)));
     const QList<JosekiImport::Move> played{{kHirateSfenWithPly, QStringLiteral("7g7f"), 1, {}}};
 
-    QSignalSpy saved(&session, &JosekiBookSession::saved);
     QVERIFY(session.startSave(path));
     QVERIFY(!session.canEdit());
     QVERIFY(!session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("2g2f"))));
     QCOMPARE(session.importMoves(played).updated, 0);
-    QVERIFY(saved.wait());
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
     QVERIFY(session.canEdit());
     QCOMPARE(session.movesAt(kHirateSfen).size(), 1);
     QCOMPARE(session.movesAt(kHirateSfen).first().frequency, 5);
@@ -953,10 +952,9 @@ void TestJosekiBook::session_rejectsEditsWhileBusyOrWaiting()
     QVERIFY(!restored.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("2g2f"))));
     QCOMPARE(restored.importMoves(played).added, 0);
     QVERIFY(restored.isEmpty());
-    QSignalSpy loaded(&restored, &JosekiBookSession::loaded);
     restored.startDeferredLoad();
     QVERIFY(restored.deferredLoadPath().isEmpty());
-    QVERIFY(loaded.wait());
+    QTRY_VERIFY_WITH_TIMEOUT(!restored.isBusy(), 5000);
     QVERIFY(restored.canEdit());
     QCOMPARE(restored.importMoves(played).updated, 1);
     QCOMPARE(restored.movesAt(kHirateSfen).first().frequency, 6);
@@ -1178,13 +1176,12 @@ void TestJosekiBook::session_newBookIgnoredWhileBusyAndDestructorWaits()
     QVERIFY(writer.save(path));
 
     // startSave 実行中に newBook() を呼んでも現在の内容とパスが壊れない
-    QSignalSpy saved(&writer, &JosekiBookSession::saved);
     QVERIFY(writer.startSave(path));
     QVERIFY(writer.isBusy());
     writer.newBook();
     QVERIFY(!writer.isEmpty());
     QCOMPARE(writer.filePath(), path);
-    QVERIFY(saved.wait());
+    QTRY_VERIFY_WITH_TIMEOUT(!writer.isBusy(), 5000);
     QVERIFY(!writer.isBusy());
     QCOMPARE(writer.movesAt(kHirateSfen).size(), 1);
 
@@ -1718,11 +1715,6 @@ void TestJosekiBook::bookFileHelpers_supportDbYbbAndSbk()
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.bin")));
     QVERIFY(JosekiBookFile::hasBookSuffix(QStringLiteral("book.BIN")));
     QVERIFY(!JosekiBookFile::hasBookSuffix(QStringLiteral("game.kif")));
-
-    QCOMPARE(JosekiBookFile::withBookSuffix(QStringLiteral("book")), QStringLiteral("book.db"));
-    QCOMPARE(JosekiBookFile::withBookSuffix(QStringLiteral("book.ybb")), QStringLiteral("book.ybb"));
-    QCOMPARE(JosekiBookFile::withBookSuffix(QStringLiteral("book.sbk")), QStringLiteral("book.sbk"));
-    QCOMPARE(JosekiBookFile::withBookSuffix(QString()), QString());
 
     const QString dbFilter = JosekiBookFile::saveFilterFor(QStringLiteral("a.db"));
     const QString ybbFilter = JosekiBookFile::saveFilterFor(QStringLiteral("a.ybb"));
