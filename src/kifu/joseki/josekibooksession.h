@@ -88,6 +88,8 @@ public:
     JosekiBook snapshot() const { return m_book; }
     /// .ybb 形式で保存した場合に失われる情報の有無
     JosekiBook::YbbLossSummary ybbLossSummary() const { return m_book.ybbLossSummary(); }
+    /// .sbk 形式で保存した場合に失われる情報の有無
+    JosekiBook::SbkLossSummary sbkLossSummary() const { return m_book.sbkLossSummary(); }
 
     // --- 定跡データの変更（変更ありにする。canEdit でなければ何もせずに false・空の結果） ---
 

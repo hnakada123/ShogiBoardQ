@@ -7626,21 +7626,26 @@ White
 <context>
     <name>JosekiBook</name>
     <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="63"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="69"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="81"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="88"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="100"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="92"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="100"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="116"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="126"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="142"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="313"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="319"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="330"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="336"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="346"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="314"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="320"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="331"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="337"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="347"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>Could not open the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="125"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="126"/>
         <source>このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。
 ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。
 
@@ -7651,7 +7656,7 @@ No header line (such as #YANEURAOU-DB2016) was found.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="131"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="132"/>
         <source>定跡ファイルにSFEN行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは「sfen 」で始まる局面行が必要です。
@@ -7664,7 +7669,7 @@ The YaneuraOu book format needs position lines that start with &quot;sfen &quot;
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="137"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="138"/>
         <source>定跡ファイルに有効な指し手行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは指し手行に少なくとも5つのフィールド
@@ -7777,16 +7782,81 @@ Position: %1</translation>
         <translation>Could not save in .ybb format because duplicate positions are present.</translation>
     </message>
     <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="119"/>
+        <source>ShogiGUI定跡ファイルの読み込み中にエラーが発生しました。
+ファイル: %1</source>
+        <translation>An error occurred while reading the ShogiGUI book file.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="404"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="412"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="420"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="450"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="459"/>
+        <source>このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。
+ファイル: %1</source>
+        <translation>This file is not in the ShogiGUI book format (.sbk).
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="431"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="440"/>
+        <source>ShogiGUI定跡ファイルのデータが破損しています。
+ファイル: %1</source>
+        <translation>The data in the ShogiGUI book file is corrupted.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="479"/>
+        <source>ShogiGUI定跡ファイルの遷移先局面IDが不正です。
+ファイル: %1</source>
+        <translation>The next position ID in the ShogiGUI book file is invalid.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="507"/>
+        <source>ShogiGUI定跡ファイルの局面データが破損しています。
+ファイル: %1</source>
+        <translation>The position data in the ShogiGUI book file is corrupted.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="544"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="569"/>
+        <source>ShogiGUI定跡ファイルの指し手データが破損しています。
+ファイル: %1</source>
+        <translation>The move data in the ShogiGUI book file is corrupted.
+File: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="644"/>
+        <source>.sbk 形式に変換できない局面が含まれています。
+局面: %1</source>
+        <translation>A position cannot be converted to .sbk format.
+Position: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="663"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="669"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="675"/>
+        <source>.sbk 形式で表せない指し手が含まれています: %1</source>
+        <translation>A move cannot be represented in .sbk format: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="800"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="898"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="492"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="548"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="412"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="469"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="413"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="470"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>Could not save the file: %1</translation>
     </message>
     <message>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="820"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="510"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="464"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="465"/>
         <source>ファイル書き込み中にエラーが発生しました: %1</source>
         <translation>An error occurred while writing the file: %1</translation>
     </message>
@@ -7798,22 +7868,35 @@ Position: %1</translation>
         <translation type="vanished">Opening Book Files (*.db);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="606"/>
         <source>定跡ファイル (*.db *.ybb);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;すべてのファイル (*)</source>
-        <translation>Opening Book Files (*.db *.ybb);;YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;All Files (*)</translation>
+        <translation type="vanished">Opening Book Files (*.db *.ybb);;YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="613"/>
         <source>やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;すべてのファイル (*)</source>
-        <translation>YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;All Files (*)</translation>
+        <translation type="vanished">YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="621"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="640"/>
+        <source>定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
+        <translation>Opening Book Files (*.db *.ybb *.sbk);;YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;ShogiGUI Book Files (*.sbk);;All Files (*)</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="647"/>
+        <source>やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)</source>
+        <translation>YaneuraOu Book Files (*.db);;YaneuraOu Binary Book Files (*.ybb);;ShogiGUI Book Files (*.sbk);;All Files (*)</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="655"/>
         <source>やねうら王バイナリ定跡ファイル (*.ybb)</source>
         <translation>YaneuraOu Binary Book Files (*.ybb)</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibook.cpp" line="623"/>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="658"/>
+        <source>ShogiGUI定跡ファイル (*.sbk)</source>
+        <translation>ShogiGUI Book Files (*.sbk)</translation>
+    </message>
+    <message>
+        <location filename="../../src/kifu/joseki/josekibook.cpp" line="660"/>
         <source>やねうら王定跡ファイル (*.db)</source>
         <translation>YaneuraOu Book Files (*.db)</translation>
     </message>
@@ -7899,46 +7982,46 @@ Position: %1</translation>
 <context>
     <name>JosekiEditController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="268"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="295"/>
         <source>定跡手追加</source>
         <translation>Add Book Move</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="269"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="296"/>
         <source>局面が設定されていません。
 将棋盤で局面を表示してから定跡手を追加してください。</source>
         <translation>Position is not set.
 Please display a position on the board before adding a book move.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="279"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="306"/>
         <source>確認</source>
         <translation>Confirm</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="280"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="307"/>
         <source>指し手「%1」は既に登録されています。
 上書きしますか？</source>
         <translation>Move &quot;%1&quot; is already registered.
 Overwrite?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="282"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="309"/>
         <source>上書きする</source>
         <translation>Overwrite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="307"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="334"/>
         <source>削除確認</source>
         <translation>Confirm Delete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="308"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="335"/>
         <source>定跡手「%1」を削除しますか？</source>
         <translation>Delete book move &quot;%1&quot;?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="310"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="337"/>
         <source>削除する</source>
         <translation>Delete</translation>
     </message>
@@ -8009,9 +8092,9 @@ Overwrite?</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="133"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="200"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="206"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="211"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="227"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="233"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="238"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -8034,12 +8117,12 @@ Overwrite?</translation>
         <translation type="vanished">Saving...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="224"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="251"/>
         <source>処理中</source>
         <translation>Processing</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="225"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="252"/>
         <source>ファイルの読み込み/保存が完了するまでお待ちください。</source>
         <translation>Please wait until the file has finished loading or saving.</translation>
     </message>
@@ -8054,22 +8137,23 @@ Overwrite?</translation>
 Do you want to save them?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="233"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="260"/>
         <source>未保存の定跡</source>
         <translation>Unsaved Opening Book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="234"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="261"/>
         <source>定跡に未保存の変更があります。保存しますか？</source>
         <translation>The opening book has unsaved changes. Do you want to save them?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="231"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="258"/>
         <source>新しい定跡（まだファイルに保存していません）</source>
         <translation>New book (not saved to a file yet)</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="172"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="195"/>
         <source>予想応手</source>
         <translation>Response</translation>
     </message>
@@ -8080,11 +8164,13 @@ Do you want to save them?</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="174"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="198"/>
         <source>コメント</source>
         <translation>Comment</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="176"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="200"/>
         <source>手数違いの登録（1つにまとめられます）</source>
         <translation>Entries with different move numbers (will be merged into one)</translation>
     </message>
@@ -8106,11 +8192,38 @@ Save anyway? (Use Save As in .db format to keep this information.)</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="186"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="210"/>
         <source>保存する</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="232"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="196"/>
+        <source>評価値</source>
+        <translation>Score</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="197"/>
+        <source>探索深さ</source>
+        <translation>Search depth</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="203"/>
+        <source>.sbk 形式では次の情報は保存されません:
+・%1
+
+このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）</source>
+        <translation>The following information is not saved in .sbk format:
+- %1
+
+Save anyway? (Use Save As in .db format to keep this information.)</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="209"/>
+        <source>ShogiGUI定跡形式で保存</source>
+        <translation>Save in ShogiGUI Book Format</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="259"/>
         <source>定跡ファイル: %1</source>
         <translation>Book file: %1</translation>
     </message>
@@ -8141,7 +8254,7 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Specify Opening Book Save Location</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="254"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="281"/>
         <source>定跡ファイルを保存</source>
         <translation>Save Opening Book</translation>
     </message>
@@ -8316,18 +8429,18 @@ Select OK to specify the save location.</translation>
 <context>
     <name>JosekiMergeController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="375"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="404"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="402"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="431"/>
         <source>情報</source>
         <translation>Information</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="404"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="431"/>
         <source>棋譜に指し手がありません。</source>
         <translation>No moves in the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="344"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="371"/>
         <source>棋譜ファイルを選択</source>
         <translation>Select Game Record File</translation>
     </message>
@@ -8336,42 +8449,42 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Game Record Files (*.kif *.kifu *.ki2 *.ki2u *.csa *.jkf *.json *.usi *.sfen *.usen);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="350"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="397"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="377"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="424"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="351"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="378"/>
         <source>棋譜ファイルの読み込みに失敗しました。
 %1</source>
         <translation>Failed to load game record file.
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="356"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="383"/>
         <source>棋譜から定跡にマージ - %1</source>
         <translation>Merge Game Record to Book - %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="376"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="403"/>
         <source>開いている定跡ファイルと同じファイルは足せません。</source>
         <translation>The book file that is open cannot be added to itself.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="385"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="412"/>
         <source>定跡ファイルを足す</source>
         <translation>Add a Book File</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="386"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="413"/>
         <source>「%1」から、局面を %2 つと定跡手を %3 手足し、同じ指し手 %4 手を合わせました。
 定跡ウィンドウで保存してください。</source>
         <translation>Added %2 positions and %3 book moves from &quot;%1&quot;, and combined %4 moves that were in both books.
 Save the book in the Joseki window.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="398"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="425"/>
         <source>定跡ファイルを足せませんでした。
 %1</source>
         <translation>Could not add the book file.
@@ -9201,6 +9314,11 @@ YaneuraOu ponders on this move.</translation>
         <translation type="vanished">Open opening book file (.db)</translation>
     </message>
     <message>
+        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
+        <source>定跡ファイル(.db / .ybb / .sbk)を開く</source>
+        <translation>Open opening book file (.db / .ybb / .sbk)</translation>
+    </message>
+    <message>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="64"/>
         <source>保存</source>
         <translation>Save</translation>
@@ -9316,9 +9434,8 @@ YaneuraOu ponders on this move.</translation>
         <translation>Actions</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/josekiwindow_ui.cpp" line="62"/>
         <source>定跡ファイル(.db / .ybb)を開く</source>
-        <translation>Open opening book file (.db / .ybb)</translation>
+        <translation type="vanished">Open opening book file (.db / .ybb)</translation>
     </message>
     <message>
         <location filename="../../src/widgets/josekiwindow_ui.cpp" line="88"/>

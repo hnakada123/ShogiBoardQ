@@ -5,6 +5,7 @@
 
 #include "kifutextdecoder.h"
 #include "logcategories.h"
+#include "shogiguibookcodec.h"
 #include "usimove.h"
 #include "yaneuraoubinbookcodec.h"
 
@@ -481,6 +482,9 @@ JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
     if (isYbbSuffix(filePath) || YaneuraouBinBookCodec::hasYbbMagic(filePath)) {
         return YaneuraouBinBookCodec::load(filePath, cancel);
     }
+    if (isSbkSuffix(filePath)) {
+        return ShogiGuiBookCodec::load(filePath, cancel);
+    }
     return YaneuraouBookCodec::load(filePath, cancel);
 }
 
@@ -488,6 +492,9 @@ JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const Can
 {
     if (isYbbSuffix(filePath)) {
         return YaneuraouBinBookCodec::save(filePath, book, cancel);
+    }
+    if (isSbkSuffix(filePath)) {
+        return ShogiGuiBookCodec::save(filePath, book, cancel);
     }
     return YaneuraouBookCodec::save(filePath, book, cancel);
 }

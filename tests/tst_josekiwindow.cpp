@@ -197,6 +197,7 @@ private slots:
     void testEditBoardKeepsMove();
     void testMoveBoardKeepsSizeAndDirection();
     void testYbbDropMergeAndSaveLossWarning();
+    void testSbkDropMergeAndSaveLossWarning();
 
 private:
     static QString initialSfen();
@@ -1961,6 +1962,87 @@ void TestJosekiWindow::testYbbDropMergeAndSaveLossWarning()
     }
     QSignalSpy merged(&session, &JosekiBookSession::bookMerged);
     QVERIFY(session.startMergeBook(incomingYbb, {}));
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::AcceptRole;
+    m_responder.start();
+    QVERIFY(merged.wait(5000));
+    QTRY_VERIFY(m_messageSeen);
+    QCOMPARE(session.movesAt(initialSfen()).size(), 2);
+    QVERIFY(session.hasMove(initialSfen(), QStringLiteral("2g2f")));
+}
+
+void TestJosekiWindow::testSbkDropMergeAndSaveLossWarning()
+{
+    JosekiSettings::josekiWindowAutoLoadEnabled.set(false);
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+
+    const QString sbkPath = m_tempDir.filePath(QStringLiteral("sample.sbk"));
+    {
+        JosekiBook seed;
+        seed.putMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 0, 0, 12, {}});
+        QVERIFY(JosekiBookFile::save(sbkPath, seed).success);
+    }
+
+    // .sbk 単体ドロップでそのまま開ける
+    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
+    panel.controller.openDroppedPaths({sbkPath});
+    QVERIFY(loaded.wait(5000));
+    QCOMPARE(session.filePath(), sbkPath);
+    QCOMPARE(session.movesAt(initialSfen()).constFirst().frequency, 12);
+
+    // 欠落する情報（予想応手・評価値・深さ・コメント）が無ければ確認ダイアログを出さずに上書き保存できる
+    QVERIFY(session.updateMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 0, 0, 25, {}}));
+    m_messageSeen = false;
+    QSignalSpy savedNoPrompt(&session, &JosekiBookSession::saved);
+    panel.controller.save();
+    QVERIFY(savedNoPrompt.wait(5000));
+    QVERIFY(!m_messageSeen);
+    QCOMPARE(JosekiBookFile::load(sbkPath).book.movesAt(initialSfen()).constFirst().frequency, 25);
+
+    // 予想応手・評価値・深さ・コメントを付けて .sbk 保存すると警告ダイアログが出る（キャンセルなら保存しない）
+    QVERIFY(session.updateMove(
+        initialSfen(),
+        {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 80, 32, 40, QStringLiteral("角道を開ける")}));
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::RejectRole;
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    panel.controller.save();
+    QVERIFY(m_messageSeen);
+    QVERIFY(m_lastMessageText.contains(QStringLiteral(".sbk")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("予想応手")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("評価値")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("探索深さ")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("コメント")));
+    QVERIFY(session.isModified());
+    QCOMPARE(JosekiBookFile::load(sbkPath).book.movesAt(initialSfen()).constFirst().frequency, 25);
+
+    // 確認ダイアログで「保存する」を選ぶと保存され、出現頻度のみが保たれる
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::YesRole;
+    QSignalSpy savedWithConfirm(&session, &JosekiBookSession::saved);
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    panel.controller.save();
+    QVERIFY(m_messageSeen);
+    QVERIFY(savedWithConfirm.wait(5000));
+    QVERIFY(!session.isModified());
+    const auto reloaded = JosekiBookFile::load(sbkPath);
+    QVERIFY(reloaded.success);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().frequency, 40);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().value, 0);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().depth, 0);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().nextMove, std::nullopt);
+    QVERIFY(reloaded.book.movesAt(initialSfen()).constFirst().comment.isEmpty());
+
+    // 別の .sbk ファイルをマージできる
+    const QString incomingSbk = m_tempDir.filePath(QStringLiteral("incoming.sbk"));
+    {
+        JosekiBook extra;
+        extra.putMove(initialSfen(), {QStringLiteral("2g2f"), std::nullopt, 0, 0, 18, {}});
+        QVERIFY(JosekiBookFile::save(incomingSbk, extra).success);
+    }
+    QSignalSpy merged(&session, &JosekiBookSession::bookMerged);
+    QVERIFY(session.startMergeBook(incomingSbk, {}));
     m_messageSeen = false;
     m_responseRole = QMessageBox::AcceptRole;
     m_responder.start();

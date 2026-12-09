@@ -60,9 +60,9 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>定跡</h1>
-        <p class="hero-subtitle">查看與編輯 YaneuraOu 格式的定跡檔案</p>
+        <p class="hero-subtitle">查看與編輯 YaneuraOu / ShogiGUI 格式的定跡檔案</p>
         <div class="hero-badges">
-            <span class="badge">YaneuraOu 格式（.db / .ybb）</span>
+            <span class="badge">YaneuraOu / ShogiGUI 格式（.db / .ybb / .sbk）</span>
             <span class="badge">定跡著法</span>
             <span class="badge">新增・編輯・刪除</span>
             <span class="badge">從棋譜與引擎註冊</span>
@@ -85,7 +85,7 @@
                     <span class="guide-step-title">開啟定跡視窗</span>
                 </div>
                 <p class="guide-step-text">選擇「檢視」→「定跡」顯示定跡視窗。一開始它位於主視窗下方的分頁中。表格較窄時，可以放大面板或讓它成為獨立視窗（參見面板佈局指南）。</p>
-                <p class="guide-step-text">按一下「開啟」，選擇 YaneuraOu 格式（#YANEURAOU-DB2016）的定跡檔案（.db）或 YaneuraOu 二進位定跡格式（YANE-BINBOOK-V1）檔案（.ybb），例如 YaneuraOu 附帶的 standard_book.db。按一下「新建」可以建立空的定跡，「歷史記錄」可以開啟最近使用的檔案。勾選「自動載入」後，下次顯示定跡視窗時會自動讀取上次的檔案。</p>
+                <p class="guide-step-text">按一下「開啟」，選擇 YaneuraOu 格式（#YANEURAOU-DB2016）的定跡檔案（.db）、YaneuraOu 二進位定跡格式（YANE-BINBOOK-V1）檔案（.ybb）或 ShogiGUI 定跡檔案（.sbk），例如 YaneuraOu 附帶的 standard_book.db。按一下「新建」可以建立空的定跡，「歷史記錄」可以開啟最近使用的檔案。勾選「自動載入」後，下次顯示定跡視窗時會自動讀取上次的檔案。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-tw/joseki/joseki-01-window.png" alt="定跡視窗">
                     <p class="screenshot-caption">定跡視窗：開啟 standard_book.db 時的初始局面</p>
@@ -256,7 +256,7 @@
                     <span class="guide-step-title">刪除與儲存</span>
                 </div>
                 <p class="guide-step-text">按一下「刪除」會顯示確認，確認後刪除該定跡著法。刪除局面的最後一個定跡著法時，該局面也會從定跡中移除。</p>
-                <p class="guide-step-text">使用「儲存」（覆寫）或「另存為」把修改寫入定跡檔案（.db / .ybb）。由於 .ybb 格式不儲存預期應手、次數、註解以及不同手數的重複項目，包含這些資訊時在儲存前會顯示確認提示。有未儲存的修改時，透過「新建」「開啟」「歷史記錄」切換檔案，或關閉定跡視窗、應用程式時，會確認是否儲存。</p>
+                <p class="guide-step-text">使用「儲存」（覆寫）或「另存為」把修改寫入定跡檔案（.db / .ybb / .sbk）。由於 .ybb 格式不儲存預期應手、次數、註解及不同手數的重複項目，.sbk 格式不儲存預期應手、評價值、搜尋深度、註解及不同手數的重複項目，包含這些資訊時在儲存前會顯示確認提示。有未儲存的修改時，透過「新建」「開啟」「歷史記錄」切換檔案，或關閉定跡視窗、應用程式時，會確認是否儲存。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-tw/joseki/joseki-06-delete.png" alt="刪除確認">
                     <p class="screenshot-caption">刪除確認</p>
@@ -318,7 +318,7 @@
                     <span class="guide-step-number">14</span>
                     <span class="guide-step-title">合併其他定跡檔案</span>
                 </div>
-                <p class="guide-step-text">選擇「合併 ▼」→「從定跡檔案...」，可以將其他定跡檔案（YaneuraOu 格式）合併到目前定跡。目前定跡中沒有的局面與定跡著法會原樣加入，不同手數的登記也會保留。對於兩邊都有的著法，可以選擇預期應手、評價值、深度與註解使用哪一方的值，以及是否將次數相加（不相加時使用所選一方的次數）。</p>
+                <p class="guide-step-text">選擇「合併 ▼」→「從定跡檔案...」，可以將其他定跡檔案（.db / .ybb / .sbk）合併到目前定跡。目前定跡中沒有的局面與定跡著法會原樣加入，不同手數的登記也會保留。對於兩邊都有的著法，可以選擇預期應手、評價值、深度與註解使用哪一方的值，以及是否將次數相加（不相加時使用所選一方的次數）。</p>
                 <p class="guide-step-text">讀取與合併在背景進行，期間顯示「正在合併定跡檔案...」。完成後會顯示加入的局面與定跡著法的數量。不能合併與目前開啟的定跡檔案相同的檔案。合併的結果請按一下「儲存」寫入定跡檔案。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-tw/joseki/joseki-14-book-merge.png" alt="合併定跡檔案">

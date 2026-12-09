@@ -60,9 +60,9 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>定跡機能</h1>
-        <p class="hero-subtitle">やねうら王形式の定跡ファイルを表示・編集</p>
+        <p class="hero-subtitle">やねうら王・ShogiGUI 形式の定跡ファイルを表示・編集</p>
         <div class="hero-badges">
-            <span class="badge">やねうら王形式（.db / .ybb）</span>
+            <span class="badge">やねうら王・ShogiGUI 形式（.db / .ybb / .sbk）</span>
             <span class="badge">定跡手の表示</span>
             <span class="badge">追加・編集・削除</span>
             <span class="badge">棋譜・エンジンから登録</span>
@@ -84,7 +84,7 @@
                     <span class="guide-step-title">定跡ウィンドウを開く</span>
                 </div>
                 <p class="guide-step-text">「表示」→「定跡」で定跡ウィンドウを表示します。最初は画面下部のタブに入ります。表が狭いときは、パネルを広げるか別ウィンドウにすると見やすくなります（ドック機能のガイドを参照）。</p>
-                <p class="guide-step-text">「開く」で、やねうら王形式（#YANEURAOU-DB2016）の定跡ファイル（.db）や、やねうら王バイナリ定跡形式（YANE-BINBOOK-V1）のファイル（.ybb）を選びます。やねうら王に付属の standard_book.db なども読み込めます。「新規」で空の定跡を作ることもできます。「履歴」からは最近使ったファイルを開けます。「自動読込」にチェックを付けておくと、次から定跡ウィンドウを表示したときに前回のファイルを読み込みます。</p>
+                <p class="guide-step-text">「開く」で、やねうら王形式（#YANEURAOU-DB2016）の定跡ファイル（.db）、やねうら王バイナリ定跡形式（YANE-BINBOOK-V1）のファイル（.ybb）、または ShogiGUI 定跡形式のファイル（.sbk）を選びます。やねうら王に付属の standard_book.db なども読み込めます。「新規」で空の定跡を作ることもできます。「履歴」からは最近使ったファイルを開けます。「自動読込」にチェックを付けておくと、次から定跡ウィンドウを表示したときに前回のファイルを読み込みます。</p>
                 <div class="screenshot-item">
                     <img src="../images/joseki/joseki-01-window.png" alt="定跡ウィンドウ">
                     <p class="screenshot-caption">定跡ウィンドウ：standard_book.db を開いた初期局面</p>
@@ -255,7 +255,7 @@
                     <span class="guide-step-title">削除と保存</span>
                 </div>
                 <p class="guide-step-text">「削除」を押すと確認が表示され、「削除する」で定跡手を削除します。局面の最後の定跡手を削除すると、その局面も定跡から消えます。</p>
-                <p class="guide-step-text">変更は「保存」（上書き）または「別名保存」で定跡ファイル（.db / .ybb）に書き込みます。.ybb 形式では予想応手・出現頻度・コメントおよび手数違いの重複登録は保存されないため、これらが含まれるときは保存前に確認が表示されます。未保存の変更があるまま「新規」「開く」「履歴」で別のファイルに切り替えたり、定跡ウィンドウやアプリを閉じたりすると、保存するかの確認が表示されます。</p>
+                <p class="guide-step-text">変更は「保存」（上書き）または「別名保存」で定跡ファイル（.db / .ybb / .sbk）に書き込みます。.ybb 形式では予想応手・出現頻度・コメントおよび手数違いの重複登録が、.sbk 形式では予想応手・評価値・探索深さ・コメントおよび手数違いの重複登録が保存されないため、これらが含まれるときは保存前に確認が表示されます。未保存の変更があるまま「新規」「開く」「履歴」で別のファイルに切り替えたり、定跡ウィンドウやアプリを閉じたりすると、保存するかの確認が表示されます。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../images/joseki/joseki-06-delete.png" alt="削除の確認">
                     <p class="screenshot-caption">削除の確認</p>
@@ -317,7 +317,7 @@
                     <span class="guide-step-number">14</span>
                     <span class="guide-step-title">別の定跡ファイルを足す</span>
                 </div>
-                <p class="guide-step-text">「マージ ▼」→「定跡ファイルから...」で、別の定跡ファイル（やねうら王定跡形式）を今の定跡に足します。今の定跡に無い局面と定跡手はそのまま足し、手数違いの登録もそのまま残します。両方にある指し手は、予想応手・評価値・深さ・コメントをどちらの定跡の値にするかと、出現頻度を足し合わせるか（足し合わせないときは選んだ側の値）を選べます。</p>
+                <p class="guide-step-text">「マージ ▼」→「定跡ファイルから...」で、別の定跡ファイル（.db / .ybb / .sbk）を今の定跡に足します。今の定跡に無い局面と定跡手はそのまま足し、手数違いの登録もそのまま残します。両方にある指し手は、予想応手・評価値・深さ・コメントをどちらの定跡の値にするかと、出現頻度を足し合わせるか（足し合わせないときは選んだ側の値）を選べます。</p>
                 <p class="guide-step-text">読み込みと足し合わせは裏で行い、その間は「定跡ファイルを足しています...」と表示されます。終わると、足した局面と定跡手の数が表示されます。開いている定跡ファイルと同じファイルは足せません。足した結果は「保存」で定跡ファイルに書き込みます。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../images/joseki/joseki-14-book-merge.png" alt="定跡ファイルを足す">

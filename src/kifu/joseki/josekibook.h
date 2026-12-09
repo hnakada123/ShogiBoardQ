@@ -2,7 +2,7 @@
 #define JOSEKIBOOK_H
 
 /// @file josekibook.h
-/// @brief 定跡のデータ（局面ごとの定跡手）の値型と、やねうら王定跡形式（.db / .ybb）の読み書き
+/// @brief 定跡のデータ（局面ごとの定跡手）の値型と、定跡ファイル（.db / .ybb / .sbk）の読み書き
 
 #include <QByteArray>
 #include <QByteArrayView>
@@ -18,27 +18,30 @@
 #include "threadtypes.h"
 
 class JosekiBook;
+class ShogiGuiBookCodec;
 class YaneuraouBinBookCodec;
 class YaneuraouBookCodec;
 struct JosekiLoadResult;
 struct JosekiSaveResult;
 
-/// やねうら王定跡形式（.db / .ybb）の読み書き（UI に触れないので、ワーカースレッドから呼べる）
+/// 定跡形式（.db / .ybb / .sbk）の読み書き（UI に触れないので、ワーカースレッドから呼べる）
 namespace JosekiBookFile {
 [[nodiscard]] JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel = {});
 [[nodiscard]] JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel = {});
 
 /// やねうら王バイナリ定跡ファイルの拡張子（.ybb。大文字小文字を区別しない）か
 bool isYbbSuffix(const QString &filePath);
-/// 定跡ファイルの拡張子（.db / .ybb。大文字小文字を区別しない）のファイルか
+/// ShogiGUI 定跡ファイルの拡張子（.sbk。大文字小文字を区別しない）か
+bool isSbkSuffix(const QString &filePath);
+/// 定跡ファイルの拡張子（.db / .ybb / .sbk。大文字小文字を区別しない）のファイルか
 bool hasBookSuffix(const QString &filePath);
 /// 定跡ファイルの拡張子が無ければ .db を付ける（空なら空のまま）
 QString withBookSuffix(const QString &filePath);
-/// 保存ダイアログで選んだパスに拡張子が無ければ、選んだ絞り込みに応じて .db / .ybb を付ける
+/// 保存ダイアログで選んだパスに拡張子が無ければ、選んだ絞り込みに応じて .db / .ybb / .sbk を付ける
 QString pathForSaving(const QString &filePath, const QString &selectedFilter);
-/// 定跡ファイルを開くダイアログの絞り込み（定跡ファイル .db/.ybb・個別形式・すべてのファイル）
+/// 定跡ファイルを開くダイアログの絞り込み（定跡ファイル .db/.ybb/.sbk・個別形式・すべてのファイル）
 QString fileFilter();
-/// 定跡ファイルを保存するダイアログの絞り込み（.db・.ybb・すべてのファイル）
+/// 定跡ファイルを保存するダイアログの絞り込み（.db・.ybb・.sbk・すべてのファイル）
 QString saveFileFilter();
 /// 現在のファイルパスに対応する保存ダイアログの既定の絞り込み
 QString saveFilterFor(const QString &currentPath);
@@ -120,6 +123,18 @@ public:
     /// .ybb 形式で保存した場合に失われる情報の有無を調べる
     YbbLossSummary ybbLossSummary() const;
 
+    /// .sbk 形式で保存すると失われる情報（予想応手・評価値・探索深さ・コメント・手数違いの重複登録）の有無
+    struct SbkLossSummary {
+        bool hasNextMove = false;
+        bool hasValue = false;
+        bool hasDepth = false;
+        bool hasComment = false;
+        bool hasMultiplePlies = false;
+        bool any() const { return hasNextMove || hasValue || hasDepth || hasComment || hasMultiplePlies; }
+    };
+    /// .sbk 形式で保存した場合に失われる情報の有無を調べる
+    SbkLossSummary sbkLossSummary() const;
+
     void clear();
 
 #ifdef SHOGIBOARDQ_TESTING
@@ -128,6 +143,7 @@ public:
 #endif
 
 private:
+    friend class ShogiGuiBookCodec;
     friend class YaneuraouBinBookCodec;
     friend class YaneuraouBookCodec;
 

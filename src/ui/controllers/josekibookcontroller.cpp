@@ -115,14 +115,14 @@ void JosekiBookController::save()
         saveAs();
         return;
     }
-    if (confirmYbbSave(filePath)) saveTo(filePath);
+    if (confirmFormatLossSave(filePath)) saveTo(filePath);
 }
 
 void JosekiBookController::saveAs()
 {
     if (isBusy()) return;
     const QString filePath = selectSaveFilePath();
-    if (!filePath.isEmpty() && confirmYbbSave(filePath)) saveTo(filePath);
+    if (!filePath.isEmpty() && confirmFormatLossSave(filePath)) saveTo(filePath);
 }
 
 void JosekiBookController::openRecent(const QString &filePath)
@@ -162,29 +162,56 @@ void JosekiBookController::openFile(const QString &filePath)
     m_deps.session->startLoad(filePath);
 }
 
-bool JosekiBookController::confirmYbbSave(const QString &filePath)
+bool JosekiBookController::confirmFormatLossSave(const QString &filePath)
 {
-    if (!JosekiBookFile::isYbbSuffix(filePath)) return true;
-    const JosekiBook::YbbLossSummary loss = m_deps.session->ybbLossSummary();
-    if (!loss.any()) return true;
+    if (JosekiBookFile::isYbbSuffix(filePath)) {
+        const JosekiBook::YbbLossSummary loss = m_deps.session->ybbLossSummary();
+        if (!loss.any()) return true;
 
-    QStringList lostItems;
-    if (loss.hasNextMove) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
-    if (loss.hasFrequency) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "出現頻度"));
-    if (loss.hasComment) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
-    if (loss.hasMultiplePlies) {
-        lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
+        QStringList lostItems;
+        if (loss.hasNextMove) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
+        if (loss.hasFrequency) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "出現頻度"));
+        if (loss.hasComment) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
+        if (loss.hasMultiplePlies) {
+            lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
+        }
+
+        const QString message = trFile(QT_TRANSLATE_NOOP(
+            "JosekiFileController",
+            ".ybb 形式では次の情報は保存されません:\n・%1\n\n"
+            "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
+                                    .arg(lostItems.join(QStringLiteral("\n・")));
+        return DialogUtils::confirmAction(m_deps.window,
+                                          trFile(QT_TRANSLATE_NOOP("JosekiFileController", "バイナリ定跡形式で保存")),
+                                          message, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
+                                          QMessageBox::Warning);
     }
 
-    const QString message = trFile(QT_TRANSLATE_NOOP(
-        "JosekiFileController",
-        ".ybb 形式では次の情報は保存されません:\n・%1\n\n"
-        "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
-                                .arg(lostItems.join(QStringLiteral("\n・")));
-    return DialogUtils::confirmAction(m_deps.window,
-                                      trFile(QT_TRANSLATE_NOOP("JosekiFileController", "バイナリ定跡形式で保存")),
-                                      message, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
-                                      QMessageBox::Warning);
+    if (JosekiBookFile::isSbkSuffix(filePath)) {
+        const JosekiBook::SbkLossSummary loss = m_deps.session->sbkLossSummary();
+        if (!loss.any()) return true;
+
+        QStringList lostItems;
+        if (loss.hasNextMove) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "予想応手"));
+        if (loss.hasValue) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "評価値"));
+        if (loss.hasDepth) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "探索深さ"));
+        if (loss.hasComment) lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "コメント"));
+        if (loss.hasMultiplePlies) {
+            lostItems << trFile(QT_TRANSLATE_NOOP("JosekiFileController", "手数違いの登録（1つにまとめられます）"));
+        }
+
+        const QString message = trFile(QT_TRANSLATE_NOOP(
+            "JosekiFileController",
+            ".sbk 形式では次の情報は保存されません:\n・%1\n\n"
+            "このまま保存しますか？（これらの情報を残すには .db 形式で別名保存してください）"))
+                                    .arg(lostItems.join(QStringLiteral("\n・")));
+        return DialogUtils::confirmAction(m_deps.window,
+                                          trFile(QT_TRANSLATE_NOOP("JosekiFileController", "ShogiGUI定跡形式で保存")),
+                                          message, trFile(QT_TRANSLATE_NOOP("JosekiFileController", "保存する")),
+                                          QMessageBox::Warning);
+    }
+
+    return true;
 }
 
 void JosekiBookController::saveTo(const QString &filePath)
@@ -235,7 +262,7 @@ bool JosekiBookController::confirmClose()
     case UnsavedChangesPrompt::Choice::Save: {
         const QString filePath = current.isEmpty() ? selectSaveFilePath() : current;
         // 確認の応答の流れの中なので、保存が終わるまで待つ
-        return !filePath.isEmpty() && confirmYbbSave(filePath) && saveNow(filePath);
+        return !filePath.isEmpty() && confirmFormatLossSave(filePath) && saveNow(filePath);
     }
     case UnsavedChangesPrompt::Choice::Discard:
         return true;

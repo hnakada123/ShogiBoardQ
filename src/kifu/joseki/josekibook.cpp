@@ -28,6 +28,7 @@ constexpr int kDropFromBase = 81;
 constexpr char kDropLetters[] = "PLNSGBR";
 constexpr char kDbSuffix[] = ".db";
 constexpr char kYbbSuffix[] = ".ybb";
+constexpr char kSbkSuffix[] = ".sbk";
 
 int squareIndex(BoardSquare square)
 {
@@ -563,6 +564,31 @@ JosekiBook::YbbLossSummary JosekiBook::ybbLossSummary() const
     return summary;
 }
 
+JosekiBook::SbkLossSummary JosekiBook::sbkLossSummary() const
+{
+    SbkLossSummary summary;
+    const auto inspectMoves = [&summary](const MoveList &moves) {
+        for (const PackedMove &move : moves) {
+            if (move.next != kNoMove) summary.hasNextMove = true;
+            if (move.value != 0) summary.hasValue = true;
+            if (move.depth != 0) summary.hasDepth = true;
+            if (move.comment != 0) summary.hasComment = true;
+            if (summary.hasNextMove && summary.hasValue && summary.hasDepth && summary.hasComment) return;
+        }
+    };
+    for (auto it = m_positions.constBegin(); it != m_positions.constEnd(); ++it) {
+        const PositionEntries &entries = it.value();
+        if (!entries.extra.isEmpty()) summary.hasMultiplePlies = true;
+        inspectMoves(entries.moves);
+        for (const PlyEntry &extra : entries.extra) inspectMoves(extra.moves);
+        if (summary.hasNextMove && summary.hasValue && summary.hasDepth && summary.hasComment
+            && summary.hasMultiplePlies) {
+            break;
+        }
+    }
+    return summary;
+}
+
 void JosekiBook::clear()
 {
     m_positions.clear();
@@ -583,9 +609,16 @@ bool isYbbSuffix(const QString &filePath)
     return filePath.endsWith(QLatin1String(kYbbSuffix), Qt::CaseInsensitive);
 }
 
+bool isSbkSuffix(const QString &filePath)
+{
+    return filePath.endsWith(QLatin1String(kSbkSuffix), Qt::CaseInsensitive);
+}
+
 bool hasBookSuffix(const QString &filePath)
 {
-    return filePath.endsWith(QLatin1String(kDbSuffix), Qt::CaseInsensitive) || isYbbSuffix(filePath);
+    return filePath.endsWith(QLatin1String(kDbSuffix), Qt::CaseInsensitive)
+           || isYbbSuffix(filePath)
+           || isSbkSuffix(filePath);
 }
 
 QString withBookSuffix(const QString &filePath)
@@ -598,6 +631,7 @@ QString pathForSaving(const QString &filePath, const QString &selectedFilter)
 {
     if (filePath.isEmpty() || hasBookSuffix(filePath)) return filePath;
     if (selectedFilter.endsWith(QLatin1String("(*.ybb)"))) return filePath + QLatin1String(kYbbSuffix);
+    if (selectedFilter.endsWith(QLatin1String("(*.sbk)"))) return filePath + QLatin1String(kSbkSuffix);
     return filePath + QLatin1String(kDbSuffix);
 }
 
@@ -605,20 +639,23 @@ QString fileFilter()
 {
     return QCoreApplication::translate(
         "JosekiBookFile",
-        "定跡ファイル (*.db *.ybb);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;すべてのファイル (*)");
+        "定跡ファイル (*.db *.ybb *.sbk);;やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)");
 }
 
 QString saveFileFilter()
 {
     return QCoreApplication::translate(
         "JosekiBookFile",
-        "やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;すべてのファイル (*)");
+        "やねうら王定跡ファイル (*.db);;やねうら王バイナリ定跡ファイル (*.ybb);;ShogiGUI定跡ファイル (*.sbk);;すべてのファイル (*)");
 }
 
 QString saveFilterFor(const QString &currentPath)
 {
     if (isYbbSuffix(currentPath)) {
         return QCoreApplication::translate("JosekiBookFile", "やねうら王バイナリ定跡ファイル (*.ybb)");
+    }
+    if (isSbkSuffix(currentPath)) {
+        return QCoreApplication::translate("JosekiBookFile", "ShogiGUI定跡ファイル (*.sbk)");
     }
     return QCoreApplication::translate("JosekiBookFile", "やねうら王定跡ファイル (*.db)");
 }

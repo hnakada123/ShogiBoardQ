@@ -60,9 +60,9 @@
 <section class="hero hero--sub">
     <div class="hero-content">
         <h1>Joseki</h1>
-        <p class="hero-subtitle">View and edit YaneuraOu-format opening books</p>
+        <p class="hero-subtitle">View and edit YaneuraOu and ShogiGUI opening books</p>
         <div class="hero-badges">
-            <span class="badge">YaneuraOu format (.db / .ybb)</span>
+            <span class="badge">YaneuraOu / ShogiGUI format (.db / .ybb / .sbk)</span>
             <span class="badge">Book Moves</span>
             <span class="badge">Add / Edit / Delete</span>
             <span class="badge">Register from Games and Engines</span>
@@ -85,7 +85,7 @@
                     <span class="guide-step-title">Open the Joseki Window</span>
                 </div>
                 <p class="guide-step-text">Choose View → Joseki to show the Joseki window. At first it sits in the tabs at the bottom of the main window. If the table is cramped, enlarge the panel or turn it into a separate window (see the Docks guide).</p>
-                <p class="guide-step-text">Click Open and choose a YaneuraOu-format (#YANEURAOU-DB2016) book file (.db) or a YaneuraOu binary book file (.ybb / YANE-BINBOOK-V1), such as the standard_book.db bundled with YaneuraOu. New creates an empty book, and History opens a recently used file. With Auto Load checked, the last file is loaded the next time the window is shown.</p>
+                <p class="guide-step-text">Click Open and choose a YaneuraOu-format (#YANEURAOU-DB2016) book file (.db), a YaneuraOu binary book file (.ybb / YANE-BINBOOK-V1), or a ShogiGUI book file (.sbk), such as the standard_book.db bundled with YaneuraOu. New creates an empty book, and History opens a recently used file. With Auto Load checked, the last file is loaded the next time the window is shown.</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/joseki/joseki-01-window.png" alt="Joseki window">
                     <p class="screenshot-caption">Joseki window: the initial position with standard_book.db open</p>
@@ -256,7 +256,7 @@
                     <span class="guide-step-title">Delete and Save</span>
                 </div>
                 <p class="guide-step-text">Delete asks for confirmation and removes the book move. Deleting the last book move of a position removes the position from the book as well.</p>
-                <p class="guide-step-text">Save (overwrite) or Save As writes the changes to a book file (.db or .ybb). Because the .ybb format does not store responses, frequencies, comments, or multiple entries with different move numbers, a confirmation prompt is shown before saving when any of these are present. If you switch files with New, Open or History, or close the Joseki window or the application while changes are unsaved, you are asked whether to save them.</p>
+                <p class="guide-step-text">Save (overwrite) or Save As writes the changes to a book file (.db, .ybb or .sbk). Because the .ybb format does not store responses, frequencies, comments, or multiple entries with different move numbers—and the .sbk format does not store responses, scores, search depths, comments, or multiple entries with different move numbers—a confirmation prompt is shown before saving when any of these are present. If you switch files with New, Open or History, or close the Joseki window or the application while changes are unsaved, you are asked whether to save them.</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/en/joseki/joseki-06-delete.png" alt="Delete confirmation">
                     <p class="screenshot-caption">Delete confirmation</p>
@@ -318,7 +318,7 @@
                     <span class="guide-step-number">14</span>
                     <span class="guide-step-title">Add Another Book File</span>
                 </div>
-                <p class="guide-step-text">Merge ▼ → From book file... adds another book file (YaneuraOu format) to the current book. Positions and book moves that are not in the current book are added as they are, keeping registrations under different move numbers. For moves in both books, choose whether the response, score, depth and comment come from the current book or from the added book, and whether to add up the frequencies (otherwise the frequency of the chosen book is used).</p>
+                <p class="guide-step-text">Merge ▼ → From book file... adds another book file (.db / .ybb / .sbk) to the current book. Positions and book moves that are not in the current book are added as they are, keeping registrations under different move numbers. For moves in both books, choose whether the response, score, depth and comment come from the current book or from the added book, and whether to add up the frequencies (otherwise the frequency of the chosen book is used).</p>
                 <p class="guide-step-text">Loading and adding run in the background, and Adding book file... is shown meanwhile. When it finishes, the numbers of added positions and book moves are shown. The book file that is open cannot be added to itself. Save writes the result to the book file.</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/en/joseki/joseki-14-book-merge.png" alt="Add a Book File dialog">
