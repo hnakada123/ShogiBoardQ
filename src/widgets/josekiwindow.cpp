@@ -25,7 +25,6 @@
 #include <QClipboard>
 #include <QDragEnterEvent>
 #include <QDropEvent>
-#include <QFileInfo>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLocale>
@@ -145,12 +144,13 @@ void JosekiWindow::applyFontSize()
     header->setStretchLastSection(true);
     // 文字・枠・余白を含む sizeHint に幅を任せ、文字を拡大しても欠けないようにする。
     // QPushButton と QToolButton は標準の高さが違うため、このウィンドウ内でそろえる。
-    const QList<QAbstractButton *> buttons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
+    const QList<QAbstractButton *> toolbarButtons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
         m_recentButton, m_addMoveButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
-        m_fontDecreaseButton, m_fontIncreaseButton, m_copySfenButton};
-    int buttonHeight = qMax(32, fm.height() + 12);
-    for (QAbstractButton *button : buttons) buttonHeight = qMax(buttonHeight, button->sizeHint().height());
-    for (QAbstractButton *button : buttons) button->setFixedHeight(buttonHeight);
+        m_fontDecreaseButton, m_fontIncreaseButton};
+    int buttonHeight = qMax(28, fm.height() + 8);
+    for (QAbstractButton *button : toolbarButtons) buttonHeight = qMax(buttonHeight, button->sizeHint().height());
+    for (QAbstractButton *button : toolbarButtons) button->setFixedHeight(buttonHeight);
+    m_copySfenButton->setFixedHeight(qMax(24, fm.height() + 6));
 
     // 注意書きと SFEN は1段小さい文字で出す
     const int smallSize = qMax(fontSize - 1, 6);
@@ -500,7 +500,6 @@ void JosekiWindow::updateStatusDisplay()
     else if (activity == JosekiBookSession::Activity::Saving) statusParts << tr("保存中...");
     else if (activity == JosekiBookSession::Activity::Merging) statusParts << tr("定跡ファイルを足しています...");
     else if (activity == JosekiBookSession::Activity::Importing) statusParts << tr("棋譜から定跡手を集めています...");
-    statusParts << (filePath.isEmpty() ? tr("ファイル: 未選択") : tr("ファイル: %1").arg(QFileInfo(filePath).fileName()));
     if (readOnly) statusParts << tr("読取専用（オンザフライ）");
     if (const std::optional<int> positions = m_session->knownPositionCount()) {
         statusParts << tr("局面数: %1").arg(QLocale().toString(*positions));

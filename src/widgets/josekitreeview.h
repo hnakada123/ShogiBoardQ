@@ -173,6 +173,9 @@ private:
 
     qreal m_rootCenterX = 86.0;
     qreal m_columnSpacing = 118.0;
+    qreal m_headerHeight = 22.0;
+    qreal m_baseY = 48.0;
+    qreal m_rowStepY = 64.0;
     int m_selectedNodeId = -1;
     QString m_selectedPathKey;
     JosekiTreeNodeItem *m_selectedItem = nullptr;

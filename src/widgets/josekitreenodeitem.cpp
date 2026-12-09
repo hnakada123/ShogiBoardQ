@@ -10,6 +10,7 @@
 #include <QBrush>
 #include <QCoreApplication>
 #include <QFontMetrics>
+#include <QFontMetricsF>
 #include <QGraphicsEllipseItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsSimpleTextItem>
@@ -320,6 +321,19 @@ qreal JosekiTreeNodeItem::estimatedWidth(const QString &label, const QString &su
     const qreal w2 = subLabel.isEmpty() ? 0.0 : QFontMetrics(subFont()).horizontalAdvance(subLabel);
     const qreal minW = isRoot ? 84.0 : 74.0;
     return qMax<qreal>(minW, qMax(w1, w2) + padX * 2.0 + leftAccentPad);
+}
+
+qreal JosekiTreeNodeItem::estimatedHeight(bool twoLine)
+{
+    const QFontMetricsF lm(labelFont(true));
+    const qreal labelH = qMax(lm.height(), lm.boundingRect(QStringLiteral("▲７六歩(77)")).height());
+    const qreal padY = twoLine ? 4.5 : 5.5;
+    if (!twoLine) {
+        return qMax<qreal>(26.0, labelH + padY * 2.0);
+    }
+    const QFontMetricsF sm(subFont());
+    const qreal subH = qMax(sm.height(), sm.boundingRect(QStringLiteral("5,563 (100.0%)")).height());
+    return qMax<qreal>(36.0, labelH + subH + 1.0 + padY * 2.0);
 }
 
 qreal JosekiTreeNodeItem::requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove)

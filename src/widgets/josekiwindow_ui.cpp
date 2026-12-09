@@ -19,8 +19,6 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QFrame>
-#include <QGridLayout>
-#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -37,17 +35,17 @@ QPushButton *makeToolButton(const QString &text, const QString &toolTip, QWidget
 {
     auto *button = new QPushButton(text, parent);
     button->setToolTip(toolTip);
-    AppTheme::setRole(button, AppTheme::Role::PanelToolPadded);
+    AppTheme::setRole(button, AppTheme::Role::PanelToolCompact);
     button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     return button;
 }
 
-QGroupBox *makeGroup(const QString &title, QWidget *parent, QHBoxLayout **layout)
+QWidget *makeInlineGroup(QWidget *parent, QHBoxLayout **layout)
 {
-    auto *group = new QGroupBox(title, parent);
+    auto *group = new QWidget(parent);
     *layout = new QHBoxLayout(group);
-    (*layout)->setContentsMargins(8, 6, 8, 6);
-    (*layout)->setSpacing(6);
+    (*layout)->setContentsMargins(0, 0, 0, 0);
+    (*layout)->setSpacing(4);
     return group;
 }
 
@@ -56,7 +54,7 @@ QGroupBox *makeGroup(const QString &title, QWidget *parent, QHBoxLayout **layout
 QWidget *JosekiWindow::buildFileGroup()
 {
     QHBoxLayout *fileGroupLayout = nullptr;
-    QGroupBox *fileGroup = makeGroup(tr("ファイル"), this, &fileGroupLayout);
+    QWidget *fileGroup = makeInlineGroup(this, &fileGroupLayout);
     m_newButton = makeToolButton(tr("新規"), tr("新しい空の定跡ファイルを作成"), this);
     m_newButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionNewGame.svg")));
     m_openButton = makeToolButton(tr("開く"), tr("定跡ファイル(.db / .ybb / .sbk / .bin)を開く"), this);
@@ -84,7 +82,7 @@ QWidget *JosekiWindow::buildFileGroup()
 QWidget *JosekiWindow::buildOperationGroup()
 {
     QHBoxLayout *operationGroupLayout = nullptr;
-    QGroupBox *operationGroup = makeGroup(tr("操作"), this, &operationGroupLayout);
+    QWidget *operationGroup = makeInlineGroup(this, &operationGroupLayout);
     m_addMoveButton = makeToolButton(tr("＋追加"), tr("現在の局面に定跡手を追加"), this);
     m_mergeButton = new QToolButton(this);
     m_mergeButton->setText(tr("マージ ▼"));
@@ -132,7 +130,7 @@ QWidget *JosekiWindow::buildOperationGroup()
 QWidget *JosekiWindow::buildDisplayGroup()
 {
     QHBoxLayout *displayGroupLayout = nullptr;
-    QGroupBox *displayGroup = makeGroup(tr("表示"), this, &displayGroupLayout);
+    QWidget *displayGroup = makeInlineGroup(this, &displayGroupLayout);
     m_fontDecreaseButton = new QPushButton(this);
     m_fontDecreaseButton->setObjectName(QStringLiteral("josekiFontDecrease"));
     m_fontIncreaseButton = new QPushButton(this);
@@ -160,8 +158,8 @@ QWidget *JosekiWindow::buildDisplayGroup()
 QWidget *JosekiWindow::buildToolbar()
 {
     auto *toolbar = new QWidget(this);
-    // 操作を左にまとめ、ドックの幅や文字サイズに応じてグループ単位で折り返す。
-    auto *toolbarLayout = new FlowLayout(toolbar, 0, 12, 8);
+    // 枠付きグループボックスを排し、1段のフラットな操作列にまとめる（狭い幅ではグループ単位で折り返す）
+    auto *toolbarLayout = new FlowLayout(toolbar, 0, 12, 4);
     toolbarLayout->addWidget(buildFileGroup());
     toolbarLayout->addWidget(buildOperationGroup());
     toolbarLayout->addWidget(buildDisplayGroup());
@@ -171,27 +169,15 @@ QWidget *JosekiWindow::buildToolbar()
 void JosekiWindow::setupUi()
 {
     auto *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(6, 4, 6, 4);
+    mainLayout->setSpacing(4);
     mainLayout->addWidget(buildToolbar());
 
-    // --- ファイルと局面の情報 ---
-    auto *infoLayout = new QGridLayout();
-    infoLayout->setHorizontalSpacing(10);
-    infoLayout->setVerticalSpacing(6);
-    infoLayout->setColumnStretch(1, 1);
-    infoLayout->addWidget(new QLabel(tr("ファイル:"), this), 0, 0);
-    m_filePathLabel = new QLabel(tr("未選択"), this);
-    AppTheme::setRole(m_filePathLabel, AppTheme::Role::MutedText);
-    m_filePathLabel->setTextFormat(Qt::PlainText);
-    m_filePathLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_filePathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    infoLayout->addWidget(m_filePathLabel, 0, 1);
-    m_fileStatusLabel = new QLabel(this);
-    m_fileStatusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    infoLayout->addWidget(m_fileStatusLabel, 0, 2);
-
+    // --- 局面情報（1行コンパクト表示。ファイルパス・読込状態は下端ステータスバーへ集約する） ---
     auto *positionInfoLayout = new QHBoxLayout();
-    positionInfoLayout->setSpacing(8);
-    infoLayout->addWidget(new QLabel(tr("局面:"), this), 1, 0);
+    positionInfoLayout->setContentsMargins(2, 0, 2, 0);
+    positionInfoLayout->setSpacing(6);
+    positionInfoLayout->addWidget(new QLabel(tr("局面:"), this));
     m_positionSummaryLabel = new QLabel(tr("(未設定)"), this);
     AppTheme::setRole(m_positionSummaryLabel, AppTheme::Role::AccentBoldText);
     positionInfoLayout->addWidget(m_positionSummaryLabel);
@@ -217,8 +203,7 @@ void JosekiWindow::setupUi()
     m_deviationButton->setVisible(false);
     positionInfoLayout->addWidget(m_deviationButton);
     positionInfoLayout->addStretch();
-    infoLayout->addLayout(positionInfoLayout, 1, 1, 1, 2);
-    mainLayout->addLayout(infoLayout);
+    mainLayout->addLayout(positionInfoLayout);
 
     // --- 定跡手の表（ボタンの列・右クリックの操作は rowActionRequested で受ける） ---
     m_tableView = new JosekiTableView(m_model, this);
@@ -229,14 +214,28 @@ void JosekiWindow::setupUi()
     auto *header = static_cast<TableHeaderView *>(m_tableView->horizontalHeader());
     m_columnWidths = new ColumnWidthMemory(header, JosekiSettings::josekiWindowColumnWidths(), JosekiTableModel::ColumnCount);
 
-    // --- 状態表示 ---
+    // --- 状態表示（ファイルパス・件数サマリ・読込/未保存バッジを1行に集約） ---
     auto *statusFrame = new QFrame(this);
     statusFrame->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
     auto *statusLayout = new QHBoxLayout(statusFrame);
     statusLayout->setContentsMargins(8, 2, 8, 2);
-    m_statusLabel = new QLabel(this);
-    m_statusLabel->setTextFormat(Qt::PlainText);  // 定跡ファイルの名前を出す
-    statusLayout->addWidget(m_statusLabel, 1);
+    statusLayout->setSpacing(8);
+    statusLayout->addWidget(new QLabel(tr("ファイル:"), statusFrame));
+    m_filePathLabel = new QLabel(tr("未選択"), statusFrame);
+    AppTheme::setRole(m_filePathLabel, AppTheme::Role::MutedText);
+    m_filePathLabel->setTextFormat(Qt::PlainText);
+    m_filePathLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_filePathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    statusLayout->addWidget(m_filePathLabel, 1);
+    auto *sep = new QLabel(QStringLiteral("|"), statusFrame);
+    AppTheme::setRole(sep, AppTheme::Role::MutedText);
+    statusLayout->addWidget(sep);
+    m_statusLabel = new QLabel(statusFrame);
+    m_statusLabel->setTextFormat(Qt::PlainText);  // 局面数・定跡件数・処理状態
+    statusLayout->addWidget(m_statusLabel);
+    m_fileStatusLabel = new QLabel(statusFrame);
+    m_fileStatusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    statusLayout->addWidget(m_fileStatusLabel);
     mainLayout->addWidget(statusFrame);
 
     m_noticeLabel = new QLabel(tr("※ 追加・編集・削除後は「保存」ボタンで定跡ファイルに保存してください"), this);

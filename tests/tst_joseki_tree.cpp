@@ -340,6 +340,28 @@ private slots:
         }
         QVERIFY(foundRoot);
 
+        // 全サブ表示モード（特に 出現頻度 の2行表示）でノード上枠が手数見出し帯に重ならないこと
+        for (const auto mode : {JosekiTreeView::SubLabelMode::None, JosekiTreeView::SubLabelMode::RatioAndValue,
+                                JosekiTreeView::SubLabelMode::ValueAndDepth, JosekiTreeView::SubLabelMode::Frequency}) {
+            view.setSubLabelMode(mode);
+            qreal headerBottom = 0.0;
+            for (QGraphicsItem *gi : view.scene()->items()) {
+                if (auto *rect = dynamic_cast<QGraphicsRectItem *>(gi)) {
+                    if (qFuzzyCompare(rect->zValue(), 40.0)) headerBottom = rect->sceneBoundingRect().bottom();
+                }
+            }
+            QVERIFY(headerBottom > 0.0);
+            for (QGraphicsItem *gi : view.scene()->items()) {
+                if (auto *ni = dynamic_cast<JosekiTreeNodeItem *>(gi)) {
+                    QVERIFY2(ni->frame().top() >= headerBottom + 4.0,
+                             qPrintable(QStringLiteral("node top %1 overlaps header bottom %2")
+                                            .arg(ni->frame().top())
+                                            .arg(headerBottom)));
+                }
+            }
+        }
+        view.setSubLabelMode(JosekiTreeView::SubLabelMode::RatioAndValue);
+
         view.setSnapshot(snap, QStringLiteral("開始局面"));
 
         QCOMPARE(view.drawnNodeCount(), snap.nodes.size());

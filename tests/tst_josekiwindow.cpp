@@ -1718,6 +1718,8 @@ void TestJosekiWindow::testSfenRowKeepsTablePosition()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QCoreApplication::processEvents();
     const int tableTop = window.m_tableView->y();
+    // ツールバー＋局面行をコンパクトに保ち、定跡テーブルの表示領域を広く確保する
+    QVERIFY2(tableTop < 120, qPrintable(QStringLiteral("tableTop too large: %1").arg(tableTop)));
 
     // 登録のある局面: SFEN を局面の行に出し、定跡の登録はツールチップと手数違いの印で示す
     window.setCurrentSfen(initialSfen());

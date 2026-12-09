@@ -9,6 +9,7 @@
 
 #include <QAction>
 #include <QContextMenuEvent>
+#include <QFontMetricsF>
 #include <QGraphicsPathItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
@@ -229,7 +230,15 @@ void JosekiTreeView::rebuild()
         m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(node.label, sub, true));
     }
 
-    m_headerBand = m_scene->addRect(QRectF(0, 0, 1, kHeaderHeight), Qt::NoPen, palette().color(QPalette::Base));
+    const QFontMetricsF headerMetrics(JosekiTreeNodeItem::baseFont(9));
+    m_headerHeight = qMax<qreal>(kHeaderHeight, headerMetrics.height() + 4.0);
+    const bool twoLine = (m_subLabelMode != SubLabelMode::None);
+    const qreal nodeH = JosekiTreeNodeItem::estimatedHeight(twoLine);
+    // 1段目ノードの上端枠線が手数見出し帯（Z=40）の下に確実に収まるよう余白を確保する
+    m_baseY = qMax<qreal>(kBaseY, m_headerHeight + nodeH / 2.0 + 10.0);
+    m_rowStepY = qMax<qreal>(twoLine ? kStepYTwoLine : kStepYCompact, nodeH + 14.0);
+
+    m_headerBand = m_scene->addRect(QRectF(0, 0, 1, m_headerHeight), Qt::NoPen, palette().color(QPalette::Base));
     m_headerBand->setZValue(40);
 
     drawSceneContents();
@@ -363,7 +372,7 @@ void JosekiTreeView::addDepthHeaderLabel(int depth)
     label->setFont(JosekiTreeNodeItem::baseFont(9));
     label->setBrush(palette().color(QPalette::Text));
     const QRectF rect = label->boundingRect();
-    label->setPos(columnX(depth) - rect.width() / 2.0, kHeaderHeight - rect.height() - 1.0);
+    label->setPos(columnX(depth) - rect.width() / 2.0, m_headerHeight - rect.height() - 1.0);
     m_depthLabels.insert(depth, label);
 }
 
@@ -379,9 +388,9 @@ void JosekiTreeView::updateSceneRect()
         }
     }
     const qreal width = m_rootCenterX + m_columnSpacing * static_cast<qreal>(qMax(4, maxDepth + 1)) + 80.0;
-    const qreal height = 34.0 + rowStepY() * static_cast<qreal>(qMax(2, m_layout.laneCount() + 1));
+    const qreal height = m_baseY + rowStepY() * static_cast<qreal>(qMax(1, m_layout.laneCount())) + 16.0;
     m_scene->setSceneRect(QRectF(0, 0, width, height));
-    if (m_headerBand) m_headerBand->setRect(QRectF(0, 0, width, kHeaderHeight));
+    if (m_headerBand) m_headerBand->setRect(QRectF(0, 0, width, m_headerHeight));
     updateStickyHeader();
 }
 
@@ -406,12 +415,12 @@ qreal JosekiTreeView::columnX(int depth) const
 
 qreal JosekiTreeView::rowStepY() const
 {
-    return (m_subLabelMode == SubLabelMode::None) ? kStepYCompact : kStepYTwoLine;
+    return m_rowStepY;
 }
 
 qreal JosekiTreeView::laneY(int lane) const
 {
-    return kBaseY + static_cast<qreal>(qMax(0, lane)) * rowStepY();
+    return m_baseY + static_cast<qreal>(qMax(0, lane)) * rowStepY();
 }
 
 // ============================================================

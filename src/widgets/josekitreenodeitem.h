@@ -80,6 +80,7 @@ public:
     static QString buildTooltip(const JosekiTree::Snapshot &snapshot, const JosekiTree::Node &node);
     static QPen edgePenFor(const JosekiTree::Node *toNode, bool omitted, bool weightEnabled);
     static qreal estimatedWidth(const QString &label, const QString &subLabel, bool isRoot, bool hasEvalAccent);
+    static qreal estimatedHeight(bool twoLine);
     static qreal requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove);
 
 private:
