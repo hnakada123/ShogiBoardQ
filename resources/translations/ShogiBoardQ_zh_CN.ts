@@ -284,43 +284,43 @@
 <context>
     <name>AnalysisSession</name>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="141"/>
-        <location filename="../../src/analysis/analysissession.cpp" line="199"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="143"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="201"/>
         <source>詰み探索</source>
         <translation>将死搜索</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="141"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="143"/>
         <source>検討</source>
         <translation>研究</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="142"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="144"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="206"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="208"/>
         <source>詰みあり（手順 %1 手）</source>
         <translation>找到将死手顺（%1 手）</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="209"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="211"/>
         <source>詰みなし</source>
         <translation>无诘</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="212"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="214"/>
         <source>（エンジン側）未実装</source>
         <translation>（引擎）尚未实现</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="217"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="219"/>
         <source>時間内に詰みを判定できませんでした</source>
         <translation>未能在限定时间内判定是否将死</translation>
     </message>
     <message>
-        <location filename="../../src/analysis/analysissession.cpp" line="224"/>
+        <location filename="../../src/analysis/analysissession.cpp" line="226"/>
         <source>エンジンが応答しなかったため、詰み探索を打ち切りました</source>
         <translation>引擎没有响应，已中止将死搜索。</translation>
     </message>
@@ -1930,14 +1930,14 @@
         <translation>A+</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="124"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="123"/>
         <source>
 作者: %1</source>
         <translation>
 作者：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="263"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="262"/>
         <source>適用</source>
         <translation>应用</translation>
     </message>
@@ -1992,37 +1992,36 @@
         <translation>%1（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="121"/>
         <source>%1 %2（内蔵）</source>
-        <translation>%1 %2（内置）</translation>
+        <translation type="vanished">%1 %2（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="210"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="209"/>
         <source>先読み</source>
         <translation>后台思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="212"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="211"/>
         <source>相手の手番中に先読みする</source>
         <translation>在对手行棋时思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="215"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="214"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>允许支持后台思考的引擎根据预测的对手着法提前思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="217"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>即使引擎未报告该选项，也发送 USI_Ponder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="221"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="220"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>通常应启用。若引擎报告不支持此选项，请关闭。关闭后，界面仍可启动后台思考。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="263"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="262"/>
         <source>適用（%1件）</source>
         <translation>应用（%1项）</translation>
     </message>
@@ -2035,12 +2034,12 @@
         <translation type="vanished">· %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="333"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="332"/>
         <source>PCスペック上限の超過警告</source>
         <translation>超出电脑性能上限警告</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="334"/>
+        <location filename="../../src/dialogs/changeenginesettingsdialog.cpp" line="333"/>
         <source>このまま適用</source>
         <translation>仍要应用</translation>
     </message>
@@ -2736,19 +2735,19 @@
 <context>
     <name>CsaGameCoordinator</name>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="73"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="74"/>
         <source>対局中は新しい対局を開始できません</source>
         <translation>对局中无法开始新对局</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="262"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="263"/>
         <source>サーバー %1:%2 に接続中...</source>
         <translation>正在连接服务器 %1:%2...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="207"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="220"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="230"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="208"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="221"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="231"/>
         <source>相手の手番です</source>
         <translation>对手行棋</translation>
     </message>
@@ -2757,52 +2756,52 @@
         <translation type="vanished">生成 CSA 着法失败。</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="234"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="235"/>
         <source>対局条件に入玉宣言ルール（Declaration:Jishogi）がありません。宣言は反則負けと判定される可能性があります</source>
         <translation>对局条件中没有入玉宣言规则（Declaration:Jishogi）。宣言可能被判为犯规负</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="272"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="273"/>
         <source>接続完了。ログイン中...</source>
         <translation>已连接。正在登录...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="283"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="284"/>
         <source>サーバーが切断しました。%1秒後に再接続します</source>
         <translation>服务器已断开连接。%1 秒后重新连接</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="288"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="289"/>
         <source>サーバーから切断されました</source>
         <translation>已断开与服务器的连接</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="303"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="304"/>
         <source>エラー: %1</source>
         <translation>错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="321"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="322"/>
         <source>ログイン成功。対局待ち中...</source>
         <translation>登录成功。正在等待对局...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="327"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="328"/>
         <source>ログイン失敗: %1</source>
         <translation>登录失败：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="335"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="336"/>
         <source>ログアウト完了</source>
         <translation>已退出登录</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="425"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="426"/>
         <source>対局IDが一致しません（期待: %1, 受信: %2）</source>
         <translation>对局 ID 不一致（预期：%1，接收：%2）</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="728"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="730"/>
         <source>エンジン %1 を起動しました</source>
         <translation>引擎 %1 已启动</translation>
     </message>
@@ -2855,42 +2854,42 @@
         <translation type="vanished">Protocol_Mode 不是 Server：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="371"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="372"/>
         <source>対局条件を受信しました</source>
         <translation>已收到对局条件</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="372"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="373"/>
         <source>先手: %1, 後手: %2</source>
         <translation>先手：%1，后手：%2</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="392"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="393"/>
         <source>対局条件を拒否します: 初期局面を読めません: %1</source>
         <translation>拒绝对局条件：无法读取初始局面：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="670"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="672"/>
         <source>予定の対局数（%1局）を終えたのでログアウトします</source>
         <translation>已完成预定的 %1 局对局，正在登出</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="675"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="677"/>
         <source>%1/%2局</source>
         <translation>第 %1/%2 局</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="676"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="678"/>
         <source>%1局目まで終了</source>
         <translation>已完成 %1 局</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="678"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="680"/>
         <source>次の対局条件を待ちます（%1）</source>
         <translation>等待下一局的对局条件（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="686"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="688"/>
         <source>次の対局のために再接続します（%1局目まで終了）</source>
         <translation>为下一局重新连接（已完成 %1 局）</translation>
     </message>
@@ -2899,27 +2898,27 @@
         <translation type="vanished">持时：%1 秒，读秒：%2 秒，加时：%3 秒</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="350"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="351"/>
         <source>エンジンパスが指定されていません</source>
         <translation>未指定引擎路径</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="364"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="365"/>
         <source>通信対局を続けていないので、対局条件を拒否します</source>
         <translation>当前未进行通信对局，拒绝对局条件</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="376"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="377"/>
         <source>予定の対局数を終えているので、対局条件を拒否します</source>
         <translation>预定的对局已完成，拒绝对局条件</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="384"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="385"/>
         <source>対局条件を拒否します: %1</source>
         <translation>拒绝对局条件：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="721"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="723"/>
         <source>エンジンが入玉宣言を選択しました</source>
         <translation>引擎选择入玉宣言</translation>
     </message>
@@ -2928,17 +2927,17 @@
         <translation type="vanished">持时：%1 秒，读秒：%2 秒</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="403"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="404"/>
         <source>対局条件に同意します...</source>
         <translation>正在同意对局条件...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="429"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="430"/>
         <source>対局開始！</source>
         <translation>对局开始！</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="473"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="475"/>
         <source>対局が拒否されました (ID: %1, 拒否者: %2)</source>
         <translation>对局被拒绝（ID：%1，拒绝方：%2）</translation>
     </message>
@@ -2947,7 +2946,7 @@
         <translation type="vanished">对局结束：%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="697"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="699"/>
         <source>対局が中断されました</source>
         <translation>对局已中断</translation>
     </message>
@@ -2960,7 +2959,7 @@
         <translation type="vanished">[发送] %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="713"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="715"/>
         <source>エンジンが投了を選択しました</source>
         <translation>引擎选择认输</translation>
     </message>
@@ -2973,12 +2972,12 @@
         <translation type="vanished">服务器发送了无效的初始局面数据：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="483"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="485"/>
         <source>サーバーの裁定を待ちます</source>
         <translation>等待服务器的裁定</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="497"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="499"/>
         <source>サーバーの裁定が届きませんでした</source>
         <translation>未收到服务器的裁定</translation>
     </message>
@@ -2995,7 +2994,7 @@
         <translation type="vanished">对手着法：%1（用时：%2 毫秒）</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="579"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="581"/>
         <source>エンジンに送る局面を作れません</source>
         <translation>无法生成要发送给引擎的局面</translation>
     </message>
@@ -3004,17 +3003,17 @@
         <translation type="vanished">无法解析来自服务器的着法：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="514"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="524"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="550"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="516"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="526"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="552"/>
         <source>指し手の適用に失敗しました: %1</source>
         <translation>应用着法失败：%1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="515"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="520"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="525"/>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="551"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="517"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="522"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="527"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="553"/>
         <source>サーバーからの指し手を盤面に適用できません: %1</source>
         <translation>无法将服务器着法应用于棋盘：%1</translation>
     </message>
@@ -3043,22 +3042,22 @@
         <translation type="vanished">引擎认输</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="507"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="509"/>
         <source>手数の上限（%1手）を超えたので対局を中断しました</source>
         <translation>手数超过上限（%1 手），对局已中断</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="590"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="592"/>
         <source>エンジンが有効な指し手を返しませんでした</source>
         <translation>引擎未返回有效着法</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="595"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="597"/>
         <source>盤面が取得できませんでした</source>
         <translation>无法获取棋盘状态</translation>
     </message>
     <message>
-        <location filename="../../src/network/csagamecoordinator.cpp" line="602"/>
+        <location filename="../../src/network/csagamecoordinator.cpp" line="604"/>
         <source>指し手の駒種変換に失敗しました</source>
         <translation>转换移动棋子种类失败</translation>
     </message>
@@ -5161,7 +5160,7 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.ui" line="73"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="418"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="419"/>
         <source>追加…</source>
         <translation>添加…</translation>
     </message>
@@ -5272,18 +5271,17 @@
         <translation>选择 %1 的可执行文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="379"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="472"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="380"/>
         <source>%1（内蔵）</source>
         <translation>%1（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="390"/>
         <source>%1件</source>
         <translation>%1 个</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="418"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="419"/>
         <source>登録中...</source>
         <translation>正在注册...</translation>
     </message>
@@ -5322,12 +5320,11 @@
         <translation>请从左侧列表中选择引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="473"/>
         <source>%1 %2（内蔵）</source>
-        <translation>%1 %2（内置）</translation>
+        <translation type="vanished">%1 %2（内置）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="478"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="469"/>
         <source>作者&#x3000;%1</source>
         <translation>作者&#x3000;%1</translation>
     </message>
@@ -5342,7 +5339,7 @@
     <message>
         <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="302"/>
         <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="317"/>
-        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="411"/>
+        <location filename="../../src/dialogs/engineregistrationdialog.cpp" line="412"/>
         <source>エラー</source>
         <translation>错误</translation>
     </message>
@@ -5617,7 +5614,7 @@
         <translation type="vanished">尚未选择将棋引擎。</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/engineselector.cpp" line="67"/>
+        <location filename="../../src/widgets/engineselector.cpp" line="69"/>
         <source>%1（内蔵）</source>
         <translation>%1（内置）</translation>
     </message>
@@ -6522,14 +6519,14 @@ ABC abc 0123456789</translation>
 请通过“编辑 → 开始编辑局面”修正。</translation>
     </message>
     <message>
-        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="52"/>
+        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="53"/>
         <source>通常の対局には、先手と後手の王・玉を盤上に1枚ずつ配置してください。
 現在の枚数：先手 %1枚、後手 %2枚</source>
         <translation>普通对局要求棋盘上先后手各有一个玉将。
 当前数量：先手 %1，后手 %2</translation>
     </message>
     <message>
-        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="61"/>
+        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="62"/>
         <source>駒の数が上限を超えています（盤と駒台の合計）。</source>
         <translation>棋子数量超过上限（棋盘与驹台合计）。</translation>
     </message>
@@ -6538,12 +6535,12 @@ ABC abc 0123456789</translation>
         <translation type="vanished">驹台上有玉将。</translation>
     </message>
     <message>
-        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="64"/>
+        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="65"/>
         <source>手番でない側の玉に王手がかかっています。</source>
         <translation>非走棋方的玉将正被将军。</translation>
     </message>
     <message>
-        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="71"/>
+        <location filename="../../src/game/gamestartoptionsbuilder.cpp" line="72"/>
         <source>対局を開始できません。
 %1
 「編集」→「局面編集開始」で配置を修正してください。</source>
@@ -8849,28 +8846,28 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisController</name>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="63"/>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="122"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="64"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="123"/>
         <source>解析対象の棋譜データが不正です。</source>
         <translation>用于分析的棋谱数据无效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="82"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="83"/>
         <source>エンジン選択が不正です。</source>
         <translation>引擎选择无效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="148"/>
         <source>エンジン初期化に失敗しました。エンジン設定を確認してください。</source>
         <translation>引擎初始化失败。请检查引擎设置。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="218"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="220"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="252"/>
+        <location filename="../../src/ui/controllers/kifuanalysiscontroller.cpp" line="254"/>
         <source>棋譜解析</source>
         <translation>棋谱分析</translation>
     </message>
@@ -9603,7 +9600,7 @@ OKを選択すると保存先が指定できます。</source>
 <context>
     <name>KifuAnalysisSession</name>
     <message>
-        <location filename="../../src/analysis/kifuanalysissession.cpp" line="86"/>
+        <location filename="../../src/analysis/kifuanalysissession.cpp" line="88"/>
         <source>エンジンが停止の指示に%1秒以内に応答しませんでした。</source>
         <translation>引擎未在 %1 秒内响应停止指令。</translation>
     </message>
@@ -11870,7 +11867,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>MatchCoordinator</name>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="205"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="207"/>
         <source>エンジンに送る局面を作れません</source>
         <translation>无法生成要发送给引擎的局面</translation>
     </message>
@@ -11883,72 +11880,72 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">%1（定跡 %2%）</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="333"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="335"/>
         <source>対局中断</source>
         <translation>对局已中断</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="333"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="335"/>
         <source>エンジンエラー: %1</source>
         <translation>引擎错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="381"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="383"/>
         <source>対局終了</source>
         <translation>对局结束</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="394"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="396"/>
         <source>下手</source>
         <translation>下手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="394"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="396"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="395"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="397"/>
         <source>上手</source>
         <translation>上手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="395"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="397"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="401"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="403"/>
         <source>%1の投了。%2の勝ちです。</source>
         <translation>%1认输。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="403"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="405"/>
         <source>%1の時間切れ。%2の勝ちです。</source>
         <translation>%1超时。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="405"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="407"/>
         <source>最大手数に達しました。持将棋です。</source>
         <translation>已达到最大手数。持将棋（和棋）。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="407"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="409"/>
         <source>%1の反則負け。%2の勝ちです。</source>
         <translation>%1犯规。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="409"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="411"/>
         <source>千日手が成立しました。</source>
         <translation>千日手成立（重复局面和棋）。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="411"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="413"/>
         <source>%1の連続王手の千日手。%2の勝ちです。</source>
         <translation>%1连续王手千日手。%2获胜。</translation>
     </message>
     <message>
-        <location filename="../../src/game/matchcoordinator.cpp" line="419"/>
+        <location filename="../../src/game/matchcoordinator.cpp" line="421"/>
         <source>対局が終了しました。</source>
         <translation>对局已结束。</translation>
     </message>
@@ -12389,43 +12386,43 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>P2pConfirmDialog</name>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="56"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="57"/>
         <source>P2P対局の条件の確認</source>
         <translation>确认P2P对局条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="69"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="70"/>
         <source>相手</source>
         <translation>对手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="79"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="80"/>
         <source>相手のプレイヤーID</source>
         <translation>对手的玩家ID</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="85"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="86"/>
         <source>対局の条件と記録</source>
         <translation>对局条件与记录</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="104"/>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="105"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="219"/>
         <source>開始</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="106"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="107"/>
         <source>取りやめる</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="146"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="147"/>
         <source>表示名: 名前は非表示</source>
         <translation>显示名：已隐藏</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="147"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="148"/>
         <source>表示名（自己申告）: 「%1」</source>
         <translation>显示名（自称）：「%1」</translation>
     </message>
@@ -12438,22 +12435,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">已验证对手的开始签名。对手持有此ID的密钥。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="158"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="159"/>
         <source>相手がこのIDの持ち主かは、まだ確かめていません。このIDは相手の申告です。</source>
         <translation>尚未验证对手是否为此ID的持有者。此ID只是对手的自称。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="160"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="161"/>
         <source>相手がこのIDの鍵の持ち主であることを確かめました。</source>
         <translation>已验证对手持有此ID的密钥。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="163"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="164"/>
         <source>手元の記録（付けた名前・確認済みか・対局数）は、相手がこのIDの持ち主だと確かめてから表示します。</source>
         <translation>本地记录（备注名、是否已确认、对局数）在确认对手是这个ID的持有者之后才显示。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="165"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="166"/>
         <source>手元で付けた名前: %1</source>
         <translation>本地备注名：%1</translation>
     </message>
@@ -12462,7 +12459,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">为所称ID设定的本地备注名：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="166"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="167"/>
         <source>確認済みの相手です（確認コードで照合済み）。</source>
         <translation>已确认的对手（已用确认码核对）。</translation>
     </message>
@@ -12471,103 +12468,103 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">所称ID已记录为已确认。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="154"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
         <source>友だちからの対局の申し込みです。受けるときは「開始」を押します。</source>
         <translation>这是好友发来的对局申请。接受时请点击「开始」。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="156"/>
         <source>友だちへの対局の申し込みです。</source>
         <translation>这是向好友发出的对局申请。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="166"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="167"/>
         <source>確認コードでは照合していません。</source>
         <translation>尚未用确认码核对。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="168"/>
         <source>この相手との対局: %1局（結果が確定しなかった対局: %2局）</source>
         <translation>与此对手的对局：%1局（结果未确定：%2局）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="169"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="170"/>
         <source>初めての相手です。</source>
         <translation>首次对局的对手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="179"/>
         <source>「%1」と名付けた相手と同じ表示名ですが、プレイヤーIDが違います。別人の可能性があります。</source>
         <translation>与您命名为「%1」的对手显示名相同，但玩家ID不同。可能是另一个人。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="188"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
         <source>あなたの手は、エンジン「%1」が指します。</source>
         <translation>您的着手由引擎「%1」来走。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="190"/>
         <source>あなたの手は、あなた（人間）が盤で指します。</source>
         <translation>您的着手由您本人（人类）在棋盘上走。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="192"/>
         <source>相手の手は、エンジンが指します（相手の申告）。</source>
         <translation>对手的着手由引擎来走（对手的申报）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="193"/>
         <source>相手の手は、人間が指します（相手の申告）。</source>
         <translation>对手的着手由人类来走（对手的申报）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="199"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
         <source>%1%2</source>
         <comment>side sentence followed by how the sides were decided</comment>
         <translation>%1%2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="201"/>
         <source>あなたは先手です。</source>
         <translation>您执先手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="200"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="201"/>
         <source>あなたは後手です。</source>
         <translation>您执后手。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="202"/>
         <source>先後は双方の乱数で決めました。</source>
         <translation>先后手由双方的随机数决定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="202"/>
         <source>先後は希望どおりです。</source>
         <translation>先后手按希望决定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="203"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="204"/>
         <source>先後を決めています…</source>
         <translation>正在决定先后手…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="205"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="206"/>
         <source>持ち時間: %1</source>
         <translation>用时规则：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="219"/>
         <source>相手を待っています…</source>
         <translation>正在等待对手…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="218"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="219"/>
         <source>エンジンを起動しています…</source>
         <translation>正在启动引擎…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="241"/>
+        <location filename="../../src/dialogs/p2pconfirmdialog.cpp" line="242"/>
         <source>あと %1 秒で取り消されます。</source>
         <translation>%1 秒后取消。</translation>
     </message>
@@ -12922,167 +12919,167 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>P2pGamePanel</name>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="65"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="66"/>
         <source>対局を終える</source>
         <translation>结束对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="66"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="67"/>
         <source>投了</source>
         <translation>认输</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="68"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="69"/>
         <source>引き分けを申し出る</source>
         <translation>提议和棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="70"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="71"/>
         <source>中断を申し出る</source>
         <translation>提议中断</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="72"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="73"/>
         <source>対局をやめる（結果未確定）</source>
         <translation>退出对局（结果未确定）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="80"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="81"/>
         <source>負けを認める</source>
         <translation>认输</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="80"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="81"/>
         <source>あなたの負けになります。</source>
         <translation>判您负。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="81"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="82"/>
         <source>相手と合意して終える</source>
         <translation>与对手协议结束</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="82"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="83"/>
         <source>相手が承諾したときだけ成立します。</source>
         <translation>只有在对手接受时才成立。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="84"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="85"/>
         <source>一方的にやめる</source>
         <translation>单方面退出</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="84"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="85"/>
         <source>一方的な離脱です。結果は確定しません。</source>
         <translation>这是单方面离开，结果不会确定。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="98"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="99"/>
         <source>対局していません。</source>
         <translation>没有进行中的对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="99"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="100"/>
         <source>「招待」タブで相手を招待するか、受け取った招待で接続すると、ここに対局の状態が出ます。</source>
         <translation>在「邀请」标签页邀请对手，或用收到的邀请连接后，这里会显示对局的状态。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="105"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="106"/>
         <source>相手: 「%1」</source>
         <translation>对手：「%1」</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="106"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="107"/>
         <source>相手の手はエンジンが指します（相手の申告）</source>
         <translation>对手的着手由引擎来走（对手的申报）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="107"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="108"/>
         <source>あなたは先手</source>
         <translation>您执先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="107"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="108"/>
         <source>あなたは後手</source>
         <translation>您执后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="108"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="110"/>
         <source>あなたの手はエンジン「%1」が指します</source>
         <translation>您的着手由引擎「%1」来走</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="109"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="112"/>
         <source>経路: %1</source>
         <translation>路径：%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="109"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="112"/>
         <source>中継</source>
         <translation>中继</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="109"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="112"/>
         <source>直接</source>
         <translation>直接</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="111"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="114"/>
         <source>開始の手続き中…</source>
         <translation>正在进行开始手续…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="113"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="116"/>
         <source>着手の確認を待っています…</source>
         <translation>正在等待着手确认…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="114"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="117"/>
         <source>相手の手番です</source>
         <translation>轮到对手走棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="115"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="118"/>
         <source>エンジンが考えています</source>
         <translation>引擎正在思考</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="115"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="118"/>
         <source>あなたの手番です</source>
         <translation>轮到您走棋</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="118"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="121"/>
         <source>再接続中（残り %1 秒）</source>
         <translation>正在重新连接（剩余 %1 秒）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="120"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="123"/>
         <source>結果を確定しています…</source>
         <translation>正在确定结果…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="122"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="125"/>
         <source>対局は終わりました</source>
         <translation>对局已结束</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="128"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="131"/>
         <source>引き分けを申し出ています（相手の返事を待っています）</source>
         <translation>已提议和棋（正在等待对手答复）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="129"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="132"/>
         <source>中断を申し出ています（相手の返事を待っています）</source>
         <translation>已提议中断（正在等待对手答复）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="132"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="135"/>
         <source>切断時間の残り: %1 秒</source>
         <translation>断线时间剩余：%1 秒</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="134"/>
+        <location filename="../../src/dialogs/p2pgamepanel.cpp" line="137"/>
         <source>結果: %1</source>
         <translation>结果：%1</translation>
     </message>
@@ -17323,7 +17320,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/startgamedialog.ui" line="116"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="464"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="465"/>
         <source>先手／下手</source>
         <translation>先手／下手</translation>
     </message>
@@ -17346,7 +17343,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/startgamedialog.ui" line="206"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="464"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="465"/>
         <source>後手／上手</source>
         <translation>后手／上手</translation>
     </message>
@@ -17409,7 +17406,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="153"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="154"/>
         <source>現在の局面</source>
         <translation>当前局面</translation>
     </message>
@@ -17613,135 +17610,135 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="78"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="79"/>
         <source>対局開始</source>
         <translation>开始对局</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="80"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="81"/>
         <source>設定を保存して対局を開始します。</source>
         <translation>保存设置并开始对局。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="332"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="348"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="333"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="349"/>
         <source>人間</source>
         <translation>人类</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="240"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="241"/>
         <source>%1の定跡の条件</source>
         <translation>%1的定跡条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="291"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="292"/>
         <source>棋譜の自動保存</source>
         <translation>自动保存棋谱</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="291"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="292"/>
         <source>棋譜の自動保存先フォルダを指定してください。</source>
         <translation>请指定自动保存棋谱的文件夹。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="332"/>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="348"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="333"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="349"/>
         <source>エンジン</source>
         <translation>引擎</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="343"/>
         <source>下手</source>
         <translation>下手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="343"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="343"/>
         <source>上手</source>
         <translation>上手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="343"/>
         <source>後手</source>
         <translation>后手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="350"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="351"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="351"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="352"/>
         <source>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</source>
         <translation>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="358"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="359"/>
         <source>時間無制限</source>
         <translation>不限时</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="360"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="361"/>
         <source>持ち時間 %1 %2 ／ %3 %4</source>
         <translation>用时 %1 %2 ／ %3 %4</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="363"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="364"/>
         <source>持ち時間 %1</source>
         <translation>用时 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="368"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="369"/>
         <source>%1 対 %2</source>
         <translation>%1 对 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="371"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="372"/>
         <source>最大%1手</source>
         <translation>最多%1手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="371"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="372"/>
         <source>手数の上限なし</source>
         <translation>不限手数</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="375"/>
         <source>&lt;b&gt;この条件で始めます&lt;/b&gt;&#x3000;%1</source>
         <translation>&lt;b&gt;将以此条件开始&lt;/b&gt;&#x3000;%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="374"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="375"/>
         <source>&#x3000;・&#x3000;</source>
         <translation>&#x3000;·&#x3000;</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="466"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="467"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定してください。</source>
         <translation>%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="469"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="470"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。</source>
         <translation>%1的持时、读秒和每手加时均为0秒。
 不能只让一方对局者不限时。请为双方对局者设置用时；若要不限时对局，请将双方都设为0秒。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="475"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="476"/>
         <source>エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。
 エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。持ち時間・秒読み・加算のいずれかを設定してください。</source>
         <translation>有引擎参加的对局不能设为不限时（持时、读秒和每手加时均为0秒）。
 引擎会把可用时间当作0秒，几乎不加思考就落子。请设置持时、读秒或每手加时。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="480"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="481"/>
         <source>時間設定</source>
         <translation>用时规则</translation>
     </message>
@@ -17766,12 +17763,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">先手／下手用时规则</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="380"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="381"/>
         <source>設定を保存しました</source>
         <translation>设置已保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/startgamedialog.cpp" line="394"/>
+        <location filename="../../src/dialogs/startgamedialog.cpp" line="395"/>
         <source>棋譜保存先を選択</source>
         <translation>选择棋谱保存位置</translation>
     </message>

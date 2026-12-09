@@ -60,6 +60,7 @@ struct MatchStartOptions {
     struct EngineSeat {
         QString path;                ///< エンジンの実行パス
         JosekiPlayOptions joseki;    ///< 定跡を使う条件
+        QString profileName;         ///< 設定（EngineProfileStore）を引く識別名（空なら players.engineName を使う）
     };
     std::array<EngineSeat, 2> engines;     ///< [0] が先手（下手）。engine(Turn) で引く
 

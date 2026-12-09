@@ -376,7 +376,8 @@ void EngineRegistrationDialog::rebuildEngineList()
     const auto& entries = m_handler->engines().entries();
     for (qsizetype i = 0; i < entries.size(); ++i) {
         const EngineEntry& engine = entries.at(i);
-        const QString displayName = engine.builtin ? tr("%1（内蔵）").arg(engine.name) : engine.name;
+        const QString display = BuiltinEngines::displayName(engine);
+        const QString displayName = engine.builtin ? tr("%1（内蔵）").arg(display) : display;
         auto* item = new QListWidgetItem(displayName, ui->engineListWidget);
         item->setData(kAuthorRole, engine.author);
         item->setData(kPathRole, engine.path);
@@ -458,21 +459,12 @@ void EngineRegistrationDialog::showDetail(int row)
     }
     const QString path = item->data(kPathRole).toString();
     const QString author = item->data(kAuthorRole).toString();
-    const bool builtin = item->data(kBuiltinRole).toBool();
-    const QString engineName = item->data(kEngineNameRole).toString();
     // ファイルを動かした後に選び直したときも、今の有無で出す
     const bool missing = !EngineRegistrationHandler::isRunnableFile(path);
     if (item->data(kMissingRole).toBool() != missing) {
         ui->engineListWidget->item(row)->setData(kMissingRole, missing);
     }
-    if (builtin) {
-        const QString version = BuiltinEngines::hayanagiVersion();
-        ui->engineNameLabel->setText(version.isEmpty()
-            ? tr("%1（内蔵）").arg(engineName)
-            : tr("%1 %2（内蔵）").arg(engineName, version));
-    } else {
-        ui->engineNameLabel->setText(item->text());
-    }
+    ui->engineNameLabel->setText(item->text());
     // 作者（id author）を報告しないエンジンもある
     ui->engineAuthorLabel->setText(tr("作者　%1").arg(author));
     ui->engineAuthorLabel->setVisible(!author.isEmpty());

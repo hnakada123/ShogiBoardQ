@@ -3,6 +3,7 @@
 
 #include "csaengineplayer.h"
 
+#include "builtinengines.h"
 #include "matchending.h"
 #include "matchengineseat.h"
 
@@ -26,7 +27,8 @@ void CsaEnginePlayer::start(const QString& enginePath, const QString& engineName
     params.slot = 1;
     params.side = side;
     params.enginePath = enginePath;
-    params.engineName = engineName;
+    params.engineName = BuiltinEngines::displayName(engineName);
+    params.profileName = engineName;
     params.role = QStringLiteral("CSA");
     params.timeSource = this;
     m_seat->start(params);

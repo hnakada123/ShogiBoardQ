@@ -3,6 +3,7 @@
 
 #include "csagamecoordinator.h"
 
+#include "builtinengines.h"
 #include "csaengineplayer.h"
 #include "csamoveconverter.h"
 #include "csaverdictwait.h"
@@ -452,7 +453,8 @@ void CsaGameCoordinator::onGameStarted(const QString& gameId)
 
     emit gameStarted(summary.blackName, summary.whiteName);
     if (!isHumanPlayer()) {
-        emit matchEngineStarted(m_progress.isBlackSide ? Turn::Black : Turn::White, m_options.engineName);
+        emit matchEngineStarted(m_progress.isBlackSide ? Turn::Black : Turn::White,
+                                BuiltinEngines::displayName(m_options.engineName));
     }
     if (!isHumanPlayer() && myTurn) startEngineThinking();
 }
@@ -725,7 +727,7 @@ void CsaGameCoordinator::onEngineDeclaredWin()
 
 void CsaGameCoordinator::onEngineInitialized()
 {
-    emit logMessage(tr("エンジン %1 を起動しました").arg(m_options.engineName));
+    emit logMessage(tr("エンジン %1 を起動しました").arg(BuiltinEngines::displayName(m_options.engineName)));
     agreeToSummary();
 }
 

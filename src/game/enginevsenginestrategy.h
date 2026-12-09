@@ -24,6 +24,8 @@ public:
         QString blackName;
         QString whitePath;
         QString whiteName;
+        QString blackProfileName;
+        QString whiteProfileName;
     };
 
     EngineVsEngineStrategy(MatchStrategyHost& host, Engines engines, QObject* parent = nullptr);

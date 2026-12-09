@@ -3,6 +3,7 @@
 
 #include "p2pengineplayer.h"
 
+#include "builtinengines.h"
 #include "matchending.h"
 #include "matchengineseat.h"
 #include "p2pgamerules.h"
@@ -30,7 +31,8 @@ void P2pEnginePlayer::start(const QString& enginePath, const QString& engineName
     MatchEngineSeat::Params params;
     params.slot = 1;
     params.enginePath = enginePath;
-    params.engineName = engineName;
+    params.engineName = BuiltinEngines::displayName(engineName);
+    params.profileName = engineName;
     // 先後はまだ決まっていない（手番は送る局面で決まる）
     params.role = QStringLiteral("P2P");
     params.timeSource = this;

@@ -133,6 +133,18 @@ bool isBuiltinName(const QString& engineName)
     return engineName == QLatin1String(kHayanagiName);
 }
 
+QString displayName(const QString& engineName)
+{
+    if (!isBuiltinName(engineName)) return engineName;
+    const QString version = hayanagiVersion();
+    return version.isEmpty() ? engineName : QStringLiteral("%1 %2").arg(engineName, version);
+}
+
+QString displayName(const EngineEntry& entry)
+{
+    return entry.builtin ? displayName(entry.name) : entry.name;
+}
+
 QList<EngineOption> defaultOptions(const QString& engineName, const QString& executablePath)
 {
     if (!isBuiltinName(engineName)) return {};

@@ -57,6 +57,7 @@ private:
     QCheckBox* m_ponderEnabled = nullptr;
     QCheckBox* m_sendUnreportedPonder = nullptr;
     bool m_defaultPonderEnabled = false;
+    bool m_isBuiltin = false;
 
     /// 最後に適用したおすすめ設定の用途（変わった項目がすべてそれによるとき、帯に名前を出す）
     std::optional<EngineResourceProfile> m_appliedProfile;

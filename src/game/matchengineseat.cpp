@@ -32,7 +32,7 @@ void MatchEngineSeat::start(const Params& params)
     connect(engine, &Usi::declaredWin, this, &MatchEngineSeat::declaredWin);
     connect(engine, &Usi::errorOccurred, this, &MatchEngineSeat::errorOccurred);
     // 起動の失敗は戻った後に errorOccurred で届く
-    engine->startEngine(params.enginePath, params.engineName);
+    engine->startEngine(params.enginePath, params.profileName.isEmpty() ? params.engineName : params.profileName);
 }
 
 Usi* MatchEngineSeat::engine() const

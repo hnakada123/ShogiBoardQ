@@ -49,6 +49,10 @@ QList<EngineEntry> entries();
 /// engineName が内蔵エンジンの識別名かどうか
 bool isBuiltinName(const QString& engineName);
 
+/// 画面・棋譜に出すエンジン名（内蔵 Hayanagi なら "Hayanagi 1.5.6" のようにバージョンを添える）
+QString displayName(const QString& engineName);
+QString displayName(const EngineEntry& entry);
+
 /// 内蔵エンジン engineName の既定 USI オプション一覧（対象外なら空）
 QList<EngineOption> defaultOptions(const QString& engineName, const QString& executablePath = QString());
 

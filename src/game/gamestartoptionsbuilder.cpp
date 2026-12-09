@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 
+#include "builtinengines.h"
 #include "logcategories.h"
 #include "positionvalidator.h"
 #include "sfenutils.h"
@@ -111,7 +112,7 @@ MatchPlayers GameStartOptionsBuilder::playersFromDialog(const StartGameDialogDat
         MatchPlayers::Seat& seat = players.seats[i];
         seat.engine = choice.isEngine();
         seat.humanName = choice.humanName;
-        if (choice.isEngine()) seat.engineName = choice.engine.name;
+        if (choice.isEngine()) seat.engineName = BuiltinEngines::displayName(choice.engine);
     }
     return players;
 }
@@ -139,7 +140,7 @@ MatchStartOptions GameStartOptionsBuilder::buildStartOptions(const StartGameDial
     // 定跡を使えるのはエンジンの対局者だけ（定跡そのものは対局を始める側が写して渡す）
     for (std::size_t i = 0; i < dlg.players.size(); ++i) {
         const PlayerChoice& choice = dlg.players[i];
-        if (choice.isEngine()) opt.engines[i] = {choice.engine.path, choice.joseki.normalized()};
+        if (choice.isEngine()) opt.engines[i] = {choice.engine.path, choice.joseki.normalized(), choice.engine.name};
     }
     opt.maxMoves = dlg.maxMoves;
     opt.jishogiRule = dlg.jishogiRule;

@@ -8,6 +8,7 @@
 
 #include <limits>
 
+#include "builtinengines.h"
 #include "gameboard.h"
 #include "gameinfokeys.h"
 #include "logcategories.h"
@@ -252,7 +253,9 @@ void P2pGameCoordinator::startMatch()
 
     emit negotiationEnded(true, std::nullopt, false);
     emit gameStarted();
-    if (m_player.isEngine()) emit matchEngineStarted(turnOf(setup.iAmBlack), m_player.engineName);
+    if (m_player.isEngine()) {
+        emit matchEngineStarted(turnOf(setup.iAmBlack), BuiltinEngines::displayName(m_player.engineName));
+    }
 
     m_clockWatchTimer->start();
     m_match->begin();

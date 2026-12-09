@@ -3,6 +3,8 @@
 
 #include "enginecatalog.h"
 
+#include "builtinengines.h"
+
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QStringList>
@@ -31,6 +33,7 @@ QJsonArray EngineCatalog::toJson()
     for (const EngineEntry& entry : engines.entries()) {
         QJsonObject obj;
         obj[QStringLiteral("name")] = entry.name;
+        obj[QStringLiteral("displayName")] = BuiltinEngines::displayName(entry);
         obj[QStringLiteral("path")] = entry.path;
         obj[QStringLiteral("author")] = entry.author;
         obj[QStringLiteral("exists")] = QFileInfo::exists(entry.path);

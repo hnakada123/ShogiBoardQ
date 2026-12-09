@@ -92,6 +92,7 @@ ChangeEngineSettingsDialog::ChangeEngineSettingsDialog(const EngineEntry& engine
     , ui(std::make_unique<Ui::ChangeEngineSettingsDialog>())
     , m_optionHandler(std::make_unique<EngineSettingsOptionHandler>(this))   // 所有は unique_ptr だけ（QObject の親にしない）
     , m_systemSpec(systemSpec)
+    , m_isBuiltin(engine.builtin)
 {
     ui->setupUi(this);
     m_optionHandler->setEngineName(engine.name);
@@ -113,12 +114,10 @@ void ChangeEngineSettingsDialog::showFor(const EngineEntry& engine, QWidget* par
 void ChangeEngineSettingsDialog::createOptionWidgets()
 {
     // 設定画面の上部にエンジン名と作者名を表示する。
-    QString headerText = m_optionHandler->engineName();
-    if (BuiltinEngines::isBuiltinName(headerText)) {
-        const QString version = BuiltinEngines::hayanagiVersion();
-        headerText = version.isEmpty()
-            ? tr("%1（内蔵）").arg(headerText)
-            : tr("%1 %2（内蔵）").arg(headerText, version);
+    QString headerText = m_isBuiltin ? BuiltinEngines::displayName(m_optionHandler->engineName())
+                                     : m_optionHandler->engineName();
+    if (m_isBuiltin) {
+        headerText = tr("%1（内蔵）").arg(headerText);
     }
     if (!m_optionHandler->engineAuthor().isEmpty()) {
         headerText += tr("\n作者: %1").arg(m_optionHandler->engineAuthor());

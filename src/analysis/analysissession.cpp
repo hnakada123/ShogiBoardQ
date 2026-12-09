@@ -5,6 +5,7 @@
 #include "analysissettings.h"
 
 #include "appactivitystate.h"
+#include "builtinengines.h"
 #include "engineslots.h"
 #include "kifubranchnode.h"
 #include "kifunavigationstate.h"
@@ -53,7 +54,8 @@ bool AnalysisSession::start(const AnalysisOptions& opt)
                                              this);
 
     // エンジンは E1 の枠に置く（対局の手番は持たない）
-    m_lease = m_deps.engines->acquire(this, 1, opt.engineName);
+    const QString displayName = BuiltinEngines::displayName(opt.engineName);
+    m_lease = m_deps.engines->acquire(this, 1, displayName);
     Usi* engine = m_lease.engine();
     connect(engine, &Usi::errorOccurred, this, &AnalysisSession::onEngineError);
 
@@ -74,7 +76,7 @@ bool AnalysisSession::start(const AnalysisOptions& opt)
         // 起動できなければ、戻った後に onEngineError が届く（探索の要求は初期化の後で送られる）
         engine->startEngine(opt.enginePath, opt.engineName);
     }
-    emit engineNamesChanged(opt.engineName, QString());
+    emit engineNamesChanged(displayName, QString());
     if (m_mode == Mode::Consideration) emit considerationResultsCleared();
     startSearch();
     return true;

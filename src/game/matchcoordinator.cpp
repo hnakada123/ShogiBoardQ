@@ -106,12 +106,14 @@ void MatchCoordinator::createStrategy(const StartOptions& opt)
     const MatchPlayers& players = opt.players;
     if (players.engineVsEngine()) {
         m_strategy = std::make_unique<EngineVsEngineStrategy>(
-            strategyHost(), EngineVsEngineStrategy::Engines{opt.engine(Turn::Black).path, players.engineName(Turn::Black),
-                                                            opt.engine(Turn::White).path, players.engineName(Turn::White)});
+            strategyHost(), EngineVsEngineStrategy::Engines{
+                opt.engine(Turn::Black).path, players.engineName(Turn::Black),
+                opt.engine(Turn::White).path, players.engineName(Turn::White),
+                opt.engine(Turn::Black).profileName, opt.engine(Turn::White).profileName});
     } else if (players.hasEngine()) {
         const Turn side = players.isEngine(Turn::Black) ? Turn::Black : Turn::White;
         m_strategy = std::make_unique<HumanVsEngineStrategy>(strategyHost(), side, opt.engine(side).path,
-                                                             players.engineName(side));
+                                                             players.engineName(side), opt.engine(side).profileName);
     } else {
         m_strategy = std::make_unique<HumanVsHumanStrategy>(strategyHost());
     }

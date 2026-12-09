@@ -37,7 +37,8 @@ public:
         int slot = 1;                           ///< 枠（1=E1、2=E2）
         Turn side = Turn::Black;                ///< このエンジンが指す側（通信ログの見出しの既定の役割。手番は送る局面で決まる）
         QString enginePath;
-        QString engineName;
+        QString engineName;                     ///< 画面・通信ログに出す名前
+        QString profileName;                    ///< 設定（EngineProfileStore）を引く識別名（空なら engineName を使う）
         QString role;                           ///< 通信ログの見出しの役割（空なら手番 "black"・"white"）
         MatchTimeSource* timeSource = nullptr;  ///< 持ち時間の出どころ（非所有。ローカル対局は対局時計）
     };

@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include "apptheme.h"
+#include "builtinengines.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
 #include "networksettings.h"
@@ -185,7 +186,7 @@ void P2pConfirmDialog::refresh()
     // だれが指すか。相手の種別は相手の申告で、双方が確定する条件（開始合意）に入る
     QStringList players;
     const P2pGameCoordinator::PlayerSetup& me = m_game->player();
-    players << (me.isEngine() ? tr("あなたの手は、エンジン「%1」が指します。").arg(me.engineName)
+    players << (me.isEngine() ? tr("あなたの手は、エンジン「%1」が指します。").arg(BuiltinEngines::displayName(me.engineName))
                               : tr("あなたの手は、あなた（人間）が盤で指します。"));
     if (const std::optional<P2p::PlayerKind> opponentKind = n->opponentKind()) {
         players << (*opponentKind == P2p::PlayerKind::Engine ? tr("相手の手は、エンジンが指します（相手の申告）。")

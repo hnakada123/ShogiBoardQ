@@ -3,6 +3,7 @@
 
 #include "kifuanalysissession.h"
 
+#include "builtinengines.h"
 #include "logcategories.h"
 #include "usi.h"
 
@@ -34,10 +35,11 @@ bool KifuAnalysisSession::start(KifuAnalysisRequest request)
     m_request = std::move(request);
 
     // 解析のエンジンは枠 E1 に置く（思考情報・通信ログは E1 の表示に出る。EngineSlots::acquire が識別を設定する）
-    if (!m_deps.engine) m_lease = m_deps.engines->acquire(this, 1, m_request.engineName);
+    const QString displayName = BuiltinEngines::displayName(m_request.engineName);
+    if (!m_deps.engine) m_lease = m_deps.engines->acquire(this, 1, displayName);
     Usi* const usi = engine();
     if (!usi) return false;
-    if (m_deps.engine) usi->setLogIdentity(QStringLiteral("E1"), {}, m_request.engineName);
+    if (m_deps.engine) usi->setLogIdentity(QStringLiteral("E1"), {}, displayName);
 
     m_runner = std::make_unique<EngineAnalysisRunner>(usi->session());
     connect(m_runner.get(), &EngineAnalysisRunner::positionStarted, this, &KifuAnalysisSession::plyStarted);

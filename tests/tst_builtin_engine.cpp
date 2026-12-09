@@ -20,6 +20,7 @@
 #include "builtinengines.h"
 #include "changeenginesettingsdialog.h"
 #include "engineoptiondescriptions.h"
+#include "engineprocessmanager.h"
 #include "engineprofilestore.h"
 #include "engineregistrationdialog.h"
 #include "engineregistrationhandler.h"
@@ -31,6 +32,7 @@
 #include "startgamedialog.h"
 #include "systemspec.h"
 #include "tsumeshogigeneratorsettingspanel.h"
+#include "usi.h"
 #include "usienginesession.h"
 #include "usilineparser.h"
 
@@ -116,6 +118,13 @@ private slots:
         QCOMPARE(standardEntry->name, QString::fromLatin1(BuiltinEngines::kHayanagiName));
         QCOMPARE(standardEntry->author, QString::fromLatin1(BuiltinEngines::kHayanagiAuthor));
         QVERIFY(standardEntry->builtin);
+        QVERIFY(!BuiltinEngines::hayanagiVersion().isEmpty());
+        const QString expectedDisplay = QStringLiteral("Hayanagi %1").arg(BuiltinEngines::hayanagiVersion());
+        QCOMPARE(BuiltinEngines::displayName(*standardEntry), expectedDisplay);
+        QCOMPARE(BuiltinEngines::displayName(standardEntry->name), expectedDisplay);
+        QCOMPARE(BuiltinEngines::displayName(EngineEntry{QStringLiteral("Hayanagi"), {}, {}, false}),
+                 QStringLiteral("Hayanagi"));
+        QCOMPARE(BuiltinEngines::displayName(QStringLiteral("ExternalEngine")), QStringLiteral("ExternalEngine"));
         QCOMPARE(standardEntry->path, RegisteredEngines::canonicalPath(standardExe));
         QCOMPARE(BuiltinEngines::hayanagiDefaultBookDir(standardEntry->path), QStringLiteral("book"));
 
@@ -147,6 +156,7 @@ private slots:
         probe.probeAsync(builtin->path);
         QTRY_VERIFY_WITH_TIMEOUT(readySpy.count() == 1 || errorSpy.count() > 0, 10000);
         QCOMPARE(errorSpy.count(), 0);
+        QCOMPARE(probe.reportedEngineName(), BuiltinEngines::displayName(*builtin));
         QCOMPARE(probe.reportedEngineAuthor(), QString::fromLatin1(BuiltinEngines::kHayanagiAuthor));
 
         QList<EngineOption> actual;
@@ -180,17 +190,20 @@ private slots:
         QCOMPARE(loaded.entries().first().name, QStringLiteral("Hayanagi"));
         QVERIFY(loaded.entries().first().builtin);
 
+        const QString expectedDisplay = BuiltinEngines::displayName(QStringLiteral("Hayanagi"));
+        const QString expectedLabel = QStringLiteral("%1（内蔵）").arg(expectedDisplay);
         {
             StartGameDialog dialog;
             auto* combo1 = widget<QComboBox>(dialog, "comboBoxPlayer1");
             auto* combo2 = widget<QComboBox>(dialog, "comboBoxPlayer2");
             QCOMPARE(combo1->count(), 2);
             QCOMPARE(combo2->count(), 2);
-            QCOMPARE(combo1->itemText(1), QStringLiteral("Hayanagi（内蔵）"));
-            QCOMPARE(combo2->itemText(1), QStringLiteral("Hayanagi（内蔵）"));
+            QCOMPARE(combo1->itemText(1), expectedLabel);
+            QCOMPARE(combo2->itemText(1), expectedLabel);
             // 既定は先手が人間、後手が内蔵 Hayanagi
             QCOMPARE(combo1->currentIndex(), 0);
             QCOMPARE(combo2->currentIndex(), 1);
+            QVERIFY(widget<QLabel>(dialog, "labelStartSummary")->text().contains(expectedDisplay));
             QVERIFY(dialog.data().players[0].isHuman());
             QVERIFY(dialog.data().players[1].isEngine());
             QCOMPARE(dialog.data().players[1].engine.name, QStringLiteral("Hayanagi"));
@@ -233,9 +246,11 @@ private slots:
                  EngineOptionCategory::Basic);
         QVERIFY(!EngineOptionDescriptions::description(builtin->name, QStringLiteral("USI_Strength")).isEmpty());
 
+        const QString expectedLabel = QStringLiteral("%1（内蔵）").arg(BuiltinEngines::displayName(*builtin));
         const SystemSpec roomySpec{8, 16, 32768, 24576, QStringLiteral("TestCPU"), true};
         {
             ChangeEngineSettingsDialog dialog(*builtin, roomySpec);
+            QVERIFY(widget<QLabel>(dialog, "label")->text().startsWith(expectedLabel));
             auto* threads = widget<LongLongSpinBox>(dialog, "Threads");
             auto* limitStrength = widget<QCheckBox>(dialog, "USI_LimitStrength");
             auto* strength = widget<LongLongSpinBox>(dialog, "USI_Strength");
@@ -272,11 +287,14 @@ private slots:
     void registrationDialogShowsAndProtectsBuiltinEngine()
     {
         // 外部エンジン 0 件でも内蔵 Hayanagi が表示される
+        const QString expectedLabel = QStringLiteral("%1（内蔵）")
+            .arg(BuiltinEngines::displayName(QStringLiteral("Hayanagi")));
         {
             EngineRegistrationDialog dialog;
             auto* list = widget<QListWidget>(dialog, "engineListWidget");
             QCOMPARE(list->count(), 1);
-            QCOMPARE(list->item(0)->text(), QStringLiteral("Hayanagi（内蔵）"));
+            QCOMPARE(list->item(0)->text(), expectedLabel);
+            QCOMPARE(widget<QLabel>(dialog, "engineNameLabel")->text(), expectedLabel);
             QVERIFY(widget<QPushButton>(dialog, "configureEngineButton")->isEnabled());
             QVERIFY(!widget<QPushButton>(dialog, "removeEngineButton")->isEnabled());
             QVERIFY(!widget<QPushButton>(dialog, "relocateButton")->isEnabled());
@@ -329,6 +347,15 @@ private slots:
     {
         QVERIFY(EngineProfileStore::loadEngines().isEmpty());
 
+        // 内蔵プロファイル（"Hayanagi"）へ保存したオプションが、バージョン付き表示名の対局でも反映されることを確認する
+        const std::optional<EngineEntry> builtin = BuiltinEngines::hayanagi();
+        QVERIFY(builtin.has_value());
+        QList<EngineOption> options = BuiltinEngines::defaultOptions(builtin->name, builtin->path);
+        for (EngineOption& option : options) {
+            if (option.name == QStringLiteral("SlowMover")) option.currentValue = QStringLiteral("80");
+        }
+        EngineProfileStore::saveOptions(builtin->name, options);
+
         StartGameDialog dialog;
         // 先手を内蔵 Hayanagi、後手を人間にして、対局開始直後に Hayanagi が初手を指すようにする
         widget<QComboBox>(dialog, "comboBoxPlayer1")->setCurrentIndex(1);
@@ -342,10 +369,25 @@ private slots:
         QString error;
         const std::optional<GameStartPlan> plan = GameStartOptionsBuilder::plan(request, &error);
         QVERIFY2(plan.has_value(), qPrintable(error));
+        const QString expectedDisplay = BuiltinEngines::displayName(*builtin);
+        QCOMPARE(plan->options.players.engineName(Turn::Black), expectedDisplay);
+        QCOMPARE(plan->options.engine(Turn::Black).profileName, QStringLiteral("Hayanagi"));
 
         MatchHarness harness;
         harness.start(plan->options);
+        Usi* engine = harness.engines.engineInSlot(1);
+        QVERIFY(engine);
+        QCOMPARE(engine->engineName(), expectedDisplay);
+        QSignalSpy sent(engine->process(), &EngineProcessManager::commandSent);
         QTRY_VERIFY_WITH_TIMEOUT(harness.sink.records.size() >= 1, 15000);
+        bool sentSlowMover = false;
+        for (const QList<QVariant>& args : std::as_const(sent)) {
+            if (args.first().toString() == QStringLiteral("setoption name SlowMover value 80")) {
+                sentSlowMover = true;
+                break;
+            }
+        }
+        QVERIFY(sentSlowMover);
         QVERIFY(!harness.sink.records.first().isTerminal());
         QVERIFY(!harness.sink.records.first().displayText.isEmpty());
         harness.mc->handleBreakOff();

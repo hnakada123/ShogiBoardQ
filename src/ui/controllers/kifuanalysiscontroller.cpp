@@ -4,6 +4,7 @@
 #include "kifuanalysiscontroller.h"
 
 #include "analysisresultspanel.h"
+#include "builtinengines.h"
 #include "notificationpresenter.h"
 #include "evaluationgraphpresenter.h"
 #include "kifuanalysisdialog.h"
@@ -135,10 +136,11 @@ bool KifuAnalysisController::start(KifuAnalysisRequest request, const LineInfo& 
         dock->setVisible(true);
         dock->raise();
     }
-    m_resultsPanel->beginAnalysis(request.options.endPly - request.options.startPly + 1, request.engineName);
+    const QString displayName = BuiltinEngines::displayName(request.engineName);
+    m_resultsPanel->beginAnalysis(request.options.endPly - request.options.startPly + 1, displayName);
 
     // 評価値グラフは解析の結果だけにする（条件ダイアログをやめたときは消さない）
-    if (EvaluationGraphPresenter* graph = m_deps.evalGraph) graph->beginAnalysis(request.engineName, lineInfo.lineEndNodeId);
+    if (EvaluationGraphPresenter* graph = m_deps.evalGraph) graph->beginAnalysis(displayName, lineInfo.lineEndNodeId);
 
     m_displaying = true;
     // エンジンの起動の失敗は、戻った後に onEngineError で届く（ここで二重に出さない）

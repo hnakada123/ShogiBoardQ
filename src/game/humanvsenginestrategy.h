@@ -22,7 +22,7 @@ class HumanVsEngineStrategy : public QObject, public GameModeStrategy {
 
 public:
     HumanVsEngineStrategy(MatchStrategyHost& host, Turn engineSide, QString enginePath, QString engineName,
-                          QObject* parent = nullptr);
+                          QString profileName = QString(), QObject* parent = nullptr);
 
     void start() override;
     void onHumanMove(const RecordEntry& played) override;
@@ -42,6 +42,7 @@ private:
     Turn m_engineSide;             ///< エンジンの手番（人間はその相手）
     QString m_enginePath;
     QString m_engineName;
+    QString m_profileName;
     MatchEngineSeat* m_seat = nullptr;  ///< 枠 E1 のエンジン（次の対局の司令塔が戦略を作り直すときに手放す）
     bool m_waitingForMove = false;
     bool m_moveWanted = false;     ///< 初期化を待って思考を頼む

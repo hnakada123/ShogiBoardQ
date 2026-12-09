@@ -2,6 +2,7 @@
 /// @brief 対局開始ダイアログクラスの実装
 
 #include "startgamedialog.h"
+#include "builtinengines.h"
 #include "dialogutils.h"
 #include "dialogfontscale.h"
 #include "ui_startgamedialog.h"
@@ -344,7 +345,7 @@ void StartGameDialog::updateSummary()
     std::array<QString, 2> players;
     for (std::size_t i = 0; i < 2; ++i) {
         const PlayerChoice choice = m_players[i]->choice();
-        const QString name = choice.isEngine() ? choice.engine.name : choice.humanName.trimmed();
+        const QString name = choice.isEngine() ? BuiltinEngines::displayName(choice.engine) : choice.humanName.trimmed();
         const QString kind = choice.isEngine() ? tr("エンジン") : tr("人間");
         players[i] = name.isEmpty()
             ? tr("%1（%2）").arg(sides[i], kind)

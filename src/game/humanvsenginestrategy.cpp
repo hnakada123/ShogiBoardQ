@@ -8,12 +8,13 @@
 #include "matchengineseat.h"
 
 HumanVsEngineStrategy::HumanVsEngineStrategy(MatchStrategyHost& host, Turn engineSide, QString enginePath,
-                                             QString engineName, QObject* parent)
+                                             QString engineName, QString profileName, QObject* parent)
     : QObject(parent)
     , m_host(host)
     , m_engineSide(engineSide)
     , m_enginePath(std::move(enginePath))
     , m_engineName(std::move(engineName))
+    , m_profileName(std::move(profileName))
     , m_seat(new MatchEngineSeat(&host.engines(), this))
 {
     connect(m_seat, &MatchEngineSeat::initialized, this, &HumanVsEngineStrategy::onEngineInitialized);
@@ -31,6 +32,7 @@ void HumanVsEngineStrategy::start()
     params.side = m_engineSide;
     params.enginePath = m_enginePath;
     params.engineName = m_engineName;
+    params.profileName = m_profileName;
     params.timeSource = m_host.timeSource();
     m_seat->start(params);
 }

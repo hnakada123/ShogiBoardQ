@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 
 #include "apptheme.h"
+#include "builtinengines.h"
 #include "dialogutils.h"
 #include "p2pgamecoordinator.h"
 #include "p2pwindowtext.h"
@@ -105,7 +106,9 @@ void P2pGamePanel::refresh()
     lines << tr("相手: 「%1」").arg(m_game->opponentDisplayName());
     if (m_game->opponentKind() == P2p::PlayerKind::Engine) lines << tr("相手の手はエンジンが指します（相手の申告）");
     lines << (match->iAmBlack() ? tr("あなたは先手") : tr("あなたは後手"));
-    if (engine) lines << tr("あなたの手はエンジン「%1」が指します").arg(m_game->player().engineName);
+    if (engine) {
+        lines << tr("あなたの手はエンジン「%1」が指します").arg(BuiltinEngines::displayName(m_game->player().engineName));
+    }
     lines << tr("経路: %1").arg(m_game->viaRelay() ? tr("中継") : tr("直接"));
     switch (match->phase()) {
     case P2p::Match::Phase::Opening: headline = tr("開始の手続き中…"); break;
