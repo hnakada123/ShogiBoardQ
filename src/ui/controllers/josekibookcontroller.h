@@ -23,7 +23,7 @@ class QDockWidget;
  * - ファイル操作（開く・新規・保存・別名保存・履歴・未保存確認・変更破棄時の復元）
  * - 定跡手編集（追加・編集・削除ダイアログ）
  * - マージ（現在の棋譜・棋譜ファイル・複数棋譜インポート・別定跡ファイルマージ）
- * - ドロップ（.db 1件なら開く、それ以外は複数棋譜インポートダイアログへ）
+ * - ドロップ（.db / .ybb 1件なら開く、それ以外は複数棋譜インポートダイアログへ）
  * - ドック閉鎖確認と題名の未保存マーク
  */
 class JosekiBookController : public QObject
@@ -82,6 +82,7 @@ private:
     bool isBusy() const;
     bool canEdit() const;
     void openFile(const QString &filePath);
+    bool confirmYbbSave(const QString &filePath);
     void saveTo(const QString &filePath);
     bool saveNow(const QString &filePath);
     void revertChanges();

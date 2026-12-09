@@ -86,6 +86,8 @@ public:
     QString leadingMove(const QString &sfen) const { return m_book.leadingMove(sfen); }
     /// 今の定跡の写し（対局で使う。中身は共有するので、大きな定跡でも写しを作るのは軽い）
     JosekiBook snapshot() const { return m_book; }
+    /// .ybb 形式で保存した場合に失われる情報の有無
+    JosekiBook::YbbLossSummary ybbLossSummary() const { return m_book.ybbLossSummary(); }
 
     // --- 定跡データの変更（変更ありにする。canEdit でなければ何もせずに false・空の結果） ---
 

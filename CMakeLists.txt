@@ -420,6 +420,10 @@ set(SRC_KIFU
     src/kifu/joseki/josekimovepicker.cpp
     src/kifu/joseki/josekimovepicker.h
     src/kifu/joseki/josekitypes.h
+    src/kifu/joseki/packedsfen.cpp
+    src/kifu/joseki/packedsfen.h
+    src/kifu/joseki/yaneuraoubinbookcodec.cpp
+    src/kifu/joseki/yaneuraoubinbookcodec.h
     src/kifu/joseki/yaneuraoubookcodec.cpp
     src/kifu/joseki/yaneuraoubookcodec.h
     src/kifu/model/gameinfo.cpp

@@ -59,7 +59,7 @@ QWidget *JosekiWindow::buildFileGroup()
     QGroupBox *fileGroup = makeGroup(tr("ファイル"), this, &fileGroupLayout);
     m_newButton = makeToolButton(tr("新規"), tr("新しい空の定跡ファイルを作成"), this);
     m_newButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionNewGame.svg")));
-    m_openButton = makeToolButton(tr("開く"), tr("定跡ファイル(.db)を開く"), this);
+    m_openButton = makeToolButton(tr("開く"), tr("定跡ファイル(.db / .ybb)を開く"), this);
     m_openButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionOpenKifuFile.svg")));
     m_saveButton = makeToolButton(tr("保存"), tr("現在のファイルに上書き保存"), this);
     m_saveButton->setIcon(QIcon(QStringLiteral(":/images/actions/actionSave.svg")));

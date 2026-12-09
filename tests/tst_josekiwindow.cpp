@@ -196,6 +196,7 @@ private slots:
     void testBoardEntersDropAndForcedPromotion();
     void testEditBoardKeepsMove();
     void testMoveBoardKeepsSizeAndDirection();
+    void testYbbDropMergeAndSaveLossWarning();
 
 private:
     static QString initialSfen();
@@ -1889,6 +1890,84 @@ void TestJosekiWindow::testMoveBoardKeepsSizeAndDirection()
     QCOMPARE(viewer->view()->squareSize(), enlarged);
     JosekiSettings::josekiMoveBoardFlipped.set(false);
     JosekiSettings::josekiMoveBoardSquareSize.set(defaultSize);
+}
+
+void TestJosekiWindow::testYbbDropMergeAndSaveLossWarning()
+{
+    JosekiSettings::josekiWindowAutoLoadEnabled.set(false);
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+
+    const QString ybbPath = m_tempDir.filePath(QStringLiteral("sample.ybb"));
+    {
+        JosekiBook seed;
+        seed.putMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 25, 20, 0, {}});
+        QVERIFY(JosekiBookFile::save(ybbPath, seed).success);
+    }
+
+    // .ybb 単体ドロップでそのまま開ける
+    QSignalSpy loaded(&session, &JosekiBookSession::loaded);
+    panel.controller.openDroppedPaths({ybbPath});
+    QVERIFY(loaded.wait(5000));
+    QCOMPARE(session.filePath(), ybbPath);
+    QCOMPARE(session.movesAt(initialSfen()).constFirst().value, 25);
+    QCOMPARE(session.movesAt(initialSfen()).constFirst().depth, 20);
+
+    // 欠落する情報（予想応手・頻度・コメント）が無ければ確認ダイアログを出さずに上書き保存できる
+    QVERIFY(session.updateMove(initialSfen(), {QStringLiteral("7g7f"), std::nullopt, 40, 28, 0, {}}));
+    m_messageSeen = false;
+    QSignalSpy savedNoPrompt(&session, &JosekiBookSession::saved);
+    panel.controller.save();
+    QVERIFY(savedNoPrompt.wait(5000));
+    QVERIFY(!m_messageSeen);
+    QCOMPARE(JosekiBookFile::load(ybbPath).book.movesAt(initialSfen()).constFirst().value, 40);
+
+    // 予想応手・出現頻度・コメントを付けて .ybb 保存すると警告ダイアログが出る（キャンセルなら保存しない）
+    QVERIFY(session.updateMove(
+        initialSfen(),
+        {QStringLiteral("7g7f"), QStringLiteral("3c3d"), 80, 32, 5, QStringLiteral("角道を開ける")}));
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::RejectRole;
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    panel.controller.save();
+    QVERIFY(m_messageSeen);
+    QVERIFY(m_lastMessageText.contains(QStringLiteral(".ybb")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("予想応手")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("出現頻度")));
+    QVERIFY(m_lastMessageText.contains(QStringLiteral("コメント")));
+    QVERIFY(session.isModified());
+    QCOMPARE(JosekiBookFile::load(ybbPath).book.movesAt(initialSfen()).constFirst().value, 40);
+
+    // 確認ダイアログで「保存する」を選ぶと保存される（confirmAction の Yes ボタンは YesRole）
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::YesRole;
+    QSignalSpy savedWithConfirm(&session, &JosekiBookSession::saved);
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    panel.controller.save();
+    QVERIFY(m_messageSeen);
+    QVERIFY(savedWithConfirm.wait(5000));
+    QVERIFY(!session.isModified());
+    const auto reloaded = JosekiBookFile::load(ybbPath);
+    QVERIFY(reloaded.success);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().value, 80);
+    QCOMPARE(reloaded.book.movesAt(initialSfen()).constFirst().depth, 32);
+
+    // 別の .ybb ファイルをマージできる
+    const QString incomingYbb = m_tempDir.filePath(QStringLiteral("incoming.ybb"));
+    {
+        JosekiBook extra;
+        extra.putMove(initialSfen(), {QStringLiteral("2g2f"), std::nullopt, 15, 18, 0, {}});
+        QVERIFY(JosekiBookFile::save(incomingYbb, extra).success);
+    }
+    QSignalSpy merged(&session, &JosekiBookSession::bookMerged);
+    QVERIFY(session.startMergeBook(incomingYbb, {}));
+    m_messageSeen = false;
+    m_responseRole = QMessageBox::AcceptRole;
+    m_responder.start();
+    QVERIFY(merged.wait(5000));
+    QTRY_VERIFY(m_messageSeen);
+    QCOMPARE(session.movesAt(initialSfen()).size(), 2);
+    QVERIFY(session.hasMove(initialSfen(), QStringLiteral("2g2f")));
 }
 
 QTEST_MAIN(TestJosekiWindow)

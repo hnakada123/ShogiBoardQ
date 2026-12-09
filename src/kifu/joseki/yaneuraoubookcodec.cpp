@@ -6,6 +6,7 @@
 #include "kifutextdecoder.h"
 #include "logcategories.h"
 #include "usimove.h"
+#include "yaneuraoubinbookcodec.h"
 
 #include <QByteArrayView>
 #include <QCoreApplication>
@@ -477,11 +478,17 @@ namespace JosekiBookFile {
 
 JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
 {
+    if (isYbbSuffix(filePath) || YaneuraouBinBookCodec::hasYbbMagic(filePath)) {
+        return YaneuraouBinBookCodec::load(filePath, cancel);
+    }
     return YaneuraouBookCodec::load(filePath, cancel);
 }
 
 JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
 {
+    if (isYbbSuffix(filePath)) {
+        return YaneuraouBinBookCodec::save(filePath, book, cancel);
+    }
     return YaneuraouBookCodec::save(filePath, book, cancel);
 }
 

@@ -2,7 +2,7 @@
 #define JOSEKIBOOK_H
 
 /// @file josekibook.h
-/// @brief 定跡のデータ（局面ごとの定跡手）の値型と、やねうら王定跡形式（YANEURAOU-DB2016）の読み書き
+/// @brief 定跡のデータ（局面ごとの定跡手）の値型と、やねうら王定跡形式（.db / .ybb）の読み書き
 
 #include <QByteArray>
 #include <QByteArrayView>
@@ -18,21 +18,30 @@
 #include "threadtypes.h"
 
 class JosekiBook;
+class YaneuraouBinBookCodec;
 class YaneuraouBookCodec;
 struct JosekiLoadResult;
 struct JosekiSaveResult;
 
-/// やねうら王定跡形式の読み書き（UI に触れないので、ワーカースレッドから呼べる）
+/// やねうら王定跡形式（.db / .ybb）の読み書き（UI に触れないので、ワーカースレッドから呼べる）
 namespace JosekiBookFile {
 [[nodiscard]] JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel = {});
 [[nodiscard]] JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel = {});
 
-/// 定跡ファイルの拡張子（.db。大文字小文字を区別しない）のファイルか
+/// やねうら王バイナリ定跡ファイルの拡張子（.ybb。大文字小文字を区別しない）か
+bool isYbbSuffix(const QString &filePath);
+/// 定跡ファイルの拡張子（.db / .ybb。大文字小文字を区別しない）のファイルか
 bool hasBookSuffix(const QString &filePath);
 /// 定跡ファイルの拡張子が無ければ .db を付ける（空なら空のまま）
 QString withBookSuffix(const QString &filePath);
-/// 定跡ファイルを選ぶダイアログの絞り込み（定跡ファイル・すべてのファイル）
+/// 保存ダイアログで選んだパスに拡張子が無ければ、選んだ絞り込みに応じて .db / .ybb を付ける
+QString pathForSaving(const QString &filePath, const QString &selectedFilter);
+/// 定跡ファイルを開くダイアログの絞り込み（定跡ファイル .db/.ybb・個別形式・すべてのファイル）
 QString fileFilter();
+/// 定跡ファイルを保存するダイアログの絞り込み（.db・.ybb・すべてのファイル）
+QString saveFileFilter();
+/// 現在のファイルパスに対応する保存ダイアログの既定の絞り込み
+QString saveFilterFor(const QString &currentPath);
 } // namespace JosekiBookFile
 
 /**
@@ -100,6 +109,17 @@ public:
     /// other の局面と定跡手を足す。今の定跡に無い局面は手数違いの登録もそのまま写す
     MergeStats mergeFrom(const JosekiBook &other, const MergeOptions &options, const CancelFlag &cancel = {});
 
+    /// .ybb 形式で保存すると失われる情報（予想応手・出現頻度・コメント・手数違いの重複登録）の有無
+    struct YbbLossSummary {
+        bool hasNextMove = false;
+        bool hasFrequency = false;
+        bool hasComment = false;
+        bool hasMultiplePlies = false;
+        bool any() const { return hasNextMove || hasFrequency || hasComment || hasMultiplePlies; }
+    };
+    /// .ybb 形式で保存した場合に失われる情報の有無を調べる
+    YbbLossSummary ybbLossSummary() const;
+
     void clear();
 
 #ifdef SHOGIBOARDQ_TESTING
@@ -108,6 +128,7 @@ public:
 #endif
 
 private:
+    friend class YaneuraouBinBookCodec;
     friend class YaneuraouBookCodec;
 
     /// 定跡手1つ（詰めた形。32bit 符号により非 USI トークン数の 32K 制限を撤廃）
