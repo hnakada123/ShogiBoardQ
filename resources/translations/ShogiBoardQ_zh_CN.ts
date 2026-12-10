@@ -8113,7 +8113,7 @@ OKを選択すると保存先が指定できます。</source>
     <message>
         <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="216"/>
         <source>予想応手を選ぶか、「なし」を選んでください。</source>
-        <translation>请选择预想应手，或选择“无”。</translation>
+        <translation>请选择预期应手，或选择“无”。</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="246"/>

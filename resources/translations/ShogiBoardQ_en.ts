@@ -8923,7 +8923,7 @@ Positive values favor the side to move, negative values are unfavorable.</transl
     <message>
         <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="216"/>
         <source>予想応手を選ぶか、「なし」を選んでください。</source>
-        <translation>Choose an expected reply, or choose &quot;None&quot;.</translation>
+        <translation>Choose an expected response, or choose &quot;None&quot;.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/joseki/josekimovedialog.cpp" line="246"/>
@@ -9901,7 +9901,7 @@ Click to show all.</translation>
     <message>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="41"/>
         <source>応手:%1</source>
-        <translation>Reply:%1</translation>
+        <translation>Response:%1</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="44"/>
