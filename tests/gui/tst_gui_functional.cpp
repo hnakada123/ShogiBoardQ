@@ -55,7 +55,6 @@
 #include "mainwindow.h"
 #include "mainwindowcomposer.h"
 #include "boardchromewidget.h"
-#include "gameboard.h"
 #include "shogiview.h"
 #include "shogiviewhighlighting.h"
 #include "boardinteractioncontroller.h"
@@ -108,6 +107,7 @@
 #include "analysissettings.h"
 #include "kifuanalysisdialog.h"
 #include "analysisresultspanel.h"
+#include "kifuanalysisfilterproxymodel.h"
 #include "kifuanalysislistmodel.h"
 #include "shogienginethinkingmodel.h"
 #include "shogiinforecord.h"
@@ -641,7 +641,9 @@ private slots:
         QVERIFY(dock->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/usi-log-wrapped.png")));
         panel->setModels(nullptr, nullptr);
     }
-    void windowWidthFollowsContent()
+    /// 主画面は自由に大きさを変えられ、最小の幅だけが中身（盤と棋譜欄の列）に従う。
+    /// 盤の領域は盤の大きさより小さくならず、棋譜欄は指し手と消費時間を欠かさずに出す
+    void windowMinimumFollowsContent()
     {
         armDialog("file", QStringLiteral(REPO "/tests/fixtures/test_basic.kif"));
         click("actionOpenKifuFile");
@@ -651,69 +653,72 @@ private slots:
         setRecordColumn("kifuToggleComment", false);
         setRecordColumn("kifuToggleTime", true);
         auto* table = record()->kifuView();
-        auto* dock = window->findChild<QDockWidget*>("RecordPaneDock");
-        QVERIFY(dock);
+        const auto timeFits = [table] {
+            const QModelIndex cell = table->model()->index(1, 1);
+            const QString time = cell.data().toString();
+            return !time.isEmpty() && table->horizontalScrollBar()->maximum() == 0
+                && table->columnWidth(1) >= table->fontMetrics().horizontalAdvance(time) + 6
+                && table->visualRect(cell).right() < table->viewport()->width();
+        };
+        const auto boardFits = [this] {
+            return window->centralWidget()->width() >= board()->sizeHint().width()
+                && window->centralWidget()->height() >= board()->sizeHint().height()
+                && window->centralWidget()->minimumSize() == board()->sizeHint();
+        };
 
-        QTRY_COMPARE(table->viewport()->width(), table->horizontalHeader()->length());
-        QTRY_COMPARE(dock->width(), record()->maximumWidth());
-        QTRY_COMPARE(window->width(), window->layout()->minimumSize().width());
-        QTRY_COMPARE(board()->mapTo(window.get(), QPoint()).x(), window->contentsRect().left());
-        QTRY_COMPARE(window->minimumWidth(), window->maximumWidth());
+        // 棋譜欄の最小の幅は、列の表示を変えた後の見出しの知らせで計算し直す。済むまで待ってから読む
+        const auto minimumFitsColumns = [table] {
+            return table->minimumWidth() == table->columnWidth(0) + table->columnWidth(1)
+                + table->verticalScrollBar()->sizeHint().width() + 2 * table->frameWidth();
+        };
+        QCOMPARE(window->maximumWidth(), QWIDGETSIZE_MAX);
+        QTRY_VERIFY(minimumFitsColumns());
+        QTRY_VERIFY(timeFits());
+        QTRY_VERIFY(boardFits());
         const int initialWidth = window->width();
         const int initialHeight = window->height();
         window->resize(initialWidth + 200, initialHeight + 100);
-        QCOMPARE(window->width(), initialWidth);
-        QCOMPARE(window->height(), initialHeight + 100);
-        QCOMPARE(board()->mapTo(window.get(), QPoint()).x(), window->contentsRect().left());
-        const int boardRight = board()->mapTo(window.get(), QPoint(board()->width(), 0)).x();
-        QVERIFY(dock->x() - boardRight < 10);
-        snapshot("fixed-window-width");
+        QTRY_COMPARE(window->size(), QSize(initialWidth + 200, initialHeight + 100));
+        QVERIFY(boardFits());
+        QVERIFY(timeFits());
+        snapshot("window-resized-wider");
 
+        // 棋譜欄の文字を大きくすると、最小の幅が広がり、消費時間の列は欠けない
+        const int smallFontMinimum = window->minimumSizeHint().width();
         for (int i = 0; i < 6; ++i) QTest::mouseClick(record()->fontIncreaseButton(), Qt::LeftButton);
-        QTRY_VERIFY(window->width() > initialWidth);
-        QTRY_COMPARE(table->horizontalScrollBar()->maximum(), 0);
-        const QString time = table->model()->index(1, 1).data().toString();
-        QVERIFY(!time.isEmpty());
-        QVERIFY(table->columnWidth(1) >= table->fontMetrics().horizontalAdvance(time) + 6);
-        QVERIFY(table->visualRect(table->model()->index(1, 1)).right() < table->viewport()->width());
-        QCOMPARE(window->minimumWidth(), window->maximumWidth());
-        snapshot("fixed-window-large-kifu-font");
+        QTRY_VERIFY(window->minimumSizeHint().width() > smallFontMinimum);
+        QTRY_VERIFY(minimumFitsColumns());
+        QTRY_VERIFY(timeFits());
+        QVERIFY(window->width() >= window->minimumSizeHint().width());
+        snapshot("window-large-kifu-font");
 
-        const int largeFontWidth = window->width();
+        // 盤を拡大すると盤の領域の最小の大きさが追う
         board()->enlargeBoard();
-        QTRY_VERIFY(window->width() > largeFontWidth);
+        QTRY_VERIFY(boardFits());
         board()->reduceBoard();
-        QTRY_COMPARE(window->width(), largeFontWidth);
-
-        setRecordColumn("kifuToggleTime", false);
-        QTRY_VERIFY(window->width() < largeFontWidth);
-        setRecordColumn("kifuToggleTime", true);
-        QTRY_COMPARE(window->width(), largeFontWidth);
+        QTRY_VERIFY(boardFits());
         for (int i = 0; i < 6; ++i) QTest::mouseClick(record()->fontDecreaseButton(), Qt::LeftButton);
-        QTRY_COMPARE(window->width(), initialWidth);
+        QTRY_COMPARE(window->minimumSizeHint().width(), smallFontMinimum);
 
         // しおり・コメントを併用しても指し手と消費時間は全体を表示する。
         setRecordColumn("kifuToggleBookmark", true);
         setRecordColumn("kifuToggleComment", true);
-        QTRY_COMPARE(table->horizontalScrollBar()->maximum(), 0);
-        QVERIFY(table->visualRect(table->model()->index(1, 1)).right() < table->viewport()->width());
+        QTRY_VERIFY(timeFits());
+        QVERIFY(boardFits());
     }
     /// 切り離した棋譜のドックを、タイトルバーのドラッグで盤の横へ戻せる。
-    /// 横幅は配置の最小に固定しているので、何もしなければ Qt は盤の横をドロップ先にしない。
-    /// ドラッグの間は主画面の大きさを変えず、盤の領域を縮めてドロップ先を出す
+    /// 引き出しても戻しても、主画面の大きさと盤の大きさは変わらない
     void floatingDockReturnsBesideBoard()
     {
         auto* dock = window->findChild<QDockWidget*>("RecordPaneDock");
-        QVERIFY(dock);
-        QTRY_COMPARE(window->width(), window->layout()->minimumSize().width());
-        QTRY_COMPARE(window->minimumWidth(), window->maximumWidth());
-        const int dockedWidth = window->width();
-        const QRect dockedGeometry = dock->geometry();
+        auto* thinking = window->findChild<QDockWidget*>("ThinkingDock");
+        QVERIFY(dock && thinking);
+        const QSize windowSize = window->size();
         const QSize boardSize = board()->size();
         const int boardRow = board()->mapTo(window.get(), board()->rect().center()).y();
         const auto titlePos = [dock] { return QPoint(dock->width() / 3, dock->widget()->geometry().top() / 2); };
 
-        // 引き出す間は横幅を変えず（途中で縮めると、中身が元の幅のまま残って右側が切れる）、離してから縮める
+        // 引き出して主画面の外で離す
         QPoint press = titlePos();
         QTest::mousePress(dock, Qt::LeftButton, Qt::NoModifier, press);
         QTest::mouseMove(dock, press + QPoint(40, 40));
@@ -721,60 +726,51 @@ private slots:
         const QPoint outside = window->mapToGlobal(QPoint(window->width() / 2, window->height() + 200));
         QTest::mouseMove(dock, dock->mapFromGlobal(outside));
         QTest::qWait(50);
-        QCOMPARE(window->width(), dockedWidth);
         QTest::mouseRelease(dock, Qt::LeftButton, Qt::NoModifier, dock->mapFromGlobal(outside));
         QVERIFY(dock->isFloating());
-        QTRY_VERIFY(window->width() < dockedWidth);
-        QTRY_COMPARE(window->width(), window->layout()->minimumSize().width());
-        const QSize boardOnly = window->size();
-        auto* thinking = window->findChild<QDockWidget*>("ThinkingDock");
-        QVERIFY(thinking);
-        QTRY_COMPARE(thinking->width(), boardOnly.width());
+        QTest::qWait(50);
+        QCOMPARE(window->size(), windowSize);
+        QCOMPARE(board()->size(), boardSize);
         snapshot("dock-floated-board-only");
 
-        // 浮動のドックをつかんで盤の右端へ運ぶ。主画面の大きさは変わらない
+        // 浮動のドックをつかんで盤の右へ運ぶ。運ぶ間も主画面の大きさは変わらない
         press = titlePos();
         QTest::mousePress(dock, Qt::LeftButton, Qt::NoModifier, press);
         QTest::mouseMove(dock, press + QPoint(-30, -30));
-        QCOMPARE(window->size(), boardOnly);
         const QPoint beside = window->mapToGlobal(QPoint(window->width() - 20, boardRow));
         QTest::mouseMove(dock, dock->mapFromGlobal(beside));
         QTest::qWait(50);
-        QCOMPARE(window->size(), boardOnly);
+        QCOMPARE(window->size(), windowSize);
         snapshot("dock-drop-target-beside-board");
 
-        // 離すと、切り離す前の配置に戻る（主画面が必要な幅へ広がり、盤は元の大きさ）
+        // 離すと盤の右に戻り、盤は元の大きさのまま
         QTest::mouseRelease(dock, Qt::LeftButton, Qt::NoModifier, dock->mapFromGlobal(beside));
         QTRY_VERIFY(!dock->isFloating());
         QCOMPARE(window->dockWidgetArea(dock), Qt::RightDockWidgetArea);
-        QTRY_COMPARE(window->width(), dockedWidth);
-        QTRY_COMPARE(dock->geometry(), dockedGeometry);
-        QCOMPARE(window->minimumWidth(), window->maximumWidth());
-        QTRY_COMPARE(thinking->width(), dockedWidth);
+        QCOMPARE(window->size(), windowSize);
         QCOMPARE(board()->size(), boardSize);
-        QCOMPARE(window->centralWidget()->size(), boardSize);
+        QVERIFY(window->centralWidget()->width() >= boardSize.width());
         QVERIFY(window->isAnimated());
         snapshot("dock-returned-beside-board");
     }
-    /// 切り離した棋譜のドックを、高さが配置にちょうどの主画面でも、下段のドックへドラッグで重ねられる。
-    /// Qt は高さも「入れた配置が今のウィンドウに収まるか」で決める。ドラッグの間は盤の領域を縮めてよいことにし、
-    /// 離した後で主画面を必要な高さへ広げる
+    /// 切り離した棋譜のドックを、下段のドックへドラッグで重ねられる。
+    /// どこにも入れずに離したときは、主画面も盤も変わらない。
+    /// Qt は入れた配置が今の主画面に収まる所だけをドロップ先にする（以前はドラッグの間だけ盤の領域を
+    /// 縮めて受け入れていたが、Qt 標準の配置に戻した）ので、重ねた配置が収まる高さで確かめる
     void floatingDockDocksIntoBottom()
     {
         auto* dock = window->findChild<QDockWidget*>("RecordPaneDock");
         auto* thinking = window->findChild<QDockWidget*>("ThinkingDock");
         QVERIFY(dock && thinking);
-        const auto fitted = [this] { return window->width() == window->layout()->minimumSize().width()
-                                            && window->minimumWidth() == window->maximumWidth(); };
         const auto titlePos = [dock] { return QPoint(dock->width() / 3, dock->widget()->geometry().top() / 2); };
         const auto outside = [this] { return window->mapToGlobal(QPoint(window->width() / 2, window->height() + 200)); };
-        QTRY_VERIFY(fitted());
         const QSize boardSize = board()->size();
         dock->setFloating(true);
-        QTRY_VERIFY(fitted());
-        // 今の配置にちょうどの高さにする（棋譜のドックは下段のドックより高い）
-        window->resize(window->width(), window->minimumHeight());
-        QTRY_COMPARE(window->height(), window->minimumHeight());
+        QTest::qWait(50);
+        // 棋譜のドックは下段のドックより高い。重ねた配置が収まる高さにしておく
+        const int extra = qMax(0, dock->minimumSizeHint().height() - thinking->height());
+        window->resize(window->width(), window->height() + extra + 20);
+        QTest::qWait(50);
         const QSize before = window->size();
 
         // どこにも入れずに離すと、主画面は元のまま
@@ -788,9 +784,9 @@ private slots:
         QVERIFY(dock->isFloating());
         QTest::qWait(50);
         QCOMPARE(window->size(), before);
-        QCOMPARE(window->centralWidget()->size(), boardSize);
+        QCOMPARE(board()->size(), boardSize);
 
-        // 下段のドックの中央で離すと、タブとして重なる。高さは新しい配置に必要な高さになる
+        // 下段のドックの中央で離すと、タブとして重なる。盤の領域は盤より小さくならない
         press = titlePos();
         QTest::mousePress(dock, Qt::LeftButton, Qt::NoModifier, press);
         QTest::mouseMove(dock, press + QPoint(-30, -30));
@@ -802,11 +798,10 @@ private slots:
         QTRY_VERIFY(!dock->isFloating());
         QCOMPARE(window->dockWidgetArea(dock), Qt::BottomDockWidgetArea);
         QVERIFY(window->tabifiedDockWidgets(dock).contains(thinking));
-        QTRY_VERIFY(fitted());
-        QTRY_VERIFY(window->height() > before.height());
-        QTRY_COMPARE(window->height(), window->minimumHeight());
+        QTRY_VERIFY(window->height() >= window->minimumHeight());
         QCOMPARE(window->width(), before.width());
-        QCOMPARE(window->centralWidget()->size(), boardSize);
+        QCOMPARE(board()->size(), boardSize);
+        QVERIFY(window->centralWidget()->height() >= boardSize.height());
         snapshot("dock-record-tabbed-into-bottom");
     }
     void captureKeepsWindowGeometry_data()
@@ -951,8 +946,8 @@ private slots:
     {
         QFETCH(bool, fullScreen);
         QFETCH(bool, enlargeFirst);
-        QTRY_COMPARE(window->width(), window->layout()->minimumSize().width());
-        const int normalWidth = window->width();
+        const QSize normalSize = window->size();
+        const QSize normalBoard = board()->sizeHint();
         const Qt::WindowState state = fullScreen ? Qt::WindowFullScreen : Qt::WindowMaximized;
         if (fullScreen) window->showFullScreen();
         else window->showMaximized();
@@ -972,14 +967,19 @@ private slots:
         }
         snapshot(QStringLiteral("board-zoom-") + QTest::currentDataTag());
 
-        // 通常表示に戻すと、変更後の盤サイズに合わせて横幅を固定し直す。
+        // 通常表示に戻すと、主画面は自由に大きさを変えられ、盤の領域は変更後の盤より小さくならない
         window->showNormal();
-        QTRY_COMPARE(window->width(), window->layout()->minimumSize().width());
-        QTRY_COMPARE(window->minimumWidth(), window->maximumWidth());
-        QVERIFY(!window->isMaximized() && !window->isFullScreen());
-        QVERIFY(enlargeFirst ? window->width() > normalWidth : window->width() < normalWidth);
+        QTRY_VERIFY(!window->isMaximized() && !window->isFullScreen());
+        QCOMPARE(window->maximumWidth(), QWIDGETSIZE_MAX);
+        const QSize changedBoard = board()->sizeHint();
+        QVERIFY(enlargeFirst ? changedBoard.width() > normalBoard.width() : changedBoard.width() < normalBoard.width());
+        QTRY_COMPARE(window->centralWidget()->minimumSize(), changedBoard);
+        QTRY_VERIFY(window->centralWidget()->width() >= changedBoard.width());
+        QVERIFY(window->centralWidget()->height() >= changedBoard.height());
         click(enlargeFirst ? "actionShrinkBoard" : "actionEnlargeBoard");
-        QTRY_COMPARE(window->width(), normalWidth);
+        QTRY_COMPARE(board()->sizeHint(), normalBoard);
+        QTRY_COMPARE(window->centralWidget()->minimumSize(), normalBoard);
+        window->resize(normalSize);
     }
     void pieceStyles()
     {
@@ -1832,11 +1832,11 @@ private slots:
         QCOMPARE(board()->board()->pieceBox().value(Piece::BlackKing, 0), 2);
         click("actionSetTsumePosition"); QVERIFY(boardSfen().contains('k'));
         click("actionSetHiratePosition"); QCOMPARE(boardSfen(), initial);
-        auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
-        const auto before = gc->board()->currentPlayer();
+        ShogiBoard* const shogiBoard = board()->board(); QVERIFY(shogiBoard);
+        const auto before = shogiBoard->currentPlayer();
         click("actionChangeTurn");
-        QVERIFY(gc->board()->currentPlayer() != before);
-        click("actionChangeTurn"); QCOMPARE(gc->board()->currentPlayer(), before);
+        QVERIFY(shogiBoard->currentPlayer() != before);
+        click("actionChangeTurn"); QCOMPARE(shogiBoard->currentPlayer(), before);
         click("actionEndEditPosition"); QVERIFY(!board()->positionEditMode());
     }
     /// 読み込めない棋譜のエラーを閉じた後も、盤面を描き続ける（エラー表示で盤の描画を止めない）
@@ -1983,13 +1983,13 @@ private slots:
     {
         QFETCH(QString, operation);
         startPositionEdit();
-        auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
+        ShogiBoard* const shogiBoard = board()->board(); QVERIFY(shogiBoard);
         if (operation == "move" || operation == "rejected-move") {
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, squarePoint(3, 3));
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier,
                               squarePoint(operation == "move" ? 3 : 4, 4));
             QCOMPARE(board()->board()->pieceAt({3, operation == "move" ? 4 : 3}), Piece::WhitePawn);
-            QCOMPARE(gc->board()->currentPlayer(), Turn::Black);
+            QCOMPARE(shogiBoard->currentPlayer(), Turn::Black);
         } else if (operation == "stands") {
             click("actionReturnAllPiecesToStand");
             const auto hand = board()->board()->position().handsSfen();
@@ -1997,13 +1997,13 @@ private slots:
             click("actionChangeTurn");
             QCOMPARE(board()->board()->position().handsSfen(), hand);
             QCOMPARE(board()->board()->pieceBox(), box);
-            QCOMPARE(gc->board()->currentPlayer(), Turn::White);
+            QCOMPARE(shogiBoard->currentPlayer(), Turn::White);
         } else {
             click("actionChangeTurn");
             click(operation == "hirate" ? "actionSetHiratePosition" : "actionSetTsumePosition");
-            QCOMPARE(gc->board()->currentPlayer(), Turn::Black);
+            QCOMPARE(shogiBoard->currentPlayer(), Turn::Black);
         }
-        const Turn turn = gc->board()->currentPlayer();
+        const Turn turn = shogiBoard->currentPlayer();
         QCOMPARE(board()->board()->currentPlayer(), turn);
         const QString expected = board()->board()->position().positionKey() + QStringLiteral(" 1");
         QCOMPARE(copy("actionCopySFEN").trimmed(), expected);
@@ -2408,8 +2408,8 @@ private slots:
         auto* model = board()->board();
         const int standRank = side == 10 ? type : 10 - type;
         const Piece piece = model->pieceAt(BoardCoordinates::locationFromSquare(side, standRank));
-        auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
-        QVERIFY(PositionEditRules::apply(*gc->board(), BoardCoordinates::locationFromSquare(12, type),
+        ShogiBoard* const shogiBoard = board()->board(); QVERIFY(shogiBoard);
+        QVERIFY(PositionEditRules::apply(*shogiBoard, BoardCoordinates::locationFromSquare(12, type),
                                          BoardCoordinates::locationFromSquare(side, standRank)));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(side, standRank));
         QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(4, destinationRank));
@@ -2425,7 +2425,7 @@ private slots:
     {
         startPositionEdit();
         auto* model = board()->board();
-        auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
+        ShogiBoard* const shogiBoard = board()->board(); QVERIFY(shogiBoard);
         const QString before = boardSfen();
         const auto hand = model->position().handsSfen();
         // 二歩、味方駒、玉取り、空の駒台をGUIから操作する。
@@ -2436,7 +2436,7 @@ private slots:
             QTest::mouseClick(board(), Qt::LeftButton, Qt::NoModifier, editPoint(move.second.x(), move.second.y()));
             QCOMPARE(boardSfen(), before);
             QCOMPARE(model->position().handsSfen(), hand);
-            QCOMPARE(gc->board()->currentPlayer(), Turn::Black);
+            QCOMPARE(shogiBoard->currentPlayer(), Turn::Black);
         }
         // 不正な座標や駒台セルを渡されても、駒が消えたり別の種類に変わったりしない。
         const QList<QPair<QPoint, QPoint>> invalid = {
@@ -2444,7 +2444,7 @@ private slots:
             {{7, 7}, {13, 1}}, {{7, 7}, {10, 9}}, {{7, 7}, {11, 1}},
             {{7, 7}, {10, 7}}, {{7, 7}, {7, 7}}};
         for (const auto& move : invalid) {
-            QVERIFY(!PositionEditRules::apply(*gc->board(), BoardCoordinates::locationFromSquare(move.first),
+            QVERIFY(!PositionEditRules::apply(*shogiBoard, BoardCoordinates::locationFromSquare(move.first),
                                               BoardCoordinates::locationFromSquare(move.second)));
             QCOMPARE(boardSfen(), before);
             QCOMPARE(model->position().handsSfen(), hand);
@@ -2514,8 +2514,8 @@ private slots:
         QCOMPARE(window->composer().record().branchTree()->root()->sfen(), edited);
         QVERIFY(copy("actionCopyUSIAll").contains(edited));
         QCOMPARE(copy("actionCopySFEN").trimmed(), edited);
-        auto* gc = window->findChild<GameBoard*>(); QVERIFY(gc);
-        QCOMPARE(gc->board()->currentPlayer(), Turn::White);
+        ShogiBoard* const shogiBoard = board()->board(); QVERIFY(shogiBoard);
+        QCOMPARE(shogiBoard->currentPlayer(), Turn::White);
         startPositionEdit();
         QCOMPARE(copy("actionCopySFEN").trimmed(), edited);
         click("actionEndEditPosition");
@@ -3555,7 +3555,10 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!action("actionCancelAnalyzeKifu")->isEnabled(), 7000);
         auto* results = window->findChild<QTableView*>("analysisResultsTable");
         QVERIFY(results);
-        auto* model = qobject_cast<KifuAnalysisListModel*>(results->model());
+        // 結果の表は絞り込みのプロキシ（KifuAnalysisFilterProxyModel）を通して元のモデルを出す
+        auto* proxy = qobject_cast<KifuAnalysisFilterProxyModel*>(results->model());
+        QVERIFY(proxy);
+        auto* model = proxy->sourceAnalysisModel();
         QVERIFY(model);
         QCOMPARE(model->rowCount(), 2);
         QCOMPARE(model->row(0)->sfen.section(QLatin1Char(' '), 0, 0), branchBoard);
@@ -3563,7 +3566,7 @@ private slots:
         QCOMPARE(model->row(0)->lastUsiMove, QStringLiteral("6g6f"));
         emit tree->nodeActivated(lineNodeId(0, 4));
         QTest::qWait(50);
-        results->setCurrentIndex(model->index(0, 0));
+        results->setCurrentIndex(proxy->mapFromSource(model->index(0, 0)));
         QTest::qWait(150);
         QCOMPARE(record()->kifuView()->currentIndex().row(), 3);
         QCOMPARE(tree->currentNodeId(), lineNodeId(1, 3));
@@ -3710,15 +3713,15 @@ private slots:
         QVERIFY(table->model()->index(0, KifuAnalysisListModel::PvColumn).data(Qt::ToolTipRole).toString().contains(pv));
         QVERIFY(container->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/analysis-layout.png")));
         QSignalSpy boardRequests(&presenter, &AnalysisResultsPanel::boardRequested);
-        table->setCurrentIndex(model.index(0, KifuAnalysisListModel::BoardColumn));
+        table->setCurrentIndex(table->model()->index(0, KifuAnalysisListModel::BoardColumn));
         table->setFocus();
         QTest::keyClick(table, Qt::Key_Return);
         QCOMPARE(boardRequests.size(), 1);
         container->resize(520, 400);
         QTest::qWait(50);
         QVERIFY(table->horizontalScrollBar()->maximum() > 0);
-        table->scrollTo(model.index(0, KifuAnalysisListModel::PvColumn));
-        QVERIFY(table->visualRect(model.index(0, KifuAnalysisListModel::PvColumn)).intersects(table->viewport()->rect()));
+        table->scrollTo(table->model()->index(0, KifuAnalysisListModel::PvColumn));
+        QVERIFY(table->visualRect(table->model()->index(0, KifuAnalysisListModel::PvColumn)).intersects(table->viewport()->rect()));
         QVERIFY(container->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/analysis-narrow.png")));
         auto* increase = container->findChild<QPushButton*>("analysisFontIncrease");
         QVERIFY(increase);

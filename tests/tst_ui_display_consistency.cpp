@@ -6,6 +6,7 @@
 /// 操作・対局の追記・ツリーの変更のあとに、各表示が表示中の手と一致するかを確かめる。
 
 #include <QtTest>
+#include <QAbstractButton>
 #include <QCoreApplication>
 #include <QGraphicsItem>
 #include <QGraphicsView>
@@ -245,6 +246,46 @@ private slots:
             QCOMPARE(incremental, kifu->columnWidth(0));
             QCoreApplication::processEvents();
         }
+    }
+
+    /// 棋譜欄の最小の幅は、表示している列に従う（しおり・コメントの列を隠すと狭くなり、出すと戻る）。
+    /// 主画面の幅は固定せず、棋譜欄は内容が欠けない最小の幅だけを決めるので、その幅が列の表示に追うことを確かめる
+    void kifuMinimumWidthFollowsShownColumns()
+    {
+        RecordRows rows;
+        KifuBranchListModel branchModel(&rows.tree);
+        RecordPane pane(nullptr);
+        pane.setModels(&rows.model, &branchModel);
+        for (int i = 0; i < 4; ++i) rows.append(QStringLiteral("▲７六歩(77)"), QStringLiteral("00:01/00:00:10"));
+        pane.resize(900, 320);
+        pane.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&pane));
+        QTableView* kifu = pane.kifuView();
+        QVERIFY(kifu);
+        const auto setColumn = [&pane](const char* name, bool shown) {
+            auto* button = pane.findChild<QAbstractButton*>(QLatin1String(name));
+            QVERIFY(button);
+            if (button->isChecked() != shown) button->click();
+        };
+        setColumn("kifuToggleTime", true);
+        setColumn("kifuToggleBookmark", true);
+        setColumn("kifuToggleComment", true);
+        QTest::qWait(50);
+        const int allColumns = pane.minimumWidth();
+
+        setColumn("kifuToggleBookmark", false);
+        setColumn("kifuToggleComment", false);
+        // 指し手と消費時間だけの幅（縦のスクロールバーと枠の分を足す）
+        const auto movesAndTime = [kifu] {
+            return kifu->columnWidth(0) + kifu->columnWidth(1) + kifu->verticalScrollBar()->sizeHint().width()
+                + 2 * kifu->frameWidth();
+        };
+        QTRY_COMPARE(kifu->minimumWidth(), movesAndTime());
+        QVERIFY(pane.minimumWidth() < allColumns);
+
+        setColumn("kifuToggleBookmark", true);
+        setColumn("kifuToggleComment", true);
+        QTRY_COMPARE(pane.minimumWidth(), allColumns);
     }
 
     void branchLine_isShownEverywhere()
