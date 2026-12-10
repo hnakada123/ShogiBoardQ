@@ -9,6 +9,7 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QDockWidget>
+#include <QEvent>
 #include <QMainWindow>
 #include <QMenu>
 
@@ -28,6 +29,27 @@ public:
         // QWidget の親は残るので、本体による所有・再ドッキング・レイアウト保存は従来どおり行える。
         if (visible && isFloating()) DialogUtils::makeIndependentWindow(this);
         QDockWidget::setVisible(visible);
+    }
+
+protected:
+    bool event(QEvent* event) override
+    {
+        // 固定中（移動禁止）の浮動ドックでは、QDockWidget 側のドラッグ開始やダブルクリックによる
+        // 本体への再結合を抑止する（Qt 6 は浮動中だと DockWidgetMovable が無くても initDrag() を通し、
+        // Wayland の QDrag 経由で hover() → endDrag() の revert() が走り本体へ強制結合される。
+        // またネイティブタイトルバーのダブルクリックでも DockWidgetFloatable を確認せず再結合される）。
+        if (isFloating() && !features().testFlag(QDockWidget::DockWidgetMovable)) {
+            switch (event->type()) {
+            case QEvent::MouseButtonPress:
+            case QEvent::MouseButtonDblClick:
+            case QEvent::NonClientAreaMouseButtonPress:
+            case QEvent::NonClientAreaMouseButtonDblClick:
+                return QWidget::event(event);
+            default:
+                break;
+            }
+        }
+        return QDockWidget::event(event);
     }
 };
 

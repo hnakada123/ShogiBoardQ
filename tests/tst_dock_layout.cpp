@@ -2,13 +2,18 @@
 /// @brief ドックの表（DockRegistry）とレイアウトマネージャーのテスト
 
 #include <QtTest>
+#include <QDropEvent>
+#include <QLabel>
 #include <QMainWindow>
 #include <QDockWidget>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QTabBar>
 #include <QStandardPaths>
 #include <QFile>
 #include <QWindow>
 
+#include "drag_event_helper.h"
 #include "docklayoutmanager.h"
 #include "dockregistry.h"
 #include "docksettings.h"
@@ -103,6 +108,8 @@ private slots:
     void setDocksLocked_true_disablesMovement();
     void setDocksLocked_false_enablesMovement();
     void setDocksLocked_onlyAffectsRegistryDocks();
+    void setDocksLocked_floatingDock_ignoresDragAndDoubleClick();
+    void setDocksLocked_mainWindow_rejectsInternalDockDrag();
 
     // レイアウト保存・復元テスト
     void restoreLayout_existingName_succeeds();
@@ -335,6 +342,130 @@ void TestDockLayout::setDocksLocked_onlyAffectsRegistryDocks()
 
     QCOMPARE(setup.dock1->features(), QDockWidget::DockWidgetClosable);
     QCOMPARE(other->features(), featuresBefore);
+}
+
+/// 固定中の浮動ドックは、タイトルバーのドラッグやダブルクリックでも本体に再結合・移動しない
+void TestDockLayout::setDocksLocked_floatingDock_ignoresDragAndDoubleClick()
+{
+    TestSetup setup;
+    setup.mainWindow.resize(800, 600);
+    setup.mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&setup.mainWindow));
+
+    // ネイティブタイトルバーのダブルクリックでも再結合しない（Qt 6 の NCA ダブルクリック対策）
+    setup.dock1->setFloating(true);
+    setup.dock1->setGeometry(860, 100, 300, 200);
+    setup.dock1->show();
+    QCoreApplication::processEvents();
+    setup.manager->setDocksLocked(true);
+
+    const QPointF ncaLocal(16.0, -8.0);
+    const QPointF ncaGlobal = setup.dock1->mapToGlobal(ncaLocal);
+    QMouseEvent ncaDbl(QEvent::NonClientAreaMouseButtonDblClick, ncaLocal, ncaGlobal,
+                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(setup.dock1, &ncaDbl);
+    QCoreApplication::processEvents();
+    QVERIFY(setup.dock1->isFloating());
+
+    // Linux (Wayland/X11) のクライアント描画タイトルバー相当（nativeWindowDeco() == false）で検証
+    auto* titleBar = new QLabel(QStringLiteral("Title"), setup.dock2);
+    titleBar->setMinimumHeight(24);
+    setup.dock2->setTitleBarWidget(titleBar);
+    setup.dock2->setFloating(true);
+    setup.dock2->setGeometry(860, 340, 300, 200);
+    setup.dock2->show();
+    QCoreApplication::processEvents();
+
+    const QPoint posBefore = setup.dock2->pos();
+    const QPoint pressLocal = titleBar->geometry().center();
+    const QPoint pressGlobal = setup.dock2->mapToGlobal(pressLocal);
+    const QPoint moveLocal = pressLocal + QPoint(40, 40);
+    const QPoint moveGlobal = setup.dock2->mapToGlobal(moveLocal);
+
+    QMouseEvent press(QEvent::MouseButtonPress, pressLocal, pressGlobal,
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent move(QEvent::MouseMove, moveLocal, moveGlobal,
+                     Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease, moveLocal, moveGlobal,
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(setup.dock2, &press);
+    QCoreApplication::sendEvent(setup.dock2, &move);
+    QCoreApplication::sendEvent(setup.dock2, &release);
+    QCoreApplication::processEvents();
+
+    // 固定中はドラッグが開始されず、浮動のまま位置も変わらない
+    QVERIFY(setup.dock2->isFloating());
+    QCOMPARE(setup.dock2->pos(), posBefore);
+
+    // クライアントタイトルバーのダブルクリックでも再結合しない
+    QMouseEvent dbl(QEvent::MouseButtonDblClick, pressLocal, pressGlobal,
+                    Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(setup.dock2, &dbl);
+    QCoreApplication::processEvents();
+    QVERIFY(setup.dock2->isFloating());
+
+    // 固定中でも閉じる操作は許可されたまま
+    QVERIFY(setup.dock2->close());
+    QVERIFY(!setup.dock2->isVisible());
+    setup.dock2->show();
+
+    // 固定を解除すれば、再びタイトルバードラッグが機能する
+    setup.manager->setDocksLocked(false);
+    QMouseEvent pressUnlocked(QEvent::MouseButtonPress, pressLocal, pressGlobal,
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent moveUnlocked(QEvent::MouseMove, moveLocal, moveGlobal,
+                             Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent releaseUnlocked(QEvent::MouseButtonRelease, moveLocal, moveGlobal,
+                                Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(setup.dock2, &pressUnlocked);
+    QCoreApplication::sendEvent(setup.dock2, &moveUnlocked);
+    QCoreApplication::sendEvent(setup.dock2, &releaseUnlocked);
+    QCoreApplication::processEvents();
+    QVERIFY(setup.dock2->pos() != posBefore);
+}
+
+/// 固定中のメインウィンドウは Qt 内部のドックドラッグ（Wayland の QDrag）を受け入れない
+void TestDockLayout::setDocksLocked_mainWindow_rejectsInternalDockDrag()
+{
+    TestSetup setup;
+    setup.mainWindow.resize(800, 600);
+    setup.mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&setup.mainWindow));
+
+    setup.manager->setDocksLocked(true);
+
+    QMimeData dockMime;
+    dockMime.setData(QStringLiteral("application/x-qt-mainwindowdrag-window"), QByteArray("dummy"));
+    const QPointF inside(780.0, 300.0);
+
+    // DragEnter は sendEvent 経由でイベントフィルタにより拒否・消費される
+    QDragEnterEvent enter = DragEvents::enter(inside, Qt::MoveAction, &dockMime, Qt::LeftButton, Qt::NoModifier);
+    enter.accept();
+    QCoreApplication::sendEvent(&setup.mainWindow, &enter);
+    QVERIFY(!enter.isAccepted());
+
+    // DragMove / Drop もイベントフィルタが直接遮断する（QMainWindow::event() の hover() に到達させない）
+    QObject* filterObj = setup.manager;
+    QDragMoveEvent move = DragEvents::move(inside, Qt::MoveAction, &dockMime, Qt::LeftButton, Qt::NoModifier);
+    move.accept();
+    QVERIFY(filterObj->eventFilter(&setup.mainWindow, &move));
+    QVERIFY(!move.isAccepted());
+
+    QDropEvent drop(inside, Qt::MoveAction, &dockMime, Qt::LeftButton, Qt::NoModifier);
+    drop.accept();
+    QVERIFY(filterObj->eventFilter(&setup.mainWindow, &drop));
+    QVERIFY(!drop.isAccepted());
+
+    // ドック以外の通常のドラッグ（例: ファイル D&D）は固定中でも遮断しない
+    QMimeData otherMime;
+    otherMime.setData(QStringLiteral("text/uri-list"), QByteArray("file:///tmp/test.kif"));
+    QDragEnterEvent otherEnter = DragEvents::enter(inside, Qt::CopyAction, &otherMime, Qt::LeftButton, Qt::NoModifier);
+    QVERIFY(!filterObj->eventFilter(&setup.mainWindow, &otherEnter));
+
+    // 固定解除後は内部ドックドラッグも通常どおり通過する
+    setup.manager->setDocksLocked(false);
+    QDragMoveEvent unlockedMove = DragEvents::move(inside, Qt::MoveAction, &dockMime, Qt::LeftButton, Qt::NoModifier);
+    QVERIFY(!filterObj->eventFilter(&setup.mainWindow, &unlockedMove));
 }
 
 // --- レイアウト保存・復元テスト ---

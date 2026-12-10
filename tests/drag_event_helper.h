@@ -5,6 +5,7 @@
 /// @brief 試験から部品へ送るドラッグの知らせを、使っている Qt の版に合うコンストラクタで作る
 
 #include <QDragEnterEvent>
+#include <QDragMoveEvent>
 #include <QMimeData>
 #include <QPointF>
 #include <QtGlobal>
@@ -20,6 +21,17 @@ inline QDragEnterEvent enter(QPointF pos, Qt::DropActions actions, const QMimeDa
     return QDragEnterEvent(pos, actions, data, buttons, modifiers);
 #else
     return QDragEnterEvent(pos.toPoint(), actions, data, buttons, modifiers);
+#endif
+}
+
+/// 位置 pos へ動いたドラッグの知らせ。QDragMoveEvent も 6.12 で QPointF 版が導入され QPoint 版が非推奨になった
+inline QDragMoveEvent move(QPointF pos, Qt::DropActions actions, const QMimeData* data, Qt::MouseButtons buttons,
+                           Qt::KeyboardModifiers modifiers)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    return QDragMoveEvent(pos, actions, data, buttons, modifiers);
+#else
+    return QDragMoveEvent(pos.toPoint(), actions, data, buttons, modifiers);
 #endif
 }
 

@@ -12,6 +12,9 @@
 
 #include <QMainWindow>
 #include <QMenu>
+#include <QMimeData>
+#include <QDropEvent>
+#include <QEvent>
 #include <QInputDialog>
 #include <QAction>
 
@@ -25,6 +28,7 @@ DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* dock
     , m_docks(docks)
 {
     Q_ASSERT(m_mainWindow && m_docks);
+    m_mainWindow->installEventFilter(this);
     // 保存した固定の状態にする
     setDocksLocked(DockSettings::docksLocked());
     if (m_savedLayoutsMenu) {
@@ -200,6 +204,7 @@ void DockLayoutManager::updateSavedLayoutsMenu()
 
 void DockLayoutManager::setDocksLocked(bool locked)
 {
+    m_docksLocked = locked;
     DockSettings::docksLocked.set(locked);
 
     // 固定時: ドッキング禁止、フローティング禁止、移動禁止
@@ -214,6 +219,28 @@ void DockLayoutManager::setDocksLocked(bool locked)
         d->setAllowedAreas(areas);
         d->setFeatures(features);
     }
+}
+
+bool DockLayoutManager::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_mainWindow && m_docksLocked) {
+        switch (event->type()) {
+        case QEvent::DragEnter:
+        case QEvent::DragMove:
+        case QEvent::Drop: {
+            auto* dropEvent = static_cast<QDropEvent*>(event);
+            if (dropEvent->mimeData()
+                && dropEvent->mimeData()->hasFormat(QStringLiteral("application/x-qt-mainwindowdrag-window"))) {
+                dropEvent->ignore();
+                return true;
+            }
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    return QObject::eventFilter(watched, event);
 }
 
 void DockLayoutManager::onRestoreLayoutTriggered()

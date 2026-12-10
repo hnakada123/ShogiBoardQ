@@ -81,6 +81,10 @@ public:
     bool docksLocked() const;
 
 
+protected:
+    /// 固定中のメインウィンドウへの内部ドックドラッグ（Wayland の QDrag 経由の hover/drop）を遮断する
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     /**
      * @brief すべてのドックを表示状態にする（復元前の準備）
@@ -97,6 +101,7 @@ private:
     QMainWindow* m_mainWindow = nullptr;
     QMenu* m_savedLayoutsMenu = nullptr;
     DockRegistry* m_docks = nullptr;
+    bool m_docksLocked = false;
 };
 
 #endif // DOCKLAYOUTMANAGER_H
