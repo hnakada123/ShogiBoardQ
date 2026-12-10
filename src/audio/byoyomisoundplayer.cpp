@@ -6,6 +6,7 @@
 #include "apppaths.h"
 #include "boundedfile.h"
 #include "logcategories.h"
+#include "privatefileio.h"
 #include "shogiclock.h"
 #include "soundsettings.h"
 
@@ -15,7 +16,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
 #include <QSoundEffect>
 #include <QUrl>
 
@@ -29,6 +29,17 @@ constexpr char kCacheSubdir[] = "byoyomi-sound";
 constexpr char kEqualizedPrefix[] = "eq_";
 /// イコライザーを掛けるカスタム音声の大きさの上限（44.1 kHz ステレオ 16bit で約1分半）
 constexpr qint64 kMaxVoiceWavBytes = 16LL * 1024 * 1024;
+/// イコライザー加工キャッシュの最大ファイル数
+constexpr qsizetype kMaxEqualizedCacheFiles = 64;
+
+bool isSafeVoiceWavFile(const QString& path)
+{
+    if (path.isEmpty() || path.contains(QChar(u'\0'))) return false;
+    const QFileInfo info(path);
+    if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
+    const qint64 sz = info.size();
+    return sz >= 0 && sz <= kMaxVoiceWavBytes;
+}
 
 /// 滑らかな立ち上がりと指数減衰を持つ単音を加算する
 void addTone(QVector<float>& samples, double startSec, double durationSec, double freqHz, double amplitude,
@@ -185,7 +196,7 @@ QString ByoyomiSoundPlayer::resolveCustomWav(const QString& voiceDir, Cue cue, i
     }
     for (const QString& name : candidates) {
         const QString path = dir.filePath(name);
-        if (QFileInfo::exists(path)) return path;
+        if (isSafeVoiceWavFile(path)) return path;
     }
     return {};
 }
@@ -307,17 +318,10 @@ QString ByoyomiSoundPlayer::builtInWavPath(Cue cue) const
 
     const PieceSoundProcessor::Pcm pcm = synthesizeCue(cue);
     if (!pcm.isValid()) return {};
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!PrivateFileIO::writeOwnerOnlyAtomic(path, PieceSoundProcessor::encodeWav(pcm))) {
         qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot write" << path;
         return {};
     }
-    file.write(PieceSoundProcessor::encodeWav(pcm));
-    if (!file.commit()) {
-        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot commit" << path;
-        return {};
-    }
-    AppPaths::restrictToOwner(path);
     return path;
 }
 
@@ -330,9 +334,15 @@ QString ByoyomiSoundPlayer::equalizedWavPath(const QString& sourcePath, const So
     // 名前は元のファイルとイコライザーの値で決める（QSoundEffect は URL ごとに波形を覚えるので、
     // 中身と URL を1対1にする。差し替えた元のファイルは大きさか更新時刻が変わって別の名前になる）
     const QFileInfo source(sourcePath);
+    if (!isSafeVoiceWavFile(sourcePath)) {
+        qCWarning(lcUi) << "ByoyomiSoundPlayer: refusing unsafe voice file" << sourcePath;
+        return {};
+    }
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(source.absoluteFilePath().toUtf8());
+    hash.addData(QByteArrayView("\0", 1));
     hash.addData(QByteArray::number(source.size()));
+    hash.addData(QByteArrayView("\0", 1));
     hash.addData(QByteArray::number(source.lastModified().toMSecsSinceEpoch()));
     const QString suffix = QStringLiteral("_l%1_m%2_h%3.wav").arg(eq.lowDb).arg(eq.midDb).arg(eq.highDb);
     const QString fileName = QLatin1String(kEqualizedPrefix) + QString::fromLatin1(hash.result().toHex().left(16)) + suffix;
@@ -345,10 +355,19 @@ QString ByoyomiSoundPlayer::equalizedWavPath(const QString& sourcePath, const So
     }
     if (existing.isFile()) return path;
 
-    // ほかのイコライザーの値で作ったファイルを片付ける
-    const QStringList stale = dir.entryList({QLatin1String(kEqualizedPrefix) + QStringLiteral("*.wav")}, QDir::Files);
+    // ほかのイコライザーの値で作ったファイルを片付け、同一設定でもキャッシュ総数を上限内に抑える
+    const QStringList stale = dir.entryList({QLatin1String(kEqualizedPrefix) + QStringLiteral("*.wav")},
+                                            QDir::Files, QDir::Time);
+    QStringList keptSameSuffix;
     for (const QString& name : stale) {
-        if (!name.endsWith(suffix)) QFile::remove(dir.absoluteFilePath(name));
+        if (!name.endsWith(suffix)) {
+            QFile::remove(dir.absoluteFilePath(name));
+        } else {
+            keptSameSuffix.append(name);
+        }
+    }
+    for (qsizetype i = kMaxEqualizedCacheFiles - 1; i < keptSameSuffix.size(); ++i) {
+        QFile::remove(dir.absoluteFilePath(keptSameSuffix.at(i)));
     }
 
     QByteArray bytes;
@@ -364,26 +383,20 @@ QString ByoyomiSoundPlayer::equalizedWavPath(const QString& sourcePath, const So
     }
     const PieceSoundProcessor::Pcm processed =
         PieceSoundProcessor::equalize(pcm, eq, PieceSoundProcessor::kVoiceBands);
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!PrivateFileIO::writeOwnerOnlyAtomic(path, PieceSoundProcessor::encodeWav(processed))) {
         qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot write" << path;
         return {};
     }
-    file.write(PieceSoundProcessor::encodeWav(processed));
-    if (!file.commit()) {
-        qCWarning(lcUi) << "ByoyomiSoundPlayer: cannot commit" << path;
-        return {};
-    }
-    AppPaths::restrictToOwner(path);
     return path;
 }
 
 QString ByoyomiSoundPlayer::playablePath(const QString& sourcePath)
 {
+    if (!isSafeVoiceWavFile(sourcePath)) return {};
     if (m_equalizer.isDefault() || m_unequalizable.contains(sourcePath)) return sourcePath;
     const QString equalized = equalizedWavPath(sourcePath, m_equalizer, cacheDirectory());
     if (equalized.isEmpty()) {
-        // 加工できない WAV はそのまま鳴らし、毎秒読み直さない
+        // 安全性検査（シンボリックリンク・サイズ上限等）は上で確認済み。非対応 WAV のみそのまま鳴らす
         m_unequalizable.insert(sourcePath);
         return sourcePath;
     }
@@ -409,6 +422,7 @@ void ByoyomiSoundPlayer::playCue(Cue cue, int seconds)
     if (path.isEmpty()) path = builtInWavPath(cue);
     if (path.isEmpty()) return;
     path = playablePath(path);
+    if (path.isEmpty()) return;
 
     QSoundEffect* effect = effectForUrl(QUrl::fromLocalFile(path));
     if (effect->status() == QSoundEffect::Error) {

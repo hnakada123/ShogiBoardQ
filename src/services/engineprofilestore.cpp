@@ -263,7 +263,7 @@ int migrateLegacyOptionGroups()
         }
         ++migrated;
     }
-    if (migrated > 0) settings.sync();
+    if (migrated > 0) SettingsCommon::sync();
     return migrated;
 }
 

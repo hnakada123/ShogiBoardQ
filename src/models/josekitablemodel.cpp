@@ -147,7 +147,12 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
         const std::optional<double> ratio = frequencyRatioPercent(move, m_frequencyTotal);
         return ratio ? locale.toString(*ratio, 'f', 1) + QLatin1Char('%') : QString();
     }
-    case Comment: return move.comment;
+    case Comment: {
+        constexpr qsizetype kMaxDisplayCommentChars = 2000;
+        return move.comment.size() > kMaxDisplayCommentChars
+            ? move.comment.left(kMaxDisplayCommentChars)
+            : move.comment;
+    }
     default: return {};
     }
 }

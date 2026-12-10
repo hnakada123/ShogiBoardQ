@@ -7,8 +7,17 @@ set(APP_VERSION "2026.12.08")
 
 project(ShogiBoardQ VERSION ${APP_VERSION} LANGUAGES CXX)
 
+# ==== Sanitizer 設定 ====
+# ENABLE_HARDENING（_FORTIFY_SOURCE の抑止）および Hayanagi サブモジュールにも反映させるため先に評価する
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
+
+if(ENABLE_SANITIZERS)
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined -fno-sanitize=vptr)
+endif()
+
 # ==== 実行ファイルの堅牢化 ====
-# スタックの保護・FORTIFY・制御フローの保護・PIE・RELRO（セキュリティ監査 S16）。
+# スタックの保護・FORTIFY・制御フローの保護・PIE・RELRO（セキュリティ監査 S16 / M22）。
 # 配布する実行ファイル（同梱の Hayanagi も）に付けるので、Hayanagi を組み込む前に設定する。
 # ディストリビューションが同じフラグを足しても同じ値になる
 option(ENABLE_HARDENING "Build with stack protector, FORTIFY_SOURCE, CET, PIE and full RELRO" ON)
@@ -19,20 +28,27 @@ if(ENABLE_HARDENING)
     check_pie_supported()
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         add_compile_options(-fstack-protector-strong)
-        # FORTIFY は最適化したビルドでだけ働く（Debug で付けると警告になる。サニタイザーとは併用しない）
+        # FORTIFY は最適化される構成（Release / RelWithDebInfo / MinSizeRel）でのみ有効化する
+        # （未最適化や空の CMAKE_BUILD_TYPE で付けると警告・誤検知になる。サニタイザーとは併用しない）
         if(NOT ENABLE_SANITIZERS)
-            add_compile_options($<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE> $<$<NOT:$<CONFIG:Debug>>:-D_FORTIFY_SOURCE=3>)
+            add_compile_options(
+                $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:-U_FORTIFY_SOURCE>
+                $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:-D_FORTIFY_SOURCE=3>
+            )
         endif()
         if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i.86)$")
             add_compile_options(-fcf-protection=full)
+        elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|ARM64|arm64)$")
+            add_compile_options(-mbranch-protection=standard)
         endif()
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_compile_options(-fstack-clash-protection)
             add_link_options(-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack)
         endif()
     elseif(MSVC)
         add_compile_options(/guard:cf)
         add_link_options(/guard:cf)
-        if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|aarch64|arm64)$")
             add_link_options(/CETCOMPAT)
         endif()
     endif()
@@ -120,14 +136,6 @@ endif()
 
 # ==== -Werror 設定 ====
 option(ENABLE_WERROR "Treat compiler warnings as errors" OFF)
-
-# ==== Sanitizer 設定 ====
-option(ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
-
-if(ENABLE_SANITIZERS)
-    add_compile_options(-fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer)
-    add_link_options(-fsanitize=address,undefined -fno-sanitize=vptr)
-endif()
 
 # ==== コンパイラ警告オプション ====
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -1552,31 +1560,31 @@ endif()
 # ==== ガイドの画像を撮るためのビルド（P2P対局を自動化 API から操作する） ====
 # ふだんは --automation で起動すると P2P対局を作らない（ローカルのソケットから招待・対局・確定を始めさせない。
 # docs/dev/p2p-game-spec.md 11章）。このオプションを付けたビルドだけ、ガイドの画像を撮るために自動化 API から
-# P2P対局を操作できる。配布してはならないので、Release・MinSizeRel ではビルドを止め、インストールもさせない
-option(ENABLE_P2P_DOCS_AUTOMATION "Let the automation API drive P2P play, for guide screenshots only (never distribute)" OFF)
+# P2P対局を操作できる。配布してはならないので、Debug 構成のみに限定しインストールもさせない
+option(ENABLE_P2P_DOCS_AUTOMATION "Let the automation API drive P2P play, for guide screenshots only (Debug only, never distribute)" OFF)
 if(ENABLE_P2P_DOCS_AUTOMATION)
     if(NOT ENABLE_P2P_PLAY)
         message(FATAL_ERROR "ENABLE_P2P_DOCS_AUTOMATION needs ENABLE_P2P_PLAY=ON")
     endif()
-    if(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
-        message(FATAL_ERROR "ENABLE_P2P_DOCS_AUTOMATION is for guide screenshots and cannot be used with ${CMAKE_BUILD_TYPE}")
+    if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE MATCHES "^[Dd][Ee][Bb][Uu][Gg]$")
+        message(FATAL_ERROR "ENABLE_P2P_DOCS_AUTOMATION is for guide screenshots and is restricted to Debug builds (current: '${CMAKE_BUILD_TYPE}')")
     endif()
-    message(WARNING "ENABLE_P2P_DOCS_AUTOMATION=ON: the automation API can drive P2P play. Do not distribute this build.")
+    message(WARNING "ENABLE_P2P_DOCS_AUTOMATION=ON: the automation API can drive P2P play in Debug builds. Do not distribute this build.")
     list(APPEND SBQ_COMPILE_DEFINITIONS
-        $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:SBQ_P2P_DOCS_AUTOMATION=1>)
+        $<$<CONFIG:Debug>:SBQ_P2P_DOCS_AUTOMATION=1>)
 endif()
 
-option(ENABLE_P2P_PEER_OVERRIDE "Allow SHOGIBOARDQ_PEER_EXECUTABLE override for local development (never distribute)" OFF)
+option(ENABLE_P2P_PEER_OVERRIDE "Allow SHOGIBOARDQ_PEER_EXECUTABLE override for local development (Debug only, never distribute)" OFF)
 if(ENABLE_P2P_PEER_OVERRIDE)
     if(NOT ENABLE_P2P_PLAY)
         message(FATAL_ERROR "ENABLE_P2P_PEER_OVERRIDE needs ENABLE_P2P_PLAY=ON")
     endif()
-    if(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
-        message(FATAL_ERROR "ENABLE_P2P_PEER_OVERRIDE cannot be used with ${CMAKE_BUILD_TYPE}")
+    if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE MATCHES "^[Dd][Ee][Bb][Uu][Gg]$")
+        message(FATAL_ERROR "ENABLE_P2P_PEER_OVERRIDE is restricted to Debug builds (current: '${CMAKE_BUILD_TYPE}')")
     endif()
-    message(WARNING "ENABLE_P2P_PEER_OVERRIDE=ON: SHOGIBOARDQ_PEER_EXECUTABLE is enabled. Do not distribute this build.")
+    message(WARNING "ENABLE_P2P_PEER_OVERRIDE=ON: SHOGIBOARDQ_PEER_EXECUTABLE is enabled in Debug builds. Do not distribute this build.")
     list(APPEND SBQ_COMPILE_DEFINITIONS
-        $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>>:SBQ_ENABLE_P2P_PEER_OVERRIDE=1>)
+        $<$<CONFIG:Debug>:SBQ_ENABLE_P2P_PEER_OVERRIDE=1>)
 endif()
 
 # ==== 層別静的ライブラリ DAG ====

@@ -47,10 +47,10 @@ bool P2pKnownPeers::load()
 {
     m_peers.clear();
     m_index.clear();
-    QFile file(m_path);
-    if (!file.exists()) return true;
-    if (!file.open(QIODevice::ReadOnly)) return false;
-    const std::optional<CborValue> value = P2p::Cbor::decode(file.read(kMaxFileBytes));
+    if (!QFileInfo::exists(m_path)) return true;
+    const std::optional<QByteArray> raw = P2pOwnerFile::readRegularOwnerFile(m_path, kMaxFileBytes);
+    if (!raw || raw->size() > kMaxFileBytes) return false;
+    const std::optional<CborValue> value = P2p::Cbor::decode(*raw);
     if (!value) return false;
     P2p::CborReader r(*value, "SBQ-PEERS", 3);
     const std::vector<CborValue>& items = r.array(2, kMaxPeers);
@@ -80,10 +80,11 @@ QString P2pKnownPeers::friendsPath() const
 
 bool P2pKnownPeers::loadFriends()
 {
-    QFile file(friendsPath());
-    if (!file.exists()) return true;
-    if (!file.open(QIODevice::ReadOnly)) return false;
-    const std::optional<CborValue> value = P2p::Cbor::decode(file.read(kMaxFileBytes));
+    const QString path = friendsPath();
+    if (!QFileInfo::exists(path)) return true;
+    const std::optional<QByteArray> raw = P2pOwnerFile::readRegularOwnerFile(path, kMaxFileBytes);
+    if (!raw || raw->size() > kMaxFileBytes) return false;
+    const std::optional<CborValue> value = P2p::Cbor::decode(*raw);
     if (!value) return false;
     P2p::CborReader r(*value, "SBQ-FRIENDS", 3);
     const std::vector<CborValue>& items = r.array(2, P2p::Friend::kMaxFriends);
@@ -155,6 +156,29 @@ P2pKnownPeer& P2pKnownPeers::entry(const QByteArray& playerKey)
 {
     const auto it = m_index.constFind(playerKey);
     if (it != m_index.constEnd()) return m_peers[it.value()];
+    // kMaxPeers を超過して保存すると次回 load() が失敗するため、上限到達時は優先度の低い最古項目を追い出す（L10）
+    while (m_peers.size() >= kMaxPeers) {
+        qsizetype evict = -1;
+        for (qsizetype i = 0; i < m_peers.size(); ++i) {
+            const P2pKnownPeer& p = m_peers.at(i);
+            if (!p.isFriend && !p.verified && !p.blocked) {
+                evict = i;
+                break;
+            }
+        }
+        if (evict < 0) {
+            for (qsizetype i = 0; i < m_peers.size(); ++i) {
+                const P2pKnownPeer& p = m_peers.at(i);
+                if (!p.isFriend && !p.blocked) {
+                    evict = i;
+                    break;
+                }
+            }
+        }
+        if (evict < 0) evict = 0;
+        m_peers.removeAt(evict);
+        rebuildIndex();
+    }
     P2pKnownPeer peer;
     peer.playerKey = playerKey;
     const qsizetype index = m_peers.size();

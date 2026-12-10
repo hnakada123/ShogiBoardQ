@@ -99,7 +99,12 @@ ExpandResult expand(const JosekiBookView &book, const QString &startSfen, int st
 {
     const std::optional<Position> start = SfenUtils::positionFromSfenLike(startSfen);
     if (!start) return {};
-    return Expander(book, *start, startPly, previous, options).run();
+    ExpandOptions normalized = options;
+    normalized.maxPlies = qBound(1, normalized.maxPlies, 256);
+    normalized.maxMovesPerPosition = qBound(1, normalized.maxMovesPerPosition, 64);
+    normalized.maxMoves = qBound(1, normalized.maxMoves, 10000);
+    normalized.minRatioPercent = qBound(0.0, normalized.minRatioPercent, 100.0);
+    return Expander(book, *start, startPly, previous, normalized).run();
 }
 
 std::optional<int> firstDeviation(const JosekiBookView &book, const QStringList &sfens, const QStringList &usiMoves)

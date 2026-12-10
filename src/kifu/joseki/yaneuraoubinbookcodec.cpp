@@ -34,6 +34,8 @@ constexpr std::uint64_t kYbbIndexRecordSize = 44;
 constexpr std::uint64_t kYbbFlagMoveDepth = 1ULL;
 constexpr std::uint64_t kYbbKnownFlags = kYbbFlagMoveDepth;
 constexpr std::uint64_t kIndexChunkRecords = 4096;
+constexpr std::uint16_t kMaxYbbMovesPerPosition = 1024;
+constexpr std::uint64_t kCancelRawMoveInterval = 4096;
 
 QString translated(const char *source)
 {
@@ -260,10 +262,13 @@ private:
             } else {
                 const std::uint64_t movesOffset = readU64Le(rec.data() + 32);
                 const std::uint16_t rawPly = readU16Le(rec.data() + 40);
-                const std::uint16_t moveCount = readU16Le(rec.data() + 42);
+                const std::uint16_t rawMoveCount = readU16Le(rec.data() + 42);
+                const std::uint16_t moveCount =
+                    std::min(rawMoveCount, static_cast<std::uint16_t>(JosekiBookLimits::kMaxMovesPerPositionOnTheFly));
+                const std::uint64_t rawMovesBytes = static_cast<std::uint64_t>(rawMoveCount) * m_header.moveRecordSize();
                 const std::uint64_t movesBytes = static_cast<std::uint64_t>(moveCount) * m_header.moveRecordSize();
                 if (moveCount > 0u && movesOffset <= m_header.movesAreaSize
-                    && movesBytes <= m_header.movesAreaSize - movesOffset) {
+                    && rawMovesBytes <= m_header.movesAreaSize - movesOffset) {
                     QByteArray buf(static_cast<qsizetype>(movesBytes), Qt::Uninitialized);
                     const qint64 movesPos = static_cast<qint64>(m_header.movesBase + movesOffset);
                     if (JosekiRegularFile::readExactAt(*m_file, movesPos, buf.data(), buf.size())) {
@@ -412,8 +417,9 @@ bool collectYbbRecords(const JosekiBook &book, const CancelFlag &cancel,
 
 bool loadYbbRecord(QFile &file, const YbbHeader &header, const QString &filePath, const unsigned char *rec,
                    bool &hasPrevious, YaneuraouPacked::PackedSfen &previousPacked, std::uint64_t &totalMoves,
-                   QByteArray &movesBuffer, QByteArray &sfenKey, std::vector<DecodedYbbMove> &decoded,
-                   QSet<quint32> &seenMoveCodes, JosekiBook::Builder &builder, QString &errorMessage)
+                   std::uint64_t &rawMovesRead, QByteArray &movesBuffer, QByteArray &sfenKey,
+                   std::vector<DecodedYbbMove> &decoded, QSet<quint32> &seenMoveCodes,
+                   JosekiBook::Builder &builder, QString &errorMessage)
 {
     YaneuraouPacked::PackedSfen packed{};
     std::memcpy(packed.data(), rec, packed.size());
@@ -428,6 +434,13 @@ bool loadYbbRecord(QFile &file, const YbbHeader &header, const QString &filePath
     }
     previousPacked = packed;
     hasPrevious = true;
+
+    if (moveCount > kMaxYbbMovesPerPosition
+        || static_cast<std::uint64_t>(moveCount) > static_cast<std::uint64_t>(JosekiBookLimits::kMaxBookMoves) - rawMovesRead) {
+        errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+        return false;
+    }
+    rawMovesRead += moveCount;
 
     const std::uint64_t movesBytes = static_cast<std::uint64_t>(moveCount) * header.moveRecordSize();
     if (movesOffset > header.movesAreaSize || movesBytes > header.movesAreaSize - movesOffset) {
@@ -587,6 +600,8 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
     YaneuraouPacked::PackedSfen previousPacked{};
     bool hasPrevious = false;
     std::uint64_t totalMoves = 0;
+    std::uint64_t rawMovesRead = 0;
+    std::uint64_t nextCancelCheck = kCancelRawMoveInterval;
     QByteArray indexChunk;
     QByteArray movesBuffer;
     QByteArray sfenKey;
@@ -613,14 +628,17 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
         }
 
         for (std::uint64_t i = 0; i < batchCount; ++i) {
-            if (((recordIndex + i) & 0x3FFu) == 0 && isCanceled(cancel)) {
+            if ((((recordIndex + i) & 0x3FFu) == 0 || rawMovesRead >= nextCancelCheck) && isCanceled(cancel)) {
                 result.book.clear();
                 result.canceled = true;
                 return result;
             }
+            if (rawMovesRead >= nextCancelCheck) {
+                nextCancelCheck = rawMovesRead + kCancelRawMoveInterval;
+            }
             const auto *rec = reinterpret_cast<const unsigned char *>(indexChunk.constData())
                               + static_cast<qsizetype>(i * kYbbIndexRecordSize);
-            if (!loadYbbRecord(file, header, filePath, rec, hasPrevious, previousPacked, totalMoves,
+            if (!loadYbbRecord(file, header, filePath, rec, hasPrevious, previousPacked, totalMoves, rawMovesRead,
                                movesBuffer, sfenKey, decoded, seenMoveCodes, builder, result.errorMessage)) {
                 result.book.clear();
                 return result;

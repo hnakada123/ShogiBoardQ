@@ -39,6 +39,7 @@ enum class Result {
 inline Result read(const QString& path, qint64 maxBytes, QByteArray& out)
 {
     out.clear();
+    if (path.isEmpty() || path.contains(QChar(u'\0'))) return Result::OpenFailed;
     const QFileInfo info(path);
     if (!info.exists()) return Result::OpenFailed;
     if (!info.isFile()) return Result::NotRegularFile;

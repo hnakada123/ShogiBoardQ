@@ -23,7 +23,15 @@
 #include <QMutexLocker>
 
 #include <algorithm>
+#include <array>
 #include <utility>
+
+#ifndef Q_OS_WIN
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -194,28 +202,81 @@ QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
         return QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION));
     }
 
+    constexpr qint64 kMaxHashedBinaryBytes = 256LL * 1024 * 1024;
     const QFileInfo info(enginePath);
     const QString absPath = info.absoluteFilePath();
-    if (info.exists() && info.isFile()) {
+    if (!absPath.contains(QChar(u'\0')) && info.exists() && info.isFile()) {
         const qint64 size = info.size();
         const qint64 mtimeMs = info.lastModified().toMSecsSinceEpoch();
-        {
-            const QMutexLocker lock(&keyCacheMutex());
-            const auto it = keyCache().constFind(absPath);
-            if (it != keyCache().cend() && it->size == size && it->mtimeMs == mtimeMs) {
-                return it->engineKey;
+        if (size >= 0 && size <= kMaxHashedBinaryBytes) {
+            {
+                const QMutexLocker lock(&keyCacheMutex());
+                const auto it = keyCache().constFind(absPath);
+                if (it != keyCache().cend() && it->size == size && it->mtimeMs == mtimeMs) {
+                    return it->engineKey;
+                }
+            }
+            QCryptographicHash hash(QCryptographicHash::Sha256);
+            bool hashed = false;
+            std::array<char, 65536> buf{};
+#ifndef Q_OS_WIN
+            const int fd = ::open(QFile::encodeName(absPath).constData(),
+                                  O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
+            if (fd >= 0) {
+                struct stat st {};
+                if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode)
+                    && st.st_size >= 0 && static_cast<qint64>(st.st_size) <= kMaxHashedBinaryBytes) {
+                    qint64 totalRead = 0;
+                    hashed = true;
+                    for (;;) {
+                        const ssize_t n = ::read(fd, buf.data(), buf.size());
+                        if (n < 0) {
+                            if (errno == EINTR) continue;
+                            hashed = false;
+                            break;
+                        }
+                        if (n == 0) break;
+                        totalRead += static_cast<qint64>(n);
+                        if (totalRead > kMaxHashedBinaryBytes) {
+                            hashed = false;
+                            break;
+                        }
+                        hash.addData(QByteArrayView(buf.data(), static_cast<qsizetype>(n)));
+                    }
+                }
+                ::close(fd);
+            }
+#else
+            QFile file(absPath);
+            if (file.open(QIODevice::ReadOnly)) {
+                qint64 totalRead = 0;
+                hashed = true;
+                for (;;) {
+                    const qint64 n = file.read(buf.data(), static_cast<qint64>(buf.size()));
+                    if (n < 0) {
+                        hashed = false;
+                        break;
+                    }
+                    if (n == 0) break;
+                    totalRead += n;
+                    if (totalRead > kMaxHashedBinaryBytes) {
+                        hashed = false;
+                        break;
+                    }
+                    hash.addData(QByteArrayView(buf.data(), static_cast<qsizetype>(n)));
+                }
+            }
+#endif
+            if (hashed) {
+                const QString key = QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")
+                    + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + absPath;
+                {
+                    const QMutexLocker lock(&keyCacheMutex());
+                    keyCache().insert(absPath, CachedBinaryKey{size, mtimeMs, key});
+                }
+                return key;
             }
         }
-        QFile file(absPath);
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        if (file.open(QIODevice::ReadOnly)) hash.addData(&file);
-        const QString key = QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1:")
-            + QString::fromLatin1(hash.result().toHex()) + QLatin1Char(':') + absPath;
-        {
-            const QMutexLocker lock(&keyCacheMutex());
-            keyCache().insert(absPath, CachedBinaryKey{size, mtimeMs, key});
-        }
-        return key;
     }
 
     return QStringLiteral("komoring-minlength-infinite-alllegal-rootor-v1::") + absPath;

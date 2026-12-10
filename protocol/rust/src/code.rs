@@ -9,6 +9,7 @@ use std::net::Ipv4Addr;
 
 use crate::cbor::Value;
 use crate::hash::h;
+use crate::secret::wipe_slice;
 
 /// 合言葉の文字（Crockford の Base32。紛らわしい I・L・O・U を使わない）
 pub const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -241,19 +242,30 @@ impl Code {
             }
             out.push(c);
         }
+        let mut body_bytes = body.into_bytes();
+        wipe_slice(&mut body_bytes);
         Some(out)
     }
 
     /// 文字列を読む。空白と "-" は読み飛ばし、大文字と小文字を区別しない。O は 0、I と L は 1 として読む。
     /// 形・検査の文字が合わなければ None
     pub fn decode(input: &str) -> Option<Code> {
-        let symbols = read_symbols(input)?;
+        let mut symbols = read_symbols(input)?;
+        let decoded = Self::decode_symbols(&symbols);
+        wipe_slice(&mut symbols);
+        decoded
+    }
+
+    fn decode_symbols(symbols: &[u8]) -> Option<Code> {
         if !(MIN_CHARS..=MAX_CHARS).contains(&symbols.len()) {
             return None;
         }
         let (check, body_symbols) = symbols.split_last()?;
         let body = symbols_text(body_symbols)?;
-        if check_char(&body)? != *ALPHABET.get(usize::from(*check))? {
+        let check_ok = check_char(&body) == Some(*ALPHABET.get(usize::from(*check))?);
+        let mut body_bytes = body.into_bytes();
+        wipe_slice(&mut body_bytes);
+        if !check_ok {
             return None;
         }
         let mut bits: Vec<bool> = Vec::new();
@@ -318,8 +330,14 @@ impl Code {
         let salt = self.salt(network_id)?;
         let params = argon2::Params::new(KDF_MEMORY_KIB, KDF_PASSES, 1, Some(32)).ok()?;
         let kdf = argon2::Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params);
+        let mut pw = self.secret.to_be_bytes();
         let mut key = [0u8; 32];
-        kdf.hash_password_into(&self.secret.to_be_bytes(), &salt, &mut key).ok()?;
+        let res = kdf.hash_password_into(&pw, &salt, &mut key);
+        wipe_slice(&mut pw);
+        if res.is_err() {
+            wipe_slice(&mut key);
+            return None;
+        }
         Some(key)
     }
 }

@@ -5,9 +5,9 @@
 
 #include <QStringDecoder>
 #include <QStringEncoder>
+#include <limits>
 
 #ifdef Q_OS_WIN
-#include <limits>
 #include <qt_windows.h>
 #else
 #include <iconv.h>
@@ -27,6 +27,9 @@ constexpr UINT kCodePage932 = 932;
 std::optional<QByteArray> convertWithIconv(const char* to, const char* from,
                                            const QByteArray& bytes, qsizetype maxGrowth)
 {
+    if (maxGrowth <= 0 || bytes.size() > (std::numeric_limits<qsizetype>::max() - 4) / maxGrowth) {
+        return std::nullopt;
+    }
     iconv_t cd = iconv_open(to, from);
     if (cd == reinterpret_cast<iconv_t>(-1)) return std::nullopt;  // NOLINT(performance-no-int-to-ptr): iconv_open の失敗値
 
@@ -39,7 +42,7 @@ std::optional<QByteArray> convertWithIconv(const char* to, const char* from,
 
     const size_t result = iconv(cd, &in, &inLeft, &out, &outLeft);
     iconv_close(cd);
-    if (result == static_cast<size_t>(-1) || inLeft != 0) return std::nullopt;
+    if (result != 0 || inLeft != 0) return std::nullopt;
 
     output.truncate(output.size() - static_cast<qsizetype>(outLeft));
     return output;

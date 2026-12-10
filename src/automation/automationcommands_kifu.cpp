@@ -57,9 +57,14 @@ QJsonObject handleKifuLoad(const AutomationContext& context, const QJsonObject& 
     if (path.isEmpty() == text.isEmpty()) {
         throw AutomationError(ErrorKind::InvalidArgument, QStringLiteral("Pass exactly one of \"path\" or \"text\""));
     }
-    // CLI の入力と同じ検査（FIFO・デバイスは読み終わらず、メインスレッドを止めるので通常のファイルだけ）
+    // CLI の入力と同じ検査（FIFO・デバイスは読み終わらず、メインスレッドを止めるので通常のファイルだけ）。
+    // 加えて棋譜として読める拡張子のみ許可し、任意ファイル読取を防ぐ（M18）
     if (!path.isEmpty()) {
         if (const std::optional<Failure> problem = InputPath::check(path)) throw AutomationError(*problem);
+        if (!KifuFormats::isReadableFile(path)) {
+            throw AutomationError(ErrorKind::InvalidArgument,
+                                  QStringLiteral("Not a readable record file name: %1").arg(path));
+        }
     }
     KifuFileController* controller = AutomationCommands::requireReplaceableRecord(
         context, params.value(QStringLiteral("discard_unsaved")).toBool());
@@ -85,7 +90,7 @@ QJsonObject handleKifuLoad(const AutomationContext& context, const QJsonObject& 
     return result;
 }
 
-QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& params)
+QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& params, bool restricted)
 {
     AutomationCommands::requireNoModalDialog();
     const QString path = params.value(QStringLiteral("path")).toString();
@@ -106,7 +111,11 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
     const QFileInfo info(path);
     KifuFileController* controller = requireFileController(context);
     QString error;
-    if (!controller->saveKifuToPath(path, &error)) {
+    // 制限モードでの書き出しは利用者の上書き保存先や未保存状態を変更しない（L13）。
+    // 非制限モードでは通常の「名前を付けて保存」と同様に保存済み状態へ更新する。
+    const bool saved = restricted ? controller->exportKifuToPath(path, &error)
+                                  : controller->saveKifuToPath(path, &error);
+    if (!saved) {
         const QString message = error.isEmpty() ? QStringLiteral("Saving failed: %1").arg(path)
                                                 : QStringLiteral("Saving failed: %1: %2").arg(path, error);
         throw AutomationError(ErrorKind::FileError, message,
@@ -242,12 +251,15 @@ KifuFileController* AutomationCommands::requireReplaceableRecord(const Automatio
     return controller;
 }
 
-void AutomationCommands::registerKifuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
+void AutomationCommands::registerKifuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context,
+                                              bool restricted)
 {
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.load")),
                               [context](const QJsonObject& params) { return handleKifuLoad(context, params); });
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.save")),
-                              [context](const QJsonObject& params) { return handleKifuSave(context, params); });
+                              [context, restricted](const QJsonObject& params) {
+                                  return handleKifuSave(context, params, restricted);
+                              });
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.get")),
                               [context](const QJsonObject& params) { return handleKifuGet(context, params); });
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("kifu.goto")),

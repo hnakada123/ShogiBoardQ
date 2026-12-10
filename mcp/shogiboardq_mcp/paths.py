@@ -22,6 +22,7 @@ import json
 import ntpath
 import os
 import shutil
+import stat
 import tempfile
 from pathlib import Path
 
@@ -88,6 +89,8 @@ def _unc_allowed(path: Path, roots: list[Path], windows: bool | None = None) -> 
 
 
 def _check_allowed(path: Path) -> Path:
+    if ".." in path.parts:
+        raise ToolError("not_allowed", f"{path} must not contain parent directory traversal ('..').")
     roots = allowed_dirs()
     # Path.resolve() opens the path. On Windows a network path would connect to that server and send the user's
     # credentials before the checks below run, so it is compared first.
@@ -109,10 +112,10 @@ def _check_allowed(path: Path) -> Path:
             f"{path} is a hidden file or inside a hidden directory (a name starting with '.'). "
             "Add the directory itself to SHOGIBOARDQ_ALLOWED_DIRS to use it.",
         )
-    roots_text = os.pathsep.join(str(r) for r in roots)
+    # 許可ディレクトリの実パス一覧をエラー文へ露出しない（L12）
     raise ToolError(
         "not_allowed",
-        f"{path} is outside the allowed directories ({roots_text}). "
+        f"{path} is outside the allowed directories. "
         "Set SHOGIBOARDQ_ALLOWED_DIRS to widen the policy.",
     )
 
@@ -133,8 +136,8 @@ def _check_suffix(path: Path, raw: str, what: str, suffixes: str) -> None:
 
 _WINDOWS_RESERVED_NAMES = frozenset({
     "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
-    *(f"COM{i}" for i in range(1, 10)),
-    *(f"LPT{i}" for i in range(1, 10)),
+    *(f"COM{i}" for i in range(0, 10)),
+    *(f"LPT{i}" for i in range(0, 10)),
 })
 
 
@@ -262,10 +265,33 @@ def endpoint_file() -> Path:
     return Path(environment()["endpoint_file"])
 
 
+_MAX_ENDPOINT_BYTES = 65536
+
+
 def read_endpoint() -> dict | None:
     try:
-        with endpoint_file().open("r", encoding="utf-8") as fh:
-            data = json.load(fh)
+        ep = endpoint_file()
+        if hasattr(os, "O_NOFOLLOW") and hasattr(os, "getuid"):
+            flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+            fd = os.open(ep, flags)
+            try:
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size > _MAX_ENDPOINT_BYTES:
+                    return None
+                raw = os.read(fd, _MAX_ENDPOINT_BYTES + 1)
+            finally:
+                os.close(fd)
+            if len(raw) > _MAX_ENDPOINT_BYTES:
+                return None
+            data = json.loads(raw.decode("utf-8"))
+        else:
+            if ep.is_symlink() or not ep.is_file() or ep.stat().st_size > _MAX_ENDPOINT_BYTES:
+                return None
+            with ep.open("r", encoding="utf-8") as fh:
+                raw_text = fh.read(_MAX_ENDPOINT_BYTES + 1)
+            if len(raw_text) > _MAX_ENDPOINT_BYTES:
+                return None
+            data = json.loads(raw_text)
     except (OSError, ValueError, ToolError):
         return None
     return data if isinstance(data, dict) else None

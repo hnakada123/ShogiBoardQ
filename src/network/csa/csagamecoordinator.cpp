@@ -320,7 +320,7 @@ void CsaGameCoordinator::onCommandRejected(const QString& reason)
 
 void CsaGameCoordinator::onLoginSucceeded()
 {
-    if (!m_options.reconnectAfterGame && m_options.gameLimit == 1) {
+    if (!m_options.reconnectAfterGame) {
         wipeString(m_options.password);
     }
     emit logMessage(tr("ログイン成功。対局待ち中..."));
@@ -329,6 +329,7 @@ void CsaGameCoordinator::onLoginSucceeded()
 
 void CsaGameCoordinator::onLoginFailed(const QString& reason)
 {
+    wipeString(m_options.password);
     emit logMessage(tr("ログイン失敗: %1").arg(reason), true);
     setPhase(Phase::Failed);
     m_client->disconnectFromServer();
@@ -387,6 +388,9 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
     if (!rejectReason.isEmpty()) {
         emit logMessage(tr("対局条件を拒否します: %1").arg(rejectReason), true);
         m_client->reject(summary.gameId);
+        if (++m_consecutiveRejects >= kMaxConsecutiveRejects) {
+            failGame(tr("対局の拒否が連続して上限に達したため切断しました。"));
+        }
         return;
     }
 
@@ -395,6 +399,9 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
     if (!startLine) {
         emit logMessage(tr("対局条件を拒否します: 初期局面を読めません: %1").arg(positionProblem), true);
         m_client->reject(summary.gameId);
+        if (++m_consecutiveRejects >= kMaxConsecutiveRejects) {
+            failGame(tr("対局の拒否が連続して上限に達したため切断しました。"));
+        }
         return;
     }
     m_initialRecord = *startLine;
@@ -428,6 +435,7 @@ void CsaGameCoordinator::onGameStarted(const QString& gameId)
         return;
     }
 
+    m_consecutiveRejects = 0;
     emit logMessage(tr("対局開始！"));
     setPhase(Phase::Playing);
 
@@ -467,6 +475,9 @@ MatchRecordStart CsaGameCoordinator::recordStart() const
 void CsaGameCoordinator::onGameRejected(const QString& gameId, const QString& rejector)
 {
     emit logMessage(tr("対局が拒否されました (ID: %1, 拒否者: %2)").arg(gameId, rejector), true);
+    if (++m_consecutiveRejects >= kMaxConsecutiveRejects) {
+        failGame(tr("対局の拒否が連続して上限に達したため切断しました。"));
+    }
 }
 
 // ============================================================
@@ -498,7 +509,7 @@ bool CsaGameCoordinator::applyConfirmedMove(const QString& move, int consumedTim
 {
     if (m_phase != Phase::Playing || !m_driver.gameBoard() || failIfVerdictPending()) return false;
     const int maxMoves = m_progress.summary.maxMoves;
-    const int limit = maxMoves > 0 ? qMin(maxMoves + 1, CsaGameSummary::kMaxGameMoves) : CsaGameSummary::kMaxGameMoves;
+    const int limit = maxMoves > 0 ? qMin(maxMoves, CsaGameSummary::kMaxGameMoves - 1) + 1 : CsaGameSummary::kMaxGameMoves;
     if (m_driver.currentPly() >= limit) {
         failGame(tr("手数の上限（%1手）を超えたので対局を中断しました").arg(limit));
         return false;
@@ -660,6 +671,7 @@ void CsaGameCoordinator::endGame(CsaClient::GameResult result, CsaClient::GameEn
 void CsaGameCoordinator::handleGameCountAfterEnd()
 {
     if (!moreGamesWanted()) {
+        wipeString(m_options.password);
         emit logMessage(tr("予定の対局数（%1局）を終えたのでログアウトします").arg(m_series->completedGames()));
         m_client->disconnectFromServer();
         return;
@@ -731,6 +743,7 @@ void CsaGameCoordinator::onEngineError(const QString& message)
 
 void CsaGameCoordinator::failGame(const QString& message)
 {
+    wipeString(m_options.password);
     const bool inGame = (m_phase == Phase::Playing);
     if (!inGame) setPhase(Phase::Failed);
     m_client->disconnectFromServer();
@@ -742,6 +755,7 @@ void CsaGameCoordinator::failGame(const QString& message)
 
 void CsaGameCoordinator::cleanup()
 {
+    m_consecutiveRejects = 0;
     m_verdict->clear();
     m_agreeDelay->stop();
     m_engine.release();

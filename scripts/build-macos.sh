@@ -207,11 +207,8 @@ else
         command -v "$tool" &>/dev/null || die "${tool} が見つかりません。P2P対局のビルドに必要です。
   brew install rust libsodium pkg-config（curl・shasum は macOS に付属）"
     done
-    pkg-config --exists 'libsodium >= 1.0.18' || die "libsodium（1.0.18 以上）が見つかりません。P2P対局のビルドに必要です。
-  brew install libsodium"
-    if ! pkg-config --exists 'libsodium >= 1.0.21'; then
-        warn "libsodium $(pkg-config --modversion libsodium) は 1.0.21 未満です（CVE-2025-69277）。配布ビルドでは 1.0.21 以上を推奨します。"
-    fi
+    pkg-config --exists 'libsodium >= 1.0.21' || die "libsodium（1.0.21 以上、CVE-2025-69277 修正版）が見つかりません（現在: $(pkg-config --modversion libsodium 2>/dev/null || echo 未検出)）。
+  brew upgrade libsodium"
     info "cargo:       $(cargo --version)"
     info "libsodium:   $(pkg-config --modversion libsodium)"
 fi
@@ -277,6 +274,8 @@ CMAKE_ARGS=(
     -G Ninja
     -DCMAKE_BUILD_TYPE=Release
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=${OPT_DEPLOYMENT_TARGET}"
+    -DENABLE_P2P_DOCS_AUTOMATION=OFF
+    -DENABLE_P2P_PEER_OVERRIDE=OFF
 )
 
 if [[ "$OPT_UNIVERSAL" = true ]]; then
@@ -439,15 +438,16 @@ if [[ ! -d "$APP_BUNDLE/Contents/PlugIns" ]]; then
     warn "PlugIns ディレクトリが存在しません。"
 fi
 
-# 外部パスの残存チェック
-EXTERNAL_DEPS=$(otool -L "$APP_BUNDLE/Contents/MacOS/$APP_NAME" 2>/dev/null \
+# 外部パスの残存チェック（バンドル内の全 Mach-O バイナリ・dylib・フレームワークを検査し、残存時は失敗させる）
+EXTERNAL_DEPS=$(find "$CONTENTS" -type f \( -name '*.dylib' -o -path '*/Versions/*/Qt*' -o -path '*/MacOS/*' \) -print0 \
+    | xargs -0 otool -L 2>/dev/null \
     | grep -E '(/usr/local/|/opt/homebrew/|/Users/)' \
     | grep -v '@' || true)
 
 if [[ -n "$EXTERNAL_DEPS" ]]; then
-    warn "外部パスへの依存が残っています:"
-    echo "$EXTERNAL_DEPS"
-    warn "配布用バンドルとして不完全な可能性があります。"
+    error "外部パスへの依存が残っています:"
+    echo "$EXTERNAL_DEPS" >&2
+    die "配布用バンドルに未バンドルの外部依存が含まれています。"
 fi
 
 # P2P対局: libsodium（Homebrew の動的ライブラリ）は macdeployqt が Frameworks に入れる。Homebrew の配布物は
@@ -487,28 +487,36 @@ else
     rm -rf "$APP_BUNDLE/Contents/MacOS/licenses"
 fi
 
-# macdeployqt がバイナリを書き換えるため、バンドル全体を署名し直す。
+# macdeployqt がバイナリを書き換えるため、内側から順に署名し直す（非推奨の --deep は使わない）。
 # 署名しないとリンカ署名のみの状態になり、厳格な検証に通らない。
 info "バンドルにコード署名中..."
 
-CODESIGN_ARGS=(--force --deep --sign "$OPT_SIGN_IDENTITY")
+SIGN_BASE_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
 if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
-    CODESIGN_ARGS+=(--options runtime --timestamp)
+    SIGN_BASE_ARGS+=(--options runtime --timestamp)
 fi
 
-# P2P対局の通信プロセスと内蔵 Hayanagi は、バンドルより先に単独で署名する（アプリとは別の実行ファイルとして起動され、
-# 公証では Hardened Runtime とタイムスタンプ付きの署名が要る）。権限（entitlements）は付けない
-HELPER_SIGN_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
-if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
-    HELPER_SIGN_ARGS+=(--options runtime --timestamp)
-fi
+# 1. PlugIns / Frameworks 内の動的ライブラリを個別に署名
+while IFS= read -r -d '' dylib; do
+    codesign "${SIGN_BASE_ARGS[@]}" "$dylib"
+done < <(find "$CONTENTS/PlugIns" "$CONTENTS/Frameworks" -type f -name '*.dylib' -print0 2>/dev/null)
+
+# 2. Frameworks 内の各 .framework バンドルを署名
+while IFS= read -r -d '' fw; do
+    codesign "${SIGN_BASE_ARGS[@]}" "$fw"
+done < <(find "$CONTENTS/Frameworks" -maxdepth 1 -type d -name '*.framework' -print0 2>/dev/null)
+
+# 3. P2P対局の通信プロセスと内蔵 Hayanagi は、アプリ本体より先に単独で署名する
+#    （アプリとは別の実行ファイルとして起動され、公証では Hardened Runtime とタイムスタンプ付きの署名が要る）。
+#    権限（entitlements）は付けない
 strip -x "$BUNDLED_HAYANAGI_EXE"
-codesign "${HELPER_SIGN_ARGS[@]}" "$BUNDLED_HAYANAGI_EXE"
+codesign "${SIGN_BASE_ARGS[@]}" "$BUNDLED_HAYANAGI_EXE"
 if [[ "$ENABLE_P2P" = true ]]; then
-    codesign "${HELPER_SIGN_ARGS[@]}" "$PEER_EXE"
+    codesign "${SIGN_BASE_ARGS[@]}" "$PEER_EXE"
 fi
 
-codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
+# 4. アプリバンドル本体を最後に署名（--deep を使わず内側の署名を保持する）
+codesign "${SIGN_BASE_ARGS[@]}" "$APP_BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" \
     || die "コード署名の検証に失敗しました。"
 codesign --verify --strict "$BUNDLED_HAYANAGI_EXE" || die "内蔵 Hayanagi のコード署名の検証に失敗しました。"

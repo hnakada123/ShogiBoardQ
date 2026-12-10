@@ -251,7 +251,10 @@ private slots:
         QTRY_COMPARE(csa->gameState(), CsaGameCoordinator::GameState::InGame);
         QVERIFY(policy.isHumanTurnNow());
 
-        // 自分の手確認で相手手番へ移る
+        // 自分の手を送信し、サーバー確認で相手手番へ移る（M10: 未送信手の確認は拒否される）
+        csa->m_client->sendMove(QStringLiteral("+7776FU"));
+        QTRY_VERIFY(peer->canReadLine());
+        QCOMPARE(peer->readLine().trimmed(), QByteArray("+7776FU"));
         peer->write("+7776FU,T1\n");
         peer->flush();
         QTRY_VERIFY(!policy.isHumanTurnNow());

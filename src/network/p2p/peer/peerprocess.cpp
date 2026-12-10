@@ -19,6 +19,7 @@
 namespace {
 
 constexpr qsizetype kMaxStderrBytes = 64 * 1024;
+constexpr qsizetype kMaxStdoutBufferBytes = 4 * PeerIpc::kMaxMessageBytes;
 constexpr int kMaxMessagesPerTurn = 64;
 constexpr qsizetype kCompactThreshold = 64 * 1024;
 constexpr int kStopStepMs = 2000;
@@ -219,18 +220,27 @@ quint64 PeerProcess::send(const PeerIpc::Request& request, ReplyCallback onReply
 void PeerProcess::onReadyReadStdout()
 {
     if (!m_process || m_failed) return;
-    if (m_bufferOffset > 0 && m_bufferOffset >= m_buffer.size()) {
-        m_buffer.clear();
+    if (m_bufferOffset > 0) {
+        if (m_bufferOffset >= m_buffer.size()) {
+            m_buffer.clear();
+        } else {
+            m_buffer.remove(0, m_bufferOffset);
+        }
         m_bufferOffset = 0;
     }
-    m_buffer.append(m_process->readAllStandardOutput());
+    const qsizetype room = kMaxStdoutBufferBytes - m_buffer.size();
+    if (room > 0) {
+        m_process->setReadChannel(QProcess::StandardOutput);
+        const QByteArray chunk = m_process->read(room);
+        if (!chunk.isEmpty()) m_buffer.append(chunk);
+    }
     drainStdout();
 }
 
 void PeerProcess::onDrainStdout()
 {
     m_drainScheduled = false;
-    drainStdout();
+    onReadyReadStdout();
 }
 
 void PeerProcess::drainStdout()
@@ -248,7 +258,13 @@ void PeerProcess::drainStdout()
         }
         QByteArray json;
         const PeerIpc::Framing framing = PeerIpc::takeMessage(m_buffer, m_bufferOffset, &json);
-        if (framing == PeerIpc::Framing::Incomplete) break;
+        if (framing == PeerIpc::Framing::Incomplete) {
+            if (m_buffer.size() - m_bufferOffset >= kMaxStdoutBufferBytes) {
+                fail(Failure::ProtocolViolation, QStringLiteral("stdout buffer limit exceeded"));
+                return;
+            }
+            break;
+        }
         if (framing == PeerIpc::Framing::Violation) {
             fail(Failure::ProtocolViolation, QStringLiteral("message length out of range"));
             return;
@@ -264,6 +280,10 @@ void PeerProcess::drainStdout()
     } else if (m_bufferOffset >= kCompactThreshold && m_bufferOffset * 2 >= m_buffer.size()) {
         m_buffer.remove(0, m_bufferOffset);
         m_bufferOffset = 0;
+    }
+    if (m_process && !m_failed) {
+        m_process->setReadChannel(QProcess::StandardOutput);
+        if (m_process->bytesAvailable() > 0) morePending = true;
     }
     if (morePending && m_process && !m_failed && !m_drainScheduled) {
         m_drainScheduled = true;
@@ -343,9 +363,16 @@ void PeerProcess::handleMessage(const QByteArray& json)
 void PeerProcess::onReadyReadStderr()
 {
     if (!m_process) return;
-    const QByteArray data = m_process->readAllStandardError();
+    // readAllStandardError() の無制限確保を避け、上限到達後は skip() で破棄する（H9）
+    m_process->setReadChannel(QProcess::StandardError);
     const qsizetype room = kMaxStderrBytes - m_stderr.size();
-    if (room > 0) m_stderr.append(data.left(room));
+    if (room > 0) {
+        m_stderr.append(m_process->read(room));
+    }
+    while (m_process->bytesAvailable() > 0) {
+        if (m_process->skip(64 * 1024) <= 0) break;
+    }
+    m_process->setReadChannel(QProcess::StandardOutput);
 }
 
 void PeerProcess::onFinished(int exitCode, QProcess::ExitStatus status)

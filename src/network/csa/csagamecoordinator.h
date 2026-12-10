@@ -229,6 +229,8 @@ private:
     QElapsedTimer m_turnTimer;
     QElapsedTimer m_lastGameEnd;
     QTimer* m_agreeDelay;
+    int m_consecutiveRejects = 0;
+    static constexpr int kMaxConsecutiveRejects = 16;
 };
 
 #endif // CSAGAMECOORDINATOR_H

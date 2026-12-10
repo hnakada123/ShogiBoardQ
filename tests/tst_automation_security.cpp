@@ -8,6 +8,7 @@
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSet>
 #include <QTemporaryDir>
@@ -29,9 +30,11 @@
 #include "errorkinds.h"
 #include "operationpolicy.h"
 #include "kifubranchtree.h"
+#include "kifudocument.h"
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
 #include "networksettings.h"
+#include "pathpolicy.h"
 
 class TestAutomationSecurity : public QObject
 {
@@ -449,6 +452,90 @@ private slots:
         QVERIFY(password->text().isEmpty());
         QVERIFY(!reveal->isChecked());
         QCOMPARE(password->echoMode(), QLineEdit::Password);
+    }
+
+    /// 制限モード app.state は棋譜フルパスをファイル名のみへ縮退し、開いているダイアログ一覧を露出しない（監査 2026-12-10 H10）
+    void restrictedAppStateRedactsKifuPathAndDialogs()
+    {
+        QMainWindow main;
+        QDialog secretDialog(&main);
+        secretDialog.setWindowTitle(QStringLiteral("Private Dialog Title"));
+        main.show();
+        secretDialog.show();
+
+        KifuDocument doc;
+        doc.markSaved(QStringLiteral("/home/secret-user/private/game.kif"));
+
+        AutomationContext context;
+        context.mainWindow = &main;
+        context.document = &doc;
+        AutomationDispatcher dispatcher;
+        AutomationCommands::registerRestricted(dispatcher, context);
+
+        const QJsonObject res = call(dispatcher, QStringLiteral("app.state"), {});
+        QVERIFY(!res.contains(QStringLiteral("error")));
+        const QJsonObject result = res.value(QStringLiteral("result")).toObject();
+        QCOMPARE(result.value(QStringLiteral("kifu_file")).toString(), QStringLiteral("game.kif"));
+        QVERIFY(result.value(QStringLiteral("dialogs")).toArray().isEmpty());
+    }
+
+    /// Forbidden/Sensitive の祖先継承・QPlainTextEdit マスク・EngineRegistrationDialog 保護（監査 2026-12-10 M8 / L6）
+    void ancestorForbiddenAndPlainTextEditSensitiveAreEnforced()
+    {
+        QWidget root;
+        auto* forbiddenBox = new QWidget(&root);
+        AutomationMeta::setAccess(forbiddenBox, AutomationMeta::Access::Forbidden);
+        auto* childEdit = new QLineEdit(QStringLiteral("/secret/nested/path"), forbiddenBox);
+        childEdit->setObjectName(QStringLiteral("nestedChildEdit"));
+
+        auto* sensitivePlain = new QPlainTextEdit(QStringLiteral("invite-secret-token"), &root);
+        sensitivePlain->setObjectName(QStringLiteral("sensitivePlain"));
+        AutomationMeta::setAccess(sensitivePlain, AutomationMeta::Access::Sensitive);
+        root.show();
+
+        QVERIFY(AutomationWidgets::isForbidden(childEdit));
+        QVERIFY_THROWS_EXCEPTION(AutomationError, AutomationWidgets::requireInteractive(childEdit, false, true));
+        QJsonObject childObj;
+        QVERIFY(!AutomationWidgetAdapters::describe(childEdit, 10, childObj));
+
+        QJsonObject plainObj;
+        QVERIFY(AutomationWidgetAdapters::describe(sensitivePlain, 10, plainObj));
+        QCOMPARE(plainObj.value(QStringLiteral("text")).toString(), QStringLiteral("*****"));
+
+        // M8: EngineRegistrationDialog のパス欄/コピーボタンは Forbidden、名前/作者ラベルは PlainText
+        EngineRegistrationDialog regDialog;
+        auto* pathEdit = regDialog.findChild<QLineEdit*>(QStringLiteral("enginePathEdit"));
+        auto* copyBtn = regDialog.findChild<QPushButton*>(QStringLiteral("copyPathButton"));
+        auto* nameLabel = regDialog.findChild<QLabel*>(QStringLiteral("engineNameLabel"));
+        auto* authorLabel = regDialog.findChild<QLabel*>(QStringLiteral("engineAuthorLabel"));
+        QVERIFY(pathEdit && copyBtn && nameLabel && authorLabel);
+        QVERIFY(AutomationWidgets::isForbidden(pathEdit));
+        QVERIFY(AutomationWidgets::isForbidden(copyBtn));
+        QCOMPARE(nameLabel->textFormat(), Qt::PlainText);
+        QCOMPARE(authorLabel->textFormat(), Qt::PlainText);
+    }
+
+    /// PathPolicy は末尾スラッシュ付きシンボリックリンク・..・Windows UNC・COM0/LPT0 を拒否する（監査 2026-12-10 M2 / M18）
+    void pathPolicyRejectsTrailingSlashSymlinkUncAndReservedNames()
+    {
+        QVERIFY(PathPolicy::isWindowsReservedName(QStringLiteral("COM0")));
+        QVERIFY(PathPolicy::isWindowsReservedName(QStringLiteral("LPT0")));
+        QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("\\\\evil-host\\share\\game.kif")));
+        QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("//evil-host/share/game.kif")));
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(PathPolicy::checkExistingDirectory(dir.path() + QStringLiteral("/../") + QFileInfo(dir.path()).fileName(),
+                                                   QStringLiteral("dir")).has_value());
+#ifdef Q_OS_UNIX
+        const QString realSub = dir.filePath(QStringLiteral("real"));
+        QVERIFY(QDir().mkpath(realSub));
+        const QString linkSub = dir.filePath(QStringLiteral("link"));
+        QVERIFY(QFile::link(realSub, linkSub));
+        QVERIFY(PathPolicy::checkExistingDirectory(linkSub, QStringLiteral("dir"), true).has_value());
+        QVERIFY(PathPolicy::checkExistingDirectory(linkSub + QLatin1Char('/'), QStringLiteral("dir"), true).has_value());
+        QVERIFY(PathPolicy::checkExistingDirectory(linkSub + QStringLiteral("/."), QStringLiteral("dir"), true).has_value());
+#endif
     }
 };
 

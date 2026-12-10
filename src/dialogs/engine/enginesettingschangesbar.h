@@ -7,6 +7,7 @@
 #include <QFrame>
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -42,8 +43,10 @@ public:
         QString message;
     };
 
-    /// optionNames は札を作る項目（エンジンのオプションの並び）
-    EngineSettingsChangesBar(const QStringList& optionNames, QWidget* parent);
+    /// optionNames は札を作る項目（エンジンのオプションの並び）。
+    /// forbiddenOptions に含まれる項目の札は自動化 API から隠す
+    EngineSettingsChangesBar(const QStringList& optionNames, QWidget* parent,
+                             const QSet<QString>& forbiddenOptions = {});
 
     /// 内容を入れ替える（変わった項目も注意もなければ隠れる）。表示が変わったら true
     bool setState(const State& state);

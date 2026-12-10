@@ -5,6 +5,7 @@
 
 #include <QApplication>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QWidget>
 
 namespace AutomationInput {
@@ -19,19 +20,28 @@ void send(QWidget* receiver, QEvent::Type type, const QPoint& global, Qt::MouseB
 
 void sendClick(QWidget* receiver, const QPoint& pos, Qt::MouseButton button)
 {
-    const QPoint global = receiver->mapToGlobal(pos);
-    send(receiver, QEvent::MouseMove, global, Qt::NoButton, Qt::NoButton);
-    send(receiver, QEvent::MouseButtonPress, global, button, button);
-    send(receiver, QEvent::MouseButtonRelease, global, button, Qt::NoButton);
+    // 途中イベントでダイアログや子ウィジェットが破棄された場合の UAF を防ぐ（M18）
+    const QPointer<QWidget> guard(receiver);
+    if (!guard) return;
+    const QPoint global = guard->mapToGlobal(pos);
+    send(guard, QEvent::MouseMove, global, Qt::NoButton, Qt::NoButton);
+    if (!guard) return;
+    send(guard, QEvent::MouseButtonPress, global, button, button);
+    if (!guard) return;
+    send(guard, QEvent::MouseButtonRelease, global, button, Qt::NoButton);
 }
 
 void sendDrag(QWidget* receiver, const QList<QPoint>& globalPath)
 {
-    if (globalPath.isEmpty()) return;
-    send(receiver, QEvent::MouseButtonPress, globalPath.constFirst(), Qt::LeftButton, Qt::LeftButton);
-    for (qsizetype i = 1; i < globalPath.size(); ++i)
-        send(receiver, QEvent::MouseMove, globalPath.at(i), Qt::NoButton, Qt::LeftButton);
-    send(receiver, QEvent::MouseButtonRelease, globalPath.constLast(), Qt::LeftButton, Qt::NoButton);
+    const QPointer<QWidget> guard(receiver);
+    if (!guard || globalPath.isEmpty()) return;
+    send(guard, QEvent::MouseButtonPress, globalPath.constFirst(), Qt::LeftButton, Qt::LeftButton);
+    for (qsizetype i = 1; i < globalPath.size(); ++i) {
+        if (!guard) return;
+        send(guard, QEvent::MouseMove, globalPath.at(i), Qt::NoButton, Qt::LeftButton);
+    }
+    if (!guard) return;
+    send(guard, QEvent::MouseButtonRelease, globalPath.constLast(), Qt::LeftButton, Qt::NoButton);
 }
 
 } // namespace AutomationInput

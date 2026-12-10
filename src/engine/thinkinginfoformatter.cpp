@@ -37,7 +37,24 @@ void ThinkingInfoFormatter::setSearchPosition(const UsiPosition& position)
 
 void ThinkingInfoFormatter::onInfoReceived(const UsiInfo& info)
 {
-    m_infoBuffer.append(info);
+    constexpr qsizetype kMaxBufferedInfos = 256;
+    if (m_infoBuffer.size() >= kMaxBufferedInfos) {
+        const int targetMultipv = qMax(1, info.multipv);
+        bool replaced = false;
+        for (qsizetype i = m_infoBuffer.size() - 1; i >= 0; --i) {
+            if (qMax(1, m_infoBuffer.at(i).multipv) == targetMultipv) {
+                m_infoBuffer[i] = info;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            m_infoBuffer.removeFirst();
+            m_infoBuffer.append(info);
+        }
+    } else {
+        m_infoBuffer.append(info);
+    }
     if (!m_flushTimer.isActive()) {
         m_flushTimer.start();
     }

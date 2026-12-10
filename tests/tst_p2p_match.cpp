@@ -1801,6 +1801,21 @@ private slots:
             return e.type == MatchEvent::Type::ProposalDeclined;
         }));
     }
+
+    /// 申込側もブロック済み募集相手からの HELLO を拒否する（監査 2026-12-10 L10）
+    void applicantRejectsBlockedHost()
+    {
+        Pair pair;
+        NegotiationConfig aCfg = pair.config(kRoleApplicant, SidePreference::None);
+        aCfg.isBlocked = [hostKey = pair.host.playerKey.publicKey()](const QByteArray& key) {
+            return key == hostKey;
+        };
+        pair.applicant.negotiation = std::make_unique<Negotiation>(aCfg, &pair.applicant.playerKey);
+        pair.applicant.negotiation->begin();
+        pair.pump();
+        QCOMPARE(pair.applicant.negotiation->stage(), Negotiation::Stage::Failed);
+        QCOMPARE(pair.applicant.negotiation->failure(), std::optional<ErrorCode>(ErrorCode::Busy));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestP2pMatch)

@@ -74,9 +74,13 @@ pub(super) fn load_identity(path: &Path) -> Result<Keypair, ServiceError> {
             let meta = file.metadata().map_err(|e| ServiceError::Identity(e.to_string()))?;
             check_identity_metadata(&meta)?;
             let mut bytes = Vec::new();
-            file.take(MAX_IDENTITY_FILE_BYTES.saturating_add(1))
+            if let Err(e) = file
+                .take(MAX_IDENTITY_FILE_BYTES.saturating_add(1))
                 .read_to_end(&mut bytes)
-                .map_err(|e| ServiceError::Identity(e.to_string()))?;
+            {
+                wipe_slice(&mut bytes);
+                return Err(ServiceError::Identity(e.to_string()));
+            }
             if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_IDENTITY_FILE_BYTES {
                 wipe_slice(&mut bytes);
                 return Err(ServiceError::Identity("file is too large".into()));

@@ -212,7 +212,7 @@ distributed under MIT OR Apache-2.0. Its copyright notices are in the COPYRIGHT 
 | [siphasher](https://crates.io/crates/siphasher/1.0.4) | 1.0.4 | MIT OR Apache-2.0 | T140, T93, T141 |
 | [slab](https://crates.io/crates/slab/0.4.12) | 0.4.12 | MIT | T142 |
 | [smallvec](https://crates.io/crates/smallvec/1.16.5) | 1.16.5 | MIT OR Apache-2.0 | T7, T143 |
-| [snow](https://crates.io/crates/snow/0.9.6) | 0.9.6 | Apache-2.0 OR MIT | T120, T144 |
+| [snow](https://crates.io/crates/snow/0.9.7) | 0.9.7 | Apache-2.0 OR MIT | T120, T144 |
 | [socket2](https://crates.io/crates/socket2/0.5.10) | 0.5.10 | MIT OR Apache-2.0 | T7, T25 |
 | [socket2](https://crates.io/crates/socket2/0.6.5) | 0.6.5 | MIT OR Apache-2.0 | T7, T25 |
 | [stable_deref_trait](https://crates.io/crates/stable_deref_trait/1.2.1) | 1.2.1 | MIT OR Apache-2.0 | T7, T145 |
@@ -6766,7 +6766,7 @@ published under these same licenses.
 
 ### T120
 
-Used by: rand 0.10.3 (LICENSE-APACHE), rand 0.8.8 (LICENSE-APACHE), rand 0.9.5 (LICENSE-APACHE), rand_chacha 0.9.0 (LICENSE-APACHE), snow 0.9.6 (LICENSE-APACHE)
+Used by: rand 0.10.3 (LICENSE-APACHE), rand 0.8.8 (LICENSE-APACHE), rand 0.9.5 (LICENSE-APACHE), rand_chacha 0.9.0 (LICENSE-APACHE), snow 0.9.7 (LICENSE-APACHE)
 
 ```text
                               Apache License
@@ -8361,7 +8361,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### T144
 
-Used by: snow 0.9.6 (LICENSE-MIT)
+Used by: snow 0.9.7 (LICENSE-MIT)
 
 ```text
 MIT License

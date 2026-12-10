@@ -2,6 +2,7 @@
 /// @brief バージョンダイアログクラスの実装
 
 #include <QPixmap>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -73,7 +74,8 @@ VersionDialog::VersionDialog(QWidget *parent) : AppDialog(parent), ui(std::make_
     documents->setAccessibleName(tr("ライセンス文書"));
     auto* browser = new QTextBrowser(this);
     browser->setObjectName(QStringLiteral("licenseBrowser"));
-    browser->setOpenExternalLinks(true);
+    browser->setOpenExternalLinks(false);
+    browser->setOpenLinks(false);
     browser->setMinimumHeight(200);
     ui->mainLayout->insertWidget(ui->mainLayout->count() - 1, documents);
     ui->mainLayout->insertWidget(ui->mainLayout->count() - 1, browser, 1);
@@ -102,22 +104,33 @@ QString VersionDialog::sourceCodeDocument()
 
 void VersionDialog::openLicenseLink(const QUrl& url)
 {
+    if (!url.isRelative()) {
+        const QString scheme = url.scheme().toLower();
+        if (scheme == QLatin1String("http") || scheme == QLatin1String("https")) {
+            QDesktopServices::openUrl(url);
+        }
+        return;
+    }
     // 一覧の相対リンクは licenses 内の文書を指す。QTextBrowser は相対リンクを起動時の
     // フォルダから探すうえ、拡張子のない LICENSE などを HTML として表示するため、ここで開く。
-    // http(s)・qrc のリンクは QTextBrowser に任せる。
     const QString directory = licenseDirectory();
-    if (directory.isEmpty() || !url.isRelative() || url.path().isEmpty()) return;
-    const QString root = QDir::cleanPath(directory) + QLatin1Char('/');
-    const QString path = QDir::cleanPath(root + url.path());
-    if (!path.startsWith(root)) return;
-    QFile file(path);
+    if (directory.isEmpty() || url.path().isEmpty()) return;
+    const QString canonicalRoot = QFileInfo(directory).canonicalFilePath();
+    if (canonicalRoot.isEmpty()) return;
+    const QString rootPrefix = canonicalRoot.endsWith(QLatin1Char('/'))
+        ? canonicalRoot
+        : canonicalRoot + QLatin1Char('/');
+    const QString candidate = QDir::cleanPath(rootPrefix + url.path());
+    const QString canonicalPath = QFileInfo(candidate).canonicalFilePath();
+    if (canonicalPath.isEmpty() || !canonicalPath.startsWith(rootPrefix)) return;
+    QFile file(canonicalPath);
     if (!file.open(QIODevice::ReadOnly)) return;
     auto* browser = findChild<QTextBrowser*>(QStringLiteral("licenseBrowser"));
     const QString contents = QString::fromUtf8(file.readAll());
     // 本文を差し替えると、QTextBrowser 自身によるリンク先の読み込みは行われない。
-    if (path.endsWith(QStringLiteral(".md"))) browser->setMarkdown(contents);
+    if (canonicalPath.endsWith(QStringLiteral(".md"))) browser->setMarkdown(contents);
     else browser->setPlainText(contents);
-    browser->document()->setBaseUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath() + QLatin1Char('/')));
+    browser->document()->setBaseUrl(QUrl::fromLocalFile(QFileInfo(canonicalPath).absolutePath() + QLatin1Char('/')));
 }
 
 void VersionDialog::showLicenseDocument(int index)

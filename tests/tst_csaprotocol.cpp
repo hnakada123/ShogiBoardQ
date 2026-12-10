@@ -160,6 +160,7 @@ private slots:
 
         // 指し手行を受信すると古い原因候補がクリアされる
         CsaProtocolSession s3 = makeInGameSession();
+        QVERIFY(s3.requestMove(QStringLiteral("+7776FU")).queued);
         (void)s3.onLineReceived(QStringLiteral("#RESIGN"));
         (void)s3.onLineReceived(QStringLiteral("+7776FU,T1"));
         const auto fx3 = s3.onLineReceived(QStringLiteral("#WIN"));
@@ -1066,6 +1067,7 @@ private slots:
             "END Game_Summary"
         });
         QVERIFY(session.isMyTurn());
+        QVERIFY(session.requestMove(QStringLiteral("+7776FU")).queued);
 
         const auto fx1 = session.onLineReceived(QStringLiteral("+7776FU,T1500"));
         const auto* confirmed = findEffect<CsaProtocolSession::MoveConfirmed>(fx1);
@@ -1815,6 +1817,51 @@ private slots:
         QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxMismatch) != nullptr);
         QCOMPARE(countEffects<CsaProtocolSession::GameStarted>(fxMismatch), 0);
         QCOMPARE(session2.state(), CsaProtocolSession::State::Disconnected);
+    }
+
+    /// 未送信手番や送信手と不一致の指し手確認・手番符号違いは即座に拒否し切断する（監査 2026-12-10 M10）
+    void unsolicitedOrMismatchedMoveConfirmationAbortsSession()
+    {
+        // 1. 自手番で未送信なのにサーバーから自手番の指し手が届いた場合
+        CsaProtocolSession s1 = makeInGameSession();
+        QVERIFY(s1.isMyTurn());
+        QVERIFY(!s1.awaitingMoveConfirmation());
+        const auto fxUnsolicited = s1.onLineReceived(QStringLiteral("+7776FU,T1"));
+        QCOMPARE(countEffects<CsaProtocolSession::MoveConfirmed>(fxUnsolicited), 0);
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxUnsolicited) != nullptr);
+        QCOMPARE(s1.state(), CsaProtocolSession::State::Disconnected);
+
+        // 2. 送信した指し手と異なる指し手が返ってきた場合
+        CsaProtocolSession s2 = makeInGameSession();
+        QVERIFY(s2.requestMove(QStringLiteral("+7776FU")).queued);
+        const auto fxMismatch = s2.onLineReceived(QStringLiteral("+2726FU,T1"));
+        QCOMPARE(countEffects<CsaProtocolSession::MoveConfirmed>(fxMismatch), 0);
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxMismatch) != nullptr);
+        QCOMPARE(s2.state(), CsaProtocolSession::State::Disconnected);
+
+        // 3. 相手手番なのに自手番符号（+）の指し手が届いた場合
+        CsaProtocolSession s3 = makeInGameSession({"BEGIN Game_Summary", "Game_ID:g1", "Name+:A", "Name-:B",
+                                                   "Your_Turn:-", "To_Move:+", "END Game_Summary"});
+        QVERIFY(!s3.isMyTurn());
+        const auto fxWrongSide = s3.onLineReceived(QStringLiteral("-3334FU,T1"));
+        QCOMPARE(countEffects<CsaProtocolSession::MoveConfirmed>(fxWrongSide), 0);
+        QVERIFY(findEffect<CsaProtocolSession::AbortTransport>(fxWrongSide) != nullptr);
+        QCOMPARE(s3.state(), CsaProtocolSession::State::Disconnected);
+    }
+
+    /// Max_Moves:2147483647 のクランプと長大サマリーフィールドの切り詰め（監査 2026-12-10 M9 / L5）
+    void summaryClampsIntMaxMovesAndLongFields()
+    {
+        const QByteArray hugeName = "Name+:" + QByteArray(5000, 'A');
+        CsaGameSummaryReader reader;
+        reader.read(QStringLiteral("BEGIN Game_Summary"));
+        reader.read(QString::fromLatin1(hugeName));
+        reader.read(QStringLiteral("Max_Moves:2147483647"));
+        reader.read(QStringLiteral("END Game_Summary"));
+        const CsaGameSummary summary = reader.summary();
+        QVERIFY(summary.maxMoves > 0);
+        QVERIFY(summary.maxMoves < std::numeric_limits<int>::max());
+        QVERIFY(summary.blackName.size() <= 512);
     }
 };
 

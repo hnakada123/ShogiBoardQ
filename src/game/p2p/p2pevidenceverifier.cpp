@@ -142,14 +142,14 @@ EvidenceReport verify(const Evidence& e)
     std::vector<GameState> mutual;
     std::optional<GameRules::Terminal> terminal;
     verifyStates(e, report, mutual, terminal);
-    const bool recordOk = report.signaturesValid && report.recordLegal && report.clockArithmeticValid;
-    if (recordOk && !mutual.empty()) report.terminal = terminal;
+    const bool statesOk = report.signaturesValid && report.recordLegal && report.clockArithmeticValid;
+    if (statesOk && !mutual.empty()) report.terminal = terminal;
 
     report.result = e.result;
     if (e.result) {
         const FinalResult& r = *e.result;
         report.resultDigest = r.digest();
-        report.resultMatchesRecord = recordOk && !mutual.empty() && r.gameId == report.gameId
+        report.resultMatchesRecord = statesOk && !mutual.empty() && r.gameId == report.gameId
             && r.ply == mutual.back().ply && r.finalStateHash == mutual.back().hash()
             && r.transcriptHash == transcriptHash(report.gameId, mutual);
         if (!report.resultMatchesRecord) setError(report, QStringLiteral("final result does not refer to the last confirmed state"));
@@ -172,7 +172,9 @@ EvidenceReport verify(const Evidence& e)
         if (report.resultConflictsWithRecord) setError(report, QStringLiteral("signed result conflicts with the record"));
     }
 
-    const bool startOk = report.conditionsMatch && report.blackStartSigned && report.whiteStartSigned;
+    // 未知ネットワークおよび結果署名改ざん（signaturesValid=false）時は区分を確定させない（M16）
+    const bool startOk = report.networkKnown && report.conditionsMatch && report.blackStartSigned && report.whiteStartSigned;
+    const bool recordOk = report.signaturesValid && report.recordLegal && report.clockArithmeticValid;
     // 双方の署名がそろっていても、棋譜から決まる結果と食い違う結果は「双方が確定した」記録にしない（区分と valid を
     // そろえる。監査 2026-11-13）
     if (startOk && recordOk && e.result && report.resultMatchesRecord && report.blackResultSigned

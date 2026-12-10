@@ -34,12 +34,13 @@ public:
     /// 1件を追記する（上限を超える・書けない・同期できないときは false。同期をまとめる件は OS へ渡すまで）
     bool append(const P2p::CborValue& record);
     void close() { m_file.close(); }
-    QString path() const { return m_file.fileName(); }
+    QString path() const { return m_path; }
 
     /// 完全な件だけを読む（途中で切れた末尾・チェックサムの合わない件から後は読まない）
     static std::vector<P2p::CborValue> readAll(const QString& path);
 
 private:
+    QString m_path;
     QFile m_file;
 };
 

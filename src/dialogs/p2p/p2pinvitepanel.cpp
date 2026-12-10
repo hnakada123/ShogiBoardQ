@@ -24,6 +24,7 @@
 #include <algorithm>
 
 #include "apptheme.h"
+#include "automationmeta.h"
 #include "changeenginesettingsdialog.h"
 #include "dialogutils.h"
 #include "engineselector.h"
@@ -150,6 +151,8 @@ QWidget* P2pInvitePanel::createInviteOutBox()
     m_codeOut->setFont(codeFont);
     m_copyCode = new QPushButton(tr("合言葉をコピー"), m_codeRow);
     m_copyCode->setObjectName(QStringLiteral("p2pCopyCode"));
+    AutomationMeta::setAccess(m_codeOut, AutomationMeta::Access::Sensitive);
+    AutomationMeta::setAccess(m_copyCode, AutomationMeta::Access::Sensitive);
     connect(m_copyCode, &QPushButton::clicked, this, &P2pInvitePanel::onCopyCode);
     codeLayout->addWidget(m_codeOut, 1, 0);
     codeLayout->addWidget(m_copyCode, 1, 1);
@@ -166,11 +169,13 @@ QWidget* P2pInvitePanel::createInviteOutBox()
     m_inviteOut->setObjectName(QStringLiteral("p2pInviteOut"));
     m_inviteOut->setReadOnly(true);
     m_inviteOut->setMaximumHeight(56);
+    AutomationMeta::setAccess(m_inviteOut, AutomationMeta::Access::Sensitive);
     layout->addWidget(m_inviteOut);
     auto* outRow = new QHBoxLayout;
     m_inviteOutInfo = DialogUtils::wrappedLabel(QString(), box);
     m_copyInvite = new QPushButton(tr("招待文字列をコピー"), box);
     m_copyInvite->setObjectName(QStringLiteral("p2pCopyInvite"));
+    AutomationMeta::setAccess(m_copyInvite, AutomationMeta::Access::Sensitive);
     connect(m_copyInvite, &QPushButton::clicked, this, &P2pInvitePanel::onCopyInvite);
     outRow->addWidget(m_inviteOutInfo, 1);
     outRow->addWidget(m_copyInvite, 0, Qt::AlignTop);
@@ -191,6 +196,7 @@ QWidget* P2pInvitePanel::createInviteInBox()
     m_inviteIn = new QPlainTextEdit(box);
     m_inviteIn->setObjectName(QStringLiteral("p2pInviteIn"));
     m_inviteIn->setMaximumHeight(56);
+    AutomationMeta::setAccess(m_inviteIn, AutomationMeta::Access::Sensitive);
     layout->addWidget(m_inviteIn);
     m_inspectInvite = new QPushButton(tr("確かめる"), box);
     m_inspectInvite->setObjectName(QStringLiteral("p2pInspectInvite"));

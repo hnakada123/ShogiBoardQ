@@ -136,7 +136,10 @@ def build_server() -> tuple[Server, JobManager, AppClient]:
                 return fmt.untrusted(shown), "text/plain"
             if uri == "shogiboardq://engines":
                 result = await run_cli(["list-engines"])
-                return json.dumps(result.get("engines", []), ensure_ascii=False, indent=2), "application/json"
+                raw_engines = result.get("engines", [])
+                unrestricted = os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
+                engines = raw_engines if unrestricted else [{k: v for k, v in e.items() if k != "path"} for e in raw_engines]
+                return json.dumps(engines, ensure_ascii=False, indent=2), "application/json"
         except ToolError as exc:
             raise ValueError(f"{exc.code}: {exc.message}") from exc
         raise ValueError(f"Unknown resource: {uri}")
@@ -182,8 +185,22 @@ def _build_lowlevel_server(dispatch_tool: ToolDispatcher, read_text_resource: Re
     )
 
 
+_UNTRUSTED_ERROR_CODES = frozenset({
+    "invalid_content",
+    "parse_error",
+    "file_error",
+    "cli_failed",
+    "job_failed",
+    "engine_error",
+})
+
+
 def _error_result(code: str, message: str, data: dict | None = None) -> types.CallToolResult:
-    text = f"Error ({code}): {message}"
+    shown_msg = str(message)
+    if code in _UNTRUSTED_ERROR_CODES:
+        shown_msg, _ = fmt.truncate_text(shown_msg, 4000)
+        shown_msg = fmt.untrusted(shown_msg)
+    text = f"Error ({code}): {shown_msg}"
     if data and data.get("hint"):
         text += f"\nHint: {data['hint']}"
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], isError=True)

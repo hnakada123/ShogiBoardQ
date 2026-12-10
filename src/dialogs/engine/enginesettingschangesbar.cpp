@@ -4,6 +4,7 @@
 #include "enginesettingschangesbar.h"
 
 #include "apptheme.h"
+#include "automationmeta.h"
 #include "dialogutils.h"
 #include "flowlayout.h"
 
@@ -37,7 +38,8 @@ bool showText(QLabel* label, const QString& text)
 
 } // namespace
 
-EngineSettingsChangesBar::EngineSettingsChangesBar(const QStringList& optionNames, QWidget* parent)
+EngineSettingsChangesBar::EngineSettingsChangesBar(const QStringList& optionNames, QWidget* parent,
+                                                   const QSet<QString>& forbiddenOptions)
     : QFrame(parent)
     , m_title(new QLabel(this))
     , m_danger(new QLabel(this))
@@ -97,6 +99,9 @@ EngineSettingsChangesBar::EngineSettingsChangesBar(const QStringList& optionName
         chip->setAutoDefault(false);
         chip->setCursor(Qt::PointingHandCursor);
         AppTheme::setRole(chip, AppTheme::Role::ChangeChip);
+        if (forbiddenOptions.contains(name)) {
+            AutomationMeta::setAccess(chip, AutomationMeta::Access::Forbidden);
+        }
         chip->setVisible(false);
         chips->addWidget(chip);
         m_chips.insert(name, chip);

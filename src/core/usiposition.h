@@ -52,6 +52,8 @@ public:
         bool positionCommand = false;
         /// 開始局面を "startpos" で書いた
         bool startpos = false;
+        /// maxMoves 上限により後続の指し手トークンを切り捨てた
+        bool movesTruncated = false;
         /// 手数の欄を省いた開始局面に手数 1 を補った SFEN
         QString completeStart() const;
     };
@@ -61,9 +63,10 @@ public:
      * position コマンド・局面の文字列の読み方はここだけで決める（parse・sfenOf・棋譜の USI 形式の読み込み・
      * 局面集ファイルの行 PositionCollectionFile::parseLine が使う）。
      * "position"・"sfen"・"moves" は省け、"position"・"sfen"・"startpos"・"moves" は大文字と小文字を区別しない。
-     * SFEN は盤・手番・持ち駒の3つの欄と、数字だけなら手数の欄。開始局面の欄が3つに足りなければ nullopt
+     * SFEN は盤・手番・持ち駒の3つの欄と、数字だけなら手数の欄。開始局面の欄が3つに足りなければ nullopt。
+     * maxMoves >= 0 のときは指し手を最大 maxMoves 手までで打ち切り、残余があれば movesTruncated を true にする。
      */
-    static std::optional<Words> split(QStringView text);
+    static std::optional<Words> split(QStringView text, qsizetype maxMoves = -1);
     /**
      * @brief position コマンドを読む（split で分け、開始局面から手を順に指す）
      *

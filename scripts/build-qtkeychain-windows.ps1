@@ -125,6 +125,8 @@ if ($upToDate) {
         "-S", $sourceDir,
         "-DCMAKE_BUILD_TYPE=$BuildType",
         "-DCMAKE_INSTALL_PREFIX=$installDir",
+        "-DCMAKE_CXX_FLAGS=/guard:cf",
+        "-DCMAKE_C_FLAGS=/guard:cf",
         "-DBUILD_SHARED_LIBS=OFF",
         "-DBUILD_TRANSLATIONS=OFF",
         "-DBUILD_TEST_APPLICATION=OFF",

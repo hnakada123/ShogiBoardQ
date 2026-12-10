@@ -99,13 +99,6 @@ impl ParsedAddr {
         matches!(self, ParsedAddr::Circuit { .. })
     }
 
-    pub fn relay_peer(&self) -> Option<PeerId> {
-        match *self {
-            ParsedAddr::Circuit { relay_peer, .. } => Some(relay_peer),
-            ParsedAddr::Direct { .. } => None,
-        }
-    }
-
     pub fn target_peer(&self) -> Option<PeerId> {
         match *self {
             ParsedAddr::Direct { target_peer, .. } | ParsedAddr::Circuit { target_peer, .. } => target_peer,
@@ -164,5 +157,32 @@ pub fn peer_id_of(addr: &Multiaddr) -> Option<PeerId> {
     match addr.iter().last()? {
         Protocol::P2p(peer) => Some(peer),
         _ => None,
+    }
+}
+
+/// 中継アドレスの先頭ホップ（/p2p/<relay>/p2p-circuit より前のトランスポート部分）を返す。
+/// 先頭 IP を含まない `/p2p/<relay>/p2p-circuit` や直接アドレスは None。
+pub fn relay_first_hop(addr: &Multiaddr) -> Option<Multiaddr> {
+    let mut hop = Multiaddr::empty();
+    let mut it = addr.iter();
+    match it.next()? {
+        p @ (Protocol::Ip4(_) | Protocol::Ip6(_)) => hop.push(p),
+        _ => return None,
+    }
+    match it.next()? {
+        p @ Protocol::Tcp(_) => hop.push(p),
+        p @ Protocol::Udp(_) => {
+            hop.push(p);
+            match it.next()? {
+                q @ Protocol::QuicV1 => hop.push(q),
+                _ => return None,
+            }
+        }
+        _ => return None,
+    }
+    if matches!(it.next(), Some(Protocol::P2p(_))) && matches!(it.next(), Some(Protocol::P2pCircuit)) {
+        Some(hop)
+    } else {
+        None
     }
 }

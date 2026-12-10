@@ -127,7 +127,8 @@ QStringList CsaToSfenConverter::splitStatements(const QString& text, QString* wa
                 outLines.append(line.toString());
                 break;
             }
-            outLines.append(line.left(comma).toString());
+            const QStringView stmt = line.left(comma).trimmed();
+            if (!stmt.isEmpty()) outLines.append(stmt.toString());
             line = line.mid(comma + 1);
         }
     }

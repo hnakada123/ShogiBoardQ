@@ -46,7 +46,7 @@ public:
      *
      * 待機ダイアログを出し、対局が始まるかエラー・キャンセルまで待つ。始まったら true。
      */
-    bool startGame(const CsaGameDialog::Selection& selection);
+    bool startGame(CsaGameDialog::Selection selection);
 
     /// 対局結果・終局の原因の表示名（「勝ち」「投了」など）
     static QString resultText(CsaClient::GameResult result);

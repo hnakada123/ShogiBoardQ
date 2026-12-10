@@ -9,6 +9,7 @@
 #include <QStringView>
 #include <optional>
 
+#include "threadtypes.h"
 #include "usimove.h"
 
 /// USEN の1本の手順（"~" の後の "<オフセット>.<指し手の3文字の列>[.<終局コード>]"）
@@ -35,7 +36,7 @@ namespace UsenCodec {
 
 /// テキスト全体が USEN の形（開始局面の後に "~<オフセット>.<指し手>[.<終局コード>]" が続く）か。形式の判別に使う。
 /// 指し手と終局コードの中身は確かめない（decodeLines が読んで確かめる）
-bool hasUsenShape(const QString& text);
+bool hasUsenShape(QStringView text);
 
 /// 指し手を3文字にする（符号にできない指し手は空）
 QString encodeMove(const UsiMove& move);
@@ -48,11 +49,13 @@ QString encodePosition(const QString& sfen);
 QString decodePosition(QStringView part);
 
 /// 1本の手順（"<オフセット>.<指し手の3文字の列>[.<終局コード>]"）を読む。オフセットか終局コードが読めなければ
-/// nullopt と error。読めない指し手は、その手前までの手と unreadableMove にする（どう扱うかは読み手の ParseReport が決める）
-std::optional<UsenLine> decodeLine(QStringView part, QString* error = nullptr);
+/// nullopt と error。読めない指し手は、その手前までの手と unreadableMove にする（どう扱うかは読み手の ParseReport が決める）。
+/// maxMoves >= 0 のときは最大 maxMoves 手までで打ち切る
+std::optional<UsenLine> decodeLine(QStringView part, QString* error = nullptr, qsizetype maxMoves = -1);
 /// 棋譜の "~" より後（最初が本譜、続きが変化）を読む。開始局面の部分は読まない。1本でも decodeLine が nullopt なら
-/// nullopt と error
-std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error = nullptr);
+/// nullopt と error。maxTotalMoves >= 0 のときは総手数が上限に達した時点で復号を打ち切る
+std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error = nullptr,
+                                           qsizetype maxTotalMoves = -1, const CancelFlag& cancel = {});
 
 } // namespace UsenCodec
 

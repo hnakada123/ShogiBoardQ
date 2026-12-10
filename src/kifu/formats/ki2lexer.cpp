@@ -90,7 +90,7 @@ Turn ResultLine::endingSide(Turn sideToMove) const
 
 // === 指し手テキスト解析 ===
 
-MovesLine splitMovesLine(const QString& line)
+MovesLine splitMovesLine(const QString& line, qsizetype maxMoves)
 {
     MovesLine result;
     QString t = line.trimmed();
@@ -104,6 +104,7 @@ MovesLine splitMovesLine(const QString& line)
     static const QRegularExpression moveRe(QStringLiteral("([▲△▽☗☖][^▲△▽☗☖]+)"));
     QRegularExpressionMatchIterator it = moveRe.globalMatch(t);
     while (it.hasNext()) {
+        if (maxMoves >= 0 && result.moves.size() >= maxMoves) break;
         const QString move = it.next().captured(1).trimmed();
         if (!move.isEmpty()) result.moves << move;
     }

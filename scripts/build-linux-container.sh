@@ -26,7 +26,7 @@
 set -euo pipefail
 
 SNAPSHOT="${SHOGIBOARDQ_ARCH_SNAPSHOT:-2024/07/15}"
-BASE_IMAGE="${SHOGIBOARDQ_ARCH_IMAGE:-archlinux:base-devel-20240714.0.246936}"
+BASE_IMAGE="${SHOGIBOARDQ_ARCH_IMAGE:-archlinux:base-devel-20240714.0.246936@sha256:6d743681334a9a3859a1b2633508e2396425085cda41639b1ef35fa74618f9b4}"
 # イメージの名前に Dockerfile などの中身のハッシュを入れ、書き換えたら作り直す
 CONTEXT_HASH=$(cat "$(dirname "$0")"/linux-container/* | sha256sum | cut -c1-12)
 IMAGE="shogiboardq-build:arch-${SNAPSHOT//\//}-${CONTEXT_HASH}"

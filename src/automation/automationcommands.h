@@ -16,9 +16,9 @@ namespace AutomationCommands {
 void registerAll(AutomationDispatcher& dispatcher, const AutomationContext& context);
 void registerRestricted(AutomationDispatcher& dispatcher, const AutomationContext& context);
 
-void registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);        ///< app.*
+void registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context, bool restricted = false); ///< app.*
 void registerPositionCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);   ///< position.*
-void registerKifuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);       ///< kifu.*
+void registerKifuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context, bool restricted = false); ///< kifu.*
 void registerBoardCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);      ///< board.*
 void registerBranchCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);     ///< branch.*
 void registerMenuCommands(AutomationDispatcher& dispatcher, const AutomationContext& context);       ///< menu.*

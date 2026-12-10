@@ -134,8 +134,12 @@ def shipped_texts(package):
                           "run `cargo fetch --locked`")
     names = {entry.name for entry in directory.iterdir() if entry.is_file() and LICENSE_FILE.match(entry.name)}
     declared = package.get("license_file")
-    if declared and (directory / declared).is_file():
-        names.add(declared)
+    if declared:
+        resolved_dir = directory.resolve()
+        candidate = (directory / declared).resolve()
+        # クレートディレクトリ外へのパストラバーサル（license_file = "../../..." 等）を拒否（M24）
+        if candidate.is_relative_to(resolved_dir) and candidate.is_file():
+            names.add(declared)
     return [(name, normalized((directory / name).read_text(encoding="utf-8", errors="replace")))
             for name in sorted(names)]
 

@@ -10,6 +10,7 @@
 ElideLabel::ElideLabel(QWidget* parent)
     : QLabel(parent)
 {
+    setTextFormat(Qt::PlainText);
     // 横方向はレイアウトに合わせて広がり、縦方向はフォントに依存する固定高さにする。
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }

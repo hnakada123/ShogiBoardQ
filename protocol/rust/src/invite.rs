@@ -7,6 +7,7 @@ use crate::cbor::{decode, encode, labeled, Value};
 use crate::hash::{hex, sha256};
 use crate::peerid;
 use crate::schema_generated::invite as schema;
+use crate::secret::wipe_slice;
 
 /// 招待文字列の接頭辞
 pub const PREFIX: &str = schema::PREFIX;
@@ -84,14 +85,12 @@ impl Invite {
 
     /// 招待文字列にする（上限を超えれば None）
     pub fn encode(&self) -> Option<String> {
-        let body = self.to_body()?;
+        let mut body = self.to_body()?;
         let checksum = sha256(&body);
-        let s = format!(
-            "{}{}.{}",
-            PREFIX,
-            URL_SAFE_NO_PAD.encode(&body),
-            hex(checksum.get(..4)?)
-        );
+        let encoded_body = URL_SAFE_NO_PAD.encode(&body);
+        wipe_slice(&mut body);
+        let checksum_prefix = checksum.get(..4)?;
+        let s = format!("{}{}.{}", PREFIX, encoded_body, hex(checksum_prefix));
         if s.len() > MAX_STRING_BYTES {
             return None;
         }
@@ -113,12 +112,14 @@ impl Invite {
         {
             return Err(InviteError::Invalid);
         }
-        let body = URL_SAFE_NO_PAD.decode(body_text).map_err(|_| InviteError::Invalid)?;
+        let mut body = URL_SAFE_NO_PAD.decode(body_text).map_err(|_| InviteError::Invalid)?;
         let checksum = sha256(&body);
-        if hex(checksum.get(..4).ok_or(InviteError::Invalid)?) != checksum_text {
-            return Err(InviteError::Invalid);
-        }
-        Invite::from_body(&body)
+        let res = match checksum.get(..4) {
+            Some(prefix) if hex(prefix) == checksum_text => Invite::from_body(&body),
+            _ => Err(InviteError::Invalid),
+        };
+        wipe_slice(&mut body);
+        res
     }
 
     /// 招待の本体（決定的CBOR）を読む。形だけを確かめ、期限・ネットワークは `check` で確かめる

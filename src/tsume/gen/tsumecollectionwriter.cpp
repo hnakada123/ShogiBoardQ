@@ -35,6 +35,22 @@ QString line(const QString& sfen, const QStringList& pv, bool includePv)
 bool save(const QString& filePath, const QStringList& header, const QStringList& lines,
           QString* errorMessage)
 {
+    if (filePath.isEmpty() || filePath.contains(QChar(u'\0'))) {
+        if (errorMessage) *errorMessage = QStringLiteral("Invalid output file path.");
+        return false;
+    }
+    const QFileInfo fi(filePath);
+    if (fi.isSymLink()) {
+        if (errorMessage) *errorMessage = QStringLiteral("Output path is a symbolic link.");
+        return false;
+    }
+#ifdef Q_OS_UNIX
+    struct stat existingSt {};
+    if (::lstat(QFile::encodeName(filePath).constData(), &existingSt) == 0 && !S_ISREG(existingSt.st_mode)) {
+        if (errorMessage) *errorMessage = QStringLiteral("Output path is not a regular file.");
+        return false;
+    }
+#endif
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         if (errorMessage) *errorMessage = file.errorString();
@@ -62,10 +78,14 @@ Appender::~Appender()
 bool Appender::open(const QString& filePath, const QStringList& headerLines, QString* errorMessage)
 {
     close();
+    if (filePath.isEmpty() || filePath.contains(QChar(u'\0'))) {
+        if (errorMessage) *errorMessage = QStringLiteral("Invalid output file path.");
+        return false;
+    }
 #ifdef Q_OS_UNIX
-    // シンボリックリンクをたどらず、通常ファイルだけを追記用に開く（TOCTOU・任意ファイル追記防止）
+    // シンボリックリンクをたどらず、O_NONBLOCK で FIFO ブロックも防ぎつつ通常ファイルだけを追記用に開く
     const int fd = ::open(QFile::encodeName(filePath).constData(),
-                          O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0644);
+                          O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0644);
     if (fd < 0) {
         if (errorMessage) *errorMessage = qt_error_string(errno);
         return false;
@@ -80,6 +100,10 @@ bool Appender::open(const QString& filePath, const QStringList& headerLines, QSt
                 : qt_error_string(err);
         }
         return false;
+    }
+    const int flags = ::fcntl(fd, F_GETFL);
+    if (flags >= 0 && (flags & O_NONBLOCK) != 0) {
+        (void)::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK);
     }
     const bool existingNonEmpty = st.st_size > 0;
     if (!m_file.open(fd, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text,

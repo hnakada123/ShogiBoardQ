@@ -182,6 +182,8 @@ void Negotiation::handleHelloAsApplicant(const HelloPayload& hello)
         || !hello.timeControl) {
         return fail(ErrorCode::ConditionMismatch, true);
     }
+    // 申込側でもブロック済み相手との交渉開始を拒否する（L10）
+    if (m_config.isBlocked && m_config.isBlocked(hello.playerKey)) return fail(ErrorCode::Busy, true);
     if (!Crypto::isValidPublicKey(hello.playerKey) || !Crypto::isValidPublicKey(hello.sessionKey)
         || hello.playerKey == m_playerKey->publicKey() || hello.sessionKey == m_sessionKey.publicKey()
         || hello.connectionRandom == m_myRandom || hello.coin == m_myNonce) {

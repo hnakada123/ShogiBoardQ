@@ -133,9 +133,9 @@ QByteArray seal(const QByteArray& networkId, const QByteArray& pairSecret, const
         wipeBytes(secretKey);
         return {};
     }
-    const QByteArray plain = Cbor::encode(CborValue::array({CborValue::text("SBQ-PRESENCE"), CborValue::uint(1),
-                                                            CborValue::uint(presence.expiresAt),
-                                                            CborValue::bytes(presence.body)}));
+    QByteArray plain = Cbor::encode(CborValue::array({CborValue::text("SBQ-PRESENCE"), CborValue::uint(1),
+                                                      CborValue::uint(presence.expiresAt),
+                                                      CborValue::bytes(presence.body)}));
     const QByteArray aad = associatedData(networkId, depositor, epoch);
     QByteArray sealed(plain.size() + kTagSize, '\0');
     unsigned long long sealedSize = 0;
@@ -143,6 +143,7 @@ QByteArray seal(const QByteArray& networkId, const QByteArray& pairSecret, const
         reinterpret_cast<unsigned char*>(sealed.data()), &sealedSize, raw(plain),
         static_cast<unsigned long long>(plain.size()), raw(aad), static_cast<unsigned long long>(aad.size()), nullptr,
         raw(usedNonce), raw(secretKey));
+    wipeBytes(plain);
     wipeBytes(secretKey);
     if (rc != 0) return {};
     sealed.truncate(static_cast<qsizetype>(sealedSize));
@@ -177,9 +178,13 @@ std::optional<Presence> open(const QByteArray& networkId, const QByteArray& pair
         static_cast<unsigned long long>(sealed.size()), raw(aad), static_cast<unsigned long long>(aad.size()),
         raw(nonce), raw(secretKey));
     wipeBytes(secretKey);
-    if (rc != 0) return std::nullopt;
+    if (rc != 0) {
+        wipeBytes(plain);
+        return std::nullopt;
+    }
     plain.truncate(static_cast<qsizetype>(plainSize));
     const std::optional<CborValue> value = Cbor::decode(plain);
+    wipeBytes(plain);
     if (!value) return std::nullopt;
     CborReader reader(*value, "SBQ-PRESENCE", 4);
     Presence presence;

@@ -267,7 +267,8 @@ int JosekiBookSession::valueOf(const UsiScore &score)
     constexpr int kMate = 32000;
     if (score.isCp()) return score.value;
     if (!score.isMate()) return 0;
-    const int plies = score.mateCountKnown ? qAbs(score.value) : 0;
+    const qint64 rawPlies = score.mateCountKnown ? qAbs(static_cast<qint64>(score.value)) : 0;
+    const int plies = static_cast<int>(qMin<qint64>(rawPlies, kMate));
     return score.mateWin ? kMate - plies : -(kMate - plies);
 }
 

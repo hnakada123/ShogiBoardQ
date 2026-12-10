@@ -12,6 +12,7 @@ use sbq_protocol::schema_generated::sandbox::{mech, os};
 /// サンドボックスの規則（SBPL）。既定ですべて拒否し、通信プロセスが使うものだけを許す
 const PROFILE: &str = r#"(version 1)
 (deny default)
+(deny dynamic-code-generation)
 (deny system-info (with no-log) (info-type "net.link.addr"))
 (allow signal (target self))
 (allow sysctl-read
@@ -31,7 +32,9 @@ const PROFILE: &str = r#"(version 1)
 (allow network-outbound (remote tcp "*:*") (remote udp "*:*"))
 "#;
 
-/// loopback への発信を OS の側でも止める規則（後ろの規則が勝つので、上の許可の後ろに足す）
+/// loopback への発信を OS の側でも止める規則（後ろの規則が勝つので、上の許可の後ろに足す）。
+/// 注: Seatbelt の "localhost:*" は 127.0.0.1 / ::1 を対象とし、127.0.0.0/8 のその他アドレスは
+/// アプリ側の AddrPolicy（FilteredTransport / OutboundAddrGuard）で併せて拒否する（L11）。
 const NO_LOOPBACK: &str = r#"(deny network-outbound (remote ip "localhost:*"))
 "#;
 

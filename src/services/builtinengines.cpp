@@ -6,17 +6,56 @@
 #include "executabledirectory.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHash>
+
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace BuiltinEngines {
 
 namespace {
 
-bool isExecutableFile(const QString& path)
+#ifndef Q_OS_WIN
+bool hasTrustedOwnershipAndMode(const struct stat& st)
 {
-    const QFileInfo info(path);
-    return info.exists() && info.isFile() && info.isExecutable();
+    const uid_t myUid = ::geteuid();
+    if (st.st_uid != 0 && st.st_uid != myUid) return false;
+    if ((st.st_mode & S_IWOTH) != 0) return false;
+    if ((st.st_mode & S_IWGRP) != 0) {
+        if (st.st_uid == 0 || st.st_gid != ::getegid()) return false;
+    }
+    return true;
+}
+#endif
+
+bool isTrustedExecutableIn(const QString& candidate, const QString& canonicalBase)
+{
+    if (candidate.isEmpty() || candidate.contains(QChar(u'\0'))) return false;
+    const QFileInfo info(candidate);
+    if (info.isSymLink() || !info.exists() || !info.isFile() || !info.isExecutable()) return false;
+    const QString canonical = info.canonicalFilePath();
+    if (canonical.isEmpty() || canonicalBase.isEmpty()) return false;
+    const QString prefix = canonicalBase.endsWith(QLatin1Char('/'))
+        ? canonicalBase
+        : canonicalBase + QLatin1Char('/');
+    if (!canonical.startsWith(prefix)) return false;
+#ifndef Q_OS_WIN
+    struct stat fileSt {};
+    if (::lstat(QFile::encodeName(candidate).constData(), &fileSt) != 0
+        || !S_ISREG(fileSt.st_mode) || !hasTrustedOwnershipAndMode(fileSt)) {
+        return false;
+    }
+    struct stat dirSt {};
+    if (::stat(QFile::encodeName(info.absolutePath()).constData(), &dirSt) != 0
+        || !S_ISDIR(dirSt.st_mode) || !hasTrustedOwnershipAndMode(dirSt)) {
+        return false;
+    }
+#endif
+    return true;
 }
 
 QString resolvedPath(const QString& path)
@@ -67,20 +106,26 @@ QString hayanagiExecutablePathIn(const QString& executableDirectory)
 {
     if (executableDirectory.isEmpty()) return {};
     const QDir base(executableDirectory);
+    const QString canonicalBase = QFileInfo(executableDirectory).canonicalFilePath();
+    if (canonicalBase.isEmpty()) return {};
 #ifdef Q_OS_WIN
     const QStringList candidates{
         base.filePath(QStringLiteral("Hayanagi/hayanagi.exe")),
     };
-#else
-    // Linux / 開発ビルド / AppImage / パッケージは <exeDir>/Hayanagi/hayanagi、
-    // macOS .app バンドルは Contents/MacOS/hayanagi に配置する
+#elif defined(Q_OS_MACOS)
+    // macOS .app バンドルは Contents/MacOS/hayanagi、開発ビルドは <exeDir>/Hayanagi/hayanagi に配置する
     const QStringList candidates{
         base.filePath(QStringLiteral("Hayanagi/hayanagi")),
         base.filePath(QStringLiteral("hayanagi")),
     };
+#else
+    // Linux / 開発ビルド / AppImage / パッケージは <exeDir>/Hayanagi/hayanagi に配置する
+    const QStringList candidates{
+        base.filePath(QStringLiteral("Hayanagi/hayanagi")),
+    };
 #endif
     for (const QString& candidate : candidates) {
-        if (isExecutableFile(candidate)) return resolvedPath(candidate);
+        if (isTrustedExecutableIn(candidate, canonicalBase)) return resolvedPath(candidate);
     }
     return {};
 }

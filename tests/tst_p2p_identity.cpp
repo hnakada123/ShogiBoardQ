@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 
 #include "p2pcbor.h"
+#include "p2pevidenceservice.h"
 #include "p2pidentitycodec.h"
 #include "p2pidentitystore.h"
 #include "p2pownerfile.h"
@@ -241,9 +242,33 @@ private slots:
         const QString link = m_dir.filePath(QStringLiteral("linked-dir"));
         QVERIFY(QFile::link(real, link));
         QVERIFY(!P2pOwnerFile::ensureDirectory(link));
+        // M2: 末尾スラッシュ付きのシンボリックリンクも拒否する
+        QVERIFY(!P2pOwnerFile::ensureDirectory(link + QLatin1Char('/')));
         QVERIFY(P2pOwnerFile::ensureDirectory(real));
         const QFileDevice::Permissions perms = QFile::permissions(real);
         QVERIFY(!(perms & (QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ReadGroup)));
+
+        // M1: 証跡エクスポートは出力先のシンボリックリンクを上書きしない
+        const QString srcEvidence = m_dir.filePath(QStringLiteral("src.sbqmatch"));
+        const QString victim = m_dir.filePath(QStringLiteral("victim.sbqmatch"));
+        const QString dstLink = m_dir.filePath(QStringLiteral("dst-link.sbqmatch"));
+        {
+            QFile sf(srcEvidence);
+            QVERIFY(sf.open(QIODevice::WriteOnly));
+            sf.write("EVIDENCE");
+        }
+        {
+            QFile vf(victim);
+            QVERIFY(vf.open(QIODevice::WriteOnly));
+            vf.write("ORIGINAL");
+        }
+        QVERIFY(QFile::link(victim, dstLink));
+        QVERIFY(!P2pEvidenceService::exportFile(srcEvidence, dstLink));
+        {
+            QFile check(victim);
+            QVERIFY(check.open(QIODevice::ReadOnly));
+            QCOMPARE(check.readAll(), QByteArray("ORIGINAL"));
+        }
 #else
         QSKIP("owner checks are Unix only");
 #endif

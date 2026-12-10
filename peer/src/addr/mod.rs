@@ -7,7 +7,7 @@ mod transport;
 
 pub use self::ip::{classify, IpClass, PrefixKey, SourceKey};
 pub use self::policy::{AddrPolicy, MAX_ADDRS_PER_PEER};
-pub use self::shape::{has_known_shape, is_circuit, is_public_direct, peer_id_of, without_peer_id};
+pub use self::shape::{first_ip, has_known_shape, is_circuit, is_public_direct, peer_id_of, without_peer_id};
 pub use self::transport::FilteredTransport;
 
 #[cfg(test)]
@@ -192,6 +192,12 @@ mod tests {
         assert!(p.usable(&via_node));
         assert!(p.allows_dial(&via_node));
         assert!(p.usable(&ma(&format!("/p2p/{node_peer}/p2p-circuit/p2p/{dest}"))));
+        // 登録済みリレーの PeerId を偽装した別 IP への先頭ホップは拒否（M14）
+        let spoofed_via_node = ma(&format!(
+            "/ip4/1.1.1.1/udp/4001/quic-v1/p2p/{node_peer}/p2p-circuit/p2p/{dest}"
+        ));
+        assert!(!p.usable(&spoofed_via_node));
+        assert!(!p.allows_dial(&spoofed_via_node));
         let via_other = ma(&format!(
             "/ip4/1.1.1.1/udp/4001/quic-v1/p2p/{other_peer}/p2p-circuit/p2p/{dest}"
         ));

@@ -22,6 +22,8 @@ public:
 
     /// 表示の元になる全文を設定する（同じ文字列なら何もしない）
     void setFullText(const QString& text);
+    /// QLabel::setText を直接呼ばれても setFullText 経由（PlainText・長さ制限・plainToolTip）にする
+    void setText(const QString& text) { setFullText(text); }
     QString fullText() const;
 
     /// 省略する位置（左・中・右）

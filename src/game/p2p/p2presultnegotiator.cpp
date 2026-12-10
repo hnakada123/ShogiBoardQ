@@ -57,6 +57,8 @@ bool ResultNegotiator::consumeMatchingOpponentOffer(const FinalResult& result)
 bool ResultNegotiator::applyDecline(const QByteArray& declinedHash)
 {
     if (m_myProposal && declinedHash == m_myProposal->digest()) {
+        // 相手側は常に最新の申し出 1 件（m_opponentOffer）のみ保持するため、最新提案が拒否された時点で
+        // 先行する別種別の申し出枠も同時に応答済みとして解除する（TestP2pMatch::declinedOfferCanBeMadeAgain 参照）。
         m_myProposal.reset();
         m_drawOffer.reset();
         m_abortOffer.reset();

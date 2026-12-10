@@ -52,7 +52,12 @@ QString formatDetailLine(const JosekiTree::Node &node)
         parts.append(freq);
     }
     const QString comment = node.bookMove.comment.trimmed();
-    if (!comment.isEmpty()) parts.append(comment);
+    if (!comment.isEmpty()) {
+        constexpr qsizetype kMaxDetailCommentChars = 500;
+        parts.append(comment.size() > kMaxDetailCommentChars
+                         ? comment.left(kMaxDetailCommentChars) + QStringLiteral("…")
+                         : comment);
+    }
     return parts.join(QStringLiteral("  |  "));
 }
 

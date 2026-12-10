@@ -288,8 +288,8 @@ KifuFormat detect(const QString& content)
         return KifuFormat::Jkf;
     }
     // USEN全体の構造を確認し、コメントやURL内のチルダを除外する。
-    if (!trimmedView.isEmpty() && trimmedView.contains(QLatin1Char('~'))
-        && UsenCodec::hasUsenShape(trimmedView.toString())) {
+    if (!trimmedView.isEmpty() && !trimmedView.contains(QLatin1Char('\n'))
+        && trimmedView.contains(QLatin1Char('~')) && UsenCodec::hasUsenShape(trimmedView)) {
         qCDebug(lcKifu).noquote() << "detected format: USEN";
         return KifuFormat::Usen;
     }

@@ -648,6 +648,25 @@ private slots:
         QCOMPARE(result.mainline.moveCount(), 1500);
         KifuTestHelper::verifyParsedRecord(true, result, error);
     }
+
+    /// H6: ParseContext::kMaxMoves を大幅に超える単一行 USI 手列でも早期打ち切りで安全に処理される（監査 2026-12-10）
+    void excessiveSingleLineMoves_isBounded()
+    {
+        QByteArray content("position startpos moves");
+        content.reserve(600000);
+        for (int i = 0; i < 120000; ++i) {
+            content.append(" 7g7f");
+        }
+        content.append('\n');
+
+        QTemporaryFile tmp;
+        QVERIFY(KifuTestHelper::writeToTempFile(tmp, content, QStringLiteral("usi")));
+
+        QString error;
+        KifParseResult result;
+        (void)KifuFile::parse<KifuFormat::Usi>(tmp.fileName(), result, &error);
+        QVERIFY(result.mainline.moveCount() <= ParseContext::kMaxMoves);
+    }
 };
 
 QTEST_MAIN(TestUsiConverter)

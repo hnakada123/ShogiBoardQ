@@ -188,6 +188,32 @@ private slots:
         QVERIFY(!PieceSoundProcessor::decodeWav(makeWav(1, 16, 0, false, 10, {0.5})).isValid());
     }
 
+    /// 32-bit 上位ビットが立った不正 chunkSize や NaN/Inf サンプルを安全に扱う（監査 2026-12-10 M21）
+    void decodeRejectsHugeChunkSizeAndEncodeSanitizesNonFinite()
+    {
+        QByteArray badChunk("RIFF");
+        badChunk.append(QByteArray("\x24\x00\x00\x00WAVEjunk\xf0\xff\xff\xff", 16));
+        badChunk.append(QByteArray(32, '\0'));
+        QVERIFY(!PieceSoundProcessor::decodeWav(badChunk).isValid());
+
+        PieceSoundProcessor::Pcm nonFinite;
+        nonFinite.sampleRate = kSampleRate;
+        nonFinite.samples = {
+            std::numeric_limits<float>::quiet_NaN(),
+            std::numeric_limits<float>::infinity(),
+            -std::numeric_limits<float>::infinity(),
+            0.5f,
+        };
+        const QByteArray wav = PieceSoundProcessor::encodeWav(nonFinite);
+        QVERIFY(!wav.isEmpty());
+        const auto decoded = PieceSoundProcessor::decodeWav(wav);
+        QVERIFY(decoded.isValid());
+        QCOMPARE(decoded.samples.size(), 4);
+        for (const float v : decoded.samples) {
+            QVERIFY(std::isfinite(v));
+        }
+    }
+
     /// 秒読み音声の帯域: 高音を上げると 2.5 kHz より上が、低音を下げると 400 Hz より下が変わる
     void voiceBandsShapeVoiceRange()
     {

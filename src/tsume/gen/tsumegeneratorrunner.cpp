@@ -128,7 +128,11 @@ bool TsumeGeneratorRunner::start(const TsumeGenerationRequest& request)
             QMetaObject::invokeMethod(self.data(), "onSpliceProgressInternal", Qt::QueuedConnection,
                                       Q_ARG(quint64, gen), Q_ARG(TsumeSpliceRunner::Stats, stats));
         };
-        return runner.run(*cancel, callbacks);
+        try {
+            return runner.run(*cancel, callbacks);
+        } catch (...) {
+            return TsumeSpliceRunner::Stats{};
+        }
     }));
     return true;
 }

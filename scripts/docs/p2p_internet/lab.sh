@@ -21,9 +21,19 @@ INSIDE=/repo/scripts/docs/p2p_internet/inside.sh
 
 case ${1:-} in
     up)
-        mkdir -p "$WORK"
+        umask 077
+        if [ -e "$WORK" ] && { [ -L "$WORK" ] || [ ! -d "$WORK" ] || [ ! -O "$WORK" ]; }; then
+            echo "Refusing unsafe work directory: $WORK" >&2
+            exit 1
+        fi
+        mkdir -m 700 -p "$WORK"
+        chmod 700 "$WORK"
         cp ~/.config/kdeglobals "$WORK/kdeglobals" 2>/dev/null || true
-        docker run -d --rm --name "$NAME" --privileged --network none \
+        # --privileged は使わず、ip netns / nft / sysctl / peer の seccomp に必要な最小限の権限だけを付与する
+        docker run -d --rm --name "$NAME" \
+            --cap-drop=ALL --cap-add=NET_ADMIN --cap-add=SYS_ADMIN \
+            --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER --cap-add=SETUID --cap-add=SETGID \
+            --security-opt seccomp=unconfined --network none \
             -v /usr:/usr:ro -v /etc/fonts:/etc/fonts:ro -v /etc/localtime:/etc/localtime:ro \
             -v "$REPO:/repo:ro" -v "$WORK:/work" \
             -e SBQ_BUILD="${SBQ_BUILD:-build-p2p-docs}" \

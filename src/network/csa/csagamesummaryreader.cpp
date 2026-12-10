@@ -5,6 +5,13 @@
 #include "logcategories.h"
 
 namespace {
+constexpr qsizetype kMaxSummaryFieldChars = 256;
+
+QString capSummaryField(const QString& value)
+{
+    return value.size() > kMaxSummaryFieldChars ? value.left(kMaxSummaryFieldChars) : value;
+}
+
 bool parseNonNegativeIntField(const QString& key, const QString& value, int& out)
 {
     bool ok = false;
@@ -103,7 +110,7 @@ void CsaGameSummaryReader::readTimeLine(const QString& line)
 
     using Time = CsaGameSummary::Time;
     if (key == QStringLiteral("Time_Unit")) {
-        apply([&](Time& t) { t.timeUnit = value; });
+        apply([&](Time& t) { t.timeUnit = capSummaryField(value); });
     } else if (key == QStringLiteral("Time_Roundup")) {
         apply([&](Time& t) { t.timeRoundup = (value == QStringLiteral("YES")); });
     } else {
@@ -150,19 +157,19 @@ void CsaGameSummaryReader::readTopLevelLine(const QString& line)
     const QString value = line.mid(static_cast<int>(colonPos) + 1);
 
     if (key == QStringLiteral("Protocol_Version")) {
-        m_summary.protocolVersion = value;
+        m_summary.protocolVersion = capSummaryField(value);
     } else if (key == QStringLiteral("Protocol_Mode")) {
-        m_summary.protocolMode = value;
+        m_summary.protocolMode = capSummaryField(value);
     } else if (key == QStringLiteral("Format")) {
-        m_summary.format = value;
+        m_summary.format = capSummaryField(value);
     } else if (key == QStringLiteral("Declaration")) {
-        m_summary.declaration = value;
+        m_summary.declaration = capSummaryField(value);
     } else if (key == QStringLiteral("Game_ID")) {
-        m_summary.gameId = value;
+        m_summary.gameId = capSummaryField(value);
     } else if (key == QStringLiteral("Name+")) {
-        m_summary.blackName = value;
+        m_summary.blackName = capSummaryField(value);
     } else if (key == QStringLiteral("Name-")) {
-        m_summary.whiteName = value;
+        m_summary.whiteName = capSummaryField(value);
     } else if (key == QStringLiteral("Your_Turn")) {
         m_summary.myTurn = parseSideSymbol(value);
         if (!m_summary.myTurn) qCWarning(lcNetwork) << "Invalid Your_Turn:" << value;
@@ -172,6 +179,9 @@ void CsaGameSummaryReader::readTopLevelLine(const QString& line)
     } else if (key == QStringLiteral("Rematch_On_Draw")) {
         m_summary.rematchOnDraw = (value == QStringLiteral("YES"));
     } else if (key == QStringLiteral("Max_Moves")) {
-        (void)parseNonNegativeIntField(key, value, m_summary.maxMoves);
+        int parsed = 0;
+        if (parseNonNegativeIntField(key, value, parsed)) {
+            m_summary.maxMoves = qMin(parsed, CsaGameSummary::kMaxGameMoves);
+        }
     }
 }

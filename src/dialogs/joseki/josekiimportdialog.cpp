@@ -2,6 +2,7 @@
 /// @brief 複数の棋譜ファイル・フォルダから定跡に登録するダイアログの実装
 
 #include "josekiimportdialog.h"
+#include "automationmeta.h"
 #include "dialogutils.h"
 
 #include "kifufilefilter.h"
@@ -55,6 +56,10 @@ JosekiImportDialog::JosekiImportDialog(JosekiBookSession *session, const QString
     m_clear = new QPushButton(tr("すべて削除"), this);
     m_clear->setObjectName(QStringLiteral("josekiImportClear"));
     for (QPushButton *button : {m_addFiles, m_addFolder, m_remove, m_clear}) listButtons->addWidget(button);
+    // 任意ファイル・フォルダの選択と一覧取得を自動化 API へ露出させない
+    AutomationMeta::setAccess(m_list, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_addFiles, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_addFolder, AutomationMeta::Access::Forbidden);
     listButtons->addStretch();
     mainLayout->addLayout(listButtons);
 

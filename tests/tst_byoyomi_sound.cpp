@@ -137,6 +137,13 @@ private slots:
         QCOMPARE(ByoyomiSoundPlayer::resolveCustomWav(dir.path(), ByoyomiSoundPlayer::Cue::Timeout, 0),
                  dir.filePath(QStringLiteral("timeout.wav")));
         QVERIFY(ByoyomiSoundPlayer::resolveCustomWav(dir.path(), ByoyomiSoundPlayer::Cue::Tick, 7).isEmpty());
+
+#ifdef Q_OS_UNIX
+        // シンボリックリンクは通常ファイルとして受理しない（監査 2026-12-10 M21）
+        const QString linkPath = dir.filePath(QStringLiteral("09.wav"));
+        QVERIFY(QFile::link(dir.filePath(QStringLiteral("10.wav")), linkPath));
+        QVERIFY(ByoyomiSoundPlayer::resolveCustomWav(dir.path(), ByoyomiSoundPlayer::Cue::Tick, 9).isEmpty());
+#endif
     }
 
     void settingsDialogEmitsAndRestoresOnCancel()

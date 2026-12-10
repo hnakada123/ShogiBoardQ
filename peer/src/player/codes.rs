@@ -233,12 +233,13 @@ impl PlayerRuntime {
 
     /// 相手の PeerId と鍵がそろった。トークンと、相手が返すはずの確認の値を作って、対局ストリームを開く段階へ移る
     /// （確認の値が合わなければ、相手は合言葉を知らない。protocol/README.md 3.1節）
-    fn connect_code_peer(&mut self, ready: CodeReady) {
+    fn connect_code_peer(&mut self, mut ready: CodeReady) {
         let inviter = ready.peer.to_bytes();
         let own = self.core.local_peer().to_bytes();
         let token = code::token(&ready.key, &inviter, &own);
         let confirm = code::confirmation(&ready.key, &inviter, &own);
-        let start = self.begin_outbound(ready.peer, ready.addrs, Some(token), Some(confirm), ipc::Origin::Invite);
+        let addrs = std::mem::take(&mut ready.addrs);
+        let start = self.begin_outbound(ready.peer, addrs, Some(token), Some(confirm), ipc::Origin::Invite);
         self.proceed(ready.conn, start);
     }
 }

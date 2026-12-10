@@ -208,9 +208,21 @@ bool readTabs(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
+bool hasAccessInAncestors(const QWidget* widget, AutomationMeta::Access access)
+{
+    for (const QWidget* w = widget; w; w = w->parentWidget()) {
+        if (AutomationMeta::access(w) == access) return true;
+    }
+    return false;
+}
+
 bool readLabel(QWidget* w, int, QJsonObject& obj)
 {
     auto* label = static_cast<QLabel*>(w);
+    if (hasAccessInAncestors(label, AutomationMeta::Access::Sensitive)) {
+        obj[QStringLiteral("text")] = QStringLiteral("*****");
+        return true;
+    }
     const std::optional<QString> fullText = AutomationMeta::fullText(label);
     const QString text = fullText.has_value() ? *fullText : label->text();
     if (text.isEmpty()) return false;
@@ -221,7 +233,7 @@ bool readLabel(QWidget* w, int, QJsonObject& obj)
 bool readLineEdit(QWidget* w, int, QJsonObject& obj)
 {
     auto* edit = static_cast<QLineEdit*>(w);
-    const bool sensitive = AutomationMeta::access(edit) == AutomationMeta::Access::Sensitive
+    const bool sensitive = hasAccessInAncestors(edit, AutomationMeta::Access::Sensitive)
                            || edit->echoMode() != QLineEdit::Normal;
     obj[QStringLiteral("text")] = !sensitive ? edit->text() : QStringLiteral("*****");
     obj[QStringLiteral("placeholder")] = edit->placeholderText();
@@ -230,13 +242,15 @@ bool readLineEdit(QWidget* w, int, QJsonObject& obj)
 
 bool readTextEdit(QWidget* w, int, QJsonObject& obj)
 {
-    obj[QStringLiteral("text")] = static_cast<QTextEdit*>(w)->toPlainText();
+    const bool sensitive = hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
+    obj[QStringLiteral("text")] = !sensitive ? static_cast<QTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
     return true;
 }
 
 bool readPlainTextEdit(QWidget* w, int, QJsonObject& obj)
 {
-    obj[QStringLiteral("text")] = static_cast<QPlainTextEdit*>(w)->toPlainText();
+    const bool sensitive = hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
+    obj[QStringLiteral("text")] = !sensitive ? static_cast<QPlainTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
     return true;
 }
 
@@ -506,7 +520,7 @@ const Adapter* adapterFor(QWidget* widget)
 
 bool describe(QWidget* widget, int maxRows, QJsonObject& obj)
 {
-    if (!widget || AutomationMeta::access(widget) == AutomationMeta::Access::Forbidden) return false;
+    if (!widget || hasAccessInAncestors(widget, AutomationMeta::Access::Forbidden)) return false;
     const Adapter* adapter = adapterFor(widget);
     return adapter && adapter->read && adapter->read(widget, maxRows, obj);
 }

@@ -51,6 +51,9 @@ public:
     const QString& engineName() const { return m_engineName; }
     const QString& engineAuthor() const { return m_engineAuthor; }
 
+    /// パス・ファイル・ログ等のオプションか（自動化 API から読み書き禁止にする対象）
+    static bool isPathOption(const EngineOption& option);
+
     // 設定ファイルからエンジンオプションを読み込む
     void readEngineOptions();
 

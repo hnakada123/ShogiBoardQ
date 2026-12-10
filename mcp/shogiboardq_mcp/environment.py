@@ -49,6 +49,7 @@ async def ensure_loaded() -> dict:
     if cached is not None:
         return cached
     cli = require_cli()
+    proc: asyncio.subprocess.Process | None = None
     try:
         proc = await asyncio.create_subprocess_exec(
             str(cli), "environment",
@@ -57,7 +58,15 @@ async def ensure_loaded() -> dict:
             env=cli_env(),
         )
         stdout_bytes, _ = await asyncio.wait_for(proc.communicate(), timeout=30)
-    except (OSError, asyncio.TimeoutError) as exc:
+    except asyncio.TimeoutError as exc:
+        if proc is not None and proc.returncode is None:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+            await proc.wait()
+        raise ToolError("cli_failed", f"shogiboardq-cli environment timed out: {exc}") from exc
+    except OSError as exc:
         raise ToolError("cli_failed", f"shogiboardq-cli environment failed: {exc}") from exc
     data = _parse_environment_output(stdout_bytes.decode("utf-8", errors="replace"), proc.returncode)
     return _store(key, data)

@@ -226,7 +226,8 @@ std::optional<QColor> JosekiTreeNodeItem::evalAccentColor(const JosekiTree::Node
 {
     if (node.id == 0) return std::nullopt;
     if (node.bookMove.value == 0 && node.bookMove.depth == 0) return std::nullopt;
-    const int senteScore = (node.mover == Turn::Black) ? node.bookMove.value : -node.bookMove.value;
+    const qint64 rawScore = node.bookMove.value;
+    const qint64 senteScore = (node.mover == Turn::Black) ? rawScore : -rawScore;
     if (senteScore >= 150) return QColor(43, 125, 233);
     if (senteScore <= -150) return QColor(217, 83, 79);
     return QColor(76, 175, 80);

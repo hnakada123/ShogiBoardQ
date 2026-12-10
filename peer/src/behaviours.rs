@@ -177,8 +177,10 @@ impl NetworkBehaviour for OutboundAddrGuard {
         addresses: &[Multiaddr],
         _effective_role: Endpoint,
     ) -> Result<Vec<Multiaddr>, ConnectionDenied> {
+        // ポリシー違反の宛先を事前拒否する。失敗バックオフは FilteredTransport::dial 側で個別宛先ごとに判定し、
+        // 一部宛先の失敗で他候補（中継経路など）のダイヤルまで巻き込んで止めないようにする（M14）。
         for addr in addresses {
-            if !self.policy.allows_dial_for(maybe_peer, addr) {
+            if !self.policy.usable_for(maybe_peer, addr) {
                 return Err(ConnectionDenied::new(DisallowedOutboundAddr));
             }
         }

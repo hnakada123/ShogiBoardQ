@@ -23,6 +23,21 @@
 
 namespace {
 
+constexpr qsizetype kMaxErrorExcerptChars = 80;
+
+QString errorExcerpt(QStringView text)
+{
+    QString out;
+    const qsizetype limit = qMin(text.size(), kMaxErrorExcerptChars);
+    out.reserve(limit + 3);
+    for (qsizetype i = 0; i < limit; ++i) {
+        const QChar ch = text.at(i);
+        out.append(ch.unicode() < 0x20 || ch.unicode() == 0x7F ? QLatin1Char(' ') : ch);
+    }
+    if (text.size() > kMaxErrorExcerptChars) out += QStringLiteral("...");
+    return out;
+}
+
 using KifTextParser::Dialect;
 
 QString tagOf(Dialect dialect)
@@ -101,7 +116,9 @@ Position initialPosition(const QStringList& lines, StartKind* kind, const QStrin
     *kind = found.isEmpty() ? StartKind::Default : StartKind::Handicap;
     // 手合割が書かれていなければ平手。知らない名前（局面図のない「その他」も）は開始局面が分からない
     const Handicaps::Handicap* handicap = Handicaps::byLabel(name);
-    if (!name.isEmpty() && !handicap) report.fail(QStringLiteral("%1: unknown handicap: %2").arg(tag, name));
+    if (!name.isEmpty() && !handicap) {
+        report.fail(QStringLiteral("%1: unknown handicap: %2").arg(tag, errorExcerpt(name)));
+    }
     Position initial = handicap ? Position::fromSfen(QString::fromLatin1(handicap->sfen)).value_or(Position::hirate())
                                 : Position::hirate();
     // 局面図がなくても、明示された手番を優先する（駒落ちは上手番・下手番と書く）。
@@ -147,7 +164,8 @@ public:
                 // 終局の後の指し手は読まない。黙って捨てると、指し手でない行を独自の終局と読んだときに
                 // 残りの手順が消えたことに気づけない
                 if (!m_warnedAfterEnd && (KifLexer::startsWithMoveNumber(line) || Ki2Lexer::isKi2MoveLine(line))) {
-                    m_report.warn(QStringLiteral("%1: moves after the end of the game were not read: %2").arg(m_tag, line));
+                    m_report.warn(QStringLiteral("%1: moves after the end of the game were not read: %2")
+                                      .arg(m_tag, errorExcerpt(line)));
                     m_warnedAfterEnd = true;
                 }
                 continue;
@@ -187,7 +205,7 @@ private:
         const RecordEntry::Ending ending = RecordEntry::forSideToMove(type, side, sideToMove);
         if (ending.side != sideToMove) {
             m_report.warn(QStringLiteral("%1: The ending is recorded for the side not to move; formats other than KI2 "
-                                         "write it for the side to move: %2").arg(m_tag, source));
+                                         "write it for the side to move: %2").arg(m_tag, errorExcerpt(source)));
         }
         m_builder.addTerminal(ending.terminal, ending.side, KifLineBuilder::zeroTime(), text);
     }
@@ -195,9 +213,11 @@ private:
     /// 手数で始まる行（KIF。"1 ７六歩(77) ( 0:01/00:00:01)"。1行に複数の手が並ぶこともある）
     void readNumberedLine(const QString& line)
     {
-        const QList<KifLexer::NumberedMove> moves = KifLexer::readNumberedMoves(line);
+        const CancelFlag cancel = m_report.context() ? m_report.context()->cancel : CancelFlag{};
+        const QList<KifLexer::NumberedMove> moves =
+            KifLexer::readNumberedMoves(line, ParseContext::kMaxMoves + 1, cancel);
         for (const KifLexer::NumberedMove& move : moves) {
-            if (m_builder.ended()) return;
+            if (m_report.isCanceled() || m_builder.ended()) return;
             const RecordTime time = move.time.value_or(KifLineBuilder::zeroTime());
             if (const TerminalType terminal = TerminalTypes::fromWord(move.text); terminal != TerminalType::None) {
                 // 千日手の行は、消費時間を数えずに累計だけを残す
@@ -215,9 +235,9 @@ private:
     /// 手番の印で始まる行（KI2。"▲７六歩    △３四歩 *コメント"）。行内コメントは行の最後の手に付ける
     void readMarkedLine(const QString& line)
     {
-        const Ki2Lexer::MovesLine parsed = Ki2Lexer::splitMovesLine(line);
+        const Ki2Lexer::MovesLine parsed = Ki2Lexer::splitMovesLine(line, ParseContext::kMaxMoves + 1);
         for (const QString& move : parsed.moves) {
-            if (m_builder.ended()) return;
+            if (m_report.isCanceled() || m_builder.ended()) return;
             if (const TerminalType terminal = TerminalTypes::findWord(move); terminal != TerminalType::None) {
                 // 「△投了」の印は終局を記録した側
                 addNamedTerminal(terminal, ShogiNotation::turnOfMark(move.front()).value_or(m_builder.sideToMove()), move);
@@ -256,7 +276,10 @@ private:
         }
         // 読めない手・指せない手で、手順はここで打ち切る（棋譜全体を読めなかったことにするかは、report が ParseOptions で決める）
         if (!move) {
-            m_report.rejectMove(ply, QStringLiteral("%1: cannot parse move %2: %3").arg(m_tag).arg(ply).arg(source));
+            m_report.rejectMove(ply, QStringLiteral("%1: cannot parse move %2: %3")
+                                         .arg(m_tag)
+                                         .arg(ply)
+                                         .arg(errorExcerpt(source)));
             m_builder.stop();
             return false;
         }
@@ -279,7 +302,7 @@ private:
         if (!std::exchange(m_startTurnCorrectable, false)) return;
         if (mover == m_builder.sideToMove() || !m_builder.correctStartTurn(mover)) return;
         m_report.warn(QStringLiteral("%1: the first move is played by the side the start position does not give the move to; "
-                                     "the side to move was corrected: %2").arg(m_tag, source));
+                                     "the side to move was corrected: %2").arg(m_tag, errorExcerpt(source)));
     }
 
     Dialect m_dialect;

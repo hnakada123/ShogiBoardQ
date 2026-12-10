@@ -63,43 +63,66 @@ QString UsiPosition::Words::completeStart() const
     return start.count(QLatin1Char(' ')) == 2 ? start + QStringLiteral(" 1") : start;
 }
 
-std::optional<UsiPosition::Words> UsiPosition::split(QStringView text)
+std::optional<UsiPosition::Words> UsiPosition::split(QStringView text, qsizetype maxMoves)
 {
-    const auto isKeyword = [](const QString& token, const char* keyword) {
+    const auto isKeyword = [](QStringView token, const char* keyword) {
         return token.compare(QLatin1String(keyword), Qt::CaseInsensitive) == 0;
     };
-    // 空白・タブ・改行のどれで区切ってもよい
-    const QStringList tokens = text.toString().simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    qsizetype i = 0;
-    Words words;
-    if (i < tokens.size() && isKeyword(tokens.at(i), "position")) {
-        words.positionCommand = true;
-        ++i;
-    }
-    if (i >= tokens.size()) return std::nullopt;
+    // 空白・タブ・改行のどれで区切ってもよい（全量コピー・全量 split を避け QStringView で逐次走査する）
+    qsizetype pos = 0;
+    const qsizetype size = text.size();
+    const auto nextToken = [&]() -> std::optional<QStringView> {
+        while (pos < size && text.at(pos).isSpace()) ++pos;
+        if (pos >= size) return std::nullopt;
+        const qsizetype start = pos;
+        while (pos < size && !text.at(pos).isSpace()) ++pos;
+        return text.sliced(start, pos - start);
+    };
 
-    if (isKeyword(tokens.at(i), "startpos")) {
+    std::optional<QStringView> tok = nextToken();
+    if (!tok) return std::nullopt;
+
+    Words words;
+    if (isKeyword(*tok, "position")) {
+        words.positionCommand = true;
+        tok = nextToken();
+    }
+    if (!tok) return std::nullopt;
+
+    if (isKeyword(*tok, "startpos")) {
         words.start = Position::hirateSfen();
         words.startpos = true;
-        ++i;
+        tok = nextToken();
     } else {
-        if (isKeyword(tokens.at(i), "sfen")) ++i;
+        if (isKeyword(*tok, "sfen")) {
+            tok = nextToken();
+            if (!tok) return std::nullopt;
+        }
         // 盤・手番・持ち駒の3つの欄（"moves" が先に来れば足りない）と、数字だけなら手数の欄
         QStringList fields;
-        for (; i < tokens.size() && fields.size() < 3 && !isKeyword(tokens.at(i), "moves"); ++i)
-            fields << tokens.at(i);
+        while (tok && fields.size() < 3 && !isKeyword(*tok, "moves")) {
+            fields << tok->toString();
+            tok = nextToken();
+        }
         if (fields.size() < 3) return std::nullopt;
-        if (i < tokens.size()) {
-            const QString& ply = tokens.at(i);
-            if (std::all_of(ply.cbegin(), ply.cend(), [](QChar c) { return c.isDigit(); })) {
-                fields << ply;
-                ++i;
-            }
+        if (tok && !tok->isEmpty()
+            && std::all_of(tok->cbegin(), tok->cend(), [](QChar c) { return c.isDigit(); })) {
+            fields << tok->toString();
+            tok = nextToken();
         }
         words.start = fields.join(QLatin1Char(' '));
     }
-    if (i < tokens.size() && isKeyword(tokens.at(i), "moves")) ++i;
-    words.moves = tokens.mid(i);
+    if (tok && isKeyword(*tok, "moves")) {
+        tok = nextToken();
+    }
+    while (tok) {
+        if (maxMoves >= 0 && words.moves.size() >= maxMoves) {
+            words.movesTruncated = true;
+            break;
+        }
+        words.moves.append(tok->toString());
+        tok = nextToken();
+    }
     return words;
 }
 

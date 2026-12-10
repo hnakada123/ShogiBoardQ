@@ -30,7 +30,8 @@ using namespace JosekiBinary;
 constexpr qint64 kAperyEntrySize = 16;
 constexpr qint64 kValidateHeadEntries = 4096;
 constexpr int kValidateSamplePoints = 16;
-constexpr int kMaxMovesPerKey = 1024;
+constexpr int kMaxMovesPerKey = JosekiBookLimits::kMaxMovesPerPositionOnTheFly;
+constexpr qint64 kMaxScanEntriesPerKey = 4096;
 
 /// Apery 本家と同じ Piece 番号（0=Empty, 1..14=先手駒, 17..30=後手駒）
 constexpr int kAperyPieceCount = 31;
@@ -180,8 +181,9 @@ private:
             constexpr qint64 kBatch = 64;
             std::array<unsigned char, kBatch * kAperyEntrySize> batch{};
             qint64 idx = lo;
-            while (idx < m_entryCount && moves.size() < kMaxMovesPerKey) {
-                const qint64 count = std::min(kBatch, m_entryCount - idx);
+            qint64 scanned = 0;
+            while (idx < m_entryCount && moves.size() < kMaxMovesPerKey && scanned < kMaxScanEntriesPerKey) {
+                const qint64 count = std::min({kBatch, m_entryCount - idx, kMaxScanEntriesPerKey - scanned});
                 if (!JosekiRegularFile::readExactAt(*m_file, idx * kAperyEntrySize,
                                                     reinterpret_cast<char *>(batch.data()),
                                                     count * kAperyEntrySize)) {
@@ -189,6 +191,7 @@ private:
                 }
                 bool stopped = false;
                 for (qint64 i = 0; i < count; ++i) {
+                    ++scanned;
                     const unsigned char *rec = batch.data() + static_cast<size_t>(i * kAperyEntrySize);
                     if (readU64Le(rec) != key) {
                         stopped = true;

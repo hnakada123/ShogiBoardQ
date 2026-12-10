@@ -4,6 +4,7 @@
 #include "packedsfen.h"
 
 #include "enginebookencoding.h"
+#include "piecerules.h"
 #include "usimove.h"
 
 #include <QString>
@@ -396,6 +397,10 @@ std::optional<Position> unpack(const PackedSfen &packed, int ply, QString *error
             return std::nullopt;
         }
         if (pc != Piece::None) {
+            if (PieceRules::isDeadSquare(pc, square.rank)) {
+                if (error) *error = QStringLiteral("Piece placed on dead square in packed SFEN.");
+                return std::nullopt;
+            }
             const PieceType pt = pieceKindToEngineType(pieceKind(pc));
             if (++pieceCounts[pt] > kPieceLimits[pt]) {
                 if (error) *error = QStringLiteral("Piece count exceeds limit in packed SFEN.");

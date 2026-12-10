@@ -49,8 +49,9 @@ struct MovesLine {
     QString comment;    ///< 行内コメント（"*" から行末まで。KIF の行内コメントと同じ。無ければ空）
 };
 
-/// KI2 の指し手の行を指し手と行内コメントに分ける（コメントの中の手番の印を指し手と読まない）
-MovesLine splitMovesLine(const QString& line);
+/// KI2 の指し手の行を指し手と行内コメントに分ける（コメントの中の手番の印を指し手と読まない）。
+/// maxMoves >= 0 のときは最大 maxMoves 手までで打ち切る
+MovesLine splitMovesLine(const QString& line, qsizetype maxMoves = -1);
 
 } // namespace Ki2Lexer
 

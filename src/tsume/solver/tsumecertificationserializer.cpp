@@ -55,8 +55,11 @@ std::unique_ptr<TsumeCertificationPipeline> fromJson(
         snap.spentMs = static_cast<qint64>(std::clamp(spentVal.toDouble(), 0.0, 86400000.0));
     }
 
-    for (const auto& v : json.value(QStringLiteral("base_pv")).toArray()) {
-        snap.basePv.append(v.toString());
+    constexpr qsizetype kMaxRestoredBasePv = 512;
+    const QJsonArray basePvArr = json.value(QStringLiteral("base_pv")).toArray();
+    const qsizetype basePvCount = std::min<qsizetype>(basePvArr.size(), kMaxRestoredBasePv);
+    for (qsizetype i = 0; i < basePvCount; ++i) {
+        snap.basePv.append(basePvArr.at(i).toString());
     }
     snap.baseSfen = TsumePositionOps::canonicalProblemSfen(json.value(QStringLiteral("base_sfen")).toString());
     snap.trimIndex = json.value(QStringLiteral("trim_index")).toInt();

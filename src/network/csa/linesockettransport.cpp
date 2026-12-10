@@ -56,9 +56,13 @@ bool LineSocketTransport::containsInvalidLineChars(QStringView line)
 
 void LineSocketTransport::connectToHost(const QString& host, quint16 port, bool useTls)
 {
-    m_connectTimer->stop();
-    m_receiveBuffer.clear();
-    m_consecutiveEmptyLines = 0;
+    if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+        abortSilently();
+    } else {
+        m_connectTimer->stop();
+        m_receiveBuffer.clear();
+        m_consecutiveEmptyLines = 0;
+    }
     m_useTls = useTls;
 
     m_connectTimer->start(m_connectTimeoutMs);
@@ -103,7 +107,16 @@ LineSocketTransport::WriteError LineSocketTransport::writeLine(const QString& li
 
     QByteArray payload = line.toUtf8();
     payload.append('\n');
-    if (m_socket->write(payload) == -1) {
+    const qint64 written = m_socket->write(payload);
+    // LOGIN パスワード等がヒープに残らないよう送信直後に消去する
+    if (!payload.isEmpty()) {
+        auto* bytes = reinterpret_cast<volatile char*>(payload.data());
+        for (qsizetype i = 0; i < payload.size(); ++i) {
+            bytes[i] = 0;
+        }
+    }
+    payload.clear();
+    if (written == -1) {
         qCWarning(lcNetwork) << "LineSocketTransport write failed:" << m_socket->errorString();
         return WriteError::SocketWriteFailed;
     }

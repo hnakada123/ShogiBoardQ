@@ -46,6 +46,14 @@ void wipe(QByteArray& bytes)
     bytes.clear();
 }
 
+/// 破棄時に必ずゼロ消去される一時バイト列ホルダ（キャンセルでワーカー未実行時も確実に消去する。I4）
+struct WipedBytes {
+    QByteArray data;
+    explicit WipedBytes(QByteArray&& bytes) : data(std::move(bytes)) {}
+    ~WipedBytes() { wipe(data); }
+    Q_DISABLE_COPY_MOVE(WipedBytes)
+};
+
 #ifdef SBQ_HAVE_QTKEYCHAIN
 /// QtKeychain::ReadPasswordJob の内部バッファと共有された QByteArray を CoW detach せずゼロ化する
 void wipeSharedKeychainBuffer(QByteArray& bytes)
@@ -134,6 +142,14 @@ P2pIdentityStore::~P2pIdentityStore()
     ++m_generation;
     m_activeGeneration = m_generation;
     m_taskRunner.cancelAndWait();
+#ifdef SBQ_HAVE_QTKEYCHAIN
+    // WritePasswordJob 側の参照を先に外して CoW detach による平文種残留を防ぐ（M11）
+    if (auto* writeJob = qobject_cast<QKeychain::WritePasswordJob*>(m_activeKeychainJob.data())) {
+        writeJob->setBinaryData(QByteArray());
+    }
+    m_activeKeychainJob.clear();
+    m_keychainJobGen = 0;
+#endif
     wipe(m_pendingRaw);
 }
 
@@ -391,30 +407,28 @@ void P2pIdentityStore::unlockFromFile(Method method, const QString& passphrase)
         finish(Failure::Storage);
         return;
     }
-    QByteArray bytes = std::move(*loaded);
+    auto rawHolder = std::make_shared<WipedBytes>(std::move(*loaded));
     const bool allowPlain = (method == Method::Plain);
     std::shared_ptr<P2p::SecureBytes> passSecret;
     if (!allowPlain) {
         if (!P2p::Crypto::initialize()) {
-            wipe(bytes);
             finish(Failure::Crypto);
             return;
         }
         passSecret = passphraseToSecureUtf8(passphrase);
         if (!passSecret || !passSecret->isValid()) {
-            wipe(bytes);
             finish(Failure::Crypto);
             return;
         }
     }
-    // 読んだファイル（合言葉なしなら種そのもの）はワーカーへ移し、読み終えたら消す（ほかに持ち主がいないので消せる）
+    // 読んだファイル（合言葉なしなら種そのもの）は RAII ホルダ経由でワーカーへ渡し、完了・キャンセル問わず確実に消去する
     m_taskRunner.start(
-        [bytes = std::move(bytes), passSecret, allowPlain](const CancelFlag&) mutable -> AsyncTaskResult {
+        [rawHolder, passSecret, allowPlain](const CancelFlag&) -> AsyncTaskResult {
             UnlockTaskResult result;
             P2pIdentityCodec::Failure codecFailure = P2pIdentityCodec::Failure::None;
-            result.seed = P2pIdentityCodec::decryptFileWithSecret(bytes, passSecret.get(), &codecFailure, allowPlain);
+            result.seed = P2pIdentityCodec::decryptFileWithSecret(rawHolder->data, passSecret.get(), &codecFailure, allowPlain);
             result.failure = toStoreFailure(codecFailure);
-            wipe(bytes);
+            wipe(rawHolder->data);
             return result;
         },
         []() -> AsyncTaskResult {
@@ -453,6 +467,9 @@ void P2pIdentityStore::remove()
     m_activeGeneration = m_generation;
     m_taskRunner.cancel();
 #ifdef SBQ_HAVE_QTKEYCHAIN
+    if (auto* writeJob = qobject_cast<QKeychain::WritePasswordJob*>(m_activeKeychainJob.data())) {
+        writeJob->setBinaryData(QByteArray());
+    }
     m_activeKeychainJob.clear();
     m_keychainJobGen = 0;
 #endif
@@ -493,7 +510,11 @@ void P2pIdentityStore::onKeychainWriteFinished(QKeychain::Job* job)
     const std::shared_ptr<P2p::SecureBytes> seed = std::move(m_pendingSeed);
     const bool current = (job == m_activeKeychainJob && m_keychainJobGen == m_activeGeneration);
     if (job == m_activeKeychainJob) m_activeKeychainJob.clear();
-    if (!current) return;
+    if (!current) {
+        // 削除・キャンセル後に完了した書き込みが OS キーチェーンへ孤立鍵を残さないよう削除する（M11）
+        if (job->error() == QKeychain::NoError) deleteFromKeychain();
+        return;
+    }
     if (job->error() != QKeychain::NoError || !seed) {
         finish(Failure::KeychainUnavailable);
         return;

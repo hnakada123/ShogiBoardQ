@@ -39,6 +39,7 @@ pub(super) enum MeetOutcome {
 /// 引き取りのタスクから主ループへの知らせ
 pub(super) struct MeetFetchResult {
     pub(super) secret: u64,
+    pub(super) fetch_id: u64,
     pub(super) outcome: MeetOutcome,
 }
 

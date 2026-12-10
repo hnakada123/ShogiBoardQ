@@ -113,6 +113,8 @@ else
         -G Ninja
         -DCMAKE_BUILD_TYPE=Release
         "-DCMAKE_INSTALL_PREFIX=${INSTALL_DIR}"
+        "-DCMAKE_CXX_FLAGS=-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3"
+        "-DCMAKE_C_FLAGS=-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3"
         -DBUILD_SHARED_LIBS=OFF
         -DBUILD_TRANSLATIONS=OFF
         -DBUILD_TEST_APPLICATION=OFF

@@ -110,6 +110,19 @@ P2pIdentityDialog::P2pIdentityDialog(Mode mode, P2pIdentityStore* store, QWidget
     updateState();
 }
 
+P2pIdentityDialog::~P2pIdentityDialog()
+{
+    wipeText(m_passphrase);
+    if (m_confirm) wipeText(m_confirm);
+}
+
+void P2pIdentityDialog::done(int r)
+{
+    wipeText(m_passphrase);
+    if (m_confirm) wipeText(m_confirm);
+    AppDialog::done(r);
+}
+
 void P2pIdentityDialog::updateState()
 {
     const bool needsPassphrase = m_mode == Mode::Unlock || (m_passphraseFile && m_passphraseFile->isChecked());
@@ -153,6 +166,7 @@ void P2pIdentityDialog::accept()
 
 void P2pIdentityDialog::wipeText(QLineEdit* edit)
 {
+    if (!edit) return;
     const QString text = edit->text();
     if (!text.isEmpty()) {
         auto* chars = const_cast<QChar*>(text.constData());

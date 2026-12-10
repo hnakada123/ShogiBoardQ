@@ -2141,14 +2141,14 @@ This cannot be undone.</translation>
         <translation type="vanished">Please enter a value between %1 and %2. (Default: %3)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="123"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="124"/>
         <source>
 作者: %1</source>
         <translation>
 Author: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="262"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="273"/>
         <source>適用</source>
         <translation>Apply</translation>
     </message>
@@ -2173,32 +2173,32 @@ Author: %1</translation>
         <translation type="vanished">Apply Recommended</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="54"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="55"/>
         <source>PCの上限を超える値があります。このまま「適用」を押すと確認のダイアログが出ます。</source>
         <translation>Some values exceed this PC’s limits. If you press Apply now, you will be asked to confirm.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="59"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="60"/>
         <source>PCの余力が少なくなる値があります。該当する項目の注意を確認してください。</source>
         <translation>Some values leave this PC with little spare capacity. Check the cautions under those options.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="71"/>
         <source>「%1」のおすすめ設定で変わった項目です。「適用」を押すと保存されます。</source>
         <translation>Changed by the “%1” recommendation. Press Apply to save.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="74"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="75"/>
         <source>既定値に戻した項目です。「適用」を押すと保存されます。</source>
         <translation>Reset to the defaults. Press Apply to save.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="77"/>
         <source>「適用」を押すと保存されます。キャンセルすると変更は破棄されます。</source>
         <translation>Press Apply to save. Cancel discards the changes.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="120"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="121"/>
         <source>%1（内蔵）</source>
         <translation>%1 (Built-in)</translation>
     </message>
@@ -2207,32 +2207,32 @@ Author: %1</translation>
         <translation type="vanished">%1 %2 (Built-in)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="209"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="220"/>
         <source>先読み</source>
         <translation>Pondering</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="211"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="222"/>
         <source>相手の手番中に先読みする</source>
         <translation>Think during the opponent&apos;s turn</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="214"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="225"/>
         <source>先読みに対応したエンジンで、予測した相手の指し手をもとに思考します。</source>
         <translation>Allow engines that support pondering to think ahead using the predicted opponent move.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="217"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="228"/>
         <source>未報告のUSI_Ponderにも設定を送信する</source>
         <translation>Send USI_Ponder even if the engine does not report it</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="220"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="231"/>
         <source>通常は有効にしてください。未対応オプションのエラーが出るエンジンでは無効にします。無効にしてもGUIによる先読みは利用できます。</source>
         <translation>Normally leave this enabled. Disable it if the engine reports an unsupported option error. The GUI can still start pondering when this is disabled.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="262"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="273"/>
         <source>適用（%1件）</source>
         <translation>Apply (%1)</translation>
     </message>
@@ -2245,12 +2245,12 @@ Author: %1</translation>
         <translation type="vanished">- %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="336"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="347"/>
         <source>PCスペック上限の超過警告</source>
         <translation>PC Specification Limit Exceeded</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="337"/>
+        <location filename="../../src/dialogs/engine/changeenginesettingsdialog.cpp" line="348"/>
         <source>このまま適用</source>
         <translation>Apply Anyway</translation>
     </message>
@@ -2790,12 +2790,12 @@ Discard the changes and move?</translation>
 <context>
     <name>CsaClient</name>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="315"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="338"/>
         <source>既に接続中です</source>
         <translation>Already connected</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="317"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="340"/>
         <source>ポート番号が不正です: %1</source>
         <translation>Invalid port number: %1</translation>
     </message>
@@ -2860,57 +2860,62 @@ Discard the changes and move?</translation>
         <translation type="vanished">Cheating</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="319"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="342"/>
         <source>TLSを利用できません。SSLライブラリを確認してください。</source>
         <translation>TLS is unavailable. Check the SSL libraries.</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="321"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="344"/>
         <source>サーバーに接続されていません</source>
         <translation>Not connected to server</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="323"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="346"/>
         <source>安全な接続が確立されていないためログインを中止しました。</source>
         <translation>Login was cancelled because a secure connection has not been established.</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="325"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="348"/>
         <source>対局条件を受信していません</source>
         <translation>Game conditions not received</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="331"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="354"/>
         <source>CSA受信データが上限を超えたため切断しました。</source>
         <translation>Disconnected because the CSA receive limit was exceeded.</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="335"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="358"/>
         <source>同意していない対局の開始を受信したため切断しました。</source>
         <translation>Disconnected because the server started a game that was not agreed to.</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="346"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="360"/>
+        <source>予期しない指し手を受信したため切断しました。</source>
+        <translation>Disconnected because an unexpected move was received.</translation>
+    </message>
+    <message>
+        <location filename="../../src/network/csa/csaclient.cpp" line="371"/>
         <source>自分の手番ではないため送信しません: %1</source>
         <translation>Not sent because it is not your turn: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="348"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="373"/>
         <source>直前の送信に対するサーバーの確認を待っているため送信しません: %1</source>
         <translation>Not sent while waiting for the server to confirm the previous command: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="327"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="350"/>
         <source>対局中ではありません</source>
         <translation>No game in progress</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="350"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="375"/>
         <source>キープアライブ（空行）は対局中にのみ送信できます</source>
         <translation>A keep-alive (empty line) can only be sent during a game</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="352"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="377"/>
         <source>キープアライブは直前の送信から30秒以上空ける必要があります</source>
         <translation>A keep-alive must come at least 30 seconds after the previous transmission</translation>
     </message>
@@ -2919,14 +2924,14 @@ Discard the changes and move?</translation>
         <translation type="vanished">Not your turn</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="333"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="356"/>
         <source>接続がタイムアウトしました</source>
         <translation>Connection timed out</translation>
     </message>
     <message>
         <location filename="../../src/network/csa/csaclient.cpp" line="218"/>
         <location filename="../../src/network/csa/csaclient.cpp" line="220"/>
-        <location filename="../../src/network/csa/csaclient.cpp" line="329"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="352"/>
         <source>メッセージの送信に失敗しました: %1</source>
         <translation>Failed to send message: %1</translation>
     </message>
@@ -2935,7 +2940,7 @@ Discard the changes and move?</translation>
         <translation type="vanished">Received an invalid REJECT response: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csaclient.cpp" line="283"/>
+        <location filename="../../src/network/csa/csaclient.cpp" line="306"/>
         <source>ユーザー名またはパスワードが正しくありません</source>
         <translation>Invalid username or password</translation>
     </message>
@@ -3009,12 +3014,12 @@ Discard the changes and move?</translation>
         <translation>Login successful. Waiting for game...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="332"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="333"/>
         <source>ログイン失敗: %1</source>
         <translation>Login failed: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="340"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="341"/>
         <source>ログアウト完了</source>
         <translation>Logged out</translation>
     </message>
@@ -3067,52 +3072,59 @@ Discard the changes and move?</translation>
         <translation type="vanished">Protocol_Mode is not Server: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="368"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="369"/>
         <source>通信対局を続けていないので、対局条件を拒否します</source>
         <translation>Not in a network game session; rejecting the game conditions</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="375"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="376"/>
         <source>対局条件を受信しました</source>
         <translation>Game conditions received</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="376"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="377"/>
         <source>先手: %1, 後手: %2</source>
         <translation>Black: %1, White: %2</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="396"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="392"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="403"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="479"/>
+        <source>対局の拒否が連続して上限に達したため切断しました。</source>
+        <translation>Disconnected after reaching the consecutive game rejection limit.</translation>
+    </message>
+    <message>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="400"/>
         <source>対局条件を拒否します: 初期局面を読めません: %1</source>
         <translation>Rejecting the game conditions: the start position cannot be read: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="427"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="434"/>
         <source>対局IDが一致しません（期待: %1, 受信: %2）</source>
         <translation>Game ID mismatch (expected: %1, received: %2)</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="663"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="675"/>
         <source>予定の対局数（%1局）を終えたのでログアウトします</source>
         <translation>All %1 scheduled games are finished; logging out</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="668"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="680"/>
         <source>%1/%2局</source>
         <translation>game %1 of %2</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="669"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="681"/>
         <source>%1局目まで終了</source>
         <translation>%1 game(s) finished</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="671"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="683"/>
         <source>次の対局条件を待ちます（%1）</source>
         <translation>Waiting for the next game conditions (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="679"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="691"/>
         <source>次の対局のために再接続します（%1局目まで終了）</source>
         <translation>Reconnecting for the next game (%1 finished)</translation>
     </message>
@@ -3121,17 +3133,17 @@ Discard the changes and move?</translation>
         <translation type="vanished">Time: %1 sec, Byoyomi: %2 sec, Increment: %3 sec</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="380"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="381"/>
         <source>予定の対局数を終えているので、対局条件を拒否します</source>
         <translation>The scheduled games are finished; rejecting the game conditions</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="388"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="389"/>
         <source>対局条件を拒否します: %1</source>
         <translation>Rejecting the game conditions: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="714"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="726"/>
         <source>エンジンが入玉宣言を選択しました</source>
         <translation>Engine chose to declare entering king</translation>
     </message>
@@ -3140,17 +3152,17 @@ Discard the changes and move?</translation>
         <translation type="vanished">Time: %1 sec, Byoyomi: %2 sec</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="405"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="412"/>
         <source>対局条件に同意します...</source>
         <translation>Agreeing to game conditions...</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="431"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="439"/>
         <source>対局開始！</source>
         <translation>Game started!</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="469"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="477"/>
         <source>対局が拒否されました (ID: %1, 拒否者: %2)</source>
         <translation>Game rejected (ID: %1, Rejected by: %2)</translation>
     </message>
@@ -3167,12 +3179,12 @@ Discard the changes and move?</translation>
         <translation type="vanished">Invalid coordinates in server move: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="479"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="490"/>
         <source>サーバーの裁定を待ちます</source>
         <translation>Waiting for the server&apos;s ruling</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="493"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="504"/>
         <source>サーバーの裁定が届きませんでした</source>
         <translation>The server&apos;s ruling did not arrive</translation>
     </message>
@@ -3185,22 +3197,22 @@ Discard the changes and move?</translation>
         <translation type="vanished">Cannot interpret the move from the server: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="503"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="514"/>
         <source>手数の上限（%1手）を超えたので対局を中断しました</source>
         <translation>The game was interrupted because it exceeded the move limit (%1 moves)</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="510"/>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="520"/>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="546"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="521"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="531"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="557"/>
         <source>指し手の適用に失敗しました: %1</source>
         <translation>Failed to apply move: %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="511"/>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="516"/>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="521"/>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="547"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="522"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="527"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="532"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="558"/>
         <source>サーバーからの指し手を盤面に適用できません: %1</source>
         <translation>Cannot apply server move to board: %1</translation>
     </message>
@@ -3209,7 +3221,7 @@ Discard the changes and move?</translation>
         <translation type="vanished">Move confirmed: %1 (Time: %2ms)</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="575"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="586"/>
         <source>エンジンに送る局面を作れません</source>
         <translation>Could not build the position to send to the engine</translation>
     </message>
@@ -3290,7 +3302,7 @@ Discard the changes and move?</translation>
         <translation type="vanished">Game Over: %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="690"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="702"/>
         <source>対局が中断されました</source>
         <translation>Game was interrupted</translation>
     </message>
@@ -3303,17 +3315,17 @@ Discard the changes and move?</translation>
         <translation type="vanished">[SEND] %1</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="706"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="718"/>
         <source>エンジンが投了を選択しました</source>
         <translation>Engine chose to resign</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="348"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="349"/>
         <source>エンジンパスが指定されていません</source>
         <translation>Engine path not specified</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="721"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="733"/>
         <source>エンジン %1 を起動しました</source>
         <translation>Engine %1 started</translation>
     </message>
@@ -3326,7 +3338,7 @@ Discard the changes and move?</translation>
         <translation type="vanished">Engine resigned</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="586"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="597"/>
         <source>エンジンが有効な指し手を返しませんでした</source>
         <translation>Engine did not return a valid move</translation>
     </message>
@@ -3335,12 +3347,12 @@ Discard the changes and move?</translation>
         <translation type="vanished">Engine move: from=(%1,%2) to=(%3,%4) promote=%5</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="591"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="602"/>
         <source>盤面が取得できませんでした</source>
         <translation>Could not get board state</translation>
     </message>
     <message>
-        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="598"/>
+        <location filename="../../src/network/csa/csagamecoordinator.cpp" line="609"/>
         <source>指し手の駒種変換に失敗しました</source>
         <translation>Failed to convert move piece type</translation>
     </message>
@@ -3988,22 +4000,22 @@ Cause: %2</translation>
 <context>
     <name>CsaGameUiController</name>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="75"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="93"/>
         <source>通信対局をキャンセルしました</source>
         <translation>Network game cancelled</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="99"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="117"/>
         <source>CSA通信対局開始: %1 vs %2</source>
         <translation>CSA network game started: %1 vs %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="109"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="127"/>
         <source>対局終了</source>
         <translation>Game Over</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="109"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="127"/>
         <source>対局が終了しました。
 
 結果: %1
@@ -4014,7 +4026,7 @@ Result: %1
 Cause: %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="110"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="128"/>
         <source>対局終了: %1 (%2)</source>
         <translation>Game Over: %1 (%2)</translation>
     </message>
@@ -4027,79 +4039,79 @@ Cause: %2</translation>
         <translation type="vanished">Gote (White)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="127"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="145"/>
         <source>勝ち</source>
         <translation>Win</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="128"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="146"/>
         <source>負け</source>
         <translation>Loss</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="129"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="147"/>
         <source>引き分け</source>
         <translation>Draw</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="130"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="148"/>
         <source>打ち切り</source>
         <translation>Game Aborted</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="131"/>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="147"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="149"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="165"/>
         <source>中断</source>
         <translation>Abort</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="134"/>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="151"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="152"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="169"/>
         <source>不明</source>
         <translation>Unknown</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="140"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="158"/>
         <source>投了</source>
         <translation>Resign</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="141"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="159"/>
         <source>時間切れ</source>
         <translation>Time Up</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="142"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="160"/>
         <source>反則</source>
         <translation>Foul</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="143"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="161"/>
         <source>千日手</source>
         <translation>Sennichite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="144"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="162"/>
         <source>連続王手の千日手</source>
         <translation>Perpetual Check</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="145"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="163"/>
         <source>入玉宣言</source>
         <translation>Entering King Declaration</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="146"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="164"/>
         <source>手数制限</source>
         <translation>Move Limit</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="148"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="166"/>
         <source>不正行為</source>
         <translation>Cheating</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="166"/>
+        <location filename="../../src/ui/controllers/csagameuicontroller.cpp" line="184"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -5477,42 +5489,42 @@ Discard changes and move?</translation>
 <context>
     <name>EngineOptionRow</name>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="30"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="31"/>
         <source>おすすめで変更</source>
         <translation>Recommended</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="32"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="33"/>
         <source>既定値に戻した</source>
         <translation>Reset to default</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="34"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="35"/>
         <source>手入力で変更</source>
         <translation>Edited</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="101"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="102"/>
         <source>元に戻す</source>
         <translation>Revert</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="103"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="104"/>
         <source>%1 を変更前の値に戻す</source>
         <translation>Revert %1 to its previous value</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="174"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="183"/>
         <source>変更前: %1</source>
         <translation>Before: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="193"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="202"/>
         <source>危険: %1</source>
         <translation>Danger: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="193"/>
+        <location filename="../../src/dialogs/engine/engineoptionrow.cpp" line="202"/>
         <source>注意: %1</source>
         <translation>Caution: %1</translation>
     </message>
@@ -5528,37 +5540,37 @@ Discard changes and move?</translation>
         <translation type="vanished">Engine file does not exist: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="232"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="283"/>
         <source>Failed to start engine: %1</source>
         <translation>Failed to start engine: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="128"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="162"/>
         <source>The process failed to start.</source>
         <translation>The process failed to start.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="132"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="166"/>
         <source>The process crashed.</source>
         <translation>The process crashed.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="136"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="170"/>
         <source>The process timed out.</source>
         <translation>The process timed out.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="140"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="174"/>
         <source>An error occurred while writing data.</source>
         <translation>An error occurred while writing data.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="144"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="178"/>
         <source>An error occurred while reading data.</source>
         <translation>An error occurred while reading data.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="149"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="183"/>
         <source>An unknown error occurred.</source>
         <translation>An unknown error occurred.</translation>
     </message>
@@ -5672,7 +5684,7 @@ Discard changes and move?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineregistrationdialog.ui" line="73"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="419"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="423"/>
         <source>追加…</source>
         <translation>Add…</translation>
     </message>
@@ -5792,7 +5804,7 @@ Discard changes and move?</translation>
         <translation>Registered engines</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="276"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="280"/>
         <source>ファイルの選択</source>
         <translation>Select File</translation>
     </message>
@@ -5801,47 +5813,47 @@ Discard changes and move?</translation>
         <translation type="vanished">The selected file is not an executable engine: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="349"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="353"/>
         <source>実行ファイルの場所をコピーしました。</source>
         <translation>Copied the executable path.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="362"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="366"/>
         <source>%1 の実行ファイルの選択</source>
         <translation>Select the Executable for %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="380"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="384"/>
         <source>%1（内蔵）</source>
         <translation>%1 (Built-in)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="390"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="394"/>
         <source>%1件</source>
         <translation>(%1)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="419"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="423"/>
         <source>登録中...</source>
         <translation>Registering...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="439"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="443"/>
         <source>エンジンの情報を取得しています…</source>
         <translation>Retrieving engine information…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="442"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="446"/>
         <source>内蔵エンジンは登録せずにそのまま対局・検討・解析に使えます。「思考設定を開く…」で強さやスレッド数を変更できます。</source>
         <translation>The built-in engine can be used directly for games, consideration, and analysis without registration. Click &quot;Open Engine Settings…&quot; to change its strength or thread count.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="444"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="448"/>
         <source>実行ファイルをこの画面にドロップしても追加できます。</source>
         <translation>You can also add an engine by dropping its executable here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="454"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="458"/>
         <source>エンジンが登録されていません。
 「追加…」でエンジンの実行ファイルを選ぶか、
 実行ファイルをこの画面にドロップしてください。</source>
@@ -5855,7 +5867,7 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
 Choose Add… and select an engine executable, or drop the executable here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="456"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="460"/>
         <source>左の一覧からエンジンを選んでください。</source>
         <translation>Select an engine from the list on the left.</translation>
     </message>
@@ -5864,7 +5876,7 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
         <translation type="vanished">%1 %2 (Built-in)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="469"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="480"/>
         <source>作者&#x3000;%1</source>
         <translation>Author: %1</translation>
     </message>
@@ -5929,9 +5941,9 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
         <translation type="vanished">An unknown error occurred.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="302"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="317"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="412"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="306"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="321"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="416"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -5956,8 +5968,8 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
         <translation type="vanished">This shogi engine is already registered. Please delete the existing registration first.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="302"/>
-        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="317"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="306"/>
+        <location filename="../../src/dialogs/engine/engineregistrationdialog.cpp" line="321"/>
         <source>将棋エンジンを1つ選択してください。</source>
         <translation>Please select one shogi engine.</translation>
     </message>
@@ -6294,42 +6306,42 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
 <context>
     <name>EngineSettingsChangesBar</name>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="45"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="47"/>
         <source>変更した項目だけ表示</source>
         <translation>Show changed only</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="46"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="48"/>
         <source>すべて元に戻す</source>
         <translation>Revert All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="96"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="98"/>
         <source>%1 の行へ移る</source>
         <translation>Go to %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="122"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="127"/>
         <source>未保存の変更 %1件</source>
         <translation>Unsaved changes: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="123"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="128"/>
         <source>危険 %1</source>
         <translation>Danger %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="124"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="129"/>
         <source>注意 %1</source>
         <translation>Caution %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="139"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="144"/>
         <source>%1: %2 → %3</source>
         <translation>%1: %2 → %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="161"/>
+        <location filename="../../src/dialogs/engine/enginesettingschangesbar.cpp" line="166"/>
         <source>ほか %1件</source>
         <translation>+%1 more</translation>
     </message>
@@ -6353,53 +6365,53 @@ Choose Add… and select an engine executable, or drop the executable here.</tra
         <translation>Select File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="168"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="177"/>
         <source>既定値なし</source>
         <translation>No default</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="168"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="245"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="277"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="177"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="250"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="282"/>
         <source>既定値 %1</source>
         <translation>Default: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="208"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="213"/>
         <source>%1 以上（既定値 %2）</source>
         <translation>%1 or more (default %2)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="209"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="214"/>
         <source>%1〜%2（既定値 %3）</source>
         <translation>%1–%2 (default %3)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="245"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="322"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="323"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="250"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="327"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="328"/>
         <source>オン</source>
         <translation>On</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="245"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="322"/>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="323"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="250"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="327"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="328"/>
         <source>オフ</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="246"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="251"/>
         <source>有効にする</source>
         <translation>Enable</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="324"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="329"/>
         <source>（空）</source>
         <translation>(empty)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="421"/>
+        <location filename="../../src/dialogs/engine/enginesettingsoptionhandler.cpp" line="426"/>
         <source>変更 %1</source>
         <translation>Changed %1</translation>
     </message>
@@ -7657,16 +7669,17 @@ White
 <context>
     <name>JosekiBook</name>
     <message>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="39"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="47"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="63"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="73"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="89"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="37"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="45"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="53"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="69"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="79"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="95"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>Could not open the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="157"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="195"/>
         <source>このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。
 ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。
 
@@ -7677,7 +7690,7 @@ No header line (such as #YANEURAOU-DB2016) was found.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="163"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="201"/>
         <source>定跡ファイルにSFEN行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは「sfen 」で始まる局面行が必要です。
@@ -7690,7 +7703,7 @@ The YaneuraOu book format needs position lines that start with &quot;sfen &quot;
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="169"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="207"/>
         <source>定跡ファイルに有効な指し手行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは指し手行に少なくとも5つのフィールド
@@ -7705,7 +7718,7 @@ In the YaneuraOu book format, a move line needs at least five fields
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="302"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="347"/>
         <source>巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。
 ファイル: %1</source>
         <translation>To open a large book file on the fly, positions (sfen lines) must be sorted in ascending order.
@@ -7726,202 +7739,204 @@ File: %1</translation>
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="63"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="73"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="65"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="75"/>
         <source>このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。
 ファイル: %1</source>
         <translation>This file is not in the YaneuraOu binary book format (YANE-BINBOOK-V1).
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="82"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="84"/>
         <source>未対応のフラグ（0x%1）を含むバイナリ定跡ファイルです。
 ファイル: %2</source>
         <translation>This binary book file contains unsupported flags (0x%1).
 File: %2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="92"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="99"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="94"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="101"/>
         <source>バイナリ定跡ファイルのインデックス領域が破損しています。
 ファイル: %1</source>
         <translation>The index section of the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="448"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="531"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="461"/>
         <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="544"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="610"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="557"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="625"/>
         <source>バイナリ定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>An error occurred while reading the binary book file.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="425"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="549"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="431"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="562"/>
         <source>バイナリ定跡ファイルのインデックスが昇順に並んでいません。
 ファイル: %1</source>
         <translation>The index in the binary book file is not sorted in ascending order.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="434"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="447"/>
         <source>バイナリ定跡ファイルの指し手データの位置が不正です。
 ファイル: %1</source>
         <translation>The move data offset in the binary book file is invalid.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="439"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="452"/>
         <source>バイナリ定跡ファイルの局面データが破損しています。
 ファイル: %1</source>
         <translation>The position data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="453"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="466"/>
         <source>バイナリ定跡ファイルの指し手データが破損しています。
 ファイル: %1</source>
         <translation>The move data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="479"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="492"/>
         <source>バイナリ定跡ファイルに重複する局面が含まれています。
 ファイル: %1</source>
         <translation>The binary book file contains duplicate positions.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="370"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="375"/>
         <source>.ybb 形式に変換できない局面が含まれています。
 局面: %1</source>
         <translation>A position cannot be converted to .ybb format.
 Position: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="316"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="321"/>
         <source>.ybb 形式で表せない指し手が含まれています: %1</source>
         <translation>A move cannot be represented in .ybb format: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="325"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="330"/>
         <source>.ybb 形式では評価値は -32768〜32767 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, scores must be in the range -32768 to 32767 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="331"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="336"/>
         <source>.ybb 形式では探索深さは 0〜65535 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, depths must be in the range 0 to 65535 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="337"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="342"/>
         <source>1局面の指し手数が .ybb 形式の上限（65535手）を超えています。</source>
         <translation>The number of moves in a single position exceeds the .ybb limit (65535).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="405"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="410"/>
         <source>重複する局面が含まれているため .ybb 形式で保存できませんでした。</source>
         <translation>Could not save in .ybb format because duplicate positions are present.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="621"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="624"/>
         <source>ShogiGUI定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>An error occurred while reading the ShogiGUI book file.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="277"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="279"/>
         <source>このファイルはShogiGUI定跡フォーマット(.sbk)ではありません。
 ファイル: %1</source>
         <translation>This file is not in the ShogiGUI book format (.sbk).
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="305"/>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="313"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="308"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="316"/>
         <source>ShogiGUI定跡ファイルのデータが破損しています。
 ファイル: %1</source>
         <translation>The data in the ShogiGUI book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="346"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="349"/>
         <source>ShogiGUI定跡ファイルの遷移先局面IDが不正です。
 ファイル: %1</source>
         <translation>The next position ID in the ShogiGUI book file is invalid.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="369"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="372"/>
         <source>ShogiGUI定跡ファイルの局面データが破損しています。
 ファイル: %1</source>
         <translation>The position data in the ShogiGUI book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="394"/>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="411"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="397"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="414"/>
         <source>ShogiGUI定跡ファイルの指し手データが破損しています。
 ファイル: %1</source>
         <translation>The move data in the ShogiGUI book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="469"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="472"/>
         <source>.sbk 形式に変換できない局面が含まれています。
 局面: %1</source>
         <translation>A position cannot be converted to .sbk format.
 Position: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="439"/>
+        <location filename="../../src/kifu/joseki/shogiguibookcodec.cpp" line="442"/>
         <source>.sbk 形式で表せない指し手が含まれています: %1</source>
         <translation>A move cannot be represented in .sbk format: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="148"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="154"/>
         <source>ファイル読み込み中にエラーが発生しました: %1</source>
         <translation>An error occurred while reading the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="203"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="241"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="210"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="216"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="221"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="259"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>Could not save the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="226"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="244"/>
         <source>ファイル書き込み中にエラーが発生しました: %1</source>
         <translation>An error occurred while writing the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="342"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="345"/>
         <source>このファイルはApery定跡フォーマット(.bin)ではありません（サイズが16バイトの倍数ではありません）。
 ファイル: %1</source>
         <translation>This file is not in the Apery book format (.bin) (size is not a multiple of 16 bytes).
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="353"/>
-        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="380"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="356"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="383"/>
         <source>Apery定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>An error occurred while reading the Apery book file.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="85"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="86"/>
         <source>Apery定跡ファイルのキーが昇順に並んでいません。
 ファイル: %1</source>
         <translation>The keys in the Apery book file are not sorted in ascending order.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="90"/>
+        <location filename="../../src/kifu/joseki/aperybookcodec.cpp" line="91"/>
         <source>このファイルはApery定跡フォーマット(.bin)ではありません（指し手データが不正です）。
 ファイル: %1</source>
         <translation>This file is not in the Apery book format (.bin) (invalid move data).
@@ -8054,7 +8069,7 @@ File: %1</translation>
 <context>
     <name>JosekiBookSession</name>
     <message>
-        <location filename="../../src/kifu/joseki/josekibooksession.cpp" line="395"/>
+        <location filename="../../src/kifu/joseki/josekibooksession.cpp" line="396"/>
         <source>読み取り専用の定跡ファイルは保存できません。</source>
         <translation>Read-only book files cannot be saved.</translation>
     </message>
@@ -8348,117 +8363,117 @@ Select OK to specify the save location.</translation>
 <context>
     <name>JosekiImportDialog</name>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="37"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="38"/>
         <source>複数の棋譜から定跡に登録</source>
         <translation>Register from Multiple Game Records</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="41"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="42"/>
         <source>棋譜ファイルとフォルダ（フォルダはサブフォルダの棋譜も読みます。ここへドロップしても足せます）:</source>
         <translation>Game record files and folders (folders include game records in subfolders; you can also drop them here):</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="49"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="50"/>
         <source>ファイルを追加...</source>
         <translation>Add Files...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="51"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="52"/>
         <source>フォルダを追加...</source>
         <translation>Add Folder...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="53"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="54"/>
         <source>削除</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="56"/>
         <source>すべて削除</source>
         <translation>Remove All</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="65"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="70"/>
         <source> 手目まで</source>
         <translation> moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="71"/>
         <source>登録する手数:</source>
         <translation>Register the first:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="70"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="75"/>
         <source>先手・後手の両方</source>
         <translation>Both Black and White</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="71"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="76"/>
         <source>先手の手だけ</source>
         <translation>Black moves only</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="72"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="77"/>
         <source>後手の手だけ</source>
         <translation>White moves only</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="73"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="78"/>
         <source>勝った側の手だけ</source>
         <translation>Winner moves only</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="74"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="79"/>
         <source>「勝った側の手だけ」は、投了・詰み・時間切れなどで勝敗の付いた棋譜だけを使います</source>
         <translation>&quot;Winner moves only&quot; uses only game records with a result, such as resignation, checkmate or time up</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="75"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="80"/>
         <source>登録する手:</source>
         <translation>Moves to register:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="76"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="81"/>
         <source>変化の手も登録する</source>
         <translation>Also register moves in variations</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="82"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="87"/>
         <source> 局以上</source>
         <translation> or more games</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="83"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="88"/>
         <source>並べた棋譜のうち、この局数以上で指された手だけを登録します</source>
         <translation>Register only moves played in at least this many of the listed game records</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="84"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="89"/>
         <source>最小出現回数:</source>
         <translation>Minimum occurrences:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="85"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="90"/>
         <source>棋譜のコメントを定跡のコメントにする（コメントの無い定跡手だけ）</source>
         <translation>Use game record comments as book comments (only for book moves without a comment)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="90"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="95"/>
         <source>新しい手は予想応手なし・評価値0・深さ0で登録し、出現頻度は指された局数にします。登録済みの手は出現頻度に局数を足します。登録しても定跡ファイルには保存しないので、定跡ウィンドウで保存してください。</source>
         <translation>New moves are registered with no response, score 0 and depth 0, and their frequency is the number of games they were played in. Moves already in the book get that number added to their frequency. Registering does not save the book file, so save it in the Joseki window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="109"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="114"/>
         <source>登録</source>
         <translation>Register</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="111"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="116"/>
         <source>中止</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="183"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="188"/>
         <source>棋譜ファイルを追加</source>
         <translation>Add Game Record Files</translation>
     </message>
@@ -8467,47 +8482,47 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Game Record Files (*.kif *.kifu *.ki2 *.ki2u *.csa *.jkf *.json *.usi *.usen);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="191"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="196"/>
         <source>棋譜のフォルダを追加</source>
         <translation>Add Game Record Folder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="216"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="221"/>
         <source>棋譜を探しています...</source>
         <translation>Looking for game records...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="245"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="250"/>
         <source>棋譜を読んでいます: %1 / %2</source>
         <translation>Reading game records: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="254"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="259"/>
         <source>中止しました（定跡は変えていません）</source>
         <translation>Stopped (the book was not changed)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="220"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="225"/>
         <source>定跡の読み書き中のため、登録できませんでした</source>
         <translation>Could not register because the book is being loaded or saved</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="258"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="263"/>
         <source>棋譜 %1 局から、定跡手を %2 手足し、%3 手の出現頻度を増やしました。</source>
         <translation>From %1 game records, added %2 book moves and increased the frequency of %3.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="260"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="265"/>
         <source>棋譜 %1 局から、定跡手を %2 手足しました。</source>
         <translation>From %1 game records, added %2 book moves.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="261"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="266"/>
         <source>読めなかった棋譜: %1 件</source>
         <translation>Game records that could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="262"/>
+        <location filename="../../src/dialogs/joseki/josekiimportdialog.cpp" line="267"/>
         <source>定跡ウィンドウで保存してください。</source>
         <translation>Save the book in the Joseki window.</translation>
     </message>
@@ -9270,64 +9285,64 @@ YaneuraOu ponders on this move.</translation>
     </message>
     <message>
         <location filename="../../src/models/josekitablemodel.cpp" line="134"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="162"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
         <source>着手</source>
         <translation>Play</translation>
     </message>
     <message>
         <location filename="../../src/models/josekitablemodel.cpp" line="141"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="165"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
         <source>編集</source>
         <translation>Edit</translation>
     </message>
     <message>
         <location filename="../../src/models/josekitablemodel.cpp" line="142"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="171"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="158"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="163"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>Share of the total frequency of the book moves in this position</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="161"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
         <source>No.</source>
         <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="163"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
         <source>定跡手</source>
         <translation>Book Move</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="164"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
         <source>予想応手</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="172"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="173"/>
         <source>深さ</source>
         <translation>Depth</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="174"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="175"/>
         <source>比率</source>
         <translation>Share</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="171"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="176"/>
         <source>コメント</source>
         <translation>Comment</translation>
     </message>
@@ -9383,47 +9398,47 @@ YaneuraOu ponders on this move.</translation>
 <context>
     <name>JosekiTreeView</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="238"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="239"/>
         <source>起点局面（%1手目）</source>
         <translation>Root Position (Move %1)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="242"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="243"/>
         <source>%1手目 %2</source>
         <translation>Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="244"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="245"/>
         <source>予想応手: %1</source>
         <translation>Response: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="249"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="250"/>
         <source>評価値: %1 / 深さ: %2</source>
         <translation>Score: %1 / Depth: %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="254"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="255"/>
         <source>出現頻度: %1</source>
         <translation>Frequency: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="269"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="270"/>
         <source>⇄ 合流: %1手目 %2 の局面と同一</source>
         <translation>⇄ Transposition: same position as Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="272"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="273"/>
         <source>起点局面</source>
         <translation>Root Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="276"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="277"/>
         <source>↻ 先祖の同一局面へ循環するため展開停止</source>
         <translation>↻ Cycle detected (returns to ancestor position); expansion stopped</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="278"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="279"/>
         <source>▸ ダブルクリックでここからさらに展開</source>
         <translation>▸ Double-click to expand further from here</translation>
     </message>
@@ -9501,211 +9516,211 @@ Click to show all.</translation>
 <context>
     <name>JosekiTreeWindow</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="100"/>
         <source>構築中...</source>
         <translation>Building...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="116"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="117"/>
         <source>現在局面から</source>
         <translation>From current position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="117"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="118"/>
         <source>開始局面から</source>
         <translation>From starting position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="119"/>
         <source>定跡ツリーの起点にする局面を選びます</source>
         <translation>Choose the root position for the joseki tree</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="121"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="340"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="341"/>
         <source>起点固定</source>
         <translation>Pin Root</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="121"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="343"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="344"/>
         <source>現在の起点局面を固定し、棋譜を動かしても起点を変えない</source>
         <translation>Pin the current root position so navigating the record does not move it</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="139"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="140"/>
         <source>起点局面から何手先まで自動で展開するか</source>
         <translation>How many plies ahead to auto-expand from the root position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="140"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="141"/>
         <source>深さ:</source>
         <translation>Depth:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="145"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="146"/>
         <source>1つの局面から展開する定跡手の最大数</source>
         <translation>Maximum joseki moves to expand per position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="146"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="147"/>
         <source>分岐:</source>
         <translation>Moves:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="154"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="155"/>
         <source>出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）</source>
         <translation>Omit moves whose share is below this percentage (ignored when frequencies are absent)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="155"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="156"/>
         <source>比率:</source>
         <translation>Min share:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="160"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="161"/>
         <source>なし</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="162"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="163"/>
         <source>出現頻度がこの値未満の手を省略します（0で制限なし）</source>
         <translation>Omit moves with frequency below this value (0 for no limit)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="163"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="164"/>
         <source>頻度:</source>
         <translation>Freq:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="169"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="170"/>
         <source>同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）</source>
         <translation>Maximum number of nodes shown at once (safety limit for large joseki books)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="170"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="171"/>
         <source>上限:</source>
         <translation>Limit:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="174"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="175"/>
         <source>ファイル順</source>
         <translation>Book order</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="175"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="176"/>
         <source>出現頻度順</source>
         <translation>By frequency</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="176"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="177"/>
         <source>評価値順</source>
         <translation>By score</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="177"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="178"/>
         <source>各局面の定跡手の優先順</source>
         <translation>Ordering of joseki moves at each position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="178"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="179"/>
         <source>順:</source>
         <translation>Order:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="192"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="193"/>
         <source>1行（コンパクト）</source>
         <translation>1 line (compact)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="193"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="194"/>
         <source>比率・評価値</source>
         <translation>Share &amp; Score</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="194"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="195"/>
         <source>評価値・深さ</source>
         <translation>Score &amp; Depth</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="195"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="196"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="197"/>
         <source>各ノードの2行目に表示する情報</source>
         <translation>Information shown on the second line of each node</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="197"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="198"/>
         <source>表示:</source>
         <translation>Detail:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="201"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="202"/>
         <source>指し手・コメント検索</source>
         <translation>Search moves / comments</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="216"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
         <source>盤面</source>
         <translation>Board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="216"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
         <source>選択中ノードのミニ盤面プレビューを表示/非表示</source>
         <translation>Show or hide the mini board preview for the selected node</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="221"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
         <source>展開リセット</source>
         <translation>Reset Expansion</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="221"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
         <source>個別に追加展開・全表示した枝を初期状態に戻す</source>
         <translation>Reset individually expanded branches and shown-all nodes</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="246"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="247"/>
         <source>局面プレビュー</source>
         <translation>Position Preview</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="250"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
         <source>反転</source>
         <translation>Flip</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="250"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
         <source>プレビュー盤面を回転する</source>
         <translation>Flip the preview board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="255"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="421"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="422"/>
         <source>この局面へ移動</source>
         <translation>Go to Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="255"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
         <source>選択中の局面へ移動する</source>
         <translation>Jump to the selected position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="340"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="341"/>
         <source>固定中</source>
         <translation>Pinned</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="342"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="343"/>
         <source>固定中の起点: %1（クリックで解除）</source>
         <translation>Pinned root: %1 (click to unpin)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="411"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="493"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="412"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="494"/>
         <source>%1件</source>
         <translation>%1</translation>
     </message>
@@ -9720,7 +9735,7 @@ Click to show all.</translation>
     <message>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="36"/>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="37"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="292"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="297"/>
         <source>%1手目 %2</source>
         <translation>Move %1 %2</translation>
     </message>
@@ -9752,8 +9767,8 @@ Click to show all.</translation>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="257"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="284"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="262"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="289"/>
         <source>局面プレビュー</source>
         <translation>Position Preview</translation>
     </message>
@@ -9761,8 +9776,8 @@ Click to show all.</translation>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="139"/>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="144"/>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="154"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="257"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="284"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="262"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="289"/>
         <source>この局面へ移動</source>
         <translation>Go to Position</translation>
     </message>
@@ -9829,7 +9844,7 @@ Open a joseki file (.db / .ybb / .sbk / .bin) from the Joseki window.</translati
         <translation>%1 ms</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="291"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="296"/>
         <source>起点局面（%1手目）</source>
         <translation>Root Position (Move %1)</translation>
     </message>
@@ -9896,77 +9911,77 @@ Open a joseki file (.db / .ybb / .sbk / .bin) from the Joseki window.</translati
         <translation>Expand Joseki Tree to Record</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="365"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="370"/>
         <source>ここからさらに展開（+%1手）</source>
         <translation>Expand further from here (+%1 plies)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="369"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="374"/>
         <source>省略された %1 手をすべて表示</source>
         <translation>Show all %1 omitted moves</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="372"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="377"/>
         <source>合流先の局面へジャンプ</source>
         <translation>Jump to transposition target</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="373"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="378"/>
         <source>合流先をこの枝にも展開</source>
         <translation>Expand transposition on this branch too</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="375"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="380"/>
         <source>この局面を起点に固定</source>
         <translation>Pin this position as root</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="380"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="385"/>
         <source>この手順を棋譜に展開</source>
         <translation>Expand this line to game record</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="382"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="387"/>
         <source>この配下の表示中手順を棋譜に展開</source>
         <translation>Expand visible subtree to game record</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="384"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="389"/>
         <source>この局面のSFENをコピー</source>
         <translation>Copy SFEN of this position</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="385"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="390"/>
         <source>起点からの手順をコピー</source>
         <translation>Copy moves from root</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="389"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="394"/>
         <source>この局面に定跡手を追加...</source>
         <translation>Add joseki move to this position...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="391"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="396"/>
         <source>この定跡手を編集...</source>
         <translation>Edit this joseki move...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="392"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="397"/>
         <source>この定跡手を削除</source>
         <translation>Delete this joseki move</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="394"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="399"/>
         <source>この手を先頭へ移動</source>
         <translation>Move to top</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="395"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="400"/>
         <source>親局面を出現頻度順に並べる</source>
         <translation>Sort parent moves by frequency</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="396"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="401"/>
         <source>親局面を評価値順に並べる</source>
         <translation>Sort parent moves by score</translation>
     </message>
@@ -12117,33 +12132,33 @@ after the move</translation>
         <translation>Game record saved: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="290"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="299"/>
         <source>棋譜を上書き保存しました: %1</source>
         <translation>Game record overwritten: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="298"/>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="340"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="307"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="349"/>
         <source>棋譜の自動保存先を作成できません: %1</source>
         <translation>Cannot create the folder for automatic saving: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="309"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="318"/>
         <source>棋譜データが空のため自動保存をスキップしました</source>
         <translation>Autosave skipped because the game record is empty</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="346"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="355"/>
         <source>棋譜を自動保存しました: %1</source>
         <translation>Record saved automatically: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="353"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="362"/>
         <source>棋譜の自動保存</source>
         <translation>Automatic record saving</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="354"/>
+        <location filename="../../src/ui/controllers/kifufilecontroller.cpp" line="363"/>
         <source>棋譜の自動保存に失敗しました: %1</source>
         <translation>Automatic saving of the record failed: %1</translation>
     </message>
@@ -13103,32 +13118,35 @@ Do you want to continue?</translation>
 <context>
     <name>KifuSaveFile</name>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="72"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="76"/>
         <source>次の文字はShift_JISで保存できません：%1。UTF-8の形式（.kifu・.ki2u）で保存してください。</source>
         <translation>The following characters cannot be saved in Shift_JIS: %1. Save in a UTF-8 format (.kifu or .ki2u) instead.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="80"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="99"/>
         <source>Failed to create directory: %1</source>
         <translation>Failed to create directory: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="86"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="83"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="88"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="94"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="105"/>
         <source>Could not open the file for writing: %1</source>
         <translation>Could not open the file for writing: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="90"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="109"/>
         <source>Failed to write data to file.</source>
         <translation>Failed to write data to file.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="94"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="113"/>
         <source>Failed to close file: %1</source>
         <translation>Failed to close file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="113"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="132"/>
         <source>File path is empty.</source>
         <translation>File path is empty.</translation>
     </message>
@@ -16264,8 +16282,8 @@ Are you sure you want to declare?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2p/p2phistorypanel.cpp" line="156"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="290"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="296"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="295"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="301"/>
         <source>記録を削除</source>
         <translation>Delete Record</translation>
     </message>
@@ -16296,83 +16314,84 @@ Are you sure you want to declare?</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="185"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="248"/>
         <source>検証に失敗</source>
         <translation>Verification failed</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="192"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="194"/>
         <source>読めません</source>
         <translation>Unreadable</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="196"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="198"/>
         <source>終わり方: %1</source>
         <translation>How it ended: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="218"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="256"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="220"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="261"/>
         <source>検証</source>
         <translation>Verify</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="219"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="221"/>
         <source>証跡ファイルを読めません。</source>
         <translation>Cannot read the evidence file.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="223"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="225"/>
         <source>はい</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="224"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="241"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="226"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="245"/>
         <source>いいえ</source>
         <translation>No</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="227"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="229"/>
         <source>対局ID: %1</source>
         <translation>Game ID: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="228"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="230"/>
         <source>先手のプレイヤーID: %1</source>
         <translation>Black&apos;s player ID: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="230"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="232"/>
         <source>後手のプレイヤーID: %1</source>
         <translation>White&apos;s player ID: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="232"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="234"/>
         <source>対局者（双方の申告）: %1</source>
         <translation>Players (as declared by both): %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="234"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="236"/>
         <source>プレイヤー鍵による確定が正しい: %1</source>
         <translation>Confirmations with player keys are valid: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="249"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="254"/>
         <source>確定した結果が、棋譜から決まる結果と食い違っています。</source>
         <translation>The confirmed result conflicts with the result determined by the moves.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="255"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="260"/>
         <source>実際の思考時間・実際にだれが指したか・対局の日時は、この記録からは確かめられません。</source>
         <translation>Actual thinking time, who actually played the moves, and when the game was played cannot be verified from this record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="266"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="271"/>
         <source>証跡には、あなたと相手のプレイヤーIDと、対局を始めたおおよその日時が入っています。証跡を人に渡すと、それがその人に伝わります。書き出しますか？</source>
         <translation>The evidence contains your and your opponent&apos;s player IDs and the approximate date and time the game started. Anyone you give it to will learn them. Export it?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="277"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="282"/>
         <source>ShogiBoardQ の証跡 (*.sbqmatch)</source>
         <translation>ShogiBoardQ evidence (*.sbqmatch)</translation>
     </message>
@@ -16381,27 +16400,27 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">Signatures match: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="236"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="240"/>
         <source>棋譜がルールに適合: %1</source>
         <translation>Moves follow the rules: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="237"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="241"/>
         <source>自己申告時間の計算が一致: %1</source>
         <translation>Self-reported time arithmetic matches: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="239"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="243"/>
         <source>結果が棋譜から決まる: %1</source>
         <translation>Result determined by the moves: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="242"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="246"/>
         <source>記録の区分: %1</source>
         <translation>Record status: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="245"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="250"/>
         <source>結果の識別子: %1</source>
         <translation>Result digest: %1</translation>
     </message>
@@ -16410,7 +16429,7 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">The signed result conflicts with the result determined by the moves.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="252"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="257"/>
         <source>問題: %1</source>
         <translation>Problem: %1</translation>
     </message>
@@ -16419,9 +16438,9 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">Actual thinking time, whether humans played, and when the game was played cannot be verified from this record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="265"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="275"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="281"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="280"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="286"/>
         <source>証跡を書き出す</source>
         <translation>Export Evidence</translation>
     </message>
@@ -16430,7 +16449,7 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">The evidence contains your and your opponent&apos;s player IDs. Anyone you give it to will learn both IDs. Export it?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="275"/>
         <source>書き出す</source>
         <translation>Export</translation>
     </message>
@@ -16439,22 +16458,22 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">ShogiBoardQ-P2P evidence (*.sbqmatch)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="282"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="287"/>
         <source>書き出せませんでした。</source>
         <translation>Could not export.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="291"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="296"/>
         <source>この対局の証跡と記録を削除しますか？ 削除した記録は戻せません。</source>
         <translation>Delete the evidence and record of this game? Deleted records cannot be restored.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="292"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="297"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="297"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="302"/>
         <source>削除できないファイルがありました。</source>
         <translation>Some files could not be deleted.</translation>
     </message>
@@ -16671,42 +16690,42 @@ Are you sure you want to declare?</translation>
         <translation>Load</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="123"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="136"/>
         <source>暗号化しないファイルは、自分だけが使うPC向けです。このファイルを読める人や写しを持ち出した人は、あなたのプレイヤーIDを名乗って対局できます。知られたかもしれないときは、「設定」タブで鍵を作り直せます。</source>
         <translation>An unencrypted file is for a PC that only you use. Anyone who can read this file or take a copy of it can play under your player ID. If the key may have become known, you can recreate it on the Settings tab.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="157"/>
         <source>鍵を作っています…</source>
         <translation>Creating the key…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="157"/>
         <source>鍵を読み込んでいます…</source>
         <translation>Loading the key…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="184"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="198"/>
         <source>OSの鍵の保管庫を使えませんでした。パスフレーズで暗号化したファイルを選んでください。</source>
         <translation>The OS keychain is not available. Choose the passphrase-encrypted file.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="186"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="200"/>
         <source>パスフレーズが違うか、鍵のファイルが書き換えられています。</source>
         <translation>The passphrase is wrong, or the key file has been modified.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="188"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="202"/>
         <source>鍵のファイルを読めません。プレイヤー鍵を作り直してください。</source>
         <translation>Cannot read the key file. Recreate the player key.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="204"/>
         <source>鍵のファイルを保存できませんでした。</source>
         <translation>Could not save the key file.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="192"/>
+        <location filename="../../src/dialogs/p2p/p2pidentitydialog.cpp" line="206"/>
         <source>暗号の処理に失敗しました。</source>
         <translation>Cryptographic processing failed.</translation>
     </message>
@@ -16714,233 +16733,233 @@ Are you sure you want to declare?</translation>
 <context>
     <name>P2pInvitePanel</name>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="66"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="67"/>
         <source>あなたと対局の条件</source>
         <translation>You and the game conditions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="78"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="79"/>
         <source>32文字まで（英数字・かな・漢字など）</source>
         <translation>Up to 32 characters (letters, digits, kana, kanji, etc.)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="79"/>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="255"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="80"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="261"/>
         <source>表示名</source>
         <translation>Display name</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="84"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="85"/>
         <source>対局者</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="85"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="86"/>
         <source>エンジン設定</source>
         <translation>Engine Settings</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="96"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="97"/>
         <source> 分</source>
         <translation> min</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="97"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="98"/>
         <source>持ち時間</source>
         <translation>Time control</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="102"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="103"/>
         <source> 秒</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="103"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="104"/>
         <source>秒読み</source>
         <translation>Byoyomi</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="107"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="108"/>
         <source>指定なし（双方の乱数で決める）</source>
         <translation>No preference (decided by random numbers from both)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="108"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="109"/>
         <source>先手希望</source>
         <translation>Prefer Black</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="109"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="110"/>
         <source>後手希望</source>
         <translation>Prefer White</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="110"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="111"/>
         <source>先後</source>
         <translation>Side</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="114"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="115"/>
         <source>エンジンを選ぶと、あなたの手はエンジンが指し、そのことが相手に伝わり、対局記録（証跡）にも残ります。</source>
         <translation>If you choose an engine, it plays your moves; your opponent is told, and it is kept in the game record (evidence).</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="117"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="118"/>
         <source>人間</source>
         <translation>Human</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="125"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="126"/>
         <source>招待する</source>
         <translation>Invite</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="127"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="128"/>
         <source>上の条件で招待を作り、相手に伝えます。</source>
         <translation>Create an invitation with the conditions above and give it to your opponent.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="128"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="129"/>
         <source>招待を作る</source>
         <translation>Create Invitation</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="141"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="142"/>
         <source>合言葉（口頭でも伝えられます）</source>
         <translation>Passcode (you can read it out)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="151"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="152"/>
         <source>合言葉をコピー</source>
         <translation>Copy Passcode</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="164"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="167"/>
         <source>招待文字列（メッセージなどで送る長い形）</source>
         <translation>Invitation string (the long form, to send in a message)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="172"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="176"/>
         <source>招待文字列をコピー</source>
         <translation>Copy Invitation String</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="188"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="193"/>
         <source>招待を受ける</source>
         <translation>Accept an invitation</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="190"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="195"/>
         <source>受け取った合言葉を入力するか、招待文字列を貼り付けてください。</source>
         <translation>Type the passcode you received, or paste the invitation string.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="195"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="201"/>
         <source>確かめる</source>
         <translation>Check</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="203"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="209"/>
         <source>上の私設アドレス（同じLANの相手）へ接続してよい</source>
         <translation>Allow connecting to the private addresses above (opponent on the same LAN)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="207"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="213"/>
         <source>接続する</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="214"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="220"/>
         <source>接続しただけでは対局は始まりません。条件確認画面で相手のプレイヤーIDを確かめてから開始します。</source>
         <translation>Connecting does not start a game; you start after checking the opponent&apos;s player ID on the confirmation screen.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="246"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="252"/>
         <source>表示名は1〜32文字で、前後に空白を置かず、英数字・記号・かな・漢字・全角英数だけを使ってください。</source>
         <translation>Use 1 to 32 characters with no leading or trailing spaces, and only letters, digits, symbols, kana, kanji and full-width alphanumerics.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="249"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="255"/>
         <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。表示名は%1人目用に別に保存するので、1人目の表示名は入っていません。</source>
         <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab. The display name is saved separately for player %1, so player 1&apos;s display name is not filled in.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="253"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="259"/>
         <source>「招待」タブの「表示名」に、相手に見える名前を入れてください。</source>
         <translation>Enter the name your opponent will see in &quot;Display name&quot; on the &quot;Invitation&quot; tab.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="318"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="324"/>
         <source>・相手だけに伝え、公開の場所には貼らないでください。</source>
         <translation>- Give it only to your opponent; do not post it in public.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="319"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="325"/>
         <source>・10分で使えなくなります。合言葉と招待文字列のどちらかで、1回だけ使えます。</source>
         <translation>- It expires after 10 minutes and can be used once, with either the passcode or the invitation string.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="320"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="326"/>
         <source>・%1</source>
         <translation>- %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="368"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="374"/>
         <source>この招待には合言葉が付きません（登録した協力ノードが、合言葉に対応していません）。下の招待文字列を、メッセージなどで相手に渡してください。</source>
         <translation>This invitation has no passcode (the registered cooperating node does not support passcodes). Send the invitation string below to your opponent, for example in a message.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="370"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="376"/>
         <source>この招待には合言葉が付きません。下の招待文字列を、メッセージなどで相手に渡してください。</source>
         <translation>This invitation has no passcode. Send the invitation string below to your opponent, for example in a message.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="377"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="383"/>
         <source>期限: %1（到達候補 %2 件）</source>
         <translation>Expires: %1 (%2 addresses)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="378"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="384"/>
         <source>この招待文字列には接続先が入っていないので、相手は接続できません。ウィンドウの上の「招待の経路」を確かめてください。</source>
         <translation>This invitation contains no address, so your opponent cannot connect. Check &quot;Invitation route&quot; at the top of the window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="425"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="431"/>
         <source>確かめています…</source>
         <translation>Checking…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="438"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="444"/>
         <source>合言葉を読みました（同じLANの相手の招待）。</source>
         <translation>Passcode read (an invitation from an opponent on the same LAN).</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="441"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="447"/>
         <source>合言葉の招待を、協力ノードから受け取りました。</source>
         <translation>Received the invitation for this passcode from the cooperating node.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="442"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="448"/>
         <source>招待した相手のPeerId: %1…</source>
         <translation>Inviter&apos;s PeerId: %1…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="443"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="449"/>
         <source>期限: %1</source>
         <translation>Expires: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="445"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="451"/>
         <source>到達候補: %1 件（使える候補 %2 件）</source>
         <translation>Addresses: %1 (%2 usable)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="447"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="453"/>
         <source>私設アドレス（同じLANの相手）:</source>
         <translation>Private addresses (opponent on the same LAN):</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="480"/>
+        <location filename="../../src/dialogs/p2p/p2pinvitepanel.cpp" line="486"/>
         <source>接続しています…</source>
         <translation>Connecting…</translation>
     </message>
@@ -17020,15 +17039,15 @@ Are you sure you want to declare?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2p/p2ppeerspanel.cpp" line="98"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="322"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="327"/>
         <source>確認済み</source>
         <translation>Verified</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2p/p2ppeerspanel.cpp" line="97"/>
         <location filename="../../src/dialogs/p2p/p2ppeerspanel.cpp" line="177"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="321"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="380"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="326"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="385"/>
         <source>友だち</source>
         <translation>Friend</translation>
     </message>
@@ -17065,7 +17084,7 @@ Are you sure you want to declare?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/p2p/p2ppeerspanel.cpp" line="163"/>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="389"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="394"/>
         <source>記録を削除</source>
         <translation>Delete Record</translation>
     </message>
@@ -17075,12 +17094,12 @@ Are you sure you want to declare?</translation>
         <translation>Tell friends when I am online</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="320"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="325"/>
         <source>オンライン</source>
         <translation>Online</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="323"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="328"/>
         <source>ブロック中</source>
         <translation>Blocked</translation>
     </message>
@@ -17128,27 +17147,27 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">To see whether friends are online and to ask them for a game, enter a cooperating node that supports passcodes in &quot;Bootstrap nodes&quot; in Settings and connect.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="381"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="386"/>
         <source>友だちにできるのは %1 人までです。</source>
         <translation>You can have up to %1 friends.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="343"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="348"/>
         <source>名前を付ける</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="344"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="349"/>
         <source>この相手に手元で付ける名前（相手と棋譜には出ません）</source>
         <translation>A local name for this opponent (not shown to the opponent or in game records)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="355"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="360"/>
         <source>確認コード</source>
         <translation>Verification Code</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="356"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="361"/>
         <source>相手と別の経路（電話や対面など）で、次の数字を見比べてください。一致したら「確認済みにする」を押してください。
 
 %1</source>
@@ -17157,12 +17176,12 @@ Are you sure you want to declare?</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="390"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="395"/>
         <source>この相手の記録（名前・確認済み・ブロック・対局数）を削除しますか？</source>
         <translation>Delete this opponent&apos;s record (name, verified, block, game count)?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="391"/>
+        <location filename="../../src/ui/controllers/p2precordscontroller.cpp" line="396"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
@@ -19082,22 +19101,22 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PositionCollectionFile</name>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="167"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="180"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>Could not open the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="170"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="183"/>
         <source>通常のファイルではありません: %1</source>
         <translation>Not a regular file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="173"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="186"/>
         <source>ファイルが大きすぎます（%1 MB まで）: %2</source>
         <translation>The file is too large (up to %1 MB): %2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="183"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="196"/>
         <source>局面集 (*.txt *.sfen *.usi);;すべてのファイル (*)</source>
         <translation>Position collections (*.txt *.sfen *.usi);;All files (*)</translation>
     </message>
@@ -21613,45 +21632,45 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeGeneratorRunner</name>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="157"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="161"/>
         <source>途中保存から再開するにはチェックポイントファイルを指定してください。</source>
         <translation>Please specify a checkpoint file to resume from.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="170"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="174"/>
         <source>種局面ファイルを開けませんでした: %1</source>
         <translation>Failed to open seed position file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="196"/>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="248"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="200"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="252"/>
         <source>除外ファイルを開けませんでした: %1</source>
         <translation>Could not open exclude file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="215"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="219"/>
         <source>手順接合モードでは種問題集ファイル（SFEN moves ... 形式）を指定してください。</source>
         <translation>Please specify a seed collection file (SFEN moves ... format) for Line Splicing mode.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="225"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="229"/>
         <source>種問題集ファイルを開けませんでした: %1</source>
         <translation>Failed to open seed collection file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="226"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="230"/>
         <source>種問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
         <translation>No tsume problems with solution lines (SFEN moves ...) were found in the seed collection file.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="183"/>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="235"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="187"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="239"/>
         <source>ドナー問題集ファイルを開けませんでした: %1</source>
         <translation>Failed to open donor collection file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="184"/>
-        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="236"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="188"/>
+        <location filename="../../src/tsume/gen/tsumegeneratorrunner.cpp" line="240"/>
         <source>ドナー問題集ファイルに手順付きの詰将棋（SFEN moves ...）が見つかりませんでした。</source>
         <translation>No tsume problems with solution lines (SFEN moves ...) were found in the donor collection file.</translation>
     </message>
@@ -21734,34 +21753,34 @@ This cannot be undone. Reset history?</translation>
     <name>TsumeMateEngine</name>
     <message>
         <location filename="../../src/tsume/gen/tsumeretrogradegenerator.cpp" line="507"/>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="506"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="567"/>
         <source>最短手数を確認できるKomoringHeightsを選択してください。</source>
         <translation>Select a KomoringHeights version that can verify the shortest mate length.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="446"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="507"/>
         <source>詰みを調べる局面を読めません。</source>
         <translation>Cannot read the position to check for mate.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="486"/>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="498"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="547"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="559"/>
         <source>エンジンが判定を完了できませんでした。時間を増やして再判定できます。</source>
         <translation>The engine could not complete the search. Increase the time and retry.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="525"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="586"/>
         <source>判定エンジンを実行できません: %1</source>
         <translation>Could not run the mate solver: %1</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="458"/>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="529"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="519"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="590"/>
         <source>判定エンジンが終了しました。実行ファイルを確認してください。</source>
         <translation>The mate solver exited. Check its executable file.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="516"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="577"/>
         <source>制限時間内に判定が完了しませんでした。不詰とは判定していません。</source>
         <translation>The search did not finish within the time limit. This does not mean there is no mate.</translation>
     </message>
@@ -22568,12 +22587,12 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">The built-in solver reached its time or %1-ply limit. You can retry with KomoringHeights.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="549"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="610"/>
         <source>内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。</source>
         <translation>The built-in solver reached its time or search limit. Increase the search time, or retry with KomoringHeights.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="581"/>
+        <location filename="../../src/tsume/play/tsumeanalysisservice.cpp" line="642"/>
         <source>エンジンが返した手順を合法な詰み手順として確認できませんでした。</source>
         <translation>The engine response could not be verified as a legal mating line.</translation>
     </message>
@@ -24148,12 +24167,12 @@ Check the settings and press Start.</translation>
         <translation>Hiroshi Nakada</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="41"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="42"/>
         <source>ビルド日時: %1 %2</source>
         <translation>Build: %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="43"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="44"/>
         <source>Qt %1 を使用（ビルド時: %2）
 Copyright © The Qt Company Ltd. and other contributors.
 Qt Charts: GPLv3 / その他の Qt: LGPLv3・GPL</source>
@@ -24162,53 +24181,53 @@ Copyright © The Qt Company Ltd. and other contributors.
 Qt Charts: GPLv3 / Other Qt modules: LGPLv3 / GPL</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="56"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="57"/>
         <source>ライセンス・著作権表示</source>
         <translation>Licenses and copyright notices</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="57"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="58"/>
         <source>GNU GPL v3</source>
         <translation>GNU GPL v3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="58"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="59"/>
         <source>GNU LGPL v3</source>
         <translation>GNU LGPL v3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="59"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="60"/>
         <source>ソースコードの入手方法</source>
         <translation>Obtaining source code</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="63"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="64"/>
         <source>Qt 内の第三者ライセンス一覧</source>
         <translation>Third-party licenses in Qt</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="67"/>
         <source>同梱ライブラリのライセンス一覧</source>
         <translation>Bundled library licenses</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="71"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="72"/>
         <source>P2P対局のライブラリのライセンス一覧</source>
         <translation>Licenses of the libraries for P2P games</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="73"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="74"/>
         <source>ライセンス文書</source>
         <translation>License document</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="55"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="56"/>
         <source>NOTICE.md</source>
         <extracomment>Bundled document filename. Use the translated NOTICE_&lt;language&gt;.md file.</extracomment>
         <translation>NOTICE_en.md</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="100"/>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="102"/>
         <source>SOURCE_CODE.md</source>
         <extracomment>Bundled document filename. Use the translated SOURCE_CODE_&lt;language&gt;.md file.</extracomment>
         <translation>SOURCE_CODE_en.md</translation>

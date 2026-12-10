@@ -1000,6 +1000,32 @@ private slots:
         bytes[bytes.size() - 1] = static_cast<char>(bytes.at(bytes.size() - 1) ^ 1);
         QVERIFY(!EvidenceVerifier::verify(bytes).isValid());
         QVERIFY(!EvidenceVerifier::verify(QByteArray(Evidence::kMaxBytes + 1, '\0')).formatValid);
+
+        // M16: 未知ネットワークは category も Unconfirmed に留まり有効区分へ分類されない
+        {
+            Evidence unknownNet = base;
+            unknownNet.agreement.networkId = networkId("sbq-unknown-9");
+            unknownNet.blackStartSignature = black.playerKey.sign(unknownNet.agreement.toCbor());
+            unknownNet.whiteStartSignature = white.playerKey.sign(unknownNet.agreement.toCbor());
+            unknownNet.states = P2pTest::playMoves(unknownNet.gameId(), TimeControlTerms{},
+                                                   {QStringLiteral("7g7f"), QStringLiteral("3c3d")}, black, white);
+            const EvidenceReport unknownRep = EvidenceVerifier::verify(unknownNet.encode());
+            QVERIFY(!unknownRep.isValid());
+            QCOMPARE(unknownRep.category, EvidenceReport::Category::Unconfirmed);
+        }
+
+        // M16: 棋譜終局（千日手）であっても結果署名が改ざんされていれば Unconfirmed になる
+        {
+            Evidence drawTampered = P2pTest::makeEvidence(black, white, TimeControlTerms{}, P2pTest::repetitionMoves());
+            drawTampered.result = P2pTest::resultFor(drawTampered, Outcome::Draw, Cause::Repetition);
+            drawTampered.blackResultSignature = black.playerKey.sign(drawTampered.result->toCbor());
+            drawTampered.whiteResultSignature = white.playerKey.sign(drawTampered.result->toCbor());
+            drawTampered.whiteResultSignature[0] = static_cast<char>(drawTampered.whiteResultSignature.at(0) ^ 1);
+            const EvidenceReport tamperedRep = EvidenceVerifier::verify(drawTampered.encode());
+            QVERIFY(!tamperedRep.signaturesValid);
+            QVERIFY(!tamperedRep.isValid());
+            QCOMPARE(tamperedRep.category, EvidenceReport::Category::Unconfirmed);
+        }
     }
 
     /// shogiboardq-cli verify-match の結果（ファイルから）

@@ -3,6 +3,8 @@
 
 #include "tsumereplybatchevaluator.h"
 
+#include <QPointer>
+
 #include <algorithm>
 #include <limits>
 
@@ -47,6 +49,7 @@ void TsumeReplyBatchEvaluator::setPriority(TsumeAnalysisService::Priority priori
 void TsumeReplyBatchEvaluator::start(const QList<Item>& items, int budgetMs, BudgetMode mode, bool requireLine)
 {
     stop();
+    ++m_generation;
     m_items = items;
     m_index = 0;
     m_budgetMs = budgetMs;
@@ -64,6 +67,7 @@ void TsumeReplyBatchEvaluator::start(const QList<Item>& items, int budgetMs, Bud
 
 void TsumeReplyBatchEvaluator::stop()
 {
+    ++m_generation;
     m_nextTimer.stop();
     m_running = false;
     m_currentQueryMs = 0;
@@ -101,12 +105,14 @@ void TsumeReplyBatchEvaluator::dispatchNext()
 void TsumeReplyBatchEvaluator::onEvaluationFinished(const TsumeEvaluation& result)
 {
     if (!m_running || m_index >= m_items.size()) return;
+    const QPointer<TsumeReplyBatchEvaluator> guard(this);
+    const quint64 generation = m_generation;
     const int idx = m_index++;
     const Item item = m_items.at(idx);
     const int triedMs = m_currentQueryMs;
     m_currentQueryMs = 0;
     emit itemEvaluated(idx, item, result, triedMs);
-    if (!m_running) return;
+    if (!guard || m_generation != generation || !m_running) return;
     if (m_index >= m_items.size()) {
         m_running = false;
         emit finished(false);

@@ -26,6 +26,7 @@ constexpr std::uint32_t kWireVarint = 0u;
 constexpr std::uint32_t kWireFixed64 = 1u;
 constexpr std::uint32_t kWireLengthDelimited = 2u;
 constexpr std::uint32_t kWireFixed32 = 5u;
+constexpr qsizetype kMaxSbkPositionSfenBytes = 512;
 
 QString translated(const char *source)
 {
@@ -235,6 +236,7 @@ bool parseState(ProtobufWire::Reader &reader, RawState &out, qint64 &totalMoves,
             if (wire != kWireLengthDelimited) return false;
             ProtobufWire::Reader sub;
             if (!reader.readLengthDelimited(sub)) return false;
+            if (sub.size > kMaxSbkPositionSfenBytes) return false;
             out.positionUtf8 = QByteArray(reinterpret_cast<const char *>(sub.data), sub.size);
             break;
         }
@@ -279,8 +281,9 @@ bool parseRootStates(const QByteArray &rawData, const QString &filePath, const C
         return false;
     };
 
+    std::uint64_t fieldCounter = 0;
     while (!root.atEnd()) {
-        if ((states.size() & 0x3FFu) == 0u && isCanceled(cancel)) {
+        if ((++fieldCounter & 0x3FFu) == 0u && isCanceled(cancel)) {
             canceled = true;
             return false;
         }

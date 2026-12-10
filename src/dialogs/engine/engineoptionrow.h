@@ -57,6 +57,9 @@ public:
     /// 行の下の注意・危険（Ok か空の文で消す）。表示が変わったら true
     bool setWarning(ResourceSeverity severity, const QString& message);
 
+    /// 自動化 API からの読み書き・操作をこの行全体（変更前表示・元に戻す含む）で禁止する
+    void setAutomationForbidden();
+
 signals:
     /// 「元に戻す」が押された
     void revertRequested(const QString& optionName);

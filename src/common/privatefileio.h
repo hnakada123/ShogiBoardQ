@@ -17,6 +17,9 @@ bool preparePrivateDirectory(const QString& dirPath, QString* error = nullptr);
 /// ディレクトリが無ければ所有者専用（0700）で作成し、既存時もシンボリックリンクを拒否して 0700 へ強制する
 bool ensureOwnerOnlyDirectory(const QString& dirPath);
 
+/// 既存の通常ファイル（シンボリックリンク非追従・所有者一致）を 0600 へ制限する
+bool restrictFileToOwner(const QString& filePath);
+
 /// 親ディレクトリを所有者専用で確認したうえで、シンボリックリンク非追従・0600 で原子的に書き込む
 bool writeAtomic(const QString& targetPath, const QByteArray& payload, QString* error = nullptr);
 

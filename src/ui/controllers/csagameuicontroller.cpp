@@ -14,6 +14,21 @@
 
 #include <QStatusBar>
 
+namespace {
+void wipeString(QString& text)
+{
+    if (!text.isEmpty()) {
+        auto* bytes = reinterpret_cast<volatile char*>(text.data());
+        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
+        for (size_t i = 0; i < byteCount; ++i) {
+            bytes[i] = 0;
+        }
+    }
+    text.clear();
+    text.squeeze();
+}
+} // namespace
+
 CsaGameUiController::CsaGameUiController(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_deps(deps)
@@ -40,16 +55,18 @@ void CsaGameUiController::openGameDialog()
         m_gameDialog->clearPassword();
         return;
     }
-    const CsaGameDialog::Selection selection = m_gameDialog->selection();
+    CsaGameDialog::Selection selection = m_gameDialog->selection();
     m_gameDialog->clearPassword();
-    if (m_deps.kifuFiles && !m_deps.kifuFiles->confirmDiscardUnsaved()) return;
+    if (m_deps.kifuFiles && !m_deps.kifuFiles->confirmDiscardUnsaved()) {
+        wipeString(selection.start.password);
+        return;
+    }
     // 待機ダイアログを出して対局が始まるまで待つ（始まった後はこのクラスが進める）
-    startGame(selection);
+    (void)startGame(std::move(selection));
 }
 
-bool CsaGameUiController::startGame(const CsaGameDialog::Selection& selection)
+bool CsaGameUiController::startGame(CsaGameDialog::Selection selection)
 {
-    const CsaGameCoordinator::StartOptions& options = selection.start;
     m_autoFlipBoard = selection.autoFlipBoard;
 
     CsaGameCoordinator* const c = m_deps.coordinator;
@@ -60,7 +77,8 @@ bool CsaGameUiController::startGame(const CsaGameDialog::Selection& selection)
     // 待機ダイアログがシグナルを受け取れるようになってから始める。ログインから START までの通信ログと
     // エンジンの起動の通信ログを残すため、前の対局のログは接続の前に消す
     emit gameStarting();
-    c->startGame(options);
+    c->startGame(selection.start);
+    wipeString(selection.start.password);
     // 対局開始またはエラーまで待つ
     const bool started = waitingDialog.exec() == QDialog::Accepted
         && c->gameState() == CsaGameCoordinator::GameState::InGame;

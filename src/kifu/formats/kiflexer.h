@@ -12,6 +12,7 @@
 #include "recordtime.h"
 #include "shogiposition.h"
 #include "shogitypes.h"
+#include "threadtypes.h"
 
 namespace KifLexer {
 
@@ -35,8 +36,9 @@ struct NumberedMove {
     QString comment;                 ///< 行内のコメント（* の後ろ。行末まで）
 };
 
-/// 手数で始まる行を読む。1行に複数の手が並ぶこともある（表記のない手は読み飛ばす）
-QList<NumberedMove> readNumberedMoves(const QString& line);
+/// 手数で始まる行を読む。1行に複数の手が並ぶこともある（表記のない手は読み飛ばす）。
+/// maxMoves >= 0 のときは最大 maxMoves 手までで打ち切る
+QList<NumberedMove> readNumberedMoves(const QString& line, qsizetype maxMoves = -1, const CancelFlag& cancel = {});
 
 // === BOD盤面解析 ===
 

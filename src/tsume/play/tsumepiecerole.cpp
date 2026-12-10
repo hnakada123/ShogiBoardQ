@@ -141,8 +141,12 @@ std::optional<BoardSquare> TsumePieceRole::originOf(const QStringList& moves, in
 bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution, BoardSquare square, int milliseconds)
 {
     cancel();
+    constexpr qsizetype kMaxSolutionPlies = 501;
     shogi::Position start;
-    if (!readPosition(startSfen, &start) || !square.isValid() || solution.isEmpty()) return false;
+    if (!readPosition(startSfen, &start) || !square.isValid() || solution.isEmpty()
+        || solution.size() > kMaxSolutionPlies) {
+        return false;
+    }
     const int sq = TsumePositionOps::toHayanagiSquare(square);
     const int encoded = start.piece_at(sq);
     const Piece piece = TsumePositionOps::fromHayanagiPiece(encoded);
@@ -176,7 +180,7 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     m_report.toDefenderHand = makeRemoval(start, sq, true);
     m_report.removed = makeRemoval(start, sq, false);
 
-    m_milliseconds = milliseconds;
+    m_milliseconds = std::clamp(milliseconds, 1, 300'000);
     m_originalPositions = positions;
     m_removedPositions.clear();
     m_candidates.clear();
@@ -367,13 +371,15 @@ void TsumePieceRole::startRepliesStage()
     QList<TsumeReplyBatchEvaluator::Item> items;
     m_candidates.clear();
     m_originalAfter.clear();
-    for (int ply = 1; ply < total && ply <= m_report.comparablePlies; ply += 2) {
+    constexpr qsizetype kMaxReplyJobs = 300;
+    for (int ply = 1; ply < total && ply <= m_report.comparablePlies && jobs.size() < kMaxReplyJobs; ply += 2) {
         const QMap<QString, QString> original = legalReplies(m_originalPositions.at(ply));
         const QMap<QString, QString> removed = legalReplies(m_removedPositions.at(ply));
         QStringList moves = original.keys();
         for (auto it = removed.cbegin(); it != removed.cend(); ++it)
             if (!original.contains(it.key())) moves.append(it.key());
         for (const QString& move : std::as_const(moves)) {
+            if (jobs.size() >= kMaxReplyJobs) break;
             if (move == m_report.solution.at(ply)) continue;
             Finding candidate;
             candidate.ply = ply;

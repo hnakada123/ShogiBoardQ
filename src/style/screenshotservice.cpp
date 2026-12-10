@@ -8,6 +8,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QImage>
 #include <QMainWindow>
 #include <QWidget>
@@ -60,9 +61,18 @@ QString ScreenshotService::captureWidget(QWidget* widget, const QString& context
 
 QString ScreenshotService::saveCapture(const QImage& image, const QString& context)
 {
-    if (!AppPaths::ensurePrivateDirectory(m_outputDir)) {
-        qCWarning(lcUi) << "ScreenshotService: failed to create directory" << m_outputDir;
-        return {};
+    const bool isDefaultDir = QDir::cleanPath(m_outputDir) == QDir::cleanPath(defaultOutputDirectory());
+    if (isDefaultDir) {
+        if (!AppPaths::ensurePrivateDirectory(m_outputDir)) {
+            qCWarning(lcUi) << "ScreenshotService: failed to create directory" << m_outputDir;
+            return {};
+        }
+    } else {
+        if (m_outputDir.isEmpty() || QFileInfo(m_outputDir).isSymLink() || !QDir().mkpath(m_outputDir)
+            || QFileInfo(m_outputDir).isSymLink()) {
+            qCWarning(lcUi) << "ScreenshotService: failed to prepare directory" << m_outputDir;
+            return {};
+        }
     }
     const QDir dir(m_outputDir);
 
@@ -73,11 +83,10 @@ QString ScreenshotService::saveCapture(const QImage& image, const QString& conte
 
     const QString filePath = dir.filePath(generateFilename(context));
     QString writeError;
-    if (!ImageFileWriter::write(output, filePath, QStringLiteral("png"), &writeError)) {
+    if (!ImageFileWriter::write(output, filePath, QStringLiteral("png"), &writeError, /*ownerOnly=*/true)) {
         qCWarning(lcUi) << "ScreenshotService: failed to write" << filePath << writeError;
         return {};
     }
-    AppPaths::restrictToOwner(filePath);
 
     qCDebug(lcUi) << "ScreenshotService: captured" << filePath
                   << "(" << output.width() << "x" << output.height() << ")";

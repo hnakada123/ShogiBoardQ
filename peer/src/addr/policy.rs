@@ -10,7 +10,7 @@ use sbq_protocol::invite;
 use sbq_protocol::network::Profile;
 
 use super::ip::{classify, IpClass};
-use super::shape::{first_ip, has_dns, is_circuit, peer_id_of, without_peer_id, ParsedAddr};
+use super::shape::{first_ip, has_dns, is_circuit, peer_id_of, relay_first_hop, without_peer_id, ParsedAddr};
 
 /// 1ピアあたりの宛先の上限
 pub const MAX_ADDRS_PER_PEER: usize = 8;
@@ -104,14 +104,32 @@ impl AddrPolicy {
         }
     }
 
+    /// 利用者が指定した協力ノードとして登録済みのピアか
+    pub fn is_allowed_node_peer(&self, peer: &PeerId) -> bool {
+        lock(&self.state).node_peers.contains(peer)
+    }
+
     /// 「直接接続を使わない」のとき、最初につなぐ相手が協力ノードか
     fn first_hop_allowed_in(&self, state: &PolicyState, addr: &Multiaddr, parsed: ParsedAddr) -> bool {
         if !self.relay_only {
             return true;
         }
-        match parsed.relay_peer() {
-            Some(relay) => state.node_peers.contains(&relay),
-            None => state.node_addrs.contains(&without_peer_id(addr)),
+        match parsed {
+            ParsedAddr::Circuit {
+                relay_ip: Some(_),
+                relay_peer,
+                ..
+            } => {
+                // リレーピア ID だけでなく先頭ホップのトランスポート宛先も登録済み協力ノードと一致させる（M14）
+                state.node_peers.contains(&relay_peer)
+                    && relay_first_hop(addr).is_some_and(|hop| state.node_addrs.contains(&hop))
+            }
+            ParsedAddr::Circuit {
+                relay_ip: None,
+                relay_peer,
+                ..
+            } => state.node_peers.contains(&relay_peer),
+            ParsedAddr::Direct { .. } => state.node_addrs.contains(&without_peer_id(addr)),
         }
     }
 
@@ -246,7 +264,8 @@ impl AddrPolicy {
         self.allows_dial_for(peer_id_of(addr), addr)
     }
 
-    /// 特定の相手ピアに対するダイヤルを許すか（私設アドレス許可はその相手ピアに限定し、失敗の待ちも見る）
+    /// 特定の相手ピアに対するダイヤルを許すか（テスト用: 私設アドレス許可はその相手ピアに限定し、失敗の待ちも見る）
+    #[cfg(test)]
     pub fn allows_dial_for(&self, peer: Option<PeerId>, addr: &Multiaddr) -> bool {
         let state = lock(&self.state);
         if !self.usable_in(&state, peer, addr) {

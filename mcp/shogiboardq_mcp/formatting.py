@@ -80,7 +80,7 @@ def cap_free_text(value: Any, budget: int) -> tuple[Any, bool]:
         if isinstance(node, str):
             if key in _FREE_TEXT_KEYS:
                 return trimmed(node)
-            if key == "text" and len(node) > _MAX_MOVE_TEXT_CHARS:
+            if key in ("text", "time") and len(node) > _MAX_MOVE_TEXT_CHARS:
                 nonlocal cut
                 cut = True
                 return node[:_MAX_MOVE_TEXT_CHARS] + "…[truncated]"

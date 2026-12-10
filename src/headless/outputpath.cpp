@@ -11,6 +11,8 @@ std::optional<Failure> OutputPath::check(const QString& path, bool overwrite, co
 {
     if (path.isEmpty() || PathPolicy::hasUnsafeSyntax(path))
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path contains invalid characters or syntax")};
+    if (path.endsWith(QLatin1Char('/')) || path.endsWith(QLatin1Char('\\')))
+        return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path must name a file, not a directory: %1").arg(path)};
     const QFileInfo info(path);
     if (!info.isAbsolute())
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path must be absolute: %1").arg(path)};

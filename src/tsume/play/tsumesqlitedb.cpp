@@ -27,6 +27,10 @@ bool openPrivate(QSqlDatabase& db, const QString& directory, QString* errorOut)
         if (errorOut) *errorOut = db.lastError().text();
         return false;
     }
+    {
+        QSqlQuery pragma(db);
+        pragma.exec(QStringLiteral("PRAGMA trusted_schema = OFF"));
+    }
     const QString databasePath = db.databaseName();
     for (const QString& suffix : {QString(), QStringLiteral("-wal"), QStringLiteral("-shm")}) {
         AppPaths::restrictToOwner(databasePath + suffix);

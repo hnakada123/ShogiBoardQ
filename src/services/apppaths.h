@@ -19,6 +19,7 @@
 #include <QString>
 
 #include "appidentity.h"
+#include "privatefileio.h"
 
 namespace AppPaths {
 
@@ -54,19 +55,16 @@ inline QString cacheDirectory()
 }
 
 /// データ・キャッシュのフォルダを作り、所有者だけが使える権限にする（詰将棋の挑戦の履歴などを、
-/// ほかの利用者に読ませない）。作れなければ false。権限を変えられない（Windows・ほかの利用者の
-/// フォルダなど）ときは、作れていれば true
+/// ほかの利用者に読ませない）。シンボリックリンクや他者所有ディレクトリは拒否する
 inline bool ensurePrivateDirectory(const QString& path)
 {
-    if (!QDir().mkpath(path)) return false;
-    QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    return true;
+    return PrivateFileIO::ensureOwnerOnlyDirectory(path);
 }
 
-/// データベースなどのファイル（無ければ何もしない）を、所有者だけが読み書きできる権限にする
+/// データベースなどの通常ファイル（無ければ何もしない）を、シンボリックリンク非追従で所有者専用（0600）にする
 inline void restrictToOwner(const QString& filePath)
 {
-    if (QFile::exists(filePath)) QFile::setPermissions(filePath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    (void)PrivateFileIO::restrictFileToOwner(filePath);
 }
 
 } // namespace AppPaths

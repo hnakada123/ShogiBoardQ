@@ -17,13 +17,20 @@ set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=$1; LANGUAGE_SETTING=$2; DISP=$3; W=${4:-1300}; H=${5:-980}
 if [ -z "$DISP" ]; then sed -n '2,20p' "$0"; exit 2; fi
+umask 077
 WORK=${SBQ_WORK:-/tmp/sbq-shots-$(id -u)}
 SOCKDIR=${SBQ_SOCKET_DIR:-/tmp/sbq-$(id -u)}
 APP=${SBQ_APP:-$REPO/build/ShogiBoardQ}
+for dir in "$WORK" "$SOCKDIR"; do
+  if [ -e "$dir" ] && { [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; then
+    echo "Refusing unsafe directory: $dir" >&2
+    exit 1
+  fi
+done
 CFG=$WORK/cfg-$NAME
 [ "${SBQ_FRESH:-0}" = 1 ] && rm -rf "$CFG" "$WORK/cache-$NAME" "$WORK/data-$NAME" "$WORK/state-$NAME"
-mkdir -p "$CFG/ShogiBoardQ" "$WORK/cache-$NAME" "$WORK/data-$NAME" "$WORK/state-$NAME" "$SOCKDIR"
-chmod 700 "$SOCKDIR"
+mkdir -m 700 -p "$WORK" "$CFG/ShogiBoardQ" "$WORK/cache-$NAME" "$WORK/data-$NAME" "$WORK/state-$NAME" "$SOCKDIR"
+chmod 700 "$WORK" "$SOCKDIR"
 # Breeze の色・フォントにするため KDE の全体設定だけ写す
 cp ~/.config/kdeglobals "$CFG/kdeglobals" 2>/dev/null || true
 if [ ! -f "$CFG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
@@ -38,8 +45,22 @@ if [ ! -f "$CFG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
   } > "$CFG/ShogiBoardQ/ShogiBoardQ.ini"
 fi
 
+XAUTH_ENV=()
+XAUTH_ARGS=()
+if command -v xauth >/dev/null 2>&1; then
+  XAUTH_FILE="$SOCKDIR/xauth-$DISP"
+  if [ ! -f "$XAUTH_FILE" ]; then
+    COOKIE=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    : > "$XAUTH_FILE"
+    chmod 600 "$XAUTH_FILE"
+    xauth -f "$XAUTH_FILE" add ":$DISP" . "$COOKIE"
+  fi
+  XAUTH_ARGS=(-auth "$XAUTH_FILE")
+  XAUTH_ENV=(XAUTHORITY="$XAUTH_FILE")
+fi
+
 if ! pgrep -f "^Xvfb :$DISP " >/dev/null; then
-  Xvfb ":$DISP" -screen 0 "${SBQ_SCREEN:-1920x1440x24}" -nolisten tcp >/dev/null 2>&1 &
+  Xvfb ":$DISP" "${XAUTH_ARGS[@]}" -screen 0 "${SBQ_SCREEN:-1920x1440x24}" -nolisten tcp >/dev/null 2>&1 &
   sleep 1
 fi
 
@@ -60,7 +81,7 @@ esac
 
 rm -f "$SOCKDIR/$NAME.sock"
 cd "$HOME"
-env DISPLAY=":$DISP" QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
+env DISPLAY=":$DISP" "${XAUTH_ENV[@]}" QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
   XDG_CONFIG_HOME="$CFG" XDG_CACHE_HOME="$WORK/cache-$NAME" XDG_DATA_HOME="$WORK/data-$NAME" \
   SHOGIBOARDQ_CONFIG_HOME="$CFG" SHOGIBOARDQ_CACHE_HOME="$WORK/cache-$NAME" SHOGIBOARDQ_DATA_HOME="$WORK/data-$NAME" \
   SHOGIBOARDQ_P2P_DOCS_LAB=1 \

@@ -13,6 +13,8 @@
 #ifdef Q_OS_WIN
 #include <io.h>
 #else
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -87,7 +89,35 @@ std::optional<P2pHistoryInfo> parseInfo(const QByteArray& bytes)
 
 bool P2pJournal::open(const QString& path)
 {
+    m_path = path;
     m_file.setFileName(path);
+#ifndef Q_OS_WIN
+    // シンボリックリンク追従・FIFO ブロック・他ユーザ所有ファイルへの追記を防ぐ（M1）
+    const QByteArray native = QFile::encodeName(path);
+    const int fd = ::open(native.constData(), O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
+    if (fd < 0) return false;
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::geteuid()) {
+        ::close(fd);
+        return false;
+    }
+    if (::fchmod(fd, 0600) != 0) {
+        ::close(fd);
+        return false;
+    }
+    const int flags = ::fcntl(fd, F_GETFL);
+    if (flags < 0 || ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0) {
+        ::close(fd);
+        return false;
+    }
+    if (!m_file.open(fd, QIODevice::WriteOnly | QIODevice::Append, QFileDevice::AutoCloseHandle)) {
+        ::close(fd);
+        return false;
+    }
+    return true;
+#else
+    const QFileInfo info(path);
+    if (info.isSymLink()) return false;
     // 作るときから所有者だけの権限にする（作った後に狭めると、その間はほかの利用者が開けうる）
     if (!m_file.open(QIODevice::WriteOnly | QIODevice::Append, kOwnerFile)) return false;
     if (!m_file.setPermissions(kOwnerFile)) {
@@ -95,6 +125,7 @@ bool P2pJournal::open(const QString& path)
         return false;
     }
     return true;
+#endif
 }
 
 bool P2pJournal::append(const CborValue& record)
@@ -114,9 +145,9 @@ bool P2pJournal::append(const CborValue& record)
 std::vector<CborValue> P2pJournal::readAll(const QString& path)
 {
     std::vector<CborValue> records;
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) return records;
-    const QByteArray data = file.read(kMaxBytes + 1);
+    const std::optional<QByteArray> loaded = P2pOwnerFile::readRegularOwnerFile(path, kMaxBytes);
+    if (!loaded) return records;
+    const QByteArray& data = *loaded;
     qsizetype pos = 0;
     while (data.size() - pos >= 8) {
         const quint32 length = readBigEndian32(data, pos);
@@ -207,9 +238,9 @@ QList<P2pRecordStore::Entry> P2pRecordStore::history() const
         entry.gameId = QByteArray::fromHex(file.completeBaseName().toLatin1());
         if (entry.gameId.size() != P2p::kHashSize) continue;
         entry.evidencePath = file.absoluteFilePath();
-        QFile infoFile(dir.filePath(file.completeBaseName() + QStringLiteral(".info")));
-        if (infoFile.open(QIODevice::ReadOnly)) {
-            if (const std::optional<P2pHistoryInfo> info = parseInfo(infoFile.read(kMaxInfoBytes))) entry.info = *info;
+        const QString infoPath = dir.filePath(file.completeBaseName() + QStringLiteral(".info"));
+        if (const std::optional<QByteArray> rawInfo = P2pOwnerFile::readRegularOwnerFile(infoPath, kMaxInfoBytes)) {
+            if (const std::optional<P2pHistoryInfo> info = parseInfo(*rawInfo)) entry.info = *info;
         }
         entry.hasJournal = QFile::exists(QDir(journalDirectory()).filePath(file.completeBaseName() + QStringLiteral(".journal")));
         entries.append(entry);

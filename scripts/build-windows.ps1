@@ -216,7 +216,19 @@ if ($NoP2p) {
         Stop-WithError "libsodium が見つかりません。公式のビルド済みの配布物（libsodium-<版>-msvc.zip）を展開し、中の libsodium フォルダを -SodiumRoot（または環境変数 SODIUM_ROOT）で指定するか、-NoP2p を付けてください。"
     }
     $SodiumRoot = (Resolve-Path $SodiumRoot).Path
-    Write-Info "libsodium: $SodiumRoot"
+    $sodiumVersionHeader = Join-Path $SodiumRoot "include/sodium/version.h"
+    if (-not (Test-Path $sodiumVersionHeader)) {
+        Stop-WithError "libsodium のバージョンヘッダが見つかりません: $sodiumVersionHeader"
+    }
+    $sodiumVerMatch = Select-String -Path $sodiumVersionHeader -Pattern '#define\s+SODIUM_VERSION_STRING\s+"([0-9]+\.[0-9]+\.[0-9]+)"' | Select-Object -First 1
+    if (-not $sodiumVerMatch) {
+        Stop-WithError "libsodium のバージョンを $sodiumVersionHeader から読み取れません。"
+    }
+    $sodiumVer = [version]$sodiumVerMatch.Matches[0].Groups[1].Value
+    if ($sodiumVer -lt [version]"1.0.21") {
+        Stop-WithError "libsodium $sodiumVer は 1.0.21 未満です（CVE-2025-69277 修正版 1.0.21 以上を使用してください）。"
+    }
+    Write-Info "libsodium: $sodiumVer ($SodiumRoot)"
 }
 
 # MSVC ランタイム DLL（配布先に Visual C++ 再頒布可能パッケージがなくても起動できるよう同梱する）
@@ -259,7 +271,9 @@ Write-Info "CMake Configure (Release)..."
 $cmakeArgs = @(
     "-B", $BUILD_DIR,
     "-S", ".",
-    "-DCMAKE_BUILD_TYPE=Release"
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DENABLE_P2P_DOCS_AUTOMATION=OFF",
+    "-DENABLE_P2P_PEER_OVERRIDE=OFF"
 )
 
 if ($generator) {

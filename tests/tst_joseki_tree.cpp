@@ -8,6 +8,7 @@
 #include "boardinteractioncontroller.h"
 #include "boardmovecontroller.h"
 #include "branchtreeeditcontroller.h"
+#include "elidelabel.h"
 #include "enginemovevalidator.h"
 #include "gamechannel.h"
 #include "gamechannels.h"
@@ -872,6 +873,26 @@ private slots:
             sortValAct->trigger();
         }
         QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("7g7f"));
+    }
+
+    /// H7: JosekiTreeWindow の詳細ラベルは Qt::PlainText と 2000 文字上限を強制し HTML を解釈しない（監査 2026-12-10）
+    void treeWindow_detailLabelsUsePlainTextAndCapLength()
+    {
+        JosekiTreeWindow win;
+        const QString hugeHtml = QStringLiteral("<b>INJECT</b>") + QString(5000, QLatin1Char('Z'));
+        win.setSelectionDetail(hugeHtml, QStringLiteral("<i>HEADING</i>"), false, QString());
+        const QList<ElideLabel *> labels = win.findChildren<ElideLabel *>();
+        QVERIFY(labels.size() >= 2);
+        bool sawCapped = false;
+        for (const ElideLabel *lbl : labels) {
+            QCOMPARE(lbl->textFormat(), Qt::PlainText);
+            QVERIFY(lbl->text().isEmpty()); // QLabel::setText() ではなく setFullText() を使うこと（H7）
+            QVERIFY(lbl->toolTip().size() <= 2050); // 表示・ツールチップは kMaxShownChars(2000) 以下に制限（V21）
+            if (lbl->fullText().startsWith(QStringLiteral("<b>INJECT</b>"))) {
+                sawCapped = true;
+            }
+        }
+        QVERIFY(sawCapped);
     }
 };
 

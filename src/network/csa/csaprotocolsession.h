@@ -47,6 +47,7 @@ public:
         OversizedInput,
         ConnectTimeout,
         UnexpectedStartBeforeAgree,
+        UnexpectedMove,
         TransportError
     };
 
@@ -208,6 +209,7 @@ private:
         CsaGameSummary summary;
         bool isMyTurn = false;
         bool awaitingMoveConfirmation = false;
+        std::optional<QString> pendingMove;
         std::optional<QString> pendingEndCauseLine;
         int endMoveConsumedTimeMs = 0;
     };

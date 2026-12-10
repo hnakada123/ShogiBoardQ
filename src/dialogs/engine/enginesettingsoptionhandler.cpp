@@ -79,6 +79,15 @@ EngineSettingsOptionHandler::EngineSettingsOptionHandler(QWidget* parentWidget, 
     connect(m_textChangeTimer, &QTimer::timeout, this, &EngineSettingsOptionHandler::onPendingTextChangeTimeout);
 }
 
+bool EngineSettingsOptionHandler::isPathOption(const EngineOption& option)
+{
+    return option.type == EngineOption::kTypeFilename
+        || option.name.contains(QLatin1String("Dir"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)
+        || option.name.contains(QLatin1String("Path"), Qt::CaseInsensitive);
+}
+
 // 選択したエンジンの保存したオプションを読み込む。
 void EngineSettingsOptionHandler::readEngineOptions()
 {
@@ -177,15 +186,11 @@ EngineSettingsOptionHandler::OptionEditor EngineSettingsOptionHandler::createTex
     connect(lineEdit, &QLineEdit::textChanged, this, &EngineSettingsOptionHandler::onTextEditorChanged);
 
     // filename 型またはオプション名に "Dir"・"File"・"Log"・"Path" を含むときは、
-    // 自動化 API からの書き換えを禁止し、ファイル・フォルダ選択ボタンを出す
+    // 自動化 API からの読み書きを禁止し、ファイル・フォルダ選択ボタンを出す
     const bool directory = option.name.contains(QLatin1String("Dir"), Qt::CaseInsensitive);
-    const bool pathOption = option.type == EngineOption::kTypeFilename
-        || directory
-        || option.name.contains(QLatin1String("File"), Qt::CaseInsensitive)
-        || option.name.contains(QLatin1String("Log"), Qt::CaseInsensitive)
-        || option.name.contains(QLatin1String("Path"), Qt::CaseInsensitive);
-    if (pathOption) {
-        // 自動化 API から置き場所を変えさせない（エンジンがそこへ書く）
+    if (isPathOption(option)) {
+        // 自動化 API から置き場所を読ませず・変えさせない（変更前ラベル・元に戻すボタンも含めて行全体を禁止）
+        row->setAutomationForbidden();
         AutomationMeta::setAccess(lineEdit, AutomationMeta::Access::Forbidden);
         auto* select = new PathSelectButton(
             lineEdit, directory ? EngineSettings::FileType::Directory : EngineSettings::FileType::File, row);

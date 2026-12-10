@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use libp2p::swarm::ConnectionId;
 use libp2p::{Multiaddr, PeerId};
+use sbq_protocol::secret::wipe_slice;
 use tokio::sync::mpsc;
 use tokio::task::AbortHandle;
 
@@ -52,7 +53,7 @@ impl Drop for ConnIo {
 }
 
 /// 対局ストリームを開く相手（つなぐ側）
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Outbound {
     pub peer: PeerId,
     pub origin: Origin,
@@ -62,8 +63,19 @@ pub struct Outbound {
     pub confirm: Option<[u8; 32]>,
 }
 
+impl Drop for Outbound {
+    fn drop(&mut self) {
+        if let Some(token) = &mut self.token {
+            wipe_slice(token);
+        }
+        if let Some(confirm) = &mut self.confirm {
+            wipe_slice(confirm);
+        }
+    }
+}
+
 /// ストリームを開くタスクに渡すもの（release）
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Release {
     pub peer: PeerId,
     pub token: Option<[u8; 32]>,
@@ -71,6 +83,17 @@ pub struct Release {
     pub confirm: Option<[u8; 32]>,
     /// 開くのをあきらめる時刻（開く相手が決まってから CONNECT_TIMEOUT）
     pub deadline: Instant,
+}
+
+impl Drop for Release {
+    fn drop(&mut self) {
+        if let Some(token) = &mut self.token {
+            wipe_slice(token);
+        }
+        if let Some(confirm) = &mut self.confirm {
+            wipe_slice(confirm);
+        }
+    }
 }
 
 /// connectionOpened の中身
@@ -100,6 +123,12 @@ pub struct CodeReady {
     pub key: [u8; 32],
     /// 合言葉の宛先（自分の待受を除いたもの）
     pub addrs: Vec<Multiaddr>,
+}
+
+impl Drop for CodeReady {
+    fn drop(&mut self) {
+        wipe_slice(&mut self.key);
+    }
 }
 
 /// 合言葉の宛先へのダイヤルの出来事の後に、Node がすること
@@ -132,6 +161,14 @@ struct Dialing {
     /// 合言葉から作った鍵（作り終えるまで None）
     key: Option<[u8; 32]>,
     deadline: Instant,
+}
+
+impl Drop for Dialing {
+    fn drop(&mut self) {
+        if let Some(key) = &mut self.key {
+            wipe_slice(key);
+        }
+    }
 }
 
 /// 対局ストリームを、相手とのどの接続の上で開くかを待っている
@@ -401,8 +438,8 @@ impl Conns {
         };
         let release = Release {
             peer: w.outbound.peer,
-            token: w.outbound.token,
-            confirm: w.outbound.confirm,
+            token: w.outbound.token.take(),
+            confirm: w.outbound.confirm.take(),
             deadline: w.deadline,
         };
         let origin = w.outbound.origin;
@@ -722,7 +759,12 @@ mod tests {
         assert_eq!(conns.code_key(second, Some([5; 32])), DialStep::Wait);
         assert_eq!(
             conns.dial_established(d, peer),
-            DialStep::Ready(CodeReady { conn: second, ..ready })
+            DialStep::Ready(CodeReady {
+                conn: second,
+                peer: ready.peer,
+                key: ready.key,
+                addrs: ready.addrs.clone(),
+            })
         );
         assert_eq!(conns.take_closed(), vec![]);
     }

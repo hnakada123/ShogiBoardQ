@@ -15,6 +15,7 @@
 #include "shogiview.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QMainWindow>
 #include <QMetaEnum>
@@ -63,7 +64,8 @@ QString playModeName(const AppActivityState& state, const MatchPlayers& players,
 
 } // namespace
 
-void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
+void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, const AutomationContext& context,
+                                             bool restricted)
 {
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.ping")), [](const QJsonObject&) {
         QJsonObject result;
@@ -82,7 +84,7 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
     });
 
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.state")),
-                              [context](const QJsonObject&) {
+                              [context, restricted](const QJsonObject&) {
         QJsonObject result;
         result[QStringLiteral("ui_state")] = context.activity ? uiStateName(context.activity->activity())
                                                               : QStringLiteral("unknown");
@@ -94,7 +96,10 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
                                                             : QStringLiteral("unknown");
         result[QStringLiteral("current_ply")] = ply;
         result[QStringLiteral("total_plies")] = qMax(0, static_cast<int>(record.size()) - 1);
-        result[QStringLiteral("kifu_file")] = context.document ? context.document->filePath() : QString();
+        const QString rawKifuFile = context.document ? context.document->filePath() : QString();
+        // 制限モードでは許可ディレクトリ外にあり得るフルパスやダイアログ詳細を伏せる（H10）
+        result[QStringLiteral("kifu_file")] =
+            (restricted && !rawKifuFile.isEmpty()) ? QFileInfo(rawKifuFile).fileName() : rawKifuFile;
         auto* fileController = context.kifuFileController;
         result[QStringLiteral("dirty")] = fileController && fileController->hasUnsavedChanges();
         result[QStringLiteral("board_flipped")] = context.shogiView && context.shogiView->flipMode();
@@ -125,10 +130,12 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
                 {QStringLiteral("white_consumed_ms"), csa->whiteTotalTimeMs()}};
         }
         QJsonArray dialogs;
-        const QList<QWidget*> windows = AutomationWidgets::visibleWindows();
-        for (QWidget* w : windows) {
-            if (w == context.mainWindow) continue;
-            dialogs.append(AutomationWidgets::describeWindow(w, false, context.selectorRegistry));
+        if (!restricted) {
+            const QList<QWidget*> windows = AutomationWidgets::visibleWindows();
+            for (QWidget* w : windows) {
+                if (w == context.mainWindow) continue;
+                dialogs.append(AutomationWidgets::describeWindow(w, false, context.selectorRegistry));
+            }
         }
         result[QStringLiteral("dialogs")] = dialogs;
         return result;

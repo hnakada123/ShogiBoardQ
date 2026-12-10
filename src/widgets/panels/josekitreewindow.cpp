@@ -7,6 +7,7 @@
 #include "elidelabel.h"
 #include "flowlayout.h"
 #include "josekisettings.h"
+#include "plaintooltip.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -243,7 +244,7 @@ QWidget *JosekiTreeWindow::buildPreviewPane()
     headerLayout->setSpacing(4);
 
     m_previewHeadingLabel = new ElideLabel(m_previewContainer);
-    m_previewHeadingLabel->setText(tr("局面プレビュー"));
+    m_previewHeadingLabel->setFullText(tr("局面プレビュー"));
     AppTheme::setRole(m_previewHeadingLabel, AppTheme::Role::AccentBoldText);
     headerLayout->addWidget(m_previewHeadingLabel, 1);
 
@@ -339,7 +340,7 @@ void JosekiTreeWindow::setPinned(bool pinned, const QString &pinDescription)
     m_pinButton->blockSignals(prev);
     m_pinButton->setText(pinned ? tr("固定中") : tr("起点固定"));
     m_pinButton->setToolTip(pinned && !pinDescription.isEmpty()
-                                ? tr("固定中の起点: %1（クリックで解除）").arg(pinDescription)
+                                ? plainToolTip(tr("固定中の起点: %1（クリックで解除）").arg(pinDescription))
                                 : tr("現在の起点局面を固定し、棋譜を動かしても起点を変えない"));
     m_rootModeCombo->setEnabled(!pinned);
 }
@@ -415,8 +416,8 @@ void JosekiTreeWindow::setSnapshot(const JosekiTree::Snapshot &snapshot, const Q
 void JosekiTreeWindow::setSelectionDetail(const QString &detailText, const QString &previewHeading,
                                           bool canActivateSelected, const QString &activateButtonText)
 {
-    m_detailLabel->setText(detailText);
-    m_previewHeadingLabel->setText(previewHeading);
+    m_detailLabel->setFullText(detailText);
+    m_previewHeadingLabel->setFullText(previewHeading);
     m_activateButton->setEnabled(canActivateSelected);
     m_activateButton->setText(activateButtonText.isEmpty() ? tr("この局面へ移動") : activateButtonText);
 }

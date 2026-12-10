@@ -222,7 +222,12 @@ TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen,
         const CancelFlag cancel = m_localCancel;
         m_localWatcher.setFuture(QtConcurrent::run([solver, cancel, sfen, maxPlies, clampedLimit]() {
             const auto t0 = std::chrono::steady_clock::now();
-            const MateAnswer answer = solver->queryMate(sfen, maxPlies, clampedLimit, *cancel);
+            MateAnswer answer;
+            try {
+                answer = solver->queryMate(sfen, maxPlies, clampedLimit, *cancel);
+            } catch (...) {
+                answer = MateAnswer{};
+            }
             const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - t0).count();
             return LocalQueryResult{answer, elapsed};

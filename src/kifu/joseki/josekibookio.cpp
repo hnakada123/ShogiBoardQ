@@ -32,6 +32,12 @@ namespace JosekiRegularFile {
 bool openReadOnly(const QString &filePath, qint64 maxBytes, QFile &file, qint64 &outSize, QString *errorMessage)
 {
     outSize = 0;
+    if (filePath.isEmpty() || filePath.contains(QChar(u'\0'))) {
+        if (errorMessage) {
+            *errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを開けませんでした: %1")).arg(filePath);
+        }
+        return false;
+    }
 #ifdef Q_OS_UNIX
     const int fd = ::open(QFile::encodeName(filePath).constData(), O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
     if (fd < 0) {
@@ -166,6 +172,7 @@ bool readBounded(const QString &filePath, qint64 maxBytes, const CancelFlag &can
 
 std::optional<qint64> regularFileSize(const QString &filePath)
 {
+    if (filePath.isEmpty() || filePath.contains(QChar(u'\0'))) return std::nullopt;
 #ifdef Q_OS_UNIX
     struct stat st {};
     if (::stat(QFile::encodeName(filePath).constData(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0) {
@@ -199,6 +206,17 @@ bool ChunkedSaveFileWriter::open(QIODevice::OpenMode mode)
         m_canceled = true;
         return false;
     }
+    if (m_filePath.isEmpty() || m_filePath.contains(QChar(u'\0')) || QFileInfo(m_filePath).isSymLink()) {
+        m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
+        return false;
+    }
+#ifdef Q_OS_UNIX
+    struct stat existing {};
+    if (::lstat(QFile::encodeName(m_filePath).constData(), &existing) == 0 && !S_ISREG(existing.st_mode)) {
+        m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
+        return false;
+    }
+#endif
     if (!m_file.open(mode)) {
         m_errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイルを保存できませんでした: %1")).arg(m_filePath);
         return false;

@@ -90,6 +90,7 @@ public:
 
         JosekiBook &m_book;
         QHash<QByteArray, RepeatedPosition> m_repeated;
+        QHash<QByteArray, QSet<quint32>> m_primarySeen;
     };
 
     bool isEmpty() const { return m_positions.isEmpty(); }

@@ -7,6 +7,10 @@
 #include <QFileInfo>
 #include <QSaveFile>
 
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif
+
 #include "boundedfile.h"
 
 namespace {
@@ -40,16 +44,26 @@ std::optional<P2p::EvidenceReport> P2pEvidenceService::verifyFile(const QString&
 bool P2pEvidenceService::exportFile(const QString& sourcePath, const QString& targetPath)
 {
     if (sourcePath.isEmpty() || targetPath.isEmpty()) return false;
-    // 書き出し先が元の証跡そのものなら、何もしない（消してから写すと、証跡を失う）
+    const QFileInfo sourceInfo(sourcePath);
     const QFileInfo targetInfo(targetPath);
-    if (targetInfo.exists() && targetInfo.canonicalFilePath() == QFileInfo(sourcePath).canonicalFilePath()) {
+    // 書き出し元・書き出し先ともにシンボリックリンクを拒否する（M1）
+    if (sourceInfo.isSymLink() || targetInfo.isSymLink()) return false;
+#ifdef Q_OS_UNIX
+    struct stat targetSt {};
+    if (::lstat(QFile::encodeName(targetPath).constData(), &targetSt) == 0 && !S_ISREG(targetSt.st_mode)) {
+        return false;
+    }
+#endif
+    // 書き出し先が元の証跡そのものなら、何もしない（消してから写すと、証跡を失う）
+    if (targetInfo.exists() && targetInfo.canonicalFilePath() == sourceInfo.canonicalFilePath()) {
         return true;
     }
+    // FIFO・過大ファイル・シンボリックリンク追従を防ぎつつ読み取る（M1）
+    QByteArray bytes;
+    if (BoundedFile::read(sourcePath, P2p::Evidence::kMaxBytes, bytes) != BoundedFile::Result::Ok) return false;
     // 一時ファイルに書いてから置き換える（失敗しても、書き出し先にあったファイルを壊さない）
-    QFile in(sourcePath);
     QSaveFile out(targetPath);
-    return in.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly)
-        && out.write(in.readAll()) == in.size() && out.commit();
+    return out.open(QIODevice::WriteOnly) && out.write(bytes) == bytes.size() && out.commit();
 }
 
 void P2pEvidenceService::syncAndVerify(const QList<P2pRecordStore::Entry>& entries)

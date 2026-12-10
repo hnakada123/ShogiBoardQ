@@ -3,6 +3,7 @@
 
 #include "josekibook.h"
 
+#include "josekibookio.h"
 #include "sfenutils.h"
 #include "usimove.h"
 #include "usiposition.h"
@@ -189,9 +190,14 @@ void JosekiBook::Builder::mergeIntoPrimary(const QByteArray &key, int ply, const
         m_book.m_positions.insert(key, std::move(record));
         return;
     }
-    QSet<quint32> seen;
-    seen.reserve(it->moves.size());
-    for (const StoredMove &existing : std::as_const(it->moves)) seen.insert(existing.move);
+    auto seenIt = m_primarySeen.find(key);
+    if (seenIt == m_primarySeen.end()) {
+        QSet<quint32> initial;
+        initial.reserve(it->moves.size() + moves.size());
+        for (const StoredMove &existing : std::as_const(it->moves)) initial.insert(existing.move);
+        seenIt = m_primarySeen.insert(key, std::move(initial));
+    }
+    QSet<quint32> &seen = seenIt.value();
     for (const StoredMove &incoming : moves) {
         if (seen.contains(incoming.move)) continue;
         seen.insert(incoming.move);
@@ -212,6 +218,7 @@ void JosekiBook::Builder::finish()
         m_book.m_positions.insert(it.key(), std::move(record));
     }
     m_repeated.clear();
+    m_primarySeen.clear();
 }
 
 // ============================================================
@@ -361,23 +368,35 @@ quint32 JosekiBook::storeComment(const QString &comment, quint32 index)
         releaseComment(index);
         return 0;
     }
+    const QString bounded = comment.size() > JosekiBookLimits::kMaxCommentChars
+        ? comment.left(JosekiBookLimits::kMaxCommentChars)
+        : comment;
     if (index != 0) {
-        m_comments[static_cast<qsizetype>(index)] = comment;
+        m_comments[static_cast<qsizetype>(index)] = bounded;
         return index;
     }
     if (!m_freeComments.isEmpty()) {
         const quint32 slot = m_freeComments.takeLast();
-        m_comments[static_cast<qsizetype>(slot)] = comment;
+        m_comments[static_cast<qsizetype>(slot)] = bounded;
         return slot;
     }
-    m_comments.append(comment);
+    m_comments.append(bounded);
     return static_cast<quint32>(m_comments.size() - 1);
 }
 
 void JosekiBook::appendCommentLine(quint32 &index, const QString &text)
 {
-    if (index == 0) index = storeComment(text);
-    else m_comments[static_cast<qsizetype>(index)] += QLatin1Char(' ') + text;
+    if (text.isEmpty()) return;
+    if (index == 0) {
+        index = storeComment(text);
+        return;
+    }
+    QString &existing = m_comments[static_cast<qsizetype>(index)];
+    if (existing.size() >= JosekiBookLimits::kMaxCommentChars) return;
+    const qsizetype remaining = JosekiBookLimits::kMaxCommentChars - existing.size();
+    if (remaining <= 1) return;
+    existing += QLatin1Char(' ');
+    existing += text.left(remaining - 1);
 }
 
 void JosekiBook::assign(StoredMove &target, const JosekiMove &move)

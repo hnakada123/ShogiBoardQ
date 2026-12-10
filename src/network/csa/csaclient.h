@@ -110,7 +110,7 @@ private slots:
     void onKeepAliveTimeout();
 
 private:
-    bool applyEffects(const CsaProtocolSession::Effects& effects);
+    bool applyEffects(CsaProtocolSession::Effects effects);
     bool executeWriteLine(const QString& line, bool emitErrorOnSocketFailure);
     QString formatError(const CsaProtocolSession::ProtocolError& error) const;
     QString formatRejectReason(const CsaProtocolSession::CommandRejected& rejected) const;

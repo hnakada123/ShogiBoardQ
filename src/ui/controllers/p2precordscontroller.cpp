@@ -183,10 +183,12 @@ QList<P2pHistoryPanel::DisplayRow> P2pRecordsController::buildHistoryRows() cons
                 row.categoryText = report->isValid()
                     ? P2pWindowText::categoryText(report->category)
                     : historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "検証に失敗"));
-                if (report->result) {
-                    result = P2pWindowText::myOutcomeText(report->result->outcome, report->result->cause, iAmBlack);
-                } else if (report->terminal) {
-                    result = P2pWindowText::myOutcomeText(report->terminal->outcome, report->terminal->cause, iAmBlack);
+                if (report->isValid()) {
+                    if (report->result) {
+                        result = P2pWindowText::myOutcomeText(report->result->outcome, report->result->cause, iAmBlack);
+                    } else if (report->terminal) {
+                        result = P2pWindowText::myOutcomeText(report->terminal->outcome, report->terminal->cause, iAmBlack);
+                    }
                 }
             } else {
                 row.categoryText = historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "読めません"));
@@ -232,7 +234,9 @@ void P2pRecordsController::onVerifyRequested(const QString& evidencePath)
     lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "対局者（双方の申告）: %1"))
                  .arg(P2pWindowText::playerKindsText(report->rules));
     lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "プレイヤー鍵による確定が正しい: %1"))
-                 .arg(yesNo(report->signaturesValid && report->blackStartSigned && report->whiteStartSigned));
+                 .arg(yesNo(report->networkKnown && report->conditionsMatch && report->signaturesValid
+                            && report->blackStartSigned && report->whiteStartSigned
+                            && (!report->result || (report->blackResultSigned && report->whiteResultSigned))));
     lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "棋譜がルールに適合: %1")).arg(yesNo(report->recordLegal));
     lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "自己申告時間の計算が一致: %1"))
                  .arg(yesNo(report->clockArithmeticValid));
@@ -240,7 +244,8 @@ void P2pRecordsController::onVerifyRequested(const QString& evidencePath)
                  .arg(report->terminal ? P2pWindowText::outcomeText(report->terminal->outcome, report->terminal->cause)
                                        : historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "いいえ")));
     lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "記録の区分: %1"))
-                 .arg(P2pWindowText::categoryText(report->category));
+                 .arg(report->isValid() ? P2pWindowText::categoryText(report->category)
+                                        : historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "検証に失敗")));
     if (report->result) {
         lines << historyTr(QT_TRANSLATE_NOOP("P2pHistoryPanel", "結果の識別子: %1"))
                      .arg(QString::fromLatin1(report->resultDigest.toHex()));

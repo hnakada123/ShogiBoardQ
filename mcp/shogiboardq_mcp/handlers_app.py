@@ -45,12 +45,13 @@ class AppTools:
     async def get_app_state(self, args: dict[str, Any]) -> Result:
         state = await self.client.call("app.state")
         dialogs = state.get("dialogs") or []
+        dialog_labels = ", ".join(fmt.untrusted(str(d.get("title") or d.get("object_name", "?"))) for d in dialogs)
         text = (
             f"ShogiBoardQ is {state.get('ui_state', '?')} (play mode {state.get('play_mode', '?')}), "
             f"ply {state.get('current_ply', 0)}/{state.get('total_plies', 0)}"
-            + (f", file {state['kifu_file']}" if state.get("kifu_file") else ", no file")
+            + (f", file {fmt.untrusted(str(state['kifu_file']))}" if state.get("kifu_file") else ", no file")
             + (", unsaved changes" if state.get("dirty") else "")
-            + (". Open dialogs: " + ", ".join(d.get("title") or d.get("object_name", "?") for d in dialogs) if dialogs else ".")
+            + (f". Open dialogs: {dialog_labels}" if dialogs else ".")
         )
         return text, state
 
@@ -79,9 +80,12 @@ class AppTools:
         else:
             params["text"] = args["text"]
         result = await self.client.call("kifu.load", params, timeout=60)
+        if result.get("warnings"):
+            result["warnings"] = [str(w) for w in result["warnings"][:200]]
+            result, _ = fmt.cap_free_text(result, 4000)
         text = f"Loaded {result.get('total_plies', 0)} plies"
         if result.get("kifu_file"):
-            text += f" from {result['kifu_file']}"
+            text += f" from {fmt.untrusted(str(result['kifu_file']))}"
         text += "."
         # A record cut short at an unreadable move must not read as fully loaded (the structured result has them too).
         if result.get("warnings"):
@@ -124,10 +128,11 @@ class AppTools:
             for m in moves:
                 extra = ""
                 if m.get("time"):
-                    extra += f"  {m['time']}"
+                    extra += f"  {fmt.untrusted(str(m['time']))}"
                 if m.get("comment"):
                     extra += f"  # {fmt.untrusted(m['comment'])}"
-                lines.append(f"{m.get('ply'):>4} {m.get('text', '')} ({m.get('usi', '')}){extra}")
+                move_text = fmt.untrusted(str(m.get("text", ""))) if m.get("text") else ""
+                lines.append(f"{m.get('ply'):>4} {move_text} ({m.get('usi', '')}){extra}")
             return "\n".join(lines), result
         text, truncated = fmt.truncate_text(result.get("text", ""), int(args["max_chars"]))
         result["text"] = text
@@ -165,7 +170,7 @@ class AppTools:
         result = await self.client.call("dialog.list")
         windows = result.get("windows", [])
         lines = [
-            f"  {w.get('class', '?')} {w.get('object_name') or '(unnamed)'} [{w.get('selector', '')}] — \"{w.get('title', '')}\""
+            f"  {w.get('class', '?')} {w.get('object_name') or '(unnamed)'} [{w.get('selector', '')}] — \"{fmt.untrusted(str(w.get('title', '')))}\""
             + (" [modal]" if w.get("modal") else "") + (" [active]" if w.get("active") else "")
             for w in windows
         ]

@@ -21,9 +21,10 @@ QString normalizeFormat(const QString& formatOrSuffix,
 bool isFormatAvailable(const QSet<QString>& formats, const QString& formatKey);
 
 /// 画像を filePath へ書き出す（format が空なら拡張子から推定し正規化。jpeg/webp は品質 95 を適用）。
-/// 失敗時は false を返し、errorOut へ QImageWriter のエラー文字列を設定する
+/// ownerOnly が true のときは最初から所有者限定（0600）で原子的に書き出す。
+/// 失敗時は false を返し、errorOut へエラー文字列を設定する
 bool write(const QImage& image, const QString& filePath,
-           const QString& format = {}, QString* errorOut = nullptr);
+           const QString& format = {}, QString* errorOut = nullptr, bool ownerOnly = false);
 
 } // namespace ImageFileWriter
 

@@ -302,6 +302,7 @@ CsaProtocolSession::MoveRequestResult CsaProtocolSession::requestMove(const QStr
     }
 
     inGame->awaitingMoveConfirmation = true;
+    inGame->pendingMove = move;
     out.push_back(SendLine{move, move, WriteKind::TurnBound});
     return {std::move(out), true};
 }
@@ -317,6 +318,7 @@ CsaProtocolSession::Effects CsaProtocolSession::requestTurnBoundSpecial(const QS
         return out;
     }
     inGame->awaitingMoveConfirmation = true;
+    inGame->pendingMove.reset();
     out.push_back(SendLine{command, command, WriteKind::TurnBound});
     return out;
 }
@@ -359,6 +361,11 @@ CsaProtocolSession::Effects CsaProtocolSession::requestRawCommand(
             return out;
         }
         inGame->awaitingMoveConfirmation = true;
+        if (command.startsWith(QLatin1Char('+')) || command.startsWith(QLatin1Char('-'))) {
+            inGame->pendingMove = command;
+        } else {
+            inGame->pendingMove.reset();
+        }
         out.push_back(SendLine{command, redactSensitiveCommand(command), WriteKind::TurnBound});
         return out;
     }
@@ -393,6 +400,7 @@ CsaProtocolSession::Effects CsaProtocolSession::onTransportError(
     }
 
     Effects out;
+    out.push_back(AbortTransport{});
     out.push_back(ProtocolError{ErrorKind::TransportError, errorMessage, 0});
     appendEffects(out, transitionTo(DisconnectedPhase{}));
     return out;
@@ -455,6 +463,7 @@ CsaProtocolSession::Effects CsaProtocolSession::onWriteFailed(WriteKind kind)
     case WriteKind::TurnBound:
         if (auto* inGame = std::get_if<InGamePhase>(&m_phase)) {
             inGame->awaitingMoveConfirmation = false;
+            inGame->pendingMove.reset();
         }
         return {};
     }
@@ -560,7 +569,7 @@ void CsaProtocolSession::processGameReadyLine(const QString& line, Effects& out)
         }
         CsaGameSummary summary = std::move(ready->summary);
         const bool myTurn = summary.movesFirst();
-        appendEffects(out, transitionTo(InGamePhase{std::move(summary), myTurn, false, std::nullopt, 0}));
+        appendEffects(out, transitionTo(InGamePhase{std::move(summary), myTurn, false, std::nullopt, std::nullopt, 0}));
         out.push_back(GameStarted{gameId});
     } else if (line.startsWith(QLatin1String("REJECT:"))) {
         const qsizetype byIndex = line.indexOf(QLatin1String(" by "));
@@ -600,6 +609,7 @@ void CsaProtocolSession::processInGameLine(const QString& line, Effects& out)
         const bool moverIsBlack = inGame->isMyTurn ? inGame->summary.isBlackSide() : !inGame->summary.isBlackSide();
         inGame->endMoveConsumedTimeMs = inGame->summary.unitsToMs(moverIsBlack, consumedTime);
         inGame->awaitingMoveConfirmation = false;
+        inGame->pendingMove.reset();
         return;
     }
 
@@ -656,9 +666,28 @@ void CsaProtocolSession::processMoveLine(const QString& line, Effects& out)
     const bool isBlackMove = move.startsWith(QLatin1Char('+'));
     const int consumedTimeMs = inGame->summary.unitsToMs(isBlackMove, consumedTime);
     const bool wasMyTurn = inGame->isMyTurn;
+    const bool mySideIsBlack = inGame->summary.isBlackSide();
+
+    if (wasMyTurn) {
+        if (!inGame->awaitingMoveConfirmation || !inGame->pendingMove || *inGame->pendingMove != move
+            || isBlackMove != mySideIsBlack) {
+            qCWarning(lcNetwork) << "Unexpected move confirmation from server:" << move;
+            out.push_back(AbortTransport{});
+            appendEffects(out, transitionTo(DisconnectedPhase{}));
+            out.push_back(ProtocolError{ErrorKind::UnexpectedMove, move, 0});
+            return;
+        }
+    } else if (isBlackMove == mySideIsBlack) {
+        qCWarning(lcNetwork) << "Opponent move has own turn sign:" << move;
+        out.push_back(AbortTransport{});
+        appendEffects(out, transitionTo(DisconnectedPhase{}));
+        out.push_back(ProtocolError{ErrorKind::UnexpectedMove, move, 0});
+        return;
+    }
 
     inGame->isMyTurn = (inGame->summary.myTurn == (isBlackMove ? Turn::White : Turn::Black));
     inGame->awaitingMoveConfirmation = false;
+    inGame->pendingMove.reset();
 
     if (wasMyTurn) {
         out.push_back(MoveConfirmed{move, consumedTimeMs});

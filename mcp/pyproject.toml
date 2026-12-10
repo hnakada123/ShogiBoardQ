@@ -11,7 +11,7 @@ requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "ShogiBoardQ contributors" }]
 dependencies = [
-    "mcp>=2,<3",  # 2.x は最新の 2026-07-28 と 2024-11-05〜2025-11-25 の両方を話す
+    "mcp>=2.2.0,<3",  # 2.2+ は DNS rebinding・セキュリティ修正済みかつ 2026-07-28 / 2024-11-05〜2025-11-25 対応
     "jsonschema>=4",  # ツールの引数を inputSchema で検査する（mcp の lowlevel Server は検査しない）
 ]
 

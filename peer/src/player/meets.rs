@@ -32,14 +32,16 @@ pub(super) enum Purpose {
 /// 引き取りタスクの RAII ガード（通常終了以外でドロップされた場合に NoAnswer を通知して inflight 残留を防ぐ）
 struct InflightGuard {
     secret: u64,
+    fetch_id: u64,
     internal: mpsc::Sender<Internal>,
     completed: bool,
 }
 
 impl InflightGuard {
-    fn new(secret: u64, internal: mpsc::Sender<Internal>) -> Self {
+    fn new(secret: u64, fetch_id: u64, internal: mpsc::Sender<Internal>) -> Self {
         Self {
             secret,
+            fetch_id,
             internal,
             completed: false,
         }
@@ -51,6 +53,7 @@ impl InflightGuard {
             .internal
             .send(Internal::MeetFetched(FetchResult {
                 secret: self.secret,
+                fetch_id: self.fetch_id,
                 outcome,
             }))
             .await;
@@ -62,6 +65,7 @@ impl Drop for InflightGuard {
         if !self.completed {
             let _ = self.internal.try_send(Internal::MeetFetched(FetchResult {
                 secret: self.secret,
+                fetch_id: self.fetch_id,
                 outcome: Outcome::NoAnswer,
             }));
         }
@@ -71,8 +75,9 @@ impl Drop for InflightGuard {
 /// 引き取った合言葉キャッシュの上限（連続して inspectInvite した際に前の合言葉を消さない）
 const MAX_CACHED_MEETS: usize = 16;
 
-/// 進行中の引き取り状態（キャンセル時の即時中断ハンドルを保持）
+/// 進行中の引き取り状態（キャンセル時の即時中断ハンドルと世代番号を保持。L10）
 struct InflightFetch {
+    fetch_id: u64,
     waiting: Vec<Purpose>,
     abort: AbortHandle,
 }
@@ -83,6 +88,7 @@ pub(super) struct Meets {
     pub(super) nodes: Vec<PeerId>,
     fetched: VecDeque<Fetched>,
     inflight: HashMap<u64, InflightFetch>,
+    next_fetch_id: u64,
 }
 
 impl Meets {
@@ -270,8 +276,10 @@ impl PlayerRuntime {
         let network_id = self.core.network_id();
         let kdf_limit = self.kdf_limit.clone();
         let windows = protocol::fetch_windows(unix_now());
+        self.meets.next_fetch_id = self.meets.next_fetch_id.wrapping_add(1);
+        let fetch_id = self.meets.next_fetch_id;
         let abort = self.tasks.spawn(async move {
-            let guard = InflightGuard::new(code.secret, internal);
+            let guard = InflightGuard::new(code.secret, fetch_id, internal);
             let outcome =
                 fetch_in_windows(&mut control, &nodes, code, network_id, &windows, &own_slots, &kdf_limit).await;
             guard.finish(outcome).await;
@@ -279,6 +287,7 @@ impl PlayerRuntime {
         self.meets.inflight.insert(
             code.secret,
             InflightFetch {
+                fetch_id,
                 waiting: vec![purpose],
                 abort,
             },
@@ -325,6 +334,15 @@ impl PlayerRuntime {
     }
 
     pub(super) fn on_meet_fetched(&mut self, result: FetchResult) {
+        // キャンセル済みの旧タスクから遅延到達した通知が新しい引き取りを誤消去しないよう世代番号を照合する（L10）
+        let matches = self
+            .meets
+            .inflight
+            .get(&result.secret)
+            .is_some_and(|entry| entry.fetch_id == result.fetch_id);
+        if !matches {
+            return;
+        }
         let waiting = self
             .meets
             .inflight
@@ -428,11 +446,12 @@ mod tests {
     async fn inflight_guard_notifies_no_answer_when_dropped_unfinished() {
         let (tx, mut rx) = mpsc::channel(4);
         {
-            let _guard = InflightGuard::new(77, tx);
+            let _guard = InflightGuard::new(77, 9, tx);
         }
         match rx.recv().await {
             Some(Internal::MeetFetched(res)) => {
                 assert_eq!(res.secret, 77);
+                assert_eq!(res.fetch_id, 9);
                 assert!(matches!(res.outcome, Outcome::NoAnswer));
             }
             _ => unreachable!(),

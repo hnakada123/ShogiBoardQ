@@ -131,8 +131,8 @@ fi
 
 info "cmake: $(cmake --version | head -1)"
 info "cargo: $(cargo --version)"
-pkg-config --exists 'libsodium >= 1.0.18' \
-    || die "libsodium（1.0.18 以上）が見つかりません。P2P対局のビルドに必要です。"
+pkg-config --exists 'libsodium >= 1.0.21' \
+    || die "libsodium（1.0.21 以上、CVE-2025-69277 修正版）が見つかりません。P2P対局の配布ビルドに必要です（現在: $(pkg-config --modversion libsodium 2>/dev/null || echo 未検出)）。"
 info "libsodium: $(pkg-config --modversion libsodium)"
 
 # Ninja チェック（推奨）
@@ -174,6 +174,8 @@ CMAKE_ARGS=(
     -S .
     -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_INSTALL_PREFIX=/usr
+    -DENABLE_P2P_DOCS_AUTOMATION=OFF
+    -DENABLE_P2P_PEER_OVERRIDE=OFF
 )
 
 if [[ "$USE_NINJA" = true ]]; then
@@ -256,14 +258,20 @@ download_if_missing() {
     local sha256="$3"
     if [[ ! -f "$dest" ]]; then
         info "ダウンロード中: $(basename "$dest")"
+        rm -f "${dest}.part"
         curl -fSL -o "${dest}.part" "$url"
+        # キャッシュへ配置する前に一時ファイルの SHA-256 を検証する
+        if ! echo "${sha256}  ${dest}.part" | sha256sum -c --quiet - >/dev/null 2>&1; then
+            rm -f "${dest}.part"
+            die "$(basename "$dest") の SHA-256 が想定と違います（上流が差し替えた可能性があります）。中身を確かめてから build-linux.sh の値を更新してください。"
+        fi
         mv "${dest}.part" "$dest"
     else
         info "キャッシュ済み: $(basename "$dest")"
-    fi
-    # 取得した版もキャッシュも、実行する前に確かめる
-    if ! echo "${sha256}  ${dest}" | sha256sum -c --quiet - >/dev/null 2>&1; then
-        die "$(basename "$dest") の SHA-256 が想定と違います（上流が差し替えた可能性があります）。中身を確かめてから build-linux.sh の値を更新してください。"
+        # キャッシュ済みファイルも実行前に必ず検証する
+        if ! echo "${sha256}  ${dest}" | sha256sum -c --quiet - >/dev/null 2>&1; then
+            die "$(basename "$dest") の SHA-256 が想定と違います（キャッシュが破損または改ざんされた可能性があります）。削除してやり直すか build-linux.sh の値を確かめてください。"
+        fi
     fi
     chmod +x "$dest"
 }
@@ -344,18 +352,25 @@ link_plugins sqldrivers libqsqlite.so
 # libQt6Multimedia.so.6 は実行ファイルの依存として linuxdeploy が自動で同梱する。
 
 # qmake ラッパーを作成（QT_INSTALL_PLUGINS をフィルタ済みパスに差し替え）
-# linuxdeploy-plugin-qt が確実に見つけられるよう絶対パスを使用
+# linuxdeploy-plugin-qt が確実に見つけられるよう絶対パスを使用。パス中の特殊文字が展開されないよう printf %q で安全化する
 QMAKE_WRAPPER="$(pwd)/${BUILD_DIR}/qmake-wrapper"
-cat > "$QMAKE_WRAPPER" <<WRAPPER_EOF
-#!/bin/bash
-if [[ "\$1" == "-query" && -z "\$2" ]]; then
-    "$QMAKE6" -query | sed 's|^QT_INSTALL_PLUGINS:.*|QT_INSTALL_PLUGINS:${FILTERED_PLUGINS}|'
-elif [[ "\$1" == "-query" && "\$2" == "QT_INSTALL_PLUGINS" ]]; then
-    echo "${FILTERED_PLUGINS}"
+{
+    printf '#!/bin/bash\n'
+    printf 'QMAKE6_BIN=%q\n' "$QMAKE6"
+    printf 'FILTERED_PLUGINS_DIR=%q\n' "$FILTERED_PLUGINS"
+    cat <<'WRAPPER_EOF'
+if [[ "${1:-}" == "-query" && -z "${2:-}" ]]; then
+    "$QMAKE6_BIN" -query | awk -v p="$FILTERED_PLUGINS_DIR" '
+        /^QT_INSTALL_PLUGINS:/ { print "QT_INSTALL_PLUGINS:" p; next }
+        { print }
+    '
+elif [[ "${1:-}" == "-query" && "${2:-}" == "QT_INSTALL_PLUGINS" ]]; then
+    printf '%s\n' "$FILTERED_PLUGINS_DIR"
 else
-    exec "$QMAKE6" "\$@"
+    exec "$QMAKE6_BIN" "$@"
 fi
 WRAPPER_EOF
+} > "$QMAKE_WRAPPER"
 chmod +x "$QMAKE_WRAPPER"
 export QMAKE="$QMAKE_WRAPPER"
 
@@ -463,8 +478,11 @@ cat > "$APPDIR/AppRun" <<'APPRUN_EOF'
 #!/bin/bash
 HERE="$(dirname "$(readlink -f "$0")")"
 
-# アプリは Fusion スタイルを使用するため、ホストのテーマは不要。
-# Qt プラグインは同梱のものを使用し、別バージョンの Qt の読み込みを防ぐ。
+# ホスト側の LD_LIBRARY_PATH による DT_RUNPATH 上書き・異版ライブラリ混入を防ぐ
+unset LD_LIBRARY_PATH
+# アプリは Fusion スタイルを使用するため、ホストのテーマやプラグイン指定を遮断する
+unset QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+# Qt プラグインは同梱のものを使用し、別バージョンの Qt の読み込みを防ぐ
 export QT_PLUGIN_PATH="${HERE}/usr/plugins"
 export QT_QPA_PLATFORM_PLUGIN_PATH="${HERE}/usr/plugins/platforms"
 # 同梱の OpenSSL には同梱の設定を読ませる。システムの設定はディストリビューションの OpenSSL 向けで、

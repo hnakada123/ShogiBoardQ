@@ -4,6 +4,7 @@
 #include "engineoptionrow.h"
 
 #include "apptheme.h"
+#include "automationmeta.h"
 #include "dialogutils.h"
 #include "elidelabel.h"
 #include "flowlayout.h"
@@ -149,6 +150,14 @@ void EngineOptionRow::addEditor(QWidget* editor)
     // 「変更前: …」の行はいつも最後に置く
     m_editorColumn->insertWidget(m_editorColumn->indexOf(m_changeLine), editor);
     if (!m_firstEditor) m_firstEditor = editor;
+}
+
+void EngineOptionRow::setAutomationForbidden()
+{
+    AutomationMeta::setAccess(this, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_hint, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_previous, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_revert, AutomationMeta::Access::Forbidden);
 }
 
 void EngineOptionRow::focusEditor()

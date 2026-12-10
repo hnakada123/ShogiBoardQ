@@ -2,6 +2,7 @@
 /// @brief エンジン設定変更ダイアログクラスの実装
 
 #include "changeenginesettingsdialog.h"
+#include "automationmeta.h"
 #include "builtinengines.h"
 #include "dialogfontscale.h"
 #include "dialogutils.h"
@@ -188,10 +189,20 @@ void ChangeEngineSettingsDialog::createChangesBar()
 {
     // 未保存の変更の帯は、スクロールの領域の外（決定ボタンの上）に置き、変わった行が画面の外でも見えるようにする
     QStringList names;
+    QSet<QString> forbiddenOptions;
     for (const EngineOption& option : m_optionHandler->options()) {
-        if (!EngineProfileStore::isPonderOption(option.name)) names.append(option.name);
+        if (!EngineProfileStore::isPonderOption(option.name)) {
+            names.append(option.name);
+            if (EngineSettingsOptionHandler::isPathOption(option)) {
+                forbiddenOptions.insert(option.name);
+            }
+        }
     }
-    m_changesBar = new EngineSettingsChangesBar(names, this);
+    if (!forbiddenOptions.isEmpty()) {
+        // 既定値復元でパス系オプションが書き換わったり変更チップに元のパスが出たりするのを防ぐ
+        AutomationMeta::setAccess(ui->restoreButton, AutomationMeta::Access::Forbidden);
+    }
+    m_changesBar = new EngineSettingsChangesBar(names, this, forbiddenOptions);
     ui->mainDialogLayout->insertWidget(ui->mainDialogLayout->indexOf(ui->scrollArea) + 1, m_changesBar);
 
     connect(m_changesBar, &EngineSettingsChangesBar::revertAllRequested,

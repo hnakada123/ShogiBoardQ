@@ -11,6 +11,10 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif
+
 namespace KifuSaveFile {
 
 namespace {
@@ -75,7 +79,22 @@ QString shiftJisError(const QString& missing)
 /// 変換を済ませた内容 bytes を書く（フォルダが無ければ作る。途中で失敗しても前の内容を壊さない）
 bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError)
 {
+    if (path.isEmpty() || path.contains(QChar(u'\0'))) {
+        if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
+        return false;
+    }
     const QFileInfo fi(path);
+    if (fi.isSymLink()) {
+        if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
+        return false;
+    }
+#ifdef Q_OS_UNIX
+    struct stat existing {};
+    if (::lstat(QFile::encodeName(path).constData(), &existing) == 0 && !S_ISREG(existing.st_mode)) {
+        if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
+        return false;
+    }
+#endif
     if (!fi.absolutePath().isEmpty() && !QDir().mkpath(fi.absolutePath())) {
         if (outError) *outError = tr("Failed to create directory: %1").arg(fi.absolutePath());
         return false;

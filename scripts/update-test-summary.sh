@@ -56,8 +56,12 @@ mapfile -t tests < <(
 count="${#tests[@]}"
 
 tmp_file="$(mktemp)"
+diff_file=""
 cleanup() {
   rm -f "$tmp_file"
+  if [[ -n "$diff_file" ]]; then
+    rm -f "$diff_file"
+  fi
 }
 trap cleanup EXIT
 
@@ -83,9 +87,10 @@ trap cleanup EXIT
 } > "$tmp_file"
 
 if $check_only; then
-  if ! diff -u "$summary_file" "$tmp_file" > /tmp/test-summary.diff; then
+  diff_file="$(mktemp)"
+  if ! diff -u "$summary_file" "$tmp_file" > "$diff_file"; then
     echo "Test summary is outdated: $summary_file" >&2
-    cat /tmp/test-summary.diff >&2
+    cat "$diff_file" >&2
     exit 1
   fi
   echo "Test summary is up to date: $summary_file"

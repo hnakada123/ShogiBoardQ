@@ -267,6 +267,15 @@ bool KifuFileController::saveKifuToPath(const QString& filePath, QString* errorT
     return writeToPath(filePath, nullptr, errorText);
 }
 
+bool KifuFileController::exportKifuToPath(const QString& filePath, QString* errorText)
+{
+    if (errorText) errorText->clear();
+    if (filePath.isEmpty()) return false;
+    return KifuSaveDialogs::overwriteExisting(
+        nullptr, filePath,
+        std::bind(&KifuFileController::exportLines, this, std::placeholders::_1, std::placeholders::_2), errorText);
+}
+
 bool KifuFileController::writeToPath(const QString& filePath, QWidget* dialogParent, QString* errorText)
 {
     if (errorText) errorText->clear();

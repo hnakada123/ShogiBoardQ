@@ -173,6 +173,10 @@ EngineRegistrationDialog::EngineRegistrationDialog(QWidget *parent)
     // ファイルを決めるので同じく断る
     AutomationMeta::setAccess(ui->addEngineButton, AutomationMeta::Access::Forbidden);
     AutomationMeta::setAccess(ui->relocateButton, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(ui->enginePathEdit, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(ui->copyPathButton, AutomationMeta::Access::Forbidden);
+    ui->engineNameLabel->setTextFormat(Qt::PlainText);
+    ui->engineAuthorLabel->setTextFormat(Qt::PlainText);
     for (QPushButton* button : {ui->removeEngineButton, ui->configureEngineButton, ui->moveUpButton,
                                 ui->moveDownButton, ui->copyPathButton, ui->relocateButton}) {
         button->setAutoDefault(false);
@@ -464,9 +468,16 @@ void EngineRegistrationDialog::showDetail(int row)
     if (item->data(kMissingRole).toBool() != missing) {
         ui->engineListWidget->item(row)->setData(kMissingRole, missing);
     }
-    ui->engineNameLabel->setText(item->text());
+    constexpr qsizetype kMaxDisplayChars = 500;
+    const QString displayName = item->text();
+    ui->engineNameLabel->setText(displayName.size() > kMaxDisplayChars
+                                     ? displayName.left(kMaxDisplayChars) + QStringLiteral("…")
+                                     : displayName);
     // 作者（id author）を報告しないエンジンもある
-    ui->engineAuthorLabel->setText(tr("作者　%1").arg(author));
+    const QString displayAuthor = author.size() > kMaxDisplayChars
+        ? author.left(kMaxDisplayChars) + QStringLiteral("…")
+        : author;
+    ui->engineAuthorLabel->setText(tr("作者　%1").arg(displayAuthor));
     ui->engineAuthorLabel->setVisible(!author.isEmpty());
     ui->enginePathEdit->setText(path);
     ui->enginePathEdit->setCursorPosition(0);

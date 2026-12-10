@@ -16,7 +16,22 @@
 namespace PositionCollectionFile {
 namespace {
 
+constexpr qsizetype kMaxPlayedMovesPerLine = 10'000;
+constexpr qsizetype kMaxPlayedMovesTotal = 2'000'000;
+
 enum class LineKind { Skipped, Position, Invalid };
+
+bool startsWithPlayedPrefix(QStringView trimmedView)
+{
+    const auto firstWordEnd = [&]() {
+        qsizetype i = 0;
+        while (i < trimmedView.size() && !trimmedView.at(i).isSpace()) ++i;
+        return i;
+    }();
+    const QStringView first = trimmedView.first(firstWordEnd);
+    return first.compare(QLatin1String("position"), Qt::CaseInsensitive) == 0
+           || first.compare(QLatin1String("startpos"), Qt::CaseInsensitive) == 0;
+}
 
 LineKind parseLineCore(QStringView rawView, int lineNumber, Line* outLine, SfenValidation* outValidation)
 {
@@ -24,10 +39,11 @@ LineKind parseLineCore(QStringView rawView, int lineNumber, Line* outLine, SfenV
     if (trimmedView.startsWith(QChar(0xfeff))) trimmedView = trimmedView.sliced(1).trimmed();
     if (trimmedView.isEmpty() || trimmedView.startsWith(QLatin1Char('#'))) return LineKind::Skipped;
 
-    const QString trimmed = trimmedView.toString();
     // 語の分け方は position コマンドと同じ（UsiPosition::split。"sfen"・"moves"・手数の欄は省ける）
-    const std::optional<UsiPosition::Words> words = UsiPosition::split(trimmed);
-    if (!words) return LineKind::Invalid;
+    // position / startpos 行は再生手数を 10,000 手上限、SFEN 参考手順行は kMaxReferenceMoves 上限で打ち切る（H6）
+    const qsizetype moveLimit = startsWithPlayedPrefix(trimmedView) ? kMaxPlayedMovesPerLine : kMaxReferenceMoves;
+    const std::optional<UsiPosition::Words> words = UsiPosition::split(trimmedView, moveLimit);
+    if (!words || words->movesTruncated) return LineKind::Invalid;
 
     Line result;
     result.lineNumber = lineNumber;
@@ -95,8 +111,9 @@ ParsedContents parseWithPositions(const QString& text, const std::atomic_bool* c
 {
     ParsedContents contents;
     qsizetype storedReferenceMoves = 0;
-    contents.unreadLines = forEachLineView(text, [&contents, &storedReferenceMoves, cancel](QStringView raw,
-                                                                                           int lineNumber) {
+    qsizetype playedMovesTotal = 0;
+    contents.unreadLines = forEachLineView(text, [&contents, &storedReferenceMoves, &playedMovesTotal, cancel](
+                                                     QStringView raw, int lineNumber) {
         if (cancel && cancel->load(std::memory_order_relaxed)) return;
         Line line;
         SfenValidation validation;
@@ -114,22 +131,32 @@ ParsedContents parseWithPositions(const QString& text, const std::atomic_bool* c
         parsed.line = std::move(line);
         if (parsed.line.movesPlayed && !parsed.line.moves.isEmpty()) {
             bool ok = true;
-            EngineMoveValidator::Context ctx = EngineMoveValidator::load(*validation.position);
-            for (const QString& moveStr : std::as_const(parsed.line.moves)) {
-                const std::optional<UsiMove> mv = UsiMove::parse(moveStr);
-                if (!mv || !EngineMoveValidator::applyIfLegal(ctx, *mv)) {
-                    ok = false;
-                    break;
+            if (playedMovesTotal > kMaxPlayedMovesTotal - parsed.line.moves.size()) {
+                ok = false;
+            } else {
+                playedMovesTotal += parsed.line.moves.size();
+                EngineMoveValidator::Context ctx = EngineMoveValidator::load(*validation.position);
+                qsizetype step = 0;
+                for (const QString& moveStr : std::as_const(parsed.line.moves)) {
+                    if ((++step & 0xFF) == 0 && cancel && cancel->load(std::memory_order_relaxed)) {
+                        ok = false;
+                        break;
+                    }
+                    const std::optional<UsiMove> mv = UsiMove::parse(moveStr);
+                    if (!mv || !EngineMoveValidator::applyIfLegal(ctx, *mv)) {
+                        ok = false;
+                        break;
+                    }
                 }
-            }
-            if (ok) {
-                Position pos = EngineMoveValidator::toPosition(ctx);
-                const PositionValidator::Report report = PositionValidator::check(pos);
-                parsed.positionValid = report.isValid();
-                parsed.blackKing = report.blackKing;
-                parsed.whiteKing = report.whiteKing;
-                parsed.resolvedSfen = pos.toSfen();
-                parsed.position = std::move(pos);
+                if (ok) {
+                    Position pos = EngineMoveValidator::toPosition(ctx);
+                    const PositionValidator::Report report = PositionValidator::check(pos);
+                    parsed.positionValid = report.isValid();
+                    parsed.blackKing = report.blackKing;
+                    parsed.whiteKing = report.whiteKing;
+                    parsed.resolvedSfen = pos.toSfen();
+                    parsed.position = std::move(pos);
+                }
             }
             // 指した後の局面は resolvedSfen にある（clear() は確保した容量を手放さないので、空の一覧を入れる）
             parsed.line.moves = QStringList();

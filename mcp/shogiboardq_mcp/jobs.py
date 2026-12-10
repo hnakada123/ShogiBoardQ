@@ -37,6 +37,8 @@ STOP_GRACE_SECONDS = 6.0
 KILL_GRACE_SECONDS = 3.0
 MAX_EVENT_LINE_BYTES = 8 * 1024 * 1024
 MAX_STDERR_LINE_CHARS = 4096
+MAX_POSITIONS = 2000
+MAX_JOB_RUNTIME_SECONDS = 3600.0
 
 
 def _event_line_limit() -> int:
@@ -66,6 +68,7 @@ class Job:
     error_code: str | None = None   # the error kind of the CLI's error event
     error_hint: str | None = None
     stop_requested: bool = False
+    stdin_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     @property
     def elapsed_ms(self) -> int:
@@ -156,11 +159,13 @@ class JobManager:
             job.finished_at = time.monotonic()
             return
         if job.stop_requested and job.process and job.process.stdin:
-            try:
-                job.process.stdin.write(b"stop\n")
-                await job.process.stdin.drain()
-            except (BrokenPipeError, ConnectionResetError, OSError):
-                pass
+            async with job.stdin_lock:
+                if not job.process.stdin.is_closing():
+                    try:
+                        job.process.stdin.write(b"stop\n")
+                        await job.process.stdin.drain()
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        pass
         await self._pump(job)
 
     @staticmethod
@@ -172,9 +177,13 @@ class JobManager:
         proc = job.process
         assert proc is not None and proc.stdout is not None
         stderr_task = asyncio.create_task(self._drain_stderr(job))
+        deadline = time.monotonic() + MAX_JOB_RUNTIME_SECONDS
         try:
             while True:
-                line = await proc.stdout.readline()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"job exceeded maximum runtime of {int(MAX_JOB_RUNTIME_SECONDS)} s")
+                line = await asyncio.wait_for(proc.stdout.readline(), timeout=remaining)
                 if not line:
                     break
                 text = line.decode("utf-8", "replace").strip()
@@ -254,7 +263,11 @@ class JobManager:
         elif name == "progress":
             data["progress"] = event
         elif name == "position":
-            data.setdefault("positions", []).append(event)
+            positions = data.setdefault("positions", [])
+            if len(positions) < MAX_POSITIONS:
+                positions.append(event)
+            else:
+                data["positions_dropped"] = int(data.get("positions_dropped", 0)) + 1
         elif name == "result":
             job.result = event
             job.state = "stopped" if job.stop_requested else "finished"
@@ -304,12 +317,14 @@ class JobManager:
         job.stop_requested = True
         job.state = "stopping"
         proc = job.process
-        if proc is not None and proc.stdin is not None and not proc.stdin.is_closing():
-            try:
-                proc.stdin.write(b"stop\n")
-                await proc.stdin.drain()
-            except (BrokenPipeError, ConnectionResetError, OSError):
-                pass
+        if proc is not None and proc.stdin is not None:
+            async with job.stdin_lock:
+                if not proc.stdin.is_closing():
+                    try:
+                        proc.stdin.write(b"stop\n")
+                        await proc.stdin.drain()
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        pass
         try:
             await asyncio.wait_for(asyncio.shield(job.task), timeout=STOP_GRACE_SECONDS)
         except asyncio.TimeoutError:

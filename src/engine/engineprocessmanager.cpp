@@ -88,7 +88,7 @@ void EngineProcessManager::onReadyReadStdout()
             }
             break;
         }
-        const QByteArray raw = m_process->readLine(kMaxLineBytes + 1);
+        const QByteArray raw = m_process->readLine(kMaxLineBytes + 2);
         ++processedLines;
         const bool complete = raw.endsWith('\n');
         if (m_discardingLongLine || (!complete && raw.size() > kMaxLineBytes)) {
@@ -110,12 +110,46 @@ void EngineProcessManager::onReadyReadStdout()
 void EngineProcessManager::onReadyReadStderr()
 {
     if (!m_process) return;
-    const QStringList lines = QString::fromUtf8(m_process->readAllStandardError()).split('\n', Qt::SkipEmptyParts);
-    for (const QString& l : lines) {
-        const QString line = l.trimmed();
-        if (line.isEmpty()) continue;
+    constexpr qint64 kMaxStderrLineBytes = 16 * 1024;
+    constexpr qint64 kMaxStderrBytesPerTurn = 64 * 1024;
+    QStringList lines;
+    m_process->setReadChannel(QProcess::StandardError);
+    qint64 bytesRead = 0;
+    int lineCount = 0;
+    while (m_process->bytesAvailable() > 0 && lineCount < kMaxLinesPerChunk && bytesRead < kMaxStderrBytesPerTurn) {
+        if (!m_process->canReadLine()) {
+            const qint64 avail = m_process->bytesAvailable();
+            const QByteArray chunk = m_process->read(std::min<qint64>(avail, kMaxStderrLineBytes));
+            bytesRead += chunk.size();
+            if (avail > kMaxStderrLineBytes) {
+                m_process->skip(avail - chunk.size());
+            }
+            const QString line = QString::fromUtf8(chunk).trimmed();
+            if (!line.isEmpty()) lines.append(line);
+            ++lineCount;
+            break;
+        }
+        const QByteArray raw = m_process->readLine(kMaxStderrLineBytes + 2);
+        bytesRead += raw.size();
+        ++lineCount;
+        const bool complete = raw.endsWith('\n');
+        if (!complete && raw.size() > kMaxStderrLineBytes) {
+            if (m_process->bytesAvailable() > 0) m_process->skip(m_process->bytesAvailable());
+            break;
+        }
+        const QString line = QString::fromUtf8(raw).trimmed();
+        if (!line.isEmpty()) lines.append(line);
+    }
+    if (m_process->bytesAvailable() > 0) {
+        m_process->skip(m_process->bytesAvailable());
+    }
+    m_process->setReadChannel(QProcess::StandardOutput);
+
+    QPointer<EngineProcessManager> guard(this);
+    for (const QString& line : std::as_const(lines)) {
         qCDebug(lcEngine).nospace() << logPrefix() << " stderr: " << line;
         emit stderrReceived(line);
+        if (!guard || !m_process) return;
     }
 }
 
@@ -163,18 +197,28 @@ void EngineProcessManager::onProcessFinished(int exitCode, QProcess::ExitStatus 
     QPointer<EngineProcessManager> guard(this);
     const QProcess* finishedProc = m_process.get();
     if (finishedProc) {
-        const QByteArray remaining = m_process->readAllStandardOutput();
-        const QList<QByteArray> lines = remaining.split('\n');
-        for (const QByteArray& raw : lines) {
-            if (m_discardingLongLine) {
-                m_discardingLongLine = false;
+        constexpr int kMaxFinishedLines = 4096;
+        constexpr qint64 kMaxFinishedBytes = 2 * 1024 * 1024;
+        int drainedLines = 0;
+        qint64 drainedBytes = 0;
+        while (m_process && m_process.get() == finishedProc && m_process->bytesAvailable() > 0
+               && drainedLines < kMaxFinishedLines && drainedBytes < kMaxFinishedBytes) {
+            const QByteArray raw = m_process->readLine(kMaxLineBytes + 2);
+            if (raw.isEmpty()) break;
+            drainedBytes += raw.size();
+            ++drainedLines;
+            const bool complete = raw.endsWith('\n');
+            if (m_discardingLongLine || (!complete && raw.size() > kMaxLineBytes)) {
+                m_discardingLongLine = !complete;
                 continue;
             }
-            if (raw.size() > kMaxLineBytes) continue;
             const QString trimmed = QString::fromUtf8(raw).trimmed();
             if (trimmed.isEmpty()) continue;
             emit dataReceived(trimmed);
             if (!guard || m_process.get() != finishedProc) return;
+        }
+        if (m_process && m_process.get() == finishedProc && m_process->bytesAvailable() > 0) {
+            m_process->skip(m_process->bytesAvailable());
         }
     }
     if (guard && m_process.get() == finishedProc) emit processExited();
@@ -212,7 +256,14 @@ public:
         else m_timer.start(3000);
     }
 private:
-    void drain() { m_process->readAllStandardOutput(); m_process->readAllStandardError(); }
+    void drain()
+    {
+        m_process->setReadChannel(QProcess::StandardOutput);
+        if (m_process->bytesAvailable() > 0) m_process->skip(m_process->bytesAvailable());
+        m_process->setReadChannel(QProcess::StandardError);
+        if (m_process->bytesAvailable() > 0) m_process->skip(m_process->bytesAvailable());
+        m_process->setReadChannel(QProcess::StandardOutput);
+    }
     void advance()
     {
         if (m_process->state() == QProcess::NotRunning) { deleteLater(); return; }

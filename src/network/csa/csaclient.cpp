@@ -229,13 +229,33 @@ bool CsaClient::executeWriteLine(const QString& line, bool emitErrorOnSocketFail
     return true;
 }
 
-bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
+namespace {
+void wipeString(QString& text)
+{
+    if (!text.isEmpty()) {
+        auto* bytes = reinterpret_cast<volatile char*>(text.data());
+        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
+        for (size_t i = 0; i < byteCount; ++i) {
+            bytes[i] = 0;
+        }
+    }
+    text.clear();
+    text.squeeze();
+}
+} // namespace
+
+bool CsaClient::applyEffects(CsaProtocolSession::Effects effects)
 {
     bool allWritesSucceeded = true;
     bool abortedByWriteFailure = false;
-    for (const auto& effect : effects) {
-        if (abortedByWriteFailure) break;
-        std::visit([this, &allWritesSucceeded, &abortedByWriteFailure](const auto& e) {
+    for (auto& effect : effects) {
+        if (abortedByWriteFailure) {
+            if (auto* send = std::get_if<CsaProtocolSession::SendLine>(&effect); send && send->wire != send->display) {
+                wipeString(send->wire);
+            }
+            continue;
+        }
+        std::visit([this, &allWritesSucceeded, &abortedByWriteFailure](auto& e) {
             using T = std::decay_t<decltype(e)>;
             if constexpr (std::is_same_v<T, CsaProtocolSession::ConnectTransport>) {
                 qCInfo(lcNetwork) << "Connecting to" << e.host << ":" << e.port;
@@ -247,7 +267,10 @@ bool CsaClient::applyEffects(const CsaProtocolSession::Effects& effects)
                 m_lastSendTimer.invalidate();
                 m_transport->abortSilently();
             } else if constexpr (std::is_same_v<T, CsaProtocolSession::SendLine>) {
-                if (executeWriteLine(e.wire, true)) {
+                const bool sensitive = (e.wire != e.display);
+                const bool ok = executeWriteLine(e.wire, true);
+                if (sensitive) wipeString(e.wire);
+                if (ok) {
                     emit rawMessageSent(e.display);
                     qCDebug(lcNetwork).noquote() << "Sent:" << e.display;
                 } else {
@@ -333,6 +356,8 @@ QString CsaClient::formatError(const CsaProtocolSession::ProtocolError& error) c
         return tr("接続がタイムアウトしました");
     case CsaProtocolSession::ErrorKind::UnexpectedStartBeforeAgree:
         return tr("同意していない対局の開始を受信したため切断しました。");
+    case CsaProtocolSession::ErrorKind::UnexpectedMove:
+        return tr("予期しない指し手を受信したため切断しました。");
     case CsaProtocolSession::ErrorKind::TransportError:
         return error.detail;
     }

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace {
@@ -92,7 +93,8 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
         const QByteArray id = wav.mid(pos, 4);
         const quint32 chunkSize = readU32(data + pos + 4);
         const qsizetype body = pos + 8;
-        if (body + static_cast<qsizetype>(chunkSize) > wav.size()) {
+        const quint64 remaining = static_cast<quint64>(wav.size() - body);
+        if (static_cast<quint64>(chunkSize) > remaining) {
             return Pcm{};
         }
         if (id == "fmt " && chunkSize >= 16) {
@@ -111,6 +113,7 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
             // 多チャンネルは平均してモノラルにする
             const qsizetype sampleBytes = bits / 8;
             const qsizetype frameBytes = sampleBytes * channels;
+            if (frameBytes <= 0) return Pcm{};
             const qsizetype frames = static_cast<qsizetype>(chunkSize) / frameBytes;
             pcm.samples.resize(frames);
             for (qsizetype i = 0; i < frames; ++i) {
@@ -124,7 +127,9 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
             pcm.sampleRate = static_cast<int>(sampleRate);
             return pcm;
         }
-        pos = body + static_cast<qsizetype>(chunkSize) + (chunkSize & 1u);  // チャンクは 2 バイト境界
+        const quint64 paddedChunk = static_cast<quint64>(chunkSize) + static_cast<quint64>(chunkSize & 1u);
+        if (paddedChunk > remaining) break;
+        pos = body + static_cast<qsizetype>(paddedChunk);  // チャンクは 2 バイト境界
     }
     return Pcm{};
 }
@@ -132,6 +137,10 @@ PieceSoundProcessor::Pcm PieceSoundProcessor::decodeWav(const QByteArray& wav)
 QByteArray PieceSoundProcessor::encodeWav(const Pcm& pcm)
 {
     QByteArray out;
+    constexpr qsizetype kMaxEncodeSamples = (std::numeric_limits<int>::max() - kWavHeaderSize) / 2;
+    if (pcm.sampleRate <= 0 || pcm.samples.size() > kMaxEncodeSamples) {
+        return out;
+    }
     const quint32 dataBytes = static_cast<quint32>(pcm.samples.size()) * 2u;
     out.reserve(kWavHeaderSize + static_cast<int>(dataBytes));
 
@@ -149,7 +158,8 @@ QByteArray PieceSoundProcessor::encodeWav(const Pcm& pcm)
     out.append("data");
     appendU32(out, dataBytes);
     for (const float s : pcm.samples) {
-        const float clamped = std::max(-1.0f, std::min(1.0f, s));
+        const float safe = std::isfinite(s) ? s : 0.0f;
+        const float clamped = std::max(-1.0f, std::min(1.0f, safe));
         const auto v = static_cast<qint16>(std::lround(clamped * 32767.0f));
         appendU16(out, static_cast<quint16>(v));
     }

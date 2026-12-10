@@ -73,6 +73,7 @@ private:
     BudgetMode m_mode = BudgetMode::TotalTurn;
     bool m_requireLine = true;
     bool m_running = false;
+    quint64 m_generation = 0;
     QElapsedTimer m_elapsed;
     QTimer m_nextTimer;
 };

@@ -79,13 +79,13 @@ bool readTerminal(QStringView field, UsenLine& line, QString* error)
 
 } // namespace
 
-bool hasUsenShape(const QString& text)
+bool hasUsenShape(QStringView text)
 {
     // 開始局面（SFEN の '/' ' ' '+' を '_' '.' 'z' にしたもの）の後に、"~" で始まる手順が1本以上続く。
     // 終局コードの欄は英数字の並び（中身は readTerminal が確かめる）。コメントや URL の中のチルダは含まない
     static const QRegularExpression re(
         QStringLiteral("^[a-zA-Z0-9_.-]*(?:~[0-9]*\\.[a-zA-Z0-9]*(?:\\.[a-zA-Z0-9]*)?)+$"));
-    return re.match(text).hasMatch();
+    return re.matchView(text).hasMatch();
 }
 
 QString encodeMove(const UsiMove& move)
@@ -156,18 +156,21 @@ QString decodePosition(QStringView part)
     return sfen;
 }
 
-std::optional<UsenLine> decodeLine(QStringView part, QString* error)
+std::optional<UsenLine> decodeLine(QStringView part, QString* error, qsizetype maxMoves)
 {
     const auto fail = [error](const QString& message) -> std::optional<UsenLine> {
         if (error) *error = message;
         return std::nullopt;
     };
+    const auto shortExcerpt = [](QStringView v) {
+        return v.size() > 64 ? v.left(64).toString() + QStringLiteral("...") : v.toString();
+    };
     UsenLine line;
     const qsizetype dot = part.indexOf(QLatin1Char('.'));
-    if (dot < 0) return fail(QStringLiteral("No '.' after the line offset in '%1'").arg(part));
+    if (dot < 0) return fail(QStringLiteral("No '.' after the line offset in '%1'").arg(shortExcerpt(part)));
     bool ok = false;
     line.offset = part.left(dot).toInt(&ok);
-    if (!ok || line.offset < 0) return fail(QStringLiteral("Invalid line offset '%1'").arg(part.left(dot)));
+    if (!ok || line.offset < 0) return fail(QStringLiteral("Invalid line offset '%1'").arg(shortExcerpt(part.left(dot))));
 
     // 指し手の列の後の ".<終局コード>"（未終局は空の欄。欄が無くてもよい）
     QStringView moves = part.mid(dot + 1);
@@ -180,6 +183,7 @@ std::optional<UsenLine> decodeLine(QStringView part, QString* error)
 
     // 読めない手（3文字に足りない末尾を含む）の手前まで読む
     for (qsizetype i = 0; i < moves.size(); i += 3) {
+        if (maxMoves >= 0 && line.moves.size() >= maxMoves) break;
         const QStringView code = moves.mid(i, 3);
         const std::optional<UsiMove> move = decodeMove(code);
         if (!move) {
@@ -191,7 +195,8 @@ std::optional<UsenLine> decodeLine(QStringView part, QString* error)
     return line;
 }
 
-std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error)
+std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error,
+                                           qsizetype maxTotalMoves, const CancelFlag& cancel)
 {
     const qsizetype tilde = usen.indexOf(QLatin1Char('~'));
     if (tilde < 0) {
@@ -207,10 +212,18 @@ std::optional<QList<UsenLine>> decodeLines(QStringView usen, QString* error)
         return std::nullopt;
     }
     lines.reserve(parts.size());
-    for (const QStringView part : parts) {
-        std::optional<UsenLine> line = decodeLine(part, error);
+    qsizetype decodedMoves = 0;
+    for (qsizetype idx = 0; idx < parts.size(); ++idx) {
+        if ((idx & 0xFF) == 0 && isCanceled(cancel)) {
+            if (error) *error = QStringLiteral("Canceled");
+            return std::nullopt;
+        }
+        const qsizetype remaining = (maxTotalMoves >= 0) ? qMax<qsizetype>(0, maxTotalMoves - decodedMoves) : -1;
+        std::optional<UsenLine> line = decodeLine(parts.at(idx), error, remaining);
         if (!line) return std::nullopt;
+        decodedMoves += line->moves.size();
         lines.append(std::move(*line));
+        if (maxTotalMoves >= 0 && decodedMoves >= maxTotalMoves) break;
     }
     if (lines.isEmpty()) {
         if (error) *error = QStringLiteral("No moves");

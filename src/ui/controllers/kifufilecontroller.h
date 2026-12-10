@@ -86,6 +86,8 @@ public:
     /// 指定パスへ保存する（形式は拡張子で決定）。ダイアログは出さず、失敗理由を errorText に返す。
     /// 成功時は上書き保存先を更新する
     [[nodiscard]] bool saveKifuToPath(const QString& filePath, QString* errorText = nullptr);
+    /// 指定パスへ棋譜を書き出す（自動化 API 用: 上書き保存先や未保存状態を変更しない。L13）
+    [[nodiscard]] bool exportKifuToPath(const QString& filePath, QString* errorText = nullptr);
     /// 開いている棋譜の format の行（未確定の画面入力も確定してから書き出す）
     QStringList exportLines(KifuFormat format, KifuEncoding encoding = KifuEncoding::Utf8) const;
 

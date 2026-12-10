@@ -28,6 +28,7 @@ public:
     enum class Mode { Create, Unlock };
 
     P2pIdentityDialog(Mode mode, P2pIdentityStore* store, QWidget* parent = nullptr);
+    ~P2pIdentityDialog() override;
 
     /// 既知の限界の1項目（見出しと説明）
     struct KnownLimit {
@@ -41,6 +42,7 @@ public:
 
 public slots:
     void accept() override;
+    void done(int r) override;
 
 private slots:
     void onStoreFinished(P2pIdentityStore::Failure failure);

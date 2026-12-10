@@ -15,30 +15,66 @@ on:
         required: false
         default: false
         type: boolean
+      allow_unsigned:
+        description: "Allow publishing without macOS/Windows code signing secrets (off: fail if secrets are missing)"
+        required: false
+        default: false
+        type: boolean
 
 # 既定は読み取りだけ。Release に書き込むのは publish-release だけ（ビルドや SBOM のツールにトークンを渡さない）
 permissions:
   contents: read
 
 env:
-  # Match the Qt SDK and the sources used to prepare bundled license notices.
-  QT_VERSION: "6.7.3"
-  QT_SOURCE_SHA256: "a3f1d257cbb14c6536585ffccf7c203ce7017418e1a0c2ed7c316c20c729c801"
+  # Match the Qt SDK and the sources used to prepare bundled license notices (supported non-EOL Qt 6.12).
+  QT_VERSION: "6.12.1"
+  QT_SOURCE_SHA256: "cedb7a6dd4aec5d1c9d03df46028a523c9a274869528a6f3041667f47d14966f"
 
 jobs:
   compatibility-check:
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      tag: ${{ steps.resolve.outputs.tag }}
     steps:
+      - name: Validate dispatch ref
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid tag or ref format: $INPUT_TAG"
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      # 後続の全ジョブへ 40 桁コミット SHA を引き継ぎ、ジョブ間でのタグ差し替え（TOCTOU）を防ぐ
+      - name: Pin resolved commit SHA
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          tag="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            tag="${INPUT_TAG}"
+          fi
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Pinned release commit: ${sha} (tag/ref: ${tag})"
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
-          modules: "qtcharts qtmultimedia"
+          modules: "qtmultimedia"
 
       # P2P対局（既定で ON）のビルドに使う。Rust はランナーに入っている
       - name: Install libsodium
@@ -74,10 +110,11 @@ jobs:
     needs: compatibility-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          persist-credentials: false
+          ref: ${{ needs.compatibility-check.outputs.sha }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -111,7 +148,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          persist-credentials: false
+          ref: ${{ needs.compatibility-check.outputs.sha }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -146,7 +184,7 @@ jobs:
         with:
           version: ${{ env.QT_VERSION }}
           # 盤面画像の TIFF / WebP 書き出しのプラグイン（qtiff・qwebp）は qtimageformats にある
-          modules: "qtcharts qtmultimedia qtimageformats"
+          modules: "qtmultimedia qtimageformats"
 
       - name: Build Linux ZIP
         run: |
@@ -167,12 +205,13 @@ jobs:
 
   build-macos:
     needs: [compatibility-check, qt-notices]
-    runs-on: macos-15  # macOS 26 SDK には AGL が無く Qt 6.7 がリンクできない
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          persist-credentials: false
+          ref: ${{ needs.compatibility-check.outputs.sha }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -182,41 +221,50 @@ jobs:
       # libsodium・pkg-config は P2P対局のビルドに使う（Rust はランナーに入っている）。プレイヤー鍵をキーチェーンに置く
       # QtKeychain は、scripts/build-macos.sh がソースを SHA-256 で確かめてビルドする
       - name: Install dependencies
-        run: brew install create-dmg libsodium pkg-config
+        run: |
+          brew install create-dmg libsodium pkg-config
+          pkg-config --exists 'libsodium >= 1.0.21' || { echo "libsodium >= 1.0.21 required"; exit 1; }
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           # 盤面画像の TIFF / WebP 書き出しのプラグイン（qtiff・qwebp）は qtimageformats にある
-          modules: "qtcharts qtmultimedia qtimageformats"
+          modules: "qtmultimedia qtimageformats"
 
       # 証明書はビルドの前に読み込み、署名の ID をスクリプトに渡す。スクリプトがアプリ・Hayanagi・DMG を
       # 署名し、--notarize のときは DMG を公証・ステープルしてから配布 ZIP を作る。
-      - name: Import signing certificate (optional)
+      - name: Import signing certificate
         id: signing
         env:
           MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          IS_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned == true }}
         run: |
           set -euo pipefail
+          umask 077
           if [[ -z "${MACOS_CERT_P12_BASE64}" || -z "${MACOS_CERT_PASSWORD}" || -z "${MACOS_SIGN_IDENTITY}" ]]; then
-            echo "macOS signing secrets are not configured. Using ad hoc signing."
+            if [[ "${IS_PUBLISH}" == "true" && "${ALLOW_UNSIGNED}" != "true" ]]; then
+              echo "::error::macOS signing secrets are required for published releases (pass allow_unsigned=true to override)."
+              exit 1
+            fi
+            echo "macOS signing secrets are not configured. Using ad hoc signing (non-publish or allow_unsigned)."
             exit 0
           fi
 
           CERT_PATH="$RUNNER_TEMP/signing.p12"
           KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
+          trap 'rm -f "$CERT_PATH"' EXIT
           KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
-          echo "${MACOS_CERT_P12_BASE64}" | base64 --decode > "$CERT_PATH"
+          printf '%s' "${MACOS_CERT_P12_BASE64}" | base64 --decode > "$CERT_PATH"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$CERT_PATH" -P "${MACOS_CERT_PASSWORD}" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychains -d user -s "$KEYCHAIN_PATH"
-          rm -f "$CERT_PATH"
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
       - name: Build DMG and ZIP
@@ -226,6 +274,8 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          IS_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned == true }}
         run: |
           set -euo pipefail
           chmod +x scripts/build-macos.sh
@@ -234,6 +284,9 @@ jobs:
             args+=(--sign-identity "${MACOS_SIGN_IDENTITY}")
             if [[ -n "${APPLE_ID}" && -n "${APPLE_TEAM_ID}" && -n "${APPLE_APP_PASSWORD}" ]]; then
               args+=(--notarize)
+            elif [[ "${IS_PUBLISH}" == "true" && "${ALLOW_UNSIGNED}" != "true" ]]; then
+              echo "::error::macOS notarization secrets are required for published releases (pass allow_unsigned=true to override)."
+              exit 1
             else
               echo "Notarization secrets are not fully configured. Skipping notarization."
             fi
@@ -241,8 +294,12 @@ jobs:
           ./scripts/build-macos.sh ${args[@]+"${args[@]}"}
 
       - name: Remove signing keychain
-        if: always() && steps.signing.outputs.enabled == 'true'
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/signing.p12"
+          if [[ -f "$RUNNER_TEMP/signing.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || rm -f "$RUNNER_TEMP/signing.keychain-db"
+          fi
 
       # 手作業のリリースと同じく、DMG・Hayanagi・問題集を入れた配布 ZIP をそのまま添付する。
       - name: Prepare macOS artifact
@@ -258,20 +315,26 @@ jobs:
           retention-days: 90
 
   build-windows:
-    needs: [compatibility-check]
+    needs: [compatibility-check, qt-notices]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          persist-credentials: false
+          ref: ${{ needs.compatibility-check.outputs.sha }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: qt-license-documents
+          path: build/qt-licenses
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           # 盤面画像の TIFF / WebP 書き出しのプラグイン（qtiff・qwebp）は qtimageformats にある
-          modules: "qtcharts qtmultimedia qtimageformats"
+          modules: "qtmultimedia qtimageformats"
 
       # P2P対局: libsodium の公式のビルド済みの配布物を SHA-256 で確かめて展開し、場所を SODIUM_ROOT で
       # build-windows.ps1 に渡す（Rust はランナーに入っている）。版を上げるときは、上流のリリースの digest に替える。
@@ -305,15 +368,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # ZIP にする前に、Hayanagi・CLI・P2P通信プロセスおよび未署名の同梱 DLL（libsodium.dll）に署名する。
-      - name: Optional Windows signing
+      - name: Windows code signing
         shell: pwsh
         env:
           WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           WINDOWS_SIGN_TIMESTAMP_URL: ${{ secrets.WINDOWS_SIGN_TIMESTAMP_URL }}
+          IS_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          ALLOW_UNSIGNED: ${{ inputs.allow_unsigned == true }}
         run: |
           if (-not $env:WINDOWS_CERT_PFX_BASE64 -or -not $env:WINDOWS_CERT_PASSWORD) {
-            Write-Host "Windows signing secrets are not configured. Skipping signing."
+            if ($env:IS_PUBLISH -eq "true" -and $env:ALLOW_UNSIGNED -ne "true") {
+              throw "Windows signing secrets are required for published releases (pass allow_unsigned=true to override)."
+            }
+            Write-Host "Windows signing secrets are not configured. Skipping signing (non-publish or allow_unsigned)."
             exit 0
           }
 
@@ -327,7 +395,7 @@ jobs:
 
           $certPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
           [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
-          $timestamp = if ($env:WINDOWS_SIGN_TIMESTAMP_URL) { $env:WINDOWS_SIGN_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }
+          $timestamp = if ($env:WINDOWS_SIGN_TIMESTAMP_URL) { $env:WINDOWS_SIGN_TIMESTAMP_URL } else { "https://timestamp.digicert.com" }
 
           try {
             $signTargets = Get-ChildItem -Path deploy -Include *.exe,libsodium.dll -Recurse
@@ -383,24 +451,44 @@ jobs:
           tar -xzf "$archive" syft
           ./syft version
 
-      - name: Generate SHA256 and SBOM
+      - name: Install Grype
+        env:
+          # 版と SHA-256 を固定して SBOM の脆弱性スキャンを行う（セキュリティ監査 H11）
+          GRYPE_VERSION: "0.122.1"
+          GRYPE_SHA256: "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
         run: |
+          set -euo pipefail
+          archive="grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${archive}"
+          echo "${GRYPE_SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" grype
+          ./grype version
+
+      - name: Generate SHA256, SBOM, and Vulnerability Scan
+        run: |
+          set -euo pipefail
           # Keep verification reports as CI artifacts, outside the release upload set.
           ./syft dir:release-assets -o spdx-json > SBOM.spdx.json
-          cd release-assets
-          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          (
+            cd release-assets
+            find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          )
+          ./grype sbom:SBOM.spdx.json --only-fixed --fail-on high -o json --file grype-report.json
 
       - name: Retain verification reports in CI
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-verification
+          if-no-files-found: ignore
           path: |
             release-assets/SHA256SUMS.txt
             SBOM.spdx.json
+            grype-report.json
           retention-days: 90
 
   publish-release:
-    needs: [build-linux, build-macos, build-windows, checksums-and-sbom]
+    needs: [compatibility-check, build-linux, build-macos, build-windows, checksums-and-sbom]
     # 手動実行は publish をオンにしたときだけ Release に添付する（既定はビルドと確認だけ）。
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
@@ -414,25 +502,40 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Download verification checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-verification
+          path: verification
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           # 入力はシェルの文に埋め込まず、環境変数で渡す
-          INPUT_TAG: ${{ inputs.tag }}
+          PINNED_TAG: ${{ needs.compatibility-check.outputs.tag }}
+          PINNED_SHA: ${{ needs.compatibility-check.outputs.sha }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG="${INPUT_TAG}"
+          TAG="${PINNED_TAG}"
+          if [[ ! "$TAG" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+            echo "::error::Invalid release tag: $TAG"
+            exit 1
           fi
           VERSION="${TAG#v}"
 
-          cat > release-notes.md <<'EOF'
+          {
+            cat <<'EOF'
           **ライセンス文書 / License documents:**
           Qt のライセンス本文・著作権表示・使用バージョンと取得元の情報は、
           アプリ内（Linux は AppImage 内）と「バージョン情報」画面で参照できます。
           Qt license notices and source information are included inside the product package.
+
+          **SHA-256 チェックサム / SHA-256 Checksums:**
+          ```text
           EOF
+            cat verification/SHA256SUMS.txt
+            printf '```\n'
+          } > release-notes.md
 
           # Publish only the named product packages. Qt sources, source/build metadata,
           # checksums, SBOMs and CI logs must never become separate release assets.
@@ -445,18 +548,19 @@ jobs:
             test -s "$asset"
           done
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${ASSETS[@]}" --clobber
-            gh release view "$TAG" --json body --jq .body > existing-notes.md
-            if ! grep -Fq '**ライセンス文書 / License documents:**' existing-notes.md; then
+          if gh release view -- "$TAG" >/dev/null 2>&1; then
+            gh release upload --clobber -- "$TAG" "${ASSETS[@]}"
+            gh release view --json body --jq .body -- "$TAG" > existing-notes.md
+            if ! grep -Fq '**SHA-256 チェックサム / SHA-256 Checksums:**' existing-notes.md; then
               printf '\n\n' >> existing-notes.md
               cat release-notes.md >> existing-notes.md
-              gh release edit "$TAG" --notes-file existing-notes.md
+              gh release edit --notes-file existing-notes.md -- "$TAG"
             fi
           else
-            gh release create "$TAG" "${ASSETS[@]}" \
-              --title "ShogiBoardQ ${VERSION}" \
-              --generate-notes --notes-file release-notes.md
+            gh release create --title "ShogiBoardQ ${VERSION}" \
+              --target "$PINNED_SHA" \
+              --generate-notes --notes-file release-notes.md \
+              -- "$TAG" "${ASSETS[@]}"
           fi
 
           echo "Published release assets:"

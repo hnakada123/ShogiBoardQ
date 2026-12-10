@@ -63,7 +63,8 @@ int readCount(const QJsonObject& obj, const QString& key, int defaultValue = 0)
 /// 2巡分を捨てた後の1巡分がすべて 0 かで見分ける（周期の上の状態は、1巡分続けて 0 を返さない）
 bool restoreRngState(const QString& text, std::mt19937_64& rng)
 {
-    if (text.isEmpty()) return false;
+    constexpr qsizetype kMaxRngStateChars = 16384;
+    if (text.isEmpty() || text.size() > kMaxRngStateChars) return false;
     std::istringstream stream(text.toStdString());
     std::mt19937_64 restored = rng;
     if (!(stream >> restored)) return false;
@@ -108,7 +109,10 @@ TsumeRetrogradeBeam::Node nodeFromJson(const QJsonObject& o, int cvBinCount)
 {
     TsumeRetrogradeBeam::Node node;
     node.sfen = o.value(QStringLiteral("sfen")).toString();
-    for (const auto& mv : o.value(QStringLiteral("pv")).toArray()) node.pv.append(mv.toString());
+    constexpr qsizetype kMaxRestoredPvMoves = 512;
+    const QJsonArray pvArr = o.value(QStringLiteral("pv")).toArray();
+    const qsizetype pvCount = std::min<qsizetype>(pvArr.size(), kMaxRestoredPvMoves);
+    for (qsizetype i = 0; i < pvCount; ++i) node.pv.append(pvArr.at(i).toString());
     node.plies = o.value(QStringLiteral("plies")).toInt();
     node.surplusCount = readCount(o, QStringLiteral("surplus"));
     node.score = readFiniteScore(o, QStringLiteral("score"));
@@ -161,7 +165,10 @@ TsumeRetrogradeBeam::FoundPosition foundPositionFromJson(const QJsonObject& o)
 {
     TsumeRetrogradeBeam::FoundPosition fp;
     fp.sfen = o.value(QStringLiteral("sfen")).toString();
-    for (const auto& mv : o.value(QStringLiteral("pv")).toArray()) fp.pv.append(mv.toString());
+    constexpr qsizetype kMaxRestoredPvMoves = 512;
+    const QJsonArray pvArr = o.value(QStringLiteral("pv")).toArray();
+    const qsizetype pvCount = std::min<qsizetype>(pvArr.size(), kMaxRestoredPvMoves);
+    for (qsizetype i = 0; i < pvCount; ++i) fp.pv.append(pvArr.at(i).toString());
     fp.removedPieces = readCount(o, QStringLiteral("removed_pieces"));
     fp.verifyQueries = readCount(o, QStringLiteral("verify_queries"));
     fp.verifyMs = readInt64(o, QStringLiteral("verify_ms"));

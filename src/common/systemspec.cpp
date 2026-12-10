@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
+#include <limits>
 #include <vector>
 
 #if defined(Q_OS_LINUX)
@@ -152,9 +154,10 @@ int detectWindowsPhysicalCores()
 
     int cores = 0;
     DWORD offset = 0;
-    while (offset < length) {
+    constexpr DWORD kHeaderSize = static_cast<DWORD>(offsetof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX, Processor));
+    while (offset < length && (length - offset) >= kHeaderSize) {
         auto* current = reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(buffer.data() + offset);
-        if (current->Size == 0) break;
+        if (current->Size < kHeaderSize || current->Size > (length - offset)) break;
         if (current->Relationship == RelationProcessorCore) ++cores;
         offset += current->Size;
     }
@@ -199,7 +202,8 @@ QString readSysctlString(const char* name)
     if (::sysctlbyname(name, nullptr, &size, nullptr, 0) != 0 || size == 0) return {};
     std::vector<char> buffer(size);
     if (::sysctlbyname(name, buffer.data(), &size, nullptr, 0) != 0) return {};
-    return QString::fromUtf8(buffer.data()).trimmed();
+    const size_t len = ::strnlen(buffer.data(), size);
+    return QString::fromUtf8(buffer.data(), static_cast<qsizetype>(len)).trimmed();
 }
 
 void detectMacOs(SystemSpec& spec)
@@ -312,8 +316,13 @@ LinuxCpuInfoResult parseLinuxCpuInfo(QStringView content)
     if (!physicalCorePairs.isEmpty()) {
         result.physicalCores = static_cast<int>(physicalCorePairs.size());
     } else if (fallbackCpuCores > 0) {
-        const int sockets = std::max(1, static_cast<int>(physicalIds.size()));
-        result.physicalCores = fallbackCpuCores * sockets;
+        const qint64 socketCount = physicalIds.size();
+        const qint64 sockets = std::max<qint64>(1, socketCount);
+        const qint64 maxInt = std::numeric_limits<int>::max();
+        const qint64 product = (fallbackCpuCores > maxInt / sockets)
+            ? maxInt
+            : static_cast<qint64>(fallbackCpuCores) * sockets;
+        result.physicalCores = static_cast<int>(product);
     }
     return result;
 }
@@ -356,7 +365,9 @@ LinuxMemInfoResult parseLinuxMemInfo(QStringView content)
     if (availableKb >= 0) {
         result.availableMemoryMb = availableKb / kKiBPerMiB;
     } else if (hasFreeFallback) {
-        result.availableMemoryMb = (freeKb + buffersKb + cachedKb) / kKiBPerMiB;
+        const qint64 sumMb = (freeKb / kKiBPerMiB) + (buffersKb / kKiBPerMiB) + (cachedKb / kKiBPerMiB);
+        const qint64 remKb = (freeKb % kKiBPerMiB) + (buffersKb % kKiBPerMiB) + (cachedKb % kKiBPerMiB);
+        result.availableMemoryMb = sumMb + (remKb / kKiBPerMiB);
     }
     return result;
 }

@@ -40,7 +40,9 @@ namespace {
 
 bool createRunnableFile(const QString& path)
 {
-    QDir().mkpath(QFileInfo(path).absolutePath());
+    const QString parentDir = QFileInfo(path).absolutePath();
+    QDir().mkpath(parentDir);
+    QFile::setPermissions(parentDir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly)) return false;
     file.write("#!/bin/sh\nexit 0\n");
@@ -128,7 +130,7 @@ private slots:
         QCOMPARE(standardEntry->path, RegisteredEngines::canonicalPath(standardExe));
         QCOMPARE(BuiltinEngines::hayanagiDefaultBookDir(standardEntry->path), QStringLiteral("book"));
 
-#ifndef Q_OS_WIN
+#ifdef Q_OS_MACOS
         // macOS .app バンドル配置（Contents/MacOS/hayanagi + Contents/Resources/Hayanagi/book/hayanagi_book.db）
         QTemporaryDir macBundle;
         QVERIFY(macBundle.isValid());
@@ -140,6 +142,13 @@ private slots:
         QVERIFY(macEntry.has_value());
         QCOMPARE(macEntry->path, RegisteredEngines::canonicalPath(macExe));
         QCOMPARE(BuiltinEngines::hayanagiDefaultBookDir(macEntry->path), QStringLiteral("../Resources/Hayanagi/book"));
+#elif !defined(Q_OS_WIN)
+        // Linux では実行ファイル直下の裸の hayanagi を誤検出しない（Hayanagi/hayanagi のみ許可）
+        QTemporaryDir bareDir;
+        QVERIFY(bareDir.isValid());
+        QVERIFY(createRunnableFile(bareDir.filePath(QStringLiteral("hayanagi"))));
+        QVERIFY(BuiltinEngines::hayanagiExecutablePathIn(bareDir.path()).isEmpty());
+        QVERIFY(!BuiltinEngines::hayanagiIn(bareDir.path()).has_value());
 #endif
     }
 

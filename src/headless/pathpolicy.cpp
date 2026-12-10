@@ -3,6 +3,7 @@
 
 #include "pathpolicy.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QStringList>
 
@@ -24,7 +25,7 @@ bool isWindowsReservedName(QStringView component)
     }
     if (upper.size() == 4
         && (upper.startsWith(QLatin1String("COM")) || upper.startsWith(QLatin1String("LPT")))
-        && upper.at(3) >= QLatin1Char('1') && upper.at(3) <= QLatin1Char('9')) {
+        && upper.at(3) >= QLatin1Char('0') && upper.at(3) <= QLatin1Char('9')) {
         return true;
     }
     return false;
@@ -33,6 +34,8 @@ bool isWindowsReservedName(QStringView component)
 bool hasUnsafeSyntax(QStringView path)
 {
     if (path.contains(QChar(u'\0'))) return true;
+    // UNC ネットワークパス（\\server\share・//server/share・\\?\UNC\...）を全プラットフォームで拒否（M18）
+    if (path.startsWith(u"\\\\") || path.startsWith(u"//")) return true;
 #ifdef Q_OS_WIN
     qsizetype colonSearchStart = 0;
     if (path.size() >= 2 && path.at(0).isLetter() && path.at(1) == QLatin1Char(':')) {
@@ -66,7 +69,25 @@ std::optional<Failure> checkExistingDirectory(const QString& path, const QString
         return Failure{ErrorKind::InvalidArgument,
                        QStringLiteral("%1 contains invalid characters or syntax").arg(label)};
     }
-    const QFileInfo dirInfo(path);
+    // 末尾スラッシュや "/." を正規化してから isSymLink() を評価しないと Unix でディレクトリ symlink を検出できない（M2）
+    QString trimmed = path;
+    while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {
+        trimmed.chop(1);
+    }
+    const QStringList segments = trimmed.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    for (const QString& seg : segments) {
+        for (const QString& sub : seg.split(QLatin1Char('\\'), Qt::SkipEmptyParts)) {
+            if (sub == QLatin1String("..")) {
+                return Failure{ErrorKind::InvalidArgument,
+                               QStringLiteral("%1 must not contain '..' segments").arg(label)};
+            }
+        }
+    }
+    trimmed = QDir::cleanPath(trimmed);
+    while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {
+        trimmed.chop(1);
+    }
+    const QFileInfo dirInfo(trimmed);
     if (!dirInfo.isAbsolute()) {
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("%1 must be absolute: %2").arg(label, path)};
     }

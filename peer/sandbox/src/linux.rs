@@ -80,10 +80,41 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_userfaultfd,
         libc::SYS_personality,
         libc::SYS_io_uring_setup,
+        libc::SYS_io_uring_enter,
+        libc::SYS_io_uring_register,
+        libc::SYS_memfd_create,
+        libc::SYS_kcmp,
+        libc::SYS_migrate_pages,
+        libc::SYS_move_pages,
+        libc::SYS_setpgid,
+        // Landlock 非対象またはメタデータ漏洩源となるファイルシステム・監視系 syscall を拒否（H8・M13）
+        libc::SYS_inotify_init1,
+        libc::SYS_inotify_add_watch,
+        libc::SYS_inotify_rm_watch,
+        libc::SYS_fanotify_init,
+        libc::SYS_fanotify_mark,
+        libc::SYS_readlinkat,
+        libc::SYS_faccessat,
+        libc::SYS_faccessat2,
+        libc::SYS_chdir,
+        libc::SYS_fchdir,
+        libc::SYS_statfs,
+        libc::SYS_name_to_handle_at,
+        libc::SYS_open_by_handle_at,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_fork,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_vfork,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_inotify_init,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_stat,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_lstat,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_access,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_readlink,
         // ほかのスレッド・プロセスへのシグナル（スレッドの ID だけで送る。自分のプロセスの中では使わない）
         libc::SYS_tkill,
         // ファイルの属性の変更・破壊（Landlock ABI V1/V2 は truncate を止めない。属性変更や xattr 読取も止める）
@@ -150,6 +181,34 @@ fn deny_filter() -> Result<BpfProgram, String> {
     for &nr in unconditional {
         rules.insert(nr, vec![]);
     }
+    // 動的コード実行（W^X 違反）を防ぐため PROT_EXEC を伴う mmap / mprotect / pkey_mprotect を拒否（M13）
+    let prot_exec = as_u64(libc::PROT_EXEC);
+    for nr in [libc::SYS_mmap, libc::SYS_mprotect, libc::SYS_pkey_mprotect] {
+        rules.insert(
+            nr,
+            vec![rule(vec![cond32(2, SeccompCmpOp::MaskedEq(prot_exec), prot_exec)?])?],
+        );
+    }
+    // 端末入力注入（TIOCSTI / TIOCLINUX）を拒否（M13）
+    const IOCTL_TIOCSTI: u64 = 0x5412;
+    const IOCTL_TIOCLINUX: u64 = 0x541c;
+    rules.insert(
+        libc::SYS_ioctl,
+        vec![
+            rule(vec![cond32(1, SeccompCmpOp::Eq, IOCTL_TIOCSTI)?])?,
+            rule(vec![cond32(1, SeccompCmpOp::Eq, IOCTL_TIOCLINUX)?])?,
+        ],
+    );
+    // パス経由の stat による存在・メタデータ列挙を拒否（AT_EMPTY_PATH 付き fd 操作は許可。H8）
+    let at_empty_path = as_u64(libc::AT_EMPTY_PATH);
+    rules.insert(
+        libc::SYS_newfstatat,
+        vec![rule(vec![cond32(3, SeccompCmpOp::MaskedEq(at_empty_path), 0)?])?],
+    );
+    rules.insert(
+        libc::SYS_statx,
+        vec![rule(vec![cond32(2, SeccompCmpOp::MaskedEq(at_empty_path), 0)?])?],
+    );
     // シグナルは自分のプロセスの中だけ（tgkill・rt_tgsigqueueinfo・rt_sigqueueinfo の第1引数はプロセスの ID）。
     // Landlock のシグナルのスコープ（ABI 6 以上）がない古いカーネルでも、親やほかのプロセスへ送らせない
     let own_pid = u64::from(std::process::id());
@@ -186,6 +245,9 @@ fn deny_filter() -> Result<BpfProgram, String> {
         cond32(2, SeccompCmpOp::Ne, as_u64(libc::NETLINK_ROUTE))?,
     ])?;
     let mut socket_rules = vec![other_family, netlink_other];
+    let sock_stream = as_u64(libc::SOCK_STREAM);
+    let sock_dgram = as_u64(libc::SOCK_DGRAM);
+    const SOCK_TYPE_MASK: u64 = 0x0f;
     for family in [libc::AF_INET, libc::AF_INET6] {
         socket_rules.push(rule(vec![
             cond32(0, SeccompCmpOp::Eq, as_u64(family))?,
@@ -193,6 +255,16 @@ fn deny_filter() -> Result<BpfProgram, String> {
             cond32(2, SeccompCmpOp::Ne, as_u64(libc::IPPROTO_TCP))?,
             cond32(2, SeccompCmpOp::Ne, as_u64(libc::IPPROTO_UDP))?,
         ])?);
+        // SOCK_STREAM / SOCK_DGRAM 以外（SOCK_RAW・SOCK_PACKET 等）を拒否（M13）
+        for sock_type in 0u64..=SOCK_TYPE_MASK {
+            if sock_type == sock_stream || sock_type == sock_dgram {
+                continue;
+            }
+            socket_rules.push(rule(vec![
+                cond32(0, SeccompCmpOp::Eq, as_u64(family))?,
+                cond32(1, SeccompCmpOp::MaskedEq(SOCK_TYPE_MASK), sock_type)?,
+            ])?);
+        }
     }
     rules.insert(libc::SYS_socket, socket_rules);
     rules.insert(

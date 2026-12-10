@@ -54,7 +54,7 @@ namespace {
 // 行が USI position / SFEN として読めるか（ファイル内の対象行の選択に使う。語の分け方は UsiPosition::split）
 bool isPositionLine(const QString& line)
 {
-    const std::optional<UsiPosition::Words> words = UsiPosition::split(line);
+    const std::optional<UsiPosition::Words> words = UsiPosition::split(line, 0);
     return words && Position::fromSfen(words->completeStart()).has_value();
 }
 
@@ -76,7 +76,7 @@ KifuParseOutcome UsiToSfenConverter::parse(QStringView text, const ParseOptions&
         return outcome;
     }
     // 開始局面と後の語の分け方は position コマンドと同じ（UsiPosition::split）
-    const std::optional<UsiPosition::Words> words = UsiPosition::split(content);
+    const std::optional<UsiPosition::Words> words = UsiPosition::split(content, ParseContext::kMaxMoves + 1);
     const std::optional<Position> start = words ? Position::fromSfen(words->completeStart()) : std::nullopt;
     if (!start) {
         // 入力の中身は文に入れない（棋譜でないファイルの先頭を、エラー文で読み出せてしまう。セキュリティ監査 V7）

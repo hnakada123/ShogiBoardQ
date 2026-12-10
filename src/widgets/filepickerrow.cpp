@@ -33,6 +33,7 @@ FilePickerRow::FilePickerRow(const Config& config, QWidget* parent)
     // 例えば詰将棋生成の途中保存は、選んだ場所にフォルダを作って書く）
     AutomationMeta::setAccess(m_edit, AutomationMeta::Access::Forbidden);
     AutomationMeta::setAccess(m_browse, AutomationMeta::Access::Forbidden);
+    AutomationMeta::setAccess(m_clear, AutomationMeta::Access::Forbidden);
 
     row->addWidget(m_edit, 1);
     row->addWidget(m_browse);

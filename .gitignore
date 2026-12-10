@@ -19,6 +19,14 @@ ShogiBoardQ-linux-x86_64.AppImage
 ShogiBoardQ-linux.zip
 /ShogiBoardQ*.dmg
 /ShogiBoardQ-macos.zip
+/ShogiBoardQ-windows.zip
+/deploy/
+
+# Code signing / local secrets (never commit)
+*.p12
+*.pfx
+.env
+.env.*
 
 # macOS Finder
 .DS_Store

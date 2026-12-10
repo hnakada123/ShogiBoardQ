@@ -25,15 +25,23 @@ if [ "${SBQ_IN_KWIN_SESSION:-0}" != 1 ]; then
     QT_NO_XDG_DESKTOP_PORTAL=1 SBQ_IN_KWIN_SESSION=1 dbus-run-session -- "$0" "$@"
 fi
 
+umask 077
 NAME=$1; LANGUAGE_SETTING=$2; shift 2
 WORK=${SBQ_WORK:-/tmp/sbq-shots-$(id -u)}
 SOCKDIR=${SBQ_SOCKET_DIR:-/tmp/sbq-$(id -u)}
 APP=${SBQ_APP:-$REPO/build/ShogiBoardQ}
+for dir in "$WORK" "$SOCKDIR"; do
+  if [ -e "$dir" ] && { [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ]; }; then
+    echo "Refusing unsafe directory: $dir" >&2
+    exit 1
+  fi
+done
 SIZE=${SBQ_KWIN_SIZE:-1700x1300}
 WINDOW=${SBQ_WINDOW:-1300x980}
 C=$WORK/kcfg-$NAME
 rm -rf "$C" "$WORK/kcache-$NAME" "$WORK/kdata-$NAME" "$WORK/kstate-$NAME"
-mkdir -p "$C/ShogiBoardQ" "$SOCKDIR"
+mkdir -m 700 -p "$WORK" "$C/ShogiBoardQ" "$SOCKDIR"
+chmod 700 "$WORK" "$SOCKDIR"
 cp ~/.config/kdeglobals "$C/" 2>/dev/null || true
 cp ~/.config/breezerc "$C/" 2>/dev/null || true
 grep -v -i '^InputMethod' ~/.config/kwinrc > "$C/kwinrc" 2>/dev/null || true

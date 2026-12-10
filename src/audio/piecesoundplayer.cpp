@@ -5,12 +5,12 @@
 #include "apppaths.h"
 #include "logcategories.h"
 #include "piecesoundprocessor.h"
+#include "privatefileio.h"
 #include "soundsettings.h"
 
 #include <QAudio>
 #include <QDir>
 #include <QFile>
-#include <QSaveFile>
 #include <QSoundEffect>
 #include <QUrl>
 
@@ -175,17 +175,10 @@ QString PieceSoundPlayer::renderProcessedFile() const
     }
 
     const PieceSoundProcessor::Pcm processed = PieceSoundProcessor::apply(source, m_tone);
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!PrivateFileIO::writeOwnerOnlyAtomic(path, PieceSoundProcessor::encodeWav(processed))) {
         qCWarning(lcUi) << "PieceSoundPlayer: cannot write" << path;
         return {};
     }
-    file.write(PieceSoundProcessor::encodeWav(processed));
-    if (!file.commit()) {
-        qCWarning(lcUi) << "PieceSoundPlayer: cannot commit" << path;
-        return {};
-    }
-    AppPaths::restrictToOwner(path);
     qCDebug(lcUi) << "PieceSoundPlayer: rendered" << path;
     return path;
 }

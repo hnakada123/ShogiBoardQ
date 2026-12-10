@@ -12,25 +12,28 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-# 読み取りだけ（KPI の比較で前回の実行の成果物を読む）
+# 既定は最小権限の読み取りのみ（actions: read は KPI 比較を行う build-and-test だけに付与）
 permissions:
   contents: read
-  actions: read
 
 jobs:
   build-and-test:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       # tst_mcp_python は mcp/pytest がある場合のみ登録される（test-summary.md と一致させる）
       - name: Install MCP test dependencies
@@ -201,12 +204,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       # P2P対局（既定で ON）のビルドに使う。Rust はランナーに入っている
       - name: Install libsodium
@@ -244,12 +248,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install libsodium
         run: sudo apt-get update && sudo apt-get install -y libsodium-dev
@@ -284,6 +289,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Rust tests and clippy (Cargo.lock の版だけを使う)
         run: |
@@ -297,12 +304,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install clang-tidy
         run: sudo apt-get update && sudo apt-get install -y clang-tidy
@@ -341,12 +349,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install clazy
         run: sudo apt-get update && sudo apt-get install -y clazy
@@ -388,12 +397,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install libsodium
         run: sudo apt-get update && sudo apt-get install -y libsodium-dev
@@ -418,12 +428,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install libsodium
         run: sudo apt-get update && sudo apt-get install -y libsodium-dev
@@ -453,15 +464,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       - name: Install gcovr
-        run: pip install gcovr
+        run: sudo apt-get update && sudo apt-get install -y gcovr
 
       # P2P対局は入れない（今までと同じ範囲を調べる。P2P対局のビルドと試験は build-and-test・build-debug・p2p のジョブ）
       - name: Configure with Coverage
@@ -516,17 +528,18 @@ jobs:
 
   build-macos:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-15  # macOS 26 SDK には AGL が無く Qt 6.7 がリンクできない
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       # P2P対局は入れない（今までと同じ範囲を調べる。P2P対局のビルドと試験は build-and-test・build-debug・p2p のジョブ）
       - name: Configure
@@ -547,12 +560,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Install Qt6
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
         with:
-          version: '6.7.*'
-          modules: 'qtcharts qtmultimedia'
+          version: '6.12.*'
+          modules: 'qtmultimedia'
 
       # P2P対局は入れない（今までと同じ範囲を調べる。P2P対局のビルドと試験は build-and-test・build-debug・p2p のジョブ）
       - name: Configure
@@ -573,6 +587,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Translation Sync Check
         if: github.event_name == 'pull_request'

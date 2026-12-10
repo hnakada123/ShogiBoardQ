@@ -127,13 +127,25 @@ int CliCommands::convertKifu(const QJsonObject& params)
             : OutputPath::check(outputPath, params.value(QStringLiteral("overwrite")).toBool(), QStringLiteral("--overwrite"))) {
         return CliOutput::fail(*problem);
     }
-    // 拡張子が形式を決めるファイルに別の形式を書かない（GUI と kifu.save は拡張子で決めるので、読み戻せなくなる）
-    if (!outputPath.isEmpty() && KifuSaveFile::hasKnownSaveExtension(outputPath)
-        && KifuSaveFile::saveFormatForPath(outputPath) != request.outputFormat) {
-        return CliOutput::fail(ErrorKind::InvalidArgument,
-                               QStringLiteral("The extension of %1 means %2, but the output format is %3")
-                                   .arg(outputPath, KifuFormats::name(KifuSaveFile::saveFormatForPath(outputPath)),
-                                        KifuFormats::name(request.outputFormat)));
+    // 書き出し先には既知の棋譜拡張子かつ output_format と一致する拡張子のみ許可する（M18）
+    if (!outputPath.isEmpty()) {
+        const QString suffix = QFileInfo(outputPath).suffix().toLower();
+        if (!KifuFormats::writableSuffixes().contains(suffix)) {
+            return CliOutput::fail(ErrorKind::InvalidArgument,
+                                   QStringLiteral("Not a writable record file name: %1").arg(outputPath));
+        }
+        if (suffix == QLatin1String("sfen")) {
+            if (request.outputFormat != KifuFormat::Sfen) {
+                return CliOutput::fail(ErrorKind::InvalidArgument,
+                                       QStringLiteral("The extension of %1 means sfen, but the output format is %2")
+                                           .arg(outputPath, KifuFormats::name(request.outputFormat)));
+            }
+        } else if (KifuSaveFile::saveFormatForPath(outputPath) != request.outputFormat) {
+            return CliOutput::fail(ErrorKind::InvalidArgument,
+                                   QStringLiteral("The extension of %1 means %2, but the output format is %3")
+                                       .arg(outputPath, KifuFormats::name(KifuSaveFile::saveFormatForPath(outputPath)),
+                                            KifuFormats::name(request.outputFormat)));
+        }
     }
 
     const KifuConversionService::Result result = KifuConversionService::convert(request);

@@ -161,12 +161,17 @@ class CliTools:
 
     async def list_engines(self, args: dict[str, Any]) -> Result:
         result = await run_cli(["list-engines"])
-        engines = result.get("engines", [])
+        raw_engines = result.get("engines", [])
+        unrestricted = os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1"
+        # 制限モードではエンジンの実行ファイルフルパスを開示しない（L12）
+        engines = raw_engines if unrestricted else [{k: v for k, v in e.items() if k != "path"} for e in raw_engines]
         if not engines:
             text = "No USI engines are registered in ShogiBoardQ. Register engines via Settings > Engine Settings in the GUI."
         else:
             text = "Registered engines:\n" + "\n".join(
-                f"  - {e['name']}" + ("" if e.get("exists", True) else " (executable missing)") + f" — {e.get('path', '')}"
+                f"  - {e['name']}"
+                + ("" if e.get("exists", True) else " (executable missing)")
+                + (f" — {e.get('path', '')}" if unrestricted and e.get("path") else "")
                 for e in engines
             )
         return text, {"engines": engines}
@@ -245,7 +250,8 @@ class CliTools:
         elif job.is_active():
             text.append("  no principal variation received yet")
         if job.error:
-            text.append(f"error: {job.error}")
+            shown_err, _ = fmt.truncate_text(str(job.error), 4000)
+            text.append(f"error: {fmt.untrusted(shown_err)}")
         return "\n".join(text), status
 
     async def analysis_status(self, args: dict[str, Any]) -> Result:
@@ -286,7 +292,8 @@ class CliTools:
         elif job.is_active():
             text.append("searching…")
         if job.error:
-            text.append(f"error: {job.error}")
+            shown_err, _ = fmt.truncate_text(str(job.error), 4000)
+            text.append(f"error: {fmt.untrusted(shown_err)}")
         return "\n".join(text), status
 
     async def generate_tsume(self, args: dict[str, Any]) -> Result:
@@ -320,7 +327,8 @@ class CliTools:
         if len(positions) > max_positions:
             text.append(f"  … {len(positions) - max_positions} more (raise max_positions)")
         if job.error:
-            text.append(f"error: {job.error}")
+            shown_err, _ = fmt.truncate_text(str(job.error), 4000)
+            text.append(f"error: {fmt.untrusted(shown_err)}")
         return "\n".join(text), status
 
     async def tsume_generation_status(self, args: dict[str, Any]) -> Result:
@@ -372,7 +380,8 @@ class CliTools:
         text = [f"{job.id}: {job.state}, {len(positions)}/{job.summary.get('total_positions', '?')} positions; "
                 f"returning {len(page)} from offset {offset}."]
         if job.error:
-            text.append(f"Error: {job.error}")
+            shown_err, _ = fmt.truncate_text(str(job.error), 4000)
+            text.append(f"Error: {fmt.untrusted(shown_err)}")
         for position in page:
             text.append(f"Ply {position['ply']}, bestmove {position.get('bestmove', '?')} "
                         "(line scores from the side to move):")

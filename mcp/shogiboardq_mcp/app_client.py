@@ -10,7 +10,9 @@ import asyncio
 import json
 import logging
 import os
+import socket
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -72,10 +74,11 @@ class AppClient:
         return self._writer is not None and not self._writer.is_closing()
 
     def _candidate_sockets(self) -> list[str]:
-        candidates: list[str] = []
         env = os.environ.get("SHOGIBOARDQ_AUTOMATION_SOCKET")
         if env:
-            candidates.append(env)
+            # 明示指定されたソケットが存在しない場合に他の実行中インスタンスへ暗黙フォールバックしない（M17）
+            return [env]
+        candidates: list[str] = []
         endpoint = paths.read_endpoint()
         if endpoint and isinstance(endpoint.get("socket"), str):
             candidates.append(endpoint["socket"])
@@ -112,7 +115,21 @@ class AppClient:
                 raise PermissionError(f"automation socket path is not a socket: {socket_path}")
             if st.st_uid != os.getuid():
                 raise PermissionError(f"automation socket {socket_path} is not owned by the current user")
-        return await asyncio.open_unix_connection(socket_path, limit=limit)
+        reader, writer = await asyncio.open_unix_connection(socket_path, limit=limit)
+        # Linux では接続後の peer UID も SO_PEERCRED で検証し TOCTOU を防ぐ（L12）
+        if hasattr(os, "getuid") and hasattr(socket, "SO_PEERCRED"):
+            sock = writer.get_extra_info("socket")
+            if sock is not None:
+                creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+                _pid, peer_uid, _gid = struct.unpack("3i", creds)
+                if peer_uid != os.getuid():
+                    writer.close()
+                    try:
+                        await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
+                    except Exception:
+                        pass
+                    raise PermissionError("automation socket peer is not owned by the current user")
+        return reader, writer
 
     async def connect(self) -> None:
         if self.is_connected():

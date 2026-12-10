@@ -91,7 +91,7 @@ const QRegularExpression& variationHeaderCaptureRe()
     return re;
 }
 
-QList<NumberedMove> readNumberedMoves(const QString& source)
+QList<NumberedMove> readNumberedMoves(const QString& source, qsizetype maxMoves, const CancelFlag& cancel)
 {
     static const QRegularExpression s_branchMark(QStringLiteral("\\s*[+＋]$"));
     QList<NumberedMove> moves;
@@ -107,7 +107,10 @@ QList<NumberedMove> readNumberedMoves(const QString& source)
     };
     QRegularExpressionMatch nextTime = find(kifTimeRe(), all);   // まだ使っていない最初の消費時間の欄
     QStringView line = all;
+    qsizetype iterations = 0;
     while (!line.isEmpty()) {
+        if (maxMoves >= 0 && moves.size() >= maxMoves) break;
+        if ((++iterations & 0xFF) == 0 && isCanceled(cancel)) break;
         const std::optional<int> digits = startsWithMoveNumber(line);
         if (!digits) break;
         qsizetype i = *digits;

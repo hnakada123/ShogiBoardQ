@@ -80,7 +80,9 @@ KifuParseOutcome UsenToSfenConverter::parse(QStringView text, const ParseOptions
 
     // 本譜と分岐（"~" で1回だけ分け、手順ごとに指し手にする）
     QString error;
-    const std::optional<QList<UsenLine>> lines = UsenCodec::decodeLines(content, &error);
+    const CancelFlag cancel = report.context() ? report.context()->cancel : CancelFlag{};
+    const std::optional<QList<UsenLine>> lines =
+        UsenCodec::decodeLines(content, &error, ParseContext::kMaxMoves + 1, cancel);
     if (!lines) {
         outcome.warning = QStringLiteral("USEN: %1").arg(error);
         return outcome;
