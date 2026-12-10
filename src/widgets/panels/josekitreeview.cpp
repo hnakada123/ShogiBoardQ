@@ -204,7 +204,8 @@ void JosekiTreeView::rebuild()
     for (const JosekiTree::Node &node : std::as_const(m_snapshot.nodes)) {
         if (node.id == 0) continue;
         const QString sub = JosekiTreeNodeItem::formatSubLabel(node, m_subLabelMode);
-        m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(node.label, sub, true));
+        m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(
+                                                    node.label, sub, true, node.isTransposition || node.isCycle));
     }
 
     const QFontMetricsF headerMetrics(TreeNodeDrawing::baseFont(9));

@@ -80,7 +80,9 @@ public:
     static QPen edgePenFor(const JosekiTree::Node *toNode, bool omitted, bool weightEnabled);
     static qreal estimatedWidth(const QString &label, const QString &subLabel, bool isRoot, bool hasEvalAccent);
     static qreal estimatedHeight(bool twoLine);
-    static qreal requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove);
+    /// 列の間隔の下限。hasCornerMark は合流・循環の印を右下に置く手（印の幅だけ枠が広がる）
+    static qreal requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove,
+                                       bool hasCornerMark = false);
 
 private:
     void buildDecorations(const Content &content);

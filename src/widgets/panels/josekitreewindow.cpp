@@ -21,6 +21,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
@@ -33,6 +34,19 @@ QPushButton *makeCompactButton(const QString &text, const QString &toolTip, QWid
     button->setToolTip(toolTip);
     AppTheme::setRole(button, AppTheme::Role::PanelToolCompact);
     button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    return button;
+}
+
+/// パンくずの1手のボタン。QPushButton は文字が短くてもスタイルが最小の幅（Fusion・Breeze は80px）に広げ、
+/// 「開始」の後ろだけ間隔が空くので、文字の幅で決まる平らな QToolButton にする
+QToolButton *makeBreadcrumbButton(const QString &text, int ply, QWidget *parent)
+{
+    auto *button = new QToolButton(parent);
+    button->setText(text);
+    button->setAutoRaise(true);
+    button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setProperty("breadcrumbPly", ply);
     return button;
 }
 
@@ -451,15 +465,13 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
         ? (items.size() - kMaxVisibleBreadcrumbs)
         : 0;
     if (startIdx > 0) {
-        auto *firstBtn = new QPushButton(items.constFirst().label, m_breadcrumbBar);
-        firstBtn->setFlat(true);
-        firstBtn->setCursor(Qt::PointingHandCursor);
-        firstBtn->setProperty("breadcrumbPly", items.constFirst().ply);
-        connect(firstBtn, &QPushButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
+        auto *firstBtn = makeBreadcrumbButton(items.constFirst().label, items.constFirst().ply, m_breadcrumbBar);
+        connect(firstBtn, &QToolButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
         m_breadcrumbLayout->addWidget(firstBtn);
         m_breadcrumbLayout->addWidget(new QLabel(QStringLiteral("› … ›"), m_breadcrumbBar));
     }
 
+    int buttonTextInset = 0; // ボタンの文字の左の余白。見出しも同じだけ空け、前の「›」との間隔をそろえる
     for (qsizetype i = startIdx; i < items.size(); ++i) {
         if (i > startIdx) m_breadcrumbLayout->addWidget(new QLabel(QStringLiteral("›"), m_breadcrumbBar));
         const BreadcrumbItem &item = items.at(i);
@@ -467,14 +479,13 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
         if (isLast) {
             auto *cur = new QLabel(item.label, m_breadcrumbBar);
             AppTheme::setRole(cur, AppTheme::Role::AccentBoldText);
+            cur->setContentsMargins(buttonTextInset, 0, 0, 0);
             m_breadcrumbLayout->addWidget(cur);
         } else {
-            auto *btn = new QPushButton(item.label, m_breadcrumbBar);
-            btn->setFlat(true);
-            btn->setCursor(Qt::PointingHandCursor);
-            btn->setProperty("breadcrumbPly", item.ply);
-            connect(btn, &QPushButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
+            auto *btn = makeBreadcrumbButton(item.label, item.ply, m_breadcrumbBar);
+            connect(btn, &QToolButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
             m_breadcrumbLayout->addWidget(btn);
+            buttonTextInset = qMax(0, (btn->sizeHint().width() - btn->fontMetrics().horizontalAdvance(item.label)) / 2);
         }
     }
     auto *spacer = new QWidget(m_breadcrumbBar);
@@ -648,7 +659,7 @@ void JosekiTreeWindow::onSplitterMoved(int pos, int index)
 
 void JosekiTreeWindow::onBreadcrumbButtonClicked()
 {
-    auto *btn = qobject_cast<QPushButton *>(sender());
+    auto *btn = qobject_cast<QToolButton *>(sender());
     if (!btn) return;
     bool ok = false;
     const int ply = btn->property("breadcrumbPly").toInt(&ok);

@@ -36,6 +36,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGraphicsScene>
+#include <QGraphicsSimpleTextItem>
 #include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
@@ -906,6 +907,106 @@ private slots:
             }
         }
         QVERIFY(sawCapped);
+    }
+
+    /// 合流（⇄）・循環（↻）の印は、2行目の文字が指し手より広い手（英語の表記など）でも文字に重ならず、
+    /// 列の間隔も印のない手と同じだけ空く
+    void nodeItem_cornerMarkDoesNotOverlapText()
+    {
+        for (const bool cycle : {false, true}) {
+            JosekiTreeNodeItem::Content content;
+            content.label = QStringLiteral("△G-3b");
+            content.subLabel = QStringLiteral("100.0% 0");
+            content.labelFont = JosekiTreeNodeItem::labelFont(true);
+            content.subFont = JosekiTreeNodeItem::subFont();
+            content.fill = QColor(255, 223, 196);
+            content.evalAccent = QColor(76, 175, 80);
+            content.isTransposition = !cycle;
+            content.isCycle = cycle;
+            const JosekiTreeNodeItem item(1, 0, 0, 1, content, QPointF(200.0, 100.0));
+
+            const QGraphicsSimpleTextItem *mark = nullptr;
+            const QGraphicsSimpleTextItem *sub = nullptr;
+            const QList<QGraphicsItem *> children = item.childItems();
+            for (QGraphicsItem *child : children) {
+                if (auto *text = dynamic_cast<QGraphicsSimpleTextItem *>(child)) {
+                    if (text->text() == content.subLabel) sub = text;
+                    if (text->text() == QStringLiteral("⇄") || text->text() == QStringLiteral("↻")) mark = text;
+                }
+            }
+            QVERIFY(mark);
+            QVERIFY(sub);
+            const QRectF markRect = mark->mapRectToParent(mark->boundingRect());
+            const QRectF subRect = sub->mapRectToParent(sub->boundingRect());
+            QVERIFY2(subRect.right() + 2.0 <= markRect.left(),
+                     qPrintable(QStringLiteral("cycle=%1: text right %2, mark left %3")
+                                    .arg(cycle).arg(subRect.right()).arg(markRect.left())));
+            QVERIFY(item.frame().contains(markRect.center()));
+
+            const qreal spacing =
+                JosekiTreeNodeItem::requiredColumnSpacing(content.label, content.subLabel, true, true);
+            QVERIFY2(spacing - item.frame().width() >= 15.0,
+                     qPrintable(QStringLiteral("spacing %1, width %2").arg(spacing).arg(item.frame().width())));
+        }
+    }
+
+    /// パンくずの手のボタンは文字の幅で並び、短い「開始」の後ろだけ間隔が空かない（押すと手数を知らせる）
+    void treeWindow_breadcrumbButtonsFitTheirText()
+    {
+        JosekiTreeWindow win;
+        win.resize(900, 500);
+        win.setBreadcrumbs({{0, QStringLiteral("開始")},
+                            {1, QStringLiteral("▲２六歩(27)")},
+                            {2, QStringLiteral("△８四歩(83)")},
+                            {3, QStringLiteral("▲２五歩(26)")}});
+        win.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&win));
+
+        QList<QAbstractButton *> buttons;
+        const QList<QAbstractButton *> all = win.findChildren<QAbstractButton *>();
+        for (QAbstractButton *button : all) {
+            if (button->property("breadcrumbPly").isValid()) buttons.append(button);
+        }
+        QCOMPARE(buttons.size(), 3); // 最後の手は押せない見出し
+        std::sort(buttons.begin(), buttons.end(), [](const QAbstractButton *a, const QAbstractButton *b) {
+            return a->property("breadcrumbPly").toInt() < b->property("breadcrumbPly").toInt();
+        });
+
+        // ボタンの余白（文字の幅を除いた幅）は手の長さによらず同じ。スタイルの最小の幅に広げられない
+        const auto padding = [](const QAbstractButton *button) {
+            return button->width() - button->fontMetrics().horizontalAdvance(button->text());
+        };
+        const int startPadding = padding(buttons.constFirst());
+        for (const QAbstractButton *button : std::as_const(buttons)) {
+            QVERIFY2(qAbs(padding(button) - startPadding) <= 2,
+                     qPrintable(QStringLiteral("%1: %2 vs %3").arg(button->text()).arg(padding(button)).arg(startPadding)));
+        }
+
+        // 「›」から次の手の文字までの間隔は、押せるボタンの手と最後の見出しで同じ
+        QList<QLabel *> separators;
+        QLabel *current = nullptr;
+        const QList<QLabel *> labels = win.findChildren<QLabel *>();
+        for (QLabel *label : labels) {
+            if (label->text() == QStringLiteral("›")) separators.append(label);
+            if (label->text() == QStringLiteral("▲２五歩(26)")) current = label;
+        }
+        QVERIFY(current);
+        QCOMPARE(separators.size(), 3);
+        std::sort(separators.begin(), separators.end(), [](const QLabel *a, const QLabel *b) { return a->x() < b->x(); });
+        const auto separatorEnd = [](const QLabel *sep) {
+            return sep->x() + sep->contentsRect().left() + sep->fontMetrics().horizontalAdvance(sep->text());
+        };
+        const QAbstractButton *second = buttons.at(1);
+        const int buttonTextStart = second->x() + (second->width() - second->fontMetrics().horizontalAdvance(second->text())) / 2;
+        const int gapBeforeButton = buttonTextStart - separatorEnd(separators.at(0));
+        const int gapBeforeCurrent = current->x() + current->contentsRect().left() - separatorEnd(separators.at(2));
+        QVERIFY2(qAbs(gapBeforeButton - gapBeforeCurrent) <= 2,
+                 qPrintable(QStringLiteral("button %1 vs current %2").arg(gapBeforeButton).arg(gapBeforeCurrent)));
+
+        QSignalSpy spy(&win, &JosekiTreeWindow::breadcrumbPlyRequested);
+        buttons.at(1)->click();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.constFirst().constFirst().toInt(), 1);
     }
 
     /// 前方本線トレース（長手数・ソート順・上限打ち切り・循環停止・キャンセル・Snapshot 連携）

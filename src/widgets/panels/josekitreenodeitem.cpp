@@ -21,6 +21,21 @@ const QColor kSearchFill(210, 245, 210);
 const QColor kTranspositionPenColor(125, 70, 200);
 const QColor kSearchPenColor(35, 145, 70);
 
+/// 合流（⇄）・循環（↻）の印の書体。枠の右下に置く
+QFont cornerMarkFont(const QFont &subFont)
+{
+    QFont f = subFont;
+    f.setBold(true);
+    return f;
+}
+
+/// 印の幅。印のある手は、文字がそこへ掛からないよう枠の右にこの幅を空ける
+qreal cornerMarkWidth(const QFont &subFont)
+{
+    const QFontMetricsF metrics(cornerMarkFont(subFont));
+    return qMax(metrics.horizontalAdvance(QStringLiteral("⇄")), metrics.horizontalAdvance(QStringLiteral("↻")));
+}
+
 QString formatSignedEval(int value)
 {
     return value > 0 ? QStringLiteral("+%1").arg(value) : QString::number(value);
@@ -46,6 +61,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     const QFontMetrics subMetrics(content.subFont);
     const bool hasSub = !content.subLabel.isEmpty();
     const qreal leftAccentPad = content.evalAccent ? (kAccentWidth + 4.0) : 0.0;
+    const qreal rightMarkPad = (content.isTransposition || content.isCycle) ? cornerMarkWidth(content.subFont) : 0.0;
     const qreal padX = content.isRoot ? 13.0 : 11.0;
     const qreal padY = hasSub ? 4.5 : (content.isRoot ? 7.0 : 5.5);
 
@@ -66,7 +82,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     const qreal labelW = qMax<qreal>(labelMetrics.horizontalAdvance(content.label), lr.width());
     const qreal subW = hasSub ? qMax<qreal>(subMetrics.horizontalAdvance(content.subLabel), sr.width()) : 0.0;
     const qreal minW = content.isRoot ? 84.0 : (content.isOmittedChip ? 76.0 : 74.0);
-    const qreal width = qMax<qreal>(minW, qMax(labelW, subW) + padX * 2.0 + leftAccentPad);
+    const qreal width = qMax<qreal>(minW, qMax(labelW, subW) + padX * 2.0 + leftAccentPad + rightMarkPad);
     const qreal textH = hasSub ? (lr.height() + sr.height() + 1.0) : lr.height();
     const qreal minH = hasSub ? 36.0 : (content.isRoot ? 26.0 : 24.0);
     const qreal height = qMax<qreal>(minH, textH + padY * 2.0);
@@ -74,7 +90,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
 
     setPath(TreeNodeDrawing::roundedNodePath(m_frame));
 
-    const qreal textCenterX = m_frame.center().x() + leftAccentPad * 0.35;
+    const qreal textCenterX = m_frame.center().x() + leftAccentPad * 0.35 - rightMarkPad * 0.5;
     if (subItem) {
         const qreal totalH = lr.height() + sr.height() + 1.0;
         const qreal topY = m_frame.center().y() - totalH / 2.0;
@@ -106,9 +122,7 @@ void JosekiTreeNodeItem::buildDecorations(const Content &content)
     if (content.isTransposition || content.isCycle) {
         const QString symbol = content.isCycle ? QStringLiteral("↻") : QStringLiteral("⇄");
         auto *mark = new QGraphicsSimpleTextItem(symbol, this);
-        QFont f = content.subFont;
-        f.setBold(true);
-        mark->setFont(f);
+        mark->setFont(cornerMarkFont(content.subFont));
         mark->setBrush(content.isCycle ? QColor(175, 85, 35) : kTranspositionPenColor);
         const QRectF mr = mark->boundingRect();
         mark->setPos(m_frame.right() - mr.width() - 3.0, m_frame.bottom() - mr.height() - 1.0);
@@ -318,9 +332,10 @@ qreal JosekiTreeNodeItem::estimatedHeight(bool twoLine)
     return qMax<qreal>(36.0, labelH + subH + 1.0 + padY * 2.0);
 }
 
-qreal JosekiTreeNodeItem::requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove)
+qreal JosekiTreeNodeItem::requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove,
+                                                bool hasCornerMark)
 {
     const qreal w1 = QFontMetrics(labelFont(isMove)).horizontalAdvance(label);
     const qreal w2 = subLabel.isEmpty() ? 0.0 : QFontMetrics(subFont()).horizontalAdvance(subLabel);
-    return qMax(w1, w2) + 46.0;
+    return qMax(w1, w2) + 46.0 + (hasCornerMark ? cornerMarkWidth(subFont()) : 0.0);
 }
