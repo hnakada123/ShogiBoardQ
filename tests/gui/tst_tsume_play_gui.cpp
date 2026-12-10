@@ -1392,7 +1392,7 @@ private slots:
         QTest::mouseClick(dropWindow.findChild<QPushButton*>(QStringLiteral("tsumeHint")), Qt::LeftButton);
         const std::optional<UsiMove> rook = UsiMove::parse(QStringLiteral("R*9a"));
         QTRY_COMPARE(dropView->highlighting()->highlights(BoardHighlightLayer::Hint),
-                     (QList<QPoint>{BoardCoordinates::fromSquare(*rook, Turn::Black)}));
+                     (QList<BoardLocation>{BoardCoordinates::fromLocation(*rook, Turn::Black)}));
         const QString dropStatus = dropWindow.findChild<QLabel*>(QStringLiteral("tsumeStatus"))->text();
         QVERIFY2(dropStatus.contains(QStringLiteral("ヒント: 光っている持ち駒を打ちます")), qPrintable(dropStatus));
         dialog = nullptr;

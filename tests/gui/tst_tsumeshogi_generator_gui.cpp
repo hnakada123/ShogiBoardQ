@@ -34,8 +34,8 @@ class TestTsumeshogiGeneratorGui : public QObject
     { return dialog.findChild<QPushButton*>(QLatin1String(name)); }
     void addResult(TsumeshogiGeneratorDialog& dialog, const QString& position = QString())
     {
-        const QString found = position.isEmpty() ? sfen : position;
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onPositionFound", Q_ARG(QString, found), Q_ARG(QStringList, pv)));
+        const TsumeGenerationFound found{position.isEmpty() ? sfen : position, pv};
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onPositionFound", Q_ARG(TsumeGenerationFound, found)));
     }
     void registerEngine()
     {
@@ -118,8 +118,13 @@ private slots:
         QCOMPARE(table->verticalScrollBar()->value(), 0);
         table->clearSelection();
         QVERIFY(!button(dialog, "generatorCopySelected")->isEnabled());
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onProgressUpdated", Q_ARG(int, 12000), Q_ARG(int, 53), Q_ARG(qint64, 96000)));
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onGeneratorFinished"));
+        TsumeRandomProgress random;
+        random.tried = 12000;
+        random.found = 53;
+        random.elapsedMs = 96000;
+        const TsumeGenerationProgress randomProgress{TsumeGenerationMode::Random, random, {}};
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onProgressUpdated", Q_ARG(TsumeGenerationProgress, randomProgress)));
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onRunnerFinished", Q_ARG(bool, false)));
         QVERIFY(dialog.findChild<QLabel*>(QStringLiteral("generatorStatus"))->text().contains(QStringLiteral("生成完了")));
         QVERIFY(dialog.grab().save(QStringLiteral(AUDIT_DIR "/screenshots/tsumeshogi-generator-results.png")));
         dialog.findChild<QToolButton*>(QStringLiteral("generatorHelp"))->setChecked(true);
@@ -195,7 +200,7 @@ private slots:
         // errorOccurred に続く finished でエラー表示が消えない。
         QTimer::singleShot(0, this, &TestTsumeshogiGeneratorGui::dismissError);
         QVERIFY(QMetaObject::invokeMethod(&dialog, "onGeneratorError", Q_ARG(QString, QStringLiteral("test failure"))));
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onGeneratorFinished"));
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onRunnerFinished", Q_ARG(bool, false)));
         QVERIFY(status->text().contains(QStringLiteral("test failure")));
     }
     void noEngineAndLargeFont()
@@ -303,12 +308,11 @@ private slots:
         prog.immuneSkipped = 7;
         prog.immuneEpitopes = 3;
         prog.elapsedMs = 42000;
-        QVERIFY(QMetaObject::invokeMethod(&dialog, "onPositionFound",
-                                          Q_ARG(TsumeGenerationFound, TsumeGenerationFound{sfen, pv, 1, 30})));
-        QVERIFY(QMetaObject::invokeMethod(
-            &dialog, "onProgressUpdated",
-            Q_ARG(TsumeGenerationProgress,
-                  TsumeGenerationProgress{TsumeGenerationMode::Retrograde, prog, {}})));
+        // Q_ARG はマクロなので、波かっこの初期化の中のコンマで引数が分かれる。値は先に作って渡す
+        const TsumeGenerationFound found{sfen, pv, 1, 30};
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onPositionFound", Q_ARG(TsumeGenerationFound, found)));
+        const TsumeGenerationProgress progress{TsumeGenerationMode::Retrograde, prog, {}};
+        QVERIFY(QMetaObject::invokeMethod(&dialog, "onProgressUpdated", Q_ARG(TsumeGenerationProgress, progress)));
         QCOMPARE(dialog.findChild<QTableView*>(QStringLiteral("generatorResults"))->model()->rowCount(), 1);
         bool sawImmuneLabel = false;
         for (auto* label : dialog.findChildren<QLabel*>()) {
