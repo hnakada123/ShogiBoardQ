@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>讀秒語音 - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQ 讀秒語音的使用方法：在「設定」選單中開關讀秒語音，說明播放的對局與時機，在讀秒語音設定中調整音量與等化器、試聽提示音，以及使用自己準備的語音檔案。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/byoyomi-sound.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/byoyomi-sound.html">
+    <meta property="og:title" content="讀秒語音 - ShogiBoardQ">
+    <meta property="og:description" content="剩餘時間不多時，以預告、讀秒、超時的提示音提醒你。可以調整音量與等化器，也可以使用自己準備的語音檔案。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/byoyomi-sound/byoyomi-sound-settings.png">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="讀秒語音 - ShogiBoardQ">
+    <meta name="twitter:description" content="剩餘時間不多時，以預告、讀秒、超時的提示音提醒你。可以調整音量與等化器，也可以使用自己準備的語音檔案。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-tw/byoyomi-sound/byoyomi-sound-settings.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/byoyomi-sound.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="介面語言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>繁體中文</span></summary>
+            <ul>
+                <li><a href="../../guide/byoyomi-sound.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/byoyomi-sound.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../../zh-cn/guide/byoyomi-sound.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="byoyomi-sound.html" lang="zh-Hant" hreflang="zh-Hant" aria-current="page">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="選單" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首頁</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#toggle">開關</a></li>
+            <li><a href="#when">播放時機</a></li>
+            <li><a href="#settings">音量與音色</a></li>
+            <li><a href="#custom">自訂語音</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>讀秒語音</h1>
+        <p class="hero-subtitle">剩餘時間不多時，像對局鐘一樣以聲音提醒你</p>
+        <div class="hero-badges">
+            <span class="badge">預告・讀秒・超時</span>
+            <span class="badge">音量・等化器</span>
+            <span class="badge">自訂語音</span>
+        </div>
+        <p class="screenshot-note">截圖於 Linux 上以繁體中文介面擷取。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="toggle" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">開關讀秒語音</h2>
+        <p class="section-desc">隨時可以從「設定」選單切換讀秒語音</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">以「設定」→「讀秒語音」切換</span>
+                </div>
+                <p class="guide-step-text">開啟選單列的「設定」，其中有「讀秒語音」項目，有勾選標記時會播放讀秒語音。預設為開啟，每次選擇都會在開啟和關閉之間切換。它與走子音效（「走子音效」項目）分別切換。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/zh-tw/byoyomi-sound/settings-menu.png"><img src="../../images/zh-tw/byoyomi-sound/settings-menu.png" alt="開啟「設定」選單並選取「讀秒語音設定…」" width="458" height="264" loading="lazy"></a>
+                    <p class="screenshot-caption">「設定」選單：以「讀秒語音」開關，以「讀秒語音設定…」調整聲音</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">自動儲存設定</span>
+                </div>
+                <p class="guide-step-text">開關狀態會自動儲存，下次啟動時繼續使用。<a href="menu.html">選單面板</a>的「設定」分頁中也有相同的「讀秒語音」和「讀秒語音設定…」按鈕。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="when" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">播放的對局與時機</h2>
+        <p class="section-desc">在限時對局中，依輪到走棋一方的剩餘時間播放 4 種提示音</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">播放的對局</span>
+                </div>
+                <p class="guide-step-text">在<a href="game-play.html">對局</a>（人類對引擎、引擎對引擎、人類對人類）、<a href="csa-game.html">CSA 網路對局</a>和 <a href="p2p-game.html">P2P 對局</a>中，依正在走時的一方的剩餘時間播放。輪到人類或引擎走棋時都會播放。</p>
+                <p class="guide-step-text">持時、讀秒、每手加時全部為 0 的不限時對局，以及研究、棋譜分析、將死搜尋、<a href="tsume-play.html">練習詰棋</a>中不播放。用時的設定方法請參閱<a href="time-control.html">用時與時鐘</a>。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">4 種提示音</span>
+                </div>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">提示音</th><th scope="col">播放時機</th><th scope="col">內建聲音</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>預告</strong></td><td>剩餘 30 秒、20 秒、10 秒時；持時用完進入讀秒時</td><td>柔和的雙音鐘聲</td></tr>
+                        <tr><td><strong>讀秒</strong></td><td>剩餘 9〜6 秒時每秒一次</td><td>短促清脆的聲音</td></tr>
+                        <tr><td><strong>最後5秒</strong></td><td>剩餘 5〜1 秒時每秒一次</td><td>較高而清晰的聲音</td></tr>
+                        <tr><td><strong>超時</strong></td><td>超時判負時</td><td>兩聲較低的蜂鳴</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">內建對局鐘提示音是在程式內合成的聲音，與走子音效一樣，透過 Qt Multimedia 從作業系統的預設音訊輸出播放。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">「基本時間用完後」的方式不同時</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>讀秒</strong>：使用持時期間，只在剩餘 30、20、10 秒時播放「預告」。進入讀秒時播放「預告」，讀秒期間 4 種提示音都會播放。</li>
+                    <li><strong>無（包乾制）・每手加時</strong>：依持時的剩餘時間播放全部 4 種提示音。</li>
+                </ul>
+                <p class="guide-step-text">提示音在輪到走棋期間，剩餘時間減少到相應秒數時播放。輪到走棋那一刻的剩餘時間不會觸發，因此在讀秒 30 秒的對局中，每手開始時不會播放「預告」。</p>
+                <p class="guide-step-text">「超時」音只在對局對話方塊中開啟「超時判負」的對局裡、有一方超時判負時播放。CSA 網路對局和 P2P 對局的超時由伺服器或與對手的約定決定，因此不播放此音（剩餘時間的倒數仍會播放）。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="settings" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">調整音量與音色</h2>
+        <p class="section-desc">在「讀秒語音設定」對話方塊中調整音量與等化器，並試聽 4 種提示音</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">開啟「設定」→「讀秒語音設定…」</span>
+                </div>
+                <p class="guide-step-text">對話方塊中有音量滑桿、語音資料夾輸入框、等化器的低頻・中頻・高頻滑桿和 4 個試聽按鈕。設定變更後立即生效，可以邊聽邊調整。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/zh-tw/byoyomi-sound/byoyomi-sound-settings.png"><img src="../../images/zh-tw/byoyomi-sound/byoyomi-sound-settings.png" alt="顯示音量滑桿、語音資料夾輸入框及瀏覽…・清除按鈕、等化器的低頻・中頻・高頻滑桿、4 個試聽按鈕，以及恢復預設・確定・取消按鈕的讀秒語音設定對話方塊" width="460" height="535" loading="lazy"></a>
+                    <p class="screenshot-caption">讀秒語音設定對話方塊（初始狀態）</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">各項目的用法</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>音量</strong>：0〜100%，預設值為 50%。也可以在右側的輸入框中直接輸入數值。</li>
+                    <li><strong>語音資料夾</strong>：留空時播放內建對局鐘提示音。以「瀏覽…」選擇存放自己準備的語音檔案的資料夾後，會優先播放其中的檔案（見下文「使用自己準備的語音」）。按一下「清除」恢復為空。</li>
+                    <li><strong>等化器</strong>：低頻（400 Hz 以下）、中頻（1.2 kHz 附近）、高頻（2.5 kHz 以上）分別在 -12〜+12 dB 之間調整。對內建聲音和自己準備的語音都有效。</li>
+                    <li><strong>試聽</strong>：以「試聽: 預告」「試聽: 讀秒」「試聽: 最後5秒」「試聽: 超時」依目前設定播放提示音。即使關閉了讀秒語音也會播放。</li>
+                </ul>
+                <p class="guide-step-text">移動音量或等化器的滑桿時，放開後會播放「讀秒」音。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">確定、取消與恢復預設</span>
+                </div>
+                <p class="guide-step-text">按一下「確定」確認設定。按一下「取消」會恢復到開啟對話方塊時的設定。按一下「恢復預設」可恢復為音量 50%、無語音資料夾（內建聲音）、等化器 0 的初始設定。確認的設定會自動儲存，下次啟動時繼續使用。</p>
+                <p class="guide-step-text">左下角的「A-」「A+」可以調整對話方塊的文字大小。文字大小和對話方塊大小也會在下次繼續使用。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="custom" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">使用自己準備的語音</h2>
+        <p class="section-desc">可以把朗讀剩餘秒數的聲音等 WAV 檔案，以秒數命名後放在資料夾中使用</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">檔案名稱與播放時機</span>
+                </div>
+                <p class="guide-step-text">程式會在語音資料夾中尋找以下名稱的 WAV 檔案並播放。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">檔案名稱</th><th scope="col">播放時機</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong><code>30.wav</code>、<code>20.wav</code>、<code>10.wav</code></strong></td><td>剩餘 30、20、10 秒時的「預告」</td></tr>
+                        <tr><td><strong><code>9.wav</code>〜<code>6.wav</code></strong></td><td>剩餘 9〜6 秒時的「讀秒」</td></tr>
+                        <tr><td><strong><code>5.wav</code>〜<code>1.wav</code></strong></td><td>剩餘 5〜1 秒時的「最後5秒」</td></tr>
+                        <tr><td><strong>讀秒秒數的名稱（例：<code>60.wav</code>）</strong></td><td>進入讀秒時的「預告」（讀秒 60 秒時為 <code>60.wav</code>，30 秒時為 <code>30.wav</code>）</td></tr>
+                        <tr><td><strong><code>timeout.wav</code></strong></td><td>「超時」</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">檔案的處理方式</span>
+                </div>
+                <p class="guide-step-text">檔案名稱也可以是兩位數（如 <code>05.wav</code>）。超時也可以使用 <code>timeup.wav</code>。</p>
+                <p class="guide-step-text">資料夾中沒有的檔案，會改為播放內建對局鐘提示音。例如只放 <code>10.wav</code>〜<code>1.wav</code>，最後 10 秒由自己的聲音朗讀，剩餘 30、20 秒和超時則播放內建聲音。</p>
+                <p class="guide-step-text">試聽按鈕中，「預告」播放 <code>10.wav</code>，「讀秒」播放 <code>7.wav</code>，「最後5秒」播放 <code>3.wav</code>，「超時」播放 <code>timeout.wav</code>，選好資料夾後可以確認放入的檔案。</p>
+                <p class="guide-step-text">使用每個不超過 16 MB 的 WAV 檔案（更大的檔案和符號連結不會使用，改為播放內建聲音）。等化器適用於 8/16/24/32 位元整數或 32 位元浮點的 PCM WAV 檔案，其他格式的 WAV 檔案不經等化器直接播放。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

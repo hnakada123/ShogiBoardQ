@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Byoyomi Sound - ShogiBoardQ</title>
+    <meta name="description" content="How to use the ShogiBoardQ byoyomi sound: turn it on or off from the Settings menu, see which games and moments it plays in, adjust the volume and equalizer and preview the tones in Byoyomi Sound Settings, and use your own sound files.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/byoyomi-sound.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/byoyomi-sound.html">
+    <meta property="og:title" content="Byoyomi Sound - ShogiBoardQ">
+    <meta property="og:description" content="When the clock runs low, notice, tick, and timeout tones let you know. Adjust the volume and equalizer, or use your own sound files.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/byoyomi-sound/byoyomi-sound-settings.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Byoyomi Sound - ShogiBoardQ">
+    <meta name="twitter:description" content="When the clock runs low, notice, tick, and timeout tones let you know. Adjust the volume and equalizer, or use your own sound files.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/byoyomi-sound/byoyomi-sound-settings.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/byoyomi-sound.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/byoyomi-sound.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/byoyomi-sound.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="byoyomi-sound.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/byoyomi-sound.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/byoyomi-sound.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#toggle">On/Off</a></li>
+            <li><a href="#when">When It Plays</a></li>
+            <li><a href="#settings">Volume &amp; Tone</a></li>
+            <li><a href="#custom">Your Own Voice</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Byoyomi Sound</h1>
+        <p class="hero-subtitle">Like a game clock, it lets you hear when time is running low</p>
+        <div class="hero-badges">
+            <span class="badge">Notice, Tick, and Timeout</span>
+            <span class="badge">Volume &amp; Equalizer</span>
+            <span class="badge">Custom Voice</span>
+        </div>
+        <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="toggle" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Turn the Byoyomi Sound On or Off</h2>
+        <p class="section-desc">Toggle the sound at any time from the Settings menu</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Choose Settings → Byoyomi Sound</span>
+                </div>
+                <p class="guide-step-text">The Settings menu in the menu bar contains Byoyomi Sound. When it is checked, the byoyomi sound plays. It is on by default, and each time you choose it, it switches between on and off. It is independent of the piece sound (the Piece Sound item).</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/en/byoyomi-sound/settings-menu.png"><img src="../../images/en/byoyomi-sound/settings-menu.png" alt="Settings menu open with Byoyomi Sound Settings… highlighted" width="576" height="263" loading="lazy"></a>
+                    <p class="screenshot-caption">Settings menu: Byoyomi Sound turns the sound on or off, and Byoyomi Sound Settings… adjusts it</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Saved Automatically</span>
+                </div>
+                <p class="guide-step-text">The on/off state is saved automatically and used the next time you start the application. The Settings tab of the <a href="menu.html">menu dock</a> has the same Byoyomi Sound and Byoyomi Sound Settings… buttons.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="when" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Which Games and When</h2>
+        <p class="section-desc">In timed games, four tones follow the remaining time of the side to move</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Games That Play the Sound</span>
+                </div>
+                <p class="guide-step-text">In <a href="game-play.html">games</a> (human vs. engine, engine vs. engine, and human vs. human), <a href="csa-game.html">CSA network games</a>, and <a href="p2p-game.html">P2P games</a>, the sound follows the remaining time of the side whose clock is running. It plays on both human and engine turns.</p>
+                <p class="guide-step-text">It does not play in untimed games (main time, byoyomi, and increment all 0), nor in consideration, game analysis, mate search, or <a href="tsume-play.html">tsume shogi play</a>. See <a href="time-control.html">Time Control and Clocks</a> for setting the time.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">The Four Tones</span>
+                </div>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">Tone</th><th scope="col">When it plays</th><th scope="col">Built-in sound</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Notice</strong></td><td>At 30, 20, and 10 seconds remaining, and when main time runs out and byoyomi starts</td><td>A soft two-note chime</td></tr>
+                        <tr><td><strong>Tick</strong></td><td>Every second from 9 to 6 seconds remaining</td><td>A short, clear tone</td></tr>
+                        <tr><td><strong>Final 5s</strong></td><td>Every second from 5 to 1 seconds remaining</td><td>A higher, sharper tone</td></tr>
+                        <tr><td><strong>Timeout</strong></td><td>When a player loses on time</td><td>Two low buzzes</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">The built-in clock tones are synthesized inside the application. Like the piece sound, they play through Qt Multimedia on the operating system's default audio output.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Differences by What Follows Main Time</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>Byoyomi</strong>: While main time is being used, only the Notice tone plays, at 30, 20, and 10 seconds remaining. Notice plays again when byoyomi starts, and all four tones play during byoyomi.</li>
+                    <li><strong>None (sudden death) and Increment per move</strong>: All four tones follow the remaining main time.</li>
+                </ul>
+                <p class="guide-step-text">A tone plays when the remaining time counts down to its second during a turn. Nothing plays for the time left when the turn begins, so in a game with 30-second byoyomi, Notice does not play at the start of every move.</p>
+                <p class="guide-step-text">The Timeout tone plays only when a player loses on time in a game with Timeout is loss turned on in the game dialog. In CSA network games and P2P games, time-outs are decided by the server or by agreement with the opponent, so this tone does not play there (the countdown tones still do).</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="settings" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Adjust Volume and Tone</h2>
+        <p class="section-desc">Byoyomi Sound Settings controls the volume and equalizer and previews the four tones</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Open Settings → Byoyomi Sound Settings…</span>
+                </div>
+                <p class="guide-step-text">The dialog shows a Volume slider, the Voice folder field, Low, Mid, and High sliders under Equalizer, and four preview buttons. Changes take effect immediately, so you can tune the sound by ear.</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/en/byoyomi-sound/byoyomi-sound-settings.png"><img src="../../images/en/byoyomi-sound/byoyomi-sound-settings.png" alt="Byoyomi Sound Settings dialog with the Volume slider, the Voice folder field with Browse... and Clear, the Low, Mid, and High equalizer sliders, four Test buttons, and the Restore Defaults, OK, and Cancel buttons" width="500" height="527" loading="lazy"></a>
+                    <p class="screenshot-caption">Byoyomi Sound Settings dialog (default values)</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Using Each Item</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li><strong>Volume</strong>: 0–100%, 50% by default. You can also type a value in the box on the right.</li>
+                    <li><strong>Voice folder</strong>: When empty, the built-in clock tones play. Choose a folder of your own sound files with Browse... and those files take priority (see Use Your Own Voice below). Clear empties the field.</li>
+                    <li><strong>Equalizer</strong>: Low (below 400 Hz), Mid (around 1.2 kHz), and High (above 2.5 kHz), from −12 to +12 dB each. It applies to both the built-in tones and your own files.</li>
+                    <li><strong>Preview</strong>: Test: Notice, Test: Tick, Test: Final 5s, and Test: Timeout play the tone with the current settings, even when the byoyomi sound is off.</li>
+                </ul>
+                <p class="guide-step-text">When you release the Volume or an Equalizer slider, the Tick tone plays.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Confirm, Cancel, or Restore Defaults</span>
+                </div>
+                <p class="guide-step-text">Click OK to keep your changes. Cancel returns to the settings that were in effect when the dialog opened. Restore Defaults resets the sound to 50% volume, no voice folder (built-in tones), and the equalizer at 0. Confirmed settings are saved automatically and used the next time you start the application.</p>
+                <p class="guide-step-text">Use A- and A+ at the bottom left to change the dialog's text size. The text size and the dialog size are also kept for next time.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="custom" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Use Your Own Voice</h2>
+        <p class="section-desc">Put WAV files, such as a voice reading out the seconds, in a folder under names that match the seconds</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">File Names and When They Play</span>
+                </div>
+                <p class="guide-step-text">The application looks for WAV files with these names in the voice folder.</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">File name</th><th scope="col">When it plays</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong><code>30.wav</code>, <code>20.wav</code>, <code>10.wav</code></strong></td><td>Notice at 30, 20, and 10 seconds remaining</td></tr>
+                        <tr><td><strong><code>9.wav</code>–<code>6.wav</code></strong></td><td>Tick from 9 to 6 seconds remaining</td></tr>
+                        <tr><td><strong><code>5.wav</code>–<code>1.wav</code></strong></td><td>Final 5s from 5 to 1 seconds remaining</td></tr>
+                        <tr><td><strong>The byoyomi length (e.g. <code>60.wav</code>)</strong></td><td>Notice when byoyomi starts (<code>60.wav</code> for 60-second byoyomi, <code>30.wav</code> for 30 seconds)</td></tr>
+                        <tr><td><strong><code>timeout.wav</code></strong></td><td>Timeout</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">How the Files Are Used</span>
+                </div>
+                <p class="guide-step-text">Two-digit names such as <code>05.wav</code> also work, and <code>timeup.wav</code> can be used for the time-out.</p>
+                <p class="guide-step-text">For any file that is missing, the built-in clock tone plays instead. For example, if you provide only <code>10.wav</code> to <code>1.wav</code>, your own voice reads out the last 10 seconds, while 30 and 20 seconds remaining and the time-out use the built-in tones.</p>
+                <p class="guide-step-text">The preview buttons play <code>10.wav</code> for Notice, <code>7.wav</code> for Tick, <code>3.wav</code> for Final 5s, and <code>timeout.wav</code> for Timeout, so you can check your files after choosing the folder.</p>
+                <p class="guide-step-text">WAV files of up to 16 MB each are used (larger files and symbolic links are ignored, and the built-in tone plays). The equalizer is applied to PCM WAV files with 8-, 16-, 24-, or 32-bit integer or 32-bit floating-point samples; WAV files in other formats play as they are, without the equalizer.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>
