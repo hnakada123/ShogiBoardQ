@@ -2,7 +2,7 @@
 
 ## 概要
 
-USIエンジン（`go mate`）または内蔵の詰み探索（Hayanagi の反復深化の探索と、内蔵の証明数探索 df-pn）を用いて、詰将棋の慣例に沿った局面を自動生成する機能。用途と手数に応じて次の3つの生成方式を備え、GUI（`TsumeshogiGeneratorDialog`）とCLI（`shogiboardq-cli`）から共通利用できる（目標手数は `TsumeGeneratorLimits`（`src/common/tsumegeneratorlimits.h`。設定の側の別名は `TsumeshogiSettings::GeneratorLimits`）で **1〜301の奇数** に統一）。
+USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復深化探索と証明数探索 df-pn）を用いて、詰将棋の慣例に沿った局面を自動生成する機能。用途と手数に応じて次の3つの生成方式を備え、GUI（`TsumeshogiGeneratorDialog`）とCLI（`shogiboardq-cli`）から共通利用できる（目標手数は `TsumeGeneratorLimits`（`src/common/tsumegeneratorlimits.h`。設定の側の別名は `TsumeshogiSettings::GeneratorLimits`）で **1〜301の奇数** に統一）。
 
 1. **ランダム配置モード（`TsumeshogiGenerator` / CLI `generate-tsume`）**: 短手数〜中手数向け。ランダムに候補局面を生成し、内蔵の有限深さ探索で事前選別してから、選んだ判定器（USIエンジン、または内蔵の証明数探索）で詰み探索・主手順余詰検査・不要駒除去を行う。
 2. **逆算・編集モード（`TsumeRetrogradeGenerator` / CLI `grow-tsume`）**: 長手数向け（15〜301手）。0手詰み局面または既存の種局面から逆算・盤面変異・標的型余詰リペア・手順の接合（種局面の手順・ドナー問題集があるとき）・多層ビームサーチで手数を伸ばし、目標手数に到達した候補を `TsumeCertificationPipeline`（厳密証明の設定 `Policy::strict`）で厳密証明（最短手数確定・主手順一意・駒余り禁止・全1枚除去の確定判定）する。チェックポイント保存・再開にも対応する。
@@ -45,7 +45,7 @@ USIエンジン（`go mate`）または内蔵の詰み探索（Hayanagi の反�
 | `TsumeRetrogradeOps` | `src/tsume/gen/tsumeretrogradeops.{h,cpp}` | 逆算による候補局面の生成（詰み上がり局面生成・1手逆算・2手逆算・接尾辞切り出し・開始局面の正規化。純粋局面演算） |
 | `TsumePositionEdits` | `src/tsume/gen/tsumepositionedits.{h,cpp}` | いまある局面を変える候補の生成（複合盤面変異・標的型余詰リペア。純粋局面演算） |
 | `TsumeLineMetrics` | `src/tsume/gen/tsumelinemetrics.{h,cpp}` | 局面と詰み手順の評価（手順の特徴 `Metrics`・長手数ヒューリスティック評価・系統キー・類似作キー算出） |
-| `TsumeEditBoard`・`TsumeEditRandom` | `src/tsume/gen/tsumeeditboard.{h,cpp}`・`src/tsume/gen/tsumeedittypes.h`・`src/tsume/gen/tsumeeditrandom.h` | 候補局面を組み立てる盤（片玉の盤と攻方持駒）と盤面の規則・利きの計算（`buildSfen()` など）、候補の選び方に使う乱数の補助。盤は Hayanagi の型を使うので局面演算の実装からだけ include し、使う側に見せる値（駒数の上限 `Limits`・作った候補 `Candidate`）は `tsumeedittypes.h` に置く |
+| `TsumeEditBoard`・`TsumeEditRandom` | `src/tsume/gen/tsumeeditboard.{h,cpp}`・`src/tsume/gen/tsumeedittypes.h`・`src/tsume/gen/tsumeeditrandom.h` | 候補局面を組み立てる盤（片玉の盤と攻方持駒）と盤面の規則・利きの計算（`buildSfen()` など）、候補の選び方に使う乱数の補助。盤は Shidare の型を使うので局面演算の実装からだけ include し、使う側に見せる値（駒数の上限 `Limits`・作った候補 `Candidate`）は `tsumeedittypes.h` に置く |
 | `TsumeVerificationJob` | `src/tsume/solver/tsumeverificationjob.{h,cpp}` | `TsumeshogiVerifier` の問い合わせを総予算と1回の上限で区切って出す。ランダム配置・逆算証明・手順接合・CLI `verify-tsume` で共通 |
 | `TsumeshogiVerifier` | `src/tsume/solver/tsumeshogiverifier.{h,cpp}` | 合法手・全応手の列挙、唯一性・駒余り（`requireNoSurplus`）の検査状態管理、確定キャッシュの注入/取り出し（`seedCache`/`exportCache`）、余詰詳細（`mainMove`/`cookMove`/`cookPly`/`cookPath`。余詰のある局面までの手順と、残りの手数どおりに詰む手・もう一方の手）の記録 |
 | `MateOracle`・`MateQueryLoop` | `src/engine/mateoracle.{h,cpp}`・`src/engine/matequeryloop.{h,cpp}` | エンジンへの `go mate` の問い合わせ（`ask()` / `askWithin()`、`UsiEngineSession` を持ち答えは `MateAnswer`）と、引き出し型問い合わせ元（`MateQuerySource`）の駆動ループ |
@@ -157,7 +157,7 @@ TsumeshogiGeneratorDialog
 
 ランダム局面のうち目標手数の詰みがあるものは3手詰で約1%しかなく、残りをすべて外部エンジンに送ると
 1局面あたり数十msから、詰みの証明が難しい局面では5秒（時間切れ）かかる。
-`TsumeLocalSolver::screenForTarget()`（1局面だけなら `screenOnce()`）は Hayanagi の `TsumeSearch`（有限深さの詰み探索）で候補を先に選別する。
+`TsumeLocalSolver::screenForTarget()`（1局面だけなら `screenOnce()`）は Shidare の `TsumeSearch`（有限深さの詰み探索）で候補を先に選別する。
 
 | 判定 | 条件 | 扱い |
 |---|---|---|
@@ -253,7 +253,7 @@ TsumeshogiGeneratorDialog
 `timeoutMs` は候補探索・各除去探索に加え、それぞれの余詰検査全体にも適用する。
 検査中の1問い合わせは最大1秒（`TsumeVerificationJob::kQueryMaxMs`。総予算の残りが少なければその時間）とし、難しい1手に偏らないようにする。総予算は答えにかかった時間の合計で数える。
 検査局面数・応答キャッシュの上限はランダム配置モード（`Policy::candidate()`）で各10,000（厳密証明の `Policy::strict()`・`Policy::localStrict()` では各200,000）。時間や資源の上限に達した場合は判定不能として採択しない。
-目標手数は `TsumeGeneratorLimits` で1～301の奇数に統一している（GUI・CLI `generate-tsume` / `grow-tsume` / `splice-tsume` / `verify-tsume` で共通）。Hayanagiの有限深さ探索APIに依存しないため、63手への暗黙の切り詰めは行わない。
+目標手数は `TsumeGeneratorLimits` で1～301の奇数に統一している（GUI・CLI `generate-tsume` / `grow-tsume` / `splice-tsume` / `verify-tsume` で共通）。Shidareの有限深さ探索APIに依存しないため、63手への暗黙の切り詰めは行わない。
 
 SFEN重複排除は唯一性検査と独立して行う。採択の結果（`TsumeCertificationPipeline::outcome()`）は、全ての1枚除去の判定を終えた局面と
 その局面の検査が返した手順からしか作られない。生成器の `publish()` はその後に `m_foundSfens` で二重出力を防ぐ。
@@ -365,7 +365,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ## 駒を1枚除いた局面（トリミング）
 
-1枚除いた局面は `TsumePositionOps::onePieceRemoved()`（Hayanagi の局面 `shogi::Position` の一覧）と、SFEN で受け渡す `onePieceRemovedSfens()` が作る。除いた駒は守方（後手）の持駒に移し、SFEN は `TsumePositionOps::toSfenMoveOne()` で書く。手番は元の局面のまま（生成器が扱う問題は先手番）、手数は1に固定する。ランダム配置・逆算・手順接合の各生成、保存済み問題集の再検査、テストで同じ関数を使う。
+1枚除いた局面は `TsumePositionOps::onePieceRemoved()`（Shidare の局面 `shogi::Position` の一覧）と、SFEN で受け渡す `onePieceRemovedSfens()` が作る。除いた駒は守方（後手）の持駒に移し、SFEN は `TsumePositionOps::toSfenMoveOne()` で書く。手番は元の局面のまま（生成器が扱う問題は先手番）、手数は1に固定する。ランダム配置・逆算・手順接合の各生成、保存済み問題集の再検査、テストで同じ関数を使う。
 
 除去の並び:
 1. 盤上の駒（玉以外。攻方・守方とも）。上の段から、段の中は9筋から
@@ -397,7 +397,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ドナー問題集（`donorLines`。`TsumeRetrogradeBeam::addDonorLine()`）の手順は、前半の長さ2〜`clamp(targetMoves - 3, 2, 20)` 手の偶数手の手順（エクソン）をエクソン辞書に登録するだけで、フロンティアには入れない（下の「手順接合」）。
 
-種局面・ドナー・除外のファイル（`TsumeLineIo::readInputLines()`。GUI は `TsumeGeneratorRunner::prepareRetrograde()`・`prepareSplice()`、CLI は `CliArgs` を通して同じ関数で読む）は、局面の行が `TsumeGeneratorLimits::kMaxInputLines`（20万行）、手順の手の数の合計が `kMaxInputMoves`（100万手）を超えると、読まずに失敗にする（黙って読み捨てると、除外したはずの局面を生成するため）。手順を指す `analyzeLine()`・`diversityKeys()`・`sliceToTargetLength()` は、生成できる手数（`kMaxTargetMoves`、301手）より長い手順を扱わない（ファイル・stdin・途中保存の手順は外から来る。長い手順を指すと Hayanagi の局面の履歴が伸び、解放の再帰でスタックを使い切る）。類似作の `core` のキー（1手を伏せた中間手順）は、伏せた手順の文字列ではなく、前からと後ろからの累積のハッシュの組で作り、手順の長さに比例する時間とメモリにしている。
+種局面・ドナー・除外のファイル（`TsumeLineIo::readInputLines()`。GUI は `TsumeGeneratorRunner::prepareRetrograde()`・`prepareSplice()`、CLI は `CliArgs` を通して同じ関数で読む）は、局面の行が `TsumeGeneratorLimits::kMaxInputLines`（20万行）、手順の手の数の合計が `kMaxInputMoves`（100万手）を超えると、読まずに失敗にする（黙って読み捨てると、除外したはずの局面を生成するため）。手順を指す `analyzeLine()`・`diversityKeys()`・`sliceToTargetLength()` は、生成できる手数（`kMaxTargetMoves`、301手）より長い手順を扱わない（ファイル・stdin・途中保存の手順は外から来る。長い手順を指すと Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）。類似作の `core` のキー（1手を伏せた中間手順）は、伏せた手順の文字列ではなく、前からと後ろからの累積のハッシュの組で作り、手順の長さに比例する時間とメモリにしている。
 
 ### 候補生成演算（TsumeRetrogradeOps・TsumePositionEdits）
 
@@ -495,7 +495,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 外部エンジン（KomoringHeights）との IPC・長手数探索は1回あたりのコストが大きいため、次の5層で無駄な問い合わせと候補爆発を抑えている。
 
-#### 1. 内蔵 Hayanagi プレスクリーニングの2段階戦略（`TsumeRetrogradeScreener::screen()`）
+#### 1. 内蔵 Shidare プレスクリーニングの2段階戦略（`TsumeRetrogradeScreener::screen()`）
 
 `driveNext()` の評価ループ（`evaluateQueuedCandidates()`）では、UIイベントループを塞がないよう **最大48件または40msごとに制御を戻しながら**（`kMaxLocalEvalsPerSlice`・`kMaxLocalEvalSliceMs`） キャッシュ照会と内蔵 `shogi::TsumeSearch` による事前選別（`TsumeLocalSolver` の探索を使う）を実行する。
 
@@ -508,7 +508,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 #### 2. ローカル余詰枝刈り・軽量初手チェック・即詰問い合わせ省略
 
-- **主手順ローカル事前余詰検査（`TsumeLocalSolver::quickMainLineCookCheck()`）**: 目標手数候補は、重い厳密証明（`TsumeCertificationPipeline`）へ送る前に、15手以上ならまず自然免疫（下の5.）で作意へ合流する余詰を調べ、続けて主手順の各攻方手番（1, 3, ..., N−2手目）の別の王手を内蔵探索で検査し、明白な余詰を数ミリ秒で弾く。残りの手数が61手以下の局面は Hayanagi の反復深化の探索（各別王手 `2ms`）で、それより長い局面は内蔵の証明数探索（全体で `clamp(16 * 2ms, 20, 120)` ＝ 32ms まで。別の王手の間で結論を引き継ぎ（`keepConclusionsAcrossSolves`）、主手順の局面の証明を先に入れておく（`seedMainLineProofs()`））で調べる。初手余詰ならリペアキューへ戻し、途中の余詰も、1段目の候補ならそこまでの主手順と一緒にリペアキューへ入れる。
+- **主手順ローカル事前余詰検査（`TsumeLocalSolver::quickMainLineCookCheck()`）**: 目標手数候補は、重い厳密証明（`TsumeCertificationPipeline`）へ送る前に、15手以上ならまず自然免疫（下の5.）で作意へ合流する余詰を調べ、続けて主手順の各攻方手番（1, 3, ..., N−2手目）の別の王手を内蔵探索で検査し、明白な余詰を数ミリ秒で弾く。残りの手数が61手以下の局面は Shidare の反復深化探索（各別王手 `2ms`）で、それより長い局面は Shidare の証明数探索（全体で `clamp(16 * 2ms, 20, 120)` ＝ 32ms まで。別の王手の間で結論を引き継ぎ（`keep_conclusions_across_solves`）、主手順の局面の証明を先に入れておく（`seed_main_line_proofs()`））で調べる。初手余詰ならリペアキューへ戻し、途中の余詰も、1段目の候補ならそこまでの主手順と一緒にリペアキューへ入れる。
 - **15手以下のローカル初手検査完結（`TsumeFirstMoveCheck::begin()`）**: 目標手数未満の成長ノードの初手余詰チェックでは、まずローカル `TsumeLocalSolver::quickCookCheck()`（15手以下 `6ms`、それ以外 `4ms`。61手以下は反復深化の探索、それより長い手順は証明数探索で全体 `clamp(8 * 予算, 8, 60)` ms まで）を掛ける。**15手以下の成長足場はローカル検査のみで完結させて外部エンジン問い合わせを温存**する。
 - **17手以上の応手反駁優先度と即詰省略（`TsumeFirstMoveCheck::nextQuery()`）**: 外部問い合わせが必要な別攻手の応手は、反駁しやすい順（`TsumePositionOps::defenseRefutationPriority()`: 非玉の駒取り `100` → 玉の駒取り `150` → 玉移動 `200` → その他盤上移動 `300` → 合駒打ち `400+`）に並べて調べ、1つでも `NoMate` が出た時点でその別攻手を不詰確定として打ち切る。さらに `TsumePositionOps::hasImmediateMate()` で1手詰になる応手は反駁にならないため外部問い合わせから省く（問い合わせ上限 `clamp(24 + plies/2, 24, 80)` 回、1回予算 `clamp(stepTimeoutMs/2, 200, stepTimeoutMs)`）。初手余詰が見つかった候補は目標付近（`targetMoves - 2` 以上）または最大到達層ならリペアキューへ登録し、フロンティアにはペナルティ付き（`-18.0`）の足場として残す。
 - **検証器の1手詰問い合わせ省略**: `TsumeshogiVerifier::Options::skipImmediateMateQueries`（既定 `true`）により、厳密証明や通常の余詰検査でも応手後に1手詰が存在する局面は `TsumePositionOps::hasImmediateMate()` で即座に1手と確定し、外部エンジンへの問い合わせを省略する。

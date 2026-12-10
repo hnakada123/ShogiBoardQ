@@ -1,7 +1,7 @@
 # ShogiBoardQ Arch Linux パッケージのインストール手順
 
 Arch Linux の pacman でインストールできる ShogiBoardQ のパッケージです。アプリ本体に加えて、CLI（`shogiboardq-cli`）、
-USI エンジン Hayanagi とその定跡、詰将棋問題集（3〜61手詰の30種類、各1,000題）が入ります。
+USI エンジン Shidare とその定跡、詰将棋問題集（3〜61手詰の30種類、各1,000題）が入ります。
 
 Qt はシステムのものを使います。AppImage 版のように Qt を同梱していないので、Qt は `pacman -Syu` で更新されます。
 
@@ -40,7 +40,7 @@ sha256sum ShogiBoardQ-arch-linux.zip
 | 場所 | 内容・使い方 |
 |---|---|
 | `/usr/bin/ShogiBoardQ`、`/usr/bin/shogiboardq-cli` | アプリと CLI（`/usr/lib/shogiboardq/` の本体へのリンク） |
-| `/usr/lib/shogiboardq/Hayanagi/hayanagi` | Hayanagi。通常対局に使うときは、「設定」→「エンジン設定…」でこのファイルを登録します。定跡（`book/hayanagi_book.db`）は自動で読み込みます |
+| `/usr/lib/shogiboardq/Shidare/shidare` | Shidare（内蔵エンジンとして登録不要で利用可能）。定跡（`book/shidare_book.db`）は自動で読み込みます |
 | `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集。「対局」→「詰将棋対局…」の「局面集を開く…」から選びます |
 | `/usr/share/licenses/shogiboardq/` | ライセンス文書。「バージョン情報」からも読めます |
 

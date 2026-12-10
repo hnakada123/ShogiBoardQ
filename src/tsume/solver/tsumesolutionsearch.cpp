@@ -1,122 +1,77 @@
 /// @file tsumesolutionsearch.cpp
-/// @brief 詰将棋の問題の内蔵の判定（開始局面の、最短の詰み手数と初手・手順）
+/// @brief 詰将棋の問題の内蔵の判定（Shidare の solve_tsume を非同期実行する Qt ラッパ）
 
 #include "tsumesolutionsearch.h"
 
-#include "tsume.h"
 #include "tsumecomputescheduler.h"
-#include "tsumeparallelproofsearch.h"
-#include "tsumesearchlimits.h"
-#include "tsumethreadbudget.h"
 
-#include <QElapsedTimer>
-
-#include <variant>
+#include <QtConcurrentRun>
 
 namespace {
 
-using Outcome = DualTsumeSearchRunner::Outcome;
-using DetailLevel = TsumeEvaluation::DetailLevel;
-
-Outcome concludedEvaluation(TsumeEvaluation eval, bool waitForExactGrace = false)
+shogi::TsumeDetailLevel toShogiDetailLevel(TsumeEvaluation::DetailLevel level)
 {
-    return Outcome{std::move(eval), true, waitForExactGrace};
+    switch (level) {
+    case TsumeEvaluation::DetailLevel::LengthOnly:
+        return shogi::TsumeDetailLevel::LengthOnly;
+    case TsumeEvaluation::DetailLevel::FirstMove:
+        return shogi::TsumeDetailLevel::FirstMove;
+    case TsumeEvaluation::DetailLevel::FullLine:
+        return shogi::TsumeDetailLevel::FullLine;
+    }
+    return shogi::TsumeDetailLevel::FullLine;
 }
 
-/// 反復深化の探索で判定する。深さを延ばしながら調べるので最初に見つかった詰みが最短の手数。
-Outcome searchIteratively(shogi::Position position, int milliseconds, DetailLevel detailLevel,
-                          const std::atomic_bool& stop)
+TsumeEvaluation toTsumeEvaluation(const shogi::Position& root, const shogi::TsumeSolution& solution,
+                                  TsumeEvaluation::DetailLevel detailLevel)
 {
-    QElapsedTimer elapsed;
-    elapsed.start();
-    const TsumeThreadBudget budget;
-    shogi::TsumeSearch solver;
-    const auto attacker = position.side_to_move();
-    auto search = solver.solve(position, attacker, TsumeSearchLimits::kIterativeMaxPlies, milliseconds, stop,
-                               budget.threads());
-    if (search.status == shogi::TsumeStatus::NoMate) {
-        return concludedEvaluation(TsumeEvaluation{TsumeEvaluation::Status::NoMate, 0, {}, {}});
-    }
-    if (search.status != shogi::TsumeStatus::Mate) return Outcome{TsumeEvaluation{}, false, false};
-
     TsumeEvaluation eval;
-    eval.status = TsumeEvaluation::Status::Mate;
-    eval.plies = search.plies;
-    if (search.move.is_valid()) {
-        eval.bestMove = QString::fromStdString(position.move_to_usi(search.move));
-    }
-    if (detailLevel == DetailLevel::LengthOnly) return concludedEvaluation(std::move(eval));
-    if (detailLevel == DetailLevel::FirstMove) {
-        if (eval.bestMove.isEmpty()) return Outcome{TsumeEvaluation{}, false, false};
-        return concludedEvaluation(std::move(eval));
-    }
-
-    // FullLine: 攻方の最短手・玉方の最長応手を順に取得する（手順全体で制限時間と中止フラグを共有）
-    for (int remaining = search.plies; remaining > 0; --remaining) {
-        if (stop.load(std::memory_order_relaxed) || search.status != shogi::TsumeStatus::Mate
-            || search.plies != remaining || !search.move.is_valid() || !position.is_legal_move(search.move)) {
-            return Outcome{TsumeEvaluation{}, false, false};
+    switch (solution.status) {
+    case shogi::TsumeSolution::Status::Mate:
+        eval.status = TsumeEvaluation::Status::Mate;
+        eval.plies = solution.plies;
+        if (solution.best_move.is_valid()) {
+            eval.bestMove = QString::fromStdString(root.move_to_usi(solution.best_move));
         }
-        eval.pv.append(QString::fromStdString(position.move_to_usi(search.move)));
-        position.do_move(search.move);
-        if (remaining > 1) {
-            int stepLimit = 0;
-            if (milliseconds > 0) {
-                const qint64 timeLeft = milliseconds - elapsed.elapsed();
-                if (timeLeft <= 0) return Outcome{TsumeEvaluation{}, false, false};
-                stepLimit = static_cast<int>(timeLeft);
+        if (detailLevel == TsumeEvaluation::DetailLevel::FullLine) {
+            shogi::Position cur = root;
+            eval.pv.reserve(static_cast<qsizetype>(solution.line.size()));
+            for (const shogi::Move& move : solution.line) {
+                eval.pv.append(QString::fromStdString(cur.move_to_usi(move)));
+                cur.do_move(move);
             }
-            search = solver.solve(position, attacker, remaining - 1, stepLimit, stop, budget.threads());
+            if (!eval.pv.isEmpty()) eval.bestMove = eval.pv.first();
         }
+        break;
+    case shogi::TsumeSolution::Status::NoMate:
+        eval.status = TsumeEvaluation::Status::NoMate;
+        break;
+    case shogi::TsumeSolution::Status::Unknown:
+    case shogi::TsumeSolution::Status::Cancelled:
+        eval.status = TsumeEvaluation::Status::Unknown;
+        break;
     }
-    if (!eval.pv.isEmpty()) eval.bestMove = eval.pv.first();
-    return concludedEvaluation(std::move(eval));
+    return eval;
 }
 
-/// 並列証明数探索（空間ピグー混雑課金＋獲得免疫結論共有＋ポートフォリオ）で判定する（手数は限らない）。
-/// 最短の手数だと確かめられた詰みだけを結論にする
-Outcome searchByProofNumbers(std::shared_ptr<TsumeParallelProofSearch> pool, shogi::Position position,
-                             int milliseconds, DetailLevel detailLevel, const std::atomic_bool& stop)
+void discardWatcher(QFutureWatcher<TsumeEvaluation>*& watcher, QObject* receiver)
 {
-    const auto attacker = position.side_to_move();
-    const int maxPlies = TsumeParallelProofSearch::kNoPlyLimit;
-    const bool wantFullLine = (detailLevel == DetailLevel::FullLine);
-    const auto search =
-        TsumeComputeScheduler::runProofOn(*pool, position, attacker, maxPlies, milliseconds, wantFullLine, stop);
-    using Status = TsumeParallelProofSearch::Status;
-    if (search.status == Status::NoMate) {
-        return concludedEvaluation(TsumeEvaluation{TsumeEvaluation::Status::NoMate, 0, {}, {}}, false);
+    if (!watcher) return;
+    QFutureWatcher<TsumeEvaluation>* old = watcher;
+    watcher = nullptr;
+    QObject::disconnect(old, nullptr, receiver, nullptr);
+    if (old->isFinished()) {
+        old->deleteLater();
+    } else {
+        QObject::connect(old, &QFutureWatcherBase::finished, old, &QObject::deleteLater);
     }
-    if (search.status != Status::Mate || !search.exact) return Outcome{TsumeEvaluation{}, false, false};
-
-    TsumeEvaluation eval;
-    eval.status = TsumeEvaluation::Status::Mate;
-    eval.plies = search.plies;
-    if (search.move.is_valid()) {
-        eval.bestMove = QString::fromStdString(position.move_to_usi(search.move));
-    }
-    if (detailLevel == DetailLevel::LengthOnly) return concludedEvaluation(std::move(eval), false);
-    if (detailLevel == DetailLevel::FirstMove) {
-        if (eval.bestMove.isEmpty()) return Outcome{TsumeEvaluation{}, false, false};
-        return concludedEvaluation(std::move(eval), true);
-    }
-
-    if (static_cast<int>(search.line.size()) != search.plies) return Outcome{TsumeEvaluation{}, false, false};
-    for (const shogi::Move& move : search.line) {
-        eval.pv.append(QString::fromStdString(position.move_to_usi(move)));
-        position.do_move(move);
-    }
-    if (!eval.pv.isEmpty()) eval.bestMove = eval.pv.first();
-    return concludedEvaluation(std::move(eval), true);
 }
 
 } // namespace
 
 TsumeSolutionSearch::TsumeSolutionSearch(QObject* parent)
     : QObject(parent)
-    , m_runner(new DualTsumeSearchRunner(this))
 {
-    connect(m_runner, &DualTsumeSearchRunner::finished, this, &TsumeSolutionSearch::onRunnerFinished);
 }
 
 TsumeSolutionSearch::~TsumeSolutionSearch()
@@ -126,22 +81,46 @@ TsumeSolutionSearch::~TsumeSolutionSearch()
 
 void TsumeSolutionSearch::cancel()
 {
-    m_runner->cancel();
+    if (m_stop) m_stop->store(true, std::memory_order_relaxed);
+    m_stop.reset();
+    discardWatcher(m_watcher, this);
 }
 
-void TsumeSolutionSearch::start(const shogi::Position& position, int timeLimitMs, DetailLevel detailLevel)
+void TsumeSolutionSearch::start(const shogi::Position& position, int timeLimitMs,
+                                TsumeEvaluation::DetailLevel detailLevel)
 {
-    const auto proofPool = TsumeComputeScheduler::shared()->proofPool();
-    auto exactTask = [position, detailLevel](int limitMs, const std::atomic_bool& stop) {
-        return searchIteratively(position, limitMs, detailLevel, stop);
-    };
-    auto proofTask = [proofPool, position, detailLevel](int limitMs, const std::atomic_bool& stop) {
-        return searchByProofNumbers(proofPool, position, limitMs, detailLevel, stop);
-    };
-    m_runner->start(std::move(exactTask), std::move(proofTask), timeLimitMs, kExactSearchGraceMs, TsumeEvaluation{});
+    cancel();
+    m_stop = makeCancelFlag();
+
+    const CancelFlag stop = m_stop;
+    const int normalizedLimitMs = timeLimitMs > 0 ? timeLimitMs : 0;
+    const shogi::TsumeDetailLevel shogiDetail = toShogiDetailLevel(detailLevel);
+    const auto scheduler = TsumeComputeScheduler::shared();
+    const auto proofPool = scheduler->proofPool();
+
+    m_watcher = new QFutureWatcher<TsumeEvaluation>(this);
+    connect(m_watcher, &QFutureWatcherBase::finished, this, &TsumeSolutionSearch::onSearchFinished);
+    m_watcher->setFuture(QtConcurrent::run(
+        scheduler->taskPool(),
+        [position, normalizedLimitMs, detailLevel, shogiDetail, stop, proofPool]() {
+            try {
+                const shogi::TsumeSolution solution = shogi::solve_tsume(
+                    position, normalizedLimitMs, *stop, 0, kExactSearchGraceMs, false, proofPool.get(),
+                    shogiDetail);
+                return toTsumeEvaluation(position, solution, detailLevel);
+            } catch (...) {
+                return TsumeEvaluation{};
+            }
+        }));
 }
 
-void TsumeSolutionSearch::onRunnerFinished(const DualTsumeSearchRunner::Payload& payload)
+void TsumeSolutionSearch::onSearchFinished()
 {
-    emit finished(std::get<TsumeEvaluation>(payload));
+    QFutureWatcher<TsumeEvaluation>* watcher = m_watcher;
+    if (!watcher || sender() != watcher) return;
+    m_watcher = nullptr;
+    m_stop.reset();
+    const TsumeEvaluation result = watcher->result();
+    watcher->deleteLater();
+    emit finished(result);
 }

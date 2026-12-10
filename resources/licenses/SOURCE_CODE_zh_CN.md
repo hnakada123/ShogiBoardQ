@@ -1,6 +1,6 @@
 # 获取源代码
 
-ShogiBoardQ 的源代码和构建脚本可从以下仓库获取。请同时获取仓库记录的 Hayanagi
+ShogiBoardQ 的源代码和构建脚本可从以下仓库获取。请同时获取仓库记录的 Shidare
 子模块版本。Release 附件仅包含可运行的软件包。
 
 https://github.com/hnakada123/ShogiBoardQ
@@ -10,7 +10,7 @@ https://github.com/hnakada123/ShogiBoardQ
     git checkout <release-tag-or-commit>
     git submodule update --init --recursive
 
-GitHub 自动生成的源代码 ZIP 不包含 Hayanagi 的内容。重新构建时，请按上述方法初始化子模块。
+GitHub 自动生成的源代码 ZIP 不包含 Shidare 的内容。重新构建时，请按上述方法初始化子模块。
 
 发行包中的 `licenses/QT-SOURCE.json` 记录 Qt 的确切版本、源代码文件名、SHA-256、
 下载来源及构建来源说明。`licenses/BUILD.json` 记录构建应用程序时使用的 Qt 版本。

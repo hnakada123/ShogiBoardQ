@@ -1,7 +1,7 @@
 # Obtaining source code
 
 Obtain ShogiBoardQ sources and build scripts from the repository below, including
-the recorded Hayanagi submodule revision. Release attachments contain only runnable packages.
+the recorded Shidare submodule revision. Release attachments contain only runnable packages.
 
 https://github.com/hnakada123/ShogiBoardQ
 
@@ -10,7 +10,7 @@ https://github.com/hnakada123/ShogiBoardQ
     git checkout <release-tag-or-commit>
     git submodule update --init --recursive
 
-GitHub's automatically generated source ZIP omits Hayanagi's contents; initialize
+GitHub's automatically generated source ZIP omits Shidare's contents; initialize
 the submodule as shown above when rebuilding.
 
 `licenses/QT-SOURCE.json` identifies the exact Qt version, source archive,

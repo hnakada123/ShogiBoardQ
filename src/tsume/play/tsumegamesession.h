@@ -17,7 +17,7 @@
 class TsumeEvaluationCache;
 class TsumeProgressRepository;
 
-/// Hayanagi で応手を生成し、TsumeAnalysisService（内蔵応手探索または外部判定器）で対局を進める。
+/// Shidare で応手を生成し、TsumeAnalysisService（内蔵応手探索または外部判定器）で対局を進める。
 /// 状態 State は m_phase からの純粋射影関数として導出し、状態不整合を構造的に排除する。
 class TsumeGameSession : public QObject
 {

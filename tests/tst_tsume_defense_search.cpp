@@ -1,5 +1,5 @@
 /// @file tst_tsume_defense_search.cpp
-/// @brief 詰将棋対局の内蔵の判定: 証明数探索（TsumeProofNumberSearch）と、反復深化の探索との組み合わせ（TsumeDefenseSearch）
+/// @brief 詰将棋対局の内蔵の判定: 証明数探索（shogi::TsumeDfpnSearch）と、反復深化の探索との組み合わせ（TsumeDefenseSearch）
 
 #include <QtTest>
 #include <QElapsedTimer>
@@ -19,15 +19,15 @@
 #include "tsumeevaluation.h"
 #include "tsumeevaluationcache.h"
 #include "tsumegamesession.h"
-#include "tsumeproofnumbersearch.h"
+#include <tsume_dfpn.h>
 
 Q_DECLARE_METATYPE(shogi::TsumeResult)
 Q_DECLARE_METATYPE(shogi::TsumeStatus)
-Q_DECLARE_METATYPE(TsumeProofNumberSearch::Status)
+Q_DECLARE_METATYPE(shogi::TsumeDfpnSearch::Status)
 
 namespace {
 
-using Proof = TsumeProofNumberSearch;
+using Proof = shogi::TsumeDfpnSearch;
 
 /// 探索が終わるはずの局面に使う判定時間（負荷のかかった環境でも足りる長さ。普通は数十ミリ秒で終わる）
 constexpr int kAmpleMs = 60000;
@@ -545,12 +545,12 @@ private slots:
     /// 100ms 以下の短い時間予算でも段階2（手数制限探索）が飢餓せず、同一インスタンス再利用で結果が一貫すること
     void shortTimeLimitSplitsBudgetAndReusesTables()
     {
-        TsumeProofNumberSearch solver;
+        shogi::TsumeDfpnSearch solver;
         std::atomic_bool stop{false};
         for (int trial = 0; trial < 3; ++trial) {
             const auto& problem = m_short[trial];
             const shogi::Position pos = positionOf(problem.sfen);
-            const auto res = solver.solveLine(pos, pos.side_to_move(), 5, 50, stop);
+            const auto res = solver.solve_line(pos, pos.side_to_move(), 5, 50, stop);
             QCOMPARE(res.status, Proof::Status::Mate);
             QCOMPARE(res.plies, 5);
             QVERIFY(res.exact);

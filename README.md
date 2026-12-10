@@ -34,16 +34,16 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、30,000�
 棋譜解析：各手の評価値・候補手の一覧と評価値グラフを並べて表示します
 
 ![詰将棋対局の画面](docs/images/home/tsume-play.png)
-詰将棋対局：内蔵エンジン Hayanagi が玉方を務める問題を盤上で解きます
+詰将棋対局：内蔵エンジン Shidare が判定と玉方を務める問題を盤上で解きます
 
 ## 主な機能
 
-各機能の使い方は[利用ガイド](https://hnakada123.github.io/ShogiBoardQ/guide/index.html)で解説しています。対局・検討・解析には、USI プロトコルに対応した[将棋エンジンを登録](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html#engine-registration)して使います。各 OS の配布パッケージには将棋エンジン Hayanagi を同梱しています。
+各機能の使い方は[利用ガイド](https://hnakada123.github.io/ShogiBoardQ/guide/index.html)で解説しています。対局・検討・解析には、USI プロトコルに対応した[将棋エンジンを登録](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html#engine-registration)して使います。各 OS の配布パッケージには将棋エンジン Shidare を内蔵・同梱しています。
 
 ### 対局
 
 - **[対局機能](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html)** - 人間対エンジン・エンジン同士・人間同士で対局できます。駒を選ぶと移動できるマスを表示し、中断した対局は局面と残り時間を保ったまま再開できます。
-- **[将棋エンジン Hayanagi](https://hnakada123.github.io/ShogiBoardQ/guide/hayanagi.html)** - ShogiBoardQ と一緒に開発している USI エンジンです。登録すれば対局・検討・解析に使え、詰将棋対局では玉方を務めます。
+- **[将棋エンジン Shidare](https://github.com/hnakada123/Shidare)** - ShogiBoardQ に内蔵している USI エンジンです。登録不要で対局・検討・解析に使え、詰将棋対局の判定・玉方も担当します。
 - **[CSA通信対局](https://hnakada123.github.io/ShogiBoardQ/guide/csa-game.html)** - floodgate など CSA プロトコルに対応したサーバーに接続し、人間またはエンジンで通信対局できます。
 - **[P2P対局](https://hnakada123.github.io/ShogiBoardQ/guide/p2p-game.html)** - 対局サーバーを使わずに、知り合いと招待でつないで指し、開始と結果を双方で確定した対局記録を残します。
 - **[入玉宣言](https://hnakada123.github.io/ShogiBoardQ/guide/nyugyoku.html)** - 持将棋の点数を計算し、24点法・27点法に基づく入玉宣言を判定します。
@@ -65,7 +65,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、30,000�
 
 ### 詰将棋
 
-- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜61手詰（30種類）を各1,000題収録した問題集から選び、Hayanagi が務める玉方を相手に盤上で解きます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
+- **[詰将棋対局](https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html)** - 3〜61手詰（30種類）を各1,000題収録した問題集から選び、Shidare が務める玉方を相手に盤上で解きます。成立する別解も正解として判定し、挑戦・正答の履歴と正解手順の再生で振り返れます。長手数の問題の詰み判定には、komori-n 氏が開発する [KomoringHeights](https://github.com/komori-n/KomoringHeights) を利用できます。
 - **[詰み探索](https://hnakada123.github.io/ShogiBoardQ/guide/tsumi-search.html)** - USI エンジンで詰みを探し、詰み手順を表示します。
 - **[詰将棋局面生成](https://hnakada123.github.io/ShogiBoardQ/guide/tsumeshogi-generator.html)** - 条件に合う詰将棋を GUI や CLI で自動生成し、余詰を検査して保存します。短手数向けのランダム配置のほか、長手数向けに逆算・編集と手順接合の方式があります。詰み探索はアプリに内蔵したものだけで動き、KomoringHeights などの詰将棋エンジンも利用できます。
 
@@ -95,18 +95,18 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、30,000�
 | macOS | `ShogiBoardQ-macos.zip` | Apple Silicon 搭載の Mac | ZIP を展開して DMG を開き、`ShogiBoardQ.app` をアプリケーションフォルダへ。初回起動が止められたら「システム設定」→「プライバシーとセキュリティ」で許可 |
 | Linux | `ShogiBoardQ-linux.zip` | x86_64、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など） | ZIP を展開し、AppImage に実行権限を付けて起動（下記） |
 
-各パッケージには、詰将棋問題集（3〜61手詰・30,000題）と将棋エンジン Hayanagi（定跡を含む）を同梱しています。
+各パッケージには、詰将棋問題集（3〜61手詰・30,000題）と将棋エンジン Shidare（定跡を含む）を同梱しています。
 
 ```bash
 unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
-chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 ./ShogiBoardQ-linux-x86_64.AppImage
 ```
 
 FUSE がない環境では、`--appimage-extract-and-run` を付けて起動できます。
 
-Arch Linux では、pacman でインストールできるパッケージも作れます。システムの Qt 6 でビルドし、問題集と Hayanagi も一緒に入ります（手順は [packaging/arch](packaging/arch/README.md)）。
+Arch Linux では、pacman でインストールできるパッケージも作れます。システムの Qt 6 でビルドし、問題集と Shidare も一緒に入ります（手順は [packaging/arch](packaging/arch/README.md)）。
 
 ```bash
 git clone https://github.com/hnakada123/ShogiBoardQ.git
@@ -138,7 +138,7 @@ makepkg -si
 ### ビルド手順
 
 ```bash
-# ソースの取得（Hayanagi サブモジュールを含む）
+# ソースの取得（Shidare サブモジュールを含む）
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ
 
@@ -163,7 +163,7 @@ cmake --build build
 git submodule update --init --recursive
 ```
 
-詰将棋対局には、独立リポジトリ [Hayanagi](https://github.com/hnakada123/Hayanagi) の詰将棋コアを静的リンクして使用します。`Hayanagi/` はサブモジュールとして管理し、ShogiBoardQ が記録したコミットを使用します。管理・更新手順は[詰将棋対局の開発ドキュメント](docs/dev/tsume-play.md#hayanagiの管理と更新)を参照してください。
+詰将棋対局および詰将棋生成の内蔵探索には、独立リポジトリ [Shidare](https://github.com/hnakada123/Shidare) の詰将棋コア（`shidare_tsume`：反復深化探索・並列 df-pn 証明数探索・二重探索オーケストレーション）を静的リンクして使用します。`Shidare/` はサブモジュールとして管理し、ShogiBoardQ が記録したコミットを使用します。管理・更新手順は[詰将棋対局の開発ドキュメント](docs/dev/tsume-play.md#shidareの管理と更新)を参照してください。
 
 各 OS のビルドと配布パッケージの作成手順は、利用ガイドで解説しています。
 
@@ -208,7 +208,7 @@ kbuildsycoca6 --noincremental
 
 Qt を使用しています。Qt Charts は GPLv3、その他の Qt モジュールは LGPLv3/GPL の条件に従います。ライセンス本文と著作権表示は、アプリの「バージョン情報」で確認できます。Linux の AppImage には、Qt とあわせて同梱するほかのライブラリのライセンス文書も収録しています。
 
-[GitHub Release](https://github.com/hnakada123/ShogiBoardQ/releases) の添付ファイルは各 OS の実行用パッケージだけです。各 OS の ZIP には、アプリ本体・詰将棋問題集・通常対局用の Hayanagi（定跡を含む）を収録します。問題集と Hayanagi は ZIP を展開してすぐ選べる外部ファイルとして置きます（Linux の AppImage や macOS の DMG には入れません）。Linux のライセンス文書は AppImage の中に収録します。Qt のソースなどを別に添付することはしません。配布物を作る方は [Qt 文書とリリース添付の方針](docs/dev/qt-licensing.md)を参照してください。
+[GitHub Release](https://github.com/hnakada123/ShogiBoardQ/releases) の添付ファイルは各 OS の実行用パッケージだけです。各 OS の ZIP には、アプリ本体・詰将棋問題集・通常対局用の Shidare（定跡を含む）を収録します。問題集と外部利用向け Shidare は ZIP を展開してすぐ選べる外部ファイルとしても置きます（内蔵 Shidare は AppImage / .app バンドル内にも同梱します）。Linux のライセンス文書は AppImage の中に収録します。Qt のソースなどを別に添付することはしません。配布物を作る方は [Qt 文書とリリース添付の方針](docs/dev/qt-licensing.md)を参照してください。
 
 - ソフトウェアの利用・改変・再配布は自由です。改変・利用にあたって作者への連絡は不要です。
 - 改変して配布する場合は、同じGPL-3.0ライセンスのもとでソースコードを公開する必要があります。

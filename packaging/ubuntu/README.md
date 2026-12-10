@@ -41,7 +41,7 @@ P2P対局の署名に使う libsodium は静的にリンクします。共有ラ
 |---|---|
 | `/usr/bin/ShogiBoardQ`、`/usr/bin/shogiboardq-cli` | アプリと CLI（`/usr/lib/shogiboardq/` の本体へのリンク） |
 | `/usr/lib/shogiboardq/` | 本体と翻訳（日本語・英語・中国語の `.qm`）、P2P対局の通信プロセス（`shogiboardq-peer`） |
-| `/usr/lib/shogiboardq/Hayanagi/hayanagi` | 通常対局用の USI エンジン Hayanagi。定跡（`book/hayanagi_book.db`）は自動で読み込む |
+| `/usr/lib/shogiboardq/Shidare/shidare` | 通常対局用の内蔵 USI エンジン Shidare。定跡（`book/shidare_book.db`）は自動で読み込む |
 | `/usr/share/shogiboardq/tsumeshogi/` | 詰将棋問題集（3〜61手詰の30種類、各1,000題） |
 | `/usr/share/applications/shogiboardq.desktop`、`/usr/share/icons/hicolor/512x512/apps/shogiboardq.png` | メニューの項目とアイコン |
 | `/usr/share/licenses/shogiboardq/` | 「バージョン情報」で表示するライセンス文書 |

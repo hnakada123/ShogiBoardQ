@@ -410,7 +410,7 @@ ctest --test-dir build -R tst_mcp_python --output-on-failure
 ```bash
 SHOGIBOARDQ_CLI=$PWD/build/shogiboardq-cli \
 SHOGIBOARDQ_EXECUTABLE=$PWD/build/ShogiBoardQ \
-SHOGIBOARDQ_TEST_USI_ENGINE=$PWD/build/Hayanagi/hayanagi \
+SHOGIBOARDQ_TEST_USI_ENGINE=$PWD/build/Shidare/shidare \
 SHOGIBOARDQ_TEST_MATE_ENGINE=$PWD/build/tests/mock_mate_engine \
 python3 -m pytest -q mcp/tests
 ```

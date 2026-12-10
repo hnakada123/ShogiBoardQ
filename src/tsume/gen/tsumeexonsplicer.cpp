@@ -107,15 +107,15 @@ bool parseAndApplyPrefixStep(shogi::Position& cur, const QString& mv, bool requi
     step.usi = mv.toStdString();
     step.isBlack = (cur.side_to_move() == Color::Black);
     step.isDrop = parsed->isDrop();
-    step.toSq = TsumePositionOps::toHayanagiSquare(parsed->to);
+    step.toSq = TsumePositionOps::toShogiSquare(parsed->to);
     step.promoted = parsed->promote;
     bool sacrifice = false;
     if (step.isDrop) {
         const PieceKind dropKind = pieceKind(parsed->drop);
         if (!isDropKind(dropKind)) return false;
-        step.movedOrigPt = TsumePositionOps::toHayanagiPieceKind(dropKind);
+        step.movedOrigPt = TsumePositionOps::toShogiPieceKind(dropKind);
     } else {
-        step.fromSq = TsumePositionOps::toHayanagiSquare(parsed->from);
+        step.fromSq = TsumePositionOps::toShogiSquare(parsed->from);
         const int piece = cur.piece_at(step.fromSq);
         if (shogi::is_empty(piece)) return false;
         step.movedOrigPt = shogi::piece_type(piece);

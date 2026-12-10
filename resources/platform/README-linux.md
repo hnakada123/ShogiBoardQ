@@ -1,13 +1,13 @@
 # ShogiBoardQ Linux 配布版
 
-ZIP を展開すると、アプリ本体、Hayanagi USI エンジン、3〜61手詰の詰将棋問題集
-（3・5・7・…・59・61手詰の各1,000題、計30,000題）が利用できます。問題集と通常対局用 Hayanagi は、
-ファイル選択画面から選べるよう AppImage の外に配置しています（AppImage 内には入っていません）。
+ZIP を展開すると、アプリ本体、Shidare USI エンジン、3〜61手詰の詰将棋問題集
+（3・5・7・…・59・61手詰の各1,000題、計30,000題）が利用できます。問題集と外部利用向け Shidare は、
+ファイル選択画面から選べるよう AppImage の外にも配置しています（内蔵 Shidare は AppImage 内にも同梱しています）。
 
 ## 起動
 
 ```bash
-chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 ./ShogiBoardQ-linux-x86_64.AppImage
 ```
 
@@ -22,18 +22,19 @@ FUSE を利用できない環境では、次のように起動します。
 「詰将棋対局」の「局面集を開く…」から `data/tsumeshogi/` にある
 `tsume_3ply_1000_20261001.txt` などを選択してください。
 各ファイル名の `3ply` ～ `41ply` が詰み手数です。
-詰将棋対局の玉方にはアプリ内蔵の Hayanagi を使います。
+詰将棋対局の判定と玉方にはアプリ内蔵の Shidare を使います。
 
 問題集の説明は [data/tsumeshogi/README.md](data/tsumeshogi/README.md)、
 詳しい操作方法はリポジトリの [詰将棋対局ガイド](https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/tsume-play.md) を参照してください。
 
-## Hayanagi
+## Shidare
 
-通常対局用の USI エンジンとして使用する場合は、エンジン登録画面で
-`Hayanagi/hayanagi` を選択してください。実行ファイル名は小文字です。
-Hayanagi は同じフォルダの `book/hayanagi_book.db` を定跡として使います（エンジン設定の
+Shidare はアプリ内蔵エンジンとして登録不要でそのまま対局できます。
+外部エンジンとして手動登録する場合は、エンジン登録画面で
+`Shidare/shidare` を選択してください。実行ファイル名は小文字です。
+Shidare は同じフォルダの `book/shidare_book.db` を定跡として使います（エンジン設定の
 `BookFile` を `no_book` にすると定跡を使いません）。
-詳細は [Hayanagi/README.md](Hayanagi/README.md) を参照してください。
+詳細は [Shidare/README.md](Shidare/README.md) を参照してください。
 
 ## 動作環境とソース
 

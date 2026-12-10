@@ -113,7 +113,7 @@ void TsumeCollectionDialog::engineChanged()
     m_notice->setText(m_session->usesEngine()
         ? tr("詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、"
              "いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。")
-        : tr("詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。"
+        : tr("詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。"
              "判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、"
              "ここで選択してください。"));
     showStoreError();

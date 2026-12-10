@@ -26,7 +26,7 @@ struct Metrics {
     int defendBoardPieces = 0;   ///< 開始局面の玉以外の玉方盤上駒数
     int initialKingFile = 0;     ///< 開始局面の後手玉の筋（1..9、不明時は 0）
     int initialKingRank = 0;     ///< 開始局面の後手玉の段（1..9、不明時は 0）
-    int terminalKingSq = -1;     ///< 詰み上がり局面の後手玉マス（Hayanagi 座標 0..80、不明時は -1）
+    int terminalKingSq = -1;     ///< 詰み上がり局面の後手玉マス（Shidare 座標 0..80、不明時は -1）
     int zeroLossMoves = 0;       ///< 捨て駒にならずに続いた攻手数（attackMoves - sacrifices）
     int promotionZeroModes = 0;  ///< 成・不成両方王手かつ直後に玉方に取られる攻手数（成/不成余詰の誘発源）
     double sacrificeRatio = 0.0; ///< 攻手に占める捨て駒の割合（0.0..1.0）

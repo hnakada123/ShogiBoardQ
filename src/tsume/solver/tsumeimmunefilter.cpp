@@ -49,6 +49,15 @@ bool decodeHexByte(const std::string& s, std::size_t pos, std::uint8_t& out)
     return true;
 }
 
+AttackerHand handFromPosition(const Position& pos, Color side = Color::Black) noexcept
+{
+    AttackerHand hand;
+    for (int k = 0; k < AttackerHand::kKinds; ++k) {
+        hand.set(k, pos.hand_count(side, static_cast<PieceType>(k + 1)));
+    }
+    return hand;
+}
+
 std::string extractBoardSfen(const Position& pos)
 {
     const std::string full = pos.to_sfen_without_ply();
@@ -63,7 +72,7 @@ bool dominatesFuturePv(const PvBoardMap& pvMap, const Position& pos, int minPly)
     if (pos.side_to_move() != Color::Black) return false;
     const auto it = pvMap.find(pos.board_key());
     if (it == pvMap.end()) return false;
-    const AttackerHand hand = AttackerHand::fromPosition(pos);
+    const AttackerHand hand = handFromPosition(pos);
     for (const auto& [plyIdx, reqHand] : it->second) {
         if (plyIdx >= minPly && hand.covers(reqHand)) return true;
     }
@@ -143,7 +152,7 @@ ConfluenceCook detectSoundConfluence(const QString& sfen, const QStringList& pv,
     Position cur = start;
     for (int i = 0; i < nPlies; ++i) {
         if (i % 2 == 0) {
-            pvBoardMap[cur.board_key()].push_back({i, AttackerHand::fromPosition(cur)});
+            pvBoardMap[cur.board_key()].push_back({i, handFromPosition(cur)});
         }
         if (!TsumePositionOps::tryApplyUsiMove(cur, pv.at(i))) return result;
         states.push_back(cur);
@@ -255,7 +264,7 @@ QString EpitopeLibrary::learn(const Position& cookPos, const QString& mainMove, 
     std::string a = mainMove.toStdString();
     std::string b = cookMove.toStdString();
     if (a > b) std::swap(a, b);
-    const AttackerHand hand = AttackerHand::fromPosition(cookPos);
+    const AttackerHand hand = handFromPosition(cookPos);
     if (!insertEntry(cookPos.board_key(), boardSfen, hand, a, b)) return {};
     return formatToken(boardSfen, hand, a, b);
 }
@@ -308,7 +317,7 @@ bool EpitopeLibrary::matchesPosition(const Position& pos) const
     if (m_byBoardKey.empty() || pos.side_to_move() != Color::Black) return false;
     const auto it = m_byBoardKey.find(pos.board_key());
     if (it == m_byBoardKey.end()) return false;
-    const AttackerHand hand = AttackerHand::fromPosition(pos);
+    const AttackerHand hand = handFromPosition(pos);
     const std::string curBoard = extractBoardSfen(pos);
     for (const Entry& e : it->second) {
         if (e.boardSfen == curBoard && hand.covers(e.reqHand)

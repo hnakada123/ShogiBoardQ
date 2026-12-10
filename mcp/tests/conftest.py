@@ -4,7 +4,7 @@ Environment variables (set by CTest, or manually when running pytest directly):
 
 * ``SHOGIBOARDQ_CLI``              built ``shogiboardq-cli`` (tests needing it are skipped otherwise)
 * ``SHOGIBOARDQ_EXECUTABLE``       built ``ShogiBoardQ`` (phase 2 tests)
-* ``SHOGIBOARDQ_TEST_USI_ENGINE``  a USI engine for analysis (Hayanagi)
+* ``SHOGIBOARDQ_TEST_USI_ENGINE``  a USI engine for analysis (Shidare)
 * ``SHOGIBOARDQ_TEST_MATE_ENGINE`` a ``go mate`` engine (mock_mate_engine)
 """
 

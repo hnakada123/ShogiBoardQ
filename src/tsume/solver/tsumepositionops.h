@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-/// 詰将棋モジュール全体で共有する純粋局面演算（Hayanagi の shogi::Position を単一表現として使用）。
+/// 詰将棋モジュール全体で共有する純粋局面演算（Shidare の shogi::Position を単一表現として使用）。
 /// 検証・1手詰・反駁優先度・1枚除去はすべて先後対称（attacker = pos.side_to_move()）。
 namespace TsumePositionOps {
 
@@ -90,16 +90,16 @@ bool isMateEnding(const QString& sfen);
 std::vector<shogi::Position> onePieceRemoved(const shogi::Position& pos);
 QStringList onePieceRemovedSfens(const QString& sfen);
 
-/// Core（BoardSquare / PieceKind）と Hayanagi の境界変換
-inline int toHayanagiSquare(BoardSquare square) noexcept
+/// Core（BoardSquare / PieceKind）と Shidare（shogi::Position）の境界変換
+inline int toShogiSquare(BoardSquare square) noexcept
 {
     return square.isValid() ? shogi::make_square(square.rank - 1, 9 - square.file) : -1;
 }
-inline shogi::PieceType toHayanagiPieceKind(PieceKind kind) noexcept
+inline shogi::PieceType toShogiPieceKind(PieceKind kind) noexcept
 {
     return static_cast<shogi::PieceType>(static_cast<int>(kind) + 1);
 }
-inline Piece fromHayanagiPiece(int encoded) noexcept
+inline Piece fromShogiPiece(int encoded) noexcept
 {
     if (shogi::is_empty(encoded)) return Piece::None;
     const Turn side = shogi::piece_color(encoded) == shogi::Color::Black ? Turn::Black : Turn::White;

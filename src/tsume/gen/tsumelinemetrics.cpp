@@ -63,7 +63,7 @@ bool isCapturedPromotionZeroMode(const shogi::Position& pos, const QString& move
     if (parsed.isDrop() || fromSq < 0 || plyIndex + 1 >= pv.size()) return false;
     const std::optional<UsiMove> nextParsed = UsiMove::parse(pv.at(plyIndex + 1));
     if (!nextParsed || nextParsed->isDrop()) return false;
-    if (TsumePositionOps::toHayanagiSquare(nextParsed->to) != toSq) return false;
+    if (TsumePositionOps::toShogiSquare(nextParsed->to) != toSq) return false;
     const std::optional<shogi::Move> move = TsumePositionOps::parseUsiMove(pos, moveStr);
     return move && TsumePositionOps::isAlternatePromotionCheck(pos, *move);
 }
@@ -312,7 +312,7 @@ int countImmediateMates(const QString& sfen)
 std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
 {
     // 生成できる手数より長い手順は扱わない（種局面・除外・途中保存の手順は外から来る。長い手順を指していくと
-    // Hayanagi の局面の履歴が伸び、解放の再帰でスタックを使い切る）
+    // Shidare の局面の履歴が伸び、解放の再帰でスタックを使い切る）
     if (pv.isEmpty() || pv.size() % 2 == 0 || pv.size() > TsumeGeneratorLimits::kMaxTargetMoves) {
         return std::nullopt;
     }
@@ -367,7 +367,7 @@ std::optional<Metrics> analyzeLine(const QString& sfen, const QStringList& pv)
             CausalMask atkIn;
             if (parsed->isDrop()) {
                 const PieceKind dropKind = pieceKind(parsed->drop);
-                if (isDropKind(dropKind)) atkIn.setHand(TsumePositionOps::toHayanagiPieceKind(dropKind));
+                if (isDropKind(dropKind)) atkIn.setHand(TsumePositionOps::toShogiPieceKind(dropKind));
                 atkIn.setSquare(toSq);
             } else {
                 atkIn.setSquare(fromSq);

@@ -3,8 +3,8 @@
 ShogiBoardQ を Windows でビルドし、ZIP ファイルとして GitHub で公開する手順。
 
 Windows ZIP にはアプリ（`ShogiBoardQ.exe`・`shogiboardq-cli.exe`）、実行用 DLL、翻訳、
-詰将棋問題集30ファイル、Hayanagi 実行ファイルとその定跡、ルートの LICENSE を収録します。
-README は収録しません。`Hayanagi/source/` と外部の `licenses/` は
+詰将棋問題集30ファイル、Shidare 実行ファイルとその定跡、ルートの LICENSE を収録します。
+README は収録しません。`Shidare/source/` と外部の `licenses/` は
 今後の Windows リリースでも収録しません。アプリ内蔵のライセンス表示はそのまま利用します。
 詳細は [Qt 文書とリリース添付の方針](qt-licensing.md) を参照してください。
 Release の添付は実行用 ZIP と、同じファイルを包んだインストーラのみとし、Qt ソースや関連文書を別添付しません。
@@ -99,7 +99,7 @@ windeployqt --version # Qt デプロイツール
 
 ## 3. ビルド
 
-通常対局用の Hayanagi はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
+通常対局用の Shidare はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
 
 ```powershell
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
@@ -108,7 +108,7 @@ cd ShogiBoardQ
 
 > **2026-11-09 の履歴の書き換えより前に clone したリポジトリでは、`git pull` をしない。** エラーで止まるか、大量のコンフリクトになる。上のコマンドで別のフォルダに clone し直す。古いフォルダを消す前に、push していないコミットや手元の設定を移す。どちらのリポジトリかは `git log -1 --format=%h 2026.11.04` で確かめられる。`376e4362` で始まるか、`2026.11.04` が見つからないエラーになれば古いリポジトリ、`aa9bcc4b` で始まれば新しいリポジトリである。ビルドのフォルダを残すときは、`git fetch origin --tags --force` の後に `git reset --hard origin/main` を実行しても直せる。未コミットの変更と push していないコミットは消える。
 
-取得済みのリポジトリでは `git submodule update --init --recursive` で記録された版の Hayanagi を取得する。
+取得済みのリポジトリでは `git submodule update --init --recursive` で記録された版の Shidare を取得する。
 
 ### ビルドスクリプト（推奨）
 
@@ -144,9 +144,9 @@ $env:SODIUM_ROOT = "C:\dev\libsodium-msvc\libsodium"
 スクリプトは以下の処理を自動実行する：
 
 1. 前提ツールの存在確認（cmake, ninja, cl, windeployqt, MSVC ランタイム DLL の場所と、P2P対局に使う cargo・libsodium）
-2. CMake Configure + P2P対局に使う QtKeychain のビルドと構成のやり直し（[3.4](#34-p2p対局rust-と-libsodium)）+ ビルド（ShogiBoardQ・shogiboardq-cli・P2P対局の通信プロセス shogiboardq-peer・Hayanagi）
-3. ビルド成果物の確認（.exe、.qm 翻訳ファイル、shogiboardq-peer.exe と libsodium.dll、hayanagi.exe と定跡、各手数1ファイルの問題集）
-4. deploy ディレクトリ作成 + shogiboardq-peer.exe と libsodium.dll・問題集・Hayanagi（定跡を含む）・LICENSE の配置 + windeployqt による DLL デプロイ +
+2. CMake Configure + P2P対局に使う QtKeychain のビルドと構成のやり直し（[3.4](#34-p2p対局rust-と-libsodium)）+ ビルド（ShogiBoardQ・shogiboardq-cli・P2P対局の通信プロセス shogiboardq-peer・Shidare）
+3. ビルド成果物の確認（.exe、.qm 翻訳ファイル、shogiboardq-peer.exe と libsodium.dll、shidare.exe と定跡、各手数1ファイルの問題集）
+4. deploy ディレクトリ作成 + shogiboardq-peer.exe と libsodium.dll・問題集・Shidare（定跡を含む）・LICENSE の配置 + windeployqt による DLL デプロイ +
    `qoffscreen.dll` の追加 + MSVC ランタイム DLL のコピー + 検証
 5. ZIP ファイル作成
 
@@ -259,28 +259,28 @@ P2P対局なしでビルドするとき（Rust と libsodium が要らない）�
 
 ### 4.1 deploy ディレクトリの作成
 
-exe、翻訳ファイル、詰将棋問題集、Hayanagi とその定跡、LICENSE を配布用ディレクトリにコピー：
+exe、翻訳ファイル、詰将棋問題集、Shidare とその定跡、LICENSE を配布用ディレクトリにコピー：
 
 ```powershell
-mkdir deploy, deploy\Hayanagi\book, deploy\data\tsumeshogi
+mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
 copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
-copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
-copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
+copy build\Shidare\shidare.exe deploy\Shidare\
+copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
 foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\
 ```
 
 詰将棋問題集は 3〜61手詰（3・5・7・…・59・61手詰）を1ファイルずつ、合計30ファイル収録する
 （`data/tsumeshogi/` に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。
-README（ルート・`Hayanagi/`・`data/tsumeshogi/`）は収録しない。
-Hayanagi の定跡 `hayanagi_book.db` は、ビルドで `build/Hayanagi/book/` にコピーされたものを `Hayanagi/book/` に置く。
-Hayanagi は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを
+README（ルート・`Shidare/`・`data/tsumeshogi/`）は収録しない。
+Shidare の定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。
+Shidare は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを
 作業ディレクトリにして起動するので、ZIP を展開したまま定跡が使われる。
-ソースツリーやビルドフォルダを丸ごとコピーせず、`Hayanagi/source/` と `licenses/` が
+ソースツリーやビルドフォルダを丸ごとコピーせず、`Shidare/source/` と `licenses/` が
 ZIP に含まれていないことを公開前に確認してください。通常ビルドが生成する
 `build/licenses/` も Windows ZIP にはコピーしません。
 
@@ -316,12 +316,12 @@ Developer PowerShell for VS では `VCToolsRedistDir` 環境変数がランタ�
 copy "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll" deploy\
 ```
 
-`Hayanagi\hayanagi.exe` は自分と同じディレクトリの DLL しか探さないため、
-読み込む3個（`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`）だけを `Hayanagi\` にも置く：
+`Shidare\shidare.exe` は自分と同じディレクトリの DLL しか探さないため、
+読み込む3個（`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`）だけを `Shidare\` にも置く：
 
 ```powershell
 foreach ($dll in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
-    copy "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll" deploy\Hayanagi\
+    copy "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll" deploy\Shidare\
 }
 ```
 
@@ -357,9 +357,9 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi・定跡と問題集（30ファイル）
-dir deploy\Hayanagi
-dir deploy\Hayanagi\book\hayanagi_book.db
+# Shidare・定跡と問題集（30ファイル）
+dir deploy\Shidare
+dir deploy\Shidare\book\shidare_book.db
 dir deploy\data\tsumeshogi
 ```
 
@@ -391,12 +391,12 @@ deploy/
 ├── vcruntime140_1.dll
 ├── msvcp140.dll
 ├── ...                            ← その他の MSVC ランタイム DLL（concrt140.dll 等）
-├── Hayanagi/
-│   ├── hayanagi.exe               ← 通常対局用 USI エンジン
-│   ├── vcruntime140.dll           ← Hayanagi 用 MSVC ランタイム（この3個のみ）
+├── Shidare/
+│   ├── shidare.exe               ← 通常対局用 USI エンジン
+│   ├── vcruntime140.dll           ← Shidare 用 MSVC ランタイム（この3個のみ）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/hayanagi_book.db      ← Hayanagi の定跡
+│   └── book/shidare_book.db      ← Shidare の定跡
 ├── data/tsumeshogi/
 │   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜61手詰、各1,000題）
 │   ├── ...
@@ -436,9 +436,9 @@ deploy フォルダから直接起動してテスト：
 .\deploy\shogiboardq-cli.exe version
 .\deploy\shogiboardq-cli.exe render-board --sfen startpos --output board.png --overwrite
 
-# Hayanagi（ShogiBoardQ と同じく Hayanagi のフォルダで起動し、id name Hayanagi … と
+# Shidare（ShogiBoardQ と同じく Shidare のフォルダで起動し、id name Shidare … と
 # info string book loaded が返ること）
-cmd /c "cd deploy\Hayanagi && (echo usi& echo isready& echo quit) | .\hayanagi.exe"
+cmd /c "cd deploy\Shidare && (echo usi& echo isready& echo quit) | .\shidare.exe"
 ```
 
 > **重要**: テストは Qt の bin ディレクトリが PATH に**含まれない**環境で行うこと。
@@ -582,7 +582,7 @@ gh release create 2026.10.07 `
 # Windows SDK に含まれる signtool を使用
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
   /f "certificate.pfx" /p "password" `
-  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Hayanagi\hayanagi.exe
+  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Shidare\shidare.exe
 ```
 
 署名は ZIP を作る前に行う。スクリプトを使うときは、`-SkipZip` で deploy フォルダまで作り、署名してから ZIP にする（[4.5](#45-zip-ファイルの作成) の手順）。

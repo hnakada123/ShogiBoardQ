@@ -1,11 +1,11 @@
 # ソースコードの入手 / Obtaining source code
 
 ShogiBoardQ のソースとビルドスクリプトは次のリポジトリから取得できます。
-Hayanagi はサブモジュールとして記録した版を取得してください。
+Shidare はサブモジュールとして記録した版を取得してください。
 Release の添付ファイルは実行用パッケージのみです。
 
 Obtain ShogiBoardQ sources and build scripts from the repository below, including
-the recorded Hayanagi submodule revision. Release attachments contain only runnable packages.
+the recorded Shidare submodule revision. Release attachments contain only runnable packages.
 
 https://github.com/hnakada123/ShogiBoardQ
 
@@ -14,10 +14,10 @@ https://github.com/hnakada123/ShogiBoardQ
     git checkout <release-tag-or-commit>
     git submodule update --init --recursive
 
-GitHub が自動生成する Source code ZIP には Hayanagi の中身がないため、再ビルドには
+GitHub が自動生成する Source code ZIP には Shidare の中身がないため、再ビルドには
 上記の方法でサブモジュールも取得してください。
 
-GitHub's automatically generated source ZIP omits Hayanagi's contents; initialize
+GitHub's automatically generated source ZIP omits Shidare's contents; initialize
 the submodule as shown above when rebuilding.
 
 配布物の `licenses/QT-SOURCE.json` に Qt の正確なバージョン、ソースファイル名、

@@ -27,7 +27,7 @@ enum class EngineOptionCategory {
  * @brief USIエンジンオプションの説明とカテゴリを提供する静的クラス
  *
  * エンジン名に基づいて適切な説明を返す。
- * 対応エンジン: YaneuraOu系、Gikou系、Hayanagi。
+ * 対応エンジン: YaneuraOu系、Gikou系、Shidare（旧 Hayanagi 系を含む）。
  *
  */
 class EngineOptionDescriptions
@@ -63,15 +63,15 @@ private:
     /// エンジン名がGikou系かどうかを判定する
     static bool isGikouEngine(const QString& engineName);
 
-    /// エンジン名がHayanagiかどうかを判定する
-    static bool isHayanagiEngine(const QString& engineName);
+    /// エンジン名がShidare系（旧 Hayanagi 系を含む）かどうかを判定する
+    static bool isShidareEngine(const QString& engineName);
 
     static QHash<QString, QString> s_yaneuraouDescriptions;             ///< YaneuraOu用オプション説明マップ
     static QHash<QString, EngineOptionCategory> s_yaneuraouCategories;  ///< YaneuraOu用カテゴリマップ
     static QHash<QString, QString> s_gikouDescriptions;                 ///< Gikou用オプション説明マップ
     static QHash<QString, EngineOptionCategory> s_gikouCategories;      ///< Gikou用カテゴリマップ
-    static QHash<QString, QString> s_hayanagiDescriptions;              ///< Hayanagi用オプション説明マップ
-    static QHash<QString, EngineOptionCategory> s_hayanagiCategories;   ///< Hayanagi用カテゴリマップ
+    static QHash<QString, QString> s_shidareDescriptions;               ///< Shidare用オプション説明マップ
+    static QHash<QString, EngineOptionCategory> s_shidareCategories;    ///< Shidare用カテゴリマップ
     static bool s_initialized;                                          ///< 初期化済みフラグ
 };
 

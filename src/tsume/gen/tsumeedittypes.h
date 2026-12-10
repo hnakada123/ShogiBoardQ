@@ -7,7 +7,7 @@
 #include <QString>
 #include <QStringList>
 
-/// 盤の操作と規則は TsumePositionOps（tsumepositionops.h）が担う。こちらは Hayanagi の型を使わないので、
+/// 盤の操作と規則は TsumePositionOps（tsumepositionops.h）が担う。こちらは Shidare の型を使わないので、
 /// 候補局面を作る操作を使う側のヘッダーからも include できる。
 namespace TsumeEditBoard {
 

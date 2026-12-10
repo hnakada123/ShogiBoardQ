@@ -8,7 +8,7 @@
 #                                  shogiboardq-peer。アプリは実行ファイルと同じフォルダの .qm と通信プロセスを
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
-#   /usr/lib/shogiboardq/Hayanagi/ 通常対局用の USI エンジン Hayanagi と定跡（book/）
+#   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜61手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 
@@ -32,7 +32,7 @@ install=shogiboardq.install
 # リリースごとに _commit にタグのフル 40 桁 SHA を設定すると、タグ差し替えに対する検証が有効になる
 _commit=''
 source=("ShogiBoardQ::git+https://github.com/hnakada123/ShogiBoardQ.git#tag=${pkgver}"
-        "Hayanagi::git+https://github.com/hnakada123/Hayanagi.git")
+        "Shidare::git+https://github.com/hnakada123/Shidare.git")
 sha256sums=('SKIP'
             'SKIP')
 
@@ -46,9 +46,9 @@ prepare() {
       return 1
     fi
   fi
-  # サブモジュール Hayanagi は makepkg が取得したものを使う（コミットはタグが指すもの）
+  # サブモジュール Shidare は makepkg が取得したものを使う（コミットはタグが指すもの）
   git submodule init
-  git config submodule.Hayanagi.url "${srcdir}/Hayanagi"
+  git config submodule.Shidare.url "${srcdir}/Shidare"
   git -c protocol.file.allow=always submodule update
 }
 
@@ -82,10 +82,13 @@ package() {
   mv "${pkgdir}/usr/share/licenses/ShogiBoardQ" "${pkgdir}/usr/share/licenses/${pkgname}"
   ln -s "../../share/licenses/${pkgname}" "${libdir}/licenses"
 
-  # Hayanagi は実行ファイルの横の book/hayanagi_book.db を定跡として読む
-  install -Dm755 build/Hayanagi/hayanagi "${libdir}/Hayanagi/hayanagi"
-  install -Dm644 build/Hayanagi/book/hayanagi_book.db "${libdir}/Hayanagi/book/hayanagi_book.db"
-  install -Dm644 ShogiBoardQ/Hayanagi/README.md "${libdir}/Hayanagi/README.md"
+  # Shidare は実行ファイルの横の book/shidare_book.db（および任意の eval/shidare.nnue）を読む
+  install -Dm755 build/Shidare/shidare "${libdir}/Shidare/shidare"
+  install -Dm644 build/Shidare/book/shidare_book.db "${libdir}/Shidare/book/shidare_book.db"
+  if [[ -f build/Shidare/eval/shidare.nnue ]]; then
+    install -Dm644 build/Shidare/eval/shidare.nnue "${libdir}/Shidare/eval/shidare.nnue"
+  fi
+  install -Dm644 ShogiBoardQ/Shidare/README.md "${libdir}/Shidare/README.md"
 
   # タグが追跡している問題集をすべて入れる（各手数1ファイル。33〜61手詰は 2026.12.01 より後のタグから）
   install -Dm644 -t "${pkgdir}/usr/share/${pkgname}/tsumeshogi" \

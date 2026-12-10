@@ -232,7 +232,7 @@ jobs:
           # 盤面画像の TIFF / WebP 書き出しのプラグイン（qtiff・qwebp）は qtimageformats にある
           modules: "qtmultimedia qtimageformats"
 
-      # 証明書はビルドの前に読み込み、署名の ID をスクリプトに渡す。スクリプトがアプリ・Hayanagi・DMG を
+      # 証明書はビルドの前に読み込み、署名の ID をスクリプトに渡す。スクリプトがアプリ・Shidare・DMG を
       # 署名し、--notarize のときは DMG を公証・ステープルしてから配布 ZIP を作る。
       - name: Import signing certificate
         id: signing
@@ -301,7 +301,7 @@ jobs:
             security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || rm -f "$RUNNER_TEMP/signing.keychain-db"
           fi
 
-      # 手作業のリリースと同じく、DMG・Hayanagi・問題集を入れた配布 ZIP をそのまま添付する。
+      # 手作業のリリースと同じく、DMG・Shidare・問題集を入れた配布 ZIP をそのまま添付する。
       - name: Prepare macOS artifact
         run: |
           mkdir -p dist
@@ -367,7 +367,7 @@ jobs:
           .\scripts\build-windows.ps1 -SkipZip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # ZIP にする前に、Hayanagi・CLI・P2P通信プロセスおよび未署名の同梱 DLL（libsodium.dll）に署名する。
+      # ZIP にする前に、Shidare・CLI・P2P通信プロセスおよび未署名の同梱 DLL（libsodium.dll）に署名する。
       - name: Windows code signing
         shell: pwsh
         env:

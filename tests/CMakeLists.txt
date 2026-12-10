@@ -427,15 +427,15 @@ if(NOT MSVC)
 endif()
 
 # ============================================================
-# Hayanagi の詰将棋探索・局面集・非同期対局・生成・検証
+# Shidare の詰将棋探索・局面集・非同期対局・生成・検証
 # ============================================================
 add_executable(mock_tsume_engine mock_tsume_engine.cpp)
-target_link_libraries(mock_tsume_engine PRIVATE hayanagi_tsume)
+target_link_libraries(mock_tsume_engine PRIVATE shidare_tsume)
 
 add_shogi_test(tst_tsume_play tst_tsume_play.cpp)
 target_link_libraries(tst_tsume_play PRIVATE sbq_tsume_play sbq_tsume_gen)
-target_compile_definitions(tst_tsume_play PRIVATE HAYANAGI_EXECUTABLE="$<TARGET_FILE:hayanagi>" MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
-add_dependencies(tst_tsume_play hayanagi mock_tsume_engine)
+target_compile_definitions(tst_tsume_play PRIVATE SHIDARE_EXECUTABLE="$<TARGET_FILE:shidare>" MOCK_MATE_EXECUTABLE="$<TARGET_FILE:mock_tsume_engine>")
+add_dependencies(tst_tsume_play shidare mock_tsume_engine)
 
 # 詰将棋対局の内蔵の判定（証明数探索と、手数つきの探索との組み合わせ）
 add_shogi_test(tst_tsume_defense_search tst_tsume_defense_search.cpp)
@@ -466,8 +466,6 @@ add_executable(tst_tsumeshogi_verification
     ${SRC}/style/applicationfonts.cpp
     ${SRC}/tsume/solver/tsumematecache.cpp
     ${SRC}/tsume/solver/tsumepositionops.cpp
-    ${SRC}/tsume/solver/tsumeprooftable.cpp
-    ${SRC}/tsume/solver/tsumeproofnumbersearch.cpp
     ${SRC}/tsume/solver/tsumeimmunefilter.cpp
     ${SRC}/tsume/solver/tsumelocalsolver.cpp
     ${SRC}/tsume/solver/tsumemateengineclient.cpp
@@ -517,9 +515,9 @@ target_include_directories(tst_tsumeshogi_verification PRIVATE
 )
 target_compile_definitions(tst_tsumeshogi_verification PRIVATE
     SHOGIBOARDQ_TESTING=1
-    SBQ_HAYANAGI_VERSION="${HAYANAGI_VERSION}"
+    SBQ_SHIDARE_VERSION="${SHIDARE_VERSION}"
 )
-target_link_libraries(tst_tsumeshogi_verification PRIVATE Qt6::Test Qt6::Widgets Qt6::Concurrent hayanagi_tsume)
+target_link_libraries(tst_tsumeshogi_verification PRIVATE Qt6::Test Qt6::Widgets Qt6::Concurrent shidare_tsume)
 set_target_properties(tst_tsumeshogi_verification PROPERTIES AUTOMOC ON)
 add_test(NAME tst_tsumeshogi_verification COMMAND tst_tsumeshogi_verification)
 set_tests_properties(tst_tsumeshogi_verification PROPERTIES
@@ -598,7 +596,7 @@ target_include_directories(tst_board_image_renderer PRIVATE ${SRC}/cli)
 
 # `go mate <ms>` に答える最小 USI エンジン（生成・余詰検査・詰み探索の結合テスト用）
 add_executable(mock_mate_engine mock_mate_engine.cpp)
-target_link_libraries(mock_mate_engine PRIVATE hayanagi_tsume)
+target_link_libraries(mock_mate_engine PRIVATE shidare_tsume)
 
 # MCP サーバーの結合テスト（mcp SDK のクライアントで stdio サーバーを起動してツールを呼ぶ）。
 # Python3 と mcp 2.x・pytest が使えるときだけ登録する。
@@ -627,7 +625,7 @@ if(Python3_Interpreter_FOUND)
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/mcp
         )
         set_tests_properties(tst_mcp_python PROPERTIES
-            ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1;${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CLI=$<TARGET_FILE:shogiboardq-cli>;SHOGIBOARDQ_EXECUTABLE=$<TARGET_FILE:ShogiBoardQ>;SHOGIBOARDQ_TEST_USI_ENGINE=$<TARGET_FILE:hayanagi>;SHOGIBOARDQ_TEST_MATE_ENGINE=$<TARGET_FILE:mock_mate_engine>"
+            ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1;${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CLI=$<TARGET_FILE:shogiboardq-cli>;SHOGIBOARDQ_EXECUTABLE=$<TARGET_FILE:ShogiBoardQ>;SHOGIBOARDQ_TEST_USI_ENGINE=$<TARGET_FILE:shidare>;SHOGIBOARDQ_TEST_MATE_ENGINE=$<TARGET_FILE:mock_mate_engine>"
             TIMEOUT 600
         )
     else()
@@ -732,7 +730,7 @@ target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DI
 
 # 詰み局面からの逆算・盤面編集・余詰リペア・厳密証明・チェックポイント再開・CLI grow-tsume
 add_executable(mock_retro_engine mock_retro_engine.cpp)
-target_link_libraries(mock_retro_engine PRIVATE hayanagi_tsume)
+target_link_libraries(mock_retro_engine PRIVATE shidare_tsume)
 
 add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_tsumeshogi_retrograde PRIVATE sbq_tsume_gen sbq_tsume_play sbq_headless)
@@ -840,30 +838,51 @@ if(ENABLE_P2P_PLAY)
     target_link_libraries(tst_p2p_identity PRIVATE sbq_network)
 endif()
 
-# 内蔵 USI エンジン（Hayanagi）の検出・オプション整合・対局ウィンドウ・エンジン設定・実対局
-# 他のテスト（build/tests/）へ内蔵 Hayanagi が見えないよう、専用出力フォルダに Hayanagi と定跡を配置して検証する
+# 内蔵 USI エンジン（Shidare）の検出・オプション整合・対局ウィンドウ・エンジン設定・実対局
+# 他のテスト（build/tests/）へ内蔵 Shidare が見えないよう、専用出力フォルダに Shidare と定跡を配置して検証する
 add_shogi_test(tst_builtin_engine tst_builtin_engine.cpp)
 target_link_libraries(tst_builtin_engine PRIVATE sbq_gui)
 set_target_properties(tst_builtin_engine PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_CURRENT_BINARY_DIR}/builtin_engine_env>"
 )
-add_dependencies(tst_builtin_engine hayanagi)
-if(TARGET hayanagi_book)
-    add_dependencies(tst_builtin_engine hayanagi_book)
+add_dependencies(tst_builtin_engine shidare)
+if(TARGET shidare_book)
+    add_dependencies(tst_builtin_engine shidare_book)
+endif()
+if(TARGET shidare_eval)
+    add_dependencies(tst_builtin_engine shidare_eval)
 endif()
 add_custom_target(tst_builtin_engine_stage ALL
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/book"
+        "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/book"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:hayanagi>
-        "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/$<TARGET_FILE_NAME:hayanagi>"
+        $<TARGET_FILE:shidare>
+        "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/$<TARGET_FILE_NAME:shidare>"
     VERBATIM
 )
-if(TARGET hayanagi_book)
+if(NOT WIN32)
+    add_custom_command(TARGET tst_builtin_engine_stage POST_BUILD
+        COMMAND chmod 755
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare"
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/$<TARGET_FILE_NAME:shidare>"
+        VERBATIM
+    )
+endif()
+if(TARGET shidare_book)
     add_custom_command(TARGET tst_builtin_engine_stage POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "$<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db"
-            "$<TARGET_FILE_DIR:tst_builtin_engine>/Hayanagi/book/hayanagi_book.db"
+            "$<TARGET_FILE_DIR:shidare>/book/shidare_book.db"
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/book/shidare_book.db"
+        VERBATIM
+    )
+endif()
+if(TARGET shidare_eval)
+    add_custom_command(TARGET tst_builtin_engine_stage POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/eval"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE_DIR:shidare>/eval/shidare.nnue"
+            "$<TARGET_FILE_DIR:tst_builtin_engine>/Shidare/eval/shidare.nnue"
         VERBATIM
     )
 endif()
@@ -874,8 +893,11 @@ if(ENABLE_P2P_PLAY AND MSVC)
         VERBATIM
     )
 endif()
-add_dependencies(tst_builtin_engine_stage tst_builtin_engine hayanagi)
-if(TARGET hayanagi_book)
-    add_dependencies(tst_builtin_engine_stage hayanagi_book)
+add_dependencies(tst_builtin_engine_stage tst_builtin_engine shidare)
+if(TARGET shidare_book)
+    add_dependencies(tst_builtin_engine_stage shidare_book)
+endif()
+if(TARGET shidare_eval)
+    add_dependencies(tst_builtin_engine_stage shidare_eval)
 endif()
 set_tests_properties(tst_builtin_engine PROPERTIES TIMEOUT 60)

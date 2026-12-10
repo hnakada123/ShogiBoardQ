@@ -383,7 +383,7 @@ async def test_unavailable_engine_recovers(consideration_env):
         assert (await ui.call("get_app_state"))["ui_state"] == "idle"
 
 
-async def test_unregistered_config_uses_builtin_hayanagi(consideration_env):
+async def test_unregistered_config_uses_builtin_shidare(consideration_env):
     config = Path(consideration_env["XDG_CONFIG_HOME"]) / "ShogiBoardQ" / "ShogiBoardQ.ini"
     config.write_text("[Engines]\nsize=0\n", encoding="utf-8")
     async with mcp_session(consideration_env) as session:

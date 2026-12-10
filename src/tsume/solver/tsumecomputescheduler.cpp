@@ -1,11 +1,13 @@
 /// @file tsumecomputescheduler.cpp
-/// @brief 詰将棋内蔵探索の統合スレッド予算・常駐プールスケジューラの実装
+/// @brief 詰将棋内蔵探索（Shidare）の非同期タスクプール・常駐並列 df-pn プール管理の実装
 
 #include "tsumecomputescheduler.h"
 
-#include "tsumeparallelproofsearch.h"
+#include <tsume_parallel_dfpn.h>
+#include <tsume_solver.h>
 
 #include <QCoreApplication>
+#include <QThread>
 
 #include <algorithm>
 #include <mutex>
@@ -23,6 +25,7 @@ void cleanupSharedScheduler()
         old = std::move(s_sharedScheduler);
     }
     if (old) old->requestAbort();
+    shogi::abort_shared_tsume_dfpn_pool();
 }
 
 } // namespace
@@ -42,10 +45,10 @@ std::shared_ptr<TsumeComputeScheduler> TsumeComputeScheduler::shared()
 TsumeComputeScheduler::TsumeComputeScheduler(int dfpnThreads)
 {
     const int ideal = QThread::idealThreadCount();
-    const int workers = dfpnThreads > 0 ? dfpnThreads : TsumeParallelProofSearch::defaultThreadCount();
-    // 反復深化タスクと df-pn ディスパッチタスクが並列に走っても詰まらない最小限のスレッド数
     m_taskPool.setMaxThreadCount(std::clamp(ideal > 0 ? ideal : 4, 4, 8));
-    m_proofPool = std::make_shared<TsumeParallelProofSearch>(workers);
+    m_proofPool = dfpnThreads > 0
+        ? std::make_shared<shogi::TsumeParallelDfpnSearch>(dfpnThreads)
+        : shogi::shared_tsume_dfpn_pool();
 }
 
 TsumeComputeScheduler::~TsumeComputeScheduler()
@@ -54,18 +57,7 @@ TsumeComputeScheduler::~TsumeComputeScheduler()
     m_taskPool.waitForDone();
 }
 
-TsumeProofNumberSearch::Result TsumeComputeScheduler::runProofOn(
-    TsumeParallelProofSearch& pool, const shogi::Position& position, shogi::Color attacker, int maxPlies,
-    int timeLimitMs, bool wantLine, const std::atomic_bool& stop, const std::atomic_bool* alsoStop)
-{
-    const auto grant = TsumeComputeBudget::acquire(pool.threadCount());
-    Q_UNUSED(grant);
-    return wantLine
-        ? pool.solveLine(position, attacker, maxPlies, timeLimitMs, stop, alsoStop)
-        : pool.solve(position, attacker, maxPlies, timeLimitMs, stop, alsoStop);
-}
-
 void TsumeComputeScheduler::requestAbort()
 {
-    if (m_proofPool) m_proofPool->requestAbort();
+    if (m_proofPool) m_proofPool->request_abort();
 }

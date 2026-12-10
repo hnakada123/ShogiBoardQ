@@ -45,7 +45,7 @@ std::optional<TsumeFirstMoveCheck> TsumeFirstMoveCheck::begin(const QString& sfe
         return check;
     }
 
-    // 15手以下の成長足場はローカル Hayanagi の初手余詰検査だけで十分（外部エンジン問い合わせを温存）
+    // 15手以下の成長足場はローカル Shidare の初手余詰検査だけで十分（外部エンジン問い合わせを温存）
     if (metrics.plies <= 15) {
         check.m_verdict = Verdict{true, QString()};
         return check;

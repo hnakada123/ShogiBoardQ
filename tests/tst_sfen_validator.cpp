@@ -148,7 +148,7 @@ private slots:
 
     void handCountsAreAsciiDigitsNotStartingWithZero()
     {
-        // 詰将棋の判定器（Hayanagi）と同じ規則。問題一覧が読めて対局が読めない局面を作らない（監査 2026-11-30 T9）
+        // 詰将棋の判定器（Shidare）と同じ規則。問題一覧が読めて対局が読めない局面を作らない（監査 2026-11-30 T9）
         QVERIFY(Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/9 b 2P 1")));
         QVERIFY(Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/9 b 10P 1")));
         QVERIFY(!Position::fromSfen(QStringLiteral("4k4/9/9/9/9/9/9/9/9 b 0P 1")));

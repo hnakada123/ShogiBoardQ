@@ -7,7 +7,7 @@ ShogiBoardQ を macOS でビルドし、DMG ファイルとしてリリースす
 Release の添付は配布 ZIP（`ShogiBoardQ-macos.zip`）のみとし、Qt ソースや関連文書を別添付しません。
 
 DMG には ShogiBoardQ の実行に必要なファイルだけを入れる（最小構成）。
-Linux 版と同様に、通常対局用の Hayanagi（USI エンジン）と詰将棋問題集は DMG の外に置き、DMG と一緒に配布 ZIP に入れる（[5.2](#52-配布-zip)）。
+Linux 版と同様に、通常対局用の Shidare（USI エンジン）と詰将棋問題集は DMG の外に置き、DMG と一緒に配布 ZIP に入れる（[5.2](#52-配布-zip)）。
 UI 言語は日本語・英語・中国語（簡体字・繁体字）の 4 言語で、翻訳ファイル 4 個を同梱する。
 
 ---
@@ -93,7 +93,7 @@ clang++ --version     # Apple Clang
 
 ## 3. ビルド
 
-通常対局用の Hayanagi はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
+通常対局用の Shidare はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
 
 ```bash
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
@@ -102,7 +102,7 @@ cd ShogiBoardQ
 
 > **2026-11-09 の履歴の書き換えより前に clone したリポジトリでは、`git pull` をしない。** エラーで止まるか、大量のコンフリクトになる。上のコマンドで別のフォルダに clone し直す。古いフォルダを消す前に、push していないコミットや手元の設定を移す。どちらのリポジトリかは `git log -1 --format=%h 2026.11.04` で確かめられる。`376e4362` で始まるか、`2026.11.04` が見つからないエラーになれば古いリポジトリ、`aa9bcc4b` で始まれば新しいリポジトリである。ビルドのフォルダを残すときは、`git fetch origin --tags --force` の後に `git reset --hard origin/main` を実行しても直せる。未コミットの変更と push していないコミットは消える。
 
-取得済みのリポジトリでは `git submodule update --init --recursive` で記録された版の Hayanagi を取得する。
+取得済みのリポジトリでは `git submodule update --init --recursive` で記録された版の Shidare を取得する。
 
 ### ビルドスクリプト（推奨）
 
@@ -151,7 +151,7 @@ export APPLE_ID="your@email.com" APPLE_TEAM_ID="TEAMID" APPLE_APP_PASSWORD="app-
 7. P2P対局の通信プロセスとバンドル全体のコード署名 + `codesign --verify --deep --strict` による検証
 8. create-dmg による DMG 作成（Developer ID のときは DMG にも署名）
 9. `--notarize` のとき、DMG の公証とステープル + 検証
-10. DMG・Hayanagi・詰将棋問題集を入れた配布 ZIP（`ShogiBoardQ-macos.zip`）の作成（[5.2](#52-配布-zip)）
+10. DMG・Shidare・詰将棋問題集を入れた配布 ZIP（`ShogiBoardQ-macos.zip`）の作成（[5.2](#52-配布-zip)）
 
 > **最小 macOS バージョンについて:** デプロイメントターゲットを指定しないと、ビルドホストの macOS バージョンが最小対応バージョンになる（例: macOS 27 でビルドすると macOS 26 で起動できない）。スクリプトは既定で `26.0` を指定し、ビルド後に実行ファイルの `minos` が一致しなければ停止する。
 >
@@ -442,9 +442,9 @@ ShogiBoardQ-macos/
 ├── ShogiBoardQ.dmg
 ├── README.md                      ← resources/platform/README-macos.md
 ├── LICENSE
-├── Hayanagi/
-│   ├── hayanagi                   ← 通常対局用の USI エンジン（arm64、最小 macOS はアプリと同じ）
-│   ├── book/hayanagi_book.db      ← Hayanagi の定跡
+├── Shidare/
+│   ├── shidare                   ← 通常対局用の USI エンジン（arm64、最小 macOS はアプリと同じ）
+│   ├── book/shidare_book.db      ← Shidare の定跡
 │   └── README.md
 └── data/tsumeshogi/
     ├── tsume_{3,5,7,…,59,61}ply_1000_YYYYMMDD.txt   ← 30ファイル（各1,000題）
@@ -452,14 +452,14 @@ ShogiBoardQ-macos/
 ```
 
 - 問題集は各手数1ファイルに限る。旧版などが残っているとスクリプトは停止する。
-- `hayanagi` は `build/Hayanagi/hayanagi` を `strip -x` し、アプリと同じ ID（既定はアドホック）で署名し直す。
-- 定跡 `hayanagi_book.db` は、ビルドで `build/Hayanagi/book/` にコピーされたものを `Hayanagi/book/` に置く。Hayanagi は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを作業ディレクトリにして起動するので、展開したまま定跡が使われる。
-- ダウンロードした `hayanagi` には隔離属性が付くため、README で `xattr -d com.apple.quarantine Hayanagi/hayanagi` を案内している。
+- `shidare` は `build/Shidare/shidare` を `strip -x` し、アプリと同じ ID（既定はアドホック）で署名し直す。
+- 定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。Shidare は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを作業ディレクトリにして起動するので、展開したまま定跡が使われる。
+- ダウンロードした `shidare` には隔離属性が付くため、README で `xattr -d com.apple.quarantine Shidare/shidare` を案内している。
 
 ```bash
 unzip -l ShogiBoardQ-macos.zip
-# Hayanagi が応答し、定跡を読むか（ShogiBoardQ と同じく Hayanagi/ で起動する）
-(cd build/ShogiBoardQ-macos/Hayanagi && (printf 'usi\nisready\nposition startpos\ngo movetime 300\n'; sleep 1.5; echo quit) | ./hayanagi | grep -E 'book|usiok|readyok|bestmove')
+# Shidare が応答し、定跡を読むか（ShogiBoardQ と同じく Shidare/ で起動する）
+(cd build/ShogiBoardQ-macos/Shidare && (printf 'usi\nisready\nposition startpos\ngo movetime 300\n'; sleep 1.5; echo quit) | ./shidare | grep -E 'book|usiok|readyok|bestmove')
 ```
 
 ---

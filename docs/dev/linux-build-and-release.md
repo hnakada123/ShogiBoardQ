@@ -4,7 +4,7 @@
 
 公開ページ: https://hnakada123.github.io/ShogiBoardQ/guide/linux-build-and-release.html
 
-ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体）、3〜61手詰（3・5・7・…・59・61手詰）の詰将棋問題集（各1,000題、計30,000題）、通常対局用の USI エンジン Hayanagi を収録する。**リリースに添付するのはこの ZIP 1個だけ。**
+ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体）、3〜61手詰（3・5・7・…・59・61手詰）の詰将棋問題集（各1,000題、計30,000題）、通常対局用の USI エンジン Shidare を収録する。**リリースに添付するのはこの ZIP 1個だけ。**
 
 > **配布物の作成は Arch Linux だけに対応している。** AppImage に同梱するライブラリのライセンス文書を pacman で集めるため、Arch Linux の Qt パッケージを使って作る。リリース用は、古い Arch Linux のコンテナで作る（[5.1](#package-run)）。アプリのビルドと開発は、ほかのディストリビューションでもできる。
 
@@ -120,7 +120,7 @@ pkg-config --modversion libsodium
 
 ## 3. ソースの取得とビルド
 
-Hayanagi をサブモジュールとして含めてリポジトリを取得する。サブモジュールがないと、ビルドに必要なファイルが欠ける。
+Shidare をサブモジュールとして含めてリポジトリを取得する。サブモジュールがないと、ビルドに必要なファイルが欠ける。
 
 ```
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
@@ -129,7 +129,7 @@ cd ShogiBoardQ
 
 > **2026-11-09 の履歴の書き換えより前に clone したリポジトリでは、`git pull` をしない。** エラーで止まるか、大量のコンフリクトになる。上のコマンドで別のフォルダに clone し直す。古いフォルダを消す前に、push していないコミットや手元の設定を移す。どちらのリポジトリかは `git log -1 --format=%h 2026.11.04` で確かめられる。`376e4362` で始まるか、`2026.11.04` が見つからないエラーになれば古いリポジトリ、`aa9bcc4b` で始まれば新しいリポジトリである。ビルドのフォルダを残すときは、`git fetch origin --tags --force` の後に `git reset --hard origin/main` を実行しても直せる。未コミットの変更と push していないコミットは消える。
 
-取得済みのリポジトリでは、`git submodule update --init --recursive` で記録された版の Hayanagi を取得する。Release ビルドして起動する。
+取得済みのリポジトリでは、`git submodule update --init --recursive` で記録された版の Shidare を取得する。Release ビルドして起動する。
 
 ```
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -226,11 +226,11 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 `build-linux.sh` は次の処理を行う（コンテナでは、その中で同じ処理を行う）。
 
 1. 前提ツールの確認（cmake・python3・cargo・pkg-config と libsodium。ninja を推奨）
-2. CMake の構成と Release ビルド（ShogiBoardQ・P2P対局の通信プロセス `shogiboardq-peer`・Hayanagi）
+2. CMake の構成と Release ビルド（ShogiBoardQ・P2P対局の通信プロセス `shogiboardq-peer`・Shidare）
 3. 実行ファイル・翻訳ファイルと、3〜61手詰の問題集（各手数1ファイル）の確認
 4. linuxdeploy・Qt プラグイン・appimagetool・AppImage のランタイムのダウンロード（初回のみ。ビルドディレクトリに保存）。使う前に `build-linux.sh` に書いた SHA-256 と照らし合わせる。どれも上流が差し替える continuous 版なので、差し替えられると一致せずに止まる。そのときは上流のリリースの digest と変更を確かめてから値を更新する
 5. AppDir の作成と AppImage の生成（実行に必要なファイルと、Qt・同梱ライブラリのライセンス文書）
-6. AppImage・問題集・Hayanagi を含む ZIP の作成
+6. AppImage・問題集・Shidare を含む ZIP の作成
 
 出力はリポジトリ直下の `ShogiBoardQ-linux-x86_64.AppImage` と `ShogiBoardQ-linux.zip`。作業用のディレクトリは、ビルドディレクトリの `AppDir` と `ShogiBoardQ-linux/`。
 
@@ -273,7 +273,7 @@ ShogiBoardQ-linux-x86_64.AppImage
 ```
 
 - P2P対局の通信プロセス `shogiboardq-peer` は `usr/bin/` に置く（アプリが実行ファイルと同じフォルダから起動する）。アプリがリンクする libsodium と QtKeychain は、依存ライブラリとして `usr/lib/` に入る（QtKeychain が使う libsecret は、実行時にシステムのものを読み込む）。通信プロセスに取り込んだ Rust のライブラリ（約250クレート）の一覧とライセンスの本文は `RUST-NOTICES.md` にあり、アプリにも内蔵している（「バージョン情報」の「P2P対局のライブラリのライセンス一覧」）。この文書は `scripts/rust_licenses.py` が `Cargo.lock` から作ってリポジトリに置くもので、合っていなければ `build-linux.sh` が止まる。
-- 問題集・通常対局用の Hayanagi・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。詰将棋対局の Hayanagi はアプリ本体に組み込まれている。
+- 問題集・通常対局用の Shidare・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。詰将棋対局の Shidare はアプリ本体に組み込まれている。
 - linuxdeploy が配置する Qt 標準の翻訳（`usr/translations/`）は使わないので削除する。標準ダイアログの日本語・中国語訳は実行ファイルに内蔵し、アプリの翻訳は `usr/bin/` から読む。
 - 使わないプラグイン（OpenGL 連携の `xcbglintegrations`、GIF 画像）は入れない。OpenGL を使う画面部品がないため。
 - `tls` は、CSA 通信対局の「TLS（暗号化）」接続に使う OpenSSL バックエンド（`libqopensslbackend.so`）だけを入れる。libssl・libcrypto は依存ライブラリとして同梱される。HTTPS などの通信はしない。
@@ -284,16 +284,16 @@ ShogiBoardQ-linux-x86_64.AppImage
 
 ### 5.3 ZIP の中身
 
-ZIP には次のファイルを配置する。問題集と Hayanagi は、ZIP を展開すればすぐファイル選択できる。
+ZIP には次のファイルを配置する。問題集と Shidare は、ZIP を展開すればすぐファイル選択できる。
 
 | 元ファイル | ZIP 内の配置先 |
 |---|---|
 | `ShogiBoardQ-linux-x86_64.AppImage` | `ShogiBoardQ-linux/` |
 | `resources/platform/README-linux.md` | `ShogiBoardQ-linux/README.md` |
 | `LICENSE` | `ShogiBoardQ-linux/LICENSE` |
-| `build/Hayanagi/hayanagi` | `ShogiBoardQ-linux/Hayanagi/hayanagi` |
-| `build/Hayanagi/book/hayanagi_book.db` | `ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db` |
-| `Hayanagi/README.md` | `ShogiBoardQ-linux/Hayanagi/README.md` |
+| `build/Shidare/shidare` | `ShogiBoardQ-linux/Shidare/shidare` |
+| `build/Shidare/book/shidare_book.db` | `ShogiBoardQ-linux/Shidare/book/shidare_book.db` |
+| `Shidare/README.md` | `ShogiBoardQ-linux/Shidare/README.md` |
 | `data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
 
 ```
@@ -302,9 +302,9 @@ ShogiBoardQ-linux.zip
     ├── ShogiBoardQ-linux-x86_64.AppImage
     ├── README.md
     ├── LICENSE
-    ├── Hayanagi/
-    │   ├── hayanagi
-    │   ├── book/hayanagi_book.db   ← Hayanagi の定跡
+    ├── Shidare/
+    │   ├── shidare
+    │   ├── book/shidare_book.db   ← Shidare の定跡
     │   └── README.md
     └── data/tsumeshogi/
         ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30ファイル（各1,000題）
@@ -313,14 +313,14 @@ ShogiBoardQ-linux.zip
 
 - 問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に検証済みの手数と手順を再利用できる。
 - `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版で、ZIP には30ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
-- Hayanagi は `strip` してから配置する。定跡 `hayanagi_book.db` はビルドで `build/Hayanagi/book/` にコピーされたものを `Hayanagi/book/` に置く。Hayanagi は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
+- Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。Shidare は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
 
-利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選び、通常対局用のエンジン登録では `Hayanagi/hayanagi` を選ぶ。
+利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選び、通常対局用のエンジン登録では `Shidare/shidare` を選ぶ。
 
 ```
 unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
-chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 ./ShogiBoardQ-linux-x86_64.AppImage
 ```
 
@@ -332,21 +332,21 @@ chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
 # 起動
 ./ShogiBoardQ-linux-x86_64.AppImage
 
-# 展開して中身を確かめる（Hayanagi と Qt 標準の翻訳が入っていないこと）
+# 展開して中身を確かめる（Shidare と Qt 標準の翻訳が入っていないこと）
 ./ShogiBoardQ-linux-x86_64.AppImage --appimage-extract
 ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
-test ! -e squashfs-root/usr/bin/hayanagi && test ! -e squashfs-root/usr/translations && echo OK
+test ! -e squashfs-root/usr/bin/shidare && test ! -e squashfs-root/usr/translations && echo OK
 
 # 必要な glibc の版
 find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer \) \
   -exec objdump -T {} + 2>/dev/null \
   | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
-# ZIP の Hayanagi が USI エンジンとして応答すること
+# ZIP の Shidare が USI エンジンとして応答すること
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
-printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Hayanagi/hayanagi
+printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
 # ZIP が 12 ファイルの構成どおりで、破損がないこと
 python3 -m zipfile -l ShogiBoardQ-linux.zip
@@ -388,7 +388,7 @@ gh release upload 2026.10.07 ShogiBoardQ-linux.zip
 ### Linux での起動方法
 
 1. ShogiBoardQ-linux.zip をダウンロードして展開する
-2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 3. ./ShogiBoardQ-linux-x86_64.AppImage
 
 動作条件: x86_64 の Linux、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など）
@@ -426,7 +426,7 @@ P2P対局は既定で有効なので、構成に Rust（cargo）と libsodium �
 
 <a id="ts-submodule"></a>
 
-### Hayanagi のソースがない
+### Shidare のソースがない
 
 リポジトリ直下で `git submodule update --init --recursive` を実行する。
 

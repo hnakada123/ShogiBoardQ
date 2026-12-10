@@ -14,14 +14,14 @@ ShogiBoardQ のマルチスレッド化における設計方針と実装ルー�
 ワーカースレッド (QtConcurrent)
 ├── 棋譜ファイルの読み込み・形式解析（KifuLoader）
 ├── 定跡ファイルの読み書き・マージ・棋譜からの取り込み（JosekiBookSession）
-├── CPU集約処理（内蔵の詰将棋探索 DualTsumeSearchRunner・TsumeLocalSolver、詰将棋の候補生成・接ぎ木、逆算生成の途中経過の保存）
+├── CPU集約処理（Shidare の内蔵詰将棋探索 TsumeDefenseSearch・TsumeSolutionSearch・TsumeLocalSolver、詰将棋の候補生成・接ぎ木、逆算生成の途中経過の保存）
 └── P2P対局のプレイヤー鍵の暗号化・復号（P2pIdentityStore。Argon2id）
 
-内蔵の証明数探索の常駐スレッド (std::thread。TsumeParallelProofSearch の中だけ)
+内蔵の証明数探索の常駐スレッド (std::thread。Shidare の shogi::TsumeParallelDfpnSearch の中だけ)
 ```
 
 - ワーカースレッドはメインスレッドから起動し、結果を `QFutureWatcher` の知らせで返す
-- ワーカースレッド同士の直接通信は行わない（例外は、1つの探索を分け合う `TsumeParallelProofSearch` の常駐スレッドどうし。11節）
+- ワーカースレッド同士の直接通信は行わない（例外は、1つの探索を分け合う Shidare の `shogi::TsumeParallelDfpnSearch` の常駐スレッドどうし。11節）
 - 子プロセスとの通信はワーカースレッドで行わない（`QProcess` はすべてメインスレッドで作り、イベントで読み書きする）
 
 ## 2. UIアクセスルール
@@ -59,7 +59,7 @@ ShogiBoardQ のマルチスレッド化における設計方針と実装ルー�
 
 - `QMetaObject::invokeMethod` でのスレッド間呼び出し（デバッグ困難）。例外は、ワーカーの中で動く処理の途中経過の知らせ（`TsumeGeneratorRunner` の接ぎ木の進み具合・見つけた局面）で、`QPointer` と世代の番号を添えて `Qt::QueuedConnection` でメインスレッドへ送り、受ける側が古い世代を捨てる
 - 共有ポインタ経由でのミュータブル状態共有（キャンセル用atomicを除く）
-- `std::thread` の直接使用（Qt のイベントループと統合できない）。例外は `TsumeParallelProofSearch` の常駐スレッドで、Qt のオブジェクトに触れず、呼び出したワーカーの中で結果を返す
+- `std::thread` の直接使用（Qt のイベントループと統合できない）。例外は Shidare の `shogi::TsumeParallelDfpnSearch` の常駐スレッドで、Qt のオブジェクトに触れず、呼び出したワーカーの中で結果を返す
 
 ## 5. データ受け渡し
 
@@ -79,7 +79,7 @@ void loadInWorker(KifuDocument* document);  // 禁止
 
 - `QString`, `QList`, `QMap` 等の暗黙的共有型はコピーコストが低い
 - 結果もシグナル経由で値として返す
-- 通常の共有ミュータブル状態は禁止。キャンセルフラグと探索スレッド予算のatomic、`TsumeParallelProofSearch` の中で常駐スレッドどうしが分け合う表（排他とatomicで守る）のみ例外とする。
+- 通常の共有ミュータブル状態は禁止。キャンセルフラグと探索スレッド予算のatomic、Shidare の `shogi::TsumeParallelDfpnSearch` の中で常駐スレッドどうしが分け合う表（排他とatomicで守る）のみ例外とする。
 
 ## 6. stale結果の破棄
 
@@ -88,20 +88,21 @@ void loadInWorker(KifuDocument* document);  // 禁止
 ワーカーとの接続を切り、終わったら自分で消えるようにする（ワーカーは値だけを持つので待たなくてよい）。
 
 ```cpp
-// 止める（詰将棋の TsumeDefenseSearch・TsumeSolutionSearch が使う DualTsumeSearchRunner::cancel()）
+// 止める（詰将棋の TsumeDefenseSearch::cancel()・TsumeSolutionSearch::cancel()）
 if (m_stop) m_stop->store(true, std::memory_order_relaxed);
 m_stop.reset();
-discardWatcher(m_exactWatcher, this);   // 接続を切り、終わっていれば消し、まだなら終わったら自分で消える
+discardWatcher(m_watcher, this);   // 接続を切り、終わっていれば消し、まだなら終わったら自分で消える
 
-// 結果を受ける（DualTsumeSearchRunner::exactSearchFinished）
-void exactSearchFinished()
+// 結果を受ける（TsumeDefenseSearch::onSearchFinished / TsumeSolutionSearch::onSearchFinished）
+void onSearchFinished()
 {
-    QFutureWatcher<Outcome>* watcher = m_exactWatcher;
+    QFutureWatcher<Result>* watcher = m_watcher;
     if (!watcher || sender() != watcher) return;   // 止めたジョブの結果は捨てる
-    m_exactWatcher = nullptr;
-    m_exactResult = watcher->result();
+    m_watcher = nullptr;
+    m_stop.reset();
+    const Result result = watcher->result();
     watcher->deleteLater();
-    decide();   // 最新の結果を処理
+    emit finished(result);   // 最新の結果を処理
 }
 ```
 
@@ -165,13 +166,13 @@ connect(worker, &Worker::resultReady,
 
 ## 11. 内蔵詰将棋探索のスレッド予算
 
-Hayanagiの既存の並列探索を使い、OpenMPは追加しない。
-`TsumeThreadBudget` は同時実行中の探索間で追加スレッドを共有する。追加分の上限は
+Shidare（`shidare_tsume`）の既存の並列探索を使い、OpenMPは追加しない。
+`shogi::TsumeThreadBudget`（`TsumeThreadBudget`）は同時実行中の探索間で追加スレッドを共有する。追加分の上限は
 `clamp(idealThreadCount / 2, 1, 4) - 1` 本で、各探索の呼出元ワーカー1本は別に存在する。
 候補選別は外部エンジンとの同時実行を考慮して1探索あたり最大2本、局面評価・解答対局は最大4本とする。
-証明数探索（df-pn）は、アプリ全体で1つの常駐プール `TsumeParallelProofSearch::acquireSharedPool()`（`clamp(idealThreadCount / 2, 1, 4)` 本の `std::thread`）を共有する。
-別の探索がプールを使っていれば（15ms 待って空かなければ）、待たずに呼び出したワーカーの中の単独の探索に戻る。
-反復深化と証明数探索を同時に動かす `DualTsumeSearchRunner` は、証明数探索の側を共有の `QThreadPool`（`sharedProofPool()`。`clamp(idealThreadCount / 2, 2, 4)` 本）で動かす。
+証明数探索（df-pn）は、アプリ全体で1つの常駐プール `shogi::shared_tsume_dfpn_pool()`（`TsumeParallelDfpnSearch`。`clamp(idealThreadCount / 2, 1, 4)` 本の `std::thread`）を共有する。
+別の探索がプールを使っていれば、待たずに再利用可能な単一ソルバスロット（最大2基）へ即座にフォールバックする。
+反復深化と並列 df-pn を同時に動かす `shogi::solve_tsume` / `shogi::solve_tsume_defense` は、`TsumeComputeScheduler` の共有 `QThreadPool`（`taskPool()`）から非同期に呼び出す。
 対局・検討などで使う外部USIエンジン自身のThreads設定は変更しない。例外は詰将棋の判定・生成・検証で使う詰みエンジンで、最短手数の確認に要るオプションと一緒に Threads=1 を送る（KomoringHeights 1.1.0 は複数スレッドだと同じ局面への答えがぶれるため。`TsumeMateEngineClient::requiredOptions()`。CLI の verify-tsume・generate-tsume も同じ）。
 
 ### 動作確認と計測

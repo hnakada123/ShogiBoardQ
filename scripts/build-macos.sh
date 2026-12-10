@@ -3,8 +3,8 @@
 # macOS ビルドスクリプト for ShogiBoardQ
 #
 # Release ビルド → macdeployqt → コード署名 → DMG 作成（→ 公証）→ 配布 ZIP 作成を一括実行する。
-# ZIP（ShogiBoardQ-macos.zip）には DMG・通常対局用 Hayanagi（定跡を含む）・詰将棋問題集を入れる。
-# Hayanagi と問題集は DMG（アプリバンドル）には入れない。
+# ZIP（ShogiBoardQ-macos.zip）には DMG・通常対局用 Shidare（定跡を含む）・詰将棋問題集を入れる。
+# 問題集と外部利用向け Shidare は DMG の外に配置し、内蔵 Shidare は .app バンドル内へ同梱する。
 # P2P対局のプレイヤー鍵をキーチェーンに置くための QtKeychain は、scripts/build-qtkeychain-macos.sh が
 # アプリと同じ Qt でソースからビルドし、アプリに静的に取り込む（build-qtkeychain-release/ に残して使い回す）。
 # 詳細: docs/dev/macos-build-and-release.md
@@ -34,13 +34,14 @@ BUILD_DIR="build"
 DMG_NAME="${APP_NAME}.dmg"
 PACKAGE_DIR="${BUILD_DIR}/${APP_NAME}-macos"
 ZIP_NAME="${APP_NAME}-macos.zip"
-HAYANAGI_EXE="${BUILD_DIR}/Hayanagi/hayanagi"
-# Hayanagi の定跡（ビルド時に hayanagi の横の book/ にコピーされる）
-HAYANAGI_BOOK="${BUILD_DIR}/Hayanagi/book/hayanagi_book.db"
+SHIDARE_EXE="${BUILD_DIR}/Shidare/shidare"
+# Shidare の定跡（ビルド時に shidare の横の book/ にコピーされる）と任意の NNUE モデル
+SHIDARE_BOOK="${BUILD_DIR}/Shidare/book/shidare_book.db"
+SHIDARE_EVAL="${BUILD_DIR}/Shidare/eval/shidare.nnue"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
-# 内蔵 USI エンジン Hayanagi（CMake がバンドルの Contents/MacOS と Contents/Resources/Hayanagi/book に置く）
-BUNDLED_HAYANAGI_EXE="${APP_BUNDLE}/Contents/MacOS/hayanagi"
-BUNDLED_HAYANAGI_BOOK="${APP_BUNDLE}/Contents/Resources/Hayanagi/book/hayanagi_book.db"
+# 内蔵 USI エンジン Shidare（CMake がバンドルの Contents/MacOS と Contents/Resources/Shidare/book に置く）
+BUNDLED_SHIDARE_EXE="${APP_BUNDLE}/Contents/MacOS/shidare"
+BUNDLED_SHIDARE_BOOK="${APP_BUNDLE}/Contents/Resources/Shidare/book/shidare_book.db"
 # P2P対局の通信プロセス（Rust。CMake が cargo でビルドしてバンドルの Contents/MacOS に置く）
 PEER_NAME="shogiboardq-peer"
 PEER_EXE="${APP_BUNDLE}/Contents/MacOS/${PEER_NAME}"
@@ -332,14 +333,14 @@ if [[ -z "$BINARY_MINOS" \
 fi
 info "最小 macOS: ${BINARY_MINOS}"
 
-# 内蔵 USI エンジン Hayanagi（アプリが Contents/MacOS から起動し、定跡は Contents/Resources/Hayanagi/book から読む）
-[[ -x "$BUNDLED_HAYANAGI_EXE" ]] || die "バンドル内の Hayanagi が見つかりません: $BUNDLED_HAYANAGI_EXE"
-[[ -f "$BUNDLED_HAYANAGI_BOOK" ]] || die "バンドル内の Hayanagi 定跡が見つかりません: $BUNDLED_HAYANAGI_BOOK"
-BUNDLED_HAYANAGI_MINOS=$(vtool -show-build "$BUNDLED_HAYANAGI_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
-if [[ "$(normalize_version "${BUNDLED_HAYANAGI_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
-    die "バンドル内 Hayanagi の最小 macOS が ${BUNDLED_HAYANAGI_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
+# 内蔵 USI エンジン Shidare（アプリが Contents/MacOS から起動し、定跡は Contents/Resources/Shidare/book から読む）
+[[ -x "$BUNDLED_SHIDARE_EXE" ]] || die "バンドル内の Shidare が見つかりません: $BUNDLED_SHIDARE_EXE"
+[[ -f "$BUNDLED_SHIDARE_BOOK" ]] || die "バンドル内の Shidare 定跡が見つかりません: $BUNDLED_SHIDARE_BOOK"
+BUNDLED_SHIDARE_MINOS=$(vtool -show-build "$BUNDLED_SHIDARE_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
+if [[ "$(normalize_version "${BUNDLED_SHIDARE_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
+    die "バンドル内 Shidare の最小 macOS が ${BUNDLED_SHIDARE_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
 fi
-info "内蔵 Hayanagi: $("$BUNDLED_HAYANAGI_EXE" --version)（最小 macOS ${BUNDLED_HAYANAGI_MINOS}）"
+info "内蔵 Shidare: $("$BUNDLED_SHIDARE_EXE" --version)（最小 macOS ${BUNDLED_SHIDARE_MINOS}）"
 
 # P2P対局の通信プロセス（アプリが Contents/MacOS から起動する）。最小 macOS はアプリと同じにしてある
 if [[ "$ENABLE_P2P" = true ]]; then
@@ -506,11 +507,11 @@ while IFS= read -r -d '' fw; do
     codesign "${SIGN_BASE_ARGS[@]}" "$fw"
 done < <(find "$CONTENTS/Frameworks" -maxdepth 1 -type d -name '*.framework' -print0 2>/dev/null)
 
-# 3. P2P対局の通信プロセスと内蔵 Hayanagi は、アプリ本体より先に単独で署名する
+# 3. P2P対局の通信プロセスと内蔵 Shidare は、アプリ本体より先に単独で署名する
 #    （アプリとは別の実行ファイルとして起動され、公証では Hardened Runtime とタイムスタンプ付きの署名が要る）。
 #    権限（entitlements）は付けない
-strip -x "$BUNDLED_HAYANAGI_EXE"
-codesign "${SIGN_BASE_ARGS[@]}" "$BUNDLED_HAYANAGI_EXE"
+strip -x "$BUNDLED_SHIDARE_EXE"
+codesign "${SIGN_BASE_ARGS[@]}" "$BUNDLED_SHIDARE_EXE"
 if [[ "$ENABLE_P2P" = true ]]; then
     codesign "${SIGN_BASE_ARGS[@]}" "$PEER_EXE"
 fi
@@ -519,8 +520,8 @@ fi
 codesign "${SIGN_BASE_ARGS[@]}" "$APP_BUNDLE"
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE" \
     || die "コード署名の検証に失敗しました。"
-codesign --verify --strict "$BUNDLED_HAYANAGI_EXE" || die "内蔵 Hayanagi のコード署名の検証に失敗しました。"
-"$BUNDLED_HAYANAGI_EXE" --version >/dev/null || die "署名した内蔵 Hayanagi を起動できません。"
+codesign --verify --strict "$BUNDLED_SHIDARE_EXE" || die "内蔵 Shidare のコード署名の検証に失敗しました。"
+"$BUNDLED_SHIDARE_EXE" --version >/dev/null || die "署名した内蔵 Shidare を起動できません。"
 if [[ "$ENABLE_P2P" = true ]]; then
     codesign --verify --strict "$PEER_EXE" || die "通信プロセスのコード署名の検証に失敗しました。"
     "$PEER_EXE" --version >/dev/null || die "署名した通信プロセスを起動できません。"
@@ -605,30 +606,34 @@ fi
 # ──────────────────────────────────────────────
 
 # 問題集と通常対局用エンジンは、ZIP 展開後すぐファイル選択できるよう DMG の外に配置する。
-info "DMG・問題集・Hayanagi を含む ZIP を作成中..."
-[[ -x "$HAYANAGI_EXE" ]] || die "Hayanagi が見つかりません: $HAYANAGI_EXE"
-[[ -f "$HAYANAGI_BOOK" ]] || die "Hayanagi の定跡が見つかりません: $HAYANAGI_BOOK"
-HAYANAGI_MINOS=$(vtool -show-build "$HAYANAGI_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
-if [[ "$(normalize_version "${HAYANAGI_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
-    die "Hayanagi の最小 macOS が ${HAYANAGI_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
+info "DMG・問題集・Shidare を含む ZIP を作成中..."
+[[ -x "$SHIDARE_EXE" ]] || die "Shidare が見つかりません: $SHIDARE_EXE"
+[[ -f "$SHIDARE_BOOK" ]] || die "Shidare の定跡が見つかりません: $SHIDARE_BOOK"
+SHIDARE_MINOS=$(vtool -show-build "$SHIDARE_EXE" 2>/dev/null | awk '/minos/ { print $2; exit }')
+if [[ "$(normalize_version "${SHIDARE_MINOS:-0}")" != "$(normalize_version "$OPT_DEPLOYMENT_TARGET")" ]]; then
+    die "Shidare の最小 macOS が ${SHIDARE_MINOS:-不明} です（期待値: ${OPT_DEPLOYMENT_TARGET}）。"
 fi
 rm -rf "$PACKAGE_DIR" "$ZIP_NAME"
-mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Hayanagi/book"
+mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book"
 cp "$DMG_NAME" "$PACKAGE_DIR/"
 cp "${TSUME_FILES[@]}" data/tsumeshogi/README.md "$PACKAGE_DIR/data/tsumeshogi/"
-cp Hayanagi/README.md "$PACKAGE_DIR/Hayanagi/"
-install -m755 "$HAYANAGI_EXE" "$PACKAGE_DIR/Hayanagi/hayanagi"
+cp Shidare/README.md "$PACKAGE_DIR/Shidare/"
+install -m755 "$SHIDARE_EXE" "$PACKAGE_DIR/Shidare/shidare"
 # strip で署名が外れるため、アプリと同じ ID で署名し直す。
-strip -x "$PACKAGE_DIR/Hayanagi/hayanagi"
-HAYANAGI_SIGN_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
+strip -x "$PACKAGE_DIR/Shidare/shidare"
+SHIDARE_SIGN_ARGS=(--force --sign "$OPT_SIGN_IDENTITY")
 if [[ "$OPT_SIGN_IDENTITY" != "-" ]]; then
-    HAYANAGI_SIGN_ARGS+=(--options runtime --timestamp)
+    SHIDARE_SIGN_ARGS+=(--options runtime --timestamp)
 fi
-codesign "${HAYANAGI_SIGN_ARGS[@]}" "$PACKAGE_DIR/Hayanagi/hayanagi"
-codesign --verify --strict "$PACKAGE_DIR/Hayanagi/hayanagi" \
-    || die "Hayanagi のコード署名の検証に失敗しました。"
-# Hayanagi は作業ディレクトリ（ShogiBoardQ はエンジンのあるディレクトリにする）の book/ から定跡を読む。
-cp "$HAYANAGI_BOOK" "$PACKAGE_DIR/Hayanagi/book/"
+codesign "${SHIDARE_SIGN_ARGS[@]}" "$PACKAGE_DIR/Shidare/shidare"
+codesign --verify --strict "$PACKAGE_DIR/Shidare/shidare" \
+    || die "Shidare のコード署名の検証に失敗しました。"
+# Shidare は実行ファイルの横の book/shidare_book.db を定跡として読む。
+cp "$SHIDARE_BOOK" "$PACKAGE_DIR/Shidare/book/"
+if [[ -f "$SHIDARE_EVAL" ]]; then
+    mkdir -p "$PACKAGE_DIR/Shidare/eval"
+    cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
+fi
 cp resources/platform/README-macos.md "$PACKAGE_DIR/README.md"
 cp LICENSE "$PACKAGE_DIR/"
 # 拡張属性や ._ ファイルを入れない（-X）。

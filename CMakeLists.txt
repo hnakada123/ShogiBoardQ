@@ -8,7 +8,7 @@ set(APP_VERSION "2026.12.08")
 project(ShogiBoardQ VERSION ${APP_VERSION} LANGUAGES CXX)
 
 # ==== Sanitizer 設定 ====
-# ENABLE_HARDENING（_FORTIFY_SOURCE の抑止）および Hayanagi サブモジュールにも反映させるため先に評価する
+# ENABLE_HARDENING（_FORTIFY_SOURCE の抑止）および Shidare サブモジュールにも反映させるため先に評価する
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
 
 if(ENABLE_SANITIZERS)
@@ -18,7 +18,7 @@ endif()
 
 # ==== 実行ファイルの堅牢化 ====
 # スタックの保護・FORTIFY・制御フローの保護・PIE・RELRO（セキュリティ監査 S16 / M22）。
-# 配布する実行ファイル（同梱の Hayanagi も）に付けるので、Hayanagi を組み込む前に設定する。
+# 配布する実行ファイル（同梱の Shidare も）に付けるので、Shidare を組み込む前に設定する。
 # ディストリビューションが同じフラグを足しても同じ値になる
 option(ENABLE_HARDENING "Build with stack protector, FORTIFY_SOURCE, CET, PIE and full RELRO" ON)
 
@@ -54,13 +54,13 @@ if(ENABLE_HARDENING)
     endif()
 endif()
 
-# Hayanagi is built both as a USI engine and as the embedded tsume opponent.
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Hayanagi/CMakeLists.txt")
+# Shidare is built both as a USI engine and as the embedded tsume solver.
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Shidare/CMakeLists.txt")
     message(FATAL_ERROR
-        "Hayanagi submodule is missing. Run from the repository root: "
+        "Shidare submodule is missing. Run from the repository root: "
         "git submodule update --init --recursive")
 endif()
-add_subdirectory(Hayanagi)
+add_subdirectory(Shidare)
 
 # ==== Qt auto features ====
 set(CMAKE_AUTOUIC ON)
@@ -597,8 +597,6 @@ set(SRC_TSUME_SOLVER
     src/tsume/common/tsumeshogisettings.h
     src/tsume/solver/asyncmatebackend.cpp
     src/tsume/solver/asyncmatebackend.h
-    src/tsume/solver/dualtsumesearchrunner.cpp
-    src/tsume/solver/dualtsumesearchrunner.h
     src/tsume/solver/matebackend.h
     src/tsume/solver/tsumecertificationpipeline.cpp
     src/tsume/solver/tsumecertificationpipeline.h
@@ -609,7 +607,6 @@ set(SRC_TSUME_SOLVER
     src/tsume/solver/tsumedefensesearch.cpp
     src/tsume/solver/tsumedefensesearch.h
     src/tsume/solver/tsumeevaluation.h
-    src/tsume/solver/tsumehand.h
     src/tsume/solver/tsumeimmunefilter.cpp
     src/tsume/solver/tsumeimmunefilter.h
     src/tsume/solver/tsumelocalsolver.cpp
@@ -619,17 +616,8 @@ set(SRC_TSUME_SOLVER
     src/tsume/solver/tsumemateengineclient.cpp
     src/tsume/solver/tsumemateengineclient.h
     src/tsume/solver/tsumemateoutcome.h
-    src/tsume/solver/tsumeparallelproofsearch.cpp
-    src/tsume/solver/tsumeparallelproofsearch.h
     src/tsume/solver/tsumepositionops.cpp
     src/tsume/solver/tsumepositionops.h
-    src/tsume/solver/tsumeproofdominance.h
-    src/tsume/solver/tsumeproofnumbersearch.cpp
-    src/tsume/solver/tsumeproofnumbersearch.h
-    src/tsume/solver/tsumeproofshared.h
-    src/tsume/solver/tsumeprooftable.cpp
-    src/tsume/solver/tsumeprooftable.h
-    src/tsume/solver/tsumesearchlimits.h
     src/tsume/solver/tsumeshogiverifier.cpp
     src/tsume/solver/tsumeshogiverifier.h
     src/tsume/solver/tsumesolutionsearch.cpp
@@ -1548,7 +1536,7 @@ endif()
 set(SBQ_COMPILE_DEFINITIONS
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
     APP_VERSION="${APP_VERSION}"
-    SBQ_HAYANAGI_VERSION="${HAYANAGI_VERSION}"
+    SBQ_SHIDARE_VERSION="${SHIDARE_VERSION}"
 )
 if(ENABLE_P2P_PLAY)
     list(APPEND SBQ_COMPILE_DEFINITIONS SBQ_ENABLE_P2P=1)
@@ -1590,7 +1578,7 @@ endif()
 # ==== 層別静的ライブラリ DAG ====
 # 各ターゲットは自層の include ディレクトリのみを PUBLIC 公開し、下位層への一方向依存を CMake/リンカでも強制する。
 
-# 1. コア基盤（Qt6::Core / Concurrent のみ。GUI・Network・Sql・Hayanagi 非依存）
+# 1. コア基盤（Qt6::Core / Concurrent のみ。GUI・Network・Sql・Shidare 非依存）
 qt_add_library(sbq_core STATIC
     ${SRC_COMMON}
     ${SRC_CORE}
@@ -1614,18 +1602,18 @@ target_include_directories(sbq_core PUBLIC
 target_link_libraries(sbq_core PUBLIC Qt6::Core Qt6::Concurrent ${SBQ_ICONV_LIBS})
 target_compile_definitions(sbq_core PUBLIC ${SBQ_COMPILE_DEFINITIONS})
 
-# 2. 通常解析（検討・棋譜解析・詰み探索 — Hayanagi / 詰将棋ドメイン非依存）
+# 2. 通常解析（検討・棋譜解析・詰み探索 — Shidare / 詰将棋ドメイン非依存）
 qt_add_library(sbq_analysis STATIC ${SRC_ANALYSIS})
 target_include_directories(sbq_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis)
 target_link_libraries(sbq_analysis PUBLIC sbq_core)
 
-# 3. 詰将棋ソルバ（内蔵 df-pn・検証器・外部クライアント）
+# 3. 詰将棋ソルバ（Shidare 詰み探索・検証器・外部クライアント）
 qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})
 target_include_directories(sbq_tsume_solver PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/common
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tsume/solver
 )
-target_link_libraries(sbq_tsume_solver PUBLIC sbq_core hayanagi_tsume Qt6::Concurrent)
+target_link_libraries(sbq_tsume_solver PUBLIC sbq_core shidare_tsume Qt6::Concurrent)
 
 # 4. 詰将棋対局・問題集・進捗（SQLite + 問題集リソース。gen 非依存）
 qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})
@@ -1786,42 +1774,65 @@ qt_add_executable(ShogiBoardQ
     ${APP_ICON_MACOS}
 )
 target_link_libraries(ShogiBoardQ PRIVATE sbq_gui)
-# 内蔵 USI エンジン Hayanagi と定跡をアプリと同時にビルドし、実行ファイルの隣から登録不要で使えるようにする
-add_dependencies(ShogiBoardQ hayanagi)
-if(TARGET hayanagi_book)
-    add_dependencies(ShogiBoardQ hayanagi_book)
+# 内蔵 USI エンジン Shidare と定跡（および任意の NNUE モデル）をアプリと同時にビルドし、
+# 実行ファイルの隣から登録不要で使えるようにする
+add_dependencies(ShogiBoardQ shidare)
+if(TARGET shidare_book)
+    add_dependencies(ShogiBoardQ shidare_book)
+endif()
+if(TARGET shidare_eval)
+    add_dependencies(ShogiBoardQ shidare_eval)
 endif()
 if(APPLE)
-    # macOS .app バンドルでは実行ファイルを Contents/MacOS/、定跡を Contents/Resources/Hayanagi/book/ に置く
+    # macOS .app バンドルでは実行ファイルを Contents/MacOS/、定跡・任意NNUEを Contents/Resources/Shidare/ に置く
     add_custom_command(TARGET ShogiBoardQ POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:hayanagi> $<TARGET_FILE_DIR:ShogiBoardQ>/hayanagi
+            $<TARGET_FILE:shidare> $<TARGET_FILE_DIR:ShogiBoardQ>/shidare
         VERBATIM
     )
-    if(TARGET hayanagi_book)
+    if(TARGET shidare_book)
         add_custom_command(TARGET ShogiBoardQ POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory
-                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Hayanagi/book
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Shidare/book
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
-                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Hayanagi/book/hayanagi_book.db
+                $<TARGET_FILE_DIR:shidare>/book/shidare_book.db
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Shidare/book/shidare_book.db
+            VERBATIM
+        )
+    endif()
+    if(TARGET shidare_eval)
+        add_custom_command(TARGET ShogiBoardQ POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Shidare/eval
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE_DIR:shidare>/eval/shidare.nnue
+                $<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/Shidare/eval/shidare.nnue
             VERBATIM
         )
     endif()
 elseif(CMAKE_CONFIGURATION_TYPES)
-    # Visual Studio 等のマルチ構成ビルドでは ShogiBoardQ と hayanagi の出力フォルダが分かれるため配置を揃える
+    # Visual Studio 等のマルチ構成ビルドでは ShogiBoardQ と shidare の出力フォルダが分かれるため配置を揃える
     add_custom_command(TARGET ShogiBoardQ POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:hayanagi> $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/$<TARGET_FILE_NAME:hayanagi>
+            $<TARGET_FILE:shidare> $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare/$<TARGET_FILE_NAME:shidare>
         VERBATIM
     )
-    if(TARGET hayanagi_book)
+    if(TARGET shidare_book)
         add_custom_command(TARGET ShogiBoardQ POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/book
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare/book
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
-                $<TARGET_FILE_DIR:ShogiBoardQ>/Hayanagi/book/hayanagi_book.db
+                $<TARGET_FILE_DIR:shidare>/book/shidare_book.db
+                $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare/book/shidare_book.db
+            VERBATIM
+        )
+    endif()
+    if(TARGET shidare_eval)
+        add_custom_command(TARGET ShogiBoardQ POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare/eval
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE_DIR:shidare>/eval/shidare.nnue
+                $<TARGET_FILE_DIR:ShogiBoardQ>/Shidare/eval/shidare.nnue
             VERBATIM
         )
     endif()
@@ -1847,9 +1858,12 @@ target_link_libraries(shogiboardq-cli PRIVATE
 if(ENABLE_P2P_PLAY)
     target_link_libraries(shogiboardq-cli PRIVATE sbq_p2p_protocol)
 endif()
-add_dependencies(shogiboardq-cli hayanagi)
-if(TARGET hayanagi_book)
-    add_dependencies(shogiboardq-cli hayanagi_book)
+add_dependencies(shogiboardq-cli shidare)
+if(TARGET shidare_book)
+    add_dependencies(shogiboardq-cli shidare_book)
+endif()
+if(TARGET shidare_eval)
+    add_dependencies(shogiboardq-cli shidare_eval)
 endif()
 
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
@@ -1982,12 +1996,17 @@ install(TARGETS ShogiBoardQ
 install(TARGETS shogiboardq-cli
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
-# 内蔵 USI エンジン Hayanagi（macOS ではバンドル内へ POST_BUILD で同梱済み）
+# 内蔵 USI エンジン Shidare（macOS ではバンドル内へ POST_BUILD で同梱済み）
 if(NOT APPLE)
-    install(TARGETS hayanagi RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/Hayanagi)
-    if(TARGET hayanagi_book)
-        install(FILES $<TARGET_FILE_DIR:hayanagi>/book/hayanagi_book.db
-            DESTINATION ${CMAKE_INSTALL_BINDIR}/Hayanagi/book
+    install(TARGETS shidare RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/Shidare)
+    if(TARGET shidare_book)
+        install(FILES $<TARGET_FILE_DIR:shidare>/book/shidare_book.db
+            DESTINATION ${CMAKE_INSTALL_BINDIR}/Shidare/book
+        )
+    endif()
+    if(TARGET shidare_eval)
+        install(FILES $<TARGET_FILE_DIR:shidare>/eval/shidare.nnue
+            DESTINATION ${CMAKE_INSTALL_BINDIR}/Shidare/eval
         )
     endif()
 endif()

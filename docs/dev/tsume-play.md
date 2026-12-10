@@ -44,9 +44,9 @@
 
 komori-n氏が開発する **[KomoringHeights](https://github.com/komori-n/KomoringHeights)** を登録して一覧の「判定エンジン」で選ぶと、内蔵の判定では時間のかかる問題や、101手などの長手数も解析・対局の対象にできる。
 エンジンが制限時間内に手数を確定できることが開始条件であり、あらゆる長編の完了を保証するものではない。
-KomoringHeights未登録時は内蔵の判定（一覧の項目は「内蔵の判定」）を選べる。内蔵の判定は、Hayanagi の反復深化の探索と ShogiBoardQ の証明数探索を
+KomoringHeights未登録時は内蔵の判定（一覧の項目は「内蔵の判定」）を選べる。内蔵の判定は、Shidare（`shidare_tsume`）の反復深化探索と並列証明数探索（df-pn）を
 同時に動かして判定する（「開始局面の内蔵の判定」の節）。手数の決まった上限は無い（2026-11-29 に、初期判定は31手までという
-当時の判定器の上限を外した）。証明数探索が確かめられる詰みは319手まで（深さの上限 `TsumeProof::kMaxDepth` が 320。
+当時の判定器の上限を外した）。証明数探索が確かめられる詰みは319手まで（深さの上限 `shogi::TsumeDfpnSearch::kMaxPlies` が 320。
 2026-12-06 までは 256 で、255手まで）で、手数が長く変化の多い問題は判定時間・表の大きさに収まらないことがある。
 技巧・通常のやねうら王を詰将棋の判定用エンジンとしては選択しない。
 KomoringHeights自体は配布物に同梱せず、通常の「エンジン登録」で登録する。
@@ -61,8 +61,8 @@ KomoringHeights自体は配布物に同梱せず、通常の「エンジン登�
 「盤面の回転」で向きを切り替えられ、回転後も着手・正解手順の再生ができる。
 盤の大きさと、攻方を下にした向きからの回転状態は次回の対局画面にも引き継ぐ。
 
-**玉方の合法手生成・着手はHayanagi、詰み判定はKomoringHeights** が担当する。
-KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙した各応手後の
+**玉方の合法手生成・着手は Shidare（`shidare_tsume`）、詰み判定はKomoringHeights** が担当する。
+KomoringHeightsに玉方として指す機能を要求せず、Shidare で列挙した各応手後の
 「攻方の手番の局面」に対して `go mate` で問い合わせる。
 
 - 全応手で残り手数以内の詰みが証明されたら、その中で最長に抵抗する応手を指す。
@@ -87,7 +87,7 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 一覧と対局画面の欄で共通）。玉方応手の確認では全候補で時間枠を共有する
 （外部プロセスの起動・USI初期化には別途上限15秒がある）。
 未完了の解析はページ変更・画面終了時にキャンセルし、古い結果が新しい局面へ適用されないようにする。
-内蔵の判定の選択時は、Hayanagi の反復深化探索と、証明数探索の2つで判定と応手を行う（次の節）。
+内蔵の判定の選択時は、Shidare（`shidare_tsume`）の反復深化探索と、証明数探索の2つで判定と応手を行う（次の節）。
 
 ### 内蔵の判定: 反復深化の探索と証明数探索
 
@@ -97,12 +97,11 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 
 | 探索 | 調べ方 | 得意・不得意 |
 |------|--------|-------------|
-| 反復深化の探索（Hayanagi の `shogi::TsumeSearch`） | 深さを延ばしながら全部の王手と応手を調べる | 短い問題はすぐ終わる。長手数の問題は、残りの手数（30手など）の深さまで調べきれない |
-| 証明数探索（`TsumeProofNumberSearch`。df-pn） | 結論に近い手から調べる | 長手数の問題でも、詰み・手数内に詰まない・何手かけても詰まないを短い時間で確かめられる。盤の空いた短手数の問題（合駒の多い局面）は遅いことがある |
+| 反復深化の探索（Shidare の `shogi::TsumeSearch`） | 深さを延ばしながら全部の王手と応手を調べる | 短い問題はすぐ終わる。長手数の問題は、残りの手数（30手など）の深さまで調べきれない |
+| 証明数探索（Shidare の `shogi::TsumeDfpnSearch`。df-pn） | 結論に近い手から調べる | 長手数の問題でも、詰み・手数内に詰まない・何手かけても詰まないを短い時間で確かめられる。盤の空いた短手数の問題（合駒の多い局面）は遅いことがある |
 
 - 反復深化の探索が結論（`Mate`・`NoMate`・`Limit`）を出せば、それを使う（短い問題は従来どおりの応手と手数になる）。
-  ただし、反復深化の探索が調べるのは63手まで（Hayanagi の `TsumeSearch::kMaxPlies`。こちらでは
-  `TsumeSearchLimits::kIterativeMaxPlies`。`src/tsume/solver/tsumesearchlimits.h`）で、それより長い手数を頼んでも63手までしか調べない。
+  ただし、反復深化の探索が調べるのは63手まで（`shogi::TsumeSearch::kMaxPlies`）で、それより長い手数を頼んでも63手までしか調べない。
   残りの手数が63手より長いときの `Limit` は「残りの手数では詰まない」の結論にせず、証明数探索の結論を待つ
   （飛車1枚で王手が続くだけの局面は、残り100手でも 0.02 秒で `Limit` が返る。結論にすると、64手以上の詰みを見落とす）。
 - 証明数探索の結論が先に出たときは、反復深化の探索の結論を開始から 500 ミリ秒
@@ -110,17 +109,17 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
   詰み（`Mate`。手数と、いちばん長く粘る応手）、残りの手数では詰まない（`Limit` → `Outcome::TooLong`）、
   何手かけても詰まない（`NoMate` → `Outcome::NoMate`）。どれも、玉方が指す応手を付ける。
 - どちらの探索も判定時間内に結論を出せなければ、保留（`Outcome::Inconclusive`）にする。
-- 2つの探索を同時に動かし、先着と待ち時間で結論を決める手順は `DualTsumeSearchRunner`（`src/tsume/solver/dualtsumesearchrunner.{h,cpp}`）が
-  受け持つ（開始局面の判定 `TsumeSolutionSearch` と共通）。証明数探索は、反復深化の探索とは別の、証明数探索だけのスレッドプール
-  （`DualTsumeSearchRunner::sharedProofPool()`）で動かすので、共有のスレッドプールが埋まっていても、反復深化の探索と同時に進む。
-- 証明数探索そのものも並列に動かす（2026-12-05 から）。アプリで1つの常駐のワーカーの組 `TsumeParallelProofSearch`
-  （`src/tsume/solver/tsumeparallelproofsearch.{h,cpp}`。`acquireSharedPool()`。ワーカーは論理スレッドの半分を1〜4本）の各ワーカーが
-  `TsumeProofNumberSearch` を少しずつ違う設定（攻方の手の見積もりの初期値 `AttackPnVariant` など）で動かし、ほかのワーカーが調べている
-  浅い枝に重みを掛けて別の枝へ散らし（`TsumeProof::CongestionTable`）、どの手順から来ても成り立つ詰み・不詰の結論と、
-  見つかった最短の手数を分け合う（`TsumeProof::SharedLemmaHub`。`src/tsume/solver/tsumeproofshared.h`）。1本目のワーカーは
+- 2つの探索を同時に動かし、先着と待ち時間で結論を決める手順は Shidare の `shogi::solve_tsume_defense` / `shogi::solve_tsume`
+  （`Shidare/src/tsume_solver.{h,cpp}`）が受け持ち、ShogiBoardQ 側の `TsumeDefenseSearch`・`TsumeSolutionSearch` は
+  `TsumeComputeScheduler` の共有 `QThreadPool` 上で非同期に呼び出す薄い Qt ラッパになっている。
+- 証明数探索そのものも並列に動かす。アプリで1つの常駐のワーカーの組 `shogi::TsumeParallelDfpnSearch`
+  （`Shidare/src/tsume_parallel_dfpn.{h,cpp}`。`shogi::shared_tsume_dfpn_pool()`。ワーカーは論理スレッドの半分を1〜4本）の各ワーカーが
+  `shogi::TsumeDfpnSearch` を少しずつ違う設定（攻方の手の見積もりの初期値 `AttackPnVariant` など）で動かし、ほかのワーカーが調べている
+  浅い枝に重みを掛けて別の枝へ散らし（`shogi::tsume_proof::CongestionTable`）、どの手順から来ても成り立つ詰み・不詰の結論と、
+  見つかった最短の手数を分け合う（`shogi::tsume_proof::SharedLemmaHub`。`Shidare/src/tsume_proof_shared.h`）。1本目のワーカーは
   標準の設定で動かし、1本だけで動かしたときより遅くならないようにする。
 
-`TsumeProofNumberSearch`（`src/tsume/solver/tsumeproofnumbersearch.{h,cpp}`。表は `src/tsume/solver/tsumeprooftable.{h,cpp}`）の
+`shogi::TsumeDfpnSearch`（`Shidare/src/tsume_dfpn.{h,cpp}`。表は `Shidare/src/tsume_proof_table.{h,cpp}`）の
 `solve(局面, 攻方, 手数の上限, 判定時間, …)` は
 次の順に調べる。
 
@@ -136,9 +135,9 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
    手数は最短（`Result::exact`）で、応手は反復深化の探索の「最長に抵抗する応手」と同じ意味になる。
    攻方の手番の局面（開始局面の判定）は、証明した手数より2手短い手数では詰まないことを確かめ、詰んだらその手数から
    やり直す。手数を限って調べ直すときは、前の手数で調べた見積もりの証明数の半分を下限として引き継ぐ
-   （`SearchOptions::useSettlePrevPnPrior`。見積もりの表は手数を変えるたびに新しい世代にするが、直前の世代も引ける）。
+   （`SearchOptions::use_settle_prev_pn_prior`。見積もりの表は手数を変えるたびに新しい世代にするが、直前の世代も引ける）。
 
-`solveLine()` は、最短の手数を確かめられた詰みについて、続けて詰みまでの手順をたどる（次の節）。
+`solve_line()` は、最短の手数を確かめられた詰みについて、続けて詰みまでの手順をたどる（次の節）。
 
 結論の根拠は次のとおり。
 
@@ -152,13 +151,13 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
   - 駒の総数は探索の間変わらないので、攻方の持ち駒が多い局面は玉方の持ち駒が少なく、玉方の指せる手は増えない。攻方の持ち駒が
     証明駒より少ない種類は玉方に増えるが、玉方がもともと持っている種類なら打てる手は同じ。玉方が1枚も持っていない種類は、
     証明で調べていない打つ手ができるので、攻方が今の枚数を持ち続けることを証明駒に入れる（`withDefenderLimits`）。
-  - 盤の鍵は探索の中で作る（Hayanagi の局面の鍵は持ち駒を含むので、駒とマスの乱数を自分で持ち、指し手ごとに更新する）。
+  - 盤の鍵は探索の中で作る（`shogi::Position::position_key()` は持ち駒を含むので、盤面専用の鍵 `board_key()` を用いる）。
   - 不詰の結論も、盤（と手番）と「不詰が保たれる攻方の持ち駒の上限（反証駒）」で覚え、**盤が同じで攻方の持ち駒がそれ以下の局面にも使う**
-    （`TsumeProof::Refutation`。2026-12-05 から。それまでは局面ごと（持ち駒も同じ局面だけ）に使っていた。2026-11-29 の時点の、
+    （`shogi::tsume_proof::Refutation`。2026-12-05 から。それまでは局面ごと（持ち駒も同じ局面だけ）に使っていた。2026-11-29 の時点の、
     持ち駒で使い回す実験では、調べる局面は2割減〜3%増で、効果が小さかった）。
 - 玉方の合駒は、攻方に渡して困らない安い駒から調べる（初めて見る合駒の反証数の見積もりを、駒の種類 × 4 だけ大きくする
   `kDropWeight`。調べる順が変わるだけで、結論は変わらない）。玉方の利きの無いマスへの合駒（無駄合になりやすい）は、
-  さらに2だけ大きくする（`SearchOptions::unguardedDropPenalty`。2026-12-05 から）。
+  さらに2だけ大きくする（`SearchOptions::unguarded_drop_penalty`。2026-12-05 から）。
 - 攻方の王手は、詰ませやすそうな手から調べる（初めて見る王手の証明数の見積もりを1〜3にする: 玉の近くへの王手、直前の玉方の
   玉以外の手（合駒など）が関わったマスを使う王手、成る王手・駒を取る王手を小さく、玉から離れた所へ打つ王手を大きくする。
   これも調べる順が変わるだけで、結論は変わらない。2026-12-05 から）。
@@ -177,20 +176,20 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 - 手数の上限に頼った不詰は、残りの手数がそのとき以下の局面でだけ使う。
 - 結論の出ていない見積もり（証明数・反証数）は、深さごとに分けて覚える。手順が輪になる局面で見積もりどうしが
   互いを数え合い、数字だけが際限なく増えて探索が進まなくなるのを防ぐ（残りの手数も深さで決まる）。
-- 深さの上限（320手。`TsumeProof::kMaxDepth`。2026-12-06 までは256手）に達した局面は詰みと仮定し、手数を「分からない」とする。
+- 深さの上限（320手。`shogi::tsume_proof::kMaxDepth`。2026-12-06 までは256手）に達した局面は詰みと仮定し、手数を「分からない」とする。
   仮定に頼った詰みは結論にしない。確かめられる詰みは、攻方の手番の局面で319手まで。手数を限って調べるときは仮定を使わない（上限の手数で打ち切る）。
   深さの上限を20手に縮めた検証用のビルドでは、手数を限らない探索だけだと19手詰の300問のうち193問で結論が出ず、
   深さの上限までの手数で調べ直すと全問が確定した。
-- 表（`TsumeProof::ProofTable`）は、局面ごとの結論（深さの上限で仮定した詰み）・不詰の結論とそれを引く盤の鍵・詰みの結論とそれを引く
+- 表（`shogi::tsume_proof::ProofTable`）は、局面ごとの結論（深さの上限で仮定した詰み）・不詰の結論とそれを引く盤の鍵・詰みの結論とそれを引く
   盤の鍵・見積もり・手順の途中の局面に頼る不詰の覚えからなる。詰みの結論とその盤の鍵は約105万件（16MB）ずつ、見積もりは
-  世代つきの 4-way の表（`TsumeProof::EstimateTable`）で約105万件（20MB）まで。見積もりと手順の途中の局面に頼る不詰の覚えは、
+  世代つきの 4-way の表（`shogi::tsume_proof::EstimateTable`）で約105万件（20MB）まで。見積もりと手順の途中の局面に頼る不詰の覚えは、
   `run()` のたびに世代を進めて一度に空にし、見積もりは一杯になったら同じ組の中で置き換えて続ける。局面ごとの結論と不詰の結論は
   探索を速くするだけ（捨てても、調べ直せば同じ結論になる）なので、一杯になったら、その結論を得るのに調べた局面の数
   （`Verdict::work`・`RefutationMeta::work`）の少ない、調べ直しやすいものから半分ほど捨てて続ける（捨てた数は
-  `Result::discardedVerdicts`）。この2つの表の上限は作るときに `TableLimits` で指定でき（既定は約105万件）、試験は小さくして
+  `Result::discarded_verdicts`）。この2つの表の上限は作るときに `TableLimits` で指定でき（既定は約105万件）、試験は小さくして
   一杯になったときの動きを確かめる。詰みの結論は手順をたどるのに要るので、一杯になったら「分からなかった」で終える。
   表はキャッシュに載らない大きさで、引くたびにメモリを待つ。引く鍵の大半は表に無い（初めて見る局面）ので、盤の鍵で
-  引く表（局面ごとの結論・詰みの結論の盤の鍵・不詰の結論の盤の鍵。`TsumeProof::HashTable`）は、鍵が表にあるかの印（1件 1 バイト）を持ち、
+  引く表（局面ごとの結論・詰みの結論の盤の鍵・不詰の結論の盤の鍵。`shogi::tsume_proof::HashTable`）は、鍵が表にあるかの印（1件 1 バイト）を持ち、
   印の無い鍵では表を引かない。
   最も重い局面（31手詰の第276問で ３二-２二 の後。約600万局面）でも、結論は約16万件・詰みの結論は約4万件しか使わない
   （2026-11-29 の実測）。
@@ -224,7 +223,7 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
 - **反復深化の探索**: 深さを 1・3・5…と延ばすので、最初に見つかった詰みが最短の手数。手順は、最善手を1手ずつ指しながら
   調べ直して求める。短い問題はすぐ終わるが、長手数の問題は判定時間に収まらないことが多い。調べるのは63手までで、
   そこまでに詰まないと分かっても（`Limit`）、もっと長い詰みがあるかもしれないので結論にしない。
-- **証明数探索**（`TsumeProofNumberSearch::solve`・`solveLine`）: 詰みを見つけるのは速いが、最初に見つかる詰みは
+- **証明数探索**（Shidare の `shogi::TsumeDfpnSearch::solve`・`solve_line` / `shogi::TsumeParallelDfpnSearch`）: 詰みを見つけるのは速いが、最初に見つかる詰みは
   最短とは限らない（31手詰の第197問は、最初に45手の詰みが見つかる）。見つけた手数より2手短い手数では詰まないことを確かめ、
   詰んだらその手数からやり直す。確かめられた詰みだけを結論にする。手順は、攻方の手番の局面では証明してある手を指し、
   玉方の手番の局面ではいちばん長く粘る応手を確かめながらたどる（結論の表を引き継ぐので、局面ごとに調べ直さない）。
@@ -236,8 +235,8 @@ KomoringHeightsに玉方として指す機能を要求せず、Hayanagiで列挙
   （知らせの文は「内蔵判定の時間または探索の上限に達しました。判定時間を増やすか、KomoringHeightsで再判定できます。」）。
 - 王手は続くが詰まない局面（同じ局面に戻るだけ）は、反復深化の探索では不詰と言い切れない（63手までに詰まないことしか
   分からない）。証明数探索が不詰と判定する。
-- 内蔵の判定結果のキャッシュの識別子は `hayanagi-<Hayanagi の版>-v4`（判定の方式を変えるたびに末尾の版を上げる。
-  v3 で証明数探索を足し、v4 で31手の上限を外して識別子から手数の上限を除いた）。
+- 内蔵の判定結果のキャッシュの識別子は `shidare-<Shidare の版>-v1`（判定の方式を変えるたびに末尾の版を上げる。
+  以前は `hayanagi-<Hayanagi の版>-v4` を使用していた）。
 
 同梱の15の問題集（3〜31手詰・15000問）の開始局面での実測（Release ビルド。2026-11-29。判定時間5秒。証明数探索だけ。
 手数は限らない）:
@@ -292,7 +291,7 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
 - 決められなかった 391 局面は、どれも誤った王手に玉方が応じた後の局面で、17〜45手の詰みがあるか、何手かけても詰まない。
   時間の大半は、最短を確かめる「2手短い手数では詰まない」の証明（17手の詰みの局面で「15手以内に詰まない」に約4700万局面）か、
   何手かけても詰まないことの証明に使う。KomoringHeights（`MinLength`。1スレッド）も同じ局面に4〜23秒かかる。調べる局面の数は
-  同じくらいの局面が多く、差の多くは1局面あたりの速さ（指し手の生成。Hayanagi の側）。
+  同じくらいの局面が多く、差の多くは1局面あたりの速さ（指し手の生成。Shidare の側）。
 - 30秒あっても決まらなかった理由は、時間切れのほかに、局面ごとの結論の表が埋まった打ち切りが 52 局面あった。結論を捨てて
   続けるようにすると、30秒（8本を同時に動かした）で確定する局面は 138 から 167 に増え、表で打ち切る局面は無くなった
   （確定した 167 局面は、KomoringHeights の結論と全部一致した。前に確定して確定しなくなった局面は無い）。残る 224 局面は
@@ -467,7 +466,7 @@ KomoringHeights（`MinLength`・`go mate infinite` の自然終了）で最短�
     貼り付けることを出す。2つのボタンは最下段の余白に置くので、最小の幅は変わらない（`reviewButtonsKeepMinimumWidth` で確かめる）。
 - 自分で盤に指した応手は駒音を鳴らす（`movePlayed`。局面送りでは鳴らさない）。
 - **対局中の「応手を調べる」**は、正解手順を見せずに調べる入口。対局で指した手順（`TsumeGameSession::moves()`）を帯に出し、
-  玉方が応手を選べる最後の局面（Hayanagi の最後の応手の前。詰ませた後は、その前の玉方の手番）から始める。
+  玉方が応手を選べる最後の局面（玉方の最後の応手の前。詰ませた後は、その前の玉方の手番）から始める。
   「対局に戻る」で、調べる前の局面・残り手数・状態表示に戻る。
 - 詰まない応手（不正解の手の後の、詰みを防ぐ応手）は、手順を応手で終え、帯の末尾と盤の下で「詰みません」と知らせる。
 - 判定時間内に確かめられなかった応手・「探索中止」で止めた応手では、手順を変えずに応手を指す前の局面へ戻し、
@@ -549,7 +548,7 @@ SQLiteをQt SQLの `QSQLITE` ドライバで利用する。配布スクリプト
 | `QStandardPaths::AppDataLocation/tsume_progress.sqlite` | 挑戦回数、正答回数、最終挑戦・正答日時 | 1局面1行の集計。各回の棋譜やイベント履歴は保存しない |
 | `QStandardPaths::CacheLocation/tsume_cache.sqlite` | 確定した詰み手数・手順または不詰、エンジン識別情報 | 最大10000件、DB本体64 MiB。古い結果から削除 |
 
-問題の識別子には、Hayanagiで正規化した盤面・手番・持駒を使用し、SFENの手数カウンターは含めない。
+問題の識別子には、Shidareで正規化した盤面・手番・持駒を使用し、SFENの手数カウンターは含めない。
 同一局面はファイル名・場所・行番号・参考手順が変わっても、また別ファイルに重複していても履歴を共有する。
 先後や持駒が違う局面は別問題として扱う。
 
@@ -574,7 +573,7 @@ SQLiteをQt SQLの `QSQLITE` ドライバで利用する。配布スクリプト
 外部エンジンの実行ファイルのSHA-256、絶対パス、判定オプションの版をキーに含め、
 外部エンジンを更新すると以前の結果を再利用しない。内蔵コアを更新する開発者は
 `TsumeAnalysisService::computeEngineKey()` の内蔵キャッシュ識別子も更新する。外部エンジンの詰み手順は初期解析・キャッシュ読出し時に
-Hayanagiで合法性・連続王手・最終詰みを検証する。確認済みの読出し結果はメモリにも最大1000件保持し、
+Shidareで合法性・連続王手・最終詰みを検証する。確認済みの読出し結果はメモリにも最大1000件保持し、
 同じ問題の一覧・対局開始・正解手順の再生で、ストア読出し時のSQL照会と手順検証を省く。
 更新・削除時にはメモリの対応する結果も無効にする。
 
@@ -623,9 +622,9 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 - `TsumePlayDialog`（dialogs）: 入力、成りの確認（`PromoteDialog::ask()`）、挑戦履歴の表示と、部品の有効・無効の反映（`applyControlStates()`）。盤で指した手は、対局中は `TsumeGameSession::play`、手順の再生中は `TsumeLineReplay::playReply` に渡す。手順の帯・案内の文・棋譜の組み立ての覚えは `TsumeReplayPresenter`（dialogs）。
 - `TsumePlayCoordinator`（`src/tsume/play/tsumeplaycoordinator.{h,cpp}`）: 解く画面の子として、対局 `TsumeGameSession`・手順の再生 `TsumeLineReplay`・応手の一覧の調べ `TsumeReplySurvey`・ヒント `TsumeHint`・駒の働き `TsumePieceRole` の5つを持ち、画面の動作（`Mode { Playing, Reviewing }`）と、部品の有効・無効の表（`controlStates()`）を1か所で決める。問題を替えるのは `configureProblem()`。
 - `TsumeGameSession`（play）: 対局状態、応手選択（分かっている手順の上では手順の応手、外れた手は探索）、保留・待った、挑戦・正答の記録（`TsumeProgressRepository`）。外部エンジンの応手の判定は、応手の後の局面を `TsumeReplyBatchEvaluator`（play。1手の判定時間を全部の応手で分け合う `BudgetMode::TotalTurn`）で順に判定する。
-- `TsumeDefenseSearch`（solver）: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、結果を1つにする。止めた探索は終わるのを待たずに捨てる。
-- `TsumeSolutionSearch`（solver）: 開始局面の内蔵の判定（最短の詰み手数と、最初の手か詰みまでの手順）。反復深化の探索と証明数探索を `DualTsumeSearchRunner` で別々のワーカーで動かし、先に出た結論を使う。
-- `TsumeProofNumberSearch`（solver）: 証明数探索（df-pn）。指定の手数以内に詰むか・その手数では詰まないか・何手かけても詰まないかと、最短の手数・最初の手（攻方の詰ませる手、玉方のいちばん長く粘る応手）・詰みまでの手順を調べる（Qt を使わない。局面は Hayanagi の `shogi::Position`）。表は `TsumeProof::ProofTable`（`tsumeprooftable`）、並列に動かす常駐のワーカーの組は `TsumeParallelProofSearch`（`tsumeparallelproofsearch`）、ワーカーの間で分け合うものは `tsumeproofshared.h`。
+- `TsumeDefenseSearch`（solver）: 内蔵の判定（攻方が指した後の局面の、玉方の応手と詰みまでの手数）。Shidare の `shogi::solve_tsume_defense` を `TsumeComputeScheduler` のワーカーで非同期実行し、反復深化探索と並列 df-pn 探索の結論を1つにする。止めた探索は終わるのを待たずに捨てる。
+- `TsumeSolutionSearch`（solver）: 開始局面の内蔵の判定（最短の詰み手数と、最初の手か詰みまでの手順）。Shidare の `shogi::solve_tsume`（`TsumeDetailLevel::LengthOnly` / `FirstMove` / `FullLine`）を非同期実行し、先に出た結論を使う。
+- `shidare_tsume`（Shidare サブモジュール）: 反復深化探索（`shogi::TsumeSearch`）、証明数探索 df-pn（`shogi::TsumeDfpnSearch`・`shogi::tsume_proof::ProofTable`）、常駐並列 df-pn（`shogi::TsumeParallelDfpnSearch`）、二重探索オーケストレーション（`shogi::solve_tsume`・`shogi::solve_tsume_defense`・`shogi::TsumeThreadBudget`）を担う（Qt 非依存）。
 - `TsumeHint`（`src/tsume/play/tsumehint.{h,cpp}`）・`TsumeHintControl`（`src/dialogs/tsumehintcontrol.{h,cpp}`）: 「ヒント」。上の「ヒント」の節。
 - `TsumePieceRole`（play）・`TsumePieceRoleWindow`（dialogs）・`TsumePieceRoleModel`（models）: 「この駒の働きを調べる」。上の「駒の働きを調べる」の節。
 - `TsumeLineReplay`（play）: 検証済みの正解手順の取得と、対局状態から独立した手順（正解手順・対局で指した手順）の再生、玉方の別の応手（変化）の確認。
@@ -663,9 +662,8 @@ KomoringHeights 1.1.0では最短化の途中で時間制限に達しても発�
 [KomoringHeightsのオプション](https://github.com/komori-n/KomoringHeights/blob/main/source/engine/user-engine/docs/EngineOptions.txt)
 と [USI仕様](https://shogidokoro2.stars.ne.jp/usi.html)を参照。
 
-Hayanagiの `Position` と内蔵探索コアはサブモジュールから静的リンクする。
-今回、Hayanagiサブモジュール側のソース・参照コミットは変更していない。
-独立したUSI実行ファイルも `build/Hayanagi/hayanagi` に生成される。
+Shidareの `Position` と詰将棋探索コア（`shidare_tsume`）はサブモジュールから静的リンクする。
+独立したUSI実行ファイルも `build/Shidare/shidare` に生成される。
 
 ## 画面例
 
@@ -684,13 +682,12 @@ Hayanagiの `Position` と内蔵探索コアはサブモジュールから静的
 問題一覧の画像は、同じスクリプトの最後の引数を `list` にして撮る（`shoot_tsume_play.py <言語> <出力フォルダ> <ディスプレイ番号> list`。
 開いた直後の `tsume-list.png` はホームの画像、第1問を解いて第2問を開いた後の `tsume-collection.png` はガイドの画像）。
 
-## Hayanagiの管理と更新
+## Shidareの管理と更新
 
-`Hayanagi/` は [独立したHayanagiリポジトリ](https://github.com/hnakada123/Hayanagi) を
-参照するGitサブモジュール。導入時の参照先は、詰将棋対応を含む
-`30cfce58e0a863f9f2d2144635f1d9e9d4e3e54f`。
-ShogiBoardQにはHayanagiのソースをコピーして登録せず、検証済みコミットのIDを記録する。
-ビルドではそのソースから詰将棋コアとUSI実行ファイルを生成する。
+`Shidare/` は [独立したShidareリポジトリ](https://github.com/hnakada123/Shidare) を
+参照するGitサブモジュール。
+ShogiBoardQにはShidareのソースをコピーして登録せず、検証済みコミットのIDを記録する。
+ビルドではそのソースから詰将棋コア（`shidare_tsume`）とUSI実行ファイル（`shidare`）を生成する。
 
 新しく取得するときは `git clone --recurse-submodules` を使用する。
 既存のcloneやShogiBoardQの更新後は、リポジトリ直下で次を実行する。
@@ -700,19 +697,19 @@ git submodule update --init --recursive
 git submodule status
 ```
 
-Hayanagiの開発は独立した作業ディレクトリ（例: `/home/nakada/GitHub/Hayanagi`）で行い、
-テストしてHayanagi側へコミット・pushする。その後、ShogiBoardQ側で採用する版を指定する。
-以下の `30cfce5` は例なので、採用するコミットIDに置き換える。
+Shidareの開発は独立した作業ディレクトリ（例: `/home/nakada/GitHub/Shidare`）で行い、
+テストしてShidare側へコミット・pushする。その後、ShogiBoardQ側で採用する版を指定する。
+以下の `<commit>` は採用するコミットIDに置き換える。
 
 ```bash
-git -C Hayanagi fetch origin
-git -C Hayanagi checkout --detach 30cfce5
+git -C Shidare fetch origin
+git -C Shidare checkout --detach <commit>
 cmake -B build -S . -DBUILD_TESTING=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
-python3 Hayanagi/tests/test_engine.py build/Hayanagi/hayanagi
-git add Hayanagi
-git commit -m "Hayanagiの参照コミットを更新"
+python3 Shidare/tests/test_engine.py build/Shidare/shidare
+git add Shidare
+git commit -m "Shidareの参照コミットを更新"
 ```
 
 サブモジュールは通常、ブランチから離れた状態（detached HEAD）で固定する。

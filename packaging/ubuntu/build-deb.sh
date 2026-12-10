@@ -15,7 +15,7 @@
 #                                  shogiboardq-peer。アプリは実行ファイルと同じフォルダの .qm と通信プロセスを
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
-#   /usr/lib/shogiboardq/Hayanagi/ 通常対局用の USI エンジン Hayanagi と定跡（book/）
+#   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜61手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 set -euo pipefail
@@ -90,10 +90,13 @@ ln -s "../lib/$pkgname/shogiboardq-cli" "$pkgdir/usr/bin/shogiboardq-cli"
 mv "$pkgdir/usr/share/licenses/ShogiBoardQ" "$pkgdir/usr/share/licenses/$pkgname"
 ln -s "../../share/licenses/$pkgname" "$libdir/licenses"
 
-# Hayanagi は実行ファイルの横の book/hayanagi_book.db を定跡として読む
-install -Dm755 "$builddir/Hayanagi/hayanagi" "$libdir/Hayanagi/hayanagi"
-install -Dm644 "$builddir/Hayanagi/book/hayanagi_book.db" "$libdir/Hayanagi/book/hayanagi_book.db"
-install -Dm644 "$srcdir/Hayanagi/README.md" "$libdir/Hayanagi/README.md"
+# Shidare は実行ファイルの横の book/shidare_book.db（および任意の eval/shidare.nnue）を読む
+install -Dm755 "$builddir/Shidare/shidare" "$libdir/Shidare/shidare"
+install -Dm644 "$builddir/Shidare/book/shidare_book.db" "$libdir/Shidare/book/shidare_book.db"
+if [ -f "$builddir/Shidare/eval/shidare.nnue" ]; then
+  install -Dm644 "$builddir/Shidare/eval/shidare.nnue" "$libdir/Shidare/eval/shidare.nnue"
+fi
+install -Dm644 "$srcdir/Shidare/README.md" "$libdir/Shidare/README.md"
 
 # タグが追跡している問題集をすべて入れる（各手数1ファイル。33〜61手詰は 2026.12.01 より後のタグから）
 install -Dm644 -t "$pkgdir/usr/share/$pkgname/tsumeshogi" \
@@ -101,7 +104,7 @@ install -Dm644 -t "$pkgdir/usr/share/$pkgname/tsumeshogi" \
   "$srcdir/data/tsumeshogi/README.md"
 
 strip --strip-unneeded "$libdir/ShogiBoardQ" "$libdir/shogiboardq-cli" "$libdir/shogiboardq-peer" \
-  "$libdir/Hayanagi/hayanagi"
+  "$libdir/Shidare/shidare"
 
 # Qt の非公開 API を使うと、Qt の版が変わると動かなくなり、26.10 に入れられない
 if objdump -T "$libdir/ShogiBoardQ" "$libdir/shogiboardq-cli" | grep -q 'PRIVATE_API'; then
@@ -153,7 +156,7 @@ EOF
 mkdir -p /deb/debian "$pkgdir/DEBIAN"
 printf 'Source: %s\n\nPackage: %s\nArchitecture: amd64\n' "$pkgname" "$pkgname" > /deb/debian/control
 shlibdeps=$(cd /deb && dpkg-shlibdeps -O \
-  "$libdir/ShogiBoardQ" "$libdir/shogiboardq-cli" "$libdir/shogiboardq-peer" "$libdir/Hayanagi/hayanagi" \
+  "$libdir/ShogiBoardQ" "$libdir/shogiboardq-cli" "$libdir/shogiboardq-peer" "$libdir/Shidare/shidare" \
   | sed -e 's/^shlibs:Depends=//')
 
 cat > "$pkgdir/DEBIAN/control" <<EOF
@@ -174,7 +177,7 @@ Description: Shogi board GUI for playing, kifu management and analysis
  whole games with USI engines.
  .
  The package also contains the command line tool shogiboardq-cli, the USI
- engine Hayanagi with its opening book, and tsume-shogi problem collections.
+ engine Shidare with its opening book, and tsume-shogi problem collections.
  Games can also be played peer to peer with people you invite.
 EOF
 
@@ -182,7 +185,7 @@ dpkg-deb --root-owner-group -Zxz --build "$pkgdir" "/out/${pkgname}_${pkgver}-${
 chown --reference=/out "/out/${pkgname}_${pkgver}-${pkgrel}_amd64.deb"
 
 echo "ShogiBoardQ: $(git -C "$srcdir" rev-parse HEAD)"
-echo "Hayanagi:    $(git -C "$srcdir/Hayanagi" rev-parse HEAD)"
+echo "Shidare:     $(git -C "$srcdir/Shidare" rev-parse HEAD)"
 echo "Qt:          $(dpkg-query -W -f='${Version}' qt6-base-dev)"
 echo "g++:         $(g++ -dumpfullversion)"
 echo "rustc:       $(rustc --version)"

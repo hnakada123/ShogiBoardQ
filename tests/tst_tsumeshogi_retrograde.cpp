@@ -57,7 +57,7 @@ const QString kSurplus3 = QStringLiteral("2kg5/9/1+R2+R4/9/9/9/9/9/9 b 2b3g4s4n4
 const QString kCook5 = QStringLiteral("5k3/9/9/3+P1B1N1/9/9/9/9/9 b RSrb4g3s3n4l17p 1");
 const QString kVariation5 = QStringLiteral("3+P5/k8/9/9/1G+R6/9/9/9/9 b Sr2b3g3s4n4l17p 1");
 
-MateAnswer solveWithHayanagi(const QString& sfen, int maxPlies = 7)
+MateAnswer solveWithShidare(const QString& sfen, int maxPlies = 7)
 {
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return {MateAnswer::Kind::Unknown, {}};
@@ -89,7 +89,7 @@ void driveCertifier(TsumeCertificationPipeline& cert, int maxSteps = 5000, int m
     for (int i = 0; i < maxSteps && !cert.isDone(); ++i) {
         const auto query = cert.nextQuery();
         if (!query) continue;
-        cert.submit(solveWithHayanagi(query->sfen, maxPlies), 1);
+        cert.submit(solveWithShidare(query->sfen, maxPlies), 1);
     }
 }
 
@@ -477,7 +477,7 @@ private slots:
 
     void sliceToTargetLengthWorks()
     {
-        const MateAnswer ans5 = solveWithHayanagi(kVariation5, 5);
+        const MateAnswer ans5 = solveWithShidare(kVariation5, 5);
         QCOMPARE(ans5.kind, MateAnswer::Kind::Mate);
         const QStringList& pv5 = ans5.pv;
         QCOMPARE(pv5.size(), 5);
@@ -545,7 +545,7 @@ private slots:
             QCOMPARE(cert.outcome()->pv, QStringList{QStringLiteral("N*2c")});
             // 最終局面から1枚でも除くと1手詰にならないこと
             for (const QString& rem : TsumePositionOps::onePieceRemovedSfens(cert.outcome()->sfen)) {
-                const auto ans = solveWithHayanagi(rem, 3);
+                const auto ans = solveWithShidare(rem, 3);
                 QVERIFY(ans.kind != MateAnswer::Kind::Mate || ans.pv.size() != 1);
             }
         }
@@ -561,7 +561,7 @@ private slots:
         for (int i = 0; i < 2 && !first.isDone(); ++i) {
             const auto q = first.nextQuery();
             QVERIFY(q.has_value());
-            first.submit(solveWithHayanagi(q->sfen, 5), 2);
+            first.submit(solveWithShidare(q->sfen, 5), 2);
         }
         QVERIFY(!first.isDone());
         const QJsonObject saved = first.toJson();
@@ -693,7 +693,7 @@ private slots:
             const QString q = v1.nextPosition();
             if (q.isEmpty()) continue;
             ++queriesFirst;
-            const auto ans = solveWithHayanagi(q, 5);
+            const auto ans = solveWithShidare(q, 5);
             v1.submit(ans.kind == MateAnswer::Kind::Mate ? TsumeshogiVerifier::Reply::Mate
                                                          : TsumeshogiVerifier::Reply::NoMate,
                       ans.pv);
@@ -710,7 +710,7 @@ private slots:
             const QString q = v2.nextPosition();
             if (q.isEmpty()) continue;
             ++queriesSecond;
-            const auto ans = solveWithHayanagi(q, 5);
+            const auto ans = solveWithShidare(q, 5);
             v2.submit(ans.kind == MateAnswer::Kind::Mate ? TsumeshogiVerifier::Reply::Mate
                                                          : TsumeshogiVerifier::Reply::NoMate,
                       ans.pv);
@@ -746,7 +746,9 @@ private slots:
         s.strictMinLength = true;
         s.checkpointPath = checkpoint;
         s.checkpointIntervalSec = 5;
-        s.rngSeed = 42;
+        // Shidare の反復深化は同手数応手のタイブレークが Hayanagi と異なり、種 42 は長い経路（約90〜120秒）に入る。
+        // 負荷のかかった CTest でも 60 秒以内に安定して 2 題（再開含む）を完走できる種を選ぶ。
+        s.rngSeed = 7;
 
         TsumeRetrogradeGenerator gen;
         QSignalSpy foundSpy(&gen, &TsumeRetrogradeGenerator::positionFound);
@@ -881,9 +883,9 @@ private slots:
                 QStringLiteral("--branch-factor"), QStringLiteral("16"),
                 QStringLiteral("--checkpoint"), cp5,
                 QStringLiteral("--output"), out5,
-                // 2秒ほどで1題できる種（生成の流れを変えると所要時間が変わる。種 77 は、途中の余詰の修復を入れる前で
-                // 約18秒、入れた後で約38秒だった。負荷のかかった CTest で下の60秒に届かないよう、短い種にしている）
-                QStringLiteral("--rng-seed"), QStringLiteral("114")
+                // 1秒ほどで1題できる種（生成の流れや探索のタイブレークが変わると所要時間が変わる。負荷のかかった
+                // CTest で下の60秒に届かないよう、短い種にしている）
+                QStringLiteral("--rng-seed"), QStringLiteral("1")
             });
             QVERIFY(proc.waitForStarted(5000));
             const bool finishedOk = proc.waitForFinished(60000);
@@ -1047,7 +1049,7 @@ private slots:
         QVERIFY2(sig3.startsWith(QStringLiteral("k11|")), qPrintable(sig3));
     }
 
-    void hayanagiBoardKeyAndMutationApis()
+    void shidareBoardKeyAndMutationApis()
     {
         shogi::Position pos;
         QVERIFY(pos.set_sfen(kVariation5.toStdString(), true));
@@ -1131,7 +1133,7 @@ private slots:
                 const QString q = v1.nextPosition();
                 if (q.isEmpty()) continue;
                 ++firstQueries;
-                const MateAnswer ans = solveWithHayanagi(q, 7);
+                const MateAnswer ans = solveWithShidare(q, 7);
                 if (ans.kind == MateAnswer::Kind::Mate) v1.submit(TsumeshogiVerifier::Reply::Mate, ans.pv);
                 else if (ans.kind == MateAnswer::Kind::NoMate) v1.submit(TsumeshogiVerifier::Reply::NoMate);
                 else v1.submit(TsumeshogiVerifier::Reply::Unknown);
@@ -1149,7 +1151,7 @@ private slots:
                 const QString q = v2.nextPosition();
                 if (q.isEmpty()) continue;
                 ++secondQueries;
-                const MateAnswer ans = solveWithHayanagi(q, 7);
+                const MateAnswer ans = solveWithShidare(q, 7);
                 if (ans.kind == MateAnswer::Kind::Mate) v2.submit(TsumeshogiVerifier::Reply::Mate, ans.pv);
                 else if (ans.kind == MateAnswer::Kind::NoMate) v2.submit(TsumeshogiVerifier::Reply::NoMate);
                 else v2.submit(TsumeshogiVerifier::Reply::Unknown);
@@ -1679,7 +1681,7 @@ private slots:
         QVERIFY(TsumeLineMetrics::scoreNode(sparse, spScoreOpts) > TsumeLineMetrics::scoreNode(dense, spScoreOpts) + 40.0);
 
         // 3. Well-Tempered CV メタダイナミクスが単調増加しつつ上限 45.0 を厳守し、チェックポイント保存/復元できること
-        const MateAnswer solvedBase = solveWithHayanagi(baseSfen, 3);
+        const MateAnswer solvedBase = solveWithShidare(baseSfen, 3);
         QCOMPARE(solvedBase.kind, MateAnswer::Kind::Mate);
         QCOMPARE(solvedBase.pv.size(), 3);
         const QString seedLine = baseSfen + QStringLiteral(" moves ") + solvedBase.pv.join(QLatin1Char(' '));
@@ -1802,8 +1804,8 @@ private slots:
     void localSolverHybridCookCheckAbove63Plies()
     {
         // 63手超（plies=65）の指定でも TsumeLocalSolver::quickCookCheck がスキップされず、
-        // 1手即詰のない局面でも内蔵 df-pn（255手対応）で複数手余詰を検出できること
-        const MateAnswer solved5 = solveWithHayanagi(kCook5, 5);
+        // 1手即詰のない局面でも内蔵 df-pn（320手対応）で複数手余詰を検出できること
+        const MateAnswer solved5 = solveWithShidare(kCook5, 5);
         QCOMPARE(solved5.kind, MateAnswer::Kind::Mate);
         QCOMPARE(solved5.pv.size(), 5);
 
@@ -1845,7 +1847,7 @@ private slots:
         QVERIFY(!promoConf.isTwoPly);
 
         // 3. 最終手非限定（複数即詰）：最終手非限定不許可時は k=2 で検出、許可時は偽陽性なし
-        const MateAnswer finalTwo = solveWithHayanagi(kFinalTwo3, 3);
+        const MateAnswer finalTwo = solveWithShidare(kFinalTwo3, 3);
         QCOMPARE(finalTwo.kind, MateAnswer::Kind::Mate);
         const auto finalConfAllowed = TsumeImmuneFilter::detectSoundConfluence(kFinalTwo3, finalTwo.pv, true, true);
         QCOMPARE(finalConfAllowed.ply, -1);
@@ -2215,7 +2217,7 @@ private slots:
             while (!cert.isDone() && cert.stage() == TsumeCertificationPipeline::Stage::VerifyBase) {
                 auto vq = cert.nextQuery();
                 if (!vq) continue;
-                cert.submit(solveWithHayanagi(vq->sfen, 5), 1);
+                cert.submit(solveWithShidare(vq->sfen, 5), 1);
             }
             QCOMPARE(cert.stage(), TsumeCertificationPipeline::Stage::TrimProbe);
             const auto tq = cert.nextQuery();

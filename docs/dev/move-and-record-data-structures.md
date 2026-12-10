@@ -48,7 +48,7 @@ CSA の読み込み（`CsaLexer`）も、開始局面（PI・P1〜P9・P+/P-・0
 読み筋（`PvText::play`）も、思考を始めた局面（`ThinkingInfoFormatter::setSearchPosition` が探索の `UsiPosition` から決める）を
 `Position` にして info 行ごとに指し手を進め、指せた手（指した側・動かした駒）を値で持つ。表記は `KifuPresentation::pv` が `KifMoveText::append` で書く。
 読み筋の最初の手の「同」の基準は、探索の局面に至った手（`UsiPosition::lastMove()`。先読み中は予想した相手の手）の移動先である。
-詰将棋の局面生成（`TsumeshogiPositionGenerator`）も `Position` で局面を持つ（候補局面の駒の移動・追加・削除 `TsumePositionEdits` と逆算生成は、探索と同じ Hayanagi の `shogi::Position` を直接使う）。
+詰将棋の局面生成（`TsumeshogiPositionGenerator`）も `Position` で局面を持つ（候補局面の駒の移動・追加・削除 `TsumePositionEdits` と逆算生成は、探索と同じ Shidare の `shogi::Position` を直接使う）。
 
 2つの局面の差分から手を求める処理は無い。読み筋の盤の読み筋の値（`PvLine`、`src/dialogs/pvline.h`）は、開始局面では至った手（`PvLine::setArrival()`。分からなければ強調しない）、読み筋の手を指した後の局面では指した手そのものから強調する（`PvLine::highlight(ply)`。駒打ちの移動元は打った側の駒台）。
 棋譜をたどるときの盤のハイライト（`BoardSyncPresenter`）は、表示中のノードの指し手（`KifuBranchNode::move()`）から求める（6.5.2）。

@@ -11,7 +11,7 @@
 #include "tsumepositionops.h"
 #include "tsumesolutionsearch.h"
 #include "usiposition.h"
-#include "version.h" // Hayanagi の HAYANAGI_VERSION
+#include "version.h" // Shidare の SHIDARE_VERSION
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -199,7 +199,7 @@ TsumeAnalysisService::~TsumeAnalysisService()
 QString TsumeAnalysisService::computeEngineKey(const QString& enginePath)
 {
     if (enginePath.isEmpty()) {
-        return QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION));
+        return QStringLiteral("shidare-%1-v1").arg(QLatin1String(SHIDARE_VERSION));
     }
 
     constexpr qint64 kMaxHashedBinaryBytes = 256LL * 1024 * 1024;

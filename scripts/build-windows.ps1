@@ -3,7 +3,7 @@
 #
 # Release ビルド → windeployqt → ZIP 作成を一括実行する。
 # ZIP には ShogiBoardQ・shogiboardq-cli・P2P対局の通信プロセス shogiboardq-peer と libsodium.dll・
-# Hayanagi（通常対局用 USI エンジンとその定跡）と data/tsumeshogi の詰将棋問題集（3〜61手詰の各1ファイル）を
+# Shidare（通常対局用 USI エンジンとその定跡）と data/tsumeshogi の詰将棋問題集（3〜61手詰の各1ファイル）を
 # 同梱する。
 # P2P対局のプレイヤー鍵を Windows の資格情報マネージャーに置くための QtKeychain は、
 # scripts/build-qtkeychain-windows.ps1 がアプリと同じ Qt でソースからビルドし、アプリに静的に取り込む
@@ -389,27 +389,30 @@ if (-not $NoP2p) {
     }
 }
 
-# Hayanagi（Ninja: build/Hayanagi/、VS: build/Hayanagi/Release/）
-$hayanagiPath = $null
-foreach ($path in @("$BUILD_DIR/Hayanagi/hayanagi.exe", "$BUILD_DIR/Hayanagi/Release/hayanagi.exe")) {
+# Shidare（Ninja: build/Shidare/、VS: build/Shidare/Release/）
+$shidarePath = $null
+foreach ($path in @("$BUILD_DIR/Shidare/shidare.exe", "$BUILD_DIR/Shidare/Release/shidare.exe")) {
     if (Test-Path $path) {
-        $hayanagiPath = $path
+        $shidarePath = $path
         break
     }
 }
-if (-not $hayanagiPath) {
-    Stop-WithError "Hayanagi（hayanagi.exe）が見つかりません。"
+if (-not $shidarePath) {
+    Stop-WithError "Shidare（shidare.exe）が見つかりません。"
 }
-Write-Info "Hayanagi: $hayanagiPath"
+Write-Info "Shidare: $shidarePath"
 
-# Hayanagi の定跡。ビルド時に hayanagi.exe の横の book/ にコピーされる。
-# Hayanagi は作業ディレクトリ（ShogiBoardQ はエンジンのあるディレクトリにする）からの
-# book/hayanagi_book.db を読むため、配布物でも Hayanagi/book/ に置く。
-$hayanagiBookPath = Join-Path (Split-Path -Parent $hayanagiPath) "book/hayanagi_book.db"
-if (-not (Test-Path $hayanagiBookPath)) {
-    Stop-WithError "Hayanagi の定跡（hayanagi_book.db）が見つかりません: $hayanagiBookPath"
+# Shidare の定跡。ビルド時に shidare.exe の横の book/ にコピーされる。
+# Shidare は実行ファイル横の book/shidare_book.db を読むため、配布物でも Shidare/book/ に置く。
+$shidareBookPath = Join-Path (Split-Path -Parent $shidarePath) "book/shidare_book.db"
+if (-not (Test-Path $shidareBookPath)) {
+    Stop-WithError "Shidare の定跡（shidare_book.db）が見つかりません: $shidareBookPath"
 }
-Write-Info "Hayanagi 定跡: $hayanagiBookPath"
+Write-Info "Shidare 定跡: $shidareBookPath"
+$shidareEvalPath = Join-Path (Split-Path -Parent $shidarePath) "eval/shidare.nnue"
+if (Test-Path $shidareEvalPath) {
+    Write-Info "Shidare NNUE: $shidareEvalPath"
+}
 
 # 詰将棋問題集。旧版などが残っていると ZIP に混ざるため、各手数1ファイルに限る。
 $tsumeFiles = @()
@@ -453,13 +456,18 @@ if (-not $NoP2p) {
     Copy-Item $sodiumDllPath $DEPLOY_DIR
 }
 
-# Hayanagi と問題集。ZIP 展開後すぐエンジン登録・問題集の選択ができるよう exe の横に置く。
-$deployHayanagiDir = Join-Path $DEPLOY_DIR "Hayanagi"
+# Shidare と問題集。ZIP 展開後すぐ利用できるよう exe の横に置く。
+$deployShidareDir = Join-Path $DEPLOY_DIR "Shidare"
 $deployTsumeDir = Join-Path $DEPLOY_DIR "data/tsumeshogi"
-$deployHayanagiBookDir = Join-Path $deployHayanagiDir "book"
-New-Item -ItemType Directory -Path $deployHayanagiDir, $deployHayanagiBookDir, $deployTsumeDir | Out-Null
-Copy-Item $hayanagiPath $deployHayanagiDir
-Copy-Item $hayanagiBookPath $deployHayanagiBookDir
+$deployShidareBookDir = Join-Path $deployShidareDir "book"
+New-Item -ItemType Directory -Path $deployShidareDir, $deployShidareBookDir, $deployTsumeDir | Out-Null
+Copy-Item $shidarePath $deployShidareDir
+Copy-Item $shidareBookPath $deployShidareBookDir
+if (Test-Path $shidareEvalPath) {
+    $deployShidareEvalDir = Join-Path $deployShidareDir "eval"
+    New-Item -ItemType Directory -Path $deployShidareEvalDir | Out-Null
+    Copy-Item $shidareEvalPath $deployShidareEvalDir
+}
 foreach ($tsume in $tsumeFiles) {
     Copy-Item $tsume.FullName $deployTsumeDir
 }
@@ -513,15 +521,15 @@ foreach ($dll in $runtimeDlls) {
 }
 Write-Info "MSVC ランタイム DLL: $(@($runtimeDlls).Count) 個をコピー"
 
-# Hayanagi は別ディレクトリにあり exe の横の DLL しか探さないため、Hayanagi/ にも置く。
-# hayanagi.exe が読み込むのは次の3個だけなので、それ以外は置かない。
-$hayanagiRuntimeDlls = @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll")
-foreach ($dll in $hayanagiRuntimeDlls) {
+# Shidare は別ディレクトリにあり exe の横の DLL しか探さないため、Shidare/ にも置く。
+# shidare.exe が読み込むのは次の3個だけなので、それ以外は置かない。
+$shidareRuntimeDlls = @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll")
+foreach ($dll in $shidareRuntimeDlls) {
     $src = Join-Path $vcRuntimeDir $dll
     if (-not (Test-Path $src)) {
         Stop-WithError "$vcRuntimeDir に $dll がありません。"
     }
-    Copy-Item $src $deployHayanagiDir
+    Copy-Item $src $deployShidareDir
 }
 
 # ──────────────────────────────────────────────
@@ -529,9 +537,9 @@ foreach ($dll in $hayanagiRuntimeDlls) {
 # ──────────────────────────────────────────────
 
 if (-not (Test-Path "$DEPLOY_DIR/sqldrivers/qsqlite.dll")) { Stop-WithError "SQLite ドライバーが配布物にありません。" }
-# Windows 配布では外部のライセンス文書・Hayanagi ソースを収録しない。
+# Windows 配布では外部のライセンス文書・Shidare ソースを収録しない。
 # アプリ内蔵のライセンス表示は維持する。
-foreach ($excluded in @("licenses", "Hayanagi/source")) {
+foreach ($excluded in @("licenses", "Shidare/source")) {
     if (Test-Path (Join-Path $DEPLOY_DIR $excluded)) {
         Stop-WithError "Windows 配布物に収録対象外の $excluded が含まれています。"
     }
@@ -588,20 +596,20 @@ if (-not $NoP2p) {
     Write-Info "P2P対局（${PEER_NAME}.exe・libsodium.dll）: OK"
 }
 
-# Hayanagi・問題集の確認
-foreach ($dll in $hayanagiRuntimeDlls) {
-    if (-not (Test-Path (Join-Path $deployHayanagiDir $dll))) {
-        Stop-WithError "Hayanagi 用の MSVC ランタイム DLL が見つかりません: $dll"
+# Shidare・問題集の確認
+foreach ($dll in $shidareRuntimeDlls) {
+    if (-not (Test-Path (Join-Path $deployShidareDir $dll))) {
+        Stop-WithError "Shidare 用の MSVC ランタイム DLL が見つかりません: $dll"
     }
 }
-if (-not (Test-Path (Join-Path $deployHayanagiBookDir "hayanagi_book.db"))) {
-    Stop-WithError "Hayanagi の定跡が配布物にありません。"
+if (-not (Test-Path (Join-Path $deployShidareBookDir "shidare_book.db"))) {
+    Stop-WithError "Shidare の定跡が配布物にありません。"
 }
 $deployedTsumeCount = @(Get-ChildItem -Path $deployTsumeDir -Filter "tsume_*ply_*.txt" -File).Count
 if ($deployedTsumeCount -ne $TSUME_PLIES.Count) {
     Stop-WithError "問題集の数が $($TSUME_PLIES.Count) ではありません: $deployedTsumeCount"
 }
-Write-Info "Hayanagi・定跡・問題集: OK（問題集 $deployedTsumeCount ファイル）"
+Write-Info "Shidare・定跡・問題集: OK（問題集 $deployedTsumeCount ファイル）"
 
 # platforms プラグインの確認
 if (-not (Test-Path (Join-Path $DEPLOY_DIR "platforms"))) {

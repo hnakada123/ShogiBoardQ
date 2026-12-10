@@ -47,7 +47,7 @@ if (-not $iscc) {
 }
 
 $deployPath = (Resolve-Path $DeployDir).Path
-foreach ($required in @("ShogiBoardQ.exe", "shogiboardq-cli.exe", "LICENSE", "Hayanagi\hayanagi.exe", "Hayanagi\book\hayanagi_book.db", "data\tsumeshogi")) {
+foreach ($required in @("ShogiBoardQ.exe", "shogiboardq-cli.exe", "LICENSE", "Shidare\shidare.exe", "Shidare\book\shidare_book.db", "data\tsumeshogi")) {
     if (-not (Test-Path (Join-Path $deployPath $required))) {
         throw "配布用ディレクトリに $required がありません: $deployPath"
     }

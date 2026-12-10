@@ -1,5 +1,5 @@
 /// @file builtinengines.cpp
-/// @brief アプリに内蔵している通常対局用 USI エンジン（Hayanagi）の検出と既定オプションの実装
+/// @brief アプリに内蔵している通常対局用 USI エンジン（Shidare）の検出と既定オプションの実装
 
 #include "builtinengines.h"
 
@@ -93,16 +93,16 @@ EngineOption makeCombo(const char* name, const char* defaultValue, const QString
 
 } // namespace
 
-QString hayanagiVersion()
+QString shidareVersion()
 {
-#ifdef SBQ_HAYANAGI_VERSION
-    return QStringLiteral(SBQ_HAYANAGI_VERSION);
+#ifdef SBQ_SHIDARE_VERSION
+    return QStringLiteral(SBQ_SHIDARE_VERSION);
 #else
     return {};
 #endif
 }
 
-QString hayanagiExecutablePathIn(const QString& executableDirectory)
+QString shidareExecutablePathIn(const QString& executableDirectory)
 {
     if (executableDirectory.isEmpty()) return {};
     const QDir base(executableDirectory);
@@ -110,18 +110,18 @@ QString hayanagiExecutablePathIn(const QString& executableDirectory)
     if (canonicalBase.isEmpty()) return {};
 #ifdef Q_OS_WIN
     const QStringList candidates{
-        base.filePath(QStringLiteral("Hayanagi/hayanagi.exe")),
+        base.filePath(QStringLiteral("Shidare/shidare.exe")),
     };
 #elif defined(Q_OS_MACOS)
-    // macOS .app バンドルは Contents/MacOS/hayanagi、開発ビルドは <exeDir>/Hayanagi/hayanagi に配置する
+    // macOS .app バンドルは Contents/MacOS/shidare、開発ビルドは <exeDir>/Shidare/shidare に配置する
     const QStringList candidates{
-        base.filePath(QStringLiteral("Hayanagi/hayanagi")),
-        base.filePath(QStringLiteral("hayanagi")),
+        base.filePath(QStringLiteral("Shidare/shidare")),
+        base.filePath(QStringLiteral("shidare")),
     };
 #else
-    // Linux / 開発ビルド / AppImage / パッケージは <exeDir>/Hayanagi/hayanagi に配置する
+    // Linux / 開発ビルド / AppImage / パッケージは <exeDir>/Shidare/shidare に配置する
     const QStringList candidates{
-        base.filePath(QStringLiteral("Hayanagi/hayanagi")),
+        base.filePath(QStringLiteral("Shidare/shidare")),
     };
 #endif
     for (const QString& candidate : candidates) {
@@ -130,58 +130,74 @@ QString hayanagiExecutablePathIn(const QString& executableDirectory)
     return {};
 }
 
-QString hayanagiExecutablePath()
+QString shidareExecutablePath()
 {
-    return hayanagiExecutablePathIn(ExecutableDirectory::path());
+    return shidareExecutablePathIn(ExecutableDirectory::path());
 }
 
-QString hayanagiDefaultBookDir(const QString& executablePath)
+QString shidareDefaultBookDir(const QString& executablePath)
 {
     if (!executablePath.isEmpty()) {
         const QDir exeDir(QFileInfo(executablePath).absolutePath());
-        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("book/hayanagi_book.db")))) {
+        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("book/shidare_book.db")))) {
             return QStringLiteral("book");
         }
-        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("../Resources/Hayanagi/book/hayanagi_book.db")))) {
-            return QStringLiteral("../Resources/Hayanagi/book");
+        if (QFileInfo::exists(exeDir.filePath(QStringLiteral("../Resources/Shidare/book/shidare_book.db")))) {
+            return QStringLiteral("../Resources/Shidare/book");
         }
     }
     return QStringLiteral("book");
 }
 
-std::optional<EngineEntry> hayanagiIn(const QString& executableDirectory)
+QString shidareDefaultEvalFile(const QString& executablePath)
 {
-    const QString path = hayanagiExecutablePathIn(executableDirectory);
+    if (!executablePath.isEmpty()) {
+        const QDir exeDir(QFileInfo(executablePath).absolutePath());
+        const QFileInfo direct(exeDir.filePath(QStringLiteral("eval/shidare.nnue")));
+        if (direct.exists() && direct.isFile()) {
+            return QStringLiteral("eval/shidare.nnue");
+        }
+        const QFileInfo macRes(exeDir.filePath(QStringLiteral("../Resources/Shidare/eval/shidare.nnue")));
+        if (macRes.exists() && macRes.isFile()) {
+            return QStringLiteral("../Resources/Shidare/eval/shidare.nnue");
+        }
+    }
+    return QStringLiteral("<empty>");
+}
+
+std::optional<EngineEntry> shidareIn(const QString& executableDirectory)
+{
+    const QString path = shidareExecutablePathIn(executableDirectory);
     if (path.isEmpty()) return std::nullopt;
     EngineEntry entry;
-    entry.name = QString::fromLatin1(kHayanagiName);
+    entry.name = QString::fromLatin1(kShidareName);
     entry.path = path;
-    entry.author = QString::fromLatin1(kHayanagiAuthor);
+    entry.author = QString::fromLatin1(kShidareAuthor);
     entry.builtin = true;
     return entry;
 }
 
-std::optional<EngineEntry> hayanagi()
+std::optional<EngineEntry> shidare()
 {
-    return hayanagiIn(ExecutableDirectory::path());
+    return shidareIn(ExecutableDirectory::path());
 }
 
 QList<EngineEntry> entries()
 {
     QList<EngineEntry> result;
-    if (const std::optional<EngineEntry> entry = hayanagi()) result.append(*entry);
+    if (const std::optional<EngineEntry> entry = shidare()) result.append(*entry);
     return result;
 }
 
 bool isBuiltinName(const QString& engineName)
 {
-    return engineName == QLatin1String(kHayanagiName);
+    return engineName == QLatin1String(kShidareName);
 }
 
 QString displayName(const QString& engineName)
 {
     if (!isBuiltinName(engineName)) return engineName;
-    const QString version = hayanagiVersion();
+    const QString version = shidareVersion();
     return version.isEmpty() ? engineName : QStringLiteral("%1 %2").arg(engineName, version);
 }
 
@@ -193,17 +209,34 @@ QString displayName(const EngineEntry& entry)
 QList<EngineOption> defaultOptions(const QString& engineName, const QString& executablePath)
 {
     if (!isBuiltinName(engineName)) return {};
-    const QString resolvedExe = executablePath.isEmpty() ? hayanagiExecutablePath() : executablePath;
-    const QString bookDir = hayanagiDefaultBookDir(resolvedExe);
-    // Hayanagi の usi 応答（Hayanagi/src/usi_engine.cpp）と完全一致させる（tst_builtin_engine で自動検証）
+    const QString resolvedExe = executablePath.isEmpty() ? shidareExecutablePath() : executablePath;
+    const QString bookDir = shidareDefaultBookDir(resolvedExe);
+    const QString evalFile = shidareDefaultEvalFile(resolvedExe);
+    // Shidare の usi 応答（Shidare/src/usi_engine.cpp）と完全一致させる（tst_builtin_engine で自動検証）
     return {
         makeCheck("USI_Ponder", false),
         makeSpin("MultiPV", "1", "1", "32"),
         makeCheck("USI_ShowCurrLine", false),
         makeCheck("USI_ShowRefutations", false),
         makeCheck("USI_LimitStrength", false),
+        makeCheck("UseMoveHints", false),
+        makeCheck("UseEndgameMateProbe", false),
+        makeCheck("UsePrecisionCorrection", false),
+        makeCheck("UseStateSpaceTime", true),
+        makeCheck("UseReplicaTempering", false),
+        makeCheck("UseEligibilityHistory", false),
+        makeCheck("UseFreeEnergyRoot", false),
+        makeCheck("UseRgPruning", false),
+        makeCheck("UsePercolationPruning", false),
+        makeCheck("UseTempoPruning", false),
+        makeCheck("UsePhaseGainSchedule", false),
+        makeCheck("UseReverseFutility", true),
+        makeCheck("UseNullMove", true),
+        makeCheck("UseQsearchPruning", true),
         makeSpin("USI_Strength", "1", "-15", "6"),
         makeCheck("USI_AnalyseMode", false),
+        makeString("EvalFile", evalFile),
+        makeString("EvalWeights", QStringLiteral("<empty>")),
         makeSpin("Threads", "1", "1", "128"),
         makeSpin("Hash", "16", "1", "65536"),
         makeSpin("USI_Hash", "16", "1", "65536"),
@@ -220,8 +253,9 @@ QList<EngineOption> defaultOptions(const QString& engineName, const QString& exe
         makeCheck("GenerateAllLegalMoves", true),
         makeCheck("USI_OwnBook", true),
         makeString("BookDir", bookDir),
-        makeCombo("BookFile", "hayanagi_book.db",
-                  {QStringLiteral("no_book"), QStringLiteral("hayanagi_book.db")}),
+        makeCombo("BookFile", "shidare_book.db",
+                  {QStringLiteral("no_book"), QStringLiteral("shidare_book.db")}),
+        makeCheck("UseLearnedTsumeOrder", false),
         makeCheck("TsumeMode", false),
     };
 }

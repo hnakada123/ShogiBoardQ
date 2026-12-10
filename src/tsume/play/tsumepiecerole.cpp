@@ -147,9 +147,9 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
         || solution.size() > kMaxSolutionPlies) {
         return false;
     }
-    const int sq = TsumePositionOps::toHayanagiSquare(square);
+    const int sq = TsumePositionOps::toShogiSquare(square);
     const int encoded = start.piece_at(sq);
-    const Piece piece = TsumePositionOps::fromHayanagiPiece(encoded);
+    const Piece piece = TsumePositionOps::fromShogiPiece(encoded);
     const Turn defender = start.side_to_move() == shogi::Color::Black ? Turn::White : Turn::Black;
     if (piece == Piece::None || piece == makePiece(defender, PieceKind::King)) return false;
 

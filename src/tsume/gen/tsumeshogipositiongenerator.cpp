@@ -27,7 +27,7 @@ PieceKind randomPieceKind()
 
 bool needsPromotion(PieceKind kind, int rank, bool isAttacker)
 {
-    return shogi::must_promote(TsumePositionOps::toHayanagiPieceKind(kind),
+    return shogi::must_promote(TsumePositionOps::toShogiPieceKind(kind),
                                isAttacker ? shogi::Color::Black : shogi::Color::White, rank);
 }
 
@@ -70,7 +70,7 @@ struct PositionBuilder {
 
     void addToAttackerHand(PieceKind kind)
     {
-        const shogi::PieceType pt = TsumePositionOps::toHayanagiPieceKind(kind);
+        const shogi::PieceType pt = TsumePositionOps::toShogiPieceKind(kind);
         pos.set_hand_count(shogi::Color::Black, pt, pos.hand_count(shogi::Color::Black, pt) + 1);
         usePiece(kind);
     }
@@ -82,7 +82,7 @@ struct PositionBuilder {
                 const PieceKind kind = static_cast<PieceKind>(index);
                 const int remaining = PieceRules::setCount(kind) - usedCounts[static_cast<std::size_t>(index)];
                 if (remaining > 0) {
-                    const shogi::PieceType pt = TsumePositionOps::toHayanagiPieceKind(kind);
+                    const shogi::PieceType pt = TsumePositionOps::toShogiPieceKind(kind);
                     pos.set_hand_count(shogi::Color::White, pt, remaining);
                 }
             }
@@ -156,7 +156,7 @@ QString TsumeshogiPositionGenerator::generateOnce() const
                 if (b.isOccupied(f, r)) continue;
 
                 // 段制約チェック → 成駒に変換 or 再配置
-                const shogi::PieceType basePt = TsumePositionOps::toHayanagiPieceKind(kind);
+                const shogi::PieceType basePt = TsumePositionOps::toShogiPieceKind(kind);
                 const bool canPromote = shogi::can_promote(basePt);
                 bool promote = false;
                 if (needsPromotion(kind, r, true)) {
@@ -217,7 +217,7 @@ QString TsumeshogiPositionGenerator::generateOnce() const
             if (f < 0 || f > 8 || r < 0 || r > 8) continue;
             if (b.isOccupied(f, r)) continue;
 
-            const shogi::PieceType basePt = TsumePositionOps::toHayanagiPieceKind(kind);
+            const shogi::PieceType basePt = TsumePositionOps::toShogiPieceKind(kind);
             bool promote = false;
             if (needsPromotion(kind, r, false)) {
                 if (shogi::can_promote(basePt)) {

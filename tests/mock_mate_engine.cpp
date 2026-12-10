@@ -1,5 +1,5 @@
 // 自動化・CLI・MCP の結合テスト用の最小 USI 詰将棋エンジン。
-// `go mate <ms>` に Hayanagi の詰み探索で答える。棋力の検証には使わない。
+// `go mate <ms>` に Shidare の詰み探索で答える。棋力の検証には使わない。
 #include "position.h"
 #include "tsume.h"
 
@@ -89,7 +89,7 @@ int main()
                 if (tokens.size() >= 3 && tokens[2] != "infinite") timeLimitMs = std::stoi(tokens[2]);
                 std::cout << solveMate(position, timeLimitMs) << std::endl;
             } else {
-                // 通常探索は持たない。解析の結合テストは Hayanagi 本体を使う
+                // 通常探索は持たない。解析の結合テストは Shidare 本体を使う
                 std::cout << "info depth 1 score cp 0 pv resign\nbestmove resign" << std::endl;
             }
         } else if (command == "quit") {

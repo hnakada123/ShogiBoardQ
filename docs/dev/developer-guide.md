@@ -360,7 +360,7 @@ set(SRC_APP
 # 層別の静的ライブラリ。各ターゲットは自分の層の include ディレクトリだけを PUBLIC にし、下の層へ一方向にリンクする
 qt_add_library(sbq_core STATIC ${SRC_COMMON} ${SRC_CORE} ${SRC_SERVICES} ${SRC_KIFU} ${SRC_ENGINE} ${SRC_GAME})
 qt_add_library(sbq_analysis STATIC ${SRC_ANALYSIS})           # → sbq_core
-qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})   # → sbq_core・hayanagi_tsume
+qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})   # → sbq_core・shidare_tsume
 qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})       # → sbq_tsume_solver・Qt6::Sql
 qt_add_library(sbq_tsume_gen STATIC ${SRC_TSUME_GEN})         # → sbq_tsume_solver
 # ほかに sbq_p2p_protocol・sbq_headless・sbq_network・sbq_style・sbq_widgets（models と widgets）・sbq_audio・sbq_board_render・sbq_views
@@ -397,7 +397,7 @@ ShogiBoardQ/
 ├── .clang-tidy             # 静的解析設定
 ├── .github/                # CI（workflows/）、Issue・PR のテンプレート
 ├── cmake/                  # CMake の補助ファイル
-├── Hayanagi/               # 詰将棋エンジン（git submodule。USI エンジンと、詰将棋対局の相手として組み込む）
+├── Shidare/                # USI エンジン兼詰将棋探索コア（git submodule。shidare 実行ファイルと shidare_tsume 静的ライブラリ）
 ├── src/                    # ソースコード（後述）
 ├── tests/                  # テストコード（tst_*.cpp と、外部エンジンの mock_*.cpp）
 │   ├── fixtures/           #   テスト用の棋譜など
@@ -574,13 +574,10 @@ src/
 │
 ├── tsume/                          # 詰将棋（GUI に依存しない）。common ← solver ← play、common ← solver ← gen の向きにだけ依存する（play と gen は互いに使わない）
 │   ├── common/                     #   詰将棋の共通制限値・設定（tsumegeneratorlimits.h・tsumeshogisettings.cpp/.h）
-│   ├── solver/                     #   探索と検証の共通の土台
-│   │   ├── tsumeproofnumbersearch.cpp/.h # 証明数探索（df-pn）。指定の手数以内に詰むか・詰まないかと、最短の手数・最初の手・詰みまでの手順を調べる
-│   │   ├── tsumeprooftable.cpp/.h, tsumeproofshared.h, tsumeparallelproofsearch.cpp/.h # 証明数探索の置換表・証明駒表と、並列の証明数探索
-│   │   ├── tsumedefensesearch.cpp/.h   # 詰将棋対局の内蔵の判定（反復深化の探索と証明数探索を同時に動かし、応手と手数を求める）
-│   │   ├── tsumesolutionsearch.cpp/.h  # 詰将棋の開始局面の内蔵の判定（同じ2つの探索で、最短の詰み手数と詰みまでの手順を求める。手数は限らない）
-│   │   ├── dualtsumesearchrunner.cpp/.h # 反復深化の探索と証明数探索を並べて走らせる共通の実行器
-│   │   ├── tsumesearchlimits.h         # 内蔵の詰み探索が調べる手数の上限（反復深化の探索は63手まで）
+│   ├── solver/                     #   探索と検証の共通の土台（探索コア本体は Shidare の shidare_tsume に集約）
+│   │   ├── tsumecomputescheduler.cpp/.h # 非同期タスクプール（QThreadPool）と Shidare 共有並列 df-pn プール管理
+│   │   ├── tsumedefensesearch.cpp/.h   # 詰将棋対局の内蔵の判定（Shidare の solve_tsume_defense の Qt 非同期ラッパ）
+│   │   ├── tsumesolutionsearch.cpp/.h  # 詰将棋の開始局面の内蔵の判定（Shidare の solve_tsume の Qt 非同期ラッパ）
 │   │   ├── tsumeevaluation.h           # 詰みの判定結果（詰み・不詰・不明と手数・読み筋）
 │   │   ├── tsumelocalsolver.cpp/.h     # 内蔵の詰み探索を使い回す候補の選別・読み筋の取り出し・余詰の検出（TsumeLocalSolver）
 │   │   ├── tsumemateengineclient.cpp/.h # 詰み探索エンジン1台との接続（MateOracle の起動・問い合わせ・期限切れの後のソフト復旧と再起動。内蔵の証明数探索でも答えられる）
@@ -9928,7 +9925,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | TsumeEditBoard | NS | tsume/gen | 詰将棋の候補局面を組み立てる盤（片玉の盤と攻方持駒）と、盤面の規則・利きの計算（`buildSfen()` など。乱数は使わない） | 第9章 |
 | TsumeFirstMoveCheck | C | tsume/gen | 成長中の候補局面の軽量初手余詰チェック（引き出し型: `nextQuery()`・`submit()`・`verdict()`） | 第9章 |
 | TsumeLineMetrics | NS | tsume/gen | 局面と詰み手順の評価（手順の特徴 `Metrics`・長手数ヒューリスティック評価 `scoreNode()`・系統キー・類似作キー算出） | 第9章 |
-| TsumeLocalSolver | C | tsume/solver | 内蔵の詰み探索（Hayanagi の `shogi::TsumeSearch`）を使い回す候補の選別・読み筋の取り出し・余詰の検出 | 第9章 |
+| TsumeLocalSolver | C | tsume/solver | 内蔵の詰み探索（Shidare の `shogi::TsumeSearch`・`shogi::TsumeDfpnSearch`）を使い回す候補の選別・読み筋の取り出し・余詰の検出 | 第9章 |
 | TsumeMateEngineClient | C | tsume/solver | 詰将棋エンジン1台との接続・問い合わせ・期限切れ後の復旧（`MateOracle` を持つ。対局・一覧の判定と逆算生成で共通） | 第7章, 第9章 |
 | TsumePositionEdits | NS | tsume/gen | いまある局面を変える候補の生成（複合盤面変異・標的型余詰リペア。純粋局面演算） | 第9章 |
 | TsumePositionPreview | C | views | 詰将棋問題一覧の小さな盤（盤と同じ配置 `BoardGeometry`・木肌・筋と段の文字） | 第11章 |

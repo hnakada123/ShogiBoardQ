@@ -3262,8 +3262,8 @@ private slots:
     {
         QFETCH(bool, humanIsBlack);
         QFETCH(bool, realAnalysis);
-        const QString realEngine = QStringLiteral(APP_BUILD "/Hayanagi/hayanagi");
-        if (realAnalysis && !QFileInfo::exists(realEngine)) QSKIP("Hayanagi is not built");
+        const QString realEngine = QStringLiteral(APP_BUILD "/Shidare/shidare");
+        if (realAnalysis && !QFileInfo::exists(realEngine)) QSKIP("Shidare is not built");
         armDialog(humanIsBlack ? "gameEngineWhite" : "gameEngineBlack");
         click("actionStartGame");
         QVERIFY(dialogHandled);
@@ -3432,8 +3432,8 @@ private slots:
     {
         QFETCH(bool, humanIsBlack);
         QFETCH(bool, realAnalysis);
-        const QString realEngine = QStringLiteral(APP_BUILD "/Hayanagi/hayanagi");
-        if (realAnalysis && !QFileInfo::exists(realEngine)) QSKIP("Hayanagi is not built");
+        const QString realEngine = QStringLiteral(APP_BUILD "/Shidare/shidare");
+        if (realAnalysis && !QFileInfo::exists(realEngine)) QSKIP("Shidare is not built");
         armDialog(humanIsBlack ? "gameEngineWhite" : "gameEngineBlack");
         click("actionStartGame");
         auto* recordView = record()->kifuView();
@@ -3793,8 +3793,8 @@ private slots:
 
     void engineAnalysisRecord()
     {
-        const QString engine = QStringLiteral(APP_BUILD "/Hayanagi/hayanagi");
-        if (!QFileInfo::exists(engine)) QSKIP("Hayanagi is not built");
+        const QString engine = QStringLiteral(APP_BUILD "/Shidare/shidare");
+        if (!QFileInfo::exists(engine)) QSKIP("Shidare is not built");
         auto& settings = SettingsCommon::openSettings();
         settings.beginWriteArray("Engines");
         settings.setArrayIndex(0);

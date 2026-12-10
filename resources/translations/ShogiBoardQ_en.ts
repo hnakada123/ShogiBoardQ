@@ -4669,101 +4669,101 @@ Cause: %2</translation>
 <context>
     <name>DockLayoutManager</name>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="52"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="76"/>
         <source>ドックレイアウトを保存</source>
         <translation>Save Dock Layout</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="53"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="77"/>
         <source>レイアウト名:</source>
         <translation>Layout name:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="68"/>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="108"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="92"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="132"/>
         <source>確認</source>
         <translation>Confirm</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="69"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="93"/>
         <source>「%1」は既に存在します。上書きしますか？</source>
         <translation>&quot;%1&quot; already exists. Overwrite?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="70"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="94"/>
         <source>上書きする</source>
         <translation>Overwrite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="82"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="106"/>
         <source>保存完了</source>
         <translation>Save Complete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="83"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="107"/>
         <source>レイアウト「%1」を保存しました。</source>
         <translation>Layout &quot;%1&quot; has been saved.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="92"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="116"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="93"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="117"/>
         <source>レイアウト「%1」が見つかりません。</source>
         <translation>Layout &quot;%1&quot; not found.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="109"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="133"/>
         <source>レイアウト「%1」を削除しますか？</source>
         <translation>Delete layout &quot;%1&quot;?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="109"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="133"/>
         <source>削除する</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="121"/>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="131"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="145"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="155"/>
         <source>設定完了</source>
         <translation>Settings Complete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="122"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="146"/>
         <source>レイアウト「%1」を起動時のレイアウトに設定しました。</source>
         <translation>Layout &quot;%1&quot; has been set as startup layout.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="132"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="156"/>
         <source>起動時のレイアウト設定をクリアしました。
 次回起動時はデフォルトレイアウトが使用されます。</source>
         <translation>Startup layout setting has been cleared.
 The default layout will be used on next startup.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="162"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="186"/>
         <source>（保存済みレイアウトなし）</source>
         <translation>(No saved layouts)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="176"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="200"/>
         <source>復元</source>
         <translation>Restore</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="181"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="205"/>
         <source>起動時のレイアウトに設定</source>
         <translation>Set as Startup Layout</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="188"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="212"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="196"/>
+        <location filename="../../src/ui/docks/docklayoutmanager.cpp" line="220"/>
         <source>起動時のレイアウトをクリア</source>
         <translation>Clear Startup Layout</translation>
     </message>
@@ -4771,67 +4771,67 @@ The default layout will be used on next startup.</translation>
 <context>
     <name>DockRegistry</name>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="48"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="256"/>
         <source>棋譜</source>
         <translation>Game Record</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="50"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="258"/>
         <source>対局情報</source>
         <translation>Game Info</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="52"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="260"/>
         <source>思考</source>
         <translation>Thinking</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="54"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="262"/>
         <source>検討</source>
         <translation>Consideration</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="56"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="264"/>
         <source>USI通信ログ</source>
         <translation>USI Log</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="58"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="266"/>
         <source>CSA通信ログ</source>
         <translation>CSA Log</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="60"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="268"/>
         <source>棋譜コメント</source>
         <translation>Comments</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="62"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="270"/>
         <source>分岐ツリー</source>
         <translation>Branch Tree</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="64"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="272"/>
         <source>評価値グラフ</source>
         <translation>Evaluation Graph</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="66"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="274"/>
         <source>メニュー</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="69"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="277"/>
         <source>定跡</source>
         <translation>Joseki</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="72"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="280"/>
         <source>定跡ツリー</source>
         <translation>Joseki Tree</translation>
     </message>
     <message>
-        <location filename="../../src/ui/docks/dockregistry.cpp" line="75"/>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="283"/>
         <source>棋譜解析</source>
         <translation>Game Analysis</translation>
     </message>
@@ -5153,342 +5153,427 @@ Discard changes and move?</translation>
 <context>
     <name>EngineOptionDescriptions</name>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="92"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="93"/>
         <source>基本設定</source>
         <translation>General</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="94"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="95"/>
         <source>思考設定</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="96"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="97"/>
         <source>時間制御</source>
         <translation>Time control</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="98"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="99"/>
         <source>定跡設定</source>
         <translation>Opening book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="100"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="101"/>
         <source>対局ルール</source>
         <translation>Game rules</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="103"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="104"/>
         <source>その他</source>
         <translation>Other</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="127"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="263"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="307"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="128"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="264"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="308"/>
         <source>探索に使用するスレッド数</source>
         <translation>Number of search threads</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="130"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="308"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="131"/>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="309"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="310"/>
         <source>置換表サイズ(MB)</source>
         <translation>Transposition table size (MB)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="133"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="310"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="134"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="311"/>
         <source>出力する候補手の数</source>
         <translation>Number of candidate moves to report</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="136"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="137"/>
         <source>評価関数フォルダのパス</source>
         <translation>Path to the evaluation folder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="141"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="311"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="142"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="312"/>
         <source>相手の手番中の先読み</source>
         <translation>Think during the opponent&apos;s turn</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="144"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="145"/>
         <source>Ponder時の確率的な応手予測</source>
         <translation>Probabilistic response prediction while pondering</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="149"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="150"/>
         <source>探索の最大深さ(0で無制限)</source>
         <translation>Maximum search depth (0 for unlimited)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="152"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="153"/>
         <source>探索ノード数の上限(0で無制限)</source>
         <translation>Maximum search nodes (0 for unlimited)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="157"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="158"/>
         <source>検討モードの有効化</source>
         <translation>Enable analysis mode</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="160"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="161"/>
         <source>fail-low/fail-high時の読み筋出力</source>
         <translation>Report PV on fail-low/fail-high</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="165"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="320"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="166"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="325"/>
         <source>通信遅延補正(ミリ秒)</source>
         <translation>Communication delay allowance (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="168"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="321"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="169"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="326"/>
         <source>秒読み時の最大遅延補正(ミリ秒)</source>
         <translation>Maximum delay allowance in byoyomi (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="171"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="287"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="319"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="172"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="288"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="324"/>
         <source>最小思考時間(ミリ秒)</source>
         <translation>Minimum thinking time (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="174"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="322"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="175"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="327"/>
         <source>序盤の時間配分調整(100が標準)</source>
         <translation>Opening time allocation (100 is standard)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="177"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="178"/>
         <source>消費時間の秒単位切り上げ</source>
         <translation>Round elapsed time up to whole seconds</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="182"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="323"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="183"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="328"/>
         <source>エンジン内蔵定跡の使用</source>
         <translation>Use the engine&apos;s built-in opening book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="185"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="325"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="186"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="330"/>
         <source>使用する定跡ファイル</source>
         <translation>Opening book file</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="188"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="324"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="189"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="329"/>
         <source>定跡フォルダのパス</source>
         <translation>Path to the opening book folder</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="191"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="192"/>
         <source>定跡を使用する手数の上限</source>
         <translation>Maximum ply for book use</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="194"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="195"/>
         <source>定跡を無視する確率(%)</source>
         <translation>Probability of ignoring the book (%)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="197"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="198"/>
         <source>定跡の部分読み込み</source>
         <translation>Load the opening book partially</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="200"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="201"/>
         <source>最善手に近い定跡手のみの選択</source>
         <translation>Select only book moves close to the best move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="203"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="204"/>
         <source>定跡の評価値差の許容範囲</source>
         <translation>Allowed evaluation difference for book moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="206"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="207"/>
         <source>先手番での定跡採用の評価値下限</source>
         <translation>Minimum book evaluation for Black</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="209"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="210"/>
         <source>後手番での定跡採用の評価値下限</source>
         <translation>Minimum book evaluation for White</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="212"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="213"/>
         <source>定跡として採用する最小探索深さ（0で深さを問わない）</source>
         <translation>Minimum search depth for book moves (0 accepts any depth)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="215"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="216"/>
         <source>定跡選択時の出現頻度考慮</source>
         <translation>Consider frequency when selecting book moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="218"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="219"/>
         <source>定跡の読み筋出力手数</source>
         <translation>Number of book PV moves to report</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="221"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="222"/>
         <source>定跡の局面の手数を無視（手数違いの同じ局面にも定跡を使う）</source>
         <translation>Ignore the move number of book positions (use the book for the same position at any move number)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="224"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="225"/>
         <source>後手定跡の先手定跡からの反転生成</source>
         <translation>Generate White&apos;s book by reversing Black&apos;s book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="229"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="326"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="230"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="331"/>
         <source>入玉時の勝敗判定ルール</source>
         <translation>Entering king rule</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="232"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="327"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="233"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="332"/>
         <source>引き分けとなる手数(0で無効)</source>
         <translation>Move limit for a draw (0 to disable)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="235"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="328"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="236"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="333"/>
         <source>投了する評価値</source>
         <translation>Resignation evaluation threshold</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="238"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="239"/>
         <source>先手番での引き分けの評価値</source>
         <translation>Draw evaluation for Black</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="241"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="242"/>
         <source>後手番での引き分けの評価値</source>
         <translation>Draw evaluation for White</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="246"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="247"/>
         <source>NUMAメモリ割り当てポリシー</source>
         <translation>NUMA memory allocation policy</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="249"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="250"/>
         <source>デバッグログの出力先ファイル</source>
         <translation>Debug log file</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="252"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="253"/>
         <source>読み筋の出力間隔(ミリ秒)</source>
         <translation>PV output interval (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="255"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="317"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="256"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="320"/>
         <source>すべての合法手の生成</source>
         <translation>Generate all legal moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="258"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="259"/>
         <source>評価関数のスケーリング係数</source>
         <translation>Evaluation scaling factor</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="266"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="267"/>
         <source>候補手の数</source>
         <translation>Candidate moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="269"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="270"/>
         <source>読みの深さ（強さのレベル調節用）</source>
         <translation>Search depth (playing strength)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="272"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="273"/>
         <source>定跡の使用</source>
         <translation>Use opening book</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="275"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="276"/>
         <source>定跡ファイル(戦型選択用)</source>
         <translation>Opening book file (opening selection)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="278"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="279"/>
         <source>定跡使用の手数上限</source>
         <translation>Maximum ply for book use</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="281"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="282"/>
         <source>低勝率の定跡手の除外</source>
         <translation>Exclude book moves with low win rates</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="284"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="285"/>
         <source>低出現頻度の定跡手の除外</source>
         <translation>Exclude infrequent book moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="290"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="291"/>
         <source>秒読み時の余裕(ミリ秒)</source>
         <translation>Byoyomi time margin (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="293"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="294"/>
         <source>切れ負けルール時の余裕(秒)</source>
         <translation>Sudden death time margin (seconds)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="296"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="297"/>
         <source>フィッシャールール時の余裕(ミリ秒)</source>
         <translation>Fischer time margin (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="299"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="300"/>
         <source>技巧が投了する評価値</source>
         <translation>Gikou resignation evaluation threshold</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="302"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="303"/>
         <source>千日手の評価値</source>
         <translation>Repetition evaluation</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="312"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="313"/>
         <source>強さ制限の有効化</source>
         <translation>Enable strength limit</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="313"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="314"/>
         <source>強さレベル（-15〜6。大きいほど強い）</source>
         <translation>Strength level (-15 to 6; higher is stronger)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="314"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="315"/>
         <source>検討・解析モードの有効化</source>
         <translation>Enable analysis mode</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="315"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="316"/>
         <source>現在探索中の読み筋の出力</source>
         <translation>Output current search line</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="316"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="317"/>
         <source>反証手の出力</source>
         <translation>Output refutations</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="318"/>
+        <source>NNUE評価関数ファイルのパス（&lt;empty&gt;で手作り評価を使用）</source>
+        <translation>Path to NNUE evaluation file (&lt;empty&gt; uses handcrafted evaluation)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="319"/>
+        <source>手作り評価関数(HCE)の重み係数ファイル</source>
+        <translation>Weight file for handcrafted evaluation (HCE)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="321"/>
+        <source>詰み探索(df-pn)で学習済みの王手順序を使用</source>
+        <translation>Use learned check move ordering in df-pn mate search</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="322"/>
         <source>詰将棋モードの有効化</source>
         <translation>Enable tsume-shogi mode</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="323"/>
+        <source>状態空間フィルタによる適応的時間管理</source>
+        <translation>Adaptive time management using state-space filtering</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="334"/>
+        <source>浅い非PVノードのReverse Futility枝刈り（標準は有効）</source>
+        <translation>Reverse futility pruning at shallow non-PV nodes (enabled by default)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="335"/>
+        <source>Null Move枝刈りの有効化（標準は有効）</source>
+        <translation>Enable null-move pruning (enabled by default)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="336"/>
+        <source>静止探索でのSEE/delta枝刈り（標準は有効）</source>
+        <translation>SEE/delta pruning in quiescence search (enabled by default)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="337"/>
+        <source>置換表ミス時の手ヒント表によるオーダリング補完（実験用）</source>
+        <translation>Supplement move ordering with hint table on TT miss (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="338"/>
+        <source>終盤有利局面での短手数df-pn詰み延長（実験用）</source>
+        <translation>Short df-pn mate probe in favorable endgames (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="339"/>
+        <source>評価補正表のSNR信頼度重み付け（実験用）</source>
+        <translation>SNR confidence weighting for evaluation correction tables (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="340"/>
+        <source>並列探索時の多温度帯レプリカ探索（実験用）</source>
+        <translation>Multi-temperature replica search in parallel search (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="341"/>
+        <source>評価改善を導いた布石手への履歴遡及加点（実験用）</source>
+        <translation>Retroactive history bonus for quiet setup moves (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="342"/>
+        <source>ルート接戦手での自由エネルギー再選択（実験用）</source>
+        <translation>Free-energy root move reselection among close candidates (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="343"/>
+        <source>RGヘッド付きNNUEモデル用の適応枝刈り（実験用）</source>
+        <translation>Adaptive pruning for NNUE models with an RG head (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="344"/>
+        <source>玉囲い浸透度に基づく枝刈り保護（実験用）</source>
+        <translation>Pruning protection based on king-castle percolation (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="345"/>
+        <source>手番価値(テンポ)に基づく枝刈り調整（実験用）</source>
+        <translation>Pruning adjustment based on side-to-move tempo value (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="346"/>
+        <source>局面進行度に応じた枝刈り強度スケジュール（実験用）</source>
+        <translation>Phase-dependent pruning intensity schedule (experimental)</translation>
     </message>
 </context>
 <context>
@@ -9465,47 +9550,47 @@ YaneuraOu ponders on this move.</translation>
 <context>
     <name>JosekiTreeView</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="239"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="253"/>
         <source>起点局面（%1手目）</source>
         <translation>Root Position (Move %1)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="243"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="257"/>
         <source>%1手目 %2</source>
         <translation>Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="245"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="259"/>
         <source>予想応手: %1</source>
         <translation>Response: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="250"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="264"/>
         <source>評価値: %1 / 深さ: %2</source>
         <translation>Score: %1 / Depth: %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="255"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="269"/>
         <source>出現頻度: %1</source>
         <translation>Frequency: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="270"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="284"/>
         <source>⇄ 合流: %1手目 %2 の局面と同一</source>
         <translation>⇄ Transposition: same position as Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="273"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="287"/>
         <source>起点局面</source>
         <translation>Root Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="277"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="291"/>
         <source>↻ 先祖の同一局面へ循環するため展開停止</source>
         <translation>↻ Cycle detected (returns to ancestor position); expansion stopped</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="279"/>
+        <location filename="../../src/widgets/panels/josekitreenodeitem.cpp" line="293"/>
         <source>▸ ダブルクリックでここからさらに展開</source>
         <translation>▸ Double-click to expand further from here</translation>
     </message>
@@ -9516,54 +9601,54 @@ YaneuraOu ponders on this move.</translation>
     </message>
     <message>
         <location filename="../../src/widgets/panels/josekitreeview.cpp" line="200"/>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="264"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="265"/>
         <source>開始局面</source>
         <translation>Starting Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="294"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="295"/>
         <source>…他 %1 手</source>
         <translation>…%1 more</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="295"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="296"/>
         <source>絞り込みで省略された定跡手が %1 手あります。
 クリックするとすべて表示します。</source>
         <translation>%1 joseki moves were omitted by filters.
 Click to show all.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="323"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="324"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="688"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="689"/>
         <source>この変化を展開する</source>
         <translation>Expand this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="688"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="689"/>
         <source>この変化を折りたたむ</source>
         <translation>Collapse this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="691"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="692"/>
         <source>折りたたんだ変化をすべて展開</source>
         <translation>Expand all collapsed variations</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="693"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="694"/>
         <source>変化を詰めて表示する</source>
         <translation>Compact layout</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="697"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="698"/>
         <source>出現比率を枝の太さに反映</source>
         <translation>Scale edge width by move share</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="701"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="702"/>
         <source>評価値の色バーを表示</source>
         <translation>Show score color bar</translation>
     </message>
@@ -9583,303 +9668,303 @@ Click to show all.</translation>
 <context>
     <name>JosekiTreeWindow</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="104"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="118"/>
         <source>構築中...</source>
         <translation>Building...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="136"/>
         <source>最初に戻る（定跡ツリー内）</source>
         <translation>Go to Start (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="123"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="137"/>
         <source>10手戻る（定跡ツリー内）</source>
         <translation>Go Back 10 Moves (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="124"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="138"/>
         <source>1手戻る（定跡ツリー内）</source>
         <translation>Go Back 1 Move (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="125"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="139"/>
         <source>1手進む（定跡ツリー内）</source>
         <translation>Go Forward 1 Move (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="126"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="140"/>
         <source>10手進む（定跡ツリー内）</source>
         <translation>Go Forward 10 Moves (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="127"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="141"/>
         <source>最後に進む（定跡ツリー内）</source>
         <translation>Go to End (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="134"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="148"/>
         <source>◀ 分岐</source>
         <translation>◀ Branch</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="136"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="150"/>
         <source>前の分岐点へ戻る（無ければ最初に戻る・定跡ツリー内）</source>
         <translation>Go back to previous branch point (or start if none, in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="139"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="153"/>
         <source>分岐 ▶</source>
         <translation>Branch ▶</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="141"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="155"/>
         <source>次の分岐点まで進む（無ければ最後まで進む・定跡ツリー内）</source>
         <translation>Go forward to next branch point (or end if none, in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="159"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="173"/>
         <source>手数:</source>
         <translation>Ply:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="166"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="180"/>
         <source>移動したい手数を入力して Enter でその手数の局面へ移動します（定跡ツリー内）</source>
         <translation>Enter a target ply and press Enter to jump to that position (in Joseki Tree)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="198"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="212"/>
         <source>現在局面から</source>
         <translation>From current position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="199"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="213"/>
         <source>開始局面から</source>
         <translation>From starting position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="200"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="214"/>
         <source>定跡ツリーの起点にする局面を選びます</source>
         <translation>Choose the root position for the joseki tree</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="203"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="429"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="443"/>
         <source>起点固定</source>
         <translation>Pin Root</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="203"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="432"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="446"/>
         <source>現在の起点局面を固定し、棋譜を動かしても起点を変えない</source>
         <translation>Pin the current root position so navigating the record does not move it</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="221"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="235"/>
         <source>起点局面から何手先まで自動で展開するか</source>
         <translation>How many plies ahead to auto-expand from the root position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="236"/>
         <source>深さ:</source>
         <translation>Depth:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="227"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="241"/>
         <source>1つの局面から展開する定跡手の最大数</source>
         <translation>Maximum joseki moves to expand per position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="228"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="242"/>
         <source>分岐:</source>
         <translation>Moves:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="236"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="250"/>
         <source>出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）</source>
         <translation>Omit moves whose share is below this percentage (ignored when frequencies are absent)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="237"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
         <source>比率:</source>
         <translation>Min share:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="242"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
         <source>なし</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="244"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="258"/>
         <source>出現頻度がこの値未満の手を省略します（0で制限なし）</source>
         <translation>Omit moves with frequency below this value (0 for no limit)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="245"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="259"/>
         <source>頻度:</source>
         <translation>Freq:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="265"/>
         <source>同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）</source>
         <translation>Maximum number of nodes shown at once (safety limit for large joseki books)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="252"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="266"/>
         <source>上限:</source>
         <translation>Limit:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="270"/>
         <source>ファイル順</source>
         <translation>Book order</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="257"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="271"/>
         <source>出現頻度順</source>
         <translation>By frequency</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="258"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="272"/>
         <source>評価値順</source>
         <translation>By score</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="259"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="273"/>
         <source>各局面の定跡手の優先順</source>
         <translation>Ordering of joseki moves at each position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="260"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="274"/>
         <source>順:</source>
         <translation>Order:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="274"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="288"/>
         <source>1行（コンパクト）</source>
         <translation>1 line (compact)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="275"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="289"/>
         <source>比率・評価値</source>
         <translation>Share &amp; Score</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="276"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="290"/>
         <source>評価値・深さ</source>
         <translation>Score &amp; Depth</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="277"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="291"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="278"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="292"/>
         <source>各ノードの2行目に表示する情報</source>
         <translation>Information shown on the second line of each node</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="279"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="293"/>
         <source>表示:</source>
         <translation>Detail:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="283"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="297"/>
         <source>指し手・コメント検索</source>
         <translation>Search moves / comments</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="298"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="312"/>
         <source>盤面</source>
         <translation>Board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="298"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="312"/>
         <source>選択中ノードのミニ盤面プレビューを表示/非表示</source>
         <translation>Show or hide the mini board preview for the selected node</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="303"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="317"/>
         <source>展開リセット</source>
         <translation>Reset Expansion</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="303"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="317"/>
         <source>個別に追加展開・全表示した枝を初期状態に戻す</source>
         <translation>Reset individually expanded branches and shown-all nodes</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="307"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="321"/>
         <source>元に戻す</source>
         <translation>Undo</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="307"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="523"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="321"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="534"/>
         <source>直前の定跡の変更を元に戻す</source>
         <translation>Undo the last opening book change</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="335"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="349"/>
         <source>局面プレビュー</source>
         <translation>Position Preview</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="339"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="353"/>
         <source>反転</source>
         <translation>Flip</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="339"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="353"/>
         <source>プレビュー盤面を回転する</source>
         <translation>Flip the preview board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="344"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="552"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="358"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="563"/>
         <source>この局面へ移動</source>
         <translation>Go to Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="344"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="358"/>
         <source>選択中の局面へ移動する</source>
         <translation>Jump to the selected position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="429"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="443"/>
         <source>固定中</source>
         <translation>Pinned</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="431"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="445"/>
         <source>固定中の起点: %1（クリックで解除）</source>
         <translation>Pinned root: %1 (click to unpin)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="508"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="512"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="519"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="523"/>
         <source>/ %1手目</source>
         <translation>/ %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="508"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="519"/>
         <source>/ —</source>
         <translation>/ —</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="510"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="521"/>
         <source>/ %1+手目</source>
         <translation>/ %1+</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="524"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="535"/>
         <source>元に戻す: %1</source>
         <translation>Undo: %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="542"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="624"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="553"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="635"/>
         <source>%1件</source>
         <translation>%1</translation>
     </message>
@@ -10953,8 +11038,8 @@ Do you want to save them?</translation>
         <translation>Register board moves</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="179"/>
         <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="184"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="189"/>
         <source>定跡を棋譜に展開</source>
         <translation>Expand the Book into the Game Record</translation>
     </message>
@@ -10963,47 +11048,47 @@ Do you want to save them?</translation>
         <translation type="vanished">The book cannot be expanded into the game record during a game.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="173"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="178"/>
         <source>棋譜に %1 手を足しました。</source>
         <translation>Added %1 moves to the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="174"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="179"/>
         <source>足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。</source>
         <translation>There were no book moves to add (moves already in the game record are not added).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="176"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="181"/>
         <source>別の手順で同じ局面に着いたため %1 か所で止めました。</source>
         <translation>Stopped at %1 places where another line reached the same position.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="178"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="183"/>
         <source>手の数が上限（%1 手）に達したため、途中で止めました。</source>
         <translation>Stopped partway because the number of moves reached the limit (%1).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="185"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="190"/>
         <source>対局中・棋譜解析中・局面編集中は棋譜に展開できません。</source>
         <translation>The book cannot be expanded into the game record during a game, game analysis or position editing.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="205"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="210"/>
         <source>情報</source>
         <translation>Information</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="206"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="211"/>
         <source>定跡手は、対局中の自分の手番か、対局していないときに指せます。</source>
         <translation>Book moves can be played on your turn during a game, or when no game is in progress.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="223"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="228"/>
         <source>着手エラー</source>
         <translation>Move Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="224"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="229"/>
         <source>定跡手「%1」を指すことができませんでした。
 
 この定跡手は現在の局面では合法手ではない可能性があります。
@@ -21717,9 +21802,13 @@ Last solved: %2</translation>
         <translation>The selected engine checks for mate and decides the defender&apos;s replies (the defender uses this engine to check how long mate takes after each reply, and picks the one that holds out longest). Reference line lengths are shown separately from verified mate lengths.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="116"/>
         <source>詰み判定と玉方の応手は内蔵の判定です（Hayanagiの反復深化の探索と、ShogiBoardQの証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
-        <translation>The built-in solver checks for mate and decides the defender&apos;s replies (it runs Hayanagi&apos;s iterative deepening search and ShogiBoardQ&apos;s proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
+        <translation type="vanished">The built-in solver checks for mate and decides the defender&apos;s replies (it runs Hayanagi&apos;s iterative deepening search and ShogiBoardQ&apos;s proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="116"/>
+        <source>詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
+        <translation>The built-in solver checks for mate and decides the defender&apos;s replies (it runs Shidare&apos;s iterative deepening search and proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="257"/>
@@ -23325,12 +23414,12 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Alternative check:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="575"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="580"/>
         <source>開始</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="579"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="584"/>
         <source>停止</source>
         <translation>Stop</translation>
     </message>
@@ -23343,7 +23432,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Elapsed: 00:00:00</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="610"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="615"/>
         <source>結果一覧</source>
         <translation>Results</translation>
     </message>
@@ -23368,52 +23457,52 @@ This cannot be undone. Reset history?</translation>
         <translation>Board</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="577"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="582"/>
         <source>現在の結果をクリアして、新しく生成を開始します。</source>
         <translation>Clear the current results and start a new generation run.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="581"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="586"/>
         <source>生成を停止します。採択済みの局面は保存・コピーできます。</source>
         <translation>Stop generation. Accepted positions can still be saved or copied.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="594"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="599"/>
         <source>生成上限に対する採択局面数</source>
         <translation>Accepted positions out of the generation limit</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="618"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="623"/>
         <source>生成した詰将棋局面</source>
         <translation>Generated tsume-shogi positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="643"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="648"/>
         <source>手順も出力</source>
         <translation>Include moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="645"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="650"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
         <translation>When saving or copying, append the mate sequence in USI format (moves ...) after the SFEN</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="650"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="655"/>
         <source>選択した局面をコピー（Ctrl+C）。Ctrl・Shift キーで複数選択できます。</source>
         <translation>Copy selected positions (Ctrl+C). Use Ctrl or Shift to select multiple rows.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="660"/>
         <source>ファイル保存</source>
         <translation>Save to File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="648"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="653"/>
         <source>選択コピー</source>
         <translation>Copy Selected</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="652"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="657"/>
         <source>全コピー</source>
         <translation>Copy All</translation>
     </message>
@@ -23426,7 +23515,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="672"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="677"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
@@ -23559,7 +23648,7 @@ Accepted positions will appear here as they are found.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="441"/>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="635"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="640"/>
         <source>生成した局面がここに表示されます。
 設定を確認して「開始」を押してください。</source>
         <translation>Generated positions will appear here.
@@ -23612,7 +23701,7 @@ Check the settings and press Start.</translation>
         <translation>Excluded by verification: %1 positions (%2 inconclusive)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="501"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="506"/>
         <source>状態: %1</source>
         <translation>Status: %1</translation>
     </message>

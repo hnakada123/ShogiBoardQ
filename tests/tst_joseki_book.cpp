@@ -2796,8 +2796,8 @@ void TestJosekiBook::db_onTheFlyMatchesInMemoryAndHandlesMultiPlyAndUnsorted()
     QVERIFY(!fallbackRes.isReadOnly());
     QVERIFY(fallbackRes.book.contains(sHirate + QStringLiteral(" 1")));
 
-    // 3. 実データ（Hayanagi/book/hayanagi_book.db、4,710 局面）が存在すれば全件オンザフライ vs インメモリ完全一致照合
-    const QString realBookPath = QStringLiteral(SOURCE_DIR "/Hayanagi/book/hayanagi_book.db");
+    // 3. 実データ（Shidare/book/shidare_book.db、3,711 局面）が存在すれば全件オンザフライ vs インメモリ完全一致照合
+    const QString realBookPath = QStringLiteral(SOURCE_DIR "/Shidare/book/shidare_book.db");
     if (QFileInfo::exists(realBookPath)) {
         const JosekiLoadResult realMem = YaneuraouBookCodec::load(realBookPath);
         QVERIFY2(realMem.success, qPrintable(realMem.errorMessage));
@@ -2818,7 +2818,7 @@ void TestJosekiBook::db_onTheFlyMatchesInMemoryAndHandlesMultiPlyAndUnsorted()
             QCOMPARE(realOtf.readOnlySource->leadingMove(sfen), realMem.book.leadingMove(sfen));
             ++verifiedCount;
         }
-        QVERIFY(verifiedCount >= 4000);
+        QVERIFY(verifiedCount >= 3000);
     }
 }
 

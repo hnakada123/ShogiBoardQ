@@ -11,8 +11,8 @@ QHash<QString, QString> EngineOptionDescriptions::s_yaneuraouDescriptions;
 QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_yaneuraouCategories;
 QHash<QString, QString> EngineOptionDescriptions::s_gikouDescriptions;
 QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_gikouCategories;
-QHash<QString, QString> EngineOptionDescriptions::s_hayanagiDescriptions;
-QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_hayanagiCategories;
+QHash<QString, QString> EngineOptionDescriptions::s_shidareDescriptions;
+QHash<QString, EngineOptionCategory> EngineOptionDescriptions::s_shidareCategories;
 bool EngineOptionDescriptions::s_initialized = false;
 
 // ============================================================
@@ -32,9 +32,10 @@ bool EngineOptionDescriptions::isGikouEngine(const QString& engineName)
            engineName.contains(QStringLiteral("技巧"), Qt::CaseInsensitive);
 }
 
-bool EngineOptionDescriptions::isHayanagiEngine(const QString& engineName)
+bool EngineOptionDescriptions::isShidareEngine(const QString& engineName)
 {
-    return engineName.contains(QStringLiteral("Hayanagi"), Qt::CaseInsensitive);
+    return engineName.contains(QStringLiteral("Shidare"), Qt::CaseInsensitive) ||
+           engineName.contains(QStringLiteral("Hayanagi"), Qt::CaseInsensitive);
 }
 
 // ============================================================
@@ -56,8 +57,8 @@ QString EngineOptionDescriptions::description(const QString& engineName, const Q
         return s_gikouDescriptions.value(optionName, QString());
     }
 
-    if (isHayanagiEngine(engineName)) {
-        return s_hayanagiDescriptions.value(optionName, QString());
+    if (isShidareEngine(engineName)) {
+        return s_shidareDescriptions.value(optionName, QString());
     }
 
     return QString();
@@ -78,8 +79,8 @@ EngineOptionCategory EngineOptionDescriptions::category(const QString& engineNam
         return s_gikouCategories.value(optionName, EngineOptionCategory::Other);
     }
 
-    if (isHayanagiEngine(engineName)) {
-        return s_hayanagiCategories.value(optionName, EngineOptionCategory::Other);
+    if (isShidareEngine(engineName)) {
+        return s_shidareCategories.value(optionName, EngineOptionCategory::Other);
     }
 
     return EngineOptionCategory::Other;
@@ -302,30 +303,47 @@ void EngineOptionDescriptions::initializeDescriptions()
     s_gikouDescriptions["DrawScore"] = tr(
         "千日手の評価値");
 
-    // --- Hayanagi ---
+    // --- Shidare（旧 Hayanagi 系を含む） ---
 
-    s_hayanagiDescriptions["Threads"] = tr("探索に使用するスレッド数");
-    s_hayanagiDescriptions["USI_Hash"] = tr("置換表サイズ(MB)");
-    s_hayanagiDescriptions["Hash"] = tr("置換表サイズ(MB)");
-    s_hayanagiDescriptions["MultiPV"] = tr("出力する候補手の数");
-    s_hayanagiDescriptions["USI_Ponder"] = tr("相手の手番中の先読み");
-    s_hayanagiDescriptions["USI_LimitStrength"] = tr("強さ制限の有効化");
-    s_hayanagiDescriptions["USI_Strength"] = tr("強さレベル（-15〜6。大きいほど強い）");
-    s_hayanagiDescriptions["USI_AnalyseMode"] = tr("検討・解析モードの有効化");
-    s_hayanagiDescriptions["USI_ShowCurrLine"] = tr("現在探索中の読み筋の出力");
-    s_hayanagiDescriptions["USI_ShowRefutations"] = tr("反証手の出力");
-    s_hayanagiDescriptions["GenerateAllLegalMoves"] = tr("すべての合法手の生成");
-    s_hayanagiDescriptions["TsumeMode"] = tr("詰将棋モードの有効化");
-    s_hayanagiDescriptions["MinimumThinkingTime"] = tr("最小思考時間(ミリ秒)");
-    s_hayanagiDescriptions["NetworkDelay"] = tr("通信遅延補正(ミリ秒)");
-    s_hayanagiDescriptions["NetworkDelay2"] = tr("秒読み時の最大遅延補正(ミリ秒)");
-    s_hayanagiDescriptions["SlowMover"] = tr("序盤の時間配分調整(100が標準)");
-    s_hayanagiDescriptions["USI_OwnBook"] = tr("エンジン内蔵定跡の使用");
-    s_hayanagiDescriptions["BookDir"] = tr("定跡フォルダのパス");
-    s_hayanagiDescriptions["BookFile"] = tr("使用する定跡ファイル");
-    s_hayanagiDescriptions["EnteringKingRule"] = tr("入玉時の勝敗判定ルール");
-    s_hayanagiDescriptions["MaxMovesToDraw"] = tr("引き分けとなる手数(0で無効)");
-    s_hayanagiDescriptions["ResignValue"] = tr("投了する評価値");
+    s_shidareDescriptions["Threads"] = tr("探索に使用するスレッド数");
+    s_shidareDescriptions["USI_Hash"] = tr("置換表サイズ(MB)");
+    s_shidareDescriptions["Hash"] = tr("置換表サイズ(MB)");
+    s_shidareDescriptions["MultiPV"] = tr("出力する候補手の数");
+    s_shidareDescriptions["USI_Ponder"] = tr("相手の手番中の先読み");
+    s_shidareDescriptions["USI_LimitStrength"] = tr("強さ制限の有効化");
+    s_shidareDescriptions["USI_Strength"] = tr("強さレベル（-15〜6。大きいほど強い）");
+    s_shidareDescriptions["USI_AnalyseMode"] = tr("検討・解析モードの有効化");
+    s_shidareDescriptions["USI_ShowCurrLine"] = tr("現在探索中の読み筋の出力");
+    s_shidareDescriptions["USI_ShowRefutations"] = tr("反証手の出力");
+    s_shidareDescriptions["EvalFile"] = tr("NNUE評価関数ファイルのパス（<empty>で手作り評価を使用）");
+    s_shidareDescriptions["EvalWeights"] = tr("手作り評価関数(HCE)の重み係数ファイル");
+    s_shidareDescriptions["GenerateAllLegalMoves"] = tr("すべての合法手の生成");
+    s_shidareDescriptions["UseLearnedTsumeOrder"] = tr("詰み探索(df-pn)で学習済みの王手順序を使用");
+    s_shidareDescriptions["TsumeMode"] = tr("詰将棋モードの有効化");
+    s_shidareDescriptions["UseStateSpaceTime"] = tr("状態空間フィルタによる適応的時間管理");
+    s_shidareDescriptions["MinimumThinkingTime"] = tr("最小思考時間(ミリ秒)");
+    s_shidareDescriptions["NetworkDelay"] = tr("通信遅延補正(ミリ秒)");
+    s_shidareDescriptions["NetworkDelay2"] = tr("秒読み時の最大遅延補正(ミリ秒)");
+    s_shidareDescriptions["SlowMover"] = tr("序盤の時間配分調整(100が標準)");
+    s_shidareDescriptions["USI_OwnBook"] = tr("エンジン内蔵定跡の使用");
+    s_shidareDescriptions["BookDir"] = tr("定跡フォルダのパス");
+    s_shidareDescriptions["BookFile"] = tr("使用する定跡ファイル");
+    s_shidareDescriptions["EnteringKingRule"] = tr("入玉時の勝敗判定ルール");
+    s_shidareDescriptions["MaxMovesToDraw"] = tr("引き分けとなる手数(0で無効)");
+    s_shidareDescriptions["ResignValue"] = tr("投了する評価値");
+    s_shidareDescriptions["UseReverseFutility"] = tr("浅い非PVノードのReverse Futility枝刈り（標準は有効）");
+    s_shidareDescriptions["UseNullMove"] = tr("Null Move枝刈りの有効化（標準は有効）");
+    s_shidareDescriptions["UseQsearchPruning"] = tr("静止探索でのSEE/delta枝刈り（標準は有効）");
+    s_shidareDescriptions["UseMoveHints"] = tr("置換表ミス時の手ヒント表によるオーダリング補完（実験用）");
+    s_shidareDescriptions["UseEndgameMateProbe"] = tr("終盤有利局面での短手数df-pn詰み延長（実験用）");
+    s_shidareDescriptions["UsePrecisionCorrection"] = tr("評価補正表のSNR信頼度重み付け（実験用）");
+    s_shidareDescriptions["UseReplicaTempering"] = tr("並列探索時の多温度帯レプリカ探索（実験用）");
+    s_shidareDescriptions["UseEligibilityHistory"] = tr("評価改善を導いた布石手への履歴遡及加点（実験用）");
+    s_shidareDescriptions["UseFreeEnergyRoot"] = tr("ルート接戦手での自由エネルギー再選択（実験用）");
+    s_shidareDescriptions["UseRgPruning"] = tr("RGヘッド付きNNUEモデル用の適応枝刈り（実験用）");
+    s_shidareDescriptions["UsePercolationPruning"] = tr("玉囲い浸透度に基づく枝刈り保護（実験用）");
+    s_shidareDescriptions["UseTempoPruning"] = tr("手番価値(テンポ)に基づく枝刈り調整（実験用）");
+    s_shidareDescriptions["UsePhaseGainSchedule"] = tr("局面進行度に応じた枝刈り強度スケジュール（実験用）");
 }
 
 // ============================================================
@@ -409,33 +427,50 @@ void EngineOptionDescriptions::initializeCategories()
     s_gikouCategories["ResignScore"] = EngineOptionCategory::GameRule;
     s_gikouCategories["DrawScore"] = EngineOptionCategory::GameRule;
 
-    // --- Hayanagi ---
-    s_hayanagiCategories["Threads"] = EngineOptionCategory::Basic;
-    s_hayanagiCategories["USI_Hash"] = EngineOptionCategory::Basic;
-    s_hayanagiCategories["Hash"] = EngineOptionCategory::Basic;
-    s_hayanagiCategories["MultiPV"] = EngineOptionCategory::Basic;
-    s_hayanagiCategories["USI_LimitStrength"] = EngineOptionCategory::Basic;
-    s_hayanagiCategories["USI_Strength"] = EngineOptionCategory::Basic;
+    // --- Shidare（旧 Hayanagi 系を含む） ---
+    s_shidareCategories["Threads"] = EngineOptionCategory::Basic;
+    s_shidareCategories["USI_Hash"] = EngineOptionCategory::Basic;
+    s_shidareCategories["Hash"] = EngineOptionCategory::Basic;
+    s_shidareCategories["MultiPV"] = EngineOptionCategory::Basic;
+    s_shidareCategories["USI_LimitStrength"] = EngineOptionCategory::Basic;
+    s_shidareCategories["USI_Strength"] = EngineOptionCategory::Basic;
+    s_shidareCategories["EvalFile"] = EngineOptionCategory::Basic;
+    s_shidareCategories["EvalWeights"] = EngineOptionCategory::Basic;
 
-    s_hayanagiCategories["USI_Ponder"] = EngineOptionCategory::Thinking;
-    s_hayanagiCategories["USI_AnalyseMode"] = EngineOptionCategory::Thinking;
-    s_hayanagiCategories["USI_ShowCurrLine"] = EngineOptionCategory::Thinking;
-    s_hayanagiCategories["USI_ShowRefutations"] = EngineOptionCategory::Thinking;
-    s_hayanagiCategories["GenerateAllLegalMoves"] = EngineOptionCategory::Thinking;
-    s_hayanagiCategories["TsumeMode"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["USI_Ponder"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["USI_AnalyseMode"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["USI_ShowCurrLine"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["USI_ShowRefutations"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["GenerateAllLegalMoves"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseLearnedTsumeOrder"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["TsumeMode"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseReverseFutility"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseNullMove"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseQsearchPruning"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseMoveHints"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseEndgameMateProbe"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UsePrecisionCorrection"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseReplicaTempering"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseEligibilityHistory"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseFreeEnergyRoot"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseRgPruning"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UsePercolationPruning"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UseTempoPruning"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["UsePhaseGainSchedule"] = EngineOptionCategory::Thinking;
 
-    s_hayanagiCategories["MinimumThinkingTime"] = EngineOptionCategory::TimeControl;
-    s_hayanagiCategories["NetworkDelay"] = EngineOptionCategory::TimeControl;
-    s_hayanagiCategories["NetworkDelay2"] = EngineOptionCategory::TimeControl;
-    s_hayanagiCategories["SlowMover"] = EngineOptionCategory::TimeControl;
+    s_shidareCategories["UseStateSpaceTime"] = EngineOptionCategory::TimeControl;
+    s_shidareCategories["MinimumThinkingTime"] = EngineOptionCategory::TimeControl;
+    s_shidareCategories["NetworkDelay"] = EngineOptionCategory::TimeControl;
+    s_shidareCategories["NetworkDelay2"] = EngineOptionCategory::TimeControl;
+    s_shidareCategories["SlowMover"] = EngineOptionCategory::TimeControl;
 
-    s_hayanagiCategories["USI_OwnBook"] = EngineOptionCategory::Book;
-    s_hayanagiCategories["BookDir"] = EngineOptionCategory::Book;
-    s_hayanagiCategories["BookFile"] = EngineOptionCategory::Book;
+    s_shidareCategories["USI_OwnBook"] = EngineOptionCategory::Book;
+    s_shidareCategories["BookDir"] = EngineOptionCategory::Book;
+    s_shidareCategories["BookFile"] = EngineOptionCategory::Book;
 
-    s_hayanagiCategories["EnteringKingRule"] = EngineOptionCategory::GameRule;
-    s_hayanagiCategories["MaxMovesToDraw"] = EngineOptionCategory::GameRule;
-    s_hayanagiCategories["ResignValue"] = EngineOptionCategory::GameRule;
+    s_shidareCategories["EnteringKingRule"] = EngineOptionCategory::GameRule;
+    s_shidareCategories["MaxMovesToDraw"] = EngineOptionCategory::GameRule;
+    s_shidareCategories["ResignValue"] = EngineOptionCategory::GameRule;
 
     s_initialized = true;
 }

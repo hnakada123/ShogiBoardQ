@@ -41,12 +41,12 @@ class TestTsumePlay : public QObject
         return {};
     }
 private slots:
-    void builtInCacheKeyFollowsHayanagiVersion()
+    void builtInCacheKeyFollowsShidareVersion()
     {
-        // 内蔵判定のキャッシュは Hayanagi の版ごとに分け、サブモジュール更新後に古い判定を使わない
+        // 内蔵判定のキャッシュは Shidare の版ごとに分け、サブモジュール更新後に古い判定を使わない
         const QString key = TsumeAnalysisService::computeEngineKey({});
-        QCOMPARE(key, QStringLiteral("hayanagi-%1-v4").arg(QLatin1String(HAYANAGI_VERSION)));
-        QVERIFY(key != QStringLiteral("hayanagi-1.4.0-v4"));
+        QCOMPARE(key, QStringLiteral("shidare-%1-v1").arg(QLatin1String(SHIDARE_VERSION)));
+        QVERIFY(key != QStringLiteral("shidare-1.0.0-v1"));
     }
 
     void cleanup()
@@ -813,7 +813,7 @@ private slots:
     void engineProtocol()
     {
         QProcess process;
-        process.start(QStringLiteral(HAYANAGI_EXECUTABLE), {});
+        process.start(QStringLiteral(SHIDARE_EXECUTABLE), {});
         QVERIFY(process.waitForStarted());
         process.write("usi\n");
         QCOMPARE(response(process, "usiok"), QByteArray("usiok"));
@@ -848,7 +848,7 @@ private slots:
         session.undo();
         QCOMPARE(session.sfen(), problems.first().sfen);
         QCOMPARE(session.remainingPlies(), 5);
-        // Follow the independently verified solution against Hayanagi's defense.
+        // Follow the independently verified solution against Shidare's defense.
         for (const QString& move : {QStringLiteral("3c5c+"), QStringLiteral("1c4c"), QStringLiteral("4c4d")}) {
             QVERIFY(session.play(move));
             QTRY_VERIFY(session.state() != TsumeGameSession::State::Thinking);
@@ -1047,7 +1047,7 @@ private slots:
         const QString builtinKey1 = TsumeAnalysisService::computeEngineKey({});
         const QString builtinKey2 = TsumeAnalysisService::computeEngineKey({});
         QCOMPARE(builtinKey1, builtinKey2);
-        QVERIFY(builtinKey1.startsWith(QStringLiteral("hayanagi-")));
+        QVERIFY(builtinKey1.startsWith(QStringLiteral("shidare-")));
 
         const QString mockPath = QStringLiteral(MOCK_MATE_EXECUTABLE);
         if (QFile::exists(mockPath)) {

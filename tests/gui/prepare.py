@@ -29,7 +29,7 @@ for line in ninja_lines[rule_idx + 1:]:
         link_line = line.split('=', 1)[1]
         break
 libs = [str((build / item).resolve()) for item in link_line.split()
-        if item.endswith('.a') and not item.endswith('libhayanagi_tsume.a')]
+        if item.endswith('.a') and not item.endswith('libshidare_tsume.a')]
 assert objects or libs, 'Application object/library list was empty'
 (audit / 'objects.cmake').write_text(
     'set(APP_OBJECTS\n' + ''.join(f'  "{item}"\n' for item in objects) + ')\n'

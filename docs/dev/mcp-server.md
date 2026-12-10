@@ -450,8 +450,8 @@ CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` は
 | `tst_sfen_validator` | C++ | 妥当／不正な SFEN、王手検出、合法手数 |
 | `tst_usilineparser` | C++ | `info` 行などの受信行の解析（`src/engine/usilineparser`。multipv、score cp/mate、bound、pv、info string、崩れた行）と JSON 出力 |
 | `tst_board_image_renderer` | C++ | offscreen で PNG を生成しサイズと非空を検証 |
-| `mock_mate_engine` | 補助実行ファイル | `go mate <ms>` に Hayanagi の詰み探索で答える USI エンジン（生成・余詰検査・詰み探索の結合テスト用） |
-| `tst_mcp_python` | pytest（CTest から実行） | `mcp` SDK のクライアントで stdio サーバーを起動し、段階 1 ツール（CLI）と段階 2 ツール（`QT_QPA_PLATFORM=offscreen` で起動したアプリ）を呼ぶ。エンジンは `hayanagi`（解析）と `mock_mate_engine`（詰み）を一時設定ファイルに登録して使う |
+| `mock_mate_engine` | 補助実行ファイル | `go mate <ms>` に Shidare の詰み探索で答える USI エンジン（生成・余詰検査・詰み探索の結合テスト用） |
+| `tst_mcp_python` | pytest（CTest から実行） | `mcp` SDK のクライアントで stdio サーバーを起動し、段階 1 ツール（CLI）と段階 2 ツール（`QT_QPA_PLATFORM=offscreen` で起動したアプリ）を呼ぶ。エンジンは `shidare`（解析）と `mock_mate_engine`（詰み）を一時設定ファイルに登録して使う |
 
 `tst_mcp_python` は Python3 と `mcp`・`pytest` が見つかるときだけ登録される。`mcp/tests/test_param_specs.py` は `specs.json` が `shogiboardq-cli describe` の出力と同じことと、表から作ったツールが表の引数（型・選択肢・既定値・pattern・範囲（狭めるのは可）・必須）を出していることを確かめ、ハンドラが呼ぶメソッドとコマンドが表にあることも確かめる。`mcp/tests/test_environment.py` は `shogiboardq-cli environment` の出力（場所・上限・語の重ならない分類の表）と、MCP サーバーの語が分類の表と一致すること、`AppError` が `data.slug`（なければコード）から語を決めることを確かめる。`mcp/tests/test_app_client.py` は `call_queued()` が操作の実行を待つこと、`running` を返すこと、`failed`・`cancelled` をアプリの語のエラーにすることを確かめる。実エンジンでの確認は `SHOGIBOARDQ_TEST_KOMORING` があれば追加で行う。
 

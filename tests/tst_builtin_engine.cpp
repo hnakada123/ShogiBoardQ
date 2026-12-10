@@ -1,5 +1,5 @@
 /// @file tst_builtin_engine.cpp
-/// @brief 内蔵 USI エンジン（Hayanagi）の検出・オプション整合・対局ウィンドウ・エンジン設定・実対局の回帰テスト
+/// @brief 内蔵 USI エンジン（Shidare）の検出・オプション整合・対局ウィンドウ・エンジン設定・実対局の回帰テスト
 
 #include <QtTest>
 
@@ -96,67 +96,76 @@ private slots:
         settings.sync();
     }
 
-    /// 配布配置（Hayanagi/hayanagi と macOS バンドル内配置）の検出と定跡ディレクトリの解決
+    /// 配布配置（Shidare/shidare と macOS バンドル内配置）の検出と定跡・任意 NNUE パスの解決
     void resolvesBundledLayouts()
     {
         QTemporaryDir empty;
         QVERIFY(empty.isValid());
-        QVERIFY(BuiltinEngines::hayanagiExecutablePathIn(empty.path()).isEmpty());
-        QVERIFY(!BuiltinEngines::hayanagiIn(empty.path()).has_value());
+        QVERIFY(BuiltinEngines::shidareExecutablePathIn(empty.path()).isEmpty());
+        QVERIFY(!BuiltinEngines::shidareIn(empty.path()).has_value());
 
         // 標準配置（Linux / Windows / AppImage / パッケージ）
         QTemporaryDir standard;
         QVERIFY(standard.isValid());
 #ifdef Q_OS_WIN
-        const QString exeName = QStringLiteral("Hayanagi/hayanagi.exe");
+        const QString exeName = QStringLiteral("Shidare/shidare.exe");
 #else
-        const QString exeName = QStringLiteral("Hayanagi/hayanagi");
+        const QString exeName = QStringLiteral("Shidare/shidare");
 #endif
         const QString standardExe = standard.filePath(exeName);
         QVERIFY(createRunnableFile(standardExe));
-        QVERIFY(createDataFile(standard.filePath(QStringLiteral("Hayanagi/book/hayanagi_book.db"))));
-        const std::optional<EngineEntry> standardEntry = BuiltinEngines::hayanagiIn(standard.path());
+        QVERIFY(createDataFile(standard.filePath(QStringLiteral("Shidare/book/shidare_book.db"))));
+        const std::optional<EngineEntry> standardEntry = BuiltinEngines::shidareIn(standard.path());
         QVERIFY(standardEntry.has_value());
-        QCOMPARE(standardEntry->name, QString::fromLatin1(BuiltinEngines::kHayanagiName));
-        QCOMPARE(standardEntry->author, QString::fromLatin1(BuiltinEngines::kHayanagiAuthor));
+        QCOMPARE(standardEntry->name, QString::fromLatin1(BuiltinEngines::kShidareName));
+        QCOMPARE(standardEntry->author, QString::fromLatin1(BuiltinEngines::kShidareAuthor));
         QVERIFY(standardEntry->builtin);
-        QVERIFY(!BuiltinEngines::hayanagiVersion().isEmpty());
-        const QString expectedDisplay = QStringLiteral("Hayanagi %1").arg(BuiltinEngines::hayanagiVersion());
+        QVERIFY(!BuiltinEngines::shidareVersion().isEmpty());
+        const QString expectedDisplay = QStringLiteral("Shidare %1").arg(BuiltinEngines::shidareVersion());
         QCOMPARE(BuiltinEngines::displayName(*standardEntry), expectedDisplay);
         QCOMPARE(BuiltinEngines::displayName(standardEntry->name), expectedDisplay);
-        QCOMPARE(BuiltinEngines::displayName(EngineEntry{QStringLiteral("Hayanagi"), {}, {}, false}),
-                 QStringLiteral("Hayanagi"));
+        QCOMPARE(BuiltinEngines::displayName(EngineEntry{QStringLiteral("Shidare"), {}, {}, false}),
+                 QStringLiteral("Shidare"));
         QCOMPARE(BuiltinEngines::displayName(QStringLiteral("ExternalEngine")), QStringLiteral("ExternalEngine"));
         QCOMPARE(standardEntry->path, RegisteredEngines::canonicalPath(standardExe));
-        QCOMPARE(BuiltinEngines::hayanagiDefaultBookDir(standardEntry->path), QStringLiteral("book"));
+        QCOMPARE(BuiltinEngines::shidareDefaultBookDir(standardEntry->path), QStringLiteral("book"));
+        QCOMPARE(BuiltinEngines::shidareDefaultEvalFile(standardEntry->path), QStringLiteral("<empty>"));
+
+        // 任意の NNUE モデルが配置されている場合は EvalFile 既定値に自動反映する
+        QVERIFY(createDataFile(standard.filePath(QStringLiteral("Shidare/eval/shidare.nnue"))));
+        QCOMPARE(BuiltinEngines::shidareDefaultEvalFile(standardEntry->path), QStringLiteral("eval/shidare.nnue"));
 
 #ifdef Q_OS_MACOS
-        // macOS .app バンドル配置（Contents/MacOS/hayanagi + Contents/Resources/Hayanagi/book/hayanagi_book.db）
+        // macOS .app バンドル配置（Contents/MacOS/shidare + Contents/Resources/Shidare/book/shidare_book.db）
         QTemporaryDir macBundle;
         QVERIFY(macBundle.isValid());
         const QString macosDir = macBundle.filePath(QStringLiteral("Contents/MacOS"));
-        const QString macExe = macosDir + QStringLiteral("/hayanagi");
+        const QString macExe = macosDir + QStringLiteral("/shidare");
         QVERIFY(createRunnableFile(macExe));
-        QVERIFY(createDataFile(macBundle.filePath(QStringLiteral("Contents/Resources/Hayanagi/book/hayanagi_book.db"))));
-        const std::optional<EngineEntry> macEntry = BuiltinEngines::hayanagiIn(macosDir);
+        QVERIFY(createDataFile(macBundle.filePath(QStringLiteral("Contents/Resources/Shidare/book/shidare_book.db"))));
+        const std::optional<EngineEntry> macEntry = BuiltinEngines::shidareIn(macosDir);
         QVERIFY(macEntry.has_value());
         QCOMPARE(macEntry->path, RegisteredEngines::canonicalPath(macExe));
-        QCOMPARE(BuiltinEngines::hayanagiDefaultBookDir(macEntry->path), QStringLiteral("../Resources/Hayanagi/book"));
+        QCOMPARE(BuiltinEngines::shidareDefaultBookDir(macEntry->path), QStringLiteral("../Resources/Shidare/book"));
+        QCOMPARE(BuiltinEngines::shidareDefaultEvalFile(macEntry->path), QStringLiteral("<empty>"));
+        QVERIFY(createDataFile(macBundle.filePath(QStringLiteral("Contents/Resources/Shidare/eval/shidare.nnue"))));
+        QCOMPARE(BuiltinEngines::shidareDefaultEvalFile(macEntry->path),
+                 QStringLiteral("../Resources/Shidare/eval/shidare.nnue"));
 #elif !defined(Q_OS_WIN)
-        // Linux では実行ファイル直下の裸の hayanagi を誤検出しない（Hayanagi/hayanagi のみ許可）
+        // Linux では実行ファイル直下の裸の shidare を誤検出しない（Shidare/shidare のみ許可）
         QTemporaryDir bareDir;
         QVERIFY(bareDir.isValid());
-        QVERIFY(createRunnableFile(bareDir.filePath(QStringLiteral("hayanagi"))));
-        QVERIFY(BuiltinEngines::hayanagiExecutablePathIn(bareDir.path()).isEmpty());
-        QVERIFY(!BuiltinEngines::hayanagiIn(bareDir.path()).has_value());
+        QVERIFY(createRunnableFile(bareDir.filePath(QStringLiteral("shidare"))));
+        QVERIFY(BuiltinEngines::shidareExecutablePathIn(bareDir.path()).isEmpty());
+        QVERIFY(!BuiltinEngines::shidareIn(bareDir.path()).has_value());
 #endif
     }
 
-    /// 既定オプション定義が実際の Hayanagi バイナリの usi 応答と完全に一致すること
-    void defaultOptionsMatchActualHayanagiBinary()
+    /// 既定オプション定義が実際の Shidare バイナリの usi 応答と完全に一致すること
+    void defaultOptionsMatchActualShidareBinary()
     {
-        const std::optional<EngineEntry> builtin = BuiltinEngines::hayanagi();
-        QVERIFY2(builtin.has_value(), "Hayanagi must be staged next to tst_builtin_engine");
+        const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();
+        QVERIFY2(builtin.has_value(), "Shidare must be staged next to tst_builtin_engine");
 
         UsiEngineSession probe;
         probe.setInitializationTimeoutMs(10000);
@@ -166,7 +175,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(readySpy.count() == 1 || errorSpy.count() > 0, 10000);
         QCOMPARE(errorSpy.count(), 0);
         QCOMPARE(probe.reportedEngineName(), BuiltinEngines::displayName(*builtin));
-        QCOMPARE(probe.reportedEngineAuthor(), QString::fromLatin1(BuiltinEngines::kHayanagiAuthor));
+        QCOMPARE(probe.reportedEngineAuthor(), QString::fromLatin1(BuiltinEngines::kShidareAuthor));
 
         QList<EngineOption> actual;
         for (const QString& line : probe.reportedOptionLines()) {
@@ -189,17 +198,17 @@ private slots:
         }
     }
 
-    /// エンジン未登録のまま対局ウィンドウに Hayanagi が表示され、選択・保存・復元・連続対局ができること
-    void startGameDialogShowsBuiltinHayanagiWithoutRegistration()
+    /// エンジン未登録のまま対局ウィンドウに Shidare が表示され、選択・保存・復元・連続対局ができること
+    void startGameDialogShowsBuiltinShidareWithoutRegistration()
     {
         // 設定ファイルの登録一覧は空のまま
         QVERIFY(EngineProfileStore::loadEngines().isEmpty());
         const RegisteredEngines loaded = RegisteredEngines::load();
         QCOMPARE(loaded.entries().size(), 1);
-        QCOMPARE(loaded.entries().first().name, QStringLiteral("Hayanagi"));
+        QCOMPARE(loaded.entries().first().name, QStringLiteral("Shidare"));
         QVERIFY(loaded.entries().first().builtin);
 
-        const QString expectedDisplay = BuiltinEngines::displayName(QStringLiteral("Hayanagi"));
+        const QString expectedDisplay = BuiltinEngines::displayName(QStringLiteral("Shidare"));
         const QString expectedLabel = QStringLiteral("%1（内蔵）").arg(expectedDisplay);
         {
             StartGameDialog dialog;
@@ -209,18 +218,18 @@ private slots:
             QCOMPARE(combo2->count(), 2);
             QCOMPARE(combo1->itemText(1), expectedLabel);
             QCOMPARE(combo2->itemText(1), expectedLabel);
-            // 既定は先手が人間、後手が内蔵 Hayanagi
+            // 既定は先手が人間、後手が内蔵 Shidare
             QCOMPARE(combo1->currentIndex(), 0);
             QCOMPARE(combo2->currentIndex(), 1);
             QVERIFY(widget<QLabel>(dialog, "labelStartSummary")->text().contains(expectedDisplay));
             QVERIFY(dialog.data().players[0].isHuman());
             QVERIFY(dialog.data().players[1].isEngine());
-            QCOMPARE(dialog.data().players[1].engine.name, QStringLiteral("Hayanagi"));
+            QCOMPARE(dialog.data().players[1].engine.name, QStringLiteral("Shidare"));
             QVERIFY(dialog.data().players[1].engine.builtin);
             QVERIFY(QFileInfo(dialog.data().players[1].engine.path).isExecutable());
             QVERIFY(widget<QPushButton>(dialog, "pushButtonEngineSettings2")->isEnabled());
 
-            // 両方を Hayanagi にすると連続対局が有効になる
+            // 両方を Shidare にすると連続対局が有効になる
             combo1->setCurrentIndex(1);
             QVERIFY(widget<QSpinBox>(dialog, "spinBoxConsecutiveGames")->isEnabled());
             combo1->setCurrentIndex(0);
@@ -231,29 +240,32 @@ private slots:
             QCOMPARE(dialog.result(), int(QDialog::Accepted));
         }
 
-        // 開き直しても後手 Hayanagi が復元される
+        // 開き直しても後手 Shidare が復元される
         StartGameDialog reopened;
         QCOMPARE(widget<QComboBox>(reopened, "comboBoxPlayer1")->currentIndex(), 0);
         QCOMPARE(widget<QComboBox>(reopened, "comboBoxPlayer2")->currentIndex(), 1);
-        QCOMPARE(reopened.data().players[1].engine.name, QStringLiteral("Hayanagi"));
+        QCOMPARE(reopened.data().players[1].engine.name, QStringLiteral("Shidare"));
 
         // 先後入れ替えでも正しく切り替わる
         widget<QPushButton>(reopened, "pushButtonSwapSides")->click();
         QVERIFY(reopened.data().players[0].isEngine());
-        QCOMPARE(reopened.data().players[0].engine.name, QStringLiteral("Hayanagi"));
+        QCOMPARE(reopened.data().players[0].engine.name, QStringLiteral("Shidare"));
         QVERIFY(reopened.data().players[1].isHuman());
     }
 
-    /// 内蔵 Hayanagi の思考設定は未登録でも開けて変更・保存でき、起動オプションに反映されること
-    void builtinHayanagiOptionsCanBeEditedAndSaved()
+    /// 内蔵 Shidare の思考設定は未登録でも開けて変更・保存でき、起動オプションに反映されること
+    void builtinShidareOptionsCanBeEditedAndSaved()
     {
-        const std::optional<EngineEntry> builtin = BuiltinEngines::hayanagi();
+        const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();
         QVERIFY(builtin.has_value());
 
-        // オプション説明データベースが Hayanagi を分類していること
+        // オプション説明データベースが Shidare を分類していること
         QCOMPARE(EngineOptionDescriptions::category(builtin->name, QStringLiteral("USI_Strength")),
                  EngineOptionCategory::Basic);
         QVERIFY(!EngineOptionDescriptions::description(builtin->name, QStringLiteral("USI_Strength")).isEmpty());
+        QCOMPARE(EngineOptionDescriptions::category(builtin->name, QStringLiteral("EvalFile")),
+                 EngineOptionCategory::Basic);
+        QVERIFY(!EngineOptionDescriptions::description(builtin->name, QStringLiteral("EvalFile")).isEmpty());
 
         const QString expectedLabel = QStringLiteral("%1（内蔵）").arg(BuiltinEngines::displayName(*builtin));
         const SystemSpec roomySpec{8, 16, 32768, 24576, QStringLiteral("TestCPU"), true};
@@ -292,12 +304,12 @@ private slots:
         QCOMPARE(widget<LongLongSpinBox>(reopened, "USI_Strength")->value(), -5);
     }
 
-    /// エンジン登録ダイアログでは内蔵 Hayanagi が末尾に表示され、設定は開けるが削除・移動・場所変更は保護されること
+    /// エンジン登録ダイアログでは内蔵 Shidare が末尾に表示され、設定は開けるが削除・移動・場所変更は保護されること
     void registrationDialogShowsAndProtectsBuiltinEngine()
     {
-        // 外部エンジン 0 件でも内蔵 Hayanagi が表示される
+        // 外部エンジン 0 件でも内蔵 Shidare が表示される
         const QString expectedLabel = QStringLiteral("%1（内蔵）")
-            .arg(BuiltinEngines::displayName(QStringLiteral("Hayanagi")));
+            .arg(BuiltinEngines::displayName(QStringLiteral("Shidare")));
         {
             EngineRegistrationDialog dialog;
             auto* list = widget<QListWidget>(dialog, "engineListWidget");
@@ -311,7 +323,7 @@ private slots:
             QVERIFY(!widget<QPushButton>(dialog, "moveDownButton")->isEnabled());
         }
 
-        // 外部エンジンを追加したときは、外部エンジンが先頭・内蔵 Hayanagi が末尾に並び、設定ファイルには内蔵を書かない
+        // 外部エンジンを追加したときは、外部エンジンが先頭・内蔵 Shidare が末尾に並び、設定ファイルには内蔵を書かない
         EngineProfileStore::saveEngines({
             {QStringLiteral("External A"), QStringLiteral("/engines/a"), QStringLiteral("Author A")},
             {QStringLiteral("External B"), QStringLiteral("/engines/b"), QStringLiteral("Author B")},
@@ -320,25 +332,25 @@ private slots:
         EngineRegistrationHandler handler;
         handler.loadEnginesFromSettings();
         QCOMPARE(handler.engines().names(),
-                 QStringList({QStringLiteral("External A"), QStringLiteral("External B"), QStringLiteral("Hayanagi")}));
+                 QStringList({QStringLiteral("External A"), QStringLiteral("External B"), QStringLiteral("Shidare")}));
 
         // 内蔵行への削除・移動・場所指定し直しは無視される
         handler.removeEngineAt(2);
         handler.moveEngine(1, 2);
         handler.moveEngine(2, 1);
-        QVERIFY(!handler.relocateEngine(2, BuiltinEngines::hayanagiExecutablePath()));
+        QVERIFY(!handler.relocateEngine(2, BuiltinEngines::shidareExecutablePath()));
         QCOMPARE(handler.engines().names(),
-                 QStringList({QStringLiteral("External A"), QStringLiteral("External B"), QStringLiteral("Hayanagi")}));
+                 QStringList({QStringLiteral("External A"), QStringLiteral("External B"), QStringLiteral("Shidare")}));
 
         // 外部エンジン同士の並べ替え・削除はそのまま動き、設定ファイルに内蔵は書かれない
         handler.moveEngine(1, 0);
         QCOMPARE(handler.engines().names(),
-                 QStringList({QStringLiteral("External B"), QStringLiteral("External A"), QStringLiteral("Hayanagi")}));
+                 QStringList({QStringLiteral("External B"), QStringLiteral("External A"), QStringLiteral("Shidare")}));
         QCOMPARE(EngineProfileStore::loadEngines().size(), 2);
 
         handler.removeEngineAt(0);
         QCOMPARE(handler.engines().names(),
-                 QStringList({QStringLiteral("External A"), QStringLiteral("Hayanagi")}));
+                 QStringList({QStringLiteral("External A"), QStringLiteral("Shidare")}));
         QCOMPARE(EngineProfileStore::loadEngines().size(), 1);
     }
 
@@ -351,13 +363,13 @@ private slots:
         QVERIFY(!panel.selectedEngine().has_value());
     }
 
-    /// エンジン登録なしで対局ウィンドウの条件から内蔵 Hayanagi と実際に対局して初手が指されること
-    void playsActualMoveWithBuiltinHayanagiWithoutRegistration()
+    /// エンジン登録なしで対局ウィンドウの条件から内蔵 Shidare と実際に対局して初手が指されること
+    void playsActualMoveWithBuiltinShidareWithoutRegistration()
     {
         QVERIFY(EngineProfileStore::loadEngines().isEmpty());
 
-        // 内蔵プロファイル（"Hayanagi"）へ保存したオプションが、バージョン付き表示名の対局でも反映されることを確認する
-        const std::optional<EngineEntry> builtin = BuiltinEngines::hayanagi();
+        // 内蔵プロファイル（"Shidare"）へ保存したオプションが、バージョン付き表示名の対局でも反映されることを確認する
+        const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();
         QVERIFY(builtin.has_value());
         QList<EngineOption> options = BuiltinEngines::defaultOptions(builtin->name, builtin->path);
         for (EngineOption& option : options) {
@@ -366,7 +378,7 @@ private slots:
         EngineProfileStore::saveOptions(builtin->name, options);
 
         StartGameDialog dialog;
-        // 先手を内蔵 Hayanagi、後手を人間にして、対局開始直後に Hayanagi が初手を指すようにする
+        // 先手を内蔵 Shidare、後手を人間にして、対局開始直後に Shidare が初手を指すようにする
         widget<QComboBox>(dialog, "comboBoxPlayer1")->setCurrentIndex(1);
         widget<QComboBox>(dialog, "comboBoxPlayer2")->setCurrentIndex(0);
         widget<QSpinBox>(dialog, "byoyomiSec1")->setValue(5);
@@ -380,7 +392,7 @@ private slots:
         QVERIFY2(plan.has_value(), qPrintable(error));
         const QString expectedDisplay = BuiltinEngines::displayName(*builtin);
         QCOMPARE(plan->options.players.engineName(Turn::Black), expectedDisplay);
-        QCOMPARE(plan->options.engine(Turn::Black).profileName, QStringLiteral("Hayanagi"));
+        QCOMPARE(plan->options.engine(Turn::Black).profileName, QStringLiteral("Shidare"));
 
         MatchHarness harness;
         harness.start(plan->options);

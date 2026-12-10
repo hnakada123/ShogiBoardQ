@@ -6,9 +6,9 @@ GitHub Release には各 OS の実行用パッケージだけを添付する。
 
 | OS | 公開する添付ファイル |
 |---|---|
-| Linux | `ShogiBoardQ-linux.zip`（AppImage・問題集・Hayanagi を含む） |
-| macOS | `ShogiBoardQ-macos.zip`（DMG・問題集・Hayanagi を含む） |
-| Windows | `ShogiBoardQ-windows.zip`（問題集・Hayanagi を含む） |
+| Linux | `ShogiBoardQ-linux.zip`（AppImage・問題集・Shidare を含む） |
+| macOS | `ShogiBoardQ-macos.zip`（DMG・問題集・Shidare を含む） |
+| Windows | `ShogiBoardQ-windows.zip`（問題集・Shidare を含む） |
 
 ホームページのダウンロードボタンは `releases/latest/download/ShogiBoardQ-windows.zip` を指すため、
 Windows の ZIP は版番号を付けずにこの名前で添付する（`scripts/build-windows.ps1` の既定名）。
@@ -22,9 +22,9 @@ GitHub が自動表示する Source code のリンクは手動添付ファイル
 Qt ソースの取得はライセンス文書の抽出に使用するビルド準備であり、Release への
 添付処理ではない。Qt の実行用ライブラリ・プラグインとライセンス文書はアプリ内に収録する。
 Linux ZIP の外部ファイルには `licenses/` を作成せず、AppImage 内の文書を利用する。
-Windows ZIP にも外部の `licenses/` と `Hayanagi/source/` は収録しない。
+Windows ZIP にも外部の `licenses/` と `Shidare/source/` は収録しない。
 Windows ではアプリ内蔵のライセンス表示とルートの `LICENSE` を維持し、
-実行用ファイル・問題集・Hayanagi を配布する（README は収録しない）。この構成を今後の Windows リリースにも適用する。
+実行用ファイル・問題集・Shidare を配布する（README は収録しない）。この構成を今後の Windows リリースにも適用する。
 
 ## ライセンス文書
 
@@ -126,7 +126,7 @@ https://download.qt.io/archive/qt/6.7/6.7.3/single/qt-everywhere-src-6.7.3.tar.x
 
 Qt 文書の受け渡し用 `qt-license-documents` artifact と検証用 artifact は
 GitHub Release の添付対象にしない。取得元は同梱する `QT-SOURCE.json` の
-`source_url` と `provenance` に記録する。アプリと Hayanagi の取得方法は
+`source_url` と `provenance` に記録する。アプリと Shidare の取得方法は
 `SOURCE_CODE.md` で案内する。
 
 バージョン情報では、案内文書 `NOTICE.md` と `SOURCE_CODE.md` を UI の言語に合わせて

@@ -422,7 +422,7 @@ const QString path = entry ? entry->path : QString();
 | 詰み探索 | `tsumeSearchSelection()` | `TsumeSearch/engineName` | `TsumeSearch/enginePath`（パス） |
 | 詰将棋生成 | `tsumeshogiGeneratorSelection()` | `TsumeshogiGenerator/engineName` | `TsumeshogiGenerator/engineIndex` |
 | CSA通信対局 | `csaGameSelection()` | `CsaGameSettings/engineName` | `CsaGameSettings/engineNumber` |
-| 詰将棋問題一覧の判定 | `tsumeCollectionSelection()` | `TsumeCollection/engineName`（内蔵の Hayanagi なら空の文字列） | `TsumeCollection/engine`（パス） |
+| 詰将棋問題一覧の判定 | `tsumeCollectionSelection()` | `TsumeCollection/engineName`（内蔵の Shidare なら空の文字列） | `TsumeCollection/engine`（パス） |
 | 対局開始の対局者 | `GameSettings::StartGame::player1`・`player2` の宣言（`PlayerSetupWidget` が `SelectionKeys` にする） | `GameSettings/engineName1`・`engineName2` | `GameSettings/engineNumber1`・`engineNumber2`（番号）、`enginePath1`・`enginePath2`（パス） |
 
 キーは `engineselectionsettings.cpp` の各関数（`csaGameSelection()` など）が返す `SelectionKeys` に文字で書く（テストも `EngineSelectionSettings::csaGameSelection().legacyIndex` のように読む）。
@@ -435,8 +435,8 @@ CSA通信対局のキーは以前の版と同じで、`NetworkSettings` には�
 検討タブも、設定の正本 `ConsiderationSettings` を保存するときにエンジンは `EngineSelector::saveSelection()` で保存する（時間と候補手の数は `AnalysisSettings::consideration`）。
 対局開始ダイアログ（`StartGameDialog`）も、対局者の欄（`PlayerSetupWidget`）が `EngineSelector` を使う。コンボの先頭の内蔵の項目を「人間」にし、保存先は `GameSettings::StartGame::player1`・`player2` の `engineName`・`engineNumber`・`enginePath` である。
 
-詰将棋問題一覧の判定エンジンは、内蔵の Hayanagi の項目（`Options::builtinLabel`）と、名前に KomoringHeights を含む登録エンジンだけを出す。
-以前の版は `TsumeCollection/engine` にパスを保存し、内蔵の Hayanagi は `"@hayanagi"` と書いていた。
+詰将棋問題一覧の判定エンジンは、内蔵の判定（`Options::builtinLabel`）と、名前に KomoringHeights を含む登録エンジンだけを出す。
+以前の版は `TsumeCollection/engine` にパスを保存し、内蔵の判定は `"@hayanagi"` と書いていた。
 保存場所 `EngineSelectionSettings::tsumeCollectionSelection()` は、以前の版のパスのキーに書いた内蔵の印（`SelectionKeys::legacyBuiltinPath` = `"@hayanagi"`）を持ち、
 名前が保存されていなければ `savedSelectionName()` がそれを空の名前（内蔵）として返す。パスは以前の版のパスのキーとして `restoreSelection()` が読む。
 どちらも読むだけで、選び直して保存したときに名前を書き、以前の版のキーを消す。

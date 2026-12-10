@@ -19,7 +19,9 @@
 #include <memory>
 
 class MateQuerySource;
-class TsumeProofNumberSearch;
+namespace shogi {
+class TsumeDfpnSearch;
+}
 
 /**
  * @brief 内蔵 shogi::TsumeSearch インスタンスを保持・再利用して詰将棋候補を高速選別するソルバ
@@ -98,12 +100,12 @@ public:
     void driveCertifier(MateQuerySource& source, int perQueryTimeoutMs, const std::atomic_bool& stop);
 
 private:
-    TsumeProofNumberSearch& proofSearch();
-    TsumeProofNumberSearch& certProofSearch();
+    shogi::TsumeDfpnSearch& proofSearch();
+    shogi::TsumeDfpnSearch& certProofSearch();
 
     shogi::TsumeSearch m_search;
-    std::unique_ptr<TsumeProofNumberSearch> m_proofSearch;
-    std::unique_ptr<TsumeProofNumberSearch> m_certProofSearch;
+    std::unique_ptr<shogi::TsumeDfpnSearch> m_proofSearch;
+    std::unique_ptr<shogi::TsumeDfpnSearch> m_certProofSearch;
 };
 
 #endif // TSUMELOCALSOLVER_H

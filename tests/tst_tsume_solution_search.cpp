@@ -1,5 +1,5 @@
 /// @file tst_tsume_solution_search.cpp
-/// @brief 詰将棋の開始局面の内蔵の判定: 証明数探索の最短の手数と手順（TsumeProofNumberSearch）、
+/// @brief 詰将棋の開始局面の内蔵の判定: 証明数探索の最短の手数と手順（shogi::TsumeDfpnSearch）、
 ///        反復深化の探索との組み合わせ（TsumeSolutionSearch）、判定器・対局・正解手順の再生での長手数の問題
 
 #include <QtTest>
@@ -17,18 +17,18 @@
 #include "tsumeevaluation.h"
 #include "tsumeevaluationcache.h"
 #include "tsumegamesession.h"
-#include "tsumeparallelproofsearch.h"
-#include "tsumeproofnumbersearch.h"
+#include <tsume_dfpn.h>
+#include <tsume_parallel_dfpn.h>
 #include "tsumelinereplay.h"
 #include "tsumesolutionsearch.h"
 
 Q_DECLARE_METATYPE(TsumeEvaluation::Status)
-Q_DECLARE_METATYPE(TsumeProofNumberSearch::Status)
+Q_DECLARE_METATYPE(shogi::TsumeDfpnSearch::Status)
 Q_DECLARE_METATYPE(TsumeProblem)
 
 namespace {
 
-using Proof = TsumeProofNumberSearch;
+using Proof = shogi::TsumeDfpnSearch;
 using Status = TsumeEvaluation::Status;
 
 /// 探索が終わるはずの局面に使う判定時間（負荷のかかった環境でも足りる長さ。普通は数十ミリ秒で終わる）
@@ -132,7 +132,7 @@ private slots:
             const shogi::Color attacker = root.side_to_move();
             const QByteArray where = QStringLiteral("problem %1").arg(index + 1).toUtf8();
             Proof search;
-            const auto result = search.solveLine(root, attacker, 31, kAmpleMs, stop);
+            const auto result = search.solve_line(root, attacker, 31, kAmpleMs, stop);
             QVERIFY2(result.status == Proof::Status::Mate && result.exact, where.constData());
             QVERIFY2(result.plies == 31, where.constData());
             // 検証済みの問題集は、初手が1つだけ
@@ -165,7 +165,7 @@ private slots:
             const shogi::Color attacker = root.side_to_move();
             const QByteArray where = QStringLiteral("%1 plies").arg(plies).toUtf8();
             Proof search;
-            const auto result = search.solveLine(root, attacker, Proof::kNoPlyLimit, kAmpleMs, stop);
+            const auto result = search.solve_line(root, attacker, Proof::kNoPlyLimit, kAmpleMs, stop);
             QVERIFY2(result.status == Proof::Status::Mate && result.exact, where.constData());
             QVERIFY2(result.plies == plies, where.constData());
             const QStringList line = usiLine(root, result.line);
@@ -203,15 +203,15 @@ private slots:
         const shogi::Color attacker = position.side_to_move();
 
         Proof ample;
-        const auto expected = ample.solveLine(position, attacker, maxPlies, kAmpleMs, stop);
+        const auto expected = ample.solve_line(position, attacker, maxPlies, kAmpleMs, stop);
         QCOMPARE(expected.status, status);
-        QCOMPARE(expected.discardedVerdicts, std::uint64_t{0});
+        QCOMPARE(expected.discarded_verdicts, std::uint64_t{0});
 
         Proof::TableLimits limits;
-        limits.verdictSlots = 64;
+        limits.verdict_slots = 64;
         Proof tight(limits);
-        const auto result = tight.solveLine(position, attacker, maxPlies, kAmpleMs, stop);
-        QVERIFY2(result.discardedVerdicts > 0, "the verdict table never became full");
+        const auto result = tight.solve_line(position, attacker, maxPlies, kAmpleMs, stop);
+        QVERIFY2(result.discarded_verdicts > 0, "the verdict table never became full");
         QCOMPARE(result.status, status);
         QCOMPARE(result.plies, plies);
         QCOMPARE(result.exact, expected.exact);
@@ -230,7 +230,7 @@ private slots:
         const auto& problem = m_long[803];
         const shogi::Position root = positionOf(problem.sfen);
         Proof search;
-        const auto result = search.solveLine(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
+        const auto result = search.solve_line(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::Mate);
         QVERIFY(result.exact);
         QCOMPARE(result.plies, 31);
@@ -248,7 +248,7 @@ private slots:
             QStringLiteral("l2K3+R1/6g1p/4G2p1/pN1+B4L/2P2+r1L1/1p2p4/PP2P1+pk1/8L/7S1 b B2G2S3N4Ps4p 175");
         const shogi::Position root = positionOf(sfen);
         Proof search;
-        const auto result = search.solveLine(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
+        const auto result = search.solve_line(root, root.side_to_move(), Proof::kNoPlyLimit, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::Mate);
         QVERIFY(result.exact);
         QCOMPARE(result.plies, 11);
@@ -270,7 +270,7 @@ private slots:
             const auto iterative = iterativeSearch.solve(root, attacker, 31, kAmpleMs, stop);
             QVERIFY2(iterative.status == shogi::TsumeStatus::Mate && iterative.plies == 7, where.constData());
             Proof search;
-            const auto result = search.solveLine(root, attacker, 31, kAmpleMs, stop);
+            const auto result = search.solve_line(root, attacker, 31, kAmpleMs, stop);
             QVERIFY2(result.status == Proof::Status::Mate && result.exact, where.constData());
             QVERIFY2(result.plies == iterative.plies, where.constData());
             QVERIFY2(TsumeCollection::validMateLine(problem.sfen, usiLine(root, result.line)), where.constData());
@@ -283,24 +283,24 @@ private slots:
         Proof search;
         // 詰まない: 手順は無い
         const shogi::Position noMate = positionOf(pawnDropSfen());
-        auto result = search.solveLine(noMate, noMate.side_to_move(), 31, kAmpleMs, stop);
+        auto result = search.solve_line(noMate, noMate.side_to_move(), 31, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::NoMate);
         QVERIFY(result.line.empty() && !result.move.is_valid());
         // 1手詰
         const shogi::Position mateInOne = positionOf(lanceDropSfen());
-        result = search.solveLine(mateInOne, mateInOne.side_to_move(), 31, kAmpleMs, stop);
+        result = search.solve_line(mateInOne, mateInOne.side_to_move(), 31, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::Mate);
         QVERIFY(result.exact);
         QCOMPARE(usiLine(mateInOne, result.line), QStringList{QStringLiteral("L*1b")});
         // 手数の上限では詰まない: 手順は無い
         const shogi::Position root = positionOf(problem35().sfen);
-        result = search.solveLine(root, root.side_to_move(), 29, kAmpleMs, stop);
+        result = search.solve_line(root, root.side_to_move(), 29, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::TooLong);
         QVERIFY(result.line.empty());
         // 玉方の手番の局面（初手の後）: 応手から始まる30手の手順
         shogi::Position afterMove = root;
         QVERIFY(afterMove.apply_usi_move("2f3e"));
-        result = search.solveLine(afterMove, root.side_to_move(), 30, kAmpleMs, stop);
+        result = search.solve_line(afterMove, root.side_to_move(), 30, kAmpleMs, stop);
         QCOMPARE(result.status, Proof::Status::Mate);
         QVERIFY(result.exact);
         const QStringList replies = usiLine(afterMove, result.line);
@@ -312,31 +312,32 @@ private slots:
     /// 反証駒優越表（ProofTable::storeRefutation / findRefutation）の包含関係・手数上限・打ち歩詰め整合性
     void disproofDominanceRespectsHandAndUchifuzume()
     {
-        // 1) 反証駒表の優越判定: hand <= disproofHand かつ remaining <= validUpTo のみヒットする
-        TsumeProof::ProofTable table;
-        table.beginSearch();
-        TsumeProof::Hand dh;
+        // 1) 反証駒表の優越判定: hand <= disproofHand かつ remaining <= valid_up_to のみヒットする
+        shogi::tsume_proof::ProofTable table;
+        table.begin_search();
+        shogi::tsume_proof::Hand dh;
         dh.set(0, 1); // 歩1
         dh.set(4, 2); // 金2
-        const TsumeProof::Site baseSite{0x123456789ABCDEFULL, dh};
-        QVERIFY(table.storeRefutation(baseSite, dh, true, 7, 10));
+        const shogi::tsume_proof::Site baseSite{0x123456789ABCDEFULL, dh};
+        QVERIFY(table.store_refutation(baseSite, dh, true, 7, 10));
 
-        TsumeProof::Hand smaller = dh;
+        shogi::tsume_proof::Hand smaller = dh;
         smaller.set(4, 1);
-        QVERIFY(table.findRefutation({baseSite.board, smaller}, 7) != nullptr);
-        QVERIFY(table.findRefutation({baseSite.board, smaller}, 5) != nullptr);
-        QVERIFY(table.findRefutation({baseSite.board, smaller}, 9) == nullptr);
-        QVERIFY(table.findRefutation({baseSite.board, smaller}, TsumeProof::kUnlimited) == nullptr);
+        QVERIFY(table.find_refutation({baseSite.board, smaller}, 7) != nullptr);
+        QVERIFY(table.find_refutation({baseSite.board, smaller}, 5) != nullptr);
+        QVERIFY(table.find_refutation({baseSite.board, smaller}, 9) == nullptr);
+        QVERIFY(table.find_refutation({baseSite.board, smaller}, shogi::tsume_proof::kUnlimited) == nullptr);
 
-        TsumeProof::Hand larger = dh;
+        shogi::tsume_proof::Hand larger = dh;
         larger.set(4, 3);
-        QVERIFY(table.findRefutation({baseSite.board, larger}, 5) == nullptr);
+        QVERIFY(table.find_refutation({baseSite.board, larger}, 5) == nullptr);
 
         // 無条件不詰（limited == false）で上書きされると kUnlimited でもヒットする
-        QVERIFY(table.storeRefutation(baseSite, dh, false, TsumeProof::kUnlimited, 20));
-        const TsumeProof::Refutation* always = table.findRefutation({baseSite.board, smaller}, TsumeProof::kUnlimited);
+        QVERIFY(table.store_refutation(baseSite, dh, false, shogi::tsume_proof::kUnlimited, 20));
+        const shogi::tsume_proof::Refutation* always =
+            table.find_refutation({baseSite.board, smaller}, shogi::tsume_proof::kUnlimited);
         QVERIFY(always != nullptr);
-        QCOMPARE(always->validUpTo, TsumeProof::kRefutedAlways);
+        QCOMPARE(always->valid_up_to, shogi::tsume_proof::kRefutedAlways);
 
         // 2) 打ち歩詰め局面で攻め方・玉方の持ち駒が変わっても不詰/詰みの結論が崩れない
         std::atomic_bool stop{false};
@@ -345,7 +346,7 @@ private slots:
         QCOMPARE(search.solve(uchifuzumeWithDefHand, shogi::Color::Black, Proof::kNoPlyLimit, kAmpleMs, stop).status,
                  Proof::Status::NoMate);
         const shogi::Position mateWithLance = positionOf(QStringLiteral("7nk/7p1/7G1/9/9/9/9/9/9 b PL2s 1"));
-        const auto mateRes = search.solveLine(mateWithLance, shogi::Color::Black, Proof::kNoPlyLimit, kAmpleMs, stop);
+        const auto mateRes = search.solve_line(mateWithLance, shogi::Color::Black, Proof::kNoPlyLimit, kAmpleMs, stop);
         QCOMPARE(mateRes.status, Proof::Status::Mate);
         QVERIFY(mateRes.exact);
         QCOMPARE(mateRes.plies, 1);
@@ -389,13 +390,13 @@ private slots:
         Proof search;
         QElapsedTimer timer;
         timer.start();
-        const auto result = search.solveLine(hard, attacker, 31, 100, running);
+        const auto result = search.solve_line(hard, attacker, 31, 100, running);
         // 詰みを見つけても、最短の手数を確かめられなければ exact にしない（手順も返さない）
         QVERIFY(result.status == Proof::Status::Unknown || (result.status == Proof::Status::Mate && !result.exact));
         QVERIFY(result.line.empty());
         QVERIFY(timer.elapsed() < 5000);
         std::atomic_bool stop{true};
-        QCOMPARE(search.solveLine(hard, attacker, 31, kAmpleMs, stop).status, Proof::Status::Cancelled);
+        QCOMPARE(search.solve_line(hard, attacker, 31, kAmpleMs, stop).status, Proof::Status::Cancelled);
     }
 
     // ---- 反復深化の探索との組み合わせ ----
@@ -571,9 +572,9 @@ private slots:
         Proof modern;
         Proof legacy;
         Proof::SearchOptions legacyOpts;
-        legacyOpts.useSettlePrevPnPrior = false;
-        legacyOpts.unguardedDropPenalty = 0;
-        legacy.setSearchOptions(legacyOpts);
+        legacyOpts.use_settle_prev_pn_prior = false;
+        legacyOpts.unguarded_drop_penalty = 0;
+        legacy.set_search_options(legacyOpts);
 
         const QStringList sfens = {
             m_long[803].sfen,
@@ -603,11 +604,11 @@ private slots:
             const shogi::Color atk = startPos.side_to_move();
             Proof solver;
             if (useSeedAndReuse) {
-                Proof::SearchOptions opts = solver.searchOptions();
-                opts.keepConclusionsAcrossSolves = true;
-                solver.setSearchOptions(opts);
-                solver.resetConclusions();
-                solver.seedMainLineProofs(startPos, atk, pv);
+                Proof::SearchOptions opts = solver.search_options();
+                opts.keep_conclusions_across_solves = true;
+                solver.set_search_options(opts);
+                solver.reset_conclusions();
+                solver.seed_main_line_proofs(startPos, atk, pv);
             }
             shogi::Position cur = startPos;
             const int n = static_cast<int>(pv.size());
@@ -635,7 +636,7 @@ private slots:
         // 1) 厳密 33 手詰（余詰なし）で全別王手判定一致 & ノード削減
         const shogi::Position strictPos = positionOf(m_over31[0].sfen);
         Proof lineFinder;
-        const auto strictRes = lineFinder.solveLine(strictPos, strictPos.side_to_move(),
+        const auto strictRes = lineFinder.solve_line(strictPos, strictPos.side_to_move(),
                                                     Proof::kNoPlyLimit, kLongProblemMs, stop);
         QCOMPARE(strictRes.status, Proof::Status::Mate);
         QVERIFY(strictRes.exact);
@@ -658,7 +659,7 @@ private slots:
                                      cookedPos.hand_count(atk, shogi::PieceType::Gold) + 1);
             cookedPos.set_hand_count(def, shogi::PieceType::Gold,
                                      cookedPos.hand_count(def, shogi::PieceType::Gold) - 1);
-            const auto cookedRes = lineFinder.solveLine(cookedPos, atk, Proof::kNoPlyLimit, kLongProblemMs, stop);
+            const auto cookedRes = lineFinder.solve_line(cookedPos, atk, Proof::kNoPlyLimit, kLongProblemMs, stop);
             QCOMPARE(cookedRes.status, Proof::Status::Mate);
             QVERIFY(cookedRes.exact);
             std::uint64_t cBase = 0;
@@ -671,8 +672,8 @@ private slots:
     /// 優先度 3: 常駐並列 df-pn（空間ピグー混雑課金＋獲得免疫結論共有＋ポートフォリオ）の正確性
     void parallelProofSearchMatchesSingleThread()
     {
-        TsumeParallelProofSearch parallel(4);
-        QVERIFY(parallel.threadCount() >= 2);
+        shogi::TsumeParallelDfpnSearch parallel(4);
+        QVERIFY(parallel.thread_count() >= 2);
         std::atomic_bool stop{false};
 
         const struct Case {
@@ -690,7 +691,7 @@ private slots:
         for (const Case& c : cases) {
             const shogi::Position pos = positionOf(c.sfen);
             const auto res = c.wantLine
-                ? parallel.solveLine(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop)
+                ? parallel.solve_line(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop)
                 : parallel.solve(pos, pos.side_to_move(), Proof::kNoPlyLimit, kLongProblemMs, stop);
             QCOMPARE(res.status, c.status);
             if (c.status == Proof::Status::Mate) {
@@ -707,7 +708,7 @@ private slots:
     /// 優先度 3: 並列 df-pn の即時キャンセル応答と、同時競合時の単スレッドフォールバック安全性
     void parallelProofSearchCancelAndContention()
     {
-        TsumeParallelProofSearch parallel(4);
+        shogi::TsumeParallelDfpnSearch parallel(4);
 
         // 1) 難問実行中の stop へ即座に応答して Cancelled を返すこと
         const shogi::Position hardPos = positionOf(m_long[275].sfen);

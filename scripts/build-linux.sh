@@ -33,12 +33,13 @@ APPDIR="${BUILD_DIR}/AppDir"
 APPIMAGE_NAME="${APP_NAME}-linux-x86_64.AppImage"
 PACKAGE_DIR="${BUILD_DIR}/${APP_NAME}-linux"
 ZIP_NAME="${APP_NAME}-linux.zip"
-HAYANAGI_EXE="${BUILD_DIR}/Hayanagi/hayanagi"
+SHIDARE_EXE="${BUILD_DIR}/Shidare/shidare"
 # P2P対局の通信プロセス（Rust。CMake が cargo でビルドして実行ファイルと同じフォルダに置く）
 PEER_NAME="shogiboardq-peer"
 PEER_EXE="${BUILD_DIR}/${PEER_NAME}"
-# Hayanagi の定跡（ビルド時に hayanagi の横の book/ にコピーされる）
-HAYANAGI_BOOK="${BUILD_DIR}/Hayanagi/book/hayanagi_book.db"
+# Shidare の定跡（ビルド時に shidare の横の book/ にコピーされる）と任意の NNUE モデル
+SHIDARE_BOOK="${BUILD_DIR}/Shidare/book/shidare_book.db"
+SHIDARE_EVAL="${BUILD_DIR}/Shidare/eval/shidare.nnue"
 ICON_PATH="resources/icons/linux/shogiboardq.png"
 DESKTOP_PATH="resources/platform/shogiboardq.desktop"
 
@@ -235,8 +236,8 @@ if [[ "$OPT_SKIP_APPIMAGE" = true ]]; then
 fi
 
 # 外部 USI エンジンと問題集も毎回 ZIP に同梱する。欠落した配布物は作らない。
-[[ -x "$HAYANAGI_EXE" ]] || die "Hayanagi が見つかりません: $HAYANAGI_EXE"
-[[ -f "$HAYANAGI_BOOK" ]] || die "Hayanagi の定跡が見つかりません: $HAYANAGI_BOOK"
+[[ -x "$SHIDARE_EXE" ]] || die "Shidare が見つかりません: $SHIDARE_EXE"
+[[ -f "$SHIDARE_BOOK" ]] || die "Shidare の定跡が見つかりません: $SHIDARE_BOOK"
 TSUME_FILES=()
 for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35 37 39 41 43 45 47 49 51 53 55 57 59 61; do
     collections=(data/tsumeshogi/tsume_"${plies}"ply_*.txt)
@@ -405,8 +406,8 @@ fi
 # .qm ファイルを実行ファイルと同じ場所にデプロイするため、
 # まず AppDir/usr/bin/ に手動コピーしてから linuxdeploy を実行
 # Qt プラグインは遅延コピー前に翻訳リンクを作るため、配置先も先に作る。
-# 内蔵 Hayanagi と定跡は AppImage 内（usr/bin/Hayanagi/）に同梱して登録不要で対局できるようにし、
-# 問題集・外部利用向け Hayanagi・説明書は ZIP の外部ファイルとしても配布する。
+# 内蔵 Shidare と定跡は AppImage 内（usr/bin/Shidare/）に同梱して登録不要で対局できるようにし、
+# 問題集・外部利用向け Shidare・説明書は ZIP の外部ファイルとしても配布する。
 mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/translations"
 cp "$EXE_PATH" "${APPDIR}/usr/bin/"
 # P2P対局の通信プロセスは、アプリが実行ファイルと同じフォルダから起動する
@@ -456,10 +457,14 @@ info "ライブラリ削減: ${BEFORE_SIZE}MB → ${AFTER_SIZE}MB（$((BEFORE_SI
 # は使わない。標準ダイアログの訳は実行ファイルのリソースに内蔵し、アプリの訳は usr/bin から読む。
 rm -rf "${APPDIR}/usr/translations"
 
-# 内蔵 USI エンジン Hayanagi と定跡（アプリが実行ファイルと同じフォルダの Hayanagi/ から起動する）
-mkdir -p "${APPDIR}/usr/bin/Hayanagi/book"
-install -m755 "$HAYANAGI_EXE" "${APPDIR}/usr/bin/Hayanagi/hayanagi"
-cp "$HAYANAGI_BOOK" "${APPDIR}/usr/bin/Hayanagi/book/"
+# 内蔵 USI エンジン Shidare と定跡（アプリが実行ファイルと同じフォルダの Shidare/ から起動する）
+mkdir -p "${APPDIR}/usr/bin/Shidare/book"
+install -m755 "$SHIDARE_EXE" "${APPDIR}/usr/bin/Shidare/shidare"
+cp "$SHIDARE_BOOK" "${APPDIR}/usr/bin/Shidare/book/"
+if [[ -f "$SHIDARE_EVAL" ]]; then
+    mkdir -p "${APPDIR}/usr/bin/Shidare/eval"
+    cp "$SHIDARE_EVAL" "${APPDIR}/usr/bin/Shidare/eval/"
+fi
 
 # Step 8d: システムの strip で AppDir 内のバイナリをストリップ
 info "AppDir 内のバイナリをストリップ中..."
@@ -509,10 +514,10 @@ info "Qt・同梱ライブラリのライセンスと対応ソース情報を同
 [[ -x "${APPDIR}/usr/bin/${PEER_NAME}" ]] || die "P2P対局の通信プロセスが配布物にありません。"
 "${APPDIR}/usr/bin/${PEER_NAME}" --version >/dev/null || die "配布物の通信プロセスを起動できません。"
 compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配布物にありません。"
-# 内蔵 Hayanagi: ストリップした後も起動できることと定跡があることを確かめる
-[[ -x "${APPDIR}/usr/bin/Hayanagi/hayanagi" ]] || die "内蔵 Hayanagi が配布物にありません。"
-"${APPDIR}/usr/bin/Hayanagi/hayanagi" --version >/dev/null || die "配布物の内蔵 Hayanagi を起動できません。"
-[[ -f "${APPDIR}/usr/bin/Hayanagi/book/hayanagi_book.db" ]] || die "内蔵 Hayanagi の定跡が配布物にありません。"
+# 内蔵 Shidare: ストリップした後も起動できることと定跡があることを確かめる
+[[ -x "${APPDIR}/usr/bin/Shidare/shidare" ]] || die "内蔵 Shidare が配布物にありません。"
+"${APPDIR}/usr/bin/Shidare/shidare" --version >/dev/null || die "配布物の内蔵 Shidare を起動できません。"
+[[ -f "${APPDIR}/usr/bin/Shidare/book/shidare_book.db" ]] || die "内蔵 Shidare の定跡が配布物にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。
@@ -542,16 +547,20 @@ APPIMAGE_SIZE=$(du -h "$APPIMAGE_NAME" | cut -f1)
 info "AppImage サイズ: $APPIMAGE_SIZE"
 
 # 問題集と通常対局用エンジンを、ZIP 展開後すぐファイル選択できるよう外にも配置する。
-info "AppImage・問題集・Hayanagi を含む ZIP を作成中..."
+info "AppImage・問題集・Shidare を含む ZIP を作成中..."
 rm -rf "$PACKAGE_DIR"
-mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Hayanagi/book"
+mkdir -p "$PACKAGE_DIR/data/tsumeshogi" "$PACKAGE_DIR/Shidare/book"
 cp "$APPIMAGE_NAME" "$PACKAGE_DIR/"
 cp "${TSUME_FILES[@]}" data/tsumeshogi/README.md "$PACKAGE_DIR/data/tsumeshogi/"
-cp Hayanagi/README.md "$PACKAGE_DIR/Hayanagi/"
-install -m755 "$HAYANAGI_EXE" "$PACKAGE_DIR/Hayanagi/hayanagi"
-strip --strip-unneeded "$PACKAGE_DIR/Hayanagi/hayanagi"
-# Hayanagi は実行ファイルの横の book/hayanagi_book.db を定跡として読む。
-cp "$HAYANAGI_BOOK" "$PACKAGE_DIR/Hayanagi/book/"
+cp Shidare/README.md "$PACKAGE_DIR/Shidare/"
+install -m755 "$SHIDARE_EXE" "$PACKAGE_DIR/Shidare/shidare"
+strip --strip-unneeded "$PACKAGE_DIR/Shidare/shidare"
+# Shidare は実行ファイルの横の book/shidare_book.db を定跡として読む。
+cp "$SHIDARE_BOOK" "$PACKAGE_DIR/Shidare/book/"
+if [[ -f "$SHIDARE_EVAL" ]]; then
+    mkdir -p "$PACKAGE_DIR/Shidare/eval"
+    cp "$SHIDARE_EVAL" "$PACKAGE_DIR/Shidare/eval/"
+fi
 cp resources/platform/README-linux.md "$PACKAGE_DIR/README.md"
 cp LICENSE "$PACKAGE_DIR/"
 # docs、検証 JSON、licenses は ZIP の外部ファイルに含めない。

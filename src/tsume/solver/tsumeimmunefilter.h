@@ -4,8 +4,9 @@
 /// @file tsumeimmunefilter.h
 /// @brief 自然免疫（数学的健全な局所合流余詰検出）と獲得免疫（余詰エピトープ抗体ライブラリ）
 
-#include "tsumehand.h"
 #include "tsumemateoutcome.h"
+
+#include <tsume_proof_table.h>
 
 #include <QString>
 #include <QStringList>
@@ -24,8 +25,8 @@ namespace TsumeImmuneFilter {
 /// 自然免疫（局所合流検出器）が見つけた数学的健全な余詰（統一 TsumeCookInfo の別名）
 using ConfluenceCook = TsumeCookInfo;
 
-/// 攻方持駒（歩..飛の7種）の単調支配比較用（64bit SWAR TsumeHand を共有）
-using AttackerHand = TsumeHand;
+/// 攻方持駒（歩..飛の7種）の単調支配比較用（Shidare の 64bit SWAR Hand を共有）
+using AttackerHand = shogi::tsume_proof::Hand;
 
 /// 数学的 100% 健全な局所合流検出器（自然免疫・約 0.5ms/候補、偽陽性理論上 0%）。
 /// 主手順 pv が詰み手順であることを前提に、各攻手局面 P_k で主手順以外の合法王手 alt を試し、

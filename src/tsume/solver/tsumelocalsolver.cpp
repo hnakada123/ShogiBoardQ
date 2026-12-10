@@ -8,9 +8,9 @@
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
 #include "tsumepositionops.h"
-#include "tsumeproofnumbersearch.h"
-#include "tsumesearchlimits.h"
 #include "tsumethreadbudget.h"
+
+#include <tsume_dfpn.h>
 
 #include <algorithm>
 #include <chrono>
@@ -43,20 +43,20 @@ std::vector<shogi::Move> prioritizeAlternativeChecks(const shogi::Position& pos,
 TsumeLocalSolver::TsumeLocalSolver() = default;
 TsumeLocalSolver::~TsumeLocalSolver() = default;
 
-TsumeProofNumberSearch& TsumeLocalSolver::proofSearch()
+shogi::TsumeDfpnSearch& TsumeLocalSolver::proofSearch()
 {
     if (!m_proofSearch) {
-        TsumeProofNumberSearch::TableLimits limits;
-        limits.verdictSlots = std::size_t{1} << 15; // 事前検査用の軽量テーブル
-        m_proofSearch = std::make_unique<TsumeProofNumberSearch>(limits);
+        shogi::TsumeDfpnSearch::TableLimits limits;
+        limits.verdict_slots = std::size_t{1} << 15; // 事前検査用の軽量テーブル
+        m_proofSearch = std::make_unique<shogi::TsumeDfpnSearch>(limits);
     }
     return *m_proofSearch;
 }
 
-TsumeProofNumberSearch& TsumeLocalSolver::certProofSearch()
+shogi::TsumeDfpnSearch& TsumeLocalSolver::certProofSearch()
 {
     if (!m_certProofSearch) {
-        m_certProofSearch = std::make_unique<TsumeProofNumberSearch>();
+        m_certProofSearch = std::make_unique<shogi::TsumeDfpnSearch>();
     }
     return *m_certProofSearch;
 }
@@ -68,11 +68,11 @@ MateAnswer TsumeLocalSolver::queryMate(const QString& sfen, int maxPlies, int ti
     shogi::Position pos;
     if (!pos.set_sfen(sfen.toStdString(), true)) return answer;
 
-    const int limitPlies = maxPlies > 0 ? maxPlies : TsumeProofNumberSearch::kNoPlyLimit;
+    const int limitPlies = maxPlies > 0 ? maxPlies : shogi::TsumeDfpnSearch::kNoPlyLimit;
     const int limitMs = std::max(0, timeLimitMs);
-    const auto res = certProofSearch().solveLine(pos, pos.side_to_move(), limitPlies, limitMs, stop);
+    const auto res = certProofSearch().solve_line(pos, pos.side_to_move(), limitPlies, limitMs, stop);
     switch (res.status) {
-    case TsumeProofNumberSearch::Status::Mate:
+    case shogi::TsumeDfpnSearch::Status::Mate:
         if (res.exact && static_cast<int>(res.line.size()) == res.plies) {
             shogi::Position cur = pos;
             QStringList pv;
@@ -88,14 +88,14 @@ MateAnswer TsumeLocalSolver::queryMate(const QString& sfen, int maxPlies, int ti
             if (ok) answer = MateAnswer{MateAnswer::Kind::Mate, std::move(pv)};
         }
         break;
-    case TsumeProofNumberSearch::Status::NoMate:
+    case shogi::TsumeDfpnSearch::Status::NoMate:
         answer.kind = MateAnswer::Kind::NoMate;
         break;
-    case TsumeProofNumberSearch::Status::TooLong:
+    case shogi::TsumeDfpnSearch::Status::TooLong:
         answer.kind = MateAnswer::Kind::TooLong;
         break;
-    case TsumeProofNumberSearch::Status::Unknown:
-    case TsumeProofNumberSearch::Status::Cancelled:
+    case shogi::TsumeDfpnSearch::Status::Unknown:
+    case shogi::TsumeDfpnSearch::Status::Cancelled:
         answer.kind = MateAnswer::Kind::Unknown;
         break;
     }
@@ -173,7 +173,7 @@ TsumeLocalSolver::ScreenVerdict TsumeLocalSolver::screenForTarget(
     const std::atomic_bool& stop, int threads)
 {
     using Verdict = ScreenVerdict;
-    if (targetMoves < 1 || targetMoves > TsumeSearchLimits::kIterativeMaxPlies || targetMoves % 2 == 0) {
+    if (targetMoves < 1 || targetMoves > shogi::TsumeSearch::kMaxPlies || targetMoves % 2 == 0) {
         return Verdict::Unknown;
     }
 
@@ -200,7 +200,7 @@ TsumeLocalSolver::ScreenVerdict TsumeLocalSolver::screenForTarget(
     // 目標手数（＋上乗せ）以内で詰む初手を数える。2つ見つかれば余詰として除外する
     int mating = 0;
     bool timedOut = false;
-    const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, targetMoves - 1 + limits.alternativeExtraPlies);
+    const int depth = std::min(shogi::TsumeSearch::kMaxPlies, targetMoves - 1 + limits.alternativeExtraPlies);
     for (const auto& move : position.generate_checking_moves()) {
         if (stop.load(std::memory_order_relaxed)) return Verdict::Unknown;
         shogi::Position child = position;
@@ -221,8 +221,8 @@ QString TsumeLocalSolver::quickCookCheck(const QString& sfen, const QString& mai
     if (!pos.set_sfen(sfen.toStdString(), true)) return {};
     const shogi::Color attacker = pos.side_to_move();
 
-    if (plies <= TsumeSearchLimits::kIterativeMaxPlies - 2) {
-        const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, plies + 1);
+    if (plies <= shogi::TsumeSearch::kMaxPlies - 2) {
+        const int depth = std::min(shogi::TsumeSearch::kMaxPlies, plies + 1);
         for (const auto& move : prioritizeAlternativeChecks(pos, mainMove)) {
             if (stop.load(std::memory_order_relaxed)) return {};
             const QString usi = QString::fromStdString(pos.move_to_usi(move));
@@ -235,28 +235,28 @@ QString TsumeLocalSolver::quickCookCheck(const QString& sfen, const QString& mai
         return {};
     }
 
-    // 63手超：内蔵 df-pn（255手対応）で短時間予算内の明白な初手余詰を事前検出する
+    // 63手超：Shidare の df-pn（320手対応）で短時間予算内の明白な初手余詰を事前検出する
     const auto checks = prioritizeAlternativeChecks(pos, mainMove);
     for (const auto& move : checks) {
         shogi::Position child = pos;
         child.do_move(move);
         if (!child.has_legal_move()) return QString::fromStdString(pos.move_to_usi(move));
     }
-    const int depth = std::min(TsumeProof::kMaxDepth, plies + 1);
+    const int depth = std::min(shogi::TsumeDfpnSearch::kMaxPlies, plies + 1);
     const int moveMs = std::max(2, perMoveBudgetMs);
     const int totalBudgetMs = std::clamp(moveMs * 8, 8, 60);
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(totalBudgetMs);
-    TsumeProofNumberSearch& dfpn = proofSearch();
-    TsumeProofNumberSearch::SearchOptions opts = dfpn.searchOptions();
-    opts.keepConclusionsAcrossSolves = true;
-    dfpn.setSearchOptions(opts);
-    dfpn.resetConclusions();
+    shogi::TsumeDfpnSearch& dfpn = proofSearch();
+    shogi::TsumeDfpnSearch::SearchOptions opts = dfpn.search_options();
+    opts.keep_conclusions_across_solves = true;
+    dfpn.set_search_options(opts);
+    dfpn.reset_conclusions();
     for (const auto& move : checks) {
         if (stop.load(std::memory_order_relaxed) || std::chrono::steady_clock::now() >= deadline) break;
         shogi::Position child = pos;
         child.do_move(move);
         const auto res = dfpn.solve(child, attacker, depth, moveMs, stop);
-        if (res.status == TsumeProofNumberSearch::Status::Mate) {
+        if (res.status == shogi::TsumeDfpnSearch::Status::Mate) {
             return QString::fromStdString(pos.move_to_usi(move));
         }
     }
@@ -286,15 +286,15 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
     const int dfpnMoveMs = std::max(2, perMoveBudgetMs);
     const int dfpnTotalMs = std::clamp(dfpnMoveMs * 16, 20, 120);
     const auto dfpnDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(dfpnTotalMs);
-    if (n > TsumeSearchLimits::kIterativeMaxPlies - 2) {
-        TsumeProofNumberSearch& dfpn = proofSearch();
-        TsumeProofNumberSearch::SearchOptions opts = dfpn.searchOptions();
-        opts.keepConclusionsAcrossSolves = true;
-        dfpn.setSearchOptions(opts);
-        dfpn.resetConclusions();
+    if (n > shogi::TsumeSearch::kMaxPlies - 2) {
+        shogi::TsumeDfpnSearch& dfpn = proofSearch();
+        shogi::TsumeDfpnSearch::SearchOptions opts = dfpn.search_options();
+        opts.keep_conclusions_across_solves = true;
+        dfpn.set_search_options(opts);
+        dfpn.reset_conclusions();
         const auto check = TsumePositionOps::validateMateLine(pos, pv);
         if (check.valid) {
-            dfpn.seedMainLineProofs(pos, attacker, check.moves);
+            dfpn.seed_main_line_proofs(pos, attacker, check.moves);
         }
     }
 
@@ -304,8 +304,8 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
             const int remaining = n - i;
             const QString& mainMove = pv.at(i);
             const auto checks = prioritizeAlternativeChecks(pos, mainMove);
-            if (remaining <= TsumeSearchLimits::kIterativeMaxPlies - 2) {
-                const int depth = std::min(TsumeSearchLimits::kIterativeMaxPlies, remaining);
+            if (remaining <= shogi::TsumeSearch::kMaxPlies - 2) {
+                const int depth = std::min(shogi::TsumeSearch::kMaxPlies, remaining);
                 for (const auto& move : checks) {
                     if (stop.load(std::memory_order_relaxed)) return {};
                     const QString usi = QString::fromStdString(pos.move_to_usi(move));
@@ -316,7 +316,7 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
                     if (res.status == shogi::TsumeStatus::Mate) return MainLineCook::atPly(i, mainMove, usi);
                 }
             } else {
-                const int depth = std::min(TsumeProof::kMaxDepth, remaining);
+                const int depth = std::min(shogi::TsumeDfpnSearch::kMaxPlies, remaining);
                 for (const auto& move : checks) {
                     if (stop.load(std::memory_order_relaxed)) return {};
                     const QString usi = QString::fromStdString(pos.move_to_usi(move));
@@ -325,7 +325,7 @@ TsumeLocalSolver::MainLineCook TsumeLocalSolver::quickMainLineCookCheck(
                     if (!child.has_legal_move()) return MainLineCook::atPly(i, mainMove, usi);
                     if (std::chrono::steady_clock::now() >= dfpnDeadline) continue;
                     const auto res = proofSearch().solve(child, attacker, depth, dfpnMoveMs, stop);
-                    if (res.status == TsumeProofNumberSearch::Status::Mate) return MainLineCook::atPly(i, mainMove, usi);
+                    if (res.status == shogi::TsumeDfpnSearch::Status::Mate) return MainLineCook::atPly(i, mainMove, usi);
                 }
             }
         }

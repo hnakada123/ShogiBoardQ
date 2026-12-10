@@ -1,5 +1,5 @@
 // 逆算・厳密証明テスト用の KomoringHeights 互換モック詰将棋エンジン。
-// KomoringHeights 必須オプションの受信を検証し、Hayanagi の有限深さ探索で詰み/不詰を返す。
+// KomoringHeights 必須オプションの受信を検証し、Shidare の有限深さ探索で詰み/不詰を返す。
 #include "position.h"
 #include "tsume.h"
 
