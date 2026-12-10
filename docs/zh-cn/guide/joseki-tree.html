@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定跡树 - ShogiBoardQ</title>
+    <meta name="description" content="介绍 ShogiBoardQ 定跡树的用法：把定跡文件中的定跡手从起点局面按树形排列，一边查看出现比例、评价值与合流，一边在不移动棋谱的情况下往下查看；还可以通过右键菜单展开到棋谱或编辑定跡。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-tree.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-tree.html">
+    <meta property="og:title" content="定跡树 - ShogiBoardQ">
+    <meta property="og:description" content="把定跡手按树形排列的面板。可以一边查看出现比例、评价值与合流，一边在不移动棋谱的情况下往下查看定跡。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/joseki-tree/joseki-tree-overview.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="定跡树 - ShogiBoardQ">
+    <meta name="twitter:description" content="把定跡手按树形排列的面板。可以一边查看出现比例、评价值与合流，一边在不移动棋谱的情况下往下查看定跡。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/joseki-tree/joseki-tree-overview.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/joseki-tree.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/joseki-tree.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="joseki-tree.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/joseki-tree.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#view">查看方法</a></li>
+            <li><a href="#toolbar">起点与条件</a></li>
+            <li><a href="#browse">树内移动</a></li>
+            <li><a href="#menu">右键菜单</a></li>
+            <li><a href="#kifu">棋谱与对局</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>定跡树</h1>
+        <p class="hero-subtitle">把定跡文件中的定跡手，从起点局面按手数对齐排列成树形，一目了然</p>
+        <div class="hero-badges">
+            <span class="badge">出现比例与评价值</span>
+            <span class="badge">显示合流</span>
+            <span class="badge">树内局面前进后退</span>
+            <span class="badge">展开到棋谱</span>
+        </div>
+        <p class="screenshot-note">截图在 Linux 上以简体中文界面拍摄。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="view" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">定跡树的查看方法</h2>
+        <p class="section-desc">从起点局面开始，把定跡手按手数对齐排列成树形</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">显示定跡树</span>
+                </div>
+                <p class="guide-step-text">在<a href="joseki.html">定跡窗口</a>中打开定跡文件（.db、.ybb、.sbk、.bin）后，按定跡窗口的“定跡树”按钮，或在“视图”菜单中勾选“定跡树”即可显示。它起初显示为画面下方的面板。树图横向较长，用<a href="dock.html">面板布局</a>把它拆成独立窗口并放大会更容易查看。</p>
+                <p class="guide-step-text">定跡树显示定跡窗口中已打开的定跡文件的定跡手。面板关闭期间不会生成树图。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">查看方法</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>最左侧的灰色框是起点局面。从这里向右逐手排列定跡手，上方显示“第n手”的标题。</li>
+                    <li>蓝色框是先手的着法，橙色框是后手的着法。选中的着法显示为黄色。</li>
+                    <li>同一局面的定跡手按“排序:”选择的顺序从上往下排列。最上面的着法在同一行继续，其他着法排在下面的行。</li>
+                    <li>第二行是出现比例（该着法的出现次数占该局面所有定跡手出现次数之和的比例）和评价值。显示的信息可以用“显示:”切换。</li>
+                    <li>左端的色条是评价值的大致参考：从先手看 +150 以上为蓝色，-150 以下为红色，其间为绿色（没有评价值的着法不显示色条）。</li>
+                    <li>连线的粗细与深浅表示出现比例，越常走的着法越粗越深。棋谱中的着法序列用蓝色粗线连接。</li>
+                    <li>“…其余 n 手”是因筛选而省略的定跡手数。点击后显示该局面的全部定跡手。</li>
+                    <li>右侧带 ▸ 的着法后面还有定跡手。双击它或按 Enter 键，会再往后展开 4 手。</li>
+                    <li>有注释的着法右上角有蓝色圆点。把鼠标移到着法上，会显示着法、预期应手、评价值与深度、出现次数和注释。</li>
+                </ul>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/joseki-tree/joseki-tree-overview.png"><img src="../../images/zh-cn/joseki-tree/joseki-tree-overview.png" alt="以第4手△８五歩为起点，把第5手▲７八金、▲７六歩、▲２四歩之后的定跡手排列成树形，选中▲７六歩并在右侧显示局面预览的定跡树" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">定跡树：以第4手为起点，选中第5手▲７六歩。棋谱中的序列为蓝色粗线，带 ⇄ 的虚线框为合流</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">合流与循环</span>
+                </div>
+                <p class="guide-step-text">从别的着法序列到达同一局面的着法，用虚线框和右下角的 ⇄ 表示（合流）。其后只在最先到达的那条着法序列一侧展开。把鼠标移到合流的着法上，提示中会显示合流目标的着法；如果合流目标在画面上，相同局面的着法会显示紫色框。右键菜单的“跳转到合流局面”会移到合流目标，“在此分支也展开合流后续”会在此着法后面也排列定跡手。</p>
+                <p class="guide-step-text">回到从起点开始的着法序列中某个局面的着法，用右下角的 ↻ 表示，其后不再展开（循环）。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/zh-cn/joseki-tree/joseki-tree-transposition.png"><img src="../../images/zh-cn/joseki-tree/joseki-tree-transposition.png" srcset="../../images/zh-cn/joseki-tree/joseki-tree-transposition.png 1020w" sizes="680px" alt="把鼠标移到合流的着法△３二金(41)上，显示紫色框和提示“⇄ 合流：与第8手 △３四歩(33) 的局面相同”的定跡树" width="680" height="371" loading="lazy"></a>
+                    <p class="screenshot-caption">把鼠标移到合流的着法上：提示中显示合流目标的着法</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">局面预览与信息栏</span>
+                </div>
+                <p class="guide-step-text">右侧用小棋盘显示走出所选着法后的局面。标题是所选着法（选中起点时为“起点局面（第n手）”），“翻转”可切换棋盘方向，“移至此局面”可移到该局面（双击棋盘也一样）。工具栏的“棋盘”可显示或隐藏预览，拖动与树图之间的分隔线可以改变宽度。</p>
+                <p class="guide-step-text">树图下方一行显示所选着法的手数、着法、预期应手、评价值与深度、出现次数和注释。最下面一行显示定跡文件名、显示的着法数、合流数和生成树图所用的时间。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="toolbar" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">起点与显示条件</h2>
+        <p class="section-desc">在工具栏中决定从哪个局面开始、排列哪些定跡手</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">决定起点</span>
+                </div>
+                <p class="guide-step-text">在最左侧的栏中选择起点。“从当前局面”以棋谱中显示的局面为起点，移动棋谱时定跡树也会重新生成。“从初始局面”以棋谱的初始局面为起点。</p>
+                <p class="guide-step-text">按“固定起点”会固定当前起点，即使移动棋谱也不改变起点。固定期间按钮显示为“已固定”，把鼠标移到按钮上会显示固定的起点。再按一次即可取消固定。也可以用右键菜单的“将此局面固定为起点”，把树中的某个局面固定为起点。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">筛选要排列的着法</span>
+                </div>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">项目</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>深度:</strong></td><td>从起点往后展开几手（1～20 手，初始值 6 手）。</td></tr>
+                        <tr><td><strong>分支:</strong></td><td>从一个局面展开的定跡手数（1～20，初始值 4）。超出的着法归入“…其余 n 手”。</td></tr>
+                        <tr><td><strong>比例:</strong></td><td>省略出现比例低于此值的着法（0.0～100.0%）。没有出现次数的定跡不筛选。</td></tr>
+                        <tr><td><strong>频次:</strong></td><td>省略出现次数少于此值的着法。为 0（“无”）时不筛选。</td></tr>
+                        <tr><td><strong>上限:</strong></td><td>同时显示的着法数上限（50～2000，初始值 500）。用于防止大型定跡变慢，达到上限时最下面一行会显示“达到上限已省略部分分支”。</td></tr>
+                        <tr><td><strong>排序:</strong></td><td>同一局面的定跡手的排列顺序，可从“文件顺序”（定跡文件中的顺序）、“按出现次数”、“按评价值”中选择。“分支:”保留的着法也按此顺序从上往下选取。</td></tr>
+                        <tr><td><strong>显示:</strong></td><td>每个着法第二行显示的信息，可从“比例与评价值”（初始值）、“评价值与深度”、“次数”以及不显示第二行的“单行（紧凑）”中选择。</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">这些条件会自动保存，下次启动时继续使用。以“只读（按需读取）”模式打开大型定跡文件时，最初的深度会限制为 4 手（不改变已保存的值）。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">搜索与显示操作</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>“搜索着法与注释”：把着法或注释中包含输入文字的着法显示为绿色，并选中第一个。按 Enter 键移到下一个。右侧显示找到的着法数。</li>
+                    <li>“棋盘”：显示或隐藏右侧的局面预览。</li>
+                    <li>“重置展开”：把用 ▸ 或“…其余 n 手”单独展开的分支恢复原样。</li>
+                    <li>“撤销”：取消对定跡的上一次更改（添加、编辑、删除、重新排序定跡手等）。与定跡窗口的“撤销”是同一操作，把鼠标移到按钮上会显示要撤销的内容。</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="browse" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">在树中前进</h2>
+        <p class="section-desc">不移动棋谱，把定跡树的起点往前推进，继续查看定跡</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">局面前进后退按钮</span>
+                </div>
+                <p class="guide-step-text">用工具栏下方的按钮，可以沿定跡的着法序列推进或退回定跡树的起点。棋谱和棋盘不会改变。按钮从左起依次为：跳到起点、后退 10 手、后退一手、前进一手、前进 10 手、跳到终点。前进时沿每个局面最上面的定跡手（由“排序:”和筛选条件决定的着法）前进。如果先选中其他着法再前进，则沿所选着法的序列前进。</p>
+                <p class="guide-step-text">“◀ 分支”“分支 ▶”会退回或前进到有两个以上定跡手的局面（分支点）。没有分支点时移到起点或终点。在“手数:”中输入手数并按 Enter 键，可移到该手数。右侧的“/ 第n手”是能到达的最后手数（在 300 手处截断时显示为“第n+手”）。</p>
+                <p class="guide-step-text">选择“从当前局面”时，只要棋谱中显示的局面改变，定跡树就会回到棋谱的局面。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/joseki-tree/joseki-tree-browse.png"><img src="../../images/zh-cn/joseki-tree/joseki-tree-browse.png" alt="用“分支 ▶”把起点推进到第5手▲７八金，导航路径显示“△８五歩(84) › ▲７八金(69)”、手数为5的定跡树" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">用“分支 ▶”把起点推进到下一个分支点（第5手▲７八金）。棋谱仍在第4手</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">用导航路径返回</span>
+                </div>
+                <p class="guide-step-text">按钮下方排列着到起点为止的着法序列。在树中前进期间，这里显示从开始前进的局面一路走来的着法，点击某一手即可退回到那一手。未前进时（选择“从当前局面”且未固定起点时），这里显示从棋谱初始局面到当前显示局面的着法序列，点击某一手会把棋谱移到那一手。右端蓝色粗体的着法是当前的起点。序列较长时，中间用“…”省略。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">键盘与鼠标</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">操作</th><th scope="col">效果</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>← →</strong></td><td>选择上一手、下一手（最上面的着法）</td></tr>
+                        <tr><td><strong>↑ ↓</strong></td><td>选择同一手数中上方或下方的着法</td></tr>
+                        <tr><td><strong>Home / End</strong></td><td>选择起点／选择沿最上面的着法走到的最后一手</td></tr>
+                        <tr><td><strong>Enter / 双击</strong></td><td>带 ▸ 的着法继续展开，已折叠的变化会打开，其他着法则移到该局面（与“移至此局面”相同）</td></tr>
+                        <tr><td><strong>Ctrl + 滚轮 / 双指缩放</strong></td><td>放大或缩小树图（50～200%）。也可以用右键菜单的“放大”“缩小”“标准大小（100%）”，大小会保留到下次</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="menu" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">右键菜单</h2>
+        <p class="section-desc">右键点击着法，可以展开、反映到棋谱或编辑定跡</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">右键点击着法</span>
+                </div>
+                <p class="guide-step-text">右键点击着法会选中它并显示菜单。显示的项目随着法种类而变，当前无法使用的操作显示为灰色。右键点击空白处，会显示只有显示切换和缩放的菜单。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/zh-cn/joseki-tree/joseki-tree-menu.png"><img src="../../images/zh-cn/joseki-tree/joseki-tree-menu.png" srcset="../../images/zh-cn/joseki-tree/joseki-tree-menu.png 985w" sizes="657px" alt="右键点击第6手△３二金(41)打开的菜单，包括移至此局面、固定起点、展开到棋谱、复制、添加编辑删除定跡手、排序、显示切换和缩放等项目" width="657" height="631" loading="lazy"></a>
+                    <p class="screenshot-caption">着法的右键菜单</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">菜单项目</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">项目</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>移至此局面 / 走这一手</strong></td><td>移到走出该着法后的局面。对局中轮到自己时变为“走这一手”（参见下方的“与棋谱和对局的联动”）。</td></tr>
+                        <tr><td><strong>从此处继续展开（+4手）</strong></td><td>在带 ▸ 的着法后面再展开 4 手。</td></tr>
+                        <tr><td><strong>显示被省略的全部 n 手</strong></td><td>在有着法因筛选被省略的局面，显示该局面的全部定跡手。</td></tr>
+                        <tr><td><strong>跳转到合流局面 / 在此分支也展开合流后续</strong></td><td>只对合流的着法显示。移到合流目标，或在此着法后面也排列定跡手。</td></tr>
+                        <tr><td><strong>将此局面固定为起点</strong></td><td>把走出该着法后的局面固定为起点。</td></tr>
+                        <tr><td><strong>将此着法序列展开到棋谱 / 将此节点下已显示的分支展开到棋谱</strong></td><td>把从起点到该着法的序列，或该着法后面显示的全部序列，作为变化添加到棋谱。</td></tr>
+                        <tr><td><strong>复制此局面的SFEN / 复制从起点到此处的着法</strong></td><td>把走出该着法后局面的 SFEN，或从起点到该着法的着法（画面上的写法，以空格分隔）复制到剪贴板。</td></tr>
+                        <tr><td><strong>向此局面添加定跡手... / 编辑此定跡手... / 删除此定跡手</strong></td><td>用与定跡窗口相同的对话框添加、编辑、删除定跡手。“添加”会把定跡手加到走出该着法后的局面。</td></tr>
+                        <tr><td><strong>移至最前 / 按出现次数排序父局面着法 / 按评价值排序父局面着法</strong></td><td>改变包含该着法的局面中定跡手的排列。该排列就是写入定跡文件的顺序，定跡窗口的表格和棋盘箭头的编号也按此顺序。</td></tr>
+                        <tr><td><strong>折叠此变化 / 展开此变化</strong></td><td>把第二行及以下的变化收起到只剩第一手（显示“▸ +n”标记）。再选一次即可展开，选“展开所有已折叠的变化”可全部展开。</td></tr>
+                        <tr><td><strong>紧凑显示变化</strong></td><td>勾选时，把变化紧凑地放在空行中显示。取消勾选时，每个变化各占一行。</td></tr>
+                        <tr><td><strong>按出现比例调整连线粗细 / 显示评价值色条</strong></td><td>切换是否显示连线的粗细深浅，以及着法左端的色条。</td></tr>
+                        <tr><td><strong>放大 / 缩小 / 标准大小（100%）</strong></td><td>改变树图的大小。</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">无法修改定跡时（读取中、以“只读（按需读取）”模式打开时等），不能使用修改定跡的项目。修改后的定跡不会自动保存，请用定跡窗口的“保存”保存。刚修改完时，可以用工具栏的“撤销”取消。显示切换和树图大小会保留到下次启动。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 5 -->
+<section id="kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">与棋谱和对局的联动</h2>
+        <p class="section-desc">可以把棋谱移到在定跡树中选中的局面，或在对局中走出定跡手</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">移到所选局面</span>
+                </div>
+                <p class="guide-step-text">用“移至此局面”（预览中的按钮、右键菜单、双击着法、Enter 键），可以把棋谱移到走出所选着法后的局面。如果该序列已在棋谱中，就移到那一手；否则先把它作为变化添加到棋谱再移过去。添加的变化可以在<a href="branch-tree.html">变化树</a>或棋谱栏的分支中确认。</p>
+                <p class="guide-step-text">对局中、棋谱分析中、局面编辑中无法移动局面。固定了起点而该起点不在当前棋谱中时，也无法移动。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">把定跡的着法序列展开到棋谱</span>
+                </div>
+                <p class="guide-step-text">用右键菜单的“将此着法序列展开到棋谱”“将此节点下已显示的分支展开到棋谱”，可以把在定跡树中查看的着法序列作为变化添加到棋谱。棋谱中已有的着法不会重复添加，并会告知添加的手数。与<a href="joseki.html#joseki-explore">定跡窗口的“展开到棋谱...”</a>不同，可以只添加在树中选中的序列。对局中、棋谱分析中、局面编辑中无法使用。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">在对局中走出定跡手</span>
+                </div>
+                <p class="guide-step-text">对局中轮到自己时，对于从当前局面出发的第一手定跡手，“移至此局面”会变为“走这一手”，可以像在棋盘上走棋一样走出该着法。只有起点是当前局面、且没有在树中前进时才能使用。</p>
+                <p class="guide-step-text">P2P 对局进行中，应用不提供着法建议，因此不显示定跡树。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">定跡树不显示时</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>“尚未打开定跡文件。”：请在定跡窗口中打开定跡文件。</li>
+                    <li>“定跡窗口中已停止显示定跡。”：用定跡窗口的“■ 停止”停止显示定跡期间，定跡树也不显示。</li>
+                    <li>“对局中无法显示定跡树。”：正在进行 P2P 对局。</li>
+                    <li>“当前局面（及当前筛选条件下）没有符合条件的定跡手。”：起点局面没有定跡手，或者“比例:”“频次:”的条件省略了所有着法。</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定跡ツリー - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQの定跡ツリーの使い方を紹介します。定跡ファイルの定跡手を起点の局面から木の形に並べ、出現比率・評価値・合流を見ながら、棋譜を動かさずに読み進められます。右クリックメニューで棋譜への展開や定跡の編集もできます。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+    <meta property="og:title" content="定跡ツリー - ShogiBoardQ">
+    <meta property="og:description" content="定跡の手を木の形に並べるドック。出現比率・評価値・合流を見ながら、棋譜を動かさずに定跡を読み進められます。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-tree/joseki-tree-overview.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="定跡ツリー - ShogiBoardQ">
+    <meta name="twitter:description" content="定跡の手を木の形に並べるドック。出現比率・評価値・合流を見ながら、棋譜を動かさずに定跡を読み進められます。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/joseki-tree/joseki-tree-overview.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="joseki-tree.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/joseki-tree.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/joseki-tree.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/joseki-tree.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#view">見かた</a></li>
+            <li><a href="#toolbar">起点と条件</a></li>
+            <li><a href="#browse">ツリー内の移動</a></li>
+            <li><a href="#menu">右クリック</a></li>
+            <li><a href="#kifu">棋譜・対局</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>定跡ツリー</h1>
+        <p class="hero-subtitle">定跡ファイルの定跡手を、起点の局面から手数をそろえて木の形に並べて見渡せます</p>
+        <div class="hero-badges">
+            <span class="badge">出現比率と評価値</span>
+            <span class="badge">合流の表示</span>
+            <span class="badge">ツリー内の局面送り</span>
+            <span class="badge">棋譜に展開</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="view" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">定跡ツリーの見かた</h2>
+        <p class="section-desc">起点の局面から、定跡手を手数をそろえて木の形に並べます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">定跡ツリーを表示する</span>
+                </div>
+                <p class="guide-step-text"><a href="joseki.html">定跡ウィンドウ</a>で定跡ファイル（.db・.ybb・.sbk・.bin）を開き、定跡ウィンドウの「定跡ツリー」ボタンを押すか、「表示」メニューの「定跡ツリー」にチェックを付けると表示されます。最初は画面下部のパネルとして表示されます。横に長い図なので、<a href="dock.html">ドック機能</a>で別ウィンドウにして大きく表示すると見やすくなります。</p>
+                <p class="guide-step-text">定跡ツリーは、定跡ウィンドウで開いている定跡ファイルの定跡手を並べます。パネルを閉じている間は図を作りません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">表示の見かた</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>左端の灰色の枠が起点の局面です。そこから右へ1手ずつ定跡手を並べ、上端に「n手目」の見出しを表示します。</li>
+                    <li>青い枠は先手の手、オレンジの枠は後手の手です。選んでいる手は黄色になります。</li>
+                    <li>1つの局面の定跡手は、上から「順:」で選んだ順に並びます。いちばん上の手の続きは同じ段に続き、ほかの手は下の段に並びます。</li>
+                    <li>2行目は、出現比率（その局面の定跡手の出現頻度の合計に対する割合）と評価値です。表示する情報は「表示:」で変えられます。</li>
+                    <li>左端の色の帯は評価値の目安です。先手から見て+150以上は青、-150以下は赤、その間は緑です（評価値の無い手には付きません）。</li>
+                    <li>枝の太さと濃さは出現比率を表し、よく指される手ほど太く濃くなります。棋譜にある手順は青い太線でつながります。</li>
+                    <li>「…他 n 手」は、絞り込みで省いた定跡手の数です。押すと、その局面の定跡手をすべて表示します。</li>
+                    <li>右に ▸ の付いた手は、その先にも定跡手があります。ダブルクリックするかEnterキーを押すと、さらに4手先まで展開します。</li>
+                    <li>コメントのある手には、右上に青い丸が付きます。手にマウスを重ねると、指し手・予想応手・評価値と深さ・出現頻度・コメントが表示されます。</li>
+                </ul>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-tree/joseki-tree-overview.png"><img src="../images/joseki-tree/joseki-tree-overview.png" alt="4手目△８五歩を起点に、5手目の▲７八金・▲７六歩・▲２四歩から先の定跡手を木の形に並べ、▲７六歩を選んで右に局面プレビューを出した定跡ツリー" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">定跡ツリー：4手目を起点に、5手目の▲７六歩を選んだところ。棋譜にある手順は青い太線、点線の枠に ⇄ の付いた手は合流</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">合流と循環</span>
+                </div>
+                <p class="guide-step-text">別の手順から同じ局面に着いた手は、点線の枠と右下の ⇄ で示します（合流）。その先は、最初に着いた手順の側だけに展開します。合流の手にマウスを重ねると、ツールチップに合流先の手が表示され、合流先が画面にあれば同じ局面の手が紫の枠で示されます。右クリックメニューの「合流先の局面へジャンプ」で合流先の手へ移り、「合流先をこの枝にも展開」でこの手の先にも定跡手を並べます。</p>
+                <p class="guide-step-text">起点からの手順の中の局面に戻る手は、右下の ↻ で示し、その先は展開しません（循環）。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../images/joseki-tree/joseki-tree-transposition.png"><img src="../images/joseki-tree/joseki-tree-transposition.png" srcset="../images/joseki-tree/joseki-tree-transposition.png 1020w" sizes="680px" alt="合流の手△３二金(41)にマウスを重ね、紫の枠とツールチップに「⇄ 合流: 8手目 △３四歩(33) の局面と同一」が表示された定跡ツリー" width="680" height="371" loading="lazy"></a>
+                    <p class="screenshot-caption">合流の手にマウスを重ねたところ：合流先の手がツールチップに表示される</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">局面プレビューと情報欄</span>
+                </div>
+                <p class="guide-step-text">右側には、選んだ手を指した後の局面が小さな盤で表示されます。見出しは選んだ手（起点を選んだときは「起点局面（n手目）」）で、「反転」で盤の向きを変え、「この局面へ移動」でその局面へ移ります（盤をダブルクリックしても同じです）。ツールバーの「盤面」でプレビューの表示・非表示を切り替えられ、図との境目をドラッグすると幅を変えられます。</p>
+                <p class="guide-step-text">図の下の行には、選んだ手の手数・指し手・予想応手・評価値と深さ・出現頻度とコメントが表示されます。いちばん下の行には、定跡ファイル名・表示している手の数・合流の数・図を作るのにかかった時間が表示されます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="toolbar" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">起点と表示の条件</h2>
+        <p class="section-desc">ツールバーで、どの局面から、どの定跡手を並べるかを決めます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">起点を決める</span>
+                </div>
+                <p class="guide-step-text">左端の欄で起点を選びます。「現在局面から」は棋譜で表示している局面を起点にし、棋譜を動かすと定跡ツリーも作り直します。「開始局面から」は棋譜の開始局面を起点にします。</p>
+                <p class="guide-step-text">「起点固定」を押すと、今の起点を固定し、棋譜を動かしても起点を変えません。固定している間はボタンが「固定中」になり、マウスを重ねると固定している起点が表示されます。もう一度押すと解除します。右クリックメニューの「この局面を起点に固定」で、ツリーの中の局面を起点に固定することもできます。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">並べる手を絞る</span>
+                </div>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">項目</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>深さ:</strong></td><td>起点から何手先まで展開するか（1〜20手、初期値6手）。</td></tr>
+                        <tr><td><strong>分岐:</strong></td><td>1つの局面から展開する定跡手の数（1〜20、初期値4）。それより下の手は「…他 n 手」にまとめます。</td></tr>
+                        <tr><td><strong>比率:</strong></td><td>出現比率がこの値より低い手を省きます（0.0〜100.0%）。出現頻度の無い定跡では絞り込みません。</td></tr>
+                        <tr><td><strong>頻度:</strong></td><td>出現頻度がこの値より少ない手を省きます。0（「なし」）では絞り込みません。</td></tr>
+                        <tr><td><strong>上限:</strong></td><td>同時に表示する手の数の上限（50〜2000、初期値500）。大きな定跡で重くならないための上限で、達したときは下の行に「上限到達のため一部省略」と表示されます。</td></tr>
+                        <tr><td><strong>順:</strong></td><td>1つの局面の定跡手を並べる順です。「ファイル順」（定跡ファイルに書かれた順）・「出現頻度順」・「評価値順」から選びます。「分岐:」で残す手も、この順で上から選びます。</td></tr>
+                        <tr><td><strong>表示:</strong></td><td>各手の2行目に出す情報です。「比率・評価値」（初期値）・「評価値・深さ」・「出現頻度」と、2行目を出さない「1行（コンパクト）」から選びます。</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">条件は自動で保存され、次回の起動時にも使われます。大きな定跡ファイルを「読取専用（オンザフライ）」で開いたときは、最初の深さを4手に抑えます（保存した値は変えません）。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">検索と表示の操作</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>「指し手・コメント検索」：入力した文字を指し手かコメントに含む手を緑で示し、最初の手を選びます。Enterキーで次の手へ移ります。右に見つかった手の数が表示されます。</li>
+                    <li>「盤面」：右側の局面プレビューの表示・非表示を切り替えます。</li>
+                    <li>「展開リセット」：▸ や「…他 n 手」で個別に広げた枝を元に戻します。</li>
+                    <li>「元に戻す」：定跡に加えた直前の変更（定跡手の追加・編集・削除・並べ替えなど）を取り消します。定跡ウィンドウの「元に戻す」と同じ操作で、マウスを重ねると取り消す内容が表示されます。</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="browse" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">ツリーの中を進める</h2>
+        <p class="section-desc">棋譜を動かさずに、定跡ツリーの起点を先へ進めて定跡を読み進めます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">局面送りのボタン</span>
+                </div>
+                <p class="guide-step-text">ツールバーの下のボタンで、定跡ツリーの起点を定跡の手順に沿って進めたり戻したりします。棋譜と盤は変わりません。ボタンは左から、最初に戻る・10手戻る・1手戻る・1手進む・10手進む・最後に進むです。進むときは、各局面でいちばん上の定跡手（「順:」と絞り込みの条件で決まる手）をたどります。ほかの手を選んでから進むと、選んだ手の手順に沿って進みます。</p>
+                <p class="guide-step-text">「◀ 分岐」「分岐 ▶」は、定跡手が2つ以上ある局面（分岐点）まで戻る・進みます。分岐点が無ければ最初・最後へ移ります。「手数:」に手数を入れてEnterキーを押すと、その手数へ移ります。右の「/ n手目」は、たどれる最後の手数です（300手で打ち切ったときは「n+手目」）。</p>
+                <p class="guide-step-text">「現在局面から」のときは、棋譜で表示している局面が変わると、定跡ツリーは棋譜の局面に戻ります。</p>
+                <div class="screenshot-item">
+                    <a href="../images/joseki-tree/joseki-tree-browse.png"><img src="../images/joseki-tree/joseki-tree-browse.png" alt="「分岐 ▶」で起点を5手目の▲７八金まで進め、パンくずに「△８五歩(84) › ▲７八金(69)」、手数に5が表示された定跡ツリー" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">「分岐 ▶」で、起点を次の分岐点（5手目の▲７八金）まで進めたところ。棋譜は4手目のまま</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">パンくずで戻る</span>
+                </div>
+                <p class="guide-step-text">ボタンの下には、起点までの手順が並びます。ツリーの中を進めている間は、進め始めた局面からたどった手順が並び、手を押すとその手まで戻ります。進めていないとき（「現在局面から」で起点を固定していないとき）は、棋譜の開始局面から表示中の局面までの手順が並び、手を押すと棋譜のその手へ移ります。右端の青い太字が今の起点です。手順が長いときは、途中を「…」で省きます。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">キーボードとマウス</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">操作</th><th scope="col">動き</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>← →</strong></td><td>前の手、次の手（いちばん上の手）を選ぶ</td></tr>
+                        <tr><td><strong>↑ ↓</strong></td><td>同じ手数の上・下の手を選ぶ</td></tr>
+                        <tr><td><strong>Home・End</strong></td><td>起点を選ぶ・いちばん上の手をたどった最後の手を選ぶ</td></tr>
+                        <tr><td><strong>Enter・ダブルクリック</strong></td><td>▸ の付いた手はさらに展開し、折りたたんだ変化は開き、それ以外の手はその局面へ移る（「この局面へ移動」と同じ）</td></tr>
+                        <tr><td><strong>Ctrl＋ホイール・ピンチ</strong></td><td>図を拡大・縮小する（50〜200%）。右クリックメニューの「拡大」「縮小」「標準の大きさ（100%）」でも変えられ、大きさは次回も引き継がれる</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="menu" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">右クリックメニュー</h2>
+        <p class="section-desc">手を右クリックすると、展開・棋譜への反映・定跡の編集ができます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">手を右クリックする</span>
+                </div>
+                <p class="guide-step-text">手を右クリックすると、その手を選んでメニューを表示します。手の種類によって表示される項目が変わり、今は使えない操作は灰色になります。空いている所を右クリックすると、表示の切り替えと拡大・縮小だけのメニューが出ます。</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../images/joseki-tree/joseki-tree-menu.png"><img src="../images/joseki-tree/joseki-tree-menu.png" srcset="../images/joseki-tree/joseki-tree-menu.png 985w" sizes="657px" alt="6手目の△３二金(41)を右クリックして開いたメニュー。この局面へ移動・起点に固定・棋譜に展開・コピー・定跡手の追加と編集と削除・並べ替え・表示の切り替え・拡大縮小の項目が並ぶ" width="657" height="631" loading="lazy"></a>
+                    <p class="screenshot-caption">手の右クリックメニュー</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">メニューの項目</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">項目</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>この局面へ移動・この手を指す</strong></td><td>その手を指した局面へ移ります。対局中の自分の手番では「この手を指す」になります（下の「棋譜・対局との連動」を参照）。</td></tr>
+                        <tr><td><strong>ここからさらに展開（+4手）</strong></td><td>▸ の付いた手の先を、さらに4手展開します。</td></tr>
+                        <tr><td><strong>省略された n 手をすべて表示</strong></td><td>絞り込みで省いた手のある局面で、その局面の定跡手をすべて表示します。</td></tr>
+                        <tr><td><strong>合流先の局面へジャンプ・合流先をこの枝にも展開</strong></td><td>合流の手だけに表示されます。合流先の手へ移るか、この手の先にも定跡手を並べます。</td></tr>
+                        <tr><td><strong>この局面を起点に固定</strong></td><td>その手を指した局面を起点にして固定します。</td></tr>
+                        <tr><td><strong>この手順を棋譜に展開・この配下の表示中手順を棋譜に展開</strong></td><td>起点からその手までの手順、またはその手から先に表示している手順をすべて、棋譜の変化として足します。</td></tr>
+                        <tr><td><strong>この局面のSFENをコピー・起点からの手順をコピー</strong></td><td>その手を指した局面のSFEN、または起点からその手までの指し手（画面の表記を空白で区切ったもの）をクリップボードにコピーします。</td></tr>
+                        <tr><td><strong>この局面に定跡手を追加...・この定跡手を編集...・この定跡手を削除</strong></td><td>定跡ウィンドウと同じダイアログで、定跡手を追加・編集・削除します。「追加」は、その手を指した後の局面に定跡手を足します。</td></tr>
+                        <tr><td><strong>この手を先頭へ移動・親局面を出現頻度順に並べる・親局面を評価値順に並べる</strong></td><td>その手を含む局面の定跡手の並びを変えます。並びは定跡ファイルに書く順で、定跡ウィンドウの表と盤の矢印の番号も同じ順になります。</td></tr>
+                        <tr><td><strong>この変化を折りたたむ・この変化を展開する</strong></td><td>2段目から下の変化を、先頭の手だけにまとめます（「▸ +n」の印が付きます）。もう一度選ぶと開き、「折りたたんだ変化をすべて展開」ですべて開きます。</td></tr>
+                        <tr><td><strong>変化を詰めて表示する</strong></td><td>チェックを付けると、変化を空いている段に詰めて表示します。外すと、変化ごとに1段ずつ並べます。</td></tr>
+                        <tr><td><strong>出現比率を枝の太さに反映・評価値の色バーを表示</strong></td><td>枝の太さと濃さ、手の左端の色の帯を表示するかを切り替えます。</td></tr>
+                        <tr><td><strong>拡大・縮小・標準の大きさ（100%）</strong></td><td>図の大きさを変えます。</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">定跡を変える項目は、定跡を変えられないとき（読み込み中や「読取専用（オンザフライ）」で開いているときなど）は使えません。変えた定跡は自動では保存されないので、定跡ウィンドウの「保存」で保存してください。変えた直後なら、ツールバーの「元に戻す」で取り消せます。表示の切り替えと図の大きさは、次回の起動時にも使われます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 5 -->
+<section id="kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">棋譜・対局との連動</h2>
+        <p class="section-desc">定跡ツリーで選んだ局面へ棋譜を移したり、対局中に定跡手を指したりできます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">選んだ局面へ移る</span>
+                </div>
+                <p class="guide-step-text">「この局面へ移動」（プレビューのボタン・右クリックメニュー・手のダブルクリック・Enterキー）で、選んだ手を指した局面へ棋譜を移します。その手順が棋譜にあればその手へ移り、無ければ棋譜の変化として足してから移ります。足した変化は<a href="branch-tree.html">分岐ツリー</a>や棋譜欄の分岐で確かめられます。</p>
+                <p class="guide-step-text">対局中・棋譜解析中・局面編集中は局面を移れません。起点を固定していて、その起点が今の棋譜に無いときも移れません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">定跡の手順を棋譜に展開する</span>
+                </div>
+                <p class="guide-step-text">右クリックメニューの「この手順を棋譜に展開」「この配下の表示中手順を棋譜に展開」で、定跡ツリーで見ている手順を棋譜の変化として足します。棋譜にすでにある手は足さず、足した手の数を知らせます。<a href="joseki.html#joseki-explore">定跡ウィンドウの「棋譜に展開...」</a>と違い、ツリーで選んだ手順だけを足せます。対局中・棋譜解析中・局面編集中は使えません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">対局中に定跡手を指す</span>
+                </div>
+                <p class="guide-step-text">対局中の自分の手番では、今の局面から1手目の定跡手で「この局面へ移動」が「この手を指す」に変わり、盤で指したのと同じようにその手を指せます。起点が今の局面で、ツリーの中を進めていないときだけ使えます。</p>
+                <p class="guide-step-text">P2P対局の対局中は、アプリが手の助言をしないため、定跡ツリーを表示しません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">定跡ツリーが表示されないとき</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>「定跡ファイルが開かれていません。」：定跡ウィンドウで定跡ファイルを開いてください。</li>
+                    <li>「定跡ウィンドウで表示が停止されています。」：定跡ウィンドウの「■ 停止」で定跡の表示を止めている間は、定跡ツリーも表示しません。</li>
+                    <li>「対局中は定跡ツリーを表示できません。」：P2P対局の対局中です。</li>
+                    <li>「この局面（および現在の絞り込み条件）に該当する定跡手がありません。」：起点の局面に定跡手が無いか、「比率:」「頻度:」の条件ですべての手を省いています。</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

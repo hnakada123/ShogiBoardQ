@@ -1081,6 +1081,11 @@ a.feature-card-link.guide-doc-link {
     width: 14em;
 }
 
+/* 1列目が短い語（欄の名前など）の表。2列目が長くても語の途中で折り返さない */
+.info-table--label-nowrap td:first-child {
+    white-space: nowrap;
+}
+
 @media (max-width: 640px) {
     .info-table--label-wide th:first-child {
         width: 8em;

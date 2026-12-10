@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joseki Tree - ShogiBoardQ</title>
+    <meta name="description" content="How to use the ShogiBoardQ Joseki Tree: lay out the moves of a joseki file as a tree from a root position, read share, score, and transpositions, browse ahead without moving the game record, and expand lines into the record or edit the book from the right-click menu.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-tree.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-tree.html">
+    <meta property="og:title" content="Joseki Tree - ShogiBoardQ">
+    <meta property="og:description" content="A dock that lays out joseki moves as a tree. Read share, score, and transpositions, and browse ahead without moving the game record.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/joseki-tree/joseki-tree-overview.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Joseki Tree - ShogiBoardQ">
+    <meta name="twitter:description" content="A dock that lays out joseki moves as a tree. Read share, score, and transpositions, and browse ahead without moving the game record.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/joseki-tree/joseki-tree-overview.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/joseki-tree.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/joseki-tree.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="joseki-tree.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/joseki-tree.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/joseki-tree.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#view">Reading</a></li>
+            <li><a href="#toolbar">Root &amp; Filters</a></li>
+            <li><a href="#browse">Browsing</a></li>
+            <li><a href="#menu">Right-Click</a></li>
+            <li><a href="#kifu">Record &amp; Games</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Joseki Tree</h1>
+        <p class="hero-subtitle">See the moves of a joseki file laid out as a tree from a root position, aligned by move number</p>
+        <div class="hero-badges">
+            <span class="badge">Share &amp; Score</span>
+            <span class="badge">Transpositions</span>
+            <span class="badge">Browse in the Tree</span>
+            <span class="badge">Expand to Record</span>
+        </div>
+        <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="view" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Reading the Joseki Tree</h2>
+        <p class="section-desc">The joseki moves are laid out as a tree from the root position, aligned by move number</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Show the Joseki Tree</span>
+                </div>
+                <p class="guide-step-text">Open a joseki file (.db, .ybb, .sbk, or .bin) in the <a href="joseki.html">Joseki window</a>, then press the Joseki Tree button in the Joseki window or check Joseki Tree in the View menu. It first appears as a panel at the bottom of the screen. The tree is wide, so it is easier to read when you float it as a separate window with <a href="dock.html">Docks</a> and enlarge it.</p>
+                <p class="guide-step-text">The Joseki Tree shows the moves of the joseki file open in the Joseki window. While the panel is closed, the tree is not built.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Reading the Tree</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>The gray box at the left is the root position. Joseki moves are laid out one move at a time to the right, with Move n headings at the top.</li>
+                    <li>Blue boxes are Black's moves and orange boxes are White's moves. The selected move turns yellow.</li>
+                    <li>The joseki moves of one position are listed from the top in the order chosen in Order:. The top move continues on the same row, and the other moves go to the rows below.</li>
+                    <li>The second line shows the share (the move's frequency relative to the total frequency of the position's joseki moves) and the score. Choose what to show with Detail:.</li>
+                    <li>The colored bar at the left edge is a rough guide to the score: blue at +150 or more from Black's view, red at -150 or less, and green in between (moves without a score have no bar).</li>
+                    <li>The width and darkness of a branch show the share: the more often a move is played, the thicker and darker its branch. Lines that are in the game record are joined by thick blue lines.</li>
+                    <li>…n more is the number of joseki moves omitted by the filters. Click it to show all joseki moves of that position.</li>
+                    <li>A move with ▸ on its right has more joseki moves beyond it. Double-click it or press Enter to expand it four more moves.</li>
+                    <li>A move with a comment has a blue dot at its top right. Hover over a move to see the move, the expected response, the score and depth, the frequency, and the comment.</li>
+                </ul>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-tree/joseki-tree-overview.png"><img src="../../images/en/joseki-tree/joseki-tree-overview.png" alt="Joseki Tree rooted at move 4 △P-8e, laying out the joseki moves after ▲G-7h, ▲P-7f, and ▲P-2d at move 5, with ▲P-7f selected and the position preview on the right" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">Joseki Tree rooted at move 4 with ▲P-7f at move 5 selected. Lines in the game record are thick blue lines, and dashed boxes with ⇄ are transpositions</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Transpositions and Cycles</span>
+                </div>
+                <p class="guide-step-text">A move that reaches the same position as another line is drawn with a dashed box and ⇄ at the bottom right (a transposition). Only the line that reached the position first is expanded beyond it. Hover over a transposition to see the target move in the tooltip; if the target is on screen, the moves with the same position get purple boxes. Jump to transposition target in the right-click menu moves to the target, and Expand transposition on this branch too lays out the joseki moves beyond this move as well.</p>
+                <p class="guide-step-text">A move that returns to a position earlier in the line from the root is marked with ↻ at the bottom right and is not expanded further (a cycle).</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/en/joseki-tree/joseki-tree-transposition.png"><img src="../../images/en/joseki-tree/joseki-tree-transposition.png" srcset="../../images/en/joseki-tree/joseki-tree-transposition.png 1020w" sizes="680px" alt="Hovering over the transposition △G-3b shows a purple box and the tooltip ⇄ Transposition: same position as Move 8 △P-3d" width="680" height="360" loading="lazy"></a>
+                    <p class="screenshot-caption">Hovering over a transposition: the tooltip shows the target move</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Position Preview and Information Lines</span>
+                </div>
+                <p class="guide-step-text">The right side shows the position after the selected move on a small board. The heading is the selected move (Root Position (Move n) when the root is selected). Flip turns the board around, and Go to Position moves to that position (double-clicking the board does the same). Board on the toolbar shows or hides the preview, and dragging the divider changes its width.</p>
+                <p class="guide-step-text">The line under the tree shows the selected move's number, the move, the expected response, the score and depth, the frequency, and the comment. The bottom line shows the joseki file name, the number of moves shown, the number of transpositions, and the time taken to build the tree.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="toolbar" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Root and Filters</h2>
+        <p class="section-desc">Use the toolbar to choose the root position and which joseki moves to lay out</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Choose the Root</span>
+                </div>
+                <p class="guide-step-text">Choose the root in the leftmost box. From current position uses the position shown in the game record, and the tree is rebuilt whenever you move through the record. From starting position uses the starting position of the record.</p>
+                <p class="guide-step-text">Pin Root pins the current root so that moving through the record does not change it. While pinned, the button reads Pinned, and hovering over it shows the pinned root. Press it again to unpin. Pin this position as root in the right-click menu pins a position in the tree as the root.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Filter the Moves</span>
+                </div>
+                <table class="info-table info-table--label-nowrap">
+                    <thead>
+                        <tr><th scope="col">Item</th><th scope="col">Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Depth:</strong></td><td>How many moves ahead of the root to expand (1–20, default 6).</td></tr>
+                        <tr><td><strong>Moves:</strong></td><td>How many joseki moves to expand from one position (1–20, default 4). The remaining moves are grouped as …n more.</td></tr>
+                        <tr><td><strong>Min share:</strong></td><td>Omits moves whose share is below this value (0.0–100.0%). Books without frequencies are not filtered.</td></tr>
+                        <tr><td><strong>Freq:</strong></td><td>Omits moves whose frequency is below this value. 0 (Off) does not filter.</td></tr>
+                        <tr><td><strong>Limit:</strong></td><td>The maximum number of moves shown at once (50–2000, default 500). It keeps large books from getting slow; when it is reached, the bottom line shows Truncated at node limit.</td></tr>
+                        <tr><td><strong>Order:</strong></td><td>The order of the joseki moves of one position: Book order (the order written in the joseki file), By frequency, or By score. The moves kept by Moves: are also taken from the top in this order.</td></tr>
+                        <tr><td><strong>Detail:</strong></td><td>What the second line of each move shows: Share &amp; Score (default), Score &amp; Depth, Frequency, or 1 line (compact) without a second line.</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">These settings are saved automatically and used the next time you start the application. When a large joseki file is opened in Read-only (on-the-fly) mode, the first depth is held to 4 moves (the saved value is not changed).</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Search and Display Tools</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>Search moves / comments: moves whose move text or comment contains the text you type are shown in green, and the first one is selected. Press Enter to go to the next one. The number of matches appears to the right.</li>
+                    <li>Board: shows or hides the position preview on the right.</li>
+                    <li>Reset Expansion: undoes the branches you expanded one by one with ▸ or …n more.</li>
+                    <li>Undo: cancels the last change to the book (adding, editing, deleting, or reordering joseki moves, and so on). It is the same as Undo in the Joseki window; hover over it to see what will be undone.</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="browse" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Browsing in the Tree</h2>
+        <p class="section-desc">Move the root of the tree ahead along the book without moving the game record</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Navigation Buttons</span>
+                </div>
+                <p class="guide-step-text">The buttons below the toolbar move the root of the tree forward and back along the book. The game record and the board do not change. From the left, they go to the start, back 10 moves, back 1 move, forward 1 move, forward 10 moves, and to the end. Going forward follows the top joseki move at each position (the move decided by Order: and the filters). If you select another move first, going forward follows the line through the selected move.</p>
+                <p class="guide-step-text">◀ Branch and Branch ▶ go back or forward to a position with two or more joseki moves (a branch point). If there is none, they go to the start or the end. Type a move number in Ply: and press Enter to go to that move. The / n to the right is the last move number that can be reached (n+ when the line was cut off at 300 moves).</p>
+                <p class="guide-step-text">With From current position, the tree returns to the record's position whenever the position shown in the game record changes.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/joseki-tree/joseki-tree-browse.png"><img src="../../images/en/joseki-tree/joseki-tree-browse.png" alt="Joseki Tree after Branch ▶ moved the root to ▲G-7h at move 5, with △P-8e › ▲G-7h in the breadcrumbs and 5 in Ply" width="1920" height="960" loading="lazy"></a>
+                    <p class="screenshot-caption">Branch ▶ moved the root to the next branch point (▲G-7h at move 5). The game record stays at move 4</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Go Back with the Breadcrumbs</span>
+                </div>
+                <p class="guide-step-text">Below the buttons, the line up to the root is shown. While you are browsing in the tree, it shows the moves followed from where you started, and clicking a move goes back to it. When you are not browsing (with From current position and the root not pinned), it shows the line from the starting position to the position shown in the record, and clicking a move moves the game record to it. The bold blue move at the right end is the current root. A long line is shortened with ….</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Keyboard and Mouse</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">Action</th><th scope="col">Effect</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>← →</strong></td><td>Select the previous move or the next move (the top one)</td></tr>
+                        <tr><td><strong>↑ ↓</strong></td><td>Select the move above or below at the same move number</td></tr>
+                        <tr><td><strong>Home / End</strong></td><td>Select the root / the last move reached by following the top moves</td></tr>
+                        <tr><td><strong>Enter / double-click</strong></td><td>Expand a move with ▸, open a collapsed variation, or otherwise move to that position (same as Go to Position)</td></tr>
+                        <tr><td><strong>Ctrl + wheel / pinch</strong></td><td>Zoom the tree in or out (50–200%). Zoom in, Zoom out, and Actual size (100%) in the right-click menu also work, and the size is kept for next time</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="menu" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Right-Click Menu</h2>
+        <p class="section-desc">Right-click a move to expand it, apply it to the game record, or edit the book</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Right-Click a Move</span>
+                </div>
+                <p class="guide-step-text">Right-clicking a move selects it and opens the menu. The items depend on the kind of move, and items that cannot be used right now are grayed out. Right-clicking an empty area opens a menu with only the display options and zoom.</p>
+                <div class="screenshot-item screenshot-item--compact">
+                    <a href="../../images/en/joseki-tree/joseki-tree-menu.png"><img src="../../images/en/joseki-tree/joseki-tree-menu.png" srcset="../../images/en/joseki-tree/joseki-tree-menu.png 976w" sizes="651px" alt="Menu opened by right-clicking △G-3b at move 6, listing Go to Position, pinning the root, expanding to the game record, copying, adding, editing, and deleting joseki moves, sorting, display options, and zoom" width="651" height="631" loading="lazy"></a>
+                    <p class="screenshot-caption">Right-click menu of a move</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Menu Items</span>
+                </div>
+                <table class="info-table info-table--label-wide">
+                    <thead>
+                        <tr><th scope="col">Item</th><th scope="col">Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Go to Position / Play This Move</strong></td><td>Moves to the position after the move. On your turn during a game, it becomes Play This Move (see Game Record and Games below).</td></tr>
+                        <tr><td><strong>Expand further from here (+4 plies)</strong></td><td>Expands four more moves beyond a move with ▸.</td></tr>
+                        <tr><td><strong>Show all n omitted moves</strong></td><td>At a position with moves omitted by the filters, shows all of its joseki moves.</td></tr>
+                        <tr><td><strong>Jump to transposition target / Expand transposition on this branch too</strong></td><td>Shown only for transpositions. Moves to the target, or lays out the joseki moves beyond this move as well.</td></tr>
+                        <tr><td><strong>Pin this position as root</strong></td><td>Pins the position after the move as the root.</td></tr>
+                        <tr><td><strong>Expand this line to game record / Expand visible subtree to game record</strong></td><td>Adds the line from the root to the move, or every line shown beyond the move, to the game record as variations.</td></tr>
+                        <tr><td><strong>Copy SFEN of this position / Copy moves from root</strong></td><td>Copies the SFEN of the position after the move, or the moves from the root to it (as shown on screen, separated by spaces), to the clipboard.</td></tr>
+                        <tr><td><strong>Add joseki move to this position... / Edit this joseki move... / Delete this joseki move</strong></td><td>Adds, edits, or deletes a joseki move with the same dialogs as the Joseki window. Add puts the new joseki move in the position after the move.</td></tr>
+                        <tr><td><strong>Move to top / Sort parent moves by frequency / Sort parent moves by score</strong></td><td>Changes the order of the joseki moves of the position containing the move. The order is the one written to the joseki file, and the Joseki window table and the numbers of the board arrows follow it.</td></tr>
+                        <tr><td><strong>Collapse this variation / Expand this variation</strong></td><td>Folds a variation on the second row or below into its first move (marked ▸ +n). Choose it again to open it, or choose Expand all collapsed variations to open them all.</td></tr>
+                        <tr><td><strong>Compact layout</strong></td><td>When checked, variations are packed into free rows. When unchecked, each variation gets its own row.</td></tr>
+                        <tr><td><strong>Scale edge width by move share / Show score color bar</strong></td><td>Turns the branch width and darkness, and the colored bar at the left of each move, on or off.</td></tr>
+                        <tr><td><strong>Zoom in / Zoom out / Actual size (100%)</strong></td><td>Changes the size of the tree.</td></tr>
+                    </tbody>
+                </table>
+                <p class="guide-step-text">Items that change the book cannot be used when the book cannot be changed (while loading, when it is open in Read-only (on-the-fly) mode, and so on). Changes are not saved automatically, so save them with Save in the Joseki window. Right after a change, Undo on the toolbar cancels it. The display options and the tree size are kept for the next time you start the application.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 5 -->
+<section id="kifu" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Game Record and Games</h2>
+        <p class="section-desc">Move the game record to a position chosen in the tree, or play a joseki move during a game</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Move to the Selected Position</span>
+                </div>
+                <p class="guide-step-text">Go to Position (the preview button, the right-click menu, double-clicking a move, or Enter) moves the game record to the position after the selected move. If the line is already in the record, it moves to that move; otherwise it first adds the line to the record as a variation. You can check the added variation in the <a href="branch-tree.html">Branch Tree</a> or in the branches of the record pane.</p>
+                <p class="guide-step-text">You cannot move during a game, game analysis, or position editing. You also cannot move when the root is pinned and that root is not in the current game record.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Expand Joseki Lines into the Game Record</span>
+                </div>
+                <p class="guide-step-text">Expand this line to game record and Expand visible subtree to game record in the right-click menu add the lines you are looking at in the tree to the game record as variations. Moves already in the record are not added, and you are told how many moves were added. Unlike <a href="joseki.html#joseki-explore">Expand to Record... in the Joseki window</a>, you can add just the lines you picked in the tree. These items cannot be used during a game, game analysis, or position editing.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Play a Joseki Move During a Game</span>
+                </div>
+                <p class="guide-step-text">On your turn during a game, Go to Position becomes Play This Move for the joseki moves one move from the current position, and the move is played just as if you had played it on the board. It works only when the root is the current position and you are not browsing in the tree.</p>
+                <p class="guide-step-text">During a P2P game, the Joseki Tree is not shown, because the application does not give move advice.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">When the Joseki Tree Is Not Shown</span>
+                </div>
+                <ul class="guide-step-text">
+                    <li>No joseki file is open.: open a joseki file in the Joseki window.</li>
+                    <li>Joseki display is paused in the Joseki window.: while the joseki display is stopped with ■ Stop in the Joseki window, the Joseki Tree is not shown either.</li>
+                    <li>The joseki tree cannot be displayed during this game.: a P2P game is in progress.</li>
+                    <li>No joseki moves match this position and the current filters.: the root position has no joseki moves, or Min share: and Freq: omit all of them.</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>
