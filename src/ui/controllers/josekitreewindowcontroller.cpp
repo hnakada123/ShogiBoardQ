@@ -123,6 +123,10 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
             this, &JosekiTreeWindowController::onNavigateFwd10Requested);
     connect(m_window, &JosekiTreeWindow::navigateLastRequested,
             this, &JosekiTreeWindowController::onNavigateLastRequested);
+    connect(m_window, &JosekiTreeWindow::navigatePrevBranchRequested,
+            this, &JosekiTreeWindowController::onNavigatePrevBranchRequested);
+    connect(m_window, &JosekiTreeWindow::navigateNextBranchRequested,
+            this, &JosekiTreeWindowController::onNavigateNextBranchRequested);
     connect(m_window, &JosekiTreeWindow::navigateToPlyRequested,
             this, &JosekiTreeWindowController::onNavigateToPlyRequested);
     connect(m_window, &JosekiTreeWindow::activateSelectedRequested,
@@ -285,6 +289,18 @@ void JosekiTreeWindowController::onNavigateLastRequested()
 {
     if (!isDockActive()) return;
     m_builder->navigateLast();
+}
+
+void JosekiTreeWindowController::onNavigatePrevBranchRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigatePrevBranch();
+}
+
+void JosekiTreeWindowController::onNavigateNextBranchRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateNextBranch();
 }
 
 void JosekiTreeWindowController::onNavigateToPlyRequested(int ply)

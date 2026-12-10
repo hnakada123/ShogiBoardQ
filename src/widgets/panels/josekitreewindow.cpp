@@ -7,6 +7,7 @@
 #include "elidelabel.h"
 #include "flowlayout.h"
 #include "josekisettings.h"
+#include "panelbutton.h"
 #include "plaintooltip.h"
 #include "stepbuttons.h"
 
@@ -113,9 +114,7 @@ void JosekiTreeWindow::setupUi()
 QWidget *JosekiTreeWindow::buildNavigationBar()
 {
     auto *bar = new QWidget(this);
-    auto *layout = new QHBoxLayout(bar);
-    layout->setContentsMargins(2, 0, 2, 0);
-    layout->setSpacing(8);
+    auto *flow = new FlowLayout(bar, 2, 8, 4);
 
     m_stepButtons = new StepButtons(Qt::Horizontal, QStringLiteral("josekiTreeNav"), bar);
     m_stepButtons->setObjectName(QStringLiteral("josekiTreeNavigation"));
@@ -125,8 +124,28 @@ QWidget *JosekiTreeWindow::buildNavigationBar()
     m_stepButtons->nextButton()->setToolTip(tr("1手進む（定跡ツリー内）"));
     m_stepButtons->fwd10Button()->setToolTip(tr("10手進む（定跡ツリー内）"));
     m_stepButtons->lastButton()->setToolTip(tr("最後に進む（定跡ツリー内）"));
+
+    auto *branchBox = new QWidget(bar);
+    auto *branchLayout = new QHBoxLayout(branchBox);
+    branchLayout->setContentsMargins(0, 0, 0, 0);
+    branchLayout->setSpacing(3);
+
+    m_prevBranchButton = new QPushButton(tr("◀ 分岐"), branchBox);
+    m_prevBranchButton->setObjectName(QStringLiteral("josekiTreeNavPrevBranch"));
+    m_prevBranchButton->setToolTip(tr("前の分岐点へ戻る（無ければ最初に戻る・定跡ツリー内）"));
+    PanelButton::setup(m_prevBranchButton);
+
+    m_nextBranchButton = new QPushButton(tr("分岐 ▶"), branchBox);
+    m_nextBranchButton->setObjectName(QStringLiteral("josekiTreeNavNextBranch"));
+    m_nextBranchButton->setToolTip(tr("次の分岐点まで進む（無ければ最後まで進む・定跡ツリー内）"));
+    PanelButton::setup(m_nextBranchButton);
+
+    branchLayout->addWidget(m_prevBranchButton);
+    branchLayout->addWidget(m_nextBranchButton);
+
     for (QPushButton *btn : {m_stepButtons->back10Button(), m_stepButtons->prevButton(),
-                             m_stepButtons->nextButton(), m_stepButtons->fwd10Button()}) {
+                             m_stepButtons->nextButton(), m_stepButtons->fwd10Button(),
+                             m_prevBranchButton, m_nextBranchButton}) {
         btn->setAutoRepeat(true);
         btn->setAutoRepeatDelay(400);
         btn->setAutoRepeatInterval(150);
@@ -152,9 +171,9 @@ QWidget *JosekiTreeWindow::buildNavigationBar()
     AppTheme::setRole(m_maxPlyLabel, AppTheme::Role::MutedText);
     plyLayout->addWidget(m_maxPlyLabel);
 
-    layout->addWidget(m_stepButtons);
-    layout->addWidget(plyBox);
-    layout->addStretch(1);
+    flow->addWidget(m_stepButtons);
+    flow->addWidget(branchBox);
+    flow->addWidget(plyBox);
 
     connect(m_stepButtons->firstButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFirstRequested);
     connect(m_stepButtons->back10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateBack10Requested);
@@ -162,6 +181,8 @@ QWidget *JosekiTreeWindow::buildNavigationBar()
     connect(m_stepButtons->nextButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateNextRequested);
     connect(m_stepButtons->fwd10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFwd10Requested);
     connect(m_stepButtons->lastButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateLastRequested);
+    connect(m_prevBranchButton, &QPushButton::clicked, this, &JosekiTreeWindow::navigatePrevBranchRequested);
+    connect(m_nextBranchButton, &QPushButton::clicked, this, &JosekiTreeWindow::navigateNextBranchRequested);
     connect(m_plySpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onPlySpinValueChanged);
     return bar;
 }
@@ -465,6 +486,8 @@ void JosekiTreeWindow::setNavigationState(const NavigationState &state)
     m_stepButtons->nextButton()->setEnabled(state.canGoForward);
     m_stepButtons->fwd10Button()->setEnabled(state.canGoForward);
     m_stepButtons->lastButton()->setEnabled(state.canGoForward);
+    if (m_prevBranchButton) m_prevBranchButton->setEnabled(state.canGoBack);
+    if (m_nextBranchButton) m_nextBranchButton->setEnabled(state.canGoForward);
 
     const int minPly = qMax(0, state.minPly);
     const int maxInput = qMax(minPly, state.inputMaxPly);

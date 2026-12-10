@@ -72,6 +72,7 @@ struct LineStep {
     std::optional<UsiMove> move;           ///< この局面に至った指し手（起点は直前の手または nullopt）
     QString label;                         ///< 表示用ラベル（例: "開始局面", "▲７六歩"）
     QString comment;                       ///< 定跡コメント（棋譜反映時に引き継ぐ）
+    bool isBranchPoint = false;            ///< この局面から条件を満たす合法定跡手が2手以上あるか
 };
 
 /// 前方本線トレースの条件
@@ -90,6 +91,7 @@ struct MainLineOptions {
 /// 前方本線トレースの結果
 struct MainLineResult {
     QList<LineStep> steps;         ///< startSfen の1手先から始まる手順列（startSfen 自体は含まない）
+    bool startIsBranchPoint = false; ///< startSfen 自身に条件を満たす合法定跡手が2手以上あるか
     bool stoppedByCycle = false;   ///< 循環（千日手）で停止したか
     bool truncated = false;        ///< maxSteps 上限で停止したか
     bool canceled = false;         ///< キャンセルで中断したか
@@ -133,6 +135,7 @@ struct Snapshot {
     int cycleCount = 0;            ///< 循環で展開を止めた箇所の数
     qint64 elapsedMs = 0;          ///< 構築にかかった時間（ms）
     QList<LineStep> forwardMainLine; ///< ルートの1手先から始まる前方本線（Options::mainLineMaxSteps > 0 のとき計算）
+    bool rootIsBranchPoint = false;  ///< ルート局面自身に条件を満たす合法定跡手が2手以上あるか
     bool forwardMainLineTruncated = false; ///< 前方本線が上限手数で止まったか
 
     bool isEmpty() const { return nodes.isEmpty(); }

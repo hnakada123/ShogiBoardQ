@@ -69,6 +69,8 @@ public:
     void navigateFirst();
     void navigateStep(int delta);
     void navigateLast();
+    void navigatePrevBranch();
+    void navigateNextBranch();
     void navigateToPly(int ply);
 
     bool isPinned() const { return m_pinnedRoot.has_value(); }
@@ -96,11 +98,20 @@ private slots:
     void onBuildFinished();
 
 private:
+    enum class JumpMode {
+        None = 0,
+        ToOffset,
+        ToEnd,
+        NextBranch,
+    };
+
     struct PendingJump {
-        bool active = false;
-        bool toEnd = false;
+        JumpMode mode = JumpMode::None;
         int targetOffset = 0;
         QList<JosekiTree::LineStep> seedTrail;
+        bool checkSeedEndAsBranch = false;
+
+        bool isActive() const { return mode != JumpMode::None; }
     };
 
     struct BuildTaskResult {

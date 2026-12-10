@@ -126,6 +126,9 @@ signals:
     void navigateNextRequested();
     void navigateFwd10Requested();
     void navigateLastRequested();
+    /// 定跡ツリー内で前後の分岐点へ移動する
+    void navigatePrevBranchRequested();
+    void navigateNextBranchRequested();
     /// 手数スピンボックスで移動先の手数を指定した
     void navigateToPlyRequested(int ply);
     /// プレビュー欄の「この局面へ移動 / この手を指す」ボタンを押した
@@ -175,6 +178,8 @@ private:
     QPushButton *m_resetButton = nullptr;
 
     StepButtons *m_stepButtons = nullptr;
+    QPushButton *m_prevBranchButton = nullptr;
+    QPushButton *m_nextBranchButton = nullptr;
     QSpinBox *m_plySpin = nullptr;
     QLabel *m_maxPlyLabel = nullptr;
 

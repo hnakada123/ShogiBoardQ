@@ -80,6 +80,8 @@ private slots:
     void onNavigateNextRequested();
     void onNavigateFwd10Requested();
     void onNavigateLastRequested();
+    void onNavigatePrevBranchRequested();
+    void onNavigateNextBranchRequested();
     void onNavigateToPlyRequested(int ply);
 
     void onBuildingChanged(bool building);

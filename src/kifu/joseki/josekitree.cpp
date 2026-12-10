@@ -62,13 +62,19 @@ bool compareCandidates(const CandidateMove &a, const CandidateMove &b, SortOrder
     return false;
 }
 
-std::optional<CandidateMove> selectFirstCandidate(const QList<JosekiMove> &raw,
-                                                  const Position &position,
-                                                  SortOrder sortOrder,
-                                                  double minRatioPercent,
-                                                  int minFrequency)
+struct FirstCandidateSelection {
+    std::optional<CandidateMove> best;
+    bool hasMultipleCandidates = false;
+};
+
+FirstCandidateSelection selectFirstCandidate(const QList<JosekiMove> &raw,
+                                             const Position &position,
+                                             SortOrder sortOrder,
+                                             double minRatioPercent,
+                                             int minFrequency)
 {
-    if (raw.isEmpty()) return std::nullopt;
+    FirstCandidateSelection out;
+    if (raw.isEmpty()) return out;
     const qint64 totalFreq = frequencyTotal(raw);
     const EngineMoveValidator::Context context = EngineMoveValidator::load(position);
 
@@ -78,21 +84,28 @@ std::optional<CandidateMove> selectFirstCandidate(const QList<JosekiMove> &raw,
             if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
             const std::optional<UsiMove> usi = UsiMove::parse(move.move);
             if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
-            return CandidateMove{move, *usi, frequencyRatioPercent(move, totalFreq)};
+            if (!out.best) {
+                out.best = CandidateMove{move, *usi, frequencyRatioPercent(move, totalFreq)};
+            } else {
+                out.hasMultipleCandidates = true;
+                break;
+            }
         }
-        return std::nullopt;
+        return out;
     }
 
-    std::optional<CandidateMove> best;
+    int eligibleCount = 0;
     for (const JosekiMove &move : raw) {
         if (move.frequency < minFrequency) continue;
         if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
         const std::optional<UsiMove> usi = UsiMove::parse(move.move);
         if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
+        ++eligibleCount;
         CandidateMove cand{move, *usi, frequencyRatioPercent(move, totalFreq)};
-        if (!best || compareCandidates(cand, *best, sortOrder)) best = std::move(cand);
+        if (!out.best || compareCandidates(cand, *out.best, sortOrder)) out.best = std::move(cand);
     }
-    return best;
+    out.hasMultipleCandidates = (eligibleCount >= 2);
+    return out;
 }
 
 template <typename MovesLookup>
@@ -127,12 +140,15 @@ MainLineResult traceMainLineImpl(MovesLookup &&movesAtPosition,
             return result;
         }
         const QList<JosekiMove> &raw = movesAtPosition(cur);
-        const std::optional<CandidateMove> best =
+        const FirstCandidateSelection sel =
             selectFirstCandidate(raw, cur, options.sortOrder, minRatio, minFreq);
-        if (!best) break;
+        if (step == 0) result.startIsBranchPoint = sel.hasMultipleCandidates;
+        else result.steps.last().isBranchPoint = sel.hasMultipleCandidates;
+
+        if (!sel.best) break;
 
         Position next = cur;
-        if (!next.apply(best->usi)) break;
+        if (!next.apply(sel.best->usi)) break;
         const QString nextKey = next.positionKey();
         if (visited.contains(nextKey)) {
             result.stoppedByCycle = true;
@@ -147,14 +163,14 @@ MainLineResult traceMainLineImpl(MovesLookup &&movesAtPosition,
         entry.sfen = next.toSfen();
         entry.positionKey = nextKey;
         entry.ply = basePly + step + 1;
-        entry.move = best->usi;
-        entry.label = formatMoveLabel(cur, best->usi, prevTo, options.notationOptions, false);
-        entry.comment = best->bookMove.comment;
+        entry.move = sel.best->usi;
+        entry.label = formatMoveLabel(cur, sel.best->usi, prevTo, options.notationOptions, false);
+        entry.comment = sel.best->bookMove.comment;
         result.steps.append(std::move(entry));
 
         visited.insert(nextKey);
         cur = std::move(next);
-        prevTo = best->usi.to;
+        prevTo = sel.best->usi.to;
     }
     return result;
 }
@@ -204,6 +220,7 @@ public:
                 snapshot.canceled = true;
             } else {
                 snapshot.forwardMainLine = std::move(line.steps);
+                snapshot.rootIsBranchPoint = line.startIsBranchPoint;
                 snapshot.forwardMainLineTruncated = line.truncated;
             }
         }

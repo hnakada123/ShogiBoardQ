@@ -218,6 +218,61 @@ void JosekiTreeBuildCoordinator::navigateLast()
     navigateToOffset(0, true, true);
 }
 
+void JosekiTreeBuildCoordinator::navigatePrevBranch()
+{
+    if (!m_bookAvailable || !m_deps.window) return;
+    const int curOffset = static_cast<int>(m_browseTrail.size());
+    if (curOffset <= 0) return;
+
+    int targetOffset = 0;
+    for (int off = curOffset - 1; off >= 1; --off) {
+        if (m_browseTrail.at(off - 1).isBranchPoint) {
+            targetOffset = off;
+            break;
+        }
+    }
+    navigateToOffset(targetOffset, false, false);
+}
+
+void JosekiTreeBuildCoordinator::navigateNextBranch()
+{
+    if (!m_bookAvailable || !m_deps.window) return;
+    const int curOffset = static_cast<int>(m_browseTrail.size());
+    const QList<JosekiTree::LineStep> branchSteps = stepsFromRootToSelectedNode();
+    const bool onCurrentForward = matchesForwardLinePrefix(branchSteps);
+
+    if (onCurrentForward) {
+        for (qsizetype j = 0; j < m_forwardLine.size(); ++j) {
+            if (m_forwardLine.at(j).isBranchPoint) {
+                navigateToOffset(curOffset + 1 + static_cast<int>(j), false, false);
+                return;
+            }
+        }
+        if (!m_forwardTruncated) {
+            navigateToOffset(curOffset + static_cast<int>(m_forwardLine.size()), false, false);
+            return;
+        }
+        QList<JosekiTree::LineStep> seedTrail = m_browseTrail;
+        seedTrail.append(m_forwardLine);
+        m_pendingJump = PendingJump{JumpMode::NextBranch, 0, std::move(seedTrail), false};
+        m_selectedNodeId = 0;
+        scheduleRebuild(true);
+        return;
+    }
+
+    for (qsizetype j = 0; j < branchSteps.size(); ++j) {
+        if (branchSteps.at(j).isBranchPoint) {
+            navigateToOffset(curOffset + 1 + static_cast<int>(j), false, false);
+            return;
+        }
+    }
+    QList<JosekiTree::LineStep> seedTrail = m_browseTrail;
+    seedTrail.append(branchSteps);
+    m_pendingJump = PendingJump{JumpMode::NextBranch, 0, std::move(seedTrail), true};
+    m_selectedNodeId = 0;
+    scheduleRebuild(true);
+}
+
 void JosekiTreeBuildCoordinator::navigateToPly(int ply)
 {
     const int targetOffset = qMax(0, ply - m_baseRoot.ply);
@@ -322,6 +377,8 @@ QList<JosekiTree::LineStep> JosekiTreeBuildCoordinator::stepsFromRootToSelectedN
         step.move = move;
         step.label = node.label;
         step.comment = node.bookMove.comment;
+        step.isBranchPoint = !node.reachedDepthLimit
+            && (static_cast<int>(node.children.size()) + node.omittedChildCount >= 2);
         steps.append(std::move(step));
     }
     return steps;
@@ -403,7 +460,7 @@ void JosekiTreeBuildCoordinator::navigateToOffset(int targetOffset, bool toEnd, 
     QList<JosekiTree::LineStep> seedTrail = m_browseTrail;
     if (onCurrentForward) seedTrail.append(m_forwardLine);
     else seedTrail.append(branchSteps);
-    m_pendingJump = PendingJump{true, toEnd, targetOffset, std::move(seedTrail)};
+    m_pendingJump = PendingJump{toEnd ? JumpMode::ToEnd : JumpMode::ToOffset, targetOffset, std::move(seedTrail), false};
     m_selectedNodeId = 0;
     scheduleRebuild(true);
 }
@@ -483,12 +540,13 @@ JosekiTreeBuildCoordinator::BuildTaskResult JosekiTreeBuildCoordinator::executeB
     const CancelFlag &cancel)
 {
     BuildTaskResult out;
-    if (pendingJump.active) {
+    if (pendingJump.isActive()) {
         QList<JosekiTree::LineStep> trail = pendingJump.seedTrail;
         const int seedOffset = static_cast<int>(trail.size());
-        const int stepsNeeded = pendingJump.toEnd
-            ? JosekiTree::Options::kDefaultMainLineMaxSteps
-            : qMax(0, pendingJump.targetOffset - seedOffset);
+        const bool wantExactOffset = (pendingJump.mode == JumpMode::ToOffset);
+        const int stepsNeeded = wantExactOffset
+            ? qMax(0, pendingJump.targetOffset - seedOffset)
+            : JosekiTree::Options::kDefaultMainLineMaxSteps;
         if (stepsNeeded > 0) {
             JosekiTree::MainLineOptions lineOpt;
             lineOpt.startSfen = trail.isEmpty() ? baseRoot.sfen : trail.constLast().sfen;
@@ -505,9 +563,25 @@ JosekiTreeBuildCoordinator::BuildTaskResult JosekiTreeBuildCoordinator::executeB
                 out.canceled = true;
                 return out;
             }
-            trail.append(std::move(traced.steps));
+            if (!trail.isEmpty()) trail.last().isBranchPoint = traced.startIsBranchPoint;
+
+            if (pendingJump.mode == JumpMode::NextBranch) {
+                if (!pendingJump.checkSeedEndAsBranch || !traced.startIsBranchPoint) {
+                    qsizetype takeCount = traced.steps.size();
+                    for (qsizetype i = 0; i < traced.steps.size(); ++i) {
+                        if (traced.steps.at(i).isBranchPoint) {
+                            takeCount = i + 1;
+                            break;
+                        }
+                    }
+                    trail.reserve(trail.size() + takeCount);
+                    for (qsizetype i = 0; i < takeCount; ++i) trail.append(traced.steps.at(i));
+                }
+            } else {
+                trail.append(std::move(traced.steps));
+            }
         }
-        if (!pendingJump.toEnd && trail.size() > pendingJump.targetOffset) {
+        if (wantExactOffset && trail.size() > pendingJump.targetOffset) {
             trail.resize(pendingJump.targetOffset);
         }
 
@@ -571,7 +645,7 @@ void JosekiTreeBuildCoordinator::startBuild()
 
     const JosekiTreeRootSpec root = buildEffectiveRoot(m_baseRoot, m_browseTrail);
     const QString anchorKey = SfenUtils::normalizeSfenKey(root.sfen) + QLatin1Char('#') + QString::number(root.ply);
-    if (!pendingJump.active && anchorKey != m_expansionAnchorKey) {
+    if (!pendingJump.isActive() && anchorKey != m_expansionAnchorKey) {
         m_expansionAnchorKey = anchorKey;
         m_extraDepthByPath.clear();
         m_showAllMovesPaths.clear();
@@ -584,7 +658,7 @@ void JosekiTreeBuildCoordinator::startBuild()
     m_pendingRoot = root;
 
     const JosekiBookView snapshotBook = m_deps.book->snapshot();
-    const JosekiTree::Options options = makeBuildOptions(root, snapshotBook.isReadOnly(), pendingJump.active);
+    const JosekiTree::Options options = makeBuildOptions(root, snapshotBook.isReadOnly(), pendingJump.isActive());
     const JosekiTreeRootSpec capturedBaseRoot = m_baseRoot;
     emit buildingChanged(true);
     m_runner.start(
@@ -617,6 +691,7 @@ void JosekiTreeBuildCoordinator::onBuildFinished()
     m_snapshot = std::move(result->snapshot);
     m_forwardLine = m_snapshot.forwardMainLine;
     m_forwardTruncated = m_snapshot.forwardMainLineTruncated;
+    if (!m_browseTrail.isEmpty()) m_browseTrail.last().isBranchPoint = m_snapshot.rootIsBranchPoint;
 
     emit navigationStateChanged(currentNavigationState());
     emit breadcrumbsReady(buildBreadcrumbs());

@@ -1185,6 +1185,186 @@ private slots:
         QCOMPARE(SfenUtils::normalizeSfenKey(navState.currentNode()->sfen()),
                  SfenUtils::normalizeSfenKey(altSfens.at(20)));
     }
+
+    /// 次の分岐点まで進む / 前の分岐点へ戻るボタンと別分岐選択時の分岐ジャンプ
+    void controller_branchPointNavigation()
+    {
+        JosekiSettings::josekiTreeMaxDepth.set(6);
+        JosekiSettings::josekiTreeMinFrequency.set(0);
+        JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
+        JosekiSettings::josekiTreeMovesPerPosition.set(4);
+        JosekiSettings::josekiTreeSortOrder.set(static_cast<int>(JosekiTree::SortOrder::BookOrder));
+        JosekiSettings::josekiTreeRootMode.set(static_cast<int>(JosekiTreeWindow::RootMode::FollowCurrent));
+
+        // 50手本線（15手目と38手目に分岐あり）＋0手目の別分岐（10手目に分岐あり、計18手）を構築
+        JosekiBook book;
+        QSet<QString> visited;
+        QList<Position> mainPositions{Position::hirate()};
+        visited.insert(mainPositions.constFirst().positionKey());
+        QString firstMainMove;
+        for (int i = 0; i < 50; ++i) {
+            const Position &cur = mainPositions.constLast();
+            const QList<UsiMove> legals = EngineMoveValidator::legalMoves(cur, cur.sideToMove());
+            std::optional<UsiMove> picked;
+            Position nextPos;
+            for (const UsiMove &cand : legals) {
+                Position trial = cur;
+                if (!trial.apply(cand) || visited.contains(trial.positionKey())) continue;
+                picked = cand;
+                nextPos = std::move(trial);
+                break;
+            }
+            QVERIFY(picked.has_value());
+            if (i == 0) firstMainMove = picked->toString();
+            book.putMove(cur.toSfen(), makeMove(picked->toString(), 100, 10));
+            visited.insert(nextPos.positionKey());
+            mainPositions.append(std::move(nextPos));
+        }
+
+        const auto addSideMoveAt = [&](const Position &basePos, const QString &excludeMove) {
+            const QList<UsiMove> legals = EngineMoveValidator::legalMoves(basePos, basePos.sideToMove());
+            for (const UsiMove &cand : legals) {
+                if (cand.toString() == excludeMove) continue;
+                Position trial = basePos;
+                if (!trial.apply(cand) || visited.contains(trial.positionKey())) continue;
+                book.putMove(basePos.toSfen(), makeMove(cand.toString(), 30, 0));
+                visited.insert(trial.positionKey());
+                return cand.toString();
+            }
+            return QString();
+        };
+
+        // 15手目と38手目に第2候補手を追加して分岐点にする
+        QVERIFY(!addSideMoveAt(mainPositions.at(15), book.movesAt(mainPositions.at(15)).constFirst().move).isEmpty());
+        QVERIFY(!addSideMoveAt(mainPositions.at(38), book.movesAt(mainPositions.at(38)).constFirst().move).isEmpty());
+
+        // 0手目の第2候補（別分岐）を18手伸ばし、10手目に分岐点を置く
+        const QString altFirstMove = addSideMoveAt(Position::hirate(), firstMainMove);
+        QVERIFY(!altFirstMove.isEmpty());
+        QList<Position> altPositions{Position::hirate()};
+        {
+            Position p = Position::hirate();
+            QVERIFY(p.apply(*UsiMove::parse(altFirstMove)));
+            altPositions.append(p);
+            for (int i = 1; i < 18; ++i) {
+                const Position &cur = altPositions.constLast();
+                const QList<UsiMove> legals = EngineMoveValidator::legalMoves(cur, cur.sideToMove());
+                std::optional<UsiMove> picked;
+                Position nextPos;
+                for (const UsiMove &cand : legals) {
+                    Position trial = cur;
+                    if (!trial.apply(cand) || visited.contains(trial.positionKey())) continue;
+                    picked = cand;
+                    nextPos = std::move(trial);
+                    break;
+                }
+                QVERIFY(picked.has_value());
+                book.putMove(cur.toSfen(), makeMove(picked->toString(), 50, 5));
+                visited.insert(nextPos.positionKey());
+                altPositions.append(std::move(nextPos));
+            }
+            QVERIFY(!addSideMoveAt(altPositions.at(10), book.movesAt(altPositions.at(10)).constFirst().move).isEmpty());
+        }
+
+        // 単体検証: traceMainLine の分岐点フラグが 0, 15, 38 手目のみ true になること
+        JosekiTree::MainLineOptions lineOpt;
+        lineOpt.startSfen = hirate();
+        lineOpt.maxSteps = 100;
+        const JosekiTree::MainLineResult traced = JosekiTree::traceMainLine(book, lineOpt);
+        QVERIFY(traced.startIsBranchPoint);
+        QCOMPARE(traced.steps.size(), 50);
+        for (int i = 0; i < traced.steps.size(); ++i) {
+            const int ply = i + 1;
+            const bool expectBranch = (ply == 15 || ply == 38);
+            QCOMPARE(traced.steps.at(i).isBranchPoint, expectBranch);
+        }
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("branch_nav_book.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, book).success);
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        controller.attachDock(dock);
+        mainWindow.show();
+        controller.showAndRaiseDock();
+
+        JosekiTreeWindow *win = controller.treeWindow();
+        JosekiTreeView *view = win->treeView();
+        auto *prevBranchBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavPrevBranch"));
+        auto *nextBranchBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavNextBranch"));
+        QVERIFY(prevBranchBtn && nextBranchBtn);
+
+        QTRY_VERIFY(view->snapshot().moveNodeCount() > 0);
+        QVERIFY(!prevBranchBtn->isEnabled());
+        QVERIFY(nextBranchBtn->isEnabled());
+
+        // 1) 次の分岐点へ連続移動: 0 → 15 → 38 → 50(終端)、棋譜は 0手目のまま
+        nextBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 15);
+        QCOMPARE(navState.currentPly(), 0);
+
+        nextBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 38);
+        QCOMPARE(navState.currentPly(), 0);
+
+        nextBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 50);
+        QVERIFY(!nextBranchBtn->isEnabled());
+        QVERIFY(prevBranchBtn->isEnabled());
+
+        // 2) 前の分岐点へ連続移動: 50 → 38 → 15 → 0
+        prevBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 38);
+        prevBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 15);
+        prevBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 0);
+        QVERIFY(!prevBranchBtn->isEnabled());
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 3) 別分岐ノードを選択して「次の分岐点」→ 別分岐側の 10手目分岐点へジャンプ
+        const int altNodeId = view->snapshot().findByPathKey(altFirstMove);
+        QVERIFY(altNodeId > 0);
+        view->selectNode(altNodeId);
+        nextBranchBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 10);
+        QCOMPARE(SfenUtils::normalizeSfenKey(view->snapshot().nodes.constFirst().afterSfen),
+                 SfenUtils::normalizeSfenKey(altPositions.at(10).toSfen()));
+        QCOMPARE(navState.currentPly(), 0);
+    }
 };
 
 QTEST_MAIN(TestJosekiTree)
