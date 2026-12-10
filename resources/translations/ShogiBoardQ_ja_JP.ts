@@ -4650,6 +4650,11 @@
         <source>棋譜解析</source>
         <translation>棋譜解析</translation>
     </message>
+    <message>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="139"/>
+        <source>ドックを固定</source>
+        <translation>ドックを固定</translation>
+    </message>
 </context>
 <context>
     <name>EditActions</name>

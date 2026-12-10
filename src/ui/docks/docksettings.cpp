@@ -7,13 +7,14 @@
 
 namespace DockSettings {
 
-DockState dockState(const QString& group, bool defaultVisible)
+DockState dockState(const QString& group, bool defaultVisible, bool defaultLocked)
 {
     const QSettings& s = SettingsCommon::openSettings();
     DockState state;
     state.floating = s.value(group + QStringLiteral("/floating"), false).toBool();
     state.visible = s.value(group + QStringLiteral("/visible"), defaultVisible).toBool();
     state.geometry = s.value(group + QStringLiteral("/geometry")).toByteArray();
+    state.locked = s.value(group + QStringLiteral("/locked"), defaultLocked).toBool();
     return state;
 }
 
@@ -23,6 +24,19 @@ void setDockState(const QString& group, const DockState& state)
     s.setValue(group + QStringLiteral("/floating"), state.floating);
     s.setValue(group + QStringLiteral("/visible"), state.visible);
     s.setValue(group + QStringLiteral("/geometry"), state.geometry);
+    s.setValue(group + QStringLiteral("/locked"), state.locked);
+}
+
+bool dockLocked(const QString& group, bool defaultLocked)
+{
+    const QSettings& s = SettingsCommon::openSettings();
+    return s.value(group + QStringLiteral("/locked"), defaultLocked).toBool();
+}
+
+void setDockLocked(const QString& group, bool locked)
+{
+    QSettings& s = SettingsCommon::openSettings();
+    s.setValue(group + QStringLiteral("/locked"), locked);
 }
 
 namespace {

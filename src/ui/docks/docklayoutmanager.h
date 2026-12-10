@@ -7,9 +7,11 @@
 
 #include <QObject>
 #include <QList>
+#include <QPointer>
 #include <QDockWidget>
 
 class DockRegistry;
+class QAction;
 class QMainWindow;
 class QMenu;
 
@@ -73,19 +75,35 @@ public:
     void updateSavedLayoutsMenu();
 
     /**
-     * @brief ドックのロック状態を切り替えて保存する（作ったときは保存した状態にする）
-     * @param locked true=ロック（移動・フローティング禁止）
+     * @brief 全ドックのロック状態を一括で切り替えて保存する
+     * @param locked true=全ドックを固定、false=全ドックの固定を解除
      */
     void setDocksLocked(bool locked);
-    /// ドックを固定しているか（「ドックを固定」のチェックの初期値）
+    /**
+     * @brief 指定したドック 1 つのロック状態を切り替えて保存する
+     * 全ドックが固定状態になった／解除された場合は一括固定アクションの表示も同期する
+     */
+    void setDockLocked(QDockWidget* dock, bool locked);
+    /// 指定したドックが固定されているか
+    bool isDockLocked(const QDockWidget* dock) const;
+    /// 全ドックが固定されているか（「ドックを固定」メニューのチェック状態）
     bool docksLocked() const;
+    /// 表示メニューの「ドックを固定」アクションを双方向に紐づける
+    void bindLockAction(QAction* action);
+
+signals:
+    /// 全ドック固定状態（すべて固定か否か）が変化した
+    void docksLockedChanged(bool allLocked);
 
 
 protected:
-    /// 固定中のメインウィンドウへの内部ドックドラッグ（Wayland の QDrag 経由の hover/drop）を遮断する
+    /// 固定中ドックからのメインウィンドウへの内部ドックドラッグ（Wayland の QDrag 経由の hover/drop）を遮断する
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    static void applyLockToDock(QDockWidget* dock, bool locked);
+    void restoreDockLocks();
+    void syncLockActionState();
     /**
      * @brief すべてのドックを表示状態にする（復元前の準備）
      */
@@ -101,7 +119,8 @@ private:
     QMainWindow* m_mainWindow = nullptr;
     QMenu* m_savedLayoutsMenu = nullptr;
     DockRegistry* m_docks = nullptr;
-    bool m_docksLocked = false;
+    QPointer<QAction> m_lockDocksAction;
+    bool m_allDocksLocked = false;
 };
 
 #endif // DOCKLAYOUTMANAGER_H

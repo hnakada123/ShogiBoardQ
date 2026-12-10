@@ -62,13 +62,21 @@ public:
     QDockWidget* dock(DockId id) const;
     /// 作ったドックすべて（表の順）
     QList<QDockWidget*> docks() const;
+    /// 指定ドックの設定グループ名（未登録なら空文字列）
+    QString settingsGroup(const QDockWidget* dock) const;
 
     /// 起動時と同じ規定の配置に戻す
     void resetToDefault();
-    /// すべてのドックの浮動・表示・位置を保存する
+    /// すべてのドックの浮動・表示・位置・固定状態を保存する
     void saveStates() const;
 
+signals:
+    /// 浮動ドックのタイトルバーの「ドックを固定」チェックボックスが切り替えられた
+    void dockLockRequested(QDockWidget* dock, bool locked);
+
 private:
+    /// 浮動ドックの固定チェックボックスの toggled を受け、対象ドックとともに通知する
+    void onDockLockCheckBoxToggled(bool locked);
     /// 表の順に、規定の場所へ置く（同じ場所の2つ目からは前のドックのタブに重ねる）
     void placeAll();
     /// 規定の配置で前面に出すドックを前に出す

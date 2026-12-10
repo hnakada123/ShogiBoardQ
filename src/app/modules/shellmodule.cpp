@@ -150,8 +150,7 @@ void ShellModule::wireMenuActions(Ui::MainWindow& ui)
     bindCheck(ui.actionToolBar, app->isToolBarVisible(), app, &MainWindowAppearanceController::onToolBarVisibilityToggled);
     connect(ui.actionResetDockLayout, &QAction::triggered, m_dockRegistry.get(), &DockRegistry::resetToDefault);
     connect(ui.actionSaveDockLayout, &QAction::triggered, m_dockLayoutManager.get(), &DockLayoutManager::saveLayoutAs);
-    bindCheck(ui.actionLockDocks, m_dockLayoutManager->docksLocked(),
-              m_dockLayoutManager.get(), &DockLayoutManager::setDocksLocked);
+    m_dockLayoutManager->bindLockAction(ui.actionLockDocks);
     connect(ui.actionMenuWindow, &QAction::triggered, m_menuWindowController.get(), &MenuWindowController::toggleWindow);
 
     // 設定・ヘルプメニュー

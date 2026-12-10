@@ -17,6 +17,7 @@
 #include <QEvent>
 #include <QInputDialog>
 #include <QAction>
+#include <QSignalBlocker>
 
 #include "logcategories.h"
 
@@ -29,8 +30,9 @@ DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* dock
 {
     Q_ASSERT(m_mainWindow && m_docks);
     m_mainWindow->installEventFilter(this);
-    // 保存した固定の状態にする
-    setDocksLocked(DockSettings::docksLocked());
+    connect(m_docks, &DockRegistry::dockLockRequested, this, &DockLayoutManager::setDockLocked);
+    // 保存した固定の状態を復元する
+    restoreDockLocks();
     if (m_savedLayoutsMenu) {
         AutomationMeta::exposeMenu(m_savedLayoutsMenu);
         updateSavedLayoutsMenu();
@@ -39,7 +41,25 @@ DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* dock
 
 bool DockLayoutManager::docksLocked() const
 {
-    return DockSettings::docksLocked();
+    return m_allDocksLocked;
+}
+
+bool DockLayoutManager::isDockLocked(const QDockWidget* dock) const
+{
+    return dock && !dock->features().testFlag(QDockWidget::DockWidgetMovable);
+}
+
+void DockLayoutManager::bindLockAction(QAction* action)
+{
+    if (m_lockDocksAction == action) return;
+    if (m_lockDocksAction) {
+        disconnect(m_lockDocksAction, &QAction::toggled, this, &DockLayoutManager::setDocksLocked);
+    }
+    m_lockDocksAction = action;
+    if (!m_lockDocksAction) return;
+    m_lockDocksAction->setIconVisibleInMenu(false);
+    syncLockActionState();
+    connect(m_lockDocksAction, &QAction::toggled, this, &DockLayoutManager::setDocksLocked);
 }
 
 void DockLayoutManager::showAllDocks()
@@ -202,28 +222,95 @@ void DockLayoutManager::updateSavedLayoutsMenu()
     connect(clearStartupAction, &QAction::triggered, this, &DockLayoutManager::clearStartupLayout);
 }
 
-void DockLayoutManager::setDocksLocked(bool locked)
+void DockLayoutManager::applyLockToDock(QDockWidget* dock, bool locked)
 {
-    m_docksLocked = locked;
-    DockSettings::docksLocked.set(locked);
-
-    // 固定時: ドッキング禁止、フローティング禁止、移動禁止
+    if (!dock) return;
+    // 固定時: ドッキング禁止、フローティング禁止、移動禁止（閉じるのみ許可）
     // 非固定時: 全て許可
     const Qt::DockWidgetAreas areas = locked ? Qt::NoDockWidgetArea : Qt::AllDockWidgetAreas;
     const QDockWidget::DockWidgetFeatures features = locked
-        ? QDockWidget::DockWidgetClosable  // 固定時は閉じるのみ許可
+        ? QDockWidget::DockWidgetClosable
         : (QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+    dock->setAllowedAreas(areas);
+    dock->setFeatures(features);
+}
+
+void DockLayoutManager::restoreDockLocks()
+{
+    const bool globalLocked = DockSettings::docksLocked();
+    const QList<QDockWidget*> docks = m_docks->docks();
+    bool allLocked = docks.isEmpty() ? globalLocked : true;
+    for (QDockWidget* d : docks) {
+        const QString group = m_docks->settingsGroup(d);
+        // 全体固定が true のときは全ドック固定として扱う。false のときのみ個別の固定設定を反映する。
+        const bool locked = globalLocked
+            ? true
+            : (!group.isEmpty() && DockSettings::dockLocked(group, false));
+        applyLockToDock(d, locked);
+        if (!locked) allLocked = false;
+    }
+    m_allDocksLocked = allLocked;
+    DockSettings::docksLocked.set(allLocked);
+    syncLockActionState();
+}
+
+void DockLayoutManager::syncLockActionState()
+{
+    if (!m_lockDocksAction) return;
+    if (m_lockDocksAction->isChecked() != m_allDocksLocked) {
+        const QSignalBlocker blocker(m_lockDocksAction);
+        m_lockDocksAction->setChecked(m_allDocksLocked);
+    }
+}
+
+void DockLayoutManager::setDocksLocked(bool locked)
+{
+    const bool previousAllLocked = m_allDocksLocked;
+    m_allDocksLocked = locked;
+    DockSettings::docksLocked.set(locked);
 
     const QList<QDockWidget*> docks = m_docks->docks();
     for (QDockWidget* d : docks) {
-        d->setAllowedAreas(areas);
-        d->setFeatures(features);
+        applyLockToDock(d, locked);
+        const QString group = m_docks->settingsGroup(d);
+        if (!group.isEmpty()) DockSettings::setDockLocked(group, locked);
+    }
+    syncLockActionState();
+    if (previousAllLocked != m_allDocksLocked) {
+        emit docksLockedChanged(m_allDocksLocked);
+    }
+}
+
+void DockLayoutManager::setDockLocked(QDockWidget* dock, bool locked)
+{
+    if (!dock) return;
+    const QList<QDockWidget*> docks = m_docks->docks();
+    if (!docks.contains(dock)) return;
+
+    applyLockToDock(dock, locked);
+    const QString group = m_docks->settingsGroup(dock);
+    if (!group.isEmpty()) DockSettings::setDockLocked(group, locked);
+
+    bool allLocked = !docks.isEmpty();
+    for (QDockWidget* d : docks) {
+        if (!isDockLocked(d)) {
+            allLocked = false;
+            break;
+        }
+    }
+
+    const bool previousAllLocked = m_allDocksLocked;
+    m_allDocksLocked = allLocked;
+    DockSettings::docksLocked.set(allLocked);
+    syncLockActionState();
+    if (previousAllLocked != m_allDocksLocked) {
+        emit docksLockedChanged(m_allDocksLocked);
     }
 }
 
 bool DockLayoutManager::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_mainWindow && m_docksLocked) {
+    if (watched == m_mainWindow) {
         switch (event->type()) {
         case QEvent::DragEnter:
         case QEvent::DragMove:
@@ -231,8 +318,12 @@ bool DockLayoutManager::eventFilter(QObject* watched, QEvent* event)
             auto* dropEvent = static_cast<QDropEvent*>(event);
             if (dropEvent->mimeData()
                 && dropEvent->mimeData()->hasFormat(QStringLiteral("application/x-qt-mainwindowdrag-window"))) {
-                dropEvent->ignore();
-                return true;
+                auto* sourceDock = qobject_cast<QDockWidget*>(dropEvent->source());
+                const bool shouldReject = sourceDock ? isDockLocked(sourceDock) : m_allDocksLocked;
+                if (shouldReject) {
+                    dropEvent->ignore();
+                    return true;
+                }
             }
             break;
         }

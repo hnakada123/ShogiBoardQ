@@ -7,50 +7,236 @@
 #include "docksettings.h"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDockWidget>
 #include <QEvent>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMouseEvent>
+#include <QSignalBlocker>
+#include <QStyle>
+#include <QToolButton>
+#include <QWindow>
 
 using DockId = DockRegistry::DockId;
 
 namespace {
-/// 浮動時も、本体と同じ通常のウィンドウとして前後を切り替えられるドック。
+/// 浮動時も、本体と同じ通常のウィンドウとして前後を切り替えられ、
+/// 浮動時専用のタイトルバーに個別の「ドックを固定」チェックボックスを表示するドック。
 class DockWidget : public QDockWidget
 {
 public:
-    using QDockWidget::QDockWidget;
+    DockWidget(const QString& title, QWidget* parent)
+        : QDockWidget(title, parent)
+    {
+        connect(this, &QDockWidget::topLevelChanged, this, &DockWidget::onTopLevelChanged);
+        connect(this, &QDockWidget::featuresChanged, this, &DockWidget::syncFloatingTitleBar);
+        connect(this, &QDockWidget::windowTitleChanged, this, &DockWidget::syncFloatingTitleText);
+    }
+
+    QCheckBox* lockCheckBox()
+    {
+        ensureFloatingTitleBarCreated();
+        return m_lockCheckBox;
+    }
 
     void setVisible(bool visible) override
     {
         // Qt は切り離し・レイアウト復元のたびに Qt::Tool を設定する。
         // topLevelChanged だけでは、浮動状態を再適用した場合を拾えないので、表示のたびに直す。
         // QWidget の親は残るので、本体による所有・再ドッキング・レイアウト保存は従来どおり行える。
-        if (visible && isFloating()) DialogUtils::makeIndependentWindow(this);
+        if (visible && isFloating()) {
+            attachFloatingTitleBar();
+            DialogUtils::makeIndependentWindow(this);
+        }
         QDockWidget::setVisible(visible);
     }
 
 protected:
     bool event(QEvent* event) override
     {
-        // 固定中（移動禁止）の浮動ドックでは、QDockWidget 側のドラッグ開始やダブルクリックによる
-        // 本体への再結合を抑止する（Qt 6 は浮動中だと DockWidgetMovable が無くても initDrag() を通し、
-        // Wayland の QDrag 経由で hover() → endDrag() の revert() が走り本体へ強制結合される。
-        // またネイティブタイトルバーのダブルクリックでも DockWidgetFloatable を確認せず再結合される）。
-        if (isFloating() && !features().testFlag(QDockWidget::DockWidgetMovable)) {
-            switch (event->type()) {
-            case QEvent::MouseButtonPress:
-            case QEvent::MouseButtonDblClick:
-            case QEvent::NonClientAreaMouseButtonPress:
-            case QEvent::NonClientAreaMouseButtonDblClick:
-                return QWidget::event(event);
-            default:
-                break;
+        const bool lockedFloating = isFloating() && !features().testFlag(QDockWidget::DockWidgetMovable);
+        if (!lockedFloating) {
+            m_fallbackDragging = false;
+            return QDockWidget::event(event);
+        }
+
+        // 固定中の浮動ドックは QDockWidget 内部のドラッグ（initDrag → Wayland QDrag → hover → revert）
+        // およびダブルクリックによる再結合を通さず、タイトルバーの左ドラッグは通常のウィンドウ移動
+        // （startSystemMove、未対応環境では直接 move）として扱う。
+        switch (event->type()) {
+        case QEvent::MouseButtonPress: {
+            auto* mouseEvent = static_cast<QMouseEvent*>(event);
+            if (mouseEvent->button() == Qt::LeftButton
+                && titleBarRect().contains(mouseEvent->position().toPoint())) {
+                if (QWindow* handle = windowHandle(); handle && handle->startSystemMove()) {
+                    m_fallbackDragging = false;
+                } else {
+                    m_fallbackDragging = true;
+                    m_fallbackDragOffset = mouseEvent->globalPosition().toPoint() - pos();
+                }
+                mouseEvent->accept();
+                return true;
             }
+            return QWidget::event(event);
+        }
+        case QEvent::MouseMove:
+            if (m_fallbackDragging) {
+                auto* mouseEvent = static_cast<QMouseEvent*>(event);
+                if (!mouseEvent->buttons().testFlag(Qt::LeftButton)) {
+                    m_fallbackDragging = false;
+                } else {
+                    move(mouseEvent->globalPosition().toPoint() - m_fallbackDragOffset);
+                    mouseEvent->accept();
+                    return true;
+                }
+            }
+            break;
+        case QEvent::MouseButtonRelease:
+            if (m_fallbackDragging) {
+                m_fallbackDragging = false;
+                event->accept();
+                return true;
+            }
+            break;
+        case QEvent::Hide:
+        case QEvent::WindowDeactivate:
+            m_fallbackDragging = false;
+            break;
+        case QEvent::MouseButtonDblClick:
+        case QEvent::NonClientAreaMouseButtonPress:
+        case QEvent::NonClientAreaMouseButtonDblClick:
+            m_fallbackDragging = false;
+            return QWidget::event(event);
+        default:
+            break;
         }
         return QDockWidget::event(event);
     }
+
+private:
+    void ensureFloatingTitleBarCreated()
+    {
+        if (m_floatingTitleBar) return;
+
+        m_floatingTitleBar = new QWidget(this);
+        m_floatingTitleBar->setObjectName(QStringLiteral("FloatingDockTitleBar"));
+        m_floatingTitleBar->setAttribute(Qt::WA_StyledBackground, true);
+        m_floatingTitleBar->setStyleSheet(QStringLiteral(
+            "#FloatingDockTitleBar { background-color: #edf0f3; }"));
+
+        auto* layout = new QHBoxLayout(m_floatingTitleBar);
+        layout->setContentsMargins(8, 4, 6, 4);
+        layout->setSpacing(6);
+
+        m_titleLabel = new QLabel(windowTitle(), m_floatingTitleBar);
+        m_titleLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        layout->addWidget(m_titleLabel, 1);
+
+        m_lockCheckBox = new QCheckBox(DockRegistry::tr("ドックを固定"), m_floatingTitleBar);
+        m_lockCheckBox->setObjectName(QStringLiteral("dockLockCheckBox"));
+        m_lockCheckBox->setFocusPolicy(Qt::NoFocus);
+        layout->addWidget(m_lockCheckBox);
+
+        m_floatButton = new QToolButton(m_floatingTitleBar);
+        m_floatButton->setObjectName(QStringLiteral("dockFloatButton"));
+        m_floatButton->setAutoRaise(true);
+        m_floatButton->setFocusPolicy(Qt::NoFocus);
+        m_floatButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarNormalButton, nullptr, m_floatButton));
+        m_floatButton->setIconSize(QSize(14, 14));
+        connect(m_floatButton, &QAbstractButton::clicked, this, &DockWidget::redockToMainWindow);
+        layout->addWidget(m_floatButton);
+
+        m_closeButton = new QToolButton(m_floatingTitleBar);
+        m_closeButton->setObjectName(QStringLiteral("dockCloseButton"));
+        m_closeButton->setAutoRaise(true);
+        m_closeButton->setFocusPolicy(Qt::NoFocus);
+        m_closeButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton, nullptr, m_closeButton));
+        m_closeButton->setIconSize(QSize(14, 14));
+        connect(m_closeButton, &QAbstractButton::clicked, this, &QWidget::close);
+        layout->addWidget(m_closeButton);
+
+        m_floatingTitleBar->hide();
+        syncFloatingTitleBar(features());
+    }
+
+    void attachFloatingTitleBar()
+    {
+        ensureFloatingTitleBarCreated();
+        syncFloatingTitleBar(features());
+        if (titleBarWidget() != m_floatingTitleBar) {
+            m_floatingTitleBar->show();
+            setTitleBarWidget(m_floatingTitleBar);
+        }
+    }
+
+    void detachFloatingTitleBar()
+    {
+        if (m_floatingTitleBar && titleBarWidget() == m_floatingTitleBar) {
+            setTitleBarWidget(nullptr);
+            m_floatingTitleBar->hide();
+        }
+    }
+
+    void onTopLevelChanged(bool floating)
+    {
+        if (floating) {
+            attachFloatingTitleBar();
+        } else {
+            detachFloatingTitleBar();
+        }
+    }
+
+    void redockToMainWindow()
+    {
+        setFloating(false);
+    }
+
+    void syncFloatingTitleText(const QString& title)
+    {
+        if (m_titleLabel) m_titleLabel->setText(title);
+    }
+
+    void syncFloatingTitleBar(QDockWidget::DockWidgetFeatures currentFeatures)
+    {
+        if (!m_floatingTitleBar) return;
+        const bool locked = !currentFeatures.testFlag(QDockWidget::DockWidgetMovable);
+        if (m_lockCheckBox && m_lockCheckBox->isChecked() != locked) {
+            const QSignalBlocker blocker(m_lockCheckBox);
+            m_lockCheckBox->setChecked(locked);
+        }
+        if (m_floatButton) {
+            m_floatButton->setVisible(currentFeatures.testFlag(QDockWidget::DockWidgetFloatable));
+        }
+        if (m_closeButton) {
+            m_closeButton->setVisible(currentFeatures.testFlag(QDockWidget::DockWidgetClosable));
+        }
+    }
+
+    QRect titleBarRect() const
+    {
+        if (QWidget* custom = titleBarWidget(); custom && custom->isVisible()) {
+            return custom->geometry();
+        }
+        const QWidget* content = widget();
+        if (!content) return rect();
+        const QRect contentGeom = content->geometry();
+        if (features().testFlag(QDockWidget::DockWidgetVerticalTitleBar)) {
+            return QRect(0, 0, qMax(0, contentGeom.left()), height());
+        }
+        return QRect(0, 0, width(), qMax(0, contentGeom.top()));
+    }
+
+    QWidget* m_floatingTitleBar = nullptr;
+    QLabel* m_titleLabel = nullptr;
+    QCheckBox* m_lockCheckBox = nullptr;
+    QToolButton* m_floatButton = nullptr;
+    QToolButton* m_closeButton = nullptr;
+    bool m_fallbackDragging = false;
+    QPoint m_fallbackDragOffset;
 };
 
 constexpr Qt::DockWidgetArea kRight = Qt::RightDockWidgetArea;
@@ -150,6 +336,7 @@ void DockRegistry::createAll(const Contents& contents)
             toggle->setText(dockTitle);
             m_displayMenu->addAction(toggle);
         }
+        connect(dock->lockCheckBox(), &QCheckBox::toggled, this, &DockRegistry::onDockLockCheckBoxToggled);
         m_docks.at(indexOf(entry.id)) = dock;
     }
     placeAll();
@@ -176,6 +363,28 @@ QList<QDockWidget*> DockRegistry::docks() const
     for (const DockSpec& entry : specs())
         if (QDockWidget* created = m_docks.at(indexOf(entry.id))) result.append(created);
     return result;
+}
+
+QString DockRegistry::settingsGroup(const QDockWidget* dock) const
+{
+    if (!dock) return {};
+    for (const DockSpec& entry : specs()) {
+        if (m_docks.at(indexOf(entry.id)) == dock) {
+            return QString::fromLatin1(entry.settingsGroup);
+        }
+    }
+    return {};
+}
+
+void DockRegistry::onDockLockCheckBoxToggled(bool locked)
+{
+    auto* checkBox = qobject_cast<QWidget*>(sender());
+    for (QWidget* w = checkBox ? checkBox->parentWidget() : nullptr; w; w = w->parentWidget()) {
+        if (auto* dock = qobject_cast<QDockWidget*>(w)) {
+            emit dockLockRequested(dock, locked);
+            return;
+        }
+    }
 }
 
 void DockRegistry::placeAll()
@@ -232,6 +441,7 @@ void DockRegistry::saveStates() const
         state.floating = dock->isFloating();
         state.visible = dock->isVisible();
         state.geometry = dock->saveGeometry();
+        state.locked = !dock->features().testFlag(QDockWidget::DockWidgetMovable);
         DockSettings::setDockState(QString::fromLatin1(entry.settingsGroup), state);
     }
 }

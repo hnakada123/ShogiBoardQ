@@ -2,6 +2,8 @@
 /// @brief ドックの表（DockRegistry）とレイアウトマネージャーのテスト
 
 #include <QtTest>
+#include <QAction>
+#include <QCheckBox>
 #include <QDropEvent>
 #include <QLabel>
 #include <QMainWindow>
@@ -9,6 +11,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QTabBar>
+#include <QToolButton>
 #include <QStandardPaths>
 #include <QFile>
 #include <QWindow>
@@ -108,8 +111,9 @@ private slots:
     void setDocksLocked_true_disablesMovement();
     void setDocksLocked_false_enablesMovement();
     void setDocksLocked_onlyAffectsRegistryDocks();
-    void setDocksLocked_floatingDock_ignoresDragAndDoubleClick();
+    void setDocksLocked_floatingDock_movesWithoutRedocking();
     void setDocksLocked_mainWindow_rejectsInternalDockDrag();
+    void perDockLock_syncsWithGlobalActionAndPersists();
 
     // レイアウト保存・復元テスト
     void restoreLayout_existingName_succeeds();
@@ -344,8 +348,8 @@ void TestDockLayout::setDocksLocked_onlyAffectsRegistryDocks()
     QCOMPARE(other->features(), featuresBefore);
 }
 
-/// 固定中の浮動ドックは、タイトルバーのドラッグやダブルクリックでも本体に再結合・移動しない
-void TestDockLayout::setDocksLocked_floatingDock_ignoresDragAndDoubleClick()
+/// 固定中の浮動ドックは、タイトルバードラッグで通常ウィンドウとして移動でき、本体には再結合しない
+void TestDockLayout::setDocksLocked_floatingDock_movesWithoutRedocking()
 {
     TestSetup setup;
     setup.mainWindow.resize(800, 600);
@@ -367,20 +371,26 @@ void TestDockLayout::setDocksLocked_floatingDock_ignoresDragAndDoubleClick()
     QCoreApplication::processEvents();
     QVERIFY(setup.dock1->isFloating());
 
-    // Linux (Wayland/X11) のクライアント描画タイトルバー相当（nativeWindowDeco() == false）で検証
-    auto* titleBar = new QLabel(QStringLiteral("Title"), setup.dock2);
-    titleBar->setMinimumHeight(24);
-    setup.dock2->setTitleBarWidget(titleBar);
+    // 浮動化すると専用の浮動タイトルバー（ドックを固定チェックボックス付き）が装着される
     setup.dock2->setFloating(true);
     setup.dock2->setGeometry(860, 340, 300, 200);
     setup.dock2->show();
     QCoreApplication::processEvents();
+    QWidget* titleBar = setup.dock2->titleBarWidget();
+    QVERIFY(titleBar != nullptr);
+    QVERIFY(titleBar->isVisible());
+    auto* lockCheckBox = titleBar->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+    QVERIFY(lockCheckBox != nullptr);
+    QVERIFY(lockCheckBox->isChecked());
 
     const QPoint posBefore = setup.dock2->pos();
-    const QPoint pressLocal = titleBar->geometry().center();
+    // タイトルバー左端のラベル領域をドラッグ（チェックボックスやボタンを避ける）
+    const QPoint pressLocal(16, titleBar->geometry().center().y());
     const QPoint pressGlobal = setup.dock2->mapToGlobal(pressLocal);
-    const QPoint moveLocal = pressLocal + QPoint(40, 40);
-    const QPoint moveGlobal = setup.dock2->mapToGlobal(moveLocal);
+    // メインウィンドウ上の領域へドラッグしても移動でき、かつ再結合しない
+    const QPoint delta(-200, -40);
+    const QPoint moveGlobal = pressGlobal + delta;
+    const QPoint moveLocal = setup.dock2->mapFromGlobal(moveGlobal);
 
     QMouseEvent press(QEvent::MouseButtonPress, pressLocal, pressGlobal,
                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
@@ -393,12 +403,29 @@ void TestDockLayout::setDocksLocked_floatingDock_ignoresDragAndDoubleClick()
     QCoreApplication::sendEvent(setup.dock2, &release);
     QCoreApplication::processEvents();
 
-    // 固定中はドラッグが開始されず、浮動のまま位置も変わらない
     QVERIFY(setup.dock2->isFloating());
-    QCOMPARE(setup.dock2->pos(), posBefore);
+    QCOMPARE(setup.dock2->pos(), posBefore + delta);
+
+    // タイトルバー以外（コンテンツ領域）での左ドラッグではウィンドウ移動を開始しない
+    const QPoint posAfterTitleDrag = setup.dock2->pos();
+    const QPoint contentLocal = setup.dock2->widget()->geometry().center();
+    const QPoint contentGlobal = setup.dock2->mapToGlobal(contentLocal);
+    const QPoint contentMoveGlobal = contentGlobal + QPoint(50, 50);
+    QMouseEvent contentPress(QEvent::MouseButtonPress, contentLocal, contentGlobal,
+                             Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent contentMove(QEvent::MouseMove, contentLocal + QPoint(50, 50), contentMoveGlobal,
+                            Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent contentRelease(QEvent::MouseButtonRelease, contentLocal + QPoint(50, 50), contentMoveGlobal,
+                               Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(setup.dock2, &contentPress);
+    QCoreApplication::sendEvent(setup.dock2, &contentMove);
+    QCoreApplication::sendEvent(setup.dock2, &contentRelease);
+    QCoreApplication::processEvents();
+    QCOMPARE(setup.dock2->pos(), posAfterTitleDrag);
 
     // クライアントタイトルバーのダブルクリックでも再結合しない
-    QMouseEvent dbl(QEvent::MouseButtonDblClick, pressLocal, pressGlobal,
+    const QPoint curTitleGlobal = setup.dock2->mapToGlobal(pressLocal);
+    QMouseEvent dbl(QEvent::MouseButtonDblClick, pressLocal, curTitleGlobal,
                     Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(setup.dock2, &dbl);
     QCoreApplication::processEvents();
@@ -409,19 +436,23 @@ void TestDockLayout::setDocksLocked_floatingDock_ignoresDragAndDoubleClick()
     QVERIFY(!setup.dock2->isVisible());
     setup.dock2->show();
 
-    // 固定を解除すれば、再びタイトルバードラッグが機能する
+    // 固定を解除すれば、再び QDockWidget 側のタイトルバードラッグが機能する
     setup.manager->setDocksLocked(false);
-    QMouseEvent pressUnlocked(QEvent::MouseButtonPress, pressLocal, pressGlobal,
+    const QPoint posBeforeUnlockDrag = setup.dock2->pos();
+    const QPoint unlockPressGlobal = setup.dock2->mapToGlobal(pressLocal);
+    const QPoint unlockMoveLocal = pressLocal + QPoint(40, 40);
+    const QPoint unlockMoveGlobal = setup.dock2->mapToGlobal(unlockMoveLocal);
+    QMouseEvent pressUnlocked(QEvent::MouseButtonPress, pressLocal, unlockPressGlobal,
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QMouseEvent moveUnlocked(QEvent::MouseMove, moveLocal, moveGlobal,
+    QMouseEvent moveUnlocked(QEvent::MouseMove, unlockMoveLocal, unlockMoveGlobal,
                              Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-    QMouseEvent releaseUnlocked(QEvent::MouseButtonRelease, moveLocal, moveGlobal,
+    QMouseEvent releaseUnlocked(QEvent::MouseButtonRelease, unlockMoveLocal, unlockMoveGlobal,
                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(setup.dock2, &pressUnlocked);
     QCoreApplication::sendEvent(setup.dock2, &moveUnlocked);
     QCoreApplication::sendEvent(setup.dock2, &releaseUnlocked);
     QCoreApplication::processEvents();
-    QVERIFY(setup.dock2->pos() != posBefore);
+    QVERIFY(setup.dock2->pos() != posBeforeUnlockDrag);
 }
 
 /// 固定中のメインウィンドウは Qt 内部のドックドラッグ（Wayland の QDrag）を受け入れない
@@ -466,6 +497,123 @@ void TestDockLayout::setDocksLocked_mainWindow_rejectsInternalDockDrag()
     setup.manager->setDocksLocked(false);
     QDragMoveEvent unlockedMove = DragEvents::move(inside, Qt::MoveAction, &dockMime, Qt::LeftButton, Qt::NoModifier);
     QVERIFY(!filterObj->eventFilter(&setup.mainWindow, &unlockedMove));
+}
+
+/// 浮動ドックごとの「ドックを固定」チェックボックスが個別動作し、一括メニューと双方向同期・永続化される
+void TestDockLayout::perDockLock_syncsWithGlobalActionAndPersists()
+{
+    {
+        TestSetup setup;
+        QAction lockAction(QStringLiteral("ドックを固定"), &setup.mainWindow);
+        lockAction.setCheckable(true);
+        setup.manager->bindLockAction(&lockAction);
+        QVERIFY(!lockAction.isChecked());
+
+        setup.mainWindow.resize(800, 600);
+        setup.mainWindow.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&setup.mainWindow));
+
+        // ドッキング中は標準タイトルバー（titleBarWidget == nullptr）
+        QCOMPARE(setup.dock1->titleBarWidget(), nullptr);
+        QCOMPARE(setup.dock2->titleBarWidget(), nullptr);
+
+        // dock1 と dock2 を切り離すと、それぞれ浮動専用タイトルバーとチェックボックスが付く
+        setup.dock1->setFloating(true);
+        setup.dock1->show();
+        setup.dock2->setFloating(true);
+        setup.dock2->show();
+        QCoreApplication::processEvents();
+
+        auto* check1 = setup.dock1->titleBarWidget()->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+        auto* check2 = setup.dock2->titleBarWidget()->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+        auto* floatBtn1 = setup.dock1->titleBarWidget()->findChild<QToolButton*>(QStringLiteral("dockFloatButton"));
+        auto* floatBtn2 = setup.dock2->titleBarWidget()->findChild<QToolButton*>(QStringLiteral("dockFloatButton"));
+        QVERIFY(check1 && check2 && floatBtn1 && floatBtn2);
+        QCOMPARE(check1->text(), DockRegistry::tr("ドックを固定"));
+        QVERIFY(!check1->isChecked());
+        QVERIFY(!check2->isChecked());
+        QVERIFY(floatBtn1->isVisible());
+        QVERIFY(floatBtn2->isVisible());
+
+        // dock1 だけ個別に固定する → dock1 のみ固定、dock2/dock3 は解除のまま、一括メニューは OFF
+        check1->click();
+        QVERIFY(setup.manager->isDockLocked(setup.dock1));
+        QVERIFY(!setup.manager->isDockLocked(setup.dock2));
+        QVERIFY(!setup.manager->isDockLocked(setup.dock3));
+        QCOMPARE(setup.dock1->allowedAreas(), Qt::NoDockWidgetArea);
+        QCOMPARE(setup.dock2->allowedAreas(), Qt::AllDockWidgetAreas);
+        QVERIFY(!floatBtn1->isVisible());
+        QVERIFY(floatBtn2->isVisible());
+        QVERIFY(!setup.manager->docksLocked());
+        QVERIFY(!lockAction.isChecked());
+
+        // 一括メニュー「ドックを固定」を ON → 全ドックが固定され、個別チェックもすべて ON
+        lockAction.trigger();
+        QVERIFY(lockAction.isChecked());
+        QVERIFY(setup.manager->docksLocked());
+        for (QDockWidget* d : {setup.dock1, setup.dock2, setup.dock3}) {
+            QVERIFY(setup.manager->isDockLocked(d));
+        }
+        QVERIFY(check1->isChecked());
+        QVERIFY(check2->isChecked());
+        QVERIFY(!floatBtn2->isVisible());
+
+        // 一括 ON の状態から dock2 だけ個別チェックを外す → dock2 のみ解除、dock1/dock3 は固定のまま、一括メニューは OFF
+        check2->click();
+        QVERIFY(setup.manager->isDockLocked(setup.dock1));
+        QVERIFY(!setup.manager->isDockLocked(setup.dock2));
+        QVERIFY(setup.manager->isDockLocked(setup.dock3));
+        QVERIFY(check1->isChecked());
+        QVERIFY(!check2->isChecked());
+        QVERIFY(floatBtn2->isVisible());
+        QVERIFY(!setup.manager->docksLocked());
+        QVERIFY(!lockAction.isChecked());
+
+        // 再度 dock2 を個別に固定すると全ドック固定に戻り、一括メニューも自動で ON になる
+        check2->click();
+        QVERIFY(setup.manager->docksLocked());
+        QVERIFY(lockAction.isChecked());
+
+        // 一括メニューを OFF にすると全ドック解除
+        lockAction.trigger();
+        QVERIFY(!lockAction.isChecked());
+        QVERIFY(!setup.manager->docksLocked());
+        for (QDockWidget* d : {setup.dock1, setup.dock2, setup.dock3}) {
+            QVERIFY(!setup.manager->isDockLocked(d));
+        }
+        QVERIFY(!check1->isChecked());
+        QVERIFY(!check2->isChecked());
+
+        // dock2 の復帰ボタンを押すと本体に戻り、標準タイトルバーへ切り替わる
+        floatBtn2->click();
+        QCoreApplication::processEvents();
+        QVERIFY(!setup.dock2->isFloating());
+        QCOMPARE(setup.dock2->titleBarWidget(), nullptr);
+
+        // dock1 だけ個別に固定した状態を保存して終了（再起動時の復元検証用）
+        check1->click();
+        QVERIFY(setup.manager->isDockLocked(setup.dock1));
+        QVERIFY(!setup.manager->isDockLocked(setup.dock2));
+        setup.registry->saveStates();
+    }
+
+    // 再起動後、dock1 だけ固定・dock2/dock3 は解除の状態で復元される
+    TestSetup restored;
+    QAction restoredAction(QStringLiteral("ドックを固定"), &restored.mainWindow);
+    restoredAction.setCheckable(true);
+    restored.manager->bindLockAction(&restoredAction);
+    restored.mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&restored.mainWindow));
+
+    QVERIFY(restored.dock1->isFloating());
+    QVERIFY(restored.manager->isDockLocked(restored.dock1));
+    QVERIFY(!restored.manager->isDockLocked(restored.dock2));
+    QVERIFY(!restored.manager->isDockLocked(restored.dock3));
+    QVERIFY(!restored.manager->docksLocked());
+    QVERIFY(!restoredAction.isChecked());
+    auto* restoredCheck1 = restored.dock1->titleBarWidget()->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+    QVERIFY(restoredCheck1 != nullptr);
+    QVERIFY(restoredCheck1->isChecked());
 }
 
 // --- レイアウト保存・復元テスト ---

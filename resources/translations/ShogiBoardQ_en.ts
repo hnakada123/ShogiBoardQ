@@ -4835,6 +4835,11 @@ The default layout will be used on next startup.</translation>
         <source>棋譜解析</source>
         <translation>Game Analysis</translation>
     </message>
+    <message>
+        <location filename="../../src/ui/docks/dockregistry.cpp" line="139"/>
+        <source>ドックを固定</source>
+        <translation>Lock Docks</translation>
+    </message>
 </context>
 <context>
     <name>EditActions</name>
