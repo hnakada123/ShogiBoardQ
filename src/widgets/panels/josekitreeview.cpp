@@ -374,6 +374,8 @@ void JosekiTreeView::selectNode(int nodeId, bool center, bool emitSignal)
 
 void JosekiTreeView::jumpToNode(int nodeId) { selectNode(nodeId, true, true); }
 
+void JosekiTreeView::resetSelectionKey() { m_selectedPathKey.clear(); }
+
 void JosekiTreeView::applySelection(bool center)
 {
     JosekiTreeNodeItem *item = m_items.value(m_selectedNodeId, nullptr);

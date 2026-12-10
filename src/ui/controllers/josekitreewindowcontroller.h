@@ -74,11 +74,20 @@ private slots:
     void onPinToggled(bool pinned);
     void onResetExpansionsRequested();
     void onBreadcrumbPlyRequested(int ply);
+    void onNavigateFirstRequested();
+    void onNavigateBack10Requested();
+    void onNavigatePrevRequested();
+    void onNavigateNextRequested();
+    void onNavigateFwd10Requested();
+    void onNavigateLastRequested();
+    void onNavigateToPlyRequested(int ply);
 
     void onBuildingChanged(bool building);
     void onMaxDepthAdjustmentRequested(int maxDepth, bool temporaryOverride);
     void onClearCollapsedStateRequested();
+    void onResetSelectionKeyRequested();
     void onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items);
+    void onNavigationStateChanged(const JosekiTreeWindow::NavigationState &state);
     void onPinnedStateChanged(bool pinned, const QString &description);
     void onEmptyStateReady(const QString &message, const QString &status);
     void onSnapshotReady(const JosekiTree::Snapshot &snapshot,

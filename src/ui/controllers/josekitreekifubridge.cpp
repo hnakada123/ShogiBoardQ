@@ -68,6 +68,9 @@ JosekiTreeRootSpec JosekiTreeKifuBridge::resolveCurrentRoot(JosekiTreeWindow::Ro
         spec.ply = root ? root->ply() : 0;
         spec.label = trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "開始局面"));
         spec.kifuNodeId = root ? root->nodeId() : -1;
+        spec.anchorKifuNodeId = spec.kifuNodeId;
+        spec.anchorSfen = spec.sfen;
+        spec.anchorPrevMove = spec.prevMove;
         const QList<KifuBranchNode *> path = m_deps.navState->selectedPath();
         for (qsizetype i = 1; i < path.size(); ++i) {
             if (path.at(i)->isActualMove()) spec.kifuHighlightMoves.append(path.at(i)->move().move.toString());
@@ -87,6 +90,9 @@ JosekiTreeRootSpec JosekiTreeKifuBridge::resolveCurrentRoot(JosekiTreeWindow::Ro
         } else {
             spec.label = trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "開始局面"));
         }
+        spec.anchorKifuNodeId = spec.kifuNodeId;
+        spec.anchorSfen = spec.sfen;
+        spec.anchorPrevMove = spec.prevMove;
         const QList<KifuBranchNode *> path = m_deps.navState->selectedPath();
         bool afterCurrent = false;
         for (const KifuBranchNode *n : path) {
@@ -97,6 +103,7 @@ JosekiTreeRootSpec JosekiTreeKifuBridge::resolveCurrentRoot(JosekiTreeWindow::Ro
         spec.sfen = SfenUtils::hirateSfen();
         spec.ply = 0;
         spec.label = trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "開始局面"));
+        spec.anchorSfen = spec.sfen;
     }
     return spec;
 }
@@ -122,10 +129,13 @@ QList<JosekiTreeWindow::BreadcrumbItem> JosekiTreeKifuBridge::buildBreadcrumbs(
 
 KifuBranchNode *JosekiTreeKifuBridge::resolveAnchorNode(const JosekiTreeRootSpec &root) const
 {
-    if (root.kifuNodeId < 0 || !m_deps.navState->tree()) return nullptr;
-    KifuBranchNode *node = m_deps.navState->tree()->nodeAt(root.kifuNodeId);
+    if (!m_deps.navState->tree()) return nullptr;
+    const int nodeId = root.hasTrailFromAnchor() ? root.anchorKifuNodeId : root.kifuNodeId;
+    const QString &sfen = root.hasTrailFromAnchor() ? root.anchorSfen : root.sfen;
+    if (nodeId < 0) return nullptr;
+    KifuBranchNode *node = m_deps.navState->tree()->nodeAt(nodeId);
     if (!node) return nullptr;
-    if (SfenUtils::normalizeSfenKey(node->sfen()) != SfenUtils::normalizeSfenKey(root.sfen)) return nullptr;
+    if (SfenUtils::normalizeSfenKey(node->sfen()) != SfenUtils::normalizeSfenKey(sfen)) return nullptr;
     return node;
 }
 
@@ -145,9 +155,10 @@ bool JosekiTreeKifuBridge::canActivateNode(const JosekiTreeRootSpec &activeRoot,
         return true;
     }
 
-    // 対局中の自分の手番: 現局面の直下（1手先）なら着手可能
+    // 対局中の自分の手番: 現局面の直下（1手先・ツリー内探索なし）なら着手可能
     const bool humanTurn = m_deps.operationPolicy && m_deps.operationPolicy->isHumanTurnNow();
-    if (humanTurn && node->parentId == 0 && anchor == m_deps.navState->currentNode()) {
+    if (!activeRoot.hasTrailFromAnchor() && humanTurn && node->parentId == 0
+        && anchor == m_deps.navState->currentNode()) {
         if (buttonText) *buttonText = trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "この手を指す"));
         return true;
     }
@@ -175,7 +186,8 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
     // 対局中の自分の手番で1手先を選んだ場合は、定跡ウィンドウと同じく着手する
     if (!m_deps.branchEdit->canEdit()) {
         const bool humanTurn = m_deps.operationPolicy && m_deps.operationPolicy->isHumanTurnNow();
-        if (humanTurn && node->parentId == 0 && anchor == m_deps.navState->currentNode()) {
+        if (!activeRoot.hasTrailFromAnchor() && humanTurn && node->parentId == 0
+            && anchor == m_deps.navState->currentNode()) {
             const std::optional<UsiMove> move = UsiMove::parse(node->bookMove.move);
             if (!move || !m_deps.boardMoves->playUsiMove(*move)) {
                 NotificationPresenter::warning(
@@ -196,21 +208,32 @@ void JosekiTreeKifuBridge::activateNode(const JosekiTreeRootSpec &activeRoot,
     }
 
     if (!m_deps.navController->confirmLeave()) return;
-    if (nodeId == 0) {
+
+    QStringList allUsiMoves;
+    allUsiMoves.reserve(activeRoot.trailFromAnchor.size() + node->depth);
+    for (const JosekiTree::LineStep &step : activeRoot.trailFromAnchor) {
+        if (!step.move) return;
+        allUsiMoves.append(step.move->toString());
+    }
+    allUsiMoves.append(snapshot.usiMovesTo(nodeId));
+
+    if (allUsiMoves.isEmpty()) {
         m_deps.navController->goToNode(anchor);
         return;
     }
 
-    const QStringList usiMoves = snapshot.usiMovesTo(nodeId);
-    if (KifuBranchNode *existing = followUsiMoves(anchor, usiMoves)) {
+    if (KifuBranchNode *existing = followUsiMoves(anchor, allUsiMoves)) {
         m_deps.navController->goToNode(existing);
         return;
     }
 
-    const QList<KifuBranchTree::SubtreeEntry> entries = snapshot.toSubtreeEntries(nodeId, false);
+    const std::optional<UsiMove> anchorPrev =
+        activeRoot.hasTrailFromAnchor() ? activeRoot.anchorPrevMove : activeRoot.prevMove;
+    const QList<KifuBranchTree::SubtreeEntry> entries = JosekiTree::buildSubtreeEntries(
+        anchor->sfen(), anchorPrev, activeRoot.trailFromAnchor, snapshot, nodeId, false);
     if (entries.isEmpty()) return;
     m_deps.branchEdit->addVariationSubtree(anchor, entries);
-    if (KifuBranchNode *dest = followUsiMoves(anchor, usiMoves)) {
+    if (KifuBranchNode *dest = followUsiMoves(anchor, allUsiMoves)) {
         m_deps.navController->goToNode(dest);
     }
 }
@@ -237,7 +260,10 @@ void JosekiTreeKifuBridge::applyToKifu(const JosekiTreeRootSpec &activeRoot,
                                      "固定中の起点局面が現在の棋譜に無いため、棋譜に展開できません。")));
         return;
     }
-    const QList<KifuBranchTree::SubtreeEntry> entries = snapshot.toSubtreeEntries(nodeId, includeDescendants);
+    const std::optional<UsiMove> anchorPrev =
+        activeRoot.hasTrailFromAnchor() ? activeRoot.anchorPrevMove : activeRoot.prevMove;
+    const QList<KifuBranchTree::SubtreeEntry> entries = JosekiTree::buildSubtreeEntries(
+        anchor->sfen(), anchorPrev, activeRoot.trailFromAnchor, snapshot, nodeId, includeDescendants);
     const int added = m_deps.branchEdit->addVariationSubtree(anchor, entries);
     const QString msg = (added > 0)
         ? trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "棋譜に %1 手を足しました。")).arg(added)

@@ -41,6 +41,7 @@ struct Options {
     static constexpr int kMinMaxNodes = 50;
     static constexpr int kHardMaxNodes = 2000;
     static constexpr int kExpandStepPlies = 4;
+    static constexpr int kDefaultMainLineMaxSteps = 300;
 
     QString rootSfen;                                     ///< 起点局面（空なら平手初期局面）
     int rootPly = 0;                                      ///< 起点の手数（開始局面は 0）
@@ -57,8 +58,41 @@ struct Options {
     QSet<QString> expandTranspositionPaths;               ///< 合流先をこの枝でも明示的に展開する pathKey
     QStringList kifuHighlightMoves;                       ///< 現在の棋譜手順のうち起点以降の USI 列（強調用）
     KifuPresentation::Options notationOptions;            ///< 指し手表記設定
+    int mainLineMaxSteps = 0;                             ///< 0 より大きいとき、ルートからの前方本線も同時に辿る
+    QSet<QString> mainLineVisitedKeys;                    ///< 前方本線の循環停止用（ルート以前の既出局面キー）
 
     Options normalized() const;
+};
+
+/// 定跡ツリー内の1本道（探索履歴・前方本線）の1局面
+struct LineStep {
+    QString sfen;                          ///< この局面の SFEN
+    QString positionKey;                   ///< 循環検出用の正規化局面キー（手数なし）
+    int ply = 0;                           ///< 手数（開始局面は 0）
+    std::optional<UsiMove> move;           ///< この局面に至った指し手（起点は直前の手または nullopt）
+    QString label;                         ///< 表示用ラベル（例: "開始局面", "▲７六歩"）
+    QString comment;                       ///< 定跡コメント（棋譜反映時に引き継ぐ）
+};
+
+/// 前方本線トレースの条件
+struct MainLineOptions {
+    QString startSfen;                           ///< 開始局面（空なら平手初期局面）
+    int startPly = 0;                            ///< 開始局面の手数
+    std::optional<UsiMove> previousMove;         ///< 開始局面に至った直前の手（「同」表記用）
+    int maxSteps = Options::kDefaultMainLineMaxSteps; ///< 前方へ辿る最大手数
+    double minRatioPercent = 0.0;                ///< 出現比率の下限（%）
+    int minFrequency = 0;                        ///< 出現頻度の下限
+    SortOrder sortOrder = SortOrder::BookOrder;  ///< 第1候補手の選び方
+    QSet<QString> visitedPositionKeys;           ///< 既出局面キー（循環停止用）
+    KifuPresentation::Options notationOptions;   ///< 指し手表記設定
+};
+
+/// 前方本線トレースの結果
+struct MainLineResult {
+    QList<LineStep> steps;         ///< startSfen の1手先から始まる手順列（startSfen 自体は含まない）
+    bool stoppedByCycle = false;   ///< 循環（千日手）で停止したか
+    bool truncated = false;        ///< maxSteps 上限で停止したか
+    bool canceled = false;         ///< キャンセルで中断したか
 };
 
 /// 定跡ツリーの1ノード（id == 0 がルート局面、1 以降が定跡手）
@@ -98,6 +132,8 @@ struct Snapshot {
     int transpositionCount = 0;    ///< 合流で展開を止めた箇所の数
     int cycleCount = 0;            ///< 循環で展開を止めた箇所の数
     qint64 elapsedMs = 0;          ///< 構築にかかった時間（ms）
+    QList<LineStep> forwardMainLine; ///< ルートの1手先から始まる前方本線（Options::mainLineMaxSteps > 0 のとき計算）
+    bool forwardMainLineTruncated = false; ///< 前方本線が上限手数で止まったか
 
     bool isEmpty() const { return nodes.isEmpty(); }
     int moveNodeCount() const { return nodes.size() > 1 ? static_cast<int>(nodes.size() - 1) : 0; }
@@ -127,6 +163,21 @@ QString appendPathKey(const QString &parentPathKey, const QString &usiMove);
  * GUI に触れないためワーカースレッドから安全に呼べる。
  */
 [[nodiscard]] Snapshot build(const JosekiBookView &book, const Options &options, const CancelFlag &cancel = {});
+
+/// 開始局面から指定条件の第1候補手を1本道で終端（または循環・上限）まで辿る
+[[nodiscard]] MainLineResult traceMainLine(const JosekiBookView &book,
+                                           const MainLineOptions &options,
+                                           const CancelFlag &cancel = {});
+
+/// 棋譜アンカー局面から探索トレイル（trailSteps）を経由して snapshot 内の targetNodeId（および任意で子孫）までの
+/// 棋譜マージ用 SubtreeEntry 列を構築する。trailSteps が空なら Snapshot::toSubtreeEntries と同等。
+[[nodiscard]] QList<KifuBranchTree::SubtreeEntry> buildSubtreeEntries(
+    const QString &anchorSfen,
+    const std::optional<UsiMove> &anchorPreviousMove,
+    const QList<LineStep> &trailSteps,
+    const Snapshot &snapshot,
+    int targetNodeId,
+    bool includeDescendants);
 
 } // namespace JosekiTree
 

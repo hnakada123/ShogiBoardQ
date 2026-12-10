@@ -40,6 +40,8 @@ public:
     int selectedNodeId() const { return m_selectedNodeId; }
     void selectNode(int nodeId, bool center = false, bool emitSignal = true);
     void jumpToNode(int nodeId);
+    /// 次回 setSnapshot 時に前回の選択パスを引き継がず起点ノードを選択する
+    void resetSelectionKey();
 
     // --- 表示設定 ---
     void setSubLabelMode(SubLabelMode mode);

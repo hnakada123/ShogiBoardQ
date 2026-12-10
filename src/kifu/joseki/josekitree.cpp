@@ -62,6 +62,103 @@ bool compareCandidates(const CandidateMove &a, const CandidateMove &b, SortOrder
     return false;
 }
 
+std::optional<CandidateMove> selectFirstCandidate(const QList<JosekiMove> &raw,
+                                                  const Position &position,
+                                                  SortOrder sortOrder,
+                                                  double minRatioPercent,
+                                                  int minFrequency)
+{
+    if (raw.isEmpty()) return std::nullopt;
+    const qint64 totalFreq = frequencyTotal(raw);
+    const EngineMoveValidator::Context context = EngineMoveValidator::load(position);
+
+    if (sortOrder == SortOrder::BookOrder) {
+        for (const JosekiMove &move : raw) {
+            if (move.frequency < minFrequency) continue;
+            if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
+            const std::optional<UsiMove> usi = UsiMove::parse(move.move);
+            if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
+            return CandidateMove{move, *usi, frequencyRatioPercent(move, totalFreq)};
+        }
+        return std::nullopt;
+    }
+
+    std::optional<CandidateMove> best;
+    for (const JosekiMove &move : raw) {
+        if (move.frequency < minFrequency) continue;
+        if (!meetsMinRatio(move, totalFreq, minRatioPercent)) continue;
+        const std::optional<UsiMove> usi = UsiMove::parse(move.move);
+        if (!usi || !EngineMoveValidator::isLegal(context, *usi)) continue;
+        CandidateMove cand{move, *usi, frequencyRatioPercent(move, totalFreq)};
+        if (!best || compareCandidates(cand, *best, sortOrder)) best = std::move(cand);
+    }
+    return best;
+}
+
+template <typename MovesLookup>
+MainLineResult traceMainLineImpl(MovesLookup &&movesAtPosition,
+                                 const MainLineOptions &options,
+                                 const CancelFlag &cancel)
+{
+    MainLineResult result;
+    if (isCanceled(cancel)) {
+        result.canceled = true;
+        return result;
+    }
+
+    const int maxSteps = qBound(0, options.maxSteps, 1000);
+    if (maxSteps <= 0) return result;
+
+    const QString startSfen = options.startSfen.isEmpty() ? SfenUtils::hirateSfen() : options.startSfen;
+    const std::optional<Position> startPos = SfenUtils::positionFromSfenLike(startSfen);
+    if (!startPos) return result;
+
+    Position cur = *startPos;
+    BoardSquare prevTo = options.previousMove ? options.previousMove->to : BoardSquare{};
+    QSet<QString> visited = options.visitedPositionKeys;
+    visited.insert(cur.positionKey());
+    const int basePly = qMax(0, options.startPly);
+    const double minRatio = qBound(0.0, options.minRatioPercent, 100.0);
+    const int minFreq = qMax(0, options.minFrequency);
+
+    for (int step = 0; step <= maxSteps; ++step) {
+        if ((step & 0x0F) == 0 && isCanceled(cancel)) {
+            result.canceled = true;
+            return result;
+        }
+        const QList<JosekiMove> &raw = movesAtPosition(cur);
+        const std::optional<CandidateMove> best =
+            selectFirstCandidate(raw, cur, options.sortOrder, minRatio, minFreq);
+        if (!best) break;
+
+        Position next = cur;
+        if (!next.apply(best->usi)) break;
+        const QString nextKey = next.positionKey();
+        if (visited.contains(nextKey)) {
+            result.stoppedByCycle = true;
+            break;
+        }
+        if (step == maxSteps) {
+            result.truncated = true;
+            break;
+        }
+
+        LineStep entry;
+        entry.sfen = next.toSfen();
+        entry.positionKey = nextKey;
+        entry.ply = basePly + step + 1;
+        entry.move = best->usi;
+        entry.label = formatMoveLabel(cur, best->usi, prevTo, options.notationOptions, false);
+        entry.comment = best->bookMove.comment;
+        result.steps.append(std::move(entry));
+
+        visited.insert(nextKey);
+        cur = std::move(next);
+        prevTo = best->usi.to;
+    }
+    return result;
+}
+
 class Builder
 {
 public:
@@ -90,6 +187,26 @@ public:
 
         initRoot(snapshot, *rootPos);
         expandQueue(snapshot);
+        if (!snapshot.canceled && m_options.mainLineMaxSteps > 0) {
+            MainLineOptions lineOpt;
+            lineOpt.startSfen = snapshot.nodes.constFirst().afterSfen;
+            lineOpt.startPly = m_options.rootPly;
+            lineOpt.previousMove = m_options.rootPreviousMove;
+            lineOpt.maxSteps = m_options.mainLineMaxSteps;
+            lineOpt.minRatioPercent = m_options.minRatioPercent;
+            lineOpt.minFrequency = m_options.minFrequency;
+            lineOpt.sortOrder = m_options.sortOrder;
+            lineOpt.visitedPositionKeys = m_options.mainLineVisitedKeys;
+            lineOpt.notationOptions = m_options.notationOptions;
+            MainLineResult line = traceMainLineImpl(
+                [this](const Position &pos) -> const QList<JosekiMove> & { return movesFor(pos); }, lineOpt, m_cancel);
+            if (line.canceled) {
+                snapshot.canceled = true;
+            } else {
+                snapshot.forwardMainLine = std::move(line.steps);
+                snapshot.forwardMainLineTruncated = line.truncated;
+            }
+        }
         snapshot.elapsedMs = timer.elapsed();
         return snapshot;
     }
@@ -319,6 +436,7 @@ Options Options::normalized() const
     out.minFrequency = qMax(0, out.minFrequency);
     out.maxNodes = qBound(kMinMaxNodes, out.maxNodes, kHardMaxNodes);
     out.rootPly = qMax(0, out.rootPly);
+    out.mainLineMaxSteps = qBound(0, out.mainLineMaxSteps, 1000);
     return out;
 }
 
@@ -362,20 +480,44 @@ int Snapshot::findByPathKey(const QString &pathKey) const
 
 QList<KifuBranchTree::SubtreeEntry> Snapshot::toSubtreeEntries(int targetNodeId, bool includeDescendants) const
 {
+    if (nodes.isEmpty()) return {};
+    return buildSubtreeEntries(nodes.constFirst().afterSfen, rootPreviousMove, {}, *this, targetNodeId,
+                               includeDescendants);
+}
+
+QList<KifuBranchTree::SubtreeEntry> buildSubtreeEntries(const QString &anchorSfen,
+                                                        const std::optional<UsiMove> &anchorPreviousMove,
+                                                        const QList<LineStep> &trailSteps,
+                                                        const Snapshot &snapshot,
+                                                        int targetNodeId,
+                                                        bool includeDescendants)
+{
     QList<KifuBranchTree::SubtreeEntry> entries;
-    if (nodes.isEmpty() || targetNodeId < 0 || targetNodeId >= nodes.size()) return entries;
+    if (snapshot.nodes.isEmpty() || targetNodeId < 0 || targetNodeId >= snapshot.nodes.size()) return entries;
 
-    const std::optional<Position> rootPosOpt = Position::fromSfen(nodes.constFirst().afterSfen);
-    if (!rootPosOpt) return entries;
+    const std::optional<Position> startPosOpt = SfenUtils::positionFromSfenLike(anchorSfen);
+    if (!startPosOpt) return entries;
 
-    // ルートから targetNodeId までの経路を先に作る
-    const QList<int> prefix = pathNodeIds(targetNodeId);
-    Position pos = *rootPosOpt;
-    BoardSquare prevTo = rootPreviousMove ? rootPreviousMove->to : BoardSquare{};
+    Position pos = *startPosOpt;
+    BoardSquare prevTo = anchorPreviousMove ? anchorPreviousMove->to : BoardSquare{};
     int parentEntryIdx = -1;
 
+    // 1) 棋譜アンカーから現在のツリー起点までの探索トレイルを再生
+    for (const LineStep &step : trailSteps) {
+        if (!step.move) return {};
+        std::optional<RecordEntry> played = MoveRecord::play(pos, *step.move, prevTo, RecordTime::fromMilliseconds(0, 0));
+        if (!played) return {};
+        if (!step.comment.isEmpty()) played->comment = step.comment;
+        const int idx = static_cast<int>(entries.size());
+        entries.append(KifuBranchTree::SubtreeEntry{parentEntryIdx, std::move(*played)});
+        parentEntryIdx = idx;
+        prevTo = step.move->to;
+    }
+
+    // 2) ツリー起点から targetNodeId までの経路を繋ぐ
+    const QList<int> prefix = snapshot.pathNodeIds(targetNodeId);
     for (qsizetype i = 1; i < prefix.size(); ++i) {
-        const Node &node = nodes.at(prefix.at(i));
+        const Node &node = snapshot.nodes.at(prefix.at(i));
         const std::optional<UsiMove> usi = UsiMove::parse(node.bookMove.move);
         if (!usi) return {};
         std::optional<RecordEntry> played = MoveRecord::play(pos, *usi, prevTo, RecordTime::fromMilliseconds(0, 0));
@@ -389,7 +531,7 @@ QList<KifuBranchTree::SubtreeEntry> Snapshot::toSubtreeEntries(int targetNodeId,
 
     if (!includeDescendants) return entries;
 
-    // targetNodeId の子孫を DFS で追加する
+    // 3) targetNodeId の子孫を DFS で追加する
     struct Frame {
         int nodeId = 0;
         int entryIdx = -1;
@@ -401,11 +543,11 @@ QList<KifuBranchTree::SubtreeEntry> Snapshot::toSubtreeEntries(int targetNodeId,
 
     while (!stack.isEmpty()) {
         const Frame cur = stack.takeLast();
-        const QList<int> &children = nodes.at(cur.nodeId).children;
+        const QList<int> &children = snapshot.nodes.at(cur.nodeId).children;
         // DFS 順序を保つため逆順で積む
         for (qsizetype i = children.size() - 1; i >= 0; --i) {
             const int childId = children.at(i);
-            const Node &child = nodes.at(childId);
+            const Node &child = snapshot.nodes.at(childId);
             const std::optional<UsiMove> usi = UsiMove::parse(child.bookMove.move);
             if (!usi) continue;
             Position nextPos = cur.pos;
@@ -424,6 +566,11 @@ QList<KifuBranchTree::SubtreeEntry> Snapshot::toSubtreeEntries(int targetNodeId,
 Snapshot build(const JosekiBookView &book, const Options &options, const CancelFlag &cancel)
 {
     return Builder(book, options, cancel).run();
+}
+
+MainLineResult traceMainLine(const JosekiBookView &book, const MainLineOptions &options, const CancelFlag &cancel)
+{
+    return traceMainLineImpl([&book](const Position &pos) { return book.movesAt(pos); }, options, cancel);
 }
 
 } // namespace JosekiTree

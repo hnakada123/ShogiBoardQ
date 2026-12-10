@@ -8816,32 +8816,32 @@ OKを選択すると保存先が指定できます。</translation>
         <translation>%1手目</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="686"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="688"/>
         <source>この変化を展開する</source>
         <translation>この変化を展開する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="686"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="688"/>
         <source>この変化を折りたたむ</source>
         <translation>この変化を折りたたむ</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="689"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="691"/>
         <source>折りたたんだ変化をすべて展開</source>
         <translation>折りたたんだ変化をすべて展開</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="691"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="693"/>
         <source>変化を詰めて表示する</source>
         <translation>変化を詰めて表示する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="695"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="697"/>
         <source>出現比率を枝の太さに反映</source>
         <translation>出現比率を枝の太さに反映</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="699"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="701"/>
         <source>評価値の色バーを表示</source>
         <translation>評価値の色バーを表示</translation>
     </message>
@@ -8861,211 +8861,267 @@ OKを選択すると保存先が指定できます。</translation>
 <context>
     <name>JosekiTreeWindow</name>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="100"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="102"/>
         <source>構築中...</source>
         <translation>構築中...</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="117"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
+        <source>最初に戻る（定跡ツリー内）</source>
+        <translation>最初に戻る（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="123"/>
+        <source>10手戻る（定跡ツリー内）</source>
+        <translation>10手戻る（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="124"/>
+        <source>1手戻る（定跡ツリー内）</source>
+        <translation>1手戻る（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="125"/>
+        <source>1手進む（定跡ツリー内）</source>
+        <translation>1手進む（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="126"/>
+        <source>10手進む（定跡ツリー内）</source>
+        <translation>10手進む（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="127"/>
+        <source>最後に進む（定跡ツリー内）</source>
+        <translation>最後に進む（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="139"/>
+        <source>手数:</source>
+        <translation>手数:</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="146"/>
+        <source>移動したい手数を入力して Enter でその手数の局面へ移動します（定跡ツリー内）</source>
+        <translation>移動したい手数を入力して Enter でその手数の局面へ移動します（定跡ツリー内）</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="176"/>
         <source>現在局面から</source>
         <translation>現在局面から</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="177"/>
         <source>開始局面から</source>
         <translation>開始局面から</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="119"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="178"/>
         <source>定跡ツリーの起点にする局面を選びます</source>
         <translation>定跡ツリーの起点にする局面を選びます</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="341"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="181"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="400"/>
         <source>起点固定</source>
         <translation>起点固定</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="122"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="344"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="181"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="403"/>
         <source>現在の起点局面を固定し、棋譜を動かしても起点を変えない</source>
         <translation>現在の起点局面を固定し、棋譜を動かしても起点を変えない</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="140"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="199"/>
         <source>起点局面から何手先まで自動で展開するか</source>
         <translation>起点局面から何手先まで自動で展開するか</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="141"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="200"/>
         <source>深さ:</source>
         <translation>深さ:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="146"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="205"/>
         <source>1つの局面から展開する定跡手の最大数</source>
         <translation>1つの局面から展開する定跡手の最大数</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="147"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="206"/>
         <source>分岐:</source>
         <translation>分岐:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="155"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="214"/>
         <source>出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）</source>
         <translation>出現比率がこの値未満の手を省略します（出現頻度の無い定跡では絞り込みません）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="156"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="215"/>
         <source>比率:</source>
         <translation>比率:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="161"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="220"/>
         <source>なし</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="163"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
         <source>出現頻度がこの値未満の手を省略します（0で制限なし）</source>
         <translation>出現頻度がこの値未満の手を省略します（0で制限なし）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="164"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="223"/>
         <source>頻度:</source>
         <translation>頻度:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="170"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="229"/>
         <source>同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）</source>
         <translation>同時に表示するノード数の上限（巨大定跡で重くならないための安全上限）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="171"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="230"/>
         <source>上限:</source>
         <translation>上限:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="175"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="234"/>
         <source>ファイル順</source>
         <translation>ファイル順</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="176"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="235"/>
         <source>出現頻度順</source>
         <translation>出現頻度順</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="177"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="236"/>
         <source>評価値順</source>
         <translation>評価値順</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="178"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="237"/>
         <source>各局面の定跡手の優先順</source>
         <translation>各局面の定跡手の優先順</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="179"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="238"/>
         <source>順:</source>
         <translation>順:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="193"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="252"/>
         <source>1行（コンパクト）</source>
         <translation>1行（コンパクト）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="194"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="253"/>
         <source>比率・評価値</source>
         <translation>比率・評価値</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="195"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="254"/>
         <source>評価値・深さ</source>
         <translation>評価値・深さ</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="255"/>
         <source>出現頻度</source>
         <translation>出現頻度</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="197"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
         <source>各ノードの2行目に表示する情報</source>
         <translation>各ノードの2行目に表示する情報</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="198"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="257"/>
         <source>表示:</source>
         <translation>表示:</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="202"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="261"/>
         <source>指し手・コメント検索</source>
         <translation>指し手・コメント検索</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="276"/>
         <source>盤面</source>
         <translation>盤面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="217"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="276"/>
         <source>選択中ノードのミニ盤面プレビューを表示/非表示</source>
         <translation>選択中ノードのミニ盤面プレビューを表示/非表示</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="281"/>
         <source>展開リセット</source>
         <translation>展開リセット</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="222"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="281"/>
         <source>個別に追加展開・全表示した枝を初期状態に戻す</source>
         <translation>個別に追加展開・全表示した枝を初期状態に戻す</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="247"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="306"/>
         <source>局面プレビュー</source>
         <translation>局面プレビュー</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="310"/>
         <source>反転</source>
         <translation>反転</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="251"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="310"/>
         <source>プレビュー盤面を回転する</source>
         <translation>プレビュー盤面を回転する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="422"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="511"/>
         <source>この局面へ移動</source>
         <translation>この局面へ移動</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="256"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="315"/>
         <source>選択中の局面へ移動する</source>
         <translation>選択中の局面へ移動する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="341"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="400"/>
         <source>固定中</source>
         <translation>固定中</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="343"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="402"/>
         <source>固定中の起点: %1（クリックで解除）</source>
         <translation>固定中の起点: %1（クリックで解除）</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="412"/>
-        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="494"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="477"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="481"/>
+        <source>/ %1手目</source>
+        <translation>/ %1手目</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="477"/>
+        <source>/ —</source>
+        <translation>/ —</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="479"/>
+        <source>/ %1+手目</source>
+        <translation>/ %1+手目</translation>
+    </message>
+    <message>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="501"/>
+        <location filename="../../src/widgets/panels/josekitreewindow.cpp" line="583"/>
         <source>%1件</source>
         <translation>%1件</translation>
     </message>
@@ -9080,7 +9136,7 @@ OKを選択すると保存先が指定できます。</translation>
     <message>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="36"/>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="37"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="297"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="373"/>
         <source>%1手目 %2</source>
         <translation>%1手目 %2</translation>
     </message>
@@ -9101,232 +9157,233 @@ OKを選択すると保存先が指定できます。</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="69"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="88"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="99"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="91"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="105"/>
         <source>開始局面</source>
         <translation>開始局面</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="116"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="297"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="123"/>
         <source>開始</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="262"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="289"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="337"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="365"/>
         <source>局面プレビュー</source>
         <translation>局面プレビュー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="139"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="144"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="149"/>
         <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="154"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="262"/>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="289"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="165"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="337"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="365"/>
         <source>この局面へ移動</source>
         <translation>この局面へ移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="170"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="533"/>
         <source>対局中は定跡ツリーを表示できません。</source>
         <translation>対局中は定跡ツリーを表示できません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="171"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="534"/>
         <source>表示制限中</source>
         <translation>表示制限中</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="178"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="539"/>
         <source>定跡ウィンドウで表示が停止されています。</source>
         <translation>定跡ウィンドウで表示が停止されています。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="179"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="540"/>
         <source>定跡表示停止中</source>
         <translation>定跡表示停止中</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="192"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="551"/>
         <source>定跡ファイルが開かれていません。
 定跡ウィンドウから定跡ファイル(.db / .ybb / .sbk / .bin)を開いてください。</source>
         <translation>定跡ファイルが開かれていません。
 定跡ウィンドウから定跡ファイル(.db / .ybb / .sbk / .bin)を開いてください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="195"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="554"/>
         <source>定跡未読込</source>
         <translation>定跡未読込</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="249"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="626"/>
         <source>この局面（および現在の絞り込み条件）に該当する定跡手がありません。</source>
         <translation>この局面（および現在の絞り込み条件）に該当する定跡手がありません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="261"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="638"/>
         <source>読取専用（オンザフライ）</source>
         <translation>読取専用（オンザフライ）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="263"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="640"/>
         <source>表示手数: %1ノード</source>
         <translation>表示手数: %1ノード</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="266"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="643"/>
         <source>合流: %1</source>
         <translation>合流: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="270"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="647"/>
         <source>上限到達のため一部省略</source>
         <translation>上限到達のため一部省略</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="272"/>
+        <location filename="../../src/ui/controllers/josekitreebuildcoordinator.cpp" line="649"/>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="296"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="372"/>
         <source>起点局面（%1手目）</source>
         <translation>起点局面（%1手目）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="151"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="162"/>
         <source>この手を指す</source>
         <translation>この手を指す</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="169"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="191"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="180"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="203"/>
         <source>定跡ツリー</source>
         <translation>定跡ツリー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="170"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="181"/>
         <source>固定中の起点局面が現在の棋譜に無いため、この局面へ移動できません。</source>
         <translation>固定中の起点局面が現在の棋譜に無いため、この局面へ移動できません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="183"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="195"/>
         <source>着手エラー</source>
         <translation>着手エラー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="184"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="196"/>
         <source>定跡手「%1」を指すことができませんでした。</source>
         <translation>定跡手「%1」を指すことができませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="192"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="204"/>
         <source>対局中・棋譜解析中・局面編集中は局面移動できません（対局中の自分の手番では1手先の定跡手を指せます）。</source>
         <translation>対局中・棋譜解析中・局面編集中は局面移動できません（対局中の自分の手番では1手先の定跡手を指せます）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="226"/>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="235"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="249"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="258"/>
         <source>棋譜に展開</source>
         <translation>棋譜に展開</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="227"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="250"/>
         <source>対局中・棋譜解析中・局面編集中は棋譜に展開できません。</source>
         <translation>対局中・棋譜解析中・局面編集中は棋譜に展開できません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="236"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="259"/>
         <source>固定中の起点局面が現在の棋譜に無いため、棋譜に展開できません。</source>
         <translation>固定中の起点局面が現在の棋譜に無いため、棋譜に展開できません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="243"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="269"/>
         <source>棋譜に %1 手を足しました。</source>
         <translation>棋譜に %1 手を足しました。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="244"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="270"/>
         <source>足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。</source>
         <translation>足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="248"/>
+        <location filename="../../src/ui/controllers/josekitreekifubridge.cpp" line="274"/>
         <source>定跡ツリーを棋譜に展開</source>
         <translation>定跡ツリーを棋譜に展開</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="370"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="446"/>
         <source>ここからさらに展開（+%1手）</source>
         <translation>ここからさらに展開（+%1手）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="374"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="450"/>
         <source>省略された %1 手をすべて表示</source>
         <translation>省略された %1 手をすべて表示</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="377"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="453"/>
         <source>合流先の局面へジャンプ</source>
         <translation>合流先の局面へジャンプ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="378"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="454"/>
         <source>合流先をこの枝にも展開</source>
         <translation>合流先をこの枝にも展開</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="380"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="456"/>
         <source>この局面を起点に固定</source>
         <translation>この局面を起点に固定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="385"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="461"/>
         <source>この手順を棋譜に展開</source>
         <translation>この手順を棋譜に展開</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="387"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="463"/>
         <source>この配下の表示中手順を棋譜に展開</source>
         <translation>この配下の表示中手順を棋譜に展開</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="389"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="465"/>
         <source>この局面のSFENをコピー</source>
         <translation>この局面のSFENをコピー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="390"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="466"/>
         <source>起点からの手順をコピー</source>
         <translation>起点からの手順をコピー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="394"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="470"/>
         <source>この局面に定跡手を追加...</source>
         <translation>この局面に定跡手を追加...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="396"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="472"/>
         <source>この定跡手を編集...</source>
         <translation>この定跡手を編集...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="397"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="473"/>
         <source>この定跡手を削除</source>
         <translation>この定跡手を削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="399"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="475"/>
         <source>この手を先頭へ移動</source>
         <translation>この手を先頭へ移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="400"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="476"/>
         <source>親局面を出現頻度順に並べる</source>
         <translation>親局面を出現頻度順に並べる</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="401"/>
+        <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="477"/>
         <source>親局面を評価値順に並べる</source>
         <translation>親局面を評価値順に並べる</translation>
     </message>
@@ -17530,22 +17587,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>PositionCollectionFile</name>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="180"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="194"/>
         <source>ファイルを開けませんでした: %1</source>
         <translation>ファイルを開けませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="183"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="197"/>
         <source>通常のファイルではありません: %1</source>
         <translation>通常のファイルではありません: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="186"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="200"/>
         <source>ファイルが大きすぎます（%1 MB まで）: %2</source>
         <translation>ファイルが大きすぎます（%1 MB まで）: %2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/positioncollectionfile.cpp" line="196"/>
+        <location filename="../../src/kifu/positioncollectionfile.cpp" line="210"/>
         <source>局面集 (*.txt *.sfen *.usi);;すべてのファイル (*)</source>
         <translation>局面集 (*.txt *.sfen *.usi);;すべてのファイル (*)</translation>
     </message>

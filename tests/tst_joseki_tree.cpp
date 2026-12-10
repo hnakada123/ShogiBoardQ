@@ -894,6 +894,297 @@ private slots:
         }
         QVERIFY(sawCapped);
     }
+
+    /// 前方本線トレース（長手数・ソート順・上限打ち切り・循環停止・キャンセル・Snapshot 連携）
+    void traceMainLine_longLineSortAndCycle()
+    {
+        // 平手から 55 手続く合成定跡を作る（1手目のみ 2 候補を登録してソート順を検証）
+        JosekiBook book;
+        QSet<QString> visited;
+        Position pos = Position::hirate();
+        visited.insert(pos.positionKey());
+
+        QStringList mainMoves;
+        for (int i = 0; i < 55; ++i) {
+            const QList<UsiMove> legals = EngineMoveValidator::legalMoves(pos, pos.sideToMove());
+            std::optional<UsiMove> picked;
+            Position nextPos;
+            for (const UsiMove &cand : legals) {
+                Position trial = pos;
+                if (!trial.apply(cand)) continue;
+                if (visited.contains(trial.positionKey())) continue;
+                picked = cand;
+                nextPos = std::move(trial);
+                break;
+            }
+            QVERIFY2(picked.has_value(), qPrintable(QStringLiteral("failed at ply %1").arg(i)));
+            book.putMove(pos.toSfen(), makeMove(picked->toString(), 100, 10));
+            mainMoves.append(picked->toString());
+            visited.insert(nextPos.positionKey());
+            pos = std::move(nextPos);
+        }
+
+        // 1手目に高評価だが低頻度の第2候補（別分岐1手のみ）を追加
+        const QList<UsiMove> rootLegals = EngineMoveValidator::legalMoves(Position::hirate(), Turn::Black);
+        QString altFirst;
+        for (const UsiMove &cand : rootLegals) {
+            if (cand.toString() != mainMoves.constFirst()) {
+                altFirst = cand.toString();
+                break;
+            }
+        }
+        QVERIFY(!altFirst.isEmpty());
+        book.putMove(hirate(), makeMove(altFirst, 20, 200));
+
+        // BookOrder / Frequency では 55 手の本線を最後まで辿れる
+        JosekiTree::MainLineOptions opt;
+        opt.startSfen = hirate();
+        opt.startPly = 0;
+        opt.maxSteps = 100;
+        opt.sortOrder = JosekiTree::SortOrder::BookOrder;
+        const JosekiTree::MainLineResult full = JosekiTree::traceMainLine(book, opt);
+        QVERIFY(!full.canceled);
+        QVERIFY(!full.truncated);
+        QVERIFY(!full.stoppedByCycle);
+        QCOMPARE(full.steps.size(), 55);
+        QCOMPARE(full.steps.constFirst().ply, 1);
+        QCOMPARE(full.steps.constLast().ply, 55);
+        QCOMPARE(full.steps.constLast().move->toString(), mainMoves.constLast());
+
+        // Value 順では評価値 200 の別分岐（1手終端）が選ばれる
+        opt.sortOrder = JosekiTree::SortOrder::Value;
+        const JosekiTree::MainLineResult byVal = JosekiTree::traceMainLine(book, opt);
+        QCOMPARE(byVal.steps.size(), 1);
+        QCOMPARE(byVal.steps.constFirst().move->toString(), altFirst);
+
+        // maxSteps 未満で打ち切られた場合は truncated == true
+        opt.sortOrder = JosekiTree::SortOrder::BookOrder;
+        opt.maxSteps = 20;
+        const JosekiTree::MainLineResult capped = JosekiTree::traceMainLine(book, opt);
+        QCOMPARE(capped.steps.size(), 20);
+        QVERIFY(capped.truncated);
+
+        // JosekiTree::build に mainLineMaxSteps を渡すと forwardMainLine が同時構築される
+        JosekiTree::Options buildOpt;
+        buildOpt.rootSfen = hirate();
+        buildOpt.maxDepth = 4;
+        buildOpt.mainLineMaxSteps = 100;
+        const JosekiTree::Snapshot snap = JosekiTree::build(book, buildOpt);
+        QCOMPARE(snap.forwardMainLine.size(), 55);
+        QVERIFY(!snap.forwardMainLineTruncated);
+
+        // 循環定跡（2h3h -> 8b7b -> 3h2h -> 7b8b）は初期局面に戻る直前の 3 手目で安全停止する
+        JosekiBook cyclicBook;
+        cyclicBook.putMove(hirate(), makeMove(QStringLiteral("2h3h"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h"}), makeMove(QStringLiteral("8b7b"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h", "8b7b"}), makeMove(QStringLiteral("3h2h"), 10));
+        cyclicBook.putMove(sfenAfterMoves(hirate(), {"2h3h", "8b7b", "3h2h"}), makeMove(QStringLiteral("7b8b"), 10));
+        JosekiTree::MainLineOptions cycOpt;
+        cycOpt.startSfen = hirate();
+        cycOpt.maxSteps = 50;
+        const JosekiTree::MainLineResult cyc = JosekiTree::traceMainLine(cyclicBook, cycOpt);
+        QVERIFY(cyc.stoppedByCycle);
+        QCOMPARE(cyc.steps.size(), 3);
+
+        // キャンセル対応
+        CancelFlag canceled = makeCancelFlag();
+        canceled->store(true, std::memory_order_relaxed);
+        QVERIFY(JosekiTree::traceMainLine(book, opt, canceled).canceled);
+    }
+
+    /// 定跡ツリー内の矢印ボタン・手数入力（案A: 棋譜を動かさず移動）・別分岐ジャンプ・棋譜反映
+    void controller_treeNavigationButtonsAndPlyJump()
+    {
+        JosekiSettings::josekiTreeMaxDepth.set(6);
+        JosekiSettings::josekiTreeMinFrequency.set(0);
+        JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
+        JosekiSettings::josekiTreeMovesPerPosition.set(4);
+        JosekiSettings::josekiTreeSortOrder.set(static_cast<int>(JosekiTree::SortOrder::BookOrder));
+        JosekiSettings::josekiTreeRootMode.set(static_cast<int>(JosekiTreeWindow::RootMode::FollowCurrent));
+
+        // 50 手続く本線＋1手目の別分岐から 25 手続く定跡を構築する
+        JosekiBook book;
+        QSet<QString> visited;
+        QList<QString> mainSfens{hirate()};
+        Position pos = Position::hirate();
+        visited.insert(pos.positionKey());
+        QString firstMainMove;
+        for (int i = 0; i < 50; ++i) {
+            const QList<UsiMove> legals = EngineMoveValidator::legalMoves(pos, pos.sideToMove());
+            std::optional<UsiMove> picked;
+            Position nextPos;
+            for (const UsiMove &cand : legals) {
+                Position trial = pos;
+                if (!trial.apply(cand)) continue;
+                if (visited.contains(trial.positionKey())) continue;
+                picked = cand;
+                nextPos = std::move(trial);
+                break;
+            }
+            QVERIFY(picked.has_value());
+            if (i == 0) firstMainMove = picked->toString();
+            book.putMove(pos.toSfen(), makeMove(picked->toString(), 100, 10));
+            visited.insert(nextPos.positionKey());
+            mainSfens.append(nextPos.toSfen());
+            pos = std::move(nextPos);
+        }
+
+        // 1手目の別分岐（25手続く）
+        QList<QString> altSfens{hirate()};
+        QString altFirstMove;
+        {
+            Position altPos = Position::hirate();
+            const QList<UsiMove> rootLegals = EngineMoveValidator::legalMoves(altPos, Turn::Black);
+            for (const UsiMove &cand : rootLegals) {
+                if (cand.toString() == firstMainMove) continue;
+                Position trial = altPos;
+                if (!trial.apply(cand) || visited.contains(trial.positionKey())) continue;
+                altFirstMove = cand.toString();
+                book.putMove(altPos.toSfen(), makeMove(altFirstMove, 50, 5));
+                visited.insert(trial.positionKey());
+                altSfens.append(trial.toSfen());
+                altPos = std::move(trial);
+                break;
+            }
+            QVERIFY(!altFirstMove.isEmpty());
+            for (int i = 1; i < 25; ++i) {
+                const QList<UsiMove> legals = EngineMoveValidator::legalMoves(altPos, altPos.sideToMove());
+                std::optional<UsiMove> picked;
+                Position nextPos;
+                for (const UsiMove &cand : legals) {
+                    Position trial = altPos;
+                    if (!trial.apply(cand) || visited.contains(trial.positionKey())) continue;
+                    picked = cand;
+                    nextPos = std::move(trial);
+                    break;
+                }
+                QVERIFY(picked.has_value());
+                book.putMove(altPos.toSfen(), makeMove(picked->toString(), 50, 5));
+                visited.insert(nextPos.positionKey());
+                altSfens.append(nextPos.toSfen());
+                altPos = std::move(nextPos);
+            }
+        }
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString dbPath = dir.filePath(QStringLiteral("nav_book.db"));
+        QVERIFY(JosekiBookFile::save(dbPath, book).success);
+
+        QMainWindow mainWindow;
+        JosekiBookSession bookSession;
+        bookSession.startLoad(dbPath);
+        QTRY_VERIFY(!bookSession.isBusy());
+
+        KifuBranchTree kifuTree;
+        kifuTree.setRootSfen(hirate());
+        KifuNavigationState navState(&kifuTree);
+        KifuNavigationController navController(&navState);
+        AppActivityState activity;
+        GameChannels channels(&activity);
+        OperationPolicy policy({&activity, &channels, nullptr});
+        BranchTreeEditController branchEdit({&kifuTree, &navState, &navController, &policy, &mainWindow});
+        GameBoard gameBoard;
+        ShogiView shogiView;
+        shogiView.setBoard(gameBoard.board());
+        BoardInteractionController boardInteraction(&shogiView, gameBoard.board());
+        BoardMoveController boardMoves({&gameBoard, &boardInteraction, &activity, nullptr, &branchEdit, &policy, &channels});
+
+        JosekiTreeWindowController::Deps deps;
+        deps.parentWidget = &mainWindow;
+        deps.book = &bookSession;
+        deps.navState = &navState;
+        deps.operationPolicy = &policy;
+        deps.activity = &activity;
+        deps.boardMoves = &boardMoves;
+        deps.branchEdit = &branchEdit;
+        deps.navController = &navController;
+
+        JosekiTreeWindowController controller(deps);
+        auto *dock = new QDockWidget(QStringLiteral("定跡ツリー"), &mainWindow);
+        dock->setWidget(controller.treeWindow());
+        mainWindow.addDockWidget(Qt::BottomDockWidgetArea, dock);
+        controller.attachDock(dock);
+        mainWindow.show();
+        controller.showAndRaiseDock();
+
+        JosekiTreeWindow *win = controller.treeWindow();
+        JosekiTreeView *view = win->treeView();
+        auto *firstBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavFirst"));
+        auto *back10Btn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavBack10"));
+        auto *prevBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavPrev"));
+        auto *nextBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavNext"));
+        auto *fwd10Btn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavFwd10"));
+        auto *lastBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeNavLast"));
+        auto *plySpin = win->findChild<QSpinBox *>(QStringLiteral("josekiTreePlySpin"));
+        auto *maxPlyLabel = win->findChild<QLabel *>(QStringLiteral("josekiTreeMaxPly"));
+        auto *activateBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeActivate"));
+        QVERIFY(firstBtn && back10Btn && prevBtn && nextBtn && fwd10Btn && lastBtn);
+        QVERIFY(plySpin && maxPlyLabel && activateBtn);
+
+        // 1) 初期状態: 0手目起点、戻る系は無効、進む系と手数入力は有効（最大50手目）
+        QTRY_VERIFY(view->snapshot().moveNodeCount() > 0);
+        QCOMPARE(view->snapshot().nodes.constFirst().ply, 0);
+        QCOMPARE(plySpin->value(), 0);
+        QCOMPARE(plySpin->maximum(), 50);
+        QCOMPARE(maxPlyLabel->text(), QStringLiteral("/ 50手目"));
+        QVERIFY(!firstBtn->isEnabled() && !back10Btn->isEnabled() && !prevBtn->isEnabled());
+        QVERIFY(nextBtn->isEnabled() && fwd10Btn->isEnabled() && lastBtn->isEnabled());
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 2) 1手進む → 10手進む: 定跡ツリー内だけ 1手目 → 11手目へ進み、棋譜は 0手目のまま
+        nextBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 1);
+        QCOMPARE(plySpin->value(), 1);
+        QCOMPARE(navState.currentPly(), 0);
+
+        fwd10Btn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 11);
+        QCOMPARE(plySpin->value(), 11);
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 3) 手数入力で 41手目へ直接ジャンプ（棋譜は 0手目のまま）
+        plySpin->setValue(41);
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 41);
+        QCOMPARE(SfenUtils::normalizeSfenKey(view->snapshot().nodes.constFirst().afterSfen),
+                 SfenUtils::normalizeSfenKey(mainSfens.at(41)));
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 4) 最後に進む → 終端 50手目（進む系は無効、戻る系は有効）
+        lastBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 50);
+        QCOMPARE(plySpin->value(), 50);
+        QVERIFY(!nextBtn->isEnabled() && !fwd10Btn->isEnabled() && !lastBtn->isEnabled());
+        QVERIFY(firstBtn->isEnabled() && back10Btn->isEnabled() && prevBtn->isEnabled());
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 5) 1手戻る(49) → 10手戻る(39) → 最初に戻る(0)
+        prevBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 49);
+        back10Btn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 39);
+        firstBtn->click();
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 0);
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 6) 別分岐ノードを選択した状態で手数入力 20 → 別分岐の 20手目へジャンプできる
+        const int altNodeId = view->snapshot().findByPathKey(altFirstMove);
+        QVERIFY(altNodeId > 0);
+        view->selectNode(altNodeId);
+        plySpin->setValue(20);
+        QTRY_COMPARE(view->snapshot().nodes.constFirst().ply, 20);
+        QCOMPARE(SfenUtils::normalizeSfenKey(view->snapshot().nodes.constFirst().afterSfen),
+                 SfenUtils::normalizeSfenKey(altSfens.at(20)));
+        QCOMPARE(plySpin->maximum(), 25);
+        QCOMPARE(navState.currentPly(), 0);
+
+        // 7) 探索移動先（20手目）から「この局面へ移動」を押すと棋譜に展開されて 20手目へ移動する
+        QVERIFY(activateBtn->isEnabled());
+        activateBtn->click();
+        QCOMPARE(navState.currentPly(), 20);
+        QCOMPARE(SfenUtils::normalizeSfenKey(navState.currentNode()->sfen()),
+                 SfenUtils::normalizeSfenKey(altSfens.at(20)));
+    }
 };
 
 QTEST_MAIN(TestJosekiTree)

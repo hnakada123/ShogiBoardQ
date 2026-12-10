@@ -21,6 +21,7 @@ class QLineEdit;
 class QPushButton;
 class QSpinBox;
 class QSplitter;
+class StepButtons;
 class QVBoxLayout;
 
 /**
@@ -45,6 +46,18 @@ public:
     struct BreadcrumbItem {
         int ply = 0;
         QString label;
+    };
+
+    /// 定跡ツリー内ナビゲーションバー（矢印ボタン・手数入力）の状態
+    struct NavigationState {
+        bool enabled = false;         ///< 定跡が有効でナビゲーション欄を表示できるか
+        int minPly = 0;               ///< 基準局面の手数（これより前へは戻れない）
+        int currentPly = 0;           ///< 現在の表示起点の手数
+        int maxPly = 0;               ///< 現在の本線で到達できる手数
+        int inputMaxPly = 0;          ///< 手数入力の上限（別分岐選択時や上限到達時は広めに許可）
+        bool maxPlyTruncated = false; ///< 本線が探索上限手数で打ち切られているか
+        bool canGoBack = false;       ///< 戻る系ボタンが有効か
+        bool canGoForward = false;    ///< 進む系ボタンが有効か
     };
 
     /// ツールバーから取得するフィルタ設定
@@ -76,6 +89,9 @@ public:
     /// パンくずバーを更新する（空ならバーを隠す）
     void setBreadcrumbs(const QList<BreadcrumbItem> &items);
 
+    /// 定跡ツリー内ナビゲーションバー（矢印ボタン・手数入力）の表示を更新する
+    void setNavigationState(const NavigationState &state);
+
     /// 構築中の表示を切り替える
     void setBuilding(bool building);
 
@@ -103,6 +119,15 @@ signals:
     void resetExpansionsRequested();
     /// パンくずの手数ボタンをクリックした
     void breadcrumbPlyRequested(int ply);
+    /// 定跡ツリー内の局面送り（最初・10手戻る・1手戻る・1手進む・10手進む・最後）
+    void navigateFirstRequested();
+    void navigateBack10Requested();
+    void navigatePrevRequested();
+    void navigateNextRequested();
+    void navigateFwd10Requested();
+    void navigateLastRequested();
+    /// 手数スピンボックスで移動先の手数を指定した
+    void navigateToPlyRequested(int ply);
     /// プレビュー欄の「この局面へ移動 / この手を指す」ボタンを押した
     void activateSelectedRequested();
     /// プレビュー欄の盤面反転ボタンを押した
@@ -122,10 +147,12 @@ private slots:
     void onPreviewToggled(bool checked);
     void onSplitterMoved(int pos, int index);
     void onBreadcrumbButtonClicked();
+    void onPlySpinValueChanged(int value);
 
 private:
     void setupUi();
     QWidget *buildToolbar();
+    QWidget *buildNavigationBar();
     void addFilterControls(QWidget *toolbar, QLayout *flow);
     void addDisplayControls(QWidget *toolbar, QLayout *flow);
     QWidget *buildPreviewPane();
@@ -147,6 +174,10 @@ private:
     QPushButton *m_previewButton = nullptr;
     QPushButton *m_resetButton = nullptr;
 
+    StepButtons *m_stepButtons = nullptr;
+    QSpinBox *m_plySpin = nullptr;
+    QLabel *m_maxPlyLabel = nullptr;
+
     QWidget *m_breadcrumbBar = nullptr;
     QHBoxLayout *m_breadcrumbLayout = nullptr;
 
@@ -163,6 +194,7 @@ private:
     QLabel *m_buildingLabel = nullptr;
 
     bool m_loadingSettings = false;
+    bool m_updatingNavigation = false;
     bool m_depthAutoOverridden = false;
     bool m_pinned = false;
 };

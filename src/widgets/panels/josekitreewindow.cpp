@@ -8,6 +8,7 @@
 #include "flowlayout.h"
 #include "josekisettings.h"
 #include "plaintooltip.h"
+#include "stepbuttons.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -64,8 +65,9 @@ void JosekiTreeWindow::setupUi()
     rootLayout->setSpacing(4);
 
     rootLayout->addWidget(buildToolbar());
+    rootLayout->addWidget(buildNavigationBar());
 
-    // パンくずバー（現在局面へ至る棋譜手順）
+    // パンくずバー（現在局面へ至る棋譜手順・定跡ツリー内探索手順）
     m_breadcrumbBar = new QWidget(this);
     m_breadcrumbLayout = new QHBoxLayout(m_breadcrumbBar);
     m_breadcrumbLayout->setContentsMargins(2, 0, 2, 0);
@@ -105,6 +107,63 @@ void JosekiTreeWindow::setupUi()
     rootLayout->addWidget(statusFrame);
 
     connect(m_splitter, &QSplitter::splitterMoved, this, &JosekiTreeWindow::onSplitterMoved);
+    setNavigationState(NavigationState{});
+}
+
+QWidget *JosekiTreeWindow::buildNavigationBar()
+{
+    auto *bar = new QWidget(this);
+    auto *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(2, 0, 2, 0);
+    layout->setSpacing(8);
+
+    m_stepButtons = new StepButtons(Qt::Horizontal, QStringLiteral("josekiTreeNav"), bar);
+    m_stepButtons->setObjectName(QStringLiteral("josekiTreeNavigation"));
+    m_stepButtons->firstButton()->setToolTip(tr("最初に戻る（定跡ツリー内）"));
+    m_stepButtons->back10Button()->setToolTip(tr("10手戻る（定跡ツリー内）"));
+    m_stepButtons->prevButton()->setToolTip(tr("1手戻る（定跡ツリー内）"));
+    m_stepButtons->nextButton()->setToolTip(tr("1手進む（定跡ツリー内）"));
+    m_stepButtons->fwd10Button()->setToolTip(tr("10手進む（定跡ツリー内）"));
+    m_stepButtons->lastButton()->setToolTip(tr("最後に進む（定跡ツリー内）"));
+    for (QPushButton *btn : {m_stepButtons->back10Button(), m_stepButtons->prevButton(),
+                             m_stepButtons->nextButton(), m_stepButtons->fwd10Button()}) {
+        btn->setAutoRepeat(true);
+        btn->setAutoRepeatDelay(400);
+        btn->setAutoRepeatInterval(150);
+    }
+
+    auto *plyBox = new QWidget(bar);
+    auto *plyLayout = new QHBoxLayout(plyBox);
+    plyLayout->setContentsMargins(0, 0, 0, 0);
+    plyLayout->setSpacing(4);
+    plyLayout->addWidget(new QLabel(tr("手数:"), plyBox));
+
+    m_plySpin = new QSpinBox(plyBox);
+    m_plySpin->setObjectName(QStringLiteral("josekiTreePlySpin"));
+    m_plySpin->setRange(0, 0);
+    m_plySpin->setKeyboardTracking(false);
+    m_plySpin->setMinimumWidth(68);
+    m_plySpin->setToolTip(tr("移動したい手数を入力して Enter でその手数の局面へ移動します（定跡ツリー内）"));
+    plyLayout->addWidget(m_plySpin);
+
+    m_maxPlyLabel = new QLabel(plyBox);
+    m_maxPlyLabel->setObjectName(QStringLiteral("josekiTreeMaxPly"));
+    m_maxPlyLabel->setTextFormat(Qt::PlainText);
+    AppTheme::setRole(m_maxPlyLabel, AppTheme::Role::MutedText);
+    plyLayout->addWidget(m_maxPlyLabel);
+
+    layout->addWidget(m_stepButtons);
+    layout->addWidget(plyBox);
+    layout->addStretch(1);
+
+    connect(m_stepButtons->firstButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFirstRequested);
+    connect(m_stepButtons->back10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateBack10Requested);
+    connect(m_stepButtons->prevButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigatePrevRequested);
+    connect(m_stepButtons->nextButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateNextRequested);
+    connect(m_stepButtons->fwd10Button(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateFwd10Requested);
+    connect(m_stepButtons->lastButton(), &QPushButton::clicked, this, &JosekiTreeWindow::navigateLastRequested);
+    connect(m_plySpin, &QSpinBox::valueChanged, this, &JosekiTreeWindow::onPlySpinValueChanged);
+    return bar;
 }
 
 QWidget *JosekiTreeWindow::buildToolbar()
@@ -395,6 +454,36 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
     m_breadcrumbBar->setVisible(true);
 }
 
+void JosekiTreeWindow::setNavigationState(const NavigationState &state)
+{
+    if (!m_stepButtons || !m_plySpin || !m_maxPlyLabel) return;
+    m_updatingNavigation = true;
+
+    m_stepButtons->firstButton()->setEnabled(state.canGoBack);
+    m_stepButtons->back10Button()->setEnabled(state.canGoBack);
+    m_stepButtons->prevButton()->setEnabled(state.canGoBack);
+    m_stepButtons->nextButton()->setEnabled(state.canGoForward);
+    m_stepButtons->fwd10Button()->setEnabled(state.canGoForward);
+    m_stepButtons->lastButton()->setEnabled(state.canGoForward);
+
+    const int minPly = qMax(0, state.minPly);
+    const int maxInput = qMax(minPly, state.inputMaxPly);
+    const int curPly = qBound(minPly, state.currentPly, maxInput);
+    m_plySpin->setRange(minPly, maxInput);
+    m_plySpin->setValue(curPly);
+    m_plySpin->setEnabled(state.enabled && minPly < maxInput);
+
+    if (!state.enabled && state.maxPly <= state.minPly) {
+        m_maxPlyLabel->setText(state.minPly > 0 ? tr("/ %1手目").arg(state.minPly) : tr("/ —"));
+    } else if (state.maxPlyTruncated) {
+        m_maxPlyLabel->setText(tr("/ %1+手目").arg(state.maxPly));
+    } else {
+        m_maxPlyLabel->setText(tr("/ %1手目").arg(state.maxPly));
+    }
+
+    m_updatingNavigation = false;
+}
+
 void JosekiTreeWindow::setBuilding(bool building)
 {
     m_buildingLabel->setVisible(building);
@@ -523,4 +612,10 @@ void JosekiTreeWindow::onBreadcrumbButtonClicked()
     bool ok = false;
     const int ply = btn->property("breadcrumbPly").toInt(&ok);
     if (ok) emit breadcrumbPlyRequested(ply);
+}
+
+void JosekiTreeWindow::onPlySpinValueChanged(int value)
+{
+    if (m_loadingSettings || m_updatingNavigation) return;
+    emit navigateToPlyRequested(value);
 }

@@ -23,6 +23,35 @@ QString trTree(const char *source)
     return QCoreApplication::translate("JosekiTreeWindowController", source);
 }
 
+QString makeBaseAnchorKey(const JosekiTreeRootSpec &root)
+{
+    return SfenUtils::normalizeSfenKey(root.sfen) + QLatin1Char('#') + QString::number(root.ply)
+        + QLatin1Char('#') + QString::number(root.kifuNodeId);
+}
+
+QSet<QString> collectVisitedKeys(const JosekiTreeRootSpec &baseRoot, const QList<JosekiTree::LineStep> &trail)
+{
+    QSet<QString> keys;
+    keys.reserve(trail.size() + 1);
+    const QString baseKey = SfenUtils::normalizeSfenKey(baseRoot.sfen);
+    if (!baseKey.isEmpty()) keys.insert(baseKey);
+    for (const JosekiTree::LineStep &step : trail) {
+        const QString key = step.positionKey.isEmpty() ? SfenUtils::normalizeSfenKey(step.sfen) : step.positionKey;
+        if (!key.isEmpty()) keys.insert(key);
+    }
+    return keys;
+}
+
+QStringList remainingKifuHighlightMoves(const QStringList &baseHighlights, const QList<JosekiTree::LineStep> &trail)
+{
+    if (trail.isEmpty()) return baseHighlights;
+    if (trail.size() > baseHighlights.size()) return {};
+    for (qsizetype i = 0; i < trail.size(); ++i) {
+        if (!trail.at(i).move || trail.at(i).move->toString() != baseHighlights.at(i)) return {};
+    }
+    return baseHighlights.mid(trail.size());
+}
+
 } // namespace
 
 JosekiTreeBuildCoordinator::JosekiTreeBuildCoordinator(const Deps &deps, QObject *parent)
@@ -60,11 +89,15 @@ void JosekiTreeBuildCoordinator::cancel()
 void JosekiTreeBuildCoordinator::setPinned(bool pinned)
 {
     if (pinned) {
-        const JosekiTreeRootSpec current = resolveEffectiveRoot();
+        const JosekiTreeRootSpec current = m_browseTrail.isEmpty()
+            ? resolveBaseRoot()
+            : buildEffectiveRoot(m_baseRoot, m_browseTrail);
         m_pinnedRoot = current;
+        clearBrowseState();
         emit pinnedStateChanged(true, current.pinDescription());
     } else {
         m_pinnedRoot.reset();
+        clearBrowseState();
         emit pinnedStateChanged(false, QString());
     }
     scheduleRebuild(true);
@@ -80,12 +113,48 @@ void JosekiTreeBuildCoordinator::pinNodeAsRoot(int nodeId)
     pinned.ply = node->ply;
     pinned.prevMove = (node->id > 0) ? UsiMove::parse(node->bookMove.move) : m_activeRoot.prevMove;
     pinned.label = (node->id == 0) ? m_activeRoot.label : node->label;
+
+    QList<JosekiTree::LineStep> combinedTrail = m_activeRoot.trailFromAnchor;
+    const QList<int> pathIds = m_snapshot.pathNodeIds(nodeId);
+    for (qsizetype i = 1; i < pathIds.size(); ++i) {
+        const JosekiTree::Node &stepNode = m_snapshot.nodes.at(pathIds.at(i));
+        JosekiTree::LineStep step;
+        step.sfen = stepNode.afterSfen;
+        step.positionKey = stepNode.positionKey;
+        step.ply = stepNode.ply;
+        step.move = UsiMove::parse(stepNode.bookMove.move);
+        step.label = stepNode.label;
+        step.comment = stepNode.bookMove.comment;
+        combinedTrail.append(std::move(step));
+    }
+
     KifuBranchNode *anchor = m_deps.kifu->resolveAnchorNode(m_activeRoot);
-    KifuBranchNode *matched = anchor ? JosekiTreeKifuBridge::followUsiMoves(anchor, m_snapshot.usiMovesTo(nodeId))
-                                     : nullptr;
-    pinned.kifuNodeId = matched ? matched->nodeId() : -1;
+    QStringList allUsiMoves;
+    allUsiMoves.reserve(combinedTrail.size());
+    bool allValid = true;
+    for (const JosekiTree::LineStep &step : std::as_const(combinedTrail)) {
+        if (!step.move) {
+            allValid = false;
+            break;
+        }
+        allUsiMoves.append(step.move->toString());
+    }
+    KifuBranchNode *matched = (anchor && allValid) ? JosekiTreeKifuBridge::followUsiMoves(anchor, allUsiMoves) : nullptr;
+    if (matched) {
+        pinned.kifuNodeId = matched->nodeId();
+        pinned.anchorKifuNodeId = matched->nodeId();
+        pinned.anchorSfen = pinned.sfen;
+        pinned.anchorPrevMove = pinned.prevMove;
+    } else if (anchor && allValid) {
+        pinned.kifuNodeId = -1;
+        pinned.anchorKifuNodeId = anchor->nodeId();
+        pinned.anchorSfen = anchor->sfen();
+        pinned.anchorPrevMove = m_activeRoot.hasTrailFromAnchor() ? m_activeRoot.anchorPrevMove : m_activeRoot.prevMove;
+        pinned.trailFromAnchor = std::move(combinedTrail);
+    }
 
     m_pinnedRoot = pinned;
+    clearBrowseState();
     emit pinnedStateChanged(true, pinned.pinDescription());
     scheduleRebuild(true);
 }
@@ -125,6 +194,59 @@ void JosekiTreeBuildCoordinator::expandTransposition(const QString &pathKey)
     scheduleRebuild(true);
 }
 
+void JosekiTreeBuildCoordinator::setSelectedNodeId(int nodeId)
+{
+    if (m_selectedNodeId == nodeId) return;
+    m_selectedNodeId = nodeId;
+    if (m_bookAvailable) emit navigationStateChanged(currentNavigationState());
+}
+
+void JosekiTreeBuildCoordinator::navigateFirst()
+{
+    navigateToOffset(0, false, true);
+}
+
+void JosekiTreeBuildCoordinator::navigateStep(int delta)
+{
+    if (delta == 0) return;
+    const int curOffset = static_cast<int>(m_browseTrail.size());
+    navigateToOffset(qMax(0, curOffset + delta), false, false);
+}
+
+void JosekiTreeBuildCoordinator::navigateLast()
+{
+    navigateToOffset(0, true, true);
+}
+
+void JosekiTreeBuildCoordinator::navigateToPly(int ply)
+{
+    const int targetOffset = qMax(0, ply - m_baseRoot.ply);
+    navigateToOffset(targetOffset, false, true);
+}
+
+JosekiTreeWindow::NavigationState JosekiTreeBuildCoordinator::currentNavigationState() const
+{
+    JosekiTreeWindow::NavigationState state;
+    if (!m_bookAvailable) return state;
+
+    const int curOffset = static_cast<int>(m_browseTrail.size());
+    const int forwardCount = static_cast<int>(m_forwardLine.size());
+    const QList<JosekiTree::LineStep> branchSteps = stepsFromRootToSelectedNode();
+    const bool selectedOnOtherBranch = !branchSteps.isEmpty() && !matchesForwardLinePrefix(branchSteps);
+
+    state.minPly = m_baseRoot.ply;
+    state.currentPly = m_baseRoot.ply + curOffset;
+    state.maxPly = state.currentPly + forwardCount;
+    state.maxPlyTruncated = m_forwardTruncated;
+    state.canGoBack = (curOffset > 0);
+    state.canGoForward = (forwardCount > 0) || !branchSteps.isEmpty();
+    state.enabled = state.canGoBack || state.canGoForward;
+    state.inputMaxPly = (selectedOnOtherBranch || m_forwardTruncated)
+        ? qMax(state.maxPly, state.currentPly + JosekiTree::Options::kDefaultMainLineMaxSteps)
+        : state.maxPly;
+    return state;
+}
+
 void JosekiTreeBuildCoordinator::onRebuildTimerTimeout()
 {
     startBuild();
@@ -135,10 +257,164 @@ bool JosekiTreeBuildCoordinator::isDisplayEnabled() const
     return !m_deps.josekiDisplay || m_deps.josekiDisplay->isChecked();
 }
 
-JosekiTreeRootSpec JosekiTreeBuildCoordinator::resolveEffectiveRoot() const
+JosekiTreeRootSpec JosekiTreeBuildCoordinator::resolveBaseRoot() const
 {
     if (m_pinnedRoot && !m_pinnedRoot->sfen.isEmpty()) return *m_pinnedRoot;
     return m_deps.kifu->resolveCurrentRoot(m_deps.window->filterSettings().rootMode);
+}
+
+JosekiTreeRootSpec JosekiTreeBuildCoordinator::buildEffectiveRoot(
+    const JosekiTreeRootSpec &baseRoot, const QList<JosekiTree::LineStep> &trail) const
+{
+    if (trail.isEmpty()) return baseRoot;
+
+    JosekiTreeRootSpec eff = baseRoot;
+    const JosekiTree::LineStep &last = trail.constLast();
+    eff.sfen = last.sfen;
+    eff.ply = last.ply;
+    eff.prevMove = last.move;
+    eff.label = last.label;
+    eff.kifuNodeId = -1;
+    eff.anchorKifuNodeId = baseRoot.hasTrailFromAnchor() ? baseRoot.anchorKifuNodeId : baseRoot.kifuNodeId;
+    eff.anchorSfen = baseRoot.hasTrailFromAnchor() ? baseRoot.anchorSfen : baseRoot.sfen;
+    eff.anchorPrevMove = baseRoot.hasTrailFromAnchor() ? baseRoot.anchorPrevMove : baseRoot.prevMove;
+    eff.trailFromAnchor = baseRoot.trailFromAnchor;
+    eff.trailFromAnchor.append(trail);
+    eff.kifuHighlightMoves = remainingKifuHighlightMoves(baseRoot.kifuHighlightMoves, trail);
+    return eff;
+}
+
+QList<JosekiTreeWindow::BreadcrumbItem> JosekiTreeBuildCoordinator::buildBreadcrumbs() const
+{
+    if (!m_deps.window) return {};
+    if (m_browseTrail.isEmpty()) {
+        return m_deps.kifu->buildBreadcrumbs(isPinned(), m_deps.window->filterSettings().rootMode);
+    }
+
+    QList<JosekiTreeWindow::BreadcrumbItem> items;
+    items.reserve(m_browseTrail.size() + 1);
+    const QString baseLabel = (m_baseRoot.ply == 0)
+        ? trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "開始"))
+        : m_baseRoot.label;
+    items.append(JosekiTreeWindow::BreadcrumbItem{m_baseRoot.ply, baseLabel});
+    for (const JosekiTree::LineStep &step : m_browseTrail) {
+        items.append(JosekiTreeWindow::BreadcrumbItem{step.ply, step.label});
+    }
+    return items;
+}
+
+QList<JosekiTree::LineStep> JosekiTreeBuildCoordinator::stepsFromRootToSelectedNode() const
+{
+    if (m_selectedNodeId <= 0 || m_snapshot.isEmpty()) return {};
+    const QList<int> pathIds = m_snapshot.pathNodeIds(m_selectedNodeId);
+    if (pathIds.size() <= 1) return {};
+
+    QList<JosekiTree::LineStep> steps;
+    steps.reserve(pathIds.size() - 1);
+    for (qsizetype i = 1; i < pathIds.size(); ++i) {
+        const JosekiTree::Node &node = m_snapshot.nodes.at(pathIds.at(i));
+        const std::optional<UsiMove> move = UsiMove::parse(node.bookMove.move);
+        if (!move) return {};
+        JosekiTree::LineStep step;
+        step.sfen = node.afterSfen;
+        step.positionKey = node.positionKey;
+        step.ply = node.ply;
+        step.move = move;
+        step.label = node.label;
+        step.comment = node.bookMove.comment;
+        steps.append(std::move(step));
+    }
+    return steps;
+}
+
+bool JosekiTreeBuildCoordinator::matchesForwardLinePrefix(const QList<JosekiTree::LineStep> &steps) const
+{
+    if (steps.isEmpty()) return true;
+    if (steps.size() > m_forwardLine.size()) return false;
+    for (qsizetype i = 0; i < steps.size(); ++i) {
+        if (!steps.at(i).move || !m_forwardLine.at(i).move || *steps.at(i).move != *m_forwardLine.at(i).move) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void JosekiTreeBuildCoordinator::navigateToOffset(int targetOffset, bool toEnd, bool immediate)
+{
+    if (!m_bookAvailable || !m_deps.window) return;
+
+    const int curOffset = static_cast<int>(m_browseTrail.size());
+
+    // 戻る操作: 現在の探索履歴を巻き戻し、戻した手順はそのまま前方本線の先頭へ残す
+    if (!toEnd && targetOffset <= curOffset) {
+        const int clamped = qMax(0, targetOffset);
+        if (clamped == curOffset) return;
+        QList<JosekiTree::LineStep> returned = m_browseTrail.mid(clamped);
+        m_browseTrail.resize(clamped);
+        returned.append(m_forwardLine);
+        m_forwardLine = std::move(returned);
+        m_pendingJump = {};
+        m_selectedNodeId = 0;
+        m_runner.cancel();
+        emit navigationStateChanged(currentNavigationState());
+        emit breadcrumbsReady(buildBreadcrumbs());
+        scheduleRebuild(immediate);
+        return;
+    }
+
+    // 進む操作: 選択中のノードを通るラインに沿って進む
+    const QList<JosekiTree::LineStep> branchSteps = stepsFromRootToSelectedNode();
+    const bool onCurrentForward = matchesForwardLinePrefix(branchSteps);
+    const int maxKnownOffset = curOffset + static_cast<int>(m_forwardLine.size());
+
+    if (onCurrentForward && (!m_forwardTruncated || (!toEnd && targetOffset <= maxKnownOffset))) {
+        const int destOffset = toEnd ? maxKnownOffset : qMin(targetOffset, maxKnownOffset);
+        const int advance = destOffset - curOffset;
+        if (advance <= 0) return;
+        m_browseTrail.reserve(m_browseTrail.size() + advance);
+        for (int i = 0; i < advance; ++i) m_browseTrail.append(m_forwardLine.at(i));
+        m_forwardLine.remove(0, advance);
+        m_pendingJump = {};
+        m_selectedNodeId = 0;
+        m_runner.cancel();
+        emit navigationStateChanged(currentNavigationState());
+        emit breadcrumbsReady(buildBreadcrumbs());
+        scheduleRebuild(immediate);
+        return;
+    }
+
+    if (!onCurrentForward && !toEnd && targetOffset <= curOffset + static_cast<int>(branchSteps.size())) {
+        const int advance = targetOffset - curOffset;
+        if (advance <= 0) return;
+        m_browseTrail.reserve(m_browseTrail.size() + advance);
+        for (int i = 0; i < advance; ++i) m_browseTrail.append(branchSteps.at(i));
+        m_forwardLine = branchSteps.mid(advance);
+        m_forwardTruncated = false;
+        m_pendingJump = {};
+        m_selectedNodeId = 0;
+        m_runner.cancel();
+        emit navigationStateChanged(currentNavigationState());
+        emit breadcrumbsReady(buildBreadcrumbs());
+        scheduleRebuild(immediate);
+        return;
+    }
+
+    // 別分岐の先、または 300 手打ち切りより先へ進む場合はワーカースレッドで本線を延長してからツリー構築する
+    QList<JosekiTree::LineStep> seedTrail = m_browseTrail;
+    if (onCurrentForward) seedTrail.append(m_forwardLine);
+    else seedTrail.append(branchSteps);
+    m_pendingJump = PendingJump{true, toEnd, targetOffset, std::move(seedTrail)};
+    m_selectedNodeId = 0;
+    scheduleRebuild(true);
+}
+
+void JosekiTreeBuildCoordinator::clearBrowseState()
+{
+    m_browseTrail.clear();
+    m_forwardLine.clear();
+    m_forwardTruncated = false;
+    m_selectedNodeId = 0;
+    m_pendingJump = {};
 }
 
 void JosekiTreeBuildCoordinator::syncAutoDepthForBook()
@@ -148,6 +424,7 @@ void JosekiTreeBuildCoordinator::syncAutoDepthForBook()
     const QString sourceKey = m_deps.book->filePath() + (readOnly ? QStringLiteral("|ro") : QStringLiteral("|rw"));
     if (sourceKey == m_lastBookSourceKey) return;
     m_lastBookSourceKey = sourceKey;
+    clearBrowseState();
 
     if (readOnly) {
         // 巨大定跡のオンザフライ参照では初回展開を浅め（4手）に抑え、保存済みの既定深さは上書きしない
@@ -160,59 +437,20 @@ void JosekiTreeBuildCoordinator::syncAutoDepthForBook()
     }
 }
 
-void JosekiTreeBuildCoordinator::startBuild()
+void JosekiTreeBuildCoordinator::enterEmptyState(const QString &message, const QString &status)
 {
-    if (!m_deps.window) return;
-    if (!m_deps.kifu->allowsAdvice()) {
-        m_runner.cancel();
-        m_snapshot = {};
-        emit emptyStateReady(
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "対局中は定跡ツリーを表示できません。")),
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "表示制限中")));
-        return;
-    }
-    if (!isDisplayEnabled()) {
-        m_runner.cancel();
-        m_snapshot = {};
-        emit emptyStateReady(
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡ウィンドウで表示が停止されています。")),
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡表示停止中")));
-        return;
-    }
-    if (m_deps.book->isBusy()) {
-        m_runner.cancel();
-        emit buildingChanged(true);
-        return;
-    }
-    if (m_deps.book->isEmpty()) {
-        m_lastBookSourceKey.clear();
-        m_runner.cancel();
-        m_snapshot = {};
-        emit emptyStateReady(
-            trTree(QT_TRANSLATE_NOOP(
-                "JosekiTreeWindowController",
-                "定跡ファイルが開かれていません。\n定跡ウィンドウから定跡ファイル(.db / .ybb / .sbk / .bin)を開いてください。")),
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡未読込")));
-        return;
-    }
+    m_runner.cancel();
+    m_bookAvailable = false;
+    clearBrowseState();
+    m_snapshot = {};
+    emit navigationStateChanged(JosekiTreeWindow::NavigationState{});
+    emit emptyStateReady(message, status);
+}
 
-    syncAutoDepthForBook();
-
-    const JosekiTreeRootSpec root = resolveEffectiveRoot();
-    const QString anchorKey = SfenUtils::normalizeSfenKey(root.sfen) + QLatin1Char('#') + QString::number(root.ply);
-    if (anchorKey != m_expansionAnchorKey) {
-        m_expansionAnchorKey = anchorKey;
-        m_extraDepthByPath.clear();
-        m_showAllMovesPaths.clear();
-        m_expandTranspositionPaths.clear();
-        emit clearCollapsedStateRequested();
-    }
-
+JosekiTree::Options JosekiTreeBuildCoordinator::makeBuildOptions(
+    const JosekiTreeRootSpec &root, bool bookReadOnly, bool ignoreExpansions) const
+{
     const JosekiTreeWindow::FilterSettings fs = m_deps.window->filterSettings();
-    emit breadcrumbsReady(m_deps.kifu->buildBreadcrumbs(isPinned(), fs.rootMode));
-    m_pendingRoot = root;
-
-    const JosekiBookView snapshotBook = m_deps.book->snapshot();
     JosekiTree::Options options;
     options.rootSfen = root.sfen;
     options.rootPly = root.ply;
@@ -224,26 +462,165 @@ void JosekiTreeBuildCoordinator::startBuild()
     options.maxNodes = fs.maxNodes;
     options.sortOrder = fs.sortOrder;
     // オンザフライ時は深さ上限葉での追加ディスク I/O を避け、クリック展開時に初めて参照する
-    options.checkLeafContinuation = !snapshotBook.isReadOnly();
-    options.extraDepthByPath = m_extraDepthByPath;
-    options.showAllMovesPaths = m_showAllMovesPaths;
-    options.expandTranspositionPaths = m_expandTranspositionPaths;
+    options.checkLeafContinuation = !bookReadOnly;
+    if (!ignoreExpansions) {
+        options.extraDepthByPath = m_extraDepthByPath;
+        options.showAllMovesPaths = m_showAllMovesPaths;
+        options.expandTranspositionPaths = m_expandTranspositionPaths;
+    }
     options.kifuHighlightMoves = root.kifuHighlightMoves;
     options.notationOptions = KifuPresentation::options();
+    options.mainLineMaxSteps = JosekiTree::Options::kDefaultMainLineMaxSteps;
+    options.mainLineVisitedKeys = collectVisitedKeys(m_baseRoot, m_browseTrail);
+    return options;
+}
 
+JosekiTreeBuildCoordinator::BuildTaskResult JosekiTreeBuildCoordinator::executeBuildTask(
+    const JosekiBookView &book,
+    JosekiTree::Options options,
+    const PendingJump &pendingJump,
+    const JosekiTreeRootSpec &baseRoot,
+    const CancelFlag &cancel)
+{
+    BuildTaskResult out;
+    if (pendingJump.active) {
+        QList<JosekiTree::LineStep> trail = pendingJump.seedTrail;
+        const int seedOffset = static_cast<int>(trail.size());
+        const int stepsNeeded = pendingJump.toEnd
+            ? JosekiTree::Options::kDefaultMainLineMaxSteps
+            : qMax(0, pendingJump.targetOffset - seedOffset);
+        if (stepsNeeded > 0) {
+            JosekiTree::MainLineOptions lineOpt;
+            lineOpt.startSfen = trail.isEmpty() ? baseRoot.sfen : trail.constLast().sfen;
+            lineOpt.startPly = trail.isEmpty() ? baseRoot.ply : trail.constLast().ply;
+            lineOpt.previousMove = trail.isEmpty() ? baseRoot.prevMove : trail.constLast().move;
+            lineOpt.maxSteps = stepsNeeded;
+            lineOpt.minRatioPercent = options.minRatioPercent;
+            lineOpt.minFrequency = options.minFrequency;
+            lineOpt.sortOrder = options.sortOrder;
+            lineOpt.visitedPositionKeys = collectVisitedKeys(baseRoot, trail);
+            lineOpt.notationOptions = options.notationOptions;
+            JosekiTree::MainLineResult traced = JosekiTree::traceMainLine(book, lineOpt, cancel);
+            if (traced.canceled) {
+                out.canceled = true;
+                return out;
+            }
+            trail.append(std::move(traced.steps));
+        }
+        if (!pendingJump.toEnd && trail.size() > pendingJump.targetOffset) {
+            trail.resize(pendingJump.targetOffset);
+        }
+
+        options.rootSfen = trail.isEmpty() ? baseRoot.sfen : trail.constLast().sfen;
+        options.rootPly = trail.isEmpty() ? baseRoot.ply : trail.constLast().ply;
+        options.rootPreviousMove = trail.isEmpty() ? baseRoot.prevMove : trail.constLast().move;
+        options.kifuHighlightMoves = remainingKifuHighlightMoves(baseRoot.kifuHighlightMoves, trail);
+        options.mainLineVisitedKeys = collectVisitedKeys(baseRoot, trail);
+        out.resolvedTrail = std::move(trail);
+        out.jumpApplied = true;
+    }
+
+    out.snapshot = JosekiTree::build(book, options, cancel);
+    out.canceled = out.snapshot.canceled;
+    return out;
+}
+
+void JosekiTreeBuildCoordinator::startBuild()
+{
+    if (!m_deps.window) return;
+    if (!m_deps.kifu->allowsAdvice()) {
+        enterEmptyState(
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "対局中は定跡ツリーを表示できません。")),
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "表示制限中")));
+        return;
+    }
+    if (!isDisplayEnabled()) {
+        enterEmptyState(
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡ウィンドウで表示が停止されています。")),
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡表示停止中")));
+        return;
+    }
+    if (m_deps.book->isBusy()) {
+        m_runner.cancel();
+        emit buildingChanged(true);
+        return;
+    }
+    if (m_deps.book->isEmpty()) {
+        m_lastBookSourceKey.clear();
+        enterEmptyState(
+            trTree(QT_TRANSLATE_NOOP(
+                "JosekiTreeWindowController",
+                "定跡ファイルが開かれていません。\n定跡ウィンドウから定跡ファイル(.db / .ybb / .sbk / .bin)を開いてください。")),
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "定跡未読込")));
+        return;
+    }
+
+    syncAutoDepthForBook();
+    m_bookAvailable = true;
+
+    const JosekiTreeRootSpec baseRoot = resolveBaseRoot();
+    const QString baseAnchorKey = makeBaseAnchorKey(baseRoot);
+    if (baseAnchorKey != m_baseAnchorKey) {
+        m_baseAnchorKey = baseAnchorKey;
+        clearBrowseState();
+    }
+    m_baseRoot = baseRoot;
+
+    const PendingJump pendingJump = m_pendingJump;
+    m_pendingJump = {};
+
+    const JosekiTreeRootSpec root = buildEffectiveRoot(m_baseRoot, m_browseTrail);
+    const QString anchorKey = SfenUtils::normalizeSfenKey(root.sfen) + QLatin1Char('#') + QString::number(root.ply);
+    if (!pendingJump.active && anchorKey != m_expansionAnchorKey) {
+        m_expansionAnchorKey = anchorKey;
+        m_extraDepthByPath.clear();
+        m_showAllMovesPaths.clear();
+        m_expandTranspositionPaths.clear();
+        emit clearCollapsedStateRequested();
+        emit resetSelectionKeyRequested();
+    }
+
+    emit breadcrumbsReady(buildBreadcrumbs());
+    m_pendingRoot = root;
+
+    const JosekiBookView snapshotBook = m_deps.book->snapshot();
+    const JosekiTree::Options options = makeBuildOptions(root, snapshotBook.isReadOnly(), pendingJump.active);
+    const JosekiTreeRootSpec capturedBaseRoot = m_baseRoot;
     emit buildingChanged(true);
     m_runner.start(
-        [snapshotBook, options](const CancelFlag &cancel) { return JosekiTree::build(snapshotBook, options, cancel); },
-        []() { return JosekiTree::Snapshot{}; });
+        [snapshotBook, options, pendingJump, capturedBaseRoot](const CancelFlag &cancel) {
+            return executeBuildTask(snapshotBook, options, pendingJump, capturedBaseRoot, cancel);
+        },
+        []() { return BuildTaskResult{}; });
 }
 
 void JosekiTreeBuildCoordinator::onBuildFinished()
 {
-    std::optional<JosekiTree::Snapshot> result = m_runner.takeResult();
+    std::optional<BuildTaskResult> result = m_runner.takeResult();
     if (!result || result->canceled) return;
 
-    m_snapshot = std::move(*result);
-    m_activeRoot = m_pendingRoot;
+    if (result->jumpApplied) {
+        m_browseTrail = std::move(result->resolvedTrail);
+        m_activeRoot = buildEffectiveRoot(m_baseRoot, m_browseTrail);
+        m_expansionAnchorKey = SfenUtils::normalizeSfenKey(m_activeRoot.sfen) + QLatin1Char('#')
+            + QString::number(m_activeRoot.ply);
+        m_extraDepthByPath.clear();
+        m_showAllMovesPaths.clear();
+        m_expandTranspositionPaths.clear();
+        m_selectedNodeId = 0;
+        emit clearCollapsedStateRequested();
+        emit resetSelectionKeyRequested();
+    } else {
+        m_activeRoot = m_pendingRoot;
+    }
+
+    m_snapshot = std::move(result->snapshot);
+    m_forwardLine = m_snapshot.forwardMainLine;
+    m_forwardTruncated = m_snapshot.forwardMainLineTruncated;
+
+    emit navigationStateChanged(currentNavigationState());
+    emit breadcrumbsReady(buildBreadcrumbs());
+
     const QString status = buildStatusText(m_snapshot);
     const QString emptyMsg = m_snapshot.moveNodeCount() == 0
         ? trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController",

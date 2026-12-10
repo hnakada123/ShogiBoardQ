@@ -90,8 +90,12 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
             this, &JosekiTreeWindowController::onMaxDepthAdjustmentRequested);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::clearCollapsedStateRequested,
             this, &JosekiTreeWindowController::onClearCollapsedStateRequested);
+    connect(m_builder.get(), &JosekiTreeBuildCoordinator::resetSelectionKeyRequested,
+            this, &JosekiTreeWindowController::onResetSelectionKeyRequested);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::breadcrumbsReady,
             this, &JosekiTreeWindowController::onBreadcrumbsReady);
+    connect(m_builder.get(), &JosekiTreeBuildCoordinator::navigationStateChanged,
+            this, &JosekiTreeWindowController::onNavigationStateChanged);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::pinnedStateChanged,
             this, &JosekiTreeWindowController::onPinnedStateChanged);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::emptyStateReady,
@@ -107,6 +111,20 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
             this, &JosekiTreeWindowController::onResetExpansionsRequested);
     connect(m_window, &JosekiTreeWindow::breadcrumbPlyRequested,
             this, &JosekiTreeWindowController::onBreadcrumbPlyRequested);
+    connect(m_window, &JosekiTreeWindow::navigateFirstRequested,
+            this, &JosekiTreeWindowController::onNavigateFirstRequested);
+    connect(m_window, &JosekiTreeWindow::navigateBack10Requested,
+            this, &JosekiTreeWindowController::onNavigateBack10Requested);
+    connect(m_window, &JosekiTreeWindow::navigatePrevRequested,
+            this, &JosekiTreeWindowController::onNavigatePrevRequested);
+    connect(m_window, &JosekiTreeWindow::navigateNextRequested,
+            this, &JosekiTreeWindowController::onNavigateNextRequested);
+    connect(m_window, &JosekiTreeWindow::navigateFwd10Requested,
+            this, &JosekiTreeWindowController::onNavigateFwd10Requested);
+    connect(m_window, &JosekiTreeWindow::navigateLastRequested,
+            this, &JosekiTreeWindowController::onNavigateLastRequested);
+    connect(m_window, &JosekiTreeWindow::navigateToPlyRequested,
+            this, &JosekiTreeWindowController::onNavigateToPlyRequested);
     connect(m_window, &JosekiTreeWindow::activateSelectedRequested,
             this, &JosekiTreeWindowController::onActivateSelectedRequested);
     connect(m_window, &JosekiTreeWindow::previewFlipRequested,
@@ -226,7 +244,53 @@ void JosekiTreeWindowController::onResetExpansionsRequested()
 
 void JosekiTreeWindowController::onBreadcrumbPlyRequested(int ply)
 {
+    if (m_builder->isBrowsing()) {
+        if (isDockActive()) m_builder->navigateToPly(ply);
+        return;
+    }
     m_kifuBridge.selectPly(ply);
+}
+
+void JosekiTreeWindowController::onNavigateFirstRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateFirst();
+}
+
+void JosekiTreeWindowController::onNavigateBack10Requested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateStep(-10);
+}
+
+void JosekiTreeWindowController::onNavigatePrevRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateStep(-1);
+}
+
+void JosekiTreeWindowController::onNavigateNextRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateStep(1);
+}
+
+void JosekiTreeWindowController::onNavigateFwd10Requested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateStep(10);
+}
+
+void JosekiTreeWindowController::onNavigateLastRequested()
+{
+    if (!isDockActive()) return;
+    m_builder->navigateLast();
+}
+
+void JosekiTreeWindowController::onNavigateToPlyRequested(int ply)
+{
+    if (!isDockActive()) return;
+    m_builder->navigateToPly(ply);
 }
 
 void JosekiTreeWindowController::onBuildingChanged(bool building)
@@ -244,9 +308,19 @@ void JosekiTreeWindowController::onClearCollapsedStateRequested()
     if (m_window) m_window->treeView()->clearCollapsedState();
 }
 
+void JosekiTreeWindowController::onResetSelectionKeyRequested()
+{
+    if (m_window) m_window->treeView()->resetSelectionKey();
+}
+
 void JosekiTreeWindowController::onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items)
 {
     if (m_window) m_window->setBreadcrumbs(items);
+}
+
+void JosekiTreeWindowController::onNavigationStateChanged(const JosekiTreeWindow::NavigationState &state)
+{
+    if (m_window) m_window->setNavigationState(state);
 }
 
 void JosekiTreeWindowController::onPinnedStateChanged(bool pinned, const QString &description)
@@ -258,6 +332,7 @@ void JosekiTreeWindowController::onEmptyStateReady(const QString &message, const
 {
     if (!m_window) return;
     m_window->setBreadcrumbs({});
+    m_window->setNavigationState(JosekiTreeWindow::NavigationState{});
     m_window->setSnapshot(m_builder->snapshot(), QString(), status, message);
     m_window->setSelectionDetail(QString(), tr("局面プレビュー"), false, tr("この局面へ移動"));
     if (m_previewBoard) m_previewBoard->clearPosition();
@@ -278,6 +353,7 @@ void JosekiTreeWindowController::onSnapshotReady(const JosekiTree::Snapshot &sna
 
 void JosekiTreeWindowController::onNodeSelected(int nodeId)
 {
+    m_builder->setSelectedNodeId(nodeId);
     updateSelectionPresentation(nodeId);
 }
 

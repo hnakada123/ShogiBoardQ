@@ -33,8 +33,17 @@ struct JosekiTreeRootSpec {
     int kifuNodeId = -1;
     QStringList kifuHighlightMoves;
 
+    // 定跡ツリー内探索で基準の棋譜ノードから進んだ場合のアンカー情報
+    int anchorKifuNodeId = -1;
+    QString anchorSfen;
+    std::optional<UsiMove> anchorPrevMove;
+    QList<JosekiTree::LineStep> trailFromAnchor; ///< anchor の1手先〜現在起点まで（未探索時は空）
+
     /// ピン留め表示用の短い説明文
     QString pinDescription() const;
+
+    /// 基準の棋譜ノードからツリー内で1手以上探索移動しているか
+    bool hasTrailFromAnchor() const { return !trailFromAnchor.isEmpty(); }
 };
 
 /**
