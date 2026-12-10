@@ -10,7 +10,9 @@
 
 bool TsumeCollectionSession::isMateEngine(const EngineEntry& engine)
 {
-    return TsumeMateEngineClient::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
+    // 内蔵 Shidare は先頭項目「内蔵の判定」（インプロセス shidare_tsume）と重複するため除外する
+    return !engine.builtin
+        && TsumeMateEngineClient::canVerifyShortestMate(EngineProfileStore::loadOptions(engine.name));
 }
 
 TsumeCollectionSession::TsumeCollectionSession(QObject* parent)

@@ -43,6 +43,7 @@
 対局機能は唯一解を保証する検査ではなく、成立する別解も正解と認める。
 
 komori-n氏が開発する **[KomoringHeights](https://github.com/komori-n/KomoringHeights)** を登録して一覧の「判定エンジン」で選ぶと、内蔵の判定では時間のかかる問題や、101手などの長手数も解析・対局の対象にできる。
+また、外部エンジンとして登録した Shidare も `PostSearchLevel`（`None`/`MinLength`）・`RootIsAndNodeIfChecked`・`NodesLimit`・`go mate` 向け `MultiPV`・探索中の `info` 出力を備えており、`TsumeMateEngineClient::canVerifyShortestMate` の条件を満たす（内蔵 Shidare は先頭の「内蔵の判定」と重複するため問題一覧の選択肢からは除外する）。
 エンジンが制限時間内に手数を確定できることが開始条件であり、あらゆる長編の完了を保証するものではない。
 KomoringHeights未登録時は内蔵の判定（一覧の項目は「内蔵の判定」）を選べる。内蔵の判定は、Shidare（`shidare_tsume`）の反復深化探索と並列証明数探索（df-pn）を
 同時に動かして判定する（「開始局面の内蔵の判定」の節）。手数の決まった上限は無い（2026-11-29 に、初期判定は31手までという
@@ -633,7 +634,7 @@ SHA-256が変わるため通常の解析に戻る。ファイル名や外部のJ
 - `TsumeProgressRepository`（`src/tsume/play/tsumeprogressrepository.{h,cpp}`）: 設定ファイルとは独立した、挑戦・正答のSQLite集計（`tsume_progress.sqlite`）。`TsumeEvaluationCache`（`src/tsume/play/tsumeevaluationcache.{h,cpp}`）: 解析キャッシュ（`tsume_cache.sqlite`。確かめた結果のメモリの覚え1000件と、同梱の監査済みの問題集の結果も持つ）。
 - `TsumeshogiSettings`（`src/services/tsumeshogisettings.h`）: UI設定を保存する。文字サイズは宣言の表の `Setting<int>`（`tsumePlayFontSize`・`tsumeCollectionFontSize`）、盤の大きさ・向きや最後に開いたファイルなど複数のキーをまとめる項目は構造体の宣言 `StructSetting`（`playPreferences` / `collectionPreferences`。読むのは `playPreferences()`、書くのは `playPreferences.set(...)`。保存していない項目は `PlayPreferences`・`CollectionPreferences` の既定値）。最後に開いたファイルは問題一覧だけが持ち（`CollectionPreferences::lastFile`）、以前の版の `TsumePlay/file` は起動時の設定の引き継ぎ（`SettingsMigrator::migrateAll()`）が移す（解く画面の `lastFile`・`problemIndex` は消した）。
 
-KomoringHeightsは `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、
+外部の詰将棋判定エンジン（KomoringHeights や外部登録した Shidare）は `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、
 `RootIsAndNodeIfChecked=false` を必須とする。エンジンには登録済みの設定（ハッシュなど、
 エンジン設定ダイアログで変えたもの）を送り、そのうえで最短手数の確認に必要な
 `PostSearchLevel=MinLength`、`GenerateAllLegalMoves=true`、`RootIsAndNodeIfChecked=false`、

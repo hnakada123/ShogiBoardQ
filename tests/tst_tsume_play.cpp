@@ -21,6 +21,7 @@
 #include "tsumecollectionsession.h"
 #include "tsumecollectionwriter.h"
 #include "tsumegamesession.h"
+#include "usilineparser.h"
 
 class TestTsumePlay : public QObject
 {
@@ -1149,6 +1150,109 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(session.result(0).has_value() && session.result(1).has_value(), 10000);
         QCOMPARE(session.result(0)->status, TsumeEvaluation::Status::Mate);
         QCOMPARE(session.result(1)->status, TsumeEvaluation::Status::Mate);
+    }
+
+    /// 外部エンジンとして起動した Shidare が厳密最短検証・MultiPV・途中経過 info・AND ルート判定を満たすこと
+    void externalShidarePassesShortestMateAndMultiPvInfo()
+    {
+        // 1. TsumeMateEngineClient(requireShortestMate=true) が Shidare を受け入れ、最短5手詰と不詰を返せること
+        TsumeMateEngineClient client;
+        QSignalSpy readySpy(&client, &TsumeMateEngineClient::ready);
+        QSignalSpy unsupportedSpy(&client, &TsumeMateEngineClient::shortestMateUnsupported);
+        QSignalSpy errorSpy(&client, &TsumeMateEngineClient::errorOccurred);
+        QSignalSpy answeredSpy(&client, &TsumeMateEngineClient::answered);
+        TsumeMateEngineClient::Config config;
+        config.enginePath = QStringLiteral(SHIDARE_EXECUTABLE);
+        config.requireShortestMate = true;
+        config.threads = 1;
+        client.start(config);
+        QTRY_VERIFY_WITH_TIMEOUT(readySpy.count() == 1 || unsupportedSpy.count() > 0 || errorSpy.count() > 0, 10000);
+        QCOMPARE(unsupportedSpy.count(), 0);
+        QCOMPARE(errorSpy.count(), 0);
+        QCOMPARE(readySpy.count(), 1);
+
+        QCOMPARE(client.ask(problems[0].sfen, 10000, true), TsumeMateEngineClient::AskResult::Sent);
+        QTRY_COMPARE_WITH_TIMEOUT(answeredSpy.count(), 1, 10000);
+        const auto mateAns = qvariant_cast<MateAnswer>(answeredSpy.last().at(0));
+        QCOMPARE(mateAns.kind, MateAnswer::Kind::Mate);
+        QCOMPARE(mateAns.pv.size(), 5);
+        QVERIFY(TsumeCollection::validMateLine(problems[0].sfen, mateAns.pv));
+
+        QCOMPARE(client.ask(QStringLiteral("k8/9/9/9/9/9/9/9/9 b - 1"), 10000, true),
+                 TsumeMateEngineClient::AskResult::Sent);
+        QTRY_COMPARE_WITH_TIMEOUT(answeredSpy.count(), 2, 10000);
+        QCOMPARE(qvariant_cast<MateAnswer>(answeredSpy.last().at(0)).kind, MateAnswer::Kind::NoMate);
+        client.shutdown();
+
+        // 2. go mate の MultiPV と RootIsAndNodeIfChecked=true の info 行を UsiLineParser が正しく解釈できること
+        auto readUntilCheckmate = [](QProcess& proc) -> QList<QString> {
+            QList<QString> out;
+            QElapsedTimer timer;
+            timer.start();
+            while (timer.elapsed() < 10000) {
+                while (proc.canReadLine()) {
+                    const QString line = QString::fromUtf8(proc.readLine().trimmed());
+                    out.append(line);
+                    if (line == QLatin1String("checkmate") || line.startsWith(QLatin1String("checkmate "))) {
+                        return out;
+                    }
+                }
+                proc.waitForReadyRead(100);
+            }
+            return out;
+        };
+
+        QProcess process;
+        process.start(QStringLiteral(SHIDARE_EXECUTABLE), {});
+        QVERIFY(process.waitForStarted());
+        process.write("usi\n");
+        QCOMPARE(response(process, "usiok"), QByteArray("usiok"));
+        process.write("setoption name MultiPV value 3\n"
+                      "setoption name PostSearchLevel value MinLength\n"
+                      "setoption name RootIsAndNodeIfChecked value true\n"
+                      "setoption name NodesLimit value 0\n"
+                      "isready\n");
+        QCOMPARE(response(process, "readyok"), QByteArray("readyok"));
+
+        // 余詰のある局面（複数初手で詰み）で multipv 1 / 2 以上の info 行が返ること
+        process.write("position sfen 5k3/9/9/3+P1B1N1/9/9/9/9/9 b RSrb4g3s3n4l17p 1\ngo mate 5000\n");
+        const QList<QString> multiLines = readUntilCheckmate(process);
+        QVERIFY(!multiLines.isEmpty());
+        QVERIFY(multiLines.last().startsWith(QStringLiteral("checkmate ")));
+        QMap<int, UsiInfo> mateRows;
+        for (const QString& line : multiLines) {
+            if (!line.startsWith(QStringLiteral("info "))) continue;
+            const auto parsed = UsiLineParser::parseInfo(line);
+            if (parsed && parsed->score.isMate() && !parsed->pv.isEmpty()) {
+                mateRows.insert(parsed->multipv, *parsed);
+            }
+        }
+        QVERIFY(mateRows.contains(1));
+        QVERIFY(mateRows.contains(2));
+        QVERIFY(mateRows.value(1).score.mateWin);
+        QVERIFY(mateRows.value(2).score.mateWin);
+        QVERIFY(mateRows.value(1).pv.first() != mateRows.value(2).pv.first());
+
+        // すでに詰んでいる AND ノード（0手詰）で score mate -0 と checkmate が返ること
+        process.write("setoption name MultiPV value 1\n"
+                      "position sfen 8k/6G2/7G1/9/9/9/9/9/9 b R 1 moves R*1b\ngo mate 5000\n");
+        const QList<QString> zeroLines = readUntilCheckmate(process);
+        QVERIFY(!zeroLines.isEmpty());
+        QCOMPARE(zeroLines.last(), QStringLiteral("checkmate"));
+        bool sawZeroMateInfo = false;
+        for (const QString& line : zeroLines) {
+            if (!line.startsWith(QStringLiteral("info "))) continue;
+            const auto parsed = UsiLineParser::parseInfo(line);
+            if (parsed && parsed->score.isMate() && parsed->score.mateCountKnown
+                && !parsed->score.mateWin && parsed->score.value == 0) {
+                sawZeroMateInfo = true;
+            }
+        }
+        QVERIFY(sawZeroMateInfo);
+
+        process.write("quit\n");
+        QVERIFY(process.waitForFinished());
+        QCOMPARE(process.exitCode(), 0);
     }
 };
 QTEST_GUILESS_MAIN(TestTsumePlay)

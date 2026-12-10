@@ -31,6 +31,8 @@
 #include "settingscommon.h"
 #include "startgamedialog.h"
 #include "systemspec.h"
+#include "tsumecollectionsession.h"
+#include "tsumemateengineclient.h"
 #include "tsumeshogigeneratorsettingspanel.h"
 #include "usi.h"
 #include "usienginesession.h"
@@ -196,6 +198,8 @@ private slots:
             QCOMPARE(expected.at(i).max, actual.at(i).max);
             QCOMPARE(expected.at(i).valueList, actual.at(i).valueList);
         }
+        QVERIFY(TsumeMateEngineClient::canVerifyShortestMate(actual));
+        QVERIFY(TsumeMateEngineClient::canVerifyShortestMate(expected));
     }
 
     /// エンジン未登録のまま対局ウィンドウに Shidare が表示され、選択・保存・復元・連続対局ができること
@@ -266,6 +270,13 @@ private slots:
         QCOMPARE(EngineOptionDescriptions::category(builtin->name, QStringLiteral("EvalFile")),
                  EngineOptionCategory::Basic);
         QVERIFY(!EngineOptionDescriptions::description(builtin->name, QStringLiteral("EvalFile")).isEmpty());
+        for (const QString& mateOption : {QStringLiteral("PostSearchLevel"),
+                                          QStringLiteral("RootIsAndNodeIfChecked"),
+                                          QStringLiteral("NodesLimit")}) {
+            QCOMPARE(EngineOptionDescriptions::category(builtin->name, mateOption),
+                     EngineOptionCategory::Thinking);
+            QVERIFY(!EngineOptionDescriptions::description(builtin->name, mateOption).isEmpty());
+        }
 
         const QString expectedLabel = QStringLiteral("%1（内蔵）").arg(BuiltinEngines::displayName(*builtin));
         const SystemSpec roomySpec{8, 16, 32768, 24576, QStringLiteral("TestCPU"), true};
@@ -361,6 +372,19 @@ private slots:
         QVERIFY(panel.isBuiltinEngineSelected());
         QVERIFY(!panel.hasEngines());
         QVERIFY(!panel.selectedEngine().has_value());
+
+        // 詰将棋対局のエンジン一覧でも内蔵 Shidare は「内蔵の判定」と重複させないが、
+        // 外部エンジンとして登録した Shidare は厳密最短検証エンジンとして選択対象にする
+        const std::optional<EngineEntry> builtin = BuiltinEngines::shidare();
+        QVERIFY(builtin.has_value());
+        QVERIFY(!TsumeCollectionSession::isMateEngine(*builtin));
+
+        EngineEntry externalShidare = *builtin;
+        externalShidare.name = QStringLiteral("External Shidare");
+        externalShidare.builtin = false;
+        EngineProfileStore::saveOptions(externalShidare.name,
+                                        BuiltinEngines::defaultOptions(builtin->name, builtin->path));
+        QVERIFY(TsumeCollectionSession::isMateEngine(externalShidare));
     }
 
     /// エンジン登録なしで対局ウィンドウの条件から内蔵 Shidare と実際に対局して初手が指されること

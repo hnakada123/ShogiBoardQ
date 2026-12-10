@@ -319,6 +319,9 @@ void EngineOptionDescriptions::initializeDescriptions()
     s_shidareDescriptions["EvalWeights"] = tr("手作り評価関数(HCE)の重み係数ファイル");
     s_shidareDescriptions["GenerateAllLegalMoves"] = tr("すべての合法手の生成");
     s_shidareDescriptions["UseLearnedTsumeOrder"] = tr("詰み探索(df-pn)で学習済みの王手順序を使用");
+    s_shidareDescriptions["PostSearchLevel"] = tr("詰み探索(go mate)で最短手数の検証を行うか（None/MinLength）");
+    s_shidareDescriptions["RootIsAndNodeIfChecked"] = tr("詰み探索の開始局面で王手がかかっている場合に玉方手番(ANDノード)として扱う");
+    s_shidareDescriptions["NodesLimit"] = tr("探索ノード数の上限(0で無制限)");
     s_shidareDescriptions["TsumeMode"] = tr("詰将棋モードの有効化");
     s_shidareDescriptions["UseStateSpaceTime"] = tr("状態空間フィルタによる適応的時間管理");
     s_shidareDescriptions["MinimumThinkingTime"] = tr("最小思考時間(ミリ秒)");
@@ -443,6 +446,9 @@ void EngineOptionDescriptions::initializeCategories()
     s_shidareCategories["USI_ShowRefutations"] = EngineOptionCategory::Thinking;
     s_shidareCategories["GenerateAllLegalMoves"] = EngineOptionCategory::Thinking;
     s_shidareCategories["UseLearnedTsumeOrder"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["PostSearchLevel"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["RootIsAndNodeIfChecked"] = EngineOptionCategory::Thinking;
+    s_shidareCategories["NodesLimit"] = EngineOptionCategory::Thinking;
     s_shidareCategories["TsumeMode"] = EngineOptionCategory::Thinking;
     s_shidareCategories["UseReverseFutility"] = EngineOptionCategory::Thinking;
     s_shidareCategories["UseNullMove"] = EngineOptionCategory::Thinking;

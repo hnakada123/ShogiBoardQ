@@ -966,7 +966,6 @@
     </message>
     <message>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>棋盘</translation>
@@ -985,7 +984,6 @@
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -4744,6 +4742,7 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="153"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="324"/>
         <source>探索ノード数の上限(0で無制限)</source>
         <translation>最大搜索节点数（0 表示不限）</translation>
     </message>
@@ -4759,26 +4758,26 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="166"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="325"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="328"/>
         <source>通信遅延補正(ミリ秒)</source>
         <translation>通信延迟补偿（毫秒）</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="169"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="326"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="329"/>
         <source>秒読み時の最大遅延補正(ミリ秒)</source>
         <translation>读秒时的最大延迟补偿（毫秒）</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="172"/>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="288"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="324"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="327"/>
         <source>最小思考時間(ミリ秒)</source>
         <translation>最短思考时间（毫秒）</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="175"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="327"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="330"/>
         <source>序盤の時間配分調整(100が標準)</source>
         <translation>开局时间分配调整（100 为标准）</translation>
     </message>
@@ -4789,19 +4788,19 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="183"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="328"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="331"/>
         <source>エンジン内蔵定跡の使用</source>
         <translation>使用引擎内置定跡</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="186"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="330"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="333"/>
         <source>使用する定跡ファイル</source>
         <translation>定跡文件</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="189"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="329"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="332"/>
         <source>定跡フォルダのパス</source>
         <translation>定跡文件夹路径</translation>
     </message>
@@ -4867,19 +4866,19 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="230"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="331"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="334"/>
         <source>入玉時の勝敗判定ルール</source>
         <translation>入玉判定规则</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="233"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="332"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="335"/>
         <source>引き分けとなる手数(0で無効)</source>
         <translation>和棋手数限制（0 表示禁用）</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="236"/>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="333"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="336"/>
         <source>投了する評価値</source>
         <translation>认输评价值阈值</translation>
     </message>
@@ -5021,76 +5020,86 @@
     </message>
     <message>
         <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="322"/>
+        <source>詰み探索(go mate)で最短手数の検証を行うか（None/MinLength）</source>
+        <translation>在诘将棋搜索 (go mate) 中是否验证最短手数（None/MinLength）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="323"/>
+        <source>詰み探索の開始局面で王手がかかっている場合に玉方手番(ANDノード)として扱う</source>
+        <translation>在诘将棋搜索初始局面已被将军时将其视为守方回合（AND 节点）</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="325"/>
         <source>詰将棋モードの有効化</source>
         <translation>启用诘棋模式</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="323"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="326"/>
         <source>状態空間フィルタによる適応的時間管理</source>
         <translation>使用状态空间滤波器的自适应时间管理</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="334"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="337"/>
         <source>浅い非PVノードのReverse Futility枝刈り（標準は有効）</source>
         <translation>浅层非 PV 节点的反向无效剪枝（默认启用）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="335"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="338"/>
         <source>Null Move枝刈りの有効化（標準は有効）</source>
         <translation>启用空步剪枝（默认启用）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="336"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="339"/>
         <source>静止探索でのSEE/delta枝刈り（標準は有効）</source>
         <translation>静态搜索中的 SEE/delta 剪枝（默认启用）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="337"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="340"/>
         <source>置換表ミス時の手ヒント表によるオーダリング補完（実験用）</source>
         <translation>置换表未命中时用走法提示表补充排序（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="338"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="341"/>
         <source>終盤有利局面での短手数df-pn詰み延長（実験用）</source>
         <translation>残局优势局面下的短手数 df-pn 杀棋探测（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="339"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="342"/>
         <source>評価補正表のSNR信頼度重み付け（実験用）</source>
         <translation>评估修正表的 SNR 置信度加权（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="340"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="343"/>
         <source>並列探索時の多温度帯レプリカ探索（実験用）</source>
         <translation>并行搜索中的多温区副本搜索（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="341"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="344"/>
         <source>評価改善を導いた布石手への履歴遡及加点（実験用）</source>
         <translation>对促成评估提升的铺垫静着进行历史回溯加分（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="342"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="345"/>
         <source>ルート接戦手での自由エネルギー再選択（実験用）</source>
         <translation>根节点接近候选手间的自由能重选（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="343"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="346"/>
         <source>RGヘッド付きNNUEモデル用の適応枝刈り（実験用）</source>
         <translation>适用于带 RG 头 NNUE 模型的自适应剪枝（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="344"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="347"/>
         <source>玉囲い浸透度に基づく枝刈り保護（実験用）</source>
         <translation>基于玉将围玉渗透度的剪枝保护（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="345"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="348"/>
         <source>手番価値(テンポ)に基づく枝刈り調整（実験用）</source>
         <translation>基于先手价值（节奏）的剪枝调节（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="346"/>
+        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="349"/>
         <source>局面進行度に応じた枝刈り強度スケジュール（実験用）</source>
         <translation>随局面进度调节剪枝强度（实验性）</translation>
     </message>

@@ -256,6 +256,10 @@ QList<EngineOption> defaultOptions(const QString& engineName, const QString& exe
         makeCombo("BookFile", "shidare_book.db",
                   {QStringLiteral("no_book"), QStringLiteral("shidare_book.db")}),
         makeCheck("UseLearnedTsumeOrder", false),
+        makeCombo("PostSearchLevel", "MinLength",
+                  {QStringLiteral("None"), QStringLiteral("MinLength")}),
+        makeCheck("RootIsAndNodeIfChecked", true),
+        makeSpin("NodesLimit", "0", "0", "10000000000"),
         makeCheck("TsumeMode", false),
     };
 }
