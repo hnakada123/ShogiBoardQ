@@ -462,7 +462,12 @@ void TsumeshogiGeneratorDialog::fitSettingsArea()
     m_settingsScroll->viewport()->updateGeometry();
     m_settingsScroll->updateGeometry();
     layout()->activate();
-    const int missing = m_settingsPanel->sizeHint().height() - m_settingsScroll->viewport()->height();
+    // 設定欄には折り返す文（説明・注意）があり、今の幅での高さは sizeHint（広い幅での高さ）より高い。
+    // sizeHint で比べると足りない分だけスクロールが残るので、今の表示の幅での高さで比べる
+    const int viewportWidth = m_settingsScroll->viewport()->width();
+    const int needed = m_settingsPanel->hasHeightForWidth() ? m_settingsPanel->heightForWidth(viewportWidth)
+                                                            : m_settingsPanel->sizeHint().height();
+    const int missing = needed - m_settingsScroll->viewport()->height();
     if (missing <= 0) return;
     int newHeight = height() + missing;
     if (const QScreen* s = screen()) {
