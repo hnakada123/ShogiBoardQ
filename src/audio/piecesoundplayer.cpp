@@ -3,9 +3,9 @@
 
 #include "piecesoundplayer.h"
 #include "apppaths.h"
-#include "appsettings.h"
 #include "logcategories.h"
 #include "piecesoundprocessor.h"
+#include "soundsettings.h"
 
 #include <QAudio>
 #include <QDir>
@@ -25,9 +25,9 @@ constexpr char kCacheFilePattern[] = "piece_move_*.wav";
 
 PieceSoundPlayer::PieceSoundPlayer(QObject* parent)
     : QObject(parent)
-    , m_enabled(AppSettings::pieceSoundEnabled())
-    , m_volume(AppSettings::pieceSoundVolume())
-    , m_tone(AppSettings::pieceSoundTone())
+    , m_enabled(SoundSettings::pieceSoundEnabled())
+    , m_volume(SoundSettings::pieceSoundVolume())
+    , m_tone(SoundSettings::pieceSoundTone())
 {
     // 初回着手時の読み込み待ちを避けるため、有効なら起動時に読み込んでおく
     if (m_enabled) {
@@ -40,7 +40,7 @@ void PieceSoundPlayer::setEnabled(bool enabled)
     if (m_enabled == enabled) return;
 
     m_enabled = enabled;
-    AppSettings::pieceSoundEnabled.set(enabled);
+    SoundSettings::pieceSoundEnabled.set(enabled);
     if (enabled) {
         ensureEffect();
     }
@@ -48,8 +48,8 @@ void PieceSoundPlayer::setEnabled(bool enabled)
 
 void PieceSoundPlayer::setVolume(int percent)
 {
-    AppSettings::pieceSoundVolume.set(percent);
-    const int clamped = AppSettings::pieceSoundVolume();
+    SoundSettings::pieceSoundVolume.set(percent);
+    const int clamped = SoundSettings::pieceSoundVolume();
     if (m_volume == clamped) return;
 
     m_volume = clamped;
@@ -62,7 +62,7 @@ void PieceSoundPlayer::setTone(const PieceSoundTone& tone)
     if (m_tone == clamped) return;
 
     m_tone = clamped;
-    AppSettings::pieceSoundTone.set(clamped);
+    SoundSettings::pieceSoundTone.set(clamped);
     updateSource();
 }
 
@@ -103,7 +103,7 @@ void PieceSoundPlayer::applyVolume()
     if (!m_effect) return;
 
     // スライダーの % 値は知覚に合わせた対数スケールとして扱い、線形振幅へ変換する
-    const float perceived = static_cast<float>(m_volume) / static_cast<float>(AppSettings::pieceSoundVolume.maximum());
+    const float perceived = static_cast<float>(m_volume) / static_cast<float>(SoundSettings::pieceSoundVolume.maximum());
     const float linear = QtAudio::convertVolume(perceived,
                                                 QtAudio::LogarithmicVolumeScale,
                                                 QtAudio::LinearVolumeScale);

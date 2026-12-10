@@ -12,6 +12,7 @@
 #include "clioutput.h"
 #include "engineprocessmanager.h"
 #include "settingsmigrator.h"
+#include "tsumeshogisettings.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -111,6 +112,7 @@ int main(int argc, char* argv[])
     app->setApplicationVersion(QStringLiteral(APP_VERSION));
     // 以前の版の設定形式を起動時にスキーマ版で管理しつつ移行する（GUI と同じ）
     SettingsMigrator::migrateIfNeeded();
+    TsumeshogiSettings::migrateLegacy();
     if (needsGui) AppearanceSettings::migrateLegacy();
 
     const int exitCode = CliCommands::run(app->arguments());

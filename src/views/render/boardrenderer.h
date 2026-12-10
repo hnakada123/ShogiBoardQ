@@ -7,11 +7,11 @@
 #include "boardcolors.h"
 #include "boardgeometry.h"
 #include "boardlocation.h"
+#include "boardoverlays.h"
 #include "boardstaticlayer.h"
 #include "boardvisuals.h"
 #include "shogiposition.h"
 #include "shogitypes.h"
-#include "shogiviewhighlighting.h"
 
 #include <QFont>
 #include <QImage>
@@ -64,7 +64,7 @@ struct BoardRenderState {
     int cardHeight = 0;                     ///< 駒箱配置時の対局者カード高さ（0 なら未配置）
     std::optional<BoardDragOverlay> drag;   ///< ドラッグ中の駒（無ければ nullopt）
     QList<BoardHighlightOverlay> highlights;
-    QList<ShogiViewHighlighting::Arrow> arrows;
+    QList<BoardArrow> arrows;
     BoardCardOverlay cards;                 ///< プレビュー・画像出力用の対局者カード描画
     QFont baseFont;                         ///< 座標・カード描画の基準書体
     bool compactStand = false;              ///< 詰将棋一覧プレビュー向けの 1 列駒台描画
@@ -99,7 +99,7 @@ void drawHighlights(QPainter& painter, const BoardGeometry& geometry,
 
 /// 候補手矢印のみを描画する
 void drawArrows(QPainter& painter, const BoardGeometry& geometry,
-                const QList<ShogiViewHighlighting::Arrow>& arrows);
+                const QList<BoardArrow>& arrows);
 
 /// 盤面全体（背景〜最前面ドラッグ駒・任意カード）を painter へ描画する
 void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirtyRegion,

@@ -4,10 +4,10 @@
 #include "byoyomisoundplayer.h"
 
 #include "apppaths.h"
-#include "appsettings.h"
 #include "boundedfile.h"
 #include "logcategories.h"
 #include "shogiclock.h"
+#include "soundsettings.h"
 
 #include <QAudio>
 #include <QCryptographicHash>
@@ -85,10 +85,10 @@ int previewSecondsFor(ByoyomiSoundPlayer::Cue cue)
 ByoyomiSoundPlayer::ByoyomiSoundPlayer(const ShogiClock* clock, QObject* parent)
     : QObject(parent)
     , m_clock(clock)
-    , m_enabled(AppSettings::byoyomiSoundEnabled())
-    , m_volume(AppSettings::byoyomiSoundVolume())
-    , m_voiceDir(AppSettings::byoyomiSoundVoiceDir())
-    , m_equalizer(AppSettings::byoyomiSoundEqualizer())
+    , m_enabled(SoundSettings::byoyomiSoundEnabled())
+    , m_volume(SoundSettings::byoyomiSoundVolume())
+    , m_voiceDir(SoundSettings::byoyomiSoundVoiceDir())
+    , m_equalizer(SoundSettings::byoyomiSoundEqualizer())
 {
     if (m_clock) {
         connect(m_clock, &ShogiClock::timeUpdated, this, &ByoyomiSoundPlayer::onTimeUpdated);
@@ -194,14 +194,14 @@ void ByoyomiSoundPlayer::setEnabled(bool enabled)
 {
     if (m_enabled == enabled) return;
     m_enabled = enabled;
-    AppSettings::byoyomiSoundEnabled.set(enabled);
+    SoundSettings::byoyomiSoundEnabled.set(enabled);
     if (!enabled) m_state = TickState{};
 }
 
 void ByoyomiSoundPlayer::setVolume(int percent)
 {
-    AppSettings::byoyomiSoundVolume.set(percent);
-    const int clamped = AppSettings::byoyomiSoundVolume();
+    SoundSettings::byoyomiSoundVolume.set(percent);
+    const int clamped = SoundSettings::byoyomiSoundVolume();
     if (m_volume == clamped) return;
     m_volume = clamped;
     applyVolumeToAll();
@@ -212,7 +212,7 @@ void ByoyomiSoundPlayer::setVoiceDirectory(const QString& directory)
     const QString trimmed = directory.trimmed();
     if (m_voiceDir == trimmed) return;
     m_voiceDir = trimmed;
-    AppSettings::byoyomiSoundVoiceDir.set(trimmed);
+    SoundSettings::byoyomiSoundVoiceDir.set(trimmed);
     m_unequalizable.clear();
 }
 
@@ -221,7 +221,7 @@ void ByoyomiSoundPlayer::setEqualizer(const SoundEqualizer& equalizer)
     const SoundEqualizer clamped = equalizer.clamped();
     if (m_equalizer == clamped) return;
     m_equalizer = clamped;
-    AppSettings::byoyomiSoundEqualizer.set(clamped);
+    SoundSettings::byoyomiSoundEqualizer.set(clamped);
     m_unequalizable.clear();
     // 前の値で加工したファイルの効果音は使わない（ファイルは次に加工するときに消す）
     dropEqualizedEffects();
@@ -265,7 +265,7 @@ QSoundEffect* ByoyomiSoundPlayer::effectForUrl(const QUrl& url)
         m_effects.clear();
     }
     auto* effect = new QSoundEffect(this);
-    const float perceived = static_cast<float>(m_volume) / static_cast<float>(AppSettings::byoyomiSoundVolume.maximum());
+    const float perceived = static_cast<float>(m_volume) / static_cast<float>(SoundSettings::byoyomiSoundVolume.maximum());
     const float linear = QtAudio::convertVolume(perceived, QtAudio::LogarithmicVolumeScale, QtAudio::LinearVolumeScale);
     effect->setVolume(linear);
     effect->setSource(url);
@@ -275,7 +275,7 @@ QSoundEffect* ByoyomiSoundPlayer::effectForUrl(const QUrl& url)
 
 void ByoyomiSoundPlayer::applyVolumeToAll()
 {
-    const float perceived = static_cast<float>(m_volume) / static_cast<float>(AppSettings::byoyomiSoundVolume.maximum());
+    const float perceived = static_cast<float>(m_volume) / static_cast<float>(SoundSettings::byoyomiSoundVolume.maximum());
     const float linear = QtAudio::convertVolume(perceived, QtAudio::LogarithmicVolumeScale, QtAudio::LinearVolumeScale);
     for (QSoundEffect* effect : std::as_const(m_effects)) {
         if (effect) effect->setVolume(linear);

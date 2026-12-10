@@ -30,6 +30,8 @@ class BoardGeometry
 public:
     /// マスの縦横比（実際の将棋盤 ≈ 1.098）
     static constexpr double kSquareAspectRatio = 34.8 / 31.7;
+    /// 対局者名の大きさ（マスの高さに対する比）。本体の盤・読み筋盤・外観ダイアログの見本・CLI の盤面画像で共通
+    static constexpr double kNameFontScale = 0.30;
 
     /// 計算の条件
     struct Params {

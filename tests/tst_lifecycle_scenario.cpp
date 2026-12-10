@@ -18,6 +18,7 @@
 #include "sessionresetcoordinator.h"
 #include "sfenutils.h"
 #include "appsettings.h"
+#include "soundsettings.h"
 #include "test_replay.h"
 
 class TestLifecycleScenario : public QObject {
@@ -29,7 +30,7 @@ private slots:
         QVERIFY(m_config.isValid());
         qputenv("XDG_CONFIG_HOME", m_config.path().toUtf8());
         qputenv("SHOGIBOARDQ_CONFIG_HOME", m_config.path().toUtf8());
-        AppSettings::pieceSoundEnabled.set(false);
+        SoundSettings::pieceSoundEnabled.set(false);
     }
     void recordSaveResetAndRestart()
     {

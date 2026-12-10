@@ -19,8 +19,8 @@ SCHEMA_PATH = REPO_ROOT / "protocol" / "schema.json"
 RUST_OUT = REPO_ROOT / "protocol" / "rust" / "src" / "schema_generated.rs"
 RUST_IPC_OUT = REPO_ROOT / "peer" / "src" / "player" / "ipc_types_generated.rs"
 CPP_PROTOCOL_OUT = REPO_ROOT / "src" / "game" / "p2p" / "p2pschema_generated.h"
-CPP_IPC_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peeripcschema_generated.h"
-CPP_IPC_IMPL_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peeripc_generated.cpp"
+CPP_IPC_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peer" / "peeripcschema_generated.h"
+CPP_IPC_IMPL_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peer" / "peeripc_generated.cpp"
 
 
 def to_pascal(upper_snake: str) -> str:

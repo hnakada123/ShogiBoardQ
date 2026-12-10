@@ -7,6 +7,7 @@
 #include "automationmeta.h"
 #include "dialogfontscale.h"
 #include "soundequalizerbox.h"
+#include "soundsettings.h"
 
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -34,7 +35,7 @@ ByoyomiSoundSettingsDialog::ByoyomiSoundSettingsDialog(int volume, const SoundEq
     // --- 音量（横スライダーと数値の欄。駒音の設定と同じ） ---
     m_volumeSlider = new QSlider(Qt::Horizontal, this);
     m_volumeSlider->setObjectName(QStringLiteral("byoyomiSoundVolume"));
-    m_volumeSlider->setRange(AppSettings::byoyomiSoundVolume.minimum(), AppSettings::byoyomiSoundVolume.maximum());
+    m_volumeSlider->setRange(SoundSettings::byoyomiSoundVolume.minimum(), SoundSettings::byoyomiSoundVolume.maximum());
     m_volumeSlider->setPageStep(10);
     m_volumeSlider->setTickInterval(10);
     m_volumeSlider->setTickPosition(QSlider::TicksBelow);
@@ -216,7 +217,7 @@ void ByoyomiSoundSettingsDialog::previewTimeout()
 
 void ByoyomiSoundSettingsDialog::restoreDefaults()
 {
-    const int defaultVolume = AppSettings::byoyomiSoundVolume.defaultValue();
+    const int defaultVolume = SoundSettings::byoyomiSoundVolume.defaultValue();
     {
         const QSignalBlocker blockVol(m_volumeSlider);
         m_volumeSlider->setValue(defaultVolume);

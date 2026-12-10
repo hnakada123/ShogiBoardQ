@@ -2,18 +2,16 @@
 /// @brief アプリケーションエントリーポイントの実装
 
 #include "mainwindow.h"
-#include "appearancesettings.h"
 #include "appidentity.h"
 #include "appsettings.h"
+#include "appsettingsmigration.h"
 #include "applicationfonts.h"
 #include "applicationlogging.h"
 #include "applicationrendering.h"
 #include "applicationstyle.h"
 #include "applicationtranslations.h"
 #include "apptheme.h"
-#include "settingsmigrator.h"
 #include "settingsresetcontroller.h"
-#include "uisettingsmigrator.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -60,10 +58,8 @@ int main(int argc, char *argv[])
     ApplicationFonts::useOffscreenSystemFont();
     a.setApplicationName(QString::fromLatin1(AppIdentity::kApplicationName));
     a.setApplicationVersion(QStringLiteral(APP_VERSION));
-    // 以前の版の設定形式（エンジン設定・列幅・旧キー・外観）を起動時にスキーマ版で管理しつつ移行する
-    SettingsMigrator::migrateIfNeeded();
-    AppearanceSettings::migrateLegacy();
-    UiSettingsMigrator::migrateIfNeeded();
+    // 以前の版の設定形式（コア・ネットワーク・詰将棋・外観・UI列幅）を起動時にスキーマ版で管理しつつ移行する
+    AppSettingsMigration::migrateIfNeeded();
     // 2倍表示の大きな盤でも駒画像がキャッシュに収まるようにする。
     ApplicationRendering::reservePixmapCacheForPieces();
 

@@ -275,7 +275,7 @@ private slots:
     /// CsaGameDialog がパスワードを設定ファイルへ保存しないこと
     void csaGameDialogDoesNotPersistPassword()
     {
-        const QString body = readSourceFile(QStringLiteral("src/dialogs/csagamedialog.cpp"));
+        const QString body = readSourceFile(QStringLiteral("src/dialogs/match/csagamedialog.cpp"));
         QVERIFY2(!body.isEmpty(), "Failed to read csagamedialog source");
 
         QVERIFY2(!body.contains(QStringLiteral("setValue(\"password\"")),

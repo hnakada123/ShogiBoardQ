@@ -10,6 +10,7 @@
 #include <QTimer>
 
 #include "appsettings.h"
+#include "soundsettings.h"
 #include "settingscommon.h"
 #include "settingsresetcontroller.h"
 
@@ -68,7 +69,7 @@ private slots:
     {
         QVERIFY(SettingsCommon::resetAllSettings());
         AppSettings::language.set(QStringLiteral("en"));
-        AppSettings::pieceSoundVolume.set(80);
+        SoundSettings::pieceSoundVolume.set(80);
         // エンジン設定など共有インスタンスを使わない書き込みも対象にする。
         QSettings settings(SettingsCommon::settingsFilePath(), QSettings::IniFormat);
         settings.setValue(QStringLiteral("Engines/size"), 1);
@@ -89,7 +90,7 @@ private slots:
         QCOMPARE(SettingsResetController::finalizeExit(0), 0);
         QCOMPARE(SettingsResetController::finalizeExit(1), 1);
         QCOMPARE(AppSettings::language(), QStringLiteral("en"));
-        QCOMPARE(AppSettings::pieceSoundVolume(), 80);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 80);
         QVERIFY(SettingsCommon::openSettings().contains(QStringLiteral("Engines/1/name")));
     }
 
@@ -131,7 +132,7 @@ private slots:
             QVERIFY(watchdog.isActive());
             QCOMPARE(window.closeAttempts, confirmReset ? 1 : 0);
             // 初期化は全ウィンドウの破棄が完了するまで実行されない。
-            QCOMPARE(AppSettings::pieceSoundVolume(), 80);
+            QCOMPARE(SoundSettings::pieceSoundVolume(), 80);
         }
         watchdog.stop();
         answerTimer.stop();
@@ -143,12 +144,12 @@ private slots:
             QVERIFY(stored.allKeys().isEmpty());
             QVERIFY(SettingsCommon::openSettings().allKeys().isEmpty());
             QCOMPARE(AppSettings::language(), QStringLiteral("system"));
-            QCOMPARE(AppSettings::pieceSoundVolume(), 30);
+            QCOMPARE(SoundSettings::pieceSoundVolume(), 30);
             QVERIFY(AppSettings::toolbarVisible());
         } else {
             QCOMPARE(exitCode, 0);
             QCOMPARE(AppSettings::language(), QStringLiteral("en"));
-            QCOMPARE(AppSettings::pieceSoundVolume(), 80);
+            QCOMPARE(SoundSettings::pieceSoundVolume(), 80);
             QVERIFY(stored.contains(QStringLiteral("Engines/1/name")));
         }
     }

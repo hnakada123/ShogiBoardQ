@@ -38,8 +38,8 @@ public:
 
     explicit BoardChromeWidget(QWidget* parent = nullptr);
 
-    /// 対局者名の大きさ（マスの高さに対する比）。本体の盤・読み筋盤・外観ダイアログの見本・CLI の盤面画像で共通
-    static constexpr double kNameFontScale = 0.30;
+    /// 対局者名の大きさ（マスの高さに対する比）。実体は描画コアの BoardGeometry::kNameFontScale
+    static constexpr double kNameFontScale = BoardGeometry::kNameFontScale;
 
     // ──────────────── 配置 ────────────────
     /// 盤の位置に合わせてカードと「編集終了」ボタンを置き直す（盤が無ければカードを隠す）

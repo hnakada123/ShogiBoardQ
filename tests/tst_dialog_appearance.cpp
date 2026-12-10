@@ -38,6 +38,7 @@
 #include "pvtext.h"
 #include "applicationfonts.h"
 #include "appsettings.h"
+#include "soundsettings.h"
 #include "settingscommon.h"
 #include "appdialog.h"
 #include "appnotice.h"
@@ -202,9 +203,9 @@ class TestDialogAppearance : public QObject
         if (name == QLatin1String("josekiMove")) return std::make_unique<JosekiMoveDialog>();
         if (name == QLatin1String("analysis")) return std::make_unique<KifuAnalysisDialog>();
         if (name == QLatin1String("paste")) return std::make_unique<KifuPasteDialog>();
-        if (name == QLatin1String("sound")) return std::make_unique<PieceSoundSettingsDialog>(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+        if (name == QLatin1String("sound")) return std::make_unique<PieceSoundSettingsDialog>(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
         if (name == QLatin1String("byoyomiSound"))
-            return std::make_unique<ByoyomiSoundSettingsDialog>(AppSettings::byoyomiSoundVolume.defaultValue(), SoundEqualizer{}, QString());
+            return std::make_unique<ByoyomiSoundSettingsDialog>(SoundSettings::byoyomiSoundVolume.defaultValue(), SoundEqualizer{}, QString());
         if (name == QLatin1String("promotion")) return std::make_unique<PromoteDialog>();
         if (name == QLatin1String("pv"))
             return std::make_unique<PvBoardDialog>(PvText::play(SfenUtils::hirateSfen(), QStringList{QStringLiteral("7g7f")}));
@@ -521,7 +522,7 @@ private slots:
 
     void soundNumericInput()
     {
-        PieceSoundSettingsDialog dialog(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+        PieceSoundSettingsDialog dialog(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
         for (const auto* name : {"pieceSoundVolume", "pieceSoundPitch", "pieceSoundLow", "pieceSoundMid", "pieceSoundHigh"}) {
             auto* slider = dialog.findChild<QSlider*>(QString::fromLatin1(name));
             auto* input = dialog.findChild<QSpinBox*>(QString::fromLatin1(name) + "Value");
@@ -567,7 +568,7 @@ private slots:
         QTranslator translator;
         QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_en.qm")));
         qApp->installTranslator(&translator);
-        PieceSoundSettingsDialog dialog(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+        PieceSoundSettingsDialog dialog(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
         auto* slider = dialog.findChild<QSlider*>(QStringLiteral("pieceSoundPitch"));
         auto* input = dialog.findChild<QSpinBox*>(QStringLiteral("pieceSoundPitchValue"));
         QVERIFY(slider && input);
@@ -582,7 +583,7 @@ private slots:
 
     void footerReflowsWithoutHidingActions()
     {
-        PieceSoundSettingsDialog dialog(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+        PieceSoundSettingsDialog dialog(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
         dialog.resize(1000, 500);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));

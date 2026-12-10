@@ -183,7 +183,6 @@ bool EngineMoveValidator::applyIfLegal(Position& position, const UsiMove& move)
     return position.apply(move);
 }
 
-#ifdef SHOGIBOARDQ_TESTING
 bool EngineMoveValidator::syncContext(SimulationContext& simulation, const Position& position, Turn turn)
 {
     simulation.undoSize = 0;
@@ -229,4 +228,3 @@ bool EngineMoveValidator::undoLastMove(SimulationContext& simulation)
     fmv::LegalCore::undoAppliedMove(ctx.pos, ctx.turn, undo);
     return true;
 }
-#endif

@@ -174,6 +174,14 @@ inline constexpr SettingKey<int> p2pConfirmDialogFontSize{"FontSize/p2pConfirmDi
 inline constexpr SettingKey<QSize> p2pIdentityDialogSize{"SizeRelated/p2pIdentityDialogSize", QSize(480, 380)};
 inline constexpr SettingKey<int> p2pIdentityDialogFontSize{"FontSize/p2pIdentityDialog", 10};
 
+/// 旧版のネットワーク設定（平文保存されていた CSA パスワード等）を起動時に移行・除去する（冪等）
+inline void migrateLegacy()
+{
+    if (csaLegacyPassword.isSaved()) {
+        csaLegacyPassword.remove();
+    }
+}
+
 } // namespace NetworkSettings
 
 #endif // NETWORKSETTINGS_H

@@ -74,8 +74,7 @@ public:
     /// 手番側の合法手（成りの指定を含む）なら指して true。合法でなければ局面を変えずに false
     static bool applyIfLegal(Position& position, const UsiMove& move);
 
-#ifdef SHOGIBOARDQ_TESTING
-    /// 連続適用・取り消しの検証用。通常の判定では生成しない。
+    /// 連続適用・取り消しのシミュレーション用コンテキスト（通常の判定では生成しない）。
     struct SimulationContext {
         Context context;
         static constexpr int kUndoMax = 512;
@@ -86,7 +85,6 @@ public:
     [[nodiscard]] static bool syncContext(SimulationContext& simulation, const Position& position, Turn turn);
     [[nodiscard]] static bool tryApplyMove(SimulationContext& simulation, const UsiMove& move);
     [[nodiscard]] static bool undoLastMove(SimulationContext& simulation);
-#endif
 };
 
 #endif // ENGINEMOVEVALIDATOR_H

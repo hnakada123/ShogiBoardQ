@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "boardlocation.h"
+#include "boardoverlays.h"
 #include "shogitypes.h"
 
 class BoardGeometry;
@@ -19,15 +20,6 @@ class QPainter;
 class QRegion;
 class QVariant;
 class QVariantAnimation;
-
-/// 盤のハイライトの層。色と描く順は層で決まる（呼び出し側は色を渡さない）
-enum class BoardHighlightLayer {
-    LastMoveFrom,       ///< 直前の手の移動元
-    LastMoveTo,         ///< 直前の手の移動先
-    Selection,          ///< つまんでいる駒
-    LegalDestinations,  ///< つまんでいる駒の合法な移動先
-    Hint,               ///< ヒントの駒（詰将棋対局の「ヒント」。明るさを往復させて光らせる）
-};
 
 /// 盤面のハイライト描画・矢印描画を担当するクラス（対局者カードの手番表示は BoardChromeWidget）。
 /// ShogiView が所有し、描画時やスタイル変更時に委譲する。ハイライトと矢印は ShogiView::highlighting() から
@@ -37,27 +29,8 @@ class ShogiViewHighlighting : public QObject
     Q_OBJECT
 
 public:
-    static constexpr int kLayerCount = 5;
-
-    /// 盤上に描く矢印（検討・対局の読み・定跡手）
-    struct Arrow {
-        int fromFile = 0;   // 移動元の筋（1-9）、駒打ちの場合は0
-        int fromRank = 0;   // 移動元の段（1-9）、駒打ちの場合は0
-        int toFile = 0;     // 移動先の筋（1-9）
-        int toRank = 0;     // 移動先の段（1-9）
-        int priority = 0;   // 優先順位（1が最善手、2以上で数字を表示）
-        Piece dropPiece = Piece::None;  // 駒打ちの場合の打つ側の駒、通常の移動は None
-        QColor color = QColor(255, 0, 0, 200);  // 半透明の赤
-        Qt::PenStyle penStyle = Qt::SolidLine;
-
-        bool operator==(const Arrow& other) const
-        {
-            return fromFile == other.fromFile && fromRank == other.fromRank
-                && toFile == other.toFile && toRank == other.toRank && priority == other.priority
-                && dropPiece == other.dropPiece && color == other.color && penStyle == other.penStyle;
-        }
-        bool operator!=(const Arrow& other) const { return !(*this == other); }
-    };
+    static constexpr int kLayerCount = kBoardHighlightLayerCount;
+    using Arrow = BoardArrow;
 
     /// 描画先ビューとの疎結合ホスト（ShogiView 具象型へ逆依存しない）
     struct Host {

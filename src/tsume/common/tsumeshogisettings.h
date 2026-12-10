@@ -93,7 +93,7 @@ inline constexpr SettingKey<QSize> tsumeshogiGeneratorDialogSize{"SizeRelated/ts
 inline constexpr BoundedSettingKey<int> tsumeshogiGeneratorFontSize{"FontSize/tsumeshogiGenerator", 10, 8, 24};
 
 
-/// 詰将棋生成の条件の範囲（正本は src/common/tsumegeneratorlimits.h）
+/// 詰将棋生成の条件の範囲（正本は src/tsume/common/tsumegeneratorlimits.h）
 using GeneratorLimits = TsumeGeneratorLimits;
 
 /// 目標手数（デフォルト: 3。奇数）
@@ -204,6 +204,9 @@ inline constexpr SettingKey<QString> tsumeshogiGeneratorSpliceDonorFile{"Tsumesh
 
 /// 手順接合モード：駒効率（ゼロロス）を優先するか（デフォルト: false）
 inline constexpr SettingKey<bool> tsumeshogiGeneratorSplicePreferZeroLoss{"TsumeshogiGenerator/splicePreferZeroLoss", false};
+
+/// 旧版の詰将棋設定（偶数目標手数・モード別タイムアウト・旧問題集パス）を起動時に移行する（冪等）
+void migrateLegacy();
 
 } // namespace TsumeshogiSettings
 

@@ -8,9 +8,12 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 
-#include "networksettings.h"
+#include "setting.h"
 
 namespace {
+inline constexpr BoundedSettingKey<int> kCsaLogFontSize{"FontSize/csaLog", 10, 8, 24};
+inline constexpr SettingKey<bool> kCsaLogWrapLines{"CsaLog/wrapLines", false};
+
 LogPanel::Names csaNames()
 {
     return {QStringLiteral("csaLogView"), QStringLiteral("csaLogToolbar"), QStringLiteral("csaLogWrap"),
@@ -20,7 +23,7 @@ LogPanel::Names csaNames()
 } // namespace
 
 CsaLogPanel::CsaLogPanel(QWidget* parent)
-    : LogPanel(NetworkSettings::csaLogFontSize, NetworkSettings::csaLogWrapLines, csaNames(), parent)
+    : LogPanel(kCsaLogFontSize, kCsaLogWrapLines, csaNames(), parent)
 {
     logView()->setAccessibleName(tr("CSA通信ログ"));
     logView()->setPlaceholderText(tr("CSAサーバーとの送受信内容がここに表示されます。"));

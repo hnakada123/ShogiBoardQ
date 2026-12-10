@@ -6,6 +6,7 @@
 #include "dialogfontscale.h"
 #include "countspinbox.h"
 #include "soundequalizerbox.h"
+#include "soundsettings.h"
 #include <QSpinBox>
 
 #include <QDialogButtonBox>
@@ -35,7 +36,7 @@ PieceSoundSettingsDialog::PieceSoundSettingsDialog(int volume, const PieceSoundT
 
     // --- 音量 / 音の高さ（横スライダー） ---
     auto* grid = new QGridLayout();
-    m_volumeSlider->setRange(AppSettings::pieceSoundVolume.minimum(), AppSettings::pieceSoundVolume.maximum());
+    m_volumeSlider->setRange(SoundSettings::pieceSoundVolume.minimum(), SoundSettings::pieceSoundVolume.maximum());
     m_volumeSlider->setPageStep(10);
     m_volumeSlider->setTickInterval(10);
     m_volumeSlider->setTickPosition(QSlider::TicksBelow);
@@ -152,8 +153,8 @@ void PieceSoundSettingsDialog::previewSound()
 
 void PieceSoundSettingsDialog::restoreDefaults()
 {
-    applySliders(AppSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
-    emit volumeChanged(AppSettings::pieceSoundVolume.defaultValue());
+    applySliders(SoundSettings::pieceSoundVolume.defaultValue(), PieceSoundTone{});
+    emit volumeChanged(SoundSettings::pieceSoundVolume.defaultValue());
     emit toneChanged(PieceSoundTone{});
     emit previewRequested();
 }

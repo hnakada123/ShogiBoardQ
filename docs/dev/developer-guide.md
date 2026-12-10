@@ -231,6 +231,7 @@
 | 2026-11-30 | 棋譜解析の結果ドックを分かりやすくしたのに合わせて §9.8・§9.9 を更新（列を 指し手・判定・損失（指した側から見て）・形勢（先手から見た評価値と形勢の棒）・エンジンの最善手・盤面・読み筋 に組み替え、判定は ?!・?・?? の記号でなく緩手・疑問手・悪手・最善手・定跡の札で出す（`KifuAnalysisRow::verdict()`・`effectiveLoss()`・`mateSwing()`）。先手・後手のまとめ `KifuAnalysisSummaryView`、表に出す手の絞り込み `KifuAnalysisFilter`、選んだ手の説明 `KifuAnalysisDetailView`、判定の基準と用語 `KifuAnalysisHelpDialog` を足した。列を組み替える前の列幅の保存は指し手と候補手の幅だけを引き継ぐ。下段のドックで主画面を高くしないよう、状態の説明を操作の列に置き、見出しを1行にし、表の最小の高さを見出しと2行にし、説明は高さが足りなければ畳む） |
 | 2026-12-04 | 33〜41手詰問題集（各1000題・計5000題、`validation_long_20261203.json`）を追加してアプリと配布物に同梱し、詰将棋の検査・生成・詰将棋対局の判定で詰み探索エンジンを1スレッドで動かすようにしたのに合わせて、ディレクトリ構成（プロジェクトルート）の問題集の題数を更新（`TsumeMateEngineClient::requiredOptions()` に `Threads=1` を足した。KomoringHeights 1.1.0 は、複数スレッドのまま同じ接続で問い合わせを続けると同じ局面への答えが変わる。経緯と実測は tsume-play.md・tsumeshogi-collection-generation.md 第10節） |
 | 2026-12-07 | 2026-12-06 の作り替え（クラスの分割・移動と層の整理）に合わせて第1章〜第18章を更新。`GameSession` を棋譜の受け手と今の窓口への操作の `MatchRecordSession` とローカル対局の画面操作の `LocalGameUiController` に分け、盤・時計・棋譜・動作状態の共通の手順を3つの司令塔が値メンバで持つ `LiveMatchDriver` に、対局の窓口の組を `GameChannels` にした（§6・§14・§15）。`UsiProtocolHandler` を純粋な状態機械 `UsiProtocolMachine` と効果を実行する `UsiEngineSession` に分けた（§7）。`CsaClient` を `LineSocketTransport`（ソケット）と `CsaProtocolSession`（Sans-I/O の状態機械）の窓口にし、通信対局の自分のエンジンを `CsaEnginePlayer` に切り出した（§12・§15）。詰将棋を `src/tsume/`（`solver/`・`play/`・`gen/`）に移し、`TsumeCertificationPipeline`・`TsumeMateEngineClient`・`TsumeLocalSolver`・`TsumeRetrogradeScreener`・`TsumeAnalysisService` に合わせた（§9.11・§18）。未確定の画面の入力の確定を `KifuDocument::Hooks` から `PendingDocumentEditors` に、棋譜を移る前の確認を `KifuNavigationController::Guards` に、UI の規則の文脈を `AppCapabilities` に、以前の版の設定の引き継ぎを `SettingsMigrator`・`AppearanceSettings::migrateLegacy`・`UiSettingsMigrator` に、定跡の操作を `JosekiBookController` に、画像の書き出しを `ImageExportController`・`ImageFileWriter` に、部品の一覧を6つのサブシステム（`m_c.record` など）にしたのに合わせた（§8・§10・§12.5・§13・§14・§17）。駒音・秒読みの `src/audio/`、CLI の実行器の `src/cli/`、`src/kifu/model/`・`src/kifu/joseki/` への移動を、ディレクトリ構成・層の規則・第18章の表に反映。同梱の詰将棋問題集を 3〜61手詰の30ファイル・計30,000題にした（43〜61手詰も配布物に入れ、検証記録 `validation_long_20261204.json`・`validation_long_20261206.json` を `resources/tsumeshogi.qrc` でアプリに内蔵）のに合わせて、ディレクトリ構成の題数を更新 |
+| 2026-12-10 | 責務分離監査（Phase 1〜3）に合わせて第1章のビルド構成・ディレクトリ構成・テスト構成を更新。`MainWindowComposer` を6ドメインモジュール（`src/app/modules/`）へ分割し、実行時コントローラを `src/ui/controllers/` へ整理。P2P プロトコル/IPC 定数を `protocol/schema.json` 単一正本生成に統一し、`peer` クレートを `core`/`player`/`service` 3層 DAG へ分離。さらに `src/kifu/text/`・`src/views/render/`（`sbq_board_render` として独立させ `shogiboardq-cli` を `sbq_views`/`sbq_widgets` 非依存化）・`src/network/{csa,p2p/{peer,storage,match,lobby}}/`・`src/widgets/panels/`・`src/dialogs/{engine,joseki,kifu,match,p2p,settings,tsume}/`・`src/audio/config/`・`src/tsume/common/` へ階層整理し、ドメイン固有設定・UI 契約ヘッダと起動時マイグレータ（`src/app/appsettingsmigration.{h,cpp}`）を各所有層へ分散。`sbq_core` の `src/` ルート PUBLIC include を撤去し、`tests/CMakeLists.txt` を層別静的ライブラリ直接リンクへ近代化 |
 
 <!-- chapter-0-end -->
 
@@ -362,15 +363,15 @@ qt_add_library(sbq_analysis STATIC ${SRC_ANALYSIS})           # → sbq_core
 qt_add_library(sbq_tsume_solver STATIC ${SRC_TSUME_SOLVER})   # → sbq_core・hayanagi_tsume
 qt_add_library(sbq_tsume_play STATIC ${SRC_TSUME_PLAY})       # → sbq_tsume_solver・Qt6::Sql
 qt_add_library(sbq_tsume_gen STATIC ${SRC_TSUME_GEN})         # → sbq_tsume_solver
-# ほかに sbq_p2p_protocol・sbq_headless・sbq_network・sbq_style・sbq_widgets（models と widgets）・sbq_audio・sbq_views
+# ほかに sbq_p2p_protocol・sbq_headless・sbq_network・sbq_style・sbq_widgets（models と widgets）・sbq_audio・sbq_board_render・sbq_views
 qt_add_library(sbq_gui STATIC ${SRC_BOARD} ${SRC_DIALOGS} ${SRC_UI} ${SRC_AUTOMATION} ${SRC_APP} ${SRC_P2P_GUI} ${UI_FILES})
-add_library(shogiboardq_static INTERFACE)                     # テストが使う集約（= sbq_gui）
+add_library(shogiboardq_static INTERFACE)                     # 互換用の集約エイリアス（= sbq_gui）
 
 qt_add_executable(ShogiBoardQ src/app/main.cpp resources/shogiboardq.qrc ...)   # → sbq_gui
-qt_add_executable(shogiboardq-cli ${SRC_CLI} ${SRC_P2P_CLI} resources/shogiboardq.qrc)  # → sbq_core〜sbq_views（GUI の層は使わない）
+qt_add_executable(shogiboardq-cli ${SRC_CLI} ${SRC_P2P_CLI} resources/shogiboardq.qrc)  # → sbq_core〜sbq_board_render（sbq_widgets・sbq_views・sbq_gui 非依存）
 ```
 
-ソースファイルは `GLOB` で集めず、`CMakeLists.txt` に列挙している。新しいファイルを追加したら、ディレクトリに対応する `SRC_*` に `.cpp` と `.h` を書き足す（`scripts/update-sources.sh` がディレクトリ別の一覧を出力する）。`.ui` ファイルは `UI_FILES` に足す。`SRC_*` はどれか1つの層別ライブラリ（`sbq_*`）に入る。各ライブラリは自分の層の include ディレクトリだけを公開し、下の層のライブラリだけにリンクするので、層の規則（[3.2節](#32-層間の依存ルール)）の一方向の依存を CMake でも強制する。テストのソースは `tests/CMakeLists.txt` に別に列挙する。`shogiboardq_static`（`sbq_gui` を集めた INTERFACE ライブラリ）にリンクするテストは、本体に足したファイルをそのまま使える。
+ソースファイルは `GLOB` で集めず、`CMakeLists.txt` に列挙している。新しいファイルを追加したら、ディレクトリに対応する `SRC_*` に `.cpp` と `.h` を書き足す（`scripts/update-sources.sh` がディレクトリ別の一覧を出力する）。`.ui` ファイルは `UI_FILES` に足す。`SRC_*` はどれか1つの層別ライブラリ（`sbq_*`）に入る。各ライブラリは自分の層の include ディレクトリだけを公開し（`src/` ルートの包括公開は行わない）、下の層のライブラリだけにリンクするので、層の規則（[3.2節](#32-層間の依存ルール)）の一方向の依存を CMake でも強制する。テストのソースは `tests/CMakeLists.txt` に別に列挙し、`add_shogi_test` の既定（`sbq_style` = `sbq_core` + `Qt6::Widgets`）に加えて必要な最小層ライブラリ（`sbq_analysis`・`sbq_tsume_*`・`sbq_headless`・`sbq_network`・`sbq_widgets`・`sbq_audio`・`sbq_gui` 等）を直接リンクする。
 
 **コンパイラ警告**: 以下の警告オプションが有効化されている:
 
@@ -429,17 +430,13 @@ ShogiBoardQ/
 
 ```
 src/
-├── app/                            # アプリケーションエントリーポイントと部品の生成・起動手順
+├── app/                            # アプリケーションエントリーポイントと合成ルート
 │   ├── main.cpp                    #   エントリーポイント
 │   ├── applicationlogging.cpp/.h   #   ログの出力先と書式
+│   ├── appsettingsmigration.cpp/.h #   起動時の全層設定マイグレーション統合ファサード
 │   ├── mainwindow.cpp/.h/.ui       #   メインウィンドウ（.ui と閉じるときの確認・終了処理だけ）
-│   ├── mainwindowcomposer*.cpp/.h  #   合成ルート。部品を起動時に全部作って結ぶ（create / wire / automation）
-│   ├── mainwindowcomponents.h      #   部品の一覧（MainWindowComposer が持つ）
-│   ├── mainwindowactions.cpp/.h    #   1つの部品では済まない操作（新規・局面編集の開始・終了）
-│   ├── menuactionswiring.cpp/.h    #   メニュー/ツールバーの QAction を処理する部品へつなぐ
-│   ├── matchrecordsession.cpp/.h   #   全対局（ローカル・CSA・P2P）で共用する棋譜の受け手（MatchRecordSink）と、今の窓口（GameChannels::active()）への投了・中断・即指し・入玉宣言・「新規」の後始末
-│   ├── localgameuicontroller.cpp/.h #  ローカル対局の開始ダイアログ・連続対局の次局・待った・中断と再開・終局の知らせ（CsaGameUiController・P2pGameUiController と対称）
-│   └── sessionresetcoordinator.cpp/.h # 対局の開始前・新規・局面編集・棋譜の読み込み前に棋譜と表示を作り直す
+│   ├── mainwindowcomposer*.cpp/.h  #   合成ルート。6つのドメインモジュールを依存順に生成・結線（automation 起動含む）
+│   └── modules/                    #   6つのドメインモジュール（record・board・match・analysis・joseki・shell。非ウィジェット部品を std::unique_ptr で所有し、app/ 直下へ逆依存しない）
 │
 ├── core/                           # 純粋なゲームロジック（Qt GUI非依存）
 │   ├── shogitypes.h                #   手番（Turn）と駒（Piece。種類＋後手なら16。並びは fmv と同じ）
@@ -455,7 +452,6 @@ src/
 │   ├── boardcoordinates.h          #   盤面表示の座標と USI の指し手の対応
 │   ├── boardconstants.h            #   盤の座標・サイズの定数（駒台は筋10・11、駒箱は筋12）
 │   ├── boardlocation.h             #   盤面上の位置（盤・先手駒台・後手駒台・駒箱）を表す値（BoardLocation）
-│   ├── boardsquaresize.h           #   盤のマスの幅の範囲（BoardSquareSize。盤の描画・設定・CLI の盤面画像で共通）
 │   ├── enginemovevalidator.cpp/.h  #   合法手判定（fmv::Converter を境界に fmv*.cpp/.h のビットボードを使う）
 │   ├── fmv*.cpp/.h                 #   合法手生成の内部（局面・ビットボード・利き・手の生成）
 │   ├── shogiclock.cpp/.h           #   対局時計
@@ -464,7 +460,6 @@ src/
 │   ├── matchplayers.h              #   対局者（先手・後手を人間とエンジンのどちらが指すかと、その名前）
 │   ├── handicaps.h                 #   手合割の表（名前・JKF の preset・開始局面）
 │   ├── jishogicalculator.cpp/.h    #   持将棋の点数計算・判定
-│   ├── josekiplayoptions.h         #   対局でエンジンの代わりに定跡手を指す条件（JosekiPlayOptions。対局者ごと）
 │   ├── terminaltype.cpp/.h         #   終局手の種類と、棋譜に書く終局語の対応
 │   ├── shoginotation.h             #   棋譜の表記（筋・段・駒の名前・CSA の駒種）
 │   ├── sfenutils.h                 #   SFEN文字列操作
@@ -494,7 +489,7 @@ src/
 │   ├── consecutivegameseries.cpp/.h # エンジン同士の連続対局（局数・手番の入れ替え・次局の計画）
 │   └── p2p/                        #   P2P対局のソケットも GUI も使わない部分（決定的CBOR・署名・交渉と対局の状態機械・証跡。docs/dev/p2p-game-spec.md）
 │
-├── kifu/                           # 棋譜管理（GUI に依存しない）。model ← formats ← kifu の直下、model ← joseki の向きにだけ依存する（formats と joseki は互いに使わない）
+├── kifu/                           # 棋譜管理（GUI に依存しない）。model ← text ← formats ← kifu の直下、model ← text ← joseki の向きにだけ依存する（formats と joseki は互いに使わない）
 │   ├── kifudocument.cpp/.h         #   開いている棋譜の文書（分岐ツリー・対局情報・対局の記録・上書き保存先）
 │   ├── kifubranchtreebuilder.cpp/.h #  分岐ツリー構築
 │   ├── livegamesession.cpp/.h      #   対局中の記録セッション
@@ -508,7 +503,7 @@ src/
 │   ├── kifuexport.cpp/.h           #   形式ごとの書き出しの表（KifuExport::lines。GUI と CLI で共通）
 │   ├── kifupresentation.cpp/.h     #   画面に出す棋譜の表記（指し手・読み筋・終局語。表示言語と表記の設定 NotationStyle に合わせる）
 │   ├── positioncollectionfile.cpp/.h # 局面集ファイル（1行1局面）の規則（局面集ビューアと詰将棋問題一覧で共有）
-│   ├── model/                      #   文書・分岐ツリー・手順の値型（formats・joseki が使う土台）
+│   ├── model/                      #   文書・分岐ツリー・手順の値型（text・formats・joseki が使う土台）
 │   │   ├── kifubranchnode.cpp/.h       # 分岐ノード
 │   │   ├── kifubranchtree.cpp/.h       # 分岐ツリー（棋譜の正本）
 │   │   ├── recordentry.h               # 棋譜の1行（指した手か終局）
@@ -516,17 +511,20 @@ src/
 │   │   ├── recordline.h                # 1本の手順の値（RecordLine）
 │   │   ├── kifmovetext.h               # KIF 形式の指し手の文字列（KifMoveText）
 │   │   ├── kifparsetypes.h             # 棋譜の読み込み結果の型（KifParseResult・KifuParseOutcome・ParseOptions）
-│   │   ├── kifutextdecoder.cpp/.h      # 棋譜・局面のテキストの文字コードの判別（KifuTextDecoder。全形式の読み込みで共通）
 │   │   ├── kifuencoding.h              # 棋譜ファイルの文字コードの区分（KifuEncoding）
-│   │   ├── shiftjiscodec.cpp/.h        # Shift_JIS（CP932）の変換
 │   │   ├── kifuexportmetadata.h        # 書き出しの文脈（対局情報と開始局面）
 │   │   ├── gameinfo.cpp/.h             # 対局情報の規則（GameInfo。対局者の見出し・手合割の値）
-│   │   ├── gameinfokeys.h              # 対局情報の見出しの語（画面で訳す見出しの表 kTranslated）
+│   │   └── gameinfokeys.h              # 対局情報の見出しの語（画面で訳す見出しの表 kTranslated）
+│   ├── text/                       #   文字コード変換・テキスト書式（model のみに依存）
+│   │   ├── kifutextdecoder.cpp/.h      # 棋譜・局面のテキストの文字コードの判別（KifuTextDecoder。全形式の読み込みで共通）
+│   │   ├── shiftjiscodec.cpp/.h        # Shift_JIS（CP932）の変換
 │   │   └── timecontroltext.cpp/.h      # 対局情報の持ち時間の書式（TimeControlText）
-│   ├── joseki/                     #   定跡
+│   ├── joseki/                     #   定跡（設定・オプション含む）
 │   │   ├── josekibook.cpp/.h           # 定跡のデータの値型 JosekiBook（局面のキーから局面の登録を引く表）と、読み書きの入口 JosekiBookFile::load/save（ワーカースレッドから呼べる）
 │   │   ├── yaneuraoubookcodec.cpp/.h   # やねうら王定跡形式（YANEURAOU-DB2016）のバイト列の読み書き（YaneuraouBookCodec）
 │   │   ├── josekibooksession.cpp/.h    # 開いている定跡ファイル（JosekiBook の値・変更状態・読み書き・履歴と前回のファイルの遅延読込。変えられないとき canEdit() は変更を受け付けない）
+│   │   ├── josekiplayoptions.h         # 対局でエンジンの代わりに定跡手を指す条件（JosekiPlayOptions）
+│   │   ├── josekisettings.cpp/.h       # 定跡ウィンドウ・取り込みの設定の宣言と引き継ぎ
 │   │   ├── josekitypes.h               # 定跡手の値型 JosekiMove
 │   │   ├── josekilines.cpp/.h          # 定跡を棋譜の変化に展開する・手順が定跡を外れた手を探す（JosekiLines）
 │   │   ├── josekiimport.cpp/.h         # 複数の棋譜ファイルから定跡に登録する手を集める（JosekiImport）
@@ -574,7 +572,8 @@ src/
 │   ├── engineanalysisrunner.cpp/.h #   局面の列を1つのエンジンで順に解析する実行器と1局面の結果（PlyAnalysis・PlyAnalysisCollector）。GUI の棋譜解析と CLI の analyze・analyze-kifu で共通
 │   └── matesearchposition.h        #   詰み探索に送る局面（途中局面は手順、開始局面は Position で攻方の手番に）
 │
-├── tsume/                          # 詰将棋（GUI に依存しない）。solver ← play、solver ← gen の向きにだけ依存する（play と gen は互いに使わない）
+├── tsume/                          # 詰将棋（GUI に依存しない）。common ← solver ← play、common ← solver ← gen の向きにだけ依存する（play と gen は互いに使わない）
+│   ├── common/                     #   詰将棋の共通制限値・設定（tsumegeneratorlimits.h・tsumeshogisettings.cpp/.h）
 │   ├── solver/                     #   探索と検証の共通の土台
 │   │   ├── tsumeproofnumbersearch.cpp/.h # 証明数探索（df-pn）。指定の手数以内に詰むか・詰まないかと、最短の手数・最初の手・詰みまでの手順を調べる
 │   │   ├── tsumeprooftable.cpp/.h, tsumeproofshared.h, tsumeparallelproofsearch.cpp/.h # 証明数探索の置換表・証明駒表と、並列の証明数探索
@@ -620,29 +619,24 @@ src/
 │       ├── tsumecollectionwriter.cpp/.h # 詰将棋局面の一覧の書き出し
 │       └── tsumeshogiexportheaderbuilder.cpp/.h # 生成した局面のファイルに付けるコメントの見出し
 │
-├── network/                        # CSA通信対局（と P2P対局の通信の部分 p2p/）
-│   ├── csaclient.cpp/.h            #   CSAプロトコルクライアント（LineSocketTransport と CsaProtocolSession の薄い窓口。タイマー・エラーの文・シグナル）
-│   ├── linesockettransport.cpp/.h  #   改行区切りの TCP/TLS の送受信（接続とタイムアウト・行の切り出しと上限・送る行の検査）
-│   ├── csaprotocolsession.cpp/.h   #   CSA サーバープロトコルの純粋な状態機械（CsaProtocolSession。ソケットもタイマーも持たず、実行する効果の列を返す）
-│   ├── csatypes.h                  #   CSA プロトコルで共通の列挙型（接続の状態・対局の結果・終局の原因）と行の検査
-│   ├── csagamecoordinator.cpp/.h   #   CSA対局調整（LiveMatchDriver で盤・手順・時計・棋譜・動作状態を進める）
-│   ├── csaengineplayer.cpp/.h      #   通信対局で自分の手を指すエンジン（MatchEngineSeat と、サーバーの残り時間を返す MatchTimeSource）
-│   ├── csagamechannel.cpp/.h       #   通信対局の窓口（GameChannel の実装。操作はサーバーへ送り、入玉宣言の成否はサーバーが判定する）
-│   ├── csagameprogress.cpp/.h      #   1局ぶんの進行（持ち時間・手順 RecordLine・終局行）の値型
-│   ├── csagamesummary.cpp/.h       #   対局条件（Game_Summary）の値 CsaGameSummary
-│   ├── csagamesummaryreader.cpp/.h #   Game_Summary を1行ずつ読む CsaGameSummaryReader
-│   ├── csalogin.cpp/.h             #   ログインの規則（ID・パスワード・ゲーム名の検査、LOGIN のパスワード欄）
-│   ├── csagameseries.cpp/.h        #   1つの接続で続ける対局の数と終局後の再接続（CsaGameSeries）
-│   ├── csaverdictwait.cpp/.h       #   解釈できない指し手行の後のサーバーの裁定の待ち（CsaVerdictWait）
-│   ├── csamoveconverter.cpp/.h     #   CSA と USI の指し手の変換（toCsa / toUsi）
-│   └── p2p/                        #   P2P対局の通信プロセスとの IPC・プレイヤー鍵・記録・司令塔 P2pGameCoordinator（LiveMatchDriver を使う）
+├── network/                        # 通信対局（csa/ と p2p/ は相互非依存、共有の networkengineplayer・networksettings を直下に置く）
+│   ├── networkengineplayer.cpp/.h  #   CSA・P2P 通信対局で共通の自手エンジン制御
+│   ├── networksettings.h           #   CSA・P2P 通信設定の宣言と旧キー引き継ぎ（NetworkSettings::migrateLegacy）
+│   ├── csa/                        #   CSA 通信対局（csaclient・linesockettransport・csaprotocolsession・csatypes・csagamecoordinator・csagamechannel・csagameprogress・csagamesummary*・csalogin・csagameseries・csaverdictwait・csamoveconverter）
+│   └── p2p/                        #   P2P 通信層（{peer, storage} ← match ← lobby の非循環 DAG）
+│       ├── peer/                   #     通信プロセス起動・サンドボックス閉じ込め・IPC（peerprocess・peerconfinement*・peeripc*・p2ptransport）
+│       ├── storage/                #     プレイヤー鍵・記録・証跡・既知相手・プロフィール保管
+│       ├── match/                  #     P2P 対局司令塔・チャネル・時計監視（p2pgamecoordinator・p2pgamechannel・p2pclockmonitor）
+│       └── lobby/                  #     ロビー・プレゼンス・ビルド使用期限（p2plobbyservice・p2pfriendpresence・p2pbuildexpiry）
 │
-├── style/                          # ウィジェットの書体と見た目（QWidget に依存する。analysis・network の上、models の下の層）
+├── style/                          # ウィジェットの書体・見た目・UI 共通契約（QWidget に依存する。analysis・network の上、models の下の層）
 │   ├── applicationfonts.cpp/.h     #   表示言語に応じた書体
 │   ├── applicationstyle.cpp/.h, applicationrendering.cpp/.h # アプリ全体のスタイルと描画の設定
 │   ├── movefont.h                  #   指し手・読み筋の書体の規則（表のモデルの FontRole と KifuMoveDelegate で共通）
 │   ├── apptheme.cpp/.h, tablestyles.h # 共通テーマ（色のトークン・全体のスタイルシート・役割のプロパティ）と表のスタイルシート
+│   ├── automationmeta.h, branchtreeitemroles.h # 自動化 API とウィジェット・ダイアログ間で共有するプロパティ・ItemDataRole 契約ヘッダ
 │   ├── imagefilewriter.cpp/.h      #   画像のファイルへの書き出し（形式・品質・エラーの文。盤・評価値グラフの画像の保存で共通）
+│   ├── screenshotservice.cpp/.h    #   スクリーンショットの PNG 保存（自動化 API とデバッグ用のショートカット）
 │   ├── plaintooltip.cpp/.h         #   外から来た文字列を文字のまま出すツールチップ（plainToolTip。models・widgets で共通）
 │   ├── boardappearance.cpp/.h      #   対局画面の外観（駒のセット・配色・見た目）の持ち主（state()・apply()・変更の知らせ）
 │   ├── appearancestate.h           #   外観をまとめた値 AppearanceState
@@ -653,7 +647,7 @@ src/
 │   ├── piecestylecatalog.cpp/.h    #   駒のセットの表 PieceStyleCatalog（ID・分類・表示名・画像の場所）
 │   └── pieceimageprovider.cpp/.h   #   駒の画像の解決とキャッシュ（駒のセットは BoardAppearance）
 │
-├── models/                         # Qtモデルと表示用データ
+├── models/                         # Qtモデルと表示用データ（services 非依存）
 │   ├── kifurecordlistmodel.cpp/.h  #   棋譜欄のモデル（行は分岐ツリーのノード）
 │   ├── kifubranchlistmodel.cpp/.h  #   分岐候補欄のモデル
 │   ├── kifuanalysislistmodel.cpp/.h # 棋譜解析の結果の表のモデル（行は KifuAnalysisRow の値）
@@ -666,69 +660,31 @@ src/
 │   ├── kifuanalysisfilter.h        #   棋譜解析の結果の表に出す手の絞り込み
 │   ├── notationtextcache.h, scoretext.cpp/.h # 表記の設定ごとの表示の文字列の覚えと、詰みの評価値の表記
 │   ├── tsumereplylistmodel.cpp/.h  #   詰将棋対局の「応手の一覧」の表
-│   ├── uisettingsmigrator.cpp/.h   #   表の列の並びに依存する設定（列幅など）の以前の版からの引き継ぎ（起動時に1回）
 │   └── gameinfoeditmodel.cpp/.h    #   対局情報の表の中身と編集の履歴
 │
-├── views/                          # 盤の描画と入力
+├── views/                          # 盤の描画と入力（render/ ← views/ 直下）
+│   ├── render/                     #   ステートレス盤面描画コア（sbq_board_render。sbq_widgets 非依存、CLI render-board と GUI で共有）
+│   │   ├── boardgeometry.cpp/.h        # 盤・マス・駒台のセル・座標の文字・対局者カードの位置（ウィジェット座標）
+│   │   ├── boardoverlays.h             # 盤面ハイライト層・矢印値型（BoardArrow）
+│   │   ├── boardrenderer.cpp/.h        # 盤面描画パイプライン
+│   │   ├── boardstaticlayer.cpp/.h     # 局面によらない部分（背景・盤の木肌と縁・影・罫線・星・駒台の木肌）の画像
+│   │   ├── boardsurfacepainter.cpp/.h  # 盤・駒台の木肌と縁の描画
+│   │   └── piecepainter.cpp/.h         # 駒の描画（倍率と影、持駒の重ね描き）
 │   ├── shogiview.cpp/.h            #   将棋盤描画ビュー（状態・入力・描画・クリック位置からマスへの変換）
-│   ├── boardgeometry.cpp/.h        #   盤・マス・駒台のセル・座標の文字・対局者カードの位置（1度だけ計算する変えない値。ウィジェット座標）
 │   ├── boardchromewidget.cpp/.h    #   盤に重ねる対局者カード（先手・後手の PlayerCard）・編集終了ボタン・駒箱の先後切り替え
 │   ├── playercard.cpp/.h           #   対局者1人のカード（手番の札・名前・時計を子に持ち、place() で並べる）
-│   ├── boardstaticlayer.cpp/.h     #   局面によらない部分（背景・盤の木肌と縁・影・罫線・星・駒台の木肌）の画像
 │   ├── shogiviewinteraction.cpp/.h #   ドラッグの状態
 │   ├── shogiviewhighlighting.cpp/.h #  ハイライト・矢印
-│   ├── piecepainter.cpp/.h         #   駒の描画（倍率と影、持駒の重ね描き）
-│   ├── boardsurfacepainter.cpp/.h  #   盤・駒台の木肌と縁の描画
-│   ├── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
-│   └── tsumepositionpreview.cpp/.h #   詰将棋問題一覧の小さな盤（盤と同じ配置・木肌・筋と段の文字）
+│   └── boardviewerwidget.cpp/.h    #   盤と縮小・拡大・回転・局面送り（読み筋・局面集・詰将棋・外観の見本で共通）
 │
-├── widgets/                        # カスタムQtウィジェット
-│   ├── recordpane.cpp/.h           #   棋譜表示ペイン（見た目は値 Appearance を applyAppearance() の1か所で反映）
-│   ├── thinkingpanel.cpp/.h        #   思考ドックの中身（エンジン2つ分の情報と思考の表）
-│   ├── pvtableview.cpp/.h          #   読み筋の表（数値の列・「盤面」ボタン・読み筋の描き方・行の高さ。思考の表と棋譜解析の結果の表で使う）
-│   ├── thinkingtableview.cpp/.h    #   思考の表（PvTableView の派生。対局のエンジン2つと検討タブで共用）
-│   ├── engineinfowidget.cpp/.h     #   エンジン情報ウィジェット（探索状況の数値の書式はここで決める）
-│   ├── considerationpanel.cpp/.h # 検討タブ（条件の値 ConsiderationSettings（services の analysissettings.h）を正本として持ち、実行の状態 RunState で開始/中止のボタンを切り替える）
-│   ├── analysisresultspanel.cpp/.h #   棋譜解析の結果ドックの中身
-│   ├── gameinfopane.cpp/.h         #   対局情報ドックの中身（ツールバー＋表。中身は models/gameinfoeditmodel）
-│   ├── josekiwindow.cpp/.h         #   定跡ドックの中身（定跡手の表と操作。操作は意図のシグナルで知らせるだけ）
-│   ├── josekitableview.cpp/.h      #   定跡手の表（ボタンの列・右クリックのメニューを行の操作にする）
-│   ├── branchtreeview.cpp/.h       #   分岐ツリーの図（QGraphicsView の派生でドックの中身。KifuBranchTree の変更の知らせを受けて描き直す。外とはノード ID でやり取りする）
-│   ├── branchnodeitem.cpp/.h       #   分岐ツリーの図の1手（開始局面を含む）の図形
-│   ├── branchtreelayout.cpp/.h     #   分岐ツリーの行の折りたたみと段の割り当て
-│   ├── evaluationchartwidget.cpp/.h #  評価値グラフ（EvaluationSeries を描くだけ。evaluationchartview と組。表示設定のダイアログは dialogs/evaluationchartsettingsdialog）
-│   ├── evaluationchartrange.cpp/.h #   評価値グラフの軸の範囲と目盛りの計算（EvaluationChartRange::compute）
-│   ├── logpanel.cpp/.h             #   通信ログのパネルの共通部分 LogPanel（ログ・折り返し・最新へ・コピー・消去・コマンドの欄）
-│   ├── usilogpanel.cpp/.h          #   USI通信ログドックの中身（LogPanel の派生。CSA は csalogpanel）
-│   ├── toolbarwidth.h              #   ドックの操作列がドックの最小幅を広げないようにする（ToolbarWidth::relax）
-│   ├── commenteditorpanel.cpp/.h   #   棋譜コメントドックの中身
-│   ├── tableheaderview.cpp/.h      #   表の見出し。利用者が境目をドラッグした列だけを sectionResizedByUser で知らせる
-│   ├── columnwidthmemory.cpp/.h    #   利用者が決めた列幅の覚えと保存（0 は自動、正の値は利用者の幅）
-│   ├── panelbutton.cpp/.h          #   ドックのパネルの小さなボタンの見た目と大きさ（32×24 を基本に文字に合わせる）
-│   ├── stepbuttons.cpp/.h          #   局面送りの6つのボタンの列（棋譜欄は縦、評価値グラフは横）
-│   ├── incrementaltableview.cpp/.h #   行の追加で表示領域全体を描き直さない表
-│   ├── tablebuttondelegate.cpp/.h  #   表のセルを控えめなボタンとして描くデリゲート
-│   ├── tablemodelutils.h           #   表へのモデルの付け替え（TableModelUtils::setModel。Qt が置き換えた選択モデルを解放する）
-│   ├── itemtext*.cpp/.h, kifumovedelegate, pvtextdelegate, recordhighlightdelegate # 表の文字・現在行の描画
-│   ├── dialogutils.cpp/.h          #   ダイアログの大きさの保存・復元など
-│   ├── fontsizehelper.cpp/.h       #   A-/A+ の文字の大きさ（範囲・保存・変更の通知）
-│   ├── fontsizecontrol.cpp/.h      #   A-/A+ のボタンの組（文字・見た目・説明・範囲の端での無効化）
-│   ├── editactions.cpp/.h          #   元に戻す〜貼り付けの QAction の組（標準ショートカット。コメント欄・対局情報で共通）
-│   ├── actionbinding.cpp/.h        #   パネルのチェックと切り替えの QAction の結び付け（思考ドック・検討タブ・定跡ウィンドウで共通）
-│   ├── dialogfontscale.cpp/.h      #   ダイアログの A-/A+ と保存（全ダイアログ共通）
-│   ├── engineselector.cpp/.h       #   登録エンジンを選ぶ部品（コンボ・「設定」ボタン・未登録の案内・選択の保存）
-│   ├── recentfilesmenu.cpp/.h      #   「履歴」ボタンのメニュー（最近使ったファイル・履歴をクリア。定跡ウィンドウ・局面集ビューアで共通）
-│   ├── timecontroleditor.cpp/.h    #   片方の対局者の持ち時間・秒読み・加算の欄（TimeControlSide で読み書き）
-│   ├── appdialog.cpp/.h            #   アプリのダイアログの共通の基底（決まった配置・文字の大きさ・大きさの保存）
-│   ├── filepickerrow.cpp/.h, paginationbar.cpp/.h # ファイルの場所の欄と「参照…」「クリア」、ページ送りの列
-│   ├── settingsformbinding.cpp/.h  #   入力欄と設定の宣言（Setting<T>）の対応の表（読み込み・保存・既定値に戻す）
-│   ├── menuwindow.cpp/.h           #   メニューのドックの中身（メニュー項目をボタンで並べる。お気に入り・ボタンの大きさ・タブは変えたときに保存）
-│   ├── menubuttonwidget.cpp/.h     #   メニューボタン
-│   ├── collapsiblegroupbox.cpp/.h  #   折りたたみグループボックス
-│   ├── elidelabel.cpp/.h           #   省略ラベル
-│   ├── flowlayout.cpp/.h           #   フローレイアウト
-│   ├── globaltooltip.cpp/.h, apptooltipfilter.cpp/.h # ツールチップ
-│   └── longlongspinbox, countspinbox, numericrightaligncommadelegate.h, opaquebackground, layoutboundarywidget # 入力・表示の小部品
+├── widgets/                        # 汎用カスタムウィジェット部品（直下は widgets/panels/・models/ 非依存）とドック固有パネル（panels/）
+│   ├── panels/                     #   MainWindow ドック固有パネル（recordpane・thinkingpanel・pvtableview・thinkingtableview・engineinfowidget・considerationpanel・analysisresultspanel・gameinfopane・josekiwindow*・josekitableview・branchtreeview・branchnodeitem・branchtreelayout・evaluationchartwidget・evaluationchartview・evaluationchartrange・logpanel・usilogpanel・csalogpanel・commenteditorpanel・menuwindow・menubuttonwidget・tableheaderview・incrementaltableview・recordhighlightdelegate 等）
+│   ├── appdialog.cpp/.h, dialogutils.cpp/.h, dialogfontscale.cpp/.h, appnotice.cpp/.h, unsavedchangesprompt.cpp/.h # ダイアログ共通基盤
+│   ├── fontsizehelper.cpp/.h, fontsizecontrol.cpp/.h, panelbutton.cpp/.h, stepbuttons.cpp/.h, toolbarwidth.h # パネル・文字サイズ共通部品
+│   ├── editactions.cpp/.h, actionbinding.cpp/.h, columnwidthmemory.cpp/.h, recentfilesmenu.cpp/.h, settingsformbinding.cpp/.h # 操作・履歴・設定バインディング
+│   ├── engineselector.cpp/.h, timecontroleditor.cpp/.h, timecontrolpanel.cpp/.h, filepickerrow.cpp/.h, paginationbar.cpp/.h, pvmovestrip.cpp/.h, soundequalizerbox.cpp/.h # 再利用可能フォーム部品
+│   ├── itemtext*.cpp/.h, kifumovedelegate.h, pvtextdelegate.h, tablebuttondelegate.h, tablemodelutils.h, numericrightaligncommadelegate.h # 表描画・デリゲート汎用部品
+│   └── collapsiblegroupbox.cpp/.h, elidelabel.cpp/.h, flowlayout.cpp/.h, globaltooltip.cpp/.h, apptooltipfilter.cpp/.h, wrappedlabel.cpp/.h, longlongspinbox.cpp/.h, countspinbox.cpp/.h # 汎用小部品
 │
 ├── board/                          # 盤面編集・操作
 │   ├── boardinteractioncontroller.cpp/.h # 盤のクリックを移動元・移動先にして行き先へ渡し、ハイライトを出す
@@ -736,41 +692,23 @@ src/
 │   ├── positioneditsession.cpp/.h  #   局面編集（開始・終了・編集メニュー・編集中の着手）
 │   └── positioneditrules.cpp/.h    #   局面編集の規則（駒の移動・成・不成・先後の巡回・盤を空にする。Position を変える関数）
 │
-├── dialogs/                        # ダイアログ実装（.ui は同じ場所）
-│   ├── startgamedialog.cpp/.h/.ui  #   対局開始ダイアログ（先手・後手の欄は playersetupwidget と widgets/timecontroleditor）
-│   ├── playersetupwidget.cpp/.h    #   対局開始ダイアログの対局者1人の欄（人間かエンジンか・名前・「エンジン設定」・定跡を使う条件）
-│   ├── kifuanalysisdialog.cpp/.h/.ui # 棋譜解析ダイアログ
-│   ├── csagamedialog.cpp/.h/.ui    #   CSA対局接続ダイアログ
-│   ├── csawaitingdialog.cpp/.h     #   CSA待機ダイアログ（ログ窓は widgets/csalogpanel の CsaLogPanel）
-│   ├── engineregistrationdialog.cpp/.h/.ui # エンジン登録ダイアログ
-│   ├── evaluationchartsettingsdialog.cpp/.h # 評価値グラフの表示設定（範囲・目盛り・文字の大きさ）
-│   ├── changeenginesettingsdialog.cpp/.h/.ui # エンジン設定変更（登録エンジン1つを渡して作る。enginesettingsoptionhandler がオプションの部品を作る）
-│   ├── engineoptiondescriptions.cpp/.h # エンジン設定画面のオプションの説明と分類
-│   ├── promotedialog.cpp/.h/.ui    #   成/不成選択ダイアログ（PromoteDialog::ask()。主画面の盤と詰将棋を解く画面で共通）
+├── dialogs/                        # ダイアログ実装（直下は共通 promotedialog・versiondialog のみ、機能別 7 サブディレクトリに分類。各 .ui は同名 .cpp と同ディレクトリ）
+│   ├── promotedialog.cpp/.h/.ui    #   成/不成選択ダイアログ（主画面と詰将棋画面で共通）
 │   ├── versiondialog.cpp/.h/.ui    #   バージョン情報ダイアログ
-│   ├── tsumeshogisearchdialog.cpp/.h/.ui # 詰み探索ダイアログ
-│   ├── tsumeshogigeneratordialog.cpp/.h # 詰将棋局面生成ダイアログ（生成の開始と停止・進み具合・結果）
-│   ├── tsumeshogigeneratorsettingspanel.cpp/.h # 詰将棋局面生成ダイアログの上段の欄（エンジンの選択・生成方式ごとの欄・設定の保存と復元）
-│   ├── tsumecollectiondialog*.cpp/.h # 詰将棋問題集（一覧から選んで解く。画面の組み立ては _ui）
-│   ├── tsumeplaydialog*.cpp/.h     #   詰将棋を解く画面（対局と正解手順の再生は Mode、部品の有効・無効は controlStates() の表。対局・再生などの流れは tsume/play の TsumePlayCoordinator）
-│   ├── tsumereplaypresenter.cpp/.h #   詰将棋を解く画面の手順の再生の表示・案内の文・変化付きの棋譜（手順の版ごとに覚える）
-│   ├── boardappearancedialog.cpp/.h #  外観（駒・盤・背景・駒台・対局者情報。boardappearancepreview がプレビュー、boardappearancesamples が見本の画像）
-│   ├── fontsettingsdialog.cpp/.h   #   GUI 共通の書体
-│   ├── piecesoundsettingsdialog.cpp/.h # 駒音の設定
-│   ├── jishogiscoredialog.cpp/.h   #   持将棋の点数
-│   ├── sfencollectiondialog.cpp/.h #   SFEN局面集ビューア（1行の規則は kifu の PositionCollectionFile、履歴は RecentFileList・RecentFilesMenu）
-│   ├── pvboarddialog.cpp/.h        #   読み筋盤面ダイアログ（表示する手数は BoardViewerWidget だけが持つ）
-│   ├── pvline.cpp/.h               #   読み筋の値 PvLine（各手数の局面・手の表記・直前の手のハイライト）
-│   ├── kifupastedialog.cpp/.h      #   棋譜貼り付けダイアログ
-│   ├── josekimergedialog.cpp/.h    #   定跡結合ダイアログ
-│   └── josekimovedialog.cpp/.h     #   定跡手の追加・編集ダイアログ（setEntry()/entry()。入力部の josekimoveinputwidget は局面の合法手の一覧から選ぶ）
+│   ├── engine/                     #   エンジン登録・設定変更・オプション説明・enginedialogsettings.h
+│   ├── joseki/                     #   定跡手編集・定跡結合・定跡取り込み・定跡利用オプション
+│   ├── kifu/                       #   棋譜保存・棋譜貼り付け・棋譜解析・読み筋盤・SFEN局面集
+│   ├── match/                      #   対局開始・対局者設定・CSA接続/待機・持将棋点数
+│   ├── p2p/                        #   P2P対局ウィンドウ・各タブパネル・確認・鍵管理ダイアログ
+│   ├── settings/                   #   外観・書体・駒音・秒読み音声・評価値グラフ設定ダイアログ
+│   └── tsume/                      #   詰み探索・詰将棋対局・問題集・カード/プレビュー・局面生成ダイアログ
 │
 ├── audio/                          # 音（Qt Multimedia の依存をここに閉じ込める。core・common・services だけを使う）
+│   ├── config/                     #   音声値型・設定キー（soundsettings.h・piecesoundtone.h・byoyomisoundcue.h。再生器実体非依存で dialogs からも参照可）
 │   ├── piecesoundplayer.cpp/.h     #   駒音の再生（piecesoundprocessor が音質の加工）
 │   └── byoyomisoundplayer.cpp/.h   #   対局時計の秒読み・カウントダウンの音声
 │
 ├── ui/                             # UI層（policy ← presenters ← controllers の向きにだけ依存する）
-│   ├── screenshotservice.cpp/.h    #   スクリーンショットの PNG 保存（自動化 API とデバッグ用のショートカット）
 │   ├── presenters/                 #   表示への反映
 │   │   ├── boardsyncpresenter.cpp/.h   # 表示中の手の局面に盤を合わせ、指し手のハイライトと手番を示す
 │   │   ├── kifudisplaypresenter.cpp/.h # 棋譜欄・分岐候補欄・分岐ツリーに、表示中の手と手順を映す
@@ -783,12 +721,15 @@ src/
 │   │   ├── usimodelbinding.cpp/.h      # エンジン1台とモデルを結ぶ
 │   │   ├── notificationpresenter.cpp/.h # エラー・情報の知らせのダイアログ
 │   │   └── kifuanalysisrowpresenter.cpp/.h # 棋譜解析の1局面の結果を結果の表の1行にする
-│   ├── controllers/                #   利用者操作の処理
+│   ├── controllers/                #   利用者操作の処理（実行時対局/解析/ファイル/画面操作と uisettingsmigrator）
 │   │   ├── boardmovecontroller.cpp/.h      # 主画面の BoardInputRoute。盤で指した手を動作状態に応じて処理する
+│   │   ├── mainwindowactions.cpp/.h        # 新規・局面編集の開始/終了などモジュール横断操作
+│   │   ├── matchrecordsession.cpp/.h       # 全対局共通の棋譜受け手とアクティブ窓口操作
+│   │   ├── localgameuicontroller.cpp/.h, matchcommandcontroller.cpp/.h, sessionresetcoordinator.cpp/.h # ローカル対局操作・投了/中断コマンド・セッションリセット
 │   │   ├── mainwindowappearancecontroller.cpp/.h # 盤の拡大・縮小・反転とウィンドウの外観
 │   │   ├── considerationuicontroller.cpp/.h # 検討タブの操作を検討のセッションへ伝える
 │   │   ├── kifuanalysiscontroller.cpp/.h   # 棋譜解析の開始・中止と進行の表示
-│   │   ├── tsumesearchcontroller.cpp/.h    # 詰み探索の開始・中止
+│   │   ├── tsumesearchcontroller.cpp/.h, tsumesearchuicontroller.cpp/.h # 詰み探索の開始・中止・画面進行
 │   │   ├── branchtreeeditcontroller.cpp/.h # 分岐ツリーの編集と盤上の変化の記録
 │   │   ├── commentcontroller.cpp/.h        # 表示中の手のコメント・しおりの表示と編集（別の手へ移る前の未更新のコメントの確認）
 │   │   ├── josekiwindowcontroller.cpp/.h   # 定跡ウィンドウの表示・更新・着手・棋譜への展開
@@ -805,48 +746,45 @@ src/
 │   │   ├── dialoglauncher.cpp/.h           # メニューから開くダイアログの起動
 │   │   ├── kifunavigationcontroller.cpp/.h # 棋譜ナビゲーション（局面送りの6つの QAction・分岐）
 │   │   ├── csagameuicontroller.cpp/.h      # 通信対局の画面（接続ダイアログ・待機ダイアログ・結果・ステータスバー・盤の反転）
-│   │   ├── p2pgameuicontroller.cpp/.h, p2poffercontroller.cpp/.h # P2P対局の画面（通信プロセス・鍵・ウィンドウ）と、合意引き分け・合意中断の申し出の箱
-│   │   ├── settingsresetcontroller.cpp/.h  # 設定の初期化
+│   │   ├── p2pgameuicontroller.cpp/.h, p2poffercontroller.cpp/.h, p2precordscontroller.cpp/.h # P2P対局の画面・申し出・記録操作
+│   │   ├── settingsresetcontroller.cpp/.h, uisettingsmigrator.cpp/.h # 設定の初期化と UI 列幅等の旧設定引き継ぎ
 │   │   ├── debugscreenshotshortcut.cpp/.h  # F12 でスクリーンショットを撮る（デバッグビルド専用）
 │   │   └── nyugyokudeclarationhandler.cpp/.h # 利用者の入玉宣言（確認・宣言・結果の表示。GameChannel 経由）
 │   ├── policy/                     #   動作状態からの規則
 │   │   ├── appcapabilities.h            # 動作状態と対局の文脈から決まる、アプリ全体の機能の可否と表示の規則の表（AppCapabilities）
 │   │   ├── uistatepolicymanager.cpp/.h  # 動作状態ごとのメニュー・ボタンの有効/無効（AppCapabilities の表から決める）
 │   │   └── operationpolicy.cpp/.h       # 盤の手の行き先・棋譜を移って・変えてよいか・人間が指せる手番か・対局が進行中か
-│   ├── docks/                      #   ドック
-│   │   ├── dockregistry.cpp/.h          # ドックの表（DockSpec）から作成・規定の配置・状態の保存と復元
-│   │   ├── dockdragtracker.cpp/.h       # ドックをタイトルバーでつかんで動かすドラッグの始まりと終わりの知らせ
-│   │   └── docklayoutmanager.cpp/.h     # 名前付きレイアウト・起動時のレイアウト・ドックの固定
+│   └── docks/                      #   ドック（docksettings も所有層に同梱）
+│       ├── dockregistry.cpp/.h          # ドックの表（DockSpec）から作成・規定の配置・状態の保存と復元
+│       ├── dockdragtracker.cpp/.h       # ドックをタイトルバーでつかんで動かすドラッグの始まりと終わりの知らせ
+│       ├── docklayoutmanager.cpp/.h     # 名前付きレイアウト・起動時のレイアウト・ドックの固定
+│       └── docksettings.cpp/.h          # ドックの配置・名前付きレイアウトの設定
 │
-├── services/                       # クロスカッティングサービス
+├── services/                       # クロスカッティングサービス（ドメイン固有設定は各所有層へ分散済み）
 │   ├── setting.h                   #   設定1項目の宣言（Setting<T>: キーと既定値。範囲付き・構造体・配列の BoundedSetting・StructSetting・ListSetting・StructListSetting）
-│   ├── settingscommon.cpp/.h       #   設定ファイルのパスと共有QSettings
-│   ├── appsettings.h, gamesettings.cpp/.h, analysissettings.cpp/.h, networksettings.h, josekisettings.cpp/.h, tsumeshogisettings.cpp/.h, enginedialogsettings.h, docksettings.cpp/.h # ドメイン別の設定の宣言の表
+│   ├── settingscommon.cpp/.h, settingsstore.cpp/.h # 設定ファイルのパスと共有ストレージ
+│   ├── appsettings.h, gamesettings.cpp/.h, analysissettings.cpp/.h # コア設定（音声・定跡・詰将棋・通信・ドック・エンジンダイアログ設定は各所有層に配置）
+│   ├── boardsquaresize.h           #   盤のマスの幅の範囲（盤の描画・設定・CLI 盤面画像で共有）
+│   ├── soundequalizer.h            #   3バンドEQ設定値型（audio と widgets の共有契約）
 │   ├── engineprofilestore.cpp/.h   #   登録エンジンの設定（一覧・USIオプション・先読みの設定）の保存形式を知る唯一の場所
-│   ├── engineoption.h              #   USIオプション1つの値（EngineOption）
-│   ├── engineentry.h               #   登録エンジン1つの値（EngineEntry）
-│   ├── registeredengines.cpp/.h    #   登録エンジンの一覧と名前・実行ファイルでの検索（RegisteredEngines）
+│   ├── engineoption.h, engineentry.h # USIオプション・登録エンジンの値型
+│   ├── registeredengines.cpp/.h, builtinengines.cpp/.h # 登録エンジンと内蔵エンジンの解決
 │   ├── engineselectionsettings.cpp/.h   #   機能ごとに選んだエンジンの保存
-│   ├── apppaths.h                  #   設定・データ・キャッシュの置き場所
+│   ├── apppaths.h, appidentity.h   #   アプリ名と設定・データ・キャッシュの置き場所
 │   ├── applicationtranslations.cpp/.h # 起動時の言語と翻訳の読み込み
 │   ├── notationstyle.cpp/.h        #   表示言語と棋譜の表記の設定（NotationStyle。ApplicationTranslations が決め、KifuPresentation が読む）
-│   ├── settingsmigrator.cpp/.h     #   設定の以前の版の形式からの引き継ぎ（起動時に1回。列の並びに依存する表の設定は models の uisettingsmigrator）
-│   ├── settingsnotifier.cpp/.h     #   設定の変更をアプリの中の受け手に知らせる
-│   ├── appidentity.h               #   アプリの名前（設定・データ・待受の場所はここの名前から決める）
-│   ├── piecesoundtone.h            #   駒音の音質の値（音の高さ・3バンドEQ。設定は AppSettings::pieceSoundTone）
-│   └── byoyomisoundcue.h           #   秒読み音声の音の種類（設定ダイアログが試聴を頼む合図）
+│   ├── settingsmigrator.cpp/.h     #   コア設定の以前の版の形式からの引き継ぎ（全層統合は app/appsettingsmigration）
+│   └── settingsnotifier.cpp/.h     #   設定の変更をアプリの中の受け手に知らせる
 │
-├── common/                         # 共有の土台（ログ・エラー通知・共有状態など）
+├── common/                         # 共有の土台（ログ・エラー通知・共有状態など。GUI・詰将棋固有定数は上位所有層へ隔離）
 │   ├── appactivitystate.cpp/.h     #   アプリがいま何をしているか（AppActivityState）と持ち主のリース（ActivityLease）
-│   ├── branchtreeitemroles.h       #   分岐ツリーの描画と自動化で共有する項目のキー
 │   ├── logcategories.cpp/.h        #   ログカテゴリ
 │   ├── errorbus.cpp/.h             #   エラー通知バス
 │   ├── recentfilelist.cpp/.h       #   最近使ったファイルの一覧（新しい順・重複なし・上限つき。定跡・局面集で共通）
 │   ├── asynctaskrunner.h           #   世代番号・協調キャンセル・例外の封じ込めつきの単発のバックグラウンド実行
 │   ├── boundedcache.h, boundedfile.h #  上限つきのキャッシュと、上限つきでファイルを読む BoundedFile::read
 │   ├── executabledirectory.cpp/.h  #   実行ファイルの実体のフォルダ（翻訳・ライセンス文書・P2P対局の通信プロセスの置き場所）
-│   ├── automationmeta.h            #   自動化 API 向けのメタデータを部品に付ける・読む
-│   ├── tsumegeneratorlimits.h      #   詰将棋の生成の条件の範囲（TsumeGeneratorLimits。生成ダイアログ・設定・CLI・生成器で共通）
+│   ├── systemspec.cpp/.h           #   CPU コア数・搭載メモリなどの実行環境検出
 │   └── threadtypes.h               #   スレッド間で使う共通型（ジョブの世代番号・キャンセルフラグ）
 │
 ├── automation/                     # 自動化 API（--automation）
@@ -882,7 +820,7 @@ src/
     ├── matesearchrunner.cpp/.h     #   登録エンジンで詰み探索（MateOracle の1回の問い合わせ）
     ├── tsumeverificationrunner.cpp/.h # 余詰の検査（TsumeVerificationJob を MateQueryLoop で回す）
     ├── matchverificationservice.cpp/.h # P2P対局の証跡ファイルの検証（verify-match）
-    ├── boardimagerenderer.cpp/.h   #   SFEN から盤面画像を描画（render-board。ShogiView を使う。cli で views を使うのはこれだけ）
+    ├── boardimagerenderer.cpp/.h   #   SFEN から盤面画像を描画（render-board。views/render のステートレス描画コア sbq_board_render を使う。cli で views/render を使うのはこれだけ）
     └── clistopwatcher.cpp/.h       #   長時間コマンドの停止要求の監視
 ```
 
@@ -955,7 +893,7 @@ resources/
 ```
 tests/
 ├── CMakeLists.txt                  # テスト用ビルド構成（add_shogi_test で1本ずつ登録する）
-├── tst_*.cpp                       # 単体テスト。多くは shogiboardq_static にリンクする
+├── tst_*.cpp                       # 単体テスト。add_shogi_test 既定（sbq_style）に加えて必要な最小層ライブラリ（sbq_*）へ直接リンクする
 ├── mock_usi_match.cpp              # 本体のUSI通信経路で使うテスト用エンジン
 ├── tst_layer_dependencies.cpp      # 層の依存規則の検査（3.2節）
 ├── tst_structural_kpi.cpp          # ファイルの行数の上限などの構造の検査

@@ -13,6 +13,7 @@
 
 #include "apppaths.h"
 #include "appsettings.h"
+#include "soundsettings.h"
 #include "byoyomisoundplayer.h"
 #include "byoyomisoundsettingsdialog.h"
 #include "piecesoundprocessor.h"
@@ -212,7 +213,7 @@ private slots:
         QVERIFY(defaults);
         defaults->click();
         QVERIFY(qvariant_cast<SoundEqualizer>(equalizers.last().at(0)).isDefault());
-        QCOMPARE(volumes.last().at(0).toInt(), AppSettings::byoyomiSoundVolume.defaultValue());
+        QCOMPARE(volumes.last().at(0).toInt(), SoundSettings::byoyomiSoundVolume.defaultValue());
         QCOMPARE(dialog.findChild<QSlider*>(QStringLiteral("byoyomiSoundLow"))->value(), 0);
     }
 
@@ -311,7 +312,7 @@ private slots:
         eq.highDb = 40;
         player.setEqualizer(eq);
         QCOMPARE(player.equalizer().highDb, SoundEqualizer::kMaxGainDb);
-        const SoundEqualizer stored = AppSettings::byoyomiSoundEqualizer();
+        const SoundEqualizer stored = SoundSettings::byoyomiSoundEqualizer();
         QCOMPARE(stored.lowDb, 3);
         QCOMPARE(stored.midDb, -6);
         QCOMPARE(stored.highDb, SoundEqualizer::kMaxGainDb);

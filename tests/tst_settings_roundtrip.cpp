@@ -13,6 +13,7 @@
 
 #include "analysissettings.h"
 #include "appsettings.h"
+#include "soundsettings.h"
 #include "docksettings.h"
 #include "enginedialogsettings.h"
 #include "gamesettings.h"
@@ -116,17 +117,17 @@ private slots:
 
         // 詰将棋生成: 偶数の目標手数は奇数に直して保存し直す（保存していなければ書かない）
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.remove();
-        SettingsMigrator::migrateAll();
+        TsumeshogiSettings::migrateLegacy();
         QVERIFY(!TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.isSaved());
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.set(8);
-        SettingsMigrator::migrateAll();
+        TsumeshogiSettings::migrateLegacy();
         QCOMPARE(TsumeshogiSettings::tsumeshogiGeneratorTargetMoves(), 7);
         TsumeshogiSettings::tsumeshogiGeneratorTargetMoves.remove();
 
         // 詰将棋問題一覧: 以前の版が解く画面の設定に書いたファイルは起動時マイグレータで移す
         s.remove(QStringLiteral("TsumeCollection/file"));
         s.setValue(QStringLiteral("TsumePlay/file"), QStringLiteral("/tmp/legacy.sfen"));
-        SettingsMigrator::migrateAll();
+        TsumeshogiSettings::migrateLegacy();
         QCOMPARE(TsumeshogiSettings::collectionPreferences().lastFile, QStringLiteral("/tmp/legacy.sfen"));
         QVERIFY(!s.contains(QStringLiteral("TsumePlay/file")));
         auto collection = TsumeshogiSettings::collectionPreferences();
@@ -135,6 +136,11 @@ private slots:
         QCOMPARE(TsumeshogiSettings::collectionPreferences().lastFile, QStringLiteral("/tmp/current.sfen"));
         s.remove(QStringLiteral("TsumePlay"));
         s.remove(QStringLiteral("TsumeCollection"));
+
+        // ネットワーク設定: 旧版の平文 CSA パスワードは起動時マイグレータが除去する
+        NetworkSettings::csaLegacyPassword.set(QStringLiteral("secret"));
+        NetworkSettings::migrateLegacy();
+        QVERIFY(!NetworkSettings::csaLegacyPassword.isSaved());
     }
 
     // ========================================
@@ -282,29 +288,29 @@ private slots:
 
     void appSettings_pieceSoundEnabled()
     {
-        AppSettings::pieceSoundEnabled.set(false);
-        QCOMPARE(AppSettings::pieceSoundEnabled(), false);
+        SoundSettings::pieceSoundEnabled.set(false);
+        QCOMPARE(SoundSettings::pieceSoundEnabled(), false);
 
-        AppSettings::pieceSoundEnabled.set(true);
-        QCOMPARE(AppSettings::pieceSoundEnabled(), true);
+        SoundSettings::pieceSoundEnabled.set(true);
+        QCOMPARE(SoundSettings::pieceSoundEnabled(), true);
     }
 
     void appSettings_pieceSoundVolume()
     {
         // 既定値は 30 %（標準の駒音はこの音量を前提に調整されている）
-        QCOMPARE(AppSettings::pieceSoundVolume(), 30);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 30);
 
-        AppSettings::pieceSoundVolume.set(35);
-        QCOMPARE(AppSettings::pieceSoundVolume(), 35);
+        SoundSettings::pieceSoundVolume.set(35);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 35);
 
         // 範囲外は 0〜100 に丸める
-        AppSettings::pieceSoundVolume.set(150);
-        QCOMPARE(AppSettings::pieceSoundVolume(), 100);
-        AppSettings::pieceSoundVolume.set(-5);
-        QCOMPARE(AppSettings::pieceSoundVolume(), 0);
+        SoundSettings::pieceSoundVolume.set(150);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 100);
+        SoundSettings::pieceSoundVolume.set(-5);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 0);
 
-        AppSettings::pieceSoundVolume.set(100);
-        QCOMPARE(AppSettings::pieceSoundVolume(), 100);
+        SoundSettings::pieceSoundVolume.set(100);
+        QCOMPARE(SoundSettings::pieceSoundVolume(), 100);
     }
 
     void appSettings_pieceSoundTone()
@@ -314,18 +320,18 @@ private slots:
         tone.lowDb = 3;
         tone.midDb = -6;
         tone.highDb = 9;
-        AppSettings::pieceSoundTone.set(tone);
-        QVERIFY(AppSettings::pieceSoundTone() == tone);
+        SoundSettings::pieceSoundTone.set(tone);
+        QVERIFY(SoundSettings::pieceSoundTone() == tone);
 
         // 範囲外は ±12 に丸める
         tone.pitchSemitones = 30;
         tone.highDb = -40;
-        AppSettings::pieceSoundTone.set(tone);
-        QCOMPARE(AppSettings::pieceSoundTone().pitchSemitones, PieceSoundTone::kMaxSemitones);
-        QCOMPARE(AppSettings::pieceSoundTone().highDb, -PieceSoundTone::kMaxGainDb);
+        SoundSettings::pieceSoundTone.set(tone);
+        QCOMPARE(SoundSettings::pieceSoundTone().pitchSemitones, PieceSoundTone::kMaxSemitones);
+        QCOMPARE(SoundSettings::pieceSoundTone().highDb, -PieceSoundTone::kMaxGainDb);
 
-        AppSettings::pieceSoundTone.set(PieceSoundTone{});
-        QVERIFY(AppSettings::pieceSoundTone().isDefault());
+        SoundSettings::pieceSoundTone.set(PieceSoundTone{});
+        QVERIFY(SoundSettings::pieceSoundTone().isDefault());
     }
 
     void appSettings_language()

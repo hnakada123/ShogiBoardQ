@@ -3,7 +3,6 @@
 
 #include "boardrenderer.h"
 
-#include "boardchromewidget.h"
 #include "boardcoordinates.h"
 #include "boardsurfacepainter.h"
 #include "pieceimageprovider.h"
@@ -36,7 +35,7 @@ struct ArrowMetrics {
     int circleRadius;
 };
 
-std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const ShogiViewHighlighting::Arrow& arrow)
+std::pair<QRect, QRect> arrowEnds(const BoardGeometry& geometry, const BoardArrow& arrow)
 {
     const QRect from = (arrow.fromFile == 0 || arrow.fromRank == 0)
         ? geometry.standCell(arrow.dropPiece)
@@ -244,7 +243,7 @@ void drawPlayerCards(QPainter& painter, const BoardRenderState& state, QSize are
     const int gap = qMax(2, qRound(fs.height() * 0.04));
 
     QFont nameFont = state.baseFont;
-    nameFont.setPixelSize(qMax(8, qRound(fs.height() * BoardChromeWidget::kNameFontScale * 0.8)));
+    nameFont.setPixelSize(qMax(8, qRound(fs.height() * BoardGeometry::kNameFontScale * 0.8)));
     QFont badgeFont = state.baseFont;
     badgeFont.setPixelSize(qMax(8, qRound(fs.height() * 0.16)));
     badgeFont.setBold(true);
@@ -359,7 +358,7 @@ void drawHighlights(QPainter& painter, const BoardGeometry& geometry,
         QColor border;
         int borderWidth = 2;
     };
-    static const std::array<LayerStyle, ShogiViewHighlighting::kLayerCount> kStyles{{
+    static const std::array<LayerStyle, kBoardHighlightLayerCount> kStyles{{
         {QColor(145, 163, 96, 155), QColor()},                    // LastMoveFrom
         {QColor(238, 147, 68, 165), QColor()},                    // LastMoveTo
         {QColor(238, 147, 68, 165), QColor()},                    // Selection
@@ -391,7 +390,7 @@ void drawHighlights(QPainter& painter, const BoardGeometry& geometry,
 }
 
 void drawArrows(QPainter& painter, const BoardGeometry& geometry,
-                const QList<ShogiViewHighlighting::Arrow>& arrows)
+                const QList<BoardArrow>& arrows)
 {
     if (arrows.isEmpty()) return;
 
@@ -401,7 +400,7 @@ void drawArrows(QPainter& painter, const BoardGeometry& geometry,
     const ArrowMetrics metrics(geometry.squareSize());
     const int arrowWidth = metrics.width;
     const int arrowHeadSize = metrics.headSize;
-    for (const ShogiViewHighlighting::Arrow& arrow : arrows) {
+    for (const BoardArrow& arrow : arrows) {
         const auto [fromRect, toRect] = arrowEnds(geometry, arrow);
         if (fromRect.isEmpty() || toRect.isEmpty()) continue;
 

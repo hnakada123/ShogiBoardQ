@@ -32,6 +32,7 @@ private:
         QList<Exception> exceptions = {};
         QStringList forbiddenTopLevelDirs = {}; ///< サブディレクトリを除き直下の .h のみ禁止
         QStringList forbiddenHeaders = {};      ///< 個別の禁止ヘッダファイル名
+        bool recursiveSource = true;            ///< false なら sourceDir 直下のファイルのみ走査
     };
 
     /// 下の層は上の層をインクルードしない。下から順に
@@ -59,9 +60,16 @@ private:
             {QStringLiteral("src/audio"),
              dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless",
                    "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
+            // audio/config（音声値型・設定キー）は再生器実体（audio 直下）に逆依存しない
+            {QStringLiteral("src/audio/config"),
+             dirs({"app", "ui", "dialogs", "widgets", "views", "board", "automation", "cli", "style", "headless",
+                   "kifu", "engine", "game", "analysis", "tsume", "network", "models"}),
+             {}, dirs({"audio"})},
             {QStringLiteral("src/kifu"), gui + dirs({"engine", "game", "analysis", "tsume", "network", "models"})},
-            // kifu 内部の責務分割（model ← formats ← kifu トップ、model ← joseki、formats ⇸ joseki）
+            // kifu 内部の責務分割（model ← text ← formats ← kifu トップ、model ← text ← joseki、formats ⇸ joseki）
             {QStringLiteral("src/kifu/model"),
+             dirs({"kifu/text", "kifu/formats", "kifu/joseki"}), {}, dirs({"kifu"})},
+            {QStringLiteral("src/kifu/text"),
              dirs({"kifu/formats", "kifu/joseki"}), {}, dirs({"kifu"})},
             {QStringLiteral("src/kifu/formats"),
              dirs({"kifu/joseki"}), {}, dirs({"kifu"})},
@@ -76,7 +84,9 @@ private:
             {QStringLiteral("src/game/p2p"),
              gui + dirs({"network", "analysis", "tsume", "models"})},
             {QStringLiteral("src/analysis"), gui + dirs({"tsume", "network", "models"})},
-            // 詰将棋 3 領域の循環ゼロ DAG（solver ← {play, gen}、play ⇸ gen、gen ⇸ play）
+            // 詰将棋 4 領域の循環ゼロ DAG（common ← solver ← {play, gen}、play ⇸ gen、gen ⇸ play）
+            {QStringLiteral("src/tsume/common"),
+             gui + dirs({"network", "models", "analysis", "tsume/solver", "tsume/play", "tsume/gen"})},
             {QStringLiteral("src/tsume/solver"),
              gui + dirs({"network", "models", "analysis", "tsume/play", "tsume/gen"})},
             {QStringLiteral("src/tsume/play"),
@@ -84,13 +94,47 @@ private:
             {QStringLiteral("src/tsume/gen"),
              gui + dirs({"network", "models", "analysis", "tsume/play"})},
             {QStringLiteral("src/network"), gui + dirs({"analysis", "tsume", "models"})},
+            // network 内部の責務分割（csa と p2p は非依存、p2p は {peer, storage} ← match ← lobby）
+            {QStringLiteral("src/network/csa"), dirs({"network/p2p"})},
+            {QStringLiteral("src/network/p2p/peer"),
+             dirs({"network/csa", "network/p2p/storage", "network/p2p/match", "network/p2p/lobby"})},
+            {QStringLiteral("src/network/p2p/storage"),
+             dirs({"network/csa", "network/p2p/peer", "network/p2p/match", "network/p2p/lobby"})},
+            {QStringLiteral("src/network/p2p/match"),
+             dirs({"network/csa", "network/p2p/lobby"})},
+            {QStringLiteral("src/network/p2p/lobby"),
+             dirs({"network/csa"})},
             {QStringLiteral("src/style"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
                                                 "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
-            {QStringLiteral("src/models"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli"})},
+            {QStringLiteral("src/models"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli", "services"})},
+            // views/render（盤面描画コア）は GUI ビュー（views 直下）・widgets・models 非依存
+            {QStringLiteral("src/views/render"),
+             dirs({"app", "ui", "audio", "dialogs", "widgets", "board", "automation", "cli", "models"}),
+             {}, dirs({"views"})},
             {QStringLiteral("src/views"), dirs({"app", "ui", "audio", "dialogs", "board", "automation", "cli"})},
             {QStringLiteral("src/widgets"), dirs({"app", "ui", "audio", "dialogs", "views", "board", "automation", "cli", "game"})},
+            // widgets 直下の汎用ウィジェット部品はドック固有パネル（widgets/panels）および models 非依存
+            {QStringLiteral("src/widgets"), dirs({"widgets/panels", "models"}), {}, {}, {}, false},
             {QStringLiteral("src/board"), dirs({"app", "ui", "audio", "dialogs", "automation", "cli", "kifu"})},
-            {QStringLiteral("src/dialogs"), dirs({"app", "ui", "audio", "automation", "cli", "tsume/solver"})},
+            // dialogs は音声再生器実体（audio 直下）と詰将棋ソルバ（tsume/solver）には依存しない
+            // （audio/config・tsume/common の値型・設定キーのみ参照可）
+            {QStringLiteral("src/dialogs"),
+             dirs({"app", "ui", "automation", "cli", "tsume/solver"}), {}, dirs({"audio"})},
+            // dialogs 内部の機能別 DAG（{engine, settings} は独立、{joseki, kifu, p2p} ← {match, tsume}）
+            {QStringLiteral("src/dialogs/settings"),
+             dirs({"dialogs/p2p", "dialogs/tsume", "dialogs/engine", "dialogs/joseki", "dialogs/match", "dialogs/kifu"})},
+            {QStringLiteral("src/dialogs/engine"),
+             dirs({"dialogs/p2p", "dialogs/tsume", "dialogs/joseki", "dialogs/match", "dialogs/kifu", "dialogs/settings"})},
+            {QStringLiteral("src/dialogs/p2p"),
+             dirs({"dialogs/tsume", "dialogs/joseki", "dialogs/match", "dialogs/kifu", "dialogs/settings"})},
+            {QStringLiteral("src/dialogs/joseki"),
+             dirs({"dialogs/p2p", "dialogs/tsume", "dialogs/engine", "dialogs/match", "dialogs/kifu", "dialogs/settings"})},
+            {QStringLiteral("src/dialogs/kifu"),
+             dirs({"dialogs/p2p", "dialogs/tsume", "dialogs/joseki", "dialogs/match", "dialogs/settings"})},
+            {QStringLiteral("src/dialogs/match"),
+             dirs({"dialogs/p2p", "dialogs/tsume", "dialogs/kifu", "dialogs/settings"})},
+            {QStringLiteral("src/dialogs/tsume"),
+             dirs({"dialogs/p2p", "dialogs/joseki", "dialogs/match", "dialogs/settings"})},
             {QStringLiteral("src/ui"), dirs({"app", "automation", "cli"})},
             // ui 内部の責務分割（policy ← presenters ← controllers、policy は network 非依存）
             {QStringLiteral("src/ui/policy"),
@@ -107,9 +151,10 @@ private:
                                                    "style", "network", "models", "analysis", "engine", "tsume", "game/p2p"})},
             // 自動化 API は MainWindow・ダイアログ・ウィジェットに依存しない
             {QStringLiteral("src/automation"), dirs({"app", "audio", "dialogs", "widgets", "cli"})},
-            // CLI は自動化 API にも画面にも依存しない。盤面画像（render-board）だけは盤の描画（views の ShogiView）を使う
-            {QStringLiteral("src/cli"), dirs({"app", "audio", "dialogs", "widgets", "views", "ui", "automation"}),
-             {{QStringLiteral("src/cli/boardimagerenderer.cpp"), QStringLiteral("views/")}}},
+            // CLI は自動化 API にも画面にも依存しない。盤面画像（render-board）だけは描画コア（views/render）を使う
+            {QStringLiteral("src/cli"), dirs({"app", "audio", "dialogs", "widgets", "views/render", "ui", "automation"}),
+             {{QStringLiteral("src/cli/boardimagerenderer.cpp"), QStringLiteral("views/render/")}},
+             dirs({"views"})},
         };
     }
 
@@ -150,8 +195,9 @@ private:
             forbiddenTopLevelFileNames[forbidden] = collectHeaderNames(rootDir, forbidden, false);
         const QSet<QString> forbiddenSingleHeaders(rule.forbiddenHeaders.cbegin(), rule.forbiddenHeaders.cend());
 
-        QDirIterator it(scanDir, {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files,
-                        QDirIterator::Subdirectories);
+        const QDirIterator::IteratorFlags sourceFlags =
+            rule.recursiveSource ? QDirIterator::Subdirectories : QDirIterator::NoIteratorFlags;
+        QDirIterator it(scanDir, {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files, sourceFlags);
 
         while (it.hasNext()) {
             it.next();

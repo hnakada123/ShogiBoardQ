@@ -116,7 +116,7 @@ UI操作は非表示・無効・モーダルで遮られた対象を拒否し、
 MCP のツールはその分類の語のエラーを返す（4 章「応答の後に行う UI 操作」）。
 テキスト入力は読み取り専用欄を拒否する。パスワードは書き込みのみ可能で、表示状態に関係なく
 読み取りを伏せ、APIからの表示切り替えを拒否する。機密欄は `AutomationMeta::setAccess(部品, AutomationMeta::Access::Sensitive)`
-（`src/common/automationmeta.h`）で印を付ける。任意のファイルの指定・エンジンへのコマンド・実行ファイルの登録などの欄は
+（`src/style/automationmeta.h`）で印を付ける。任意のファイルの指定・エンジンへのコマンド・実行ファイルの登録などの欄は
 `Access::Forbidden` で、読み書きとも拒否し、部品の一覧にも出さない。
 MCPの汎用GUI操作（上の表で制限モードを「使えない」とした20個のツール）は `SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` の明示指定が必要であり、
 有効化時にはGUI操作へのファイル制限を保証しない。専用ファイルツールの制限は常に適用する。
@@ -429,7 +429,7 @@ mcp/
 
 ## 8. ビルド構成とソース配置
 
-CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` はソースを層ごとの静的ライブラリ（`sbq_core`（common・core・services・kifu・engine・game）・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_play`・`sbq_tsume_gen`・`sbq_p2p_protocol`・`sbq_headless`・`sbq_network`・`sbq_style`・`sbq_widgets`・`sbq_audio`・`sbq_views`・`sbq_gui`）に分け、下の層への一方向の依存だけをリンクする。`ShogiBoardQ` は `sbq_gui` をリンクし、`shogiboardq-cli` は GUI の層を含まない `sbq_core`・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_gen`・`sbq_headless`・`sbq_style`・`sbq_views`（P2P対局を有効にしたビルドでは `sbq_p2p_protocol` も）だけをリンクする。テストは全部を集めた INTERFACE ライブラリ `shogiboardq_static`（`sbq_gui`）か、必要な層のライブラリをリンクする。
+CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` はソースを層ごとの静的ライブラリ（`sbq_core`（common・core・services・kifu・engine・game）・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_play`・`sbq_tsume_gen`・`sbq_p2p_protocol`・`sbq_headless`・`sbq_network`・`sbq_style`・`sbq_widgets`・`sbq_audio`・`sbq_board_render`・`sbq_views`・`sbq_gui`）に分け、下の層への一方向の依存だけをリンクする。`ShogiBoardQ` は `sbq_gui` をリンクし、`shogiboardq-cli` は GUI の層を含まない `sbq_core`・`sbq_analysis`・`sbq_tsume_solver`・`sbq_tsume_gen`・`sbq_headless`・`sbq_style`・`sbq_board_render`（P2P対局を有効にしたビルドでは `sbq_p2p_protocol` も）だけをリンクする（`sbq_widgets` や `sbq_views` はリンクしない）。テストは各ターゲットが必要とする最小の層別ライブラリ（`add_shogi_test` 既定の `sbq_style`、必要に応じて `sbq_analysis`・`sbq_tsume_*`・`sbq_headless`・`sbq_network`・`sbq_widgets`・`sbq_audio`・`sbq_gui` 等）を直接リンクする。
 
 | ディレクトリ | 内容 |
 |---|---|
@@ -438,7 +438,7 @@ CLI が GUI 本体と同じクラスを使えるように、`CMakeLists.txt` は
 | `src/cli/` | `shogiboardq-cli` のエントリーポイントとコマンド実装（`CliCommands*`）、盤面画像（`BoardImageRenderer`）、コマンドの引数の表 `CliCommandSpecs` と引数の解釈 `CliArgs`。JSON 出力と stdin の `stop` 監視。エンジンを使うコマンドのサービス（`EngineCatalog`・`MateSearchRunner`・`TsumeVerificationRunner`）、局面の検証の JSON（`SfenValidationJson`）、P2P対局の証跡の検証（`MatchVerificationService`）も CLI だけが使うのでここに置く |
 | `mcp/` | Python パッケージとテスト |
 
-`src/headless/` は core・common・services・kifu・game（P2P を除く）だけを使い（GUI・通信対局・解析・エンジン・詰将棋に依存しない）、`src/automation/` は `app/`・`dialogs/`・`widgets/` に依存しない（`views/ShogiView` は `board.click` などで盤を探すために使う）。`src/cli/` は GUI の層と `src/automation/` に依存しない（盤面画像の `boardimagerenderer.cpp` だけは盤を描くために `views/` を使う）。どれもレイヤー依存テスト（`tst_layer_dependencies`）が検査する。
+`src/headless/` は core・common・services・kifu・game（P2P を除く）だけを使い（GUI・通信対局・解析・エンジン・詰将棋に依存しない）、`src/automation/` は `app/`・`dialogs/`・`widgets/` に依存しない（`views/ShogiView` は `board.click` などで盤を探すために使う）。`src/cli/` は GUI の層と `src/automation/` に依存しない（盤面画像の `boardimagerenderer.cpp` だけはステートレス描画コア `views/render/` を使い、`views/` 直下の GUI ビューにも依存しない）。どれもレイヤー依存テスト（`tst_layer_dependencies`）が検査する。
 
 ## 9. テスト
 
