@@ -131,6 +131,9 @@ private slots:
 
     // --- セキュリティ回帰テスト（監査 2026-12-10） ---
     void securityRegressions_limitsDeadSquaresSymlinkAndIntMin();
+
+    // --- 元に戻す（Undo） ---
+    void session_undoRestoresEditsDeletesAndCleanState();
 };
 
 const QString TestJosekiBook::kHirateSfen =
@@ -3002,6 +3005,86 @@ void TestJosekiBook::securityRegressions_limitsDeadSquaresSymlinkAndIntMin()
         QCOMPARE(verify.readAll(), QByteArray("KEEP-ME"));
     }
 #endif
+}
+
+void TestJosekiBook::session_undoRestoresEditsDeletesAndCleanState()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("undo_test.db"));
+
+    JosekiBookSession session;
+    QVERIFY(!session.canUndo());
+    QVERIFY(session.undoText().isEmpty());
+
+    // 1) 追加・編集・削除（最後の1手を消して局面消滅）→ 保存後の clean point 追跡
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 20, 5, QStringLiteral("初手"))));
+    QVERIFY(session.canUndo());
+    QVERIFY(session.isModified());
+    QVERIFY(session.save(path));
+    QVERIFY(!session.isModified());
+    // 保存後も Undo 履歴は残る
+    QVERIFY(session.canUndo());
+
+    // 2) 編集 → 削除 → Undo で削除・編集を順番に元へ戻すと保存時点（isModified == false）へ復帰
+    JosekiMove edited = makeMove(QStringLiteral("7g7f"), 99, 30, 8, QStringLiteral("編集後"));
+    edited.nextMove = QStringLiteral("3c3d");
+    QVERIFY(session.updateMove(kHirateSfenWithPly, edited));
+    QVERIFY(session.isModified());
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().value, 99);
+
+    QVERIFY(session.removeMove(kHirateSfenWithPly, QStringLiteral("7g7f")));
+    QVERIFY(session.isEmpty());
+    QCOMPARE(session.undoText(), QStringLiteral("定跡手の削除"));
+
+    QVERIFY(session.undo()); // 削除を取り消し → 編集後の状態へ
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 1);
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().value, 99);
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().comment, QStringLiteral("編集後"));
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().nextMove.value_or(QString()), QStringLiteral("3c3d"));
+    QVERIFY(session.isModified());
+
+    QVERIFY(session.undo()); // 編集を取り消し → 保存時点へ戻るため isModified == false
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().value, 10);
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().comment, QStringLiteral("初手"));
+    QVERIFY(!session.isModified());
+
+    QVERIFY(session.undo()); // 保存前の追加まで戻すとファイルと異なるため再び isModified == true
+    QVERIFY(session.isEmpty());
+    QVERIFY(session.isModified());
+    QVERIFY(!session.canUndo());
+
+    // 3) 並び替え・ソート・Undo グループ（複数操作を1回の Undo で戻す）
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 10, 5)));
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("2g2f"), 50, 10, 2)));
+    QVERIFY(session.moveMoveTo(kHirateSfenWithPly, QStringLiteral("2g2f"), 0));
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().move, QStringLiteral("2g2f"));
+    QVERIFY(session.undo());
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().move, QStringLiteral("7g7f"));
+
+    QVERIFY(session.sortMoves(kHirateSfenWithPly, JosekiBook::SortKey::Value));
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().move, QStringLiteral("2g2f"));
+    QVERIFY(session.undo());
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().move, QStringLiteral("7g7f"));
+
+    session.beginUndoGroup(QStringLiteral("まとめ登録"));
+    QCOMPARE(session.registerEnginePv(kHirateSfenWithPly, {QStringLiteral("5g5f"), QStringLiteral("3c3d")},
+                                      UsiScore::cp(15), 18),
+             JosekiBookSession::EngineRegistration::Added);
+    QCOMPARE(session.registerEnginePv(kHirateSfenWithPly, {QStringLiteral("7g7f"), QStringLiteral("8c8d")},
+                                      UsiScore::cp(42), 22),
+             JosekiBookSession::EngineRegistration::Updated);
+    session.endUndoGroup();
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 3);
+    QCOMPARE(session.undoText(), QStringLiteral("まとめ登録"));
+    QVERIFY(session.undo());
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 2);
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).constFirst().value, 10);
+
+    // 4) newBook() / startLoad() で Undo 履歴がクリアされる
+    session.newBook();
+    QVERIFY(!session.canUndo());
+    QVERIFY(!session.isModified());
 }
 
 QTEST_MAIN(TestJosekiBook)

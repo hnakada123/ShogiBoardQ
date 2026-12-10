@@ -6,6 +6,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <memory>
@@ -44,6 +45,8 @@ class JosekiBookSession : public QObject
 
 public:
     static constexpr int kMaxRecentFiles = 5;
+    static constexpr int kMaxUndoSteps = 50;
+    static constexpr int kMaxFullBookUndoSteps = 5;
 
     /// 読み書きの最中の処理（読み込み中・保存中・定跡ファイルを足している間は定跡を変えられない）
     enum class Activity { Idle, Loading, Saving, Merging, Importing };
@@ -115,6 +118,18 @@ public:
     /// 棋譜から集めた手を登録する。保存はしない
     ImportStats importMoves(const QList<JosekiImport::Move> &moves);
 
+    // --- 元に戻す（Undo） ---
+
+    /// 直前の変更を元に戻せるか（読み書き中・読み取り専用では false）
+    bool canUndo() const { return !isBusy() && !isReadOnly() && !m_undoStack.isEmpty(); }
+    /// 元に戻す対象の変更内容（履歴が空なら空文字列）
+    QString undoText() const { return m_undoStack.isEmpty() ? QString() : m_undoStack.constLast().description; }
+    /// 直前の変更を元に戻す。戻せたら true
+    bool undo();
+    /// 連続する変更を 1 回の Undo にまとめる（ネスト可）
+    void beginUndoGroup(const QString &description);
+    void endUndoGroup();
+
     // --- 最近使ったファイル ---
 
     const QStringList &recentFiles() const { return m_history.recentFiles(); }
@@ -149,6 +164,7 @@ signals:
     void saveFailed(const QString &errorMessage);
     void deferredLoadChanged();
     void contentChanged();
+    void undoAvailabilityChanged();
     void bookMerged(const QString &filePath, const JosekiBook::MergeStats &stats);
     void bookMergeFailed(const QString &errorMessage);
     void importRangeChanged(int minimum, int maximum);
@@ -163,6 +179,11 @@ private slots:
 private:
     using JobPayload = std::variant<JosekiLoadResult, JosekiSaveResult, JosekiBookMergeResult, JosekiImport::Result>;
     using JobResult = std::shared_ptr<JobPayload>;
+
+    struct UndoEntry {
+        QString description;
+        std::variant<QList<JosekiBook::PositionSnapshot>, JosekiBook> state;
+    };
 
     /// 最近使ったファイル・前回ファイル・遅延読み込みパスの永続化管理ヘルパ
     class HistoryStore
@@ -191,6 +212,11 @@ private:
     void setReadOnlySource(std::shared_ptr<const JosekiBookSource> source);
     void setActivity(Activity activity);
     void markSaved(const QString &filePath);
+    void commitPositionChange(JosekiBook::PositionSnapshot before, const QString &description);
+    void recordPositionUndo(JosekiBook::PositionSnapshot before, const QString &description);
+    void pushUndoEntry(QString description, std::variant<QList<JosekiBook::PositionSnapshot>, JosekiBook> state);
+    void trimUndoStack();
+    void clearUndoHistory();
     void cancelDeferredLoad();
     void finishLoad(JosekiLoadResult result, const QString &filePath);
     void finishSave(const JosekiSaveResult &result, const QString &filePath);
@@ -201,6 +227,12 @@ private:
     JosekiBookView m_view;
     QString m_filePath;
     bool m_modified = false;
+    QList<UndoEntry> m_undoStack;
+    int m_savedUndoDepth = 0;
+    int m_undoGroupDepth = 0;
+    QString m_groupUndoDescription;
+    QList<JosekiBook::PositionSnapshot> m_groupSnapshots;
+    QSet<QByteArray> m_groupSeenKeys;
     HistoryStore m_history;
     Activity m_activity = Activity::Idle;
     AsyncTaskRunner<JobResult> m_runner;

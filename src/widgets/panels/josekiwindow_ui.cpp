@@ -20,6 +20,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
@@ -44,7 +45,7 @@ QWidget *makeInlineGroup(QWidget *parent, QHBoxLayout **layout)
     auto *group = new QWidget(parent);
     *layout = new QHBoxLayout(group);
     (*layout)->setContentsMargins(0, 0, 0, 0);
-    (*layout)->setSpacing(4);
+    (*layout)->setSpacing(3);
     return group;
 }
 
@@ -83,6 +84,14 @@ QWidget *JosekiWindow::buildOperationGroup()
     QHBoxLayout *operationGroupLayout = nullptr;
     QWidget *operationGroup = makeInlineGroup(this, &operationGroupLayout);
     m_addMoveButton = makeToolButton(tr("＋追加"), tr("現在の局面に定跡手を追加"), this);
+    m_undoButton = makeToolButton(tr("元に戻す"), tr("直前の定跡の変更を元に戻す"), this);
+    m_undoButton->setObjectName(QStringLiteral("josekiUndo"));
+    m_undoButton->setEnabled(false);
+    m_undoShortcutAction = new QAction(tr("元に戻す"), this);
+    m_undoShortcutAction->setShortcuts(QKeySequence::Undo);
+    m_undoShortcutAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    m_undoShortcutAction->setEnabled(false);
+    addAction(m_undoShortcutAction);
     m_mergeButton = new QToolButton(this);
     m_mergeButton->setText(tr("マージ ▼"));
     m_mergeButton->setToolTip(tr("棋譜や別の定跡ファイルから定跡に登録（棋譜ファイル・フォルダはウィンドウへのドロップでも登録できる）"));
@@ -111,12 +120,15 @@ QWidget *JosekiWindow::buildOperationGroup()
     m_stopButton = makeToolButton(tr("■ 停止"), tr("定跡表示を停止/再開"), this);
     m_stopButton->setCheckable(true);
     operationGroupLayout->addWidget(m_addMoveButton);
+    operationGroupLayout->addWidget(m_undoButton);
     operationGroupLayout->addWidget(m_mergeButton);
     operationGroupLayout->addWidget(m_expandButton);
     operationGroupLayout->addWidget(m_treeButton);
     operationGroupLayout->addWidget(m_recordBoardMovesCheckBox);
     operationGroupLayout->addWidget(m_stopButton);
     connect(m_addMoveButton, &QPushButton::clicked, this, &JosekiWindow::onAddMoveButtonClicked);
+    connect(m_undoButton, &QPushButton::clicked, this, &JosekiWindow::undoRequested);
+    connect(m_undoShortcutAction, &QAction::triggered, this, &JosekiWindow::undoRequested);
     connect(m_expandButton, &QPushButton::clicked, this, &JosekiWindow::onExpandButtonClicked);
     connect(m_treeButton, &QPushButton::clicked, this, &JosekiWindow::treeRequested);
     ActionBinding::bindCheckable(m_recordBoardMovesCheckBox, m_actions.recordBoardMoves);
@@ -158,7 +170,7 @@ QWidget *JosekiWindow::buildToolbar()
 {
     auto *toolbar = new QWidget(this);
     // 枠付きグループボックスを排し、1段のフラットな操作列にまとめる（狭い幅ではグループ単位で折り返す）
-    auto *toolbarLayout = new FlowLayout(toolbar, 0, 12, 4);
+    auto *toolbarLayout = new FlowLayout(toolbar, 0, 8, 4);
     toolbarLayout->addWidget(buildFileGroup());
     toolbarLayout->addWidget(buildOperationGroup());
     toolbarLayout->addWidget(buildDisplayGroup());

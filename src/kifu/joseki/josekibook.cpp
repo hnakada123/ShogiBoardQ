@@ -584,6 +584,60 @@ bool JosekiBook::sortMoves(const QString &sfen, SortKey key)
     return true;
 }
 
+JosekiBook::PositionSnapshot JosekiBook::takePositionSnapshot(const QString &sfen) const
+{
+    PositionSnapshot snap;
+    snap.key = positionKeyOf(sfen);
+    const auto it = m_positions.constFind(snap.key);
+    if (it == m_positions.constEnd()) return snap;
+    snap.groups.reserve(1 + it->extra.size());
+    snap.groups.append({it->ply, unpackMoves(it->moves)});
+    for (const PlyEntry &extra : it->extra) {
+        snap.groups.append({extra.ply, unpackMoves(extra.moves)});
+    }
+    return snap;
+}
+
+void JosekiBook::restorePositionSnapshot(const PositionSnapshot &snapshot)
+{
+    if (snapshot.key.isEmpty()) return;
+    const auto existing = m_positions.find(snapshot.key);
+    if (existing != m_positions.end()) {
+        for (const StoredMove &m : std::as_const(existing->moves)) releaseComment(m.comment);
+        for (const PlyEntry &extra : std::as_const(existing->extra)) {
+            for (const StoredMove &m : extra.moves) releaseComment(m.comment);
+        }
+        if (snapshot.groups.isEmpty()) {
+            m_positions.erase(existing);
+            return;
+        }
+    } else if (snapshot.groups.isEmpty()) {
+        return;
+    }
+
+    const auto packGroup = [this](const QList<JosekiMove> &src) {
+        MoveList dst;
+        dst.reserve(src.size());
+        for (const JosekiMove &move : src) {
+            StoredMove packed;
+            packed.move = encodeMove(move.move);
+            assign(packed, move);
+            dst.append(packed);
+        }
+        return dst;
+    };
+
+    PositionRecord record;
+    record.ply = snapshot.groups.constFirst().ply < 1 ? 1 : snapshot.groups.constFirst().ply;
+    record.moves = packGroup(snapshot.groups.constFirst().moves);
+    record.extra.reserve(snapshot.groups.size() - 1);
+    for (qsizetype i = 1; i < snapshot.groups.size(); ++i) {
+        const PositionSnapshot::Group &g = snapshot.groups.at(i);
+        record.extra.append({g.ply < 1 ? 1 : g.ply, packGroup(g.moves)});
+    }
+    m_positions.insert(snapshot.key, std::move(record));
+}
+
 bool JosekiBook::removeMove(const QString &sfen, const QString &usiMove)
 {
     const auto it = m_positions.find(positionKeyOf(sfen));

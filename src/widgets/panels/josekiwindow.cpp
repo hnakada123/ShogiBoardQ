@@ -26,6 +26,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QHeaderView>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
@@ -75,6 +76,7 @@ JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &acti
     connect(m_session, &JosekiBookSession::busyChanged, this, &JosekiWindow::onSessionStateChanged);
     connect(m_session, &JosekiBookSession::readOnlyChanged, this, &JosekiWindow::onSessionStateChanged);
     connect(m_session, &JosekiBookSession::deferredLoadChanged, this, &JosekiWindow::onSessionStateChanged);
+    connect(m_session, &JosekiBookSession::undoAvailabilityChanged, this, &JosekiWindow::onSessionStateChanged);
     connect(m_session, &JosekiBookSession::recentFilesChanged, this, &JosekiWindow::onRecentFilesChanged);
     connect(m_session, &JosekiBookSession::filePathChanged, this, &JosekiWindow::onFilePathChanged);
     connect(m_session, &JosekiBookSession::contentChanged, this, &JosekiWindow::onContentChanged);
@@ -143,7 +145,7 @@ void JosekiWindow::applyFontSize()
     header->setStretchLastSection(true);
 
     const QList<QAbstractButton *> toolbarButtons = {m_newButton, m_openButton, m_saveButton, m_saveAsButton,
-        m_recentButton, m_addMoveButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
+        m_recentButton, m_addMoveButton, m_undoButton, m_mergeButton, m_expandButton, m_treeButton, m_stopButton,
         m_fontDecreaseButton, m_fontIncreaseButton};
     int buttonHeight = qMax(28, fm.height() + 8);
     for (QAbstractButton *button : toolbarButtons) buttonHeight = qMax(buttonHeight, button->sizeHint().height());
@@ -427,6 +429,7 @@ void JosekiWindow::syncUiState()
     m_recentButton->setEnabled(!busy);
     m_mergeButton->setEnabled(canEdit());
     m_addMoveButton->setEnabled(canEdit() && !m_currentSfen.isEmpty());
+    syncUndoState();
     m_expandButton->setEnabled(m_expandEnabled && !busy && !m_model->moves().isEmpty());
     m_tableView->setEnabled(!busy);
     m_model->setEditable(!readOnly);
@@ -505,6 +508,19 @@ void JosekiWindow::syncUiState()
                    "「＋追加」で指し手を登録するか、「マージ」から棋譜を取り込めます。");
     }
     m_tableView->setEmptyGuide(guide);
+}
+
+void JosekiWindow::syncUndoState()
+{
+    const bool canUndo = m_session->canUndo();
+    m_undoButton->setEnabled(canUndo);
+    if (m_undoShortcutAction) m_undoShortcutAction->setEnabled(canUndo);
+    const QString desc = m_session->undoText();
+    const QString shortcut = QKeySequence(QKeySequence::Undo).toString(QKeySequence::NativeText);
+    const QString tip = desc.isEmpty()
+        ? (shortcut.isEmpty() ? tr("直前の定跡の変更を元に戻す") : tr("直前の定跡の変更を元に戻す (%1)").arg(shortcut))
+        : (shortcut.isEmpty() ? tr("元に戻す: %1").arg(desc) : tr("元に戻す: %1 (%2)").arg(desc, shortcut));
+    m_undoButton->setToolTip(plainToolTip(tip));
 }
 
 void JosekiWindow::updatePositionSummary()

@@ -72,6 +72,7 @@ private slots:
     bool addMove(const QString &targetSfen);
     bool editMove(const QString &targetSfen, const JosekiMove &target);
     bool deleteMove(const QString &targetSfen, const QString &targetMove);
+    void undoEdit();
     void reorderMove(const QString &targetSfen, const QString &usiMove, int targetIndex);
     void sortMoves(const QString &targetSfen, JosekiBook::SortKey key, const QString &selectedMove);
 

@@ -92,6 +92,7 @@ signals:
     void addMoveRequested(const QString &sfen);
     void editMoveRequested(const QString &sfen, const JosekiMove &move);
     void deleteMoveRequested(const QString &sfen, const QString &usiMove);
+    void undoRequested();
     void moveReorderRequested(const QString &sfen, const QString &usiMove, int targetIndex);
     void sortMovesRequested(const QString &sfen, JosekiBook::SortKey key, const QString &selectedMove);
     void josekiMoveSelected(const QString &usiMove);
@@ -142,6 +143,7 @@ private:
     void updateJosekiDisplay();
     void clearTable();
     void syncUiState();
+    void syncUndoState();
     void updatePositionSummary();
     void showBookPosition(const QString &bookLine, const QString &registeredPlies);
     void updateRecentFilesMenu();
@@ -176,6 +178,8 @@ private:
     // === 操作グループ ===
     QPushButton  *m_stopButton = nullptr;
     QPushButton  *m_addMoveButton = nullptr;
+    QPushButton  *m_undoButton = nullptr;
+    QAction      *m_undoShortcutAction = nullptr;
     QToolButton  *m_mergeButton = nullptr;
     QCheckBox    *m_recordBoardMovesCheckBox = nullptr;
     QPushButton  *m_expandButton = nullptr;

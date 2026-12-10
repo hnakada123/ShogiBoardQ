@@ -873,6 +873,19 @@ private slots:
             sortValAct->trigger();
         }
         QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("7g7f"));
+
+        // 4) 定跡ツリーウィンドウの「元に戻す」ボタンでソート・先頭移動を取り消せる
+        auto *treeUndoBtn = controller.treeWindow()->findChild<QPushButton *>(QStringLiteral("josekiTreeUndo"));
+        QVERIFY(treeUndoBtn != nullptr);
+        QVERIFY(treeUndoBtn->isEnabled());
+        treeUndoBtn->click(); // 評価値ソートを取り消し → 2g2f 先頭へ戻る
+        QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("2g2f"));
+        QTRY_COMPARE(view->snapshot().nodes.at(view->snapshot().nodes.constFirst().children.constFirst()).bookMove.move,
+                     QStringLiteral("2g2f"));
+        treeUndoBtn->click(); // 先頭移動を取り消し → 元の 7g7f 先頭へ戻る
+        QCOMPARE(bookSession.movesAt(hirate()).constFirst().move, QStringLiteral("7g7f"));
+        QVERIFY(!treeUndoBtn->isEnabled());
+        QVERIFY(!bookSession.isModified());
     }
 
     /// H7: JosekiTreeWindow の詳細ラベルは Qt::PlainText と 2000 文字上限を強制し HTML を解釈しない（監査 2026-12-10）

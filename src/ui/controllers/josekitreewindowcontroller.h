@@ -73,6 +73,8 @@ private slots:
     void onFilterSettingsChanged();
     void onPinToggled(bool pinned);
     void onResetExpansionsRequested();
+    void onUndoRequested();
+    void onUndoAvailabilityChanged();
     void onBreadcrumbPlyRequested(int ply);
     void onNavigateFirstRequested();
     void onNavigateBack10Requested();

@@ -15,6 +15,7 @@
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -303,11 +304,18 @@ void JosekiTreeWindow::addDisplayControls(QWidget *toolbar, QLayout *flow)
     m_resetButton->setObjectName(QStringLiteral("josekiTreeResetExpansions"));
     flow->addWidget(m_resetButton);
 
+    m_undoButton = makeCompactButton(tr("元に戻す"), tr("直前の定跡の変更を元に戻す"), toolbar);
+    m_undoButton->setObjectName(QStringLiteral("josekiTreeUndo"));
+    m_undoButton->setIcon(QIcon(QStringLiteral(":/images/actions/editUndo.svg")));
+    m_undoButton->setEnabled(false);
+    flow->addWidget(m_undoButton);
+
     connect(m_subLabelCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onSubLabelModeChanged);
     connect(m_searchEdit, &QLineEdit::textChanged, this, &JosekiTreeWindow::onSearchTextChanged);
     connect(m_searchEdit, &QLineEdit::returnPressed, this, &JosekiTreeWindow::onSearchReturnPressed);
     connect(m_previewButton, &QPushButton::toggled, this, &JosekiTreeWindow::onPreviewToggled);
     connect(m_resetButton, &QPushButton::clicked, this, &JosekiTreeWindow::resetExpansionsRequested);
+    connect(m_undoButton, &QPushButton::clicked, this, &JosekiTreeWindow::undoRequested);
 }
 
 QWidget *JosekiTreeWindow::buildPreviewPane()
@@ -505,6 +513,16 @@ void JosekiTreeWindow::setNavigationState(const NavigationState &state)
     }
 
     m_updatingNavigation = false;
+}
+
+void JosekiTreeWindow::setUndoState(bool canUndo, const QString &undoText)
+{
+    if (!m_undoButton) return;
+    m_undoButton->setEnabled(canUndo);
+    const QString tip = undoText.isEmpty()
+        ? tr("直前の定跡の変更を元に戻す")
+        : tr("元に戻す: %1").arg(undoText);
+    m_undoButton->setToolTip(plainToolTip(tip));
 }
 
 void JosekiTreeWindow::setBuilding(bool building)

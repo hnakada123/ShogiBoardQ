@@ -92,6 +92,9 @@ public:
     /// 定跡ツリー内ナビゲーションバー（矢印ボタン・手数入力）の表示を更新する
     void setNavigationState(const NavigationState &state);
 
+    /// 定跡編集の「元に戻す」ボタンの有効状態と説明文を更新する
+    void setUndoState(bool canUndo, const QString &undoText = QString());
+
     /// 構築中の表示を切り替える
     void setBuilding(bool building);
 
@@ -117,6 +120,8 @@ signals:
     void pinToggled(bool pinned);
     /// 個別展開・省略解除のリセット
     void resetExpansionsRequested();
+    /// 直前の定跡変更を元に戻す
+    void undoRequested();
     /// パンくずの手数ボタンをクリックした
     void breadcrumbPlyRequested(int ply);
     /// 定跡ツリー内の局面送り（最初・10手戻る・1手戻る・1手進む・10手進む・最後）
@@ -176,6 +181,7 @@ private:
     QLabel *m_searchCountLabel = nullptr;
     QPushButton *m_previewButton = nullptr;
     QPushButton *m_resetButton = nullptr;
+    QPushButton *m_undoButton = nullptr;
 
     StepButtons *m_stepButtons = nullptr;
     QPushButton *m_prevBranchButton = nullptr;

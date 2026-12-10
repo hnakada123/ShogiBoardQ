@@ -60,6 +60,7 @@ JosekiBookController::JosekiBookController(const Deps &deps, QObject *parent)
     connect(window, &JosekiWindow::addMoveRequested, this, &JosekiBookController::addMove);
     connect(window, &JosekiWindow::editMoveRequested, this, &JosekiBookController::editMove);
     connect(window, &JosekiWindow::deleteMoveRequested, this, &JosekiBookController::deleteMove);
+    connect(window, &JosekiWindow::undoRequested, this, &JosekiBookController::undoEdit);
     connect(window, &JosekiWindow::moveReorderRequested, this, &JosekiBookController::reorderMove);
     connect(window, &JosekiWindow::sortMovesRequested, this, &JosekiBookController::sortMoves);
 
@@ -289,6 +290,16 @@ bool JosekiBookController::editMove(const QString &targetSfen, const JosekiMove 
 bool JosekiBookController::deleteMove(const QString &targetSfen, const QString &targetMove)
 {
     return JosekiMoveEditService::deleteMove(m_deps.session, m_deps.window, targetSfen, targetMove);
+}
+
+void JosekiBookController::undoEdit()
+{
+    const QString desc = m_deps.session->undoText();
+    if (!m_deps.session->undo()) return;
+    m_deps.window->showTransientStatus(
+        desc.isEmpty()
+            ? trFile(QT_TRANSLATE_NOOP("JosekiFileController", "直前の定跡の変更を元に戻しました"))
+            : trFile(QT_TRANSLATE_NOOP("JosekiFileController", "元に戻しました: %1")).arg(desc));
 }
 
 void JosekiBookController::reorderMove(const QString &targetSfen, const QString &usiMove, int targetIndex)

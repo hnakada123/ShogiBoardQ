@@ -130,6 +130,7 @@ JosekiRegistrationController::BatchResult JosekiRegistrationController::register
 {
     BatchResult result;
     if (!m_deps.analysisModel || !canRegister()) return result;
+    m_deps.book->beginUndoGroup(tr("解析結果の定跡登録"));
     for (int i = 0; i < m_deps.analysisModel->rowCount(); ++i) {
         const KifuAnalysisRow* row = m_deps.analysisModel->row(i);
         if (!row || row->ply < fromPly || row->ply > toPly) continue;
@@ -142,6 +143,7 @@ JosekiRegistrationController::BatchResult JosekiRegistrationController::register
         case JosekiBookSession::EngineRegistration::Invalid: break;
         }
     }
+    m_deps.book->endUndoGroup();
     return result;
 }
 

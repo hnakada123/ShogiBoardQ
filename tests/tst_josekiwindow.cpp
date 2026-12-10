@@ -205,6 +205,7 @@ private slots:
     void testYbbDropMergeAndSaveLossWarning();
     void testSbkDropMergeAndSaveLossWarning();
     void testReadOnlyOnTheFlyBookUiAndDropSwitch();
+    void testUndoButtonRestoresEditAndDelete();
 
 private:
     static QString initialSfen();
@@ -2261,6 +2262,48 @@ void TestJosekiWindow::testFontButtonsKeepWidth()
         QCOMPARE(button->minimumWidth(), button->maximumWidth());
         QVERIFY(button->minimumWidth() >= qMax(36, button->fontMetrics().horizontalAdvance(button->text()) + 16));
     }
+}
+
+void TestJosekiWindow::testUndoButtonRestoresEditAndDelete()
+{
+    const QString path = m_tempDir.filePath(QStringLiteral("undo_window.db"));
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+    JosekiWindow &window = panel.window;
+    QVERIFY(seedWindow(session, window, path));
+    // ファイルを読み込み直して初期状態（Undo 履歴空）から検証する
+    QVERIFY(session.startLoad(path));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
+    window.setCurrentSfen(initialSfen());
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto *undoBtn = window.findChild<QPushButton *>(QStringLiteral("josekiUndo"));
+    QVERIFY(undoBtn != nullptr);
+    QVERIFY(!undoBtn->isEnabled());
+    QCOMPARE(window.m_model->rowCount(), 1);
+    const int originalValue = session.movesAt(initialSfen()).constFirst().value;
+
+    // 編集 → 削除後に「元に戻す」ボタンが有効になり、押すと順番に表と変更状態が復元される
+    JosekiMove edited = session.movesAt(initialSfen()).constFirst();
+    edited.value = 123;
+    QVERIFY(session.updateMove(initialSfen(), edited));
+    QVERIFY(undoBtn->isEnabled());
+    QVERIFY(undoBtn->toolTip().contains(QStringLiteral("定跡手の編集")));
+
+    QVERIFY(session.removeMove(initialSfen(), QStringLiteral("7g7f")));
+    QCOMPARE(window.m_model->rowCount(), 0);
+    QVERIFY(undoBtn->toolTip().contains(QStringLiteral("定跡手の削除")));
+
+    undoBtn->click();
+    QCOMPARE(window.m_model->rowCount(), 1);
+    QCOMPARE(session.movesAt(initialSfen()).constFirst().value, 123);
+    QVERIFY(session.isModified());
+
+    undoBtn->click();
+    QCOMPARE(session.movesAt(initialSfen()).constFirst().value, originalValue);
+    QVERIFY(!session.isModified());
+    QVERIFY(!undoBtn->isEnabled());
 }
 
 #include "tst_josekiwindow.moc"

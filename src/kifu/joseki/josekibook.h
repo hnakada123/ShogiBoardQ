@@ -57,6 +57,16 @@ public:
         QList<PlyEntry> extra;
     };
 
+    /// 単一局面の登録状態（手数違い・並び順・コメント実体を含む Undo 復元用スナップショット）
+    struct PositionSnapshot {
+        QByteArray key;
+        struct Group {
+            int ply = 1;
+            QList<JosekiMove> moves;
+        };
+        QList<Group> groups; ///< 空なら未登録を表す
+    };
+
     /// コーデックから不変条件を保ったまま高速に JosekiBook を構築する公開ビルダー
     class Builder
     {
@@ -128,6 +138,11 @@ public:
     bool moveTo(const QString &sfen, const QString &usiMove, int index);
     /// 局面の定跡手を key の高い順に並べる。並びが変わったら true
     bool sortMoves(const QString &sfen, SortKey key);
+
+    /// sfen の局面の現在登録状態をすべて取得する（未登録なら groups が空）
+    PositionSnapshot takePositionSnapshot(const QString &sfen) const;
+    /// takePositionSnapshot で取得した状態へ復元する（groups が空なら局面を削除）
+    void restorePositionSnapshot(const PositionSnapshot &snapshot);
 
     /// 棋譜で指された手を数える。新しく足したら true
     bool addPlayedMove(const QString &sfen, const QString &usiMove, int count = 1, const QString &comment = QString());

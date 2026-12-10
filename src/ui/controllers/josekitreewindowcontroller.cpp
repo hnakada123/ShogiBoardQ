@@ -109,6 +109,8 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
     connect(m_window, &JosekiTreeWindow::pinToggled, this, &JosekiTreeWindowController::onPinToggled);
     connect(m_window, &JosekiTreeWindow::resetExpansionsRequested,
             this, &JosekiTreeWindowController::onResetExpansionsRequested);
+    connect(m_window, &JosekiTreeWindow::undoRequested,
+            this, &JosekiTreeWindowController::onUndoRequested);
     connect(m_window, &JosekiTreeWindow::breadcrumbPlyRequested,
             this, &JosekiTreeWindowController::onBreadcrumbPlyRequested);
     connect(m_window, &JosekiTreeWindow::navigateFirstRequested,
@@ -158,10 +160,13 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
             this, &JosekiTreeWindowController::onBookContentChanged);
     connect(m_deps.book, &JosekiBookSession::busyChanged,
             this, &JosekiTreeWindowController::onBookContentChanged);
+    connect(m_deps.book, &JosekiBookSession::undoAvailabilityChanged,
+            this, &JosekiTreeWindowController::onUndoAvailabilityChanged);
     if (m_deps.josekiDisplay) {
         connect(m_deps.josekiDisplay, &QAction::toggled,
                 this, &JosekiTreeWindowController::onNavigationOrActivityChanged);
     }
+    onUndoAvailabilityChanged();
 }
 
 JosekiTreeWindowController::~JosekiTreeWindowController() = default;
@@ -244,6 +249,16 @@ void JosekiTreeWindowController::onPinToggled(bool pinned)
 void JosekiTreeWindowController::onResetExpansionsRequested()
 {
     m_builder->resetExpansions();
+}
+
+void JosekiTreeWindowController::onUndoRequested()
+{
+    if (m_deps.book->canUndo()) m_deps.book->undo();
+}
+
+void JosekiTreeWindowController::onUndoAvailabilityChanged()
+{
+    if (m_window) m_window->setUndoState(m_deps.book->canUndo(), m_deps.book->undoText());
 }
 
 void JosekiTreeWindowController::onBreadcrumbPlyRequested(int ply)
