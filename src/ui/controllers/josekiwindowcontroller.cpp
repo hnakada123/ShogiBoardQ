@@ -90,6 +90,11 @@ bool JosekiWindowController::confirmClose()
     return m_bookController->confirmClose();
 }
 
+void JosekiWindowController::releaseDock()
+{
+    m_bookController->releaseDock();
+}
+
 void JosekiWindowController::onDockVisibilityChanged(bool visible)
 {
     m_dockShown = visible;

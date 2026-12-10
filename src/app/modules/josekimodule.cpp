@@ -68,3 +68,8 @@ bool JosekiModule::confirmClose()
 {
     return !m_windowController || m_windowController->confirmClose();
 }
+
+void JosekiModule::shutdown()
+{
+    if (m_windowController) m_windowController->releaseDock();
+}

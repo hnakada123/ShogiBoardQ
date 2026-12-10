@@ -172,6 +172,7 @@ private slots:
     void testConfirmClose();
     void testConfirmCloseSavesNewFile();
     void testDockCloseDiscardRevertsBook();
+    void testDockCloseAfterQuitConfirmed();
     void testAutoLoadOffKeepsLastFile();
     void testConfirmCloseWhileSaving();
     void testMoveValidation_data();
@@ -963,6 +964,42 @@ void TestJosekiWindow::testDockCloseDiscardRevertsBook()
     QVERIFY(m_messageSeen);
     QVERIFY(!window.m_session->isModified());
     QVERIFY(window.m_session->movesAt(key).isEmpty());
+}
+
+/// アプリの終了で未保存の定跡を確かめた後は、切り離したドックが閉じられても確かめ直さない。
+/// Qt は終了のときにすべてのウィンドウを閉じ、断られると終了をやめるので、2度目の確認を出すと
+/// 「破棄」を選んだ後にもう一度聞き、取りやめれば主画面だけ閉じたままアプリが残る
+void TestJosekiWindow::testDockCloseAfterQuitConfirmed()
+{
+    JosekiBookSession session;
+    JosekiPanel panel(&session);
+    JosekiWindow &window = panel.window;
+    QDockWidget dock(QStringLiteral("定跡"));
+    panel.controller.attachDock(&dock);
+    const QString path = m_tempDir.filePath(QStringLiteral("quit.db"));
+    QVERIFY(seedWindow(session, window, path));
+    QVERIFY(session.updateMove(initialSfen(), {QStringLiteral("7g7f"), QStringLiteral("none"), 99, 32, 1, {}}));
+    dock.setFloating(true);
+    dock.show();
+
+    // 主画面を閉じるときの確認で「破棄」を選び、アプリを終える
+    m_responseRole = QMessageBox::DestructiveRole;
+    m_messageSeen = false;
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    QVERIFY(panel.controller.confirmClose());
+    QVERIFY(m_messageSeen);
+    panel.controller.releaseDock();
+
+    // 終了でドックが閉じられても聞き直さない（出れば応えて、出たことを記録する）
+    m_messageSeen = false;
+    QTimer::singleShot(0, this, &TestJosekiWindow::respondToMessageBox);
+    QVERIFY(dock.close());
+    QVERIFY(!m_messageSeen);
+    // 定跡はそのまま（保存も、保存した内容への巻き戻しもしない）
+    QVERIFY(window.m_session->isModified());
+    const auto disk = JosekiBookFile::load(path);
+    QVERIFY(disk.success);
+    QCOMPARE(disk.book.movesAt(SfenUtils::normalizeSfenKey(initialSfen())).first().value, 10);
 }
 
 /// 「自動読込」をオフにして起動しても、前回のファイルの記録は消えない（後でオンにすれば次の起動で読み込む）

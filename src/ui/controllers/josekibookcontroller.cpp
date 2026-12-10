@@ -431,6 +431,12 @@ void JosekiBookController::attachDock(QDockWidget *dock)
     onModifiedChanged(m_deps.session->isModified());
 }
 
+void JosekiBookController::releaseDock()
+{
+    if (m_dock) m_dock->removeEventFilter(this);
+    m_dock = nullptr;
+}
+
 bool JosekiBookController::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_dock && event->type() == QEvent::Close) {

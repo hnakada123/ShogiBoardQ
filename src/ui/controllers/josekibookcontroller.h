@@ -49,6 +49,9 @@ public:
     [[nodiscard]] bool confirmClose();
     /// 定跡ウィンドウを入れたドックを登録する（閉じるときの確認と、題名の未保存の印）
     void attachDock(QDockWidget *dock);
+    /// アプリを終えるときに呼ぶ。終了の確認（confirmClose）を済ませた後に、切り離したドックが
+    /// 閉じられても確かめ直さない（Qt は終了のときにすべてのウィンドウを閉じ、断られると終了をやめる）
+    void releaseDock();
 
 protected:
     /// ドックを閉じるときに未保存の変更を確かめる

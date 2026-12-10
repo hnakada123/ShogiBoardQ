@@ -98,6 +98,8 @@ public:
 
     /// 定跡の未保存の変更を確かめる（アプリを閉じるとき）。続けてよければ true
     [[nodiscard]] bool confirmClose();
+    /// アプリを終えるときに呼ぶ。終了の確認を済ませた後は、ドックが閉じられても確かめ直さない
+    void releaseDock();
 
 private slots:
     /**

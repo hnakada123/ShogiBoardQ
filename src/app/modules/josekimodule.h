@@ -55,6 +55,8 @@ public:
 
     /// 未保存の定跡について閉じてよいか確認する
     [[nodiscard]] bool confirmClose();
+    /// アプリを終えるときに呼ぶ（終了の確認の後で、定跡のドックが閉じられても確かめ直さない）
+    void shutdown();
 
     JosekiBookSession* book() const { return m_book.get(); }
     JosekiWindowController* windowController() const { return m_windowController.get(); }

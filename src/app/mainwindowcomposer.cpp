@@ -268,6 +268,9 @@ void MainWindowComposer::shutdown()
     m_shutdownDone = true;
     if (m_shell) m_shell->saveState(m_window);
     if (m_match) m_match->shutdown();
+    // 終了の確認は済んだ（自動化からの終了では確認しない）。この後 Qt が切り離したドックを閉じるときに、
+    // 定跡の未保存の確認をもう一度出して終了を止めないようにする
+    if (m_joseki) m_joseki->shutdown();
 }
 
 bool MainWindowComposer::confirmClose()
