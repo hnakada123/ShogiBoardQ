@@ -677,8 +677,15 @@ private slots:
         QTRY_VERIFY(boardFits());
         const int initialWidth = window->width();
         const int initialHeight = window->height();
+        auto* thinkingDock = window->findChild<QDockWidget*>("ThinkingDock");
+        auto* recordDock = window->findChild<QDockWidget*>("RecordPaneDock");
+        QVERIFY(thinkingDock && recordDock);
+        const int thinkingHeightBefore = thinkingDock->height();
         window->resize(initialWidth + 200, initialHeight + 100);
         QTRY_COMPARE(window->size(), QSize(initialWidth + 200, initialHeight + 100));
+        QTRY_COMPARE(thinkingDock->height(), thinkingHeightBefore + 100);
+        QCOMPARE(window->centralWidget()->height(), board()->sizeHint().height());
+        QCOMPARE(recordDock->height(), board()->sizeHint().height());
         QVERIFY(boardFits());
         QVERIFY(timeFits());
         snapshot("window-resized-wider");

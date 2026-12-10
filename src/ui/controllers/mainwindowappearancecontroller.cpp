@@ -33,7 +33,10 @@ MainWindowAppearanceController::MainWindowAppearanceController(const Deps& deps,
 void MainWindowAppearanceController::setupCentralWidgetContainer(QWidget* centralWidget)
 {
     m_central = centralWidget;
-    m_central->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
+    // 横幅は通常リサイズ可能にしつつ、縦方向は盤の高さ以上に広げない。
+    // これによりウィンドウを縦に伸ばしたとき、盤の上下に余白を作らず下段ドック（思考欄など）だけが伸びる。
+    // 上下ドックがすべて空のときは QDockAreaLayout が自動的に中央領域を広げて盤を中央配置する。
+    m_central->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
     m_centralLayout = new QVBoxLayout(centralWidget);
     m_centralLayout->setContentsMargins(0, 0, 0, 0);
     m_centralLayout->setSpacing(0);

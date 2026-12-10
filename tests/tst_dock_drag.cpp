@@ -77,7 +77,60 @@ private slots:
         s.window.resize(wide, 900);
         QTRY_COMPARE(s.window.width(), wide);
         QVERIFY(s.window.centralWidget()->width() >= s.view->sizeHint().width());
-        QVERIFY(s.window.centralWidget()->height() >= s.view->sizeHint().height());
+        QCOMPARE(s.window.centralWidget()->height(), s.view->sizeHint().height());
+    }
+
+    /// ウィンドウの高さを伸ばしても盤の上下に余白ができず、下段の思考ドックだけが伸びる
+    void verticalResizeExpandsBottomDockWithoutBoardMargins()
+    {
+        Setup s;
+        s.window.resize(1100, 760);
+        s.window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&s.window));
+        QCoreApplication::processEvents();
+
+        const int boardHeight = s.view->sizeHint().height();
+        QCOMPARE(s.window.centralWidget()->height(), boardHeight);
+        QCOMPARE(s.view->geometry().top(), 0);
+        QCOMPARE(s.record->height(), boardHeight);
+        const int thinkingHeightBefore = s.thinking->height();
+
+        // ウィンドウ下部を下に広げる → 盤の高さと棋譜ドックの高さは変わらず、思考ドックだけが伸びる
+        constexpr int kDelta = 260;
+        s.window.resize(s.window.width(), s.window.height() + kDelta);
+        QTRY_COMPARE(s.thinking->height(), thinkingHeightBefore + kDelta);
+        QCOMPARE(s.window.centralWidget()->height(), boardHeight);
+        QCOMPARE(s.view->geometry().top(), 0);
+        QCOMPARE(s.view->geometry().bottom() + 1, boardHeight);
+        QCOMPARE(s.record->height(), boardHeight);
+
+        // ウィンドウを元に戻す → 盤の高さは維持され、思考ドックだけが縮む
+        s.window.resize(s.window.width(), s.window.height() - kDelta);
+        QTRY_COMPARE(s.thinking->height(), thinkingHeightBefore);
+        QCOMPARE(s.window.centralWidget()->height(), boardHeight);
+        QCOMPARE(s.record->height(), boardHeight);
+
+        // 盤を拡大・縮小しても中央の高さは新しい盤の高さに一致し、上下に余白を残さない
+        s.appearance->onActionEnlargeBoardTriggered();
+        QCoreApplication::processEvents();
+        QTRY_COMPARE(s.window.centralWidget()->height(), s.view->sizeHint().height());
+        QCOMPARE(s.record->height(), s.view->sizeHint().height());
+
+        s.appearance->onActionShrinkBoardTriggered();
+        QCoreApplication::processEvents();
+        QTRY_COMPARE(s.window.centralWidget()->height(), boardHeight);
+        QCOMPARE(s.record->height(), boardHeight);
+
+        // 下段ドックを浮動化して再び下段へ戻しても、盤の上下に余白が残らない
+        s.thinking->setFloating(true);
+        QCoreApplication::processEvents();
+        QVERIFY(s.window.centralWidget()->height() >= boardHeight);
+
+        s.thinking->setFloating(false);
+        s.window.addDockWidget(Qt::BottomDockWidgetArea, s.thinking);
+        QCoreApplication::processEvents();
+        QTRY_COMPARE(s.window.centralWidget()->height(), boardHeight);
+        QCOMPARE(s.record->height(), boardHeight);
     }
 
     /// 浮動化したドックを右・下エリアへ再ドッキングしても最小サイズと配置が壊れない
