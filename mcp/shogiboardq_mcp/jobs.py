@@ -22,7 +22,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
-from .cli_backend import NEW_PROCESS_GROUP, cli_env, kill_process_group, require_cli
+from ._subprocess import NEW_PROCESS_GROUP, force_kill_process
+from .cli_backend import cli_env, require_cli
+from .environment import environment
 from .errors import ToolError
 
 log = logging.getLogger(__name__)
@@ -35,6 +37,14 @@ STOP_GRACE_SECONDS = 6.0
 KILL_GRACE_SECONDS = 3.0
 MAX_EVENT_LINE_BYTES = 8 * 1024 * 1024
 MAX_STDERR_LINE_CHARS = 4096
+
+
+def _event_line_limit() -> int:
+    try:
+        limit = int(environment().get("max_message_bytes") or 0)
+    except ToolError:
+        return MAX_EVENT_LINE_BYTES
+    return limit if limit > 0 else MAX_EVENT_LINE_BYTES
 
 
 @dataclass
@@ -105,7 +115,7 @@ class JobManager:
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
-                limit=MAX_EVENT_LINE_BYTES,
+                limit=_event_line_limit(),
                 env=cli_env(),
                 **NEW_PROCESS_GROUP,
             )
@@ -181,13 +191,7 @@ class JobManager:
         except Exception as exc:
             job.error = str(exc)
             job.state = "failed"
-            kill_process_group(proc)
-            if proc.returncode is None:
-                try:
-                    proc.kill()
-                except ProcessLookupError:
-                    pass
-                await proc.wait()
+            await force_kill_process(proc)
         finally:
             await stderr_task
             if job.state in ("running", "stopping"):
@@ -317,12 +321,7 @@ class JobManager:
             except asyncio.TimeoutError:
                 proc = job.process
                 if proc is not None and proc.returncode is None:
-                    # Kill the process group before reaping the leader to avoid PID-reuse races.
-                    kill_process_group(proc)
-                    try:
-                        proc.kill()
-                    except ProcessLookupError:
-                        pass
+                    await force_kill_process(proc)
                 await job.task
         return job
 

@@ -5,31 +5,27 @@
 /// @brief 詰み局面からの逆算・盤面編集・余詰リペア・多層ビームサーチによる長手数詰将棋自動生成器
 
 #include "asynctaskrunner.h"
-#include "boundedcache.h"
 #include "mateoracle.h"
 #include "threadtypes.h"
 #include "tsumecertificationpipeline.h"
 #include "tsumefirstmovecheck.h"
-#include "tsumeimmunefilter.h"
 #include "tsumelocalsolver.h"
-#include "tsumematecache.h"
 #include "tsumeretrogradebeam.h"
+#include "tsumeretrogradecheckpointmanager.h"
+#include "tsumeretrogradequerycache.h"
 #include "tsumeretrogradescreener.h"
 #include "tsumeretrogradesettings.h"
 #include "tsumeshogiverifier.h"
 
 #include <QElapsedTimer>
-#include <QFutureWatcher>
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
 
-#include <cstdint>
 #include <memory>
 #include <optional>
-#include <string>
 #include <variant>
 
 class TsumeMateEngineClient;
@@ -40,6 +36,8 @@ class TsumeMateEngineClient;
  * 内部状態は std::variant<StateIdle, StateIngesting, StateEvaluating, StateFirstMoveChecking, StateCertifying>
  * として単一正本化し、ローカル事前選別・事前余詰検査・初手余詰初期化などの重い探索計算は
  * AsyncTaskRunner 経由でワーカースレッドへ逃がしてメインスレッドの応答性を保つ。
+ * 2 層キャッシュ・免疫フィルタは TsumeRetrogradeQueryCache、チェックポイント永続化は
+ * TsumeRetrogradeCheckpointManager へ委譲する。
  */
 class TsumeRetrogradeGenerator : public QObject
 {
@@ -86,8 +84,7 @@ private slots:
     void onOracleError(const QString& message, bool duringStartup);
     void onStepTimer();
     void onProgressTimer();
-    void onCheckpointTimer();
-    void onAsyncCheckpointFinished();
+    void onPeriodicCheckpointRequested();
     void onLocalTaskFinished();
 
 private:
@@ -148,9 +145,7 @@ private:
         PreCookTaskResult,
         FirstMoveInitResult>;
 
-    bool loadCheckpointFile(const QString& path, QString* errorMessage);
     void saveCheckpointAsync();
-    void waitForAsyncCheckpoint();
     bool ingestInputs(StateIngesting& ingest);
     bool canSaveCheckpoint() const;
     void restartEngineForRecovery();
@@ -173,9 +168,9 @@ private:
     void finishCertifier();
     void askEngine(const QString& sfen, int limitMs, bool strictInfinite, int maxPlies = 0);
     void handleQueryUnknownOrTimeout(bool dueToTimeout);
+    bool stopRunInternal();
     void finishRun(bool stopped);
     void failRun(const QString& message);
-    void insertFastCache(const std::string& key, const MateAnswer& answer);
     const MateAnswer* cachedAnswer(const QString& sfen) const;
     qint64 elapsedMs() const;
     TsumeRetrogradeBeam::Config beamConfig() const;
@@ -185,29 +180,20 @@ private:
     bool m_running = false;
     bool m_stopping = false;
     RunState m_state = StateIdle{};
-    std::uint64_t m_generation = 0;
 
     /// チェックポイント復元直後、インジェスト完了まで保留する厳密証明パイプライン
-    std::unique_ptr<TsumeCertificationPipeline> m_resumedCertifier;
-    bool m_resumedCertifierAllowTrim = true;
+    TsumeRetrogradeCheckpointManager::RestoredCertifier m_resumedCertifier;
 
     TsumeMateEngineClient* m_engine = nullptr; ///< QObject parent 所有
     QTimer m_stepTimer;
     QTimer m_progressTimer;
-    QTimer m_checkpointTimer;
     QElapsedTimer m_sessionTimer;
-    QFutureWatcher<bool> m_checkpointWatcher;
-    QString m_asyncCheckpointPath;
-    std::uint64_t m_asyncCheckpointGen = 0;
+    TsumeRetrogradeCheckpointManager m_checkpoints;
 
     TsumeRetrogradeBeam m_beam;
     std::shared_ptr<TsumeLocalSolver> m_localSolver;
     AsyncTaskRunner<LocalTaskResult> m_localRunner;
-
-    BoundedCache<std::string, MateAnswer, CacheEvictionPolicy::Lru> m_fastCache;
-    TsumeMateCache m_strictCache;
-    TsumeImmuneFilter::EpitopeLibrary m_immuneLib;
-    int m_immuneSkipped = 0;
+    TsumeRetrogradeQueryCache m_queryCache;
 };
 
 Q_DECLARE_METATYPE(TsumeRetrogradeGenerator::Progress)

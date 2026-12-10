@@ -168,7 +168,7 @@ void MainWindowComposer::finishModuleSetup()
     sDeps.branchTree = m_record->branchTreeView();
     sDeps.considerationTab = m_analysis->considerationTab();
     sDeps.josekiWindow = m_joseki->windowController()->josekiWindow();
-    sDeps.recordSession = m_match->recordSession();
+    sDeps.matchCommands = m_match->commands();
     sDeps.localGameUi = m_match->localGameUi();
     sDeps.positionEdit = m_board->positionEdit();
     sDeps.kifuFileController = m_record->kifuFileController();

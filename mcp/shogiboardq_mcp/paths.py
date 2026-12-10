@@ -88,13 +88,14 @@ def _unc_allowed(path: Path, roots: list[Path], windows: bool | None = None) -> 
 
 
 def _check_allowed(path: Path) -> Path:
+    roots = allowed_dirs()
     # Path.resolve() opens the path. On Windows a network path would connect to that server and send the user's
     # credentials before the checks below run, so it is compared first.
-    if not _unc_allowed(path, allowed_dirs()):
+    if not _unc_allowed(path, roots):
         raise ToolError("not_allowed", f"{path} is a network path outside the allowed directories.")
     resolved = path.resolve()
     inside = False
-    for root in allowed_dirs():
+    for root in roots:
         try:
             parts = resolved.relative_to(root).parts
         except ValueError:
@@ -108,10 +109,10 @@ def _check_allowed(path: Path) -> Path:
             f"{path} is a hidden file or inside a hidden directory (a name starting with '.'). "
             "Add the directory itself to SHOGIBOARDQ_ALLOWED_DIRS to use it.",
         )
-    roots = os.pathsep.join(str(r) for r in allowed_dirs())
+    roots_text = os.pathsep.join(str(r) for r in roots)
     raise ToolError(
         "not_allowed",
-        f"{path} is outside the allowed directories ({roots}). "
+        f"{path} is outside the allowed directories ({roots_text}). "
         "Set SHOGIBOARDQ_ALLOWED_DIRS to widen the policy.",
     )
 

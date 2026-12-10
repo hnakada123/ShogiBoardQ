@@ -10,7 +10,6 @@
 #include "gameinfokeys.h"
 #include "logcategories.h"
 #include "matchending.h"
-#include "matchengineseat.h"
 #include "matchrecordsink.h"
 #include "p2pdisplayname.h"
 #include "p2pknownpeers.h"
@@ -35,9 +34,14 @@ using P2p::turnOf;
 P2pGameCoordinator::P2pGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
-    , m_engines(deps.engines)
+    , m_engine(deps.engines, this)
     , m_clockMonitor(new P2pClockMonitor(this))
 {
+    connect(&m_engine, &NetworkEnginePlayer::initialized, this, &P2pGameCoordinator::onEngineInitialized);
+    connect(&m_engine, &NetworkEnginePlayer::errorOccurred, this, &P2pGameCoordinator::onEngineError);
+    connect(&m_engine, &NetworkEnginePlayer::moveReady, this, &P2pGameCoordinator::onEngineMoveReady);
+    connect(&m_engine, &NetworkEnginePlayer::resigned, this, &P2pGameCoordinator::onEngineResigned);
+    connect(&m_engine, &NetworkEnginePlayer::declaredWin, this, &P2pGameCoordinator::onEngineDeclaredWin);
     connect(m_clockMonitor, &P2pClockMonitor::deadlineReached, this, &P2pGameCoordinator::onDeadline);
     connect(m_clockMonitor, &P2pClockMonitor::clockDiscontinuityDetected,
             this, &P2pGameCoordinator::onClockDiscontinuity);
@@ -88,7 +92,7 @@ bool P2pGameCoordinator::startNegotiation(const NegotiationRequest& request)
     if (isBusy() || !m_transport || !m_playerKey || !m_playerKey->isValid() || request.connection == 0) return false;
     // エンジンで指すなら、エンジンの枠と、登録エンジンの場所が要る
     const PlayerSetup& player = request.mine.player;
-    if (player.isEngine() && (!m_engines || player.enginePath.isEmpty())) return false;
+    if (player.isEngine() && (!m_engine.hasEngineSlots() || player.enginePath.isEmpty())) return false;
     resetMatch();
     P2p::NegotiationConfig config;
     config.role = request.role;
@@ -132,25 +136,13 @@ void P2pGameCoordinator::launchEngine()
     // だけの相手に、エンジンを起動させない（監査 2026-11-21 S9）
     if (!m_player.isEngine() || m_engineLaunched || !m_negotiation || !m_negotiation->opponent()) return;
     m_engineLaunched = true;
-    m_engineRequestedPly = -1;
-    if (!m_engineSeat) {
-        m_engineSeat = new MatchEngineSeat(m_engines, this);
-        connect(m_engineSeat, &MatchEngineSeat::initialized, this, &P2pGameCoordinator::onEngineInitialized);
-        connect(m_engineSeat, &MatchEngineSeat::errorOccurred, this, &P2pGameCoordinator::onEngineError);
-        connect(m_engineSeat, &MatchEngineSeat::moveReady, this, &P2pGameCoordinator::onEngineMoveReady);
-        connect(m_engineSeat, &MatchEngineSeat::resigned, this, &P2pGameCoordinator::onEngineResigned);
-        connect(m_engineSeat, &MatchEngineSeat::declaredWin, this, &P2pGameCoordinator::onEngineDeclaredWin);
-    }
-    m_engineTimeSource.setSnapshot([this](Turn side, bool pondering) { return engineTimingSnapshot(side, pondering); });
-    MatchEngineSeat::Params params;
-    params.slot = 1;
-    params.enginePath = m_player.enginePath;
-    params.engineName = BuiltinEngines::displayName(m_player.engineName);
-    params.profileName = m_player.engineName;
-    params.role = QStringLiteral("P2P");
-    params.timeSource = &m_engineTimeSource;
+    NetworkEnginePlayer::LaunchConfig config;
+    config.enginePath = m_player.enginePath;
+    config.engineName = m_player.engineName;
+    config.role = QStringLiteral("P2P");
+    config.timingSnapshot = [this](Turn side, bool pondering) { return engineTimingSnapshot(side, pondering); };
     emit engineStarting();
-    m_engineSeat->start(params);
+    m_engine.start(config);
 }
 
 MatchSearchTiming P2pGameCoordinator::engineTimingSnapshot(Turn side, bool pondering) const
@@ -250,7 +242,7 @@ void P2pGameCoordinator::startMatch()
     m_match = std::make_unique<P2p::Match>(setup, n.takeSessionKey(), m_playerKey, [this]() { return now(); }, persist);
     m_negotiation.reset();
     m_phase = Phase::Playing;
-    m_engineRequestedPly = -1;
+    m_engine.resetMoveTracking();
     if (m_transport) m_transport->setGamePeer(m_opponentPeerId);
 
     // 相手の開始署名を確かめたので、プレイヤーID を既知の相手として数える
@@ -601,7 +593,7 @@ void P2pGameCoordinator::resign()
 {
     if (!m_match || !m_match->resign()) return;
     // エンジンに指させている対局で人が投了したら、考えているエンジンの指し手はもう受けない（投了を送った後に指さない）
-    if (m_engineSeat) m_engineSeat->cancelThinking();
+    m_engine.cancelThinking();
     flushMatch();
 }
 
@@ -687,39 +679,32 @@ std::optional<P2p::PlayerKind> P2pGameCoordinator::opponentKind() const
 
 bool P2pGameCoordinator::isEngineStarting() const
 {
-    return m_phase == Phase::Negotiating && m_player.isEngine() && !(m_engineSeat && m_engineSeat->isReady());
+    return m_phase == Phase::Negotiating && m_player.isEngine() && !m_engine.isReady();
 }
 
 void P2pGameCoordinator::releaseEngine()
 {
-    if (m_engineSeat) m_engineSeat->release();
-    m_engineRequestedPly = -1;
+    m_engine.release();
 }
 
 void P2pGameCoordinator::finishEngine(const P2p::FinalResult* result)
 {
-    if (m_engineSeat) {
-        const MatchGameEndInfo info =
-            result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
-        m_engineSeat->finishMatch(info, turnOf(!m_match || m_match->iAmBlack()), /*releaseSeat=*/true);
-    }
-    m_engineRequestedPly = -1;
+    const MatchGameEndInfo info =
+        result ? P2p::GameRules::endInfo(*result) : MatchGameEndInfo{MatchCause::BreakOff, Turn::Black};
+    m_engine.finishMatch(info, turnOf(!m_match || m_match->iAmBlack()), /*releaseSeat=*/true);
 }
 
 void P2pGameCoordinator::requestEngineMove()
 {
-    if (!m_player.isEngine() || !m_engineSeat || !m_engineSeat->isReady() || !isMyMoveExpected()) return;
-    const qint64 ply = static_cast<qint64>(m_match->lastState().ply);
-    if (ply == m_engineRequestedPly) return;
+    if (!m_player.isEngine() || !m_engine.isReady() || !isMyMoveExpected()) return;
     const std::optional<UsiPosition> position = m_driver.usiPosition();
     if (!position || position->isEmpty()) return;
-    m_engineRequestedPly = ply;
-    m_engineSeat->requestMove(*position);
+    m_engine.requestMoveForPly(static_cast<qint64>(m_match->lastState().ply), *position);
 }
 
 void P2pGameCoordinator::forceImmediateMove()
 {
-    if (m_player.isEngine() && m_engineSeat && isMyMoveExpected()) m_engineSeat->moveNow();
+    if (m_player.isEngine() && isMyMoveExpected()) m_engine.moveNow();
 }
 
 void P2pGameCoordinator::onEngineInitialized()

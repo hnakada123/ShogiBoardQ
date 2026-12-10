@@ -4,7 +4,7 @@
 /// @file josekibookregistry.h
 /// @brief 定跡フォーマットの抽象コーデックインターフェースと形式レジストリ
 
-#include "josekibook.h"
+#include "josekibookfile.h"
 #include "josekitypes.h"
 #include "threadtypes.h"
 

@@ -13,7 +13,6 @@ class P2pConnectionPanel;
 class P2pGameCoordinator;
 class P2pGamePanel;
 class P2pHistoryPanel;
-class P2pFriendPresence;
 class P2pInvitePanel;
 class P2pPeersPanel;
 class P2pSettingsPanel;
@@ -55,8 +54,12 @@ public:
 
     /// 対局中のタブを出す
     void showGameTab();
-    /// 友だちの在席（非所有）。「友だちに在席を知らせる」の設定を渡し、「相手」タブに在席を出す
-    void setFriendPresence(P2pFriendPresence* presence);
+    /// 「対局記録」パネル（P2pRecordsController が接続する）
+    P2pHistoryPanel* historyPanel() const { return m_history; }
+    /// 「相手」パネル（P2pRecordsController が接続する）
+    P2pPeersPanel* peersPanel() const { return m_peers; }
+    /// 「友だちに在席を知らせる」のチェックを、保存した設定に合わせる（知らせは出さない）
+    void setSharingPresence(bool sharing);
     /// 表示名が使えるか確かめる（使えなければ「招待」タブを出して知らせ、false）
     bool confirmDisplayName();
 
@@ -98,6 +101,10 @@ signals:
     void offerDrawRequested();
     void offerAbortRequested();
     void leaveGameRequested();
+    /// 「対局したことのない相手の表示名を出さない」設定が変わった
+    void hideUnknownNamesChanged(bool hide);
+    /// 対局記録と相手の表の再読み込みを要求する
+    void recordsReloadRequested();
 
 public slots:
     /// 接続・招待・対局の状態を出し直す（通信プロセスの知らせのたびに呼ばれるので、記録の表は作り直さない）
@@ -112,8 +119,6 @@ private slots:
     void showConnectionTab();
     /// 招待・友だちへの申し込みでつながらなかった（招待の欄の下か、知らせの箱に出す）
     void onConnectAttemptFailed(const P2pLobbyService::ConnectFailure& failure);
-    /// 「相手」タブの「友だちに在席を知らせる」を切り替えた（プレイヤーごとに保存し、在席の部品に伝える）
-    void onSharingToggled(bool sharing);
     void onCopyPlayerId();
     void saveSettings();
     void onTabChanged(int index);
@@ -148,7 +153,6 @@ private:
     // 記録・相手
     P2pHistoryPanel* m_history = nullptr;
     P2pPeersPanel* m_peers = nullptr;
-    QPointer<P2pFriendPresence> m_presence;      ///< 非所有
     QTimer* m_gameTimer = nullptr;               ///< 対局・交渉中の表示更新タイマー（表示中かつ対局系稼働中のみ稼働）
 };
 

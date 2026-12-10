@@ -250,6 +250,8 @@ set(SRC_COMMON
     src/common/executabledirectory.h
     src/common/logcategories.cpp
     src/common/logcategories.h
+    src/common/privatefileio.cpp
+    src/common/privatefileio.h
     src/common/recentfilelist.h
     src/common/systemspec.cpp
     src/common/systemspec.h
@@ -418,6 +420,8 @@ set(SRC_KIFU
     src/kifu/joseki/enginebookencoding.h
     src/kifu/joseki/josekibook.cpp
     src/kifu/joseki/josekibook.h
+    src/kifu/joseki/josekibookfile.cpp
+    src/kifu/joseki/josekibookfile.h
     src/kifu/joseki/josekibookio.cpp
     src/kifu/joseki/josekibookio.h
     src/kifu/joseki/josekibookregistry.cpp
@@ -426,6 +430,8 @@ set(SRC_KIFU
     src/kifu/joseki/josekibooksession.h
     src/kifu/joseki/josekibooksource.cpp
     src/kifu/joseki/josekibooksource.h
+    src/kifu/joseki/josekibookview.cpp
+    src/kifu/joseki/josekibookview.h
     src/kifu/joseki/josekiimport.cpp
     src/kifu/joseki/josekiimport.h
     src/kifu/joseki/josekilines.cpp
@@ -686,12 +692,16 @@ set(SRC_TSUME_GEN
     src/tsume/gen/tsumeretrogradebeamserializer.h
     src/tsume/gen/tsumeretrogradecheckpoint.cpp
     src/tsume/gen/tsumeretrogradecheckpoint.h
+    src/tsume/gen/tsumeretrogradecheckpointmanager.cpp
+    src/tsume/gen/tsumeretrogradecheckpointmanager.h
     src/tsume/gen/tsumeretrogradegenerator.cpp
     src/tsume/gen/tsumeretrogradegenerator.h
     src/tsume/gen/tsumeretrogradeops.cpp
     src/tsume/gen/tsumeretrogradeops.h
     src/tsume/gen/tsumeretrogradeportfolio.cpp
     src/tsume/gen/tsumeretrogradeportfolio.h
+    src/tsume/gen/tsumeretrogradequerycache.cpp
+    src/tsume/gen/tsumeretrogradequerycache.h
     src/tsume/gen/tsumeretrogradescreener.cpp
     src/tsume/gen/tsumeretrogradescreener.h
     src/tsume/gen/tsumeretrogradesettings.h
@@ -753,6 +763,8 @@ set(SRC_NETWORK
     src/network/csaverdictwait.h
     src/network/linesockettransport.cpp
     src/network/linesockettransport.h
+    src/network/networkengineplayer.cpp
+    src/network/networkengineplayer.h
 )
 
 set(SRC_STYLE
@@ -1149,15 +1161,29 @@ set(SRC_UI
     src/ui/controllers/kifunavigationcontroller.h
     src/ui/controllers/languagecontroller.cpp
     src/ui/controllers/languagecontroller.h
+    src/ui/controllers/localgameuicontroller.cpp
+    src/ui/controllers/localgameuicontroller.h
+    src/ui/controllers/mainwindowactions.cpp
+    src/ui/controllers/mainwindowactions.h
     src/ui/controllers/mainwindowappearancecontroller.cpp
     src/ui/controllers/mainwindowappearancecontroller.h
+    src/ui/controllers/matchcommandcontroller.cpp
+    src/ui/controllers/matchcommandcontroller.h
+    src/ui/controllers/matchrecordsession.cpp
+    src/ui/controllers/matchrecordsession.h
     src/ui/controllers/menuwindowcontroller.cpp
     src/ui/controllers/menuwindowcontroller.h
     src/ui/controllers/pendingdocumenteditors.h
     src/ui/controllers/pvboardcontroller.cpp
     src/ui/controllers/pvboardcontroller.h
+    src/ui/controllers/sessionresetcoordinator.cpp
+    src/ui/controllers/sessionresetcoordinator.h
     src/ui/controllers/settingsresetcontroller.cpp
     src/ui/controllers/settingsresetcontroller.h
+    src/ui/controllers/tsumesearchuicontroller.cpp
+    src/ui/controllers/tsumesearchuicontroller.h
+    src/ui/controllers/usicommandcontroller.cpp
+    src/ui/controllers/usicommandcontroller.h
     src/ui/docks/docklayoutmanager.cpp
     src/ui/docks/docklayoutmanager.h
     src/ui/docks/dockregistry.cpp
@@ -1225,24 +1251,16 @@ set(SRC_AUTOMATION
     src/automation/automationwidgetadapters.h
     src/automation/automationwidgets.cpp
     src/automation/automationwidgets.h
-    src/automation/privatefileio.cpp
-    src/automation/privatefileio.h
 )
 
 set(SRC_APP
     src/app/applicationlogging.cpp
     src/app/applicationlogging.h
-    src/app/localgameuicontroller.cpp
-    src/app/localgameuicontroller.h
     src/app/mainwindow.cpp
     src/app/mainwindow.h
-    src/app/mainwindowactions.cpp
-    src/app/mainwindowactions.h
     src/app/mainwindowcomposer.cpp
     src/app/mainwindowcomposer.h
     src/app/mainwindowcomposer_automation.cpp
-    src/app/matchrecordsession.cpp
-    src/app/matchrecordsession.h
     src/app/modules/analysismodule.cpp
     src/app/modules/analysismodule.h
     src/app/modules/boardmodule.cpp
@@ -1255,8 +1273,6 @@ set(SRC_APP
     src/app/modules/recordmodule.h
     src/app/modules/shellmodule.cpp
     src/app/modules/shellmodule.h
-    src/app/sessionresetcoordinator.cpp
-    src/app/sessionresetcoordinator.h
 )
 
 set(SRC_CLI
@@ -1478,6 +1494,8 @@ if(ENABLE_P2P_PLAY)
         src/ui/controllers/p2pgameuicontroller.h
         src/ui/controllers/p2poffercontroller.cpp
         src/ui/controllers/p2poffercontroller.h
+        src/ui/controllers/p2precordscontroller.cpp
+        src/ui/controllers/p2precordscontroller.h
     )
 endif()
 
@@ -1700,7 +1718,7 @@ endif()
 foreach(_sbq_p2p_target IN ITEMS sbq_network sbq_gui shogiboardq-cli)
     set(_sbq_autogen_dir ${CMAKE_CURRENT_BINARY_DIR}/${_sbq_p2p_target}_autogen)
     if(EXISTS ${_sbq_autogen_dir}/mocs_compilation.cpp)
-        file(STRINGS ${_sbq_autogen_dir}/mocs_compilation.cpp _sbq_p2p_mocs REGEX "moc_p2p|moc_matchverificationservice")
+        file(STRINGS ${_sbq_autogen_dir}/mocs_compilation.cpp _sbq_p2p_mocs REGEX "moc_p2p")
         if((ENABLE_P2P_PLAY AND NOT _sbq_p2p_mocs) OR (NOT ENABLE_P2P_PLAY AND _sbq_p2p_mocs))
             file(REMOVE ${_sbq_autogen_dir}/timestamp)
         endif()

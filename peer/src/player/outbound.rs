@@ -11,10 +11,12 @@
 //!   使うかは前もって分からない（穴あけは中継経由の接続を受けた側が始め、受けた側は Identify で名乗らない）ので、
 //!   穴あけを使わない相手（「直接接続を使わない」）とも、同じ時間だけ待つ
 //!
-//! 中継経由の接続の上で開いた後にできた直接の接続は、使わないので閉じる（node/events）。次につなぎ直すときに、
+//! 中継経由の接続の上で開いた後にできた直接の接続は、使わないので閉じる（player/events）。次につなぎ直すときに、
 //! もう一度直接の接続を試す。
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use crate::core::peerlinks::PeerLinkStats;
 
 /// 中継でつながった相手との直接の接続（穴あけ）を待つ時間。対局・UI側は、切れた対局の相手へ5秒ごとに
 /// つなぎ直す（P2pGameCoordinator）。前のつなぎ直しが開く前に次を始めないよう、それより短くする
@@ -31,6 +33,23 @@ pub struct Links {
     pub relayed_for: Duration,
     /// 直接の接続（穴あけ）を試している
     pub hole_punching: bool,
+}
+
+/// 共有基盤の接続統計（`PeerLinkStats`）から対局ストリーム開設判定用の `Links` を組み立てる
+pub fn from_link_stats(stats: PeerLinkStats, hole_punching: bool, now: Instant) -> Links {
+    let relayed_for = if stats.relayed == 0 {
+        Duration::ZERO
+    } else {
+        stats
+            .oldest_relayed_since
+            .map_or(HOLE_PUNCH_WAIT, |since| now.saturating_duration_since(since))
+    };
+    Links {
+        direct: stats.direct,
+        relayed: stats.relayed,
+        relayed_for,
+        hole_punching,
+    }
 }
 
 /// 次にすること

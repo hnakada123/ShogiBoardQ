@@ -62,6 +62,8 @@ private slots:
     void saveAs();
     void openRecent(const QString &filePath);
     void clearRecentFiles();
+    void startDeferredLoad();
+    void setAutoLoadEnabled(bool enabled);
     void onLoadFailed(const QString &errorMessage);
     void onSaveFailed(const QString &errorMessage);
     void onBusyChanged(bool busy);
@@ -70,6 +72,8 @@ private slots:
     bool addMove(const QString &targetSfen);
     bool editMove(const QString &targetSfen, const JosekiMove &target);
     bool deleteMove(const QString &targetSfen, const QString &targetMove);
+    void reorderMove(const QString &targetSfen, const QString &usiMove, int targetIndex);
+    void sortMoves(const QString &targetSfen, JosekiBook::SortKey key, const QString &selectedMove);
 
     // --- マージ・ドロップ・ドック ---
     void onMergeRequested(JosekiWindow::MergeSource source);

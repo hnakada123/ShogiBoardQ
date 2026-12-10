@@ -4,6 +4,8 @@
 
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 
 use libp2p::PeerId;
@@ -175,6 +177,41 @@ impl TokenBucket {
     }
 }
 
+/// 受信キューの保留バイト数を RAII で管理するガード（Drop で自動減算し、経路漏れによるリークを構造的に防ぐ）
+pub struct PendingBytesGuard {
+    counter: Arc<AtomicUsize>,
+    bytes: usize,
+}
+
+impl PendingBytesGuard {
+    /// CAS で上限検査と加算を原子的に行う（上限超過時は加算せず None）
+    pub fn try_acquire(counter: Arc<AtomicUsize>, bytes: usize, limit: usize) -> Option<Self> {
+        let mut current = counter.load(Ordering::Acquire);
+        loop {
+            let next = current.checked_add(bytes)?;
+            if next > limit {
+                return None;
+            }
+            match counter.compare_exchange_weak(current, next, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(Self { counter, bytes }),
+                Err(observed) => current = observed,
+            }
+        }
+    }
+
+    /// 最初のフレーム転送用（単一フレーム <= MAX_FRAME_BYTES で既検証）
+    pub fn acquire_unbounded(counter: Arc<AtomicUsize>, bytes: usize) -> Self {
+        counter.fetch_add(bytes, Ordering::AcqRel);
+        Self { counter, bytes }
+    }
+}
+
+impl Drop for PendingBytesGuard {
+    fn drop(&mut self) {
+        self.counter.fetch_sub(self.bytes, Ordering::AcqRel);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +304,23 @@ mod tests {
         assert!(bucket.is_full(10));
         let allowed = (0..20).filter(|_| bucket.take(later, 5, 10)).count();
         assert_eq!(allowed, 10);
+    }
+
+    #[test]
+    fn pending_bytes_guard_enforces_limit_and_releases_on_drop() {
+        let counter = Arc::new(AtomicUsize::new(0));
+        let g1 = PendingBytesGuard::try_acquire(counter.clone(), 60, 100);
+        assert!(g1.is_some());
+        assert_eq!(counter.load(Ordering::Acquire), 60);
+        // 上限を超える取得は加算せず None
+        assert!(PendingBytesGuard::try_acquire(counter.clone(), 41, 100).is_none());
+        assert_eq!(counter.load(Ordering::Acquire), 60);
+        let g2 = PendingBytesGuard::try_acquire(counter.clone(), 40, 100);
+        assert!(g2.is_some());
+        assert_eq!(counter.load(Ordering::Acquire), 100);
+        drop(g1);
+        assert_eq!(counter.load(Ordering::Acquire), 40);
+        drop(g2);
+        assert_eq!(counter.load(Ordering::Acquire), 0);
     }
 }

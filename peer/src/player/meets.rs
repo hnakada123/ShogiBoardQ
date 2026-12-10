@@ -11,9 +11,9 @@ use tokio::sync::{mpsc, Semaphore};
 use tokio::task::AbortHandle;
 
 use super::internal::{Internal, MeetFetchResult as FetchResult, MeetOutcome as Outcome, ReadyInvite};
-use super::{unix_now, PlayerRuntime};
-use crate::ipc::{self, ErrorCode, InviteKind, IpcError, Response};
-use crate::meet;
+use super::ipc::{self, ErrorCode, InviteKind, IpcError, Response};
+use super::meet_client;
+use super::{run_kdf, unix_now, PlayerRuntime};
 
 /// 引き取った招待（合言葉の秘密で見分ける）
 pub(super) struct Fetched {
@@ -142,16 +142,7 @@ async fn fetch_in_windows(
 ) -> Outcome {
     let mut answered = false;
     for &window in windows {
-        let keys = {
-            let Ok(_permit) = kdf_limit.acquire().await else {
-                return Outcome::NoAnswer;
-            };
-            tokio::task::spawn_blocking(move || code.derive(&network_id, window))
-                .await
-                .ok()
-                .flatten()
-        };
-        let Some(keys) = keys else {
+        let Some(keys) = run_kdf(kdf_limit, move || code.derive(&network_id, window)).await else {
             return Outcome::NoAnswer;
         };
         if own_slots.contains(&keys.slot) {
@@ -159,7 +150,7 @@ async fn fetch_in_windows(
         }
         let mut found = None;
         let request = Request::Get { slot: keys.slot };
-        meet::ask_nodes(control, nodes, &request, |response| {
+        meet_client::ask_nodes(control, nodes, &request, |response| {
             match response.status {
                 Status::Ok => {
                     answered = true;
@@ -211,16 +202,7 @@ impl PlayerRuntime {
         let network_id = self.core.network_id();
         let kdf_limit = self.kdf_limit.clone();
         self.tasks.spawn(async move {
-            let keys = {
-                let Ok(_permit) = kdf_limit.acquire().await else {
-                    let _ = internal.send(Internal::InviteReady(ready)).await;
-                    return;
-                };
-                tokio::task::spawn_blocking(move || code.derive(&network_id, window))
-                    .await
-                    .ok()
-                    .flatten()
-            };
+            let keys = run_kdf(&kdf_limit, move || code.derive(&network_id, window)).await;
             let sealed = keys.and_then(|keys| {
                 let blob = protocol::seal(&keys.key, &network_id, &nonce, &body)?;
                 Some((keys.slot, blob, code.encode()?))
@@ -233,7 +215,7 @@ impl PlayerRuntime {
                     one_time: true,
                 };
                 let mut stored = false;
-                meet::ask_nodes(&mut control, &nodes, &request, |response| {
+                meet_client::ask_nodes(&mut control, &nodes, &request, |response| {
                     stored |= response.status == Status::Ok;
                     false
                 })
@@ -255,7 +237,7 @@ impl PlayerRuntime {
         let mut control = self.control.clone();
         self.delete_tasks.spawn(async move {
             for slot in slots {
-                meet::ask_nodes(&mut control, &nodes, &Request::Delete { slot }, |_| false).await;
+                meet_client::ask_nodes(&mut control, &nodes, &Request::Delete { slot }, |_| false).await;
             }
         });
     }
@@ -310,7 +292,7 @@ impl PlayerRuntime {
         let internal = self.internal.clone();
         self.tasks.spawn(async move {
             let mut stored: usize = 0;
-            meet::ask_nodes(&mut control, &nodes, &put, |response| {
+            meet_client::ask_nodes(&mut control, &nodes, &put, |response| {
                 if response.status == Status::Ok {
                     stored = stored.saturating_add(1);
                 }
@@ -327,7 +309,7 @@ impl PlayerRuntime {
         let internal = self.internal.clone();
         self.tasks.spawn(async move {
             let mut blobs: Vec<Vec<u8>> = Vec::new();
-            meet::ask_nodes(&mut control, &nodes, &Request::Get { slot }, |response| {
+            meet_client::ask_nodes(&mut control, &nodes, &Request::Get { slot }, |response| {
                 if response.status == Status::Ok && !response.blob.is_empty() {
                     blobs.push(response.blob);
                 }

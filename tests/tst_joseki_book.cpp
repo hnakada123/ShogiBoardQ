@@ -16,7 +16,8 @@
 #endif
 
 #include "aperybookcodec.h"
-#include "josekibook.h"
+#include "josekibookfile.h"
+#include "josekibookview.h"
 #include "josekibookregistry.h"
 #include "josekilines.h"
 #include "josekimovepicker.h"

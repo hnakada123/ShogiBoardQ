@@ -32,6 +32,7 @@
 #include "uistatepolicymanager.h"
 #include "livegamesession.h"
 #include "localgameuicontroller.h"
+#include "matchcommandcontroller.h"
 #include "matchrecordsession.h"
 #include "evaluationgraphpresenter.h"
 #include "evaluationseries.h"
@@ -133,11 +134,11 @@ private slots:
         auto& p = window.composer();
         startFromDialog(window);
         QSignalSpy ended(p.match().coordinator(), &MatchCoordinator::gameEnded);
-        p.match().recordSession()->resign();
+        p.match().commands()->resign();
         QCOMPARE(ended.count(), 1);
         QCOMPARE(p.match().coordinator()->gameEnd()->cause, MatchCoordinator::Cause::Resignation);
         QCOMPARE(p.match().coordinator()->gameEnd()->loser, Turn::Black);
-        p.match().recordSession()->resign();
+        p.match().commands()->resign();
         QCOMPARE(ended.count(), 1);
         // 終局の行を書き、待機中に戻る
         QCOMPARE(window.composer().activity().activity(), AppActivityState::Activity::Idle);
@@ -150,7 +151,7 @@ private slots:
         auto& p = window.composer();
         startFromDialog(window);
         QSignalSpy ended(p.match().coordinator(), &MatchCoordinator::gameEnded);
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         QCOMPARE(ended.count(), 1);
         QCOMPARE(p.match().coordinator()->gameEnd()->cause, MatchCoordinator::Cause::BreakOff);
     }
@@ -191,8 +192,8 @@ private slots:
         startFromDialog(window);
         // 通信対局中の投了・中断は通信対局の司令塔へ送り、ローカル対局は終わらせない
         ActivityLease csa = window.composer().activity().begin(AppActivityState::Activity::DuringCsaGame, nullptr);
-        p.match().recordSession()->resign();
-        p.match().recordSession()->breakOff();
+        p.match().commands()->resign();
+        p.match().commands()->breakOff();
         QVERIFY(!p.match().coordinator()->isGameOver());
     }
 
@@ -343,7 +344,7 @@ private slots:
         QCOMPARE(window.composer().activity().activity(), AppActivityState::Activity::DuringGame);
         QVERIFY(p.match().coordinator()->players().humanVsHuman());
         QCOMPARE(p.match().coordinator()->record().startSfen, SfenUtils::hirateSfen());
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         p.record().document()->markSaved(QString());
     }
 
@@ -372,7 +373,7 @@ private slots:
         QVERIFY2(note.contains(QDate::currentDate().toString(QStringLiteral("yyyy/MM/dd"))), qPrintable(note));
         // 続けた対局は対局情報（開始日時・持ち時間）を書かない
         QVERIFY(headerValue(*p.record().document(), GameInfoKeys::kTimeControl).isEmpty());
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         p.record().document()->markSaved(QString());
     }
 
@@ -448,7 +449,7 @@ private slots:
         QVERIFY(csa && csa != local);
         QVERIFY(csa->acceptsDeclaration());
         lease = activity.begin(AppActivityState::Activity::DuringGame, nullptr);
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         p.record().document()->markSaved(QString());
     }
 
@@ -467,12 +468,12 @@ private slots:
         const auto savedFiles = [&dir]() { return QDir(dir.path()).entryList(QDir::Files); };
 
         startFromDialog(window);
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         QVERIFY(savedFiles().isEmpty());
         p.record().document()->markSaved(QString());
         startFromDialog(window);
         QCOMPARE(window.composer().activity().activity(), AppActivityState::Activity::DuringGame);
-        p.match().recordSession()->resign();
+        p.match().commands()->resign();
         QCOMPARE(savedFiles().size(), 1);
         QVERIFY(savedFiles().first().endsWith(QStringLiteral(".kifu")));
 
@@ -495,7 +496,7 @@ private slots:
         startFromDialog(window);
         p.board().boardMoves()->submit(BoardLocation::board(7, 7), BoardLocation::board(7, 6));
         QCOMPARE(p.match().coordinator()->record().moveCount(), 1);
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         QVERIFY(p.match().coordinator()->canResumeInterruptedGame());
         QVERIFY(p.shell().uiStatePolicy()->isEnabled(UiStatePolicyManager::UiElement::GameResume));
         // 再開を待つ間も記録は確定している（盤で変化を指せ、分岐を編集でき、評価値グラフも追う）
@@ -511,7 +512,7 @@ private slots:
         QVERIFY(!p.record().branchTree()->nodeAt(interruptNode));
 
         // 中断の後に棋譜を変えたら再開できない
-        p.match().recordSession()->breakOff();
+        p.match().commands()->breakOff();
         QVERIFY(p.match().coordinator()->canResumeInterruptedGame());
         TestTree::addMove(*p.record().branchTree(), p.record().branchTree()->root(), ShogiMove(), QStringLiteral("▲２六歩(27)"),
                               QStringLiteral("lnsgkgsnl/1r5b1/ppppppppp/9/9/7P1/PPPPPPP1P/1B5R1/LNSGKGSNL w - 2"));

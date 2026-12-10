@@ -21,8 +21,8 @@ class MatchRecordSink;
  * @brief 対局中の利用者の操作の送り先
  *
  * ローカル対局（MatchCoordinator）と通信対局（CsaGameCoordinator）・P2P対局（P2pGameCoordinator）の違いは
- * この型の実装に閉じ込め、盤の手・投了・中断・即指し・入玉宣言を受ける側（BoardMoveController・MatchRecordSession・
- * MatchRecordSession）と、人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。
+ * この型の実装に閉じ込め、盤の手・投了・中断・即指し・入玉宣言を受ける側（BoardMoveController・
+ * MatchCommandController）と、人間が指せるかを聞く側（OperationPolicy）は、対局の種類で分岐しない。
  * 今の窓口は GameChannels が決める。
  */
 class GameChannel : public QObject

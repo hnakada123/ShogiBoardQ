@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "fontsizehelper.h"
+#include "josekibook.h"
 #include "josekitableview.h"
 #include "josekitypes.h"
 
@@ -59,12 +60,14 @@ public:
     };
     Q_ENUM(MergeSource)
 
-    JosekiWindow(JosekiBookSession *session, const Actions &actions, QWidget *parent = nullptr);
+    JosekiWindow(const JosekiBookSession *session, const Actions &actions, QWidget *parent = nullptr);
     ~JosekiWindow() override;
 
     void setCurrentSfen(const QString &sfen);
     void setHumanCanPlayProvider(std::function<bool()> provider);
     void updateHumanCanPlay();
+    /// 表の指定の指し手行を選択する（並び替え後の選択維持用）
+    void selectMove(const QString &usiMove);
 
     void setBookDeviation(int ply, const QString &moveText);
     void setDeviationEnabled(bool enabled);
@@ -81,12 +84,16 @@ signals:
     void saveBookAsRequested();
     void recentFileRequested(const QString &filePath);
     void clearRecentFilesRequested();
+    void deferredLoadRequested();
+    void autoLoadToggled(bool enabled);
     void mergeRequested(JosekiWindow::MergeSource source);
     void pathsDropped(const QStringList &paths);
 
     void addMoveRequested(const QString &sfen);
     void editMoveRequested(const QString &sfen, const JosekiMove &move);
     void deleteMoveRequested(const QString &sfen, const QString &usiMove);
+    void moveReorderRequested(const QString &sfen, const QString &usiMove, int targetIndex);
+    void sortMovesRequested(const QString &sfen, JosekiBook::SortKey key, const QString &selectedMove);
     void josekiMoveSelected(const QString &usiMove);
 
     void expandRequested();
@@ -147,7 +154,7 @@ private:
     bool isRowActionAvailable(JosekiTableView::RowAction action, int row) const;
     void reorderMoveAt(JosekiTableView::RowAction action, int row);
 
-    JosekiBookSession *m_session = nullptr;
+    const JosekiBookSession *m_session = nullptr;
     JosekiTableModel *m_model = nullptr;
 
     // === ファイルグループ ===

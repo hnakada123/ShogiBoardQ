@@ -194,6 +194,17 @@ private slots:
         QCOMPARE(notice->text(), QStringLiteral("2局目"));
         notice->close();
     }
+
+    /// CsaWaitingDialog は const CsaGameCoordinator* のみを受け取り、生コマンド送信は意図シグナルで通知する
+    void waitingDialogEmitsRawCommandSignal()
+    {
+        const CsaGameCoordinator coordinator;
+        CsaWaitingDialog waiting(&coordinator);
+        QSignalSpy spy(&waiting, &CsaWaitingDialog::rawCommandRequested);
+        // 未接続時は発火しない
+        QVERIFY(QMetaObject::invokeMethod(&waiting, "onRawCommandRequested", Q_ARG(QString, QStringLiteral("NOP"))));
+        QCOMPARE(spy.count(), 0);
+    }
 };
 QTEST_MAIN(TestCsaGameUiController)
 #include "tst_csagameuicontroller.moc"

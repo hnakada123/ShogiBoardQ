@@ -8,17 +8,13 @@ commands (analyze, analyze-kifu, mate, generate-tsume) stream JSON Lines and are
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import shutil
-import signal
 import sys
 from pathlib import Path
 
+from ._subprocess import NEW_PROCESS_GROUP, force_kill_process, kill_process_group, last_json_dict
 from .errors import ToolError
-
-# The CLI runs in its own process group, so a forced end can also end the engine it started (POSIX only).
-NEW_PROCESS_GROUP: dict = {"start_new_session": True} if os.name == "posix" else {}
 
 _CLI_NAMES = ("shogiboardq-cli.exe", "shogiboardq-cli") if sys.platform.startswith("win") else ("shogiboardq-cli",)
 
@@ -127,17 +123,17 @@ async def run_cli(args: list[str], timeout: float = 60.0) -> dict:
         try:
             stdout, stderr = await asyncio.wait_for(collect(), timeout=timeout)
         except asyncio.TimeoutError:
-            await _kill(proc)
+            await force_kill_process(proc)
             raise ToolError("timeout", f"shogiboardq-cli {args[0]} did not finish within {timeout:.0f} s")
         except _OutputTooLarge:
-            await _kill(proc)
+            await force_kill_process(proc)
             raise ToolError("cli_failed", f"shogiboardq-cli {args[0]} printed more than {MAX_STDOUT_BYTES} bytes")
         except BaseException:
             # The request was cancelled (or the server stops): do not leave the CLI and its engine running.
-            await _kill(proc)
+            await force_kill_process(proc)
             raise
 
-    result = _last_json(stdout)
+    result = last_json_dict(stdout)
     if result is None:
         tail = stderr.decode("utf-8", "replace").strip().splitlines()[-5:]
         raise ToolError(
@@ -156,40 +152,14 @@ async def run_cli(args: list[str], timeout: float = 60.0) -> dict:
                         {"hint": hint} if hint else None)
     return result
 
-
-async def _kill(proc: asyncio.subprocess.Process) -> None:
-    if proc.returncode is None:
-        # Kill the process group before reaping proc so the leader PID cannot be reused first.
-        kill_process_group(proc)
-        try:
-            proc.kill()
-        except ProcessLookupError:
-            pass
-        await asyncio.shield(proc.wait())
-
-
-def kill_process_group(proc: asyncio.subprocess.Process) -> None:
-    """End what the CLI started (an engine that ignores the end of its input outlives a killed CLI).
-
-    The CLI is the leader of its own group (NEW_PROCESS_GROUP), so its id is the group's. Not available on Windows.
-    """
-    if not hasattr(os, "killpg") or proc.pid is None:
-        return
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-
-
-def _last_json(stdout: bytes) -> dict | None:
-    for line in reversed(stdout.decode("utf-8", "replace").splitlines()):
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            data = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(data, dict):
-            return data
-    return None
+__all__ = [
+    "MAX_CONCURRENT_COMMANDS",
+    "MAX_STDERR_BYTES",
+    "MAX_STDOUT_BYTES",
+    "NEW_PROCESS_GROUP",
+    "cli_env",
+    "find_cli",
+    "kill_process_group",
+    "require_cli",
+    "run_cli",
+]

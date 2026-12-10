@@ -7,9 +7,6 @@
 #include <QObject>
 #include <QPointer>
 #include <memory>
-#include <optional>
-
-#include "analysisoptions.h"
 
 class AnalysisResultsPanel;
 class AnalysisSession;
@@ -36,6 +33,8 @@ class QMainWindow;
 class ShogiEngineThinkingModel;
 class ShogiView;
 class ThinkingPanel;
+class TsumeSearchUiController;
+class UsiCommandController;
 class UsiLogPanel;
 
 QT_BEGIN_NAMESPACE
@@ -44,8 +43,6 @@ QT_END_NAMESPACE
 
 /**
  * @brief 思考・検討・棋譜解析・詰み探索・評価値グラフ・通信ログを束ねる自己完結モジュール
- *
- * USI 手動コマンド送信と詰み探索の開始ダイアログ制御も直接保持する。
  */
 class AnalysisModule : public QObject
 {
@@ -70,9 +67,6 @@ public:
     /// 解析・詰み探索関連のメニュー項目を接続する
     void wireMenuActions(Ui::MainWindow& ui);
 
-    /// 表示中の局面に対する詰み探索用 position コマンド（局面が無ければ空）
-    std::optional<UsiPosition> positionForMate() const;
-
     ShogiEngineThinkingModel* thinking1() const { return m_thinking1.get(); }
     ShogiEngineThinkingModel* thinking2() const { return m_thinking2.get(); }
     ShogiEngineThinkingModel* consideration() const { return m_consideration.get(); }
@@ -90,16 +84,8 @@ public:
     EvaluationGraphPresenter* evalGraph() const { return m_evalGraph.get(); }
     KifuAnalysisController* kifuAnalysis() const { return m_kifuAnalysis.get(); }
     PvBoardController* pvBoardController() const { return m_pvBoardController.get(); }
-
-public slots:
-    /// USI ログパネルから入力されたコマンドを稼働中エンジンへ送信する
-    void sendUsiCommand(int target, const QString& command);
-
-    /// 詰み探索ダイアログを開き、確定後に探索を開始する
-    void startTsumeSearch();
-
-private slots:
-    void startPendingTsumeSearch();
+    UsiCommandController* usiCommands() const { return m_usiCommands.get(); }
+    TsumeSearchUiController* tsumeSearchUi() const { return m_tsumeSearchUi.get(); }
 
 private:
     // パネル（QMainWindow / ドックが所有）
@@ -109,12 +95,6 @@ private:
     QPointer<CsaLogPanel> m_csaLog;
     QPointer<EvaluationChartWidget> m_evalChart;
     QPointer<AnalysisResultsPanel> m_analysisResults;
-
-    // 非所有参照
-    QWidget* m_parentWidget = nullptr;
-    EngineSlots* m_engines = nullptr;
-    const KifuNavigationState* m_navState = nullptr;
-    std::optional<AnalysisOptions> m_pendingTsume;
 
     // 依存順（破棄は逆順 LIFO）
     std::unique_ptr<EngineStatusModel> m_commLog1;
@@ -129,6 +109,8 @@ private:
     std::unique_ptr<EngineDisplayPresenter> m_engineDisplay;
     std::unique_ptr<PvBoardController> m_pvBoardController;
     std::unique_ptr<ConsiderationUiController> m_considerationUi;
+    std::unique_ptr<UsiCommandController> m_usiCommands;
+    std::unique_ptr<TsumeSearchUiController> m_tsumeSearchUi;
     std::unique_ptr<KifuAnalysisController> m_kifuAnalysis;
 };
 

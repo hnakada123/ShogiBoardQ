@@ -20,7 +20,6 @@ from .cli_backend import run_cli
 from .errors import ToolError
 from .handlers_app import AppTools
 from .handlers_cli import CliTools
-from .handlers_kifu_analysis import KifuAnalysisTools
 from .jobs import JobManager
 from .tooldefs import ALL_TOOLS, RESOURCES, UNRESTRICTED_TOOLS
 
@@ -94,14 +93,10 @@ def build_server() -> tuple[Server, JobManager, AppClient]:
     jobs = JobManager()
     client = AppClient()
     cli_tools = CliTools(jobs)
-    kifu_analysis = KifuAnalysisTools(jobs, cli_tools)
     app_tools = AppTools(client)
 
     handlers: dict[str, Handler] = {
         **app_tools.proxy_handlers(),
-        "analyze_kifu": kifu_analysis.analyze_kifu,
-        "kifu_analysis_status": kifu_analysis.status,
-        "kifu_analysis_result": kifu_analysis.status,
     }
     for tool in ALL_TOOLS:
         if tool.name in handlers:

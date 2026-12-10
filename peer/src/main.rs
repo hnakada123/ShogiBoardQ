@@ -11,13 +11,8 @@ use sbq_peer_sandbox as sandbox;
 mod addr;
 mod behaviours;
 mod core;
-mod game;
-mod ipc;
-mod ipc_types_generated;
 mod limits;
 mod listen;
-mod meet;
-mod meetstore;
 mod player;
 mod service;
 mod swarm;
@@ -98,5 +93,85 @@ fn main() -> ExitCode {
             eprintln!("shogiboardq-peer: unknown option {other}");
             ExitCode::from(1)
         }
+    }
+}
+
+#[cfg(test)]
+mod layer_tests {
+    use std::path::Path;
+
+    fn collect_rs_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                collect_rs_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    /// 共有層・player 層・service 層の一方向依存と ipc ⇸ game をソースレベルで保証する
+    #[test]
+    fn layer_dependencies_are_acyclic_and_unidirectional() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let shared_roots = [
+            src.join("addr"),
+            src.join("core"),
+            src.join("behaviours.rs"),
+            src.join("limits.rs"),
+            src.join("listen.rs"),
+            src.join("swarm.rs"),
+            src.join("wire.rs"),
+        ];
+        let mut shared_files = Vec::new();
+        for p in &shared_roots {
+            if p.is_dir() {
+                collect_rs_files(p, &mut shared_files);
+            } else {
+                shared_files.push(p.clone());
+            }
+        }
+        for file in &shared_files {
+            let content = std::fs::read_to_string(file).unwrap_or_default();
+            for forbidden in ["crate::player", "crate::service", "crate::ipc", "crate::game"] {
+                assert!(
+                    !content.contains(forbidden),
+                    "shared module {} must not depend on {forbidden}",
+                    file.display()
+                );
+            }
+        }
+
+        let mut player_files = Vec::new();
+        collect_rs_files(&src.join("player"), &mut player_files);
+        for file in &player_files {
+            let content = std::fs::read_to_string(file).unwrap_or_default();
+            assert!(
+                !content.contains("crate::service"),
+                "player module {} must not depend on crate::service",
+                file.display()
+            );
+        }
+
+        let mut service_files = Vec::new();
+        collect_rs_files(&src.join("service"), &mut service_files);
+        for file in &service_files {
+            let content = std::fs::read_to_string(file).unwrap_or_default();
+            assert!(
+                !content.contains("crate::player"),
+                "service module {} must not depend on crate::player",
+                file.display()
+            );
+        }
+
+        let ipc_content = std::fs::read_to_string(src.join("player/ipc.rs")).unwrap_or_default();
+        assert!(
+            !ipc_content.contains("game::") && !ipc_content.contains("super::game"),
+            "player/ipc.rs must not depend on player/game.rs"
+        );
     }
 }

@@ -13,13 +13,13 @@ use serde_json::value::RawValue;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
 
-use crate::game::PendingBytesGuard;
-pub use crate::ipc_types_generated::{
+pub use super::ipc_types_generated::{
     parse_command, CloseConnectionParams, CloseReason, Command, ConnectInviteParams, ConnectPeerParams,
     ConnectPresenceParams, Direction, ErrorCode, InspectInviteParams, InviteKind, MeetGetParams, MeetPutParams, Method,
     NetworkState, NetworkStatus, Notification, Origin, Reachability, Response, Route, SendFrameParams,
     SetGamePeerParams, StartParams,
 };
+use crate::limits::PendingBytesGuard;
 
 /// 1メッセージの上限（バイト）
 pub const MAX_MESSAGE_BYTES: usize = schema::MAX_MESSAGE_BYTES;

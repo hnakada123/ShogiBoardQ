@@ -348,12 +348,12 @@ mcp/
   shogiboardq_mcp/
     __main__.py             python -m shogiboardq_mcp → stdio サーバー
     server.py               低レベル Server。tools/list・tools/call・resources
-    tooldefs.py             ツール定義（name / description / inputSchema / outputSchema / annotations）
-    specs.py・specs.json    CLI と自動化 API の引数の表（shogiboardq-cli describe の出力を保存したもの）と、それからツールの inputSchema を作る関数
-    handlers_cli.py         段階 1 ツール（CLI 呼び出し）
-    handlers_kifu_analysis.py 棋譜全体解析のジョブ開始・結果ページ取得
+    tooldefs.py             ツール定義の集約・再エクスポート（`_tool_registry.py`・`_tools_cli.py`・`_tools_app.py` へ責務分割）
+    specs.py・specs.json    CLI と自動化 API の引数の表（shogiboardq-cli describe の出力を保存したもの）と、それからツールの inputSchema/outputSchema を作る関数
+    handlers_cli.py         段階 1 ツール（CLI 呼び出し・棋譜全体解析ジョブ）
     handlers_app.py         段階 2 ツール（自動化 API 呼び出し）
-    cli_backend.py          CLI の探索と実行（同期コマンド／ジョブ用サブプロセス）
+    _subprocess.py          プロセスグループ終了・末尾 JSON 抽出の共通ヘルパ
+    cli_backend.py          CLI の探索と実行（同期コマンド用サブプロセス）
     jobs.py                 ジョブ管理（状態、イベント、停止、期限切れ）
     app_client.py           自動化 API クライアント（接続、再接続、アプリの自動起動。アプリのエラーの語は data.slug）
     environment.py          shogiboardq-cli environment の結果（環境変数の組ごとに1回読む）
@@ -365,9 +365,9 @@ mcp/
 - 低レベル `mcp.server.lowlevel.Server` を使い、`CallToolResult` に `content`（要約テキスト）と `structuredContent` を両方入れる。`outputSchema` は SDK が検証する。`structuredContent` を無視するクライアントでもテキストだけで使える。
 - ツール定義は `annotations`（`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`）を付ける。
 - 引数は `inputSchema` で検証され（SDK）、追加で `paths.py` がパス方針を検査する。SDK はスキーマの既定値を補わないので、`server.with_defaults()` が呼び出し前に補い、ハンドラは既定値のリテラルを持たない。
-- 汎用GUI操作のツール（段階 2 の表で制限モードを「使えない」とした20個。読み取りだけのツールも含む）は `tooldefs._tool(..., unrestricted=True)` で宣言し（`UNRESTRICTED_TOOLS` に入る）、`dispatch_tool` が `server.require_unrestricted_ui()` でまとめて、アプリにつなぐ前に検査する（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でなければ `not_allowed`）。ツールを足すときは、アプリの状態・局面・棋譜の専用のツールでなければ `unrestricted=True` にする（`mcp/tests/test_security.py` が制限モードで断ることを確かめる）。アプリを自分で起動するときは、制限モードなら `--automation-restricted` を付け、アプリの側でも汎用GUI操作のメソッドを受け付けない（4 章の「起動」）。
-- UI を操作するツール（`trigger_action`・`click_board_square`・`click_dialog_button`・`close_dialog`・`show_dock`・`configure_dock`・`click_widget`・`set_widget_value`・`click_table_cell`・`edit_table_cell`・`select_menu_action`・`click_branch_node`）は `AppClient.call_queued(method, params)` で呼ぶ。応答の `interaction` の番号で `ui.interaction` を引き、操作が実行されるまで最大 `QUEUED_WAIT`（3 秒）待つ。`failed`・`cancelled` ならアプリの分類の語の `AppError` を投げ（実行時の失敗もツールのエラーになる）、`done` か `running`（開いたモーダルダイアログがまだ開いている）か待ち切れなければその `state` を結果に足して返す。出力スキーマに `queued` を持つツールには `tooldefs._tool()` が `interaction`・`state`（`QUEUED_OUTPUT`）と説明の注記（`QUEUED_NOTE`）を足す。
-- 引数を CLI のコマンドや自動化 API のメソッドに渡すツールは、`inputSchema` を C++ の表から作る（`tooldefs._spec(kind, 名前, drop=..., override=..., extra=...)`。表は `shogiboardq-cli describe` の出力を保存した `specs.json`。引数名は表と同じ）。ツールが変えるのは、出さない引数（ジョブが付ける `stdin_control`）、狭めた範囲や MCP の許可ディレクトリに触れる説明、MCP だけの引数（`max_chars` など）だけ。説明の中の自動化 API のメソッド名・CLI のコマンド名はツール名に置き換える。CLI には `--params-json` で引数をそのまま渡し（`CliTools.command()`）、フラグを組み立てない。表を変えたら `python3 -m shogiboardq_mcp.specs <cli>` で `specs.json` を作り直す（`mcp/tests/test_param_specs.py` が古さを検査する）。ジョブの開始で CLI がエラーのイベントを出したら、その語（`invalid_argument` など）をそのまま返す。
+- 汎用GUI操作のツール（段階 2 の表で制限モードを「使えない」とした20個。読み取りだけのツールも含む）は `register_tool(..., unrestricted=True)`（または C++ 側の `kUnrestricted*` メタデータ経由）で宣言し（`UNRESTRICTED_TOOLS` に入る）、`dispatch_tool` が `server.require_unrestricted_ui()` でまとめて、アプリにつなぐ前に検査する（`SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI=1` でなければ `not_allowed`）。ツールを足すときは、アプリの状態・局面・棋譜の専用のツールでなければ `unrestricted=True` にする（`mcp/tests/test_security.py` が制限モードで断ることを確かめる）。アプリを自分で起動するときは、制限モードなら `--automation-restricted` を付け、アプリの側でも汎用GUI操作のメソッドを受け付けない（4 章の「起動」）。
+- UI を操作するツール（`trigger_action`・`click_board_square`・`click_dialog_button`・`close_dialog`・`show_dock`・`configure_dock`・`click_widget`・`set_widget_value`・`click_table_cell`・`edit_table_cell`・`select_menu_action`・`click_branch_node`）は `AppClient.call_queued(method, params)` で呼ぶ。応答の `interaction` の番号で `ui.interaction` を引き、操作が実行されるまで最大 `QUEUED_WAIT`（3 秒）待つ。`failed`・`cancelled` ならアプリの分類の語の `AppError` を投げ（実行時の失敗もツールのエラーになる）、`done` か `running`（開いたモーダルダイアログがまだ開いている）か待ち切れなければその `state` を結果に足して返す。出力スキーマに `queued` を持つツールには `register_tool()` が `interaction`・`state`（`QUEUED_OUTPUT`）と説明の注記（`QUEUED_NOTE`）を足す。また MCP ハンドラが後付けする切り詰めフラグ（`truncated`・`moves_truncated`・`free_text_truncated`）は C++ 側へ逆流させず、`register_tool(..., output_extra=...)` で MCP 側の出力スキーマに合成する。
+- 引数を CLI のコマンドや自動化 API のメソッドに渡すツールは、`inputSchema` を C++ の表から作る（`_tool_registry._spec(kind, 名前, drop=..., override=..., extra=...)`。表は `shogiboardq-cli describe` の出力を保存した `specs.json`。引数名は表と同じ）。ツールが変えるのは、出さない引数（ジョブが付ける `stdin_control`）、狭めた範囲や MCP の許可ディレクトリに触れる説明、MCP だけの引数（`max_chars` など）だけ。説明の中の自動化 API のメソッド名・CLI のコマンド名はツール名に置き換える。CLI には `--params-json` で引数をそのまま渡し（`CliTools.command()`）、フラグを組み立てない。表を変えたら `python3 -m shogiboardq_mcp.specs <cli>` で `specs.json` を作り直す（`mcp/tests/test_param_specs.py` が古さを検査する）。ジョブの開始で CLI がエラーのイベントを出したら、その語（`invalid_argument` など）をそのまま返す。
 - 環境変数:
 
 | 変数 | 意味 |

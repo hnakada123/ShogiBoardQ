@@ -9,7 +9,7 @@
 class AnalysisSession;
 class EngineSlots;
 class LocalGameUiController;
-class MatchRecordSession;
+class MatchCommandController;
 class KifuFileController;
 class PositionEditSession;
 class QWidget;
@@ -27,7 +27,7 @@ class MainWindowActions : public QObject
 public:
     struct Deps {
         QWidget* window = nullptr;                          ///< 閉じる対象のウィンドウ
-        MatchRecordSession* recordSession = nullptr;        ///< チャネル後始末（通信対局切断・終局状態解除）
+        MatchCommandController* matchCommands = nullptr;    ///< チャネル後始末（通信対局切断・終局状態解除）
         LocalGameUiController* localGameUi = nullptr;       ///< 連続対局・中断した対局の破棄
         PositionEditSession* positionEdit = nullptr;
         KifuFileController* kifuFileController = nullptr;  ///< 未保存の棋譜の確認

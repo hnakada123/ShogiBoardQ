@@ -14,6 +14,7 @@
 #include "kifurecordlistmodel.h"
 #include "livegamesession.h"
 #include "localgameuicontroller.h"
+#include "matchcommandcontroller.h"
 #include "matchrecordsession.h"
 #include "matchcoordinator.h"
 #include "gameboard.h"
@@ -133,11 +134,11 @@ private slots:
                  TimeControlText::format(p.board().clock()->timeControl(), false));
         QVERIFY(!headerValue(*p.record().document(), GameInfoKeys::kStartDateTime).isEmpty());
 
-        p.match().recordSession()->resign();
+        p.match().commands()->resign();
         QVERIFY(m_endWasCommitted);
         QCOMPARE(p.record().kifuRecord()->rowCount(), 2);
         QVERIFY(!headerValue(*p.record().document(), GameInfoKeys::kEndDateTime).isEmpty());
-        p.match().recordSession()->resign();
+        p.match().commands()->resign();
         QCOMPARE(p.record().kifuRecord()->rowCount(), 2);
         p.record().document()->markSaved(QString());
     }

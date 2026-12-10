@@ -8,7 +8,7 @@
 #include <QString>
 #include <optional>
 
-#include "josekibook.h"
+#include "josekibookview.h"
 #include "josekiplayoptions.h"
 #include "josekitypes.h"
 

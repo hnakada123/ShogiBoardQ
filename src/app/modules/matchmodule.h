@@ -24,6 +24,7 @@ class KifuNavigationState;
 class LiveGameSession;
 class LocalGameUiController;
 class MainWindowAppearanceController;
+class MatchCommandController;
 class MatchCoordinator;
 class MatchRecordSession;
 class OperationPolicy;
@@ -88,6 +89,7 @@ public:
     ConsecutiveGameSeries* consecutiveGames() const { return m_consecutiveGames.get(); }
     CsaGameCoordinator* csaGame() const { return m_csaGame.get(); }
     MatchRecordSession* recordSession() const { return m_recordSession.get(); }
+    MatchCommandController* commands() const { return m_commands.get(); }
     LocalGameUiController* localGameUi() const { return m_localGameUi.get(); }
     CsaGameUiController* csaUi() const { return m_csaUi.get(); }
     P2pGameUiController* p2pUi() const;
@@ -109,6 +111,7 @@ private:
     std::unique_ptr<OperationPolicy> m_operationPolicy;
     std::unique_ptr<SessionResetCoordinator> m_sessionReset;
     std::unique_ptr<MatchRecordSession> m_recordSession;
+    std::unique_ptr<MatchCommandController> m_commands;
     std::unique_ptr<LocalGameUiController> m_localGameUi;
     std::unique_ptr<CsaGameUiController> m_csaUi;
 #ifdef SBQ_ENABLE_P2P

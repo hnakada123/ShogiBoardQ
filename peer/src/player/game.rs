@@ -12,8 +12,8 @@ use libp2p::Stream;
 use sbq_protocol::frame::{self, FrameHeader, MAX_FRAME_BYTES, TYPE_INVITE_TOKEN, TYPE_START_SIGNATURE};
 use tokio::sync::mpsc;
 
-use crate::ipc;
-use crate::limits::TokenBucket;
+use super::ipc;
+use crate::limits::{PendingBytesGuard, TokenBucket};
 use crate::wire::{self, ReadError};
 
 /// 接続ごとの受信キューの上限（バイト）
@@ -36,41 +36,6 @@ pub async fn write_frame<W: futures::AsyncWrite + Unpin>(writer: &mut W, frame: 
 pub const OPENING_RATE: u64 = 5;
 /// 双方が START_SIGNATURE を送った後の、1秒あたりのフレームの数（バーストは2倍）
 pub const GAME_RATE: u64 = 20;
-
-/// 受信キューの保留バイト数を RAII で管理するガード（Drop で自動減算し、経路漏れによるリークを構造的に防ぐ）
-pub struct PendingBytesGuard {
-    counter: Arc<AtomicUsize>,
-    bytes: usize,
-}
-
-impl PendingBytesGuard {
-    /// CAS で上限検査と加算を原子的に行う（上限超過時は加算せず None）
-    pub fn try_acquire(counter: Arc<AtomicUsize>, bytes: usize, limit: usize) -> Option<Self> {
-        let mut current = counter.load(Ordering::Acquire);
-        loop {
-            let next = current.checked_add(bytes)?;
-            if next > limit {
-                return None;
-            }
-            match counter.compare_exchange_weak(current, next, Ordering::AcqRel, Ordering::Acquire) {
-                Ok(_) => return Some(Self { counter, bytes }),
-                Err(observed) => current = observed,
-            }
-        }
-    }
-
-    /// 最初のフレーム転送用（単一フレーム <= MAX_FRAME_BYTES で既検証）
-    pub fn acquire_unbounded(counter: Arc<AtomicUsize>, bytes: usize) -> Self {
-        counter.fetch_add(bytes, Ordering::AcqRel);
-        Self { counter, bytes }
-    }
-}
-
-impl Drop for PendingBytesGuard {
-    fn drop(&mut self) {
-        self.counter.fetch_sub(self.bytes, Ordering::AcqRel);
-    }
-}
 
 /// 接続の両方向で共有する状態
 #[derive(Default)]
@@ -202,22 +167,6 @@ mod tests {
         assert_eq!(shared.rate(), (OPENING_RATE, OPENING_RATE * 2));
         shared.observe_sent(&start);
         assert_eq!(shared.rate(), (GAME_RATE, GAME_RATE * 2));
-    }
-
-    #[test]
-    fn pending_bytes_guard_enforces_limit_and_releases_on_drop() {
-        let counter = Arc::new(AtomicUsize::new(0));
-        let g1 = PendingBytesGuard::try_acquire(counter.clone(), 60, 100).unwrap();
-        assert_eq!(counter.load(Ordering::Acquire), 60);
-        // 上限を超える取得は加算せず None
-        assert!(PendingBytesGuard::try_acquire(counter.clone(), 41, 100).is_none());
-        assert_eq!(counter.load(Ordering::Acquire), 60);
-        let g2 = PendingBytesGuard::try_acquire(counter.clone(), 40, 100).unwrap();
-        assert_eq!(counter.load(Ordering::Acquire), 100);
-        drop(g1);
-        assert_eq!(counter.load(Ordering::Acquire), 40);
-        drop(g2);
-        assert_eq!(counter.load(Ordering::Acquire), 0);
     }
 
     #[tokio::test]

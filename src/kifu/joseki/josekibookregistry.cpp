@@ -1,10 +1,9 @@
 /// @file josekibookregistry.cpp
-/// @brief 定跡フォーマットレジストリと JosekiBookFile 統一ディスパッチの実装
+/// @brief 定跡フォーマットレジストリの実装
 
 #include "josekibookregistry.h"
 
 #include "aperybookcodec.h"
-#include "josekibookio.h"
 #include "shogiguibookcodec.h"
 #include "yaneuraoubinbookcodec.h"
 #include "yaneuraoubookcodec.h"
@@ -209,43 +208,3 @@ const JosekiBookCodec &JosekiBookFormatRegistry::codecForSave(const QString &fil
     if (const JosekiBookCodec *matched = findBySuffix(filePath)) return *matched;
     return *m_defaultCodec;
 }
-
-// ============================================================
-// JosekiBookFile 統一ディスパッチ
-// ============================================================
-
-namespace JosekiBookFile {
-
-JosekiLoadResult load(const QString &filePath, const CancelFlag &cancel)
-{
-    const JosekiBookCodec &codec = JosekiBookFormatRegistry::instance().codecForLoad(filePath);
-    if (codec.alwaysOnTheFly()) {
-        return codec.openOnTheFly(filePath, cancel);
-    }
-
-    const std::optional<qint64> fileSize = JosekiRegularFile::regularFileSize(filePath);
-    const bool overThreshold = fileSize.has_value() && *fileSize > onTheFlyThresholdBytes();
-    if (overThreshold && codec.canOpenOnTheFly()) {
-        bool notSorted = false;
-        JosekiLoadResult onTheFly = codec.openOnTheFly(filePath, cancel, &notSorted);
-        if (onTheFly.success || onTheFly.canceled) return onTheFly;
-        // 512MB 以下かつ非ソートの .db は全件メモリ読み込み（編集可能）へフォールバックする
-        if (notSorted && codec.canLoadInMemory() && *fileSize <= JosekiBookLimits::kMaxBookBytes) {
-            return codec.loadInMemory(filePath, cancel);
-        }
-        return onTheFly;
-    }
-    return codec.loadInMemory(filePath, cancel);
-}
-
-JosekiLoadResult loadInMemory(const QString &filePath, const CancelFlag &cancel)
-{
-    return JosekiBookFormatRegistry::instance().codecForLoad(filePath).loadInMemory(filePath, cancel);
-}
-
-JosekiSaveResult save(const QString &filePath, const JosekiBook &book, const CancelFlag &cancel)
-{
-    return JosekiBookFormatRegistry::instance().codecForSave(filePath).save(filePath, book, cancel);
-}
-
-} // namespace JosekiBookFile

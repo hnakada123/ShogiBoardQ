@@ -9,7 +9,7 @@
 #include "elidelabel.h"
 #include "gameinfokeys.h"
 #include "handicaps.h"
-#include "josekibook.h"
+#include "josekibookfile.h"
 #include "josekibooksession.h"
 #include "josekisettings.h"
 #include "josekitablemodel.h"
@@ -55,7 +55,7 @@ PositionInfo describePosition(const QString &sfen)
 
 } // namespace
 
-JosekiWindow::JosekiWindow(JosekiBookSession *session, const Actions &actions, QWidget *parent)
+JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &actions, QWidget *parent)
     : QWidget(parent)
     , m_session(session)
     , m_model(new JosekiTableModel(this))
@@ -112,7 +112,7 @@ void JosekiWindow::dropEvent(QDropEvent *event)
 void JosekiWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    m_session->startDeferredLoad();
+    emit deferredLoadRequested();
     updateJosekiDisplay();
 }
 
@@ -288,16 +288,18 @@ void JosekiWindow::reorderMoveAt(JosekiTableView::RowAction action, int row)
     if (!isRowActionAvailable(action, row)) return;
     using Action = JosekiTableView::RowAction;
     const QString usiMove = m_model->moves().at(row).move;
-    bool changed = false;
     switch (action) {
-    case Action::MoveToTop: changed = m_session->moveMoveTo(m_currentSfen, usiMove, 0); break;
-    case Action::MoveUp: changed = m_session->moveMoveTo(m_currentSfen, usiMove, row - 1); break;
-    case Action::MoveDown: changed = m_session->moveMoveTo(m_currentSfen, usiMove, row + 1); break;
-    case Action::SortByFrequency: changed = m_session->sortMoves(m_currentSfen, JosekiBook::SortKey::Frequency); break;
-    case Action::SortByValue: changed = m_session->sortMoves(m_currentSfen, JosekiBook::SortKey::Value); break;
+    case Action::MoveToTop: emit moveReorderRequested(m_currentSfen, usiMove, 0); break;
+    case Action::MoveUp: emit moveReorderRequested(m_currentSfen, usiMove, row - 1); break;
+    case Action::MoveDown: emit moveReorderRequested(m_currentSfen, usiMove, row + 1); break;
+    case Action::SortByFrequency: emit sortMovesRequested(m_currentSfen, JosekiBook::SortKey::Frequency, usiMove); break;
+    case Action::SortByValue: emit sortMovesRequested(m_currentSfen, JosekiBook::SortKey::Value, usiMove); break;
     default: break;
     }
-    if (!changed) return;
+}
+
+void JosekiWindow::selectMove(const QString &usiMove)
+{
     const QList<JosekiMove> &moves = m_model->moves();
     for (int i = 0; i < moves.size(); ++i) {
         if (moves.at(i).move == usiMove) m_tableView->selectRow(i);
@@ -308,7 +310,7 @@ void JosekiWindow::reorderMoveAt(JosekiTableView::RowAction action, int row)
 // 表示の設定
 // ============================================================
 
-void JosekiWindow::onAutoLoadToggled(bool checked) { m_session->setAutoLoadEnabled(checked); }
+void JosekiWindow::onAutoLoadToggled(bool checked) { emit autoLoadToggled(checked); }
 void JosekiWindow::onStopButtonClicked(bool stopped) { m_actions.display->setChecked(!stopped); }
 
 void JosekiWindow::onDisplayToggled(bool displayed)

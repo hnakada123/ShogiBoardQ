@@ -4,7 +4,7 @@ use libp2p::{PeerId, Stream};
 use sbq_protocol::frame::FrameHeader;
 use sbq_protocol::secret::wipe_slice;
 
-use crate::ipc;
+use super::ipc;
 
 /// 合言葉を付け終えた招待（createInvite の応答を、合言葉の鍵を作ってから返す）
 pub(super) struct ReadyInvite {

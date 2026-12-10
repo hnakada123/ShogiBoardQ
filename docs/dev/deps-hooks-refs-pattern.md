@@ -61,7 +61,7 @@ private:
   （例外は `composition-root.md` の「例外」に挙げたものだけ）
 - **非所有**: Deps 内のポインタは所有権を持たない。寿命は合成ルートの所有の親（`m_owned*`）が管理する
 - **必須か省略可かをコメントに書く**: 必須の依存はコンストラクタで `Q_ASSERT` する（`LocalGameUiController`）。
-  省略可の依存（テストで省く・ビルドの構成で無い）は使うときに null を確かめる（`MatchRecordSession::Deps::channels`）
+  省略可の依存（テストで省く・ビルドの構成で無い）は使うときに null を確かめる（`MatchRecordSession::Deps::reset`）
 - **部品の取得に `std::function` を使わない**: `std::function<X*()>` のゲッターや `ensure*` のコールバックは入れない
   （`tests/tst_structural_kpi.cpp` の `appLayerHasNoLazyEnsure`）。関数を入れるのは、上位に値を問い合わせるときだけ
   （`PositionEditSession::Deps::currentSfen`）
@@ -91,20 +91,17 @@ explicit UiStatePolicyManager(const Deps& deps, QObject* parent = nullptr);
 ### 2.5 実例: MatchRecordSession（省略可の依存つき）
 
 ```cpp
-// src/app/matchrecordsession.h
+// src/ui/controllers/matchrecordsession.h
 struct Deps {
-    GameChannels* channels = nullptr;                   ///< 投了・中断・即指し・入玉宣言・新規後始末の送り先（記録専用テストでは省略可）
     SessionResetCoordinator* reset = nullptr;           ///< 棋譜と表示の作り直し（beginRecord で使用）
     LiveGameSession* liveSession = nullptr;             ///< 対局の手順の書き先（必須）
     KifuDocument* document = nullptr;                   ///< 棋譜の文書（必須）
     KifuFileController* kifuFileController = nullptr;   ///< 終局時の自動保存
-    QWidget* parentWidget = nullptr;                    ///< 投了時の案内ダイアログの親
-    NyugyokuDeclarationHandler* nyugyoku = nullptr;     ///< 利用者の入玉宣言
     const PendingDocumentEditors* pendingEditors = nullptr;  ///< 対局開始前に未確定の画面入力を確定する
 };
 ```
 
-合成ルートは `createSessions()` で各メンバに部品を入れてから作る（`MatchRecordSession::Deps rsd; rsd.channels = ...;`）。
+合成モジュールは `MatchModule::setupUi()` で各メンバに部品を入れてから作る（`MatchRecordSession::Deps rsd; rsd.reset = ...;`）。投了・中断・即指し・入玉宣言などのチャネル経由操作は `MatchCommandController` へ分離している。
 
 ## 3. Hooks パターン
 

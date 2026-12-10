@@ -2,7 +2,7 @@
 /// @brief 別の定跡ファイルを今の定跡に足すダイアログの実装
 
 #include "josekibookmergedialog.h"
-#include "josekibook.h"
+#include "josekibookfile.h"
 
 #include "automationmeta.h"
 #include "dialogfontscale.h"

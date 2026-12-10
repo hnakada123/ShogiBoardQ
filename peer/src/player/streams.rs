@@ -12,13 +12,13 @@ use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 
 use super::conns::{ConnIo, Opened, Outbound, Release};
+use super::game::{self, ConnEvent, ConnShared};
 use super::internal::{InboundStream, Internal};
-use super::{unix_now, PlayerRuntime};
+use super::ipc;
+use super::outbound::{self, Step};
+use super::{to_ipc_route, unix_now, PlayerRuntime};
 use crate::addr::PrefixKey;
-use crate::core::outbound::{self, Step};
-use crate::game::{self, ConnEvent, ConnShared, PendingBytesGuard};
-use crate::ipc;
-use crate::limits::PeerSlots;
+use crate::limits::{PeerSlots, PendingBytesGuard};
 
 /// 最初のフレームを待つ時間（つなぐ側は開いた直後に送る）
 const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(5);
@@ -230,11 +230,10 @@ impl PlayerRuntime {
     }
 
     pub(super) fn advance_opening(&mut self, peer: &PeerId) {
+        let now = Instant::now();
         for (conn, no_hole_punch) in self.conns.waiting_for(peer) {
-            let links = self
-                .core
-                .links()
-                .summary(peer, self.role.uses_direct() && !no_hole_punch, Instant::now());
+            let stats = self.core.links().link_stats(peer);
+            let links = outbound::from_link_stats(stats, self.role.uses_direct() && !no_hole_punch, now);
             match outbound::next_step(links) {
                 Step::Wait => {}
                 Step::CloseRelayed => {
@@ -284,7 +283,7 @@ impl PlayerRuntime {
         });
     }
 
-    fn open_outbound(&mut self, conn: u64, stream: Stream) {
+    pub(super) fn open_outbound(&mut self, conn: u64, stream: Stream) {
         self.conn_tasks.remove(&conn);
         if !self.conns.is_opening(conn) {
             return;
@@ -319,23 +318,6 @@ impl PlayerRuntime {
                 }
             }
             ConnEvent::Closed { conn, reason } => self.conns.fail(conn, reason),
-        }
-    }
-
-    pub(super) fn on_internal(&mut self, event: Internal) {
-        match event {
-            Internal::OutboundOpened { conn, stream } => self.open_outbound(conn, stream),
-            Internal::OutboundFailed { conn, reason } => {
-                self.conn_tasks.remove(&conn);
-                self.conns.fail(conn, reason);
-            }
-            Internal::InviteReady(ready) => self.on_invite_ready(ready),
-            Internal::CodeKey { conn, key } => self.on_code_key(conn, key),
-            Internal::MeetFetched(result) => self.on_meet_fetched(result),
-            Internal::MeetPutDone { request_id, stored } => {
-                self.out.result(&request_id, ipc::Response::MeetStored { stored });
-            }
-            Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, blobs),
         }
     }
 
@@ -384,7 +366,7 @@ impl PlayerRuntime {
         } else {
             return;
         };
-        let route = self.core.links().route_of(&peer);
+        let route = to_ipc_route(self.core.links().route_of(&peer));
         let events = &self.conn_events;
         let writer_tasks = &mut self.writer_tasks;
         let opened = self

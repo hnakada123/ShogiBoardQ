@@ -15,7 +15,7 @@
 #include "csagameseries.h"
 #include "livematchdriver.h"
 #include "matchautosave.h"
-#include "matchtimesource.h"
+#include "networkengineplayer.h"
 #include "recordline.h"
 #include "usimatchhandler.h"
 #include "usimove.h"
@@ -23,7 +23,6 @@
 class GameBoard;
 class ShogiClock;
 class EngineSlots;
-class MatchEngineSeat;
 class CsaVerdictWait;
 class MatchRecordSink;
 struct MatchRecordStart;
@@ -132,7 +131,7 @@ public:
     /// この接続でまだ対局を続けるか（対局数の上限に達していない。CsaGameSeries）
     bool moreGamesWanted() const { return m_series->moreGamesWanted(); }
     /// 自分の手を指すエンジンの持ち時間供給源（エンジンで指す対局を始めるまで nullptr）
-    const MatchTimeSource* engineTimeSource() const { return m_engineSeat ? &m_engineTimeSource : nullptr; }
+    const MatchTimeSource* engineTimeSource() const { return m_engine.timeSource(); }
 
     /// 裁定が届かないときに中断とみなすまでの時間
     static constexpr int kVerdictTimeoutMs = 5000;
@@ -217,9 +216,7 @@ private:
 
     LiveMatchDriver m_driver;
     CsaClient* m_client;
-    MatchEngineSeat* m_engineSeat = nullptr;   ///< 自分の手を指すエンジン席（枠 E1）
-    CallbackTimeSource m_engineTimeSource;     ///< サーバー管理の残り時間を返す時間供給源
-    EngineSlots* m_engines = nullptr;          ///< 非所有
+    NetworkEnginePlayer m_engine;              ///< 自分の手を指す単一エンジン席（枠 E1）
 
     Phase m_phase = Phase::Off;
     GameState m_publishedState = GameState::Idle;

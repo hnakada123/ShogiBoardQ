@@ -1466,7 +1466,7 @@ graph BT
 | **見た目** | `style/` | QWidget に依存する書体・アプリ全体のスタイル・共通テーマと表のスタイルシート（`ApplicationFonts`・`ApplicationStyle`・`AppTheme`・`TableStyles`・`MoveFont`）と、対局画面の外観（`BoardAppearance`・`AppearanceSettings`・`PieceImageProvider`・`PieceStyleCatalog`・`BoardAppearanceCatalog`） |
 | **音** | `audio/` | 駒音（`PieceSoundPlayer`・`PieceSoundProcessor`）と秒読みの音声（`ByoyomiSoundPlayer`）。Qt Multimedia の依存をここに閉じ込める |
 | **表示部品** | `models/`, `widgets/`, `views/`, `board/`, `dialogs/` | Qt のモデル・ウィジェット・盤の描画（`ShogiView` と、盤を使う `BoardViewerWidget`・`TsumePositionPreview`）・盤面操作・ダイアログ |
-| **UI の組み立て** | `ui/`, `app/` | 表示への反映（Presenter）・利用者操作の処理（Controller）・動作状態からの規則（`policy/`）・ドック（`docks/`）と、MainWindow・合成ルート・メニューの接続（`MenuActionsWiring`）・対局の棋譜の受け手（`MatchRecordSession`）・ローカル対局の画面（`LocalGameUiController`）・棋譜と表示の作り直し（`SessionResetCoordinator`） |
+| **UI の組み立て** | `ui/`, `app/` | 表示への反映（Presenter）・利用者操作の処理（Controller：`LocalGameUiController`・`MatchRecordSession`・`SessionResetCoordinator`・`MainWindowActions` 等）・動作状態からの規則（`policy/`）・ドック（`docks/`）と、`MainWindow`・合成ルート（`MainWindowComposer`）・6 ドメインモジュール（`app/modules/`） |
 
 ### 3.2 層間の依存ルール
 
@@ -1474,7 +1474,8 @@ graph BT
 
 | 参照元（依存する側） | 参照してはいけない層 |
 |-------------------|------------|
-| `core/`・`common/` | `services/` より上の全部 |
+| `common/` | `core/`・`services/` より上の全部 |
+| `core/` | `services/` より上の全部 |
 | `services/` | `kifu/` より上の全部と `audio/` |
 | `audio/` | `core/`・`common/`・`services/` 以外の全部 |
 | `kifu/` | `engine/` より上の全部と `audio/`（`model/` は `formats/`・`joseki/`・直下を、`formats/` は `joseki/`・直下を、`joseki/` は `formats/` を参照しない） |
@@ -1489,7 +1490,8 @@ graph BT
 | `views/` | `audio/`・`board/`・`dialogs/`・`ui/`・`app/` |
 | `board/` | `kifu/`・`audio/`・`dialogs/`・`ui/`・`app/` |
 | `dialogs/` | `tsume/solver/`・`audio/`・`ui/`・`app/` |
-| `ui/` | `app/`（`policy/` は `presenters/`・`controllers/`・`docks/`・`network/` を、`presenters/` は `controllers/`・`docks/` を参照しない） |
+| `ui/` | `app/`（`policy/` は `presenters/`・`controllers/`・`docks/`・`network/` を、`presenters/` は `controllers/`・`docks/` を、`docks/` は `controllers/`・`dialogs/` を参照しない） |
+| `app/modules/` | `app/` 直下のヘッダ（合成ルートへの逆依存を禁止） |
 
 **同じ向きの依存の例**:
 
@@ -1516,15 +1518,15 @@ MainWindow（`src/app/mainwindow.h/.cpp`）は約50行で、`.ui` と閉じる�
 ```mermaid
 graph LR
     MW["MainWindow<br/>(.ui・終了確認)"] --> COMP["MainWindowComposer<br/>(合成ルート)"]
-    COMP --> PARTS["MainWindowComponents<br/>(部品の一覧)"]
+    COMP --> MODS["6 ドメインモジュール<br/>(Record/Board/Match/Analysis/Joseki/Shell)"]
     COMP --> STATE["AppActivityState<br/>(動作状態)"]
 
-    MENU["メニュー/ツールバー"] --> MAW["MenuActionsWiring<br/>(QAction の接続)"]
-    MAW --> LGU["LocalGameUiController<br/>(ローカル対局の開始・終局・再開)"]
-    MAW --> MRS["MatchRecordSession<br/>(対局の棋譜・投了などの窓口への操作)"]
-    MAW --> KFC["KifuFileController<br/>(棋譜の読み書き)"]
-    MAW --> DL["DialogLauncher<br/>(ダイアログ)"]
-    MAW --> ACT["MainWindowActions<br/>(新規・局面編集・終了)"]
+    MENU["メニュー/ツールバー"] --> MODS
+    MODS --> LGU["LocalGameUiController<br/>(ローカル対局の開始・終局・再開)"]
+    MODS --> MRS["MatchRecordSession<br/>(対局の棋譜・投了などの窓口への操作)"]
+    MODS --> KFC["KifuFileController<br/>(棋譜の読み書き)"]
+    MODS --> DL["DialogLauncher<br/>(ダイアログ)"]
+    MODS --> ACT["MainWindowActions<br/>(新規・局面編集・終了)"]
 
     BOARD["盤のクリック"] --> BIC["BoardInteractionController"]
     BIC --> BMC["BoardMoveController<br/>(動作状態ごとの着手処理)"]
@@ -1532,10 +1534,10 @@ graph LR
     LGU --> MC
     MC -.->|MatchRecordSink| MRS
 
-    PARTS -.-> SV["ShogiView<br/>(盤面描画)"]
-    PARTS -.-> RP["RecordPane<br/>(棋譜欄)"]
-    PARTS -.-> EC["EvaluationChartWidget<br/>(評価値グラフ)"]
-    PARTS -.-> TP["ThinkingPanel<br/>(思考ドック)"]
+    MODS -.-> SV["ShogiView<br/>(盤面描画)"]
+    MODS -.-> RP["RecordPane<br/>(棋譜欄)"]
+    MODS -.-> EC["EvaluationChartWidget<br/>(評価値グラフ)"]
+    MODS -.-> TP["ThinkingPanel<br/>(思考ドック)"]
 
     MC --> LMD["LiveMatchDriver<br/>(盤・時計・棋譜・動作状態)"]
     LMD --> SGC["GameBoard"]
@@ -1545,9 +1547,9 @@ graph LR
 #### 設計原則
 
 1. **MainWindow にロジックを書かない**: MainWindow は `MainWindowComposer` を作って `compose()` を呼ぶだけである
-2. **部品は起動時に全部作る**: `MainWindowComposer::compose()` が全部品を依存順に1回だけ作り、それから依存を結ぶ。遅延生成（`ensure*()`）はない
+2. **部品は起動時に全部作る**: `MainWindowComposer::compose()` が 6 モジュールを依存順に1回だけ作り、それから依存を結ぶ。遅延生成（`ensure*()`）はない
 3. **状態は1か所**: 動作状態は `AppActivityState`（`src/common/appactivitystate.h`）だけに置き、部品は `AppActivityState*` を受け取る。変えるのは `begin()` が返す `ActivityLease` を持つ部品だけ。棋譜に付く状態（対局者・上書き保存先など）は棋譜の文書 `KifuDocument` が持つ
-4. **操作の受け口**: メニュー・ツールバーの項目は `MenuActionsWiring`（`src/app/menuactionswiring.cpp`）が処理する部品のスロットへつなぐ。1つの部品では済まない操作（新規・局面編集の開始・終了）は `MainWindowActions` が受ける。盤で指した手は `BoardMoveController`、棋譜欄・分岐の操作は `KifuNavigationController` が受ける
+4. **操作の受け口**: メニュー・ツールバーの項目は各モジュールの `wireMenuActions()` が処理する部品のスロットへつなぐ。1つの部品では済まない操作（新規・局面編集の開始・終了）は `MainWindowActions` が受ける。盤で指した手は `BoardMoveController`、棋譜欄・分岐の操作は `KifuNavigationController` が受ける
 
 #### 合成ルートが作る主要コンポーネント
 
@@ -1561,10 +1563,10 @@ graph LR
 | **検討・詰み探索** | `AnalysisSession` | 1つのエンジンで局面を調べるセッション |
 | **エンジンの表示** | `EngineDisplayPresenter` | 枠 E1・E2 のエンジンとモデルの結び、検討の表示、2つ目のエンジン欄と評価値グラフの系列名、表示の消去を1か所で受け持つ |
 | **棋譜読込** | `KifuLoader` | 棋譜ファイル・貼り付け・局面を読み、分岐ツリーを作り直す（読み込みの実体は `KifuLoadParser`） |
-| **棋譜の表示** | `KifuNavigationState`・`KifuDisplayPresenter`・`BoardSyncPresenter` | 表示中の手を1か所で持ち、変わるたびに棋譜欄・分岐・盤が自分で合わせる |
+| **棋譜の表示** | `KifuNavigationState`・`KifuDisplayPresenter`・`BoardModule::syncToCurrentNode()` | 表示中の手を1か所で持ち、変わるたびに棋譜欄・分岐・盤が自分で合わせる |
 | **対局の盤** | `GameBoard` | 合法手チェックと指し手の適用、棋譜の1行（手番は盤の `ShogiBoard`、クリックの解釈と成り判定は盤の操作 `BoardInteractionController`） |
 | **盤面操作** | `BoardInteractionController`・`BoardMoveController` | マウスクリック→駒選択→移動の変換と、動作状態に応じた着手の処理 |
-| **メニューの接続** | `MenuActionsWiring` | メニュー・ツールバーの項目と処理する部品の接続 |
+| **モジュール別配線** | `src/app/modules/*Module` | 各ドメインモジュールの部品所有・内部配線・メニュー項目の接続 |
 | **プレゼンター** | `*Presenter` 群 | モデル・状態から表示への反映 |
 | **コントローラ** | `*Controller` 群 | 利用者操作の処理 |
 | **流れの調整** | `SessionResetCoordinator` など | 複数の部品にまたがる流れ |
@@ -1902,55 +1904,54 @@ struct Deps {
 
 | 段階 | メソッド | ファイル |
 |---|---|---|
-| 1. 生成 | `createRecordAndModels()`（棋譜の正本・モデル・画面の骨格）→ `createBoard()`（盤・時計）→ `createPanels()`（棋譜欄・ドックの中身・棋譜の表示と編集）→ `createMatchAndAnalysis()`（対局・検討・通信対局の司令塔）→ `createPresentersAndDocks()`（表示とドック）→ `createSessions()`（UI 状態・棋譜のファイル・対局のセッション）→ `createControllers()`（利用者の操作） | `mainwindowcomposer_create.cpp` |
-| 2. シグナル接続 | `connectRecord()` → `connectBoard()` → `connectGame()` → `connectAnalysisAndUi()`（メニュー・ツールバーは `MenuActionsWiring::wire()` でつなぐ） | `mainwindowcomposer_wire.cpp` |
-| 3. 初期表示 | `finalizeUi()` | `mainwindowcomposer.cpp` |
+| 1. モジュール・ドック生成 | `buildModules()`（`RecordModule` → `BoardModule` → `MatchModule` → `AnalysisModule` → `JosekiModule` → `ShellModule` とドック生成） | `mainwindowcomposer.cpp` + `app/modules/*module.cpp` |
+| 2. 仕上げ・内部/メニュー配線 | `finishModuleSetup()`（`MatchModule::setupUi()`・`ShellModule::setupControllers()`・各モジュールの `wireInternal()` / `wireMenuActions()`） | `mainwindowcomposer.cpp` + `app/modules/*module.cpp` |
+| 3. モジュール間配線・初期表示 | `wireCrossModule()` → `RecordModule::initializeDisplay()` → `ShellModule::finalizeUi()` | `mainwindowcomposer.cpp` |
 
-`--automation` 指定時だけ、`startAutomationServer()`（`mainwindowcomposer_automation.cpp`）が自動化 API のサーバーを作る。
+`--automation` 指定時だけ、`startAutomationServer()`（`mainwindowcomposer_automation.cpp`）が自動化 API のサーバーを作り、`ShellModule` へ所有権を渡す。
 
-部品は `MainWindowComponents`（`src/app/mainwindowcomponents.h`）のメンバとして持ち、動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に置く。どちらも `MainWindowComposer` が持つ。
+部品は 6 つのドメインモジュール（`src/app/modules/*module.h`）に `std::unique_ptr`（ウィジェットは `MainWindow` 親＋`QPointer`）として持ち、動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に置く。どちらも `MainWindowComposer` が所有する。
 
 #### 規則
 
-1. 新しい部品は `MainWindowComponents` にメンバを足し、`create*()` の該当する段階（多くは `createSessions()` か `createControllers()`）で1回だけ作る。QObject は MainWindow を親にした生ポインタ、QObject でないものは `std::unique_ptr` で持つ。
+1. 新しい部品は該当するドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）にメンバを足し、起動時に1回だけ作る。非ウィジェットは `std::unique_ptr`（宣言の逆順 LIFO で破棄）、ウィジェットは `MainWindow` を親にして `QPointer` で保持する。
 2. 依存は部品のポインタで渡す。`std::function<X*()>` のゲッターや `ensure*` コールバックは使わない。
 3. 動作状態は `AppActivityState` に置き、部品は `&m_activity`（`AppActivityState*`）を受け取る。値のフィールドへのポインタは渡さず、部品のメンバに状態のコピーを持たない。状態を変える部品は `begin()` で `ActivityLease` を受け取る。
 4. `std::function` は、上位へ問い合わせ・操作を委ねるコールバックにだけ使う（[4.3節](#43-シグナルと-stdfunction-コールバック)）。
-5. テストは `MainWindow::composer().parts()` と `composer().activity()` で部品と動作状態を読む。
+5. テストは `MainWindow::composer()` のモジュールアクセサ（`record()`・`board()`・`match()`・`analysis()`・`joseki()`・`shell()`）と `activity()` で部品と動作状態を読む。
 
 `tests/tst_structural_kpi.cpp` の `appLayerHasNoLazyEnsure` が app 層に `ensure*` がないことを、`testsDoNotRedefinePrivate` がテストで `#define private public` を使っていないことを確かめる。
 
 #### 例: 依存する部品を先に作って渡す
 
-`createMatchAndAnalysis()` は、エンジンの枠を作り、それを `Deps` に入れて司令塔と検討のセッションを作る。
+`MatchModule`・`AnalysisModule` は、共有の `EngineSlots` を受け取り、それを `Deps` に入れて司令塔と検討のセッションを作る。
 
 ```cpp
-// src/app/mainwindowcomposer_create.cpp（createMatchAndAnalysis、抜粋）
-m_c.match.engines = new EngineSlots(&m_window);
-
+// src/app/modules/matchmodule.cpp（抜粋）
 MatchCoordinator::Deps md;
-md.gameBoard = m_c.board.gameBoard;
-md.clock = m_c.board.clock;
-md.activity = &m_activity;
-md.document = m_c.record.document;
-md.engines = m_c.match.engines;
-m_c.match.coordinator = new MatchCoordinator(md, &m_ownedCoordinators);
+md.gameBoard = gameBoard;
+md.clock = clock;
+md.activity = activity;
+md.document = document;
+md.engines = engines;
+m_coordinator = std::make_unique<MatchCoordinator>(md);
 
+// src/app/modules/analysismodule.cpp（setupSessions、抜粋）
 AnalysisSession::Deps sd;
-sd.engines = m_c.match.engines;
-sd.activity = &m_activity;
-sd.navState = m_c.record.navState;
-m_c.analysis.analysisSession = new AnalysisSession(sd, &m_ownedCoordinators);
+sd.engines = engines;
+sd.activity = activity;
+sd.navState = navState;
+m_analysisSession = std::make_unique<AnalysisSession>(sd);
 ```
 
 #### 例外
 
-- 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は手順の受け手の `MatchRecordSession` より先に作るので、受け手だけは `createSessions()` で `GameChannels::setRecordSinkAll()` によって渡す（各窓口が自分の司令塔の `setRecordSink()` を呼ぶ）。
+- 3つの司令塔（`MatchCoordinator`・`CsaGameCoordinator`・`P2pGameCoordinator`）は手順の受け手の `MatchRecordSession` より先に作るので、受け手だけは `MatchModule::setupUi()` で `GameChannels::setRecordSinkAll()` によって渡す（各窓口が自分の司令塔の `setRecordSink()` を呼ぶ）。
 - `AutomationServer` は `--automation` 指定時だけ `MainWindowComposer::startAutomationServer()` で作る。
 
 #### 部品の中で持つ下位部品
 
-部品が自分の中に持つ下位の部品は、部品自身が作ってよい。たとえば `ThinkingPanel`（思考ドックの中身）は2つのエンジン欄 `EngineInfoWidget` と思考の表 `ThinkingTableView` をコンストラクタで作る。合成ルートは `ThinkingPanel` を `EngineDisplayPresenter` の `Deps` に渡し、エンジン欄は `EngineDisplayPresenter` が `info1()`・`info2()` で読む:
+部品が自分の中に持つ下位の部品は、部品自身が作ってよい。たとえば `ThinkingPanel`（思考ドックの中身）は2つのエンジン欄 `EngineInfoWidget` と思考の表 `ThinkingTableView` をコンストラクタで作る。`AnalysisModule` は `ThinkingPanel` を `EngineDisplayPresenter` の `Deps` に渡し、エンジン欄は `EngineDisplayPresenter` が `info1()`・`info2()` で読む:
 
 ```cpp
 // src/widgets/thinkingpanel.cpp
@@ -1960,8 +1961,8 @@ m_view1 = new ThinkingTableView(AnalysisSettings::ThinkingTable::Match, this);
 ```
 
 ```cpp
-// src/app/mainwindowcomposer_create.cpp（createPresentersAndDocks）
-ed.thinkingPanel = m_c.analysis.thinkingPanel;
+// src/app/modules/analysismodule.cpp（setupSessions）
+ed.thinkingPanel = m_thinkingPanel;
 ```
 
 app 層（`src/app/`）には `ensure*` の形の遅延生成を置かない。
@@ -2005,31 +2006,31 @@ protected:
 };
 ```
 
-受け手は対局の棋譜の UI 側の `MatchRecordSession`（`src/app/matchrecordsession.h`）で、合成ルートが `createSessions()` で `m_c.match.channels->setRecordSinkAll(m_c.match.recordSession)` と、ローカル・CSA・P2P の3つの司令塔にまとめて渡す。司令塔は受け手を値メンバの `LiveMatchDriver` に持たせ、行はドライバが書く。シグナルの受け手は `connectGame()`（`src/app/mainwindowcomposer_wire.cpp`）がつなぐ（終局の知らせはローカル対局の画面 `LocalGameUiController` が受ける）。
+受け手は対局の棋譜の UI 側の `MatchRecordSession`（`src/ui/controllers/matchrecordsession.h`）で、`MatchModule::setupUi()` が `m_channels->setRecordSinkAll(m_recordSession.get())` と、ローカル・CSA・P2P の3つの司令塔にまとめて渡す。司令塔は受け手を値メンバの `LiveMatchDriver` に持たせ、行はドライバが書く。シグナルの受け手は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぐ（終局の知らせはローカル対局の画面 `LocalGameUiController` が受ける）。
 
 ```cpp
-// src/app/mainwindowcomposer_wire.cpp（connectGame、抜粋）
-connect(match, &MatchCoordinator::engineMovePlayed, m_c.analysis.evalGraph, &EvaluationGraphPresenter::plotEngineScore);
-connect(match, &MatchCoordinator::movesUndone, m_c.analysis.evalGraph, &EvaluationGraphPresenter::trimToPly);
-connect(match, &MatchCoordinator::resumeAvailabilityChanged,
-        m_c.shell.uiStatePolicy, &UiStatePolicyManager::refreshResumeAvailability);
+// src/app/mainwindowcomposer.cpp（wireCrossModule、抜粋）
+connect(channels, &GameChannels::engineMovePlayed, m_analysis->evalGraph(), &EvaluationGraphPresenter::plotEngineScore);
+connect(m_match->coordinator(), &MatchCoordinator::movesUndone, m_analysis->evalGraph(), &EvaluationGraphPresenter::trimToPly);
+connect(m_match->coordinator(), &MatchCoordinator::resumeAvailabilityChanged,
+        m_shell->uiStatePolicy(), &UiStatePolicyManager::refreshResumeAvailability);
 
+// src/app/modules/matchmodule.cpp（wireInternal、抜粋）
 connect(match, &MatchCoordinator::gameEnded, localUi, &LocalGameUiController::onGameEnded);
 connect(match, &MatchCoordinator::gameOverMessage, localUi, &LocalGameUiController::showGameOverMessage);
 ```
 
 #### 実例: std::function で上の層の操作を委ねる
 
-`std::function` は `Deps`（またはコンストラクタに渡す値の構造体）のメンバーにして、合成ルートが `std::bind` か、`this` を捕まえるラムダで組む。
+`std::function` は `Deps`（またはコンストラクタに渡す値の構造体）のメンバーにして、各モジュールが `std::bind` かラムダで組む。
 
 ```cpp
-// src/app/mainwindowcomposer_create.cpp（createMatchAndAnalysis、抜粋）
+// src/app/modules/recordmodule.cpp（setupControllers、抜粋）
 // 利用者の操作で棋譜を移る前の確認をコンストラクタに渡す
 KifuNavigationController::Guards navGuards;
-navGuards.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, m_c.match.operationPolicy.get());
-navGuards.leaveGuards.append(std::bind(&CommentController::confirmLeaveEditingMove, m_c.record.commentController));
-m_c.record.kifuNavController = new KifuNavigationController(
-    m_c.record.navState, std::move(navGuards), &m_ownedCoreControllers);
+navGuards.canBrowse = std::bind(&OperationPolicy::canBrowseRecord, policy);
+navGuards.leaveGuards.append(std::bind(&CommentController::confirmLeaveEditingMove, m_commentController.get()));
+m_kifuNavController = std::make_unique<KifuNavigationController>(m_navState.get(), std::move(navGuards));
 ```
 
 文書（`KifuDocument`）は UI の未確定の入力を知らない。対局情報欄のセル・コメント欄の未更新の本文は、合成ルートが UI 層の `PendingDocumentEditors`（`src/ui/controllers/pendingdocumenteditors.h`）に確定と問い合わせの関数を登録し（`add()`）、保存・書き出し・対局の開始の前に使う側が `commitAll()`・`hasPendingEdits()` を呼ぶ。
@@ -7961,7 +7962,7 @@ sfenAfter(sfen, usiMove):
 
 | 協調ポイント | 関与クラス | 内容 |
 |-------------|-----------|------|
-| 盤面とハイライトの同期 | KifuNavigationController → KifuNavigationState → BoardSyncPresenter | `KifuNavigationState::changed()` を受けて盤を表示中の局面に合わせ、直前手のハイライト（`BoardInteractionController::showMoveHighlights()`）を更新する |
+| 盤面とハイライトの同期 | KifuNavigationController → KifuNavigationState → `BoardModule::syncToCurrentNode()` | `KifuNavigationState::changed()` を受けて盤を表示中の局面に合わせ、直前手のハイライト（`BoardInteractionController::showMoveHighlights()`）を更新する |
 | 棋譜欄の行変更 | RecordPane::mainRowChanged → KifuNavigationController::selectRecordRow | 行の選択を表示中の手の移動に変え、ボタン操作と同じ経路で更新する |
 | 局面編集↔通常モード切替 | PositionEditSession → AppActivityState → BoardMoveController → BoardInteractionController | 編集中かは動作状態だけで決まり、`BoardInteractionController` は行き先の `isEditing()` に聞く。動作状態が変わると、つまんでいた駒を戻す |
 | 対局中の棋譜欄 | KifuDisplayPresenter | ライブ対局のセッションが動いている間は、棋譜欄に対局の最新の手までを出し、表示に合わせた行の選択変更を閲覧操作として扱わない |
@@ -7980,12 +7981,12 @@ CLAUDE.md に明記されているとおり、ShogiBoardQ の設計原則は **�
 ```
 MainWindow（.ui・閉じるときの確認と終了処理）
   └─ MainWindowComposer（合成ルート）
-       ├─ MainWindowComponents  部品の一覧（起動時に全部作る）
+       ├─ 6 ドメインモジュール  Record/Board/Match/Analysis/Joseki/Shell（起動時に全部作る）
        ├─ AppActivityState      部品どうしで共有する動作状態（1か所だけ）
-       └─ compose()             生成 → シグナル接続 → 初期表示
+       └─ compose()             モジュール生成 → 仕上げ・内部/メニュー配線 → モジュール間配線 → 初期表示
 ```
 
-メニュー・盤・棋譜欄の操作は MainWindow を経由しない。`MenuActionsWiring` が項目と処理する部品をつなぎ、複数の部品にまたがるものだけ `MainWindowActions` が受けて振り分ける（[14.6節](#146-操作の受け口mainwindowactions)）。
+メニュー・盤・棋譜欄の操作は MainWindow を経由しない。各モジュールの `wireMenuActions()` が項目と処理する部品をつなぎ、複数の部品にまたがるものだけ `MainWindowActions` が受けて振り分ける（[14.6節](#146-操作の受け口mainwindowactions)）。
 
 `mainwindow.cpp` は約 45 行で、コンストラクタで合成ルートを作って `compose()` を呼ぶだけである。
 
@@ -8004,7 +8005,7 @@ MainWindow::MainWindow(QWidget* parent)
 
 ### 14.2 部品と状態の置き場
 
-MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自動化 API からの終了で確認を出さない）の3つだけである。部品と動作状態は `MainWindowComposer` が持ち、`composer().parts()` と `composer().activity()` で読める（テストと自動化 API が使う）。
+MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自動化 API からの終了で確認を出さない）の3つだけである。部品と動作状態は `MainWindowComposer` が持ち、`composer().record()`・`composer().match()` 等のモジュールアクセサと `composer().activity()` で読める（テストと自動化 API が使う）。
 
 #### AppActivityState — 動作状態
 
@@ -8016,18 +8017,18 @@ MainWindow のメンバは `ui`・`m_composer`・`m_skipCloseConfirmation`（自
 
 開始局面・表示中の局面・表示中の手数は `AppActivityState` に持たない。棋譜の正本は分岐ツリー（`KifuBranchTree`）で、表示中の手は `KifuNavigationState`（`currentNode()`・`currentPly()`・`currentSfen()`）が持つ。対局中の手順は司令塔（`MatchCoordinator::record()`、`RecordLine`）が持つ。手番は `ShogiBoard` だけが持つ。盤の手前に表示している側は `ShogiView::flipMode()` から求める。
 
-#### MainWindowComponents — 部品の一覧
+#### 6 つのドメインモジュール（`src/app/modules/`）
 
-`MainWindowComponents`（`src/app/mainwindowcomponents.h`）は、起動時に `MainWindowComposer` が作る部品の一覧で、合成ルートの `m_c` に持つ。部品は6つのサブシステムの構造体に分けて持ち、`m_c.record.document`・`m_c.match.coordinator` のように引く。QObject は MainWindow か、合成ルートの4つの所有の親（`m_ownedCoordinators`・`m_ownedCoreControllers`・`m_ownedUiControllers`・`m_ownedPresenters`。破棄の順を決める）を親にした生ポインタ（親が破棄する）、QObject でないもの（`GameChannels`・`OperationPolicy`・`SessionResetCoordinator`）は `std::unique_ptr` で持つ。どれも起動時に1回だけ作り、作り直さない。ほかの部品から引かれない部品（`BoardSyncPresenter`・`PlayerInfoPresenter`・`ConsiderationUiController` など）は一覧に置かず、所有の親だけが持つ。
+`MainWindowComposer` は起動時に作る部品を 6 つのドメインモジュール（`RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）に分割して `std::unique_ptr` で所有する。各モジュール内部でも非ウィジェット部品は依存の低い順に `std::unique_ptr` で宣言し、C++ の逆順破棄（LIFO）で安全に解放する。ウィジェット・ドックの中身は `MainWindow`（またはドック）を親にして `QPointer` で参照する。
 
-| サブシステム | 主なメンバ |
+| モジュール | 主な所有部品 |
 |---------|-----------|
-| `record`（`RecordSubsystem`。棋譜の正本・モデル・棋譜のパネル・ファイル） | `document`（`KifuDocument`。分岐ツリーを持つ）・`branchTree`（`KifuBranchTree`）・`navState`（`KifuNavigationState`）・`liveGameSession`・`kifuNavController`・`kifuRecord`・`kifuBranch`・`recordPane`・`branchTreeView`・`commentEditor`・`gameInfoPane`・`kifuDisplay`（`KifuDisplayPresenter`）・`branchEdit`（`BranchTreeEditController`）・`commentController`・`kifuLoader`・`kifuFileController`・`kifuClipboard`（`KifuClipboardController`） |
-| `board`（`BoardSubsystem`。盤・時計・盤の操作・矢印・音） | `gameBoard`（`GameBoard`）・`shogiView`・`boardController`（`BoardInteractionController`）・`boardMoves`（`BoardMoveController`）・`positionEdit`（`PositionEditSession`）・`clock`・`timePresenter`・`boardArrows`（`BoardArrowActions`。盤の矢印を出すかの切り替え）・`arrows`（`CandidateArrowPresenter`）・`pieceSoundPlayer`・`byoyomiSoundPlayer` |
-| `match`（`MatchSubsystem`。対局の司令塔・窓口・規則・作り直し） | `engines`（`EngineSlots`。エンジンの枠 E1・E2 を対局・検討・棋譜解析・通信対局で共有）・`coordinator`（`MatchCoordinator`）・`consecutiveGames`（`ConsecutiveGameSeries`）・`csaGame`（`CsaGameCoordinator`）・`p2pGame`（`P2pGameCoordinator`。P2P対局を含むビルドだけ）・`recordSession`（`MatchRecordSession`。対局の棋譜の受け手）・`localGameUi`（`LocalGameUiController`）・`csaUi`（`CsaGameUiController`）・`p2pUi`（`P2pGameUiController`）・`channels`（`GameChannels`）・`operationPolicy`・`sessionReset`（`SessionResetCoordinator`） |
-| `analysis`（`AnalysisSubsystem`。検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `thinking1/2`・`consideration`・`model`（棋譜解析の結果）・`commLog1/2`・`thinkingPanel`・`considerationTab`・`usiLog`・`csaLog`・`evalChart`・`analysisResults`・`analysisSession`（`AnalysisSession`）・`kifuAnalysisSession`・`engineDisplay`・`evalGraph`・`kifuAnalysis`・`tsumeSearch`・`pvBoardController`・`usiCommandController` |
-| `joseki`（`JosekiSubsystem`） | `book`（`JosekiBookSession`）・`windowController`（`JosekiWindowController`）・`registration`（`JosekiRegistrationController`） |
-| `shell`（`WindowShell`。ウィンドウ・ドック・メニュー・規則・知らせ・自動化） | `dockRegistry`（`DockRegistry`。12 個のドックは `dock(DockId)` で引く）・`dockLayoutManager`・`appearance`・`uiStatePolicy`・`notifications`・`actions`（`MainWindowActions`）・`dialogLauncher`・`menuWindowController`・`languageController`・`images`（`ImageExportController`）・`settingsReset`・`automationServer`（`--automation` 指定時だけ） |
+| `RecordModule`（棋譜の正本・モデル・棋譜のパネル・ファイル） | `KifuDocument`・`KifuNavigationState`・`LiveGameSession`・`KifuNavigationController`・`KifuRecordListModel`・`KifuBranchListModel`・`RecordPane`・`BranchTreeView`・`CommentEditorPanel`・`GameInfoPane`・`KifuDisplayPresenter`・`BranchTreeEditController`・`CommentController`・`KifuLoader`・`KifuFileController`・`KifuClipboardController` |
+| `BoardModule`（盤・時計・盤の操作・矢印・音・盤同期） | `GameBoard`・`ShogiView`・`BoardInteractionController`・`BoardMoveController`・`PositionEditSession`・`ShogiClock`・`TimeDisplayPresenter`・`BoardArrowActions`・`PlayerInfoPresenter`・`CandidateArrowPresenter`・`PieceSoundPlayer`・`ByoyomiSoundPlayer` |
+| `MatchModule`（対局の司令塔・窓口・規則・作り直し） | `MatchCoordinator`・`ConsecutiveGameSeries`・`CsaGameCoordinator`・`P2pGameCoordinator`（P2P 有効ビルド）・`GameChannels`・`OperationPolicy`・`SessionResetCoordinator`・`MatchRecordSession`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`（`EngineSlots` は `MainWindowComposer` が所有し共有） |
+| `AnalysisModule`（検討・棋譜解析・詰み探索・思考・評価値グラフ・通信ログ） | `ThinkingPanel`・`ConsiderationPanel`・`UsiLogPanel`・`CsaLogPanel`・`EvaluationChartWidget`・`AnalysisResultsPanel`・思考/ログ/解析モデル群・`AnalysisSession`・`KifuAnalysisSession`・`EvaluationGraphPresenter`・`EngineDisplayPresenter`・`PvBoardController`・`ConsiderationUiController`・`KifuAnalysisController` |
+| `JosekiModule`（定跡） | `JosekiBookSession`・`JosekiWindowController`・`JosekiTreeWindowController`・`JosekiRegistrationController` |
+| `ShellModule`（ウィンドウ・ドック・メニュー・規則・知らせ・自動化） | `MainWindowAppearanceController`・`NotificationPresenter`・`MenuWindowController`・`DockRegistry`（13 個のドック）・`DockLayoutManager`・`UiStatePolicyManager`・`LanguageController`・`MainWindowActions`・`DialogLauncher`・`ImageExportController`・`SettingsResetController`・`AutomationServer`（`--automation` 指定時のみ） |
 
 起動時に作らないのは `AutomationServer`（`--automation` 指定時だけ）だけである。CSA 通信対局の司令塔 `CsaGameCoordinator` も、ほかの部品と同じく起動時に作る（接続は対局を始めるときに行う）。
 
@@ -9214,55 +9215,51 @@ void KifuTagController::showTagEditDialog()
 | **ファイルヘッダー** | `@file` と `@brief` の2行（commenting-style-guide.md §2） |
 | **クラスコメント** | `@brief` + 責務の箇条書き（commenting-style-guide.md §3） |
 
-### 17.3 合成ルートに部品を追加
+### 17.3 合成ルート（ドメインモジュール）に部品を追加
 
-部品の生成と依存の設定は、MainWindow ではなく合成ルート（`MainWindowComposer`）で行う。部品は起動時に1回だけ作り、`ensure*()` は使わない（[4.2節](#42-合成ルートでの組み立て)、[composition-root.md](composition-root.md)）。
+部品の生成と依存の設定は、MainWindow ではなく該当するドメインモジュール（`src/app/modules/*module.{h,cpp}`）で行う。部品は起動時に1回だけ作り、`ensure*()` は使わない（[4.2節](#42-合成ルートでの組み立て)、[composition-root.md](composition-root.md)）。
 
-#### 1. MainWindowComponents にメンバーを宣言
+#### 1. 該当モジュールのヘッダにメンバを追加
 
 ```cpp
-// src/app/mainwindowcomponents.h に追加
+// src/app/modules/recordmodule.h に追加
 
 class KifuTagController;
 class KifuTagModel;
 
-struct MainWindowComponents {
-    struct RecordSubsystem {
-        // ...
-        KifuTagModel* kifuTagModel = nullptr;
-        KifuTagController* kifuTagController = nullptr;
-    };
+class RecordModule : public QObject {
     // ...
+    std::unique_ptr<KifuTagModel> m_kifuTagModel;
+    std::unique_ptr<KifuTagController> m_kifuTagController;
 };
 ```
 
-> **ポイント**: 前方宣言をヘッダ冒頭の前方宣言セクションに追加する。`#include` ではなく前方宣言を使うことで、ヘッダの依存関係を最小化する。部品は責務の近いサブシステム（`record`・`board`・`match`・`analysis`・`joseki`・`shell`）の構造体に置く。ほかの部品から引かない部品は一覧に置かず、所有の親だけに持たせてよい。QObject は MainWindow か合成ルートの所有の親（`m_ownedCoreControllers`・`m_ownedCoordinators`・`m_ownedPresenters`・`m_ownedUiControllers`。宣言の逆順に破棄される）を親にした生ポインタ、QObject でないものは `std::unique_ptr` で持つ。
+> **ポイント**: 前方宣言をヘッダ冒頭の前方宣言セクションに追加する。`#include` ではなく前方宣言を使うことで、ヘッダの依存関係を最小化する。非ウィジェット部品は依存の低い順に `std::unique_ptr` で保持し（逆順 LIFO で安全に破棄）、ウィジェットは `MainWindow` を親にして `QPointer` で保持する。
 
-#### 2. 生成段階で作る
+#### 2. モジュールの生成段階で作る
 
-依存する部品が先にできている順に、`compose()` が呼ぶ `create*()` の該当する段階で作る。`Deps` は作るときにコンストラクタへ渡す。
+依存する部品が先にできている順に、モジュールのコンストラクタまたは `setupControllers()` 等の段階で1回だけ作る。`Deps` は作るときにコンストラクタへ渡す。
 
 ```cpp
-// src/app/mainwindowcomposer_create.cpp（createControllers の末尾）
+// src/app/modules/recordmodule.cpp（setupControllers、抜粋）
 
-// Lifetime: 所有の親の子（親が破棄する）。起動時に1回だけ作る
-m_c.record.kifuTagModel = new KifuTagModel(&m_ownedCoreControllers);
+m_kifuTagModel = std::make_unique<KifuTagModel>();
 
 KifuTagController::Deps td;
-td.parentWidget = &m_window;
-td.tagModel = m_c.record.kifuTagModel;
-m_c.record.kifuTagController = new KifuTagController(td, &m_ownedUiControllers);
+td.parentWidget = &window;
+td.tagModel = m_kifuTagModel.get();
+m_kifuTagController = std::make_unique<KifuTagController>(td);
 ```
 
-依存する部品は先に作っておく（作った後に `set*` で注入しない）。モデルのように依存のない部品は、それを使う部品より前の段階（`createRecordAndModels()` など）で作ってもよい。
+依存する部品は先に作っておく（作った後に `set*` で注入しない）。モデルのように依存のない部品はコンストラクタで作る。
 
 動作状態が要るときは、値を写さずに `AppActivityState` へのポインタ（`&m_activity`）を渡し、部品は使うときに読む。状態を変える部品は `begin()` で `ActivityLease` を受け取る。個々のフィールドへのポインタ（`QString*` など）は渡さない。部品を `std::function<X*()>` のゲッターで渡さない。
 
 #### 3. シグナルをつなぐ
 
-部品どうしのシグナルは、全部品を作ってから `mainwindowcomposer_wire.cpp` の `connectRecord()`・`connectBoard()`・`connectGame()`・`connectAnalysisAndUi()` でつなぐ（§17.4）。
+モジュール内のシグナル接続は各モジュールの `wireInternal()`、メニュー項目は `wireMenuActions(Ui::MainWindow&)`、モジュール間をまたぐ接続のみ `MainWindowComposer::wireCrossModule()` に書く（§17.4）。
 
-`tst_structural_kpi` の `appLayerHasNoLazyEnsure` が app 層に `ensure*` がないことを確かめる。テストから部品を読むときは `MainWindow::composer().parts().record.kifuTagController` を使う。
+`tst_structural_kpi` の `appLayerHasNoLazyEnsure` が app 層に `ensure*` がないことを確かめる。テストから部品を読むときは `MainWindow::composer().record()` 等のモジュールアクセサを使う。
 
 ### 17.4 シグナル/スロットの接続
 
@@ -9271,16 +9268,16 @@ m_c.record.kifuTagController = new KifuTagController(td, &m_ownedUiControllers);
 #### 接続コードの例
 
 ```cpp
-// src/app/menuactionswiring.cpp（wire。メニュー項目 → 処理する部品のスロット）
-QObject::connect(ui->actionEditTags, &QAction::triggered,
-                 d.tags, &KifuTagController::showTagEditDialog);
+// src/app/modules/recordmodule.cpp（wireMenuActions。メニュー項目 → 処理する部品のスロット）
+connect(ui.actionEditTags, &QAction::triggered,
+        m_kifuTagController.get(), &KifuTagController::showTagEditDialog);
 
-// src/app/mainwindowcomposer_wire.cpp（connectRecord。部品のシグナル → 別の部品のスロット）
-connect(m_c.record.kifuTagController, &KifuTagController::saveRequested,
-        m_c.record.kifuFileController, &KifuFileController::overwriteKifuFile);
+// src/app/modules/recordmodule.cpp（wireInternal。部品のシグナル → 同じモジュール内の別部品）
+connect(m_kifuTagController.get(), &KifuTagController::saveRequested,
+        m_kifuFileController.get(), &KifuFileController::overwriteKifuFile);
 ```
 
-メニュー・ツールバーの項目は、`MenuActionsWiring::wire()`（`src/app/menuactionswiring.cpp`）が処理する部品へまとめてつないでいる。つなぐ先は `MenuActionsWiring::Deps` で受け取る（この例では `Deps` に `KifuTagController* tags` を足す）。部品どうしのシグナルは、合成ルートの `connect*()` に、関係する段（棋譜・盤・対局・検討と通知）ごとに書く。
+メニュー・ツールバーの項目とモジュール内の接続は各モジュールが自己完結させ、モジュールをまたぐ接続だけを `MainWindowComposer::wireCrossModule()` に集約する。
 
 #### 接続時の注意事項
 
@@ -9890,18 +9887,17 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 | LiveGameSession | C | kifu | 対局中の棋譜一時記録セッション | 第8章 |
 | LiveMatchDriver | C | game | ローカル・CSA・P2P の3つの司令塔が値メンバとして持つ対局の共通の手順（開始・送った手・確定した手の反映・待った・終局） | 第6章, 第12章, 第15章 |
 | LocalGameChannel | C | game | ローカル対局の窓口（`GameChannel` の実装。`MatchCoordinator` と時計を包む） | 第6章 |
-| LocalGameUiController | C | app | ローカル対局の開始ダイアログ・開始の手順・待った・中断と再開・連続対局の次局・終局の知らせ（2026-12-06 までの `GameSession` の対局の操作） | 第6章, 第15章 |
+| LocalGameUiController | C | ui/controllers | ローカル対局の開始ダイアログ・開始の手順・待った・中断と再開・連続対局の次局・終局の知らせ | 第6章, 第15章 |
 | LongLongSpinBox | C | widgets | 64ビット整数スピンボックス | 第11章 |
 | MainWindow | C | app | メインウィンドウ（.ui と閉じるときの確認・終了処理） | 第3章, 第14章 |
-| MainWindowActions | C | app | メニュー・盤・棋譜欄からの利用者操作の振り分け先 | 第14章 |
+| MainWindowActions | C | ui/controllers | メニュー・盤・棋譜欄からの複数部品横断操作の振り分け先 | 第14章 |
 | MainWindowAppearanceController | C | ui/controllers | 盤の反転・拡大縮小、ツールバーなど外観の操作 | 第10章 |
-| MainWindowComponents | S | app | 合成ルートが起動時に作る部品の一覧 | 第4章, 第14章 |
-| MainWindowComposer | C | app | 合成ルート。部品の生成・依存の注入・シグナル接続・初期表示 | 第3章, 第4章, 第14章 |
+| MainWindowComposer | C | app | 合成ルート。6 ドメインモジュールの生成・モジュール間配線・終了処理 | 第3章, 第4章, 第14章 |
 | MatchAutoSave | S | game | 終局した棋譜の自動保存の指定（有効・保存先・形式。ローカル対局・通信対局で同じ） | 第6章 |
 | MatchCoordinator | C | game | ローカル対局（人間・エンジン）の司令塔。手順・一手の確定・終局・待った・中断と再開 | 第6章 |
-| MatchEngineSeat | C | game | 対局で指すエンジン1台（枠のリース・持ち時間の出どころ・知らせ・終局の手順）。人間対エンジン・エンジン同士・通信対局（`CsaEnginePlayer`）・P2P対局（`P2pEnginePlayer`）で共有 | 第6章, 第12章 |
+| MatchEngineSeat | C | game | 対局で指すエンジン1台（枠のリース・持ち時間の出どころ・知らせ・終局の手順）。人間対エンジン・エンジン同士・通信対局・P2P対局で共有 | 第6章, 第12章 |
 | MatchPlayers | S | core | 対局者（先手・後手を人間とエンジンのどちらが指すかと、その名前） | 第3章, 第5章 |
-| MatchRecordSession | C | app | 対局の棋譜の受け手（`MatchRecordSink` の実装。ローカル・通信・P2P対局の棋譜を開始から終局・自動保存まで1本の流れで扱う）と、今の窓口への投了・中断・即指し・入玉宣言 | 第6章, 第8章, 第15章 |
+| MatchRecordSession | C | ui/controllers | 対局の棋譜の受け手（`MatchRecordSink` の実装。ローカル・通信・P2P対局の棋譜を開始から終局・自動保存まで1本の流れで扱う）と、今の窓口への投了・中断・即指し・入玉宣言 | 第6章, 第8章, 第15章 |
 | MatchRecordSink | C | game | 対局の棋譜の受け手のインターフェース（新しい棋譜・行の追記と取り消し・終局での確定。実装は `MatchRecordSession`。ローカル・通信・P2P対局の司令塔が `LiveMatchDriver` を通して使う） | 第6章, 第12章 |
 | MatchRecordStart | S | game | 司令塔が始める対局の新しい棋譜（開始局面・対局者・持ち時間・自動保存。通信対局の開始で `MatchRecordSink::beginRecord()` に渡す） | 第6章, 第12章 |
 | MatchSessionState | C | game | 対局の設定と終了状態の持ち主 | 第6章 |
@@ -10436,7 +10432,7 @@ KifuTagController::KifuTagController(const Deps& deps, QObject* parent)
 |---------|--------|------|
 | main | 第1章 | アプリケーションエントリーポイント |
 | mainwindow | 第3章, 第14章 | メインウィンドウ（.ui と閉じるときの確認・終了処理） |
-| mainwindowcomposer | 第3章, 第4章, 第14章 | 合成ルート（実装は mainwindowcomposer_create / wire / automation に分割） |
+| mainwindowcomposer | 第3章, 第4章, 第14章 | 合成ルート（6 ドメインモジュールは `src/app/modules/*module`、自動化起動は `mainwindowcomposer_automation.cpp`） |
 | mainwindowcomponents | 第14章 | 部品の一覧 |
 | mainwindowactions | 第14章, 第15章 | メニュー・盤・棋譜欄からの利用者操作の振り分け先 |
 | localgameuicontroller | 第6章, 第15章 | ローカル対局の開始ダイアログ・開始の手順・待った・中断と再開・連続対局の次局・終局の知らせ |

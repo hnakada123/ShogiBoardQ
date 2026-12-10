@@ -3,8 +3,8 @@
 //! 招待する側: 招待に付ける合言葉を、待受のアドレスから作る（code_for_invite）。
 //! つなぐ側: 合言葉には相手の PeerId が入っていないので、合言葉の宛先へ PeerId を決めずにつなぎ、つながった相手の
 //! PeerId と合言葉の鍵からトークンを作って、招待文字列のときと同じ手順で対局ストリームを開く。相手が返す確認の値
-//! （同じ鍵から作る）を確かめてから、開いたものとする（node/streams）。つなぐ途中の段階（ダイヤルの結果・相手・鍵・
-//! 期限）は node/conns が持つ。
+//! （同じ鍵から作る）を確かめてから、開いたものとする（player/streams）。つなぐ途中の段階（ダイヤルの結果・相手・鍵・
+//! 期限）は player/conns が持つ。
 //! 招待文字列（ローカル）に入れる自分のアドレスも、合言葉と同じ選び方にする（lan_invite_addrs）。
 
 use std::net::Ipv4Addr;
@@ -20,9 +20,8 @@ use sbq_protocol::network::{Profile, LAN_PORT};
 
 use super::conns::{CodeReady, DialStep};
 use super::internal::Internal;
-use super::PlayerRuntime;
+use super::{ipc, run_kdf, PlayerRuntime};
 use crate::addr::{self, IpClass};
-use crate::ipc;
 
 /// 待受のアドレスが ip4 の QUIC か TCP なら、その IP・ポート・QUIC か
 fn listen_parts(addr: &Multiaddr) -> Option<(Ipv4Addr, u16, bool)> {
@@ -200,13 +199,7 @@ impl PlayerRuntime {
         let network_id = self.core.network_id();
         let kdf_limit = self.kdf_limit.clone();
         let handle = self.tasks.spawn(async move {
-            let Ok(_permit) = kdf_limit.acquire_owned().await else {
-                return;
-            };
-            let key = tokio::task::spawn_blocking(move || code.derive_key(&network_id))
-                .await
-                .ok()
-                .flatten();
+            let key = run_kdf(&kdf_limit, move || code.derive_key(&network_id)).await;
             let _ = internal.send(Internal::CodeKey { conn, key }).await;
         });
         self.track_conn_task(conn, handle);

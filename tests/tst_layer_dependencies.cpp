@@ -53,7 +53,7 @@ private:
             {QStringLiteral("src/core"),
              gui + dirs({"services", "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/common"),
-             gui + dirs({"services", "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
+             gui + dirs({"core", "services", "kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/services"),
              gui + dirs({"kifu", "engine", "game", "analysis", "tsume", "network", "models"})},
             {QStringLiteral("src/audio"),
@@ -97,6 +97,11 @@ private:
              dirs({"ui/controllers", "ui/presenters", "ui/docks", "network"})},
             {QStringLiteral("src/ui/presenters"),
              dirs({"ui/controllers", "ui/docks"})},
+            {QStringLiteral("src/ui/docks"),
+             dirs({"ui/controllers", "dialogs", "app", "automation", "cli"})},
+            // app/modules は合成ルート（src/app 直下）へ逆依存しない（循環防止）
+            {QStringLiteral("src/app/modules"),
+             dirs({"cli"}), {}, dirs({"app"})},
             // CLI・自動化 API・MCP が共有する部品は GUI・通信対局・解析・エンジン・詰将棋・P2P に依存しない
             {QStringLiteral("src/headless"), dirs({"app", "ui", "audio", "dialogs", "widgets", "views", "board", "automation", "cli",
                                                    "style", "network", "models", "analysis", "engine", "tsume", "game/p2p"})},

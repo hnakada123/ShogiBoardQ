@@ -13,7 +13,7 @@
 #include <utility>
 
 #include "jishogicalculator.h"
-#include "josekibook.h"
+#include "josekibookview.h"
 #include "josekiplayoptions.h"
 #include "matchautosave.h"
 #include "matchplayers.h"

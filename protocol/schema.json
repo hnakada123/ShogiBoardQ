@@ -179,7 +179,7 @@
         {"name": "applied", "type": "bool", "cpp_member": "applied"},
         {"name": "os", "type": "enum", "group": "sandbox_os", "cpp_member": null},
         {"name": "mechanisms", "type": "ascii_array", "max_count": 16, "max_len": 32, "cpp_member": "mechanisms"},
-        {"name": "landlockAbi", "type": "int", "min": 0, "max": 1000, "cpp_member": null}
+        {"name": "landlockAbi", "type": "int", "min": 0, "max": 1000, "cpp_member": null, "rust_type": "i32"}
       ]
     },
     "requests": [
@@ -232,8 +232,8 @@
     "replies": {
       "Empty": {"cpp_type": "Done", "fields": []},
       "Hello": {"cpp_type": "Hello", "fields": [
-        {"name": "peerVersion", "type": "ascii", "max_len": 64, "cpp_member": null},
-        {"name": "ipcVersion", "type": "int", "min": "IPC_VERSION", "max": "IPC_VERSION", "cpp_member": null},
+        {"name": "peerVersion", "type": "ascii", "max_len": 64, "cpp_member": null, "rust_type": "static_str"},
+        {"name": "ipcVersion", "type": "int", "min": "IPC_VERSION", "max": "IPC_VERSION", "cpp_member": null, "rust_type": "u64"},
         {"name": "sandbox", "type": "sandbox", "cpp_member": "sandbox"}
       ]},
       "Start": {"cpp_type": "StartResult", "fields": [
@@ -256,7 +256,7 @@
         {"name": "usableAddressCount", "type": "int", "min": 0, "max": "INVITE_MAX_ADDRS", "cpp_member": "usableAddressCount"},
         {"name": "privateAddresses", "type": "ascii_array", "max_count": "INVITE_MAX_ADDRS", "max_len": 256, "cpp_member": "privateAddresses"}
       ]},
-      "Connection": {"cpp_type": "ConnectionStarted", "fields": [
+      "Connection": {"cpp_type": "ConnectionStarted", "rust_tuple": true, "fields": [
         {"name": "connection", "type": "u64_str", "cpp_member": "connection"}
       ]},
       "PresenceCreated": {"cpp_type": "CreatedPresence", "fields": [
@@ -273,7 +273,7 @@
       ]}
     },
     "notifications": [
-      {"name": "NETWORK_STATUS", "cpp_type": "NetworkStatus", "fields": [
+      {"name": "NETWORK_STATUS", "cpp_type": "NetworkStatus", "rust_struct": "NetworkStatus", "fields": [
         {"name": "state", "type": "enum", "group": "network_states", "cpp_member": null},
         {"name": "connectedPeers", "type": "int", "min": 0, "max": 100000, "cpp_member": "connectedPeers"},
         {"name": "reachability", "type": "enum", "group": "reachabilities", "cpp_member": "reachability"},

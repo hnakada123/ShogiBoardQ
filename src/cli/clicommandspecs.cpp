@@ -144,12 +144,8 @@ QJsonObject convertKifuOutputSchema()
          {QStringLiteral("variations_dropped"), outField(QStringLiteral("boolean"))},
          {QStringLiteral("lost"), outArray(QStringLiteral("string"))},
          {QStringLiteral("warnings"), outArray(QStringLiteral("string"))},
+         {QStringLiteral("line_count"), outField(QStringLiteral("integer"))},
          {QStringLiteral("text"), outField(QStringLiteral("string"))},
-         {QStringLiteral("truncated"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("moves_truncated"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("free_text_truncated"),
-          outField(QStringLiteral("boolean"),
-                   QStringLiteral("Comments, game information or warnings were cut to max_chars."))},
          {QStringLiteral("output_path"), outField(QStringLiteral("string"))}},
         {QStringLiteral("input_format"), QStringLiteral("output_format"), QStringLiteral("initial_sfen"),
          QStringLiteral("ply_count"), QStringLiteral("usi_moves")});

@@ -1223,10 +1223,6 @@
   "command": {
    "convert-kifu": {
     "properties": {
-     "free_text_truncated": {
-      "description": "Comments, game information or warnings were cut to max_chars.",
-      "type": "boolean"
-     },
      "game_info": {
       "items": {
        "type": "object"
@@ -1245,6 +1241,9 @@
      "is_hirate": {
       "type": "boolean"
      },
+     "line_count": {
+      "type": "integer"
+     },
      "lost": {
       "items": {
        "type": "string"
@@ -1256,9 +1255,6 @@
        "type": "object"
       },
       "type": "array"
-     },
-     "moves_truncated": {
-      "type": "boolean"
      },
      "opening_bookmark": {
       "type": "string"
@@ -1283,9 +1279,6 @@
      },
      "text": {
       "type": "string"
-     },
-     "truncated": {
-      "type": "boolean"
      },
      "usi_moves": {
       "items": {
@@ -1657,8 +1650,8 @@
      "format": {
       "type": "string"
      },
-     "free_text_truncated": {
-      "type": "boolean"
+     "line": {
+      "type": "integer"
      },
      "moves": {
       "items": {
@@ -1931,6 +1924,9 @@
        "type": "object"
       },
       "type": "array"
+     },
+     "window": {
+      "type": "object"
      }
     },
     "required": [

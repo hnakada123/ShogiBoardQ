@@ -35,9 +35,9 @@ struct Deps {
 };
 ```
 
-- 司令塔は `MainWindowComposer::createMatchAndAnalysis()`（`src/app/mainwindowcomposer_create.cpp`）が起動時に一度だけ作り、作り直さない。時計 `ShogiClock` とエンジンの枠 `EngineSlots` も合成ルートが作り、エンジンの枠は検討・詰み探索（`AnalysisSession`）と共有する。同じ関数が、司令塔を包む対局相手の窓口 `LocalGameChannel` を作って、通信対局・P2P対局の窓口と一緒に `GameChannels` に入れる。
+- 司令塔は `MatchModule` コンストラクタ（`src/app/modules/matchmodule.cpp`）が起動時に一度だけ作り、作り直さない。時計 `ShogiClock`（`BoardModule` 所有）とエンジンの枠 `EngineSlots`（`MainWindowComposer` 所有）も起動時に作り、エンジンの枠は検討・詰み探索（`AnalysisSession`）と共有する。同じコンストラクタが、司令塔を包む対局相手の窓口 `LocalGameChannel` を作って、通信対局・P2P対局の窓口と一緒に `GameChannels` に入れる。
 - 盤・時計・動作状態は、コンストラクタで値メンバの `LiveMatchDriver` に渡す。コンストラクタは時計の `ShogiClock::playerTimeOut` を自分の `handlePlayerTimeOut()` につなぐ。エンジンの投了・入玉宣言勝ち・エラー（`MatchEngineSeat::resigned`・`declaredWin`・`errorOccurred`。起動の失敗は開始の処理から戻った後に届くので、エラーも直接つなぐ）は、Strategy を作ったときに `engineSeat(side)` ごとにつなぐ。対局のエンジンが持ち時間を読む `ClockTimeSource` も司令塔が持つ（`MatchStrategyHost::timeSource()`）。時計の `timeUpdated` は受けない（表示は `TimeDisplayPresenter` が時計から直接受ける）。
-- 棋譜の受け手は `MainWindowComposer::createSessions()` が `GameChannels::setRecordSinkAll(MatchRecordSession)` で、3つの窓口の司令塔に同じものを渡す（ローカル対局は `LocalGameChannel` が `MatchCoordinator::setRecordSink()` を呼び、`LiveMatchDriver` に置く）。司令塔のシグナルの受け先は `MainWindowComposer::connectGame()`（`src/app/mainwindowcomposer_wire.cpp`）がつなぐ（6章）。
+- 棋譜の受け手は `MatchModule::setupUi()` が `GameChannels::setRecordSinkAll(MatchRecordSession)` で、3つの窓口の司令塔に同じものを渡す（ローカル対局は `LocalGameChannel` が `MatchCoordinator::setRecordSink()` を呼び、`LiveMatchDriver` に置く）。司令塔のシグナルの受け先は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぐ（6章）。
 - 司令塔は Hooks（コールバックの構造体）を持たない。手番のコピーも持たず、手番は盤の手番（`sideToMove()` が読む `ShogiBoard::currentPlayer()`）だけを使う。
 
 ---
@@ -113,7 +113,7 @@ Strategy は手番ごとに誰が指すかだけを決め、一手の確定と�
 
 ## 6. 上位層への知らせ（シグナルと MatchRecordSink）
 
-評価値・待った・終局・再開できるかの変化はシグナルで知らせる（時計の表示は `TimeDisplayPresenter` が `ShogiClock::timeUpdated` を直接受ける）。盤・手番の表示は、棋譜の受け手に行を書くと表示中の手が最新の手になり、各部品が自分で合わせる。駒音は盤の `GameBoard::piecePlaced`（`LiveMatchDriver::notifyPiecePlaced()` が1手に1回出す）を `PieceSoundPlayer` が受ける。受け先は `MainWindowComposer::connectGame()` がつなぐ。
+評価値・待った・終局・再開できるかの変化はシグナルで知らせる（時計の表示は `TimeDisplayPresenter` が `ShogiClock::timeUpdated` を直接受ける）。盤・手番の表示は、棋譜の受け手に行を書くと表示中の手が最新の手になり、各部品が自分で合わせる。駒音は盤の `GameBoard::piecePlaced`（`LiveMatchDriver::notifyPiecePlaced()` が1手に1回出す）を `PieceSoundPlayer` が受ける。受け先は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぐ。
 
 | シグナル | 受け先 |
 |---------|-------|
@@ -135,7 +135,7 @@ Strategy は手番ごとに誰が指すかだけを決め、一手の確定と�
 | `canUndoRecords(count)`・`undoRecords(count)` | 待ったで末尾の行を取り消す |
 | `finishRecord(autoSave)` | 終局の行の後で棋譜を確定し、終了日時を記録して、`autoSave` なら自動保存する |
 
-実装は `MatchRecordSession`（`src/app/matchrecordsession.cpp`）で、ライブ対局のセッション（`LiveGameSession`）を通して分岐ツリーに書く。通信対局の司令塔（`CsaGameCoordinator`）と P2P対局の司令塔（`P2pGameCoordinator`）も同じ受け手を受け取り、`LiveMatchDriver::beginMatch()` が `beginRecord()` と再開局面の手の `appendRecord()` を、着手（`commitMirrorMove()`）と終局（`finishMatch()`）が `appendRecord()`・`finishRecord()` を呼ぶ。
+実装は `MatchRecordSession`（`src/ui/controllers/matchrecordsession.cpp`）で、ライブ対局のセッション（`LiveGameSession`）を通して分岐ツリーに書く。通信対局の司令塔（`CsaGameCoordinator`）と P2P対局の司令塔（`P2pGameCoordinator`）も同じ受け手を受け取り、`LiveMatchDriver::beginMatch()` が `beginRecord()` と再開局面の手の `appendRecord()` を、着手（`commitMirrorMove()`）と終局（`finishMatch()`）が `appendRecord()`・`finishRecord()` を呼ぶ。
 
 シグナル以外に司令塔を直接呼ぶ部品は、`LocalGameUiController`（開始と中断・再開・待った。`start()`・`beginPlay()`・`resumeInterruptedGame()`・`attachInterruptedRecord()`・`discardInterruptedGame()`・`undoTwoPlies()`）と、`LocalGameChannel`（`src/game/gamechannel.cpp`。対局相手の窓口 `GameChannel` のローカル対局の実装で、`GameChannels` が持つ。人間の着手 `playHumanMove()`・投了・中断・すぐ指させる・人間の入玉宣言 `declareNyugyoku()`・「新規」の `abandon()`、人間が参加しているか・人間の手番か・再開できるかの読み取り）だけである。盤の手（`BoardMoveController`）・操作の可否（`OperationPolicy`・`UiStatePolicyManager`）・投了などのメニュー（`MatchRecordSession`）は、今の窓口（`GameChannels::active()`）を通して頼み、司令塔を知らない。時間切れは司令塔が `ShogiClock::playerTimeOut` を直接受ける。
 
@@ -153,7 +153,7 @@ Strategy は手番ごとに誰が指すかだけを決め、一手の確定と�
 | `EngineGameOverNotifier` | `MatchEngineSeat::finishMatch()`（`endGame()` が手番ごとに呼ぶ） |
 | `StrategyContext`（`MatchStrategyContext`） | `MatchStrategyHost` |
 | `MatchCoordinatorHooks`（UI・Time・Engine・Game）・`UndoHooks` | 6章のシグナルと `MatchRecordSink` |
-| `MatchCoordinatorWiring` | `MainWindowComposer::createMatchAndAnalysis()`・`createSessions()`・`connectGame()` |
+| `MatchCoordinatorWiring` | `MatchModule`（コンストラクタ・`setupUi()`・`wireInternal()`）と `MainWindowComposer::wireCrossModule()` |
 | `AnalysisSessionHandler` | `AnalysisSession`（`src/analysis/analysissession.cpp`。合成ルートが作り、司令塔とはエンジンの枠だけを共有する） |
 | `PlayMode` | 誰が指すかは `MatchPlayers`、何をしているかは `AppActivityState::Activity` |
 | `GameSession`（2026-10 時点の棋譜の受け手と対局の開始） | 棋譜の受け手と全対局共通の窓口の操作は `MatchRecordSession`、ローカル対局の開始・終局の知らせ・連続対局・中断と再開は `LocalGameUiController` |

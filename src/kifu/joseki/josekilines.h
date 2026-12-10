@@ -10,7 +10,7 @@
 #include <QStringList>
 #include <optional>
 
-#include "josekibook.h"
+#include "josekibookview.h"
 #include "kifubranchtree.h"
 #include "recordline.h"
 #include "usimove.h"

@@ -1,17 +1,31 @@
 //! 相手との libp2p の接続（相手ごとの接続と中継経由か・接続ができた時刻・受け付けた接続の接続元）
 //!
 //! 接続元ごとの数え上げには `TierCounts` を使い、O(1)・0 アロケーションで上限を判定する。
+//! 共有基盤層（`core`）のため、プレイヤー固有の IPC 型や対局ストリーム戦略には依存しない。
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use libp2p::swarm::ConnectionId;
 use libp2p::PeerId;
 
-use super::outbound::{self, Links};
 use crate::addr::SourceKey;
-use crate::ipc::Route;
 use crate::limits::{TierCounts, TierLimits};
+
+/// 相手との接続から見た経路（IPC 型から独立したドメイン表現）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkRoute {
+    Direct,
+    Relay,
+}
+
+/// 相手との接続の集計（直接接続数・中継接続数・最古の中継接続開始時刻）
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct PeerLinkStats {
+    pub direct: usize,
+    pub relayed: usize,
+    pub oldest_relayed_since: Option<Instant>,
+}
 
 /// 相手との接続
 #[derive(Default)]
@@ -83,11 +97,11 @@ impl PeerLinks {
     }
 
     /// 相手との接続から見た経路（1つでも直接の接続があれば直接。接続が無ければ直接）
-    pub fn route_of(&self, peer: &PeerId) -> Route {
+    pub fn route_of(&self, peer: &PeerId) -> LinkRoute {
         match self.by_peer.get(peer) {
-            Some(links) if links.values().any(|relayed| !relayed) => Route::Direct,
-            Some(links) if !links.is_empty() => Route::Relay,
-            _ => Route::Direct,
+            Some(links) if links.values().any(|relayed| !relayed) => LinkRoute::Direct,
+            Some(links) if !links.is_empty() => LinkRoute::Relay,
+            _ => LinkRoute::Direct,
         }
     }
 
@@ -117,32 +131,27 @@ impl PeerLinks {
         oldest
     }
 
-    /// 相手との接続の様子（対局ストリームを開く前に見る）
-    pub fn summary(&self, peer: &PeerId, hole_punching: bool, now: Instant) -> Links {
-        let mut links = Links {
-            direct: 0,
-            relayed: 0,
-            relayed_for: Duration::ZERO,
-            hole_punching,
-        };
+    /// 相手との接続の集計（直接/中継本数と最古の中継開始時刻）
+    pub fn link_stats(&self, peer: &PeerId) -> PeerLinkStats {
+        let mut stats = PeerLinkStats::default();
         for (id, relayed) in self.by_peer.get(peer).into_iter().flatten() {
             if *relayed {
-                links.relayed = links.relayed.saturating_add(1);
-                let age = self
-                    .since
-                    .get(id)
-                    .map_or(outbound::HOLE_PUNCH_WAIT, |since| now.saturating_duration_since(*since));
-                links.relayed_for = links.relayed_for.max(age);
+                stats.relayed = stats.relayed.saturating_add(1);
+                if let Some(&since) = self.since.get(id) {
+                    stats.oldest_relayed_since = Some(stats.oldest_relayed_since.map_or(since, |o| o.min(since)));
+                }
             } else {
-                links.direct = links.direct.saturating_add(1);
+                stats.direct = stats.direct.saturating_add(1);
             }
         }
-        links
+        stats
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
     use crate::addr::PrefixKey;
 
@@ -155,15 +164,15 @@ mod tests {
         let now = Instant::now();
         let peer = PeerId::random();
         let mut links = PeerLinks::default();
-        assert_eq!(links.route_of(&peer), Route::Direct);
+        assert_eq!(links.route_of(&peer), LinkRoute::Direct);
         links.established(peer, id(1), true, now);
-        assert_eq!(links.route_of(&peer), Route::Relay);
+        assert_eq!(links.route_of(&peer), LinkRoute::Relay);
         assert_eq!(links.relayed_ids(&peer), vec![id(1)]);
         links.established(peer, id(2), false, now);
-        assert_eq!(links.route_of(&peer), Route::Direct);
+        assert_eq!(links.route_of(&peer), LinkRoute::Direct);
         assert_eq!(links.peer_count(), 1);
         assert_eq!(links.closed(&peer, id(2)), Some(false));
-        assert_eq!(links.route_of(&peer), Route::Relay);
+        assert_eq!(links.route_of(&peer), LinkRoute::Relay);
         assert_eq!(links.closed(&peer, id(1)), Some(true));
         assert!(!links.contains(&peer));
         assert_eq!(links.peer_count(), 0);
@@ -230,7 +239,7 @@ mod tests {
     }
 
     #[test]
-    fn summary_counts_the_links() {
+    fn link_stats_counts_the_links() {
         let now = Instant::now();
         let peer = PeerId::random();
         let mut links = PeerLinks::default();
@@ -238,17 +247,16 @@ mod tests {
         links.established(peer, id(2), false, now);
         let later = now.checked_add(Duration::from_secs(2)).unwrap_or(now);
         links.established(peer, id(3), true, later);
-        let summary = links.summary(&peer, true, later);
+        let stats = links.link_stats(&peer);
         assert_eq!(
-            summary,
-            Links {
+            stats,
+            PeerLinkStats {
                 direct: 1,
                 relayed: 2,
-                relayed_for: later.saturating_duration_since(now),
-                hole_punching: true
+                oldest_relayed_since: Some(now),
             }
         );
-        let none = links.summary(&PeerId::random(), false, later);
-        assert_eq!((none.direct, none.relayed, none.hole_punching), (0, 0, false));
+        let none = links.link_stats(&PeerId::random());
+        assert_eq!(none, PeerLinkStats::default());
     }
 }

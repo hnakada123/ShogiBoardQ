@@ -1,14 +1,10 @@
 /// @file p2phistorypanel.cpp
-/// @brief P2P対局の記録の一覧の実装
+/// @brief P2P対局の記録の一覧の実装（純粋ビュー：表示と意図シグナルのみ）
 
 #include "p2phistorypanel.h"
 
 #include <QAbstractTableModel>
 #include <QCoreApplication>
-#include <QDateTime>
-#include <QDir>
-#include <QFileDialog>
-#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -16,14 +12,6 @@
 #include <QPushButton>
 #include <QTableView>
 #include <QVBoxLayout>
-
-#include "dialogutils.h"
-#include "networksettings.h"
-#include "p2pevidenceservice.h"
-#include "p2pknownpeers.h"
-#include "p2precordstore.h"
-#include "p2pwindowtext.h"
-#include "plaintooltip.h"
 
 namespace {
 
@@ -137,14 +125,9 @@ private:
     QList<P2pHistoryPanel::DisplayRow> m_rows;
 };
 
-P2pHistoryPanel::P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeers, QWidget* parent)
+P2pHistoryPanel::P2pHistoryPanel(QWidget* parent)
     : QWidget(parent)
-    , m_store(store)
-    , m_knownPeers(knownPeers)
-    , m_evidence(new P2pEvidenceService(this))
 {
-    connect(m_evidence, &P2pEvidenceService::verificationUpdated, this, &P2pHistoryPanel::onVerificationUpdated);
-
     auto* layout = new QVBoxLayout(this);
     auto* note = new QLabel(tr("「記録の区分」は証跡を検証した結果です。双方で確定した記録だけが、双方が同じ結果に同意したことを示します。"
                                "記録は思考時間の正しさ・実際にだれが指したか（人間かエンジンかは双方の申告です）・対局の日時を証明しません。"),
@@ -185,67 +168,10 @@ P2pHistoryPanel::P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeer
 
 P2pHistoryPanel::~P2pHistoryPanel() = default;
 
-QList<P2pHistoryPanel::DisplayRow> P2pHistoryPanel::buildDisplayRows() const
-{
-    QList<DisplayRow> rows;
-    rows.reserve(m_entries.size());
-    for (const P2pRecordStore::Entry& entry : m_entries) {
-        DisplayRow row;
-        row.dateText = QDateTime::fromSecsSinceEpoch(static_cast<qint64>(entry.info.endedAt))
-                           .toString(QStringLiteral("yyyy/MM/dd HH:mm"));
-        row.evidencePath = entry.evidencePath;
-        row.gameId = entry.gameId;
-
-        const P2pEvidenceService::CachedVerification verification = m_evidence->cached(entry.evidencePath);
-        const std::optional<P2p::EvidenceReport>& report = verification.report;
-
-        QString opponent = entry.info.opponentDisplayName;
-        const P2pKnownPeer* known = nullptr;
-        if (report && m_knownPeers) {
-            const QByteArray key = entry.info.mySide == P2p::kSideBlack ? report->whitePlayerKey : report->blackPlayerKey;
-            known = m_knownPeers->find(key);
-            if (known && !known->localName.isEmpty()) opponent = tr("%1（手元の名前: %2）").arg(opponent, known->localName);
-        }
-        // 対局したことのない相手（「相手」タブで記録を削除した相手・証跡を読めない対局）の表示名を出さない設定では、
-        // ツールチップにも出さない（条件確認画面と同じ規則）
-        const bool hideName = m_hideUnknownNames && !known;
-        // エンジンが指した側には印を付ける（双方が開始合意で確定した申告。証跡を読めた記録だけ）
-        const bool iAmBlack = entry.info.mySide == P2p::kSideBlack;
-        const auto withKind = [&report](const QString& text, bool black) {
-            return report && report->rules.kind(black) == P2p::PlayerKind::Engine ? tr("%1（エンジン）").arg(text) : text;
-        };
-        row.opponentText = withKind(hideName ? tr("名前は非表示") : opponent, !iAmBlack);
-        if (!hideName) row.opponentToolTip = plainToolTip(opponent);
-        row.sideText = withKind(iAmBlack ? tr("先手") : tr("後手"), iAmBlack);
-
-        const QString ending = P2pWindowText::settlementLabel(entry.info.settlement);
-        QString result = ending;
-        if (verification.known) {
-            if (report) {
-                row.categoryText = report->isValid() ? P2pWindowText::categoryText(report->category) : tr("検証に失敗");
-                if (report->result) {
-                    result = P2pWindowText::myOutcomeText(report->result->outcome, report->result->cause, iAmBlack);
-                } else if (report->terminal) {
-                    result = P2pWindowText::myOutcomeText(report->terminal->outcome, report->terminal->cause, iAmBlack);
-                }
-            } else {
-                row.categoryText = tr("読めません");
-            }
-        }
-        row.resultText = result;
-        row.resultToolTip = plainToolTip(tr("終わり方: %1").arg(ending));
-        rows.append(std::move(row));
-    }
-    return rows;
-}
-
-void P2pHistoryPanel::reload()
+void P2pHistoryPanel::setRows(QList<DisplayRow> rows)
 {
     const QByteArray selected = selectedGameId();
-    m_entries = m_store ? m_store->history() : QList<P2pRecordStore::Entry>{};
-    m_evidence->syncAndVerify(m_entries);
-
-    m_model->resetRows(buildDisplayRows());
+    m_model->resetRows(std::move(rows));
     const int selectedRow = m_model->rowForGameId(selected);
     if (selectedRow >= 0) {
         m_table->selectRow(selectedRow);
@@ -254,10 +180,15 @@ void P2pHistoryPanel::reload()
     onSelectionChanged();
 }
 
-void P2pHistoryPanel::onVerificationUpdated()
+void P2pHistoryPanel::updateRows(QList<DisplayRow> rows)
 {
-    m_model->updateRows(buildDisplayRows());
+    m_model->updateRows(std::move(rows));
     onSelectionChanged();
+}
+
+void P2pHistoryPanel::reload()
+{
+    emit reloadRequested();
 }
 
 QString P2pHistoryPanel::selectedPath() const
@@ -290,60 +221,18 @@ void P2pHistoryPanel::onSelectionChanged()
 
 void P2pHistoryPanel::onVerify()
 {
-    const std::optional<P2p::EvidenceReport> report = P2pEvidenceService::verifyFile(selectedPath());
-    if (!report) {
-        DialogUtils::warning(this, tr("検証"), tr("証跡ファイルを読めません。"));
-        return;
-    }
-    const auto yesNo = [](bool ok) { return ok ? tr("はい") : tr("いいえ"); };
-    QStringList lines;
-    lines << tr("対局ID: %1").arg(QString::fromLatin1(report->gameId.toHex()));
-    lines << tr("先手のプレイヤーID: %1").arg(P2pWindowText::playerIdText(report->blackPlayerKey));
-    lines << tr("後手のプレイヤーID: %1").arg(P2pWindowText::playerIdText(report->whitePlayerKey));
-    lines << tr("対局者（双方の申告）: %1").arg(P2pWindowText::playerKindsText(report->rules));
-    lines << tr("プレイヤー鍵による確定が正しい: %1").arg(yesNo(report->signaturesValid && report->blackStartSigned && report->whiteStartSigned));
-    lines << tr("棋譜がルールに適合: %1").arg(yesNo(report->recordLegal));
-    lines << tr("自己申告時間の計算が一致: %1").arg(yesNo(report->clockArithmeticValid));
-    lines << tr("結果が棋譜から決まる: %1").arg(report->terminal ? P2pWindowText::outcomeText(report->terminal->outcome, report->terminal->cause)
-                                                                 : tr("いいえ"));
-    lines << tr("記録の区分: %1").arg(P2pWindowText::categoryText(report->category));
-    if (report->result) lines << tr("結果の識別子: %1").arg(QString::fromLatin1(report->resultDigest.toHex()));
-    if (report->resultConflictsWithRecord) lines << tr("確定した結果が、棋譜から決まる結果と食い違っています。");
-    if (!report->error.isEmpty()) lines << tr("問題: %1").arg(report->error);
-    lines << tr("実際の思考時間・実際にだれが指したか・対局の日時は、この記録からは確かめられません。");
-    DialogUtils::information(this, tr("検証"), lines.join(QLatin1Char('\n')));
+    const QString path = selectedPath();
+    if (!path.isEmpty()) emit verifyRequested(path);
 }
 
 void P2pHistoryPanel::onExport()
 {
-    const QString source = selectedPath();
-    if (source.isEmpty()) return;
-    // 証跡には双方のプレイヤーID と、対局を始めたおおよその日時が入る。人に渡すと、それがその人に伝わる
-    if (!DialogUtils::confirmAction(this, tr("証跡を書き出す"),
-                                    tr("証跡には、あなたと相手のプレイヤーIDと、対局を始めたおおよその日時が入っています。証跡を人に"
-                                       "渡すと、それがその人に伝わります。書き出しますか？"),
-                                    tr("書き出す"))) {
-        return;
-    }
-    const QString dir = NetworkSettings::p2pExportDirectory().isEmpty() ? QDir::homePath() : NetworkSettings::p2pExportDirectory();
-    const QString target = QFileDialog::getSaveFileName(this, tr("証跡を書き出す"), QDir(dir).filePath(QFileInfo(source).fileName()),
-                                                        tr("ShogiBoardQ の証跡 (*.sbqmatch)"));
-    if (target.isEmpty()) return;
-    NetworkSettings::p2pExportDirectory.set(QFileInfo(target).absolutePath());
-    if (!P2pEvidenceService::exportFile(source, target)) {
-        DialogUtils::warning(this, tr("証跡を書き出す"), tr("書き出せませんでした。"));
-    }
+    const QString path = selectedPath();
+    if (!path.isEmpty()) emit exportRequested(path);
 }
 
 void P2pHistoryPanel::onRemove()
 {
     const QByteArray gameId = selectedGameId();
-    if (gameId.isEmpty() || !m_store) return;
-    if (!DialogUtils::confirmAction(this, tr("記録を削除"),
-                                    tr("この対局の証跡と記録を削除しますか？ 削除した記録は戻せません。"), tr("削除"),
-                                    QMessageBox::Warning)) {
-        return;
-    }
-    if (!m_store->removeRecord(gameId)) DialogUtils::warning(this, tr("記録を削除"), tr("削除できないファイルがありました。"));
-    reload();
+    if (!gameId.isEmpty()) emit removeRequested(gameId);
 }

@@ -5,6 +5,7 @@
 
 #include "dialogutils.h"
 #include "gamesettings.h"
+#include "josekibookfile.h"
 #include "josekibookmergedialog.h"
 #include "josekibookregistry.h"
 #include "josekibooksession.h"
@@ -53,10 +54,14 @@ JosekiBookController::JosekiBookController(const Deps &deps, QObject *parent)
     connect(window, &JosekiWindow::saveBookAsRequested, this, &JosekiBookController::saveAs);
     connect(window, &JosekiWindow::recentFileRequested, this, &JosekiBookController::openRecent);
     connect(window, &JosekiWindow::clearRecentFilesRequested, this, &JosekiBookController::clearRecentFiles);
+    connect(window, &JosekiWindow::deferredLoadRequested, this, &JosekiBookController::startDeferredLoad);
+    connect(window, &JosekiWindow::autoLoadToggled, this, &JosekiBookController::setAutoLoadEnabled);
 
     connect(window, &JosekiWindow::addMoveRequested, this, &JosekiBookController::addMove);
     connect(window, &JosekiWindow::editMoveRequested, this, &JosekiBookController::editMove);
     connect(window, &JosekiWindow::deleteMoveRequested, this, &JosekiBookController::deleteMove);
+    connect(window, &JosekiWindow::moveReorderRequested, this, &JosekiBookController::reorderMove);
+    connect(window, &JosekiWindow::sortMovesRequested, this, &JosekiBookController::sortMoves);
 
     connect(window, &JosekiWindow::mergeRequested, this, &JosekiBookController::onMergeRequested);
     // ドロップの処理の中ではダイアログを開かない（ドラッグ元のアプリを待たせない）
@@ -138,6 +143,16 @@ void JosekiBookController::clearRecentFiles()
     // 最近使ったファイルだけを消す。編集中のデータ（未保存の変更を含む）は残す
     m_deps.session->clearRecentFiles();
     m_deps.window->showTransientStatus(trFile(QT_TRANSLATE_NOOP("JosekiFileController", "最近使ったファイル履歴をクリアしました")));
+}
+
+void JosekiBookController::startDeferredLoad()
+{
+    m_deps.session->startDeferredLoad();
+}
+
+void JosekiBookController::setAutoLoadEnabled(bool enabled)
+{
+    m_deps.session->setAutoLoadEnabled(enabled);
 }
 
 void JosekiBookController::revertChanges()
@@ -274,6 +289,20 @@ bool JosekiBookController::editMove(const QString &targetSfen, const JosekiMove 
 bool JosekiBookController::deleteMove(const QString &targetSfen, const QString &targetMove)
 {
     return JosekiMoveEditService::deleteMove(m_deps.session, m_deps.window, targetSfen, targetMove);
+}
+
+void JosekiBookController::reorderMove(const QString &targetSfen, const QString &usiMove, int targetIndex)
+{
+    if (m_deps.session->moveMoveTo(targetSfen, usiMove, targetIndex)) {
+        m_deps.window->selectMove(usiMove);
+    }
+}
+
+void JosekiBookController::sortMoves(const QString &targetSfen, JosekiBook::SortKey key, const QString &selectedMove)
+{
+    if (m_deps.session->sortMoves(targetSfen, key)) {
+        m_deps.window->selectMove(selectedMove);
+    }
 }
 
 // ============================================================

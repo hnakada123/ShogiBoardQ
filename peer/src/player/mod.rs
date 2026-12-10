@@ -18,30 +18,38 @@ use tokio::sync::{mpsc, Semaphore};
 use tokio::task::{AbortHandle, JoinSet};
 
 use crate::addr::AddrPolicy;
-use crate::core::outbound::HOLE_PUNCH_WAIT;
+use crate::core::peerlinks::LinkRoute;
 use crate::core::PeerCore;
-use crate::game::ConnEvent;
-use crate::ipc::{
-    self, Command, ErrorCode, IpcError, Method, Out, Response, StartParams, StdinEvent, OUT_CHANNEL_CAPACITY,
-};
 use crate::listen;
-use crate::swarm::{self, PlayerBehaviour, PlayerSwarmOptions, Role};
+use crate::swarm::Role;
 
 mod addr_book;
 mod codes;
 mod conns;
 mod events;
+mod game;
 mod internal;
 mod invites;
+mod ipc;
+mod ipc_types_generated;
+mod meet_client;
 mod meets;
+mod outbound;
 mod presences;
 mod requests;
 mod reservations;
 mod streams;
+mod swarm;
 
 use self::addr_book::AddrBook;
+use self::game::ConnEvent;
 use self::internal::{InboundStream, Internal};
 use self::invites::InviteManager;
+use self::ipc::{
+    Command, ErrorCode, IpcError, Method, Out, Response, StartParams, StdinEvent, OUT_CHANNEL_CAPACITY,
+};
+use self::outbound::HOLE_PUNCH_WAIT;
+use self::swarm::{PlayerBehaviour, PlayerSwarmOptions};
 
 /// IPC リクエスト受信キューの容量
 const REQ_CHANNEL_CAPACITY: usize = 64;
@@ -65,6 +73,24 @@ pub fn unix_now() -> u64 {
 /// ビルドした時刻（build.rs）
 fn build_unix() -> u64 {
     env!("SBQ_PEER_BUILD_UNIX").parse().unwrap_or(0)
+}
+
+/// 共有基盤の経路（`LinkRoute`）をプレイヤー IPC の `Route` へ変換する
+pub(super) fn to_ipc_route(route: LinkRoute) -> ipc::Route {
+    match route {
+        LinkRoute::Direct => ipc::Route::Direct,
+        LinkRoute::Relay => ipc::Route::Relay,
+    }
+}
+
+/// 同時実行数を制限しつつ Argon2id 鍵導出などを blocking スレッドプールで実行する
+pub(super) async fn run_kdf<T, F>(kdf_limit: &Semaphore, f: F) -> Option<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Option<T> + Send + 'static,
+{
+    let _permit = kdf_limit.acquire().await.ok()?;
+    tokio::task::spawn_blocking(f).await.ok().flatten()
 }
 
 /// ビルドの使用期限を過ぎたか
@@ -531,6 +557,23 @@ impl PlayerRuntime {
         }
         self.writer_tasks.abort_all();
         self.delete_tasks.abort_all();
+    }
+
+    fn on_internal(&mut self, event: Internal) {
+        match event {
+            Internal::OutboundOpened { conn, stream } => self.open_outbound(conn, stream),
+            Internal::OutboundFailed { conn, reason } => {
+                self.conn_tasks.remove(&conn);
+                self.conns.fail(conn, reason);
+            }
+            Internal::InviteReady(ready) => self.on_invite_ready(ready),
+            Internal::CodeKey { conn, key } => self.on_code_key(conn, key),
+            Internal::MeetFetched(result) => self.on_meet_fetched(result),
+            Internal::MeetPutDone { request_id, stored } => {
+                self.out.result(&request_id, ipc::Response::MeetStored { stored });
+            }
+            Internal::MeetGot { request_id, blobs } => self.on_meet_got(&request_id, blobs),
+        }
     }
 
     fn on_deadlines(&mut self) {

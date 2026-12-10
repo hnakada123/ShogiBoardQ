@@ -2,18 +2,15 @@
 
 ## 概要
 
-アプリの部品は `MainWindowComposer`（`src/app/mainwindowcomposer*.cpp`）が起動時に全部作る。
-部品の一覧は `MainWindowComponents`（`src/app/mainwindowcomponents.h`。棋譜 `record`・盤 `board`・対局 `match`・
-解析 `analysis`・定跡 `joseki`・ウィンドウの外殻 `shell` の6つのサブシステムの構造体に分けて持つ）、部品どうしで共有する動作状態は
-`AppActivityState`（`src/common/appactivitystate.h`）に1つだけ置く。MainWindow は `.ui` と閉じるときの確認・終了処理だけを持つ。
+アプリの部品は `MainWindowComposer`（`src/app/mainwindowcomposer.cpp`）が起動時に 6 つのドメインモジュール（`src/app/modules/` の `RecordModule`・`BoardModule`・`MatchModule`・`AnalysisModule`・`JosekiModule`・`ShellModule`）として依存順に全部作る。
+各モジュールは自身の非ウィジェット部品を `std::unique_ptr` で所有し（C++ の逆順破棄 LIFO により安全な破棄順を保証）、モジュール内部の配線とメニュー項目の接続を自己完結させる。
+部品どうしで共有する動作状態は `AppActivityState`（`src/common/appactivitystate.h`）に1つだけ置く。`MainWindow` は `.ui` と閉じるときの確認・終了処理だけを持つ。
 
-2026-10-15 に、それまでのレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・
-`KifuSubRegistry` と約50個の `ensure*`）をこの構成に置き換えた。
+2026-10-15 に従来のレジストリ構成（`MainWindowServiceRegistry`・`MainWindowFoundationRegistry`・`KifuSubRegistry` と約50個の `ensure*`）を合成ルートへ置き換え、2026-12-10 に単一の `MainWindowComponents` 構造体・`mainwindowcomposer_create.cpp`・`mainwindowcomposer_wire.cpp`・`MenuActionsWiring` を現行の 6 モジュール構成へ分割した。また `LocalGameUiController`・`MatchRecordSession`・`MatchCommandController`・`UsiCommandController`・`TsumeSearchUiController`・`SessionResetCoordinator`・`MainWindowActions` は `src/ui/controllers/` へ整理し、`app` ↔ `app/modules` の循環とモジュール内の実行時 UI 制御を無くしている。
 
 ## 置き換えた理由
 
-レジストリ構成では、部品を初めて使うときに作っていた（`ensure*`）。作る順番が実行時に決まるため、
-次の仕組みが積み重なっていた。
+レジストリ構成では、部品を初めて使うときに作っていた（`ensure*`）。作る順番が実行時に決まるため、次の仕組みが積み重なっていた。
 
 - 生成前の部品を指せるよう、依存を `std::function<X*()>` のゲッターで渡す（52個）
 - 依存を後から差し替えるための `refresh*Deps()` と `updateDeps()` の再呼び出し（33回）
@@ -26,20 +23,21 @@
 
 `MainWindowComposer::compose()` が次の順に呼ぶ。
 
-| 段階 | ファイル | 内容 |
+| 段階 | 実装箇所 | 内容 |
 |---|---|---|
-| 生成 | `mainwindowcomposer_create.cpp` | 棋譜の正本（分岐ツリー）・棋譜の文書（`KifuDocument`）とモデル・画面の骨格（`createRecordAndModels`）→ 盤・時計（`createBoard`）→ 棋譜欄・ドックの中身と棋譜の表示・編集（`createPanels`）→ 対局・検討・通信対局の司令塔（`createMatchAndAnalysis`）→ 表示とドック（`createPresentersAndDocks`。最後に `createDocks` でドックを作る）→ UI 状態・棋譜のファイル・対局の棋譜の受け手（`MatchRecordSession`）と対局の画面（`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`）（`createSessions`）→ 利用者の操作（`createControllers`） |
-| シグナル接続 | `mainwindowcomposer_wire.cpp` | 棋譜（`connectRecord`）→ 盤（`connectBoard`）→ 対局（`connectGame`）→ 検討・思考・メニュー・通知（`connectAnalysisAndUi`。メニュー・ツールバーの項目は `MenuActionsWiring::wire()` でつなぐ） |
-| 初期表示 | `mainwindowcomposer.cpp` | `finalizeUi()` が盤・棋譜欄・対局者名を表示し、ウィンドウの大きさとドックの配置を復元する |
+| モジュール本体とドックの生成 | `MainWindowComposer::buildModules()`（`src/app/mainwindowcomposer.cpp`） | 共有基盤 `EngineSlots` を生成後、`RecordModule` → `BoardModule` → `MatchModule` → `AnalysisModule` → `JosekiModule` → `ShellModule` の依存順に本体とドックを生成（`RecordModule::setupControllers()`・`BoardModule::setupMoves()`・`AnalysisModule::setupSessions()`・`BoardModule::setupPresenters()`・`ShellModule::setupDocks()`・`JosekiModule::attachDocks()`・`AnalysisModule::setupKifuAnalysis()`） |
+| 仕上げと内部・メニュー配線 | `MainWindowComposer::finishModuleSetup()`（`src/app/mainwindowcomposer.cpp`） | `MatchModule::setupUi()`（`SessionResetCoordinator`・`MatchRecordSession`・`MatchCommandController`・`LocalGameUiController`・`CsaGameUiController`・`P2pGameUiController`）と `ShellModule::setupControllers()` を構築し、各モジュールの `wireInternal()`・`wireMenuActions(m_ui)` を実行 |
+| モジュール間配線 | `MainWindowComposer::wireCrossModule()`（`src/app/mainwindowcomposer.cpp`） | 6 モジュールをまたぐシグナル接続のみを記述 |
+| 初期表示 | `RecordModule::initializeDisplay()` → `ShellModule::finalizeUi()` | 盤・棋譜欄・対局者名を表示し、ウィンドウの大きさとドックの配置を復元する |
 
-自動化 API のサーバーは `mainwindowcomposer_automation.cpp` の `startAutomationServer()` が作る。
+自動化 API のサーバーは `mainwindowcomposer_automation.cpp` の `startAutomationServer()` が作り、`ShellModule::setAutomationServer()` に所有権を渡す。
 
 依存は各部品のコンストラクタに `Deps` で渡すので、部品は依存する部品より後に作る（作った後に `set*` で注入しない。例外は下の「例外」）。
 部品どうしのシグナルは全部作ってからつなぐので、シグナルでつながるだけの部品どうしは作る順を気にしなくてよい。
 
 ## 規則
 
-1. 新しい部品は `MainWindowComponents` の該当するサブシステム（`MatchSubsystem` など）にメンバを足し、`mainwindowcomposer_create.cpp` の該当する段階（`createSessions()` など）で1回だけ作る。
+1. 新しい部品は該当するドメインモジュール（`src/app/modules/*module.{h,cpp}`）のメンバ（非ウィジェットは `std::unique_ptr`）に足し、起動時に1回だけ作る。`src/app/modules/` は `src/app/` 直下のヘッダへ逆依存しない（`tests/tst_layer_dependencies.cpp` で強制）。
 2. 依存は部品のポインタで渡す。`std::function<X*()>` のゲッターや `ensure*` コールバックは使わない。
 3. 動作状態は `AppActivityState` に置く。部品のメンバに状態のコピーを持たない（例: アプリが何をしているかは `AppActivityState::activity()` だけ）。
    状態を変えるのは `AppActivityState::begin()` が返す `ActivityLease` を持つ部品だけで、終えられるのも持ち主だけ
@@ -55,20 +53,20 @@
    つないだ順には頼らない。
 5. 層の境界をまたぐときだけ関数で受け取る。例: `AutomationContext` は widgets 層の
    メニューウィンドウ（`MenuWindow`）を触れないので、お気に入りの取得・設定を関数で受け取る。
-6. テストは `MainWindow::composer().parts()` と `activity()` で部品と動作状態を読む。`#define private public` は使わない。
+6. テストは `MainWindow::composer()` の各モジュールアクセサ（`record()`・`board()`・`match()`・`analysis()`・`joseki()`・`shell()`）と `activity()` で部品と動作状態を読む。`#define private public` は使わない。
 
 `tests/tst_structural_kpi.cpp` の `appLayerHasNoLazyEnsure` と `testsDoNotRedefinePrivate` が 2 と 6 を確かめる。
 
 ## 例外
 
 - 司令塔（`MatchCoordinator`・`CsaGameCoordinator`、P2P対局を含むビルドでは `P2pGameCoordinator` も）は棋譜の受け手の
-  `MatchRecordSession` より先に作るので、受け手だけは `createSessions()` で対局の窓口の組の
-  `GameChannels::setRecordSinkAll()` によってすべての司令塔へ渡す（合成ルートを破棄するときは先に `nullptr` に戻す）。
+  `MatchRecordSession` より先に作るので、受け手だけは `MatchModule::setupUi()` で対局の窓口の組の
+  `GameChannels::setRecordSinkAll()` によってすべての司令塔へ渡す（合成ルートと `MatchModule` を破棄するときは先に `nullptr` に戻す）。
 - P2P対局（`ENABLE_P2P_PLAY`）の通信プロセス・プレイヤー鍵・保存先を持つ `P2pLobbyService` と、そのウィンドウは、
   利用者が「P2P対局」を開いたときに `P2pGameUiController` が作る（使わない利用者の PC で通信プロセスを動かさない）。
   `--automation` で起動したときは `startAutomationServer()` が `P2pGameUiController::disableForAutomation()` を呼び、作らない。
 - 複数の部品が足す口（未確定の入力の確定。合成ルートが持つ `PendingDocumentEditors` に、対局情報欄とコメント欄を
-  `connectRecord()` で `add()`×2）と、ドックの表 `DockRegistry` が作ったドックを受け取る部品（`MenuWindowController::attachDock()`・
-  `JosekiWindowController::attachDock()`）は、相手ができあがってから渡す。棋譜を移る前の確認
+  `RecordModule::wireInternal()` で `add()`×2）と、ドックの表 `DockRegistry` が作ったドックを受け取る部品（`MenuWindowController::attachDock()`・
+  `JosekiWindowController::attachDock()`・`JosekiTreeWindowController::attachDock()`）は、相手ができあがってから渡す。棋譜を移る前の確認
   （`KifuNavigationController::Guards`）と保存済みレイアウトのメニュー（`DockLayoutManager` のコンストラクタ）は、作るときに渡す。
-- `AutomationServer` は `--automation` 指定時だけ `startAutomationServer()` で作る。
+- `AutomationServer` は `--automation` 指定時だけ `startAutomationServer()` で作り、`ShellModule` が所有する。

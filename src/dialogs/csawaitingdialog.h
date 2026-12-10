@@ -30,10 +30,10 @@ class CsaWaitingDialog : public AppDialog
 public:
     /**
      * @brief コンストラクタ
-     * @param coordinator CSA通信対局コーディネータ
+     * @param coordinator CSA通信対局コーディネータ（表示・状態購読のみ）
      * @param parent 親ウィジェット
      */
-    explicit CsaWaitingDialog(CsaGameCoordinator* coordinator, QWidget* parent = nullptr);
+    explicit CsaWaitingDialog(const CsaGameCoordinator* coordinator, QWidget* parent = nullptr);
 
     /**
      * @brief デストラクタ
@@ -45,6 +45,11 @@ signals:
      * @brief 対局がキャンセルされた時に発行
      */
     void cancelRequested();
+
+    /**
+     * @brief 通信ログウィンドウから生コマンド送信が要求された時に発行
+     */
+    void rawCommandRequested(const QString& command);
 
 private slots:
     /**
@@ -111,7 +116,7 @@ private:
     void createLogWindow();
 
 private:
-    CsaGameCoordinator* m_coordinator = nullptr;  ///< CSA通信対局コーディネータ
+    const CsaGameCoordinator* m_coordinator = nullptr;  ///< CSA通信対局コーディネータ（読み取り専用）
     QLabel* m_statusLabel = nullptr;              ///< 状態表示ラベル
     QLabel* m_detailLabel = nullptr;              ///< 詳細メッセージラベル
     QWidget* m_waitingBar = nullptr;              ///< 待機中表示用の静的インジケータバー

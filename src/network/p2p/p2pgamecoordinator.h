@@ -14,7 +14,7 @@
 #include "appactivitystate.h"
 #include "gamechannel.h"
 #include "livematchdriver.h"
-#include "matchtimesource.h"
+#include "networkengineplayer.h"
 #include "p2pclockmonitor.h"
 #include "p2pmatch.h"
 #include "p2pnegotiation.h"
@@ -23,7 +23,6 @@
 
 class EngineSlots;
 class GameBoard;
-class MatchEngineSeat;
 class MatchRecordSink;
 class P2pJournal;
 class P2pKnownPeers;
@@ -40,8 +39,8 @@ class ShogiClock;
  *
  * 自分の手は、人間が盤で指すか、登録エンジンが指す（PlayerSetup）。エンジンで指すことは交渉で相手に伝え、双方が署名する
  * 開始合意の Rules に入る。エンジンは交渉を始めたときに枠 E1 で起動し、初期化（readyok）が済むまで開始署名を送らない。
- * エンジンに送る局面と持ち時間は P2pEnginePlayer が双方の署名した手順から作り、エンジンの指し手・投了・入玉宣言・
- * 異常を対局にどう反映するか（相手へ送る・投了・申し出・中断）はこの司令塔が決める。
+ * エンジンに送る局面と持ち時間は NetworkEnginePlayer と司令塔が双方の署名した手順から作り、エンジンの指し手・
+ * 投了・入玉宣言・異常を対局にどう反映するか（相手へ送る・投了・申し出・中断）はこの司令塔が決める。
  */
 class P2pGameCoordinator : public QObject
 {
@@ -180,7 +179,7 @@ public:
     }
 
     /// 自分の手を指すエンジンの持ち時間供給源（エンジンで指す交渉を始めるまで nullptr）
-    const MatchTimeSource* engineTimeSource() const { return m_engineSeat ? &m_engineTimeSource : nullptr; }
+    const MatchTimeSource* engineTimeSource() const { return m_engine.timeSource(); }
 
 signals:
     /// 交渉の段階が変わった（条件確認画面を出す・更新する。エンジンの初期化が済んだときも）
@@ -264,14 +263,11 @@ private:
     void stopTimers();
 
     LiveMatchDriver m_driver;
-    EngineSlots* m_engines = nullptr;
+    NetworkEnginePlayer m_engine;              ///< 自分の手を指す単一エンジン席（枠 E1）
     P2pTransport* m_transport = nullptr;
     P2pRecordStore* m_store = nullptr;
     P2pKnownPeers* m_knownPeers = nullptr;
     const P2p::SigningKey* m_playerKey = nullptr;
-    MatchEngineSeat* m_engineSeat = nullptr;   ///< 自分の手を指すエンジン席（枠 E1。エンジンで指すときに作る）
-    CallbackTimeSource m_engineTimeSource;     ///< 双方が署名した持ち時間から USI 思考時間を返す供給源
-    qint64 m_engineRequestedPly = -1;          ///< 指し手を頼んだ局面の手数（同じ局面で2回頼まない）
     bool m_engineLaunched = false;             ///< 今の交渉でエンジンを起動したか
     PlayerSetup m_player;                      ///< 今の交渉・対局の自分の対局者
 

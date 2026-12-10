@@ -54,7 +54,7 @@ bool LocalGameChannel::acceptsDeclaration() const
 
 std::optional<NyugyokuJudgement::Result> LocalGameChannel::declareNyugyoku()
 {
-    // 持将棋ルールが「なし」なら宣言の前に止めている（MatchRecordSession が acceptsDeclaration で確かめる）
+    // 持将棋ルールが「なし」なら宣言の前に止めている（MatchCommandController が acceptsDeclaration で確かめる）
     return m_match->declareNyugyoku(m_match->sideToMove());
 }
 

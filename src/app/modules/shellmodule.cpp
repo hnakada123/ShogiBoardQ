@@ -89,7 +89,7 @@ void ShellModule::setupControllers(const ControllerDeps& d)
 
     MainWindowActions::Deps ad;
     ad.window = d.window;
-    ad.recordSession = d.recordSession;
+    ad.matchCommands = d.matchCommands;
     ad.localGameUi = d.localGameUi;
     ad.positionEdit = d.positionEdit;
     ad.kifuFileController = d.kifuFileController;

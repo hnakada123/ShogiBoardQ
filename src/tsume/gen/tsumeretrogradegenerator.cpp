@@ -8,14 +8,9 @@
 #include "tsumelineio.h"
 #include "tsumemateengineclient.h"
 #include "tsumepositionops.h"
-#include "tsumeretrogradebeamserializer.h"
-#include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradeops.h"
 
 #include <QCoreApplication>
-#include <QFile>
-#include <QJsonArray>
-#include <QtConcurrent>
 
 #include <algorithm>
 #include <chrono>
@@ -26,8 +21,6 @@
 namespace {
 
 constexpr int kProgressIntervalMs = 1000;
-constexpr std::size_t kMaxFastCacheEntries = 100000;
-constexpr std::size_t kMaxStrictCacheEntries = 200000;
 /// キャッシュヒット等でエンジンに問い合わせずに続けて処理する候補の上限
 constexpr int kMaxCachedEvalsPerSlice = 48;
 constexpr int kMaxLocalEvalSliceMs = 40;
@@ -40,8 +33,6 @@ TsumeRetrogradeGenerator::TsumeRetrogradeGenerator(QObject* parent)
     : QObject(parent)
     , m_engine(new TsumeMateEngineClient(this))
     , m_localSolver(std::make_shared<TsumeLocalSolver>())
-    , m_fastCache(kMaxFastCacheEntries)
-    , m_strictCache(kMaxStrictCacheEntries)
 {
     connect(m_engine, &TsumeMateEngineClient::ready, this, &TsumeRetrogradeGenerator::onEngineReady);
     connect(m_engine, &TsumeMateEngineClient::aboutToAsk, this, &TsumeRetrogradeGenerator::onQuerySent);
@@ -55,20 +46,21 @@ TsumeRetrogradeGenerator::TsumeRetrogradeGenerator(QObject* parent)
     m_stepTimer.setSingleShot(true);
     connect(&m_stepTimer, &QTimer::timeout, this, &TsumeRetrogradeGenerator::onStepTimer);
     connect(&m_progressTimer, &QTimer::timeout, this, &TsumeRetrogradeGenerator::onProgressTimer);
-    connect(&m_checkpointTimer, &QTimer::timeout, this, &TsumeRetrogradeGenerator::onCheckpointTimer);
-    connect(&m_checkpointWatcher, &QFutureWatcher<bool>::finished,
-            this, &TsumeRetrogradeGenerator::onAsyncCheckpointFinished);
+    connect(&m_checkpoints, &TsumeRetrogradeCheckpointManager::periodicSaveRequested,
+            this, &TsumeRetrogradeGenerator::onPeriodicCheckpointRequested);
+    connect(&m_checkpoints, &TsumeRetrogradeCheckpointManager::saved,
+            this, &TsumeRetrogradeGenerator::checkpointSaved);
     m_localRunner.connectFinished(this, &TsumeRetrogradeGenerator::onLocalTaskFinished);
 }
 
 TsumeRetrogradeGenerator::~TsumeRetrogradeGenerator()
 {
-    ++m_generation;
+    m_checkpoints.invalidate();
     m_stepTimer.stop();
     m_progressTimer.stop();
-    m_checkpointTimer.stop();
+    m_checkpoints.stopPeriodic();
     m_localRunner.cancelAndWait();
-    waitForAsyncCheckpoint();
+    m_checkpoints.waitForAsync();
     if (m_running) {
         m_running = false;
         m_engine->shutdown();
@@ -100,7 +92,7 @@ TsumeCertificationPipeline::Policy TsumeRetrogradeGenerator::certifierPolicy() c
     TsumeCertificationPipeline::Policy policy = TsumeCertificationPipeline::Policy::strict(
         m_settings.targetMoves, m_settings.verifyBudgetMs, m_settings.verifyQueryTimeoutMs,
         m_settings.allowFinalMoveAlternatives, m_settings.requireNoSurplus, m_settings.strictMinLength,
-        200000, static_cast<int>(kMaxStrictCacheEntries));
+        200000, static_cast<int>(TsumeRetrogradeQueryCache::kDefaultStrictCapacity));
     if (m_settings.enginePath.isEmpty()) {
         policy.withBuiltinDriver(m_settings.targetMoves);
     }
@@ -110,21 +102,18 @@ TsumeCertificationPipeline::Policy TsumeRetrogradeGenerator::certifierPolicy() c
 bool TsumeRetrogradeGenerator::start(const Settings& settings)
 {
     if (m_running) return false;
-    ++m_generation;
+    m_checkpoints.invalidate();
     m_localRunner.cancelAndWait();
-    waitForAsyncCheckpoint();
+    m_checkpoints.waitForAsync();
     m_settings = settings.normalized();
     m_stopping = false;
     m_localSolver = std::make_shared<TsumeLocalSolver>();
-    m_resumedCertifier.reset();
-    m_resumedCertifierAllowTrim = true;
+    m_resumedCertifier = {};
 
     m_beam.reset(beamConfig());
     m_state = StateIdle{};
-    m_fastCache.clear();
-    m_strictCache.clear();
-    m_immuneLib.clear();
-    m_immuneSkipped = 0;
+    m_queryCache.clear();
+    m_checkpoints.configure(m_settings.checkpointPath, m_settings.checkpointIntervalSec);
 
     if (m_settings.resumeFromCheckpoint) {
         if (m_settings.checkpointPath.isEmpty()) {
@@ -132,7 +121,9 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
             return false;
         }
         QString loadErr;
-        if (!loadCheckpointFile(m_settings.checkpointPath, &loadErr)) {
+        if (!TsumeRetrogradeCheckpointManager::loadInto(
+                m_settings.checkpointPath, m_settings, m_beam, m_queryCache, certifierPolicy(),
+                m_resumedCertifier, &loadErr)) {
             emit errorOccurred(loadErr);
             return false;
         }
@@ -150,9 +141,7 @@ bool TsumeRetrogradeGenerator::start(const Settings& settings)
     m_running = true;
     m_sessionTimer.start();
     m_progressTimer.start(kProgressIntervalMs);
-    if (!m_settings.checkpointPath.isEmpty()) {
-        m_checkpointTimer.start(m_settings.checkpointIntervalSec * 1000);
-    }
+    m_checkpoints.startPeriodic();
 
     m_engine->start(TsumeMateEngineClient::Config::forRetrograde(
         m_settings.enginePath, m_settings.engineName, m_settings.engineHashMb,
@@ -173,7 +162,7 @@ void TsumeRetrogradeGenerator::addDonorLine(const QString& raw) { m_beam.addDono
 
 void TsumeRetrogradeGenerator::addImmuneEpitope(const QString& token)
 {
-    if (m_settings.enableImmuneFilter) m_immuneLib.addSerialized(token);
+    if (m_settings.enableImmuneFilter) m_queryCache.addImmuneEpitope(token);
 }
 
 bool TsumeRetrogradeGenerator::ingestInputs(StateIngesting& ingest)
@@ -288,9 +277,9 @@ void TsumeRetrogradeGenerator::driveNext()
             scheduleStep();
             return;
         }
-        if (m_resumedCertifier) {
-            m_resumedCertifier->attachLocalSolver(m_localSolver.get());
-            m_state = StateCertifying{std::move(m_resumedCertifier), m_resumedCertifierAllowTrim};
+        if (m_resumedCertifier.certifier) {
+            m_resumedCertifier.certifier->attachLocalSolver(m_localSolver.get());
+            m_state = StateCertifying{std::move(m_resumedCertifier.certifier), m_resumedCertifier.allowTrim};
         } else {
             m_state = StateIdle{};
         }
@@ -333,7 +322,7 @@ void TsumeRetrogradeGenerator::driveNext()
 void TsumeRetrogradeGenerator::beginCertification(const TsumeRetrogradeBeam::PendingCertifyItem& item)
 {
     auto cert = std::make_unique<TsumeCertificationPipeline>(item.sfen, certifierPolicy());
-    cert->attachSharedCache(&m_strictCache);
+    cert->attachSharedCache(m_queryCache.strictCache());
     cert->attachLocalSolver(m_localSolver.get());
     m_state = StateCertifying{std::move(cert), item.allowTrimOnReject};
     m_engine->resetHashIfDirty();
@@ -441,7 +430,7 @@ void TsumeRetrogradeGenerator::handleScreenTaskResult(ScreenTaskResult&& res)
         return;
     }
     if (res.outcome == TsumeRetrogradeScreener::Outcome::Solved) {
-        insertFastCache(TsumeMateCache::normalizeKey(res.item.sfen), res.answer);
+        m_queryCache.recordLocalSolved(res.item.sfen, res.answer);
         m_state = StateEvaluating{res.item};
         submitEvalAnswer(res.item, res.answer);
         return;
@@ -493,16 +482,7 @@ void TsumeRetrogradeGenerator::onOracleAnswered(const MateAnswer& answer, qint64
 {
     if (!m_running) return;
 
-    if (answer.kind == MateAnswer::Kind::Mate || answer.kind == MateAnswer::Kind::NoMate) {
-        const std::string key = TsumeMateCache::normalizeKey(m_engine->lastQuerySfen());
-        const bool mate = answer.kind == MateAnswer::Kind::Mate;
-        if (m_engine->lastQueryWasStrict()
-            && (!mate || TsumePositionOps::validateMateLine(m_engine->lastQuerySfen(), answer.pv).valid)) {
-            const auto reply = mate ? TsumeMateCache::Reply::Mate : TsumeMateCache::Reply::NoMate;
-            m_strictCache.insert(key, TsumeMateCache::Entry{reply, static_cast<int>(answer.pv.size())});
-        }
-        insertFastCache(key, answer);
-    }
+    m_queryCache.recordOracleAnswer(m_engine->lastQuerySfen(), answer, m_engine->lastQueryWasStrict());
 
     if (const auto* eval = std::get_if<StateEvaluating>(&m_state)) {
         const TsumeRetrogradeBeam::EvalItem item = eval->item;
@@ -559,14 +539,9 @@ void TsumeRetrogradeGenerator::onOracleError(const QString& message, bool /*duri
     failRun(message.isEmpty() ? tr("エンジンでエラーが発生しました。") : message);
 }
 
-void TsumeRetrogradeGenerator::insertFastCache(const std::string& key, const MateAnswer& answer)
-{
-    m_fastCache.put(key, answer);
-}
-
 const MateAnswer* TsumeRetrogradeGenerator::cachedAnswer(const QString& sfen) const
 {
-    return m_fastCache.find(TsumeMateCache::normalizeKey(sfen));
+    return m_queryCache.findFast(sfen);
 }
 
 // ============================================================
@@ -647,8 +622,7 @@ void TsumeRetrogradeGenerator::submitTargetCandidate(const TsumeRetrogradeBeam::
         return;
     }
     if (m_settings.enableImmuneFilter
-        && m_immuneLib.matchesLine(targetSfen, targetPv, m_settings.allowFinalMoveAlternatives)) {
-        ++m_immuneSkipped;
+        && m_queryCache.matchesImmuneLine(targetSfen, targetPv, m_settings.allowFinalMoveAlternatives)) {
         m_state = StateIdle{};
         return;
     }
@@ -796,8 +770,8 @@ void TsumeRetrogradeGenerator::finishCertifier()
         if (cert->rejectionReason() == TsumeCertificationPipeline::RejectionReason::Multiple && cert->cookInfo()) {
             const TsumeCertificationPipeline::CookInfo& cook = *cert->cookInfo();
             if (m_settings.enableImmuneFilter) {
-                const QString token = m_immuneLib.learnFromLine(cert->candidateSfen(), cook.path,
-                                                                cook.mainMove, cook.cookMove);
+                const QString token = m_queryCache.learnImmuneFromLine(cert->candidateSfen(), cook.path,
+                                                                       cook.mainMove, cook.cookMove);
                 if (!token.isEmpty()) emit immuneEpitopeLearned(token);
             }
             if (cook.ply == 0 || allowTrim) {
@@ -815,7 +789,7 @@ void TsumeRetrogradeGenerator::finishCertifier()
 }
 
 // ============================================================
-// 進捗・チェックポイント保存／復元・終了
+// 進捗・チェックポイント・終了
 // ============================================================
 
 qint64 TsumeRetrogradeGenerator::elapsedMs() const
@@ -855,8 +829,8 @@ TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
     p.certifiedInconclusive = stats.certifiedInconclusive;
     p.repairSucceeded = stats.repairSucceeded;
     p.engineRestarts = stats.engineRestarts;
-    p.immuneSkipped = m_immuneSkipped;
-    p.immuneEpitopes = m_immuneLib.size();
+    p.immuneSkipped = m_queryCache.immuneSkipped();
+    p.immuneEpitopes = m_queryCache.immuneEpitopeCount();
     p.elapsedMs = elapsedMs();
     return p;
 }
@@ -867,7 +841,7 @@ void TsumeRetrogradeGenerator::onProgressTimer()
     emit progressUpdated(progress());
 }
 
-void TsumeRetrogradeGenerator::onCheckpointTimer()
+void TsumeRetrogradeGenerator::onPeriodicCheckpointRequested()
 {
     if (!m_running) return;
     saveCheckpointAsync();
@@ -875,123 +849,69 @@ void TsumeRetrogradeGenerator::onCheckpointTimer()
 
 QJsonObject TsumeRetrogradeGenerator::buildCheckpointJson() const
 {
-    QJsonObject root = TsumeRetrogradeCheckpoint::begin(m_settings);
+    TsumeRetrogradeCheckpointManager::Snapshot snap;
+    snap.settings = &m_settings;
+    snap.beam = &m_beam;
+    snap.cache = &m_queryCache;
+    snap.elapsedMs = elapsedMs();
 
-    std::optional<TsumeRetrogradeBeam::EvalItem> inFlight;
     if (const auto* checking = std::get_if<StateFirstMoveChecking>(&m_state);
         checking && !checking->check.sfen().isEmpty()) {
-        inFlight = TsumeRetrogradeBeam::EvalItem{
+        snap.inFlight = TsumeRetrogradeBeam::EvalItem{
             checking->check.sfen(), QStringLiteral("resumed_first_check"),
             checking->check.metrics().plies, checking->check.fromRepair()};
     } else if (const auto* eval = std::get_if<StateEvaluating>(&m_state);
                eval && !eval->item.sfen.isEmpty() && (m_engine->isQuerying() || m_localRunner.isRunning())) {
-        inFlight = eval->item;
-    }
-    TsumeRetrogradeBeamSerializer::writeJson(m_beam, root, elapsedMs(), inFlight);
-    root[QStringLiteral("strict_cache")] = m_strictCache.toJson();
-    if (!m_immuneLib.isEmpty()) {
-        root[QStringLiteral("immune_epitopes")] = QJsonArray::fromStringList(m_immuneLib.exportSerialized(512));
+        snap.inFlight = eval->item;
     }
 
-    const TsumeCertificationPipeline* activeCert = nullptr;
-    bool allowTrim = true;
     if (const auto* cert = std::get_if<StateCertifying>(&m_state)) {
-        activeCert = cert->certifier.get();
-        allowTrim = cert->allowTrim;
-    } else if (m_resumedCertifier) {
-        activeCert = m_resumedCertifier.get();
-        allowTrim = m_resumedCertifierAllowTrim;
+        snap.activeCertifier = cert->certifier.get();
+        snap.activeCertifierAllowTrim = cert->allowTrim;
+    } else if (m_resumedCertifier.certifier) {
+        snap.activeCertifier = m_resumedCertifier.certifier.get();
+        snap.activeCertifierAllowTrim = m_resumedCertifier.allowTrim;
     }
-    if (activeCert && !activeCert->isDone()) {
-        root[QStringLiteral("active_certifier")] = activeCert->toJson();
-        root[QStringLiteral("active_certifier_allow_trim")] = allowTrim;
-    }
-    return root;
+    return TsumeRetrogradeCheckpointManager::buildJson(snap);
 }
 
 void TsumeRetrogradeGenerator::saveCheckpointAsync()
 {
-    if (!m_running || !canSaveCheckpoint() || m_checkpointWatcher.isRunning()) return;
-    const QString path = m_settings.checkpointPath;
-    const QJsonObject snapshot = buildCheckpointJson();
-    m_asyncCheckpointPath = path;
-    m_asyncCheckpointGen = m_generation;
-    m_checkpointWatcher.setFuture(QtConcurrent::run([path, snapshot]() {
-        return TsumeRetrogradeCheckpoint::save(path, snapshot);
-    }));
-}
-
-void TsumeRetrogradeGenerator::waitForAsyncCheckpoint()
-{
-    if (m_checkpointWatcher.isRunning()) {
-        m_checkpointWatcher.waitForFinished();
-    }
-}
-
-void TsumeRetrogradeGenerator::onAsyncCheckpointFinished()
-{
-    const bool ok = m_checkpointWatcher.future().isValid() ? m_checkpointWatcher.result() : false;
-    if (ok && m_running && m_asyncCheckpointGen == m_generation && !m_asyncCheckpointPath.isEmpty()) {
-        emit checkpointSaved(m_asyncCheckpointPath);
-    }
+    if (!m_running || !canSaveCheckpoint()) return;
+    m_checkpoints.saveAsync(buildCheckpointJson());
 }
 
 bool TsumeRetrogradeGenerator::saveCheckpointNow(QString* errorMessage)
 {
     if (m_settings.checkpointPath.isEmpty()) return false;
-    waitForAsyncCheckpoint();
-    if (!TsumeRetrogradeCheckpoint::save(m_settings.checkpointPath, buildCheckpointJson(), errorMessage)) return false;
-    emit checkpointSaved(m_settings.checkpointPath);
-    return true;
+    return m_checkpoints.saveNow(buildCheckpointJson(), errorMessage);
 }
 
-bool TsumeRetrogradeGenerator::loadCheckpointFile(const QString& path, QString* errorMessage)
+bool TsumeRetrogradeGenerator::stopRunInternal()
 {
-    const std::optional<QJsonObject> root = TsumeRetrogradeCheckpoint::load(path, m_settings, errorMessage);
-    if (!root) return false;
-
-    TsumeRetrogradeBeamSerializer::readJson(m_beam, *root);
-    m_strictCache.loadJson(root->value(QStringLiteral("strict_cache")).toArray());
-    for (const auto& ep : root->value(QStringLiteral("immune_epitopes")).toArray()) {
-        m_immuneLib.addSerialized(ep.toString());
-    }
-    m_resumedCertifierAllowTrim = root->value(QStringLiteral("active_certifier_allow_trim")).toBool(true);
-
-    if (root->contains(QStringLiteral("active_certifier"))) {
-        m_resumedCertifier = TsumeCertificationPipeline::fromJson(
-            root->value(QStringLiteral("active_certifier")).toObject(), certifierPolicy(), &m_strictCache);
-    }
+    if (!m_running) return false;
+    if (canSaveCheckpoint()) saveCheckpointNow();
+    m_checkpoints.invalidate();
+    m_running = false;
+    m_stepTimer.stop();
+    m_progressTimer.stop();
+    m_checkpoints.stopPeriodic();
+    m_localRunner.cancelAndWait();
+    m_checkpoints.waitForAsync();
+    m_engine->shutdown();
     return true;
 }
 
 void TsumeRetrogradeGenerator::finishRun(bool stopped)
 {
-    if (!m_running) return;
-    if (canSaveCheckpoint()) saveCheckpointNow();
-    ++m_generation;
-    m_running = false;
-    m_stepTimer.stop();
-    m_progressTimer.stop();
-    m_checkpointTimer.stop();
-    m_localRunner.cancelAndWait();
-    waitForAsyncCheckpoint();
-    m_engine->shutdown();
+    if (!stopRunInternal()) return;
     emit progressUpdated(progress());
     emit finished(stopped);
 }
 
 void TsumeRetrogradeGenerator::failRun(const QString& message)
 {
-    if (!m_running) return;
-    if (canSaveCheckpoint()) saveCheckpointNow();
-    ++m_generation;
-    m_running = false;
-    m_stepTimer.stop();
-    m_progressTimer.stop();
-    m_checkpointTimer.stop();
-    m_localRunner.cancelAndWait();
-    waitForAsyncCheckpoint();
-    m_engine->shutdown();
+    if (!stopRunInternal()) return;
     emit errorOccurred(message);
     emit finished(false);
 }

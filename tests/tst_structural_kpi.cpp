@@ -626,21 +626,62 @@ private slots:
 
     // ================================================================
     // m) 長関数の上限チェック
-    //    メソッド定義開始行から次のメソッド定義開始行までの行数を簡易推定
+    //    コメント・文字列リテラルを除いたブレース深さ追跡で、メンバ関数・
+    //    フリー関数（無名/名前付き名前空間含む）の定義行数を正確に計測する
     // ================================================================
     void longFunctionMonitor()
     {
         constexpr int kFunctionLengthWarning = 100;
-        constexpr int kMaxLongFunctionsOver100 = 12; // 実測値: 12 (2026-12-10、抜本リファクタリング後)
+        constexpr int kMaxLongFunctionsOver100 = 14; // 実測値: 14 (2026-12-10、ブレース深さ追跡・フリー関数含む)
 
         const QString sourceDir = QStringLiteral(SOURCE_DIR);
         const QString srcPath = sourceDir + QStringLiteral("/src");
 
-        // 戻り値付き/コンストラクタ/デストラクタを含む ClassName::methodName( を簡易検出。定義は行頭に書くので、
-        // 字下げした呼び出しの行（return QString::fromUtf8(...) など）は数えない
-        const QRegularExpression methodDefPattern(
-            QStringLiteral(R"(^(?:[\w:<>,~*&]+\s+)?\w[\w:]*::[~\w]+\s*\()"));
-        const QRegularExpression commentPattern(QStringLiteral(R"(^\s*//)"));
+        enum class ScopeKind { Namespace, Type, Function, Block };
+
+        const auto isKeyword = [](const QString &text, const QString &word) {
+            const QRegularExpression re(QStringLiteral(R"(\b%1\b)").arg(word));
+            return re.match(text).hasMatch();
+        };
+
+        const auto looksLikeFunctionHeader = [&](const QString &header) -> bool {
+            const QString trimmed = header.trimmed();
+            if (trimmed.isEmpty())
+                return false;
+            if (trimmed.startsWith(QLatin1String("namespace"))
+                || trimmed.startsWith(QLatin1String("extern"))
+                || trimmed.startsWith(QLatin1String("enum"))) {
+                return false;
+            }
+            const qsizetype openParen = trimmed.indexOf(QLatin1Char('('));
+            const qsizetype closeParen = trimmed.lastIndexOf(QLatin1Char(')'));
+            if (openParen < 0 || closeParen < openParen)
+                return false;
+            // 最初の '(' より前に '=' がある場合は配列/変数初期化子（operator= を除く）
+            const QString beforeParen = trimmed.left(openParen);
+            if (beforeParen.contains(QLatin1Char('=')) && !beforeParen.contains(QLatin1String("operator")))
+                return false;
+            // 制御文は除外
+            const QRegularExpression ctrlRe(QStringLiteral(R"(^(?:if|for|while|switch|catch|else)\b)"));
+            if (ctrlRe.match(trimmed).hasMatch())
+                return false;
+            // 戻り値に struct/class が付く関数は許容しつつ、純粋な型定義（括弧なし等）は上で除外済み
+            // コンストラクタ初期化子リスト内のメンバ統一初期化（例: ": m_x{1}"）を関数本体と誤認しない
+            const QString afterFirstClose = trimmed.mid(trimmed.indexOf(QLatin1Char(')')) + 1);
+            const QRegularExpression singleColonRe(QStringLiteral(R"((?<!:):(?!:))"));
+            if (singleColonRe.match(afterFirstClose).hasMatch()) {
+                // 初期化子リスト内で直前が識別子（m_foo{）ならメンバ初期化子
+                const QRegularExpression memberBraceInitRe(QStringLiteral(R"(\w\s*$)"));
+                if (memberBraceInitRe.match(trimmed).hasMatch()
+                    && !trimmed.endsWith(QLatin1String("const"))
+                    && !trimmed.endsWith(QLatin1String("noexcept"))
+                    && !trimmed.endsWith(QLatin1String("override"))
+                    && !trimmed.endsWith(QLatin1String("final"))) {
+                    return false;
+                }
+            }
+            return true;
+        };
 
         QDirIterator it(srcPath, {"*.cpp"}, QDir::Files, QDirIterator::Subdirectories);
 
@@ -656,50 +697,159 @@ private slots:
             QTextStream in(&file);
             const QString relPath = QDir(sourceDir).relativeFilePath(it.filePath());
 
-            QString currentMethod;
-            int methodStartLine = 0;
+            QList<ScopeKind> scopes;
+            bool inBlockComment = false;
+            bool inRawString = false;
+            QString rawDelimiter;
+            bool inFunction = false;
+            int funcStartLine = 0;
+            QString funcSig;
+            QString headerBuf;
+            int headerStartLine = 0;
             int lineNum = 0;
 
             while (!in.atEnd()) {
-                const QString line = in.readLine();
+                const QString rawLine = in.readLine();
                 ++lineNum;
 
-                if (commentPattern.match(line).hasMatch())
-                    continue;
-
-                if (methodDefPattern.match(line).hasMatch()) {
-                    // 前のメソッドの行数を確定
-                    if (!currentMethod.isEmpty()) {
-                        const int length = lineNum - methodStartLine;
-                        if (length > kFunctionLengthWarning) {
-                            ++longFunctionCount;
-                            longFunctions.append(
-                                QStringLiteral("  %1:%2 %3 (%4 lines)")
-                                    .arg(relPath)
-                                    .arg(methodStartLine)
-                                    .arg(currentMethod)
-                                    .arg(length));
+                // コメント・文字列を除去したコード文字列を構築
+                QString code;
+                code.reserve(rawLine.size());
+                QChar strQuote;
+                const qsizetype len = rawLine.size();
+                for (qsizetype i = 0; i < len; ++i) {
+                    const QChar ch = rawLine.at(i);
+                    if (inBlockComment) {
+                        if (ch == QLatin1Char('*') && i + 1 < len && rawLine.at(i + 1) == QLatin1Char('/')) {
+                            inBlockComment = false;
+                            ++i;
+                        }
+                        continue;
+                    }
+                    if (inRawString) {
+                        if (ch == QLatin1Char(')') && rawLine.mid(i + 1, rawDelimiter.size()) == rawDelimiter
+                            && i + 1 + rawDelimiter.size() < len
+                            && rawLine.at(i + 1 + rawDelimiter.size()) == QLatin1Char('"')) {
+                            inRawString = false;
+                            i += rawDelimiter.size() + 1;
+                        }
+                        continue;
+                    }
+                    if (!strQuote.isNull()) {
+                        if (ch == QLatin1Char('\\') && i + 1 < len) {
+                            ++i;
+                        } else if (ch == strQuote) {
+                            strQuote = QChar();
+                        }
+                        continue;
+                    }
+                    if (ch == QLatin1Char('/') && i + 1 < len && rawLine.at(i + 1) == QLatin1Char('/')) {
+                        break;
+                    }
+                    if (ch == QLatin1Char('/') && i + 1 < len && rawLine.at(i + 1) == QLatin1Char('*')) {
+                        inBlockComment = true;
+                        ++i;
+                        continue;
+                    }
+                    // 生文字列リテラル R"delim(...
+                    if (ch == QLatin1Char('R') && i + 1 < len && rawLine.at(i + 1) == QLatin1Char('"')) {
+                        const qsizetype openP = rawLine.indexOf(QLatin1Char('('), i + 2);
+                        if (openP > 0 && openP - (i + 2) <= 16) {
+                            rawDelimiter = rawLine.mid(i + 2, openP - (i + 2));
+                            inRawString = true;
+                            i = openP;
+                            continue;
                         }
                     }
-                    // 新しいメソッドの開始を記録
-                    const auto parenPos = line.indexOf(QLatin1Char('('));
-                    currentMethod = (parenPos > 0) ? line.left(parenPos).trimmed() : line.trimmed();
-                    methodStartLine = lineNum;
+                    if (ch == QLatin1Char('"') || ch == QLatin1Char('\'')) {
+                        strQuote = ch;
+                        continue;
+                    }
+                    code.append(ch);
                 }
-            }
 
-            // 最後のメソッド
-            if (!currentMethod.isEmpty()) {
-                const int length = lineNum - methodStartLine + 1;
-                if (length > kFunctionLengthWarning) {
-                    ++longFunctionCount;
-                    longFunctions.append(
-                        QStringLiteral("  %1:%2 %3 (%4 lines)")
-                            .arg(relPath)
-                            .arg(methodStartLine)
-                            .arg(currentMethod)
-                            .arg(length));
+                const QString trimmedCode = code.trimmed();
+                if (trimmedCode.isEmpty() || trimmedCode.startsWith(QLatin1Char('#')))
+                    continue;
+
+                for (qsizetype i = 0; i < code.size(); ++i) {
+                    const QChar ch = code.at(i);
+                    if (ch == QLatin1Char('{')) {
+                        if (!inFunction) {
+                            ScopeKind kind = ScopeKind::Block;
+                            if (looksLikeFunctionHeader(headerBuf)) {
+                                kind = ScopeKind::Function;
+                                inFunction = true;
+                                funcStartLine = headerStartLine > 0 ? headerStartLine : lineNum;
+                                funcSig = headerBuf.simplified();
+                                if (funcSig.size() > 90)
+                                    funcSig = funcSig.left(90) + QStringLiteral("...");
+                                headerBuf.clear();
+                                headerStartLine = 0;
+                            } else {
+                                const QString ht = headerBuf.trimmed();
+                                if (ht.startsWith(QLatin1String("namespace")) || ht.startsWith(QLatin1String("extern"))) {
+                                    kind = ScopeKind::Namespace;
+                                } else if (isKeyword(ht, QStringLiteral("class"))
+                                           || isKeyword(ht, QStringLiteral("struct"))
+                                           || isKeyword(ht, QStringLiteral("enum"))
+                                           || isKeyword(ht, QStringLiteral("union"))) {
+                                    kind = ScopeKind::Type;
+                                }
+                                // コンストラクタ初期化子リスト中のメンバ統一初期化 "{...}" はヘッダ継続
+                                if (!ht.contains(QLatin1Char(':')) || kind != ScopeKind::Block) {
+                                    headerBuf.clear();
+                                    headerStartLine = 0;
+                                } else {
+                                    headerBuf.append(ch);
+                                }
+                            }
+                            scopes.push_back(kind);
+                        } else {
+                            scopes.push_back(ScopeKind::Block);
+                        }
+                    } else if (ch == QLatin1Char('}')) {
+                        if (!scopes.isEmpty()) {
+                            const ScopeKind popped = scopes.takeLast();
+                            if (popped == ScopeKind::Function) {
+                                const int length = lineNum - funcStartLine + 1;
+                                if (length > kFunctionLengthWarning) {
+                                    ++longFunctionCount;
+                                    longFunctions.append(
+                                        QStringLiteral("  %1:%2 %3 (%4 lines)")
+                                            .arg(relPath)
+                                            .arg(funcStartLine)
+                                            .arg(funcSig)
+                                            .arg(length));
+                                }
+                                inFunction = false;
+                                funcStartLine = 0;
+                                funcSig.clear();
+                                headerBuf.clear();
+                                headerStartLine = 0;
+                            } else if (!inFunction) {
+                                // 初期化子リストのメンバ統一初期化を閉じた場合はヘッダ継続
+                                if (popped == ScopeKind::Block && !headerBuf.isEmpty()) {
+                                    headerBuf.append(ch);
+                                } else {
+                                    headerBuf.clear();
+                                    headerStartLine = 0;
+                                }
+                            }
+                        }
+                    } else if (!inFunction) {
+                        if (ch == QLatin1Char(';')) {
+                            headerBuf.clear();
+                            headerStartLine = 0;
+                        } else if (!ch.isSpace() || !headerBuf.isEmpty()) {
+                            if (headerBuf.isEmpty())
+                                headerStartLine = lineNum;
+                            headerBuf.append(ch);
+                        }
+                    }
                 }
+                if (!inFunction && !headerBuf.isEmpty())
+                    headerBuf.append(QLatin1Char(' '));
             }
         }
 

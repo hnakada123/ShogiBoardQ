@@ -65,6 +65,7 @@ public slots:
     void showError(const QString& message);
 
 private slots:
+    void onWaitingRawCommand(const QString& command);
     void onGameStarted(const QString& blackName, const QString& whiteName);
     void onGameEnded(CsaClient::GameResult result, CsaClient::GameEndCause cause, int consumedTimeMs);
     void onLogMessage(const QString& message, bool isError);

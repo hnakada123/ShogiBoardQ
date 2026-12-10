@@ -45,7 +45,7 @@ bool replaceText(QLabel* label, const QString& text)
 
 } // namespace
 
-P2pConfirmDialog::P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* knownPeers, bool hideUnknownNames,
+P2pConfirmDialog::P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnownPeers* knownPeers, bool hideUnknownNames,
                                    QWidget* parent)
     : AppDialog(parent)
     , m_game(game)
@@ -244,7 +244,7 @@ void P2pConfirmDialog::showRemaining()
 
 void P2pConfirmDialog::onStart()
 {
-    if (m_game) m_game->confirmStart();
+    emit confirmStartRequested();
     refresh();
 }
 
@@ -255,6 +255,6 @@ void P2pConfirmDialog::onCancel()
 
 void P2pConfirmDialog::reject()
 {
-    if (m_game && m_game->phase() == P2pGameCoordinator::Phase::Negotiating) m_game->cancelNegotiation();
+    if (m_game && m_game->phase() == P2pGameCoordinator::Phase::Negotiating) emit cancelNegotiationRequested();
     QDialog::reject();
 }

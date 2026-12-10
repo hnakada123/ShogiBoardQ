@@ -1,5 +1,5 @@
 /// @file privatefileio.cpp
-/// @brief 所有者限定ディレクトリ・原子的プライベートファイル I/O の実装
+/// @brief 所有者限定ディレクトリ・原子的プライベートファイル I/O の共通実装
 
 #include "privatefileio.h"
 
@@ -59,7 +59,7 @@ bool preparePrivateDirectory(const QString& dirPath, QString* error)
     }
     if (!S_ISDIR(info.st_mode) || info.st_uid != ::geteuid() || (info.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
         if (error) {
-            *error = QStringLiteral("The socket directory %1 must be a directory owned by you that others cannot write to")
+            *error = QStringLiteral("The directory %1 must be a directory owned by you that others cannot write to")
                          .arg(dirPath);
         }
         return false;
@@ -71,6 +71,38 @@ bool preparePrivateDirectory(const QString& dirPath, QString* error)
         return false;
     }
     return true;
+#endif
+}
+
+bool ensureOwnerOnlyDirectory(const QString& dirPath)
+{
+#ifndef Q_OS_WIN
+    const QByteArray native = QFile::encodeName(dirPath);
+    struct stat pre {};
+    if (::lstat(native.constData(), &pre) == 0) {
+        // 先に Symlink・種別・所有者を確認し、シンボリックリンク先へ chmod しない
+        if (S_ISLNK(pre.st_mode) || !S_ISDIR(pre.st_mode) || pre.st_uid != ::getuid()) return false;
+    } else if (!mkdirPrivateRecursive(dirPath)) {
+        return false;
+    }
+    const int fd = ::open(native.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return false;
+    struct stat st {};
+    if (::fstat(fd, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::getuid()) {
+        ::close(fd);
+        return false;
+    }
+    if (::fchmod(fd, 0700) != 0 || ::fstat(fd, &st) != 0 || (st.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
+        ::close(fd);
+        return false;
+    }
+    ::close(fd);
+    return true;
+#else
+    if (QFileInfo(dirPath).isSymLink()) return false;
+    if (!QDir().mkpath(dirPath)) return false;
+    if (QFileInfo(dirPath).isSymLink()) return false;
+    return QFile::setPermissions(dirPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 #endif
 }
 
@@ -137,12 +169,26 @@ bool writeAtomic(const QString& targetPath, const QByteArray& payload, QString* 
 #endif
 }
 
+bool writeOwnerOnlyAtomic(const QString& targetPath, const QByteArray& bytes)
+{
+    if (!ensureOwnerOnlyDirectory(QFileInfo(targetPath).absolutePath())) return false;
+    if (QFileInfo(targetPath).isSymLink()) return false;
+    QSaveFile file(targetPath);
+    // 書く中身（鍵など）を Qt の内部書き込みバッファに写さない
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) return false;
+    if (!file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) || file.write(bytes) != bytes.size()) {
+        file.cancelWriting();
+        return false;
+    }
+    return file.commit();
+}
+
 std::optional<QByteArray> readSmallRegularFile(const QString& targetPath, qsizetype maxBytes)
 {
     if (maxBytes <= 0) return std::nullopt;
 #ifndef Q_OS_WIN
     const QByteArray native = QFile::encodeName(targetPath);
-    const int fd = ::open(native.constData(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    const int fd = ::open(native.constData(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) return std::nullopt;
     struct stat st {};
     if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > maxBytes) {
@@ -171,6 +217,46 @@ std::optional<QByteArray> readSmallRegularFile(const QString& targetPath, qsizet
     QFile file(targetPath);
     if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
     return file.read(maxBytes);
+#endif
+}
+
+void scrubAndRemove(const QString& path)
+{
+#ifndef Q_OS_WIN
+    const QByteArray native = QFile::encodeName(path);
+    const int fd = ::open(native.constData(), O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (fd >= 0) {
+        struct stat st {};
+        if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+            const qint64 size = qMin<qint64>(static_cast<qint64>(st.st_size), 64 * 1024);
+            const QByteArray zeros(static_cast<qsizetype>(size), '\0');
+            qsizetype written = 0;
+            while (written < zeros.size()) {
+                const ssize_t n = ::write(fd, zeros.constData() + written,
+                                          static_cast<size_t>(zeros.size() - written));
+                if (n < 0) {
+                    if (errno == EINTR) continue;
+                    break;
+                }
+                written += static_cast<qsizetype>(n);
+            }
+            ::fsync(fd);
+        }
+        ::close(fd);
+    }
+    ::unlink(native.constData());
+#else
+    const QFileInfo info(path);
+    if (!info.isSymLink() && info.isFile()) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadWrite)) {
+            const qint64 size = qMin<qint64>(file.size(), 64 * 1024);
+            file.write(QByteArray(static_cast<qsizetype>(size), '\0'));
+            file.flush();
+            file.close();
+        }
+    }
+    QFile::remove(path);
 #endif
 }
 

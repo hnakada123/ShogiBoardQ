@@ -1,6 +1,5 @@
-//! プレイヤー通信プロセスと協力ノードで共有するネットワーク基盤（PeerCore / PeerLinks / Outbound）
+//! プレイヤー通信プロセスと協力ノードで共有するネットワーク基盤（PeerCore / PeerLinks）
 
-pub mod outbound;
 pub mod peerlinks;
 
 use std::collections::HashMap;

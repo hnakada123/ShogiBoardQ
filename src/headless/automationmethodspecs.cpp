@@ -96,13 +96,13 @@ QList<OperationSpec> buildCoreMethodSpecs()
 
     const QJsonObject kifuGetOut = outObject(
         {{QStringLiteral("format"), outField(QStringLiteral("string"))},
+         {QStringLiteral("line"), outField(QStringLiteral("integer"))},
          {QStringLiteral("total_plies"), outField(QStringLiteral("integer"))},
          {QStringLiteral("moves"), outArray(QStringLiteral("object"))},
          {QStringLiteral("opening_comment"), outField(QStringLiteral("string"))},
          {QStringLiteral("opening_bookmark"), outField(QStringLiteral("string"))},
          {QStringLiteral("text"), outField(QStringLiteral("string"))},
-         {QStringLiteral("truncated"), outField(QStringLiteral("boolean"))},
-         {QStringLiteral("free_text_truncated"), outField(QStringLiteral("boolean"))}},
+         {QStringLiteral("truncated"), outField(QStringLiteral("boolean"))}},
         {QStringLiteral("format"), QStringLiteral("total_plies")});
 
     return {
@@ -221,7 +221,9 @@ QList<OperationSpec> buildUiMethodSpecs()
           integer(QStringLiteral("max_widgets"), QStringLiteral("Widget limit."), 1, 3000).withDefault(300),
           boolean(QStringLiteral("include_children"),
                   QStringLiteral("Also describe descendants of the selected widget, e.g. a dock panel."))},
-         outObject({{QStringLiteral("widgets"), outArray(QStringLiteral("object"))}}, {QStringLiteral("widgets")}),
+         outObject({{QStringLiteral("window"), outField(QStringLiteral("object"))},
+                    {QStringLiteral("widgets"), outArray(QStringLiteral("object"))}},
+                   {QStringLiteral("widgets")}),
          kUnrestrictedReadOnly},
         {QStringLiteral("widget.click"), QStringLiteral("Click a button."), {target(), widget().require()},
          queuedOut, kUnrestrictedQueued},

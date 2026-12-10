@@ -19,8 +19,8 @@ use libp2p::{Multiaddr, PeerId};
 use tokio::sync::mpsc;
 use tokio::task::AbortHandle;
 
-use crate::game::ConnShared;
-use crate::ipc::{CloseReason, Direction, Origin, Route};
+use super::game::ConnShared;
+use super::ipc::{CloseReason, Direction, Origin, Route};
 
 /// 対局ストリーム（つなぐ途中・開始前・対局中を合わせて）の上限
 pub const MAX_GAME_CONNECTIONS: usize = 8;

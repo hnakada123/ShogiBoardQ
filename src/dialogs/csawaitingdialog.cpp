@@ -51,7 +51,7 @@ protected:
 };
 } // namespace
 
-CsaWaitingDialog::CsaWaitingDialog(CsaGameCoordinator* coordinator, QWidget* parent)
+CsaWaitingDialog::CsaWaitingDialog(const CsaGameCoordinator* coordinator, QWidget* parent)
     : AppDialog(parent)
     , m_coordinator(coordinator)
 {
@@ -284,7 +284,7 @@ void CsaWaitingDialog::onCsaCommLogAppended(const QString& line)
 
 void CsaWaitingDialog::onRawCommandRequested(const QString& command)
 {
-    if (m_coordinator && m_coordinator->isConnected()) m_coordinator->sendRawCommand(command);
+    if (m_coordinator && m_coordinator->isConnected()) emit rawCommandRequested(command);
 }
 
 void CsaWaitingDialog::updateCommandState()

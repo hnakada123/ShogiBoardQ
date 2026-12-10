@@ -25,8 +25,14 @@ class P2pConfirmDialog : public AppDialog
 {
     Q_OBJECT
 public:
-    P2pConfirmDialog(P2pGameCoordinator* game, P2pKnownPeers* knownPeers, bool hideUnknownNames,
+    P2pConfirmDialog(const P2pGameCoordinator* game, const P2pKnownPeers* knownPeers, bool hideUnknownNames,
                      QWidget* parent = nullptr);
+
+signals:
+    /// 「開始」を押した（受け手である P2pGameUiController が司令塔の confirmStart を呼ぶ）
+    void confirmStartRequested();
+    /// 交渉を取りやめる・閉じた（受け手が交渉中なら司令塔の cancelNegotiation を呼ぶ）
+    void cancelNegotiationRequested();
 
 public slots:
     /// 交渉の内容を出し直す
@@ -44,8 +50,8 @@ private slots:
 private:
     /// 取り消されるまでの残りを出す
     void showRemaining();
-    QPointer<P2pGameCoordinator> m_game;
-    P2pKnownPeers* m_knownPeers = nullptr;   ///< 非所有
+    QPointer<const P2pGameCoordinator> m_game;
+    const P2pKnownPeers* m_knownPeers = nullptr;   ///< 非所有
     bool m_hideUnknownNames = false;
     QLabel* m_opponent = nullptr;
     QLabel* m_identity = nullptr;

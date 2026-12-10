@@ -19,6 +19,7 @@
 #include "engineslots.h"
 #include "gamechannels.h"
 #include "localgameuicontroller.h"
+#include "matchcommandcontroller.h"
 #include "matchcoordinator.h"
 #include "matchrecordsession.h"
 #include "operationpolicy.h"
@@ -87,15 +88,19 @@ void MatchModule::setupUi(const UiDeps& d)
     m_sessionReset = std::make_unique<SessionResetCoordinator>(rd);
 
     MatchRecordSession::Deps rsd;
-    rsd.channels = m_channels.get();
     rsd.reset = m_sessionReset.get();
     rsd.liveSession = d.liveSession;
     rsd.document = d.document;
     rsd.kifuFileController = d.kifuFileController;
-    rsd.parentWidget = d.window;
     rsd.pendingEditors = d.pendingEditors;
     m_recordSession = std::make_unique<MatchRecordSession>(rsd);
     m_channels->setRecordSinkAll(m_recordSession.get());
+
+    MatchCommandController::Deps mcd;
+    mcd.channels = m_channels.get();
+    mcd.document = d.document;
+    mcd.parentWidget = d.window;
+    m_commands = std::make_unique<MatchCommandController>(mcd);
 
     LocalGameUiController::Deps lgd;
     lgd.match = m_coordinator.get();
@@ -145,26 +150,26 @@ void MatchModule::wireInternal()
     connect(m_csaGame.get(), &CsaGameCoordinator::errorOccurred, m_csaUi.get(), &CsaGameUiController::showError);
 
 #ifdef SBQ_ENABLE_P2P
-    connect(m_p2pUi.get(), &P2pGameUiController::resignRequested, m_recordSession.get(), &MatchRecordSession::resign);
-    connect(m_p2pUi.get(), &P2pGameUiController::offerAbortRequested, m_recordSession.get(), &MatchRecordSession::breakOff);
+    connect(m_p2pUi.get(), &P2pGameUiController::resignRequested, m_commands.get(), &MatchCommandController::resign);
+    connect(m_p2pUi.get(), &P2pGameUiController::offerAbortRequested, m_commands.get(), &MatchCommandController::breakOff);
 #endif
 }
 
 void MatchModule::wireMenuActions(Ui::MainWindow& ui)
 {
-    MatchRecordSession* recordSession = m_recordSession.get();
+    MatchCommandController* commands = m_commands.get();
     LocalGameUiController* localUi = m_localGameUi.get();
     connect(ui.actionStartGame, &QAction::triggered, localUi, &LocalGameUiController::startGameFromDialog);
     connect(ui.actionCSA, &QAction::triggered, m_csaUi.get(), &CsaGameUiController::openGameDialog);
 #ifdef SBQ_ENABLE_P2P
     if (m_p2pUi) connect(ui.actionP2pGame, &QAction::triggered, m_p2pUi.get(), &P2pGameUiController::openWindow);
 #endif
-    connect(ui.actionResign, &QAction::triggered, recordSession, &MatchRecordSession::resign);
+    connect(ui.actionResign, &QAction::triggered, commands, &MatchCommandController::resign);
     connect(ui.actionUndoMove, &QAction::triggered, localUi, &LocalGameUiController::undoTwoMoves);
-    connect(ui.actionMakeImmediateMove, &QAction::triggered, recordSession, &MatchRecordSession::makeEngineMoveNow);
-    connect(ui.actionBreakOffGame, &QAction::triggered, recordSession, &MatchRecordSession::breakOff);
+    connect(ui.actionMakeImmediateMove, &QAction::triggered, commands, &MatchCommandController::makeEngineMoveNow);
+    connect(ui.actionBreakOffGame, &QAction::triggered, commands, &MatchCommandController::breakOff);
     connect(ui.actionResumeGame, &QAction::triggered, localUi, &LocalGameUiController::resumeInterruptedGame);
-    connect(ui.actionNyugyokuDeclaration, &QAction::triggered, recordSession, &MatchRecordSession::declareNyugyoku);
+    connect(ui.actionNyugyokuDeclaration, &QAction::triggered, commands, &MatchCommandController::declareNyugyoku);
 }
 
 void MatchModule::shutdown()

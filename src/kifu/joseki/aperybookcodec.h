@@ -4,7 +4,7 @@
 /// @file aperybookcodec.h
 /// @brief Apery 定跡形式（.bin）の Zobrist ハッシュ・16bit 指し手変換およびオンザフライ読み込みコーデック
 
-#include "josekibook.h"
+#include "josekibookfile.h"
 #include "shogiposition.h"
 #include "threadtypes.h"
 

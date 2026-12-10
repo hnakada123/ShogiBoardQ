@@ -25,6 +25,7 @@ class P2pGameCoordinator;
 class P2pLobbyService;
 class P2pOfferController;
 class P2pPlayerProfile;
+class P2pRecordsController;
 class P2pWindow;
 class QMessageBox;
 class QWidget;
@@ -57,9 +58,9 @@ public:
     void shutdown();
 
 signals:
-    /// P2Pウィンドウの「投了」操作（MatchRecordSession::resign へ接続する）
+    /// P2Pウィンドウの「投了」操作（MatchCommandController::resign へ接続する）
     void resignRequested();
-    /// P2Pウィンドウの「中断を申し出る」操作（MatchRecordSession::breakOff へ接続する）
+    /// P2Pウィンドウの「中断を申し出る」操作（MatchCommandController::breakOff へ接続する）
     void offerAbortRequested();
 
 public slots:
@@ -77,6 +78,7 @@ private slots:
     void onApplyToFriendRequested(const QByteArray& playerKey);
     void onOfferDrawRequested();
     void onLeaveGameRequested();
+    void onConfirmCancelled();
     void onNegotiationChanged();
     void onNegotiationEnded(bool started, std::optional<P2p::ErrorCode> code, bool byPeer);
     void onGameStarted();
@@ -100,6 +102,7 @@ private:
     P2pPlayerProfile* m_profile = nullptr;      ///< 子オブジェクト（開いたときに、空いている番号のプレイヤーで作る）
     P2pLobbyService* m_lobby = nullptr;          ///< 子オブジェクト（開いたときに作る）
     P2pFriendPresence* m_presence = nullptr;     ///< 子オブジェクト（友だちの在席。ロビーと一緒に作る）
+    P2pRecordsController* m_records = nullptr;   ///< 子オブジェクト（「対局記録」「相手」タブの操作・証跡検証）
     QPointer<P2pWindow> m_window;
     QPointer<P2pConfirmDialog> m_confirm;
     P2pOfferController* m_offers = nullptr;  ///< 子オブジェクト（合意引き分け・合意中断の申し出の箱）

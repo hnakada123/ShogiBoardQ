@@ -17,7 +17,7 @@ import sys
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = REPO_ROOT / "protocol" / "schema.json"
 RUST_OUT = REPO_ROOT / "protocol" / "rust" / "src" / "schema_generated.rs"
-RUST_IPC_OUT = REPO_ROOT / "peer" / "src" / "ipc_types_generated.rs"
+RUST_IPC_OUT = REPO_ROOT / "peer" / "src" / "player" / "ipc_types_generated.rs"
 CPP_PROTOCOL_OUT = REPO_ROOT / "src" / "game" / "p2p" / "p2pschema_generated.h"
 CPP_IPC_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peeripcschema_generated.h"
 CPP_IPC_IMPL_OUT = REPO_ROOT / "src" / "network" / "p2p" / "peeripc_generated.cpp"
@@ -329,22 +329,113 @@ def render_rust_ipc(schema: dict) -> str:
         "    serializer.serialize_str(&sbq_protocol::hash::hex(bytes))",
         "}",
         "",
-        "#[derive(Serialize)]",
-        '#[serde(rename_all = "camelCase")]',
-        "struct SandboxWire<'a> {",
-        "    applied: bool,",
-        "    os: &'static str,",
-        "    mechanisms: &'a [&'static str],",
-        "    landlock_abi: i32,",
-        "}",
-        "",
-        "impl<'a> From<&'a SandboxReport> for SandboxWire<'a> {",
-        "    fn from(r: &'a SandboxReport) -> SandboxWire<'a> {",
-        "        SandboxWire {",
-        "            applied: r.applied,",
-        "            os: r.os,",
-        "            mechanisms: &r.mechanisms,",
-        "            landlock_abi: r.landlock_abi,",
+    ])
+
+    group_to_rust_enum = {group: enum_name for enum_name, group in word_enums}
+
+    def rust_field_info(field: dict, *, borrowed: bool = False, sandbox_report: bool = False) -> dict:
+        ftype = field["type"]
+        rtype = field.get("rust_type")
+        snake = camel_to_snake(field["name"])
+        if ftype == "bool":
+            return {"name": snake, "decl": "bool", "wire": "bool", "ser": None, "lt": False, "copy": True}
+        if ftype == "int":
+            ty = rtype or "usize"
+            return {"name": snake, "decl": ty, "wire": ty, "ser": None, "lt": False, "copy": True}
+        if ftype == "u64_str":
+            return {"name": snake, "decl": "u64", "wire": "u64", "ser": "ser_u64_str", "lt": False, "copy": True}
+        if ftype in ("ascii", "peer_id"):
+            if rtype == "static_str":
+                return {"name": snake, "decl": "&'static str", "wire": "&'static str", "ser": None, "lt": False, "copy": False}
+            decl = "&'a str" if borrowed else "String"
+            return {"name": snake, "decl": decl, "wire": "&'a str", "ser": None, "lt": True, "copy": False}
+        if ftype == "base64":
+            decl = "&'a [u8]" if borrowed else "Vec<u8>"
+            return {"name": snake, "decl": decl, "wire": "&'a [u8]", "ser": "ser_b64_slice", "lt": True, "copy": False}
+        if ftype == "hex32":
+            return {"name": snake, "decl": "[u8; 32]", "wire": "&'a [u8; 32]", "ser": "ser_hex32", "lt": True, "copy": False}
+        if ftype == "ascii_array":
+            if sandbox_report:
+                return {"name": snake, "decl": "&'a [&'static str]", "wire": "&'a [&'static str]", "ser": None, "lt": True, "copy": False}
+            return {"name": snake, "decl": "Vec<String>", "wire": "&'a [String]", "ser": None, "lt": True, "copy": False}
+        if ftype == "base64_array":
+            return {"name": snake, "decl": "Vec<Vec<u8>>", "wire": "&'a [Vec<u8>]", "ser": "ser_b64_list", "lt": True, "copy": False}
+        if ftype == "sandbox":
+            return {"name": snake, "decl": "SandboxReport", "wire": "SandboxWire<'a>", "ser": None, "lt": True, "copy": False, "conv": "SandboxWire::from"}
+        if ftype in ("enum", "enum_bool"):
+            group = field["group"]
+            if group in group_to_rust_enum:
+                en = group_to_rust_enum[group]
+                return {"name": snake, "decl": en, "wire": en, "ser": None, "lt": False, "copy": True}
+            return {"name": snake, "decl": "&'static str", "wire": "&'static str", "ser": None, "lt": False, "copy": False}
+        raise ValueError(f"Unsupported Rust IPC field type: {ftype}")
+
+    def emit_wire_struct(dst: list[str], indent: str, name: str, infos: list[dict], *, rename_camel: bool = True) -> None:
+        dst.append(f"{indent}#[derive(Serialize)]")
+        if rename_camel:
+            dst.append(f'{indent}#[serde(rename_all = "camelCase")]')
+        lt = "<'a>" if any(fi["lt"] for fi in infos) else ""
+        if not infos:
+            dst.append(f"{indent}struct {name} {{}}")
+            return
+        dst.append(f"{indent}struct {name}{lt} {{")
+        for fi in infos:
+            if fi["ser"]:
+                dst.append(f'{indent}    #[serde(serialize_with = "{fi["ser"]}")]')
+            dst.append(f"{indent}    {fi['name']}: {fi['wire']},")
+        dst.append(f"{indent}}}")
+
+    def wire_init_expr(fi: dict) -> str:
+        n = fi["name"]
+        if "conv" in fi:
+            return f"{n}: {fi['conv']}({n})"
+        if fi["copy"]:
+            return f"{n}: *{n}"
+        return n
+
+    def emit_match_arm(dst: list[str], enum_name: str, variant: str, wire_name: str, infos: list[dict], *, is_tuple: bool = False) -> None:
+        if not infos:
+            dst.append(f"            {enum_name}::{variant} => {wire_name} {{}}.serialize(serializer),")
+            return
+        if is_tuple:
+            assert len(infos) == 1
+            fi = infos[0]
+            dst.append(f"            {enum_name}::{variant}({fi['name']}) => {wire_name} {{")
+            dst.append(f"                {wire_init_expr(fi)},")
+            dst.append("            }")
+            dst.append("            .serialize(serializer),")
+            return
+        names = [fi["name"] for fi in infos]
+        inits = [wire_init_expr(fi) for fi in infos]
+        single_pat = f"{enum_name}::{variant} {{ {', '.join(names)} }}"
+        single_body = f"{wire_name} {{ {', '.join(inits)} }}.serialize(serializer)"
+        if len(names) == 1 and len(f"            {single_pat} => {single_body},") <= 120:
+            dst.append(f"            {single_pat} => {single_body},")
+            return
+        if len(names) <= 2 and len(f"            {single_pat} => {wire_name} {{") <= 120:
+            dst.append(f"            {single_pat} => {wire_name} {{")
+        else:
+            dst.append(f"            {enum_name}::{variant} {{")
+            for n in names:
+                dst.append(f"                {n},")
+            dst.append(f"            }} => {wire_name} {{")
+        for expr in inits:
+            dst.append(f"                {expr},")
+        dst.append("            }")
+        dst.append("            .serialize(serializer),")
+
+    # SandboxWire (schema-driven from ipc_messages.sandbox)
+    sandbox_infos = [rust_field_info(f, sandbox_report=True) for f in msgs["sandbox"]["fields"]]
+    emit_wire_struct(lines, "", "SandboxWire", sandbox_infos)
+    lines.append("")
+    sb_lt = "<'a>" if any(fi["lt"] for fi in sandbox_infos) else ""
+    lines.append(f"impl{sb_lt} From<&'a SandboxReport> for SandboxWire{sb_lt} {{")
+    lines.append(f"    fn from(r: &'a SandboxReport) -> SandboxWire{sb_lt} {{")
+    lines.append("        SandboxWire {")
+    for fi in sandbox_infos:
+        ref = "&" if fi["lt"] else ""
+        lines.append(f"            {fi['name']}: {ref}r.{fi['name']},")
+    lines.extend([
         "        }",
         "    }",
         "}",
@@ -352,313 +443,102 @@ def render_rust_ipc(schema: dict) -> str:
         "/// 要求の成功応答（フィールド名と JSON シリアライズはスキーマ単一正本から自動生成）",
         "#[derive(Clone, Debug)]",
         "pub enum Response {",
-        "    Empty,",
-        "    Hello {",
-        "        peer_version: &'static str,",
-        "        ipc_version: u64,",
-        "        sandbox: SandboxReport,",
-        "    },",
-        "    Start {",
-        "        peer_id: String,",
-        "        peer_id_bytes: Vec<u8>,",
-        "        network_id: [u8; 32],",
-        "        profile: &'static str,",
-        "    },",
-        "    InviteCreated {",
-        "        invite: String,",
-        "        code: String,",
-        "        expires_at: u64,",
-        "        address_count: usize,",
-        "    },",
-        "    InviteInspected {",
-        "        kind: InviteKind,",
-        "        peer_id: String,",
-        "        expires_at: u64,",
-        "        address_count: usize,",
-        "        usable_address_count: usize,",
-        "        private_addresses: Vec<String>,",
-        "    },",
-        "    Connection(u64),",
-        "    PresenceCreated {",
-        "        presence: Vec<u8>,",
-        "        id: u64,",
-        "        expires_at: u64,",
-        "        address_count: usize,",
-        "    },",
-        "    MeetStored {",
-        "        stored: usize,",
-        "    },",
-        "    MeetBlobs {",
-        "        blobs: Vec<Vec<u8>>,",
-        "    },",
+    ])
+
+    reply_infos: list[tuple[str, dict, list[dict]]] = []
+    for reply_name, rspec in msgs["replies"].items():
+        infos = [rust_field_info(f, borrowed=False) for f in rspec["fields"]]
+        reply_infos.append((reply_name, rspec, infos))
+        if not infos:
+            lines.append(f"    {reply_name},")
+        elif rspec.get("rust_tuple"):
+            lines.append(f"    {reply_name}({', '.join(fi['decl'] for fi in infos)}),")
+        else:
+            lines.append(f"    {reply_name} {{")
+            for fi in infos:
+                lines.append(f"        {fi['name']}: {fi['decl']},")
+            lines.append("    },")
+    lines.extend([
         "}",
         "",
         "impl Serialize for Response {",
         "    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {",
-        "        #[derive(Serialize)]",
-        "        struct EmptyWire {}",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct HelloWire<'a> {",
-        "            peer_version: &'static str,",
-        "            ipc_version: u64,",
-        "            sandbox: SandboxWire<'a>,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct StartWire<'a> {",
-        "            peer_id: &'a str,",
-        '            #[serde(serialize_with = "ser_b64_slice")]',
-        "            peer_id_bytes: &'a [u8],",
-        '            #[serde(serialize_with = "ser_hex32")]',
-        "            network_id: &'a [u8; 32],",
-        "            profile: &'static str,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct InviteCreatedWire<'a> {",
-        "            invite: &'a str,",
-        "            code: &'a str,",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            expires_at: u64,",
-        "            address_count: usize,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct InviteInspectedWire<'a> {",
-        "            kind: InviteKind,",
-        "            peer_id: &'a str,",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            expires_at: u64,",
-        "            address_count: usize,",
-        "            usable_address_count: usize,",
-        "            private_addresses: &'a [String],",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct ConnectionWire {",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            connection: u64,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct PresenceCreatedWire<'a> {",
-        '            #[serde(serialize_with = "ser_b64_slice")]',
-        "            presence: &'a [u8],",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            id: u64,",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            expires_at: u64,",
-        "            address_count: usize,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct MeetStoredWire {",
-        "            stored: usize,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct MeetBlobsWire<'a> {",
-        '            #[serde(serialize_with = "ser_b64_list")]',
-        "            blobs: &'a [Vec<u8>],",
-        "        }",
-        "        match self {",
-        "            Response::Empty => EmptyWire {}.serialize(serializer),",
-        "            Response::Hello {",
-        "                peer_version,",
-        "                ipc_version,",
-        "                sandbox,",
-        "            } => HelloWire {",
-        "                peer_version,",
-        "                ipc_version: *ipc_version,",
-        "                sandbox: SandboxWire::from(sandbox),",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::Start {",
-        "                peer_id,",
-        "                peer_id_bytes,",
-        "                network_id,",
-        "                profile,",
-        "            } => StartWire {",
-        "                peer_id,",
-        "                peer_id_bytes,",
-        "                network_id,",
-        "                profile,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::InviteCreated {",
-        "                invite,",
-        "                code,",
-        "                expires_at,",
-        "                address_count,",
-        "            } => InviteCreatedWire {",
-        "                invite,",
-        "                code,",
-        "                expires_at: *expires_at,",
-        "                address_count: *address_count,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::InviteInspected {",
-        "                kind,",
-        "                peer_id,",
-        "                expires_at,",
-        "                address_count,",
-        "                usable_address_count,",
-        "                private_addresses,",
-        "            } => InviteInspectedWire {",
-        "                kind: *kind,",
-        "                peer_id,",
-        "                expires_at: *expires_at,",
-        "                address_count: *address_count,",
-        "                usable_address_count: *usable_address_count,",
-        "                private_addresses,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::Connection(connection) => ConnectionWire {",
-        "                connection: *connection,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::PresenceCreated {",
-        "                presence,",
-        "                id,",
-        "                expires_at,",
-        "                address_count,",
-        "            } => PresenceCreatedWire {",
-        "                presence,",
-        "                id: *id,",
-        "                expires_at: *expires_at,",
-        "                address_count: *address_count,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Response::MeetStored { stored } => MeetStoredWire { stored: *stored }.serialize(serializer),",
-        "            Response::MeetBlobs { blobs } => MeetBlobsWire { blobs }.serialize(serializer),",
+    ])
+    for reply_name, _, infos in reply_infos:
+        emit_wire_struct(lines, "        ", f"{reply_name}Wire", infos, rename_camel=bool(infos))
+    lines.append("        match self {")
+    for reply_name, rspec, infos in reply_infos:
+        emit_match_arm(lines, "Response", reply_name, f"{reply_name}Wire", infos, is_tuple=bool(rspec.get("rust_tuple")))
+    lines.extend([
         "        }",
         "    }",
         "}",
         "",
-        "/// networkStatus の中身（変わったときにだけ知らせるので比べられる）",
-        "#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]",
-        '#[serde(rename_all = "camelCase")]',
-        "pub struct NetworkStatus {",
-        "    pub state: NetworkState,",
-        "    pub connected_peers: usize,",
-        "    pub reachability: Reachability,",
-        "    pub relay_reservations: usize,",
-        "    pub meet_nodes: usize,",
+    ])
+
+    # Standalone structs for notifications with rust_struct (e.g. NetworkStatus)
+    notif_infos: list[tuple[str, str, dict, list[dict]]] = []
+    for nspec in msgs["notifications"]:
+        nkey = nspec["name"]
+        variant = to_pascal(nkey)
+        is_struct = "rust_struct" in nspec
+        infos = [rust_field_info(f, borrowed=not is_struct) for f in nspec["fields"]]
+        notif_infos.append((nkey, variant, nspec, infos))
+        if is_struct:
+            sname = nspec["rust_struct"]
+            lines.append(f"/// {ipc['notifications'][nkey]} の中身（変わったときにだけ知らせるので比べられる）")
+            lines.append("#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]")
+            lines.append('#[serde(rename_all = "camelCase")]')
+            lines.append(f"pub struct {sname} {{")
+            for fi in infos:
+                if fi["ser"]:
+                    lines.append(f'    #[serde(serialize_with = "{fi["ser"]}")]')
+                lines.append(f"    pub {fi['name']}: {fi['decl']},")
+            lines.extend(["}", ""])
+
+    lines.append("/// 通知（名前とシリアライズ形はスキーマ単一正本から自動生成）")
+    notif_has_lt = any(
+        any(fi["lt"] for fi in infos) for _, _, nspec, infos in notif_infos if "rust_struct" not in nspec
+    )
+    nlt = "<'a>" if notif_has_lt else ""
+    lines.append(f"pub enum Notification{nlt} {{")
+    for _, variant, nspec, infos in notif_infos:
+        if "rust_struct" in nspec:
+            lines.append(f"    {variant}({nspec['rust_struct']}),")
+        else:
+            lines.append(f"    {variant} {{")
+            for fi in infos:
+                lines.append(f"        {fi['name']}: {fi['decl']},")
+            lines.append("    },")
+    lines.extend([
         "}",
         "",
-        "/// 通知（名前とシリアライズ形はスキーマ単一正本から自動生成）",
-        "pub enum Notification<'a> {",
-        "    NetworkStatus(NetworkStatus),",
-        "    ConnectionOpened {",
-        "        connection: u64,",
-        "        peer_id: &'a str,",
-        "        peer_id_bytes: &'a [u8],",
-        "        route: Route,",
-        "        direction: Direction,",
-        "        origin: Origin,",
-        "        presence: u64,",
-        "    },",
-        "    ConnectionRoute {",
-        "        connection: u64,",
-        "        route: Route,",
-        "    },",
-        "    FrameReceived {",
-        "        connection: u64,",
-        "        frame: &'a [u8],",
-        "    },",
-        "    ConnectionClosed {",
-        "        connection: u64,",
-        "        reason: CloseReason,",
-        "    },",
-        "}",
-        "",
-        "impl Notification<'_> {",
+        f"impl Notification{'<\'_>' if notif_has_lt else ''} {{",
         "    pub fn name(&self) -> &'static str {",
         "        use schema::notifications as n;",
         "        match self {",
-        "            Notification::NetworkStatus(_) => n::NETWORK_STATUS,",
-        "            Notification::ConnectionOpened { .. } => n::CONNECTION_OPENED,",
-        "            Notification::ConnectionRoute { .. } => n::CONNECTION_ROUTE,",
-        "            Notification::FrameReceived { .. } => n::FRAME_RECEIVED,",
-        "            Notification::ConnectionClosed { .. } => n::CONNECTION_CLOSED,",
+    ])
+    for nkey, variant, nspec, _ in notif_infos:
+        pat = "(_)" if "rust_struct" in nspec else " { .. }"
+        lines.append(f"            Notification::{variant}{pat} => n::{nkey},")
+    lines.extend([
         "        }",
         "    }",
         "}",
         "",
-        "impl Serialize for Notification<'_> {",
+        f"impl Serialize for Notification{'<\'_>' if notif_has_lt else ''} {{",
         "    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct ConnectionOpenedWire<'a> {",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            connection: u64,",
-        "            peer_id: &'a str,",
-        '            #[serde(serialize_with = "ser_b64_slice")]',
-        "            peer_id_bytes: &'a [u8],",
-        "            route: Route,",
-        "            direction: Direction,",
-        "            origin: Origin,",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            presence: u64,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct ConnectionRouteWire {",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            connection: u64,",
-        "            route: Route,",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct FrameReceivedWire<'a> {",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            connection: u64,",
-        '            #[serde(serialize_with = "ser_b64_slice")]',
-        "            frame: &'a [u8],",
-        "        }",
-        "        #[derive(Serialize)]",
-        '        #[serde(rename_all = "camelCase")]',
-        "        struct ConnectionClosedWire {",
-        '            #[serde(serialize_with = "ser_u64_str")]',
-        "            connection: u64,",
-        "            reason: CloseReason,",
-        "        }",
-        "        match self {",
-        "            Notification::NetworkStatus(s) => s.serialize(serializer),",
-        "            Notification::ConnectionOpened {",
-        "                connection,",
-        "                peer_id,",
-        "                peer_id_bytes,",
-        "                route,",
-        "                direction,",
-        "                origin,",
-        "                presence,",
-        "            } => ConnectionOpenedWire {",
-        "                connection: *connection,",
-        "                peer_id,",
-        "                peer_id_bytes,",
-        "                route: *route,",
-        "                direction: *direction,",
-        "                origin: *origin,",
-        "                presence: *presence,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Notification::ConnectionRoute { connection, route } => ConnectionRouteWire {",
-        "                connection: *connection,",
-        "                route: *route,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Notification::FrameReceived { connection, frame } => FrameReceivedWire {",
-        "                connection: *connection,",
-        "                frame,",
-        "            }",
-        "            .serialize(serializer),",
-        "            Notification::ConnectionClosed { connection, reason } => ConnectionClosedWire {",
-        "                connection: *connection,",
-        "                reason: *reason,",
-        "            }",
-        "            .serialize(serializer),",
+    ])
+    for _, variant, nspec, infos in notif_infos:
+        if "rust_struct" not in nspec:
+            emit_wire_struct(lines, "        ", f"{variant}Wire", infos)
+    lines.append("        match self {")
+    for _, variant, nspec, infos in notif_infos:
+        if "rust_struct" in nspec:
+            lines.append(f"            Notification::{variant}(s) => s.serialize(serializer),")
+        else:
+            emit_match_arm(lines, "Notification", variant, f"{variant}Wire", infos)
+    lines.extend([
         "        }",
         "    }",
         "}",

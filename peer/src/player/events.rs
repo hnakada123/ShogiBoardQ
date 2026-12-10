@@ -7,9 +7,10 @@ use libp2p::multiaddr::Protocol;
 use libp2p::swarm::SwarmEvent;
 use libp2p::{autonat, dcutr, identify, ping, relay, PeerId};
 
-use super::PlayerRuntime;
-use crate::ipc;
-use crate::swarm::{supports_relay_hop, PlayerBehaviourEvent};
+use super::ipc;
+use super::swarm::PlayerBehaviourEvent;
+use super::{to_ipc_route, PlayerRuntime};
+use crate::swarm::supports_relay_hop;
 
 /// 確立した直接接続をそのまま閉じるべきか・受け入れ判定へ進むべきかの純粋判定
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,7 +136,7 @@ impl PlayerRuntime {
         if !self.core.links().contains(peer) {
             return;
         }
-        let route = self.core.links().route_of(peer);
+        let route = to_ipc_route(self.core.links().route_of(peer));
         for id in self.conns.reroute(peer, route) {
             self.out
                 .notify(ipc::Notification::ConnectionRoute { connection: id, route });

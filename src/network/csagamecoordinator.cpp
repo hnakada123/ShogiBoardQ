@@ -8,7 +8,6 @@
 #include "csaverdictwait.h"
 #include "gameboard.h"
 #include "logcategories.h"
-#include "matchengineseat.h"
 #include "matchrecordsink.h"
 #include "shogiboard.h"
 #include "shogiclock.h"
@@ -32,11 +31,16 @@ CsaGameCoordinator::CsaGameCoordinator(const Deps& deps, QObject* parent)
     : QObject(parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
     , m_client(new CsaClient(this))
-    , m_engines(deps.engines)
+    , m_engine(deps.engines, this)
     , m_series(new CsaGameSeries(this))
     , m_verdict(new CsaVerdictWait(kVerdictTimeoutMs, this))
     , m_agreeDelay(new QTimer(this))
 {
+    connect(&m_engine, &NetworkEnginePlayer::initialized, this, &CsaGameCoordinator::onEngineInitialized);
+    connect(&m_engine, &NetworkEnginePlayer::errorOccurred, this, &CsaGameCoordinator::onEngineError);
+    connect(&m_engine, &NetworkEnginePlayer::resigned, this, &CsaGameCoordinator::onEngineResigned);
+    connect(&m_engine, &NetworkEnginePlayer::declaredWin, this, &CsaGameCoordinator::onEngineDeclaredWin);
+    connect(&m_engine, &NetworkEnginePlayer::moveReady, this, &CsaGameCoordinator::onEngineMoveReady);
     connect(m_verdict, &CsaVerdictWait::timedOut, this, &CsaGameCoordinator::onVerdictTimedOut);
     connect(m_series, &CsaGameSeries::reconnectDue, this, &CsaGameCoordinator::reconnectForNextGame);
     m_agreeDelay->setSingleShot(true);
@@ -240,7 +244,7 @@ void CsaGameCoordinator::declareWin()
 void CsaGameCoordinator::forceImmediateMove()
 {
     if (m_phase != Phase::Playing || isHumanPlayer() || !isMyTurn()) return;
-    if (m_engineSeat) m_engineSeat->moveNow();
+    m_engine.moveNow();
 }
 
 void CsaGameCoordinator::sendRawCommand(const QString& command)
@@ -339,35 +343,23 @@ void CsaGameCoordinator::onLogoutCompleted()
 
 void CsaGameCoordinator::ensureEngineStarted()
 {
-    if (isHumanPlayer()) return;
-    if (m_engineSeat && (m_engineSeat->isReady() || m_engineSeat->isInitializing())) return;
-    if (!m_engineSeat) {
-        m_engineSeat = new MatchEngineSeat(m_engines, this);
-        connect(m_engineSeat, &MatchEngineSeat::initialized, this, &CsaGameCoordinator::onEngineInitialized);
-        connect(m_engineSeat, &MatchEngineSeat::errorOccurred, this, &CsaGameCoordinator::onEngineError);
-        connect(m_engineSeat, &MatchEngineSeat::resigned, this, &CsaGameCoordinator::onEngineResigned);
-        connect(m_engineSeat, &MatchEngineSeat::declaredWin, this, &CsaGameCoordinator::onEngineDeclaredWin);
-        connect(m_engineSeat, &MatchEngineSeat::moveReady, this, &CsaGameCoordinator::onEngineMoveReady);
-    }
+    if (isHumanPlayer() || m_engine.isActive()) return;
     if (m_options.enginePath.isEmpty()) {
         onEngineError(tr("エンジンパスが指定されていません"));
         return;
     }
-    m_engineTimeSource.setSnapshot([this](Turn side, bool pondering) {
+    NetworkEnginePlayer::LaunchConfig config;
+    config.enginePath = m_options.enginePath;
+    config.engineName = m_options.engineName;
+    config.role = QStringLiteral("CSA");
+    config.side = m_progress.isBlackSide ? Turn::Black : Turn::White;
+    config.timingSnapshot = [this](Turn side, bool pondering) {
         UsiGoTimeInput input = m_progress.engineTiming(pondering, elapsedThisTurn(m_progress.sideToMove()),
                                                        m_options.thinkingMarginMs);
         input.sideToMove = side;
         return MatchSearchTiming::fromInput(input);
-    });
-    MatchEngineSeat::Params params;
-    params.slot = 1;
-    params.side = m_progress.isBlackSide ? Turn::Black : Turn::White;
-    params.enginePath = m_options.enginePath;
-    params.engineName = BuiltinEngines::displayName(m_options.engineName);
-    params.profileName = m_options.engineName;
-    params.role = QStringLiteral("CSA");
-    params.timeSource = &m_engineTimeSource;
-    m_engineSeat->start(params);
+    };
+    m_engine.start(config);
 }
 
 void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
@@ -417,7 +409,7 @@ void CsaGameCoordinator::onGameSummaryReceived(const CsaGameSummary& summary)
 void CsaGameCoordinator::agreeToSummary()
 {
     if (gameState() != GameState::WaitingForAgree) return;
-    if (m_engineSeat && m_engineSeat->isInitializing()) return;
+    if (m_engine.isInitializing()) return;
     if (m_lastGameEnd.isValid() && m_lastGameEnd.elapsed() < kMinGameIntervalMs) {
         m_agreeDelay->start(static_cast<int>(kMinGameIntervalMs - m_lastGameEnd.elapsed()));
         return;
@@ -577,14 +569,14 @@ void CsaGameCoordinator::onMoveConfirmed(const QString& move, int consumedTimeMs
 
 void CsaGameCoordinator::startEngineThinking()
 {
-    if (!m_engineSeat || !m_engineSeat->isReady() || isHumanPlayer()) return;
+    if (!m_engine.isReady() || isHumanPlayer()) return;
     const std::optional<UsiPosition> position = m_driver.usiPosition();
     if (!position) {
         emit logMessage(tr("エンジンに送る局面を作れません"), true);
         return;
     }
     qCDebug(lcNetwork) << "engine starts thinking";
-    m_engineSeat->requestMove(*position);
+    m_engine.requestMove(*position);
 }
 
 void CsaGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
@@ -655,9 +647,7 @@ void CsaGameCoordinator::endGame(CsaClient::GameResult result, CsaClient::GameEn
         /*shouldReleaseActivity=*/false,
         m_progress.endRecord(result, cause, blackToMove, actualConsumedTimeMs),
         [this, &endInfo, isBlackSide]() {
-            if (m_engineSeat) {
-                m_engineSeat->finishMatch(endInfo, isBlackSide ? Turn::Black : Turn::White, /*releaseSeat=*/true);
-            }
+            m_engine.finishMatch(endInfo, isBlackSide ? Turn::Black : Turn::White, /*releaseSeat=*/true);
             m_series->finishGame();
             m_lastGameEnd.start();
         }));
@@ -734,7 +724,7 @@ void CsaGameCoordinator::onEngineInitialized()
 
 void CsaGameCoordinator::onEngineError(const QString& message)
 {
-    if (m_engineSeat) m_engineSeat->release();
+    m_engine.release();
     emit logMessage(message, true);
     failGame(message);
 }
@@ -754,7 +744,7 @@ void CsaGameCoordinator::cleanup()
 {
     m_verdict->clear();
     m_agreeDelay->stop();
-    if (m_engineSeat) m_engineSeat->release();
+    m_engine.release();
     m_client->disconnectFromServer();
     m_driver.reset();
     m_initialRecord = {};

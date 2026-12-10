@@ -15,11 +15,11 @@ use sbq_protocol::network::Profile;
 use super::codes;
 use super::conns::{NotOpen, Outbound};
 use super::internal::{Internal, ReadyInvite};
+use super::ipc::{self, Command, ErrorCode, InviteKind, IpcError, Method, Reply, Request, Response};
 use super::meets::{no_node, Purpose};
 use super::presences::PRESENCE_LIFETIME_SECS;
-use super::{unix_now, PlayerRuntime};
+use super::{run_kdf, unix_now, PlayerRuntime};
 use crate::addr::{self, AddrPolicy};
-use crate::ipc::{self, Command, ErrorCode, InviteKind, IpcError, Method, Reply, Request, Response};
 
 /// 接続の番号
 fn connection(conn: u64) -> Reply {
@@ -199,13 +199,7 @@ impl PlayerRuntime {
         let network_id = self.core.network_id();
         let kdf_limit = self.kdf_limit.clone();
         self.tasks.spawn(async move {
-            let Ok(_permit) = kdf_limit.acquire_owned().await else {
-                return;
-            };
-            let derived = tokio::task::spawn_blocking(move || code.encode().zip(code.derive_key(&network_id)))
-                .await
-                .ok()
-                .flatten();
+            let derived = run_kdf(&kdf_limit, move || code.encode().zip(code.derive_key(&network_id))).await;
             if let Some((text, key)) = derived {
                 ready.code = text;
                 ready.code_key = Some(key);

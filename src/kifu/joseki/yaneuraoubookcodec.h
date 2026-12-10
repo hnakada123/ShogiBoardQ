@@ -6,7 +6,7 @@
 
 #include <QString>
 
-#include "josekibook.h"
+#include "josekibookfile.h"
 #include "threadtypes.h"
 
 /**

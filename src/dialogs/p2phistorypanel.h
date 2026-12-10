@@ -2,18 +2,14 @@
 #define P2PHISTORYPANEL_H
 
 /// @file p2phistorypanel.h
-/// @brief P2P対局の記録の一覧（結果と署名の状態を分けて出す。証跡の検証・書き出し・削除。実装仕様 9章・11章）
+/// @brief P2P対局の記録の一覧（結果と署名の状態を分けて出す。検証・書き出し・削除は意図シグナルで通知。実装仕様 9章・11章）
 
 #include <QByteArray>
 #include <QList>
 #include <QString>
 #include <QWidget>
 
-#include "p2precordstore.h"
-
-class P2pEvidenceService;
 class P2pHistoryModel;
-class P2pKnownPeers;
 class QPushButton;
 class QTableView;
 
@@ -41,36 +37,43 @@ public:
         }
     };
 
-    P2pHistoryPanel(P2pRecordStore* store, P2pKnownPeers* knownPeers, QWidget* parent = nullptr);
+    explicit P2pHistoryPanel(QWidget* parent = nullptr);
     ~P2pHistoryPanel() override;
 
-    void setHideUnknownNames(bool hide) { m_hideUnknownNames = hide; reload(); }
+    /// 表示行を差し替える（選択中の対局があれば選択を維持する）
+    void setRows(QList<DisplayRow> rows);
+    /// 表示行の差分を更新する（非同期検証の完了時など）
+    void updateRows(QList<DisplayRow> rows);
+
+signals:
+    /// 記録の再読み込みを要求する
+    void reloadRequested();
+    /// 選んだ記録の証跡ファイルを検証する
+    void verifyRequested(const QString& evidencePath);
+    /// 選んだ記録の証跡ファイルを書き出す
+    void exportRequested(const QString& evidencePath);
+    /// 選んだ記録を削除する
+    void removeRequested(const QByteArray& gameId);
 
 public slots:
+    /// 記録の再読み込みをコントローラへ要求する
     void reload();
 
 private slots:
-    void onVerificationUpdated();
     void onVerify();
     void onExport();
     void onRemove();
     void onSelectionChanged();
 
 private:
-    QList<DisplayRow> buildDisplayRows() const;
     QString selectedPath() const;
     QByteArray selectedGameId() const;
 
-    P2pRecordStore* m_store = nullptr;          ///< 非所有
-    P2pKnownPeers* m_knownPeers = nullptr;      ///< 非所有
-    P2pEvidenceService* m_evidence = nullptr;   ///< 子オブジェクト（証跡の検証キャッシュ・書き出し）
-    bool m_hideUnknownNames = false;
     P2pHistoryModel* m_model = nullptr;
     QTableView* m_table = nullptr;
     QPushButton* m_verify = nullptr;
     QPushButton* m_export = nullptr;
     QPushButton* m_remove = nullptr;
-    QList<P2pRecordStore::Entry> m_entries;
 };
 
 #endif // P2PHISTORYPANEL_H

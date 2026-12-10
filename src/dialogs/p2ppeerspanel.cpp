@@ -1,5 +1,5 @@
 /// @file p2ppeerspanel.cpp
-/// @brief 「相手」タブ（既知の相手の管理）の実装
+/// @brief 「相手」タブ（既知の相手の管理）の実装（純粋ビュー：表示と意図シグナルのみ）
 
 #include "p2ppeerspanel.h"
 
@@ -9,22 +9,15 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QTableView>
 #include <QVBoxLayout>
 
 #include "apptheme.h"
 #include "dialogutils.h"
-#include "p2pfriend.h"
-#include "p2pfriendpresence.h"
-#include "p2pidentitystore.h"
-#include "p2pknownpeers.h"
-#include "p2pprotocol.h"
-#include "p2pwindowtext.h"
-#include "plaintooltip.h"
 
 namespace {
 
@@ -119,17 +112,19 @@ public:
         return -1;
     }
 
+    const P2pPeersPanel::DisplayRow* rowAt(int row) const
+    {
+        if (row < 0 || row >= m_rows.size()) return nullptr;
+        return &m_rows.at(row);
+    }
+
 private:
     QList<P2pPeersPanel::DisplayRow> m_rows;
 };
 
-P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identity, QWidget* parent)
+P2pPeersPanel::P2pPeersPanel(QWidget* parent)
     : QWidget(parent)
-    , m_knownPeers(knownPeers)
-    , m_identity(identity)
 {
-    // 記録は、このタブの操作のほかに、対局の開始・結果の未確定でも変わる
-    if (m_knownPeers) connect(m_knownPeers, &P2pKnownPeers::changed, this, &P2pPeersPanel::reload);
     auto* layout = new QVBoxLayout(this);
     auto* note = new QLabel(tr("相手が同じ人かどうかは、プレイヤーIDで確かめます。表示名は誰でも同じものを名乗れます。"
                                "電話や対面など別の経路で確認コードを見比べ、一致したら「確認済み」にしてください。"
@@ -200,16 +195,25 @@ P2pPeersPanel::P2pPeersPanel(P2pKnownPeers* knownPeers, P2pIdentityStore* identi
     onSelectionChanged();
 }
 
-void P2pPeersPanel::setPresence(P2pFriendPresence* presence)
+P2pPeersPanel::~P2pPeersPanel() = default;
+
+void P2pPeersPanel::setRows(QList<DisplayRow> rows)
 {
-    if (m_presence == presence) return;
-    if (m_presence) m_presence->disconnect(this);
-    m_presence = presence;
-    if (m_presence) {
-        connect(m_presence, &P2pFriendPresence::presenceChanged, this, &P2pPeersPanel::reload);
-        m_presence->setWatching(isVisible());
+    const QByteArray selected = selectedKey();
+    m_model->setRows(std::move(rows));
+    const int selectedRow = m_model->rowForKey(selected);
+    if (selectedRow >= 0) {
+        m_table->selectRow(selectedRow);
+        m_table->selectionModel()->setCurrentIndex(m_model->index(selectedRow, kKeyColumn), QItemSelectionModel::NoUpdate);
     }
-    reload();
+    onSelectionChanged();
+}
+
+void P2pPeersPanel::setPresenceAvailable(bool available)
+{
+    if (m_presenceAvailable == available) return;
+    m_presenceAvailable = available;
+    onSelectionChanged();
 }
 
 void P2pPeersPanel::setSharing(bool sharing)
@@ -218,56 +222,22 @@ void P2pPeersPanel::setSharing(bool sharing)
     m_share->setChecked(sharing);
 }
 
+void P2pPeersPanel::reload()
+{
+    emit reloadRequested();
+}
+
 void P2pPeersPanel::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
-    if (m_presence) {
-        m_presence->setWatching(true);
-        m_presence->refreshNow();
-    }
+    emit visibilityChanged(true);
 }
 
 void P2pPeersPanel::hideEvent(QHideEvent* event)
 {
     QWidget::hideEvent(event);
     // 在席を調べるのは、一覧を表示している間だけ（協力ノードへの問い合わせを続けない）
-    if (m_presence) m_presence->setWatching(false);
-}
-
-void P2pPeersPanel::reload()
-{
-    const QByteArray selected = selectedKey();
-    if (!m_knownPeers) {
-        m_model->setRows({});
-        onSelectionChanged();
-        return;
-    }
-    const QList<P2pKnownPeer> peers = m_knownPeers->all();
-    QList<DisplayRow> rows;
-    rows.reserve(peers.size());
-    for (const P2pKnownPeer& peer : peers) {
-        DisplayRow row;
-        row.playerKey = peer.playerKey;
-        row.localName = peer.localName;
-        row.displayName = peer.lastDisplayName;
-        row.displayNameToolTip = plainToolTip(peer.lastDisplayName);
-        row.shortPlayerId = P2pWindowText::shortPlayerId(peer.playerKey);
-        row.playerIdToolTip = plainToolTip(P2pWindowText::playerIdText(peer.playerKey));
-        const bool online = peer.isFriend && m_presence && m_presence->isOnline(peer.playerKey);
-        row.friendText = online ? tr("オンライン") : peer.isFriend ? tr("友だち") : QString();
-        row.verifiedText = peer.verified ? tr("確認済み") : QString();
-        row.blockedText = peer.blocked ? tr("ブロック中") : QString();
-        row.gamesText = QString::number(peer.games);
-        row.unconfirmedText = QString::number(peer.unconfirmed);
-        rows.append(std::move(row));
-    }
-    m_model->setRows(std::move(rows));
-    const int selectedRow = m_model->rowForKey(selected);
-    if (selectedRow >= 0) {
-        m_table->selectRow(selectedRow);
-        m_table->selectionModel()->setCurrentIndex(m_model->index(selectedRow, kKeyColumn), QItemSelectionModel::NoUpdate);
-    }
-    onSelectionChanged();
+    emit visibilityChanged(false);
 }
 
 QByteArray P2pPeersPanel::selectedKey() const
@@ -281,18 +251,21 @@ QByteArray P2pPeersPanel::selectedKey() const
         : QByteArray();
 }
 
+const P2pPeersPanel::DisplayRow* P2pPeersPanel::selectedRow() const
+{
+    return m_model->rowAt(m_model->rowForKey(selectedKey()));
+}
+
 void P2pPeersPanel::onSelectionChanged()
 {
-    const QByteArray key = selectedKey();
-    const P2pKnownPeer* peer = m_knownPeers && !key.isEmpty() ? m_knownPeers->find(key) : nullptr;
+    const DisplayRow* peer = selectedRow();
     for (QPushButton* b : {m_rename, m_code, m_verified, m_blocked, m_remove}) b->setEnabled(peer != nullptr);
     m_verified->setText(peer && peer->verified ? tr("確認済みを外す") : tr("確認済みにする"));
     m_blocked->setText(peer && peer->blocked ? tr("ブロックを解除") : tr("ブロック"));
     // ブロックした相手は友だちにできない。申し込めるのは、在席を知らせている友だちだけ
     m_friend->setText(peer && peer->isFriend ? tr("友だちから外す") : tr("友だちに追加"));
     m_friend->setEnabled(peer != nullptr && (peer->isFriend || !peer->blocked));
-    m_apply->setEnabled(peer != nullptr && peer->isFriend && m_presence && m_presence->isOnline(key));
-    const bool available = m_presence && m_presence->isAvailable();
+    m_apply->setEnabled(peer != nullptr && peer->isFriend && peer->online);
     // 在席を知らせると何が起きるか・だれに何が分かるかは、チェックのそばにいつも出す
     // 友だちに渡るもの（接続先）と、調べる側も運営者に見えることも書く（監査 2026-11-21 S10・S11）
     const QString sharing = tr("「友だちに在席を知らせる」を有効にすると、接続している間、互いに友だちに追加した相手と、"
@@ -301,18 +274,14 @@ void P2pPeersPanel::onSelectionChanged()
                                "合言葉に対応した協力ノードを使い、その運営者には、だれとだれが友だちか（IPアドレスの組）が分かります。");
     const QString howToUse = tr("友だちの在席を調べたり、友だちに対局を申し込んだりするには、合言葉に対応した協力ノードを"
                                 "「接続」タブで登録して接続します。");
-    DialogUtils::setWrappedText(m_friendNote, available ? sharing : howToUse + QLatin1Char('\n') + sharing);
+    DialogUtils::setWrappedText(m_friendNote, m_presenceAvailable ? sharing : howToUse + QLatin1Char('\n') + sharing);
 }
 
 void P2pPeersPanel::onToggleFriend()
 {
-    const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_knownPeers) return;
-    const P2pKnownPeer* peer = m_knownPeers->find(key);
-    const bool add = !(peer && peer->isFriend);
-    if (!m_knownPeers->setFriend(key, add)) {
-        DialogUtils::information(this, tr("友だち"), tr("友だちにできるのは %1 人までです。").arg(P2p::Friend::kMaxFriends));
-    }
+    const DisplayRow* peer = selectedRow();
+    if (!peer) return;
+    emit friendToggleRequested(peer->playerKey, !peer->isFriend);
 }
 
 void P2pPeersPanel::onApply()
@@ -323,51 +292,33 @@ void P2pPeersPanel::onApply()
 
 void P2pPeersPanel::onRename()
 {
-    const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_knownPeers) return;
-    const P2pKnownPeer* peer = m_knownPeers->find(key);
-    bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("名前を付ける"),
-                                               tr("この相手に手元で付ける名前（相手と棋譜には出ません）"), QLineEdit::Normal,
-                                               peer ? peer->localName : QString(), &ok);
-    if (!ok) return;
-    m_knownPeers->setLocalName(key, name);
+    const DisplayRow* peer = selectedRow();
+    if (!peer) return;
+    emit renameRequested(peer->playerKey, peer->localName);
 }
 
 void P2pPeersPanel::onShowCode()
 {
     const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_identity || m_identity->publicKey().isEmpty()) return;
-    const QStringList code = P2p::verificationCode(m_identity->publicKey(), key);
-    DialogUtils::information(this, tr("確認コード"),
-                             tr("相手と別の経路（電話や対面など）で、次の数字を見比べてください。一致したら「確認済みにする」を押してください。\n\n%1")
-                                 .arg(code.join(QLatin1Char(' '))));
+    if (!key.isEmpty()) emit verificationCodeRequested(key);
 }
 
 void P2pPeersPanel::onToggleVerified()
 {
-    const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_knownPeers) return;
-    const P2pKnownPeer* peer = m_knownPeers->find(key);
-    m_knownPeers->setVerified(key, !(peer && peer->verified));
+    const DisplayRow* peer = selectedRow();
+    if (!peer) return;
+    emit verifiedToggleRequested(peer->playerKey, !peer->verified);
 }
 
 void P2pPeersPanel::onToggleBlocked()
 {
-    const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_knownPeers) return;
-    const P2pKnownPeer* peer = m_knownPeers->find(key);
-    // ブロックした相手は友だちから外れる（友だちの在席は、記録の知らせを受けて預け直す）
-    m_knownPeers->setBlocked(key, !(peer && peer->blocked));
+    const DisplayRow* peer = selectedRow();
+    if (!peer) return;
+    emit blockedToggleRequested(peer->playerKey, !peer->blocked);
 }
 
 void P2pPeersPanel::onRemove()
 {
     const QByteArray key = selectedKey();
-    if (key.isEmpty() || !m_knownPeers) return;
-    if (!DialogUtils::confirmAction(this, tr("記録を削除"), tr("この相手の記録（名前・確認済み・ブロック・対局数）を削除しますか？"),
-                                    tr("削除"), QMessageBox::Warning)) {
-        return;
-    }
-    m_knownPeers->remove(key);
+    if (!key.isEmpty()) emit removeRequested(key);
 }

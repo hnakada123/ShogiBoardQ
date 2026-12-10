@@ -24,6 +24,7 @@
 #include "p2poffercontroller.h"
 #include "p2pplayerprofile.h"
 #include "p2pplayerslot.h"
+#include "p2precordscontroller.h"
 #include "p2precordstore.h"
 #include "p2pwindow.h"
 #include "p2pwindowtext.h"
@@ -145,7 +146,17 @@ void P2pGameUiController::openWindow()
         connect(m_window, &P2pWindow::inspectInviteRequested, this, &P2pGameUiController::onInspectInviteRequested);
         connect(m_window, &P2pWindow::connectInviteRequested, this, &P2pGameUiController::onConnectInviteRequested);
         connect(m_window, &P2pWindow::applyToFriendRequested, this, &P2pGameUiController::onApplyToFriendRequested);
-        m_window->setFriendPresence(m_presence);
+        if (!m_records) {
+            P2pRecordsController::Deps recordDeps;
+            recordDeps.store = m_profile->records();
+            recordDeps.knownPeers = m_profile->knownPeers();
+            recordDeps.identity = m_profile->identity();
+            recordDeps.presence = m_presence;
+            recordDeps.playerNumber = m_profile->playerNumber();
+            recordDeps.dialogParent = m_window;
+            m_records = new P2pRecordsController(recordDeps, this);
+        }
+        m_records->attachWindow(m_window);
         // 投了と合意中断は直接シグナルで上位セッションへ転送する（QAction::trigger 経由を避ける）
         connect(m_window, &P2pWindow::resignRequested, this, &P2pGameUiController::resignRequested);
         connect(m_window, &P2pWindow::offerAbortRequested, this, &P2pGameUiController::offerAbortRequested);
@@ -306,6 +317,13 @@ void P2pGameUiController::onLeaveGameRequested()
     m_deps.game->leaveGame();
 }
 
+void P2pGameUiController::onConfirmCancelled()
+{
+    if (m_deps.game && m_deps.game->phase() == P2pGameCoordinator::Phase::Negotiating) {
+        m_deps.game->cancelNegotiation();
+    }
+}
+
 // ---------------------------------------------------------------- 交渉
 
 void P2pGameUiController::onNegotiationChanged()
@@ -319,6 +337,8 @@ void P2pGameUiController::onNegotiationChanged()
     m_confirm = new P2pConfirmDialog(m_deps.game, m_profile->knownPeers(), NetworkSettings::p2pHideUnknownNames(),
                                      noticeParent());
     m_confirm->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_confirm, &P2pConfirmDialog::confirmStartRequested, m_deps.game, &P2pGameCoordinator::confirmStart);
+    connect(m_confirm, &P2pConfirmDialog::cancelNegotiationRequested, this, &P2pGameUiController::onConfirmCancelled);
     // 友だちからの申し込みは、利用者が待っていないときに届く。出してもフォーカスを取らない（使っているウィンドウの
     // 操作を条件確認画面へ移さない。監査 2026-11-21 S9）。自分で始めた接続のときは前面に出す
     const bool unsolicited = m_deps.game->isFriendNegotiation() && m_deps.game->isHost();

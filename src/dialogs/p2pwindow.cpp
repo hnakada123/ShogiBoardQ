@@ -19,7 +19,6 @@
 #include "networksettings.h"
 #include "p2pbuildexpiry.h"
 #include "p2pconnectionpanel.h"
-#include "p2pfriendpresence.h"
 #include "p2pgamecoordinator.h"
 #include "p2pgamepanel.h"
 #include "p2phistorypanel.h"
@@ -76,12 +75,10 @@ P2pWindow::P2pWindow(P2pLobbyService* lobby, P2pGameCoordinator* game, QWidget* 
     connect(m_gamePanel, &P2pGamePanel::leaveGameRequested, this, &P2pWindow::leaveGameRequested);
     m_gameTab = m_gamePanel;
     m_tabs->addTab(m_gameTab, tr("対局中"));
-    const P2pPlayerProfile* profile = lobby ? lobby->profile() : nullptr;
-    m_history = new P2pHistoryPanel(profile ? profile->records() : nullptr, profile ? profile->knownPeers() : nullptr, this);
+    m_history = new P2pHistoryPanel(this);
     m_tabs->addTab(m_history, tr("対局記録"));
-    m_peers = new P2pPeersPanel(profile ? profile->knownPeers() : nullptr, profile ? profile->identity() : nullptr, this);
+    m_peers = new P2pPeersPanel(this);
     connect(m_peers, &P2pPeersPanel::applyRequested, this, &P2pWindow::applyToFriendRequested);
-    connect(m_peers, &P2pPeersPanel::sharingToggled, this, &P2pWindow::onSharingToggled);
     m_tabs->addTab(m_peers, tr("相手"));
     m_settings = new P2pSettingsPanel(this);
     connect(m_settings, &P2pSettingsPanel::copyPlayerIdRequested, this, &P2pWindow::onCopyPlayerId);
@@ -147,8 +144,6 @@ void P2pWindow::loadSettings()
     m_connection->setBootstrap(NetworkSettings::p2pBootstrap());
     m_connection->setRelayOnly(NetworkSettings::p2pRelayOnly());
     m_settings->setHideUnknownNames(NetworkSettings::p2pHideUnknownNames());
-    // 記録の一覧にも、開いたときから同じ設定を使わせる（保存のときだけ渡すと、接続するまで名前が出たままになる）
-    if (m_history) m_history->setHideUnknownNames(hideUnknownNames());
     // 「友だちに在席を知らせる」は、友だちの一覧のある「相手」タブに置く
     if (m_peers) m_peers->setSharing(NetworkSettings::p2pSharePresence(m_player)());
 }
@@ -164,17 +159,9 @@ void P2pWindow::showConnectionTab()
     m_tabs->setCurrentWidget(m_connection);
 }
 
-void P2pWindow::setFriendPresence(P2pFriendPresence* presence)
+void P2pWindow::setSharingPresence(bool sharing)
 {
-    m_presence = presence;
-    if (m_peers) m_peers->setPresence(presence);
-    if (m_presence) m_presence->setSharing(NetworkSettings::p2pSharePresence(m_player)());
-}
-
-void P2pWindow::onSharingToggled(bool sharing)
-{
-    NetworkSettings::p2pSharePresence(m_player).set(sharing);
-    if (m_presence) m_presence->setSharing(sharing);
+    if (m_peers) m_peers->setSharing(sharing);
 }
 
 void P2pWindow::saveSettings()
@@ -184,7 +171,7 @@ void P2pWindow::saveSettings()
     NetworkSettings::p2pBootstrap.set(bootstrap());
     NetworkSettings::p2pRelayOnly.set(relayOnly());
     NetworkSettings::p2pHideUnknownNames.set(hideUnknownNames());
-    if (m_history) m_history->setHideUnknownNames(hideUnknownNames());
+    emit hideUnknownNamesChanged(hideUnknownNames());
 }
 
 P2pGameCoordinator::Conditions P2pWindow::conditions() const { return m_invite->conditions(); }
@@ -350,8 +337,7 @@ QString P2pWindow::routeText(const RouteState& state)
 
 void P2pWindow::reloadRecords()
 {
-    if (m_history) m_history->reload();
-    if (m_peers) m_peers->reload();
+    emit recordsReloadRequested();
 }
 
 void P2pWindow::onTabChanged(int index)

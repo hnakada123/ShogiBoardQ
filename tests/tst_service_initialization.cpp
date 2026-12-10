@@ -14,7 +14,10 @@
 #include "analysissession.h"
 #include "engineslots.h"
 #include "localgameuicontroller.h"
+#include "matchcommandcontroller.h"
 #include "matchrecordsession.h"
+#include "tsumesearchuicontroller.h"
+#include "usicommandcontroller.h"
 #include "commentcontroller.h"
 #include "commenteditorpanel.h"
 #include "kifudocument.h"
@@ -189,6 +192,7 @@ private slots:
         MainWindow window;
         auto& composer = window.composer();
         QVERIFY(composer.match().recordSession());
+        QVERIFY(composer.match().commands());
         QVERIFY(composer.match().localGameUi());
         QVERIFY(composer.match().coordinator());
         QVERIFY(composer.match().engines());
@@ -197,7 +201,9 @@ private slots:
         QVERIFY(composer.analysis().analysisSession());
         QVERIFY(composer.analysis().pvBoardController());
         QVERIFY(composer.analysis().kifuAnalysis());
-        QVERIFY(composer.analysis().positionForMate().has_value());
+        QVERIFY(composer.analysis().usiCommands());
+        QVERIFY(composer.analysis().tsumeSearchUi());
+        QVERIFY(composer.analysis().tsumeSearchUi()->positionForMate().has_value());
         QVERIFY(composer.record().kifuDisplay());
         QVERIFY(composer.record().commentController());
         QVERIFY(composer.board().boardMoves());

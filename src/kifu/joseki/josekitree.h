@@ -12,7 +12,7 @@
 #include <QStringList>
 #include <optional>
 
-#include "josekibook.h"
+#include "josekibookview.h"
 #include "josekitypes.h"
 #include "kifubranchtree.h"
 #include "kifupresentation.h"

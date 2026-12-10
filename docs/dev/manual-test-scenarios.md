@@ -87,7 +87,7 @@
 **重点確認ポイント:**
 - 人間の手は `BoardMoveController` → 対局中の窓口 `GameChannels::active()` の `GameChannel::playMove()`（ローカル対局は `LocalGameChannel` → `MatchCoordinator::playHumanMove()` → Strategy → `MatchStrategyHost::completeHumanMove()`）、エンジンの手は Strategy → `MatchStrategyHost::applyEngineMove()` を通り、`MatchCoordinator::completeMove()` が共通の手順 `LiveMatchDriver::commitLocalMove()` で対局の手順（`MatchCoordinator::record()`）に積み、`MatchRecordSink::appendRecord` で棋譜の受け手に渡すフロー
 - `MatchRecordSession::appendRecord` → `LiveGameSession::appendRecord` による分岐ツリー（棋譜の正本）への指し手の記録（USI 形式の指し手はノードの手 `ShogiMove::move`（`UsiMove`）から作る）
-- 表示中の手（`KifuNavigationState::currentNode()`）が最新手に移ること（`LiveGameSession::appendRecord` が移す）。棋譜欄・分岐ツリーは `KifuDisplayPresenter`、盤とハイライトは `BoardSyncPresenter` が `KifuNavigationState::changed` を受けて合わせる
+- 表示中の手（`KifuNavigationState::currentNode()`）が最新手に移ること（`LiveGameSession::appendRecord` が移す）。棋譜欄・分岐ツリーは `KifuDisplayPresenter`、盤とハイライトは `BoardModule::syncToCurrentNode()` が `KifuNavigationState::changed` を受けて合わせる
 - 手番表示の切り替え（盤の手番 `ShogiBoard::turnChanged` → `BoardChromeWidget::setActiveSide`）
 - 評価値グラフへのプロット追加（エンジン対局時。`MatchCoordinator::engineMovePlayed` → `EvaluationGraphPresenter::plotEngineScore`）
 
@@ -112,7 +112,7 @@
 
 **重点確認ポイント:**
 - `RecordPane::mainRowChanged` → `KifuNavigationController::selectRecordRow()` のフロー（未保存コメントの確認 `confirmLeave()` の後、`KifuNavigationState::setCurrentNode()` で表示中の手を移す）
-- `BoardSyncPresenter::syncToCurrentNode()` による盤面とハイライトの更新（ノードの SFEN が盤と違うときだけ `ShogiBoard::setSfen()`）
+- `BoardModule::syncToCurrentNode()` による盤面とハイライトの更新（ノードの SFEN が盤と違うときだけ `ShogiBoard::setSfen()`）
 - 手番表示が盤の手番（`ShogiBoard::turnChanged`）から決まること
 - 盤面の局面が表示中の手順（分岐ツリーのノード）から取られていること
 - 表示中の手数（`KifuNavigationState::currentPly()`）が選んだ行に合い、棋譜欄の選択が `KifuDisplayPresenter::refresh()` で同じ行に戻ること
@@ -139,7 +139,7 @@
 **重点確認ポイント:**
 - `BranchTreeView::nodeActivated(nodeId)` → `KifuNavigationController::selectBranchTreeNode(nodeId)` → `KifuNavigationState::setCurrentNode(node, lineEnd)` のフロー（表示中の手順にある手（分岐前の共有の手）はその手順のまま移り、ほかの手順の手はその手から先頭の子をたどった手順に移る）
 - 分岐候補欄からの移動（`RecordPane::branchRowActivated` → `KifuNavigationController::selectBranchCandidateRow()`。「本譜へ戻る」は `goToMainLineAtCurrentPly()`）
-- `BoardSyncPresenter::syncToCurrentNode()` による盤面 + ハイライト更新
+- `BoardModule::syncToCurrentNode()` による盤面 + ハイライト更新
 - `KifuNavigationState::setCurrentNode(node, lineEnd)` が選んだ手順を覚え、以降の「進む」がその分岐をたどるか
 - 分岐ナビ中に棋譜欄の選択の変化（`RecordPane::mainRowChanged`）で別の手に移らないか（`KifuDisplayPresenter` が選択を表示中の手に合わせる）
 
@@ -281,14 +281,14 @@
 
 2. **対局の手順の置き場**
    - 対局中の手順は司令塔（`MatchCoordinator`、起動時に一度だけ作る）の `record()`（`RecordLine`）だけが持ち、ほかの部品が局面列へのポインタを持っていないか（評価値グラフは `MatchCoordinator::engineMovePlayed` で指した側と手数を受け取り、評価値はエンジンの枠 `EngineSlots` から読む）
-   - 盤面同期（`BoardSyncPresenter`）が対局の局面列ではなく、表示中の手（`KifuNavigationState::currentNode()`）の局面から盤面を描いているか
+   - 盤面同期（`BoardModule::syncToCurrentNode()`）が対局の局面列ではなく、表示中の手（`KifuNavigationState::currentNode()`）の局面から盤面を描いているか
 
 3. **手番の置き場**
    - 手番を盤（`ShogiBoard`）だけが持ち、`MatchCoordinator::sideToMove()`・手番表示・人間の手番の判定がどれも盤の手番（`ShogiBoard::currentPlayer()`）から決まるか
    - 棋譜ナビゲーション時は表示中の手の SFEN で盤が置き換わり、手番もそれに従うか
 
 4. **`KifuLoader` の使い回し**
-   - 起動時に作った1つのインスタンス（`MainWindowComposer::createSessions()` が作る）で、2回目以降の読み込みも正しく反映されるか
+   - 起動時に作った1つのインスタンス（`RecordModule::setupControllers()` が作る）で、2回目以降の読み込みも正しく反映されるか
    - 読み込み中に別の棋譜を読み込んだとき、前の読み込みの結果が後から反映されないか（`KifuLoader::startLoad()` が前のジョブを捨てる）
    - 初期状態へのリセット（`MainWindowActions::startNewRecord()` → `SessionResetCoordinator::resetToNewRecord()`）で、読み込み途中の棋譜が `KifuLoader::cancelLoad()` で捨てられるか
 

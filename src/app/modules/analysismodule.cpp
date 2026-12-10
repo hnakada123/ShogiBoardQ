@@ -5,7 +5,6 @@
 #include "ui_mainwindow.h"
 
 #include <QMainWindow>
-#include <QTimer>
 
 #include "analysisresultspanel.h"
 #include "analysissession.h"
@@ -14,27 +13,21 @@
 #include "considerationuicontroller.h"
 #include "csalogpanel.h"
 #include "enginedisplaypresenter.h"
-#include "engineslots.h"
 #include "enginestatusmodel.h"
 #include "evaluationchartwidget.h"
 #include "evaluationgraphpresenter.h"
 #include "kifuanalysiscontroller.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysissession.h"
-#include "kifunavigationstate.h"
-#include "logcategories.h"
-#include "matesearchposition.h"
-#include "notificationpresenter.h"
 #include "pvboardcontroller.h"
 #include "shogienginethinkingmodel.h"
 #include "thinkingpanel.h"
-#include "tsumeshogisearchdialog.h"
-#include "usi.h"
+#include "tsumesearchuicontroller.h"
+#include "usicommandcontroller.h"
 #include "usilogpanel.h"
 
 AnalysisModule::AnalysisModule(QMainWindow& window, BoardArrowActions* boardArrows)
     : QObject(nullptr)
-    , m_parentWidget(&window)
 {
     m_commLog1 = std::make_unique<EngineStatusModel>();
     m_commLog2 = std::make_unique<EngineStatusModel>();
@@ -60,9 +53,6 @@ void AnalysisModule::setupSessions(QMainWindow& window, EngineSlots* engines, Ap
                                    KifuDocument* document, KifuNavigationState* navState,
                                    LiveGameSession* liveSession, ShogiView* shogiView)
 {
-    m_engines = engines;
-    m_navState = navState;
-
     AnalysisSession::Deps sd;
     sd.engines = engines;
     sd.activity = activity;
@@ -107,6 +97,10 @@ void AnalysisModule::setupSessions(QMainWindow& window, EngineSlots* engines, Ap
     cw.session = m_analysisSession.get();
     cw.navState = navState;
     m_considerationUi = std::make_unique<ConsiderationUiController>(cw);
+
+    m_usiCommands = std::make_unique<UsiCommandController>(UsiCommandController::Deps{engines, m_usiLog});
+    m_tsumeSearchUi = std::make_unique<TsumeSearchUiController>(
+        TsumeSearchUiController::Deps{&window, navState, m_analysisSession.get()});
 }
 
 void AnalysisModule::setupKifuAnalysis(QMainWindow& window, QDockWidget* resultsDock,
@@ -133,83 +127,15 @@ void AnalysisModule::wireInternal()
     connect(pv, &PvBoardController::pvDialogClosed, m_thinkingPanel, &ThinkingPanel::clearSelection);
     connect(pv, &PvBoardController::pvDialogClosed, m_considerationTab, &ConsiderationPanel::clearViewSelection);
 
-    connect(m_usiLog, &UsiLogPanel::usiCommandRequested, this, &AnalysisModule::sendUsiCommand);
+    connect(m_usiLog, &UsiLogPanel::usiCommandRequested, m_usiCommands.get(), &UsiCommandController::sendCommand);
 }
 
 void AnalysisModule::wireMenuActions(Ui::MainWindow& ui)
 {
     connect(ui.actionAnalyzeKifu, &QAction::triggered, m_kifuAnalysis.get(), &KifuAnalysisController::showDialogAndStart);
     connect(ui.actionCancelAnalyzeKifu, &QAction::triggered, m_kifuAnalysis.get(), &KifuAnalysisController::stop);
-    connect(ui.actionTsumeShogiSearch, &QAction::triggered, this, &AnalysisModule::startTsumeSearch);
+    connect(ui.actionTsumeShogiSearch, &QAction::triggered, m_tsumeSearchUi.get(), &TsumeSearchUiController::startTsumeSearch);
     connect(ui.actionStopTsumeSearch, &QAction::triggered, m_analysisSession.get(), &AnalysisSession::stop);
-}
-
-void AnalysisModule::sendUsiCommand(int target, const QString& command)
-{
-    qCDebug(lcUi).noquote() << "sendUsiCommand: target=" << target << "command=" << command;
-
-    Usi* usi1 = m_engines ? m_engines->engineInSlot(1) : nullptr;
-    Usi* usi2 = m_engines ? m_engines->engineInSlot(2) : nullptr;
-
-    const auto sendIfReady = [this, &command](Usi* engine, const QString& label) {
-        if (engine && engine->isRunning()) {
-            engine->sendConsoleCommand(command);
-            qCDebug(lcUi).noquote() << "Sent to" << label << ":" << command;
-        } else {
-            qCDebug(lcUi).noquote() << label << "is not available or not running";
-            if (m_usiLog) m_usiLog->appendStatus(tr("%1: エンジンが起動していません").arg(label));
-        }
-    };
-
-    if (target == 0 || target == 2) sendIfReady(usi1, QStringLiteral("E1"));
-    if (target == 1 || target == 2) sendIfReady(usi2, QStringLiteral("E2"));
-}
-
-std::optional<UsiPosition> AnalysisModule::positionForMate() const
-{
-    if (!m_navState) return std::nullopt;
-    return MateSearchPosition::forLine(m_navState->currentRecordLine(), m_navState->currentSfen());
-}
-
-void AnalysisModule::startTsumeSearch()
-{
-    if (m_pendingTsume.has_value()) return;
-    const std::optional<UsiPosition> position = positionForMate();
-    if (!position) {
-        NotificationPresenter::warning(
-            m_parentWidget, tr("詰み探索"),
-            tr("詰み探索用の局面（SFEN）が取得できません。棋譜を読み込むか局面を指定してください。"));
-        return;
-    }
-
-    AnalysisOptions options;
-    {
-        TsumeShogiSearchDialog dialog(m_parentWidget);
-        if (dialog.exec() != QDialog::Accepted) return;
-        const std::optional<EngineEntry> engine = dialog.engine();
-        if (!engine) {
-            NotificationPresenter::warning(m_parentWidget, tr("詰み探索"), tr("詰み探索エンジンの選択が不正です。"));
-            return;
-        }
-        options.mode = AnalysisOptions::Mode::Tsume;
-        options.enginePath = engine->path;
-        options.engineName = engine->name;
-        options.position = *position;
-        options.byoyomiMs = dialog.timeLimitMs();
-    }
-    m_pendingTsume = std::move(options);
-    QTimer::singleShot(0, this, &AnalysisModule::startPendingTsumeSearch);
-}
-
-void AnalysisModule::startPendingTsumeSearch()
-{
-    if (!m_pendingTsume.has_value()) return;
-    AnalysisOptions options = std::move(*m_pendingTsume);
-    m_pendingTsume.reset();
-    if (const std::optional<UsiPosition> livePosition = positionForMate()) {
-        options.position = *livePosition;
-    }
-    if (m_analysisSession) m_analysisSession->start(options);
 }
 
 ThinkingPanel* AnalysisModule::thinkingPanel() const { return m_thinkingPanel; }

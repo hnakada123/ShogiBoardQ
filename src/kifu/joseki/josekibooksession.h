@@ -13,7 +13,8 @@
 #include <variant>
 
 #include "asynctaskrunner.h"
-#include "josekibook.h"
+#include "josekibookfile.h"
+#include "josekibookview.h"
 #include "josekiimport.h"
 #include "josekitypes.h"
 #include "recentfilelist.h"

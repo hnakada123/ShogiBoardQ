@@ -51,6 +51,7 @@
 #include "p2ppeerspanel.h"
 #include "p2pplayerprofile.h"
 #include "p2pplayerslot.h"
+#include "p2precordscontroller.h"
 #include "p2precordstore.h"
 #include "p2ptransport.h"
 #include "p2pwindow.h"
@@ -584,8 +585,11 @@ private slots:
         QVERIFY(known.setBlocked(a.publicKey(), false));
         QVERIFY(known.setFriend(a.publicKey(), true));
 
-        P2pPeersPanel panel(&known, nullptr);
-        panel.reload();
+        P2pPeersPanel panel;
+        P2pRecordsController::Deps peerDeps;
+        peerDeps.knownPeers = &known;
+        P2pRecordsController peerController(peerDeps);
+        peerController.attachPeersPanel(&panel);
         auto* table = panel.findChild<QTableView*>(QStringLiteral("p2pPeerTable"));
         auto* friendButton = panel.findChild<QPushButton*>(QStringLiteral("p2pPeerFriend"));
         auto* apply = panel.findChild<QPushButton*>(QStringLiteral("p2pPeerApply"));
@@ -650,7 +654,14 @@ private slots:
         P2pFriendPresence presence(&lobby, &game);
         {
             P2pWindow window(&lobby, &game);
-            window.setFriendPresence(&presence);
+            P2pRecordsController::Deps winDeps;
+            winDeps.store = profile.records();
+            winDeps.knownPeers = profile.knownPeers();
+            winDeps.identity = profile.identity();
+            winDeps.presence = &presence;
+            winDeps.playerNumber = profile.playerNumber();
+            P2pRecordsController controller(winDeps);
+            controller.attachWindow(&window);
             auto* share = window.findChild<QCheckBox*>(QStringLiteral("p2pSharePresence"));
             QVERIFY(share);
             QVERIFY(!share->isChecked());
@@ -1284,6 +1295,7 @@ private slots:
         QTRY_VERIFY(applicant.negotiation()->stage() == Negotiation::Stage::Confirming);
 
         P2pConfirmDialog dialog(&applicant, &known, false);
+        connect(&dialog, &P2pConfirmDialog::cancelNegotiationRequested, &applicant, &P2pGameCoordinator::cancelNegotiation);
         // 取り消されるまでの残りは、開いた時点から出す（最初の時計の知らせを待たない）
         bool remainingShown = false;
         for (QLabel* label : dialog.findChildren<QLabel*>()) {
@@ -1343,6 +1355,7 @@ private slots:
         QTRY_VERIFY(host.negotiation() && host.negotiation()->stage() == Negotiation::Stage::Confirming);
 
         P2pConfirmDialog dialog(&host, &known, false);
+        connect(&dialog, &P2pConfirmDialog::cancelNegotiationRequested, &host, &P2pGameCoordinator::cancelNegotiation);
         dialog.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         QTRY_VERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
@@ -1503,6 +1516,7 @@ private slots:
 
         // エンジンの側: エンジンの名前を出し、初期化が済むまで開始を押せない
         P2pConfirmDialog hostDialog(&host, &known, false);
+        connect(&hostDialog, &P2pConfirmDialog::cancelNegotiationRequested, &host, &P2pGameCoordinator::cancelNegotiation);
         const QString hostPlayers = textOf(hostDialog, QStringLiteral("p2pConfirmPlayers"));
         QVERIFY2(hostPlayers.contains(QStringLiteral("エンジン「確認画面のエンジン」が指します")), qPrintable(hostPlayers));
         QVERIFY2(hostPlayers.contains(QStringLiteral("相手の手は、人間が指します")), qPrintable(hostPlayers));
@@ -1810,6 +1824,13 @@ private slots:
         P2pRecordStore applicantStore(m_dir.filePath(QStringLiteral("records-a")));
         P2pKnownPeers applicantKnown(m_dir.filePath(QStringLiteral("records-a.cbor")));
         P2pWindow window(&lobby, &host.game);
+        P2pRecordsController::Deps recordDeps;
+        recordDeps.store = profile.records();
+        recordDeps.knownPeers = profile.knownPeers();
+        recordDeps.identity = profile.identity();
+        recordDeps.playerNumber = profile.playerNumber();
+        P2pRecordsController records(recordDeps);
+        records.attachWindow(&window);
         window.resize(820, 640);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -1903,8 +1924,12 @@ private slots:
                     && host.game.phase() == P2pGameCoordinator::Phase::Finished);
         QTRY_COMPARE(hostStore.history().size(), 1);
 
-        P2pHistoryPanel panel(&hostStore, &hostKnown);
-        panel.reload();  // 表はタブを開いたときに作る
+        P2pHistoryPanel panel;
+        P2pRecordsController::Deps recordDeps;
+        recordDeps.store = &hostStore;
+        recordDeps.knownPeers = &hostKnown;
+        P2pRecordsController records(recordDeps);
+        records.attachHistoryPanel(&panel);
         auto* table = panel.findChild<QTableView*>();
         QVERIFY(table);
         const auto opponentText = [table]() { return table->model()->index(0, 1).data().toString(); };
@@ -1914,7 +1939,7 @@ private slots:
         QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
 
         // 対局した相手の名前は、設定を有効にしても出す
-        panel.setHideUnknownNames(true);
+        records.setHideUnknownNames(true);
         QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
 
         // 「相手」タブで記録を削除すると、対局したことのない相手として名前を隠す（ツールチップにも出さない）
@@ -1924,7 +1949,7 @@ private slots:
         QVERIFY(!opponentTip().contains(QStringLiteral("申し込む人")));
 
         // 設定を外せば出す
-        panel.setHideUnknownNames(false);
+        records.setHideUnknownNames(false);
         QCOMPARE(opponentText(), QStringLiteral("申し込む人"));
     }
 };

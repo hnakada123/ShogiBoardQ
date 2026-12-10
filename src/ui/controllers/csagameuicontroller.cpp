@@ -55,6 +55,7 @@ bool CsaGameUiController::startGame(const CsaGameDialog::Selection& selection)
     CsaGameCoordinator* const c = m_deps.coordinator;
     CsaWaitingDialog waitingDialog(c, m_deps.parentWidget);
     connect(&waitingDialog, &CsaWaitingDialog::cancelRequested, this, &CsaGameUiController::onWaitingCancelled);
+    connect(&waitingDialog, &CsaWaitingDialog::rawCommandRequested, this, &CsaGameUiController::onWaitingRawCommand);
 
     // 待機ダイアログがシグナルを受け取れるようになってから始める。ログインから START までの通信ログと
     // エンジンの起動の通信ログを残すため、前の対局のログは接続の前に消す
@@ -72,6 +73,13 @@ void CsaGameUiController::onWaitingCancelled()
     qCDebug(lcUi) << "onWaitingCancelled: cancelled by user";
     m_deps.coordinator->stopGame();
     showStatus(tr("通信対局をキャンセルしました"), 3000);
+}
+
+void CsaGameUiController::onWaitingRawCommand(const QString& command)
+{
+    if (m_deps.coordinator && m_deps.coordinator->isConnected()) {
+        m_deps.coordinator->sendRawCommand(command);
+    }
 }
 
 // ============================================================

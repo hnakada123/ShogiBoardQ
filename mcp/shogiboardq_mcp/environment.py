@@ -9,10 +9,10 @@ environment variables instead of copying the values.
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import subprocess
 
+from ._subprocess import last_json_dict
 from .cli_backend import cli_env, require_cli
 from .errors import ToolError
 
@@ -29,13 +29,9 @@ def _env_key() -> tuple[str, ...]:
 
 
 def _parse_environment_output(stdout: str, returncode: int | None) -> dict:
-    for line in reversed(stdout.splitlines()):
-        try:
-            data = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(data, dict) and data.get("ok"):
-            return data
+    data = last_json_dict(stdout, require_ok=True)
+    if data is not None:
+        return data
     raise ToolError("cli_failed", f"shogiboardq-cli environment exited with code {returncode} without a result")
 
 

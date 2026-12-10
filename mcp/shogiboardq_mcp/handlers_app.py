@@ -8,6 +8,7 @@ from typing import Any
 
 from . import formatting as fmt
 from . import paths
+from . import specs
 from .app_client import AppClient
 from .tooldefs import TOOL_SPECS, ToolSpec
 
@@ -35,7 +36,7 @@ class AppTools:
         call = self.client.call_queued if spec.queued else self.client.call
 
         async def _handler(args: dict[str, Any]) -> Result:
-            result = await call(method, args)
+            result = await call(method, specs.passed_on("method", method, args))
             text = json.dumps(result, ensure_ascii=False) if template == "json" else template.format_map(result)
             return text, result
 

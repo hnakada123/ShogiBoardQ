@@ -27,7 +27,7 @@ class LanguageController;
 class LocalGameUiController;
 class MainWindowActions;
 class MainWindowAppearanceController;
-class MatchRecordSession;
+class MatchCommandController;
 class MenuWindowController;
 class NotificationPresenter;
 class OperationPolicy;
@@ -63,7 +63,7 @@ public:
         BranchTreeView* branchTree = nullptr;
         ConsiderationPanel* considerationTab = nullptr;
         JosekiWindow* josekiWindow = nullptr;
-        MatchRecordSession* recordSession = nullptr;
+        MatchCommandController* matchCommands = nullptr;
         LocalGameUiController* localGameUi = nullptr;
         PositionEditSession* positionEdit = nullptr;
         KifuFileController* kifuFileController = nullptr;

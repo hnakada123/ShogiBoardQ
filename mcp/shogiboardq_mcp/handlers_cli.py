@@ -338,3 +338,51 @@ class CliTools:
     async def cancel_job(self, args: dict[str, Any]) -> Result:
         job = await self.jobs.stop(args["job_id"])
         return f"job {job.id} is now {job.state}", {"job_id": job.id, "state": job.state}
+
+    async def analyze_kifu(self, args: dict[str, Any]) -> Result:
+        # Text is handed over as a temporary file (a long record does not fit on a command line); the CLI reads it
+        # before it reports "started", and the file is removed then.
+        with self.kifu_input(args) as (input_path, effective_args):
+            cli_args = self.command("analyze-kifu", effective_args, text=None, input_path=input_path)
+            summary = {"engine": effective_args["engine"],
+                       "seconds_per_position": int(effective_args["seconds_per_position"]),
+                       "multipv": int(effective_args["multipv"])}
+            job = await self.jobs.start("kifu_analysis", cli_args, summary, until="started")
+        started = job.data.get("started", {})
+        job.summary.update({key: started[key] for key in ("from_ply", "to_ply", "total_positions", "has_branches",
+                                                          "warnings") if key in started})
+        return (f"Started kifu analysis {job.id}: positions {started.get('from_ply')} through {started.get('to_ply')}. "
+                "Poll kifu_analysis_status."), job.status_base()
+
+    def _kifu_analysis_status(self, args: dict[str, Any]) -> Result:
+        job = self.jobs.get(args["job_id"], expected_kind="kifu_analysis")
+        positions = job.data.get("positions", [])
+        offset = int(args["offset"])
+        limit = int(args["max_positions"])
+        max_pv = int(args["max_pv_moves"])
+        page = []
+        for position in positions[offset:offset + limit]:
+            item = {key: value for key, value in position.items() if key != "event"}
+            item["lines"] = [{**line, "pv": line.get("pv", [])[:max_pv]} for line in position.get("lines", [])]
+            page.append(item)
+        result = {**job.status_base(), "completed": len(positions), "positions": page,
+                  "current_ply": job.data.get("progress", {}).get("current_ply"), "offset": offset,
+                  "next_offset": offset + len(page), "truncated": offset + len(page) < len(positions),
+                  "partial": job.state != "finished"}
+        text = [f"{job.id}: {job.state}, {len(positions)}/{job.summary.get('total_positions', '?')} positions; "
+                f"returning {len(page)} from offset {offset}."]
+        if job.error:
+            text.append(f"Error: {job.error}")
+        for position in page:
+            text.append(f"Ply {position['ply']}, bestmove {position.get('bestmove', '?')} "
+                        "(line scores from the side to move):")
+            text.extend(fmt.format_lines(position.get("lines", []), max_pv))
+        if result["truncated"]:
+            text.append(f"More positions: use offset={result['next_offset']}.")
+        return "\n".join(text), result
+
+    async def kifu_analysis_status(self, args: dict[str, Any]) -> Result:
+        return self._kifu_analysis_status(args)
+
+    async def kifu_analysis_result(self, args: dict[str, Any]) -> Result:
+        return self._kifu_analysis_status(args)

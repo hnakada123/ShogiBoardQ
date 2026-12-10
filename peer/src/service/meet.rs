@@ -1,25 +1,28 @@
-//! 待ち合わせのストリーム（/shogiboardq/meet/1.0.0。protocol/README.md 2.2節）
-//!
-//! 1本のストリームで、要求を1つ送り、応答を1つ受ける（どちらも、4バイトの長さ＋決定的CBOR）。
-//! 協力ノード（--meet）は受け付ける側、利用者の通信プロセスは頼む側になる。
+//! 待ち合わせのサーバ側（協力ノード `--meet` の受付と接続元追跡。protocol/README.md 2.2節）
 
 use std::collections::HashMap;
+use std::convert::Infallible;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
-use futures::stream::FuturesUnordered;
 use futures::{AsyncWriteExt, StreamExt};
-use libp2p::swarm::ConnectionId;
-use libp2p::{PeerId, Stream, StreamProtocol};
-use sbq_protocol::meet::{Request, Response, Status, MAX_MESSAGE_BYTES, MEET_PROTOCOL};
-use tokio::sync::Semaphore;
+use libp2p::core::transport::PortUse;
+use libp2p::core::Endpoint;
+use libp2p::swarm::{
+    dummy, ConnectionDenied, ConnectionId, FromSwarm, NetworkBehaviour, THandler, THandlerInEvent, THandlerOutEvent,
+    ToSwarm,
+};
+use libp2p::{Multiaddr, PeerId, Stream};
+use sbq_protocol::meet::{Request, Response, Status, MAX_MESSAGE_BYTES};
+use sbq_protocol::network::Profile;
 
+use super::meetstore::MeetStore;
 use crate::addr::SourceKey;
 use crate::limits::{SourceSlots, TierLimits};
-use crate::meetstore::MeetStore;
 use crate::wire;
 
-/// 要求1つを終えるまでの時間（頼む側・受け付ける側とも）
+/// 要求1つを終えるまでの時間（受け付ける側）
 const EXCHANGE_TIMEOUT: Duration = Duration::from_secs(5);
 /// 受け付ける側が、要求を読み終えるまで待つ時間（何も送らないストリームで、処理の枠を使い続けさせない）
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
@@ -42,66 +45,10 @@ async fn write_message(stream: &mut Stream, body: &[u8]) -> Option<()> {
     wire::write(stream, body).await.ok()
 }
 
-/// 並列ファンアウト時の同時ストリーム開設上限
-const MAX_CONCURRENT_FANOUT: usize = 8;
-
-async fn exchange_encoded(control: &mut libp2p_stream::Control, node: PeerId, body: &[u8]) -> Option<Response> {
-    tokio::time::timeout(EXCHANGE_TIMEOUT, async {
-        let mut stream = control
-            .open_stream(node, StreamProtocol::new(MEET_PROTOCOL))
-            .await
-            .ok()?;
-        write_message(&mut stream, body).await?;
-        let response = read_message(&mut stream).await?;
-        let _ = stream.close().await;
-        Response::decode(&response)
-    })
-    .await
-    .ok()
-    .flatten()
-}
-
-/// 要求を協力ノードへ並列ファンアウトで送る（同時実行数制限＋全体 5 秒上限）。
-/// 応答を返した協力ノードごとに `on_response` を呼び、真を返したら残りを即座に中断する
-pub async fn ask_nodes(
-    control: &mut libp2p_stream::Control,
-    nodes: &[PeerId],
-    request: &Request,
-    mut on_response: impl FnMut(Response) -> bool,
-) {
-    if nodes.is_empty() {
-        return;
-    }
-    let body = Arc::new(request.encode());
-    let sem = Arc::new(Semaphore::new(MAX_CONCURRENT_FANOUT));
-    let mut pending = FuturesUnordered::new();
-    for &node in nodes {
-        let mut ctrl = control.clone();
-        let body = body.clone();
-        let sem = sem.clone();
-        pending.push(async move {
-            let Ok(_permit) = sem.acquire_owned().await else {
-                return None;
-            };
-            exchange_encoded(&mut ctrl, node, &body).await
-        });
-    }
-    let _ = tokio::time::timeout(EXCHANGE_TIMEOUT, async {
-        while let Some(resp) = pending.next().await {
-            if let Some(response) = resp {
-                if on_response(response) {
-                    break;
-                }
-            }
-        }
-    })
-    .await;
-}
-
 #[derive(Default)]
 struct ServiceState {
     store: MeetStore,
-    /// 受け付けた接続の接続元（ピアごと・接続ごと）。接続を受け付けたときに振る舞い（behaviours::MeetSources）が
+    /// 受け付けた接続の接続元（ピアごと・接続ごと）。接続を受け付けたときに振る舞い（MeetSources）が
     /// 書くので、その接続の要求が届くときには、もう分かっている
     sources: HashMap<PeerId, Vec<(ConnectionId, SourceKey)>>,
     /// 処理している要求
@@ -232,6 +179,85 @@ impl MeetService {
     }
 }
 
+/// 待ち合わせを受け持つ協力ノードで、受け付けた接続の接続元を、その接続のストリームが届く前に覚える
+/// （MeetService::add_source）。接続の処理（ストリームを受け取る部品）は、すべての振る舞いが接続を受け付けた後に
+/// 作られるので、待ち合わせの要求は、接続元を覚えた後にしか届かない。主ループで覚えると、先に届いた要求の接続元が
+/// 分からず、帯ごとの上限を逃れられた（監査 2026-11-21 S5）
+pub struct MeetSources {
+    service: Arc<MeetService>,
+    profile: Profile,
+    guards: HashMap<(PeerId, ConnectionId), MeetSourceGuard>,
+}
+
+impl MeetSources {
+    pub fn new(service: Arc<MeetService>, profile: Profile) -> MeetSources {
+        MeetSources {
+            service,
+            profile,
+            guards: HashMap::new(),
+        }
+    }
+}
+
+impl NetworkBehaviour for MeetSources {
+    type ConnectionHandler = dummy::ConnectionHandler;
+    type ToSwarm = Infallible;
+
+    fn handle_established_inbound_connection(
+        &mut self,
+        connection_id: ConnectionId,
+        peer: PeerId,
+        _local_addr: &Multiaddr,
+        remote_addr: &Multiaddr,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        // 中継経由の接続は接続元の IP を持たない（その接続からの要求は、接続元の分からない要求として断る）
+        if let Some(key) = SourceKey::of_addr(remote_addr, self.profile) {
+            let guard = self.service.add_source_guard(peer, connection_id, key);
+            self.guards.insert((peer, connection_id), guard);
+        }
+        Ok(dummy::ConnectionHandler)
+    }
+
+    fn handle_established_outbound_connection(
+        &mut self,
+        _connection_id: ConnectionId,
+        _peer: PeerId,
+        _addr: &Multiaddr,
+        _role_override: Endpoint,
+        _port_use: PortUse,
+    ) -> Result<THandler<Self>, ConnectionDenied> {
+        Ok(dummy::ConnectionHandler)
+    }
+
+    fn on_swarm_event(&mut self, event: FromSwarm) {
+        match event {
+            FromSwarm::ConnectionClosed(closed) => {
+                self.guards.remove(&(closed.peer_id, closed.connection_id));
+            }
+            // 後ろの振る舞いが、確立した接続を断った
+            FromSwarm::ListenFailure(failure) => {
+                if let Some(peer) = failure.peer_id {
+                    self.guards.remove(&(peer, failure.connection_id));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn on_connection_handler_event(
+        &mut self,
+        _peer_id: PeerId,
+        _connection_id: ConnectionId,
+        event: THandlerOutEvent<Self>,
+    ) {
+        match event {}
+    }
+
+    fn poll(&mut self, _cx: &mut Context<'_>) -> Poll<ToSwarm<Self::ToSwarm, THandlerInEvent<Self>>> {
+        Poll::Pending
+    }
+}
+
 /// 要求を1つ読み、応答を返す。接続元の分からない要求は読まない（MeetService::answer）
 async fn serve(peer: PeerId, source: Option<SourceKey>, mut stream: Stream, service: &MeetService) {
     let body = if source.is_some() {
@@ -270,7 +296,6 @@ pub async fn accept_task(mut incoming: libp2p_stream::IncomingStreams, service: 
 #[allow(clippy::arithmetic_side_effects)]
 mod tests {
     use super::*;
-    use sbq_protocol::network::Profile;
 
     fn source(ip: [u8; 4]) -> SourceKey {
         SourceKey::of_ip(ip.into(), Profile::Internet)
@@ -326,7 +351,7 @@ mod tests {
         let home = source([203, 0, 114, 7]);
         let get = Request::Get { slot: [1; 32] };
         let mut limited = 0;
-        for _ in 0..crate::meetstore::REQUEST_LIMITS.source_burst {
+        for _ in 0..super::super::meetstore::REQUEST_LIMITS.source_burst {
             if service.handle(&a, &home, get.clone()).status == Status::Limit {
                 limited += 1;
             }
