@@ -253,9 +253,10 @@
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">11</span>
-                    <span class="guide-step-title">Delete and Save</span>
+                    <span class="guide-step-title">Delete, Undo, and Save</span>
                 </div>
                 <p class="guide-step-text">Delete asks for confirmation and removes the book move. Deleting the last book move of a position removes the position from the book as well.</p>
+                <p class="guide-step-text">Undo (Ctrl+Z inside the Joseki window) cancels the last change to the book. Besides adding, editing, deleting, and reordering book moves, each registration of board moves, engine PVs, game records, or another book file can be undone as one step. You can go back up to 50 steps (only the last 5 for operations that change many positions at once, such as adding another book file). Hover over the button to see what will be undone. Changes can still be undone after saving, but undoing them leaves the book with unsaved changes. New and opening another book file clear the undo history. Undo in the <a href="joseki-tree.html">Joseki Tree</a> does the same thing.</p>
                 <p class="guide-step-text">Save (overwrite) or Save As writes the changes to a book file (.db, .ybb or .sbk). Because the .ybb format does not store responses, frequencies, comments, or multiple entries with different move numbers—and the .sbk format does not store responses, scores, search depths, comments, or multiple entries with different move numbers—a confirmation prompt is shown before saving when any of these are present. If you switch files with New, Open or History, or close the Joseki window or the application while changes are unsaved, you are asked whether to save them.</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/en/joseki/joseki-06-delete.png" alt="Delete confirmation">
