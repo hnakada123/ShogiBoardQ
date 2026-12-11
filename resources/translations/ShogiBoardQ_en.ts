@@ -1002,6 +1002,7 @@ Analyzed moves: %1</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>Board</translation>
@@ -1020,6 +1021,7 @@ Analyzed moves: %1</translation>
         <translation>Background</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -5535,54 +5537,44 @@ Discard changes and move?</translation>
         <translation>SEE/delta pruning in quiescence search (enabled by default)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="340"/>
         <source>置換表ミス時の手ヒント表によるオーダリング補完（実験用）</source>
-        <translation>Supplement move ordering with hint table on TT miss (experimental)</translation>
+        <translation type="vanished">Supplement move ordering with hint table on TT miss (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="341"/>
         <source>終盤有利局面での短手数df-pn詰み延長（実験用）</source>
-        <translation>Short df-pn mate probe in favorable endgames (experimental)</translation>
+        <translation type="vanished">Short df-pn mate probe in favorable endgames (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="342"/>
         <source>評価補正表のSNR信頼度重み付け（実験用）</source>
-        <translation>SNR confidence weighting for evaluation correction tables (experimental)</translation>
+        <translation type="vanished">SNR confidence weighting for evaluation correction tables (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="343"/>
         <source>並列探索時の多温度帯レプリカ探索（実験用）</source>
-        <translation>Multi-temperature replica search in parallel search (experimental)</translation>
+        <translation type="vanished">Multi-temperature replica search in parallel search (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="344"/>
         <source>評価改善を導いた布石手への履歴遡及加点（実験用）</source>
-        <translation>Retroactive history bonus for quiet setup moves (experimental)</translation>
+        <translation type="vanished">Retroactive history bonus for quiet setup moves (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="345"/>
         <source>ルート接戦手での自由エネルギー再選択（実験用）</source>
-        <translation>Free-energy root move reselection among close candidates (experimental)</translation>
+        <translation type="vanished">Free-energy root move reselection among close candidates (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="346"/>
         <source>RGヘッド付きNNUEモデル用の適応枝刈り（実験用）</source>
-        <translation>Adaptive pruning for NNUE models with an RG head (experimental)</translation>
+        <translation type="vanished">Adaptive pruning for NNUE models with an RG head (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="347"/>
         <source>玉囲い浸透度に基づく枝刈り保護（実験用）</source>
-        <translation>Pruning protection based on king-castle percolation (experimental)</translation>
+        <translation type="vanished">Pruning protection based on king-castle percolation (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="348"/>
         <source>手番価値(テンポ)に基づく枝刈り調整（実験用）</source>
-        <translation>Pruning adjustment based on side-to-move tempo value (experimental)</translation>
+        <translation type="vanished">Pruning adjustment based on side-to-move tempo value (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="349"/>
         <source>局面進行度に応じた枝刈り強度スケジュール（実験用）</source>
-        <translation>Phase-dependent pruning intensity schedule (experimental)</translation>
+        <translation type="vanished">Phase-dependent pruning intensity schedule (experimental)</translation>
     </message>
 </context>
 <context>

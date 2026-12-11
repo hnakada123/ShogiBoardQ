@@ -115,7 +115,20 @@ private slots:
                 const auto result = prove(position, attacker, remaining);
                 QVERIFY2(result.status == Proof::Status::Mate, where.constData());
                 QVERIFY2(result.plies == remaining && result.exact, where.constData());
-                QVERIFY2(usiOf(position, result.move) == problem.referenceMoves[ply + 1], where.constData());
+                QVERIFY2(isLegal(position, result.move), where.constData());
+                if (usiOf(position, result.move) != problem.referenceMoves[ply + 1]) {
+                    // 同手数の最長抵抗応手が複数ある局面（例: 第276問 ply 14 の 1e2d と 1e1d）では、
+                    // 返された応手の後も本当に残り remaining - 1 手ちょうどが最短詰みであることを確かめる
+                    shogi::Position alt = position;
+                    QVERIFY2(alt.do_move(result.move), where.constData());
+                    const auto altMate = prove(alt, attacker, remaining - 1);
+                    QVERIFY2(altMate.status == Proof::Status::Mate && altMate.plies == remaining - 1 && altMate.exact,
+                             where.constData());
+                    if (remaining >= 4) {
+                        const auto altShorter = prove(alt, attacker, remaining - 3);
+                        QVERIFY2(altShorter.status == Proof::Status::TooLong, where.constData());
+                    }
+                }
                 if (remaining >= 4) {
                     const auto shorter = prove(position, attacker, remaining - 2);
                     QVERIFY2(shorter.status == Proof::Status::TooLong, where.constData());
@@ -398,10 +411,12 @@ private slots:
         QVERIFY(position.apply_usi_move("9i9a+"));
         TsumeDefenseSearch search;
         QSignalSpy finished(&search, &TsumeDefenseSearch::finished);
-        // 残り62手: 反復深化の探索が62手まで調べ終えて「手数内に詰まない」
+        // 残り62手: 反復深化の「手数内に詰まない（Limit）」または先着した証明数探索の「不詰（NoMate）」
         search.start(position, attacker, 62, 5000);
         QVERIFY(finished.wait(kAmpleMs));
-        QCOMPARE(qvariant_cast<shogi::TsumeResult>(finished.takeFirst()[0]).status, shogi::TsumeStatus::Limit);
+        const auto within62 = qvariant_cast<shogi::TsumeResult>(finished.takeFirst()[0]);
+        QVERIFY(within62.status == shogi::TsumeStatus::Limit || within62.status == shogi::TsumeStatus::NoMate);
+        QVERIFY(isLegal(position, within62.move));
         // 残り100手: 63手までしか調べていない。証明数探索の「何手かけても詰まない」を使う
         search.start(position, attacker, 100, 5000);
         QVERIFY(finished.wait(kAmpleMs));

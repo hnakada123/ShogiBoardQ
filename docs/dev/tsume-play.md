@@ -116,8 +116,8 @@ KomoringHeightsに玉方として指す機能を要求せず、Shidare で列挙
 - 証明数探索そのものも並列に動かす。アプリで1つの常駐のワーカーの組 `shogi::TsumeParallelDfpnSearch`
   （`Shidare/src/tsume_parallel_dfpn.{h,cpp}`。`shogi::shared_tsume_dfpn_pool()`。ワーカーは論理スレッドの半分を1〜4本）の各ワーカーが
   `shogi::TsumeDfpnSearch` を少しずつ違う設定（攻方の手の見積もりの初期値 `AttackPnVariant` など）で動かし、ほかのワーカーが調べている
-  浅い枝に重みを掛けて別の枝へ散らし（`shogi::tsume_proof::CongestionTable`）、どの手順から来ても成り立つ詰み・不詰の結論と、
-  見つかった最短の手数を分け合う（`shogi::tsume_proof::SharedLemmaHub`。`Shidare/src/tsume_proof_shared.h`）。1本目のワーカーは
+  浅い枝に重みを掛けて別の枝へ散らし（`shogi::tsume_proof::CongestionTable`）、どの手順から来ても成り立つ詰み・不詰の結論を
+  シャード分割された共有ストア（`shogi::tsume_proof::SharedProofStore`。`Shidare/src/tsume_proof_store.{h,cpp}`）で、見つかった最短の手数を `shared_best_plies` で分け合う。1本目のワーカーは
   標準の設定で動かし、1本だけで動かしたときより遅くならないようにする。
 
 `shogi::TsumeDfpnSearch`（`Shidare/src/tsume_dfpn.{h,cpp}`。表は `Shidare/src/tsume_proof_table.{h,cpp}`）の

@@ -26,7 +26,7 @@ inline constexpr char kShidareName[] = "Shidare";
 /// 内蔵 Shidare の作者
 inline constexpr char kShidareAuthor[] = "hnakada123";
 
-/// ビルド時に組み込んだ Shidare のバージョン（例: "1.0.3"。未定義なら空）
+/// ビルド時に組み込んだ Shidare のバージョン（例: "1.0.4"。未定義なら空）
 QString shidareVersion();
 
 /// 指定したアプリの実行ファイルフォルダから内蔵 Shidare の実行ファイルを探す（無ければ空）
@@ -53,7 +53,7 @@ QList<EngineEntry> entries();
 /// engineName が内蔵エンジンの識別名かどうか
 bool isBuiltinName(const QString& engineName);
 
-/// 画面・棋譜に出すエンジン名（内蔵 Shidare なら "Shidare 1.0.3" のようにバージョンを添える）
+/// 画面・棋譜に出すエンジン名（内蔵 Shidare なら "Shidare 1.0.4" のようにバージョンを添える）
 QString displayName(const QString& engineName);
 QString displayName(const EngineEntry& entry);
 

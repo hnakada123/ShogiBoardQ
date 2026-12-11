@@ -966,6 +966,7 @@
     </message>
     <message>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>棋盘</translation>
@@ -984,6 +985,7 @@
         <translation>背景</translation>
     </message>
     <message>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="369"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
@@ -5054,54 +5056,44 @@
         <translation>静态搜索中的 SEE/delta 剪枝（默认启用）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="340"/>
         <source>置換表ミス時の手ヒント表によるオーダリング補完（実験用）</source>
-        <translation>置换表未命中时用走法提示表补充排序（实验性）</translation>
+        <translation type="vanished">置换表未命中时用走法提示表补充排序（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="341"/>
         <source>終盤有利局面での短手数df-pn詰み延長（実験用）</source>
-        <translation>残局优势局面下的短手数 df-pn 杀棋探测（实验性）</translation>
+        <translation type="vanished">残局优势局面下的短手数 df-pn 杀棋探测（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="342"/>
         <source>評価補正表のSNR信頼度重み付け（実験用）</source>
-        <translation>评估修正表的 SNR 置信度加权（实验性）</translation>
+        <translation type="vanished">评估修正表的 SNR 置信度加权（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="343"/>
         <source>並列探索時の多温度帯レプリカ探索（実験用）</source>
-        <translation>并行搜索中的多温区副本搜索（实验性）</translation>
+        <translation type="vanished">并行搜索中的多温区副本搜索（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="344"/>
         <source>評価改善を導いた布石手への履歴遡及加点（実験用）</source>
-        <translation>对促成评估提升的铺垫静着进行历史回溯加分（实验性）</translation>
+        <translation type="vanished">对促成评估提升的铺垫静着进行历史回溯加分（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="345"/>
         <source>ルート接戦手での自由エネルギー再選択（実験用）</source>
-        <translation>根节点接近候选手间的自由能重选（实验性）</translation>
+        <translation type="vanished">根节点接近候选手间的自由能重选（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="346"/>
         <source>RGヘッド付きNNUEモデル用の適応枝刈り（実験用）</source>
-        <translation>适用于带 RG 头 NNUE 模型的自适应剪枝（实验性）</translation>
+        <translation type="vanished">适用于带 RG 头 NNUE 模型的自适应剪枝（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="347"/>
         <source>玉囲い浸透度に基づく枝刈り保護（実験用）</source>
-        <translation>基于玉将围玉渗透度的剪枝保护（实验性）</translation>
+        <translation type="vanished">基于玉将围玉渗透度的剪枝保护（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="348"/>
         <source>手番価値(テンポ)に基づく枝刈り調整（実験用）</source>
-        <translation>基于先手价值（节奏）的剪枝调节（实验性）</translation>
+        <translation type="vanished">基于先手价值（节奏）的剪枝调节（实验性）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/engine/engineoptiondescriptions.cpp" line="349"/>
         <source>局面進行度に応じた枝刈り強度スケジュール（実験用）</source>
-        <translation>随局面进度调节剪枝强度（实验性）</translation>
+        <translation type="vanished">随局面进度调节剪枝强度（实验性）</translation>
     </message>
 </context>
 <context>

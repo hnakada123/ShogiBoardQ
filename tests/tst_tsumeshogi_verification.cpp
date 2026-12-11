@@ -191,9 +191,9 @@ private slots:
         QTest::addColumn<int>("cookPly");
         QTest::addColumn<QString>("cookMove");
         // 同梱の5・7手詰の攻方に、玉方の持ち駒を1枚渡した局面。初手は唯一で、途中の手に余詰がある
-        // 作意 8a7b+ も余詰 B*4c も残りの5手で詰む
+        // 作意 8a7b+ も余詰 B*1f（〜B*4c）も残りの5手で詰む（1筋先頭の合法手生成では B*1f が先に見つかる）
         QTest::newRow("third-move") << QStringLiteral("1S1ks4/9/4R4/9/9/9/9/9/9 b Brb4g2s4n4l18p 1")
-                                    << QStringLiteral("5c6c+ 5a6b 8a7b+ 6a5a 6c6b 5a4a S*3b") << 2 << QStringLiteral("B*4c");
+                                    << QStringLiteral("5c6c+ 5a6b 8a7b+ 6a5a 6c6b 5a4a S*3b") << 2 << QStringLiteral("B*1f");
         // 先に見つかる手は残りの3手より長い手数で詰む。残りの手数どおりに詰む手を作意として返す
         QTest::newRow("longer-move-found-first") << QStringLiteral("1g7/k1S6/B8/s8/2G6/N8/9/9/9 b Rrb2g2s3n4l18p 1")
                                                  << QStringLiteral("7b8a 9b9c G*9b 9c8c 7e8d") << 2 << QStringLiteral("7e8d");

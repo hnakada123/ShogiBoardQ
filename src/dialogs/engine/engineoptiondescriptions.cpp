@@ -337,16 +337,6 @@ void EngineOptionDescriptions::initializeDescriptions()
     s_shidareDescriptions["UseReverseFutility"] = tr("浅い非PVノードのReverse Futility枝刈り（標準は有効）");
     s_shidareDescriptions["UseNullMove"] = tr("Null Move枝刈りの有効化（標準は有効）");
     s_shidareDescriptions["UseQsearchPruning"] = tr("静止探索でのSEE/delta枝刈り（標準は有効）");
-    s_shidareDescriptions["UseMoveHints"] = tr("置換表ミス時の手ヒント表によるオーダリング補完（実験用）");
-    s_shidareDescriptions["UseEndgameMateProbe"] = tr("終盤有利局面での短手数df-pn詰み延長（実験用）");
-    s_shidareDescriptions["UsePrecisionCorrection"] = tr("評価補正表のSNR信頼度重み付け（実験用）");
-    s_shidareDescriptions["UseReplicaTempering"] = tr("並列探索時の多温度帯レプリカ探索（実験用）");
-    s_shidareDescriptions["UseEligibilityHistory"] = tr("評価改善を導いた布石手への履歴遡及加点（実験用）");
-    s_shidareDescriptions["UseFreeEnergyRoot"] = tr("ルート接戦手での自由エネルギー再選択（実験用）");
-    s_shidareDescriptions["UseRgPruning"] = tr("RGヘッド付きNNUEモデル用の適応枝刈り（実験用）");
-    s_shidareDescriptions["UsePercolationPruning"] = tr("玉囲い浸透度に基づく枝刈り保護（実験用）");
-    s_shidareDescriptions["UseTempoPruning"] = tr("手番価値(テンポ)に基づく枝刈り調整（実験用）");
-    s_shidareDescriptions["UsePhaseGainSchedule"] = tr("局面進行度に応じた枝刈り強度スケジュール（実験用）");
 }
 
 // ============================================================
@@ -453,16 +443,6 @@ void EngineOptionDescriptions::initializeCategories()
     s_shidareCategories["UseReverseFutility"] = EngineOptionCategory::Thinking;
     s_shidareCategories["UseNullMove"] = EngineOptionCategory::Thinking;
     s_shidareCategories["UseQsearchPruning"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseMoveHints"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseEndgameMateProbe"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UsePrecisionCorrection"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseReplicaTempering"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseEligibilityHistory"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseFreeEnergyRoot"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseRgPruning"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UsePercolationPruning"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UseTempoPruning"] = EngineOptionCategory::Thinking;
-    s_shidareCategories["UsePhaseGainSchedule"] = EngineOptionCategory::Thinking;
 
     s_shidareCategories["UseStateSpaceTime"] = EngineOptionCategory::TimeControl;
     s_shidareCategories["MinimumThinkingTime"] = EngineOptionCategory::TimeControl;

@@ -60,6 +60,12 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Shidare/CMakeLists.txt")
         "Shidare submodule is missing. Run from the repository root: "
         "git submodule update --init --recursive")
 endif()
+# ShogiBoardQ 側で _FORTIFY_SOURCE（=3 またはサニタイザー時の抑止）を一元管理している場合は、
+# Shidare 側の -D_FORTIFY_SOURCE=2 重複追加を抑止して再定義警告・レベル低下・サニタイザー競合を防ぐ。
+if(ENABLE_HARDENING OR ENABLE_SANITIZERS)
+    set(SHIDARE_COMPILER_PREDEFINES_FORTIFY TRUE CACHE INTERNAL
+        "Managed by ShogiBoardQ hardening/sanitizer configuration" FORCE)
+endif()
 add_subdirectory(Shidare)
 
 # ==== Qt auto features ====
