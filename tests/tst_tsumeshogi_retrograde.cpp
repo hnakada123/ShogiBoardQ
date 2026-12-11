@@ -1804,7 +1804,7 @@ private slots:
     void localSolverHybridCookCheckAbove63Plies()
     {
         // 63手超（plies=65）の指定でも TsumeLocalSolver::quickCookCheck がスキップされず、
-        // 1手即詰のない局面でも内蔵 df-pn（320手対応）で複数手余詰を検出できること
+        // 1手即詰のない局面でも内蔵 df-pn（4096手対応）で複数手余詰を検出できること
         const MateAnswer solved5 = solveWithShidare(kCook5, 5);
         QCOMPARE(solved5.kind, MateAnswer::Kind::Mate);
         QCOMPARE(solved5.pv.size(), 5);

@@ -235,7 +235,7 @@ QString TsumeLocalSolver::quickCookCheck(const QString& sfen, const QString& mai
         return {};
     }
 
-    // 63手超：Shidare の df-pn（320手対応）で短時間予算内の明白な初手余詰を事前検出する
+    // 63手超：Shidare の df-pn（4096手対応）で短時間予算内の明白な初手余詰を事前検出する
     const auto checks = prioritizeAlternativeChecks(pos, mainMove);
     for (const auto& move : checks) {
         shogi::Position child = pos;
