@@ -928,6 +928,10 @@ private slots:
     {
         JosekiSettings::josekiTreeRootMode.set(1);
         QCOMPARE(JosekiSettings::josekiTreeRootMode(), 1);
+        JosekiSettings::josekiTreeAutoDepth.set(false);
+        QCOMPARE(JosekiSettings::josekiTreeAutoDepth(), false);
+        JosekiSettings::josekiTreeAutoDepth.set(true);
+        QCOMPARE(JosekiSettings::josekiTreeAutoDepth(), true);
         JosekiSettings::josekiTreeMaxDepth.set(9);
         QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 9);
         JosekiSettings::josekiTreeMovesPerPosition.set(6);

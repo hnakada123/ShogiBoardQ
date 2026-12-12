@@ -4,7 +4,6 @@
 #include "josekitreebuildcoordinator.h"
 
 #include "josekibooksession.h"
-#include "josekisettings.h"
 #include "kifubranchnode.h"
 #include "kifupresentation.h"
 #include "sfenutils.h"
@@ -474,24 +473,14 @@ void JosekiTreeBuildCoordinator::clearBrowseState()
     m_pendingJump = {};
 }
 
-void JosekiTreeBuildCoordinator::syncAutoDepthForBook()
+void JosekiTreeBuildCoordinator::syncBookSourceChange()
 {
-    if (!m_deps.window || !m_deps.book) return;
+    if (!m_deps.book) return;
     const bool readOnly = m_deps.book->isReadOnly();
     const QString sourceKey = m_deps.book->filePath() + (readOnly ? QStringLiteral("|ro") : QStringLiteral("|rw"));
     if (sourceKey == m_lastBookSourceKey) return;
     m_lastBookSourceKey = sourceKey;
     clearBrowseState();
-
-    if (readOnly) {
-        // 巨大定跡のオンザフライ参照では初回展開を浅め（4手）に抑え、保存済みの既定深さは上書きしない
-        if (m_deps.window->filterSettings().maxDepth > JosekiTree::Options::kDefaultOnTheFlyMaxDepth) {
-            emit maxDepthAdjustmentRequested(JosekiTree::Options::kDefaultOnTheFlyMaxDepth, true);
-        }
-    } else if (m_deps.window->isDepthTemporarilyOverridden()) {
-        // 通常のメモリ読込定跡へ戻したときは利用者の保存済み深さへ復帰する
-        emit maxDepthAdjustmentRequested(JosekiSettings::josekiTreeMaxDepth(), false);
-    }
 }
 
 void JosekiTreeBuildCoordinator::enterEmptyState(const QString &message, const QString &status)
@@ -629,7 +618,7 @@ void JosekiTreeBuildCoordinator::startBuild()
         return;
     }
 
-    syncAutoDepthForBook();
+    syncBookSourceChange();
     m_bookAvailable = true;
 
     const JosekiTreeRootSpec baseRoot = resolveBaseRoot();

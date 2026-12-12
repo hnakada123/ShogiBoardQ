@@ -81,7 +81,6 @@ public:
 
 signals:
     void buildingChanged(bool building);
-    void maxDepthAdjustmentRequested(int maxDepth, bool temporaryOverride);
     void clearCollapsedStateRequested();
     void resetSelectionKeyRequested();
     void breadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items);
@@ -139,7 +138,7 @@ private:
                                             const PendingJump &pendingJump,
                                             const JosekiTreeRootSpec &baseRoot,
                                             const CancelFlag &cancel);
-    void syncAutoDepthForBook();
+    void syncBookSourceChange();
     void startBuild();
     QString buildStatusText(const JosekiTree::Snapshot &snapshot) const;
 

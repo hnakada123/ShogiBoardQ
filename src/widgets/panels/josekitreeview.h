@@ -48,6 +48,11 @@ public:
     void setCompactLayout(bool compact);
     void setEdgeWeightEnabled(bool enabled);
     void setEvalAccentEnabled(bool enabled);
+    void setAutoDepthEnabled(bool enabled);
+    bool isAutoDepthEnabled() const { return m_autoDepthEnabled; }
+
+    /// 現在のビュー横幅・ズーム倍率・書体・サブ情報表示から、横幅に収まる展開深さを算出する
+    int fittingMaxDepth() const;
 
     void setZoomPercent(int percent) override;
 
@@ -73,8 +78,12 @@ signals:
     void expandBranchRequested(int nodeId);
     void showAllMovesRequested(int parentNodeId);
     void nodeContextMenuAboutToShow(int nodeId, QMenu *menu);
+    void fittingMaxDepthChanged(int maxDepth);
+    void autoDepthToggled(bool enabled);
 
 protected:
+    void showEvent(QShowEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -115,6 +124,7 @@ private:
 
     const JosekiTreeNodeItem *keyTarget(int key) const;
     void showContextMenu(const QPoint &viewportPos, const QPoint &globalPos);
+    void notifyFittingMaxDepthIfChanged();
     int rowOf(int nodeId) const { return m_rowOf.value(nodeId, -1); }
 
     JosekiTree::Snapshot m_snapshot;
@@ -148,6 +158,8 @@ private:
     bool m_compactLayout = true;
     bool m_edgeWeightEnabled = true;
     bool m_evalAccentEnabled = true;
+    bool m_autoDepthEnabled = true;
+    int m_lastNotifiedFittingDepth = -1;
 };
 
 #endif // JOSEKITREEVIEW_H

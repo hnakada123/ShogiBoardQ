@@ -688,26 +688,54 @@ private slots:
         QVERIFY(!capture.notices().isEmpty());
     }
 
-    /// オンザフライ定跡の既定深さ自動切替（6→4→6復帰）と最小出現頻度フィルタ UI 連動
+    /// 横幅に応じた展開深さ自動フィット（オンザフライ定跡含む）・手動深さ変更と復帰・最小出現頻度フィルタ UI 連動
     void controller_onTheFlyAutoDepthAndMinFrequencyFilter()
     {
+        JosekiSettings::josekiTreeAutoDepth.set(true);
         JosekiSettings::josekiTreeMaxDepth.set(6);
         JosekiSettings::josekiTreeMinFrequency.set(0);
         JosekiSettings::josekiTreeMinRatioPercent.set(0.0);
         JosekiSettings::josekiTreeMovesPerPosition.set(4);
+        JosekiSettings::josekiTreePreviewVisible.set(true);
+        JosekiSettings::josekiTreeSplitterState.set(QByteArray());
 
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString dbPath = dir.filePath(QStringLiteral("normal.db"));
         QVERIFY(JosekiBookFile::save(dbPath, sampleBook()).success);
 
-        const QString s0 = hirate();
-        const QString s7g = Position::sfenAfter(s0, QStringLiteral("7g7f"));
-        const QList<AperyRecordSpec> specs = {
-            {*AperyBookCodec::hashFromSfen(s0), *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 120, 40},
-            {*AperyBookCodec::hashFromSfen(s0), *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 10, 20},
-            {*AperyBookCodec::hashFromSfen(s7g), *AperyBookCodec::encodeMove16(QStringLiteral("3c3d")), 90, -20},
-        };
+        // 16手続く本線を持つオンザフライ (.bin) 定跡を構築
+        QList<AperyRecordSpec> specs;
+        {
+            Position pos = Position::hirate();
+            QSet<QString> visited{pos.positionKey()};
+            for (int ply = 0; ply < 16; ++ply) {
+                const QString curSfen = pos.toSfen();
+                const std::optional<quint64> key = AperyBookCodec::hashFromSfen(curSfen);
+                QVERIFY(key.has_value());
+                if (ply == 0) {
+                    specs.append({*key, *AperyBookCodec::encodeMove16(QStringLiteral("7g7f")), 120, 40});
+                    specs.append({*key, *AperyBookCodec::encodeMove16(QStringLiteral("2g2f")), 10, 20});
+                    QVERIFY(pos.apply(*UsiMove::parse(QStringLiteral("7g7f"))));
+                    visited.insert(pos.positionKey());
+                    continue;
+                }
+                const QList<UsiMove> legals = EngineMoveValidator::legalMoves(pos, pos.sideToMove());
+                bool advanced = false;
+                for (const UsiMove &mv : legals) {
+                    Position next = pos;
+                    if (!next.apply(mv) || visited.contains(next.positionKey())) continue;
+                    const std::optional<quint16> m16 = AperyBookCodec::encodeMove16(mv.toString());
+                    if (!m16) continue;
+                    specs.append({*key, *m16, 90, 10});
+                    visited.insert(next.positionKey());
+                    pos = std::move(next);
+                    advanced = true;
+                    break;
+                }
+                QVERIFY(advanced);
+            }
+        }
         const QString binPath = dir.filePath(QStringLiteral("on_the_fly.bin"));
         {
             QFile f(binPath);
@@ -716,6 +744,7 @@ private slots:
         }
 
         QMainWindow mainWindow;
+        mainWindow.resize(1920, 760);
         JosekiBookSession bookSession;
         KifuBranchTree kifuTree;
         kifuTree.setRootSfen(hirate());
@@ -748,37 +777,75 @@ private slots:
         controller.attachDock(dock);
         mainWindow.show();
         controller.showAndRaiseDock();
+        QVERIFY(QTest::qWaitForWindowExposed(&mainWindow));
 
-        // 1) オンザフライ (.bin) 読込時に深さが 4 へ一時的に切り替わり、保存済み設定(6)は壊さない
+        JosekiTreeWindow *win = controller.treeWindow();
+        JosekiTreeView *view = win->treeView();
+
+        // 1) ワイド画面でオンザフライ (.bin) を開いても 4 手に制限されず、ビュー横幅に収まる手数が展開される
         bookSession.startLoad(binPath);
         QTRY_VERIFY(!bookSession.isBusy());
-        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().moveNodeCount() > 0);
-        QCOMPARE(controller.treeWindow()->filterSettings().maxDepth, JosekiTree::Options::kDefaultOnTheFlyMaxDepth);
-        QVERIFY(controller.treeWindow()->isDepthTemporarilyOverridden());
-        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 6);
+        QVERIFY(win->isAutoDepth());
+        QTRY_COMPARE(win->filterSettings().maxDepth, view->fittingMaxDepth());
+        const int depthWithPreview = win->filterSettings().maxDepth;
+        QVERIFY2(depthWithPreview >= 7,
+                 qPrintable(QStringLiteral("expected wide auto depth >= 7, got %1 (view width=%2)")
+                                .arg(depthWithPreview)
+                                .arg(view->width())));
+        QTRY_VERIFY(view->snapshot().moveNodeCount() >= depthWithPreview);
+        int maxDrawnDepth = 0;
+        for (const JosekiTree::Node &n : view->snapshot().nodes) maxDrawnDepth = qMax(maxDrawnDepth, n.depth);
+        QCOMPARE(maxDrawnDepth, depthWithPreview);
+        // 描画シーン横幅がビューポート幅以内に収まり、不要な横スクロール範囲を生まないこと
+        QVERIFY2(view->scene()->sceneRect().width() <= static_cast<qreal>(view->viewport()->width()) + 2.0,
+                 qPrintable(QStringLiteral("scene width %1 > viewport width %2")
+                                .arg(view->scene()->sceneRect().width())
+                                .arg(view->viewport()->width())));
 
-        // 他のフィルタ（分岐数）を変えても、保存済み深さ(6)は上書きされない
-        auto *movesSpin = controller.treeWindow()->findChild<QSpinBox *>(QStringLiteral("josekiTreeMovesPerPos"));
-        QVERIFY(movesSpin != nullptr);
-        movesSpin->setValue(5);
-        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 6);
+        // 2) ミニ盤面プレビューを隠してツリー領域が広がると、自動的に展開深さ（表示手数）がさらに増える
+        auto *previewToggle = win->findChild<QPushButton *>(QStringLiteral("josekiTreePreviewToggle"));
+        QVERIFY(previewToggle != nullptr);
+        previewToggle->setChecked(false);
+        QTRY_VERIFY(win->filterSettings().maxDepth > depthWithPreview);
+        const int depthFullWidth = win->filterSettings().maxDepth;
+        QTRY_VERIFY([&]() {
+            int maxD = 0;
+            for (const JosekiTree::Node &n : view->snapshot().nodes) maxD = qMax(maxD, n.depth);
+            return maxD == depthFullWidth;
+        }());
 
-        // 2) 通常のメモリ読込定跡 (.db) へ切り替えると保存済み深さ(6)へ復帰する
+        // 3) 深さスピンボックスを手動変更すると固定深さになり、「展開リセット」で横幅自動フィットへ戻る
+        auto *depthSpin = win->findChild<QSpinBox *>(QStringLiteral("josekiTreeDepth"));
+        auto *resetBtn = win->findChild<QPushButton *>(QStringLiteral("josekiTreeResetExpansions"));
+        QVERIFY(depthSpin && resetBtn);
+        depthSpin->setValue(5);
+        QVERIFY(!win->isAutoDepth());
+        QVERIFY(!JosekiSettings::josekiTreeAutoDepth());
+        QCOMPARE(JosekiSettings::josekiTreeMaxDepth(), 5);
+        QTRY_VERIFY([&]() {
+            int maxD = 0;
+            for (const JosekiTree::Node &n : view->snapshot().nodes) maxD = qMax(maxD, n.depth);
+            return maxD == 5;
+        }());
+
+        resetBtn->click();
+        QVERIFY(win->isAutoDepth());
+        QVERIFY(JosekiSettings::josekiTreeAutoDepth());
+        QCOMPARE(win->filterSettings().maxDepth, depthFullWidth);
+        previewToggle->setChecked(true);
+        QTRY_COMPARE(win->filterSettings().maxDepth, depthWithPreview);
+
+        // 4) 通常定跡 (.db) へ切り替えた上での最小出現頻度スピンボックス絞り込み（2g2f=30, 5g5f=10 が除外される）
         bookSession.startLoad(dbPath);
         QTRY_VERIFY(!bookSession.isBusy());
-        QTRY_COMPARE(controller.treeWindow()->filterSettings().maxDepth, 6);
-        QVERIFY(!controller.treeWindow()->isDepthTemporarilyOverridden());
-
-        // 3) 最小出現頻度スピンボックスで低頻度手（2g2f=30, 5g5f=10）が絞り込まれる
-        auto *minFreqSpin = controller.treeWindow()->findChild<QSpinBox *>(QStringLiteral("josekiTreeMinFreq"));
+        auto *minFreqSpin = win->findChild<QSpinBox *>(QStringLiteral("josekiTreeMinFreq"));
         QVERIFY(minFreqSpin != nullptr);
         minFreqSpin->setValue(40);
-        QTRY_VERIFY(controller.treeWindow()->treeView()->snapshot().findByPathKey(QStringLiteral("7g7f")) > 0
-                    && controller.treeWindow()->treeView()->snapshot().findByPathKey(QStringLiteral("2g2f")) < 0);
+        QTRY_VERIFY(view->snapshot().findByPathKey(QStringLiteral("7g7f")) > 0
+                    && view->snapshot().findByPathKey(QStringLiteral("2g2f")) < 0);
         QCOMPARE(JosekiSettings::josekiTreeMinFrequency(), 40);
 
         minFreqSpin->setValue(0);
-        movesSpin->setValue(4);
     }
 
     /// 合流先ジャンプおよび右クリックメニューからの定跡手並べ替え操作

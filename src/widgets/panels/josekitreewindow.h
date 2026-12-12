@@ -106,9 +106,12 @@ public:
     void setSelectionDetail(const QString &detailText, const QString &previewHeading,
                             bool canActivateSelected, const QString &activateButtonText);
 
-    /// オンザフライ定跡切替時などに深さを反映する（temporaryOverride=true の間は設定ファイルへ上書き保存しない）
-    void setMaxDepth(int depth, bool temporaryOverride = false);
-    bool isDepthTemporarilyOverridden() const { return m_depthAutoOverridden; }
+    /// 深さを表示領域の横幅に合わせて自動調整するモードか
+    bool isAutoDepth() const { return m_autoDepth; }
+    void setAutoDepth(bool enabled);
+
+    /// 自動深さモード時に現在のビュー横幅から深さスピンボックスを同期する（値が変化したら true）
+    bool syncAutoDepth();
 
     /// ミニ盤面プレビューが開いているか
     bool isPreviewVisible() const;
@@ -146,6 +149,9 @@ signals:
 private slots:
     void onRootModeChanged(int index);
     void onDepthSpinChanged();
+    void onFittingMaxDepthChanged(int maxDepth);
+    void onAutoDepthToggled(bool enabled);
+    void onResetButtonClicked();
     void onFilterControlChanged();
     void onSortOrderChanged(int index);
     void onSubLabelModeChanged(int index);
@@ -167,6 +173,7 @@ private:
     void loadSettings();
     void saveFilterSettings() const;
     void applyPreviewVisibility(bool visible);
+    void updateDepthSpinToolTip();
 
     QComboBox *m_rootModeCombo = nullptr;
     QPushButton *m_pinButton = nullptr;
@@ -206,7 +213,7 @@ private:
 
     bool m_loadingSettings = false;
     bool m_updatingNavigation = false;
-    bool m_depthAutoOverridden = false;
+    bool m_autoDepth = true;
     bool m_pinned = false;
 };
 

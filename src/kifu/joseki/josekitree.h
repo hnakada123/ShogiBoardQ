@@ -31,10 +31,10 @@ enum class SortOrder {
 
 /// ツリー構築の条件（すべて値型。ワーカースレッドへ安全に渡せる）
 struct Options {
-    static constexpr int kDefaultMaxDepth = 6;
-    static constexpr int kDefaultOnTheFlyMaxDepth = 4;
+    static constexpr int kDefaultMaxDepth = 8;
+    static constexpr int kMinAutoFitDepth = 4;
     static constexpr int kMinDepth = 1;
-    static constexpr int kMaxDepth = 20;
+    static constexpr int kMaxDepth = 30;
     static constexpr int kDefaultMovesPerPosition = 4;
     static constexpr int kMaxMovesPerPosition = 20;
     static constexpr int kDefaultMaxNodes = 500;

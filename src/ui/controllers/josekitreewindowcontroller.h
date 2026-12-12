@@ -87,7 +87,6 @@ private slots:
     void onNavigateToPlyRequested(int ply);
 
     void onBuildingChanged(bool building);
-    void onMaxDepthAdjustmentRequested(int maxDepth, bool temporaryOverride);
     void onClearCollapsedStateRequested();
     void onResetSelectionKeyRequested();
     void onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items);

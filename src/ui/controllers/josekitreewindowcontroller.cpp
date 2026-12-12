@@ -86,8 +86,6 @@ JosekiTreeWindowController::JosekiTreeWindowController(const Deps &deps, QObject
 
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::buildingChanged,
             this, &JosekiTreeWindowController::onBuildingChanged);
-    connect(m_builder.get(), &JosekiTreeBuildCoordinator::maxDepthAdjustmentRequested,
-            this, &JosekiTreeWindowController::onMaxDepthAdjustmentRequested);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::clearCollapsedStateRequested,
             this, &JosekiTreeWindowController::onClearCollapsedStateRequested);
     connect(m_builder.get(), &JosekiTreeBuildCoordinator::resetSelectionKeyRequested,
@@ -185,6 +183,7 @@ void JosekiTreeWindowController::attachDock(QDockWidget *dock)
                 this, &JosekiTreeWindowController::onDockVisibilityChanged);
     }
     if (m_dockShown) {
+        if (m_window) (void)m_window->syncAutoDepth();
         m_deps.book->startDeferredLoad();
         scheduleRebuild(true);
     }
@@ -218,6 +217,7 @@ void JosekiTreeWindowController::onDockVisibilityChanged(bool visible)
 {
     m_dockShown = visible;
     if (visible) {
+        if (m_window) (void)m_window->syncAutoDepth();
         m_deps.book->startDeferredLoad();
         scheduleRebuild(true);
     } else {
@@ -327,11 +327,6 @@ void JosekiTreeWindowController::onNavigateToPlyRequested(int ply)
 void JosekiTreeWindowController::onBuildingChanged(bool building)
 {
     if (m_window) m_window->setBuilding(building);
-}
-
-void JosekiTreeWindowController::onMaxDepthAdjustmentRequested(int maxDepth, bool temporaryOverride)
-{
-    if (m_window) m_window->setMaxDepth(maxDepth, temporaryOverride);
 }
 
 void JosekiTreeWindowController::onClearCollapsedStateRequested()

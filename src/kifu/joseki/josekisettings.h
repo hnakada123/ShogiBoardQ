@@ -132,8 +132,11 @@ inline constexpr SettingKey<bool> boardArrowsVisible{"JosekiWindow/boardArrowsVi
 /// 定跡ツリーのルートモード（0=現在局面に追従、1=開始局面から。デフォルト: 0）
 inline constexpr BoundedSettingKey<int> josekiTreeRootMode{"JosekiTree/rootMode", 0, 0, 1};
 
-/// 定跡ツリーの前方展開深さ（手数。デフォルト: 6、範囲 1〜20）
-inline constexpr BoundedSettingKey<int> josekiTreeMaxDepth{"JosekiTree/maxDepth", 6, 1, 20};
+/// 定跡ツリーの前方展開深さを表示領域の横幅に合わせて自動調整するか（デフォルト: true）
+inline constexpr SettingKey<bool> josekiTreeAutoDepth{"JosekiTree/autoDepth", true};
+
+/// 定跡ツリーの前方展開深さ（手数。デフォルト: 8、範囲 1〜30。手動指定時に使用）
+inline constexpr BoundedSettingKey<int> josekiTreeMaxDepth{"JosekiTree/maxDepth", 8, 1, 30};
 
 /// 定跡ツリーの1局面あたり最大分岐数（デフォルト: 4、範囲 1〜20）
 inline constexpr BoundedSettingKey<int> josekiTreeMovesPerPosition{"JosekiTree/movesPerPosition", 4, 1, 20};

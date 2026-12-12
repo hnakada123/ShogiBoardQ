@@ -15,7 +15,10 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QResizeEvent>
 #include <QScopedValueRollback>
+#include <QShowEvent>
+#include <QStyle>
 
 #include <climits>
 
@@ -331,16 +334,23 @@ void JosekiTreeView::addDepthHeaderLabel(int depth)
 
 void JosekiTreeView::updateSceneRect()
 {
-    int maxDepth = 0;
+    qreal maxRight = 360.0;
     for (const JosekiTreeNodeItem *item : std::as_const(m_items)) {
-        if (const JosekiTree::Node *n = m_snapshot.nodeAt(item->nodeId())) maxDepth = qMax(maxDepth, n->depth);
+        if (!item) continue;
+        const QRectF bounds = item->mapRectToScene(item->boundingRect() | item->childrenBoundingRect());
+        maxRight = qMax(maxRight, bounds.right() + 16.0);
     }
     for (const JosekiTreeNodeItem *chip : std::as_const(m_omittedChips)) {
-        if (const JosekiTree::Node *p = m_snapshot.nodeAt(chip->parentNodeId())) maxDepth = qMax(maxDepth, p->depth + 1);
+        if (!chip) continue;
+        const QRectF bounds = chip->mapRectToScene(chip->boundingRect() | chip->childrenBoundingRect());
+        maxRight = qMax(maxRight, bounds.right() + 16.0);
     }
-    const qreal width = m_rootCenterX + m_columnSpacing * static_cast<qreal>(qMax(4, maxDepth + 1)) + 80.0;
+    for (const QGraphicsSimpleTextItem *label : std::as_const(m_depthLabels)) {
+        if (label) maxRight = qMax(maxRight, label->sceneBoundingRect().right() + 16.0);
+    }
+
     const qreal height = m_baseY + rowStepY() * static_cast<qreal>(qMax(1, m_layout.laneCount())) + 16.0;
-    updateSceneRectAndHeader(width, height, m_headerHeight);
+    updateSceneRectAndHeader(maxRight, height, m_headerHeight);
 }
 
 qreal JosekiTreeView::columnX(int depth) const { return m_rootCenterX + static_cast<qreal>(depth) * m_columnSpacing; }
@@ -395,6 +405,7 @@ void JosekiTreeView::scrollToFocusItem()
 void JosekiTreeView::rebuildForFontChange()
 {
     rebuild();
+    notifyFittingMaxDepthIfChanged();
 }
 
 void JosekiTreeView::updateTranspositionHover(int hoveredNodeId)
@@ -479,6 +490,7 @@ void JosekiTreeView::setSubLabelMode(SubLabelMode mode)
     m_subLabelMode = mode;
     JosekiSettings::josekiTreeSubLabelMode.set(static_cast<int>(mode));
     rebuild();
+    notifyFittingMaxDepthIfChanged();
 }
 
 void JosekiTreeView::setCompactLayout(bool compact)
@@ -505,11 +517,66 @@ void JosekiTreeView::setEvalAccentEnabled(bool enabled)
     rebuild();
 }
 
+void JosekiTreeView::setAutoDepthEnabled(bool enabled)
+{
+    m_autoDepthEnabled = enabled;
+}
+
+int JosekiTreeView::fittingMaxDepth() const
+{
+    const int contentW = contentsRect().width();
+    if (!isVisible() && contentW < 200) return JosekiTree::Options::kDefaultMaxDepth;
+
+    // 垂直スクロールバーの有無で表示深さが振動しないよう、スクロールバー幅を差し引いた安定幅で算出する
+    const int scrollBarW = style() ? style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this) : 16;
+    const qreal usableW = qMax<qreal>(0.0, static_cast<qreal>(contentW - scrollBarW));
+    const qreal scale = static_cast<qreal>(qMax(1, m_zoomPercent)) / 100.0;
+    const qreal availSceneW = usableW / scale;
+
+    const qreal rootW = JosekiTreeNodeItem::estimatedWidth(QStringLiteral("▲７六歩(77)"), QString(), true, false);
+    const qreal rootCenterX = qMax<qreal>(kBaseX + kShiftX, rootW / 2.0 + 18.0);
+
+    QString subSample;
+    switch (m_subLabelMode) {
+    case SubLabelMode::None:
+        break;
+    case SubLabelMode::RatioAndValue:
+        subSample = QStringLiteral("100.0% +120");
+        break;
+    case SubLabelMode::ValueAndDepth:
+        subSample = QStringLiteral("+120 (d24)");
+        break;
+    case SubLabelMode::Frequency:
+        subSample = QStringLiteral("9,999 (100.0%)");
+        break;
+    }
+
+    // 成駒表記やバッジが含まれても横幅内に収まる代表的な1列間隔を見積もる
+    const qreal estSpacing = qMax<qreal>(
+        116.0,
+        JosekiTreeNodeItem::requiredColumnSpacing(QStringLiteral("▲２二角成(88)"), subSample, true, false));
+    const qreal rightHalfAndBadge = estSpacing * 0.5 + 14.0;
+    const qreal remaining = availSceneW - rootCenterX - rightHalfAndBadge;
+    const int rawDepth = (remaining > 0.0) ? static_cast<int>(remaining / estSpacing) : 0;
+
+    return qBound(JosekiTree::Options::kMinAutoFitDepth, rawDepth, JosekiTree::Options::kMaxDepth);
+}
+
+void JosekiTreeView::notifyFittingMaxDepthIfChanged()
+{
+    if (!isVisible() && contentsRect().width() < 200) return;
+    const int depth = fittingMaxDepth();
+    if (depth == m_lastNotifiedFittingDepth) return;
+    m_lastNotifiedFittingDepth = depth;
+    emit fittingMaxDepthChanged(depth);
+}
+
 void JosekiTreeView::setZoomPercent(int percent)
 {
     if (!setZoomClamped(percent)) return;
     JosekiSettings::josekiTreeZoomPercent.set(m_zoomPercent);
     scrollToFocusItem();
+    notifyFittingMaxDepthIfChanged();
 }
 
 bool JosekiTreeView::isCollapsed(int nodeId) const { return m_layout.isCollapsed(rowOf(nodeId)); }
@@ -589,6 +656,18 @@ const JosekiTreeNodeItem *JosekiTreeView::keyTarget(int key) const
     }
     default: return nullptr;
     }
+}
+
+void JosekiTreeView::showEvent(QShowEvent *event)
+{
+    ShogiTreeGraphicsView::showEvent(event);
+    notifyFittingMaxDepthIfChanged();
+}
+
+void JosekiTreeView::resizeEvent(QResizeEvent *event)
+{
+    ShogiTreeGraphicsView::resizeEvent(event);
+    notifyFittingMaxDepthIfChanged();
 }
 
 void JosekiTreeView::keyPressEvent(QKeyEvent *event)
@@ -691,6 +770,10 @@ void JosekiTreeView::showContextMenu(const QPoint &viewportPos, const QPoint &gl
     QAction *expandAllAction = nullptr;
     if (!m_layout.collapsedHeads.isEmpty()) expandAllAction = menu.addAction(tr("折りたたんだ変化をすべて展開"));
 
+    QAction *autoDepthAction = menu.addAction(tr("深さを横幅に合わせる"));
+    autoDepthAction->setCheckable(true);
+    autoDepthAction->setChecked(m_autoDepthEnabled);
+
     QAction *compactAction = menu.addAction(tr("変化を詰めて表示する"));
     compactAction->setCheckable(true);
     compactAction->setChecked(m_compactLayout);
@@ -710,7 +793,10 @@ void JosekiTreeView::showContextMenu(const QPoint &viewportPos, const QPoint &gl
     if (!chosen) return;
     if (chosen == collapseAction) setCollapsed(nodeId, !isCollapsed(nodeId));
     else if (chosen == expandAllAction) expandAllCollapsed();
-    else if (chosen == compactAction) setCompactLayout(compactAction->isChecked());
+    else if (chosen == autoDepthAction) {
+        setAutoDepthEnabled(autoDepthAction->isChecked());
+        emit autoDepthToggled(m_autoDepthEnabled);
+    } else if (chosen == compactAction) setCompactLayout(compactAction->isChecked());
     else if (chosen == edgeWeightAction) setEdgeWeightEnabled(edgeWeightAction->isChecked());
     else if (chosen == evalAccentAction) setEvalAccentEnabled(evalAccentAction->isChecked());
     else (void)handleZoomMenuAction(chosen, zoomActions);
