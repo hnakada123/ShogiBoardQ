@@ -16,7 +16,7 @@
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
 #   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
-#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜61手詰、各1,000題）
+#   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜69手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 set -euo pipefail
 
@@ -98,7 +98,7 @@ if [ -f "$builddir/Shidare/eval/shidare.nnue" ]; then
 fi
 install -Dm644 "$srcdir/Shidare/README.md" "$libdir/Shidare/README.md"
 
-# タグが追跡している問題集をすべて入れる（各手数1ファイル。33〜61手詰は 2026.12.01 より後のタグから）
+# タグが追跡している問題集をすべて入れる（各手数1ファイル。33〜69手詰は 2026.12.01 より後のタグから）
 install -Dm644 -t "$pkgdir/usr/share/$pkgname/tsumeshogi" \
   "$srcdir"/data/tsumeshogi/tsume_*ply_1000_*.txt \
   "$srcdir/data/tsumeshogi/README.md"

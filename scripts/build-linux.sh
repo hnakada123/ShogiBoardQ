@@ -239,7 +239,7 @@ fi
 [[ -x "$SHIDARE_EXE" ]] || die "Shidare が見つかりません: $SHIDARE_EXE"
 [[ -f "$SHIDARE_BOOK" ]] || die "Shidare の定跡が見つかりません: $SHIDARE_BOOK"
 TSUME_FILES=()
-for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35 37 39 41 43 45 47 49 51 53 55 57 59 61; do
+for plies in 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33 35 37 39 41 43 45 47 49 51 53 55 57 59 61 63 65 67 69; do
     collections=(data/tsumeshogi/tsume_"${plies}"ply_*.txt)
     [[ -f "${collections[0]}" ]] || die "${plies}手詰の問題集が見つかりません。"
     # 旧版などが残っていると ZIP に混ざるため、各手数1ファイルに限る。

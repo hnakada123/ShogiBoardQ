@@ -381,7 +381,7 @@ private slots:
         QTest::addColumn<int>("plies");
         QTest::addColumn<QString>("version");
         // リポジトリに収録している20261001版（3〜13手詰）・20261127版（15〜31手詰）・20261203版（33〜41手詰）・
-        // 20261204版（43〜51手詰）・20261206版（53〜61手詰）を
+        // 20261204版（43〜51手詰）・20261206版（53〜61手詰）・20261209版（63〜69手詰）を
         // 同梱の監査記録で認める。
         // 20260926版の監査記録もアプリに同梱するが、問題集ファイルは追跡対象外のためここでは読まない。
         const QString versionShort = QStringLiteral("20261001");
@@ -399,6 +399,9 @@ private slots:
         const QString version53 = QStringLiteral("20261206");
         for (int plies : {53, 55, 57, 59, 61})
             QTest::newRow(qPrintable(QStringLiteral("%1/%2").arg(version53).arg(plies))) << plies << version53;
+        const QString version63 = QStringLiteral("20261209");
+        for (int plies : {63, 65, 67, 69})
+            QTest::newRow(qPrintable(QStringLiteral("%1/%2").arg(version63).arg(plies))) << plies << version63;
     }
     void verifiedCollections()
     {
