@@ -17,6 +17,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QStyle>
 #include <QToolButton>
 #include <QWindow>
@@ -147,6 +148,10 @@ private:
         m_floatButton->setFocusPolicy(Qt::NoFocus);
         m_floatButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarNormalButton, nullptr, m_floatButton));
         m_floatButton->setIconSize(QSize(14, 14));
+        // 固定時にボタンを非表示にしても幅を保持し、「ドックを固定」チェックボックスが左右に揺れないようにする
+        QSizePolicy floatButtonPolicy = m_floatButton->sizePolicy();
+        floatButtonPolicy.setRetainSizeWhenHidden(true);
+        m_floatButton->setSizePolicy(floatButtonPolicy);
         connect(m_floatButton, &QAbstractButton::clicked, this, &DockWidget::redockToMainWindow);
         layout->addWidget(m_floatButton);
 

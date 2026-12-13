@@ -114,6 +114,7 @@ private slots:
     void setDocksLocked_floatingDock_movesWithoutRedocking();
     void setDocksLocked_mainWindow_rejectsInternalDockDrag();
     void perDockLock_syncsWithGlobalActionAndPersists();
+    void floatingDock_lockToggle_keepsCheckBoxPosition();
 
     // レイアウト保存・復元テスト
     void restoreLayout_existingName_succeeds();
@@ -614,6 +615,80 @@ void TestDockLayout::perDockLock_syncsWithGlobalActionAndPersists()
     auto* restoredCheck1 = restored.dock1->titleBarWidget()->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
     QVERIFY(restoredCheck1 != nullptr);
     QVERIFY(restoredCheck1->isChecked());
+}
+
+/// 浮動ドックの「ドックを固定」チェックをON/OFFしても、復帰ボタンの表示切替でチェックボックスの位置が左右に揺れない
+void TestDockLayout::floatingDock_lockToggle_keepsCheckBoxPosition()
+{
+    TestSetup setup;
+    setup.mainWindow.resize(800, 600);
+    setup.mainWindow.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&setup.mainWindow));
+
+    // 未固定の浮動ドックを表示し、初期のチェックボックス・閉じるボタン位置を記録
+    setup.dock1->setFloating(true);
+    setup.dock1->setGeometry(860, 100, 320, 200);
+    setup.dock1->show();
+    QCoreApplication::processEvents();
+
+    QWidget* titleBar1 = setup.dock1->titleBarWidget();
+    QVERIFY(titleBar1 != nullptr);
+    auto* check1 = titleBar1->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+    auto* floatBtn1 = titleBar1->findChild<QToolButton*>(QStringLiteral("dockFloatButton"));
+    auto* closeBtn1 = titleBar1->findChild<QToolButton*>(QStringLiteral("dockCloseButton"));
+    QVERIFY(check1 && floatBtn1 && closeBtn1);
+    QVERIFY(!check1->isChecked());
+    QVERIFY(floatBtn1->isVisible());
+
+    const QRect initialCheckGeom = check1->geometry();
+    const QRect initialCloseGeom = closeBtn1->geometry();
+    QVERIFY(!initialCheckGeom.isEmpty());
+
+    // チェックを ON にすると復帰ボタンは非表示になるが、チェックボックスの位置は変わらない
+    check1->click();
+    QCoreApplication::processEvents();
+    QVERIFY(check1->isChecked());
+    QVERIFY(!floatBtn1->isVisible());
+    QCOMPARE(check1->geometry(), initialCheckGeom);
+    QCOMPARE(closeBtn1->geometry(), initialCloseGeom);
+
+    // チェックを OFF に戻しても位置は変わらない
+    check1->click();
+    QCoreApplication::processEvents();
+    QVERIFY(!check1->isChecked());
+    QVERIFY(floatBtn1->isVisible());
+    QCOMPARE(check1->geometry(), initialCheckGeom);
+    QCOMPARE(closeBtn1->geometry(), initialCloseGeom);
+
+    // 最初から固定された状態の浮動ドックでも、解除→再固定でチェックボックスの位置が変わらない
+    setup.manager->setDockLocked(setup.dock2, true);
+    setup.dock2->setFloating(true);
+    setup.dock2->setGeometry(860, 340, 320, 200);
+    setup.dock2->show();
+    QCoreApplication::processEvents();
+
+    QWidget* titleBar2 = setup.dock2->titleBarWidget();
+    QVERIFY(titleBar2 != nullptr);
+    auto* check2 = titleBar2->findChild<QCheckBox*>(QStringLiteral("dockLockCheckBox"));
+    auto* floatBtn2 = titleBar2->findChild<QToolButton*>(QStringLiteral("dockFloatButton"));
+    QVERIFY(check2 && floatBtn2);
+    QVERIFY(check2->isChecked());
+    QVERIFY(!floatBtn2->isVisible());
+
+    const QRect lockedInitialGeom = check2->geometry();
+    QVERIFY(!lockedInitialGeom.isEmpty());
+
+    check2->click();
+    QCoreApplication::processEvents();
+    QVERIFY(!check2->isChecked());
+    QVERIFY(floatBtn2->isVisible());
+    QCOMPARE(check2->geometry(), lockedInitialGeom);
+
+    check2->click();
+    QCoreApplication::processEvents();
+    QVERIFY(check2->isChecked());
+    QVERIFY(!floatBtn2->isVisible());
+    QCOMPARE(check2->geometry(), lockedInitialGeom);
 }
 
 // --- レイアウト保存・復元テスト ---
