@@ -475,7 +475,13 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 [[ -f "$APP_BUNDLE/Contents/PlugIns/tls/libqsecuretransportbackend.dylib" ]] \
     || die "TLS プラグイン（SecureTransport バックエンド）が配布物にありません。"
 if [[ "$OPT_SKIP_QT_LICENSES" = true ]]; then
-    warn "Qt ライセンス文書の追加をスキップしました（Contents/MacOS/licenses の簡易文書のみ）。"
+    # Contents/MacOS/ に非コードのサブディレクトリがあると codesign が失敗するため、
+    # 簡易文書を Contents/Resources/licenses へ移す。
+    if [[ -d "$APP_BUNDLE/Contents/MacOS/licenses" ]]; then
+        rm -rf "$APP_BUNDLE/Contents/Resources/licenses"
+        mv "$APP_BUNDLE/Contents/MacOS/licenses" "$APP_BUNDLE/Contents/Resources/licenses"
+    fi
+    warn "Qt ライセンス文書の追加をスキップしました（Contents/Resources/licenses の簡易文書のみ）。"
 else
     info "Qt ライセンスと対応ソース情報を同梱中..."
     # Qt の文書は同梱するモジュールの分だけ入れる。

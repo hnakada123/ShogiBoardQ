@@ -26,7 +26,9 @@ namespace {
 
 using P2p::CborValue;
 
+#ifdef Q_OS_WIN
 constexpr QFileDevice::Permissions kOwnerFile = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+#endif
 constexpr int kChecksumBytes = 4;
 /// 履歴の情報のファイルの上限
 constexpr qint64 kMaxInfoBytes = 4096;
