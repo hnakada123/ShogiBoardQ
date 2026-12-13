@@ -1,0 +1,268 @@
+{
+  "schema_version": 2,
+  "certification_level": "strict_min_length",
+  "generated_at": "2026-12-13T14:36:05+00:00",
+  "engine": "KomoringHeights (MinLength, go mate infinite natural completion)",
+  "engine_version": "1.1.0",
+  "engine_threads": 1,
+  "allow_final_move_alternatives": false,
+  "require_no_surplus": true,
+  "method": "all_single_piece_removals_to_defender_hand",
+  "generation_method": "shogiboardq-cli grow-tsume (retrograde construction, board mutations, De Bruijn exon splicing) seeded with the 43–61 ply collections and extra/, plus positions cut from longer certified solutions.",
+  "diversity_filter_enabled": true,
+  "lineage_limit": 200,
+  "lineage_tail_plies": 8,
+  "total_positions": 4000,
+  "files": [
+    {
+      "file": "tsume_63ply_1000_20261209.txt",
+      "sha256": "8345929e293d278ace0edc8ab10eb2ca2776274070e5121f3038e597a366cef3",
+      "target_plies": 63,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 37,
+        "largest_lineage": 112,
+        "hhi": 0.0672
+      },
+      "independent_uniqueness": {
+        "attacker_positions": 40649,
+        "checking_moves": 133629,
+        "dfpn_queries": 192530,
+        "terminal_lines": 3188,
+        "equal_resistance_branch_points": 2184,
+        "unique": 1000,
+        "stored_pv_on_longest_line": 1000
+      },
+      "komoring_independent_verification": {
+        "unique": 1000,
+        "queries": 157559,
+        "stored_pv_equal": 71,
+        "engine_threads": 1
+      },
+      "single_piece_removals": {
+        "total": 23220,
+        "outcomes": {
+          "invalid_checked_king": 177,
+          "nomate": 14549,
+          "shorter": 8407,
+          "too_long": 87
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 466,
+        "exon_splice": 54,
+        "from_longer_solutions": 171,
+        "retrograde_construction": 309
+      },
+      "exact_rows_also_in_extra": 8
+    },
+    {
+      "file": "tsume_65ply_1000_20261209.txt",
+      "sha256": "87567725ff73cac418a68ceea0dd7818cfdc8290dc4caa2a5b58628eeeb6d674",
+      "target_plies": 65,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 50,
+        "largest_lineage": 96,
+        "hhi": 0.0448
+      },
+      "independent_uniqueness": {
+        "attacker_positions": 45998,
+        "checking_moves": 155244,
+        "dfpn_queries": 204065,
+        "terminal_lines": 4037,
+        "equal_resistance_branch_points": 3037,
+        "unique": 1000,
+        "stored_pv_on_longest_line": 1000
+      },
+      "komoring_independent_verification": {
+        "unique": 1000,
+        "queries": 165200,
+        "stored_pv_equal": 239,
+        "rechecked_after_query_limit": 1,
+        "engine_threads": 1
+      },
+      "single_piece_removals": {
+        "total": 23895,
+        "outcomes": {
+          "invalid_checked_king": 145,
+          "multiple": 9,
+          "nomate": 15046,
+          "shorter": 8591,
+          "too_long": 104
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 659,
+        "exon_splice": 12,
+        "from_longer_solutions": 186,
+        "retrograde_construction": 143
+      },
+      "exact_rows_also_in_extra": 0
+    },
+    {
+      "file": "tsume_67ply_1000_20261209.txt",
+      "sha256": "7dc0def6ecdd7a0e6a2a0c1960363c4a9c570a56865b8d5952a3e463bfcc7380",
+      "target_plies": 67,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 52,
+        "largest_lineage": 70,
+        "hhi": 0.037
+      },
+      "independent_uniqueness": {
+        "attacker_positions": 45109,
+        "checking_moves": 147915,
+        "dfpn_queries": 208530,
+        "terminal_lines": 3681,
+        "equal_resistance_branch_points": 2681,
+        "unique": 1000,
+        "stored_pv_on_longest_line": 1000
+      },
+      "komoring_independent_verification": {
+        "unique": 1000,
+        "queries": 167562,
+        "stored_pv_equal": 464,
+        "rechecked_after_query_limit": 5,
+        "engine_threads": 1
+      },
+      "single_piece_removals": {
+        "total": 24489,
+        "outcomes": {
+          "invalid_checked_king": 362,
+          "multiple": 10,
+          "nomate": 15143,
+          "shorter": 8816,
+          "too_long": 158
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 502,
+        "exon_splice": 52,
+        "from_longer_solutions": 238,
+        "retrograde_construction": 208
+      },
+      "exact_rows_also_in_extra": 0
+    },
+    {
+      "file": "tsume_69ply_1000_20261209.txt",
+      "sha256": "0aa0f89f257c89815620cee7ce73c410be79eef40fce36872c6f1cba0f2df53f",
+      "target_plies": 69,
+      "positions": 1000,
+      "unique_positions": 1000,
+      "legal_mate_lines": 1000,
+      "shortest_mate_exact_target": 1000,
+      "positions_with_removable_piece": 0,
+      "inconclusive_positions": 0,
+      "saved_lines_with_surplus": 0,
+      "diversity": {
+        "positions": 1000,
+        "distinct_usi_lines": 1000,
+        "largest_identical_usi_group": 1,
+        "accepted_by_diversity_filter": 1000,
+        "lineages": 45,
+        "largest_lineage": 110,
+        "hhi": 0.0418
+      },
+      "independent_uniqueness": {
+        "attacker_positions": 47592,
+        "checking_moves": 157180,
+        "dfpn_queries": 216362,
+        "terminal_lines": 3854,
+        "equal_resistance_branch_points": 2854,
+        "unique": 1000,
+        "stored_pv_on_longest_line": 1000
+      },
+      "komoring_independent_verification": {
+        "unique": 1000,
+        "queries": 174253,
+        "stored_pv_equal": 656,
+        "rechecked_after_query_limit": 1,
+        "unique_with_60s_query_limit": 1,
+        "engine_threads": 1
+      },
+      "single_piece_removals": {
+        "total": 25006,
+        "outcomes": {
+          "invalid_checked_king": 643,
+          "multiple": 11,
+          "nomate": 15357,
+          "shorter": 8908,
+          "too_long": 87
+        }
+      },
+      "collection_sources": {
+        "board_mutation": 586,
+        "exon_splice": 44,
+        "from_longer_solutions": 183,
+        "retrograde_construction": 187
+      },
+      "exact_rows_also_in_extra": 0
+    }
+  ],
+  "independent_verification": {
+    "solver": "TsumeProofNumberSearch (df-pn) and KomoringHeights 1.1.0 (Threads=1, shogiboardq-cli verify-tsume)",
+    "uniqueness": "Enumerate legal checking moves, test legal replies without a ply limit, and follow all equally longest defenses. Require one winning attack at every main-line attack, including the final move, and an empty attacker hand at each such mate. Verify the stored line is among the longest lines.",
+    "checking_moves": "Includes the correct check and unsuccessful checking moves at every audited main-line attacker position.",
+    "komoring_verification": "shogiboardq-cli verify-tsume with KomoringHeights 1.1.0 (Threads=1), allow_final_move_alternatives=false, require_no_surplus=true, 120 s budget per problem and at most 1 s per mate query. Seven problems first returned unknown because one query reached the 1 s limit while generation was running. After generation stopped, six of them returned unique with the same settings and one returned unique with the same verifier (TsumeVerificationRunner) and a 60 s limit per query. Every problem returned unique at the target length.",
+    "piece_removals": "Move each non-king board piece or one attacker hand piece of each present kind to the defender hand. Exclude pre-checked king positions and provably different lengths. If the modified position has the target length, recheck uniqueness and surplus. A bounded disproof (too_long) suffices to exclude the target length. Removals left undecided within 30 s were resolved by an unlimited-length recheck.",
+    "removals_resolved_by_unlimited_recheck": 8,
+    "starting_position_checks": "Single defending king, full remaining piece inventory in board and hands, no double pawns or dead-end pieces.",
+    "existing_main_collections_checked_for_duplicate_positions": "3–61 plies, 30000 rows",
+    "position_overlap_with_existing_main_collections": 0,
+    "totals": {
+      "attacker_positions": 179348,
+      "checking_moves": 593968,
+      "dfpn_queries": 821487,
+      "terminal_lines": 14760,
+      "equal_resistance_branch_points": 10756,
+      "unique": 4000,
+      "stored_pv_on_longest_line": 4000
+    },
+    "komoring_totals": {
+      "unique": 4000,
+      "queries": 664574,
+      "stored_pv_equal": 1430,
+      "rechecked_after_query_limit": 7,
+      "unique_with_60s_query_limit": 1
+    },
+    "single_piece_removals_checked": 96610,
+    "application_reader": "TsumeCollection::parse loaded all four files without invalid or unread lines. TsumeCollection::validMateLine replayed all 4,000 stored solutions. TsumeCollection::positionId found no position shared with the 3–61 ply collections."
+  },
+  "collection_sources": {
+    "board_mutation": 2213,
+    "exon_splice": 162,
+    "from_longer_solutions": 778,
+    "retrograde_construction": 847
+  }
+}
