@@ -46,7 +46,7 @@ public:
     const TsumeMateCache& strictCache() const { return m_strictCache; }
 
     /// 免疫エピトープを追加・照合・学習する
-    void addImmuneEpitope(const QString& token);
+    bool addImmuneEpitope(const QString& token);
     bool matchesImmuneLine(const QString& sfen, const QStringList& pv, bool allowFinalMoveAlternatives);
     QString learnImmuneFromLine(const QString& sfen, const QStringList& path,
                                 const QString& mainMove, const QString& cookMove);

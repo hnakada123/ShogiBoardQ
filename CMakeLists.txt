@@ -685,6 +685,8 @@ set(SRC_TSUME_GEN
     src/tsume/gen/tsumelineio.h
     src/tsume/gen/tsumelinemetrics.cpp
     src/tsume/gen/tsumelinemetrics.h
+    src/tsume/gen/tsumemutationpatterns.cpp
+    src/tsume/gen/tsumemutationpatterns.h
     src/tsume/gen/tsumepositionedits.cpp
     src/tsume/gen/tsumepositionedits.h
     src/tsume/gen/tsumeretrogradebeam.cpp

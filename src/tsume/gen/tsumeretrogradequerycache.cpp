@@ -51,9 +51,9 @@ void TsumeRetrogradeQueryCache::recordOracleAnswer(const QString& sfen, const Ma
     m_fastCache.put(key, answer);
 }
 
-void TsumeRetrogradeQueryCache::addImmuneEpitope(const QString& token)
+bool TsumeRetrogradeQueryCache::addImmuneEpitope(const QString& token)
 {
-    m_immuneLib.addSerialized(token);
+    return m_immuneLib.addSerialized(token);
 }
 
 bool TsumeRetrogradeQueryCache::matchesImmuneLine(const QString& sfen, const QStringList& pv,

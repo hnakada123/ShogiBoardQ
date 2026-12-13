@@ -272,6 +272,8 @@ private:
         obj[QStringLiteral("rejected")] = p.certifiedRejected;
         obj[QStringLiteral("inconclusive")] = p.certifiedInconclusive;
         obj[QStringLiteral("repair_succeeded")] = p.repairSucceeded;
+        obj[QStringLiteral("learned_mutations")] = p.learnedMutations;
+        obj[QStringLiteral("frequent_repairs")] = p.frequentRepairs;
         obj[QStringLiteral("engine_restarts")] = p.engineRestarts;
         obj[QStringLiteral("immune_skipped")] = p.immuneSkipped;
         obj[QStringLiteral("immune_epitopes")] = p.immuneEpitopes;

@@ -8,12 +8,16 @@
 - 段: 題数が目標に届かなくても、最低題数か時間の予算で次の段を始める。下の段の補充は少数のワーカーで続ける。
 - 行き止まり: 採択のないラウンドが続いた段では、10〜20手短い段の問題から直接伸ばす役割を増やす。
 """
+from __future__ import annotations
+
 from collections import Counter, deque
 from dataclasses import dataclass
 import math
+import operator
 import time
 
 from tsume_diversity import DiversityIndex, board_from_sfen, canonical, square
+from tsume_role_schedule import LONG_PLIES, RoleSchedule
 from tsume_surplus import remaining_hand
 
 # 直接伸ばす役割の種にする段（目標より何手短いか）と、1手あたりのラウンドの長さ。
@@ -27,6 +31,24 @@ FOCUS_MIN_SEEDS = 8
 # 系統の鍵に使う手数（最終手を除く末尾の手）。同梱と extra の問題集で数えて決めた:
 # 末尾20手では59手詰の50題（末尾10手は全部同じ）が4つに分かれ、末尾8手なら1つにまとまる。
 LINEAGE_TAIL = 8
+
+
+def spread_long(problems, window=10):
+    """tsume_diversity.spread と同じ出題順。直近の各題との距離を1度だけ計算する。"""
+    remaining = [(p, p.geometry, deque(maxlen=window)) for p in sorted(problems, key=lambda p: p.line)]
+    result = []
+    best = 0
+    while remaining:
+        chosen, recent, _ = remaining.pop(best)
+        result.append(chosen)
+        farthest = -1
+        for i, (_, geometry, distances) in enumerate(remaining):
+            distances.append(sum(map(operator.ne, geometry, recent)))
+            distance = min(distances)
+            # 同点では元の行の辞書順を維持する。
+            if distance > farthest:
+                best, farthest = i, distance
+    return result
 
 
 def king_squares(problem):
@@ -169,6 +191,8 @@ class PlanOptions:
     prefer_sparse: bool = False     # 疎・高効率育成モード（高駒効率の種・ドナーを優先する）
     splice_workers: int = 0         # 内蔵 df-pn による splice-tsume 専用ワーカー枠数（0: 無効）
     portfolio_economics: bool = True  # リアルオプション価値・空間分散による親種優先配分
+    long_splice_workers: int | None = None
+    adaptive_roles: bool = True
 
     @property
     def lineage_limit(self):
@@ -199,6 +223,8 @@ class GenerationPlan:
         self._diversity = {n: DiversityIndex() for n in options.plies}
         self._used_parent_cores = {n: set() for n in options.plies}
         self._seed_usage = {n: Counter() for n in options.plies}
+        self._splice_usage = {n: Counter() for n in options.plies}
+        self._schedules = {n: RoleSchedule() for n in options.plies if n >= LONG_PLIES}
         self._direct_usage = {n: Counter() for n in options.plies}
         self._lineage_turns = {n: Counter() for n in options.plies}
         self._round_counter = Counter()
@@ -286,6 +312,8 @@ class GenerationPlan:
              if max(5, target_plies - 20) <= n <= target_plies - 2 and self.pool(n)),
             reverse=True,
         )
+        if target_plies >= LONG_PLIES:
+            return self._mixed_suffixes(target_plies, shorter, limit)
         seen_sfens = set()
         candidates = []
         for n in shorter:
@@ -308,6 +336,37 @@ class GenerationPlan:
         else:
             candidates.sort(key=lambda p: (-len(p.pv), -round(self._efficiency(p), 2), self.rng.random()))
         return tuple(balanced_order(candidates, (self.lineage, self._start_king), self.rng)[:limit])
+
+    def _mixed_suffixes(self, target, tiers, limit):
+        """4〜8手の前置きを優先。長い4段に8割、残りに2割を回し、不足分は融通する。"""
+        usage = self._splice_usage[target]
+        used = self._used_parent_cores[target]
+        groups = {True: [], False: []}
+        for tier in tiers:
+            pool = [p for p in self.pool(tier) if not self._capped(target, p)]
+            if not pool:
+                continue
+            self.rng.shuffle(pool)
+            # 2手追加で既出になる親も、中割りには使えるので末尾へ回す。
+            pool.sort(key=lambda p: (tier == target - 2 and self.options.diversity and self._self_core(p) in used,
+                                     usage[p.sfen]))
+            groups[tier >= target - 8].append(deque(pool))
+        near = groups[True]
+        if near and len(near[0][0].pv) == target - 2:
+            near.append(near.pop(0))
+        result, seen = [], set()
+        while len(result) < limit and any(groups.values()):
+            prefer_near = len(result) % 5 != 4
+            queues = groups[prefer_near] or groups[not prefer_near]
+            queue = queues.pop(0)
+            p = queue.popleft()
+            if queue:
+                queues.append(queue)
+            if p.sfen not in seen:
+                result.append(p)
+                seen.add(p.sfen)
+                usage[p.sfen] += 1
+        return tuple(result)
 
     # ---- 段 ----
 
@@ -347,16 +406,48 @@ class GenerationPlan:
         # 種のない段（すべての系統が上限に達した段など）は補充しない
         frontier, lower = pending[-1], [tier for tier in pending[:-1] if self._workable(tier)]
         if lower:
+            if frontier >= LONG_PLIES and not self._workable(frontier) and not self._direct_sources(frontier):
+                return lower[-1]
             busy = Counter(tier for tier, _ in active)
             if sum(busy[tier] for tier in lower) < self.options.refill_workers:
                 # 手の空いている段、採択の続いている段、長い段の順
                 return min(lower, key=lambda tier: (busy[tier], self.empty_rounds[tier], -tier))
         return frontier
 
-    def note_round(self, plies, accepted_in_round):
-        """最後まで動いたラウンドの結果。採択のないラウンドを数える（採択があれば register が 0 に戻す）。"""
-        if accepted_in_round == 0:
+    def note_round(self, plies, accepted_in_round, role=None, seconds=0, completed=True):
+        """中断した枠も採択効率には算入する。行き止まり判定には完走した枠だけを使う。"""
+        if completed and accepted_in_round == 0:
             self.empty_rounds[plies] += 1
+        if plies in self._schedules and role:
+            self._schedules[plies].finish(role, accepted_in_round, seconds)
+
+    def schedule_state(self):
+        """採択済み集合は従来どおり collected から復元。配った種と成績だけを別に保存する。"""
+        return {str(n): {"usage": dict(self._seed_usage[n]), "splice_usage": dict(self._splice_usage[n]),
+                         "direct_usage": dict(self._direct_usage[n]), "schedule": schedule.state()}
+                for n, schedule in self._schedules.items()}
+
+    def restore_schedule(self, data):
+        if not isinstance(data, dict):
+            return
+        for n, schedule in self._schedules.items():
+            saved = data.get(str(n))
+            if not isinstance(saved, dict):
+                continue
+            schedule.restore(saved.get("schedule"))
+            for key, table in (("usage", self._seed_usage), ("splice_usage", self._splice_usage),
+                               ("direct_usage", self._direct_usage)):
+                entries = saved.get(key)
+                if not isinstance(entries, dict):
+                    continue
+                for sfen, count in entries.items():
+                    if not isinstance(count, int) or count < 0:
+                        continue
+                    if key == "direct_usage":
+                        if str(sfen).isdigit() and len(str(sfen)) <= 3:
+                            table[n][int(sfen)] = count
+                    elif isinstance(sfen, str):
+                        table[n][sfen] = count
 
     def stall_level(self, plies):
         rounds = self.options.stall_rounds
@@ -379,6 +470,7 @@ class GenerationPlan:
             "largest_lineage": max(counts.values(), default=0),
             "empty_rounds": self.empty_rounds[plies],
             "open_seconds": round(self.open_seconds(plies), 1),
+            **({"roles": self._schedules[plies].summary()} if plies in self._schedules else {}),
         }
 
     # ---- 役割と種 ----
@@ -386,6 +478,8 @@ class GenerationPlan:
     def assignment(self, plies, worker_id, batch_size, active=()):
         """ラウンドの役割と種。active は動いているほかのワーカーの (段, 役割)。"""
         workers = max(1, self.options.workers)
+        if plies >= LONG_PLIES:
+            return self._long_assignment(plies, batch_size, active)
         if self.options.splice_workers > 0 and plies >= 15:
             running_splice = sum(1 for tier, role in active if tier == plies and role == "splice")
             if running_splice < self.options.splice_workers:
@@ -444,6 +538,35 @@ class GenerationPlan:
         if grand:
             return Assignment("grand", self._pick(plies, grand, batch_size))
         return self._direct(plies, batch_size) or Assignment("fresh")
+
+    def _long_assignment(self, plies, batch_size, active):
+        running = Counter(role for n, role in active if n == plies)
+        parents, same, grand = self._candidates(plies)
+        sources = {"grand": grand, "mutate": same, "retro_parent": parents}
+        available = {role for role, pool in sources.items() if pool}
+        limit = self.options.long_splice_workers
+        if limit is None:
+            limit = self.options.splice_workers
+        if limit > 0 and any(self.pool(n) for n in range(plies - 2, plies - 21, -2)):
+            available.add("splice")
+        if (not parents and not same) or self.stall_level(plies):
+            if self._direct_sources(plies):
+                available.add("direct")
+                if not parents and not same and running["direct"] < math.ceil((sum(running.values()) + 1) * 2 / 3):
+                    return self._direct(plies, batch_size)
+        schedule = self._schedules[plies]
+        while available:
+            role = schedule.choose(available, running, limit, self.options.adaptive_roles)
+            if role == "splice":
+                seeds = self.splice_seeds(plies, max(300, batch_size))
+                if seeds:
+                    return Assignment(role, seeds)
+                available.remove(role)
+            elif role in sources:
+                return Assignment(role, self._pick(plies, sources[role], batch_size, count_usage=True))
+            else:
+                break
+        return self._direct(plies, batch_size)
 
     def _candidates(self, plies):
         """2手短い段の親（まだ子を生んでいないもの）・同じ手数の採択済み・4手短い段の問題。
@@ -504,7 +627,14 @@ class GenerationPlan:
             turns = self._lineage_turns[plies]
             per_round = math.ceil(len(by_lineage) / max(1, self.options.workers))
             candidates, taken = [], 0
-            for key in sorted(by_lineage, key=lambda k: (turns[k], self.rng.random())):
+
+            def priority(key):
+                if plies >= LONG_PLIES:
+                    # 再開直後も未試行の種を含む系統を優先する。
+                    return min(usage[p.sfen] for p in by_lineage[key]), turns[key], self.rng.random()
+                return turns[key], self.rng.random()
+
+            for key in sorted(by_lineage, key=priority):
                 if taken >= per_round and len(candidates) >= min(FOCUS_MIN_SEEDS, batch_size):
                     break
                 turns[key] += 1

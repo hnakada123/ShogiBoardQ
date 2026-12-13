@@ -16,6 +16,12 @@
 namespace {
 constexpr std::size_t kMaxVisitedHashes = 400000;
 constexpr std::size_t kMaxRepairQueue = 256;
+constexpr int kLongPlies = 63;
+
+QString cookPair(const QString& a, const QString& b)
+{
+    return std::min(a, b) + QLatin1Char('|') + std::max(a, b);
+}
 /// Well-Tempered Metadynamics パラメータ（上限を 1回展開ペナルティ以下に抑え、枯渇親への固執を数学的に防ぐ）
 constexpr double kCvInitialHeight = 6.0;
 constexpr double kCvDeltaT = 24.0;
@@ -37,6 +43,8 @@ void TsumeRetrogradeBeam::reset(const Config& config)
     m_exonIndex.clear();
     m_cvBias.clear();
     m_portfolio.clear();
+    m_patterns = {};
+    m_cookCounts.clear();
 }
 
 double TsumeRetrogradeBeam::portfolioAdjustmentFor(const Node& node) const
@@ -125,6 +133,7 @@ void TsumeRetrogradeBeam::addExcludeLine(const QString& raw)
         raw, m_config.limits.addRemainingToDefenderHand, m_config.excludeSimilar, &pv);
     if (!norm.isEmpty()) {
         m_certifiedQueuedOrDone.insert(norm);
+        if (m_config.targetMoves >= kLongPlies && pv.size() == m_config.targetMoves) m_patterns.observe(norm, pv);
         if (m_config.excludeSimilar && pv.size() >= 9) removeParentOf(norm, pv);
     }
 }
@@ -268,8 +277,9 @@ void TsumeRetrogradeBeam::expandNextBatch()
 void TsumeRetrogradeBeam::expandFromRepairQueue()
 {
     // 手数の長い局面から。同じ手数なら初手の余詰を先に試す（途中の余詰の修復候補は、厳密証明まで進んでから落ちることが多い）
-    const auto score = [](const RepairItem& item) {
-        return item.plies * 10 - item.attempts * 15 - (item.cook.path.isEmpty() ? 0 : 5);
+    const auto score = [this](const RepairItem& item) {
+        const int bonus = std::clamp(cookFrequency(item.cook) - 1, 0, 3) * 4;
+        return item.plies * 10 - item.attempts * 15 - (item.cook.path.isEmpty() ? 0 : 5) + bonus;
     };
     auto bestIt = m_repairQueue.begin();
     for (auto it = m_repairQueue.begin(); it != m_repairQueue.end(); ++it) {
@@ -281,9 +291,11 @@ void TsumeRetrogradeBeam::expandFromRepairQueue()
     // 初手の余詰は2回、途中の余詰は1回だけ試す
     if (item.attempts < (item.cook.path.isEmpty() ? 2 : 1)) m_repairQueue.push_back(item);
 
-    const int repairBranch = std::min(m_config.branchFactor, 16);
+    const bool frequent = cookFrequency(item.cook) >= 2;
+    if (frequent) ++m_stats.frequentRepairs;
+    const int repairBranch = std::min(m_config.branchFactor, frequent ? 24 : 16);
     const auto repairs = TsumePositionEdits::generateCookRepairs(
-        item.sfen, item.cook, m_config.limits, repairBranch, m_rng);
+        item.sfen, item.cook, m_config.limits, repairBranch, m_rng, frequent);
     ++m_rngDraws;
     for (const auto& cand : repairs) {
         if (!markVisited(cand.sfen)) continue;
@@ -435,7 +447,17 @@ void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
         }
     }
 
-    const int effMutateBudget = std::max(1, mutateBudget - trimProbeCount);
+    int effMutateBudget = std::max(1, mutateBudget - trimProbeCount);
+    if (chosenLayer == m_config.targetMoves && chosenLayer >= kLongPlies) {
+        const auto proposals = m_patterns.propose(chosen.sfen, chosen.pv, m_config.limits, effMutateBudget / 3, m_rng);
+        for (const QString& candidate : proposals) {
+            if (isKnown(candidate) || !markVisited(candidate)) continue;
+            m_evalQueue.push_back({candidate, QStringLiteral("mutate_learned"), chosenLayer, false});
+            ++m_stats.generatedCandidates;
+            ++m_stats.learnedMutations;
+            --effMutateBudget;
+        }
+    }
     const auto mutations = TsumePositionEdits::generateMutations(chosen.sfen, m_config.limits, effMutateBudget, m_rng);
     ++m_rngDraws;
     for (const auto& cand : mutations) {
@@ -563,12 +585,27 @@ void TsumeRetrogradeBeam::removeParentOf(const QString& sfen, const QStringList&
     if (list.isEmpty()) m_frontier.erase(it);
 }
 
+void TsumeRetrogradeBeam::noteCookPair(const QString& moveA, const QString& moveB)
+{
+    if (m_config.targetMoves < kLongPlies || moveA.isEmpty() || moveB.isEmpty()) return;
+    const QString key = cookPair(moveA, moveB);
+    if (m_cookCounts.size() >= 2048 && !m_cookCounts.contains(key)) return;
+    int& count = m_cookCounts[key];
+    count = std::min(4, count + 1);
+}
+
+int TsumeRetrogradeBeam::cookFrequency(const TsumeEditBoard::Cook& cook) const
+{
+    return m_cookCounts.isEmpty() ? 0 : m_cookCounts.value(cookPair(cook.mainMove, cook.cookMove));
+}
+
 void TsumeRetrogradeBeam::addToRepairQueue(const QString& sfen, const TsumeEditBoard::Cook& cook, int plies)
 {
     if (cook.cookMove.isEmpty()) return;
     for (const RepairItem& existing : m_repairQueue) {
         if (existing.sfen == sfen && existing.cook.cookMove == cook.cookMove && existing.cook.path == cook.path) return;
     }
+    noteCookPair(cook.mainMove, cook.cookMove);
     m_repairQueue.push_back(RepairItem{sfen, cook, plies, 0});
     while (m_repairQueue.size() > kMaxRepairQueue) {
         auto worst = std::min_element(m_repairQueue.begin(), m_repairQueue.end(),
@@ -615,6 +652,9 @@ std::optional<TsumeRetrogradeBeam::PendingCertifyItem> TsumeRetrogradeBeam::take
 
 void TsumeRetrogradeBeam::addFound(const FoundPosition& found)
 {
+    if (m_config.targetMoves >= kLongPlies && found.pv.size() == m_config.targetMoves) {
+        m_patterns.observe(found.sfen, found.pv);
+    }
     m_diversity.registerAccepted(found.sfen, found.pv, m_config.excludeSimilar);
     m_foundPositions.append(found);
 }

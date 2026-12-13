@@ -28,7 +28,7 @@ QList<Candidate> generateMutations(const QString& sfen, const Limits& limits,
 /// 候補にするのは、編集した開始局面から同じ手順を王手の連続のまま指せて、編集したとおりの局面に着き、
 /// そこで作意の攻手が王手として指せるものだけ（開始局面から盤にある駒と持ち駒だけを変えられる）。
 QList<Candidate> generateCookRepairs(const QString& sfen, const Cook& cook, const Limits& limits,
-                                     int maxCandidates, std::mt19937_64& rng);
+                                     int maxCandidates, std::mt19937_64& rng, bool frequent = false);
 
 } // namespace TsumePositionEdits
 

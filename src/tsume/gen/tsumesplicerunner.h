@@ -77,6 +77,7 @@ public:
         int found = 0;
         int rejected = 0;
         int skippedSimilar = 0;
+        int deferredSimilar = 0;
         int skippedImmune = 0;
         int immuneEpitopes = 0;
         int currentRound = 0;
@@ -122,6 +123,8 @@ public:
     };
 
     explicit TsumeSpliceRunner(Config config);
+    /// 実行中に別ワーカーで採択された局面を除外する（onPoll 内から呼ぶ）。
+    void addExcludeLine(const QString& line);
 
     TsumeImmuneFilter::EpitopeLibrary& immuneLibrary() { return m_immuneLib; }
     const TsumeImmuneFilter::EpitopeLibrary& immuneLibrary() const { return m_immuneLib; }
@@ -138,6 +141,8 @@ private:
     };
 
     void registerExisting(const QString& raw);
+    bool verifyCandidate(const TsumeExonSplicer::SplicedCandidate& cand, int round, bool intermediate,
+                         const std::atomic_bool& stopFlag, const Callbacks& callbacks, QStringList& roundNewLines);
     std::vector<SuffixItem> buildOrderedSuffixes(const QStringList& lines, int round);
     void maybeEmitProgress(const Callbacks& callbacks);
     bool emitUnverified(const TsumeExonSplicer::SplicedCandidate& cand, int round, const Callbacks& callbacks);
@@ -154,6 +159,7 @@ private:
     TsumeMateCache m_sharedCache{200000};
     TsumeLocalSolver m_solver;
     TsumeDiversityRegistry m_diversity;
+    QSet<QString> m_liveExcludes;
     std::mt19937_64 m_rng;
     QElapsedTimer m_timer;
     Stats m_stats;

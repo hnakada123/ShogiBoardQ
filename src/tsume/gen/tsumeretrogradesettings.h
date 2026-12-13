@@ -82,6 +82,8 @@ struct TsumeRetrogradeProgress {
     int certifiedRejected = 0;
     int certifiedInconclusive = 0;
     int repairSucceeded = 0;
+    int learnedMutations = 0;
+    int frequentRepairs = 0;
     int engineRestarts = 0;
     int immuneSkipped = 0;
     int immuneEpitopes = 0;

@@ -29,9 +29,10 @@ class SpliceStopBridge : public QObject
 {
     Q_OBJECT
 public:
-    explicit SpliceStopBridge(std::atomic_bool* stopFlag, TsumeImmuneFilter::EpitopeLibrary* immuneLib = nullptr)
+    SpliceStopBridge(std::atomic_bool* stopFlag, TsumeSpliceRunner& runner, bool enableImmune)
         : m_stopFlag(stopFlag)
-        , m_immuneLib(immuneLib)
+        , m_runner(runner)
+        , m_enableImmune(enableImmune)
     {
     }
 
@@ -43,14 +44,17 @@ public slots:
 
     void onControlLine(const QString& line)
     {
-        if (m_immuneLib && line.startsWith(QLatin1String("epitope "))) {
-            m_immuneLib->addSerialized(line.mid(8).trimmed());
+        if (line.startsWith(QLatin1String("exclude "))) {
+            m_runner.addExcludeLine(line.mid(8).trimmed());
+        } else if (m_enableImmune && line.startsWith(QLatin1String("epitope "))) {
+            m_runner.immuneLibrary().addSerialized(line.mid(8).trimmed());
         }
     }
 
 private:
     std::atomic_bool* m_stopFlag = nullptr;
-    TsumeImmuneFilter::EpitopeLibrary* m_immuneLib = nullptr;
+    TsumeSpliceRunner& m_runner;
+    bool m_enableImmune;
 };
 
 std::optional<int> parseSpliceConfig(const QJsonObject& params, TsumeSpliceRunner::Config& config,
@@ -173,7 +177,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
 
     std::atomic_bool stopFlag{false};
     CliStopWatcher watcher(params.value(QStringLiteral("stdin_control")).toBool());
-    SpliceStopBridge stopBridge(&stopFlag, meta.enableImmuneFilter ? &runner.immuneLibrary() : nullptr);
+    SpliceStopBridge stopBridge(&stopFlag, runner, meta.enableImmuneFilter);
     QObject::connect(&watcher, &CliStopWatcher::stopRequested, &stopBridge, &SpliceStopBridge::onStopRequested);
     QObject::connect(&watcher, &CliStopWatcher::lineReceived, &stopBridge, &SpliceStopBridge::onControlLine);
 
@@ -206,6 +210,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
         prog[QStringLiteral("found")] = st.found;
         prog[QStringLiteral("rejected")] = st.rejected;
         prog[QStringLiteral("skipped_similar")] = st.skippedSimilar;
+        prog[QStringLiteral("deferred_similar")] = st.deferredSimilar;
         prog[QStringLiteral("skipped_immune")] = st.skippedImmune;
         prog[QStringLiteral("immune_epitopes")] = st.immuneEpitopes;
         prog[QStringLiteral("elapsed_ms")] = static_cast<double>(st.elapsedMs);
@@ -230,6 +235,7 @@ int CliCommands::spliceTsume(const QJsonObject& params)
     fin[QStringLiteral("found")] = finStats.found;
     fin[QStringLiteral("rejected")] = finStats.rejected;
     fin[QStringLiteral("skipped_similar")] = finStats.skippedSimilar;
+    fin[QStringLiteral("deferred_similar")] = finStats.deferredSimilar;
     fin[QStringLiteral("skipped_immune")] = finStats.skippedImmune;
     fin[QStringLiteral("immune_epitopes")] = finStats.immuneEpitopes;
     fin[QStringLiteral("stopped")] = finStats.stopped;

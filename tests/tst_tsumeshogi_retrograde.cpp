@@ -16,6 +16,7 @@
 #include "tsumelinemetrics.h"
 #include "tsumelocalsolver.h"
 #include "tsumematecache.h"
+#include "tsumemutationpatterns.h"
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradebeam.h"
@@ -208,6 +209,53 @@ private slots:
         QVERIFY2(preds3.size() >= 5, qPrintable(QStringLiteral("Got only %1 predecessors for kFinalTwo3").arg(preds3.size())));
         const auto preds5 = TsumeRetrogradeOps::generatePredecessors(kVariation5, limits, 30, rng);
         QVERIFY2(preds5.size() >= 5, qPrintable(QStringLiteral("Got only %1 predecessors for kVariation5").arg(preds5.size())));
+    }
+
+    void learnedMutationTransfersBoardAndHandChangesOnlyWithMatchingMoves()
+    {
+        // 手順は差分抽出用。編集結果は手順なしの候補として通常の評価に回す。
+        TsumeMutationPatterns patterns;
+        const QStringList before = QStringLiteral("1i1h 5a4a S*4b 4a5a 1h1g").split(QLatin1Char(' '));
+        const QStringList after = QStringLiteral("1i2h 5a4a G*4b 4a5a 1h1g").split(QLatin1Char(' '));
+        patterns.observe(QStringLiteral("4k4/9/9/9/9/9/9/9/8G b S 1"), before);
+        patterns.observe(QStringLiteral("4k4/9/9/9/9/9/9/9/8S b G 1"), after);
+        const QString third = QStringLiteral("4k4/9/9/9/9/9/9/7P1/8G b S 1");
+        const auto expected = TsumeRetrogradeOps::normalizeProblemSfen(
+            QStringLiteral("4k4/9/9/9/9/9/9/7P1/8S b G 1"), true);
+        QVERIFY(!expected.isEmpty());
+        std::mt19937_64 rng(42);
+        TsumeEditBoard::Limits limits;
+        QCOMPARE(patterns.propose(third, before, limits, 4, rng), QStringList{expected});
+        QVERIFY(patterns.propose(third, after, limits, 4, rng).isEmpty());
+        limits.maxAttackPieces = 2;
+        QVERIFY(patterns.propose(third, before, limits, 4, rng).isEmpty());
+    }
+
+    void frequentCookPrefersAPieceThatCannotPlayTheAlternative()
+    {
+        const QString start = QStringLiteral("7k1/9/7G1/9/9/9/9/9/9 b - 1");
+        const TsumeEditBoard::Cook cook{{}, QStringLiteral("2c2b"), QStringLiteral("2c1b")};
+        TsumeRetrogradeBeam beam;
+        TsumeRetrogradeBeam::Config config;
+        config.targetMoves = 71;
+        beam.reset(config);
+        beam.seedRng(42);
+        beam.noteCookPair(cook.cookMove, cook.mainMove);
+        beam.addToRepairQueue(start, cook, 71);
+        beam.expandNextBatch();
+        QCOMPARE(beam.stats().frequentRepairs, 1);
+        QVERIFY(beam.hasEvalItems());
+        const auto item = beam.takeEvalItem();
+        QCOMPARE(item.tag, QStringLiteral("repair_frequent_kind"));
+        shogi::Position pos;
+        QVERIFY(pos.set_sfen(item.sfen.toStdString(), true));
+        QVERIFY(!pos.apply_usi_move("2c1b"));
+        QVERIFY(pos.apply_usi_move("2c2b"));
+        QVERIFY(pos.is_in_check(shogi::Color::White));
+        beam.reset(config);
+        beam.addToRepairQueue(start, cook, 71);
+        beam.expandNextBatch();
+        QCOMPARE(beam.stats().frequentRepairs, 0);
     }
 
     void cookRepairsGenerateValidCandidates()
@@ -883,9 +931,8 @@ private slots:
                 QStringLiteral("--branch-factor"), QStringLiteral("16"),
                 QStringLiteral("--checkpoint"), cp5,
                 QStringLiteral("--output"), out5,
-                // 1秒ほどで1題できる種（生成の流れや探索のタイブレークが変わると所要時間が変わる。負荷のかかった
-                // CTest で下の60秒に届かないよう、短い種にしている）
-                QStringLiteral("--rng-seed"), QStringLiteral("1")
+                // 生成手順のタイブレークにより所要時間が大きく変わるため、短時間で1題できる種を使う。
+                QStringLiteral("--rng-seed"), QStringLiteral("2")
             });
             QVERIFY(proc.waitForStarted(5000));
             const bool finishedOk = proc.waitForFinished(60000);
@@ -1533,6 +1580,43 @@ private slots:
             }
         }
         QVERIFY2(sawSplice, "Expected TsumeRetrogradeBeam::expandNextBatch to emit exon_splice candidates");
+    }
+
+    void spliceDefersPredictedMatchesAndHonorsLiveExclusions()
+    {
+        TsumeSpliceRunner::Config cfg;
+        cfg.donorLines.append(QStringLiteral(
+            "9/9/9/9/9/S1g6/S8/k1+L6/1gB6 b L2rb2g2s4n2l18p 1 moves L*9i 9h9i 9g8h 9i9h 9f8g 7f8g 8h8g 9h9i G*9h"));
+        cfg.suffixLines.append(QStringLiteral(
+            "9/9/9/9/9/9/2S+S5/9/kgG6 b S2r2b2gs4n4l18p 1 moves S*8h 9i9h 7i8i 9h8i G*9i 8i7h 6g6h"));
+        cfg.targetMoves = 9;
+        cfg.rngSeed = 42;
+        cfg.verify = true;
+        cfg.enableInfix = false;
+        cfg.enableFbaMultihop = false;
+        std::atomic_bool stop{false};
+        TsumeSpliceRunner::Callbacks callbacks;
+        QString candidate;
+        callbacks.onPositionFound = [&](const TsumeSpliceRunner::FoundRecord& rec) {
+            candidate = rec.candidate.sfen;
+            return true;
+        };
+        TsumeSpliceRunner baseline(cfg);
+        QVERIFY(baseline.run(stop, callbacks).found > 0);
+        QVERIFY(!candidate.isEmpty());
+
+        // 予想手順が同じ別の初形。後回しにした候補にも厳密検査を行う。
+        cfg.excludeLines.append(QStringLiteral(
+            "9/9/9/9/9/9/2S+S5/9/kgG6 b S2r2b2gs4n4l18p 1 moves L*9i 9h9i S*8h 9i9h 7i8i 9h8i G*9i 8i7h 6g6h"));
+        TsumeSpliceRunner withSimilar(cfg);
+        const auto stats = withSimilar.run(stop);
+        QVERIFY(stats.deferredSimilar > 0);
+        QVERIFY(stats.skippedSimilar > 0);
+
+        cfg.excludeLines.clear();
+        TsumeSpliceRunner withLive(cfg);
+        callbacks.onPoll = [&]() { withLive.addExcludeLine(candidate); };
+        QCOMPARE(withLive.run(stop, callbacks).found, 0);
     }
 
     void cliSpliceTsumeGeneratesAndVerifies()

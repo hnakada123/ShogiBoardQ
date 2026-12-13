@@ -162,7 +162,10 @@ void TsumeRetrogradeGenerator::addDonorLine(const QString& raw) { m_beam.addDono
 
 void TsumeRetrogradeGenerator::addImmuneEpitope(const QString& token)
 {
-    if (m_settings.enableImmuneFilter) m_queryCache.addImmuneEpitope(token);
+    if (m_settings.enableImmuneFilter && m_queryCache.addImmuneEpitope(token)) {
+        const auto parts = token.split(QLatin1Char('|'));
+        if (parts.size() == 4) m_beam.noteCookPair(parts.at(2), parts.at(3));
+    }
 }
 
 bool TsumeRetrogradeGenerator::ingestInputs(StateIngesting& ingest)
@@ -828,6 +831,8 @@ TsumeRetrogradeGenerator::Progress TsumeRetrogradeGenerator::progress() const
     p.certifiedRejected = stats.certifiedRejected;
     p.certifiedInconclusive = stats.certifiedInconclusive;
     p.repairSucceeded = stats.repairSucceeded;
+    p.learnedMutations = stats.learnedMutations;
+    p.frequentRepairs = stats.frequentRepairs;
     p.engineRestarts = stats.engineRestarts;
     p.immuneSkipped = m_queryCache.immuneSkipped();
     p.immuneEpitopes = m_queryCache.immuneEpitopeCount();

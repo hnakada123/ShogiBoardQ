@@ -8,6 +8,7 @@
 #include "tsumeedittypes.h"
 #include "tsumeexonsplicer.h"
 #include "tsumelinemetrics.h"
+#include "tsumemutationpatterns.h"
 #include "tsumeretrogradeportfolio.h"
 
 #include <QJsonObject>
@@ -114,6 +115,8 @@ public:
         int certifiedRejected = 0;
         int certifiedInconclusive = 0;
         int repairSucceeded = 0;
+        int learnedMutations = 0;
+        int frequentRepairs = 0;
         int engineRestarts = 0;
         int batchesSinceProgress = 0;
     };
@@ -185,6 +188,7 @@ public:
 
     // --- 余詰の修復待ち ---
     void addToRepairQueue(const QString& sfen, const TsumeEditBoard::Cook& cook, int plies);
+    void noteCookPair(const QString& moveA, const QString& moveB);
     int repairQueueSize() const { return static_cast<int>(m_repairQueue.size()); }
 
     // --- 厳密証明待ち・採択 ---
@@ -209,6 +213,7 @@ private:
     static constexpr double kCvMaxBias = 45.0;
 
     void expandFromRepairQueue();
+    int cookFrequency(const TsumeEditBoard::Cook& cook) const;
     Node* chooseParent(bool focusTop, int* chosenLayer);
     int enqueueSpliceCandidates(const Node& chosen, int chosenLayer);
     void expandNode(Node& chosen, int chosenLayer);
@@ -235,6 +240,8 @@ private:
     TsumeExonSplicer::ExonIndex m_exonIndex;
     std::unordered_map<int, double> m_cvBias; ///< Well-Tempered CV メタダイナミクスのビン別バイアス
     TsumeRetrogradePortfolio m_portfolio;     ///< 共分散ポートフォリオ・リアルオプション・空間ピグー税状態
+    TsumeMutationPatterns m_patterns;
+    QHash<QString, int> m_cookCounts;
 };
 
 #endif // TSUMERETROGRADEBEAM_H

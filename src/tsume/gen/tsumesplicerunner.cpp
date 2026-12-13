@@ -76,6 +76,13 @@ void TsumeSpliceRunner::registerExisting(const QString& raw)
     m_diversity.registerLine(raw, m_config.limits.addRemainingToDefenderHand, m_config.excludeSimilar);
 }
 
+void TsumeSpliceRunner::addExcludeLine(const QString& line)
+{
+    const QString sfen = m_diversity.registerLine(line, m_config.limits.addRemainingToDefenderHand,
+                                                  m_config.excludeSimilar);
+    if (!sfen.isEmpty()) m_liveExcludes.insert(sfen);
+}
+
 std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffixes(
     const QStringList& lines, int round)
 {
@@ -87,9 +94,15 @@ std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffix
         int atk = 0;
         if (!passesEfficiencyFilter(line, effFilter, &plies, &atk)) continue;
         const double eff = static_cast<double>(plies) / static_cast<double>(std::max(1, atk));
-        const double prio = m_config.preferZeroLoss
+        double prio = m_config.preferZeroLoss
             ? static_cast<double>(plies) + eff * 6.0
             : static_cast<double>(plies);
+        // Python 側で混ぜた種が手数順に戻らないよう、4〜8手の接合を同じ優先度にする。
+        if (m_config.targetMoves >= 63) {
+            const int gap = m_config.targetMoves - plies;
+            prio = (gap >= 4 && gap <= 8 ? 2.0 : gap == 2 ? 1.0 : 0.0)
+                   + (m_config.preferZeroLoss ? std::min(0.9, eff * 0.1) : 0.0);
+        }
         items.push_back({line, plies, atk, prio, m_rng()});
     }
     std::sort(items.begin(), items.end(), [](const SuffixItem& a, const SuffixItem& b) {
@@ -173,20 +186,60 @@ bool TsumeSpliceRunner::handleVerifiedOutcome(const QString& sfen, const QString
     return true;
 }
 
+bool TsumeSpliceRunner::verifyCandidate(const TsumeExonSplicer::SplicedCandidate& cand, int round, bool intermediate,
+                                       const std::atomic_bool& stopFlag, const Callbacks& callbacks,
+                                       QStringList& roundNewLines)
+{
+    if (m_liveExcludes.contains(cand.sfen)) {
+        ++m_stats.skippedSimilar;
+        return false;
+    }
+    auto* immune = m_config.enableImmuneFilter ? &m_immuneLib : nullptr;
+    const auto policy = TsumeCertificationPipeline::Policy::localStrict(
+        intermediate ? 0 : m_config.targetMoves, intermediate ? cand.suffixPlies + 2 : m_config.minTargetMoves,
+        intermediate ? m_config.targetMoves : m_config.maxTargetMoves, m_config.verifyTimeoutMs,
+        m_config.allowFinalMoveAlternatives, m_config.requireNoSurplus, immune);
+    TsumeCertificationPipeline cert(cand.sfen, policy);
+    cert.attachSharedCache(&m_sharedCache);
+    m_solver.driveCertifier(cert, m_config.verifyTimeoutMs, stopFlag);
+    if (stopFlag.load(std::memory_order_relaxed)) return false;
+    if (cert.rejectionReason() == TsumeCertificationPipeline::RejectionReason::ImmuneFiltered) {
+        ++m_stats.skippedImmune;
+        return false;
+    }
+    if (cert.stage() != TsumeCertificationPipeline::Stage::Certified || !cert.outcome()) {
+        ++m_stats.rejected;
+        if (cert.rejectionReason() == TsumeCertificationPipeline::RejectionReason::Multiple
+            && cert.cookInfo() && immune) {
+            const auto& cook = *cert.cookInfo();
+            const QString token = immune->learnFromLine(cert.candidateSfen(), cook.path, cook.mainMove, cook.cookMove);
+            if (!token.isEmpty() && callbacks.onEpitopeLearned) callbacks.onEpitopeLearned(token);
+        }
+        return false;
+    }
+    const auto& out = *cert.outcome();
+    const bool isFinal = m_config.targetMoves == 0 || out.pv.size() == m_config.targetMoves;
+    return handleVerifiedOutcome(out.sfen, out.pv, out.removedPieces, out.queries, cand, round,
+                                 roundNewLines, isFinal, callbacks);
+}
+
 QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int round, int effectiveIterations,
                                         const TsumeExonSplicer::Options& baseOpts,
                                         const std::atomic_bool& stopFlag, const Callbacks& callbacks)
 {
     const std::vector<SuffixItem> orderedSuffixes = buildOrderedSuffixes(suffixLines, round);
     const bool isIntermediateExact = (m_config.targetMoves > 0 && round < effectiveIterations && m_config.verify);
-    TsumeImmuneFilter::EpitopeLibrary* immunePtr = m_config.enableImmuneFilter ? &m_immuneLib : nullptr;
+    using Candidate = TsumeExonSplicer::SplicedCandidate;
+    std::vector<std::pair<std::size_t, Candidate>> deferred;
+    std::vector<int> accepted(orderedSuffixes.size(), 0);
     QStringList roundNewLines;
 
     const auto reachedMax = [this]() {
         return m_config.maxPositions > 0 && m_stats.found >= m_config.maxPositions;
     };
 
-    for (const SuffixItem& suf : orderedSuffixes) {
+    for (std::size_t index = 0; index < orderedSuffixes.size(); ++index) {
+        const SuffixItem& suf = orderedSuffixes[index];
         if (callbacks.onPoll) callbacks.onPoll();
         if (stopFlag.load(std::memory_order_relaxed) || reachedMax() || m_stats.abortedByCallback) {
             break;
@@ -215,7 +268,8 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
         const QList<TsumeExonSplicer::SplicedCandidate> candidates =
             interleaveCandidates(prefixCands, infixCands, fbaCands);
 
-        int acceptedFromSuffix = 0;
+        const auto suffix = TsumeLineIo::parseSfenMovesLine(suf.line);
+        int& acceptedFromSuffix = accepted[index];
         for (const auto& cand : candidates) {
             if (callbacks.onPoll) callbacks.onPoll();
             if (stopFlag.load(std::memory_order_relaxed) || reachedMax() || m_stats.abortedByCallback) {
@@ -226,40 +280,23 @@ QStringList TsumeSpliceRunner::runRound(const QStringList& suffixLines, int roun
 
             if (!m_config.verify) {
                 if (emitUnverified(cand, round, callbacks)) ++acceptedFromSuffix;
-            } else {
-                const int vTarget = isIntermediateExact ? 0 : m_config.targetMoves;
-                const int vMin = isIntermediateExact ? (suf.plies + 2) : m_config.minTargetMoves;
-                const int vMax = isIntermediateExact ? m_config.targetMoves : m_config.maxTargetMoves;
-                const auto policy = TsumeCertificationPipeline::Policy::localStrict(
-                    vTarget, vMin, vMax, m_config.verifyTimeoutMs,
-                    m_config.allowFinalMoveAlternatives, m_config.requireNoSurplus, immunePtr);
-                TsumeCertificationPipeline cert(cand.sfen, policy);
-                cert.attachSharedCache(&m_sharedCache);
-                m_solver.driveCertifier(cert, m_config.verifyTimeoutMs, stopFlag);
-                if (stopFlag.load(std::memory_order_relaxed)) break;
-
-                if (cert.rejectionReason() == TsumeCertificationPipeline::RejectionReason::ImmuneFiltered) {
-                    ++m_stats.skippedImmune;
-                } else if (cert.stage() != TsumeCertificationPipeline::Stage::Certified || !cert.outcome()) {
-                    ++m_stats.rejected;
-                    if (cert.rejectionReason() == TsumeCertificationPipeline::RejectionReason::Multiple
-                        && cert.cookInfo() && immunePtr) {
-                        const TsumeCertificationPipeline::CookInfo& cook = *cert.cookInfo();
-                        const QString token = immunePtr->learnFromLine(
-                            cert.candidateSfen(), cook.path, cook.mainMove, cook.cookMove);
-                        if (!token.isEmpty() && callbacks.onEpitopeLearned) callbacks.onEpitopeLearned(token);
-                    }
-                } else {
-                    const TsumeCertificationPipeline::Outcome& out = *cert.outcome();
-                    const bool isFinal = (m_config.targetMoves == 0 || out.pv.size() == m_config.targetMoves);
-                    if (handleVerifiedOutcome(out.sfen, out.pv, out.removedPieces, out.queries,
-                                              cand, round, roundNewLines, isFinal, callbacks)) {
-                        ++acceptedFromSuffix;
-                    }
-                }
+            } else if (m_config.excludeSimilar && suffix && deferred.size() < 4096
+                       && m_diversity.isSimilar(cand.sfen, cand.expectedPrefix + suffix->pv.mid(cand.infixCutPly))) {
+                // 予想手順と証明後の手順は異なり得る。除外せず、他の種を先に試す。
+                deferred.emplace_back(index, cand);
+                ++m_stats.deferredSimilar;
+            } else if (verifyCandidate(cand, round, isIntermediateExact, stopFlag, callbacks, roundNewLines)) {
+                ++acceptedFromSuffix;
             }
             maybeEmitProgress(callbacks);
         }
+    }
+    for (const auto& [index, cand] : deferred) {
+        if (callbacks.onPoll) callbacks.onPoll();
+        if (stopFlag.load(std::memory_order_relaxed) || reachedMax() || m_stats.abortedByCallback) break;
+        if (accepted[index] >= m_config.maxPerSuffix) continue;
+        if (verifyCandidate(cand, round, isIntermediateExact, stopFlag, callbacks, roundNewLines)) ++accepted[index];
+        maybeEmitProgress(callbacks);
     }
     return roundNewLines;
 }
@@ -271,6 +308,7 @@ TsumeSpliceRunner::Stats TsumeSpliceRunner::run(const std::atomic_bool& stopFlag
     m_lastProgressMs = 0;
     m_index.clear();
     m_diversity.clear();
+    m_liveExcludes.clear();
     m_sharedCache.clear();
     m_timer.start();
 

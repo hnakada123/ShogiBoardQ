@@ -359,7 +359,7 @@ QList<Candidate> generateMutations(const QString& sfen, const Limits& limits,
 }
 
 QList<Candidate> generateCookRepairs(const QString& sfen, const Cook& cook, const Limits& limits,
-                                     int maxCandidates, std::mt19937_64& rng)
+                                     int maxCandidates, std::mt19937_64& rng, bool frequent)
 {
     QList<Candidate> out;
     const QString& mainMove = cook.mainMove;
@@ -392,6 +392,20 @@ QList<Candidate> generateCookRepairs(const QString& sfen, const Cook& cook, cons
 
     // 戦略0: 同じ手の成・不成のどちらでも詰むなら、動く駒を初めから成駒にして選べなくする
     addPromotedPieceRepair(base, mainMove, cookMove, collector);
+
+    // 同じ駒が異なる場所へ動く頻出余詰では、作意だけを指せる駒種への交換を先に試す。
+    // 途中の編集も collector で初形に戻し、そこから王手の連続を再生できる場合に限る。
+    if (frequent && mainFrom >= 0 && mainFrom == cookFrom && mainTo != cookTo
+        && mainTo >= 0 && cookTo >= 0 && base.piece_at(mainFrom) > 0) {
+        for (PieceType pt : {PieceType::Silver, PieceType::Gold, PieceType::Pawn, PieceType::Lance,
+                             PieceType::Bishop, PieceType::Rook, PieceType::Knight}) {
+            if (base.piece_attacks_square(mainFrom, cookTo, pt, Color::Black)
+                || !base.piece_attacks_square(mainFrom, mainTo, pt, Color::Black)) continue;
+            shogi::Position changed = base;
+            changed.set_piece(mainFrom, Color::Black, pt);
+            collector.tryAdd(changed, QStringLiteral("repair_frequent_kind"));
+        }
+    }
 
     // 戦略1: 余詰が駒打ちなら打ち場所を塞ぐ／攻方持駒を減らす
     if (cookIsDrop && cookTo >= 0 && cookTo != mainTo && shogi::is_empty(base.piece_at(cookTo))) {

@@ -185,6 +185,8 @@ QJsonObject statsJson(const TsumeRetrogradeBeam::Stats& stats, qint64 elapsedMs)
     st[QStringLiteral("certified_rejected")] = stats.certifiedRejected;
     st[QStringLiteral("certified_inconclusive")] = stats.certifiedInconclusive;
     st[QStringLiteral("repair_succeeded")] = stats.repairSucceeded;
+    st[QStringLiteral("learned_mutations")] = stats.learnedMutations;
+    st[QStringLiteral("frequent_repairs")] = stats.frequentRepairs;
     st[QStringLiteral("engine_restarts")] = stats.engineRestarts;
     st[QStringLiteral("batches_since_progress")] = stats.batchesSinceProgress;
     return st;
@@ -200,6 +202,8 @@ TsumeRetrogradeBeam::Stats statsFromJson(const QJsonObject& st)
     stats.certifiedRejected = readCount(st, QStringLiteral("certified_rejected"));
     stats.certifiedInconclusive = readCount(st, QStringLiteral("certified_inconclusive"));
     stats.repairSucceeded = readCount(st, QStringLiteral("repair_succeeded"));
+    stats.learnedMutations = readCount(st, QStringLiteral("learned_mutations"));
+    stats.frequentRepairs = readCount(st, QStringLiteral("frequent_repairs"));
     stats.engineRestarts = readCount(st, QStringLiteral("engine_restarts"));
     stats.batchesSinceProgress = readCount(st, QStringLiteral("batches_since_progress"));
     return stats;

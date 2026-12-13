@@ -12,11 +12,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from generate_long_tsume_collections import parse_args, plan_options
-from tsume_diversity import Problem, select
+from generate_long_tsume_collections import audited_cut, parse_args, plan_options
+from tsume_diversity import Problem, select, spread
 from tsume_generation_plan import (DIRECT_SECONDS_PER_PLY, GenerationPlan, PlanOptions, attack_piece_count,
                                    balanced_order, efficiency_metrics, lineage_key, lineage_metrics, piece_efficiency,
-                                   real_option_score)
+                                   real_option_score, spread_long)
 from test_tsume_diversity import LINE_722, LINE_723, transform
 from tsume_surplus import remaining_hand
 
@@ -79,6 +79,90 @@ def make_plan(plies, clock=None, **overrides):
     values = dict(plies=tuple(plies), count=10, workers=4, min_count=10)
     values.update(overrides)
     return GenerationPlan(PlanOptions(**values), random.Random(1), clock or FakeClock())
+
+
+class LongTierTest(unittest.TestCase):
+    def test_long_publication_order_is_unchanged(self):
+        problems = [make_problem(71, family, i) for family in (1, 2, 3) for i in range(12)]
+        for window in (1, 3, 10):
+            self.assertEqual(spread_long(problems, window), spread(problems, window))
+        self.assertEqual(spread_long([]), [])
+
+    def plan(self, **kwargs):
+        plan = make_plan([71], workers=8, splice_workers=2, **kwargs)
+        for i in range(8):
+            for n in (67, 69):
+                plan.add_seed(make_problem(n, 2, i))
+            plan.register(71, make_problem(71, 3, i))
+        return plan
+
+    def roles(self, plan, workers):
+        active = [(69, "mutate")] * (8 - workers)
+        for worker in range(8 - workers, 8):
+            assignment = plan.assignment(71, worker, 120, active)
+            self.assertTrue(assignment.seeds)
+            active.append((71, assignment.role))
+        return Counter(role for n, role in active if n == 71)
+
+    def test_role_distribution_is_local_to_each_tier(self):
+        self.assertEqual(self.roles(self.plan(), 8), {"grand": 3, "mutate": 2, "splice": 2, "retro_parent": 1})
+        self.assertEqual(self.roles(self.plan(), 4), {"grand": 2, "mutate": 1, "splice": 1})
+        plan = self.plan()
+        roles = {plan.assignment(71, 7, 5).role for _ in range(30)}
+        self.assertEqual(roles, {"grand", "mutate", "splice", "retro_parent"})
+        self.assertIsNone(make_plan([71]).assignment(71, 7, 10))
+
+    def test_adapt_to_worker_seconds_and_restore(self):
+        plan = self.plan()
+        for role in ("grand", "mutate", "splice", "retro_parent"):
+            plan.note_round(71, 10 if role == "mutate" else 0, role, 900)
+        state = json.loads(json.dumps(plan.schedule_state()))
+        resumed = self.plan()
+        resumed.restore_schedule(state)
+        self.assertEqual(resumed.tier_status(71)["roles"]["mutate"]["accepted_per_hour"], 40)
+        roles = self.roles(resumed, 8)
+        self.assertGreater(roles["mutate"], 2)
+        self.assertGreaterEqual(roles["grand"], 1)
+        fixed = self.plan(adaptive_roles=False)
+        fixed.restore_schedule(state)
+        self.assertEqual(self.roles(fixed, 8)["mutate"], 2)
+
+    def test_restart_uses_new_seeds_and_does_not_reset_history(self):
+        plan = self.plan()
+        first = plan.assignment(71, 6, 3)
+        self.assertEqual(first.role, "grand")
+        resumed = self.plan()
+        resumed.restore_schedule(json.loads(json.dumps(plan.schedule_state())))
+        next_seeds = resumed.assignment(71, 6, 3).seeds
+        self.assertTrue(set(first.seeds).isdisjoint(next_seeds))
+        resumed.restore_schedule({"71": {"usage": 123, "schedule": {"seconds": {"grand": -1}}}})
+        self.assertEqual(resumed.tier_status(71)["roles"], {})
+
+    def test_splice_mixes_near_and_far_and_demotes_used_parent(self):
+        plan = make_plan([71])
+        for offset, n in enumerate(range(69, 50, -2)):
+            for i in range(8):
+                plan.add_seed(make_problem(n, offset % 9 + 1, i + (offset // 9) * 9))
+        plan.register(71, make_problem(71, 1, 0))
+        mixed = plan.splice_seeds(71, 30)
+        counts = Counter(len(q.pv) for q in mixed)
+        self.assertEqual([counts[n] for n in range(63, 71, 2)], [6] * 4)
+        self.assertEqual([counts[n] for n in range(51, 63, 2)], [1] * 6)
+        self.assertNotIn(make_problem(69, 1, 0), mixed)
+        self.assertEqual(len(set(mixed)), 30)
+
+    def test_cut_requires_matching_source_and_complete_audit(self):
+        plan = make_plan([69, 71])
+        parent, child = make_problem(69, 1, 1), make_problem(71, 1, 1)
+        plan.register(71, child)
+        row = dict(plies=69, sfen=parent.sfen, pv=list(parent.pv), cut=2, source_sfen=child.sfen, source_plies=71)
+        row["audit"] = dict(row, verdict="unique", root_length=69, stored_pv_on_longest_line=True,
+                            removal_unresolved=[], removal_checks=2, removal_counts={"nomate": 2})
+        self.assertEqual(audited_cut(row, plan), parent)
+        for change in (dict(sfen="other"), dict(verdict="multiple"), dict(removal_unresolved=["unknown"]),
+                       dict(removal_counts={"removable": 2}), dict(root_length=67),
+                       dict(removal_counts={"error": 2}), dict(removal_checks=1, removal_counts={"nomate": 1})):
+            self.assertIsNone(audited_cut(dict(row, audit=dict(row["audit"], **change)), plan))
 
 
 class FixtureTest(unittest.TestCase):
@@ -522,6 +606,39 @@ class PipelineTest(unittest.TestCase):
     def published(self, plies, count):
         path = self.publish / f"tsume_{plies}ply_{count}_20261204.txt"
         return [Problem.parse(line) for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+
+    def test_idle_long_worker_rotates_and_resume_retains_usage(self):
+        seeds = [make_problem(67, 1, i) for i in range(4)]
+        options = ("--plies", "71", "--workers", "1", "--count", "1", "--splice-workers", "0")
+        first = self.run_pipeline({71: {"lines": [], "wait_for_stop": True}}, seeds, *options,
+                                  "--max-seconds", "4", "--idle-seconds", "1")
+        self.assertGreaterEqual(first["stats"]["idle_rotations"], 1)
+        rounds = [json.loads(line) for line in (self.work / "rounds.jsonl").read_text().splitlines()]
+        self.assertEqual(rounds[0]["reason"], "idle")
+        self.assertGreaterEqual(len(rounds), 2)
+        history = self.work / "schedule.json"
+        used = json.loads(history.read_text())["71"]["usage"]
+        self.assertTrue(used)
+        second = self.run_pipeline({71: {"lines": [make_problem(71, 2, 0)]}}, seeds, *options)
+        role = second["tiers"]["71"]["roles"]["grand"]
+        self.assertEqual(role["rounds"], len(rounds) + 1)
+        self.assertEqual(role["accepted"], 1)
+        self.assertGreater(sum(json.loads(history.read_text())["71"]["usage"].values()), sum(used.values()))
+
+    def test_audited_cut_imported_once_and_incomplete_line_ignored(self):
+        parent, child = make_problem(69, 1, 1), make_problem(71, 1, 1)
+        row = dict(plies=69, sfen=parent.sfen, pv=list(parent.pv), cut=2, source_sfen=child.sfen, source_plies=71)
+        row["audit"] = dict(row, verdict="unique", root_length=69, stored_pv_on_longest_line=True,
+                            removal_unresolved=[], removal_checks=2, removal_counts={"nomate": 2})
+        cuts = self.root / "cuts.jsonl"
+        cuts.write_text(json.dumps(row) + "\n" + '{"sfen":', encoding="utf-8")
+        options = ("--plies", "69", "--workers", "1", "--count", "1", "--audited-cuts", str(cuts))
+        first = self.run_pipeline({}, [child], *options)
+        self.assertEqual(first["stats"], {"accepted_from_longer": 1, "accepted_total": 1})
+        self.assertEqual(self.published(69, 1), [parent])
+        self.run_pipeline({}, [child], *options)
+        self.assertEqual(len((self.work / "collected_69ply.jsonl").read_text().splitlines()), 1)
+        self.assertFalse(self.log.exists())
 
     def test_lineage_cap_keeps_the_dropped_problem_out_of_the_collection(self):
         tiers = {
