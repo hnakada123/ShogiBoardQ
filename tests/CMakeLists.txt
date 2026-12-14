@@ -654,7 +654,8 @@ target_link_libraries(tst_csalogpanel PRIVATE sbq_widgets sbq_network)
 
 # USI通信ログの閲覧・コマンド操作
 add_shogi_test(tst_usilogpanel tst_usilogpanel.cpp)
-target_link_libraries(tst_usilogpanel PRIVATE sbq_widgets)
+target_link_libraries(tst_usilogpanel PRIVATE sbq_gui)
+add_dependencies(tst_usilogpanel mock_usi_match)
 
 add_shogi_test(tst_kifupresentation tst_kifupresentation.cpp)
 

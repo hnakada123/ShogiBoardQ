@@ -912,6 +912,43 @@ private slots:
         QCOMPARE(errors.count(), 0);
     }
 
+    /// finishGame と quit は実際に送った quit を commandSent で通知し、重複・未起動・破棄時は通知しない
+    void sessionFinishGameAndQuitEmitQuitCommand()
+    {
+        {
+            UsiEngineSession session;
+            QVERIFY(startSession(session));
+            QSignalSpy commands(session.process(), &EngineProcessManager::commandSent);
+            session.finishGame(GameOverResult::Win);
+            session.quit();
+            session.process()->stopProcessAsync();
+            QCOMPARE(sentCommands(commands),
+                     QStringList({QStringLiteral("gameover win"), QStringLiteral("quit")}));
+        }
+        {
+            UsiEngineSession session;
+            QVERIFY(startSession(session));
+            QSignalSpy commands(session.process(), &EngineProcessManager::commandSent);
+            session.quit();
+            QCOMPARE(sentCommands(commands), QStringList({QStringLiteral("quit")}));
+        }
+        {
+            EngineProcessManager idle;
+            QSignalSpy commands(&idle, &EngineProcessManager::commandSent);
+            idle.stopProcessAsync();
+            QCOMPARE(commands.count(), 0);
+        }
+        {
+            auto process = std::make_unique<EngineProcessManager>();
+            QSignalSpy started(process.get(), &EngineProcessManager::processStarted);
+            QVERIFY(process->startProcessAsync(mockEngine()));
+            QTRY_COMPARE_WITH_TIMEOUT(started.count(), 1, 5000);
+            QSignalSpy commands(process.get(), &EngineProcessManager::commandSent);
+            process.reset();
+            QCOMPARE(commands.count(), 0);
+        }
+    }
+
     /// 不正なオプション名（" value " や制御文字）や制御文字入りの値は setoption 送信を拒否する（監査 2026-12-06 I2）
     void rejectsUnsafeSetOptionNameAndValue()
     {

@@ -21,7 +21,7 @@ EngineProcessManager::EngineProcessManager(QObject* parent)
 
 EngineProcessManager::~EngineProcessManager()
 {
-    stopProcessAsync();
+    stopProcessAsyncInternal(false);
 }
 
 bool EngineProcessManager::isRunning() const
@@ -314,12 +314,21 @@ void EngineProcessManager::waitForRetiredProcesses(int msecs)
 
 void EngineProcessManager::stopProcessAsync()
 {
+    stopProcessAsyncInternal(true);
+}
+
+void EngineProcessManager::stopProcessAsyncInternal(bool emitCommandSent)
+{
     m_readMoreTimer.stop();
     m_discardingLongLine = false;
     if (!m_process) return;
     auto* process = m_process.release();
     disconnect(process, nullptr, this, nullptr);
-    if (process->state() == QProcess::Running) process->write("quit\n");
+    const bool quitSent = process->state() == QProcess::Running && process->write("quit\n") != -1;
     new RetiringEngineProcess(process);
     m_currentEnginePath.clear();
+    if (quitSent) {
+        qCDebug(lcEngine).nospace() << logPrefix() << " 送信: quit";
+        if (emitCommandSent) emit commandSent(QStringLiteral("quit"));
+    }
 }

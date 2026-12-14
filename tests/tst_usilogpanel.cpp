@@ -14,8 +14,11 @@
 #include <QTextCharFormat>
 
 #include "analysissettings.h"
+#include "enginedisplaypresenter.h"
+#include "match_test_helper.h"
 #include "settingscommon.h"
 #include "enginestatusmodel.h"
+#include "usi.h"
 #include "usilogpanel.h"
 
 class TestUsiLogPanel : public QObject
@@ -300,6 +303,97 @@ private slots:
         QCOMPARE(page->findChild<QComboBox*>("usiCommandTarget")->currentIndex(), 1);
         page->findChild<QAction*>("usiLogWrap")->trigger();
         QCOMPARE(view->lineWrapMode(), QPlainTextEdit::NoWrap);
+    }
+
+    // 対局の終局で E1（およびエンジン対エンジンの E2）の gameover に続き quit が USI 通信ログへ出力される
+    void matchEndAppendsQuitLinesForE1AndE2()
+    {
+        struct ScopedDelay {
+            ScopedDelay() { qputenv("SBQ_MATCH_REPLY_DELAY_MS", "5000"); }
+            ~ScopedDelay() { qunsetenv("SBQ_MATCH_REPLY_DELAY_MS"); }
+        } delay;
+
+        UsiLogPanel panel;
+        auto* view = panel.findChild<QPlainTextEdit*>("usiLogView");
+        QVERIFY(view);
+        EngineStatusModel log1;
+        EngineStatusModel log2;
+        panel.setModels(&log1, &log2);
+
+        // 1) 人間 vs エンジン（後手 E1）: 先手投了で E1 に gameover win → quit
+        {
+            MatchHarness h;
+            EngineDisplayPresenter::Deps deps;
+            deps.engines = &h.engines;
+            deps.document = &h.document;
+            deps.activity = &h.activity;
+            deps.commLog1 = &log1;
+            deps.commLog2 = &log2;
+            deps.usiLog = &panel;
+            EngineDisplayPresenter display(deps);
+
+            MatchCoordinator::StartOptions opt;
+            opt.recordLine.startSfen = SfenUtils::hirateSfen();
+            opt.players.seat(Turn::White).engine = true;
+            opt.players.seat(Turn::White).engineName = QStringLiteral("WhiteE1");
+            opt.engine(Turn::White).path = MatchHarness::mockEnginePath();
+            h.start(opt);
+
+            Usi* e1 = h.engines.engineInSlot(1);
+            QVERIFY(e1);
+            QTRY_VERIFY_WITH_TIMEOUT(e1->isRunning() && !e1->isInitializing(), 5000);
+            h.mc->handleResign();
+
+            QTRY_VERIFY_WITH_TIMEOUT(view->toPlainText().contains(QStringLiteral("▶ E1: quit")), 2000);
+            const QStringList lines = view->toPlainText().split(QLatin1Char('\n'));
+            const qsizetype gameOverIdx = lines.indexOf(QStringLiteral("▶ E1: gameover win"));
+            QVERIFY2(gameOverIdx >= 0, qPrintable(view->toPlainText()));
+            QVERIFY2(gameOverIdx + 1 < lines.size() && lines.at(gameOverIdx + 1) == QStringLiteral("▶ E1: quit"),
+                     qPrintable(view->toPlainText()));
+        }
+
+        // 2) エンジン vs エンジン（先手 E1・後手 E2）: 終局で E1・E2 双方に gameover → quit
+        panel.clear();
+        {
+            MatchHarness h;
+            EngineDisplayPresenter::Deps deps;
+            deps.engines = &h.engines;
+            deps.document = &h.document;
+            deps.activity = &h.activity;
+            deps.commLog1 = &log1;
+            deps.commLog2 = &log2;
+            deps.usiLog = &panel;
+            EngineDisplayPresenter display(deps);
+
+            MatchCoordinator::StartOptions opt;
+            opt.recordLine.startSfen = SfenUtils::hirateSfen();
+            opt.players.seat(Turn::Black).engine = true;
+            opt.players.seat(Turn::Black).engineName = QStringLiteral("BlackE1");
+            opt.engine(Turn::Black).path = MatchHarness::mockEnginePath();
+            opt.players.seat(Turn::White).engine = true;
+            opt.players.seat(Turn::White).engineName = QStringLiteral("WhiteE2");
+            opt.engine(Turn::White).path = MatchHarness::mockEnginePath();
+            h.mc->start(opt);
+
+            Usi* e1 = h.engines.engineInSlot(1);
+            Usi* e2 = h.engines.engineInSlot(2);
+            QVERIFY(e1);
+            QVERIFY(e2);
+            QTRY_VERIFY_WITH_TIMEOUT(e1->isRunning() && !e1->isInitializing(), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(e2->isRunning() && !e2->isInitializing(), 5000);
+            h.mc->handleResign();
+
+            QTRY_VERIFY_WITH_TIMEOUT(view->toPlainText().contains(QStringLiteral("▶ E1: quit"))
+                                         && view->toPlainText().contains(QStringLiteral("▶ E2: quit")),
+                                     2000);
+            const QStringList lines = view->toPlainText().split(QLatin1Char('\n'));
+            const qsizetype e1GameOver = lines.indexOf(QStringLiteral("▶ E1: gameover lose"));
+            const qsizetype e1Quit = lines.indexOf(QStringLiteral("▶ E1: quit"));
+            const qsizetype e2GameOver = lines.indexOf(QStringLiteral("▶ E2: gameover win"));
+            const qsizetype e2Quit = lines.indexOf(QStringLiteral("▶ E2: quit"));
+            QVERIFY2(e1GameOver >= 0 && e1Quit == e1GameOver + 1, qPrintable(view->toPlainText()));
+            QVERIFY2(e2GameOver >= 0 && e2Quit == e2GameOver + 1, qPrintable(view->toPlainText()));
+        }
     }
 };
 

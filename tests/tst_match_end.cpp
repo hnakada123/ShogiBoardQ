@@ -9,6 +9,7 @@
 #include <QSignalSpy>
 
 #include "match_test_helper.h"
+#include "engineprocessmanager.h"
 #include "usimessages.h"
 #include "gamechannel.h"
 #include "matchending.h"
@@ -200,6 +201,72 @@ private slots:
         QCOMPARE(h.mc->gameEnd()->loser, Turn::White);
         QCOMPARE(h.sink.records.last().displayText, QStringLiteral("△投了"));
         QVERIFY(h.lastMessageText().contains(QStringLiteral("後手の投了。先手の勝ちです。")));
+    }
+
+    /// 人間対エンジンの投了では、E1 に gameover の直後 quit が送信通知される
+    void resign_emitsGameOverAndQuitForE1()
+    {
+        MatchHarness h;
+        MatchCoordinator::StartOptions opt = humanVsHuman();
+        opt.players.seat(Turn::White).engine = true;
+        opt.players.seat(Turn::White).engineName = QStringLiteral("WhiteEngine");
+        opt.engine(Turn::White).path = MatchHarness::mockEnginePath();
+        h.start(opt);
+
+        Usi* e1 = h.engines.engineInSlot(1);
+        QVERIFY(e1);
+        QTRY_VERIFY_WITH_TIMEOUT(e1->isRunning() && !e1->isInitializing(), 5000);
+        QSignalSpy sent(e1->process(), &EngineProcessManager::commandSent);
+
+        h.mc->handleResign();
+
+        QStringList commands;
+        for (const QList<QVariant>& args : std::as_const(sent)) commands << args.at(0).toString();
+        QCOMPARE(commands, QStringList({QStringLiteral("gameover win"), QStringLiteral("quit")}));
+    }
+
+    /// エンジン対エンジンの終局では、E1・E2 双方に gameover の直後 quit が送信通知される
+    void engineVsEngine_emitsGameOverAndQuitForBothEngines()
+    {
+        struct ScopedDelay {
+            ScopedDelay() { qputenv("SBQ_MATCH_REPLY_DELAY_MS", "5000"); }
+            ~ScopedDelay() { qunsetenv("SBQ_MATCH_REPLY_DELAY_MS"); }
+        } delay;
+
+        MatchHarness h;
+        MatchCoordinator::StartOptions opt = humanVsHuman();
+        opt.players.seat(Turn::Black).engine = true;
+        opt.players.seat(Turn::Black).engineName = QStringLiteral("BlackEngine");
+        opt.engine(Turn::Black).path = MatchHarness::mockEnginePath();
+        opt.players.seat(Turn::White).engine = true;
+        opt.players.seat(Turn::White).engineName = QStringLiteral("WhiteEngine");
+        opt.engine(Turn::White).path = MatchHarness::mockEnginePath();
+        h.mc->start(opt);
+
+        Usi* e1 = h.engines.engineInSlot(1);
+        Usi* e2 = h.engines.engineInSlot(2);
+        QVERIFY(e1);
+        QVERIFY(e2);
+        QTRY_VERIFY_WITH_TIMEOUT(e1->isRunning() && !e1->isInitializing(), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(e2->isRunning() && !e2->isInitializing(), 5000);
+
+        QSignalSpy sent1(e1->process(), &EngineProcessManager::commandSent);
+        QSignalSpy sent2(e2->process(), &EngineProcessManager::commandSent);
+
+        h.mc->handleResign();
+
+        QStringList commands1;
+        for (const QList<QVariant>& args : std::as_const(sent1)) commands1 << args.at(0).toString();
+        QStringList commands2;
+        for (const QList<QVariant>& args : std::as_const(sent2)) commands2 << args.at(0).toString();
+
+        const qsizetype go1 = commands1.indexOf(QStringLiteral("gameover lose"));
+        QVERIFY2(go1 >= 0, qPrintable(commands1.join(QLatin1Char(','))));
+        QCOMPARE(commands1.mid(go1), QStringList({QStringLiteral("gameover lose"), QStringLiteral("quit")}));
+
+        const qsizetype go2 = commands2.indexOf(QStringLiteral("gameover win"));
+        QVERIFY2(go2 >= 0, qPrintable(commands2.join(QLatin1Char(','))));
+        QCOMPARE(commands2.mid(go2), QStringList({QStringLiteral("gameover win"), QStringLiteral("quit")}));
     }
 
     void breakOff_recordsInterruptBySideToMove()

@@ -13,8 +13,8 @@
 /**
  * @brief 将棋エンジンのプロセスの起動・終了と、1行ずつの送受信
  *
- * USI の解釈はしない（UsiProtocolMachine / UsiEngineSession）。stopProcessAsync はプロセスを手放して quit を書き、
- * 応答がなければ terminate・kill まで進める。手放した後のプロセスの出力は受け取らない。
+ * USI の解釈はしない（UsiProtocolMachine / UsiEngineSession）。stopProcessAsync は稼働中プロセスへ quit を送り
+ * （commandSent で通知）、プロセスを手放して応答がなければ terminate・kill まで進める。手放した後のプロセスの出力は受け取らない。
  */
 class EngineProcessManager : public QObject
 {
@@ -26,7 +26,7 @@ public:
 
     /// 非同期に起動する。戻り値は要求の受付、完了は processStarted で知らせる
     [[nodiscard]] bool startProcessAsync(const QString& engineFile);
-    /// quit を書いてプロセスを手放す（応答がなければ terminate・kill まで進める）
+    /// 稼働中プロセスへ quit を送り（commandSent で通知）、プロセスを手放す（応答がなければ terminate・kill まで進める）
     void stopProcessAsync();
     /// 手放したプロセスが quit を受け取って終わるのを、合わせて msecs まで待つ（イベントループを回さずに
     /// 終わる CLI が、終了の前に呼ぶ。待たないと quit を書き出す前にプロセスを強制終了する）
@@ -62,6 +62,7 @@ private slots:
 private:
     /// 未読の行が残っていれば、イベントループを回してから続きを読む
     void scheduleMoreReading();
+    void stopProcessAsyncInternal(bool emitCommandSent);
 
     std::unique_ptr<QProcess> m_process;
     QTimer m_readMoreTimer;
