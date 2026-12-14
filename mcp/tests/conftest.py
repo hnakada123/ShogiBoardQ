@@ -80,6 +80,30 @@ def pytest_sessionfinish(session, exitstatus):
         shutil.rmtree(short, ignore_errors=True)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _isolated_app_folders(tmp_path_factory):
+    """Point every ShogiBoardQ and shogiboardq-cli that a test starts with this process's environment (including the
+    app that AppClient launches by itself when nothing answers on the socket) at scratch settings, data and cache
+    folders. Without this such an app writes the user's own ShogiBoardQ.ini, and AppClient could find the user's
+    running app through the endpoint file in their settings folder. Tests that need other folders set them as before."""
+    root = tmp_path_factory.mktemp("app-home")
+    with pytest.MonkeyPatch.context() as patch:
+        for kind in ("config", "data", "cache"):
+            folder = root / kind
+            folder.mkdir()
+            patch.setenv(f"SHOGIBOARDQ_{kind.upper()}_HOME", str(folder))
+        # The app's default socket is in the runtime location. On Linux server_env moves it with XDG_RUNTIME_DIR, and on
+        # Windows each app makes a new pipe name, found through the endpoint file in the settings folder. Qt on macOS
+        # ignores XDG_RUNTIME_DIR: the default socket is ~/Library/Application Support/shogiboardq/automation.sock, in
+        # the user's own data folder (the disk ignores case), where a test app would listen and a test could reach
+        # the user's running app. Tests that pick their own socket still set it.
+        if sys.platform == "darwin":
+            patch.setenv("SHOGIBOARDQ_AUTOMATION_SOCKET", str(root / "automation.sock"))
+        else:
+            patch.delenv("SHOGIBOARDQ_AUTOMATION_SOCKET", raising=False)
+        yield root
+
+
 @pytest.fixture(scope="session")
 def anyio_backend():
     return "asyncio"
@@ -137,7 +161,7 @@ def test_config(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="session")
-def server_env(cli_path: Path, test_config: Path, tmp_path_factory) -> dict[str, str]:
+def server_env(_isolated_app_folders, cli_path: Path, test_config: Path, tmp_path_factory) -> dict[str, str]:
     env = dict(os.environ)
     env["SHOGIBOARDQ_CLI"] = str(cli_path)
     env["XDG_CONFIG_HOME"] = str(test_config)
@@ -155,7 +179,7 @@ def server_env(cli_path: Path, test_config: Path, tmp_path_factory) -> dict[str,
     env["SHOGIBOARDQ_ALLOWED_DIRS"] = os.pathsep.join([str(tmp_path_factory.getbasetemp()), str(REPO_ROOT / "tests")])
     env["SHOGIBOARDQ_OUTPUT_DIR"] = str(tmp_path_factory.mktemp("output"))
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env.pop("SHOGIBOARDQ_AUTOMATION_SOCKET", None)
+    # SHOGIBOARDQ_AUTOMATION_SOCKET is as _isolated_app_folders left it (the user's own value is never used).
     app = _executable("SHOGIBOARDQ_EXECUTABLE")
     if app:
         env["SHOGIBOARDQ_EXECUTABLE"] = str(app)

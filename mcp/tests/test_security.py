@@ -388,6 +388,9 @@ async def test_automation_flag_defaults_to_restricted_and_mcp_defends_in_depth(m
     )
     try:
         monkeypatch.setenv("SHOGIBOARDQ_AUTOMATION_SOCKET", sock)
+        # Only talk to the app started above. Until it listens, AppClient would otherwise launch a second app of its
+        # own on the same socket, in its own session, that nobody quits.
+        monkeypatch.delenv("SHOGIBOARDQ_EXECUTABLE", raising=False)
         client = AppClient()
         try:
             deadline = time.monotonic() + 15.0
