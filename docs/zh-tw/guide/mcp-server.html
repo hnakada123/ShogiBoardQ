@@ -179,11 +179,11 @@ cmake --build build
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">Python 和 mcp 套件</span>
                 </div>
-                <p class="guide-step-text">需要 Python 3.10 或更新版本，以及官方的 <code>mcp</code> 套件 2.x（2.0 或更新、低於 3.0）。伺服器位於儲存庫的 <code>mcp/</code> 目錄。</p>
-                <p class="guide-step-text">如果作業系統的套件（如 Arch Linux 的 <code>python-mcp</code>）是 1.x，請用 pip 安裝 2.x。用 1.x 啟動時，伺服器會顯示所需的版本並結束。</p>
+                <p class="guide-step-text">需要 Python 3.10 或更新版本，以及官方的 <code>mcp</code> 套件 2.x（2.2 或更新、低於 3.0）。伺服器位於儲存庫的 <code>mcp/</code> 目錄。</p>
+                <p class="guide-step-text">如果作業系統的套件（如 Arch Linux 的 <code>python-mcp</code>）是 1.x，請用 pip 安裝 2.2 或更新版本。用 1.x 啟動時，伺服器會顯示所需的版本並結束。</p>
                 <div class="build-steps">
 <pre class="bash"><code># 只安裝 mcp 套件（伺服器透過 PYTHONPATH 參照）
-pip install "mcp>=2,<3"
+pip install "mcp>=2.2,<3"
 
 # 或者連同伺服器一起安裝
 pip install -e mcp</code></pre>
