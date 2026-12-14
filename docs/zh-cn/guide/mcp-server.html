@@ -180,7 +180,7 @@ cmake --build build
                     <span class="guide-step-title">Python 和 mcp 包</span>
                 </div>
                 <p class="guide-step-text">需要 Python 3.10 或更高版本，以及官方的 <code>mcp</code> 包 2.x（2.2 或更高、低于 3.0）。服务器位于仓库的 <code>mcp/</code> 目录。</p>
-                <p class="guide-step-text">如果操作系统的软件包（如 Arch Linux 的 <code>python-mcp</code>）是 1.x，请用 pip 安装 2.2 或更高版本。用 1.x 启动时，服务器会显示所需的版本并退出。</p>
+                <p class="guide-step-text">如果操作系统的软件包（如 Arch Linux 的 <code>python-mcp</code>）是 1.x，请用 pip 安装 2.2 或更高版本。用低于 2.2 的版本启动时，服务器会显示所需的版本并退出。</p>
                 <div class="build-steps">
 <pre class="bash"><code># 只安装 mcp 包（服务器通过 PYTHONPATH 引用）
 pip install "mcp>=2.2,<3"

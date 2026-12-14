@@ -12,6 +12,7 @@ ShogiBoardQ の機能を [Model Context Protocol (MCP)](https://modelcontextprot
 - Python 3.10 以上と `mcp` パッケージ 2.2 以上 3.0 未満（`pip install "mcp>=2.2,<3"`、または `pip install -e mcp` でこのパッケージごと）。
   SDK 2.2 以降は MCP 仕様の最新版 2026-07-28 と、従来の 2024-11-05〜2025-11-25 の両方で接続できます。
   OS のパッケージ（Arch Linux の `python-mcp` など）が 1.x の場合は、pip で 2.2 以上を入れてください
+  （2.2 より前の版で起動すると、必要な版を表示して終了します）
 - ビルド済みの ShogiBoardQ（`build/shogiboardq-cli` と `build/ShogiBoardQ`）
 - エンジンを使うツールには、ShogiBoardQ の「エンジン設定」で登録した USI エンジン
 

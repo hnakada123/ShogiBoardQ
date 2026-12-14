@@ -180,7 +180,7 @@ cmake --build build
                     <span class="guide-step-title">Python and the mcp package</span>
                 </div>
                 <p class="guide-step-text">Python 3.10 or later and the official <code>mcp</code> package 2.x (2.2 or later, below 3.0) are required. The server lives in the <code>mcp/</code> directory of the repository.</p>
-                <p class="guide-step-text">If your operating system packages provide mcp 1.x (such as <code>python-mcp</code> on Arch Linux), install 2.2 or later with pip. Started with 1.x, the server prints the required version and exits.</p>
+                <p class="guide-step-text">If your operating system packages provide mcp 1.x (such as <code>python-mcp</code> on Arch Linux), install 2.2 or later with pip. Started with a version before 2.2, the server prints the required version and exits.</p>
                 <div class="build-steps">
 <pre class="bash"><code># install only the mcp package (the server is found through PYTHONPATH)
 pip install "mcp>=2.2,<3"
