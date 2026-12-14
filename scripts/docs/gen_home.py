@@ -685,7 +685,7 @@ def page(code):
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
     }
     # 画像を差し替えたら版を上げる（X などが古い取得結果を使い続けないよう URL を変える）
-    og_image = SITE + ("images/" if code == "ja" else m["shots"]) + "og-image.png?v=20261106"
+    og_image = SITE + ("images/" if code == "ja" else m["shots"]) + "og-image.png?v=20261214"
 
     w(f"""<!DOCTYPE html>
 <html lang="{m['lang']}">

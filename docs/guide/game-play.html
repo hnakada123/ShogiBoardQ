@@ -88,7 +88,7 @@
                     <p class="screenshot-caption">メイン画面：メニューの「設定」→「エンジン設定…」を選択</p>
                 </div>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-01-registration-empty.png" alt="エンジン登録ダイアログ（空の状態）。左の一覧は空で、右に追加のしかたが出ている">
+                    <img src="../images/game-play/engine-01-registration-initial.png" alt="初めて開いたエンジン登録ダイアログ。一覧には内蔵のShidare 1.0.4だけがあり、右にその詳細が出ている">
                     <p class="screenshot-caption">エンジン登録ダイアログ：初期状態</p>
                 </div>
             </div>
@@ -101,7 +101,7 @@
                 <p class="guide-step-text">「追加…」ボタンをクリックし、USIエンジンの実行ファイルを選択します。実行ファイルをダイアログにドロップしても登録できます。</p>
                 <div class="screenshot-item">
                     <img src="../images/game-play/engine-02-file-selection.png" alt="エンジン実行ファイルの選択ダイアログ">
-                    <p class="screenshot-caption">ファイル選択ダイアログ：Hayanagiの実行ファイル（hayanagi）を選択</p>
+                    <p class="screenshot-caption">ファイル選択ダイアログ：YaneuraOuの実行ファイル（YaneuraOu）を選択</p>
                 </div>
             </div>
 
@@ -113,7 +113,7 @@
                 <p class="guide-step-text">エンジンが正常に認識されると、一覧に追加されます。一覧の行には、エンジンが報告した名前と、その下に作者が出ます。</p>
                 <p class="guide-step-text">右には選んだエンジンの名前・作者・実行ファイルの場所が出て、実行ファイルがあれば「✓ 実行ファイルがあります」と出ます。「場所をコピー」で実行ファイルの場所をクリップボードに入れられます。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-03-registration-added.png" alt="Hayanagiを登録したエンジン登録ダイアログ。右に名前・作者・実行ファイルの場所と「実行ファイルがあります」が出ている">
+                    <img src="../images/game-play/engine-03-registration-added.png" alt="YaneuraOuを登録したエンジン登録ダイアログ。一覧の先頭にYaneuraOu、末尾に内蔵のShidareがあり、右に名前・作者・実行ファイルの場所と「実行ファイルがあります」が出ている">
                     <p class="screenshot-caption">エンジン登録完了：一覧にエンジンが追加され、右に詳細が出る</p>
                 </div>
             </div>
@@ -128,14 +128,14 @@
                 <p class="guide-step-text">「先読み」の「相手の手番中に先読みする」を有効にすると、対応エンジンが返す予測応手を使って相手の手番中にも思考します。Gikou 2など、USI_Ponderをオプション一覧に表示しないエンジンでも設定できます。従来のUSI_Ponderの設定値は引き継がれ、設定がない場合は先読み無効から始まります。</p>
                 <p class="guide-step-text">「未報告のUSI_Ponderにも設定を送信する」は通常有効にします。未対応オプションのエラーが出るエンジンでは無効にしてください。この通知を無効にしても、先読みに対応するエンジンではGUIから先読みを開始できます。設定はエンジンごとに保存され、次回のエンジン起動から適用されます。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-04-settings.png" alt="Hayanagiのエンジン設定ダイアログ。上にPCスペックと用途ごとのおすすめ値、その下に先読みとオプションの入力欄が並ぶ">
+                    <img src="../images/game-play/engine-04-settings.png" alt="YaneuraOuのエンジン設定ダイアログ。上にPCスペックと用途ごとのおすすめ値、その下に先読みとオプションの入力欄が並ぶ">
                     <p class="screenshot-caption">エンジン設定：用途に合わせたおすすめ値と、ハッシュサイズやスレッド数などのオプションを調整</p>
                 </div>
                 <p class="guide-step-text">値を変えた項目には色が付き、変わった理由（「おすすめで変更」「既定値に戻した」「手入力で変更」）と変更前の値が出ます。「元に戻す」で、その項目をダイアログを開いたときの値に戻せます。</p>
                 <p class="guide-step-text">ダイアログの下の帯には、未保存の変更の件数と、変わった項目の「変更前 → 変更後」が並びます。項目を押すと、その行へ移ります。「変更した項目だけ表示」で変えた行だけを出し、「すべて元に戻す」ですべての項目を開いたときの値に戻せます。「適用」ボタンにも、変えた項目の数が付きます。</p>
                 <p class="guide-step-text">このPCのCPUのスレッド数やメモリに対して大きすぎる値には、項目の下に「注意」か「危険」の文が出ます。「危険」の値のまま「適用」を押すと、確認のダイアログが出ます。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-04-settings-applied.png" alt="「標準」のおすすめ設定を入れた後のエンジン設定ダイアログ。Threads・Hash・USI_Hashに「おすすめで変更」と変更前の値が出て、下の帯に未保存の変更3件が並ぶ">
+                    <img src="../images/game-play/engine-04-settings-applied.png" alt="「標準」のおすすめ設定を入れた後のエンジン設定ダイアログ。Threadsに「おすすめで変更」と変更前の値が出て、下の帯に未保存の変更2件（Threads・USI_Hash）が並ぶ">
                     <p class="screenshot-caption">おすすめ設定を入れた後：変わった項目に印が付き、下の帯に未保存の変更が並ぶ</p>
                 </div>
             </div>
@@ -148,7 +148,7 @@
                 <p class="guide-step-text">複数のエンジンを登録できます。対局時やエンジン同士の対局で使い分けられます。すでに登録したものと同じ名前のエンジンを登録すると、「名前 (2)」のように番号を付けて区別します。</p>
                 <p class="guide-step-text">一覧の下の↑↓のボタンで、選んだエンジンの順を変えられます。対局ダイアログや検討などのエンジンの一覧も、この順に並びます。使わなくなったエンジンは、選んで「登録を削除」を押すと一覧から消えます（実行ファイルは消えません。そのエンジンの思考設定は消えます）。内蔵のShidareはいつも一覧の末尾にあり、並べ替え・登録の削除・場所の指定し直しはできません。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-05-registration-multiple.png" alt="5つのエンジンを登録したエンジン登録ダイアログ。YaneuraOuを選んでいる">
+                    <img src="../images/game-play/engine-05-registration-multiple.png" alt="4つのエンジンを登録したエンジン登録ダイアログ。末尾に内蔵のShidareがあり、YaneuraOuを選んでいる">
                     <p class="screenshot-caption">複数エンジンの登録：用途に応じて使い分け可能</p>
                 </div>
             </div>
@@ -160,7 +160,7 @@
                 </div>
                 <p class="guide-step-text">登録したエンジンの実行ファイルを移動・削除すると、一覧の行の右に注意の印が出ます。そのエンジンを選ぶと「実行ファイルが見つかりません。移動・削除した場合は場所を指定し直してください。」と出るので、「場所を指定し直す…」で新しい場所の実行ファイルを選びます。登録名と思考設定はそのままで、場所だけが変わります。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/game-play/engine-06-registration-missing.png" alt="実行ファイルが見つからないエンジンを選んだエンジン登録ダイアログ。「場所を指定し直す…」のボタンがある">
+                    <img src="../images/game-play/engine-06-registration-missing.png" alt="実行ファイルが見つからないエンジン（Gikou）を選んだエンジン登録ダイアログ。一覧の行に注意の印が出て、「場所を指定し直す…」のボタンがある">
                     <p class="screenshot-caption">実行ファイルが見つからないとき：「場所を指定し直す…」で選び直す</p>
                 </div>
             </div>
