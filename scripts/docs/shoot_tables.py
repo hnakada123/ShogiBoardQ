@@ -6,7 +6,8 @@ usage: shoot_tables.py <ja_JP|en|zh_CN|zh_TW> <scenario> <output dir>
 scenarios (window ja / zh 1300x980, en 1400x1000 unless noted):
   main   consideration/consideration-01-initial.png, -02-running.png, -03-thinking-tab.png,
          -04-different-move.png and dock/dock-01-default.png, with the sample record (sample_kifu/sample-<lang>.kif)
-  tsumi  tsumi-search/tsumi-search-thinking.png (the Tsume Initial Setup position, from a fresh start)
+  tsumi  tsumi-search/tsumi-search-dialog.png and -thinking.png (the Tsume Initial Setup position, from a fresh
+         start, searched with the built-in Shidare)
   wide   screenshot-main.png (all languages 1400x1000), with sample_kifu/main-<lang>.kif
   game   game-play/game-03-playing-thinking-tab.png (Human vs YaneuraOu; the human moves come from humanplay.py)
   info   game-play/game-06-game-info.png (Human vs YaneuraOu, 5 minutes + 10 seconds; the human resigns after
@@ -16,8 +17,9 @@ scenarios (window ja / zh 1300x980, en 1400x1000 unless noted):
 Images are written to <output dir>/<lang dir>/<path>, laid out like docs/images (ja at the top, the others
 under en/, zh-cn/ and zh-tw/), so docs/images can be given directly. The app is started with launch.sh, so
 SBQ_WORK and SBQ_SOCKET_DIR are honoured. Engines: YaneuraOu at $SBQ_YANEURAOU (default
-~/shogi/YaneuraOu/YaneuraOu-by-gcc) registered as "YaneuraOu NNUE 9.10git 64ZEN2", and the bundled Hayanagi
-($SBQ_HAYANAGI, default build/Hayanagi/hayanagi) registered as "Hayanagi 1.5.5", as in the screenshots.
+~/shogi/YaneuraOu/YaneuraOu) registered as $SBQ_YANEURAOU_NAME (default "YaneuraOu NNUE 10.00beta 64ZEN1", the name
+the engine reports), and the Shidare built into the app (not registered; the human moves of game and info are
+chosen by build/Shidare/shidare, see humanplay.py).
 """
 import json
 import os
@@ -37,14 +39,12 @@ DISPLAY = {"ja_JP": 95, "en": 94, "zh_CN": 93, "zh_TW": 92}[LANG]
 NAME = "tbl" + KIF.replace("-", "")
 WORK = os.environ.get("SBQ_WORK", f"/tmp/sbq-shots-{os.getuid()}")
 SOCKDIR = os.environ.get("SBQ_SOCKET_DIR", f"/tmp/sbq-{os.getuid()}")
-YANEURAOU = "YaneuraOu NNUE 9.10git 64ZEN2"
-HAYANAGI = "Hayanagi 1.5.5"
-YANEURAOU_PATH = os.environ.get("SBQ_YANEURAOU", os.path.expanduser("~/shogi/YaneuraOu/YaneuraOu-by-gcc"))
-HAYANAGI_PATH = os.environ.get("SBQ_HAYANAGI", os.path.join(REPO, "build", "Hayanagi", "hayanagi"))
+YANEURAOU = os.environ.get("SBQ_YANEURAOU_NAME", "YaneuraOu NNUE 10.00beta 64ZEN1")
+YANEURAOU_PATH = os.environ.get("SBQ_YANEURAOU", os.path.expanduser("~/shogi/YaneuraOu/YaneuraOu"))
+SHIDARE_PATH = os.environ.get("SBQ_SHIDARE", os.path.join(REPO, "build", "Shidare", "shidare"))
 ENGINES_INI = ("[Engines]\n"
                f"1\\author=yaneurao\n1\\name={YANEURAOU}\n1\\path={YANEURAOU_PATH}\n"
-               f"2\\author=hnakada123\n2\\name={HAYANAGI}\n2\\path={HAYANAGI_PATH}\n"
-               "size=2")
+               "size=1")
 SEARCH_START = {"ja_JP": "探索開始", "en": "Start search", "zh_CN": "开始搜索", "zh_TW": "開始搜尋"}[LANG]
 GAME_START = {"ja_JP": "対局開始", "en": "Start Game", "zh_CN": "开始对局", "zh_TW": "開始對局"}[LANG]
 
@@ -84,8 +84,14 @@ def quit_app():
     time.sleep(2)
 
 
-def capture(rel):
-    r = rpc("screenshot.capture", {"output_dir": os.path.join(WORK, "captures")})
+def capture(rel, target=None):
+    # 言語ごとに別のフォルダにする（同時に撮った画像の名前が重なることがある）
+    captures = os.path.join(WORK, "captures-" + NAME)
+    os.makedirs(captures, exist_ok=True)
+    params = {"output_dir": captures}
+    if target:
+        params["target"] = target
+    r = rpc("screenshot.capture", params)
     dest = os.path.join(OUTPUT, LANG_DIR, rel)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     shutil.move(r["path"], dest)
@@ -115,7 +121,18 @@ def elapsed():
     return widget("considerationElapsed")["text"]
 
 
+def builtin_engine(name, target=None):
+    """エンジンのコンボの内蔵の Shidare の項目（表示名は言語で違う。例: "Shidare 1.0.4（内蔵）"）。"""
+    params = {"widget": name}
+    if target:
+        params["target"] = target
+    items = rpc("widget.text", params)["widgets"][0].get("items", [])
+    return next(item for item in items if item.startswith("Shidare "))
+
+
 def setup_consideration(engine, timed, seconds=20):
+    if engine is None:
+        engine = builtin_engine("considerationEngine")
     rpc("widget.setValue", {"widget": "considerationEngine", "value": engine})
     time.sleep(0.3)
     rpc("widget.click", {"widget": "considerationTimed" if timed else "considerationUnlimited"})
@@ -187,8 +204,8 @@ def scenario_main():
     goto_and_wait(48, "0:07")
     capture("consideration/consideration-04-different-move.png")
     stop_consideration()
-    # ドックの既定配置: 49手目の局面を Hayanagi で検討する（時間無制限）
-    setup_consideration(HAYANAGI, timed=False)
+    # ドックの既定配置: 49手目の局面を内蔵の Shidare で検討する（時間無制限）
+    setup_consideration(None, timed=False)
     rpc("kifu.goto", {"ply": 49})
     time.sleep(0.5)
     start_and_wait("0:06")
@@ -207,8 +224,10 @@ def scenario_tsumi():
     rpc("action.trigger", {"name": "actionTsumeShogiSearch"})
     time.sleep(1.5)
     dialog = next(w for w in rpc("dialog.list")["windows"] if w.get("object_name") == "TsumeShogiSearchDialog")
-    rpc("widget.setValue", {"target": dialog["selector"], "widget": "comboBoxEngine1", "value": HAYANAGI})
-    time.sleep(0.3)
+    rpc("widget.setValue", {"target": dialog["selector"], "widget": "comboBoxEngine1",
+                            "value": builtin_engine("comboBoxEngine1", dialog["selector"])})
+    time.sleep(0.5)
+    capture("tsumi-search/tsumi-search-dialog.png", dialog["selector"])
     rpc("dialog.clickButton", {"target": dialog["selector"], "text": SEARCH_START})
     wait_until(lambda: bool(message_boxes()), timeout=60)  # 結果のメッセージ
     time.sleep(0.5)
@@ -227,7 +246,7 @@ def scenario_wide():
     rpc("kifu.goto", {"ply": 46})
     rpc("widget.showDock", {"widget": "ConsiderationDock"})
     time.sleep(0.5)
-    setup_consideration(HAYANAGI, timed=False)
+    setup_consideration(None, timed=False)
     time.sleep(0.5)
     start_and_wait("0:13")
     capture("screenshot-main.png")
@@ -237,13 +256,13 @@ def scenario_wide():
 
 def scenario_lang():
     launch(*((1400, 1000) if LANG == "en" else (1300, 980)))
-    # 多言語対応のページ: どの言語の画面でも日本語の棋譜を読み込み、31手目を Hayanagi で検討する（時間無制限）
+    # 多言語対応のページ: どの言語の画面でも日本語の棋譜を読み込み、31手目を内蔵の Shidare で検討する（時間無制限）
     rpc("kifu.load", {"path": os.path.join(KIFU, "sample-ja.kif")})
     time.sleep(1)
     rpc("kifu.goto", {"ply": 31})
     rpc("widget.showDock", {"widget": "ConsiderationDock"})
     time.sleep(0.5)
-    setup_consideration(HAYANAGI, timed=False)
+    setup_consideration(None, timed=False)
     time.sleep(0.5)
     start_and_wait("0:07")
     capture("multilanguage/main-screen.png")
@@ -290,7 +309,7 @@ def scenario_game():
     time.sleep(0.5)
     rpc("dialog.clickButton", {"target": "StartGameDialog", "text": GAME_START})
     time.sleep(2)
-    env = dict(os.environ, SBQ_HAYANAGI=HAYANAGI_PATH)
+    env = dict(os.environ, SBQ_SHIDARE=SHIDARE_PATH)
     for human_move in range(1, 30):
         subprocess.run(["python3", os.path.join(HERE, "humanplay.py"), os.path.join(SOCKDIR, NAME + ".sock"), "1",
                         "600"], env=env, check=True, stdout=subprocess.DEVNULL)
@@ -321,7 +340,7 @@ def scenario_info():
     rpc("widget.setValue", {"target": "StartGameDialog", "widget": "addEachMoveSec1", "value": 10})
     rpc("dialog.clickButton", {"target": "StartGameDialog", "text": GAME_START})
     time.sleep(2)
-    env = dict(os.environ, SBQ_HAYANAGI=HAYANAGI_PATH)
+    env = dict(os.environ, SBQ_SHIDARE=SHIDARE_PATH)
     subprocess.run(["python3", os.path.join(HERE, "humanplay.py"), os.path.join(SOCKDIR, NAME + ".sock"), "20",
                     "600"], env=env, check=True, stdout=subprocess.DEVNULL)
     # 人間の手番で投了し、結果の知らせを閉じる

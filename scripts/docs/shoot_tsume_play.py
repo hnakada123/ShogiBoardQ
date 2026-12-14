@@ -54,7 +54,7 @@ def main():
     name = "tsume-" + language
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SBQ_FRESH="1",
-               SBQ_EXTRA_INI=f"[TsumeCollection]\nfile={COLLECTION}\nengine=@hayanagi")
+               SBQ_EXTRA_INI=f"[TsumeCollection]\nfile={COLLECTION}\nengineName=")
     # メインウィンドウはガイドのほかの画像と同じ大きさ（英語は文字が長いので広くする）
     width, height = ("1400", "1000") if language == "en" else ("1300", "980")
     subprocess.run([str(REPO / "scripts/docs/launch.sh"), name, language, display, width, height], check=True, env=env)

@@ -19,7 +19,7 @@ usage:
 
 アプリは撮影用のビルド（cmake -DENABLE_P2P_DOCS_AUTOMATION=ON。既定 build-p2p-docs。SBQ_APP で変えられる）を
 launch.sh で起動する（Xvfb のディスプレイは SBQ_DISPLAY、既定 97。作業フォルダは SBQ_WORK、既定 /tmp/sbq-shots-<uid>）。
-登録エンジンは launch.sh の SBQ_ENGINES=1 の Hayanagi（build/Hayanagi/hayanagi）。インターネット越しの画像は
+エンジンは内蔵の Shidare（登録しない。「対局者」の一覧の「人間」の次）。インターネット越しの画像は
 p2p_internet/shoot.py で撮る。終わったら、起動した Xvfb を PID で止める（README の「後片付け」）。
 """
 import json
@@ -67,7 +67,7 @@ def call(name, method, params=None, wait=True):
 
 def launch(name, language):
     # P2P対局のウィンドウは、ガイドの画像と同じ 900×790 にする
-    env = dict(os.environ, SBQ_APP=APP, SBQ_WORK=WORK, SBQ_FRESH="1", SBQ_ENGINES="1",
+    env = dict(os.environ, SBQ_APP=APP, SBQ_WORK=WORK, SBQ_FRESH="1",
                SBQ_EXTRA_INI="[SizeRelated]\np2pWindowSize=@Size(900 790)")
     out = subprocess.run([os.path.join(REPO, "scripts", "docs", "launch.sh"), name, language, DISPLAY],
                          env=env, capture_output=True, text=True, check=True).stdout

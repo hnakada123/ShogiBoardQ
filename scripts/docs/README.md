@@ -18,13 +18,13 @@
 | `launch.sh` | Xvfb 上で ShogiBoardQ を `--automation` 付きで起動する。設定・キャッシュ・データ・状態を作業フォルダに隔離する |
 | `rpc.py` | 自動化 API（JSON-RPC）を1回呼ぶ。`rpc.py <名前> <メソッド> [JSON]` |
 | `keycombo.py` | X のキーの組み合わせを押す（例: `Alt_L s`）。単独のキー・クリック・ウィンドウ一覧は `../x11ctl.py` |
-| `humanplay.py` | 対局中に人間（先手）側の手を Hayanagi に考えさせ、盤のクリックで指す |
+| `humanplay.py` | 対局中に人間（先手）側の手を Shidare（`build/Shidare/shidare`）に考えさせ、盤のクリックで指す |
 | `kwin_capture.sh` | ウィンドウ枠（KDE の装飾）付きで撮るための入れ子の KWin を、普段の環境から隔離して実行する |
 | `kwin_x_capture.sh` | `kwin_capture.sh` の Xwayland 版。アプリを xcb で起動するので `x11ctl.py move` でメインウィンドウや浮動ドックの位置を決められる（Wayland のクライアントは自分の位置を決められないため、浮動ドックを並べる `dock-04-floating` に使う）。撮影は `spectacle -b -n -f -o out.png`（全画面）で、背景は黒になるので `magick in -alpha set -fuzz 1% -fill transparent -draw 'color 1,1 floodfill' …` で透明にする（英語版のようにメインウィンドウが浮動ドックに重なると黒い部分が左右に分かれるので、右上・右下などからも `-draw 'color X,Y floodfill'` を重ねる） |
-| `shoot_tables.py` | 思考表・検討タブの表が主な題材の画像（検討ページ・ドックの既定配置・詰み探索の思考タブ・ホームのメイン画像・対局の思考タブ・多言語対応の画面）を言語ごとに撮る。`docs/images` と同じ並びで書き出す |
+| `shoot_tables.py` | 思考表・検討タブの表が主な題材の画像（検討ページ・ドックの既定配置・詰み探索のダイアログと思考タブ・ホームのメイン画像・対局の思考タブ・多言語対応の画面）を言語ごとに撮る。`docs/images` と同じ並びで書き出す |
 | `shoot_tsume_play.py` | 詰将棋対局のガイド（`tsume-play`）の対局画面の8枚（開始局面・「ヒント」で駒が光った開始局面・逃れの応手・正解手順・玉方の別の応手の変化・その詰み手順を開いた読み筋盤・応手の一覧・「棋譜をコピー」で取り込んだメインウィンドウ）を1言語ぶん撮る。同梱の5手詰の第1問（応手の一覧は第36問）を使う。出力フォルダを渡し、撮れた画像を `docs/images/…/tsume-play/` に写す。最後の引数を `list` にすると、問題一覧とホームの3枚を撮る（開いた直後の `tsume-list.png` はホームの `docs/images/…/home/` に、第1問を解いて第2問を開いた後の `tsume-collection.png` はガイドの `…/tsume-play/` に、第2問を開いたところの `tsume-play-home.png` はホームの `…/home/tsume-play.png` に写す）。`piece` にすると、「この駒の働きを調べる」の2枚（第15問の正解手順の開始局面で８一の角を右クリックしたメニュー `tsume-piece-menu.png` と、調べ終えた結果のウィンドウ `tsume-piece-role.png`）を撮る。メニューはカーソルの位置に出るので、盤の画像の罫線からマスの位置を求め、X の本物の右クリック（`../x11ctl.py`）で開く |
 | `shoot_csa.py` | ローカルの shogi-server で4言語のCSA設定・待機・対局・終局を撮影する。floodgateは設定画面だけを撮り、公開サーバーには接続しない |
-| `shoot_p2p.py` | 同じ PC の2つのアプリで P2P対局（「相手のいる場所」が「同じPC・同じLAN」）を操作して、ガイド `p2p-game` の画像を言語ごとに撮る（`guide`: プレイヤー鍵の準備・「接続」・「設定」・「招待」・条件確認（人間どうし・相手がエンジン）・「対局中」・「対局記録」。`lan`: 同じ PC の協力ノードを使う2枚。`friends`: 友だちが「オンライン」と出た「相手」タブ）。アプリは撮影用のビルド（下記）、登録エンジンは Hayanagi。出力フォルダを渡し、撮れた画像を `docs/images/…/p2p-game/` に写す |
+| `shoot_p2p.py` | 同じ PC の2つのアプリで P2P対局（「相手のいる場所」が「同じPC・同じLAN」）を操作して、ガイド `p2p-game` の画像を言語ごとに撮る（`guide`: プレイヤー鍵の準備・「接続」・「設定」・「招待」・条件確認（人間どうし・相手がエンジン）・「対局中」・「対局記録」。`lan`: 同じ PC の協力ノードを使う2枚。`friends`: 友だちが「オンライン」と出た「相手」タブ）。アプリは撮影用のビルド（下記）、エンジンは内蔵の Shidare。出力フォルダを渡し、撮れた画像を `docs/images/…/p2p-game/` に写す |
 | `p2p_netns.sh` | `shoot_p2p.py` の `guide`・`friends` を、見本の LAN のアドレス（`192.168.1.40`）だけを持つネットワーク名前空間（`unshare -rn`）の中で動かす。招待文字列・合言葉に、この PC の実際のアドレスを写さない。`friends` の協力ノードも中で動かし、終わったら中で起動した Xvfb を止める |
 | `p2p_nodes.py` | P2P対局のウィンドウの「接続」タブを自動化 API から操作する補助（`shoot_p2p.py` と `p2p_internet/shoot.py` で共通）。相手のいる場所とつなぎ方を選ぶ `choose`、協力ノードの一覧を決める `set_nodes`（「追加…」の入力のダイアログに書く）、実際の協力ノードのアドレスを画像に残さないための差し替え `node_sample`・`paste_node_sample`（接続している間は一覧を変えられないので、接続する前に見本のアドレスで撮った一覧の画像を、接続した後の画像の同じ場所に貼る） |
 | `p2p_internet/` | インターネット越し（「相手のいる場所」が「インターネット」）の P2P対局の画像を撮る。`lab.sh` が Docker のコンテナ（ホストの `/usr` を読み取り専用で見せる `archlinux:latest`、外とつながらない）の中に、協力ノード・家庭のルーター2台（NAT）・その内側の2人のアプリの仮想のネットワークを作り（`inside.sh`）、`shoot.py` が自動化 API で2人を操作して招待・対局・撮影まで進める。アプリは撮影用のビルド（下記）を使う |
@@ -33,8 +33,8 @@
 ## 典型的な使い方
 
 ```bash
-# 日本語で起動（ディスプレイ :99、ウィンドウ 1300x980、Hayanagi を登録）
-SBQ_FRESH=1 SBQ_ENGINES=1 scripts/docs/launch.sh ja99 ja_JP 99 1300 980
+# 日本語で起動（ディスプレイ :99、ウィンドウ 1300x980。内蔵の Shidare は登録しなくても使える）
+SBQ_FRESH=1 scripts/docs/launch.sh ja99 ja_JP 99 1300 980
 python3 scripts/docs/rpc.py ja99 app.state
 python3 scripts/docs/rpc.py ja99 action.trigger '{"name":"actionPieceSoundSettings"}'
 python3 scripts/docs/rpc.py ja99 dialog.list
@@ -124,7 +124,7 @@ scripts/docs/p2p_netns.sh friends ja_JP en zh_CN zh_TW    # → build/docwork/p2
 
 `p2p-identity`・`p2p-connection`・`p2p-settings`・`p2p-invite`・`p2p-confirm`・`p2p-game`・`p2p-records`・`p2p-confirm-engine` が出る
 （鈴木が招待を受けて先手、山田が招待する側。`p2p-game` は4手指したところの鈴木の「対局中」タブ、`p2p-confirm-engine` は、
-山田が「対局者」で Hayanagi を選んだときの鈴木の条件確認画面）。同じ PC の協力ノードを使う `p2p-lan-node-connected`・
+山田が「対局者」で内蔵の Shidare を選んだときの鈴木の条件確認画面）。同じ PC の協力ノードを使う `p2p-lan-node-connected`・
 `p2p-internet-lan-address` は、協力ノード（`--relay --meet`）を起動してから `shoot_p2p.py lan <言語> <出力フォルダ> <協力ノードの multiaddr>` で、
 友だちが「オンライン」と出た「相手」タブの `p2p-peers` は `shoot_p2p.py friends <言語> <出力フォルダ> <協力ノードの multiaddr>`（上の `p2p_netns.sh friends`）で撮る（双方が在席を知らせる。自分も知らせている間だけ友だちの在席を調べるため）
 （起動のしかたはスクリプトの先頭）。「接続」タブの協力ノードの一覧は、見本のアドレス（`192.168.1.23`）に差し替えて写す

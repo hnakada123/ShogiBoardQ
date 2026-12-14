@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Play the human (Black) side of a running ShogiBoardQ game.
 
-Each human move is chosen by a separate Hayanagi process and entered with
+Each human move is chosen by a separate Shidare process and entered with
 board.click, so the GUI records it exactly like a mouse move.
 
 usage: humanplay.py <socket path | instance name> <number of human moves> [movetime ms]
 
-The engine is $SBQ_HAYANAGI (default: build/Hayanagi/hayanagi of this repository).
+The engine is $SBQ_SHIDARE (default: build/Shidare/shidare of this repository, the engine built into the app).
 """
 import json
 import os
@@ -22,7 +22,7 @@ SOCK = socket_path(sys.argv[1])
 COUNT = int(sys.argv[2])
 MOVETIME = int(sys.argv[3]) if len(sys.argv) > 3 else 600
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ENGINE = os.environ.get("SBQ_HAYANAGI", os.path.join(REPO, "build", "Hayanagi", "hayanagi"))
+ENGINE = os.environ.get("SBQ_SHIDARE", os.path.join(REPO, "build", "Shidare", "shidare"))
 HAND_RANK = {"P": 1, "L": 2, "N": 3, "S": 4, "G": 5, "B": 6, "R": 7}
 PROMOTE = {"成る", "Promote", "成"}
 NO_PROMOTE = {"成らない", "Do not promote", "不成"}

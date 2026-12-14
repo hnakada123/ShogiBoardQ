@@ -12,7 +12,7 @@
 #     外さないと、使い捨て D-Bus から起動したポータルや fcitx5 が普段の画面につながり、終了後も残る
 #   - KWin の設定は作業フォルダに写し、kwinrc の InputMethod を消す
 #   - 終了時に、使い捨て D-Bus につながったまま残ったプロセスを止める
-# 環境変数は launch.sh と同じ（SBQ_WORK・SBQ_SOCKET_DIR・SBQ_APP・SBQ_ENGINES・SBQ_EXTRA_INI）。
+# 環境変数は launch.sh と同じ（SBQ_WORK・SBQ_SOCKET_DIR・SBQ_APP・SBQ_EXTRA_INI）。
 # 画面の大きさは SBQ_KWIN_SIZE（既定 1700x1300）、ウィンドウの大きさは SBQ_WINDOW（既定 1300x980）。
 # 画面の倍率は SBQ_KWIN_SCALE（既定は 1。端数倍率の表示を確かめるときは 1.25 など。画面の大きさは画素の数なので、
 # 倍率を上げたら SBQ_KWIN_SIZE も大きくする）。
@@ -48,9 +48,6 @@ grep -v -i '^InputMethod' ~/.config/kwinrc > "$C/kwinrc" 2>/dev/null || true
 {
   printf '[%%General]\nlanguage=%s\nlastKifuDirectory=%s\n\n[SizeRelated]\nmainWindowSize=@Size(%s %s)\n' \
     "$LANGUAGE_SETTING" "$HOME" "${WINDOW%x*}" "${WINDOW#*x}"
-  if [ "${SBQ_ENGINES:-0}" = 1 ]; then
-    printf '\n[Engines]\n1\\author=hnakada123\n1\\name=Hayanagi\n1\\path=%s\nsize=1\n' "$REPO/build/Hayanagi/hayanagi"
-  fi
   if [ -n "${SBQ_EXTRA_INI:-}" ]; then printf '\n%s\n' "$SBQ_EXTRA_INI"; fi
 } > "$C/ShogiBoardQ/ShogiBoardQ.ini"
 unset QT_IM_MODULE GTK_IM_MODULE XMODIFIERS SDL_IM_MODULE

@@ -58,6 +58,8 @@ class Capture:
 
     async def capture(self, name, target='main'):
         await asyncio.sleep(.25)
+        # 書き出し先は、あるフォルダでなければならない
+        (self.root/'captures').mkdir(exist_ok=True)
         result = await self.rpc('screenshot.capture', target=target, output_dir=str(self.root/'captures'))
         self.dest.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(result['path'], self.dest / name)
@@ -186,7 +188,7 @@ async def main(args):
                     await asyncio.sleep(.1)
             for language in args.languages:
                 cap = Capture(root, language, args.out_dir.resolve())
-                env = dict(os.environ, SBQ_WORK=str(root), SBQ_SOCKET_DIR=str(root), SBQ_ENGINES='1')
+                env = dict(os.environ, SBQ_WORK=str(root), SBQ_SOCKET_DIR=str(root))
                 display = os.environ['DISPLAY'].lstrip(':').split('.')[0]
                 subprocess.run(['bash', str(REPO/'scripts/docs/launch.sh'), cap.name, language, display, '1300', '980'],
                                env=env, check=True)

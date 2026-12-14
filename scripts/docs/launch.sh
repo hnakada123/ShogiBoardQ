@@ -10,7 +10,6 @@
 #   SBQ_SOCKET_DIR  ソケットの置き場所（既定 /tmp/sbq-<uid>。Unix ソケットのパスは約100バイトまで）
 #   SBQ_APP         ShogiBoardQ の実行ファイル（既定 このリポジトリの build/ShogiBoardQ）
 #   SBQ_SCREEN      Xvfb の画面（既定 1920x1440x24。高解像度の盤面は 2560x1800x24）
-#   SBQ_ENGINES=1   ini に Hayanagi（build/Hayanagi/hayanagi、名前は "Hayanagi"）を登録する
 #   SBQ_EXTRA_INI   ini の末尾に追記する文字列（例: $'[SizeRelated]\nsquareSize=100'）
 #   SBQ_FRESH=1     既存の cfg-<name> を消してから作る
 set -e
@@ -38,9 +37,6 @@ if [ ! -f "$CFG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
     # QSettings の INI では General グループを [%General] と書く（[General] だと言語が効かない）
     printf '[%%General]\nlanguage=%s\nlastKifuDirectory=%s\n\n[SizeRelated]\nmainWindowSize=@Size(%s %s)\n' \
       "$LANGUAGE_SETTING" "$HOME" "$W" "$H"
-    if [ "${SBQ_ENGINES:-0}" = 1 ]; then
-      printf '\n[Engines]\n1\\author=hnakada123\n1\\name=Hayanagi\n1\\path=%s\nsize=1\n' "$REPO/build/Hayanagi/hayanagi"
-    fi
     if [ -n "$SBQ_EXTRA_INI" ]; then printf '\n%s\n' "$SBQ_EXTRA_INI"; fi
   } > "$CFG/ShogiBoardQ/ShogiBoardQ.ini"
 fi
