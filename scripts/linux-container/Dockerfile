@@ -32,9 +32,10 @@ RUN pacman -Syyuu --noconfirm --needed ${PACKAGES} \
  && pacman -Scc --noconfirm
 
 # 同梱する主要ライブラリをセキュリティ修正済みの新しい版へ更新する（監査 S17 / H11）。
-# - OpenSSL 3.6.5・nghttp2・nghttp3・ngtcp2・libssh2・libpng・mpg123・flac・libsndfile・krb5・glib2 は、
+# - OpenSSL 3.6.5・nghttp2・nghttp3・ngtcp2・libssh2・libpng・mpg123・flac・libsndfile・krb5・pcre2・glib2 は、
 #   この環境（glibc 2.39 / OpenSSL 3 ABI）で動作し最大シンボルが GLIBC_2.38 以下であることを検証済み。
 #   Arch Linux Archive のパッケージを packages.sha256 の SHA-256 と pacman 署名（.sig）で検証して導入する。
+#   pcre2 は glib2 2.86 が要る（PCRE2_10.47 の記号を使う。スナップショットの 10.44 ではリンクできない）。
 # - curl・SQLite・libsodium・QtKeychain は最新版の Arch パッケージが GLIBC_2.43+ または新しい Qt/ABI を
 #   要求するため、検証済みソースからこの環境内で Arch パッケージとしてビルドし直す（pacman が所有するため
 #   scripts/bundled_licenses.py がそのまま動き、glibc 依存も 2.38 以下に保たれる）。
@@ -59,7 +60,7 @@ RUN useradd -m curlbuild \
  && pacman -U --noconfirm "/home/curlbuild/curl/curl-${CURL_PKGVER}-x86_64.pkg.tar.zst" \
  && userdel -r curlbuild \
  && rm -rf /tmp/updates \
- && pacman -Q openssl curl libnghttp2 libnghttp3 libngtcp2 libssh2 libpng mpg123 flac libsndfile krb5 glib2 \
+ && pacman -Q openssl curl libnghttp2 libnghttp3 libngtcp2 libssh2 libpng mpg123 flac libsndfile krb5 pcre2 glib2 \
  && pacman -Scc --noconfirm
 
 # SQLite・libsodium・QtKeychain を検証済みソースからこの環境向けに再ビルドし pacman へ登録する（H11 / M1）。
@@ -103,7 +104,7 @@ RUN useradd -m pkgbuilder \
 RUN bad=0; \
     for lib in /usr/lib/libssl.so.3 /usr/lib/libcrypto.so.3 /usr/lib/libcurl.so.4 \
                /usr/lib/libpng16.so.16 /usr/lib/libmpg123.so.0 /usr/lib/libFLAC.so.14 \
-               /usr/lib/libsndfile.so.1 /usr/lib/libkrb5.so.3 /usr/lib/libglib-2.0.so.0 \
+               /usr/lib/libsndfile.so.1 /usr/lib/libkrb5.so.3 /usr/lib/libpcre2-8.so.0 /usr/lib/libglib-2.0.so.0 \
                /usr/lib/libsqlite3.so.0 /usr/lib/libsodium.so /usr/lib/libqt6keychain.so.1; do \
       [ -e "$lib" ] || { echo "missing: $lib" >&2; bad=1; continue; }; \
       mx=$(objdump -T "$lib" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -n 1); \
