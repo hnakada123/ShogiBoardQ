@@ -1920,32 +1920,32 @@
         <translation type="vanished">&lt;p&gt;（ダブルクリックで展開）&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="174"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="195"/>
         <source>開始局面</source>
         <translation>開始局面</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="267"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="289"/>
         <source>%1手目</source>
         <translation>%1手目</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="509"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="531"/>
         <source>この変化を展開する</source>
         <translation>この変化を展開する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="509"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="531"/>
         <source>この変化を折りたたむ</source>
         <translation>この変化を折りたたむ</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="512"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="534"/>
         <source>すべての変化を展開する</source>
         <translation>すべての変化を展開する</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="513"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="535"/>
         <source>変化を詰めて表示する</source>
         <translation>変化を詰めて表示する</translation>
     </message>
@@ -3573,7 +3573,7 @@
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="352"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="339"/>
         <source>新しい接続先</source>
         <translation>新しい接続先</translation>
     </message>
@@ -3602,12 +3602,12 @@
         <translation type="vanished">USI (.usi)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="165"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="152"/>
         <source>「設定」→「エンジン設定」からエンジンを登録してください。</source>
         <translation>「設定」→「エンジン設定」からエンジンを登録してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="171"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="158"/>
         <source>接続先ホストを入力してください。</source>
         <translation>接続先ホストを入力してください。</translation>
     </message>
@@ -3616,47 +3616,47 @@
         <translation type="vanished">ローカル接続には127.0.0.1または::1などのループバックIPアドレスを指定してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="172"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="159"/>
         <source>IDを入力してください。</source>
         <translation>IDを入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="173"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="160"/>
         <source>パスワードを入力してください。</source>
         <translation>パスワードを入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="174"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="161"/>
         <source>接続先ホスト・ID・パスワードに空白や改行は使用できません。</source>
         <translation>接続先ホスト・ID・パスワードに空白や改行は使用できません。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="176"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="163"/>
         <source>IDは英数字・「_」・「-」のみを使い、32文字以内で入力してください。</source>
         <translation>IDは英数字・「_」・「-」のみを使い、32文字以内で入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="178"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="165"/>
         <source>パスワードは半角の英数字・記号のみを使い、32文字以内で入力してください。</source>
         <translation>パスワードは半角の英数字・記号のみを使い、32文字以内で入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="180"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="167"/>
         <source>ゲーム名は「名前-持時間-秒読み」の形式で入力してください（例: floodgate-300-10F）。</source>
         <translation>ゲーム名は「名前-持時間-秒読み」の形式で入力してください（例: floodgate-300-10F）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="184"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="171"/>
         <source>棋譜の自動保存先フォルダを指定してください。</source>
         <translation>棋譜の自動保存先フォルダを指定してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="206"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="193"/>
         <source>接続後、対局相手を待ちます。</source>
         <translation>接続後、対局相手を待ちます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="257"/>
+        <location filename="../../src/dialogs/match/csagamedialog.cpp" line="244"/>
         <source>棋譜の自動保存先</source>
         <translation>棋譜の自動保存先</translation>
     </message>
@@ -5288,7 +5288,7 @@
         <translation type="vanished">Engine file does not exist: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/engineprocessmanager.cpp" line="283"/>
+        <location filename="../../src/engine/engineprocessmanager.cpp" line="284"/>
         <source>Failed to start engine: %1</source>
         <translation>エンジンの起動に失敗しました: %1</translation>
     </message>
@@ -7175,7 +7175,7 @@ ABC abc 0123456789</translation>
         <translation>ファイルを開けませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="195"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="227"/>
         <source>このファイルはやねうら王定跡フォーマット(YANEURAOU-DB2016)ではありません。
 ヘッダー行（#YANEURAOU-DB2016 等）が見つかりませんでした。
 
@@ -7186,7 +7186,7 @@ ABC abc 0123456789</translation>
 ファイル: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="201"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="233"/>
         <source>定跡ファイルにSFEN行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは「sfen 」で始まる局面行が必要です。
@@ -7199,7 +7199,7 @@ ABC abc 0123456789</translation>
 ファイル: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="207"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="239"/>
         <source>定跡ファイルに有効な指し手行が見つかりませんでした。
 
 やねうら王定跡フォーマットでは指し手行に少なくとも5つのフィールド
@@ -7214,7 +7214,7 @@ ABC abc 0123456789</translation>
 ファイル: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="347"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubookcodec.cpp" line="379"/>
         <source>巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。
 ファイル: %1</source>
         <translation>巨大な定跡ファイルをオンザフライで開くには、局面（sfen行）が昇順に並んでいる必要があります。
@@ -8760,22 +8760,22 @@ OKを選択すると保存先が指定できます。</translation>
 <context>
     <name>JosekiTableModel</name>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="139"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="151"/>
         <source>なし</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="36"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="48"/>
         <source>（%1）</source>
         <translation>（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="115"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="127"/>
         <source>ダブルクリックで着手</source>
         <translation>ダブルクリックで着手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="118"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="130"/>
         <source>予想応手は「なし」です。
 次の局面の定跡手で出現頻度（同じなら評価値）が最も高い手を表示しています。
 やねうら王はこの手を先読みに使います。</source>
@@ -8784,65 +8784,65 @@ OKを選択すると保存先が指定できます。</translation>
 やねうら王はこの手を先読みに使います。</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="134"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="146"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="179"/>
         <source>着手</source>
         <translation>着手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="141"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="153"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="182"/>
         <source>編集</source>
         <translation>編集</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="142"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="171"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="154"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="183"/>
         <source>削除</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="163"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="175"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>この局面の定跡手の出現頻度の合計に対する割合</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="166"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="178"/>
         <source>No.</source>
         <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="168"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="180"/>
         <source>定跡手</source>
         <translation>定跡手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="181"/>
         <source>予想応手</source>
         <translation>予想応手</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="172"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="184"/>
         <source>評価値</source>
         <translation>評価値</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="173"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="185"/>
         <source>深さ</source>
         <translation>深さ</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="174"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="186"/>
         <source>出現頻度</source>
         <translation>出現頻度</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="175"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="187"/>
         <source>比率</source>
         <translation>比率</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="176"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="188"/>
         <source>コメント</source>
         <translation>コメント</translation>
     </message>
@@ -12068,32 +12068,32 @@ OKを選択すると保存先が指定できます。</translation>
 <context>
     <name>KifuPasteDialog</name>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="48"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="51"/>
         <source>棋譜貼り付け</source>
         <translation>棋譜貼り付け</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="58"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="61"/>
         <source>棋譜や局面のテキストを貼り付けてください。形式は自動判定されます。</source>
         <translation>棋譜や局面のテキストを貼り付けてください。形式は自動判定されます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="65"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="68"/>
         <source>棋譜・局面テキスト</source>
         <translation>棋譜・局面テキスト</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="66"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="69"/>
         <source>ここに棋譜や局面を貼り付け（Ctrl+V）</source>
         <translation>ここに棋譜や局面を貼り付け（Ctrl+V）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="80"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="83"/>
         <source>クリップボードから貼り付け</source>
         <translation>クリップボードから貼り付け</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="83"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="86"/>
         <source>クリア</source>
         <translation>クリア</translation>
     </message>
@@ -12114,29 +12114,29 @@ OKを選択すると保存先が指定できます。</translation>
         <translation type="vanished">文字を大きくする</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="97"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="100"/>
         <source>文字サイズ</source>
         <translation>文字サイズ</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="104"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="107"/>
         <source>棋譜: KIF / KI2 / CSA / JKF / USI / USEN
 局面: SFEN / BOD（局面図）</source>
         <translation>棋譜: KIF / KI2 / CSA / JKF / USI / USEN
 局面: SFEN / BOD（局面図）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="112"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="115"/>
         <source>取り込む</source>
         <translation>取り込む</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="115"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="118"/>
         <source>取り込む（Ctrl+Enter）</source>
         <translation>取り込む（Ctrl+Enter）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="116"/>
+        <location filename="../../src/dialogs/kifu/kifupastedialog.cpp" line="119"/>
         <source>キャンセル</source>
         <translation>キャンセル</translation>
     </message>
@@ -12406,32 +12406,32 @@ OKを選択すると保存先が指定できます。</translation>
 <context>
     <name>KifuRecordListModel</name>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="45"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="68"/>
         <source>=== 開始局面 ===</source>
         <translation>=== 開始局面 ===</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="62"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="85"/>
         <source>（１手 / 合計）</source>
         <translation>（１手 / 合計）</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="93"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="116"/>
         <source>指し手</source>
         <translation>指し手</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="94"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="117"/>
         <source>消費時間</source>
         <translation>消費時間</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="95"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="118"/>
         <source>しおり</source>
         <translation>しおり</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifurecordlistmodel.cpp" line="96"/>
+        <location filename="../../src/models/kifurecordlistmodel.cpp" line="119"/>
         <source>コメント</source>
         <translation>コメント</translation>
     </message>
@@ -12597,35 +12597,35 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>KifuSaveFile</name>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="76"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="77"/>
         <source>次の文字はShift_JISで保存できません：%1。UTF-8の形式（.kifu・.ki2u）で保存してください。</source>
         <translation>次の文字はShift_JISで保存できません：%1。UTF-8の形式（.kifu・.ki2u）で保存してください。</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="99"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="100"/>
         <source>Failed to create directory: %1</source>
         <translation>フォルダを作成できませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="83"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="88"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="94"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="105"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="84"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="89"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="95"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="111"/>
         <source>Could not open the file for writing: %1</source>
         <translation>書き込み用にファイルを開けませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="109"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="115"/>
         <source>Failed to write data to file.</source>
         <translation>ファイルへのデータ書き込みに失敗しました。</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="113"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="119"/>
         <source>Failed to close file: %1</source>
         <translation>ファイルのクローズに失敗しました: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="132"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="138"/>
         <source>File path is empty.</source>
         <translation>ファイルパスが指定されていません。</translation>
     </message>
@@ -14329,8 +14329,8 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     <message>
         <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="111"/>
         <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="151"/>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="445"/>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="455"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="446"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="460"/>
         <source>協力ノード</source>
         <translation>協力ノード</translation>
     </message>
@@ -14580,22 +14580,22 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>相手と、協力ノードの運営者</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="439"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="440"/>
         <source>協力ノードを追加</source>
         <translation>協力ノードを追加</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="440"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="441"/>
         <source>協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）</source>
         <translation>協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="446"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="447"/>
         <source>追加できませんでした。アドレスは /ip4/…/tcp/…/p2p/… の形で、同じアドレスは1つだけ、%1件まで登録できます。</source>
         <translation>追加できませんでした。アドレスは /ip4/…/tcp/…/p2p/… の形で、同じアドレスは1つだけ、%1件まで登録できます。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="456"/>
+        <location filename="../../src/dialogs/p2p/p2pconnectionpanel.cpp" line="461"/>
         <source>クリップボードに、追加できる協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）がありません。</source>
         <translation>クリップボードに、追加できる協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）がありません。</translation>
     </message>
@@ -19039,140 +19039,140 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/match/startgamedialog.ui" line="116"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="465"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="468"/>
         <source>先手／下手</source>
         <translation>先手／下手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="79"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="82"/>
         <source>対局開始</source>
         <translation>対局開始</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="81"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="84"/>
         <source>設定を保存して対局を開始します。</source>
         <translation>設定を保存して対局を開始します。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="333"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="349"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="336"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="352"/>
         <source>人間</source>
         <translation>人間</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="241"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="244"/>
         <source>%1の定跡の条件</source>
         <translation>%1の定跡の条件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="292"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="295"/>
         <source>棋譜の自動保存</source>
         <translation>棋譜の自動保存</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="292"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="295"/>
         <source>棋譜の自動保存先フォルダを指定してください。</source>
         <translation>棋譜の自動保存先フォルダを指定してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="333"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="349"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="336"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="352"/>
         <source>エンジン</source>
         <translation>エンジン</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="346"/>
         <source>下手</source>
         <translation>下手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="346"/>
         <source>先手</source>
         <translation>先手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="346"/>
         <source>上手</source>
         <translation>上手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="346"/>
         <source>後手</source>
         <translation>後手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="351"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="354"/>
         <source>%1（%2）</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="352"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="355"/>
         <source>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</source>
         <translation>%1 &lt;b&gt;%2&lt;/b&gt;（%3）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="359"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="362"/>
         <source>時間無制限</source>
         <translation>時間無制限</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="361"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="364"/>
         <source>持ち時間 %1 %2 ／ %3 %4</source>
         <translation>持ち時間 %1 %2 ／ %3 %4</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="364"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="367"/>
         <source>持ち時間 %1</source>
         <translation>持ち時間 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="369"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="372"/>
         <source>%1 対 %2</source>
         <translation>%1 対 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="372"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="375"/>
         <source>最大%1手</source>
         <translation>最大%1手</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="372"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="375"/>
         <source>手数の上限なし</source>
         <translation>手数の上限なし</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="375"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="378"/>
         <source>&lt;b&gt;この条件で始めます&lt;/b&gt;&#x3000;%1</source>
         <translation>&lt;b&gt;この条件で始めます&lt;/b&gt;&#x3000;%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="375"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="378"/>
         <source>&#x3000;・&#x3000;</source>
         <translation>&#x3000;・&#x3000;</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="467"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="470"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定してください。</source>
         <translation>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="470"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="473"/>
         <source>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。</source>
         <translation>%1の持ち時間・秒読み・加算がすべて0秒です。
 片方の対局者だけを時間無制限にすることはできません。両方の対局者に時間を設定するか、時間無制限で対局する場合は両方とも0秒にしてください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="476"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="479"/>
         <source>エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。
 エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。持ち時間・秒読み・加算のいずれかを設定してください。</source>
         <translation>エンジンが参加する対局は、時間無制限（持ち時間・秒読み・加算がすべて0秒）にできません。
 エンジンは使える時間を0秒と受け取り、ほとんど考えずに指してしまいます。持ち時間・秒読み・加算のいずれかを設定してください。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="481"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="484"/>
         <source>時間設定</source>
         <translation>時間設定</translation>
     </message>
@@ -19197,12 +19197,12 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation type="vanished">先手／下手の時間設定</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="381"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="384"/>
         <source>設定を保存しました</source>
         <translation>設定を保存しました</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="398"/>
         <source>棋譜保存先を選択</source>
         <translation>棋譜保存先を選択</translation>
     </message>
@@ -19220,7 +19220,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
     </message>
     <message>
         <location filename="../../src/dialogs/match/startgamedialog.ui" line="206"/>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="465"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="468"/>
         <source>後手／上手</source>
         <translation>後手／上手</translation>
     </message>
@@ -19279,7 +19279,7 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>開始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="154"/>
+        <location filename="../../src/dialogs/match/startgamedialog.cpp" line="157"/>
         <source>現在の局面</source>
         <translation>現在の局面</translation>
     </message>
@@ -22498,26 +22498,26 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>Usi</name>
     <message>
-        <location filename="../../src/engine/usienginesession.cpp" line="57"/>
+        <location filename="../../src/engine/usienginesession.cpp" line="58"/>
         <source>Engine file path is empty.</source>
         <translation>エンジンのファイルパスが指定されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/usi.cpp" line="114"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="941"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="946"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="952"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="942"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="947"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="953"/>
         <source>Timeout waiting for bestmove.</source>
         <translation>エンジンから指し手（bestmove）が返ってきません（タイムアウト）。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="320"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="321"/>
         <source>Engine exited unexpectedly.</source>
         <translation>エンジンが予期せず終了しました。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usienginesession.cpp" line="67"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="904"/>
+        <location filename="../../src/engine/usienginesession.cpp" line="69"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="905"/>
         <source>Failed to start engine: %1</source>
         <translation>エンジンの起動に失敗しました: %1</translation>
     </message>
@@ -22650,17 +22650,17 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
 <context>
     <name>UsiProtocolMachine</name>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="772"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="773"/>
         <source>Invalid bestmove format: %1</source>
         <translation>エンジンの指し手（bestmove）の形式が正しくありません: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="910"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="911"/>
         <source>Timeout waiting for usiok</source>
         <translation>エンジンから usiok が返ってきません（タイムアウト）</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="911"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="912"/>
         <source>Timeout waiting for readyok</source>
         <translation>エンジンから readyok が返ってきません（タイムアウト）</translation>
     </message>
@@ -22691,15 +22691,6 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <location filename="../../src/dialogs/versiondialog.cpp" line="42"/>
         <source>ビルド日時: %1 %2</source>
         <translation>ビルド日時: %1 %2</translation>
-    </message>
-    <message>
-        <location filename="../../src/dialogs/versiondialog.cpp" line="44"/>
-        <source>Qt %1 を使用（ビルド時: %2）
-Copyright © The Qt Company Ltd. and other contributors.
-Qt Charts: GPLv3 / その他の Qt: LGPLv3・GPL</source>
-        <translation>Qt %1 を使用（ビルド時: %2）
-Copyright © The Qt Company Ltd. and other contributors.
-Qt Charts: GPLv3 / その他の Qt: LGPLv3・GPL</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/versiondialog.cpp" line="57"/>
@@ -22746,6 +22737,15 @@ Qt Charts: GPLv3 / その他の Qt: LGPLv3・GPL</translation>
         <source>NOTICE.md</source>
         <extracomment>Bundled document filename. Use the translated NOTICE_&lt;language&gt;.md file.</extracomment>
         <translation>NOTICE.md</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/versiondialog.cpp" line="44"/>
+        <source>Qt %1 を使用（ビルド時: %2）
+Copyright © The Qt Company Ltd. and other contributors.
+Qt: LGPLv3・GPL</source>
+        <translation>Qt %1 を使用（ビルド時: %2）
+Copyright © The Qt Company Ltd. and other contributors.
+Qt: LGPLv3・GPL</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/versiondialog.cpp" line="102"/>

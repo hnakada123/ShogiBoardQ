@@ -43,7 +43,7 @@ VersionDialog::VersionDialog(QWidget *parent) : AppDialog(parent), ui(std::make_
 
     auto* qtNotice = new QLabel(tr("Qt %1 を使用（ビルド時: %2）\n"
                                   "Copyright © The Qt Company Ltd. and other contributors.\n"
-                                  "Qt Charts: GPLv3 / その他の Qt: LGPLv3・GPL")
+                                  "Qt: LGPLv3・GPL")
                                    .arg(QString::fromLatin1(qVersion()), QStringLiteral(QT_VERSION_STR)), this);
     qtNotice->setWordWrap(true);
     qtNotice->setAlignment(Qt::AlignCenter);
