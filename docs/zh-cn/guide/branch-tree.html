@@ -96,7 +96,7 @@
                     <span class="guide-step-title">显示内容</span>
                 </div>
                 <ul class="guide-step-text">
-                    <li>蓝框是先手的着法，橙框是后手的着法。</li>
+                    <li>以浅蓝色填充的着法是先手的着法，以橙色填充的着法是后手的着法。</li>
                     <li>黄色的着法是当前棋盘上显示的着法，与棋谱栏和注释中的着法相同。</li>
                     <li>从初始局面到黄色着法的路径以蓝色粗线显示。</li>
                     <li>从同一着分出的变化用竖线相连。</li>
@@ -152,7 +152,7 @@
                         <tr><td><strong>End</strong></td><td>移动到该变化的最后一手</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">对局中、棋谱分析中和局面编辑中无法选择或编辑着法，但折叠、放大缩小等显示操作仍可使用。</p>
+                <p class="guide-step-text">对局中、棋谱分析中和局面编辑中无法选择或编辑着法。网络对局中等待下一局期间，以及 P2P 对局连接期间（未在对局时），可以选择着法，但无法编辑。折叠、放大缩小等显示操作仍可使用。</p>
             </div>
 
             <div class="guide-step">
@@ -174,7 +174,7 @@
                         <tr><th scope="col">菜单</th><th scope="col">显示条件</th><th scope="col">作用</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>将此变化设为主线／上移变化／下移变化／删除此着及之后的着法…</strong></td><td>右键点击初始局面以外的着法时（对局中、棋谱分析中和局面编辑中除外）</td><td>编辑变化（参阅<a href="#edit">编辑变化</a>）</td></tr>
+                        <tr><td><strong>将此变化设为主线／上移变化／下移变化／删除此着及之后的着法…</strong></td><td>右键点击初始局面以外的着法时（对局中、棋谱分析中、局面编辑中，以及网络对局和 P2P 对局连接期间除外）</td><td>编辑变化（参阅<a href="#edit">编辑变化</a>）</td></tr>
                         <tr><td><strong>折叠此变化／展开此变化</strong></td><td>右键点击主线以外的变化中的着法时（有 2 手以上的变化，或其后还有分出的变化）</td><td>隐藏或显示变化的后续着法（参阅<a href="#collapse">折叠变化</a>）</td></tr>
                         <tr><td><strong>展开所有变化</strong></td><td>有已折叠的变化时</td><td>将已折叠的变化全部展开</td></tr>
                         <tr><td><strong>紧凑显示变化</strong></td><td>随时</td><td>切换是否将变化紧凑地排列在空行中</td></tr>
@@ -264,7 +264,7 @@
                     <span class="guide-step-number">9</span>
                     <span class="guide-step-title">在棋盘上移动棋子</span>
                 </div>
-                <p class="guide-step-text">在没有进行对局、棋谱分析、研究或局面编辑时，在棋盘上移动棋子，这一着会作为当前着法的下一着记录到棋谱中。</p>
+                <p class="guide-step-text">在没有进行对局、棋谱分析、研究或局面编辑时，在棋盘上移动棋子，这一着会作为当前着法的下一着记录到棋谱中。网络对局中等待下一局期间，以及 P2P 对局连接期间，也无法在棋盘上移动棋子。</p>
                 <ul class="guide-step-text">
                     <li>还没有下一着时：成为该变化的后续着法</li>
                     <li>已有相同的着法时：只移动到该着</li>

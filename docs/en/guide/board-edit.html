@@ -100,6 +100,7 @@
                 <ul class="guide-step-text">
                     <li>Left click (or drag): select a piece and click where to put it. You can move pieces on the board, from a stand to the board, from the board to a stand, from the piece box to the board or a stand, and back to the piece box</li>
                     <li>Right click: change a piece on the board in the order Black → Black promoted → White → White promoted (gold and king only switch between Black and White). Pieces that could not stand on that rank or would make two pawns on a file are skipped</li>
+                    <li>Where pieces cannot go, and automatic promotion: a king cannot be put on a piece stand (move it between the board and the piece box). A piece also cannot be put where it would make two pawns on a file, on a piece of its own side, or on the opponent's king. Putting it on any other opponent piece captures that piece into the hand of the placed piece's side. A pawn, lance, or knight put on a rank where it could never move (for Black, rank 1 for pawns and lances and ranks 1–2 for knights; for White, rank 9 for pawns and lances and ranks 8–9 for knights) becomes a promoted piece</li>
                     <li>Black / White in the piece box: choose which side the pieces taken from the box belong to. The choice is kept when the board is flipped and does not change the turn</li>
                     <li>The piece box holds every piece that is not on the board or a stand, grouped by type; the number at the top right is how many are left</li>
                 </ul>
@@ -187,7 +188,7 @@
                     <span class="guide-step-title">Finish Editing</span>
                 </div>
                 <p class="guide-step-text">Click the “✓ End Edit” button (or Edit → End Position Edit). The edited position becomes the starting position of the game record and the piece box disappears.</p>
-                <p class="guide-step-text">From this position you can start a game (choose Current Position as the starting position), Consideration Mode, Mate Search and so on. A game needs exactly one Black king and one White king on the board.</p>
+                <p class="guide-step-text">From this position you can start a game (choose Current Position as the starting position), Consideration Mode, Mate Search and so on. A game needs exactly one Black king and one White king on the board, no more pieces than one set has (board and piece stands combined), and the side not to move must not be in check. Otherwise “Cannot start the game.” is shown with the reason; fix the pieces or the turn (Change Turn) in position editing.</p>
                 <div class="screenshot-item">
                     <img src="../../images/en/board-edit/board-edit-05-finished.png" alt="Main window after editing">
                     <p class="screenshot-caption">After editing: the edited position is the starting position</p>
