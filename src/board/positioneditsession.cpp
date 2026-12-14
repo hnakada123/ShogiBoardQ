@@ -61,30 +61,38 @@ void PositionEditSession::begin()
 
 void PositionEditSession::finish()
 {
-    if (isEditing()) endEditing();
+    if (isEditing()) endEditing(true);
 }
 
 void PositionEditSession::onActivityRevoked(QObject* owner)
 {
-    // 編集中にほかの部品が別の動作を始めた。盤を編集の表示のまま残さず、編集した局面で編集を終える
-    if (owner == this) endEditing();
+    // 編集中にほかの部品が別の動作を始めた。盤を編集の表示のまま残さず解除するが、
+    // 新しい動作がすでに開始した盤面・棋譜を上書きしないよう editingFinished は発火しない
+    if (owner == this) endEditing(false);
 }
 
-void PositionEditSession::endEditing()
+void PositionEditSession::endEditing(bool commitPosition)
 {
     ShogiBoard* board = m_deps.view->board();
     if (!board) return;
 
-    // 編集中に替えた手番で、編集した局面を1手目にする
-    const QString sfen = board->position().toSfen(board->currentPlayer(), 1);
+    QString sfen;
+    if (commitPosition) {
+        // 編集中に替えた手番で、編集した局面を1手目にする
+        sfen = board->position().toSfen(board->currentPlayer(), 1);
+    }
     resetInteraction();
-    board->setSfen(sfen);
+    if (commitPosition) {
+        board->setSfen(sfen);
+    }
     m_deps.view->setPositionEditMode(false);
     m_deps.view->setEditExitButtonVisible(false);
     m_activityLease.reset();
     m_deps.view->update();
-    qCDebug(lcBoard) << "finishPositionEditing: startSfen=" << sfen;
-    emit editingFinished(sfen);
+    if (commitPosition) {
+        qCDebug(lcBoard) << "finishPositionEditing: startSfen=" << sfen;
+        emit editingFinished(sfen);
+    }
 }
 
 void PositionEditSession::resetInteraction()

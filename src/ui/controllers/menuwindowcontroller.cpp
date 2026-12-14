@@ -16,7 +16,8 @@ MenuWindowController::MenuWindowController(const Deps& deps, QObject* parent)
     , m_menuBar(deps.menuBar)
     , m_menuWindow(new MenuWindow(deps.parentWidget))
 {
-    // カテゴリ情報を収集して設定（ドックの表示の切り替えはドックを作った後に collectCategoriesFromMenuBar() で足す）
+    // メニューバーの静的項目（objectName を持つ項目）からカテゴリ情報を収集する。
+    // ドック表示切り替えや保存済みレイアウトなどの動的項目（objectName なし）は対象外
     collectCategoriesFromMenuBar();
 }
 

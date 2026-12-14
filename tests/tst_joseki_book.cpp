@@ -134,6 +134,7 @@ private slots:
 
     // --- 元に戻す（Undo） ---
     void session_undoRestoresEditsDeletesAndCleanState();
+    void session_undoPastSavedDepthInvalidatesCleanPointAndGroupDefersSignals();
 };
 
 const QString TestJosekiBook::kHirateSfen =
@@ -3085,6 +3086,42 @@ void TestJosekiBook::session_undoRestoresEditsDeletesAndCleanState()
     session.newBook();
     QVERIFY(!session.canUndo());
     QVERIFY(!session.isModified());
+}
+
+void TestJosekiBook::session_undoPastSavedDepthInvalidatesCleanPointAndGroupDefersSignals()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("undo_branch.db"));
+
+    JosekiBookSession session;
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("7g7f"), 10, 10, 1)));
+    QVERIFY(session.startSave(path));
+    QTRY_VERIFY_WITH_TIMEOUT(!session.isBusy(), 5000);
+    QVERIFY(!session.isModified()); // saved depth = 1
+
+    // 保存時点より前に Undo（depth = 0）してから別の変更を積む（depth = 1 になるが保存内容とは異なる）
+    QVERIFY(session.undo());
+    QVERIFY(session.isModified());
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("2g2f"), 20, 10, 1)));
+    QVERIFY(session.isModified()); // 旧 saved depth = 1 と一致しても clean 扱いにしてはいけない
+
+    // もう1手積んで Undo しても、やはり保存時点とは別分岐なので isModified は true のまま
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("5g5f"), 30, 10, 1)));
+    QVERIFY(session.undo());
+    QVERIFY(session.isModified());
+
+    // Undo グループ中は contentChanged を遅延させ、endUndoGroup() で 1 回だけ通知する
+    QSignalSpy contentSpy(&session, &JosekiBookSession::contentChanged);
+    session.beginUndoGroup(QStringLiteral("一括変更"));
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("3g3f"), 5, 8, 1)));
+    QVERIFY(session.addMove(kHirateSfenWithPly, makeMove(QStringLiteral("4g4f"), 6, 8, 1)));
+    QCOMPARE(contentSpy.count(), 0);
+    session.endUndoGroup();
+    QCOMPARE(contentSpy.count(), 1);
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 3);
+    QVERIFY(session.undo());
+    QCOMPARE(session.movesAt(kHirateSfenWithPly).size(), 1);
 }
 
 QTEST_MAIN(TestJosekiBook)

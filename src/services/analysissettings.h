@@ -199,8 +199,8 @@ inline constexpr SettingKey<bool> tsumeSearchUnlimitedTime{"TsumeSearch/unlimite
 inline constexpr BoundedSettingKey<int> tsumeSearchTimeLimitSec{"TsumeSearch/timeLimitSec", 20, 1, 999999};
 
 /// 0 はアプリケーションの文字サイズを使用
-inline const Setting<int> tsumeSearchFontSize{"TsumeSearch/fontSize", 0};
-inline const Setting<QSize> tsumeSearchDialogSize{"TsumeSearch/dialogSize", QSize(560, 360)};
+inline constexpr SettingKey<int> tsumeSearchFontSize{"TsumeSearch/fontSize", 0};
+inline constexpr SettingKey<QSize> tsumeSearchDialogSize{"TsumeSearch/dialogSize", QSize(560, 360)};
 
 } // namespace AnalysisSettings
 

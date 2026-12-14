@@ -141,10 +141,9 @@ std::optional<BoardSquare> TsumePieceRole::originOf(const QStringList& moves, in
 bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution, BoardSquare square, int milliseconds)
 {
     cancel();
-    constexpr qsizetype kMaxSolutionPlies = 501;
     shogi::Position start;
     if (!readPosition(startSfen, &start) || !square.isValid() || solution.isEmpty()
-        || solution.size() > kMaxSolutionPlies) {
+        || solution.size() > TsumePositionOps::kMaxMateLinePlies) {
         return false;
     }
     const int sq = TsumePositionOps::toShogiSquare(square);

@@ -3,10 +3,10 @@
 
 #include "tsumeretrogradebeam.h"
 
+#include "tsumegeneratorlimits.h"
 #include "tsumepositionedits.h"
 #include "tsumepositionops.h"
 #include "tsumeretrogradeops.h"
-#include "usimove.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +16,7 @@
 namespace {
 constexpr std::size_t kMaxVisitedHashes = 400000;
 constexpr std::size_t kMaxRepairQueue = 256;
-constexpr int kLongPlies = 63;
+constexpr int kLongPlies = TsumeGeneratorLimits::kLongPliesThreshold;
 
 QString cookPair(const QString& a, const QString& b)
 {
@@ -450,6 +450,7 @@ void TsumeRetrogradeBeam::expandNode(Node& chosen, int chosenLayer)
     int effMutateBudget = std::max(1, mutateBudget - trimProbeCount);
     if (chosenLayer == m_config.targetMoves && chosenLayer >= kLongPlies) {
         const auto proposals = m_patterns.propose(chosen.sfen, chosen.pv, m_config.limits, effMutateBudget / 3, m_rng);
+        ++m_rngDraws;
         for (const QString& candidate : proposals) {
             if (isKnown(candidate) || !markVisited(candidate)) continue;
             m_evalQueue.push_back({candidate, QStringLiteral("mutate_learned"), chosenLayer, false});

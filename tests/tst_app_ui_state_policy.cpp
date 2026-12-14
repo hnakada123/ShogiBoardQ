@@ -11,9 +11,11 @@
 
 #include <QPushButton>
 #include <QTableView>
+#include <QToolButton>
 #include "appactivitystate.h"
 #include "appcapabilities.h"
 #include "josekibooksession.h"
+#include "josekitreewindow.h"
 #include "josekiwindow.h"
 #include "operationpolicy.h"
 #include "recordpane.h"
@@ -597,34 +599,52 @@ private slots:
         verifyDisabled(p, S::DuringPositionEdit, E::WidgetNavigation, "WidgetNavigation");
     }
 
-    /// WidgetNavigation の行は、表に載っていなかった入口（分岐候補欄・定跡ウィンドウの「定跡を外れた手」と
-    /// 「棋譜に展開...」）も切り替える（監査 2026-11-01 F9・F10）
+    /// WidgetNavigation / WidgetJosekiExpand のシグナルが各パネル（分岐候補欄・定跡・定跡ツリー）へ伝播する
     void widgetNavigation_coversBranchCandidatesAndJosekiButtons()
     {
         RecordPane pane;
         JosekiBookSession session;
         CheckableAction display(true), record, arrows;
         JosekiWindow joseki(&session, {&display, &record, &arrows});
-        UiStatePolicyManager::Deps deps;
-        deps.recordPane = &pane;
-        deps.joseki = &joseki;
-        Policy p(deps);
+        JosekiTreeWindow josekiTree;
+        Policy p;
+        QObject::connect(&p.mgr, &UiStatePolicyManager::navigationEnabledChanged,
+                         &pane, &RecordPane::setNavigationEnabled);
+        QObject::connect(&p.mgr, &UiStatePolicyManager::navigationEnabledChanged,
+                         &joseki, &JosekiWindow::setDeviationEnabled);
+        QObject::connect(&p.mgr, &UiStatePolicyManager::navigationEnabledChanged,
+                         &josekiTree, &JosekiTreeWindow::setNavigationEnabled);
+        QObject::connect(&p.mgr, &UiStatePolicyManager::recordEditEnabledChanged,
+                         &joseki, &JosekiWindow::setExpandEnabled);
+
         auto* deviation = joseki.findChild<QPushButton*>(QStringLiteral("josekiDeviation"));
         QVERIFY(deviation);
         joseki.setBookDeviation(5, QStringLiteral("▲５六歩(57)"));
+        josekiTree.setBreadcrumbs({{0, QStringLiteral("開始")}, {1, QStringLiteral("▲７六歩")}}, true);
+        QToolButton* breadcrumbBtn = nullptr;
+        for (QToolButton* btn : josekiTree.findChildren<QToolButton*>()) {
+            if (btn->property("breadcrumbPly").isValid()) {
+                breadcrumbBtn = btn;
+                break;
+            }
+        }
+        QVERIFY(breadcrumbBtn);
         QVERIFY(deviation->isEnabled());
+        QVERIFY(breadcrumbBtn->isEnabled());
 
         for (const S state : {S::DuringGame, S::DuringCsaGame, S::DuringAnalysis, S::DuringPositionEdit}) {
             p.set(state);
             QVERIFY(pane.isNavigationDisabled());
             QVERIFY(pane.branchView()->viewport()->testAttribute(Qt::WA_TransparentForMouseEvents));
             QVERIFY(!deviation->isEnabled());
+            QVERIFY(!breadcrumbBtn->isEnabled());
         }
         // 検討中は移れる（分岐の編集もできる）
         p.set(S::DuringConsideration);
         QVERIFY(!pane.isNavigationDisabled());
         QVERIFY(!pane.branchView()->viewport()->testAttribute(Qt::WA_TransparentForMouseEvents));
         QVERIFY(deviation->isEnabled());
+        QVERIFY(breadcrumbBtn->isEnabled());
     }
 
     /// WidgetConsiderationStart: 対局中/CSA中と局面編集中は無効

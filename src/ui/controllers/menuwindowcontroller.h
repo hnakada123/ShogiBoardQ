@@ -55,8 +55,6 @@ public:
      */
     MenuWindow* menuWindow() const { return m_menuWindow; }
 
-    /// メニューバーの項目からメニューウィンドウの分類を作り直す（メニューに項目を足した後に呼ぶ）
-    void collectCategoriesFromMenuBar();
     /// メニューウィンドウを入れたドック（表示の切り替えに使う）
     void attachDock(QDockWidget* dock) { m_dock = dock; }
 
@@ -66,6 +64,8 @@ public slots:
     void toggleWindow();
 
 private:
+    /// メニューバーの静的メニュー項目（objectName を持つ項目）からメニューウィンドウの分類を作る
+    void collectCategoriesFromMenuBar();
     /**
      * @brief メニューからアクションを再帰的に収集
      * @param menu 対象メニュー

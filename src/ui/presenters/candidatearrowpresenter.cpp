@@ -90,7 +90,7 @@ void CandidateArrowPresenter::appendJosekiArrows(QList<ShogiViewHighlighting::Ar
     if (!m_sources.josekiBook || !arrowsOn(&BoardArrowActions::joseki, false)) return;
     // 助言を禁じる状態（P2P 対局中など）では定跡矢印を出さない
     const bool allowsAdvice = m_sources.operationPolicy
-        ? m_sources.operationPolicy->capabilities().allowsMoveAdvice
+        ? m_sources.operationPolicy->allowsMoveAdvice()
         : (!m_sources.activity || AppCapabilities::compute(m_sources.activity->activity()).allowsMoveAdvice);
     if (!allowsAdvice) return;
     if (m_sources.josekiDisplay && !m_sources.josekiDisplay->isChecked()) return;

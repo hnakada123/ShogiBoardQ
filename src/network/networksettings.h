@@ -8,14 +8,14 @@
 
 #include <QSize>
 #include <QString>
+#include "logsettings.h"
 #include "setting.h"
 
 namespace NetworkSettings {
 
-/// CSA通信ログのフォントサイズ（デフォルト: 10）
-inline constexpr BoundedSettingKey<int> csaLogFontSize{"FontSize/csaLog", 10, 8, 24};
-/// CSA通信ログの長い行を折り返すか
-inline constexpr SettingKey<bool> csaLogWrapLines{"CsaLog/wrapLines", false};
+/// CSA通信ログのフォントサイズ・折り返し設定（単一正本は LogSettings）
+using LogSettings::csaLogFontSize;
+using LogSettings::csaLogWrapLines;
 
 /// CSA待機ダイアログのフォントサイズ（デフォルト: 10）
 inline constexpr SettingKey<int> csaWaitingDialogFontSize{"FontSize/csaWaitingDialog", 10};

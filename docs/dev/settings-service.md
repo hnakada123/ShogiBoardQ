@@ -72,11 +72,12 @@ getter と setter の組やキー定数は手で書かない。値の範囲を�
 | `AppearanceSettings` | `src/style/appearancesettings.h/.cpp` | 対局画面の外観（駒のセット・盤の配色・木目と駒の影と大きさ）と外観ダイアログ（大きさ・開いていたタブ・駒の絞り込み）。値の型（`BoardColors`・`BoardVisuals`・`PieceStyleCatalog`）と同じ style の層に置く。読み書きして変更を知らせるのは `BoardAppearance` |
 | `GameSettings` | `gamesettings.h` | 棋譜ファイルのディレクトリ、棋譜欄、コメント・対局情報タブ、対局開始ダイアログ（`GameSettings::StartGame`）、棋譜貼り付け、局面集、持将棋の点数ダイアログ |
 | `AnalysisSettings` | `analysissettings.h/.cpp` | 分岐ツリー、評価値グラフ、解析タブ（列幅・USIログ・思考タブ）、棋譜解析、検討、詰み探索、読み筋盤面 |
-| `NetworkSettings` | `networksettings.h` | CSA通信対局ダイアログ（対局者・接続先・詳細設定・接続先の履歴 `csaServerHistory`）、待機ダイアログ、通信ログ |
-| `JosekiSettings` | `josekisettings.h` | 定跡ウィンドウ、定跡手編集・定跡マージダイアログ |
-| `TsumeshogiSettings` | `tsumeshogisettings.h/.cpp` | 詰将棋局面生成ダイアログ、詰将棋の問題一覧・対局画面 |
-| `EngineDialogSettings` | `enginedialogsettings.h` | エンジン設定・エンジン登録ダイアログ |
-| `DockSettings` | `docksettings.h/.cpp` | ドック1つの状態 `DockState`（フローティング・表示状態・ジオメトリ。全12個のドックを `dockState(group, defaultVisible)` / `setDockState(group, state)` で読み書き）、ドックの固定、名前付きレイアウト |
+| `LogSettings` | `src/services/logsettings.h` | CSA通信ログの表示設定（フォントサイズ・折り返し。`widgets` と `NetworkSettings` で共有） |
+| `NetworkSettings` | `src/network/networksettings.h` | CSA通信対局ダイアログ（対局者・接続先・詳細設定・接続先の履歴 `csaServerHistory`）、待機ダイアログ、P2P設定、通信ログ（`LogSettings` を再エクスポート） |
+| `JosekiSettings` | `src/services/josekisettings.h` | 定跡ウィンドウ・定跡ツリー、定跡手編集・定跡マージダイアログ |
+| `TsumeshogiSettings` | `src/services/tsumeshogisettings.h/.cpp` | 詰将棋局面生成ダイアログ、詰将棋の問題一覧・対局画面 |
+| `EngineDialogSettings` | `src/services/enginedialogsettings.h` | エンジン設定・エンジン登録ダイアログ |
+| `DockSettings` | `src/ui/docks/docksettings.h/.cpp` | ドック1つの配置状態 `DockState`（フローティング・表示状態・ジオメトリ。全13個のドックを `dockState(group, defaultVisible)` / `setDockState(group, state)` で読み書き）、個別/全体ドック固定（`dockLocked` / `docksLocked`）、名前付きレイアウト |
 
 ### GUI共通フォント（`AppSettings::uiFontFamily`）
 

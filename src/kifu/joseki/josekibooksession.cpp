@@ -209,7 +209,20 @@ constexpr qsizetype kMaxDiffSnapshotPositions = 500;
 void JosekiBookSession::recordPositionUndo(JosekiBook::PositionSnapshot before, const QString &description)
 {
     if (m_undoGroupDepth > 0) {
+        if (m_groupFullSnapshot) return;
         if (!m_groupSeenKeys.contains(before.key)) {
+            if (m_groupSnapshots.size() >= kMaxDiffSnapshotPositions) {
+                // グループ途中で差分上限を超えたため、グループ開始前の全件スナップショットへ切り替える
+                JosekiBook beforeGroup = m_book;
+                beforeGroup.restorePositionSnapshot(before);
+                for (const JosekiBook::PositionSnapshot &snap : std::as_const(m_groupSnapshots)) {
+                    beforeGroup.restorePositionSnapshot(snap);
+                }
+                m_groupFullSnapshot = std::move(beforeGroup);
+                m_groupSnapshots.clear();
+                m_groupSeenKeys.clear();
+                return;
+            }
             m_groupSeenKeys.insert(before.key);
             m_groupSnapshots.append(std::move(before));
         }
@@ -223,6 +236,10 @@ void JosekiBookSession::recordPositionUndo(JosekiBook::PositionSnapshot before, 
 void JosekiBookSession::pushUndoEntry(QString description,
                                       std::variant<QList<JosekiBook::PositionSnapshot>, JosekiBook> state)
 {
+    if (m_savedUndoDepth > static_cast<int>(m_undoStack.size())) {
+        // 保存時点より戻った状態から新しい編集分岐を積んだため、以後の Undo 位置は保存済み内容と一致しない
+        m_savedUndoDepth = -1;
+    }
     m_undoStack.append(UndoEntry{std::move(description), std::move(state)});
     trimUndoStack();
     emit undoAvailabilityChanged();
@@ -261,6 +278,8 @@ void JosekiBookSession::clearUndoHistory()
     m_groupUndoDescription.clear();
     m_groupSnapshots.clear();
     m_groupSeenKeys.clear();
+    m_groupFullSnapshot.reset();
+    m_groupHadChanges = false;
     if (hadUndo) emit undoAvailabilityChanged();
 }
 
@@ -270,6 +289,8 @@ void JosekiBookSession::beginUndoGroup(const QString &description)
         m_groupUndoDescription = description;
         m_groupSnapshots.clear();
         m_groupSeenKeys.clear();
+        m_groupFullSnapshot.reset();
+        m_groupHadChanges = false;
     }
     ++m_undoGroupDepth;
 }
@@ -281,8 +302,19 @@ void JosekiBookSession::endUndoGroup()
     if (m_undoGroupDepth > 0) return;
     QString desc = std::exchange(m_groupUndoDescription, QString());
     QList<JosekiBook::PositionSnapshot> snapshots = std::exchange(m_groupSnapshots, {});
+    std::optional<JosekiBook> fullSnapshot = std::exchange(m_groupFullSnapshot, std::nullopt);
+    const bool hadChanges = std::exchange(m_groupHadChanges, false);
     m_groupSeenKeys.clear();
-    if (!snapshots.isEmpty()) pushUndoEntry(std::move(desc), std::move(snapshots));
+    if (fullSnapshot) {
+        pushUndoEntry(std::move(desc), std::move(*fullSnapshot));
+    } else if (!snapshots.isEmpty()) {
+        pushUndoEntry(std::move(desc), std::move(snapshots));
+    }
+    if (hadChanges) {
+        syncEditableView();
+        setModified(true);
+        emit contentChanged();
+    }
 }
 
 bool JosekiBookSession::undo()
@@ -310,8 +342,12 @@ bool JosekiBookSession::undo()
 
 void JosekiBookSession::commitPositionChange(JosekiBook::PositionSnapshot before, const QString &description)
 {
-    syncEditableView();
     recordPositionUndo(std::move(before), description);
+    if (m_undoGroupDepth > 0) {
+        m_groupHadChanges = true;
+        return;
+    }
+    syncEditableView();
     setModified(true);
     emit contentChanged();
 }

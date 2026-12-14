@@ -52,6 +52,11 @@ bool OperationPolicy::canReplaceRecord() const
     return capabilities().canReplaceRecord;
 }
 
+bool OperationPolicy::allowsMoveAdvice() const
+{
+    return capabilities().allowsMoveAdvice;
+}
+
 bool OperationPolicy::isHumanTurnNow() const
 {
     const BoardInput input = boardInput();

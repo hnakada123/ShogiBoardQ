@@ -69,7 +69,7 @@ public:
     };
 
     MatchModule(EngineSlots* engines, GameBoard* gameBoard, ShogiClock* clock,
-                AppActivityState* activity, KifuDocument* document, LiveGameSession* liveSession);
+                AppActivityState* activity, LiveGameSession* liveSession);
     ~MatchModule() override;
 
     /// 表示・ドック・棋譜コントローラ生成後にセッションと対局 UI コントローラを構築する

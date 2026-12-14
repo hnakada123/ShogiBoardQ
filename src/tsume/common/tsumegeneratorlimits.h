@@ -64,8 +64,24 @@ struct TsumeGeneratorLimits {
     static constexpr int kMaxCheckpointIntervalSec = 3600;
 
     // --- 手順接合（エクソン接合）モード ---
+    static constexpr int kMinSplicePrefixPlies = 2;
+    static constexpr int kMaxSplicePrefixPlies = 40;
     static constexpr int kMinSpliceIterations = 1;
-    static constexpr int kMaxSpliceIterations = 10;
+    static constexpr int kMaxSpliceIterations = 20;
+    static constexpr int kMinSpliceMaxPerSuffix = 1;
+    static constexpr int kMaxSpliceMaxPerSuffix = 64;
+    static constexpr int kMinSpliceEfficiencyX10 = 0;
+    static constexpr int kMaxSpliceEfficiencyX10 = 100;
+    static constexpr int kMinSpliceVerifyTimeoutMs = 100;
+    static constexpr int kMaxSpliceVerifyTimeoutMs = kMaxTimeoutSec * 1000;
+
+    // --- 余詰検証（verify-tsume） ---
+    static constexpr int kMinVerifyTimeoutSec = 1;
+    static constexpr int kMaxVerifyTimeoutSec = 120;
+    static constexpr int kDefaultVerifyTimeoutSec = 15;
+
+    // --- 長手数生成モード（逆算・手順接合の共通閾値） ---
+    static constexpr int kLongPliesThreshold = 63;
 
     // --- 逆算・編集モードの種局面・除外のファイル（1つのファイルごと） ---
     static constexpr int kMaxInputLines = 200000;      ///< 局面の行の数（局面集と同じ）

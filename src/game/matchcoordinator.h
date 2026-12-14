@@ -22,7 +22,6 @@
 #include "usiscore.h"
 
 class EngineSlots;
-class KifuDocument;
 class MatchRecordSink;
 class GameBoard;
 struct JosekiPick;
@@ -93,8 +92,6 @@ public:
         ShogiClock* clock = nullptr;                ///< 対局の時計（必須、非所有）
         AppActivityState* activity = nullptr;       ///< アプリの動作状態（必須、非所有）
         EngineSlots* engines = nullptr;  ///< エンジンの枠 E1・E2（必須、非所有。検討と共有する）
-        /// 棋譜の文書（終局の知らせ・入玉宣言で対局者を下手・上手と呼ぶかを対局情報から決める。非所有）
-        const KifuDocument* document = nullptr;
     };
 
     explicit MatchCoordinator(const Deps& deps, QObject* parent = nullptr);
@@ -243,7 +240,6 @@ private:
     LiveMatchDriver m_driver;
     EngineSlots* m_engines = nullptr;
     ClockTimeSource m_clockTime;   ///< 対局のエンジンが持ち時間を読む対局時計
-    const KifuDocument* m_document = nullptr;
     std::unique_ptr<GameModeStrategy> m_strategy;
     MatchSessionState m_session;
     std::unique_ptr<InterruptedGameState> m_interruptedGame;

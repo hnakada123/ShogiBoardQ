@@ -5,6 +5,7 @@
 
 #include "logcategories.h"
 #include "registeredengines.h"
+#include "tsumecomputescheduler.h"
 #include "tsumelocalsolver.h"
 
 #include <QTimer>
@@ -220,7 +221,9 @@ TsumeMateEngineClient::AskResult TsumeMateEngineClient::ask(const QString& sfen,
         m_queryTimer.start();
         const std::shared_ptr<TsumeLocalSolver> solver = m_localSolver;
         const CancelFlag cancel = m_localCancel;
-        m_localWatcher.setFuture(QtConcurrent::run([solver, cancel, sfen, maxPlies, clampedLimit]() {
+        m_localWatcher.setFuture(QtConcurrent::run(
+            TsumeComputeScheduler::shared()->taskPool(),
+            [solver, cancel, sfen, maxPlies, clampedLimit]() {
             const auto t0 = std::chrono::steady_clock::now();
             MateAnswer answer;
             try {

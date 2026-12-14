@@ -359,7 +359,7 @@ QJsonObject growStartedEvent(const TsumeRetrogradeGenerator::Settings& settings,
 int CliCommands::generateTsume(const QJsonObject& params)
 {
     QString error;
-    const auto engine = CliArgs::resolveEngine(params, &error);
+    const auto engine = CliArgs::resolveTsumeEngine(params, &error);
     if (!engine) return CliOutput::failEvent(ErrorKind::EngineNotFound, error);
     // 範囲と既定値は TsumeCliFields::generateFields の単一表で決まる
     TsumeshogiGenerator::Settings settings;
@@ -393,7 +393,7 @@ int CliCommands::generateTsume(const QJsonObject& params)
 int CliCommands::growTsume(const QJsonObject& params)
 {
     QString error;
-    const auto engine = CliArgs::resolveEngine(params, &error);
+    const auto engine = CliArgs::resolveTsumeEngine(params, &error);
     if (!engine) return CliOutput::failEvent(ErrorKind::EngineNotFound, error);
 
     const int targetMoves = params.value(QStringLiteral("target_moves")).toInt();
@@ -470,7 +470,7 @@ int CliCommands::growTsume(const QJsonObject& params)
 int CliCommands::verifyTsume(const QJsonObject& params)
 {
     QString error;
-    const auto engine = CliArgs::resolveEngine(params, &error);
+    const auto engine = CliArgs::resolveTsumeEngine(params, &error);
     if (!engine) return CliOutput::fail(ErrorKind::EngineNotFound, error);
     const int targetMoves = params.value(QStringLiteral("target_moves")).toInt();
     // 範囲は表で確かめてある（生成と同じ TsumeGeneratorLimits）。奇数の規則も生成と同じ

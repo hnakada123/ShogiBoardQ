@@ -103,3 +103,8 @@ void MatchRecordSession::finishRecord(bool autoSave)
         m_deps.kifuFileController->autoSaveKifu(m_autoSave.dir, m_autoSave.extension);
     }
 }
+
+bool MatchRecordSession::usesHandicapNames() const
+{
+    return m_deps.document && m_deps.document->usesHandicapNames();
+}

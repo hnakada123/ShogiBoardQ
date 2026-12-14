@@ -9,6 +9,7 @@
 #include "docklayoutmanager.h"
 #include "docksettings.h"
 #include "dockregistry.h"
+#include "floatingdockwidget.h"
 
 #include <QMainWindow>
 #include <QMenu>
@@ -31,6 +32,7 @@ DockLayoutManager::DockLayoutManager(QMainWindow* mainWindow, DockRegistry* dock
     Q_ASSERT(m_mainWindow && m_docks);
     m_mainWindow->installEventFilter(this);
     connect(m_docks, &DockRegistry::dockLockRequested, this, &DockLayoutManager::setDockLocked);
+    connect(m_docks, &DockRegistry::layoutReset, this, &DockLayoutManager::restoreDockLocks);
     // 保存した固定の状態を復元する
     restoreDockLocks();
     if (m_savedLayoutsMenu) {
@@ -46,7 +48,7 @@ bool DockLayoutManager::docksLocked() const
 
 bool DockLayoutManager::isDockLocked(const QDockWidget* dock) const
 {
-    return dock && !dock->features().testFlag(QDockWidget::DockWidgetMovable);
+    return FloatingDockWidget::isLocked(dock);
 }
 
 void DockLayoutManager::bindLockAction(QAction* action)

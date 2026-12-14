@@ -593,7 +593,7 @@ void JosekiTreeBuildCoordinator::startBuild()
     if (!m_deps.window) return;
     if (!m_deps.kifu->allowsAdvice()) {
         enterEmptyState(
-            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "対局中は定跡ツリーを表示できません。")),
+            trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "P2P対局中は定跡ツリーを表示できません。")),
             trTree(QT_TRANSLATE_NOOP("JosekiTreeWindowController", "表示制限中")));
         return;
     }

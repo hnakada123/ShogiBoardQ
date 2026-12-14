@@ -233,6 +233,8 @@ private:
     QString m_groupUndoDescription;
     QList<JosekiBook::PositionSnapshot> m_groupSnapshots;
     QSet<QByteArray> m_groupSeenKeys;
+    std::optional<JosekiBook> m_groupFullSnapshot;
+    bool m_groupHadChanges = false;
     HistoryStore m_history;
     Activity m_activity = Activity::Idle;
     AsyncTaskRunner<JobResult> m_runner;

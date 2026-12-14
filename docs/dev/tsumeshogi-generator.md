@@ -2,7 +2,7 @@
 
 ## 概要
 
-USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復深化探索と証明数探索 df-pn）を用いて、詰将棋の慣例に沿った局面を自動生成する機能。用途と手数に応じて次の3つの生成方式を備え、GUI（`TsumeshogiGeneratorDialog`）とCLI（`shogiboardq-cli`）から共通利用できる（目標手数は `TsumeGeneratorLimits`（`src/common/tsumegeneratorlimits.h`。設定の側の別名は `TsumeshogiSettings::GeneratorLimits`）で **1〜301の奇数** に統一）。
+USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復深化探索と証明数探索 df-pn）を用いて、詰将棋の慣例に沿った局面を自動生成する機能。用途と手数に応じて次の3つの生成方式を備え、GUI（`TsumeshogiGeneratorDialog`）とCLI（`shogiboardq-cli`）から共通利用できる（目標手数は `TsumeGeneratorLimits`（`src/tsume/common/tsumegeneratorlimits.h`。設定の側の別名は `TsumeshogiSettings::GeneratorLimits`）で **1〜301の奇数** に統一）。
 
 1. **ランダム配置モード（`TsumeshogiGenerator` / CLI `generate-tsume`）**: 短手数〜中手数向け。ランダムに候補局面を生成し、内蔵の有限深さ探索で事前選別してから、選んだ判定器（USIエンジン、または内蔵の証明数探索）で詰み探索・主手順余詰検査・不要駒除去を行う。
 2. **逆算・編集モード（`TsumeRetrogradeGenerator` / CLI `grow-tsume`）**: 長手数向け（15〜301手）。0手詰み局面または既存の種局面から逆算・盤面変異・標的型余詰リペア・手順の接合（種局面の手順・ドナー問題集があるとき）・多層ビームサーチで手数を伸ばし、目標手数に到達した候補を `TsumeCertificationPipeline`（厳密証明の設定 `Policy::strict`）で厳密証明（最短手数確定・主手順一意・駒余り禁止・全1枚除去の確定判定）する。チェックポイント保存・再開にも対応する。
@@ -10,20 +10,20 @@ USIエンジン（`go mate`）または内蔵の詰み探索（Shidare の反復
 
 どの方式でも主手順（玉方の最長抵抗）の各攻手が一意と確認できた局面だけを採択し、不要駒を除去した後も同じ検査を行う。主手順の余詰や判定不能の局面は出力しない。玉方が早く詰む変化での別の詰め方（変化別詰）は許容し、最終手の複数解はオプションで切替できる（ランダム配置の既定は許容、逆算・編集と手順接合の既定は禁止）。
 
-**判定器**: GUI のエンジンの欄の先頭は「内蔵詰み探索（外部エンジン不要）」（`EngineSelector` の内蔵の項目。選ぶと保存するエンジンの名前は空）。これを選ぶと、生成器はエンジンのパスを空で受け取り、外部エンジンの代わりに `TsumeMateEngineClient::Config::forBuiltin()` の窓口で問い合わせを内蔵の証明数探索（`TsumeLocalSolver::queryMate`。最短の手数と確かめた詰みだけを詰みと答える）に回す。手順接合モードはいつも内蔵の証明数探索を使い、エンジンの欄を押せなくする。CLI の `generate-tsume`・`grow-tsume` は登録エンジン（`--engine`）を指定して使い、`splice-tsume` は内蔵の証明数探索だけで動く。
+**判定器**: GUI のエンジンの欄の先頭は「内蔵詰み探索（外部エンジン不要）」（`EngineSelector` の内蔵の項目。選ぶと保存するエンジンの名前は空）。これを選ぶと、生成器はエンジンのパスを空で受け取り、外部エンジンの代わりに `TsumeMateEngineClient::Config::forBuiltin()` の窓口で問い合わせを内蔵の証明数探索（`TsumeLocalSolver::queryMate`。最短の手数と確かめた詰みだけを詰みと答える）に回す。手順接合モードはいつも内蔵の証明数探索を使い、エンジンの欄を押せなくする。CLI の `generate-tsume`・`grow-tsume`・`verify-tsume` でも GUI と同様に登録エンジン（`--engine NAME`）のほか、`--engine` 省略または `--engine builtin` で内蔵の Shidare 証明数探索を利用でき、`splice-tsume` は内蔵の証明数探索だけで動く。
 
-同梱の問題集（3〜61手詰を各1000題、30ファイル・計30,000題）を作成した際の試行錯誤、Pythonからの並列実行、不要駒・類似作・駒余りの整理および長手数オーケストレータの運用手順は [詰将棋30,000題の生成・検証・再編の記録](tsumeshogi-collection-generation.md) を参照。
+同梱の問題集（3〜69手詰を各1000題、34ファイル・計34,000題）を作成した際の試行錯誤、Pythonからの並列実行、不要駒・類似作・駒余りの整理および長手数オーケストレータの運用手順は [詰将棋問題集の生成・検証・再編の記録](tsumeshogi-collection-generation.md) を参照。
 
 ## アーキテクチャ
 
 ### クラス構成
 
-詰将棋の部品は `src/tsume/` の下に、判定の土台 `solver/` と、局面の生成 `gen/`（と問題一覧・対局の `play/`）に分けて置く。`gen/` は `solver/` を使い、`play/` は使わない。
+詰将棋の部品は `src/tsume/` の下に、共通定数 `common/`、判定の土台 `solver/`、問題一覧・対局 `play/`、局面生成 `gen/` の 4 領域へ循環ゼロの DAG（`common` ← `solver` ← `{play, gen}`）で分けて置く。`gen/` は `solver/` を使い、`play/` は使わない。
 
 | クラス | ファイル | 責務 |
 |---|---|---|
-| `TsumeshogiGeneratorDialog` | `src/dialogs/tsumeshogigeneratordialog.h/.cpp` | UI（生成の開始・停止、進捗表示、結果テーブル、保存/コピー） |
-| `TsumeshogiGeneratorSettingsPanel` | `src/dialogs/tsumeshogigeneratorsettingspanel.h/.cpp` | ダイアログ上段の欄（エンジンの選択・生成方式ごとの欄の出し分け・設定の保存と復元・種局面/ドナー/除外/チェックポイントのファイルの欄）。欄の値を生成器の入力（`randomSettings()`・`retrogradeInput()`・`spliceInput()`）にして返す（ファイルは読まない） |
+| `TsumeshogiGeneratorDialog` | `src/dialogs/tsume/tsumeshogigeneratordialog.h/.cpp` | UI（生成の開始・停止、進捗表示、結果テーブル、保存/コピー） |
+| `TsumeshogiGeneratorSettingsPanel` | `src/dialogs/tsume/tsumeshogigeneratorsettingspanel.h/.cpp` | ダイアログ上段の欄（エンジンの選択・生成方式ごとの欄の出し分け・設定の保存と復元・種局面/ドナー/除外/チェックポイントのファイルの欄）。欄の値を生成器の入力（`randomSettings()`・`retrogradeInput()`・`spliceInput()`）にして返す（ファイルは読まない） |
 | `TsumeGeneratorRunner` | `src/tsume/gen/tsumegeneratorrunner.{h,cpp}` | 3つの生成器（`TsumeshogiGenerator`・`TsumeRetrogradeGenerator`・`TsumeSpliceRunner`）を子として持ち、開始・停止と知らせの中継をまとめる。逆算・手順接合の開始前に、ファイルを読んで設定を作る（`prepareRetrograde()`・`prepareSplice()`）。保存のヘッダに使う、最後に開始した設定と日時（`lastRandomSettings()`・`lastRetroSettings()`・`lastSpliceConfig()`・`lastStartedAt()`）を覚える |
 | `TsumeshogiGenerator` | `src/tsume/gen/tsumeshogigenerator.{h,cpp}` | ランダム配置モードの制御（候補の待ち行列・問い合わせ中継・重複除外・上限・進捗） |
 | `TsumeCertificationPipeline` | `src/tsume/solver/tsumecertificationpipeline.{h,cpp}` | 候補1つを採択か棄却まで進める（手数確認 → 唯一解検査 → 1枚除去 → 除去後の唯一解検査）。設定 `Policy` で、ランダム配置（`candidate()`）・逆算の厳密証明（`strict()`）・内蔵の証明数探索での厳密証明（`localStrict()`）を切り替える。Qt のイベントループを知らない引き出し型（`MateQuerySource`）で、途中状態と確定キャッシュを JSON に保存・復元できる |
@@ -376,7 +376,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ## 逆算・編集による長手数生成（TsumeRetrogradeGenerator）
 
-15手〜最大301手の長手数詰将棋を現実的な時間で生成・厳密証明するための仕組み。GUIの「詰み局面から逆算・編集（長手数向け）」モードとCLIの `shogiboardq-cli grow-tsume` が共通して `TsumeRetrogradeGenerator` を使用する。判定器は登録エンジン（KomoringHeights などの `go mate` 対応エンジン）か、GUI で「内蔵詰み探索（外部エンジン不要）」を選んだときは内蔵の証明数探索（エンジンのパスが空の設定）である。
+15手〜最大301手の長手数詰将棋を現実的な時間で生成・厳密証明するための仕組み。GUIの「詰み局面から逆算・編集（長手数向け）」モードとCLIの `shogiboardq-cli grow-tsume` が共通して `TsumeRetrogradeGenerator` を使用する。判定器は登録エンジン（KomoringHeights などの `go mate` 対応エンジン）か、GUI で「内蔵詰み探索（外部エンジン不要）」または CLI で `--engine` 省略 / `--engine builtin` を選んだときは内蔵の証明数探索（エンジンのパスが空の設定）である。
 
 301手は指定できる上限で、実際に作れた手数は、2026-12-04 の計測では種の問題集を使って63手詰までだった（71・101手詰は0題）。そのあと問題集の生成スクリプトの段の進め方を変えると、同じ条件で67手詰（3題）まで進んだ。結果と原因の考察・改善案は [reports/tsume-generation-limit-2026-12-04.md](reports/tsume-generation-limit-2026-12-04.md) にある。
 
@@ -558,7 +558,7 @@ Python側は監査記録 `audit.jsonl` を即時保存し、同じ検証器の�
 
 ### CLI `grow-tsume` と動的制御
 
-`shogiboardq-cli grow-tsume` は `TsumeRetrogradeGenerator` を直接駆動し、標準出力へ JSON Lines で `started`、`progress`、`position`、`checkpoint`、`epitope`（獲得免疫で覚えたエピトープのトークン）、`finished`、`error` イベントを出力する（`--output-path` 指定時は採択ごとに `<SFEN> moves <PV>` をファイルへ追記）。判定器は登録エンジン（`--engine`。必須）で、内蔵詰み探索は GUI からだけ使える。ドナー問題集は `--donor-file`、駒効率の優先は `--prefer-zero-loss`（既定オフ）、Well-Tempered CV メタダイナミクス・ポートフォリオ補正・獲得免疫は `cv_metadynamics`・`portfolio_economics`・`immune_filter`（既定はいずれも有効）で指定する。
+`shogiboardq-cli grow-tsume` は `TsumeRetrogradeGenerator` を直接駆動し、標準出力へ JSON Lines で `started`、`progress`、`position`、`checkpoint`、`epitope`（獲得免疫で覚えたエピトープのトークン）、`finished`、`error` イベントを出力する（`--output-path` 指定時は採択ごとに `<SFEN> moves <PV>` をファイルへ追記）。判定器は登録エンジン（`--engine NAME`）のほか、`--engine` 省略または `--engine builtin` で内蔵 Shidare 証明数探索も利用できる。ドナー問題集は `--donor-file`、駒効率の優先は `--prefer-zero-loss`（既定オフ）、Well-Tempered CV メタダイナミクス・ポートフォリオ補正・獲得免疫は `cv_metadynamics`・`portfolio_economics`・`immune_filter`（既定はいずれも有効）で指定する。
 
 `--stdin-control` を付けると、標準入力から1行ずつ次の制御コマンドを受け付ける（`CliStopWatcher::lineReceived`）。
 

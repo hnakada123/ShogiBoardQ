@@ -31,10 +31,12 @@ inline std::optional<Position> positionFromSfenLike(QStringView text, QString* e
     return position->position();
 }
 
-/// SFEN の手番（"w" なら後手、それ以外は先手）
+/// SFEN の手番（"w" なら後手、それ以外は先手。"startpos" / "sfen ..." / "position ..." も解釈する）
 inline Turn sideToMove(const QString& sfen)
 {
-    return sfen.section(QLatin1Char(' '), 1, 1, QString::SectionSkipEmpty) == QLatin1String("w") ? Turn::White : Turn::Black;
+    return UsiPosition::sfenOf(sfen).section(QLatin1Char(' '), 1, 1, QString::SectionSkipEmpty) == QLatin1String("w")
+        ? Turn::White
+        : Turn::Black;
 }
 
 /**

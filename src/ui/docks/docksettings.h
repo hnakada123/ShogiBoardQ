@@ -13,16 +13,16 @@
 
 namespace DockSettings {
 
-/// ドック1つの保存した状態（キーは「<グループ>/floating」「/visible」「/geometry」「/locked」）
+/// ドック1つの保存した配置状態（キーは「<グループ>/floating」「/visible」「/geometry」。
+/// 固定状態は dockLocked / setDockLocked で独立管理する）
 struct DockState {
     bool floating = false;
     bool visible = true;
     QByteArray geometry;  ///< フローティング時のウィンドウ位置・サイズ
-    bool locked = false;  ///< ドック個別の固定状態
 };
 
-/// group の保存した状態（未保存の項目は defaultVisible / defaultLocked を使う）
-DockState dockState(const QString& group, bool defaultVisible, bool defaultLocked = false);
+/// group の保存した配置状態（未保存の項目は defaultVisible を使う）
+DockState dockState(const QString& group, bool defaultVisible);
 void setDockState(const QString& group, const DockState& state);
 /// group の固定状態（キーは「<グループ>/locked」、未保存なら defaultLocked）
 bool dockLocked(const QString& group, bool defaultLocked = false);

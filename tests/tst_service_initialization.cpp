@@ -220,8 +220,8 @@ private slots:
         QCOMPARE(finished.count(), 1);
     }
 
-    /// 局面編集中にほかの部品が別の動作を始めて動作状態を取り上げたら、盤を編集の表示のまま残さず、
-    /// 編集した局面で編集を終える（編集は待機中だけ始め、終えられるのは持ち主だけ）
+    /// 局面編集中にほかの部品が別の動作を始めて動作状態を取り上げたら、盤を編集の表示のまま残さず解除し、
+    /// 取り上げた新しい動作の棋譜・盤面を遅延 editingFinished で上書きしない
     void positionEditEndsWhenActivityIsTaken()
     {
         MainWindow window;
@@ -235,8 +235,8 @@ private slots:
         QObject other;
         ActivityLease consideration = activity.begin(AppActivityState::Activity::DuringConsideration, &other);
         QVERIFY(!parts.board().positionEdit()->isEditing());
-        QTRY_COMPARE(finished.count(), 1);
-        QVERIFY(!parts.board().shogiView()->positionEditMode());
+        QTRY_VERIFY(!parts.board().shogiView()->positionEditMode());
+        QCOMPARE(finished.count(), 0);
         // 取り上げた部品の動作状態は変わらない。編集は待機中でなければ始めない
         QCOMPARE(activity.activity(), AppActivityState::Activity::DuringConsideration);
         parts.record().document()->markSaved(QString());

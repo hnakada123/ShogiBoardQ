@@ -43,6 +43,8 @@ public:
     virtual void undoRecords(int count) = 0;
     /// 終局の行を書いた後で棋譜を確定し、終了日時を記録する（autoSave なら自動保存の指定に従って保存する）
     virtual void finishRecord(bool autoSave) = 0;
+    /// 終局の知らせ・入玉宣言で対局者を下手・上手と呼ぶか（対局情報の見出しに従う）
+    virtual bool usesHandicapNames() const { return false; }
 
 protected:
     ~MatchRecordSink() = default;

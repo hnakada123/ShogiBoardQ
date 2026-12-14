@@ -5,6 +5,7 @@
 
 #include "clicommandspecs.h"
 #include "tsumecertificationpipeline.h"
+#include "tsumecertificationserializer.h"
 #include "tsumecollection.h"
 #include "tsumeeditboard.h"
 #include "tsumeexonsplicer.h"
@@ -612,10 +613,10 @@ private slots:
             first.submit(solveWithShidare(q->sfen, 5), 2);
         }
         QVERIFY(!first.isDone());
-        const QJsonObject saved = first.toJson();
+        const QJsonObject saved = TsumeCertificationSerializer::toJson(first);
 
         // 復元して最後まで完走
-        auto restored = TsumeCertificationPipeline::fromJson(saved, p);
+        auto restored = TsumeCertificationSerializer::fromJson(saved, p);
         QVERIFY(restored != nullptr);
         driveCertifier(*restored);
         QCOMPARE(restored->stage(), TsumeCertificationPipeline::Stage::Certified);
@@ -637,13 +638,13 @@ private slots:
         json[QStringLiteral("base_sfen")] = base + QStringLiteral("\nposition startpos moves 7g7f");
         json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("NOT-A-MOVE")};
         json[QStringLiteral("trim_positions")] = QJsonArray{};
-        auto forged = TsumeCertificationPipeline::fromJson(json, p);
+        auto forged = TsumeCertificationSerializer::fromJson(json, p);
         QVERIFY(forged != nullptr);
         QCOMPARE(forged->stage(), TsumeCertificationPipeline::Stage::CheckBase);
 
         json[QStringLiteral("base_sfen")] = base;
         json[QStringLiteral("base_pv")] = QJsonArray{QStringLiteral("N*2c")};
-        auto resumed = TsumeCertificationPipeline::fromJson(json, p);
+        auto resumed = TsumeCertificationSerializer::fromJson(json, p);
         QVERIFY(resumed != nullptr);
         QCOMPARE(resumed->stage(), TsumeCertificationPipeline::Stage::TrimProbe);
         QCOMPARE(resumed->trimTotal(), static_cast<int>(TsumePositionOps::onePieceRemovedSfens(base).size()));
@@ -651,7 +652,7 @@ private slots:
 
         // 問題の局面として読めない候補は戻さない
         json[QStringLiteral("candidate_sfen")] = QStringLiteral("<b>not a position</b>");
-        QVERIFY(TsumeCertificationPipeline::fromJson(json, p) == nullptr);
+        QVERIFY(TsumeCertificationSerializer::fromJson(json, p) == nullptr);
     }
 
     void checkpointRestoreDropsInvalidBeamState()

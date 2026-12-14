@@ -5,6 +5,7 @@
 #include "boardappearance.h"
 #include "elidelabel.h"
 #include "logcategories.h"
+#include "playercardlayout.h"
 
 #include <QButtonGroup>
 #include <QFont>
@@ -109,16 +110,7 @@ void BoardChromeWidget::relayoutCards()
         return;
     }
     const QSize fs = m_geometry->fieldSize();
-    PlayerCard::Metrics metrics;
-    metrics.padding = qMax(3, qRound(fs.width() * 0.10));
-    metrics.gap = qMax(2, qRound(fs.height() * 0.04));
-    metrics.clockVisible = m_clockEnabled;
-
-    QFont nameFont = font();
-    nameFont.setPixelSize(qMax(8, qRound(fs.height() * kNameFontScale * 0.8)));
-    metrics.badgeFont = font();
-    metrics.badgeFont.setPixelSize(qMax(8, qRound(fs.height() * 0.16)));
-    metrics.badgeFont.setBold(true);
+    const QFont nameFont = PlayerCardLayout::makeNameFont(font(), fs);
     // 両者とも2行分を確保し、長い名前でも残り時間と重ならないようにする。
     // macOS ではラベルの書体が盤面の書体と異なる（行の高さも違う）ため、
     // 設定後にラベルが実際に使う書体で測る。
@@ -127,9 +119,8 @@ void BoardChromeWidget::relayoutCards()
         card->nameLabel()->setFont(nameFont);
         nameLineHeight = qMax(nameLineHeight, card->nameLabel()->fontMetrics().height());
     }
-    metrics.nameHeight = nameLineHeight * 2 + 2;
-    metrics.badgeHeight = QFontMetrics(metrics.badgeFont).height() + 4;
-    metrics.clockHeight = qMax(nameLineHeight + 4, qRound(fs.height() * 0.42));
+    const PlayerCard::Metrics metrics =
+        PlayerCardLayout::computeMetrics(fs, font(), m_clockEnabled, nameLineHeight);
 
     m_cardHeight = metrics.cardHeight();
     for (PlayerCard* card : m_cards)

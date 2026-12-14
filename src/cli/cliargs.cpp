@@ -56,6 +56,19 @@ std::optional<EngineEntry> CliArgs::resolveEngine(const QJsonObject& params, QSt
     return entry;
 }
 
+std::optional<EngineEntry> CliArgs::resolveTsumeEngine(const QJsonObject& params, QString* error)
+{
+    const QString name = params.value(QStringLiteral("engine")).toString().trimmed();
+    if (name.isEmpty() || name.compare(QStringLiteral("builtin"), Qt::CaseInsensitive) == 0) {
+        EngineEntry builtin;
+        builtin.name = QStringLiteral("builtin");
+        builtin.author = QStringLiteral("Shidare");
+        builtin.builtin = true;
+        return builtin;
+    }
+    return resolveEngine(params, error);
+}
+
 std::optional<int> CliArgs::appendInputLines(const QString& path, const QString& paramName, QStringList& lines)
 {
     if (path.isEmpty()) return std::nullopt;

@@ -113,7 +113,7 @@ void JosekiWindowController::updateJosekiWindow()
 
     // 助言を禁じる状態（P2P 対局中など）では定跡手を出さない
     const bool allowsAdvice = m_operationPolicy
-        ? m_operationPolicy->capabilities().allowsMoveAdvice
+        ? m_operationPolicy->allowsMoveAdvice()
         : (!m_activity || AppCapabilities::compute(m_activity->activity()).allowsMoveAdvice);
     if (!allowsAdvice) {
         m_josekiWindow->setCurrentSfen(QString());

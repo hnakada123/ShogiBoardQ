@@ -144,7 +144,6 @@ class CliTools:
     async def validate_sfen(self, args: dict[str, Any]) -> Result:
         result = await run_cli(self.command("validate-sfen", args))
         structured = {k: v for k, v in result.items() if k != "ok"}
-        structured["sfen"] = args["sfen"]
         if result["valid"]:
             hands = []
             for side in ("black", "white"):
@@ -286,7 +285,7 @@ class CliTools:
             elif status["status"] == "nomate":
                 text.append("no mate (proved by the engine)")
             elif status["status"] == "notimplemented":
-                text.append("the engine does not support go mate; choose another engine (e.g. KomoringHeights)")
+                text.append("the engine does not support go mate; choose another engine (e.g. Shidare or KomoringHeights)")
             else:
                 text.append("unknown: the engine did not find a mate within the time limit")
         elif job.is_active():
@@ -299,14 +298,15 @@ class CliTools:
     async def generate_tsume(self, args: dict[str, Any]) -> Result:
         # The CLI checks the arguments (an even target_moves is invalid_argument) when the job starts
         target = int(args["target_moves"])
+        engine_name = (args.get("engine") or "").strip() or "builtin"
         cli_args = self.command("generate-tsume", args)
-        summary = {"engine": args["engine"], "target_moves": target,
+        summary = {"engine": engine_name, "target_moves": target,
                    "max_positions": int(args["max_positions"])}
         job = await self.jobs.start("tsume_generation", cli_args, summary)
         return (
             f"Started tsume generation job {job.id} ({target}-ply problems, up to {summary['max_positions']}) with "
-            f"{args['engine']}. Poll tsume_generation_status; stop with stop_tsume_generation.",
-            {"job_id": job.id, "state": job.state, "engine": args["engine"]},
+            f"{engine_name}. Poll tsume_generation_status; stop with stop_tsume_generation.",
+            {"job_id": job.id, "state": job.state, "engine": engine_name},
         )
 
     def _tsume_status(self, job: Job, max_positions: int) -> Result:
@@ -315,7 +315,10 @@ class CliTools:
         for key in ("generated", "found", "rejected", "inconclusive"):
             status[key] = int(progress.get(key, 0)) if progress else 0
         positions = job.data.get("positions", [])
-        status["found"] = max(status["found"], len(positions))
+        dropped = int(job.data.get("positions_dropped", 0))
+        status["found"] = max(status["found"], len(positions) + dropped)
+        if dropped > 0:
+            status["positions_dropped"] = dropped
         status["positions"] = [{"index": p.get("index"), "sfen": p["sfen"], "pv": p.get("pv", [])} for p in positions[:max_positions]]
         if job.result is not None and "stopped" in job.result:
             status["stopped"] = bool(job.result["stopped"])
@@ -326,6 +329,8 @@ class CliTools:
             text.append(f"  {p['index']}. {p['sfen']}  ({' '.join(p['pv'])})")
         if len(positions) > max_positions:
             text.append(f"  … {len(positions) - max_positions} more (raise max_positions)")
+        if dropped > 0:
+            text.append(f"  warning: {dropped} positions were dropped after exceeding the in-memory cap")
         if job.error:
             shown_err, _ = fmt.truncate_text(str(job.error), 4000)
             text.append(f"error: {fmt.untrusted(shown_err)}")
@@ -373,12 +378,17 @@ class CliTools:
             item = {key: value for key, value in position.items() if key != "event"}
             item["lines"] = [{**line, "pv": line.get("pv", [])[:max_pv]} for line in position.get("lines", [])]
             page.append(item)
-        result = {**job.status_base(), "completed": len(positions), "positions": page,
+        dropped = int(job.data.get("positions_dropped", 0))
+        result = {**job.status_base(), "completed": len(positions) + dropped, "positions": page,
                   "current_ply": job.data.get("progress", {}).get("current_ply"), "offset": offset,
                   "next_offset": offset + len(page), "truncated": offset + len(page) < len(positions),
                   "partial": job.state != "finished"}
+        if dropped > 0:
+            result["positions_dropped"] = dropped
         text = [f"{job.id}: {job.state}, {len(positions)}/{job.summary.get('total_positions', '?')} positions; "
                 f"returning {len(page)} from offset {offset}."]
+        if dropped > 0:
+            text.append(f"Warning: {dropped} positions were dropped after exceeding the in-memory cap.")
         if job.error:
             shown_err, _ = fmt.truncate_text(str(job.error), 4000)
             text.append(f"Error: {fmt.untrusted(shown_err)}")

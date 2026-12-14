@@ -175,10 +175,10 @@ QList<FieldSpec<TsumeSpliceRunner::Config>> buildSpliceRangeFields(const TsumeSp
                  QStringLiteral("Maximum mate length in plies when target_moves is 0."),
                  Limits::kMinTargetMoves, Limits::kMaxTargetMoves, &TsumeSpliceRunner::Config::maxTargetMoves, d),
         intField(QStringLiteral("min_prefix_plies"), QStringLiteral("Minimum even prefix exon length in plies."),
-                 2, 40, &TsumeSpliceRunner::Config::minPrefixPlies, d)
+                 Limits::kMinSplicePrefixPlies, Limits::kMaxSplicePrefixPlies, &TsumeSpliceRunner::Config::minPrefixPlies, d)
             .omitFromStarted(),
         intField(QStringLiteral("max_prefix_plies"), QStringLiteral("Maximum even prefix exon length in plies."),
-                 2, 40, &TsumeSpliceRunner::Config::maxPrefixPlies, d)
+                 Limits::kMinSplicePrefixPlies, Limits::kMaxSplicePrefixPlies, &TsumeSpliceRunner::Config::maxPrefixPlies, d)
             .omitFromStarted(),
         intField(QStringLiteral("max_positions"),
                  QStringLiteral("Stop after emitting this many spliced candidates/problems."),
@@ -237,22 +237,22 @@ QList<FieldSpec<TsumeSpliceRunner::Config>> buildSpliceOptionFields(const TsumeS
                   &TsumeSpliceRunner::Config::enableImmuneFilter, d),
         intField(QStringLiteral("iterations"),
                  QStringLiteral("Iterative splicing rounds when verify is true (certified results feed back into suffixes and donor index)."),
-                 1, 20, &TsumeSpliceRunner::Config::iterations, d)
+                 Limits::kMinSpliceIterations, Limits::kMaxSpliceIterations, &TsumeSpliceRunner::Config::iterations, d)
             .omitFromStarted(), // started は effectiveIterations を使う
         intField(QStringLiteral("max_per_suffix"),
                  QStringLiteral("Maximum accepted candidates per suffix per round to preserve lineage diversity."),
-                 1, 64, &TsumeSpliceRunner::Config::maxPerSuffix, d)
+                 Limits::kMinSpliceMaxPerSuffix, Limits::kMaxSpliceMaxPerSuffix, &TsumeSpliceRunner::Config::maxPerSuffix, d)
             .omitFromStarted(),
         intField(QStringLiteral("min_efficiency_x10"),
                  QStringLiteral("Minimum piece efficiency * 10 (e.g. 35 = 3.5 plies/attack piece) to filter initial suffixes and donors (0 disables)."),
-                 0, 100, &TsumeSpliceRunner::Config::minEfficiencyX10, d)
+                 Limits::kMinSpliceEfficiencyX10, Limits::kMaxSpliceEfficiencyX10, &TsumeSpliceRunner::Config::minEfficiencyX10, d)
             .omitFromStarted(),
         boolField(QStringLiteral("verify"),
                   QStringLiteral("Strictly certify each spliced candidate with the built-in proof-number search (shortest mate, unique main line, no surplus, no redundant pieces)."),
                   &TsumeSpliceRunner::Config::verify, d),
         intField(QStringLiteral("verify_timeout_ms"),
                  QStringLiteral("Built-in proof-number search timeout per query in milliseconds when verify is true."),
-                 100, 60000, &TsumeSpliceRunner::Config::verifyTimeoutMs, d)
+                 Limits::kMinSpliceVerifyTimeoutMs, Limits::kMaxSpliceVerifyTimeoutMs, &TsumeSpliceRunner::Config::verifyTimeoutMs, d)
             .value(QStringLiteral("ms"))
             .omitFromStarted(),
         boolField(QStringLiteral("allow_final_move_alternatives"),

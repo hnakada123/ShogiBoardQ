@@ -5,9 +5,9 @@
 #include "boardcolors.h"
 #include "elidelabel.h"
 #include "globaltooltip.h"
+#include "playercardlayout.h"
 
 #include <QEvent>
-#include <QFontMetrics>
 #include <QHash>
 #include <QHelpEvent>
 #include <QLabel>
@@ -65,29 +65,11 @@ void fitLabelFont(QLabel* label, const QString& text, int paddingPx = 2)
         return;
     }
 
-    double lo = 1.0;
-    double hi = 200.0;
-    for (int i = 0; i < 18; ++i) {
-        const double mid = (lo + hi) * 0.5;
-        f.setPointSizeF(mid);
-        const QFontMetrics fm(f);
-        if (fm.horizontalAdvance(text) <= inner.width() && fm.height() <= inner.height()) lo = mid;
-        else hi = mid;
-    }
-
+    const double fitted = PlayerCardLayout::fitFontPointSize(f, text, inner.size(), 18);
     if (fittedSizes.size() >= 512) fittedSizes.clear();
-    fittedSizes.insert(key, lo);
-    f.setPointSizeF(lo);
+    fittedSizes.insert(key, fitted);
+    f.setPointSizeF(fitted);
     label->setFont(f);
-}
-
-/// 文字列から ▲▼▽△ をすべて除去し、前後の空白をトリムして返す。
-QString stripMarks(const QString& s)
-{
-    QString t = s;
-    for (const QChar m : {QChar(0x25B2), QChar(0x25BC), QChar(0x25BD), QChar(0x25B3)})
-        t.remove(m);
-    return t.trimmed();
 }
 
 QString toRgba(const QColor& c)
@@ -96,12 +78,6 @@ QString toRgba(const QColor& c)
 }
 
 } // namespace
-
-int PlayerCard::Metrics::cardHeight() const
-{
-    // 手番でない側にも札の場所を取り、手番が替わってもカードや文字が動かないようにする
-    return padding * 2 + badgeHeight + gap + nameHeight + (clockVisible ? gap + clockHeight : 0);
-}
 
 PlayerCard::PlayerCard(Turn side, QWidget* parent)
     : QFrame(parent)
@@ -134,10 +110,7 @@ PlayerCard::PlayerCard(Turn side, QWidget* parent)
     m_clock->setObjectName(black ? QStringLiteral("blackClockLabel") : QStringLiteral("whiteClockLabel"));
     m_clock->setAlignment(Qt::AlignCenter);
     m_clock->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    QFont clockFont = font();
-    clockFont.setStyleName(QString());
-    clockFont.setItalic(false);
-    clockFont.setWeight(QFont::DemiBold);  // 大きさは配置のたびに枠に合わせる（太さはこのまま）
+    QFont clockFont = PlayerCardLayout::makeClockFont(font());
     clockFont.setPointSizeF(qMax(8.0, 50 * 0.45));
     m_clock->setFont(clockFont);
     // 書体が変わったら合わせ直す（eventFilter）
@@ -153,8 +126,8 @@ void PlayerCard::place(const QRect& rect, const Metrics& metrics)
     const int contentWidth = qMax(1, rect.width() - metrics.padding * 2);
     int y = metrics.padding;
     m_badge->setFont(metrics.badgeFont);
-    const int badgeWidth = qMin(contentWidth,
-                                QFontMetrics(metrics.badgeFont).horizontalAdvance(m_badge->text()) + metrics.padding * 2);
+    const int badgeWidth =
+        PlayerCardLayout::badgeWidth(metrics.badgeFont, m_badge->text(), metrics.padding, contentWidth);
     m_badge->setGeometry(x, y, badgeWidth, metrics.badgeHeight);
     fitLabelFont(m_badge, m_badge->text());
     y += metrics.badgeHeight + metrics.gap;
@@ -169,7 +142,7 @@ void PlayerCard::place(const QRect& rect, const Metrics& metrics)
 
 void PlayerCard::setName(const QString& name)
 {
-    m_nameBase = stripMarks(name);
+    m_nameBase = PlayerCardLayout::stripPlayerMarks(name);
     refreshName();
 }
 
@@ -183,11 +156,8 @@ void PlayerCard::setFlipped(bool flipped)
 // 名前の前に向きのマークを付ける（盤を反転すると先手が上になるので向きも変える）
 void PlayerCard::refreshName()
 {
-    const bool black = m_side == Turn::Black;
-    const QString mark = black ? (m_flipped ? QStringLiteral("▼") : QStringLiteral("▲"))
-                               : (m_flipped ? QStringLiteral("△") : QStringLiteral("▽"));
     // ツールチップは eventFilter が名前（向きのマークなし）を GlobalToolTip で出す
-    m_name->setFullText(mark + m_nameBase);
+    m_name->setFullText(PlayerCardLayout::turnMark(m_side, m_flipped) + m_nameBase);
 }
 
 void PlayerCard::setClockText(const QString& text)

@@ -2,6 +2,7 @@
 /// @brief shogiboardq-cli のコマンドごとの引数の表と変換の実装
 
 #include "clicommandspecs.h"
+#include "analysissettings.h"
 #include "boardsquaresize.h"
 #include "fieldspec.h"
 #include "kifuformat.h"
@@ -30,6 +31,13 @@ ParamSpec engine()
     return string(QStringLiteral("engine"),
                   QStringLiteral("Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines."))
         .length(1, 256).require().value(QStringLiteral("name"));
+}
+ParamSpec tsumeEngine()
+{
+    return string(QStringLiteral("engine"),
+                  QStringLiteral("Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use "
+                                 "the built-in Shidare mate solver (no external engine required)."))
+        .length(1, 256).value(QStringLiteral("name"));
 }
 ParamSpec sfen(bool required)
 {
@@ -72,14 +80,14 @@ ParamSpec allowFinalAlternatives(const QString& description)
 
 OperationSpec makeGenerateTsumeSpec()
 {
-    QList<ParamSpec> params{engine(), stdinControl()};
+    QList<ParamSpec> params{tsumeEngine(), stdinControl()};
     FieldSpecs::appendParamSpecs(TsumeCliFields::generateFields(), params);
     return {QStringLiteral("generate-tsume"), QStringLiteral("Generate tsume problems (JSON Lines)"), params, {}, {}};
 }
 
 OperationSpec makeGrowTsumeSpec()
 {
-    QList<ParamSpec> params{engine(), stdinControl()};
+    QList<ParamSpec> params{tsumeEngine(), stdinControl()};
     FieldSpecs::appendParamSpecs(TsumeCliFields::growFields(), params);
     params.append({
         string(QStringLiteral("seed_sfen"),
@@ -297,7 +305,8 @@ const QList<OperationSpec>& CliCommandSpecs::all()
          {}},
         {QStringLiteral("analyze"), QStringLiteral("Analyse a position with a registered engine (JSON Lines)"),
          {engine(), sfen(false), moves(), stdinControl(), seconds(QStringLiteral("Thinking time in seconds."), 10),
-          integer(QStringLiteral("multipv"), QStringLiteral("Number of candidate lines."), 1, 10).withDefault(1)},
+          integer(QStringLiteral("multipv"), QStringLiteral("Number of candidate lines."),
+                  1, ConsiderationSettings::kMaxMultiPV).withDefault(1)},
          {}, {}},
         {QStringLiteral("analyze-kifu"),
          QStringLiteral("Analyse every main-line position of a record with one engine process (JSON Lines)"),
@@ -313,7 +322,8 @@ const QList<OperationSpec>& CliCommandSpecs::all()
           integer(QStringLiteral("to_ply"), QStringLiteral("Last position (inclusive; default: the end of the main line)."), 0, 10000),
           integer(QStringLiteral("seconds_per_position"), QStringLiteral("Thinking time per position in seconds."), 1, 600)
               .withDefault(1),
-          integer(QStringLiteral("multipv"), QStringLiteral("Number of candidate lines."), 1, 10).withDefault(1),
+          integer(QStringLiteral("multipv"), QStringLiteral("Number of candidate lines."),
+                  1, ConsiderationSettings::kMaxMultiPV).withDefault(1),
           stdinControl()},
          {}, {}},
         {QStringLiteral("mate"),
@@ -325,12 +335,14 @@ const QList<OperationSpec>& CliCommandSpecs::all()
         makeGrowTsumeSpec(),
         makeSpliceTsumeSpec(),
         {QStringLiteral("verify-tsume"), QStringLiteral("Check a tsume problem for a unique solution"),
-         {engine(), sfen(true),
+         {tsumeEngine(), sfen(true),
           integer(QStringLiteral("target_moves"), QStringLiteral("Expected mate length in plies (odd)."),
                   TsumeGeneratorLimits::kMinTargetMoves, TsumeGeneratorLimits::kMaxTargetMoves)
               .require(),
-          integer(QStringLiteral("timeout_seconds"), QStringLiteral("Total engine time budget in seconds."), 1, 120)
-              .withDefault(15).value(QStringLiteral("seconds")).alias(QStringLiteral("timeout-ms"), 0.001),
+          integer(QStringLiteral("timeout_seconds"), QStringLiteral("Total engine time budget in seconds."),
+                  TsumeGeneratorLimits::kMinVerifyTimeoutSec, TsumeGeneratorLimits::kMaxVerifyTimeoutSec)
+              .withDefault(TsumeGeneratorLimits::kDefaultVerifyTimeoutSec)
+              .value(QStringLiteral("seconds")).alias(QStringLiteral("timeout-ms"), 0.001),
           allowFinalAlternatives(QStringLiteral("Accept alternatives on the final mating move (otherwise they are a cook).")),
           boolean(QStringLiteral("require_no_surplus"),
                   QStringLiteral("Reject positions where the attacker has unused pieces in hand at mate."), false)},

@@ -25,6 +25,7 @@ class OperationPolicy;
 class QAction;
 class QDockWidget;
 class QMenu;
+class QStatusBar;
 class QWidget;
 class ScaledBoardPreviewWidget;
 
@@ -50,6 +51,7 @@ public:
         BoardMoveController *boardMoves = nullptr;         ///< 対局中の定跡着手（必須・非所有）
         BranchTreeEditController *branchEdit = nullptr;    ///< 棋譜への変化追加（必須・非所有）
         KifuNavigationController *navController = nullptr; ///< 棋譜の局面移動（必須・非所有）
+        QStatusBar *statusBar = nullptr;                   ///< Undo 完了等のステータス通知先（任意・非所有）
     };
 
     explicit JosekiTreeWindowController(const Deps &deps, QObject *parent = nullptr);

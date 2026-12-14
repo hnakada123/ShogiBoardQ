@@ -57,7 +57,6 @@ void ShellModule::setupDocks(QMainWindow& window, Ui::MainWindow& ui, const Dock
 {
     m_dockRegistry = std::make_unique<DockRegistry>(&window, ui.Display);
     m_dockRegistry->createAll(contents);
-    m_menuWindowController->collectCategoriesFromMenuBar();
     m_menuWindowController->attachDock(m_dockRegistry->dock(DockRegistry::DockId::Menu));
     m_dockLayoutManager = std::make_unique<DockLayoutManager>(&window, m_dockRegistry.get(), ui.menuSavedLayouts);
 }
@@ -66,11 +65,6 @@ void ShellModule::setupControllers(const ControllerDeps& d)
 {
     UiStatePolicyManager::Deps ud;
     ud.ui = d.ui;
-    ud.recordPane = d.recordPane;
-    ud.evalChart = d.evalChart;
-    ud.branchTree = d.branchTree;
-    ud.consideration = d.considerationTab;
-    ud.joseki = d.josekiWindow;
     ud.policy = d.operationPolicy;
     ud.activity = d.activity;
     m_uiStatePolicy = std::make_unique<UiStatePolicyManager>(ud);

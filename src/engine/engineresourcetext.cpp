@@ -3,8 +3,6 @@
 
 #include "engineresourcetext.h"
 
-#include "engineresourceadvisor.h"
-
 #include <QCoreApplication>
 #include <QStringList>
 

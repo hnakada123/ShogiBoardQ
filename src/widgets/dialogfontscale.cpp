@@ -3,7 +3,7 @@
 
 #include "appsettings.h"
 #include "apptheme.h"
-#include "dialogutils.h"
+#include "dialoglayout.h"
 #include "fontsizecontrol.h"
 
 #include <QBoxLayout>

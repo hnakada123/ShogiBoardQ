@@ -102,8 +102,9 @@ int CliCommands::listEngines(const QJsonObject& /*params*/)
 
 int CliCommands::validateSfen(const QJsonObject& params)
 {
-
-    QJsonObject obj = SfenValidationJson::toJson(SfenValidator::validate(params.value(QStringLiteral("sfen")).toString()));
+    const QString sfen = params.value(QStringLiteral("sfen")).toString();
+    QJsonObject obj = SfenValidationJson::toJson(SfenValidator::validate(sfen));
+    obj[QStringLiteral("sfen")] = sfen;
     obj[QStringLiteral("ok")] = true;
     CliOutput::printJson(obj);
     return 0;

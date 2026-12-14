@@ -78,8 +78,8 @@ signals:
 private:
     /// つまんでいる駒とハイライトを消す
     void resetInteraction();
-    /// 編集中の局面を新しい開始局面にして、盤を編集の表示から戻す
-    void endEditing();
+    /// 編集の表示から戻す。commitPosition が true なら編集した局面を新しい開始局面として知らせる
+    void endEditing(bool commitPosition);
 
     Deps m_deps;
     ActivityLease m_activityLease;   ///< 局面編集中の動作状態

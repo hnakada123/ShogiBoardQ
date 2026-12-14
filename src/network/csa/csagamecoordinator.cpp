@@ -595,11 +595,13 @@ void CsaGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
     if (!isMyTurn()) return;
     if (!result.move.isValid()) {
         emit logMessage(tr("エンジンが有効な指し手を返しませんでした"), true);
+        performResign();
         return;
     }
     ShogiBoard* board = m_driver.gameBoard() ? m_driver.gameBoard()->board() : nullptr;
     if (!board) {
         emit logMessage(tr("盤面が取得できませんでした"), true);
+        performResign();
         return;
     }
 
@@ -607,10 +609,13 @@ void CsaGameCoordinator::onEngineMoveReady(const UsiMatchMove& result)
     const QString csaMove = CsaMoveConverter::toCsa(result.move, mySide, board->position());
     if (csaMove.isEmpty()) {
         emit logMessage(tr("指し手の駒種変換に失敗しました"), true);
+        performResign();
         return;
     }
     qCDebug(lcNetwork).noquote() << "engine move in CSA format:" << csaMove;
     if (m_client->sendMove(csaMove)) {
+        // 人間着手および P2P エンジン着手と同じく、送信時点で表示時計を止める（盤面と駒音はサーバー確認後）
+        m_driver.notifyMoveSent(mySide, m_driver.currentPly() + 1, std::nullopt, false);
         emit engineMovePlayed(mySide, m_driver.currentPly() + 1, result.score);
     }
 }

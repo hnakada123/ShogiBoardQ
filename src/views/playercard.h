@@ -12,6 +12,7 @@
 #include <array>
 
 #include "elidelabel.h"
+#include "playercardlayout.h"
 #include "shogitypes.h"
 
 class GlobalToolTip;
@@ -29,19 +30,8 @@ class PlayerCard : public QFrame
     Q_OBJECT
 
 public:
-    /// 中の部品の大きさ（盤の大きさと書体から決める）
-    struct Metrics {
-        int padding = 3;       ///< カードの内側の余白
-        int gap = 2;           ///< 部品の間
-        int badgeHeight = 0;
-        int nameHeight = 0;    ///< 名前（2行分）
-        int clockHeight = 0;
-        QFont badgeFont;
-        bool clockVisible = true;
-
-        /// カードの高さ
-        int cardHeight() const;
-    };
+    /// 中の部品の大きさ（盤の大きさと書体から決める。単一正本は PlayerCardLayout::Metrics）
+    using Metrics = PlayerCardLayout::Metrics;
 
     PlayerCard(Turn side, QWidget* parent = nullptr);
 

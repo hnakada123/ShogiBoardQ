@@ -208,18 +208,10 @@ bool readTabs(QWidget* w, int, QJsonObject& obj)
     return true;
 }
 
-bool hasAccessInAncestors(const QWidget* widget, AutomationMeta::Access access)
-{
-    for (const QWidget* w = widget; w; w = w->parentWidget()) {
-        if (AutomationMeta::access(w) == access) return true;
-    }
-    return false;
-}
-
 bool readLabel(QWidget* w, int, QJsonObject& obj)
 {
     auto* label = static_cast<QLabel*>(w);
-    if (hasAccessInAncestors(label, AutomationMeta::Access::Sensitive)) {
+    if (AutomationMeta::hasAccessInAncestors(label, AutomationMeta::Access::Sensitive)) {
         obj[QStringLiteral("text")] = QStringLiteral("*****");
         return true;
     }
@@ -233,7 +225,7 @@ bool readLabel(QWidget* w, int, QJsonObject& obj)
 bool readLineEdit(QWidget* w, int, QJsonObject& obj)
 {
     auto* edit = static_cast<QLineEdit*>(w);
-    const bool sensitive = hasAccessInAncestors(edit, AutomationMeta::Access::Sensitive)
+    const bool sensitive = AutomationMeta::hasAccessInAncestors(edit, AutomationMeta::Access::Sensitive)
                            || edit->echoMode() != QLineEdit::Normal;
     obj[QStringLiteral("text")] = !sensitive ? edit->text() : QStringLiteral("*****");
     obj[QStringLiteral("placeholder")] = edit->placeholderText();
@@ -242,14 +234,14 @@ bool readLineEdit(QWidget* w, int, QJsonObject& obj)
 
 bool readTextEdit(QWidget* w, int, QJsonObject& obj)
 {
-    const bool sensitive = hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
+    const bool sensitive = AutomationMeta::hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
     obj[QStringLiteral("text")] = !sensitive ? static_cast<QTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
     return true;
 }
 
 bool readPlainTextEdit(QWidget* w, int, QJsonObject& obj)
 {
-    const bool sensitive = hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
+    const bool sensitive = AutomationMeta::hasAccessInAncestors(w, AutomationMeta::Access::Sensitive);
     obj[QStringLiteral("text")] = !sensitive ? static_cast<QPlainTextEdit*>(w)->toPlainText() : QStringLiteral("*****");
     return true;
 }

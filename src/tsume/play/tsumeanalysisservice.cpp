@@ -542,10 +542,15 @@ void TsumeAnalysisService::onClientAnswered(const MateAnswer& answer, qint64 /*e
         result.status = TsumeEvaluation::Status::NoMate;
         break;
     case MateAnswer::Kind::Unsupported:
+        result.detail = QCoreApplication::translate(
+            "TsumeMateEngine", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
+        result.failure = TsumeEvaluation::FailureKind::EngineError;
+        break;
     case MateAnswer::Kind::TooLong:
     case MateAnswer::Kind::Unknown:
         result.detail = QCoreApplication::translate(
             "TsumeMateEngine", "エンジンが判定を完了できませんでした。時間を増やして再判定できます。");
+        result.failure = TsumeEvaluation::FailureKind::TimeoutOrLimit;
         break;
     }
     finishExternal(std::move(result));
@@ -576,7 +581,8 @@ void TsumeAnalysisService::onClientTimedOut()
     finishExternal({TsumeEvaluation::Status::Unknown, 0, {},
                     QCoreApplication::translate(
                         "TsumeMateEngine",
-                        "制限時間内に判定が完了しませんでした。不詰とは判定していません。")});
+                        "制限時間内に判定が完了しませんでした。不詰とは判定していません。"),
+                    {}, TsumeEvaluation::FailureKind::TimeoutOrLimit});
 }
 
 void TsumeAnalysisService::onClientError(const QString& message, bool duringStartup)

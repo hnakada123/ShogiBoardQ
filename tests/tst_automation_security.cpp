@@ -537,6 +537,42 @@ private slots:
         QVERIFY(PathPolicy::checkExistingDirectory(linkSub + QStringLiteral("/."), QStringLiteral("dir"), true).has_value());
 #endif
     }
+
+    /// screenshot.capture は Sensitive 属性付きの可視 QLabel / QPlainTextEdit も拒否する
+    void screenshotRefusesRevealedSensitiveLabelAndPlainTextEdit()
+    {
+        QMainWindow main;
+        AutomationContext context;
+        context.mainWindow = &main;
+        AutomationDispatcher dispatcher;
+        AutomationCommands::registerScreenshotCommands(dispatcher, context);
+
+        {
+            QDialog dlg(&main);
+            auto* label = new QLabel(QStringLiteral("p2p-invite-secret"), &dlg);
+            AutomationMeta::setAccess(label, AutomationMeta::Access::Sensitive);
+            dlg.show();
+            const QString target = AutomationWidgets::selector(&dlg);
+            const auto res = call(dispatcher, QStringLiteral("screenshot.capture"),
+                                  {{QStringLiteral("target"), target},
+                                   {QStringLiteral("output_dir"), m_config.path()}});
+            QCOMPARE(res[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
+                     AutomationErrorCode::NotAllowed);
+        }
+
+        {
+            QDialog dlg(&main);
+            auto* plain = new QPlainTextEdit(QStringLiteral("p2p-secret-blob"), &dlg);
+            AutomationMeta::setAccess(plain, AutomationMeta::Access::Sensitive);
+            dlg.show();
+            const QString target = AutomationWidgets::selector(&dlg);
+            const auto res = call(dispatcher, QStringLiteral("screenshot.capture"),
+                                  {{QStringLiteral("target"), target},
+                                   {QStringLiteral("output_dir"), m_config.path()}});
+            QCOMPARE(res[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
+                     AutomationErrorCode::NotAllowed);
+        }
+    }
 };
 
 QTEST_MAIN(TestAutomationSecurity)

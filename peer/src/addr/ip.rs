@@ -2,10 +2,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use libp2p::Multiaddr;
 use sbq_protocol::network::Profile;
-
-use super::shape::first_ip;
 
 /// IP アドレスの区分
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,11 +164,6 @@ impl SourceKey {
                 }
             }
         }
-    }
-
-    /// 接続元のアドレス（先頭の IP）から作る。IP を持たない（中継経由の）接続は None
-    pub fn of_addr(addr: &Multiaddr, profile: Profile) -> Option<SourceKey> {
-        first_ip(addr).map(|ip| SourceKey::of_ip(ip, profile))
     }
 
     /// 接続元の分からない要求をまとめて数える値（どの接続元の値とも重ならない）

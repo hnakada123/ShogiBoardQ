@@ -14,6 +14,7 @@
 
 class ElideLabel;
 class QHBoxLayout;
+class QAction;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
@@ -86,8 +87,11 @@ public:
     void setPinned(bool pinned, const QString &pinDescription = QString());
     bool isPinned() const { return m_pinned; }
 
-    /// パンくずバーを更新する（空ならバーを隠す）
-    void setBreadcrumbs(const QList<BreadcrumbItem> &items);
+    /// パンくずバーを更新する（空ならバーを隠す。followsKifu が true のときは棋譜ナビゲーション可否に従う）
+    void setBreadcrumbs(const QList<BreadcrumbItem> &items, bool followsKifu = true);
+
+    /// 棋譜ナビゲーション（棋譜パンくずクリック）の有効・無効を切り替える
+    void setNavigationEnabled(bool enabled);
 
     /// 定跡ツリー内ナビゲーションバー（矢印ボタン・手数入力）の表示を更新する
     void setNavigationState(const NavigationState &state);
@@ -174,6 +178,7 @@ private:
     void saveFilterSettings() const;
     void applyPreviewVisibility(bool visible);
     void updateDepthSpinToolTip();
+    void updateBreadcrumbEnabledState();
 
     QComboBox *m_rootModeCombo = nullptr;
     QPushButton *m_pinButton = nullptr;
@@ -189,6 +194,7 @@ private:
     QPushButton *m_previewButton = nullptr;
     QPushButton *m_resetButton = nullptr;
     QPushButton *m_undoButton = nullptr;
+    QAction *m_undoShortcutAction = nullptr;
 
     StepButtons *m_stepButtons = nullptr;
     QPushButton *m_prevBranchButton = nullptr;
@@ -215,6 +221,8 @@ private:
     bool m_updatingNavigation = false;
     bool m_autoDepth = true;
     bool m_pinned = false;
+    bool m_navigationEnabled = true;
+    bool m_breadcrumbsFollowKifu = true;
 };
 
 #endif // JOSEKITREEWINDOW_H

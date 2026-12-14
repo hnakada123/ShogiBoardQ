@@ -41,11 +41,6 @@ BoardViewerWidget::BoardViewerWidget(Features features, ButtonLabels labels, Sho
     m_view->chrome()->card(Turn::Black)->setName(tr("先手"));
     m_view->chrome()->card(Turn::White)->setName(tr("後手"));
 
-    // 部品を何も持たない見本用は、盤とモデルだけを持つ。配置は呼び出し側が決め、
-    // ShogiView::setBoard() で局面を渡して画像に描いて使う
-    const bool bare = !(features & (ZoomToolbar | Navigation | ScrollArea));
-    if (bare) return;
-
     m_view->setBoard(m_board);
     m_view->chrome()->setClockEnabled(false);
     // 拡大・縮小（ボタン・Ctrl+ホイール）で盤の大きさが変わったら、ウィンドウを盤に合わせる

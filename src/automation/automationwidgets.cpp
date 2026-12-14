@@ -176,18 +176,13 @@ QWidget* AutomationWidgets::requireWindow(const AutomationContext& context, cons
 bool AutomationWidgets::isForbidden(const QWidget* widget)
 {
     // 親コンテナに Forbidden が付与されている場合も配下ウィジェットへのアクセスを遮断する（L6）
-    for (const QWidget* w = widget; w; w = w->parentWidget()) {
-        if (AutomationMeta::access(w) == AutomationMeta::Access::Forbidden) return true;
-    }
-    return false;
+    return AutomationMeta::hasAccessInAncestors(widget, AutomationMeta::Access::Forbidden);
 }
 
 bool AutomationWidgets::isSensitive(const QWidget* widget)
 {
     if (!widget) return false;
-    for (const QWidget* w = widget; w; w = w->parentWidget()) {
-        if (AutomationMeta::access(w) == AutomationMeta::Access::Sensitive) return true;
-    }
+    if (AutomationMeta::hasAccessInAncestors(widget, AutomationMeta::Access::Sensitive)) return true;
     const auto* edit = qobject_cast<const QLineEdit*>(widget);
     return edit && edit->echoMode() != QLineEdit::Normal;
 }

@@ -50,6 +50,18 @@ inline Access access(const QObject* object)
     }
 }
 
+/// 自身または祖先ウィジェットに指定アクセス区分が付与されているか
+template <typename WidgetT>
+inline bool hasAccessInAncestors(const WidgetT* widget, Access target)
+{
+    if (!widget) return false;
+    if (access(widget) == target) return true;
+    for (const auto* w = widget->parentWidget(); w; w = w->parentWidget()) {
+        if (access(w) == target) return true;
+    }
+    return false;
+}
+
 /// 動的メニューを自動化 API へ明示公開する
 inline void exposeMenu(QObject* menu)
 {

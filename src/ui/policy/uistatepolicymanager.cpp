@@ -4,12 +4,7 @@
 #include "uistatepolicymanager.h"
 
 #include "appcapabilities.h"
-#include "branchtreeview.h"
-#include "considerationpanel.h"
-#include "evaluationchartwidget.h"
-#include "josekiwindow.h"
 #include "operationpolicy.h"
-#include "recordpane.h"
 #include "ui_mainwindow.h"
 
 #include <QAction>
@@ -215,17 +210,13 @@ void UiStatePolicyManager::applyPolicy(UiElement element, Policy policy)
     const bool enabled = (policy == Policy::Enabled);
     switch (element) {
     case UiElement::WidgetNavigation:
-        if (m_deps.recordPane) m_deps.recordPane->setNavigationEnabled(enabled);
         emit navigationEnabledChanged(enabled);
-        if (m_deps.evalChart) m_deps.evalChart->setNavigationEnabled(enabled);
-        if (m_deps.branchTree) m_deps.branchTree->setClickEnabled(enabled);
-        if (m_deps.joseki) m_deps.joseki->setDeviationEnabled(enabled);
         break;
     case UiElement::WidgetConsiderationStart:
-        if (m_deps.consideration) m_deps.consideration->setStartConsiderationEnabled(enabled);
+        emit considerationStartEnabledChanged(enabled);
         break;
     case UiElement::WidgetJosekiExpand:
-        if (m_deps.joseki) m_deps.joseki->setExpandEnabled(enabled);
+        emit recordEditEnabledChanged(enabled);
         break;
     default:
         break;

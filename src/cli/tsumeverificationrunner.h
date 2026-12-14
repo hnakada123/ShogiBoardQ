@@ -12,13 +12,15 @@
 
 #include "tsumeshogiverifier.h"
 
-class MateOracle;
-class MateQueryLoop;
+class AsyncMateQueryDriver;
+class ExternalUsiBackend;
+class TsumeMateEngineClient;
 class TsumeVerificationJob;
 
 /**
- * @brief 1局面の唯一解の検査（TsumeVerificationJob）をエンジンの go mate で進める
+ * @brief 1局面の唯一解の検査（TsumeVerificationJob）を内蔵 Shidare または外部 USI エンジンで進める
  *
+ * enginePath が空のときは内蔵 Shidare（インプロセス df-pn）、指定時は外部 USI エンジンを使う。
  * 手順（1回の問い合わせ上限・総予算）は詰将棋生成の検査と同じ部品（TsumeVerificationJob）で決まる。
  */
 class TsumeVerificationRunner : public QObject
@@ -56,15 +58,17 @@ private slots:
     void onFinished();
     void onUnsupported();
     void onNoResponse();
-    void onEngineError(const QString& message);
+    void onEngineError(const QString& message, bool duringStartup);
 
 private:
     void fail(const QString& message);
 
-    MateOracle* m_oracle = nullptr;    ///< QObject parent 所有
-    MateQueryLoop* m_loop = nullptr;   ///< QObject parent 所有
+    TsumeMateEngineClient* m_client = nullptr;  ///< QObject parent 所有
+    ExternalUsiBackend* m_backend = nullptr;    ///< QObject parent 所有
+    AsyncMateQueryDriver* m_driver = nullptr;   ///< QObject parent 所有
     std::unique_ptr<TsumeVerificationJob> m_job;
     QElapsedTimer m_elapsed;
+    bool m_useBuiltin = false;
     bool m_done = false;
     bool m_aborted = false;
 };

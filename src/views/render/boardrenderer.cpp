@@ -7,6 +7,7 @@
 #include "boardsurfacepainter.h"
 #include "pieceimageprovider.h"
 #include "piecepainter.h"
+#include "playercardlayout.h"
 
 #include <QCoreApplication>
 #include <QFontMetrics>
@@ -193,30 +194,6 @@ void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const 
     }
 }
 
-QFont fitTextFont(QFont font, const QString& text, const QRect& rect, int paddingPx = 2)
-{
-    const QRect inner = rect.adjusted(paddingPx, paddingPx, -paddingPx, -paddingPx);
-    if (inner.width() <= 0 || inner.height() <= 0 || text.isEmpty()) return font;
-    double lo = 1.0;
-    double hi = 200.0;
-    for (int i = 0; i < 16; ++i) {
-        const double mid = (lo + hi) * 0.5;
-        font.setPointSizeF(mid);
-        const QFontMetrics fm(font);
-        if (fm.horizontalAdvance(text) <= inner.width() && fm.height() <= inner.height()) lo = mid;
-        else hi = mid;
-    }
-    font.setPointSizeF(lo);
-    return font;
-}
-
-QString stripPlayerMarks(const QString& s)
-{
-    QString t = s;
-    for (const QChar m : {QChar(0x25B2), QChar(0x25BC), QChar(0x25BD), QChar(0x25B3)}) t.remove(m);
-    return t.trimmed();
-}
-
 void drawRoundedBox(QPainter& painter, const QRect& rect, qreal radius,
                     const QColor& bg, const QColor& border, int borderWidth)
 {
@@ -238,22 +215,9 @@ void drawPlayerCards(QPainter& painter, const BoardRenderState& state, QSize are
 {
     if (!state.cards.enabled) return;
 
-    const QSize fs = state.geometry.fieldSize();
-    const int padding = qMax(3, qRound(fs.width() * 0.10));
-    const int gap = qMax(2, qRound(fs.height() * 0.04));
-
-    QFont nameFont = state.baseFont;
-    nameFont.setPixelSize(qMax(8, qRound(fs.height() * BoardGeometry::kNameFontScale * 0.8)));
-    QFont badgeFont = state.baseFont;
-    badgeFont.setPixelSize(qMax(8, qRound(fs.height() * 0.16)));
-    badgeFont.setBold(true);
-
-    const int nameLineHeight = QFontMetrics(nameFont).height();
-    const int nameHeight = nameLineHeight * 2 + 2;
-    const int badgeHeight = QFontMetrics(badgeFont).height() + 4;
-    const int clockHeight = qMax(nameLineHeight + 4, qRound(fs.height() * 0.42));
-    const int cardHeight = padding * 2 + badgeHeight + gap + nameHeight
-        + (state.cards.showClocks ? gap + clockHeight : 0);
+    const PlayerCardLayout::Metrics metrics =
+        PlayerCardLayout::computeMetrics(state.geometry.fieldSize(), state.baseFont, state.cards.showClocks);
+    const int cardHeight = metrics.cardHeight();
 
     const QString badgeText = QCoreApplication::translate("PlayerCard", "手番");
     const bool flipped = state.geometry.flipped();
@@ -267,47 +231,44 @@ void drawPlayerCards(QPainter& painter, const BoardRenderState& state, QSize are
         drawRoundedBox(painter, cardRect, 6.0, state.colors.cardBackground,
                        active ? state.colors.activeCardBorder : state.colors.cardBorder, active ? 2 : 1);
 
-        const int x = cardRect.left() + padding;
-        const int contentW = qMax(1, cardRect.width() - padding * 2);
-        int y = cardRect.top() + padding;
+        const int x = cardRect.left() + metrics.padding;
+        const int contentW = qMax(1, cardRect.width() - metrics.padding * 2);
+        int y = cardRect.top() + metrics.padding;
 
         if (active) {
-            const int badgeW = qMin(contentW, QFontMetrics(badgeFont).horizontalAdvance(badgeText) + padding * 2);
-            const QRect badgeRect(x, y, badgeW, badgeHeight);
+            const int badgeW = PlayerCardLayout::badgeWidth(metrics.badgeFont, badgeText, metrics.padding, contentW);
+            const QRect badgeRect(x, y, badgeW, metrics.badgeHeight);
             drawRoundedBox(painter, badgeRect, 4.0, state.colors.turnBackground, state.colors.turnBorder, 1);
             painter.save();
-            painter.setFont(fitTextFont(badgeFont, badgeText, badgeRect));
+            painter.setFont(PlayerCardLayout::fitFontToRect(metrics.badgeFont, badgeText, badgeRect));
             painter.setPen(state.colors.turnText);
             painter.drawText(badgeRect, Qt::AlignCenter, badgeText);
             painter.restore();
         }
-        y += badgeHeight + gap;
+        y += metrics.badgeHeight + metrics.gap;
 
-        const QRect nameRect(x, y, contentW, nameHeight);
+        const QRect nameRect(x, y, contentW, metrics.nameHeight);
         drawRoundedBox(painter, nameRect, 2.0, state.colors.nameBackground, state.colors.nameBorder,
                        state.colors.nameBorder.alpha() > 0 ? 1 : 0);
-        const QString mark = black ? (flipped ? QStringLiteral("▼") : QStringLiteral("▲"))
-                                   : (flipped ? QStringLiteral("△") : QStringLiteral("▽"));
-        const QString rawName = stripPlayerMarks(black ? state.cards.blackName : state.cards.whiteName);
+        const QString mark = PlayerCardLayout::turnMark(side, flipped);
+        const QString rawName =
+            PlayerCardLayout::stripPlayerMarks(black ? state.cards.blackName : state.cards.whiteName);
         painter.save();
-        painter.setFont(nameFont);
+        painter.setFont(metrics.nameFont);
         painter.setPen(state.colors.nameText);
         painter.drawText(nameRect.adjusted(2, 1, -2, -1), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
                          mark + rawName);
         painter.restore();
-        y += nameHeight + gap;
+        y += metrics.nameHeight + metrics.gap;
 
         if (state.cards.showClocks) {
-            const QRect clockRect(x, y, contentW, clockHeight);
+            const QRect clockRect(x, y, contentW, metrics.clockHeight);
             drawRoundedBox(painter, clockRect, 2.0, state.colors.clockBackground, state.colors.clockBorder,
                            state.colors.clockBorder.alpha() > 0 ? 1 : 0);
             const QString clockText = black ? state.cards.blackClock : state.cards.whiteClock;
-            QFont clockFont = state.baseFont;
-            clockFont.setStyleName(QString());
-            clockFont.setItalic(false);
-            clockFont.setWeight(QFont::DemiBold);
+            const QFont clockFont = PlayerCardLayout::makeClockFont(state.baseFont);
             painter.save();
-            painter.setFont(fitTextFont(clockFont, clockText, clockRect));
+            painter.setFont(PlayerCardLayout::fitFontToRect(clockFont, clockText, clockRect));
             painter.setPen(state.colors.clockText);
             painter.drawText(clockRect, Qt::AlignCenter, clockText);
             painter.restore();

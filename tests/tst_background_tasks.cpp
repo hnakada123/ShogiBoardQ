@@ -475,7 +475,7 @@ private slots:
         ShogiClock clock;
         AppActivityState activity;
         EngineSlots engines;
-        MatchCoordinator match({&game, &clock, &activity, &engines, nullptr});
+        MatchCoordinator match({&game, &clock, &activity, &engines});
         // 後手番の局面から、後手（と先手）をエンジンが指す
         MatchStartOptions opt;
         opt.recordLine.startSfen = afterFirstMove;
@@ -605,7 +605,7 @@ private slots:
             ShogiClock clock;
             AppActivityState activity;
             EngineSlots engines;
-            MatchCoordinator match({&game, &clock, &activity, &engines, nullptr});
+            MatchCoordinator match({&game, &clock, &activity, &engines});
             MatchStartOptions opt;
             opt.recordLine.startSfen = SfenUtils::hirateSfen();
             if (engineIsBlack) {

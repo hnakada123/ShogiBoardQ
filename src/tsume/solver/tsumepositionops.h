@@ -22,6 +22,8 @@
 namespace TsumePositionOps {
 
 constexpr int kBoardSquares = shogi::kSquareCount;
+/// 詰み手順の許容上限手数（検証・再生・キャッシュ・駒の働き解析で共通）
+constexpr qsizetype kMaxMateLinePlies = 9999;
 
 /// 1パス詰み手順検証の結果
 struct MateLineCheck {

@@ -3,21 +3,21 @@
 
 #include "tsumeverificationrunner.h"
 
-#include "mateoracle.h"
-#include "matequeryloop.h"
+#include "asyncmatebackend.h"
 #include "tsumemateengineclient.h"
 #include "tsumeverificationjob.h"
 
 TsumeVerificationRunner::TsumeVerificationRunner(QObject* parent)
     : QObject(parent)
-    , m_oracle(new MateOracle(this))
-    , m_loop(new MateQueryLoop(m_oracle, this))
+    , m_client(new TsumeMateEngineClient(this))
+    , m_backend(new ExternalUsiBackend(m_client, false, this))
+    , m_driver(new AsyncMateQueryDriver(m_backend, this))
 {
-    connect(m_oracle, &MateOracle::ready, this, &TsumeVerificationRunner::onReady);
-    connect(m_oracle, &MateOracle::errorOccurred, this, &TsumeVerificationRunner::onEngineError);
-    connect(m_oracle, &MateOracle::timedOut, this, &TsumeVerificationRunner::onNoResponse);
-    connect(m_loop, &MateQueryLoop::finished, this, &TsumeVerificationRunner::onFinished);
-    connect(m_loop, &MateQueryLoop::unsupported, this, &TsumeVerificationRunner::onUnsupported);
+    connect(m_client, &TsumeMateEngineClient::ready, this, &TsumeVerificationRunner::onReady);
+    connect(m_client, &TsumeMateEngineClient::errorOccurred, this, &TsumeVerificationRunner::onEngineError);
+    connect(m_client, &TsumeMateEngineClient::timedOut, this, &TsumeVerificationRunner::onNoResponse);
+    connect(m_driver, &AsyncMateQueryDriver::finished, this, &TsumeVerificationRunner::onFinished);
+    connect(m_driver, &AsyncMateQueryDriver::unsupported, this, &TsumeVerificationRunner::onUnsupported);
 }
 
 TsumeVerificationRunner::~TsumeVerificationRunner() = default;
@@ -41,6 +41,7 @@ bool TsumeVerificationRunner::start(const Request& request)
 {
     m_done = false;
     m_aborted = false;
+    m_useBuiltin = request.enginePath.isEmpty();
     TsumeshogiVerifier::Options opts;
     opts.allowFinalMoveAlternatives = request.allowFinalMoveAlternatives;
     opts.requireNoSurplus = request.requireNoSurplus;
@@ -49,12 +50,17 @@ bool TsumeVerificationRunner::start(const Request& request)
                                                    request.timeoutMs, queryMaxMs);
     if (m_job->result().status == TsumeshogiVerifier::Status::Invalid) return false;
     m_elapsed.invalidate();
-    // GUI の判定と同じく、最短の詰み手順を探し、不成も読み、1スレッドで動かすように設定する
-    // （エンジンが報告したオプションだけを送る）。設定しないと KomoringHeights の既定では不成を読まず、
-    // 余詰を見落として唯一解と答えうる。複数スレッドでは答えが実行のたびに変わり、判定が割れる
-    m_oracle->setSessionOptions(TsumeMateEngineClient::requiredOptions());
-    // エンジンの起動の失敗は errorOccurred で届く
-    m_oracle->start(request.enginePath, request.engineName);
+
+    // GUI の詰将棋生成・判定と同じ共通クライアントを使用。enginePath が空なら内蔵 Shidare (df-pn)、
+    // 指定時は最短手順・不成・1スレッドの requiredOptions を適用して外部 USI エンジンを起動する
+    TsumeMateEngineClient::Config config = m_useBuiltin
+        ? TsumeMateEngineClient::Config::forBuiltin()
+        : TsumeMateEngineClient::Config{};
+    if (!m_useBuiltin) {
+        config.enginePath = request.enginePath;
+        config.engineName = request.engineName;
+    }
+    m_client->start(config);
     return true;
 }
 
@@ -66,7 +72,7 @@ void TsumeVerificationRunner::onReady()
         return;
     }
     m_elapsed.start();
-    m_loop->run(m_job.get());
+    m_driver->run(m_job.get());
 }
 
 void TsumeVerificationRunner::abort()
@@ -74,21 +80,21 @@ void TsumeVerificationRunner::abort()
     if (m_done || !m_job) return;
     m_aborted = true;
     m_job->abort();
-    // 答えを待っている問い合わせがあれば stop を送り、応答またはタイムアウトで正常終了へ遷移する
-    if (!m_oracle->isAsking()) {
-        m_loop->cancel();
+    if (m_useBuiltin || !m_client->isQuerying()) {
+        m_driver->cancel();
         onFinished();
         return;
     }
-    m_oracle->stop();
+    // 外部 USI エンジンの答え待ち中は stop を送り、応答またはタイムアウトで正常終了へ遷移する
+    m_backend->abortQuery();
 }
 
 void TsumeVerificationRunner::onFinished()
 {
     if (m_done || !m_job) return;
     m_done = true;
-    m_loop->cancel();
-    m_oracle->quit();
+    m_driver->cancel();
+    m_client->shutdown();
     const TsumeshogiVerifier::Result result = m_job->result();
     emit finished(result.status, result.pv, m_job->queries(), m_elapsed.isValid() ? m_elapsed.elapsed() : 0);
 }
@@ -109,7 +115,7 @@ void TsumeVerificationRunner::onNoResponse()
     fail(QStringLiteral("The engine stopped responding during verification"));
 }
 
-void TsumeVerificationRunner::onEngineError(const QString& message)
+void TsumeVerificationRunner::onEngineError(const QString& message, bool /*duringStartup*/)
 {
     if (m_aborted) {
         onFinished();
@@ -122,7 +128,7 @@ void TsumeVerificationRunner::fail(const QString& message)
 {
     if (m_done) return;
     m_done = true;
-    m_loop->cancel();
-    m_oracle->quit();
+    m_driver->cancel();
+    m_client->shutdown();
     emit errorOccurred(message);
 }

@@ -9,8 +9,41 @@
 #include "screenshotservice.h"
 
 #include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
+#include <QPlainTextEdit>
+#include <QTextEdit>
+
+namespace {
+
+bool hasRevealedSensitiveText(QWidget* window)
+{
+    for (auto* edit : window->findChildren<QLineEdit*>()) {
+        if (edit->isVisible() && AutomationWidgets::isSensitive(edit)
+            && edit->echoMode() == QLineEdit::Normal && !edit->text().isEmpty()) {
+            return true;
+        }
+    }
+    for (auto* label : window->findChildren<QLabel*>()) {
+        if (label->isVisible() && AutomationWidgets::isSensitive(label) && !label->text().isEmpty()) {
+            return true;
+        }
+    }
+    for (auto* edit : window->findChildren<QPlainTextEdit*>()) {
+        if (edit->isVisible() && AutomationWidgets::isSensitive(edit) && !edit->toPlainText().isEmpty()) {
+            return true;
+        }
+    }
+    for (auto* edit : window->findChildren<QTextEdit*>()) {
+        if (edit->isVisible() && AutomationWidgets::isSensitive(edit) && !edit->toPlainText().isEmpty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
 
 void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispatcher, const AutomationContext& context)
 {
@@ -21,12 +54,9 @@ void AutomationCommands::registerScreenshotCommands(AutomationDispatcher& dispat
         QWidget* window = AutomationWidgets::requireWindow(context, target);
         // A revealed secret must not leak through a screenshot of this window or a child dialog.
         for (QWidget* visible : AutomationWidgets::visibleWindows()) {
-            const auto edits = visible->findChildren<QLineEdit*>();
-            for (auto* edit : edits) {
-                if (edit->isVisible() && AutomationWidgets::isSensitive(edit)
-                    && edit->echoMode() == QLineEdit::Normal && !edit->text().isEmpty())
-                    throw AutomationError(ErrorKind::NotAllowed,
-                                          QStringLiteral("Hide sensitive text before taking a screenshot"));
+            if (hasRevealedSensitiveText(visible)) {
+                throw AutomationError(ErrorKind::NotAllowed,
+                                      QStringLiteral("Hide sensitive text before taking a screenshot"));
             }
         }
         ScreenshotService service(context.mainWindow);

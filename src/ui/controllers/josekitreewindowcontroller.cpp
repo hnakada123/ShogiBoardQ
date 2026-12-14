@@ -18,6 +18,7 @@
 #include <QDockWidget>
 #include <QLocale>
 #include <QMenu>
+#include <QStatusBar>
 
 namespace {
 
@@ -253,7 +254,15 @@ void JosekiTreeWindowController::onResetExpansionsRequested()
 
 void JosekiTreeWindowController::onUndoRequested()
 {
-    if (m_deps.book->canUndo()) m_deps.book->undo();
+    if (!m_deps.book->canUndo()) return;
+    const QString desc = m_deps.book->undoText();
+    if (!m_deps.book->undo()) return;
+    if (m_deps.statusBar) {
+        const QString msg = desc.isEmpty()
+            ? QCoreApplication::translate("JosekiFileController", "直前の定跡の変更を元に戻しました")
+            : QCoreApplication::translate("JosekiFileController", "元に戻しました: %1").arg(desc);
+        m_deps.statusBar->showMessage(msg, 3000);
+    }
 }
 
 void JosekiTreeWindowController::onUndoAvailabilityChanged()
@@ -341,7 +350,7 @@ void JosekiTreeWindowController::onResetSelectionKeyRequested()
 
 void JosekiTreeWindowController::onBreadcrumbsReady(const QList<JosekiTreeWindow::BreadcrumbItem> &items)
 {
-    if (m_window) m_window->setBreadcrumbs(items);
+    if (m_window) m_window->setBreadcrumbs(items, !m_builder->isBrowsing());
 }
 
 void JosekiTreeWindowController::onNavigationStateChanged(const JosekiTreeWindow::NavigationState &state)

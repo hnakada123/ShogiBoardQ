@@ -26,6 +26,19 @@ bool writeAtomic(const QString& targetPath, const QByteArray& payload, QString* 
 /// 親ディレクトリを 0700 へ強制したうえで、Qt 内部バッファを経由せず 0600 で原子的に書き込む
 bool writeOwnerOnlyAtomic(const QString& targetPath, const QByteArray& bytes);
 
+/// 既存ディレクトリ内に、通常ファイル以外の上書きを拒否しつつ 0600 で原子的に書き込む
+/// （親ディレクトリの権限変更は行わない。スクリーンショット等の所有者限定ファイル出力向け）
+bool writeOwnerOnlyAtomicFile(const QString& targetPath, const QByteArray& bytes, QString* error = nullptr);
+
+/// 排他的に確保した連番ファイルパス（自動保存など既存ファイルの上書きを避ける用途向け）
+struct ReservedRegularFile {
+    QString path;
+    bool placeholderCreated = false; ///< 予約用に空ファイルを作成したか（書き込み失敗時の掃除要否）
+};
+
+/// initialPath から重複しない連番パス（base.ext, base_2.ext, ...）を排他確保して返す
+std::optional<ReservedRegularFile> reserveUniqueRegularFile(const QString& initialPath, int maxSerial = 10000);
+
 /// 通常ファイルかつシンボリックリンクでない場合に最大 maxBytes まで読み込む（失敗時は nullopt）
 std::optional<QByteArray> readSmallRegularFile(const QString& targetPath, qsizetype maxBytes);
 

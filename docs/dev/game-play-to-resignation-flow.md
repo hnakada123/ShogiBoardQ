@@ -2,7 +2,7 @@
 
 本ドキュメントでは、対局が開始された後の指し手の流れ（人間の着手、エンジンの着手、時計管理）から、投了などによる終局までの一連のフローを説明する。対局が始まるまでの流れは [対局ダイアログから対局開始までのフロー](game-start-flow.md) を参照。対象はローカル対局（人間同士・人間対エンジン・エンジン同士）で、CSA 通信対局は経路が分かれる所だけを記す。
 
-先手・後手はすべて `Turn`（`Turn::Black`／`Turn::White`、`src/core/shogitypes.h`）で表す。誰が指すかは `MatchPlayers`（`src/core/matchplayers.h`）で表す。手番は盤（`ShogiBoard`）だけが持つ（`ShogiBoard::currentPlayer()`。司令塔は `MatchCoordinator::sideToMove()` で読む）。部品は起動時に `MainWindowComposer`（`src/app/mainwindowcomposer*.cpp`）が全部作って配線する（[composition-root.md](composition-root.md)）。対局の司令塔 `MatchCoordinator`（`src/game/matchcoordinator.cpp`）は `MainWindowComposer::createMatchAndAnalysis()` が一度だけ作り、対局ごとに使い回す。司令塔は子ハンドラもフック（コールバックの構造体）も持たない。一手の確定・終局の判定・待った・中断と再開を自分で行い、評価値・終局は表示にシグナルで知らせる（時計の時間は `ShogiClock` が自分で知らせる）。盤・対局の手順・時計・棋譜の受け手・動作状態（`AppActivityState` の対局中・待機）をそろえて動かす部分は、通信対局（`CsaGameCoordinator`）・P2P対局（`P2pGameCoordinator`）の司令塔と共通の土台 `LiveMatchDriver`（`src/game/livematchdriver.cpp`）にまとめ、司令塔が値のメンバとして持つ。棋譜の行は `LiveMatchDriver` が `MatchRecordSink`（`src/game/matchrecordsink.h`）へ書き込む。シグナルの受け先は `MainWindowComposer::connectGame()`（`src/app/mainwindowcomposer_wire.cpp`）がつなぎ、主な受け先はローカル対局の画面操作 `LocalGameUiController`（`src/app/localgameuicontroller.cpp`）である。`MatchRecordSink` の実装は全対局で共通の `MatchRecordSession`（`src/app/matchrecordsession.cpp`）で、投了・中断・即指し・入玉宣言のメニューもこれが受ける。
+先手・後手はすべて `Turn`（`Turn::Black`／`Turn::White`、`src/core/shogitypes.h`）で表す。誰が指すかは `MatchPlayers`（`src/core/matchplayers.h`）で表す。手番は盤（`ShogiBoard`）だけが持つ（`ShogiBoard::currentPlayer()`。司令塔は `MatchCoordinator::sideToMove()` で読む）。部品は起動時に `MainWindowComposer`（`src/app/mainwindowcomposer.cpp`）と 6 つのドメインモジュール（`src/app/modules/`）が全部作って配線する（[composition-root.md](composition-root.md)）。対局の司令塔 `MatchCoordinator`（`src/game/matchcoordinator.cpp`）は `MatchModule`（`src/app/modules/matchmodule.cpp`）が一度だけ作り、対局ごとに使い回す。司令塔は子ハンドラもフック（コールバックの構造体）も持たない。一手の確定・終局の判定・待った・中断と再開を自分で行い、評価値・終局は表示にシグナルで知らせる（時計の時間は `ShogiClock` が自分で知らせる）。盤・対局の手順・時計・棋譜の受け手・動作状態（`AppActivityState` の対局中・待機）をそろえて動かす部分は、通信対局（`CsaGameCoordinator`）・P2P対局（`P2pGameCoordinator`）の司令塔と共通の土台 `LiveMatchDriver`（`src/game/livematchdriver.cpp`）にまとめ、司令塔が値のメンバとして持つ。棋譜の行は `LiveMatchDriver` が `MatchRecordSink`（`src/game/matchrecordsink.h`）へ書き込む。シグナルの受け先は `MatchModule::wireInternal()` と `MainWindowComposer::wireCrossModule()` がつなぎ、主な受け先はローカル対局の画面操作 `LocalGameUiController`（`src/ui/controllers/localgameuicontroller.cpp`）である。`MatchRecordSink` の実装は全対局で共通の `MatchRecordSession`（`src/ui/controllers/matchrecordsession.cpp`）で、投了・中断・即指し・入玉宣言のメニューもこれが受ける。
 
 盤・棋譜欄・指し手のハイライトは、司令塔が直接は動かさない。棋譜に行を書くと表示中の手（`KifuNavigationState`）が最新の手に移り、その変化を受けた部品（`BoardSyncPresenter`・`KifuDisplayPresenter` など）が自分で表示を合わせる（4.2）。
 
@@ -70,7 +70,7 @@
 ```
 ユーザーが盤面をクリック
     ↓
-ShogiView::clicked(QPoint)          （MainWindowComposer::connectBoard() が接続）
+ShogiView::clicked(QPoint)          （BoardModule::wireInternal() が接続）
     ↓
 BoardInteractionController::onLeftClick(pt)
 ```

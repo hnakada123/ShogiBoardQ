@@ -4,7 +4,7 @@
 /// @file shogiguibookcodec.h
 /// @brief ShogiGUI 定跡形式（.sbk / Protocol Buffers）の読み込み・保存コーデック
 
-#include "josekibookfile.h"
+#include "josekibookresults.h"
 
 #include <QString>
 

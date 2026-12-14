@@ -7,7 +7,6 @@
 #include "automationinteractions.h"
 #include "automationmethodspecs.h"
 #include "automationwidgets.h"
-#include "csagamecoordinator.h"
 #include "kifudocument.h"
 #include "gameinfo.h"
 #include "kifufilecontroller.h"
@@ -18,7 +17,6 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QMainWindow>
-#include <QMetaEnum>
 
 namespace {
 
@@ -116,18 +114,10 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
         }
         result[QStringLiteral("engines")] = engines;
         // 通信対局を一度も始めていなければ（司令塔が待機のまま）出さない
-        const CsaGameCoordinator* csa = context.csaGame;
-        if (csa && csa->gameState() != CsaGameCoordinator::GameState::Idle) {
-            result[QStringLiteral("csa")] = QJsonObject{
-                {QStringLiteral("state"), QString::fromLatin1(QMetaEnum::fromType<CsaGameCoordinator::GameState>()
-                    .valueToKey(static_cast<quint64>(csa->gameState())))},
-                {QStringLiteral("is_my_turn"), csa->isMyTurn()},
-                {QStringLiteral("is_black"), csa->isBlackSide()},
-                {QStringLiteral("is_human"), csa->isHumanPlayer()},
-                {QStringLiteral("black_remaining_ms"), csa->blackRemainingMs()},
-                {QStringLiteral("white_remaining_ms"), csa->whiteRemainingMs()},
-                {QStringLiteral("black_consumed_ms"), csa->blackTotalTimeMs()},
-                {QStringLiteral("white_consumed_ms"), csa->whiteTotalTimeMs()}};
+        if (context.csaStatus) {
+            if (const std::optional<QJsonObject> csa = context.csaStatus()) {
+                result[QStringLiteral("csa")] = *csa;
+            }
         }
         QJsonArray dialogs;
         if (!restricted) {

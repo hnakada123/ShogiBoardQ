@@ -46,7 +46,7 @@ JosekiTreeKifuBridge::JosekiTreeKifuBridge(const Deps &deps)
 bool JosekiTreeKifuBridge::allowsAdvice() const
 {
     return m_deps.operationPolicy
-        ? m_deps.operationPolicy->capabilities().allowsMoveAdvice
+        ? m_deps.operationPolicy->allowsMoveAdvice()
         : (!m_deps.activity || AppCapabilities::compute(m_deps.activity->activity()).allowsMoveAdvice);
 }
 

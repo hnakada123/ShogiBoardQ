@@ -12,7 +12,6 @@
 #include "humanvsenginestrategy.h"
 #include "humanvshumanstrategy.h"
 #include "josekimovepicker.h"
-#include "kifudocument.h"
 #include "logcategories.h"
 #include "matchengineseat.h"
 #include "matchrecordsink.h"
@@ -37,7 +36,6 @@ MatchCoordinator::MatchCoordinator(const Deps& deps, QObject* parent)
     , m_driver({deps.gameBoard, deps.clock, deps.activity, this})
     , m_engines(deps.engines)
     , m_clockTime(deps.clock)
-    , m_document(deps.document)
 {
     Q_ASSERT(deps.gameBoard && deps.clock && deps.activity && deps.engines);
     connect(deps.clock, &ShogiClock::playerTimeOut, this, &MatchCoordinator::handlePlayerTimeOut);
@@ -127,7 +125,7 @@ MatchEngineSeat* MatchCoordinator::engineSeatFor(Turn side) const
 
 bool MatchCoordinator::usesHandicapNames() const
 {
-    return m_document && m_document->usesHandicapNames();
+    return m_driver.recordSink() && m_driver.recordSink()->usesHandicapNames();
 }
 
 bool MatchCoordinator::isHumanSide(Turn side) const

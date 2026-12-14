@@ -28,6 +28,8 @@ void configure(const QString& language, const QString& notation, bool alwaysOrig
 Options options();
 /// configure() の回数（表示用の文字列を覚えた側が作り直すかの判定に使う）
 int revision();
+/// 盤の段（1〜9）の表示用ラベル（日本語は一〜九、英語は a〜i）
+QString rankLabel(int rank);
 
 } // namespace NotationStyle
 

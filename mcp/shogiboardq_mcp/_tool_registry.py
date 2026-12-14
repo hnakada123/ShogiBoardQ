@@ -130,6 +130,7 @@ TSUME_STATUS_OUTPUT = {
         "rejected": {"type": "integer", "description": "Candidates rejected by the uniqueness check."},
         "inconclusive": {"type": "integer"},
         "stopped": {"type": "boolean"},
+        "positions_dropped": {"type": "integer", "description": "Number of positions dropped after exceeding the in-memory cap."},
         "positions": {
             "type": "array",
             "items": {
@@ -150,8 +151,17 @@ KIFU_ANALYSIS_OUTPUT = {
     "type": "object",
     "properties": {
         **JOB_STATUS_COMMON,
+        "engine": {"type": "string"},
+        "seconds_per_position": {"type": "integer"},
+        "multipv": {"type": "integer"},
+        "from_ply": {"type": "integer"},
+        "to_ply": {"type": "integer"},
+        "has_branches": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "current_ply": {"type": ["integer", "null"]},
         "completed": {"type": "integer"},
         "total_positions": {"type": "integer"},
+        "positions_dropped": {"type": "integer"},
         "positions": {"type": "array", "items": {"type": "object"}},
         "partial": {"type": "boolean"},
         "truncated": {"type": "boolean"},

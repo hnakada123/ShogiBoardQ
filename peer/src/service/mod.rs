@@ -240,7 +240,7 @@ impl ServiceRuntime {
 }
 
 /// 協力ノードとして動かす（失敗時は ExitCode で返す）
-pub fn run(args: &[String]) -> ExitCode {
+pub fn run(args: &[String], build_runtime: fn() -> Option<tokio::runtime::Runtime>) -> ExitCode {
     if !cfg!(any(target_os = "linux", target_os = "macos")) {
         eprintln!("shogiboardq-peer: sandbox: the service mode runs only on Linux and macOS");
         return ExitCode::from(3);
@@ -273,7 +273,7 @@ pub fn run(args: &[String]) -> ExitCode {
     }
     // シグナルマスク設定はランタイムスレッド生成前に主スレッドで実施し、全ワーカースレッドへ継承させる
     let shutdown_rx = install_shutdown_signal();
-    let Some(runtime) = crate::runtime() else {
+    let Some(runtime) = build_runtime() else {
         return ExitCode::from(1);
     };
     let code = runtime.block_on(async move {

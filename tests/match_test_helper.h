@@ -48,7 +48,9 @@ public:
     bool canUndoRecords(int count) const override { return records.size() >= count; }
     void undoRecords(int count) override { records.resize(records.size() - count); }
     void finishRecord(bool autoSave) override { finishes.append(autoSave); }
+    bool usesHandicapNames() const override { return document && document->usesHandicapNames(); }
 
+    const KifuDocument* document = nullptr;
     QList<MatchRecordStart> begins;   ///< beginRecord で受け取った新しい棋譜
     QList<RecordEntry> records;
     QList<bool> finishes;             ///< finishRecord の autoSave
@@ -75,7 +77,7 @@ struct MatchHarness {
         deps.clock = &clock;
         deps.activity = &activity;
         deps.engines = &engines;
-        deps.document = &document;
+        sink.document = &document;
         mc = std::make_unique<MatchCoordinator>(deps);
         mc->setRecordSink(&sink);
         messages = std::make_unique<QSignalSpy>(mc.get(), &MatchCoordinator::gameOverMessage);

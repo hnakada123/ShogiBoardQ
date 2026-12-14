@@ -173,7 +173,6 @@ bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const shogi::M
 
 MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& usiMoves)
 {
-    constexpr qsizetype kMaxMateLinePlies = 9999;
     MateLineCheck out;
     if (usiMoves.isEmpty() || usiMoves.size() % 2 != 1 || usiMoves.size() > kMaxMateLinePlies) return out;
     const Color attacker = start.side_to_move();

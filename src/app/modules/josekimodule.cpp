@@ -39,6 +39,7 @@ JosekiModule::JosekiModule(const Deps& d)
     jtd.boardMoves = d.boardMoves;
     jtd.branchEdit = d.branchEdit;
     jtd.navController = d.navController;
+    jtd.statusBar = d.statusBar;
     m_treeController = std::make_unique<JosekiTreeWindowController>(jtd);
 
     JosekiRegistrationController::Deps rd;

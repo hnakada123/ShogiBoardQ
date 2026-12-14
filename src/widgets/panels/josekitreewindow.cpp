@@ -11,11 +11,13 @@
 #include "plaintooltip.h"
 #include "stepbuttons.h"
 
+#include <QAction>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -325,6 +327,11 @@ void JosekiTreeWindow::addDisplayControls(QWidget *toolbar, QLayout *flow)
     m_undoButton->setIcon(QIcon(QStringLiteral(":/images/actions/editUndo.svg")));
     m_undoButton->setEnabled(false);
     flow->addWidget(m_undoButton);
+    m_undoShortcutAction = new QAction(tr("元に戻す"), this);
+    m_undoShortcutAction->setShortcuts(QKeySequence::Undo);
+    m_undoShortcutAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    m_undoShortcutAction->setEnabled(false);
+    addAction(m_undoShortcutAction);
 
     connect(m_subLabelCombo, &QComboBox::currentIndexChanged, this, &JosekiTreeWindow::onSubLabelModeChanged);
     connect(m_searchEdit, &QLineEdit::textChanged, this, &JosekiTreeWindow::onSearchTextChanged);
@@ -332,6 +339,7 @@ void JosekiTreeWindow::addDisplayControls(QWidget *toolbar, QLayout *flow)
     connect(m_previewButton, &QPushButton::toggled, this, &JosekiTreeWindow::onPreviewToggled);
     connect(m_resetButton, &QPushButton::clicked, this, &JosekiTreeWindow::onResetButtonClicked);
     connect(m_undoButton, &QPushButton::clicked, this, &JosekiTreeWindow::undoRequested);
+    connect(m_undoShortcutAction, &QAction::triggered, this, &JosekiTreeWindow::undoRequested);
 }
 
 QWidget *JosekiTreeWindow::buildPreviewPane()
@@ -453,8 +461,9 @@ void JosekiTreeWindow::setPinned(bool pinned, const QString &pinDescription)
     m_rootModeCombo->setEnabled(!pinned);
 }
 
-void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
+void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items, bool followsKifu)
 {
+    m_breadcrumbsFollowKifu = followsKifu;
     // 既存のパンくずボタンを破棄（delete を使わず deleteLater で管理）
     const QList<QWidget *> oldWidgets = m_breadcrumbBar->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
     for (QWidget *w : oldWidgets) {
@@ -467,11 +476,13 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
         return;
     }
 
+    const bool clickable = !m_breadcrumbsFollowKifu || m_navigationEnabled;
     const qsizetype startIdx = (items.size() > kMaxVisibleBreadcrumbs)
         ? (items.size() - kMaxVisibleBreadcrumbs)
         : 0;
     if (startIdx > 0) {
         auto *firstBtn = makeBreadcrumbButton(items.constFirst().label, items.constFirst().ply, m_breadcrumbBar);
+        firstBtn->setEnabled(clickable);
         connect(firstBtn, &QToolButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
         m_breadcrumbLayout->addWidget(firstBtn);
         m_breadcrumbLayout->addWidget(new QLabel(QStringLiteral("› … ›"), m_breadcrumbBar));
@@ -489,6 +500,7 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
             m_breadcrumbLayout->addWidget(cur);
         } else {
             auto *btn = makeBreadcrumbButton(item.label, item.ply, m_breadcrumbBar);
+            btn->setEnabled(clickable);
             connect(btn, &QToolButton::clicked, this, &JosekiTreeWindow::onBreadcrumbButtonClicked);
             m_breadcrumbLayout->addWidget(btn);
             buttonTextInset = qMax(0, (btn->sizeHint().width() - btn->fontMetrics().horizontalAdvance(item.label)) / 2);
@@ -498,6 +510,24 @@ void JosekiTreeWindow::setBreadcrumbs(const QList<BreadcrumbItem> &items)
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_breadcrumbLayout->addWidget(spacer, 1);
     m_breadcrumbBar->setVisible(true);
+}
+
+void JosekiTreeWindow::setNavigationEnabled(bool enabled)
+{
+    if (m_navigationEnabled == enabled) return;
+    m_navigationEnabled = enabled;
+    updateBreadcrumbEnabledState();
+}
+
+void JosekiTreeWindow::updateBreadcrumbEnabledState()
+{
+    if (!m_breadcrumbBar) return;
+    const bool clickable = !m_breadcrumbsFollowKifu || m_navigationEnabled;
+    const QList<QToolButton *> buttons =
+        m_breadcrumbBar->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QToolButton *btn : buttons) {
+        btn->setEnabled(clickable);
+    }
 }
 
 void JosekiTreeWindow::setNavigationState(const NavigationState &state)
@@ -536,9 +566,11 @@ void JosekiTreeWindow::setUndoState(bool canUndo, const QString &undoText)
 {
     if (!m_undoButton) return;
     m_undoButton->setEnabled(canUndo);
+    if (m_undoShortcutAction) m_undoShortcutAction->setEnabled(canUndo);
+    const QString shortcut = QKeySequence(QKeySequence::Undo).toString(QKeySequence::NativeText);
     const QString tip = undoText.isEmpty()
-        ? tr("直前の定跡の変更を元に戻す")
-        : tr("元に戻す: %1").arg(undoText);
+        ? (shortcut.isEmpty() ? tr("直前の定跡の変更を元に戻す") : tr("直前の定跡の変更を元に戻す (%1)").arg(shortcut))
+        : (shortcut.isEmpty() ? tr("元に戻す: %1").arg(undoText) : tr("元に戻す: %1 (%2)").arg(undoText, shortcut));
     m_undoButton->setToolTip(plainToolTip(tip));
 }
 

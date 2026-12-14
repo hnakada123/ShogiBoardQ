@@ -71,7 +71,6 @@ JosekiWindow::JosekiWindow(const JosekiBookSession *session, const Actions &acti
     connect(&m_transientStatusTimer, &QTimer::timeout, this, &JosekiWindow::onRestoreStatusDisplay);
 
     setupUi();
-    DialogUtils::standardizeDialog(this);
     connect(m_session, &JosekiBookSession::modifiedChanged, this, &JosekiWindow::onSessionStateChanged);
     connect(m_session, &JosekiBookSession::busyChanged, this, &JosekiWindow::onSessionStateChanged);
     connect(m_session, &JosekiBookSession::readOnlyChanged, this, &JosekiWindow::onSessionStateChanged);

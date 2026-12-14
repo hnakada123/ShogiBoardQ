@@ -71,8 +71,9 @@ PHASE1_TOOLS: list[types.Tool] = [
     register_tool(
         "list_engines",
         "List engines",
-        "List the USI engines registered in ShogiBoardQ (name, path, author, whether the executable exists). "
-        "Use the returned names for the engine argument of other tools.",
+        "List the USI engines registered in ShogiBoardQ (name, displayName, author, builtin flag, whether the "
+        "executable exists; path is included only in unrestricted mode). Use the returned names for the engine "
+        "argument of other tools.",
         op=("command", "list-engines"),
         idempotent=True,
     ),
@@ -127,9 +128,9 @@ PHASE1_TOOLS: list[types.Tool] = [
         "generate_tsume",
         "Start tsume generation",
         "Start generating tsume shogi (mate) problems: random candidate positions are screened by the built-in "
-        "solver, checked with the engine's 'go mate', verified to have a unique solution and trimmed of "
-        "unnecessary pieces. Returns a job id; poll tsume_generation_status for found positions and call "
-        "stop_tsume_generation to end early. Requires an engine that supports 'go mate' (e.g. KomoringHeights).",
+        "solver, checked with the built-in Shidare mate solver (when engine is omitted or 'builtin') or a "
+        "registered engine's 'go mate', verified to have a unique solution and trimmed of unnecessary pieces. "
+        "Returns a job id; poll tsume_generation_status for found positions and call stop_tsume_generation to end early.",
         output_schema=JOB_START_OUTPUT,
         op=("command", "generate-tsume"),
         drop=["stdin_control"],
@@ -161,8 +162,9 @@ PHASE1_TOOLS: list[types.Tool] = [
     register_tool(
         "verify_tsume",
         "Verify tsume problem",
-        "Check a tsume shogi problem for a unique solution of the given length using a registered engine that "
-        "supports 'go mate'. Returns unique (main line included), multiple (a cook exists), nomate, wrong_length, "
+        "Check a tsume shogi problem for a unique solution of the given length using the built-in Shidare mate "
+        "solver (when engine is omitted or 'builtin') or a registered engine that supports 'go mate'. Returns "
+        "unique (main line included), multiple (a cook exists), nomate, wrong_length, "
         "surplus (attacker has unused hand pieces when require_no_surplus is true), "
         "unknown (time budget exhausted) or invalid. Runs synchronously; keep timeout_seconds small.",
         op=("command", "verify-tsume"),

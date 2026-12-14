@@ -3,6 +3,7 @@
 
 #include "tsumeretrogradecheckpointmanager.h"
 
+#include "tsumecertificationserializer.h"
 #include "tsumeretrogradebeamserializer.h"
 #include "tsumeretrogradecheckpoint.h"
 #include "tsumeretrogradequerycache.h"
@@ -29,7 +30,7 @@ QJsonObject TsumeRetrogradeCheckpointManager::buildJson(const Snapshot& snapshot
     TsumeRetrogradeBeamSerializer::writeJson(*snapshot.beam, root, snapshot.elapsedMs, snapshot.inFlight);
     snapshot.cache->writeCheckpoint(root);
     if (snapshot.activeCertifier && !snapshot.activeCertifier->isDone()) {
-        root[QStringLiteral("active_certifier")] = snapshot.activeCertifier->toJson();
+        root[QStringLiteral("active_certifier")] = TsumeCertificationSerializer::toJson(*snapshot.activeCertifier);
         root[QStringLiteral("active_certifier_allow_trim")] = snapshot.activeCertifierAllowTrim;
     }
     return root;
@@ -48,7 +49,7 @@ bool TsumeRetrogradeCheckpointManager::loadInto(const QString& path, const Tsume
     outCertifier.allowTrim = root->value(QStringLiteral("active_certifier_allow_trim")).toBool(true);
     outCertifier.certifier.reset();
     if (root->contains(QStringLiteral("active_certifier"))) {
-        outCertifier.certifier = TsumeCertificationPipeline::fromJson(
+        outCertifier.certifier = TsumeCertificationSerializer::fromJson(
             root->value(QStringLiteral("active_certifier")).toObject(), certPolicy, cache.strictCache());
     }
     return true;

@@ -6,31 +6,9 @@
 
 #include <QString>
 #include <QtGlobal>
-#include <memory>
 
-#include "josekibook.h"
-#include "josekibooksource.h"
+#include "josekibookresults.h"
 #include "threadtypes.h"
-
-/// 定跡ファイルの読み込み結果（ワーカースレッドで作り、メインスレッドで使う値）
-struct JosekiLoadResult {
-    bool success = false;
-    bool canceled = false;
-    QString errorMessage;
-    JosekiBook book;
-    /// オンザフライ／読み取り専用で開いた場合の参照元（非 null のとき book は空）
-    std::shared_ptr<const JosekiBookSource> readOnlySource;
-
-    bool isReadOnly() const { return readOnlySource != nullptr; }
-};
-
-/// 定跡ファイルの保存結果
-struct JosekiSaveResult {
-    bool success = false;
-    bool canceled = false;
-    QString errorMessage;
-    int savedCount = 0;  ///< 書いた局面の登録（sfen 行）の数
-};
 
 /// 定跡形式（.db / .ybb / .sbk / .bin）の読み書き（UI に触れないので、ワーカースレッドから呼べる）
 namespace JosekiBookFile {

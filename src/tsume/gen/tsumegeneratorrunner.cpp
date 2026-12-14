@@ -262,8 +262,8 @@ std::optional<TsumeSpliceRunner::Config> TsumeGeneratorRunner::prepareSplice(
     config.maxTargetMoves = Limits::kMaxTargetMoves;
     config.maxPositions = qBound(0, config.maxPositions, Limits::kMaxPositions);
     config.iterations = qBound(Limits::kMinSpliceIterations, config.iterations, Limits::kMaxSpliceIterations);
-    config.verifyTimeoutMs = qBound(Limits::kMinTimeoutSec * 1000, config.verifyTimeoutMs,
-                                    Limits::kMaxTimeoutSec * 1000);
+    config.verifyTimeoutMs = qBound(Limits::kMinSpliceVerifyTimeoutMs, config.verifyTimeoutMs,
+                                    Limits::kMaxSpliceVerifyTimeoutMs);
     config.limits.maxAttackPieces = qBound(Limits::kMinAttackPieces, config.limits.maxAttackPieces,
                                            Limits::kMaxRetroAttackPieces);
     config.limits.maxDefendPieces = qBound(0, config.limits.maxDefendPieces, Limits::kMaxRetroDefendPieces);

@@ -71,9 +71,7 @@ Options pvStyle(bool fullOrigin)
 
 QString rankLabel(int rank)
 {
-    if (rank < 1 || rank > 9) return {};
-    return options().notation == Notation::Western ? QString(QChar('a' + rank - 1))
-                                                   : ShogiNotation::rankKanji(rank);
+    return NotationStyle::rankLabel(rank);
 }
 
 QString move(const Position& before, const UsiMove& move, Options style, bool includeSide)

@@ -50,6 +50,9 @@ public:
     /// 開いている棋譜を新しい棋譜（開く・貼り付け・局面集）で置き換えてよいか
     bool canReplaceRecord() const;
 
+    /// 定跡表示・定跡ツリー・定跡矢印などの助言機能を表示してよいか
+    bool allowsMoveAdvice() const;
+
     /// 盤を人間が指せる手番か（対局していなければ、変化の入力を受け付けるか。局面編集は含まない）
     bool isHumanTurnNow() const;
 

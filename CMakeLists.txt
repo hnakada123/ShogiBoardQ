@@ -343,6 +343,7 @@ set(SRC_SERVICES
     src/services/engineentry.h
     src/services/engineoption.h
     src/services/engineprofilestore.cpp
+    src/services/logsettings.h
     src/services/engineprofilestore.h
     src/services/engineselectionsettings.cpp
     src/services/engineselectionsettings.h
@@ -362,7 +363,6 @@ set(SRC_SERVICES
     src/services/settingsnotifier.h
     src/services/settingsstore.cpp
     src/services/settingsstore.h
-    src/services/soundequalizer.h
 )
 
 set(SRC_KIFU
@@ -429,6 +429,7 @@ set(SRC_KIFU
     src/kifu/joseki/josekibook.h
     src/kifu/joseki/josekibookfile.cpp
     src/kifu/joseki/josekibookfile.h
+    src/kifu/joseki/josekibookresults.h
     src/kifu/joseki/josekibookio.cpp
     src/kifu/joseki/josekibookio.h
     src/kifu/joseki/josekibookregistry.cpp
@@ -858,6 +859,8 @@ set(SRC_WIDGETS
     src/widgets/countspinbox.h
     src/widgets/dialogfontscale.cpp
     src/widgets/dialogfontscale.h
+    src/widgets/dialoglayout.cpp
+    src/widgets/dialoglayout.h
     src/widgets/dialogutils.cpp
     src/widgets/dialogutils.h
     src/widgets/editactions.cpp
@@ -991,6 +994,8 @@ set(SRC_BOARD_RENDER
     src/views/render/boardsurfacepainter.h
     src/views/render/piecepainter.cpp
     src/views/render/piecepainter.h
+    src/views/render/playercardlayout.cpp
+    src/views/render/playercardlayout.h
 )
 
 set(SRC_VIEWS
@@ -1125,6 +1130,7 @@ set(SRC_DIALOGS
 set(SRC_AUDIO
     src/audio/config/byoyomisoundcue.h
     src/audio/config/piecesoundtone.h
+    src/audio/config/soundequalizer.h
     src/audio/config/soundsettings.h
     src/audio/byoyomisoundplayer.cpp
     src/audio/byoyomisoundplayer.h
@@ -1206,6 +1212,8 @@ set(SRC_UI
     src/ui/docks/dockregistry.h
     src/ui/docks/docksettings.cpp
     src/ui/docks/docksettings.h
+    src/ui/docks/floatingdockwidget.cpp
+    src/ui/docks/floatingdockwidget.h
     src/ui/policy/appcapabilities.h
     src/ui/policy/operationpolicy.cpp
     src/ui/policy/operationpolicy.h
@@ -1691,6 +1699,7 @@ target_include_directories(sbq_widgets PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/models
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/panels
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/audio/config
 )
 target_link_libraries(sbq_widgets PUBLIC sbq_core sbq_style Qt6::Widgets Qt6::Concurrent)
 

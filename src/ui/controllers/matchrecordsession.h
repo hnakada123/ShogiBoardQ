@@ -49,6 +49,7 @@ public:
     bool canUndoRecords(int count) const override;
     void undoRecords(int count) override;
     void finishRecord(bool autoSave) override;
+    bool usesHandicapNames() const override;
 
     /// ローカル対局の開始時に、文書へ対局者・持ち時間・開始日時を記録し自動保存先を覚える
     void beginMatchRecord(const MatchPlayers& players, const TimeControl& timeControl,

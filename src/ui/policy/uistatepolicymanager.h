@@ -9,11 +9,6 @@
 
 class QAction;
 struct AppCapabilities;
-class RecordPane;
-class EvaluationChartWidget;
-class BranchTreeView;
-class ConsiderationPanel;
-class JosekiWindow;
 class OperationPolicy;
 
 namespace Ui { class MainWindow; }
@@ -97,11 +92,6 @@ public:
     /// 依存オブジェクト
     struct Deps {
         Ui::MainWindow* ui = nullptr;
-        RecordPane* recordPane = nullptr;                ///< 棋譜欄・分岐候補欄のクリック
-        EvaluationChartWidget* evalChart = nullptr;      ///< 評価値グラフの局面移動
-        BranchTreeView* branchTree = nullptr;            ///< 分岐ツリーのクリック
-        ConsiderationPanel* consideration = nullptr;     ///< 検討ドックの「検討開始」
-        JosekiWindow* joseki = nullptr;                  ///< 定跡ウィンドウの「定跡を外れた手」・「棋譜に展開...」
         const OperationPolicy* policy = nullptr;         ///< 能力の算出元（未指定時は空の Context で計算）
         const AppActivityState* activity = nullptr;      ///< 動作状態（必須）
     };
@@ -118,8 +108,12 @@ public:
     bool isEnabled(UiElement element) const;
 
 signals:
-    /// 棋譜ナビゲーション操作（局面送りアクション等）の有効・無効が変わった
+    /// 棋譜ナビゲーション操作（局面送り・棋譜欄・評価値グラフ・分岐ツリー・定跡/定跡ツリー）の有効・無効が変わった
     void navigationEnabledChanged(bool enabled);
+    /// 検討ドック「検討開始」の有効・無効が変わった
+    void considerationStartEnabledChanged(bool enabled);
+    /// 棋譜編集を伴う操作（定跡ウィンドウ「棋譜に展開...」等）の有効・無効が変わった
+    void recordEditEnabledChanged(bool enabled);
 
 public slots:
     /// 再開できるかが変わった（「再開」の有効・無効を問い合わせ直す）

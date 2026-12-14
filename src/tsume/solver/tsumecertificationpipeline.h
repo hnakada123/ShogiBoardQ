@@ -214,10 +214,6 @@ public:
     TsumeCertificationPipeline(const QString& sfen, const Policy& policy);
     ~TsumeCertificationPipeline() override;
 
-    static std::unique_ptr<TsumeCertificationPipeline> fromJson(
-        const QJsonObject& json, const Policy& policy, TsumeMateCache* sharedCache = nullptr);
-    QJsonObject toJson() const;
-
     Snapshot exportSnapshot() const;
     static std::unique_ptr<TsumeCertificationPipeline> restoreSnapshot(
         const Snapshot& snap, const Policy& policy, TsumeMateCache* sharedCache,

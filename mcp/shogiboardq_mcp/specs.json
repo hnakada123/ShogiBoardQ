@@ -214,7 +214,7 @@
      "type": "integer"
     },
     "engine": {
-     "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare mate solver (no external engine required).",
      "maxLength": 256,
      "minLength": 1,
      "type": "string"
@@ -260,9 +260,6 @@
      "type": "integer"
     }
    },
-   "required": [
-    "engine"
-   ],
    "type": "object"
   },
   "list-engines": {
@@ -394,7 +391,7 @@
      "type": "boolean"
     },
     "engine": {
-     "description": "Name of a USI engine registered in ShogiBoardQ, exactly as listed by list-engines.",
+     "description": "Optional USI engine name as listed by list-engines. Omit or pass 'builtin' to use the built-in Shidare mate solver (no external engine required).",
      "maxLength": 256,
      "minLength": 1,
      "type": "string"
@@ -425,7 +422,6 @@
     }
    },
    "required": [
-    "engine",
     "sfen",
     "target_moves"
    ],

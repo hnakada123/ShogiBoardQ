@@ -4,8 +4,9 @@ use std::net::IpAddr;
 
 use libp2p::multiaddr::Protocol;
 use libp2p::{Multiaddr, PeerId};
+use sbq_protocol::network::Profile;
 
-use super::ip::{classify, IpClass};
+use super::ip::{classify, IpClass, SourceKey};
 
 /// 受け付ける既知の Multiaddr 形状を 1 パスで分解した結果
 ///
@@ -126,6 +127,13 @@ pub fn is_public_direct(addr: &Multiaddr) -> bool {
         ParsedAddr::parse(addr),
         Some(ParsedAddr::Direct { ip, .. }) if classify(ip) == IpClass::Public
     )
+}
+
+impl SourceKey {
+    /// 接続元のアドレス（先頭の IP）から作る。IP を持たない（中継経由の）接続は None
+    pub fn of_addr(addr: &Multiaddr, profile: Profile) -> Option<SourceKey> {
+        first_ip(addr).map(|ip| SourceKey::of_ip(ip, profile))
+    }
 }
 
 /// 中継経由のアドレスか

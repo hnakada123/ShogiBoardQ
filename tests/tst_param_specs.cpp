@@ -410,6 +410,31 @@ private slots:
                                        {QStringLiteral("width"), 99999}},
                                       &err));
     }
+
+    /// CLI の generate-tsume / grow-tsume / verify-tsume は --engine 省略（内蔵 Shidare）を受け付ける
+    void tsumeCommandsAllowOmittedEngineForBuiltin()
+    {
+        QString err;
+        for (const QString& cmd : {QStringLiteral("generate-tsume"), QStringLiteral("grow-tsume")}) {
+            const OperationSpec* spec = CliCommandSpecs::find(cmd);
+            QVERIFY2(spec != nullptr, qPrintable(cmd));
+            const ParamSpec* engineParam = spec->param(QStringLiteral("engine"));
+            QVERIFY2(engineParam != nullptr && !engineParam->required, qPrintable(cmd));
+            QVERIFY2(ParamSpecs::validate(*spec, QJsonObject{}, &err), qPrintable(err));
+            QVERIFY2(ParamSpecs::validate(*spec, {{QStringLiteral("engine"), QStringLiteral("builtin")}}, &err),
+                     qPrintable(err));
+        }
+
+        const OperationSpec* verifySpec = CliCommandSpecs::find(QStringLiteral("verify-tsume"));
+        QVERIFY(verifySpec != nullptr);
+        const ParamSpec* verifyEngine = verifySpec->param(QStringLiteral("engine"));
+        QVERIFY(verifyEngine != nullptr && !verifyEngine->required);
+        QVERIFY2(ParamSpecs::validate(*verifySpec,
+                                      {{QStringLiteral("sfen"), QStringLiteral("8k/6G2/7G1/9/9/9/9/9/9 b R 1")},
+                                       {QStringLiteral("target_moves"), 1}},
+                                      &err),
+                 qPrintable(err));
+    }
 };
 
 QTEST_MAIN(TestParamSpecs)

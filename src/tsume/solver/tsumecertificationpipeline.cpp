@@ -3,7 +3,6 @@
 
 #include "tsumecertificationpipeline.h"
 
-#include "tsumecertificationserializer.h"
 #include "tsumegeneratorlimits.h"
 #include "tsumeimmunefilter.h"
 #include "tsumelocalsolver.h"
@@ -435,17 +434,6 @@ void TsumeCertificationPipeline::reject(RejectionReason reason, bool countStat)
     m_verification.reset();
     m_rejectionReason = reason;
     m_stage = Stage::Rejected;
-}
-
-QJsonObject TsumeCertificationPipeline::toJson() const
-{
-    return TsumeCertificationSerializer::toJson(*this);
-}
-
-std::unique_ptr<TsumeCertificationPipeline> TsumeCertificationPipeline::fromJson(
-    const QJsonObject& json, const Policy& policy, TsumeMateCache* sharedCache)
-{
-    return TsumeCertificationSerializer::fromJson(json, policy, sharedCache);
 }
 
 TsumeCertificationPipeline::Snapshot TsumeCertificationPipeline::exportSnapshot() const

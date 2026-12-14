@@ -26,7 +26,7 @@
 #include "sessionresetcoordinator.h"
 
 MatchModule::MatchModule(EngineSlots* engines, GameBoard* gameBoard, ShogiClock* clock,
-                         AppActivityState* activity, KifuDocument* document, LiveGameSession* liveSession)
+                         AppActivityState* activity, LiveGameSession* liveSession)
     : QObject(nullptr)
     , m_engines(engines)
 {
@@ -34,7 +34,6 @@ MatchModule::MatchModule(EngineSlots* engines, GameBoard* gameBoard, ShogiClock*
     md.gameBoard = gameBoard;
     md.clock = clock;
     md.activity = activity;
-    md.document = document;
     md.engines = engines;
     m_coordinator = std::make_unique<MatchCoordinator>(md);
 

@@ -5,8 +5,8 @@
 
 #include "boardgeometry.h"
 #include "boardsurfacepainter.h"
-#include "kifupresentation.h"
 #include "movefont.h"
+#include "notationstyle.h"
 
 #include <QPaintDevice>
 #include <QPainter>
@@ -184,7 +184,7 @@ void BoardStaticLayer::drawCoordinates(QPainter& painter, const BoardGeometry& g
     painter.setFont(MoveFont::font(font));   // 段の漢数字は指し手と同じ書体
     for (int rank = 1; rank <= geometry.ranks(); ++rank) {
         const QRect label = geometry.rankLabel(rank);
-        if (visible(label)) painter.drawText(label, Qt::AlignCenter, KifuPresentation::rankLabel(rank));
+        if (visible(label)) painter.drawText(label, Qt::AlignCenter, NotationStyle::rankLabel(rank));
     }
     painter.setFont(font);
     for (int file = 1; file <= geometry.files(); ++file) {

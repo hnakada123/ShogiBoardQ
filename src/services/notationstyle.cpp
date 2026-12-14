@@ -3,6 +3,8 @@
 
 #include "notationstyle.h"
 
+#include "shoginotation.h"
+
 #include <QLocale>
 
 namespace NotationStyle {
@@ -42,6 +44,13 @@ Options options()
 int revision()
 {
     return currentRevision;
+}
+
+QString rankLabel(int rank)
+{
+    if (rank < 1 || rank > 9) return {};
+    return current.notation == Notation::Western ? QString(QChar('a' + rank - 1))
+                                                 : ShogiNotation::rankKanji(rank);
 }
 
 } // namespace NotationStyle

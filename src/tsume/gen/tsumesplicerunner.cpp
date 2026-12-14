@@ -98,7 +98,7 @@ std::vector<TsumeSpliceRunner::SuffixItem> TsumeSpliceRunner::buildOrderedSuffix
             ? static_cast<double>(plies) + eff * 6.0
             : static_cast<double>(plies);
         // Python 側で混ぜた種が手数順に戻らないよう、4〜8手の接合を同じ優先度にする。
-        if (m_config.targetMoves >= 63) {
+        if (m_config.targetMoves >= TsumeGeneratorLimits::kLongPliesThreshold) {
             const int gap = m_config.targetMoves - plies;
             prio = (gap >= 4 && gap <= 8 ? 2.0 : gap == 2 ? 1.0 : 0.0)
                    + (m_config.preferZeroLoss ? std::min(0.9, eff * 0.1) : 0.0);

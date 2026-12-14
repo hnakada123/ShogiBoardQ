@@ -1,6 +1,7 @@
 /// @file automationcommands_kifu.cpp
 /// @brief 自動化 API の kifu.* メソッドの実装
 
+#include "appcapabilities.h"
 #include "automationcommands.h"
 #include "automationdispatcher.h"
 #include "automationmethodspecs.h"
@@ -16,6 +17,7 @@
 #include "notificationpresenter.h"
 #include "operationpolicy.h"
 #include "outputpath.h"
+#include "pendingdocumenteditors.h"
 #include "recordjson.h"
 
 #include <QApplication>
@@ -23,6 +25,13 @@
 #include <QJsonArray>
 
 namespace {
+
+AppCapabilities capabilitiesOf(const AutomationContext& context)
+{
+    if (context.operationPolicy) return context.operationPolicy->capabilities();
+    return AppCapabilities::compute(context.activity ? context.activity->activity()
+                                                     : AppActivityState::Activity::Idle);
+}
 
 int totalPlies(const AutomationContext& context)
 {
@@ -103,7 +112,7 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
                               QStringLiteral("Use one of %1").arg(KifuSaveFile::knownSaveExtensionsText()));
     }
     // GUI の保存と同じ規則。対局中の途中の棋譜や、局面編集の前の棋譜を保存済みにしない
-    if (context.operationPolicy && !context.operationPolicy->canSaveRecord()) {
+    if (!capabilitiesOf(context).canSaveRecord) {
         throw AutomationError(ErrorKind::InvalidState,
                               QStringLiteral("The record cannot be saved during a game, analysis or position editing"),
                               QStringLiteral("Save after the operation ends"));
@@ -201,10 +210,15 @@ QJsonObject handleKifuGoto(const AutomationContext& context, const QJsonObject& 
                               QStringLiteral("Load a record with kifu.load first"));
     }
     // 棋譜欄・分岐候補欄などの GUI の入口と同じ規則（対局の盤・解析・編集中の局面を表示中の手から外さない）
-    if (context.operationPolicy && !context.operationPolicy->canBrowseRecord()) {
+    if (!capabilitiesOf(context).canBrowseRecord) {
         throw AutomationError(ErrorKind::InvalidState,
                               QStringLiteral("The record cannot be navigated during a game, kifu analysis or position editing"),
-                              QStringLiteral("Wait until app.state reports ui_state idle, consideration, tsume_search or csa_connected"));
+                              QStringLiteral("Wait until app.state reports ui_state idle, consideration, tsume_search, csa_connected or p2p_connected"));
+    }
+    if (context.pendingEditors && context.pendingEditors->hasPendingEdits()) {
+        throw AutomationError(ErrorKind::UnsavedChanges,
+                              QStringLiteral("There are uncommitted edits in the comment or game info editor"),
+                              QStringLiteral("Commit or discard the pending edit before navigating to another ply"));
     }
     {
         // 局面の表示で起きたエラーのダイアログで止まらず、応答で返す（セキュリティ監査 V18）

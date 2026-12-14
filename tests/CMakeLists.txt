@@ -464,6 +464,7 @@ add_executable(tst_tsumeshogi_verification
     offscreen_test_font.cpp
     tsumeshogi_stubs/usienginesession.h
     ${SRC}/style/applicationfonts.cpp
+    ${SRC}/tsume/solver/tsumecomputescheduler.cpp
     ${SRC}/tsume/solver/tsumematecache.cpp
     ${SRC}/tsume/solver/tsumepositionops.cpp
     ${SRC}/tsume/solver/tsumeimmunefilter.cpp

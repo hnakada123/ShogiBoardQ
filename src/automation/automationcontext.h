@@ -4,9 +4,11 @@
 /// @file automationcontext.h
 /// @brief 自動化 API のメソッド実装に渡すアプリ側の状態と部品
 
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 #include <functional>
+#include <optional>
 
 #include "appactivitystate.h"
 
@@ -18,8 +20,8 @@ class KifuNavigationState;
 class KifuNavigationController;
 class KifuFileController;
 class KifuDocument;
-class CsaGameCoordinator;
 class OperationPolicy;
+class PendingDocumentEditors;
 class AnalysisSession;
 class AutomationInteractionTracker;
 class AutomationSelectorRegistry;
@@ -41,8 +43,10 @@ struct AutomationContext {
     const KifuNavigationState* navState = nullptr;            ///< 表示中の手数（分岐ツリーのカーソル）
     KifuNavigationController* navigationController = nullptr;
     const OperationPolicy* operationPolicy = nullptr;              ///< 棋譜を移ってよいか・保存してよいか（kifu.goto・kifu.save。GUI の入口と同じ規則）
+    const PendingDocumentEditors* pendingEditors = nullptr;        ///< 未確定の画面編集（コメント・対局情報）の有無
     KifuFileController* kifuFileController = nullptr;
-    const CsaGameCoordinator* csaGame = nullptr;              ///< 通信対局の司令塔
+    /// 通信対局の状態 JSON（通信対局が Idle なら nullopt。network 層への直接依存を避けるフック）
+    std::function<std::optional<QJsonObject>()> csaStatus;
     AutomationInteractionTracker* interactions = nullptr;     ///< サーバー所有の遅延 UI 操作トラッカー
     AutomationSelectorRegistry* selectorRegistry = nullptr;   ///< サーバー所有のセレクタレジストリ
 

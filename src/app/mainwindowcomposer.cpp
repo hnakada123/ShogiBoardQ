@@ -85,7 +85,7 @@ void MainWindowComposer::buildModules()
         m_window, m_ui.actionShowJosekiArrows, m_record->navState(), m_record->branchTree()->root()->sfen());
     m_match = std::make_unique<MatchModule>(
         m_engines.get(), m_board->gameBoard(), m_board->clock(),
-        &m_activity, m_record->document(), m_record->liveGameSession());
+        &m_activity, m_record->liveGameSession());
     m_analysis = std::make_unique<AnalysisModule>(m_window, m_board->boardArrows());
 
     m_record->setupControllers(m_window, m_match->operationPolicy(), &m_activity,
@@ -163,11 +163,7 @@ void MainWindowComposer::finishModuleSetup()
     sDeps.ui = &m_ui;
     sDeps.activity = &m_activity;
     sDeps.operationPolicy = m_match->operationPolicy();
-    sDeps.recordPane = m_record->recordPane();
     sDeps.evalChart = m_analysis->evalChart();
-    sDeps.branchTree = m_record->branchTreeView();
-    sDeps.considerationTab = m_analysis->considerationTab();
-    sDeps.josekiWindow = m_joseki->windowController()->josekiWindow();
     sDeps.matchCommands = m_match->commands();
     sDeps.localGameUi = m_match->localGameUi();
     sDeps.positionEdit = m_board->positionEdit();
@@ -200,11 +196,43 @@ void MainWindowComposer::wireCrossModule()
     EvaluationChartWidget* chart = m_analysis->evalChart();
     NotificationPresenter* notifications = m_shell->notifications();
 
-    // Record <-> Analysis / Shell
+    // Record <-> Analysis / Shell / Joseki（UI 状態ポリシーの各パネルへの投影）
+    UiStatePolicyManager* uiPolicy = m_shell->uiStatePolicy();
+    RecordPane* recordPane = m_record->recordPane();
+    BranchTreeView* branchTree = m_record->branchTreeView();
+    ConsiderationPanel* considerationTab = m_analysis->considerationTab();
+    JosekiWindow* josekiWindow = m_joseki->windowController()->josekiWindow();
+    JosekiTreeWindow* josekiTreeWindow = m_joseki->treeController()->treeWindow();
+
     nav->bindButtons(chart->stepButtons());
-    connect(m_shell->uiStatePolicy(), &UiStatePolicyManager::navigationEnabledChanged,
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
             nav, &KifuNavigationController::setStepActionsEnabled);
-    nav->setStepActionsEnabled(m_shell->uiStatePolicy()->isEnabled(UiStatePolicyManager::UiElement::WidgetNavigation));
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            recordPane, &RecordPane::setNavigationEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            chart, &EvaluationChartWidget::setNavigationEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            branchTree, &BranchTreeView::setClickEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            josekiWindow, &JosekiWindow::setDeviationEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::navigationEnabledChanged,
+            josekiTreeWindow, &JosekiTreeWindow::setNavigationEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::considerationStartEnabledChanged,
+            considerationTab, &ConsiderationPanel::setStartConsiderationEnabled);
+    connect(uiPolicy, &UiStatePolicyManager::recordEditEnabledChanged,
+            josekiWindow, &JosekiWindow::setExpandEnabled);
+
+    const bool navEnabled = uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetNavigation);
+    nav->setStepActionsEnabled(navEnabled);
+    recordPane->setNavigationEnabled(navEnabled);
+    chart->setNavigationEnabled(navEnabled);
+    branchTree->setClickEnabled(navEnabled);
+    josekiWindow->setDeviationEnabled(navEnabled);
+    josekiTreeWindow->setNavigationEnabled(navEnabled);
+    considerationTab->setStartConsiderationEnabled(
+        uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetConsiderationStart));
+    josekiWindow->setExpandEnabled(
+        uiPolicy->isEnabled(UiStatePolicyManager::UiElement::WidgetJosekiExpand));
     connect(chart, &EvaluationChartWidget::plyClicked, nav, &KifuNavigationController::selectPly);
     connect(chart, &EvaluationChartWidget::analysisPlyClicked, nav, &KifuNavigationController::selectPlyOnLine);
 

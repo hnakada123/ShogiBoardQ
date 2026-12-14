@@ -19,6 +19,7 @@
 #include "logcategories.h"
 #include "operationpolicy.h"
 #include "pendingdocumenteditors.h"
+#include "privatefileio.h"
 #include "sfencollectiondialog.h"
 
 #include <QDateTime>
@@ -28,12 +29,6 @@
 #include <QFileInfo>
 #include <QProgressDialog>
 #include <functional>
-
-#ifdef Q_OS_UNIX
-#include <cerrno>
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
 KifuFileController::KifuFileController(const Deps& deps, QObject* parent)
     : QObject(parent)
@@ -52,7 +47,7 @@ bool KifuFileController::hasUnsavedChanges() const
 bool KifuFileController::canReplaceRecord() const
 {
     // 「開く」を押せる状態と同じ OperationPolicy / AppCapabilities で判定する
-    if (m_deps.operationPolicy) return m_deps.operationPolicy->capabilities().canReplaceRecord;
+    if (m_deps.operationPolicy) return m_deps.operationPolicy->canReplaceRecord();
     return m_deps.activity && AppCapabilities::compute(m_deps.activity->activity()).canReplaceRecord;
 }
 
@@ -320,43 +315,20 @@ void KifuFileController::autoSaveKifu(const QString& saveDir, const QString& ext
     }
 
     constexpr int kMaxAutoSaveSerial = 10000;
-    const QFileInfo info(fileName);
-    QString filePath;
-    bool reservedPlaceholder = false;
-    for (int serial = 1; serial <= kMaxAutoSaveSerial; ++serial) {
-        const QString candidate = serial == 1
-            ? initialPath
-            : dir.filePath(QStringLiteral("%1_%2.%3").arg(info.completeBaseName()).arg(serial).arg(info.suffix()));
-#ifdef Q_OS_UNIX
-        const QByteArray nativePath = QFile::encodeName(candidate);
-        const int fd = ::open(nativePath.constData(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
-        if (fd >= 0) {
-            ::close(fd);
-            filePath = candidate;
-            reservedPlaceholder = true;
-            break;
-        }
-        if (errno == EEXIST || errno == ELOOP) continue;
-        break;
-#else
-        const QFileInfo candInfo(candidate);
-        if (candInfo.exists() || candInfo.isSymLink()) continue;
-        filePath = candidate;
-        break;
-#endif
-    }
-    if (filePath.isEmpty()) {
+    const std::optional<PrivateFileIO::ReservedRegularFile> reserved =
+        PrivateFileIO::reserveUniqueRegularFile(initialPath, kMaxAutoSaveSerial);
+    if (!reserved) {
         emit statusMessage(tr("棋譜の自動保存先を作成できません: %1").arg(saveDir), 5000);
         return;
     }
 
     QString errorText;
-    if (KifuSaveFile::writeLines(filePath, lines, format, encoding, &errorText)) {
-        markSaved(filePath, tr("棋譜を自動保存しました: %1").arg(filePath));
+    if (KifuSaveFile::writeLines(reserved->path, lines, format, encoding, &errorText)) {
+        markSaved(reserved->path, tr("棋譜を自動保存しました: %1").arg(reserved->path));
         return;
     }
-    if (reservedPlaceholder) {
-        QFile::remove(filePath);
+    if (reserved->placeholderCreated) {
+        QFile::remove(reserved->path);
     }
     qCWarning(lcKifu).noquote() << "autoSaveKifu failed:" << errorText;
     NotificationPresenter::critical(m_deps.parentWidget, tr("棋譜の自動保存"),
