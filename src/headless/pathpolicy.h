@@ -18,6 +18,9 @@ bool isWindowsReservedName(QStringView component);
 /// NUL バイト・NTFS 代替データストリーム（':'）・Windows 予約名などの危険なパス構文を含むか
 bool hasUnsafeSyntax(QStringView path);
 
+/// パス中に親ディレクトリ参照（".." セグメント）を含むか
+bool hasDotDotSegment(QStringView path);
+
 /// 既存の非シンボリックリンクディレクトリであることを検証する（問題がなければ nullopt）
 std::optional<Failure> checkExistingDirectory(const QString& path, const QString& label,
                                               bool rejectSymLink = true);

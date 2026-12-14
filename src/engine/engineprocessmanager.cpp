@@ -160,7 +160,7 @@ void EngineProcessManager::onProcessError(QProcess::ProcessError error)
     switch (error) {
     case QProcess::FailedToStart:
         errorMessage = tr("The process failed to start.");
-        qCCritical(lcEngine) << logPrefix() << errorMessage << "path=" << m_currentEnginePath;
+        qCCritical(lcEngine) << logPrefix() << errorMessage << "engine=" << QFileInfo(m_currentEnginePath).fileName();
         break;
     case QProcess::Crashed:
         errorMessage = tr("The process crashed.");
@@ -280,7 +280,8 @@ private:
 bool EngineProcessManager::startProcessAsync(const QString& engineFile)
 {
     if (engineFile.isEmpty() || !QFileInfo(engineFile).isFile() || !QFileInfo(engineFile).isExecutable()) {
-        emit processError(QProcess::FailedToStart, tr("Failed to start engine: %1").arg(engineFile));
+        emit processError(QProcess::FailedToStart,
+                          tr("Failed to start engine: %1").arg(QFileInfo(engineFile).fileName()));
         return false;
     }
     stopProcessAsync();

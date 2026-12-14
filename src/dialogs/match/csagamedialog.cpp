@@ -15,21 +15,6 @@
 #include <QFileDialog>
 #include <QSignalBlocker>
 
-namespace {
-void wipeString(QString& text)
-{
-    if (!text.isEmpty()) {
-        auto* bytes = reinterpret_cast<volatile char*>(text.data());
-        const auto byteCount = static_cast<size_t>(text.size()) * sizeof(QChar);
-        for (size_t i = 0; i < byteCount; ++i) {
-            bytes[i] = 0;
-        }
-    }
-    text.clear();
-    text.squeeze();
-}
-} // namespace
-
 CsaGameDialog::CsaGameDialog(QWidget *parent)
     : AppDialog(parent)
     , ui(std::make_unique<Ui::CsaGameDialog>())
@@ -38,6 +23,8 @@ CsaGameDialog::CsaGameDialog(QWidget *parent)
     // 機密性は表示モードから独立させる。GUIで表示しても自動化APIへは公開しない。
     AutomationMeta::setAccess(ui->lineEditPassword, AutomationMeta::Access::Sensitive);
     AutomationMeta::setAccess(ui->checkBoxShowPassword, AutomationMeta::Access::Sensitive);
+    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンは自動化APIから操作不可とする（L-5）
+    AutomationMeta::setAccess(ui->pushButtonAutoSaveDir, AutomationMeta::Access::Forbidden);
     populateAutoSaveFormats();
 
     // エンジンの一覧と前回選んだエンジン（名前で保存。以前の版の番号も読む）
@@ -134,11 +121,11 @@ void CsaGameDialog::clearPassword()
     if (!ui) return;
     const QSignalBlocker pwBlocker(ui->lineEditPassword);
     const QSignalBlocker showBlocker(ui->checkBoxShowPassword);
-    QString current = ui->lineEditPassword->text();
-    const qsizetype len = current.size();
-    wipeString(current);
+    // QLineEdit::text() の CoW コピーを detach して余計な複製を作らないよう、
+    // 同じ長さのダミー文字列で入力欄を上書きしてから clear() する（L-8）
+    const qsizetype len = ui->lineEditPassword->text().size();
     if (len > 0) {
-        ui->lineEditPassword->setText(QString(len, QLatin1Char('\0')));
+        ui->lineEditPassword->setText(QString(len, QLatin1Char(' ')));
     }
     ui->lineEditPassword->clear();
     ui->checkBoxShowPassword->setChecked(false);

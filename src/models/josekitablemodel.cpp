@@ -10,6 +10,18 @@
 #include <QColor>
 #include <QLocale>
 
+namespace {
+constexpr qsizetype kMaxMoveDisplayChars = 64;
+
+QString clipDisplay(const QString &text, qsizetype maxChars)
+{
+    if (text.size() <= maxChars) return text;
+    qsizetype end = maxChars;
+    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
+    return text.left(end) + QChar(u'…');
+}
+} // namespace
+
 JosekiTableModel::JosekiTableModel(QObject *parent)
     : QAbstractTableModel(parent)
 {
@@ -132,11 +144,11 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
     switch (column) {
     case No: return index.row() + 1;
     case Play: return m_humanCanPlay ? tr("着手") : QString();
-    case Move: return moveText(move.move, m_sfen);
+    case Move: return clipDisplay(moveText(move.move, m_sfen), kMaxMoveDisplayChars);
     case NextMove: {
         const QString &after = meta.afterSfen;
-        if (!derivedReply.isEmpty()) return derivedReplyText(moveText(derivedReply, after));
-        return move.nextMove ? moveText(*move.nextMove, after) : tr("なし");
+        if (!derivedReply.isEmpty()) return clipDisplay(derivedReplyText(moveText(derivedReply, after)), kMaxMoveDisplayChars);
+        return move.nextMove ? clipDisplay(moveText(*move.nextMove, after), kMaxMoveDisplayChars) : tr("なし");
     }
     case Edit: return m_editable ? tr("編集") : QString();
     case Delete: return m_editable ? tr("削除") : QString();

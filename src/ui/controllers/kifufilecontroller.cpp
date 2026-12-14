@@ -323,7 +323,7 @@ void KifuFileController::autoSaveKifu(const QString& saveDir, const QString& ext
     }
 
     QString errorText;
-    if (KifuSaveFile::writeLines(reserved->path, lines, format, encoding, &errorText)) {
+    if (KifuSaveFile::writeLines(reserved->path, lines, format, encoding, &errorText, /*ownerOnly=*/true)) {
         markSaved(reserved->path, tr("棋譜を自動保存しました: %1").arg(reserved->path));
         return;
     }

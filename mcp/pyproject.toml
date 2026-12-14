@@ -12,11 +12,11 @@ license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "ShogiBoardQ contributors" }]
 dependencies = [
     "mcp>=2.2.0,<3",  # 2.2+ は DNS rebinding・セキュリティ修正済みかつ 2026-07-28 / 2024-11-05〜2025-11-25 対応
-    "jsonschema>=4",  # ツールの引数を inputSchema で検査する（mcp の lowlevel Server は検査しない）
+    "jsonschema>=4,<5",  # ツールの引数を inputSchema で検査する（mcp の lowlevel Server は検査しない）
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "anyio>=4"]
+test = ["pytest>=8,<10", "anyio>=4,<5"]
 
 [project.scripts]
 shogiboardq-mcp = "shogiboardq_mcp.__main__:main"

@@ -30,6 +30,20 @@ constexpr qreal kShiftX = 40.0;
 constexpr qreal kBaseY  = 40.0;
 constexpr qreal kStepY  = 56.0;
 constexpr qreal kHeaderHeight = 22.0;
+// 細工された長大棋譜・長大終局テキストによる GUI フリーズ / メモリ枯渇を防ぐ上限（M-8）
+constexpr qsizetype kMaxNodeLabelChars = 64;
+constexpr qsizetype kMaxNodeTooltipChars = 256;
+constexpr qreal kMaxColumnSpacing = 320.0;
+constexpr int kMaxDrawnNodes = 10000;
+constexpr int kMaxDrawnPlies = 2000;
+
+QString clipText(QString text, qsizetype maxChars)
+{
+    if (text.size() <= maxChars) return text;
+    qsizetype end = maxChars;
+    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
+    return text.left(end) + QChar(u'…');
+}
 
 QFont labelFont(const KifuBranchNode* node)
 {
@@ -38,12 +52,14 @@ QFont labelFont(const KifuBranchNode* node)
 
 QString labelOf(const KifuBranchNode* node, bool fullOrigin = false)
 {
-    return KifuPresentation::nodeLabel(*node, fullOrigin);
+    return clipText(KifuPresentation::nodeLabel(*node, fullOrigin),
+                    fullOrigin ? kMaxNodeTooltipChars : kMaxNodeLabelChars);
 }
 
 qreal requiredColumnSpacing(const KifuBranchNode* node)
 {
-    return QFontMetrics(labelFont(node)).horizontalAdvance(labelOf(node)) + 48;
+    const qreal spacing = QFontMetrics(labelFont(node)).horizontalAdvance(labelOf(node)) + 48;
+    return qMin(spacing, kMaxColumnSpacing);
 }
 
 BranchNodeItem::Content moveContent(const KifuBranchNode* node)
@@ -162,9 +178,14 @@ void BranchTreeView::rebuild()
     m_layout.assignLanes(m_compactLayout);
 
     m_columnSpacing = 110.0;
-    for (qsizetype row = 0; row < lines.size(); ++row) {
+    int scannedForSpacing = 0;
+    for (qsizetype row = 0; row < lines.size() && scannedForSpacing < kMaxDrawnNodes; ++row) {
         const QList<KifuBranchNode*> nodes = lines.at(row).nodesFrom(qMax(1, m_layout.rows.at(row).startPly));
-        for (const KifuBranchNode* node : nodes) m_columnSpacing = qMax(m_columnSpacing, requiredColumnSpacing(node));
+        for (const KifuBranchNode* node : nodes) {
+            m_columnSpacing = qMax(m_columnSpacing, requiredColumnSpacing(node));
+            if (m_columnSpacing >= kMaxColumnSpacing || ++scannedForSpacing >= kMaxDrawnNodes) break;
+        }
+        if (m_columnSpacing >= kMaxColumnSpacing) break;
     }
 
     (void)createHeaderBand(kHeaderHeight);
@@ -182,13 +203,13 @@ void BranchTreeView::rebuild()
         m_items.insert(root->nodeId(), startItem);
     }
 
-    for (qsizetype row = 0; row < lines.size(); ++row) {
+    for (qsizetype row = 0; row < lines.size() && m_items.size() < kMaxDrawnNodes; ++row) {
         const int r = static_cast<int>(row);
         if (m_layout.laneForRow(r) < 0) continue;
         const QList<KifuBranchNode*> nodes = lines.at(row).nodesFrom(qMax(1, m_layout.rows.at(row).startPly));
         const int lastPly = m_layout.lastVisiblePly(r);
         for (const KifuBranchNode* node : nodes) {
-            if (node->ply() > lastPly) break;
+            if (node->ply() > lastPly || m_items.size() >= kMaxDrawnNodes) break;
             const BranchNodeItem* prev = m_items.value(node->parent()->nodeId(), startItem);
             addEdge(prev, addNode(r, node));
         }
@@ -196,7 +217,7 @@ void BranchTreeView::rebuild()
     qCDebug(lcUi).noquote() << "[BranchTreeView] rebuild: rows=" << m_layout.rows.size()
                             << "lanes=" << m_layout.laneCount() << "compact=" << m_compactLayout;
 
-    const int maxPly = maxDrawnPly();
+    const int maxPly = qMin(maxDrawnPly(), kMaxDrawnPlies);
     for (int ply = 1; ply <= maxPly; ++ply) addMoveNumberLabel(ply);
     updateSceneRect();
     applyCurrent(false);
@@ -244,12 +265,13 @@ bool BranchTreeView::appendNode(const KifuBranchNode* node)
             if (otherStart > rv.startPly && otherStart <= ply + 1) return false;
         }
     }
+    if (m_items.size() >= kMaxDrawnNodes) return true;
     if (requiredColumnSpacing(node) > m_columnSpacing) return false;
 
     ++rv.length;
     m_rowOf.insert(node->nodeId(), row);
     addEdge(prev, addNode(row, node));
-    addMoveNumberLabel(ply);
+    if (ply <= kMaxDrawnPlies) addMoveNumberLabel(ply);
     updateSceneRect();
     return true;
 }

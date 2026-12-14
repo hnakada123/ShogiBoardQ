@@ -70,17 +70,21 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     const QCommandLineOption automationOption(
         QStringLiteral("automation"),
-        QStringLiteral("Enable the local automation API (JSON-RPC over a user-only local socket)."));
+        QStringLiteral("Enable the local automation API (JSON-RPC over a user-only local socket; restricted by default)."));
     const QCommandLineOption automationSocketOption(
         QStringLiteral("automation-socket"),
         QStringLiteral("Socket path (or pipe name on Windows) for the automation API."),
         QStringLiteral("path"));
     const QCommandLineOption automationRestrictedOption(
         QStringLiteral("automation-restricted"),
-        QStringLiteral("Expose only dedicated state, position, and kifu automation methods (no generic GUI control)."));
+        QStringLiteral("Expose only dedicated state, position, and kifu automation methods (default; no generic GUI control)."));
+    const QCommandLineOption automationUnrestrictedOption(
+        QStringLiteral("automation-unrestricted"),
+        QStringLiteral("Also expose generic GUI control and inspection methods on the automation API."));
     parser.addOption(automationOption);
     parser.addOption(automationSocketOption);
     parser.addOption(automationRestrictedOption);
+    parser.addOption(automationUnrestrictedOption);
     parser.process(a);
 #ifdef Q_OS_LINUX
     // Waylandでもデスクトップエントリのアイコンと関連付ける。
@@ -101,8 +105,10 @@ int main(int argc, char *argv[])
         w.show();
 
         if (parser.isSet(automationOption)) {
-            w.startAutomationServer(parser.value(automationSocketOption),
-                                    parser.isSet(automationRestrictedOption));
+            // 既定は制限モード（--automation-unrestricted が明示され、かつ --automation-restricted が無いときだけ非制限）
+            const bool restricted = !parser.isSet(automationUnrestrictedOption)
+                                    || parser.isSet(automationRestrictedOption);
+            w.startAutomationServer(parser.value(automationSocketOption), restricted);
         }
 
         result = a.exec();

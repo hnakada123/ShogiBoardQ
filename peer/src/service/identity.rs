@@ -68,6 +68,13 @@ fn create_temp_identity_path(path: &Path) -> PathBuf {
     PathBuf::from(os)
 }
 
+/// 作成した一時ファイルを既存ファイルの上書きなしに配置する（L-9a）
+fn publish_new_identity(temp: &Path, path: &Path) -> Result<(), ServiceError> {
+    let link_res = std::fs::hard_link(temp, path);
+    let _ = std::fs::remove_file(temp);
+    link_res.map_err(|e| ServiceError::Identity(e.to_string()))
+}
+
 pub(super) fn load_identity(path: &Path) -> Result<Keypair, ServiceError> {
     match open_existing_identity(path) {
         Ok(file) => {
@@ -109,13 +116,11 @@ pub(super) fn load_identity(path: &Path) -> Result<Keypair, ServiceError> {
                     .map_err(|e| ServiceError::Identity(e.to_string()))?;
                 file.sync_all().map_err(|e| ServiceError::Identity(e.to_string()))?;
                 drop(file);
-                std::fs::rename(&temp, path).map_err(|e| ServiceError::Identity(e.to_string()))?;
+                publish_new_identity(&temp, path)?;
                 Ok(())
             })();
             wipe_slice(&mut bytes);
-            if write_result.is_err() {
-                let _ = std::fs::remove_file(&temp);
-            }
+            let _ = std::fs::remove_file(&temp);
             write_result?;
             Ok(keypair)
         }
@@ -161,6 +166,13 @@ mod tests {
         let link_path = base.join("link.key");
         assert!(symlink(&good_path, &link_path).is_ok());
         assert!(load_identity(&link_path).is_err());
+
+        // L-9a: 既存の識別鍵ファイルがある場合は上書きせずエラーにする
+        let race_temp = create_temp_identity_path(&good_path);
+        assert!(std::fs::write(&race_temp, b"replacement").is_ok());
+        assert!(publish_new_identity(&race_temp, &good_path).is_err());
+        assert!(!race_temp.exists());
+        assert_eq!(std::fs::read(&good_path).unwrap_or_default(), encoded);
 
         let _ = std::fs::remove_dir_all(&base);
     }

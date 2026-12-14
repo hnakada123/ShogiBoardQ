@@ -194,8 +194,14 @@ impl AddrPolicy {
         self.allow_private_for(None, addr);
     }
 
-    /// 届いた接続の接続元を受け付けるか
+    /// 届いた接続の接続元を受け付けるか（relay_only のときは中継経由のみ許可し、直接着信は拒否する。M-2）
     pub fn accepts_source(&self, addr: &Multiaddr) -> bool {
+        if is_circuit(addr) {
+            return true;
+        }
+        if self.relay_only {
+            return first_ip(addr).is_none();
+        }
         match (self.profile, first_ip(addr)) {
             (Profile::Local, Some(ip)) => matches!(classify(ip), IpClass::Loopback | IpClass::Private),
             _ => true,

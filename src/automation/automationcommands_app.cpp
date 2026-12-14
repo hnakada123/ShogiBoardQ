@@ -72,11 +72,12 @@ void AutomationCommands::registerAppCommands(AutomationDispatcher& dispatcher, c
     });
 
     dispatcher.registerMethod(AutomationMethodSpecs::require(QStringLiteral("app.version")),
-                              [&dispatcher](const QJsonObject&) {
+                              [&dispatcher, restricted](const QJsonObject&) {
         QJsonObject result;
         result[QStringLiteral("version")] = QCoreApplication::applicationVersion();
         result[QStringLiteral("qt")] = QString::fromLatin1(qVersion());
         result[QStringLiteral("api")] = 1;
+        result[QStringLiteral("restricted")] = restricted;
         result[QStringLiteral("methods")] = QJsonArray::fromStringList(dispatcher.methodNames());
         return result;
     });

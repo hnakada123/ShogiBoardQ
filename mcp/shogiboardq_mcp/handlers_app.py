@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import ntpath
+import os
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -44,6 +46,13 @@ class AppTools:
 
     async def get_app_state(self, args: dict[str, Any]) -> Result:
         state = await self.client.call("app.state")
+        if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+            # Defense in depth when connected to a manually started unrestricted app (H-1).
+            state = dict(state)
+            raw_file = state.get("kifu_file")
+            if isinstance(raw_file, str) and raw_file:
+                state["kifu_file"] = ntpath.basename(raw_file)
+            state["dialogs"] = []
         dialogs = state.get("dialogs") or []
         dialog_labels = ", ".join(fmt.untrusted(str(d.get("title") or d.get("object_name", "?"))) for d in dialogs)
         text = (
@@ -95,7 +104,11 @@ class AppTools:
     async def save_kifu(self, args: dict[str, Any]) -> Result:
         # The extensions of the application's Save As (kifu.save refuses the position-only .sfen)
         path = paths.resolve_write_path(args["path"], bool(args.get("overwrite")), "path", paths.KIFU_SAVE)
-        result = await self.client.call("kifu.save", {"path": str(path), "overwrite": bool(args.get("overwrite"))})
+        params: dict[str, Any] = {"path": str(path), "overwrite": bool(args.get("overwrite"))}
+        if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+            # Keep the user's Save target and dirty state intact even if connected to an unrestricted app (H-1).
+            params["export_only"] = True
+        result = await self.client.call("kifu.save", params)
         text = f"Saved {result.get('format', '')} record to {result.get('path')}"
         if result.get("lost"):
             text += f"\nNot written in this format: {', '.join(result['lost'])}."

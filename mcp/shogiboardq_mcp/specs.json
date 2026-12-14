@@ -880,6 +880,11 @@
   "kifu.save": {
    "additionalProperties": false,
    "properties": {
+    "export_only": {
+     "default": false,
+     "description": "Write a copy without changing the document's save target or dirty state.",
+     "type": "boolean"
+    },
     "overwrite": {
      "default": false,
      "description": "Allow replacing an existing file.",

@@ -101,6 +101,13 @@ fn deny_filter() -> Result<BpfProgram, String> {
         libc::SYS_statfs,
         libc::SYS_name_to_handle_at,
         libc::SYS_open_by_handle_at,
+        // パス経由の stat / openat(O_PATH) による存在・メタデータ列挙を無条件に拒否（M-1）
+        libc::SYS_newfstatat,
+        libc::SYS_statx,
+        libc::SYS_openat,
+        libc::SYS_openat2,
+        #[cfg(target_arch = "x86_64")]
+        libc::SYS_open,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_fork,
         #[cfg(target_arch = "x86_64")]
@@ -198,16 +205,6 @@ fn deny_filter() -> Result<BpfProgram, String> {
             rule(vec![cond32(1, SeccompCmpOp::Eq, IOCTL_TIOCSTI)?])?,
             rule(vec![cond32(1, SeccompCmpOp::Eq, IOCTL_TIOCLINUX)?])?,
         ],
-    );
-    // パス経由の stat による存在・メタデータ列挙を拒否（AT_EMPTY_PATH 付き fd 操作は許可。H8）
-    let at_empty_path = as_u64(libc::AT_EMPTY_PATH);
-    rules.insert(
-        libc::SYS_newfstatat,
-        vec![rule(vec![cond32(3, SeccompCmpOp::MaskedEq(at_empty_path), 0)?])?],
-    );
-    rules.insert(
-        libc::SYS_statx,
-        vec![rule(vec![cond32(2, SeccompCmpOp::MaskedEq(at_empty_path), 0)?])?],
     );
     // シグナルは自分のプロセスの中だけ（tgkill・rt_tgsigqueueinfo・rt_sigqueueinfo の第1引数はプロセスの ID）。
     // Landlock のシグナルのスコープ（ABI 6 以上）がない古いカーネルでも、親やほかのプロセスへ送らせない

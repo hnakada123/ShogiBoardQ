@@ -21,7 +21,8 @@ bool hasRevealedSensitiveText(QWidget* window)
 {
     for (auto* edit : window->findChildren<QLineEdit*>()) {
         if (edit->isVisible() && AutomationWidgets::isSensitive(edit)
-            && edit->echoMode() == QLineEdit::Normal && !edit->text().isEmpty()) {
+            && edit->echoMode() != QLineEdit::Password && edit->echoMode() != QLineEdit::NoEcho
+            && !edit->text().isEmpty()) {
             return true;
         }
     }

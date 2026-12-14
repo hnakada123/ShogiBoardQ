@@ -34,8 +34,12 @@ bool isWindowsReservedName(QStringView component)
 bool hasUnsafeSyntax(QStringView path)
 {
     if (path.contains(QChar(u'\0'))) return true;
-    // UNC ネットワークパス（\\server\share・//server/share・\\?\UNC\...）を全プラットフォームで拒否（M18）
-    if (path.startsWith(u"\\\\") || path.startsWith(u"//")) return true;
+    // UNC ネットワークパス（\\server\share・//server/share・/\server\share・\/server/share・\\?\UNC\...）を全プラットフォームで拒否（M18 / M-6）
+    if (path.size() >= 2
+        && (path.at(0) == QLatin1Char('\\') || path.at(0) == QLatin1Char('/'))
+        && (path.at(1) == QLatin1Char('\\') || path.at(1) == QLatin1Char('/'))) {
+        return true;
+    }
 #ifdef Q_OS_WIN
     qsizetype colonSearchStart = 0;
     if (path.size() >= 2 && path.at(0).isLetter() && path.at(1) == QLatin1Char(':')) {
@@ -57,6 +61,18 @@ bool hasUnsafeSyntax(QStringView path)
     return false;
 }
 
+bool hasDotDotSegment(QStringView path)
+{
+    const QString text = path.toString();
+    const QStringList segments = text.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    for (const QString& seg : segments) {
+        for (const QString& sub : seg.split(QLatin1Char('\\'), Qt::SkipEmptyParts)) {
+            if (sub == QLatin1String("..")) return true;
+        }
+    }
+    return false;
+}
+
 std::optional<Failure> checkExistingDirectory(const QString& path, const QString& label, bool rejectSymLink)
 {
     if (path.isEmpty()) {
@@ -74,14 +90,9 @@ std::optional<Failure> checkExistingDirectory(const QString& path, const QString
     while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {
         trimmed.chop(1);
     }
-    const QStringList segments = trimmed.split(QLatin1Char('/'), Qt::SkipEmptyParts);
-    for (const QString& seg : segments) {
-        for (const QString& sub : seg.split(QLatin1Char('\\'), Qt::SkipEmptyParts)) {
-            if (sub == QLatin1String("..")) {
-                return Failure{ErrorKind::InvalidArgument,
-                               QStringLiteral("%1 must not contain '..' segments").arg(label)};
-            }
-        }
+    if (hasDotDotSegment(trimmed)) {
+        return Failure{ErrorKind::InvalidArgument,
+                       QStringLiteral("%1 must not contain '..' segments").arg(label)};
     }
     trimmed = QDir::cleanPath(trimmed);
     while (trimmed.size() > 1 && (trimmed.endsWith(QLatin1Char('/')) || trimmed.endsWith(QLatin1Char('\\')))) {

@@ -519,6 +519,9 @@ target_compile_definitions(tst_tsumeshogi_verification PRIVATE
     SBQ_SHIDARE_VERSION="${SHIDARE_VERSION}"
 )
 target_link_libraries(tst_tsumeshogi_verification PRIVATE Qt6::Test Qt6::Widgets Qt6::Concurrent shidare_tsume)
+if(WIN32)
+    target_link_libraries(tst_tsumeshogi_verification PRIVATE advapi32)
+endif()
 set_target_properties(tst_tsumeshogi_verification PROPERTIES AUTOMOC ON)
 add_test(NAME tst_tsumeshogi_verification COMMAND tst_tsumeshogi_verification)
 set_tests_properties(tst_tsumeshogi_verification PROPERTIES

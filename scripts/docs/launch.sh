@@ -86,7 +86,7 @@ env DISPLAY=":$DISP" "${XAUTH_ENV[@]}" QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=
   SHOGIBOARDQ_CONFIG_HOME="$CFG" SHOGIBOARDQ_CACHE_HOME="$WORK/cache-$NAME" SHOGIBOARDQ_DATA_HOME="$WORK/data-$NAME" \
   SHOGIBOARDQ_P2P_DOCS_LAB=1 \
   XDG_STATE_HOME="$WORK/state-$NAME" XDG_RUNTIME_DIR="$SOCKDIR" LANG="$LOC" LC_ALL="$LOC" "${LOCPATH_ENV[@]}" \
-  nohup "$APP" --automation --automation-socket "$SOCKDIR/$NAME.sock" > "$WORK/app-$NAME.log" 2>&1 &
+  nohup "$APP" --automation --automation-unrestricted --automation-socket "$SOCKDIR/$NAME.sock" > "$WORK/app-$NAME.log" 2>&1 &
 echo "pid $!"
 for _ in $(seq 1 60); do [ -S "$SOCKDIR/$NAME.sock" ] && break; sleep 0.5; done
 [ -S "$SOCKDIR/$NAME.sock" ] || { echo "automation socket did not appear; see $WORK/app-$NAME.log" >&2; exit 1; }

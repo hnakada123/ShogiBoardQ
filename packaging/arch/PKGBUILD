@@ -38,18 +38,34 @@ sha256sums=('SKIP'
 
 prepare() {
   cd ShogiBoardQ
-  if [[ -n "${_commit}" ]]; then
-    local actual_commit
-    actual_commit="$(git rev-parse HEAD)"
-    if [[ "${actual_commit}" != "${_commit}" ]]; then
-      echo "ERROR: tag ${pkgver} resolved to ${actual_commit}, expected ${_commit}" >&2
+  local expected_commit="${SHOGIBOARDQ_EXPECTED_COMMIT:-${_commit}}"
+  if [[ -n "${expected_commit}" ]]; then
+    if [[ ! "${expected_commit}" =~ ^[0-9a-f]{40}$ ]]; then
+      echo "ERROR: expected commit must be a 40-char lowercase SHA-1: ${expected_commit}" >&2
       return 1
     fi
+    local actual_commit
+    actual_commit="$(git rev-parse HEAD)"
+    if [[ "${actual_commit}" != "${expected_commit}" ]]; then
+      echo "ERROR: tag ${pkgver} resolved to ${actual_commit}, expected ${expected_commit}" >&2
+      return 1
+    fi
+  elif [[ "${SHOGIBOARDQ_REQUIRE_COMMIT:-0}" == "1" ]]; then
+    echo "ERROR: _commit (or SHOGIBOARDQ_EXPECTED_COMMIT) must be pinned when SHOGIBOARDQ_REQUIRE_COMMIT=1" >&2
+    return 1
+  fi
+  if [[ "$(git describe --exact-match --tags HEAD 2>/dev/null || true)" != "${pkgver}" ]]; then
+    echo "ERROR: HEAD does not exactly match tag ${pkgver}" >&2
+    return 1
   fi
   # サブモジュール Shidare は makepkg が取得したものを使う（コミットはタグが指すもの）
   git submodule init
   git config submodule.Shidare.url "${srcdir}/Shidare"
   git -c protocol.file.allow=always submodule update
+  if git submodule status | grep -q '^[+-U]'; then
+    echo "ERROR: submodule commit mismatch detected" >&2
+    return 1
+  fi
 }
 
 build() {

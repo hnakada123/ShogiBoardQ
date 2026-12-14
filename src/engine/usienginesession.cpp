@@ -6,6 +6,7 @@
 #include <utility>
 
 #include <QCoreApplication>
+#include <QFileInfo>
 
 #include "engineprocessmanager.h"
 #include "engineprofilestore.h"
@@ -63,8 +64,9 @@ void UsiEngineSession::launch(const QString& enginePath, bool probeOnly)
     const bool accepted = m_process->startProcessAsync(enginePath);
     m_launching = false;
     if (!accepted || !m_launchErrorMessage.isEmpty()) {
+        const QString displayName = QFileInfo(enginePath).fileName();
         const QString msg = m_launchErrorMessage.isEmpty()
-            ? QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(enginePath)
+            ? QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(displayName)
             : m_launchErrorMessage;
         executeEffects(m_machine.onLaunchFailed(UsiErrorKind::LaunchFailed, msg));
     }

@@ -2883,6 +2883,31 @@ void TestJosekiBook::securityRegressions_limitsDeadSquaresSymlinkAndIntMin()
         }
         const JosekiLoadResult movesRes = YaneuraouBookCodec::load(movesSfenDb);
         QVERIFY(movesRes.book.isEmpty());
+
+        // L-4: .db の不正・長大な move トークンは拒否し、不正な nextMove は破棄する（load / openOnTheFly 双方）
+        const QString badMoveDb = tmpDir.filePath(QStringLiteral("bad_move_token.db"));
+        {
+            QFile f(badMoveDb);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("#YANEURAOU-DB2016 1.00\n");
+            f.write("sfen " + kHirateSfen.toUtf8() + " 1\n");
+            f.write(QByteArray(4096, 'Z') + " none 10 10 1\n");
+            f.write("7g7f " + QByteArray(1024, 'Q') + " 20 12 5\n");
+            f.write("bad_token 3c3d 1 1 1\n");
+        }
+        const JosekiLoadResult badMem = YaneuraouBookCodec::load(badMoveDb);
+        QVERIFY2(badMem.success, qPrintable(badMem.errorMessage));
+        const QList<JosekiMove> memMoves = badMem.book.movesAt(kHirateSfenWithPly);
+        QCOMPARE(memMoves.size(), 1);
+        QCOMPARE(memMoves.constFirst().move, QStringLiteral("7g7f"));
+        QVERIFY(!memMoves.constFirst().nextMove.has_value());
+
+        const JosekiLoadResult badOtf = YaneuraouBookCodec::openOnTheFly(badMoveDb);
+        QVERIFY2(badOtf.success, qPrintable(badOtf.errorMessage));
+        const QList<JosekiMove> otfMoves = badOtf.readOnlySource->movesAt(kHirateSfenWithPly);
+        QCOMPARE(otfMoves.size(), 1);
+        QCOMPARE(otfMoves.constFirst().move, QStringLiteral("7g7f"));
+        QVERIFY(!otfMoves.constFirst().nextMove.has_value());
     }
 
     // 3. H2 / M3: .ybb の 1 局面 move_count 上限超過を拒否する

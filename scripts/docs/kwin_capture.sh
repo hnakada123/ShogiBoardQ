@@ -76,7 +76,7 @@ case $LANGUAGE_SETTING in
 esac
 export SBQ_SOCK=$SOCKDIR/$NAME.sock
 rm -f "$SBQ_SOCK"
-(cd "$HOME" && LANG=$LOC LC_ALL=$LOC "$APP" --automation --automation-socket "$SBQ_SOCK" > "$WORK/kapp-$NAME.log" 2>&1) &
+(cd "$HOME" && LANG=$LOC LC_ALL=$LOC "$APP" --automation --automation-unrestricted --automation-socket "$SBQ_SOCK" > "$WORK/kapp-$NAME.log" 2>&1) &
 for _ in $(seq 1 60); do [ -S "$SBQ_SOCK" ] && break; sleep 0.5; done
 sleep 3
 

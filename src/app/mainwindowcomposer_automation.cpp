@@ -81,6 +81,7 @@ void MainWindowComposer::startAutomationServer(const QString& socketPath, bool r
         if (m_quitWithoutConfirmation) m_quitWithoutConfirmation();
         else m_window.close();
     };
+    server->setRestricted(restricted);
     if (restricted) {
         AutomationCommands::registerRestricted(server->dispatcher(), ctx);
     } else {

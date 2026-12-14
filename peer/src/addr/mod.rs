@@ -209,6 +209,11 @@ mod tests {
                 .len(),
             1
         );
+        // M-2: relay_only は直接着信元をすべて拒否し、中継経由着信のみ許可する
+        assert!(!p.accepts_source(&ma("/ip4/1.1.1.1/tcp/4001")));
+        assert!(!AddrPolicy::new(Profile::Local, true).accepts_source(&ma("/ip4/127.0.0.1/tcp/4001")));
+        assert!(p.accepts_source(&via_node));
+        assert!(p.accepts_source(&ma(&format!("/p2p/{dest}"))));
         p.allow_node(other_peer, &ma("/ip4/192.168.1.9/tcp/4001"));
         assert!(!p.usable(&ma("/ip4/192.168.1.9/tcp/4001")));
         assert!(!p.usable(&ma(&format!("/p2p/{other_peer}/p2p-circuit/p2p/{dest}"))));

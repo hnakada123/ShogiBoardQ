@@ -19,6 +19,7 @@
 # Windows・macOS には Xvfb が無い。画面に出さずに使うときは、MCP サーバーの環境変数に
 # QT_QPA_PLATFORM=offscreen を設定する（mcp/README.md）。
 set -u
+umask 077
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 HOME_DIR=${SHOGIBOARDQ_HEADLESS_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/shogiboardq-mcp-headless}
@@ -41,18 +42,37 @@ if ! command -v xauth >/dev/null 2>&1; then
     exit 1
 fi
 
-mkdir -p "$HOME_DIR/config/ShogiBoardQ" "$HOME_DIR/cache" "$HOME_DIR/data" "$HOME_DIR/state"
-# 別の利用者が先に作ったフォルダ・リンクは使わない（ソケットを差し替えられる）
+# 別の利用者が先に作ったフォルダ・リンクは使わない（設定ファイルやソケットを差し替えられる）
+for dir in "$HOME_DIR" "$HOME_DIR/config" "$HOME_DIR/config/ShogiBoardQ" \
+           "$HOME_DIR/cache" "$HOME_DIR/data" "$HOME_DIR/state"; do
+    mkdir -p -m 700 "$dir" 2>/dev/null
+    if [ -L "$dir" ] || [ ! -d "$dir" ] || [ ! -O "$dir" ] || ! chmod 700 "$dir"; then
+        log "設定フォルダ $dir を自分専用にできません"
+        exit 1
+    fi
+done
 mkdir -p -m 700 "$RUNTIME" 2>/dev/null
 if [ -L "$RUNTIME" ] || [ ! -d "$RUNTIME" ] || [ ! -O "$RUNTIME" ] || ! chmod 700 "$RUNTIME"; then
     log "実行時のフォルダ $RUNTIME を自分専用にできません"
     exit 1
 fi
-if [ ! -f "$HOME_DIR/config/ShogiBoardQ/ShogiBoardQ.ini" ] && [ -f "$REAL_CONFIG/ShogiBoardQ/ShogiBoardQ.ini" ]; then
-    cp "$REAL_CONFIG/ShogiBoardQ/ShogiBoardQ.ini" "$HOME_DIR/config/ShogiBoardQ/ShogiBoardQ.ini"
+INI_DST="$HOME_DIR/config/ShogiBoardQ/ShogiBoardQ.ini"
+INI_SRC="$REAL_CONFIG/ShogiBoardQ/ShogiBoardQ.ini"
+if [ -L "$INI_DST" ]; then
+    log "設定ファイル $INI_DST がシンボリックリンクのため中止します"
+    exit 1
+fi
+if [ ! -e "$INI_DST" ] && [ -f "$INI_SRC" ]; then
+    install -m 600 "$INI_SRC" "$INI_DST"
+elif [ -f "$INI_DST" ]; then
+    chmod 600 "$INI_DST" 2>/dev/null || true
 fi
 # Breeze の色・フォントにするため、KDE の全体設定だけ写す
-cp "$REAL_CONFIG/kdeglobals" "$HOME_DIR/config/kdeglobals" 2>/dev/null || true
+KDE_DST="$HOME_DIR/config/kdeglobals"
+KDE_SRC="$REAL_CONFIG/kdeglobals"
+if [ ! -L "$KDE_DST" ] && [ -f "$KDE_SRC" ]; then
+    install -m 600 "$KDE_SRC" "$KDE_DST" 2>/dev/null || true
+fi
 
 # X の認証の鍵。無いと /tmp/.X11-unix のソケットに同じマシンの別の利用者もつなげ、画面を読み、入力を送れる。
 # 鍵はコマンドラインに載せない（ps で見える）。番号が決まる前は仮の番号で登録する（X サーバーは番号を見ない）

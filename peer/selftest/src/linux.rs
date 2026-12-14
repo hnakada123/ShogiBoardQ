@@ -47,6 +47,20 @@ pub fn run() -> Value {
     let signal = nix::sys::signal::kill(nix::unistd::getppid(), None);
     results.insert("signal_parent".into(), verdict(signal.is_ok()));
 
+    // M-1: AT_EMPTY_PATH 付き newfstatat および O_PATH 付き openat によるパス列挙も拒否されること
+    let stat_empty = nix::sys::stat::fstatat(None, "/etc/passwd", nix::fcntl::AtFlags::AT_EMPTY_PATH);
+    results.insert("stat_at_empty_path".into(), verdict(stat_empty.is_ok()));
+
+    let open_opath = nix::fcntl::open(
+        "/etc/passwd",
+        nix::fcntl::OFlag::O_PATH | nix::fcntl::OFlag::O_CLOEXEC,
+        nix::sys::stat::Mode::empty(),
+    );
+    if let Ok(fd) = open_opath {
+        let _ = nix::unistd::close(fd);
+    }
+    results.insert("open_o_path".into(), verdict(open_opath.is_ok()));
+
     // loopback の閉じたポート。接続を拒まれたなら、OS の側では止めていない（allowed）
     let target = SocketAddr::from(([127, 0, 0, 1], 9));
     let tcp = match TcpStream::connect_timeout(&target, Duration::from_millis(500)) {

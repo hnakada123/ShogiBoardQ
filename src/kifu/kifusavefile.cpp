@@ -3,6 +3,7 @@
 
 #include "kifusavefile.h"
 
+#include "privatefileio.h"
 #include "shiftjiscodec.h"
 
 #include <QCoreApplication>
@@ -77,7 +78,7 @@ QString shiftJisError(const QString& missing)
 }
 
 /// 変換を済ませた内容 bytes を書く（フォルダが無ければ作る。途中で失敗しても前の内容を壊さない）
-bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError)
+bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError, bool ownerOnly = false)
 {
     if (path.isEmpty() || path.contains(QChar(u'\0'))) {
         if (outError) *outError = tr("Could not open the file for writing: %1").arg(path);
@@ -98,6 +99,11 @@ bool writeBytes(const QString& path, const QByteArray& bytes, QString* outError)
     if (!fi.absolutePath().isEmpty() && !QDir().mkpath(fi.absolutePath())) {
         if (outError) *outError = tr("Failed to create directory: %1").arg(fi.absolutePath());
         return false;
+    }
+
+    if (ownerOnly) {
+        // 自動保存ファイル等の所有者専用権限（0600）を保持したまま原子的に書き込む（L-9b）
+        return PrivateFileIO::writeOwnerOnlyAtomicFile(path, bytes, outError);
     }
 
     QSaveFile file(path);
@@ -181,17 +187,17 @@ bool write(const QString& path, const LineGenerator& generate, QString* outError
 }
 
 bool writeLines(const QString& path, const QStringList& lines, KifuFormat format, KifuEncoding encoding,
-                QString* outError)
+                QString* outError, bool ownerOnly)
 {
     if (!checkPath(path, outError)) return false;
     const QString content = contentOf(lines);
-    if (encoding == KifuEncoding::Utf8) return writeBytes(path, utf8Bytes(format, content), outError);
+    if (encoding == KifuEncoding::Utf8) return writeBytes(path, utf8Bytes(format, content), outError, ownerOnly);
     const auto sjis = ShiftJisCodec::encode(content);
     if (!sjis) {
         if (outError) *outError = shiftJisError(charactersNotInShiftJis(content));
         return false;
     }
-    return writeBytes(path, *sjis, outError);
+    return writeBytes(path, *sjis, outError, ownerOnly);
 }
 
 QString makeDefaultSaveFileName(const QString& black, const QString& white, const QDateTime& now,

@@ -45,6 +45,8 @@ public:
      * ほかの利用者が書けないことを確かめる（変えない）。前回の残骸は、ソケットで待ち受けがないときだけ消す。
      */
     [[nodiscard]] bool listen(const QString& socketPath, QString* error = nullptr);
+    void setRestricted(bool restricted) { m_restricted = restricted; }
+    bool isRestricted() const { return m_restricted; }
     void close();
     bool isListening() const;
     QString socketPath() const { return m_socketPath; }
@@ -76,6 +78,7 @@ private:
     QSet<QLocalSocket*> m_pendingDeletion;
     QSet<QLocalSocket*> m_drainQueue;
     bool m_drainScheduled = false;
+    bool m_restricted = true;
     QString m_socketPath;
 };
 

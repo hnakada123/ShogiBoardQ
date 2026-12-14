@@ -445,7 +445,9 @@ void Tst_MatchCoordinator::humanVsEngine_engineStartFailure_breaksOffAfterStart(
 
     QTRY_VERIFY_WITH_TIMEOUT(h.messageCount() > 0, 1000);
     QCOMPARE(h.lastMessageTitle(), QStringLiteral("対局中断"));
-    QVERIFY2(h.lastMessageText().contains(opt.engine(Turn::White).path), qPrintable(h.lastMessageText()));
+    // M-5: エラー文にはファイル名のみを含め、設定ディレクトリのフルパスは露出しない
+    QVERIFY2(h.lastMessageText().contains(QStringLiteral("missing-engine")), qPrintable(h.lastMessageText()));
+    QVERIFY2(!h.lastMessageText().contains(m_config.path()), qPrintable(h.lastMessageText()));
     QVERIFY(h.mc->isGameOver());
     QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::BreakOff);
 }
@@ -468,7 +470,9 @@ void Tst_MatchCoordinator::engineVsEngine_engineStartFailure_breaksOffOnce()
     // 2つ目のエンジンのエラーは、中断した後なので知らせない
     QCOMPARE(h.messageCount(), 1);
     QCOMPARE(h.lastMessageTitle(), QStringLiteral("対局中断"));
-    QVERIFY2(h.lastMessageText().contains(opt.engine(Turn::Black).path), qPrintable(h.lastMessageText()));
+    // M-5: エラー文にはファイル名のみを含め、設定ディレクトリのフルパスは露出しない
+    QVERIFY2(h.lastMessageText().contains(QStringLiteral("missing-engine-1")), qPrintable(h.lastMessageText()));
+    QVERIFY2(!h.lastMessageText().contains(m_config.path()), qPrintable(h.lastMessageText()));
     QCOMPARE(h.mc->gameEnd()->cause, MatchCoordinator::Cause::BreakOff);
 }
 

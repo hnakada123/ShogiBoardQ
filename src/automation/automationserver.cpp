@@ -3,6 +3,7 @@
 
 #include "automationserver.h"
 #include "logcategories.h"
+#include "pathpolicy.h"
 #include "privatefileio.h"
 
 #include <QCoreApplication>
@@ -95,6 +96,10 @@ bool AutomationServer::listen(const QString& socketPath, QString* error)
         if (error) *error = QStringLiteral("Socket path must not contain NUL bytes");
         return false;
     }
+    if (PathPolicy::hasDotDotSegment(path)) {
+        if (error) *error = QStringLiteral("Socket path must not contain '..' segments");
+        return false;
+    }
 #ifndef Q_OS_WIN
     // 相対パスは Qt が一時ディレクトリの下として扱うので、絶対パスに限る
     if (!QDir::isAbsolutePath(path)) {
@@ -144,6 +149,7 @@ void AutomationServer::writeEndpointFile()
     info[QStringLiteral("socket")] = m_socketPath;
     info[QStringLiteral("pid")] = static_cast<double>(QCoreApplication::applicationPid());
     info[QStringLiteral("version")] = QCoreApplication::applicationVersion();
+    info[QStringLiteral("restricted")] = m_restricted;
     const QByteArray payload = QJsonDocument(info).toJson(QJsonDocument::Compact);
     const QString targetPath = AutomationEndpoint::endpointFilePath();
     QString error;

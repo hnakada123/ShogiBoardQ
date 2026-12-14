@@ -21,6 +21,7 @@
 #include "automationdispatcher.h"
 #include "automationmeta.h"
 #include "automationselectorregistry.h"
+#include "automationserver.h"
 #include "automationwidgetadapters.h"
 #include "automationwidgets.h"
 #include "branchtree_test_util.h"
@@ -34,7 +35,9 @@
 #include "kifunavigationcontroller.h"
 #include "kifunavigationstate.h"
 #include "networksettings.h"
+#include "outputpath.h"
 #include "pathpolicy.h"
+#include "startgamedialog.h"
 
 class TestAutomationSecurity : public QObject
 {
@@ -522,6 +525,8 @@ private slots:
         QVERIFY(PathPolicy::isWindowsReservedName(QStringLiteral("LPT0")));
         QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("\\\\evil-host\\share\\game.kif")));
         QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("//evil-host/share/game.kif")));
+        QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("/\\evil-host\\share\\game.kif")));
+        QVERIFY(PathPolicy::hasUnsafeSyntax(QStringLiteral("\\/evil-host/share/game.kif")));
 
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -572,6 +577,73 @@ private slots:
             QCOMPARE(res[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
                      AutomationErrorCode::NotAllowed);
         }
+
+        // L-5: PasswordEchoOnEdit の機密 QLineEdit も平文表示と同等に拒否する
+        {
+            QDialog dlg(&main);
+            auto* edit = new QLineEdit(QStringLiteral("temp-secret"), &dlg);
+            edit->setEchoMode(QLineEdit::PasswordEchoOnEdit);
+            AutomationMeta::setAccess(edit, AutomationMeta::Access::Sensitive);
+            dlg.show();
+            const QString target = AutomationWidgets::selector(&dlg);
+            const auto res = call(dispatcher, QStringLiteral("screenshot.capture"),
+                                  {{QStringLiteral("target"), target},
+                                   {QStringLiteral("output_dir"), m_config.path()}});
+            QCOMPARE(res[QStringLiteral("error")].toObject()[QStringLiteral("code")].toInt(),
+                     AutomationErrorCode::NotAllowed);
+        }
+    }
+
+    /// L-5: ディレクトリ参照ボタンは Forbidden として保護される
+    void directoryBrowseButtonsAreForbidden()
+    {
+        CsaGameDialog csaDialog;
+        auto* csaBrowse = csaDialog.findChild<QPushButton*>(QStringLiteral("pushButtonAutoSaveDir"));
+        QVERIFY(csaBrowse);
+        QCOMPARE(AutomationMeta::access(csaBrowse), AutomationMeta::Access::Forbidden);
+
+        StartGameDialog startDialog;
+        auto* startBrowse = startDialog.findChild<QPushButton*>(QStringLiteral("pushButtonSelectKifuDir"));
+        QVERIFY(startBrowse);
+        QCOMPARE(AutomationMeta::access(startBrowse), AutomationMeta::Access::Forbidden);
+    }
+
+    /// L-2: OutputPath::check と AutomationServer::listen は '..' セグメントと symlink 親ディレクトリを拒否する
+    void outputPathAndSocketRejectDotDotAndSymlinkParent()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(OutputPath::check(dir.path() + QStringLiteral("/../escape.kif"), true, QStringLiteral("--overwrite")).has_value());
+
+        AutomationServer server;
+        QString err;
+        QVERIFY(!server.listen(dir.path() + QStringLiteral("/../escape.sock"), &err));
+        QVERIFY(err.contains(QStringLiteral("..")));
+
+#ifdef Q_OS_UNIX
+        const QString realSub = dir.filePath(QStringLiteral("real"));
+        QVERIFY(QDir().mkpath(realSub));
+        const QString linkSub = dir.filePath(QStringLiteral("link"));
+        QVERIFY(QFile::link(realSub, linkSub));
+        const auto parentLinkErr = OutputPath::check(linkSub + QStringLiteral("/game.kif"), true, QStringLiteral("--overwrite"));
+        QVERIFY(parentLinkErr.has_value());
+        QCOMPARE(parentLinkErr->kind, ErrorKind::InvalidArgument);
+#endif
+    }
+
+    /// H-1: app.version は restricted フラグを返し、kifu.save の export_only は非制限でも保存先を変更しない
+    void appVersionReportsRestrictedMode()
+    {
+        AutomationContext context;
+        AutomationDispatcher restrictedDisp;
+        AutomationCommands::registerRestricted(restrictedDisp, context);
+        const QJsonObject rRes = call(restrictedDisp, QStringLiteral("app.version"), {});
+        QCOMPARE(rRes[QStringLiteral("result")].toObject()[QStringLiteral("restricted")].toBool(), true);
+
+        AutomationDispatcher fullDisp;
+        AutomationCommands::registerAll(fullDisp, context);
+        const QJsonObject fRes = call(fullDisp, QStringLiteral("app.version"), {});
+        QCOMPARE(fRes[QStringLiteral("result")].toObject()[QStringLiteral("restricted")].toBool(), false);
     }
 };
 

@@ -7,6 +7,7 @@ pipe) when started with ``--automation``. Messages are newline delimited.
 from __future__ import annotations
 
 import asyncio
+import ctypes
 import json
 import logging
 import os
@@ -110,25 +111,42 @@ class AppClient:
             writer = asyncio.StreamWriter(transport, protocol, reader, loop)
             return reader, writer
         if hasattr(os, "getuid"):
-            st = os.stat(socket_path)
+            st = os.lstat(socket_path)
             if not stat.S_ISSOCK(st.st_mode):
                 raise PermissionError(f"automation socket path is not a socket: {socket_path}")
             if st.st_uid != os.getuid():
                 raise PermissionError(f"automation socket {socket_path} is not owned by the current user")
         reader, writer = await asyncio.open_unix_connection(socket_path, limit=limit)
-        # Linux では接続後の peer UID も SO_PEERCRED で検証し TOCTOU を防ぐ（L12）
-        if hasattr(os, "getuid") and hasattr(socket, "SO_PEERCRED"):
+        # 接続後の peer UID も検証し TOCTOU を防ぐ（L12 / L-7）
+        if hasattr(os, "getuid"):
             sock = writer.get_extra_info("socket")
-            if sock is not None:
-                creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
-                _pid, peer_uid, _gid = struct.unpack("3i", creds)
-                if peer_uid != os.getuid():
-                    writer.close()
-                    try:
-                        await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
-                    except Exception:
-                        pass
-                    raise PermissionError("automation socket peer is not owned by the current user")
+            peer_uid: int | None = None
+            if sock is not None and hasattr(socket, "SO_PEERCRED"):
+                creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("iII"))
+                _pid, peer_uid, _gid = struct.unpack("iII", creds)
+            elif sock is not None and (
+                sys.platform == "darwin" or sys.platform.startswith(("freebsd", "openbsd", "netbsd"))
+            ):
+                try:
+                    libc = ctypes.CDLL(None)
+                    getpeereid = libc.getpeereid
+                    getpeereid.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32)]
+                    getpeereid.restype = ctypes.c_int
+                    euid = ctypes.c_uint32(0)
+                    egid = ctypes.c_uint32(0)
+                    if getpeereid(sock.fileno(), ctypes.byref(euid), ctypes.byref(egid)) == 0:
+                        peer_uid = int(euid.value)
+                    else:
+                        peer_uid = -1
+                except (OSError, AttributeError):
+                    peer_uid = -1
+            if peer_uid is not None and peer_uid != os.getuid():
+                writer.close()
+                try:
+                    await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
+                except Exception:
+                    pass
+                raise PermissionError("automation socket peer is not owned by the current user")
         return reader, writer
 
     async def connect(self) -> None:
@@ -167,7 +185,9 @@ class AppClient:
             if problem:
                 raise ToolError("app_unavailable", problem)
             cmd = [str(exe_path), "--automation", "--automation-socket", socket_path]
-            if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") != "1":
+            if os.environ.get("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI") == "1":
+                cmd.append("--automation-unrestricted")
+            else:
                 cmd.append("--automation-restricted")
             log.info("launching %s", " ".join(cmd))
             try:

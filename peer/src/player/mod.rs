@@ -377,9 +377,12 @@ impl PlayerRuntime {
         })
         .map_err(|e| IpcError::new(ErrorCode::Internal, e))?;
 
-        let opened = listen::open(&mut swarm, listen::candidates(spec.profile), listen::Source::Candidates);
-        if opened.listening == 0 {
-            return Err(IpcError::new(ErrorCode::Internal, "could not listen"));
+        // 「直接接続を使わない」ときはローカル待受ソケット自体を開かない（M-2）
+        if !p.relay_only {
+            let opened = listen::open(&mut swarm, listen::candidates(spec.profile), listen::Source::Candidates);
+            if opened.listening == 0 {
+                return Err(IpcError::new(ErrorCode::Internal, "could not listen"));
+            }
         }
 
         let (conn_tx, conn_rx) = mpsc::channel(CONN_EVENT_CHANNEL_CAPACITY);

@@ -118,7 +118,13 @@ def test_a_set_but_unusable_allowed_dirs_is_an_error(monkeypatch, value):
 def test_network_paths_are_refused_by_text_before_opening():
     # Path.resolve() would already connect to the server and send the user's credentials on Windows.
     roots = [Path("/allowed")]
-    for raw in (r"\\attacker\share\x.kif", "//attacker/share/x.kif", r"\\?\UNC\attacker\share\x.kif"):
+    for raw in (
+        r"\\attacker\share\x.kif",
+        "//attacker/share/x.kif",
+        r"/\attacker\share\x.kif",
+        r"\/attacker/share/x.kif",
+        r"\\?\UNC\attacker\share\x.kif",
+    ):
         assert paths._is_unc(raw, windows=True)
         assert not paths._unc_allowed(Path(raw), roots, windows=True)
     assert not paths._is_unc(r"C:\Users\me\x.kif", windows=True)
@@ -192,20 +198,28 @@ def test_output_symlink_cannot_escape_allowed_directory(monkeypatch, tmp_path, e
     assert target.read_bytes() == b"unchanged" if existing else not target.exists()
 
 
-def test_output_symlink_inside_allowed_directory_returns_resolved_path(monkeypatch, tmp_path):
+def test_output_symlink_inside_allowed_directory_is_rejected(monkeypatch, tmp_path):
+    # L-2: symlinks at the target or in intermediate directories beneath an allowed root are rejected for writes.
     monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", str(tmp_path))
     target = tmp_path / "actual.kif"
     link = tmp_path / "output.kif"
+    real_dir = tmp_path / "real_dir"
+    real_dir.mkdir()
+    link_dir = tmp_path / "link_dir"
     try:
         link.symlink_to(target)
+        link_dir.symlink_to(real_dir)
     except OSError:
         pytest.skip("Symlinks are unavailable")
-    assert paths.resolve_write_path(str(link), False) == target
-    target.write_bytes(b"unchanged")
-    with pytest.raises(ToolError) as error:
+    with pytest.raises(ToolError) as err:
         paths.resolve_write_path(str(link), False)
-    assert error.value.code == "file_exists"
-    assert paths.resolve_write_path(str(link), True) == target
+    assert err.value.code == "invalid_argument"
+    with pytest.raises(ToolError) as err2:
+        paths.resolve_write_path(str(link_dir / "out.kif"), False)
+    assert err2.value.code == "invalid_argument"
+    with pytest.raises(ToolError) as err3:
+        paths.resolve_output_dir(str(link_dir))
+    assert err3.value.code == "invalid_argument"
 
 
 @pytest.mark.parametrize("name", [".bashrc", ".netrc", ".config/gh/hosts.kif", ".local/lib/x.kif", "a/.git/x.kif"])

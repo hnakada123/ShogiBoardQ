@@ -14,6 +14,29 @@
 #include <QFont>
 #include <utility>
 
+namespace {
+constexpr qsizetype kMaxMoveDisplayChars = 200;
+constexpr qsizetype kMaxBookmarkDisplayChars = 200;
+constexpr qsizetype kMaxCommentDisplayChars = 512;
+
+QString clipDisplayText(const QString& text, qsizetype maxChars)
+{
+    if (text.size() <= maxChars) return text;
+    qsizetype end = maxChars;
+    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
+    return text.left(end) + QChar(u'…');
+}
+
+QString clipSimplifiedComment(const QString& raw)
+{
+    // 長大なコメント全体を毎回 simplified() せず、先頭のみ切り出してから整形する（M-8）
+    if (raw.size() <= kMaxCommentDisplayChars) return raw.simplified();
+    qsizetype end = kMaxCommentDisplayChars;
+    if (end > 0 && raw.at(end - 1).isHighSurrogate()) --end;
+    return QStringView(raw).left(end).toString().simplified() + QChar(u'…');
+}
+} // namespace
+
 KifuRecordListModel::KifuRecordListModel(const KifuBranchTree* tree, QObject* parent)
     : QAbstractTableModel(parent)
     , m_tree(tree)
@@ -58,10 +81,10 @@ QVariant KifuRecordListModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case Qt::DisplayRole:
         switch (col) {
-        case MoveColumn: return moveText(index.row(), node, false);
+        case MoveColumn: return clipDisplayText(moveText(index.row(), node, false), kMaxMoveDisplayChars);
         case TimeColumn: return node->parent() ? node->timeText() : tr("（１手 / 合計）");
-        case BookmarkColumn: return node->bookmark();
-        case CommentColumn: return node->comment().simplified();
+        case BookmarkColumn: return clipDisplayText(node->bookmark(), kMaxBookmarkDisplayChars);
+        case CommentColumn: return clipSimplifiedComment(node->comment());
         default: return QVariant();
         }
     case Qt::ToolTipRole:

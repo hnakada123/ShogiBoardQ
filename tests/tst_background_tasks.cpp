@@ -92,7 +92,9 @@ private slots:
         session.startAsync(QStringLiteral("/nonexistent/engine"), QString());
         QCOMPARE(errors.count(), 0);
         QTRY_COMPARE(errors.count(), 1);
-        QVERIFY(errors.first().at(0).toString().contains(QStringLiteral("/nonexistent/engine")));
+        const QString errMsg = errors.first().at(0).toString();
+        QVERIFY2(errMsg.contains(QStringLiteral("engine")), qPrintable(errMsg));
+        QVERIFY2(!errMsg.contains(QStringLiteral("/nonexistent/")), qPrintable(errMsg));
 
         session.startAsync(QString(), QString());
         QCOMPARE(errors.count(), 1);

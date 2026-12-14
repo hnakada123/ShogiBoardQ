@@ -4,6 +4,7 @@
 #include "usiprotocolmachine.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <algorithm>
 #include <utility>
 
@@ -901,7 +902,7 @@ UsiEffects UsiProtocolMachine::onPhaseTimerFired(const QString& currentEnginePat
     std::visit(Overloaded{
         [&](UsiStateStartingProcess&) {
             failTo(UsiErrorKind::StartTimeout,
-                   QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(currentEnginePath),
+                   QCoreApplication::translate("Usi", "Failed to start engine: %1").arg(QFileInfo(currentEnginePath).fileName()),
                    effects);
         },
         [&](const UsiStateHandshaking& hs) {

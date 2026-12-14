@@ -362,8 +362,13 @@ class CliTools:
                        "multipv": int(effective_args["multipv"])}
             job = await self.jobs.start("kifu_analysis", cli_args, summary, until="started")
         started = job.data.get("started", {})
-        job.summary.update({key: started[key] for key in ("from_ply", "to_ply", "total_positions", "has_branches",
-                                                          "warnings") if key in started})
+        for key in ("from_ply", "to_ply", "total_positions", "has_branches"):
+            if key in started:
+                job.summary[key] = started[key]
+        if started.get("warnings"):
+            capped_warnings = [str(w) for w in started["warnings"][:200]]
+            capped, _ = fmt.cap_free_text({"warnings": capped_warnings}, 4000)
+            job.summary["warnings"] = capped["warnings"]
         return (f"Started kifu analysis {job.id}: positions {started.get('from_ply')} through {started.get('to_ply')}. "
                 "Poll kifu_analysis_status."), job.status_base()
 

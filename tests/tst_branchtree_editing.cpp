@@ -22,9 +22,11 @@
 #include "branchtreelayout.h"
 #include "branchtreeitemroles.h"
 #include "branchtreeview.h"
+#include "itemtextcutter.h"
 #include "kifudocument.h"
 #include "kifubranchnode.h"
 #include "kifubranchtree.h"
+#include "kifurecordlistmodel.h"
 #include "branchtree_test_util.h"
 #include "kifudisplaypresenter.h"
 #include "kifunavigationcontroller.h"
@@ -632,6 +634,32 @@ private slots:
         view.setZoomPercent(1);
         QCOMPARE(view.zoomPercent(), AnalysisSettings::branchTreeZoomPercent.minimum());
         view.setZoomPercent(100);
+    }
+
+    /// M-8: 長大な手ラベル・コメント・制御文字入り長文でも BranchTreeView / KifuRecordListModel / ItemTextCutter が有界になる
+    void viewAndModelsBoundOversizedText()
+    {
+        KifuBranchTree tree;
+        tree.setRootSfen(SfenUtils::hirateSfen());
+        const QString hugeLabel(50000, QLatin1Char('A'));
+        const QString hugeComment = QString(50000, QLatin1Char('B')) + QStringLiteral("\n\u202eEND");
+        KifuBranchNode* n = TestTree::addMove(tree, tree.root(), ShogiMove(), hugeLabel, SfenUtils::hirateSfen());
+        TestTree::setComment(n, hugeComment);
+
+        BranchTreeView view;
+        view.setTree(&tree);
+        QVERIFY(view.sceneRect().width() < 20000.0);
+
+        KifuRecordListModel model(&tree);
+        model.setPath({tree.root(), n});
+        const QString shownMove = model.index(1, KifuRecordListModel::MoveColumn).data().toString();
+        const QString shownComment = model.index(1, KifuRecordListModel::CommentColumn).data().toString();
+        QVERIFY(shownMove.size() <= 201);
+        QVERIFY(shownComment.size() <= 513);
+
+        ItemTextCutter cutter;
+        const QString cutBidi = cutter.textForWidth(hugeComment, QFont(), 120);
+        QVERIFY(cutBidi.size() <= 2049);
     }
 };
 

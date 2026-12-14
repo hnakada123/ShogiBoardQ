@@ -120,9 +120,10 @@ QJsonObject handleKifuSave(const AutomationContext& context, const QJsonObject& 
     const QFileInfo info(path);
     KifuFileController* controller = requireFileController(context);
     QString error;
-    // 制限モードでの書き出しは利用者の上書き保存先や未保存状態を変更しない（L13）。
-    // 非制限モードでは通常の「名前を付けて保存」と同様に保存済み状態へ更新する。
-    const bool saved = restricted ? controller->exportKifuToPath(path, &error)
+    // 制限モードまたは export_only=true の書き出しは利用者の上書き保存先や未保存状態を変更しない（L13 / H-1）。
+    // 非制限モードかつ export_only=false では通常の「名前を付けて保存」と同様に保存済み状態へ更新する。
+    const bool exportOnly = restricted || params.value(QStringLiteral("export_only")).toBool();
+    const bool saved = exportOnly ? controller->exportKifuToPath(path, &error)
                                   : controller->saveKifuToPath(path, &error);
     if (!saved) {
         const QString message = error.isEmpty() ? QStringLiteral("Saving failed: %1").arg(path)

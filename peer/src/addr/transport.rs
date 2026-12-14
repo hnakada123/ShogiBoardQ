@@ -29,6 +29,10 @@ impl Transport for FilteredTransport {
     type Dial = <Boxed<(PeerId, StreamMuxerBox)> as Transport>::Dial;
 
     fn listen_on(&mut self, id: ListenerId, addr: Multiaddr) -> Result<(), TransportError<Self::Error>> {
+        // relay_only では中継待受（/p2p-circuit）以外の直接待受を禁止する（M-2）
+        if self.policy.relay_only() && !super::is_circuit(&addr) {
+            return Err(TransportError::MultiaddrNotSupported(addr));
+        }
         self.inner.listen_on(id, addr)
     }
 

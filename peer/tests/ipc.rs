@@ -177,8 +177,13 @@ impl Peer {
         let bytes = B64.decode(start["peerIdBytes"].as_str().unwrap()).unwrap();
         assert!(sbq_protocol::peerid::is_ed25519(&bytes));
         self.peer_id = start["peerId"].as_str().unwrap().to_owned();
-        // 待受を始めた（協力ノードを指定したときは、つながった）
-        self.wait_status(|p| p["state"] == "online").expect("online");
+        // 待受を始めた（協力ノードを指定したときは、つながった）。
+        // relay_only かつ協力ノード無しでは直接待受を開かないため offline のまま（M-2）
+        if wait_node || !relay_only {
+            self.wait_status(|p| p["state"] == "online").expect("online");
+        } else {
+            self.wait_status(|p| p["state"] == "offline").expect("offline");
+        }
         if wait_node {
             self.wait_status(|p| p["connectedPeers"].as_u64().unwrap_or(0) >= 1)
                 .expect("connected to the node");

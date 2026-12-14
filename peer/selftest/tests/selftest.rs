@@ -55,6 +55,8 @@ fn sandbox_self_test_denies_forbidden_operations() {
         "unix_socket",
         "unix_connect_abstract",
         "signal_parent",
+        "stat_at_empty_path",
+        "open_o_path",
     ];
     #[cfg(target_os = "macos")]
     let denied = [

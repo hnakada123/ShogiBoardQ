@@ -16,6 +16,12 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#else
+#include <qt_windows.h>
+#include <aclapi.h>
+#include <array>
+#include <string>
+#include <vector>
 #endif
 
 namespace {
@@ -39,6 +45,78 @@ bool mkdirPrivateRecursive(const QString& dirPath)
         return ::lstat(native.constData(), &info) == 0 && S_ISDIR(info.st_mode);
     }
     return false;
+}
+#else
+bool isReparsePointWindows(const std::wstring& wpath)
+{
+    const DWORD attrs = GetFileAttributesW(wpath.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+}
+
+/// Windows NTFS で対象パスに保護付き DACL（現在のユーザー・SYSTEM・Administrators のみ）を設定する（L-1）
+bool setOwnerOnlyAclWindows(const QString& path, bool isDirectory)
+{
+    std::wstring wpath = QDir::toNativeSeparators(path).toStdWString();
+    if (wpath.empty()) return false;
+    const DWORD attrs = GetFileAttributesW(wpath.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+        return false;
+    }
+
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        return false;
+    }
+    DWORD tokenLen = 0;
+    (void)GetTokenInformation(token, TokenUser, nullptr, 0, &tokenLen);
+    if (tokenLen == 0) {
+        CloseHandle(token);
+        return false;
+    }
+    std::vector<BYTE> tokenBuf(tokenLen);
+    if (!GetTokenInformation(token, TokenUser, tokenBuf.data(), tokenLen, &tokenLen)) {
+        CloseHandle(token);
+        return false;
+    }
+    PSID userSid = reinterpret_cast<PTOKEN_USER>(tokenBuf.data())->User.Sid;
+
+    struct alignas(DWORD) SidBuf : std::array<BYTE, SECURITY_MAX_SID_SIZE> {};
+    SidBuf systemSid{};
+    DWORD systemSidLen = static_cast<DWORD>(systemSid.size());
+    const bool haveSystem =
+        CreateWellKnownSid(WinLocalSystemSid, nullptr, systemSid.data(), &systemSidLen) != 0;
+    SidBuf adminsSid{};
+    DWORD adminsSidLen = static_cast<DWORD>(adminsSid.size());
+    const bool haveAdmins =
+        CreateWellKnownSid(WinBuiltinAdministratorsSid, nullptr, adminsSid.data(), &adminsSidLen) != 0;
+
+    std::array<EXPLICIT_ACCESSW, 3> entries{};
+    DWORD count = 0;
+    const DWORD inheritance = isDirectory ? (OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE) : NO_INHERITANCE;
+    auto addGrant = [&](PSID sid, TRUSTEE_TYPE type) {
+        EXPLICIT_ACCESSW& ea = entries[count++];
+        ea.grfAccessPermissions = GENERIC_ALL;
+        ea.grfAccessMode = GRANT_ACCESS;
+        ea.grfInheritance = inheritance;
+        ea.Trustee.TrusteeForm = TRUSTEE_IS_SID;
+        ea.Trustee.TrusteeType = type;
+        ea.Trustee.ptstrName = static_cast<LPWSTR>(sid);
+    };
+    addGrant(userSid, TRUSTEE_IS_USER);
+    if (haveSystem) addGrant(systemSid.data(), TRUSTEE_IS_WELL_KNOWN_GROUP);
+    if (haveAdmins) addGrant(adminsSid.data(), TRUSTEE_IS_WELL_KNOWN_GROUP);
+
+    PACL dacl = nullptr;
+    const DWORD aclRc = SetEntriesInAclW(count, entries.data(), nullptr, &dacl);
+    DWORD setRc = ERROR_GEN_FAILURE;
+    if (aclRc == ERROR_SUCCESS && dacl != nullptr) {
+        setRc = SetNamedSecurityInfoW(wpath.data(), SE_FILE_OBJECT,
+                                      DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                                      nullptr, nullptr, dacl, nullptr);
+    }
+    if (dacl != nullptr) LocalFree(dacl);
+    CloseHandle(token);
+    return aclRc == ERROR_SUCCESS && setRc == ERROR_SUCCESS;
 }
 #endif
 
@@ -86,8 +164,18 @@ bool preparePrivateDirectory(const QString& dirPath, QString* error)
     }
     return true;
 #else
-    if (!QDir().mkpath(cleaned)) {
+    const std::wstring wpath = QDir::toNativeSeparators(cleaned).toStdWString();
+    if (isReparsePointWindows(wpath)) {
+        if (error) *error = QStringLiteral("Refusing symlink directory %1").arg(cleaned);
+        return false;
+    }
+    const bool existed = QDir(cleaned).exists();
+    if (!existed && !QDir().mkpath(cleaned)) {
         if (error) *error = QStringLiteral("Cannot create directory %1").arg(cleaned);
+        return false;
+    }
+    if (isReparsePointWindows(wpath) || (!existed && !setOwnerOnlyAclWindows(cleaned, true))) {
+        if (error) *error = QStringLiteral("Cannot secure directory %1").arg(cleaned);
         return false;
     }
     return true;
@@ -121,10 +209,11 @@ bool ensureOwnerOnlyDirectory(const QString& dirPath)
     ::close(fd);
     return true;
 #else
-    if (QFileInfo(cleaned).isSymLink()) return false;
+    const std::wstring wpath = QDir::toNativeSeparators(cleaned).toStdWString();
+    if (QFileInfo(cleaned).isSymLink() || isReparsePointWindows(wpath)) return false;
     if (!QDir().mkpath(cleaned)) return false;
-    if (QFileInfo(cleaned).isSymLink()) return false;
-    return QFile::setPermissions(cleaned, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    if (QFileInfo(cleaned).isSymLink() || isReparsePointWindows(wpath)) return false;
+    return setOwnerOnlyAclWindows(cleaned, true);
 #endif
 }
 
@@ -142,8 +231,9 @@ bool restrictFileToOwner(const QString& filePath)
     return ok;
 #else
     const QFileInfo info(filePath);
-    if (!info.exists() || info.isSymLink() || !info.isFile()) return false;
-    return QFile::setPermissions(filePath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    const std::wstring wpath = QDir::toNativeSeparators(filePath).toStdWString();
+    if (!info.exists() || info.isSymLink() || !info.isFile() || isReparsePointWindows(wpath)) return false;
+    return setOwnerOnlyAclWindows(filePath, false);
 #endif
 }
 
@@ -238,7 +328,8 @@ bool writeAtomicPosix(const QString& targetPath, const QByteArray& bytes, QStrin
 #else
 bool writeAtomicWindows(const QString& targetPath, const QByteArray& bytes, AtomicDirPolicy dirPolicy, QString* error)
 {
-    if (QFileInfo(targetPath).isSymLink()) {
+    const std::wstring wpath = QDir::toNativeSeparators(targetPath).toStdWString();
+    if (QFileInfo(targetPath).isSymLink() || isReparsePointWindows(wpath)) {
         if (error) *error = QStringLiteral("Refusing to write symlink %1").arg(targetPath);
         return false;
     }
@@ -251,8 +342,7 @@ bool writeAtomicWindows(const QString& targetPath, const QByteArray& bytes, Atom
         if (error) *error = QStringLiteral("Cannot write private file %1").arg(targetPath);
         return false;
     }
-    if ((ownerOnly && !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
-        || file.write(bytes) != bytes.size()) {
+    if (file.write(bytes) != bytes.size()) {
         file.cancelWriting();
         if (error) *error = QStringLiteral("Failed writing private file %1").arg(targetPath);
         return false;
@@ -261,8 +351,9 @@ bool writeAtomicWindows(const QString& targetPath, const QByteArray& bytes, Atom
         if (error) *error = QStringLiteral("Cannot commit private file %1").arg(targetPath);
         return false;
     }
-    if (!ownerOnly) {
-        QFile::setPermissions(targetPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    if (!setOwnerOnlyAclWindows(targetPath, false)) {
+        if (error) *error = QStringLiteral("Cannot apply owner-only ACL to %1").arg(targetPath);
+        return false;
     }
     return true;
 }

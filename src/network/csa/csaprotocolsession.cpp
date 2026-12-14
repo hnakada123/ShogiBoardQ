@@ -206,11 +206,26 @@ CsaProtocolSession::Effects CsaProtocolSession::requestLogin(
         return out;
     }
 
-    const QString cmd = QStringLiteral("LOGIN %1 %2").arg(username, password);
-    if (Csa::containsInvalidLineChars(cmd)) {
+    auto hasSpace = [](const QString& s) {
+        for (const QChar ch : s) {
+            if (ch.isSpace()) return true;
+        }
+        return false;
+    };
+    if (username.isEmpty() || password.isEmpty() || hasSpace(username) || hasSpace(password)
+        || Csa::containsInvalidLineChars(username) || Csa::containsInvalidLineChars(password)) {
         return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
     }
-    return {SendLine{cmd, redactSensitiveCommand(cmd), WriteKind::General}};
+    QString cmd = QStringLiteral("LOGIN %1 %2").arg(username, password);
+    if (Csa::containsInvalidLineChars(cmd)) {
+        auto* bytes = reinterpret_cast<volatile char*>(cmd.data());
+        const auto byteCount = static_cast<size_t>(cmd.size()) * sizeof(QChar);
+        for (size_t i = 0; i < byteCount; ++i) bytes[i] = 0;
+        cmd.clear();
+        return {ProtocolError{ErrorKind::InvalidLineChars, {}, 0}};
+    }
+    const QString redacted = redactSensitiveCommand(cmd);
+    return {SendLine{std::move(cmd), redacted, WriteKind::General}};
 }
 
 CsaProtocolSession::Effects CsaProtocolSession::requestLogout()
@@ -499,11 +514,22 @@ void CsaProtocolSession::processLoginLine(const QString& line, Effects& out)
     if (!line.startsWith(QLatin1String("LOGIN:"))) {
         return;
     }
-    if (line.contains(QLatin1String(" OK"))) {
-        appendEffects(out, transitionTo(WaitingPhase{State::LoggedIn, std::nullopt, {}}));
-        out.push_back(LoginSucceeded{});
-    } else if (line.contains(QLatin1String("incorrect"))) {
+    // CSA 1.2.1: 失敗は "LOGIN:incorrect"、成功は "LOGIN:<username> OK"（部分一致による誤判定を防ぐ。L-8）
+    if (line == QLatin1String("LOGIN:incorrect")) {
         out.push_back(LoginFailed{});
+    } else if (line.endsWith(QLatin1String(" OK")) && line.size() > 9) {
+        const QStringView userPart = QStringView(line).mid(6, line.size() - 9);
+        bool validUser = !userPart.isEmpty() && userPart != u"incorrect";
+        for (const QChar ch : userPart) {
+            if (ch.isSpace()) {
+                validUser = false;
+                break;
+            }
+        }
+        if (validUser) {
+            appendEffects(out, transitionTo(WaitingPhase{State::LoggedIn, std::nullopt, {}}));
+            out.push_back(LoginSucceeded{});
+        }
     }
 }
 
@@ -605,6 +631,35 @@ void CsaProtocolSession::processInGameLine(const QString& line, Effects& out)
     }
 
     if (line.startsWith(QLatin1Char('%'))) {
+        // CSA 仕様の既知の特殊指し手行のみ受理し、未知の '%' 行で保留中の着手を破棄させない（L-3）
+        QStringView token = line;
+        const qsizetype comma = line.indexOf(QLatin1Char(','));
+        bool validFormat = true;
+        if (comma >= 0) {
+            token = QStringView(line).left(comma);
+            const QStringView suffix = QStringView(line).mid(comma + 1);
+            if (suffix.size() < 2 || suffix.at(0) != QLatin1Char('T')) {
+                validFormat = false;
+            } else {
+                for (qsizetype i = 1; i < suffix.size(); ++i) {
+                    if (!suffix.at(i).isDigit()) {
+                        validFormat = false;
+                        break;
+                    }
+                }
+            }
+        }
+        const bool knownToken = validFormat
+            && (token == u"%TORYO" || token == u"%CHUDAN" || token == u"%SENNICHITE"
+                || token == u"%TIME_UP" || token == u"%ILLEGAL_MOVE"
+                || token == u"%+ILLEGAL_ACTION" || token == u"%-ILLEGAL_ACTION"
+                || token == u"%JISHOGI" || token == u"%KACHI" || token == u"%HIKIWAKE"
+                || token == u"%MATTA" || token == u"%TUMI" || token == u"%FUZUMI"
+                || token == u"%ERROR");
+        if (!knownToken) {
+            qCWarning(lcNetwork) << "Ignoring unknown CSA special line:" << line;
+            return;
+        }
         const int consumedTime = CsaGameSummary::consumedUnits(line);
         const bool moverIsBlack = inGame->isMyTurn ? inGame->summary.isBlackSide() : !inGame->summary.isBlackSide();
         inGame->endMoveConsumedTimeMs = inGame->summary.unitsToMs(moverIsBlack, consumedTime);

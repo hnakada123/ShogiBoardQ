@@ -50,7 +50,7 @@ std::optional<EngineEntry> CliArgs::resolveEngine(const QJsonObject& params, QSt
     auto entry = EngineCatalog::findByName(name, error);
     if (!entry) return std::nullopt;
     if (!QFileInfo::exists(entry->path)) {
-        if (error) *error = QStringLiteral("Engine executable not found: %1").arg(entry->path);
+        if (error) *error = QStringLiteral("Engine executable not found: %1").arg(entry->name);
         return std::nullopt;
     }
     return entry;

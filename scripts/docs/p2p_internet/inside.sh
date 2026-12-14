@@ -145,7 +145,7 @@ player() {
         SHOGIBOARDQ_CONFIG_HOME="$cfg" SHOGIBOARDQ_CACHE_HOME="$WORK/cache-$name" SHOGIBOARDQ_DATA_HOME="$WORK/data-$name" \
         SHOGIBOARDQ_P2P_DOCS_LAB=1 \
         XDG_STATE_HOME="$WORK/state-$name" XDG_RUNTIME_DIR="$WORK/run" LANG="$loc" LC_ALL="$loc" "${locpath[@]}" \
-        "$BUILD/ShogiBoardQ" --automation --automation-socket "$WORK/run/$name.sock" > "$WORK/app-$name.log" 2>&1 &
+        "$BUILD/ShogiBoardQ" --automation --automation-unrestricted --automation-socket "$WORK/run/$name.sock" > "$WORK/app-$name.log" 2>&1 &
     for _ in $(seq 1 60); do [ -S "$WORK/run/$name.sock" ] && break; sleep 0.5; done
     [ -S "$WORK/run/$name.sock" ] || { cat "$WORK/app-$name.log" >&2; exit 1; }
     echo "$WORK/run/$name.sock"

@@ -11,6 +11,7 @@
 #include <QClipboard>
 #include <QFont>
 #include <QFontMetrics>
+#include <QMimeData>
 #include <QShortcut>
 #include <QTextDocument>
 #include <utility>
@@ -19,6 +20,8 @@ namespace {
 constexpr QSize kMinimumSize{500, 400};
 constexpr int kMinimumFontSize = 7;
 constexpr int kMaximumFontSize = 20;
+// 巨大クリップボード貼り付けによる UI フリーズ・メモリ枯渇を防ぐ上限（L-10a）
+constexpr qsizetype kMaxPasteChars = 4 * 1024 * 1024;
 } // namespace
 
 KifuPasteDialog::KifuPasteDialog(QWidget* parent)
@@ -181,8 +184,13 @@ void KifuPasteDialog::onPasteClicked()
 {
     QClipboard* clipboard = QApplication::clipboard();
     if (clipboard) {
-        const QString clipText = clipboard->text();
+        QString clipText = clipboard->text();
         if (!clipText.isEmpty()) {
+            if (clipText.size() > kMaxPasteChars) {
+                qsizetype end = kMaxPasteChars;
+                if (end > 0 && clipText.at(end - 1).isHighSurrogate()) --end;
+                clipText.truncate(end);
+            }
             m_textEdit->setPlainText(clipText);
             m_textEdit->setFocus();
         }
@@ -206,7 +214,10 @@ void KifuPasteDialog::updateInputActions()
 
 void KifuPasteDialog::updateClipboardAction()
 {
-    m_btnPaste->setEnabled(!QApplication::clipboard()->text().trimmed().isEmpty());
+    // dataChanged のたびにクリップボード全文を読み出さず MIME 種別のみを確認する（L-10a）
+    const QClipboard* clipboard = QApplication::clipboard();
+    const QMimeData* mime = clipboard ? clipboard->mimeData() : nullptr;
+    m_btnPaste->setEnabled(mime && mime->hasText());
 }
 
 void KifuPasteDialog::fitToFont()

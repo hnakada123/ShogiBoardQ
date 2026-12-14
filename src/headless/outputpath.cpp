@@ -11,6 +11,8 @@ std::optional<Failure> OutputPath::check(const QString& path, bool overwrite, co
 {
     if (path.isEmpty() || PathPolicy::hasUnsafeSyntax(path))
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path contains invalid characters or syntax")};
+    if (PathPolicy::hasDotDotSegment(path))
+        return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path must not contain '..' segments")};
     if (path.endsWith(QLatin1Char('/')) || path.endsWith(QLatin1Char('\\')))
         return Failure{ErrorKind::InvalidArgument, QStringLiteral("Output path must name a file, not a directory: %1").arg(path)};
     const QFileInfo info(path);
@@ -25,8 +27,20 @@ std::optional<Failure> OutputPath::check(const QString& path, bool overwrite, co
         return Failure{ErrorKind::FileExists, QStringLiteral("Output file already exists: %1").arg(path),
                        QStringLiteral("Pass %1 to replace it").arg(overwriteHint)};
     }
-    if (!info.dir().exists()) {
-        return Failure{ErrorKind::NotFound, QStringLiteral("Output directory does not exist: %1").arg(info.dir().path())};
+    const QString parentPath = info.path();
+    const QFileInfo parentInfo(parentPath);
+    if (!parentInfo.exists() || !parentInfo.isDir()) {
+        return Failure{ErrorKind::NotFound, QStringLiteral("Output directory does not exist: %1").arg(parentPath)};
+    }
+#ifdef Q_OS_MACOS
+    // macOS では /tmp・/var 自体が OS 管理のシンボリックリンク（/private/...）
+    const bool isOsRootLink = (parentPath == QLatin1String("/tmp") || parentPath == QLatin1String("/var"));
+#else
+    const bool isOsRootLink = false;
+#endif
+    if (!isOsRootLink && parentInfo.isSymLink()) {
+        return Failure{ErrorKind::InvalidArgument,
+                       QStringLiteral("Output directory must not be a symbolic link: %1").arg(parentPath)};
     }
     return std::nullopt;
 }

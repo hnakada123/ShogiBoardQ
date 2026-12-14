@@ -70,9 +70,11 @@ IMAGE_WRITE = "image_write_suffixes"
 
 
 def _is_unc(raw: str, windows: bool | None = None) -> bool:
-    """Whether a path is a Windows network path (``\\\\server\\share``, ``\\\\?\\UNC\\...``)."""
+    """Whether a path is a Windows network path (``\\\\server\\share``, ``//server/share``, ``/\\server\\share``, ``\\\\?\\UNC\\...``)."""
     if not (os.name == "nt" if windows is None else windows):
         return False
+    if len(raw) >= 2 and raw[0] in ("\\", "/") and raw[1] in ("\\", "/"):
+        return True
     return ntpath.splitdrive(raw)[0].startswith(("\\\\", "//"))
 
 
@@ -181,10 +183,40 @@ def resolve_read_path(raw: str, what: str = "path", suffixes: str = KIFU_READ) -
     return path
 
 
+def _is_within_any_root(candidate: Path, roots: list[Path]) -> bool:
+    for root in roots:
+        try:
+            candidate.relative_to(root)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def _reject_symlinks_under_roots(raw_path: Path, roots: list[Path], what: str) -> None:
+    """Refuse symlinks at the target itself or any directory component inside an allowed root (L-2).
+
+    System prefix symlinks above an allowed root (such as /var -> /private/var on macOS) are ignored.
+    """
+    if raw_path.is_symlink():
+        raise ToolError("invalid_argument", f"{what} must not be a symbolic link: {raw_path}")
+    for ancestor in raw_path.parents:
+        if ancestor == ancestor.parent:
+            break
+        if ancestor.is_symlink():
+            try:
+                parent_resolved = ancestor.parent.resolve()
+            except OSError:
+                continue
+            if _is_within_any_root(parent_resolved, roots):
+                raise ToolError("invalid_argument", f"{what} must not traverse a symbolic link directory: {raw_path}")
+
+
 def resolve_write_path(raw: str, overwrite: bool, what: str = "output_path", suffixes: str = KIFU_WRITE) -> Path:
     # The error kinds match OutputPath::check (src/headless/outputpath.cpp), which the CLI and kifu.save use.
     path = _require_absolute(raw, what)
     resolved = _check_allowed(path)
+    _reject_symlinks_under_roots(path, allowed_dirs(), what)
     _check_suffix(resolved, raw, what, suffixes)
     if resolved.exists():
         if not resolved.is_file():
@@ -219,7 +251,9 @@ def remember_image_written(path: Path) -> None:
 
 def resolve_output_dir(raw: str | None) -> Path:
     if raw:
-        path = _check_allowed(_require_absolute(raw, "output_dir"))
+        raw_path = _require_absolute(raw, "output_dir")
+        path = _check_allowed(raw_path)
+        _reject_symlinks_under_roots(raw_path, allowed_dirs(), "output_dir")
         if not path.is_dir():
             raise ToolError("invalid_argument", f"output_dir is not a directory: {raw}")
         return path

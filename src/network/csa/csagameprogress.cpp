@@ -4,7 +4,9 @@
 #include "csagameprogress.h"
 
 #include "csamoveconverter.h"
+#include "enginemovevalidator.h"
 #include "moverecord.h"
+#include "positionvalidator.h"
 #include "sfencsapositionconverter.h"
 
 #include <limits>
@@ -69,14 +71,29 @@ void CsaGameProgress::recordMoveTime(bool blackMove, int consumedMs)
 
 std::optional<RecordLine> CsaGameProgress::startLine(QString* problem) const
 {
+    auto setProblem = [problem](const QString& text) {
+        if (problem) *problem = text;
+    };
     QString parseError;
     const std::optional<QString> startSfen = SfenCsaPositionConverter::fromCsaPositionLines(summary.positionLines, &parseError);
-    std::optional<Position> position = startSfen ? Position::fromSfen(*startSfen) : std::nullopt;
+    std::optional<Position> position = startSfen ? Position::fromSfen(*startSfen, &parseError) : std::nullopt;
     if (!position) {
-        *problem = parseError;
+        setProblem(parseError);
+        return std::nullopt;
+    }
+    // 初期局面の盤面・持ち駒・玉・王手妥当性を検証する（M-4）
+    const PositionValidator::Report report = PositionValidator::check(*position);
+    if (!report.isValid() || !report.blackKing || !report.whiteKing) {
+        setProblem(QStringLiteral("invalid starting position"));
         return std::nullopt;
     }
     position->setMoveNumber(1);
+
+    EngineMoveValidator::Context validatorCtx = EngineMoveValidator::load(*position);
+    if (!validatorCtx.synced) {
+        setProblem(QStringLiteral("invalid starting position"));
+        return std::nullopt;
+    }
 
     RecordLine line;
     line.startSfen = position->toSfen();
@@ -86,22 +103,28 @@ std::optional<RecordLine> CsaGameProgress::startLine(QString* problem) const
     qint64 whiteConsumedMs = 0;
     for (int i = 0; i < summary.moves.size(); ++i) {
         const QString& text = summary.moves.at(i);
-        const std::optional<UsiMove> move = CsaMoveConverter::toUsi(text, *position);
+        const bool expectedBlack = (position->sideToMove() == Turn::Black);
+        const bool signMatches = expectedBlack ? text.startsWith(QLatin1Char('+')) : text.startsWith(QLatin1Char('-'));
+        const std::optional<UsiMove> move = signMatches ? CsaMoveConverter::toUsi(text, *position) : std::nullopt;
         std::optional<RecordEntry> played;
-        if (move && move->isValid()) {
+        if (move && move->isValid() && EngineMoveValidator::applyIfLegal(validatorCtx, *move)) {
             played = MoveRecord::play(*position, *move, previousTo, {}, {}, Position::DropRule::RequireHand);
         }
         if (!played) {
-            *problem = text;
+            setProblem(text);
             return std::nullopt;
         }
         // 再開局面の指し手は Game_Summary の消費時間（,T）を付けて記録する（秒の単位。RecordTime::wholeSeconds）
         const qint64 consumedMs = summary.positionMoveConsumedMs(i);
-        qint64& total = text.startsWith(QLatin1Char('+')) ? blackConsumedMs : whiteConsumedMs;
+        qint64& total = expectedBlack ? blackConsumedMs : whiteConsumedMs;
         total += consumedMs;
         played->time = RecordTime::wholeSeconds(total - consumedMs, total);
         line.entries.append(*played);
         previousTo = move->to;
+    }
+    if (position->sideToMove() != summary.toMove) {
+        setProblem(QStringLiteral("To_Move does not match replayed position"));
+        return std::nullopt;
     }
     return line;
 }

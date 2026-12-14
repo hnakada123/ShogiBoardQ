@@ -418,7 +418,8 @@ int P2pConnectionPanel::addAddresses(const QStringList& addresses)
     int added = 0;
     for (const QString& address : addresses) {
         const QString trimmed = address.trimmed();
-        if (trimmed.isEmpty() || m_nodes->count() >= kMaxNodes || !looksLikeNodeAddress(trimmed)) continue;
+        if (m_nodes->count() >= kMaxNodes) break;
+        if (trimmed.isEmpty() || !looksLikeNodeAddress(trimmed)) continue;
         bool listed = false;
         for (int row = 0; row < m_nodes->count() && !listed; ++row) listed = m_nodes->item(row)->text() == trimmed;
         if (listed) continue;
@@ -450,7 +451,11 @@ void P2pConnectionPanel::onAddNode()
 
 void P2pConnectionPanel::onPasteNodes()
 {
-    const QStringList lines = QApplication::clipboard()->text().split(QLatin1Char('\n'));
+    // 巨大クリップボードを丸ごと split() して大量割り当てするのを防ぐ（L-10a）
+    constexpr qsizetype kMaxPasteNodesChars = 64 * 1024;
+    const QString raw = QApplication::clipboard()->text();
+    const QString bounded = raw.size() > kMaxPasteNodesChars ? raw.left(kMaxPasteNodesChars) : raw;
+    const QStringList lines = bounded.split(QLatin1Char('\n'));
     if (addAddresses(lines) > 0) return;
     DialogUtils::warning(this, tr("協力ノード"),
                          tr("クリップボードに、追加できる協力ノードのアドレス（/ip4/…/tcp/…/p2p/… の形）がありません。"));

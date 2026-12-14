@@ -23,8 +23,13 @@ enum InboundAction {
     AcceptDirectly,
 }
 
-fn decide_established_action(relayed: bool, is_inbound: bool, has_relayed_stream: bool) -> InboundAction {
-    if !relayed && has_relayed_stream {
+fn decide_established_action(
+    relayed: bool,
+    is_inbound: bool,
+    has_relayed_stream: bool,
+    relay_only: bool,
+) -> InboundAction {
+    if !relayed && (has_relayed_stream || (is_inbound && relay_only)) {
         return InboundAction::CloseRedundantDirect;
     }
     if !relayed && is_inbound {
@@ -57,11 +62,12 @@ impl PlayerRuntime {
                     ConnectedPoint::Listener { send_back_addr, .. } => Some(send_back_addr),
                     ConnectedPoint::Dialer { .. } => None,
                 };
-                // 中継上の対局ストリームが既にある場合の直接接続は、admit_inbound で枠を消費する前に閉じる
+                // 中継上の対局ストリームが既にある場合や relay_only の直接着信は、admit_inbound で枠を消費する前に閉じる
                 match decide_established_action(
                     relayed,
                     inbound_addr.is_some(),
                     self.conns.has_relayed_stream_to(&peer_id),
+                    self.core.policy().relay_only(),
                 ) {
                     InboundAction::CloseRedundantDirect => {
                         self.swarm.close_connection(connection_id);
@@ -215,27 +221,40 @@ impl PlayerRuntime {
 mod tests {
     use super::*;
 
-    /// 中継上の対局ストリームが既にある場合、着信の直接接続は admit_inbound を消費せず即閉じる
+    /// 中継上の対局ストリームが既にある場合や relay_only 時は、着信の直接接続を admit_inbound 前に即閉じる
     #[test]
     fn redundant_direct_connection_is_closed_before_inbound_admission() {
         assert_eq!(
-            decide_established_action(false, true, true),
+            decide_established_action(false, true, true, false),
             InboundAction::CloseRedundantDirect
         );
         assert_eq!(
-            decide_established_action(false, false, true),
+            decide_established_action(false, false, true, false),
             InboundAction::CloseRedundantDirect
         );
         assert_eq!(
-            decide_established_action(false, true, false),
+            decide_established_action(false, true, false, false),
             InboundAction::CheckAdmitAndAccept
         );
         assert_eq!(
-            decide_established_action(true, true, true),
+            decide_established_action(true, true, true, false),
             InboundAction::AcceptDirectly
         );
         assert_eq!(
-            decide_established_action(false, false, false),
+            decide_established_action(false, false, false, false),
+            InboundAction::AcceptDirectly
+        );
+        // M-2: relay_only 時の直接着信は閉じ、中継着信やリレーへの直接発信は許可
+        assert_eq!(
+            decide_established_action(false, true, false, true),
+            InboundAction::CloseRedundantDirect
+        );
+        assert_eq!(
+            decide_established_action(true, true, false, true),
+            InboundAction::AcceptDirectly
+        );
+        assert_eq!(
+            decide_established_action(false, false, false, true),
             InboundAction::AcceptDirectly
         );
     }

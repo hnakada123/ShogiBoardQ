@@ -55,6 +55,7 @@ PHASE2_TOOLS: list[types.Tool] = [
         "lost lists what the format could not hold (variations, times, comments, bookmarks, terminals). "
         "Like the application's Save, this fails with invalid_state during a game, analysis or position editing.",
         op=("method", "kifu.save"),
+        drop=("export_only",),
         override={"path": {"description": "Destination file. " + ABS_PATH_DESC}},
         destructive=True,
     ),

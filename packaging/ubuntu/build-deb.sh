@@ -56,14 +56,29 @@ libsodium_built_using=$(dpkg-query -f '${source:Package} (= ${source:Version})' 
 # 消すと、CMake（pkg-config の IMPORTED_TARGET）は同じフォルダの libsodium.a を見つける
 rm "$(pkg-config --variable=libdir libsodium)/libsodium.so"
 
+if [[ ! "$pkgver" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+  echo "不正なバージョン形式です: $pkgver" >&2
+  exit 1
+fi
 git clone --depth 1 --branch "$pkgver" --recurse-submodules --shallow-submodules \
   https://github.com/hnakada123/ShogiBoardQ.git "$srcdir"
 if [ -n "${EXPECTED_COMMIT:-}" ]; then
+  if [[ ! "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "EXPECTED_COMMIT は40桁の小文字 SHA-1 を指定してください: $EXPECTED_COMMIT" >&2
+    exit 1
+  fi
   actual_commit=$(git -C "$srcdir" rev-parse HEAD)
   if [ "$actual_commit" != "$EXPECTED_COMMIT" ]; then
     echo "チェックアウトしたコミットが期待値と一致しません: got=$actual_commit expected=$EXPECTED_COMMIT" >&2
     exit 1
   fi
+elif [ "${REQUIRE_COMMIT:-0}" = "1" ]; then
+  echo "REQUIRE_COMMIT=1 のときは EXPECTED_COMMIT の指定が必要です" >&2
+  exit 1
+fi
+if git -C "$srcdir" submodule status | grep -q '^[+-U]'; then
+  echo "サブモジュールのコミット不一致が検出されました" >&2
+  exit 1
 fi
 
 cmake -B "$builddir" -S "$srcdir" -G Ninja \

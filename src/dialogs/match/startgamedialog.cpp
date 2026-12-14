@@ -2,6 +2,7 @@
 /// @brief 対局開始ダイアログクラスの実装
 
 #include "startgamedialog.h"
+#include "automationmeta.h"
 #include "builtinengines.h"
 #include "dialogutils.h"
 #include "dialogfontscale.h"
@@ -61,6 +62,8 @@ StartGameDialog::StartGameDialog(QWidget *parent)
     , ui(std::make_unique<Ui::StartGameDialog>())
 {
     ui->setupUi(this);
+    // OS ネイティブのフォルダ選択ダイアログを開く参照ボタンは自動化APIから操作不可とする（L-5）
+    AutomationMeta::setAccess(ui->pushButtonSelectKifuDir, AutomationMeta::Access::Forbidden);
 
     buildPlayerSections();
     populateStartingPositions();

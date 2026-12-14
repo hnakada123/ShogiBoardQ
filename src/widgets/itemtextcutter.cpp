@@ -12,6 +12,16 @@ namespace {
 constexpr int kMinimumLength = 32;
 // 覚えておく文字列の数の上限（思考表・棋譜欄の行数より十分多い）
 constexpr int kMaxCachedTexts = 1024;
+// QTextLayout / Qt 描画へ渡す 1 セルの上限文字数（制御文字を含む超長文による DoS を防ぐ。M-8）
+constexpr qsizetype kMaxLayoutChars = 2048;
+
+QString clipForLayout(const QString& text)
+{
+    if (text.size() <= kMaxLayoutChars) return text;
+    qsizetype end = kMaxLayoutChars;
+    if (end > 0 && text.at(end - 1).isHighSurrogate()) --end;
+    return text.left(end);
+}
 
 // Qt の項目の描画と同じく、折り返さずに1行に並べる
 QTextLine layoutSingleLine(QTextLayout& layout, int width)
@@ -70,17 +80,22 @@ bool ItemTextCutter::hasLayoutControl(const QString& text)
 
 QString ItemTextCutter::textForWidth(const QString& text, const QFont& font, int width) const
 {
-    if (text.size() < kMinimumLength || width <= 0 || hasLayoutControl(text)) return text;
+    const bool overLimit = text.size() > kMaxLayoutChars;
+    const QString working = overLimit ? clipForLayout(text) : text;
+    if (working.size() < kMinimumLength || width <= 0 || hasLayoutControl(working)) {
+        return overLimit ? (working + QChar(u'…')) : working;
+    }
 
     // 書体は文字列の形（QFont::key）にせず、そのまま比べる（描くたびに呼ばれるので）
-    const auto it = m_cuts.constFind(text);
+    const auto it = m_cuts.constFind(working);
     int length = 0;
     if (it != m_cuts.cend() && it->font == font && it->width == width) {
         length = it->length;
     } else {
         if (m_cuts.size() >= kMaxCachedTexts) m_cuts.clear();
-        length = cutPosition(text, font, width);
-        m_cuts.insert(text, Cut{font, width, length});
+        length = cutPosition(working, font, width);
+        m_cuts.insert(working, Cut{font, width, length});
     }
-    return length < 0 ? text : text.left(length);
+    if (length >= 0) return working.left(length);
+    return overLimit ? (working + QChar(u'…')) : working;
 }

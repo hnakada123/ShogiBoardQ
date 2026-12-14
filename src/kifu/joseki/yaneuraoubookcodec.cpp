@@ -140,6 +140,38 @@ struct ParsedDbMoveLine {
     int fieldCount = 0;
 };
 
+constexpr qsizetype kMaxBookMoveTokenBytes = 16;
+
+/// .db の nextMove トークンとして安全な長さ・印字可能 ASCII か検証する（L-4。マージ互換のため短い ASCII 語を許可）
+bool isSafeBookNextMoveToken(QByteArrayView token)
+{
+    if (token.isEmpty() || token.size() > kMaxBookMoveTokenBytes) return false;
+    for (const char ch : token) {
+        const auto u = static_cast<unsigned char>(ch);
+        if (u < 0x21 || u > 0x7E) return false;
+    }
+    return true;
+}
+
+/// .db の move トークンとして受理可能な USI 指し手・小文字駒打ち・既知特殊トークンか検証する（L-4）
+bool isValidBookMoveToken(QByteArrayView token)
+{
+    if (!isSafeBookNextMoveToken(token)) return false;
+    if (UsiMove::parseBytes(token).has_value()) return true;
+    // 小文字の駒打ち表記（例: p*5e）
+    if (token.size() == 4 && token.at(1) == '*'
+        && (token.at(0) == 'p' || token.at(0) == 'l' || token.at(0) == 'n'
+            || token.at(0) == 's' || token.at(0) == 'g' || token.at(0) == 'b' || token.at(0) == 'r')
+        && token.at(2) >= '1' && token.at(2) <= '9'
+        && token.at(3) >= 'a' && token.at(3) <= 'i') {
+        return true;
+    }
+    return token == "none" || token == "(none)" || token == "resign" || token == "win"
+        || token == "pass" || token == "0000"
+        || token == "rep_draw" || token == "rep_win" || token == "rep_lose"
+        || token == "rep_sup" || token == "rep_inf";
+}
+
 ParsedDbMoveLine parseDbMoveLine(QByteArrayView line)
 {
     ParsedDbMoveLine parsed;
@@ -541,7 +573,10 @@ private:
             }
 
             const ParsedDbMoveLine parsed = parseDbMoveLine(trimmed);
-            if (parsed.fieldCount < 5) continue;
+            if (parsed.fieldCount < 5 || !isValidBookMoveToken(parsed.move)) {
+                attachComment = false;
+                continue;
+            }
 
             const QString moveStr = QString::fromUtf8(parsed.move);
             attachComment = !seenMoves.contains(moveStr);
@@ -550,7 +585,7 @@ private:
 
             JosekiMove move;
             move.move = moveStr;
-            if (!parsed.nextMove.isEmpty() && parsed.nextMove != "none") {
+            if (!parsed.nextMove.isEmpty() && parsed.nextMove != "none" && isSafeBookNextMoveToken(parsed.nextMove)) {
                 move.nextMove = QString::fromUtf8(parsed.nextMove);
             }
             move.value = parsed.value;
@@ -723,13 +758,16 @@ struct YaneuraouBookCodec::Loader {
         const ParsedDbMoveLine parsed = parseDbMoveLine(line);
         if (parsed.fieldCount < 5) {
             ++invalidLineCount;
+            attachComment = false;
             qCWarning(lcKifu) << "Invalid line format at line" << lineNumber
                               << ": expected 5+ fields, got" << parsed.fieldCount;
             return;
         }
-        if (!UsiMove::parseBytes(parsed.move).has_value()) {
+        if (!isValidBookMoveToken(parsed.move)) {
             ++invalidLineCount;
-            qCWarning(lcKifu) << "Invalid move format at line" << lineNumber << ":" << QString::fromUtf8(parsed.move);
+            attachComment = false;
+            qCWarning(lcKifu) << "Invalid move format at line" << lineNumber;
+            return;
         }
         hasMoveLine = true;
         const quint32 code = builder.encodeMoveBytes(parsed.move);
@@ -743,7 +781,11 @@ struct YaneuraouBookCodec::Loader {
 
         JosekiBook::StoredMove move;
         move.move = code;
-        move.next = builder.encodeMoveBytes(parsed.nextMove);
+        const QByteArrayView safeNext = (!parsed.nextMove.isEmpty() && parsed.nextMove != "none"
+                                         && isSafeBookNextMoveToken(parsed.nextMove))
+            ? parsed.nextMove
+            : QByteArrayView("none");
+        move.next = builder.encodeMoveBytes(safeNext);
         move.value = parsed.value;
         move.depth = parsed.depth;
         move.frequency = parsed.frequency;

@@ -703,6 +703,12 @@ private slots:
         QStringList saved = QDir(dir.path()).entryList(QDir::Files);
         QCOMPARE(saved.size(), 1);
         QVERIFY2(saved.first().endsWith(QStringLiteral("_Session.kifu")), qPrintable(saved.first()));
+#ifdef Q_OS_UNIX
+        // L-9b: 自動保存ファイルは所有者専用権限（0600）を保持する
+        const QFile::Permissions perms = QFileInfo(dir.filePath(saved.first())).permissions();
+        QVERIFY(!(perms & (QFile::ReadGroup | QFile::WriteGroup | QFile::ExeGroup
+                           | QFile::ReadOther | QFile::WriteOther | QFile::ExeOther)));
+#endif
 
         files.document.editHeader({{GameInfoKeys::kBlackPlayer, QStringLiteral("Alice")},
                                    {GameInfoKeys::kWhitePlayer, QStringLiteral("Bob")}});

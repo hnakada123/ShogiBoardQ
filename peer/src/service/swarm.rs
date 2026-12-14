@@ -71,13 +71,20 @@ impl PrefixWindowRateLimiter {
         true
     }
 
-    fn bump_tier(map: &mut HashMap<PrefixKey, (Instant, u32)>, key: PrefixKey, now: Instant, window: Duration) {
-        if map.len() >= MAX_RATE_ENTRIES && !map.contains_key(&key) {
-            map.retain(|_, (start, _)| now.saturating_duration_since(*start) < window);
-            if map.len() >= MAX_RATE_ENTRIES {
-                return;
-            }
+    fn ensure_capacity(
+        map: &mut HashMap<PrefixKey, (Instant, u32)>,
+        key: PrefixKey,
+        now: Instant,
+        window: Duration,
+    ) -> bool {
+        if map.contains_key(&key) || map.len() < MAX_RATE_ENTRIES {
+            return true;
         }
+        map.retain(|_, (start, _)| now.saturating_duration_since(*start) < window);
+        map.len() < MAX_RATE_ENTRIES
+    }
+
+    fn bump_tier(map: &mut HashMap<PrefixKey, (Instant, u32)>, key: PrefixKey, now: Instant, window: Duration) {
         let entry = map.entry(key).or_insert((now, 0));
         if now.saturating_duration_since(entry.0) >= window {
             *entry = (now, 1);
@@ -89,6 +96,12 @@ impl PrefixWindowRateLimiter {
     fn admit(&mut self, key: &SourceKey, now: Instant) -> bool {
         if !Self::check_tier(&mut self.strict, key.strict, now, self.window, self.strict_limit)
             || !Self::check_tier(&mut self.wide, key.wide, now, self.window, self.wide_limit)
+        {
+            return false;
+        }
+        // エントリ上限到達かつ期限切れ回収後も空きがない場合は fail-closed（M-3）
+        if !Self::ensure_capacity(&mut self.strict, key.strict, now, self.window)
+            || !Self::ensure_capacity(&mut self.wide, key.wide, now, self.window)
         {
             return false;
         }
@@ -443,5 +456,26 @@ mod tests {
         assert!(limiter.admit(&b1, now));
         assert!(!limiter.admit(&b1, now));
         assert!(limiter.admit(&other, now));
+    }
+
+    #[test]
+    fn prefix_window_rate_limiter_fails_closed_when_full() {
+        let mut limiter = PrefixWindowRateLimiter::new(RATE_WINDOW, 4, 16);
+        let now = Instant::now();
+        for i in 0..MAX_RATE_ENTRIES {
+            let b1 = u8::try_from((i >> 8) & 0xff).unwrap_or(0);
+            let b2 = u8::try_from(i & 0xff).unwrap_or(0);
+            let ip = IpAddr::V4(std::net::Ipv4Addr::new(10, b1, b2, 1));
+            let key = SourceKey::of_ip(ip, Profile::Internet);
+            assert!(limiter.admit(&key, now));
+        }
+        // 未登録の新規送信元はテーブル満杯の間 fail-closed で拒否される（M-3）
+        let overflow = SourceKey::of_ip(IpAddr::V4(std::net::Ipv4Addr::new(198, 51, 100, 7)), Profile::Internet);
+        assert!(!limiter.admit(&overflow, now));
+        // 窓経過後は期限切れ回収により再び受け入れられる
+        let later = now
+            .checked_add(RATE_WINDOW.saturating_add(Duration::from_secs(1)))
+            .unwrap_or(now);
+        assert!(limiter.admit(&overflow, later));
     }
 }

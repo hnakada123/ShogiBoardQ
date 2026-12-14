@@ -110,9 +110,10 @@ private slots:
                                  QStringLiteral("exec"),                QStringLiteral("fork"),
                                  QStringLiteral("connect_unix_socket"), QStringLiteral("signal_parent")};
 #else
-        const QStringList denied{QStringLiteral("read_file"),   QStringLiteral("write_file"),
-                                 QStringLiteral("exec"),        QStringLiteral("fork"),
-                                 QStringLiteral("unix_socket"), QStringLiteral("signal_parent")};
+        const QStringList denied{QStringLiteral("read_file"),          QStringLiteral("write_file"),
+                                 QStringLiteral("exec"),               QStringLiteral("fork"),
+                                 QStringLiteral("unix_socket"),        QStringLiteral("signal_parent"),
+                                 QStringLiteral("stat_at_empty_path"), QStringLiteral("open_o_path")};
 #endif
         for (const QString& name : denied) {
             QVERIFY2(results.value(name).toString() == QStringLiteral("denied"), qPrintable(name));

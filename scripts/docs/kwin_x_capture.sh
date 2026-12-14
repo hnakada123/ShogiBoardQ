@@ -54,7 +54,7 @@ SESSION=$WORK/ksession-$NAME.sh
 {
   echo '#!/bin/bash'
   echo 'cd "$HOME"'
-  printf 'QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE %q --automation --automation-socket %q > %q 2>&1 &\n' "$APP" "$SBQ_SOCK" "$WORK/kapp-$NAME.log"
+  printf 'QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE %q --automation --automation-unrestricted --automation-socket %q > %q 2>&1 &\n' "$APP" "$SBQ_SOCK" "$WORK/kapp-$NAME.log"
   echo 'for _ in $(seq 1 60); do [ -S "$SBQ_SOCK" ] && break; sleep 0.5; done; sleep 3'
   printf 'cd %q\n' "$REPO"
   printf '%q ' "$@"; echo

@@ -363,3 +363,132 @@ async def test_job_manager_caps_positions():
         mgr._apply(job, {"event": "position", "ply": i})
     assert len(job.data["positions"]) == MAX_POSITIONS
     assert job.data.get("positions_dropped") == 25
+
+
+async def test_automation_flag_defaults_to_restricted_and_mcp_defends_in_depth(monkeypatch, app_path, tmp_path):
+    # H-1: --automation without --automation-unrestricted starts in restricted mode;
+    # restricted MCP get_app_state / save_kifu also redact kifu_file/dialogs and pass export_only=True.
+    import os
+    import subprocess
+    import sys
+    from shogiboardq_mcp import handlers_app
+
+    sock = f"sbq-test-restricted-{os.getpid()}" if sys.platform.startswith("win") else str(tmp_path / "default-restricted.sock")
+    proc_env = {
+        **os.environ,
+        "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "config"),
+        "SHOGIBOARDQ_DATA_HOME": str(tmp_path / "data"),
+        "QT_QPA_PLATFORM": "offscreen",
+    }
+    proc = subprocess.Popen(
+        [str(app_path), "--automation", "--automation-socket", sock],
+        env=proc_env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        monkeypatch.setenv("SHOGIBOARDQ_AUTOMATION_SOCKET", sock)
+        client = AppClient()
+        try:
+            deadline = time.monotonic() + 15.0
+            ver = None
+            while time.monotonic() < deadline:
+                assert proc.poll() is None, f"app exited early with {proc.returncode}"
+                try:
+                    ver = await client.call("app.version")
+                    break
+                except ToolError:
+                    await asyncio.sleep(0.1)
+            assert ver is not None and ver.get("restricted") is True
+            with pytest.raises(AppError) as err:
+                await client.call("widget.text", {})
+            assert err.value.rpc_code == -32601
+            await client.call("app.quit")
+        finally:
+            await client.close()
+    finally:
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+    # Defense-in-depth in MCP handlers when connected to an unrestricted server without env opt-in.
+    monkeypatch.delenv("SHOGIBOARDQ_ALLOW_UNRESTRICTED_UI", raising=False)
+    monkeypatch.setenv("SHOGIBOARDQ_ALLOWED_DIRS", str(tmp_path))
+    recorded_calls: list[tuple[str, dict | None]] = []
+
+    class _FakeClient:
+        async def call(self, method: str, params=None, timeout=30.0):
+            recorded_calls.append((method, params))
+            if method == "app.state":
+                return {
+                    "ui_state": "idle",
+                    "play_mode": "not_started",
+                    "current_ply": 0,
+                    "total_plies": 0,
+                    "kifu_file": "/home/secret/private/game.kif",
+                    "dirty": True,
+                    "dialogs": [{"title": "SecretDialog", "object_name": "secretDlg"}],
+                }
+            return {"path": params["path"], "format": "kifu", "lost": []}
+
+    tools = handlers_app.AppTools(_FakeClient())  # type: ignore[arg-type]
+    text, state = await tools.get_app_state({})
+    assert "/home/secret" not in text
+    assert state["kifu_file"] == "game.kif"
+    assert state["dialogs"] == []
+    assert "SecretDialog" not in text
+
+    monkeypatch.setattr(mcp_paths, "allowed_suffixes", lambda _k: ["kifu"])
+    await tools.save_kifu({"path": str(tmp_path / "copy.kifu"), "overwrite": False})
+    assert recorded_calls[-1][0] == "kifu.save"
+    assert recorded_calls[-1][1]["export_only"] is True
+
+
+async def test_analyze_kifu_caps_warnings_and_missing_engine_hides_path(monkeypatch, cli_path, tmp_path):
+    # M-5 & L-10b: missing registered engine omits filesystem path; analyze_kifu caps started warnings.
+    import os
+    import subprocess
+    from shogiboardq_mcp import handlers_cli
+
+    cfg_dir = tmp_path / "cfg" / "ShogiBoardQ"
+    cfg_dir.mkdir(parents=True)
+    secret_engine = tmp_path / "super-secret-dir" / "missing-engine-bin"
+    (cfg_dir / "ShogiBoardQ.ini").write_text(
+        f"[Engines]\nsize=1\n1\\name=GhostEngine\n1\\path={secret_engine.as_posix()}\n1\\author=test\n",
+        encoding="utf-8",
+    )
+    env = {**os.environ, "SHOGIBOARDQ_CONFIG_HOME": str(tmp_path / "cfg"), "XDG_CONFIG_HOME": str(tmp_path / "cfg")}
+    proc = subprocess.run(
+        [str(cli_path), "analyze", "--engine", "GhostEngine", "--sfen", "startpos"],
+        capture_output=True, text=True, env=env, check=False,
+    )
+    assert proc.returncode != 0
+    combined = proc.stdout + proc.stderr
+    assert "super-secret-dir" not in combined
+    assert "GhostEngine" in combined
+
+    # L-10b: analyze_kifu caps warnings to 200 items / 4000 chars.
+    class _FakeJobs:
+        async def start(self, kind, cli_args, summary, until):
+            return Job(
+                id="job-w",
+                kind=kind,
+                args=cli_args,
+                summary=dict(summary),
+                state="running",
+                data={"started": {"from_ply": 0, "to_ply": 1, "total_positions": 1,
+                                  "warnings": [f"warn-{i}-" + ("x" * 100) for i in range(300)]}},
+            )
+
+    cli_tools = handlers_cli.CliTools(jobs=_FakeJobs())  # type: ignore[arg-type]
+    monkeypatch.setattr(cli_tools, "command", lambda *_a, **_kw: [])
+    _, status = await cli_tools.analyze_kifu({
+        "text": "1 ７六歩(77)\n",
+        "engine": "TestUsi",
+        "seconds_per_position": 1,
+        "multipv": 1,
+    })
+    assert len(status["warnings"]) <= 200
+    assert sum(len(w) for w in status["warnings"]) <= 6000  # 4000 chars + truncation markers

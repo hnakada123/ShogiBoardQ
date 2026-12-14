@@ -1245,7 +1245,7 @@ private slots:
         {
             Harness h;
             h.positionLines = {"P1 *  *  *  * -OU *  *  *  * ",
-                               "P2 *  *  *  * +HI *  *  *  * ",
+                               "P2 *  *  *  *  * +HI *  *  * ",
                                "P3 *  *  *  *  *  *  *  *  * ",
                                "P4 *  *  *  *  *  *  *  *  * ",
                                "P5 *  *  *  *  *  *  *  *  * ",
@@ -1256,10 +1256,60 @@ private slots:
                                "+"};
             QVERIFY(h.start("-"));
             QSignalSpy errors(&h.coordinator, &CsaGameCoordinator::errorOccurred);
-            h.server.send("+5251HI,T1");
+            h.server.send("+4251HI,T1");
             QTRY_VERIFY(!errors.isEmpty());
             QCOMPARE(h.moveCount(), 0);
         }
+    }
+
+    /// M-4: Game_Summary の不正な初期局面（二玉・相手王手放置）や非合法な再開手順・To_Move 不一致を拒否する
+    void invalidSummaryPositionAndIllegalResumeMovesAreRejected()
+    {
+        auto rejectSummary = [](const QList<QByteArray>& posLines, const QByteArray& toMove = "+") {
+            Harness h;
+            h.positionLines = posLines;
+            // To_Move を明示的に変えるケースは直接 CsaGameProgress::startLine で検証
+            Q_UNUSED(toMove);
+            QVERIFY(!h.start("+"));
+            QVERIFY(h.server.lines.contains(QStringLiteral("REJECT g1")));
+            QVERIFY(!h.server.lines.contains(QStringLiteral("AGREE g1")));
+        };
+
+        // 1. 相手玉が初期状態で王手にかかっている局面
+        rejectSummary({"P1 *  *  *  * -OU *  *  *  * ",
+                       "P2 *  *  *  * +HI *  *  *  * ",
+                       "P3 *  *  *  *  *  *  *  *  * ",
+                       "P4 *  *  *  *  *  *  *  *  * ",
+                       "P5 *  *  *  *  *  *  *  *  * ",
+                       "P6 *  *  *  *  *  *  *  *  * ",
+                       "P7 *  *  *  *  *  *  *  *  * ",
+                       "P8 *  *  *  *  *  *  *  *  * ",
+                       "P9 *  *  *  * +OU *  *  *  * ",
+                       "+"});
+
+        // 2. 玉が2枚ある不正局面
+        rejectSummary({"P1 *  *  *  * -OU *  *  *  * ",
+                       "P2 *  *  *  *  *  *  *  *  * ",
+                       "P3 *  *  *  *  *  *  *  *  * ",
+                       "P4 *  *  *  *  *  *  *  *  * ",
+                       "P5 *  *  *  *  *  *  *  *  * ",
+                       "P6 *  *  *  *  *  *  *  *  * ",
+                       "P7 *  *  *  *  *  *  *  *  * ",
+                       "P8 *  *  *  * +OU *  *  *  * ",
+                       "P9 *  *  *  * +OU *  *  *  * ",
+                       "+"});
+
+        // 3. 再開手順に非合法手（歩の2マス進め）が含まれる場合
+        rejectSummary({"PI", "+", "+7775FU,T1"});
+
+        // 4. 再開後の手番と To_Move が不一致の場合
+        CsaGameSummary mismatch;
+        mismatch.positionLines = {QStringLiteral("PI"), QStringLiteral("+")};
+        mismatch.moves = {QStringLiteral("+7776FU,T1")};
+        mismatch.toMove = Turn::Black; // 1手指した後は後手番(-)のはず
+        QString problem;
+        QVERIFY(!CsaGameProgress::forSummary(mismatch).startLine(&problem).has_value());
+        QVERIFY(!problem.isEmpty());
     }
 };
 

@@ -1863,6 +1863,47 @@ private slots:
         QVERIFY(summary.maxMoves < std::numeric_limits<int>::max());
         QVERIFY(summary.blackName.size() <= 512);
     }
+
+    /// L-3 / L-8: 未知の '%' 行は保留中着手を破棄せず、LOGIN 応答と認証入力検査を厳格化する
+    void unknownPercentLineAndStrictLoginValidation()
+    {
+        // 1. 未知の '%' 行では awaitingMoveConfirmation を解除しない
+        CsaProtocolSession s = makeInGameSession();
+        QVERIFY(s.requestMove(QStringLiteral("+7776FU")).queued);
+        QVERIFY(s.awaitingMoveConfirmation());
+        (void)s.onLineReceived(QStringLiteral("%BOGUS_EVENT,T99"));
+        QVERIFY(s.awaitingMoveConfirmation());
+        (void)s.onLineReceived(QStringLiteral("%TORYO,bad"));
+        QVERIFY(s.awaitingMoveConfirmation());
+        // 正規の指し手確認が引き続き通る
+        const auto okFx = s.onLineReceived(QStringLiteral("+7776FU,T1"));
+        QCOMPARE(countEffects<CsaProtocolSession::MoveConfirmed>(okFx), 1);
+
+        // 2. LOGIN 応答: "LOGIN:incorrect" や部分一致 "LOGIN:incorrect OK" で誤ログインしない
+        CsaProtocolSession loginS;
+        (void)loginS.requestConnect(QStringLiteral("127.0.0.1"), 4081, false, true);
+        (void)loginS.onTransportConnected();
+        // 空白を含むユーザー名・パスワードは requestLogin が拒否する
+        const auto badCred = loginS.requestLogin(QStringLiteral("user name"), QStringLiteral("pass"), false);
+        QCOMPARE(countEffects<CsaProtocolSession::SendLine>(badCred), 0);
+        QVERIFY(findEffect<CsaProtocolSession::ProtocolError>(badCred) != nullptr);
+        const auto fakeOk = loginS.onLineReceived(QStringLiteral("LOGIN: OK"));
+        QCOMPARE(countEffects<CsaProtocolSession::LoginSucceeded>(fakeOk), 0);
+        const auto spoofOk = loginS.onLineReceived(QStringLiteral("LOGIN:incorrect OK"));
+        QCOMPARE(countEffects<CsaProtocolSession::LoginSucceeded>(spoofOk), 0);
+        const auto failFx = loginS.onLineReceived(QStringLiteral("LOGIN:incorrect"));
+        QCOMPARE(countEffects<CsaProtocolSession::LoginFailed>(failFx), 1);
+
+        // 3. CsaLogin::check は gameName の空白や末尾改行を拒否する
+        CsaLogin::Credentials creds{QStringLiteral("127.0.0.1"), QStringLiteral("alice"),
+                                    QStringLiteral("secret"), QStringLiteral("game 1-600-0")};
+        QCOMPARE(CsaLogin::check(creds), CsaLogin::Issue::Whitespace);
+        creds.gameName = QStringLiteral("game-600-0\n");
+        QCOMPARE(CsaLogin::check(creds), CsaLogin::Issue::Whitespace);
+        creds.gameName.clear();
+        creds.id = QStringLiteral("alice\n");
+        QCOMPARE(CsaLogin::check(creds), CsaLogin::Issue::Whitespace);
+    }
 };
 
 QTEST_MAIN(Tst_CsaProtocol)

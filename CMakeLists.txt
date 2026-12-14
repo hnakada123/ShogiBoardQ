@@ -1616,6 +1616,9 @@ target_include_directories(sbq_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/game
 )
 target_link_libraries(sbq_core PUBLIC Qt6::Core Qt6::Concurrent ${SBQ_ICONV_LIBS})
+if(WIN32)
+    target_link_libraries(sbq_core PUBLIC advapi32)
+endif()
 target_compile_definitions(sbq_core PUBLIC ${SBQ_COMPILE_DEFINITIONS})
 
 # 2. 通常解析（検討・棋譜解析・詰み探索 — Shidare / 詰将棋ドメイン非依存）
