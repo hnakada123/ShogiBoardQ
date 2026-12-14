@@ -102,7 +102,7 @@
                     <tbody>
                         <tr><td><strong>convert_kifu</strong></td><td>把棋譜檔案或文字轉換為 KIF、KI2、CSA、JKF、USI、USEN 或 SFEN 清單</td></tr>
                         <tr><td><strong>validate_sfen</strong></td><td>SFEN 是否合法、行棋方、持駒、是否將軍、合法著法數</td></tr>
-                        <tr><td><strong>list_engines</strong></td><td>在 ShogiBoardQ 中註冊的 USI 引擎</td></tr>
+                        <tr><td><strong>list_engines</strong></td><td>在 ShogiBoardQ 中註冊的 USI 引擎（包括內建的 Shidare）</td></tr>
                         <tr><td><strong>analyze_position</strong> / analysis_status / analysis_result</td><td>用已註冊的引擎分析局面（支援 MultiPV，工作方式）</td></tr>
                         <tr><td><strong>analyze_kifu</strong> / kifu_analysis_status / kifu_analysis_result</td><td>分析整份棋譜的主線。支援指定範圍、進度、分頁取得結果和取消</td></tr>
                         <tr><td><strong>search_mate</strong> / mate_status</td><td>用支援 <code>go mate</code> 的引擎進行將死搜尋（工作方式）</td></tr>
@@ -162,7 +162,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">建置 ShogiBoardQ</span>
                 </div>
-                <p class="guide-step-text">伺服器使用 <code>build/ShogiBoardQ</code>（GUI）和 <code>build/shogiboardq-cli</code>（不需 GUI 的指令）。Windows 版的發行 ZIP 同時包含 <code>ShogiBoardQ.exe</code> 與 <code>shogiboardq-cli.exe</code>，不需建置即可使用：請將下方的 <code>SHOGIBOARDQ_EXECUTABLE</code> 設為解壓縮 ZIP 後資料夾中的 <code>ShogiBoardQ.exe</code>。Linux 與 macOS 的發行套件不包含 <code>shogiboardq-cli</code>，請參閱 <a href="linux-build-and-release.html">Linux</a>、<a href="macos-build-and-release.html">macOS</a> 或 <a href="windows-build-and-release.html">Windows</a> 的建置指南從原始碼建置。</p>
+                <p class="guide-step-text">伺服器使用 <code>build/ShogiBoardQ</code>（GUI）和 <code>build/shogiboardq-cli</code>（不需 GUI 的指令）。Windows 版的發行 ZIP 同時包含 <code>ShogiBoardQ.exe</code> 與 <code>shogiboardq-cli.exe</code>，不需建置即可使用：請將下方的 <code>SHOGIBOARDQ_EXECUTABLE</code> 設為解壓縮 ZIP 後資料夾中的 <code>ShogiBoardQ.exe</code>。Arch Linux 與 Ubuntu 的套件也包含 <code>/usr/bin/shogiboardq-cli</code>，將 <code>SHOGIBOARDQ_EXECUTABLE</code> 設為 <code>/usr/bin/ShogiBoardQ</code> 即可使用。AppImage 與 macOS 的發行套件不包含 <code>shogiboardq-cli</code>，請參閱 <a href="linux-build-and-release.html">Linux</a>、<a href="macos-build-and-release.html">macOS</a> 或 <a href="windows-build-and-release.html">Windows</a> 的建置指南從原始碼建置。</p>
                 <div class="build-steps">
 <pre class="bash"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ
@@ -195,7 +195,7 @@ pip install -e mcp</code></pre>
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">註冊 USI 引擎</span>
                 </div>
-                <p class="guide-step-text">分析、將死搜尋、詰棋產生和餘詰檢查，都依名稱指定在 ShogiBoardQ 的「設定」→「引擎設定…」中註冊的 USI 引擎，不接受任意的執行檔路徑。將死搜尋、詰棋產生和餘詰檢查需要註冊支援 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
+                <p class="guide-step-text">分析、將死搜尋、詰棋產生和餘詰檢查，都依名稱指定在 ShogiBoardQ 的「設定」→「引擎設定…」中註冊的 USI 引擎，不接受任意的執行檔路徑。應用程式內建的 Shidare 不需註冊，就以 <code>Shidare</code> 的名稱出現在 <code>list_engines</code> 的清單中，可用於分析和將死搜尋（<code>go mate</code>）。詰棋產生（<code>generate_tsume</code>）和餘詰檢查（<code>verify_tsume</code>）在省略 <code>engine</code> 或指定 <code>builtin</code> 時使用內建將死搜尋（Shidare 的證明數搜尋），不需註冊引擎；也可以指定已註冊、支援 <code>go mate</code> 的引擎（如 KomoringHeights）。</p>
             </div>
 
             <div class="guide-step">
@@ -523,7 +523,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <li>傳輸方式只支援 stdio（不支援 Streamable HTTP）</li>
                     <li>可以透過點擊棋盤和對話方塊按鈕走子。尚不支援 CSA 網路對局、開始對局和以 USI 格式走子的專用 API，以及取得評價值圖表圖片</li>
                     <li>Windows 的具名管道連線已實作但尚未驗證</li>
-                    <li>發行套件不包含 <code>shogiboardq-cli</code>，需要從原始碼建置</li>
+                    <li>AppImage 與 macOS 的發行套件不包含 <code>shogiboardq-cli</code>，需要從原始碼建置（Windows 的發行 ZIP 以及 Arch Linux 與 Ubuntu 的套件中已包含）</li>
                 </ul>
                 <p class="guide-step-text">設計的詳情（JSON-RPC 方法清單、工作的狀態轉換、測試）請參閱開發者文件 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/mcp-server.md">docs/dev/mcp-server.md</a>（日文）和 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/mcp/README.md">mcp/README.md</a>（日文）。</p>
             </div>

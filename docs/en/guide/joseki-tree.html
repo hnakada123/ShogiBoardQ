@@ -103,7 +103,7 @@
                     <li>The colored bar at the left edge is a rough guide to the score: blue at +150 or more from Black's view, red at -150 or less, and green in between (moves without a score have no bar).</li>
                     <li>The width and darkness of a branch show the share: the more often a move is played, the thicker and darker its branch. Lines that are in the game record are joined by thick blue lines.</li>
                     <li>…n more is the number of joseki moves omitted by the filters. Click it to show all joseki moves of that position.</li>
-                    <li>A move with ▸ on its right has more joseki moves beyond it. Double-click it or press Enter to expand it four more moves.</li>
+                    <li>A move with ▸ on its right has more joseki moves beyond it. Double-click it or press Enter to expand it four more moves. (In a book opened in Read-only (on-the-fly) mode, moves at the depth limit get ▸ without checking whether more joseki moves follow.)</li>
                     <li>A move with a comment has a blue dot at its top right. Hover over a move to see the move, the expected response, the score and depth, the frequency, and the comment.</li>
                 </ul>
                 <div class="screenshot-item">
@@ -165,7 +165,7 @@
                         <tr><th scope="col">Item</th><th scope="col">Description</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Depth:</strong></td><td>How many moves ahead of the root to expand (1–20, default 6).</td></tr>
+                        <tr><td><strong>Depth:</strong></td><td>How many moves ahead of the root to expand. By default it is set automatically to fit the width of the tree (4–30; it is recalculated when you change the panel width or zoom the tree). Changing the value keeps the tree at that depth (1–30). Fit depth to width in the right-click menu or Reset Expansion turns automatic depth back on.</td></tr>
                         <tr><td><strong>Moves:</strong></td><td>How many joseki moves to expand from one position (1–20, default 4). The remaining moves are grouped as …n more.</td></tr>
                         <tr><td><strong>Min share:</strong></td><td>Omits moves whose share is below this value (0.0–100.0%). Books without frequencies are not filtered.</td></tr>
                         <tr><td><strong>Freq:</strong></td><td>Omits moves whose frequency is below this value. 0 (Off) does not filter.</td></tr>
@@ -174,7 +174,7 @@
                         <tr><td><strong>Detail:</strong></td><td>What the second line of each move shows: Share &amp; Score (default), Score &amp; Depth, Frequency, or 1 line (compact) without a second line.</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">These settings are saved automatically and used the next time you start the application. When a large joseki file is opened in Read-only (on-the-fly) mode, the first depth is held to 4 moves (the saved value is not changed).</p>
+                <p class="guide-step-text">These settings are saved automatically and used the next time you start the application.</p>
             </div>
 
             <div class="guide-step">
@@ -185,8 +185,8 @@
                 <ul class="guide-step-text">
                     <li>Search moves / comments: moves whose move text or comment contains the text you type are shown in green, and the first one is selected. Press Enter to go to the next one. The number of matches appears to the right.</li>
                     <li>Board: shows or hides the position preview on the right.</li>
-                    <li>Reset Expansion: undoes the branches you expanded one by one with ▸ or …n more.</li>
-                    <li>Undo: cancels the last change to the book (adding, editing, deleting, or reordering joseki moves, and so on). It is the same as Undo in the Joseki window; hover over it to see what will be undone.</li>
+                    <li>Reset Expansion: undoes the branches you expanded one by one with ▸ or …n more. It also sets Depth: back to fitting the width automatically.</li>
+                    <li>Undo (Ctrl+Z inside the Joseki Tree): cancels the last change to the book (adding, editing, deleting, or reordering joseki moves, and so on). It is the same as Undo in the Joseki window; hover over it to see what will be undone.</li>
                 </ul>
             </div>
 
@@ -221,7 +221,7 @@
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">Go Back with the Breadcrumbs</span>
                 </div>
-                <p class="guide-step-text">Below the buttons, the line up to the root is shown. While you are browsing in the tree, it shows the moves followed from where you started, and clicking a move goes back to it. When you are not browsing (with From current position and the root not pinned), it shows the line from the starting position to the position shown in the record, and clicking a move moves the game record to it. The bold blue move at the right end is the current root. A long line is shortened with ….</p>
+                <p class="guide-step-text">Below the buttons, the line up to the root is shown. While you are browsing in the tree, it shows the moves followed from where you started, and clicking a move goes back to it. When you are not browsing (with From current position and the root not pinned), it shows the line from the starting position to the position shown in the record, and clicking a move moves the game record to it (not available during a game, game analysis, or position editing). The bold blue move at the right end is the current root. A long line is shortened with ….</p>
             </div>
 
             <div class="guide-step">
@@ -287,6 +287,7 @@
                         <tr><td><strong>Add joseki move to this position... / Edit this joseki move... / Delete this joseki move</strong></td><td>Adds, edits, or deletes a joseki move with the same dialogs as the Joseki window. Add puts the new joseki move in the position after the move.</td></tr>
                         <tr><td><strong>Move to top / Sort parent moves by frequency / Sort parent moves by score</strong></td><td>Changes the order of the joseki moves of the position containing the move. The order is the one written to the joseki file, and the Joseki window table and the numbers of the board arrows follow it.</td></tr>
                         <tr><td><strong>Collapse this variation / Expand this variation</strong></td><td>Folds a variation on the second row or below into its first move (marked ▸ +n). Choose it again to open it, or choose Expand all collapsed variations to open them all.</td></tr>
+                        <tr><td><strong>Fit depth to width</strong></td><td>When checked, Depth: is set automatically to fit the width of the tree. When unchecked, the tree is expanded to the Depth: value.</td></tr>
                         <tr><td><strong>Compact layout</strong></td><td>When checked, variations are packed into free rows. When unchecked, each variation gets its own row.</td></tr>
                         <tr><td><strong>Scale edge width by move share / Show score color bar</strong></td><td>Turns the branch width and darkness, and the colored bar at the left of each move, on or off.</td></tr>
                         <tr><td><strong>Zoom in / Zoom out / Actual size (100%)</strong></td><td>Changes the size of the tree.</td></tr>
@@ -341,7 +342,7 @@
                 <ul class="guide-step-text">
                     <li>No joseki file is open.: open a joseki file in the Joseki window.</li>
                     <li>Joseki display is paused in the Joseki window.: while the joseki display is stopped with ■ Stop in the Joseki window, the Joseki Tree is not shown either.</li>
-                    <li>The joseki tree cannot be displayed during this game.: a P2P game is in progress.</li>
+                    <li>The joseki tree cannot be displayed during a P2P game.: a P2P game is in progress.</li>
                     <li>No joseki moves match this position and the current filters.: the root position has no joseki moves, or Min share: and Freq: omit all of them.</li>
                 </ul>
             </div>

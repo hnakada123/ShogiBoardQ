@@ -84,7 +84,7 @@
                     <span class="guide-step-title">選擇「設定」→「恢復預設設定…」</span>
                 </div>
                 <p class="guide-step-text">開啟選單列的「設定」，選擇最下方的「恢復預設設定…」。<a href="menu.html">選單面板</a>的「設定」分頁中也有相同的按鈕。</p>
-                <p class="guide-step-text">只有在沒有進行對局（包括網路對局）、棋譜分析、研究、將死搜尋或局面編輯時才能選擇此項目。進行這些操作時，此項目會顯示為灰色，無法選擇。</p>
+                <p class="guide-step-text">只有在沒有進行對局（包括網路對局和P2P對局）、棋譜分析、研究、將死搜尋或局面編輯時才能選擇此項目。進行這些操作時、連線到網路對局伺服器期間，以及在「P2P對局」視窗中連線期間，此項目會顯示為灰色，無法選擇。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <a href="../../images/zh-tw/settings-reset/settings-menu.png"><img src="../../images/zh-tw/settings-reset/settings-menu.png" alt="開啟「設定」選單並選取「恢復預設設定…」" width="458" height="264" loading="lazy"></a>
                     <p class="screenshot-caption">「設定」選單：「恢復預設設定…」位於最下方</p>
@@ -132,15 +132,16 @@
                         <tr><th scope="col">項目</th><th scope="col">重設後</th><th scope="col">說明</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>引擎註冊與選項</strong></td><td>恢復預設</td><td>已註冊的引擎清單和各引擎的選項會被清除。引擎本身的檔案不會被刪除，重新<a href="game-play.html#engine-registration">註冊引擎</a>即可使用。</td></tr>
+                        <tr><td><strong>引擎註冊與選項</strong></td><td>恢復預設</td><td>已註冊的引擎清單和各引擎的選項會被清除。引擎本身的檔案不會被刪除，重新<a href="game-play.html#engine-registration">註冊引擎</a>即可使用。內建的 Shidare 不需註冊即可使用（選項會恢復預設）。</td></tr>
                         <tr><td><strong>對局、分析等對話方塊的設定</strong></td><td>恢復預設</td><td>用時規則、對局者名稱、棋譜自動儲存位置、上次選擇的引擎等</td></tr>
-                        <tr><td><strong>外觀、字型與走子音效</strong></td><td>恢復預設</td><td>棋子、棋盤、背景，應用程式字型、文字大小，走子音效的開關和音量等</td></tr>
+                        <tr><td><strong>外觀、字型與走子音效</strong></td><td>恢復預設</td><td>棋子、棋盤、背景，應用程式字型、文字大小，走子音效和讀秒語音的開關和音量等</td></tr>
                         <tr><td><strong>介面語言與棋譜表示</strong></td><td>恢復預設</td><td>介面語言恢復為「跟隨系統設定」，「棋譜與棋盤座標表示」恢復為「跟隨介面語言」</td></tr>
                         <tr><td><strong>視窗與停駐面板</strong></td><td>恢復預設</td><td>視窗和對話方塊的大小與位置、停駐面板的配置、儲存的停駐版面配置，以及選單的我的最愛</td></tr>
                         <tr><td><strong>最近使用的檔案</strong></td><td>恢復預設</td><td>定跡檔案和局面集的歷史記錄、上次開啟的資料夾、所選的詰棋題集等</td></tr>
                         <tr><td><strong>儲存的棋譜、定跡、局面集等檔案</strong></td><td>保留</td><td>自己儲存的檔案不會被刪除</td></tr>
                         <tr><td><strong>詰棋練習的嘗試歷史</strong></td><td>保留</td><td>儲存在與設定檔案分開的資料庫中（參見<a href="#location">儲存位置</a>）</td></tr>
-                        <tr><td><strong>快取</strong></td><td>保留</td><td>暫時儲存的走子音效音訊和詰棋判定結果，需要時會重新產生</td></tr>
+                        <tr><td><strong>P2P對局的玩家金鑰、對局記錄和對手清單</strong></td><td>保留</td><td>儲存在設定檔案之外（參見<a href="p2p-game.html#prepare">P2P對局的準備</a>）。顯示名稱、用時、協作節點等P2P對局的設定會恢復預設</td></tr>
+                        <tr><td><strong>快取</strong></td><td>保留</td><td>暫時儲存的走子音效和讀秒語音的音訊以及詰棋判定結果，需要時會重新產生</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">如果只想恢復部分設定，請在對應的畫面中變更。例如，「走子音效設定…」和對局對話方塊中都有「恢復預設值」按鈕。</p>

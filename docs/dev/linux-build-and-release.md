@@ -4,7 +4,7 @@
 
 公開ページ: https://hnakada123.github.io/ShogiBoardQ/guide/linux-build-and-release.html
 
-ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体）、3〜61手詰（3・5・7・…・59・61手詰）の詰将棋問題集（各1,000題、計30,000題）、通常対局用の USI エンジン Shidare を収録する。**リリースに添付するのはこの ZIP 1個だけ。**
+ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って GitHub Release で公開する手順。ZIP には AppImage（アプリ本体。内蔵の USI エンジン Shidare を含む）、3〜69手詰（3・5・7・…・67・69手詰）の詰将棋問題集（各1,000題、計34,000題）、外部利用向けの Shidare を収録する。**AppImage 版としてリリースに添付するのはこの ZIP 1個だけ。**
 
 > **配布物の作成は Arch Linux だけに対応している。** AppImage に同梱するライブラリのライセンス文書を pacman で集めるため、Arch Linux の Qt パッケージを使って作る。リリース用は、古い Arch Linux のコンテナで作る（[5.1](#package-run)）。アプリのビルドと開発は、ほかのディストリビューションでもできる。
 
@@ -29,8 +29,8 @@ ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って Git
 | OS | x86_64 の Linux。配布物（AppImage・ZIP）の作成は Arch Linux（リリース用は Docker のコンテナ内の Arch Linux） |
 | コンパイラ | C++17 に対応した GCC 9 以降、または Clang 10 以降 |
 | CMake | 3.16 以上（Ninja を推奨） |
-| Qt | 6.7 以上（Widgets・Charts・Network・Concurrent・Multimedia・Sql・LinguistTools）。配布物の作成には SVG のプラグインも必要 |
-| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上（pkg-config で見つける）。QtKeychain（Qt 6 版）があれば、プレイヤー鍵を OS の鍵の保管庫に置ける（任意）。`-DENABLE_P2P_PLAY=OFF` で構成すれば、P2P対局なしでビルドでき、どれも要らない |
+| Qt | 6.7 以上（Widgets・Network・Concurrent・Multimedia・Sql・LinguistTools）。配布物の作成には SVG のプラグインも必要 |
+| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上（pkg-config で見つける。配布物を作る `build-linux.sh` は 1.0.21 以上を求める）。QtKeychain（Qt 6 版）があれば、プレイヤー鍵を OS の鍵の保管庫に置ける（任意）。`-DENABLE_P2P_PLAY=OFF` で構成すれば、P2P対局なしでビルドでき、どれも要らない |
 | Python | Python 3（配布用のスクリプト） |
 | Docker | リリース用の配布物をコンテナで作る場合 |
 | その他 | Git、curl、file、FUSE 2（AppImage 形式のツールの実行）、ImageMagick（512px を超えるアイコンの縮小） |
@@ -39,7 +39,7 @@ ShogiBoardQ を Linux でビルドし、`ShogiBoardQ-linux.zip` を作って Git
 
 > **glibc について**: AppImage は、ビルドした環境と同じか、より新しい glibc のシステムでしか動かない。最新の Arch Linux でビルドすると glibc 2.43 以降が必要になり、Ubuntu 24.04（glibc 2.39）などで起動できない。そのためリリース用は、2024年7月15日の Arch Linux（glibc 2.39・Qt 6.7.2）に固定したコンテナでビルドする（[5.1](#package-run)）。この AppImage は glibc 2.38 以降と GCC 14 以降の libstdc++ を必要とし、Ubuntu 24.04 以降、Debian 13、Fedora 40 以降などで動く（Fedora 39 は libstdc++ が GCC 13 で動かない）。
 
-> **同梱の OpenSSL・libcurl について**: コンテナのほかのパッケージは当時の版のままだが、同梱する OpenSSL・libcurl と、libcurl が使う通信のライブラリ（nghttp2・nghttp3・ngtcp2・libssh2）は新しい版に替える（2026年10月時点で OpenSSL 3.6.5・curl 8.23.0。[5.1](#package-run)）。当時の OpenSSL 3.3.1・curl 8.8.0 には、その後の修正（CVE-2024-6119 など）が入っていない。OpenSSL をシステムのものに替えることはできない。同梱の libcurl（Qt Network が読む libproxy が、プロキシの自動設定（PAC）の取得に使う）が OpenSSL 3.5 以降の関数を使うため、OpenSSL 3.0 の Ubuntu 24.04 では起動できなくなる。同梱の OpenSSL には、AppRun の `OPENSSL_CONF` で同梱の設定（`usr/share/ShogiBoardQ/openssl.cnf`）を読ませる。システムの設定はディストリビューションの OpenSSL 向けで、上流の OpenSSL は Fedora の設定（暗号ポリシー）を読めず、通信対局の TLS が使えなくなっていた。
+> **同梱の OpenSSL・libcurl について**: コンテナのパッケージの多くは当時の版のままだが、同梱する OpenSSL・libcurl と、libcurl が使う通信のライブラリ（nghttp2・nghttp3・ngtcp2・libssh2）は新しい版に替える（2026年10月時点で OpenSSL 3.6.5・curl 8.23.0。ほかに替えるライブラリは [5.1](#package-run)）。当時の OpenSSL 3.3.1・curl 8.8.0 には、その後の修正（CVE-2024-6119 など）が入っていない。OpenSSL をシステムのものに替えることはできない。同梱の libcurl（Qt Network が読む libproxy が、プロキシの自動設定（PAC）の取得に使う）が OpenSSL 3.5 以降の関数を使うため、OpenSSL 3.0 の Ubuntu 24.04 では起動できなくなる。同梱の OpenSSL には、AppRun の `OPENSSL_CONF` で同梱の設定（`usr/share/ShogiBoardQ/openssl.cnf`）を読ませる。システムの設定はディストリビューションの OpenSSL 向けで、上流の OpenSSL は Fedora の設定（暗号ポリシー）を読めず、通信対局の TLS が使えなくなっていた。
 
 <a id="setup"></a>
 
@@ -61,7 +61,7 @@ sudo usermod -aG docker $USER
 
 ```
 sudo pacman -S --needed base-devel cmake ninja git curl file python fuse2 imagemagick \
-  qt6-base qt6-charts qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
+  qt6-base qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
   rust libsodium qtkeychain-qt6
 ```
 
@@ -77,7 +77,7 @@ Ubuntu / Debian:
 
 ```
 sudo apt install build-essential cmake ninja-build git \
-  qt6-base-dev qt6-charts-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
+  qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
   qt6-l10n-tools libqt6sql6-sqlite libgl1-mesa-dev \
   cargo libsodium-dev pkg-config qtkeychain-qt6-dev
 ```
@@ -86,7 +86,7 @@ Fedora:
 
 ```
 sudo dnf install gcc-c++ cmake ninja-build git \
-  qt6-qtbase-devel qt6-qtcharts-devel qt6-qtmultimedia-devel qt6-qttools-devel \
+  qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qttools-devel \
   qt6-linguist mesa-libGL-devel \
   cargo libsodium-devel pkgconf-pkg-config qtkeychain-qt6-devel
 ```
@@ -167,7 +167,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
   --archive build-container/qt-sources/qt-everywhere-src-6.7.2.tar.xz \
   --sha256 0aaea247db870193c260e8453ae692ca12abc1bd841faa1a6e6c99459968ca8a \
   --source-url https://download.qt.io/archive/qt/6.7/6.7.2/single/qt-everywhere-src-6.7.2.tar.xz \
-  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-charts, qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
+  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
   --output build-container/qt-licenses
 ```
 
@@ -197,9 +197,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 
 - 初回はビルド環境のイメージ（`scripts/linux-container/Dockerfile`、約4GB）を作る。Arch Linux Archive からのダウンロードは遅く、数十分かかる。
 - コンテナの中で、自分のユーザーとして `scripts/build-linux.sh` を実行する。ビルドディレクトリは普段の `build` と分けて `build-container` を使い、出力はリポジトリ直下に置く。
-- 当時のパッケージに署名した鍵には、その後に期限が切れたものがある。イメージでは、署名を公式の鍵束で確かめたうえで鍵の信頼度は問わない設定にしている。
-- 同梱する OpenSSL・libcurl と、libcurl が使う通信のライブラリ（nghttp2・nghttp3・ngtcp2・libssh2）は、当時の版には修正が入っていないので新しい版に替える。今の Arch のパッケージを `scripts/linux-container/packages.sha256` の SHA-256 と署名で確かめて入れ、新しい glibc の関数を使う curl は同じ版の Arch の PKGBUILD でイメージの中で作り直す。
-- 版を上げるときは、手元で新しいパッケージと `.sig` を取得して `pacman-key --verify` で署名を確かめ、`packages.sha256` を書き換える。curl は Arch のタグの PKGBUILD の SHA-256 を Dockerfile の `CURL_PKGVER`・`CURL_PKGBUILD_SHA256` に書く（タグの署名は `curl-signing-key.asc` の鍵で確かめる）。新しいパッケージが要る glibc の版（`objdump -T` の `GLIBC_` の最大）が 2.38 以下であることを先に確かめ、超えるものはイメージの中で作り直す。`scripts/linux-container/` を変えると、`build-linux-container.sh` がイメージを作り直す。
+- 当時のパッケージに署名した鍵には、その後に期限が切れたものがある。イメージでは、署名を公式の鍵束で確かめたうえで、当時のパッケージを入れる間だけ鍵の信頼度を問わない設定にし、入れ終えたら既定の設定に戻す。
+- 同梱する OpenSSL・libcurl と、libcurl が使う通信のライブラリ（nghttp2・nghttp3・ngtcp2・libssh2）、libpng・mpg123・flac・libsndfile・krb5・pcre2・glib2 は、当時の版には修正が入っていないので新しい版に替える。新しい Arch のパッケージを `scripts/linux-container/packages.sha256` の SHA-256 と署名で確かめて入れる。新しい glibc の関数を使う curl は同じ版の Arch の PKGBUILD で、SQLite・libsodium・QtKeychain は SHA-256 で確かめたソースから `scripts/linux-container/` の PKGBUILD で、イメージの中で作り直す。
+- 版を上げるときは、手元で新しいパッケージと `.sig` を取得して `pacman-key --verify` で署名を確かめ、`packages.sha256` を書き換える。curl は Arch のタグの PKGBUILD の SHA-256 を Dockerfile の `CURL_PKGVER`・`CURL_PKGBUILD_SHA256` に書く（タグの署名は `curl-signing-key.asc` の鍵で確かめる）。SQLite・libsodium・QtKeychain は Dockerfile の `SQLITE_*`・`LIBSODIUM_*`・`QTKEYCHAIN_*` の版と SHA-256 を書き換える。新しいパッケージが要る glibc の版（`objdump -T` の `GLIBC_` の最大）が 2.38 以下であることを先に確かめ、超えるものはイメージの中で作り直す。`scripts/linux-container/` を変えると、`build-linux-container.sh` がイメージを作り直す。
 
 手元の Arch Linux でそのまま作ることもできる。その場合の AppImage は、手元の glibc（2026年10月時点で 2.43）以降を必要とする。
 
@@ -225,9 +225,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 
 `build-linux.sh` は次の処理を行う（コンテナでは、その中で同じ処理を行う）。
 
-1. 前提ツールの確認（cmake・python3・cargo・pkg-config と libsodium。ninja を推奨）
+1. 前提ツールの確認（cmake・python3・cargo・pkg-config と libsodium 1.0.21 以上。ninja を推奨）
 2. CMake の構成と Release ビルド（ShogiBoardQ・P2P対局の通信プロセス `shogiboardq-peer`・Shidare）
-3. 実行ファイル・翻訳ファイルと、3〜61手詰の問題集（各手数1ファイル）の確認
+3. 実行ファイル・翻訳ファイル・Shidare とその定跡と、3〜69手詰の問題集（各手数1ファイル）の確認
 4. linuxdeploy・Qt プラグイン・appimagetool・AppImage のランタイムのダウンロード（初回のみ。ビルドディレクトリに保存）。使う前に `build-linux.sh` に書いた SHA-256 と照らし合わせる。どれも上流が差し替える continuous 版なので、差し替えられると一致せずに止まる。そのときは上流のリリースの digest と変更を確かめてから値を更新する
 5. AppDir の作成と AppImage の生成（実行に必要なファイルと、Qt・同梱ライブラリのライセンス文書）
 6. AppImage・問題集・Shidare を含む ZIP の作成
@@ -250,6 +250,9 @@ ShogiBoardQ-linux-x86_64.AppImage
         ├── bin/
         │   ├── ShogiBoardQ             ← 実行ファイル
         │   ├── shogiboardq-peer        ← P2P対局の通信プロセス
+        │   ├── Shidare/
+        │   │   ├── shidare             ← 内蔵の USI エンジン
+        │   │   └── book/shidare_book.db   ← Shidare の定跡
         │   ├── qt.conf                 ← Qt プラグインの検索先
         │   └── ShogiBoardQ_{ja_JP,en,zh_CN,zh_TW}.qm   ← アプリの翻訳（4言語）
         ├── lib/                        ← Qt と依存ライブラリ
@@ -273,18 +276,19 @@ ShogiBoardQ-linux-x86_64.AppImage
 ```
 
 - P2P対局の通信プロセス `shogiboardq-peer` は `usr/bin/` に置く（アプリが実行ファイルと同じフォルダから起動する）。アプリがリンクする libsodium と QtKeychain は、依存ライブラリとして `usr/lib/` に入る（QtKeychain が使う libsecret は、実行時にシステムのものを読み込む）。通信プロセスに取り込んだ Rust のライブラリ（約250クレート）の一覧とライセンスの本文は `RUST-NOTICES.md` にあり、アプリにも内蔵している（「バージョン情報」の「P2P対局のライブラリのライセンス一覧」）。この文書は `scripts/rust_licenses.py` が `Cargo.lock` から作ってリポジトリに置くもので、合っていなければ `build-linux.sh` が止まる。
-- 問題集・通常対局用の Shidare・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。詰将棋対局の Shidare はアプリ本体に組み込まれている。
+- 内蔵の USI エンジン Shidare と定跡を `usr/bin/Shidare/` に入れる（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば `eval/` も）。アプリが実行ファイルと同じフォルダの `Shidare/` から起動するので、エンジンを登録しなくても対局・検討・棋譜解析に使える。詰将棋の探索（Shidare の `shidare_tsume`）はアプリ本体に組み込まれている。
+- 問題集・説明書・問題集の検証記録（`validation_*.json`）は入れない。アプリはこれらを AppImage 内から読まず、利用者もファイル選択できないため、ZIP の外部ファイルとしてだけ配布する。
 - linuxdeploy が配置する Qt 標準の翻訳（`usr/translations/`）は使わないので削除する。標準ダイアログの日本語・中国語訳は実行ファイルに内蔵し、アプリの翻訳は `usr/bin/` から読む。
 - 使わないプラグイン（OpenGL 連携の `xcbglintegrations`、GIF 画像）は入れない。OpenGL を使う画面部品がないため。
 - `tls` は、CSA 通信対局の「TLS（暗号化）」接続に使う OpenSSL バックエンド（`libqopensslbackend.so`）だけを入れる。libssl・libcrypto は依存ライブラリとして同梱される。HTTPS などの通信はしない。
-- Qt のライセンス文書は、同梱する Qt モジュール（qtbase・qtcharts・qtmultimedia・qtsvg・qttranslations・qtwayland）の分と、それらが参照する文書だけを入れる（`scripts/qt_licenses.py`）。WebEngine など配布しないモジュールの文書は入れない。
+- Qt のライセンス文書は、同梱する Qt モジュール（qtbase・qtmultimedia・qtsvg・qttranslations・qtwayland）の分と、それらが参照する文書だけを入れる（`scripts/qt_licenses.py`）。WebEngine など配布しないモジュールの文書は入れない。
 - Qt 以外の同梱ライブラリ（glib・PulseAudio・OpenSSL・fcitx5-qt など約50パッケージ）は、`scripts/bundled_licenses.py` が元のパッケージを pacman で調べ、ライセンス本文を `third-party/` に、版・ライセンス・ソースの取得先の一覧を `THIRD-PARTY-NOTICES.md` に入れる。どちらも「バージョン情報」の「Qt 内の第三者ライセンス一覧」「同梱ライブラリのライセンス一覧」で表示される。
 
 <a id="zip"></a>
 
 ### 5.3 ZIP の中身
 
-ZIP には次のファイルを配置する。問題集と Shidare は、ZIP を展開すればすぐファイル選択できる。
+ZIP には次のファイルを配置する。問題集と外部利用向けの Shidare は、ZIP を展開すればすぐファイル選択できる。
 
 | 元ファイル | ZIP 内の配置先 |
 |---|---|
@@ -294,7 +298,7 @@ ZIP には次のファイルを配置する。問題集と Shidare は、ZIP を
 | `build/Shidare/shidare` | `ShogiBoardQ-linux/Shidare/shidare` |
 | `build/Shidare/book/shidare_book.db` | `ShogiBoardQ-linux/Shidare/book/shidare_book.db` |
 | `Shidare/README.md` | `ShogiBoardQ-linux/Shidare/README.md` |
-| `data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
+| `data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt`, `data/tsumeshogi/README.md` | `ShogiBoardQ-linux/data/tsumeshogi/` |
 
 ```
 ShogiBoardQ-linux.zip
@@ -307,15 +311,15 @@ ShogiBoardQ-linux.zip
     │   ├── book/shidare_book.db   ← Shidare の定跡
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30ファイル（各1,000題）
+        ├── tsume_{3,5,7,…,67,69}ply_1000_*.txt   ← 34ファイル（各1,000題）
         └── README.md
 ```
 
 - 問題集は内容を変更せずにコピーする。アプリに内蔵した監査記録とハッシュが一致するため、読み込み時に検証済みの手数と手順を再利用できる。
-- `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版で、ZIP には30ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
-- Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。Shidare は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
+- `data/tsumeshogi/` には各手数の問題集を1ファイルだけ置く（git で追跡しているのは 3〜13手詰が現行の20261001版、15〜31手詰が20261127版、33〜41手詰が20261203版、43〜51手詰が20261204版、53〜61手詰が20261206版、63〜69手詰が20261209版で、ZIP には34ファイルすべてを同梱する）。同じ手数のファイルが複数あると、スクリプトはエラーで止まる。
+- Shidare は `strip` してから配置する。定跡 `shidare_book.db` はビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く（NNUE のモデルがあれば `Shidare/eval/` も）。Shidare は実行ファイルの横の `book/` から定跡を読む。ZIP の外部ファイルには `docs/`・`validation_*.json`・`licenses/` を入れない。ライセンス文書は AppImage 内にある。
 
-利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選び、通常対局用のエンジン登録では `Shidare/shidare` を選ぶ。
+利用者は次のように起動する。詰将棋対局の「局面集を開く…」で `data/tsumeshogi/` の問題集を選ぶ。内蔵の Shidare は登録しなくても使える。外部エンジンとして登録するときは `Shidare/shidare` を選ぶ。
 
 ```
 unzip ShogiBoardQ-linux.zip
@@ -332,15 +336,16 @@ chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 # 起動
 ./ShogiBoardQ-linux-x86_64.AppImage
 
-# 展開して中身を確かめる（Shidare と Qt 標準の翻訳が入っていないこと）
+# 展開して中身を確かめる（内蔵の Shidare が起動でき、定跡があり、Qt 標準の翻訳が入っていないこと）
 ./ShogiBoardQ-linux-x86_64.AppImage --appimage-extract
 ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
-test ! -e squashfs-root/usr/bin/shidare && test ! -e squashfs-root/usr/translations && echo OK
+squashfs-root/usr/bin/Shidare/shidare --version
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db && test ! -e squashfs-root/usr/translations && echo OK
 
 # 必要な glibc の版
-find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer \) \
+find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \) \
   -exec objdump -T {} + 2>/dev/null \
   | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
@@ -348,14 +353,14 @@ find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name sh
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
 printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
-# ZIP が 12 ファイルの構成どおりで、破損がないこと
+# ZIP が 41 ファイル（NNUE のモデルを入れたときは 42 ファイル）の構成どおりで、破損がないこと
 python3 -m zipfile -l ShogiBoardQ-linux.zip
 python3 -m zipfile -t ShogiBoardQ-linux.zip
 ```
 
 必要な glibc の版が、コンテナでビルドした場合は `GLIBC_2.38` 以下であることを確かめる。AppImage は、OpenGL（libEGL・libOpenGL）・fontconfig・HarfBuzz・wayland-client をシステムのものを使う（通常のデスクトップには入っている）。
 
-> Qt の lib ディレクトリを `LD_LIBRARY_PATH` に含めない環境で確かめる。含まれているとシステムのライブラリが使われ、同梱漏れに気づけない。できれば Ubuntu 24.04 など別の環境でも、日本語・英語・中国語の切り替え、駒の SVG、駒音、詰将棋の履歴の保存、「バージョン情報」のライセンス一覧を確認する。
+> AppRun は起動の前に `LD_LIBRARY_PATH` を消すので、システムの Qt のライブラリは読み込まれない。できれば Ubuntu 24.04 など別の環境でも、日本語・英語・中国語の切り替え、駒の SVG、駒音、詰将棋の履歴の保存、「バージョン情報」のライセンス一覧を確認する。
 
 <a id="release"></a>
 
@@ -363,7 +368,7 @@ python3 -m zipfile -t ShogiBoardQ-linux.zip
 
 版番号は、リリースする日にだけその日の日付に上げる。配布物を作る前に `CMakeLists.txt` の `APP_VERSION` を変えてコミットし、そのコミットから配布物を作る。同じ日の2回目以降のリリースは `2026.10.07.1` のように4つ目の番号を付ける。タグ（`v` は付けない）と Release 名にはこの版番号を使う。詳しくは[版番号とリリースの運用](https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/versioning.md)を参照。
 
-Linux の添付は `ShogiBoardQ-linux.zip` だけで、ファイル名は版によらず同じにする。
+この手順で作る Linux の添付は `ShogiBoardQ-linux.zip` で、ファイル名は版によらず同じにする。Arch Linux・Ubuntu のパッケージを入れた `ShogiBoardQ-arch-linux.zip`・`ShogiBoardQ-ubuntu.zip` は、`packaging/arch`・`packaging/ubuntu` の手順で別に作る。
 
 ```
 git tag -a 2026.10.07 -m "ShogiBoardQ 2026.10.07"

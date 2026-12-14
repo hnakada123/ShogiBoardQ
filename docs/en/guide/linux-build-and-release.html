@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Linux Build and Release - ShogiBoardQ</title>
-    <meta name="description" content="How to build ShogiBoardQ on Linux, create a ZIP with the AppImage, tsume shogi collections, and Hayanagi, and publish it on GitHub Releases. Covers the development environment, Qt license notices, packaging, and troubleshooting.">
+    <meta name="description" content="How to build ShogiBoardQ on Linux, create a ZIP with the AppImage, tsume shogi collections, and Shidare, and publish it on GitHub Releases. Covers the development environment, Qt license notices, packaging, and troubleshooting.">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/linux-build-and-release.html">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/linux-build-and-release.html">
     <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/linux-build-and-release.html">
@@ -68,7 +68,7 @@
 
 <div class="section">
 <article class="section-inner build-document" aria-label="Linux Build and Release">
-<p>This guide builds ShogiBoardQ on Linux, creates <code>ShogiBoardQ-linux.zip</code>, and publishes it on GitHub Releases. The ZIP contains the AppImage (the application), tsume shogi collections for 3 to 61 moves to mate (3, 5, 7, …, 59, and 61 moves; 1,000 puzzles each, 30,000 in total), and the Hayanagi USI engine for regular games. <strong>This ZIP is the only Linux file attached to a release.</strong></p>
+<p>This guide builds ShogiBoardQ on Linux, creates <code>ShogiBoardQ-linux.zip</code>, and publishes it on GitHub Releases. The ZIP contains the AppImage (the application, including the built-in Shidare USI engine), tsume shogi collections for 3 to 69 moves to mate (3, 5, 7, …, 67, and 69 moves; 1,000 puzzles each, 34,000 in total), and Shidare for use outside the application. <strong>This ZIP is the only AppImage-version file attached to a release.</strong></p>
 <blockquote>
 <p><strong>Packaging is supported only on Arch Linux.</strong> The license notices of the libraries bundled in the AppImage are collected with pacman, so the package is built with Arch's Qt packages. Release packages are built in an older Arch Linux container (<a href="#package-run">5.1</a>). You can build and develop the application itself on other distributions.</p>
 </blockquote>
@@ -95,8 +95,8 @@
 <tr><td>OS</td><td>x86_64 Linux. Packaging (AppImage and ZIP) requires Arch Linux (for releases, Arch Linux in a Docker container)</td></tr>
 <tr><td>Compiler</td><td>GCC 9 or later, or Clang 10 or later, with C++17 support</td></tr>
 <tr><td>CMake</td><td>3.16 or later (Ninja recommended)</td></tr>
-<tr><td>Qt</td><td>6.7 or later (Widgets, Charts, Network, Concurrent, Multimedia, Sql, LinguistTools). Packaging also needs the SVG plugins</td></tr>
-<tr><td>Rust and libsodium</td><td>Used to build P2P games: Rust 1.85 or later (cargo) and libsodium 1.0.18 or later (found with pkg-config). With QtKeychain (the Qt 6 build), the player key can be kept in the system keyring (optional). Configuring with <code>-DENABLE_P2P_PLAY=OFF</code> builds without P2P games and needs none of them</td></tr>
+<tr><td>Qt</td><td>6.7 or later (Widgets, Network, Concurrent, Multimedia, Sql, LinguistTools). Packaging also needs the SVG plugins</td></tr>
+<tr><td>Rust and libsodium</td><td>Used to build P2P games: Rust 1.85 or later (cargo) and libsodium 1.0.18 or later (found with pkg-config; <code>build-linux.sh</code>, which creates the packages, requires 1.0.21 or later). With QtKeychain (the Qt 6 build), the player key can be kept in the system keyring (optional). Configuring with <code>-DENABLE_P2P_PLAY=OFF</code> builds without P2P games and needs none of them</td></tr>
 <tr><td>Python</td><td>Python 3 (packaging scripts)</td></tr>
 <tr><td>Docker</td><td>To build release packages in the container</td></tr>
 <tr><td>Other</td><td>Git, curl, file, FUSE 2 (to run AppImage-based tools), ImageMagick (to shrink icons larger than 512 px)</td></tr>
@@ -108,7 +108,7 @@
 <p><strong>About glibc:</strong> an AppImage runs only on systems whose glibc is the same as or newer than that of the build system. Built on the latest Arch Linux, it requires glibc 2.43 or later and does not start on, for example, Ubuntu 24.04 (glibc 2.39). Release packages are therefore built in a container pinned to Arch Linux as of 2024-07-15 (glibc 2.39, Qt 6.7.2; see <a href="#package-run">5.1</a>). That AppImage requires glibc 2.38 or later and libstdc++ from GCC 14 or later, and runs on Ubuntu 24.04 or later, Debian 13, Fedora 40 or later, and similar (not on Fedora 39, whose libstdc++ is from GCC 13).</p>
 </blockquote>
 <blockquote>
-<p><strong>About the bundled OpenSSL and libcurl:</strong> the other packages in the container stay at the versions of that time, but the bundled OpenSSL and libcurl, and the network libraries libcurl uses (nghttp2, nghttp3, ngtcp2, libssh2), are replaced with newer versions (OpenSSL 3.6.5 and curl 8.23.0 as of October 2026; see <a href="#package-run">5.1</a>). OpenSSL 3.3.1 and curl 8.8.0 of that time lack later fixes such as CVE-2024-6119. OpenSSL cannot be taken from the system instead: the bundled libcurl (used by libproxy, which Qt Network loads, to fetch proxy auto-configuration files) needs OpenSSL 3.5 or later functions, so the app would not start on Ubuntu 24.04 with OpenSSL 3.0. AppRun points the bundled OpenSSL to its own settings (<code>usr/share/ShogiBoardQ/openssl.cnf</code>) with <code>OPENSSL_CONF</code>: the system settings are written for the distribution's OpenSSL, and upstream OpenSSL cannot read Fedora's (crypto policies), which disabled TLS for network play.</p>
+<p><strong>About the bundled OpenSSL and libcurl:</strong> most packages in the container stay at the versions of that time, but the bundled OpenSSL and libcurl, and the network libraries libcurl uses (nghttp2, nghttp3, ngtcp2, libssh2), are replaced with newer versions (OpenSSL 3.6.5 and curl 8.23.0 as of October 2026; for the other replaced libraries, see <a href="#package-run">5.1</a>). OpenSSL 3.3.1 and curl 8.8.0 of that time lack later fixes such as CVE-2024-6119. OpenSSL cannot be taken from the system instead: the bundled libcurl (used by libproxy, which Qt Network loads, to fetch proxy auto-configuration files) needs OpenSSL 3.5 or later functions, so the app would not start on Ubuntu 24.04 with OpenSSL 3.0. AppRun points the bundled OpenSSL to its own settings (<code>usr/share/ShogiBoardQ/openssl.cnf</code>) with <code>OPENSSL_CONF</code>: the system settings are written for the distribution's OpenSSL, and upstream OpenSSL cannot read Fedora's (crypto policies), which disabled TLS for network play.</p>
 </blockquote>
 </section>
 <section id="setup" class="level2">
@@ -122,7 +122,7 @@
 </blockquote>
 <p>To build and develop on Arch Linux directly, install the build tools and Arch's Qt packages. fcitx5-qt provides the Japanese input (fcitx5) plugin that is bundled in the AppImage; without it, that plugin is left out.</p>
 <pre><code>sudo pacman -S --needed base-devel cmake ninja git curl file python fuse2 imagemagick \
-  qt6-base qt6-charts qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
+  qt6-base qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
   rust libsodium qtkeychain-qt6</code></pre>
 <p>rust (cargo), libsodium and qtkeychain-qt6 are for P2P games. The communication process <code>shogiboardq-peer</code> is written in Rust and CMake builds it with cargo. cargo downloads the crates it depends on from crates.io during the build (versions and hashes are pinned in <code>Cargo.lock</code>).</p>
 </section>
@@ -131,12 +131,12 @@
 <p>You can build and develop the application on Ubuntu, Debian, or Fedora as well. Qt 6.7 or later is required; if your distribution's Qt is older, install Qt with the Qt Online Installer.</p>
 <p>Ubuntu / Debian:</p>
 <pre><code>sudo apt install build-essential cmake ninja-build git \
-  qt6-base-dev qt6-charts-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
+  qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
   qt6-l10n-tools libqt6sql6-sqlite libgl1-mesa-dev \
   cargo libsodium-dev pkg-config qtkeychain-qt6-dev</code></pre>
 <p>Fedora:</p>
 <pre><code>sudo dnf install gcc-c++ cmake ninja-build git \
-  qt6-qtbase-devel qt6-qtcharts-devel qt6-qtmultimedia-devel qt6-qttools-devel \
+  qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qttools-devel \
   qt6-linguist mesa-libGL-devel \
   cargo libsodium-devel pkgconf-pkg-config qtkeychain-qt6-devel</code></pre>
 <p>cargo, libsodium and QtKeychain are for P2P games. If the distribution's Rust is older than 1.85 (Ubuntu 24.04, for example), install Rust with <a href="https://rustup.rs/">rustup</a>. To build without P2P games, skip them and configure as follows.</p>
@@ -156,13 +156,13 @@ pkg-config --modversion libsodium</code></pre>
 </section>
 <section id="build" class="level2">
 <h2>3. Getting the source and building</h2>
-<p>Clone the repository together with its Hayanagi submodule. Without the submodule, files needed for the build are missing.</p>
+<p>Clone the repository together with its Shidare submodule. Without the submodule, files needed for the build are missing.</p>
 <pre><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ</code></pre>
 <blockquote>
 <p><strong>If you cloned the repository before its history was rewritten on 2026-11-09, do not run <code>git pull</code>.</strong> It stops with an error or produces a large number of conflicts. Clone again into a different folder with the command above. Before deleting the old folder, move any unpushed commits and local settings. To see which history a clone has, run <code>git log -1 --format=%h 2026.11.04</code>. Output starting with <code>376e4362</code>, or an error that <code>2026.11.04</code> cannot be found, means the old history, and <code>aa9bcc4b</code> means the new one. To keep your build folder, you can instead run <code>git fetch origin --tags --force</code> and then <code>git reset --hard origin/main</code>. This discards uncommitted changes and unpushed commits.</p>
 </blockquote>
-<p>In an existing checkout, run <code>git submodule update --init --recursive</code> to fetch the recorded Hayanagi version. Then build in Release mode and start the application.</p>
+<p>In an existing checkout, run <code>git submodule update --init --recursive</code> to fetch the recorded Shidare version. Then build in Release mode and start the application.</p>
 <pre><code>cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/ShogiBoardQ</code></pre>
@@ -184,7 +184,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
   --archive build-container/qt-sources/qt-everywhere-src-6.7.2.tar.xz \
   --sha256 0aaea247db870193c260e8453ae692ca12abc1bd841faa1a6e6c99459968ca8a \
   --source-url https://download.qt.io/archive/qt/6.7/6.7.2/single/qt-everywhere-src-6.7.2.tar.xz \
-  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-charts, qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
+  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
   --output build-container/qt-licenses</code></pre>
 <p>In <code>--provenance</code>, describe where the Qt you use comes from, including the Arch package versions and that Arch's patches and build instructions apply. It is recorded in <code>QT-SOURCE.json</code> and shown under “Obtaining source code” in “Version Info”. To build directly on Arch Linux, prepare the notices for the version reported by <code>pacman -Q qt6-base</code> in <code>build/qt-licenses</code>.</p>
 <ul>
@@ -208,9 +208,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <ul>
 <li>The first run creates the build image (<code>scripts/linux-container/Dockerfile</code>, about 4 GB). Downloads from the Arch Linux Archive are slow and take tens of minutes.</li>
 <li>Inside the container, <code>scripts/build-linux.sh</code> runs as your user. It uses <code>build-container</code> instead of the usual <code>build</code> directory and writes the outputs to the repository root.</li>
-<li>Some keys that signed packages at that time have since expired. The image verifies signatures against the official keyring but does not require the keys to be currently trusted.</li>
-<li>The bundled OpenSSL and libcurl, and the network libraries libcurl uses (nghttp2, nghttp3, ngtcp2, libssh2), are replaced with newer versions, because the versions of that time lack later fixes. Current Arch packages are installed after checking their SHA-256 (<code>scripts/linux-container/packages.sha256</code>) and signatures; curl, whose current package uses newer glibc functions, is rebuilt in the image from the same version's Arch PKGBUILD.</li>
-<li>To update them, download the new packages and their <code>.sig</code> files on your machine, check the signatures with <code>pacman-key --verify</code>, and update <code>packages.sha256</code>. For curl, set <code>CURL_PKGVER</code> and <code>CURL_PKGBUILD_SHA256</code> (the SHA-256 of the PKGBUILD at the Arch tag) in the Dockerfile; the tag signature is checked with the key in <code>curl-signing-key.asc</code>. First make sure the glibc version a new package needs (the highest <code>GLIBC_</code> in <code>objdump -T</code>) is 2.38 or lower; rebuild in the image any package that needs more. Changing <code>scripts/linux-container/</code> makes <code>build-linux-container.sh</code> rebuild the image.</li>
+<li>Some keys that signed packages at that time have since expired. The image verifies signatures against the official keyring and, only while installing the packages of that time, does not require the keys to be currently trusted; the default setting is restored afterwards.</li>
+<li>The bundled OpenSSL and libcurl, the network libraries libcurl uses (nghttp2, nghttp3, ngtcp2, libssh2), and libpng, mpg123, flac, libsndfile, krb5, pcre2, and glib2 are replaced with newer versions, because the versions of that time lack later fixes. Newer Arch packages are installed after checking their SHA-256 (<code>scripts/linux-container/packages.sha256</code>) and signatures. curl, whose newer package uses newer glibc functions, is rebuilt in the image from the same version's Arch PKGBUILD, and SQLite, libsodium, and QtKeychain are built in the image from SHA-256-checked sources with the PKGBUILDs in <code>scripts/linux-container/</code>.</li>
+<li>To update them, download the new packages and their <code>.sig</code> files on your machine, check the signatures with <code>pacman-key --verify</code>, and update <code>packages.sha256</code>. For curl, set <code>CURL_PKGVER</code> and <code>CURL_PKGBUILD_SHA256</code> (the SHA-256 of the PKGBUILD at the Arch tag) in the Dockerfile; the tag signature is checked with the key in <code>curl-signing-key.asc</code>. For SQLite, libsodium, and QtKeychain, change the versions and SHA-256 values in <code>SQLITE_*</code>, <code>LIBSODIUM_*</code>, and <code>QTKEYCHAIN_*</code> in the Dockerfile. First make sure the glibc version a new package needs (the highest <code>GLIBC_</code> in <code>objdump -T</code>) is 2.38 or lower; rebuild in the image any package that needs more. Changing <code>scripts/linux-container/</code> makes <code>build-linux-container.sh</code> rebuild the image.</li>
 </ul>
 <p>You can also build directly on Arch Linux. Such an AppImage requires the host's glibc version or later (2.43 as of October 2026).</p>
 <pre><code>./scripts/build-linux.sh</code></pre>
@@ -243,12 +243,12 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 </div>
 <p><code>build-linux.sh</code> performs these steps (in the container, the same steps run inside it):</p>
 <ol>
-<li>Check the required tools (cmake, python3, cargo, pkg-config and libsodium; ninja recommended)</li>
-<li>Configure CMake and build in Release mode (ShogiBoardQ, the P2P communication process <code>shogiboardq-peer</code>, and Hayanagi)</li>
-<li>Check the executable, translation files, and the 3- to 61-move collections (one file per move count)</li>
+<li>Check the required tools (cmake, python3, cargo, pkg-config and libsodium 1.0.21 or later; ninja recommended)</li>
+<li>Configure CMake and build in Release mode (ShogiBoardQ, the P2P communication process <code>shogiboardq-peer</code>, and Shidare)</li>
+<li>Check the executable, translation files, Shidare and its opening book, and the 3- to 69-move collections (one file per move count)</li>
 <li>Download linuxdeploy, its Qt plugin, appimagetool, and the AppImage runtime (first time only; saved in the build directory). Before using them, check them against the SHA-256 values in <code>build-linux.sh</code>. They are continuous builds that upstream replaces, so a replacement makes the check fail and stop; then review the upstream release digest and changes before updating the values</li>
 <li>Create the AppDir and generate the AppImage (files needed to run, plus Qt and bundled library license notices)</li>
-<li>Create the ZIP with the AppImage, puzzle collections, and Hayanagi</li>
+<li>Create the ZIP with the AppImage, puzzle collections, and Shidare</li>
 </ol>
 <p>The outputs are <code>ShogiBoardQ-linux-x86_64.AppImage</code> and <code>ShogiBoardQ-linux.zip</code> in the repository root. The working directories are <code>AppDir</code> and <code>ShogiBoardQ-linux/</code> in the build directory.</p>
 </section>
@@ -264,6 +264,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
         ├── bin/
         │   ├── ShogiBoardQ             ← executable
         │   ├── shogiboardq-peer        ← communication process of P2P games
+        │   ├── Shidare/
+        │   │   ├── shidare             ← built-in USI engine
+        │   │   └── book/shidare_book.db   ← Shidare opening book
         │   ├── qt.conf                 ← Qt plugin location
         │   └── ShogiBoardQ_{ja_JP,en,zh_CN,zh_TW}.qm   ← application translations (4 languages)
         ├── lib/                        ← Qt and dependencies
@@ -286,17 +289,18 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
                 └── THIRD-PARTY-NOTICES.md, third-party/   ← notices of the other bundled libraries</code></pre>
 <ul>
 <li>The communication process of P2P games, <code>shogiboardq-peer</code>, goes into <code>usr/bin/</code> (the application starts it from the folder of its own executable). libsodium and QtKeychain, which the application links, are bundled in <code>usr/lib/</code> as dependencies (libsecret, used by QtKeychain, is loaded from the system at run time). The Rust libraries built into the communication process (about 250 crates) are listed with their license texts in <code>RUST-NOTICES.md</code>, which is also built into the application ("Licenses of the libraries for P2P games" in the About dialog). <code>scripts/rust_licenses.py</code> writes this document from <code>Cargo.lock</code> and it is kept in the repository; <code>build-linux.sh</code> stops if it is out of date.</li>
-<li>Puzzle collections, the Hayanagi engine for regular games, documentation, and validation records (<code>validation_*.json</code>) are not included. The application does not read them from inside the AppImage and users cannot select files there, so they are shipped only as files outside the AppImage in the ZIP. The Hayanagi used for tsume play is built into the application.</li>
+<li>The built-in USI engine Shidare and its opening book go into <code>usr/bin/Shidare/</code> (with <code>eval/</code> if the NNUE model <code>build/Shidare/eval/shidare.nnue</code> exists). The application starts it from <code>Shidare/</code> in the folder of its own executable, so it can be used for games, consideration, and game analysis without registering the engine. The tsume search (Shidare's <code>shidare_tsume</code>) is built into the application.</li>
+<li>Puzzle collections, documentation, and validation records (<code>validation_*.json</code>) are not included. The application does not read them from inside the AppImage and users cannot select files there, so they are shipped only as files outside the AppImage in the ZIP.</li>
 <li>Qt's own translations placed by linuxdeploy (<code>usr/translations/</code>) are removed. The Japanese and Chinese translations of standard dialogs are built into the executable, and the application translations are read from <code>usr/bin/</code>.</li>
 <li>Unused plugins are not bundled: OpenGL integration (<code>xcbglintegrations</code>) and GIF images. No widget uses OpenGL.</li>
 <li>Of the <code>tls</code> plugins, only the OpenSSL backend (<code>libqopensslbackend.so</code>) is bundled, for the "TLS (encrypted)" connection in CSA network play. libssl and libcrypto are bundled as its dependencies. The app makes no HTTPS or other connections.</li>
-<li>The Qt license notices cover only the bundled Qt modules (qtbase, qtcharts, qtmultimedia, qtsvg, qttranslations, and qtwayland) and the files they refer to (<code>scripts/qt_licenses.py</code>). Notices for modules that are not distributed, such as Qt WebEngine, are left out.</li>
+<li>The Qt license notices cover only the bundled Qt modules (qtbase, qtmultimedia, qtsvg, qttranslations, and qtwayland) and the files they refer to (<code>scripts/qt_licenses.py</code>). Notices for modules that are not distributed, such as Qt WebEngine, are left out.</li>
 <li>For the other bundled libraries (about 50 packages such as glib, PulseAudio, OpenSSL, and fcitx5-qt), <code>scripts/bundled_licenses.py</code> looks up each package with pacman, copies the license texts to <code>third-party/</code>, and lists versions, licenses, and source locations in <code>THIRD-PARTY-NOTICES.md</code>. Both lists are shown in “Version Info” as “Third-party licenses in Qt” and “Bundled library licenses”.</li>
 </ul>
 </section>
 <section id="zip" class="level3">
 <h3>5.3 Contents of the ZIP</h3>
-<p>The ZIP contains the following files. After extracting it, users can select the puzzle collections and Hayanagi right away.</p>
+<p>The ZIP contains the following files. After extracting it, users can select the puzzle collections and Shidare for use outside the application right away.</p>
 <div class="table-scroll">
 <table class="info-table">
 <thead>
@@ -306,10 +310,10 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <tr><td><code>ShogiBoardQ-linux-x86_64.AppImage</code></td><td><code>ShogiBoardQ-linux/</code></td></tr>
 <tr><td><code>resources/platform/README-linux.md</code></td><td><code>ShogiBoardQ-linux/README.md</code></td></tr>
 <tr><td><code>LICENSE</code></td><td><code>ShogiBoardQ-linux/LICENSE</code></td></tr>
-<tr><td><code>build/Hayanagi/hayanagi</code></td><td><code>ShogiBoardQ-linux/Hayanagi/hayanagi</code></td></tr>
-<tr><td><code>build/Hayanagi/book/hayanagi_book.db</code></td><td><code>ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db</code></td></tr>
-<tr><td><code>Hayanagi/README.md</code></td><td><code>ShogiBoardQ-linux/Hayanagi/README.md</code></td></tr>
-<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
+<tr><td><code>build/Shidare/shidare</code></td><td><code>ShogiBoardQ-linux/Shidare/shidare</code></td></tr>
+<tr><td><code>build/Shidare/book/shidare_book.db</code></td><td><code>ShogiBoardQ-linux/Shidare/book/shidare_book.db</code></td></tr>
+<tr><td><code>Shidare/README.md</code></td><td><code>ShogiBoardQ-linux/Shidare/README.md</code></td></tr>
+<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -318,22 +322,22 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
     ├── ShogiBoardQ-linux-x86_64.AppImage
     ├── README.md
     ├── LICENSE
-    ├── Hayanagi/
-    │   ├── hayanagi
-    │   ├── book/hayanagi_book.db   ← Hayanagi opening book
+    ├── Shidare/
+    │   ├── shidare
+    │   ├── book/shidare_book.db   ← Shidare opening book
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30 files (1,000 puzzles each)
+        ├── tsume_{3,5,7,…,67,69}ply_1000_*.txt   ← 34 files (1,000 puzzles each)
         └── README.md</code></pre>
 <ul>
 <li>The puzzle collections are copied unchanged. Their hashes match the audit records built into the application, so verified move counts and solutions are reused when a collection is opened.</li>
-<li>Keep exactly one collection per move count in <code>data/tsumeshogi/</code> (the repository tracks the current 20261001 files for 3–13 plies, 20261127 files for 15–31 plies, 20261203 files for 33–41 plies, 20261204 files for 43–51 plies, and 20261206 files for 53–61 plies; release ZIPs bundle all thirty files). The script stops with an error if two files exist for the same move count.</li>
-<li>Hayanagi is stripped before it is added. Its opening book <code>hayanagi_book.db</code>, which the build copies to <code>build/Hayanagi/book/</code>, goes to <code>Hayanagi/book/</code>; Hayanagi reads the book from <code>book/</code> next to its executable. The ZIP has no <code>docs/</code>, <code>validation_*.json</code>, or <code>licenses/</code> outside the AppImage; the license notices are inside the AppImage.</li>
+<li>Keep exactly one collection per move count in <code>data/tsumeshogi/</code> (the repository tracks the current 20261001 files for 3–13 plies, 20261127 files for 15–31 plies, 20261203 files for 33–41 plies, 20261204 files for 43–51 plies, 20261206 files for 53–61 plies, and 20261209 files for 63–69 plies; release ZIPs bundle all thirty-four files). The script stops with an error if two files exist for the same move count.</li>
+<li>Shidare is stripped before it is added. Its opening book <code>shidare_book.db</code>, which the build copies to <code>build/Shidare/book/</code>, goes to <code>Shidare/book/</code> (and the NNUE model, if any, to <code>Shidare/eval/</code>); Shidare reads the book from <code>book/</code> next to its executable. The ZIP has no <code>docs/</code>, <code>validation_*.json</code>, or <code>licenses/</code> outside the AppImage; the license notices are inside the AppImage.</li>
 </ul>
-<p>Users start the application as follows. In tsume play, they choose a collection in <code>data/tsumeshogi/</code> with “Open collection…”; to register the engine for regular games, they choose <code>Hayanagi/hayanagi</code>.</p>
+<p>Users start the application as follows. In tsume play, they choose a collection in <code>data/tsumeshogi/</code> with “Open collection…”. The built-in Shidare can be used without registering it; to register it as an external engine, they choose <code>Shidare/shidare</code>.</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
-chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 ./ShogiBoardQ-linux-x86_64.AppImage</code></pre>
 </section>
 <section id="test" class="level3">
@@ -341,35 +345,36 @@ chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
 <pre><code># Start
 ./ShogiBoardQ-linux-x86_64.AppImage
 
-# Extract and check the contents (no Hayanagi and no Qt translations inside)
+# Extract and check the contents (the built-in Shidare starts, its book is there, and no Qt translations inside)
 ./ShogiBoardQ-linux-x86_64.AppImage --appimage-extract
 ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
-test ! -e squashfs-root/usr/bin/hayanagi &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
+squashfs-root/usr/bin/Shidare/shidare --version
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
 
 # Required glibc version
-find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer \) \
+find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \) \
   -exec objdump -T {} + 2&gt;/dev/null \
   | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
-# Hayanagi in the ZIP answers as a USI engine
+# Shidare in the ZIP answers as a USI engine
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
-printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Hayanagi/hayanagi
+printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
-# The ZIP has the 12 expected files and is not corrupted
+# The ZIP has the 41 expected files (42 with the NNUE model) and is not corrupted
 python3 -m zipfile -l ShogiBoardQ-linux.zip
 python3 -m zipfile -t ShogiBoardQ-linux.zip</code></pre>
 <p>For a container build, the required glibc version should be <code>GLIBC_2.38</code> or lower. The AppImage uses the system's OpenGL (libEGL, libOpenGL), fontconfig, HarfBuzz, and wayland-client, which desktop systems normally provide.</p>
 <blockquote>
-<p>Test in an environment whose <code>LD_LIBRARY_PATH</code> does not include Qt's lib directory; otherwise system libraries are used and missing files go unnoticed. If possible, also check on another environment such as Ubuntu 24.04: switching among Japanese, English, and Chinese, SVG pieces, piece sounds, saving tsume history, and the license lists in “Version Info”.</p>
+<p>AppRun clears <code>LD_LIBRARY_PATH</code> before starting the application, so the system's Qt libraries are not loaded. If possible, also check on another environment such as Ubuntu 24.04: switching among Japanese, English, and Chinese, SVG pieces, piece sounds, saving tsume history, and the license lists in “Version Info”.</p>
 </blockquote>
 </section>
 </section>
 <section id="release" class="level2">
 <h2>6. Publishing on GitHub Releases</h2>
 <p>Update the version only on the day of a release, to that date. Before building the packages, change <code>APP_VERSION</code> in <code>CMakeLists.txt</code>, commit it, and build the packages from that commit. For a second release on the same day, add a fourth number, as in <code>2026.10.07.1</code>. Use this version for the tag (without a leading <code>v</code>) and the release name. See <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/versioning.md">Versioning and releases (Japanese)</a> for details.</p>
-<p>Attach only <code>ShogiBoardQ-linux.zip</code> for Linux, and keep this filename the same in every release.</p>
+<p>The Linux file this guide creates is <code>ShogiBoardQ-linux.zip</code>; keep this filename the same in every release. <code>ShogiBoardQ-arch-linux.zip</code> and <code>ShogiBoardQ-ubuntu.zip</code>, which contain the Arch Linux and Ubuntu packages, are created separately with the instructions in <code>packaging/arch</code> and <code>packaging/ubuntu</code>.</p>
 <pre><code>git tag -a 2026.10.07 -m "ShogiBoardQ 2026.10.07"
 git push origin main 2026.10.07
 gh release create 2026.10.07 --title "ShogiBoardQ 2026.10.07" \
@@ -385,7 +390,7 @@ gh release create 2026.10.07 --title "ShogiBoardQ 2026.10.07" \
 <pre><code>### Running on Linux
 
 1. Download and extract ShogiBoardQ-linux.zip
-2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 3. ./ShogiBoardQ-linux-x86_64.AppImage
 
 Requirements: x86_64 Linux with glibc 2.38 or later and libstdc++ from GCC 14 or later (Ubuntu 24.04 or later, Debian 13, Fedora 40 or later, etc.)
@@ -410,7 +415,7 @@ Without FUSE, start it with --appimage-extract-and-run.</code></pre>
 <p>P2P games are enabled by default, so configuring needs Rust (cargo) and libsodium. Install what the message names (<a href="#setup">section 2</a>). If the distribution's Rust is older than 1.85, install it with rustup. To build without P2P games, add <code>-DENABLE_P2P_PLAY=OFF</code>. A build directory configured earlier without P2P games keeps that setting and stays disabled; configure again with <code>-DENABLE_P2P_PLAY=ON</code> to enable it.</p>
 </section>
 <section id="ts-submodule" class="level3">
-<h3>Hayanagi sources are missing</h3>
+<h3>Shidare sources are missing</h3>
 <p>Run <code>git submodule update --init --recursive</code> in the repository root.</p>
 </section>
 <section id="ts-tsume" class="level3">

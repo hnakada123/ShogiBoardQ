@@ -38,12 +38,13 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 
 ## 主な機能
 
-各機能の使い方は[利用ガイド](https://hnakada123.github.io/ShogiBoardQ/guide/index.html)で解説しています。対局・検討・解析には、USI プロトコルに対応した[将棋エンジンを登録](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html#engine-registration)して使います。各 OS の配布パッケージには将棋エンジン Shidare を内蔵・同梱しています。
+各機能の使い方は[利用ガイド](https://hnakada123.github.io/ShogiBoardQ/guide/index.html)で解説しています。対局・検討・解析には、アプリに内蔵した将棋エンジン Shidare を登録なしで使えます。USI プロトコルに対応したほかの[将棋エンジンを登録](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html#engine-registration)して使うこともできます。
 
 ### 対局
 
 - **[対局機能](https://hnakada123.github.io/ShogiBoardQ/guide/game-play.html)** - 人間対エンジン・エンジン同士・人間同士で対局できます。駒を選ぶと移動できるマスを表示し、中断した対局は局面と残り時間を保ったまま再開できます。
-- **[将棋エンジン Shidare](https://github.com/hnakada123/Shidare)** - ShogiBoardQ に内蔵している USI エンジンです。登録不要で対局・検討・解析に使え、詰将棋対局の判定・玉方も担当します。
+- **[将棋エンジン Shidare](https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html)** - ShogiBoardQ に内蔵している USI エンジンです（[リポジトリ](https://github.com/hnakada123/Shidare)）。登録不要で対局・検討・解析に使え、詰将棋対局の判定・玉方と、詰将棋局面生成の内蔵の詰み探索も担当します。
+- **[持ち時間と時計](https://hnakada123.github.io/ShogiBoardQ/guide/time-control.html)** - 持ち時間・秒読み・1手ごとの加算を設定できます。時間が少なくなると時計の色が変わります。
 - **[CSA通信対局](https://hnakada123.github.io/ShogiBoardQ/guide/csa-game.html)** - floodgate など CSA プロトコルに対応したサーバーに接続し、人間またはエンジンで通信対局できます。
 - **[P2P対局](https://hnakada123.github.io/ShogiBoardQ/guide/p2p-game.html)** - 対局サーバーを使わずに、知り合いと招待でつないで指し、開始と結果を双方で確定した対局記録を残します。
 - **[入玉宣言](https://hnakada123.github.io/ShogiBoardQ/guide/nyugyoku.html)** - 持将棋の点数を計算し、24点法・27点法に基づく入玉宣言を判定します。
@@ -51,15 +52,16 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 ### 研究・解析
 
 - **[検討モード](https://hnakada123.github.io/ShogiBoardQ/guide/consideration.html)** - 任意の局面でエンジンに候補手を考えさせ、複数の読み筋を盤上の矢印で比較します。持駒を打つ手は駒台から矢印が伸びます。
-- **[棋譜解析](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html)** - 棋譜全体をエンジンで解析し、各手の評価値・最善手との一致・評価値差を一覧表示します。評価値グラフで形勢の推移を確認できます。
-- **[定跡機能](https://hnakada123.github.io/ShogiBoardQ/guide/joseki.html)** - 定跡ファイルを読み込み、局面に合う定跡手の表示・着手・編集・追加・削除ができます。
+- **[棋譜解析](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-analysis.html)** - 棋譜全体をエンジンで解析し、各手の損失と悪手・疑問手・緩手の判定、先後別の一致率と平均損失を表示します。評価値・勝率（%）のグラフで形勢の推移を確認できます。
+- **[定跡機能](https://hnakada123.github.io/ShogiBoardQ/guide/joseki.html)** - やねうら王形式などの定跡ファイルを読み込み、局面に合う定跡手の表示・着手・編集・追加・削除ができます。盤の手・エンジンの読み筋・複数の棋譜から定跡を作り、対局でエンジンに使わせることもできます。
+- **[定跡ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/joseki-tree.html)** - 定跡手を起点の局面から木の形に並べ、出現比率・評価値・合流を見ながら、棋譜を動かさずに読み進められます。
 - **[局面集ビューア](https://hnakada123.github.io/ShogiBoardQ/guide/kyokumenshu-viewer.html)** - SFEN 形式の局面集を盤面で閲覧し、選んだ局面をメイン画面に取り込んで検討・解析できます。
 
 ### 棋譜・局面の操作
 
 - **[棋譜表示](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-display.html)** - 指し手・消費時間・しおり・コメント・分岐を表示します。分岐ツリーやナビゲーションボタンで棋譜を自在に閲覧できます。
 - **[分岐ツリー](https://hnakada123.github.io/ShogiBoardQ/guide/branch-tree.html)** - 本譜と変化の手順を一覧します。右クリックで本譜の入れ替え・並べ替え・削除ができ、盤上で指した手も変化として記録できます。
-- **[棋譜管理](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-management.html)** - KIF・KI2・CSA・JKF・USI・SFEN・USEN の読み込みと保存、クリップボード経由のコピー・貼り付けに対応しています。分岐棋譜も扱えます。
+- **[棋譜管理](https://hnakada123.github.io/ShogiBoardQ/guide/kifu-management.html)** - KIF・KI2・CSA・JKF・USI・SFEN・USEN の読み込み、SFEN を除く各形式での保存、クリップボード経由のコピー・貼り付けに対応しています。分岐棋譜も扱えます。
 - **[盤面編集](https://hnakada123.github.io/ShogiBoardQ/guide/board-edit.html)** - 駒箱を使って自由に駒を配置し、作った局面から対局や検討を始められます。
 - **[画像エクスポート](https://hnakada123.github.io/ShogiBoardQ/guide/image-export.html)** - 盤面や評価値グラフを画像として保存・コピーできます。
 
@@ -77,6 +79,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 - **[ドック機能](https://hnakada123.github.io/ShogiBoardQ/guide/dock.html)** - 棋譜・思考・評価値グラフなどのパネルをドッキング・フローティング・タブ化して自由に配置し、レイアウトを保存できます。
 - **[メニュー機能](https://hnakada123.github.io/ShogiBoardQ/guide/menu.html)** - アイコン付きのメニューパネルから各操作へすばやくアクセスできます。お気に入りも登録できます。
 - **[駒音](https://hnakada123.github.io/ShogiBoardQ/guide/piece-sound.html)** - 駒を指したときの駒音のオン・オフと、音量・音の高さ・音質（3バンドイコライザー）を調整できます。
+- **[秒読み音声](https://hnakada123.github.io/ShogiBoardQ/guide/byoyomi-sound.html)** - 残り時間が少なくなると、予告・カウント・時間切れの音声で知らせます。音量・音質の調整や、自分で用意した音声ファイルにも対応しています。
 - **[多言語対応](https://hnakada123.github.io/ShogiBoardQ/guide/multilanguage.html)** - 日本語・英語・中国語（簡体字／繁体字）の UI に対応しています。棋譜と盤の座標は、UI の言語とは別に日本語表記（`▲７六歩`、段は一〜九）と英語表記（`▲P-7f`、段は a〜i）を選べます。表記の設定は表示だけに適用し、保存形式や対局者名・コメントなどの原文は変えません。
 - **[クロスプラットフォーム](https://hnakada123.github.io/ShogiBoardQ/guide/multi-os.html)** - Qt 6 で開発し、Linux・macOS・Windows で動作します。
 - **[設定の初期化と設定ファイル](https://hnakada123.github.io/ShogiBoardQ/guide/settings-reset.html)** - 「設定」→「設定を初期値に戻す…」でエンジン登録を含むすべての設定を初期値に戻せます。設定ファイル `ShogiBoardQ.ini` の OS ごとの保存場所も紹介しています。
@@ -92,8 +95,11 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 | OS | ファイル | 動作環境 | 起動方法 |
 |----|----------|----------|----------|
 | Windows | `ShogiBoardQ-windows.zip` | Windows 10 / 11（64ビット） | ZIP をすべて展開し、`ShogiBoardQ.exe` を起動 |
+| Windows（インストーラ） | `ShogiBoardQ-windows-setup.exe` | Windows 10 / 11（64ビット） | インストーラを実行し、スタートメニューから起動。「Windows によって PC が保護されました」と表示されたら「詳細情報」→「実行」 |
 | macOS | `ShogiBoardQ-macos.zip` | Apple Silicon 搭載の Mac | ZIP を展開して DMG を開き、`ShogiBoardQ.app` をアプリケーションフォルダへ。初回起動が止められたら「システム設定」→「プライバシーとセキュリティ」で許可 |
 | Linux | `ShogiBoardQ-linux.zip` | x86_64、glibc 2.38 以降・GCC 14 以降の libstdc++（Ubuntu 24.04 以降、Debian 13、Fedora 40 以降など） | ZIP を展開し、AppImage に実行権限を付けて起動（下記） |
+| Arch Linux | `ShogiBoardQ-arch-linux.zip` | x86_64 | ZIP を展開し、`sudo pacman -Syu` でシステムを更新してから、展開したフォルダで `sudo pacman -U ./shogiboardq-*.pkg.tar.zst` |
+| Ubuntu | `ShogiBoardQ-ubuntu.zip` | Ubuntu Desktop 26.04.1 LTS・26.10（x86_64） | ZIP を展開し、`sudo apt update` の後に、展開したフォルダで `sudo apt install ./shogiboardq_*.deb` |
 
 各パッケージには、詰将棋問題集（3〜69手詰・34,000題）と将棋エンジン Shidare（定跡を含む）を同梱しています。
 
@@ -106,7 +112,7 @@ chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 
 FUSE がない環境では、`--appimage-extract-and-run` を付けて起動できます。
 
-Arch Linux では、pacman でインストールできるパッケージも作れます。システムの Qt 6 でビルドし、問題集と Shidare も一緒に入ります（手順は [packaging/arch](packaging/arch/README.md)）。
+Arch Linux では、配布の Arch Linux 版のほかに、pacman でインストールできるパッケージを自分で作ることもできます。システムの Qt 6 でビルドし、問題集と Shidare も一緒に入ります（手順は [packaging/arch](packaging/arch/README.md)）。
 
 ```bash
 git clone https://github.com/hnakada123/ShogiBoardQ.git
@@ -128,7 +134,7 @@ makepkg -si
 
 | 項目 | 内容 |
 |------|------|
-| **Qt** | 6.7 以上（Widgets・Charts・Network・Concurrent・Multimedia・Sql（SQLite ドライバ）・LinguistTools）。駒とアイコンは SVG なので、実行には Qt SVG のプラグインも必要 |
+| **Qt** | 6.7 以上（Widgets・Network・Concurrent・Multimedia・Sql（SQLite ドライバ）・LinguistTools）。駒とアイコンは SVG なので、実行には Qt SVG のプラグインも必要 |
 | **コンパイラ** | C++17 対応（GCC 9 以降、Clang 10 以降、MSVC 2019 以降など） |
 | **CMake** | 3.16 以上（Ninja を推奨） |
 | **Rust・libsodium** | P2P対局のビルドに使います。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上が必要です（QtKeychain があれば、プレイヤー鍵を OS の鍵の保管庫に置けます）。P2P対局なしでビルドするなら不要で、構成に `-DENABLE_P2P_PLAY=OFF` を付けます |
@@ -206,7 +212,7 @@ kbuildsycoca6 --noincremental
 
 本ソフトウェアは [GNU General Public License v3.0 (GPL-3.0)](LICENSE) のもとで公開されています。
 
-Qt を使用しています。Qt Charts は GPLv3、その他の Qt モジュールは LGPLv3/GPL の条件に従います。ライセンス本文と著作権表示は、アプリの「バージョン情報」で確認できます。Linux の AppImage には、Qt とあわせて同梱するほかのライブラリのライセンス文書も収録しています。
+Qt を使用しています。使用している Qt のモジュールは LGPLv3/GPL の条件に従います。ライセンス本文と著作権表示は、アプリの「バージョン情報」で確認できます。Linux の AppImage には、Qt とあわせて同梱するほかのライブラリのライセンス文書も収録しています。
 
 [GitHub Release](https://github.com/hnakada123/ShogiBoardQ/releases) の添付ファイルは各 OS の実行用パッケージだけです。各 OS の ZIP には、アプリ本体・詰将棋問題集・通常対局用の Shidare（定跡を含む）を収録します。問題集と外部利用向け Shidare は ZIP を展開してすぐ選べる外部ファイルとしても置きます（内蔵 Shidare は AppImage / .app バンドル内にも同梱します）。Linux のライセンス文書は AppImage の中に収録します。Qt のソースなどを別に添付することはしません。配布物を作る方は [Qt 文書とリリース添付の方針](docs/dev/qt-licensing.md)を参照してください。
 

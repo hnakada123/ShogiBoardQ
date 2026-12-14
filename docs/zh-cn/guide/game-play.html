@@ -74,7 +74,7 @@
     <div class="section-inner">
         <h2 class="section-title">引擎注册</h2>
         <p class="section-desc">注册用于对局和分析的 USI 引擎</p>
-        <p class="guide-step-text">也可以注册 ShogiBoardQ 的子模块——将棋引擎 <a href="../../en/guide/hayanagi.html">Hayanagi</a>。可执行文件的位置以及棋力等设置，请参阅 Hayanagi 的说明（英文）。</p>
+        <p class="guide-step-text">ShogiBoardQ 内置了将棋引擎 <a href="shidare.html">Shidare</a>。无需注册，对局、研究、棋谱分析、将死搜索等的引擎列表中就会显示“Shidare 1.0.4（内置）”，可以直接使用。棋力等设置请参阅 Shidare 的说明。要使用其他 USI 引擎时，请按以下步骤注册。</p>
 
         <div class="screenshot-gallery">
 
@@ -83,7 +83,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">打开引擎注册对话框</span>
                 </div>
-                <p class="guide-step-text">从菜单“设置”→“引擎设置…”打开引擎注册对话框。左侧是已注册引擎的列表，右侧显示所选引擎的详细信息。首次使用时尚未注册任何引擎，右侧会显示添加方法。</p>
+                <p class="guide-step-text">从菜单“设置”→“引擎设置…”打开引擎注册对话框。左侧是已注册引擎的列表，右侧显示所选引擎的详细信息。首次打开时，列表中只有内置的 Shidare。内置引擎也可以通过“打开搜索设置…”更改棋力和线程数。</p>
                 <div class="screenshot-item">
                     <img src="../../images/zh-cn/game-play/engine-00-main-screen.png" alt="ShogiBoardQ 主窗口">
                     <p class="screenshot-caption">主窗口：选择菜单“设置”→“引擎设置…”</p>
@@ -147,7 +147,7 @@
                     <span class="guide-step-title">注册多个引擎</span>
                 </div>
                 <p class="guide-step-text">可以注册多个引擎，在对局或引擎对引擎时分别使用。注册与已有引擎同名的引擎时，会加上编号（如“名称 (2)”）以示区别。</p>
-                <p class="guide-step-text">用列表下方的 ↑ ↓ 按钮可以调整所选引擎的顺序。对局对话框、研究等其他画面的引擎列表也按此顺序排列。不再使用的引擎，选中后点击“取消注册”即可从列表中移除（不会删除可执行文件，但会删除该引擎的搜索设置）。</p>
+                <p class="guide-step-text">用列表下方的 ↑ ↓ 按钮可以调整所选引擎的顺序。对局对话框、研究等其他画面的引擎列表也按此顺序排列。不再使用的引擎，选中后点击“取消注册”即可从列表中移除（不会删除可执行文件，但会删除该引擎的搜索设置）。内置的 Shidare 始终位于列表末尾，不能调整顺序、取消注册或重新指定位置。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-cn/game-play/engine-05-registration-multiple.png" alt="注册了 5 个引擎的引擎注册对话框。选中了 YaneuraOu">
                     <p class="screenshot-caption">注册多个引擎：按用途选择使用</p>
@@ -185,10 +185,12 @@
                 </div>
                 <p class="guide-step-text">从菜单“对局”→“对局…”打开对局对话框，可以设置以下项目。</p>
                 <ul class="guide-step-text">
-                    <li>对局者（人类或已注册的引擎）。先手（▲）和后手（△）卡片的右上角会显示是人类还是引擎。点击两张卡片之间的“交换”可以交换先后手的对局者。也可以让引擎走定跡窗口中打开的定跡里的着法（参见<a href="joseki.html#joseki-play">定跡</a>指南中的“让引擎使用定跡”）</li>
+                    <li>对局者（人类、已注册的引擎或内置的 Shidare）。先手（▲）和后手（△）卡片的右上角会显示是人类还是引擎。点击两张卡片之间的“交换”可以交换先后手的对局者。也可以让引擎走定跡窗口中打开的定跡里的着法（参见<a href="joseki.html#joseki-play">定跡</a>指南中的“让引擎使用定跡”）</li>
                     <li>持时，以及持时用完后的方式（“基本时间用完后”：“无”“读秒”“每手加时”）。点击“常用设置”中的按钮，可一次填入常用的用时。勾选“单独设置后手／上手用时”后，可为先后手设置不同的用时。全部设为 0 秒即为不限时（仅限人与人对局）。详情请参阅<a href="time-control.html">用时与时钟</a></li>
                     <li>初始局面（平手、让子或当前局面）。让子共 15 种：去香、去右香、去角、去飞车、去飞香、去二枚、去三枚、去四枚、去五枚、去左五枚、去六枚、去左七枚、去右七枚、去八枚、去十枚。让子对局由上手（后手一方）先走（请参阅<a href="#handicap-names">让子对局的称呼</a>）</li>
                     <li>最大手数（达到后以持将棋结束对局，也可选择“不限”）。从中途局面开始的对局也按从开始局面算起的总手数计算</li>
+                    <li>持将棋规则（“无”“24 点法”“27 点法”），用于判定入玉宣言（参见<a href="nyugyoku.html#nyugyoku-declaration">入玉宣言</a>）</li>
+                    <li>“将人类对局者显示在下方”：在人类与引擎的对局中，调整棋盘方向，使人类一方位于下方</li>
                     <li>连续对局（适用于引擎之间的对局。双方不都是引擎时，会显示“双方均为引擎时可用”。两局以上时，可通过“每局后交换先后手”轮流执先后手。先后用时不同时，用时也会随引擎一起交换）</li>
                     <li>棋谱自动保存（“终局后自动保存”）及保存位置</li>
                 </ul>

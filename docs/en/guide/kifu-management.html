@@ -89,7 +89,7 @@
 <tr><td><strong>KIF</strong></td><td>.kif .kifu</td><td>The standard Kifu for Windows format, recording move numbers, moves, and time spent</td></tr>
 <tr><td><strong>KI2</strong></td><td>.ki2 .ki2u</td><td>A compact KIF format that records moves horizontally</td></tr>
 <tr><td><strong>CSA</strong></td><td>.csa</td><td>The Computer Shogi Association's standard format, using coordinate notation</td></tr>
-<tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>A JSON game record format that represents variations in a JSON structure (for .json files and files with an unfamiliar extension, the format is detected from the content)</td></tr>
+<tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>A JSON game record format that represents variations in a JSON structure (.json files are always read as JKF; for files with an unfamiliar extension, the format is detected from the content)</td></tr>
 <tr><td><strong>USI / SFEN</strong></td><td>.usi .sfen</td><td>A USI move sequence or an SFEN position without moves</td></tr>
 <tr><td><strong>USEN</strong></td><td>.usen</td><td>USEN compression for compact game record encoding</td></tr>
 </tbody>
@@ -227,7 +227,7 @@ T2</code></pre>
 <span class="guide-step-number">2</span>
 <span class="guide-step-title">Save</span>
 </div>
-<p class="guide-step-text">Choose File → Save to overwrite the most recently loaded or saved file in the format determined by its extension. Save As opens when no destination is set, after importing from the clipboard or position collection, or after loading a .sfen file. Select the destination for automatic saving after a game in the game dialog.</p>
+<p class="guide-step-text">Choose File → Save to overwrite the most recently loaded or saved file in the format determined by its extension. Save As opens when no destination is set, after importing from the clipboard or position collection, or after loading a file whose extension cannot be saved, such as .sfen or .json. Select the destination for automatic saving after a game in the game dialog and the network game dialog.</p>
 <p class="guide-step-text">If the game record has unsaved changes, you are asked to save before loading another record, starting a game with a new record, resetting the board, or exiting the application. Choosing Cancel, canceling the save dialog, or a failed save stops the operation.</p>
 </div>
 </div>

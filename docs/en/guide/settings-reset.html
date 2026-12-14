@@ -84,7 +84,7 @@
                     <span class="guide-step-title">Choose Settings → Reset Settings to Defaults…</span>
                 </div>
                 <p class="guide-step-text">Open the Settings menu in the menu bar and choose Reset Settings to Defaults… at the bottom. The Settings tab of the <a href="menu.html">menu dock</a> has the same button.</p>
-                <p class="guide-step-text">This command is available only when no game (including a network game), game analysis, consideration, mate search, or position editing is in progress. While one of these is running, it is grayed out.</p>
+                <p class="guide-step-text">This command is available only when no game (including network and P2P games), game analysis, consideration, mate search, or position editing is in progress. It is grayed out while one of these is running, while connected to a network game server, and while connected in the P2P Game window.</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <a href="../../images/en/settings-reset/settings-menu.png"><img src="../../images/en/settings-reset/settings-menu.png" alt="The Settings menu open with Reset Settings to Defaults… selected" width="576" height="263" loading="lazy"></a>
                     <p class="screenshot-caption">Settings menu: Reset Settings to Defaults… is at the bottom</p>
@@ -132,15 +132,16 @@
                         <tr><th scope="col">Item</th><th scope="col">After reset</th><th scope="col">Notes</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Engine registrations and options</strong></td><td>Reset</td><td>The list of registered engines and each engine's options are removed. The engine files themselves are not deleted, so you can use an engine again after <a href="game-play.html#engine-registration">registering it</a>.</td></tr>
+                        <tr><td><strong>Engine registrations and options</strong></td><td>Reset</td><td>The list of registered engines and each engine's options are removed. The engine files themselves are not deleted, so you can use an engine again after <a href="game-play.html#engine-registration">registering it</a>. The built-in Shidare can be used without registering it (its options return to their defaults).</td></tr>
                         <tr><td><strong>Settings in dialogs such as Game</strong></td><td>Reset</td><td>Time controls, player names, the auto-save folder for game records, the engines you chose last time, and so on</td></tr>
-                        <tr><td><strong>Appearance, fonts, and piece sound</strong></td><td>Reset</td><td>Pieces, board, and background; the application font and text sizes; piece sound on/off and volume; and so on</td></tr>
+                        <tr><td><strong>Appearance, fonts, and piece sound</strong></td><td>Reset</td><td>Pieces, board, and background; the application font and text sizes; piece sound and byoyomi sound on/off and volume; and so on</td></tr>
                         <tr><td><strong>Language and notation</strong></td><td>Reset</td><td>The language returns to Use System Default, and Move notation and board coordinates returns to Follow UI language</td></tr>
                         <tr><td><strong>Windows and docks</strong></td><td>Reset</td><td>Window and dialog sizes and positions, the dock arrangement, saved dock layouts, and menu favorites</td></tr>
                         <tr><td><strong>Recent files</strong></td><td>Reset</td><td>Recent opening book files and SFEN collections, the last folder you opened, the tsume shogi collection you selected, and so on</td></tr>
                         <tr><td><strong>Game records, opening books, and other files you saved</strong></td><td>Kept</td><td>Files you saved yourself are not deleted</td></tr>
                         <tr><td><strong>Tsume shogi attempt history</strong></td><td>Kept</td><td>Stored in a database separate from the settings file (see <a href="#location">Location</a>)</td></tr>
-                        <tr><td><strong>Cache</strong></td><td>Kept</td><td>Temporary piece sound audio and tsume shogi results, re-created when needed</td></tr>
+                        <tr><td><strong>P2P game player key, game records, and opponent list</strong></td><td>Kept</td><td>Stored separately from the settings file (see <a href="p2p-game.html#prepare">P2P game: Getting Ready</a>). P2P game settings such as the display name, time control, and cooperating nodes are reset</td></tr>
+                        <tr><td><strong>Cache</strong></td><td>Kept</td><td>Temporary piece sound and byoyomi sound audio and tsume shogi results, re-created when needed</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">To restore only some settings, change them on their own screens. For example, Piece Sound Settings… and the Game dialog each have a Restore Defaults button.</p>

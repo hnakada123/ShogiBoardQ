@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shidare Shogi Engine - ShogiBoardQ</title>
+    <meta name="description" content="Learn about Shidare, the USI shogi engine built into ShogiBoardQ: playing, consideration, and analysis without registration, engine options, mate search and tsume shogi, and building from source.">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/shidare.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/shidare.html">
+    <meta property="og:title" content="Shidare Shogi Engine - ShogiBoardQ">
+    <meta property="og:description" content="Play, study, and analyze with Shidare, the USI engine built into ShogiBoardQ, with no registration. It also powers the built-in solvers of Tsume Shogi Play and the Tsume Position Generator.">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/shidare/shidare-02-settings.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Shidare Shogi Engine - ShogiBoardQ">
+    <meta name="twitter:description" content="Play, study, and analyze with Shidare, the USI engine built into ShogiBoardQ, with no registration. It also powers the built-in solvers of Tsume Shogi Play and the Tsume Position Generator.">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/shidare/shidare-02-settings.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/shidare.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/shidare.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/shidare.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/shidare.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="shidare.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/shidare.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/shidare.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#setup">Usage</a></li>
+            <li><a href="#options">Settings</a></li>
+            <li><a href="#tsume">Mate Search</a></li>
+            <li><a href="#build">Build</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="shidare-guide">
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Shidare Shogi Engine</h1>
+        <p class="hero-subtitle">No registration needed: from games and consideration to judging tsume shogi</p>
+        <div class="hero-badges">
+            <span class="badge">USI</span>
+            <span class="badge">C++17</span>
+            <span class="badge">Built-in engine</span>
+            <span class="badge">Strength control</span>
+            <span class="badge">Mate search</span>
+            <span class="badge">ShogiBoardQ submodule</span>
+        </div>
+    </div>
+</section>
+
+<section id="overview" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">What Is Shidare?</h2>
+        <p class="section-desc">A C++17 shogi engine built into ShogiBoardQ</p>
+        <p class="guide-step-text">Shidare is a shogi engine that supports the <strong>USI protocol</strong>, which shogi GUIs use to exchange moves and search results with engines. It is managed as a Git submodule of ShogiBoardQ, built together with the app, and included in the release packages for every OS. The same source produces the executable for regular games and the embedded library for tsume shogi. (In December 2026 it replaced Hayanagi, the engine bundled before.)</p>
+        <table class="info-table">
+            <thead><tr><th scope="col">How to use</th><th scope="col">What it does / what you need</th></tr></thead>
+            <tbody>
+                <tr><td>As the built-in engine</td><td>It appears as Shidare 1.0.4 (Built-in) in the engine lists for games, consideration, game analysis, mate search, and more. No engine registration is needed.</td></tr>
+                <tr><td>Built-in tsume search</td><td>Shidare's tsume search is built into ShogiBoardQ itself. It is used by the Built-in solver of Tsume Shogi Play and by the built-in mate solver of the Tsume Position Generator.</td></tr>
+                <tr><td>In other shogi GUIs</td><td>Register the executable in the <code>Shidare</code> folder of the release ZIP in any other USI-compatible GUI.</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">The source code and detailed specifications are on <a href="https://github.com/hnakada123/Shidare">Shidare's GitHub repository</a>, and the options are explained on <a href="https://hnakada123.github.io/Shidare/options.html">Shidare's option guide</a> (in Japanese). This page describes Shidare 1.0.4, the version in the submodule.</p>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>Games and Strength Control</h3>
+                <p>Supports main time, byoyomi, increments, and thinking on the opponent's turn. You can limit the search to adjust its strength.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Consideration and Analysis</h3>
+                <p>Reports evaluations, principal variations, search depth, and node counts. With MultiPV you can compare up to 32 candidate moves.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Opening Book and Game Rules</h3>
+                <p>Comes with an opening book made by Shidare's own search alone (YaneuraOu DB2016 format). It also detects repetition, perpetual check, and entering king declarations.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Mate Search</h3>
+                <p>Runs an iterative-deepening search and a proof-number search (df-pn) together to find the shortest mate or prove there is none. It also handles positions where the attacker has no king.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="setup" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Using It in ShogiBoardQ</h2>
+        <p class="section-desc">Choose it from the engine list right away, without registering it</p>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">1</span><h3 class="guide-step-title">Choose It from the Engine List</h3></div>
+            <p class="guide-step-text">Choose Shidare 1.0.4 (Built-in) as a player in <a href="game-play.html#game-start">game setup</a>, or as the engine in <a href="consideration.html">Consideration Mode</a>, <a href="kifu-analysis.html">Game Analysis</a>, and <a href="tsumi-search.html">Mate Search</a>. Engines you have registered are listed before it. You can also choose it when an engine plays for you in <a href="csa-game.html">CSA network games</a> and <a href="p2p-game.html">P2P games</a>.</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">2</span><h3 class="guide-step-title">Change Its Settings in Engine Registration</h3></div>
+            <p class="guide-step-text">The built-in Shidare also appears in the list of Engine Registration, which opens from Settings → Engine Settings…. A built-in engine cannot be unregistered or moved in the list; click Open Engine Settings… (or double-click the engine in the list) to change only its settings, such as threads and strength.</p>
+            <div class="screenshot-item screenshot-item--compact">
+                <img src="../../images/en/shidare/shidare-01-registration.png" alt="Engine Registration. The list shows Shidare 1.0.4 (Built-in), with its executable path and Open Engine Settings… on the right" width="880" height="620">
+                <p class="screenshot-caption">Engine Registration: the built-in Shidare is listed without registration</p>
+            </div>
+            <p class="guide-step-text">To register other USI engines, see the <a href="game-play.html#engine-registration">engine registration guide</a>.</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">3</span><h3 class="guide-step-title">Use It for Tsume Shogi</h3></div>
+            <p class="guide-step-text">To solve tsume shogi on the board, choose Game → Play tsume shogi…. When Mate solver in the problem list is Built-in solver, Shidare's tsume search checks for mate and plays the defender's replies. See the <a href="tsume-play.html">Tsume Shogi Play guide</a>.</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">4</span><h3 class="guide-step-title">Use It in Other Shogi GUIs</h3></div>
+            <p class="guide-step-text">In another USI-compatible GUI, register <code>Shidare/shidare</code> (<code>Shidare\shidare.exe</code> on Windows) from the folder where you extracted the release ZIP. The opening book <code>Shidare/book/shidare_book.db</code> is included too, so keep the executable and the <code>book</code> folder together. ShogiBoardQ itself uses the Shidare installed with the app (inside the AppImage on Linux, inside <code>ShogiBoardQ.app</code> on macOS, and this <code>Shidare</code> folder on Windows).</p>
+        </div>
+    </div>
+</section>
+
+<section id="options" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Main Engine Options</h2>
+        <p class="section-desc">Adjust them for your purpose with Open Engine Settings…</p>
+        <div class="screenshot-item screenshot-item--compact">
+            <img src="../../images/en/shidare/shidare-02-settings.png" alt="Shidare's Engine Settings. Recommended values for each profile based on the PC specs are at the top, followed by Pondering and the option fields" width="820" height="1090">
+            <p class="screenshot-caption">Engine Settings: recommended values for your PC, Pondering, and the options Shidare reports</p>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">Option</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>Threads</code></td><td>Number of search threads. Default 1, range 1–128. Choose a profile under PC Specs and Recommended Settings in the engine settings to fill in values that suit this PC (also for <code>Hash</code> and <code>USI_Hash</code>).</td></tr>
+                <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>Size of the transposition table (MB). Both set the same table; the default is 16 MB. The memory limit of the proof-number search in mate search also follows this value.</td></tr>
+                <tr><td><code>MultiPV</code></td><td>Number of candidate moves to output, from 1 to 32. ShogiBoardQ's consideration uses its Candidate moves setting.</td></tr>
+                <tr><td><code>USI_Ponder</code></td><td>Thinking on the opponent's turn. Off by default. Switch it with Think during the opponent's turn under Pondering in Engine Settings.</td></tr>
+                <tr><td><code>USI_LimitStrength</code><br><code>USI_Strength</code></td><td>When strength limiting is on, a value from -15 to 6 limits the search. Negative values approximate kyu ranks, positive values dan ranks, and 0 is treated as 1-kyu. Strength limiting is off by default.</td></tr>
+                <tr><td><code>USI_AnalyseMode</code></td><td>Analysis mode. Disables strength limiting, instant book moves, automatic resignation, and pondering.</td></tr>
+                <tr><td><code>EvalFile</code></td><td>Evaluation function. The default (<code>&lt;empty&gt;</code>) is the handcrafted evaluation (HCE). Specify an NNUE evaluation file to use it instead (when <code>eval/shidare.nnue</code> is next to the executable, it is loaded without being specified).</td></tr>
+                <tr><td><code>USI_OwnBook</code><br><code>BookDir</code> / <code>BookFile</code></td><td>Whether to use an opening book and which file to read. On by default, reading <code>book/shidare_book.db</code> next to the executable (for the built-in Shidare on macOS, <code>Contents/Resources/Shidare/book</code> in <code>ShogiBoardQ.app</code>). Turn off <code>USI_OwnBook</code> to play without the book.</td></tr>
+                <tr><td><code>EnteringKingRule</code></td><td>When the engine itself declares an entering king win. Choose the 24-point, 27-point, or try rule and others; the default is <code>CSARule24</code>. ShogiBoardQ judges the declaration under the Jishogi rule chosen in the game dialog.</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">The dan and kyu levels are rough guides before calibration by games and may not match human ranks.</p>
+        <p class="guide-step-text">The Built-in solver of Tsume Shogi Play and the built-in mate solver of the Tsume Position Generator do not use these engine settings. Tsume Shogi Play uses Mate solver and Search time in the problem list, and Search time in the play window.</p>
+    </div>
+</section>
+
+<section id="tsume" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Mate Search and Tsume Shogi</h2>
+        <p class="section-desc">Two searches run together and distinguish mate, no mate, and undetermined</p>
+        <table class="info-table">
+            <thead><tr><th scope="col">Use</th><th scope="col">Behavior</th></tr></thead>
+            <tbody>
+                <tr><td><a href="tsumi-search.html">Mate Search</a></td><td>When you choose Shidare 1.0.4 (Built-in) as the engine, it searches with standard USI <code>go mate</code>. When a mate is found, it returns the full line to mate: the attacker's moves that mate fastest and the defender's longest-resisting replies.</td></tr>
+                <tr><td><a href="tsume-play.html">Tsume Shogi Play</a></td><td>The Built-in solver, which runs Shidare's iterative-deepening search and proof-number search together, judges the problem and plays the defender's reply to each of your checks. If you miss the mate, it shows the escape.</td></tr>
+                <tr><td><a href="tsumeshogi-generator.html">Tsume Position Generator</a></td><td>Choose Built-in mate solver (no external engine) for the engine to generate puzzles and check cooks without an external engine. You can also choose a registered engine such as KomoringHeights as the USI engine that confirms mates.</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">The iterative-deepening search extends the depth to 1, 3, 5… plies and examines every check and reply. It solves short problems quickly, but it only looks up to 63 plies. The proof-number search (df-pn) explores the moves closest to a conclusion first, and can prove long mates of up to 4,095 plies as well as no mate in positions where checks merely continue. The two searches run together and the first conclusion is used. Timeouts and reaching a search limit are distinguished from proving that there is no mate.</p>
+        <p class="guide-step-text">For problems the Built-in solver is slow on, choose a separately registered KomoringHeights for <a href="tsume-play.html#problems">Mate solver in the problem list</a>. KomoringHeights then checks for mate and decides the defender's replies.</p>
+    </div>
+</section>
+
+<section id="build" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Building from Source</h2>
+        <p class="section-desc">Build it together with ShogiBoardQ, or build Shidare alone</p>
+        <div class="guide-step">
+            <h3 class="guide-step-title">Build with ShogiBoardQ</h3>
+            <p class="guide-step-text">Run these commands in the root of the ShogiBoardQ repository. After fetching the submodule, a regular build creates both the app and Shidare.</p>
+            <div class="build-steps"><pre><code>git submodule update --init --recursive
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release</code></pre></div>
+            <p class="guide-step-text">For Qt and other prerequisites, see each OS under <a href="../index.html#build">Build from Source</a>. With a standard Linux setup, <code>build/Shidare/shidare</code> and the opening book <code>build/Shidare/book/shidare_book.db</code> are created, and the app uses them as the built-in Shidare. On Windows they go into the <code>Shidare</code> folder next to <code>ShogiBoardQ.exe</code>, and on macOS into <code>ShogiBoardQ.app</code> (<code>Contents/MacOS/shidare</code> and <code>Contents/Resources/Shidare/book</code>).</p>
+        </div>
+        <div class="guide-step">
+            <h3 class="guide-step-title">Build Shidare Alone</h3>
+            <p class="guide-step-text">After fetching the submodule, run the following in the root of the ShogiBoardQ repository. Shidare alone does not depend on Qt; it needs CMake 3.16 or later and a C++17 compiler.</p>
+            <div class="build-steps"><pre><code>cmake -S Shidare -B build-shidare -DCMAKE_BUILD_TYPE=Release
+cmake --build build-shidare --config Release
+./build-shidare/shidare --version</code></pre></div>
+            <p class="guide-step-text">The last command is for Linux and macOS and prints <code>Shidare 1.0.4</code>. On Windows, run <code>shidare.exe</code> in the output folder. For USI commands, how the search works, tests, and the learning tools, see <a href="https://github.com/hnakada123/Shidare#readme">Shidare's README</a> (in Japanese).</p>
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="../index.html#features" class="back-link">← Back to Features</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

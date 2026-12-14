@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Windows Build and Release - ShogiBoardQ</title>
-    <meta name="description" content="Build ShogiBoardQ on Windows with MSVC and Qt 6, package the Qt and MSVC runtime DLLs, Hayanagi, and the tsume shogi collections into a ZIP, and publish it on GitHub Releases. Covers setup, the build script, manual packaging steps, code signing, and troubleshooting.">
+    <meta name="description" content="Build ShogiBoardQ on Windows with MSVC and Qt 6, package the Qt and MSVC runtime DLLs, Shidare, and the tsume shogi collections into a ZIP, and publish it on GitHub Releases. Covers setup, the build script, manual packaging steps, code signing, and troubleshooting.">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/windows-build-and-release.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/windows-build-and-release.html">
@@ -65,8 +65,8 @@
 </section>
 <div class="section">
 <article class="section-inner build-document" aria-label="Windows Build and Release instructions">
-<p>The Windows ZIP contains the application (<code>ShogiBoardQ.exe</code>, <code>shogiboardq-cli.exe</code>, and the communication process of P2P games <code>shogiboardq-peer.exe</code>), the runtime DLLs (including <code>libsodium.dll</code> for P2P games), the translations, thirty tsume shogi collection files, the Hayanagi executable with its opening book, and the root LICENSE. It does not contain README files. <code>Hayanagi/source/</code> and an external <code>licenses/</code> folder will not be included in future Windows releases either. The license display built into the application is used as it is.</p>
-<p>Attach only the runnable ZIP to a release; do not attach the Qt sources or related documents separately. For how the license documents inside the application are prepared, see the <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">policy on Qt documents and release attachments (Japanese)</a>.</p>
+<p>The Windows ZIP contains the application (<code>ShogiBoardQ.exe</code>, <code>shogiboardq-cli.exe</code>, and the communication process of P2P games <code>shogiboardq-peer.exe</code>), the runtime DLLs (including <code>libsodium.dll</code> for P2P games), the translations, thirty-four tsume shogi collection files, the Shidare executable with its opening book (the application uses it as its built-in engine without registration), and the root LICENSE. It does not contain README files. <code>Shidare/source/</code> and an external <code>licenses/</code> folder will not be included in future Windows releases either. The license display built into the application is used as it is.</p>
+<p>Attach only the runnable ZIP and the installer that wraps the same files to a release; do not attach the Qt sources or related documents separately. For how the license documents inside the application are prepared, see the <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">policy on Qt documents and release attachments (Japanese)</a>.</p>
 <section id="contents" class="level2">
 <h2>Contents</h2>
 <ol type="1">
@@ -90,9 +90,9 @@
 <tr><td>Windows</td><td>10 / 11 (64-bit)</td></tr>
 <tr><td>Visual Studio</td><td>2019 or 2022 (Desktop development with C++ workload)</td></tr>
 <tr><td>CMake</td><td>3.16 or later</td></tr>
-<tr><td>Qt</td><td>6.7 or later (Widgets, Charts, Network, Concurrent, Multimedia, Sql, LinguistTools)</td></tr>
+<tr><td>Qt</td><td>6.7 or later (Widgets, Network, Concurrent, Multimedia, Sql, LinguistTools)</td></tr>
 <tr><td>C++</td><td>A compiler with C++17 support (MSVC 2019 or later)</td></tr>
-<tr><td>Rust and libsodium</td><td>Used to build <a href="p2p-game.html">P2P games</a>: Rust 1.85 or later (cargo) and the prebuilt package of libsodium 1.0.18 or later (<a href="#build-p2p">3.4</a>). Not needed when building without P2P games</td></tr>
+<tr><td>Rust and libsodium</td><td>Used to build <a href="p2p-game.html">P2P games</a>: Rust 1.85 or later (cargo) and the prebuilt package of libsodium 1.0.18 or later (the distribution script requires 1.0.21 or later; <a href="#build-p2p">3.4</a>). Not needed when building without P2P games</td></tr>
 </tbody>
 </table>
 </div>
@@ -117,7 +117,6 @@
 <p>Download the installer from the <a href="https://www.qt.io/download-qt-installer">official Qt site</a> and select the following components:</p>
 <ul>
 <li>Qt 6.x &gt; MSVC 2019/2022 64-bit</li>
-<li>Qt 6.x &gt; Qt Charts</li>
 <li>Qt 6.x &gt; Qt Multimedia</li>
 <li>Developer and Designer Tools &gt; CMake</li>
 <li>Developer and Designer Tools &gt; Ninja</li>
@@ -131,7 +130,7 @@
 <section id="setup-qt-aqt" class="level4">
 <h4>Method B: aqtinstall (for CI and the command line)</h4>
 <pre class="powershell"><code>pip install aqtinstall
-aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtcharts qtmultimedia</code></pre>
+aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtmultimedia</code></pre>
 </section>
 </section>
 <section id="setup-ninja" class="level3">
@@ -150,13 +149,13 @@ windeployqt --version # Qt deployment tool</code></pre>
 </section>
 <section id="build" class="level2">
 <h2>3. Building</h2>
-<p>The Hayanagi engine for regular games is a submodule, so clone with <code>--recurse-submodules</code> (without it, CMake stops):</p>
+<p>The built-in USI engine Shidare (also used for the tsume search) is a submodule, so clone with <code>--recurse-submodules</code> (without it, CMake stops):</p>
 <pre class="powershell"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ</code></pre>
 <blockquote>
 <p><strong>If you cloned the repository before its history was rewritten on 2026-11-09, do not run <code>git pull</code>.</strong> It stops with an error or produces a large number of conflicts. Clone again into a different folder with the command above. Before deleting the old folder, move any unpushed commits and local settings. To see which history a clone has, run <code>git log -1 --format=%h 2026.11.04</code>. Output starting with <code>376e4362</code>, or an error that <code>2026.11.04</code> cannot be found, means the old history, and output starting with <code>aa9bcc4b</code> means the new one. To keep your build folder, you can instead run <code>git fetch origin --tags --force</code> and then <code>git reset --hard origin/main</code>. This discards uncommitted changes and unpushed commits.</p>
 </blockquote>
-<p>In an existing checkout, run <code>git submodule update --init --recursive</code> to fetch the recorded Hayanagi version.</p>
+<p>In an existing checkout, run <code>git submodule update --init --recursive</code> to fetch the recorded Shidare version.</p>
 <section id="build-script" class="level3">
 <h3>Build script (recommended)</h3>
 <p><code>scripts/build-windows.ps1</code> runs everything from the Release build to creating the ZIP in one step.</p>
@@ -194,9 +193,9 @@ $env:SODIUM_ROOT = &quot;C:\dev\libsodium-msvc\libsodium&quot;
 <p>The script performs the following steps automatically:</p>
 <ol type="1">
 <li>Checks that the required tools exist (cmake, ninja, cl, windeployqt, the location of the MSVC runtime DLLs, and cargo and libsodium for P2P games)</li>
-<li>CMake configure + build QtKeychain for P2P games and configure again + build (ShogiBoardQ, shogiboardq-cli, the P2P communication process shogiboardq-peer, and Hayanagi)</li>
-<li>Checks the build outputs (.exe, .qm translation files, shogiboardq-peer.exe and libsodium.dll, hayanagi.exe and its opening book, and one collection file per move count)</li>
-<li>Creates the deploy directory + places shogiboardq-peer.exe and libsodium.dll, the collections, Hayanagi (including its opening book), and LICENSE + deploys the DLLs with windeployqt + adds <code>qoffscreen.dll</code> + copies the MSVC runtime DLLs + verifies the result</li>
+<li>CMake configure + build QtKeychain for P2P games and configure again + build (ShogiBoardQ, shogiboardq-cli, the P2P communication process shogiboardq-peer, and Shidare)</li>
+<li>Checks the build outputs (.exe, .qm translation files, shogiboardq-peer.exe and libsodium.dll, shidare.exe and its opening book, and one collection file per move count)</li>
+<li>Creates the deploy directory + places shogiboardq-peer.exe and libsodium.dll, the collections, Shidare (including its opening book), and LICENSE + deploys the DLLs with windeployqt + adds <code>qoffscreen.dll</code> + copies the MSVC runtime DLLs + verifies the result</li>
 <li>Creates the ZIP file</li>
 </ol>
 <blockquote>
@@ -254,7 +253,7 @@ dir build\Release\*.qm   # VS generator</code></pre>
 <p><a href="p2p-game.html">P2P games</a> (<code>ENABLE_P2P_PLAY</code>) are enabled by default and are part of the distributed package (<code>scripts/build-windows.ps1</code> builds them as well, and they go into the ZIP and the installer). Building needs the following two items (build with MSVC).</p>
 <ul>
 <li><strong>Rust</strong> (1.85 or later; the <code>x86_64-pc-windows-msvc</code> toolchain from <a href="https://rustup.rs/">rustup</a>). cargo builds the communication process <code>shogiboardq-peer.exe</code></li>
-<li><strong>libsodium</strong> (1.0.18 or later). Extract the official prebuilt package (<code>libsodium-&lt;version&gt;-msvc.zip</code>) and pass the <code>libsodium</code> folder inside it (the one with <code>include\</code> and <code>x64\</code>) as <code>SODIUM_ROOT</code>. The build copies <code>libsodium.dll</code> next to the application</li>
+<li><strong>libsodium</strong> (1.0.18 or later; the distribution script stops unless it is 1.0.21 or later). Extract the official prebuilt package (<code>libsodium-&lt;version&gt;-msvc.zip</code>) and pass the <code>libsodium</code> folder inside it (the one with <code>include\</code> and <code>x64\</code>) as <code>SODIUM_ROOT</code>. The build copies <code>libsodium.dll</code> next to the application</li>
 </ul>
 <pre class="powershell"><code>cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
     -DSODIUM_ROOT=C:\dev\libsodium-msvc\libsodium
@@ -281,18 +280,18 @@ cargo test --locked --workspace</code></pre>
 </blockquote>
 <section id="package-deploy" class="level3">
 <h3>4.1 Creating the deploy directory</h3>
-<p>Copy the exe files, the translation files, the tsume shogi collections, Hayanagi with its opening book, and LICENSE to the distribution directory:</p>
-<pre class="powershell"><code>mkdir deploy, deploy\Hayanagi\book, deploy\data\tsumeshogi
+<p>Copy the exe files, the translation files, the tsume shogi collections, Shidare with its opening book, and LICENSE to the distribution directory:</p>
+<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
 copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
-copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
-copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
-foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+copy build\Shidare\shidare.exe deploy\Shidare\
+copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>The tsume shogi collections are included as one file each for 3 to 61 moves to mate (3, 5, 7, …, 59, and 61 moves), thirty files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one). README files (in the root, <code>Hayanagi/</code>, and <code>data/tsumeshogi/</code>) are not included. Hayanagi's opening book <code>hayanagi_book.db</code>, which the build copies to <code>build/Hayanagi/book/</code>, goes to <code>Hayanagi/book/</code>. Hayanagi reads the book from <code>book/</code> in its working directory, and ShogiBoardQ starts each engine with the engine's own directory as the working directory, so the book is used with the ZIP extracted as it is. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Hayanagi/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
+<p>The tsume shogi collections are included as one file each for 3 to 69 moves to mate (3, 5, 7, …, 67, and 69 moves), thirty-four files in total (make sure no older version for the same move count remains in <code>data/tsumeshogi/</code>; the script stops if there is more than one). README files (in the root, <code>Shidare/</code>, and <code>data/tsumeshogi/</code>) are not included. Shidare's opening book <code>shidare_book.db</code>, which the build copies to <code>build/Shidare/book/</code>, goes to <code>Shidare/book/</code> (if the NNUE model <code>build/Shidare/eval/shidare.nnue</code> exists, the script also places it in <code>Shidare/eval/</code>). Shidare reads the book from <code>book/</code> next to its executable, so the book is used with the ZIP extracted as it is. ShogiBoardQ uses <code>Shidare\shidare.exe</code> next to <code>ShogiBoardQ.exe</code> as its built-in engine without registration. Do not copy the whole source tree or build folder, and check before publishing that the ZIP contains neither <code>Shidare/source/</code> nor <code>licenses/</code>. The <code>build/licenses/</code> folder that a normal build generates is not copied into the Windows ZIP either.</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 Deploying the Qt DLLs with windeployqt</h3>
@@ -302,7 +301,7 @@ copy LICENSE deploy\</code></pre>
 copy C:\Qt\6.12.0\msvc2022_64\plugins\platforms\qoffscreen.dll deploy\platforms\</code></pre>
 <p>What <code>windeployqt</code> does automatically:</p>
 <ol type="1">
-<li>Copies the Qt DLLs the application depends on (Qt6Core, Qt6Gui, Qt6Widgets, Qt6Charts, Qt6Network, Qt6Multimedia, and so on)</li>
+<li>Copies the Qt DLLs the application depends on (Qt6Core, Qt6Gui, Qt6Widgets, Qt6Network, Qt6Multimedia, and so on)</li>
 <li>Copies the Qt plugins (platforms/qwindows.dll, imageformats/, and so on)</li>
 </ol>
 <div class="table-scroll">
@@ -324,9 +323,9 @@ copy C:\Qt\6.12.0\msvc2022_64\plugins\platforms\qoffscreen.dll deploy\platforms\
 <h3>4.2.1 Copying the MSVC runtime DLLs</h3>
 <p>So that the application starts even on a PC without the Visual C++ Redistributable, bundle the MSVC runtime DLLs (<code>vcruntime140.dll</code>, <code>msvcp140.dll</code>, and so on) in the same directory as the exe. In Developer PowerShell for VS, the <code>VCToolsRedistDir</code> environment variable points to where the runtime is located:</p>
 <pre class="powershell"><code>copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll&quot; deploy\</code></pre>
-<p><code>Hayanagi\hayanagi.exe</code> looks for DLLs only in its own directory, so also place just the three it loads (<code>vcruntime140.dll</code>, <code>vcruntime140_1.dll</code>, and <code>msvcp140.dll</code>) in <code>Hayanagi\</code>:</p>
+<p><code>Shidare\shidare.exe</code> looks for DLLs only in its own directory, so also place just the three it loads (<code>vcruntime140.dll</code>, <code>vcruntime140_1.dll</code>, and <code>msvcp140.dll</code>) in <code>Shidare\</code>:</p>
 <pre class="powershell"><code>foreach ($dll in &quot;vcruntime140.dll&quot;, &quot;vcruntime140_1.dll&quot;, &quot;msvcp140.dll&quot;) {
-    copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll&quot; deploy\Hayanagi\
+    copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll&quot; deploy\Shidare\
 }</code></pre>
 <blockquote>
 <p>By default windeployqt bundles <code>vc_redist.x64.exe</code> (about 18 MB) instead of the DLLs, but the runtime is not installed unless the user runs it by hand, so the DLLs are bundled directly.</p>
@@ -341,7 +340,6 @@ tree /F deploy
 dir deploy\Qt6Core.dll
 dir deploy\Qt6Gui.dll
 dir deploy\Qt6Widgets.dll
-dir deploy\Qt6Charts.dll
 dir deploy\Qt6Network.dll
 
 # Check the MSVC runtime DLLs
@@ -360,9 +358,9 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi, its opening book, and the collections (30 files)
-dir deploy\Hayanagi
-dir deploy\Hayanagi\book\hayanagi_book.db
+# Shidare, its opening book, and the collections (34 files)
+dir deploy\Shidare
+dir deploy\Shidare\book\shidare_book.db
 dir deploy\data\tsumeshogi</code></pre>
 <p>Directory structure after deployment:</p>
 <pre><code>deploy/
@@ -378,11 +376,8 @@ dir deploy\data\tsumeshogi</code></pre>
 ├── Qt6Core.dll                    ← Qt Core
 ├── Qt6Gui.dll                     ← Qt GUI
 ├── Qt6Widgets.dll                 ← Qt Widgets
-├── Qt6Charts.dll                  ← Qt Charts
 ├── Qt6Network.dll                 ← Qt Network
 ├── Qt6Multimedia.dll              ← Qt Multimedia (piece sounds)
-├── Qt6OpenGL.dll                  ← Qt OpenGL (required by Charts)
-├── Qt6OpenGLWidgets.dll           ← Qt OpenGL Widgets
 ├── Qt6Svg.dll                     ← Qt SVG (for icons)
 ├── Qt6Sql.dll                     ← Qt SQL (solving history)
 ├── avcodec-61.dll etc.            ← FFmpeg (piece sound playback)
@@ -390,16 +385,16 @@ dir deploy\data\tsumeshogi</code></pre>
 ├── vcruntime140_1.dll
 ├── msvcp140.dll
 ├── ...                            ← Other MSVC runtime DLLs (concrt140.dll and so on)
-├── Hayanagi/
-│   ├── hayanagi.exe               ← USI engine for regular games
-│   ├── vcruntime140.dll           ← MSVC runtime for Hayanagi (only these three)
+├── Shidare/
+│   ├── shidare.exe                ← built-in USI engine
+│   ├── vcruntime140.dll           ← MSVC runtime for Shidare (only these three)
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/hayanagi_book.db      ← Hayanagi opening book
+│   └── book/shidare_book.db       ← Shidare opening book
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← Tsume shogi collections (3 to 61 moves, 1,000 puzzles each)
+│   ├── tsume_3ply_1000_*.txt      ← Tsume shogi collections (3 to 69 moves, 1,000 puzzles each)
 │   ├── ...
-│   └── tsume_61ply_1000_*.txt
+│   └── tsume_69ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows platform plugin
 │   └── qoffscreen.dll             ← For board rendering by shogiboardq-cli
@@ -432,9 +427,9 @@ dir deploy\data\tsumeshogi</code></pre>
 .\deploy\shogiboardq-cli.exe version
 .\deploy\shogiboardq-cli.exe render-board --sfen startpos --output board.png --overwrite
 
-# Hayanagi (started in the Hayanagi folder, as ShogiBoardQ does; it should answer with
-# id name Hayanagi … and info string book loaded)
-cmd /c &quot;cd deploy\Hayanagi &amp;&amp; (echo usi&amp; echo isready&amp; echo quit) | .\hayanagi.exe&quot;</code></pre>
+# Shidare (started in the Shidare folder, as ShogiBoardQ does; it should answer with
+# id name Shidare … and info string book loaded)
+cmd /c &quot;cd deploy\Shidare &amp;&amp; (echo usi&amp; echo isready&amp; echo quit) | .\shidare.exe&quot;</code></pre>
 <blockquote>
 <p><strong>Important</strong>: test in an environment where Qt's bin directory is <strong>not</strong> on PATH. If Qt is on PATH, the system's DLLs are used instead of those in the deploy folder, and missing files in the deployment go undetected.</p>
 </blockquote>
@@ -553,7 +548,7 @@ gh auth login</code></pre>
 <pre class="powershell"><code># Use signtool, included in the Windows SDK
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
   /f &quot;certificate.pfx&quot; /p &quot;password&quot; `
-  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Hayanagi\hayanagi.exe</code></pre>
+  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Shidare\shidare.exe</code></pre>
 <p>Sign before creating the ZIP. When using the script, build up to the deploy folder with <code>-SkipZip</code>, sign, and then create the ZIP (the steps in <a href="#package-zip">4.5</a>).</p>
 </section>
 <section id="signing-unsigned" class="level3">
@@ -599,7 +594,6 @@ windeployqt --version</code></pre>
 <pre class="powershell"><code>dir deploy\Qt6Core.dll
 dir deploy\Qt6Gui.dll
 dir deploy\Qt6Widgets.dll
-dir deploy\Qt6Charts.dll
 dir deploy\Qt6Network.dll
 dir deploy\platforms\qwindows.dll</code></pre></li>
 <li><p>If the MSVC runtime is missing:</p>
@@ -607,13 +601,6 @@ dir deploy\platforms\qwindows.dll</code></pre></li>
 <li>Copy the MSVC runtime DLLs into deploy again by following <a href="#package-runtime">4.2.1</a> (when they are bundled, the Visual C++ Redistributable does not need to be installed)</li>
 </ul></li>
 </ol>
-</section>
-<section id="trouble-charts" class="level3">
-<h3>The Qt Charts DLLs are not deployed</h3>
-<p>If windeployqt cannot detect Qt Charts, copy the DLLs by hand:</p>
-<pre class="powershell"><code>copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6Charts.dll&quot; deploy\
-copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGL.dll&quot; deploy\
-copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGLWidgets.dll&quot; deploy\</code></pre>
 </section>
 <section id="trouble-translations" class="level3">
 <h3>Translations are not loaded</h3>

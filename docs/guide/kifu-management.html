@@ -92,7 +92,7 @@
                         <tr><td><strong>KIF</strong></td><td>.kif .kifu</td><td>Kifu for Windows 標準形式。手数・指し手・消費時間を記録</td></tr>
                         <tr><td><strong>KI2</strong></td><td>.ki2 .ki2u</td><td>KIF簡易形式。指し手のみを横並びで記録</td></tr>
                         <tr><td><strong>CSA</strong></td><td>.csa</td><td>コンピュータ将棋協会の標準形式。座標表記で記録</td></tr>
-                        <tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>JSON棋譜フォーマット。分岐棋譜をJSON構造で表現（.json や拡張子から分からないファイルは内容で形式を判定）</td></tr>
+                        <tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>JSON棋譜フォーマット。分岐棋譜をJSON構造で表現（.json のファイルは常にJKFとして読み込み、拡張子から分からないファイルは内容で形式を判定）</td></tr>
                         <tr><td><strong>USI / SFEN</strong></td><td>.usi .sfen</td><td>USIの指し手列、またはSFENの局面のみを読み込み</td></tr>
                         <tr><td><strong>USEN</strong></td><td>.usen</td><td>USEN圧縮形式。棋譜をコンパクトにエンコード</td></tr>
                     </tbody>
@@ -239,7 +239,7 @@ T2</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">上書き保存</span>
                 </div>
-                <p class="guide-step-text">メニューの「ファイル」→「上書き保存」で、最後に読み込み・保存したファイルへ、その拡張子の形式で保存します。保存先が未設定の場合や、貼り付け・局面集から取り込んだ場合、.sfenファイルを読み込んだ場合は「名前を付けて保存」が開きます。対局後の自動保存先は対局ダイアログで指定できます。</p>
+                <p class="guide-step-text">メニューの「ファイル」→「上書き保存」で、最後に読み込み・保存したファイルへ、その拡張子の形式で保存します。保存先が未設定の場合や、貼り付け・局面集から取り込んだ場合、.sfen・.json など保存できない拡張子のファイルを読み込んだ場合は「名前を付けて保存」が開きます。対局後の自動保存先は対局ダイアログと通信対局ダイアログで指定できます。</p>
                 <p class="guide-step-text">棋譜に未保存の変更がある場合、別の棋譜の読み込み、新しい棋譜での対局開始、初期画面へのリセット、アプリの終了時に保存を確認します。「キャンセル」を選ぶか、保存を中止・失敗した場合は操作を中止します。</p>
             </div>
 

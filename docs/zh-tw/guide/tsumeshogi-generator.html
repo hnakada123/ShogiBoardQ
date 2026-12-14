@@ -93,7 +93,7 @@
                         <li>以 SFEN 格式列出結果，可以儲存到檔案或複製到剪貼簿</li>
                     </ul>
                 </div>
-                <p class="guide-step-text">無需外部引擎即可直接以內建將死搜尋（df-pn）產生。若要使用外部詰棋引擎，可另行準備 komori-n 開發的 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a> 等引擎，在「設定」→「引擎設定…」中註冊（<a href="game-play.html#engine-registration">引擎註冊指南</a>），然後在生成對話方塊的「引擎」中選擇。請使用傳回最短手順的設定（KomoringHeights 為 <code>PostSearchLevel = MinLength</code>，即預設值）。</p>
+                <p class="guide-step-text">無需外部引擎即可直接以內建將死搜尋（Shidare 的證明數搜尋 df-pn）產生。若要使用外部詰棋引擎，可另行準備 komori-n 開發的 <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a> 等引擎，在「設定」→「引擎設定…」中註冊（<a href="game-play.html#engine-registration">引擎註冊指南</a>），然後在生成對話方塊的「引擎」中選擇。請使用傳回最短手順的設定（KomoringHeights 為 <code>PostSearchLevel = MinLength</code>，即預設值）。</p>
             </div>
         </div>
     </div>
@@ -120,8 +120,8 @@
                         <tr><td>引擎</td><td>可選擇首項「內建將死搜尋（無需外部引擎）」或已註冊的 USI 引擎。選擇外部引擎時可按一下「設定...」變更選項；手順拼接模式一律使用內建將死搜尋（df-pn）。</td></tr>
                         <tr><td>產生方式</td><td>選擇「隨機布子」（短手數）、「從將死局面逆推／編輯（長手數）」或「手順拼接（外顯子拼接・長手數）」。預設是「隨機布子」。</td></tr>
                         <tr><td>目標手數</td><td>產生的詰棋手數（1～301 的奇數）。預設是 3 手詰。15 手以上的長手數建議使用逆推／編輯或手順拼接方式。</td></tr>
-                        <tr><td>進攻棋子上限</td><td>進攻方棋盤上的棋子與持駒合計枚數的上限。隨機布子為 1～10 枚（預設 4 枚），逆推／編輯與手順拼接為 1～38 枚（預設 18 枚）。</td></tr>
-                        <tr><td>防守棋子上限</td><td>除玉以外，防守方棋盤上棋子枚數的上限。隨機布子為 0～10 枚（預設 1 枚），逆推／編輯與手順拼接為 0～38 枚（預設 12 枚）。</td></tr>
+                        <tr><td>進攻棋子上限</td><td>進攻方棋盤上的棋子與持駒合計枚數的上限。隨機布子為 1～10 枚（預設 4 枚），逆推／編輯與手順拼接為 1～38 枚（預設 20 枚）。</td></tr>
+                        <tr><td>防守棋子上限</td><td>除玉以外，防守方棋盤上棋子枚數的上限。隨機布子為 0～10 枚（預設 1 枚），逆推／編輯與手順拼接為 0～38 枚（預設 14 枚）。</td></tr>
                         <tr><td>局面數上限</td><td>接受的局面達到這個數量後結束（0～10000 個局面）。預設是 10 個局面；設為 0（不限）時會一直產生，直到停止。</td></tr>
                         <tr><td>每局面搜尋時間</td><td>隨機布子模式下，候選局面及移除棋子後的將死搜尋、以及各自完整餘詰檢查所用的時間（1～300 秒，預設 5 秒）。未能在時間內完成檢查的局面不會被接受。在逆推／編輯模式下會切換為「搜尋時間/步」，在手順拼接模式下會切換為「驗證時間/查詢」。</td></tr>
                         <tr><td>放置範圍</td><td>隨機布子模式下，以玉為中心放置進攻棋子的範圍（1～8 格）。預設是 3 格。</td></tr>
@@ -145,7 +145,7 @@
                     <li>省略進攻方的玉，其餘未使用的棋子全部加入防守方（後手）的持駒</li>
                     <li>確認初始局面中玉沒有被將軍</li>
                 </ol>
-                <p class="guide-step-text">製作出的局面先由內建的將死搜尋篩選，排除已知在目標手數內無法將死的局面，以及找到多個將死第一手的局面。內建搜尋無法判定的候選也會傳送給 USI 引擎，只有引擎確認了指定手數將死的局面才會進入餘詰檢查。「已搜尋」的局面數也包括被內建搜尋排除的局面。</p>
+                <p class="guide-step-text">製作出的局面先由內建的將死搜尋篩選，排除已知在目標手數內無法將死的局面，以及找到多個將死第一手的局面。內建搜尋無法判定的候選也會傳送給在「引擎」中選擇的內建將死搜尋或 USI 引擎，只有其確認了指定手數將死的局面才會進入餘詰檢查。「已搜尋」的局面數也包括被內建搜尋排除的局面。</p>
             </div>
             <div class="guide-step" id="retrograde-generation">
                 <div class="guide-step-header">
@@ -160,10 +160,10 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">專用項目</th><th scope="col">說明</th></tr></thead>
                     <tbody>
-                        <tr><td>束寬</td><td>每個手數層保留的有望局面最大數量（1～2000，預設 16）。越大則多樣性越高。</td></tr>
+                        <tr><td>束寬</td><td>每個手數層保留的有望局面最大數量（1～2000，預設 12）。越大則多樣性越高。</td></tr>
                         <tr><td>搜尋時間/步</td><td>逆推成長階段檢查每個局面的時間上限（1～300 秒，預設 5 秒）。嚴格驗證與修剪時會自動延長至最多 3 倍（上限 60 秒）。</td></tr>
-                        <tr><td>分支數</td><td>每次展開透過逆推和盤面變異產生的候選局面數量（4～200，預設 32）。</td></tr>
-                        <tr><td>驗證預算</td><td>單個候選局面用於嚴格證明和全單子移除修剪的最大時間預算（5～86400 秒，預設 300 秒）。</td></tr>
+                        <tr><td>分支數</td><td>每次展開透過逆推和盤面變異產生的候選局面數量（4～200，預設 24）。</td></tr>
+                        <tr><td>驗證預算</td><td>單個候選局面用於嚴格證明和全單子移除修剪的最大時間預算（5～86400 秒，預設 1800 秒）。</td></tr>
                         <tr><td>禁止餘子</td><td>預設開啟。僅採納在所有最長應手和最終手中攻方持駒為 0 枚的局面。</td></tr>
                         <tr><td>排除相似作品</td><td>預設開啟。排除平移、左右鏡像以及中間著法僅差 1 手的相似作品。</td></tr>
                         <tr><td>優先棋子效率</td><td>預設關閉。開啟後，優先培育和拼接減少持駒消耗的高棋子效率（零損耗）手順。</td></tr>
@@ -189,7 +189,7 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">主要項目</th><th scope="col">說明</th></tr></thead>
                     <tbody>
-                        <tr><td>迭代輪數</td><td>重複執行拼接（Prefix / CFG 中綴 / FBA 2-Hop）與嚴格證明的輪數（1～10 輪，預設 2 輪），可分階段延伸至更長的目標手數。</td></tr>
+                        <tr><td>迭代輪數</td><td>重複執行拼接（Prefix / CFG 中綴 / FBA 2-Hop）與嚴格證明的輪數（1～20 輪，預設 2 輪），可分階段延伸至更長的目標手數。</td></tr>
                         <tr><td>驗證時間/查詢</td><td>拼接後的嚴格證明與多餘棋子檢查中，內建 df-pn 單次查詢的時間上限（1～300 秒，預設 5 秒）。</td></tr>
                         <tr><td>種子題集檔案（必填）</td><td>作為拼接基礎的帶解法題集檔案（<code>SFEN moves …</code> 格式）。</td></tr>
                         <tr><td>供體題集（選填）</td><td>用於提取拼接部件（外顯子）的帶解法題集檔案。未指定時共用種子題集。</td></tr>
@@ -287,7 +287,7 @@
 cmake --build build --target shogiboardq-cli --parallel 4
 ./build/shogiboardq-cli list-engines</code></pre>
                 </div>
-                <p class="guide-step-text">請先<a href="game-play.html#engine-registration">註冊引擎</a>，選擇支援 <code>go mate</code> 的引擎。<code>--engine</code> 指定的不是執行檔路徑，而是 <code>list-engines</code> 傳回的<strong>註冊名稱</strong>。下面的名稱只是範例，請連同空格一起換成實際的註冊名稱。</p>
+                <p class="guide-step-text">省略 <code>--engine</code> 或指定 <code>--engine builtin</code> 時，<code>generate-tsume</code>、<code>grow-tsume</code> 和 <code>verify-tsume</code> 會使用內建將死搜尋（Shidare 的證明數搜尋），無需註冊引擎（<code>splice-tsume</code> 一律使用內建將死搜尋）。若要使用 KomoringHeights 等外部引擎，請先<a href="game-play.html#engine-registration">註冊引擎</a>，選擇支援 <code>go mate</code> 的引擎。<code>--engine</code> 指定的不是執行檔路徑，而是 <code>list-engines</code> 傳回的<strong>註冊名稱</strong>。下面的名稱只是範例，請連同空格一起換成實際的註冊名稱。</p>
                 <p class="guide-step-text">使用 KomoringHeights 時，可以在引擎設定中把 <code>Threads=1</code>、<code>USI_Hash=256</code>（多程序平行或使用 <code>grow-tsume</code> 時建議 <code>64</code>～<code>128</code>）、<code>PostSearchLevel=MinLength</code>、<code>GenerateAllLegalMoves=true</code> 作為初始設定。支援的選項名稱和值請在所用引擎中確認。其中執行緒數由應用程式決定：產生和驗證時一律以單一執行緒執行引擎（不使用引擎設定中的值），因為 KomoringHeights 1.1.0 在使用多個執行緒時，對同一局面的回答可能會改變。</p>
             </div>
             <div class="guide-step">
@@ -372,7 +372,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                     </tbody>
                 </table>
                 <p class="guide-step-text">此外亦提供僅依賴內建 df-pn 執行手順拼接（Prefix / CFG 中綴 / FBA 2-Hop）與嚴格驗證的專用指令 <code>shogiboardq-cli splice-tsume</code>。</p>
-                <p class="guide-step-text">若要以多個工作程序批次收集 15～61 手等長手數題集，可以使用原始碼附帶的 <code>scripts/generate_long_tsume_collections.py</code>。它支援跨程序共用相似作品過濾、透過標準輸入即時同步 <code>exclude</code>/<code>seed</code>、自動排除已派生子題的父種子，以及每題即時 JSONL 儲存與中斷續傳。</p>
+                <p class="guide-step-text">若要以多個工作程序批次收集 15～69 手等長手數題集，可以使用原始碼附帶的 <code>scripts/generate_long_tsume_collections.py</code>。它支援跨程序共用相似作品過濾、透過標準輸入即時同步 <code>exclude</code>/<code>seed</code>、自動排除已派生子題的父種子，以及每題即時 JSONL 儲存與中斷續傳。</p>
                 <div class="format-example">
                     <h4>平行產生與續傳長手數題集（附帶腳本）</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -595,7 +595,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">以題集編輯工具篩選和補充</h3>
                 </div>
                 <p class="guide-step-text">3～13 手詰的補充可以使用 <code>scripts/refill_diverse_tsume.py</code>，它以已驗證的題集為輸入，在所有工作程序間共用相似判定並產生不足的部分；補充後以 <code>scripts/audit_tsume_collections.py</code> 進行獨立稽核，判定全部確定後，再以 <code>scripts/publish_diverse_tsume.py</code> 依減少與前 10 題手順重疊的順序排列。</p>
-                <p class="guide-step-text">15～61 手詰的長手數題集則可透過 <code>grow-tsume</code> / <code>splice-tsume</code> 內建的相似排除與平行收集工具（跨程序共用相似判定與分散排序）收集，再同樣執行獨立稽核。</p>
+                <p class="guide-step-text">15～69 手詰的長手數題集則可透過 <code>grow-tsume</code> / <code>splice-tsume</code> 內建的相似排除與平行收集工具（跨程序共用相似判定與分散排序）收集，再同樣執行獨立稽核。</p>
                 <p class="guide-step-text">相似判定是基於主線的編輯標準，並不能完整判定包含變化和迷惑手在內的作品價值。輸入條件、繼續、排除和儲存的步驟請參閱<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">題集的 README（日文）</a>。</p>
             </div>
         </div>

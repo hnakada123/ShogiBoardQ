@@ -69,7 +69,7 @@
 <div class="section">
     <article class="section-inner build-document" aria-label="macOS 建置與發行">
 <p>Release 只附加發行用 ZIP（<code>ShogiBoardQ-macos.zip</code>），不另外附加 Qt 原始碼或相關文件。應用程式內授權文件的準備請參閱 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文件與發行附件的方針</a>（日文）。</p>
-<p>DMG 中只放入執行 ShogiBoardQ 所需的檔案（最小組態）。與 Linux 版一樣，用於一般對局的 Hayanagi（USI 引擎）和詰將棋題集放在 DMG 之外，與 DMG 一起放入發行用 ZIP（<a href="#dmg-zip">5.2</a>）。介面語言有日文、英文、中文（簡體、繁體）4 種，附帶 4 個翻譯檔。</p>
+<p>DMG 中只放入執行 ShogiBoardQ 所需的檔案（最小組態。內建的 USI 引擎 Shidare 及其定跡放在 .app 套件中）。與 Linux 版一樣，詰將棋題集和供應用程式外部使用的 Shidare 放在 DMG 之外，與 DMG 一起放入發行用 ZIP（<a href="#dmg-zip">5.2</a>）。介面語言有日文、英文、中文（簡體、繁體）4 種，附帶 4 個翻譯檔。</p>
 <section id="contents" class="level2">
 <h2>目錄</h2>
 <ol type="1">
@@ -94,9 +94,9 @@
 <tr><td>macOS</td><td>所用 Qt 支援的版本。以發行指令碼製作的應用程式，預設可在 macOS 26 以上執行（可用 <code>--deployment-target</code> 變更）</td></tr>
 <tr><td>Xcode</td><td>所用 Qt 支援的版本（含 Command Line Tools）</td></tr>
 <tr><td>CMake</td><td>3.16 以上</td></tr>
-<tr><td>Qt</td><td>6.7 以上（Widgets、Charts、Network、Concurrent、Multimedia、Sql、LinguistTools）</td></tr>
+<tr><td>Qt</td><td>6.7 以上（Widgets、Network、Concurrent、Multimedia、Sql、LinguistTools）</td></tr>
 <tr><td>C++</td><td>支援 C++17 的編譯器</td></tr>
-<tr><td>Rust 與 libsodium</td><td>用於建置 <a href="p2p-game.html">P2P對局</a>。需要 Rust 1.85 以上（cargo）和 libsodium 1.0.18 以上（<a href="#build-p2p">3.4</a>）。不含 P2P對局時不需要</td></tr>
+<tr><td>Rust 與 libsodium</td><td>用於建置 <a href="p2p-game.html">P2P對局</a>。需要 Rust 1.85 以上（cargo）和 libsodium 1.0.18 以上（發行指令碼要求 1.0.21 以上。<a href="#build-p2p">3.4</a>）。不含 P2P對局時不需要</td></tr>
 </tbody>
 </table>
 </div>
@@ -119,7 +119,6 @@
 <p>從 <a href="https://www.qt.io/download-qt-installer">Qt 官方網站</a>下載安裝程式，並選擇以下元件：</p>
 <ul>
 <li>Qt 6.x &gt; macOS</li>
-<li>Qt 6.x &gt; Qt Charts</li>
 <li>Qt 6.x &gt; Qt Multimedia</li>
 <li>Developer and Designer Tools &gt; CMake</li>
 </ul>
@@ -143,13 +142,13 @@ clang++ --version     # Apple Clang</code></pre>
 </section>
 <section id="build" class="level2">
 <h2>3. 建置</h2>
-<p>用於一般對局的 Hayanagi 是子模組，因此取得時要加上 <code>--recurse-submodules</code>（不加時 CMake 會停止）：</p>
+<p>內建的 USI 引擎 Shidare（也用於詰將棋的搜尋）是子模組，因此取得時要加上 <code>--recurse-submodules</code>（不加時 CMake 會停止）：</p>
 <pre class="bash"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ</code></pre>
 <blockquote>
 <p><strong>若在 2026-11-09 改寫歷史紀錄之前 clone 了存放庫，請不要執行 <code>git pull</code>。</strong>執行後會因錯誤而停止，或產生大量衝突。請用上面的指令重新 clone 到另一個資料夾。刪除舊資料夾之前，請先移出尚未推送的提交和本機設定。可用 <code>git log -1 --format=%h 2026.11.04</code> 確認是哪一種存放庫。輸出以 <code>376e4362</code> 開頭，或出現找不到 <code>2026.11.04</code> 的錯誤時是舊存放庫，以 <code>aa9bcc4b</code> 開頭的是新存放庫。若想保留建置資料夾，也可以先執行 <code>git fetch origin --tags --force</code>，再執行 <code>git reset --hard origin/main</code> 來修復。未提交的變更和尚未推送的提交會遺失。</p>
 </blockquote>
-<p>對於已取得的存放庫，執行 <code>git submodule update --init --recursive</code> 取得所記錄版本的 Hayanagi。</p>
+<p>對於已取得的存放庫，執行 <code>git submodule update --init --recursive</code> 取得所記錄版本的 Shidare。</p>
 <section id="build-script" class="level3">
 <h3>建置指令碼（建議）</h3>
 <p>使用 <code>scripts/build-macos.sh</code>，可以一次完成從 Release 建置到程式碼簽章、製作 DMG 的全部步驟：</p>
@@ -180,9 +179,9 @@ export APPLE_ID=&quot;your@email.com&quot; APPLE_TEAM_ID=&quot;TEAMID&quot; APPL
 <tr><td><code>--universal</code></td><td>建置通用二進位檔（arm64 + x86_64。不含 P2P對局，請參閱 <a href="#build-p2p">3.4</a>）</td></tr>
 <tr><td><code>--deployment-target VER</code></td><td>最低支援的 macOS 版本（預設：環境變數 <code>MACOSX_DEPLOYMENT_TARGET</code>，未設定時為 <code>26.0</code>）</td></tr>
 <tr><td><code>--sign-identity ID</code></td><td>程式碼簽章身分（預設：<code>-</code> = 臨時（ad hoc）簽章）。指定 Developer ID 時，會啟用強化執行階段（Hardened Runtime）並加上時間戳記進行簽章，DMG 也會簽章</td></tr>
-<tr><td><code>--notarize</code></td><td>將 DMG 提交 Apple 公證，裝訂公證結果後再製作發行用 ZIP。需要以 <code>--sign-identity</code> 指定 Developer ID，並設定環境變數 <code>APPLE_ID</code>、<code>APPLE_TEAM_ID</code>、<code>APPLE_APP_PASSWORD</code>（App 專用密碼）</td></tr>
+<tr><td><code>--notarize</code></td><td>將 DMG 提交 Apple 公證，裝訂公證結果後再製作發行用 ZIP。需要以 <code>--sign-identity</code> 指定 Developer ID，並設定環境變數 <code>NOTARY_KEYCHAIN_PROFILE</code>（以 <code>xcrun notarytool store-credentials</code> 儲存的鑰匙圈設定檔。密碼不會出現在命令的引數中，因此建議使用），或 <code>APPLE_ID</code>、<code>APPLE_TEAM_ID</code>、<code>APPLE_APP_PASSWORD</code>（App 專用密碼）</td></tr>
 <tr><td><code>--skip-dmg</code></td><td>略過 DMG 與發行用 ZIP 的製作（只產生 .app 套件）</td></tr>
-<tr><td><code>--skip-qt-licenses</code></td><td>略過加入 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文件</a>（日文），只保留建置時附帶的簡易文件（<code>Contents/MacOS/licenses</code>）。發行時不要使用</td></tr>
+<tr><td><code>--skip-qt-licenses</code></td><td>略過加入 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文件</a>（日文），只保留建置時附帶的簡易文件（簡易文件移到 <code>Contents/Resources/licenses</code>）。發行時不要使用</td></tr>
 <tr><td><code>--clean</code></td><td>刪除 build 目錄後再建置</td></tr>
 <tr><td><code>--help</code></td><td>顯示說明</td></tr>
 </tbody>
@@ -190,20 +189,20 @@ export APPLE_ID=&quot;your@email.com&quot; APPLE_TEAM_ID=&quot;TEAMID&quot; APPL
 </div>
 <p>指令碼會自動執行以下處理：</p>
 <ol type="1">
-<li>確認所需工具（cmake、ninja、macdeployqt、codesign、vtool、python3、create-dmg，以及 P2P對局使用的 cargo、pkg-config、libsodium）</li>
+<li>確認所需工具（cmake、ninja、macdeployqt、codesign、vtool、python3、create-dmg，以及 P2P對局使用的 cargo、pkg-config、libsodium 1.0.21 以上）</li>
 <li>CMake 設定（指定 <code>CMAKE_OSX_DEPLOYMENT_TARGET</code>）+ 建置 P2P對局所用的 QtKeychain 並重新設定 + Ninja 建置</li>
-<li>確認建置產物（.app、執行檔和 P2P對局通訊程序的最低 macOS 版本、.qm 翻譯檔，以及 Rust 程式庫的授權清單與 <code>Cargo.lock</code> 一致）</li>
+<li>確認建置產物（.app、執行檔、內建的 Shidare 和 P2P對局通訊程序的最低 macOS 版本、Shidare 的定跡、.qm 翻譯檔，以及 Rust 程式庫的授權清單與 <code>Cargo.lock</code> 一致）</li>
 <li>以 macdeployqt 打包框架</li>
 <li>刪除未使用的 Qt 元件，並將 Qt 二進位檔精簡為 arm64（<a href="#bundle-prune">4.4</a>。使用 <code>--universal</code> 時不精簡為 arm64）+ 驗證</li>
 <li>附帶 Qt 授權文件（使用 <code>--skip-qt-licenses</code> 時略過）</li>
-<li>對 P2P對局的通訊程序和整個應用程式套件進行程式碼簽章 + 以 <code>codesign --verify --deep --strict</code> 驗證</li>
+<li>程式碼簽章（不使用 <code>--deep</code>，由內而外依序簽章：程式庫與框架、執行 <code>strip -x</code> 後的內建 Shidare 與 P2P對局的通訊程序，最後是應用程式本體）+ 以 <code>codesign --verify --deep --strict</code> 驗證</li>
 <li>以 create-dmg 製作 DMG（使用 Developer ID 時也對 DMG 簽章）</li>
 <li>使用 <code>--notarize</code> 時，對 DMG 進行公證與裝訂 + 驗證</li>
-<li>製作包含 DMG、Hayanagi 與詰將棋題集的發行用 ZIP（<code>ShogiBoardQ-macos.zip</code>）（<a href="#dmg-zip">5.2</a>）</li>
+<li>製作包含 DMG、Shidare 與詰將棋題集的發行用 ZIP（<code>ShogiBoardQ-macos.zip</code>）（<a href="#dmg-zip">5.2</a>）</li>
 </ol>
 <blockquote>
 <p><strong>關於最低 macOS 版本：</strong>如果不指定部署目標（deployment target），建置主機的 macOS 版本就會成為最低支援版本（例：在 macOS 27 上建置後，無法在 macOS 26 上啟動）。指令碼預設指定 <code>26.0</code>，建置後如果執行檔的 <code>minos</code> 不一致就會停止。</p>
-<p><strong>關於程式碼簽章：</strong>macdeployqt 會改寫二進位檔，因此執行後的應用程式套件只剩連結器簽章，無法通過嚴格的簽章驗證。指令碼在 macdeployqt 之後重新對整個應用程式套件簽章，然後再製作 DMG。</p>
+<p><strong>關於程式碼簽章：</strong>macdeployqt 會改寫二進位檔，因此執行後的應用程式套件只剩連結器簽章，無法通過嚴格的簽章驗證。指令碼在 macdeployqt 之後由內而外依序重新對應用程式套件的內容簽章，然後再製作 DMG。</p>
 <p><strong>關於 macdeployqt 顯示的 ERROR：</strong>會出現 <code>.qm: is not an object file</code>（對翻譯檔執行了 otool）、找不到 ODBC / PostgreSQL / Mimer SQL 驅動程式的相依項目，以及 macdeployqt 本身的簽章錯誤，但都無害。這些驅動程式會在下一步刪除，簽章也會由指令碼重新進行並嚴格驗證。</p>
 </blockquote>
 <p>以下是手動逐一執行指令時的步驟。</p>
@@ -242,9 +241,11 @@ find build/ShogiBoardQ.app -type f | head -20</code></pre>
 │   │   ├── ShogiBoardQ_en.qm        ← 英文翻譯
 │   │   ├── ShogiBoardQ_zh_CN.qm     ← 簡體中文翻譯
 │   │   ├── ShogiBoardQ_zh_TW.qm     ← 繁體中文翻譯
+│   │   ├── shidare                  ← 內建的 USI 引擎
 │   │   └── licenses/                ← 授權文件（簡易版）
 │   └── Resources/
-│       └── shogiboardq.icns          ← 應用程式圖示</code></pre>
+│       ├── shogiboardq.icns          ← 應用程式圖示
+│       └── Shidare/book/shidare_book.db   ← Shidare 的定跡</code></pre>
 </section>
 <section id="build-run" class="level3">
 <h3>3.3 執行確認</h3>
@@ -256,7 +257,7 @@ open build/ShogiBoardQ.app</code></pre>
 <p><a href="p2p-game.html">P2P對局</a>（<code>ENABLE_P2P_PLAY</code>）預設啟用，也包含在發行套件中（<code>scripts/build-macos.sh</code> 同樣會建置它）。建置需要以下兩項。</p>
 <ul>
 <li><strong>Rust</strong>（1.85 以上）。用 cargo 建置通訊程序 <code>shogiboardq-peer</code></li>
-<li><strong>libsodium</strong>（1.0.18 以上）。透過 pkg-config 尋找</li>
+<li><strong>libsodium</strong>（1.0.18 以上。低於 1.0.21 時發行指令碼會停止）。透過 pkg-config 尋找</li>
 </ul>
 <pre class="bash"><code>brew install rust libsodium pkg-config
 
@@ -291,7 +292,7 @@ cargo test --locked --workspace</code></pre>
 <pre class="bash"><code>macdeployqt build/ShogiBoardQ.app -verbose=2</code></pre>
 <p><code>macdeployqt</code> 自動執行的處理：</p>
 <ol type="1">
-<li>將相依的 Qt 框架（QtWidgets、QtCharts、QtNetwork、QtMultimedia、QtGui、QtCore 等）複製到 <code>Contents/Frameworks/</code></li>
+<li>將相依的 Qt 框架（QtWidgets、QtNetwork、QtMultimedia、QtGui、QtCore 等）複製到 <code>Contents/Frameworks/</code></li>
 <li>將 Qt 外掛程式（platforms/cocoa、imageformats/svg 等）複製到 <code>Contents/PlugIns/</code></li>
 <li>改寫函式庫的 <code>@rpath</code>（<code>install_name_tool</code>）</li>
 <li>在 <code>Contents/Resources/</code> 中產生 <code>qt.conf</code></li>
@@ -346,7 +347,7 @@ find $C -type f \( -perm +111 -o -name &#39;*.dylib&#39; \) | while read -r f; d
     lipo &quot;$f&quot; -thin arm64 -output &quot;$f.thin&quot; &amp;&amp; chmod &quot;$(stat -f %Lp &quot;$f&quot;)&quot; &quot;$f.thin&quot; &amp;&amp; mv &quot;$f.thin&quot; &quot;$f&quot;
   fi
 done</code></pre>
-<p>保留的是 12 個 Qt 框架（Charts、Concurrent、Core、DBus、Gui、Multimedia、Network、OpenGL、OpenGLWidgets、Sql、Svg、Widgets）與 10 個外掛程式（cocoa、macstyle、svgicon、darwin multimedia、sqlite、securetransport、ico / jpeg / tiff / webp）。刪除後要重新對整個應用程式套件簽章（<a href="#signing-manual">6.4</a>。臨時簽章時為 <code>codesign --force --deep --sign - build/ShogiBoardQ.app</code>）。</p>
+<p>保留的是 Qt 框架（Concurrent、Core、DBus、Gui、Multimedia、Network、Sql、Svg、Widgets）與 10 個外掛程式（cocoa、macstyle、svgicon、darwin multimedia、sqlite、securetransport、ico / jpeg / tiff / webp）。刪除後要重新對整個應用程式套件簽章（<a href="#signing-manual">6.4</a>。臨時簽章時為 <code>codesign --force --deep --sign - build/ShogiBoardQ.app</code>）。</p>
 <p>啟動後，確認載入的函式庫全部來自套件內：</p>
 <pre class="bash"><code>open build/ShogiBoardQ.app
 lsof -p &quot;$(pgrep -x ShogiBoardQ)&quot; | grep -E &#39;/Qt/|homebrew&#39;   # 沒有任何輸出即可</code></pre>
@@ -441,22 +442,22 @@ hdiutil detach /Volumes/ShogiBoardQ</code></pre>
 ├── ShogiBoardQ.dmg
 ├── README.md                      ← resources/platform/README-macos.md
 ├── LICENSE
-├── Hayanagi/
-│   ├── hayanagi                   ← 用於一般對局的 USI 引擎（arm64，最低 macOS 版本與應用程式相同）
-│   ├── book/hayanagi_book.db      ← Hayanagi 的定跡
+├── Shidare/
+│   ├── shidare                    ← 供應用程式外部使用的 USI 引擎（arm64，最低 macOS 版本與應用程式相同）
+│   ├── book/shidare_book.db       ← Shidare 的定跡
 │   └── README.md
 └── data/tsumeshogi/
-    ├── tsume_{3,5,7,9,11,13}ply_1000_YYYYMMDD.txt
+    ├── tsume_{3,5,7,…,67,69}ply_1000_YYYYMMDD.txt   ← 34 個檔案（各 1,000 題）
     └── README.md</code></pre>
 <ul>
 <li>題集每種手數只能有 1 個檔案。如果殘留舊版等檔案，指令碼會停止。</li>
-<li><code>hayanagi</code> 使用對 <code>build/Hayanagi/hayanagi</code> 執行 <code>strip -x</code> 後的檔案，並以與應用程式相同的身分（預設為臨時簽章）重新簽章。</li>
-<li>定跡檔案 <code>hayanagi_book.db</code> 使用建置時複製到 <code>build/Hayanagi/book/</code> 的檔案，放入 <code>Hayanagi/book/</code>。Hayanagi 從工作目錄的 <code>book/</code> 讀取定跡，而 ShogiBoardQ 以引擎所在的目錄作為工作目錄啟動引擎，因此解壓縮後即可直接使用定跡。</li>
-<li>下載的 <code>hayanagi</code> 會帶有隔離屬性，因此 README 中說明了 <code>xattr -d com.apple.quarantine Hayanagi/hayanagi</code>。</li>
+<li><code>shidare</code> 使用對 <code>build/Shidare/shidare</code> 執行 <code>strip -x</code> 後的檔案，並以與應用程式相同的身分（預設為臨時簽章）重新簽章。應用程式使用的內建 Shidare 另外放在 .app 中（<a href="#build-check">3.2</a>）。</li>
+<li>定跡檔案 <code>shidare_book.db</code> 使用建置時複製到 <code>build/Shidare/book/</code> 的檔案，放入 <code>Shidare/book/</code>（若有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，也放入 <code>Shidare/eval/</code>）。Shidare 從執行檔旁的 <code>book/</code> 讀取定跡，因此解壓縮後即可直接使用定跡。</li>
+<li>下載的 <code>shidare</code> 會帶有隔離屬性，因此 README 中說明了 <code>xattr -d com.apple.quarantine Shidare/shidare</code>。</li>
 </ul>
 <pre class="bash"><code>unzip -l ShogiBoardQ-macos.zip
-# 確認 Hayanagi 能回應並讀取定跡（與 ShogiBoardQ 一樣在 Hayanagi/ 中啟動）
-(cd build/ShogiBoardQ-macos/Hayanagi &amp;&amp; (printf &#39;usi\nisready\nposition startpos\ngo movetime 300\n&#39;; sleep 1.5; echo quit) | ./hayanagi | grep -E &#39;book|usiok|readyok|bestmove&#39;)</code></pre>
+# 確認 Shidare 能回應並讀取定跡（與 ShogiBoardQ 一樣在 Shidare/ 中啟動）
+(cd build/ShogiBoardQ-macos/Shidare &amp;&amp; (printf &#39;usi\nisready\nposition startpos\ngo movetime 300\n&#39;; sleep 1.5; echo quit) | ./shidare | grep -E &#39;book|usiok|readyok|bestmove&#39;)</code></pre>
 </section>
 </section>
 <section id="signing" class="level2">
@@ -630,22 +631,6 @@ export PATH=&quot;$HOME/Qt/6.x.x/macos/bin:$PATH&quot;
 
 # 使用 Homebrew 時
 export PATH=&quot;$(brew --prefix qt@6)/bin:$PATH&quot;</code></pre>
-</section>
-<section id="trouble-charts" class="level3">
-<h3>macdeployqt 沒有打包 Qt Charts</h3>
-<p><code>macdeployqt</code> 有時無法自動偵測到 Qt Charts。這時需要手動複製：</p>
-<pre class="bash"><code># 確認是否遺漏打包
-otool -L build/ShogiBoardQ.app/Contents/MacOS/ShogiBoardQ | grep Charts
-
-# 手動複製（需要時）
-cp -R &quot;$HOME/Qt/6.x.x/macos/lib/QtCharts.framework&quot; \
-  build/ShogiBoardQ.app/Contents/Frameworks/
-
-# 以 install_name_tool 修正參照路徑
-install_name_tool -change \
-  @rpath/QtCharts.framework/Versions/A/QtCharts \
-  @executable_path/../Frameworks/QtCharts.framework/Versions/A/QtCharts \
-  build/ShogiBoardQ.app/Contents/MacOS/ShogiBoardQ</code></pre>
 </section>
 <section id="trouble-gatekeeper" class="level3">
 <h3>第一次啟動時無法開啟（未經公證時）</h3>

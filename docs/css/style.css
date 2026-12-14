@@ -1220,20 +1220,20 @@ a.feature-card-link.guide-doc-link {
 }
 
 /* --- Hayanagi Guide --- */
-.hayanagi-guide .info-table {
+.shidare-guide .info-table {
     table-layout: fixed;
 }
 
-.hayanagi-guide .info-table th:first-child {
+.shidare-guide .info-table th:first-child {
     width: 32%;
 }
 
-.hayanagi-guide .info-table td,
-.hayanagi-guide .guide-step-text code {
+.shidare-guide .info-table td,
+.shidare-guide .guide-step-text code {
     overflow-wrap: anywhere;
 }
 
-.hayanagi-guide section[id] {
+.shidare-guide section[id] {
     scroll-margin-top: 56px;
 }
 

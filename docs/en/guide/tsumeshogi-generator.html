@@ -93,7 +93,7 @@
                         <li>List the results as SFEN for saving to a file or copying to the clipboard.</li>
                     </ul>
                 </div>
-                <p class="guide-step-text">You can start generating immediately with the built-in mate solver (df-pn). To use an external engine such as <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a> by komori-n, register it under Settings → Engine Settings… (<a href="game-play.html#engine-registration">Registering an Engine</a>) and select it as the Engine in the generator dialog. Use settings that return the shortest solution (<code>PostSearchLevel = MinLength</code> for KomoringHeights, the default).</p>
+                <p class="guide-step-text">You can start generating immediately with the built-in mate solver (Shidare's proof-number search, df-pn). To use an external engine such as <a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a> by komori-n, register it under Settings → Engine Settings… (<a href="game-play.html#engine-registration">Registering an Engine</a>) and select it as the Engine in the generator dialog. Use settings that return the shortest solution (<code>PostSearchLevel = MinLength</code> for KomoringHeights, the default).</p>
             </div>
         </div>
     </div>
@@ -120,8 +120,8 @@
                         <tr><td>Engine</td><td>Choose Built-in mate solver (no external engine) or a registered USI engine. Settings... changes the options of a selected external engine. Line Splicing mode always uses the built-in df-pn solver.</td></tr>
                         <tr><td>Method</td><td>Choose Random Placement (short mates), Retrograde &amp; Edit from Mate (Long Mates), or Line Splicing (Exon Splicing, Long Mates). The default is Random Placement.</td></tr>
                         <tr><td>Target moves</td><td>The solution length of the puzzles (an odd number from 1 to 301). The default is a 3-move mate. Retrograde &amp; Edit or Line Splicing is recommended for 15+ plies.</td></tr>
-                        <tr><td>Max attack pieces</td><td>The maximum number of attacking pieces on the board and in hand combined: 1–10 (default 4) in Random Placement, or 1–38 (default 18) in Retrograde &amp; Edit and Line Splicing.</td></tr>
-                        <tr><td>Max defense pieces</td><td>The maximum number of defending pieces on the board, excluding the king: 0–10 (default 1) in Random Placement, or 0–38 (default 12) in Retrograde &amp; Edit and Line Splicing.</td></tr>
+                        <tr><td>Max attack pieces</td><td>The maximum number of attacking pieces on the board and in hand combined: 1–10 (default 4) in Random Placement, or 1–38 (default 20) in Retrograde &amp; Edit and Line Splicing.</td></tr>
+                        <tr><td>Max defense pieces</td><td>The maximum number of defending pieces on the board, excluding the king: 0–10 (default 1) in Random Placement, or 0–38 (default 14) in Retrograde &amp; Edit and Line Splicing.</td></tr>
                         <tr><td>Max positions</td><td>Generation ends when this many positions have been accepted (0–10000). The default is 10; 0 (Unlimited) keeps generating until you stop.</td></tr>
                         <tr><td>Search time/pos</td><td>In Random Placement, the time for the mate searches of a candidate and of each trimmed position, including the full alternative-mate check of each (1–300 sec, default 5 sec). Positions whose checks do not finish in time are not accepted. In Retrograde &amp; Edit this becomes Search time/step, and in Line Splicing it becomes Verify time/query.</td></tr>
                         <tr><td>Placement range</td><td>In Random Placement, the range around the king in which attacking pieces are placed (1–8 squares). The default is 3.</td></tr>
@@ -145,7 +145,7 @@
                     <li>Leave out the attacker's king and add all other unused pieces to the defender's (White's) hand.</li>
                     <li>Confirm that the king is not in check in the starting position.</li>
                 </ol>
-                <p class="guide-step-text">Generated positions are first screened by the built-in mate search, which removes positions proven not to mate in the target length and positions with several mating first moves. Candidates the built-in search cannot decide are also sent to the USI engine, and only positions whose mate of the requested length the engine confirms proceed to the alternative-mate check. The Searched count includes positions removed by the built-in screening.</p>
+                <p class="guide-step-text">Generated positions are first screened by the built-in mate search, which removes positions proven not to mate in the target length and positions with several mating first moves. Candidates the built-in search cannot decide are also sent to the solver selected as the Engine (the built-in mate solver or a USI engine), and only positions whose mate of the requested length it confirms proceed to the alternative-mate check. The Searched count includes positions removed by the built-in screening.</p>
             </div>
             <div class="guide-step" id="retrograde-generation">
                 <div class="guide-step-header">
@@ -160,10 +160,10 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">Mode-specific setting</th><th scope="col">Description</th></tr></thead>
                     <tbody>
-                        <tr><td>Beam width</td><td>Maximum promising positions kept per ply layer (1–2000, default 16). Larger values maintain greater variety.</td></tr>
+                        <tr><td>Beam width</td><td>Maximum promising positions kept per ply layer (1–2000, default 12). Larger values maintain greater variety.</td></tr>
                         <tr><td>Search time/step</td><td>Time limit per position during retrograde growth (1–300 sec, default 5 sec). Automatically extended up to 3× (capped at 60 sec) during strict proof and piece trimming.</td></tr>
-                        <tr><td>Branch factor</td><td>Number of candidate positions generated per expansion via retrograde moves and board mutations (4–200, default 32).</td></tr>
-                        <tr><td>Verify budget</td><td>Maximum total time budget per candidate for strict proof and all-single-piece-removal trimming (5–86400 sec, default 300 sec).</td></tr>
+                        <tr><td>Branch factor</td><td>Number of candidate positions generated per expansion via retrograde moves and board mutations (4–200, default 24).</td></tr>
+                        <tr><td>Verify budget</td><td>Maximum total time budget per candidate for strict proof and all-single-piece-removal trimming (5–86400 sec, default 1800 sec).</td></tr>
                         <tr><td>Disallow surplus pieces</td><td>On by default. Accepts only positions where the attacker has no remaining hand pieces on every longest defense and final mating move.</td></tr>
                         <tr><td>Exclude similar problems</td><td>On by default. Excludes translated, mirrored, and single-move-different middle-line variants.</td></tr>
                         <tr><td>Prefer piece efficiency</td><td>Off by default. Prioritizes growing and splicing high-efficiency (zero-loss) lines that minimize piece consumption.</td></tr>
@@ -189,7 +189,7 @@
                 <table class="info-table">
                     <thead><tr><th scope="col">Key setting</th><th scope="col">Description</th></tr></thead>
                     <tbody>
-                        <tr><td>Iterations</td><td>Number of splice-and-proof rounds (Prefix / CFG Infix / FBA 2-Hop) to repeat (1–10, default 2), enabling step-by-step extension toward longer targets.</td></tr>
+                        <tr><td>Iterations</td><td>Number of splice-and-proof rounds (Prefix / CFG Infix / FBA 2-Hop) to repeat (1–20, default 2), enabling step-by-step extension toward longer targets.</td></tr>
                         <tr><td>Verify time/query</td><td>Time limit per built-in df-pn query during strict proof and single-piece-removal verification (1–300 sec, default 5 sec).</td></tr>
                         <tr><td>Seed collection (required)</td><td>Base tsume collection with solution lines (<code>SFEN moves …</code>).</td></tr>
                         <tr><td>Donor collection (optional)</td><td>Collection with solution lines used to extract splicing parts (exons). If omitted, the seed collection is reused.</td></tr>
@@ -287,7 +287,7 @@
 cmake --build build --target shogiboardq-cli --parallel 4
 ./build/shogiboardq-cli list-engines</code></pre>
                 </div>
-                <p class="guide-step-text">First <a href="game-play.html#engine-registration">register an engine</a> that supports <code>go mate</code>. Pass the exact <strong>registered name</strong> returned by <code>list-engines</code> to <code>--engine</code>, not an executable path. Replace the example name below with your actual name, including spaces.</p>
+                <p class="guide-step-text">If you omit <code>--engine</code> or pass <code>--engine builtin</code>, <code>generate-tsume</code>, <code>grow-tsume</code>, and <code>verify-tsume</code> use the built-in mate solver (Shidare's proof-number search), so no engine registration is needed (<code>splice-tsume</code> always uses the built-in solver). To use an external engine such as KomoringHeights, first <a href="game-play.html#engine-registration">register an engine</a> that supports <code>go mate</code>, and pass the exact <strong>registered name</strong> returned by <code>list-engines</code> to <code>--engine</code>, not an executable path. Replace the example name below with your actual name, including spaces.</p>
                 <p class="guide-step-text">For KomoringHeights, a starting configuration for parallel generation is <code>Threads=1</code>, <code>USI_Hash=256</code> (or <code>64</code>–<code>128</code> with many workers or <code>grow-tsume</code>), <code>PostSearchLevel=MinLength</code>, and <code>GenerateAllLegalMoves=true</code>. Configure these through Engine Settings and check which options your engine supports. Of these, the thread count is set by the app: generation and verification always run the engine with one thread, whatever its engine settings say, because KomoringHeights 1.1.0 can change its answer for the same position when it runs with several threads.</p>
             </div>
             <div class="guide-step">
@@ -372,7 +372,7 @@ cmake --build build --target shogiboardq-cli --parallel 4
                     </tbody>
                 </table>
                 <p class="guide-step-text">A dedicated <code>shogiboardq-cli splice-tsume</code> command is also available for built-in df-pn line splicing (Prefix / CFG Infix / FBA 2-Hop) and strict verification.</p>
-                <p class="guide-step-text">To build multi-ply long-mate collections (such as 15–61 plies) across parallel workers, use the bundled <code>scripts/generate_long_tsume_collections.py</code> orchestrator. It provides a shared similarity filter across workers, real-time <code>exclude</code>/<code>seed</code> synchronization over stdin, automatic skipping of already-expanded parent seeds, per-puzzle JSONL checkpointing, and resumable runs.</p>
+                <p class="guide-step-text">To build multi-ply long-mate collections (such as 15–69 plies) across parallel workers, use the bundled <code>scripts/generate_long_tsume_collections.py</code> orchestrator. It provides a shared similarity filter across workers, real-time <code>exclude</code>/<code>seed</code> synchronization over stdin, automatic skipping of already-expanded parent seeds, per-puzzle JSONL checkpointing, and resumable runs.</p>
                 <div class="format-example">
                     <h4>Parallel long-mate collection generation and resume (bundled script)</h4>
 <pre><code>python3 scripts/generate_long_tsume_collections.py \
@@ -595,7 +595,7 @@ python3 scripts/audit_tsume_collections.py tsume-work/tsume_3ply_candidates.txt 
                     <h3 class="guide-step-title">Filter and replenish with collection-editing tools</h3>
                 </div>
                 <p class="guide-step-text">For 3–13 ply collections, <code>scripts/refill_diverse_tsume.py</code> takes verified collections, shares a similarity index across workers, and generates replacements for missing entries. After replenishment, run an independent audit with <code>scripts/audit_tsume_collections.py</code>, and once all results are conclusive, use <code>scripts/publish_diverse_tsume.py</code> to order puzzles to reduce overlap with the preceding ten solutions.</p>
-                <p class="guide-step-text">For 15–61 ply long-mate collections, the built-in similarity filters of <code>grow-tsume</code> / <code>splice-tsume</code> and parallel collection orchestrators (with a cross-worker similarity index and spread ordering) are used before running the same independent audit.</p>
+                <p class="guide-step-text">For 15–69 ply long-mate collections, the built-in similarity filters of <code>grow-tsume</code> / <code>splice-tsume</code> and parallel collection orchestrators (with a cross-worker similarity index and spread ordering) are used before running the same independent audit.</p>
                 <p class="guide-step-text">Similarity filtering is an editorial rule based on the main line, not a complete assessment of a puzzle’s value including variations and misleading alternatives. See the <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">collection README (Japanese)</a> for input requirements, resuming, exclusions, and publication.</p>
             </div>
         </div>

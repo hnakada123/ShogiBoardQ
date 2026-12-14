@@ -83,7 +83,7 @@
                     <span class="guide-step-title">「設定」→「設定を初期値に戻す…」を選ぶ</span>
                 </div>
                 <p class="guide-step-text">メニューバーの「設定」を開き、いちばん下の「設定を初期値に戻す…」を選びます。<a href="menu.html">メニュードック</a>の「設定」タブにも同じボタンがあります。</p>
-                <p class="guide-step-text">この項目は、対局（通信対局を含む）・棋譜解析・検討・詰み探索・局面編集のどれも行っていないときに選べます。これらの実行中は薄く表示され、選べません。</p>
+                <p class="guide-step-text">この項目は、対局（通信対局・P2P対局を含む）・棋譜解析・検討・詰み探索・局面編集のどれも行っていないときに選べます。これらの実行中と、通信対局のサーバーに接続している間・「P2P対局」のウィンドウで接続している間は薄く表示され、選べません。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <a href="../images/settings-reset/settings-menu.png"><img src="../images/settings-reset/settings-menu.png" alt="「設定」メニューを開き、「設定を初期値に戻す…」を選んだところ" width="481" height="264" loading="lazy"></a>
                     <p class="screenshot-caption">「設定」メニュー：いちばん下に「設定を初期値に戻す…」</p>
@@ -131,15 +131,16 @@
                         <tr><th scope="col">対象</th><th scope="col">初期化後</th><th scope="col">補足</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>エンジンの登録とオプション</strong></td><td>初期値に戻る</td><td>登録したエンジンの一覧と、エンジンごとのオプションが消えます。エンジン本体のファイルは消えないので、<a href="game-play.html#engine-registration">エンジン登録</a>をやり直せば使えます。</td></tr>
+                        <tr><td><strong>エンジンの登録とオプション</strong></td><td>初期値に戻る</td><td>登録したエンジンの一覧と、エンジンごとのオプションが消えます。エンジン本体のファイルは消えないので、<a href="game-play.html#engine-registration">エンジン登録</a>をやり直せば使えます。内蔵の Shidare は登録しなくても使えます（オプションは初期値に戻ります）。</td></tr>
                         <tr><td><strong>対局・解析などのダイアログの設定</strong></td><td>初期値に戻る</td><td>持ち時間、対局者名、棋譜の自動保存先、前回選んだエンジンなど</td></tr>
-                        <tr><td><strong>外観・フォント・駒音</strong></td><td>初期値に戻る</td><td>駒・将棋盤・背景、GUI全体のフォント、文字の大きさ、駒音のオン・オフと音量など</td></tr>
+                        <tr><td><strong>外観・フォント・駒音</strong></td><td>初期値に戻る</td><td>駒・将棋盤・背景、GUI全体のフォント、文字の大きさ、駒音・秒読み音声のオン・オフと音量など</td></tr>
                         <tr><td><strong>表示言語・棋譜表記</strong></td><td>初期値に戻る</td><td>表示言語は「システム設定に従う」、「棋譜と盤の座標表記」は「言語に合わせる」に戻ります</td></tr>
                         <tr><td><strong>ウィンドウとドック</strong></td><td>初期値に戻る</td><td>ウィンドウやダイアログの大きさと位置、ドックの配置、保存したドックレイアウト、メニューのお気に入り</td></tr>
                         <tr><td><strong>最近使ったファイル</strong></td><td>初期値に戻る</td><td>定跡ファイルや局面集の履歴、最後に開いたフォルダ、選んでいた詰将棋の問題集など</td></tr>
                         <tr><td><strong>保存した棋譜・定跡・局面集などのファイル</strong></td><td>残る</td><td>自分で保存したファイルは消えません</td></tr>
                         <tr><td><strong>詰将棋対局の挑戦履歴</strong></td><td>残る</td><td>設定ファイルとは別のデータベースに保存しています（<a href="#location">保存場所</a>）</td></tr>
-                        <tr><td><strong>キャッシュ</strong></td><td>残る</td><td>駒音の音声や詰将棋の判定結果を一時的に保存したもので、必要に応じて作り直されます</td></tr>
+                        <tr><td><strong>P2P対局のプレイヤー鍵・対局記録・相手の一覧</strong></td><td>残る</td><td>設定ファイルとは別に保存しています（<a href="p2p-game.html#prepare">P2P対局の準備</a>）。表示名・持ち時間・協力ノードなどのP2P対局の設定は初期値に戻ります</td></tr>
+                        <tr><td><strong>キャッシュ</strong></td><td>残る</td><td>駒音・秒読み音声の音声や詰将棋の判定結果を一時的に保存したもので、必要に応じて作り直されます</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">一部の設定だけを戻したいときは、それぞれの画面で変更します。たとえば「駒音の設定…」には「標準に戻す」、対局ダイアログには「初期設定に戻す」のボタンがあります。</p>

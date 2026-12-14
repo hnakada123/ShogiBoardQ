@@ -102,7 +102,7 @@
                     <tbody>
                         <tr><td><strong>convert_kifu</strong></td><td>棋譜ファイル／文字列を KIF・KI2・CSA・JKF・USI・USEN・SFEN 列に変換</td></tr>
                         <tr><td><strong>validate_sfen</strong></td><td>SFEN の妥当性、手番、持駒、王手の有無、合法手数</td></tr>
-                        <tr><td><strong>list_engines</strong></td><td>ShogiBoardQ に登録済みの USI エンジン</td></tr>
+                        <tr><td><strong>list_engines</strong></td><td>ShogiBoardQ に登録済みの USI エンジン（内蔵の Shidare を含む）</td></tr>
                         <tr><td><strong>analyze_position</strong> / analysis_status / analysis_result</td><td>登録エンジンによる局面解析（MultiPV 対応、ジョブ方式）</td></tr>
                         <tr><td><strong>analyze_kifu</strong> / kifu_analysis_status / kifu_analysis_result</td><td>棋譜の本譜を全手解析。範囲指定・進捗・結果ページ取得・取消に対応</td></tr>
                         <tr><td><strong>search_mate</strong> / mate_status</td><td><code>go mate</code> 対応エンジンによる詰み探索（ジョブ方式）</td></tr>
@@ -162,7 +162,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">ShogiBoardQ をビルドする</span>
                 </div>
-                <p class="guide-step-text">MCP サーバーは <code>build/ShogiBoardQ</code>（GUI）と <code>build/shogiboardq-cli</code>（GUI 不要のコマンド）を使います。Windows 版の配布 ZIP には <code>ShogiBoardQ.exe</code> と <code>shogiboardq-cli.exe</code> の両方が入っているので、ビルドせずに使えます。下の <code>SHOGIBOARDQ_EXECUTABLE</code> に、ZIP を展開したフォルダの <code>ShogiBoardQ.exe</code> を指定してください。Linux・macOS の配布パッケージには <code>shogiboardq-cli</code> が含まれていないため、ソースからビルドしてください。手順は <a href="linux-build-and-release.html">Linux</a>・<a href="macos-build-and-release.html">macOS</a>・<a href="windows-build-and-release.html">Windows</a> のビルド手順を参照してください。</p>
+                <p class="guide-step-text">MCP サーバーは <code>build/ShogiBoardQ</code>（GUI）と <code>build/shogiboardq-cli</code>（GUI 不要のコマンド）を使います。Windows 版の配布 ZIP には <code>ShogiBoardQ.exe</code> と <code>shogiboardq-cli.exe</code> の両方が入っているので、ビルドせずに使えます。下の <code>SHOGIBOARDQ_EXECUTABLE</code> に、ZIP を展開したフォルダの <code>ShogiBoardQ.exe</code> を指定してください。Arch Linux・Ubuntu のパッケージにも <code>/usr/bin/shogiboardq-cli</code> が入っているので、<code>SHOGIBOARDQ_EXECUTABLE</code> に <code>/usr/bin/ShogiBoardQ</code> を指定すれば使えます。AppImage と macOS の配布物には <code>shogiboardq-cli</code> が含まれていないため、ソースからビルドしてください。手順は <a href="linux-build-and-release.html">Linux</a>・<a href="macos-build-and-release.html">macOS</a>・<a href="windows-build-and-release.html">Windows</a> のビルド手順を参照してください。</p>
                 <div class="build-steps">
 <pre class="bash"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ
@@ -195,7 +195,7 @@ pip install -e mcp</code></pre>
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">USI エンジンの登録</span>
                 </div>
-                <p class="guide-step-text">解析・詰み探索・詰将棋生成・余詰検査は、ShogiBoardQ の「設定」→「エンジン設定」で登録した USI エンジンを名前で指定します。任意の実行ファイルパスは受け付けません。詰み探索・詰将棋生成・余詰検査には <code>go mate</code> に対応したエンジン（KomoringHeights など）を登録してください。</p>
+                <p class="guide-step-text">解析・詰み探索・詰将棋生成・余詰検査は、ShogiBoardQ の「設定」→「エンジン設定…」で登録した USI エンジンを名前で指定します。任意の実行ファイルパスは受け付けません。アプリに内蔵の Shidare は、登録しなくても <code>list_engines</code> の一覧に <code>Shidare</code> の名前で入っていて、解析と詰み探索（<code>go mate</code>）に使えます。詰将棋生成（<code>generate_tsume</code>）と余詰検査（<code>verify_tsume</code>）は、<code>engine</code> を省くか <code>builtin</code> を指定すると内蔵の詰み探索（Shidare の証明数探索）で動くので、エンジンの登録は要りません。KomoringHeights など <code>go mate</code> に対応した登録エンジンを指定することもできます。</p>
             </div>
 
             <div class="guide-step">
@@ -524,7 +524,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <li>トランスポートは stdio のみです（Streamable HTTP は未対応）</li>
                     <li>盤面クリックとダイアログのボタン操作で着手できます。CSA 通信対局・対局開始・USI形式の着手の専用APIと、評価値グラフ画像の取得は未対応です</li>
                     <li>Windows の名前付きパイプ接続は実装済みですが未検証です</li>
-                    <li>配布パッケージには <code>shogiboardq-cli</code> が含まれていないため、ソースからのビルドが必要です</li>
+                    <li>AppImage と macOS の配布物には <code>shogiboardq-cli</code> が含まれていないため、ソースからのビルドが必要です（Windows の配布 ZIP と Arch Linux・Ubuntu のパッケージには含まれています）</li>
                 </ul>
                 <p class="guide-step-text">設計の詳細（JSON-RPC メソッド一覧、ジョブの状態遷移、テスト）は開発者向け文書 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/mcp-server.md">docs/dev/mcp-server.md</a> と <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/mcp/README.md">mcp/README.md</a> を参照してください。</p>
             </div>

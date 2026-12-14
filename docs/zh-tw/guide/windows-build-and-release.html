@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Windows 建置與發行 - ShogiBoardQ</title>
-    <meta name="description" content="介紹如何在 Windows 上建置 ShogiBoardQ，製作包含詰將棋題集與 Hayanagi 的 ZIP，並在 GitHub Releases 上發行。內容包括開發環境的建立、建置、發行用 ZIP 的製作以及疑難排解。">
+    <meta name="description" content="介紹如何在 Windows 上建置 ShogiBoardQ，製作包含詰將棋題集與 Shidare 的 ZIP，並在 GitHub Releases 上發行。內容包括開發環境的建立、建置、發行用 ZIP 的製作以及疑難排解。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/windows-build-and-release.html">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/windows-build-and-release.html">
     <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/windows-build-and-release.html">
@@ -68,8 +68,8 @@
 
 <div class="section">
     <article class="section-inner build-document" aria-label="Windows 建置與發行">
-<p>Windows 的 ZIP 收錄應用程式（<code>ShogiBoardQ.exe</code>、<code>shogiboardq-cli.exe</code>、P2P對局的通訊程序 <code>shogiboardq-peer.exe</code>）、執行所需的 DLL（含 P2P對局使用的 <code>libsodium.dll</code>）、翻譯、30 個詰將棋題集檔案、Hayanagi 執行檔及其定跡檔案，以及根目錄的 LICENSE。不收錄 README。今後的 Windows 發行也不收錄 <code>Hayanagi/source/</code> 與外部的 <code>licenses/</code>，授權資訊使用應用程式內建的顯示。</p>
-<p>Release 只附加可執行的 ZIP，不另外附加 Qt 原始碼或相關文件。應用程式內授權文件的準備請參閱 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文件與發行附件的方針</a>（日文）。</p>
+<p>Windows 的 ZIP 收錄應用程式（<code>ShogiBoardQ.exe</code>、<code>shogiboardq-cli.exe</code>、P2P對局的通訊程序 <code>shogiboardq-peer.exe</code>）、執行所需的 DLL（含 P2P對局使用的 <code>libsodium.dll</code>）、翻譯、34 個詰將棋題集檔案、Shidare 執行檔及其定跡檔案（應用程式將其作為內建引擎，不必登錄即可使用），以及根目錄的 LICENSE。不收錄 README。今後的 Windows 發行也不收錄 <code>Shidare/source/</code> 與外部的 <code>licenses/</code>，授權資訊使用應用程式內建的顯示。</p>
+<p>Release 只附加可執行的 ZIP 和包裝了相同檔案的安裝程式，不另外附加 Qt 原始碼或相關文件。應用程式內授權文件的準備請參閱 <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/qt-licensing.md">Qt 文件與發行附件的方針</a>（日文）。</p>
 <section id="contents" class="level2">
 <h2>目錄</h2>
 <ol type="1">
@@ -93,9 +93,9 @@
 <tr><td>Windows</td><td>10 / 11（64 位元）</td></tr>
 <tr><td>Visual Studio</td><td>2019 或 2022（「使用 C++ 的桌面開發」工作負載）</td></tr>
 <tr><td>CMake</td><td>3.16 以上</td></tr>
-<tr><td>Qt</td><td>6.7 以上（Widgets、Charts、Network、Concurrent、Multimedia、Sql、LinguistTools）</td></tr>
+<tr><td>Qt</td><td>6.7 以上（Widgets、Network、Concurrent、Multimedia、Sql、LinguistTools）</td></tr>
 <tr><td>C++</td><td>支援 C++17 的編譯器（MSVC 2019 以上）</td></tr>
-<tr><td>Rust 與 libsodium</td><td>用於建置 <a href="p2p-game.html">P2P對局</a>。需要 Rust 1.85 以上（cargo）和 libsodium 1.0.18 以上的預先編譯套件（<a href="#build-p2p">3.4</a>）。不含 P2P對局時不需要</td></tr>
+<tr><td>Rust 與 libsodium</td><td>用於建置 <a href="p2p-game.html">P2P對局</a>。需要 Rust 1.85 以上（cargo）和 libsodium 1.0.18 以上的預先編譯套件（發行指令碼要求 1.0.21 以上；<a href="#build-p2p">3.4</a>）。不含 P2P對局時不需要</td></tr>
 </tbody>
 </table>
 </div>
@@ -120,7 +120,6 @@
 <p>從 <a href="https://www.qt.io/download-qt-installer">Qt 官方網站</a>下載安裝程式，並選擇以下元件：</p>
 <ul>
 <li>Qt 6.x &gt; MSVC 2019/2022 64-bit</li>
-<li>Qt 6.x &gt; Qt Charts</li>
 <li>Qt 6.x &gt; Qt Multimedia</li>
 <li>Developer and Designer Tools &gt; CMake</li>
 <li>Developer and Designer Tools &gt; Ninja</li>
@@ -134,7 +133,7 @@
 <section id="setup-qt-aqt" class="level4">
 <h4>方法 B：aqtinstall（適用於 CI／命令列）</h4>
 <pre class="powershell"><code>pip install aqtinstall
-aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtcharts qtmultimedia</code></pre>
+aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtmultimedia</code></pre>
 </section>
 </section>
 <section id="setup-ninja" class="level3">
@@ -153,13 +152,13 @@ windeployqt --version # Qt 部署工具</code></pre>
 </section>
 <section id="build" class="level2">
 <h2>3. 建置</h2>
-<p>用於一般對局的 Hayanagi 是子模組，因此取得時要加上 <code>--recurse-submodules</code>（不加時 CMake 會停止）：</p>
+<p>內建的 USI 引擎 Shidare（也用於詰將棋的搜尋）是子模組，因此取得時要加上 <code>--recurse-submodules</code>（不加時 CMake 會停止）：</p>
 <pre class="powershell"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ</code></pre>
 <blockquote>
 <p><strong>若在 2026-11-09 改寫歷史紀錄之前 clone 了存放庫，請不要執行 <code>git pull</code>。</strong>執行後會因錯誤而停止，或產生大量衝突。請用上面的指令重新 clone 到另一個資料夾。刪除舊資料夾之前，請先移出尚未推送的提交和本機設定。可用 <code>git log -1 --format=%h 2026.11.04</code> 確認是哪一種存放庫。輸出以 <code>376e4362</code> 開頭，或出現找不到 <code>2026.11.04</code> 的錯誤時是舊存放庫，以 <code>aa9bcc4b</code> 開頭的是新存放庫。若想保留建置資料夾，也可以先執行 <code>git fetch origin --tags --force</code>，再執行 <code>git reset --hard origin/main</code> 來修復。未提交的變更和尚未推送的提交會遺失。</p>
 </blockquote>
-<p>對於已取得的存放庫，執行 <code>git submodule update --init --recursive</code> 取得所記錄版本的 Hayanagi。</p>
+<p>對於已取得的存放庫，執行 <code>git submodule update --init --recursive</code> 取得所記錄版本的 Shidare。</p>
 <section id="build-script" class="level3">
 <h3>建置指令碼（建議）</h3>
 <p>使用 <code>scripts/build-windows.ps1</code>，可以一次完成從 Release 建置到製作 ZIP 的所有步驟。</p>
@@ -197,9 +196,9 @@ $env:SODIUM_ROOT = &quot;C:\dev\libsodium-msvc\libsodium&quot;
 <p>指令碼會自動執行以下處理：</p>
 <ol type="1">
 <li>確認所需工具（cmake、ninja、cl、windeployqt、MSVC 執行階段 DLL 的位置，以及 P2P對局使用的 cargo、libsodium）</li>
-<li>CMake 設定 + 建置 P2P對局所用的 QtKeychain 並重新設定 + 建置（ShogiBoardQ、shogiboardq-cli、P2P對局的通訊程序 shogiboardq-peer、Hayanagi）</li>
-<li>確認建置產物（.exe、.qm 翻譯檔、shogiboardq-peer.exe 與 libsodium.dll、hayanagi.exe 與定跡檔案、每種手數各 1 個檔案的題集）</li>
-<li>建立 deploy 目錄 + 放置 shogiboardq-peer.exe 與 libsodium.dll、題集、Hayanagi（含定跡檔案）與 LICENSE + 以 windeployqt 部署 DLL + 加入 <code>qoffscreen.dll</code> + 複製 MSVC 執行階段 DLL + 驗證</li>
+<li>CMake 設定 + 建置 P2P對局所用的 QtKeychain 並重新設定 + 建置（ShogiBoardQ、shogiboardq-cli、P2P對局的通訊程序 shogiboardq-peer、Shidare）</li>
+<li>確認建置產物（.exe、.qm 翻譯檔、shogiboardq-peer.exe 與 libsodium.dll、shidare.exe 與定跡檔案、每種手數各 1 個檔案的題集）</li>
+<li>建立 deploy 目錄 + 放置 shogiboardq-peer.exe 與 libsodium.dll、題集、Shidare（含定跡檔案）與 LICENSE + 以 windeployqt 部署 DLL + 加入 <code>qoffscreen.dll</code> + 複製 MSVC 執行階段 DLL + 驗證</li>
 <li>製作 ZIP 檔案</li>
 </ol>
 <blockquote>
@@ -257,7 +256,7 @@ dir build\Release\*.qm   # VS 產生器</code></pre>
 <p><a href="p2p-game.html">P2P對局</a>（<code>ENABLE_P2P_PLAY</code>）預設啟用，也包含在發行套件中（<code>scripts/build-windows.ps1</code> 同樣會建置它，並放入 ZIP 和安裝程式）。建置需要以下兩項（用 MSVC 建置）。</p>
 <ul>
 <li><strong>Rust</strong>（1.85 以上。<a href="https://rustup.rs/">rustup</a> 的 <code>x86_64-pc-windows-msvc</code>）。用 cargo 建置通訊程序 <code>shogiboardq-peer.exe</code></li>
-<li><strong>libsodium</strong>（1.0.18 以上）。解壓縮官方的預先編譯套件（<code>libsodium-&lt;版本&gt;-msvc.zip</code>），用 <code>SODIUM_ROOT</code> 指定其中的 <code>libsodium</code> 資料夾（內有 <code>include\</code> 和 <code>x64\</code>）。<code>libsodium.dll</code> 由建置複製到應用程式旁邊</li>
+<li><strong>libsodium</strong>（1.0.18 以上；低於 1.0.21 時發行指令碼會停止）。解壓縮官方的預先編譯套件（<code>libsodium-&lt;版本&gt;-msvc.zip</code>），用 <code>SODIUM_ROOT</code> 指定其中的 <code>libsodium</code> 資料夾（內有 <code>include\</code> 和 <code>x64\</code>）。<code>libsodium.dll</code> 由建置複製到應用程式旁邊</li>
 </ul>
 <pre class="powershell"><code>cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
     -DSODIUM_ROOT=C:\dev\libsodium-msvc\libsodium
@@ -284,18 +283,18 @@ cargo test --locked --workspace</code></pre>
 </blockquote>
 <section id="package-deploy" class="level3">
 <h3>4.1 建立 deploy 目錄</h3>
-<p>將 exe、翻譯檔、詰將棋題集、Hayanagi 及其定跡檔案與 LICENSE 複製到發行用目錄：</p>
-<pre class="powershell"><code>mkdir deploy, deploy\Hayanagi\book, deploy\data\tsumeshogi
+<p>將 exe、翻譯檔、詰將棋題集、Shidare 及其定跡檔案與 LICENSE 複製到發行用目錄：</p>
+<pre class="powershell"><code>mkdir deploy, deploy\Shidare\book, deploy\data\tsumeshogi
 copy build\ShogiBoardQ.exe deploy\
 copy build\shogiboardq-cli.exe deploy\
 copy build\shogiboardq-peer.exe deploy\
 copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
-copy build\Hayanagi\hayanagi.exe deploy\Hayanagi\
-copy build\Hayanagi\book\hayanagi_book.db deploy\Hayanagi\book\
-foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+copy build\Shidare\shidare.exe deploy\Shidare\
+copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\</code></pre>
-<p>詰將棋題集收錄 3～61 手詰（3、5、7、…、59、61 手詰）各 1 個檔案，共 30 個檔案（<code>data/tsumeshogi/</code> 中不能殘留相同手數的舊版本；有多個時指令碼會停止）。不收錄 README（根目錄、<code>Hayanagi/</code>、<code>data/tsumeshogi/</code>）。Hayanagi 的定跡檔案 <code>hayanagi_book.db</code> 使用建置時複製到 <code>build/Hayanagi/book/</code> 的檔案，放入 <code>Hayanagi/book/</code>。Hayanagi 從工作目錄的 <code>book/</code> 讀取定跡，而 ShogiBoardQ 以引擎所在的目錄作為工作目錄啟動引擎，因此解壓縮 ZIP 後即可直接使用定跡。請不要整個複製原始碼樹或建置資料夾，並在發行前確認 ZIP 中不包含 <code>Hayanagi/source/</code> 與 <code>licenses/</code>。一般建置產生的 <code>build/licenses/</code> 也不複製到 Windows 的 ZIP 中。</p>
+<p>詰將棋題集收錄 3～69 手詰（3、5、7、…、67、69 手詰）各 1 個檔案，共 34 個檔案（<code>data/tsumeshogi/</code> 中不能殘留相同手數的舊版本；有多個時指令碼會停止）。不收錄 README（根目錄、<code>Shidare/</code>、<code>data/tsumeshogi/</code>）。Shidare 的定跡檔案 <code>shidare_book.db</code> 使用建置時複製到 <code>build/Shidare/book/</code> 的檔案，放入 <code>Shidare/book/</code>（若有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，指令碼也會放入 <code>Shidare/eval/</code>）。Shidare 從執行檔旁邊的 <code>book/</code> 讀取定跡，因此解壓縮 ZIP 後即可直接使用定跡。ShogiBoardQ 將 <code>ShogiBoardQ.exe</code> 旁邊的 <code>Shidare\shidare.exe</code> 作為內建引擎，不必登錄即可使用。請不要整個複製原始碼樹或建置資料夾，並在發行前確認 ZIP 中不包含 <code>Shidare/source/</code> 與 <code>licenses/</code>。一般建置產生的 <code>build/licenses/</code> 也不複製到 Windows 的 ZIP 中。</p>
 </section>
 <section id="package-windeployqt" class="level3">
 <h3>4.2 以 windeployqt 部署 Qt DLL</h3>
@@ -305,7 +304,7 @@ copy LICENSE deploy\</code></pre>
 copy C:\Qt\6.12.0\msvc2022_64\plugins\platforms\qoffscreen.dll deploy\platforms\</code></pre>
 <p><code>windeployqt</code> 自動執行的處理：</p>
 <ol type="1">
-<li>複製相依的 Qt DLL（Qt6Core、Qt6Gui、Qt6Widgets、Qt6Charts、Qt6Network、Qt6Multimedia 等）</li>
+<li>複製相依的 Qt DLL（Qt6Core、Qt6Gui、Qt6Widgets、Qt6Network、Qt6Multimedia 等）</li>
 <li>複製 Qt 外掛程式（platforms/qwindows.dll、imageformats/ 等）</li>
 </ol>
 <div class="table-scroll">
@@ -327,9 +326,9 @@ copy C:\Qt\6.12.0\msvc2022_64\plugins\platforms\qoffscreen.dll deploy\platforms\
 <h3>4.2.1 複製 MSVC 執行階段 DLL</h3>
 <p>為了在沒有安裝 Visual C++ 可轉散發套件的電腦上也能啟動，將 MSVC 執行階段 DLL（<code>vcruntime140.dll</code>、<code>msvcp140.dll</code> 等）放在與 exe 相同的目錄中。在 Developer PowerShell for VS 中，環境變數 <code>VCToolsRedistDir</code> 指向執行階段所在的位置：</p>
 <pre class="powershell"><code>copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll&quot; deploy\</code></pre>
-<p><code>Hayanagi\hayanagi.exe</code> 只在自身所在的目錄中尋找 DLL，因此只把它載入的 3 個 DLL（<code>vcruntime140.dll</code>、<code>vcruntime140_1.dll</code>、<code>msvcp140.dll</code>）也放到 <code>Hayanagi\</code> 中：</p>
+<p><code>Shidare\shidare.exe</code> 只在自身所在的目錄中尋找 DLL，因此只把它載入的 3 個 DLL（<code>vcruntime140.dll</code>、<code>vcruntime140_1.dll</code>、<code>msvcp140.dll</code>）也放到 <code>Shidare\</code> 中：</p>
 <pre class="powershell"><code>foreach ($dll in &quot;vcruntime140.dll&quot;, &quot;vcruntime140_1.dll&quot;, &quot;msvcp140.dll&quot;) {
-    copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll&quot; deploy\Hayanagi\
+    copy &quot;$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\$dll&quot; deploy\Shidare\
 }</code></pre>
 <blockquote>
 <p>windeployqt 預設附帶的不是 DLL，而是 <code>vc_redist.x64.exe</code>（約 18 MB）。但除非使用者手動執行它，否則執行階段不會被安裝，因此直接附帶 DLL。</p>
@@ -344,7 +343,6 @@ tree /F deploy
 dir deploy\Qt6Core.dll
 dir deploy\Qt6Gui.dll
 dir deploy\Qt6Widgets.dll
-dir deploy\Qt6Charts.dll
 dir deploy\Qt6Network.dll
 
 # 確認 MSVC 執行階段 DLL
@@ -363,9 +361,9 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Hayanagi、定跡檔案與題集（30 個檔案）
-dir deploy\Hayanagi
-dir deploy\Hayanagi\book\hayanagi_book.db
+# Shidare、定跡檔案與題集（34 個檔案）
+dir deploy\Shidare
+dir deploy\Shidare\book\shidare_book.db
 dir deploy\data\tsumeshogi</code></pre>
 <p>部署後的目錄結構：</p>
 <pre><code>deploy/
@@ -381,11 +379,8 @@ dir deploy\data\tsumeshogi</code></pre>
 ├── Qt6Core.dll                    ← Qt Core
 ├── Qt6Gui.dll                     ← Qt GUI
 ├── Qt6Widgets.dll                 ← Qt Widgets
-├── Qt6Charts.dll                  ← Qt Charts
 ├── Qt6Network.dll                 ← Qt Network
 ├── Qt6Multimedia.dll              ← Qt Multimedia（棋子音效）
-├── Qt6OpenGL.dll                  ← Qt OpenGL（Charts 相依）
-├── Qt6OpenGLWidgets.dll           ← Qt OpenGL Widgets
 ├── Qt6Svg.dll                     ← Qt SVG（圖示用）
 ├── Qt6Sql.dll                     ← Qt SQL（解題紀錄）
 ├── avcodec-61.dll 等              ← FFmpeg（播放棋子音效）
@@ -393,16 +388,16 @@ dir deploy\data\tsumeshogi</code></pre>
 ├── vcruntime140_1.dll
 ├── msvcp140.dll
 ├── ...                            ← 其他 MSVC 執行階段 DLL（concrt140.dll 等）
-├── Hayanagi/
-│   ├── hayanagi.exe               ← 用於一般對局的 USI 引擎
-│   ├── vcruntime140.dll           ← Hayanagi 用 MSVC 執行階段（僅這 3 個）
+├── Shidare/
+│   ├── shidare.exe                ← 內建的 USI 引擎
+│   ├── vcruntime140.dll           ← Shidare 用 MSVC 執行階段（僅這 3 個）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/hayanagi_book.db      ← Hayanagi 的定跡
+│   └── book/shidare_book.db       ← Shidare 的定跡
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← 詰將棋題集（3～61 手詰，各 1,000 題）
+│   ├── tsume_3ply_1000_*.txt      ← 詰將棋題集（3～69 手詰，各 1,000 題）
 │   ├── ...
-│   └── tsume_61ply_1000_*.txt
+│   └── tsume_69ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows 平台外掛程式
 │   └── qoffscreen.dll             ← shogiboardq-cli 繪製棋盤用
@@ -435,9 +430,9 @@ dir deploy\data\tsumeshogi</code></pre>
 .\deploy\shogiboardq-cli.exe version
 .\deploy\shogiboardq-cli.exe render-board --sfen startpos --output board.png --overwrite
 
-# Hayanagi（與 ShogiBoardQ 一樣在 Hayanagi 的資料夾中啟動，應回傳 id name Hayanagi … 與
+# Shidare（與 ShogiBoardQ 一樣在 Shidare 的資料夾中啟動，應回傳 id name Shidare … 與
 # info string book loaded）
-cmd /c &quot;cd deploy\Hayanagi &amp;&amp; (echo usi&amp; echo isready&amp; echo quit) | .\hayanagi.exe&quot;</code></pre>
+cmd /c &quot;cd deploy\Shidare &amp;&amp; (echo usi&amp; echo isready&amp; echo quit) | .\shidare.exe&quot;</code></pre>
 <blockquote>
 <p><strong>重要</strong>：請在 PATH 中<strong>不包含</strong> Qt 的 bin 目錄的環境下測試。如果 PATH 中包含 Qt，就會使用系統中的 DLL 而不是 deploy 資料夾中的 DLL，因而無法發現部署遺漏。</p>
 </blockquote>
@@ -556,7 +551,7 @@ gh auth login</code></pre>
 <pre class="powershell"><code># 使用 Windows SDK 中的 signtool
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
   /f &quot;certificate.pfx&quot; /p &quot;password&quot; `
-  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Hayanagi\hayanagi.exe</code></pre>
+  deploy\ShogiBoardQ.exe deploy\shogiboardq-cli.exe deploy\shogiboardq-peer.exe deploy\Shidare\shidare.exe</code></pre>
 <p>簽章要在製作 ZIP 之前進行。使用指令碼時，先用 <code>-SkipZip</code> 產生到 deploy 資料夾為止，簽章後再製作 ZIP（<a href="#package-zip">4.5</a> 的步驟）。</p>
 </section>
 <section id="signing-unsigned" class="level3">
@@ -602,7 +597,6 @@ windeployqt --version</code></pre>
 <pre class="powershell"><code>dir deploy\Qt6Core.dll
 dir deploy\Qt6Gui.dll
 dir deploy\Qt6Widgets.dll
-dir deploy\Qt6Charts.dll
 dir deploy\Qt6Network.dll
 dir deploy\platforms\qwindows.dll</code></pre></li>
 <li><p>缺少 MSVC 執行階段時：</p>
@@ -610,13 +604,6 @@ dir deploy\platforms\qwindows.dll</code></pre></li>
 <li>依 <a href="#package-runtime">4.2.1</a> 的步驟重新將 MSVC 執行階段 DLL 複製到 deploy（已附帶時，不需要安裝 Visual C++ 可轉散發套件）</li>
 </ul></li>
 </ol>
-</section>
-<section id="trouble-charts" class="level3">
-<h3>Qt Charts 的 DLL 沒有被部署</h3>
-<p>windeployqt 無法偵測到 Qt Charts 時，手動複製：</p>
-<pre class="powershell"><code>copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6Charts.dll&quot; deploy\
-copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGL.dll&quot; deploy\
-copy &quot;C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGLWidgets.dll&quot; deploy\</code></pre>
 </section>
 <section id="trouble-translations" class="level3">
 <h3>無法載入翻譯</h3>

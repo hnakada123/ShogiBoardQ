@@ -102,7 +102,7 @@
                     <tbody>
                         <tr><td><strong>convert_kifu</strong></td><td>Convert a record file or text to KIF, KI2, CSA, JKF, USI, USEN or a list of SFENs</td></tr>
                         <tr><td><strong>validate_sfen</strong></td><td>Validity of a SFEN, side to move, pieces in hand, check status, number of legal moves</td></tr>
-                        <tr><td><strong>list_engines</strong></td><td>USI engines registered in ShogiBoardQ</td></tr>
+                        <tr><td><strong>list_engines</strong></td><td>USI engines registered in ShogiBoardQ (including the built-in Shidare)</td></tr>
                         <tr><td><strong>analyze_position</strong> / analysis_status / analysis_result</td><td>Position analysis with a registered engine (MultiPV, job based)</td></tr>
                         <tr><td><strong>analyze_kifu</strong> / kifu_analysis_status / kifu_analysis_result</td><td>Whole-record main-line analysis with ranges, progress, paginated results and cancellation</td></tr>
                         <tr><td><strong>search_mate</strong> / mate_status</td><td>Mate search with an engine that supports <code>go mate</code> (job based)</td></tr>
@@ -162,7 +162,7 @@
                     <span class="guide-step-number">1</span>
                     <span class="guide-step-title">Build ShogiBoardQ</span>
                 </div>
-                <p class="guide-step-text">The server uses <code>build/ShogiBoardQ</code> (GUI) and <code>build/shogiboardq-cli</code> (command line, no GUI). The Windows release ZIP contains both <code>ShogiBoardQ.exe</code> and <code>shogiboardq-cli.exe</code>, so you can use it without building: set <code>SHOGIBOARDQ_EXECUTABLE</code> below to <code>ShogiBoardQ.exe</code> in the folder where you extracted the ZIP. The Linux and macOS packages do not include <code>shogiboardq-cli</code>, so build from source following the <a href="linux-build-and-release.html">Linux</a>, <a href="macos-build-and-release.html">macOS</a> or <a href="windows-build-and-release.html">Windows</a> build guide.</p>
+                <p class="guide-step-text">The server uses <code>build/ShogiBoardQ</code> (GUI) and <code>build/shogiboardq-cli</code> (command line, no GUI). The Windows release ZIP contains both <code>ShogiBoardQ.exe</code> and <code>shogiboardq-cli.exe</code>, so you can use it without building: set <code>SHOGIBOARDQ_EXECUTABLE</code> below to <code>ShogiBoardQ.exe</code> in the folder where you extracted the ZIP. The Arch Linux and Ubuntu packages also include <code>/usr/bin/shogiboardq-cli</code>, so set <code>SHOGIBOARDQ_EXECUTABLE</code> to <code>/usr/bin/ShogiBoardQ</code>. The AppImage and the macOS release do not include <code>shogiboardq-cli</code>, so build from source following the <a href="linux-build-and-release.html">Linux</a>, <a href="macos-build-and-release.html">macOS</a> or <a href="windows-build-and-release.html">Windows</a> build guide.</p>
                 <div class="build-steps">
 <pre class="bash"><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ
@@ -195,7 +195,7 @@ pip install -e mcp</code></pre>
                     <span class="guide-step-number">3</span>
                     <span class="guide-step-title">Register USI engines</span>
                 </div>
-                <p class="guide-step-text">Analysis, mate search, puzzle generation and uniqueness checks refer to engines by the name registered under Settings → Engine Settings in ShogiBoardQ; arbitrary executable paths are not accepted. Mate search, generation and verification need an engine that supports <code>go mate</code>, such as KomoringHeights.</p>
+                <p class="guide-step-text">Analysis, mate search, puzzle generation and uniqueness checks refer to engines by the name registered under Settings → Engine Settings… in ShogiBoardQ; arbitrary executable paths are not accepted. The built-in Shidare is listed by <code>list_engines</code> as <code>Shidare</code> without registration and can be used for analysis and mate search (<code>go mate</code>). Puzzle generation (<code>generate_tsume</code>) and uniqueness checks (<code>verify_tsume</code>) use the built-in mate solver (Shidare's proof-number search) when <code>engine</code> is omitted or set to <code>builtin</code>, so no engine needs to be registered for them; you can also specify a registered engine that supports <code>go mate</code>, such as KomoringHeights.</p>
             </div>
 
             <div class="guide-step">
@@ -523,7 +523,7 @@ PYTHONPATH = "/path/to/ShogiBoardQ/mcp"</code></pre>
                     <li>Only the stdio transport is supported (no Streamable HTTP)</li>
                     <li>Board clicks and dialog buttons can play moves. Dedicated APIs for CSA games, starting games and USI move execution, and evaluation graph images are not available yet</li>
                     <li>The Windows named-pipe connection is implemented but untested</li>
-                    <li>Release packages do not include <code>shogiboardq-cli</code>; a source build is required</li>
+                    <li>The AppImage and the macOS release do not include <code>shogiboardq-cli</code>; a source build is required (the Windows release ZIP and the Arch Linux and Ubuntu packages include it)</li>
                 </ul>
                 <p class="guide-step-text">Design details (JSON-RPC methods, job states, tests) are in the developer documents <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/mcp-server.md">docs/dev/mcp-server.md</a> (Japanese) and <a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/mcp/README.md">mcp/README.md</a>.</p>
             </div>

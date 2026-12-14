@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Linux 构建与发布 - ShogiBoardQ</title>
-    <meta name="description" content="介绍如何在 Linux 上构建 ShogiBoardQ，制作包含 AppImage、诘棋题集和 Hayanagi 的 ZIP，并在 GitHub Releases 上发布。内容包括开发环境、Qt 许可文档的准备、AppImage 与 ZIP 的制作以及故障排除。">
+    <meta name="description" content="介绍如何在 Linux 上构建 ShogiBoardQ，制作包含 AppImage、诘棋题集和 Shidare 的 ZIP，并在 GitHub Releases 上发布。内容包括开发环境、Qt 许可文档的准备、AppImage 与 ZIP 的制作以及故障排除。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/linux-build-and-release.html">
     <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/linux-build-and-release.html">
     <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/linux-build-and-release.html">
@@ -68,7 +68,7 @@
 
 <div class="section">
 <article class="section-inner build-document" aria-label="Linux 构建与发布">
-<p>本文介绍如何在 Linux 上构建 ShogiBoardQ，制作 <code>ShogiBoardQ-linux.zip</code> 并在 GitHub Releases 上发布。ZIP 中包含 AppImage（应用程序本体）、3～61 手诘（3、5、7、…、59、61 手诘）的诘棋题集（各 1,000 题，共 30,000 题），以及用于普通对局的 USI 引擎 Hayanagi。<strong>发布时 Linux 只附加这一个 ZIP。</strong></p>
+<p>本文介绍如何在 Linux 上构建 ShogiBoardQ，制作 <code>ShogiBoardQ-linux.zip</code> 并在 GitHub Releases 上发布。ZIP 中包含 AppImage（应用程序本体，含内置的 USI 引擎 Shidare）、3～69 手诘（3、5、7、…、67、69 手诘）的诘棋题集（各 1,000 题，共 34,000 题），以及供应用程序外部使用的 Shidare。<strong>作为 AppImage 版，发布时只附加这一个 ZIP。</strong></p>
 <blockquote>
 <p><strong>目前只能在 Arch Linux 上制作发布包。</strong> AppImage 中随附的库的许可文档要通过 pacman 收集，因此使用 Arch Linux 的 Qt 软件包制作。用于发布的发布包在较旧的 Arch Linux 容器中制作（<a href="#package-run">5.1</a>）。应用程序本身的构建和开发也可以在其他发行版上进行。</p>
 </blockquote>
@@ -95,8 +95,8 @@
 <tr><td>操作系统</td><td>x86_64 的 Linux。制作发布包（AppImage 与 ZIP）需要 Arch Linux（用于发布时为 Docker 容器中的 Arch Linux）</td></tr>
 <tr><td>编译器</td><td>支持 C++17 的 GCC 9 及以上，或 Clang 10 及以上</td></tr>
 <tr><td>CMake</td><td>3.16 及以上（推荐 Ninja）</td></tr>
-<tr><td>Qt</td><td>6.7 及以上（Widgets、Charts、Network、Concurrent、Multimedia、Sql、LinguistTools）。制作发布包还需要 SVG 插件</td></tr>
-<tr><td>Rust 与 libsodium</td><td>用于构建 P2P对局。需要 Rust 1.85 及以上（cargo）和 libsodium 1.0.18 及以上（通过 pkg-config 查找）。如果有 QtKeychain（Qt 6 版），可以把玩家密钥保存在操作系统的密钥保管库中（可选）。用 <code>-DENABLE_P2P_PLAY=OFF</code> 配置时，不含 P2P对局，这些都不需要</td></tr>
+<tr><td>Qt</td><td>6.7 及以上（Widgets、Network、Concurrent、Multimedia、Sql、LinguistTools）。制作发布包还需要 SVG 插件</td></tr>
+<tr><td>Rust 与 libsodium</td><td>用于构建 P2P对局。需要 Rust 1.85 及以上（cargo）和 libsodium 1.0.18 及以上（通过 pkg-config 查找；制作发布包的 <code>build-linux.sh</code> 要求 1.0.21 及以上）。如果有 QtKeychain（Qt 6 版），可以把玩家密钥保存在操作系统的密钥保管库中（可选）。用 <code>-DENABLE_P2P_PLAY=OFF</code> 配置时，不含 P2P对局，这些都不需要</td></tr>
 <tr><td>Python</td><td>Python 3（发布用脚本）</td></tr>
 <tr><td>Docker</td><td>在容器中制作用于发布的发布包时</td></tr>
 <tr><td>其他</td><td>Git、curl、file、FUSE 2（运行 AppImage 格式的工具）、ImageMagick（缩小超过 512px 的图标）</td></tr>
@@ -108,7 +108,7 @@
 <p><strong>关于 glibc：</strong> AppImage 只能在 glibc 与构建环境相同或更新的系统上运行。在最新的 Arch Linux 上构建时，需要 glibc 2.43 及以上，无法在 Ubuntu 24.04（glibc 2.39）等系统上启动。因此用于发布的发布包在固定为 2024 年 7 月 15 日 Arch Linux（glibc 2.39、Qt 6.7.2）的容器中构建（<a href="#package-run">5.1</a>）。该 AppImage 需要 glibc 2.38 及以上和 GCC 14 及以上的 libstdc++，可在 Ubuntu 24.04 及以上、Debian 13、Fedora 40 及以上等系统上运行（Fedora 39 的 libstdc++ 来自 GCC 13，无法运行）。</p>
 </blockquote>
 <blockquote>
-<p><strong>关于随附的 OpenSSL 和 libcurl：</strong> 容器中的其他软件包保持当时的版本，但随附的 OpenSSL、libcurl 以及 libcurl 使用的网络库（nghttp2、nghttp3、ngtcp2、libssh2）会替换为新版本（2026 年 10 月时为 OpenSSL 3.6.5、curl 8.23.0。见 <a href="#package-run">5.1</a>）。当时的 OpenSSL 3.3.1、curl 8.8.0 缺少之后的修复（如 CVE-2024-6119）。OpenSSL 无法改用系统自带的版本：随附的 libcurl（Qt Network 加载的 libproxy 用它获取代理自动配置（PAC））需要 OpenSSL 3.5 及以上的函数，在 OpenSSL 3.0 的 Ubuntu 24.04 上应用将无法启动。AppRun 通过 <code>OPENSSL_CONF</code> 让随附的 OpenSSL 读取随附的配置（<code>usr/share/ShogiBoardQ/openssl.cnf</code>）。系统的配置是为发行版的 OpenSSL 编写的，上游 OpenSSL 无法读取 Fedora 的配置（加密策略），曾导致联网对局无法使用 TLS。</p>
+<p><strong>关于随附的 OpenSSL 和 libcurl：</strong> 容器中的大多数软件包保持当时的版本，但随附的 OpenSSL、libcurl 以及 libcurl 使用的网络库（nghttp2、nghttp3、ngtcp2、libssh2）会替换为新版本（2026 年 10 月时为 OpenSSL 3.6.5、curl 8.23.0。其他替换的库见 <a href="#package-run">5.1</a>）。当时的 OpenSSL 3.3.1、curl 8.8.0 缺少之后的修复（如 CVE-2024-6119）。OpenSSL 无法改用系统自带的版本：随附的 libcurl（Qt Network 加载的 libproxy 用它获取代理自动配置（PAC））需要 OpenSSL 3.5 及以上的函数，在 OpenSSL 3.0 的 Ubuntu 24.04 上应用将无法启动。AppRun 通过 <code>OPENSSL_CONF</code> 让随附的 OpenSSL 读取随附的配置（<code>usr/share/ShogiBoardQ/openssl.cnf</code>）。系统的配置是为发行版的 OpenSSL 编写的，上游 OpenSSL 无法读取 Fedora 的配置（加密策略），曾导致联网对局无法使用 TLS。</p>
 </blockquote>
 </section>
 <section id="setup" class="level2">
@@ -122,7 +122,7 @@
 </blockquote>
 <p>直接在 Arch Linux 上构建和开发时，安装构建工具和 Arch 的 Qt 软件包。fcitx5-qt 用于把日语输入（fcitx5）的输入法插件放进 AppImage；未安装时不会随附该插件。</p>
 <pre><code>sudo pacman -S --needed base-devel cmake ninja git curl file python fuse2 imagemagick \
-  qt6-base qt6-charts qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
+  qt6-base qt6-multimedia qt6-svg qt6-tools fcitx5-qt \
   rust libsodium qtkeychain-qt6</code></pre>
 <p>rust（cargo）、libsodium、qtkeychain-qt6 用于 P2P对局。通信进程 <code>shogiboardq-peer</code> 用 Rust 编写，由 CMake 调用 cargo 构建。所依赖的 crate 由 cargo 在构建过程中从 crates.io 获取（版本和哈希值由 <code>Cargo.lock</code> 固定）。</p>
 </section>
@@ -131,12 +131,12 @@
 <p>在 Ubuntu、Debian 或 Fedora 上也可以构建和开发应用程序。需要 Qt 6.7 及以上，如果发行版提供的 Qt 较旧，请使用 Qt Online Installer 安装 Qt。</p>
 <p>Ubuntu / Debian：</p>
 <pre><code>sudo apt install build-essential cmake ninja-build git \
-  qt6-base-dev qt6-charts-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
+  qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
   qt6-l10n-tools libqt6sql6-sqlite libgl1-mesa-dev \
   cargo libsodium-dev pkg-config qtkeychain-qt6-dev</code></pre>
 <p>Fedora：</p>
 <pre><code>sudo dnf install gcc-c++ cmake ninja-build git \
-  qt6-qtbase-devel qt6-qtcharts-devel qt6-qtmultimedia-devel qt6-qttools-devel \
+  qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qttools-devel \
   qt6-linguist mesa-libGL-devel \
   cargo libsodium-devel pkgconf-pkg-config qtkeychain-qt6-devel</code></pre>
 <p>cargo、libsodium、QtKeychain 用于 P2P对局。发行版的 Rust 低于 1.85 时（如 Ubuntu 24.04），请用 <a href="https://rustup.rs/">rustup</a> 安装 Rust。如果不含 P2P对局，可以不安装这些，按如下方式配置。</p>
@@ -156,13 +156,13 @@ pkg-config --modversion libsodium</code></pre>
 </section>
 <section id="build" class="level2">
 <h2>3. 获取源代码并构建</h2>
-<p>获取仓库时请一并获取 Hayanagi 子模块。缺少子模块时，构建所需的文件会不完整。</p>
+<p>获取仓库时请一并获取 Shidare 子模块。缺少子模块时，构建所需的文件会不完整。</p>
 <pre><code>git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
 cd ShogiBoardQ</code></pre>
 <blockquote>
 <p><strong>如果在 2026-11-09 改写历史之前克隆了仓库，请不要运行 <code>git pull</code>。</strong>运行后会因错误而停止，或产生大量冲突。请用上面的命令重新克隆到另一个文件夹。删除旧文件夹之前，请先转移尚未推送的提交和本地设置。可以用 <code>git log -1 --format=%h 2026.11.04</code> 确认是哪种仓库。输出以 <code>376e4362</code> 开头，或提示找不到 <code>2026.11.04</code> 的错误时是旧仓库，以 <code>aa9bcc4b</code> 开头的是新仓库。如果想保留构建文件夹，也可以先运行 <code>git fetch origin --tags --force</code>，再运行 <code>git reset --hard origin/main</code> 来修复。未提交的更改和尚未推送的提交会丢失。</p>
 </blockquote>
-<p>对于已获取的仓库，运行 <code>git submodule update --init --recursive</code> 获取所记录版本的 Hayanagi。然后以 Release 方式构建并启动。</p>
+<p>对于已获取的仓库，运行 <code>git submodule update --init --recursive</code> 获取所记录版本的 Shidare。然后以 Release 方式构建并启动。</p>
 <pre><code>cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/ShogiBoardQ</code></pre>
@@ -184,7 +184,7 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
   --archive build-container/qt-sources/qt-everywhere-src-6.7.2.tar.xz \
   --sha256 0aaea247db870193c260e8453ae692ca12abc1bd841faa1a6e6c99459968ca8a \
   --source-url https://download.qt.io/archive/qt/6.7/6.7.2/single/qt-everywhere-src-6.7.2.tar.xz \
-  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-charts, qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
+  --provenance 'Arch Linux packages from the Arch Linux Archive snapshot 2024-07-15: qt6-base 6.7.2-1; qt6-multimedia, qt6-svg 6.7.2-1; qt6-wayland 6.7.2-2. Upstream Qt source plus Arch PKGBUILDs and patches.' \
   --output build-container/qt-licenses</code></pre>
 <p>在 <code>--provenance</code> 中写明所用 Qt 的来源（包括 Arch 软件包的版本，以及适用 Arch 的补丁和构建步骤）。该内容会记录在 <code>QT-SOURCE.json</code> 中，并显示在“版本信息”的“获取源代码”里。直接在 Arch Linux 上构建时，请在 <code>build/qt-licenses</code> 中准备与 <code>pacman -Q qt6-base</code> 所示版本相同的文档。</p>
 <ul>
@@ -208,9 +208,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <ul>
 <li>首次运行时会创建构建环境镜像（<code>scripts/linux-container/Dockerfile</code>，约 4GB）。从 Arch Linux Archive 下载较慢，需要数十分钟。</li>
 <li>在容器中以自己的用户运行 <code>scripts/build-linux.sh</code>。构建目录与平时的 <code>build</code> 分开，使用 <code>build-container</code>，输出放在仓库根目录。</li>
-<li>为当时的软件包签名的密钥中，有些后来已过期。镜像中用官方密钥环验证签名，但不要求密钥当前受信任。</li>
-<li>随附的 OpenSSL、libcurl 以及 libcurl 使用的网络库（nghttp2、nghttp3、ngtcp2、libssh2）因当时的版本缺少后来的修复，会替换为新版本。当前的 Arch 软件包先用 SHA-256（<code>scripts/linux-container/packages.sha256</code>）和签名验证后再安装；当前软件包会用到新版 glibc 函数的 curl，则在镜像中用同一版本的 Arch PKGBUILD 重新构建。</li>
-<li>升级版本时，在本机下载新的软件包及其 <code>.sig</code>，用 <code>pacman-key --verify</code> 验证签名，然后改写 <code>packages.sha256</code>。curl 则在 Dockerfile 的 <code>CURL_PKGVER</code>、<code>CURL_PKGBUILD_SHA256</code> 中写入 Arch 标签处 PKGBUILD 的 SHA-256（标签的签名用 <code>curl-signing-key.asc</code> 中的密钥验证）。请先确认新软件包需要的 glibc 版本（<code>objdump -T</code> 中 <code>GLIBC_</code> 的最大值）不超过 2.38，超过的软件包在镜像中重新构建。修改 <code>scripts/linux-container/</code> 后，<code>build-linux-container.sh</code> 会重新创建镜像。</li>
+<li>为当时的软件包签名的密钥中，有些后来已过期。镜像中用官方密钥环验证签名，只在安装当时的软件包期间不要求密钥当前受信任，安装完成后恢复默认设置。</li>
+<li>随附的 OpenSSL、libcurl、libcurl 使用的网络库（nghttp2、nghttp3、ngtcp2、libssh2）以及 libpng、mpg123、flac、libsndfile、krb5、pcre2、glib2 因当时的版本缺少后来的修复，会替换为新版本。新的 Arch 软件包先用 SHA-256（<code>scripts/linux-container/packages.sha256</code>）和签名验证后再安装。新软件包会用到新版 glibc 函数的 curl，在镜像中用同一版本的 Arch PKGBUILD 重新构建；SQLite、libsodium、QtKeychain 则用 <code>scripts/linux-container/</code> 中的 PKGBUILD，从经 SHA-256 验证的源代码在镜像中构建。</li>
+<li>升级版本时，在本机下载新的软件包及其 <code>.sig</code>，用 <code>pacman-key --verify</code> 验证签名，然后改写 <code>packages.sha256</code>。curl 则在 Dockerfile 的 <code>CURL_PKGVER</code>、<code>CURL_PKGBUILD_SHA256</code> 中写入 Arch 标签处 PKGBUILD 的 SHA-256（标签的签名用 <code>curl-signing-key.asc</code> 中的密钥验证）。SQLite、libsodium、QtKeychain 则改写 Dockerfile 中 <code>SQLITE_*</code>、<code>LIBSODIUM_*</code>、<code>QTKEYCHAIN_*</code> 的版本和 SHA-256。请先确认新软件包需要的 glibc 版本（<code>objdump -T</code> 中 <code>GLIBC_</code> 的最大值）不超过 2.38，超过的软件包在镜像中重新构建。修改 <code>scripts/linux-container/</code> 后，<code>build-linux-container.sh</code> 会重新创建镜像。</li>
 </ul>
 <p>也可以直接在 Arch Linux 上制作。这样制作的 AppImage 需要本机的 glibc 版本及以上（2026 年 10 月时为 2.43）。</p>
 <pre><code>./scripts/build-linux.sh</code></pre>
@@ -243,12 +243,12 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 </div>
 <p><code>build-linux.sh</code> 依次执行以下处理（在容器中，于容器内执行同样的处理）：</p>
 <ol>
-<li>检查所需工具（cmake、python3、cargo、pkg-config 和 libsodium；推荐 ninja）</li>
-<li>配置 CMake 并以 Release 方式构建（ShogiBoardQ、P2P对局的通信进程 <code>shogiboardq-peer</code>、Hayanagi）</li>
-<li>检查可执行文件、翻译文件，以及 3～61 手诘的题集（每种手数各 1 个文件）</li>
+<li>检查所需工具（cmake、python3、cargo、pkg-config 和 libsodium 1.0.21 及以上；推荐 ninja）</li>
+<li>配置 CMake 并以 Release 方式构建（ShogiBoardQ、P2P对局的通信进程 <code>shogiboardq-peer</code>、Shidare）</li>
+<li>检查可执行文件、翻译文件、Shidare 及其定式，以及 3～69 手诘的题集（每种手数各 1 个文件）</li>
 <li>下载 linuxdeploy、其 Qt 插件、appimagetool 和 AppImage 运行时（仅首次；保存在构建目录中）。使用前与 <code>build-linux.sh</code> 中记录的 SHA-256 核对。它们都是上游会替换的 continuous 版本，被替换后核对不一致就会停止；此时先确认上游发布的 digest 和改动，再更新这些值</li>
 <li>创建 AppDir 并生成 AppImage（运行所需的文件，以及 Qt 与随附库的许可文档）</li>
-<li>制作包含 AppImage、题集和 Hayanagi 的 ZIP</li>
+<li>制作包含 AppImage、题集和 Shidare 的 ZIP</li>
 </ol>
 <p>输出为仓库根目录下的 <code>ShogiBoardQ-linux-x86_64.AppImage</code> 和 <code>ShogiBoardQ-linux.zip</code>。工作目录为构建目录下的 <code>AppDir</code> 和 <code>ShogiBoardQ-linux/</code>。</p>
 </section>
@@ -264,6 +264,9 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
         ├── bin/
         │   ├── ShogiBoardQ             ← 可执行文件
         │   ├── shogiboardq-peer        ← P2P对局的通信进程
+        │   ├── Shidare/
+        │   │   ├── shidare             ← 内置的 USI 引擎
+        │   │   └── book/shidare_book.db   ← Shidare 的定式
         │   ├── qt.conf                 ← Qt 插件的位置
         │   └── ShogiBoardQ_{ja_JP,en,zh_CN,zh_TW}.qm   ← 应用程序翻译（4 种语言）
         ├── lib/                        ← Qt 及其依赖库
@@ -286,17 +289,18 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
                 └── THIRD-PARTY-NOTICES.md, third-party/   ← Qt 以外随附库的文档</code></pre>
 <ul>
 <li>P2P对局的通信进程 <code>shogiboardq-peer</code> 放在 <code>usr/bin/</code> 中（应用程序从可执行文件所在的文件夹启动它）。应用程序链接的 libsodium 和 QtKeychain 作为依赖库放入 <code>usr/lib/</code>（QtKeychain 使用的 libsecret 在运行时读取系统中的库）。通信进程所包含的 Rust 库（约 250 个 crate）的列表及许可原文在 <code>RUST-NOTICES.md</code> 中，应用程序中也内置了该文档（“版本信息”的“P2P对局所用库的许可证”）。该文档由 <code>scripts/rust_licenses.py</code> 根据 <code>Cargo.lock</code> 生成并保存在仓库中，如果不一致，<code>build-linux.sh</code> 会停止。</li>
-<li>不收录题集、普通对局用的 Hayanagi、说明文档和题集的校验记录（<code>validation_*.json</code>）。应用程序不会从 AppImage 内部读取它们，用户也无法在其中选择文件，因此只作为 ZIP 中 AppImage 之外的文件发布。诘棋练习用的 Hayanagi 已内置于应用程序中。</li>
+<li>内置的 USI 引擎 Shidare 及其定式放在 <code>usr/bin/Shidare/</code> 中（如果有 NNUE 模型 <code>build/Shidare/eval/shidare.nnue</code>，也放入 <code>eval/</code>）。应用程序从可执行文件所在文件夹的 <code>Shidare/</code> 启动它，因此无需登记引擎即可用于对局、研究和棋谱分析。诘棋的搜索（Shidare 的 <code>shidare_tsume</code>）已内置于应用程序中。</li>
+<li>不收录题集、说明文档和题集的校验记录（<code>validation_*.json</code>）。应用程序不会从 AppImage 内部读取它们，用户也无法在其中选择文件，因此只作为 ZIP 中 AppImage 之外的文件发布。</li>
 <li>删除 linuxdeploy 放入的 Qt 标准翻译（<code>usr/translations/</code>）。标准对话框的日语和中文翻译已内置于可执行文件，应用程序的翻译从 <code>usr/bin/</code> 读取。</li>
 <li>不收录用不到的插件：OpenGL 集成（<code>xcbglintegrations</code>）和 GIF 图像。没有使用 OpenGL 的界面部件。</li>
 <li><code>tls</code> 插件只收录 OpenSSL 后端（<code>libqopensslbackend.so</code>），用于 CSA 联网对局的“TLS（加密）”连接。libssl 和 libcrypto 作为其依赖库一并收录。应用程序不进行 HTTPS 等通信。</li>
-<li>Qt 的许可文档只收录随附的 Qt 模块（qtbase、qtcharts、qtmultimedia、qtsvg、qttranslations、qtwayland）及其引用的文档（<code>scripts/qt_licenses.py</code>）。不收录 WebEngine 等未发布模块的文档。</li>
+<li>Qt 的许可文档只收录随附的 Qt 模块（qtbase、qtmultimedia、qtsvg、qttranslations、qtwayland）及其引用的文档（<code>scripts/qt_licenses.py</code>）。不收录 WebEngine 等未发布模块的文档。</li>
 <li>对于 Qt 以外的随附库（glib、PulseAudio、OpenSSL、fcitx5-qt 等约 50 个软件包），<code>scripts/bundled_licenses.py</code> 通过 pacman 查找所属软件包，把许可原文放入 <code>third-party/</code>，并在 <code>THIRD-PARTY-NOTICES.md</code> 中列出版本、许可和源代码获取位置。两者分别显示在“版本信息”的“Qt 中的第三方许可证”和“随附库的许可证”中。</li>
 </ul>
 </section>
 <section id="zip" class="level3">
 <h3>5.3 ZIP 的内容</h3>
-<p>ZIP 中放入以下文件。解压 ZIP 后即可选择题集和 Hayanagi。</p>
+<p>ZIP 中放入以下文件。解压 ZIP 后即可选择题集和供外部使用的 Shidare。</p>
 <div class="table-scroll">
 <table class="info-table">
 <thead>
@@ -306,10 +310,10 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
 <tr><td><code>ShogiBoardQ-linux-x86_64.AppImage</code></td><td><code>ShogiBoardQ-linux/</code></td></tr>
 <tr><td><code>resources/platform/README-linux.md</code></td><td><code>ShogiBoardQ-linux/README.md</code></td></tr>
 <tr><td><code>LICENSE</code></td><td><code>ShogiBoardQ-linux/LICENSE</code></td></tr>
-<tr><td><code>build/Hayanagi/hayanagi</code></td><td><code>ShogiBoardQ-linux/Hayanagi/hayanagi</code></td></tr>
-<tr><td><code>build/Hayanagi/book/hayanagi_book.db</code></td><td><code>ShogiBoardQ-linux/Hayanagi/book/hayanagi_book.db</code></td></tr>
-<tr><td><code>Hayanagi/README.md</code></td><td><code>ShogiBoardQ-linux/Hayanagi/README.md</code></td></tr>
-<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,59,61}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
+<tr><td><code>build/Shidare/shidare</code></td><td><code>ShogiBoardQ-linux/Shidare/shidare</code></td></tr>
+<tr><td><code>build/Shidare/book/shidare_book.db</code></td><td><code>ShogiBoardQ-linux/Shidare/book/shidare_book.db</code></td></tr>
+<tr><td><code>Shidare/README.md</code></td><td><code>ShogiBoardQ-linux/Shidare/README.md</code></td></tr>
+<tr><td><code>data/tsumeshogi/tsume_{3,5,7,…,67,69}ply_*.txt</code>, <code>data/tsumeshogi/README.md</code></td><td><code>ShogiBoardQ-linux/data/tsumeshogi/</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -318,22 +322,22 @@ python3 scripts/qt_licenses.py prepare --version 6.7.2 \
     ├── ShogiBoardQ-linux-x86_64.AppImage
     ├── README.md
     ├── LICENSE
-    ├── Hayanagi/
-    │   ├── hayanagi
-    │   ├── book/hayanagi_book.db   ← Hayanagi 的定式
+    ├── Shidare/
+    │   ├── shidare
+    │   ├── book/shidare_book.db   ← Shidare 的定式
     │   └── README.md
     └── data/tsumeshogi/
-        ├── tsume_{3,5,7,…,59,61}ply_1000_*.txt   ← 30 个文件（各 1,000 题）
+        ├── tsume_{3,5,7,…,67,69}ply_1000_*.txt   ← 34 个文件（各 1,000 题）
         └── README.md</code></pre>
 <ul>
 <li>题集按原样复制。其哈希值与应用程序内置的审核记录一致，因此读取时可以复用已验证的手数和手顺。</li>
-<li><code>data/tsumeshogi/</code> 中每种手数只放 1 个题集文件（仓库跟踪 3～13 手诘的 20261001 版、15～31 手诘的 20261127 版、33～41 手诘的 20261203 版、43～51 手诘的 20261204 版和 53～61 手诘的 20261206 版；发布 ZIP 附带全部 30 个文件）。同一手数有多个文件时，脚本会报错并停止。</li>
-<li>Hayanagi 经 <code>strip</code> 后放入。定式文件 <code>hayanagi_book.db</code> 由构建复制到 <code>build/Hayanagi/book/</code>，放入 <code>Hayanagi/book/</code>；Hayanagi 从可执行文件旁边的 <code>book/</code> 读取定式。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，许可文档位于 AppImage 内。</li>
+<li><code>data/tsumeshogi/</code> 中每种手数只放 1 个题集文件（仓库跟踪 3～13 手诘的 20261001 版、15～31 手诘的 20261127 版、33～41 手诘的 20261203 版、43～51 手诘的 20261204 版、53～61 手诘的 20261206 版和 63～69 手诘的 20261209 版；发布 ZIP 附带全部 34 个文件）。同一手数有多个文件时，脚本会报错并停止。</li>
+<li>Shidare 经 <code>strip</code> 后放入。定式文件 <code>shidare_book.db</code> 由构建复制到 <code>build/Shidare/book/</code>，放入 <code>Shidare/book/</code>（如果有 NNUE 模型，也放入 <code>Shidare/eval/</code>）；Shidare 从可执行文件旁边的 <code>book/</code> 读取定式。ZIP 中 AppImage 之外不放 <code>docs/</code>、<code>validation_*.json</code> 和 <code>licenses/</code>，许可文档位于 AppImage 内。</li>
 </ul>
-<p>用户按以下方式启动。在诘棋练习的“打开题集…”中选择 <code>data/tsumeshogi/</code> 中的题集；登记普通对局用的引擎时选择 <code>Hayanagi/hayanagi</code>。</p>
+<p>用户按以下方式启动。在诘棋练习的“打开题集…”中选择 <code>data/tsumeshogi/</code> 中的题集。内置的 Shidare 无需登记即可使用；作为外部引擎登记时选择 <code>Shidare/shidare</code>。</p>
 <pre><code>unzip ShogiBoardQ-linux.zip
 cd ShogiBoardQ-linux
-chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 ./ShogiBoardQ-linux-x86_64.AppImage</code></pre>
 </section>
 <section id="test" class="level3">
@@ -341,35 +345,36 @@ chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
 <pre><code># 启动
 ./ShogiBoardQ-linux-x86_64.AppImage
 
-# 解压并确认内容（不含 Hayanagi 和 Qt 标准翻译）
+# 解压并确认内容（内置的 Shidare 能启动、有定式，且不含 Qt 标准翻译）
 ./ShogiBoardQ-linux-x86_64.AppImage --appimage-extract
 ls squashfs-root/usr/bin/ squashfs-root/usr/plugins/*/
 ls squashfs-root/usr/share/licenses/ShogiBoardQ/THIRD-PARTY-NOTICES.md
 squashfs-root/usr/bin/shogiboardq-peer --version
-test ! -e squashfs-root/usr/bin/hayanagi &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
+squashfs-root/usr/bin/Shidare/shidare --version
+test -f squashfs-root/usr/bin/Shidare/book/shidare_book.db &amp;&amp; test ! -e squashfs-root/usr/translations &amp;&amp; echo OK
 
 # 所需的 glibc 版本
-find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer \) \
+find squashfs-root/usr -type f \( -name '*.so*' -o -name ShogiBoardQ -o -name shogiboardq-peer -o -name shidare \) \
   -exec objdump -T {} + 2&gt;/dev/null \
   | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
 
-# ZIP 中的 Hayanagi 能作为 USI 引擎响应
+# ZIP 中的 Shidare 能作为 USI 引擎响应
 unzip -o -q ShogiBoardQ-linux.zip -d /tmp/zipcheck
-printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Hayanagi/hayanagi
+printf 'usi\nisready\nquit\n' | /tmp/zipcheck/ShogiBoardQ-linux/Shidare/shidare
 
-# ZIP 由预期的 12 个文件组成且没有损坏
+# ZIP 由预期的 41 个文件（放入 NNUE 模型时为 42 个）组成且没有损坏
 python3 -m zipfile -l ShogiBoardQ-linux.zip
 python3 -m zipfile -t ShogiBoardQ-linux.zip</code></pre>
 <p>在容器中构建时，所需的 glibc 版本应为 <code>GLIBC_2.38</code> 及以下。AppImage 使用系统中的 OpenGL（libEGL、libOpenGL）、fontconfig、HarfBuzz 和 wayland-client（普通桌面环境中已安装）。</p>
 <blockquote>
-<p>请在 <code>LD_LIBRARY_PATH</code> 不包含 Qt 的 lib 目录的环境中确认，否则会使用系统中的库，发现不了遗漏的文件。如有可能，也请在 Ubuntu 24.04 等其他环境中确认日语、英语、中文的切换、SVG 棋子、棋子音效、诘棋记录的保存，以及“版本信息”中的许可证列表。</p>
+<p>AppRun 在启动前会清除 <code>LD_LIBRARY_PATH</code>，因此不会读取系统中的 Qt 库。如有可能，也请在 Ubuntu 24.04 等其他环境中确认日语、英语、中文的切换、SVG 棋子、棋子音效、诘棋记录的保存，以及“版本信息”中的许可证列表。</p>
 </blockquote>
 </section>
 </section>
 <section id="release" class="level2">
 <h2>6. 在 GitHub Releases 上发布</h2>
 <p>版本号只在发布当天改为当天的日期。制作发布包之前，修改 <code>CMakeLists.txt</code> 中的 <code>APP_VERSION</code> 并提交，再从该提交制作发布包。同一天第二次及以后的发布，像 <code>2026.10.07.1</code> 这样加上第四个数字。标签（不加 <code>v</code>）和发布名称使用这个版本号。详情请参阅<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/docs/dev/versioning.md">版本号与发布的规则（日文）</a>。</p>
-<p>Linux 只附加 <code>ShogiBoardQ-linux.zip</code>，文件名不随版本变化。</p>
+<p>按本指南制作的 Linux 附件是 <code>ShogiBoardQ-linux.zip</code>，文件名不随版本变化。包含 Arch Linux 和 Ubuntu 软件包的 <code>ShogiBoardQ-arch-linux.zip</code>、<code>ShogiBoardQ-ubuntu.zip</code> 另按 <code>packaging/arch</code>、<code>packaging/ubuntu</code> 中的步骤制作。</p>
 <pre><code>git tag -a 2026.10.07 -m "ShogiBoardQ 2026.10.07"
 git push origin main 2026.10.07
 gh release create 2026.10.07 --title "ShogiBoardQ 2026.10.07" \
@@ -385,7 +390,7 @@ gh release create 2026.10.07 --title "ShogiBoardQ 2026.10.07" \
 <pre><code>### 在 Linux 上启动
 
 1. 下载并解压 ShogiBoardQ-linux.zip
-2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Hayanagi/hayanagi
+2. chmod +x ShogiBoardQ-linux-x86_64.AppImage Shidare/shidare
 3. ./ShogiBoardQ-linux-x86_64.AppImage
 
 运行条件：x86_64 的 Linux，glibc 2.38 及以上、GCC 14 及以上的 libstdc++（Ubuntu 24.04 及以上、Debian 13、Fedora 40 及以上等）
@@ -410,7 +415,7 @@ gh release create 2026.10.07 --title "ShogiBoardQ 2026.10.07" \
 <p>P2P对局默认启用，因此配置时需要 Rust（cargo）和 libsodium。请安装消息中提到的组件（<a href="#setup">第 2 章</a>）。发行版的 Rust 低于 1.85 时，请用 rustup 安装。如果不含 P2P对局，请加上 <code>-DENABLE_P2P_PLAY=OFF</code>。以前在不含 P2P对局的情况下配置过的 build 目录会保留该设置，仍为禁用；要启用，请加上 <code>-DENABLE_P2P_PLAY=ON</code> 重新配置。</p>
 </section>
 <section id="ts-submodule" class="level3">
-<h3>缺少 Hayanagi 的源代码</h3>
+<h3>缺少 Shidare 的源代码</h3>
 <p>在仓库根目录运行 <code>git submodule update --init --recursive</code>。</p>
 </section>
 <section id="ts-tsume" class="level3">

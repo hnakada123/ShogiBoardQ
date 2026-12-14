@@ -84,7 +84,7 @@
                     <span class="guide-step-title">选择“设置”→“恢复默认设置…”</span>
                 </div>
                 <p class="guide-step-text">打开菜单栏的“设置”，选择最下方的“恢复默认设置…”。<a href="menu.html">菜单面板</a>的“设置”标签页中也有相同的按钮。</p>
-                <p class="guide-step-text">只有在没有进行对局（包括网络对局）、棋谱分析、研究、将死搜索或局面编辑时才能选择此项目。进行这些操作时，此项目显示为灰色，无法选择。</p>
+                <p class="guide-step-text">只有在没有进行对局（包括网络对局和P2P对局）、棋谱分析、研究、将死搜索或局面编辑时才能选择此项目。进行这些操作时、连接到网络对局服务器期间，以及在“P2P对局”窗口中连接期间，此项目显示为灰色，无法选择。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <a href="../../images/zh-cn/settings-reset/settings-menu.png"><img src="../../images/zh-cn/settings-reset/settings-menu.png" alt="打开“设置”菜单并选中“恢复默认设置…”" width="458" height="264" loading="lazy"></a>
                     <p class="screenshot-caption">“设置”菜单：“恢复默认设置…”位于最下方</p>
@@ -132,15 +132,16 @@
                         <tr><th scope="col">项目</th><th scope="col">重置后</th><th scope="col">说明</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>引擎注册与选项</strong></td><td>恢复默认</td><td>已注册的引擎列表和各引擎的选项会被清除。引擎本身的文件不会被删除，重新<a href="game-play.html#engine-registration">注册引擎</a>即可使用。</td></tr>
+                        <tr><td><strong>引擎注册与选项</strong></td><td>恢复默认</td><td>已注册的引擎列表和各引擎的选项会被清除。引擎本身的文件不会被删除，重新<a href="game-play.html#engine-registration">注册引擎</a>即可使用。内置的 Shidare 无需注册即可使用（选项会恢复默认）。</td></tr>
                         <tr><td><strong>对局、分析等对话框的设置</strong></td><td>恢复默认</td><td>用时规则、对局者名称、棋谱自动保存位置、上次选择的引擎等</td></tr>
-                        <tr><td><strong>外观、字体与走子音效</strong></td><td>恢复默认</td><td>棋子、棋盘、背景，应用程序字体、文字大小，走子音效的开关和音量等</td></tr>
+                        <tr><td><strong>外观、字体与走子音效</strong></td><td>恢复默认</td><td>棋子、棋盘、背景，应用程序字体、文字大小，走子音效和读秒语音的开关和音量等</td></tr>
                         <tr><td><strong>界面语言与棋谱表示</strong></td><td>恢复默认</td><td>界面语言恢复为“跟随系统设置”，“棋谱与棋盘坐标表示”恢复为“跟随界面语言”</td></tr>
                         <tr><td><strong>窗口与停靠面板</strong></td><td>恢复默认</td><td>窗口和对话框的大小与位置、停靠面板的布局、保存的停靠布局，以及菜单的收藏</td></tr>
                         <tr><td><strong>最近使用的文件</strong></td><td>恢复默认</td><td>定跡文件和局面集的历史记录、上次打开的文件夹、所选的诘棋题集等</td></tr>
                         <tr><td><strong>保存的棋谱、定跡、局面集等文件</strong></td><td>保留</td><td>自己保存的文件不会被删除</td></tr>
                         <tr><td><strong>诘棋练习的尝试历史</strong></td><td>保留</td><td>保存在与设置文件分开的数据库中（参见<a href="#location">保存位置</a>）</td></tr>
-                        <tr><td><strong>缓存</strong></td><td>保留</td><td>临时保存的走子音效音频和诘棋判定结果，需要时会重新生成</td></tr>
+                        <tr><td><strong>P2P对局的玩家密钥、对局记录和对手列表</strong></td><td>保留</td><td>保存在设置文件之外（参见<a href="p2p-game.html#prepare">P2P对局的准备</a>）。显示名、用时、协作节点等P2P对局的设置会恢复默认</td></tr>
+                        <tr><td><strong>缓存</strong></td><td>保留</td><td>临时保存的走子音效和读秒语音的音频以及诘棋判定结果，需要时会重新生成</td></tr>
                     </tbody>
                 </table>
                 <p class="guide-step-text">如果只想恢复部分设置，请在相应的画面中更改。例如，“走子音效设置…”和对局对话框中都有“恢复默认值”按钮。</p>

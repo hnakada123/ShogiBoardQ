@@ -78,11 +78,11 @@
 <span class="guide-step-number">1</span>
 <span class="guide-step-title">Open the Engine Registration Dialog</span>
 </div>
-<p class="guide-step-text">Choose Settings → Engine Settings to open the engine registration dialog. The left side lists the registered engines, and the right side shows details of the selected engine. Until you register your first engine, the list is empty and the right side explains how to add one.</p>
-<p class="guide-step-text">You can register <a href="hayanagi.html">Hayanagi</a>, the USI engine included as a ShogiBoardQ submodule. Its guide explains where to find the executable and how to adjust playing strength and other settings.</p>
+<p class="guide-step-text">Choose Settings → Engine Settings… to open the engine registration dialog. The left side lists the registered engines, and the right side shows details of the selected engine. When you first open it, the list contains only the built-in Shidare. You can change the built-in engine's strength and thread count with Open Engine Settings…, too.</p>
+<p class="guide-step-text">ShogiBoardQ has the shogi engine <a href="shidare.html">Shidare</a> built in. Without registering it, “Shidare 1.0.4 (Built-in)” appears in the engine lists for games, consideration, game analysis, mate search, and more, so you can use it right away. Its guide explains how to adjust playing strength and other settings. To use other USI engines, register them as described below.</p>
 <div class="screenshot-item">
 <img alt="ShogiBoardQ main window" src="../../images/en/game-play/engine-00-main-screen.png"/>
-<p class="screenshot-caption">Main window: choose Settings → Engine Settings</p>
+<p class="screenshot-caption">Main window: choose Settings → Engine Settings…</p>
 </div>
 <div class="screenshot-item screenshot-item--compact">
 <img alt="Empty engine registration dialog. The list on the left is empty, and the right side explains how to add an engine" src="../../images/en/game-play/engine-01-registration-empty.png"/>
@@ -139,7 +139,7 @@
 <span class="guide-step-title">Register Multiple Engines</span>
 </div>
 <p class="guide-step-text">You can register multiple engines and choose between them for games, including engine vs. engine matches. An engine registered with the same name as an existing one gets a number, such as “Name (2)”, to tell them apart.</p>
-<p class="guide-step-text">Use the ↑ and ↓ buttons below the list to change the order of the selected engine. Engine lists elsewhere, such as in the game dialog and the Consideration tab, follow this order. To remove an engine you no longer use, select it and click Unregister. This does not delete the executable, but it does delete the engine's options.</p>
+<p class="guide-step-text">Use the ↑ and ↓ buttons below the list to change the order of the selected engine. Engine lists elsewhere, such as in the game dialog and the Consideration tab, follow this order. To remove an engine you no longer use, select it and click Unregister. This does not delete the executable, but it does delete the engine's options. The built-in Shidare always stays at the end of the list; you cannot reorder it, unregister it, or locate its executable again.</p>
 <div class="screenshot-item screenshot-item--compact">
 <img alt="Engine registration dialog with five engines registered. YaneuraOu is selected" src="../../images/en/game-play/engine-05-registration-multiple.png"/>
 <p class="screenshot-caption">Multiple registered engines: choose the right one for each task</p>
@@ -170,12 +170,14 @@
 <span class="guide-step-number">1</span>
 <span class="guide-step-title">Game Dialog</span>
 </div>
-<p class="guide-step-text">Choose Game → Game to open the game dialog. You can configure the following options.</p>
+<p class="guide-step-text">Choose Game → Game… to open the game dialog. You can configure the following options.</p>
 <ul class="guide-step-text">
-<li>Players: human or a registered engine. A tag at the top right of the Black (▲) and White (△) cards shows whether each player is a human or an engine. “Swap” between the two cards swaps the players. An engine can also play moves from the book open in the Joseki window (see “Let the Engine Use the Book” in the <a href="joseki.html#joseki-play">Joseki</a> guide)</li>
+<li>Players: human, a registered engine, or the built-in Shidare. A tag at the top right of the Black (▲) and White (△) cards shows whether each player is a human or an engine. “Swap” between the two cards swaps the players. An engine can also play moves from the book open in the Joseki window (see “Let the Engine Use the Book” in the <a href="joseki.html#joseki-play">Joseki</a> guide)</li>
 <li>Main time and what follows it (“After main time”: “None”, “Byoyomi”, or “Increment per move”). The “Common settings” buttons fill in frequently used times at once. Check “Separate time for White/Uwate” to give each side its own time. Setting everything to 0 removes the time limit (human vs. human games only). See <a href="time-control.html">Time Control and Clocks</a> for details.</li>
 <li>Starting position: even game, handicap, or current position. The 15 handicaps are Lance, Right Lance, Bishop, Rook, Rook-Lance, Two-Piece, Three-Piece, Four-Piece, Five-Piece, Left Five-Piece, Six-Piece, Left Seven-Piece, Right Seven-Piece, Eight-Piece, and Ten-Piece. In handicap games, Uwate (the handicap giver, on the White side) moves first (see <a href="#handicap-names">Handicap Names</a>).</li>
 <li>Max Moves: the game ends as an impasse (jishogi) when this limit is reached. “Unlimited” is also available. Moves are counted from the starting position of the record, also in games started from a later position.</li>
+<li>Jishogi rule (“None”, “24-Point Rule”, or “27-Point Rule”), used to judge entering king declarations (see <a href="nyugyoku.html#nyugyoku-declaration">Entering King Declaration</a>)</li>
+<li>“Show human at bottom”: in games between a human and an engine, the board is turned so that the human’s side is at the bottom</li>
 <li>Continuous Games: available for games between two engines. Otherwise the dialog shows “Available when both players are engines”. With two or more games, “Swap sides after each game” alternates Black and White. If the two sides have different times, the times switch along with the engines.</li>
 <li>Automatic game record saving (“Save automatically when the game ends”) and the save folder</li>
 </ul>
@@ -205,7 +207,7 @@
 <img alt="Game screen with the Thinking tab" src="../../images/en/game-play/game-03-playing-thinking-tab.png"/>
 <p class="screenshot-caption">Thinking tab: live engine thinking information</p>
 </div>
-<p class="guide-step-text">The USI Communication Log tab shows messages exchanged between the GUI and engine using the USI protocol.</p>
+<p class="guide-step-text">The USI Log tab shows messages exchanged between the GUI and engine using the USI protocol.</p>
 <div class="screenshot-item">
 <img alt="Game screen with the engine log" src="../../images/en/game-play/game-02-playing-engine-log.png"/>
 <p class="screenshot-caption">USI communication log: live protocol messages between the GUI and engine</p>

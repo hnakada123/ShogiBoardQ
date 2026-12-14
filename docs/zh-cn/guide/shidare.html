@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>将棋引擎 Shidare - ShogiBoardQ</title>
+    <meta name="description" content="介绍内置于 ShogiBoardQ 的 USI 将棋引擎 Shidare：无需注册即可用于对局、研究和分析，引擎设置，将死搜索与诘棋中的用法，以及从源码构建的方法。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/shidare.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/shidare.html">
+    <meta property="og:title" content="将棋引擎 Shidare - ShogiBoardQ">
+    <meta property="og:description" content="使用内置于 ShogiBoardQ 的 USI 引擎 Shidare，无需注册即可对局、研究和分析。诘棋练习和诘棋局面生成器的内置搜索也使用它。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/shidare/shidare-02-settings.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="将棋引擎 Shidare - ShogiBoardQ">
+    <meta name="twitter:description" content="使用内置于 ShogiBoardQ 的 USI 引擎 Shidare，无需注册即可对局、研究和分析。诘棋练习和诘棋局面生成器的内置搜索也使用它。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/shidare/shidare-02-settings.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/shidare.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/shidare.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/shidare.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/shidare.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/shidare.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/shidare.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="shidare.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/shidare.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#overview">概要</a></li>
+            <li><a href="#setup">使用方法</a></li>
+            <li><a href="#options">设置</a></li>
+            <li><a href="#tsume">将死搜索</a></li>
+            <li><a href="#build">构建</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="shidare-guide">
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>将棋引擎 Shidare</h1>
+        <p class="hero-subtitle">无需注册，从对局、研究到诘棋判定</p>
+        <div class="hero-badges">
+            <span class="badge">支持 USI</span>
+            <span class="badge">C++17</span>
+            <span class="badge">内置引擎</span>
+            <span class="badge">棋力调整</span>
+            <span class="badge">将死搜索</span>
+            <span class="badge">ShogiBoardQ 子模块</span>
+        </div>
+    </div>
+</section>
+
+<section id="overview" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">什么是 Shidare</h2>
+        <p class="section-desc">内置于 ShogiBoardQ、以 C++17 实现的将棋引擎</p>
+        <p class="guide-step-text">Shidare 是支持 <strong>USI 协议</strong>的将棋引擎，将棋 GUI 通过该协议与引擎交换着法和搜索结果。它作为 ShogiBoardQ 的 Git 子模块管理，与应用一起构建，并附带在各操作系统的发布包中。普通对局用的可执行文件和诘棋用的嵌入式库由同一份源码生成（2026 年 12 月，它取代了此前附带的 Hayanagi）。</p>
+        <table class="info-table">
+            <thead><tr><th scope="col">使用方式</th><th scope="col">功能与准备</th></tr></thead>
+            <tbody>
+                <tr><td>作为内置引擎使用</td><td>在对局、研究、棋谱分析、将死搜索等的引擎列表中显示为“Shidare 1.0.4（内置）”。无需注册引擎。</td></tr>
+                <tr><td>诘棋的内置搜索</td><td>Shidare 的诘棋搜索内置于 ShogiBoardQ 本体，用于诘棋练习的“内置判定”和诘棋局面生成器的内置将死搜索。</td></tr>
+                <tr><td>在其他将棋 GUI 中使用</td><td>在其他支持 USI 的 GUI 的引擎注册中，选择发布 ZIP 中 <code>Shidare</code> 文件夹里的可执行文件。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">源码和详细规格公开在 <a href="https://github.com/hnakada123/Shidare">Shidare 的 GitHub 仓库</a>，选项说明公开在 <a href="https://hnakada123.github.io/Shidare/options.html">Shidare 的选项说明页面</a>（日文）。本页根据子模块中的 Shidare 1.0.4 进行说明。</p>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>对局与棋力调整</h3>
+                <p>支持用时、读秒、加秒以及对手回合中的后台思考。可以通过限制搜索量来调整棋力。</p>
+            </div>
+            <div class="feature-card">
+                <h3>研究与棋谱分析</h3>
+                <p>报告评价值、主要变化、搜索深度和搜索节点数。使用 MultiPV 最多可比较 32 个候选着法。</p>
+            </div>
+            <div class="feature-card">
+                <h3>定跡与对局规则</h3>
+                <p>附带仅由 Shidare 自身搜索生成的定跡（YaneuraOu 的 DB2016 格式）。还具备千日手、连续将军千日手和入玉宣言的判定。</p>
+            </div>
+            <div class="feature-card">
+                <h3>将死搜索</h3>
+                <p>同时运行迭代加深搜索和证明数搜索（df-pn），求出最短的将死手顺或确认不诘。也能处理攻方没有王的局面。</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="setup" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">在 ShogiBoardQ 中使用</h2>
+        <p class="section-desc">无需注册引擎，即可直接从引擎列表中选择</p>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">1</span><h3 class="guide-step-title">从引擎列表中选择</h3></div>
+            <p class="guide-step-text">在<a href="game-play.html#game-start">对局设置</a>的对局者，以及<a href="consideration.html">研究模式</a>、<a href="kifu-analysis.html">棋谱分析</a>、<a href="tsumi-search.html">将死搜索</a>使用的引擎中选择“Shidare 1.0.4（内置）”。如果有已注册的引擎，它排在这些引擎之后。在 <a href="csa-game.html">CSA 网络对局</a>和 <a href="p2p-game.html">P2P对局</a>中让引擎代为走棋时也可以选择。</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">2</span><h3 class="guide-step-title">在引擎注册界面中更改设置</h3></div>
+            <p class="guide-step-text">通过“设置”→“引擎设置…”打开的“引擎注册”列表中也会显示内置的 Shidare。内置引擎不能取消注册或调整顺序，只能通过“打开搜索设置…”（或双击列表中的引擎）更改线程数、棋力等设置。</p>
+            <div class="screenshot-item screenshot-item--compact">
+                <img src="../../images/zh-cn/shidare/shidare-01-registration.png" alt="引擎注册界面。列表中有“Shidare 1.0.4（内置）”，右侧显示可执行文件的位置和“打开搜索设置…”" width="880" height="620">
+                <p class="screenshot-caption">引擎注册：内置的 Shidare 无需注册即显示在列表中</p>
+            </div>
+            <p class="guide-step-text">注册其他 USI 引擎的方法请参阅<a href="game-play.html#engine-registration">引擎注册指南</a>。</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">3</span><h3 class="guide-step-title">用于诘棋</h3></div>
+            <p class="guide-step-text">要在棋盘上解诘棋，请选择“对局”→“练习诘棋…”。题目列表的“诘棋引擎”为“内置判定”时，由 Shidare 的诘棋搜索负责将死判定和守方的应着。操作方法请参阅<a href="tsume-play.html">诘棋练习指南</a>。</p>
+        </div>
+        <div class="guide-step">
+            <div class="guide-step-header"><span class="guide-step-number">4</span><h3 class="guide-step-title">在其他将棋 GUI 中使用</h3></div>
+            <p class="guide-step-text">在其他支持 USI 的 GUI 的引擎注册中，选择解压发布 ZIP 后文件夹里的 <code>Shidare/shidare</code>（Windows 版为 <code>Shidare\shidare.exe</code>）。定跡文件 <code>Shidare/book/shidare_book.db</code> 也一并附带，请不要改变可执行文件与 <code>book</code> 文件夹的相对位置。ShogiBoardQ 本身使用随应用一起安装的 Shidare（Linux 版在 AppImage 内，macOS 版在 <code>ShogiBoardQ.app</code> 内，Windows 版就是这个 <code>Shidare</code> 文件夹）。</p>
+        </div>
+    </div>
+</section>
+
+<section id="options" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">主要引擎设置</h2>
+        <p class="section-desc">可通过“打开搜索设置…”根据用途调整</p>
+        <div class="screenshot-item screenshot-item--compact">
+            <img src="../../images/zh-cn/shidare/shidare-02-settings.png" alt="Shidare 的引擎设置界面。上方是电脑配置和各用途的推荐值，下方是后台思考和各选项的输入栏" width="820" height="1090">
+            <p class="screenshot-caption">引擎设置：可使用按电脑配置的推荐值，并更改“后台思考”以及 Shidare 报告的选项值</p>
+        </div>
+        <table class="info-table">
+            <thead><tr><th scope="col">选项</th><th scope="col">内容</th></tr></thead>
+            <tbody>
+                <tr><td><code>Threads</code></td><td>搜索使用的线程数。默认值为 1，范围为 1～128。在引擎设置的“电脑配置与推荐设置”中选择用途，即可填入适合这台电脑的值（<code>Hash</code>、<code>USI_Hash</code> 也一样）。</td></tr>
+                <tr><td><code>Hash</code> / <code>USI_Hash</code></td><td>置换表的大小（MB）。两者设置的是同一个表，默认值为 16 MB。将死搜索中证明数搜索使用的内存上限也随此值确定。</td></tr>
+                <tr><td><code>MultiPV</code></td><td>输出的候选着法数，支持 1～32。ShogiBoardQ 的研究中使用“候选着法”的设置。</td></tr>
+                <tr><td><code>USI_Ponder</code></td><td>对手回合中的后台思考。默认关闭。在引擎设置的“后台思考”中，用“在对手行棋时思考”切换。</td></tr>
+                <tr><td><code>USI_LimitStrength</code><br><code>USI_Strength</code></td><td>启用棋力限制后，用 -15～6 的值限制搜索量。负数大致对应级位，正数对应段位，0 视为 1 级。默认不限制棋力。</td></tr>
+                <tr><td><code>USI_AnalyseMode</code></td><td>分析用模式。会禁用棋力限制、按定跡即时应答、自动认输和后台思考。</td></tr>
+                <tr><td><code>EvalFile</code></td><td>评价函数。默认（<code>&lt;empty&gt;</code>）为手工评价函数（HCE）。指定 NNUE 评价函数文件后改用该文件（可执行文件旁有 <code>eval/shidare.nnue</code> 时，即使不指定也会读取）。</td></tr>
+                <tr><td><code>USI_OwnBook</code><br><code>BookDir</code> / <code>BookFile</code></td><td>指定是否使用定跡以及读取哪个文件。默认启用，读取可执行文件旁的 <code>book/shidare_book.db</code>（macOS 版的内置 Shidare 为 <code>ShogiBoardQ.app</code> 中的 <code>Contents/Resources/Shidare/book</code>）。关闭 <code>USI_OwnBook</code> 即不使用定跡。</td></tr>
+                <tr><td><code>EnteringKingRule</code></td><td>引擎自己进行入玉宣言的标准。可选择 24 点法、27 点法、试玉规则等，默认值为 <code>CSARule24</code>。宣言是否成立由 ShogiBoardQ 对局对话框中“持将棋”选择的规则判定。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">棋力设置的段级位是经对局校准前的参考值，不保证与人类的段级位一致。</p>
+        <p class="guide-step-text">诘棋练习的内置判定和诘棋局面生成器的内置将死搜索不使用这些引擎设置。诘棋练习使用题目列表的“诘棋引擎”“搜索时间”，以及练习画面的“搜索时间”。</p>
+    </div>
+</section>
+
+<section id="tsume" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">将死搜索与诘棋</h2>
+        <p class="section-desc">同时运行两种搜索，区分将死、不诘和未判定</p>
+        <table class="info-table">
+            <thead><tr><th scope="col">用途</th><th scope="col">动作</th></tr></thead>
+            <tbody>
+                <tr><td><a href="tsumi-search.html">将死搜索</a></td><td>选择“Shidare 1.0.4（内置）”作为引擎后，通过标准 USI 的 <code>go mate</code> 搜索。找到将死时，返回直到将死的全部手顺：攻方是最快将死的着法，守方是最长抵抗的应着。</td></tr>
+                <tr><td><a href="tsume-play.html">诘棋练习</a></td><td>由内置判定（同时运行 Shidare 的迭代加深搜索与证明数搜索）判定题目，并针对用户的将军走守方的应着。错过将死时会显示解围的着法。</td></tr>
+                <tr><td><a href="tsumeshogi-generator.html">诘棋局面生成器</a></td><td>在引擎栏中选择“内置将死搜索（无需外部引擎）”，无需外部引擎即可生成诘棋并检查余诘。也可以选择已注册的 KomoringHeights 等作为确认将死的 USI 引擎。</td></tr>
+            </tbody>
+        </table>
+        <p class="guide-step-text">迭代加深搜索将深度逐步延长为 1 手、3 手、5 手……，检查所有将军和应着。短题目可以很快解出，但只检查到 63 手为止。证明数搜索（df-pn）优先检查接近结论的着法，可以确认最长 4095 手的长手数将死，以及只是将军不断却不诘的局面。两种搜索同时运行，采用先得出的结论。超时和达到搜索上限会与“证明不诘”区分处理。</p>
+        <p class="guide-step-text">内置判定耗时较长的题目，可以在<a href="tsume-play.html#problems">题目列表的“诘棋引擎”</a>中选择另行注册的 KomoringHeights。此时由 KomoringHeights 负责将死判定和守方的应着。</p>
+    </div>
+</section>
+
+<section id="build" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">从源码构建</h2>
+        <p class="section-desc">可以与 ShogiBoardQ 一起构建，也可以只构建 Shidare</p>
+        <div class="guide-step">
+            <h3 class="guide-step-title">与 ShogiBoardQ 一起构建</h3>
+            <p class="guide-step-text">在 ShogiBoardQ 仓库根目录下执行。获取子模块后照常构建，即可生成应用本体和 Shidare。</p>
+            <div class="build-steps"><pre><code>git submodule update --init --recursive
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release</code></pre></div>
+            <p class="guide-step-text">Qt 等的准备请参阅<a href="../index.html#build">从源码构建</a>中各操作系统的步骤。在 Linux 的标准配置下，会生成 <code>build/Shidare/shidare</code> 和定跡文件 <code>build/Shidare/book/shidare_book.db</code>，应用将其作为内置的 Shidare 使用。在 Windows 上它们放在与 <code>ShogiBoardQ.exe</code> 同一文件夹的 <code>Shidare</code> 中，在 macOS 上放在 <code>ShogiBoardQ.app</code> 内（<code>Contents/MacOS/shidare</code> 和 <code>Contents/Resources/Shidare/book</code>）。</p>
+        </div>
+        <div class="guide-step">
+            <h3 class="guide-step-title">只构建 Shidare</h3>
+            <p class="guide-step-text">获取子模块后，在 ShogiBoardQ 仓库根目录下执行以下命令。Shidare 单独构建时不依赖 Qt，需要 CMake 3.16 以上和支持 C++17 的编译器。</p>
+            <div class="build-steps"><pre><code>cmake -S Shidare -B build-shidare -DCMAKE_BUILD_TYPE=Release
+cmake --build build-shidare --config Release
+./build-shidare/shidare --version</code></pre></div>
+            <p class="guide-step-text">最后一条命令是 Linux 和 macOS 的示例，会显示 <code>Shidare 1.0.4</code>。在 Windows 上请运行输出文件夹中的 <code>shidare.exe</code>。USI 命令、搜索原理、测试和学习工具的详情请参阅 <a href="https://github.com/hnakada123/Shidare#readme">Shidare 的 README</a>（日文）。</p>
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="../index.html#features" class="back-link">← 返回功能一览</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

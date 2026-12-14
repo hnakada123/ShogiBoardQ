@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>詰将棋対局 - ShogiBoardQ</title>
-    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、コンピューターの玉方を相手に盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜61手詰の問題集（各1000題、計30000題）もダウンロードできます。">
+    <meta name="description" content="ShogiBoardQの詰将棋対局を紹介します。SFEN局面集から問題を選び、コンピューターの玉方を相手に盤上で解けます。問題一覧のページ表示、挑戦・正答履歴、正解手順の再生に対応しています。3〜69手詰の問題集（各1000題、計34000題）もダウンロードできます。">
     <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-play.html">
     <!-- Open Graph -->
     <meta property="og:type" content="article">
@@ -83,16 +83,16 @@
                     <span class="guide-step-number">1</span>
                     <h3 class="guide-step-title">局面集を開く</h3>
                 </div>
-                <p class="guide-step-text">メニューの「対局」→「詰将棋対局…」を選ぶと、「詰将棋の問題一覧」が開きます。「局面集を開く…」で、1行に1局面のSFENが書かれたテキストファイルを選択してください。</p>
+                <p class="guide-step-text">メニューの「対局」→「詰将棋対局…」を選ぶと、「詰将棋問題一覧」が開きます。「局面集を開く…」で、1行に1局面のSFENが書かれたテキストファイルを選択してください。</p>
                 <p class="guide-step-text"><a href="tsumeshogi-generator.html">詰将棋局面生成</a>で保存した局面集を利用できます。初期局面だけのファイルにも、参考手順付きのファイルにも対応しています。詰み手数には確認済みの解析結果を使い、ファイル名や参考手順の長さだけで決めることはありません。</p>
-                <p class="guide-step-text">読み込みと履歴取得の軽量化、解析結果の再利用は、すべての対応する局面集で有効です。公開している3〜61手詰・各1000題（計30000題）の問題集は、アプリに記録した検証済みの内容と一致すれば、初回も手数確認の探索を省略します。改名・移動しても利用でき、内容を編集すると通常の解析に戻ります。「このページを再判定」を押すと改めて探索します。</p>
+                <p class="guide-step-text">読み込みと履歴取得の軽量化、解析結果の再利用は、すべての対応する局面集で有効です。公開している3〜69手詰・各1000題（計34000題）の問題集は、アプリに記録した検証済みの内容と一致すれば、初回も手数確認の探索を省略します。改名・移動しても利用でき、内容を編集すると通常の解析に戻ります。「このページを再判定」を押すと改めて探索します。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
                     <span class="guide-step-number">2</span>
                     <h3 class="guide-step-title">問題集をダウンロードする</h3>
                 </div>
-                <p class="guide-step-text">3〜61手詰（3・5・7・9・11・13・15・17・19・21・23・25・27・29・31・33・35・37・39・41・43・45・47・49・51・53・55・57・59・61手詰）の問題集（各1000題、計30000題）を公開しています。Windows・macOS・Linux版の配布物には、すべての問題集を data/tsumeshogi フォルダに同梱しています（Arch Linux・Ubuntu のパッケージでは /usr/share/shogiboardq/tsumeshogi）。問題集だけを入手するときは、次のリンクを右クリックしてファイルを保存してください。</p>
+                <p class="guide-step-text">3〜69手詰（3・5・7・9・11・13・15・17・19・21・23・25・27・29・31・33・35・37・39・41・43・45・47・49・51・53・55・57・59・61・63・65・67・69手詰）の問題集（各1000題、計34000題）を公開しています。Windows・macOS・Linux版の配布物には、すべての問題集を data/tsumeshogi フォルダに同梱しています（Arch Linux・Ubuntu のパッケージでは /usr/share/shogiboardq/tsumeshogi）。問題集だけを入手するときは、次のリンクを右クリックしてファイルを保存してください。</p>
                 <table class="info-table">
                     <thead><tr><th scope="col">手数</th><th scope="col">問題数</th><th scope="col">ファイル</th></tr></thead>
                     <tbody>
@@ -126,9 +126,13 @@
                         <tr><td>57手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_57ply_1000_20261206.txt">tsume_57ply_1000_20261206.txt</a>（357 KB）</td></tr>
                         <tr><td>59手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_59ply_1000_20261206.txt">tsume_59ply_1000_20261206.txt</a>（367 KB）</td></tr>
                         <tr><td>61手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_61ply_1000_20261206.txt">tsume_61ply_1000_20261206.txt</a>（378 KB）</td></tr>
+                        <tr><td>63手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_63ply_1000_20261209.txt">tsume_63ply_1000_20261209.txt</a>（388 KB）</td></tr>
+                        <tr><td>65手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_65ply_1000_20261209.txt">tsume_65ply_1000_20261209.txt</a>（398 KB）</td></tr>
+                        <tr><td>67手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_67ply_1000_20261209.txt">tsume_67ply_1000_20261209.txt</a>（409 KB）</td></tr>
+                        <tr><td>69手詰</td><td>1000題</td><td><a href="https://raw.githubusercontent.com/hnakada123/ShogiBoardQ/main/data/tsumeshogi/tsume_69ply_1000_20261209.txt">tsume_69ply_1000_20261209.txt</a>（419 KB）</td></tr>
                     </tbody>
                 </table>
-                <p class="guide-step-text">3〜13手詰は2026年10月1日版（駒余りの検査を加えて問題を差し替えた新版）、15〜31手詰は2026年11月27日版（逆算・編集による生成で、最終手を含む全主手順一意・駒余りなし・不要駒ゼロを厳密検証した新版）、33〜41手詰は2026年12月3日版（15〜31手詰と同じ方法で生成・検証した追加分）、43〜51手詰は2026年12月4日版、53〜61手詰は2026年12月6日版（逆算・駒配置の変更・手順の接合などで生成し、KomoringHeights と内蔵の詰み探索の2系統で検証した追加分）で、いずれもUTF-8のテキストファイルです。作り方と検証の詳細は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集の説明（README）</a>をご覧ください。</p>
+                <p class="guide-step-text">3〜13手詰は2026年10月1日版（駒余りの検査を加えて問題を差し替えた新版）、15〜31手詰は2026年11月27日版（逆算・編集による生成で、最終手を含む全主手順一意・駒余りなし・不要駒ゼロを厳密検証した新版）、33〜41手詰は2026年12月3日版（15〜31手詰と同じ方法で生成・検証した追加分）、43〜51手詰は2026年12月4日版、53〜61手詰は2026年12月6日版、63〜69手詰は2026年12月9日版（逆算・駒配置の変更・手順の接合などで生成し、KomoringHeights と内蔵の詰み探索の2系統で検証した追加分）で、いずれもUTF-8のテキストファイルです。作り方と検証の詳細は<a href="https://github.com/hnakada123/ShogiBoardQ/blob/main/data/tsumeshogi/README.md">問題集の説明（README）</a>をご覧ください。</p>
             </div>
             <div class="guide-step">
                 <div class="guide-step-header">
@@ -147,9 +151,9 @@
                     <span class="guide-step-number">4</span>
                     <h3 class="guide-step-title">判定エンジンと判定時間を選ぶ</h3>
                 </div>
-                <p class="guide-step-text">「内蔵の判定」なら、追加のエンジン登録なしで利用できます。内蔵の判定は、Hayanagiの反復深化の詰み探索と、ShogiBoardQの証明数探索（df-pn）を同時に動かして、詰み判定と玉方の応手を決めます。詰み判定は長手数の問題（33手以上も含む）にも対応していて、公開している問題集に限らず判定して解けます。内蔵の判定では時間のかかる問題を速く判定したい場合は、komori-n氏が開発・公開している詰将棋エンジン<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>を別途用意し、「設定」→「エンジン設定…」で登録して、問題一覧の「判定エンジン」で選択してください。登録の操作は<a href="game-play.html#engine-registration">エンジン登録のガイド</a>で確認できます。</p>
-                <p class="guide-step-text">KomoringHeightsを選んだ場合は、詰みの判定にKomoringHeightsを使います。玉方の応手は、Hayanagiが並べた合法手のそれぞれについて指した後の詰み手数をKomoringHeightsで調べ、いちばん長く粘る手を選びます。101手などの長手数も対象にできますが、制限時間内に判定できることが必要です。詰みの判定では、KomoringHeightsを1スレッドで動かします（エンジン設定のスレッド数は使いません。複数スレッドのままだと、同じ局面への答えが変わることがあるためです）。</p>
-                <p class="guide-step-text">「判定時間」は1〜600秒で指定できます。時間切れなどで「判定不能」になった場合は、時間を増やして「このページを再判定」を押してください。手数が長く変化の多い問題は、内蔵の判定では時間を増やしても判定できないことがあります（判定できるのは319手までの詰みです）。その場合はKomoringHeightsを選んでください。不詰が確認された問題は対局を開始できません。</p>
+                <p class="guide-step-text">「内蔵の判定」なら、追加のエンジン登録なしで利用できます。内蔵の判定は、Shidareの反復深化の詰み探索と証明数探索（df-pn）を同時に動かして、詰み判定と玉方の応手を決めます。詰み判定は長手数の問題（33手以上も含む）にも対応していて、公開している問題集に限らず判定して解けます。内蔵の判定では時間のかかる問題を速く判定したい場合は、komori-n氏が開発・公開している詰将棋エンジン<a href="https://github.com/komori-n/KomoringHeights">KomoringHeights</a>を別途用意し、「設定」→「エンジン設定…」で登録して、問題一覧の「判定エンジン」で選択してください。登録の操作は<a href="game-play.html#engine-registration">エンジン登録のガイド</a>で確認できます。</p>
+                <p class="guide-step-text">KomoringHeightsを選んだ場合は、詰みの判定にKomoringHeightsを使います。玉方の応手は、Shidareが並べた合法手のそれぞれについて指した後の詰み手数をKomoringHeightsで調べ、いちばん長く粘る手を選びます。101手などの長手数も対象にできますが、制限時間内に判定できることが必要です。詰みの判定では、KomoringHeightsを1スレッドで動かします（エンジン設定のスレッド数は使いません。複数スレッドのままだと、同じ局面への答えが変わることがあるためです）。</p>
+                <p class="guide-step-text">「判定時間」は1〜600秒で指定できます。時間切れなどで「判定不能」になった場合は、時間を増やして「このページを再判定」を押してください。手数が長く変化の多い問題は、内蔵の判定では時間を増やしても判定できないことがあります（判定できるのは4095手までの詰みです）。その場合はKomoringHeightsを選んでください。不詰が確認された問題は対局を開始できません。</p>
             </div>
         </div>
     </div>

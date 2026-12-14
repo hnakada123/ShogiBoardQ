@@ -93,7 +93,7 @@
                         <tr><td><strong>KIF</strong></td><td>.kif .kifu</td><td>Kifu for Windows 的标准格式，记录手数、着法和用时</td></tr>
                         <tr><td><strong>KI2</strong></td><td>.ki2 .ki2u</td><td>KIF 的简化格式，将着法横向排列记录</td></tr>
                         <tr><td><strong>CSA</strong></td><td>.csa</td><td>日本计算机将棋协会（CSA）的标准格式，以坐标记录</td></tr>
-                        <tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>JSON 棋谱格式，以 JSON 结构表示变化（.json 文件以及无法从扩展名判断的文件，会根据内容判断格式）</td></tr>
+                        <tr><td><strong>JKF</strong></td><td>.jkf .json</td><td>JSON 棋谱格式，以 JSON 结构表示变化（.json 文件始终按 JKF 读取；无法从扩展名判断的文件，会根据内容判断格式）</td></tr>
                         <tr><td><strong>USI / SFEN</strong></td><td>.usi .sfen</td><td>USI 着法序列，或仅包含局面的 SFEN</td></tr>
                         <tr><td><strong>USEN</strong></td><td>.usen</td><td>USEN 压缩格式，紧凑地编码棋谱</td></tr>
                     </tbody>
@@ -239,7 +239,7 @@ T2</code></pre>
                     <span class="guide-step-number">2</span>
                     <span class="guide-step-title">保存</span>
                 </div>
-                <p class="guide-step-text">菜单“文件”→“保存”会以扩展名对应的格式，覆盖保存到最近读取或保存的文件。未设置保存位置、从粘贴或局面集导入、或读取了 .sfen 文件时，会打开“另存为…”。对局结束后的自动保存位置可以在对局对话框中指定。</p>
+                <p class="guide-step-text">菜单“文件”→“保存”会以扩展名对应的格式，覆盖保存到最近读取或保存的文件。未设置保存位置、从粘贴或局面集导入、或读取了 .sfen、.json 等无法保存的扩展名的文件时，会打开“另存为…”。对局结束后的自动保存位置可以在对局对话框和网络对局对话框中指定。</p>
                 <p class="guide-step-text">棋谱有未保存的修改时，在读取其他棋谱、以新棋谱开始对局、重置为初始画面或退出程序时，会确认是否保存。选择“取消”，或保存被中止、失败时，该操作也会中止。</p>
             </div>
 

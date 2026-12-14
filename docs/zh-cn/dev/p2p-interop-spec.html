@@ -85,7 +85,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <header class="doc">
 <nav class="langs" aria-label="语言"><a href="../../dev/p2p-interop-spec.html" lang="ja" hreflang="ja">日本語</a><a href="../../en/dev/p2p-interop-spec.html" lang="en" hreflang="en">English</a><span aria-current="page">简体中文</span><a href="../../zh-tw/dev/p2p-interop-spec.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></nav>
 <h1>P2P对局 兼容实现规范</h1>
-<p>ShogiBoardQ（将棋盘Q）／协议版本 2／文档版本 2026-11-21.2（<a href="#sec-B">变更履历</a>）／日语原文的简体中文译本</p>
+<p>ShogiBoardQ（将棋盘Q）／协议版本 2／文档版本 2026-12-14（<a href="#sec-B">变更履历</a>）／日语原文的简体中文译本</p>
 <p class="lead">规定通信层、邀请字符串、帧、开始前的协商、对局中的步骤、重新连接，以及对局记录（凭证）的格式与验证。</p>
 </header>
 <nav class="toc" aria-label="目录">
@@ -440,7 +440,7 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <li>经由中继的自己的地址为 <code>&lt;协作节点的地址&gt;/p2p/&lt;协作节点的 PeerId&gt;/p2p-circuit</code> 的形式，由用户指定的协作节点地址生成，并放入邀请字符串（指定了同一协作节点的对方可以直接使用）。</li>
 <li>协作节点必须在预约的响应中返回自己的地址。libp2p 的实现（ShogiBoardQ 使用的 rust-libp2p 等）会把没有地址的响应当作预约失败处理。刚启动的中继节点在可达性确认（AutoNAT）完成之前没有自己的地址，在此期间的预约可能全部失败。协作节点在互联网上的地址上开始监听后，应当不等确认就把它作为自己的地址（ShogiBoardQ 的协作节点就是这样做的）。</li>
 <li>对经由中继的地址，也对开头的 IP 地址（协作节点的地址）应用第 4.5 节的规则。</li>
-<li>ShogiBoardQ 的协作节点（<code>shogiboardq-peer --service --relay</code>）在每条中继达到 30 分钟或 8 MiB 时将其断开。断开后，对局按重新连接的步骤（<a href="#sec-11">第 11 章</a>）重新连接。</li>
+<li>ShogiBoardQ 的协作节点（<code>shogiboardq-peer --service --relay</code>）在每条中继达到 30 分钟或 8 MiB 时将其断开。断开后，对局按重新连接的步骤（<a href="#sec-11">第 11 章</a>）重新连接。预约和中继的请求，每 1 分钟限制为：一个来源（IPv4 为地址，IPv6 为 /64）最多预约 8 个、中继 16 个，同一地址段（IPv4 为 /24，IPv6 为 /48）最多预约 24 个、中继 48 个。AutoNAT 确认用的连接，只发往请求确认的节点接入时的来源 IP 地址（每 1 分钟，对一个来源最多 4 次，对同一地址段最多 16 次）。</li>
 </ul>
 
 <h3 id="sec-4-5">4.5 地址规则</h3>
@@ -470,11 +470,12 @@ footer.doc { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--li
 <h3 id="sec-4-6">4.6 不使用直接连接的设置</h3>
 <p>这是不让对局对手看到自己 IP 地址的设置（是否实现可以自选。在 ShogiBoardQ 的画面中是“与对手的连接方式”的“仅使用协作节点的中继”）。实现此设置时，必须遵守以下各项。</p>
 <ul>
-<li>直接连接的地址，只限于用户指定的协作节点的地址（以及该节点在 Identify 中自报的其他地址）。对其他地址的直接连接，无论是从哪条途径开始的，都予以拒绝。</li>
-<li>经由中继的地址，只在中继是指定的协作节点时使用（未指定的中继能看到自己的 IP）。</li>
+<li>直接连接的地址，只限于用户指定的协作节点的地址（该节点在 Identify 中自报的其他地址也不使用）。对其他地址的直接连接，无论是从哪条途径开始的，都予以拒绝。</li>
+<li>经由中继的地址，只在中继是指定的协作节点时使用（未指定的中继能看到自己的 IP）。如果地址开头写有中继的 IP 地址，这一部分（IP 地址和端口）也必须与用户指定的协作节点的地址相同。</li>
 <li>作为自己的地址公布的，只限于经由中继的地址（邀请、Identify）。</li>
 <li>不进行 AutoNAT 和 DCUtR。因为两者都会把自己的地址候选交给对方。</li>
 </ul>
+<p>ShogiBoardQ 在此设置下自己不监听（不打开<a href="#sec-4-2">第 4.2 节</a>的监听，只取得中继的预约），对不经由中继到达的连接，不予接受并将其关闭（以免连接监听端口的设备得知正在运行 P2P 对局）。</p>
 <p>对方以此设置发出邀请时，只要正常连接邀请字符串中经由中继的地址即可，协议上没有区别。</p>
 <p>采用此设置的一方作为<strong>申请方</strong>时，只连接邀请字符串的地址中以自己指定的协作节点为中继的地址。因此，邀请方需要向<strong>与申请方所指定的相同的协作节点</strong>预约中继，并把经由该中继的地址放入邀请字符串（双方指定相同的协作节点）。没有可用的地址时，申请方不开始连接。</p>
 
@@ -864,6 +865,7 @@ payload = ["SBQ-HELLO", 2, 2, networkId, versions, peerId, connectionRandom, pla
 <li>playerKey、sessionKey 是可以用作 Ed25519 公钥的点（<a href="#sec-2-4">第 2.4 节</a>）。</li>
 <li>playerKey、sessionKey、connectionRandom 与自己的值不同。申请方还要确认对方的 coin（nonceB）与自己的 nonceA 不同。</li>
 <li>邀请方：申请时自报的 playerKey 不是用户屏蔽的对手（对屏蔽的对手，不告知其已被屏蔽，而是返回 BUSY）。双方的 sidePreference 可以兼容（第 8.4 节）。</li>
+<li>申请方：邀请方的 playerKey 不是用户屏蔽的对手（ShogiBoardQ 发送 REJECT（BUSY）并中止）。</li>
 <li>对于好友的对局申请（<a href="#sec-5-6">第 5.6 节</a>），对方的 playerKey 是该好友的玩家ID（对邀请方来说，是为其存放了所收到 token 的通知的好友；对申请方来说，是所申请的好友）。不是时，发送 REJECT（CONDITION_MISMATCH）并中止。</li>
 </ul>
 <p>即使在核对令牌之后，如果用户在此期间取消了邀请，邀请方也要发送 REJECT（EXPIRED）并关闭流。已经在与其他对手协商时，不返回 HELLO，而是发送 REJECT（BUSY）并关闭流（对局中不接受对局对手以外的流。<a href="#sec-11-1">第 11.1 节</a>）。拒绝时，不返回 HELLO 而返回 REJECT，不让对方知道自己的公钥。</p>
@@ -1091,10 +1093,10 @@ Control = ["SBQ-CONTROL", 1, gameId, connectionId, sequence, kind, bodyHash]    
 <tr><td>将死、千日手、连续王手千日手、达到 512 手（cause 2、4、5、7）</td><td>自己也根据棋谱判定（第 10.3 节）。不是终局则 RESULT_DECLINE。结果相同则发送相同的提议即一致。<strong>是终局但结果不一致时，以错误（CONDITION_MISMATCH）终止</strong>（实现之间的不一致）</td></tr>
 <tr><td>超时，且自己胜（对方申报了其自身超时）</td><td>是对方的回合时，发回相同的提议即一致。否则 RESULT_DECLINE</td></tr>
 <tr><td>超时，且对方胜（对方主张我方超时）</td><td>用自己的时钟确认。自己的回合已开始（先手的第一手从收到 READY 时起），没有未被认可的着手，且已经 <code>E ≥ R + B</code> 时，发回相同的提议即一致。否则 RESULT_DECLINE。<code>E</code> 从自己的回合开始时计算，不包括此前的时间</td></tr>
-<tr><td>协议和棋、协议中断（cause 6、8）</td><td>询问用户。接受则发回相同的提议即一致，拒绝则 RESULT_DECLINE。答复之前自己走了棋，就视为拒绝</td></tr>
+<tr><td>协议和棋、协议中断（cause 6、8）</td><td>询问用户。接受则发回相同的提议即一致，拒绝则 RESULT_DECLINE。答复之前自己走了棋，就视为拒绝。ShogiBoardQ 在自己有未被认可的着手期间收到新的请求（与自己的请求相同的除外）时，不询问用户而返回 RESULT_DECLINE（以免对方看到这边未被认可的着手后再选择是否提出请求）</td></tr>
 </tbody>
 </table></div>
-<p>作为用户的操作，协议和棋、协议中断的请求，在对方拒绝（返回 RESULT_DECLINE）或手数前进之前各限一次（不会不等回答就重新发送，以免反复询问对方）。对方拒绝之后，即使在同一手数上，也可以再次提出请求。接收方即使在同一手数上多次收到相同的提议，也不得将其视为违规。与正在询问用户的请求相同的请求，可以不再次询问（当前的回答同时回答两者）。为了不反复询问用户，可以限制询问的数量，对超出的请求不询问而直接拒绝（返回 RESULT_DECLINE）。ShogiBoardQ 在用户回答之前最多询问 2 个（和棋与中断各一次），每个手数最多询问 8 个，超出的请求会被拒绝。按照上述规则提出请求的实现不会达到这些数量。ShogiBoardQ 在被拒绝后用户再次提出请求时会发送相同的提议，会在重新连接后重新发送提议（<a href="#sec-11-5">第 11.5 节</a>），并在超过每局实际时间的上限后，每次被拒绝都重新提议协议中断（第 10.5 节）。</p>
+<p>作为用户的操作，协议和棋、协议中断的请求，在对方拒绝（返回 RESULT_DECLINE）或手数前进之前各限一次（不会不等回答就重新发送，以免反复询问对方）。对方拒绝之后，即使在同一手数上，也可以再次提出请求。接收方即使在同一手数上多次收到相同的提议，也不得将其视为违规。与正在询问用户的请求相同的请求，可以不再次询问（当前的回答同时回答两者）。为了不反复询问用户，可以限制询问的数量，对超出的请求不询问而直接拒绝（返回 RESULT_DECLINE）。ShogiBoardQ 在用户回答之前最多询问 2 个（和棋与中断各一次），每个手数最多询问 8 个，超出的请求会被拒绝。按照上述规则提出请求的实现不会达到这些数量。ShogiBoardQ 在被拒绝后用户再次提出请求时会发送相同的提议，会在重新连接后重新发送提议（重新发送自己未被认可的着手时除外。<a href="#sec-11-5">第 11.5 节</a>），并在超过每局实际时间的上限后，每次被拒绝都重新提议协议中断（第 10.5 节）。</p>
 
 <h3 id="sec-10-3">10.3 由棋谱决定的终局</h3>
 <p>每推进一手（双方已认可的 State 增加）时，双方都按以下顺序判定，若为终局，就用 RESULT_PROPOSE 提议该结果。双方判定相同时，互相发送相同的提议即一致。</p>
@@ -1174,13 +1176,14 @@ SYNC_CHUNK:   Frame = [1, 8, requestId, gameId, [[[State, blackApproval, whiteAp
 <li>较旧的一方用 <code>fromPly</code> ＝ 自己的最新手数＋1、<code>previousStateHash</code> ＝ 自己最新 State 的哈希来请求。</li>
 <li>较新的一方确认：已收到对方的 RESUME，<code>fromPly</code> 为 1 以上且不大于自己的最新手数，<code>previousStateHash</code> 是自己第 <code>fromPly − 1</code> 手的 State 的哈希。不符则错误（STATE_CONFLICT）。通过后，把从 <code>fromPly</code> 到最新的 State，连同双方认可的签名（均为 bstr(64)），用每次最多 64 个的 SYNC_CHUNK 依次返回。最后一块为 <code>final</code> ＝ 1，其他为 0。不发送请求范围之外的内容。</li>
 <li>较旧的一方对收到的 State 逐个确认：手数连续、双方的认可正确，以及<a href="#sec-9-2">第 9.2 节</a>的步骤 6〜9（前一状态哈希、着法的形式、超时、合法着法、局面、剩余时间的计算），确认后再纳入。任何一项不符，都以错误（STATE_CONFLICT）终止。自己有未被认可的着手，而收到同一手数的不同 State 时，以错误（STATE_CONFLICT）终止（不回退到只有一方签名的另一条着法序列）。若是相同的 State，就把未被认可的着手视为已被认可。由棋谱决定终局的 State（<a href="#sec-10-3">第 10.3 节</a>）之后的 State 不予纳入，以错误（STATE_CONFLICT）终止。</li>
+<li>较旧的一方纳入最后一块（<code>final</code> ＝ 1）后，确认自己最新 State 的手数和哈希与对方 RESUME 的 <code>latestPly</code>、<code>latestStateHash</code> 一致。不一致时（例如还没到最新就收到了 <code>final</code> ＝ 1），以错误（STATE_CONFLICT）终止。</li>
 <li>对于通过重新连接才首次得知的对方着手，自己回合的计时从纳入时起开始（不推测丢失的时刻）。</li>
 </ul>
 
 <h3 id="sec-11-5">11.5 核对之后</h3>
 <ul>
 <li>如果还留有没有对方认可的自己的着手，就重新发送<strong>相同字节序列</strong>的 STATE_PROPOSE。对对方回合的观测（<a href="#sec-9-4">第 9.4 节</a>）从这次重新发送时起重新测量。通过 SYNC 得知未被认可的着手已是“已认可”时，不重新测量（从最初发送时起测量，并扣除断线的时间）。</li>
-<li>如果曾提议过结果，就重新发送 RESULT_PROPOSE。<strong>如果已达到由棋谱决定的终局（<a href="#sec-10-3">第 10.3 节</a>），核对后必须提议。</strong>ShogiBoardQ 不会从通过 SYNC 得知最后一手的一方提议，因此如果原本处于最新状态的一方不重新发送提议，对局就不会结束。</li>
+<li>如果曾提议过结果，就重新发送 RESULT_PROPOSE。<strong>如果已达到由棋谱决定的终局（<a href="#sec-10-3">第 10.3 节</a>），核对后必须提议。</strong>通过 SYNC 得知最后一手的一方也要提议（ShogiBoardQ 2026.12.07.1 之前的版本不会从通过 SYNC 得知最后一手的一方提议，因此如果原本处于最新状态的一方不重新发送提议，对局就不会结束）。ShogiBoardQ 重新发送自己未被认可的着手时，不重新发送结果的提议（该着手被认可后手数前进，此前的提议失效。<a href="#sec-10-2">第 10.2 节</a>）。</li>
 <li>把断线的时间（从判断断线到核对结束）加到该局的断线时间合计中。</li>
 <li>对于重新发送的着手，从最初发送到判断断线为止、未获认可而等待的时间（扣除其间已断线的时间）也要加到断线时间合计中。因为无法区分对方是收到后在思考，还是根本没有收到。如果不加，对方只要不返回认可并反复重新连接，就能让观测无数次重新测量，在一步棋上想多久都行。加上后如果合计超过上限（<a href="#sec-11-6">第 11.6 节</a>），就在核对结束时作为中断（DISCONNECT_LIMIT）结束。</li>
 </ul>
@@ -1256,7 +1259,7 @@ SYNC_CHUNK:   Frame = [1, 8, requestId, gameId, [[[State, blackApproval, whiteAp
 <p>验证方依次确认以下各项。各项的结果分别显示（不把“签名正确”“棋谱符合规则”“时间计算一致”混在一起）。签名的验证全部按<a href="#sec-2-4">第 2.4 节</a>进行（包括公钥的检查）。</p>
 <ol>
 <li><strong>格式</strong>：不超过 8 MiB，是确定性CBOR，符合第 13.1 节的格式。Rules 为<a href="#sec-7-1">第 7.1 节</a>的 4 种值之一，NetworkPolicy 为 v1 的值，TimeControl 在<a href="#sec-7-1">第 7.1 节</a>的范围内。</li>
-<li><strong>条件</strong>：Rules、TimeControl、NetworkPolicy 的哈希与 StartAgreement 中的 3 个哈希一致。</li>
+<li><strong>条件</strong>：Rules、TimeControl、NetworkPolicy 的哈希与 StartAgreement 中的 3 个哈希一致。StartAgreement 的 networkId 是<a href="#sec-3-1">第 3.1 节</a>的某个网络的值（未知网络的记录无法确认该网络的规则，因此不视为正确）。</li>
 <li><strong>开始签名</strong>：2 个开始签名分别用 StartAgreement 的 blackPlayerKey、whitePlayerKey 验证正确。计算 <code>gameId = H(CBOR(StartAgreement))</code>。</li>
 <li><strong>State 的序列</strong>：从开头依次确认以下各项。
   <ul>
@@ -1282,11 +1285,12 @@ SYNC_CHUNK:   Frame = [1, 8, requestId, gameId, [[[State, blackApproval, whiteAp
 <div class="table-wrap"><table>
 <thead><tr><th>类别</th><th>条件</th><th>能够表明的内容</th></tr></thead>
 <tbody>
-<tr><td>双方已确定</td><td>通过步骤 2〜4，有 FinalResult 并指向最后一个 State，且<strong>双方</strong>的玩家密钥签名都正确</td><td>双方同意了同一结果</td></tr>
+<tr><td>双方已确定</td><td>通过步骤 2〜4，有 FinalResult 并指向最后一个 State，<strong>双方</strong>的玩家密钥签名都正确，且与由棋谱决定的结果不矛盾（步骤 6）</td><td>双方同意了同一结果</td></tr>
 <tr><td>由棋谱决定的结果</td><td>通过步骤 2〜4，双方已认可的着法序列以由棋谱决定的终局（第 10.3 节）结束</td><td>根据双方确认过的着法序列，结果已确定</td></tr>
 <tr><td>结果未确定</td><td>以上都不是</td><td>只有到此为止的着法序列（无法表明胜负）</td></tr>
 </tbody>
 </table></div>
+<p>含有不正确的（长度不为 0 的）结果签名的记录，既不归为“双方已确定”，也不归为“由棋谱决定的结果”，而是结果未确定（以免被改写的记录在类别上看起来正确）。</p>
 <p>无论哪个类别，都有凭证无法表明的内容。<strong>实际思考的时间</strong>（消耗时间是自报的）、<strong>实际由谁下棋</strong>（Rules 中的对局者类别是双方的申报）、<strong>对局的日期时间</strong>，都无法从凭证中确认。输出验证结果的实现，应当一并表明这一点。</p>
 </section>
 <section id="constants">
@@ -1300,7 +1304,7 @@ SYNC_CHUNK:   Frame = [1, 8, requestId, gameId, [[[State, blackApproval, whiteAp
 <tr><td>中继的预约</td><td>最多 2 个。被拒绝或失去后 30 秒重新请求</td><td><a href="#sec-4-4">4.4</a></td></tr>
 <tr><td>帧的长度</td><td>1〜65536 字节</td><td><a href="#sec-6-1">6.1</a></td></tr>
 <tr><td>CBOR 的嵌套</td><td>最多 16 层</td><td><a href="#sec-2-2">2.2</a></td></tr>
-<tr><td>读取凭证时 CBOR 值的总数（ShogiBoardQ 读取器的上限）</td><td>最多 1,048,576（包括数组的元素）</td><td><a href="#sec-2-2">2.2</a></td></tr>
+<tr><td>读取一个值时 CBOR 值的总数（ShogiBoardQ 读取器的上限。帧、邀请字符串、凭证都适用）</td><td>最多 1,048,576（包括数组的元素）</td><td><a href="#sec-2-2">2.2</a></td></tr>
 <tr><td>邀请字符串的长度</td><td>不超过 1024 字节</td><td><a href="#sec-5-1">5.1</a></td></tr>
 <tr><td>邀请的有效期限</td><td>600 秒（读取方预留 60 秒的时钟偏差）</td><td><a href="#sec-5-3">5.3</a></td></tr>
 <tr><td>邀请的可达候选地址</td><td>最多 8 个，每个最多 100 字节</td><td><a href="#sec-5-1">5.1</a></td></tr>
@@ -1473,6 +1477,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa58203215de1e8656241070b33e65d55ca1
 <div class="table-wrap"><table>
 <thead><tr><th>文档版本</th><th>协议版本</th><th>兼容实现是否需要修改</th><th>变更</th></tr></thead>
 <tbody>
+<tr><td>2026-12-14</td><td>2</td><td>需要（实现第 4.6 节的设置时、重新连接后的核对、凭证的验证）</td><td>配合了 ShogiBoardQ 安全审计的修正（2026-12-06、2026-12-10、2026-12-14）（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/fdb06444be66a18589a0c5f213b0d72a0fc04f67">fdb06444</a>、<a href="https://github.com/hnakada123/ShogiBoardQ/commit/be1cb3d467ffd302a3f36f98e200ec53961c07dc">be1cb3d4</a>、<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5533b65864a5c0187ac5b70989761b3373c07515">5533b658</a>）。帧的形式和步骤没有改变（协议版本仍为 2）。(1) 不使用直接连接的设置（<a href="#sec-4-6">第 4.6 节</a>）：从直接连接的地址中去掉了协作节点在 Identify 中自报的其他地址，经由中继的地址开头的 IP 地址和端口，也限定为与指定的协作节点的地址相同。ShogiBoardQ 在此设置下不监听，并关闭不经由中继到达的连接。(2) 重新连接后的核对（<a href="#sec-11-4">第 11.4 节</a>）：纳入最后的 SYNC_CHUNK 后，确认最新的 State 与对方的 RESUME 一致。ShogiBoardQ 改为通过 SYNC 得知最后一手的一方，也在核对后提议由棋谱决定的结果（<a href="#sec-11-5">第 11.5 节</a>）。(3) 凭证的验证（<a href="#sec-13-2">第 13.2 节</a>、<a href="#sec-13-3">第 13.3 节</a>）：未知网络的记录和含有不正确的结果签名的记录，归为结果未确定。在“双方已确定”的条件中补写了与由棋谱决定的结果不矛盾（ShogiBoardQ 以前就是这样处理的）。(4) 补充了 ShogiBoardQ 行为的说明：申请方也拒绝屏蔽的对手（<a href="#sec-8-2">第 8.2 节</a>）。自己有未被认可的着手期间收到的和棋、中断请求，不询问而拒绝（<a href="#sec-10-2">第 10.2 节</a>）。协作节点的预约、中继、AutoNAT 确认的上限（<a href="#sec-4-4">第 4.4 节</a>）。CBOR 值总数的上限在读取任何值时都适用（<a href="#sec-14">第 14 章</a>）。正确实现的兼容实现无需修改，也能像以前一样与 ShogiBoardQ 对局。</td></tr>
 <tr><td>2026-11-21.2</td><td>2</td><td>需要（支持暗号或使用协作节点的暗号的实现，以及重新连接后的核对）</td><td>修正了安全审计（2026-11-21）的指出事项。(1) 同一局域网的暗号（<a href="#sec-5-4">第 5.4 节</a>）：邀请方核对暗号的 token 成功后返回 confirm，申请方确认后才进入对局的流程。以前，在暗号的地址上最先响应的设备可以冒充邀请方，一直进行到条件确认。暗号 token 核对的失败次数改为按来源和整体两级计算（以前只有整体一个，局域网内的一台设备不断发送错误的 token，正确的暗号也会被拒绝）。与 2026-11-20.1 的暗号实现之间，用暗号无法连接（用邀请字符串可以连接）。(2) 使用协作节点的暗号（<a href="#sec-5-5">第 5.5 节</a>）：salt 中加入期间（window），标签的版本改为 2。这是为了让协作节点的运营者既不能对存放的内容一起暴力猜测，也不能事先制作对应表。与 2026-11-20.2 的实现之间，无法用暗号取回（用邀请字符串可以连接）。把 ShogiBoardQ 协作节点的会合上限改为两级，并拒绝来源不明的连接上的请求。(3) 重新连接核对后重新发送的着手（<a href="#sec-9-4">第 9.4 节</a>、<a href="#sec-11-5">第 11.5 节</a>）：把重新发送之前等待认可的时间加到每局的断线时间合计中。以前，对方只要不返回认可并反复重新连接，就能让观测无数次重新测量，在一步棋上想多久都行。(4) 和棋、中断的请求（<a href="#sec-10-2">第 10.2 节</a>）：写明接收方可以不再次询问与正在询问的请求相同的请求，可以限制询问的数量并拒绝超出的请求（按规则提出请求的实现不受影响）。(5) 好友的在线状态（<a href="#sec-5-6">第 5.6 节</a>）：修正了只有一方加为好友时的说明（经过改造的实现能读取存放方的连接地址），并写明协作节点的运营者在同一个连接期间可以跨期间关联 slot。协议版本、帧的形式、对局的流程没有变化。测试输入 <code>code.txt</code> 中加入了 confirm 行，<code>meet.txt</code> 的 keys 行中加入了期间一栏。</td></tr>
 <tr><td>2026-11-21.1</td><td>2</td><td>需要</td><td>禁止了在由棋谱决定终局的局面（<a href="#sec-10-3">第 10.3 节</a>）之后的着手（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/5292fc73cfafcb40e7d4aecd9445caec20d82738">5292fc73</a>）。行棋方在终局已确定的局面中不得发送 STATE_PROPOSE（<a href="#sec-9-2">第 9.2 节</a>）。接收方不予认可，以错误（INVALID_MOVE）终止（第 9.2 节的步骤 4），在重新连接后的核对中收到的 State 也不予纳入（<a href="#sec-11-4">第 11.4 节</a>。STATE_CONFLICT）。凭证的验证把终局的 State 之后还有 State 的记录视为不符合规则（<a href="#sec-13-2">第 13.2 节</a>）。以前会认可终局之后紧接着收到的着手，因此修改过的客户端可以用下一手消除因连续王手千日手而输的结果，该记录也能通过验证。正确实现的程序不会在终局之后发送着手，因此对局照常可以进行（协议版本仍为 2）。兼容实现需要修改接收方的检查和凭证的验证。</td></tr>
 <tr><td>2026-11-21</td><td>2</td><td>不需要</td><td>按照重新编排后的 P2P 对局窗口（<a href="https://github.com/hnakada123/ShogiBoardQ/commit/6273b1832691cc66a2a9c0ce246f49080f9b4f26">6273b183</a>），更新了 ShogiBoardQ 画面上的名称（<a href="#sec-3-1">第 3.1 节</a>、<a href="#sec-4-6">第 4.6 节</a>、<a href="#sec-15">第 15 章</a>）。在画面上，网络的“本地”现在是“对手所在位置”的“同一电脑・同一局域网”，第 4.6 节的设置是“与对手的连接方式”的“仅使用协作节点的中继”，检查邀请字符串的栏位是“邀请”标签页的“接受邀请”，加为好友在“对手”标签页中进行。networkName、帧的格式、步骤等规定没有改变。</td></tr>
