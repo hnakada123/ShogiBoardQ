@@ -247,12 +247,15 @@ private slots:
         const QString first = ByoyomiSoundPlayer::equalizedWavPath(source, eq, cache.path());
         QVERIFY(!first.isEmpty());
         QVERIFY(first.startsWith(cache.path()));
-        QFile out(first);
-        QVERIFY(out.open(QIODevice::ReadOnly));
-        const auto processed = PieceSoundProcessor::decodeWav(out.readAll());
-        QVERIFY(processed.isValid());
-        QCOMPARE(processed.samples.size(), tick.samples.size());
-        QVERIFY(processed.samples != tick.samples);
+        {
+            // 閉じてから次の値で加工する（Windows では開いているファイルを消せない）
+            QFile out(first);
+            QVERIFY(out.open(QIODevice::ReadOnly));
+            const auto processed = PieceSoundProcessor::decodeWav(out.readAll());
+            QVERIFY(processed.isValid());
+            QCOMPARE(processed.samples.size(), tick.samples.size());
+            QVERIFY(processed.samples != tick.samples);
+        }
         QCOMPARE(ByoyomiSoundPlayer::equalizedWavPath(source, eq, cache.path()), first);
 
         eq.highDb = -6;
@@ -299,6 +302,18 @@ private slots:
         player.preview(ByoyomiSoundCue::Tick);     // カスタム音声の 7.wav
         player.preview(ByoyomiSoundCue::Timeout);  // timeout.wav が無いので内蔵の音
         QCOMPARE(equalizedFiles().size(), 2);
+
+        // 効果音は別のスレッドでファイルを読む。Windows では読み終えるまでファイルを消せないので、
+        // 読み終えてから値を変える（ほかの OS では名前を変えられるのですぐに抜ける）
+        const auto released = [&soundCache](const QString& name) {
+            const QString path = soundCache.filePath(name);
+            const QString probe = path + QStringLiteral(".probe");
+            return QFile::rename(path, probe) && QFile::rename(probe, path);
+        };
+        const QStringList loaded = equalizedFiles();
+        for (const QString& name : loaded) {
+            QTRY_VERIFY(released(name));
+        }
 
         eq.lowDb = 3;
         player.setEqualizer(eq);

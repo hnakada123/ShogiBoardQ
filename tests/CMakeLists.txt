@@ -59,6 +59,17 @@ function(add_shogi_test NAME)
     )
 endfunction()
 
+# ---- Shidare の詰み探索だけを使う mock エンジン ----
+# Qt をリンクしないので、Qt が付ける MSVC の -utf-8 を受け取らない。Shidare の公開ヘッダー（parallel.h など）は
+# 日本語のコメントを含み、/utf-8 が無いと CP932 として読まれて壊れる（Shidare は自分のターゲットにだけ付ける）。
+function(add_shidare_mock_engine NAME SOURCE)
+    add_executable(${NAME} ${SOURCE})
+    target_link_libraries(${NAME} PRIVATE shidare_tsume)
+    if(MSVC)
+        target_compile_options(${NAME} PRIVATE /utf-8)
+    endif()
+endfunction()
+
 # ============================================================
 # Unit 1: Core Data Structures / Common
 # ============================================================
@@ -429,8 +440,7 @@ endif()
 # ============================================================
 # Shidare の詰将棋探索・局面集・非同期対局・生成・検証
 # ============================================================
-add_executable(mock_tsume_engine mock_tsume_engine.cpp)
-target_link_libraries(mock_tsume_engine PRIVATE shidare_tsume)
+add_shidare_mock_engine(mock_tsume_engine mock_tsume_engine.cpp)
 
 add_shogi_test(tst_tsume_play tst_tsume_play.cpp)
 target_link_libraries(tst_tsume_play PRIVATE sbq_tsume_play sbq_tsume_gen)
@@ -599,8 +609,7 @@ target_link_libraries(tst_board_image_renderer PRIVATE sbq_gui)
 target_include_directories(tst_board_image_renderer PRIVATE ${SRC}/cli)
 
 # `go mate <ms>` に答える最小 USI エンジン（生成・余詰検査・詰み探索の結合テスト用）
-add_executable(mock_mate_engine mock_mate_engine.cpp)
-target_link_libraries(mock_mate_engine PRIVATE shidare_tsume)
+add_shidare_mock_engine(mock_mate_engine mock_mate_engine.cpp)
 
 # MCP サーバーの結合テスト（mcp SDK のクライアントで stdio サーバーを起動してツールを呼ぶ）。
 # Python3 と mcp 2.x・pytest が使えるときだけ登録する。
@@ -734,8 +743,7 @@ target_include_directories(tst_param_specs PRIVATE ${SRC}/cli)
 target_compile_definitions(tst_param_specs PRIVATE SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 # 詰み局面からの逆算・盤面編集・余詰リペア・厳密証明・チェックポイント再開・CLI grow-tsume
-add_executable(mock_retro_engine mock_retro_engine.cpp)
-target_link_libraries(mock_retro_engine PRIVATE shidare_tsume)
+add_shidare_mock_engine(mock_retro_engine mock_retro_engine.cpp)
 
 add_shogi_test(tst_tsumeshogi_retrograde tst_tsumeshogi_retrograde.cpp ${SRC}/cli/clicommandspecs.cpp ${SRC}/cli/tsumeclifields.cpp)
 target_link_libraries(tst_tsumeshogi_retrograde PRIVATE sbq_tsume_gen sbq_tsume_play sbq_headless)

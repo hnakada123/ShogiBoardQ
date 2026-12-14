@@ -405,15 +405,19 @@ QString ByoyomiSoundPlayer::playablePath(const QString& sourcePath)
 
 void ByoyomiSoundPlayer::dropEqualizedEffects()
 {
+    QList<QSoundEffect*> dropped;
     for (auto it = m_effects.begin(); it != m_effects.end();) {
         const QString fileName = QFileInfo(QUrl(it.key()).toLocalFile()).fileName();
         if (fileName.startsWith(QLatin1String(kEqualizedPrefix))) {
-            it.value()->deleteLater();
+            dropped.append(it.value());
             it = m_effects.erase(it);
         } else {
             ++it;
         }
     }
+    // すぐに消してファイルを手放す。後で消す（deleteLater）と、直後に新しい値で加工するときに前のファイルを
+    // 持ったままになり、Windows では開いているファイルを消せずにキャッシュに残る
+    qDeleteAll(dropped);
 }
 
 void ByoyomiSoundPlayer::playCue(Cue cue, int seconds)
