@@ -98,22 +98,21 @@ RUN useradd -m pkgbuilder \
  && pacman -Q sqlite libsodium qtkeychain-qt6 \
  && pacman -Scc --noconfirm
 
-# 更新した全共有ライブラリが GLIBC_2.38 以下であることをビルド時に検証する
-RUN python3 -c '\
-import re, subprocess, sys; \
-libs = [ \
-  "/usr/lib/libssl.so.3", "/usr/lib/libcrypto.so.3", "/usr/lib/libcurl.so.4", \
-  "/usr/lib/libpng16.so.16", "/usr/lib/libmpg123.so.0", "/usr/lib/libFLAC.so.14", \
-  "/usr/lib/libsndfile.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libglib-2.0.so.0", \
-  "/usr/lib/libsqlite3.so.0", "/usr/lib/libsodium.so", "/usr/lib/libqt6keychain.so.1" \
-]; \
-bad = []; \
-for lib in libs: \
-  out = subprocess.check_output(["objdump", "-T", lib], text=True); \
-  vers = [(int(m[0]), int(m[1])) for m in re.findall(r"GLIBC_(\d+)\.(\d+)", out)]; \
-  mx = max(vers) if vers else (0, 0); \
-  if mx > (2, 38): bad.append((lib, mx)); \
-if bad: sys.exit(f"GLIBC ceiling exceeded: {bad}")'
+# 更新した全共有ライブラリが GLIBC_2.38 以下であることをビルド時に検証する。
+# Dockerfile の行の継続は1行につなぐので、Python の複文（for・if）は書けない。sh のループで確かめる
+RUN bad=0; \
+    for lib in /usr/lib/libssl.so.3 /usr/lib/libcrypto.so.3 /usr/lib/libcurl.so.4 \
+               /usr/lib/libpng16.so.16 /usr/lib/libmpg123.so.0 /usr/lib/libFLAC.so.14 \
+               /usr/lib/libsndfile.so.1 /usr/lib/libkrb5.so.3 /usr/lib/libglib-2.0.so.0 \
+               /usr/lib/libsqlite3.so.0 /usr/lib/libsodium.so /usr/lib/libqt6keychain.so.1; do \
+      [ -e "$lib" ] || { echo "missing: $lib" >&2; bad=1; continue; }; \
+      mx=$(objdump -T "$lib" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -n 1); \
+      echo "$lib: GLIBC_${mx:-none}"; \
+      if [ -n "$mx" ] && [ "$(printf '%s\n' "$mx" 2.38 | sort -V | tail -n 1)" != 2.38 ]; then \
+        echo "GLIBC ceiling exceeded: $lib GLIBC_$mx" >&2; bad=1; \
+      fi; \
+    done; \
+    [ "$bad" = 0 ]
 
 # Rust はスナップショットの版（1.79）では shogiboardq-peer をビルドできない（1.85 以上が要る）。
 # 公式配布物を SHA-256 で検証し、rustc・cargo・標準ライブラリを /usr/local へ導入する。

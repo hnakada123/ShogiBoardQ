@@ -45,11 +45,17 @@ apt-get install -y -qq --no-install-recommends \
 # cargo・rustc・libsodium-dev・qtkeychain-qt6-dev は P2P対局に使う（通信プロセス shogiboardq-peer は Rust。依存の
 # クレートは cargo がビルド中に crates.io から取得する。版とハッシュは Cargo.lock で固定）
 
-# CVE-2025-69277 修正済みの libsodium >= 1.0.21 であることを確認してから静的リンク用に .so を外す
-pkg-config --exists 'libsodium >= 1.0.21' || {
-  echo "libsodium >= 1.0.21 が必要です（現在: $(pkg-config --modversion libsodium 2>/dev/null || echo 未検出)）" >&2
+# CVE-2025-69277 を直した libsodium であることを確認してから静的リンク用に .so を外す。上流の 1.0.21 以降のほか、
+# 修正を取り込んだ Debian・Ubuntu の 1.0.18（1.0.18-2 以降。changelog の「Backport security fix for CVE-2025-69277」）も
+# 受け付ける。Ubuntu 26.04 の libsodium-dev は 1.0.18-2
+libsodium_package_version=$(dpkg-query -f '${source:Version}' -W libsodium-dev)
+if ! pkg-config --exists 'libsodium >= 1.0.21' \
+   && ! { dpkg --compare-versions "$libsodium_package_version" ge 1.0.18-2 \
+          && dpkg --compare-versions "$libsodium_package_version" lt 1.0.19~; }; then
+  echo "CVE-2025-69277 を直した libsodium（1.0.21 以降か、Debian・Ubuntu の 1.0.18-2 以降の 1.0.18）が必要です" \
+       "（現在: $(pkg-config --modversion libsodium 2>/dev/null || echo 未検出)、パッケージ ${libsodium_package_version:-未検出}）" >&2
   exit 1
-}
+fi
 libsodium_built_using=$(dpkg-query -f '${source:Package} (= ${source:Version})' -W libsodium-dev)
 
 # libsodium は静的にリンクする（ファイルの先頭の説明）。このコンテナの中だけで共有ライブラリへのリンク libsodium.so を
