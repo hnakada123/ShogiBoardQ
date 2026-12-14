@@ -4,9 +4,9 @@ ShogiBoardQ 使用 Qt。
 
 Qt — Copyright (C) The Qt Company Ltd. and other contributors.
 
-ShogiBoardQ 依 GNU GPL 第 3 版散布。本軟體使用 Qt 開源版：Qt Charts 遵循
-GPLv3，Qt Base（Core / Gui / Widgets / Network / Concurrent / Sql 等）和
-Qt Multimedia 遵循 LGPLv3 或 GPL。各檔案的著作權聲明及授權條款均適用。
+ShogiBoardQ 依 GNU GPL 第 3 版散布。本軟體使用 Qt 開源版：Qt Base（Core /
+Gui / Widgets / Network / Concurrent / Sql 等）和 Qt Multimedia 遵循 LGPLv3 或
+GPL。各檔案的著作權聲明及授權條款均適用。
 
 - [GNU GPL v3](qrc:/licenses/GPL-3.0.txt)
 - [GNU LGPL v3](qrc:/licenses/LGPL-3.0.txt)

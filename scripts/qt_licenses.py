@@ -282,7 +282,7 @@ def main():
     staging.add_argument("--notices", type=Path, required=True)
     staging.add_argument("--destination", type=Path, required=True)
     staging.add_argument("--modules", nargs="+", required=True,
-                         help="Qt source modules whose binaries are distributed, e.g. qtbase qtcharts")
+                         help="Qt source modules whose binaries are distributed, e.g. qtbase qtmultimedia")
     args = parser.parse_args()
     try:
         {"fetch": fetch, "prepare": prepare, "stage": stage}[args.command](args)

@@ -114,7 +114,6 @@ grep -i -E "initializeGame|initPosNo|prepareData|performCleanup|ensureBranch|see
 | `QWidget::show()` は「後で全体を描き直す」知らせ（`UpdateLater`）を予約する | 画面に出た知らせが先に届くと、開くたびに全体を2回 | モーダルでないウィンドウは `DialogUtils::showWindow` |
 | 不透明でない部品を描くと、下にある祖先も同じ範囲を描く（スタイルシートで背景を付けた表の表示領域も不透明でなくなる） | 小さな部品の描き直しが、ドックやメインウィンドウまで | `OpaqueBackground::keep`・`DockRegistry` の `opaqueContent` |
 | Fusion は範囲のない `QProgressBar` を毎秒60回描き直す。動きの知らせを断ると、動きを作り直して描き直しを続ける（Qt 6.12 の `QCommonStylePrivate::removeAnimation`） | 待つ間ずっと、帯と下のダイアログ | 知らせを受けて描かず、動きを一時停止する（通信対局の待機ダイアログ） |
-| Qt Charts は、点を入れ直すと同じ点でも線を描き直す | 表示中の手を移すたびに 0 の線の全体 | 変わった線だけを入れ直す |
 | `QWidget::winId()` は、OS のウィンドウをまだ持たない部品を `WA_NativeWindow` にし、親の子の部品もすべて OS の子ウィンドウに作り替える（`QWidgetPrivate::enforceNativeChildren`。1度だけ） | 本体を親に持つウィンドウで最初に呼んだとき、本体の中身（盤・ドック・ツールバー）がすべて作り直される。端数倍率の Wayland では最初の1コマが縮んで描かれ、その後も描くたびに部品ごとのバッファへ写す | 親のある部品で `winId()` を呼ばない。表示の前に OS のウィンドウが要るなら `createWinId()`（`DialogUtils::makeIndependentWindow`） |
 
 ### 本体の部品が OS の子ウィンドウになっていないかの確認

@@ -28,9 +28,9 @@ Windows ではアプリ内蔵のライセンス表示とルートの `LICENSE` �
 
 ## ライセンス文書
 
-ShogiBoardQ は GPL-3.0 で配布する。Qt Charts のオープンソース版は GPLv3、
-Qt Base / Multimedia などは LGPLv3 または GPL。Qt 内の第三者コードには個別の
-条件があるため、LGPL の本文だけでなく元の著作権表示とライセンスも保持する。
+ShogiBoardQ は GPL-3.0 で配布する。使用する Qt のモジュール（Qt Base / Multimedia / Svg など）は
+LGPLv3 または GPL。Qt 内の第三者コードには個別の条件があるため、LGPL の本文だけでなく
+元の著作権表示とライセンスも保持する。
 
 ## 同梱する Qt 文書の範囲
 
@@ -42,8 +42,8 @@ WebEngine・Qt 3D など配布しないモジュールの文書は入れない�
 
 | 形式 | 対象モジュール |
 |---|---|
-| Linux AppImage | qtbase・qtcharts・qtmultimedia・qtsvg・qttranslations・qtwayland（Qt 6.9 以前は日本語入力が使う Qt Wayland Client がここにある） |
-| macOS .app | qtbase・qtcharts・qtmultimedia・qtsvg・qttranslations・qtimageformats（macdeployqt が画像形式プラグインを配置するため） |
+| Linux AppImage | qtbase・qtmultimedia・qtsvg・qttranslations・qtwayland（Qt 6.9 以前は日本語入力が使う Qt Wayland Client がここにある） |
+| macOS .app | qtbase・qtmultimedia・qtsvg・qttranslations・qtimageformats（macdeployqt が画像形式プラグインを配置するため） |
 
 同梱するモジュールを増やしたとき（`find_package(Qt6 … COMPONENTS …)` やプラグインの追加）は、
 この表と各ビルドスクリプトの `--modules` も更新する。作業用一式の整合性検査に使う `FILES.json` は
@@ -196,5 +196,4 @@ Qt 外のライブラリや MSVC ランタイム等については、配布元�
 
 参照:
 - https://www.qt.io/development/open-source-lgpl-obligations
-- https://doc.qt.io/archives/qt-6.7/qtcharts-index.html
 - https://doc.qt.io/qt-6/licenses-used-in-qt.html

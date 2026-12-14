@@ -16,8 +16,8 @@
 #   --universal               Universal Binary (arm64 + x86_64) をビルド（P2P対局は入らない）
 #   --deployment-target VER   最小対応 macOS バージョン（既定: 26.0）
 #   --sign-identity ID        コード署名 ID（既定: "-" = アドホック署名）
-#   --notarize                DMG を公証・ステープルしてから ZIP を作る（Developer ID と
-#                             環境変数 APPLE_ID / APPLE_TEAM_ID / APPLE_APP_PASSWORD が必要）
+#   --notarize                DMG を公証・ステープルしてから ZIP を作る（Developer ID と、環境変数
+#                             NOTARY_KEYCHAIN_PROFILE（推奨）または APPLE_ID / APPLE_TEAM_ID / APPLE_APP_PASSWORD が必要）
 #   --skip-dmg                DMG と ZIP の作成をスキップ（.app のみ）
 #   --skip-qt-licenses        Qt ライセンス文書の追加をスキップ（ビルド同梱の簡易文書のみ）
 #   --clean                   build ディレクトリを削除してからビルド

@@ -161,7 +161,6 @@ url='https://github.com/hnakada123/ShogiBoardQ'
 license=('GPL-3.0-or-later')
 depends=(
     'qt6-base'
-    'qt6-charts'
 )
 makedepends=(
     'cmake'
@@ -208,7 +207,6 @@ url='https://github.com/hnakada123/ShogiBoardQ'
 license=('GPL-3.0-or-later')
 depends=(
     'qt6-base'
-    'qt6-charts'
 )
 makedepends=(
     'cmake'
@@ -505,7 +503,7 @@ CMake Error: Could not find a package configuration file provided by "Qt6"
 Qt6 の開発パッケージがインストールされているか確認：
 
 ```bash
-sudo pacman -S qt6-base qt6-charts qt6-tools
+sudo pacman -S qt6-base qt6-tools
 ```
 
 ### `==> ERROR: A failure occurred in build()`

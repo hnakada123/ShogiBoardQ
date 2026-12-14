@@ -39,7 +39,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
   build-essential ca-certificates cmake dpkg-dev git ninja-build libgl-dev \
-  qt6-base-dev qt6-charts-dev qt6-multimedia-dev qt6-svg-dev \
+  qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
   qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools linguist-qt6 qt6-translations-l10n \
   cargo rustc libsodium-dev pkg-config qtkeychain-qt6-dev
 # cargo・rustc・libsodium-dev・qtkeychain-qt6-dev は P2P対局に使う（通信プロセス shogiboardq-peer は Rust。依存の

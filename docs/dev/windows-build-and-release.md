@@ -2,8 +2,9 @@
 
 ShogiBoardQ を Windows でビルドし、ZIP ファイルとして GitHub で公開する手順。
 
-Windows ZIP にはアプリ（`ShogiBoardQ.exe`・`shogiboardq-cli.exe`）、実行用 DLL、翻訳、
-詰将棋問題集30ファイル、Shidare 実行ファイルとその定跡、ルートの LICENSE を収録します。
+Windows ZIP にはアプリ（`ShogiBoardQ.exe`・`shogiboardq-cli.exe`・P2P対局の通信プロセス `shogiboardq-peer.exe`）、
+実行用 DLL（P2P対局の `libsodium.dll` を含む）、翻訳、詰将棋問題集34ファイル、
+Shidare 実行ファイルとその定跡（アプリが内蔵エンジンとして登録なしで使う）、ルートの LICENSE を収録します。
 README は収録しません。`Shidare/source/` と外部の `licenses/` は
 今後の Windows リリースでも収録しません。アプリ内蔵のライセンス表示はそのまま利用します。
 詳細は [Qt 文書とリリース添付の方針](qt-licensing.md) を参照してください。
@@ -30,9 +31,9 @@ Release の添付は実行用 ZIP と、同じファイルを包んだインス�
 | Windows | 10 / 11（64-bit） |
 | Visual Studio | 2019 または 2022（C++ デスクトップ開発ワークロード） |
 | CMake | 3.16 以上 |
-| Qt | 6.7 以上（Widgets, Charts, Network, Concurrent, Multimedia, Sql, LinguistTools） |
+| Qt | 6.7 以上（Widgets, Network, Concurrent, Multimedia, Sql, LinguistTools） |
 | C++ | C++17 対応コンパイラ（MSVC 2019 以降） |
-| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上のビルド済みの配布物（[3.4](#34-p2p対局rust-と-libsodium)）。P2P対局なしでビルドするなら要らない |
+| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上のビルド済みの配布物（配布スクリプトは 1.0.21 以上を求める。[3.4](#34-p2p対局rust-と-libsodium)）。P2P対局なしでビルドするなら要らない |
 
 ---
 
@@ -55,7 +56,6 @@ Release の添付は実行用 ZIP と、同じファイルを包んだインス�
 [Qt 公式サイト](https://www.qt.io/download-qt-installer)からインストーラをダウンロードし、以下のコンポーネントを選択：
 
 - Qt 6.x > MSVC 2019/2022 64-bit
-- Qt 6.x > Qt Charts
 - Qt 6.x > Qt Multimedia
 - Developer and Designer Tools > CMake
 - Developer and Designer Tools > Ninja
@@ -73,7 +73,7 @@ Release の添付は実行用 ZIP と、同じファイルを包んだインス�
 
 ```powershell
 pip install aqtinstall
-aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtcharts qtmultimedia
+aqt install-qt windows desktop 6.12.0 win64_msvc2022_64 -m qtmultimedia
 ```
 
 ### 2.3 Ninja のインストール（推奨）
@@ -99,7 +99,7 @@ windeployqt --version # Qt デプロイツール
 
 ## 3. ビルド
 
-通常対局用の Shidare はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
+内蔵の USI エンジン Shidare（詰将棋の探索にも使う）はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
 
 ```powershell
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
@@ -222,7 +222,7 @@ dir build\Release\*.qm   # VS ジェネレータ
 P2P対局（`ENABLE_P2P_PLAY`）は既定で有効で、配布物にも入れる（`scripts/build-windows.ps1` もそのままビルドし、ZIP とインストーラに入る）。ビルドには次の2つが要る（MSVC でビルドする）。
 
 - **Rust**（1.85 以上。[rustup](https://rustup.rs/) の `x86_64-pc-windows-msvc`）。通信プロセス `shogiboardq-peer.exe` を cargo でビルドする
-- **libsodium**（1.0.18 以上）。公式のビルド済みの配布物（`libsodium-<版>-msvc.zip`）を展開し、中の `libsodium` フォルダ
+- **libsodium**（1.0.18 以上。配布スクリプトは 1.0.21 以上でないと停止する）。公式のビルド済みの配布物（`libsodium-<版>-msvc.zip`）を展開し、中の `libsodium` フォルダ
   （`include\` と `x64\` がある）を `SODIUM_ROOT` で指定する。`libsodium.dll` はビルドがアプリの隣にコピーする
 
 ```powershell
@@ -230,12 +230,13 @@ cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON `
     -DSODIUM_ROOT=C:\dev\libsodium-msvc\libsodium
 cmake --build build
 ctest --test-dir build -R tst_p2p --output-on-failure
+cargo test --locked --workspace
 ```
 
 P2P対局なしでビルドするとき（Rust と libsodium が要らない）は、構成に `-DENABLE_P2P_PLAY=OFF` を付ける（配布スクリプトは `-NoP2p`）。以前に P2P対局なしで構成した build ディレクトリは、その設定が残って無効のままになる。有効にするには `-DENABLE_P2P_PLAY=ON` を付けて構成し直す。
 
-通信プロセスは、アプリが AppContainer・ジョブ・子プロセスの禁止を付けて起動する（`src/network/p2p/peerconfinement_win.cpp`、
-`protocol/ipc.md` 6.2節）。次の点が Linux と違う。
+通信プロセスは `ShogiBoardQ.exe` の隣に作られ、アプリが AppContainer・ジョブ・子プロセスの禁止を付けて起動する
+（`src/network/p2p/peer/peerconfinement_win.cpp`、`protocol/ipc.md` 6.2節）。次の点が Linux・macOS と違う。
 
 - 初めて「接続」したときに、AppContainer のプロファイル `io.github.hnakada123.ShogiBoardQ.peer` を利用者ごとに1回登録する
   （利用者のレジストリと `%LOCALAPPDATA%\Packages` の下の空のフォルダ）
@@ -270,16 +271,17 @@ copy build\libsodium.dll deploy\
 copy build\*.qm deploy\
 copy build\Shidare\shidare.exe deploy\Shidare\
 copy build\Shidare\book\shidare_book.db deploy\Shidare\book\
-foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
+foreach ($ply in 3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69) { copy "data\tsumeshogi\tsume_${ply}ply_*.txt" deploy\data\tsumeshogi\ }
 copy LICENSE deploy\
 ```
 
-詰将棋問題集は 3〜61手詰（3・5・7・…・59・61手詰）を1ファイルずつ、合計30ファイル収録する
+詰将棋問題集は 3〜69手詰（3・5・7・…・67・69手詰）を1ファイルずつ、合計34ファイル収録する
 （`data/tsumeshogi/` に同じ手数の旧版が残っていないこと。スクリプトは複数あると停止する）。
 README（ルート・`Shidare/`・`data/tsumeshogi/`）は収録しない。
-Shidare の定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。
-Shidare は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを
-作業ディレクトリにして起動するので、ZIP を展開したまま定跡が使われる。
+Shidare の定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く
+（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば、スクリプトは `Shidare/eval/` にも置く）。
+Shidare は実行ファイルの横の `book/` から定跡を読むので、ZIP を展開したまま定跡が使われる。
+ShogiBoardQ は `ShogiBoardQ.exe` の隣の `Shidare\shidare.exe` を内蔵エンジンとして、登録なしで使う。
 ソースツリーやビルドフォルダを丸ごとコピーせず、`Shidare/source/` と `licenses/` が
 ZIP に含まれていないことを公開前に確認してください。通常ビルドが生成する
 `build/licenses/` も Windows ZIP にはコピーしません。
@@ -295,7 +297,7 @@ copy C:\Qt\6.12.0\msvc2022_64\plugins\platforms\qoffscreen.dll deploy\platforms\
 
 `windeployqt` が自動で行う処理：
 
-1. 依存する Qt DLL（Qt6Core, Qt6Gui, Qt6Widgets, Qt6Charts, Qt6Network, Qt6Multimedia 等）をコピー
+1. 依存する Qt DLL（Qt6Core, Qt6Gui, Qt6Widgets, Qt6Network, Qt6Multimedia 等）をコピー
 2. Qt プラグイン（platforms/qwindows.dll, imageformats/ 等）をコピー
 
 | オプション | 説明 |
@@ -338,7 +340,6 @@ tree /F deploy
 dir deploy\Qt6Core.dll
 dir deploy\Qt6Gui.dll
 dir deploy\Qt6Widgets.dll
-dir deploy\Qt6Charts.dll
 dir deploy\Qt6Network.dll
 
 # MSVC ランタイム DLL の確認
@@ -357,7 +358,7 @@ dir deploy\sqldrivers\qsqlite.dll
 dir deploy\shogiboardq-peer.exe
 dir deploy\libsodium.dll
 
-# Shidare・定跡と問題集（30ファイル）
+# Shidare・定跡と問題集（34ファイル）
 dir deploy\Shidare
 dir deploy\Shidare\book\shidare_book.db
 dir deploy\data\tsumeshogi
@@ -379,11 +380,8 @@ deploy/
 ├── Qt6Core.dll                    ← Qt Core
 ├── Qt6Gui.dll                     ← Qt GUI
 ├── Qt6Widgets.dll                 ← Qt Widgets
-├── Qt6Charts.dll                  ← Qt Charts
 ├── Qt6Network.dll                 ← Qt Network
 ├── Qt6Multimedia.dll              ← Qt Multimedia（駒音）
-├── Qt6OpenGL.dll                  ← Qt OpenGL (Charts 依存)
-├── Qt6OpenGLWidgets.dll           ← Qt OpenGL Widgets
 ├── Qt6Svg.dll                     ← Qt SVG (アイコン用)
 ├── Qt6Sql.dll                     ← Qt SQL（解答履歴）
 ├── avcodec-61.dll 等              ← FFmpeg（駒音の再生）
@@ -392,15 +390,15 @@ deploy/
 ├── msvcp140.dll
 ├── ...                            ← その他の MSVC ランタイム DLL（concrt140.dll 等）
 ├── Shidare/
-│   ├── shidare.exe               ← 通常対局用 USI エンジン
+│   ├── shidare.exe                ← 内蔵の USI エンジン
 │   ├── vcruntime140.dll           ← Shidare 用 MSVC ランタイム（この3個のみ）
 │   ├── vcruntime140_1.dll
 │   ├── msvcp140.dll
-│   └── book/shidare_book.db      ← Shidare の定跡
+│   └── book/shidare_book.db       ← Shidare の定跡
 ├── data/tsumeshogi/
-│   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜61手詰、各1,000題）
+│   ├── tsume_3ply_1000_*.txt      ← 詰将棋問題集（3〜69手詰、各1,000題）
 │   ├── ...
-│   └── tsume_61ply_1000_*.txt
+│   └── tsume_69ply_1000_*.txt
 ├── platforms/
 │   ├── qwindows.dll               ← Windows プラットフォームプラグイン
 │   └── qoffscreen.dll             ← shogiboardq-cli の盤面描画用
@@ -453,7 +451,7 @@ Compress-Archive -Path deploy\* -DestinationPath ShogiBoardQ-windows.zip
 
 ### 4.6 インストーラの作成
 
-配布用ディレクトリの中身を、[Inno Setup 6](https://jrsoftware.org/isinfo.php) で `ShogiBoardQ-windows-setup.exe` に包む。定義は `packaging/windows/shogiboardq.iss`。ZIP と同じファイルを包むだけで、ビルドはしない。
+配布用ディレクトリの中身を、[Inno Setup 6](https://jrsoftware.org/isinfo.php) で `ShogiBoardQ-windows-setup.exe` に包む。定義は `packaging/windows/shogiboardq.iss`。ZIP と同じファイルを包むだけで、ビルドはしない。`scripts/build-windows.ps1` はインストーラを作らないので、ZIP を作った後に別に実行する。
 
 ```powershell
 # 初回のみ
@@ -645,23 +643,12 @@ windeployqt --version
    dir deploy\Qt6Core.dll
    dir deploy\Qt6Gui.dll
    dir deploy\Qt6Widgets.dll
-   dir deploy\Qt6Charts.dll
    dir deploy\Qt6Network.dll
    dir deploy\platforms\qwindows.dll
    ```
 
 3. MSVC ランタイムが不足している場合：
    - [4.2.1](#421-msvc-ランタイム-dll-のコピー) の手順で MSVC ランタイム DLL を deploy にコピーし直す（同梱していれば、Visual C++ 再頒布可能パッケージのインストールは不要）
-
-### Qt Charts の DLL がデプロイされない
-
-windeployqt が Qt Charts を検出できない場合、手動でコピー：
-
-```powershell
-copy "C:\Qt\6.12.0\msvc2022_64\bin\Qt6Charts.dll" deploy\
-copy "C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGL.dll" deploy\
-copy "C:\Qt\6.12.0\msvc2022_64\bin\Qt6OpenGLWidgets.dll" deploy\
-```
 
 ### 翻訳が読み込まれない
 
@@ -676,6 +663,8 @@ dir deploy\*.qm
 ```powershell
 copy build\ShogiBoardQ_ja_JP.qm deploy\
 copy build\ShogiBoardQ_en.qm deploy\
+copy build\ShogiBoardQ_zh_CN.qm deploy\
+copy build\ShogiBoardQ_zh_TW.qm deploy\
 ```
 
 ### 実行ポリシーエラー（PowerShell スクリプト）

@@ -18,7 +18,7 @@
 #   - Qt 6.x (Widgets, Network, Multimedia, LinguistTools)
 #   - CMake 3.16+
 #   - Ninja（推奨）
-#   - Rust 1.85+（cargo）と libsodium 1.0.18+（P2P対局。QtKeychain は任意）
+#   - Rust 1.85+（cargo）と libsodium 1.0.21+（P2P対局。QtKeychain は任意）
 
 set -euo pipefail
 

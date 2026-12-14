@@ -282,7 +282,7 @@ Auto-processed by CMake's AUTOUIC.
 
 ## Key Technologies
 
-- **Qt 6** (Qt6専用、Qt5非対応): Widgets, Charts, Network, LinguistTools
+- **Qt 6** (Qt6専用、Qt5非対応): Widgets, Network, LinguistTools
 - **C++17** required
 - **CMake 3.16+** build system
 - **USI Protocol** for engine communication

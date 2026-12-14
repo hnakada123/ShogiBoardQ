@@ -6,8 +6,8 @@ ShogiBoardQ を macOS でビルドし、DMG ファイルとしてリリースす
 アプリ内のライセンス文書を準備してください。配布スクリプトには Python 3 も必要です。
 Release の添付は配布 ZIP（`ShogiBoardQ-macos.zip`）のみとし、Qt ソースや関連文書を別添付しません。
 
-DMG には ShogiBoardQ の実行に必要なファイルだけを入れる（最小構成）。
-Linux 版と同様に、通常対局用の Shidare（USI エンジン）と詰将棋問題集は DMG の外に置き、DMG と一緒に配布 ZIP に入れる（[5.2](#52-配布-zip)）。
+DMG には ShogiBoardQ の実行に必要なファイルだけを入れる（最小構成。内蔵の USI エンジン Shidare とその定跡は .app バンドルの中に入る）。
+Linux 版と同様に、詰将棋問題集と外部利用向けの Shidare は DMG の外に置き、DMG と一緒に配布 ZIP に入れる（[5.2](#52-配布-zip)）。
 UI 言語は日本語・英語・中国語（簡体字・繁体字）の 4 言語で、翻訳ファイル 4 個を同梱する。
 
 ---
@@ -32,9 +32,9 @@ UI 言語は日本語・英語・中国語（簡体字・繁体字）の 4 言�
 | macOS | 使う Qt が対応する版。配布スクリプトで作るアプリは、既定では macOS 26 以降で動く（`--deployment-target` で変えられる） |
 | Xcode | 使う Qt が対応する版（Command Line Tools 含む） |
 | CMake | 3.16 以上 |
-| Qt | 6.7 以上（Widgets, Charts, Network, Concurrent, Multimedia, Sql, LinguistTools） |
+| Qt | 6.7 以上（Widgets, Network, Concurrent, Multimedia, Sql, LinguistTools） |
 | C++ | C++17 対応コンパイラ |
-| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上（[3.4](#34-p2p対局rust-と-libsodium)）。P2P対局なしでビルドするなら要らない |
+| Rust・libsodium | P2P対局のビルドに使う。Rust 1.85 以上（cargo）と libsodium 1.0.18 以上（配布スクリプトは 1.0.21 以上を求める。[3.4](#34-p2p対局rust-と-libsodium)）。P2P対局なしでビルドするなら要らない |
 
 ---
 
@@ -61,7 +61,6 @@ brew install cmake ninja create-dmg rust libsodium pkg-config
 [Qt 公式サイト](https://www.qt.io/download-qt-installer)からインストーラをダウンロードし、以下のコンポーネントを選択：
 
 - Qt 6.x > macOS
-- Qt 6.x > Qt Charts
 - Qt 6.x > Qt Multimedia
 - Developer and Designer Tools > CMake
 
@@ -93,7 +92,7 @@ clang++ --version     # Apple Clang
 
 ## 3. ビルド
 
-通常対局用の Shidare はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
+内蔵の USI エンジン Shidare（詰将棋の探索にも使う）はサブモジュールなので、`--recurse-submodules` を付けて取得する（付けないと CMake が止まる）：
 
 ```bash
 git clone --recurse-submodules https://github.com/hnakada123/ShogiBoardQ.git
@@ -134,28 +133,28 @@ export APPLE_ID="your@email.com" APPLE_TEAM_ID="TEAMID" APPLE_APP_PASSWORD="app-
 | `--universal` | Universal Binary (arm64 + x86_64) をビルド（P2P対局は入らない。[3.4](#34-p2p対局rust-と-libsodium)） |
 | `--deployment-target VER` | 最小対応 macOS バージョン（既定: 環境変数 `MACOSX_DEPLOYMENT_TARGET`、未設定なら `26.0`） |
 | `--sign-identity ID` | コード署名 ID（既定: `-` = アドホック署名）。Developer ID を指定すると Hardened Runtime とタイムスタンプを付けて署名し、DMG にも署名する |
-| `--notarize` | DMG を Apple の公証に提出し、公証結果をステープルしてから配布 ZIP を作る。`--sign-identity` で Developer ID を指定し、環境変数 `APPLE_ID`・`APPLE_TEAM_ID`・`APPLE_APP_PASSWORD`（App 用パスワード）を設定しておく |
+| `--notarize` | DMG を Apple の公証に提出し、公証結果をステープルしてから配布 ZIP を作る。`--sign-identity` で Developer ID を指定し、環境変数 `NOTARY_KEYCHAIN_PROFILE`（`xcrun notarytool store-credentials` で保存したキーチェーンプロファイル。パスワードをコマンドの引数に出さないので推奨）か、`APPLE_ID`・`APPLE_TEAM_ID`・`APPLE_APP_PASSWORD`（App 用パスワード）を設定しておく |
 | `--skip-dmg` | DMG と配布 ZIP の作成をスキップ（.app バンドルのみ生成） |
-| `--skip-qt-licenses` | [Qt 文書](qt-licensing.md) の追加をスキップし、ビルド時に同梱される簡易文書（`Contents/MacOS/licenses`）のみにする。配布用には付けない |
+| `--skip-qt-licenses` | [Qt 文書](qt-licensing.md) の追加をスキップし、ビルド時に同梱される簡易文書のみにする（簡易文書は `Contents/Resources/licenses` に移す）。配布用には付けない |
 | `--clean` | build ディレクトリを削除してからビルド |
 | `--help` | ヘルプを表示 |
 
 スクリプトは以下の処理を自動実行する：
 
-1. 前提ツールの存在確認（cmake, ninja, macdeployqt, codesign, vtool, python3, create-dmg と、P2P対局に使う cargo, pkg-config, libsodium）
+1. 前提ツールの存在確認（cmake, ninja, macdeployqt, codesign, vtool, python3, create-dmg と、P2P対局に使う cargo, pkg-config, libsodium 1.0.21 以上）
 2. CMake Configure（`CMAKE_OSX_DEPLOYMENT_TARGET` を指定）+ P2P対局に使う QtKeychain のビルドと構成のやり直し（[3.4](#34-p2p対局rust-と-libsodium)）+ Ninja ビルド
-3. ビルド成果物の確認（.app、実行ファイルと P2P対局の通信プロセスの最小 macOS バージョン、.qm 翻訳ファイル、Rust のライブラリのライセンス一覧が `Cargo.lock` と合っていること）
+3. ビルド成果物の確認（.app、実行ファイル・内蔵の Shidare・P2P対局の通信プロセスの最小 macOS バージョンと Shidare の定跡、.qm 翻訳ファイル、Rust のライブラリのライセンス一覧が `Cargo.lock` と合っていること）
 4. macdeployqt によるフレームワークバンドル
 5. 未使用の Qt 部品の削除と、Qt バイナリの arm64 化（[4.4](#44-未使用の-qt-部品の削除最小構成)。`--universal` 時は arm64 化しない）+ 検証
 6. Qt ライセンス文書の同梱（`--skip-qt-licenses` でスキップ）
-7. P2P対局の通信プロセスとバンドル全体のコード署名 + `codesign --verify --deep --strict` による検証
+7. コード署名（`--deep` を使わず内側から順に、ライブラリ・フレームワーク、`strip -x` した内蔵の Shidare と P2P対局の通信プロセス、最後にアプリ本体）+ `codesign --verify --deep --strict` による検証
 8. create-dmg による DMG 作成（Developer ID のときは DMG にも署名）
 9. `--notarize` のとき、DMG の公証とステープル + 検証
 10. DMG・Shidare・詰将棋問題集を入れた配布 ZIP（`ShogiBoardQ-macos.zip`）の作成（[5.2](#52-配布-zip)）
 
 > **最小 macOS バージョンについて:** デプロイメントターゲットを指定しないと、ビルドホストの macOS バージョンが最小対応バージョンになる（例: macOS 27 でビルドすると macOS 26 で起動できない）。スクリプトは既定で `26.0` を指定し、ビルド後に実行ファイルの `minos` が一致しなければ停止する。
 >
-> **コード署名について:** macdeployqt はバイナリを書き換えるため、実行後のバンドルはリンカ署名のみの状態になり、厳格な署名検証に通らない。スクリプトは macdeployqt の後にバンドル全体を署名し直してから DMG を作成する。
+> **コード署名について:** macdeployqt はバイナリを書き換えるため、実行後のバンドルはリンカ署名のみの状態になり、厳格な署名検証に通らない。スクリプトは macdeployqt の後にバンドルの中身を内側から順に署名し直してから DMG を作成する。
 >
 > **macdeployqt の ERROR 表示について:** `.qm: is not an object file`（翻訳ファイルに otool を実行したもの）、ODBC / PostgreSQL / Mimer の SQL ドライバーの依存先が見つからないという表示、macdeployqt 自身の署名エラーが出るが、いずれも無害。これらのドライバーは次の手順で削除し、署名はスクリプトがやり直して厳格に検証する。
 
@@ -210,9 +209,11 @@ ShogiBoardQ.app/
 │   │   ├── ShogiBoardQ_en.qm        ← 英語翻訳
 │   │   ├── ShogiBoardQ_zh_CN.qm     ← 中国語（簡体字）翻訳
 │   │   ├── ShogiBoardQ_zh_TW.qm     ← 中国語（繁体字）翻訳
+│   │   ├── shidare                  ← 内蔵の USI エンジン
 │   │   └── licenses/                ← ライセンス文書（簡易版）
 │   └── Resources/
-│       └── shogiboardq.icns          ← アプリアイコン
+│       ├── shogiboardq.icns          ← アプリアイコン
+│       └── Shidare/book/shidare_book.db   ← Shidare の定跡
 ```
 
 ### 3.3 動作確認
@@ -227,7 +228,7 @@ open build/ShogiBoardQ.app
 P2P対局（`ENABLE_P2P_PLAY`）は既定で有効で、配布物にも入れる（`scripts/build-macos.sh` もそのままビルドする）。ビルドには次の2つが要る。
 
 - **Rust**（1.85 以上）。通信プロセス `shogiboardq-peer` を cargo でビルドする
-- **libsodium**（1.0.18 以上）。pkg-config で見つける
+- **libsodium**（1.0.18 以上。配布スクリプトは 1.0.21 以上でないと停止する）。pkg-config で見つける
 
 ```bash
 brew install rust libsodium pkg-config
@@ -274,7 +275,7 @@ macdeployqt build/ShogiBoardQ.app -verbose=2
 
 `macdeployqt` が自動で行う処理：
 
-1. 依存する Qt フレームワーク（QtWidgets, QtCharts, QtNetwork, QtMultimedia, QtGui, QtCore 等）を `Contents/Frameworks/` にコピー
+1. 依存する Qt フレームワーク（QtWidgets, QtNetwork, QtMultimedia, QtGui, QtCore 等）を `Contents/Frameworks/` にコピー
 2. Qt プラグイン（platforms/cocoa, imageformats/svg 等）を `Contents/PlugIns/` にコピー
 3. ライブラリの `@rpath` を書き換え（`install_name_tool`）
 4. `qt.conf` を `Contents/Resources/` に生成
@@ -335,7 +336,7 @@ find $C -type f \( -perm +111 -o -name '*.dylib' \) | while read -r f; do
 done
 ```
 
-残るのは Qt フレームワーク 12 個（Charts, Concurrent, Core, DBus, Gui, Multimedia, Network, OpenGL, OpenGLWidgets, Sql, Svg, Widgets）と、プラグイン 10 個（cocoa, macstyle, svgicon, darwin multimedia, sqlite, securetransport, ico / jpeg / tiff / webp）。
+残るのは Qt フレームワーク（Concurrent, Core, DBus, Gui, Multimedia, Network, Sql, Svg, Widgets）と、プラグイン 10 個（cocoa, macstyle, svgicon, darwin multimedia, sqlite, securetransport, ico / jpeg / tiff / webp）。
 削除後はバンドル全体を署名し直す（[6.4](#64-手動でのコード署名)。アドホック署名なら `codesign --force --deep --sign - build/ShogiBoardQ.app`）。
 
 起動後、読み込まれたライブラリがすべてバンドル内のものか確認する：
@@ -443,17 +444,17 @@ ShogiBoardQ-macos/
 ├── README.md                      ← resources/platform/README-macos.md
 ├── LICENSE
 ├── Shidare/
-│   ├── shidare                   ← 通常対局用の USI エンジン（arm64、最小 macOS はアプリと同じ）
-│   ├── book/shidare_book.db      ← Shidare の定跡
+│   ├── shidare                    ← 外部利用向けの USI エンジン（arm64、最小 macOS はアプリと同じ）
+│   ├── book/shidare_book.db       ← Shidare の定跡
 │   └── README.md
 └── data/tsumeshogi/
-    ├── tsume_{3,5,7,…,59,61}ply_1000_YYYYMMDD.txt   ← 30ファイル（各1,000題）
+    ├── tsume_{3,5,7,…,67,69}ply_1000_YYYYMMDD.txt   ← 34ファイル（各1,000題）
     └── README.md
 ```
 
 - 問題集は各手数1ファイルに限る。旧版などが残っているとスクリプトは停止する。
-- `shidare` は `build/Shidare/shidare` を `strip -x` し、アプリと同じ ID（既定はアドホック）で署名し直す。
-- 定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く。Shidare は作業ディレクトリの `book/` から定跡を読み、ShogiBoardQ はエンジンのあるディレクトリを作業ディレクトリにして起動するので、展開したまま定跡が使われる。
+- `shidare` は `build/Shidare/shidare` を `strip -x` し、アプリと同じ ID（既定はアドホック）で署名し直す。アプリが使う内蔵の Shidare は、これとは別に .app の中にある（[3.2](#32-ビルド成果物の確認)）。
+- 定跡 `shidare_book.db` は、ビルドで `build/Shidare/book/` にコピーされたものを `Shidare/book/` に置く（NNUE のモデル `build/Shidare/eval/shidare.nnue` があれば `Shidare/eval/` にも置く）。Shidare は実行ファイルの横の `book/` から定跡を読むので、展開したまま定跡が使われる。
 - ダウンロードした `shidare` には隔離属性が付くため、README で `xattr -d com.apple.quarantine Shidare/shidare` を案内している。
 
 ```bash
@@ -672,25 +673,6 @@ export PATH="$HOME/Qt/6.x.x/macos/bin:$PATH"
 
 # Homebrew の場合
 export PATH="$(brew --prefix qt@6)/bin:$PATH"
-```
-
-### Qt Charts が macdeployqt でバンドルされない
-
-Qt Charts は `macdeployqt` が自動検出できない場合がある。手動でコピーが必要：
-
-```bash
-# バンドル漏れの確認
-otool -L build/ShogiBoardQ.app/Contents/MacOS/ShogiBoardQ | grep Charts
-
-# 手動コピー（必要な場合）
-cp -R "$HOME/Qt/6.x.x/macos/lib/QtCharts.framework" \
-  build/ShogiBoardQ.app/Contents/Frameworks/
-
-# install_name_tool で参照パスを修正
-install_name_tool -change \
-  @rpath/QtCharts.framework/Versions/A/QtCharts \
-  @executable_path/../Frameworks/QtCharts.framework/Versions/A/QtCharts \
-  build/ShogiBoardQ.app/Contents/MacOS/ShogiBoardQ
 ```
 
 ### 初回起動時に開けない（公証なしの場合）

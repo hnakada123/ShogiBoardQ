@@ -29,7 +29,7 @@
 #   - Qt 6.x (Widgets, Network, Multimedia, LinguistTools)
 #   - CMake 3.16+
 #   - Ninja（推奨）
-#   - Rust 1.85+（rustup の x86_64-pc-windows-msvc）と libsodium 1.0.18+ のビルド済みの配布物（P2P対局）
+#   - Rust 1.85+（rustup の x86_64-pc-windows-msvc）と libsodium 1.0.21+ のビルド済みの配布物（P2P対局）
 #
 # 実行前に以下のいずれかで環境を準備:
 #   - "Developer PowerShell for VS 2022" を使用
