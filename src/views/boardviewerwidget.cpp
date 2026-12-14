@@ -231,7 +231,9 @@ void BoardViewerWidget::fitToBoard()
     target = target.boundedTo(availableWindowSize()).expandedTo(top->minimumSize());
     if (target != top->size()) top->resize(target);
     if (topLayout) topLayout->activate();
-    const QSize deficit = (boardSize - m_scroll->viewport()->size()).expandedTo(QSize(0, 0));
+    // 足りない分は、スクロールバーが無いときの表示域で測る。広げた直後は、盤が入らなかったときのスクロールバーが
+    // まだ出ていることがあり、viewport() で測るとその太さの分だけ窓を大きくしすぎる（盤が入ればスクロールバーは消える）
+    const QSize deficit = (boardSize - m_scroll->maximumViewportSize()).expandedTo(QSize(0, 0));
     if (!deficit.isNull()) {
         const QSize adjusted = (top->size() + deficit).boundedTo(availableWindowSize()).expandedTo(top->minimumSize());
         if (adjusted != top->size()) {

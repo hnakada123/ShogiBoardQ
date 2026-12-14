@@ -55,6 +55,12 @@ private:
         return button && area.viewport()->rect().contains(QRect(button->mapTo(area.viewport(), QPoint(0, 0)), button->size()));
     }
 
+    /// ウィンドウが盤にちょうど合っているか（スクロールバーが無いときの表示域が盤と同じ大きさ。余白を残さない）
+    static bool fitsBoardExactly(const QScrollArea& scroll)
+    {
+        return scroll.widget() && scroll.maximumViewportSize() == scroll.widget()->size();
+    }
+
 private slots:
     void init()
     {
@@ -317,7 +323,8 @@ private slots:
         QVERIFY(!scroll->horizontalScrollBar()->isVisible());
     }
 
-    /// A+/A- で帯やボタンの高さが変わっても、ウィンドウを盤に合わせ直す（スクロールバーを出さず、小さくすれば縮む）
+    /// A+/A- で帯やボタンの高さが変わっても、ウィンドウを盤に合わせ直す（スクロールバーを出さず、小さくすれば縮む）。
+    /// 盤が入らずにスクロールバーが出た直後に広げても、スクロールバーの太さの分の余白を残さない
     void windowRefitsBoardAfterFontSizeChange()
     {
         // 大きな文字でもウィンドウが offscreen の画面（800×800）に収まる長さの読み筋
@@ -331,6 +338,7 @@ private slots:
         auto* decrease = dialog.findChild<QAbstractButton*>(QStringLiteral("fontDecrease"));
         const auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("boardScrollArea"));
         QVERIFY(increase && decrease && scroll);
+        QVERIFY(fitsBoardExactly(*scroll));
 
         for (int i = 0; i < 3; ++i) {
             QTest::mouseClick(increase, Qt::LeftButton);
@@ -341,6 +349,7 @@ private slots:
         QVERIFY(enlargedHeight > originalHeight);
         QVERIFY(!scroll->verticalScrollBar()->isVisible());
         QVERIFY(!scroll->horizontalScrollBar()->isVisible());
+        QVERIFY(fitsBoardExactly(*scroll));
 
         for (int i = 0; i < 3; ++i) {
             QTest::mouseClick(decrease, Qt::LeftButton);
@@ -349,6 +358,7 @@ private slots:
         QTest::qWait(50);
         QVERIFY(dialog.height() < enlargedHeight);
         QVERIFY(!scroll->verticalScrollBar()->isVisible());
+        QVERIFY(fitsBoardExactly(*scroll));
     }
 
     /// 注記・投了は語にしても局面を増やさない
