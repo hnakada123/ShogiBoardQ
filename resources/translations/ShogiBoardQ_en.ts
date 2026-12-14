@@ -7427,7 +7427,7 @@ Current counts: Black %1, White %2</translation>
 「編集」→「局面編集開始」で配置を修正してください。</source>
         <translation>Cannot start the game.
 %1
-Use Edit → Start Position Editing to correct the position.</translation>
+Use Edit → Start Position Edit to correct the position.</translation>
     </message>
 </context>
 <context>
