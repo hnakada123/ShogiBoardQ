@@ -63,6 +63,7 @@
         <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
             <li><a href="#highlights">特長</a></li>
             <li><a href="#features">機能</a></li>
+            <li><a href="#columns">コラム</a></li>
             <li><a href="#download">ダウンロード</a></li>
             <li><a href="guide/index.html">利用ガイド</a></li>
             <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
@@ -203,7 +204,6 @@
                     <a href="guide/tsume-play.html">詰将棋対局 &rarr;</a>
                     <a href="guide/tsumeshogi-generator.html">詰将棋局面生成 &rarr;</a>
                     <a href="guide/tsumi-search.html">詰み探索 &rarr;</a>
-                    <a href="guide/tsume-61ply-q135-83narikyo.html">61手詰 第135問「▲８三成香」の解説 &rarr;</a>
                 </p>
             </div>
             <figure class="shot">
@@ -321,10 +321,6 @@
                     <span class="mini-card__icon"><img src="images/icons/tsume-generator.svg" alt=""></span>
                     <div class="mini-card__text"><h4>詰将棋局面生成</h4><p>短手数のランダム配置から逆算・編集や手順接合による長手数（最大301手）まで、内蔵の詰み探索かUSIエンジンを使ってGUIやCLIで自動生成し、余詰・駒余り・不要駒を検査して保存します。</p></div>
                 </a></li>
-                <li><a href="guide/tsume-61ply-q135-83narikyo.html" class="mini-card">
-                    <span class="mini-card__icon"><img src="images/icons/piece.svg" alt=""></span>
-                    <div class="mini-card__text"><h4>61手詰 第135問「▲８三成香」の解説</h4><p>「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が載る理由を、局面図・手順再生動画・判定ロジックで詳しく解説します。</p></div>
-                </a></li>
             </ul>
         </div>
 
@@ -386,8 +382,22 @@
     </div>
 </section>
 
+<!-- Columns -->
+<section id="columns" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">コラム</h2>
+        <p class="section-desc">詰将棋の読み解きや解析の実例など、ShogiBoardQにまつわる解説記事をまとめています。</p>
+        <ul class="mini-grid">
+            <li><a href="guide/tsume-61ply-q135-83narikyo.html" class="mini-card">
+                <span class="mini-card__icon"><img src="images/icons/piece.svg" alt=""></span>
+                <div class="mini-card__text"><h4>詰将棋61手詰 第135問「▲８三成香」の働き解説</h4><p>「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が載る理由と、▲８三成香が配置として必須であることを、局面図と手順再生動画で詳しく解説します。</p></div>
+            </a></li>
+        </ul>
+    </div>
+</section>
+
 <!-- Download -->
-<section id="download" class="section">
+<section id="download" class="section section--alt">
     <div class="section-inner">
         <h2 class="section-title">ダウンロード</h2>
         <p class="section-desc">最新版はGitHubのリリースページから入手できます。無料でご利用いただけます。</p>
@@ -467,7 +477,7 @@
 </section>
 
 <!-- License -->
-<section id="license" class="section section--alt">
+<section id="license" class="section">
     <div class="section-inner">
         <h2 class="section-title">ライセンス</h2>
         <div class="license-content">
@@ -496,6 +506,7 @@
             <ul>
                 <li><a href="#highlights">特長</a></li>
                 <li><a href="#features">機能</a></li>
+                <li><a href="#columns">コラム</a></li>
                 <li><a href="#download">ダウンロード</a></li>
                 <li><a href="guide/index.html">利用ガイド</a></li>
             </ul>
