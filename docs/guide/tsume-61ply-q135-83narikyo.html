@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>詰将棋61手詰 第135問「▲８三成香」の働き解説 - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQ 詰将棋61手詰 第135問で、攻め方に配置された ▲８三成香 の「この駒の働き」に32手目 △１二玉・△１三玉 が記載される理由を、局面図・手順動画・判定ロジックで解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/tsume-61ply-q135-83narikyo.html">
+    <meta property="og:title" content="詰将棋61手詰 第135問「▲８三成香」の働き解説 - ShogiBoardQ">
+    <meta property="og:description" content="なぜ32手目 △１二玉・△１三玉 が ▲８三成香 の働きとして記載されるのか。局面図・手順動画・判定ロジックで解説します。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="詰将棋61手詰 第135問「▲８三成香」の働き解説 - ShogiBoardQ">
+    <meta name="twitter:description" content="なぜ32手目 △１二玉・△１三玉 が ▲８三成香 の働きとして記載されるのか。局面図・手順動画・判定ロジックで解説。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+    <link rel="icon" type="image/png" href="../images/shogiboardq-icon.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        /* Page-specific additions strictly derived from ../css/style.css tokens */
+        .tsume-play-guide .guide-step[id],
+        .tsume-play-guide .video-item[id] {
+            scroll-margin-top: 4.5rem;
+        }
+
+        .tsume-case-content {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        .case-callout {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-left: 4px solid var(--color-accent);
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            margin: 1.25rem 0 1.75rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .case-callout--board {
+            border-left-color: var(--color-board);
+        }
+
+        .case-callout--arrow {
+            border-left-color: var(--color-arrow);
+        }
+
+        .case-callout-title {
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-heading);
+            margin-bottom: 0.45rem;
+        }
+
+        .case-callout p {
+            font-size: 0.94rem;
+            line-height: 1.8;
+            color: var(--color-text);
+        }
+
+        .case-callout p + p {
+            margin-top: 0.6rem;
+        }
+
+        .move-strip {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+            font-size: 0.94rem;
+            line-height: 1.9;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .move-strip-note {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            line-height: 1.7;
+        }
+
+        .move-hl {
+            display: inline-block;
+            padding: 0 0.4rem;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .move-hl--accent {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .move-hl--arrow {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 1rem 0 1.5rem;
+        }
+
+        .info-table tr.row-focus {
+            background: #f9f3e4;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 0.1rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-pill--mate {
+            background: var(--color-accent-light);
+            color: var(--color-accent-deeper);
+            border: 1px solid rgba(75, 101, 79, 0.35);
+        }
+
+        .status-pill--nomate {
+            background: #fae8e5;
+            color: #9e2d1d;
+            border: 1px solid rgba(200, 67, 47, 0.35);
+        }
+
+        a.status-pill {
+            text-decoration: none;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        a.status-pill:hover {
+            text-decoration: none;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(40, 45, 35, 0.16);
+        }
+
+        a.status-pill--mate:hover {
+            background: #d3e2cd;
+            border-color: var(--color-accent);
+            color: var(--color-accent-deeper);
+        }
+
+        a.status-pill--nomate:hover {
+            background: #f5d4cf;
+            border-color: var(--color-arrow);
+            color: #7d2013;
+        }
+
+        .screenshot-item img {
+            cursor: zoom-in;
+        }
+
+        /* Video Player styled to match .screenshot-item */
+        .video-item {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px var(--color-card-shadow);
+            margin: 1.75rem auto;
+            max-width: 960px;
+        }
+
+        .video-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.8rem 1.25rem;
+            background: var(--color-bg-alt);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .video-item-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--color-heading);
+        }
+
+        .video-tag {
+            display: inline-block;
+            padding: 0.15rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--font-main);
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #fff;
+            background: var(--color-accent);
+        }
+
+        .video-tag--arrow {
+            background: var(--color-arrow);
+        }
+
+        .speed-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        .speed-btn {
+            border: 1px solid var(--color-border);
+            background: var(--color-card-bg);
+            color: var(--color-text);
+            border-radius: 4px;
+            padding: 0.15rem 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .speed-btn:hover {
+            border-color: var(--color-accent);
+            color: var(--color-accent-dark);
+        }
+
+        .speed-btn.active {
+            background: var(--color-accent);
+            color: #fff;
+            border-color: var(--color-accent);
+        }
+
+        .video-stage {
+            background: #2b3329;
+            display: flex;
+            justify-content: center;
+        }
+
+        .video-stage video {
+            display: block;
+            width: 100%;
+            max-width: 780px;
+            height: auto;
+            background: #2b3329;
+        }
+
+        /* Code block & details aligned with .build-steps */
+        .code-panel {
+            background: var(--color-code-block);
+            color: var(--color-code-block-text);
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            margin: 1rem 0 1.25rem;
+        }
+
+        .code-panel .code-cm { color: #9db09a; }
+        .code-panel .code-kw { color: #f2c278; }
+        .code-panel .code-hl {
+            display: block;
+            background: rgba(224, 187, 121, 0.16);
+            margin: 0 -1.25rem;
+            padding: 0 1.25rem;
+            border-left: 3px solid var(--color-board);
+        }
+
+        .tsume-case-content code {
+            background: var(--color-code-bg);
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+            font-size: 0.88em;
+            font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+        }
+
+        .code-panel code {
+            background: transparent;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        .appendix-details {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 0.9rem 1.25rem;
+            margin-top: 1rem;
+            box-shadow: 0 2px 8px var(--color-card-shadow);
+        }
+
+        .appendix-details summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--color-accent-dark);
+            font-size: 0.95rem;
+        }
+
+        .back-link-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.75rem 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 34, 27, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 1.25rem;
+            cursor: zoom-out;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 96vw;
+            max-height: 92vh;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .lightbox-hint {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.82rem;
+            background: rgba(35, 43, 34, 0.85);
+            padding: 0.3rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        @media (max-width: 768px) {
+            .case-callout,
+            .move-strip {
+                padding: 1rem;
+            }
+
+            .video-item-header {
+                padding: 0.7rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="tsume-play.html">詰将棋対局</a></li>
+            <li><a href="#conclusion">結論</a></li>
+            <li><a href="#ply32-main">32手目主手順</a></li>
+            <li><a href="#core-52k">核心：△５二玉</a></li>
+            <li><a href="#why-not-merged">合流判定</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="tsume-play-guide">
+
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>詰将棋61手詰 第135問「▲８三成香」の働き解説</h1>
+        <p class="hero-subtitle">なぜ「この駒の働き」に無関係に見える32手目 △１二玉・△１三玉 が記載されるのか</p>
+        <div class="hero-badges">
+            <span class="badge">tsume_61ply_1000_20261206.txt 第135問</span>
+            <span class="badge">61手詰</span>
+            <span class="badge">対象駒：▲８三成香（杏）</span>
+            <span class="badge">局面図・手順動画付き</span>
+        </div>
+    </div>
+</section>
+
+<!-- Table of Contents -->
+<nav class="guide-toc" aria-label="目次">
+    <div class="guide-toc-inner">
+        <p class="guide-toc-title">目次</p>
+        <ol class="guide-toc-list">
+            <li><a href="#conclusion">結論：32手目の変化は実際に ▲８三成香 が無いと不詰</a></li>
+            <li><a href="#overview">疑問の出発点：開始局面と「この駒の働き」一覧</a></li>
+            <li><a href="#ply32-main">32手目の分岐点と全王手の検証（15手詰・23手詰）</a></li>
+            <li><a href="#core-52k">核心のサブ変化「40手目 △５二玉」（あり vs なし）</a></li>
+            <li><a href="#no83-proof">▲８三成香なしでの不詰証明：▲２三成銀・▲２四桂打（配置が必須の理由）</a></li>
+            <li><a href="#why-not-merged">正解手順44手目と重複除外されない理由</a></li>
+            <li><a href="#ply44-46">正解手順 44手目・46手目 での ▲８三成香 の働き</a></li>
+            <li><a href="#appendix">第135問の元データ（SFEN・手順）</a></li>
+        </ol>
+    </div>
+</nav>
+
+<!-- Section 0: Conclusion -->
+<section id="conclusion" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">結論</h2>
+        <p class="section-desc">誤判定やバグではなく、32手目の変化は実際に ▲８三成香 が無いと詰みません</p>
+
+        <div class="tsume-case-content">
+            <div class="case-callout">
+                <p class="case-callout-title">調査の結論（ひとことで）</p>
+                <p>
+                    <strong>32手目 △１二玉(22)・△１三玉(22) の変化は、実際に ▲８三成香 が無いと不詰になります</strong>（▲８三成香を玉方の持駒に移しても、盤から駒箱に取り除いても、どちらも完全に不詰です）。
+                </p>
+                <p>
+                    一見まったく無関係に思えるのは、将棋の手順上の性質と「この駒の働き」の除外仕様という<strong>2つの理由</strong>が重なっているためです。
+                </p>
+            </div>
+
+            <div class="features-grid features-grid--two">
+                <div class="feature-card">
+                    <h3>理由① 「15手詰の主手順」に ▲８三成香 が出ない</h3>
+                    <p>
+                        32手目 △１二玉（△１三玉）から7手進んだ <strong>39手目 ▲５四と</strong> で玉方が <strong>△５二玉</strong> と左へ逃げたとき、▲８三成香 が ７二・８二 を塞いで詰みます。ところが ▲８三成香 があると △５二玉 は5手で早く詰むため、玉方の最長応手（15手詰の主手順）は右へ戻る <strong>△３四玉</strong> になります。表の行を押して出る主手順には左辺逃走が一切現れず、無関係に見えます。
+                    </p>
+                </div>
+                <div class="feature-card">
+                    <h3>理由② 正解手順の44手目と盤面が厳密には一致しない</h3>
+                    <p>
+                        「この駒の働き」は、変化の詰み手順が正解手順の局面と完全一致（合流）する場合（<code>joinsSolution()</code>）は重複として除外します。32手目変化は正解手順の <strong>33〜36手目（▲２一金 △同玉 ▲３一歩成 △１二玉）</strong> を経由せず <strong>３一金・３二歩が残ったまま</strong> になるため、別局面とみなされ独立した変化として表に残ります。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1: Overview -->
+<section id="overview" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">疑問の出発点：開始局面と「この駒の働き」一覧</h2>
+        <p class="section-desc">玉から離れた ▲８三成香 は61手の正解手順では一度も動きません</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                第135問（<code>data/tsumeshogi/tsume_61ply_1000_20261206.txt</code> の148行目）の開始局面では、攻め方の <strong>▲８三成香（杏）</strong> が玉（１四）から遠く左に配置されており、正解手順61手の中で一度も動きません。それでも <a href="tsume-play.html#variation">「この駒の働きを調べる」</a> を実行すると、盤面右端のやり取りに見える <strong>32手目 △１二玉(22)・△１三玉(22)</strong> が先頭に挙がります。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig01_start.png" alt="第135問 開始局面（▲8三成香を赤枠で強調）" loading="lazy">
+                    <p class="screenshot-caption">図1：第135問（61手詰）の開始局面。▲８三成香は盤面左奥に孤立して見えます（画像クリックで拡大）。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig01_piece_role_window.png" alt="この駒の働きウィンドウの実行結果" loading="lazy">
+                    <p class="screenshot-caption">ShogiBoardQ の「この駒の働き」結果。32手目の △１二玉(22)・△１三玉(22) が一覧に表示されます。</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2.25rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">「この駒の働き」に挙げられた5通りの変化</h3>
+                </div>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">手数</th>
+                                <th scope="col">玉方の応手</th>
+                                <th scope="col">この駒あり</th>
+                                <th scope="col">除くと</th>
+                                <th scope="col">▲８三成香が効いている場面</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>32手目</strong></td>
+                                <td><strong>△１二玉(22)</strong></td>
+                                <td><span class="status-pill status-pill--mate">あと15手で詰み</span></td>
+                                <td><span class="status-pill status-pill--nomate">詰まない</span></td>
+                                <td>39手目 ▲５四と → <strong>△５二玉</strong> のサブ変化で ７二・８二 を封鎖（<a href="#core-52k">核心の変化へ</a>）</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>32手目</strong></td>
+                                <td><strong>△１三玉(22)</strong></td>
+                                <td><span class="status-pill status-pill--mate">あと15手で詰み</span></td>
+                                <td><span class="status-pill status-pill--nomate">詰まない</span></td>
+                                <td>33手目 ▲２三成銀 → 34手目 △同玉 で △１二玉 の変化と完全合流（<a href="#core-52k">核心の変化へ</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>44手目</td>
+                                <td>△５二玉(43)</td>
+                                <td><span class="status-pill status-pill--mate">あと5手で詰み</span></td>
+                                <td><span class="status-pill status-pill--nomate">詰まない</span></td>
+                                <td>▲５三と △６一玉 ▲７三桂打 で ７二・８二 を封鎖（<a href="#ply44-46">44・46手目の解説へ</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>46手目</td>
+                                <td>△５一玉(42)</td>
+                                <td><span class="status-pill status-pill--mate">あと5手で詰み</span></td>
+                                <td><span class="status-pill status-pill--nomate">詰まない</span></td>
+                                <td>▲６三と △５八飛打 ▲同香 △６一玉 <strong>▲７二と</strong> に紐をつける（<a href="#ply44-46">44・46手目の解説へ</a>）</td>
+                            </tr>
+                            <tr>
+                                <td>46手目</td>
+                                <td>△５二玉(42)</td>
+                                <td><span class="status-pill status-pill--mate">あと7手で詰み</span></td>
+                                <td><span class="status-pill status-pill--nomate">詰まない</span></td>
+                                <td>▲６四桂打 △６一玉 <strong>▲７二桂成</strong> に紐をつける（<a href="#ply44-46">44・46手目の解説へ</a>）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">動画1</span>
+                        正解手順 61手詰（開始局面〜61手目 詰み上がりまで全手順再生）
+                    </span>
+                    <div class="speed-controls" data-target="vid1">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid1" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig01_start.png">
+                        <source src="../videos/tsume-61ply-q135-83narikyo/video01_solution_61ply.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    玉は最初 1〜2筋にいますが、中盤（31〜43手目）で中央〜左寄りへ追い立てられます。▲８三成香（赤枠）は一度も動かず、終盤の左辺逃走を封じています。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 2: Ply 32 Main Line -->
+<section id="ply32-main" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">32手目の分岐点と「15手詰の主手順」</h2>
+        <p class="section-desc">行を押して盤に出る15手詰の主手順に ▲８三成香 が登場しない理由</p>
+
+        <div class="tsume-case-content">
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">31手目 ▲３三銀成(44) の直後：玉方の合法応手は3通り</h3>
+                </div>
+                <p class="guide-step-text">
+                    正解手順を31手目 <strong>▲３三銀成(44)</strong> まで進めた局面が図2です。２二にいる玉は ３一金・３二歩・３三成銀・４三成銀 の利きに囲まれており、玉方の合法な応手は <strong>△１一玉（正解）</strong>・<strong>△１二玉</strong>・<strong>△１三玉</strong> の3通りしかありません。
+                </p>
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png" alt="31手目 ▲3三銀成の直後の局面と3通りの合法応手" loading="lazy">
+                        <p class="screenshot-caption">図2：31手目 ▲３三銀成(44) の直後。玉の移動先は１一・１二・１三の3マスのみです。この時点で玉方はすでに香を1枚持っています。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">32手目 △１二玉・△１三玉 に対する全王手の検証</h3>
+                </div>
+                <p class="guide-step-text">
+                    32手目 △１二玉(22) に対する攻め方の合法な王手は厳密に<strong>3通り</strong>（▲２三成銀・▲２四桂打・▲２二成銀。なお ▲２一金 は金が斜め後ろの１二へ利かないため王手になりません）、△１三玉(22) に対する合法な王手は<strong>1通り</strong>（▲２三成銀）だけです。内蔵エンジン <a href="shidare.html">Shidare</a> ですべての合法な王手と玉方の全応手を検証した結果を下にまとめます。
+                </p>
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">32手目</th>
+                                <th scope="col">33手目（合法な王手）</th>
+                                <th scope="col">▲８三成香あり</th>
+                                <th scope="col">▲８三成香なし</th>
+                                <th scope="col">詰む理由（あり）と不詰の理由（なし）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td rowspan="3"><strong>△１二玉(22)</strong></td>
+                                <td><strong>▲２三成銀(33)</strong>（最短）</td>
+                                <td><a href="#vid2-box" class="status-pill status-pill--mate">あと15手で詰み &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">詰まない &rarr;</a></td>
+                                <td>あり：△同玉 は39手目 ▲５四と → △３四玉 以下15手詰（△５二玉 は▲８三成香で詰み／<a href="#vid2-box">動画2</a>・<a href="#core-52k">動画3</a>）。△１一玉 は11手詰（<a href="#ply32-others">動画6</a>）。<br>なし：△同玉 以下 40手目 <strong>△５二玉</strong> から全7通りの王手が不詰（<a href="#no83-proof">不詰証明・動画7</a>）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>▲２四桂打</strong>（長手数）</td>
+                                <td><a href="#ply32-n2d" class="status-pill status-pill--mate">あと23手で詰み &rarr;</a></td>
+                                <td><a href="#no83-proof-n2d" class="status-pill status-pill--nomate">詰まない &rarr;</a></td>
+                                <td>あり：△１三玉 に桂を捨てて45手目 ▲５四と → △５二玉 → <strong>▲６四桂打</strong>。△６一玉 は <strong>▲７二成香(83)</strong>、△６二玉 は <strong>▲７二桂成</strong> で詰み、最長 △４二玉 以下23手詰（<a href="#ply32-n2d">動画5</a>）。△１一玉 は11手詰。<br>なし：46手目 <strong>△５二玉</strong> から全7通りの王手が不詰（<a href="#no83-proof-n2d">不詰証明・動画8</a>）。</td>
+                            </tr>
+                            <tr>
+                                <td>▲２二成銀(33)</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">詰まない &rarr;</a></td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--nomate">詰まない &rarr;</a></td>
+                                <td>34手目 <strong>△同玉(12)</strong> とタダで取られて不詰（<a href="#ply32-others">動画6</a>）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>△１三玉(22)</strong></td>
+                                <td><strong>▲２三成銀(33)</strong>（唯一）</td>
+                                <td><a href="#ply32-others" class="status-pill status-pill--mate">あと15手で詰み &rarr;</a></td>
+                                <td><a href="#no83-proof" class="status-pill status-pill--nomate">詰まない &rarr;</a></td>
+                                <td>あり：△１四玉 は5手詰、△同玉 は △１二玉 の34手目と盤面完全一致で15手詰（<a href="#ply32-others">動画6</a>・<a href="#vid2-box">動画2</a>・<a href="#core-52k">動画3</a>）。<br>なし：△同玉 以下、同じく 40手目 <strong>△５二玉</strong> から全王手が不詰（<a href="#no83-proof">不詰証明・動画7</a>）。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="case-callout case-callout--board">
+                    <p class="case-callout-title">なぜ最短手順（▲２三成銀・15手詰）を見ても ▲８三成香 が出てこないのか</p>
+                    <p>
+                        ▲８三成香がある状態では、39手目 ▲５四と に対して <strong>△５二玉</strong> と逃げると <strong>あと5手（計13手）</strong> で早く詰んでしまいます。そのため玉方の最長応手は右へ戻る <strong>40手目 △３四玉</strong> になり、行を押して表示される15手詰の主手順（動画2）には左辺への逃走が一切現れません。
+                    </p>
+                </div>
+
+                <div class="video-item" id="vid2-box">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">動画2</span>
+                            32手目 △１二玉(22) → 33手目 ▲２三成銀 ── 15手詰の主手順（▲８三成香が表に出ない理由）
+                        </span>
+                        <div class="speed-controls" data-target="vid2">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid2" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png">
+                            <source src="../videos/tsume-61ply-q135-83narikyo/video02_var32_main15.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        「この駒の働き」の1行目をクリックしたときに表示される15手詰の手順です。39手目 ▲５四と の直後に玉が △３四玉 へ戻るため、主手順だけを見ると ▲８三成香 とは無関係に思えます。
+                    </p>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../images/tsume-61ply-q135-83narikyo/fig03_var32_ply39.png" alt="32手目 △1二玉変化の39手目 ▲5四とにおける2つの分岐" loading="lazy">
+                        <p class="screenshot-caption">図3：32手目 △１二玉(22) → ▲２三成銀 → △同玉 → ▲２四歩 → △３四玉 → ▲４五と → △４三玉 → 39手目 ▲５四と(45)。ここが本当の分岐点です。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-n2d">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <h3 class="guide-step-title">もう一つの詰み王手「33手目 ▲２四桂打」で ▲８三成香 があると詰む手順（23手詰）</h3>
+                </div>
+                <p class="guide-step-text">
+                    32手目 △１二玉(22) に対して最短の ▲２三成銀 ではなく <strong>33手目 ▲２四桂打</strong> を選んだ場合でも、▲８三成香があれば <strong>計23手</strong> で詰みます（▲８三成香が無いと不詰）。この筋では、途中で桂を1枚捨ててから 45手目 ▲５四と に達するため、先手の持駒は桂1枚だけになり、<strong>46手目 △５二玉 → 47手目 ▲６四桂打</strong> が主手順にそのまま現れます。
+                </p>
+
+                <div class="move-strip">
+                    <strong>■ 主手順（23手詰）：</strong><br>
+                    32手目 △１二玉(22) → 33手目 <span class="move-hl move-hl--accent">▲２四桂打</span> → 34手目 △１三玉(12) → 35手目 ▲１二桂成(24) → 36手目 △１四玉(13) → 37手目 ▲１三成桂(12) → 38手目 △同玉(14) → 39手目 ▲２三成銀(33) → 40手目 △同玉(13) → 41手目 ▲２四歩(25) → 42手目 △３四玉(23) → 43手目 ▲４五と(46) → 44手目 △４三玉(34) → 45手目 ▲５四と(45) → 46手目 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 47手目 <span class="move-hl move-hl--accent">▲６四桂打</span> → 48手目 △４二玉(52) → 49手目 ▲５三と(54) → 50手目 △３三玉(42) → 51手目 ▲２三歩成(24) → 52手目 △３四玉(33) → 53手目 ▲２四と(23) → 54手目 △４四玉(34) → 55手目 ▲５四と(53) まで詰み
+                    <span class="move-strip-note">
+                        ※47手目 ▲６四桂打 に <strong>48手目 △６一玉</strong> と左へ逃げた場合は <strong>49手目 ▲７二成香(83)</strong>（▲８三成香そのものが直接動く！）→ △５一玉（一手）→ ▲５二桂成 → △同玉 → ▲５三と → △５一玉 → ▲５二と で詰み。<br>
+                        ※47手目 ▲６四桂打 に <strong>48手目 △６二玉</strong> の場合も、▲５三と → △６一玉 → <strong>▲７二桂成(64)</strong>（▲８三成香の紐！）→ △５一玉 → ▲５二と で詰み。▲８三成香が無いと、この △６一玉・△６二玉 のどちらも不詰になります。
+                    </span>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png" alt="33手目 ▲2四桂打の変化：48手目 △6一玉に対し49手目 ▲7二成香(83)と直接動く局面" loading="lazy">
+                        <p class="screenshot-caption">図3b：33手目 ▲２四桂打 の変化では、48手目 △６一玉 に対して 49手目 ▲７二成香(83) と ▲８三成香 が直接動いて詰まします。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">動画5</span>
+                            32手目 △１二玉 → 33手目 ▲２四桂打（23手詰の主手順 ＋ △６一玉 ▲７二成香 ／ △６二玉 ▲７二桂成）
+                        </span>
+                        <div class="speed-controls" data-target="vid5">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid5" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig03b_n2d_72narikyo.png">
+                            <source src="../videos/tsume-61ply-q135-83narikyo/video05_var32_n2d_23ply.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        23手詰の主手順に続けて、47手目 ▲６四桂打 に対する左辺逃走（△６一玉 → ▲７二成香、△６二玉 → ▲７二桂成）をすべて再生します。
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="ply32-others">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <h3 class="guide-step-title">その他の応手と不詰の王手（△１三玉・△１一玉・▲２二成銀）</h3>
+                </div>
+                <p class="guide-step-text">
+                    検証表の残りの枝（①32手目 △１三玉 → ▲２三成銀 の全応手、②32手目 △１二玉 → ▲２三成銀／▲２四桂打 → 34手目 △１一玉 の11手詰、③33手目 ▲２二成銀 → △同玉 の不詰）も動画6にまとめています。
+                </p>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag">動画6</span>
+                            32手目全王手の残り応手まとめ（△１三玉 5手詰・合流 ／ △１一玉 11手詰 ／ ▲２二成銀 不詰）
+                        </span>
+                        <div class="speed-controls" data-target="vid6">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid6" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig02_ply31_branch.png">
+                            <source src="../videos/tsume-61ply-q135-83narikyo/video06_var32_other_replies.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        32手目 △１三玉 → ▲２三成銀 → △同玉 が △１二玉 の34手目と完全に同一局面になること、△１一玉 は ▲８三成香に関係なく11手詰であること、▲２二成銀 は △同玉 で不詰であることを確認できます。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 3: Core Sub-variation △5二玉 -->
+<section id="core-52k" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">核心のサブ変化「40手目 △５二玉」</h2>
+        <p class="section-desc">▲８三成香 の有無で「詰み」と「不詰」が分かれる決定的瞬間</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                図3（39手目 ▲５四と）から、玉方が左辺への脱出を狙って <strong>40手目 △５二玉(43)</strong> と逃げた変化を、▲８三成香 の有無で比較します。
+            </p>
+
+            <div class="move-strip">
+                <strong>■ ▲８三成香あり（あと5手で詰み）：</strong><br>
+                40手目 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 41手目 ▲５三と(54) → 42手目 △６一玉(52) → 43手目 <span class="move-hl move-hl--accent">▲７三桂打</span> → 44手目 △５一玉(61) → 45手目 ▲５二と(53) まで詰み
+                <span class="move-strip-note">
+                    ※43手目 ▲７三桂打 に <strong>△７二玉</strong> は ▲８三成香 の利きで指せず、<strong>△７一玉</strong> にも <strong>▲６三桂打</strong> で詰みます（８二・７二を ▲８三成香 が塞ぎ、８一は ７三桂 が塞ぎます）。
+                </span>
+            </div>
+
+            <div class="move-strip">
+                <strong>■ ▲８三成香なし（不詰）：</strong><br>
+                40手目 <span class="move-hl move-hl--arrow">△５二玉(43)</span> → 41手目 ▲５三と(54) → 42手目 △６一玉(52) → 43手目 ▲７三桂打 → 44手目 <span class="move-hl move-hl--arrow">△７二玉(61)</span> で左辺へ脱出（不詰）
+                <span class="move-strip-note">
+                    ※41手目を ▲６四桂打 に変えても、△６一玉 のあと ▲７二桂成 に紐がついていないため △同玉 と取られて詰みません。
+                </span>
+            </div>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison" style="margin-top: 1.5rem;">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png" alt="▲8三成香あり：43手目 ▲7三桂打の局面で7二・8二を封鎖" loading="lazy">
+                    <p class="screenshot-caption">図4a：【▲８三成香あり】７二・８二に利きがあるため △７二玉 は不可。△７一玉 も ▲６三桂打 で詰み。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig04b_without_83.png" alt="▲8三成香なし：43手目 ▲7三桂打に△7二玉と脱出" loading="lazy">
+                    <p class="screenshot-caption">図4b：【▲８三成香なし】７二への利きが消え、△７二玉 と左辺へ抜けられて完全に不詰になります。</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag video-tag--arrow">動画3</span>
+                        核心変化「△５二玉」連続比較 ── 前半：▲８三成香あり（詰み） ／ 後半：なし（脱出・不詰）
+                    </span>
+                    <div class="speed-controls" data-target="vid3">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid3" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig04a_with_83.png">
+                        <source src="../videos/tsume-61ply-q135-83narikyo/video03_var32_52k_compare.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    前半では 43手目 ▲７三桂打 で ▲８三成香 が ７二・８二 を塞いで詰む様子（△７一玉→▲６三桂打の補足含む）、後半では ▲８三成香 が無いと △７二玉 と抜けられる様子を連続再生します。
+                </p>
+            </div>
+
+            <div class="guide-step" id="no83-proof" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">▲８三成香なしだと ▲２三成銀 がどうやっても不詰になる証明</h3>
+                </div>
+                <p class="guide-step-text">
+                    「▲５三と 以外の王手なら ▲８三成香が無くても詰むのでは？」という疑問に答えるため、<strong>▲８三成香を除いた盤面</strong>で 32手目 △１二玉 → 33手目 ▲２三成銀 → 34手目 △同玉 からの全合法王手を検証しました。途中の 34・36・38手目はいずれも他の王手で簡単に逃れられるため 39手目 ▲５四と まで一本道となり、<strong>40手目 △５二玉(43)</strong> の局面で攻め方の合法な王手は<strong>全7通り</strong>あります。
+                </p>
+                <p class="guide-step-text">
+                    しかし ▲８三成香が無いと、<strong>7通りすべての王手に対して「42手目 △６一玉(52)」の一手で逃れ</strong>、さらに追いかけても７二に利きも紐も無く、最後には本来 ▲８三成香 が配置されていた <strong>８三のマス（または ９四）へ玉が抜け出して王手0手（完全不詰）</strong> になります。
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">41手目（全7通り）</th>
+                                <th scope="col">玉方の逃れ手</th>
+                                <th scope="col">▲８三成香が無いために不詰になる手順（王手切れまで）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>① ▲５三と(54)</strong></td>
+                                <td><strong>42手目 △６一玉</strong></td>
+                                <td>43手目 ▲７三桂打 → 44手目 <strong>△７二玉</strong>（利きが無い！）→ 45手目 ▲８四桂打 → 46手目 <strong>△８三玉</strong>（王手0手）。45手目 ▲６三と でも △８三玉 ▲９五桂打 △９四玉（王手0手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>② ▲６四桂打</strong></td>
+                                <td><strong>42手目 △６一玉</strong></td>
+                                <td>43手目 ▲７二桂成 → 44手目 <strong>△同玉</strong>（紐が無くタダ取り！）→ 45手目 ▲８四桂打 → 46手目 <strong>△８三玉</strong>（王手0手）。▲７三桂打・▲５二桂成 も △７一玉 で不詰。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>③ ▲６三と(54)</strong><br>（５九香の開き王手）</td>
+                                <td><strong>42手目 △６一玉</strong></td>
+                                <td>43手目 ▲７二と → 44手目 <strong>△同玉</strong>（紐が無くタダ取り！）→ 45手目 ▲８四桂打 △８三玉 ▲９五桂打 <strong>△９四玉</strong>（王手0手）。▲５二香成・▲７三桂打 も △７一玉 で不詰。</td>
+                            </tr>
+                            <tr>
+                                <td>④ ▲４三と / ▲６四と / ▲４四と<br>（他の開き王手3手）</td>
+                                <td><strong>42手目 △６一玉</strong></td>
+                                <td>5筋が空いても ▲５二香成・▲５一香成・▲７三桂打 のいずれも <strong>△７一玉 / △７二玉</strong> と左辺へ抜けられて不詰。</td>
+                            </tr>
+                            <tr>
+                                <td>⑤ ▲４四桂打</td>
+                                <td><strong>42手目 △６一玉</strong></td>
+                                <td>▲５二桂成・▲７三桂打・▲５三桂打 のいずれも <strong>△７一玉 / △７二玉</strong> と左辺へ抜けられて不詰。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png" alt="▲8三成香なしで46手目 △8三玉と脱出し合法な王手0手で完全不詰になる局面" loading="lazy">
+                        <p class="screenshot-caption">図4c：【▲８三成香なし】41▲５三と △６一玉 ▲７三桂打 △７二玉 ▲８四桂打 46手目 △８三玉。本来 ▲８三成香 が置いてあった ８三 のマスに玉自身が入り込み、王手0手で完全に不詰となります。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">動画7</span>
+                            ▲８三成香なし：▲２三成銀 がどうやっても不詰になる全手順（王手0手まで証明）
+                        </span>
+                        <div class="speed-controls" data-target="vid7">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid7" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig04c_no83_escape_83k.png">
+                            <source src="../videos/tsume-61ply-q135-83narikyo/video07_var32_23s_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        40手目 △５二玉 に対する有力王手 ①▲５三と、②▲６四桂打、③▲６三と（開き王手）、補足 ▲６三と追撃 のすべてが、△６一玉 → △７二玉 → △８三玉（／△９四玉）で王手0手になる流れを連続再生します。<strong>▲８三成香は盤上から絶対に省けない必須の配置</strong>であることが分かります。
+                    </p>
+                </div>
+            </div>
+
+            <div class="guide-step" id="no83-proof-n2d" style="margin-top: 2.5rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <h3 class="guide-step-title">▲８三成香なしだと ▲２四桂打 もどうやっても不詰になる証明</h3>
+                </div>
+                <p class="guide-step-text">
+                    もう一つの詰み王手である <strong>33手目 ▲２四桂打</strong>（▲８三成香ありなら23手詰）についても、<strong>▲８三成香を除いた盤面</strong>で全合法王手を検証しました。34手目 △１三玉 に対し、35手目 ▲２三成銀 は △同玉・△１四玉 で不詰のため 35手目 ▲１二桂成 以下 45手目 ▲５四と へ進みますが、先手の持駒が桂1枚だけに減っているため、<strong>46手目 △５二玉(43)</strong> からの全7通りの王手は ▲２三成銀 の変化以上に早く王手切れになります。
+                </p>
+                <p class="guide-step-text">
+                    ここでも <strong>7通りすべての王手に「48手目 △６一玉(52)」の一手で逃れ</strong>（47手目 ▲６四桂打 には △６二玉 でも逃れ）、▲８三成香が無いために <strong>49手目 ▲７二成香(83) が指せず、▲７二桂成・▲７二と にも紐が付かない</strong> ため、玉にタダ取りされて即座に王手0手（完全不詰）となります。
+                </p>
+
+                <div class="table-wrap">
+                    <table class="info-table info-table--label-nowrap">
+                        <thead>
+                            <tr>
+                                <th scope="col">47手目（全7通り）</th>
+                                <th scope="col">玉方の逃れ手</th>
+                                <th scope="col">▲８三成香が無いために不詰になる手順（王手切れまで）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-focus">
+                                <td><strong>① ▲６四桂打</strong><br>（駒あり唯一の詰み手）</td>
+                                <td><strong>48手目 △６一玉</strong><br>（または △６二玉）</td>
+                                <td>・△６一玉：▲７二成香 が指せず、49▲７二桂成 は紐が無く <strong>50△同玉</strong>（持駒ゼロ）→ 51▲６三と △８三玉 53▲７三と <strong>54△同玉</strong>（王手0手）。<br>・△６二玉：▲５三と △６一玉 ▲７二桂成 <strong>52△同玉</strong>（紐なし）→ ▲６三と △８三玉 ▲７三と <strong>56△同玉</strong>（王手0手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>② ▲５三と(54)</strong></td>
+                                <td><strong>48手目 △６一玉</strong></td>
+                                <td>49▲７三桂打 → <strong>50△７二玉</strong>（利きが無い！持駒ゼロ）→ 51▲６三と → <strong>52△８三玉</strong>（王手0手）。</td>
+                            </tr>
+                            <tr class="row-focus">
+                                <td><strong>③ ▲６三と(54)</strong><br>（５九香の開き王手）</td>
+                                <td><strong>48手目 △６一玉</strong></td>
+                                <td>49▲７二と → <strong>50△同玉</strong>（紐が無くタダ取り！）→ 51▲８四桂打 → <strong>52△８三玉</strong>（王手0手）。</td>
+                            </tr>
+                            <tr>
+                                <td>④ ▲４三と / ▲６四と / ▲４四と<br>（他の開き王手3手）</td>
+                                <td><strong>48手目 △６一玉</strong></td>
+                                <td>5筋が空いても ▲５二香成・▲５一香成・▲７三桂打 のいずれも <strong>△７一玉 / △７二玉</strong> と左辺へ抜けられて不詰。</td>
+                            </tr>
+                            <tr>
+                                <td>⑤ ▲４四桂打</td>
+                                <td><strong>48手目 △６一玉</strong></td>
+                                <td>▲５二桂成・▲７三桂打・▲５三桂打 のいずれも <strong>△７一玉 / △７二玉</strong> と左辺へ抜けられて不詰。</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="screenshot-gallery">
+                    <div class="screenshot-item">
+                        <img src="../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png" alt="▲8三成香なしで33手目 ▲2四桂打から49手目 ▲7二桂成を50手目 △同玉とタダ取りされて不詰になる局面" loading="lazy">
+                        <p class="screenshot-caption">図3c：【▲８三成香なし】33▲２四桂打の変化。47▲６四桂打 △６一玉 に ▲７二成香 が指せず、49▲７二桂成 も紐が無いため 50△同玉 とタダ取りされて王手が尽きます。</p>
+                    </div>
+                </div>
+
+                <div class="video-item">
+                    <div class="video-item-header">
+                        <span class="video-item-title">
+                            <span class="video-tag video-tag--arrow">動画8</span>
+                            ▲８三成香なし：▲２四桂打 がどうやっても不詰になる全手順（王手0手まで証明）
+                        </span>
+                        <div class="speed-controls" data-target="vid8">
+                            <span>速度:</span>
+                            <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                            <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                            <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                            <button type="button" class="speed-btn" data-rate="2">2x</button>
+                        </div>
+                    </div>
+                    <div class="video-stage">
+                        <video id="vid8" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig03c_n2d_no83_nomate.png">
+                            <source src="../videos/tsume-61ply-q135-83narikyo/video08_var32_n2d_no83_nomate.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <p class="screenshot-caption">
+                        46手目 △５二玉 に対する有力王手 ①▲６四桂打（△６一玉）、②▲６四桂打（△６二玉）、③▲５三と、④▲６三と（開き王手）のすべてが王手0手になる流れを連続再生します。最短の ▲２三成銀 も長手数の ▲２四桂打 も、<strong>▲８三成香が無ければ成立しない＝▲８三成香は盤上に不可欠な駒</strong>であることが分かります。
+                    </p>
+                </div>
+            </div>
+
+            <div class="case-callout">
+                <p class="case-callout-title">「玉方の持駒に香が増えた影響」ではないことも検証済み</p>
+                <p>
+                    「この駒の働き」は原則として「除いた駒を玉方の持駒に移した局面」で比較しますが、32手目の時点で玉方はすでに香を1枚持っています。実際に Shidare で <strong>▲８三成香を盤から取り除くだけ（駒箱に入れた局面）</strong> でも検証したところ、△１二玉(22)・△１三玉(22) はいずれも <code>checkmate nomate</code>（不詰）となり、<strong>純粋に盤上の ▲８三成香 の利きそのもの</strong>が決め手であることを確認しました。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 4: Why not merged -->
+<section id="why-not-merged" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">なぜ正解手順44手目と重複除外されないのか</h2>
+        <p class="section-desc">3筋の盤面と玉方の金の枚数が異なり、厳密には合流しないため別変化として残ります</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                32手目変化の 39手目 ▲５四と（図5a）と、正解手順の 43手目 ▲５四と（図5b）は、玉と攻め駒の形がそっくりで ▲８三成香 の働きも本質的に同じです。しかし、3筋と玉方の持駒に明確な違いがあります。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig05a_var32_3file.png" alt="32手目変化の39手目 ▲5四と：3一金・3二歩が残存し、玉方の金は2枚" loading="lazy">
+                    <p class="screenshot-caption">図5a：【32手目変化】39手目 ▲５四と。<strong>３一金・３二歩</strong>が残り、玉方の持駒の金は<strong>2枚</strong>。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig05b_sol_3file.png" alt="正解手順の43手目 ▲5四と：3一と・3二空き、玉方の金は3枚" loading="lazy">
+                    <p class="screenshot-caption">図5b：【正解手順】43手目 ▲５四と。<strong>３一と・３二空き</strong>で、玉方の持駒の金は<strong>3枚</strong>。</p>
+                </div>
+            </div>
+
+            <div class="guide-step" style="margin-top: 2rem;">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <h3 class="guide-step-title">判定コード（<code>TsumePieceRole::joinsSolution</code>）の仕組み</h3>
+                </div>
+                <p class="guide-step-text">
+                    <code>src/tsume/play/tsumepiecerole.cpp</code> では、原図での詰み手順が正解手順の途中の局面と<strong>盤面・手番・持駒まで含めて完全一致（合流）</strong>する場合に限り、「正解手順と同じ所で効いている変化」として表から除外します。
+                </p>
+
+<pre class="code-panel"><code><span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L425-L429)</span>
+<span class="code-cm">// 原図で正解手順の局面に合流する応手は、正解手順と同じ所で効いている</span>
+<span class="code-hl"><span class="code-kw">if</span> (candidate.original.kind == Kind::Mate
+    &amp;&amp; joinsSolution(m_originalAfter.at(index), candidate.original.line)) {
+    <span class="code-kw">return</span>;
+}</span>
+
+<span class="code-cm">// src/tsume/play/tsumepiecerole.cpp (L447-L458)</span>
+<span class="code-kw">bool</span> TsumePieceRole::joinsSolution(<span class="code-kw">const</span> QString&amp; afterSfen, <span class="code-kw">const</span> QStringList&amp; line) <span class="code-kw">const</span>
+{
+    shogi::Position position;
+    <span class="code-kw">if</span> (!readPosition(afterSfen, &amp;position)) <span class="code-kw">return false</span>;
+    <span class="code-kw">if</span> (m_solutionKeys.count(TsumeMateCache::normalizeKey(afterSfen)) &gt; 0) <span class="code-kw">return true</span>;
+    <span class="code-kw">for</span> (qsizetype i = 0; i + 1 &lt; line.size(); ++i) {
+        <span class="code-kw">if</span> (!playMove(position, line.at(i))) <span class="code-kw">return false</span>;
+        <span class="code-kw">if</span> (m_solutionKeys.count(TsumeMateCache::normalizeKey(position.to_sfen())) &gt; 0) <span class="code-kw">return true</span>;
+    }
+    <span class="code-kw">return false</span>;
+}</code></pre>
+
+                <p class="guide-step-text">
+                    正解手順では <strong>32手目 △１一玉 → 33手目 ▲２一金 → 34手目 △同玉 → 35手目 ▲３一歩成 → 36手目 △１二玉</strong> の4手を挟んでから ▲２三成銀 以下に入ります。一方、32手目 △１二玉・△１三玉 の変化はその4手を経由せず直接 ▲２三成銀 に入るため、3筋と金の枚数が正解手順とずっと異なるまま詰みに至ります。結果として <code>joinsSolution()</code> が <code>false</code> となり、独立した変化として表に記載されます。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 5: Ply 44 & 46 -->
+<section id="ply44-46" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">正解手順 44手目・46手目 での ▲８三成香 の働き</h2>
+        <p class="section-desc">一覧の残り3行でも、▲８三成香は一貫して７二・８二を押さえています</p>
+
+        <div class="tsume-case-content">
+            <p class="guide-step-text">
+                「この駒の働き」表の残り3行（44手目 △５二玉、46手目 △５一玉、46手目 △５二玉）でも、▲８三成香は <strong>７二・８二 への利き（脱出封鎖と駒への紐つけ）</strong> を担っています。そして 46手目 △３一玉(42) で玉が右へ戻った後は ▲８三成香 が無くても同じ残り15手で詰むため、「この駒が無いと同じ手数で詰まない最後の局面」は <strong>44手目 △４二玉(43) の後</strong> になります。
+            </p>
+
+            <div class="screenshot-gallery screenshot-gallery--comparison">
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png" alt="46手目 △5一玉の変化：51手目 ▲7二と詰み（▲8三成香の紐）" loading="lazy">
+                    <p class="screenshot-caption">図6a：46手目 △５一玉 → ▲６三と → △５八飛打 → ▲同香 → △６一玉 → ▲７二と 詰み（▲８三成香の紐）。</p>
+                </div>
+                <div class="screenshot-item">
+                    <img src="../images/tsume-61ply-q135-83narikyo/fig06b_ply46_52k.png" alt="46手目 △5二玉の変化：49手目 ▲7二桂成（▲8三成香の紐）" loading="lazy">
+                    <p class="screenshot-caption">図6b：46手目 △５二玉 → ▲６四桂打 → △６一玉 → ▲７二桂成（▲８三成香の紐）以下7手詰。</p>
+                </div>
+            </div>
+
+            <div class="video-item">
+                <div class="video-item-header">
+                    <span class="video-item-title">
+                        <span class="video-tag">動画4</span>
+                        正解手順 44手目 △５二玉・46手目 △５一玉／△５二玉 の3変化まとめ再生
+                    </span>
+                    <div class="speed-controls" data-target="vid4">
+                        <span>速度:</span>
+                        <button type="button" class="speed-btn" data-rate="0.5">0.5x</button>
+                        <button type="button" class="speed-btn active" data-rate="1">1x</button>
+                        <button type="button" class="speed-btn" data-rate="1.5">1.5x</button>
+                        <button type="button" class="speed-btn" data-rate="2">2x</button>
+                    </div>
+                </div>
+                <div class="video-stage">
+                    <video id="vid4" controls playsinline preload="metadata" poster="../images/tsume-61ply-q135-83narikyo/fig06a_ply46_51k.png">
+                        <source src="../videos/tsume-61ply-q135-83narikyo/video04_ply44_46_roles.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <p class="screenshot-caption">
+                    「この駒の働き」表の3〜5行目を連続再生します。どの変化でも ▲８三成香 が盤面左奥から ７二・８二 を押さえていることが分かります。
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Section 6: Appendix -->
+<section id="appendix" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">第135問の元データ</h2>
+        <p class="section-desc">data/tsumeshogi/tsume_61ply_1000_20261206.txt（148行目 / コメント13行を除く第135問）</p>
+
+        <div class="tsume-case-content">
+            <details class="appendix-details">
+                <summary>開始局面 SFEN と 61手正解手順（USI）を表示</summary>
+<pre class="code-panel"><code>SFEN:
+6GBB/6P1n/1+L3+S1nS/4nS1Nk/6+RP1/5+PG+L+s/3R4p/8+p/4L2L1 b Gg13p 1
+
+moves (61 plies):
+G*1e 2c1e 2f1e 1f1e N*2f 1e2f 6g1g 2f1g P*1e 1d1e
+3e2f 1e1d 2f1g 1h1g S*2c 1d2c 1c1b 2c1d 1b2c 1d2c
+2a1b+ 2c1d 1b1c 1d1c 2d1b+ 1c1d 1b1c 1d1c 1a2b+ 1c2b
+4d3c+ 2b1a 3a2a 1a2a 3b3a+ 2a1b 3c2c 1b2c 2e2d 2c3d
+4f4e 3d4c 4e5d 4c4b N*3d 4b3a N*4c 3a4a 3d4b+ 4a4b
+5d5c 4b4a 5c5b 4a3b 2d2c+ 3b4c 5b5c 4c4d 5c5d 4d3d
+2c2d</code></pre>
+            </details>
+
+            <details class="appendix-details">
+                <summary>32手目 △１二玉(22) 変化の検証手順（USI）を表示</summary>
+<pre class="code-panel"><code>■ 33手目 ▲2三成銀 主手順（あと15手で詰み / ▲8三成香あり）:
+32: 2b1b (△1二玉)
+33-47: 3c2c 1b2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c3d N*4f 3d3c 2d2c+ 3c4b 5d5c 4b5a 5c5b
+
+■ 33手目 ▲2三成銀 核心のサブ変化（39手目 ▲5四と → 40手目 △5二玉）:
+- ▲8三成香あり: 4c5b 5d5c 5b6a N*7c 6a5a 5c5b（詰み / 44手目 6a7a には N*6c で詰み）
+- ▲8三成香なし（全7王手が 42手目 △6一玉 で不詰、王手0手までの代表手順）:
+  ① 41▲5三と: 5d5c 5b6a N*7c 6a7b N*8d 7b8c（王手0手） / 45▲6三と なら 5c6c 7b8c N*9e 8c9d（王手0手）
+  ② 41▲6四桂打: N*6d 5b6a 6d7b+ 6a7b N*8d 7b8c（王手0手）
+  ③ 41▲6三と: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c N*9e 8c9d（王手0手）
+
+■ 33手目 ▲2四桂打 主手順（あと23手で詰み / ▲8三成香あり）:
+33-55: N*2d 1b1c 2d1b+ 1c1d 1b1c 1d1c 3c2c 1c2c 2e2d 2c3d 4f4e 3d4c 4e5d 4c5b N*6d 5b4b 5d5c 4b3c 2d2c+ 3c3d 2c2d 3d4d 5c5d
+
+■ 33手目 ▲2四桂打 46手目 △5二玉 以降の左辺逃走の変化:
+- ▲8三成香あり（47▲6四桂打 の後）:
+  ・48手目 △6一玉 (5b6a): 8c7b 6a5a 6d5b+ 5a5b 5d5c 5b5a 5c5b（詰み）
+  ・48手目 △6二玉 (5b6b): 5d5c 6b6a 6d7b+ 6a5a 5c5b（詰み）
+- ▲8三成香なし（全7王手が 48手目 △6一玉 で不詰、王手0手までの代表手順）:
+  ① 47▲6四桂打（△6一玉）: N*6d 5b6a 6d7b+ 6a7b 5d6c 7b8c 6c7c 8c7c（王手0手）
+  ② 47▲6四桂打（△6二玉）: N*6d 5b6b 5d5c 6b6a 6d7b+ 6a7b 5c6c 7b8c 6c7c 8c7c（王手0手）
+  ③ 47▲5三と: 5d5c 5b6a N*7c 6a7b 5c6c 7b8c（王手0手）
+  ④ 47▲6三と: 5d6c 5b6a 6c7b 6a7b N*8d 7b8c（王手0手）</code></pre>
+            </details>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <div class="back-link-group">
+        <a href="../index.html" class="back-link">&larr; ホームに戻る</a>
+        <a href="tsume-play.html#variation" class="back-link">&larr; 詰将棋対局（この駒の働きを調べる）へ</a>
+        <a href="index.html#tsume" class="back-link">&larr; 利用ガイドの詰将棋へ</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<!-- Image Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="拡大画像">
+    <img id="lightbox-img" src="" alt="">
+    <div class="lightbox-hint">クリックまたは Esc キーで閉じる</div>
+</div>
+
+<script>
+document.querySelectorAll('.speed-controls').forEach(function (group) {
+    var vid = document.getElementById(group.getAttribute('data-target'));
+    if (!vid) return;
+    group.querySelectorAll('.speed-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            vid.playbackRate = parseFloat(btn.getAttribute('data-rate'));
+            group.querySelectorAll('.speed-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+        });
+    });
+});
+
+var lb = document.getElementById('lightbox');
+var lbImg = document.getElementById('lightbox-img');
+document.querySelectorAll('.screenshot-item img').forEach(function (img) {
+    img.addEventListener('click', function () {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lb.classList.add('open');
+    });
+});
+lb.addEventListener('click', function () {
+    lb.classList.remove('open');
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') lb.classList.remove('open');
+});
+</script>
+
+</body>
+</html>
