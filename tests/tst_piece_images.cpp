@@ -865,7 +865,7 @@ private slots:
         // 3. 外部フォントの拡張子・破損・シンボリックリンク拒否
         PieceSetRecipe badExt = PieceSetRecipe::defaultRecipe();
         badExt.name = QStringLiteral("BadExt");
-        badExt.useFontFile = true;
+        badExt.fontSource = PieceSetRecipe::FontSource::File;
         badExt.fontFilePath = QDir(tempFonts.path()).filePath(QStringLiteral("notfont.txt"));
         {
             QFile f(badExt.fontFilePath);
@@ -899,7 +899,7 @@ private slots:
         }
         if (!realFontPath.isEmpty()) {
             PieceSetRecipe fileFont = PieceSetRecipe::defaultRecipe();
-            fileFont.useFontFile = true;
+            fileFont.fontSource = PieceSetRecipe::FontSource::File;
             fileFont.fontFilePath = realFontPath;
             const auto realRes = PieceSetGenerator::checkFontAndLabels(fileFont);
             QVERIFY2(realRes.fontValid, qPrintable(realRes.errorMessage));

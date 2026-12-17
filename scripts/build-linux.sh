@@ -525,6 +525,9 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 [[ -f "${APPDIR}/usr/bin/Shidare/book/shidare_book.db" ]] || die "内蔵 Shidare の定跡が配布物にありません。"
 [[ -f "${APPDIR}/usr/share/shogiboardq/pieces/deep_ebony/Sente_fu45.svg" ]] \
     || die "同梱の駒画像が配布物にありません。"
+[[ -f "${APPDIR}/usr/share/shogiboardq/pieces/fonts/YujiSyuku-Regular.ttf" \
+    && -f "${APPDIR}/usr/share/shogiboardq/pieces/fonts/YujiSyuku-OFL.txt" ]] \
+    || die "駒の制作に使う同梱の楷書体（とライセンスの本文）が配布物にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。

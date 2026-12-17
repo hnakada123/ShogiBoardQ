@@ -19,7 +19,8 @@
  * @brief アプリ内駒制作機能で 1 セットの駒を生成するためのレシピ
  *
  * manifest.json の "generator" オブジェクト（version 1）と相互変換でき、
- * 保存後の再編集・複製に使用する。
+ * 保存後の再編集・複製に使用する。文字の大きさ・縦横比・間隔・上下位置は 100 %（間隔は 4 %、位置は 0 %）が
+ * 推奨の組み方で、1文字と2文字のどちらにも同じ値を使う（配置は PieceLettering）。
  */
 struct PieceSetRecipe
 {
@@ -37,10 +38,22 @@ public:
     static constexpr int kMaxTwoCharSpacingPercent = 35;
     static constexpr int kMinVerticalOffsetPercent = -20;
     static constexpr int kMaxVerticalOffsetPercent = 20;
+    /// 肉付け（文字の輪郭を太らせる段階。0 は付けない）
+    static constexpr int kMinThickening = 0;
+    static constexpr int kMaxThickening = 10;
+    /// 同梱の楷書体に合わせた肉付け（2文字駒のプリセットが入れる）
+    static constexpr int kBundledFontThickening = 3;
     static constexpr double kMinEdgeWidth = 0.0;
     static constexpr double kMaxEdgeWidth = 1.5;
     static constexpr double kMinGrainDensity = 0.0;
     static constexpr double kMaxGrainDensity = 0.25;
+
+    /// 書体の出どころ
+    enum class FontSource {
+        System = 0,   ///< OS の書体（fontFamily・fontWeight）
+        File,         ///< 利用者が指定したフォントファイル（fontFilePath）
+        Bundled,      ///< 同梱の楷書体（PieceBundledFont）
+    };
 
     enum class GrainPattern {
         None = 0,
@@ -82,7 +95,7 @@ public:
     QString description;
 
     // --- 書体 ---
-    bool useFontFile = false;
+    FontSource fontSource = FontSource::System;
     QString fontFamily;
     int fontWeight = 500;   ///< QFont::Weight (100..900)
     QString fontFilePath;
@@ -94,6 +107,7 @@ public:
     int aspectRatioPercent = 100;
     int twoCharSpacingPercent = 4;
     int verticalOffsetPercent = 0;
+    int thickening = 0;     ///< 肉付け（kMinThickening..kMaxThickening）
 
     // --- 駒面と配色 ---
     bool useGradient = true;
@@ -125,6 +139,10 @@ public:
 
     static QString letteringPresetName(LetteringPreset preset);
     static std::array<QString, kPieceCount> letteringPresetLabels(LetteringPreset preset);
+    /// 表の駒を2文字で書くプリセットか
+    static bool isTwoCharPreset(LetteringPreset preset);
+    /// 文字を入れ替え、表記に合う書体にする: 2文字駒は同梱の楷書体と肉付け、1文字駒は同梱の楷書体を
+    /// 使っていれば OS の書体に戻す。フォントファイルを指定しているときは文字だけを替える
     void applyLetteringPreset(LetteringPreset preset);
 
     /// 同梱 20 種の木肌バリエーション + 無地（単色）のプリセット一覧

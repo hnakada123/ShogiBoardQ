@@ -800,10 +800,14 @@ set(SRC_STYLE
     src/style/imagefilewriter.cpp
     src/style/imagefilewriter.h
     src/style/movefont.h
+    src/style/piecebundledfont.cpp
+    src/style/piecebundledfont.h
     src/style/piecegraingenerator.cpp
     src/style/piecegraingenerator.h
     src/style/pieceimageprovider.cpp
     src/style/pieceimageprovider.h
+    src/style/piecelettering.cpp
+    src/style/piecelettering.h
     src/style/piecesetgenerator.cpp
     src/style/piecesetgenerator.h
     src/style/piecesetrecipe.cpp
@@ -1900,6 +1904,7 @@ if(TARGET shidare_eval)
 endif()
 
 # ==== 同梱の追加駒セット（外部 pieces/ フォルダへ配置。標準の駒のみ shogiboardq.qrc に内蔵） ====
+# 駒の制作に使う同梱の楷書体（pieces/fonts/。フォントファイルとライセンス文）も同じフォルダに置く
 add_custom_target(bundled_pieces ALL
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces
@@ -2104,12 +2109,16 @@ if(WIN32)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_BINDIR}/pieces
         FILES_MATCHING PATTERN "*.svg"
+        PATTERN "fonts/*.ttf"
+        PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE
     )
 elseif(NOT APPLE)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/pieces
         FILES_MATCHING PATTERN "*.svg"
+        PATTERN "fonts/*.ttf"
+        PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE
     )
 endif()

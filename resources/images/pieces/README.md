@@ -165,3 +165,16 @@ python3 scripts/generate_piece_variants.py --output /tmp/shogiboardq-piece-varia
 ```
 
 生成先の20フォルダを確認後、このディレクトリの同名フォルダへ反映します。
+
+## 駒の制作に使う同梱の楷書体
+
+`fonts/YujiSyuku-Regular.ttf` は、「オリジナル駒を制作」の「同梱の楷書体」（2文字駒のプリセットの書体）です。
+[Yuji Syuku](https://github.com/Kinutafontfactory/Yuji)（Copyright 2021 The Yuji Project Authors、
+SIL Open Font License 1.1）を [google/fonts](https://github.com/google/fonts/tree/main/ofl/yujisyuku) から
+変更せずに置いています（版 3.002。SHA-256 は
+`82728ebafc8c97391e2dab633414a806f344b8e4e2227d307179f07b548fca61`）。ライセンスの本文は
+`fonts/YujiSyuku-OFL.txt` で、アプリのライセンス文書（`resources/licenses/NOTICE*.md`）にも載せています。
+
+アプリは OS の書体として登録せず、ファイルを直接読みます（`src/style/piecebundledfont.cpp`）。
+ビルドと配布では、駒の画像と同じく `pieces/fonts/` に、フォントファイルとライセンスの本文を置きます
+（`cmake/copy_bundled_pieces.cmake`）。

@@ -4,6 +4,7 @@
 #include "piecesetrecipe.h"
 
 #include "applicationfonts.h"
+#include "piecebundledfont.h"
 
 #include <QFont>
 #include <QFontDatabase>
@@ -50,6 +51,23 @@ QString colorHex(const QColor& color)
 int clampWeight(int weight)
 {
     return qBound(100, weight, 900);
+}
+
+QString fontSourceKey(PieceSetRecipe::FontSource source)
+{
+    switch (source) {
+    case PieceSetRecipe::FontSource::System: break;
+    case PieceSetRecipe::FontSource::File: return QStringLiteral("file");
+    case PieceSetRecipe::FontSource::Bundled: return QStringLiteral("bundled");
+    }
+    return QStringLiteral("system");
+}
+
+PieceSetRecipe::FontSource fontSourceFromKey(const QString& key)
+{
+    if (key == QLatin1String("file")) return PieceSetRecipe::FontSource::File;
+    if (key == QLatin1String("bundled")) return PieceSetRecipe::FontSource::Bundled;
+    return PieceSetRecipe::FontSource::System;
 }
 
 } // namespace
@@ -209,9 +227,35 @@ std::array<QString, PieceSetRecipe::kPieceCount> PieceSetRecipe::letteringPreset
     return letteringPresetLabels(LetteringPreset::OneCharStandard);
 }
 
+bool PieceSetRecipe::isTwoCharPreset(LetteringPreset preset)
+{
+    switch (preset) {
+    case LetteringPreset::TwoCharShinjitai:
+    case LetteringPreset::TwoCharShinjitaiOneProm:
+    case LetteringPreset::TwoCharKyujitai:
+        return true;
+    case LetteringPreset::OneCharStandard:
+    case LetteringPreset::OneCharSimplified:
+    case LetteringPreset::Count:
+        break;
+    }
+    return false;
+}
+
 void PieceSetRecipe::applyLetteringPreset(LetteringPreset preset)
 {
     labels = letteringPresetLabels(preset);
+    if (fontSource == FontSource::File) return;
+
+    if (isTwoCharPreset(preset)) {
+        if (PieceBundledFont::isAvailable()) {
+            fontSource = FontSource::Bundled;
+            thickening = kBundledFontThickening;
+        }
+    } else if (fontSource == FontSource::Bundled) {
+        fontSource = FontSource::System;
+        thickening = 0;
+    }
 }
 
 QList<PieceSetRecipe::SurfacePreset> PieceSetRecipe::surfacePresets()
@@ -321,7 +365,7 @@ CustomPiecePack::Metadata PieceSetRecipe::toMetadata() const
 QJsonObject PieceSetRecipe::toGeneratorJson() const
 {
     QJsonObject fontObj;
-    fontObj[QStringLiteral("source")] = useFontFile ? QStringLiteral("file") : QStringLiteral("system");
+    fontObj[QStringLiteral("source")] = fontSourceKey(fontSource);
     fontObj[QStringLiteral("family")] = fontFamily;
     fontObj[QStringLiteral("weight")] = clampWeight(fontWeight);
     if (!fontFilePath.isEmpty()) fontObj[QStringLiteral("filePath")] = fontFilePath;
@@ -339,6 +383,7 @@ QJsonObject PieceSetRecipe::toGeneratorJson() const
         qBound(kMinTwoCharSpacingPercent, twoCharSpacingPercent, kMaxTwoCharSpacingPercent);
     layoutObj[QStringLiteral("verticalOffsetPercent")] =
         qBound(kMinVerticalOffsetPercent, verticalOffsetPercent, kMaxVerticalOffsetPercent);
+    layoutObj[QStringLiteral("thickening")] = qBound(kMinThickening, thickening, kMaxThickening);
 
     QJsonObject surfaceObj;
     surfaceObj[QStringLiteral("useGradient")] = useGradient;
@@ -376,7 +421,7 @@ std::optional<PieceSetRecipe> PieceSetRecipe::fromGeneratorJson(const QJsonObjec
     recipe.description = metadata.description;
 
     const QJsonObject fontObj = obj.value(QStringLiteral("font")).toObject();
-    recipe.useFontFile = (fontObj.value(QStringLiteral("source")).toString() == QLatin1String("file"));
+    recipe.fontSource = fontSourceFromKey(fontObj.value(QStringLiteral("source")).toString());
     const QString family = fontObj.value(QStringLiteral("family")).toString().trimmed();
     if (!family.isEmpty()) recipe.fontFamily = family;
     recipe.fontWeight = clampWeight(fontObj.value(QStringLiteral("weight")).toInt(recipe.fontWeight));
@@ -406,6 +451,9 @@ std::optional<PieceSetRecipe> PieceSetRecipe::fromGeneratorJson(const QJsonObjec
         qBound(kMinVerticalOffsetPercent,
                layoutObj.value(QStringLiteral("verticalOffsetPercent")).toInt(recipe.verticalOffsetPercent),
                kMaxVerticalOffsetPercent);
+    recipe.thickening = qBound(kMinThickening,
+                               layoutObj.value(QStringLiteral("thickening")).toInt(recipe.thickening),
+                               kMaxThickening);
 
     const QJsonObject surfaceObj = obj.value(QStringLiteral("surface")).toObject();
     recipe.useGradient = surfaceObj.value(QStringLiteral("useGradient")).toBool(recipe.useGradient);

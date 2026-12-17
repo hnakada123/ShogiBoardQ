@@ -102,6 +102,8 @@ DESTDIR="$pkgdir" cmake --install "$builddir"
 # P2P対局の通信プロセスと同梱の追加駒が入っていないパッケージを作らない
 test -x "$pkgdir/usr/lib/$pkgname/shogiboardq-peer"
 test -f "$pkgdir/usr/share/$pkgname/pieces/deep_ebony/Sente_fu45.svg"
+test -f "$pkgdir/usr/share/$pkgname/pieces/fonts/YujiSyuku-Regular.ttf"
+test -f "$pkgdir/usr/share/$pkgname/pieces/fonts/YujiSyuku-OFL.txt"
 
 libdir="$pkgdir/usr/lib/$pkgname"
 install -d "$pkgdir/usr/bin"

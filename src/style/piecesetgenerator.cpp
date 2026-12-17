@@ -5,8 +5,10 @@
 
 #include "boardappearance.h"
 #include "boundedfile.h"
+#include "piecebundledfont.h"
 #include "piecegraingenerator.h"
 #include "pieceimageprovider.h"
+#include "piecelettering.h"
 #include "piecestylecatalog.h"
 
 #include <QDir>
@@ -41,11 +43,6 @@ struct StandardShape {
     QPolygonF polygon;
     QStringList transformAttrs;
     QTransform transform;
-};
-
-struct GlyphLayoutEntry {
-    QPainterPath path;
-    QRectF bounds;
 };
 
 bool isRegularFileNoSymlink(const QString& path)
@@ -153,7 +150,15 @@ const StandardShape* cachedStandardShape(int pieceIndex, bool gote)
 
 QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
 {
-    if (recipe.useFontFile) {
+    if (recipe.fontSource == PieceSetRecipe::FontSource::Bundled) {
+        QRawFont raw = PieceBundledFont::rawFont();
+        if (!raw.isValid() && errorOut) {
+            *errorOut = PieceSetGenerator::tr("同梱の楷書体（%1）を読み込めませんでした。")
+                            .arg(PieceBundledFont::displayName());
+        }
+        return raw;
+    }
+    if (recipe.fontSource == PieceSetRecipe::FontSource::File) {
         const QString path = recipe.fontFilePath.trimmed();
         if (path.isEmpty()) {
             if (errorOut) *errorOut = PieceSetGenerator::tr("フォントファイルを指定してください。");
@@ -208,94 +213,11 @@ QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
     return raw;
 }
 
-QStringList splitCodePoints(const QString& text)
+/// 肉付けの線（文字と同じ色で輪郭をなぞる。幅 0 なら線なし）
+QPen thickeningPen(const QColor& ink, qreal width)
 {
-    QStringList chars;
-    const QList<uint> ucs4 = text.trimmed().toUcs4();
-    for (const uint cp : ucs4) {
-        if (QChar::isSpace(cp)) continue;
-        const char32_t c32 = static_cast<char32_t>(cp);
-        chars.append(QString::fromUcs4(&c32, 1));
-    }
-    return chars;
-}
-
-QPainterPath buildLetteringPath(const QRawFont& rawFont, const QString& label, const PieceSetRecipe& recipe)
-{
-    const QStringList chars = splitCodePoints(label);
-    if (chars.isEmpty()) return {};
-
-    QList<GlyphLayoutEntry> entries;
-    entries.reserve(chars.size());
-    qreal maxGlyphHeight = 0.0;
-    for (const QString& ch : chars) {
-        const QList<quint32> glyphs = rawFont.glyphIndexesForString(ch);
-        if (glyphs.isEmpty() || glyphs.first() == 0) continue;
-        QPainterPath gp = rawFont.pathForGlyph(glyphs.first());
-        const QRectF bounds = gp.boundingRect();
-        if (bounds.width() <= 0.0 || bounds.height() <= 0.0) continue;
-        entries.append({gp, bounds});
-        maxGlyphHeight = qMax(maxGlyphHeight, bounds.height());
-    }
-    if (entries.isEmpty()) return {};
-
-    const qreal sizeFactor = static_cast<qreal>(
-        qBound(PieceSetRecipe::kMinFontSizePercent, recipe.fontSizePercent, PieceSetRecipe::kMaxFontSizePercent)) / 100.0;
-    const qreal aspectFactor = static_cast<qreal>(
-        qBound(PieceSetRecipe::kMinAspectRatioPercent, recipe.aspectRatioPercent, PieceSetRecipe::kMaxAspectRatioPercent)) / 100.0;
-    const qreal vOffsetFactor = static_cast<qreal>(
-        qBound(PieceSetRecipe::kMinVerticalOffsetPercent, recipe.verticalOffsetPercent, PieceSetRecipe::kMaxVerticalOffsetPercent)) / 100.0;
-
-    QPainterPath combined;
-    combined.setFillRule(Qt::WindingFill);
-
-    if (entries.size() == 1) {
-        const qreal optical = (chars.first() == QStringLiteral("角") || chars.first() == QStringLiteral("馬"))
-            ? (-2.0 * 0.45) : 0.0;
-        const QRectF baseBox((22.0 * 0.45) + optical, 27.0 * 0.45, 56.0 * 0.45, 55.0 * 0.45);
-        const qreal cx = baseBox.center().x();
-        const qreal cy = baseBox.center().y() + baseBox.height() * vOffsetFactor;
-        const qreal boxW = baseBox.width() * sizeFactor;
-        const qreal boxH = baseBox.height() * sizeFactor;
-        const QRectF& b = entries.first().bounds;
-        const qreal scaleY = qMin(boxW / (b.width() * aspectFactor), boxH / b.height());
-        const qreal scaleX = scaleY * aspectFactor;
-        QTransform t;
-        t.translate(cx, cy);
-        t.scale(scaleX, scaleY);
-        t.translate(-b.center().x(), -b.center().y());
-        combined.addPath(t.map(entries.first().path));
-        return combined;
-    }
-
-    const QRectF baseBox(22.5 - 12.2, 10.6, 24.4, 28.0);
-    const qreal cx = baseBox.center().x();
-    const qreal cy = baseBox.center().y() + baseBox.height() * vOffsetFactor;
-    const qreal boxW = baseBox.width() * sizeFactor;
-    const qreal boxH = baseBox.height() * sizeFactor;
-    const qreal gapRatio = static_cast<qreal>(
-        qBound(PieceSetRecipe::kMinTwoCharSpacingPercent, recipe.twoCharSpacingPercent,
-               PieceSetRecipe::kMaxTwoCharSpacingPercent)) / 100.0;
-    const qreal n = static_cast<qreal>(entries.size());
-    const qreal denom = qMax(0.3, n + (n - 1.0) * gapRatio);
-    const qreal slotH = boxH / denom;
-    const qreal gap = slotH * gapRatio;
-    const qreal topY = cy - boxH * 0.5;
-
-    for (qsizetype i = 0; i < entries.size(); ++i) {
-        const QRectF& b = entries.at(i).bounds;
-        const qreal widthLimit = (i == 0) ? (boxW * 0.80) : (boxW * 0.90);
-        const qreal refH = qMax(b.height(), maxGlyphHeight * 0.78);
-        const qreal scaleY = qMin(widthLimit / (b.width() * aspectFactor), slotH / refH);
-        const qreal scaleX = scaleY * aspectFactor;
-        const qreal charCenterY = topY + slotH * 0.5 + static_cast<qreal>(i) * (slotH + gap);
-        QTransform t;
-        t.translate(cx, charCenterY);
-        t.scale(scaleX, scaleY);
-        t.translate(-b.center().x(), -b.center().y());
-        combined.addPath(t.map(entries.at(i).path));
-    }
-    return combined;
+    if (width <= 0.0) return Qt::NoPen;
+    return QPen(ink, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
 }
 
 QString painterPathToSvgData(const QPainterPath& path)
@@ -375,7 +297,9 @@ QIcon renderSinglePreview(const PieceSetRecipe& recipe, const StandardShape& sha
 
     if (!glyphPath.isEmpty()) {
         const QColor ink = PieceSetRecipe::isPromotedPiece(pieceIndex) ? recipe.promotedColor : recipe.inkColor;
-        painter.fillPath(glyphPath, ink);
+        painter.setPen(thickeningPen(ink, PieceLettering::thickeningWidth(recipe)));
+        painter.setBrush(ink);
+        painter.drawPath(glyphPath);
     }
     painter.end();
     return QIcon(pixmap);
@@ -441,8 +365,14 @@ QByteArray serializeSvgPiece(const PieceSetRecipe& recipe, const StandardShape& 
     }
 
     const QString glyphData = painterPathToSvgData(glyphPath);
-    out << "    <path fill=\"" << ink.name(QColor::HexRgb)
-        << "\" fill-rule=\"nonzero\" d=\"" << glyphData << "\" />\n";
+    out << "    <path fill=\"" << ink.name(QColor::HexRgb) << "\" fill-rule=\"nonzero\"";
+    const qreal thickening = PieceLettering::thickeningWidth(recipe);
+    if (thickening > 0.0) {
+        out.setRealNumberPrecision(3);
+        out << " stroke=\"" << ink.name(QColor::HexRgb) << "\" stroke-width=\"" << thickening
+            << "\" stroke-linejoin=\"round\" stroke-linecap=\"round\"";
+    }
+    out << " d=\"" << glyphData << "\" />\n";
 
     for (qsizetype i = 0; i < shape.transformAttrs.size(); ++i) {
         out << "  </g>\n";
@@ -520,9 +450,10 @@ QString allocateNewPackId(const QDir& rootDir, const QString& name, QString* err
 bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const QRawFont& rawFont,
                             const QDir& targetDir, QString* errorOut)
 {
+    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         const QString pieceId = PieceSetRecipe::pieceId(i);
-        const QPainterPath glyphPath = buildLetteringPath(rawFont, recipe.labels[static_cast<std::size_t>(i)], recipe);
+        const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(i)], recipe);
         if (glyphPath.isEmpty()) {
             if (errorOut) {
                 *errorOut = PieceSetGenerator::tr("駒の文字パスを生成できませんでした: %1")
@@ -639,19 +570,16 @@ PieceSetGenerator::FontCheckResult PieceSetGenerator::checkFontAndLabels(const P
     if (!rawFont.isValid()) return result;
     result.fontValid = true;
 
+    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        const QStringList chars = splitCodePoints(recipe.labels[static_cast<std::size_t>(i)]);
+        const QStringList chars = PieceLettering::characters(recipe.labels[static_cast<std::size_t>(i)]);
         if (chars.isEmpty()) {
             result.emptyLabelPieces.append(PieceSetRecipe::pieceDisplayName(i));
             continue;
         }
         QString missing;
         for (const QString& ch : chars) {
-            const QList<quint32> glyphs = rawFont.glyphIndexesForString(ch);
-            if (glyphs.isEmpty() || glyphs.first() == 0
-                || rawFont.pathForGlyph(glyphs.first()).boundingRect().isEmpty()) {
-                if (!missing.contains(ch)) missing.append(ch);
-            }
+            if (!lettering.hasGlyph(ch) && !missing.contains(ch)) missing.append(ch);
         }
         if (!missing.isEmpty()) {
             result.missingGlyphs.append({PieceSetRecipe::pieceId(i), PieceSetRecipe::pieceDisplayName(i), missing});
@@ -667,8 +595,9 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
     const QRawFont rawFont = resolveRawFont(recipe, nullptr);
     if (!rawFont.isValid()) return preview;
 
+    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        const QPainterPath glyphPath = buildLetteringPath(rawFont, recipe.labels[static_cast<std::size_t>(i)], recipe);
+        const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(i)], recipe);
         const StandardShape* senteShape = cachedStandardShape(i, false);
         const StandardShape* goteShape = cachedStandardShape(i, true);
         if (!senteShape || !goteShape) return {};
@@ -695,7 +624,7 @@ QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int piec
         return {};
     }
     const QPainterPath glyphPath =
-        buildLetteringPath(rawFont, recipe.labels[static_cast<std::size_t>(pieceIndex)], recipe);
+        PieceLettering(rawFont).path(recipe.labels[static_cast<std::size_t>(pieceIndex)], recipe);
     if (glyphPath.isEmpty()) {
         if (errorOut) *errorOut = tr("駒の文字パスを生成できませんでした。");
         return {};

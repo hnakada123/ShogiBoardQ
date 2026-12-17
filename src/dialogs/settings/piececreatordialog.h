@@ -71,6 +71,7 @@ private:
     };
 
     void buildBasicTab(QTabWidget* tabs);
+    void buildFontSection(QVBoxLayout* pageLayout, QWidget* parent);
     void buildLetteringSection(QVBoxLayout* pageLayout, QWidget* parent);
     void buildSurfaceTab(QTabWidget* tabs);
     void buildPreviewPane(QHBoxLayout* content);
@@ -97,10 +98,13 @@ private:
 
     QRadioButton* m_systemFontRadio = nullptr;
     QRadioButton* m_fileFontRadio = nullptr;
+    QRadioButton* m_bundledFontRadio = nullptr;
     QFontComboBox* m_fontCombo = nullptr;
     QComboBox* m_fontWeightCombo = nullptr;
     QLineEdit* m_fontFileEdit = nullptr;
     QPushButton* m_fontFileBrowseButton = nullptr;
+    QSlider* m_thickeningSlider = nullptr;
+    QSpinBox* m_thickeningSpin = nullptr;
     QLabel* m_warningLabel = nullptr;
 
     QComboBox* m_letteringPresetCombo = nullptr;

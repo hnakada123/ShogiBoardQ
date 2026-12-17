@@ -9,6 +9,7 @@
 #include "boardappearancesamples.h"
 #include "custompiecepack.h"
 #include "dialogfontscale.h"
+#include "piecebundledfont.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -161,17 +162,33 @@ void PieceCreatorDialog::buildBasicTab(QTabWidget* tabs)
     infoForm->addRow(tr("説明"), m_descriptionEdit);
     layout->addWidget(infoGroup);
 
-    auto* fontGroup = new QGroupBox(tr("書体"), page);
+    buildFontSection(layout, page);
+    buildLetteringSection(layout, page);
+    layout->addStretch();
+
+    connect(m_nameEdit, &QLineEdit::textChanged, this, &PieceCreatorDialog::updateSaveButtonState);
+
+    tabs->addTab(wrapScrollPage(tabs, page, QStringLiteral("pieceCreatorBasicScroll")), tr("書体・文字"));
+}
+
+void PieceCreatorDialog::buildFontSection(QVBoxLayout* pageLayout, QWidget* parent)
+{
+    auto* fontGroup = new QGroupBox(tr("書体"), parent);
     auto* fontLayout = new QVBoxLayout(fontGroup);
-    auto* radioRow = new QHBoxLayout;
+    auto* radioGrid = new QGridLayout;
     m_systemFontRadio = new QRadioButton(tr("OS の書体を使う"), fontGroup);
     m_systemFontRadio->setObjectName(QStringLiteral("pieceCreatorSystemFontRadio"));
     m_fileFontRadio = new QRadioButton(tr("フォントファイルを指定"), fontGroup);
     m_fileFontRadio->setObjectName(QStringLiteral("pieceCreatorFileFontRadio"));
-    radioRow->addWidget(m_systemFontRadio);
-    radioRow->addWidget(m_fileFontRadio);
-    radioRow->addStretch();
-    fontLayout->addLayout(radioRow);
+    m_bundledFontRadio = new QRadioButton(tr("同梱の楷書体（%1）").arg(PieceBundledFont::displayName()), fontGroup);
+    m_bundledFontRadio->setObjectName(QStringLiteral("pieceCreatorBundledFontRadio"));
+    m_bundledFontRadio->setToolTip(tr("アプリに同梱している筆書きの楷書体です。2文字駒に向いています。"));
+    m_bundledFontRadio->setEnabled(PieceBundledFont::isAvailable());
+    radioGrid->addWidget(m_systemFontRadio, 0, 0);
+    radioGrid->addWidget(m_fileFontRadio, 0, 1);
+    radioGrid->addWidget(m_bundledFontRadio, 1, 0, 1, 2);
+    radioGrid->setColumnStretch(2, 1);
+    fontLayout->addLayout(radioGrid);
 
     auto* fontForm = new QFormLayout;
     fontForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -199,6 +216,13 @@ void PieceCreatorDialog::buildBasicTab(QTabWidget* tabs)
     fileRow->addWidget(m_fontFileEdit, 1);
     fileRow->addWidget(m_fontFileBrowseButton);
     fontForm->addRow(tr("ファイル"), fileRow);
+
+    addSliderField(fontForm, tr("肉付け"), QStringLiteral("pieceCreatorThickening"),
+                   PieceSetRecipe::kMinThickening, PieceSetRecipe::kMaxThickening, QString(),
+                   m_thickeningSlider, m_thickeningSpin);
+    const QString thickeningTip = tr("文字の輪郭を太らせます。太さを選べない書体を太く見せるときに使います。");
+    m_thickeningSlider->setToolTip(thickeningTip);
+    m_thickeningSpin->setToolTip(thickeningTip);
     fontLayout->addLayout(fontForm);
 
     m_warningLabel = new QLabel(fontGroup);
@@ -208,18 +232,14 @@ void PieceCreatorDialog::buildBasicTab(QTabWidget* tabs)
     m_warningLabel->setStyleSheet(QStringLiteral("color: #b00020; font-weight: bold;"));
     m_warningLabel->setVisible(false);
     fontLayout->addWidget(m_warningLabel);
-    layout->addWidget(fontGroup);
+    pageLayout->addWidget(fontGroup);
 
-    buildLetteringSection(layout, page);
-    layout->addStretch();
-
-    connect(m_nameEdit, &QLineEdit::textChanged, this, &PieceCreatorDialog::updateSaveButtonState);
     connect(m_systemFontRadio, &QRadioButton::toggled, this, &PieceCreatorDialog::onFontSourceToggled);
+    connect(m_fileFontRadio, &QRadioButton::toggled, this, &PieceCreatorDialog::onFontSourceToggled);
+    connect(m_bundledFontRadio, &QRadioButton::toggled, this, &PieceCreatorDialog::onFontSourceToggled);
     connect(m_fontCombo, &QFontComboBox::currentFontChanged, this, &PieceCreatorDialog::schedulePreviewUpdate);
     connect(m_fontWeightCombo, &QComboBox::currentIndexChanged, this, &PieceCreatorDialog::schedulePreviewUpdate);
     connect(m_fontFileBrowseButton, &QPushButton::clicked, this, &PieceCreatorDialog::browseFontFile);
-
-    tabs->addTab(wrapScrollPage(tabs, page, QStringLiteral("pieceCreatorBasicScroll")), tr("書体・文字"));
 }
 
 void PieceCreatorDialog::buildLetteringSection(QVBoxLayout* pageLayout, QWidget* parent)
@@ -236,6 +256,9 @@ void PieceCreatorDialog::buildLetteringSection(QVBoxLayout* pageLayout, QWidget*
         m_letteringPresetCombo->addItem(
             PieceSetRecipe::letteringPresetName(static_cast<PieceSetRecipe::LetteringPreset>(i)), i);
     }
+    m_letteringPresetCombo->setToolTip(
+        tr("駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします"
+           "（フォントファイルを指定しているときは文字だけを替えます）。"));
     presetForm->addRow(tr("表記プリセット"), m_letteringPresetCombo);
     groupLayout->addLayout(presetForm);
 
@@ -429,7 +452,8 @@ void PieceCreatorDialog::populateFromRecipe(const PieceSetRecipe& recipe)
     m_workingRecipe = recipe;
 
     const QSignalBlocker bName(m_nameEdit), bAuthor(m_authorEdit), bLicense(m_licenseEdit), bDesc(m_descriptionEdit);
-    const QSignalBlocker bSys(m_systemFontRadio), bFile(m_fileFontRadio), bFont(m_fontCombo), bWeight(m_fontWeightCombo);
+    const QSignalBlocker bSys(m_systemFontRadio), bFile(m_fileFontRadio), bBundled(m_bundledFontRadio);
+    const QSignalBlocker bFont(m_fontCombo), bWeight(m_fontWeightCombo), bThick(m_thickeningSpin);
     const QSignalBlocker bSize(m_fontSizeSpin), bAspect(m_aspectSpin), bSpace(m_spacingSpin), bOffset(m_offsetSpin);
     const QSignalBlocker bGrad(m_gradientCheck), bEdge(m_edgeWidthSpin), bGrainPat(m_grainPatternCombo),
         bGrainDen(m_grainDensitySpin);
@@ -439,8 +463,9 @@ void PieceCreatorDialog::populateFromRecipe(const PieceSetRecipe& recipe)
     m_licenseEdit->setText(recipe.license);
     m_descriptionEdit->setText(recipe.description);
 
-    m_systemFontRadio->setChecked(!recipe.useFontFile);
-    m_fileFontRadio->setChecked(recipe.useFontFile);
+    m_systemFontRadio->setChecked(recipe.fontSource == PieceSetRecipe::FontSource::System);
+    m_fileFontRadio->setChecked(recipe.fontSource == PieceSetRecipe::FontSource::File);
+    m_bundledFontRadio->setChecked(recipe.fontSource == PieceSetRecipe::FontSource::Bundled);
     const QString family = recipe.fontFamily.isEmpty() ? PieceSetRecipe::defaultFontFamily() : recipe.fontFamily;
     m_fontCombo->setCurrentFont(QFont(family));
     int weightIndex = 2;
@@ -452,6 +477,8 @@ void PieceCreatorDialog::populateFromRecipe(const PieceSetRecipe& recipe)
     }
     m_fontWeightCombo->setCurrentIndex(weightIndex);
     m_fontFileEdit->setText(recipe.fontFilePath);
+    m_thickeningSpin->setValue(recipe.thickening);
+    m_thickeningSlider->setValue(recipe.thickening);
 
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         const QSignalBlocker bEdit(m_labelEdits[static_cast<std::size_t>(i)]);
@@ -487,10 +514,13 @@ PieceSetRecipe PieceCreatorDialog::currentRecipe() const
     recipe.license = m_licenseEdit->text().trimmed();
     recipe.description = m_descriptionEdit->text().trimmed();
 
-    recipe.useFontFile = m_fileFontRadio->isChecked();
+    recipe.fontSource = m_fileFontRadio->isChecked() ? PieceSetRecipe::FontSource::File
+        : m_bundledFontRadio->isChecked() ? PieceSetRecipe::FontSource::Bundled
+        : PieceSetRecipe::FontSource::System;
     recipe.fontFamily = m_fontCombo->currentFont().family();
     recipe.fontWeight = m_fontWeightCombo->currentData().toInt();
     recipe.fontFilePath = m_fontFileEdit->text().trimmed();
+    recipe.thickening = m_thickeningSpin->value();
 
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         recipe.labels[static_cast<std::size_t>(i)] = m_labelEdits[static_cast<std::size_t>(i)]->text().trimmed();
@@ -510,8 +540,9 @@ PieceSetRecipe PieceCreatorDialog::currentRecipe() const
 void PieceCreatorDialog::onFontSourceToggled()
 {
     const bool useFile = m_fileFontRadio->isChecked();
-    m_fontCombo->setEnabled(!useFile);
-    m_fontWeightCombo->setEnabled(!useFile);
+    const bool useSystem = m_systemFontRadio->isChecked();
+    m_fontCombo->setEnabled(useSystem);
+    m_fontWeightCombo->setEnabled(useSystem);
     m_fontFileEdit->setEnabled(useFile);
     m_fontFileBrowseButton->setEnabled(useFile);
     schedulePreviewUpdate();
@@ -530,12 +561,10 @@ void PieceCreatorDialog::browseFontFile()
 void PieceCreatorDialog::applyLetteringPreset(int index)
 {
     if (index < 0 || index >= static_cast<int>(PieceSetRecipe::LetteringPreset::Count)) return;
-    const auto labels = PieceSetRecipe::letteringPresetLabels(static_cast<PieceSetRecipe::LetteringPreset>(index));
-    for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        const QSignalBlocker b(m_labelEdits[static_cast<std::size_t>(i)]);
-        m_labelEdits[static_cast<std::size_t>(i)]->setText(labels[static_cast<std::size_t>(i)]);
-    }
-    schedulePreviewUpdate();
+    // 文字と、表記に合う書体・肉付けを入れ替える（ほかの欄は今の値のまま）
+    PieceSetRecipe recipe = currentRecipe();
+    recipe.applyLetteringPreset(static_cast<PieceSetRecipe::LetteringPreset>(index));
+    populateFromRecipe(recipe);
 }
 
 void PieceCreatorDialog::applySurfacePreset(int index)

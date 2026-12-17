@@ -487,6 +487,12 @@ $piecesSrcDir = Join-Path $exeDir "pieces"
 if (-not (Test-Path (Join-Path $piecesSrcDir "deep_ebony/Sente_fu45.svg"))) {
     Stop-WithError "同梱の駒画像フォルダが見つかりません: $piecesSrcDir"
 }
+# 駒の制作に使う同梱の楷書体（と、ライセンスの本文）
+foreach ($fontFile in @("fonts/YujiSyuku-Regular.ttf", "fonts/YujiSyuku-OFL.txt")) {
+    if (-not (Test-Path (Join-Path $piecesSrcDir $fontFile))) {
+        Stop-WithError "駒の制作に使う同梱の楷書体が見つかりません: $piecesSrcDir/$fontFile"
+    }
+}
 Copy-Item -Recurse -Force $piecesSrcDir (Join-Path $DEPLOY_DIR "pieces")
 
 # ──────────────────────────────────────────────

@@ -19249,287 +19249,312 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceCreatorDialog</name>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="47"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="48"/>
         <source>細字</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="48"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="49"/>
         <source>標準</source>
         <translation>Regular</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="49"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="50"/>
         <source>中太</source>
         <translation>Medium</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="50"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="51"/>
         <source>やや太字</source>
         <translation>DemiBold</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="51"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="52"/>
         <source>太字</source>
         <translation>Bold</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="52"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="53"/>
         <source>極太</source>
         <translation>ExtraBold</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="82"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="83"/>
         <source>オリジナル駒を制作</source>
         <translation>Create Custom Pieces</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="82"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="83"/>
         <source>オリジナル駒を編集</source>
         <translation>Edit Custom Pieces</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="107"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="108"/>
         <source>初期値に戻す</source>
         <translation>Reset to Defaults</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="110"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="111"/>
         <source>保存</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="137"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="138"/>
         <source>駒セット情報</source>
         <translation>Piece Set Information</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="144"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="145"/>
         <source>例: 自作の楷書二字駒</source>
         <translation>e.g. Custom Kaisho 2-Char</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="145"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="146"/>
         <source>名前</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="150"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="151"/>
         <source>作者</source>
         <translation>Author</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="155"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="156"/>
         <source>例: CC-BY-4.0</source>
         <translation>e.g. CC-BY-4.0</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="156"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="157"/>
         <source>ライセンス</source>
         <translation>License</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="161"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="162"/>
         <source>説明</source>
         <translation>Description</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="164"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="165"/>
         <source>書体</source>
         <translation>Font</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="167"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="168"/>
         <source>OS の書体を使う</source>
         <translation>Use System Font</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="169"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="170"/>
         <source>フォントファイルを指定</source>
         <translation>Use Font File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="181"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="172"/>
+        <source>同梱の楷書体（%1）</source>
+        <translation>Bundled Kaisho Font (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="174"/>
+        <source>アプリに同梱している筆書きの楷書体です。2文字駒に向いています。</source>
+        <translation>A brush-written Kaisho (regular script) font bundled with the app. It suits 2-character pieces.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="187"/>
         <source>書体名</source>
         <translation>Font Family</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="189"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="195"/>
         <source>太さ</source>
         <translation>Weight</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="201"/>
         <source>.ttf / .otf / .ttc を選択</source>
         <translation>Select .ttf / .otf / .ttc</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="196"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="202"/>
         <source>参照…</source>
         <translation>Browse...</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="207"/>
         <source>ファイル</source>
         <translation>File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="222"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="209"/>
+        <source>肉付け</source>
+        <translation>Thickening</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="212"/>
+        <source>文字の輪郭を太らせます。太さを選べない書体を太く見せるときに使います。</source>
+        <translation>Thickens the outlines of the characters. Use it to make a font look bolder when it offers no heavier weight.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="237"/>
         <source>書体・文字</source>
         <translation>Font and Text</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="227"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="242"/>
         <source>文字表記と配置</source>
         <translation>Lettering and Layout</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="239"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="255"/>
+        <source>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします（フォントファイルを指定しているときは文字だけを替えます）。</source>
+        <translation>Replaces the characters on the pieces. A 2-character preset also switches the font to the bundled Kaisho font and sets the thickening to the value that suits it (when a font file is specified, only the characters change).</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="257"/>
         <source>表記プリセット</source>
         <translation>Lettering Preset</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="263"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="281"/>
         <source>文字の大きさ</source>
         <translation>Text Size</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="266"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="284"/>
         <source>縦横比</source>
         <translation>Aspect Ratio</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="269"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="287"/>
         <source>2文字の間隔</source>
         <translation>2-Char Spacing</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="272"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="290"/>
         <source>上下位置</source>
         <translation>Vertical Offset</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="295"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="313"/>
         <source>木肌プリセット</source>
         <translation>Surface Preset</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="298"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="316"/>
         <source>駒面と縁</source>
         <translation>Piece Face and Border</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="300"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="318"/>
         <source>上下グラデーションを使う</source>
         <translation>Use Vertical Gradient</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="306"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="324"/>
         <source>駒面の色（上）</source>
         <translation>Face Color (Top)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="308"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="326"/>
         <source>駒面の色（下）</source>
         <translation>Face Color (Bottom)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="310"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="328"/>
         <source>縁の色</source>
         <translation>Border Color</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="317"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="335"/>
         <source>縁の太さ</source>
         <translation>Border Width</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="321"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="339"/>
         <source>文字色</source>
         <translation>Text Colors</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="324"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="342"/>
         <source>通常駒の文字色</source>
         <translation>Normal Piece Text</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="325"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="343"/>
         <source>成駒の文字色</source>
         <translation>Promoted Piece Text</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="329"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="347"/>
         <source>木目</source>
         <translation>Wood Grain</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="339"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="357"/>
         <source>木目パターン</source>
         <translation>Grain Pattern</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="340"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="358"/>
         <source>木目の色</source>
         <translation>Grain Color</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="341"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="359"/>
         <source>木目の濃さ</source>
         <translation>Grain Density</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="351"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="369"/>
         <source>駒面・木目・配色</source>
         <translation>Face, Grain, and Colors</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="358"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="376"/>
         <source>プレビュー</source>
         <translation>Preview</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="363"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="381"/>
         <source>初期局面</source>
         <translation>Starting Position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="363"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="381"/>
         <source>成駒・持駒の見本</source>
         <translation>Promoted and Captured Pieces</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="366"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="384"/>
         <source>盤面反転</source>
         <translation>Flip Board</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="379"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="397"/>
         <source>保存した駒は文字をパス化した SVG として書き出されます。他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。</source>
         <translation>Saved pieces are exported as outlined SVGs. Before distributing to others, please check the license terms of the font you used.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="523"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="549"/>
         <source>フォントファイルを選択</source>
         <translation>Select Font File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="523"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="549"/>
         <source>フォントファイル (*.ttf *.otf *.ttc)</source>
         <translation>Font Files (*.ttf *.otf *.ttc)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="563"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="587"/>
         <source>%1を選択</source>
         <translation>Select %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="624"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="648"/>
         <source>文字が空の駒: %1</source>
         <translation>Pieces with empty text: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="631"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="655"/>
         <source>書体に含まれない文字: %1</source>
         <translation>Missing glyphs in font: %1</translation>
     </message>
@@ -19537,137 +19562,142 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceSetGenerator</name>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="159"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="156"/>
+        <source>同梱の楷書体（%1）を読み込めませんでした。</source>
+        <translation>Could not load the bundled Kaisho font (%1).</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="164"/>
         <source>フォントファイルを指定してください。</source>
         <translation>Please select a font file.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="165"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="170"/>
         <source>対応しているフォント形式は .ttf / .otf / .ttc です。</source>
         <translation>Supported font formats are .ttf, .otf, and .ttc.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="171"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="176"/>
         <source>フォントファイルを読み込めません（存在しないかシンボリックリンクです）。</source>
         <translation>Cannot read the font file (missing or symbolic link).</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="179"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="184"/>
         <source>フォントファイルのサイズが上限（32 MB）を超えています。</source>
         <translation>Font file size exceeds the 32 MB limit.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="184"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="189"/>
         <source>フォントファイルを読み込めませんでした。</source>
         <translation>Could not read the font file.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="189"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="194"/>
         <source>有効なフォントファイルではありません。</source>
         <translation>The selected file is not a valid font.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="205"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="210"/>
         <source>指定された書体を読み込めませんでした。</source>
         <translation>Could not load the selected font.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="458"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="388"/>
         <source>シンボリックリンクには書き込めません: %1</source>
         <translation>Refusing to write to a symbolic link: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="513"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="443"/>
         <source>保存先のフォルダ名を確保できませんでした。</source>
         <translation>Could not allocate a destination folder name.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="528"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="459"/>
         <source>駒の文字パスを生成できませんでした: %1</source>
         <translation>Could not generate lettering path for piece: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="536"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="467"/>
         <source>標準の駒の輪郭を読み込めませんでした: %1</source>
         <translation>Could not read standard piece outline: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="552"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="483"/>
         <source>カスタム駒ではありません。</source>
         <translation>The selected style is not a custom piece set.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="558"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="489"/>
         <source>カスタム駒フォルダが見つかりません。</source>
         <translation>Custom pieces folder could not be found.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="564"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="495"/>
         <source>対象のカスタム駒フォルダが見つかりません。</source>
         <translation>Target custom piece folder could not be found.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="570"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="501"/>
         <source>対象パスがカスタム駒フォルダ外を指しています。</source>
         <translation>Target path points outside the custom pieces folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="580"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="511"/>
         <source>駒セットの名前を入力してください。</source>
         <translation>Please enter a name for the piece set.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="587"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="518"/>
         <source>入力文字数が上限を超えています。</source>
         <translation>Input exceeds the maximum character length.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="598"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="529"/>
         <source>文字が空の駒があります: %1</source>
         <translation>Some pieces have empty text: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="609"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="540"/>
         <source>選択した書体に含まれない文字があります: %1</source>
         <translation>The selected font is missing glyphs for: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="687"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="616"/>
         <source>不正な駒番号です。</source>
         <translation>Invalid piece index.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="694"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="623"/>
         <source>標準の駒の輪郭を読み込めませんでした。</source>
         <translation>Could not read standard piece outline.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="700"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="629"/>
         <source>駒の文字パスを生成できませんでした。</source>
         <translation>Could not generate lettering path for piece.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="716"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="645"/>
         <source>一時作業フォルダを作成できませんでした。</source>
         <translation>Could not create a temporary staging folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="740"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="669"/>
         <source>カスタム駒フォルダを準備できませんでした。</source>
         <translation>Could not prepare the custom pieces folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="747"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="676"/>
         <source>保存先フォルダを作成できませんでした。</source>
         <translation>Could not create the destination folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="782"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="711"/>
         <source>このカスタム駒には再編集用のレシピ情報が含まれていません。</source>
         <translation>This custom piece set does not contain an editable recipe.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="787"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="716"/>
         <source>このカスタム駒のレシピ形式には対応していません。</source>
         <translation>This custom piece recipe format is not supported.</translation>
     </message>
@@ -19675,233 +19705,233 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceSetRecipe</name>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="21"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="22"/>
         <source>歩</source>
         <translation>Pawn</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="22"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="23"/>
         <source>香</source>
         <translation>Lance</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="23"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="24"/>
         <source>桂</source>
         <translation>Knight</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="24"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="25"/>
         <source>銀</source>
         <translation>Silver</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="25"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="26"/>
         <source>金</source>
         <translation>Gold</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="26"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="27"/>
         <source>角</source>
         <translation>Bishop</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="27"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="28"/>
         <source>飛</source>
         <translation>Rook</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="28"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="29"/>
         <source>王</source>
         <translation>King</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="29"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="30"/>
         <source>玉</source>
         <translation>Gyoku</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="30"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="31"/>
         <source>と</source>
         <translation>Tokin</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="31"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="32"/>
         <source>成香</source>
         <translation>+Lance</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="32"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="33"/>
         <source>成桂</source>
         <translation>+Knight</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="33"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="34"/>
         <source>成銀</source>
         <translation>+Silver</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="34"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="35"/>
         <source>馬</source>
         <translation>Horse</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="35"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="36"/>
         <source>龍</source>
         <translation>Dragon</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="160"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="178"/>
         <source>なし</source>
         <translation>None</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="161"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="179"/>
         <source>糸柾（縦木目）</source>
         <translation>Straight Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="162"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="180"/>
         <source>虎斑</source>
         <translation>Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="163"/>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="237"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="181"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="281"/>
         <source>絹虎斑</source>
         <translation>Silk Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="164"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="182"/>
         <source>流れ斑</source>
         <translation>Flowing Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="165"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="183"/>
         <source>杢（うねり）</source>
         <translation>Curled Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="174"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="192"/>
         <source>1文字駒（標準）</source>
         <translation>1-Character (Standard)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="175"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="193"/>
         <source>1文字駒（竜）</source>
         <translation>1-Character (Simplified Dragon)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="176"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="194"/>
         <source>2文字駒（新字体）</source>
         <translation>2-Character (Modern Kanji)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="177"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="195"/>
         <source>2文字駒（新字体・成駒1文字）</source>
-        <translation>2-Character (Modern, 1-Char Promoted)</translation>
+        <translation>2-Char (Modern, 1-Char Promoted)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="178"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="196"/>
         <source>2文字駒（旧字体）</source>
         <translation>2-Character (Traditional Kanji)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="233"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="277"/>
         <source>糸柾（標準）</source>
         <translation>Straight Grain (Standard)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="235"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="279"/>
         <source>淡虎斑</source>
         <translation>Light Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="239"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="283"/>
         <source>飴虎斑</source>
         <translation>Amber Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="241"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="285"/>
         <source>紅虎斑</source>
         <translation>Red Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="243"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="287"/>
         <source>山吹虎斑</source>
         <translation>Golden Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="245"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="289"/>
         <source>白木</source>
         <translation>Pale Wood</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="247"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="291"/>
         <source>飴柾</source>
         <translation>Amber Straight Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="249"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="293"/>
         <source>笹杢</source>
         <translation>Bamboo Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="251"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="295"/>
         <source>胡桃</source>
         <translation>Walnut</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="253"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="297"/>
         <source>生成り</source>
         <translation>Linen</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="255"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="299"/>
         <source>薄桜</source>
         <translation>Pale Cherry</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="257"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="301"/>
         <source>青磁</source>
         <translation>Celadon</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="259"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="303"/>
         <source>月白</source>
         <translation>Moon White</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="261"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="305"/>
         <source>藤鼠</source>
         <translation>Wisteria Gray</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="263"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="307"/>
         <source>黒檀</source>
         <translation>Ebony</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="265"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="309"/>
         <source>鉄紺</source>
         <translation>Iron Navy</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="267"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="311"/>
         <source>深緑</source>
         <translation>Forest Green</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="269"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="313"/>
         <source>葡萄</source>
         <translation>Grape</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="271"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="315"/>
         <source>墨金</source>
         <translation>Ink and Gold</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetrecipe.cpp" line="273"/>
+        <location filename="../../src/style/piecesetrecipe.cpp" line="317"/>
         <source>無地（単色・木目なし）</source>
         <translation>Solid (No Grain)</translation>
     </message>

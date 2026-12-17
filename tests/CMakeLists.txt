@@ -399,6 +399,9 @@ add_shogi_test(tst_piece_images tst_piece_images.cpp ${CMAKE_SOURCE_DIR}/resourc
 target_compile_definitions(tst_piece_images PRIVATE SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")
 add_dependencies(tst_piece_images shogiboardq-cli)
 
+# 駒字の配置・同梱の楷書体・肉付け（標準の駒の外形を qrc から読む）
+add_shogi_test(tst_piece_lettering tst_piece_lettering.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+
 add_shogi_test(tst_menu_window tst_menu_window.cpp)
 target_link_libraries(tst_menu_window PRIVATE sbq_widgets)
 

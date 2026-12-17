@@ -476,6 +476,9 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
     || die "TLS プラグイン（SecureTransport バックエンド）が配布物にありません。"
 [[ -f "$APP_BUNDLE/Contents/Resources/pieces/deep_ebony/Sente_fu45.svg" ]] \
     || die "同梱の駒画像がバンドルにありません。"
+[[ -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-Regular.ttf" \
+    && -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-OFL.txt" ]] \
+    || die "駒の制作に使う同梱の楷書体（とライセンスの本文）がバンドルにありません。"
 if [[ "$OPT_SKIP_QT_LICENSES" = true ]]; then
     # Contents/MacOS/ に非コードのサブディレクトリがあると codesign が失敗するため、
     # 簡易文書を Contents/Resources/licenses へ移す。
