@@ -51,8 +51,8 @@ T = {}
 
 T["ja"] = {
     "title": "ShogiBoardQ - 将棋の対局・検討・棋譜解析・詰将棋ソフト",
-    "desc": "ShogiBoardQは、USIエンジンとの対局・検討・棋譜解析、34,000題の詰将棋（3〜69手詰）、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linuxで動作します。",
-    "tw_desc": "USIエンジンとの対局・検討・棋譜解析、詰将棋34,000題（3〜69手詰）、40種類の駒。Windows・macOS・Linux対応の無料将棋ソフト。",
+    "desc": "ShogiBoardQは、USIエンジンとの対局・検討・棋譜解析、34,000題の詰将棋（3〜69手詰）、60種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linuxで動作します。",
+    "tw_desc": "USIエンジンとの対局・検討・棋譜解析、詰将棋34,000題（3〜69手詰）、60種類の駒。Windows・macOS・Linux対応の無料将棋ソフト。",
     "nav": ["特長", "機能", "ダウンロード", "利用ガイド"],
     "share": "共有", "menu": "メニュー", "language": "表示言語", "icon_alt": "ShogiBoardQ アイコン",
     "eyebrow": "無料・オープンソースの将棋ソフト",
@@ -62,7 +62,7 @@ T["ja"] = {
     "window": "将棋盤Q",
     "main_alt": "ShogiBoardQのメイン画面。検討モードでエンジンが示した3つの候補手が盤上に番号付きの矢印で表示され、下の検討タブに読み筋が並んでいる",
     "main_cap": "検討モード：エンジンの候補手を盤上の矢印と読み筋で確認できます（Linuxで撮影）",
-    "stats": [("40", "駒の種類"), ("34,000", "公開の詰将棋（3〜69手詰）"), ("7", "読み込める棋譜形式"), ("4", "表示言語")],
+    "stats": [("60", "駒の種類"), ("34,000", "公開の詰将棋（3〜69手詰）"), ("7", "読み込める棋譜形式"), ("4", "表示言語")],
     "hl_title": "主な特長",
     "hl_desc": "研究・外観・詰将棋の3つの場面から、ShogiBoardQの使い心地を紹介します。",
     "hl": [
@@ -83,10 +83,10 @@ T["ja"] = {
         },
         {
             "kicker": "外観",
-            "h3": "40種類の駒と、<br>自由に組み合わせる盤面",
+            "h3": "60種類の駒と、<br>自由に組み合わせる盤面",
             "p": "「表示」→「対局画面の外観…」で、駒・将棋盤・背景・駒台・対局者情報を見本から選べます。プレビューで全体を確かめながら、好みの対局画面に仕上げられます。",
             "items": [
-                "駒は標準・虎斑・木肌・淡色・深色・戦国文字・チェス風・アルファベットの40種類",
+                "駒は標準・虎斑・木肌・淡色・深色・2文字駒・戦国文字・チェス風・アルファベットの60種類",
                 "将棋盤・駒台は各28種類、背景は27種類、対局者情報は22種類。おすすめの組み合わせも26種類",
                 "選んだ外観は読み筋盤・詰将棋・画像出力にも反映",
             ],
@@ -139,7 +139,7 @@ T["ja"] = {
         "tsume-play": ("詰将棋対局", "3〜69手詰の公開問題集（34,000題）や自作の局面集から選んで盤上で解き、挑戦履歴と正解手順で振り返ります。"),
         "tsumi-search": ("詰み探索", "USIエンジンで詰みを探し、詰み手順を表示します。"),
         "tsumeshogi-generator": ("詰将棋局面生成", "短手数のランダム配置から逆算・編集や手順接合による長手数（最大301手）まで、内蔵の詰み探索かUSIエンジンを使ってGUIやCLIで自動生成し、余詰・駒余り・不要駒を検査して保存します。"),
-        "piece-style": ("駒の種類", "標準の駒に加え、虎斑・戦国文字・チェス風・アルファベットなど全40種類。"),
+        "piece-style": ("駒の種類", "標準の駒に加え、虎斑・2文字駒・戦国文字・チェス風・アルファベットなど全60種類。"),
         "custom-pieces": ("オリジナル駒・カスタム駒仕様", "アプリ内で書体・1文字/2文字・木目・配色を選んでオリジナル駒を制作。外部ツールで作った駒フォルダの読み込みにも対応。"),
         "board-colors": ("対局画面の外観", "駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。"),
         "gui-font": ("GUI全体のフォント", "メニュー・棋譜・ログ・各ダイアログの書体をまとめて変更。見本で確かめてから選べます。"),
@@ -192,7 +192,7 @@ T["ja"] = {
 
 T["en"] = {
     "title": "ShogiBoardQ - Shogi Software for Playing, Analysis, and Tsume Shogi",
-    "desc": "ShogiBoardQ is free shogi software for playing against USI engines, studying positions, analyzing game records, solving 34,000 tsume shogi puzzles (mate in 3–69), and customizing the board with 40 piece styles. It runs on Windows, macOS, and Linux.",
+    "desc": "ShogiBoardQ is free shogi software for playing against USI engines, studying positions, analyzing game records, solving 34,000 tsume shogi puzzles (mate in 3–69), and customizing the board with 60 piece styles. It runs on Windows, macOS, and Linux.",
     "tw_desc": "Play USI engines, analyze games, and solve 34,000 tsume puzzles (mate in 3–69). Free shogi software for Windows, macOS, and Linux.",
     "nav": ["Highlights", "Features", "Download", "User Guide"],
     "share": "Share", "menu": "Menu", "language": "Language", "icon_alt": "ShogiBoardQ icon",
@@ -203,7 +203,7 @@ T["en"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ main window in Consideration mode. The engine's three candidate moves are drawn on the board as numbered arrows, and their lines are listed in the Consideration tab.",
     "main_cap": "Consideration mode: compare an engine's candidate moves with on-board arrows and lines (captured on Linux with the English interface)",
-    "stats": [("40", "piece styles"), ("34,000", "tsume puzzles (mate&nbsp;in&nbsp;3&#8288;–&#8288;69)"), ("7", "game record formats"), ("4", "interface languages")],
+    "stats": [("60", "piece styles"), ("34,000", "tsume puzzles (mate&nbsp;in&nbsp;3&#8288;–&#8288;69)"), ("7", "game record formats"), ("4", "interface languages")],
     "hl_title": "Highlights",
     "hl_desc": "A quick tour of studying, customizing, and solving puzzles in ShogiBoardQ.",
     "hl": [
@@ -224,10 +224,10 @@ T["en"] = {
         },
         {
             "kicker": "Appearance",
-            "h3": "40 piece styles,<br>and a board you design",
+            "h3": "60 piece styles,<br>and a board you design",
             "p": "Open View → Game Appearance… to choose pieces, board, background, piece stands, and player cards from samples, and check the whole screen in the live preview.",
             "items": [
-                "40 piece styles: standard, tiger grain, wood, light, deep, Sengoku Kanji, chess-inspired, and alphabet",
+                "60 piece styles: standard, tiger grain, wood, light, deep, 2-character, Sengoku Kanji, chess-inspired, and alphabet",
                 "28 boards and piece stands each, 27 backgrounds, 22 player-card styles, and 26 suggested combinations",
                 "Your choice also applies to the PV board, tsume shogi, and exported images",
             ],
@@ -280,7 +280,7 @@ T["en"] = {
         "tsume-play": ("Tsume Shogi Play", "Choose from 34,000 published puzzles (mate in 3–69) or your own collections, solve them on the board, and review your history and solutions."),
         "tsumi-search": ("Mate Search", "Search for a mate with a USI engine and show the mating line."),
         "tsumeshogi-generator": ("Tsume Shogi Generator", "Generate puzzles in the GUI or CLI with the built-in solver or a USI engine—from short random positions to long mates up to 301 plies via retrograde editing or line splicing—with uniqueness, surplus, and piece checks."),
-        "piece-style": ("Piece Styles", "40 styles in all, including tiger grain, Sengoku Kanji, chess-inspired, and alphabet pieces."),
+        "piece-style": ("Piece Styles", "60 styles in all, including tiger grain, 2-character, Sengoku Kanji, chess-inspired, and alphabet pieces."),
         "custom-pieces": ("Custom Pieces & Pack Spec", "Create original 1- or 2-character pieces in-app with custom fonts and wood grain, or import external piece folders following the v1 specification."),
         "board-colors": ("Game Appearance", "Combine pieces, board, background, piece stands, and player cards freely from samples."),
         "gui-font": ("Application Font", "Change the font of menus, game records, logs, and dialogs at once, with a live preview."),
@@ -333,7 +333,7 @@ T["en"] = {
 
 T["zh-cn"] = {
     "title": "ShogiBoardQ - 将棋对局、分析与诘棋软件",
-    "desc": "ShogiBoardQ 是一款免费的将棋（日本象棋）软件，支持与 USI 引擎对局、局面研究和棋谱分析，提供 34,000 道诘棋题目（3～69 手诘），并提供 40 种棋子和可自由搭配的棋盘外观。可在 Windows、macOS 和 Linux 上运行。",
+    "desc": "ShogiBoardQ 是一款免费的将棋（日本象棋）软件，支持与 USI 引擎对局、局面研究和棋谱分析，提供 34,000 道诘棋题目（3～69 手诘），并提供 60 种棋子和可自由搭配的棋盘外观。可在 Windows、macOS 和 Linux 上运行。",
     "tw_desc": "与 USI 引擎对局、分析棋谱、挑战 34,000 道诘棋（3～69 手诘）。适用于 Windows、macOS、Linux 的免费将棋软件。",
     "nav": ["特色", "功能", "下载", "使用指南"],
     "share": "分享", "menu": "菜单", "language": "语言", "icon_alt": "ShogiBoardQ 图标",
@@ -344,7 +344,7 @@ T["zh-cn"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ 主窗口的研究模式。引擎给出的 3 个候选着法以带编号的箭头显示在棋盘上，下方“研究”标签页列出了各自的主要变化。",
     "main_cap": "研究模式：通过棋盘上的箭头和主要变化比较引擎的候选着法（在 Linux 上以简体中文界面截图）",
-    "stats": [("40", "种棋子样式"), ("34,000", "道公开诘棋（3～69 手诘）"), ("7", "种可读取的棋谱格式"), ("4", "种界面语言")],
+    "stats": [("60", "种棋子样式"), ("34,000", "道公开诘棋（3～69 手诘）"), ("7", "种可读取的棋谱格式"), ("4", "种界面语言")],
     "hl_title": "主要特色",
     "hl_desc": "从研究、外观和诘棋三个场景，介绍 ShogiBoardQ 的使用体验。",
     "hl": [
@@ -365,10 +365,10 @@ T["zh-cn"] = {
         },
         {
             "kicker": "外观",
-            "h3": "40 种棋子，<br>自由搭配棋盘外观",
+            "h3": "60 种棋子，<br>自由搭配棋盘外观",
             "p": "通过“视图”→“对局外观…”，可以从样本中分别选择棋子、棋盘、背景、驹台和对局者信息，并在预览中确认整体效果。",
             "items": [
-                "棋子共 40 种：标准、虎纹、木纹、浅色、深色、战国汉字、国际象棋风格和字母",
+                "棋子共 60 种：标准、虎纹、木纹、浅色、深色、二字棋子、战国汉字、国际象棋风格和字母",
                 "棋盘、驹台各 28 种，背景 27 种，对局者信息 22 种，另有 26 种推荐组合",
                 "所选外观同样应用于变化棋盘、诘棋和导出的图片",
             ],
@@ -421,7 +421,7 @@ T["zh-cn"] = {
         "tsume-play": ("诘棋练习", "从 3～69 手诘的公开题集（34,000 道）或自制题集中选题，在棋盘上解题，并通过挑战记录和正解手顺复盘。"),
         "tsumi-search": ("将死搜索", "使用 USI 引擎搜索将死，并显示将死手顺。"),
         "tsumeshogi-generator": ("诘棋局面生成器", "在 GUI 或 CLI 中用内置将死搜索或 USI 引擎自动生成诘棋（从短手数随机布子到最多 301 手的逆推/编辑与手顺拼接），检查余诘、余子与多余棋子后保存。"),
-        "piece-style": ("棋子样式", "除标准棋子外，还有虎纹、战国汉字、国际象棋风格、字母等，共 40 种。"),
+        "piece-style": ("棋子样式", "除标准棋子外，还有虎纹、二字棋子、战国汉字、国际象棋风格、字母等，共 60 种。"),
         "custom-pieces": ("原创棋子制作与规范", "在应用内选择字体、单字/二字、木纹与配色制作原创棋子，也支持导入外部绘图工具制作的自定义棋子文件夹。"),
         "board-colors": ("对局外观", "从样本中自由组合棋子、棋盘、背景、驹台和对局者信息。"),
         "gui-font": ("应用程序字体", "一次性更改菜单、棋谱、日志和各对话框的字体，可先在预览中确认。"),
@@ -474,7 +474,7 @@ T["zh-cn"] = {
 
 T["zh-tw"] = {
     "title": "ShogiBoardQ - 將棋對局、分析與詰棋軟體",
-    "desc": "ShogiBoardQ 是一款免費的將棋（日本象棋）軟體，支援與 USI 引擎對局、局面研究與棋譜分析，提供 34,000 道詰棋題目（3～69 手詰），並提供 40 種棋子與可自由搭配的棋盤外觀。可在 Windows、macOS 與 Linux 上執行。",
+    "desc": "ShogiBoardQ 是一款免費的將棋（日本象棋）軟體，支援與 USI 引擎對局、局面研究與棋譜分析，提供 34,000 道詰棋題目（3～69 手詰），並提供 60 種棋子與可自由搭配的棋盤外觀。可在 Windows、macOS 與 Linux 上執行。",
     "tw_desc": "與 USI 引擎對局、分析棋譜、挑戰 34,000 道詰棋（3～69 手詰）。適用於 Windows、macOS、Linux 的免費將棋軟體。",
     "nav": ["特色", "功能", "下載", "使用指南"],
     "share": "分享", "menu": "選單", "language": "語言", "icon_alt": "ShogiBoardQ 圖示",
@@ -485,7 +485,7 @@ T["zh-tw"] = {
     "window": "ShogiBoardQ",
     "main_alt": "ShogiBoardQ 主視窗的研究模式。引擎提出的 3 個候選著法以附編號的箭頭顯示在棋盤上，下方「研究」分頁列出各自的主要變化。",
     "main_cap": "研究模式：透過棋盤上的箭頭與主要變化比較引擎的候選著法（於 Linux 以繁體中文介面擷取）",
-    "stats": [("40", "種棋子樣式"), ("34,000", "道公開詰棋（3～69 手詰）"), ("7", "種可讀取的棋譜格式"), ("4", "種介面語言")],
+    "stats": [("60", "種棋子樣式"), ("34,000", "道公開詰棋（3～69 手詰）"), ("7", "種可讀取的棋譜格式"), ("4", "種介面語言")],
     "hl_title": "主要特色",
     "hl_desc": "從研究、外觀與詰棋三個情境，介紹 ShogiBoardQ 的使用體驗。",
     "hl": [
@@ -506,10 +506,10 @@ T["zh-tw"] = {
         },
         {
             "kicker": "外觀",
-            "h3": "40 種棋子，<br>自由搭配棋盤外觀",
+            "h3": "60 種棋子，<br>自由搭配棋盤外觀",
             "p": "透過「檢視」→「對局外觀…」，可從樣本中分別選擇棋子、棋盤、背景、駒台與對局者資訊，並在預覽中確認整體效果。",
             "items": [
-                "棋子共 40 種：標準、虎紋、木紋、淺色、深色、戰國漢字、西洋棋風格與字母",
+                "棋子共 60 種：標準、虎紋、木紋、淺色、深色、二字棋子、戰國漢字、西洋棋風格與字母",
                 "棋盤、駒台各 28 種，背景 27 種，對局者資訊 22 種，另有 26 種推薦組合",
                 "所選外觀也會套用到變化棋盤、詰棋與匯出的圖片",
             ],
@@ -562,7 +562,7 @@ T["zh-tw"] = {
         "tsume-play": ("詰棋練習", "從 3～69 手詰的公開題集（34,000 道）或自製題集中選題，在棋盤上解題，並透過挑戰紀錄與正解手順復盤。"),
         "tsumi-search": ("將死搜尋", "使用 USI 引擎搜尋將死，並顯示將死手順。"),
         "tsumeshogi-generator": ("詰棋局面生成器", "在 GUI 或 CLI 中以內建將死搜尋或 USI 引擎自動產生詰棋（從短手數隨機布子到最多 301 手的逆推／編輯與手順拼接），檢查餘詰、餘子與多餘棋子後儲存。"),
-        "piece-style": ("棋子樣式", "除標準棋子外，還有虎紋、戰國漢字、西洋棋風格、字母等，共 40 種。"),
+        "piece-style": ("棋子樣式", "除標準棋子外，還有虎紋、二字棋子、戰國漢字、西洋棋風格、字母等，共 60 種。"),
         "custom-pieces": ("原創棋子製作與規範", "在應用程式內選擇字型、單字/二字、木紋與配色製作原創棋子，也支援匯入外部繪圖工具製作的自訂棋子資料夾。"),
         "board-colors": ("對局外觀", "從樣本中自由組合棋子、棋盤、背景、駒台與對局者資訊。"),
         "gui-font": ("應用程式字型", "一次變更選單、棋譜、記錄和各對話方塊的字型，可先在預覽中確認。"),

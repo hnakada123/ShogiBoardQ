@@ -23,7 +23,7 @@
   <code>日本語 / English / 简体中文 / 繁體中文</code>
 </p>
 
-ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000題の詰将棋、40種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linux で動作します。
+ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000題の詰将棋、60種類の駒と自由な盤面デザインに対応した無料の将棋ソフトです。Windows・macOS・Linux で動作します。
 
 ## 画面イメージ
 
@@ -73,7 +73,7 @@ ShogiBoardQ は、USI エンジンとの対局・検討・棋譜解析、34,000�
 
 ### 導入・画面設定
 
-- **[駒の種類](https://hnakada123.github.io/ShogiBoardQ/guide/piece-style.html)** - 標準の駒に加え、虎斑・木肌・淡色・深色・戦国文字・チェス風・アルファベットなど全40種類から選べます。
+- **[駒の種類](https://hnakada123.github.io/ShogiBoardQ/guide/piece-style.html)** - 標準の駒に加え、虎斑・木肌・淡色・深色・2文字駒・戦国文字・チェス風・アルファベットなど全60種類から選べます。
 - **[対局画面の外観](https://hnakada123.github.io/ShogiBoardQ/guide/board-colors.html)** - 「表示」→「対局画面の外観…」で、駒・将棋盤・背景・駒台・対局者情報を見本から自由に組み合わせます。選んだ外観は読み筋盤・詰将棋・画像出力にも反映されます。
 - **[GUI全体のフォント](https://hnakada123.github.io/ShogiBoardQ/guide/gui-font.html)** - 「表示」→「GUI全体のフォント…」で、メニュー・棋譜・ログ・各ダイアログの書体をまとめて変更できます。見本で確かめてから選べます。
 - **[ドック機能](https://hnakada123.github.io/ShogiBoardQ/guide/dock.html)** - 棋譜・思考・評価値グラフなどのパネルをドッキング・フローティング・タブ化して自由に配置し、レイアウトを保存できます。
