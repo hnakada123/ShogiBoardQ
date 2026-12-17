@@ -48,7 +48,7 @@ inline constexpr SettingKey<int> boardColorDialogTab{"UI/boardColorDialogTab", 5
 /// 外観ダイアログで開いていたタブの id（外観ダイアログが決める。旧版のタブの番号は id に読み替える）
 QString appearanceSection();
 void setAppearanceSection(const QString& id);
-/// 外観ダイアログの駒の絞り込み（PieceStyleCatalog::Family の値。0 は「すべて」）
+/// 外観ダイアログの駒の絞り込み（PieceStyleCatalog::Family の値。0 は「すべて」。項目の並びは filterFamilies()）
 inline constexpr BoundedSettingKey<int> appearancePieceFilter{
     "UI/appearancePieceFilter", 0, 0, static_cast<int>(PieceStyleCatalog::Family::Count) - 1};
 inline constexpr SettingKey<QSize> boardColorDialogSize{"SizeRelated/boardColorDialogSize", QSize(1180, 800)};

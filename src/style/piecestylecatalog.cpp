@@ -55,6 +55,27 @@ const QList<BundledDef>& allBundledDefinitions()
         {"deep_green", Family::Deep, QT_TRANSLATE_NOOP("PieceStyleCatalog", "深緑")},
         {"deep_grape", Family::Deep, QT_TRANSLATE_NOOP("PieceStyleCatalog", "葡萄")},
         {"deep_gold", Family::Deep, QT_TRANSLATE_NOOP("PieceStyleCatalog", "墨金")},
+        // 2文字駒（表は2文字・成駒は1文字の楷書。木肌は上の20種類と同じ。tests/generate_two_char_pieces で書き出す）
+        {"twochar_torafu_light", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "淡虎斑（2文字）")},
+        {"twochar_torafu_silk", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "絹虎斑（2文字）")},
+        {"twochar_torafu_amber", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "飴虎斑（2文字）")},
+        {"twochar_torafu_red", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "紅虎斑（2文字）")},
+        {"twochar_torafu_gold", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "山吹虎斑（2文字）")},
+        {"twochar_wood_straight", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "糸柾（2文字）")},
+        {"twochar_wood_pale", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "白木（2文字）")},
+        {"twochar_wood_amber", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "飴柾（2文字）")},
+        {"twochar_wood_bamboo", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "笹杢（2文字）")},
+        {"twochar_wood_walnut", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "胡桃（2文字）")},
+        {"twochar_tint_linen", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "生成り（2文字）")},
+        {"twochar_tint_sakura", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "薄桜（2文字）")},
+        {"twochar_tint_celadon", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "青磁（2文字）")},
+        {"twochar_tint_moon", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "月白（2文字）")},
+        {"twochar_tint_wisteria", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "藤鼠（2文字）")},
+        {"twochar_deep_ebony", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "黒檀（2文字）")},
+        {"twochar_deep_navy", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "鉄紺（2文字）")},
+        {"twochar_deep_green", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "深緑（2文字）")},
+        {"twochar_deep_grape", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "葡萄（2文字）")},
+        {"twochar_deep_gold", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "墨金（2文字）")},
         {"sengoku", Family::Design, QT_TRANSLATE_NOOP("PieceStyleCatalog", "戦国文字")},
         {"chess_facet_wood", Family::Chess, QT_TRANSLATE_NOOP("PieceStyleCatalog", "Facet（木肌）")},
         {"chess_facet_paper", Family::Chess, QT_TRANSLATE_NOOP("PieceStyleCatalog", "Facet（白）")},
@@ -349,11 +370,21 @@ QString PieceStyleCatalog::familyName(Family family)
     case Family::Chess: return tr("チェス");
     case Family::Alphabet: return tr("アルファベット");
     case Family::Custom: return tr("カスタム");
+    case Family::TwoChar: return tr("2文字駒");
     case Family::Standard:
     case Family::Count:
         break;
     }
     return {};
+}
+
+const QList<Family>& PieceStyleCatalog::filterFamilies()
+{
+    static const QList<Family> order = {
+        Family::Torafu, Family::Wood, Family::Tint, Family::Deep, Family::TwoChar,
+        Family::Design, Family::Chess, Family::Alphabet, Family::Custom,
+    };
+    return order;
 }
 
 QString PieceStyleCatalog::resourcePrefix(const QString& id)

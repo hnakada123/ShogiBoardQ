@@ -27,8 +27,9 @@ public:
     /// 外部駒画像 1 ファイルの上限サイズ（2 MiB）
     static constexpr qint64 kMaxPieceImageBytes = 2LL * 1024 * 1024;
 
-    /// 分類。外観ダイアログの絞り込みの並び（0 は「すべて」で、標準の駒はそこにだけ出る）
-    enum class Family { Standard, Torafu, Wood, Tint, Deep, Design, Chess, Alphabet, Custom, Count };
+    /// 分類。値は外観ダイアログの絞り込みの設定に保存するので、足すときは Count の前に足して既存の値を変えない
+    /// （0 は「すべて」で、標準の駒はそこにだけ出る）。絞り込みに出す並びは filterFamilies()
+    enum class Family { Standard, Torafu, Wood, Tint, Deep, Design, Chess, Alphabet, Custom, TwoChar, Count };
 
     struct Entry {
         QString id;              ///< 保存する名前（standard / 同梱ID / "custom:<pack_id>"）
@@ -58,6 +59,8 @@ public:
     static Family family(const QString& id);
     /// 分類の表示名（絞り込みの項目。Standard は無い）
     static QString familyName(Family family);
+    /// 絞り込みに出す分類の並び（Standard を除くすべて。一覧の駒のセットの並びと同じ順）
+    static const QList<Family>& filterFamilies();
 
     /// 駒の画像のパスの前半（末尾 '/' 付き。知らない ID や外部欠損時は ":/pieces/"）
     static QString resourcePrefix(const QString& id);

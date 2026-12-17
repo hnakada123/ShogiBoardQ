@@ -955,150 +955,150 @@
         <translation>外观</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="346"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="586"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="347"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="588"/>
         <source>すべての駒（%1種類）</source>
         <translation>全部棋子（%1 种）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="359"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="360"/>
         <source>制作…</source>
         <translation>制作…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="365"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="366"/>
         <source>取り込み…</source>
         <translation>导入…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="371"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="372"/>
         <source>管理</source>
         <translation>管理</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="375"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="376"/>
         <source>駒を編集…</source>
         <translation>编辑棋子…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="377"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="378"/>
         <source>複製して編集…</source>
         <translation>复制并编辑…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="380"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="381"/>
         <source>情報を編集…</source>
         <translation>编辑信息…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="382"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="383"/>
         <source>書き出し…</source>
         <translation>导出…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="384"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="385"/>
         <source>削除…</source>
         <translation>删除…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="387"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="388"/>
         <source>駒フォルダを開く</source>
         <translation>打开棋子文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="389"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="390"/>
         <source>再読み込み</source>
         <translation>重新加载</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="392"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="393"/>
         <source>制作テンプレートを書き出す</source>
         <translation>导出制作模板</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="393"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="394"/>
         <source>SVG テンプレート…</source>
         <translation>SVG 模板…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="395"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="396"/>
         <source>PNG テンプレート（512px）…</source>
         <translation>PNG 模板（512px）…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="403"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="404"/>
         <source>駒</source>
         <translation>棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="417"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="417"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="418"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="418"/>
         <location filename="../../src/style/boardcolors.h" line="92"/>
         <source>将棋盤</source>
         <translation>棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="417"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="420"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="418"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="421"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="422"/>
         <source>%1の見本（%2種類）</source>
         <translation>%1示例（%2种）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="419"/>
         <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="420"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="421"/>
         <source>背景</source>
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="421"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="421"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="422"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="422"/>
         <location filename="../../src/style/boardcolors.h" line="94"/>
         <source>駒台</source>
         <translation>驹台</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="423"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="424"/>
         <source>対局者情報</source>
         <translation>对局者</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="424"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="425"/>
         <source>手番・対局者名・持ち時間の見本（%1種類）</source>
         <translation>行棋方、姓名及时钟（%1 种）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="596"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="598"/>
         <source>作者: %1</source>
         <translation>作者: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="597"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="599"/>
         <source>ライセンス: %1</source>
         <translation>许可证: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="634"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="636"/>
         <source>オリジナル駒を編集</source>
         <translation>编辑原创棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="652"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="654"/>
         <source>オリジナル駒を複製</source>
         <translation>复制原创棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="657"/>
         <source>（コピー）</source>
         <translation>（副本）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="667"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="669"/>
         <source>カスタム駒フォルダを選択</source>
         <translation>选择自定义棋子文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="674"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="676"/>
         <source>カスタム駒を取り込めませんでした。
 
 %1</source>
@@ -1107,70 +1107,70 @@
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="676"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="683"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="678"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="685"/>
         <source>カスタム駒の取り込み</source>
         <translation>导入自定义棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="684"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="686"/>
         <source>カスタム駒「%1」を取り込みました。</source>
         <translation>已导入自定义棋子“%1”。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="705"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="707"/>
         <source>カスタム駒の情報編集</source>
         <translation>编辑自定义棋子信息</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="718"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="720"/>
         <source>書き出し先のフォルダを選択</source>
         <translation>选择导出文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="723"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="732"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="725"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="734"/>
         <source>カスタム駒の書き出し</source>
         <translation>导出自定义棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="727"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="729"/>
         <source>カスタム駒を書き出しました。
 %1</source>
         <translation>已导出自定义棋子。
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="730"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="732"/>
         <source>他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。</source>
         <translation>如要向他人分发，请务必确认所使用字体的许可条款。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="741"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="750"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="743"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="752"/>
         <source>カスタム駒の削除</source>
         <translation>删除自定义棋子</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="742"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="744"/>
         <source>カスタム駒「%1」を削除しますか？
 この操作は元に戻せません。</source>
         <translation>确定要删除自定义棋子“%1”吗？
 此操作无法撤销。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="788"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="790"/>
         <source>テンプレートの書き出し先フォルダを選択</source>
         <translation>选择模板导出文件夹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="794"/>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="797"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="796"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="799"/>
         <source>制作テンプレートの書き出し</source>
         <translation>导出制作模板</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="798"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="800"/>
         <source>制作テンプレートを書き出しました。
 %1</source>
         <translation>已导出制作模板。
@@ -1182,42 +1182,42 @@
         <translation>详细设置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="454"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="455"/>
         <source>おすすめの組み合わせ</source>
         <translation>推荐组合</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="457"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="458"/>
         <source>自由な組み合わせ</source>
         <translation>自定义组合</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="464"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="465"/>
         <source>プレビュー</source>
         <translation>预览</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="468"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="469"/>
         <source>初期局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="468"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="469"/>
         <source>成駒・持駒の見本</source>
         <translation>成驹与持驹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="470"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="471"/>
         <source>盤面反転</source>
         <translation>翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="546"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="548"/>
         <source>カスタム</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="555"/>
+        <location filename="../../src/dialogs/settings/boardappearancedialog.cpp" line="557"/>
         <source>駒：%1
 将棋盤：%2&#x3000;／&#x3000;背景：%5
 駒台：%3&#x3000;／&#x3000;対局者情報：%4</source>
@@ -17500,227 +17500,227 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>说明</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="165"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="176"/>
         <source>書体</source>
         <translation>字体</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="168"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="179"/>
         <source>OS の書体を使う</source>
         <translation>使用系统字体</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="170"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="181"/>
         <source>フォントファイルを指定</source>
         <translation>指定字体文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="172"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="183"/>
         <source>同梱の楷書体（%1）</source>
         <translation>内置楷书字体（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="174"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="185"/>
         <source>アプリに同梱している筆書きの楷書体です。2文字駒に向いています。</source>
         <translation>应用内置的毛笔楷书字体，适合二字棋子。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="187"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="198"/>
         <source>書体名</source>
         <translation>字体名称</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="195"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="206"/>
         <source>太さ</source>
         <translation>字重</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="201"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="212"/>
         <source>.ttf / .otf / .ttc を選択</source>
         <translation>选择 .ttf / .otf / .ttc</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="202"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="213"/>
         <source>参照…</source>
         <translation>浏览…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="207"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="218"/>
         <source>ファイル</source>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="209"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="220"/>
         <source>肉付け</source>
         <translation>笔画加粗</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="212"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="223"/>
         <source>文字の輪郭を太らせます。太さを選べない書体を太く見せるときに使います。</source>
         <translation>加粗文字的轮廓。用于让无法选择字重的字体显得更粗。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="237"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="171"/>
         <source>書体・文字</source>
         <translation>字体与文字</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="242"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="247"/>
         <source>文字表記と配置</source>
         <translation>文字与排版</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="255"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="260"/>
         <source>駒の文字を入れ替えます。2文字駒のプリセットは、書体を同梱の楷書体に、肉付けを楷書体に合う値にします（フォントファイルを指定しているときは文字だけを替えます）。</source>
         <translation>替换棋子上的文字。二字棋子的预设还会把字体切换为内置楷书字体，并把笔画加粗设为适合该字体的值（指定了字体文件时只替换文字）。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="257"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="262"/>
         <source>表記プリセット</source>
         <translation>文字预设</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="281"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="286"/>
         <source>文字の大きさ</source>
         <translation>文字大小</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="284"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="289"/>
         <source>縦横比</source>
         <translation>宽高比</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="287"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="292"/>
         <source>2文字の間隔</source>
         <translation>二字间距</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="290"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="295"/>
         <source>上下位置</source>
         <translation>垂直位置</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="313"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="318"/>
         <source>木肌プリセット</source>
         <translation>木质预设</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="316"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="321"/>
         <source>駒面と縁</source>
         <translation>棋面与边框</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="318"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="323"/>
         <source>上下グラデーションを使う</source>
         <translation>使用上下渐变</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="324"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="329"/>
         <source>駒面の色（上）</source>
         <translation>棋面颜色（上）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="326"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="331"/>
         <source>駒面の色（下）</source>
         <translation>棋面颜色（下）</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="328"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="333"/>
         <source>縁の色</source>
         <translation>边框颜色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="335"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="340"/>
         <source>縁の太さ</source>
         <translation>边框粗细</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="339"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="344"/>
         <source>文字色</source>
         <translation>文字颜色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="347"/>
         <source>通常駒の文字色</source>
         <translation>普通棋子文字色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="343"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="348"/>
         <source>成駒の文字色</source>
         <translation>成驹文字色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="347"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="352"/>
         <source>木目</source>
         <translation>木纹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="357"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="362"/>
         <source>木目パターン</source>
         <translation>木纹样式</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="358"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="363"/>
         <source>木目の色</source>
         <translation>木纹颜色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="359"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="364"/>
         <source>木目の濃さ</source>
         <translation>木纹浓度</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="369"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="374"/>
         <source>駒面・木目・配色</source>
         <translation>棋面、木纹与配色</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="376"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="381"/>
         <source>プレビュー</source>
         <translation>预览</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="381"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="386"/>
         <source>初期局面</source>
         <translation>初始局面</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="381"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="386"/>
         <source>成駒・持駒の見本</source>
         <translation>成驹与持驹</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="384"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="389"/>
         <source>盤面反転</source>
         <translation>翻转棋盘</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="397"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="402"/>
         <source>保存した駒は文字をパス化した SVG として書き出されます。他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。</source>
         <translation>保存的棋子将导出为文字轮廓化的 SVG 文件。如要向他人分发，请务必确认所使用字体的许可条款。</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="549"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="554"/>
         <source>フォントファイルを選択</source>
         <translation>选择字体文件</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="549"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="554"/>
         <source>フォントファイル (*.ttf *.otf *.ttc)</source>
         <translation>字体文件 (*.ttf *.otf *.ttc)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="587"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="592"/>
         <source>%1を選択</source>
         <translation>选择%1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="648"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="653"/>
         <source>文字が空の駒: %1</source>
         <translation>文字为空的棋子: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/settings/piececreatordialog.cpp" line="660"/>
         <source>書体に含まれない文字: %1</source>
         <translation>字体中缺少的字符: %1</translation>
     </message>
@@ -18272,139 +18272,244 @@ UTF-8で保存しますか？ファイルの先頭行に「encoding=UTF-8」を�
         <translation>墨金</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="58"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="59"/>
+        <source>淡虎斑（2文字）</source>
+        <translation>浅虎纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="60"/>
+        <source>絹虎斑（2文字）</source>
+        <translation>绢虎纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="61"/>
+        <source>飴虎斑（2文字）</source>
+        <translation>琥珀虎纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="62"/>
+        <source>紅虎斑（2文字）</source>
+        <translation>赤虎纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="63"/>
+        <source>山吹虎斑（2文字）</source>
+        <translation>金虎纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="64"/>
+        <source>糸柾（2文字）</source>
+        <translation>细直纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="65"/>
+        <source>白木（2文字）</source>
+        <translation>浅木（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="66"/>
+        <source>飴柾（2文字）</source>
+        <translation>琥珀直纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="67"/>
+        <source>笹杢（2文字）</source>
+        <translation>竹纹（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="68"/>
+        <source>胡桃（2文字）</source>
+        <translation>胡桃木（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="69"/>
+        <source>生成り（2文字）</source>
+        <translation>亚麻（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="70"/>
+        <source>薄桜（2文字）</source>
+        <translation>淡樱（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="71"/>
+        <source>青磁（2文字）</source>
+        <translation>青瓷（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="72"/>
+        <source>月白（2文字）</source>
+        <translation>月白（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="73"/>
+        <source>藤鼠（2文字）</source>
+        <translation>藤灰（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="74"/>
+        <source>黒檀（2文字）</source>
+        <translation>乌木（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="75"/>
+        <source>鉄紺（2文字）</source>
+        <translation>铁蓝（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="76"/>
+        <source>深緑（2文字）</source>
+        <translation>森林绿（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="77"/>
+        <source>葡萄（2文字）</source>
+        <translation>葡萄紫（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="78"/>
+        <source>墨金（2文字）</source>
+        <translation>墨金（二字）</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="79"/>
         <source>戦国文字</source>
         <translation>战国汉字</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="59"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="80"/>
         <source>Facet（木肌）</source>
         <translation>Facet（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="60"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="81"/>
         <source>Facet（白）</source>
         <translation>Facet（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="61"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="82"/>
         <source>Facet（墨）</source>
         <translation>Facet（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="62"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="83"/>
         <source>Atelier（木肌）</source>
         <translation>Atelier（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="63"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="84"/>
         <source>Atelier（白）</source>
         <translation>Atelier（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="64"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="85"/>
         <source>Atelier（墨）</source>
         <translation>Atelier（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="65"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="86"/>
         <source>Ribbon（木肌）</source>
         <translation>Ribbon（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="66"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="87"/>
         <source>Ribbon（白）</source>
         <translation>Ribbon（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="67"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="88"/>
         <source>Ribbon（墨）</source>
         <translation>Ribbon（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="68"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="89"/>
         <source>端正（木肌）</source>
         <translation>端正（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="69"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="90"/>
         <source>端正（白）</source>
         <translation>端正（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="70"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="91"/>
         <source>端正（墨）</source>
         <translation>端正（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="71"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="92"/>
         <source>凛（木肌）</source>
         <translation>凛（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="72"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="93"/>
         <source>凛（白）</source>
         <translation>凛（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="73"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="94"/>
         <source>凛（墨）</source>
         <translation>凛（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="74"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="95"/>
         <source>墨（木肌）</source>
         <translation>墨（木色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="75"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="96"/>
         <source>墨（白）</source>
         <translation>墨（白色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="76"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="97"/>
         <source>墨（墨）</source>
         <translation>墨（墨色）</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="344"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="365"/>
         <source>虎斑</source>
         <translation>虎纹</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="345"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="366"/>
         <source>木肌</source>
         <translation>原木</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="346"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="367"/>
         <source>淡色</source>
         <translation>浅色</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="347"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="368"/>
         <source>深色</source>
         <translation>深色</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="348"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="369"/>
         <source>意匠</source>
         <translation>符号</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="349"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="370"/>
         <source>チェス</source>
         <translation>国际象棋</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="350"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="371"/>
         <source>アルファベット</source>
         <translation>字母</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="351"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="372"/>
         <source>カスタム</source>
         <translation>自定义</translation>
+    </message>
+    <message>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="373"/>
+        <source>2文字駒</source>
+        <translation>二字棋子</translation>
     </message>
 </context>
 <context>

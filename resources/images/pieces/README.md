@@ -8,9 +8,10 @@
 文字はパス化されているため、利用者の環境に日本語フォントは不要です。
 表示倍率と影は共通の描画処理で付け、盤上・持駒・ドラッグ中・プレビューで統一します。
 
-「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と39種類のバリエーションを選べます。
+「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と59種類のバリエーションを選べます。
 初期設定は `standard` です。「糸柾」（`wood_straight`）や廃止済み旧セットの保存済み選択も `standard` に移行します。
 木目・色調の20種類は標準セットの外形・字形・大きさ・向きを保ちます。
+「2文字駒」の20種類は、同じ外形・大きさ・向きと木肌で、表の駒を2文字（歩兵・香車…）、成駒を1文字にした楷書の駒です。
 「戦国文字」は同じ外形・大きさ・向きで、文字と兜を組み合わせた独自の字形を使います。
 
 ## バリエーション
@@ -37,6 +38,26 @@
 | 深色 | 深緑 | `deep_green/` |
 | 深色 | 葡萄 | `deep_grape/` |
 | 深色 | 墨金 | `deep_gold/` |
+| 2文字駒 | 淡虎斑（2文字） | `twochar_torafu_light/` |
+| 2文字駒 | 絹虎斑（2文字） | `twochar_torafu_silk/` |
+| 2文字駒 | 飴虎斑（2文字） | `twochar_torafu_amber/` |
+| 2文字駒 | 紅虎斑（2文字） | `twochar_torafu_red/` |
+| 2文字駒 | 山吹虎斑（2文字） | `twochar_torafu_gold/` |
+| 2文字駒 | 糸柾（2文字） | `twochar_wood_straight/` |
+| 2文字駒 | 白木（2文字） | `twochar_wood_pale/` |
+| 2文字駒 | 飴柾（2文字） | `twochar_wood_amber/` |
+| 2文字駒 | 笹杢（2文字） | `twochar_wood_bamboo/` |
+| 2文字駒 | 胡桃（2文字） | `twochar_wood_walnut/` |
+| 2文字駒 | 生成り（2文字） | `twochar_tint_linen/` |
+| 2文字駒 | 薄桜（2文字） | `twochar_tint_sakura/` |
+| 2文字駒 | 青磁（2文字） | `twochar_tint_celadon/` |
+| 2文字駒 | 月白（2文字） | `twochar_tint_moon/` |
+| 2文字駒 | 藤鼠（2文字） | `twochar_tint_wisteria/` |
+| 2文字駒 | 黒檀（2文字） | `twochar_deep_ebony/` |
+| 2文字駒 | 鉄紺（2文字） | `twochar_deep_navy/` |
+| 2文字駒 | 深緑（2文字） | `twochar_deep_green/` |
+| 2文字駒 | 葡萄（2文字） | `twochar_deep_grape/` |
+| 2文字駒 | 墨金（2文字） | `twochar_deep_gold/` |
 | 意匠 | 戦国文字 | `sengoku/` |
 | チェス | Facet（木肌） | `chess_facet_wood/` |
 | チェス | Facet（白） | `chess_facet_paper/` |
@@ -57,8 +78,32 @@
 | アルファベット | 墨（白） | `alphabet_sumi_paper/` |
 | アルファベット | 墨（墨） | `alphabet_sumi_slate/` |
 
-`variants.json` に配色と木目の生成パラメーターを保存しています。
-標準と合わせて40セット、各30枚（先手・後手各15種類）、計1200枚です。
+`variants.json` に配色と木目の生成パラメーターを保存しています（2文字駒の木肌は、制作ウィンドウの木肌のプリセットです）。
+標準と合わせて60セット、各30枚（先手・後手各15種類）、計1800枚です。
+
+## 2文字駒
+
+`twochar_*` は、表の駒を「歩兵」「香車」「桂馬」「銀将」「金将」「角行」「飛車」「王将」「玉将」の2文字、
+成駒を「と」「杏」「圭」「全」「馬」「龍」の1文字にした楷書の駒です。木肌は、標準の「糸柾」と
+虎斑・木肌・淡色・深色の19種類（「木目」を除く）の計20種類で、名前は「淡虎斑（2文字）」のように付けています。
+五角形・種類別の縮尺・先後の向きは標準SVGと同じです。
+
+「オリジナル駒を制作」で、表記プリセット「2文字駒（新字体・成駒1文字）」（書体は同梱の楷書体、肉付け 3、
+大きさ・縦横比・上下位置は推奨の値）と木肌のプリセットを選んで保存したときと同じ画像です。
+文字は Yuji Syuku（下の「駒の制作に使う同梱の楷書体」）の字形をパス化しているので、表示にフォントは要りません。
+「駒」タブの「2文字駒」から選択できます。
+
+アプリの生成器（`PieceSetGenerator`）で書き出します。文字の組み方（`src/style/piecelettering.cpp`）や
+木肌のプリセット（`PieceSetRecipe::surfacePresets()`）を変えたら書き出し直してください
+（`tst_piece_images` の `bundledTwoCharPiecesMatchGenerator` が、同梱の画像と生成器の出力のずれを検出します）。
+`-DBUILD_TESTING=ON` で構成したビルドで、リポジトリのルートから実行します。
+
+```sh
+ninja -C build generate_two_char_pieces
+build/tests/generate_two_char_pieces resources/images/pieces /tmp/shogiboardq-two-char-pieces
+```
+
+生成先の20フォルダを確認後、このディレクトリの同名フォルダへ反映します。
 
 ## 戦国文字
 

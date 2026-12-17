@@ -14,6 +14,7 @@
 
 #include "piecestylecatalog.h"
 #include "appearancesettings.h"
+#include "bundled_two_char_pieces.h"
 #include "boardappearance.h"
 #include "custompiecepack.h"
 #include "pieceimageprovider.h"
@@ -52,6 +53,22 @@ QString outlineProblem(const QImage& image, const QImage& silhouette, bool match
         }
     }
     return {};
+}
+
+/// 2つの画像の、画素の成分ごとの差の平均（0〜255）。大きさが違えば 255
+double meanDifference(const QImage& a, const QImage& b)
+{
+    if (a.size() != b.size() || a.isNull()) return 255.0;
+    qint64 total = 0;
+    for (int y = 0; y < a.height(); ++y) {
+        const auto* left = reinterpret_cast<const QRgb*>(a.constScanLine(y));
+        const auto* right = reinterpret_cast<const QRgb*>(b.constScanLine(y));
+        for (int x = 0; x < a.width(); ++x) {
+            total += qAbs(qRed(left[x]) - qRed(right[x])) + qAbs(qGreen(left[x]) - qGreen(right[x]))
+                + qAbs(qBlue(left[x]) - qBlue(right[x])) + qAbs(qAlpha(left[x]) - qAlpha(right[x]));
+        }
+    }
+    return static_cast<double>(total) / (4.0 * a.width() * a.height());
 }
 }
 
@@ -146,7 +163,7 @@ private slots:
     void standardAndVariantsAreAvailable()
     {
         QCOMPARE(AppearanceSettings::pieceStyle(), QStringLiteral("standard"));
-        QCOMPARE(PieceStyleCatalog::ids().size(), 40);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 60);
         QVERIFY(PieceStyleCatalog::ids().contains(QStringLiteral("sengoku")));
         QCOMPARE(PieceStyleCatalog::ids().first(), QStringLiteral("standard"));
         for (const auto& removed : {"clear", "wood", "ivory", "dark"})
@@ -177,6 +194,21 @@ private slots:
                 QVERIFY(perFamily[family] > 0);
             }
             QVERIFY(!PieceStyleCatalog::familyName(static_cast<Family>(family)).isEmpty());
+        }
+        // 絞り込みには標準を除くすべての分類が1度ずつ出て、一覧の駒のセットもその分類の順に並ぶ
+        const QList<Family> filterFamilies = PieceStyleCatalog::filterFamilies();
+        QCOMPARE(filterFamilies.size(), static_cast<int>(Family::Count) - 1);
+        QSet<int> shownFamilies;
+        for (const Family family : filterFamilies) {
+            QVERIFY(family != Family::Standard);
+            shownFamilies.insert(static_cast<int>(family));
+        }
+        QCOMPARE(shownFamilies.size(), filterFamilies.size());
+        qsizetype previous = -1;
+        for (const auto& entry : PieceStyleCatalog::entries()) {
+            const qsizetype position = filterFamilies.indexOf(entry.family);
+            QVERIFY2(position >= previous, qPrintable(entry.id));
+            previous = position;
         }
         QCOMPARE(PieceStyleCatalog::displayName(QStringLiteral("unknown")),
                  PieceStyleCatalog::displayName(PieceStyleCatalog::standardId()));
@@ -212,6 +244,59 @@ private slots:
                     }
                 }
             }
+        }
+    }
+
+    /// 同梱の2文字駒（twochar_*）は、駒の制作の生成器が今のレシピで書き出す画像と合っている。
+    /// 文字の組み方（PieceLettering）や木肌のプリセットを変えたら、tests/generate_two_char_pieces で書き出し直す
+    void bundledTwoCharPiecesMatchGenerator()
+    {
+        QTemporaryDir scratch;
+        QVERIFY(scratch.isValid());
+        const QString generatedPath = scratch.filePath(QStringLiteral("generated.svg"));
+        const auto surfaces = BundledTwoCharPieces::surfaces();
+        QCOMPARE(surfaces.size(), 20);
+        bool allPieces = true;
+        for (const auto& surface : surfaces) {
+            const QString style = BundledTwoCharPieces::styleId(surface);
+            QVERIFY2(PieceStyleCatalog::contains(style), qPrintable(style));
+            QCOMPARE(PieceStyleCatalog::family(style), PieceStyleCatalog::Family::TwoChar);
+            const PieceSetRecipe recipe = BundledTwoCharPieces::recipeFor(surface);
+            QCOMPARE(recipe.fontSource, PieceSetRecipe::FontSource::Bundled);
+            // 文字はどのセットも同じなので、全部の駒を比べるのは1つ目のセットだけにし、残りは歩と龍で木肌を比べる
+            for (int piece = 0; piece < PieceSetRecipe::kPieceCount; ++piece) {
+                if (!allPieces && piece != 0 && piece != PieceSetRecipe::kPieceCount - 1) continue;
+                for (const bool gote : {false, true}) {
+                    QString error;
+                    const QByteArray generated = PieceSetGenerator::generateSvg(recipe, piece, gote, &error);
+                    QVERIFY2(!generated.isEmpty(), qPrintable(style + QLatin1Char(' ') + error));
+                    QFile file(generatedPath);
+                    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+                    QCOMPARE(file.write(generated), generated.size());
+                    file.close();
+                    const QString bundled =
+                        PieceStyleCatalog::resolvePiece(style, PieceSetRecipe::pieceId(piece), gote).filePath;
+                    QVERIFY2(!bundled.startsWith(QLatin1String(":/")), qPrintable(bundled));
+                    // 字形の取り出しは OS の書体エンジンで端数が変わるので、画像の差で比べる
+                    const double difference = meanDifference(renderPiece(bundled, 180), renderPiece(generatedPath, 180));
+                    QVERIFY2(difference < 1.0,
+                             qPrintable(QStringLiteral("%1 differs from the generator by %2").arg(bundled).arg(difference)));
+                }
+            }
+            allPieces = false;
+        }
+    }
+
+    /// 2文字駒は、表の駒が2文字、成駒が1文字（歩兵と「と」など、同じ木肌の1文字の駒とは違う画像）
+    void twoCharPiecesDifferFromOneChar()
+    {
+        auto& provider = PieceImageProvider::instance();
+        for (const Piece piece : {Piece::BlackPawn, Piece::WhiteKing, Piece::BlackPromotedPawn, Piece::WhiteDragon}) {
+            const QImage oneChar = provider.iconForStyle(piece, QStringLiteral("torafu_light")).pixmap(90).toImage();
+            const QImage twoChar =
+                provider.iconForStyle(piece, QStringLiteral("twochar_torafu_light")).pixmap(90).toImage();
+            QVERIFY(!twoChar.isNull());
+            QVERIFY(oneChar != twoChar);
         }
     }
 
@@ -321,7 +406,7 @@ private slots:
 
         // 元のフォルダを戻すとキャッシュが自動無効化され、外部の駒が再び描画される
         PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
-        QCOMPARE(PieceStyleCatalog::ids().size(), 40);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 60);
         QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
                  ebonyPawn);
     }

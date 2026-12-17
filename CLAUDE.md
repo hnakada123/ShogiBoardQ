@@ -176,7 +176,7 @@ cmake --build build --target translations
   - `boardappearance` - 対局画面の外観（駒のセット・配色・見た目）の持ち主 `BoardAppearance`（すべての盤面が共有する。`pieceStyle`・`colors`・`visuals` と、まとめた値 `AppearanceState`（`appearancestate.h`）の `state()`・`apply()`。変わったものだけを `pieceStyleChanged`・`colorsChanged`・`visualsChanged` で知らせる）。保存は `appearancesettings`（`AppearanceSettings`。外観ダイアログの大きさ・開いていたタブ・駒の絞り込みも）
   - `boardcolors.h`・`boardvisuals.h` - 配色 `BoardColors`（設定のキーと外観ダイアログの表示名の表 `fields()`）と、木目・駒の影・駒の大きさ `BoardVisuals`
   - `pieceimageprovider` - 駒の画像の解決とキャッシュ `PieceImageProvider`（駒のセットは持たず、今の駒のセットは `BoardAppearance`）
-  - `piecestylecatalog` - 駒のセットの表 `PieceStyleCatalog`（ID・分類 `Family`・表示名・画像の場所）。駒のセットを足すときはこの表に1行足す（外観ダイアログの絞り込みの番号は `Family` の値）
+  - `piecestylecatalog` - 駒のセットの表 `PieceStyleCatalog`（ID・分類 `Family`・表示名・画像の場所）。駒のセットを足すときはこの表に1行足す（分類 `Family` の値は外観ダイアログの絞り込みの設定に保存するので、分類を足すときは `Count` の前に足して既存の値を変えない。絞り込みに出す並びは `filterFamilies()`）。同梱の2文字駒 `twochar_*` は、駒の制作と同じ生成器で書き出したもの（`tests/generate_two_char_pieces`。レシピは `tests/bundled_two_char_pieces.h`）
   - `boardappearancecatalog` - 部品ごとの見本（将棋盤・駒台・対局者情報・背景）と、おすすめの組み合わせ `combinations()`（駒のセットと部品の見本の名前）。`boardcolorpresets` は盤・駒台・背景のおすすめ配色（「詳細」の配色のコンボ）
 
 - **board/**: 盤面編集・操作

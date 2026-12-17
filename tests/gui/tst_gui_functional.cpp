@@ -1081,12 +1081,12 @@ private slots:
         auto* label = dialog->findChild<QLabel*>("boardColorPresetLabel");
         QVERIFY(label && label->text().contains(PieceStyleCatalog::displayName(style)));
         dialog->findChild<QTabWidget*>("appearanceSections")->setCurrentIndex(0);
-        if (style == QStringLiteral("sengoku"))
-            dialog->findChild<QComboBox*>("appearancePieceFilter")->setCurrentIndex(5);
-        else if (style.startsWith(QLatin1String("chess_")))
-            dialog->findChild<QComboBox*>("appearancePieceFilter")->setCurrentIndex(6);
-        else if (style.startsWith(QLatin1String("alphabet_")))
-            dialog->findChild<QComboBox*>("appearancePieceFilter")->setCurrentIndex(7);
+        // 絞り込みの項目のデータは分類（PieceStyleCatalog::Family）の値
+        auto* pieceFilter = dialog->findChild<QComboBox*>("appearancePieceFilter");
+        QVERIFY(pieceFilter);
+        const int styleFamily = static_cast<int>(PieceStyleCatalog::family(style));
+        if (styleFamily >= static_cast<int>(PieceStyleCatalog::Family::Design))
+            pieceFilter->setCurrentIndex(pieceFilter->findData(styleFamily));
         QVERIFY(dialog->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/appearance-pieces-%1.png").arg(style)));
         dialog->close();
 
@@ -1251,21 +1251,29 @@ private slots:
         auto* combinations = dialog->findChild<QComboBox*>("appearanceCombination");
         auto* filter = dialog->findChild<QComboBox*>("appearancePieceFilter");
         QVERIFY(preview && pieces && combinations && filter);
-        for (int family = 0; family < filter->count(); ++family) {
-            filter->setCurrentIndex(family);
+        // 絞り込みは「すべて」と、標準を除くすべての分類。項目のデータが分類の値で、並びは値の順とは限らない
+        using Family = PieceStyleCatalog::Family;
+        QCOMPARE(filter->count(), static_cast<int>(Family::Count));
+        for (int row = 0; row < filter->count(); ++row) {
+            filter->setCurrentIndex(row);
+            const auto family = static_cast<Family>(filter->itemData(row).toInt());
+            QCOMPARE(family == Family::Standard, row == 0);
             int visible = 0;
             for (int i = 0; i < pieces->count(); ++i) {
                 if (pieces->item(i)->isHidden()) continue;
                 ++visible;
-                if (family == 5)
-                    QCOMPARE(pieces->item(i)->data(Qt::UserRole).toString(), QStringLiteral("sengoku"));
-                if (family == 6)
-                    QVERIFY(pieces->item(i)->data(Qt::UserRole).toString().startsWith(QLatin1String("chess_")));
-                if (family == 7)
-                    QVERIFY(pieces->item(i)->data(Qt::UserRole).toString().startsWith(QLatin1String("alphabet_")));
+                const QString id = pieces->item(i)->data(Qt::UserRole).toString();
+                if (family == Family::Design) QCOMPARE(id, QStringLiteral("sengoku"));
+                if (family == Family::Chess) QVERIFY(id.startsWith(QLatin1String("chess_")));
+                if (family == Family::Alphabet) QVERIFY(id.startsWith(QLatin1String("alphabet_")));
+                if (family == Family::TwoChar) QVERIFY(id.startsWith(QLatin1String("twochar_")));
             }
-            QCOMPARE(visible, family == 0 ? static_cast<int>(PieceStyleCatalog::ids().size())
-                                         : (family == 8 ? 0 : (family == 5 ? 1 : family >= 6 ? 9 : 5)));
+            const int expected = row == 0 ? static_cast<int>(PieceStyleCatalog::ids().size())
+                : family == Family::Custom ? 0
+                : family == Family::Design ? 1
+                : family == Family::Chess || family == Family::Alphabet ? 9
+                : family == Family::TwoChar ? 20 : 5;
+            QCOMPARE(visible, expected);
         }
         filter->setCurrentIndex(0);
         combinations->showPopup();
@@ -1309,18 +1317,20 @@ private slots:
         QTest::addColumn<QStringList>("boardColors");
         QTest::addColumn<QStringList>("gridColors");
         QTest::addColumn<QStringList>("backgrounds");
-        QTest::addColumn<int>("filterIndex");
+        QTest::addColumn<int>("filterFamily");
         QTest::addColumn<int>("firstCombination");
         QTest::newRow("chess") << QStringLiteral("chess")
             << QStringList{"facet", "atelier", "ribbon"}
             << QStringList{"#e4ca98", "#e9ede7", "#3c5055"}
             << QStringList{"#9e865c", "#a2afa4", "#809294"}
-            << QStringList{"#e9dcc1", "#f0f2ed", "#44555b"} << 6 << 8;
+            << QStringList{"#e9dcc1", "#f0f2ed", "#44555b"}
+            << static_cast<int>(PieceStyleCatalog::Family::Chess) << 8;
         QTest::newRow("alphabet") << QStringLiteral("alphabet")
             << QStringList{"sei", "rin", "sumi"}
             << QStringList{"#dfc69a", "#dfe5dc", "#384841"}
             << QStringList{"#a28a60", "#a5afa0", "#809186"}
-            << QStringList{"#e9dec4", "#e9ede7", "#43504b"} << 7 << 17;
+            << QStringList{"#e9dec4", "#e9ede7", "#43504b"}
+            << static_cast<int>(PieceStyleCatalog::Family::Alphabet) << 17;
     }
     void pieceCombinations()
     {
@@ -1329,7 +1339,7 @@ private slots:
         QFETCH(QStringList, boardColors);
         QFETCH(QStringList, gridColors);
         QFETCH(QStringList, backgrounds);
-        QFETCH(int, filterIndex);
+        QFETCH(int, filterFamily);
         QFETCH(int, firstCombination);
         click("actionBoardAppearance");
         auto* dialog = window->findChild<BoardAppearanceDialog*>();
@@ -1337,6 +1347,8 @@ private slots:
         auto* combinations = dialog->findChild<QComboBox*>("appearanceCombination");
         auto* filter = dialog->findChild<QComboBox*>("appearancePieceFilter");
         QVERIFY(combinations && filter);
+        const int filterIndex = filter->findData(filterFamily);
+        QVERIFY(filterIndex > 0);
         filter->setCurrentIndex(filterIndex);
         const QStringList surfaces{"wood", "paper", "slate"};
         int index = firstCombination;

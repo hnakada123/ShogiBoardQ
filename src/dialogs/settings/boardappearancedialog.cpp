@@ -103,7 +103,7 @@ BoardAppearanceDialog::~BoardAppearanceDialog()
     AppearanceSettings::boardColorDialogTab.set(m_tabs->currentIndex());
     const int section = m_sections->currentIndex();
     if (section >= 0 && section < m_sectionIds.size()) AppearanceSettings::setAppearanceSection(m_sectionIds.at(section));
-    AppearanceSettings::appearancePieceFilter.set(m_pieceFilter->currentIndex());
+    AppearanceSettings::appearancePieceFilter.set(m_pieceFilter->currentData().toInt());
 }
 
 void BoardAppearanceDialog::createColorPages()
@@ -332,7 +332,8 @@ void BoardAppearanceDialog::createWorkspace(QVBoxLayout* layout)
     connect(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged,
             this, &BoardAppearanceDialog::refreshCatalogIcons);
     m_sections->setCurrentIndex(qMax(0, static_cast<int>(m_sectionIds.indexOf(AppearanceSettings::appearanceSection()))));
-    m_pieceFilter->setCurrentIndex(AppearanceSettings::appearancePieceFilter());
+    // 保存した分類（Family の値）の項目を選ぶ。項目の並びは分類の値の順とは限らない
+    m_pieceFilter->setCurrentIndex(qMax(0, m_pieceFilter->findData(AppearanceSettings::appearancePieceFilter())));
     syncCatalog();
 }
 
@@ -342,10 +343,10 @@ void BoardAppearanceDialog::createPieceGalleryPage()
     auto* pieceLayout = new QVBoxLayout(piecePage);
     m_pieceFilter = new QComboBox(piecePage);
     m_pieceFilter->setObjectName(QStringLiteral("appearancePieceFilter"));
-    // 項目の位置は PieceStyleCatalog::Family の値（0 は「すべて」）
-    m_pieceFilter->addItem(tr("すべての駒（%1種類）").arg(PieceStyleCatalog::entries().size()));
-    for (int family = 1; family < static_cast<int>(PieceStyleCatalog::Family::Count); ++family)
-        m_pieceFilter->addItem(PieceStyleCatalog::familyName(static_cast<PieceStyleCatalog::Family>(family)));
+    // 項目のデータは PieceStyleCatalog::Family の値（0 は「すべて」）。並びは PieceStyleCatalog::filterFamilies()
+    m_pieceFilter->addItem(tr("すべての駒（%1種類）").arg(PieceStyleCatalog::entries().size()), 0);
+    for (const PieceStyleCatalog::Family family : PieceStyleCatalog::filterFamilies())
+        m_pieceFilter->addItem(PieceStyleCatalog::familyName(family), static_cast<int>(family));
     pieceLayout->addWidget(m_pieceFilter);
     m_pieceList = Samples::createGallery(piecePage, QStringLiteral("appearancePieces"));
     m_pieceList->viewport()->installEventFilter(this);
@@ -512,12 +513,13 @@ void BoardAppearanceDialog::selectComponent(int row)
 
 void BoardAppearanceDialog::filterPieces(int index)
 {
-    // index は PieceStyleCatalog::Family の値（0 は「すべて」）
-    if (index < 0 || index >= static_cast<int>(PieceStyleCatalog::Family::Count)) return;
+    // 項目のデータが PieceStyleCatalog::Family の値（0 は「すべて」）
+    if (index < 0 || index >= m_pieceFilter->count()) return;
+    const int shown = m_pieceFilter->itemData(index).toInt();
     for (int row = 0; row < m_pieceList->count(); ++row) {
         auto* item = m_pieceList->item(row);
         const auto family = PieceStyleCatalog::family(item->data(Qt::UserRole).toString());
-        item->setHidden(index != 0 && static_cast<int>(family) != index);
+        item->setHidden(shown != 0 && static_cast<int>(family) != shown);
     }
 }
 
