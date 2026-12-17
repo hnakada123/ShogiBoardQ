@@ -25,6 +25,8 @@ ThinkingPanel::ThinkingPanel(const ArrowActions& actions, QWidget* parent)
     , m_arrowActions(actions)
 {
     Q_ASSERT(m_arrowActions.match && m_arrowActions.ponder);
+    // 表やスクロールバーの描き直しをドック・メインウィンドウへ広げない
+    setAutoFillBackground(true);
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(4, 4, 4, 4);
     v->setSpacing(4);

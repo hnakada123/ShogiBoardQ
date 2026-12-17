@@ -3,11 +3,15 @@
 
 #include "pvtableview.h"
 
+#include <QEvent>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
+#include <QPainter>
+#include <QPalette>
 #include <QStyle>
 
+#include "itemtextdelegate.h"
 #include "kifumovedelegate.h"
 #include "numericrightaligncommadelegate.h"
 #include "pvtextdelegate.h"
@@ -19,7 +23,14 @@ PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QW
     , m_columns(columns)
     , m_rowPadding(rowPadding)
 {
-    setStyleSheet(TableStyles::thinking());
+    // QTableView::item CSS による毎セルの QStyleSheetStyle 評価と viewport の不透明性喪失を避け、
+    // 見出しのみスタイルシート、本体は QPalette + デリゲート直接背景描画で同等の見た目を実現する
+    setFrameShape(QFrame::Box);
+    setFrameShadow(QFrame::Plain);
+    setLineWidth(1);
+    horizontalHeader()->setStyleSheet(TableStyles::header());
+    applyTablePalette();
+
     setShowGrid(false);
     setMouseTracking(true);
     setWordWrap(false);
@@ -28,13 +39,27 @@ PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QW
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
 
-    auto* numeric = new NumericRightAlignCommaDelegate(this);
-    for (const int column : std::as_const(m_columns.numeric)) setItemDelegateForColumn(column, numeric);
+    auto* defaultDelegate = new ItemTextDelegate(this);
+    defaultDelegate->setCellBackground(ItemTextPainter::CellBackground::FlatRowSeparator);
+    setItemDelegate(defaultDelegate);
+
+    // 数値列は列ごとに独立したデリゲートを持たせ、異なる列幅や連続追加によるキャッシュ競合を防ぐ
+    for (const int column : std::as_const(m_columns.numeric)) {
+        auto* numeric = new NumericRightAlignCommaDelegate(this);
+        numeric->setCellBackground(ItemTextPainter::CellBackground::FlatRowSeparator);
+        setItemDelegateForColumn(column, numeric);
+    }
     if (m_columns.board >= 0) {
         const auto face = m_columns.boardIcon ? TableButtonDelegate::Face::BoardIcon : TableButtonDelegate::Face::Text;
-        setItemDelegateForColumn(m_columns.board, new TableButtonDelegate(this, face));
+        auto* button = new TableButtonDelegate(this, face);
+        button->setCellBackground(ItemTextPainter::CellBackground::FlatRowSeparator);
+        setItemDelegateForColumn(m_columns.board, button);
     }
-    if (m_columns.pv >= 0) setItemDelegateForColumn(m_columns.pv, new PvTextDelegate(this));
+    if (m_columns.pv >= 0) {
+        auto* pv = new PvTextDelegate(this);
+        pv->setCellBackground(ItemTextPainter::CellBackground::FlatRowSeparator);
+        setItemDelegateForColumn(m_columns.pv, pv);
+    }
 
     verticalHeader()->setVisible(false);
     verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
@@ -47,12 +72,43 @@ PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QW
     connect(this, &QWidget::customContextMenuRequested, this, &PvTableView::onCustomContextMenuRequested);
 }
 
+void PvTableView::applyTablePalette()
+{
+    QPalette pal = palette();
+    pal.setColor(QPalette::Base, TableStyles::cellBackground());
+    pal.setColor(QPalette::Text, TableStyles::cellText());
+    for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive}) {
+        pal.setColor(group, QPalette::Highlight, TableStyles::selectionBackground());
+        pal.setColor(group, QPalette::HighlightedText, TableStyles::selectionText());
+    }
+    setPalette(pal);
+    viewport()->setPalette(pal);
+    viewport()->setAutoFillBackground(true);
+}
+
+bool PvTableView::event(QEvent* e)
+{
+    if (e->type() == QEvent::Paint) {
+        QPainter painter(this);
+        const QRect r = rect();
+        if (r.isValid()) {
+            painter.fillRect(r, TableStyles::cellBackground());
+            painter.fillRect(QRect(r.left(), r.top(), r.width(), 1), TableStyles::frameLine());
+            painter.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), TableStyles::frameLine());
+            painter.fillRect(QRect(r.left(), r.top(), 1, r.height()), TableStyles::frameLine());
+            painter.fillRect(QRect(r.right(), r.top(), 1, r.height()), TableStyles::frameLine());
+        }
+        return true;
+    }
+    return QTableView::event(e);
+}
+
 void PvTableView::setFontPointSize(int pointSize)
 {
     QFont font = this->font();
     font.setPointSize(pointSize);
     setFont(font);
-    setStyleSheet(TableStyles::thinking(pointSize));
+    horizontalHeader()->setStyleSheet(TableStyles::header(pointSize));
     updateRowHeight();
     fitColumns();
 }

@@ -28,6 +28,7 @@
 #include "shogienginethinkingmodel.h"
 #include "shogiinforecord.h"
 #include "tablestyles.h"
+#include "thinkingtableview.h"
 #include "enginestatusmodel.h"
 
 /// 思考情報が届くたびの表示の更新が、余計な描き直しやレイアウトの再計算を起こさないことを検証する。
@@ -830,6 +831,139 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&withoutPrediction));
         QVERIFY(!bandValue(withoutPrediction, "engineInfoPredicted")->isVisible());
         QVERIFY(bandValue(withoutPrediction, "engineInfoSearched")->isVisible());
+    }
+
+    // 検討の MultiPV 更新は実際に変わった列区間だけを dataChanged で知らせ、固定の盤面列や未変更の読み筋列を省く
+    void multipvUpdateNotifiesOnlyChangedColumns()
+    {
+        ShogiEngineThinkingModel model;
+        ThinkingInfoRow base = thinkingRow(100, 10, 1000, UsiScore::cp(50), QStringLiteral("7g7f"));
+        base.multipv = 1;
+        model.updateByMultipv(base, 3);
+
+        QSignalSpy spy(&model, &QAbstractItemModel::dataChanged);
+
+        // 時間・ノード数・評価値だけ更新（深さ・上下限・盤面・読み筋はそのまま）
+        ThinkingInfoRow numericOnly = base;
+        numericOnly.timeMs = 200;
+        numericOnly.nodes = 2500;
+        numericOnly.score = UsiScore::cp(80);
+        model.updateByMultipv(numericOnly, 3);
+
+        QSet<int> cols;
+        for (int i = 0; i < spy.count(); ++i) {
+            const int left = spy.at(i).at(0).toModelIndex().column();
+            const int right = spy.at(i).at(1).toModelIndex().column();
+            for (int c = left; c <= right; ++c) cols.insert(c);
+        }
+        QCOMPARE(cols, QSet<int>({ShogiEngineThinkingModel::TimeColumn,
+                                  ShogiEngineThinkingModel::NodesColumn,
+                                  ShogiEngineThinkingModel::ScoreColumn}));
+        QVERIFY(!cols.contains(ShogiEngineThinkingModel::BoardColumn));
+        QVERIFY(!cols.contains(ShogiEngineThinkingModel::PvColumn));
+
+        // 読み筋と上下限だけ変更した場合も、盤面列は通知しない
+        spy.clear();
+        ThinkingInfoRow pvAndBound = numericOnly;
+        pvAndBound.score.bound = UsiScore::Bound::Lower;
+        pvAndBound.pv = PvText::play(QString(), QStringList{QStringLiteral("2g2f")});
+        model.updateByMultipv(pvAndBound, 3);
+
+        cols.clear();
+        for (int i = 0; i < spy.count(); ++i) {
+            const int left = spy.at(i).at(0).toModelIndex().column();
+            const int right = spy.at(i).at(1).toModelIndex().column();
+            for (int c = left; c <= right; ++c) cols.insert(c);
+        }
+        QCOMPARE(cols, QSet<int>({ShogiEngineThinkingModel::BoundColumn, ShogiEngineThinkingModel::PvColumn}));
+    }
+
+    // ThinkingTableView（ヘッダのみ CSS + 直接背景描画 + ボタンキャッシュ）は不透明な表示領域を持ち、
+    // 整数倍率で従来の TableStyles::thinking() と画素が一致し、状態・文字サイズ変更に追従する
+    void thinkingTableViewMatchesStyledAppearanceAndCachesButtons()
+    {
+        ShogiEngineThinkingModel model;
+        for (int row = 0; row < 8; ++row) {
+            UsiScore score = UsiScore::cp(row * 50 - 150);
+            if (row == 1) score.bound = UsiScore::Bound::Lower;
+            if (row == 3) score.bound = UsiScore::Bound::Upper;
+            model.enqueuePrependRow(thinkingRow(row * 100, 10 + row, row * 12345, score, longPv(3 + row * 2)),
+                                    kUnlimitedRows);
+        }
+        model.flushPending();
+
+        ThinkingTableView optimized(AnalysisSettings::ThinkingTable::Match);
+        optimized.setThinkingModel(&model);
+        optimized.setFontPointSize(10);
+        optimized.resize(720, 260);
+        optimized.selectRow(2);
+        optimized.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&optimized));
+        QVERIFY(optimized.viewport()->autoFillBackground());
+        QVERIFY(optimized.styleSheet().isEmpty());
+
+        const qreal dpr = optimized.devicePixelRatioF();
+        if (qFuzzyCompare(dpr, std::round(dpr))) {
+            QTableView styled;
+            setUpThinkingView(styled, &model, true);
+            styled.setStyleSheet(TableStyles::thinking(10));
+            QFont f = styled.font();
+            f.setPointSize(10);
+            styled.setFont(f);
+            styled.setSelectionBehavior(QAbstractItemView::SelectRows);
+            styled.setSelectionMode(QAbstractItemView::SingleSelection);
+            styled.setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+            styled.verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+            styled.verticalHeader()->setDefaultSectionSize(optimized.verticalHeader()->defaultSectionSize());
+            for (int c = 0; c < ShogiEngineThinkingModel::PvColumn; ++c)
+                styled.setColumnWidth(c, optimized.columnWidth(c));
+            styled.resize(720, 260);
+            styled.selectRow(2);
+            styled.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&styled));
+
+            const QImage expected = styled.viewport()->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+            const QImage actual = optimized.viewport()->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+            QCOMPARE(actual, expected);
+        }
+
+        // フォントサイズ変更・無効化でもキャッシュ済みボタンとセル表示が正しく更新される
+        const QImage beforeFont = optimized.viewport()->grab().toImage();
+        optimized.setFontPointSize(13);
+        QCoreApplication::processEvents();
+        QVERIFY(optimized.viewport()->grab().toImage() != beforeFont);
+
+        const QImage beforeDisable = optimized.viewport()->grab().toImage();
+        optimized.setEnabled(false);
+        QCoreApplication::processEvents();
+        QVERIFY(optimized.viewport()->grab().toImage() != beforeDisable);
+    }
+
+    // ItemTextPainter の直接省略経路は、後半に別文字種が混ざる場合や2世代キャッシュ切替後でも Qt と画素が一致する
+    void itemTextPainterHandlesMixedFontTailAndTwoGenCache()
+    {
+        ShogiEngineThinkingModel model;
+        // 省略される後半にだけ非 ASCII 文字が出る文字列（先頭は ASCII のみ）
+        const QString asciiHeadCjkTail = QString(80, QLatin1Char('a')) + QStringLiteral(" ▲７六歩(77) △３四歩(33)");
+        model.enqueuePrependRow(thinkingRow(10, 1, 100, UsiScore::cp(0), asciiHeadCjkTail), kUnlimitedRows);
+        for (int i = 0; i < 6; ++i) {
+            model.enqueuePrependRow(thinkingRow(20 + i, 2 + i, 200 + i, UsiScore::cp(i * 10), longPv(15 + i)),
+                                    kUnlimitedRows);
+        }
+        model.flushPending();
+
+        QTableView plain;
+        QTableView optimized;
+        setUpThinkingView(plain, &model, false);
+        setUpThinkingView(optimized, &model, true);
+        for (QTableView* view : {&plain, &optimized}) {
+            view->resize(800, 240);
+            view->horizontalHeader()->setStretchLastSection(false);
+            view->horizontalHeader()->resizeSection(ShogiEngineThinkingModel::PvColumn, 160);
+            view->show();
+            QVERIFY(QTest::qWaitForWindowExposed(view));
+        }
+        QCOMPARE(optimized.viewport()->grab().toImage(), plain.viewport()->grab().toImage());
     }
 };
 

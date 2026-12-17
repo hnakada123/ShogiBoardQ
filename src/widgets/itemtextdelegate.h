@@ -25,6 +25,8 @@ class ItemTextDelegate : public QStyledItemDelegate
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
 
+    void setCellBackground(ItemTextPainter::CellBackground mode) { m_painter.setCellBackground(mode); }
+
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override;
 

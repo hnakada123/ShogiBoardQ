@@ -33,6 +33,8 @@ ConsiderationPanel::ConsiderationPanel(QAction* arrows, QWidget* parent)
     , m_considerationFontSize(AnalysisSettings::considerationFontSize)
 {
     Q_ASSERT(m_arrowsAction);
+    // 表やスクロールバーの描き直しをドック・メインウィンドウへ広げない
+    setAutoFillBackground(true);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
     layout->setSpacing(4);

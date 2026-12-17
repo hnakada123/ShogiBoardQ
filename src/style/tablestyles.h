@@ -16,6 +16,11 @@ inline QColor selectionAccent() { return QColor(0x52, 0x79, 0x9c); }
 /// 表の枠の線の色
 inline QColor frameLine() { return QColor(0xd8, 0xde, 0xe5); }
 
+/// 思考・検討・解析表のセル背景・文字・行区切り線
+inline QColor cellBackground() { return QColor(0xff, 0xff, 0xff); }
+inline QColor cellText() { return QColor(0x30, 0x38, 0x41); }
+inline QColor rowSeparator() { return QColor(0xe6, 0xea, 0xee); }
+
 // 思考の表の上に置くエンジン情報の帯
 inline QColor engineBandBackground() { return selectionBackground(); }
 inline QColor engineBandText() { return selectionText(); }

@@ -37,8 +37,9 @@ private slots:
             first.clear();
             second.clear();
         }
-        QCOMPARE(view1.findChildren<NumericRightAlignCommaDelegate*>().size(), 1);
-        QCOMPARE(view2.findChildren<NumericRightAlignCommaDelegate*>().size(), 1);
+        // 数値4列（時間・深さ・ノード数・評価値）それぞれに1個ずつで、100回リセットしても増えない
+        QCOMPARE(view1.findChildren<NumericRightAlignCommaDelegate*>().size(), 4);
+        QCOMPARE(view2.findChildren<NumericRightAlignCommaDelegate*>().size(), 4);
     }
 
     void considerationSetupDoesNotAccumulateDelegates()
@@ -48,7 +49,8 @@ private slots:
         ConsiderationPanel manager(&arrows);
         for (int i = 0; i < 100; ++i)
             manager.setConsiderationThinkingModel(&model);
-        QCOMPARE(manager.considerationView()->findChildren<NumericRightAlignCommaDelegate*>().size(), 1);
+        // 数値4列ごとに1個ずつで、100回再設定しても増えない
+        QCOMPARE(manager.considerationView()->findChildren<NumericRightAlignCommaDelegate*>().size(), 4);
     }
 
     void thinkingModelSwitchReleasesSelectionModels()

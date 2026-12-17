@@ -77,6 +77,8 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
     connect(m_reflowTimer, &QTimer::timeout, this, &AnalysisResultsPanel::reflowNow);
 
     buildTableView();
+    // 表の描き直しをドック・メインウィンドウへ広げない
+    setAutoFillBackground(true);
     QHBoxLayout* buttonLayout = buildControlBar();
 
     m_summary = new KifuAnalysisSummaryView(this);

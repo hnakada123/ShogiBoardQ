@@ -39,8 +39,20 @@ class QTextLayout;
 class ItemTextPainter
 {
 public:
+    /// セル背景と行区切り線の描き方
+    enum class CellBackground {
+        Styled,            ///< QStyle::CE_ItemViewItem に任せる（既定。スタイルシート適用表向け）
+        FlatRowSeparator,  ///< セル背景と下端1px区切り線を直接塗る（QTableView::item CSS を持たない表向け）
+    };
+
     ItemTextPainter();
     ~ItemTextPainter();  // QTextLayout は .cpp でだけ完全な型になる
+
+    void setCellBackground(CellBackground mode) { m_cellBackground = mode; }
+    CellBackground cellBackground() const { return m_cellBackground; }
+
+    /// セルの背景（選択・行背景・交互色）と下端 1px の行区切り線を直接塗る
+    static void paintFlatCellBackground(QPainter* painter, const QStyleOptionViewItem& option);
 
     /// option（initStyleOption 済み）の項目を描く
     void paint(QPainter* painter, const QStyleOptionViewItem& option) const;
@@ -66,10 +78,16 @@ private:
     /// 自分で文字を描ける設定か
     static bool canDrawText(const QStyleOptionViewItem& option);
 
+    const Prepared* findPrepared(const QStyleOptionViewItem& option, int lineWidth) const;
     const Prepared& prepare(const QStyleOptionViewItem& option, int lineWidth) const;
+    int horizontalTextMargin(const QStyle* style, const QStyleOptionViewItem& option, const QWidget* widget) const;
 
+    CellBackground m_cellBackground = CellBackground::Styled;
     ItemTextCutter m_cutter;
     mutable std::unordered_map<QString, Prepared> m_prepared;
+    mutable std::unordered_map<QString, Prepared> m_previousPrepared;
+    mutable const QStyle* m_cachedMarginStyle = nullptr;
+    mutable int m_cachedHorizontalMargin = 0;
 };
 
 #endif // ITEMTEXTPAINTER_H

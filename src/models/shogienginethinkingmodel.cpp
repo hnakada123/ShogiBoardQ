@@ -199,12 +199,37 @@ void ShogiEngineThinkingModel::updateByMultipv(const ThinkingInfoRow& row, int m
     if (existingRow && m_rows.at(*existingRow).hasSameContent(row)) return;
 
     if (existingRow.has_value()) {
-        // 既存の行を更新
+        // 既存の行を更新（実際に値が変わった列区間のみ dataChanged を発行し、不変の盤面列・未変更列の再描画を防ぐ）
+        const ShogiInfoRecord previous = m_rows.at(*existingRow);
         m_rows[*existingRow] = ShogiInfoRecord(row);
 
-        const QModelIndex topLeft = index(*existingRow, 0);
-        const QModelIndex bottomRight = index(*existingRow, columnCount() - 1);
-        emit dataChanged(topLeft, bottomRight);
+        const auto effectiveBound = [](const UsiScore& score) {
+            return score.isCp() ? score.bound : UsiScore::Bound::None;
+        };
+        const auto scoreDisplayChanged = [](const UsiScore& a, const UsiScore& b) {
+            return a.kind != b.kind || a.value != b.value
+                || a.mateCountKnown != b.mateCountKnown || a.mateWin != b.mateWin;
+        };
+        const bool changed[ColumnCount] = {
+            previous.timeMs() != row.timeMs,
+            previous.depth() != row.depth,
+            previous.nodes() != row.nodes,
+            scoreDisplayChanged(previous.score(), row.score),
+            effectiveBound(previous.score()) != effectiveBound(row.score),
+            false, // BoardColumn（「表示」ボタン）は常に固定
+            !(previous.pv() == row.pv),
+        };
+        int col = 0;
+        while (col < ColumnCount) {
+            if (!changed[col]) {
+                ++col;
+                continue;
+            }
+            const int start = col;
+            while (col + 1 < ColumnCount && changed[col + 1]) ++col;
+            emit dataChanged(index(*existingRow, start), index(*existingRow, col));
+            ++col;
+        }
     } else {
         // multipv順に新しい行を挿入
         int insertPos = 0;

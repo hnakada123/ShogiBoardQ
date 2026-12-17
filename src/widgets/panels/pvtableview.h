@@ -47,6 +47,7 @@ signals:
 protected:
     /// 文字の大きさを変えた後に列幅を合わせる
     virtual void fitColumns() {}
+    bool event(QEvent* e) override;
 
 private slots:
     void onClicked(const QModelIndex& index);
@@ -54,6 +55,7 @@ private slots:
     void onCustomContextMenuRequested(const QPoint& pos);
 
 private:
+    void applyTablePalette();
     void updateRowHeight();
 
     Columns m_columns;

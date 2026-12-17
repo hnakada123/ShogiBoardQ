@@ -5,8 +5,10 @@
 
 #include <QApplication>
 #include <QPainter>
+#include <QStyleOptionFocusRect>
 #include <cmath>
 
+#include "itemtextpainter.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
 #include "tablestyles.h"
@@ -46,8 +48,18 @@ QStyleOptionViewItem KifuAnalysisCellDelegate::paintBackground(QPainter* painter
     initStyleOption(&cell, index);
     cell.text.clear();
     cell.features &= ~QStyleOptionViewItem::HasDisplay;
-    const QStyle* style = cell.widget ? cell.widget->style() : QApplication::style();
-    style->drawControl(QStyle::CE_ItemViewItem, &cell, painter, cell.widget);
+    ItemTextPainter::paintFlatCellBackground(painter, cell);
+    if (cell.state & QStyle::State_HasFocus) {
+        const QStyle* style = cell.widget ? cell.widget->style() : QApplication::style();
+        QStyleOptionFocusRect focusOpt;
+        focusOpt.QStyleOption::operator=(cell);
+        focusOpt.rect = cell.rect.adjusted(0, 0, 0, -1);
+        focusOpt.state |= QStyle::State_KeyboardFocusChange | QStyle::State_Item;
+        const QPalette::ColorGroup cg = (cell.state & QStyle::State_Enabled) ? QPalette::Normal : QPalette::Disabled;
+        focusOpt.backgroundColor = cell.palette.color(cg, (cell.state & QStyle::State_Selected)
+                                                          ? QPalette::Highlight : QPalette::Base);
+        style->drawPrimitive(QStyle::PE_FrameFocusRect, &focusOpt, painter, cell.widget);
+    }
     return cell;
 }
 
