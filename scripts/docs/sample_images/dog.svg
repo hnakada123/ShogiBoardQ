@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ガイドの撮影に使う見本の絵（このリポジトリのために図形で描いたもの） -->
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <title>dog</title>
+  <!-- 耳 -->
+  <path d="M170 330 L150 110 Q150 80 185 95 L345 210 Z" fill="#c9762f"/>
+  <path d="M630 330 L650 110 Q650 80 615 95 L455 210 Z" fill="#c9762f"/>
+  <path d="M205 290 L195 150 L300 225 Z" fill="#f2c9a0"/>
+  <path d="M595 290 L605 150 L500 225 Z" fill="#f2c9a0"/>
+  <!-- 頭 -->
+  <ellipse cx="400" cy="440" rx="290" ry="270" fill="#e0913f"/>
+  <!-- 頬と口元の白 -->
+  <path d="M400 330 Q560 350 610 520 Q560 700 400 705 Q240 700 190 520 Q240 350 400 330 Z" fill="#fff6e8"/>
+  <path d="M400 250 Q440 330 400 420 Q360 330 400 250 Z" fill="#fff6e8"/>
+  <!-- 眉 -->
+  <ellipse cx="295" cy="318" rx="30" ry="18" fill="#fff6e8"/>
+  <ellipse cx="505" cy="318" rx="30" ry="18" fill="#fff6e8"/>
+  <!-- 目 -->
+  <ellipse cx="295" cy="400" rx="34" ry="38" fill="#2b1d14"/>
+  <ellipse cx="505" cy="400" rx="34" ry="38" fill="#2b1d14"/>
+  <circle cx="307" cy="386" r="11" fill="#ffffff"/>
+  <circle cx="517" cy="386" r="11" fill="#ffffff"/>
+  <!-- 鼻と口 -->
+  <path d="M352 492 Q400 462 448 492 Q448 532 400 548 Q352 532 352 492 Z" fill="#2b1d14"/>
+  <path d="M400 548 L400 590" stroke="#2b1d14" stroke-width="10" stroke-linecap="round"/>
+  <path d="M320 585 Q360 628 400 590 Q440 628 480 585" fill="none" stroke="#2b1d14" stroke-width="10" stroke-linecap="round"/>
+  <!-- 舌 -->
+  <path d="M368 612 Q400 600 432 612 Q436 672 400 680 Q364 672 368 612 Z" fill="#e8707e"/>
+  <path d="M400 615 L400 660" stroke="#c9546a" stroke-width="6" stroke-linecap="round"/>
+  <!-- 頬の赤み -->
+  <ellipse cx="238" cy="512" rx="34" ry="22" fill="#f6b7a0" opacity="0.8"/>
+  <ellipse cx="562" cy="512" rx="34" ry="22" fill="#f6b7a0" opacity="0.8"/>
+</svg>

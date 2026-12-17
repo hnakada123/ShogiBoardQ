@@ -67,6 +67,7 @@
             <span class="badge">支援 TTF/OTF/TTC</span>
             <span class="badge">公開規範 v1（SVG/PNG/WebP）</span>
             <span class="badge">CLI 驗證</span>
+            <span class="badge">用圖片製作棋子</span>
         </div>
         <p class="screenshot-note">截圖於 Linux 上以繁體中文介面擷取。</p>
     </div>
@@ -111,10 +112,26 @@
                 <p class="guide-step-text">在「棋面、木紋與配色」分頁中，可從「木質預設」一鍵套用 20 種內建木紋與色調（細直紋、淺虎紋、胡桃木、淡櫻、烏木等）或純色無木紋樣式。</p>
                 <p class="guide-step-text">支援切換「使用上下漸層」，個別調整棋面顏色（上/下）、邊框顏色與邊框粗細、「普通棋子文字色」「成駒文字色」（也可製作黑字成駒），以及 6 種「木紋樣式」（無、細直紋、虎紋、絹虎紋、流紋、波浪杢紋）和木紋顏色、濃度。</p>
                 <p class="guide-step-text">點擊「儲存」後，應用程式會將文字外框化並匯出 30 個不依賴字型的 SVG 檔案（先手、後手各 15 枚，且光影漸層方向統一為由上至下）以及包含可再編輯配方的 <code>manifest.json</code>，儲存於使用者資料目錄中並立即可用。</p>
-                <p class="guide-step-text">若要分發給他人，請務必事先確認所使用字型的授權條款（包含轉外框與再分發權限）。</p>
+                <p class="guide-step-text">若要分發給他人，請務必事先確認所使用字型的授權條款（包含轉外框與再分發權限）。包含圖片棋子時，也請確認圖片的使用條款。</p>
                 <div class="screenshot-item">
                     <a href="../../images/zh-tw/custom-pieces/creator-surface-grain.png"><img src="../../images/zh-tw/custom-pieces/creator-surface-grain.png" alt="「製作原創棋子」對話方塊的「棋面、木紋與配色」分頁，已選擇「淺虎紋」預設並切換至「成駒與持駒」預覽" width="1120" height="760" loading="lazy"></a>
                     <p class="screenshot-caption">「棋面、木紋與配色」分頁：一鍵套用 20 種木質預設，或自由調整漸層、木紋與文字顏色</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">用一張圖片製作一種棋子（圖片棋子）</span>
+                </div>
+                <p class="guide-step-text">在「圖片棋子」分頁中，可以用一張圖片製作一種棋子。例如，讀取一張狗的圖片，只把銀做成狗的棋子。在「製作的棋子」中選擇棋子，點擊「選擇圖片…」並選擇 PNG、JPEG、WebP 或 BMP 圖片（也可以把圖片檔案拖放到此分頁），只有該棋子會成為圖片棋子，其他棋子仍為文字棋子。成駒要作為另一種棋子個別選擇，因此把銀做成圖片後，成銀仍是文字棋子。也可以為每種棋子指定不同的圖片。</p>
+                <p class="guide-step-text">在「圖片的位置與大小」的樣圖上，拖曳（或按方向鍵）可移動位置，捲動滑鼠滾輪（或拖曳「大小」滑桿）可調整大小。「放置方式」可選擇依棋子的形狀（五邊形）裁切圖片的「鋪滿棋子形狀」（適合照片），或將圖片放入木質棋子之內的「放在木質棋子上」（適合背景透明的插圖或標誌）。點擊「重設位置」可恢復為選擇圖片時的位置與大小。</p>
+                <p class="guide-step-text">在「棋子文字」中，可以用小字疊加棋子的文字，便於辨認棋子種類（「疊加在下方」「疊加在上方」「不疊加」）。文字與字型使用「字型與文字」分頁的設定，顏色使用「棋面、木紋與配色」分頁的文字色，並會加上描邊以便閱讀。與實物棋子一樣，後手棋子會連同圖片一起倒置。勾選「後手棋子的圖片也保持正立」後，只有棋子形狀與文字倒置。</p>
+                <p class="guide-step-text">點擊「儲存」後，圖片棋子會儲存為 512×512 px 的 PNG（先手、後手各一張），文字棋子仍儲存為 SVG。為了便於再次編輯，原始圖片（長邊縮小至 1024 px）也會儲存在棋子套組的資料夾中，因此可以透過「編輯棋子…」重新開啟並調整位置與大小。「匯出…」不會包含原始圖片。匯入已匯出的棋子套組時，這些棋子的位置、大小與文字無法變更，但可以重新選擇圖片。</p>
+                <p class="guide-step-text">應用程式不會自動去除背景或調整顏色（圖片的透明部分會露出木質棋面）。可讀取的圖片最大為 16 MB、每邊 8192 px。若要將圖片棋子分發給他人，請務必事先確認所用圖片的使用條款（著作權、能否再分發等）。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-tw/custom-pieces/creator-image-piece.png"><img src="../../images/zh-tw/custom-pieces/creator-image-piece.png" alt="「製作原創棋子」對話方塊的「圖片棋子」分頁，已將狗的圖畫指定給銀，右側棋盤預覽中的銀顯示為狗的棋子" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">「圖片棋子」分頁：為所選棋子指定圖片，並調整位置、大小、放置方式與疊加的文字</p>
                 </div>
             </div>
 
@@ -157,7 +174,7 @@
                         <tr><td><strong>編輯棋子…</strong></td><td>在製作對話方塊中重新開啟應用程式內製作的棋子並覆寫更新（外部工具製作的棋子不可用）。</td></tr>
                         <tr><td><strong>複製並編輯…</strong></td><td>複製應用程式內製作棋子的配方，另存為新的棋子套組。</td></tr>
                         <tr><td><strong>編輯資訊…</strong></td><td>修改 <code>manifest.json</code> 中的顯示名稱、作者、授權條款與說明。</td></tr>
-                        <tr><td><strong>匯出…</strong></td><td>將目前選取的自訂棋子包完整匯出至指定資料夾，方便備份或分享。</td></tr>
+                        <tr><td><strong>匯出…</strong></td><td>將目前選取的自訂棋子包完整匯出至指定資料夾，方便備份或分享。不包含圖片棋子的原始圖片。</td></tr>
                         <tr><td><strong>刪除…</strong></td><td>刪除目前選取的自訂棋子。若正在使用中，將自動安全切回「標準棋子」。</td></tr>
                         <tr><td><strong>開啟棋子資料夾</strong></td><td>在檔案管理員中開啟使用者自訂棋子的儲存目錄（應用程式資料目錄下的 <code>pieces/</code>）。</td></tr>
                         <tr><td><strong>重新載入</strong></td><td>手動修改目錄內容後重新掃描並重新整理棋子清單與影像快取。</td></tr>
