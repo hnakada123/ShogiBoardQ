@@ -61,6 +61,10 @@ public slots:
     /// 有効/無効にかかわらず駒音を再生する（設定ダイアログの試聴用）
     void preview();
 
+private slots:
+    /// 起動直後のイベントループでオーディオバックエンドを非同期ウォームアップする
+    void warmUpEffect();
+
 private:
     /// 効果音オブジェクトを遅延生成し、リソースの読み込みを開始する
     void ensureEffect();

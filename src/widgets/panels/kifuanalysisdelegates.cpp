@@ -4,7 +4,9 @@
 #include "kifuanalysisdelegates.h"
 
 #include <QApplication>
+#include <QHash>
 #include <QPainter>
+#include <QPixmap>
 #include <QStyleOptionFocusRect>
 #include <cmath>
 
@@ -16,6 +18,48 @@
 namespace {
 constexpr int kPadding = 6;
 constexpr int kGap = 8;
+
+struct BadgeCacheKey {
+    int verdict = 0;
+    QString text;
+    QString fontKey;
+    int width = 0;
+    int height = 0;
+    int dprMilli = 1000;
+
+    bool operator==(const BadgeCacheKey& other) const
+    {
+        return verdict == other.verdict && width == other.width && height == other.height
+            && dprMilli == other.dprMilli && text == other.text && fontKey == other.fontKey;
+    }
+};
+
+size_t qHash(const BadgeCacheKey& k, size_t seed = 0)
+{
+    return qHashMulti(seed, k.verdict, k.text, k.fontKey, k.width, k.height, k.dprMilli);
+}
+
+const QPixmap& cachedBadgePixmap(const QFont& font, KifuAnalysisRow::Verdict verdict, const QString& text,
+                                 const QSize& logicalSize, qreal dpr)
+{
+    static QHash<BadgeCacheKey, QPixmap> cache;
+    const BadgeCacheKey key{static_cast<int>(verdict), text, font.key(),
+                            logicalSize.width(), logicalSize.height(), qRound(dpr * 1000.0)};
+    auto it = cache.constFind(key);
+    if (it != cache.cend()) return it.value();
+    if (cache.size() >= 64) cache.clear();
+
+    const QSize physSize(qMax(1, qRound(logicalSize.width() * dpr)),
+                         qMax(1, qRound(logicalSize.height() * dpr)));
+    QPixmap pixmap(physSize);
+    pixmap.setDevicePixelRatio(dpr);
+    pixmap.fill(Qt::transparent);
+    QPainter p(&pixmap);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    KifuAnalysisStyle::paintBadge(&p, QRect(QPoint(0, 0), logicalSize), font, verdict, text);
+    p.end();
+    return cache.insert(key, std::move(pixmap)).value();
+}
 
 /// 評価値の文字の色
 QColor valueColor(const QStyleOptionViewItem& cell)
@@ -74,11 +118,13 @@ void KifuAnalysisVerdictDelegate::paint(QPainter* painter, const QStyleOptionVie
     const QSize size = KifuAnalysisStyle::badgeSize(cell.font, verdict, text);
     if (size.isEmpty()) return;
     const QRect area = cell.rect.adjusted(kPadding, 0, -kPadding, 0);
-    const QRect badge(QPoint(area.left(), area.center().y() - size.height() / 2 + 1),
-                      QSize(qMin(size.width(), area.width()), size.height()));
+    const QSize badgeSize(qMin(size.width(), area.width()), size.height());
+    const QPoint topLeft(area.left(), area.center().y() - size.height() / 2 + 1);
+    const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+    const QPixmap& badgePixmap = cachedBadgePixmap(cell.font, verdict, text, badgeSize, dpr);
     painter->save();
     painter->setClipRect(cell.rect);
-    KifuAnalysisStyle::paintBadge(painter, badge, cell.font, verdict, text);
+    painter->drawPixmap(topLeft, badgePixmap);
     painter->restore();
 }
 

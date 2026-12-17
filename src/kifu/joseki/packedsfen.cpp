@@ -436,7 +436,7 @@ bool unpackToSfenKey(const PackedSfen &packed, QByteArray &outKey, QString *erro
 {
     const std::optional<Position> pos = unpack(packed, 1, error);
     if (!pos) return false;
-    outKey.clear();
+    outKey.resize(0);
     outKey.reserve(104);
     pos->appendPositionKeyUtf8(outKey);
     return true;

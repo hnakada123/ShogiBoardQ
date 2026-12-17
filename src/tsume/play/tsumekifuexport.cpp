@@ -13,7 +13,7 @@ namespace {
 bool noLegalMove(const Position& position)
 {
     EngineMoveValidator::Context ctx = EngineMoveValidator::load(position);
-    return EngineMoveValidator::checkCount(ctx) > 0 && EngineMoveValidator::legalMoveCount(ctx) == 0;
+    return EngineMoveValidator::checkCount(ctx) > 0 && !EngineMoveValidator::hasLegalMove(ctx);
 }
 
 KifuBranchNode* findMatchingMoveChild(const KifuBranchNode* parent, const UsiMove& move)

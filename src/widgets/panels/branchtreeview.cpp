@@ -16,13 +16,14 @@
 #include <QContextMenuEvent>
 #include <QFontMetrics>
 #include <QGraphicsPathItem>
-#include <QGraphicsSimpleTextItem>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QSet>
 
 #include <climits>
+#include <cmath>
 
 namespace {
 constexpr qreal kBaseX  = 40.0;
@@ -56,10 +57,15 @@ QString labelOf(const KifuBranchNode* node, bool fullOrigin = false)
                     fullOrigin ? kMaxNodeTooltipChars : kMaxNodeLabelChars);
 }
 
+qreal requiredColumnSpacing(const KifuBranchNode* node, const QFontMetrics& fm)
+{
+    const qreal spacing = fm.horizontalAdvance(labelOf(node)) + 48;
+    return qMin(spacing, kMaxColumnSpacing);
+}
+
 qreal requiredColumnSpacing(const KifuBranchNode* node)
 {
-    const qreal spacing = QFontMetrics(labelFont(node)).horizontalAdvance(labelOf(node)) + 48;
-    return qMin(spacing, kMaxColumnSpacing);
+    return requiredColumnSpacing(node, QFontMetrics(labelFont(node)));
 }
 
 BranchNodeItem::Content moveContent(const KifuBranchNode* node)
@@ -165,30 +171,36 @@ void BranchTreeView::syncRowsFromTree(const QList<BranchLine>& lines)
 void BranchTreeView::rebuild()
 {
     ++m_rebuildCount;
+    // 大量ノード追加中の BSP ツリー逐次更新を抑止し、一括追加後に再構築する
+    m_scene->setItemIndexMethod(QGraphicsScene::NoIndex);
     m_scene->clear();
+    resetStickyHeader();
     m_items.clear();
     m_edgeInto.clear();
     m_highlightedEdges.clear();
-    m_plyLabels.clear();
-    m_headerBand = nullptr;
+    m_maxDrawnPly = 0;
     m_currentItem = nullptr;
 
     const QList<BranchLine> lines = m_tree ? m_tree->allLines() : QList<BranchLine>();
     syncRowsFromTree(lines);
     m_layout.assignLanes(m_compactLayout);
+    const QList<int> hiddenCounts = m_layout.computeHiddenNodeCounts();
 
     m_columnSpacing = 110.0;
+    const QFontMetrics moveFm(TreeNodeDrawing::moveLabelFont(true));
+    const QFontMetrics nonMoveFm(TreeNodeDrawing::moveLabelFont(false));
     int scannedForSpacing = 0;
     for (qsizetype row = 0; row < lines.size() && scannedForSpacing < kMaxDrawnNodes; ++row) {
         const QList<KifuBranchNode*> nodes = lines.at(row).nodesFrom(qMax(1, m_layout.rows.at(row).startPly));
         for (const KifuBranchNode* node : nodes) {
-            m_columnSpacing = qMax(m_columnSpacing, requiredColumnSpacing(node));
+            const QFontMetrics& fm = node->isActualMove() ? moveFm : nonMoveFm;
+            m_columnSpacing = qMax(m_columnSpacing, requiredColumnSpacing(node, fm));
             if (m_columnSpacing >= kMaxColumnSpacing || ++scannedForSpacing >= kMaxDrawnNodes) break;
         }
         if (m_columnSpacing >= kMaxColumnSpacing) break;
     }
 
-    (void)createHeaderBand(kHeaderHeight);
+    setStickyHeaderHeight(kHeaderHeight);
 
     const KifuBranchNode* root = m_tree ? m_tree->root() : nullptr;
     BranchNodeItem::Content start;
@@ -208,31 +220,33 @@ void BranchTreeView::rebuild()
         if (m_layout.laneForRow(r) < 0) continue;
         const QList<KifuBranchNode*> nodes = lines.at(row).nodesFrom(qMax(1, m_layout.rows.at(row).startPly));
         const int lastPly = m_layout.lastVisiblePly(r);
+        const int rowHidden = (row < hiddenCounts.size()) ? hiddenCounts.at(row) : 0;
         for (const KifuBranchNode* node : nodes) {
             if (node->ply() > lastPly || m_items.size() >= kMaxDrawnNodes) break;
             const BranchNodeItem* prev = m_items.value(node->parent()->nodeId(), startItem);
-            addEdge(prev, addNode(r, node));
+            addEdge(prev, addNode(r, node, rowHidden));
         }
     }
+    m_scene->setItemIndexMethod(QGraphicsScene::BspTreeIndex);
     qCDebug(lcUi).noquote() << "[BranchTreeView] rebuild: rows=" << m_layout.rows.size()
                             << "lanes=" << m_layout.laneCount() << "compact=" << m_compactLayout;
 
-    const int maxPly = qMin(maxDrawnPly(), kMaxDrawnPlies);
-    for (int ply = 1; ply <= maxPly; ++ply) addMoveNumberLabel(ply);
     updateSceneRect();
     applyCurrent(false);
 }
 
-BranchNodeItem* BranchTreeView::addNode(int row, const KifuBranchNode* node)
+BranchNodeItem* BranchTreeView::addNode(int row, const KifuBranchNode* node, int collapsedHiddenCount)
 {
     const QPointF center(kBaseX + kShiftX + node->ply() * m_columnSpacing, laneY(m_layout.laneForRow(row)));
     auto* item = new BranchNodeItem(node->nodeId(), row, node->ply(), moveContent(node), center);
     m_scene->addItem(item);
     item->setComment(node->comment());
     if (row >= 1 && m_layout.isCollapsed(row) && node->ply() == qMax(1, m_layout.rows.at(row).startPly)) {
-        item->setCollapsedBadge(m_layout.hiddenNodeCount(row), palette().color(QPalette::Text));
+        const int hidden = (collapsedHiddenCount >= 0) ? collapsedHiddenCount : m_layout.hiddenNodeCount(row);
+        item->setCollapsedBadge(hidden, palette().color(QPalette::Text));
     }
     m_items.insert(node->nodeId(), item);
+    if (node->ply() > m_maxDrawnPly) m_maxDrawnPly = node->ply();
     return item;
 }
 
@@ -271,28 +285,31 @@ bool BranchTreeView::appendNode(const KifuBranchNode* node)
     ++rv.length;
     m_rowOf.insert(node->nodeId(), row);
     addEdge(prev, addNode(row, node));
-    if (ply <= kMaxDrawnPlies) addMoveNumberLabel(ply);
     updateSceneRect();
     return true;
 }
 
-int BranchTreeView::maxDrawnPly() const
+void BranchTreeView::drawStickyHeaderLabels(QPainter* painter, const QRectF& visibleRect, qreal headerTop)
 {
-    int maxPly = 0;
-    for (const BranchNodeItem* item : std::as_const(m_items)) maxPly = qMax(maxPly, item->ply());
-    return maxPly;
-}
+    const int maxPly = qMin(m_maxDrawnPly, kMaxDrawnPlies);
+    if (maxPly < 1 || m_columnSpacing <= 0.0) return;
 
-void BranchTreeView::addMoveNumberLabel(int ply)
-{
-    if (!m_headerBand || ply < 1 || m_plyLabels.contains(ply)) return;
-    auto* label = new QGraphicsSimpleTextItem(tr("%1手目").arg(ply), m_headerBand);
-    label->setFont(TreeNodeDrawing::baseFont(9));
-    label->setBrush(palette().color(QPalette::Text));
-    const QRectF rect = label->boundingRect();
-    const qreal x = kBaseX + kShiftX + ply * m_columnSpacing;
-    label->setPos(x - rect.width() / 2.0, kHeaderHeight - rect.height() - 1.0);
-    m_plyLabels.insert(ply, label);
+    const qreal originX = kBaseX + kShiftX;
+    const int firstPly = qMax(1, static_cast<int>(std::floor((visibleRect.left() - originX) / m_columnSpacing)) - 1);
+    const int lastPly = qMin(maxPly, static_cast<int>(std::ceil((visibleRect.right() - originX) / m_columnSpacing)) + 1);
+    if (firstPly > lastPly) return;
+
+    const QFont headerFont = TreeNodeDrawing::baseFont(9);
+    painter->setFont(headerFont);
+    painter->setPen(palette().color(QPalette::Text));
+    const QFontMetricsF fm(headerFont);
+    const qreal baselineY = headerTop + kHeaderHeight - fm.descent() - 1.0;
+
+    for (int ply = firstPly; ply <= lastPly; ++ply) {
+        const QString text = tr("%1手目").arg(ply);
+        const qreal x = originX + static_cast<qreal>(ply) * m_columnSpacing;
+        painter->drawText(QPointF(x - fm.horizontalAdvance(text) / 2.0, baselineY), text);
+    }
 }
 
 void BranchTreeView::updateSceneRect()

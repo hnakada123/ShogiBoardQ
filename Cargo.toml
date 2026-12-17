@@ -25,6 +25,8 @@ arithmetic_side_effects = "deny"
 
 [profile.release]
 overflow-checks = true
+lto = "thin"
+codegen-units = 1
 
 # 合言葉の鍵の導出（Argon2id、64 MiB）は、最適化なしでは数秒かかる。デバッグのビルドと試験でも最適化して使う
 [profile.dev.package.argon2]

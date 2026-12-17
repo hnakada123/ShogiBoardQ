@@ -23,25 +23,46 @@ constexpr UINT kCodePage932 = 932;
 
 #else
 
+class ThreadLocalIconv {
+public:
+    ThreadLocalIconv(const char* to, const char* from)
+        : m_cd(iconv_open(to, from))
+    {
+    }
+    ~ThreadLocalIconv()
+    {
+        if (valid()) iconv_close(m_cd);
+    }
+    Q_DISABLE_COPY_MOVE(ThreadLocalIconv)
+
+    bool valid() const
+    {
+        return m_cd != reinterpret_cast<iconv_t>(-1);  // NOLINT(performance-no-int-to-ptr): iconv_open の失敗値
+    }
+    iconv_t handle() const { return m_cd; }
+
+private:
+    iconv_t m_cd;
+};
+
 // from の文字コードの bytes を to へ変換する。失敗時は nullopt
-std::optional<QByteArray> convertWithIconv(const char* to, const char* from,
-                                           const QByteArray& bytes, qsizetype maxGrowth)
+std::optional<QByteArray> convertWithIconv(iconv_t cd, const QByteArray& bytes, qsizetype maxGrowth)
 {
+    if (cd == reinterpret_cast<iconv_t>(-1)) return std::nullopt;  // NOLINT(performance-no-int-to-ptr)
     if (maxGrowth <= 0 || bytes.size() > (std::numeric_limits<qsizetype>::max() - 4) / maxGrowth) {
         return std::nullopt;
     }
-    iconv_t cd = iconv_open(to, from);
-    if (cd == reinterpret_cast<iconv_t>(-1)) return std::nullopt;  // NOLINT(performance-no-int-to-ptr): iconv_open の失敗値
 
-    QByteArray input = bytes;
+    // スレッドローカル変換器のシフト状態をリセットしてから再利用する
+    iconv(cd, nullptr, nullptr, nullptr, nullptr);
+
     QByteArray output(bytes.size() * maxGrowth + 4, Qt::Uninitialized);
-    char* in = input.data();
+    char* in = const_cast<char*>(bytes.constData());
     char* out = output.data();
-    size_t inLeft = static_cast<size_t>(input.size());
+    size_t inLeft = static_cast<size_t>(bytes.size());
     size_t outLeft = static_cast<size_t>(output.size());
 
     const size_t result = iconv(cd, &in, &inLeft, &out, &outLeft);
-    iconv_close(cd);
     if (result != 0 || inLeft != 0) return std::nullopt;
 
     output.truncate(output.size() - static_cast<qsizetype>(outLeft));
@@ -68,8 +89,9 @@ std::optional<QString> decodeWithPlatform(const QByteArray& bytes)
     }
     return text;
 #else
+    thread_local ThreadLocalIconv decoder("UTF-8", "CP932");
     // CP932 の1バイトは UTF-8 で最大3バイトになる
-    const auto utf8 = convertWithIconv("UTF-8", "CP932", bytes, 3);
+    const auto utf8 = convertWithIconv(decoder.handle(), bytes, 3);
     if (!utf8) return std::nullopt;
     return QString::fromUtf8(*utf8);
 #endif
@@ -94,8 +116,9 @@ std::optional<QByteArray> encodeWithPlatform(const QString& text)
     }
     return bytes;
 #else
+    thread_local ThreadLocalIconv encoder("CP932", "UTF-8");
     // UTF-8 の各文字は CP932 で同じかそれより短くなる
-    return convertWithIconv("CP932", "UTF-8", text.toUtf8(), 1);
+    return convertWithIconv(encoder.handle(), text.toUtf8(), 1);
 #endif
 }
 

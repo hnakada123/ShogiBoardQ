@@ -14,7 +14,7 @@
 #include "josekitreenodeitem.h"
 #include "shogitreegraphicsview.h"
 
-class QGraphicsSimpleTextItem;
+class QFontMetrics;
 class QMenu;
 
 /**
@@ -84,6 +84,7 @@ signals:
 protected:
     void showEvent(QShowEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    bool viewportEvent(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -92,6 +93,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
     void scrollToFocusItem() override;
     void rebuildForFontChange() override;
+    void drawStickyHeaderLabels(QPainter *painter, const QRectF &visibleRect, qreal headerTop) override;
 
 private:
     struct VisualRow {
@@ -106,12 +108,11 @@ private:
     void buildVisualRows();
     void collectLinesDfs(int nodeId, int rowIdx, int startDepth);
     void syncLayoutFromVisualRows();
-    void drawSceneContents();
-    JosekiTreeNodeItem *addTreeNode(int row, const JosekiTree::Node &node);
+    void drawSceneContents(const QList<int> &hiddenCounts);
+    JosekiTreeNodeItem *addTreeNode(int row, const JosekiTree::Node &node, int collapsedHiddenCount);
     JosekiTreeNodeItem *addOmittedChip(int row, int parentNodeId, int depth, int omittedCount);
     void addEdge(const JosekiTreeNodeItem *from, const JosekiTreeNodeItem *to,
                  const JosekiTree::Node *toNode, bool omitted);
-    void addDepthHeaderLabel(int depth);
     void updateSceneRect();
     qreal columnX(int depth) const;
     qreal laneY(int lane) const;
@@ -139,7 +140,8 @@ private:
     QList<JosekiTreeNodeItem *> m_omittedChips;
     QHash<int, QList<int>> m_transpositionSources;
     QList<int> m_highlightedTranspositions;
-    QHash<int, QGraphicsSimpleTextItem *> m_depthLabels;
+    int m_maxDepthDrawn = 0;
+    int m_hoveredNodeId = -1;
 
     QString m_searchQuery;
     QList<int> m_searchMatches;

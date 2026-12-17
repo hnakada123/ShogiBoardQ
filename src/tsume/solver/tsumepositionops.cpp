@@ -162,13 +162,18 @@ bool isAlternatePromotionCheck(const shogi::Position& prevPos, const shogi::Move
 
 bool isImmediatePromotionZeroMode(const shogi::Position& prevPos, const shogi::Move& move)
 {
-    if (!isAlternatePromotionCheck(prevPos, move)) return false;
+    if (move.drop || move.from < 0 || move.to < 0) return false;
+    const Color mover = prevPos.side_to_move();
+    const Color defender = shogi::opposite(mover);
+    if (!canPromoteMove(mover, move.piece, move.from, move.to)) return false;
+    if (shogi::must_promote(move.piece, mover, shogi::square_row(move.to))) return false;
+
     shogi::Move alt = move;
     alt.promote = !move.promote;
     shogi::Position probe = prevPos;
     shogi::MoveUndo undo;
-    if (!tryApplyLegalMove(probe, alt, undo)) return false;
-    return probe.is_square_attacked(move.to, shogi::opposite(prevPos.side_to_move()));
+    if (!tryApplyLegalMove(probe, alt, undo) || !probe.is_in_check(defender)) return false;
+    return probe.is_square_attacked(move.to, defender);
 }
 
 MateLineCheck validateMateLine(const shogi::Position& start, const QStringList& usiMoves)

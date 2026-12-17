@@ -15,9 +15,9 @@ struct TsumeshogiVerifier::Impl {
         QStringList path;   ///< 根からの手順
         int remaining = 0;  ///< この局面から詰み上がりまでの手数（奇数）
     };
-    /// 攻手に対する玉方の応手後の局面
+    /// 攻手に対する玉方の応手（遅延展開: 実際に必要なときのみ Position / path を生成する）
     struct Child {
-        Node node;
+        shogi::Move defenseMove{};   ///< 玉方の応手
         int len = 0;                 ///< エンジンが証明した応手後の詰み手数（奇数）
         std::size_t originalOrder = 0; ///< 合法手生成時の並び順（主手順選択の再現性維持用）
         int refutationPriority = 0;  ///< 反駁（不詰）を早く見つけるための優先度（小さいほど先）
@@ -45,6 +45,7 @@ struct TsumeshogiVerifier::Impl {
     std::optional<Frame> frame;
     bool moveActive = false;
     bool moveUnresolved = false;
+    std::optional<shogi::Position> afterAttackPos;
     std::vector<Child> defenses;
     std::size_t defenseIndex = 0;
     QStringList movePath;
@@ -85,6 +86,7 @@ struct TsumeshogiVerifier::Impl {
             }
         }
         defenses.clear();
+        afterAttackPos.reset();
         ++frame->moveIndex;
         moveActive = false;
     }
@@ -187,23 +189,36 @@ struct TsumeshogiVerifier::Impl {
         // 反駁優先オーダリングで並び替えていても、元の合法手生成順に戻して再現性を保つ。
         std::sort(winner.children.begin(), winner.children.end(),
                   [](const Child& a, const Child& b) { return a.originalOrder < b.originalOrder; });
+        shogi::Position afterWin = current.node.position;
+        shogi::MoveUndo winUndo;
+        afterWin.make_move(winner.move, winUndo);
+        QStringList winPath = current.node.path;
+        winPath.append(winner.usi);
         std::vector<Node> mainLines;
-        for (auto& child : winner.children) {
+        for (const auto& child : winner.children) {
             if (child.len != longest) continue;
             if (longest == 1 && options.allowFinalMoveAlternatives) {
                 if (!result.pv.isEmpty() && !options.requireNoSurplus) continue;
-                const auto mate = immediateMate(child.node.position);
+                shogi::MoveUndo defUndo;
+                afterWin.make_move(child.defenseMove, defUndo);
+                const auto mate = immediateMate(afterWin);
+                afterWin.unmake_move(child.defenseMove, defUndo);
                 if (!mate) {
                     if (result.status != Status::Surplus) result.status = Status::Unknown;
                     return;
                 }
-                QStringList pv = child.node.path;
+                QStringList pv = winPath;
+                pv.append(QString::fromStdString(afterWin.move_to_usi(child.defenseMove)));
                 pv.append(QString::fromStdString(*mate));
                 recordPv(pv);
                 continue;
             }
-            child.node.remaining = longest;
-            mainLines.push_back(std::move(child.node));
+            QStringList childPath = winPath;
+            childPath.append(QString::fromStdString(afterWin.move_to_usi(child.defenseMove)));
+            shogi::Position childPos = afterWin;
+            shogi::MoveUndo defUndo;
+            childPos.make_move(child.defenseMove, defUndo);
+            mainLines.push_back({std::move(childPos), std::move(childPath), longest});
         }
         // 生成順で先頭の変化を先に調べるため逆順に積む
         for (auto it = mainLines.rbegin(); it != mainLines.rend(); ++it) nodes.push_back(std::move(*it));
@@ -266,27 +281,26 @@ QString TsumeshogiVerifier::nextPosition()
             continue;
         }
         if (!state.moveActive) {
-            auto position = frame.node.position;
+            shogi::Position position = frame.node.position;
             const auto move = frame.moves[frame.moveIndex];
             state.movePath = frame.node.path;
             state.movePath.append(QString::fromStdString(position.move_to_usi(move)));
-            position.do_move(move);
+            shogi::MoveUndo moveUndo;
+            position.make_move(move, moveUndo);
             state.defenses.clear();
-            const auto legalDefenses = position.generate_legal_moves();
+            std::vector<shogi::Move> legalDefenses;
+            position.generate_legal_moves(legalDefenses);
             state.defenses.reserve(legalDefenses.size());
             for (std::size_t order = 0; order < legalDefenses.size(); ++order) {
                 const auto& defense = legalDefenses[order];
-                auto child = position;
-                auto path = state.movePath;
-                path.append(QString::fromStdString(position.move_to_usi(defense)));
-                child.do_move(defense);
                 const int priority = TsumePositionOps::defenseRefutationPriority(position, defense);
-                state.defenses.push_back({{std::move(child), std::move(path), 0}, 0, order, priority});
+                state.defenses.push_back({defense, 0, order, priority});
             }
             std::stable_sort(state.defenses.begin(), state.defenses.end(),
                              [](const Impl::Child& a, const Impl::Child& b) {
                                  return a.refutationPriority < b.refutationPriority;
                              });
+            state.afterAttackPos = std::move(position);
             state.defenseIndex = 0;
             state.moveUnresolved = false;
             state.moveActive = true;
@@ -295,20 +309,26 @@ QString TsumeshogiVerifier::nextPosition()
             state.finishMove(!state.moveUnresolved, state.moveUnresolved);
             continue;
         }
-        const auto& child = state.defenses[state.defenseIndex].node.position;
-        if (state.options.skipImmediateMateQueries && TsumePositionOps::hasImmediateMate(child)) {
+        shogi::Position& afterAttack = *state.afterAttackPos;
+        const shogi::Move defenseMove = state.defenses[state.defenseIndex].defenseMove;
+        shogi::MoveUndo defUndo;
+        afterAttack.make_move(defenseMove, defUndo);
+        if (state.options.skipImmediateMateQueries && TsumePositionOps::hasImmediateMate(afterAttack)) {
+            afterAttack.unmake_move(defenseMove, defUndo);
             // 1手詰が存在する応手は最短手数1が数学的に確定するため、外部問い合わせを省略できる。
             // 最長抵抗が1になった場合は finishUniqueFrame が最終手の唯一性・駒余りを改めて検査する。
             state.consume({Reply::Mate, 1});
             continue;
         }
         const TsumeMateCache& cache = state.activeCache();
-        const std::string key = TsumePositionOps::cacheKey(child);
+        const std::string key = TsumePositionOps::cacheKey(afterAttack);
         if (const CacheEntry* found = cache.find(key)) {
+            afterAttack.unmake_move(defenseMove, defUndo);
             state.consume(*found);
         } else {
             // キャッシュが一杯でも、古い登録を捨てて覚えるので、問い合わせを続ける
-            state.request = child;
+            state.request = afterAttack;
+            afterAttack.unmake_move(defenseMove, defUndo);
         }
     }
     return {};

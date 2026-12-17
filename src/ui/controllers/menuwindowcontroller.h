@@ -56,15 +56,19 @@ public:
     MenuWindow* menuWindow() const { return m_menuWindow; }
 
     /// メニューウィンドウを入れたドック（表示の切り替えに使う）
-    void attachDock(QDockWidget* dock) { m_dock = dock; }
+    void attachDock(QDockWidget* dock);
 
 public slots:
     /// メニューウィンドウのドックの表示を切り替える。切り替えはドックの toggleViewAction（「表示」メニューの項目と
     /// 同じ）に任せ、出したときは重ねたタブの前面にする
     void toggleWindow();
 
+private slots:
+    void onDockVisibilityChanged(bool visible);
+
 private:
     /// メニューバーの静的メニュー項目（objectName を持つ項目）からメニューウィンドウの分類を作る
+    void populateIfNeeded();
     void collectCategoriesFromMenuBar();
     /**
      * @brief メニューからアクションを再帰的に収集
@@ -79,6 +83,7 @@ private:
     // 内部オブジェクト
     MenuWindow* m_menuWindow = nullptr;
     QDockWidget* m_dock = nullptr;   ///< 非所有
+    bool m_populated = false;
 };
 
 #endif // MENUWINDOWCONTROLLER_H

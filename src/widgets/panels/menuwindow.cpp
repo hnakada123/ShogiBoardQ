@@ -17,6 +17,7 @@
 #include <QLineEdit>
 #include <QSignalBlocker>
 #include <QRegularExpression>
+#include <QShowEvent>
 #include <memory>
 #include <utility>
 
@@ -24,8 +25,12 @@ MenuWindow::MenuWindow(QWidget* parent)
     : QWidget(parent)
     , m_fontSize(AppSettings::menuWindowFontSize)
 {
+    m_filterTimer.setSingleShot(true);
+    m_filterTimer.setInterval(0);
+    connect(&m_filterTimer, &QTimer::timeout, this, &MenuWindow::updateFilter);
     setupUi();
     loadSettings();
+    updateSizeButtonStates();
 }
 
 MenuWindow::~MenuWindow()
@@ -124,8 +129,8 @@ void MenuWindow::setCategories(const QList<CategoryInfo>& categories)
     const QSignalBlocker blocker(m_tabWidget);
     for (QAction* action : std::as_const(m_actionMap)) {
         if (!action) continue;
-        disconnect(action, &QAction::changed, this, &MenuWindow::updateFilter);
-        disconnect(action, &QObject::destroyed, this, &MenuWindow::updateFilter);
+        disconnect(action, &QAction::changed, this, &MenuWindow::scheduleFilterUpdate);
+        disconnect(action, &QObject::destroyed, this, &MenuWindow::scheduleFilterUpdate);
     }
     m_actionMap.clear();
     m_allButtons.clear();
@@ -147,8 +152,8 @@ void MenuWindow::setCategories(const QList<CategoryInfo>& categories)
     }
 
     for (QAction* action : std::as_const(m_actionMap)) {
-        connect(action, &QAction::changed, this, &MenuWindow::updateFilter);
-        connect(action, &QObject::destroyed, this, &MenuWindow::updateFilter);
+        connect(action, &QAction::changed, this, &MenuWindow::scheduleFilterUpdate);
+        connect(action, &QObject::destroyed, this, &MenuWindow::scheduleFilterUpdate);
     }
 
     // お気に入りタブを最初に追加
@@ -166,11 +171,10 @@ void MenuWindow::setCategories(const QList<CategoryInfo>& categories)
         m_tabWidget->setTabToolTip(m_tabWidget->count() - 1, title);
     }
 
-    // お気に入りタブを更新
+    // お気に入りタブを更新（高さ揃えとフィルタは末尾で一括実行する）
     updateFavoritesTab();
-
-    // 保存されたサイズ設定を適用
-    updateAllButtonSizes();
+    equalizeButtonHeights();
+    updateSizeButtonStates();
     m_tabWidget->setCurrentIndex(qBound(0, m_savedTabIndex, m_tabWidget->count() - 1));
     updateFilter();
 }
@@ -209,7 +213,7 @@ QScrollArea* MenuWindow::createCategoryTab(const CategoryInfo& category, bool is
         m_favoritesContainer = container;
         m_favoritesLayout = layout;
     }
-    populateButtons(layout, category.actions, isFavoriteTab);
+    populateButtons(layout, category.actions, isFavoriteTab, /*equalize=*/false);
     scrollArea->setWidget(page);
     return scrollArea;
 }
@@ -266,13 +270,14 @@ void MenuWindow::updateCustomizeModeForAllTabs()
     }
 }
 
-void MenuWindow::populateButtons(FlowLayout* layout, const QList<QAction*>& actions, bool isFavoriteTab)
+void MenuWindow::populateButtons(FlowLayout* layout, const QList<QAction*>& actions, bool isFavoriteTab,
+                                 bool equalize)
 {
+    const int fontSize = m_fontSize.fontSize();
     for (QAction* action : actions) {
         if (!action || action->objectName().isEmpty() || action->isSeparator()) continue;
 
-        auto* button = new MenuButtonWidget(action, layout->parentWidget());
-        button->updateSizes(m_buttonSize, m_fontSize.fontSize(), m_iconSize);
+        auto* button = new MenuButtonWidget(action, m_buttonSize, fontSize, m_iconSize, layout->parentWidget());
         button->setCustomizeMode(m_customizeMode, isFavoriteTab, m_favoriteActionNames.contains(action->objectName()));
         connect(button, &MenuButtonWidget::actionTriggered, this, &MenuWindow::onActionTriggered);
         connect(button, &MenuButtonWidget::addToFavorites, this, &MenuWindow::onAddToFavorites);
@@ -281,7 +286,28 @@ void MenuWindow::populateButtons(FlowLayout* layout, const QList<QAction*>& acti
         layout->addWidget(button);
         m_allButtons.append(button);
     }
-    equalizeButtonHeights();
+    if (equalize) {
+        equalizeButtonHeights();
+    }
+}
+
+void MenuWindow::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    if (m_filterDirty) {
+        updateFilter();
+    }
+}
+
+void MenuWindow::scheduleFilterUpdate()
+{
+    if (!isVisible()) {
+        m_filterDirty = true;
+        return;
+    }
+    if (!m_filterTimer.isActive()) {
+        m_filterTimer.start();
+    }
 }
 
 void MenuWindow::equalizeButtonHeights()
@@ -300,6 +326,8 @@ void MenuWindow::equalizeButtonHeights()
 
 void MenuWindow::updateFilter()
 {
+    m_filterTimer.stop();
+    m_filterDirty = false;
     const QString query = m_searchEdit->text().trimmed();
     QHash<QWidget*, int> visibleCounts;
     for (MenuButtonWidget* button : std::as_const(m_allButtons)) {
@@ -381,6 +409,7 @@ void MenuWindow::onButtonSizeIncrease()
     if (m_buttonSize < AppSettings::menuWindowButtonSize.maximum()) {
         m_buttonSize = qMin(AppSettings::menuWindowButtonSize.maximum(), m_buttonSize + 8);
         m_iconSize = m_buttonSize / 3;
+        AppSettings::menuWindowButtonSize.set(m_buttonSize);
         updateAllButtonSizes();
     }
 }
@@ -390,8 +419,15 @@ void MenuWindow::onButtonSizeDecrease()
     if (m_buttonSize > AppSettings::menuWindowButtonSize.minimum()) {
         m_buttonSize = qMax(AppSettings::menuWindowButtonSize.minimum(), m_buttonSize - 8);
         m_iconSize = m_buttonSize / 3;
+        AppSettings::menuWindowButtonSize.set(m_buttonSize);
         updateAllButtonSizes();
     }
+}
+
+void MenuWindow::updateSizeButtonStates()
+{
+    m_buttonSizeDecreaseBtn->setEnabled(m_buttonSize > AppSettings::menuWindowButtonSize.minimum());
+    m_buttonSizeIncreaseBtn->setEnabled(m_buttonSize < AppSettings::menuWindowButtonSize.maximum());
 }
 
 void MenuWindow::updateAllButtonSizes()
@@ -402,9 +438,7 @@ void MenuWindow::updateAllButtonSizes()
         }
     }
     equalizeButtonHeights();
-    m_buttonSizeDecreaseBtn->setEnabled(m_buttonSize > AppSettings::menuWindowButtonSize.minimum());
-    m_buttonSizeIncreaseBtn->setEnabled(m_buttonSize < AppSettings::menuWindowButtonSize.maximum());
-    AppSettings::menuWindowButtonSize.set(m_buttonSize);
+    updateSizeButtonStates();
 }
 
 void MenuWindow::loadSettings()

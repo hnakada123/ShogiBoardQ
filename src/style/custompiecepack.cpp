@@ -131,7 +131,8 @@ bool validateSvgFile(const QString& filePath, bool verifyRendering, QString& err
     return true;
 }
 
-bool validateRasterFile(const QString& filePath, const QString& expectedFormat, QString& errorMessage)
+bool validateRasterFile(const QString& filePath, const QString& expectedFormat, bool decodePixels,
+                        QString& errorMessage)
 {
     QImageReader reader(filePath);
     reader.setDecideFormatFromContent(true);
@@ -156,10 +157,12 @@ bool validateRasterFile(const QString& filePath, const QString& expectedFormat, 
                            .arg(size.width()).arg(size.height()).arg(CustomPiecePack::kMaxRasterDimension);
         return false;
     }
-    const QImage image = reader.read();
-    if (image.isNull() || !hasVisiblePixels(image)) {
-        errorMessage = QStringLiteral("Image failed to decode or is completely transparent");
-        return false;
+    if (decodePixels) {
+        const QImage image = reader.read();
+        if (image.isNull() || !hasVisiblePixels(image)) {
+            errorMessage = QStringLiteral("Image failed to decode or is completely transparent");
+            return false;
+        }
     }
     return true;
 }
@@ -330,7 +333,7 @@ void resolvePieceAssets(const QHash<QString, QString>& filesByName, CustomPieceP
     }
 }
 
-void validateReferencedImages(bool verifyRendering, CustomPiecePack::ValidationResult& result)
+void validateReferencedImages(bool verifyRendering, bool decodeRasterPixels, CustomPiecePack::ValidationResult& result)
 {
     QSet<QString> validatedFiles;
     for (auto it = result.assets.constBegin(); it != result.assets.constEnd(); ++it) {
@@ -358,7 +361,7 @@ void validateReferencedImages(bool verifyRendering, CustomPiecePack::ValidationR
         if (suffix == QLatin1String("svg")) {
             ok = validateSvgFile(filePath, verifyRendering, detailError);
         } else if (suffix == QLatin1String("png") || suffix == QLatin1String("webp")) {
-            ok = validateRasterFile(filePath, suffix, detailError);
+            ok = validateRasterFile(filePath, suffix, decodeRasterPixels, detailError);
         } else {
             detailError = QStringLiteral("Unsupported extension: .%1").arg(suffix);
         }
@@ -389,7 +392,7 @@ void resolveSourceImages(const QHash<QString, QString>& filesByName, CustomPiece
             const qint64 fileSize = QFileInfo(it.value()).size();
             if (fileSize <= 0 || fileSize > CustomPiecePack::kMaxImageBytes) {
                 detailError = QStringLiteral("File size %1 bytes is out of range").arg(fileSize);
-            } else if (validateRasterFile(it.value(), QString::fromLatin1(candidate.format), detailError)) {
+            } else if (validateRasterFile(it.value(), QString::fromLatin1(candidate.format), true, detailError)) {
                 result.sourceImages.insert(id, it.value());
                 break;
             }
@@ -563,9 +566,10 @@ QString CustomPiecePack::defaultRootDirectory()
     return dataDir.isEmpty() ? QString() : QDir(dataDir).filePath(QStringLiteral("pieces"));
 }
 
-CustomPiecePack::ValidationResult CustomPiecePack::validateDirectory(const QString& directoryPath, bool verifyRendering)
+static CustomPiecePack::ValidationResult validateDirectoryImpl(const QString& directoryPath, bool verifyRendering,
+                                                               bool decodeRasterPixels, bool includeSourceImages)
 {
-    ValidationResult result;
+    CustomPiecePack::ValidationResult result;
     if (directoryPath.isEmpty() || directoryPath.contains(QChar(u'\0'))) {
         result.errors.append({QStringLiteral("invalid_directory"), {}, {}, QStringLiteral("Directory path is empty.")});
         return result;
@@ -598,10 +602,24 @@ CustomPiecePack::ValidationResult CustomPiecePack::validateDirectory(const QStri
     if (result.metadata.name.trimmed().isEmpty()) result.metadata.name = dirInfo.fileName();
 
     resolvePieceAssets(filesByName, result);
-    validateReferencedImages(verifyRendering, result);
-    resolveSourceImages(filesByName, result);
+    validateReferencedImages(verifyRendering, decodeRasterPixels, result);
+    if (includeSourceImages) {
+        resolveSourceImages(filesByName, result);
+    }
     result.valid = result.errors.isEmpty() && result.assets.size() == 30;
     return result;
+}
+
+CustomPiecePack::ValidationResult CustomPiecePack::validateDirectory(const QString& directoryPath, bool verifyRendering)
+{
+    return validateDirectoryImpl(directoryPath, verifyRendering, /*decodeRasterPixels=*/true,
+                                 /*includeSourceImages=*/true);
+}
+
+CustomPiecePack::ValidationResult CustomPiecePack::validateDirectoryForCatalog(const QString& directoryPath)
+{
+    return validateDirectoryImpl(directoryPath, /*verifyRendering=*/false, /*decodeRasterPixels=*/false,
+                                 /*includeSourceImages=*/false);
 }
 
 QString CustomPiecePack::formatIssueForUi(const Issue& issue)

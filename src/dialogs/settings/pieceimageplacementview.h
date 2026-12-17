@@ -9,6 +9,7 @@
 #include <QImage>
 #include <QList>
 #include <QPainterPath>
+#include <QPixmap>
 #include <QWidget>
 
 /**
@@ -60,6 +61,10 @@ private:
     PieceSetRecipe m_recipe;
     int m_pieceIndex = 0;
     QList<QPainterPath> m_labelGlyphs;
+    QPixmap m_cachedPiece;
+    int m_cachedPixelSize = 0;
+    qreal m_cachedDpr = 0.0;
+    bool m_cacheDirty = true;
     QPoint m_pressPos;
     bool m_dragging = false;
     int m_wheelRemainder = 0;

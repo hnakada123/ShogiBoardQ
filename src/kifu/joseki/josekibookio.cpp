@@ -238,7 +238,8 @@ bool ChunkedSaveFileWriter::flush()
         return false;
     }
     const bool ok = (m_file.write(m_buffer) == m_buffer.size());
-    m_buffer.clear();
+    // Qt6 では clear() が予約バッファを解放するため resize(0) で容量を保持する
+    m_buffer.resize(0);
     if (!ok) {
         m_errorMessage =
             translated(QT_TRANSLATE_NOOP("JosekiBook", "ファイル書き込み中にエラーが発生しました: %1")).arg(m_filePath);

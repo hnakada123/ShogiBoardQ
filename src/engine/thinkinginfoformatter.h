@@ -62,8 +62,11 @@ signals:
 private:
     /// 探索中の手 usi（currmove、無ければ読み筋の最初の手）の 1 手分 PvText（無ければ空）
     PvText searchedMovePv(const QString& usi);
+    PvText playPv(const QStringList& tokens) const;
+    void emitThinkingRow(const UsiInfo& info, const PvText& pv);
 
     BoardSquare m_previousTo;           ///< 探索の局面に至った手の移動先（「同」の基準）
+    std::optional<Position> m_basePosition; ///< 探索の局面（毎 info 行での SFEN 再パースを避ける）
     QString m_baseSfen;                 ///< 探索の局面の SFEN
     QString m_lastUsiMove;              ///< 探索の局面に至った手（USI 形式）
 

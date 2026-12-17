@@ -16,12 +16,15 @@
 #include "piecesurfacepainter.h"
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
 #include <QImageReader>
 #include <QJsonDocument>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
@@ -128,6 +131,69 @@ QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
         return {};
     }
     return raw;
+}
+
+struct FontCacheKey {
+    PieceSetRecipe::FontSource source = PieceSetRecipe::FontSource::System;
+    QString family;
+    int weight = 0;
+    QString filePath;
+    qint64 fileSize = -1;
+    qint64 fileMtimeMs = -1;
+
+    bool operator==(const FontCacheKey& other) const
+    {
+        return source == other.source && family == other.family && weight == other.weight
+            && filePath == other.filePath && fileSize == other.fileSize && fileMtimeMs == other.fileMtimeMs;
+    }
+};
+
+FontCacheKey fontCacheKeyFor(const PieceSetRecipe& recipe)
+{
+    FontCacheKey key;
+    key.source = recipe.fontSource;
+    if (recipe.fontSource == PieceSetRecipe::FontSource::File) {
+        key.filePath = recipe.fontFilePath.trimmed();
+        const QFileInfo fi(key.filePath);
+        if (fi.exists() && !fi.isSymLink() && fi.isFile()) {
+            key.fileSize = fi.size();
+            key.fileMtimeMs = fi.lastModified().toMSecsSinceEpoch();
+        }
+    } else if (recipe.fontSource == PieceSetRecipe::FontSource::System) {
+        key.family = recipe.fontFamily.trimmed().isEmpty()
+            ? PieceSetRecipe::defaultFontFamily()
+            : recipe.fontFamily.trimmed();
+        key.weight = qBound(100, recipe.fontWeight, 900);
+    }
+    return key;
+}
+
+/// 同一書体に対する QRawFont 読込と PieceLettering（基準14字計測）を連続呼び出し間で再利用する
+std::optional<PieceLettering> resolveLetteringCached(const PieceSetRecipe& recipe, QString* errorOut)
+{
+    static QMutex cacheMutex;
+    static bool hasCache = false;
+    static FontCacheKey cachedKey;
+    static std::optional<PieceLettering> cachedLettering;
+
+    const FontCacheKey key = fontCacheKeyFor(recipe);
+    {
+        QMutexLocker lock(&cacheMutex);
+        if (hasCache && cachedKey == key && cachedLettering) {
+            return *cachedLettering;
+        }
+    }
+
+    const QRawFont rawFont = resolveRawFont(recipe, errorOut);
+    if (!rawFont.isValid()) return std::nullopt;
+    PieceLettering lettering(rawFont);
+    {
+        QMutexLocker lock(&cacheMutex);
+        cachedKey = key;
+        cachedLettering = lettering;
+        hasCache = true;
+    }
+    return lettering;
 }
 
 /// 肉付けの線（文字と同じ色で輪郭をなぞる。幅 0 なら線なし）
@@ -403,10 +469,9 @@ bool writeImagePiece(const PieceSetRecipe& recipe, const PieceLettering& letteri
                                 errorOut);
 }
 
-bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const QRawFont& rawFont,
+bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const PieceLettering& lettering,
                             const QDir& targetDir, QString* errorOut)
 {
-    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         const bool written = recipe.imageFaces[static_cast<std::size_t>(i)].hasImage()
             ? writeImagePiece(recipe, lettering, i, targetDir, errorOut)
@@ -582,11 +647,10 @@ QIcon PieceSetGenerator::PreviewSet::iconFor(Piece piece, bool flipped) const
 PieceSetGenerator::FontCheckResult PieceSetGenerator::checkFontAndLabels(const PieceSetRecipe& recipe)
 {
     FontCheckResult result;
-    const QRawFont rawFont = resolveRawFont(recipe, &result.errorMessage);
-    if (!rawFont.isValid()) return result;
+    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, &result.errorMessage);
+    if (!lettering) return result;
     result.fontValid = true;
 
-    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         // 文字を重ねない画像の駒は、文字を使わない
         const PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(i)];
@@ -598,7 +662,7 @@ PieceSetGenerator::FontCheckResult PieceSetGenerator::checkFontAndLabels(const P
         }
         QString missing;
         for (const QString& ch : chars) {
-            if (!lettering.hasGlyph(ch) && !missing.contains(ch)) missing.append(ch);
+            if (!lettering->hasGlyph(ch) && !missing.contains(ch)) missing.append(ch);
         }
         if (!missing.isEmpty()) {
             result.missingGlyphs.append({PieceSetRecipe::pieceId(i), PieceSetRecipe::pieceDisplayName(i), missing});
@@ -611,20 +675,19 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
 {
     PreviewSet preview;
     const int safeSize = qBound(32, pixelSize, 512);
-    const QRawFont rawFont = resolveRawFont(recipe, nullptr);
-    if (!rawFont.isValid()) return preview;
+    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, nullptr);
+    if (!lettering) return preview;
 
-    const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
         if (recipe.imageFaces[static_cast<std::size_t>(i)].hasImage()) {
-            const QList<QPainterPath> glyphs = imageLabelGlyphs(recipe, lettering, i);
+            const QList<QPainterPath> glyphs = imageLabelGlyphs(recipe, *lettering, i);
             preview.sente[static_cast<std::size_t>(i)] =
                 QIcon(QPixmap::fromImage(PieceImageFace::render(recipe, i, false, safeSize, glyphs)));
             preview.gote[static_cast<std::size_t>(i)] =
                 QIcon(QPixmap::fromImage(PieceImageFace::render(recipe, i, true, safeSize, glyphs)));
             continue;
         }
-        const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(i)], recipe);
+        const QPainterPath glyphPath = lettering->path(recipe.labels[static_cast<std::size_t>(i)], recipe);
         const StandardShape* senteShape = PieceStandardShape::forPiece(i, false);
         const StandardShape* goteShape = PieceStandardShape::forPiece(i, true);
         if (!senteShape || !goteShape) return {};
@@ -640,9 +703,9 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
 QList<QPainterPath> PieceSetGenerator::labelGlyphs(const PieceSetRecipe& recipe, int pieceIndex)
 {
     if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) return {};
-    const QRawFont rawFont = resolveRawFont(recipe, nullptr);
-    if (!rawFont.isValid()) return {};
-    return PieceLettering(rawFont).unitPaths(recipe.labels[static_cast<std::size_t>(pieceIndex)]);
+    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, nullptr);
+    if (!lettering) return {};
+    return lettering->unitPaths(recipe.labels[static_cast<std::size_t>(pieceIndex)]);
 }
 
 QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int pieceIndex, bool gote, QString* errorOut)
@@ -651,15 +714,15 @@ QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int piec
         if (errorOut) *errorOut = tr("不正な駒番号です。");
         return {};
     }
-    const QRawFont rawFont = resolveRawFont(recipe, errorOut);
-    if (!rawFont.isValid()) return {};
+    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, errorOut);
+    if (!lettering) return {};
     const StandardShape* shape = PieceStandardShape::forPiece(pieceIndex, gote);
     if (!shape) {
         if (errorOut) *errorOut = tr("標準の駒の輪郭を読み込めませんでした。");
         return {};
     }
     const QPainterPath glyphPath =
-        PieceLettering(rawFont).path(recipe.labels[static_cast<std::size_t>(pieceIndex)], recipe);
+        lettering->path(recipe.labels[static_cast<std::size_t>(pieceIndex)], recipe);
     if (glyphPath.isEmpty()) {
         if (errorOut) *errorOut = tr("駒の文字パスを生成できませんでした。");
         return {};
@@ -671,8 +734,8 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
 {
     if (!validateRecipeBeforeSave(recipe, errorOut)) return {};
 
-    const QRawFont rawFont = resolveRawFont(recipe, errorOut);
-    if (!rawFont.isValid()) return {};
+    const std::optional<PieceLettering> lettering = resolveLetteringCached(recipe, errorOut);
+    if (!lettering) return {};
 
     // 一時フォルダで全ファイルを生成・検証してから最終配置する
     QTemporaryDir staging;
@@ -680,7 +743,7 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
         if (errorOut) *errorOut = tr("一時作業フォルダを作成できませんでした。");
         return {};
     }
-    if (!writeAllPackFilesToDir(recipe, rawFont, QDir(staging.path()), errorOut)) return {};
+    if (!writeAllPackFilesToDir(recipe, *lettering, QDir(staging.path()), errorOut)) return {};
 
     const CustomPiecePack::ValidationResult validation = CustomPiecePack::validateDirectory(staging.path(), true);
     if (!validation.valid) {

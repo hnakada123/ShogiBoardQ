@@ -4,6 +4,7 @@
 #include "p2pevidenceverifier.h"
 
 #include "p2psignature.h"
+#include "shogiposition.h"
 
 namespace P2p {
 
@@ -25,7 +26,7 @@ void setError(EvidenceReport& report, const QString& text)
 /// 状態の承認の署名を確かめ、両署名付きの手順（State0 から連続）と時計・合法性を確かめる。terminal は、両署名付きの
 /// 手順の最後の状態で棋譜から決まる終局
 void verifyStates(const Evidence& e, EvidenceReport& report, std::vector<GameState>& mutual,
-                  std::optional<GameRules::Terminal>& terminal)
+                  std::optional<GameRules::Terminal>& terminal, QByteArray& lastMutualHash)
 {
     report.signaturesValid = true;
     report.recordLegal = true;
@@ -33,6 +34,8 @@ void verifyStates(const Evidence& e, EvidenceReport& report, std::vector<GameSta
     const QByteArray gameId = report.gameId;
     bool chainEnded = false;  // 片方の承認しかない状態の後に、ほかの状態を置かない
     GameRules::TerminalJudge judge;
+    QByteArray prevHash;
+    Position currentPos;
     for (std::size_t i = 0; i < e.states.size(); ++i) {
         const SignedState& s = e.states[i];
         const int ply = static_cast<int>(i);
@@ -41,7 +44,8 @@ void verifyStates(const Evidence& e, EvidenceReport& report, std::vector<GameSta
             setError(report, QStringLiteral("state %1 does not belong to this game or is out of order").arg(ply));
             return;
         }
-        const CborValue approval = stateApproval(gameId, s.state.ply, s.state.hash());
+        const QByteArray curHash = s.state.hash();
+        const CborValue approval = stateApproval(gameId, s.state.ply, curHash);
         const bool blackOk = !s.blackApproval.isEmpty()
             && Crypto::verify(e.agreement.blackSessionKey, approval, s.blackApproval);
         const bool whiteOk = !s.whiteApproval.isEmpty()
@@ -71,9 +75,12 @@ void verifyStates(const Evidence& e, EvidenceReport& report, std::vector<GameSta
                 setError(report, QStringLiteral("State0 is not the initial position"));
                 return;
             }
+            currentPos = Position::hirate();
         } else {
-            switch (GameRules::checkNext(e.states[i - 1].state, s.state, e.timeControl)) {
+            Position nextPos;
+            switch (GameRules::checkNext(e.states[i - 1].state, prevHash, currentPos, s.state, e.timeControl, &nextPos)) {
             case GameRules::StateCheck::Ok:
+                currentPos = std::move(nextPos);
                 break;
             case GameRules::StateCheck::ClockMismatch:
                 report.clockArithmeticValid = false;
@@ -85,10 +92,12 @@ void verifyStates(const Evidence& e, EvidenceReport& report, std::vector<GameSta
                 return;
             }
         }
+        prevHash = curHash;
 
         if (blackOk && whiteOk) {
             mutual.push_back(s.state);
-            terminal = judge.append(s.state);
+            lastMutualHash = curHash;
+            terminal = judge.append(s.state, currentPos);
             report.lastMutualPly = ply;
         } else {
             chainEnded = true;
@@ -141,7 +150,8 @@ EvidenceReport verify(const Evidence& e)
 
     std::vector<GameState> mutual;
     std::optional<GameRules::Terminal> terminal;
-    verifyStates(e, report, mutual, terminal);
+    QByteArray lastMutualHash;
+    verifyStates(e, report, mutual, terminal, lastMutualHash);
     const bool statesOk = report.signaturesValid && report.recordLegal && report.clockArithmeticValid;
     if (statesOk && !mutual.empty()) report.terminal = terminal;
 
@@ -150,7 +160,7 @@ EvidenceReport verify(const Evidence& e)
         const FinalResult& r = *e.result;
         report.resultDigest = r.digest();
         report.resultMatchesRecord = statesOk && !mutual.empty() && r.gameId == report.gameId
-            && r.ply == mutual.back().ply && r.finalStateHash == mutual.back().hash()
+            && r.ply == mutual.back().ply && r.finalStateHash == lastMutualHash
             && r.transcriptHash == transcriptHash(report.gameId, mutual);
         if (!report.resultMatchesRecord) setError(report, QStringLiteral("final result does not refer to the last confirmed state"));
         const CborValue resultValue = r.toCbor();

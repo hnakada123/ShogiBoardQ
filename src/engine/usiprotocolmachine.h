@@ -283,6 +283,9 @@ public:
     UsiEffects sendGameOver(GameOverResult result);
 
     // --- 受信・単一タイマー満了イベント ---
+    enum class InfoLineResult { NotInfo, Ignored, Emit };
+    /// 高頻度な info 行の高速パス（UsiEffects ベクタを確保せずに処理する）
+    InfoLineResult tryHandleInfoLine(const QString& line, UsiInfo& outInfo);
     UsiEffects onLineReceived(const QString& line, qint64 nowMs);
     UsiEffects onPhaseTimerFired(const QString& currentEnginePath);
 
@@ -301,7 +304,8 @@ private:
     void handleReadyOk(UsiEffects& effects);
     void handleBestMove(const QString& line, qint64 nowMs, UsiEffects& effects);
     void handleCheckmate(const UsiCheckmate& checkmate, UsiEffects& effects);
-    void handleInfo(const UsiInfo& info, UsiEffects& effects);
+    bool acceptsInfo() const;
+    void handleInfo(UsiInfo&& info, UsiEffects& effects);
 
     UsiState m_state = UsiStateIdle{};
 

@@ -183,7 +183,15 @@ QImage PieceImageFace::render(const PieceSetRecipe& recipe, int pieceIndex, bool
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     PieceSurfacePainter::begin(painter, *shape, pixelSize);
-    PieceSurfacePainter::paint(painter, recipe, *shape, pieceIndex, gote);
+    // 不透明画像が Cover で五角形全面を覆う場合は背面の木地・木目描画を省略する
+    const bool opaqueFullCover = (face.fit == ImageFace::Fit::Cover)
+        && !face.source.hasAlphaChannel()
+        && face.scalePercent >= 100
+        && face.offsetXPercent == 0
+        && face.offsetYPercent == 0;
+    if (!opaqueFullCover) {
+        PieceSurfacePainter::paint(painter, recipe, *shape, pieceIndex, gote);
+    }
 
     const LabelLayout label = labelLayout(face, labelGlyphs.size());
     const qreal deviceScale = static_cast<qreal>(pixelSize) / 45.0 * std::abs(shape->transform.m11());

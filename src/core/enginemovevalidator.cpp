@@ -59,6 +59,14 @@ int EngineMoveValidator::legalMoveCount(const Context& ctx)
     return fmv::LegalCore::countLegalMoves(ctx.pos, ctx.turn);
 }
 
+bool EngineMoveValidator::hasLegalMove(const Context& ctx)
+{
+    if (!ctx.synced) {
+        return false;
+    }
+    return fmv::LegalCore::hasLegalMove(ctx.pos, ctx.turn);
+}
+
 QList<UsiMove> EngineMoveValidator::legalMoves(const Context& ctx)
 {
     QList<UsiMove> out;

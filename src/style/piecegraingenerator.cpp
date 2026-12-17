@@ -3,7 +3,10 @@
 
 #include "piecegraingenerator.h"
 
+#include <QCache>
 #include <QCryptographicHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QPainterPathStroker>
 #include <QPointF>
 #include <QTextStream>
@@ -93,9 +96,14 @@ void addCurlGrain(std::mt19937& rng, const QColor& grainColor, double strength,
     }
 }
 
-QList<QPointF> simplifyPointsRange(const QList<QPointF>& pts, qsizetype first, qsizetype last, double tolSq)
+/// Douglas-Peucker 簡略化を単一の出力リストへ直接追記する（中間 QList の再帰コピーを排除）
+void simplifyPointsRange(const QList<QPointF>& pts, qsizetype first, qsizetype last, double tolSq,
+                         QList<QPointF>& out)
 {
-    if (last - first <= 1) return {pts.at(first), pts.at(last)};
+    if (last - first <= 1) {
+        out.append(pts.at(last));
+        return;
+    }
     const QPointF a = pts.at(first);
     const QPointF b = pts.at(last);
     const double dx = b.x() - a.x();
@@ -118,12 +126,12 @@ QList<QPointF> simplifyPointsRange(const QList<QPointF>& pts, qsizetype first, q
             split = i;
         }
     }
-    if (maxDistSq <= tolSq) return {a, b};
-    QList<QPointF> left = simplifyPointsRange(pts, first, split, tolSq);
-    const QList<QPointF> right = simplifyPointsRange(pts, split, last, tolSq);
-    left.removeLast();
-    left.append(right);
-    return left;
+    if (maxDistSq <= tolSq) {
+        out.append(b);
+        return;
+    }
+    simplifyPointsRange(pts, first, split, tolSq, out);
+    simplifyPointsRange(pts, split, last, tolSq, out);
 }
 
 QString formatPolygonSubpaths(const QPainterPath& clipped, double invScale)
@@ -136,7 +144,10 @@ QString formatPolygonSubpaths(const QPainterPath& clipped, double invScale)
         QList<QPointF> scaled;
         scaled.reserve(subpath.size());
         for (const QPointF& p : subpath) scaled.append(QPointF(p.x() * invScale, p.y() * invScale));
-        const QList<QPointF> simplified = simplifyPointsRange(scaled, 0, scaled.size() - 1, kTolerance * kTolerance);
+        QList<QPointF> simplified;
+        simplified.reserve(scaled.size());
+        simplified.append(scaled.first());
+        simplifyPointsRange(scaled, 0, scaled.size() - 1, kTolerance * kTolerance, simplified);
         if (simplified.size() < 2) continue;
 
         QString segment;
@@ -164,8 +175,22 @@ QList<GrainStroke> buildStrokes(const QString& seedKey, PieceSetRecipe::GrainPat
     if (pattern == PieceSetRecipe::GrainPattern::None || density <= 0.0001 || !grainColor.isValid()) {
         return strokes;
     }
-    std::mt19937 rng(seedFromKey(seedKey));
     const double strength = qBound(PieceSetRecipe::kMinGrainDensity, density, PieceSetRecipe::kMaxGrainDensity);
+    const QString cacheKey = QStringLiteral("%1|%2|%3|%4")
+        .arg(seedKey)
+        .arg(static_cast<int>(pattern))
+        .arg(grainColor.rgba(), 0, 16)
+        .arg(qRound(strength * 10000.0));
+    static QMutex cacheMutex;
+    static QCache<QString, QList<GrainStroke>> strokeCache(64);
+    {
+        QMutexLocker lock(&cacheMutex);
+        if (const auto* hit = strokeCache.object(cacheKey)) {
+            return *hit;
+        }
+    }
+
+    std::mt19937 rng(seedFromKey(seedKey));
 
     addLongitudinalFibers(rng, grainColor, strength, strokes);
     if (pattern == PieceSetRecipe::GrainPattern::Tiger
@@ -174,6 +199,11 @@ QList<GrainStroke> buildStrokes(const QString& seedKey, PieceSetRecipe::GrainPat
         addBandedGrain(rng, pattern, grainColor, strength, strokes);
     } else if (pattern == PieceSetRecipe::GrainPattern::Curl) {
         addCurlGrain(rng, grainColor, strength, strokes);
+    }
+
+    {
+        QMutexLocker lock(&cacheMutex);
+        strokeCache.insert(cacheKey, new QList<GrainStroke>(strokes));
     }
     return strokes;
 }

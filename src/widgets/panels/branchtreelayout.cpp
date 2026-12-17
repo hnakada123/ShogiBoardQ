@@ -6,6 +6,8 @@
 #include <QPair>
 #include <QtGlobal>
 
+#include <algorithm>
+
 bool BranchTreeLayout::isCollapsed(int row) const
 {
     if (row < 1 || row >= rows.size()) return false;
@@ -84,6 +86,47 @@ int BranchTreeLayout::hiddenNodeCount(int row) const
     return count;
 }
 
+QList<int> BranchTreeLayout::computeHiddenNodeCounts() const
+{
+    const qsizetype n = rows.size();
+    QList<int> result(n, 0);
+    if (n <= 1 || collapsedHeads.isEmpty()) return result;
+
+    // 各行の配下（自身を除く子孫行）の合計手数をボトムアップで集計する
+    QList<int> descendantMoves(n, 0);
+    bool allParentsBefore = true;
+    for (qsizetype r = 1; r < n; ++r) {
+        if (rows.at(r).parent >= r) {
+            allParentsBefore = false;
+            break;
+        }
+    }
+    if (!allParentsBefore) {
+        for (qsizetype r = 1; r < n; ++r) {
+            const int row = static_cast<int>(r);
+            if (isCollapsed(row)) result[r] = hiddenNodeCount(row);
+        }
+        return result;
+    }
+
+    const auto ownMoves = [this](qsizetype r) {
+        const Row& rv = rows.at(r);
+        return qMax(0, rv.length - qMax(1, rv.startPly));
+    };
+    for (qsizetype r = n - 1; r >= 1; --r) {
+        const int row = static_cast<int>(r);
+        const int own = ownMoves(r);
+        if (isCollapsed(row)) {
+            result[r] = qMax(0, own - 1) + descendantMoves.at(r);
+        }
+        const int parent = rows.at(r).parent;
+        if (parent >= 1 && parent < r) {
+            descendantMoves[parent] += own + descendantMoves.at(r);
+        }
+    }
+    return result;
+}
+
 bool BranchTreeLayout::reveal(int row, int ply)
 {
     if (row < 1 || row >= rows.size()) return false;
@@ -129,9 +172,12 @@ void BranchTreeLayout::assignLanes(bool compact)
     m_rowLane[0] = 0;
     // 祖先が折りたたまれているかは親の行から決まる（親は必ず前の行）。行ごとに祖先をたどらない
     QList<bool> hiddenRows(rows.size(), false);
-    // 段ごとに使用中の手数の区間 [開始, 終了]
+    // 段ごとに使用中の手数の区間 [開始, 終了]（昇順・非重複）と最大終了手数
     QList<QList<QPair<int, int>>> occupied;
-    occupied.append({qMakePair(0, qMax(0, lastVisiblePly(0)))});
+    QList<int> laneMaxEnd;
+    const int mainEnd = qMax(0, lastVisiblePly(0));
+    occupied.append({qMakePair(0, mainEnd)});
+    laneMaxEnd.append(mainEnd);
 
     int sequentialLane = 0;
     for (qsizetype row = 1; row < rows.size(); ++row) {
@@ -145,6 +191,7 @@ void BranchTreeLayout::assignLanes(bool compact)
         if (endPly < startPly) continue;
 
         int lane = 0;
+        qsizetype insertPos = -1;
         if (!compact) {
             lane = ++sequentialLane;
         } else {
@@ -154,18 +201,38 @@ void BranchTreeLayout::assignLanes(bool compact)
             lane = parentLane + 1;
             for (;; ++lane) {
                 if (lane >= occupied.size()) break;
-                bool overlaps = false;
-                for (const auto& interval : std::as_const(occupied.at(lane))) {
-                    if (startPly <= interval.second + 1 && interval.first <= endPly + 1) {
-                        overlaps = true;
-                        break;
-                    }
+                // 高速経路: この段の最大終了手数より後なら O(1) で非重複確定
+                if (startPly > laneMaxEnd.at(lane) + 1) {
+                    insertPos = occupied.at(lane).size();
+                    break;
                 }
-                if (!overlaps) break;
+                // 昇順非重複区間列に対する二分探索で隣接2区間のみ検査する（O(log K)）
+                const auto& intervals = occupied.at(lane);
+                const auto it = std::lower_bound(
+                    intervals.cbegin(), intervals.cend(), startPly,
+                    [](const QPair<int, int>& iv, int key) { return iv.first < key; });
+                bool overlaps = false;
+                if (it != intervals.cend() && it->first <= endPly + 1) overlaps = true;
+                if (!overlaps && it != intervals.cbegin()) {
+                    const auto prev = std::prev(it);
+                    if (startPly <= prev->second + 1) overlaps = true;
+                }
+                if (!overlaps) {
+                    insertPos = std::distance(intervals.cbegin(), it);
+                    break;
+                }
             }
         }
-        while (occupied.size() <= lane) occupied.append(QList<QPair<int, int>>());
-        occupied[lane].append(qMakePair(startPly, endPly));
+        while (occupied.size() <= lane) {
+            occupied.append(QList<QPair<int, int>>());
+            laneMaxEnd.append(-2);
+        }
+        if (insertPos < 0 || insertPos >= occupied[lane].size()) {
+            occupied[lane].append(qMakePair(startPly, endPly));
+        } else {
+            occupied[lane].insert(insertPos, qMakePair(startPly, endPly));
+        }
+        if (endPly > laneMaxEnd[lane]) laneMaxEnd[lane] = endPly;
         m_rowLane[r] = lane;
         m_laneCount = qMax(m_laneCount, lane + 1);
     }

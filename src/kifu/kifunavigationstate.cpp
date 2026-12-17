@@ -5,6 +5,7 @@
 #include "kifubranchtree.h"
 #include "kifubranchnode.h"
 
+#include <algorithm>
 #include <utility>
 
 KifuNavigationState::KifuNavigationState(KifuBranchTree* tree, QObject* parent)
@@ -84,14 +85,24 @@ RecordLine KifuNavigationState::currentRecordLine() const
 
 std::optional<UsiPosition> KifuNavigationState::currentUsiPosition() const
 {
-    const RecordLine line = currentRecordLine();
-    if (line.isEmpty()) return UsiPosition(Position::hirate());
-    return line.usiPosition(qBound(0, line.currentPly, line.moveCount()));
+    const KifuBranchNode* root = m_tree->root();
+    if (!root) return UsiPosition(Position::hirate());
+    const KifuBranchNode* node = currentNode();
+    if (!node) return UsiPosition::fromMoves(root->sfen(), {});
+
+    QList<UsiMove> played;
+    played.reserve(node->ply());
+    for (const KifuBranchNode* cur = node; cur && cur->ply() > 0; cur = cur->parent()) {
+        if (!cur->isTerminal()) played.append(cur->move().move);
+    }
+    std::reverse(played.begin(), played.end());
+    return UsiPosition::fromMoves(root->sfen(), played);
 }
 
 KifuBranchNode* KifuNavigationState::nextNode(const KifuBranchNode* node) const
 {
     if (!node) return nullptr;
+    if (node->childCount() <= 1) return node->childAt(0);
     const int selectedId = m_selectedChildIds.value(node->nodeId(), -1);
     for (int i = 0; i < node->childCount(); ++i) {
         if (node->childAt(i)->nodeId() == selectedId) return node->childAt(i);

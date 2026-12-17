@@ -35,6 +35,7 @@ public:
 
     /// 同じ内容の行か（同じ info が続けて届いたときに行を足さない）
     bool hasSameContent(const ThinkingInfoRow& row) const;
+    static bool hasSameContent(const ThinkingInfoRow& a, const ThinkingInfoRow& b);
 
 private:
     ThinkingInfoRow m_row;

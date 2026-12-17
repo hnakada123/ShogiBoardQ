@@ -33,12 +33,20 @@ protected:
     void paintEvent(QPaintEvent*) override;
 
 private:
-    /// wordWrap 有効時は2行に分ける
-    QStringList displayLines() const;
+    /// wordWrap 有効時は2行に分け、最終行を省略してキャッシュする
+    void ensureDisplayCache(int width, const QFontMetrics& fm) const;
+    QStringList displayLines(int width) const;
 
     QString m_fullText;
     QString m_shownText;   ///< 表示に使う先頭（外から来た長い文字で描画を止めない）
     Qt::TextElideMode m_mode = Qt::ElideMiddle;
+    mutable bool m_layoutCacheValid = false;
+    mutable int m_cachedWidth = -1;
+    mutable bool m_cachedWordWrap = false;
+    mutable QFont m_cachedFont;
+    mutable QString m_cachedFirstLine;
+    mutable QString m_cachedLastLine;
+    mutable bool m_cachedTwoLines = false;
 };
 
 #endif // ELIDELABEL_H

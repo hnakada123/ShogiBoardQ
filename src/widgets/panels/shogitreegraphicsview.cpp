@@ -9,12 +9,16 @@
 #include <QGraphicsRectItem>
 #include <QMenu>
 #include <QNativeGestureEvent>
+#include <QPainter>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QShowEvent>
 #include <QTimer>
 #include <QTransform>
 #include <QWheelEvent>
+
+#include <cmath>
+#include <memory>
 
 namespace {
 
@@ -81,30 +85,81 @@ void ShogiTreeGraphicsView::applyZoomTransform()
     updateStickyHeader();
 }
 
-QGraphicsRectItem *ShogiTreeGraphicsView::createHeaderBand(qreal height)
+void ShogiTreeGraphicsView::resetStickyHeader()
 {
-    m_headerBand = m_scene->addRect(QRectF(0, 0, 1, height), Qt::NoPen, palette().color(QPalette::Base));
-    m_headerBand->setZValue(40);
-    return m_headerBand;
+    m_headerBand = nullptr;
+    m_stickyHeaderHeight = 0.0;
+}
+
+void ShogiTreeGraphicsView::setStickyHeaderHeight(qreal height)
+{
+    m_stickyHeaderHeight = qMax<qreal>(0.0, height);
+    if (m_stickyHeaderHeight <= 0.0) {
+        if (m_headerBand && m_scene) {
+            m_scene->removeItem(m_headerBand);
+            const std::unique_ptr<QGraphicsRectItem> oldBand(m_headerBand);
+            m_headerBand = nullptr;
+        }
+        return;
+    }
+    if (!m_headerBand && m_scene) {
+        // 子アイテムを持たない単一の背景帯のみシーンに配置し、手数ラベルは前景で可視列のみ描く
+        m_headerBand = m_scene->addRect(QRectF(0, 0, 1, m_stickyHeaderHeight), Qt::NoPen,
+                                        palette().color(QPalette::Base));
+        m_headerBand->setZValue(40);
+    } else if (m_headerBand) {
+        QRectF r = m_headerBand->rect();
+        r.setHeight(m_stickyHeaderHeight);
+        m_headerBand->setRect(r);
+    }
+    updateStickyHeader();
 }
 
 void ShogiTreeGraphicsView::updateSceneRectAndHeader(qreal width, qreal height, qreal headerHeight)
 {
     m_scene->setSceneRect(QRectF(0, 0, width, height));
-    if (m_headerBand) m_headerBand->setRect(QRectF(0, 0, width, headerHeight));
+    setStickyHeaderHeight(headerHeight);
+    if (m_headerBand) m_headerBand->setRect(QRectF(0, 0, width, m_stickyHeaderHeight));
     updateStickyHeader();
+}
+
+qreal ShogiTreeGraphicsView::stickyHeaderTop() const
+{
+    return qMax<qreal>(0.0, mapToScene(QPoint(0, 0)).y());
 }
 
 void ShogiTreeGraphicsView::updateStickyHeader()
 {
-    if (!m_headerBand) return;
-    const qreal visibleTop = mapToScene(QPoint(0, 0)).y();
-    m_headerBand->setY(qMax<qreal>(0.0, visibleTop));
+    if (m_stickyHeaderHeight <= 0.0) return;
+    if (m_headerBand) m_headerBand->setY(stickyHeaderTop());
+    if (!viewport()) return;
+    const qreal scale = static_cast<qreal>(m_zoomPercent) / 100.0;
+    const int headerPx = static_cast<int>(std::ceil(m_stickyHeaderHeight * scale)) + 2;
+    viewport()->update(0, 0, viewport()->width(), headerPx);
 }
 
 bool ShogiTreeGraphicsView::isPointInHeaderBand(const QPointF &scenePt) const
 {
-    return m_headerBand && m_headerBand->sceneBoundingRect().contains(scenePt);
+    if (m_stickyHeaderHeight <= 0.0) return false;
+    const qreal top = stickyHeaderTop();
+    return scenePt.y() >= top && scenePt.y() <= top + m_stickyHeaderHeight;
+}
+
+void ShogiTreeGraphicsView::drawStickyHeaderLabels(QPainter *, const QRectF &, qreal)
+{
+}
+
+void ShogiTreeGraphicsView::drawForeground(QPainter *painter, const QRectF &rect)
+{
+    if (m_stickyHeaderHeight <= 0.0) return;
+    const qreal top = stickyHeaderTop();
+    if (rect.bottom() < top || rect.top() > top + m_stickyHeaderHeight) return;
+
+    painter->save();
+    painter->fillRect(QRectF(rect.left(), top, rect.width(), m_stickyHeaderHeight),
+                      palette().color(QPalette::Base));
+    drawStickyHeaderLabels(painter, rect, top);
+    painter->restore();
 }
 
 void ShogiTreeGraphicsView::scrollToGraphicsItem(const QGraphicsItem *item, bool center, bool snapLeftToOrigin)
@@ -205,7 +260,15 @@ void ShogiTreeGraphicsView::changeEvent(QEvent *event)
 void ShogiTreeGraphicsView::scrollContentsBy(int dx, int dy)
 {
     QGraphicsView::scrollContentsBy(dx, dy);
-    updateStickyHeader();
+    if (m_stickyHeaderHeight > 0.0 && dy != 0) {
+        if (m_headerBand) m_headerBand->setY(stickyHeaderTop());
+        if (viewport()) {
+            const qreal scale = static_cast<qreal>(m_zoomPercent) / 100.0;
+            const int headerPx = static_cast<int>(std::ceil(m_stickyHeaderHeight * scale)) + 4;
+            // 下方向スクロール（dy > 0）時は旧位置にずれた見出し帯もまとめて再描画する
+            viewport()->update(0, 0, viewport()->width(), headerPx + qMax(0, dy));
+        }
+    }
 }
 
 void ShogiTreeGraphicsView::onDeferredScrollToFocus()

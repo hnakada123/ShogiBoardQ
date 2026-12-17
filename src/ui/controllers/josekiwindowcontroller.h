@@ -115,6 +115,8 @@ private slots:
     void onExpandRequested();
     /// 定跡の表示を止めた・再開した（保存し、定跡を外れた手の表示を合わせる）
     void onDisplayToggled(bool displayed);
+    /// 定跡内容が変わったときに定跡外れキャッシュを無効化して表示を更新する
+    void onBookContentChanged();
 
 private:
     /// 人間が今指せるか（盤面クリックと同じ判定）
@@ -144,6 +146,15 @@ private:
     QDockWidget* m_dockWidget = nullptr;
     /// ドックが前面に出ているか（visibilityChanged で更新）
     bool m_dockShown = false;
+
+    // 同一手順内のカーソル移動で定跡外れ探索を繰り返さないためのキャッシュ
+    quint64 m_bookRevision = 1;
+    quint64 m_cachedDeviationBookRev = 0;
+    quint64 m_cachedDeviationTreeRev = 0;
+    int m_cachedDeviationLeafId = -1;
+    bool m_cachedDeviationValid = false;
+    int m_cachedDeviationPly = -1;
+    QString m_cachedDeviationMove;
 };
 
 #endif // JOSEKIWINDOWCONTROLLER_H

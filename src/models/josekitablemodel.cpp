@@ -59,10 +59,19 @@ void JosekiTableModel::setMoves(const QString &sfen, const QList<JosekiMove> &mo
     // ローカルで組み立てて通知区間の中で原子的に差し替える
     QList<RowMeta> nextMeta;
     nextMeta.reserve(moves.size());
+    const std::optional<Position> basePosition = Position::fromSfen(sfen);
     for (const JosekiMove &move : moves) {
-        const QString after = Position::sfenAfter(sfen, move.move);
+        QString after;
+        if (basePosition) {
+            if (const std::optional<UsiMove> parsed = UsiMove::parse(move.move)) {
+                Position nextPos = *basePosition;
+                if (nextPos.apply(*parsed, Position::DropRule::Lenient)) {
+                    after = nextPos.toSfen();
+                }
+            }
+        }
         const QString derived = leadingMoveAt && hasNoReply(move) ? leadingMoveAt(after) : QString();
-        nextMeta.append(RowMeta{after, derived});
+        nextMeta.append(RowMeta{after, derived, {}});
     }
     const auto commitState = [&]() {
         m_sfen = sfen;
@@ -139,25 +148,47 @@ QVariant JosekiTableModel::data(const QModelIndex &index, int role) const
     }
     if (role != Qt::DisplayRole) return {};
 
-    QLocale locale = QLocale::system();
-    locale.setNumberOptions(QLocale::DefaultNumberOptions);
     switch (column) {
     case No: return index.row() + 1;
     case Play: return m_humanCanPlay ? tr("着手") : QString();
-    case Move: return clipDisplay(moveText(move.move, m_sfen), kMaxMoveDisplayChars);
+    case Move:
+        return meta.texts.text(MoveDisplay, false, [this, &move] {
+            return clipDisplay(moveText(move.move, m_sfen), kMaxMoveDisplayChars);
+        });
     case NextMove: {
-        const QString &after = meta.afterSfen;
-        if (!derivedReply.isEmpty()) return clipDisplay(derivedReplyText(moveText(derivedReply, after)), kMaxMoveDisplayChars);
-        return move.nextMove ? clipDisplay(moveText(*move.nextMove, after), kMaxMoveDisplayChars) : tr("なし");
+        if (!derivedReply.isEmpty() || move.nextMove) {
+            return meta.texts.text(NextMoveDisplay, false, [&meta, &move, &derivedReply] {
+                if (!derivedReply.isEmpty()) {
+                    return clipDisplay(derivedReplyText(moveText(derivedReply, meta.afterSfen)), kMaxMoveDisplayChars);
+                }
+                return clipDisplay(moveText(*move.nextMove, meta.afterSfen), kMaxMoveDisplayChars);
+            });
+        }
+        return tr("なし");
     }
     case Edit: return m_editable ? tr("編集") : QString();
     case Delete: return m_editable ? tr("削除") : QString();
-    case Value: return locale.toString(move.value);
-    case Depth: return locale.toString(move.depth);
-    case Frequency: return locale.toString(move.frequency);
+    case Value: {
+        QLocale locale = QLocale::system();
+        locale.setNumberOptions(QLocale::DefaultNumberOptions);
+        return locale.toString(move.value);
+    }
+    case Depth: {
+        QLocale locale = QLocale::system();
+        locale.setNumberOptions(QLocale::DefaultNumberOptions);
+        return locale.toString(move.depth);
+    }
+    case Frequency: {
+        QLocale locale = QLocale::system();
+        locale.setNumberOptions(QLocale::DefaultNumberOptions);
+        return locale.toString(move.frequency);
+    }
     case Ratio: {
         const std::optional<double> ratio = frequencyRatioPercent(move, m_frequencyTotal);
-        return ratio ? locale.toString(*ratio, 'f', 1) + QLatin1Char('%') : QString();
+        if (!ratio) return QString();
+        QLocale locale = QLocale::system();
+        locale.setNumberOptions(QLocale::DefaultNumberOptions);
+        return locale.toString(*ratio, 'f', 1) + QLatin1Char('%');
     }
     case Comment: {
         constexpr qsizetype kMaxDisplayCommentChars = 2000;

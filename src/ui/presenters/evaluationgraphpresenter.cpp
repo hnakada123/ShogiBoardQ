@@ -5,6 +5,7 @@
 
 #include "evaluationchartwidget.h"
 #include "evaluationseries.h"
+#include "kifubranchnode.h"
 #include "kifubranchtree.h"
 #include "kifunavigationstate.h"
 #include "livegamesession.h"
@@ -34,9 +35,13 @@ EvaluationGraphPresenter::~EvaluationGraphPresenter() = default;
 int EvaluationGraphPresenter::recordLength() const
 {
     if (!m_navState) return 0;
-    const QList<BranchLine> lines = m_navState->tree()->allLines();
-    const int index = m_navState->currentLineIndex();
-    return (index >= 0 && index < lines.size()) ? lines.at(index).length() - 1 : 0;
+    const KifuBranchNode* node = m_navState->currentNode();
+    if (!node) node = m_navState->tree()->root();
+    if (!node) return 0;
+    while (const KifuBranchNode* next = m_navState->nextNode(node)) {
+        node = next;
+    }
+    return node->ply();
 }
 
 void EvaluationGraphPresenter::setEngine1Name(const QString& name)

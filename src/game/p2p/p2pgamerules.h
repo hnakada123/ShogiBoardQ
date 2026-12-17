@@ -58,6 +58,10 @@ enum class StateCheck {
 /// 受け取った next が previous の次の状態として正しいか（合法手・SFEN・時計の算術）
 StateCheck checkNext(const GameState& previous, const GameState& next, const TimeControlTerms& terms);
 
+/// 計算済みの前状態ハッシュと前局面を再利用して next を検証する（連続検証時の二重ハッシュ・二重パース回避）
+StateCheck checkNext(const GameState& previous, const QByteArray& previousHash, const Position& previousPosition,
+                     const GameState& next, const TimeControlTerms& terms, Position* nextPositionOut = nullptr);
+
 /// 棋譜から決まる終局（詰み・合法手なし・連続王手の千日手・千日手・512手）
 struct Terminal {
     Outcome outcome = Outcome::Draw;
@@ -77,6 +81,8 @@ class TerminalJudge
 public:
     /// 状態を足し、その状態で終局か
     std::optional<Terminal> append(const GameState& state);
+    /// パース済みの局面を再利用して状態を足す
+    std::optional<Terminal> append(const GameState& state, const Position& position);
 
 private:
     QStringList m_sfens;

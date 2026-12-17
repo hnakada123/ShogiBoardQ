@@ -37,19 +37,20 @@ int ShogiEngineThinkingModel::columnCount(const QModelIndex &parent) const
 
 QVariant ShogiEngineThinkingModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) {
+    if (!index.isValid() || index.row() < 0 || static_cast<std::size_t>(index.row()) >= m_rows.size()) {
         return QVariant();
     }
+    const std::size_t rowIdx = static_cast<std::size_t>(index.row());
 
     if (role == Qt::ToolTipRole && index.column() == PvColumn) {
-        return plainToolTip(m_rows.at(index.row()).displayPv(true));
+        return plainToolTip(m_rows.at(rowIdx).displayPv(true));
     }
 
     if (role == Qt::FontRole && index.column() == PvColumn) return MoveFont::role();
 
     if (index.column() == BoundColumn) {
         if (role == Qt::TextAlignmentRole) return Qt::AlignCenter;
-        const UsiScore& score = m_rows.at(index.row()).score();
+        const UsiScore& score = m_rows.at(rowIdx).score();
         if (!score.isCp()) return QVariant();
         if (role == Qt::DisplayRole) {
             if (score.bound == UsiScore::Bound::Lower) return QStringLiteral("++");
@@ -77,7 +78,7 @@ QVariant ShogiEngineThinkingModel::data(const QModelIndex &index, int role) cons
         return QVariant();
     }
 
-    const ShogiInfoRecord* record = &m_rows.at(index.row());
+    const ShogiInfoRecord* record = &m_rows.at(rowIdx);
     switch (index.column()) {
     case TimeColumn:
         return record->timeMs() >= 0 ? QVariant(record->timeMs()) : QVariant();
@@ -154,15 +155,15 @@ QVariant ShogiEngineThinkingModel::headerData(int section, Qt::Orientation orien
 
 const ShogiInfoRecord* ShogiEngineThinkingModel::recordAt(int row) const
 {
-    if (row < 0 || row >= m_rows.size()) {
+    if (row < 0 || static_cast<std::size_t>(row) >= m_rows.size()) {
         return nullptr;
     }
-    return &m_rows.at(row);
+    return &m_rows.at(static_cast<std::size_t>(row));
 }
 
 std::optional<int> ShogiEngineThinkingModel::findRowByMultipv(int multipv) const
 {
-    for (qsizetype i = 0; i < m_rows.size(); ++i) {
+    for (std::size_t i = 0; i < m_rows.size(); ++i) {
         if (m_rows.at(i).multipv() == multipv) {
             return static_cast<int>(i);
         }
@@ -177,31 +178,34 @@ std::optional<int> ShogiEngineThinkingModel::findRowByMultipv(int multipv) const
 void ShogiEngineThinkingModel::enqueuePrependRow(const ThinkingInfoRow& row, int maxRows)
 {
     if (maxRows <= 0) return;
-    if (!m_pendingPrepends.isEmpty()) {
-        if (ShogiInfoRecord(m_pendingPrepends.first()).hasSameContent(row)) return;
-    } else if (!m_rows.isEmpty() && m_rows.first().hasSameContent(row)) {
+    if (!m_pendingPrepends.empty()) {
+        if (ShogiInfoRecord::hasSameContent(m_pendingPrepends.back(), row)) return;
+    } else if (!m_rows.empty() && m_rows.front().hasSameContent(row)) {
         return;
     }
-    m_pendingPrepends.prepend(row);
-    if (m_pendingPrepends.size() > maxRows) m_pendingPrepends.resize(maxRows);
+    m_pendingPrepends.push_back(row);
+    while (m_pendingPrepends.size() > static_cast<std::size_t>(maxRows)) {
+        m_pendingPrepends.pop_front();
+    }
     m_pendingPrependMaxRows = maxRows;
     scheduleFlush();
 }
 
 void ShogiEngineThinkingModel::updateByMultipv(const ThinkingInfoRow& row, int maxMultiPV)
 {
-    if (!m_pendingPrepends.isEmpty() || !m_pendingMultipv.isEmpty()) flushPending();
+    if (!m_pendingPrepends.empty() || !m_pendingMultipv.isEmpty()) flushPending();
     const int multipv = row.multipv;
     if (multipv < 1 || multipv > maxMultiPV) return;
 
     // 同じmultipv値を持つ既存の行を探す
     const auto existingRow = findRowByMultipv(multipv);
-    if (existingRow && m_rows.at(*existingRow).hasSameContent(row)) return;
+    if (existingRow && m_rows.at(static_cast<std::size_t>(*existingRow)).hasSameContent(row)) return;
 
     if (existingRow.has_value()) {
         // 既存の行を更新（実際に値が変わった列区間のみ dataChanged を発行し、不変の盤面列・未変更列の再描画を防ぐ）
-        const ShogiInfoRecord previous = m_rows.at(*existingRow);
-        m_rows[*existingRow] = ShogiInfoRecord(row);
+        const std::size_t existingIdx = static_cast<std::size_t>(*existingRow);
+        const ShogiInfoRecord previous = m_rows.at(existingIdx);
+        m_rows[existingIdx] = ShogiInfoRecord(row);
 
         const auto effectiveBound = [](const UsiScore& score) {
             return score.isCp() ? score.bound : UsiScore::Bound::None;
@@ -233,14 +237,14 @@ void ShogiEngineThinkingModel::updateByMultipv(const ThinkingInfoRow& row, int m
     } else {
         // multipv順に新しい行を挿入
         int insertPos = 0;
-        for (qsizetype i = 0; i < m_rows.size(); ++i) {
+        for (std::size_t i = 0; i < m_rows.size(); ++i) {
             if (m_rows.at(i).multipv() < multipv) {
                 insertPos = static_cast<int>(i) + 1;
             }
         }
 
         beginInsertRows(QModelIndex(), insertPos, insertPos);
-        m_rows.insert(insertPos, ShogiInfoRecord(row));
+        m_rows.insert(m_rows.begin() + static_cast<std::ptrdiff_t>(insertPos), ShogiInfoRecord(row));
         endInsertRows();
     }
 
@@ -254,9 +258,10 @@ void ShogiEngineThinkingModel::trimToMaxRows(int maxRows)
         maxRows = 0;
     }
 
-    if (m_rows.size() <= maxRows) return;
+    const auto limit = static_cast<std::size_t>(maxRows);
+    if (m_rows.size() <= limit) return;
     beginRemoveRows(QModelIndex(), maxRows, static_cast<int>(m_rows.size()) - 1);
-    m_rows.remove(maxRows, m_rows.size() - maxRows);
+    m_rows.erase(m_rows.begin() + static_cast<std::ptrdiff_t>(limit), m_rows.end());
     endRemoveRows();
 }
 
@@ -269,7 +274,7 @@ void ShogiEngineThinkingModel::clear()
     m_pendingMaxMultiPV = 0;
     // 行の削除として知らせる。リセットで知らせると、表は見出しまで作り直し、表示領域の全体を2回描く
     // （エンジンが指すたびに起きる）
-    if (m_rows.isEmpty()) return;
+    if (m_rows.empty()) return;
     beginRemoveRows(QModelIndex(), 0, static_cast<int>(m_rows.size()) - 1);
     m_rows.clear();
     endRemoveRows();
@@ -296,18 +301,16 @@ void ShogiEngineThinkingModel::onFlushTimeout()
 void ShogiEngineThinkingModel::flushPending()
 {
     m_flushTimer.stop();
-    if (!m_pendingPrepends.isEmpty()) {
-        QList<ThinkingInfoRow> batch;
+    if (!m_pendingPrepends.empty()) {
+        std::deque<ThinkingInfoRow> batch;
         batch.swap(m_pendingPrepends);
         const int maxRows = m_pendingPrependMaxRows;
         m_pendingPrependMaxRows = 0;
         const int count = static_cast<int>(batch.size());
         beginInsertRows(QModelIndex(), 0, count - 1);
-        QList<ShogiInfoRecord> records;
-        records.reserve(batch.size() + m_rows.size());
-        for (const ThinkingInfoRow& item : std::as_const(batch)) records.append(ShogiInfoRecord(item));
-        records.append(m_rows);
-        m_rows.swap(records);
+        for (ThinkingInfoRow& item : batch) {
+            m_rows.emplace_front(std::move(item));
+        }
         endInsertRows();
         if (maxRows > 0) trimToMaxRows(maxRows);
     }

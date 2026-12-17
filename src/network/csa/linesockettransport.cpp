@@ -20,25 +20,8 @@
 
 LineSocketTransport::LineSocketTransport(QObject* parent)
     : QObject(parent)
-    , m_socket(new QSslSocket(this))
     , m_connectTimer(new QTimer(this))
 {
-    m_socket->setReadBufferSize(kMaxLineBytes + 1);
-    m_socket->setPeerVerifyMode(QSslSocket::VerifyPeer);
-    m_socket->setProtocol(QSsl::TlsV1_2OrLater);
-
-    connect(m_socket, &QSslSocket::encrypted,
-            this, &LineSocketTransport::onSocketConnected);
-    connect(m_socket, &QTcpSocket::connected,
-            this, &LineSocketTransport::onSocketConnected);
-    connect(m_socket, &QTcpSocket::disconnected,
-            this, &LineSocketTransport::onSocketDisconnected);
-    connect(m_socket, &QTcpSocket::errorOccurred,
-            this, &LineSocketTransport::onSocketError);
-    // 受信行の配送は readyRead の外で行い、コールバック内から安全に切断できるようにする
-    connect(m_socket, &QTcpSocket::readyRead,
-            this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
-
     m_connectTimer->setSingleShot(true);
     connect(m_connectTimer, &QTimer::timeout,
             this, &LineSocketTransport::onConnectTimeout);
@@ -49,6 +32,35 @@ LineSocketTransport::~LineSocketTransport()
     abortSilently();
 }
 
+QSslSocket* LineSocketTransport::ensureSocket() const
+{
+    if (m_socket) return m_socket;
+    auto* self = const_cast<LineSocketTransport*>(this);
+    m_socket = new QSslSocket(self);
+    m_socket->setReadBufferSize(kMaxLineBytes + 1);
+    m_socket->setPeerVerifyMode(QSslSocket::VerifyPeer);
+    m_socket->setProtocol(QSsl::TlsV1_2OrLater);
+
+    connect(m_socket, &QSslSocket::encrypted,
+            self, &LineSocketTransport::onSocketConnected);
+    connect(m_socket, &QTcpSocket::connected,
+            self, &LineSocketTransport::onSocketConnected);
+    connect(m_socket, &QTcpSocket::disconnected,
+            self, &LineSocketTransport::onSocketDisconnected);
+    connect(m_socket, &QTcpSocket::errorOccurred,
+            self, &LineSocketTransport::onSocketError);
+    // 受信行の配送は readyRead の外で行い、コールバック内から安全に切断できるようにする
+    connect(m_socket, &QTcpSocket::readyRead,
+            self, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
+    return m_socket;
+}
+
+void LineSocketTransport::clearReceiveBuffer()
+{
+    m_receiveBuffer.clear();
+    m_receiveOffset = 0;
+}
+
 bool LineSocketTransport::containsInvalidLineChars(QStringView line)
 {
     return Csa::containsInvalidLineChars(line);
@@ -56,27 +68,28 @@ bool LineSocketTransport::containsInvalidLineChars(QStringView line)
 
 void LineSocketTransport::connectToHost(const QString& host, quint16 port, bool useTls)
 {
-    if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+    QSslSocket* socket = ensureSocket();
+    if (socket->state() != QAbstractSocket::UnconnectedState) {
         abortSilently();
     } else {
         m_connectTimer->stop();
-        m_receiveBuffer.clear();
+        clearReceiveBuffer();
         m_consecutiveEmptyLines = 0;
     }
     m_useTls = useTls;
 
     m_connectTimer->start(m_connectTimeoutMs);
     if (m_useTls) {
-        m_socket->connectToHostEncrypted(host, port);
+        socket->connectToHostEncrypted(host, port);
     } else {
-        m_socket->connectToHost(host, port);
+        socket->connectToHost(host, port);
     }
 }
 
 void LineSocketTransport::closeGracefully()
 {
     m_connectTimer->stop();
-    if (m_socket->state() != QAbstractSocket::UnconnectedState) {
+    if (m_socket && m_socket->state() != QAbstractSocket::UnconnectedState) {
         m_socket->disconnectFromHost();
     }
 }
@@ -84,9 +97,9 @@ void LineSocketTransport::closeGracefully()
 void LineSocketTransport::abortSilently()
 {
     m_connectTimer->stop();
-    m_receiveBuffer.clear();
+    clearReceiveBuffer();
     m_consecutiveEmptyLines = 0;
-    if (m_socket->state() == QAbstractSocket::UnconnectedState) {
+    if (!m_socket || m_socket->state() == QAbstractSocket::UnconnectedState) {
         return;
     }
     const QScopedValueRollback<bool> suppress(m_suppressSignals, true);
@@ -128,12 +141,12 @@ LineSocketTransport::WriteError LineSocketTransport::writeLine(const QString& li
 
 bool LineSocketTransport::isConnected() const
 {
-    return m_socket->state() == QAbstractSocket::ConnectedState;
+    return m_socket && m_socket->state() == QAbstractSocket::ConnectedState;
 }
 
 bool LineSocketTransport::isEncrypted() const
 {
-    return m_socket->isEncrypted();
+    return m_socket && m_socket->isEncrypted();
 }
 
 void LineSocketTransport::setConnectTimeoutMs(int timeoutMs)
@@ -143,22 +156,22 @@ void LineSocketTransport::setConnectTimeoutMs(int timeoutMs)
 
 QSslConfiguration LineSocketTransport::sslConfiguration() const
 {
-    return m_socket->sslConfiguration();
+    return ensureSocket()->sslConfiguration();
 }
 
 void LineSocketTransport::setSslConfiguration(const QSslConfiguration& config)
 {
-    m_socket->setSslConfiguration(config);
+    ensureSocket()->setSslConfiguration(config);
 }
 
 void LineSocketTransport::setPeerVerifyName(const QString& name)
 {
-    m_socket->setPeerVerifyName(name);
+    ensureSocket()->setPeerVerifyName(name);
 }
 
 QString LineSocketTransport::lastErrorString() const
 {
-    return m_socket->errorString();
+    return m_socket ? m_socket->errorString() : QString();
 }
 
 void LineSocketTransport::onSocketConnected()
@@ -182,7 +195,7 @@ void LineSocketTransport::onSocketDisconnected()
         return;
     }
     m_connectTimer->stop();
-    m_receiveBuffer.clear();
+    clearReceiveBuffer();
     m_consecutiveEmptyLines = 0;
     emit disconnected();
 }
@@ -193,7 +206,7 @@ void LineSocketTransport::onSocketError(QAbstractSocket::SocketError error)
         return;
     }
     m_connectTimer->stop();
-    m_receiveBuffer.clear();
+    clearReceiveBuffer();
     m_consecutiveEmptyLines = 0;
     emit transportError(error, m_socket->errorString());
 }
@@ -201,21 +214,33 @@ void LineSocketTransport::onSocketError(QAbstractSocket::SocketError error)
 void LineSocketTransport::onReadyRead()
 {
     // 行処理の中でモーダルなイベントループが開いた場合の再入を防ぐ（セキュリティ監査 V1）
-    if (m_processingInput) {
+    if (m_processingInput || !m_socket) {
         return;
     }
     const QScopedValueRollback<bool> processing(m_processingInput, true);
 
+    const auto compactIfNeeded = [this]() {
+        if (m_receiveOffset == 0) return;
+        if (m_receiveOffset >= m_receiveBuffer.size()) {
+            m_receiveBuffer.resize(0);
+            m_receiveOffset = 0;
+        } else if (m_receiveOffset >= 4096) {
+            m_receiveBuffer.remove(0, m_receiveOffset);
+            m_receiveOffset = 0;
+        }
+    };
+
     int linesThisTurn = 0;
     for (;;) {
         qsizetype newlineIndex = -1;
-        while ((newlineIndex = m_receiveBuffer.indexOf('\n')) >= 0) {
-            if (newlineIndex > kMaxLineBytes) {
+        while ((newlineIndex = m_receiveBuffer.indexOf('\n', m_receiveOffset)) >= 0) {
+            const qsizetype lineLen = newlineIndex - m_receiveOffset;
+            if (lineLen > kMaxLineBytes) {
                 rejectOversizedInput();
                 return;
             }
-            QByteArray bytes = m_receiveBuffer.left(newlineIndex);
-            m_receiveBuffer.remove(0, newlineIndex + 1);
+            QByteArray bytes = m_receiveBuffer.mid(m_receiveOffset, lineLen);
+            m_receiveOffset = newlineIndex + 1;
             if (bytes.endsWith('\r')) {
                 bytes.chop(1);
             }
@@ -233,6 +258,7 @@ void LineSocketTransport::onReadyRead()
                     return;
                 }
                 if (++linesThisTurn >= kMaxLinesPerTurn) {
+                    compactIfNeeded();
                     QMetaObject::invokeMethod(this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
                     return;
                 }
@@ -244,18 +270,21 @@ void LineSocketTransport::onReadyRead()
                 return;
             }
             if (++linesThisTurn >= kMaxLinesPerTurn) {
+                compactIfNeeded();
                 QMetaObject::invokeMethod(this, &LineSocketTransport::onReadyRead, Qt::QueuedConnection);
                 return;
             }
         }
-        if (m_receiveBuffer.size() > kMaxLineBytes) {
+        compactIfNeeded();
+        const qsizetype pendingBytes = m_receiveBuffer.size() - m_receiveOffset;
+        if (pendingBytes > kMaxLineBytes) {
             rejectOversizedInput();
             return;
         }
         if (m_socket->bytesAvailable() <= 0) {
             return;
         }
-        m_receiveBuffer += m_socket->read(kMaxLineBytes + 1 - m_receiveBuffer.size());
+        m_receiveBuffer += m_socket->read(kMaxLineBytes + 1 - pendingBytes);
     }
 }
 

@@ -248,35 +248,52 @@ void generateNonEvasionMoves(const EnginePosition& pos, Turn side, MoveList& out
 
 void generateDropMoves(const EnginePosition& pos, Turn side, MoveList& out) noexcept
 {
+    static constexpr Bitboard81 kDropRankMask[2][kDropKindCount] = {
+        {
+            detail::makeDropRankMask(Turn::Black, PieceKind::Pawn),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Lance),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Knight),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Silver),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Gold),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Bishop),
+            detail::makeDropRankMask(Turn::Black, PieceKind::Rook),
+        },
+        {
+            detail::makeDropRankMask(Turn::White, PieceKind::Pawn),
+            detail::makeDropRankMask(Turn::White, PieceKind::Lance),
+            detail::makeDropRankMask(Turn::White, PieceKind::Knight),
+            detail::makeDropRankMask(Turn::White, PieceKind::Silver),
+            detail::makeDropRankMask(Turn::White, PieceKind::Gold),
+            detail::makeDropRankMask(Turn::White, PieceKind::Bishop),
+            detail::makeDropRankMask(Turn::White, PieceKind::Rook),
+        },
+    };
+
     const std::size_t ci = turnIndex(side);
+    const Bitboard81 empty = ~pos.occupied;
 
     for (int hti = 0; hti < kDropKindCount; ++hti) {
         if (pos.hand[ci][static_cast<std::size_t>(hti)] <= 0) {
             continue;
         }
         const auto pt = static_cast<PieceKind>(hti);
-
-        for (int sq = 0; sq < kSquareNb; ++sq) {
-            const auto s = static_cast<Square>(sq);
-            if (pos.occupied.test(s)) {
-                continue;
+        Bitboard81 targets = empty & kDropRankMask[ci][static_cast<std::size_t>(hti)];
+        if (pt == PieceKind::Pawn) {
+            Bitboard81 pawns = pos.pieceOcc[ci][static_cast<std::size_t>(PieceKind::Pawn)];
+            Bitboard81 blockedFiles;
+            while (pawns.any()) {
+                blockedFiles |= detail::kFileMasks[static_cast<std::size_t>(squareFile(pawns.popFirst()))];
             }
+            targets &= ~blockedFiles;
+        }
 
-            const int toRank = squareRank(s);
-            const int toFile = squareFile(s);
-            if (isDeadSquare(side, pt, toRank)) {
-                continue;
-            }
-            if (pt == PieceKind::Pawn && detail::hasPawnOnFile(pos, side, toFile)) {
-                continue;
-            }
-
-            Move m;
-            m.kind = MoveKind::Drop;
-            m.from = kInvalidSquare;
-            m.to = s;
-            m.piece = pt;
-            m.promote = false;
+        Move m;
+        m.kind = MoveKind::Drop;
+        m.from = kInvalidSquare;
+        m.piece = pt;
+        m.promote = false;
+        while (targets.any()) {
+            m.to = targets.popFirst();
             out.push(m);
         }
     }
@@ -350,6 +367,16 @@ int LegalCore::countLegalMoves(const EnginePosition& pos, Turn side)
         return true;
     });
     return legalCount;
+}
+
+bool LegalCore::hasLegalMove(const EnginePosition& pos, Turn side)
+{
+    bool found = false;
+    forEachLegalMove(pos, side, [&found](const Move&) {
+        found = true;
+        return false;
+    });
+    return found;
 }
 
 } // namespace fmv

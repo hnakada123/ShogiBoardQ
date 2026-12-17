@@ -13,6 +13,8 @@
 
 #include "josekitree.h"
 
+class QFontMetrics;
+
 /**
  * @brief 定跡ツリーの1ノード図形
  *
@@ -83,6 +85,11 @@ public:
     /// 列の間隔の下限。hasCornerMark は合流・循環の印を右下に置く手（印の幅だけ枠が広がる）
     static qreal requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove,
                                        bool hasCornerMark = false);
+    /// 事前に構築した QFontMetrics を再利用して列間隔下限を計算する
+    static qreal requiredColumnSpacing(const QString &label, const QString &subLabel,
+                                       const QFontMetrics &labelMetrics, const QFontMetrics &subMetrics,
+                                       qreal cornerMarkPad);
+    static qreal cornerMarkPadding(const QFont &subFont);
 
 private:
     void buildDecorations(const Content &content);

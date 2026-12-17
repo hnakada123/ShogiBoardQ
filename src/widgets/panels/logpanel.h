@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <QWidget>
+#include <deque>
 
 #include "fontsizehelper.h"
 #include "setting.h"
@@ -63,6 +64,7 @@ signals:
     void commandEntered(const QString& command);
 
 protected:
+    void showEvent(QShowEvent* event) override;
     QPlainTextEdit* logView() const { return m_logView; }
     QLineEdit* commandInput() const { return m_commandInput; }
     QPushButton* sendButton() const { return m_sendButton; }
@@ -86,10 +88,19 @@ private slots:
     void onSettingChanged(const QString& key);
 
 private:
+    struct DeferredBatch {
+        QStringList lines;
+        QColor color;
+        qsizetype chars = 0;
+    };
+
     void buildToolbar(const Names& names);
     void buildCommandBar(const Names& names);
     void applyFontSize();
     void applyWrapMode(bool checked);
+    bool shouldDeferUpdates() const;
+    void appendLinesNow(const QStringList& lines, const QColor& color);
+    void flushDeferredBatches();
     /// 最新の行（末尾）を見ていて、追記・折り返しの切り替えで末尾に付いていく（選んでいる文字があれば付いていかない）
     bool followsLatest() const;
 
@@ -107,6 +118,9 @@ private:
     QHBoxLayout* m_commandLayout = nullptr;
     QLineEdit* m_commandInput = nullptr;
     QPushButton* m_sendButton = nullptr;
+    std::deque<DeferredBatch> m_deferredBatches;
+    qsizetype m_deferredLineCount = 0;
+    qsizetype m_deferredCharCount = 0;
 };
 
 #endif // LOGPANEL_H

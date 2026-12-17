@@ -9,6 +9,7 @@
 #include <QList>
 #include <QTimer>
 #include <QVariant>
+#include <deque>
 #include <optional>
 #include "shogiinforecord.h"
 
@@ -75,9 +76,9 @@ private:
 
     void scheduleFlush();
 
-    QList<ShogiInfoRecord> m_rows;
+    std::deque<ShogiInfoRecord> m_rows;
     QTimer m_flushTimer;
-    QList<ThinkingInfoRow> m_pendingPrepends;
+    std::deque<ThinkingInfoRow> m_pendingPrepends;
     int m_pendingPrependMaxRows = 0;
     QHash<int, ThinkingInfoRow> m_pendingMultipv;
     int m_pendingMaxMultiPV = 0;

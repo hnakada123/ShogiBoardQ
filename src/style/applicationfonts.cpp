@@ -6,6 +6,7 @@
 #include <QEvent>
 #include <QLocale>
 #include <QPointer>
+#include <QSet>
 #include <QWidget>
 
 #include <optional>
@@ -32,15 +33,38 @@ struct FontState {
     QList<JapaneseFontEntry> japaneseFontCache;
     int fontGeneration = 0;
     int japaneseFontCacheGeneration = -1;
+    bool familiesLoaded = false;
+    QSet<QString> lowerFamilies;
 };
 
 Q_GLOBAL_STATIC(FontState, s_fonts)
 
+const QSet<QString>& installedLowerFamilies()
+{
+    if (!s_fonts->familiesLoaded) {
+        const QStringList available = QFontDatabase::families();
+        s_fonts->lowerFamilies.reserve(available.size());
+        for (const QString& family : available) {
+            s_fonts->lowerFamilies.insert(family.toLower());
+        }
+        s_fonts->familiesLoaded = true;
+    }
+    return s_fonts->lowerFamilies;
+}
+
 QString firstInstalled(const QStringList& candidates)
 {
-    const QStringList available = QFontDatabase::families();
+    bool hasNonEmpty = false;
     for (const QString& family : candidates) {
-        if (available.contains(family, Qt::CaseInsensitive)) return family;
+        if (!family.isEmpty()) {
+            hasNonEmpty = true;
+            break;
+        }
+    }
+    if (!hasNonEmpty) return {};
+    const QSet<QString>& available = installedLowerFamilies();
+    for (const QString& family : candidates) {
+        if (!family.isEmpty() && available.contains(family.toLower())) return family;
     }
     return {};
 }

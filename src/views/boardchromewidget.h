@@ -6,6 +6,7 @@
 
 #include <QColor>
 #include <QRect>
+#include <QRegion>
 #include <QSize>
 #include <QString>
 #include <QWidget>
@@ -98,7 +99,8 @@ private:
     Turn m_activeSide = Turn::Black;
     bool m_turnHighlightActive = false;          ///< 手番の側を一度でも示したか（起動直後は示さない）
     Urgency m_urgency = Urgency::Normal;
-
+    QRegion m_lastMask;
+    bool m_hasMask = false;
 };
 
 #endif // BOARDCHROMEWIDGET_H

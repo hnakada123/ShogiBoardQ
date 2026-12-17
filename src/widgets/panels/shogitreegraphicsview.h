@@ -11,6 +11,7 @@
 class QAction;
 class QGraphicsRectItem;
 class QMenu;
+class QPainter;
 
 /**
  * @brief 左→右ツリー図（BranchTreeView / JosekiTreeView）の共通 QGraphicsView 基盤
@@ -42,12 +43,17 @@ protected:
     bool setZoomClamped(int percent);
     void applyZoomTransform();
 
-    /// 上端固定の手数見出し帯を作成してシーンへ追加する
-    QGraphicsRectItem *createHeaderBand(qreal height);
-    /// シーン範囲と見出し帯の幅を更新し、上端へ追従させる
+    /// 上端固定の手数見出し帯の高さを設定する（0 で非表示。ラベルは前景描画で可視範囲のみ描く）
+    void setStickyHeaderHeight(qreal height);
+    /// シーンクリア時にヘッダ帯参照をリセットする
+    void resetStickyHeader();
+    /// シーン範囲と見出し帯の高さを更新し、上端へ追従させる
     void updateSceneRectAndHeader(qreal width, qreal height, qreal headerHeight);
     void updateStickyHeader();
+    qreal stickyHeaderTop() const;
     bool isPointInHeaderBand(const QPointF &scenePt) const;
+    /// 固定見出し帯に手数・深さラベルを描くフック（可視水平範囲のみ描画）
+    virtual void drawStickyHeaderLabels(QPainter *painter, const QRectF &visibleRect, qreal headerTop);
 
     /// 対象アイテムが見える位置へスクロールする（非表示時は何もしない）
     void scrollToGraphicsItem(const QGraphicsItem *item, bool center, bool snapLeftToOrigin = false);
@@ -88,9 +94,11 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
     void changeEvent(QEvent *event) override;
     void scrollContentsBy(int dx, int dy) override;
+    void drawForeground(QPainter *painter, const QRectF &rect) override;
 
     QGraphicsScene *m_scene = nullptr;
     QGraphicsRectItem *m_headerBand = nullptr;
+    qreal m_stickyHeaderHeight = 0.0;
     int m_zoomPercent = 100;
     int m_minZoomPercent = 50;
     int m_maxZoomPercent = 200;

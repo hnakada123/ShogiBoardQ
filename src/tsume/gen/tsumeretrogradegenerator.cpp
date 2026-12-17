@@ -573,7 +573,7 @@ void TsumeRetrogradeGenerator::submitEvalAnswer(const TsumeRetrogradeBeam::EvalI
     }
 
     if (plies >= m_settings.targetMoves) {
-        submitTargetCandidate(item, answer, plies);
+        submitTargetCandidate(item, answer, *metrics);
         return;
     }
 
@@ -586,11 +586,13 @@ void TsumeRetrogradeGenerator::submitEvalAnswer(const TsumeRetrogradeBeam::EvalI
 }
 
 void TsumeRetrogradeGenerator::submitTargetCandidate(const TsumeRetrogradeBeam::EvalItem& item,
-                                                     const MateAnswer& answer, int plies)
+                                                     const MateAnswer& answer,
+                                                     const TsumeLineMetrics::Metrics& evalMetrics)
 {
     QString targetSfen = item.sfen;
     QStringList targetPv = answer.pv;
-    if (plies > m_settings.targetMoves) {
+    std::optional<TsumeLineMetrics::Metrics> targetMetrics;
+    if (evalMetrics.plies > m_settings.targetMoves) {
         const auto sliced = TsumeRetrogradeOps::sliceToTargetLength(item.sfen, answer.pv, m_settings.targetMoves);
         if (!sliced) {
             m_state = StateIdle{};
@@ -598,8 +600,10 @@ void TsumeRetrogradeGenerator::submitTargetCandidate(const TsumeRetrogradeBeam::
         }
         targetSfen = sliced->sfen;
         targetPv = sliced->pv;
+        targetMetrics = TsumeLineMetrics::analyzeLine(targetSfen, targetPv);
+    } else {
+        targetMetrics = evalMetrics;
     }
-    const auto targetMetrics = TsumeLineMetrics::analyzeLine(targetSfen, targetPv);
     if (!targetMetrics) {
         m_state = StateIdle{};
         return;

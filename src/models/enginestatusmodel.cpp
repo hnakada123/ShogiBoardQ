@@ -46,7 +46,10 @@ void EngineStatusModel::setPredictedMove(const QString& move)
 void EngineStatusModel::enqueueLogLine(const QString& line)
 {
     if (line.isEmpty()) return;
-    m_pendingLogLines.append(line);
+    if (m_pendingLogLines.size() >= kMaxPendingLogLines) {
+        m_pendingLogLines.pop_front();
+    }
+    m_pendingLogLines.push_back(line);
     scheduleFlush();
 }
 
@@ -70,9 +73,12 @@ void EngineStatusModel::flushPending()
             emit statusChanged();
         }
     }
-    if (!m_pendingLogLines.isEmpty()) {
+    if (!m_pendingLogLines.empty()) {
+        std::deque<QString> pending;
+        pending.swap(m_pendingLogLines);
         QStringList batch;
-        batch.swap(m_pendingLogLines);
+        batch.reserve(static_cast<qsizetype>(pending.size()));
+        for (QString& line : pending) batch.append(std::move(line));
         emit logLinesAppended(batch);
     }
 }

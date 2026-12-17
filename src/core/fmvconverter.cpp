@@ -10,9 +10,8 @@ namespace fmv {
 
 bool Converter::toEnginePosition(EnginePosition& out, const Position& position)
 {
-    out.clear();
-
-    // 盤は同じ符号・同じ並び（[段 * 9 + 筋]、どちらも0始まり）
+    // 盤は同じ符号・同じ並び（[段 * 9 + 筋]、どちらも0始まり）。
+    // board / hand / bitboard / kingSq をすべて上書きするため事前の out.clear() は不要。
     out.board = position.squares();
 
     // 持ち駒（歩〜飛の7種）

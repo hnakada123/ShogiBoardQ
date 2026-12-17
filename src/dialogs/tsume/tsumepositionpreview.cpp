@@ -39,7 +39,10 @@ TsumePositionPreview::TsumePositionPreview(const QString& sfen, QWidget* parent,
 void TsumePositionPreview::setSfen(const QString& sfen)
 {
     m_position = SfenUtils::positionFromSfenLike(sfen).value_or(Position{});
-    rebuildGeometry();
+    const bool flipped = m_position.sideToMove() == Turn::White;
+    if (!m_geometryReady || flipped != m_lastFlipped) {
+        rebuildGeometry();
+    }
     update();
 }
 
@@ -57,6 +60,8 @@ void TsumePositionPreview::rebuildGeometry()
     params.standColumns = kStandColumns;
     params.standRows = kStandRows;
     m_geometry = BoardGeometry(params);
+    m_geometryReady = true;
+    m_lastFlipped = params.flipped;
     setMinimumSize(sizeHint());
     updateGeometry();
 }

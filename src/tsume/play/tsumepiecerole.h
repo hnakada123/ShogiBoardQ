@@ -15,9 +15,12 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <position.h>
+
+#include <cstdint>
 #include <optional>
-#include <string>
 #include <unordered_set>
+#include <vector>
 
 class TsumeAnalysisService;
 class TsumeEvaluationCache;
@@ -137,19 +140,22 @@ private slots:
 private:
     /// 確かめる局面1つ
     struct Job {
-        enum class Target { HandRemoval, BoxRemoval, Line, Original, Removed };
+        enum class Target { HandRemoval, BoxRemoval, Line, Original, Removed, OriginalDetail, RemovedDetail };
         Target target = Target::HandRemoval;
         int ply = 0;          ///< Line: 攻め方の手番の手数
-        int candidate = -1;   ///< Original・Removed: m_candidates の添字
+        int candidate = -1;   ///< Original・Removed・Detail: m_candidates の添字
     };
 
-    void startJobs(Stage stage, const QList<Job>& jobs, const QList<TsumeReplyBatchEvaluator::Item>& items);
+    void startJobs(Stage stage, const QList<Job>& jobs, const QList<TsumeReplyBatchEvaluator::Item>& items,
+                   bool requireLine);
     void startLineStage();
     void finishLineStage();
     void startRepliesStage();
+    bool startReplyDetailPhase();
     void finish(Stage stage);
     /// 応手 candidate の原図・除いた局面の結果がそろったら、比べて変化に加える
     void judgeCandidate(int candidate);
+    static bool needsDetailLine(const Outcome& outcome);
     static Outcome outcomeOf(const TsumeEvaluation& result);
     /// 原図の応手の後の詰み手順が、正解手順の局面に合流するか
     bool joinsSolution(const QString& afterSfen, const QStringList& line) const;
@@ -160,6 +166,7 @@ private:
     QTimer m_stageTimer;
     int m_milliseconds = 0;
     Stage m_stage = Stage::Idle;
+    bool m_replyDetailPhase = false;
     Report m_report;
     QList<Job> m_jobs;
     int m_checked = 0;
@@ -167,7 +174,9 @@ private:
     QStringList m_removedPositions;          ///< 除いた局面で正解手順を k 手指した局面（comparablePlies まで）
     QList<Finding> m_candidates;             ///< Replies で比べる応手（原図・除いた局面の結果を埋める）
     QStringList m_originalAfter;             ///< m_candidates と同じ順の、原図の応手の後の局面（指せなければ空）
-    std::unordered_set<std::string> m_solutionKeys; ///< 正解手順の局面（手数を除いた正規化キー）
+    QStringList m_removedAfter;              ///< m_candidates と同じ順の、除いた局面の応手の後の局面（指せなければ空）
+    std::unordered_set<std::uint64_t> m_solutionKeys; ///< 正解手順の局面の Zobrist 鍵
+    std::vector<shogi::Position> m_solutionPositions; ///< 鍵衝突確認用の正解手順局面群
 };
 
 #endif // TSUMEPIECEROLE_H

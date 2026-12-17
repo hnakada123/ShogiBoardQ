@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QFile>
 #include <QSoundEffect>
+#include <QTimer>
 #include <QUrl>
 
 namespace {
@@ -29,8 +30,15 @@ PieceSoundPlayer::PieceSoundPlayer(QObject* parent)
     , m_volume(SoundSettings::pieceSoundVolume())
     , m_tone(SoundSettings::pieceSoundTone())
 {
-    // 初回着手時の読み込み待ちを避けるため、有効なら起動時に読み込んでおく
+    // 起動クリティカルパスから OS オーディオ初期化を切り離しつつ、初回着手までにウォームアップする
     if (m_enabled) {
+        QTimer::singleShot(0, this, &PieceSoundPlayer::warmUpEffect);
+    }
+}
+
+void PieceSoundPlayer::warmUpEffect()
+{
+    if (m_enabled && !m_effect) {
         ensureEffect();
     }
 }
@@ -48,8 +56,9 @@ void PieceSoundPlayer::setEnabled(bool enabled)
 
 void PieceSoundPlayer::setVolume(int percent)
 {
-    SoundSettings::pieceSoundVolume.set(percent);
-    const int clamped = SoundSettings::pieceSoundVolume();
+    const int clamped = qBound(SoundSettings::pieceSoundVolume.minimum(), percent,
+                               SoundSettings::pieceSoundVolume.maximum());
+    SoundSettings::pieceSoundVolume.set(clamped);
     if (m_volume == clamped) return;
 
     m_volume = clamped;
@@ -129,17 +138,6 @@ void PieceSoundPlayer::updateSource()
 
 QString PieceSoundPlayer::renderProcessedFile() const
 {
-    QFile resource(QString::fromLatin1(kMoveSoundResource));
-    if (!resource.open(QIODevice::ReadOnly)) {
-        qCWarning(lcUi) << "PieceSoundPlayer: cannot open resource" << kMoveSoundResource;
-        return {};
-    }
-    const PieceSoundProcessor::Pcm source = PieceSoundProcessor::decodeWav(resource.readAll());
-    if (!source.isValid()) {
-        qCWarning(lcUi) << "PieceSoundPlayer: unsupported WAV format in" << kMoveSoundResource;
-        return {};
-    }
-
     const QString cacheRoot = AppPaths::cacheDirectory();
     if (cacheRoot.isEmpty()) {
         qCWarning(lcUi) << "PieceSoundPlayer: no writable cache location";
@@ -168,13 +166,23 @@ QString PieceSoundPlayer::renderProcessedFile() const
         return path;
     }
 
+    static const PieceSoundProcessor::Pcm cachedSource = []() {
+        QFile resource(QString::fromLatin1(kMoveSoundResource));
+        if (!resource.open(QIODevice::ReadOnly)) return PieceSoundProcessor::Pcm{};
+        return PieceSoundProcessor::decodeWav(resource.readAll());
+    }();
+    if (!cachedSource.isValid()) {
+        qCWarning(lcUi) << "PieceSoundPlayer: unsupported WAV format in" << kMoveSoundResource;
+        return {};
+    }
+
     // 古い加工済みファイルを片付ける
     const QStringList stale = dir.entryList({QString::fromLatin1(kCacheFilePattern)}, QDir::Files);
     for (const QString& name : stale) {
         dir.remove(name);
     }
 
-    const PieceSoundProcessor::Pcm processed = PieceSoundProcessor::apply(source, m_tone);
+    const PieceSoundProcessor::Pcm processed = PieceSoundProcessor::apply(cachedSource, m_tone);
     if (!PrivateFileIO::writeOwnerOnlyAtomic(path, PieceSoundProcessor::encodeWav(processed))) {
         qCWarning(lcUi) << "PieceSoundPlayer: cannot write" << path;
         return {};

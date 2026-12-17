@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <deque>
 
 #include "enginesearchstatus.h"
 
@@ -58,6 +59,7 @@ private slots:
 
 private:
     static constexpr int kBatchIntervalMs = 40;
+    static constexpr std::size_t kMaxPendingLogLines = 5000;
 
     void scheduleFlush();
 
@@ -67,7 +69,7 @@ private:
     QTimer m_flushTimer;
     EngineSearchStatus m_pendingStatus;
     bool m_statusPending = false;
-    QStringList m_pendingLogLines;
+    std::deque<QString> m_pendingLogLines;
 };
 
 #endif // ENGINESTATUSMODEL_H

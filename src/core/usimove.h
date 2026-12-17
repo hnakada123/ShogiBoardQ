@@ -162,17 +162,40 @@ std::optional<UsiMove> UsiMove::parseBytes(QByteArrayView text)
 
 bool UsiMove::isExact(QStringView text)
 {
-    const std::optional<UsiMove> move = parse(text);
-    return move && move->toString() == text;
+    if (text.size() == 4 && text.at(1) == QLatin1Char('*')) {
+        const char16_t u = text.at(0).unicode();
+        if (u < u'A' || u > u'Z') return false;
+        const Piece dropped = UsiNotation::dropPieceFromAscii(static_cast<char>(u));
+        if (dropped == Piece::None) return false;
+        const auto to = UsiNotation::parseSquare(text.sliced(2, 2));
+        return to.has_value();
+    }
+    if (text.size() != 4 && text.size() != 5) return false;
+    if (text.size() == 5 && text.at(4) != QLatin1Char('+')) return false;
+    const auto from = UsiNotation::parseSquare(text.sliced(0, 2));
+    const auto to = UsiNotation::parseSquare(text.sliced(2, 2));
+    return from.has_value() && to.has_value() && *from != *to;
 }
 
 QString UsiMove::toString() const
 {
     if (!isValid()) return {};
-    if (isDrop()) return pieceLetter(drop) + QStringLiteral("*") + UsiNotation::squareText(to);
-    QString text = UsiNotation::squareText(from) + UsiNotation::squareText(to);
-    if (promote) text += QLatin1Char('+');
-    return text;
+    QChar buf[5];
+    qsizetype len = 4;
+    if (isDrop()) {
+        buf[0] = pieceLetter(drop);
+        buf[1] = QLatin1Char('*');
+    } else {
+        buf[0] = QChar(u'0' + from.file);
+        buf[1] = QChar(u'a' + from.rank - 1);
+    }
+    buf[2] = QChar(u'0' + to.file);
+    buf[3] = QChar(u'a' + to.rank - 1);
+    if (promote) {
+        buf[4] = QLatin1Char('+');
+        len = 5;
+    }
+    return QString(buf, len);
 }
 
 void UsiMove::appendBytes(QByteArray& out) const

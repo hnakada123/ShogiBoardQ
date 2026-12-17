@@ -33,11 +33,91 @@ const KifuAnalysisRow* KifuAnalysisListModel::row(int row) const
     return &m_rows.at(row).row;
 }
 
+KifuAnalysisListModel::Entry KifuAnalysisListModel::makeEntry(const KifuAnalysisRow& row)
+{
+    Entry e;
+    e.row = row;
+    e.mover = row.mover();
+    e.matchesCandidate = row.matchesCandidate();
+    e.hasComparableCandidate = row.hasComparableCandidate();
+    if (row.ply > 0 && !row.book) {
+        if (row.evaluationDifference && e.mover) {
+            const int rawLoss = (*e.mover == Turn::Black) ? -(*row.evaluationDifference) : *row.evaluationDifference;
+            e.effectiveLoss = e.matchesCandidate ? 0 : (rawLoss > 0 ? rawLoss : 0);
+        }
+        if (!e.matchesCandidate && !row.previousEvaluation.isNone() && !row.evaluation.isNone() && e.mover) {
+            const int sideSign = (*e.mover == Turn::Black) ? 1 : -1;
+            const bool hadOwnMate = row.previousEvaluation.isMate() && row.previousEvaluation.mateSign() == sideSign;
+            const bool hasOwnMate = row.evaluation.isMate() && row.evaluation.mateSign() == sideSign;
+            if (hadOwnMate && !hasOwnMate) {
+                e.mateSwing = KifuAnalysisRow::MateSwing::MissedMate;
+            } else {
+                const bool hadOppMate =
+                    row.previousEvaluation.isMate() && row.previousEvaluation.mateSign() == -sideSign;
+                const bool hasOppMate = row.evaluation.isMate() && row.evaluation.mateSign() == -sideSign;
+                if (!hadOppMate && hasOppMate) e.mateSwing = KifuAnalysisRow::MateSwing::AllowedMate;
+            }
+        }
+        if (!e.matchesCandidate) {
+            if (e.mateSwing != KifuAnalysisRow::MateSwing::None) {
+                e.moveQuality = KifuAnalysisRow::MoveQuality::Blunder;
+            } else if (e.effectiveLoss) {
+                if (*e.effectiveLoss >= KifuAnalysisRow::kBlunderLoss)
+                    e.moveQuality = KifuAnalysisRow::MoveQuality::Blunder;
+                else if (*e.effectiveLoss >= KifuAnalysisRow::kMistakeLoss)
+                    e.moveQuality = KifuAnalysisRow::MoveQuality::Mistake;
+                else if (*e.effectiveLoss >= KifuAnalysisRow::kInaccuracyLoss)
+                    e.moveQuality = KifuAnalysisRow::MoveQuality::Inaccuracy;
+            }
+        }
+    }
+    if (row.ply <= 0) {
+        e.verdict = KifuAnalysisRow::Verdict::None;
+    } else if (row.book) {
+        e.verdict = KifuAnalysisRow::Verdict::Book;
+    } else if (e.matchesCandidate) {
+        e.verdict = KifuAnalysisRow::Verdict::Best;
+    } else {
+        switch (e.moveQuality) {
+        case KifuAnalysisRow::MoveQuality::Blunder: e.verdict = KifuAnalysisRow::Verdict::Blunder; break;
+        case KifuAnalysisRow::MoveQuality::Mistake: e.verdict = KifuAnalysisRow::Verdict::Mistake; break;
+        case KifuAnalysisRow::MoveQuality::Inaccuracy: e.verdict = KifuAnalysisRow::Verdict::Inaccuracy; break;
+        case KifuAnalysisRow::MoveQuality::None: e.verdict = KifuAnalysisRow::Verdict::None; break;
+        }
+    }
+    return e;
+}
+
+void KifuAnalysisListModel::accumulateSummary(const Entry& entry)
+{
+    if (!entry.mover || entry.row.book) return;
+    SideSummary& side = (*entry.mover == Turn::Black) ? m_summary.black : m_summary.white;
+    if (entry.hasComparableCandidate) {
+        ++side.matchTotal;
+        if (entry.matchesCandidate) ++side.matchCount;
+    }
+    if (entry.effectiveLoss) {
+        side.lossSum += *entry.effectiveLoss;
+        ++side.lossCount;
+    }
+    switch (entry.moveQuality) {
+    case KifuAnalysisRow::MoveQuality::Blunder: ++side.blunderCount; break;
+    case KifuAnalysisRow::MoveQuality::Mistake: ++side.mistakeCount; break;
+    case KifuAnalysisRow::MoveQuality::Inaccuracy: ++side.inaccuracyCount; break;
+    case KifuAnalysisRow::MoveQuality::None: break;
+    }
+}
+
 void KifuAnalysisListModel::appendRow(const KifuAnalysisRow& row)
 {
     const int position = static_cast<int>(m_rows.size());
+    Entry entry = makeEntry(row);
     beginInsertRows(QModelIndex(), position, position);
-    m_rows.append(Entry{row, {}});
+    accumulateSummary(entry);
+    if (entry.moveQuality != KifuAnalysisRow::MoveQuality::None) {
+        m_qualityRowIndices.append(position);
+    }
+    m_rows.append(std::move(entry));
     endInsertRows();
 }
 
@@ -45,6 +125,8 @@ void KifuAnalysisListModel::clear()
 {
     beginResetModel();
     m_rows.clear();
+    m_summary = {};
+    m_qualityRowIndices.clear();
     endResetModel();
 }
 
@@ -192,44 +274,28 @@ QString KifuAnalysisListModel::lossText(const KifuAnalysisRow& row)
 
 KifuAnalysisListModel::Summary KifuAnalysisListModel::summary() const
 {
-    Summary result;
-    for (const Entry& entry : m_rows) {
-        const KifuAnalysisRow& r = entry.row;
-        const std::optional<Turn> mover = r.mover();
-        if (!mover || r.book) continue;
-        SideSummary& side = (*mover == Turn::Black) ? result.black : result.white;
-
-        if (r.hasComparableCandidate()) {
-            ++side.matchTotal;
-            if (r.matchesCandidate()) ++side.matchCount;
-        }
-        if (const std::optional<int> loss = r.effectiveLoss()) {
-            side.lossSum += *loss;
-            ++side.lossCount;
-        }
-        switch (r.moveQuality()) {
-        case KifuAnalysisRow::MoveQuality::Blunder: ++side.blunderCount; break;
-        case KifuAnalysisRow::MoveQuality::Mistake: ++side.mistakeCount; break;
-        case KifuAnalysisRow::MoveQuality::Inaccuracy: ++side.inaccuracyCount; break;
-        case KifuAnalysisRow::MoveQuality::None: break;
-        }
-    }
-    return result;
+    return m_summary;
 }
 
 QList<int> KifuAnalysisListModel::largestLosses(int count) const
 {
-    QList<int> rows;
-    for (int i = 0; i < m_rows.size(); ++i) {
-        if (m_rows.at(i).row.moveQuality() != KifuAnalysisRow::MoveQuality::None) rows.append(i);
-    }
+    if (count <= 0 || m_qualityRowIndices.isEmpty()) return {};
+    QList<int> rows = m_qualityRowIndices;
     // 判定の重い順（詰みが絡む悪手は損失の点数がないので、判定で並べる）、同じ判定なら損失の大きい順、同じなら手の順
-    const auto key = [this](int i) {
-        const KifuAnalysisRow& r = m_rows.at(i).row;
-        return std::make_pair(static_cast<int>(r.moveQuality()), r.effectiveLoss().value_or(0));
+    const auto better = [this](int a, int b) {
+        const Entry& ea = m_rows.at(a);
+        const Entry& eb = m_rows.at(b);
+        const int qa = static_cast<int>(ea.moveQuality);
+        const int qb = static_cast<int>(eb.moveQuality);
+        if (qa != qb) return qa > qb;
+        const int la = ea.effectiveLoss.value_or(0);
+        const int lb = eb.effectiveLoss.value_or(0);
+        if (la != lb) return la > lb;
+        return a < b;
     };
-    std::stable_sort(rows.begin(), rows.end(), [&key](int a, int b) { return key(a) > key(b); });
-    if (rows.size() > count) rows.resize(count);
+    const qsizetype k = qMin<qsizetype>(count, rows.size());
+    std::partial_sort(rows.begin(), rows.begin() + k, rows.end(), better);
+    rows.resize(k);
     return rows;
 }
 
@@ -242,18 +308,18 @@ QVariant KifuAnalysisListModel::cellRole(const Entry& entry, int column, int rol
         return QVariant();
     case Qt::ForegroundRole:
         // 最善手と同じ手は「指し手と同じ」を控えめに出す
-        if (column == CandidateColumn && r.matchesCandidate()) return QColor(QStringLiteral("#6B7280"));
+        if (column == CandidateColumn && entry.matchesCandidate) return QColor(QStringLiteral("#6B7280"));
         return QVariant();
     case Qt::TextAlignmentRole:
         if (column == LossColumn) return QVariant::fromValue<int>(Qt::AlignRight | Qt::AlignVCenter);
         if (column == BoardColumn) return Qt::AlignCenter;
         return QVariant();
     case VerdictRole:
-        if (column == QualityColumn || column == LossColumn) return static_cast<int>(r.verdict());
+        if (column == QualityColumn || column == LossColumn) return static_cast<int>(entry.verdict);
         return QVariant();
     case LossRole:
         if (column != LossColumn) return QVariant();
-        if (const std::optional<int> loss = r.effectiveLoss()) return *loss;
+        if (entry.effectiveLoss) return *entry.effectiveLoss;
         return QVariant();
     case BalanceRole:
         if (column != EvaluationColumn) return QVariant();
@@ -282,7 +348,7 @@ QVariant KifuAnalysisListModel::data(const QModelIndex &index, int role) const
         case MoveColumn: value = display(entry, MoveDisplay, true); break;
         case CandidateColumn: value = display(entry, CandidateDisplay, true); break;
         case PvColumn: value = display(entry, PvDisplay, true); break;
-        case QualityColumn: value = verdictCriterion(r.verdict()); break;
+        case QualityColumn: value = verdictCriterion(entry.verdict); break;
         case EvaluationColumn:
             value = r.evaluation.isNone() ? QString()
                                           : tr("%1（%2）").arg(evaluationText(r.evaluation), judgementText(r.evaluation));
@@ -302,13 +368,17 @@ QVariant KifuAnalysisListModel::data(const QModelIndex &index, int role) const
     case MoveColumn:
         return display(entry, MoveDisplay);
     case QualityColumn:
-        return verdictName(r.verdict());
-    case LossColumn:
-        return lossText(r);
+        return verdictName(entry.verdict);
+    case LossColumn: {
+        if (r.ply <= 0 || r.book) return QString();
+        const QString swing = mateSwingName(entry.mateSwing);
+        if (!swing.isEmpty()) return swing;
+        return entry.effectiveLoss ? QString::number(*entry.effectiveLoss) : QStringLiteral("-");
+    }
     case EvaluationColumn:
         return r.book ? QString() : evaluationText(r.evaluation);
     case CandidateColumn:
-        return r.matchesCandidate() ? tr("指し手と同じ") : display(entry, CandidateDisplay);
+        return entry.matchesCandidate ? tr("指し手と同じ") : display(entry, CandidateDisplay);
     case BoardColumn:
         // 読み筋のある行だけボタンを出す（文字はボタンに描かず、盤の印を描く。自動化 API と読み上げの名前）
         return !r.book && r.pv.isDisplayable() ? tr("盤面") : QString();

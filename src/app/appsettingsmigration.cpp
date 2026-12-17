@@ -7,6 +7,7 @@
 #include "networksettings.h"
 #include "settingscommon.h"
 #include "settingsmigrator.h"
+#include "settingsstore.h"
 #include "tsumeshogisettings.h"
 #include "uisettingsmigrator.h"
 
@@ -14,12 +15,15 @@ namespace AppSettingsMigration {
 
 void migrateIfNeeded()
 {
+    const quint64 before = SettingsStore::generation();
     SettingsMigrator::migrateIfNeeded();
     NetworkSettings::migrateLegacy();
     TsumeshogiSettings::migrateLegacy();
     AppearanceSettings::migrateLegacy();
     UiSettingsMigrator::migrateIfNeeded();
-    SettingsCommon::sync();
+    if (SettingsStore::generation() != before) {
+        SettingsCommon::sync();
+    }
 }
 
 } // namespace AppSettingsMigration

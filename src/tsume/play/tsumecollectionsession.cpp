@@ -73,6 +73,7 @@ bool TsumeCollectionSession::apply(const ReadFile& read, QString* errorMessage, 
     cancelEvaluation();
     m_problems = parsed.problems;
     m_ids = parsed.positionIds;
+    m_idSet = QSet<QString>(m_ids.cbegin(), m_ids.cend());
     m_file = read.path;
     m_results.clear();
     m_cache->setVerifiedCollection(read.file.bytes, parsed);
@@ -93,6 +94,24 @@ TsumeProgressRepository::Progress TsumeCollectionSession::progress(int index) co
 void TsumeCollectionSession::refreshProgress()
 {
     m_progress = m_repository->progress(m_ids);
+}
+
+void TsumeCollectionSession::refreshProgress(const QList<int>& indexes)
+{
+    if (indexes.isEmpty()) return;
+    QStringList targetIds;
+    targetIds.reserve(indexes.size());
+    for (int index : indexes) {
+        const QString id = m_ids.value(index);
+        if (!id.isEmpty()) targetIds.append(id);
+    }
+    if (targetIds.isEmpty()) return;
+    const auto updated = m_repository->progress(targetIds);
+    for (const QString& id : std::as_const(targetIds)) {
+        const auto it = updated.constFind(id);
+        if (it != updated.cend()) m_progress.insert(id, *it);
+        else m_progress.remove(id);
+    }
 }
 
 bool TsumeCollectionSession::resetProgress(bool allCollections)
@@ -142,28 +161,51 @@ void TsumeCollectionSession::setEngine(const QString& enginePath)
 
 void TsumeCollectionSession::evaluate(const QList<int>& indexes)
 {
+    QList<int> missingIndexes;
+    QStringList missingIds;
+    missingIndexes.reserve(indexes.size());
+    missingIds.reserve(indexes.size());
     for (int index : indexes) {
         const QString& id = m_ids.at(index);
         if (m_results.contains(id)) continue;
-        if (const auto cached = m_cache->validatedCached(id, m_slot.engineKey(), usesEngine())) {
-            m_results.insert(id, *cached);
-            continue;
-        }
-        if (!m_queue.contains(index)) m_queue.append(index);
+        missingIndexes.append(index);
+        missingIds.append(id);
     }
-    if (!m_paused) m_evaluationTimer.start(0);
+    if (!missingIds.isEmpty()) {
+        const QHash<QString, TsumeEvaluation> cachedBatch =
+            m_cache->validatedCachedBatch(missingIds, m_slot.engineKey(), usesEngine());
+        for (int index : std::as_const(missingIndexes)) {
+            const QString& id = m_ids.at(index);
+            if (const auto it = cachedBatch.constFind(id); it != cachedBatch.cend()) {
+                m_results.insert(id, *it);
+                continue;
+            }
+            if (!m_queuedSet.contains(index)) {
+                m_queuedSet.insert(index);
+                m_queue.append(index);
+            }
+        }
+    }
+    if (!m_paused && !m_queue.isEmpty()) m_evaluationTimer.start(0);
 }
 
 void TsumeCollectionSession::reevaluate(const QList<int>& indexes)
 {
     cancelEvaluation();
+    QStringList idsToRemove;
+    idsToRemove.reserve(indexes.size());
     for (int index : indexes) {
-        m_results.remove(m_ids.at(index));
-        m_cache->removeCached(m_ids.at(index), m_slot.engineKey());
-        m_queue.append(index);
+        const QString& id = m_ids.at(index);
+        m_results.remove(id);
+        idsToRemove.append(id);
+        if (!m_queuedSet.contains(index)) {
+            m_queuedSet.insert(index);
+            m_queue.append(index);
+        }
     }
+    m_cache->removeCachedBatch(idsToRemove, m_slot.engineKey());
     emit evaluationChanged();
-    if (!m_paused) m_evaluationTimer.start(0);
+    if (!m_paused && !m_queue.isEmpty()) m_evaluationTimer.start(0);
 }
 
 void TsumeCollectionSession::cancelEvaluation()
@@ -172,6 +214,7 @@ void TsumeCollectionSession::cancelEvaluation()
     m_slot.cancel();
     m_pending = -1;
     m_queue.clear();
+    m_queuedSet.clear();
 }
 
 void TsumeCollectionSession::setPaused(bool paused)
@@ -183,9 +226,13 @@ void TsumeCollectionSession::setPaused(bool paused)
         m_evaluationTimer.stop();
         m_slot.cancel();
         if (m_pending >= 0) {
-            if (!m_queue.contains(m_pending)) m_queue.prepend(m_pending);
+            const int prevPending = m_pending;
+            if (!m_queuedSet.contains(prevPending)) {
+                m_queuedSet.insert(prevPending);
+                m_queue.prepend(prevPending);
+            }
             m_pending = -1;
-            emit evaluationChanged();
+            emit evaluationItemChanged(prevPending);
         }
     } else if (!m_queue.isEmpty()) {
         m_evaluationTimer.start(0);
@@ -209,9 +256,10 @@ void TsumeCollectionSession::evaluateNext()
     if (m_paused || m_pending >= 0) return;
     while (!m_queue.isEmpty()) {
         const int index = m_queue.takeFirst();
+        m_queuedSet.remove(index);
         if (m_results.contains(m_ids.at(index))) continue;
         m_pending = index;
-        emit evaluationChanged();
+        emit evaluationItemChanged(index);
         m_slot.evaluate(m_problems.at(index).sfen, m_timeoutMs, TsumeEvaluation::DetailLevel::LengthOnly,
                         TsumeAnalysisService::Priority::Background,
                         [this](const TsumeEvaluation& result) { onEvaluated(result); });
@@ -222,15 +270,16 @@ void TsumeCollectionSession::evaluateNext()
 void TsumeCollectionSession::onEvaluated(const TsumeEvaluation& result)
 {
     if (m_pending < 0 || m_paused) return;
-    m_results.insert(m_ids.at(m_pending), result);
+    const int finishedIndex = m_pending;
+    m_results.insert(m_ids.at(finishedIndex), result);
     m_pending = -1;
-    emit evaluationChanged();
+    emit evaluationItemChanged(finishedIndex);
     m_evaluationTimer.start(0);
 }
 
 void TsumeCollectionSession::onRepositoryProgressChanged(const QString& id)
 {
-    if (id.isEmpty() || !m_ids.contains(id)) return;
+    if (id.isEmpty() || !m_idSet.contains(id)) return;
     m_progress.insert(id, m_repository->progress(id));
 }
 

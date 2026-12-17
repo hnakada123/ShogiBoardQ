@@ -14,6 +14,7 @@
 #include <QMap>
 #include <QStringList>
 #include <QPointer>
+#include <QTimer>
 
 #include "fontsizehelper.h"
 
@@ -72,7 +73,11 @@ public:
     QStringList favorites() const { return m_favoriteActionNames; }
     QStringList availableActions() const { return m_actionMap.keys(); }
 
+protected:
+    void showEvent(QShowEvent* event) override;
+
 private slots:
+    void scheduleFilterUpdate();
     void updateFilter();
     /**
      * @brief カスタマイズモード切替ボタンがクリックされたときのスロット
@@ -149,7 +154,8 @@ private:
      * @param actions アクションリスト
      * @param isFavoriteTab お気に入りタブかどうか
      */
-    void populateButtons(FlowLayout* layout, const QList<QAction*>& actions, bool isFavoriteTab);
+    void populateButtons(FlowLayout* layout, const QList<QAction*>& actions, bool isFavoriteTab,
+                         bool equalize = true);
 
     /**
      * @brief アクション名からアクションを取得
@@ -167,6 +173,7 @@ private:
      * @brief 全ボタンのサイズを更新
      */
     void updateAllButtonSizes();
+    void updateSizeButtonStates();
     void equalizeButtonHeights();
 
     // UI要素
@@ -190,7 +197,9 @@ private:
 
     // 状態
     bool m_customizeMode = false;
+    bool m_filterDirty = false;
     int m_savedTabIndex = 0;
+    QTimer m_filterTimer;
 
     // サイズ設定
     int m_buttonSize = 104;  // ボタンサイズ

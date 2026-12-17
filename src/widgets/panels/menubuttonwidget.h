@@ -31,6 +31,7 @@ public:
      * @param parent 親ウィジェット
      */
     explicit MenuButtonWidget(QAction* action, QWidget* parent = nullptr);
+    MenuButtonWidget(QAction* action, int buttonSize, int fontSize, int iconSize, QWidget* parent = nullptr);
 
     /**
      * @brief 関連付けられているアクションを取得
@@ -99,6 +100,7 @@ signals:
     void dropReceived(const QString& sourceActionName, const QString& targetActionName);
 
 protected:
+    void showEvent(QShowEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -115,6 +117,7 @@ private slots:
 
 private:
     void setupUi();
+    void applyActionState();
     void updateButtonState();
     void updateGeometryForText();
     void startDrag();
@@ -131,8 +134,21 @@ private:
     bool m_customizeMode = false;
     bool m_isFavoriteTab = false;
     bool m_isInFavorites = false;
+    bool m_actionDirty = false;
+    bool m_initialized = false;
     QPoint m_dragStartPosition;
     bool m_dragPending = false;
+
+    // 冗長なアイコン再ラスタライズ・文字計測を避けるキャッシュ
+    qint64 m_lastIconCacheKey = 0;
+    int m_lastRenderedIconSize = -1;
+    QIcon::Mode m_lastIconMode = QIcon::Normal;
+    bool m_hasRenderedIcon = false;
+    QString m_lastGeometryText;
+    int m_lastGeometryButtonSize = -1;
+    int m_lastGeometryFontSize = -1;
+    int m_lastGeometryIconSize = -1;
+    int m_lastGeometryRowHeight = -1;
 
     // サイズ設定（動的に変更可能）
     int m_buttonWidth = 104;

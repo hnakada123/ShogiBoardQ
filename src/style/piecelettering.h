@@ -6,6 +6,7 @@
 
 #include "piecesetrecipe.h"
 
+#include <QHash>
 #include <QList>
 #include <QPainterPath>
 #include <QRawFont>
@@ -71,6 +72,8 @@ private:
     QRawFont m_font;
     /// 駒の字で測った書体の字面（駒の字が書体に無ければ空で、書く字から測る）
     std::optional<Face> m_face;
+    /// 同一文字に対する字形アウトライン抽出キャッシュ
+    mutable QHash<QString, std::optional<Glyph>> m_glyphCache;
 };
 
 #endif // PIECELETTERING_H

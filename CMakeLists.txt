@@ -7,6 +7,26 @@ set(APP_VERSION "2026.12.14")
 
 project(ShogiBoardQ VERSION ${APP_VERSION} LANGUAGES CXX)
 
+# 単一構成ジェネレータで CMAKE_BUILD_TYPE 未指定のときは RelWithDebInfo を既定にし、
+# 無最適化ビルド（-O0）による極端な性能低下を防ぐ
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING
+        "Build type (Debug, Release, RelWithDebInfo, MinSizeRel)" FORCE)
+endif()
+
+# ==== LTO（Link-Time Optimization / IPO）設定 ====
+option(ENABLE_LTO "Enable Link-Time Optimization (IPO/LTO) for Release/RelWithDebInfo builds" OFF)
+if(ENABLE_LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT _sbq_ipo_supported OUTPUT _sbq_ipo_error)
+    if(_sbq_ipo_supported)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+    else()
+        message(WARNING "ENABLE_LTO requested, but IPO/LTO is not supported: ${_sbq_ipo_error}")
+    endif()
+endif()
+
 # ==== Sanitizer 設定 ====
 # ENABLE_HARDENING（_FORTIFY_SOURCE の抑止）および Shidare サブモジュールにも反映させるため先に評価する
 option(ENABLE_SANITIZERS "Enable AddressSanitizer and UBSan" OFF)
@@ -1917,14 +1937,27 @@ endif()
 
 # ==== 同梱の追加駒セット（外部 pieces/ フォルダへ配置。標準の駒のみ shogiboardq.qrc に内蔵） ====
 # 駒の制作に使う同梱の楷書体（pieces/fonts/。フォントファイルとライセンス文）も同じフォルダに置く
-add_custom_target(bundled_pieces ALL
+# 入力ファイル群とスタンプファイルで依存関係を管理し、未変更時の増分ビルドでの全件走査を省く
+file(GLOB_RECURSE _bundled_piece_inputs CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/*.svg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/fonts/*.ttf"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/fonts/*-OFL.txt"
+)
+set(_bundled_pieces_stamp "${CMAKE_CURRENT_BINARY_DIR}/.bundled_pieces.stamp")
+add_custom_command(
+    OUTPUT "${_bundled_pieces_stamp}"
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces
         -DDEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/pieces
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_pieces.cmake
+    COMMAND ${CMAKE_COMMAND} -E touch "${_bundled_pieces_stamp}"
+    DEPENDS
+        ${_bundled_piece_inputs}
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_pieces.cmake"
     COMMENT "Syncing bundled external piece sets"
     VERBATIM
 )
+add_custom_target(bundled_pieces ALL DEPENDS "${_bundled_pieces_stamp}")
 add_dependencies(ShogiBoardQ bundled_pieces)
 add_dependencies(shogiboardq-cli bundled_pieces)
 if(APPLE)

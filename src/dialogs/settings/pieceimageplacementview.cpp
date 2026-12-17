@@ -36,6 +36,7 @@ void PieceImagePlacementView::setPiece(const PieceSetRecipe& recipe, int pieceIn
     m_recipe = recipe;
     m_pieceIndex = qBound(0, pieceIndex, PieceSetRecipe::kPieceCount - 1);
     m_labelGlyphs = labelGlyphs;
+    m_cacheDirty = true;
     if (!isAdjustable()) m_dragging = false;
     setCursor(isAdjustable() ? (m_dragging ? Qt::ClosedHandCursor : Qt::OpenHandCursor) : Qt::ArrowCursor);
     update();
@@ -93,12 +94,23 @@ void PieceImagePlacementView::paintEvent(QPaintEvent*)
 
     const QRect target = pieceRect();
     const qreal ratio = devicePixelRatioF();
-    QImage piece = pieceImage(qMax(1, qRound(target.width() * ratio)));
-    if (piece.isNull()) {
+    const int pixelSize = qMax(1, qRound(target.width() * ratio));
+    if (m_cacheDirty || m_cachedPixelSize != pixelSize || !qFuzzyCompare(m_cachedDpr, ratio)) {
+        const QImage piece = pieceImage(pixelSize);
+        if (piece.isNull()) {
+            m_cachedPiece = QPixmap();
+        } else {
+            m_cachedPiece = QPixmap::fromImage(piece);
+            m_cachedPiece.setDevicePixelRatio(ratio);
+        }
+        m_cachedPixelSize = pixelSize;
+        m_cachedDpr = ratio;
+        m_cacheDirty = false;
+    }
+    if (m_cachedPiece.isNull()) {
         paintEmptyPiece(painter, target);
     } else {
-        piece.setDevicePixelRatio(ratio);
-        painter.drawImage(target.topLeft(), piece);
+        painter.drawPixmap(target.topLeft(), m_cachedPiece);
     }
 
     if (hasFocus() && isAdjustable()) {

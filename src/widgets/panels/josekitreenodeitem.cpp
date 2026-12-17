@@ -101,7 +101,7 @@ JosekiTreeNodeItem::JosekiTreeNodeItem(int nodeId, int parentNodeId, int row, in
     }
 
     buildDecorations(content);
-    setToolTip(content.tooltip);
+    if (!content.tooltip.isEmpty()) setToolTip(content.tooltip);
     setAcceptHoverEvents(true);
     applyStyle();
 }
@@ -332,10 +332,24 @@ qreal JosekiTreeNodeItem::estimatedHeight(bool twoLine)
     return qMax<qreal>(36.0, labelH + subH + 1.0 + padY * 2.0);
 }
 
+qreal JosekiTreeNodeItem::cornerMarkPadding(const QFont &subFont)
+{
+    return cornerMarkWidth(subFont);
+}
+
+qreal JosekiTreeNodeItem::requiredColumnSpacing(const QString &label, const QString &subLabel,
+                                                const QFontMetrics &labelMetrics, const QFontMetrics &subMetrics,
+                                                qreal cornerMarkPad)
+{
+    const qreal w1 = labelMetrics.horizontalAdvance(label);
+    const qreal w2 = subLabel.isEmpty() ? 0.0 : subMetrics.horizontalAdvance(subLabel);
+    return qMax(w1, w2) + 46.0 + cornerMarkPad;
+}
+
 qreal JosekiTreeNodeItem::requiredColumnSpacing(const QString &label, const QString &subLabel, bool isMove,
                                                 bool hasCornerMark)
 {
-    const qreal w1 = QFontMetrics(labelFont(isMove)).horizontalAdvance(label);
-    const qreal w2 = subLabel.isEmpty() ? 0.0 : QFontMetrics(subFont()).horizontalAdvance(subLabel);
-    return qMax(w1, w2) + 46.0 + (hasCornerMark ? cornerMarkWidth(subFont()) : 0.0);
+    const QFont sub = subFont();
+    return requiredColumnSpacing(label, subLabel, QFontMetrics(labelFont(isMove)), QFontMetrics(sub),
+                                 hasCornerMark ? cornerMarkWidth(sub) : 0.0);
 }

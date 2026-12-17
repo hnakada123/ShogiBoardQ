@@ -50,6 +50,8 @@ public:
     static bool isLegal(const Context& ctx, const UsiMove& move);
 
     static int legalMoveCount(const Context& ctx);
+    /// 手番側に合法手が 1 手以上存在するか（最初の合法手を見つけた時点で早期終了）
+    static bool hasLegalMove(const Context& ctx);
 
     /// 合法手の一覧。成り・不成のどちらも指せる手は両方を入れる。局面が読めていなければ空
     static QList<UsiMove> legalMoves(const Context& ctx);

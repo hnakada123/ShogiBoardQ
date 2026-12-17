@@ -252,7 +252,9 @@ void DockLayoutManager::restoreDockLocks()
         if (!locked) allLocked = false;
     }
     m_allDocksLocked = allLocked;
-    DockSettings::docksLocked.set(allLocked);
+    if (allLocked != globalLocked) {
+        DockSettings::docksLocked.set(allLocked);
+    }
     syncLockActionState();
 }
 

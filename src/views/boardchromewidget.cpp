@@ -205,6 +205,9 @@ void BoardChromeWidget::updateMask()
         region += rect;
     }
     if (region.isEmpty()) region = QRect(0, 0, 1, 1);   // 空のマスクはマスク無し（全体）になる
+    if (m_hasMask && region == m_lastMask) return;
+    m_lastMask = region;
+    m_hasMask = true;
     setMask(region);
 }
 
@@ -337,6 +340,7 @@ void BoardChromeWidget::setClockEnabled(bool enabled)
 
 void BoardChromeWidget::setActiveSide(Turn side)
 {
+    if (m_turnHighlightActive && m_activeSide == side) return;
     if (side != m_activeSide) m_urgency = Urgency::Normal;
     m_activeSide = side;
     m_turnHighlightActive = true;

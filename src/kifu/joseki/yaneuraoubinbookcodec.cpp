@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QScopeGuard>
 #include <QSet>
 
 #include <algorithm>
@@ -111,7 +112,7 @@ bool readAndValidateYbbHeader(QFile &file, std::uint64_t fileSize, const QString
 }
 
 /// フル読込・オンザフライ共通の指し手ブロック復号（strict=true なら不正指し手で即 false）
-bool decodeYbbMoveBlock(const QByteArray &buf, std::uint16_t moveCount, bool hasDepth, bool strict,
+bool decodeYbbMoveBlock(const char *bufData, std::uint16_t moveCount, bool hasDepth, bool strict,
                         std::vector<DecodedYbbMove> &outMoves)
 {
     outMoves.clear();
@@ -121,13 +122,13 @@ bool decodeYbbMoveBlock(const QByteArray &buf, std::uint16_t moveCount, bool has
     moveText.reserve(8);
 
     for (std::uint16_t m = 0; m < moveCount; ++m) {
-        const auto *mp = reinterpret_cast<const unsigned char *>(buf.constData())
+        const auto *mp = reinterpret_cast<const unsigned char *>(bufData)
                          + static_cast<qsizetype>(m * moveRecSize);
         const std::uint16_t move16 = readU16Le(mp);
         const std::int16_t eval = readI16Le(mp + 2);
         const std::uint16_t depth = hasDepth ? readU16Le(mp + 4) : 0u;
 
-        moveText.clear();
+        moveText.resize(0);
         if (!YaneuraouPacked::appendDecodedMove16(move16, moveText)) {
             if (strict) return false;
             continue;
@@ -135,6 +136,12 @@ bool decodeYbbMoveBlock(const QByteArray &buf, std::uint16_t moveCount, bool has
         outMoves.push_back(DecodedYbbMove{moveText, eval, depth});
     }
     return true;
+}
+
+bool decodeYbbMoveBlock(const QByteArray &buf, std::uint16_t moveCount, bool hasDepth, bool strict,
+                        std::vector<DecodedYbbMove> &outMoves)
+{
+    return decodeYbbMoveBlock(buf.constData(), moveCount, hasDepth, strict, outMoves);
 }
 
 struct PackedSfenHash {
@@ -415,7 +422,8 @@ bool collectYbbRecords(const JosekiBook &book, const CancelFlag &cancel,
     return true;
 }
 
-bool loadYbbRecord(QFile &file, const YbbHeader &header, const QString &filePath, const unsigned char *rec,
+bool loadYbbRecord(QFile &file, const uchar *mappedBase, const YbbHeader &header, const QString &filePath,
+                   const unsigned char *rec,
                    bool &hasPrevious, YaneuraouPacked::PackedSfen &previousPacked, std::uint64_t &totalMoves,
                    std::uint64_t &rawMovesRead, QByteArray &movesBuffer, QByteArray &sfenKey,
                    std::vector<DecodedYbbMove> &decoded, QSet<quint32> &seenMoveCodes,
@@ -455,14 +463,20 @@ bool loadYbbRecord(QFile &file, const YbbHeader &header, const QString &filePath
     }
     if (moveCount == 0) return true;
 
-    movesBuffer.resize(static_cast<qsizetype>(movesBytes));
     const qint64 movesPos = static_cast<qint64>(header.movesBase + movesOffset);
-    if (!JosekiRegularFile::readExactAt(file, movesPos, movesBuffer.data(), static_cast<qint64>(movesBytes))) {
-        errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-            "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-        return false;
+    const char *movesData = nullptr;
+    if (mappedBase) {
+        movesData = reinterpret_cast<const char *>(mappedBase + movesPos);
+    } else {
+        movesBuffer.resize(static_cast<qsizetype>(movesBytes));
+        if (!JosekiRegularFile::readExactAt(file, movesPos, movesBuffer.data(), static_cast<qint64>(movesBytes))) {
+            errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
+            return false;
+        }
+        movesData = movesBuffer.constData();
     }
-    if (!decodeYbbMoveBlock(movesBuffer, moveCount, header.hasDepth, true, decoded)) {
+    if (!decodeYbbMoveBlock(movesData, moveCount, header.hasDepth, true, decoded)) {
         errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
             "バイナリ定跡ファイルの指し手データが破損しています。\nファイル: %1")).arg(filePath);
         return false;
@@ -608,6 +622,12 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
     std::vector<DecodedYbbMove> decoded;
     QSet<quint32> seenMoveCodes;
 
+    // 可能ならファイル全体を mmap して毎局面の seek + read syscall を省く
+    uchar *mappedBase = fileSizeSigned > 0 ? file.map(0, fileSizeSigned) : nullptr;
+    const auto unmapGuard = qScopeGuard([&]() {
+        if (mappedBase) file.unmap(mappedBase);
+    });
+
     std::uint64_t recordIndex = 0;
     while (recordIndex < header.recordCount) {
         if (isCanceled(cancel)) {
@@ -618,13 +638,19 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
 
         const std::uint64_t batchCount = std::min(kIndexChunkRecords, header.recordCount - recordIndex);
         const std::uint64_t chunkBytes = batchCount * kYbbIndexRecordSize;
-        indexChunk.resize(static_cast<qsizetype>(chunkBytes));
         const qint64 indexPos = static_cast<qint64>(kYbbHeaderSize + recordIndex * kYbbIndexRecordSize);
-        if (!JosekiRegularFile::readExactAt(file, indexPos, indexChunk.data(), static_cast<qint64>(chunkBytes))) {
-            result.book.clear();
-            result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
-                "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
-            return result;
+        const unsigned char *chunkPtr = nullptr;
+        if (mappedBase) {
+            chunkPtr = mappedBase + indexPos;
+        } else {
+            indexChunk.resize(static_cast<qsizetype>(chunkBytes));
+            if (!JosekiRegularFile::readExactAt(file, indexPos, indexChunk.data(), static_cast<qint64>(chunkBytes))) {
+                result.book.clear();
+                result.errorMessage = translated(QT_TRANSLATE_NOOP("JosekiBook",
+                    "バイナリ定跡ファイルの読み込み中にエラーが発生しました。\nファイル: %1")).arg(filePath);
+                return result;
+            }
+            chunkPtr = reinterpret_cast<const unsigned char *>(indexChunk.constData());
         }
 
         for (std::uint64_t i = 0; i < batchCount; ++i) {
@@ -636,10 +662,10 @@ JosekiLoadResult YaneuraouBinBookCodec::load(const QString &filePath, const Canc
             if (rawMovesRead >= nextCancelCheck) {
                 nextCancelCheck = rawMovesRead + kCancelRawMoveInterval;
             }
-            const auto *rec = reinterpret_cast<const unsigned char *>(indexChunk.constData())
-                              + static_cast<qsizetype>(i * kYbbIndexRecordSize);
-            if (!loadYbbRecord(file, header, filePath, rec, hasPrevious, previousPacked, totalMoves, rawMovesRead,
-                               movesBuffer, sfenKey, decoded, seenMoveCodes, builder, result.errorMessage)) {
+            const auto *rec = chunkPtr + static_cast<qsizetype>(i * kYbbIndexRecordSize);
+            if (!loadYbbRecord(file, mappedBase, header, filePath, rec, hasPrevious, previousPacked, totalMoves,
+                               rawMovesRead, movesBuffer, sfenKey, decoded, seenMoveCodes, builder,
+                               result.errorMessage)) {
                 result.book.clear();
                 return result;
             }

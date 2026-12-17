@@ -10,6 +10,8 @@
 #include <QFileInfo>
 #include <QHash>
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <optional>
 
 #ifndef Q_OS_WIN
@@ -146,35 +148,76 @@ bool isSafeRegularFileWithin(const QString& candidatePath, const QString& canoni
 {
     canonicalOut.clear();
     if (candidatePath.isEmpty() || canonicalBase.isEmpty() || candidatePath.contains(QChar(u'\0'))) return false;
+#ifndef Q_OS_WIN
+    struct stat st {};
+    if (::lstat(QFile::encodeName(candidatePath).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    if (st.st_size <= 0 || st.st_size > maxBytes) return false;
+    const QString basePrefix = withTrailingSlash(canonicalBase);
+    if (candidatePath.startsWith(basePrefix)) {
+        const QStringView tail = QStringView(candidatePath).sliced(basePrefix.size());
+        if (!tail.isEmpty() && !tail.contains(QLatin1Char('/')) && tail != u"." && tail != u"..") {
+            canonicalOut = candidatePath;
+            return true;
+        }
+    }
+    const QString canonical = QFileInfo(candidatePath).canonicalFilePath();
+    if (canonical.isEmpty() || !canonical.startsWith(basePrefix)) return false;
+    canonicalOut = canonical;
+    return true;
+#else
     const QFileInfo info(candidatePath);
     if (info.isSymLink() || !info.exists() || !info.isFile()) return false;
     const qint64 fileSize = info.size();
     if (fileSize <= 0 || fileSize > maxBytes) return false;
-#ifndef Q_OS_WIN
-    struct stat st {};
-    if (::lstat(QFile::encodeName(candidatePath).constData(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
-#endif
     const QString canonical = info.canonicalFilePath();
     const QString basePrefix = withTrailingSlash(canonicalBase);
     if (canonical.isEmpty() || !canonical.startsWith(basePrefix)) return false;
     canonicalOut = canonical;
     return true;
+#endif
 }
 
 bool hasAllBundledPieceFiles(const QString& canonicalStyleDir)
 {
-    const QDir dir(canonicalStyleDir);
+    const QString basePrefix = withTrailingSlash(canonicalStyleDir);
     for (const char* side : {"Sente_", "Gote_"}) {
         for (const char* piece : kPieceFileNames) {
-            const QString fileName = QLatin1String(side) + QLatin1String(piece) + QStringLiteral("45.svg");
+            const QString path = basePrefix + QLatin1String(side) + QLatin1String(piece) + QStringLiteral("45.svg");
             QString canonicalFile;
-            if (!isSafeRegularFileWithin(dir.filePath(fileName), canonicalStyleDir,
-                                         PieceStyleCatalog::kMaxPieceImageBytes, canonicalFile)) {
+            if (!isSafeRegularFileWithin(path, canonicalStyleDir, PieceStyleCatalog::kMaxPieceImageBytes,
+                                         canonicalFile)) {
                 return false;
             }
         }
     }
     return true;
+}
+
+bool envEquals(const char* name, const QByteArray& cached)
+{
+    const char* raw = std::getenv(name);
+    if (!raw || raw[0] == '\0') return cached.isEmpty();
+    return std::strlen(raw) == static_cast<size_t>(cached.size())
+        && std::memcmp(raw, cached.constData(), static_cast<size_t>(cached.size())) == 0;
+}
+
+QByteArray readEnvBytes(const char* name)
+{
+    const char* raw = std::getenv(name);
+    return raw ? QByteArray(raw) : QByteArray();
+}
+
+const PieceStyleCatalog::Entry& standardEntry()
+{
+    static const PieceStyleCatalog::Entry entry = []() {
+        const auto& def = allBundledDefinitions().constFirst();
+        PieceStyleCatalog::Entry e;
+        e.id = QString::fromLatin1(def.id);
+        e.family = def.family;
+        e.name = QString::fromUtf8(def.name);
+        return e;
+    }();
+    return entry;
 }
 
 QString resolveExistingDirectory(const QString& candidate)
@@ -205,18 +248,22 @@ QString discoverBundledPiecesDirectory()
 }
 
 struct CatalogState {
-    bool dirty = true;
+    bool envSynced = false;
+    bool rootsLoaded = false;
+    bool fullLoaded = false;
     quint64 generation = 1;
     std::optional<QString> bundledOverride;
     std::optional<QString> customOverride;
     QString bundledDir;
     QString loadedCustomRoot;
+    QString canonicalCustomRoot;
     bool loadedCustomFromOverride = false;
     QByteArray loadedDataHomeEnv;
     QByteArray loadedXdgDataHomeEnv;
     QString loadedAppName;
     QList<PieceStyleCatalog::Entry> availableEntries;
     QHash<QString, qsizetype> entryIndexById;
+    QHash<QString, std::optional<PieceStyleCatalog::Entry>> singleEntries;
     QHash<QString, QString> styleDirs;
     QHash<QString, QHash<QString, CustomPiecePack::ResolvedAsset>> customAssets;
 };
@@ -234,50 +281,97 @@ QString configuredCustomRoot()
     return CustomPiecePack::defaultRootDirectory();
 }
 
-void ensureLoaded()
+void clearCaches(CatalogState& s)
+{
+    s.rootsLoaded = false;
+    s.fullLoaded = false;
+    s.bundledDir.clear();
+    s.canonicalCustomRoot.clear();
+    s.availableEntries.clear();
+    s.entryIndexById.clear();
+    s.singleEntries.clear();
+    s.styleDirs.clear();
+    s.customAssets.clear();
+}
+
+void syncEnvAndOverrides()
 {
     CatalogState& s = state();
-    if (!s.dirty) {
+    if (s.envSynced) {
         if (s.customOverride.has_value()) {
             if (s.loadedCustomFromOverride && *s.customOverride == s.loadedCustomRoot) return;
-        } else if (!s.loadedCustomFromOverride) {
-            const QByteArray dataHome = qgetenv("SHOGIBOARDQ_DATA_HOME");
-            const QByteArray xdgDataHome = qgetenv("XDG_DATA_HOME");
-            const QString appName = QCoreApplication::applicationName();
-            if (dataHome == s.loadedDataHomeEnv && xdgDataHome == s.loadedXdgDataHomeEnv
-                && appName == s.loadedAppName) {
-                return;
-            }
+        } else if (!s.loadedCustomFromOverride
+                   && envEquals("SHOGIBOARDQ_DATA_HOME", s.loadedDataHomeEnv)
+                   && envEquals("XDG_DATA_HOME", s.loadedXdgDataHomeEnv)
+                   && QCoreApplication::applicationName() == s.loadedAppName) {
+            return;
         }
     }
     const QString currentCustomRoot = configuredCustomRoot();
-    if (!s.dirty && currentCustomRoot == s.loadedCustomRoot) {
-        s.loadedCustomFromOverride = s.customOverride.has_value();
-        s.loadedDataHomeEnv = qgetenv("SHOGIBOARDQ_DATA_HOME");
-        s.loadedXdgDataHomeEnv = qgetenv("XDG_DATA_HOME");
-        s.loadedAppName = QCoreApplication::applicationName();
-        return;
-    }
-    if (currentCustomRoot != s.loadedCustomRoot && !s.dirty) {
-        ++s.generation;
-    }
-    s.dirty = false;
-    s.loadedCustomRoot = currentCustomRoot;
+    const bool rootChanged = s.envSynced && currentCustomRoot != s.loadedCustomRoot;
+    s.envSynced = true;
     s.loadedCustomFromOverride = s.customOverride.has_value();
-    s.loadedDataHomeEnv = qgetenv("SHOGIBOARDQ_DATA_HOME");
-    s.loadedXdgDataHomeEnv = qgetenv("XDG_DATA_HOME");
+    s.loadedDataHomeEnv = readEnvBytes("SHOGIBOARDQ_DATA_HOME");
+    s.loadedXdgDataHomeEnv = readEnvBytes("XDG_DATA_HOME");
     s.loadedAppName = QCoreApplication::applicationName();
+    if (rootChanged) {
+        s.loadedCustomRoot = currentCustomRoot;
+        ++s.generation;
+        clearCaches(s);
+    } else if (s.loadedCustomRoot.isEmpty()) {
+        s.loadedCustomRoot = currentCustomRoot;
+    }
+}
+
+void ensureRootsResolved()
+{
+    syncEnvAndOverrides();
+    CatalogState& s = state();
+    if (s.rootsLoaded) return;
+    s.rootsLoaded = true;
+    s.bundledDir = s.bundledOverride.has_value()
+        ? resolveExistingDirectory(*s.bundledOverride)
+        : discoverBundledPiecesDirectory();
+    if (!s.loadedCustomRoot.isEmpty() && !QFileInfo(s.loadedCustomRoot).isSymLink()) {
+        s.canonicalCustomRoot = resolveExistingDirectory(s.loadedCustomRoot);
+    } else {
+        s.canonicalCustomRoot.clear();
+    }
+}
+
+std::optional<PieceStyleCatalog::Entry> loadCustomPackEntry(const QString& packId, const QString& canonicalCustomRoot,
+                                                            QString& canonicalPackDirOut,
+                                                            QHash<QString, CustomPiecePack::ResolvedAsset>& assetsOut)
+{
+    if (canonicalCustomRoot.isEmpty() || !CustomPiecePack::isSafePackId(packId)) return std::nullopt;
+    const QDir customBase(canonicalCustomRoot);
+    if (!isSafeRegularDirectoryWithin(customBase.filePath(packId), canonicalCustomRoot, canonicalPackDirOut)) {
+        return std::nullopt;
+    }
+    const CustomPiecePack::ValidationResult validation = CustomPiecePack::validateDirectoryForCatalog(canonicalPackDirOut);
+    if (!validation.valid) return std::nullopt;
+
+    PieceStyleCatalog::Entry entry;
+    entry.id = CustomPiecePack::makeCustomStyleId(packId);
+    entry.family = Family::Custom;
+    entry.name = validation.metadata.name;
+    entry.author = validation.metadata.author;
+    entry.license = validation.metadata.license;
+    entry.description = validation.metadata.description;
+    entry.isCustom = true;
+    entry.hasGeneratorRecipe = validation.metadata.hasGeneratorRecipe;
+    assetsOut = validation.assets;
+    return entry;
+}
+
+void ensureFullLoaded()
+{
+    ensureRootsResolved();
+    CatalogState& s = state();
+    if (s.fullLoaded) return;
+
     s.availableEntries.clear();
     s.entryIndexById.clear();
-    s.styleDirs.clear();
-    s.customAssets.clear();
-
-    if (s.bundledOverride.has_value()) {
-        s.bundledDir = resolveExistingDirectory(*s.bundledOverride);
-    } else {
-        s.bundledDir = discoverBundledPiecesDirectory();
-    }
-
     const QDir bundledBase(s.bundledDir);
     for (const auto& def : allBundledDefinitions()) {
         PieceStyleCatalog::Entry entry;
@@ -290,6 +384,12 @@ void ensureLoaded()
             continue;
         }
         if (s.bundledDir.isEmpty()) continue;
+        if (const auto cached = s.singleEntries.constFind(entry.id); cached != s.singleEntries.cend()) {
+            if (!cached->has_value()) continue;
+            s.entryIndexById.insert(entry.id, s.availableEntries.size());
+            s.availableEntries.append(**cached);
+            continue;
+        }
         QString canonicalStyleDir;
         if (!isSafeRegularDirectoryWithin(bundledBase.filePath(entry.id), s.bundledDir, canonicalStyleDir)) continue;
         if (!hasAllBundledPieceFiles(canonicalStyleDir)) continue;
@@ -299,51 +399,87 @@ void ensureLoaded()
     }
 
     // ユーザー自作駒フォルダのスキャン（シンボリックリンク不可・有効パックのみ登録）
-    const QString canonicalCustomRoot = resolveExistingDirectory(currentCustomRoot);
-    if (canonicalCustomRoot.isEmpty() || QFileInfo(currentCustomRoot).isSymLink()) return;
-    const QDir customBase(canonicalCustomRoot);
-    QStringList subdirs = customBase.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    std::sort(subdirs.begin(), subdirs.end(), [](const QString& a, const QString& b) {
-        return QString::compare(a, b, Qt::CaseInsensitive) < 0;
-    });
-    for (const QString& packId : std::as_const(subdirs)) {
-        if (!CustomPiecePack::isSafePackId(packId)) continue;
-        QString canonicalPackDir;
-        if (!isSafeRegularDirectoryWithin(customBase.filePath(packId), canonicalCustomRoot, canonicalPackDir)) continue;
-        const CustomPiecePack::ValidationResult validation =
-            CustomPiecePack::validateDirectory(canonicalPackDir, /*verifyRendering=*/false);
-        if (!validation.valid) continue;
-
-        PieceStyleCatalog::Entry entry;
-        entry.id = CustomPiecePack::makeCustomStyleId(packId);
-        entry.family = Family::Custom;
-        entry.name = validation.metadata.name;
-        entry.author = validation.metadata.author;
-        entry.license = validation.metadata.license;
-        entry.description = validation.metadata.description;
-        entry.isCustom = true;
-        entry.hasGeneratorRecipe = validation.metadata.hasGeneratorRecipe;
-        s.entryIndexById.insert(entry.id, s.availableEntries.size());
-        s.availableEntries.append(entry);
-        s.styleDirs.insert(entry.id, canonicalPackDir);
-        s.customAssets.insert(entry.id, validation.assets);
+    if (!s.canonicalCustomRoot.isEmpty()) {
+        const QDir customBase(s.canonicalCustomRoot);
+        QStringList subdirs = customBase.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        std::sort(subdirs.begin(), subdirs.end(), [](const QString& a, const QString& b) {
+            return QString::compare(a, b, Qt::CaseInsensitive) < 0;
+        });
+        for (const QString& packId : std::as_const(subdirs)) {
+            const QString styleId = CustomPiecePack::makeCustomStyleId(packId);
+            if (const auto cached = s.singleEntries.constFind(styleId); cached != s.singleEntries.cend()) {
+                if (!cached->has_value()) continue;
+                s.entryIndexById.insert(styleId, s.availableEntries.size());
+                s.availableEntries.append(**cached);
+                continue;
+            }
+            QString canonicalPackDir;
+            QHash<QString, CustomPiecePack::ResolvedAsset> assets;
+            auto entry = loadCustomPackEntry(packId, s.canonicalCustomRoot, canonicalPackDir, assets);
+            if (!entry) continue;
+            s.entryIndexById.insert(entry->id, s.availableEntries.size());
+            s.availableEntries.append(*entry);
+            s.styleDirs.insert(entry->id, canonicalPackDir);
+            s.customAssets.insert(entry->id, std::move(assets));
+        }
     }
+    s.singleEntries.clear();
+    s.fullLoaded = true;
 }
 
 const PieceStyleCatalog::Entry* findAvailable(const QString& id)
 {
-    ensureLoaded();
-    const CatalogState& s = state();
-    const auto it = s.entryIndexById.constFind(id);
-    if (it == s.entryIndexById.cend()) return nullptr;
-    return &s.availableEntries.at(it.value());
+    if (id == QLatin1String("standard")) return &standardEntry();
+    syncEnvAndOverrides();
+    CatalogState& s = state();
+    if (s.fullLoaded) {
+        const auto it = s.entryIndexById.constFind(id);
+        return it == s.entryIndexById.cend() ? nullptr : &s.availableEntries.at(it.value());
+    }
+    if (const auto it = s.singleEntries.constFind(id); it != s.singleEntries.cend()) {
+        return it->has_value() ? &(**it) : nullptr;
+    }
+
+    ensureRootsResolved();
+    if (const BundledDef* def = findBundledDef(id)) {
+        if (!s.bundledDir.isEmpty()) {
+            QString canonicalStyleDir;
+            if (isSafeRegularDirectoryWithin(QDir(s.bundledDir).filePath(id), s.bundledDir, canonicalStyleDir)
+                && hasAllBundledPieceFiles(canonicalStyleDir)) {
+                PieceStyleCatalog::Entry entry;
+                entry.id = id;
+                entry.family = def->family;
+                entry.name = QString::fromUtf8(def->name);
+                s.styleDirs.insert(id, canonicalStyleDir);
+                const auto inserted = s.singleEntries.insert(id, entry);
+                return &(**inserted);
+            }
+        }
+        s.singleEntries.insert(id, std::nullopt);
+        return nullptr;
+    }
+
+    if (CustomPiecePack::isCustomStyleId(id)) {
+        QString canonicalPackDir;
+        QHash<QString, CustomPiecePack::ResolvedAsset> assets;
+        auto entry = loadCustomPackEntry(CustomPiecePack::extractPackId(id), s.canonicalCustomRoot, canonicalPackDir,
+                                         assets);
+        if (entry) {
+            s.styleDirs.insert(id, canonicalPackDir);
+            s.customAssets.insert(id, std::move(assets));
+            const auto inserted = s.singleEntries.insert(id, std::move(*entry));
+            return &(**inserted);
+        }
+    }
+    s.singleEntries.insert(id, std::nullopt);
+    return nullptr;
 }
 
 } // namespace
 
 const QList<PieceStyleCatalog::Entry>& PieceStyleCatalog::entries()
 {
-    ensureLoaded();
+    ensureFullLoaded();
     return state().availableEntries;
 }
 
@@ -421,7 +557,7 @@ const QList<Family>& PieceStyleCatalog::filterFamilies()
 
 QString PieceStyleCatalog::resourcePrefix(const QString& id)
 {
-    ensureLoaded();
+    if (id == QLatin1String("standard") || !findAvailable(id)) return QStringLiteral(":/pieces/");
     const auto it = state().styleDirs.constFind(id);
     if (it == state().styleDirs.cend()) return QStringLiteral(":/pieces/");
     return withTrailingSlash(it.value());
@@ -431,13 +567,13 @@ QString PieceStyleCatalog::resolvePieceFile(const QString& id, const QString& fi
 {
     if (!isSafeRelativeName(fileName)) return {};
     const QString fallback = QStringLiteral(":/pieces/") + fileName;
-    ensureLoaded();
+    if (id == QLatin1String("standard") || !findAvailable(id)) return fallback;
     const auto it = state().styleDirs.constFind(id);
     if (it == state().styleDirs.cend()) return fallback;
 
     const QString& canonicalStyleDir = it.value();
     QString canonicalFile;
-    if (isSafeRegularFileWithin(QDir(canonicalStyleDir).filePath(fileName), canonicalStyleDir,
+    if (isSafeRegularFileWithin(withTrailingSlash(canonicalStyleDir) + fileName, canonicalStyleDir,
                                 kMaxPieceImageBytes, canonicalFile)) {
         return canonicalFile;
     }
@@ -449,7 +585,7 @@ PieceStyleCatalog::ResolvedPiece PieceStyleCatalog::resolvePiece(const QString& 
     if (!isSafeRelativeName(pieceName)) return {};
     const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
     const QString fallbackPath = QStringLiteral(":/pieces/") + side + pieceName + QStringLiteral("45.svg");
-    ensureLoaded();
+    if (id == QLatin1String("standard") || !findAvailable(id)) return {fallbackPath, false};
 
     const auto customIt = state().customAssets.constFind(id);
     if (customIt != state().customAssets.cend()) {
@@ -471,7 +607,7 @@ PieceStyleCatalog::ResolvedPiece PieceStyleCatalog::resolvePiece(const QString& 
 
 QString PieceStyleCatalog::bundledPiecesDirectory()
 {
-    ensureLoaded();
+    ensureRootsResolved();
     return state().bundledDir;
 }
 
@@ -507,12 +643,14 @@ void PieceStyleCatalog::clearCustomPiecesDirectoryOverride()
 void PieceStyleCatalog::reload()
 {
     CatalogState& s = state();
-    s.dirty = true;
+    s.envSynced = false;
+    s.loadedCustomRoot.clear();
+    clearCaches(s);
     ++s.generation;
 }
 
 quint64 PieceStyleCatalog::generation()
 {
-    ensureLoaded();
+    syncEnvAndOverrides();
     return state().generation;
 }

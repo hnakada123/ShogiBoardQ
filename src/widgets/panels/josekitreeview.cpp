@@ -9,18 +9,23 @@
 
 #include <QAction>
 #include <QContextMenuEvent>
+#include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QGraphicsPathItem>
 #include <QGraphicsSimpleTextItem>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QResizeEvent>
 #include <QScopedValueRollback>
 #include <QShowEvent>
 #include <QStyle>
+#include <QToolTip>
 
 #include <climits>
+#include <cmath>
 
 namespace {
 constexpr qreal kBaseX = 44.0;
@@ -175,21 +180,25 @@ void JosekiTreeView::rebuild()
     if (m_rebuilding) return;
     const QScopedValueRollback<bool> guard(m_rebuilding, true);
 
+    m_scene->setItemIndexMethod(QGraphicsScene::NoIndex);
     m_scene->clear();
+    resetStickyHeader();
     m_items.clear();
     m_omittedChips.clear();
-    m_depthLabels.clear();
+    m_maxDepthDrawn = 0;
+    m_hoveredNodeId = -1;
     m_highlightedTranspositions.clear();
-    m_headerBand = nullptr;
     m_selectedItem = nullptr;
 
     if (m_snapshot.isEmpty()) {
+        setStickyHeaderHeight(0.0);
         const QString msg = m_emptyMessage.isEmpty()
             ? tr("定跡ファイルを開くと、ここに定跡ツリーが表示されます。")
             : m_emptyMessage;
         auto *placeholder = m_scene->addSimpleText(msg, TreeNodeDrawing::baseFont(10));
         placeholder->setBrush(palette().color(QPalette::PlaceholderText));
         placeholder->setPos(24.0, 24.0);
+        m_scene->setItemIndexMethod(QGraphicsScene::BspTreeIndex);
         m_scene->setSceneRect(QRectF(0, 0, qMax<qreal>(360.0, placeholder->boundingRect().width() + 48.0), 120.0));
         m_searchMatches.clear();
         m_searchCursor = -1;
@@ -198,17 +207,24 @@ void JosekiTreeView::rebuild()
 
     buildVisualRows();
     syncLayoutFromVisualRows();
+    const QList<int> hiddenCounts = m_layout.computeHiddenNodeCounts();
 
     m_columnSpacing = 116.0;
     const QString rootText = m_rootLabel.isEmpty() ? tr("開始局面") : m_rootLabel;
     const qreal rootWidth = JosekiTreeNodeItem::estimatedWidth(rootText, QString(), true, false);
     m_rootCenterX = qMax<qreal>(kBaseX + kShiftX, rootWidth / 2.0 + 18.0);
+    const QFont moveLabelF = JosekiTreeNodeItem::labelFont(true);
+    const QFont subLabelF = JosekiTreeNodeItem::subFont();
+    const QFontMetrics moveLabelFm(moveLabelF);
+    const QFontMetrics subLabelFm(subLabelF);
+    const qreal cornerPad = JosekiTreeNodeItem::cornerMarkPadding(subLabelF);
     m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(rootText, QString(), false));
     for (const JosekiTree::Node &node : std::as_const(m_snapshot.nodes)) {
         if (node.id == 0) continue;
         const QString sub = JosekiTreeNodeItem::formatSubLabel(node, m_subLabelMode);
+        const qreal markPad = (node.isTransposition || node.isCycle) ? cornerPad : 0.0;
         m_columnSpacing = qMax(m_columnSpacing, JosekiTreeNodeItem::requiredColumnSpacing(
-                                                    node.label, sub, true, node.isTransposition || node.isCycle));
+                                                    node.label, sub, moveLabelFm, subLabelFm, markPad));
     }
 
     const QFontMetricsF headerMetrics(TreeNodeDrawing::baseFont(9));
@@ -218,15 +234,16 @@ void JosekiTreeView::rebuild()
     m_baseY = qMax<qreal>(kBaseY, m_headerHeight + nodeH / 2.0 + 10.0);
     m_rowStepY = qMax<qreal>(twoLine ? kStepYTwoLine : kStepYCompact, nodeH + 14.0);
 
-    (void)createHeaderBand(m_headerHeight);
+    setStickyHeaderHeight(m_headerHeight);
 
-    drawSceneContents();
+    drawSceneContents(hiddenCounts);
+    m_scene->setItemIndexMethod(QGraphicsScene::BspTreeIndex);
     updateSceneRect();
     applySearchHighlights();
     applySelection(false);
 }
 
-void JosekiTreeView::drawSceneContents()
+void JosekiTreeView::drawSceneContents(const QList<int> &hiddenCounts)
 {
     int maxDepthDrawn = 0;
     for (qsizetype r = 0; r < m_visualRows.size(); ++r) {
@@ -244,10 +261,11 @@ void JosekiTreeView::drawSceneContents()
         }
 
         const int lastVisibleDepth = m_layout.lastVisiblePly(row);
+        const int rowHidden = (r < hiddenCounts.size()) ? hiddenCounts.at(r) : 0;
         for (const int nodeId : vr.nodeIds) {
             const JosekiTree::Node &node = m_snapshot.nodes.at(nodeId);
             if (node.depth > lastVisibleDepth) break;
-            JosekiTreeNodeItem *item = addTreeNode(row, node);
+            JosekiTreeNodeItem *item = addTreeNode(row, node, rowHidden);
             if (node.parentId >= 0) {
                 if (const JosekiTreeNodeItem *parentItem = m_items.value(node.parentId, nullptr)) {
                     addEdge(parentItem, item, &node, false);
@@ -256,18 +274,16 @@ void JosekiTreeView::drawSceneContents()
             maxDepthDrawn = qMax(maxDepthDrawn, node.depth);
         }
     }
-
-    if (!m_snapshot.isEmpty() && m_snapshot.nodes.constFirst().ply > 0) addDepthHeaderLabel(0);
-    for (int d = 1; d <= maxDepthDrawn; ++d) addDepthHeaderLabel(d);
+    m_maxDepthDrawn = maxDepthDrawn;
 }
 
-JosekiTreeNodeItem *JosekiTreeView::addTreeNode(int row, const JosekiTree::Node &node)
+JosekiTreeNodeItem *JosekiTreeView::addTreeNode(int row, const JosekiTree::Node &node, int collapsedHiddenCount)
 {
     const bool isRoot = (node.id == 0);
     JosekiTreeNodeItem::Content content;
     content.label = isRoot ? (m_rootLabel.isEmpty() ? tr("開始局面") : m_rootLabel) : node.label;
     content.subLabel = isRoot ? QString() : JosekiTreeNodeItem::formatSubLabel(node, m_subLabelMode);
-    content.tooltip = JosekiTreeNodeItem::buildTooltip(m_snapshot, node);
+    // ツールチップはホバー時（QEvent::ToolTip）にオンデマンド構築して大量ノード再構築の文字列負荷を省く
     content.labelFont = JosekiTreeNodeItem::labelFont(!isRoot);
     content.subFont = JosekiTreeNodeItem::subFont();
     content.fill = isRoot ? TreeNodeDrawing::rootFillColor() : TreeNodeDrawing::moverFillColor(node.mover);
@@ -280,7 +296,7 @@ JosekiTreeNodeItem *JosekiTreeView::addTreeNode(int row, const JosekiTree::Node 
     content.badgeTextColor = palette().color(QPalette::Text);
 
     if (row >= 1 && m_layout.isCollapsed(row) && node.depth == m_layout.rows.at(row).startPly) {
-        content.rightBadge = QStringLiteral("▸ +%1").arg(m_layout.hiddenNodeCount(row));
+        content.rightBadge = QStringLiteral("▸ +%1").arg(collapsedHiddenCount);
     } else if (node.hasUnexpandedChildren && !node.isTransposition && !node.isCycle) {
         content.rightBadge = QStringLiteral("▸");
     }
@@ -319,17 +335,32 @@ void JosekiTreeView::addEdge(const JosekiTreeNodeItem *from, const JosekiTreeNod
     edge->setZValue((toNode && toNode->onCurrentKifuPath) ? 2.0 : 0.0);
 }
 
-void JosekiTreeView::addDepthHeaderLabel(int depth)
+void JosekiTreeView::drawStickyHeaderLabels(QPainter *painter, const QRectF &visibleRect, qreal headerTop)
 {
-    if (!m_headerBand || depth < 0 || m_depthLabels.contains(depth) || m_snapshot.isEmpty()) return;
-    const int ply = m_snapshot.nodes.constFirst().ply + depth;
-    if (ply <= 0) return;
-    auto *label = new QGraphicsSimpleTextItem(tr("%1手目").arg(ply), m_headerBand);
-    label->setFont(TreeNodeDrawing::baseFont(9));
-    label->setBrush(palette().color(QPalette::Text));
-    const QRectF rect = label->boundingRect();
-    label->setPos(columnX(depth) - rect.width() / 2.0, m_headerHeight - rect.height() - 1.0);
-    m_depthLabels.insert(depth, label);
+    if (m_snapshot.isEmpty() || m_columnSpacing <= 0.0) return;
+    const int basePly = m_snapshot.nodes.constFirst().ply;
+    const int minDepth = (basePly > 0) ? 0 : 1;
+    if (m_maxDepthDrawn < minDepth) return;
+
+    const int firstDepth = qMax(minDepth,
+        static_cast<int>(std::floor((visibleRect.left() - m_rootCenterX) / m_columnSpacing)) - 1);
+    const int lastDepth = qMin(m_maxDepthDrawn,
+        static_cast<int>(std::ceil((visibleRect.right() - m_rootCenterX) / m_columnSpacing)) + 1);
+    if (firstDepth > lastDepth) return;
+
+    const QFont headerFont = TreeNodeDrawing::baseFont(9);
+    painter->setFont(headerFont);
+    painter->setPen(palette().color(QPalette::Text));
+    const QFontMetricsF fm(headerFont);
+    const qreal baselineY = headerTop + m_headerHeight - fm.descent() - 1.0;
+
+    for (int d = firstDepth; d <= lastDepth; ++d) {
+        const int ply = basePly + d;
+        if (ply <= 0) continue;
+        const QString text = tr("%1手目").arg(ply);
+        const qreal x = columnX(d);
+        painter->drawText(QPointF(x - fm.horizontalAdvance(text) / 2.0, baselineY), text);
+    }
 }
 
 void JosekiTreeView::updateSceneRect()
@@ -345,8 +376,13 @@ void JosekiTreeView::updateSceneRect()
         const QRectF bounds = chip->mapRectToScene(chip->boundingRect() | chip->childrenBoundingRect());
         maxRight = qMax(maxRight, bounds.right() + 16.0);
     }
-    for (const QGraphicsSimpleTextItem *label : std::as_const(m_depthLabels)) {
-        if (label) maxRight = qMax(maxRight, label->sceneBoundingRect().right() + 16.0);
+    if (!m_snapshot.isEmpty()) {
+        const int maxPly = m_snapshot.nodes.constFirst().ply + m_maxDepthDrawn;
+        if (maxPly > 0) {
+            const QFontMetricsF fm(TreeNodeDrawing::baseFont(9));
+            const qreal halfW = fm.horizontalAdvance(tr("%1手目").arg(maxPly)) / 2.0;
+            maxRight = qMax(maxRight, columnX(m_maxDepthDrawn) + halfW + 16.0);
+        }
     }
 
     const qreal height = m_baseY + rowStepY() * static_cast<qreal>(qMax(1, m_layout.laneCount())) + 16.0;
@@ -694,16 +730,43 @@ void JosekiTreeView::keyPressEvent(QKeyEvent *event)
     if (target && target != m_selectedItem) selectNode(target->nodeId(), false, true);
 }
 
+bool JosekiTreeView::viewportEvent(QEvent *event)
+{
+    if (event->type() == QEvent::ToolTip) {
+        auto *helpEvent = static_cast<QHelpEvent *>(event);
+        if (JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(helpEvent->pos())) {
+            if (!hit->isOmittedChip() && hit->toolTip().isEmpty()) {
+                if (const JosekiTree::Node *node = m_snapshot.nodeAt(hit->nodeId())) {
+                    hit->setToolTip(JosekiTreeNodeItem::buildTooltip(m_snapshot, *node));
+                }
+            }
+            if (!hit->toolTip().isEmpty()) {
+                QToolTip::showText(helpEvent->globalPos(), hit->toolTip(), viewport());
+                return true;
+            }
+        }
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    return ShogiTreeGraphicsView::viewportEvent(event);
+}
+
 void JosekiTreeView::mouseMoveEvent(QMouseEvent *event)
 {
     const JosekiTreeNodeItem *hit = itemAtViewport<JosekiTreeNodeItem>(event->pos());
-    if (hit && !hit->isOmittedChip()) updateTranspositionHover(hit->nodeId());
-    else clearTranspositionHover();
+    const int hoveredId = (hit && !hit->isOmittedChip()) ? hit->nodeId() : -1;
+    if (hoveredId != m_hoveredNodeId) {
+        m_hoveredNodeId = hoveredId;
+        if (hoveredId >= 0) updateTranspositionHover(hoveredId);
+        else clearTranspositionHover();
+    }
     ShogiTreeGraphicsView::mouseMoveEvent(event);
 }
 
 void JosekiTreeView::leaveEvent(QEvent *event)
 {
+    m_hoveredNodeId = -1;
     clearTranspositionHover();
     ShogiTreeGraphicsView::leaveEvent(event);
 }

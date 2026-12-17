@@ -8,6 +8,25 @@
 
 #include "logcategories.h"
 
+namespace {
+
+/// 通常の SFEN 文字列から最初の3フィールド（board turn hand）のビューをゼロ確保で切り出す（失敗時は空）
+QStringView fastThreeFieldsView(QStringView sfen)
+{
+    sfen = sfen.trimmed();
+    const qsizetype sp1 = sfen.indexOf(QLatin1Char(' '));
+    if (sp1 <= 0 || !sfen.sliced(0, sp1).contains(QLatin1Char('/'))) return {};
+    const qsizetype sp2 = sfen.indexOf(QLatin1Char(' '), sp1 + 1);
+    if (sp2 <= sp1 + 1) return {};
+    const qsizetype sp3 = sfen.indexOf(QLatin1Char(' '), sp2 + 1);
+    const qsizetype end3 = (sp3 < 0) ? sfen.size() : sp3;
+    // 4フィールド目が複数ある（moves 等）場合は通常パスへ委ねる
+    if (sp3 >= 0 && sfen.indexOf(QLatin1Char(' '), sp3 + 1) >= 0) return {};
+    return sfen.sliced(0, end3);
+}
+
+} // namespace
+
 SennichiteDetector::Result SennichiteDetector::check(const QStringList& sfenRecord)
 {
     if (sfenRecord.size() < kRepetitions) return Result::None;
@@ -16,9 +35,23 @@ SennichiteDetector::Result SennichiteDetector::check(const QStringList& sfenReco
     const QString currentKey = SfenUtils::normalizeSfenKey(sfenRecord.last());
     if (currentKey.isEmpty()) return Result::None;
 
-    // 同一局面キーの出現インデックスを収集
+    const qsizetype boardTurnSep = currentKey.indexOf(QLatin1Char(' '), currentKey.indexOf(QLatin1Char(' ')) + 1);
+    const QStringView currentBoardAndTurn =
+        boardTurnSep > 0 ? QStringView(currentKey).sliced(0, boardTurnSep) : QStringView();
+
+    // 同一局面キーの出現インデックスを収集（盤面・手番をゼロ確保で先に照合し、不一致の大半を即スキップ）
     QList<int> occurrences;
     for (int i = 0; i < sfenRecord.size(); ++i) {
+        const QStringView fastKey = fastThreeFieldsView(sfenRecord.at(i));
+        if (!fastKey.isEmpty()) {
+            if (fastKey == QStringView(currentKey)) {
+                occurrences.append(i);
+                continue;
+            }
+            if (!currentBoardAndTurn.isEmpty() && !fastKey.startsWith(currentBoardAndTurn)) {
+                continue;
+            }
+        }
         if (SfenUtils::normalizeSfenKey(sfenRecord.at(i)) == currentKey) {
             occurrences.append(i);
         }

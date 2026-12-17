@@ -39,6 +39,8 @@ TsumeCollectionDialog::TsumeCollectionDialog(QWidget* parent)
     setWindowTitle(tr("詰将棋問題一覧"));
     m_session->setSharedService(m_analysisService);
     connect(m_session, &TsumeCollectionSession::evaluationChanged, this, &TsumeCollectionDialog::updateCards);
+    connect(m_session, &TsumeCollectionSession::evaluationItemChanged,
+            this, &TsumeCollectionDialog::updateCardForProblem);
     m_loadRunner.connectFinished(this, &TsumeCollectionDialog::onAsyncFileLoaded);
 
     // 外観変更はダイアログで 1 度だけ購読し、全カードへ一括反映する
@@ -146,6 +148,13 @@ QString TsumeCollectionDialog::lengthText(int index) const
 void TsumeCollectionDialog::updateCards()
 {
     for (TsumeProblemCard* card : std::as_const(m_cards)) updateCard(card);
+}
+
+void TsumeCollectionDialog::updateCardForProblem(int index)
+{
+    if (TsumeProblemCard* card = m_cardByProblem.value(index, nullptr)) {
+        updateCard(card);
+    }
 }
 
 void TsumeCollectionDialog::updateCard(TsumeProblemCard* card)
@@ -381,13 +390,13 @@ void TsumeCollectionDialog::rebuildPage()
                            .arg(m_pagination->currentPage())
                            .arg(pages));
 
-    while (m_flow->count() > 0) {
-        const std::unique_ptr<QLayoutItem> item(m_flow->takeAt(0));
-        const std::unique_ptr<QWidget> widget(item->widget());
-    }
-    m_cards.clear();
-
     if (count == 0) {
+        while (m_flow->count() > 0) {
+            const std::unique_ptr<QLayoutItem> item(m_flow->takeAt(0));
+            const std::unique_ptr<QWidget> widget(item->widget());
+        }
+        m_cards.clear();
+        m_cardByProblem.clear();
         m_emptyState->setText(m_session->problemCount() == 0
             ? tr("問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。")
             : tr("この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。"));
@@ -396,22 +405,40 @@ void TsumeCollectionDialog::rebuildPage()
     }
 
     m_contentStack->setCurrentWidget(m_scroll);
-    QList<int> shown;
-    shown.reserve(end - begin);
-    m_cards.reserve(end - begin);
-    for (int row = begin; row < end; ++row) {
-        const int index = m_filtered[row];
-        const TsumeProblem& problem = m_session->problem(index);
-        auto* card = new TsumeProblemCard(&m_previewLayerCache, m_scroll->widget());
-        card->setProblem(index, tr("第%1問（%2行目）").arg(index + 1).arg(problem.lineNumber), problem.sfen);
+    QWidget* container = m_scroll->widget();
+    container->setUpdatesEnabled(false);
+
+    const qsizetype needed = static_cast<qsizetype>(end - begin);
+    // 既存カードを再利用し、ページ切替ごとの最大100個のウィジェット破棄・再生成とフォント再適用を省く
+    while (m_cards.size() > needed) {
+        m_cards.removeLast();
+        const std::unique_ptr<QLayoutItem> item(m_flow->takeAt(m_flow->count() - 1));
+        const std::unique_ptr<QWidget> widget(item ? item->widget() : nullptr);
+    }
+    m_cards.reserve(needed);
+    while (m_cards.size() < needed) {
+        auto* card = new TsumeProblemCard(&m_previewLayerCache, container);
         DialogUtils::applyFontToAllChildren(card, font());
         connect(card, &QPushButton::clicked, this, &TsumeCollectionDialog::startProblem);
         m_flow->addWidget(card);
         m_cards.append(card);
+    }
+
+    m_cardByProblem.clear();
+    m_cardByProblem.reserve(needed);
+    QList<int> shown;
+    shown.reserve(needed);
+    for (int row = begin; row < end; ++row) {
+        const int index = m_filtered[row];
+        const TsumeProblem& problem = m_session->problem(index);
+        TsumeProblemCard* card = m_cards[static_cast<qsizetype>(row - begin)];
+        card->setProblem(index, tr("第%1問（%2行目）").arg(index + 1).arg(problem.lineNumber), problem.sfen);
+        m_cardByProblem.insert(index, card);
         shown.append(index);
     }
     m_session->evaluate(shown);
     updateCards();
+    container->setUpdatesEnabled(true);
     m_scroll->verticalScrollBar()->setValue(0);
 }
 
@@ -456,7 +483,7 @@ void TsumeCollectionDialog::startProblem()
     m_session->setPaused(false);
     if (!flushDeferredLoad()) {
         m_session->forgetResults(m_played);
-        m_session->refreshProgress();
+        m_session->refreshProgress(m_played);
         refreshPageAfterPlay();
         m_scroll->verticalScrollBar()->setValue(scroll);
     }

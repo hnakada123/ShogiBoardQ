@@ -12,28 +12,51 @@ namespace fmv {
 namespace detail {
 
 /// 成り段か（段は0始まり）
-inline bool isPromotionZone(Turn side, int rank) noexcept
+constexpr bool isPromotionZone(Turn side, int rank) noexcept
 {
     return PieceRules::inPromotionZone(side, rank + 1);
 }
 
 /// 行き所のない段か（段は0始まり）。盤上の移動では強制成り、駒打ちでは打てない段
-inline bool isDeadSquare(Turn side, PieceKind kind, int rank) noexcept
+constexpr bool isDeadSquare(Turn side, PieceKind kind, int rank) noexcept
 {
     return PieceRules::isDeadSquare(makePiece(side, kind), rank + 1);
+}
+
+/// 筋マスク（0..8 筋それぞれの 9 マスを 1 にしたビットボード）
+constexpr std::array<Bitboard81, kBoardSize> makeFileMasks() noexcept
+{
+    std::array<Bitboard81, kBoardSize> masks{};
+    for (int f = 0; f < kBoardSize; ++f) {
+        Bitboard81 bb;
+        for (int r = 0; r < kBoardSize; ++r) {
+            bb.set(toSquare(f, r));
+        }
+        masks[static_cast<std::size_t>(f)] = bb;
+    }
+    return masks;
+}
+
+inline constexpr std::array<Bitboard81, kBoardSize> kFileMasks = makeFileMasks();
+
+/// 指定色・駒種で打ち込み可能な段マスク（行き所のない段を除外）
+constexpr Bitboard81 makeDropRankMask(Turn side, PieceKind kind) noexcept
+{
+    Bitboard81 bb;
+    for (int r = 0; r < kBoardSize; ++r) {
+        if (isDeadSquare(side, kind, r)) continue;
+        for (int f = 0; f < kBoardSize; ++f) {
+            bb.set(toSquare(f, r));
+        }
+    }
+    return bb;
 }
 
 /// 指定色の指定筋に歩があるか（筋は0始まり）
 inline bool hasPawnOnFile(const EnginePosition& pos, Turn side, int file) noexcept
 {
-    Bitboard81 pawnBB = pos.pieceOcc[turnIndex(side)][static_cast<std::size_t>(PieceKind::Pawn)];
-    while (pawnBB.any()) {
-        const Square sq = pawnBB.popFirst();
-        if (squareFile(sq) == file) {
-            return true;
-        }
-    }
-    return false;
+    return (pos.pieceOcc[turnIndex(side)][static_cast<std::size_t>(PieceKind::Pawn)]
+            & kFileMasks[static_cast<std::size_t>(file)]).any();
 }
 
 /// 歩打ちで直接王手になるか

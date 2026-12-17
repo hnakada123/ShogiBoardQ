@@ -62,7 +62,9 @@ void BranchNodeItem::applyStyle()
 
 void BranchNodeItem::setComment(const QString& comment)
 {
-    m_comment = comment.trimmed();
+    const QString trimmed = comment.trimmed();
+    if (trimmed == m_comment) return;
+    m_comment = trimmed;
     if (!m_comment.isEmpty() && !m_commentMarker) {
         m_commentMarker = TreeNodeDrawing::createCommentMarker(m_frame, this);
     }

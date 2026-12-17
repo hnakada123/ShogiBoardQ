@@ -25,10 +25,32 @@ ThinkingInfoFormatter::~ThinkingInfoFormatter() = default;
 
 void ThinkingInfoFormatter::setSearchPosition(const UsiPosition& position)
 {
+    m_basePosition = position.position();
     m_baseSfen = position.sfen();
     const std::optional<UsiMove>& last = position.lastMove();
     m_lastUsiMove = last ? last->toString() : QString();
     m_previousTo = last ? last->to : BoardSquare{};
+}
+
+PvText ThinkingInfoFormatter::playPv(const QStringList& tokens) const
+{
+    if (tokens.isEmpty()) return {};
+    if (m_basePosition) return PvText::play(*m_basePosition, m_baseSfen, tokens, m_previousTo);
+    return PvText::play(m_baseSfen, tokens, m_previousTo);
+}
+
+void ThinkingInfoFormatter::emitThinkingRow(const UsiInfo& info, const PvText& pv)
+{
+    ThinkingInfoRow row;
+    row.timeMs = info.timeMs;
+    row.depth = info.depth;
+    row.nodes = info.nodes;
+    row.score = info.score;
+    if (row.timeMs < 0 && row.depth < 0 && row.nodes < 0 && row.score.isNone() && !pv.isDisplayable()) return;
+    row.pv = pv;
+    row.lastUsiMove = m_lastUsiMove;
+    row.multipv = qMax(1, info.multipv);
+    emit thinkingInfoUpdated(row);
 }
 
 // ============================================================
@@ -63,18 +85,45 @@ void ThinkingInfoFormatter::onInfoReceived(const UsiInfo& info)
 void ThinkingInfoFormatter::flushInfoBuffer()
 {
     m_flushTimer.stop();
+    if (m_infoBuffer.isEmpty()) return;
     QList<UsiInfo> batch;
     batch.swap(m_infoBuffer);
-    for (const UsiInfo& info : std::as_const(batch)) processInfo(info);
+
+    EngineSearchStatus mergedStatus;
+    QString latestSearchedMoveUsi;
+    for (const UsiInfo& info : std::as_const(batch)) {
+        const PvText pv = playPv(info.pv);
+        const QString searchedUsi = !info.currmove.isEmpty()
+            ? info.currmove
+            : (pv.moveCount() > 0 ? info.pv.constFirst() : QString());
+        if (!searchedUsi.isEmpty()) latestSearchedMoveUsi = searchedUsi;
+
+        EngineSearchStatus stepStatus;
+        stepStatus.depth = info.depth;
+        stepStatus.seldepth = info.depth >= 0 ? info.seldepth : -1;
+        stepStatus.nodes = info.nodes;
+        stepStatus.nps = info.nps;
+        stepStatus.hashfull = info.hashfull;
+        mergedStatus.merge(stepStatus);
+
+        emitThinkingRow(info, pv);
+    }
+    if (!latestSearchedMoveUsi.isEmpty()) {
+        mergedStatus.searchedMove.move = searchedMovePv(latestSearchedMoveUsi);
+    }
+    emit searchStatusUpdated(mergedStatus);
 }
 
 void ThinkingInfoFormatter::processInfo(const UsiInfo& info)
 {
     // 読み筋を探索の局面の上で指す（表記は表示する側が作る）
-    const PvText pv = PvText::play(m_baseSfen, info.pv, m_previousTo);
+    const PvText pv = playPv(info.pv);
+    const QString searchedUsi = !info.currmove.isEmpty()
+        ? info.currmove
+        : (pv.moveCount() > 0 ? info.pv.constFirst() : QString());
 
     EngineSearchStatus status;
-    status.searchedMove.move = searchedMovePv(!info.currmove.isEmpty() ? info.currmove : pv.usiMoves().value(0));
+    status.searchedMove.move = searchedMovePv(searchedUsi);
     status.depth = info.depth;
     status.seldepth = info.depth >= 0 ? info.seldepth : -1;
     status.nodes = info.nodes;
@@ -82,16 +131,7 @@ void ThinkingInfoFormatter::processInfo(const UsiInfo& info)
     status.hashfull = info.hashfull;
     emit searchStatusUpdated(status);
 
-    ThinkingInfoRow row;
-    row.timeMs = info.timeMs;
-    row.depth = info.depth;
-    row.nodes = info.nodes;
-    row.score = info.score;
-    if (row.timeMs < 0 && row.depth < 0 && row.nodes < 0 && row.score.isNone() && !pv.isDisplayable()) return;
-    row.pv = pv;
-    row.lastUsiMove = m_lastUsiMove;
-    row.multipv = qMax(1, info.multipv);
-    emit thinkingInfoUpdated(row);
+    emitThinkingRow(info, pv);
 }
 
 void ThinkingInfoFormatter::requestClearThinkingInfo()
@@ -112,7 +152,8 @@ void ThinkingInfoFormatter::presentBookMove(const UsiPosition& position, const U
 {
     requestClearThinkingInfo();
     const std::optional<UsiMove>& last = position.lastMove();
-    const PvText played = PvText::play(position.sfen(), QStringList{move.toString()}, last ? last->to : BoardSquare{});
+    const PvText played = PvText::play(position.position(), position.sfen(), QStringList{move.toString()},
+                                       last ? last->to : BoardSquare{});
     // 探索はしないので、深さ・ノード数は0にする（前の探索の値を残さない）
     EngineSearchStatus status;
     status.searchedMove = EngineSearchStatus::SearchedMove{played, bookRatio};
@@ -150,7 +191,7 @@ PvText ThinkingInfoFormatter::searchedMovePv(const QString& usi)
     const auto it = m_searchedMoves.constFind(usi);
     if (it != m_searchedMoves.cend()) return it.value();
     // 局面と合わない手（前の局面の探索の残りなど）は出さない
-    const PvText move = PvText::play(m_baseSfen, QStringList{usi}, m_previousTo);
+    const PvText move = playPv(QStringList{usi});
     const PvText valid = move.moveCount() > 0 ? move : PvText{};
     m_searchedMoves.insert(usi, valid);
     return valid;

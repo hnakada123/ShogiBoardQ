@@ -154,7 +154,8 @@ private:
     void beginCertification(const TsumeRetrogradeBeam::PendingCertifyItem& item);
     void evaluateQueuedCandidates();
     void submitEvalAnswer(const TsumeRetrogradeBeam::EvalItem& item, const MateAnswer& answer);
-    void submitTargetCandidate(const TsumeRetrogradeBeam::EvalItem& item, const MateAnswer& answer, int plies);
+    void submitTargetCandidate(const TsumeRetrogradeBeam::EvalItem& item, const MateAnswer& answer,
+                               const TsumeLineMetrics::Metrics& metrics);
     void handleScreenTaskResult(ScreenTaskResult&& res);
     void handlePreCookTaskResult(PreCookTaskResult&& res);
     void handleFirstMoveInitResult(FirstMoveInitResult&& res);

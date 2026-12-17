@@ -65,7 +65,7 @@ public:
     void setPeerVerifyName(const QString& name);
 
     QString lastErrorString() const;
-    qsizetype bufferedBytes() const { return m_receiveBuffer.size(); }
+    qsizetype bufferedBytes() const { return m_receiveBuffer.size() - m_receiveOffset; }
 
     static bool containsInvalidLineChars(QStringView line);
 
@@ -91,12 +91,15 @@ private slots:
     void onConnectTimeout();
 
 private:
+    QSslSocket* ensureSocket() const;
+    void clearReceiveBuffer();
     void applySocketOptions();
     void rejectOversizedInput();
 
-    QSslSocket* m_socket;
+    mutable QSslSocket* m_socket = nullptr;
     QTimer* m_connectTimer;
     QByteArray m_receiveBuffer;
+    qsizetype m_receiveOffset = 0;
     bool m_useTls = false;
     bool m_tcpKeepAliveEnabled = true;
     bool m_processingInput = false;

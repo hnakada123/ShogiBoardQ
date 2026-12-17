@@ -130,13 +130,18 @@ int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
     int lineHeight = 0;
 
     // 行の高さが決まってから置く（縦の中央にそろえるときは行の高さが要る）
-    QList<std::pair<QLayoutItem *, int>> line;
+    // 各項目の sizeHint() を1回だけ取得して使い回す
+    struct PlacedItem {
+        QLayoutItem *item;
+        int x;
+        QSize hint;
+    };
+    QList<PlacedItem> line;
     const auto placeLine = [this, testOnly, &line](int lineY, int height) {
         if (!testOnly) {
-            for (const auto &[lineItem, itemX] : std::as_const(line)) {
-                const QSize size = lineItem->sizeHint();
-                const int offset = m_centerLines ? (height - size.height()) / 2 : 0;
-                lineItem->setGeometry(QRect(QPoint(itemX, lineY + offset), size));
+            for (const PlacedItem &entry : std::as_const(line)) {
+                const int offset = m_centerLines ? (height - entry.hint.height()) / 2 : 0;
+                entry.item->setGeometry(QRect(QPoint(entry.x, lineY + offset), entry.hint));
             }
         }
         line.clear();
@@ -154,18 +159,19 @@ int FlowLayout::doLayout(const QRect &rect, bool testOnly) const
             spaceY = wid->style()->layoutSpacing(
                 QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Vertical);
 
-        int nextX = x + item->sizeHint().width() + spaceX;
+        const QSize hint = item->sizeHint();
+        int nextX = x + hint.width() + spaceX;
         if (nextX - spaceX > effectiveRect.right() && lineHeight > 0) {
             placeLine(y, lineHeight);
             x = effectiveRect.x();
             y = y + lineHeight + spaceY;
-            nextX = x + item->sizeHint().width() + spaceX;
+            nextX = x + hint.width() + spaceX;
             lineHeight = 0;
         }
 
-        line.append({item, x});
+        line.append({item, x, hint});
         x = nextX;
-        lineHeight = qMax(lineHeight, item->sizeHint().height());
+        lineHeight = qMax(lineHeight, hint.height());
     }
     placeLine(y, lineHeight);
     return y + lineHeight - rect.y() + bottom;
@@ -176,15 +182,21 @@ int FlowLayout::doUniformLayout(const QRect &rect, bool testOnly) const
     int left, top, right, bottom;
     getContentsMargins(&left, &top, &right, &bottom);
     const QRect effectiveRect = rect.adjusted(+left, +top, -right, -bottom);
-    QList<QLayoutItem *> items;
+    struct UniformItem {
+        QLayoutItem *item;
+        QSize hint;
+    };
+    QList<UniformItem> items;
+    items.reserve(m_itemList.size());
     int itemWidth = 0;
     for (QLayoutItem *item : std::as_const(m_itemList)) {
         if (item->isEmpty()) continue;
-        items.append(item);
-        itemWidth = qMax(itemWidth, item->sizeHint().width());
+        const QSize hint = item->sizeHint();
+        items.append({item, hint});
+        itemWidth = qMax(itemWidth, hint.width());
     }
     if (items.isEmpty()) return top + bottom;
-    const QWidget *first = items.constFirst()->widget();
+    const QWidget *first = items.constFirst().item->widget();
     int spaceX = horizontalSpacing();
     if (spaceX == -1 && first)
         spaceX = first->style()->layoutSpacing(QSizePolicy::PushButton, QSizePolicy::PushButton, Qt::Horizontal);
@@ -205,10 +217,10 @@ int FlowLayout::doUniformLayout(const QRect &rect, bool testOnly) const
             y += lineHeight + spaceY;
             lineHeight = 0;
         }
-        QLayoutItem *item = items.at(index);
-        const int height = item->sizeHint().height();
+        const UniformItem &entry = items.at(index);
+        const int height = entry.hint.height();
         if (!testOnly)
-            item->setGeometry(QRect(effectiveRect.x() + column * (columnWidth + spaceX), y, columnWidth, height));
+            entry.item->setGeometry(QRect(effectiveRect.x() + column * (columnWidth + spaceX), y, columnWidth, height));
         lineHeight = qMax(lineHeight, height);
     }
     return y + lineHeight - rect.y() + bottom;

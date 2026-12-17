@@ -41,10 +41,15 @@ public:
     std::optional<TsumeEvaluation> cached(const QString& id, const QString& engine);
     /// 合法手順を一度確認したキャッシュを再利用。手順必須時は手数だけの記録を返さない。
     std::optional<TsumeEvaluation> validatedCached(const QString& id, const QString& engine, bool requireLine);
+    /// 複数局面のキャッシュを 1 クエリ（チャンク単位 IN 句）で一括取得・検証する
+    QHash<QString, TsumeEvaluation> validatedCachedBatch(const QStringList& ids, const QString& engine,
+                                                         bool requireLine);
     /// 同梱監査と内容が一致する問題集だけを登録する
     void setVerifiedCollection(const QByteArray& contents, const TsumeCollection::Result& parsed);
     void cache(const QString& id, const QString& engine, const TsumeEvaluation& result);
     void removeCached(const QString& id, const QString& engine);
+    /// 複数局面のキャッシュを単一トランザクションで一括削除する
+    void removeCachedBatch(const QStringList& ids, const QString& engine);
     /// 遅延バッチ更新中のアクセス時刻を即時 DB へ反映する
     void flushPendingTouches();
 

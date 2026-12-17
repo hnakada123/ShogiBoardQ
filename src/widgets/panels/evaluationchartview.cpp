@@ -110,11 +110,43 @@ void EvaluationChartView::setOverlay(Overlay overlay)
         updateDirtyRect(cursorLineRect(m_overlay));
     }
     if (m_overlay.markers != previous.markers) {
-        // 前後のどちらかにしか無い印（選んだ印は、選ぶ前の印とは別の印として数える）だけを描き直す
-        for (const Marker& marker : previous.markers)
-            if (!m_overlay.markers.contains(marker)) updateDirtyRect(markerRect(marker));
-        for (const Marker& marker : std::as_const(m_overlay.markers))
-            if (!previous.markers.contains(marker)) updateDirtyRect(markerRect(marker));
+        // 前後のマーカー集合の対称差だけを O(M log M) の2ポインタ走査で更新する
+        const auto lessMarker = [](const Marker* a, const Marker* b) {
+            if (a->second != b->second) return a->second < b->second;
+            if (a->value.x() != b->value.x()) return a->value.x() < b->value.x();
+            if (a->value.y() != b->value.y()) return a->value.y() < b->value.y();
+            if (a->selected != b->selected) return a->selected < b->selected;
+            if (a->edge != b->edge) return a->edge < b->edge;
+            return a->color.rgba() < b->color.rgba();
+        };
+        QList<const Marker*> prevSorted;
+        prevSorted.reserve(previous.markers.size());
+        for (const Marker& m : previous.markers) prevSorted.append(&m);
+        std::sort(prevSorted.begin(), prevSorted.end(), lessMarker);
+
+        QList<const Marker*> nextSorted;
+        nextSorted.reserve(m_overlay.markers.size());
+        for (const Marker& m : std::as_const(m_overlay.markers)) nextSorted.append(&m);
+        std::sort(nextSorted.begin(), nextSorted.end(), lessMarker);
+
+        qsizetype i = 0;
+        qsizetype j = 0;
+        while (i < prevSorted.size() && j < nextSorted.size()) {
+            const Marker* a = prevSorted.at(i);
+            const Marker* b = nextSorted.at(j);
+            if (*a == *b) {
+                ++i;
+                ++j;
+            } else if (lessMarker(a, b)) {
+                updateDirtyRect(markerRect(*a));
+                ++i;
+            } else {
+                updateDirtyRect(markerRect(*b));
+                ++j;
+            }
+        }
+        while (i < prevSorted.size()) updateDirtyRect(markerRect(*prevSorted.at(i++)));
+        while (j < nextSorted.size()) updateDirtyRect(markerRect(*nextSorted.at(j++)));
     }
 }
 
@@ -204,8 +236,10 @@ void EvaluationChartView::rebuildBaseCache()
     }
     const qreal dpr = devicePixelRatioF();
     const QSize physSize(qMax(1, qRound(width() * dpr)), qMax(1, qRound(height() * dpr)));
-    m_baseCache = QPixmap(physSize);
-    m_baseCache.setDevicePixelRatio(dpr);
+    if (m_baseCache.size() != physSize || !qFuzzyCompare(m_baseCache.devicePixelRatio(), dpr)) {
+        m_baseCache = QPixmap(physSize);
+        m_baseCache.setDevicePixelRatio(dpr);
+    }
     m_baseCache.fill(backgroundColor());
 
     QPainter painter(&m_baseCache);

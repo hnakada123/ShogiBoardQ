@@ -11,6 +11,7 @@
 #include <functional>
 
 #include "josekitypes.h"
+#include "notationtextcache.h"
 
 class Position;
 struct UsiMove;
@@ -65,9 +66,12 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 private:
+    enum DisplayKind { MoveDisplay, NextMoveDisplay, DisplayKindCount };
+
     struct RowMeta {
         QString afterSfen;     ///< 定跡手を指した後の局面（予想応手の表記に使う）
         QString derivedReply;  ///< 導いた応手（無い行は空）
+        NotationTextCache<DisplayKindCount> texts;  ///< 表記設定が変わるまでキャッシュ
     };
 
     /// 予想応手が無い

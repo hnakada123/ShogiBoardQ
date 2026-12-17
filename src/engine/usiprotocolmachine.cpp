@@ -661,6 +661,32 @@ UsiEffects UsiProtocolMachine::sendGameOver(GameOverResult result)
 // 受信（先頭トークン QStringView 1回判定ディスパッチ）
 // ============================================================
 
+bool UsiProtocolMachine::acceptsInfo() const
+{
+    return std::holds_alternative<UsiStateSearching>(m_state)
+        || std::holds_alternative<UsiStateStoppingUser>(m_state);
+}
+
+UsiProtocolMachine::InfoLineResult UsiProtocolMachine::tryHandleInfoLine(const QString& line, UsiInfo& outInfo)
+{
+    const QStringView head = UsiLineParser::firstToken(line);
+    if (head != u"info") return InfoLineResult::NotInfo;
+    if (!acceptsInfo()) return InfoLineResult::Ignored;
+
+    auto parsed = UsiLineParser::parseInfo(line);
+    if (!parsed) return InfoLineResult::Ignored;
+
+    if (parsed->multipv == 1 && parsed->hasScore()) {
+        if (auto* s = std::get_if<UsiStateSearching>(&m_state)) {
+            s->search.bestScore = parsed->score;
+        } else if (auto* u = std::get_if<UsiStateStoppingUser>(&m_state)) {
+            u->search.bestScore = parsed->score;
+        }
+    }
+    outInfo = std::move(*parsed);
+    return InfoLineResult::Emit;
+}
+
 UsiEffects UsiProtocolMachine::onLineReceived(const QString& line, qint64 nowMs)
 {
     UsiEffects effects;
@@ -668,8 +694,9 @@ UsiEffects UsiProtocolMachine::onLineReceived(const QString& line, qint64 nowMs)
     if (head.isEmpty()) return effects;
 
     if (head == u"info") {
-        if (const auto info = UsiLineParser::parseInfo(line)) {
-            handleInfo(*info, effects);
+        if (!acceptsInfo()) return effects;
+        if (auto info = UsiLineParser::parseInfo(line)) {
+            handleInfo(std::move(*info), effects);
         }
         return effects;
     }
@@ -881,16 +908,16 @@ void UsiProtocolMachine::handleCheckmate(const UsiCheckmate& checkmate, UsiEffec
     }, m_state);
 }
 
-void UsiProtocolMachine::handleInfo(const UsiInfo& info, UsiEffects& effects)
+void UsiProtocolMachine::handleInfo(UsiInfo&& info, UsiEffects& effects)
 {
     std::visit(Overloaded{
         [&](UsiStateSearching& s) {
             if (info.multipv == 1 && info.hasScore()) s.search.bestScore = info.score;
-            effects.push_back(UsiEffectEmitInfo{info});
+            effects.push_back(UsiEffectEmitInfo{std::move(info)});
         },
         [&](UsiStateStoppingUser& s) {
             if (info.multipv == 1 && info.hasScore()) s.search.bestScore = info.score;
-            effects.push_back(UsiEffectEmitInfo{info});
+            effects.push_back(UsiEffectEmitInfo{std::move(info)});
         },
         [](auto&) {},
     }, m_state);

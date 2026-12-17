@@ -13,12 +13,17 @@ ShogiInfoRecord::ShogiInfoRecord(ThinkingInfoRow row)
 {
 }
 
-bool ShogiInfoRecord::hasSameContent(const ThinkingInfoRow& row) const
+bool ShogiInfoRecord::hasSameContent(const ThinkingInfoRow& a, const ThinkingInfoRow& b)
 {
     // 頻繁に変わる項目を先に比べる
-    return m_row.score == row.score && m_row.multipv == row.multipv && m_row.depth == row.depth
-        && m_row.timeMs == row.timeMs && m_row.nodes == row.nodes && m_row.pv == row.pv
-        && m_row.lastUsiMove == row.lastUsiMove;
+    return a.score == b.score && a.multipv == b.multipv && a.depth == b.depth
+        && a.timeMs == b.timeMs && a.nodes == b.nodes && a.pv == b.pv
+        && a.lastUsiMove == b.lastUsiMove;
+}
+
+bool ShogiInfoRecord::hasSameContent(const ThinkingInfoRow& row) const
+{
+    return hasSameContent(m_row, row);
 }
 
 // 表の描画のたびに呼ばれる。表記の設定が変わらなければ前に作った文字列を返す。

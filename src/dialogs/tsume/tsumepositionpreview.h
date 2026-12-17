@@ -52,6 +52,8 @@ private:
     QString m_pieceStyle;
     BoardStaticLayer m_staticLayer;
     BoardStaticLayer::SharedCache* m_sharedCache = nullptr;
+    bool m_geometryReady = false;
+    bool m_lastFlipped = false;
 };
 
 #endif

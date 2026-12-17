@@ -20,6 +20,30 @@ constexpr int kPruneIntervalWrites = 64;
 /// キャッシュから読む詰みの手数の上限（既知の最長の詰将棋 1525手より十分長い。データベースの行は
 /// ファイルを書ける者なら変えられるので、2147483647 手のような値を、手数として使わない）
 constexpr int kMaxCachedMatePlies = 9999;
+/// SQLite のバインド変数上限（999）に余裕を持たせた IN 句チャンクサイズ
+constexpr qsizetype kBatchChunkSize = 400;
+
+std::optional<TsumeEvaluation> parseCachedRow(int status, int plies, const QByteArray& pvBytes)
+{
+    if (status != 1 && status != 2) return std::nullopt;
+    TsumeEvaluation result;
+    result.status = status == 1 ? TsumeEvaluation::Status::Mate : TsumeEvaluation::Status::NoMate;
+    result.plies = plies;
+    constexpr qsizetype kMaxPvJsonBytes = 65536;
+    if (pvBytes.size() > kMaxPvJsonBytes) return std::nullopt;
+    const QJsonArray pvMoves = QJsonDocument::fromJson(pvBytes).array();
+    if (pvMoves.size() > kMaxCachedMatePlies) return std::nullopt;
+    result.pv.reserve(pvMoves.size());
+    for (const auto& move : pvMoves) result.pv.append(move.toString());
+    if (result.status == TsumeEvaluation::Status::Mate
+        && (result.plies < 1 || result.plies > kMaxCachedMatePlies || result.plies % 2 != 1)) {
+        return std::nullopt;
+    }
+    if (result.status == TsumeEvaluation::Status::Mate && !result.pv.isEmpty()) {
+        result.bestMove = result.pv.first();
+    }
+    return result;
+}
 } // namespace
 
 TsumeEvaluationCache::TsumeEvaluationCache(const QString& cacheDirectory, QObject* parent)
@@ -110,6 +134,78 @@ std::optional<TsumeEvaluation> TsumeEvaluationCache::validatedCached(const QStri
     return result;
 }
 
+QHash<QString, TsumeEvaluation> TsumeEvaluationCache::validatedCachedBatch(const QStringList& ids,
+                                                                           const QString& engine,
+                                                                           bool requireLine)
+{
+    QHash<QString, TsumeEvaluation> out;
+    if (ids.isEmpty()) return out;
+    out.reserve(ids.size());
+
+    const auto usable = [requireLine](const TsumeEvaluation& result) {
+        return !requireLine || result.status != TsumeEvaluation::Status::Mate
+               || result.pv.size() == result.plies;
+    };
+    const auto acceptAndStore = [&](const QString& id, const QString& key, TsumeEvaluation result) {
+        if (!usable(result)) return;
+        if (result.status == TsumeEvaluation::Status::Mate && !result.pv.isEmpty()
+            && (result.pv.size() != result.plies
+                || !TsumeCollection::validMateLine(id + QStringLiteral(" 1"), result.pv))) {
+            return;
+        }
+        if (result.status == TsumeEvaluation::Status::Mate && result.bestMove.isEmpty() && !result.pv.isEmpty()) {
+            result.bestMove = result.pv.first();
+        }
+        m_validated.insert(key, new TsumeEvaluation(result));
+        out.insert(id, std::move(result));
+    };
+
+    QStringList dbIds;
+    QSet<QString> seenDbIds;
+    dbIds.reserve(ids.size());
+    for (const QString& id : ids) {
+        if (out.contains(id) || seenDbIds.contains(id)) continue;
+        const QString key = compositeKey(id, engine);
+        if (const auto* verified = m_validated.object(key); verified && usable(*verified)) {
+            out.insert(id, *verified);
+            continue;
+        }
+        const auto certified = m_certified.constFind(id);
+        if (certified != m_certified.cend() && !m_bypassCertified.contains(key)) {
+            acceptAndStore(id, key, *certified);
+            continue;
+        }
+        seenDbIds.insert(id);
+        dbIds.append(id);
+    }
+
+    if (dbIds.isEmpty() || !m_db.isOpen()) return out;
+
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    for (qsizetype offset = 0; offset < dbIds.size(); offset += kBatchChunkSize) {
+        const qsizetype count = qMin(kBatchChunkSize, dbIds.size() - offset);
+        QStringList placeholders;
+        placeholders.reserve(count);
+        for (qsizetype i = 0; i < count; ++i) placeholders.append(QStringLiteral("?"));
+
+        QSqlQuery query(m_db);
+        query.prepare(QStringLiteral("SELECT position,status,plies,pv FROM evaluations WHERE engine=? AND position IN (")
+                      + placeholders.join(QLatin1Char(',')) + QLatin1Char(')'));
+        query.addBindValue(engine);
+        for (qsizetype i = 0; i < count; ++i) query.addBindValue(dbIds.at(offset + i));
+        if (!query.exec()) continue;
+
+        while (query.next()) {
+            const QString id = query.value(0).toString();
+            auto parsed = parseCachedRow(query.value(1).toInt(), query.value(2).toInt(), query.value(3).toByteArray());
+            if (!parsed) continue;
+            recordTouch(id, engine, nowMs);
+            acceptAndStore(id, compositeKey(id, engine), std::move(*parsed));
+        }
+    }
+    return out;
+}
+
 std::optional<TsumeEvaluation> TsumeEvaluationCache::cached(const QString& id, const QString& engine)
 {
     if (!m_db.isOpen()) return std::nullopt;
@@ -119,26 +215,9 @@ std::optional<TsumeEvaluation> TsumeEvaluationCache::cached(const QString& id, c
     query.addBindValue(engine);
     if (!query.exec() || !query.next()) return std::nullopt;
 
-    TsumeEvaluation result;
-    const int status = query.value(0).toInt();
-    if (status != 1 && status != 2) return std::nullopt;
-    result.status = status == 1 ? TsumeEvaluation::Status::Mate : TsumeEvaluation::Status::NoMate;
-    result.plies = query.value(1).toInt();
-    const QByteArray pvBytes = query.value(2).toByteArray();
-    constexpr qsizetype kMaxPvJsonBytes = 65536;
-    if (pvBytes.size() > kMaxPvJsonBytes) return std::nullopt;
-    const QJsonArray pvMoves = QJsonDocument::fromJson(pvBytes).array();
-    if (pvMoves.size() > kMaxCachedMatePlies) return std::nullopt;
-    result.pv.reserve(pvMoves.size());
-    for (const auto& move : pvMoves) result.pv.append(move.toString());
-    if (result.status == TsumeEvaluation::Status::Mate
-        && (result.plies < 1 || result.plies > kMaxCachedMatePlies || result.plies % 2 != 1)) {
-        return std::nullopt;
-    }
-    if (result.status == TsumeEvaluation::Status::Mate && !result.pv.isEmpty()) {
-        result.bestMove = result.pv.first();
-    }
+    auto result = parseCachedRow(query.value(0).toInt(), query.value(1).toInt(), query.value(2).toByteArray());
     query.finish();
+    if (!result) return std::nullopt;
 
     recordTouch(id, engine, QDateTime::currentMSecsSinceEpoch());
     return result;
@@ -244,4 +323,26 @@ void TsumeEvaluationCache::removeCached(const QString& id, const QString& engine
     query.addBindValue(id);
     query.addBindValue(engine);
     query.exec();
+}
+
+void TsumeEvaluationCache::removeCachedBatch(const QStringList& ids, const QString& engine)
+{
+    if (ids.isEmpty()) return;
+    for (const QString& id : ids) {
+        const QString key = compositeKey(id, engine);
+        m_validated.remove(key);
+        m_bypassCertified.insert(key);
+        m_pendingTouches.remove({id, engine});
+    }
+    if (!m_db.isOpen()) return;
+    const bool inTx = m_db.transaction();
+    QSqlQuery query(m_db);
+    if (query.prepare(QStringLiteral("DELETE FROM evaluations WHERE position=? AND engine=?"))) {
+        for (const QString& id : ids) {
+            query.bindValue(0, id);
+            query.bindValue(1, engine);
+            query.exec();
+        }
+    }
+    if (inTx) m_db.commit();
 }

@@ -846,45 +846,65 @@ JosekiLoadResult YaneuraouBookCodec::load(const QString &filePath, const CancelF
     }
 
     Loader loader(result.book);
+    if (fileSize > 0) {
+        loader.builder.reservePositions(static_cast<qsizetype>(
+            std::min<qint64>(fileSize / 120 + 16, JosekiBookLimits::kMaxBookPositions)));
+    }
     qint64 lineNumber = 0;
     qint64 totalBytesRead = 0;
-    QByteArray rawLine;
-    while (!file.atEnd()) {
-        if ((lineNumber & 0xFFF) == 0 && isCanceled(cancel)) {
-            result.book.clear();
-            result.canceled = true;
-            return result;
-        }
-        // Qt の QIODevice::readLine(maxSize) は終端 NUL 分の 1 バイトを除く maxSize - 1 バイトまでしか返さないため、
-        // kMaxBookLineBytes + 2 を渡して上限超過を確実に検出する（セキュリティ監査 H1）
-        rawLine = file.readLine(JosekiBookLimits::kMaxBookLineBytes + 2);
-        if (rawLine.isEmpty()) break;
-        if (rawLine.size() > JosekiBookLimits::kMaxBookLineBytes && !rawLine.endsWith('\n')) {
-            result.book.clear();
-            result.errorMessage = QStringLiteral("Joseki book line exceeds %1 KB: %2")
-                                      .arg(JosekiBookLimits::kMaxBookLineBytes / 1024)
-                                      .arg(filePath);
-            return result;
-        }
-        totalBytesRead += rawLine.size();
-        if (totalBytesRead > JosekiBookLimits::kMaxBookBytes) {
-            result.book.clear();
-            result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
-                                      .arg(JosekiBookLimits::kMaxBookBytes / (1024 * 1024))
-                                      .arg(filePath);
-            return result;
-        }
+    QByteArray readBuf(static_cast<qsizetype>(JosekiBookLimits::kReadChunkBytes), Qt::Uninitialized);
+    QByteArray carry;
+    carry.reserve(1024);
+    const auto lineTooLong = [&]() {
+        result.book.clear();
+        result.errorMessage = QStringLiteral("Joseki book line exceeds %1 KB: %2")
+                                  .arg(JosekiBookLimits::kMaxBookLineBytes / 1024).arg(filePath);
+    };
+    const auto processRawLine = [&](QByteArrayView view) -> bool {
         ++lineNumber;
-        QByteArrayView view(rawLine);
         if (lineNumber == 1 && view.startsWith("\xEF\xBB\xBF")) view = view.sliced(3);
         const QByteArrayView line = trimmedBytes(view);
         if (!line.isEmpty()) loader.processLine(line, lineNumber);
         if (loader.limitExceeded) {
             result.book.clear();
             result.errorMessage = QStringLiteral("Joseki book exceeds entry limits: %1").arg(filePath);
+            return false;
+        }
+        return true;
+    };
+    while (!file.atEnd()) {
+        if (isCanceled(cancel)) { result.book.clear(); result.canceled = true; return result; }
+        const qint64 n = file.read(readBuf.data(), readBuf.size());
+        if (n <= 0) break;
+        totalBytesRead += n;
+        if (totalBytesRead > JosekiBookLimits::kMaxBookBytes) {
+            result.book.clear();
+            result.errorMessage = QStringLiteral("Joseki book exceeds %1 MB: %2")
+                                      .arg(JosekiBookLimits::kMaxBookBytes / (1024 * 1024)).arg(filePath);
             return result;
         }
+        qsizetype pos = 0;
+        const char *data = readBuf.constData();
+        while (pos < n) {
+            if ((lineNumber & 0xFFF) == 0 && isCanceled(cancel)) {
+                result.book.clear(); result.canceled = true; return result;
+            }
+            const auto *nl = static_cast<const char *>(std::memchr(data + pos, '\n', static_cast<std::size_t>(n - pos)));
+            const qsizetype end = nl ? static_cast<qsizetype>(nl - data) : static_cast<qsizetype>(n);
+            const qsizetype segLen = end - pos;
+            if (carry.size() + segLen > JosekiBookLimits::kMaxBookLineBytes) { lineTooLong(); return result; }
+            if (!nl) { carry.append(data + pos, segLen); break; }
+            if (carry.isEmpty()) {
+                if (!processRawLine(QByteArrayView(data + pos, segLen))) return result;
+            } else {
+                carry.append(data + pos, segLen);
+                if (!processRawLine(carry)) return result;
+                carry.resize(0);
+            }
+            pos = end + 1;
+        }
     }
+    if (!carry.isEmpty() && !processRawLine(carry)) return result;
     loader.finish();
 
     result.errorMessage = validateLoadFlags(filePath, loader.hasValidHeader, loader.hasSfenLine,
@@ -914,17 +934,38 @@ JosekiSaveResult YaneuraouBookCodec::save(const QString &filePath, const JosekiB
     out += "#YANEURAOU-DB2016 1.00\n";
     int savedCount = 0;
 
+    const auto appendInt = [](QByteArray &buf, int v) {
+        char tmp[16];
+        const auto [ptr, ec] = std::to_chars(tmp, tmp + sizeof(tmp), v);
+        if (ec == std::errc()) buf.append(tmp, static_cast<qsizetype>(ptr - tmp));
+    };
+
     const auto appendGroup = [&](const QByteArray &key, int ply, const JosekiBook::MoveList &moves) {
-        out += "sfen " + key + ' ' + QByteArray::number(ply) + '\n';
+        out.append("sfen ", 5);
+        out.append(key);
+        out.append(' ');
+        appendInt(out, ply);
+        out.append('\n');
         ++savedCount;
         for (const JosekiBook::StoredMove &packed : moves) {
             book.appendMoveText(out, packed.move);
-            out += ' ';
+            out.append(' ');
             book.appendMoveText(out, packed.next);
-            out += ' ' + QByteArray::number(packed.value) + ' ' + QByteArray::number(packed.depth) + ' '
-                + QByteArray::number(packed.frequency) + '\n';
-            const QString comment = KifuTextDecoder::sanitizeSingleLine(book.commentAt(packed.comment));
-            if (!comment.isEmpty()) out += '#' + comment.toUtf8() + '\n';
+            out.append(' ');
+            appendInt(out, packed.value);
+            out.append(' ');
+            appendInt(out, packed.depth);
+            out.append(' ');
+            appendInt(out, packed.frequency);
+            out.append('\n');
+            if (packed.comment != 0) {
+                const QString comment = KifuTextDecoder::sanitizeSingleLine(book.commentAt(packed.comment));
+                if (!comment.isEmpty()) {
+                    out.append('#');
+                    out.append(comment.toUtf8());
+                    out.append('\n');
+                }
+            }
         }
     };
 

@@ -16,7 +16,6 @@ class BranchNodeItem;
 class KifuBranchNode;
 class KifuBranchTree;
 class QGraphicsPathItem;
-class QGraphicsSimpleTextItem;
 class QMenu;
 
 /**
@@ -69,6 +68,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
     void scrollToFocusItem() override;
     void rebuildForFontChange() override;
+    void drawStickyHeaderLabels(QPainter* painter, const QRectF& visibleRect, qreal headerTop) override;
 
 private:
     void onNodeAppended(int parentId, int nodeId);
@@ -78,12 +78,11 @@ private:
     bool appendNode(const KifuBranchNode* node);
 
     void rebuild();
-    BranchNodeItem* addNode(int row, const KifuBranchNode* node);
+    BranchNodeItem* addNode(int row, const KifuBranchNode* node, int collapsedHiddenCount = -1);
     void addEdge(const BranchNodeItem* from, const BranchNodeItem* to);
-    void addMoveNumberLabel(int ply);
     void updateSceneRect();
     qreal laneY(int lane) const;
-    int maxDrawnPly() const;
+    int maxDrawnPly() const { return m_maxDrawnPly; }
 
     void applyCurrent(bool center);
     void highlightPathTo(const KifuBranchNode* node);
@@ -98,8 +97,8 @@ private:
     QHash<int, int> m_rowOf;
     QHash<int, BranchNodeItem*> m_items;
     QHash<int, QGraphicsPathItem*> m_edgeInto;
-    QHash<int, QGraphicsSimpleTextItem*> m_plyLabels;
     QList<QGraphicsPathItem*> m_highlightedEdges;
+    int m_maxDrawnPly = 0;
     qreal m_columnSpacing = 110.0;
     int m_currentNodeId = -1;
     BranchNodeItem* m_currentItem = nullptr;

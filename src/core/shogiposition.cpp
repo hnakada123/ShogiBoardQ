@@ -170,7 +170,8 @@ Position::Position()
 
 Position Position::hirate()
 {
-    return *fromSfen(hirateSfen());
+    static const Position kHirate = *fromSfen(hirateSfen());
+    return kHirate;
 }
 
 // ============================================================
@@ -266,59 +267,104 @@ QString Position::sfenAfter(QStringView sfen, QStringView usiMove)
 // SFEN の書き出し
 // ============================================================
 
-QString Position::boardSfen() const
+namespace {
+
+void appendBoardSfenTo(const Position& pos, QString& out)
 {
-    QString text;
-    text.reserve(96);
-    for (int rank = 1; rank <= kRanks; ++rank) {
-        if (rank > 1) text += QLatin1Char('/');
+    for (int rank = 1; rank <= Position::kRanks; ++rank) {
+        if (rank > 1) out.append(QLatin1Char('/'));
         int empty = 0;
-        for (int file = kFiles; file >= 1; --file) {
-            const Piece piece = pieceAt(file, rank);
+        for (int file = Position::kFiles; file >= 1; --file) {
+            const Piece piece = pos.pieceAt(file, rank);
             if (piece == Piece::None) {
                 ++empty;
                 continue;
             }
-            if (empty > 0) text += QChar(u'0' + empty);
-            empty = 0;
-            text += pieceSfen(piece);
+            if (empty > 0) {
+                out.append(QChar(u'0' + empty));
+                empty = 0;
+            }
+            if (isPromoted(piece)) out.append(QLatin1Char('+'));
+            out.append(pieceLetter(piece));
         }
-        if (empty > 0) text += QChar(u'0' + empty);
+        if (empty > 0) out.append(QChar(u'0' + empty));
     }
+}
+
+void appendPositiveInt(QString& out, int value)
+{
+    QChar digits[12];
+    int n = 0;
+    int v = value;
+    do {
+        digits[n++] = QChar(u'0' + (v % 10));
+        v /= 10;
+    } while (v > 0);
+    while (n > 0) out.append(digits[--n]);
+}
+
+void appendHandsSfenTo(const Position& pos, QString& out)
+{
+    const qsizetype startSize = out.size();
+    for (const Turn side : {Turn::Black, Turn::White}) {
+        for (const PieceKind kind : PieceRules::kHandOrder) {
+            const Piece piece = makePiece(side, kind);
+            const int count = pos.handCount(piece);
+            if (count <= 0) continue;
+            if (count > 1) appendPositiveInt(out, count);
+            out.append(pieceLetter(piece));
+        }
+    }
+    if (out.size() == startSize) out.append(QLatin1Char('-'));
+}
+
+} // namespace
+
+QString Position::boardSfen() const
+{
+    QString text;
+    text.reserve(96);
+    appendBoardSfenTo(*this, text);
     return text;
 }
 
 QString Position::handsSfen() const
 {
     QString text;
-    for (const Turn side : {Turn::Black, Turn::White}) {
-        for (const PieceKind kind : PieceRules::kHandOrder) {
-            const Piece piece = makePiece(side, kind);
-            const int count = handCount(piece);
-            if (count <= 0) continue;
-            if (count > 1) text += QString::number(count);
-            text += pieceLetter(piece);
-        }
-    }
-    return text.isEmpty() ? QStringLiteral("-") : text;
+    text.reserve(24);
+    appendHandsSfenTo(*this, text);
+    return text;
 }
 
 QString Position::toSfen() const
 {
-    return positionKey() + QLatin1Char(' ') + QString::number(m_moveNumber);
+    return toSfen(m_sideToMove, m_moveNumber);
 }
 
 QString Position::toSfen(Turn side, int moveNumber) const
 {
-    Position copy = *this;
-    copy.setSideToMove(side);
-    copy.setMoveNumber(moveNumber);
-    return copy.toSfen();
+    QString text;
+    text.reserve(116);
+    appendBoardSfenTo(*this, text);
+    text.append(side == Turn::Black ? QLatin1String(" b ") : QLatin1String(" w "));
+    appendHandsSfenTo(*this, text);
+    text.append(QLatin1Char(' '));
+    if (moveNumber >= 0) {
+        appendPositiveInt(text, moveNumber);
+    } else {
+        text.append(QString::number(moveNumber));
+    }
+    return text;
 }
 
 QString Position::positionKey() const
 {
-    return boardSfen() + (m_sideToMove == Turn::Black ? QStringLiteral(" b ") : QStringLiteral(" w ")) + handsSfen();
+    QString text;
+    text.reserve(108);
+    appendBoardSfenTo(*this, text);
+    text.append(m_sideToMove == Turn::Black ? QLatin1String(" b ") : QLatin1String(" w "));
+    appendHandsSfenTo(*this, text);
+    return text;
 }
 
 void Position::appendPositionKeyUtf8(QByteArray& out) const

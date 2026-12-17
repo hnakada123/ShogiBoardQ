@@ -268,6 +268,11 @@ void TsumeGameSession::beginDefenseEvaluation()
         emit finished(Outcome::Solved, 0);
         return;
     }
+    // 玉取り・玉逃げ等の反駁になりやすい応手を先に評価して不詰・長手数判定を早期確定する
+    std::stable_sort(defenses.begin(), defenses.end(), [this](const shogi::Move& a, const shogi::Move& b) {
+        return TsumePositionOps::defenseRefutationPriority(m_position, a)
+            < TsumePositionOps::defenseRefutationPriority(m_position, b);
+    });
     QList<TsumeReplyBatchEvaluator::Item> items;
     items.reserve(static_cast<qsizetype>(defenses.size()));
     shogi::Position probe = m_position;

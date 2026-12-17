@@ -16,16 +16,44 @@ MenuWindowController::MenuWindowController(const Deps& deps, QObject* parent)
     , m_menuBar(deps.menuBar)
     , m_menuWindow(new MenuWindow(deps.parentWidget))
 {
-    // メニューバーの静的項目（objectName を持つ項目）からカテゴリ情報を収集する。
-    // ドック表示切り替えや保存済みレイアウトなどの動的項目（objectName なし）は対象外
-    collectCategoriesFromMenuBar();
+    // メニューウィンドウは既定非表示ドックのため、初回表示時までボタン群の構築を遅延する
+}
+
+void MenuWindowController::attachDock(QDockWidget* dock)
+{
+    if (m_dock == dock) return;
+    if (m_dock) {
+        disconnect(m_dock, &QDockWidget::visibilityChanged, this, &MenuWindowController::onDockVisibilityChanged);
+    }
+    m_dock = dock;
+    if (m_dock) {
+        connect(m_dock, &QDockWidget::visibilityChanged, this, &MenuWindowController::onDockVisibilityChanged);
+        if (m_dock->isVisible()) {
+            populateIfNeeded();
+        }
+    }
 }
 
 void MenuWindowController::toggleWindow()
 {
     if (!m_dock) return;
+    populateIfNeeded();
     m_dock->toggleViewAction()->trigger();
     if (m_dock->isVisible()) m_dock->raise();
+}
+
+void MenuWindowController::onDockVisibilityChanged(bool visible)
+{
+    if (visible) {
+        populateIfNeeded();
+    }
+}
+
+void MenuWindowController::populateIfNeeded()
+{
+    if (m_populated) return;
+    m_populated = true;
+    collectCategoriesFromMenuBar();
 }
 
 void MenuWindowController::collectCategoriesFromMenuBar()

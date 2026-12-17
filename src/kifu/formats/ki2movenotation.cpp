@@ -192,6 +192,83 @@ Ki2MoveNotation::Annotation buildAnnotation(const QList<BoardSquare>& sources, T
     return annotation;
 }
 
+/// 逆引き利きで得た候補移動元と駒打ちから、指定の KI2 指し手を高速解決する（全合法手生成を行わない）
+std::optional<UsiMove> resolveWithTargetedCandidates(const EngineMoveValidator::Context& position,
+                                                     const KifMoveGrammar::MoveText& text,
+                                                     BoardSquare to, Turn mover,
+                                                     bool legalOnly, bool& hasAmbiguousBoardSources)
+{
+    hasAmbiguousBoardSources = false;
+    const fmv::EnginePosition& pos = position.pos;
+    const PieceKind kind = pieceKind(text.piece);
+    const fmv::Square toSq = fmv::toSquare(to.file - 1, to.rank - 1);
+
+    if (!text.drop) {
+        QList<BoardSquare> sources;
+        QList<UsiMove> chosen;
+        if (!pos.colorOcc[turnIndex(mover)].test(toSq)) {
+            fmv::Bitboard81 attackers = fmv::attackersTo(pos, toSq, mover);
+            while (attackers.any()) {
+                const fmv::Square fromSq = attackers.popFirst();
+                const Piece piece = pos.board[fromSq];
+                if (piece == Piece::None || pieceKind(piece) != kind) continue;
+                const BoardSquare from{fmv::squareFile(fromSq) + 1, fmv::squareRank(fromSq) + 1};
+                bool nonPromOk = false;
+                bool promOk = false;
+                if (legalOnly) {
+                    fmv::Move cand;
+                    cand.kind = fmv::MoveKind::Board;
+                    cand.from = fromSq;
+                    cand.to = toSq;
+                    cand.piece = kind;
+                    cand.promote = false;
+                    const LegalMoveStatus st = fmv::LegalCore::checkMoveVariants(pos, mover, cand);
+                    nonPromOk = st.nonPromotingMoveExists;
+                    promOk = st.promotingMoveExists;
+                } else {
+                    nonPromOk = true;
+                    promOk = PieceRules::couldPromote(piece, from.rank, to.rank);
+                }
+                if (text.promote) {
+                    if (*text.promote ? !promOk : !nonPromOk) continue;
+                    UsiMove m;
+                    m.from = from;
+                    m.to = to;
+                    m.promote = *text.promote;
+                    sources.append(from);
+                    chosen.append(m);
+                } else if (nonPromOk || promOk) {
+                    UsiMove m;
+                    m.from = from;
+                    m.to = to;
+                    // 成・不成を書いていなければ不成の手（成るしかない手は成る手）
+                    m.promote = !nonPromOk;
+                    sources.append(from);
+                    chosen.append(m);
+                }
+            }
+        }
+        if (!sources.isEmpty()) {
+            const QList<BoardSquare> kept = filterSources(sources, text.modifiers, to, mover);
+            if (kept.size() == 1) return chosen.at(sources.indexOf(kept.first()));
+            hasAmbiguousBoardSources = true;
+            return std::nullopt;
+        }
+    }
+
+    // 盤上の同じ駒が動けないときは「打」を省ける
+    if (isPromoted(text.piece) || text.promote.value_or(false)) return std::nullopt;
+    UsiMove dropMove;
+    dropMove.to = to;
+    dropMove.drop = text.piece;
+    if (legalOnly) {
+        if (EngineMoveValidator::legalStatus(position, dropMove).nonPromotingMoveExists) return dropMove;
+    } else {
+        if (isPseudoLegalMove(pos, mover, dropMove)) return dropMove;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 namespace Ki2MoveNotation {
@@ -203,15 +280,20 @@ std::optional<UsiMove> resolve(const KifMoveGrammar::MoveText& text, const Posit
     if (!to.isValid() || text.piece == Piece::None) return std::nullopt;
 
     const auto position = EngineMoveValidator::load(board, mover);
-    const auto legal = resolveAmong(EngineMoveValidator::legalMoves(position), text, board, to, mover);
-    if (legal) return legal;
+    bool ambiguous = false;
+    if (const auto legal = resolveWithTargetedCandidates(position, text, to, mover, /*legalOnly=*/true, ambiguous)) {
+        return legal;
+    }
     // 合法手で決まらないのは、反則手を書いた棋譜。駒の動きだけで決める。
-    const auto pseudo = EngineMoveValidator::pseudoLegalMoves(position);
-    if (const auto move = resolveAmong(pseudo, text, board, to, mover)) return move;
+    bool pseudoAmbiguous = false;
+    if (const auto pseudo =
+            resolveWithTargetedCandidates(position, text, to, mover, /*legalOnly=*/false, pseudoAmbiguous)) {
+        return pseudo;
+    }
     // 複数の移動元が残る場合には、別の手を推測して補わない。
-    for (const UsiMove& move : pseudo) {
-        if (!move.isDrop() && move.to == to && toBlack(board.pieceAt(move.from)) == text.piece)
-            return std::nullopt;
+    if (pseudoAmbiguous) return std::nullopt;
+    if (!findCandidateSources(position.pos, mover, to, pieceKind(text.piece), /*legalOnly=*/false).isEmpty()) {
+        return std::nullopt;
     }
 
     // 飛び越しの反則手も、駒の動く向きと修飾語から移動元が1つなら再現する（O(1) 非遮蔽利き表）。

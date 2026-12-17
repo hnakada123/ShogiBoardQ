@@ -13,6 +13,8 @@
 #include "terminaltype.h"
 #include "usimove.h"
 
+class Position;
+
 /**
  * @brief 開始局面の上で順に指した読み筋の値
  *
@@ -42,6 +44,9 @@ public:
      * @param previousTo 開始局面に至った手の移動先（日本語の表記で最初の手を「同」と書く。無効なら書かない）
      */
     static PvText play(const QString& baseSfen, const QStringList& tokens, BoardSquare previousTo = {});
+    /// 既にパース済みの開始局面 basePosition の上で tokens を順に指す（SFEN 再パースを避ける高速版）
+    static PvText play(const Position& basePosition, const QString& baseSfen, const QStringList& tokens,
+                       BoardSquare previousTo = {});
     /// usiText は空白で区切った USI の語
     static PvText play(const QString& baseSfen, const QString& usiText, BoardSquare previousTo = {});
 
@@ -75,6 +80,9 @@ public:
     friend bool operator!=(const PvText& a, const PvText& b) { return !(a == b); }
 
 private:
+    static PvText playOnPosition(Position board, const QString& baseSfen, const QStringList& tokens,
+                                 BoardSquare previousTo);
+
     QString m_baseSfen;
     BoardSquare m_previousTo;
     QList<Step> m_steps;

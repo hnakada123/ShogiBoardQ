@@ -317,10 +317,10 @@ void RecordPane::updateKifuTableWidth()
         + m_lr->handleWidth() * (m_lr->count() - 1);
     Q_UNUSED(hasStretchColumn)
     // ウィンドウを通常リサイズできるよう固定幅は使わず、内容が欠けない最小幅のみを保証する
-    m_kifu->setMaximumWidth(QWIDGETSIZE_MAX);
-    m_kifu->setMinimumWidth(tableWidth);
-    setMaximumWidth(QWIDGETSIZE_MAX);
-    setMinimumWidth(paneWidth);
+    if (m_kifu->maximumWidth() != QWIDGETSIZE_MAX) m_kifu->setMaximumWidth(QWIDGETSIZE_MAX);
+    if (m_kifu->minimumWidth() != tableWidth) m_kifu->setMinimumWidth(tableWidth);
+    if (maximumWidth() != QWIDGETSIZE_MAX) setMaximumWidth(QWIDGETSIZE_MAX);
+    if (minimumWidth() != paneWidth) setMinimumWidth(paneWidth);
 }
 
 void RecordPane::setModels(KifuRecordListModel* recModel, KifuBranchListModel* brModel)

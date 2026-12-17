@@ -34,6 +34,18 @@ inline std::optional<Position> positionFromSfenLike(QStringView text, QString* e
 /// SFEN の手番（"w" なら後手、それ以外は先手。"startpos" / "sfen ..." / "position ..." も解釈する）
 inline Turn sideToMove(const QString& sfen)
 {
+    // 通常の SFEN（盤面が '/' を含み、先頭に "position"/"sfen"/"startpos" がない）の高速パス
+    const QStringView trimmed = QStringView(sfen).trimmed();
+    const qsizetype sp = trimmed.indexOf(QLatin1Char(' '));
+    if (sp > 0 && trimmed.sliced(0, sp).contains(QLatin1Char('/'))) {
+        qsizetype pos = sp + 1;
+        while (pos < trimmed.size() && trimmed.at(pos) == QLatin1Char(' ')) ++pos;
+        if (pos < trimmed.size()) {
+            const bool isSingleW = (trimmed.at(pos) == QLatin1Char('w'))
+                && (pos + 1 >= trimmed.size() || trimmed.at(pos + 1) == QLatin1Char(' '));
+            return isSingleW ? Turn::White : Turn::Black;
+        }
+    }
     return UsiPosition::sfenOf(sfen).section(QLatin1Char(' '), 1, 1, QString::SectionSkipEmpty) == QLatin1String("w")
         ? Turn::White
         : Turn::Black;

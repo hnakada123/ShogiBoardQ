@@ -6,6 +6,7 @@
 #include "tsumecollectionsession.h"
 
 #include "appdialog.h"
+#include <QHash>
 #include <QList>
 #include <QPointer>
 
@@ -51,6 +52,7 @@ private slots:
     void playNextProblem();
     void timeoutChanged(int seconds);
     void updateCards();
+    void updateCardForProblem(int index);
     void reanalyzePage();
     void resetCollectionProgress();
     void resetAllProgress();
@@ -93,6 +95,7 @@ private:
 
     QList<int> m_filtered;             // 絞り込んだ問題の添字（表示の並び）
     QList<TsumeProblemCard*> m_cards;
+    QHash<int, TsumeProblemCard*> m_cardByProblem; // 表示中の問題添字 -> カード（単一更新用）
     bool m_playing = false;
     QPointer<TsumePlayDialog> m_play;
     int m_playPosition = -1;           // 対局中の問題の m_filtered 内での位置

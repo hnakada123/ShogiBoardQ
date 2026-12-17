@@ -40,6 +40,8 @@ struct BranchTreeLayout {
     int lastVisiblePly(int row) const;
     /// 折りたたみで隠れている手の数（先の変化の手を含む）
     int hiddenNodeCount(int row) const;
+    /// 全行の折りたたみ隠れノード数をボトムアップ O(R) で一括計算する
+    QList<int> computeHiddenNodeCounts() const;
     /// 指定の手が隠れていれば折りたたみを解除する。解除したら true
     bool reveal(int row, int ply);
 

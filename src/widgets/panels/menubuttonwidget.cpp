@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QRegularExpression>
 #include <QResizeEvent>
+#include <QShowEvent>
 
 namespace {
 constexpr auto kFavoriteMimeType = "application/x-shogiboardq-menu-action";
@@ -29,8 +30,16 @@ QString displayText(QString text)
 }
 
 MenuButtonWidget::MenuButtonWidget(QAction* action, QWidget* parent)
+    : MenuButtonWidget(action, 104, 12, 24, parent)
+{
+}
+
+MenuButtonWidget::MenuButtonWidget(QAction* action, int buttonSize, int fontSize, int iconSize, QWidget* parent)
     : QWidget(parent)
     , m_action(action)
+    , m_buttonSize(buttonSize)
+    , m_iconSize(iconSize)
+    , m_fontSize(fontSize)
 {
     setupUi();
     setAcceptDrops(true);
@@ -56,24 +65,39 @@ QSize MenuButtonWidget::sizeHint() const
 
 void MenuButtonWidget::updateSizes(int buttonSize, int fontSize, int iconSize)
 {
+    const bool fontChanged = !m_initialized || m_fontSize != fontSize;
     m_buttonSize = buttonSize;
     m_fontSize = fontSize;
     m_iconSize = iconSize;
-    QFont textFont = font();
-    textFont.setPixelSize(m_fontSize);
-    m_textLabel->setFont(textFont);
-    onActionChanged();
+    if (fontChanged) {
+        QFont textFont = font();
+        textFont.setPixelSize(m_fontSize);
+        m_textLabel->setFont(textFont);
+    }
+    applyActionState();
 }
 
 void MenuButtonWidget::updateGeometryForText()
 {
+    const QString text = m_textLabel->text();
+    if (m_lastGeometryText == text && m_lastGeometryButtonSize == m_buttonSize
+        && m_lastGeometryFontSize == m_fontSize && m_lastGeometryIconSize == m_iconSize
+        && m_lastGeometryRowHeight == m_rowHeight) {
+        return;
+    }
+    m_lastGeometryText = text;
+    m_lastGeometryButtonSize = m_buttonSize;
+    m_lastGeometryFontSize = m_fontSize;
+    m_lastGeometryIconSize = m_iconSize;
+    m_lastGeometryRowHeight = m_rowHeight;
+
     // 文字を拡大したときも、最低8文字分の幅と全文を収める高さを確保する。
     m_buttonWidth = qMax(m_buttonSize, m_fontSize * 8 + 24);
     const int textWidth = m_buttonWidth - 24;
     const QFontMetrics metrics(m_textLabel->font());
     const int textHeight = qMax(metrics.lineSpacing() * 2,
         metrics.boundingRect(QRect(0, 0, textWidth, 10000),
-                             Qt::TextWordWrap, m_textLabel->text()).height());
+                             Qt::TextWordWrap, text).height());
     m_naturalHeight = qMax(m_buttonSize * 4 / 5, m_iconSize + textHeight + 30);
     m_buttonHeight = qMax(m_naturalHeight, m_rowHeight);
     m_textLabel->setFixedSize(textWidth, textHeight);
@@ -154,6 +178,15 @@ void MenuButtonWidget::setupUi()
         connect(m_action, &QObject::destroyed, this, &MenuButtonWidget::onActionChanged);
     }
     updateSizes(m_buttonSize, m_fontSize, m_iconSize);
+    m_initialized = true;
+}
+
+void MenuButtonWidget::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    if (m_actionDirty) {
+        applyActionState();
+    }
 }
 
 void MenuButtonWidget::updateButtonState()
@@ -197,6 +230,17 @@ void MenuButtonWidget::onRemoveButtonClicked()
 
 void MenuButtonWidget::onActionChanged()
 {
+    // 初回構築後、非表示中の QAction::changed は表示時にまとめて反映する
+    if (m_initialized && !isVisible()) {
+        m_actionDirty = true;
+        return;
+    }
+    applyActionState();
+}
+
+void MenuButtonWidget::applyActionState()
+{
+    m_actionDirty = false;
     if (!m_action) {
         m_mainButton->setEnabled(false);
         return;
@@ -215,7 +259,16 @@ void MenuButtonWidget::onActionChanged()
     m_mainButton->setChecked(m_action->isChecked());
     m_checkedLabel->setVisible(m_action->isCheckable() && m_action->isChecked());
     const auto mode = m_action->isEnabled() ? QIcon::Normal : QIcon::Disabled;
-    m_iconLabel->setPixmap(m_action->icon().pixmap(m_iconSize, m_iconSize, mode));
+    const QIcon icon = m_action->icon();
+    const qint64 iconKey = icon.cacheKey();
+    if (!m_hasRenderedIcon || iconKey != m_lastIconCacheKey || m_iconSize != m_lastRenderedIconSize
+        || mode != m_lastIconMode) {
+        m_iconLabel->setPixmap(icon.pixmap(m_iconSize, m_iconSize, mode));
+        m_lastIconCacheKey = iconKey;
+        m_lastRenderedIconSize = m_iconSize;
+        m_lastIconMode = mode;
+        m_hasRenderedIcon = true;
+    }
     updateGeometryForText();
     updateButtonState();
 }

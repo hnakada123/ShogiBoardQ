@@ -227,9 +227,7 @@ void JosekiBook::Builder::finish()
 
 QByteArray JosekiBook::positionKeyOf(const QString &sfen)
 {
-    QByteArray key = SfenUtils::normalizeSfenKey(sfen).toUtf8();
-    key.squeeze();
-    return key;
+    return SfenUtils::normalizeSfenKey(sfen).toUtf8();
 }
 
 QByteArray JosekiBook::positionKeyOf(const Position &position)
@@ -237,7 +235,6 @@ QByteArray JosekiBook::positionKeyOf(const Position &position)
     QByteArray key;
     key.reserve(104);
     position.appendPositionKeyUtf8(key);
-    key.squeeze();
     return key;
 }
 
@@ -340,10 +337,15 @@ void JosekiBook::forEachPosition(
 void JosekiBook::forEachPositionSorted(
     const std::function<bool(const QByteArray &key, const PositionRecord &record)> &visitor) const
 {
-    QList<QByteArray> keys = m_positions.keys();
-    std::sort(keys.begin(), keys.end());
-    for (const QByteArray &key : std::as_const(keys)) {
-        if (!visitor(key, *m_positions.constFind(key))) return;
+    std::vector<std::pair<const QByteArray *, const PositionRecord *>> entries;
+    entries.reserve(static_cast<std::size_t>(m_positions.size()));
+    for (auto it = m_positions.constBegin(); it != m_positions.constEnd(); ++it) {
+        entries.emplace_back(&it.key(), &it.value());
+    }
+    std::sort(entries.begin(), entries.end(),
+              [](const auto &a, const auto &b) { return *a.first < *b.first; });
+    for (const auto &entry : entries) {
+        if (!visitor(*entry.first, *entry.second)) return;
     }
 }
 
@@ -689,25 +691,39 @@ void JosekiBook::mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves
     const auto remap = [this, &other](quint32 code) {
         return code >= kTokenBase ? encodeMove(other.decodeMove(code)) : code;
     };
+    constexpr qsizetype kHashThreshold = 16;
+    const bool useHash = (targetMoves.size() + incomingMoves.size()) > kHashThreshold;
     QHash<quint32, qsizetype> indexByCode;
-    indexByCode.reserve(targetMoves.size());
-    for (qsizetype i = targetMoves.size() - 1; i >= 0; --i) indexByCode.insert(targetMoves.at(i).move, i);
+    if (useHash) {
+        indexByCode.reserve(targetMoves.size() + incomingMoves.size());
+        for (qsizetype i = targetMoves.size() - 1; i >= 0; --i) indexByCode.insert(targetMoves.at(i).move, i);
+    }
 
     for (const StoredMove &packed : incomingMoves) {
         const quint32 code = remap(packed.move);
-        const QString comment = other.commentAt(packed.comment);
-        const auto found = indexByCode.constFind(code);
-        if (found == indexByCode.constEnd()) {
+        qsizetype foundIndex = -1;
+        if (useHash) {
+            const auto found = indexByCode.constFind(code);
+            if (found != indexByCode.constEnd()) foundIndex = *found;
+        } else {
+            for (qsizetype i = 0; i < targetMoves.size(); ++i) {
+                if (targetMoves.at(i).move == code) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+        }
+        if (foundIndex < 0) {
             StoredMove move = packed;
             move.move = code;
             move.next = remap(packed.next);
-            move.comment = storeComment(comment);
-            indexByCode.insert(code, targetMoves.size());
+            move.comment = packed.comment != 0 ? storeComment(other.commentAt(packed.comment)) : 0;
+            if (useHash) indexByCode.insert(code, targetMoves.size());
             targetMoves.append(move);
             ++stats.addedMoves;
             continue;
         }
-        StoredMove &target = targetMoves[*found];
+        StoredMove &target = targetMoves[foundIndex];
         const qint32 frequency = options.sumFrequency ? saturatedSum(target.frequency, packed.frequency)
                                  : options.preferIncoming ? packed.frequency
                                                           : target.frequency;
@@ -715,7 +731,10 @@ void JosekiBook::mergeGroup(MoveList &targetMoves, const MoveList &incomingMoves
             target.next = remap(packed.next);
             target.value = packed.value;
             target.depth = packed.depth;
-            if (!comment.isEmpty()) target.comment = storeComment(comment, target.comment);
+            if (packed.comment != 0) {
+                const QString comment = other.commentAt(packed.comment);
+                if (!comment.isEmpty()) target.comment = storeComment(comment, target.comment);
+            }
         }
         target.frequency = frequency;
         ++stats.updatedMoves;
@@ -726,6 +745,7 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
                                              const CancelFlag &cancel)
 {
     MergeStats stats;
+    m_positions.reserve(m_positions.size() + other.m_positions.size());
     const auto remap = [this, &other](quint32 code) {
         return code >= kTokenBase ? encodeMove(other.decodeMove(code)) : code;
     };
@@ -736,7 +756,7 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
             StoredMove move = packed;
             move.move = remap(packed.move);
             move.next = remap(packed.next);
-            move.comment = storeComment(other.commentAt(packed.comment));
+            move.comment = packed.comment != 0 ? storeComment(other.commentAt(packed.comment)) : 0;
             dst.append(move);
             ++stats.addedMoves;
         }
@@ -759,15 +779,23 @@ JosekiBook::MergeStats JosekiBook::mergeFrom(const JosekiBook &other, const Merg
             continue;
         }
 
-        // 同じ手数の登録（無ければ最初の登録）へ足す
-        QHash<int, MoveList *> targetByPly;
-        for (qsizetype i = existing->extra.size() - 1; i >= 0; --i)
-            targetByPly.insert(existing->extra.at(i).ply, &existing->extra[i].moves);
-        targetByPly.insert(existing->ply, &existing->moves);
+        // 同じ手数の登録（無ければ最初の登録）へ足す。手数違いが無い通常ケースはハッシュ確保を省略する
+        if (existing->extra.isEmpty() && incoming.extra.isEmpty()) {
+            mergeGroup(existing->moves, incoming.moves, other, options, stats);
+            continue;
+        }
 
-        mergeGroup(*targetByPly.value(incoming.ply, &existing->moves), incoming.moves, other, options, stats);
-        for (const PlyEntry &extra : incoming.extra)
-            mergeGroup(*targetByPly.value(extra.ply, &existing->moves), extra.moves, other, options, stats);
+        const auto findTarget = [&existing](int ply) -> MoveList & {
+            if (existing->ply == ply) return existing->moves;
+            for (PlyEntry &extra : existing->extra) {
+                if (extra.ply == ply) return extra.moves;
+            }
+            return existing->moves;
+        };
+        mergeGroup(findTarget(incoming.ply), incoming.moves, other, options, stats);
+        for (const PlyEntry &extra : incoming.extra) {
+            mergeGroup(findTarget(extra.ply), extra.moves, other, options, stats);
+        }
     }
     return stats;
 }

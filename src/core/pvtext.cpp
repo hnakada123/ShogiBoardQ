@@ -17,28 +17,54 @@ bool isAnnotation(QStringView token)
 
 } // namespace
 
-PvText PvText::play(const QString& baseSfen, const QStringList& tokens, BoardSquare previousTo)
+PvText PvText::playOnPosition(Position board, const QString& baseSfen, const QStringList& tokens,
+                              BoardSquare previousTo)
 {
     PvText pv;
     pv.m_baseSfen = baseSfen;
     pv.m_previousTo = previousTo;
-    Position board;
-    const bool readable = !baseSfen.isEmpty() && board.assignSfen(baseSfen);
+    if (tokens.isEmpty()) return pv;
+
     qsizetype index = 0;
-    if (readable) {
-        pv.m_steps.reserve(tokens.size());
-        for (; index < tokens.size(); ++index) {
-            const std::optional<UsiMove> move = UsiMove::parse(tokens.at(index));
-            if (!move) break;
-            // 手番側の手として局面に合わない手（相手の駒・自分の駒を取る・持ち駒にない駒を打つ）から先は指さない
-            if (board.mismatchOf(*move) != Position::MoveMismatch::None) break;
-            const Turn mover = board.sideToMove();
-            const Piece moving = board.describe(*move).movingPiece;
-            if (!board.apply(*move)) break;
-            pv.m_steps.append(Step{*move, mover, moving});
-        }
+    pv.m_steps.reserve(tokens.size());
+    for (; index < tokens.size(); ++index) {
+        const std::optional<UsiMove> move = UsiMove::parse(tokens.at(index));
+        if (!move) break;
+        // 手番側の手として局面に合わない手（相手の駒・自分の駒を取る・持ち駒にない駒を打つ）から先は指さない
+        if (board.mismatchOf(*move) != Position::MoveMismatch::None) break;
+        const Turn mover = board.sideToMove();
+        const Piece moving = move->isDrop() ? move->dropPieceFor(mover) : board.pieceAt(move->from);
+        if (!board.apply(*move)) break;
+        pv.m_steps.append(PvText::Step{*move, mover, moving});
     }
-    pv.m_rest = tokens.mid(index);
+    if (index < tokens.size()) {
+        pv.m_rest = tokens.mid(index);
+    }
+    return pv;
+}
+
+PvText PvText::play(const Position& basePosition, const QString& baseSfen, const QStringList& tokens,
+                    BoardSquare previousTo)
+{
+    return playOnPosition(basePosition, baseSfen, tokens, previousTo);
+}
+
+PvText PvText::play(const QString& baseSfen, const QStringList& tokens, BoardSquare previousTo)
+{
+    if (tokens.isEmpty()) {
+        PvText pv;
+        pv.m_baseSfen = baseSfen;
+        pv.m_previousTo = previousTo;
+        return pv;
+    }
+    Position board;
+    if (!baseSfen.isEmpty() && board.assignSfen(baseSfen)) {
+        return playOnPosition(board, baseSfen, tokens, previousTo);
+    }
+    PvText pv;
+    pv.m_baseSfen = baseSfen;
+    pv.m_previousTo = previousTo;
+    pv.m_rest = tokens;
     return pv;
 }
 

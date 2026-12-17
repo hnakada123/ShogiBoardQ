@@ -46,6 +46,19 @@ signals:
 
 private:
     BoardAppearance() = default;
+
+    mutable bool m_pieceStyleCached = false;
+    mutable quint64 m_pieceStyleSettingsGen = 0;
+    mutable quint64 m_pieceStyleCatalogGen = 0;
+    mutable QString m_pieceStyle;
+
+    mutable bool m_colorsCached = false;
+    mutable quint64 m_colorsSettingsGen = 0;
+    mutable BoardColors m_colors;
+
+    mutable bool m_visualsCached = false;
+    mutable quint64 m_visualsSettingsGen = 0;
+    mutable BoardVisuals m_visuals;
 };
 
 #endif // BOARDAPPEARANCE_H

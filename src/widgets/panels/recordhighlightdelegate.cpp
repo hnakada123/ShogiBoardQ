@@ -103,10 +103,12 @@ void RecordHighlightDelegate::paint(QPainter* painter, const QStyleOptionViewIte
     ItemTextDelegate::paint(painter, option, index);
     if (index.column() != 0) return;
 
-    const auto* recordModel = qobject_cast<const KifuRecordListModel*>(index.model());
-    const auto* branchModel = qobject_cast<const KifuBranchListModel*>(index.model());
-    const bool current = (recordModel && recordModel->currentHighlightRow() == index.row())
-        || (branchModel && branchModel->currentHighlightRow() == index.row());
+    bool current = false;
+    if (const auto* recordModel = qobject_cast<const KifuRecordListModel*>(index.model())) {
+        current = recordModel->currentHighlightRow() == index.row();
+    } else if (const auto* branchModel = qobject_cast<const KifuBranchListModel*>(index.model())) {
+        current = branchModel->currentHighlightRow() == index.row();
+    }
     if (current || (option.state & QStyle::State_Selected)) {
         painter->fillRect(QRect(option.rect.left(), option.rect.top(), 3, option.rect.height()),
                           TableStyles::selectionAccent());

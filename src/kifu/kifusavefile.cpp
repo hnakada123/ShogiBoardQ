@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QSet>
 #include <QRegularExpression>
 #include <QSaveFile>
 
@@ -219,16 +220,24 @@ QString charactersNotInShiftJis(const QString& text, int maxCount)
 {
     if (ShiftJisCodec::encode(text)) return QString();
 
-    // 失敗したときだけ、文字（サロゲートペアは1文字として）ごとに確かめる。
+    // 失敗したときだけ、非 ASCII 文字（サロゲートペアは1文字として）ごとに確かめる。
     QString result;
-    QStringList seen;
+    QSet<QString> seen;
+    QSet<QString> validNonAscii;
     for (qsizetype i = 0; i < text.size() && seen.size() < maxCount; ++i) {
-        const qsizetype length = (text.at(i).isHighSurrogate() && i + 1 < text.size()
+        const QChar c = text.at(i);
+        // ASCII は全文字 CP932 で表現可能なため即スキップ
+        if (c.unicode() < 0x80) continue;
+        const qsizetype length = (c.isHighSurrogate() && i + 1 < text.size()
                                   && text.at(i + 1).isLowSurrogate()) ? 2 : 1;
         const QString ch = text.mid(i, length);
         i += length - 1;
-        if (seen.contains(ch) || ShiftJisCodec::encode(ch)) continue;
-        seen.append(ch);
+        if (seen.contains(ch) || validNonAscii.contains(ch)) continue;
+        if (ShiftJisCodec::encode(ch)) {
+            validNonAscii.insert(ch);
+            continue;
+        }
+        seen.insert(ch);
         result += ch;
     }
     return result;

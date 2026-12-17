@@ -225,6 +225,7 @@ void ByoyomiSoundPlayer::setVoiceDirectory(const QString& directory)
     m_voiceDir = trimmed;
     SoundSettings::byoyomiSoundVoiceDir.set(trimmed);
     m_unequalizable.clear();
+    m_resolvedPaths.clear();
 }
 
 void ByoyomiSoundPlayer::setEqualizer(const SoundEqualizer& equalizer)
@@ -234,6 +235,7 @@ void ByoyomiSoundPlayer::setEqualizer(const SoundEqualizer& equalizer)
     m_equalizer = clamped;
     SoundSettings::byoyomiSoundEqualizer.set(clamped);
     m_unequalizable.clear();
+    m_resolvedPaths.clear();
     // 前の値で加工したファイルの効果音は使わない（ファイルは次に加工するときに消す）
     dropEqualizedEffects();
 }
@@ -422,14 +424,23 @@ void ByoyomiSoundPlayer::dropEqualizedEffects()
 
 void ByoyomiSoundPlayer::playCue(Cue cue, int seconds)
 {
-    QString path = resolveCustomWav(m_voiceDir, cue, seconds);
-    if (path.isEmpty()) path = builtInWavPath(cue);
-    if (path.isEmpty()) return;
-    path = playablePath(path);
-    if (path.isEmpty()) return;
+    const quint64 cacheKey = (static_cast<quint64>(static_cast<int>(cue)) << 32)
+        | static_cast<quint32>(qMax(0, seconds));
+    QString path;
+    if (const auto it = m_resolvedPaths.constFind(cacheKey); it != m_resolvedPaths.cend()) {
+        path = *it;
+    } else {
+        path = resolveCustomWav(m_voiceDir, cue, seconds);
+        if (path.isEmpty()) path = builtInWavPath(cue);
+        if (path.isEmpty()) return;
+        path = playablePath(path);
+        if (path.isEmpty()) return;
+        m_resolvedPaths.insert(cacheKey, path);
+    }
 
     QSoundEffect* effect = effectForUrl(QUrl::fromLocalFile(path));
     if (effect->status() == QSoundEffect::Error) {
+        m_resolvedPaths.remove(cacheKey);
         qCWarning(lcUi) << "ByoyomiSoundPlayer: sound failed to load:" << effect->source();
         return;
     }

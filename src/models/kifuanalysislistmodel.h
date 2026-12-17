@@ -137,18 +137,29 @@ private:
     /// 表示用の表記の種類
     enum DisplayKind { MoveDisplay, PlainMoveDisplay, CandidateDisplay, PvDisplay, DisplayKindCount };
 
-    /// 1行と、表示用に作った表記
+    /// 1行と、表示用に作った表記・事前計算した判定値
     struct Entry {
         KifuAnalysisRow row;
         NotationTextCache<DisplayKindCount> texts;
+        std::optional<Turn> mover;
+        std::optional<int> effectiveLoss;
+        KifuAnalysisRow::MateSwing mateSwing = KifuAnalysisRow::MateSwing::None;
+        KifuAnalysisRow::MoveQuality moveQuality = KifuAnalysisRow::MoveQuality::None;
+        KifuAnalysisRow::Verdict verdict = KifuAnalysisRow::Verdict::None;
+        bool matchesCandidate = false;
+        bool hasComparableCandidate = false;
     };
 
+    static Entry makeEntry(const KifuAnalysisRow& row);
+    void accumulateSummary(const Entry& entry);
     /// 表記の設定に合わせた手・候補手・読み筋
     QString display(const Entry& entry, DisplayKind kind, bool full = false) const;
     /// 役割 role の列 column の値（DisplayRole 以外）
     QVariant cellRole(const Entry& entry, int column, int role) const;
 
     QList<Entry> m_rows;
+    Summary m_summary;
+    QList<int> m_qualityRowIndices;
 };
 
 #endif // KIFUANALYSISLISTMODEL_H

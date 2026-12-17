@@ -17,6 +17,7 @@
 #include "josekiexpanddialog.h"
 #include "josekiwindow.h"
 #include "kifubranchnode.h"
+#include "kifubranchtree.h"
 #include "kifunavigationcontroller.h"
 #include "josekisettings.h"
 #include "josekitablemodel.h"
@@ -59,7 +60,7 @@ JosekiWindowController::JosekiWindowController(const Deps& deps, QObject* parent
     connect(m_navState, &KifuNavigationState::changed, this, &JosekiWindowController::updateJosekiWindow);
     connect(deps.activity, &AppActivityState::changed, this, &JosekiWindowController::updateJosekiWindow);
     // 定跡が変わったら、表示中の手順が定跡を外れた手も合わせる
-    connect(deps.book, &JosekiBookSession::contentChanged, this, &JosekiWindowController::updateJosekiWindow);
+    connect(deps.book, &JosekiBookSession::contentChanged, this, &JosekiWindowController::onBookContentChanged);
     connect(m_josekiWindow, &JosekiWindow::expandRequested, this, &JosekiWindowController::onExpandRequested);
     connect(m_josekiWindow, &JosekiWindow::deviationPlyRequested, deps.navController, &KifuNavigationController::selectPly);
 }
@@ -132,22 +133,56 @@ void JosekiWindowController::onDisplayToggled(bool displayed)
     updateBookDeviation();
 }
 
+void JosekiWindowController::onBookContentChanged()
+{
+    ++m_bookRevision;
+    m_cachedDeviationValid = false;
+    updateJosekiWindow();
+}
+
 void JosekiWindowController::updateBookDeviation()
 {
+    if (m_book->isEmpty() || !m_displayAction->isChecked()) {
+        m_josekiWindow->setBookDeviation(-1, QString());
+        return;
+    }
+    const KifuBranchNode* leaf = m_navState->currentNode();
+    while (leaf && m_navState->nextNode(leaf)) leaf = m_navState->nextNode(leaf);
+    const int leafId = leaf ? leaf->nodeId() : -1;
+    const quint64 treeRev = m_navState->tree()->revision();
+    if (m_cachedDeviationValid && m_cachedDeviationBookRev == m_bookRevision
+        && m_cachedDeviationTreeRev == treeRev && m_cachedDeviationLeafId == leafId) {
+        m_josekiWindow->setBookDeviation(m_cachedDeviationPly, m_cachedDeviationMove);
+        return;
+    }
+
     const RecordLine line = m_navState->currentRecordLine();
-    if (m_book->isEmpty() || line.moveCount() == 0 || !m_displayAction->isChecked()) {
+    if (line.moveCount() == 0) {
+        m_cachedDeviationValid = true;
+        m_cachedDeviationBookRev = m_bookRevision;
+        m_cachedDeviationTreeRev = treeRev;
+        m_cachedDeviationLeafId = leafId;
+        m_cachedDeviationPly = -1;
+        m_cachedDeviationMove.clear();
         m_josekiWindow->setBookDeviation(-1, QString());
         return;
     }
     const QStringList sfens = line.sfens();
     const QStringList moves = line.usiMoves();
     const std::optional<int> index = JosekiLines::firstDeviation(m_book->snapshot(), sfens, moves);
-    if (!index) {
-        m_josekiWindow->setBookDeviation(0, QString());
-        return;
+    int devPly = 0;
+    QString devMove;
+    if (index) {
+        devMove = JosekiTableModel::moveText(moves.at(*index), sfens.at(*index));
+        devPly = line.startPly + *index;
     }
-    const QString move = JosekiTableModel::moveText(moves.at(*index), sfens.at(*index));
-    m_josekiWindow->setBookDeviation(line.startPly + *index, move);
+    m_cachedDeviationValid = true;
+    m_cachedDeviationBookRev = m_bookRevision;
+    m_cachedDeviationTreeRev = treeRev;
+    m_cachedDeviationLeafId = leafId;
+    m_cachedDeviationPly = devPly;
+    m_cachedDeviationMove = devMove;
+    m_josekiWindow->setBookDeviation(devPly, devMove);
 }
 
 void JosekiWindowController::onExpandRequested()

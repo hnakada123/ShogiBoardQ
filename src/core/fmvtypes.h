@@ -5,7 +5,10 @@
 /// @brief EngineMoveValidator 内部型定義（header-only）
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <new>
+#include <type_traits>
 
 #include "shogitypes.h"
 
@@ -28,7 +31,29 @@ struct Move {
 
 struct MoveList {
     static constexpr int kMaxMoves = 600;
-    std::array<Move, kMaxMoves> moves{};
+    static_assert(std::is_trivially_destructible_v<Move>);
+
+    /// スタック確保時の 600 要素ゼロ初期化（約 3KB）を避ける未初期化ストレージ
+    struct Storage {
+        alignas(Move) std::byte raw[sizeof(Move) * static_cast<std::size_t>(kMaxMoves)];
+
+        const Move& operator[](std::size_t i) const noexcept
+        {
+            return *std::launder(reinterpret_cast<const Move*>(raw + i * sizeof(Move)));
+        }
+
+        Move& operator[](std::size_t i) noexcept
+        {
+            return *std::launder(reinterpret_cast<Move*>(raw + i * sizeof(Move)));
+        }
+
+        void emplace(std::size_t i, const Move& m) noexcept
+        {
+            ::new (static_cast<void*>(raw + i * sizeof(Move))) Move(m);
+        }
+    };
+
+    Storage moves;
     int size = 0;
 
     void clear() noexcept { size = 0; }
@@ -38,7 +63,7 @@ struct MoveList {
         if (size >= kMaxMoves) {
             return false;
         }
-        moves[static_cast<std::size_t>(size)] = m;
+        moves.emplace(static_cast<std::size_t>(size), m);
         ++size;
         return true;
     }

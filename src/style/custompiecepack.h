@@ -92,6 +92,9 @@ public:
     /// 指定ディレクトリをカスタム駒パック仕様（v1）として検証する
     static ValidationResult validateDirectory(const QString& directoryPath, bool verifyRendering = true);
 
+    /// カタログ列挙向けの軽量検証（元画像の検証とラスター画像の画素フルデコードを省き、ヘッダ・サイズ・安全性を検証する）
+    static ValidationResult validateDirectoryForCatalog(const QString& directoryPath);
+
     /// UI 表示向けに検証エラーを翻訳済み文字列へ整形する
     static QString formatIssueForUi(const Issue& issue);
 

@@ -177,8 +177,10 @@ bool JosekiBookController::confirmFormatLossSave(const QString &filePath)
 {
     const JosekiBookCodec &codec = JosekiBookFormatRegistry::instance().codecForSave(filePath);
     if (!codec.canSave()) return true;
+    const JosekiCapabilities unsupported = JosekiCapability::All & ~codec.capabilities();
+    if (unsupported == JosekiCapability::None) return true;
 
-    const JosekiCapabilities lost = m_deps.session->usedCapabilities() & ~codec.capabilities();
+    const JosekiCapabilities lost = m_deps.session->usedCapabilities() & unsupported;
     if (lost == JosekiCapability::None) return true;
 
     QStringList lostItems;

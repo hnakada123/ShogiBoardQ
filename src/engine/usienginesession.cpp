@@ -194,6 +194,15 @@ void UsiEngineSession::onProcessStarted()
 
 void UsiEngineSession::onDataReceived(const QString& line)
 {
+    UsiInfo info;
+    const auto infoResult = m_machine.tryHandleInfoLine(line, info);
+    if (infoResult == UsiProtocolMachine::InfoLineResult::Emit) {
+        emit infoReceived(info);
+        return;
+    }
+    if (infoResult == UsiProtocolMachine::InfoLineResult::Ignored) {
+        return;
+    }
     executeEffects(m_machine.onLineReceived(line, m_clock.elapsed()));
 }
 

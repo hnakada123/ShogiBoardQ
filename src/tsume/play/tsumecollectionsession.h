@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -77,6 +78,8 @@ public:
     TsumeProgressRepository::Progress progress(int index) const;
     /// 履歴を読み直す（対局から戻ったとき）
     void refreshProgress();
+    /// 指定した問題の履歴だけを読み直す（対局から戻ったときの局所更新）
+    void refreshProgress(const QList<int>& indexes);
     /// 履歴を消す（この局面集の問題だけか、すべての局面集）
     bool resetProgress(bool allCollections);
     /// 絞り込んだ問題の添字（局面集の並び）
@@ -107,8 +110,10 @@ public:
     void forgetResults(const QList<int>& indexes);
 
 signals:
-    /// 判定中の問題か判定の結果が変わった
+    /// 判定中の問題か判定の結果が一括で変わった（エンジン切替・再判定など）
     void evaluationChanged();
+    /// 単一の問題（index）の判定中状態または判定結果が変わった
+    void evaluationItemChanged(int index);
 
 private slots:
     void evaluateNext();
@@ -124,9 +129,11 @@ private:
     QString m_file;
     QList<TsumeProblem> m_problems;
     QStringList m_ids;  ///< m_problems と同じ並びの局面の識別子
+    QSet<QString> m_idSet; ///< m_ids の O(1) 存在判定用集合
     QHash<QString, TsumeProgressRepository::Progress> m_progress;
     QHash<QString, TsumeEvaluation> m_results;  ///< 局面の識別子ごとの判定結果
     QList<int> m_queue;
+    QSet<int> m_queuedSet; ///< m_queue の O(1) 重複判定用集合
     QTimer m_evaluationTimer;
     QString m_enginePath;
     int m_timeoutMs = 10000;

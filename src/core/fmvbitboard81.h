@@ -4,6 +4,7 @@
 /// @file fmvbitboard81.h
 /// @brief 81ビットのビットボード（将棋盤81マス用）
 
+#include <QtCore/qalgorithms.h>
 #include <cstdint>
 
 #include "fmvtypes.h"
@@ -45,8 +46,26 @@ public:
                        : (hi & (1ULL << (sq - 64))) != 0ULL;
     }
 
-    int count() const noexcept;
-    Square popFirst() noexcept;
+    int count() const noexcept
+    {
+        return static_cast<int>(qPopulationCount(static_cast<quint64>(lo))
+                                + qPopulationCount(static_cast<quint64>(hi)));
+    }
+
+    Square popFirst() noexcept
+    {
+        if (lo != 0ULL) {
+            const int bit = static_cast<int>(qCountTrailingZeroBits(static_cast<quint64>(lo)));
+            lo &= lo - 1;
+            return static_cast<Square>(bit);
+        }
+        if (hi != 0ULL) {
+            const int bit = static_cast<int>(qCountTrailingZeroBits(static_cast<quint64>(hi)));
+            hi &= hi - 1;
+            return static_cast<Square>(bit + 64);
+        }
+        return kInvalidSquare;
+    }
 
     constexpr bool any() const noexcept { return lo != 0ULL || hi != 0ULL; }
     constexpr bool none() const noexcept { return !any(); }

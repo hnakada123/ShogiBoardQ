@@ -211,6 +211,12 @@ void EvaluationChartWidget::setCurrentPly(int ply)
 void EvaluationChartWidget::setRecordLength(int plies)
 {
     const int length = qMax(0, plies);
+    if (m_flushTimer->isActive() && m_scoresChanged) {
+        // 棋譜解析等のバッチ更新中に横軸長が変わっても、オフスクリーン再構築は 100ms フラッシュへ合流する
+        m_maxVisitedPly = qMax(m_maxVisitedPly, length);
+        showCurrentPly();
+        return;
+    }
     if (!m_scoresChanged && length == m_maxVisitedPly) {
         showCurrentPly();
         return;
@@ -342,6 +348,8 @@ void EvaluationChartWidget::rebuildSeries()
 
 void EvaluationChartWidget::refreshData()
 {
+    m_flushTimer->stop();
+    m_pendingMaxPly = 0;
     clearHover();
     int maxCp = 0;
     int maxPly = m_maxVisitedPly;
@@ -441,9 +449,14 @@ void EvaluationChartWidget::hoverAt(const QPoint& position)
     double distance = std::numeric_limits<double>::max();
     int sideFound = -1;
     int plyFound = -1;
+    const int limitPly = xAxisLimit();
+    const qreal leftPlyVal = m_chartView->mapToValue(QPointF(chartPos.x() - 15.0, chartPos.y())).x();
+    const qreal rightPlyVal = m_chartView->mapToValue(QPointF(chartPos.x() + 15.0, chartPos.y())).x();
+    const int minPly = qMax(0, static_cast<int>(std::floor(qMin(leftPlyVal, rightPlyVal))) - 1);
+    const int maxPly = qMin(limitPly, static_cast<int>(std::ceil(qMax(leftPlyVal, rightPlyVal))) + 1);
     for (int side = 0; side < 2; ++side) {
-        for (auto it = scores(side).cbegin(); it != scores(side).cend(); ++it) {
-            if (it.key() > xAxisLimit()) continue;
+        const auto& series = scores(side);
+        for (auto it = series.lowerBound(minPly); it != series.cend() && it.key() <= maxPly; ++it) {
             const QPointF point = m_chartView->mapToPosition(QPointF(it.key(), displayedValue(*it)));
             const qreal dx = qAbs(point.x() - chartPos.x());
             // 手数の範囲によらず、画面上で近い点を拾う。

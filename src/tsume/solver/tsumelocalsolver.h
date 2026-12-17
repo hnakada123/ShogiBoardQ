@@ -14,6 +14,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -100,12 +101,26 @@ public:
     void driveCertifier(MateQuerySource& source, int perQueryTimeoutMs, const std::atomic_bool& stop);
 
 private:
+    struct MaterialSignature {
+        std::array<int, 7> counts{};
+        shogi::Color attacker = shogi::Color::Black;
+        bool valid = false;
+
+        bool operator==(const MaterialSignature& other) const noexcept
+        {
+            return valid == other.valid && attacker == other.attacker && counts == other.counts;
+        }
+        bool operator!=(const MaterialSignature& other) const noexcept { return !(*this == other); }
+    };
+
     shogi::TsumeDfpnSearch& proofSearch();
     shogi::TsumeDfpnSearch& certProofSearch();
+    static MaterialSignature materialSignatureOf(const shogi::Position& pos) noexcept;
 
     shogi::TsumeSearch m_search;
     std::unique_ptr<shogi::TsumeDfpnSearch> m_proofSearch;
     std::unique_ptr<shogi::TsumeDfpnSearch> m_certProofSearch;
+    MaterialSignature m_certMaterialSig;
 };
 
 #endif // TSUMELOCALSOLVER_H

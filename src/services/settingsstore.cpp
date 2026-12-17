@@ -11,28 +11,34 @@
 #include <QCoreApplication>
 #include <QSettings>
 
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 
 namespace SettingsStore {
 
 namespace {
 
-struct CacheKey {
-    QByteArray configHomeEnv;
-    QByteArray xdgConfigHomeEnv;
-    QString appName;
+bool envEquals(const char* name, const QByteArray& cached)
+{
+    const char* raw = std::getenv(name);
+    if (!raw || raw[0] == '\0') return cached.isEmpty();
+    return std::strlen(raw) == static_cast<size_t>(cached.size())
+        && std::memcmp(raw, cached.constData(), static_cast<size_t>(cached.size())) == 0;
+}
 
-    bool operator==(const CacheKey& other) const
-    {
-        return configHomeEnv == other.configHomeEnv
-            && xdgConfigHomeEnv == other.xdgConfigHomeEnv
-            && appName == other.appName;
-    }
-};
+QByteArray readEnvBytes(const char* name)
+{
+    const char* raw = std::getenv(name);
+    return raw ? QByteArray(raw) : QByteArray();
+}
 
 struct StoreState {
     bool initialized = false;
-    CacheKey key;
+    quint64 generation = 1;
+    QByteArray configHomeEnv;
+    QByteArray xdgConfigHomeEnv;
+    QString appName;
     QString configDir;
     QString filePath;
     std::unique_ptr<QSettings> settings;
@@ -44,25 +50,40 @@ StoreState& state()
     return s;
 }
 
-CacheKey currentCacheKey()
-{
-    return {qgetenv("SHOGIBOARDQ_CONFIG_HOME"), qgetenv("XDG_CONFIG_HOME"), QCoreApplication::applicationName()};
-}
-
 void ensureCurrent(StoreState& s)
 {
-    const CacheKey now = currentCacheKey();
-    if (s.initialized && s.key == now && !s.filePath.isEmpty()) return;
+    if (s.initialized && !s.filePath.isEmpty()
+        && envEquals("SHOGIBOARDQ_CONFIG_HOME", s.configHomeEnv)
+        && envEquals("XDG_CONFIG_HOME", s.xdgConfigHomeEnv)
+        && QCoreApplication::applicationName() == s.appName) {
+        return;
+    }
 
+    const QByteArray configHome = readEnvBytes("SHOGIBOARDQ_CONFIG_HOME");
+    const QByteArray xdgConfigHome = readEnvBytes("XDG_CONFIG_HOME");
+    const QString appName = QCoreApplication::applicationName();
     const QString configDir = AppPaths::configDirectory();
     s.initialized = true;
-    s.key = now;
+    s.configHomeEnv = configHome;
+    s.xdgConfigHomeEnv = xdgConfigHome;
+    s.appName = appName;
     if (s.configDir == configDir && !s.filePath.isEmpty()) return;
 
     s.configDir = configDir;
     AppPaths::ensurePrivateDirectory(configDir);
     s.filePath = configDir + QLatin1Char('/') + QLatin1String(AppIdentity::kSettingsFileName);
     s.settings.reset();
+    ++s.generation;
+}
+
+QSettings& openInternal(StoreState& s)
+{
+    ensureCurrent(s);
+    if (!s.settings) {
+        s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
+        AppPaths::restrictToOwner(s.filePath);
+    }
+    return *s.settings;
 }
 
 } // namespace
@@ -77,40 +98,51 @@ QString settingsFilePath()
 QSettings& open()
 {
     StoreState& s = state();
-    ensureCurrent(s);
-    if (!s.settings) {
-        s.settings = std::make_unique<QSettings>(s.filePath, QSettings::IniFormat);
-        AppPaths::restrictToOwner(s.filePath);
-    }
-    return *s.settings;
+    QSettings& settings = openInternal(s);
+    // 呼び出し側が QSettings を直接変更（clear / setValue 等）し得るためキャッシュ世代を進める
+    ++s.generation;
+    return settings;
 }
 
 QVariant readVariant(QLatin1StringView key, const QVariant& fallback)
 {
-    return open().value(key, fallback);
+    return openInternal(state()).value(key, fallback);
 }
 
 void writeVariant(QLatin1StringView key, const QVariant& value)
 {
-    open().setValue(key, value);
+    StoreState& s = state();
+    openInternal(s).setValue(key, value);
+    ++s.generation;
     SettingsNotifier::instance().notifySettingChanged(QString(key));
 }
 
 bool contains(QLatin1StringView key)
 {
-    return open().contains(key);
+    return openInternal(state()).contains(key);
 }
 
 void remove(QLatin1StringView key)
 {
-    open().remove(key);
+    StoreState& s = state();
+    openInternal(s).remove(key);
+    ++s.generation;
     SettingsNotifier::instance().notifySettingChanged(QString(key));
+}
+
+quint64 generation()
+{
+    StoreState& s = state();
+    ensureCurrent(s);
+    return s.generation;
 }
 
 void sync()
 {
-    open().sync();
-    AppPaths::restrictToOwner(state().filePath);
+    StoreState& s = state();
+    openInternal(s).sync();
+    ++s.generation;
+    AppPaths::restrictToOwner(s.filePath);
 }
 
 void reload()
@@ -118,14 +150,17 @@ void reload()
     StoreState& s = state();
     s.initialized = false;
     s.settings.reset();
+    ++s.generation;
 }
 
 bool resetAll()
 {
-    QSettings& settings = open();
+    StoreState& s = state();
+    QSettings& settings = openInternal(s);
     settings.clear();
     settings.sync();
-    AppPaths::restrictToOwner(state().filePath);
+    ++s.generation;
+    AppPaths::restrictToOwner(s.filePath);
     return settings.status() == QSettings::NoError;
 }
 

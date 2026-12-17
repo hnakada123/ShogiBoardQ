@@ -4,6 +4,7 @@
 #include "appearancesettings.h"
 #include "custompiecepack.h"
 #include "settingscommon.h"
+#include "settingsstore.h"
 
 #include <QSettings>
 
@@ -42,57 +43,59 @@ QString resolveSectionId(const QString& saved)
 
 void migrateLegacy()
 {
-    QSettings& s = SettingsCommon::openSettings();
-    if (s.contains(kPieceStyle)) {
-        const QString style = s.value(kPieceStyle).toString();
+    if (SettingsStore::contains(QLatin1StringView(kPieceStyle))) {
+        const QString style = SettingsStore::readVariant(QLatin1StringView(kPieceStyle), QString()).toString();
         if (!PieceStyleCatalog::contains(style) && !CustomPiecePack::isCustomStyleId(style)) {
             // 糸柾（wood_straight）と廃止済みの旧セットは、糸柾を採用した標準セットへ移行する。
             // custom: プレフィックス付きのユーザー自作駒は一時欠損時も設定を上書きしない。
-            s.setValue(kPieceStyle, PieceStyleCatalog::standardId());
+            SettingsStore::writeVariant(QLatin1StringView(kPieceStyle), PieceStyleCatalog::standardId());
         }
     }
-    if (s.contains(kBoardWoodGrain) && !s.contains(kStandWoodGrain)) {
-        s.setValue(kStandWoodGrain, s.value(kBoardWoodGrain));
+    if (SettingsStore::contains(QLatin1StringView(kBoardWoodGrain))
+        && !SettingsStore::contains(QLatin1StringView(kStandWoodGrain))) {
+        SettingsStore::writeVariant(QLatin1StringView(kStandWoodGrain),
+                                    SettingsStore::readVariant(QLatin1StringView(kBoardWoodGrain), QVariant()));
     }
-    if (s.contains(kAppearanceSection)) {
-        const QString saved = s.value(kAppearanceSection).toString();
+    if (SettingsStore::contains(QLatin1StringView(kAppearanceSection))) {
+        const QString saved = SettingsStore::readVariant(QLatin1StringView(kAppearanceSection), QString()).toString();
         const QString resolved = resolveSectionId(saved);
         if (resolved != saved) {
-            s.setValue(kAppearanceSection, resolved);
+            SettingsStore::writeVariant(QLatin1StringView(kAppearanceSection), resolved);
         }
     }
 }
 
 QString pieceStyle()
 {
-    const QString style = SettingsCommon::openSettings().value(kPieceStyle, PieceStyleCatalog::standardId()).toString();
+    const QString style =
+        SettingsStore::readVariant(QLatin1StringView(kPieceStyle), PieceStyleCatalog::standardId()).toString();
     return PieceStyleCatalog::contains(style) ? style : PieceStyleCatalog::standardId();
 }
 
 void setPieceStyle(const QString& style)
 {
-    SettingsCommon::openSettings().setValue(kPieceStyle,
-        PieceStyleCatalog::contains(style) ? style : PieceStyleCatalog::standardId());
+    SettingsStore::writeVariant(QLatin1StringView(kPieceStyle),
+                                PieceStyleCatalog::contains(style) ? style : PieceStyleCatalog::standardId());
 }
 
 BoardColors boardColors()
 {
-    QSettings& s = SettingsCommon::openSettings();
     BoardColors colors;
     for (const BoardColors::Field& field : BoardColors::fields()) {
         QColor& color = colors.*field.member;
-        color = QColor(s.value(field.key, color.name(QColor::HexArgb)).toString());
+        color = QColor(
+            SettingsStore::readVariant(QLatin1StringView(field.key), color.name(QColor::HexArgb)).toString());
     }
     return colors.normalized();
 }
 
 void setBoardColors(const BoardColors& colors)
 {
-    QSettings& s = SettingsCommon::openSettings();
     const BoardColors normalized = colors.normalized();
     for (const BoardColors::Field& field : BoardColors::fields()) {
         const QColor color = normalized.*field.member;
-        s.setValue(field.key, color.name(color.alpha() == 255 ? QColor::HexRgb : QColor::HexArgb));
+        SettingsStore::writeVariant(QLatin1StringView(field.key),
+                                    color.name(color.alpha() == 255 ? QColor::HexRgb : QColor::HexArgb));
     }
 }
 
@@ -113,13 +116,14 @@ void setBoardVisuals(const BoardVisuals& visuals)
 
 QString appearanceSection()
 {
-    const auto saved = SettingsCommon::openSettings().value(kAppearanceSection, "pieces").toString();
+    const auto saved =
+        SettingsStore::readVariant(QLatin1StringView(kAppearanceSection), QStringLiteral("pieces")).toString();
     return resolveSectionId(saved);
 }
 
 void setAppearanceSection(const QString& id)
 {
-    SettingsCommon::openSettings().setValue(kAppearanceSection, id);
+    SettingsStore::writeVariant(QLatin1StringView(kAppearanceSection), id);
 }
 
 } // namespace AppearanceSettings

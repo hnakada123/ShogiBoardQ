@@ -24,6 +24,9 @@ void writeVariant(QLatin1StringView key, const QVariant& value);
 bool contains(QLatin1StringView key);
 void remove(QLatin1StringView key);
 
+/// 設定が書き換えられた・再読込された・直接 open() されたときに増える世代番号
+quint64 generation();
+
 /// 未反映変更をディスクへ同期する
 void sync();
 

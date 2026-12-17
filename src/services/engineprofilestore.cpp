@@ -56,6 +56,7 @@ QString serializeValueList(const QStringList& values)
 /// JSON の配列を優先し、以前の版の空白区切りも読む
 QStringList parseValueList(const QString& text)
 {
+    if (text.isEmpty() || text == QLatin1String("[]")) return {};
     const QJsonDocument json = QJsonDocument::fromJson(text.toUtf8());
     if (!json.isArray()) return text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
     QStringList values;
@@ -63,6 +64,25 @@ QStringList parseValueList(const QString& text)
     values.reserve(array.size());
     for (const QJsonValue& value : array) values.append(value.toString());
     return values;
+}
+
+EngineProfileStore::PonderPreferences loadPonderWithOptions(const QString& engineName,
+                                                            const QList<EngineOption>& options)
+{
+    EngineProfileStore::PonderPreferences prefs;
+    for (const EngineOption& option : options) {
+        if (!EngineProfileStore::isPonderOption(option.name)) continue;
+        prefs.defaultEnabled = QVariant(option.defaultValue).toBool();
+        prefs.enabled = option.currentValue.isEmpty() ? prefs.defaultEnabled : QVariant(option.currentValue).toBool();
+        break;
+    }
+    // GUI の設定が無ければ、以前の版が保存した USI_Ponder の値を引き継ぐ
+    QSettings& settings = SettingsCommon::openSettings();
+    settings.beginGroup(engineOptionsGroup(engineName));
+    prefs.enabled = settings.value(EngineGuiPonderEnabledKey, prefs.enabled).toBool();
+    prefs.sendUnreportedOption = settings.value(EngineSendUnreportedPonderKey, true).toBool();
+    settings.endGroup();
+    return prefs;
 }
 
 } // namespace
@@ -175,21 +195,7 @@ void removeEngine(const QString& engineName)
 
 PonderPreferences loadPonder(const QString& engineName)
 {
-    PonderPreferences prefs;
-    const QList<EngineOption> options = loadOptions(engineName);
-    for (const EngineOption& option : options) {
-        if (!isPonderOption(option.name)) continue;
-        prefs.defaultEnabled = QVariant(option.defaultValue).toBool();
-        prefs.enabled = option.currentValue.isEmpty() ? prefs.defaultEnabled : QVariant(option.currentValue).toBool();
-        break;
-    }
-    // GUI の設定が無ければ、以前の版が保存した USI_Ponder の値を引き継ぐ
-    QSettings& settings = SettingsCommon::openSettings();
-    settings.beginGroup(engineOptionsGroup(engineName));
-    prefs.enabled = settings.value(EngineGuiPonderEnabledKey, prefs.enabled).toBool();
-    prefs.sendUnreportedOption = settings.value(EngineSendUnreportedPonderKey, true).toBool();
-    settings.endGroup();
-    return prefs;
+    return loadPonderWithOptions(engineName, loadOptions(engineName));
 }
 
 void savePonder(const QString& engineName, bool enabled, bool sendUnreportedOption)
@@ -215,10 +221,10 @@ void savePonder(const QString& engineName, bool enabled, bool sendUnreportedOpti
 LaunchOptions launchOptions(const QString& engineName)
 {
     LaunchOptions launch;
-    const PonderPreferences ponder = loadPonder(engineName);
+    const QList<EngineOption> options = loadOptions(engineName);
+    const PonderPreferences ponder = loadPonderWithOptions(engineName, options);
     launch.ponderEnabled = ponder.enabled;
     launch.sendUnreportedPonder = ponder.sendUnreportedOption;
-    const QList<EngineOption> options = loadOptions(engineName);
     for (const EngineOption& option : options) {
         // 先読みの可否は GUI の設定から送る
         if (isPonderOption(option.name)) continue;

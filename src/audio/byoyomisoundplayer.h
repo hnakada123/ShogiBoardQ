@@ -110,6 +110,7 @@ private:
 
     const ShogiClock* m_clock = nullptr;
     QHash<QString, QSoundEffect*> m_effects;  ///< URL文字列ごとの効果音キャッシュ（親=this）
+    QHash<quint64, QString> m_resolvedPaths;  ///< (Cue, seconds) → 再生用WAVパスの解決キャッシュ
     bool m_enabled;
     int m_volume;
     QString m_voiceDir;

@@ -4,14 +4,12 @@
 #include "tsumepiecerole.h"
 
 #include "position.h"
-#include "tsumematecache.h"
 #include "tsumepositionops.h"
 
 #include <QMap>
 
 #include <algorithm>
 #include <array>
-#include <string>
 
 namespace {
 /// 局面 sfen を読む（読めなければ false）
@@ -155,9 +153,13 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     // 正解手順の局面
     shogi::Position position = start;
     QStringList positions{QString::fromStdString(position.to_sfen())};
+    std::vector<shogi::Position> solutionPositions;
+    solutionPositions.reserve(static_cast<std::size_t>(solution.size()) + 1);
+    solutionPositions.push_back(position);
     for (const QString& move : solution) {
         if (!playMove(position, move)) return false;
         positions.append(QString::fromStdString(position.to_sfen()));
+        solutionPositions.push_back(position);
     }
 
     m_report = Report{};
@@ -180,12 +182,16 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
     m_report.removed = makeRemoval(start, sq, false);
 
     m_milliseconds = std::clamp(milliseconds, 1, 300'000);
+    m_replyDetailPhase = false;
     m_originalPositions = positions;
     m_removedPositions.clear();
     m_candidates.clear();
     m_originalAfter.clear();
+    m_removedAfter.clear();
+    m_solutionPositions = std::move(solutionPositions);
     m_solutionKeys.clear();
-    for (const QString& sfen : std::as_const(positions)) m_solutionKeys.insert(TsumeMateCache::normalizeKey(sfen));
+    m_solutionKeys.reserve(m_solutionPositions.size());
+    for (const shogi::Position& solPos : m_solutionPositions) m_solutionKeys.insert(solPos.position_key());
 
     QList<Job> jobs;
     QList<TsumeReplyBatchEvaluator::Item> items;
@@ -201,7 +207,8 @@ bool TsumePieceRole::start(const QString& startSfen, const QStringList& solution
         finish(Stage::Done);
         return true;
     }
-    startJobs(Stage::Removal, jobs, items);
+    // 1. 駒を除いた局面は手数・詰み有無だけあれば十分（手順復元を省いて高速化）
+    startJobs(Stage::Removal, jobs, items, false);
     return true;
 }
 
@@ -213,21 +220,28 @@ void TsumePieceRole::cancel()
     finish(Stage::Cancelled);
 }
 
-void TsumePieceRole::startJobs(Stage stage, const QList<Job>& jobs, const QList<TsumeReplyBatchEvaluator::Item>& items)
+void TsumePieceRole::startJobs(Stage stage, const QList<Job>& jobs,
+                               const QList<TsumeReplyBatchEvaluator::Item>& items, bool requireLine)
 {
     m_stage = stage;
     m_jobs = jobs;
     m_checked = 0;
     emit changed();
-    m_evaluator->start(items, m_milliseconds, TsumeReplyBatchEvaluator::BudgetMode::PerItem, true);
+    m_evaluator->start(items, m_milliseconds, TsumeReplyBatchEvaluator::BudgetMode::PerItem, requireLine);
 }
 
 void TsumePieceRole::finish(Stage stage)
 {
     m_stage = stage;
+    m_replyDetailPhase = false;
     m_jobs.clear();
     m_checked = 0;
     emit changed();
+}
+
+bool TsumePieceRole::needsDetailLine(const Outcome& outcome)
+{
+    return outcome.kind == Outcome::Kind::Mate && outcome.line.size() != outcome.plies;
 }
 
 TsumePieceRole::Outcome TsumePieceRole::outcomeOf(const TsumeEvaluation& result)
@@ -257,7 +271,11 @@ void TsumePieceRole::onItemEvaluated(int index, const TsumeReplyBatchEvaluator::
     ++m_checked;
     const Job job = m_jobs.at(index);
     const Outcome outcome = outcomeOf(result);
-    if (outcome.kind == Outcome::Kind::Unknown) ++m_report.unknownCount;
+    if (outcome.kind == Outcome::Kind::Unknown
+        && job.target != Job::Target::OriginalDetail
+        && job.target != Job::Target::RemovedDetail) {
+        ++m_report.unknownCount;
+    }
     const int total = static_cast<int>(m_report.solution.size());
     switch (job.target) {
     case Job::Target::HandRemoval:
@@ -275,12 +293,46 @@ void TsumePieceRole::onItemEvaluated(int index, const TsumeReplyBatchEvaluator::
         break;
     case Job::Target::Original:
         m_candidates[job.candidate].original = outcome;
-        judgeCandidate(job.candidate);
+        if (!needsDetailLine(m_candidates[job.candidate].original)
+            && !needsDetailLine(m_candidates[job.candidate].removed)) {
+            judgeCandidate(job.candidate);
+        }
         break;
     case Job::Target::Removed:
         m_candidates[job.candidate].removed = outcome;
-        judgeCandidate(job.candidate);
+        if (!needsDetailLine(m_candidates[job.candidate].original)
+            && !needsDetailLine(m_candidates[job.candidate].removed)) {
+            judgeCandidate(job.candidate);
+        }
         break;
+    case Job::Target::OriginalDetail: {
+        if (outcome.kind == Outcome::Kind::Mate && outcome.line.size() == outcome.plies) {
+            m_candidates[job.candidate].original = outcome;
+        }
+        bool moreForCandidate = false;
+        for (qsizetype j = index + 1; j < m_jobs.size(); ++j) {
+            if (m_jobs.at(j).candidate == job.candidate) {
+                moreForCandidate = true;
+                break;
+            }
+        }
+        if (!moreForCandidate) judgeCandidate(job.candidate);
+        break;
+    }
+    case Job::Target::RemovedDetail: {
+        if (outcome.kind == Outcome::Kind::Mate && outcome.line.size() == outcome.plies) {
+            m_candidates[job.candidate].removed = outcome;
+        }
+        bool moreForCandidate = false;
+        for (qsizetype j = index + 1; j < m_jobs.size(); ++j) {
+            if (m_jobs.at(j).candidate == job.candidate) {
+                moreForCandidate = true;
+                break;
+            }
+        }
+        if (!moreForCandidate) judgeCandidate(job.candidate);
+        break;
+    }
     }
     emit changed();
 }
@@ -313,6 +365,7 @@ void TsumePieceRole::advanceStage()
         finishLineStage();
         return;
     case Stage::Replies:
+        if (!m_replyDetailPhase && startReplyDetailPhase()) return;
         m_report.repliesChecked = true;
         finish(Stage::Done);
         return;
@@ -354,7 +407,8 @@ void TsumePieceRole::startLineStage()
         finishLineStage();
         return;
     }
-    startJobs(Stage::Line, jobs, items);
+    // 2. 正解手順上の局面は手数の一致だけ見れば十分（手順復元を省いて高速化）
+    startJobs(Stage::Line, jobs, items, false);
 }
 
 void TsumePieceRole::finishLineStage()
@@ -368,8 +422,10 @@ void TsumePieceRole::startRepliesStage()
     const int total = static_cast<int>(m_report.solution.size());
     QList<Job> jobs;
     QList<TsumeReplyBatchEvaluator::Item> items;
+    m_replyDetailPhase = false;
     m_candidates.clear();
     m_originalAfter.clear();
+    m_removedAfter.clear();
     constexpr qsizetype kMaxReplyJobs = 300;
     for (int ply = 1; ply < total && ply <= m_report.comparablePlies && jobs.size() < kMaxReplyJobs; ply += 2) {
         const QMap<QString, QString> original = legalReplies(m_originalPositions.at(ply));
@@ -395,6 +451,7 @@ void TsumePieceRole::startRepliesStage()
                 items.append({move, originalAfter});
             }
             const QString removedAfter = removed.value(move);
+            m_removedAfter.append(removedAfter);
             if (removedAfter.isEmpty()) {
                 candidate.removed.kind = Outcome::Kind::Illegal;
             } else {
@@ -411,7 +468,37 @@ void TsumePieceRole::startRepliesStage()
         finish(Stage::Done);
         return;
     }
-    startJobs(Stage::Replies, jobs, items);
+    // 第1段階は手数のみ（LengthOnly）で高速に全応手を振るい分け、差が出た応手だけ第2段階で手順を取得する
+    startJobs(Stage::Replies, jobs, items, false);
+}
+
+bool TsumePieceRole::startReplyDetailPhase()
+{
+    using Kind = Outcome::Kind;
+    QList<Job> jobs;
+    QList<TsumeReplyBatchEvaluator::Item> items;
+    for (qsizetype i = 0; i < m_candidates.size(); ++i) {
+        const Finding& cand = m_candidates.at(i);
+        if (cand.original.kind == Kind::Pending || cand.removed.kind == Kind::Pending) continue;
+        if (cand.original.kind == Kind::Unknown || cand.removed.kind == Kind::Unknown) continue;
+        if (cand.original.sameAs(cand.removed)) continue;
+        if (needsDetailLine(cand.original) && !m_originalAfter.at(i).isEmpty()) {
+            Job job{Job::Target::OriginalDetail};
+            job.candidate = static_cast<int>(i);
+            jobs.append(job);
+            items.append({cand.move, m_originalAfter.at(i)});
+        }
+        if (needsDetailLine(cand.removed) && !m_removedAfter.at(i).isEmpty()) {
+            Job job{Job::Target::RemovedDetail};
+            job.candidate = static_cast<int>(i);
+            jobs.append(job);
+            items.append({cand.move, m_removedAfter.at(i)});
+        }
+    }
+    if (jobs.isEmpty()) return false;
+    m_replyDetailPhase = true;
+    startJobs(Stage::Replies, jobs, items, true);
+    return true;
 }
 
 void TsumePieceRole::judgeCandidate(int index)
@@ -448,11 +535,18 @@ bool TsumePieceRole::joinsSolution(const QString& afterSfen, const QStringList& 
 {
     shogi::Position position;
     if (!readPosition(afterSfen, &position)) return false;
-    if (m_solutionKeys.count(TsumeMateCache::normalizeKey(afterSfen)) > 0) return true;
+    const auto matchesSolution = [this](const shogi::Position& pos) {
+        if (m_solutionKeys.count(pos.position_key()) == 0) return false;
+        for (const shogi::Position& sol : m_solutionPositions) {
+            if (TsumePositionOps::samePosition(pos, sol)) return true;
+        }
+        return false;
+    };
+    if (matchesSolution(position)) return true;
     // 詰んだ局面（最後の手の後）で同じになるだけなら、合流とは呼ばない
     for (qsizetype i = 0; i + 1 < line.size(); ++i) {
         if (!playMove(position, line.at(i))) return false;
-        if (m_solutionKeys.count(TsumeMateCache::normalizeKey(position.to_sfen())) > 0) return true;
+        if (matchesSolution(position)) return true;
     }
     return false;
 }

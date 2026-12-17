@@ -93,15 +93,25 @@ bool PieceLettering::hasGlyph(const QString& character) const
 std::optional<PieceLettering::Glyph> PieceLettering::glyphFor(const QString& character) const
 {
     if (!m_font.isValid()) return std::nullopt;
+    if (const auto it = m_glyphCache.constFind(character); it != m_glyphCache.cend()) {
+        return *it;
+    }
     const QList<quint32> indexes = m_font.glyphIndexesForString(character);
-    if (indexes.isEmpty() || indexes.first() == 0) return std::nullopt;
+    if (indexes.isEmpty() || indexes.first() == 0) {
+        m_glyphCache.insert(character, std::nullopt);
+        return std::nullopt;
+    }
 
     Glyph glyph;
     glyph.path = m_font.pathForGlyph(indexes.first());
     glyph.bounds = glyph.path.boundingRect();
-    if (glyph.bounds.width() <= 0.0 || glyph.bounds.height() <= 0.0) return std::nullopt;
+    if (glyph.bounds.width() <= 0.0 || glyph.bounds.height() <= 0.0) {
+        m_glyphCache.insert(character, std::nullopt);
+        return std::nullopt;
+    }
     const QList<QPointF> advances = m_font.advancesForGlyphIndexes({indexes.first()});
     glyph.advance = advances.isEmpty() ? 0.0 : advances.first().x();
+    m_glyphCache.insert(character, glyph);
     return glyph;
 }
 
