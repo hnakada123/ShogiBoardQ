@@ -482,6 +482,13 @@ if ($qmFiles) {
     }
 }
 
+# 同梱の追加駒セット（アプリ・CLI が実行ファイルと同じフォルダの pieces/ から読み込む）
+$piecesSrcDir = Join-Path $exeDir "pieces"
+if (-not (Test-Path (Join-Path $piecesSrcDir "deep_ebony/Sente_fu45.svg"))) {
+    Stop-WithError "同梱の駒画像フォルダが見つかりません: $piecesSrcDir"
+}
+Copy-Item -Recurse -Force $piecesSrcDir (Join-Path $DEPLOY_DIR "pieces")
+
 # ──────────────────────────────────────────────
 # Step 8: windeployqt
 # ──────────────────────────────────────────────

@@ -45,6 +45,11 @@
 #include "dialogfontscale.h"
 #include "fontsizecontrol.h"
 #include "boardappearancedialog.h"
+#include "boardappearancepreview.h"
+#include "custompiecemetadatadialog.h"
+#include "custompiecepack.h"
+#include "piececreatordialog.h"
+#include "piecesetrecipe.h"
 #include "changeenginesettingsdialog.h"
 #include "csagamedialog.h"
 #include "kifufilefilter.h"
@@ -167,6 +172,12 @@ class TestDialogAppearance : public QObject
     std::unique_ptr<QDialog> create(const QString& name)
     {
         if (name == QLatin1String("boardColors")) return std::make_unique<BoardAppearanceDialog>();
+        if (name == QLatin1String("pieceCreator")) return std::make_unique<PieceCreatorDialog>();
+        if (name == QLatin1String("customPieceMetadata")) {
+            CustomPiecePack::Metadata meta;
+            meta.name = QStringLiteral("Custom");
+            return std::make_unique<CustomPieceMetadataDialog>(meta);
+        }
         if (name == QLatin1String("engineOptions")) {
             auto& settings = SettingsCommon::openSettings();
             settings.beginWriteArray(EngineProfileFormat::engineOptionsGroup(QStringLiteral("Test engine")), 2);
@@ -271,7 +282,7 @@ private slots:
     {
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("english");
-        for (const auto* name : {"boardColors", "engineOptions", "csaGame", "csaWaiting", "engines",
+        for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
              "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input",
              "messageBox", "messageBoxChoices"}) {
@@ -332,7 +343,7 @@ private slots:
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("english");
         // QMessageBox は大きさを自分で決めて固定するので除く
-        for (const auto* name : {"boardColors", "engineOptions", "csaGame", "csaWaiting", "engines",
+        for (const auto* name : {"boardColors", "pieceCreator", "customPieceMetadata", "engineOptions", "csaGame", "csaWaiting", "engines",
              "fontSettings", "jishogi", "josekiMerge", "josekiMove", "analysis", "paste", "sound", "byoyomiSound", "promotion",
              "pv", "sfen", "startGame", "tsumeCollection", "tsumePlay", "generator", "tsumeSearch", "version", "input"}) {
             for (bool english : {false, true})
@@ -1154,6 +1165,107 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&dialog));
         const auto controls = fontButtons(&dialog);
         QVERIFY(controls[0] && controls[1]);
+        dialog.reject();
+    }
+
+    void customPieceMetadataDialogAndAppearanceControls()
+    {
+        CustomPiecePack::Metadata initial;
+        initial.name = QStringLiteral("テスト駒");
+        initial.author = QStringLiteral("制作者");
+        initial.license = QStringLiteral("CC-BY-4.0");
+        initial.description = QStringLiteral("説明テキスト");
+
+        CustomPieceMetadataDialog metaDialog(initial);
+        metaDialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&metaDialog));
+        QVERIFY2(labelLayoutProblem(&metaDialog).isEmpty(), qPrintable(labelLayoutProblem(&metaDialog)));
+        QVERIFY2(narrowWidthProblem(&metaDialog).isEmpty(), qPrintable(narrowWidthProblem(&metaDialog)));
+
+        auto* nameEdit = metaDialog.findChild<QLineEdit*>(QStringLiteral("customPieceNameEdit"));
+        auto* box = metaDialog.findChild<QDialogButtonBox*>();
+        QVERIFY(nameEdit && box && box->button(QDialogButtonBox::Ok));
+        QVERIFY(box->button(QDialogButtonBox::Ok)->isEnabled());
+        nameEdit->setText(QStringLiteral("   "));
+        QVERIFY(!box->button(QDialogButtonBox::Ok)->isEnabled());
+        nameEdit->setText(QStringLiteral("更新後の駒"));
+        QVERIFY(box->button(QDialogButtonBox::Ok)->isEnabled());
+        QCOMPARE(metaDialog.metadata().name, QStringLiteral("更新後の駒"));
+        metaDialog.reject();
+
+        BoardAppearanceDialog appearance;
+        appearance.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&appearance));
+        QVERIFY(appearance.findChild<QPushButton*>(QStringLiteral("createCustomPieceButton")) != nullptr);
+        QVERIFY(appearance.findChild<QPushButton*>(QStringLiteral("importCustomPieceButton")) != nullptr);
+        QVERIFY(appearance.findChild<QPushButton*>(QStringLiteral("manageCustomPieceButton")) != nullptr);
+        QVERIFY2(narrowWidthProblem(&appearance).isEmpty(), qPrintable(narrowWidthProblem(&appearance)));
+        appearance.reject();
+    }
+
+    void pieceCreatorDialogLayoutAndInteraction()
+    {
+        PieceCreatorDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+        auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("pieceCreatorTabs"));
+        auto* nameEdit = dialog.findChild<QLineEdit*>(QStringLiteral("pieceCreatorNameEdit"));
+        auto* saveButton = dialog.findChild<QPushButton*>(QStringLiteral("savePieceSetButton"));
+        auto* warningLabel = dialog.findChild<QLabel*>(QStringLiteral("pieceCreatorFontWarning"));
+        auto* fuEdit = dialog.findChild<QLineEdit*>(QStringLiteral("pieceLabel_fu"));
+        auto* letteringCombo = dialog.findChild<QComboBox*>(QStringLiteral("pieceCreatorLetteringPresetCombo"));
+        auto* surfaceCombo = dialog.findChild<QComboBox*>(QStringLiteral("pieceCreatorSurfacePresetCombo"));
+        auto* preview = dialog.findChild<BoardAppearancePreview*>(QStringLiteral("pieceCreatorPreview"));
+        QVERIFY(tabs && nameEdit && saveButton && warningLabel && fuEdit && letteringCombo && surfaceCombo && preview);
+
+        // タブ 1・タブ 2 の両方でラベル崩れ・狭幅はみ出しが無いこと
+        for (int tabIndex = 0; tabIndex < tabs->count(); ++tabIndex) {
+            tabs->setCurrentIndex(tabIndex);
+            QApplication::processEvents();
+            QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+            QVERIFY2(narrowWidthProblem(&dialog).isEmpty(), qPrintable(narrowWidthProblem(&dialog)));
+        }
+        tabs->setCurrentIndex(0);
+        QApplication::processEvents();
+
+        // プレビュー画像が描画されていること
+        QVERIFY(!preview->image().isNull());
+
+        // 名前未入力時は保存不可、入力で保存可能になること
+        QVERIFY(!saveButton->isEnabled());
+        nameEdit->setText(QStringLiteral("UIテスト駒"));
+        QVERIFY(saveButton->isEnabled());
+
+        // 未収録グリフ入力時は警告が表示され保存不可になること
+        fuEdit->setText(QString(QChar(0xE001)));
+        QTRY_VERIFY(warningLabel->isVisible());
+        QVERIFY(!saveButton->isEnabled());
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+
+        // 2 文字駒プリセットへ戻すと警告が消え、保存可能へ復帰すること
+        letteringCombo->setCurrentIndex(static_cast<int>(PieceSetRecipe::LetteringPreset::TwoCharShinjitai));
+        QMetaObject::invokeMethod(letteringCombo, "activated", Q_ARG(int, letteringCombo->currentIndex()));
+        QTRY_VERIFY(!warningLabel->isVisible());
+        QVERIFY(saveButton->isEnabled());
+        QCOMPARE(fuEdit->text(), QStringLiteral("歩兵"));
+
+        // 木肌プリセット切替がレシピへ反映されること
+        tabs->setCurrentIndex(1);
+        surfaceCombo->setCurrentIndex(15); // 黒檀
+        QMetaObject::invokeMethod(surfaceCombo, "activated", Q_ARG(int, 15));
+        QCOMPARE(dialog.currentRecipe().surfaceTop, QColor(QStringLiteral("#51443a")));
+
+        // 文字サイズ拡大ボタンの動作とレイアウト健全性
+        const auto buttons = fontButtons(&dialog);
+        QVERIFY(buttons[0] && buttons[1]);
+        const int beforeSize = dialog.font().pointSize();
+        QTest::mouseClick(buttons[1], Qt::LeftButton);
+        QCOMPARE(dialog.font().pointSize(), beforeSize + 1);
+        QApplication::processEvents();
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+
+        snapshot(&dialog, QStringLiteral("piece-creator"));
         dialog.reject();
     }
 };

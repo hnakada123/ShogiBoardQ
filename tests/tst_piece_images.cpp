@@ -1,11 +1,24 @@
 #include <QtTest>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPainter>
+#include <QProcess>
+#include <QScopeGuard>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 
 #include "piecestylecatalog.h"
 #include "appearancesettings.h"
 #include "boardappearance.h"
+#include "custompiecepack.h"
 #include "pieceimageprovider.h"
+#include "piecesetgenerator.h"
+#include "piecesetrecipe.h"
 #include "settingscommon.h"
 
 namespace {
@@ -54,6 +67,8 @@ private slots:
         QSettings::setDefaultFormat(QSettings::IniFormat);
         qputenv("XDG_CONFIG_HOME", m_config.path().toUtf8());
         qputenv("SHOGIBOARDQ_CONFIG_HOME", m_config.path().toUtf8());
+        qputenv("SHOGIBOARDQ_DATA_HOME", m_config.path().toUtf8());
+        PieceStyleCatalog::reload();
     }
 
     void init()
@@ -146,8 +161,8 @@ private slots:
         QSet<QString> names;
         int perFamily[static_cast<int>(Family::Count)] = {};
         for (const auto& entry : PieceStyleCatalog::entries()) {
-            const QString id = QString::fromLatin1(entry.id);
-            QVERIFY2(!ids.contains(id), entry.id);
+            const QString id = entry.id;
+            QVERIFY2(!ids.contains(id), qPrintable(id));
             ids.insert(id);
             const QString name = PieceStyleCatalog::displayName(id);
             QVERIFY2(!names.contains(name), qPrintable(name));
@@ -158,7 +173,9 @@ private slots:
         }
         QCOMPARE(perFamily[static_cast<int>(Family::Standard)], 1);
         for (int family = 1; family < static_cast<int>(Family::Count); ++family) {
-            QVERIFY(perFamily[family] > 0);
+            if (family != static_cast<int>(Family::Custom)) {
+                QVERIFY(perFamily[family] > 0);
+            }
             QVERIFY(!PieceStyleCatalog::familyName(static_cast<Family>(family)).isEmpty());
         }
         QCOMPARE(PieceStyleCatalog::displayName(QStringLiteral("unknown")),
@@ -174,8 +191,7 @@ private slots:
         // （画素ごとに QCOMPARE で比べると、Debug ビルドでは試験の制限時間を超える）
         QHash<QString, QImage> silhouettes;
         for (const auto& style : PieceStyleCatalog::ids()) {
-            const QString prefix = style == QStringLiteral("standard")
-                ? QStringLiteral(":/pieces/") : QStringLiteral(":/pieces/%1/").arg(style);
+            const QString prefix = PieceStyleCatalog::resourcePrefix(style);
             // 境界の合成による1段階の丸め差は許容し、透過領域は完全一致させる。
             const bool matchOutline = style == QStringLiteral("sengoku") || style.startsWith(QLatin1String("chess_"))
                 || style.startsWith(QLatin1String("alphabet_"));
@@ -251,8 +267,7 @@ private slots:
             for (int kind = 0; kind < kPieceKindCount; ++kind) types << makePiece(side, static_cast<PieceKind>(kind));
         for (const auto& style : PieceStyleCatalog::ids()) {
             BoardAppearance::instance().setPieceStyle(style);
-            const QString prefix = style == QStringLiteral("standard")
-                ? QStringLiteral(":/pieces/") : QStringLiteral(":/pieces/%1/").arg(style);
+            const QString prefix = PieceStyleCatalog::resourcePrefix(style);
             for (const Piece type : std::as_const(types)) {
                 QVERIFY(!provider.icon(type).pixmap(45).isNull());
                 QVERIFY(!provider.icon(type, true).pixmap(45).isNull());
@@ -265,6 +280,636 @@ private slots:
                      QIcon(prefix + "Sente_gyoku45.svg").pixmap(90).toImage());
             QVERIFY(provider.icon(Piece::None).isNull());
         }
+    }
+
+    void externalPiecesAreNotEmbeddedInQrc()
+    {
+        QVERIFY(!PieceStyleCatalog::bundledPiecesDirectory().isEmpty());
+        QCOMPARE(PieceStyleCatalog::resourcePrefix(PieceStyleCatalog::standardId()), QStringLiteral(":/pieces/"));
+        for (const auto& style : PieceStyleCatalog::ids()) {
+            if (style == PieceStyleCatalog::standardId()) continue;
+            const QString prefix = PieceStyleCatalog::resourcePrefix(style);
+            QVERIFY2(!prefix.startsWith(QLatin1String(":/")), qPrintable(prefix));
+            QVERIFY2(!QFile::exists(QStringLiteral(":/pieces/%1/Sente_fu45.svg").arg(style)), qPrintable(style));
+            QVERIFY2(QFile::exists(PieceStyleCatalog::resolvePieceFile(style, QStringLiteral("Sente_fu45.svg"))),
+                     qPrintable(style));
+        }
+    }
+
+    void missingBundledDirectoryFallsBackToStandard()
+    {
+        const QString originalDir = PieceStyleCatalog::bundledPiecesDirectory();
+        QVERIFY(!originalDir.isEmpty());
+        auto restore = qScopeGuard([&originalDir]() {
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
+        });
+
+        auto& provider = PieceImageProvider::instance();
+        const QImage standardPawn = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("standard")).pixmap(90).toImage();
+        const QImage ebonyPawn = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage();
+        QVERIFY(ebonyPawn != standardPawn);
+
+        // 外部フォルダが無い状態では標準の駒のみ有効になり、追加セット要求は標準へフォールバックする
+        PieceStyleCatalog::setBundledPiecesDirectoryOverride(QString());
+        QCOMPARE(PieceStyleCatalog::ids(), QStringList{QStringLiteral("standard")});
+        QVERIFY(!PieceStyleCatalog::contains(QStringLiteral("deep_ebony")));
+        QCOMPARE(PieceStyleCatalog::resourcePrefix(QStringLiteral("deep_ebony")), QStringLiteral(":/pieces/"));
+        QCOMPARE(PieceStyleCatalog::resolvePieceFile(QStringLiteral("deep_ebony"), QStringLiteral("Sente_fu45.svg")),
+                 QStringLiteral(":/pieces/Sente_fu45.svg"));
+        QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
+                 standardPawn);
+
+        // 元のフォルダを戻すとキャッシュが自動無効化され、外部の駒が再び描画される
+        PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 40);
+        QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
+                 ebonyPawn);
+    }
+
+    void incompleteCorruptAndSymlinkExternalPiecesAreRejected()
+    {
+        const QString originalDir = PieceStyleCatalog::bundledPiecesDirectory();
+        QVERIFY(!originalDir.isEmpty());
+        auto restore = qScopeGuard([&originalDir]() {
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
+        });
+
+        auto copyStyle = [&originalDir](const QString& destRoot, const QString& style) {
+            const QDir src(QDir(originalDir).filePath(style));
+            const QDir dst(QDir(destRoot).filePath(style));
+            if (!QDir().mkpath(dst.path())) return false;
+            const auto files = src.entryList({QStringLiteral("*.svg")}, QDir::Files);
+            for (const QString& name : files) {
+                if (!QFile::copy(src.filePath(name), dst.filePath(name))) return false;
+            }
+            return true;
+        };
+
+        // 1. 1枚でも欠けた同梱セットは一覧に出さない
+        {
+            QTemporaryDir temp;
+            QVERIFY(temp.isValid());
+            QVERIFY(copyStyle(temp.path(), QStringLiteral("deep_ebony")));
+            QVERIFY(QFile::remove(QDir(temp.path()).filePath(QStringLiteral("deep_ebony/Gote_ryuu45.svg"))));
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(temp.path());
+            QVERIFY(!PieceStyleCatalog::contains(QStringLiteral("deep_ebony")));
+            QCOMPARE(PieceStyleCatalog::ids(), QStringList{QStringLiteral("standard")});
+        }
+
+        // 2. 上限サイズを超えるファイルを含むセットは拒否する
+        {
+            QTemporaryDir temp;
+            QVERIFY(temp.isValid());
+            QVERIFY(copyStyle(temp.path(), QStringLiteral("deep_ebony")));
+            QFile oversized(QDir(temp.path()).filePath(QStringLiteral("deep_ebony/Sente_fu45.svg")));
+            QVERIFY(oversized.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            oversized.write(QByteArray(PieceStyleCatalog::kMaxPieceImageBytes + 1, ' '));
+            oversized.close();
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(temp.path());
+            QVERIFY(!PieceStyleCatalog::contains(QStringLiteral("deep_ebony")));
+        }
+
+#ifndef Q_OS_WIN
+        // 3. シンボリックリンクを含むセットは拒否する
+        {
+            QTemporaryDir temp;
+            QVERIFY(temp.isValid());
+            QVERIFY(copyStyle(temp.path(), QStringLiteral("deep_ebony")));
+            const QString target = QDir(temp.path()).filePath(QStringLiteral("deep_ebony/Sente_fu45.svg"));
+            QVERIFY(QFile::remove(target));
+            QVERIFY(QFile::link(QDir(originalDir).filePath(QStringLiteral("deep_ebony/Sente_fu45.svg")), target));
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(temp.path());
+            QVERIFY(!PieceStyleCatalog::contains(QStringLiteral("deep_ebony")));
+        }
+#endif
+
+        // 4. 有効登録後に外部ファイルが破損した場合も標準の駒へ安全にフォールバックする
+        {
+            QTemporaryDir temp;
+            QVERIFY(temp.isValid());
+            QVERIFY(copyStyle(temp.path(), QStringLiteral("deep_ebony")));
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(temp.path());
+            QVERIFY(PieceStyleCatalog::contains(QStringLiteral("deep_ebony")));
+
+            QFile corrupt(QDir(temp.path()).filePath(QStringLiteral("deep_ebony/Sente_fu45.svg")));
+            QVERIFY(corrupt.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            corrupt.write("not valid svg content");
+            corrupt.close();
+
+            auto& provider = PieceImageProvider::instance();
+            provider.clearCache();
+            const QImage standardPawn = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("standard")).pixmap(90).toImage();
+            const QImage resolved = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage();
+            QCOMPARE(resolved, standardPawn);
+        }
+    }
+
+    void pathTraversalInResolvePieceFileIsRejected()
+    {
+        QCOMPARE(PieceStyleCatalog::resolvePieceFile(QStringLiteral("deep_ebony"),
+                                                     QStringLiteral("../wood_classic/Sente_fu45.svg")),
+                 QString());
+        QCOMPARE(PieceStyleCatalog::resolvePieceFile(QStringLiteral("deep_ebony"),
+                                                     QStringLiteral("sub/Sente_fu45.svg")),
+                 QString());
+        QCOMPARE(PieceStyleCatalog::resolvePieceFile(QStringLiteral("../deep_ebony"),
+                                                     QStringLiteral("Sente_fu45.svg")),
+                 QStringLiteral(":/pieces/Sente_fu45.svg"));
+    }
+
+    void customPackPngSimpleModeAutoRotatesGoteAndFallsBackGyoku()
+    {
+        QTemporaryDir customRoot;
+        QTemporaryDir sourceRoot;
+        QVERIFY(customRoot.isValid() && sourceRoot.isValid());
+        PieceStyleCatalog::setCustomPiecesDirectoryOverride(customRoot.path());
+        auto restore = qScopeGuard([]() {
+            BoardAppearance::instance().setPieceStyle(PieceStyleCatalog::standardId());
+            PieceStyleCatalog::clearCustomPiecesDirectoryOverride();
+        });
+
+        // 必須14種のみ（gyoku 省略・gote 省略）の上下非対称な PNG パックを作成
+        const QString packDir = QDir(sourceRoot.path()).filePath(QStringLiteral("My Asymmetric Pack"));
+        QVERIFY(QDir().mkpath(packDir));
+        const QStringList required14 = {
+            "fu", "kyou", "kei", "gin", "kin", "kaku", "hi", "ou",
+            "to", "narikyou", "narikei", "narigin", "uma", "ryuu",
+        };
+        for (int i = 0; i < required14.size(); ++i) {
+            QImage img(64, 64, QImage::Format_ARGB32);
+            img.fill(Qt::transparent);
+            QPainter p(&img);
+            // 上半分に赤（駒種ごとに色味を変える）、下半分に青を塗り、180° 回転を画素で判別可能にする
+            p.fillRect(10, 6, 44, 24, QColor(200, (i * 15) % 200, 30, 255));
+            p.fillRect(10, 34, 44, 24, QColor(20, 80, 220, 255));
+            p.end();
+            QVERIFY(img.save(QDir(packDir).filePath(required14.at(i) + QStringLiteral(".png")), "PNG"));
+        }
+
+        const auto validation = CustomPiecePack::validateDirectory(packDir, true);
+        QVERIFY2(validation.valid, qPrintable(validation.errors.isEmpty() ? QString() : validation.errors.first().message));
+        QVERIFY(validation.autoRotatedGote);
+        QVERIFY(validation.gyokuFallsBackToOu);
+
+        QStringList errors;
+        QString importedName;
+        const QString styleId = CustomPiecePack::importFromDirectory(packDir, &errors, &importedName);
+        QVERIFY2(!styleId.isEmpty(), qPrintable(errors.join('\n')));
+        QVERIFY(CustomPiecePack::isCustomStyleId(styleId));
+        QCOMPARE(importedName, QStringLiteral("My Asymmetric Pack"));
+        QVERIFY(PieceStyleCatalog::contains(styleId));
+        QCOMPARE(PieceStyleCatalog::family(styleId), PieceStyleCatalog::Family::Custom);
+
+        auto& provider = PieceImageProvider::instance();
+        const QImage sentePawn = provider.iconForStyle(Piece::BlackPawn, styleId).pixmap(QSize(64, 64), 2.0).toImage();
+        const QImage gotePawn = provider.iconForStyle(Piece::WhitePawn, styleId).pixmap(QSize(64, 64), 2.0).toImage();
+        QVERIFY(!sentePawn.isNull() && !gotePawn.isNull());
+        // 先手の上部は赤、後手（180°回転）の上部は青になっていることを確認
+        const QColor senteTop = sentePawn.pixelColor(sentePawn.width() / 2, sentePawn.height() / 4);
+        const QColor goteTop = gotePawn.pixelColor(gotePawn.width() / 2, gotePawn.height() / 4);
+        QVERIFY(senteTop.red() > 150 && senteTop.blue() < 80);
+        QVERIFY(goteTop.blue() > 150 && goteTop.red() < 80);
+
+        // gyoku 省略時は ou の画像が（向きに応じて）使われる
+        const QImage senteKing = provider.iconForStyle(Piece::BlackKing, styleId).pixmap(64, 64).toImage();
+        const QImage flippedWhiteKing = provider.iconForStyle(Piece::WhiteKing, styleId, true).pixmap(64, 64).toImage();
+        QCOMPARE(flippedWhiteKing, senteKing);
+    }
+
+    void customPackMetadataEditExportAndDelete()
+    {
+        QTemporaryDir customRoot;
+        QTemporaryDir templateDir;
+        QTemporaryDir exportDir;
+        QVERIFY(customRoot.isValid() && templateDir.isValid() && exportDir.isValid());
+        PieceStyleCatalog::setCustomPiecesDirectoryOverride(customRoot.path());
+        auto restore = qScopeGuard([]() {
+            BoardAppearance::instance().setPieceStyle(PieceStyleCatalog::standardId());
+            PieceStyleCatalog::clearCustomPiecesDirectoryOverride();
+        });
+
+        QString error;
+        QVERIFY2(CustomPiecePack::exportTemplate(templateDir.path(), CustomPiecePack::TemplateFormat::Svg, &error),
+                 qPrintable(error));
+        // generator レシピを含めた manifest.json を用意して取り込む
+        {
+            QFile mf(QDir(templateDir.path()).filePath(QStringLiteral("manifest.json")));
+            QVERIFY(mf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            mf.write(R"({"schemaVersion":1,"name":"Initial Pack","author":"Alice","license":"CC0-1.0","generator":{"version":1,"font":"Test"}})");
+            mf.close();
+        }
+        QStringList importErrors;
+        const QString styleId = CustomPiecePack::importFromDirectory(templateDir.path(), &importErrors);
+        QVERIFY2(!styleId.isEmpty(), qPrintable(importErrors.join('\n')));
+
+        auto entry = PieceStyleCatalog::findEntry(styleId);
+        QVERIFY(entry.has_value());
+        QVERIFY(entry->isCustom);
+        QVERIFY(entry->hasGeneratorRecipe);
+        QCOMPARE(entry->name, QStringLiteral("Initial Pack"));
+        QCOMPARE(entry->author, QStringLiteral("Alice"));
+        QCOMPARE(entry->license, QStringLiteral("CC0-1.0"));
+
+        // メタデータ更新後も既存の generator レシピが維持される
+        CustomPiecePack::Metadata updated;
+        updated.name = QStringLiteral("Renamed Pack");
+        updated.author = QStringLiteral("Bob");
+        updated.license = QStringLiteral("CC-BY-4.0");
+        updated.description = QStringLiteral("Updated description");
+        QVERIFY2(CustomPiecePack::updateMetadata(styleId, updated, &error), qPrintable(error));
+
+        entry = PieceStyleCatalog::findEntry(styleId);
+        QVERIFY(entry.has_value());
+        QCOMPARE(entry->name, QStringLiteral("Renamed Pack"));
+        QCOMPARE(entry->author, QStringLiteral("Bob"));
+        QCOMPARE(entry->license, QStringLiteral("CC-BY-4.0"));
+        QCOMPARE(entry->description, QStringLiteral("Updated description"));
+        QVERIFY(entry->hasGeneratorRecipe);
+
+        // 書き出し先が有効なカスタム駒パックとして再検証できる
+        QVERIFY2(CustomPiecePack::exportToDirectory(styleId, exportDir.path(), &error), qPrintable(error));
+        const auto exportedValidation = CustomPiecePack::validateDirectory(exportDir.path(), true);
+        QVERIFY(exportedValidation.valid);
+        QCOMPARE(exportedValidation.metadata.name, QStringLiteral("Renamed Pack"));
+
+        // 選択中のカスタム駒を削除すると標準の駒へ安全に切り替わる
+        BoardAppearance::instance().setPieceStyle(styleId);
+        QCOMPARE(BoardAppearance::instance().pieceStyle(), styleId);
+        QVERIFY2(CustomPiecePack::removePack(styleId, &error), qPrintable(error));
+        QVERIFY(!PieceStyleCatalog::contains(styleId));
+        QCOMPARE(BoardAppearance::instance().pieceStyle(), PieceStyleCatalog::standardId());
+    }
+
+    void customPackSecurityValidationRejectsInvalidPacks()
+    {
+        auto makeValidDir = [](QTemporaryDir& dir) {
+            QString err;
+            return dir.isValid() && CustomPiecePack::exportTemplate(dir.path(), CustomPiecePack::TemplateFormat::Png, &err);
+        };
+
+        // 1. 必須駒欠損
+        {
+            QTemporaryDir dir;
+            QVERIFY(makeValidDir(dir));
+            QVERIFY(QFile::remove(QDir(dir.path()).filePath(QStringLiteral("sente_fu.png"))));
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY(!res.valid);
+            QVERIFY(!res.errors.isEmpty());
+            QCOMPARE(res.errors.first().code, QStringLiteral("missing_piece"));
+            QCOMPARE(res.errors.first().piece, QStringLiteral("fu"));
+        }
+
+        // 2. 不正な schemaVersion の manifest.json
+        {
+            QTemporaryDir dir;
+            QVERIFY(makeValidDir(dir));
+            QFile mf(QDir(dir.path()).filePath(QStringLiteral("manifest.json")));
+            QVERIFY(mf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            mf.write(R"({"schemaVersion":2,"name":"Future"})");
+            mf.close();
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY(!res.valid);
+            QCOMPARE(res.errors.first().code, QStringLiteral("unsupported_schema"));
+        }
+
+        // 3. 2048px を超える巨大ラスター画像
+        {
+            QTemporaryDir dir;
+            QVERIFY(makeValidDir(dir));
+            QImage huge(2049, 64, QImage::Format_ARGB32);
+            huge.fill(QColor(10, 20, 30, 255));
+            QVERIFY(huge.save(QDir(dir.path()).filePath(QStringLiteral("sente_fu.png")), "PNG"));
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY(!res.valid);
+            QCOMPARE(res.errors.first().code, QStringLiteral("invalid_image"));
+        }
+
+        // 4. 拡張子偽装（PNG 拡張子に非画像テキスト）
+        {
+            QTemporaryDir dir;
+            QVERIFY(makeValidDir(dir));
+            QFile fake(QDir(dir.path()).filePath(QStringLiteral("sente_fu.png")));
+            QVERIFY(fake.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            fake.write("not a png");
+            fake.close();
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY(!res.valid);
+            QCOMPARE(res.errors.first().code, QStringLiteral("invalid_image"));
+        }
+
+#ifndef Q_OS_WIN
+        // 5. シンボリックリンク
+        {
+            QTemporaryDir dir;
+            QVERIFY(makeValidDir(dir));
+            const QString target = QDir(dir.path()).filePath(QStringLiteral("sente_fu.png"));
+            QVERIFY(QFile::remove(target));
+            QVERIFY(QFile::link(QDir(dir.path()).filePath(QStringLiteral("sente_ou.png")), target));
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY(!res.valid);
+            QCOMPARE(res.errors.first().code, QStringLiteral("symlink_rejected"));
+        }
+#endif
+    }
+
+    void templateExportSvgAndPngPassValidation()
+    {
+        for (const auto fmt : {CustomPiecePack::TemplateFormat::Svg, CustomPiecePack::TemplateFormat::Png}) {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            QString error;
+            QVERIFY2(CustomPiecePack::exportTemplate(dir.path(), fmt, &error), qPrintable(error));
+            QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("manifest.json"))));
+            QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("README.txt"))));
+            const auto res = CustomPiecePack::validateDirectory(dir.path(), true);
+            QVERIFY2(res.valid, qPrintable(res.errors.isEmpty() ? QString() : res.errors.first().message));
+            QVERIFY(res.autoRotatedGote);
+            QVERIFY(!res.gyokuFallsBackToOu);
+        }
+    }
+
+    void cliValidatePiecesCommand()
+    {
+        QTemporaryDir validDir;
+        QVERIFY(validDir.isValid());
+        QString err;
+        QVERIFY2(CustomPiecePack::exportTemplate(validDir.path(), CustomPiecePack::TemplateFormat::Svg, &err),
+                 qPrintable(err));
+
+        const auto runCli = [](const QString& targetDir) {
+            QProcess proc;
+            proc.start(QStringLiteral(SHOGIBOARDQ_CLI_PATH),
+                       {QStringLiteral("validate-pieces"), QStringLiteral("--directory"), targetDir});
+            proc.waitForFinished(15000);
+            return QPair<int, QByteArray>{proc.exitCode(), proc.readAllStandardOutput()};
+        };
+
+        const auto [okCode, okOut] = runCli(validDir.path());
+        QCOMPARE(okCode, 0);
+        const QJsonObject okJson = QJsonDocument::fromJson(okOut).object();
+        QCOMPARE(okJson.value(QStringLiteral("ok")).toBool(), true);
+        QCOMPARE(okJson.value(QStringLiteral("valid")).toBool(), true);
+        QVERIFY(okJson.value(QStringLiteral("errors")).toArray().isEmpty());
+
+        // 必須駒を 1 枚消すと exit=1, valid=false, errors に missing_piece が出る
+        QVERIFY(QFile::remove(QDir(validDir.path()).filePath(QStringLiteral("sente_fu.svg"))));
+        const auto [badCode, badOut] = runCli(validDir.path());
+        QCOMPARE(badCode, 1);
+        const QJsonObject badJson = QJsonDocument::fromJson(badOut).object();
+        QCOMPARE(badJson.value(QStringLiteral("ok")).toBool(), true);
+        QCOMPARE(badJson.value(QStringLiteral("valid")).toBool(), false);
+        QVERIFY(!badJson.value(QStringLiteral("errors")).toArray().isEmpty());
+    }
+
+    void pieceSetRecipePresetsAndJsonRoundtrip()
+    {
+        // 全 5 種の文字表記プリセットが 15 駒すべて非空で期待どおりの文字を持つ
+        for (int i = 0; i < static_cast<int>(PieceSetRecipe::LetteringPreset::Count); ++i) {
+            const auto preset = static_cast<PieceSetRecipe::LetteringPreset>(i);
+            const auto labels = PieceSetRecipe::letteringPresetLabels(preset);
+            QVERIFY(!PieceSetRecipe::letteringPresetName(preset).isEmpty());
+            for (const QString& label : labels) QVERIFY(!label.isEmpty());
+        }
+        const auto idxOf = [](const char* id) {
+            return static_cast<std::size_t>(PieceSetRecipe::indexOfPieceId(QString::fromLatin1(id)));
+        };
+        const auto twoChar = PieceSetRecipe::letteringPresetLabels(PieceSetRecipe::LetteringPreset::TwoCharShinjitai);
+        QCOMPARE(twoChar[idxOf("ou")], QStringLiteral("王将"));
+        QCOMPARE(twoChar[idxOf("fu")], QStringLiteral("歩兵"));
+        QCOMPARE(twoChar[idxOf("to")], QStringLiteral("と金"));
+        const auto kyujitai = PieceSetRecipe::letteringPresetLabels(PieceSetRecipe::LetteringPreset::TwoCharKyujitai);
+        QCOMPARE(kyujitai[idxOf("ou")], QStringLiteral("王將"));
+        QCOMPARE(kyujitai[idxOf("fu")], QStringLiteral("步兵"));
+
+        // 全 21 種の木肌プリセット（20 種木肌＋無地）が有効な色を持つ
+        const auto surfaces = PieceSetRecipe::surfacePresets();
+        QCOMPARE(surfaces.size(), 21);
+        for (const auto& sp : surfaces) {
+            QVERIFY(!sp.id.isEmpty());
+            QVERIFY(!sp.name.isEmpty());
+            QVERIFY(sp.surfaceTop.isValid() && sp.surfaceBottom.isValid());
+            QVERIFY(sp.edgeColor.isValid() && sp.inkColor.isValid() && sp.promotedColor.isValid());
+        }
+
+        // JSON シリアライズ・デシリアライズ往復一致
+        PieceSetRecipe orig = PieceSetRecipe::defaultRecipe();
+        orig.name = QStringLiteral("自作二字駒");
+        orig.author = QStringLiteral("テスト作者");
+        orig.license = QStringLiteral("CC-BY-4.0");
+        orig.description = QStringLiteral("往復テスト");
+        orig.fontWeight = 700;
+        orig.applyLetteringPreset(PieceSetRecipe::LetteringPreset::TwoCharShinjitai);
+        orig.applySurfacePreset(surfaces.at(1)); // 淡虎斑
+        orig.fontSizePercent = 112;
+        orig.aspectRatioPercent = 92;
+        orig.twoCharSpacingPercent = 8;
+        orig.verticalOffsetPercent = -4;
+        orig.edgeWidth = 0.75;
+        orig.promotedColor = QColor(QStringLiteral("#1a1a1a"));
+
+        const QJsonObject json = orig.toGeneratorJson();
+        QCOMPARE(json.value(QStringLiteral("version")).toInt(), PieceSetRecipe::kGeneratorVersion);
+        const auto restored = PieceSetRecipe::fromGeneratorJson(json, orig.toMetadata());
+        QVERIFY(restored.has_value());
+        QCOMPARE(restored->name, orig.name);
+        QCOMPARE(restored->author, orig.author);
+        QCOMPARE(restored->license, orig.license);
+        QCOMPARE(restored->description, orig.description);
+        QCOMPARE(restored->fontWeight, orig.fontWeight);
+        QCOMPARE(restored->labels, orig.labels);
+        QCOMPARE(restored->fontSizePercent, orig.fontSizePercent);
+        QCOMPARE(restored->aspectRatioPercent, orig.aspectRatioPercent);
+        QCOMPARE(restored->twoCharSpacingPercent, orig.twoCharSpacingPercent);
+        QCOMPARE(restored->verticalOffsetPercent, orig.verticalOffsetPercent);
+        QCOMPARE(restored->useGradient, orig.useGradient);
+        QCOMPARE(restored->surfaceTop, orig.surfaceTop);
+        QCOMPARE(restored->surfaceBottom, orig.surfaceBottom);
+        QCOMPARE(restored->edgeColor, orig.edgeColor);
+        QCOMPARE(restored->inkColor, orig.inkColor);
+        QCOMPARE(restored->promotedColor, orig.promotedColor);
+        QCOMPARE(restored->grainPattern, orig.grainPattern);
+        QCOMPARE(restored->grainColor, orig.grainColor);
+        QVERIFY(qAbs(restored->grainDensity - orig.grainDensity) < 0.0001);
+
+        // 未知バージョンは拒否
+        QJsonObject badJson = json;
+        badJson[QStringLiteral("version")] = 99;
+        QVERIFY(!PieceSetRecipe::fromGeneratorJson(badJson, orig.toMetadata()).has_value());
+    }
+
+    void pieceSetGeneratorEndToEndOneCharTwoCharAndOverwrite()
+    {
+        QTemporaryDir customRoot;
+        QVERIFY(customRoot.isValid());
+        const QString originalCustom = PieceStyleCatalog::customPiecesDirectory();
+        const QString originalStyle = BoardAppearance::instance().pieceStyle();
+        auto restore = qScopeGuard([&originalCustom, &originalStyle]() {
+            BoardAppearance::instance().setPieceStyle(originalStyle);
+            PieceStyleCatalog::setCustomPiecesDirectoryOverride(originalCustom);
+        });
+        PieceStyleCatalog::setCustomPiecesDirectoryOverride(customRoot.path());
+
+        // 1. 全 6 木目パターンと先後グラデーション方向統一（y1="0%" vs y1="100%"）の SVG 生成
+        PieceSetRecipe recipe = PieceSetRecipe::defaultRecipe();
+        recipe.name = QStringLiteral("Generated TwoChar");
+        recipe.author = QStringLiteral("UnitTest");
+        recipe.license = QStringLiteral("CC0-1.0");
+        recipe.applyLetteringPreset(PieceSetRecipe::LetteringPreset::TwoCharShinjitai);
+        recipe.promotedColor = QColor(QStringLiteral("#222222")); // 黒字成駒
+
+        const auto check = PieceSetGenerator::checkFontAndLabels(recipe);
+        QVERIFY2(check.canGenerate(), qPrintable(check.errorMessage));
+
+        for (int p = 0; p < static_cast<int>(PieceSetRecipe::GrainPattern::Count); ++p) {
+            recipe.grainPattern = static_cast<PieceSetRecipe::GrainPattern>(p);
+            recipe.grainDensity = (recipe.grainPattern == PieceSetRecipe::GrainPattern::None) ? 0.0 : 0.10;
+            QString err;
+            const QByteArray senteSvg = PieceSetGenerator::generateSvg(recipe, 0, false, &err);
+            const QByteArray goteSvg = PieceSetGenerator::generateSvg(recipe, 0, true, &err);
+            QVERIFY2(!senteSvg.isEmpty() && !goteSvg.isEmpty(), qPrintable(err));
+            QVERIFY(senteSvg.contains("y1=\"0%\" x2=\"0%\" y2=\"100%\""));
+            QVERIFY(goteSvg.contains("y1=\"100%\" x2=\"0%\" y2=\"0%\""));
+            QVERIFY(senteSvg.contains("fill-rule=\"nonzero\""));
+        }
+
+        // 2. ライブプレビューセット描画が全駒種で非空・先後別画像を生成すること
+        recipe.grainPattern = PieceSetRecipe::GrainPattern::Curl;
+        recipe.grainDensity = 0.09;
+        const auto preview = PieceSetGenerator::renderPreviewSet(recipe, 96);
+        QVERIFY(preview.valid);
+        const QImage senteKingImg = preview.iconFor(Piece::BlackKing, false).pixmap(96).toImage();
+        const QImage goteKingImg = preview.iconFor(Piece::WhiteKing, false).pixmap(96).toImage();
+        QVERIFY(!senteKingImg.isNull() && !goteKingImg.isNull());
+        QVERIFY(senteKingImg != goteKingImg);
+
+        // 3. パック保存 → 公開仕様検証合格 → カタログ登録 → PieceImageProvider 描画
+        QString saveErr;
+        const QString styleId = PieceSetGenerator::savePack(recipe, QString(), &saveErr);
+        QVERIFY2(!styleId.isEmpty(), qPrintable(saveErr));
+        QVERIFY(CustomPiecePack::isCustomStyleId(styleId));
+        QVERIFY(PieceStyleCatalog::contains(styleId));
+        const auto entry = PieceStyleCatalog::findEntry(styleId);
+        QVERIFY(entry.has_value());
+        QVERIFY(entry->isCustom);
+        QVERIFY(entry->hasGeneratorRecipe);
+        QCOMPARE(entry->name, QStringLiteral("Generated TwoChar"));
+        QCOMPARE(entry->author, QStringLiteral("UnitTest"));
+
+        const QString packDir = QDir(customRoot.path()).filePath(CustomPiecePack::extractPackId(styleId));
+        const auto validation = CustomPiecePack::validateDirectory(packDir, true);
+        QVERIFY2(validation.valid, qPrintable(validation.errors.isEmpty() ? QString() : validation.errors.first().message));
+        QVERIFY(!validation.autoRotatedGote);
+        QVERIFY(!validation.gyokuFallsBackToOu);
+        QVERIFY(validation.metadata.hasGeneratorRecipe);
+
+        auto& provider = PieceImageProvider::instance();
+        const QImage beforePawn = provider.iconForStyle(Piece::BlackPawn, styleId).pixmap(90).toImage();
+        QVERIFY(!beforePawn.isNull());
+        QVERIFY(beforePawn.pixelColor(45, 45).alpha() > 0);
+
+        // 4. レシピ復元 → 上書き再編集 → 同じ ID のまま更新され選択中通知も飛ぶ
+        BoardAppearance::instance().setPieceStyle(styleId);
+        QSignalSpy changedSpy(&BoardAppearance::instance(), &BoardAppearance::pieceStyleChanged);
+
+        QString loadErr;
+        auto loaded = PieceSetGenerator::loadRecipeFromPack(styleId, &loadErr);
+        QVERIFY2(loaded.has_value(), qPrintable(loadErr));
+        QCOMPARE(loaded->labels, recipe.labels);
+        QCOMPARE(loaded->grainPattern, PieceSetRecipe::GrainPattern::Curl);
+
+        loaded->name = QStringLiteral("Generated Ebony");
+        loaded->surfaceTop = QColor(QStringLiteral("#40352d"));
+        loaded->surfaceBottom = QColor(QStringLiteral("#201a16"));
+        loaded->inkColor = QColor(QStringLiteral("#f5e3ba"));
+        const QString updatedId = PieceSetGenerator::savePack(*loaded, styleId, &saveErr);
+        QCOMPARE(updatedId, styleId);
+        QCOMPARE(changedSpy.count(), 1);
+
+        const QImage afterPawn = provider.iconForStyle(Piece::BlackPawn, styleId).pixmap(90).toImage();
+        QVERIFY(afterPawn != beforePawn);
+        QCOMPARE(PieceStyleCatalog::displayName(styleId), QStringLiteral("Generated Ebony"));
+    }
+
+    void pieceSetGeneratorValidationAndExternalFontSecurity()
+    {
+        QTemporaryDir customRoot;
+        QTemporaryDir tempFonts;
+        QVERIFY(customRoot.isValid() && tempFonts.isValid());
+        const QString originalCustom = PieceStyleCatalog::customPiecesDirectory();
+        auto restore = qScopeGuard([&originalCustom]() {
+            PieceStyleCatalog::setCustomPiecesDirectoryOverride(originalCustom);
+        });
+        PieceStyleCatalog::setCustomPiecesDirectoryOverride(customRoot.path());
+
+        // 1. 未収録グリフ（私用領域文字）の検出と保存拒否
+        PieceSetRecipe missingGlyph = PieceSetRecipe::defaultRecipe();
+        missingGlyph.name = QStringLiteral("MissingGlyph");
+        missingGlyph.labels[0] = QString(QChar(0xE001));
+        const auto checkMissing = PieceSetGenerator::checkFontAndLabels(missingGlyph);
+        QVERIFY(checkMissing.fontValid);
+        QVERIFY(!checkMissing.missingGlyphs.isEmpty());
+        QCOMPARE(checkMissing.missingGlyphs.first().pieceId, QStringLiteral("fu"));
+        QString err;
+        QVERIFY(PieceSetGenerator::savePack(missingGlyph, QString(), &err).isEmpty());
+        QVERIFY(!err.isEmpty());
+
+        // 2. 空文字ラベルの検出と保存拒否
+        PieceSetRecipe emptyLabel = PieceSetRecipe::defaultRecipe();
+        emptyLabel.name = QStringLiteral("EmptyLabel");
+        emptyLabel.labels[0] = QStringLiteral("   ");
+        const auto checkEmpty = PieceSetGenerator::checkFontAndLabels(emptyLabel);
+        QVERIFY(!checkEmpty.canGenerate());
+        QVERIFY(!checkEmpty.emptyLabelPieces.isEmpty());
+        QVERIFY(PieceSetGenerator::savePack(emptyLabel, QString(), &err).isEmpty());
+
+        // 3. 外部フォントの拡張子・破損・シンボリックリンク拒否
+        PieceSetRecipe badExt = PieceSetRecipe::defaultRecipe();
+        badExt.name = QStringLiteral("BadExt");
+        badExt.useFontFile = true;
+        badExt.fontFilePath = QDir(tempFonts.path()).filePath(QStringLiteral("notfont.txt"));
+        {
+            QFile f(badExt.fontFilePath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("hello");
+        }
+        QVERIFY(!PieceSetGenerator::checkFontAndLabels(badExt).fontValid);
+
+        PieceSetRecipe corruptFont = badExt;
+        corruptFont.fontFilePath = QDir(tempFonts.path()).filePath(QStringLiteral("corrupt.ttf"));
+        {
+            QFile f(corruptFont.fontFilePath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("not a real ttf file");
+        }
+        QVERIFY(!PieceSetGenerator::checkFontAndLabels(corruptFont).fontValid);
+
+#ifndef Q_OS_WIN
+        // 実システムフォントが 1 つ見つかれば直接読み込み成功とシンボリックリンク拒否も検証
+        QString realFontPath;
+        QDirIterator it(QStringLiteral("/usr/share/fonts"),
+                        {QStringLiteral("*.ttf"), QStringLiteral("*.otf")},
+                        QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString candidate = it.next();
+            const QFileInfo fi(candidate);
+            if (!fi.isSymLink() && fi.size() > 0 && fi.size() < PieceSetGenerator::kMaxFontFileBytes) {
+                realFontPath = candidate;
+                break;
+            }
+        }
+        if (!realFontPath.isEmpty()) {
+            PieceSetRecipe fileFont = PieceSetRecipe::defaultRecipe();
+            fileFont.useFontFile = true;
+            fileFont.fontFilePath = realFontPath;
+            const auto realRes = PieceSetGenerator::checkFontAndLabels(fileFont);
+            QVERIFY2(realRes.fontValid, qPrintable(realRes.errorMessage));
+
+            const QString symlinkPath = QDir(tempFonts.path()).filePath(QStringLiteral("link.ttf"));
+            QVERIFY(QFile::link(realFontPath, symlinkPath));
+            fileFont.fontFilePath = symlinkPath;
+            QVERIFY(!PieceSetGenerator::checkFontAndLabels(fileFont).fontValid);
+        }
+#endif
     }
 };
 

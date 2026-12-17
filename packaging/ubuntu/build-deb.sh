@@ -16,6 +16,7 @@
 #                                  使うため、ここにまとめる
 #   /usr/bin/ShogiBoardQ           本体へのリンク（shogiboardq-cli も同じ）
 #   /usr/lib/shogiboardq/Shidare/  通常対局用の USI エンジン Shidare と定跡（book/）
+#   /usr/share/shogiboardq/pieces/      同梱の追加駒画像（標準の駒は実行ファイルに内蔵）
 #   /usr/share/shogiboardq/tsumeshogi/  詰将棋問題集（3〜69手詰、各1,000題）
 #   /usr/share/licenses/shogiboardq/    「バージョン情報」で表示するライセンス文書
 set -euo pipefail
@@ -98,8 +99,9 @@ cmake -B "$builddir" -S "$srcdir" -G Ninja \
 cmake --build "$builddir"
 
 DESTDIR="$pkgdir" cmake --install "$builddir"
-# P2P対局の通信プロセスが入っていないパッケージを作らない
+# P2P対局の通信プロセスと同梱の追加駒が入っていないパッケージを作らない
 test -x "$pkgdir/usr/lib/$pkgname/shogiboardq-peer"
+test -f "$pkgdir/usr/share/$pkgname/pieces/deep_ebony/Sente_fu45.svg"
 
 libdir="$pkgdir/usr/lib/$pkgname"
 install -d "$pkgdir/usr/bin"

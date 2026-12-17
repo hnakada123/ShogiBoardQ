@@ -39,6 +39,10 @@ void setBoardVisuals(const BoardVisuals& visuals);
 inline constexpr SettingKey<int> boardColorsDialogFontSize{"DialogAppearance/boardColors/fontSize", 0};
 /// 色の選択ダイアログの文字の大きさ（0 は元の大きさ）
 inline constexpr SettingKey<int> colorPickerDialogFontSize{"DialogAppearance/colorPicker/fontSize", 0};
+/// カスタム駒情報編集ダイアログの文字の大きさ（0 は元の大きさ）
+inline constexpr SettingKey<int> customPieceMetadataDialogFontSize{"DialogAppearance/customPieceMetadata/fontSize", 0};
+/// 駒制作ダイアログの文字の大きさ（0 は元の大きさ）
+inline constexpr SettingKey<int> pieceCreatorDialogFontSize{"DialogAppearance/pieceCreator/fontSize", 0};
 /// 「詳細」の中で開いていたタブの番号
 inline constexpr SettingKey<int> boardColorDialogTab{"UI/boardColorDialogTab", 5};
 /// 外観ダイアログで開いていたタブの id（外観ダイアログが決める。旧版のタブの番号は id に読み替える）
@@ -49,6 +53,8 @@ inline constexpr BoundedSettingKey<int> appearancePieceFilter{
     "UI/appearancePieceFilter", 0, 0, static_cast<int>(PieceStyleCatalog::Family::Count) - 1};
 inline constexpr SettingKey<QSize> boardColorDialogSize{"SizeRelated/boardColorDialogSize", QSize(1180, 800)};
 inline constexpr SettingKey<QSize> boardColorPickerSize{"SizeRelated/boardColorPickerSize", QSize()};
+inline constexpr SettingKey<QSize> customPieceMetadataDialogSize{"SizeRelated/customPieceMetadataDialogSize", QSize()};
+inline constexpr SettingKey<QSize> pieceCreatorDialogSize{"SizeRelated/pieceCreatorDialogSize", QSize(1120, 760)};
 
 } // namespace AppearanceSettings
 

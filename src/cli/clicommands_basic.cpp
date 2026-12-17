@@ -13,6 +13,7 @@
 #include "clicommandspecs.h"
 #include "boardimagerenderer.h"
 #include "clioutput.h"
+#include "custompiecepack.h"
 #include "enginecatalog.h"
 #include "handicaps.h"
 #include "kifuconversionservice.h"
@@ -108,6 +109,14 @@ int CliCommands::validateSfen(const QJsonObject& params)
     obj[QStringLiteral("ok")] = true;
     CliOutput::printJson(obj);
     return 0;
+}
+
+int CliCommands::validatePieces(const QJsonObject& params)
+{
+    const QString directory = params.value(QStringLiteral("directory")).toString();
+    const CustomPiecePack::ValidationResult result = CustomPiecePack::validateDirectory(directory, true);
+    CliOutput::printJson(CustomPiecePack::validationToJson(result));
+    return result.valid ? 0 : 1;
 }
 
 int CliCommands::convertKifu(const QJsonObject& params)

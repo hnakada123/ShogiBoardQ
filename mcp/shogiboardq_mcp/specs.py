@@ -23,7 +23,7 @@ from typing import Any, Iterable
 SPECS_PATH = Path(__file__).with_name("specs.json")
 
 # CLI-only developer/verification commands not exposed as MCP tools (kept out of specs.json).
-EXCLUDED_COMMANDS: frozenset[str] = frozenset({"grow-tsume", "splice-tsume", "verify-match"})
+EXCLUDED_COMMANDS: frozenset[str] = frozenset({"grow-tsume", "splice-tsume", "validate-pieces", "verify-match"})
 
 
 @lru_cache(maxsize=1)

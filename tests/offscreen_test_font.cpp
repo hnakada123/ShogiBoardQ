@@ -8,14 +8,18 @@
 #include <QCoreApplication>
 
 #include "applicationfonts.h"
+#include "piecestylecatalog.h"
 
 namespace {
 
-void useOffscreenSystemFont()
+void initializeTestEnvironment()
 {
     ApplicationFonts::useOffscreenSystemFont();
+#ifdef SHOGIBOARDQ_TEST_PIECES_DIR
+    PieceStyleCatalog::setBundledPiecesDirectoryOverride(QStringLiteral(SHOGIBOARDQ_TEST_PIECES_DIR));
+#endif
 }
 
 } // namespace
 
-Q_COREAPP_STARTUP_FUNCTION(useOffscreenSystemFont)
+Q_COREAPP_STARTUP_FUNCTION(initializeTestEnvironment)

@@ -8,6 +8,7 @@
 #include <QIcon>
 #include <QObject>
 #include <QString>
+#include <QtGlobal>
 
 #include "shogitypes.h"
 
@@ -26,9 +27,12 @@ public:
     QIcon icon(Piece piece, bool flipped = false) const;
     /// 駒のセット style の駒の画像（flipped なら先後を入れ替えた向き）
     QIcon iconForStyle(Piece piece, const QString& style, bool flipped = false) const;
+    /// 読み込み済みのアイコンキャッシュを破棄する
+    void clearCache();
 
 private:
     PieceImageProvider() = default;
+    mutable quint64 m_catalogGeneration = 0;
     mutable QHash<QString, QIcon> m_icons;
 };
 

@@ -794,11 +794,20 @@ set(SRC_STYLE
     src/style/boardcolors.h
     src/style/boardvisuals.h
     src/style/branchtreeitemroles.h
+    src/style/custompiecepack.cpp
+    src/style/custompiecepack.h
+    src/style/custompiecetemplate.cpp
     src/style/imagefilewriter.cpp
     src/style/imagefilewriter.h
     src/style/movefont.h
+    src/style/piecegraingenerator.cpp
+    src/style/piecegraingenerator.h
     src/style/pieceimageprovider.cpp
     src/style/pieceimageprovider.h
+    src/style/piecesetgenerator.cpp
+    src/style/piecesetgenerator.h
+    src/style/piecesetrecipe.cpp
+    src/style/piecesetrecipe.h
     src/style/piecestylecatalog.cpp
     src/style/piecestylecatalog.h
     src/style/plaintooltip.cpp
@@ -1093,10 +1102,14 @@ set(SRC_DIALOGS
     src/dialogs/settings/boardappearancesamples.h
     src/dialogs/settings/byoyomisoundsettingsdialog.cpp
     src/dialogs/settings/byoyomisoundsettingsdialog.h
+    src/dialogs/settings/custompiecemetadatadialog.cpp
+    src/dialogs/settings/custompiecemetadatadialog.h
     src/dialogs/settings/evaluationchartsettingsdialog.cpp
     src/dialogs/settings/evaluationchartsettingsdialog.h
     src/dialogs/settings/fontsettingsdialog.cpp
     src/dialogs/settings/fontsettingsdialog.h
+    src/dialogs/settings/piececreatordialog.cpp
+    src/dialogs/settings/piececreatordialog.h
     src/dialogs/settings/piecesoundsettingsdialog.cpp
     src/dialogs/settings/piecesoundsettingsdialog.h
     src/dialogs/tsume/tsumecollectiondialog.cpp
@@ -1886,6 +1899,38 @@ if(TARGET shidare_eval)
     add_dependencies(shogiboardq-cli shidare_eval)
 endif()
 
+# ==== 同梱の追加駒セット（外部 pieces/ フォルダへ配置。標準の駒のみ shogiboardq.qrc に内蔵） ====
+add_custom_target(bundled_pieces ALL
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces
+        -DDEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/pieces
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_pieces.cmake
+    COMMENT "Syncing bundled external piece sets"
+    VERBATIM
+)
+add_dependencies(ShogiBoardQ bundled_pieces)
+add_dependencies(shogiboardq-cli bundled_pieces)
+if(APPLE)
+    # macOS .app バンドルでは Contents/MacOS/ に非コードのサブディレクトリを置くと codesign が失敗するため、
+    # Contents/Resources/pieces に配置する
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces
+            -DDEST_DIR=$<TARGET_FILE_DIR:ShogiBoardQ>/../Resources/pieces
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_pieces.cmake
+        VERBATIM
+    )
+elseif(CMAKE_CONFIGURATION_TYPES)
+    # Visual Studio 等のマルチ構成ビルドでは実行ファイルの出力フォルダの隣にも配置する
+    add_custom_command(TARGET ShogiBoardQ POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces
+            -DDEST_DIR=$<TARGET_FILE_DIR:ShogiBoardQ>/pieces
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/copy_bundled_pieces.cmake
+        VERBATIM
+    )
+endif()
+
 # ==== P2P対局の通信プロセス（Rust。ENABLE_P2P_PLAY のときだけ） ====
 # Cargo.lock で版を固定した依存だけを使い（--locked）、実行ファイルはアプリと同じフォルダに置く（実装仕様 10.4節）。
 if(ENABLE_P2P_PLAY)
@@ -2053,6 +2098,21 @@ install(FILES resources/icons/linux/shogiboardq.png
 install(FILES ${QM_FILES}
     DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# 同梱の追加駒セット（macOS ではバンドルの Contents/Resources/pieces へ POST_BUILD で同梱済み）
+if(WIN32)
+    install(DIRECTORY resources/images/pieces/
+        DESTINATION ${CMAKE_INSTALL_BINDIR}/pieces
+        FILES_MATCHING PATTERN "*.svg"
+        PATTERN "wood_straight" EXCLUDE
+    )
+elseif(NOT APPLE)
+    install(DIRECTORY resources/images/pieces/
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/pieces
+        FILES_MATCHING PATTERN "*.svg"
+        PATTERN "wood_straight" EXCLUDE
+    )
+endif()
 
 # ==== Finalize ====
 qt_finalize_executable(ShogiBoardQ)

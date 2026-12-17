@@ -129,11 +129,12 @@ python3 scripts/generate_alphabet_pieces.py --output /tmp/shogiboardq-alphabet-p
 
 ## 今後のバリエーション追加
 
-標準セットを基に別フォルダへSVGを生成し、`shogiboardq.qrc` に登録します。
-`AppSettings::availablePieceStyles()` と外観カタログ、
-`BoardColorPresets` の表示名・配色に新しい種類を追加してください。
-`PieceImageProvider` が選択の保存と全盤面への反映を担います。
-標準セットのリソース名は `:/pieces/`、追加セットは `:/pieces/<種類>/` です。
+標準セット（`wood_straight/`）のみ `shogiboardq.qrc` に `:/pieces/` として内蔵し、
+追加のバリエーションはビルド時に外部の `pieces/<種類>/` フォルダへ配置して読み込みます
+（設計仕様: `docs/dev/custom-pieces-spec.md`）。
+新しい種類を足すときは、`resources/images/pieces/<種類>/` に SVG を配置し、
+`PieceStyleCatalog` と `BoardAppearanceCatalog` に追加してください。
+`PieceImageProvider` が選択の保存・読み込み・欠損時の標準駒フォールバックを担います。
 
 ## 木目セットの再生成
 

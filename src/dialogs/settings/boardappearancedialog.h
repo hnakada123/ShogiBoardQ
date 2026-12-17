@@ -13,6 +13,7 @@
 #include <QStringList>
 #include <array>
 
+class QAction;
 class QColorDialog;
 class QPushButton;
 class QComboBox;
@@ -25,6 +26,7 @@ class QListWidget;
 class QHBoxLayout;
 class QVBoxLayout;
 class BoardAppearancePreview;
+namespace BoardAppearanceSamples { class LazySampleDelegate; }
 
 /**
  * @brief 駒・盤・背景・駒台・対局者情報の見本と詳細設定を一つのウィンドウで選択する
@@ -58,6 +60,17 @@ private slots:
     void refreshCatalogIcons();
     void applyCombination(int index);
     void restoreOpeningAppearance();
+    void createCustomPiece();
+    void editCustomPieceRecipe();
+    void duplicateCustomPieceRecipe();
+    void importCustomPiece();
+    void editCustomPieceMetadata();
+    void exportCustomPiece();
+    void deleteCustomPiece();
+    void openCustomPiecesFolder();
+    void reloadPieceStyles();
+    void exportSvgTemplate();
+    void exportPngTemplate();
 
 private:
     struct ColorField {
@@ -80,6 +93,15 @@ private:
     QComboBox* m_pieceFilter = nullptr;
     QComboBox* m_combinations = nullptr;
     QListWidget* m_pieceList = nullptr;
+    BoardAppearanceSamples::LazySampleDelegate* m_pieceSampleDelegate = nullptr;
+    QPushButton* m_createPieceButton = nullptr;
+    QPushButton* m_importPieceButton = nullptr;
+    QPushButton* m_managePieceButton = nullptr;
+    QAction* m_editPieceRecipeAction = nullptr;
+    QAction* m_duplicatePieceRecipeAction = nullptr;
+    QAction* m_editCustomPieceAction = nullptr;
+    QAction* m_exportCustomPieceAction = nullptr;
+    QAction* m_deleteCustomPieceAction = nullptr;
     /// 部品の見本の一覧（BoardAppearanceCatalog::Component の順）
     std::array<QListWidget*, BoardAppearanceCatalog::kComponentCount> m_componentLists{};
     QStringList m_sectionIds;  ///< 外観のタブの id（タブの並び。開いていたタブの保存に使う）
@@ -95,6 +117,9 @@ private:
     void addSection(const QString& id, QWidget* page, const QString& title);
     void addColorField(QFormLayout* form, const BoardColors::Field& field);
     void syncPresetSelection();
+    void rebuildPieceGallery();
+    void updateCustomPieceActions();
+    void exportTemplateWithFormat(bool pngFormat);
 };
 
 #endif // BOARDAPPEARANCEDIALOG_H

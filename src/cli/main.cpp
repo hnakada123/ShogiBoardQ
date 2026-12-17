@@ -49,6 +49,7 @@ const Command kCommands[] = {
     {"environment", &CliCommands::environment, Output::Json},
     {"list-engines", &CliCommands::listEngines, Output::Json},
     {"validate-sfen", &CliCommands::validateSfen, Output::Json},
+    {"validate-pieces", &CliCommands::validatePieces, Output::Json},
     {"convert-kifu", &CliCommands::convertKifu, Output::Json},
     {"render-board", &CliCommands::renderBoard, Output::Json},
     {"analyze", &CliCommands::analyze, Output::Events},
@@ -91,9 +92,11 @@ int CliCommands::run(const QStringList& arguments)
 
 int main(int argc, char* argv[])
 {
-    // 盤面画像（render-board）だけが QWidget::grab のため QApplication と offscreen 書体を使う。
+    // 盤面画像（render-board）と駒検証（validate-pieces）は QApplication と offscreen 描画を使う。
     // それ以外の純 CLI コマンドは QCoreApplication のみで起動する
-    const bool needsGui = (argc >= 2 && std::strcmp(argv[1], "render-board") == 0);
+    const bool needsGui = (argc >= 2
+                           && (std::strcmp(argv[1], "render-board") == 0
+                               || std::strcmp(argv[1], "validate-pieces") == 0));
     std::unique_ptr<QCoreApplication> app;
     if (needsGui) {
         // 画面が無い環境でも盤面描画（QWidget::grab）ができるように offscreen を既定にする

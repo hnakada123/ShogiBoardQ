@@ -351,6 +351,9 @@ const QList<OperationSpec>& CliCommandSpecs::all()
          QStringLiteral("Verify a ShogiBoardQ match evidence file (.sbqmatch) offline: signatures, legality, clock "
                         "arithmetic and whether the result is mutually signed or determined by the record"),
          {path(QStringLiteral("input_path"), QStringLiteral("Evidence file (absolute path).")).require()}, {}, {}},
+        {QStringLiteral("validate-pieces"),
+         QStringLiteral("Validate a custom piece pack directory against ShogiBoardQ piece pack specification (v1)"),
+         {path(QStringLiteral("directory"), QStringLiteral("Custom piece pack directory path.")).require()}, {}, {}},
     };
     return table;
 }

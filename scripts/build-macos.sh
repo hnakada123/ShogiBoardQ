@@ -474,6 +474,8 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 [[ -f "$APP_BUNDLE/Contents/PlugIns/sqldrivers/libqsqlite.dylib" ]] || die "SQLite ドライバーが配布物にありません。"
 [[ -f "$APP_BUNDLE/Contents/PlugIns/tls/libqsecuretransportbackend.dylib" ]] \
     || die "TLS プラグイン（SecureTransport バックエンド）が配布物にありません。"
+[[ -f "$APP_BUNDLE/Contents/Resources/pieces/deep_ebony/Sente_fu45.svg" ]] \
+    || die "同梱の駒画像がバンドルにありません。"
 if [[ "$OPT_SKIP_QT_LICENSES" = true ]]; then
     # Contents/MacOS/ に非コードのサブディレクトリがあると codesign が失敗するため、
     # 簡易文書を Contents/Resources/licenses へ移す。

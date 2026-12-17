@@ -14,6 +14,7 @@
 #include "shogitypes.h"
 
 #include <QFont>
+#include <QIcon>
 #include <QImage>
 #include <QList>
 #include <QPoint>
@@ -22,6 +23,7 @@
 #include <QSize>
 #include <QString>
 
+#include <functional>
 #include <optional>
 
 class QPainter;
@@ -69,6 +71,7 @@ struct BoardRenderState {
     QFont baseFont;                         ///< 座標・カード描画の基準書体
     bool compactStand = false;              ///< 詰将棋一覧プレビュー向けの 1 列駒台描画
     QString emptyStandText;                 ///< compactStand 時に持駒 0 枚で表示する文言
+    std::function<QIcon(Piece, bool)> pieceIconProvider; ///< 未設定時は PieceImageProvider::instance() を使用
 };
 
 /**

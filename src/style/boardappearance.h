@@ -36,6 +36,8 @@ public:
     AppearanceState state() const;
     /// 外観をまとめて変える（変わったものだけが変更を知らせる）
     void apply(const AppearanceState& state);
+    /// 選択中カスタム駒の画像内容が上書き更新・再読み込みされたことを通知する
+    void notifyPieceStyleReloaded();
 
 signals:
     void pieceStyleChanged();

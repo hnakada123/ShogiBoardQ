@@ -80,9 +80,14 @@ void drawPieceBoxBackground(QPainter& painter, const BoardRenderState& state, co
     painter.restore();
 }
 
+QIcon resolvePieceIcon(const BoardRenderState& state, Piece piece, bool flipped)
+{
+    if (state.pieceIconProvider) return state.pieceIconProvider(piece, flipped);
+    return PieceImageProvider::instance().icon(piece, flipped);
+}
+
 void drawBoardPieces(QPainter& painter, const BoardRenderState& state, const QRegion& dirty)
 {
-    auto& provider = PieceImageProvider::instance();
     const bool flipped = state.geometry.flipped();
     const int ranks = state.geometry.ranks();
     const int files = state.geometry.files();
@@ -96,7 +101,7 @@ void drawBoardPieces(QPainter& painter, const BoardRenderState& state, const QRe
             if (state.drag && state.drag->from == BoardLocation::board(c, r)) continue;
             const Piece pieceValue = state.position.pieceAt(c, r);
             if (pieceValue == Piece::None) continue;
-            const QIcon icon = provider.icon(pieceValue, flipped);
+            const QIcon icon = resolvePieceIcon(state, pieceValue, flipped);
             if (!icon.isNull()) PiecePainter::draw(painter, icon, cell, state.visuals);
         }
     }
@@ -104,7 +109,6 @@ void drawBoardPieces(QPainter& painter, const BoardRenderState& state, const QRe
 
 void drawCompactStands(QPainter& painter, const BoardRenderState& state)
 {
-    auto& provider = PieceImageProvider::instance();
     const bool flipped = state.geometry.flipped();
     const QSize field = state.geometry.fieldSize();
     painter.save();
@@ -121,7 +125,7 @@ void drawCompactStands(QPainter& painter, const BoardRenderState& state)
             if (count <= 0) continue;
             const QRect line(stand.left(), stand.top() + row * field.height(), stand.width(), field.height());
             const QRect pieceRect(line.left(), line.top(), field.width(), field.height());
-            PiecePainter::draw(painter, provider.icon(piece, flipped),
+            PiecePainter::draw(painter, resolvePieceIcon(state, piece, flipped),
                                pieceRect.adjusted(1, 1, -1, -1), state.visuals);
             painter.drawText(line.adjusted(field.width(), 0, -1, 0), Qt::AlignCenter, QString::number(count));
             ++row;
@@ -140,7 +144,6 @@ void drawStandPieces(QPainter& painter, const BoardRenderState& state, const QRe
         drawCompactStands(painter, state);
         return;
     }
-    auto& provider = PieceImageProvider::instance();
     const bool flipped = state.geometry.flipped();
     for (const Turn side : {Turn::Black, Turn::White}) {
         for (const Piece pieceKey : BoardGeometry::standPieces(side)) {
@@ -150,7 +153,7 @@ void drawStandPieces(QPainter& painter, const BoardRenderState& state, const QRe
             if (state.drag && state.drag->from.isStand() && state.drag->from.piece == pieceKey && count > 0) {
                 --count;
             }
-            PiecePainter::drawStack(painter, provider.icon(pieceKey, flipped), count, cell.width(),
+            PiecePainter::drawStack(painter, resolvePieceIcon(state, pieceKey, flipped), count, cell.width(),
                                     state.geometry.standPieceArea(cell), state.visuals, state.colors);
         }
     }
@@ -159,7 +162,6 @@ void drawStandPieces(QPainter& painter, const BoardRenderState& state, const QRe
 void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const QRect& box, const QRegion& dirty)
 {
     if (box.isEmpty()) return;
-    auto& provider = PieceImageProvider::instance();
     const bool flipped = state.geometry.flipped();
     const auto counts = state.position.pieceBox();
     for (int rank = 1; rank <= 8; ++rank) {
@@ -168,7 +170,7 @@ void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const 
         if (state.drag && state.drag->from == BoardLocation::pieceBox(boxPiece) && count > 0) --count;
         if (count <= 0) continue;
         const Piece displayPiece = state.pieceBoxSide == Turn::Black ? boxPiece : toWhite(boxPiece);
-        const QIcon icon = provider.icon(displayPiece, flipped);
+        const QIcon icon = resolvePieceIcon(state, displayPiece, flipped);
         const QRect cell = BoardGeometry::pieceBoxCell(box, rank);
         if (cell.isEmpty() || !intersectsDirty(dirty, cell)) continue;
 
@@ -437,7 +439,7 @@ void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirt
     drawPlayerCards(painter, state, areaSize);
 
     if (state.drag && state.drag->piece != Piece::None) {
-        const QIcon icon = PieceImageProvider::instance().icon(state.drag->piece, state.geometry.flipped());
+        const QIcon icon = resolvePieceIcon(state, state.drag->piece, state.geometry.flipped());
         if (!icon.isNull()) {
             PiecePainter::draw(painter, icon, draggingCellRect(*state.drag, state.geometry.fieldSize()), state.visuals);
         }

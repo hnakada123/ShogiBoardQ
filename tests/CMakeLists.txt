@@ -49,13 +49,17 @@ endif()
 function(add_shogi_test NAME)
     add_executable(${NAME} ${ARGN} ${CMAKE_CURRENT_SOURCE_DIR}/offscreen_test_font.cpp)
     target_include_directories(${NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_compile_definitions(${NAME} PRIVATE SHOGIBOARDQ_TESTING=1)
+    target_compile_definitions(${NAME} PRIVATE
+        SHOGIBOARDQ_TESTING=1
+        SHOGIBOARDQ_TEST_PIECES_DIR="${CMAKE_BINARY_DIR}/pieces"
+    )
     target_link_libraries(${NAME} PRIVATE Qt6::Test sbq_style)
+    add_dependencies(${NAME} bundled_pieces)
     set_target_properties(${NAME} PROPERTIES AUTOMOC ON)
     add_test(NAME ${NAME} COMMAND ${NAME})
     # ヘッドレスCI環境でもWidgetsテストを実行できるようにする
     set_tests_properties(${NAME} PROPERTIES
-        ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME}"
+        ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};SHOGIBOARDQ_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/data/${NAME}"
     )
 endfunction()
 
@@ -392,6 +396,8 @@ add_shogi_test(tst_dock_layout tst_dock_layout.cpp)
 target_link_libraries(tst_dock_layout PRIVATE sbq_gui)
 
 add_shogi_test(tst_piece_images tst_piece_images.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+target_compile_definitions(tst_piece_images PRIVATE SHOGIBOARDQ_CLI_PATH="$<TARGET_FILE:shogiboardq-cli>")
+add_dependencies(tst_piece_images shogiboardq-cli)
 
 add_shogi_test(tst_menu_window tst_menu_window.cpp)
 target_link_libraries(tst_menu_window PRIVATE sbq_widgets)

@@ -2,6 +2,7 @@
 /// @brief 対局画面の外観と外観ダイアログの設定の永続化実装
 
 #include "appearancesettings.h"
+#include "custompiecepack.h"
 #include "settingscommon.h"
 
 #include <QSettings>
@@ -44,8 +45,9 @@ void migrateLegacy()
     QSettings& s = SettingsCommon::openSettings();
     if (s.contains(kPieceStyle)) {
         const QString style = s.value(kPieceStyle).toString();
-        if (!PieceStyleCatalog::contains(style)) {
+        if (!PieceStyleCatalog::contains(style) && !CustomPiecePack::isCustomStyleId(style)) {
             // 糸柾（wood_straight）と廃止済みの旧セットは、糸柾を採用した標準セットへ移行する。
+            // custom: プレフィックス付きのユーザー自作駒は一時欠損時も設定を上書きしない。
             s.setValue(kPieceStyle, PieceStyleCatalog::standardId());
         }
     }

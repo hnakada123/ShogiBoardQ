@@ -60,3 +60,8 @@ void BoardAppearance::apply(const AppearanceState& state)
     setColors(state.colors);
     setVisuals(state.visuals);
 }
+
+void BoardAppearance::notifyPieceStyleReloaded()
+{
+    emit pieceStyleChanged();
+}

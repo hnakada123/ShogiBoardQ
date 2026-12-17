@@ -466,6 +466,11 @@ if [[ -f "$SHIDARE_EVAL" ]]; then
     cp "$SHIDARE_EVAL" "${APPDIR}/usr/bin/Shidare/eval/"
 fi
 
+# 同梱の追加駒セット（アプリが ../share/shogiboardq/pieces/ から読み込む）
+[[ -d "${BUILD_DIR}/pieces" ]] || die "同梱の駒画像フォルダが見つかりません: ${BUILD_DIR}/pieces"
+mkdir -p "${APPDIR}/usr/share/shogiboardq"
+cp -R "${BUILD_DIR}/pieces" "${APPDIR}/usr/share/shogiboardq/pieces"
+
 # Step 8d: システムの strip で AppDir 内のバイナリをストリップ
 info "AppDir 内のバイナリをストリップ中..."
 find "$APPDIR" -type f \( -name '*.so*' -o -executable \) -print0 | \
@@ -518,6 +523,8 @@ compgen -G "${APPDIR}/usr/lib/libsodium.so*" >/dev/null || die "libsodium が配
 [[ -x "${APPDIR}/usr/bin/Shidare/shidare" ]] || die "内蔵 Shidare が配布物にありません。"
 "${APPDIR}/usr/bin/Shidare/shidare" --version >/dev/null || die "配布物の内蔵 Shidare を起動できません。"
 [[ -f "${APPDIR}/usr/bin/Shidare/book/shidare_book.db" ]] || die "内蔵 Shidare の定跡が配布物にありません。"
+[[ -f "${APPDIR}/usr/share/shogiboardq/pieces/deep_ebony/Sente_fu45.svg" ]] \
+    || die "同梱の駒画像が配布物にありません。"
 # Qt の文書は同梱するモジュールの分だけ入れる（WebEngine など使わないモジュールの分は入れない）。
 # qtwayland: Qt 6.9 以前は日本語入力（fcitx5）が使う Qt Wayland Client がこのモジュールにある。
 # qttranslations: 標準ダイアログの訳（qtbase_*.qm）を実行ファイルに内蔵している。

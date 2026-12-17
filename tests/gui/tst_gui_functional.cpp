@@ -469,6 +469,7 @@ public slots:
 private slots:
     void initTestCase()
     {
+        PieceStyleCatalog::setBundledPiecesDirectoryOverride(QStringLiteral(APP_BUILD "/pieces"));
         connect(&dialogTimer, &QTimer::timeout, this, &GuiAudit::handleDialog);
         QDesktopServices::setUrlHandler("https", this, "captureUrl");
         QDesktopServices::setUrlHandler("http", this, "captureUrl");
@@ -1050,7 +1051,7 @@ private slots:
         selectPieceStyle(style);
         QCOMPARE(AppearanceSettings::pieceStyle(), style);
         QVERIFY(!hasKifuPasteDialog());
-        const QString prefix = QStringLiteral(":/pieces/%1/").arg(style);
+        const QString prefix = PieceStyleCatalog::resourcePrefix(style);
         const auto pawn = QIcon(prefix + "Sente_fu45.svg").pixmap(90).toImage();
         QVERIFY(pawn != standardPawn);
         QCOMPARE(board()->piece(Piece::BlackPawn).pixmap(90).toImage(), pawn);
@@ -1264,7 +1265,7 @@ private slots:
                     QVERIFY(pieces->item(i)->data(Qt::UserRole).toString().startsWith(QLatin1String("alphabet_")));
             }
             QCOMPARE(visible, family == 0 ? static_cast<int>(PieceStyleCatalog::ids().size())
-                                         : (family == 5 ? 1 : family >= 6 ? 9 : 5));
+                                         : (family == 8 ? 0 : (family == 5 ? 1 : family >= 6 ? 9 : 5)));
         }
         filter->setCurrentIndex(0);
         combinations->showPopup();

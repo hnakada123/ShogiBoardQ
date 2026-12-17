@@ -3,27 +3,40 @@
 
 #include "boardappearancedialog.h"
 #include "appearancesettings.h"
+#include "appnotice.h"
 #include "boardappearance.h"
 #include "boardappearancepreview.h"
 #include "boardappearancesamples.h"
+#include "custompiecemetadatadialog.h"
+#include "custompiecepack.h"
 #include "dialogfontscale.h"
+#include "piececreatordialog.h"
+#include "pieceimageprovider.h"
+#include "piecesetgenerator.h"
 #include "piecestylecatalog.h"
 
+#include <QAction>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QEvent>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <optional>
 
@@ -336,18 +349,57 @@ void BoardAppearanceDialog::createPieceGalleryPage()
     pieceLayout->addWidget(m_pieceFilter);
     m_pieceList = Samples::createGallery(piecePage, QStringLiteral("appearancePieces"));
     m_pieceList->viewport()->installEventFilter(this);
-    m_pieceList->setItemDelegate(new Samples::LazySampleDelegate([](const QModelIndex& index) {
+    m_pieceSampleDelegate = new Samples::LazySampleDelegate([](const QModelIndex& index) {
         return Samples::pieceSample(index.data(Qt::UserRole).toString());
-    }, m_pieceList));
-    pieceLayout->addWidget(m_pieceList);
-    // 見本は描くときに作る。項目の大きさを揃えるため、同じ大きさの空の画像を全項目で共有する。
-    const QIcon placeholder = Samples::placeholder();
-    for (const auto& entry : PieceStyleCatalog::entries()) {
-        const QString style = QString::fromLatin1(entry.id);
-        auto* item = new QListWidgetItem(placeholder, PieceStyleCatalog::displayName(style), m_pieceList);
-        item->setData(Qt::UserRole, style);
-        item->setToolTip(item->text());
-    }
+    }, m_pieceList);
+    m_pieceList->setItemDelegate(m_pieceSampleDelegate);
+    pieceLayout->addWidget(m_pieceList, 1);
+
+    auto* customBar = new QHBoxLayout;
+    m_createPieceButton = new QPushButton(tr("制作…"), piecePage);
+    m_createPieceButton->setObjectName(QStringLiteral("createCustomPieceButton"));
+    m_createPieceButton->setAutoDefault(false);
+    connect(m_createPieceButton, &QPushButton::clicked, this, &BoardAppearanceDialog::createCustomPiece);
+    customBar->addWidget(m_createPieceButton);
+
+    m_importPieceButton = new QPushButton(tr("取り込み…"), piecePage);
+    m_importPieceButton->setObjectName(QStringLiteral("importCustomPieceButton"));
+    m_importPieceButton->setAutoDefault(false);
+    connect(m_importPieceButton, &QPushButton::clicked, this, &BoardAppearanceDialog::importCustomPiece);
+    customBar->addWidget(m_importPieceButton);
+
+    m_managePieceButton = new QPushButton(tr("管理"), piecePage);
+    m_managePieceButton->setObjectName(QStringLiteral("manageCustomPieceButton"));
+    m_managePieceButton->setAutoDefault(false);
+    auto* manageMenu = new QMenu(m_managePieceButton);
+    m_editPieceRecipeAction = manageMenu->addAction(tr("駒を編集…"));
+    connect(m_editPieceRecipeAction, &QAction::triggered, this, &BoardAppearanceDialog::editCustomPieceRecipe);
+    m_duplicatePieceRecipeAction = manageMenu->addAction(tr("複製して編集…"));
+    connect(m_duplicatePieceRecipeAction, &QAction::triggered, this, &BoardAppearanceDialog::duplicateCustomPieceRecipe);
+    manageMenu->addSeparator();
+    m_editCustomPieceAction = manageMenu->addAction(tr("情報を編集…"));
+    connect(m_editCustomPieceAction, &QAction::triggered, this, &BoardAppearanceDialog::editCustomPieceMetadata);
+    m_exportCustomPieceAction = manageMenu->addAction(tr("書き出し…"));
+    connect(m_exportCustomPieceAction, &QAction::triggered, this, &BoardAppearanceDialog::exportCustomPiece);
+    m_deleteCustomPieceAction = manageMenu->addAction(tr("削除…"));
+    connect(m_deleteCustomPieceAction, &QAction::triggered, this, &BoardAppearanceDialog::deleteCustomPiece);
+    manageMenu->addSeparator();
+    auto* openFolderAction = manageMenu->addAction(tr("駒フォルダを開く"));
+    connect(openFolderAction, &QAction::triggered, this, &BoardAppearanceDialog::openCustomPiecesFolder);
+    auto* reloadAction = manageMenu->addAction(tr("再読み込み"));
+    connect(reloadAction, &QAction::triggered, this, &BoardAppearanceDialog::reloadPieceStyles);
+    manageMenu->addSeparator();
+    auto* templateMenu = manageMenu->addMenu(tr("制作テンプレートを書き出す"));
+    auto* svgTemplateAction = templateMenu->addAction(tr("SVG テンプレート…"));
+    connect(svgTemplateAction, &QAction::triggered, this, &BoardAppearanceDialog::exportSvgTemplate);
+    auto* pngTemplateAction = templateMenu->addAction(tr("PNG テンプレート（512px）…"));
+    connect(pngTemplateAction, &QAction::triggered, this, &BoardAppearanceDialog::exportPngTemplate);
+    m_managePieceButton->setMenu(manageMenu);
+    customBar->addWidget(m_managePieceButton);
+    customBar->addStretch();
+    pieceLayout->addLayout(customBar);
+
+    rebuildPieceGallery();
     addSection(QStringLiteral("pieces"), piecePage, tr("駒"));
 }
 
@@ -493,13 +545,21 @@ void BoardAppearanceDialog::syncCatalog()
         list->setCurrentRow(selected);
         names[i] = selected < 0 ? tr("カスタム") : BoardAppearanceCatalog::samples(component).at(selected).name;
     }
+    QString pieceLabel = PieceStyleCatalog::displayName(state.pieceStyle);
+    if (const auto entry = PieceStyleCatalog::findEntry(state.pieceStyle); entry && entry->isCustom) {
+        QStringList meta;
+        if (!entry->author.isEmpty()) meta.append(entry->author);
+        if (!entry->license.isEmpty()) meta.append(entry->license);
+        if (!meta.isEmpty()) pieceLabel += QStringLiteral("（%1）").arg(meta.join(QStringLiteral(" / ")));
+    }
     m_selectionSummary->setText(tr("駒：%1\n将棋盤：%2　／　背景：%5\n駒台：%3　／　対局者情報：%4")
-                                  .arg(PieceStyleCatalog::displayName(state.pieceStyle),
+                                  .arg(pieceLabel,
                                        names[static_cast<int>(Component::Board)],
                                        names[static_cast<int>(Component::Stand)],
                                        names[static_cast<int>(Component::Information)],
                                        names[static_cast<int>(Component::Background)]));
     m_combinations->setCurrentIndex(BoardAppearanceCatalog::combinationIndex(state));
+    updateCustomPieceActions();
 }
 
 void BoardAppearanceDialog::applyCombination(int index)
@@ -513,6 +573,229 @@ void BoardAppearanceDialog::applyCombination(int index)
 void BoardAppearanceDialog::restoreOpeningAppearance()
 {
     BoardAppearance::instance().apply(m_opening);
+}
+
+void BoardAppearanceDialog::rebuildPieceGallery()
+{
+    const QSignalBlocker blockList(m_pieceList);
+    const QSignalBlocker blockFilter(m_pieceFilter);
+    m_pieceList->clear();
+    if (m_pieceSampleDelegate) m_pieceSampleDelegate->clear();
+
+    const auto& entries = PieceStyleCatalog::entries();
+    m_pieceFilter->setItemText(0, tr("すべての駒（%1種類）").arg(entries.size()));
+
+    // 見本は描くときに作る。項目の大きさを揃えるため、同じ大きさの空の画像を全項目で共有する。
+    const QIcon placeholder = Samples::placeholder();
+    for (const auto& entry : entries) {
+        const QString display = PieceStyleCatalog::displayName(entry.id);
+        auto* item = new QListWidgetItem(placeholder, display, m_pieceList);
+        item->setData(Qt::UserRole, entry.id);
+        QStringList tooltipLines{display};
+        if (entry.isCustom) {
+            if (!entry.author.isEmpty()) tooltipLines.append(tr("作者: %1").arg(entry.author));
+            if (!entry.license.isEmpty()) tooltipLines.append(tr("ライセンス: %1").arg(entry.license));
+            if (!entry.description.isEmpty()) tooltipLines.append(entry.description);
+        }
+        item->setToolTip(tooltipLines.join(QLatin1Char('\n')));
+    }
+    filterPieces(m_pieceFilter->currentIndex());
+}
+
+void BoardAppearanceDialog::updateCustomPieceActions()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    const auto entry = PieceStyleCatalog::findEntry(style);
+    const bool isCustom = entry.has_value() && entry->isCustom;
+    const bool hasRecipe = isCustom && entry->hasGeneratorRecipe;
+    if (m_editPieceRecipeAction) m_editPieceRecipeAction->setEnabled(hasRecipe);
+    if (m_duplicatePieceRecipeAction) m_duplicatePieceRecipeAction->setEnabled(hasRecipe);
+    if (m_editCustomPieceAction) m_editCustomPieceAction->setEnabled(isCustom);
+    if (m_exportCustomPieceAction) m_exportCustomPieceAction->setEnabled(isCustom);
+    if (m_deleteCustomPieceAction) m_deleteCustomPieceAction->setEnabled(isCustom);
+}
+
+void BoardAppearanceDialog::createCustomPiece()
+{
+    PieceCreatorDialog dialog(PieceSetRecipe::defaultRecipe(), QString(), this);
+    if (dialog.exec() != QDialog::Accepted || dialog.savedStyleId().isEmpty()) return;
+
+    rebuildPieceGallery();
+    BoardAppearance::instance().setPieceStyle(dialog.savedStyleId());
+    syncCatalog();
+}
+
+void BoardAppearanceDialog::editCustomPieceRecipe()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    QString error;
+    const auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error);
+    if (!recipe) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("オリジナル駒を編集"), error);
+        return;
+    }
+
+    PieceCreatorDialog dialog(*recipe, style, this);
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    rebuildPieceGallery();
+    rebuildPresets();
+    refreshCatalogIcons();
+}
+
+void BoardAppearanceDialog::duplicateCustomPieceRecipe()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    QString error;
+    auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error);
+    if (!recipe) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("オリジナル駒を複製"), error);
+        return;
+    }
+    recipe->name = recipe->name.trimmed() + tr("（コピー）");
+
+    PieceCreatorDialog dialog(*recipe, QString(), this);
+    if (dialog.exec() != QDialog::Accepted || dialog.savedStyleId().isEmpty()) return;
+
+    rebuildPieceGallery();
+    BoardAppearance::instance().setPieceStyle(dialog.savedStyleId());
+    syncCatalog();
+}
+
+void BoardAppearanceDialog::importCustomPiece()
+{
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("カスタム駒フォルダを選択"));
+    if (dir.isEmpty()) return;
+
+    QStringList errors;
+    QString importedName;
+    const QString styleId = CustomPiecePack::importFromDirectory(dir, &errors, &importedName);
+    if (styleId.isEmpty()) {
+        const QString message = tr("カスタム駒を取り込めませんでした。\n\n%1")
+                                    .arg(errors.join(QLatin1Char('\n')));
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタム駒の取り込み"), message);
+        return;
+    }
+
+    rebuildPieceGallery();
+    BoardAppearance::instance().setPieceStyle(styleId);
+    syncCatalog();
+    AppNotice::show(this, AppNotice::Kind::Information, tr("カスタム駒の取り込み"),
+                    tr("カスタム駒「%1」を取り込みました。").arg(importedName));
+}
+
+void BoardAppearanceDialog::editCustomPieceMetadata()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    const auto entry = PieceStyleCatalog::findEntry(style);
+    if (!entry || !entry->isCustom) return;
+
+    CustomPiecePack::Metadata initial;
+    initial.name = entry->name;
+    initial.author = entry->author;
+    initial.license = entry->license;
+    initial.description = entry->description;
+    initial.hasGeneratorRecipe = entry->hasGeneratorRecipe;
+
+    CustomPieceMetadataDialog dialog(initial, this);
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    QString error;
+    if (!CustomPiecePack::updateMetadata(style, dialog.metadata(), &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタム駒の情報編集"), error);
+        return;
+    }
+    rebuildPieceGallery();
+    rebuildPresets();
+    syncCatalog();
+}
+
+void BoardAppearanceDialog::exportCustomPiece()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    if (!CustomPiecePack::isCustomStyleId(style) || !PieceStyleCatalog::contains(style)) return;
+
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("書き出し先のフォルダを選択"));
+    if (dir.isEmpty()) return;
+
+    QString error;
+    if (!CustomPiecePack::exportToDirectory(style, dir, &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタム駒の書き出し"), error);
+        return;
+    }
+    const auto entry = PieceStyleCatalog::findEntry(style);
+    QString message = tr("カスタム駒を書き出しました。\n%1").arg(dir);
+    if (entry && entry->hasGeneratorRecipe) {
+        message += QStringLiteral("\n\n")
+            + tr("他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。");
+    }
+    AppNotice::show(this, AppNotice::Kind::Information, tr("カスタム駒の書き出し"), message);
+}
+
+void BoardAppearanceDialog::deleteCustomPiece()
+{
+    const QString style = BoardAppearance::instance().pieceStyle();
+    const auto entry = PieceStyleCatalog::findEntry(style);
+    if (!entry || !entry->isCustom) return;
+
+    QMessageBox confirm(QMessageBox::Warning, tr("カスタム駒の削除"),
+                        tr("カスタム駒「%1」を削除しますか？\nこの操作は元に戻せません。").arg(entry->name),
+                        QMessageBox::Yes | QMessageBox::No, this);
+    confirm.setTextFormat(Qt::PlainText);
+    confirm.setDefaultButton(QMessageBox::No);
+    if (confirm.exec() != QMessageBox::Yes) return;
+
+    QString error;
+    if (!CustomPiecePack::removePack(style, &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("カスタム駒の削除"), error);
+        return;
+    }
+    rebuildPieceGallery();
+    rebuildPresets();
+    syncCatalog();
+}
+
+void BoardAppearanceDialog::openCustomPiecesFolder()
+{
+    const QString root = PieceStyleCatalog::customPiecesDirectory();
+    if (root.isEmpty()) return;
+    QDir().mkpath(root);
+    QDesktopServices::openUrl(QUrl::fromLocalFile(root));
+}
+
+void BoardAppearanceDialog::reloadPieceStyles()
+{
+    PieceStyleCatalog::reload();
+    PieceImageProvider::instance().clearCache();
+    BoardAppearance::instance().notifyPieceStyleReloaded();
+    rebuildPieceGallery();
+    rebuildPresets();
+    refreshCatalogIcons();
+}
+
+void BoardAppearanceDialog::exportSvgTemplate()
+{
+    exportTemplateWithFormat(false);
+}
+
+void BoardAppearanceDialog::exportPngTemplate()
+{
+    exportTemplateWithFormat(true);
+}
+
+void BoardAppearanceDialog::exportTemplateWithFormat(bool pngFormat)
+{
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("テンプレートの書き出し先フォルダを選択"));
+    if (dir.isEmpty()) return;
+
+    QString error;
+    const auto fmt = pngFormat ? CustomPiecePack::TemplateFormat::Png : CustomPiecePack::TemplateFormat::Svg;
+    if (!CustomPiecePack::exportTemplate(dir, fmt, &error)) {
+        AppNotice::show(this, AppNotice::Kind::Warning, tr("制作テンプレートの書き出し"), error);
+        return;
+    }
+    AppNotice::show(this, AppNotice::Kind::Information, tr("制作テンプレートの書き出し"),
+                    tr("制作テンプレートを書き出しました。\n%1").arg(dir));
 }
 
 void BoardAppearanceDialog::addSection(const QString& id, QWidget* page, const QString& title)

@@ -30,6 +30,12 @@ QSize BoardAppearancePreview::sizeHint() const
     return {720, 560};
 }
 
+void BoardAppearancePreview::setPieceIconProvider(std::function<QIcon(Piece, bool)> provider)
+{
+    m_pieceIconProvider = std::move(provider);
+    refresh();
+}
+
 void BoardAppearancePreview::setPosition(int index)
 {
     const QString sfen = (index == 0)
@@ -67,6 +73,7 @@ void BoardAppearancePreview::refresh()
     state.cards.whiteName = tr("後手");
     state.cards.blackClock = QStringLiteral("09:58");
     state.cards.whiteClock = QStringLiteral("10:00");
+    state.pieceIconProvider = m_pieceIconProvider;
 
     m_image = BoardRenderer::renderToImage(state, m_staticLayer);
     update();

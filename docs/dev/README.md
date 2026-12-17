@@ -20,6 +20,7 @@
 - [settings-service.md](settings-service.md): 設定項目の宣言と保存
 - [move-and-record-data-structures.md](move-and-record-data-structures.md): 指し手と棋譜のデータ構造
 - [button-color-scheme.md](button-color-scheme.md): ボタンの役割と配色
+- [custom-pieces-spec.md](custom-pieces-spec.md): 駒画像の外出し・カスタム駒パック公開仕様・アプリ内駒制作機能の設計
 
 ## コーディング規約
 

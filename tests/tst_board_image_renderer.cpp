@@ -350,7 +350,8 @@ private slots:
         preview->setFlipped(true);
         QVERIFY(preview->image() != middle);
         QCOMPARE(PieceImageProvider::instance().icon(Piece::BlackKing, preview->isFlipped()).pixmap(90).toImage(),
-                 QIcon(":/pieces/deep_ebony/Gote_ou45.svg").pixmap(90).toImage());
+                 QIcon(PieceStyleCatalog::resolvePieceFile(QStringLiteral("deep_ebony"),
+                                                           QStringLiteral("Gote_ou45.svg"))).pixmap(90).toImage());
         QCOMPARE(model.position().boardSfen(), position);
         QCOMPARE(live.chrome()->card(Turn::Black)->clockLabel()->text(), QStringLiteral("03:21"));
         QVERIFY(!live.flipMode());
