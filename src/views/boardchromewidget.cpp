@@ -345,6 +345,7 @@ void BoardChromeWidget::setActiveSide(Turn side)
 
 void BoardChromeWidget::setUrgency(Urgency u)
 {
+    if (m_turnHighlightActive && m_urgency == u) return;
     m_urgency = u;
     m_turnHighlightActive = true;
     refreshPlayerStyles();

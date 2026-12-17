@@ -145,6 +145,7 @@ private:
 
     BoardColors m_boardColors;
     BoardVisuals m_boardVisuals;
+    QString m_pieceStyle;
 
     QPointer<ShogiBoard> m_board;
     BoardGeometry m_geometry;

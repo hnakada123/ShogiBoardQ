@@ -4,10 +4,13 @@
 /// @file tsumepositionpreview.h
 /// @brief 詰将棋問題一覧の初期局面の小さな表示
 
+#include "boardcolors.h"
 #include "boardgeometry.h"
 #include "boardstaticlayer.h"
+#include "boardvisuals.h"
 #include "shogiposition.h"
 
+#include <QString>
 #include <QWidget>
 
 /**
@@ -25,6 +28,7 @@ public:
                                   BoardStaticLayer::SharedCache* sharedCache = nullptr);
 
     void setSfen(const QString& sfen);
+    void refreshAppearance();
     QSize sizeHint() const override;
 
 protected:
@@ -40,10 +44,12 @@ private:
 
     int headerHeight() const;
     void rebuildGeometry();
-    void appearanceChanged();
 
     Position m_position;
     BoardGeometry m_geometry;
+    BoardColors m_colors;
+    BoardVisuals m_visuals;
+    QString m_pieceStyle;
     BoardStaticLayer m_staticLayer;
     BoardStaticLayer::SharedCache* m_sharedCache = nullptr;
 };

@@ -10,6 +10,8 @@
 #include <QString>
 #include <QtGlobal>
 
+#include <array>
+
 #include "shogitypes.h"
 
 /**
@@ -31,9 +33,19 @@ public:
     void clearCache();
 
 private:
+    struct StyleIcons {
+        std::array<QIcon, 32> normal{};
+        std::array<QIcon, 32> flipped{};
+        std::array<bool, 32> normalLoaded{};
+        std::array<bool, 32> flippedLoaded{};
+    };
+
     PieceImageProvider() = default;
     mutable quint64 m_catalogGeneration = 0;
     mutable QHash<QString, QIcon> m_icons;
+    mutable QHash<QString, StyleIcons> m_styleCache;
+    mutable QString m_lastStyle;
+    mutable StyleIcons* m_lastStyleIcons = nullptr;
 };
 
 #endif // PIECEIMAGEPROVIDER_H

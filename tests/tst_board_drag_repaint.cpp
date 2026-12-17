@@ -657,14 +657,14 @@ private slots:
         QVERIFY(normal != 0);
 
         ui.view.setFlipMode(true);
-        const qint64 flipped = repaintAndKey();
-        QVERIFY(flipped != normal);
+        // 座標文字は静的レイヤー外で描くため、反転時も駒台正規化により同じ画像を使い回す
+        QCOMPARE(repaintAndKey(), normal);
         QVERIFY(sameAsNewBoard(ui.view));
         ui.view.setFlipMode(false);
         QCOMPARE(repaintAndKey(), normal);
         QVERIFY(sameAsNewBoard(ui.view));
         ui.view.setFlipMode(true);
-        QCOMPARE(repaintAndKey(), flipped);
+        QCOMPARE(repaintAndKey(), normal);
         QVERIFY(sameAsNewBoard(ui.view));
         ui.view.setFlipMode(false);
         QCOMPARE(repaintAndKey(), normal);
@@ -689,7 +689,7 @@ private slots:
         colors.board = QColor(200, 160, 100);
         BoardAppearance::instance().setColors(colors);
         const qint64 recolored = repaintAndKey();
-        QVERIFY(recolored != normal && recolored != flipped && recolored != enlarged);
+        QVERIFY(recolored != normal && recolored != enlarged);
         QVERIFY(sameAsNewBoard(ui.view));
         BoardAppearance::instance().setColors(original);
         settle();

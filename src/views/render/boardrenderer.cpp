@@ -3,6 +3,7 @@
 
 #include "boardrenderer.h"
 
+#include "boardappearance.h"
 #include "boardcoordinates.h"
 #include "boardsurfacepainter.h"
 #include "pieceimageprovider.h"
@@ -80,34 +81,88 @@ void drawPieceBoxBackground(QPainter& painter, const BoardRenderState& state, co
     painter.restore();
 }
 
-QIcon resolvePieceIcon(const BoardRenderState& state, Piece piece, bool flipped)
+bool segmentIntersectsRect(const QPointF& a, const QPointF& b, const QRectF& rect)
 {
-    if (state.pieceIconProvider) return state.pieceIconProvider(piece, flipped);
-    return PieceImageProvider::instance().icon(piece, flipped);
+    qreal tMin = 0.0;
+    qreal tMax = 1.0;
+    const qreal dx = b.x() - a.x();
+    const qreal dy = b.y() - a.y();
+    const auto clipAxis = [&](qreal p, qreal q) {
+        if (qFuzzyIsNull(p)) return q >= 0.0;
+        const qreal r = q / p;
+        if (p < 0.0) {
+            if (r > tMax) return false;
+            if (r > tMin) tMin = r;
+        } else {
+            if (r < tMin) return false;
+            if (r < tMax) tMax = r;
+        }
+        return true;
+    };
+    return clipAxis(-dx, a.x() - rect.left())
+        && clipAxis(dx, rect.right() - a.x())
+        && clipAxis(-dy, a.y() - rect.top())
+        && clipAxis(dy, rect.bottom() - a.y());
 }
 
-void drawBoardPieces(QPainter& painter, const BoardRenderState& state, const QRegion& dirty)
+bool arrowIntersectsDirty(const QRegion& dirty, const QPointF& from, const QPointF& to, int margin)
+{
+    if (dirty.isEmpty()) return true;
+    const QRectF segBounds = QRectF(from, to).normalized().adjusted(-margin, -margin, margin, margin);
+    if (!dirty.intersects(segBounds.toAlignedRect())) return false;
+    for (const QRect& rect : dirty) {
+        if (segmentIntersectsRect(from, to, QRectF(rect).adjusted(-margin, -margin, margin, margin))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+QIcon resolvePieceIcon(const BoardRenderState& state, const QString& activePieceStyle, Piece piece, bool flipped)
+{
+    if (state.pieceIconProvider) return state.pieceIconProvider(piece, flipped);
+    return PieceImageProvider::instance().iconForStyle(piece, activePieceStyle, flipped);
+}
+
+void drawBoardPieces(QPainter& painter, const BoardRenderState& state, const QString& activePieceStyle,
+                     const QRegion& dirty)
 {
     const bool flipped = state.geometry.flipped();
     const int ranks = state.geometry.ranks();
     const int files = state.geometry.files();
+    const QSize field = state.geometry.fieldSize();
+    if (field.isEmpty() || ranks <= 0 || files <= 0) return;
+
+    // 影のはみ出し余白は全マス共通のためループ外で 1 度だけ計算する。
+    const QRect sampleCell(QPoint(0, 0), field);
+    const QRect samplePainted = sampleCell | PiecePainter::paintedRect(sampleCell, state.visuals).toAlignedRect();
+    const int padLeft = -samplePainted.left();
+    const int padTop = -samplePainted.top();
+    const int padRight = samplePainted.right() - sampleCell.right();
+    const int padBottom = samplePainted.bottom() - sampleCell.bottom();
+
+    const bool hasDirty = !dirty.isEmpty();
+    if (hasDirty) {
+        const QRect boardPainted = state.geometry.board().adjusted(-padLeft, -padTop, padRight, padBottom);
+        if (!dirty.intersects(boardPainted)) return;
+    }
+
     for (int r = ranks; r > 0; --r) {
         for (int c = 1; c <= files; ++c) {
             const QRect cell = state.geometry.square(c, r);
             if (cell.isEmpty()) continue;
-            const QRect painted = cell | PiecePainter::paintedRect(cell, state.visuals).toAlignedRect();
-            if (!intersectsDirty(dirty, painted)) continue;
+            if (hasDirty && !dirty.intersects(cell.adjusted(-padLeft, -padTop, padRight, padBottom))) continue;
 
             if (state.drag && state.drag->from == BoardLocation::board(c, r)) continue;
             const Piece pieceValue = state.position.pieceAt(c, r);
             if (pieceValue == Piece::None) continue;
-            const QIcon icon = resolvePieceIcon(state, pieceValue, flipped);
+            const QIcon icon = resolvePieceIcon(state, activePieceStyle, pieceValue, flipped);
             if (!icon.isNull()) PiecePainter::draw(painter, icon, cell, state.visuals);
         }
     }
 }
 
-void drawCompactStands(QPainter& painter, const BoardRenderState& state)
+void drawCompactStands(QPainter& painter, const BoardRenderState& state, const QString& activePieceStyle)
 {
     const bool flipped = state.geometry.flipped();
     const QSize field = state.geometry.fieldSize();
@@ -125,7 +180,7 @@ void drawCompactStands(QPainter& painter, const BoardRenderState& state)
             if (count <= 0) continue;
             const QRect line(stand.left(), stand.top() + row * field.height(), stand.width(), field.height());
             const QRect pieceRect(line.left(), line.top(), field.width(), field.height());
-            PiecePainter::draw(painter, resolvePieceIcon(state, piece, flipped),
+            PiecePainter::draw(painter, resolvePieceIcon(state, activePieceStyle, piece, flipped),
                                pieceRect.adjusted(1, 1, -1, -1), state.visuals);
             painter.drawText(line.adjusted(field.width(), 0, -1, 0), Qt::AlignCenter, QString::number(count));
             ++row;
@@ -138,30 +193,36 @@ void drawCompactStands(QPainter& painter, const BoardRenderState& state)
     painter.restore();
 }
 
-void drawStandPieces(QPainter& painter, const BoardRenderState& state, const QRegion& dirty)
+void drawStandPieces(QPainter& painter, const BoardRenderState& state, const QString& activePieceStyle,
+                     const QRegion& dirty)
 {
     if (state.compactStand) {
-        drawCompactStands(painter, state);
+        drawCompactStands(painter, state, activePieceStyle);
         return;
     }
     const bool flipped = state.geometry.flipped();
+    const bool hasDirty = !dirty.isEmpty();
     for (const Turn side : {Turn::Black, Turn::White}) {
+        if (hasDirty && !dirty.intersects(state.geometry.stand(side))) continue;
         for (const Piece pieceKey : BoardGeometry::standPieces(side)) {
             const QRect cell = state.geometry.standCell(pieceKey);
-            if (cell.isEmpty() || !intersectsDirty(dirty, cell)) continue;
+            if (cell.isEmpty() || (hasDirty && !dirty.intersects(cell))) continue;
             int count = state.position.handCount(pieceKey);
             if (state.drag && state.drag->from.isStand() && state.drag->from.piece == pieceKey && count > 0) {
                 --count;
             }
-            PiecePainter::drawStack(painter, resolvePieceIcon(state, pieceKey, flipped), count, cell.width(),
-                                    state.geometry.standPieceArea(cell), state.visuals, state.colors);
+            if (count <= 0) continue;
+            PiecePainter::drawStack(painter, resolvePieceIcon(state, activePieceStyle, pieceKey, flipped), count,
+                                    cell.width(), state.geometry.standPieceArea(cell), state.visuals, state.colors);
         }
     }
 }
 
-void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const QRect& box, const QRegion& dirty)
+void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const QString& activePieceStyle,
+                        const QRect& box, const QRegion& dirty)
 {
     if (box.isEmpty()) return;
+    if (!intersectsDirty(dirty, box)) return;
     const bool flipped = state.geometry.flipped();
     const auto counts = state.position.pieceBox();
     for (int rank = 1; rank <= 8; ++rank) {
@@ -170,7 +231,7 @@ void drawPieceBoxPieces(QPainter& painter, const BoardRenderState& state, const 
         if (state.drag && state.drag->from == BoardLocation::pieceBox(boxPiece) && count > 0) --count;
         if (count <= 0) continue;
         const Piece displayPiece = state.pieceBoxSide == Turn::Black ? boxPiece : toWhite(boxPiece);
-        const QIcon icon = resolvePieceIcon(state, displayPiece, flipped);
+        const QIcon icon = resolvePieceIcon(state, activePieceStyle, displayPiece, flipped);
         const QRect cell = BoardGeometry::pieceBoxCell(box, rank);
         if (cell.isEmpty() || !intersectsDirty(dirty, cell)) continue;
 
@@ -353,33 +414,40 @@ void drawHighlights(QPainter& painter, const BoardGeometry& geometry,
 }
 
 void drawArrows(QPainter& painter, const BoardGeometry& geometry,
-                const QList<BoardArrow>& arrows)
+                const QList<BoardArrow>& arrows, const QRegion& dirty)
 {
     if (arrows.isEmpty()) return;
-
-    painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, true);
 
     const ArrowMetrics metrics(geometry.squareSize());
     const int arrowWidth = metrics.width;
     const int arrowHeadSize = metrics.headSize;
+    const int cullMargin = qMax(metrics.headSize, metrics.circleRadius) + metrics.width + 2;
+    bool painterPrepared = false;
+
     for (const BoardArrow& arrow : arrows) {
         const auto [fromRect, toRect] = arrowEnds(geometry, arrow);
         if (fromRect.isEmpty() || toRect.isEmpty()) continue;
 
         const QPointF from(fromRect.center());
         const QPointF to(toRect.center());
-        const QColor color = arrow.color;
+        if (!arrowIntersectsDirty(dirty, from, to, cullMargin)) continue;
 
+        const QPointF dir = to - from;
+        const double length = std::sqrt(dir.x() * dir.x() + dir.y() * dir.y());
+        if (length < 1.0) continue;
+
+        if (!painterPrepared) {
+            painter.save();
+            painter.setRenderHint(QPainter::Antialiasing, true);
+            painterPrepared = true;
+        }
+
+        const QColor color = arrow.color;
         QPen pen(color);
         pen.setWidth(arrowWidth);
         pen.setCapStyle(Qt::RoundCap);
         pen.setStyle(arrow.penStyle);
         painter.setPen(pen);
-
-        const QPointF dir = to - from;
-        const double length = std::sqrt(dir.x() * dir.x() + dir.y() * dir.y());
-        if (length < 1.0) continue;
 
         const QPointF unit = dir / length;
         const QPointF lineEnd = to - unit * (arrowHeadSize * 0.7);
@@ -414,7 +482,7 @@ void drawArrows(QPainter& painter, const BoardGeometry& geometry,
         }
     }
 
-    painter.restore();
+    if (painterPrepared) painter.restore();
 }
 
 void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirtyRegion,
@@ -422,6 +490,9 @@ void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirt
 {
     const QSize areaSize = state.targetSize.isEmpty() ? state.geometry.viewSize() : state.targetSize;
     const QRect box = computePieceBoxRect(state.geometry, state.positionEditMode, state.cardHeight, areaSize.height());
+    const QString activePieceStyle = state.pieceIconProvider
+        ? QString()
+        : (state.pieceStyle.isEmpty() ? BoardAppearance::instance().pieceStyle() : state.pieceStyle);
 
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setRenderHint(QPainter::TextAntialiasing, true);
@@ -431,15 +502,15 @@ void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirt
     drawPieceBoxBackground(painter, state, box, dirtyRegion);
     drawHighlights(painter, state.geometry, state.highlights, dirtyRegion,
                    state.positionEditMode, state.cardHeight, areaSize.height());
-    drawBoardPieces(painter, state, dirtyRegion);
-    drawStandPieces(painter, state, dirtyRegion);
-    drawPieceBoxPieces(painter, state, box, dirtyRegion);
-    drawArrows(painter, state.geometry, state.arrows);
+    drawBoardPieces(painter, state, activePieceStyle, dirtyRegion);
+    drawStandPieces(painter, state, activePieceStyle, dirtyRegion);
+    drawPieceBoxPieces(painter, state, activePieceStyle, box, dirtyRegion);
+    drawArrows(painter, state.geometry, state.arrows, dirtyRegion);
     BoardStaticLayer::drawCoordinates(painter, state.geometry, state.colors.grid, dirtyRegion);
     drawPlayerCards(painter, state, areaSize);
 
     if (state.drag && state.drag->piece != Piece::None) {
-        const QIcon icon = resolvePieceIcon(state, state.drag->piece, state.geometry.flipped());
+        const QIcon icon = resolvePieceIcon(state, activePieceStyle, state.drag->piece, state.geometry.flipped());
         if (!icon.isNull()) {
             PiecePainter::draw(painter, icon, draggingCellRect(*state.drag, state.geometry.fieldSize()), state.visuals);
         }

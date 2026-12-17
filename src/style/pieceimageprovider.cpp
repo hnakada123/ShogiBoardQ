@@ -17,7 +17,9 @@ namespace {
 bool hasVisiblePixels(const QImage& image)
 {
     if (image.isNull()) return false;
-    const QImage argb = image.convertToFormat(QImage::Format_ARGB32);
+    const bool directArgb = (image.format() == QImage::Format_ARGB32
+                             || image.format() == QImage::Format_ARGB32_Premultiplied);
+    const QImage argb = directArgb ? image : image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     for (int y = 0; y < argb.height(); ++y) {
         const auto* line = reinterpret_cast<const QRgb*>(argb.constScanLine(y));
         for (int x = 0; x < argb.width(); ++x) {
@@ -99,6 +101,9 @@ PieceImageProvider& PieceImageProvider::instance()
 void PieceImageProvider::clearCache()
 {
     m_icons.clear();
+    m_styleCache.clear();
+    m_lastStyle.clear();
+    m_lastStyleIcons = nullptr;
 }
 
 QIcon PieceImageProvider::icon(Piece piece, bool flipped) const
@@ -109,11 +114,32 @@ QIcon PieceImageProvider::icon(Piece piece, bool flipped) const
 QIcon PieceImageProvider::iconForStyle(Piece piece, const QString& currentStyle, bool flipped) const
 {
     if (piece == Piece::None) return {};
+    const std::size_t pieceIdx = static_cast<std::size_t>(piece);
+    if (pieceIdx >= 32 || (pieceIdx & PieceCode::kKindMask) >= static_cast<std::size_t>(kPieceKindCount)) return {};
+
     const quint64 currentGeneration = PieceStyleCatalog::generation();
     if (m_catalogGeneration != currentGeneration) {
         m_icons.clear();
+        m_styleCache.clear();
+        m_lastStyle.clear();
+        m_lastStyleIcons = nullptr;
         m_catalogGeneration = currentGeneration;
     }
+
+    StyleIcons* bucket = (m_lastStyleIcons && m_lastStyle == currentStyle) ? m_lastStyleIcons : nullptr;
+    if (!bucket) {
+        auto styleIt = m_styleCache.find(currentStyle);
+        if (styleIt == m_styleCache.end()) {
+            styleIt = m_styleCache.insert(currentStyle, StyleIcons{});
+        }
+        m_lastStyle = currentStyle;
+        m_lastStyleIcons = &styleIt.value();
+        bucket = m_lastStyleIcons;
+    }
+
+    auto& loaded = flipped ? bucket->flippedLoaded : bucket->normalLoaded;
+    auto& iconSlots = flipped ? bucket->flipped : bucket->normal;
+    if (loaded[pieceIdx]) return iconSlots[pieceIdx];
 
     // 画像のファイル名（PieceKind の順。玉は先手が「王」、後手が「玉」）
     static constexpr const char* kNames[kPieceKindCount] = {
@@ -129,25 +155,36 @@ QIcon PieceImageProvider::iconForStyle(Piece piece, const QString& currentStyle,
         ? resolved.filePath + QStringLiteral("|180")
         : resolved.filePath;
 
+    QIcon result;
     auto it = m_icons.constFind(cacheKey);
-    if (it != m_icons.constEnd()) return it.value();
-
-    QIcon baseIcon(resolved.filePath);
-    // 外部ファイルの破損等で描画できない場合は標準の駒へ安全にフォールバックする。
-    if (!resolved.filePath.startsWith(QLatin1String(":/"))) {
-        const QPixmap probe = baseIcon.pixmap(45, 45);
-        if (probe.isNull() || !hasVisiblePixels(probe.toImage())) {
-            const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
-            const QString fallbackPath = QStringLiteral(":/pieces/") + side + QLatin1String(name) + QStringLiteral("45.svg");
-            auto fallbackIt = m_icons.constFind(fallbackPath);
-            if (fallbackIt != m_icons.constEnd()) return fallbackIt.value();
-            const QIcon fallbackIcon(fallbackPath);
-            m_icons.insert(fallbackPath, fallbackIcon);
-            return fallbackIcon;
+    if (it != m_icons.constEnd()) {
+        result = it.value();
+    } else {
+        QIcon baseIcon(resolved.filePath);
+        // 外部ファイルの破損等で描画できない場合は標準の駒へ安全にフォールバックする。
+        if (!resolved.filePath.startsWith(QLatin1String(":/"))) {
+            const QPixmap probe = baseIcon.pixmap(45, 45);
+            if (probe.isNull() || !hasVisiblePixels(probe.toImage())) {
+                const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
+                const QString fallbackPath = QStringLiteral(":/pieces/") + side + QLatin1String(name) + QStringLiteral("45.svg");
+                auto fallbackIt = m_icons.constFind(fallbackPath);
+                if (fallbackIt != m_icons.constEnd()) {
+                    result = fallbackIt.value();
+                } else {
+                    result = QIcon(fallbackPath);
+                    m_icons.insert(fallbackPath, result);
+                }
+                iconSlots[pieceIdx] = result;
+                loaded[pieceIdx] = true;
+                return result;
+            }
         }
+
+        result = resolved.rotate180 ? QIcon(new RotatedIconEngine(baseIcon)) : baseIcon;
+        m_icons.insert(cacheKey, result);
     }
 
-    const QIcon result = resolved.rotate180 ? QIcon(new RotatedIconEngine(baseIcon)) : baseIcon;
-    m_icons.insert(cacheKey, result);
+    iconSlots[pieceIdx] = result;
+    loaded[pieceIdx] = true;
     return result;
 }

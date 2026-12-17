@@ -9,6 +9,7 @@
 #include "shogitypes.h"
 #include "usimove.h"
 
+#include <QColor>
 #include <QImage>
 #include <QWidget>
 
@@ -61,6 +62,7 @@ private:
     bool m_dirty = false;
     BoardStaticLayer m_staticLayer;
     QImage m_image;
+    QColor m_backgroundColor;
 };
 
 #endif // SCALEDBOARDPREVIEWWIDGET_H

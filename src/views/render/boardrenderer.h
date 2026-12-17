@@ -60,6 +60,7 @@ struct BoardRenderState {
     BoardGeometry geometry;
     BoardColors colors;
     BoardVisuals visuals;
+    QString pieceStyle;                     ///< 未設定時は BoardAppearance::instance().pieceStyle() を 1 回だけ解決
     QSize targetSize;                       ///< 空なら geometry.viewSize()
     bool positionEditMode = false;
     Turn pieceBoxSide = Turn::Black;
@@ -100,9 +101,9 @@ void drawHighlights(QPainter& painter, const BoardGeometry& geometry,
                     const QList<BoardHighlightOverlay>& highlights, const QRegion& dirty,
                     bool positionEditMode = false, int cardHeight = 0, int areaHeight = 0);
 
-/// 候補手矢印のみを描画する
+/// 候補手矢印のみを描画する（dirty が空でなければ、掛かる矢印だけを描く）
 void drawArrows(QPainter& painter, const BoardGeometry& geometry,
-                const QList<BoardArrow>& arrows);
+                const QList<BoardArrow>& arrows, const QRegion& dirty = {});
 
 /// 盤面全体（背景〜最前面ドラッグ駒・任意カード）を painter へ描画する
 void paint(QPainter& painter, const BoardRenderState& state, const QRegion& dirtyRegion,

@@ -107,7 +107,9 @@ void ScaledBoardPreviewWidget::renderImage()
     state.position = m_position;
     state.geometry = BoardGeometry(params);
     state.colors = BoardAppearance::instance().colors();
+    m_backgroundColor = state.colors.background;
     state.visuals = BoardAppearance::instance().visuals();
+    state.pieceStyle = BoardAppearance::instance().pieceStyle();
     state.baseFont = font();
     state.cards.enabled = true;
     state.cards.showClocks = false;
@@ -133,8 +135,9 @@ void ScaledBoardPreviewWidget::paintEvent(QPaintEvent *event)
     if (m_dirty) renderImage();
 
     QPainter painter(this);
-    const QColor bg = m_hasPosition ? BoardAppearance::instance().colors().background
-                                    : palette().color(QPalette::Window);
+    const QColor bg = (m_hasPosition && m_backgroundColor.isValid())
+        ? m_backgroundColor
+        : palette().color(QPalette::Window);
     painter.fillRect(rect(), bg);
 
     if (m_image.isNull()) return;

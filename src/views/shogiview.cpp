@@ -37,6 +37,7 @@ ShogiView::ShogiView(QWidget *parent)
 {
     m_boardColors = BoardAppearance::instance().colors();
     m_boardVisuals = BoardAppearance::instance().visuals();
+    m_pieceStyle = BoardAppearance::instance().pieceStyle();
     connect(&BoardAppearance::instance(), &BoardAppearance::colorsChanged,
             this, &ShogiView::refreshBoardColors);
     connect(&BoardAppearance::instance(), &BoardAppearance::visualsChanged,
@@ -164,10 +165,14 @@ void ShogiView::setFlipMode(bool newFlipMode)
 
 QIcon ShogiView::piece(Piece p) const
 {
-    return PieceImageProvider::instance().icon(p, flipMode());
+    return PieceImageProvider::instance().iconForStyle(p, m_pieceStyle, flipMode());
 }
 
-void ShogiView::refreshPieceImages() { update(); }
+void ShogiView::refreshPieceImages()
+{
+    m_pieceStyle = BoardAppearance::instance().pieceStyle();
+    update();
+}
 
 void ShogiView::refreshBoardVisuals()
 {
@@ -451,6 +456,7 @@ BoardRenderState ShogiView::buildRenderState(bool includeCards) const
     state.geometry = m_geometry;
     state.colors = m_boardColors;
     state.visuals = m_boardVisuals;
+    state.pieceStyle = m_pieceStyle;
     state.targetSize = size().isEmpty() ? m_geometry.viewSize() : size();
     state.positionEditMode = m_positionEditMode;
     state.pieceBoxSide = m_pieceBoxSide;

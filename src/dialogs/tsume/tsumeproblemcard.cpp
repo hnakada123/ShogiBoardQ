@@ -82,7 +82,7 @@ void TsumeProblemCard::setStatus(const QString& lengthText, const QString& lengt
 
 void TsumeProblemCard::refreshPreview()
 {
-    m_preview->update();
+    m_preview->refreshAppearance();
 }
 
 QSize TsumeProblemCard::sizeHint() const

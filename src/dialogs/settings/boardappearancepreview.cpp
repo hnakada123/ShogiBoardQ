@@ -63,7 +63,9 @@ void BoardAppearancePreview::refresh()
     state.position = m_position;
     state.geometry = BoardGeometry(params);
     state.colors = BoardAppearance::instance().colors();
+    m_backgroundColor = state.colors.background;
     state.visuals = BoardAppearance::instance().visuals();
+    state.pieceStyle = BoardAppearance::instance().pieceStyle();
     state.baseFont = font();
     state.cards.enabled = true;
     state.cards.showClocks = true;
@@ -82,7 +84,7 @@ void BoardAppearancePreview::refresh()
 void BoardAppearancePreview::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
-    painter.fillRect(rect(), BoardAppearance::instance().colors().background);
+    painter.fillRect(rect(), m_backgroundColor.isValid() ? m_backgroundColor : BoardAppearance::instance().colors().background);
     if (m_image.isNull()) return;
     const QSize fitted = m_image.size().scaled(size() - QSize(16, 16), Qt::KeepAspectRatio);
     const QRect target(QPoint((width() - fitted.width()) / 2, (height() - fitted.height()) / 2), fitted);

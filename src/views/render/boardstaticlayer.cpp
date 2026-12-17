@@ -88,7 +88,8 @@ void BoardStaticLayer::draw(QPainter& painter, QSize widgetSize, const BoardGeom
 
     QRect standA = geometry.stand(Turn::Black);
     QRect standB = geometry.stand(Turn::White);
-    if (sharedCache && rectLess(standB, standA)) std::swap(standA, standB);
+    // 駒台の描画は左右の位置だけで決まるため、通常表示と反転表示で同一の静的レイヤーを共有する。
+    if (rectLess(standB, standA)) std::swap(standA, standB);
 
     const Key key{widgetSize, dpr, phase, geometry.surface(),
                   standA, standB,
@@ -126,7 +127,7 @@ void BoardStaticLayer::paint(QPainter& painter, const Key& key, const BoardGeome
     const QSize fs = key.fieldSize;
     const int files = geometry.files();
     const int ranks = geometry.ranks();
-    painter.fillRect(QRect(QPoint(), key.size), key.background);
+    // 背景（畳）は renderPixmap() の image.fill(key.background) で 1px 余白込みで塗り済み。
     BoardSurfacePainter::draw(painter, key.surface, key.board, key.woodGrain, fs.width());
 
     // 罫線
@@ -175,21 +176,36 @@ void BoardStaticLayer::paint(QPainter& painter, const Key& key, const BoardGeome
 void BoardStaticLayer::drawCoordinates(QPainter& painter, const BoardGeometry& geometry, const QColor& color,
                                        const QRegion& region)
 {
-    const auto visible = [&region](const QRect& rect) { return region.isEmpty() || region.intersects(rect); };
+    const int files = geometry.files();
+    const int ranks = geometry.ranks();
+    if (files <= 0 || ranks <= 0) return;
+
+    const bool drawAll = region.isEmpty();
+    const bool needRanks = drawAll
+        || region.intersects(geometry.rankLabel(1).united(geometry.rankLabel(ranks)));
+    const bool needFiles = drawAll
+        || region.intersects(geometry.fileLabel(1).united(geometry.fileLabel(files)));
+    if (!needRanks && !needFiles) return;
+
+    const auto visible = [drawAll, &region](const QRect& rect) { return drawAll || region.intersects(rect); };
     painter.save();
     QFont font = painter.font();
     font.setPixelSize(geometry.labelPixelSize());
     font.setBold(false);
     painter.setPen(color);
-    painter.setFont(MoveFont::font(font));   // 段の漢数字は指し手と同じ書体
-    for (int rank = 1; rank <= geometry.ranks(); ++rank) {
-        const QRect label = geometry.rankLabel(rank);
-        if (visible(label)) painter.drawText(label, Qt::AlignCenter, NotationStyle::rankLabel(rank));
+    if (needRanks) {
+        painter.setFont(MoveFont::font(font));   // 段の漢数字は指し手と同じ書体
+        for (int rank = 1; rank <= ranks; ++rank) {
+            const QRect label = geometry.rankLabel(rank);
+            if (visible(label)) painter.drawText(label, Qt::AlignCenter, NotationStyle::rankLabel(rank));
+        }
     }
-    painter.setFont(font);
-    for (int file = 1; file <= geometry.files(); ++file) {
-        const QRect label = geometry.fileLabel(file);
-        if (visible(label)) painter.drawText(label, Qt::AlignCenter, QString::number(file));
+    if (needFiles) {
+        painter.setFont(font);
+        for (int file = 1; file <= files; ++file) {
+            const QRect label = geometry.fileLabel(file);
+            if (visible(label)) painter.drawText(label, Qt::AlignCenter, QString::number(file));
+        }
     }
     painter.restore();
 }

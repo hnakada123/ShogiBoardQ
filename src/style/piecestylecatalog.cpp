@@ -211,7 +211,12 @@ struct CatalogState {
     std::optional<QString> customOverride;
     QString bundledDir;
     QString loadedCustomRoot;
+    bool loadedCustomFromOverride = false;
+    QByteArray loadedDataHomeEnv;
+    QByteArray loadedXdgDataHomeEnv;
+    QString loadedAppName;
     QList<PieceStyleCatalog::Entry> availableEntries;
+    QHash<QString, qsizetype> entryIndexById;
     QHash<QString, QString> styleDirs;
     QHash<QString, QHash<QString, CustomPiecePack::ResolvedAsset>> customAssets;
 };
@@ -232,14 +237,38 @@ QString configuredCustomRoot()
 void ensureLoaded()
 {
     CatalogState& s = state();
+    if (!s.dirty) {
+        if (s.customOverride.has_value()) {
+            if (s.loadedCustomFromOverride && *s.customOverride == s.loadedCustomRoot) return;
+        } else if (!s.loadedCustomFromOverride) {
+            const QByteArray dataHome = qgetenv("SHOGIBOARDQ_DATA_HOME");
+            const QByteArray xdgDataHome = qgetenv("XDG_DATA_HOME");
+            const QString appName = QCoreApplication::applicationName();
+            if (dataHome == s.loadedDataHomeEnv && xdgDataHome == s.loadedXdgDataHomeEnv
+                && appName == s.loadedAppName) {
+                return;
+            }
+        }
+    }
     const QString currentCustomRoot = configuredCustomRoot();
-    if (!s.dirty && currentCustomRoot == s.loadedCustomRoot) return;
+    if (!s.dirty && currentCustomRoot == s.loadedCustomRoot) {
+        s.loadedCustomFromOverride = s.customOverride.has_value();
+        s.loadedDataHomeEnv = qgetenv("SHOGIBOARDQ_DATA_HOME");
+        s.loadedXdgDataHomeEnv = qgetenv("XDG_DATA_HOME");
+        s.loadedAppName = QCoreApplication::applicationName();
+        return;
+    }
     if (currentCustomRoot != s.loadedCustomRoot && !s.dirty) {
         ++s.generation;
     }
     s.dirty = false;
     s.loadedCustomRoot = currentCustomRoot;
+    s.loadedCustomFromOverride = s.customOverride.has_value();
+    s.loadedDataHomeEnv = qgetenv("SHOGIBOARDQ_DATA_HOME");
+    s.loadedXdgDataHomeEnv = qgetenv("XDG_DATA_HOME");
+    s.loadedAppName = QCoreApplication::applicationName();
     s.availableEntries.clear();
+    s.entryIndexById.clear();
     s.styleDirs.clear();
     s.customAssets.clear();
 
@@ -256,6 +285,7 @@ void ensureLoaded()
         entry.family = def.family;
         entry.name = QString::fromUtf8(def.name);
         if (def.family == Family::Standard) {
+            s.entryIndexById.insert(entry.id, s.availableEntries.size());
             s.availableEntries.append(entry);
             continue;
         }
@@ -263,6 +293,7 @@ void ensureLoaded()
         QString canonicalStyleDir;
         if (!isSafeRegularDirectoryWithin(bundledBase.filePath(entry.id), s.bundledDir, canonicalStyleDir)) continue;
         if (!hasAllBundledPieceFiles(canonicalStyleDir)) continue;
+        s.entryIndexById.insert(entry.id, s.availableEntries.size());
         s.availableEntries.append(entry);
         s.styleDirs.insert(entry.id, canonicalStyleDir);
     }
@@ -292,6 +323,7 @@ void ensureLoaded()
         entry.description = validation.metadata.description;
         entry.isCustom = true;
         entry.hasGeneratorRecipe = validation.metadata.hasGeneratorRecipe;
+        s.entryIndexById.insert(entry.id, s.availableEntries.size());
         s.availableEntries.append(entry);
         s.styleDirs.insert(entry.id, canonicalPackDir);
         s.customAssets.insert(entry.id, validation.assets);
@@ -301,10 +333,10 @@ void ensureLoaded()
 const PieceStyleCatalog::Entry* findAvailable(const QString& id)
 {
     ensureLoaded();
-    for (const auto& entry : state().availableEntries) {
-        if (entry.id == id) return &entry;
-    }
-    return nullptr;
+    const CatalogState& s = state();
+    const auto it = s.entryIndexById.constFind(id);
+    if (it == s.entryIndexById.cend()) return nullptr;
+    return &s.availableEntries.at(it.value());
 }
 
 } // namespace

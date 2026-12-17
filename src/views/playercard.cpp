@@ -47,6 +47,33 @@ size_t qHash(const LabelFitKey& key, size_t seed = 0)
     return qHashMulti(seed, key.text, key.area.width(), key.area.height(), key.font);
 }
 
+bool hasTabularDigits(const QFont& keyFont)
+{
+    static QHash<QFont, bool> cache;
+    if (const auto it = cache.constFind(keyFont); it != cache.cend()) return it.value();
+    const QFontMetrics fm(keyFont);
+    const int w0 = fm.horizontalAdvance(QLatin1Char('0'));
+    bool tabular = true;
+    for (char d = '1'; d <= '9'; ++d) {
+        if (fm.horizontalAdvance(QLatin1Char(d)) != w0) {
+            tabular = false;
+            break;
+        }
+    }
+    if (cache.size() >= 64) cache.clear();
+    cache.insert(keyFont, tabular);
+    return tabular;
+}
+
+QString normalizeDigitsForCache(const QString& text)
+{
+    QString out = text;
+    for (QChar& ch : out) {
+        if (ch >= QLatin1Char('1') && ch <= QLatin1Char('9')) ch = QLatin1Char('0');
+    }
+    return out;
+}
+
 /// ラベルの大きさにテキストが収まるよう、フォントサイズを合わせる。
 void fitLabelFont(QLabel* label, const QString& text, int paddingPx = 2)
 {
@@ -54,22 +81,27 @@ void fitLabelFont(QLabel* label, const QString& text, int paddingPx = 2)
     QFont f = label->font();
 
     // 時計と手番の表示は1秒ごと・手番が替わるごとに合わせ直すため、同じ条件の結果を使い回す。
-    // 大きさは下の探索で決めるので、条件の書体は大きさを揃えて比べる。
+    // 数字が等幅（tabular figures）の書体では数字を '0' に揃えてキャッシュし、毎秒の二分探索を省く。
     static QHash<LabelFitKey, double> fittedSizes;
     QFont keyFont = f;
     keyFont.setPointSizeF(12.0);
-    const LabelFitKey key{text, inner.size(), keyFont};
+    const QString keyText = hasTabularDigits(keyFont) ? normalizeDigitsForCache(text) : text;
+    const LabelFitKey key{keyText, inner.size(), keyFont};
     if (const auto it = fittedSizes.constFind(key); it != fittedSizes.cend()) {
-        f.setPointSizeF(it.value());
-        label->setFont(f);
+        if (!qFuzzyCompare(f.pointSizeF(), it.value())) {
+            f.setPointSizeF(it.value());
+            label->setFont(f);
+        }
         return;
     }
 
-    const double fitted = PlayerCardLayout::fitFontPointSize(f, text, inner.size(), 18);
+    const double fitted = PlayerCardLayout::fitFontPointSize(f, keyText, inner.size(), 18);
     if (fittedSizes.size() >= 512) fittedSizes.clear();
     fittedSizes.insert(key, fitted);
-    f.setPointSizeF(fitted);
-    label->setFont(f);
+    if (!qFuzzyCompare(f.pointSizeF(), fitted)) {
+        f.setPointSizeF(fitted);
+        label->setFont(f);
+    }
 }
 
 QString toRgba(const QColor& c)
@@ -162,6 +194,7 @@ void PlayerCard::refreshName()
 
 void PlayerCard::setClockText(const QString& text)
 {
+    if (m_clock->text() == text) return;
     m_clock->setText(text);
     fitLabelFont(m_clock, text);
 }

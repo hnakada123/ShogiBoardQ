@@ -4,6 +4,7 @@
 #include "boardstaticlayer.h"
 #include "shogiposition.h"
 
+#include <QColor>
 #include <QIcon>
 #include <QImage>
 #include <QWidget>
@@ -37,6 +38,7 @@ private:
     std::function<QIcon(Piece, bool)> m_pieceIconProvider;
     BoardStaticLayer m_staticLayer;
     QImage m_image;
+    QColor m_backgroundColor;
 };
 
 #endif
