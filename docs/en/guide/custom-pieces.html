@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Pieces and Pack Specification - ShogiBoardQ</title>
+    <meta name="description" content="Create custom shogi piece sets right inside ShogiBoardQ with your choice of font, 1- or 2-character lettering, wood grain, and colors, or build external packs following the open Custom Piece Pack Specification (v1).">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/custom-pieces.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/en/guide/custom-pieces.html">
+    <meta property="og:title" content="Custom Pieces and Pack Specification - ShogiBoardQ">
+    <meta property="og:description" content="In-app custom piece creator (fonts, 1/2-character lettering, wood grain, colors) and the open Custom Piece Pack Specification (v1).">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/custom-pieces/creator-font-twochar.png">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Custom Pieces and Pack Specification - ShogiBoardQ">
+    <meta name="twitter:description" content="In-app custom piece creator (fonts, 1/2-character lettering, wood grain, colors) and the open Custom Piece Pack Specification (v1).">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/en/custom-pieces/creator-font-twochar.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="Language"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>English</span></summary>
+            <ul>
+                <li><a href="../../guide/custom-pieces.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="custom-pieces.html" lang="en" hreflang="en" aria-current="page">English</a></li>
+                <li><a href="../../zh-cn/guide/custom-pieces.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/custom-pieces.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="Menu" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../../index.html">Home</a></li>
+            <li><a href="index.html">User Guide</a></li>
+            <li><a href="#creator">Creator</a></li>
+            <li><a href="#manage">Manage</a></li>
+            <li><a href="#spec">Spec (v1)</a></li>
+            <li><a href="#template-cli">Templates</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>Custom Pieces and Pack Specification</h1>
+        <p class="hero-subtitle">Design original pieces inside the app or import sets created with external graphics tools</p>
+        <div class="hero-badges">
+            <span class="badge">1 &amp; 2-Char Pieces</span>
+            <span class="badge">TTF / OTF / TTC</span>
+            <span class="badge">Open Spec v1 (SVG/PNG/WebP)</span>
+            <span class="badge">CLI Validator</span>
+        </div>
+        <p class="screenshot-note">Screenshots were captured on Linux with the English interface.</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="creator" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Create Custom Pieces in the App</h2>
+        <p class="section-desc">Customize fonts, 1- or 2-character lettering, wood grain, and colors with a live board preview and export font-independent SVGs</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Open the Create Custom Pieces Dialog</span>
+                </div>
+                <p class="guide-step-text">Open View → Game Appearance…, go to the Pieces tab, and click Create… at the bottom left to launch the Create Custom Pieces dialog.</p>
+                <p class="guide-step-text">Every change on the left updates the live board preview on the right. You can switch between Starting Position and Promoted and Captured Pieces, or toggle Flip Board, without affecting any ongoing game.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Choose a Font and Lettering (1- or 2-Character)</span>
+                </div>
+                <p class="guide-step-text">On the Font and Text tab, enter the piece set Name, Author, License, and Description, then pick your font and lettering.</p>
+                <p class="guide-step-text">Choose Use System Font (family and weight) or Use Font File to load a <code>.ttf</code>, <code>.otf</code>, or <code>.ttc</code> file (up to 32 MB) directly without installing it. If any character is missing from the chosen font, the dialog highlights the affected pieces.</p>
+                <p class="guide-step-text">Select from five Lettering Presets: 1-Character (Standard), 1-Character (Simplified Dragon), 2-Character (Modern Kanji), 2-Character (Modern, 1-Char Promoted), and 2-Character (Traditional Kanji). You can also edit all 15 pieces individually and fine-tune Text Size, Aspect Ratio, 2-Char Spacing, and Vertical Offset.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/custom-pieces/creator-font-twochar.png"><img src="../../images/en/custom-pieces/creator-font-twochar.png" alt="The Font and Text tab of the Create Custom Pieces dialog with the 2-Character (Modern Kanji) preset selected and a live board preview on the right" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">Font and Text tab: configure font, lettering preset, individual piece text, and layout with a live preview</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">Style the Face, Wood Grain, and Colors, then Save</span>
+                </div>
+                <p class="guide-step-text">On the Face, Grain, and Colors tab, pick any of the 20 built-in wood/color styles or Solid (No Grain) from Surface Preset as a starting point.</p>
+                <p class="guide-step-text">Customize Use Vertical Gradient, Face Color (Top/Bottom), Border Color and Border Width, Normal Piece Text and Promoted Piece Text (including black promoted pieces), plus six Grain Patterns (None, Straight Grain, Tiger Grain, Silk Tiger Grain, Flowing Grain, Curled Grain) with color and density controls.</p>
+                <p class="guide-step-text">Clicking Save exports 30 font-independent outlined SVG files (<code>sente_&lt;piece&gt;.svg</code> and <code>gote_&lt;piece&gt;.svg</code>, with consistent top-to-bottom lighting) and a <code>manifest.json</code> containing the editable recipe under your user data directory.</p>
+                <p class="guide-step-text">Before distributing a created set to others, please verify the license terms of the font you used (including outlining and redistribution permissions).</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/custom-pieces/creator-surface-grain.png"><img src="../../images/en/custom-pieces/creator-surface-grain.png" alt="The Face, Grain, and Colors tab of the Create Custom Pieces dialog with the Light Tiger Grain preset and the Promoted and Captured Pieces preview" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">Face, Grain, and Colors tab: apply any of 20 wood presets or customize gradients, grain patterns, and ink colors</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="manage" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Import and Manage Custom Pieces</h2>
+        <p class="section-desc">Import folders created with external tools, or edit, duplicate, export, and remove custom sets</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Importing and Selecting Custom Sets</span>
+                </div>
+                <p class="guide-step-text">Click Import… in the Pieces tab of Game Appearance to validate and copy a custom piece folder that follows the v1 specification. Any missing piece or limit violation is reported clearly.</p>
+                <p class="guide-step-text">Created and imported packs appear in the Custom group, with author and license information shown in tooltips and the summary below the preview. Your selection applies to the main board, pieces in hand, PV boards, tsume boards, and image exports.</p>
+                <div class="screenshot-item">
+                    <a href="../../images/en/custom-pieces/appearance-pieces-bar.png"><img src="../../images/en/custom-pieces/appearance-pieces-bar.png" alt="The Pieces tab of the Game Appearance dialog showing a newly created custom 2-character piece set alongside the Create..., Import..., and Manage buttons" width="1180" height="800" loading="lazy"></a>
+                    <p class="screenshot-caption">Pieces tab in Game Appearance: created and imported sets appear under Custom and apply across every board</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Actions in the Manage Menu</span>
+                </div>
+                <p class="guide-step-text">Use the Manage button to operate on the currently selected custom piece set or manage your pieces folder:</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Action</th><th scope="col">Description</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Edit Pieces...</strong></td><td>Re-open an in-app created piece set in the creator dialog and overwrite it with updated settings (disabled for externally authored sets).</td></tr>
+                        <tr><td><strong>Duplicate and Edit...</strong></td><td>Copy an in-app created set's recipe and save your edits as a new piece set.</td></tr>
+                        <tr><td><strong>Edit Info...</strong></td><td>Edit the display name, author, license, and description stored in <code>manifest.json</code>.</td></tr>
+                        <tr><td><strong>Export...</strong></td><td>Export the selected custom piece pack to a folder for backup or sharing.</td></tr>
+                        <tr><td><strong>Delete...</strong></td><td>Remove the selected custom piece set. If it is currently active, ShogiBoardQ switches safely back to Standard Pieces.</td></tr>
+                        <tr><td><strong>Open Pieces Folder</strong></td><td>Open the user custom pieces directory (<code>pieces/</code> inside your application data directory) in your file manager.</td></tr>
+                        <tr><td><strong>Reload</strong></td><td>Rescan piece folders and refresh images after manual file edits.</td></tr>
+                        <tr><td><strong>Export Creation Template</strong></td><td>Export SVG or 512 px PNG starter templates with standard pentagonal guides for external tools.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">External Asset Loading and Safe Fallback</span>
+                </div>
+                <p class="guide-step-text">Bundled variations beyond Standard Pieces (39 styles) are stored in an external <code>pieces/</code> folder and loaded on demand so the application binary stays compact. If an external or custom set is missing or damaged, ShogiBoardQ falls back safely to Standard Pieces.</p>
+                <p class="guide-step-text">See <a href="piece-style.html">Piece Styles</a> for the 40 bundled styles and <a href="board-colors.html">Game Appearance</a> for coordinating boards, stands, and backgrounds.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="spec" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">Custom Piece Pack Specification (v1)</h2>
+        <p class="section-desc">Open folder format for creating piece sets in Inkscape, Illustrator, GIMP, Photoshop, or other external image editors</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Folder Layout and Supported Formats</span>
+                </div>
+                <p class="guide-step-text">Place one piece set directly inside a single folder (no subfolders required).</p>
+                <p class="guide-step-text">Supported formats in priority order: <code>.svg</code> (recommended) &gt; <code>.png</code> (transparent PNG) &gt; <code>.webp</code>.</p>
+                <p class="guide-step-text">The folder name is used as the default pack ID (normalized to safe filename characters on import).</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">The 15 Piece Identifiers</span>
+                </div>
+                <p class="guide-step-text">All 14 required pieces must be present. If <code>gyoku</code> is omitted, ShogiBoardQ automatically falls back to <code>ou</code>.</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">Identifier</th><th scope="col">Piece</th><th scope="col">Required / Optional</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong><code>ou</code></strong></td><td>King (Sente / Ou)</td><td>Required</td></tr>
+                        <tr><td><strong><code>gyoku</code></strong></td><td>King (Gote / Gyoku)</td><td>Optional (falls back to <code>ou</code>)</td></tr>
+                        <tr><td><strong><code>hi</code> / <code>kaku</code></strong></td><td>Rook / Bishop</td><td>Required</td></tr>
+                        <tr><td><strong><code>kin</code> / <code>gin</code> / <code>kei</code> / <code>kyou</code> / <code>fu</code></strong></td><td>Gold / Silver / Knight / Lance / Pawn</td><td>Required</td></tr>
+                        <tr><td><strong><code>ryuu</code> / <code>uma</code></strong></td><td>Dragon (Promoted Rook) / Horse (Promoted Bishop)</td><td>Required</td></tr>
+                        <tr><td><strong><code>narigin</code> / <code>narikei</code> / <code>narikyou</code> / <code>to</code></strong></td><td>Promoted Silver / Knight / Lance / Pawn (Tokin)</td><td>Required</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">File Naming Rules (Simple Mode and Full Mode)</span>
+                </div>
+                <p class="guide-step-text"><strong>Simple mode (14–15 files, Sente only)</strong>: provide <code>&lt;piece&gt;.&lt;ext&gt;</code> (for example <code>ou.png</code>, <code>fu.svg</code>) or <code>sente_&lt;piece&gt;.&lt;ext&gt;</code>. When Gote images are omitted, ShogiBoardQ automatically <strong>rotates the Sente artwork 180 degrees</strong> at render time.</p>
+                <p class="guide-step-text"><strong>Full mode (30 files, separate Sente &amp; Gote)</strong>: provide both <code>sente_&lt;piece&gt;.&lt;ext&gt;</code> and <code>gote_&lt;piece&gt;.&lt;ext&gt;</code>. Use this when you want top-to-bottom lighting or gradients to face the same direction for both players.</p>
+                <p class="guide-step-text"><strong>Legacy compatibility</strong>: <code>Sente_&lt;piece&gt;45.svg</code> and <code>Gote_&lt;piece&gt;45.svg</code> are also recognized by the same loader.</p>
+                <p class="guide-step-text">Lookup priority: Sente checks <code>sente_&lt;piece&gt;</code> → <code>Sente_&lt;piece&gt;45</code> → <code>&lt;piece&gt;</code>; Gote checks <code>gote_&lt;piece&gt;</code> → <code>Gote_&lt;piece&gt;45</code> → (Sente rotated 180°).</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">Canvas and Artwork Guidelines</span>
+                </div>
+                <p class="guide-step-text">Use a <strong>square (1:1) transparent canvas</strong>.</p>
+                <p class="guide-step-text">For PNG / WebP raster artwork, <strong>360×360 px to 512×512 px</strong> is recommended for sharp HiDPI rendering.</p>
+                <p class="guide-step-text"><strong>Do not bake drop shadows into piece images</strong> — ShogiBoardQ generates consistent drop shadows from the piece silhouette automatically.</p>
+                <p class="guide-step-text">Matching the traditional piece size hierarchy (King &gt; Rook/Bishop &gt; Gold/Silver &gt; Knight &gt; Lance &gt; Pawn) is easiest with the exported creation templates.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">Optional <code>manifest.json</code> and Validation Limits</span>
+                </div>
+                <p class="guide-step-text">Add a UTF-8 <code>manifest.json</code> file at the folder root to specify display metadata (when omitted, the folder name is used as the display name):</p>
+                <div class="build-steps">
+<pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;name&quot;: &quot;My Kaisho 2-Char Pieces&quot;,
+  &quot;author&quot;: &quot;Your Name&quot;,
+  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;description&quot;: &quot;Custom 2-character shogi piece set.&quot;
+}</code></pre>
+                </div>
+                <p class="guide-step-text">Safety limits: <strong>2 MB</strong> max per image file, <strong>32 MB</strong> max total pack size, <strong>64 KB</strong> max for <code>manifest.json</code>, <strong>2048×2048 px</strong> max raster dimensions, and <strong>32 MB</strong> max for external font files. Symbolic links and non-regular files are rejected.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="template-cli" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">Creation Templates and CLI Validation</h2>
+        <p class="section-desc">Export starter guides for external editors and verify packs from the command line</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">Export Pentagonal Starter Templates</span>
+                </div>
+                <p class="guide-step-text">In Game Appearance → Pieces → Manage → Export Creation Template, choose SVG Template… or PNG Template (512px)… and pick a destination folder.</p>
+                <p class="guide-step-text">ShogiBoardQ writes 15 Sente starter files (<code>sente_&lt;piece&gt;.svg</code> or <code>.png</code>) with standard piece proportions, centerlines, and lettering guide boxes, along with a sample <code>manifest.json</code> and <code>README.txt</code>.</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">Validate a Pack with the CLI</span>
+                </div>
+                <p class="guide-step-text">Run <code>shogiboardq-cli validate-pieces</code> to check missing pieces, filenames, size and resolution limits, and actual image rendering before sharing or importing. The command prints structured JSON and exits with <code>0</code> when valid or <code>1</code> when errors are found.</p>
+                <div class="build-steps">
+<pre><code>./build/shogiboardq-cli validate-pieces --directory /path/to/my-pieces</code></pre>
+                </div>
+                <p class="guide-step-text">Once validation passes, import the folder via Game Appearance → Pieces → Import… to start playing with your custom pieces.</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← Back to User Guide</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

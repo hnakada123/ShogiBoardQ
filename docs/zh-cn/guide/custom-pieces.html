@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原创棋子制作与自定义棋子包规范 - ShogiBoardQ</title>
+    <meta name="description" content="介绍如何在 ShogiBoardQ 应用内选择字体、单字/二字表記、木纹与配色制作原创棋子，以及使用外部绘图工具按公开规范（v1）制作并导入自定义棋子包的方法。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/custom-pieces.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/custom-pieces.html">
+    <meta property="og:title" content="原创棋子制作与自定义棋子包规范 - ShogiBoardQ">
+    <meta property="og:description" content="应用内原创棋子制作（字体、单字/二字、木纹、配色）与外部工具制作自定义棋子包的公开规范（v1）指南。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/custom-pieces/creator-font-twochar.png">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="原创棋子制作与自定义棋子包规范 - ShogiBoardQ">
+    <meta name="twitter:description" content="应用内原创棋子制作（字体、单字/二字、木纹、配色）与外部工具制作自定义棋子包的公开规范（v1）指南。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/zh-cn/custom-pieces/creator-font-twochar.png">
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="界面语言"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>简体中文</span></summary>
+            <ul>
+                <li><a href="../../guide/custom-pieces.html" lang="ja" hreflang="ja">日本語</a></li>
+                <li><a href="../../en/guide/custom-pieces.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="custom-pieces.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+                <li><a href="../../zh-tw/guide/custom-pieces.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="菜单" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../../index.html">首页</a></li>
+            <li><a href="index.html">使用指南</a></li>
+            <li><a href="#creator">制作</a></li>
+            <li><a href="#manage">管理</a></li>
+            <li><a href="#spec">公开规范</a></li>
+            <li><a href="#template-cli">模板</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>原创棋子制作与自定义棋子包规范</h1>
+        <p class="hero-subtitle">在应用内选择字体与木纹制作棋子，也支持导入外部绘图工具制作的棋子文件夹</p>
+        <div class="hero-badges">
+            <span class="badge">单字・二字棋子制作</span>
+            <span class="badge">支持 TTF/OTF/TTC</span>
+            <span class="badge">公开规范 v1（SVG/PNG/WebP）</span>
+            <span class="badge">CLI 校验</span>
+        </div>
+        <p class="screenshot-note">截图在 Linux 上以简体中文界面拍摄。</p>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="creator" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">在应用内制作原创棋子</h2>
+        <p class="section-desc">实时预览字体、单字/二字文字、棋面、木纹与配色，导出不依赖字体的轮廓化 SVG 棋子套装</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">打开“制作原创棋子”对话框</span>
+                </div>
+                <p class="guide-step-text">打开“视图”→“对局外观…”，切换到“棋子”标签页后，点击左下角的“制作…”按钮即可打开“制作原创棋子”对话框。</p>
+                <p class="guide-step-text">修改左侧任意设置时，右侧棋盘预览会实时更新。可在预览中切换“初始局面”与“成驹与持驹”或点击“翻转棋盘”，不会影响进行中的对局。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">选择字体与文字（单字／二字・逐枚编辑）</span>
+                </div>
+                <p class="guide-step-text">在“字体与文字”标签页中，可填写棋子套装的名称、作者、许可证和说明，并设置字体与文字。</p>
+                <p class="guide-step-text">字体可选择“使用系统字体”（指定字体名称和字重），也可选择“指定字体文件”直接读取 <code>.ttf</code> / <code>.otf</code> / <code>.ttc</code> 字体文件（上限 32 MB），无需安装到系统。若所选字体缺少某个棋子的字形，对话框会标红提示缺失字符。</p>
+                <p class="guide-step-text">“文字预设”支持一键切换“单字棋子（标准）”“单字棋子（竜）”“二字棋子（新字体）”“二字棋子（新字体・成驹单字）”“二字棋子（旧字体）”。此外还可单独编辑全部 15 种棋子的文字，并用滑块微调“文字大小”“宽高比”“二字间距”和“垂直位置”。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/custom-pieces/creator-font-twochar.png"><img src="../../images/zh-cn/custom-pieces/creator-font-twochar.png" alt="“制作原创棋子”对话框的“字体与文字”标签页，已选择“二字棋子（新字体）”预设并在右侧显示实时棋盘预览" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">“字体与文字”标签页：选择字体、文字预设与单个棋子文字，并实时预览布局效果</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">调整棋面、木纹与配色并保存</span>
+                </div>
+                <p class="guide-step-text">在“棋面、木纹与配色”标签页中，可通过“木质预设”一键套用 20 种内置木纹与色调（细直纹、浅虎纹、胡桃木、淡樱、乌木等）或纯色无木纹样式。</p>
+                <p class="guide-step-text">支持开关“使用上下渐变”，单独调整棋面颜色（上/下）、边框颜色与边框粗细、“普通棋子文字色”“成驹文字色”（也可制作黑字成驹），以及 6 种“木纹样式”（无、细直纹、虎纹、绢虎纹、流纹、波浪杢纹）和木纹颜色、浓度。</p>
+                <p class="guide-step-text">点击“保存”后，应用会将文字轮廓化并导出 30 个不依赖字体的 SVG 文件（先手、后手各 15 枚，且光影渐变方向统一为自上而下）以及包含可再编辑配方的 <code>manifest.json</code>，保存在用户数据目录中并立即可用。</p>
+                <p class="guide-step-text">如要向他人分发所制作的棋子，请务必提前确认所使用字体的许可条款（包括转轮廓与再分发权限）。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/custom-pieces/creator-surface-grain.png"><img src="../../images/zh-cn/custom-pieces/creator-surface-grain.png" alt="“制作原创棋子”对话框的“棋面、木纹与配色”标签页，已选择“浅虎纹”预设并切换至“成驹与持驹”预览" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">“棋面、木纹与配色”标签页：一键应用 20 种木质预设，或自由调整渐变、木纹与文字颜色</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="manage" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">自定义棋子的导入与管理</h2>
+        <p class="section-desc">导入外部绘图工具制作的棋子文件夹，或对已有自定义棋子进行再编辑、复制、导出和删除</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">“导入…”与自定义分类</span>
+                </div>
+                <p class="guide-step-text">点击“对局外观”→“棋子”标签页底部的“导入…”按钮，即可校验并导入符合公开规范（v1）的棋子文件夹。若存在缺失棋子或超出上限等问题，会逐项提示具体原因。</p>
+                <p class="guide-step-text">制作或导入的棋子会出现在“自定义”分类中，悬停提示与预览下方摘要会显示作者和许可证信息。选中的棋子会统一用于主棋盘、持驹、变化预览、诘棋及导出图片。</p>
+                <div class="screenshot-item">
+                    <a href="../../images/zh-cn/custom-pieces/appearance-pieces-bar.png"><img src="../../images/zh-cn/custom-pieces/appearance-pieces-bar.png" alt="“对局外观”对话框的“棋子”标签页，下方排列着“制作…”“导入…”“管理”按钮，并已选中新建的自定义二字棋子" width="1180" height="800" loading="lazy"></a>
+                    <p class="screenshot-caption">“对局外观”的“棋子”标签页：制作或导入的棋子归入“自定义”分类，并立即应用于所有棋盘</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">“管理”菜单的各项操作</span>
+                </div>
+                <p class="guide-step-text">点击“管理”按钮可对当前选中的自定义棋子或棋子目录执行以下操作：</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">操作</th><th scope="col">说明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>编辑棋子…</strong></td><td>在制作对话框中重新打开应用内制作的棋子并覆盖更新（外部工具制作的棋子不可用）。</td></tr>
+                        <tr><td><strong>复制并编辑…</strong></td><td>复制应用内制作棋子的配方，另存为新的棋子套装。</td></tr>
+                        <tr><td><strong>编辑信息…</strong></td><td>修改 <code>manifest.json</code> 中的显示名称、作者、许可证和说明。</td></tr>
+                        <tr><td><strong>导出…</strong></td><td>将当前选中的自定义棋子包完整导出到指定文件夹，便于备份或分享。</td></tr>
+                        <tr><td><strong>删除…</strong></td><td>删除当前选中的自定义棋子。若正在使用中，将自动安全切换回“标准棋子”。</td></tr>
+                        <tr><td><strong>打开棋子文件夹</strong></td><td>在文件管理器中打开用户自定义棋子的保存目录（应用数据目录下的 <code>pieces/</code>）。</td></tr>
+                        <tr><td><strong>重新加载</strong></td><td>手动修改目录内容后重新扫描并刷新棋子列表与图像缓存。</td></tr>
+                        <tr><td><strong>导出制作模板</strong></td><td>导出带标准五角形参考线的 SVG / PNG（512px）制作模板。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">外部资源按需加载与安全回退</span>
+                </div>
+                <p class="guide-step-text">除“标准棋子”外的 39 种内置变化也存放在应用外部的 <code>pieces/</code> 目录中，仅在选用时按需加载。若外部或自定义棋子文件缺失或损坏，ShogiBoardQ 会自动安全回退到“标准棋子”。</p>
+                <p class="guide-step-text">关于内置的 40 种棋子请参阅<a href="piece-style.html">棋子样式</a>，棋盘与整体外观搭配请参阅<a href="board-colors.html">对局外观</a>。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="spec" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">自定义棋子包公开规范（v1）</h2>
+        <p class="section-desc">适用于 Inkscape、Illustrator、GIMP、Photoshop 等外部图像工具制作自定义棋子的开放目录规范</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">文件夹结构与支持格式</span>
+                </div>
+                <p class="guide-step-text">1 套棋子对应 1 个文件夹，所有图像文件直接放在文件夹根目录下（无需子目录）。</p>
+                <p class="guide-step-text">支持格式与优先级：<code>.svg</code>（推荐） &gt; <code>.png</code>（透明 PNG） &gt; <code>.webp</code>。</p>
+                <p class="guide-step-text">文件夹名称将作为默认棋子包 ID（导入时会自动规范化为安全文件名）。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">15 种棋子标识符</span>
+                </div>
+                <p class="guide-step-text">具备全部 14 种必需棋子即可作为有效棋子包加载；省略 <code>gyoku</code>（玉将）时会自动使用 <code>ou</code>（王将）代替。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">标识符</th><th scope="col">棋子</th><th scope="col">必需 / 可选</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong><code>ou</code></strong></td><td>王将</td><td>必需</td></tr>
+                        <tr><td><strong><code>gyoku</code></strong></td><td>玉将</td><td>可选（省略时自动以 <code>ou</code> 代替）</td></tr>
+                        <tr><td><strong><code>hi</code> / <code>kaku</code></strong></td><td>飞车 / 角行</td><td>必需</td></tr>
+                        <tr><td><strong><code>kin</code> / <code>gin</code> / <code>kei</code> / <code>kyou</code> / <code>fu</code></strong></td><td>金将 / 银将 / 桂马 / 香车 / 步兵</td><td>必需</td></tr>
+                        <tr><td><strong><code>ryuu</code> / <code>uma</code></strong></td><td>龙王 / 龙马</td><td>必需</td></tr>
+                        <tr><td><strong><code>narigin</code> / <code>narikei</code> / <code>narikyou</code> / <code>to</code></strong></td><td>成银（全）/ 成桂（圭）/ 成香（杏）/ と金</td><td>必需</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">文件命名规则（简易模式与完整模式）</span>
+                </div>
+                <p class="guide-step-text"><strong>简易模式（14〜15 张，仅先手方向）</strong>：仅放置 <code>&lt;piece&gt;.&lt;ext&gt;</code>（如 <code>ou.png</code>、<code>fu.svg</code>）或 <code>sente_&lt;piece&gt;.&lt;ext&gt;</code>。未提供后手图像时，ShogiBoardQ 会在绘制时自动将先手图像<strong>旋转 180°</strong> 使用。</p>
+                <p class="guide-step-text"><strong>完整模式（30 张，先手与后手分别提供）</strong>：同时放置 <code>sente_&lt;piece&gt;.&lt;ext&gt;</code> 与 <code>gote_&lt;piece&gt;.&lt;ext&gt;</code>。适合希望先手、后手光影与渐变方向统一的作品。</p>
+                <p class="guide-step-text"><strong>兼容命名</strong>：与内置棋子一致的 <code>Sente_&lt;piece&gt;45.svg</code> / <code>Gote_&lt;piece&gt;45.svg</code> 同样可直接识别。</p>
+                <p class="guide-step-text">查找优先级：先手依次查找 <code>sente_&lt;piece&gt;</code> → <code>Sente_&lt;piece&gt;45</code> → <code>&lt;piece&gt;</code>；后手依次查找 <code>gote_&lt;piece&gt;</code> → <code>Gote_&lt;piece&gt;45</code> →（先手图像旋转 180°）。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">画布与绘制建议</span>
+                </div>
+                <p class="guide-step-text">画布应为<strong>正方形（1:1）且背景透明</strong>。</p>
+                <p class="guide-step-text">PNG / WebP 位图推荐使用 <strong>360×360 px 至 512×512 px</strong>，可在高分屏下保持清晰且轻快。</p>
+                <p class="guide-step-text">棋子阴影由 ShogiBoardQ 根据透明轮廓自动生成，<strong>请勿在棋子图片中预先绘制阴影</strong>。</p>
+                <p class="guide-step-text">若希望保持“王＞飞角＞金银＞桂＞香＞步”的传统比例，可直接使用应用导出的制作模板中的五角形参考线。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title">可选 <code>manifest.json</code> 与安全限制</span>
+                </div>
+                <p class="guide-step-text">在文件夹根目录放置 UTF-8 编码的 <code>manifest.json</code> 可设置显示名称、作者、许可证与说明（省略时默认使用文件夹名）：</p>
+                <div class="build-steps">
+<pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;name&quot;: &quot;My Kaisho 2-Char Pieces&quot;,
+  &quot;author&quot;: &quot;Your Name&quot;,
+  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;description&quot;: &quot;Custom 2-character shogi piece set.&quot;
+}</code></pre>
+                </div>
+                <p class="guide-step-text">安全与容量上限：单张图片上限 <strong>2 MB</strong>，整套棋子包总容量上限 <strong>32 MB</strong>，<code>manifest.json</code> 上限 <strong>64 KB</strong>，位图分辨率上限 <strong>2048×2048 px</strong>，外部字体文件上限 <strong>32 MB</strong>。符号链接及非常规文件将被拒绝加载。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="template-cli" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">导出制作模板与 CLI 校验</h2>
+        <p class="section-desc">导出外部工具用的参考模板，并通过命令行检查自定义棋子包</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">导出五角形参考线模板</span>
+                </div>
+                <p class="guide-step-text">在“对局外观”→“棋子”标签页→“管理”→“导出制作模板”中，选择“SVG 模板…”或“PNG 模板（512px）…”并指定目标文件夹。</p>
+                <p class="guide-step-text">应用会一次性写出 15 枚带标准大小五角形轮廓、中线与文字框参考线的先手模板（<code>sente_&lt;piece&gt;.svg</code> 或 <code>.png</code>），以及 <code>manifest.json</code> 示例和 <code>README.txt</code>。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">使用命令行工具（CLI）校验棋子包</span>
+                </div>
+                <p class="guide-step-text">在分发或导入前，可运行 <code>shogiboardq-cli validate-pieces</code> 一次性检查缺失棋子、命名、容量/分辨率上限以及图像是否可正常渲染。命令输出 JSON 结果，无误返回退出码 <code>0</code>，有错误返回 <code>1</code>。</p>
+                <div class="build-steps">
+<pre><code>./build/shogiboardq-cli validate-pieces --directory /path/to/my-pieces</code></pre>
+                </div>
+                <p class="guide-step-text">校验通过后，在“对局外观”的“棋子”标签页点击“导入…”选择该文件夹，即可立即在对局中使用。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 返回使用指南</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>

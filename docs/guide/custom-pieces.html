@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>オリジナル駒の制作とカスタム駒パック仕様 - ShogiBoardQ</title>
+    <meta name="description" content="ShogiBoardQのアプリ内で書体・1文字/2文字表記・木目・配色を選んでオリジナル駒を制作する方法と、外部画像ツールで自作駒を作成して読み込むためのカスタム駒パック公開仕様（v1）を解説します。">
+    <link rel="canonical" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+    <meta property="og:title" content="オリジナル駒の制作とカスタム駒パック仕様 - ShogiBoardQ">
+    <meta property="og:description" content="アプリ内でのオリジナル駒制作（書体・1文字/2文字・木目・配色）と、外部画像ツールで作れるカスタム駒パック公開仕様（v1）のガイド。">
+    <meta property="og:image" content="https://hnakada123.github.io/ShogiBoardQ/images/custom-pieces/creator-font-twochar.png">
+    <meta property="og:locale" content="ja_JP">
+    <meta property="og:site_name" content="ShogiBoardQ">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="オリジナル駒の制作とカスタム駒パック仕様 - ShogiBoardQ">
+    <meta name="twitter:description" content="アプリ内でのオリジナル駒制作（書体・1文字/2文字・木目・配色）と、外部画像ツールで作れるカスタム駒パック公開仕様（v1）のガイド。">
+    <meta name="twitter:image" content="https://hnakada123.github.io/ShogiBoardQ/images/custom-pieces/creator-font-twochar.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="alternate" hreflang="ja" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="en" href="https://hnakada123.github.io/ShogiBoardQ/en/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hans" href="https://hnakada123.github.io/ShogiBoardQ/zh-cn/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://hnakada123.github.io/ShogiBoardQ/zh-tw/guide/custom-pieces.html">
+    <link rel="alternate" hreflang="x-default" href="https://hnakada123.github.io/ShogiBoardQ/guide/custom-pieces.html">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="site-nav">
+    <div class="nav-inner">
+        <a href="../index.html" class="nav-logo">ShogiBoardQ</a>
+        <details class="lang-menu">
+            <summary aria-label="表示言語"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>日本語</span></summary>
+            <ul>
+                <li><a href="custom-pieces.html" lang="ja" hreflang="ja" aria-current="page">日本語</a></li>
+                <li><a href="../en/guide/custom-pieces.html" lang="en" hreflang="en">English</a></li>
+                <li><a href="../zh-cn/guide/custom-pieces.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+                <li><a href="../zh-tw/guide/custom-pieces.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a></li>
+            </ul>
+        </details>
+        <button class="nav-toggle" aria-label="メニュー" aria-controls="guide-nav" aria-expanded="false" onclick="const menu = document.getElementById('guide-nav'); this.setAttribute('aria-expanded', menu.classList.toggle('open'));">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="guide-nav" onclick="if (event.target.closest('a')) { this.classList.remove('open'); document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false'); }">
+            <li><a href="../index.html">ホーム</a></li>
+            <li><a href="index.html">利用ガイド</a></li>
+            <li><a href="#creator">制作</a></li>
+            <li><a href="#manage">管理</a></li>
+            <li><a href="#spec">公開仕様</a></li>
+            <li><a href="#template-cli">テンプレート</a></li>
+            <li><a href="https://github.com/hnakada123/ShogiBoardQ">GitHub</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main>
+<!-- Hero -->
+<section class="hero hero--sub">
+    <div class="hero-content">
+        <h1>オリジナル駒の制作とカスタム駒パック仕様</h1>
+        <p class="hero-subtitle">アプリ内で書体や木目を選んで制作・外部ツールで作った駒フォルダの読み込みにも対応</p>
+        <div class="hero-badges">
+            <span class="badge">1文字・2文字駒制作</span>
+            <span class="badge">TTF/OTF/TTC 対応</span>
+            <span class="badge">公開仕様 v1（SVG/PNG/WebP）</span>
+            <span class="badge">CLI 検証</span>
+        </div>
+    </div>
+</section>
+
+<!-- Section 1 -->
+<section id="creator" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">アプリ内でオリジナル駒を制作する</h2>
+        <p class="section-desc">書体・1文字／2文字表記・駒面・木目・配色をプレビューを見ながら調整し、フォント非依存の SVG 駒セットを作成できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「オリジナル駒を制作」ダイアログを開く</span>
+                </div>
+                <p class="guide-step-text">「表示」→「対局画面の外観…」を開き、「駒」タブ左下にある「制作…」ボタンを押すと、「オリジナル駒を制作」ダイアログが開きます。</p>
+                <p class="guide-step-text">左側の設定タブで変更すると、右側の盤面プレビューにリアルタイムで反映されます。プレビューでは「初期局面」と「成駒・持駒の見本」の切り替えや「盤面反転」ができ、進行中の対局には影響しません。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">書体と文字表記（1文字／2文字・個別編集）を選ぶ</span>
+                </div>
+                <p class="guide-step-text">「書体・文字」タブでは、駒セットの名前・作者・ライセンス・説明と、使用する書体・文字表記を設定します。</p>
+                <p class="guide-step-text">書体は「OS の書体を使う」（書体名と太さ指定）のほか、「フォントファイルを指定」からインストール不要で <code>.ttf</code> / <code>.otf</code> / <code>.ttc</code> ファイル（上限 32 MB）を直接選べます。選択した書体に含まれない文字（未収録グリフ）がある場合は該当駒を赤字で警告します。</p>
+                <p class="guide-step-text">「表記プリセット」から「1文字駒（標準）」「1文字駒（竜）」「2文字駒（新字体）」「2文字駒（新字体・成駒1文字）」「2文字駒（旧字体）」をワンクリックで切り替えられます。15 駒すべての文字を個別に編集でき、「文字の大きさ」「縦横比」「2文字の間隔」「上下位置」もスライダーで微調整できます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/custom-pieces/creator-font-twochar.png"><img src="../images/custom-pieces/creator-font-twochar.png" alt="「オリジナル駒を制作」ダイアログの「書体・文字」タブで2文字駒（新字体）を設定し、右側の盤面プレビューを確認している画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">「書体・文字」タブ：書体・表記プリセット・各駒の文字と配置を調整しながらリアルタイム確認</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">駒面・木目・配色を仕上げて保存する</span>
+                </div>
+                <p class="guide-step-text">「駒面・木目・配色」タブでは、既存の 20 種類の木肌バリエーション（糸柾・淡虎斑・胡桃・薄桜・黒檀など）と無地を「木肌プリセット」から一括適用できます。</p>
+                <p class="guide-step-text">「上下グラデーションを使う」の切り替え、駒面の色（上・下）、縁の色と太さ、「通常駒の文字色」「成駒の文字色」（黒字の成駒も作成可能）、6 種類の「木目パターン」（なし・糸柾・虎斑・絹虎斑・流れ斑・杢）と木目の色・濃さを個別に調整できます。</p>
+                <p class="guide-step-text">「保存」を押すと、文字をベクターパス化したフォント非依存の SVG（先手・後手計 30 枚、光源の向きを上→下に統一）と、再編集用レシピを含む <code>manifest.json</code> がユーザーデータフォルダ配下に保存され、すぐに使えるようになります。</p>
+                <p class="guide-step-text">他者へ配布する場合は、使用したフォントのライセンス条件（埋め込み・アウトライン化・再配布の可否など）を事前に確認してください。</p>
+                <div class="screenshot-item">
+                    <a href="../images/custom-pieces/creator-surface-grain.png"><img src="../images/custom-pieces/creator-surface-grain.png" alt="「オリジナル駒を制作」ダイアログの「駒面・木目・配色」タブで淡虎斑プリセットを選び、「成駒・持駒の見本」で成駒の色と木目を確認している画面" width="1120" height="760" loading="lazy"></a>
+                    <p class="screenshot-caption">「駒面・木目・配色」タブ：20種類の木肌プリセットや木目パターン・文字色を自由に調整</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 2 -->
+<section id="manage" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">自作駒の取り込みと管理</h2>
+        <p class="section-desc">外部ツールで作成した駒フォルダを取り込んだり、制作済みのカスタム駒を再編集・複製・書き出し・削除できます</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">「取り込み…」と「管理」メニュー</span>
+                </div>
+                <p class="guide-step-text">「対局画面の外観」の「駒」タブ下部にある「取り込み…」ボタンから、公開仕様（v1）に沿った駒フォルダを検証して取り込めます。不足している駒やサイズ超過などの問題がある場合は、該当箇所を一覧でお知らせします。</p>
+                <p class="guide-step-text">取り込んだ駒やアプリ内で制作した駒は「カスタム」グループに分類され、ツールチップとプレビュー下のサマリーに作者やライセンスが表示されます。選択した駒は対局盤・持駒・読み筋盤・詰将棋・画像出力などすべての盤面で使われます。</p>
+                <div class="screenshot-item">
+                    <a href="../images/custom-pieces/appearance-pieces-bar.png"><img src="../images/custom-pieces/appearance-pieces-bar.png" alt="「対局画面の外観」ダイアログの「駒」タブに制作したカスタム駒「自作の明朝二字駒」が登録され、下部に「制作…」「取り込み…」「管理」ボタンが並んでいる画面" width="1180" height="800" loading="lazy"></a>
+                    <p class="screenshot-caption">「対局画面の外観」の「駒」タブ：制作・取り込んだ駒は「カスタム」から選べ、すべての盤面に反映される</p>
+                </div>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">「管理」メニューの各操作</span>
+                </div>
+                <p class="guide-step-text">選択中のカスタム駒に対して、「管理」ボタンから次の操作を行えます。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">操作</th><th scope="col">内容</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>駒を編集…</strong></td><td>アプリ内で制作した駒を「オリジナル駒を制作」ダイアログで開き直し、同じ駒セットを上書き更新します（外部ツール制作駒では無効）。</td></tr>
+                        <tr><td><strong>複製して編集…</strong></td><td>アプリ内で制作した駒のレシピをコピーして、別名の新しい駒セットとして編集・保存します。</td></tr>
+                        <tr><td><strong>情報を編集…</strong></td><td><code>manifest.json</code> の表示名・作者・ライセンス・説明を編集します。</td></tr>
+                        <tr><td><strong>書き出し…</strong></td><td>選択中のカスタム駒パックを指定フォルダへ一式書き出します（他PCへの移行や共有向け）。</td></tr>
+                        <tr><td><strong>削除…</strong></td><td>選択中のカスタム駒を削除します。選択中だった場合は自動で「標準の駒」へ切り替わります。</td></tr>
+                        <tr><td><strong>駒フォルダを開く</strong></td><td>ユーザー自作駒の保存フォルダ（データディレクトリ配下の <code>pieces/</code>）をファイルマネージャで開きます。</td></tr>
+                        <tr><td><strong>再読み込み</strong></td><td>フォルダ内を手動で編集した後に、駒の一覧と画像を再読み込みします。</td></tr>
+                        <tr><td><strong>制作テンプレートを書き出す</strong></td><td>外部画像ツールで制作するときの基準になる五角形ガイド入りの SVG / PNG テンプレートを書き出します。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">駒画像の読み込みと安全なフォールバック</span>
+                </div>
+                <p class="guide-step-text">「標準の駒」以外の同梱バリエーション（39 種類）もアプリの外部 <code>pieces/</code> フォルダに配置され、選択中の駒だけを必要に応じて読み込みます。外部フォルダや自作駒が万一破損・削除された場合は、自動で「標準の駒」へ安全にフォールバックします。</p>
+                <p class="guide-step-text">標準の駒と 39 種類の同梱バリエーションについては<a href="piece-style.html">駒の種類</a>、盤面全体との組み合わせは<a href="board-colors.html">対局画面の外観</a>をご覧ください。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 3 -->
+<section id="spec" class="section section--alt">
+    <div class="section-inner">
+        <h2 class="section-title">カスタム駒パック公開仕様（v1）</h2>
+        <p class="section-desc">Inkscape・Illustrator・GIMP・Photoshop などの外部画像ツールで制作した駒セットをそのまま読み込むための仕様です</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">フォルダ構成と対応画像形式</span>
+                </div>
+                <p class="guide-step-text">1 つの駒セットを 1 つのフォルダにまとめます（サブフォルダは不要です）。対応している画像形式と優先順位は次のとおりです。</p>
+                <p class="guide-step-text">対応拡張子（優先順）：<code>.svg</code>（推奨） &gt; <code>.png</code>（透過 PNG） &gt; <code>.webp</code></p>
+                <p class="guide-step-text">フォルダ名が既定のパック ID として扱われます（取り込み時に安全なフォルダ名へ正規化されます）。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">15 種の駒識別子</span>
+                </div>
+                <p class="guide-step-text">必須の 14 種が揃っていれば有効なパックとして読み込めます。<code>gyoku</code>（玉将）を省略した場合は <code>ou</code>（王将）の画像で自動的に代用します。</p>
+                <table class="info-table">
+                    <thead>
+                        <tr><th scope="col">識別子</th><th scope="col">駒</th><th scope="col">必須 / 任意</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong><code>ou</code></strong></td><td>王将</td><td>必須</td></tr>
+                        <tr><td><strong><code>gyoku</code></strong></td><td>玉将</td><td>任意（省略時は <code>ou</code> で自動代用）</td></tr>
+                        <tr><td><strong><code>hi</code> / <code>kaku</code></strong></td><td>飛車 / 角行</td><td>必須</td></tr>
+                        <tr><td><strong><code>kin</code> / <code>gin</code> / <code>kei</code> / <code>kyou</code> / <code>fu</code></strong></td><td>金将 / 銀将 / 桂馬 / 香車 / 歩兵</td><td>必須</td></tr>
+                        <tr><td><strong><code>ryuu</code> / <code>uma</code></strong></td><td>龍王 / 龍馬</td><td>必須</td></tr>
+                        <tr><td><strong><code>narigin</code> / <code>narikei</code> / <code>narikyou</code> / <code>to</code></strong></td><td>成銀（全）/ 成桂（圭）/ 成香（杏）/ と金</td><td>必須</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">3</span>
+                    <span class="guide-step-title">ファイル名規則（簡易モードと完全モード）</span>
+                </div>
+                <p class="guide-step-text"><strong>簡易モード（14〜15 枚・先手向きのみ）</strong>：<code>&lt;piece&gt;.&lt;ext&gt;</code>（例：<code>ou.png</code>, <code>fu.svg</code>）または <code>sente_&lt;piece&gt;.&lt;ext&gt;</code> だけを配置します。後手用画像が無い場合、ShogiBoardQ が描画時に先手用画像を自動で <strong>180° 回転</strong>して表示します。</p>
+                <p class="guide-step-text"><strong>完全モード（30 枚・先手／後手を個別用意）</strong>：<code>sente_&lt;piece&gt;.&lt;ext&gt;</code> と <code>gote_&lt;piece&gt;.&lt;ext&gt;</code> の両方を配置します。上下のグラデーションや光源の向きを先後で統一したい場合におすすめです。</p>
+                <p class="guide-step-text"><strong>互換命名</strong>：同梱駒と同じ <code>Sente_&lt;piece&gt;45.svg</code> / <code>Gote_&lt;piece&gt;45.svg</code> も同じローダーで読み込めます。</p>
+                <p class="guide-step-text">解決優先順は、先手表示時が <code>sente_&lt;piece&gt;</code> → <code>Sente_&lt;piece&gt;45</code> → <code>&lt;piece&gt;</code>、後手表示時が <code>gote_&lt;piece&gt;</code> → <code>Gote_&lt;piece&gt;45</code> →（先手用を 180° 回転）です。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">4</span>
+                    <span class="guide-step-title">キャンバス・描画ガイドライン</span>
+                </div>
+                <p class="guide-step-text">キャンバスは<strong>正方形（1:1）・背景透過</strong>にしてください。</p>
+                <p class="guide-step-text">PNG / WebP などのラスター画像は <strong>360×360 px〜512×512 px</strong> を推奨します（高 DPI 環境でも鮮明かつ軽量に描画できます）。</p>
+                <p class="guide-step-text">ドロップシャドウは ShogiBoardQ が透過輪郭から自動で描画するため、<strong>駒画像自体には影を描き込まない</strong>ことをおすすめします。</p>
+                <p class="guide-step-text">王＞飛角＞金銀＞桂＞香＞歩の駒ごとの寸法バランスは、標準の駒の五角形ガイド（制作テンプレート）に合わせると自然な見栄えになります。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">5</span>
+                    <span class="guide-step-title"><code>manifest.json</code>（任意）とセキュリティ・上限ルール</span>
+                </div>
+                <p class="guide-step-text">フォルダ直下に UTF-8 の <code>manifest.json</code> を置くと、表示名・作者・ライセンス・説明をアプリ内に表示できます（省略時はフォルダ名が表示名になります）。</p>
+                <div class="build-steps">
+<pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;name&quot;: &quot;My Kaisho 2-Char Pieces&quot;,
+  &quot;author&quot;: &quot;Your Name&quot;,
+  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;description&quot;: &quot;Custom 2-character shogi piece set.&quot;
+}</code></pre>
+                </div>
+                <p class="guide-step-text">安全のため、画像 1 ファイルの上限は <strong>2 MB</strong>、パック全体の総容量上限は <strong>32 MB</strong>、<code>manifest.json</code> の上限は <strong>64 KB</strong>、ラスター画像の最大解像度は <strong>2048×2048 px</strong> です。シンボリックリンクや通常ファイル以外の項目は読み込みを拒否します。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Section 4 -->
+<section id="template-cli" class="section">
+    <div class="section-inner">
+        <h2 class="section-title">制作テンプレートの書き出しと CLI 検証</h2>
+        <p class="section-desc">外部ツールでの制作を始めるひな形と、完成した駒フォルダをチェックするコマンドを用意しています</p>
+
+        <div class="screenshot-gallery">
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">1</span>
+                    <span class="guide-step-title">五角形ガイド入りテンプレートを書き出す</span>
+                </div>
+                <p class="guide-step-text">「対局画面の外観」→「駒」タブ→「管理」→「制作テンプレートを書き出す」から、「SVG テンプレート…」または「PNG テンプレート（512px）…」を選んで保存先フォルダを指定します。</p>
+                <p class="guide-step-text">標準の駒と同じ駒種ごとの五角形輪郭・中心線・文字領域ガイドが入った 15 枚の先手用テンプレート（<code>sente_&lt;piece&gt;.svg</code> または <code>.png</code>）と、<code>manifest.json</code> のひな形、<code>README.txt</code> がまとめて書き出されます。</p>
+            </div>
+
+            <div class="guide-step">
+                <div class="guide-step-header">
+                    <span class="guide-step-number">2</span>
+                    <span class="guide-step-title">コマンドライン（CLI）でパックを検証する</span>
+                </div>
+                <p class="guide-step-text">配布前や取り込み前に、<code>shogiboardq-cli validate-pieces</code> コマンドで不足駒・ファイル名・サイズ／解像度上限・画像描画可否をまとめて検証できます。結果は JSON 形式で出力され、問題が無い場合は終了コード <code>0</code>、エラーがある場合は <code>1</code> を返します。</p>
+                <div class="build-steps">
+<pre><code>./build/shogiboardq-cli validate-pieces --directory /path/to/my-pieces</code></pre>
+                </div>
+                <p class="guide-step-text">問題がなければ、「対局画面の外観」の「駒」タブ→「取り込み…」からフォルダを選択してすぐに使い始められます。</p>
+            </div>
+
+        </div>
+    </div>
+</section>
+</main>
+
+<!-- Back Link -->
+<div class="back-link-section">
+    <a href="index.html" class="back-link">← 利用ガイドに戻る</a>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+    <p>&copy; 2025 ShogiBoardQ</p>
+</footer>
+
+<script>
+document.addEventListener('click', function (event) {
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        menu.removeAttribute('open');
+        menu.querySelector('summary').focus();
+    });
+});
+</script>
+
+</body>
+</html>
