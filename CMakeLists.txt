@@ -804,16 +804,24 @@ set(SRC_STYLE
     src/style/piecebundledfont.h
     src/style/piecegraingenerator.cpp
     src/style/piecegraingenerator.h
+    src/style/pieceimageface.cpp
+    src/style/pieceimageface.h
     src/style/pieceimageprovider.cpp
     src/style/pieceimageprovider.h
+    src/style/pieceimagesource.cpp
+    src/style/pieceimagesource.h
     src/style/piecelettering.cpp
     src/style/piecelettering.h
     src/style/piecesetgenerator.cpp
     src/style/piecesetgenerator.h
     src/style/piecesetrecipe.cpp
     src/style/piecesetrecipe.h
+    src/style/piecestandardshape.cpp
+    src/style/piecestandardshape.h
     src/style/piecestylecatalog.cpp
     src/style/piecestylecatalog.h
+    src/style/piecesurfacepainter.cpp
+    src/style/piecesurfacepainter.h
     src/style/plaintooltip.cpp
     src/style/plaintooltip.h
     src/style/screenshotservice.cpp
@@ -1114,6 +1122,10 @@ set(SRC_DIALOGS
     src/dialogs/settings/fontsettingsdialog.h
     src/dialogs/settings/piececreatordialog.cpp
     src/dialogs/settings/piececreatordialog.h
+    src/dialogs/settings/pieceimagepanel.cpp
+    src/dialogs/settings/pieceimagepanel.h
+    src/dialogs/settings/pieceimageplacementview.cpp
+    src/dialogs/settings/pieceimageplacementview.h
     src/dialogs/settings/piecesoundsettingsdialog.cpp
     src/dialogs/settings/piecesoundsettingsdialog.h
     src/dialogs/tsume/tsumecollectiondialog.cpp

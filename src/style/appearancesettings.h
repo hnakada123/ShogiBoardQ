@@ -55,6 +55,8 @@ inline constexpr SettingKey<QSize> boardColorDialogSize{"SizeRelated/boardColorD
 inline constexpr SettingKey<QSize> boardColorPickerSize{"SizeRelated/boardColorPickerSize", QSize()};
 inline constexpr SettingKey<QSize> customPieceMetadataDialogSize{"SizeRelated/customPieceMetadataDialogSize", QSize()};
 inline constexpr SettingKey<QSize> pieceCreatorDialogSize{"SizeRelated/pieceCreatorDialogSize", QSize(1120, 760)};
+/// 駒制作ダイアログの「画像の駒」で、最後に画像を選んだフォルダ
+inline constexpr SettingKey<QString> pieceImageLastDirectory{"PieceCreator/imageLastDirectory"};
 
 } // namespace AppearanceSettings
 

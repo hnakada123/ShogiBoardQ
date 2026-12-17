@@ -10,6 +10,7 @@
 #include "custompiecepack.h"
 #include "dialogfontscale.h"
 #include "piecebundledfont.h"
+#include "pieceimagepanel.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -96,6 +97,7 @@ PieceCreatorDialog::PieceCreatorDialog(const PieceSetRecipe& initial, const QStr
     m_controlTabs->setMaximumWidth(520);
     buildBasicTab(m_controlTabs);
     buildSurfaceTab(m_controlTabs);
+    buildImageTab(m_controlTabs);
     const int tabsW = m_controlTabs->tabBar()->sizeHint().width() + 8;
     m_controlTabs->setMinimumWidth(qMax(m_controlTabs->minimumWidth(), tabsW));
     m_controlTabs->setMaximumWidth(qMax(m_controlTabs->maximumWidth(), tabsW));
@@ -374,6 +376,14 @@ void PieceCreatorDialog::buildSurfaceTab(QTabWidget* tabs)
     tabs->addTab(wrapScrollPage(tabs, page, QStringLiteral("pieceCreatorSurfaceScroll")), tr("駒面・木目・配色"));
 }
 
+void PieceCreatorDialog::buildImageTab(QTabWidget* tabs)
+{
+    m_imagePanel = new PieceImagePanel(tabs);
+    m_imagePanel->setObjectName(QStringLiteral("pieceCreatorImagePanel"));
+    connect(m_imagePanel, &PieceImagePanel::changed, this, &PieceCreatorDialog::schedulePreviewUpdate);
+    tabs->addTab(wrapScrollPage(tabs, m_imagePanel, QStringLiteral("pieceCreatorImageScroll")), tr("画像の駒"));
+}
+
 void PieceCreatorDialog::buildPreviewPane(QHBoxLayout* content)
 {
     auto* right = new QVBoxLayout;
@@ -399,7 +409,8 @@ void PieceCreatorDialog::buildPreviewPane(QHBoxLayout* content)
     right->addWidget(m_preview, 1);
 
     auto* licenseNotice = new QLabel(
-        tr("保存した駒は文字をパス化した SVG として書き出されます。他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。"),
+        tr("保存した駒は、文字の駒は文字をパス化した SVG、画像の駒は PNG として書き出されます。"
+           "他者へ配布する場合は、使用したフォントと画像の利用条件を確認してください。"),
         this);
     licenseNotice->setObjectName(QStringLiteral("pieceCreatorLicenseNotice"));
     licenseNotice->setWordWrap(true);
@@ -501,6 +512,8 @@ void PieceCreatorDialog::populateFromRecipe(const PieceSetRecipe& recipe)
     m_grainDensitySpin->setValue(densityPct);
     m_grainDensitySlider->setValue(densityPct);
 
+    m_imagePanel->setFaces(recipe.imageFaces);
+
     onFontSourceToggled();
     updateSurfaceControlsState();
     refreshColorButtons();
@@ -534,6 +547,7 @@ PieceSetRecipe PieceCreatorDialog::currentRecipe() const
     recipe.edgeWidth = m_edgeWidthSpin->value();
     recipe.grainPattern = static_cast<PieceSetRecipe::GrainPattern>(m_grainPatternCombo->currentData().toInt());
     recipe.grainDensity = static_cast<double>(m_grainDensitySpin->value()) / 100.0;
+    recipe.imageFaces = m_imagePanel->faces();
     return recipe;
 }
 
@@ -670,6 +684,7 @@ void PieceCreatorDialog::rebuildPreview()
     const PieceSetRecipe recipe = currentRecipe();
     const PieceSetGenerator::FontCheckResult check = PieceSetGenerator::checkFontAndLabels(recipe);
     updateValidationUi(check);
+    m_imagePanel->setBaseRecipe(recipe);
 
     m_previewSet = check.fontValid
         ? PieceSetGenerator::renderPreviewSet(recipe)
@@ -687,8 +702,10 @@ void PieceCreatorDialog::rebuildPreview()
 
 void PieceCreatorDialog::resetToDefaults()
 {
+    // 名前と、割り当てた画像は残す
     PieceSetRecipe defaults = PieceSetRecipe::defaultRecipe();
     defaults.name = m_nameEdit->text().trimmed();
+    defaults.imageFaces = m_imagePanel->faces();
     populateFromRecipe(defaults);
     rebuildPreview();
 }

@@ -42,6 +42,20 @@
 
 namespace Samples = BoardAppearanceSamples;
 
+namespace {
+
+/// 元画像の無い画像の駒（書き出した駒セットを取り込んだもの）があれば、編集の前に知らせる
+void noticeFixedImagePieces(QWidget* parent, const QString& title, const QStringList& pieces)
+{
+    if (pieces.isEmpty()) return;
+    AppNotice::show(parent, AppNotice::Kind::Information, title,
+                    BoardAppearanceDialog::tr("次の駒は元の画像が保存されていないため、画像の位置・大きさ・文字を変えられません"
+                                              "（画像はそのまま残ります）。画像を選び直すことはできます。\n\n%1")
+                        .arg(pieces.join(QStringLiteral(", "))));
+}
+
+} // namespace
+
 BoardAppearanceDialog::BoardAppearanceDialog(QWidget* parent)
     : AppDialog(parent), m_picker(new QColorDialog(this))
 {
@@ -631,11 +645,13 @@ void BoardAppearanceDialog::editCustomPieceRecipe()
 {
     const QString style = BoardAppearance::instance().pieceStyle();
     QString error;
-    const auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error);
+    QStringList fixedPieces;
+    const auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error, &fixedPieces);
     if (!recipe) {
         AppNotice::show(this, AppNotice::Kind::Warning, tr("オリジナル駒を編集"), error);
         return;
     }
+    noticeFixedImagePieces(this, tr("オリジナル駒を編集"), fixedPieces);
 
     PieceCreatorDialog dialog(*recipe, style, this);
     if (dialog.exec() != QDialog::Accepted) return;
@@ -649,11 +665,13 @@ void BoardAppearanceDialog::duplicateCustomPieceRecipe()
 {
     const QString style = BoardAppearance::instance().pieceStyle();
     QString error;
-    auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error);
+    QStringList fixedPieces;
+    auto recipe = PieceSetGenerator::loadRecipeFromPack(style, &error, &fixedPieces);
     if (!recipe) {
         AppNotice::show(this, AppNotice::Kind::Warning, tr("オリジナル駒を複製"), error);
         return;
     }
+    noticeFixedImagePieces(this, tr("オリジナル駒を複製"), fixedPieces);
     recipe->name = recipe->name.trimmed() + tr("（コピー）");
 
     PieceCreatorDialog dialog(*recipe, QString(), this);
@@ -729,7 +747,7 @@ void BoardAppearanceDialog::exportCustomPiece()
     QString message = tr("カスタム駒を書き出しました。\n%1").arg(dir);
     if (entry && entry->hasGeneratorRecipe) {
         message += QStringLiteral("\n\n")
-            + tr("他者へ配布する場合は、使用したフォントのライセンス条件を確認してください。");
+            + tr("他者へ配布する場合は、使用したフォントと画像の利用条件を確認してください。");
     }
     AppNotice::show(this, AppNotice::Kind::Information, tr("カスタム駒の書き出し"), message);
 }

@@ -369,6 +369,35 @@ void validateReferencedImages(bool verifyRendering, CustomPiecePack::ValidationR
     }
 }
 
+/// 画像の駒の元画像（`source_<piece>.png|jpg`）を確かめる。駒の表示には使わないので、読めないものは
+/// エラーにせず警告にして入れない
+void resolveSourceImages(const QHash<QString, QString>& filesByName, CustomPiecePack::ValidationResult& result)
+{
+    struct SourceSuffix {
+        const char* suffix;
+        const char* format;
+    };
+    static constexpr SourceSuffix kSourceSuffixes[] = {{"png", "png"}, {"jpg", "jpeg"}};
+
+    for (const PieceSpec& spec : kPieceSpecs) {
+        const QString id = QString::fromLatin1(spec.id);
+        for (const SourceSuffix& candidate : kSourceSuffixes) {
+            const QString fileName = QStringLiteral("source_") + id + QLatin1Char('.') + QLatin1String(candidate.suffix);
+            const auto it = filesByName.constFind(fileName);
+            if (it == filesByName.cend()) continue;
+            QString detailError;
+            const qint64 fileSize = QFileInfo(it.value()).size();
+            if (fileSize <= 0 || fileSize > CustomPiecePack::kMaxImageBytes) {
+                detailError = QStringLiteral("File size %1 bytes is out of range").arg(fileSize);
+            } else if (validateRasterFile(it.value(), QString::fromLatin1(candidate.format), detailError)) {
+                result.sourceImages.insert(id, it.value());
+                break;
+            }
+            result.warnings.append(QStringLiteral("Source image ignored: %1: %2").arg(fileName, detailError));
+        }
+    }
+}
+
 QString sanitizePackIdFromFolderName(const QString& folderName)
 {
     QString cleaned;
@@ -446,11 +475,20 @@ QString resolveCustomPackDirectory(const QString& styleId, QString* errorOut)
     return canonicalDir;
 }
 
-bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation, const QDir& destDir, QString* errorOut)
+/// 元画像を写すか（取り込みは写し、配るための書き出しは写さない）
+enum class SourceImages { Copy, Omit };
+
+bool copyValidatedPackFiles(const CustomPiecePack::ValidationResult& validation, const QDir& destDir,
+                            SourceImages sourceImages, QString* errorOut)
 {
-    QSet<QString> copied;
+    QStringList srcFiles;
     for (auto it = validation.assets.constBegin(); it != validation.assets.constEnd(); ++it) {
-        const QString& srcFile = it.value().filePath;
+        srcFiles.append(it.value().filePath);
+    }
+    if (sourceImages == SourceImages::Copy) srcFiles.append(validation.sourceImages.values());
+
+    QSet<QString> copied;
+    for (const QString& srcFile : std::as_const(srcFiles)) {
         if (copied.contains(srcFile)) continue;
         copied.insert(srcFile);
         QByteArray bytes;
@@ -561,6 +599,7 @@ CustomPiecePack::ValidationResult CustomPiecePack::validateDirectory(const QStri
 
     resolvePieceAssets(filesByName, result);
     validateReferencedImages(verifyRendering, result);
+    resolveSourceImages(filesByName, result);
     result.valid = result.errors.isEmpty() && result.assets.size() == 30;
     return result;
 }
@@ -654,7 +693,7 @@ QString CustomPiecePack::importFromDirectory(const QString& sourceDir, QStringLi
     }
 
     QString copyError;
-    if (!copyValidatedPackFiles(validation, QDir(destPath), &copyError)) {
+    if (!copyValidatedPackFiles(validation, QDir(destPath), SourceImages::Copy, &copyError)) {
         QDir(destPath).removeRecursively();
         if (uiErrorsOut) *uiErrorsOut = {tr("ファイルのコピーに失敗しました: %1").arg(copyError)};
         return {};
@@ -729,7 +768,8 @@ bool CustomPiecePack::exportToDirectory(const QString& styleId, const QString& d
         if (errorOut) *errorOut = tr("書き出し元のカスタム駒パックが有効ではありません。");
         return false;
     }
-    return copyValidatedPackFiles(validation, QDir(QFileInfo(destDirPath).canonicalFilePath()), errorOut);
+    return copyValidatedPackFiles(validation, QDir(QFileInfo(destDirPath).canonicalFilePath()), SourceImages::Omit,
+                                  errorOut);
 }
 
 bool CustomPiecePack::removePack(const QString& styleId, QString* errorOut)

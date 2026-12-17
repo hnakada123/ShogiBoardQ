@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QIcon>
 #include <QList>
+#include <QPainterPath>
 #include <QString>
 #include <QStringList>
 
@@ -63,18 +64,27 @@ public:
     static PreviewSet renderPreviewSet(const PieceSetRecipe& recipe,
                                        int pixelSize = kDefaultPreviewPixelSize);
 
+    /// 画像の駒に小さく重ねる文字の字形（`PieceLettering::unitPaths`。`PieceImageFace::render` に渡す）。
+    /// 配置の欄が、描き直すたびに書体を読まないよう先に作る。書体を読めなければ空
+    static QList<QPainterPath> labelGlyphs(const PieceSetRecipe& recipe, int pieceIndex);
+
     /// 指定 1 駒のフォント非依存パス化 SVG バイト列を生成する（gote=true で後手用・光源上→下統一）
     static QByteArray generateSvg(const PieceSetRecipe& recipe, int pieceIndex, bool gote,
                                   QString* errorOut = nullptr);
 
-    /// 全 30 枚の SVG と manifest.json をカスタム駒フォルダへ保存・検証し、"custom:<pack_id>" を返す
-    /// overwriteStyleId が非空ならその既存カスタム駒パックを上書き更新する。
+    /// 全 30 枚の駒画像（文字の駒は SVG、画像の駒は PNG と再編集のための元画像）と manifest.json を
+    /// カスタム駒フォルダへ保存・検証し、"custom:<pack_id>" を返す。
+    /// overwriteStyleId が非空ならその既存カスタム駒パックを上書き更新する（文字の駒と画像の駒を
+    /// 入れ替えた駒の、前の形式のファイルは消す）。
     static QString savePack(const PieceSetRecipe& recipe, const QString& overwriteStyleId = QString(),
                             QString* errorOut = nullptr);
 
-    /// 保存済みカスタム駒パックの manifest.json から再編集用レシピを読み込む
+    /// 保存済みカスタム駒パックの manifest.json から再編集用レシピを読み込む。画像の駒は元画像
+    /// （`source_<駒ID>.png|jpg`）も読む。元画像の無い画像の駒（書き出したものを取り込んだ駒セット）は、
+    /// できあがった駒画像をそのまま持ち、駒の名前を fixedPiecesOut に入れる（位置や文字は変えられない）
     static std::optional<PieceSetRecipe> loadRecipeFromPack(const QString& styleId,
-                                                            QString* errorOut = nullptr);
+                                                            QString* errorOut = nullptr,
+                                                            QStringList* fixedPiecesOut = nullptr);
 };
 
 #endif // PIECESETGENERATOR_H

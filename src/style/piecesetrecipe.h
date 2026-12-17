@@ -8,6 +8,7 @@
 
 #include <QColor>
 #include <QCoreApplication>
+#include <QImage>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -88,6 +89,62 @@ public:
         bool useGradient = true;
     };
 
+    /**
+     * @brief 駒1種類を画像の駒にする設定（画像が無ければ文字の駒）
+     *
+     * 画像は五角形で切り抜き、木地の上に描く。位置と大きさは五角形の外接矩形に対する割合で持つ
+     * （描くのは PieceImageFace）。画像そのものは manifest には書かず、駒セットのフォルダの
+     * `source_<駒ID>.png|jpg` に置く（読み書きは PieceSetGenerator）。
+     */
+    struct ImageFace {
+        /// 画像の入れ方
+        enum class Fit {
+            Cover = 0,   ///< 駒の形いっぱいに敷く（100 % は五角形の外接矩形を覆う最小の大きさ）
+            OnSurface,   ///< 木地の駒の上に載せる（100 % は文字を避けた枠に収まる最大の大きさ）
+        };
+        /// 小さく重ねる駒の文字の位置
+        enum class LabelPlace {
+            None = 0,
+            Bottom,
+            Top,
+        };
+
+        static constexpr int kMinScalePercent = 50;
+        static constexpr int kMaxScalePercent = 400;
+        static constexpr int kMinOffsetPercent = -200;
+        static constexpr int kMaxOffsetPercent = 200;
+        static constexpr int kMinLabelSizePercent = 60;
+        static constexpr int kMaxLabelSizePercent = 160;
+
+        QImage source;       ///< 整えた元画像（PieceImageSource が読んだもの）
+        QImage fixedSente;   ///< 元画像の無い画像の駒の、できあがった先手の駒画像（作り直さずに書き戻す）
+        QImage fixedGote;    ///< 同じく後手の駒画像
+        Fit fit = Fit::Cover;
+        int scalePercent = 100;
+        int offsetXPercent = 0;   ///< 右が正（五角形の外接矩形の幅に対する割合）
+        int offsetYPercent = 0;   ///< 下が正（同じく高さに対する割合）
+        LabelPlace label = LabelPlace::Bottom;
+        int labelSizePercent = 100;
+        bool uprightForGote = false;   ///< 後手の駒でも画像を正立させる
+        /// manifest に記載があった（fromGeneratorJson が立て、PieceSetGenerator::loadRecipeFromPack が画像を読む）
+        bool declared = false;
+
+        /// 画像の駒か
+        bool hasImage() const { return !source.isNull() || isFixed(); }
+        /// 元画像が無く、できあがった駒画像だけを持つ（位置や文字を変えられない）
+        bool isFixed() const { return source.isNull() && !fixedSente.isNull() && !fixedGote.isNull(); }
+        /// 駒の文字を重ねて描くか
+        bool showsLabel() const { return !source.isNull() && label != LabelPlace::None; }
+        /// 文字の駒に戻す（位置などの設定は既定に戻す）
+        void clear() { *this = ImageFace(); }
+        /// 位置と大きさを既定に戻す
+        void resetPlacement();
+
+        /// manifest の `generator.images.<駒ID>`（画像は入れない）
+        QJsonObject toJson(const QString& sourceFileName) const;
+        static ImageFace fromJson(const QJsonObject& obj);
+    };
+
     // --- メタデータ ---
     QString name;
     QString author;
@@ -122,6 +179,12 @@ public:
     GrainPattern grainPattern = GrainPattern::Straight;
     QColor grainColor = QColor(QStringLiteral("#927044"));
     double grainDensity = 0.09;
+
+    // --- 画像の駒 ---
+    /// 駒ごとの画像の設定（並びは labels と同じ）。画像を持つ駒だけが画像の駒になる
+    std::array<ImageFace, kPieceCount> imageFaces;
+    /// 画像の駒が1つでもあるか
+    bool hasImageFaces() const;
 
     /// 既定レシピ（標準 1 文字駒・糸柾ベース・日本語明朝優先）
     static PieceSetRecipe defaultRecipe();

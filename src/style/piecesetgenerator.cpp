@@ -7,28 +7,29 @@
 #include "boundedfile.h"
 #include "piecebundledfont.h"
 #include "piecegraingenerator.h"
+#include "pieceimageface.h"
 #include "pieceimageprovider.h"
+#include "pieceimagesource.h"
 #include "piecelettering.h"
+#include "piecestandardshape.h"
 #include "piecestylecatalog.h"
+#include "piecesurfacepainter.h"
 
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
+#include <QImageReader>
 #include <QJsonDocument>
-#include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
 #include <QPixmap>
-#include <QPolygonF>
 #include <QRawFont>
-#include <QRegularExpression>
 #include <QSaveFile>
 #include <QTemporaryDir>
 #include <QTextStream>
-#include <QTransform>
-#include <QXmlStreamReader>
 
 #include <cmath>
 
@@ -38,12 +39,7 @@
 
 namespace {
 
-struct StandardShape {
-    QString pointsText;
-    QPolygonF polygon;
-    QStringList transformAttrs;
-    QTransform transform;
-};
+using StandardShape = PieceStandardShape;
 
 bool isRegularFileNoSymlink(const QString& path)
 {
@@ -67,85 +63,6 @@ bool isRegularDirNoSymlink(const QString& path)
     if (::lstat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
 #endif
     return true;
-}
-
-QTransform parseSvgTransform(const QString& attr)
-{
-    static const QRegularExpression kMatrixRe(QStringLiteral(
-        R"(matrix\(\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+)\s*\))"));
-    const QRegularExpressionMatch mm = kMatrixRe.match(attr);
-    if (mm.hasMatch()) {
-        return QTransform(mm.captured(1).toDouble(), mm.captured(2).toDouble(),
-                          mm.captured(3).toDouble(), mm.captured(4).toDouble(),
-                          mm.captured(5).toDouble(), mm.captured(6).toDouble());
-    }
-    static const QRegularExpression kRotateRe(QStringLiteral(
-        R"(rotate\(\s*([-+0-9.eE]+)(?:\s*[,\s]\s*([-+0-9.eE]+)\s*[,\s]\s*([-+0-9.eE]+))?\s*\))"));
-    const QRegularExpressionMatch rm = kRotateRe.match(attr);
-    if (rm.hasMatch()) {
-        const double angle = rm.captured(1).toDouble();
-        const double cx = rm.captured(2).isEmpty() ? 0.0 : rm.captured(2).toDouble();
-        const double cy = rm.captured(3).isEmpty() ? 0.0 : rm.captured(3).toDouble();
-        QTransform t;
-        t.translate(cx, cy);
-        t.rotate(angle);
-        t.translate(-cx, -cy);
-        return t;
-    }
-    return {};
-}
-
-bool readStandardShape(const QString& pieceId, bool gote, StandardShape& out)
-{
-    const QString side = gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_");
-    QFile file(QStringLiteral(":/pieces/") + side + pieceId + QStringLiteral("45.svg"));
-    if (!file.open(QIODevice::ReadOnly)) return false;
-
-    QXmlStreamReader xml(&file);
-    QStringList groupTransforms;
-    while (!xml.atEnd()) {
-        xml.readNext();
-        if (xml.isStartElement()) {
-            const auto attrs = xml.attributes();
-            if (xml.name() == QLatin1String("g")) {
-                groupTransforms.append(attrs.value(QLatin1String("transform")).toString());
-            } else if (xml.name() == QLatin1String("polygon")) {
-                out.pointsText = attrs.value(QLatin1String("points")).toString().trimmed();
-                out.polygon.clear();
-                const QStringList pairs =
-                    out.pointsText.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
-                for (const QString& pair : pairs) {
-                    const QStringList xy = pair.split(QLatin1Char(','));
-                    if (xy.size() == 2) out.polygon.append(QPointF(xy[0].toDouble(), xy[1].toDouble()));
-                }
-                out.transformAttrs.clear();
-                out.transform = QTransform();
-                for (const QString& trAttr : std::as_const(groupTransforms)) {
-                    if (!trAttr.isEmpty()) {
-                        out.transformAttrs.append(trAttr);
-                        out.transform = parseSvgTransform(trAttr) * out.transform;
-                    }
-                }
-                return !out.polygon.isEmpty();
-            }
-        } else if (xml.isEndElement() && xml.name() == QLatin1String("g") && !groupTransforms.isEmpty()) {
-            groupTransforms.removeLast();
-        }
-    }
-    return false;
-}
-
-const StandardShape* cachedStandardShape(int pieceIndex, bool gote)
-{
-    static std::array<std::optional<StandardShape>, PieceSetRecipe::kPieceCount * 2> s_cache;
-    if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) return nullptr;
-    const std::size_t slot = static_cast<std::size_t>(pieceIndex * 2 + (gote ? 1 : 0));
-    if (!s_cache[slot].has_value()) {
-        StandardShape shape;
-        if (!readStandardShape(PieceSetRecipe::pieceId(pieceIndex), gote, shape)) return nullptr;
-        s_cache[slot] = shape;
-    }
-    return &(*s_cache[slot]);
 }
 
 QRawFont resolveRawFont(const PieceSetRecipe& recipe, QString* errorOut)
@@ -250,50 +167,8 @@ QIcon renderSinglePreview(const PieceSetRecipe& recipe, const StandardShape& sha
 
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const qreal scale = static_cast<qreal>(pixelSize) / 45.0;
-    painter.scale(scale, scale);
-    painter.setTransform(shape.transform, true);
-
-    QPainterPath outline;
-    outline.addPolygon(shape.polygon);
-    outline.closeSubpath();
-
-    const QRectF polyBounds = shape.polygon.boundingRect();
-    if (recipe.useGradient) {
-        // 後手は 180° 回転されるためローカル Y 向きを反転させ、画面上で常に上→下の光源に揃える
-        QLinearGradient grad(0.0, gote ? polyBounds.bottom() : polyBounds.top(),
-                             0.0, gote ? polyBounds.top() : polyBounds.bottom());
-        grad.setColorAt(0.0, recipe.surfaceTop);
-        grad.setColorAt(1.0, recipe.surfaceBottom);
-        painter.setBrush(grad);
-    } else {
-        painter.setBrush(recipe.surfaceTop);
-    }
-
-    const qreal edgeW = qBound(PieceSetRecipe::kMinEdgeWidth, recipe.edgeWidth, PieceSetRecipe::kMaxEdgeWidth);
-    painter.setPen(edgeW > 0.001 ? QPen(recipe.edgeColor, edgeW) : Qt::NoPen);
-    painter.drawPolygon(shape.polygon);
-
-    const QString seedKey = (gote ? QStringLiteral("Gote_") : QStringLiteral("Sente_"))
-        + PieceSetRecipe::pieceId(pieceIndex) + QStringLiteral("45.svg");
-    const auto strokes =
-        PieceGrainGenerator::buildStrokes(seedKey, recipe.grainPattern, recipe.grainColor, recipe.grainDensity);
-    if (!strokes.isEmpty()) {
-        painter.save();
-        painter.setClipPath(outline);
-        for (const auto& s : strokes) {
-            QColor col = s.color;
-            col.setAlphaF(static_cast<float>(qBound(0.0, s.opacity, 1.0)));
-            if (s.strokeWidth > 0.0) {
-                QPen pen(col, s.strokeWidth);
-                pen.setCapStyle(Qt::FlatCap);
-                painter.strokePath(s.path, pen);
-            } else {
-                painter.fillPath(s.path, col);
-            }
-        }
-        painter.restore();
-    }
+    PieceSurfacePainter::begin(painter, shape, pixelSize);
+    PieceSurfacePainter::paint(painter, recipe, shape, pieceIndex, gote);
 
     if (!glyphPath.isEmpty()) {
         const QColor ink = PieceSetRecipe::isPromotedPiece(pieceIndex) ? recipe.promotedColor : recipe.inkColor;
@@ -447,34 +322,175 @@ QString allocateNewPackId(const QDir& rootDir, const QString& name, QString* err
     return packId;
 }
 
+QByteArray pngBytes(const QImage& image)
+{
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    if (image.isNull() || !buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG")) return {};
+    return bytes;
+}
+
+/// 画像の駒に重ねる文字（重ねない駒は空）
+QList<QPainterPath> imageLabelGlyphs(const PieceSetRecipe& recipe, const PieceLettering& lettering, int pieceIndex)
+{
+    const PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(pieceIndex)];
+    if (!face.showsLabel()) return {};
+    return lettering.unitPaths(recipe.labels[static_cast<std::size_t>(pieceIndex)]);
+}
+
+/// 文字の駒1種類の SVG（先手・後手）を書く
+bool writeTextPiece(const PieceSetRecipe& recipe, const PieceLettering& lettering, int pieceIndex,
+                    const QDir& targetDir, QString* errorOut)
+{
+    const QString pieceId = PieceSetRecipe::pieceId(pieceIndex);
+    const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(pieceIndex)], recipe);
+    if (glyphPath.isEmpty()) {
+        if (errorOut) {
+            *errorOut = PieceSetGenerator::tr("駒の文字パスを生成できませんでした: %1")
+                            .arg(PieceSetRecipe::pieceDisplayName(pieceIndex));
+        }
+        return false;
+    }
+    for (const bool gote : {false, true}) {
+        const StandardShape* shape = PieceStandardShape::forPiece(pieceIndex, gote);
+        if (!shape) {
+            if (errorOut) *errorOut = PieceSetGenerator::tr("標準の駒の輪郭を読み込めませんでした: %1").arg(pieceId);
+            return false;
+        }
+        const QByteArray svg = serializeSvgPiece(recipe, *shape, glyphPath, pieceIndex, gote);
+        const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
+            + pieceId + QStringLiteral(".svg");
+        if (!writeBytesAtomically(targetDir.filePath(fileName), svg, errorOut)) return false;
+    }
+    return true;
+}
+
+/// 画像の駒1種類の PNG（先手・後手）と、再編集のための元画像を書く。元画像の無い画像の駒は、
+/// できあがった駒画像をそのまま書き戻す
+bool writeImagePiece(const PieceSetRecipe& recipe, const PieceLettering& lettering, int pieceIndex,
+                     const QDir& targetDir, QString* errorOut)
+{
+    const QString pieceId = PieceSetRecipe::pieceId(pieceIndex);
+    const PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(pieceIndex)];
+    const QList<QPainterPath> glyphs = imageLabelGlyphs(recipe, lettering, pieceIndex);
+    for (const bool gote : {false, true}) {
+        const QImage image = face.isFixed()
+            ? (gote ? face.fixedGote : face.fixedSente)
+            : PieceImageFace::render(recipe, pieceIndex, gote, CustomPiecePack::kPngTemplateSize, glyphs);
+        const QByteArray png = pngBytes(image);
+        if (png.isEmpty()) {
+            if (errorOut) {
+                *errorOut = PieceSetGenerator::tr("画像の駒を作れませんでした: %1")
+                                .arg(PieceSetRecipe::pieceDisplayName(pieceIndex));
+            }
+            return false;
+        }
+        const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
+            + pieceId + QStringLiteral(".png");
+        if (!writeBytesAtomically(targetDir.filePath(fileName), png, errorOut)) return false;
+    }
+    if (face.source.isNull()) return true;
+
+    const QByteArray source = PieceImageSource::encode(face.source);
+    if (source.isEmpty()) {
+        if (errorOut) {
+            *errorOut = PieceSetGenerator::tr("元の画像を保存できませんでした: %1")
+                            .arg(PieceSetRecipe::pieceDisplayName(pieceIndex));
+        }
+        return false;
+    }
+    return writeBytesAtomically(targetDir.filePath(PieceImageSource::storedFileName(pieceId, face.source)), source,
+                                errorOut);
+}
+
 bool writeAllPackFilesToDir(const PieceSetRecipe& recipe, const QRawFont& rawFont,
                             const QDir& targetDir, QString* errorOut)
 {
     const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
-        const QString pieceId = PieceSetRecipe::pieceId(i);
-        const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(i)], recipe);
-        if (glyphPath.isEmpty()) {
-            if (errorOut) {
-                *errorOut = PieceSetGenerator::tr("駒の文字パスを生成できませんでした: %1")
-                                .arg(PieceSetRecipe::pieceDisplayName(i));
-            }
-            return false;
-        }
-        for (const bool gote : {false, true}) {
-            const StandardShape* shape = cachedStandardShape(i, gote);
-            if (!shape) {
-                if (errorOut) *errorOut = PieceSetGenerator::tr("標準の駒の輪郭を読み込めませんでした: %1").arg(pieceId);
-                return false;
-            }
-            const QByteArray svg = serializeSvgPiece(recipe, *shape, glyphPath, i, gote);
-            const QString fileName = (gote ? QStringLiteral("gote_") : QStringLiteral("sente_"))
-                + pieceId + QStringLiteral(".svg");
-            if (!writeBytesAtomically(targetDir.filePath(fileName), svg, errorOut)) return false;
-        }
+        const bool written = recipe.imageFaces[static_cast<std::size_t>(i)].hasImage()
+            ? writeImagePiece(recipe, lettering, i, targetDir, errorOut)
+            : writeTextPiece(recipe, lettering, i, targetDir, errorOut);
+        if (!written) return false;
     }
     return writeBytesAtomically(targetDir.filePath(QStringLiteral("manifest.json")),
                                 serializeManifestBytes(recipe), errorOut);
+}
+
+/// 上書き保存で、生成器が書く名前のうち今回書かなかったファイルを消す。駒の画像は .svg を .png より先に
+/// 使うので、文字の駒から画像の駒に替えた駒の古い SVG を残すと、古い駒のまま表示される（逆も、元画像が残る）
+bool removeStaleGeneratedFiles(const QDir& destDir, const QStringList& writtenFiles, QString* errorOut)
+{
+    static constexpr const char* kPieceSuffixes[] = {"svg", "png", "webp"};
+    static constexpr const char* kSourceSuffixes[] = {"png", "jpg"};
+    QStringList candidates;
+    for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
+        const QString pieceId = PieceSetRecipe::pieceId(i);
+        for (const char* suffix : kPieceSuffixes) {
+            candidates.append(QStringLiteral("sente_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
+            candidates.append(QStringLiteral("gote_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
+        }
+        for (const char* suffix : kSourceSuffixes) {
+            candidates.append(QStringLiteral("source_") + pieceId + QLatin1Char('.') + QLatin1String(suffix));
+        }
+    }
+    for (const QString& fileName : std::as_const(candidates)) {
+        if (writtenFiles.contains(fileName)) continue;
+        const QString path = destDir.filePath(fileName);
+        const QFileInfo info(path);
+        if (!info.exists() && !info.isSymLink()) continue;
+        if (!QFile::remove(path)) {
+            if (errorOut) *errorOut = PieceSetGenerator::tr("古い駒画像を削除できませんでした: %1").arg(fileName);
+            return false;
+        }
+    }
+    return true;
+}
+
+/// 駒パックの駒画像（PNG・WebP）を読む。後手の画像を省いたパックは先手の画像を回す
+QImage readPackRaster(const CustomPiecePack::ResolvedAsset& asset)
+{
+    const QString suffix = QFileInfo(asset.filePath).suffix().toLower();
+    if (suffix != QLatin1String("png") && suffix != QLatin1String("webp")) return {};
+    QByteArray bytes;
+    if (BoundedFile::read(asset.filePath, CustomPiecePack::kMaxImageBytes, bytes) != BoundedFile::Result::Ok) {
+        return {};
+    }
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::ReadOnly)) return {};
+    QImageReader reader(&buffer, suffix.toLatin1());
+    const QSize size = reader.size();
+    if (!size.isValid() || size.width() > CustomPiecePack::kMaxRasterDimension
+        || size.height() > CustomPiecePack::kMaxRasterDimension) {
+        return {};
+    }
+    QImage image = reader.read().convertToFormat(QImage::Format_ARGB32);
+    if (asset.rotate180 && !image.isNull()) image = image.transformed(QTransform().rotate(180.0));
+    return image;
+}
+
+/// manifest に記載のあった画像の駒の画像を読む。元画像が無い駒は、できあがった駒画像をそのまま持ち
+/// （位置や文字を変えられない）、駒の名前を fixedPiecesOut に入れる。どちらも読めなければ文字の駒にする
+void loadImageFaces(PieceSetRecipe& recipe, const CustomPiecePack::ValidationResult& validation,
+                    QStringList* fixedPiecesOut)
+{
+    for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
+        PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(i)];
+        if (!face.declared) continue;
+        const QString pieceId = PieceSetRecipe::pieceId(i);
+        if (const auto it = validation.sourceImages.constFind(pieceId); it != validation.sourceImages.cend()) {
+            face.source = PieceImageSource::loadStored(it.value());
+        }
+        if (!face.source.isNull()) continue;
+
+        face.fixedSente = readPackRaster(validation.assets.value(QStringLiteral("Sente_") + pieceId));
+        face.fixedGote = readPackRaster(validation.assets.value(QStringLiteral("Gote_") + pieceId));
+        if (face.isFixed()) {
+            if (fixedPiecesOut) fixedPiecesOut->append(PieceSetRecipe::pieceDisplayName(i));
+        } else {
+            face.clear();
+        }
+    }
 }
 
 QString resolvePackDirForReadOrWrite(const QString& styleId, QString* errorOut)
@@ -572,6 +588,9 @@ PieceSetGenerator::FontCheckResult PieceSetGenerator::checkFontAndLabels(const P
 
     const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
+        // 文字を重ねない画像の駒は、文字を使わない
+        const PieceSetRecipe::ImageFace& face = recipe.imageFaces[static_cast<std::size_t>(i)];
+        if (face.hasImage() && !face.showsLabel()) continue;
         const QStringList chars = PieceLettering::characters(recipe.labels[static_cast<std::size_t>(i)]);
         if (chars.isEmpty()) {
             result.emptyLabelPieces.append(PieceSetRecipe::pieceDisplayName(i));
@@ -597,9 +616,17 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
 
     const PieceLettering lettering(rawFont);
     for (int i = 0; i < PieceSetRecipe::kPieceCount; ++i) {
+        if (recipe.imageFaces[static_cast<std::size_t>(i)].hasImage()) {
+            const QList<QPainterPath> glyphs = imageLabelGlyphs(recipe, lettering, i);
+            preview.sente[static_cast<std::size_t>(i)] =
+                QIcon(QPixmap::fromImage(PieceImageFace::render(recipe, i, false, safeSize, glyphs)));
+            preview.gote[static_cast<std::size_t>(i)] =
+                QIcon(QPixmap::fromImage(PieceImageFace::render(recipe, i, true, safeSize, glyphs)));
+            continue;
+        }
         const QPainterPath glyphPath = lettering.path(recipe.labels[static_cast<std::size_t>(i)], recipe);
-        const StandardShape* senteShape = cachedStandardShape(i, false);
-        const StandardShape* goteShape = cachedStandardShape(i, true);
+        const StandardShape* senteShape = PieceStandardShape::forPiece(i, false);
+        const StandardShape* goteShape = PieceStandardShape::forPiece(i, true);
         if (!senteShape || !goteShape) return {};
         preview.sente[static_cast<std::size_t>(i)] =
             renderSinglePreview(recipe, *senteShape, glyphPath, i, false, safeSize);
@@ -610,6 +637,14 @@ PieceSetGenerator::PreviewSet PieceSetGenerator::renderPreviewSet(const PieceSet
     return preview;
 }
 
+QList<QPainterPath> PieceSetGenerator::labelGlyphs(const PieceSetRecipe& recipe, int pieceIndex)
+{
+    if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) return {};
+    const QRawFont rawFont = resolveRawFont(recipe, nullptr);
+    if (!rawFont.isValid()) return {};
+    return PieceLettering(rawFont).unitPaths(recipe.labels[static_cast<std::size_t>(pieceIndex)]);
+}
+
 QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int pieceIndex, bool gote, QString* errorOut)
 {
     if (pieceIndex < 0 || pieceIndex >= PieceSetRecipe::kPieceCount) {
@@ -618,7 +653,7 @@ QByteArray PieceSetGenerator::generateSvg(const PieceSetRecipe& recipe, int piec
     }
     const QRawFont rawFont = resolveRawFont(recipe, errorOut);
     if (!rawFont.isValid()) return {};
-    const StandardShape* shape = cachedStandardShape(pieceIndex, gote);
+    const StandardShape* shape = PieceStandardShape::forPiece(pieceIndex, gote);
     if (!shape) {
         if (errorOut) *errorOut = tr("標準の駒の輪郭を読み込めませんでした。");
         return {};
@@ -692,6 +727,7 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
             return {};
         }
     }
+    if (!createdNewDir && !removeStaleGeneratedFiles(destDir, files, errorOut)) return {};
 
     PieceStyleCatalog::reload();
     PieceImageProvider::instance().clearCache();
@@ -701,7 +737,8 @@ QString PieceSetGenerator::savePack(const PieceSetRecipe& recipe, const QString&
     return resultStyleId;
 }
 
-std::optional<PieceSetRecipe> PieceSetGenerator::loadRecipeFromPack(const QString& styleId, QString* errorOut)
+std::optional<PieceSetRecipe> PieceSetGenerator::loadRecipeFromPack(const QString& styleId, QString* errorOut,
+                                                                    QStringList* fixedPiecesOut)
 {
     const QString packDir = resolvePackDirForReadOrWrite(styleId, errorOut);
     if (packDir.isEmpty()) return std::nullopt;
@@ -711,10 +748,11 @@ std::optional<PieceSetRecipe> PieceSetGenerator::loadRecipeFromPack(const QStrin
         if (errorOut) *errorOut = tr("このカスタム駒には再編集用のレシピ情報が含まれていません。");
         return std::nullopt;
     }
-    const auto recipe = PieceSetRecipe::fromGeneratorJson(validation.metadata.generator, validation.metadata);
+    auto recipe = PieceSetRecipe::fromGeneratorJson(validation.metadata.generator, validation.metadata);
     if (!recipe) {
         if (errorOut) *errorOut = tr("このカスタム駒のレシピ形式には対応していません。");
         return std::nullopt;
     }
+    loadImageFaces(*recipe, validation, fixedPiecesOut);
     return recipe;
 }

@@ -41,6 +41,10 @@ public:
     /// 駒の文字のパス（字形が1つも無ければ空）
     QPainterPath path(const QString& label, const PieceSetRecipe& recipe) const;
 
+    /// 小さく添える文字（画像の駒に重ねる文字）。字を1つずつ、原点を中心にした1辺 1 の正方形に収めた
+    /// パスで返す（字形の無い字は飛ばす）。並べ方と大きさは描く側（PieceImageFace）が決める
+    QList<QPainterPath> unitPaths(const QString& label) const;
+
     /// 肉付けの線の幅（駒の座標。文字と同じ色の線で輪郭をなぞる。0 は付けない）
     static qreal thickeningWidth(const PieceSetRecipe& recipe);
 

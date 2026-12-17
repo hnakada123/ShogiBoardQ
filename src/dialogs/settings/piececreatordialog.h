@@ -14,6 +14,7 @@
 #include <array>
 
 class BoardAppearancePreview;
+class PieceImagePanel;
 class QCheckBox;
 class QColorDialog;
 class QComboBox;
@@ -34,6 +35,8 @@ class QVBoxLayout;
 
 /**
  * @brief 書体・1文字/2文字表記・レイアウト・駒面・木目・配色を指定してカスタム駒を制作・再編集するダイアログ
+ *
+ * 駒を1種類ずつ画像の駒にする設定は、タブ「画像の駒」（PieceImagePanel）が持つ。
  */
 class PieceCreatorDialog : public AppDialog
 {
@@ -74,6 +77,7 @@ private:
     void buildFontSection(QVBoxLayout* pageLayout, QWidget* parent);
     void buildLetteringSection(QVBoxLayout* pageLayout, QWidget* parent);
     void buildSurfaceTab(QTabWidget* tabs);
+    void buildImageTab(QTabWidget* tabs);
     void buildPreviewPane(QHBoxLayout* content);
     void addColorField(QFormLayout* form, const QString& label, const QString& objectName,
                        QColor PieceSetRecipe::* member);
@@ -124,6 +128,9 @@ private:
     QComboBox* m_grainPatternCombo = nullptr;
     QSlider* m_grainDensitySlider = nullptr;
     QSpinBox* m_grainDensitySpin = nullptr;
+
+    /// タブ「画像の駒」（駒ごとの画像の設定の持ち主）
+    PieceImagePanel* m_imagePanel = nullptr;
 
     QList<ColorField> m_colorFields;
     QColorDialog* m_colorPicker = nullptr;

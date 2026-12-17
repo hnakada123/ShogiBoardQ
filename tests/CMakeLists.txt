@@ -402,6 +402,9 @@ add_dependencies(tst_piece_images shogiboardq-cli)
 # 駒字の配置・同梱の楷書体・肉付け（標準の駒の外形を qrc から読む）
 add_shogi_test(tst_piece_lettering tst_piece_lettering.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 
+# 画像の駒（1つの画像から駒の1種類を作る）: 元画像の読み込み・描画・保存と読み戻し
+add_shogi_test(tst_piece_image_face tst_piece_image_face.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+
 # 同梱の2文字駒（resources/images/pieces/twochar_*）を、駒の制作と同じ生成器で書き出す道具（ctest 対象外）
 add_executable(generate_two_char_pieces generate_two_char_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 target_link_libraries(generate_two_char_pieces PRIVATE sbq_style)

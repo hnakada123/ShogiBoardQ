@@ -5,6 +5,7 @@
 
 #include "applicationfonts.h"
 #include "piecebundledfont.h"
+#include "pieceimagesource.h"
 
 #include <QFont>
 #include <QFontDatabase>
@@ -70,7 +71,73 @@ PieceSetRecipe::FontSource fontSourceFromKey(const QString& key)
     return PieceSetRecipe::FontSource::System;
 }
 
+QString imageFitKey(PieceSetRecipe::ImageFace::Fit fit)
+{
+    return fit == PieceSetRecipe::ImageFace::Fit::OnSurface ? QStringLiteral("surface") : QStringLiteral("cover");
+}
+
+QString imageLabelKey(PieceSetRecipe::ImageFace::LabelPlace place)
+{
+    switch (place) {
+    case PieceSetRecipe::ImageFace::LabelPlace::None: return QStringLiteral("none");
+    case PieceSetRecipe::ImageFace::LabelPlace::Top: return QStringLiteral("top");
+    case PieceSetRecipe::ImageFace::LabelPlace::Bottom: break;
+    }
+    return QStringLiteral("bottom");
+}
+
 } // namespace
+
+void PieceSetRecipe::ImageFace::resetPlacement()
+{
+    scalePercent = 100;
+    offsetXPercent = 0;
+    offsetYPercent = 0;
+}
+
+QJsonObject PieceSetRecipe::ImageFace::toJson(const QString& sourceFileName) const
+{
+    QJsonObject obj;
+    obj[QStringLiteral("fit")] = imageFitKey(fit);
+    obj[QStringLiteral("scale")] = qBound(kMinScalePercent, scalePercent, kMaxScalePercent);
+    obj[QStringLiteral("offsetX")] = qBound(kMinOffsetPercent, offsetXPercent, kMaxOffsetPercent);
+    obj[QStringLiteral("offsetY")] = qBound(kMinOffsetPercent, offsetYPercent, kMaxOffsetPercent);
+    obj[QStringLiteral("label")] = imageLabelKey(label);
+    obj[QStringLiteral("labelSize")] = qBound(kMinLabelSizePercent, labelSizePercent, kMaxLabelSizePercent);
+    obj[QStringLiteral("uprightForGote")] = uprightForGote;
+    if (!sourceFileName.isEmpty()) obj[QStringLiteral("source")] = sourceFileName;
+    return obj;
+}
+
+PieceSetRecipe::ImageFace PieceSetRecipe::ImageFace::fromJson(const QJsonObject& obj)
+{
+    ImageFace face;
+    face.declared = true;
+    face.fit = obj.value(QStringLiteral("fit")).toString() == QLatin1String("surface") ? Fit::OnSurface : Fit::Cover;
+    face.scalePercent =
+        qBound(kMinScalePercent, obj.value(QStringLiteral("scale")).toInt(face.scalePercent), kMaxScalePercent);
+    face.offsetXPercent =
+        qBound(kMinOffsetPercent, obj.value(QStringLiteral("offsetX")).toInt(0), kMaxOffsetPercent);
+    face.offsetYPercent =
+        qBound(kMinOffsetPercent, obj.value(QStringLiteral("offsetY")).toInt(0), kMaxOffsetPercent);
+    const QString labelKey = obj.value(QStringLiteral("label")).toString();
+    face.label = labelKey == QLatin1String("none") ? LabelPlace::None
+        : labelKey == QLatin1String("top") ? LabelPlace::Top
+        : LabelPlace::Bottom;
+    face.labelSizePercent = qBound(kMinLabelSizePercent,
+                                   obj.value(QStringLiteral("labelSize")).toInt(face.labelSizePercent),
+                                   kMaxLabelSizePercent);
+    face.uprightForGote = obj.value(QStringLiteral("uprightForGote")).toBool(false);
+    return face;
+}
+
+bool PieceSetRecipe::hasImageFaces() const
+{
+    for (const ImageFace& face : imageFaces) {
+        if (face.hasImage()) return true;
+    }
+    return false;
+}
 
 QString PieceSetRecipe::defaultFontFamily()
 {
@@ -406,6 +473,16 @@ QJsonObject PieceSetRecipe::toGeneratorJson() const
     root[QStringLiteral("layout")] = layoutObj;
     root[QStringLiteral("surface")] = surfaceObj;
     root[QStringLiteral("grain")] = grainObj;
+
+    // 画像の駒（画像のある駒だけ。元画像のファイル名は見るためのもので、読むときは決まった名前を探す）
+    QJsonObject imagesObj;
+    for (int i = 0; i < kPieceCount; ++i) {
+        const ImageFace& face = imageFaces[static_cast<std::size_t>(i)];
+        if (!face.hasImage()) continue;
+        imagesObj[pieceId(i)] = face.toJson(
+            face.source.isNull() ? QString() : PieceImageSource::storedFileName(pieceId(i), face.source));
+    }
+    if (!imagesObj.isEmpty()) root[QStringLiteral("images")] = imagesObj;
     return root;
 }
 
@@ -472,5 +549,11 @@ std::optional<PieceSetRecipe> PieceSetRecipe::fromGeneratorJson(const QJsonObjec
     recipe.grainDensity = qBound(kMinGrainDensity,
                                  grainObj.value(QStringLiteral("density")).toDouble(recipe.grainDensity),
                                  kMaxGrainDensity);
+
+    const QJsonObject imagesObj = obj.value(QStringLiteral("images")).toObject();
+    for (int i = 0; i < kPieceCount; ++i) {
+        const QJsonValue val = imagesObj.value(pieceId(i));
+        if (val.isObject()) recipe.imageFaces[static_cast<std::size_t>(i)] = ImageFace::fromJson(val.toObject());
+    }
     return recipe;
 }

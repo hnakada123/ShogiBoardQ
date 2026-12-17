@@ -28,6 +28,13 @@
 #include <QTextBrowser>
 #include <QTranslator>
 #include <QVBoxLayout>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QWheelEvent>
+#include <QTabWidget>
+#include <QSignalSpy>
+#include <QRadioButton>
+#include <QCheckBox>
 #include <QTimer>
 #include <QHeaderView>
 #include <QTableView>
@@ -49,6 +56,9 @@
 #include "custompiecemetadatadialog.h"
 #include "custompiecepack.h"
 #include "piececreatordialog.h"
+#include "pieceimagepanel.h"
+#include "pieceimageplacementview.h"
+#include "piecestylecatalog.h"
 #include "piecesetrecipe.h"
 #include "changeenginesettingsdialog.h"
 #include "csagamedialog.h"
@@ -1267,6 +1277,224 @@ private slots:
 
         snapshot(&dialog, QStringLiteral("piece-creator"));
         dialog.reject();
+    }
+
+    void pieceCreatorTabsAtMinimumWidth_data()
+    {
+        QTest::addColumn<QString>("language");
+        for (const auto* language : {"ja_JP", "en", "zh_CN", "zh_TW"})
+            QTest::newRow(language) << QString::fromLatin1(language);
+    }
+
+    /// 制作ダイアログを最小の幅まで縮めても、4言語のどのタブでも欄が切れない
+    void pieceCreatorTabsAtMinimumWidth()
+    {
+        QFETCH(QString, language);
+        QTranslator translator;
+        if (language != QLatin1String("ja_JP")) {
+            QVERIFY(translator.load(QStringLiteral(TRANSLATIONS_DIR "/ShogiBoardQ_%1.qm").arg(language)));
+            qApp->installTranslator(&translator);
+        }
+        ApplicationFonts::initialize({}, language);
+        PieceCreatorDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTest::qWait(400);
+        dialog.resize(1, dialog.height());
+        QTest::qWait(100);
+        QCOMPARE(dialog.width(), dialog.minimumWidth());
+        auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("pieceCreatorTabs"));
+        QVERIFY(tabs);
+        QCOMPARE(tabs->count(), 3);
+        for (int tabIndex = 0; tabIndex < tabs->count(); ++tabIndex) {
+            tabs->setCurrentIndex(tabIndex);
+            QTest::qWait(50);
+            const QByteArray where = (language + QStringLiteral(" tab %1: ").arg(tabIndex)).toUtf8();
+            QVERIFY2(narrowWidthProblem(&dialog).isEmpty(), where + narrowWidthProblem(&dialog).toUtf8());
+            QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), where + labelLayoutProblem(&dialog).toUtf8());
+        }
+        dialog.reject();
+    }
+
+    /// タブ「画像の駒」: 画像を銀に割り当てるとプレビューの銀が変わり、位置・大きさを動かせて、保存できる
+    void pieceCreatorImageTab()
+    {
+        QTemporaryDir customDir;
+        QVERIFY(customDir.isValid());
+        PieceStyleCatalog::setCustomPiecesDirectoryOverride(customDir.path());
+        const auto restore = qScopeGuard([] { PieceStyleCatalog::clearCustomPiecesDirectoryOverride(); });
+
+        // 青一色の試験画像
+        QImage source(400, 300, QImage::Format_RGB32);
+        source.fill(QColor(20, 90, 200));
+        const QString imagePath = customDir.filePath(QStringLiteral("dog.png"));
+        QVERIFY(source.save(imagePath));
+        const QString notImagePath = customDir.filePath(QStringLiteral("fake.png"));
+        {
+            QFile fake(notImagePath);
+            QVERIFY(fake.open(QIODevice::WriteOnly));
+            fake.write("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>");
+        }
+
+        PieceCreatorDialog dialog;
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto* tabs = dialog.findChild<QTabWidget*>(QStringLiteral("pieceCreatorTabs"));
+        auto* panel = dialog.findChild<PieceImagePanel*>(QStringLiteral("pieceCreatorImagePanel"));
+        auto* view = dialog.findChild<PieceImagePlacementView*>(QStringLiteral("pieceImagePlacementView"));
+        auto* pieceCombo = dialog.findChild<QComboBox*>(QStringLiteral("pieceImagePieceCombo"));
+        auto* removeButton = dialog.findChild<QPushButton*>(QStringLiteral("pieceImageRemoveButton"));
+        auto* scaleSpin = dialog.findChild<QSpinBox*>(QStringLiteral("pieceImageScaleSpin"));
+        auto* scaleSlider = dialog.findChild<QSlider*>(QStringLiteral("pieceImageScaleSlider"));
+        auto* surfaceRadio = dialog.findChild<QRadioButton*>(QStringLiteral("pieceImageFitSurfaceRadio"));
+        auto* labelCombo = dialog.findChild<QComboBox*>(QStringLiteral("pieceImageLabelCombo"));
+        auto* labelSizeSpin = dialog.findChild<QSpinBox*>(QStringLiteral("pieceImageLabelSizeSpin"));
+        auto* uprightCheck = dialog.findChild<QCheckBox*>(QStringLiteral("pieceImageUprightCheck"));
+        auto* resetButton = dialog.findChild<QPushButton*>(QStringLiteral("pieceImageResetPlacementButton"));
+        auto* fixedNote = dialog.findChild<QLabel*>(QStringLiteral("pieceImageFixedNote"));
+        auto* nameEdit = dialog.findChild<QLineEdit*>(QStringLiteral("pieceCreatorNameEdit"));
+        auto* saveButton = dialog.findChild<QPushButton*>(QStringLiteral("savePieceSetButton"));
+        auto* preview = dialog.findChild<BoardAppearancePreview*>(QStringLiteral("pieceCreatorPreview"));
+        QVERIFY(tabs && panel && view && pieceCombo && removeButton && scaleSpin && scaleSlider && surfaceRadio);
+        QVERIFY(labelCombo && labelSizeSpin && uprightCheck && resetButton && fixedNote && nameEdit && saveButton && preview);
+        QCOMPARE(tabs->count(), 3);
+        tabs->setCurrentIndex(2);
+        QApplication::processEvents();
+
+        // 画像の無い間は、画像の設定の欄を使えない
+        const int gin = PieceSetRecipe::indexOfPieceId(QStringLiteral("gin"));
+        QVERIFY(gin >= 0);
+        panel->setCurrentPiece(gin);
+        QCOMPARE(pieceCombo->currentIndex(), gin);
+        QVERIFY(!view->isAdjustable());
+        QVERIFY(!removeButton->isEnabled());
+        QVERIFY(!scaleSpin->isEnabled());
+        QVERIFY(!labelCombo->isEnabled());
+        QVERIFY(!fixedNote->isVisible());
+        QVERIFY(view->pieceImage(120).isNull());
+        QTRY_VERIFY(!preview->image().isNull());
+        const QImage textPreview = preview->image();
+
+        // 画像でないファイルは断り、理由を返す。駒は文字の駒のまま
+        QString error;
+        QVERIFY(!panel->loadImageFile(notImagePath, &error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!dialog.currentRecipe().hasImageFaces());
+
+        // 銀に画像を割り当てる: 配置の欄とプレビューが変わり、コンボに印が付く
+        QSignalSpy changedSpy(panel, &PieceImagePanel::changed);
+        QVERIFY2(panel->loadImageFile(imagePath, &error), qPrintable(error));
+        QCOMPARE(changedSpy.count(), 1);
+        QVERIFY(view->isAdjustable());
+        QVERIFY(removeButton->isEnabled());
+        QVERIFY(scaleSpin->isEnabled());
+        QVERIFY(pieceCombo->itemText(gin) != PieceSetRecipe::pieceDisplayName(gin));
+        QCOMPARE(pieceCombo->itemText(gin + 1), PieceSetRecipe::pieceDisplayName(gin + 1));
+        const QImage placed = view->pieceImage(120);
+        QVERIFY(!placed.isNull());
+        const QColor center = placed.pixelColor(60, 50);
+        QVERIFY2(center.blue() > 150 && center.red() < 80, qPrintable(center.name()));
+        QTRY_VERIFY(preview->image() != textPreview);
+        const PieceSetRecipe withImage = dialog.currentRecipe();
+        QVERIFY(withImage.hasImageFaces());
+        QVERIFY(withImage.imageFaces[static_cast<std::size_t>(gin)].hasImage());
+        QVERIFY(!withImage.imageFaces[static_cast<std::size_t>(gin + 1)].hasImage());
+
+        // ドラッグで位置、ホイールで大きさ、矢印キーで位置が変わる
+        const QPoint from = view->rect().center();
+        QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(view, from + QPoint(30, 12));
+        QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, from + QPoint(30, 12));
+        const auto& dragged = panel->faces()[static_cast<std::size_t>(gin)];
+        QVERIFY2(dragged.offsetXPercent > 0 && dragged.offsetYPercent > 0,
+                 qPrintable(QStringLiteral("%1,%2").arg(dragged.offsetXPercent).arg(dragged.offsetYPercent)));
+        QVERIFY(view->pieceImage(120) != placed);
+        const int offsetX = dragged.offsetXPercent;
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_Left);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].offsetXPercent, offsetX - 1);
+        QWheelEvent wheel(QPointF(from), view->mapToGlobal(QPointF(from)), QPoint(), QPoint(0, 120), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(view, &wheel);
+        QVERIFY(scaleSpin->value() > 100);
+        QCOMPARE(scaleSlider->value(), scaleSpin->value());
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].scalePercent, scaleSpin->value());
+
+        // 「位置を戻す」
+        QTest::mouseClick(resetButton, Qt::LeftButton);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].offsetXPercent, 0);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].offsetYPercent, 0);
+        QCOMPARE(scaleSpin->value(), 100);
+
+        // 入れ方・文字・後手の向きが設定に入る。文字を重ねないと文字の大きさは使えない
+        surfaceRadio->setChecked(true);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].fit, PieceSetRecipe::ImageFace::Fit::OnSurface);
+        QVERIFY(labelSizeSpin->isEnabled());
+        labelCombo->setCurrentIndex(0);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].label, PieceSetRecipe::ImageFace::LabelPlace::None);
+        QVERIFY(!labelSizeSpin->isEnabled());
+        labelCombo->setCurrentIndex(2);
+        QCOMPARE(panel->faces()[static_cast<std::size_t>(gin)].label, PieceSetRecipe::ImageFace::LabelPlace::Top);
+        uprightCheck->setChecked(true);
+        QVERIFY(panel->faces()[static_cast<std::size_t>(gin)].uprightForGote);
+
+        // 別の駒へ移ると欄はその駒の値になり、戻ると銀の値に戻る
+        panel->setCurrentPiece(gin + 1);
+        QVERIFY(!view->isAdjustable());
+        QVERIFY(!uprightCheck->isChecked());
+        QVERIFY(!scaleSpin->isEnabled());
+        panel->setCurrentPiece(gin);
+        QVERIFY(uprightCheck->isChecked());
+        QVERIFY(surfaceRadio->isChecked());
+        QCOMPARE(labelCombo->currentIndex(), 2);
+
+        // 狭い幅・ラベルの崩れが無い
+        QVERIFY2(labelLayoutProblem(&dialog).isEmpty(), qPrintable(labelLayoutProblem(&dialog)));
+        QVERIFY2(narrowWidthProblem(&dialog).isEmpty(), qPrintable(narrowWidthProblem(&dialog)));
+        if (qEnvironmentVariableIsSet("SHOGIBOARDQ_DIALOG_SCREENSHOTS")) {
+            // 撮るときは、スタイルの切り替えの動きとプレビューの作り直しを待つ
+            if (auto* scroll = dialog.findChild<QScrollArea*>(QStringLiteral("pieceCreatorImageScroll")))
+                scroll->verticalScrollBar()->setValue(0);
+            QTest::qWait(400);
+        }
+        snapshot(&dialog, QStringLiteral("piece-creator-image"));
+
+        // 「初期値に戻す」は画像を残す
+        auto* resetAll = dialog.findChild<QPushButton*>(QStringLiteral("resetPieceCreatorButton"));
+        QVERIFY(resetAll);
+        QTest::mouseClick(resetAll, Qt::LeftButton);
+        QVERIFY(dialog.currentRecipe().imageFaces[static_cast<std::size_t>(gin)].hasImage());
+
+        // 保存すると、銀は PNG、ほかの駒は SVG の駒セットになる
+        nameEdit->setText(QStringLiteral("画像の駒テスト"));
+        QTRY_VERIFY(saveButton->isEnabled());
+        QTest::mouseClick(saveButton, Qt::LeftButton);
+        QCOMPARE(dialog.result(), static_cast<int>(QDialog::Accepted));
+        const QString styleId = dialog.savedStyleId();
+        QVERIFY(!styleId.isEmpty());
+        const QDir packDir(QDir(customDir.path()).filePath(CustomPiecePack::extractPackId(styleId)));
+        QVERIFY2(packDir.exists(QStringLiteral("sente_gin.png")), qPrintable(packDir.entryList().join(QLatin1Char(' '))));
+        QVERIFY(packDir.exists(QStringLiteral("gote_gin.png")));
+        QVERIFY(!packDir.exists(QStringLiteral("sente_gin.svg")));
+        QVERIFY(packDir.exists(QStringLiteral("sente_kin.svg")));
+
+        // 画像ファイルのドロップでも割り当てられ、「画像を外す」で文字の駒に戻る
+        PieceCreatorDialog second;
+        auto* secondPanel = second.findChild<PieceImagePanel*>(QStringLiteral("pieceCreatorImagePanel"));
+        QVERIFY(secondPanel);
+        secondPanel->setCurrentPiece(gin);
+        QMimeData dropped;
+        dropped.setUrls({QUrl::fromLocalFile(imagePath)});
+        // Qt はドロップを、DragEnter を受け入れた部品に届ける
+        QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, &dropped, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(secondPanel, &enter);
+        QVERIFY(enter.isAccepted());
+        QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &dropped, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(secondPanel, &drop);
+        QVERIFY(second.currentRecipe().imageFaces[static_cast<std::size_t>(gin)].hasImage());
+        QVERIFY(second.currentRecipe().hasImageFaces());
+        QTest::mouseClick(second.findChild<QPushButton*>(QStringLiteral("pieceImageRemoveButton")), Qt::LeftButton);
+        QVERIFY(!second.currentRecipe().hasImageFaces());
     }
 };
 

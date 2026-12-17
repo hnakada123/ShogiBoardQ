@@ -135,6 +135,26 @@ QPainterPath PieceLettering::path(const QString& label, const PieceSetRecipe& re
     return stackedPath(glyphs, recipe);
 }
 
+QList<QPainterPath> PieceLettering::unitPaths(const QString& label) const
+{
+    QList<QPainterPath> paths;
+    const QStringList chars = characters(label);
+    for (const QString& character : chars) {
+        const std::optional<Glyph> glyph = glyphFor(character);
+        if (!glyph) continue;
+        const QRectF& b = glyph->bounds;
+        const qreal scale = 1.0 / qMax(b.width(), b.height());
+        QTransform t;
+        t.scale(scale, scale);
+        t.translate(-b.center().x(), -b.center().y());
+        QPainterPath path;
+        path.setFillRule(Qt::WindingFill);
+        path.addPath(t.map(glyph->path));
+        paths.append(path);
+    }
+    return paths;
+}
+
 qreal PieceLettering::thickeningWidth(const PieceSetRecipe& recipe)
 {
     return kThickeningStep

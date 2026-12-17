@@ -66,6 +66,9 @@ public:
         Metadata metadata;
         /// キー: "Sente_<piece>" / "Gote_<piece>"（15種 × 2 = 30件）
         QHash<QString, ResolvedAsset> assets;
+        /// 画像の駒の元画像（キー: 駒識別子、値: 確かめた `source_<piece>.png|jpg` の実ファイルパス）。
+        /// 駒の表示には使わず、アプリ内の駒の制作が再編集に使う。読めない元画像は警告にして入れない
+        QHash<QString, QString> sourceImages;
         QList<Issue> errors;
         QStringList warnings;
         qint64 totalBytes = 0;
@@ -95,14 +98,15 @@ public:
     /// 検証結果を CLI / 機械可読な JSON オブジェクトへ変換する
     static QJsonObject validationToJson(const ValidationResult& result);
 
-    /// フォルダを検証し、ユーザー自作駒フォルダへ安全に取り込む（成功時は "custom:<pack_id>" を返す）
+    /// フォルダを検証し、ユーザー自作駒フォルダへ安全に取り込む（成功時は "custom:<pack_id>" を返す）。
+    /// 画像の駒の元画像も写す
     static QString importFromDirectory(const QString& sourceDir, QStringList* uiErrorsOut = nullptr,
                                        QString* displayNameOut = nullptr);
 
     /// 既存カスタム駒の manifest.json のメタデータを更新する（既存の generator レシピは維持）
     static bool updateMetadata(const QString& styleId, const Metadata& metadata, QString* errorOut = nullptr);
 
-    /// カスタム駒を外部ディレクトリへ書き出す
+    /// カスタム駒を外部ディレクトリへ書き出す（配るためのものなので、画像の駒の元画像は入れない）
     static bool exportToDirectory(const QString& styleId, const QString& destDir, QString* errorOut = nullptr);
 
     /// カスタム駒を削除する（選択中だった場合は標準の駒へ切り替える）
