@@ -4,6 +4,7 @@
 #ifndef TABLEBUTTONDELEGATE_H
 #define TABLEBUTTONDELEGATE_H
 
+#include "boardicon.h"
 #include "itemtextpainter.h"
 #include "tablestyles.h"
 
@@ -26,7 +27,7 @@ public:
     /// ボタンの表面
     enum class Face {
         Text,       ///< セルの文字
-        BoardIcon,  ///< 盤の印（9マスの格子）
+        BoardIcon,  ///< 盤の印（9マスの格子。BoardIcon）
     };
 
     explicit TableButtonDelegate(QObject* parent = nullptr, Face face = Face::Text)
@@ -36,6 +37,15 @@ public:
     }
 
     void setCellBackground(ItemTextPainter::CellBackground mode) { m_cellBackground = mode; }
+
+    /// 盤の印の一辺（ボタンの大きさから決める）。上下左右に kBoardIconMargin 以上の余白を残して収まる、
+    /// マスの幅が整数の最大の大きさ。「余白を引いて四捨五入」で決めると、行の高さが1ピクセル違うだけで
+    /// （日本語と英語の画面の書体の違い）印が1段（3ピクセル）小さくなる
+    static int boardIconSide(const QSize& button)
+    {
+        const int room = qMin(button.width(), button.height()) - 2 * kBoardIconMargin;
+        return qMax(2, room / 3) * 3;
+    }
 
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
@@ -72,6 +82,9 @@ public:
     }
 
 private:
+    /// 盤の印とボタンの枠の間に残す余白の下限
+    static constexpr int kBoardIconMargin = 3;
+
     struct CachedButton {
         QSize size;
         int dprMilli = 0;
@@ -154,7 +167,8 @@ private:
         p.drawRoundedRect(QRectF(local).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
         p.setPen(enabled ? TableStyles::selectionText() : QColor(0x8c, 0x96, 0xa0));
         if (m_face == Face::BoardIcon) {
-            drawBoardIcon(&p, local);
+            // 盤の印（表の外のボタンと同じ形）
+            BoardIcon::paintCentered(&p, QRectF(local), boardIconSide(size), 1.2);
         } else {
             p.setFont(font);
             const QFontMetrics fm(font);
@@ -162,24 +176,6 @@ private:
                        fm.elidedText(label, Qt::ElideRight, local.width() - 4));
         }
         return pm;
-    }
-
-    /// 盤の印（外枠と縦横2本ずつの線）を rect の中央に描く
-    static void drawBoardIcon(QPainter* painter, const QRect& rect)
-    {
-        const qreal side = qMax<qreal>(8, qMin(rect.width(), rect.height()) - 8);
-        const QRectF board(rect.center().x() - side / 2 + 0.5, rect.center().y() - side / 2 + 0.5, side, side);
-        QPen pen = painter->pen();
-        pen.setWidthF(1.2);
-        painter->setPen(pen);
-        painter->setBrush(Qt::NoBrush);
-        painter->drawRoundedRect(board, 1.5, 1.5);
-        for (int i = 1; i < 3; ++i) {
-            const qreal x = board.left() + board.width() * i / 3;
-            const qreal y = board.top() + board.height() * i / 3;
-            painter->drawLine(QPointF(x, board.top()), QPointF(x, board.bottom()));
-            painter->drawLine(QPointF(board.left(), y), QPointF(board.right(), y));
-        }
     }
 
     Face m_face = Face::Text;

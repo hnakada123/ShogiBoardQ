@@ -2,7 +2,7 @@
 #define TSUMEPIECEROLEMODEL_H
 
 /// @file tsumepiecerolemodel.h
-/// @brief 詰将棋対局の「この駒の働きを調べる」の表（応手の手数・応手・駒があるとき・除いたとき・備考）
+/// @brief 詰将棋対局の「この駒の働きを調べる」の表（応手の手数・応手・駒があるとき・除いたとき・盤面のボタン・備考）
 
 #include <QAbstractTableModel>
 #include <QList>
@@ -13,7 +13,9 @@ class TsumePieceRoleModel : public QAbstractTableModel
 {
     Q_OBJECT
 public:
-    enum Column { Ply, Reply, WithPiece, WithoutPiece, Note, ColumnCount };
+    /// Board は、その変化を盤に出すボタンの列（盤に出せる行にだけ文字を返す。文字はボタンに描かず、自動化 API と
+    /// 読み上げの名前に使う）
+    enum Column { Ply, Reply, WithPiece, WithoutPiece, Board, Note, ColumnCount };
 
     /// 1行（駒の有無で結果の変わる応手1つ）
     struct Row {

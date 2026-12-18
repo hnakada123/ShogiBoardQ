@@ -106,10 +106,9 @@ AnalysisResultsPanel::AnalysisResultsPanel(QWidget* parent)
 
 void AnalysisResultsPanel::buildTableView()
 {
-    // 読み筋の表（思考の表と共通）。判定・損失・形勢は札と棒で描き、盤面のボタンは盤の印にする
+    // 読み筋の表（思考の表と共通）。判定・損失・形勢は札と棒で描く
     PvTableView::Columns columns;
     columns.board = KifuAnalysisListModel::BoardColumn;
-    columns.boardIcon = true;
     columns.pv = KifuAnalysisListModel::PvColumn;
     m_view = new PvTableView(columns, 10, this);
     m_view->setObjectName(QStringLiteral("analysisResultsTable"));

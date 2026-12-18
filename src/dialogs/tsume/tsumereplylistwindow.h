@@ -22,7 +22,8 @@ class TsumeReplySurvey;
  * @brief 表示中の手順の、玉方が最後に応手を選ぶ局面（TsumeLineReplay::choicePly）の応手の一覧
  *
  * 応手と結果は TsumeReplySurvey が確かめ（頼むのは詰将棋を解く画面）、ここは読んで並べるだけ。
- * 行を押すと replyChosen で知らせ、解く画面がその応手を盤に指す（表示中の手順の応手なら、その後の局面へ移る）。
+ * どの行にも「盤面」列に盤の印のボタンを出す。行（ボタンでも、ほかの列でも）を押すと replyChosen で知らせ、
+ * 解く画面がその応手を盤に指す（表示中の手順の応手なら、その後の局面へ移る）。
  */
 class TsumeReplyListWindow : public AppDialog
 {

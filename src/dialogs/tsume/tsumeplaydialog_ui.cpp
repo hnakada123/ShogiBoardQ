@@ -4,6 +4,7 @@
 #include "tsumeplaydialog.h"
 
 #include "applicationfonts.h"
+#include "boardicon.h"
 #include "boardinteractioncontroller.h"
 #include "boardviewerwidget.h"
 #include "dialogfontscale.h"
@@ -155,6 +156,8 @@ void TsumePlayDialog::buildBoardControls(QVBoxLayout* layout)
     m_interaction->setInputRoute(this);
 
     m_replayUi.mateLine = new QPushButton(tr("詰み手順を見る"), this);
+    // 読み筋盤を開くボタンなので、ほかの画面と同じ盤の印を付ける
+    m_replayUi.mateLine->setIcon(BoardIcon::forDialogButton());
     m_replayUi.mateLine->setObjectName(QStringLiteral("tsumeShowMateLine"));
     m_replayUi.mateLine->setToolTip(tr("この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。"));
     connect(m_replayUi.mateLine, &QPushButton::clicked, this, &TsumePlayDialog::openMateLine);

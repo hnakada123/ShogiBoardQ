@@ -6,6 +6,7 @@
 #include "movefont.h"
 #include "pvtext.h"
 #include "shogiposition.h"
+#include "tablebuttondelegate.h"
 #include "tsumeshogisettings.h"
 #include "usimove.h"
 
@@ -113,6 +114,11 @@ TsumePieceRoleWindow::TsumePieceRoleWindow(const TsumePieceRole* role, QWidget* 
 
     m_table->setObjectName(QStringLiteral("tsumePieceRoleTable"));
     m_table->setModel(m_model);
+    // 盤に出せる行には、ほかの表の「盤面」列と同じ盤の印のボタンを出す（押せることを文で知らせない）。
+    // 行のどこを押しても同じ
+    m_table->setItemDelegateForColumn(TsumePieceRoleModel::Board,
+                                      new TableButtonDelegate(m_table, TableButtonDelegate::Face::BoardIcon));
+    m_table->setMouseTracking(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -235,7 +241,6 @@ QString TsumePieceRoleWindow::summaryText() const
                                                      return f.original.kind != Outcome::Kind::Illegal;
                                                  });
             QString line = tr("この駒の有無で結果の変わる応手（変化）: %1通り。").arg(report.findings.size());
-            if (choosable > 0) line += tr("行を押すと、その変化を盤に出します。");
             if (choosable < report.findings.size())
                 line += tr("薄い行は、この駒があると指せない応手なので、盤には出せません。");
             lines.append(line);

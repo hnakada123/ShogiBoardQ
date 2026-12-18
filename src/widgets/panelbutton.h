@@ -21,12 +21,15 @@ namespace PanelButton {
 inline constexpr QSize kSize{32, 24};
 /// アイコンの大きさ
 inline constexpr QSize kIconSize{18, 18};
+/// 文字の前に付けるアイコンと文字の間（Qt のボタンの描き方と同じ）
+inline constexpr int kIconTextSpacing = 4;
 
 /// button をパネルのボタンにする（スタイルは styleSheet、空なら AppTheme::Role::PanelTool。アイコンの大きさ・
 /// 文字が収まる大きさを付け、書体が変わったら大きさを測り直す）
 void setup(QAbstractButton* button, const QString& styleSheet = QString());
 
-/// 文字が収まる大きさ（基本の大きさより小さくしない。アイコンだけのボタンは基本の大きさ）
+/// 文字が収まる大きさ（基本の大きさより小さくしない。アイコンだけのボタンは基本の大きさ、文字の前にアイコンを
+/// 付けるボタンはアイコンの分だけ広い）
 QSize sizeFor(const QAbstractButton* button);
 
 } // namespace PanelButton

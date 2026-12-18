@@ -50,8 +50,8 @@ PvTableView::PvTableView(const PvTableView::Columns& columns, int rowPadding, QW
         setItemDelegateForColumn(column, numeric);
     }
     if (m_columns.board >= 0) {
-        const auto face = m_columns.boardIcon ? TableButtonDelegate::Face::BoardIcon : TableButtonDelegate::Face::Text;
-        auto* button = new TableButtonDelegate(this, face);
+        // 読み筋を盤で見るボタンは、どの表も盤の印（BoardIcon）
+        auto* button = new TableButtonDelegate(this, TableButtonDelegate::Face::BoardIcon);
         button->setCellBackground(ItemTextPainter::CellBackground::FlatRowSeparator);
         setItemDelegateForColumn(m_columns.board, button);
     }

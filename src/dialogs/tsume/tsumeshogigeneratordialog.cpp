@@ -626,7 +626,9 @@ void TsumeshogiGeneratorDialog::buildResultsSection(QVBoxLayout* mainLayout)
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColSfen, QHeaderView::Stretch);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColBoard, QHeaderView::ResizeToContents);
     m_resultsUi.table->horizontalHeader()->setSectionResizeMode(ColMoves, QHeaderView::ResizeToContents);
-    m_resultsUi.table->setItemDelegateForColumn(ColBoard, new TableButtonDelegate(m_resultsUi.table));
+    // 「盤面」のボタンは盤の印（思考・検討・棋譜解析の表と同じ）
+    m_resultsUi.table->setItemDelegateForColumn(
+        ColBoard, new TableButtonDelegate(m_resultsUi.table, TableButtonDelegate::Face::BoardIcon));
     m_resultsUi.table->viewport()->setMouseTracking(true);
     m_resultsUi.table->verticalHeader()->setVisible(false);
     m_resultsUi.table->setSelectionBehavior(QAbstractItemView::SelectRows);

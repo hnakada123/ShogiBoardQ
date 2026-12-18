@@ -2,7 +2,7 @@
 #define TSUMEREPLYLISTMODEL_H
 
 /// @file tsumereplylistmodel.h
-/// @brief 詰将棋対局の「応手の一覧」の表（応手・結果・詰んだときに残る持ち駒・備考）
+/// @brief 詰将棋対局の「応手の一覧」の表（応手・結果・詰んだときに残る持ち駒・盤面のボタン・備考）
 
 #include <QAbstractTableModel>
 #include <QList>
@@ -16,7 +16,8 @@ class TsumeReplyListModel : public QAbstractTableModel
 {
     Q_OBJECT
 public:
-    enum Column { Reply, Result, Surplus, Note, ColumnCount };
+    /// Board は、その応手の後の手順を盤に出すボタンの列（文字はボタンに描かず、自動化 API と読み上げの名前に使う）
+    enum Column { Reply, Result, Surplus, Board, Note, ColumnCount };
     enum Role { ShownRole = Qt::UserRole + 1 };
 
     /// 1行（応手1つ）

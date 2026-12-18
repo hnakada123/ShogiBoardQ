@@ -18,7 +18,8 @@ class QTableView;
  * @brief TsumePieceRole が調べた結果（駒を除いた局面の詰み・正解手順の局面・駒の有無で結果の変わる応手）を並べる
  *
  * 調べるのは TsumePieceRole（頼むのは詰将棋を解く画面）で、ここは読んで並べるだけ。
- * 行を押すと findingChosen で知らせ、解く画面がその変化を盤に出す。
+ * 盤に出せる行には「盤面」列に盤の印のボタンを出す。行（ボタンでも、ほかの列でも）を押すと findingChosen で知らせ、
+ * 解く画面がその変化を盤に出す。
  */
 class TsumePieceRoleWindow : public AppDialog
 {

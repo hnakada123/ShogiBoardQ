@@ -86,7 +86,7 @@
 <context>
     <name>AnalysisResultsPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="128"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="130"/>
         <source>棋譜解析結果</source>
         <translation>Analysis Results</translation>
     </message>
@@ -107,108 +107,108 @@
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="150"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="152"/>
         <source>解析中止</source>
         <translation>Stop analysis</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="156"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="158"/>
         <source>判定の基準</source>
         <translation>Criteria</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="158"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="160"/>
         <source>評価値・形勢・損失・判定（緩手・疑問手・悪手）の基準と、一致率・平均損失の意味を表示します</source>
         <translation>Show how scores, position, loss and quality (inaccuracy, mistake, blunder) are judged, and what match rate and average loss mean</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="166"/>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="524"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="168"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="526"/>
         <source>解析条件を設定して、棋譜解析を開始してください。</source>
         <translation>Choose analysis settings to start analyzing the game.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="172"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="174"/>
         <source>解析の進捗</source>
         <translation>Analysis progress</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="250"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="252"/>
         <source>表示する手</source>
         <translation>Show</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="251"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="253"/>
         <source>すべての手</source>
         <translation>All moves</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="252"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="254"/>
         <source>判定のついた手</source>
         <translation>Flagged moves</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="253"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="255"/>
         <source>最善手と違う手</source>
         <translation>Not the best move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="258"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="260"/>
         <source>手番</source>
         <translation>Side</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="259"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="261"/>
         <source>両方</source>
         <translation>Both</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="260"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="262"/>
         <source>▲先手</source>
         <translation>▲Black</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="261"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="263"/>
         <source>△後手</source>
         <translation>△White</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="265"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="267"/>
         <source>解析したすべての手を表示します</source>
         <translation>Show every analyzed move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="266"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="268"/>
         <source>緩手・疑問手・悪手の手だけを表示します</source>
         <translation>Show only inaccuracies, mistakes and blunders</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="267"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="269"/>
         <source>エンジンの最善手と違う手だけを表示します</source>
         <translation>Show only moves that differ from the engine&apos;s best move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="289"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="291"/>
         <source>絞り込みを解除して、すべての手を表示します</source>
         <translation>Clear the filter and show every move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="290"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="292"/>
         <source>絞り込みを解除</source>
         <translation>Clear filter</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="583"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="585"/>
         <source>%1だけを表示（%2手）</source>
         <translation>Showing %1 only (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="584"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="586"/>
         <source>%1の%2だけを表示（%3手）</source>
         <translation>Showing %1&apos;s %2 only (%3)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="586"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="588"/>
         <source>%1手を表示</source>
         <translation>Showing %1 moves</translation>
     </message>
@@ -217,12 +217,12 @@
         <translation type="vanished">Scores are from Black’s perspective (+ favors Black / − favors White). Select a row to navigate; choose Show to view the continuation.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="517"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="519"/>
         <source>解析中止 · %1 / %2局面を解析済み</source>
         <translation>Stopped · %1 / %2 positions analyzed</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="514"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="516"/>
         <source>解析中 · %1 / %2局面を解析済み</source>
         <translation>Analyzing · %1 / %2 positions analyzed</translation>
     </message>
@@ -251,7 +251,7 @@ ACPL: Average centipawn loss per move
 Blunder (??): Loss &gt;= 500 or missed/allowed mate / Mistake (?): Loss 300-499 / Inaccuracy (?!): Loss 150-299</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="521"/>
+        <location filename="../../src/widgets/panels/analysisresultspanel.cpp" line="523"/>
         <source>解析完了 · %1局面</source>
         <translation>Analysis complete · %1 positions</translation>
     </message>
@@ -1370,12 +1370,12 @@ Stands: %3 / Players: %4</translation>
         <translation>Preview of the selected combination</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancepreview.cpp" line="72"/>
+        <location filename="../../src/dialogs/settings/boardappearancepreview.cpp" line="74"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/settings/boardappearancepreview.cpp" line="73"/>
+        <location filename="../../src/dialogs/settings/boardappearancepreview.cpp" line="75"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
@@ -1407,12 +1407,12 @@ Stands: %3 / Players: %4</translation>
         <translation>Place white pieces (does not change the side to move)</translation>
     </message>
     <message>
-        <location filename="../../src/views/boardchromewidget.cpp" line="218"/>
+        <location filename="../../src/views/boardchromewidget.cpp" line="221"/>
         <source>編集終了</source>
         <translation>End Edit</translation>
     </message>
     <message>
-        <location filename="../../src/views/boardchromewidget.cpp" line="220"/>
+        <location filename="../../src/views/boardchromewidget.cpp" line="223"/>
         <source>局面編集を終了し、この局面を開始局面にします</source>
         <translation>Finish editing and use this position as the starting position</translation>
     </message>
@@ -2130,52 +2130,52 @@ This cannot be undone.</translation>
         <translation type="vanished">&lt;p&gt;(Double-click to expand)&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="195"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="207"/>
         <source>開始局面</source>
         <translation>Starting Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="289"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="309"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="531"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="548"/>
         <source>この変化を展開する</source>
         <translation>Expand this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="531"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="548"/>
         <source>この変化を折りたたむ</source>
         <translation>Collapse this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="534"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="551"/>
         <source>すべての変化を展開する</source>
         <translation>Expand all variations</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="535"/>
+        <location filename="../../src/widgets/panels/branchtreeview.cpp" line="552"/>
         <source>変化を詰めて表示する</source>
         <translation>Compact layout</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="132"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="187"/>
         <source>拡大</source>
         <translation>Zoom in</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="134"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="189"/>
         <source>縮小</source>
         <translation>Zoom out</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="136"/>
+        <location filename="../../src/widgets/panels/shogitreegraphicsview.cpp" line="191"/>
         <source>標準の大きさ（100%）</source>
         <translation>Actual size (100%)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/branchnodeitem.cpp" line="91"/>
+        <location filename="../../src/widgets/panels/branchnodeitem.cpp" line="93"/>
         <source>（ダブルクリックで展開）</source>
         <translation>(Double-click to expand)</translation>
     </message>
@@ -2274,7 +2274,7 @@ This cannot be undone.</translation>
 <context>
     <name>CandidateArrowPresenter</name>
     <message>
-        <location filename="../../src/ui/presenters/candidatearrowpresenter.cpp" line="211"/>
+        <location filename="../../src/ui/presenters/candidatearrowpresenter.cpp" line="275"/>
         <source>先読み：%1を想定</source>
         <translation>Ponder: assuming %1</translation>
     </message>
@@ -2723,37 +2723,37 @@ Discard the changes and move?</translation>
 <context>
     <name>ConsiderationPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="162"/>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="375"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="164"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="377"/>
         <source>検討中止</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="162"/>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="298"/>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="375"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="164"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="300"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="377"/>
         <source>検討開始</source>
         <translation>Start Consideration</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="163"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="165"/>
         <source>検討を中止してエンジンを停止します</source>
         <translation>Stop analysis and terminate the engine</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="163"/>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="299"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="165"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="301"/>
         <source>検討を開始します</source>
         <translation>Start analysis</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="186"/>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="271"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="188"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="273"/>
         <source>経過: 0:00</source>
         <translation>Elapsed: 0:00</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="198"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="200"/>
         <source>経過: %1:%2</source>
         <translation>Elapsed: %1:%2</translation>
     </message>
@@ -2762,77 +2762,77 @@ Discard the changes and move?</translation>
         <translation type="vanished">Select the engine for analysis</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="246"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="248"/>
         <source>エンジン設定</source>
         <translation>Engine Settings</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="248"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="250"/>
         <source>選択したエンジンの設定を変更します</source>
         <translation>Configure the selected engine</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="252"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="254"/>
         <source>時間無制限</source>
         <translation>Unlimited</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="254"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="256"/>
         <source>時間制限なしで検討します</source>
         <translation>Analyze without a time limit</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="257"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="259"/>
         <source>検討時間</source>
         <translation>Analysis Time</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="259"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="261"/>
         <source>指定した秒数まで検討します</source>
         <translation>Analyze for the specified number of seconds</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="265"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="267"/>
         <source>検討時間（秒）を指定します</source>
         <translation>Set the analysis time in seconds</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="268"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="270"/>
         <source>秒まで</source>
         <translation>seconds</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="273"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="275"/>
         <source>検討開始からの経過時間</source>
         <translation>Elapsed time since consideration started</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="282"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="284"/>
         <source>候補手の数</source>
         <translation>Candidate moves</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="286"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="288"/>
         <source>%1手</source>
         <translation>%1 moves</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="288"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="290"/>
         <source>評価値が大きい順に表示する候補手の数を指定します</source>
         <translation>Specify the number of candidate moves to display in order of evaluation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="291"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="293"/>
         <source>矢印表示</source>
         <translation>Show Arrows</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="293"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="295"/>
         <source>最善手の矢印を盤面に表示します</source>
         <translation>Displays arrows for the best moves on the board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="366"/>
+        <location filename="../../src/widgets/panels/considerationpanel.cpp" line="368"/>
         <source>経過: 000:00</source>
         <translation>Elapsed: 000:00</translation>
     </message>
@@ -4794,121 +4794,121 @@ Cause: %2</translation>
 <context>
     <name>CustomPiecePack</name>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="609"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="627"/>
         <source>必須の駒画像が不足しています: %1</source>
         <translation>Missing required piece image: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="611"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="629"/>
         <source>画像サイズが上限（2 MB）を超えています: %1</source>
         <translation>Image size exceeds the 2 MB limit: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="613"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="631"/>
         <source>駒パック全体のサイズが上限（32 MB）を超えています。</source>
         <translation>Total piece pack size exceeds the 32 MB limit.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="614"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="632"/>
         <source>シンボリックリンクは読み込めません: %1</source>
         <translation>Symbolic links are not allowed: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="616"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="634"/>
         <source>manifest.json が不正です: %1</source>
         <translation>Invalid manifest.json: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="619"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="637"/>
         <source>画像ファイルを読み込めません: %1</source>
         <translation>Cannot load image file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="666"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="684"/>
         <source>カスタム駒フォルダの保存先を決定できませんでした。</source>
         <translation>Could not determine the custom pieces folder location.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="670"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="688"/>
         <source>カスタム駒フォルダを作成できませんでした: %1</source>
         <translation>Could not create custom pieces folder: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="674"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="692"/>
         <source>カスタム駒フォルダが安全ではありません: %1</source>
         <translation>Custom pieces folder is not safe: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="684"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="702"/>
         <source>保存先のフォルダ名を確保できませんでした。</source>
         <translation>Could not allocate a destination folder name.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="691"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="709"/>
         <source>取り込み先フォルダを作成できませんでした: %1</source>
         <translation>Could not create import destination folder: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="698"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="716"/>
         <source>ファイルのコピーに失敗しました: %1</source>
         <translation>Failed to copy file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="718"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="736"/>
         <source>表示名を入力してください。</source>
         <translation>Please enter a display name.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="723"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="741"/>
         <source>入力文字数が上限を超えています。</source>
         <translation>Input exceeds the maximum character length.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="746"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="764"/>
         <location filename="../../src/style/custompiecetemplate.cpp" line="190"/>
         <source>書き出し先のフォルダを指定してください。</source>
         <translation>Please specify an export folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="750"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="768"/>
         <location filename="../../src/style/custompiecetemplate.cpp" line="194"/>
         <source>シンボリックリンクには書き出せません。</source>
         <translation>Cannot export to a symbolic link.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="754"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="772"/>
         <location filename="../../src/style/custompiecetemplate.cpp" line="198"/>
         <source>書き出し先フォルダを作成できませんでした。</source>
         <translation>Could not create export folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="758"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="776"/>
         <location filename="../../src/style/custompiecetemplate.cpp" line="202"/>
         <source>書き出し先が通常のフォルダではありません。</source>
         <translation>Export destination is not a regular folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="762"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="780"/>
         <source>書き出し先に元のフォルダと同じ場所は指定できません。</source>
         <translation>Export destination cannot be the same as the source folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="768"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="786"/>
         <source>書き出し元のカスタム駒パックが有効ではありません。</source>
         <translation>Source custom piece pack is not valid.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="785"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="803"/>
         <source>予期しないサブフォルダが含まれているため削除を中止しました。</source>
         <translation>Deletion aborted because an unexpected subfolder was found.</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="791"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="809"/>
         <source>ファイルの削除に失敗しました: %1</source>
         <translation>Failed to delete file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/custompiecepack.cpp" line="796"/>
+        <location filename="../../src/style/custompiecepack.cpp" line="814"/>
         <source>フォルダの削除に失敗しました。</source>
         <translation>Failed to delete folder.</translation>
     </message>
@@ -7063,12 +7063,12 @@ Move %3: %4</source>
 Move %3: %4</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="311"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="317"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="311"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="317"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
@@ -7111,57 +7111,57 @@ Move %3: %4</translation>
         <translation>Switch chart range mode (Automatic / Manual fixed).</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="314"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="320"/>
         <source>%1（%2%）</source>
         <translation>%1 (%2%)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="320"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="326"/>
         <source>%1%（%2）</source>
         <translation>%1% (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="322"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="328"/>
         <source>%1（表示範囲外）</source>
         <translation>%1 (outside range)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="329"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="335"/>
         <source>先手エンジン</source>
         <translation>Black engine</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="329"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="335"/>
         <source>後手エンジン</source>
         <translation>White engine</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="380"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="388"/>
         <source>%1：%2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="391"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="399"/>
         <source>%1手目  |  %2</source>
         <translation>Move %1  |  %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="392"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="400"/>
         <source>評価値なし</source>
         <translation>No evaluation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="464"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="477"/>
         <source>先手勝率（元の評価値）</source>
         <translation>Black win rate (raw score)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="464"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="477"/>
         <source>先手視点の評価値</source>
         <translation>Score from Black&apos;s perspective</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="465"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="478"/>
         <source>%1
 %2手目：%3
 %4</source>
@@ -7222,20 +7222,20 @@ Move %2: %3
         <translation type="vanished">Increase tick font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="139"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="293"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="171"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="327"/>
         <source>先手有利</source>
         <translation>Black advantage</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="140"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="296"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="172"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="330"/>
         <source>後手有利</source>
         <translation>White advantage</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="170"/>
-        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="340"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="202"/>
+        <location filename="../../src/widgets/panels/evaluationchartview.cpp" line="374"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
@@ -7291,7 +7291,7 @@ Score from Black’s perspective</translation>
         <translation type="vanished">Go to End</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="313"/>
+        <location filename="../../src/widgets/panels/evaluationchartwidget.cpp" line="319"/>
         <source>%1勝ち・%2</source>
         <translation>%1 wins · %2</translation>
     </message>
@@ -7299,12 +7299,12 @@ Score from Black’s perspective</translation>
 <context>
     <name>EvaluationGraphPresenter</name>
     <message>
-        <location filename="../../src/ui/presenters/evaluationgraphpresenter.cpp" line="90"/>
+        <location filename="../../src/ui/presenters/evaluationgraphpresenter.cpp" line="95"/>
         <source>本譜</source>
         <translation>Main line</translation>
     </message>
     <message>
-        <location filename="../../src/ui/presenters/evaluationgraphpresenter.cpp" line="90"/>
+        <location filename="../../src/ui/presenters/evaluationgraphpresenter.cpp" line="95"/>
         <source>分岐 %1</source>
         <translation>Variation %1</translation>
     </message>
@@ -8190,103 +8190,103 @@ File: %1</translation>
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="65"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="75"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="66"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="76"/>
         <source>このファイルはやねうら王バイナリ定跡フォーマット(YANE-BINBOOK-V1)ではありません。
 ファイル: %1</source>
         <translation>This file is not in the YaneuraOu binary book format (YANE-BINBOOK-V1).
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="84"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="85"/>
         <source>未対応のフラグ（0x%1）を含むバイナリ定跡ファイルです。
 ファイル: %2</source>
         <translation>This binary book file contains unsupported flags (0x%1).
 File: %2</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="94"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="101"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="95"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="102"/>
         <source>バイナリ定跡ファイルのインデックス領域が破損しています。
 ファイル: %1</source>
         <translation>The index section of the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="461"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="544"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="557"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="625"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="473"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="558"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="571"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="649"/>
         <source>バイナリ定跡ファイルの読み込み中にエラーが発生しました。
 ファイル: %1</source>
         <translation>An error occurred while reading the binary book file.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="431"/>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="562"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="439"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="576"/>
         <source>バイナリ定跡ファイルのインデックスが昇順に並んでいません。
 ファイル: %1</source>
         <translation>The index in the binary book file is not sorted in ascending order.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="447"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="455"/>
         <source>バイナリ定跡ファイルの指し手データの位置が不正です。
 ファイル: %1</source>
         <translation>The move data offset in the binary book file is invalid.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="452"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="460"/>
         <source>バイナリ定跡ファイルの局面データが破損しています。
 ファイル: %1</source>
         <translation>The position data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="466"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="480"/>
         <source>バイナリ定跡ファイルの指し手データが破損しています。
 ファイル: %1</source>
         <translation>The move data in the binary book file is corrupted.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="492"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="506"/>
         <source>バイナリ定跡ファイルに重複する局面が含まれています。
 ファイル: %1</source>
         <translation>The binary book file contains duplicate positions.
 File: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="375"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="382"/>
         <source>.ybb 形式に変換できない局面が含まれています。
 局面: %1</source>
         <translation>A position cannot be converted to .ybb format.
 Position: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="321"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="328"/>
         <source>.ybb 形式で表せない指し手が含まれています: %1</source>
         <translation>A move cannot be represented in .ybb format: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="330"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="337"/>
         <source>.ybb 形式では評価値は -32768〜32767 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, scores must be in the range -32768 to 32767 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="336"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="343"/>
         <source>.ybb 形式では探索深さは 0〜65535 の範囲である必要があります（値: %1）。</source>
         <translation>In .ybb format, depths must be in the range 0 to 65535 (value: %1).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="342"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="349"/>
         <source>1局面の指し手数が .ybb 形式の上限（65535手）を超えています。</source>
         <translation>The number of moves in a single position exceeds the .ybb limit (65535).</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="410"/>
+        <location filename="../../src/kifu/joseki/yaneuraoubinbookcodec.cpp" line="417"/>
         <source>重複する局面が含まれているため .ybb 形式で保存できませんでした。</source>
         <translation>Could not save in .ybb format because duplicate positions are present.</translation>
     </message>
@@ -8355,12 +8355,12 @@ Position: %1</translation>
         <location filename="../../src/kifu/joseki/josekibookio.cpp" line="210"/>
         <location filename="../../src/kifu/joseki/josekibookio.cpp" line="216"/>
         <location filename="../../src/kifu/joseki/josekibookio.cpp" line="221"/>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="259"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="260"/>
         <source>ファイルを保存できませんでした: %1</source>
         <translation>Could not save the file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="244"/>
+        <location filename="../../src/kifu/joseki/josekibookio.cpp" line="245"/>
         <source>ファイル書き込み中にエラーが発生しました: %1</source>
         <translation>An error occurred while writing the file: %1</translation>
     </message>
@@ -8685,9 +8685,9 @@ Overwrite?</translation>
     </message>
     <message>
         <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="134"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="217"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="223"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="228"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="219"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="225"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="230"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
@@ -8710,12 +8710,12 @@ Overwrite?</translation>
         <translation type="vanished">Saving...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="241"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="243"/>
         <source>処理中</source>
         <translation>Processing</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="242"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="244"/>
         <source>ファイルの読み込み/保存が完了するまでお待ちください。</source>
         <translation>Please wait until the file has finished loading or saving.</translation>
     </message>
@@ -8730,42 +8730,42 @@ Overwrite?</translation>
 Do you want to save them?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="250"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="252"/>
         <source>未保存の定跡</source>
         <translation>Unsaved Opening Book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="251"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="253"/>
         <source>定跡に未保存の変更があります。保存しますか？</source>
         <translation>The opening book has unsaved changes. Do you want to save them?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="248"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="250"/>
         <source>新しい定跡（まだファイルに保存していません）</source>
         <translation>New book (not saved to a file yet)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="185"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="187"/>
         <source>予想応手</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="188"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="190"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="189"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="191"/>
         <source>コメント</source>
         <translation>Comment</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="191"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="193"/>
         <source>手数違いの登録（1つにまとめられます）</source>
         <translation>Entries with different move numbers (will be merged into one)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="194"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="196"/>
         <source>%1 形式では次の情報は保存されません:
 ・%2
 
@@ -8776,13 +8776,13 @@ Do you want to save them?</translation>
 Do you want to save anyway? (To keep this information, use Save As with the .db format.)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="301"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="303"/>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="262"/>
         <source>直前の定跡の変更を元に戻しました</source>
         <translation>Undid the last opening book change</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="302"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="304"/>
         <location filename="../../src/ui/controllers/josekitreewindowcontroller.cpp" line="263"/>
         <source>元に戻しました: %1</source>
         <translation>Undone: %1</translation>
@@ -8803,17 +8803,17 @@ Save anyway? (Use Save As in .db format to keep this information.)</translation>
         <translation>Save in Binary Book Format</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="203"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="205"/>
         <source>保存する</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="186"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="188"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="187"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="189"/>
         <source>探索深さ</source>
         <translation>Search depth</translation>
     </message>
@@ -8833,7 +8833,7 @@ Save anyway? (Use Save As in .db format to keep this information.)</translation>
         <translation>Save in ShogiGUI Book Format</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="249"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="251"/>
         <source>定跡ファイル: %1</source>
         <translation>Book file: %1</translation>
     </message>
@@ -8864,8 +8864,8 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Specify Opening Book Save Location</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="200"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="271"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="202"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="273"/>
         <source>定跡ファイルを保存</source>
         <translation>Save Opening Book</translation>
     </message>
@@ -9040,18 +9040,18 @@ Select OK to specify the save location.</translation>
 <context>
     <name>JosekiMergeController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="377"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="406"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="379"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="408"/>
         <source>情報</source>
         <translation>Information</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="406"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="408"/>
         <source>棋譜に指し手がありません。</source>
         <translation>No moves in the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="346"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="348"/>
         <source>棋譜ファイルを選択</source>
         <translation>Select Game Record File</translation>
     </message>
@@ -9060,42 +9060,42 @@ Select OK to specify the save location.</translation>
         <translation type="vanished">Game Record Files (*.kif *.kifu *.ki2 *.ki2u *.csa *.jkf *.json *.usi *.sfen *.usen);;All Files (*)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="352"/>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="399"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="354"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="401"/>
         <source>エラー</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="353"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="355"/>
         <source>棋譜ファイルの読み込みに失敗しました。
 %1</source>
         <translation>Failed to load game record file.
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="358"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="360"/>
         <source>棋譜から定跡にマージ - %1</source>
         <translation>Merge Game Record to Book - %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="378"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="380"/>
         <source>開いている定跡ファイルと同じファイルは足せません。</source>
         <translation>The book file that is open cannot be added to itself.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="387"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="389"/>
         <source>定跡ファイルを足す</source>
         <translation>Add a Book File</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="388"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="390"/>
         <source>「%1」から、局面を %2 つと定跡手を %3 手足し、同じ指し手 %4 手を合わせました。
 定跡ウィンドウで保存してください。</source>
         <translation>Added %2 positions and %3 book moves from &quot;%1&quot;, and combined %4 moves that were in both books.
 Save the book in the Joseki window.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="400"/>
+        <location filename="../../src/ui/controllers/josekibookcontroller.cpp" line="402"/>
         <source>定跡ファイルを足せませんでした。
 %1</source>
         <translation>Could not add the book file.
@@ -9775,7 +9775,7 @@ File: %1</translation>
 <context>
     <name>JosekiTableModel</name>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="151"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="167"/>
         <source>なし</source>
         <translation>None</translation>
     </message>
@@ -9785,12 +9785,12 @@ File: %1</translation>
         <translation>(%1)</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="127"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="136"/>
         <source>ダブルクリックで着手</source>
         <translation>Double-click to play</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="130"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="139"/>
         <source>予想応手は「なし」です。
 次の局面の定跡手で出現頻度（同じなら評価値）が最も高い手を表示しています。
 やねうら王はこの手を先読みに使います。</source>
@@ -9799,65 +9799,65 @@ Showing the book move with the highest frequency (or score, if tied) in the next
 YaneuraOu ponders on this move.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="146"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="179"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="153"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="210"/>
         <source>着手</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="153"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="182"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="169"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="213"/>
         <source>編集</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="154"/>
-        <location filename="../../src/models/josekitablemodel.cpp" line="183"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="170"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="214"/>
         <source>削除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="175"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="206"/>
         <source>この局面の定跡手の出現頻度の合計に対する割合</source>
         <translation>Share of the total frequency of the book moves in this position</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="178"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="209"/>
         <source>No.</source>
         <translation>No.</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="180"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="211"/>
         <source>定跡手</source>
         <translation>Book Move</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="181"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="212"/>
         <source>予想応手</source>
         <translation>Response</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="184"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="215"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="185"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="216"/>
         <source>深さ</source>
         <translation>Depth</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="186"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="217"/>
         <source>出現頻度</source>
         <translation>Frequency</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="187"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="218"/>
         <source>比率</source>
         <translation>Share</translation>
     </message>
     <message>
-        <location filename="../../src/models/josekitablemodel.cpp" line="188"/>
+        <location filename="../../src/models/josekitablemodel.cpp" line="219"/>
         <source>コメント</source>
         <translation>Comment</translation>
     </message>
@@ -9958,65 +9958,66 @@ YaneuraOu ponders on this move.</translation>
         <translation>▸ Double-click to expand further from here</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="188"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="196"/>
         <source>定跡ファイルを開くと、ここに定跡ツリーが表示されます。</source>
         <translation>Open a joseki file to display the joseki tree here.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="203"/>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="268"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="213"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="284"/>
         <source>開始局面</source>
         <translation>Starting Position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="298"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="314"/>
         <source>…他 %1 手</source>
         <translation>…%1 more</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="299"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="315"/>
         <source>絞り込みで省略された定跡手が %1 手あります。
 クリックするとすべて表示します。</source>
         <translation>%1 joseki moves were omitted by filters.
 Click to show all.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="327"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="360"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="383"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="768"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="831"/>
         <source>この変化を展開する</source>
         <translation>Expand this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="768"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="831"/>
         <source>この変化を折りたたむ</source>
         <translation>Collapse this variation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="771"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="834"/>
         <source>折りたたんだ変化をすべて展開</source>
         <translation>Expand all collapsed variations</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="773"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="836"/>
         <source>深さを横幅に合わせる</source>
         <translation>Fit depth to width</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="777"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="840"/>
         <source>変化を詰めて表示する</source>
         <translation>Compact layout</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="781"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="844"/>
         <source>出現比率を枝の太さに反映</source>
         <translation>Scale edge width by move share</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="785"/>
+        <location filename="../../src/widgets/panels/josekitreeview.cpp" line="848"/>
         <source>評価値の色バーを表示</source>
         <translation>Show score color bar</translation>
     </message>
@@ -11417,18 +11418,18 @@ Do you want to save them?</translation>
 <context>
     <name>JosekiWindowController</name>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="38"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="39"/>
         <source>定跡を表示</source>
         <translation>Show opening book</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="39"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="40"/>
         <source>盤の手を登録</source>
         <translation>Register board moves</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="184"/>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="189"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="219"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="224"/>
         <source>定跡を棋譜に展開</source>
         <translation>Expand the Book into the Game Record</translation>
     </message>
@@ -11437,47 +11438,47 @@ Do you want to save them?</translation>
         <translation type="vanished">The book cannot be expanded into the game record during a game.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="178"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="213"/>
         <source>棋譜に %1 手を足しました。</source>
         <translation>Added %1 moves to the game record.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="179"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="214"/>
         <source>足せる定跡手がありませんでした（棋譜にすでにある手は足しません）。</source>
         <translation>There were no book moves to add (moves already in the game record are not added).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="181"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="216"/>
         <source>別の手順で同じ局面に着いたため %1 か所で止めました。</source>
         <translation>Stopped at %1 places where another line reached the same position.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="183"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="218"/>
         <source>手の数が上限（%1 手）に達したため、途中で止めました。</source>
         <translation>Stopped partway because the number of moves reached the limit (%1).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="190"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="225"/>
         <source>対局中・棋譜解析中・局面編集中は棋譜に展開できません。</source>
         <translation>The book cannot be expanded into the game record during a game, game analysis or position editing.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="210"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="245"/>
         <source>情報</source>
         <translation>Information</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="211"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="246"/>
         <source>定跡手は、対局中の自分の手番か、対局していないときに指せます。</source>
         <translation>Book moves can be played on your turn during a game, or when no game is in progress.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="228"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="263"/>
         <source>着手エラー</source>
         <translation>Move Error</translation>
     </message>
     <message>
-        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="229"/>
+        <location filename="../../src/ui/controllers/josekiwindowcontroller.cpp" line="264"/>
         <source>定跡手「%1」を指すことができませんでした。
 
 この定跡手は現在の局面では合法手ではない可能性があります。
@@ -11520,139 +11521,139 @@ There may be an error in the opening book data.</translation>
 <context>
     <name>KifuAnalysisDetailView</name>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="41"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="42"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="41"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="42"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="51"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="52"/>
         <source>表の行を選ぶと、その手の判定の理由と、実戦と最善の進行をここに表示します。</source>
         <translation>Select a row to see why the move got its rating, with the game continuation and the best continuation.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="131"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="132"/>
         <source>盤面で見る</source>
         <translation>Show on board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="133"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="136"/>
         <source>この進行を読み筋の盤面に表示します</source>
         <translation>Show this continuation on a board</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="174"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="177"/>
         <source>%1手目・%2の手</source>
         <translation>Move %1 · %2</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="174"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="177"/>
         <source>開始局面</source>
         <translation>Starting position</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="182"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="185"/>
         <source>指す前</source>
         <translation>Before</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="183"/>
         <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="186"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="189"/>
         <source>指した後</source>
         <translation>After</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="186"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="189"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="192"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="195"/>
         <source>開始局面の評価値です。</source>
         <translation>Score of the starting position.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="194"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="197"/>
         <source>定跡の手は判定しません。</source>
         <translation>Book moves are not rated.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="196"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="199"/>
         <source>エンジンの最善手と同じ手です。</source>
         <translation>Same as the engine&apos;s best move.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="197"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="200"/>
         <source>損失は 0 とします。</source>
         <translation>Loss counts as 0.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="199"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="202"/>
         <source>勝ちの詰みを逃しました</source>
         <translation>Missed a winning mate</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="200"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="203"/>
         <source>詰まされる局面にしました</source>
         <translation>Allowed a forced mate</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="202"/>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="208"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="205"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="211"/>
         <source>%1（%2）</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="204"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="207"/>
         <source>%1から見て %2 点の損失</source>
         <translation>%1 lost %2 pts</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="205"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="208"/>
         <source>%1から見て評価値は下がっていません</source>
         <translation>%1&apos;s score did not drop</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="207"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="210"/>
         <source>判定なし（損失 %1 点未満）</source>
         <translation>No rating (loss under %1 pts)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="212"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="215"/>
         <source>直前の局面を解析していないため、損失を出せません。</source>
         <translation>The previous position was not analyzed, so the loss is unknown.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="218"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="221"/>
         <source>実戦の進行</source>
         <translation>Game continuation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="219"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="222"/>
         <source>%1 を指した後</source>
         <translation>after %1</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="230"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="233"/>
         <source>最善の進行</source>
         <translation>Best continuation</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="231"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="234"/>
         <source>%1 を指した場合</source>
         <translation>if %1 had been played</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="238"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="241"/>
         <source>エンジンの最善手と同じ手なので、最善の進行は実戦の進行と同じです。</source>
         <translation>The move matches the engine&apos;s best move, so the best continuation is the game continuation.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="239"/>
+        <location filename="../../src/widgets/panels/kifuanalysisdetailview.cpp" line="242"/>
         <source>指す前の局面を解析していないため、最善の進行を出せません。</source>
         <translation>The position before the move was not analyzed, so the best continuation is not available.</translation>
     </message>
@@ -11965,7 +11966,7 @@ There may be an error in the opening book data.</translation>
 <context>
     <name>KifuAnalysisListModel</name>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="290"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="356"/>
         <source>この局面からの読み筋を盤面で表示します。</source>
         <translation>Show the continuation from this position on a board.</translation>
     </message>
@@ -11974,7 +11975,7 @@ There may be an error in the opening book data.</translation>
         <translation type="vanished">Show</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="326"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="396"/>
         <source>棋譜で実際に指された手。この手を指した後の局面を評価します。</source>
         <translation>The move played in the game. The score evaluates the position after this move.</translation>
     </message>
@@ -11987,163 +11988,163 @@ There may be an error in the opening book data.</translation>
         <translation type="vanished">A circle indicates that the played move matches the recommended move.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="58"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="140"/>
         <source>=== 開始局面 ===</source>
         <translation>=== Starting Position ===</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="112"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
         <source>先手勝ち</source>
         <translation>Black wins</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="112"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="194"/>
         <source>後手勝ち</source>
         <translation>White wins</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="101"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="183"/>
         <source>互角</source>
         <translation>Even</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="102"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="184"/>
         <source>やや有利</source>
         <translation>Slight</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="103"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="185"/>
         <source>有利</source>
         <translation>Better</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="104"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="186"/>
         <source>優勢</source>
         <translation>Superior</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="105"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="187"/>
         <source>勝勢</source>
         <translation>Winning</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="120"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="202"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="120"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="202"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="121"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="203"/>
         <source>%1：%2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="134"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="216"/>
         <source>悪手</source>
         <translation>Blunder</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="135"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="217"/>
         <source>疑問手</source>
         <translation>Mistake</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="136"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="218"/>
         <source>緩手</source>
         <translation>Inaccuracy</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="137"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="219"/>
         <source>最善手</source>
         <translation>Best</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="138"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="220"/>
         <source>定跡</source>
         <translation>Book</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="159"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="241"/>
         <source>損失 %1 点以上、または詰みを逃した・詰まされる局面にした</source>
         <translation>Loss of %1 pts or more, or a missed or allowed mate</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="161"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="163"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="243"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="245"/>
         <source>損失 %1〜%2 点</source>
         <translation>Loss of %1-%2 pts</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="165"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="247"/>
         <source>エンジンの最善手と同じ手</source>
         <translation>Same as the engine&apos;s best move</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="167"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="249"/>
         <source>定跡の手は判定しません</source>
         <translation>Book moves are not rated</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="177"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="259"/>
         <source>詰み逃し</source>
         <translation>Missed mate</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="178"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="260"/>
         <source>詰まされる</source>
         <translation>Allowed mate</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="288"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="354"/>
         <source>%1（%2）</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="311"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="381"/>
         <source>指し手と同じ</source>
         <translation>Same as played</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="328"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="398"/>
         <source>指した側から見た損失による判定です。緩手は損失 %1〜%2 点、疑問手は %3〜%4 点、悪手は %5 点以上か、詰みを逃した・詰まされる局面にした手。エンジンの最善手と同じ手は「最善手」、定跡の手は判定しません。</source>
         <translation>Rated by the loss for the side that played the move: inaccuracy %1-%2 pts, mistake %3-%4 pts, blunder %5 pts or more or a missed or allowed mate. Moves that match the engine&apos;s best move are marked Best; book moves are not rated.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="334"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="404"/>
         <source>その手を指した側から見て、指す前より評価値が何点下がったか。大きいほど悪い手です。評価値が上がった手と、エンジンの最善手と同じ手は 0。比べられない手は「-」で表示します。</source>
         <translation>How many points the score dropped for the side that played the move. The bigger, the worse. Moves that raised the score and moves that match the engine&apos;s best move are 0. Moves that cannot be compared show &quot;-&quot;.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="337"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="407"/>
         <source>先手から見た評価値と形勢です。＋は先手、−は後手が有利で、棒は有利な側へ伸びます。</source>
         <translation>Score and position from Black&apos;s point of view. Positive favors Black, negative favors White; the bar grows toward the side that is better.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="339"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="409"/>
         <source>指す前の局面でエンジンが最善とした手。解析範囲の先頭では空欄になります。</source>
         <translation>The move the engine found best in the position before the move. Empty at the start of the analyzed range.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="354"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="424"/>
         <source>損失（指した側）</source>
         <translation>Loss (mover&apos;s view)</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="355"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="425"/>
         <source>形勢（先手から見た評価値）</source>
         <translation>Position (Black&apos;s score)</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="356"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="426"/>
         <source>最善手（指す前）</source>
         <translation>Best move (before)</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="358"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="428"/>
         <source>読み筋（指した後）</source>
         <translation>PV (after the move)</translation>
     </message>
@@ -12204,17 +12205,17 @@ after the move</translation>
         <translation type="vanished">Move quality based on centipawn loss from the mover&apos;s perspective (?!: Inaccuracy 150+, ?: Mistake 300+, ??: Blunder 500+ or missed/allowed mate).</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="340"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="410"/>
         <source>クリックまたはEnterキーで読み筋を盤面に表示します。</source>
         <translation>Click or press Enter to show the continuation on a board.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="341"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="411"/>
         <source>この手を指した後の局面からの読み筋です。</source>
         <translation>The continuation from the position after this move.</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="352"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="422"/>
         <source>指し手</source>
         <translation>Move</translation>
     </message>
@@ -12239,7 +12240,7 @@ after the move</translation>
         <translation type="vanished">Score change</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="353"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="423"/>
         <source>判定</source>
         <translation>Quality</translation>
     </message>
@@ -12248,8 +12249,8 @@ after the move</translation>
         <translation type="vanished">Diff</translation>
     </message>
     <message>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="314"/>
-        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="357"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="384"/>
+        <location filename="../../src/models/kifuanalysislistmodel.cpp" line="427"/>
         <source>盤面</source>
         <translation>Board</translation>
     </message>
@@ -13779,35 +13780,35 @@ Do you want to continue?</translation>
 <context>
     <name>KifuSaveFile</name>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="77"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="78"/>
         <source>次の文字はShift_JISで保存できません：%1。UTF-8の形式（.kifu・.ki2u）で保存してください。</source>
         <translation>The following characters cannot be saved in Shift_JIS: %1. Save in a UTF-8 format (.kifu or .ki2u) instead.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="100"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="101"/>
         <source>Failed to create directory: %1</source>
         <translation>Failed to create directory: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="84"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="89"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="95"/>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="111"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="85"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="90"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="96"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="112"/>
         <source>Could not open the file for writing: %1</source>
         <translation>Could not open the file for writing: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="115"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="116"/>
         <source>Failed to write data to file.</source>
         <translation>Failed to write data to file.</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="119"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="120"/>
         <source>Failed to close file: %1</source>
         <translation>Failed to close file: %1</translation>
     </message>
     <message>
-        <location filename="../../src/kifu/kifusavefile.cpp" line="138"/>
+        <location filename="../../src/kifu/kifusavefile.cpp" line="139"/>
         <source>File path is empty.</source>
         <translation>File path is empty.</translation>
     </message>
@@ -13864,52 +13865,52 @@ Please restart the application to apply the changes.</translation>
 <context>
     <name>LogPanel</name>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="83"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="84"/>
         <source>折り返し</source>
         <translation>Wrap lines</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="85"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="86"/>
         <source>長い行をウィンドウ幅で折り返す</source>
         <translation>Wrap long lines to the window width</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="90"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="91"/>
         <source>最新へ</source>
         <translation>Latest</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="92"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="93"/>
         <source>最新のログへ移動（末尾では新着ログに自動追従）</source>
         <translation>Go to the latest log (new entries are followed at the bottom)</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="95"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="96"/>
         <source>全てコピー</source>
         <translation>Copy all</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="97"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="98"/>
         <source>ログ全体をクリップボードへコピー</source>
         <translation>Copy the entire log to the clipboard</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="99"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="100"/>
         <source>消去</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="101"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="102"/>
         <source>表示中のログを消去</source>
         <translation>Clear the displayed log</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="118"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="119"/>
         <source>送信</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/logpanel.cpp" line="152"/>
+        <location filename="../../src/widgets/panels/logpanel.cpp" line="183"/>
         <source> …（%1 文字を省略）</source>
         <translation> … (%1 characters omitted)</translation>
     </message>
@@ -15438,12 +15439,12 @@ Are you sure you want to declare?</translation>
 <context>
     <name>MenuButtonWidget</name>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="135"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="159"/>
         <source>お気に入りに追加</source>
         <translation>Add to favorites</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="143"/>
+        <location filename="../../src/widgets/panels/menubuttonwidget.cpp" line="167"/>
         <source>お気に入りから削除</source>
         <translation>Remove from favorites</translation>
     </message>
@@ -15459,12 +15460,12 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">Menu</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="52"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="57"/>
         <source>Decrease button size</source>
         <translation>Decrease button size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="60"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="65"/>
         <source>Increase button size</source>
         <translation>Increase button size</translation>
     </message>
@@ -15477,43 +15478,43 @@ Are you sure you want to declare?</translation>
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="87"/>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="330"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="92"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="358"/>
         <source>お気に入り編集</source>
         <translation>Edit favorites</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="89"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="94"/>
         <source>お気に入りの追加・削除・並べ替え</source>
         <translation>Add, remove or reorder favorites</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="96"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="101"/>
         <source>各項目の＋で追加、×で削除できます。お気に入りはドラッグで並べ替えできます。</source>
         <translation>Use + to add and × to remove items. Drag favorites to reorder them.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="104"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="109"/>
         <source>このタブの項目を検索</source>
         <translation>Search items in this tab</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="156"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="161"/>
         <source>お気に入り</source>
         <translation>Favorites</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="315"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="343"/>
         <source>お気に入りはまだありません。「お気に入り編集」を押して、各タブの項目を追加してください。</source>
         <translation>No favorites yet. Choose “Edit favorites” to add items from each tab.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="316"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="344"/>
         <source>該当する項目がありません。</source>
         <translation>No matching items.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/menuwindow.cpp" line="330"/>
+        <location filename="../../src/widgets/panels/menuwindow.cpp" line="358"/>
         <source>編集完了</source>
         <translation>Done editing</translation>
     </message>
@@ -19745,7 +19746,7 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceImagePlacementView</name>
     <message>
-        <location filename="../../src/dialogs/settings/pieceimageplacementview.cpp" line="83"/>
+        <location filename="../../src/dialogs/settings/pieceimageplacementview.cpp" line="84"/>
         <source>画像を選ぶと、ここで位置と大きさを決められます</source>
         <translation>Choose an image to set its position and size here</translation>
     </message>
@@ -19793,157 +19794,157 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceSetGenerator</name>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="73"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="76"/>
         <source>同梱の楷書体（%1）を読み込めませんでした。</source>
         <translation>Could not load the bundled Kaisho font (%1).</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="81"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="84"/>
         <source>フォントファイルを指定してください。</source>
         <translation>Please select a font file.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="87"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="90"/>
         <source>対応しているフォント形式は .ttf / .otf / .ttc です。</source>
         <translation>Supported font formats are .ttf, .otf, and .ttc.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="93"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="96"/>
         <source>フォントファイルを読み込めません（存在しないかシンボリックリンクです）。</source>
         <translation>Cannot read the font file (missing or symbolic link).</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="101"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="104"/>
         <source>フォントファイルのサイズが上限（32 MB）を超えています。</source>
         <translation>Font file size exceeds the 32 MB limit.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="106"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="109"/>
         <source>フォントファイルを読み込めませんでした。</source>
         <translation>Could not read the font file.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="111"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="114"/>
         <source>有効なフォントファイルではありません。</source>
         <translation>The selected file is not a valid font.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="127"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="130"/>
         <source>指定された書体を読み込めませんでした。</source>
         <translation>Could not load the selected font.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="263"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="329"/>
         <source>シンボリックリンクには書き込めません: %1</source>
         <translation>Refusing to write to a symbolic link: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="318"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="384"/>
         <source>保存先のフォルダ名を確保できませんでした。</source>
         <translation>Could not allocate a destination folder name.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="349"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="415"/>
         <source>駒の文字パスを生成できませんでした: %1</source>
         <translation>Could not generate lettering path for piece: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="357"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="423"/>
         <source>標準の駒の輪郭を読み込めませんでした: %1</source>
         <translation>Could not read standard piece outline: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="383"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="449"/>
         <source>画像の駒を作れませんでした: %1</source>
         <translation>Could not create the image piece: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="397"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="463"/>
         <source>元の画像を保存できませんでした: %1</source>
         <translation>Could not save the source image: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="443"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="508"/>
         <source>古い駒画像を削除できませんでした: %1</source>
         <translation>Could not delete old piece images: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="499"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="564"/>
         <source>カスタム駒ではありません。</source>
         <translation>The selected style is not a custom piece set.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="505"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="570"/>
         <source>カスタム駒フォルダが見つかりません。</source>
         <translation>Custom pieces folder could not be found.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="511"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="576"/>
         <source>対象のカスタム駒フォルダが見つかりません。</source>
         <translation>Target custom piece folder could not be found.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="517"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="582"/>
         <source>対象パスがカスタム駒フォルダ外を指しています。</source>
         <translation>Target path points outside the custom pieces folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="527"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="592"/>
         <source>駒セットの名前を入力してください。</source>
         <translation>Please enter a name for the piece set.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="534"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="599"/>
         <source>入力文字数が上限を超えています。</source>
         <translation>Input exceeds the maximum character length.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="545"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="610"/>
         <source>文字が空の駒があります: %1</source>
         <translation>Some pieces have empty text: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="556"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="621"/>
         <source>選択した書体に含まれない文字があります: %1</source>
         <translation>The selected font is missing glyphs for: %1</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="651"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="714"/>
         <source>不正な駒番号です。</source>
         <translation>Invalid piece index.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="658"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="721"/>
         <source>標準の駒の輪郭を読み込めませんでした。</source>
         <translation>Could not read standard piece outline.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="664"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="727"/>
         <source>駒の文字パスを生成できませんでした。</source>
         <translation>Could not generate lettering path for piece.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="680"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="743"/>
         <source>一時作業フォルダを作成できませんでした。</source>
         <translation>Could not create a temporary staging folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="704"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="767"/>
         <source>カスタム駒フォルダを準備できませんでした。</source>
         <translation>Could not prepare the custom pieces folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="711"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="774"/>
         <source>保存先フォルダを作成できませんでした。</source>
         <translation>Could not create the destination folder.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="748"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="811"/>
         <source>このカスタム駒には再編集用のレシピ情報が含まれていません。</source>
         <translation>This custom piece set does not contain an editable recipe.</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecesetgenerator.cpp" line="753"/>
+        <location filename="../../src/style/piecesetgenerator.cpp" line="816"/>
         <source>このカスタム駒のレシピ形式には対応していません。</source>
         <translation>This custom piece recipe format is not supported.</translation>
     </message>
@@ -20282,347 +20283,347 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PieceStyleCatalog</name>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="37"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="39"/>
         <source>標準の駒</source>
         <translation>Standard Pieces</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="38"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="40"/>
         <source>淡虎斑</source>
         <translation>Light Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="39"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="41"/>
         <source>絹虎斑</source>
         <translation>Silk Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="40"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="42"/>
         <source>飴虎斑</source>
         <translation>Amber Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="41"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="43"/>
         <source>紅虎斑</source>
         <translation>Red Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="42"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="44"/>
         <source>山吹虎斑</source>
         <translation>Golden Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="43"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="45"/>
         <source>白木</source>
         <translation>Pale Wood</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="44"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="46"/>
         <source>木目</source>
         <translation>Wood Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="45"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="47"/>
         <source>飴柾</source>
         <translation>Amber Straight Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="46"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="48"/>
         <source>笹杢</source>
         <translation>Bamboo Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="47"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="49"/>
         <source>胡桃</source>
         <translation>Walnut</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="48"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="50"/>
         <source>生成り</source>
         <translation>Linen</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="49"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="51"/>
         <source>薄桜</source>
         <translation>Pale Cherry</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="50"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="52"/>
         <source>青磁</source>
         <translation>Celadon</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="51"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="53"/>
         <source>月白</source>
         <translation>Moon White</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="52"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="54"/>
         <source>藤鼠</source>
         <translation>Wisteria Gray</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="53"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="55"/>
         <source>黒檀</source>
         <translation>Ebony</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="54"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="56"/>
         <source>鉄紺</source>
         <translation>Iron Navy</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="55"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="57"/>
         <source>深緑</source>
         <translation>Forest Green</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="56"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="58"/>
         <source>葡萄</source>
         <translation>Grape</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="57"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="59"/>
         <source>墨金</source>
         <translation>Ink and Gold</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="59"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="61"/>
         <source>淡虎斑（2文字）</source>
         <translation>Light Tiger Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="60"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="62"/>
         <source>絹虎斑（2文字）</source>
         <translation>Silk Tiger Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="61"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="63"/>
         <source>飴虎斑（2文字）</source>
         <translation>Amber Tiger Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="62"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="64"/>
         <source>紅虎斑（2文字）</source>
         <translation>Red Tiger Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="63"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="65"/>
         <source>山吹虎斑（2文字）</source>
         <translation>Golden Tiger Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="64"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="66"/>
         <source>糸柾（2文字）</source>
         <translation>Straight Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="65"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="67"/>
         <source>白木（2文字）</source>
         <translation>Pale Wood (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="66"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="68"/>
         <source>飴柾（2文字）</source>
         <translation>Amber Straight (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="67"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="69"/>
         <source>笹杢（2文字）</source>
         <translation>Bamboo Grain (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="68"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="70"/>
         <source>胡桃（2文字）</source>
         <translation>Walnut (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="69"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="71"/>
         <source>生成り（2文字）</source>
         <translation>Linen (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="70"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="72"/>
         <source>薄桜（2文字）</source>
         <translation>Pale Cherry (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="71"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="73"/>
         <source>青磁（2文字）</source>
         <translation>Celadon (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="72"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="74"/>
         <source>月白（2文字）</source>
         <translation>Moon White (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="73"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="75"/>
         <source>藤鼠（2文字）</source>
         <translation>Wisteria Gray (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="74"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="76"/>
         <source>黒檀（2文字）</source>
         <translation>Ebony (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="75"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="77"/>
         <source>鉄紺（2文字）</source>
         <translation>Iron Navy (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="76"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="78"/>
         <source>深緑（2文字）</source>
         <translation>Forest Green (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="77"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="79"/>
         <source>葡萄（2文字）</source>
         <translation>Grape (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="78"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="80"/>
         <source>墨金（2文字）</source>
         <translation>Ink and Gold (2-Char)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="79"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="81"/>
         <source>戦国文字</source>
         <translation>Sengoku Kanji</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="80"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="82"/>
         <source>Facet（木肌）</source>
         <translation>Facet (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="81"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="83"/>
         <source>Facet（白）</source>
         <translation>Facet (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="82"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="84"/>
         <source>Facet（墨）</source>
         <translation>Facet (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="83"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="85"/>
         <source>Atelier（木肌）</source>
         <translation>Atelier (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="84"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="86"/>
         <source>Atelier（白）</source>
         <translation>Atelier (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="85"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="87"/>
         <source>Atelier（墨）</source>
         <translation>Atelier (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="86"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="88"/>
         <source>Ribbon（木肌）</source>
         <translation>Ribbon (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="87"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="89"/>
         <source>Ribbon（白）</source>
         <translation>Ribbon (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="88"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="90"/>
         <source>Ribbon（墨）</source>
         <translation>Ribbon (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="89"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="91"/>
         <source>端正（木肌）</source>
         <translation>Sei (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="90"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="92"/>
         <source>端正（白）</source>
         <translation>Sei (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="91"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="93"/>
         <source>端正（墨）</source>
         <translation>Sei (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="92"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="94"/>
         <source>凛（木肌）</source>
         <translation>Rin (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="93"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="95"/>
         <source>凛（白）</source>
         <translation>Rin (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="94"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="96"/>
         <source>凛（墨）</source>
         <translation>Rin (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="95"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="97"/>
         <source>墨（木肌）</source>
         <translation>Sumi (Wood)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="96"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="98"/>
         <source>墨（白）</source>
         <translation>Sumi (White)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="97"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="99"/>
         <source>墨（墨）</source>
         <translation>Sumi (Ink)</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="365"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="533"/>
         <source>虎斑</source>
         <translation>Tiger Grain</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="366"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="534"/>
         <source>木肌</source>
         <translation>Natural Wood</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="367"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="535"/>
         <source>淡色</source>
         <translation>Light Colors</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="368"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="536"/>
         <source>深色</source>
         <translation>Dark Colors</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="369"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="537"/>
         <source>意匠</source>
         <translation>Symbolic</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="370"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="538"/>
         <source>チェス</source>
         <translation>Chess</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="371"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="539"/>
         <source>アルファベット</source>
         <translation>Alphabet</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="372"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="540"/>
         <source>カスタム</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="../../src/style/piecestylecatalog.cpp" line="373"/>
+        <location filename="../../src/style/piecestylecatalog.cpp" line="541"/>
         <source>2文字駒</source>
         <translation>2-Character</translation>
     </message>
@@ -20630,8 +20631,8 @@ Are you sure you want to declare?</translation>
 <context>
     <name>PlayerCard</name>
     <message>
-        <location filename="../../src/views/playercard.cpp" line="90"/>
-        <location filename="../../src/views/render/boardrenderer.cpp" line="224"/>
+        <location filename="../../src/views/playercard.cpp" line="122"/>
+        <location filename="../../src/views/render/boardrenderer.cpp" line="285"/>
         <source>手番</source>
         <translation>Turn</translation>
     </message>
@@ -21611,12 +21612,12 @@ Do you want to continue?</translation>
 <context>
     <name>ScaledBoardPreviewWidget</name>
     <message>
-        <location filename="../../src/views/scaledboardpreviewwidget.cpp" line="116"/>
+        <location filename="../../src/views/scaledboardpreviewwidget.cpp" line="118"/>
         <source>先手</source>
         <translation>Black</translation>
     </message>
     <message>
-        <location filename="../../src/views/scaledboardpreviewwidget.cpp" line="117"/>
+        <location filename="../../src/views/scaledboardpreviewwidget.cpp" line="119"/>
         <source>後手</source>
         <translation>White</translation>
     </message>
@@ -21958,7 +21959,7 @@ Choose a file with one SFEN position per line.</translation>
 <context>
     <name>ShogiEngineThinkingModel</name>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="112"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="116"/>
         <source>表示</source>
         <translation>Show</translation>
     </message>
@@ -21967,12 +21968,12 @@ Choose a file with one SFEN position per line.</translation>
         <translation type="vanished">Time</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="59"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="60"/>
         <source>下限値：この値以上</source>
         <translation>Lower bound: at least this value</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="60"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="61"/>
         <source>上限値：この値以下</source>
         <translation>Upper bound: at most this value</translation>
     </message>
@@ -21985,49 +21986,54 @@ Choose a file with one SFEN position per line.</translation>
         <translation type="vanished">Mate in %1 plies</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="119"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="72"/>
+        <source>読み筋を盤面で表示します。</source>
+        <translation>Show this PV on a board.</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="123"/>
         <source>探索開始局面の手番側から見た評価値です。正は手番側有利、負は相手側有利です。</source>
         <translation>Score from the perspective of the side to move in the search starting position. Positive values favor that side; negative values favor the opponent.</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="121"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="125"/>
         <source>++：下限値（この値以上）
 --：上限値（この値以下）</source>
         <translation>++: lower bound (at least this value)
 --: upper bound (at most this value)</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="130"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="134"/>
         <source>時間(ms)</source>
         <translation>Time (ms)</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="132"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="136"/>
         <source>深さ</source>
         <translation>Depth</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="134"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="138"/>
         <source>ノード数</source>
         <translation>Nodes</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="136"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="140"/>
         <source>評価値</source>
         <translation>Score</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="138"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="142"/>
         <source>上下限</source>
         <translation>Bound</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="140"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="144"/>
         <source>盤面</source>
         <translation>Board</translation>
     </message>
     <message>
-        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="142"/>
+        <location filename="../../src/models/shogienginethinkingmodel.cpp" line="146"/>
         <source>読み筋</source>
         <translation>PV</translation>
     </message>
@@ -22110,7 +22116,7 @@ Choose a file with one SFEN position per line.</translation>
         <translation type="vanished">Place white pieces (does not change the side to move)</translation>
     </message>
     <message>
-        <location filename="../../src/views/render/boardrenderer.cpp" line="79"/>
+        <location filename="../../src/views/render/boardrenderer.cpp" line="80"/>
         <source>駒箱</source>
         <translation>Piece Box</translation>
     </message>
@@ -22772,32 +22778,32 @@ The engine would treat its available time as 0 seconds and move almost without t
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="36"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="38"/>
         <source>対局中の矢印表示</source>
         <translation>Show arrows during games</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="38"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="40"/>
         <source>先読み側も表示</source>
         <translation>Also show pondering side</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="40"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="42"/>
         <source>Ponder中の応手を青の破線で表示します。エンジンの先読み設定は変更しません。</source>
         <translation>Show ponder replies as blue dashed arrows. This does not change the engine’s pondering setting.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="135"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="137"/>
         <source>検討中の矢印表示は検討タブで設定します。</source>
         <translation>Configure consideration arrows in the Consideration tab.</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="137"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="139"/>
         <source>赤の実線：手番側</source>
         <translation>Solid red: side to move</translation>
     </message>
     <message>
-        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="138"/>
+        <location filename="../../src/widgets/panels/thinkingpanel.cpp" line="140"/>
         <source> ／ 青の破線：先読み側</source>
         <translation> / Dashed blue: pondering side</translation>
     </message>
@@ -23134,37 +23140,37 @@ The engine would treat its available time as 0 seconds and move almost without t
         <translation type="vanished">The built-in solver supports up to %1 plies. For longer problems, register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="131"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="133"/>
         <source>履歴を保存できません: %1</source>
         <translation>Could not save progress: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="136"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="138"/>
         <source>判定中…</source>
         <translation>Checking…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="138"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="140"/>
         <source>%1手詰</source>
         <translation>Mate in %1 plies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="139"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="141"/>
         <source>不詰（確認済み）</source>
         <translation>No mate (verified)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="140"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="142"/>
         <source>判定不能（再判定できます）</source>
         <translation>Undetermined (can retry)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="145"/>
         <source>手数未判定</source>
         <translation>Mate length not yet checked</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="143"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="145"/>
         <source>参考手順: %1手・未検証</source>
         <translation>Reference line: %1 plies, unverified</translation>
     </message>
@@ -23177,19 +23183,19 @@ The engine would treat its available time as 0 seconds and move almost without t
         <translation type="vanished">Attempted, unsolved / Attempts: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="162"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="171"/>
         <source>最終挑戦: %1
 最終正答: %2</source>
         <translation>Last attempt: %1
 Last solved: %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="163"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="172"/>
         <source>第%1問 / %2 / %3</source>
         <translation>Problem %1 / %2 / %3</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="196"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="205"/>
         <source>詰将棋の局面集を開く</source>
         <translation>Open a tsume shogi collection</translation>
     </message>
@@ -23212,12 +23218,12 @@ Last solved: %2</translation>
         <translation type="vanished">Hayanagi plays defense and also checks for mate. For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="57"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="59"/>
         <source>内蔵の判定</source>
         <translation>Built-in solver</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="114"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="116"/>
         <source>詰み判定と玉方の応手に、選んだエンジンを使います（玉方は、各応手の後の詰み手数をこのエンジンで調べて、いちばん長く粘る手を選びます）。参考手順の手数と、確認済みの詰み手数を区別して表示します。</source>
         <translation>The selected engine checks for mate and decides the defender&apos;s replies (the defender uses this engine to check how long mate takes after each reply, and picks the one that holds out longest). Reference line lengths are shown separately from verified mate lengths.</translation>
     </message>
@@ -23226,44 +23232,44 @@ Last solved: %2</translation>
         <translation type="vanished">The built-in solver checks for mate and decides the defender&apos;s replies (it runs Hayanagi&apos;s iterative deepening search and ShogiBoardQ&apos;s proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="116"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="118"/>
         <source>詰み判定と玉方の応手は内蔵の判定です（Shidareの反復深化探索と証明数探索を同時に動かします）。判定に時間のかかる長手数の問題は、判定時間を増やすか、エンジン登録でKomoringHeightsを登録し、ここで選択してください。</source>
         <translation>The built-in solver checks for mate and decides the defender&apos;s replies (it runs Shidare&apos;s iterative deepening search and proof-number search at the same time). For long problems that take time to check, increase the search time, or register KomoringHeights in Engine Registration and select it here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="257"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="266"/>
         <source>局面集を読めませんでした。</source>
         <translation>Could not read the position collection.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="306"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="315"/>
         <source>有効な詰将棋局面がありません。SFEN形式と玉方の玉を確認してください。</source>
         <translation>No valid tsume positions found. Check the SFEN format and the defending king.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="323"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="332"/>
         <source> ほか %1 行</source>
         <translation> and %1 more lines</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="324"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="333"/>
         <source>次の行は形式が不正なため読み込めませんでした: %1</source>
         <translation>These lines could not be loaded because their format is invalid: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="327"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="336"/>
         <source>行数が多いので、先頭の %1 行だけを読みました。</source>
         <translation>The file has too many lines, so only the first %1 lines were read.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="340"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="349"/>
         <source>過去に開いたすべての局面集の挑戦・正答履歴を初期化し、すべての問題を未挑戦に戻します。
 この操作は取り消せません。初期化しますか？</source>
         <translation>Clear attempt and solve history for every collection you have opened and mark all puzzles as unattempted.
 This cannot be undone. Reset history?</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="341"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="350"/>
         <source>「%1」の全問題の挑戦・正答履歴を初期化し、未挑戦に戻します。
 表示中のページや絞り込みに関係なく、この局面集の全問題が対象です。
 同じ局面が他の局面集にもある場合、その共有履歴も初期化されます。
@@ -23274,40 +23280,40 @@ Identical positions in other collections share this history and will also be res
 This cannot be undone. Reset history?</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="342"/>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="347"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="351"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="356"/>
         <source>履歴の初期化</source>
         <translation>Reset History</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="342"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="351"/>
         <source>初期化する</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="347"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="356"/>
         <source>履歴を初期化できませんでした。
 %1</source>
         <translation>Could not reset history.
 %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="377"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="386"/>
         <source>%1問中 %2〜%3問 ／ %4/%5ページ</source>
         <translation>%2–%3 of %1 problems / Page %4 of %5</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="392"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="401"/>
         <source>問題がありません。「局面集を開く…」からSFEN形式のファイルを選んでください。</source>
         <translation>No problems loaded. Choose Open Collection… and select an SFEN file.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="393"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="402"/>
         <source>この挑戦状況に一致する問題はありません。絞り込みを「すべて」にすると全問を表示できます。</source>
         <translation>No problems match this progress filter. Select All to show every problem.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="406"/>
+        <location filename="../../src/dialogs/tsume/tsumecollectiondialog.cpp" line="435"/>
         <source>第%1問（%2行目）</source>
         <translation>Problem %1 (line %2)</translation>
     </message>
@@ -23315,12 +23321,12 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeGameSession</name>
     <message>
-        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="325"/>
+        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="330"/>
         <source>すべての応手を時間内に確認できませんでした。時間を増やして再判定できます。</source>
         <translation>Not all defenses could be checked within the time limit. Increase the time and retry.</translation>
     </message>
     <message>
-        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="370"/>
+        <location filename="../../src/tsume/play/tsumegamesession.cpp" line="375"/>
         <source>内蔵判定の制限時間に達しました。判定時間を増やすか、問題一覧でKomoringHeightsを選択して再判定できます。</source>
         <translation>The built-in solver reached the time limit. Increase the time limit, or select KomoringHeights in the problem list and retry.</translation>
     </message>
@@ -23485,42 +23491,53 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumePieceRoleModel</name>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="84"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="60"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="100"/>
+        <source>盤面</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="65"/>
+        <source>この変化を盤に出します。</source>
+        <translation>Show this variation on the board.</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="86"/>
         <source>玉方が応手を指す手数</source>
         <translation>The move number of the defender&apos;s reply</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="85"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="87"/>
         <source>問題の局面のまま、この応手を指した後の結果</source>
         <translation>Result after this reply in the problem position as is</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="87"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="89"/>
         <source>この駒を除いて玉方の持駒にした局面（玉方の持駒にできない駒は、盤から除いただけの局面）で、この応手を指した後の結果</source>
         <translation>Result after this reply when this piece is removed and given to the defender as a piece in hand (a piece that cannot be held in hand is just taken off the board)</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="94"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="96"/>
         <source>手数</source>
         <translation>Ply</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="95"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="97"/>
         <source>応手</source>
         <translation>Reply</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="96"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="98"/>
         <source>この駒あり</source>
         <translation>With piece</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="97"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="99"/>
         <source>除くと</source>
         <translation>Without</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="98"/>
+        <location filename="../../src/models/tsumepiecerolemodel.cpp" line="101"/>
         <source>備考</source>
         <translation>Notes</translation>
     </message>
@@ -23528,218 +23545,217 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumePieceRoleWindow</name>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="48"/>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="63"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="49"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="64"/>
         <source>確認中…</source>
         <translation>Checking…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="49"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="50"/>
         <source>あと%1手で詰み</source>
         <translation>Mate in %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="50"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="51"/>
         <source>詰まない</source>
         <translation>No mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="51"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="52"/>
         <source>未確認</source>
         <translation>Unverified</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="52"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="53"/>
         <source>指せない</source>
         <translation>Not legal</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="61"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="62"/>
         <source>玉方の玉に王手がかかります（攻め方の駒の利きを止めています）。この局面は調べません。</source>
         <translation>The defending king would be in check (this piece blocks an attacking line). This position is not examined.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="64"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="65"/>
         <source>%1手で詰みます。</source>
         <translation>Mate in %1 plies.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="65"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="66"/>
         <source>詰みません。</source>
         <translation>No mate.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="69"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="70"/>
         <source>判定時間内に確かめられませんでした。</source>
         <translation>Could not be verified within the search time.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="75"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="76"/>
         <source>この駒が無いときだけ指せる応手</source>
         <translation>Reply legal only without this piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="76"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="77"/>
         <source>この駒が無いと指せない応手</source>
         <translation>Reply legal only with this piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="79"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="80"/>
         <source>この駒で詰む</source>
         <translation>Mates thanks to this piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="81"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="82"/>
         <source>この駒で手数が変わる</source>
         <translation>This piece changes the length</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="83"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="84"/>
         <source>この駒があると詰まない</source>
         <translation>No mate with this piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="84"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="85"/>
         <source>（詰み手順でこの駒が動く）</source>
         <translation> (this piece moves in the mate)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="99"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="100"/>
         <source>この駒の働き</source>
         <translation>Role of This Piece</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="147"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="153"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="169"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="175"/>
         <source>%1 の働き</source>
         <translation>Role of %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="190"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="196"/>
         <source>正解手順では動きません。</source>
         <translation>It does not move in the solution.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="193"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="199"/>
         <source>%1手目 %2</source>
         <translation>Move %1 %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="194"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="200"/>
         <source>正解手順で動かす手: %1</source>
         <translation>Moves in the solution: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="194"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="200"/>
         <source>、</source>
         <translation>, </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="196"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="202"/>
         <source>正解手順の%1手目 %2 で取られます。</source>
         <translation>It is captured by move %1, %2, in the solution.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="201"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="207"/>
         <source>除いて玉方の持駒にすると: %1</source>
         <translation>Removed and given to the defender in hand: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="203"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="209"/>
         <source>除いて駒箱に入れると: %1</source>
         <translation>Removed to the piece box: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="206"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="212"/>
         <source>この駒を除いて玉方の持駒にしても、正解手順と同じ%1手で詰みます。正解手順の手数には効いていない駒です（その先の変化は調べていません）。</source>
         <translation>Even when this piece is removed and given to the defender in hand, mate takes the same %1 plies as the solution. This piece does not affect the length of the solution (variations beyond that were not examined).</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="214"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="220"/>
         <source>正解手順の局面のうち、この駒が無いと同じ手数で詰まないのは開始局面だけです。</source>
         <translation>Among the positions of the solution, only the starting position fails to mate in the same number of plies without this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="216"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="222"/>
         <source>正解手順で、この駒が無いと同じ手数で詰まない最後の局面: %1手目 %2 の後</source>
         <translation>Last position of the solution that fails to mate in the same number of plies without this piece: after move %1, %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="220"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="226"/>
         <source>正解手順の局面では、この駒が無くても同じ手数で詰みます。</source>
         <translation>In the positions of the solution, mate takes the same number of plies even without this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="223"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="229"/>
         <source>除いた局面では正解手順の%1手目を指せないので、その後の局面は比べていません。</source>
         <translation>Move %1 of the solution cannot be played without this piece, so later positions were not compared.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="231"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="237"/>
         <source>正解手順の玉方の手番の局面に、この駒の有無で結果の変わる応手（変化）はありませんでした。</source>
         <translation>In the solution&apos;s positions with the defender to move, no reply (variation) changes its result depending on this piece.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="237"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="243"/>
         <source>この駒の有無で結果の変わる応手（変化）: %1通り。</source>
         <translation>Replies (variations) whose result depends on this piece: %1. </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="238"/>
         <source>行を押すと、その変化を盤に出します。</source>
-        <translation>Click a row to show that variation on the board. </translation>
+        <translation type="vanished">Click a row to show that variation on the board. </translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="240"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="245"/>
         <source>薄い行は、この駒があると指せない応手なので、盤には出せません。</source>
         <translation>Faded rows are replies that are not legal with this piece, so they cannot be shown on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="245"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="250"/>
         <source>判定時間内に確かめられなかった局面: %1（判定時間を増やすと確かめられることがあります）</source>
         <translation>Positions not verified within the search time: %1 (a longer search time may verify them)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="257"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="262"/>
         <source>駒を除いた局面の詰みを確かめています… %1</source>
         <translation>Checking mate without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="258"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="263"/>
         <source>正解手順の局面を、駒を除いて確かめています… %1</source>
         <translation>Checking the solution&apos;s positions without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="259"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="264"/>
         <source>玉方の応手の後の詰みを、駒の有無で比べています… %1</source>
         <translation>Comparing mate after the defender&apos;s replies with and without the piece… %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="260"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="265"/>
         <source>調べ終えました。</source>
         <translation>Done.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="261"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="266"/>
         <source>中止しました。</source>
         <translation>Stopped.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="275"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="280"/>
         <source>%1手目</source>
         <translation>Move %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="291"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="296"/>
         <source>この駒ありの詰み手順: %1</source>
         <translation>Mate with this piece: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="296"/>
+        <location filename="../../src/dialogs/tsume/tsumepiecerolewindow.cpp" line="301"/>
         <source>除いたときの詰み手順: %1</source>
         <translation>Mate without this piece: %1</translation>
     </message>
@@ -23768,32 +23784,32 @@ This cannot be undone. Reset history?</translation>
         <translation>Tsume Shogi Play</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="72"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="73"/>
         <source>前の問題</source>
         <translation>Previous problem</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="73"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="74"/>
         <source>次の問題</source>
         <translation>Next problem</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="85"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="86"/>
         <source>判定時間:</source>
         <translation>Search time:</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="90"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="91"/>
         <source> 秒</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="103"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="104"/>
         <source>王手を続け、表示された手数以内に詰ませてください。別解も判定します。</source>
         <translation>Keep giving check and mate within the displayed number of plies. Alternative solutions are accepted.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="179"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="182"/>
         <source>正解手順</source>
         <translation>Solution</translation>
     </message>
@@ -23810,27 +23826,27 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Restart</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="208"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="211"/>
         <source>一手戻す</source>
         <translation>Undo your last move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="226"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="229"/>
         <source>探索中止</source>
         <translation>Stop search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="227"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="230"/>
         <source>再判定</source>
         <translation>Retry search</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="306"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="309"/>
         <source>一覧に戻る</source>
         <translation>Back to problems</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="207"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="210"/>
         <source>最初から解き直す</source>
         <translation>Restart puzzle</translation>
     </message>
@@ -23987,7 +24003,7 @@ This cannot be undone. Reset history?</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="570"/>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="114"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="115"/>
         <source>正解手順:</source>
         <translation>Solution:</translation>
     </message>
@@ -23996,98 +24012,98 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">First</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="254"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="257"/>
         <source>1手戻る</source>
         <translation>Previous move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="255"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="258"/>
         <source>1手進む</source>
         <translation>Next move</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="256"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="259"/>
         <source>詰み局面へ</source>
         <translation>Final mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="185"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="188"/>
         <source>対局に戻る</source>
         <translation>Resume play</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="120"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="121"/>
         <source>手順</source>
         <translation>Moves</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumeplaydialog.cpp" line="582"/>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="125"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="126"/>
         <source>正解手順をコピー</source>
         <translation>Copy solution</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="157"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="158"/>
         <source>詰み手順を見る</source>
         <translation>Show mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="159"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="162"/>
         <source>この応手の後の詰みまでの手順を、別のウィンドウの盤で1手ずつ確かめます。</source>
         <translation>Step through the mate after this reply one move at a time on a board in a separate window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="253"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="256"/>
         <source>開始局面へ</source>
         <translation>Initial position</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="261"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="264"/>
         <source>元の手順に戻る</source>
         <translation>Back to original line</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="263"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="266"/>
         <source>別の応手の手順をやめて、分かれる前の局面に戻ります。</source>
         <translation>Leave the line after the other reply and return to the position where it branched off.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="163"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="166"/>
         <source>応手の一覧</source>
         <translation>All replies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="290"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="293"/>
         <source>棋譜をコピー</source>
         <translation>Copy game record</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="293"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="296"/>
         <source>表示している手順と、この問題で調べた変化を、変化付きの棋譜（KIF 形式）としてコピーします。本体の「棋譜貼り付け…」で開くと、変化をたどったり検討したりできます。</source>
         <translation>Copies the line shown and the variations you examined in this problem as a game record with variations (KIF format). Open it with Paste Game Record… in the main window to step through the variations or analyze them.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="298"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="301"/>
         <source>棋譜を保存…</source>
         <translation>Save game record…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="301"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="304"/>
         <source>同じ棋譜を、詰将棋の画面を閉じずにファイルに保存します。形式は本体の「名前を付けて保存」と同じく、ファイルの種類（拡張子）で選べます。</source>
         <translation>Saves the same game record to a file without closing the tsume shogi screen. As with Save As… in the main window, the file type (extension) you choose decides the format.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="165"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="168"/>
         <source>玉方が指せる応手をすべて並べ、それぞれの後の詰みまでの手数を別のウィンドウに出します。</source>
         <translation>Lists every reply the defender can play and the moves to mate after each, in a separate window.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="209"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="212"/>
         <source>応手を調べる</source>
         <translation>Try other replies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="213"/>
+        <location filename="../../src/dialogs/tsume/tsumeplaydialog_ui.cpp" line="216"/>
         <source>対局で指した手順を表示します。玉方の手番の局面で、盤で別の応手を指すと、その後の詰み手順を確かめられます。</source>
         <translation>Shows the moves played so far. On the defender&apos;s turn, play another reply on the board to see the mate that follows.</translation>
     </message>
@@ -24297,17 +24313,17 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumePositionPreview</name>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="91"/>
+        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="104"/>
         <source>攻方</source>
         <translation>Attacker</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="89"/>
+        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="102"/>
         <source>玉方</source>
         <translation>Defender</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="104"/>
+        <location filename="../../src/dialogs/tsume/tsumepositionpreview.cpp" line="117"/>
         <source>なし</source>
         <translation>None</translation>
     </message>
@@ -24333,27 +24349,38 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeReplyListModel</name>
     <message>
-        <location filename="../../src/models/tsumereplylistmodel.cpp" line="77"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="56"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="85"/>
+        <source>盤面</source>
+        <translation>Board</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="61"/>
+        <source>この応手の後の手順を盤に出します。</source>
+        <translation>Show the line after this reply on the board.</translation>
+    </message>
+    <message>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="79"/>
         <source>詰み手順で詰ませたときに、攻め方の手に残る持ち駒（駒余り）</source>
         <translation>Pieces left in the attacker&apos;s hand when the mate line is played out (surplus pieces)</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumereplylistmodel.cpp" line="80"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="82"/>
         <source>応手</source>
         <translation>Reply</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumereplylistmodel.cpp" line="81"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="83"/>
         <source>結果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumereplylistmodel.cpp" line="82"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="84"/>
         <source>残る持ち駒</source>
         <translation>Pieces left</translation>
     </message>
     <message>
-        <location filename="../../src/models/tsumereplylistmodel.cpp" line="83"/>
+        <location filename="../../src/models/tsumereplylistmodel.cpp" line="86"/>
         <source>備考</source>
         <translation>Note</translation>
     </message>
@@ -24361,92 +24388,96 @@ This cannot be undone. Reset history?</translation>
 <context>
     <name>TsumeReplyListWindow</name>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="58"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="59"/>
         <source>玉方の応手の一覧</source>
         <translation>Defender&apos;s replies</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="95"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="100"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="145"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="150"/>
         <source>%1手目 %2 の後に玉方が指せる応手（%3通り）</source>
         <translation>Defender&apos;s replies after move %1, %2 (%3 replies)</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="153"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="158"/>
         <source>手順を確認しています…</source>
         <translation>Checking the line…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="153"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="158"/>
         <source>手順を再生している間、玉方の手番の局面の応手を並べます。</source>
         <translation>While a line is being replayed, the defender&apos;s replies are listed here.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="154"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="159"/>
         <source>攻め方が指した後の局面（玉方の手番）へ進むと、玉方が指せる応手を並べます。</source>
         <translation>Go to a position after an attacker&apos;s move (defender&apos;s turn) to list the defender&apos;s replies.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="155"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="160"/>
         <source>応手を並べています…</source>
         <translation>Listing replies…</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="157"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="162"/>
         <source>応手の後の詰みを確かめています… %1 / %2</source>
         <translation>Checking the mate after each reply… %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="158"/>
         <source>長く粘る応手から順に並べています。行を押すと、その応手の後の手順を盤に出します。</source>
-        <translation>Replies that hold out longest come first. Click a row to show the line after that reply on the board.</translation>
+        <translation type="vanished">Replies that hold out longest come first. Click a row to show the line after that reply on the board.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="179"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="163"/>
+        <source>長く粘る応手から順に並べています。</source>
+        <translation>Replies that hold out longest come first.</translation>
+    </message>
+    <message>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="184"/>
         <source>正解手順</source>
         <translation>Solution</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="179"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="184"/>
         <source>対局の手順</source>
         <translation>Moves played</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="197"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="202"/>
         <source>表示中</source>
         <translation>Shown</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="200"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="205"/>
         <source>あと%1手で詰み</source>
         <translation>Mate in %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="214"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="219"/>
         <source>詰み手順: %1</source>
         <translation>Mate line: %1</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="219"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="224"/>
         <source>詰まない</source>
         <translation>No mate</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="222"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="227"/>
         <source>未確認</source>
         <translation>Unverified</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="223"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="228"/>
         <source>判定時間内に確かめられませんでした。判定時間を増やすと確かめ直します。</source>
         <translation>Could not be verified within the search time. Increase the search time to check it again.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="228"/>
+        <location filename="../../src/dialogs/tsume/tsumereplylistwindow.cpp" line="233"/>
         <source>確認中…</source>
         <translation>Checking…</translation>
     </message>
@@ -24898,32 +24929,32 @@ This cannot be undone. Reset history?</translation>
         <translation>Generated tsume-shogi positions</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="648"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="650"/>
         <source>手順も出力</source>
         <translation>Include moves</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="650"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="652"/>
         <source>ファイル保存・コピー時に、SFEN の後ろに USI 形式の詰み手順（moves ...）を付加します</source>
         <translation>When saving or copying, append the mate sequence in USI format (moves ...) after the SFEN</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="655"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="657"/>
         <source>選択した局面をコピー（Ctrl+C）。Ctrl・Shift キーで複数選択できます。</source>
         <translation>Copy selected positions (Ctrl+C). Use Ctrl or Shift to select multiple rows.</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="660"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="662"/>
         <source>ファイル保存</source>
         <translation>Save to File</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="653"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="655"/>
         <source>選択コピー</source>
         <translation>Copy Selected</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="657"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="659"/>
         <source>全コピー</source>
         <translation>Copy All</translation>
     </message>
@@ -24936,7 +24967,7 @@ This cannot be undone. Reset history?</translation>
         <translation type="vanished">Increase font size</translation>
     </message>
     <message>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="677"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="679"/>
         <source>閉じる</source>
         <translation>Close</translation>
     </message>
@@ -25069,7 +25100,7 @@ Accepted positions will appear here as they are found.</translation>
     </message>
     <message>
         <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="441"/>
-        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="640"/>
+        <location filename="../../src/dialogs/tsume/tsumeshogigeneratordialog.cpp" line="642"/>
         <source>生成した局面がここに表示されます。
 設定を確認して「開始」を押してください。</source>
         <translation>Generated positions will appear here.
@@ -25672,9 +25703,9 @@ Check the settings and press Start.</translation>
     </message>
     <message>
         <location filename="../../src/engine/usi.cpp" line="114"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="942"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="947"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="953"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="969"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="974"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="980"/>
         <source>Timeout waiting for bestmove.</source>
         <translation>Timeout waiting for bestmove.</translation>
     </message>
@@ -25685,7 +25716,7 @@ Check the settings and press Start.</translation>
     </message>
     <message>
         <location filename="../../src/engine/usienginesession.cpp" line="69"/>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="905"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="932"/>
         <source>Failed to start engine: %1</source>
         <translation>Failed to start engine: %1</translation>
     </message>
@@ -25826,17 +25857,17 @@ Check the settings and press Start.</translation>
 <context>
     <name>UsiProtocolMachine</name>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="773"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="800"/>
         <source>Invalid bestmove format: %1</source>
         <translation>Invalid bestmove format: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="911"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="938"/>
         <source>Timeout waiting for usiok</source>
         <translation>Timeout waiting for usiok</translation>
     </message>
     <message>
-        <location filename="../../src/engine/usiprotocolmachine.cpp" line="912"/>
+        <location filename="../../src/engine/usiprotocolmachine.cpp" line="939"/>
         <source>Timeout waiting for readyok</source>
         <translation>Timeout waiting for readyok</translation>
     </message>

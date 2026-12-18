@@ -53,10 +53,12 @@ QVariant TsumeReplyListModel::data(const QModelIndex& index, int role) const
         case Reply: return row.reply;
         case Result: return row.result;
         case Surplus: return row.surplus;
+        case Board: return tr("盤面");
         case Note: return row.note;
         default: return {};
         }
     case Qt::ToolTipRole: {
+        if (index.column() == Board) return tr("この応手の後の手順を盤に出します。");
         if (row.toolTip.isEmpty() && row.toolTipProvider) {
             row.toolTip = row.toolTipProvider();
         }
@@ -80,6 +82,7 @@ QVariant TsumeReplyListModel::headerData(int section, Qt::Orientation orientatio
     case Reply: return tr("応手");
     case Result: return tr("結果");
     case Surplus: return tr("残る持ち駒");
+    case Board: return tr("盤面");
     case Note: return tr("備考");
     default: return {};
     }

@@ -1086,7 +1086,7 @@ private slots:
         QVERIFY2(cell(0, 0).startsWith(QStringLiteral("△８二玉")), qPrintable(cell(0, 0)));
         QCOMPARE(cell(0, 1), QStringLiteral("あと3手で詰み"));
         QCOMPARE(cell(0, 2), QStringLiteral("なし"));
-        QCOMPARE(cell(0, 3), QStringLiteral("正解手順"));
+        QCOMPARE(cell(0, TsumeReplyListModel::Note), QStringLiteral("正解手順"));
         QVERIFY2(cell(1, 0).startsWith(QStringLiteral("△８三玉")), qPrintable(cell(1, 0)));
         QCOMPARE(cell(1, 1), QStringLiteral("あと1手で詰み"));
         QCOMPARE(cell(1, 2), QStringLiteral("なし"));
@@ -1094,7 +1094,7 @@ private slots:
             QVERIFY2(cell(row, 0).startsWith(QStringLiteral("△９二")) && cell(row, 0).endsWith(QStringLiteral("打")), qPrintable(cell(row, 0)));
             QCOMPARE(cell(row, 1), QStringLiteral("あと1手で詰み"));
             QVERIFY2(cell(row, 2) != QStringLiteral("なし") && !cell(row, 2).isEmpty(), qPrintable(cell(row, 2)));
-            QVERIFY(cell(row, 3).isEmpty());
+            QVERIFY(cell(row, TsumeReplyListModel::Note).isEmpty());
         }
         const int pawn = rowOf(QStringLiteral("△９二歩打"));
         QVERIFY(pawn >= 2);
@@ -1127,14 +1127,18 @@ private slots:
         QCOMPARE(model->rowCount(), 9);
         const int shownRow = rowOf(QStringLiteral("△９二歩打"));
         QCOMPARE(table->currentIndex().row(), shownRow);
-        QCOMPARE(cell(shownRow, 3), QStringLiteral("表示中"));
-        QCOMPARE(cell(0, 3), QStringLiteral("正解手順"));
+        QCOMPARE(cell(shownRow, TsumeReplyListModel::Note), QStringLiteral("表示中"));
+        QCOMPARE(cell(0, TsumeReplyListModel::Note), QStringLiteral("正解手順"));
         // 同じ行をもう一度押しても何も変えない
         clickRow(shownRow);
         QCOMPARE(replay->currentPly(), 2);
         QVERIFY(replay->variation().has_value());
-        // 正解手順の応手の行を押すと、元の手順に戻る
-        clickRow(0);
+        // どの行にも「盤面」のボタン（盤の印）を出し、押せることを文では知らせない
+        for (int row = 0; row < 9; ++row) QCOMPARE(cell(row, TsumeReplyListModel::Board), QStringLiteral("盤面"));
+        QVERIFY2(!listStatus->text().contains(QStringLiteral("行を押すと")), qPrintable(listStatus->text()));
+        // 正解手順の応手の行の「盤面」のボタンを押すと、元の手順に戻る
+        QTest::mouseClick(table->viewport(), Qt::LeftButton, {},
+                          table->visualRect(model->index(0, TsumeReplyListModel::Board)).center());
         QVERIFY(!replay->variation());
         QCOMPARE(replay->currentPly(), 2);
         QCOMPARE(replay->moves(), problem.referenceMoves);

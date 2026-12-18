@@ -57,10 +57,12 @@ QVariant TsumePieceRoleModel::data(const QModelIndex& index, int role) const
         case Reply: return row.reply;
         case WithPiece: return row.withPiece;
         case WithoutPiece: return row.withoutPiece;
+        case Board: return row.choosable ? tr("盤面") : QString();
         case Note: return row.note;
         default: return {};
         }
     case Qt::ToolTipRole:
+        if (index.column() == Board) return row.choosable ? QVariant(tr("この変化を盤に出します。")) : QVariant();
         // 手順の表記は、HTML として読ませずに文字のまま出す
         return row.toolTip.isEmpty() ? QVariant() : QVariant(plainToolTip(row.toolTip));
     default:
@@ -95,6 +97,7 @@ QVariant TsumePieceRoleModel::headerData(int section, Qt::Orientation orientatio
     case Reply: return tr("応手");
     case WithPiece: return tr("この駒あり");
     case WithoutPiece: return tr("除くと");
+    case Board: return tr("盤面");
     case Note: return tr("備考");
     default: return {};
     }

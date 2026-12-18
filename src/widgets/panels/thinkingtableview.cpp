@@ -71,15 +71,18 @@ void ThinkingTableView::fitColumns()
 {
     if (!m_model) return;
     const QFontMetrics metrics(font());
-    // 利用者が決めていない列は、見出し・数値の見本（3桁区切り）・上下限の記号・「盤面」ボタンの文字が収まる幅
+    // 利用者が決めていない列は、見出し・数値の見本（3桁区切り）・上下限の記号・「盤面」ボタンの盤の印が収まる幅
+    // （盤の印の列は見本の文字が無く、下で印の大きさにする）
     const QString samples[] = {QStringLiteral("99,999"), QStringLiteral("99"), QStringLiteral("99,999,999"),
-                               QStringLiteral("-9,999"), QStringLiteral("++"), ShogiEngineThinkingModel::boardButtonText()};
+                               QStringLiteral("-9,999"), QStringLiteral("++"), QString()};
     for (int column = Column::TimeColumn; column < Column::PvColumn; ++column) {
         const QString title = m_model->headerData(column, Qt::Horizontal).toString();
         int sampleWidth = metrics.horizontalAdvance(samples[column]);
         if (column == Column::BoundColumn) sampleWidth = qMax(sampleWidth, metrics.horizontalAdvance(QStringLiteral("--")));
         // 評価値列は、訳語の長い詰みの表示（英語では "Mate in 99 plies"）も省略せずに表示する
         if (column == Column::ScoreColumn) sampleWidth = qMax(sampleWidth, metrics.horizontalAdvance(ScoreText::mateIn(-99)));
+        // 盤の印は文字の高さほどの正方形（PvTableView が TableButtonDelegate の Face::BoardIcon で描く）
+        if (column == Column::BoardColumn) sampleWidth = metrics.height();
         const int automatic = qMax(metrics.horizontalAdvance(title), sampleWidth) + 20;
         setColumnWidth(column, m_columnWidths->widthOr(column, automatic));
     }

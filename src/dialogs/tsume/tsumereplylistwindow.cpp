@@ -6,6 +6,7 @@
 #include "movefont.h"
 #include "pvtext.h"
 #include "shogiposition.h"
+#include "tablebuttondelegate.h"
 #include "tsumelinereplay.h"
 #include "tsumereplysurvey.h"
 #include "tsumeshogisettings.h"
@@ -64,6 +65,10 @@ TsumeReplyListWindow::TsumeReplyListWindow(const TsumeLineReplay* replay, const 
     m_table->setObjectName(QStringLiteral("tsumeReplyListTable"));
     m_table->setModel(m_model);
     m_table->setItemDelegate(new ShownRowBoldDelegate(m_table));
+    // どの行にも、ほかの表の「盤面」列と同じ盤の印のボタンを出す（押せることを文で知らせない）。行のどこを押しても同じ
+    m_table->setItemDelegateForColumn(TsumeReplyListModel::Board,
+                                      new TableButtonDelegate(m_table, TableButtonDelegate::Face::BoardIcon));
+    m_table->setMouseTracking(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -155,7 +160,7 @@ QString TsumeReplyListWindow::statusAt(int ply, bool listed) const
     if (!listed) return tr("応手を並べています…");
     if (m_survey->checking())
         return tr("応手の後の詰みを確かめています… %1 / %2").arg(m_survey->checkedCount()).arg(m_model->rowCount());
-    return tr("長く粘る応手から順に並べています。行を押すと、その応手の後の手順を盤に出します。");
+    return tr("長く粘る応手から順に並べています。");
 }
 
 QList<TsumeReplyListModel::Row> TsumeReplyListWindow::rowsAt(int ply) const

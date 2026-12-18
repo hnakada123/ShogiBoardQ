@@ -39,13 +39,23 @@ bool showsText(const QAbstractButton* button)
     return !tool || tool->icon().isNull() || tool->toolButtonStyle() != Qt::ToolButtonIconOnly;
 }
 
+/// 文字の前にアイコンも出すボタンか（「盤面で見る」の盤の印）
+bool showsIconBesideText(const QAbstractButton* button)
+{
+    if (button->icon().isNull()) return false;
+    const auto* tool = qobject_cast<const QToolButton*>(button);
+    return !tool || tool->toolButtonStyle() == Qt::ToolButtonTextBesideIcon;
+}
+
 } // namespace
 
 QSize sizeFor(const QAbstractButton* button)
 {
     if (!showsText(button)) return kSize;
     const QFontMetrics metrics(button->font());
-    return {qMax(kSize.width(), metrics.horizontalAdvance(button->text()) + 16),
+    // 文字の前にアイコンを付けるボタンは、アイコンと間の分だけ広げる
+    const int iconWidth = showsIconBesideText(button) ? kIconSize.width() + kIconTextSpacing : 0;
+    return {qMax(kSize.width(), metrics.horizontalAdvance(button->text()) + 16 + iconWidth),
             qMax(kSize.height(), metrics.height() + 6)};
 }
 

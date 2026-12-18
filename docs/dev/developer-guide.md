@@ -4072,7 +4072,7 @@ KifuPresentation::pv（日本語表記）:
 | 1 | 深さ | `ShogiInfoRecord::depth()` | info の `depth`（seldepth は付けない） |
 | 2 | ノード数 | `ShogiInfoRecord::nodes()` | info の `nodes` |
 | 3 | 評価値 | `ShogiInfoRecord::score()` | `scoreDisplay()`。cp値（"++"/"--" 付きもある）または「N手詰」 |
-| 4 | 盤面 | 固定文字列「表示」（中央揃え） | ビューが `TableButtonDelegate` で角丸のボタン風に描く |
+| 4 | 盤面 | 固定文字列「表示」（自動化 API と読み上げの名前。ツールチップは「読み筋を盤面で表示します。」） | ビューが `TableButtonDelegate`（`Face::BoardIcon`）で、盤の印のボタンとして描く（文字は描かない） |
 | 5 | 読み筋 | `ShogiInfoRecord::displayPv()` | 表記の設定に合わせた読み筋（ツールチップは移動元付きの全文） |
 
 モデルは列0〜3を数で返し、ビューが `NumericRightAlignCommaDelegate` で3桁区切り・右寄せに描く（`ThinkingTableView` の基底の読み筋の表 `PvTableView` が設定する）。列幅は利用者がドラッグした列だけを保存する（`ColumnWidthMemory`。保存していない列は見出しと数値の見本が収まる幅で、保存した幅を最小値として扱わない）。depth/seldepth の形の深さは、表ではなく `EngineStatusModel` 側の欄（7.6節の手順3）に出る。
@@ -6698,7 +6698,7 @@ Urgency::Warn5  → 強い警告色（残5秒・秒読み）
 | PvTextDelegate | ItemTextDelegate | 読み筋のように長い文字列の列を軽く描く |
 | KifuMoveDelegate | ItemTextDelegate | 指し手の列を、指し手用の字形を選んで描く（エンジン情報欄・定跡ウィンドウなど）。書体の規則は表のモデルの FontRole と同じ `MoveFont`（`src/style/movefont.h`） |
 | RecordHighlightDelegate | ItemTextDelegate | 棋譜欄・分岐候補欄の現在行の目印とセルの大きさのキャッシュ |
-| TableButtonDelegate | QStyledItemDelegate | 読み筋の「表示」セルを角丸のボタン風に描く（思考・検討の表、解析結果、詰将棋の局面生成の結果） |
+| TableButtonDelegate | QStyledItemDelegate | セルを角丸のボタン風に描く。読み筋や変化を盤で見る「盤面」列は、どの表も盤の印（`Face::BoardIcon`。形は `BoardIcon`）で描く（思考・検討の表、解析結果、詰将棋の局面生成の結果、詰将棋を解く画面の「応手の一覧」「この駒の働き」）。表の外のボタン（「盤面で見る」「詰み手順を見る」）は、文の前に同じ印を付ける |
 
 ---
 
@@ -6890,7 +6890,7 @@ A-/A+ のボタンの文字・見た目・大きさ・説明と、範囲の端�
 
 **4. デリゲートによる描画カスタマイズ**
 
-QTableView / QTreeView の表示をカスタマイズする場合は QStyledItemDelegate を継承する。文字を描く列のデリゲートは、文字の配置を覚えて描く `ItemTextDelegate`（QStyledItemDelegate の派生）を継承する。`NumericRightAlignCommaDelegate` は数値の3桁区切り右寄せ、`TableButtonDelegate` は読み筋の「表示」セルを担当する（11.2 のデリゲートの表）。
+QTableView / QTreeView の表示をカスタマイズする場合は QStyledItemDelegate を継承する。文字を描く列のデリゲートは、文字の配置を覚えて描く `ItemTextDelegate`（QStyledItemDelegate の派生）を継承する。`NumericRightAlignCommaDelegate` は数値の3桁区切り右寄せ、`TableButtonDelegate` は読み筋の「盤面」のボタンのセルを担当する（11.2 のデリゲートの表）。
 
 <!-- chapter-11-end -->
 

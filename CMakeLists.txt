@@ -892,6 +892,7 @@ set(SRC_WIDGETS
     src/widgets/appnotice.h
     src/widgets/apptooltipfilter.cpp
     src/widgets/apptooltipfilter.h
+    src/widgets/boardicon.h
     src/widgets/collapsiblegroupbox.cpp
     src/widgets/collapsiblegroupbox.h
     src/widgets/columnwidthmemory.cpp

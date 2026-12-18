@@ -63,10 +63,13 @@ QVariant ShogiEngineThinkingModel::data(const QModelIndex &index, int role) cons
         return QVariant();
     }
 
-    // 盤面列はボタン風の表示
+    // 盤面列はボタン（文字はボタンに描かず、盤の印を描く。自動化 API と読み上げの名前）
     if (index.column() == BoardColumn) {
         if (role == Qt::DisplayRole) {
             return boardButtonText();
+        }
+        if (role == Qt::ToolTipRole) {
+            return tr("読み筋を盤面で表示します。");
         }
         if (role == Qt::TextAlignmentRole) {
             return Qt::AlignCenter;

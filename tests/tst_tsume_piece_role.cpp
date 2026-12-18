@@ -166,7 +166,6 @@ private slots:
         QVERIFY2(summary->text().contains(QStringLiteral("除いて玉方の持駒にすると: 詰みません。")), qPrintable(summary->text()));
         QVERIFY2(summary->text().contains(QStringLiteral("開始局面だけです")), qPrintable(summary->text()));
         QVERIFY2(summary->text().contains(QStringLiteral("変化）: 1通り。薄い行は")), qPrintable(summary->text()));
-        QVERIFY2(!summary->text().contains(QStringLiteral("行を押すと")), qPrintable(summary->text()));
 
         QAbstractItemModel* model = table->model();
         QCOMPARE(model->rowCount(), 1);
@@ -176,6 +175,9 @@ private slots:
         QCOMPARE(model->index(0, TsumePieceRoleModel::WithoutPiece).data().toString(), QStringLiteral("詰まない"));
         QCOMPARE(model->index(0, TsumePieceRoleModel::Note).data().toString(), QStringLiteral("この駒が無いときだけ指せる応手"));
         QVERIFY(!(model->flags(model->index(0, 0)) & Qt::ItemIsEnabled));
+        // 盤に出せない行には「盤面」のボタンを出さない
+        QVERIFY(model->index(0, TsumePieceRoleModel::Board).data().toString().isEmpty());
+        QVERIFY(!model->index(0, TsumePieceRoleModel::Board).data(Qt::ToolTipRole).isValid());
         QSignalSpy chosen(&window, &TsumePieceRoleWindow::findingChosen);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -274,6 +276,34 @@ private slots:
         QCOMPARE(first->removed.kind, Kind::NoMate);
         QVERIFY(first->originalEvaluation().has_value());
         QVERIFY(findingOf(QStringLiteral("8b7c")) != report.findings.cend());
+
+        // 結果のウィンドウ: 盤に出せる行には「盤面」のボタン（盤の印）を出し、押すとその変化を知らせる
+        {
+            TsumePieceRoleWindow window(role);
+            auto* table = window.findChild<QTableView*>(QStringLiteral("tsumePieceRoleTable"));
+            auto* summary = window.findChild<QLabel*>(QStringLiteral("tsumePieceRoleSummary"));
+            QVERIFY(table && summary);
+            auto* model = qobject_cast<TsumePieceRoleModel*>(table->model());
+            QVERIFY(model);
+            int row = -1;
+            for (int index = 0; index < model->rowCount(); ++index) {
+                if (model->rows().at(index).ply == 1 && model->rows().at(index).move == QStringLiteral("8b7a")) row = index;
+            }
+            QVERIFY(row >= 0);
+            const QModelIndex button = model->index(row, TsumePieceRoleModel::Board);
+            QCOMPARE(button.data().toString(), QStringLiteral("盤面"));
+            QCOMPARE(button.data(Qt::ToolTipRole).toString(), QStringLiteral("この変化を盤に出します。"));
+            QCOMPARE(model->headerData(TsumePieceRoleModel::Board, Qt::Horizontal).toString(), QStringLiteral("盤面"));
+            // ボタンがあるので、押せることを文では知らせない
+            QVERIFY2(!summary->text().contains(QStringLiteral("行を押すと")), qPrintable(summary->text()));
+            QSignalSpy chosen(&window, &TsumePieceRoleWindow::findingChosen);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, table->visualRect(button).center());
+            QCOMPARE(chosen.count(), 1);
+            QCOMPARE(chosen.constFirst().at(0).toInt(), 1);
+            QCOMPARE(chosen.constFirst().at(1).toString(), QStringLiteral("8b7a"));
+        }
 
         // 見つけた変化を盤に出す（確かめた結果を使うので、探索を待たない）
         QVERIFY(coordinator.choosePieceRoleFinding(1, QStringLiteral("8b7a")));

@@ -184,7 +184,9 @@ class TestThinkingDisplayUpdates : public QObject
         view.setModel(model);
         view.setStyleSheet(TableStyles::thinking());
         view.setShowGrid(false);
-        view.setItemDelegateForColumn(ShogiEngineThinkingModel::BoardColumn, new TableButtonDelegate(&view));
+        // 本体の思考の表と同じく、「盤面」のボタンは盤の印
+        view.setItemDelegateForColumn(ShogiEngineThinkingModel::BoardColumn,
+                                      new TableButtonDelegate(&view, TableButtonDelegate::Face::BoardIcon));
         auto* numeric = new NumericRightAlignCommaDelegate(&view);
         for (int column = 0; column < 4; ++column) view.setItemDelegateForColumn(column, numeric);
         if (pvDelegate) view.setItemDelegateForColumn(ShogiEngineThinkingModel::PvColumn, new PvTextDelegate(&view));
@@ -937,6 +939,64 @@ private slots:
         optimized.setEnabled(false);
         QCoreApplication::processEvents();
         QVERIFY(optimized.viewport()->grab().toImage() != beforeDisable);
+    }
+
+    // 「盤面」の列の盤の印は、行の高さが1ピクセル違うだけで大きさが変わらない
+    // （英語の画面は日本語より行が1ピクセル低く、余白を引いて四捨五入する決め方では印が1段小さくなっていた）
+    void boardIconKeepsItsSizeAcrossLanguages()
+    {
+        // 思考の表のボタンの高さは日本語 19・英語 18、棋譜解析の結果の表は 25・24
+        QCOMPARE(TableButtonDelegate::boardIconSide(QSize(47, 18)), 12);
+        QCOMPARE(TableButtonDelegate::boardIconSide(QSize(33, 19)), 12);
+        QCOMPARE(TableButtonDelegate::boardIconSide(QSize(45, 24)), 18);
+        QCOMPARE(TableButtonDelegate::boardIconSide(QSize(46, 25)), 18);
+
+        // どの高さでも、マスの幅は整数で、枠との間に3ピクセル以上を残し、高くなって小さくなることはない
+        int previous = 0;
+        for (int height = 12; height <= 60; ++height) {
+            const int side = TableButtonDelegate::boardIconSide(QSize(80, height));
+            QCOMPARE(side % 3, 0);
+            QVERIFY2(side <= height - 6, qPrintable(QStringLiteral("height %1: side %2").arg(height).arg(side)));
+            QVERIFY2(side > height - 6 - 3, qPrintable(QStringLiteral("height %1: side %2").arg(height).arg(side)));
+            QVERIFY(side >= previous);
+            previous = side;
+        }
+        // 幅の方が狭いボタンは幅で決まる
+        QCOMPARE(TableButtonDelegate::boardIconSide(QSize(18, 40)), 12);
+
+        // 描いた印も同じ大きさになる（行の高さ 22 と 23 の表で、印の濃い画素の範囲を比べる）
+        ShogiEngineThinkingModel model;
+        model.enqueuePrependRow(thinkingRow(100, 10, 12345, UsiScore::cp(50), longPv(4)), kUnlimitedRows);
+        model.flushPending();
+        QList<QSize> drawn;
+        for (const int rowHeight : {22, 23}) {
+            QTableView view;
+            setUpThinkingView(view, &model, false);
+            view.verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+            view.verticalHeader()->setDefaultSectionSize(rowHeight);
+            view.setColumnWidth(ShogiEngineThinkingModel::BoardColumn, 48);
+            view.resize(720, 120);
+            view.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&view));
+            if (!qFuzzyCompare(view.devicePixelRatioF(), 1.0)) QSKIP("the icon is measured in device pixels at 1x");
+            const QRect cell = view.visualRect(model.index(0, ShogiEngineThinkingModel::BoardColumn));
+            const QImage image = view.viewport()->grab(cell).toImage().convertToFormat(QImage::Format_ARGB32);
+            // 印の線の色（TableStyles::selectionText）に近い画素の範囲
+            const QColor ink = TableStyles::selectionText();
+            QRect bounds;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (qAbs(c.red() - ink.red()) + qAbs(c.green() - ink.green()) + qAbs(c.blue() - ink.blue()) < 60)
+                        bounds |= QRect(x, y, 1, 1);
+                }
+            }
+            QVERIFY2(!bounds.isEmpty(), "the board icon was not drawn");
+            drawn.append(bounds.size());
+        }
+        QCOMPARE(drawn.at(0), drawn.at(1));
+        // 一辺 12 の印に線の太さの分が加わる
+        QCOMPARE(drawn.at(0), QSize(13, 13));
     }
 
     // ItemTextPainter の直接省略経路は、後半に別文字種が混ざる場合や2世代キャッシュ切替後でも Qt と画素が一致する

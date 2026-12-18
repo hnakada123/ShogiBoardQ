@@ -11,6 +11,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "boardicon.h"
 #include "elidelabel.h"
 #include "kifuanalysislistmodel.h"
 #include "kifuanalysisstyle.h"
@@ -129,6 +130,8 @@ KifuAnalysisDetailView::LineBox KifuAnalysisDetailView::makeLineBox(const QStrin
     // 手順は先頭から読むので、入らない分は末尾を省く
     box.line->setElideMode(Qt::ElideRight);
     box.board = new QPushButton(tr("盤面で見る"), box.frame);
+    // 表の「盤面」列と同じ盤の印を付ける（同じ読み筋盤を開く）
+    box.board->setIcon(BoardIcon::forPanelButton());
     box.board->setObjectName(objectName + QStringLiteral("Board"));
     box.board->setToolTip(tr("この進行を読み筋の盤面に表示します"));
     PanelButton::setup(box.board);
