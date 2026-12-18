@@ -57,9 +57,12 @@ function(add_shogi_test NAME)
     add_dependencies(${NAME} bundled_pieces)
     set_target_properties(${NAME} PROPERTIES AUTOMOC ON)
     add_test(NAME ${NAME} COMMAND ${NAME})
-    # ヘッドレスCI環境でもWidgetsテストを実行できるようにする
+    # ヘッドレスCI環境でもWidgetsテストを実行できるようにする。
+    # 設定・データ・キャッシュは3つとも試験ごとのフォルダに向ける（1つでも欠けると、その試験が利用者のホームに書く。
+    # キャッシュを向けていなかった間、tst_tsume_play が ~/.cache/tst_tsume_play に詰将棋のキャッシュを書いていた。
+    # tst_app_paths の ctestIsolatesEveryLocation が確かめる）
     set_tests_properties(${NAME} PROPERTIES
-        ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};SHOGIBOARDQ_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/data/${NAME}"
+        ENVIRONMENT "${SHOGI_TEST_OFFSCREEN_ENV};SHOGIBOARDQ_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config/${NAME};SHOGIBOARDQ_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/data/${NAME};SHOGIBOARDQ_CACHE_HOME=${CMAKE_CURRENT_BINARY_DIR}/cache/${NAME}"
     )
 endfunction()
 

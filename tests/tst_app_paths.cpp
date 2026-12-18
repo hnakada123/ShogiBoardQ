@@ -22,6 +22,15 @@ private slots:
         QVERIFY(m_root.isValid());
     }
 
+    // CTest（tests/CMakeLists.txt の add_shogi_test）は、設定・データ・キャッシュの3つとも試験ごとのフォルダに向ける。
+    // 1つでも欠けると、その試験が利用者のホーム（~/.cache/<試験名> など）に書く。下の試験が環境変数を変えるので最初に確かめる
+    void ctestIsolatesEveryLocation()
+    {
+        if (!qEnvironmentVariableIsSet("SHOGIBOARDQ_CONFIG_HOME")) QSKIP("CTest を通さずに起動した（環境変数は呼び出し側が決める）");
+        QVERIFY(qEnvironmentVariableIsSet("SHOGIBOARDQ_DATA_HOME"));
+        QVERIFY(qEnvironmentVariableIsSet("SHOGIBOARDQ_CACHE_HOME"));
+    }
+
     // 指定がなければ Qt の標準の場所
     void defaultsToStandardLocations()
     {
