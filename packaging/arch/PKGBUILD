@@ -112,6 +112,7 @@ package() {
     ShogiBoardQ/data/tsumeshogi/tsume_*ply_1000_*.txt \
     ShogiBoardQ/data/tsumeshogi/README.md
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/deep_ebony/Sente_fu45.svg" ]]
+  [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/picture_sushi/sente_fu.png" ]]
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/fonts/YujiSyuku-Regular.ttf" ]]
   [[ -f "${pkgdir}/usr/share/${pkgname}/pieces/fonts/YujiSyuku-OFL.txt" ]]
 }

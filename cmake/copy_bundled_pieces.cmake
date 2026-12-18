@@ -1,5 +1,5 @@
-# 同梱の追加駒セット（標準駒 wood_straight 以外の各フォルダの *.svg）と、駒の制作に使う同梱の書体
-# （fonts/ のフォントファイルとライセンス文）を DEST_DIR へ同期コピーする。
+# 同梱の追加駒セット（標準駒 wood_straight 以外の各フォルダの *.svg と、駒パックの形で置く絵の駒の *.png）と、
+# 駒の制作に使う同梱の書体（fonts/ のフォントファイルとライセンス文）を DEST_DIR へ同期コピーする。
 # 使用方法: cmake -DSOURCE_DIR=<src> -DDEST_DIR=<dst> -P cmake/copy_bundled_pieces.cmake
 
 if(NOT DEFINED SOURCE_DIR OR NOT DEFINED DEST_DIR)
@@ -22,7 +22,7 @@ foreach(_entry IN LISTS _entries)
         if(_entry STREQUAL "fonts")
             file(GLOB _svgs RELATIVE "${_src_dir}" "${_src_dir}/*.ttf" "${_src_dir}/*-OFL.txt")
         else()
-            file(GLOB _svgs RELATIVE "${_src_dir}" "${_src_dir}/*.svg")
+            file(GLOB _svgs RELATIVE "${_src_dir}" "${_src_dir}/*.svg" "${_src_dir}/*.png")
         endif()
         foreach(_svg IN LISTS _svgs)
             set(_src_file "${_src_dir}/${_svg}")

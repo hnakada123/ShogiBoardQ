@@ -1937,10 +1937,12 @@ if(TARGET shidare_eval)
 endif()
 
 # ==== 同梱の追加駒セット（外部 pieces/ フォルダへ配置。標準の駒のみ shogiboardq.qrc に内蔵） ====
+# 画像は *.svg（Sente_|Gote_<駒ID>45.svg）か、駒パックの形で置く絵の駒 picture_* の *.png
 # 駒の制作に使う同梱の楷書体（pieces/fonts/。フォントファイルとライセンス文）も同じフォルダに置く
 # 入力ファイル群とスタンプファイルで依存関係を管理し、未変更時の増分ビルドでの全件走査を省く
 file(GLOB_RECURSE _bundled_piece_inputs CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/*.svg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/*.png"
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/fonts/*.ttf"
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/images/pieces/fonts/*-OFL.txt"
 )
@@ -2155,6 +2157,7 @@ if(WIN32)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_BINDIR}/pieces
         FILES_MATCHING PATTERN "*.svg"
+        PATTERN "*.png"
         PATTERN "fonts/*.ttf"
         PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE
@@ -2163,6 +2166,7 @@ elseif(NOT APPLE)
     install(DIRECTORY resources/images/pieces/
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/shogiboardq/pieces
         FILES_MATCHING PATTERN "*.svg"
+        PATTERN "*.png"
         PATTERN "fonts/*.ttf"
         PATTERN "fonts/*-OFL.txt"
         PATTERN "wood_straight" EXCLUDE

@@ -484,8 +484,10 @@ if ($qmFiles) {
 
 # 同梱の追加駒セット（アプリ・CLI が実行ファイルと同じフォルダの pieces/ から読み込む）
 $piecesSrcDir = Join-Path $exeDir "pieces"
-if (-not (Test-Path (Join-Path $piecesSrcDir "deep_ebony/Sente_fu45.svg"))) {
-    Stop-WithError "同梱の駒画像フォルダが見つかりません: $piecesSrcDir"
+foreach ($pieceFile in @("deep_ebony/Sente_fu45.svg", "picture_sushi/sente_fu.png")) {
+    if (-not (Test-Path (Join-Path $piecesSrcDir $pieceFile))) {
+        Stop-WithError "同梱の駒画像が見つかりません: $piecesSrcDir/$pieceFile"
+    }
 }
 # 駒の制作に使う同梱の楷書体（と、ライセンスの本文）
 foreach ($fontFile in @("fonts/YujiSyuku-Regular.ttf", "fonts/YujiSyuku-OFL.txt")) {

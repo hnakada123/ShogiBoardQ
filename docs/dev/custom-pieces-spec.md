@@ -23,7 +23,7 @@
 | 層 | 役割 | 配置場所 | ID 形式 | 権限 |
 |---|---|---|---|---|
 | 1. 内蔵（`.qrc`） | 標準の駒（フォールバック正本） | `:/pieces/` | `standard` | 読取専用 |
-| 2. 同梱外部フォルダ | 公式追加 59 種類のバリエーション | アプリ配布物内の `pieces/<id>/` | `<id>`（例: `torafu_light`） | 読取専用 |
+| 2. 同梱外部フォルダ | 公式追加 62 種類のバリエーション | アプリ配布物内の `pieces/<id>/` | `<id>`（例: `torafu_light`） | 読取専用 |
 | 3. ユーザー自作フォルダ | 外部制作・アプリ内制作のカスタム駒 | `AppPaths::dataDirectory()/pieces/<pack_id>/` | `custom:<pack_id>` | 読書き可 |
 
 - ユーザー自作駒に `custom:` プレフィックスを付けることで、将来公式の駒 ID が増えても衝突しない。
@@ -41,6 +41,7 @@
 
 ※単体テスト向けに、探索結果を差し替える明示 API（`PieceStyleCatalog::setBundledPiecesDirectoryOverride()`）を提供する。
 
+- 同梱の駒セットの画像は、`Sente_<piece>45.svg` / `Gote_<piece>45.svg` の30枚か、3章の駒パックの形（絵の駒 `picture_*`。`sente_<piece>.png` / `gote_<piece>.png`）で置く。どちらで置くかは `PieceStyleCatalog` の表で決める。駒パックの形の同梱セットは、カスタム駒と同じ検証（`CustomPiecePack::validateDirectoryForCatalog`）で読み、30枚そろっているときだけ有効にする（簡易モードの、後手を先手の回転で・玉を王で代える規則は使わない）。
 - 同梱フォルダが見つからない、または特定の同梱駒フォルダが欠損している場合、存在する同梱駒と `standard` のみをカタログ上有効とし、欠損している駒セットが設定されていた場合は描画時に `standard` へフォールバックする。
 
 ---

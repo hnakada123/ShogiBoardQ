@@ -474,7 +474,8 @@ info "PlugIns:    $(find "$APP_BUNDLE/Contents/PlugIns" -type f 2>/dev/null | wc
 [[ -f "$APP_BUNDLE/Contents/PlugIns/sqldrivers/libqsqlite.dylib" ]] || die "SQLite ドライバーが配布物にありません。"
 [[ -f "$APP_BUNDLE/Contents/PlugIns/tls/libqsecuretransportbackend.dylib" ]] \
     || die "TLS プラグイン（SecureTransport バックエンド）が配布物にありません。"
-[[ -f "$APP_BUNDLE/Contents/Resources/pieces/deep_ebony/Sente_fu45.svg" ]] \
+[[ -f "$APP_BUNDLE/Contents/Resources/pieces/deep_ebony/Sente_fu45.svg" \
+    && -f "$APP_BUNDLE/Contents/Resources/pieces/picture_sushi/sente_fu.png" ]] \
     || die "同梱の駒画像がバンドルにありません。"
 [[ -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-Regular.ttf" \
     && -f "$APP_BUNDLE/Contents/Resources/pieces/fonts/YujiSyuku-OFL.txt" ]] \

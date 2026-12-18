@@ -26,6 +26,9 @@ struct BundledDef {
     const char* id;
     Family family;
     const char* name;
+    /// 画像の置き方。false は Sente_|Gote_<駒ID>45.svg の30枚、true は駒パックの形（sente_|gote_<駒ID>.png など。
+    /// カスタム駒と同じ検証で読む）
+    bool pack = false;
 };
 
 constexpr const char* kPieceFileNames[] = {
@@ -79,6 +82,11 @@ const QList<BundledDef>& allBundledDefinitions()
         {"twochar_deep_grape", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "葡萄（2文字）")},
         {"twochar_deep_gold", Family::TwoChar, QT_TRANSLATE_NOOP("PieceStyleCatalog", "墨金（2文字）")},
         {"sengoku", Family::Design, QT_TRANSLATE_NOOP("PieceStyleCatalog", "戦国文字")},
+        // 絵の駒（駒の制作の「画像の駒」と同じ描き方で書き出した PNG。tests/generate_picture_pieces と
+        // scripts/generate_picture_pieces.py で書き出す）
+        {"picture_sushi", Family::Design, QT_TRANSLATE_NOOP("PieceStyleCatalog", "すし将棋"), true},
+        {"picture_space", Family::Design, QT_TRANSLATE_NOOP("PieceStyleCatalog", "宇宙将棋"), true},
+        {"picture_moves", Family::Design, QT_TRANSLATE_NOOP("PieceStyleCatalog", "動き方ガイド駒"), true},
         {"chess_facet_wood", Family::Chess, QT_TRANSLATE_NOOP("PieceStyleCatalog", "Facet（木肌）")},
         {"chess_facet_paper", Family::Chess, QT_TRANSLATE_NOOP("PieceStyleCatalog", "Facet（白）")},
         {"chess_facet_slate", Family::Chess, QT_TRANSLATE_NOOP("PieceStyleCatalog", "Facet（墨）")},
@@ -193,6 +201,25 @@ bool hasAllBundledPieceFiles(const QString& canonicalStyleDir)
     return true;
 }
 
+/// 同梱の駒セットのフォルダを確かめる。駒パックの形のセットは、駒ごとの画像の場所を assetsOut に入れる
+bool resolveBundledStyle(const BundledDef& def, const QString& bundledDir, QString& canonicalStyleDirOut,
+                         QHash<QString, CustomPiecePack::ResolvedAsset>& assetsOut)
+{
+    assetsOut.clear();
+    if (bundledDir.isEmpty()) return false;
+    if (!isSafeRegularDirectoryWithin(QDir(bundledDir).filePath(QString::fromLatin1(def.id)), bundledDir,
+                                      canonicalStyleDirOut)) {
+        return false;
+    }
+    if (!def.pack) return hasAllBundledPieceFiles(canonicalStyleDirOut);
+    // 同梱のセットは30枚そろっているものだけを使う（カスタム駒のように、後手を先手の回転で・玉を王で代えない）
+    const CustomPiecePack::ValidationResult validation =
+        CustomPiecePack::validateDirectoryForCatalog(canonicalStyleDirOut);
+    if (!validation.valid || validation.autoRotatedGote || validation.gyokuFallsBackToOu) return false;
+    assetsOut = validation.assets;
+    return true;
+}
+
 bool envEquals(const char* name, const QByteArray& cached)
 {
     const char* raw = std::getenv(name);
@@ -265,7 +292,8 @@ struct CatalogState {
     QHash<QString, qsizetype> entryIndexById;
     QHash<QString, std::optional<PieceStyleCatalog::Entry>> singleEntries;
     QHash<QString, QString> styleDirs;
-    QHash<QString, QHash<QString, CustomPiecePack::ResolvedAsset>> customAssets;
+    /// 駒パックの形のセット（カスタム駒と、同梱の絵の駒）の、駒ごとの画像の場所
+    QHash<QString, QHash<QString, CustomPiecePack::ResolvedAsset>> packAssets;
 };
 
 CatalogState& state()
@@ -291,7 +319,7 @@ void clearCaches(CatalogState& s)
     s.entryIndexById.clear();
     s.singleEntries.clear();
     s.styleDirs.clear();
-    s.customAssets.clear();
+    s.packAssets.clear();
 }
 
 void syncEnvAndOverrides()
@@ -372,7 +400,6 @@ void ensureFullLoaded()
 
     s.availableEntries.clear();
     s.entryIndexById.clear();
-    const QDir bundledBase(s.bundledDir);
     for (const auto& def : allBundledDefinitions()) {
         PieceStyleCatalog::Entry entry;
         entry.id = QString::fromLatin1(def.id);
@@ -391,11 +418,12 @@ void ensureFullLoaded()
             continue;
         }
         QString canonicalStyleDir;
-        if (!isSafeRegularDirectoryWithin(bundledBase.filePath(entry.id), s.bundledDir, canonicalStyleDir)) continue;
-        if (!hasAllBundledPieceFiles(canonicalStyleDir)) continue;
+        QHash<QString, CustomPiecePack::ResolvedAsset> assets;
+        if (!resolveBundledStyle(def, s.bundledDir, canonicalStyleDir, assets)) continue;
         s.entryIndexById.insert(entry.id, s.availableEntries.size());
         s.availableEntries.append(entry);
         s.styleDirs.insert(entry.id, canonicalStyleDir);
+        if (def.pack) s.packAssets.insert(entry.id, std::move(assets));
     }
 
     // ユーザー自作駒フォルダのスキャン（シンボリックリンク不可・有効パックのみ登録）
@@ -420,7 +448,7 @@ void ensureFullLoaded()
             s.entryIndexById.insert(entry->id, s.availableEntries.size());
             s.availableEntries.append(*entry);
             s.styleDirs.insert(entry->id, canonicalPackDir);
-            s.customAssets.insert(entry->id, std::move(assets));
+            s.packAssets.insert(entry->id, std::move(assets));
         }
     }
     s.singleEntries.clear();
@@ -442,18 +470,17 @@ const PieceStyleCatalog::Entry* findAvailable(const QString& id)
 
     ensureRootsResolved();
     if (const BundledDef* def = findBundledDef(id)) {
-        if (!s.bundledDir.isEmpty()) {
-            QString canonicalStyleDir;
-            if (isSafeRegularDirectoryWithin(QDir(s.bundledDir).filePath(id), s.bundledDir, canonicalStyleDir)
-                && hasAllBundledPieceFiles(canonicalStyleDir)) {
-                PieceStyleCatalog::Entry entry;
-                entry.id = id;
-                entry.family = def->family;
-                entry.name = QString::fromUtf8(def->name);
-                s.styleDirs.insert(id, canonicalStyleDir);
-                const auto inserted = s.singleEntries.insert(id, entry);
-                return &(**inserted);
-            }
+        QString canonicalStyleDir;
+        QHash<QString, CustomPiecePack::ResolvedAsset> assets;
+        if (resolveBundledStyle(*def, s.bundledDir, canonicalStyleDir, assets)) {
+            PieceStyleCatalog::Entry entry;
+            entry.id = id;
+            entry.family = def->family;
+            entry.name = QString::fromUtf8(def->name);
+            s.styleDirs.insert(id, canonicalStyleDir);
+            if (def->pack) s.packAssets.insert(id, std::move(assets));
+            const auto inserted = s.singleEntries.insert(id, entry);
+            return &(**inserted);
         }
         s.singleEntries.insert(id, std::nullopt);
         return nullptr;
@@ -466,7 +493,7 @@ const PieceStyleCatalog::Entry* findAvailable(const QString& id)
                                          assets);
         if (entry) {
             s.styleDirs.insert(id, canonicalPackDir);
-            s.customAssets.insert(id, std::move(assets));
+            s.packAssets.insert(id, std::move(assets));
             const auto inserted = s.singleEntries.insert(id, std::move(*entry));
             return &(**inserted);
         }
@@ -587,11 +614,11 @@ PieceStyleCatalog::ResolvedPiece PieceStyleCatalog::resolvePiece(const QString& 
     const QString fallbackPath = QStringLiteral(":/pieces/") + side + pieceName + QStringLiteral("45.svg");
     if (id == QLatin1String("standard") || !findAvailable(id)) return {fallbackPath, false};
 
-    const auto customIt = state().customAssets.constFind(id);
-    if (customIt != state().customAssets.cend()) {
-        const auto assetIt = customIt.value().constFind(side + pieceName);
+    const auto packIt = state().packAssets.constFind(id);
+    if (packIt != state().packAssets.cend()) {
+        const auto assetIt = packIt.value().constFind(side + pieceName);
         const auto dirIt = state().styleDirs.constFind(id);
-        if (assetIt != customIt.value().cend() && dirIt != state().styleDirs.cend()) {
+        if (assetIt != packIt.value().cend() && dirIt != state().styleDirs.cend()) {
             QString canonicalFile;
             if (isSafeRegularFileWithin(assetIt.value().filePath, dirIt.value(),
                                         kMaxPieceImageBytes, canonicalFile)) {

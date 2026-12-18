@@ -1051,8 +1051,11 @@ private slots:
         selectPieceStyle(style);
         QCOMPARE(AppearanceSettings::pieceStyle(), style);
         QVERIFY(!hasKifuPasteDialog());
-        const QString prefix = PieceStyleCatalog::resourcePrefix(style);
-        const auto pawn = QIcon(prefix + "Sente_fu45.svg").pixmap(90).toImage();
+        // 絵の駒（picture_*）は駒パックの形の PNG なので、画像の場所は表から引く
+        const auto pieceFile = [&style](const char* piece, bool gote) {
+            return PieceStyleCatalog::resolvePiece(style, QLatin1String(piece), gote).filePath;
+        };
+        const auto pawn = QIcon(pieceFile("fu", false)).pixmap(90).toImage();
         QVERIFY(pawn != standardPawn);
         QCOMPARE(board()->piece(Piece::BlackPawn).pixmap(90).toImage(), pawn);
         QCOMPARE(secondary.piece(Piece::BlackPawn).pixmap(90).toImage(), pawn);
@@ -1061,8 +1064,8 @@ private slots:
         QVERIFY(board()->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/pieces-%1.png").arg(style)));
 
         click("actionFlipBoard");
-        QCOMPARE(board()->piece(Piece::BlackKing).pixmap(90).toImage(), QIcon(prefix + "Gote_ou45.svg").pixmap(90).toImage());
-        QCOMPARE(board()->piece(Piece::WhiteKing).pixmap(90).toImage(), QIcon(prefix + "Sente_gyoku45.svg").pixmap(90).toImage());
+        QCOMPARE(board()->piece(Piece::BlackKing).pixmap(90).toImage(), QIcon(pieceFile("ou", true)).pixmap(90).toImage());
+        QCOMPARE(board()->piece(Piece::WhiteKing).pixmap(90).toImage(), QIcon(pieceFile("gyoku", false)).pixmap(90).toImage());
         QVERIFY(board()->grab().save(QStringLiteral(AUDIT_DIR "/screenshots/pieces-%1-flipped.png").arg(style)));
         selectPieceStyle(QStringLiteral("standard"));
         selectPieceStyle(style);
@@ -1263,14 +1266,15 @@ private slots:
                 if (pieces->item(i)->isHidden()) continue;
                 ++visible;
                 const QString id = pieces->item(i)->data(Qt::UserRole).toString();
-                if (family == Family::Design) QCOMPARE(id, QStringLiteral("sengoku"));
+                if (family == Family::Design)
+                    QVERIFY(id == QLatin1String("sengoku") || id.startsWith(QLatin1String("picture_")));
                 if (family == Family::Chess) QVERIFY(id.startsWith(QLatin1String("chess_")));
                 if (family == Family::Alphabet) QVERIFY(id.startsWith(QLatin1String("alphabet_")));
                 if (family == Family::TwoChar) QVERIFY(id.startsWith(QLatin1String("twochar_")));
             }
             const int expected = row == 0 ? static_cast<int>(PieceStyleCatalog::ids().size())
                 : family == Family::Custom ? 0
-                : family == Family::Design ? 1
+                : family == Family::Design ? 4
                 : family == Family::Chess || family == Family::Alphabet ? 9
                 : family == Family::TwoChar ? 20 : 5;
             QCOMPARE(visible, expected);

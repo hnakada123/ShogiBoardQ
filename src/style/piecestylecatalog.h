@@ -17,6 +17,8 @@
  * 標準の駒（standard）のみバイナリ内蔵リソース（:/pieces/）に保持し、
  * 同梱の追加セットは外部の pieces/<id>/ フォルダから、
  * ユーザー自作駒は AppPaths::dataDirectory()/pieces/<pack_id>/（ID: "custom:<pack_id>"）から読み込む。
+ * 同梱の追加セットの画像は、Sente_|Gote_<駒ID>45.svg の30枚か、カスタム駒と同じ駒パックの形
+ * （絵の駒 picture_*。sente_|gote_<駒ID>.png）で置く。どちらも駒の画像は `resolvePiece` で引く。
  * 外部フォルダが見つからない・破損している場合は標準の駒へ安全にフォールバックする。
  */
 class PieceStyleCatalog

@@ -8,11 +8,12 @@
 文字はパス化されているため、利用者の環境に日本語フォントは不要です。
 表示倍率と影は共通の描画処理で付け、盤上・持駒・ドラッグ中・プレビューで統一します。
 
-「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と59種類のバリエーションを選べます。
+「表示」→「対局画面の外観…」の「駒」タブで、標準の駒と62種類のバリエーションを選べます。
 初期設定は `standard` です。「糸柾」（`wood_straight`）や廃止済み旧セットの保存済み選択も `standard` に移行します。
 木目・色調の20種類は標準セットの外形・字形・大きさ・向きを保ちます。
 「2文字駒」の20種類は、同じ外形・大きさ・向きと木肌で、表の駒を2文字（歩兵・香車…）、成駒を1文字にした楷書の駒です。
 「戦国文字」は同じ外形・大きさ・向きで、文字と兜を組み合わせた独自の字形を使います。
+「すし将棋」「宇宙将棋」「動き方ガイド駒」は同じ外形・大きさ・向きで、駒ごとの絵に小さな文字を重ねた絵の駒です。
 
 ## バリエーション
 
@@ -59,6 +60,9 @@
 | 2文字駒 | 葡萄（2文字） | `twochar_deep_grape/` |
 | 2文字駒 | 墨金（2文字） | `twochar_deep_gold/` |
 | 意匠 | 戦国文字 | `sengoku/` |
+| 意匠 | すし将棋 | `picture_sushi/` |
+| 意匠 | 宇宙将棋 | `picture_space/` |
+| 意匠 | 動き方ガイド駒 | `picture_moves/` |
 | チェス | Facet（木肌） | `chess_facet_wood/` |
 | チェス | Facet（白） | `chess_facet_paper/` |
 | チェス | Facet（墨） | `chess_facet_slate/` |
@@ -79,7 +83,7 @@
 | アルファベット | 墨（墨） | `alphabet_sumi_slate/` |
 
 `variants.json` に配色と木目の生成パラメーターを保存しています（2文字駒の木肌は、制作ウィンドウの木肌のプリセットです）。
-標準と合わせて60セット、各30枚（先手・後手各15種類）、計1800枚です。
+標準と合わせて63セット、各30枚（先手・後手各15種類）、計1890枚です（絵の駒の3セットは PNG、ほかは SVG）。
 
 ## 2文字駒
 
@@ -124,6 +128,40 @@ python3 scripts/generate_sengoku_pieces.py \
 
 採用サンプルは内蔵 imagegen で生成したもので、生成プロンプトは
 `~/Pictures/sengoku_sample/kanji_generation.txt` に保存しています。フォントファイルは使用していません。
+
+## 絵の駒
+
+`picture_*` は、駒ごとの絵に小さな文字を重ねた3セットです。「駒」タブの「意匠」から選択できます。
+五角形・種類別の縮尺は標準SVGと同じです。後手は駒ごと180°回り、「すし将棋」だけは絵を正立させています。
+
+| 名前 | フォルダ | 絵 | 木肌 | 文字 |
+| --- | --- | --- | --- | --- |
+| すし将棋 | `picture_sushi/` | 駒の名前にちなんだ寿司ねた（王=大とろ、玉=玉子、飛=とびこ、角=箱ずし、金=いなり、銀=しめさば、桂=えび、香=お新香巻き、歩=かっぱ巻き）。成駒は、竜=いくら、馬=うに、ほかは同じねたに金箔 | 白木 | 上に、同梱の楷書体 |
+| 宇宙将棋 | `picture_space/` | 王=太陽、玉=地球、飛=彗星、角=流れ星、金=金星、銀=三日月、桂=木星、香=ロケット、歩=星。成駒は、竜=渦巻銀河、馬=馬頭星雲、成銀=満月、成桂=土星、成香=人工衛星、と=一等星 | 鉄紺 | 下に、同梱の楷書体（成駒は朱色） |
+| 動き方ガイド駒 | `picture_moves/` | 駒の動き方の矢印（青=1マス、赤の二重の矢印=何マスでも、緑の点線=桂馬の跳び） | 生成り | 下に、Noto Serif CJK JP |
+
+「オリジナル駒を制作」の「画像の駒」と同じ描き方（`PieceImageFace`）で書き出した、1辺512pxのPNGです
+（`sente_|gote_<駒ID>.png` の30枚）。ほかの同梱の駒（`Sente_|Gote_<駒ID>45.svg`）と違い、カスタム駒と同じ
+駒パックの形で置きます（`PieceStyleCatalog` の表の `pack`）。アプリは30枚そろっているときだけ一覧に出し、
+カスタム駒のように後手を先手の回転で・玉を王で代えません。
+
+チェス風の駒のように SVG に PNG を埋め込まないのは、Qt SVG が埋め込んだ画像を縮めるときに画素を間引くので、
+小さな盤で絵と重ねた文字がぎざぎざになるためです。PNG の駒は、アプリが描く大きさへなめらかに縮めます。
+
+絵は `scripts/generate_picture_pieces.py` の図形だけで描いたもので（AI の Claude が作成）、ほかの画像や素材は
+使っていません。文字は Yuji Syuku（下の「駒の制作に使う同梱の楷書体」）と Noto Serif CJK JP（同梱の `OFL.txt`）を
+画像にしているので、表示にフォントは要りません。
+
+再生成には Python 3、rsvg-convert（librsvg）、Noto Serif CJK JP と、`-DBUILD_TESTING=ON` で構成したビルドを使います。
+スクリプトが駒ごとの絵を PNG にし、`tests/generate_picture_pieces` がアプリの描画で駒にします。
+木肌のプリセットや画像の駒の描き方（`src/style/pieceimageface.cpp`）を変えたら書き出し直してください。
+
+```sh
+ninja -C build generate_picture_pieces
+python3 scripts/generate_picture_pieces.py --output /tmp/shogiboardq-picture-pieces
+```
+
+生成先の3フォルダを確認後、このディレクトリの同名フォルダへ反映します。
 
 ## チェス風の駒
 
@@ -178,7 +216,8 @@ python3 scripts/generate_alphabet_pieces.py --output /tmp/shogiboardq-alphabet-p
 追加のバリエーションはビルド時に外部の `pieces/<種類>/` フォルダへ配置して読み込みます
 （設計仕様: `docs/dev/custom-pieces-spec.md`）。
 新しい種類を足すときは、`resources/images/pieces/<種類>/` に SVG を配置し、
-`PieceStyleCatalog` と `BoardAppearanceCatalog` に追加してください。
+`PieceStyleCatalog` と `BoardAppearanceCatalog` に追加してください
+（画像で作る駒は、「絵の駒」のように駒パックの形の PNG を置き、表の `pack` を true にします）。
 `PieceImageProvider` が選択の保存・読み込み・欠損時の標準駒フォールバックを担います。
 
 ## 木目セットの再生成

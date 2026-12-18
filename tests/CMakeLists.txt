@@ -412,6 +412,11 @@ add_shogi_test(tst_piece_image_face tst_piece_image_face.cpp ${CMAKE_SOURCE_DIR}
 add_executable(generate_two_char_pieces generate_two_char_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
 target_link_libraries(generate_two_char_pieces PRIVATE sbq_style)
 
+# 同梱の絵の駒（resources/images/pieces/picture_*）を、画像の駒と同じ描き方で書き出す道具（ctest 対象外。
+# 絵と駒セットの指定は scripts/generate_picture_pieces.py が作って渡す）
+add_executable(generate_picture_pieces generate_picture_pieces.cpp ${CMAKE_SOURCE_DIR}/resources/shogiboardq.qrc)
+target_link_libraries(generate_picture_pieces PRIVATE sbq_style)
+
 add_shogi_test(tst_menu_window tst_menu_window.cpp)
 target_link_libraries(tst_menu_window PRIVATE sbq_widgets)
 

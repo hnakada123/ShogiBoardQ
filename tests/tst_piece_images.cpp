@@ -32,9 +32,21 @@ QImage renderPiece(const QString& path, int size)
     return QIcon(path).pixmap(size, size).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
 }
 
+/// 輪郭の画像で、(x, y) の隣（8方向）に輪郭の中の画素があるか
+bool touchesSilhouette(const QImage& silhouette, int x, int y)
+{
+    for (int dy = -1; dy <= 1; ++dy) {
+        for (int dx = -1; dx <= 1; ++dx) {
+            if (silhouette.valid(x + dx, y + dy) && qAlpha(silhouette.pixel(x + dx, y + dy)) != 0) return true;
+        }
+    }
+    return false;
+}
+
 /// 駒の画像が標準の駒の輪郭からはみ出していないか。matchOutline なら透過の範囲も一致させる
-/// （境界の合成による1段階の丸め差は許容する）。問題があれば最初の画素の説明を返す
-QString outlineProblem(const QImage& image, const QImage& silhouette, bool matchOutline)
+/// （境界の合成による1段階の丸め差は許容する）。問題があれば最初の画素の説明を返す。
+/// rasterBleed は、PNG の駒（絵の駒）を縮めたときに輪郭のすぐ外の画素に出る、ごく薄いにじみの上限（alpha）
+QString outlineProblem(const QImage& image, const QImage& silhouette, bool matchOutline, int rasterBleed = 0)
 {
     if (image.size() != silhouette.size())
         return QStringLiteral("size %1x%2 differs from %3x%4")
@@ -48,8 +60,10 @@ QString outlineProblem(const QImage& image, const QImage& silhouette, bool match
             if (matchOutline && ((alpha == 0) != (standardAlpha == 0) || qAbs(alpha - standardAlpha) > 1))
                 return QStringLiteral("alpha %1 differs from the standard %2 at (%3,%4)")
                     .arg(alpha).arg(standardAlpha).arg(x).arg(y);
-            if (standardAlpha == 0 && alpha != 0)
-                return QStringLiteral("outside (%1,%2)").arg(x).arg(y);
+            if (standardAlpha == 0 && alpha != 0) {
+                if (alpha <= rasterBleed && touchesSilhouette(silhouette, x, y)) continue;
+                return QStringLiteral("outside (%1,%2) alpha %3").arg(x).arg(y).arg(alpha);
+            }
         }
     }
     return {};
@@ -163,7 +177,7 @@ private slots:
     void standardAndVariantsAreAvailable()
     {
         QCOMPARE(AppearanceSettings::pieceStyle(), QStringLiteral("standard"));
-        QCOMPARE(PieceStyleCatalog::ids().size(), 60);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 63);
         QVERIFY(PieceStyleCatalog::ids().contains(QStringLiteral("sengoku")));
         QCOMPARE(PieceStyleCatalog::ids().first(), QStringLiteral("standard"));
         for (const auto& removed : {"clear", "wood", "ivory", "dark"})
@@ -186,7 +200,8 @@ private slots:
             names.insert(name);
             QCOMPARE(PieceStyleCatalog::family(id), entry.family);
             ++perFamily[static_cast<int>(entry.family)];
-            QVERIFY(QFile::exists(PieceStyleCatalog::resourcePrefix(id) + QStringLiteral("Sente_fu45.svg")));
+            QVERIFY2(QFile::exists(PieceStyleCatalog::resolvePiece(id, QStringLiteral("fu"), false).filePath),
+                     qPrintable(id));
         }
         QCOMPARE(perFamily[static_cast<int>(Family::Standard)], 1);
         for (int family = 1; family < static_cast<int>(Family::Count); ++family) {
@@ -223,14 +238,17 @@ private slots:
         // （画素ごとに QCOMPARE で比べると、Debug ビルドでは試験の制限時間を超える）
         QHash<QString, QImage> silhouettes;
         for (const auto& style : PieceStyleCatalog::ids()) {
-            const QString prefix = PieceStyleCatalog::resourcePrefix(style);
             // 境界の合成による1段階の丸め差は許容し、透過領域は完全一致させる。
             const bool matchOutline = style == QStringLiteral("sengoku") || style.startsWith(QLatin1String("chess_"))
                 || style.startsWith(QLatin1String("alphabet_"));
             for (const QString& side : {QStringLiteral("Sente_"), QStringLiteral("Gote_")}) {
                 for (const auto& name : names) {
-                    const QString path = prefix + side + name + QStringLiteral("45.svg");
+                    // 絵の駒（picture_*）は駒パックの形の PNG なので、画像の場所は表から引く
+                    const QString path =
+                        PieceStyleCatalog::resolvePiece(style, name, side == QLatin1String("Gote_")).filePath;
                     QVERIFY2(QFile::exists(path), qPrintable(path));
+                    // PNG は縮めるときの丸めで、輪郭のすぐ外の画素に alpha 2 までのにじみが出る（実測）
+                    const int rasterBleed = path.endsWith(QLatin1String(".png")) ? 4 : 0;
                     for (const int size : {20, 45, 128}) {
                         const QImage image = renderPiece(path, size);
                         QVERIFY2(!image.isNull(), qPrintable(path));
@@ -238,7 +256,8 @@ private slots:
                         const QString standardPath = QStringLiteral(":/pieces/") + side + name + QStringLiteral("45.svg");
                         const QString key = standardPath + QLatin1Char('@') + QString::number(size);
                         if (!silhouettes.contains(key)) silhouettes.insert(key, renderPiece(standardPath, size));
-                        const QString problem = outlineProblem(image, silhouettes.value(key), matchOutline);
+                        const QString problem =
+                            outlineProblem(image, silhouettes.value(key), matchOutline, rasterBleed);
                         QVERIFY2(problem.isEmpty(),
                                  qPrintable(QStringLiteral("%1 size=%2 %3").arg(path).arg(size).arg(problem)));
                     }
@@ -300,6 +319,38 @@ private slots:
         }
     }
 
+    /// 絵の駒（picture_*）は、駒パックの形で同梱した PNG（駒の制作の「画像の駒」が保存する駒画像と同じ大きさ）。
+    /// 30枚とも別の画像で、絵が読み込めずに同じ画像になる退行も検出する
+    void picturePiecesAreBundledPacks()
+    {
+        const QString bundledDir = PieceStyleCatalog::bundledPiecesDirectory();
+        int count = 0;
+        for (const auto& style : PieceStyleCatalog::ids()) {
+            if (!style.startsWith(QLatin1String("picture_"))) continue;
+            ++count;
+            QCOMPARE(PieceStyleCatalog::family(style), PieceStyleCatalog::Family::Design);
+            const auto entry = PieceStyleCatalog::findEntry(style);
+            QVERIFY(entry.has_value());
+            QVERIFY(!entry->isCustom);
+            QVERIFY(!entry->hasGeneratorRecipe);
+            QList<QImage> images;
+            for (int piece = 0; piece < PieceSetRecipe::kPieceCount; ++piece) {
+                for (const bool gote : {false, true}) {
+                    const auto resolved = PieceStyleCatalog::resolvePiece(style, PieceSetRecipe::pieceId(piece), gote);
+                    QVERIFY2(resolved.filePath.startsWith(bundledDir + QLatin1Char('/') + style + QLatin1Char('/')),
+                             qPrintable(resolved.filePath));
+                    QVERIFY2(resolved.filePath.endsWith(QLatin1String(".png")), qPrintable(resolved.filePath));
+                    QVERIFY(!resolved.rotate180);
+                    const QImage image(resolved.filePath);
+                    QCOMPARE(image.size(), QSize(CustomPiecePack::kPngTemplateSize, CustomPiecePack::kPngTemplateSize));
+                    QVERIFY2(!images.contains(image), qPrintable(resolved.filePath));
+                    images.append(image);
+                }
+            }
+        }
+        QCOMPARE(count, 3);
+    }
+
     void symbolsAndPromotionsRender_data()
     {
         QTest::addColumn<QString>("family");
@@ -352,7 +403,6 @@ private slots:
             for (int kind = 0; kind < kPieceKindCount; ++kind) types << makePiece(side, static_cast<PieceKind>(kind));
         for (const auto& style : PieceStyleCatalog::ids()) {
             BoardAppearance::instance().setPieceStyle(style);
-            const QString prefix = PieceStyleCatalog::resourcePrefix(style);
             for (const Piece type : std::as_const(types)) {
                 QVERIFY(!provider.icon(type).pixmap(45).isNull());
                 QVERIFY(!provider.icon(type, true).pixmap(45).isNull());
@@ -360,9 +410,11 @@ private slots:
                         != provider.icon(type, true).pixmap(45).toImage());
             }
             QCOMPARE(provider.icon(Piece::BlackKing, true).pixmap(90).toImage(),
-                     QIcon(prefix + "Gote_ou45.svg").pixmap(90).toImage());
+                     QIcon(PieceStyleCatalog::resolvePiece(style, QStringLiteral("ou"), true).filePath)
+                         .pixmap(90).toImage());
             QCOMPARE(provider.icon(Piece::WhiteKing, true).pixmap(90).toImage(),
-                     QIcon(prefix + "Sente_gyoku45.svg").pixmap(90).toImage());
+                     QIcon(PieceStyleCatalog::resolvePiece(style, QStringLiteral("gyoku"), false).filePath)
+                         .pixmap(90).toImage());
             QVERIFY(provider.icon(Piece::None).isNull());
         }
     }
@@ -376,8 +428,8 @@ private slots:
             const QString prefix = PieceStyleCatalog::resourcePrefix(style);
             QVERIFY2(!prefix.startsWith(QLatin1String(":/")), qPrintable(prefix));
             QVERIFY2(!QFile::exists(QStringLiteral(":/pieces/%1/Sente_fu45.svg").arg(style)), qPrintable(style));
-            QVERIFY2(QFile::exists(PieceStyleCatalog::resolvePieceFile(style, QStringLiteral("Sente_fu45.svg"))),
-                     qPrintable(style));
+            const QString pawn = PieceStyleCatalog::resolvePiece(style, QStringLiteral("fu"), false).filePath;
+            QVERIFY2(pawn.startsWith(prefix) && QFile::exists(pawn), qPrintable(pawn));
         }
     }
 
@@ -406,7 +458,7 @@ private slots:
 
         // 元のフォルダを戻すとキャッシュが自動無効化され、外部の駒が再び描画される
         PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
-        QCOMPARE(PieceStyleCatalog::ids().size(), 60);
+        QCOMPARE(PieceStyleCatalog::ids().size(), 63);
         QCOMPARE(provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage(),
                  ebonyPawn);
     }
@@ -423,7 +475,7 @@ private slots:
             const QDir src(QDir(originalDir).filePath(style));
             const QDir dst(QDir(destRoot).filePath(style));
             if (!QDir().mkpath(dst.path())) return false;
-            const auto files = src.entryList({QStringLiteral("*.svg")}, QDir::Files);
+            const auto files = src.entryList({QStringLiteral("*.svg"), QStringLiteral("*.png")}, QDir::Files);
             for (const QString& name : files) {
                 if (!QFile::copy(src.filePath(name), dst.filePath(name))) return false;
             }
@@ -486,6 +538,41 @@ private slots:
             const QImage standardPawn = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("standard")).pixmap(90).toImage();
             const QImage resolved = provider.iconForStyle(Piece::BlackPawn, QStringLiteral("deep_ebony")).pixmap(90).toImage();
             QCOMPARE(resolved, standardPawn);
+        }
+    }
+
+    /// 駒パックの形の同梱セット（絵の駒）も、30枚そろっているときだけ一覧に出す
+    void incompleteBundledPackIsRejected()
+    {
+        const QString originalDir = PieceStyleCatalog::bundledPiecesDirectory();
+        QVERIFY(!originalDir.isEmpty());
+        auto restore = qScopeGuard([&originalDir]() {
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(originalDir);
+        });
+        const QString style = QStringLiteral("picture_sushi");
+        auto& provider = PieceImageProvider::instance();
+        const QImage standardPawn =
+            provider.iconForStyle(Piece::BlackPawn, PieceStyleCatalog::standardId()).pixmap(90).toImage();
+        QVERIFY(provider.iconForStyle(Piece::BlackPawn, style).pixmap(90).toImage() != standardPawn);
+
+        // 1枚欠けたセットは、カスタム駒のように後手を先手の回転で・玉を王で代えず、一覧に出さない
+        for (const char* missing : {"gote_ryuu.png", "sente_gyoku.png", "sente_fu.png"}) {
+            QTemporaryDir temp;
+            QVERIFY(temp.isValid());
+            const QDir src(QDir(originalDir).filePath(style));
+            const QDir dst(QDir(temp.path()).filePath(style));
+            QVERIFY(QDir().mkpath(dst.path()));
+            const auto files = src.entryList({QStringLiteral("*.png")}, QDir::Files);
+            QCOMPARE(files.size(), 30);
+            for (const QString& name : files) QVERIFY(QFile::copy(src.filePath(name), dst.filePath(name)));
+
+            PieceStyleCatalog::setBundledPiecesDirectoryOverride(temp.path());
+            QCOMPARE(PieceStyleCatalog::ids(), (QStringList{PieceStyleCatalog::standardId(), style}));
+            QVERIFY(QFile::remove(dst.filePath(QLatin1String(missing))));
+            PieceStyleCatalog::reload();
+            QVERIFY2(!PieceStyleCatalog::contains(style), missing);
+            QCOMPARE(PieceStyleCatalog::ids(), QStringList{PieceStyleCatalog::standardId()});
+            QCOMPARE(provider.iconForStyle(Piece::BlackPawn, style).pixmap(90).toImage(), standardPawn);
         }
     }
 
