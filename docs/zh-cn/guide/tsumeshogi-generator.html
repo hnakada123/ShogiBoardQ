@@ -214,13 +214,13 @@
                 </div>
                 <p class="guide-step-text">找到指定手数的将死后，完成多余棋子修剪和余诘检查的局面会加入结果列表。进度条显示已接受的局面数与局面数上限。随机布子模式显示已搜索/已接受局面数、已用时间及排除数；逆推/编辑模式显示候选生成数、最大到达手数、采纳数、未确定数、免疫拦截数（悬停可查看已学习的余诘表位抗体数）、前沿数、修复成功数与当前阶段；手顺拼接模式显示候选生成数、采纳数、部件数、免疫拦截/相似排除数及当前轮次。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../../images/zh-cn/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="诘棋局面生成器的结果列表" width="840" height="920" loading="lazy">
+                    <img src="../../images/zh-cn/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="诘棋局面生成器的结果列表" width="840" height="960" loading="lazy">
                     <p class="screenshot-caption">生成结果：以默认设置接受了 10 个 3 手诘局面</p>
                 </div>
                 <table class="info-table">
                     <thead><tr><th scope="col">操作</th><th scope="col">说明</th></tr></thead>
                     <tbody>
-                        <tr><td>显示（“棋盘”列）</td><td>在主要变化显示窗口中确认局面和将死手顺。双击该行或按 Enter 键也可以打开。</td></tr>
+                        <tr><td>棋盘图标按钮（“棋盘”列）</td><td>在主要变化显示窗口中确认局面和将死手顺。双击该行或按 Enter 键也可以打开。</td></tr>
                         <tr><td>附加着法</td><td>开启时，保存和复制的 SFEN 后面会加上 <code>moves</code> 和 USI 格式的将死手顺。</td></tr>
                         <tr><td>复制所选</td><td>将选择的局面复制到剪贴板（Ctrl+C）。按住 Ctrl 或 Shift 键可以多选。</td></tr>
                         <tr><td>复制全部</td><td>将所有局面复制到剪贴板。</td></tr>
@@ -259,7 +259,7 @@
                     <span class="guide-step-number">8</span>
                     <h3 class="guide-step-title">主要变化显示窗口</h3>
                 </div>
-                <p class="guide-step-text">在结果列表中点击“显示”，即可打开主要变化显示窗口。上方显示将死手顺，下方显示局面，对局者为进攻方和防守方。点击“▶”逐手前进，点击“▶|”前进到将死的局面。操作详情请参阅<a href="tsumi-search.html#pv-board">将死搜索的主要变化显示</a>。</p>
+                <p class="guide-step-text">在结果列表中点击“棋盘”列的棋盘图标按钮，即可打开主要变化显示窗口。上方显示将死手顺，下方显示局面，对局者为进攻方和防守方。点击“▶”逐手前进，点击“▶|”前进到将死的局面。操作详情请参阅<a href="tsumi-search.html#pv-board">将死搜索的主要变化显示</a>。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../../images/zh-cn/tsumeshogi-generator/tsumeshogi-generator-replay.png" alt="在主要变化显示窗口中确认生成的诘棋" width="752" height="825" loading="lazy">
                     <p class="screenshot-caption">主要变化显示：生成的 3 手诘的初始局面（手数 0 / 3）</p>

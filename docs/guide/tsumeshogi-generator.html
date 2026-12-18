@@ -213,13 +213,13 @@
                 </div>
                 <p class="guide-step-text">指定手数の詰みが見つかると、不要駒のトリミングと余詰検査を終えた局面が結果一覧に追加されます。進行状況のバーには採択数と生成上限が表示されます。ランダム配置では探索済み・採択数・経過時間・検査除外数（うち判定不能の数）を、逆算・編集モードでは候補生成数・最大到達手数・採択数・判定不能・免疫遮断数（ホバーで学習済み余詰エピトープ件数）・フロンティア数・修復成功数と現在のフェーズを、手順接合モードでは候補生成数・採択数・部品数・除外数（免疫遮断・類似除外）と実行中の段数を表示します。</p>
                 <div class="screenshot-item screenshot-item--compact">
-                    <img src="../images/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="詰将棋局面生成の結果一覧" width="840" height="920" loading="lazy">
+                    <img src="../images/tsumeshogi-generator/tsumeshogi-generator-results.png" alt="詰将棋局面生成の結果一覧" width="840" height="960" loading="lazy">
                     <p class="screenshot-caption">生成結果：既定の設定で3手詰を10局面採択</p>
                 </div>
                 <table class="info-table">
                     <thead><tr><th scope="col">操作</th><th scope="col">内容</th></tr></thead>
                     <tbody>
-                        <tr><td>表示（「盤面」の列）</td><td>読み筋表示ウィンドウで、局面と詰み手順を確認します。行のダブルクリックやEnterキーでも開けます。</td></tr>
+                        <tr><td>盤の印のボタン（「盤面」の列）</td><td>読み筋表示ウィンドウで、局面と詰み手順を確認します。行のダブルクリックやEnterキーでも開けます。</td></tr>
                         <tr><td>手順も出力</td><td>オンにすると、保存・コピーするSFENの後ろに <code>moves</code> とUSI形式の詰み手順を付けます。</td></tr>
                         <tr><td>選択コピー</td><td>選択した局面をクリップボードにコピーします（Ctrl+C）。CtrlキーやShiftキーで複数選択できます。</td></tr>
                         <tr><td>全コピー</td><td>すべての局面をクリップボードにコピーします。</td></tr>
@@ -258,7 +258,7 @@
                     <span class="guide-step-number">8</span>
                     <h3 class="guide-step-title">読み筋表示ウィンドウ</h3>
                 </div>
-                <p class="guide-step-text">結果一覧の「表示」をクリックすると、読み筋表示ウィンドウが開きます。上に詰み手順、その下に局面が表示され、攻方・玉方として盤面に並びます。「▶」で1手ずつ進め、「▶|」で詰みの局面まで進めます。操作の詳細は<a href="tsumi-search.html#pv-board">詰み探索の読み筋表示</a>をご覧ください。</p>
+                <p class="guide-step-text">結果一覧の「盤面」列の盤の印のボタンをクリックすると、読み筋表示ウィンドウが開きます。上に詰み手順、その下に局面が表示され、攻方・玉方として盤面に並びます。「▶」で1手ずつ進め、「▶|」で詰みの局面まで進めます。操作の詳細は<a href="tsumi-search.html#pv-board">詰み探索の読み筋表示</a>をご覧ください。</p>
                 <div class="screenshot-item screenshot-item--compact">
                     <img src="../images/tsumeshogi-generator/tsumeshogi-generator-replay.png" alt="読み筋表示ウィンドウで生成した詰将棋を確認" width="752" height="825" loading="lazy">
                     <p class="screenshot-caption">読み筋表示：生成した3手詰の開始局面（手数 0 / 3）</p>
